@@ -112,7 +112,6 @@ function createRepositoryWithBundledWorkerModules(): string {
   );
   write(repository, 'cloudflare/type-shapes.ts', 'export interface Shape {\n  id: string;\n}\n');
   write(repository, 'cloudflare/test-fixture-data.ts', 'export const fixture = 1;\n');
-  write(repository, 'cloudflare/promo-only.ts', 'export const promo = 1;\n');
   write(
     repository,
     'src/pro-room/playback.ts',
@@ -139,11 +138,6 @@ function createRepositoryWithBundledWorkerModules(): string {
     repository,
     'src/pro-room/__tests__/upload.test.ts',
     `import { fixture } from '${workerModule(3, 'test-fixture-data.ts')}';\nit('loads', () => expect(fixture).toBe(1));\n`,
-  );
-  write(
-    repository,
-    'browser/auxiliary-runtime/promo/study.ts',
-    `export { promo } from '${workerModule(3, 'promo-only.ts')}';\n`,
   );
   write(
     repository,
@@ -230,8 +224,8 @@ describe('service-worker CACHE_VERSION guard', () => {
   it.each([
     ['browser/classic-runtime/wordmark-anim.ts', 'document.body.dataset.ready = "true";\n'],
     ['browser/service-worker.ts', 'self.addEventListener("message", () => {});\n'],
-    ['browser/auxiliary-runtime/promo-next.ts', 'export const runtime = true;\n'],
-    ['browser/auxiliary-runtime/promo-next/entry.ts', 'export const runtime = true;\n'],
+    ['browser/auxiliary-runtime/screensaver.ts', 'export const runtime = true;\n'],
+    ['browser/auxiliary-runtime/promo/entry.ts', 'export const runtime = true;\n'],
     ['scripts/classic-runtime-assets.ts', 'export const target = "wordmark-anim.js";\n'],
     ['scripts/materialize-localized-html.mts', 'export const output = "localized.html";\n'],
     ['scripts/localized-html-lib.mts', 'export const title = "changed";\n'],
@@ -240,6 +234,7 @@ describe('service-worker CACHE_VERSION guard', () => {
     ['scripts/browser-target.ts', "export const LEGACY_APP_BROWSER_TARGET = 'chrome80';\n"],
     ['scripts/locale-recovery-assets.ts', 'export const recovery = "changed";\n'],
     ['scripts/button-colors.mts', 'export const step = -0.2;\n'],
+    ['scripts/auxiliary-browser-assets.ts', 'export const target = "screensaver.js";\n'],
     ['scripts/public-font-sheets.mts', 'export const sheet = "first.css";\n'],
     ['fonts/noto/noto-sans-devanagari/devanagari.woff2', 'updated locale font bytes'],
     ['fonts/inter/inter-latin.woff2', 'updated app font bytes'],
@@ -280,6 +275,92 @@ describe('service-worker CACHE_VERSION guard', () => {
     expect(result.stdout).toContain('PASS: v3');
   });
 
+  // Many git processes: these four need more room than the 15-second default on a
+  // loaded Windows machine.
+  function mergeBumpedMain(repository: string): void {
+    git(repository, 'checkout', 'main');
+    write(repository, 'src/main-feature.ts', 'export const feature = true;\n');
+    write(repository, SERVICE_WORKER_MANIFEST_PATH, serviceWorkerManifest(3));
+    commit(repository, 'change main and bump cache to v3');
+    git(repository, 'checkout', 'feature');
+    git(repository, '-c', 'commit.gpgsign=false', 'merge', '--no-ff', '--no-edit', 'main');
+  }
+
+  it(
+    'does not take the bump of a merged main for the bump of the branch',
+    { timeout: 60_000 },
+    () => {
+      const repository = createRepository();
+      git(repository, 'checkout', '-b', 'feature');
+      write(repository, 'src/player.ts', 'export const player = true;\n');
+      commit(repository, 'change player');
+      expect(runGuard(repository).status).toBe(1);
+
+      mergeBumpedMain(repository);
+
+      const result = runGuard(repository);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('committed PWA runtime changes are newer than v3');
+      expect(result.stderr).toContain('src/player.ts');
+      expect(result.stderr).not.toContain('src/main-feature.ts');
+
+      write(repository, SERVICE_WORKER_MANIFEST_PATH, serviceWorkerManifest(4));
+      commit(repository, 'bump cache to v4');
+      const bumped = runGuard(repository);
+      expect(bumped.status).toBe(0);
+      expect(bumped.stdout).toContain('PASS: v4');
+    },
+  );
+
+  it(
+    'accepts a merged main bump on a branch without runtime changes of its own',
+    { timeout: 60_000 },
+    () => {
+      const repository = createRepository();
+      git(repository, 'checkout', '-b', 'feature');
+      write(repository, 'docs/runbook.md', '# Runbook\n');
+      commit(repository, 'write the runbook');
+
+      mergeBumpedMain(repository);
+
+      const result = runGuard(repository);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('PASS: v3');
+    },
+  );
+
+  it('counts a merge that sets a version of its own as a bump', { timeout: 60_000 }, () => {
+    const repository = createRepository();
+    git(repository, 'checkout', '-b', 'feature');
+    write(repository, 'src/player.ts', 'export const player = true;\n');
+    commit(repository, 'change player');
+
+    mergeBumpedMain(repository);
+    write(repository, SERVICE_WORKER_MANIFEST_PATH, serviceWorkerManifest(4));
+    git(repository, 'add', '--all');
+    git(repository, '-c', 'commit.gpgsign=false', 'commit', '--amend', '--no-edit');
+
+    const result = runGuard(repository);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('PASS: v4');
+  });
+
+  it('accepts a branch with its own bump when it is merged into main', { timeout: 60_000 }, () => {
+    const repository = createRepository();
+    git(repository, 'checkout', '-b', 'feature');
+    write(repository, 'src/player.ts', 'export const player = true;\n');
+    write(repository, SERVICE_WORKER_MANIFEST_PATH, serviceWorkerManifest(3));
+    commit(repository, 'change player and bump cache');
+    git(repository, 'checkout', 'main');
+    write(repository, 'docs/runbook.md', '# Runbook\n');
+    commit(repository, 'write the runbook');
+    git(repository, '-c', 'commit.gpgsign=false', 'merge', '--no-ff', '--no-edit', 'feature');
+
+    const result = runGuard(repository);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('PASS: v3');
+  });
+
   it('allows backend, repository docs, test-only, and promo workshop changes', () => {
     const repository = createRepository();
     write(repository, 'cloudflare/app-worker.ts', 'export default {};\n');
@@ -314,7 +395,7 @@ describe('service-worker CACHE_VERSION guard', () => {
     expect(result.stderr).toContain(file);
   });
 
-  it('keeps Worker-only, type-only, test-only, and promo-only Worker imports out of the PWA', () => {
+  it('keeps Worker-only, type-only, and test-only Worker imports out of the PWA', () => {
     const repository = createRepositoryWithBundledWorkerModules();
     for (const file of [
       'cloudflare/app-worker.ts',
@@ -324,7 +405,6 @@ describe('service-worker CACHE_VERSION guard', () => {
       'cloudflare/location-url.ts',
       'cloudflare/commented-entry.ts',
       'cloudflare/test-fixture-data.ts',
-      'cloudflare/promo-only.ts',
     ]) {
       write(repository, file, 'export const changed = true;\n');
     }
@@ -342,8 +422,7 @@ describe('service-worker CACHE_VERSION guard', () => {
     // Static, dynamic, transitive, and export-from imports, a
     // new URL(..., import.meta.url) asset, and an index.html script. Not a
     // type-only re-export, a URL resolved against the page, a commented-out
-    // import() or script tag, or anything only Workers, tests, or promo
-    // studies import.
+    // import() or script tag, or anything only Workers or tests import.
     expect(bundledSupportPathsAt(repository, 'HEAD')).toEqual(
       [
         'cloudflare/admin-contract.ts',
@@ -424,37 +503,24 @@ describe('service-worker CACHE_VERSION guard', () => {
     for (const file of bundled) expect(appReleasePaths).toContain(file);
   });
 
-  // Three guard runs over a fresh repository: 15.5 s under a full unit run on
-  // a loaded Windows machine, past the 15-second default, so it gets more room.
-  it('allows removing retired promo studies without exempting adjacent browser runtime', () => {
-    const repository = createRepository();
-    const promoSource = 'browser/auxiliary-runtime/promo/logo-animation.ts';
-    write(repository, promoSource, 'export const study = true;\n');
-    commit(repository, 'add local promo study');
-    expect(runGuard(repository).status).toBe(0);
+  it('lists every vite.config.ts helper that shapes the App in both App source lists', async () => {
+    const { isRuntimeAppPath } = await import('../../../scripts/check-sw-cache-version.mts');
+    const { runtimePathsForWorker } = await import('../../../scripts/release-deployment-state.mts');
+    // The size of a build warning and the dev server's middleware helper.
+    const withoutAppOutput = [
+      'scripts/async-connect-middleware.ts',
+      'scripts/initial-transfer-budget-config.mts',
+    ];
+    const helpers = [
+      ...readFileSync(resolve('vite.config.ts'), 'utf8').matchAll(/ from '\.\/(scripts\/[^']+)'/gu),
+    ].map((match) => match[1]!);
+    expect(helpers).toEqual(expect.arrayContaining(withoutAppOutput));
 
-    rmSync(join(repository, promoSource));
-    commit(repository, 'retire local promo study');
-    expect(runGuard(repository).status).toBe(0);
-
-    write(repository, 'browser/classic-runtime/wordmark-anim.ts', 'export const app = true;\n');
-    commit(repository, 'change actual app wordmark');
-    const result = runGuard(repository);
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('browser/classic-runtime/wordmark-anim.ts');
-  }, 30_000);
-
-  it('allows only the reviewed Static Assets build-policy transition', () => {
-    const repository = createRepository();
-    const manifest = JSON.parse(packageManifest()) as FixturePackageManifest;
-    manifest.scripts.build = 'vite build && node scripts/materialize-app-static-headers.mts';
-    write(repository, 'package.json', `${JSON.stringify(manifest)}\n`);
-    write(repository, 'scripts/materialize-app-static-headers.mts', 'export {};\n');
-    commit(repository, 'materialize static asset headers after build');
-
-    const result = runGuard(repository);
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain('PASS: v2');
+    const appReleasePaths = runtimePathsForWorker('app');
+    for (const helper of helpers.filter((file) => !withoutAppOutput.includes(file))) {
+      expect(isRuntimeAppPath(helper), helper).toBe(true);
+      expect(appReleasePaths, helper).toContain(helper);
+    }
   });
 
   it.each([
@@ -470,27 +536,18 @@ describe('service-worker CACHE_VERSION guard', () => {
       'another script',
       (manifest: FixturePackageManifest) => (manifest.scripts.dev = 'vite --host 0.0.0.0'),
     ],
+    [
+      'build command',
+      (manifest: FixturePackageManifest) =>
+        (manifest.scripts.build = 'vite build && node scripts/materialize-app-static-headers.mts'),
+    ],
     ['package metadata', (manifest: FixturePackageManifest) => (manifest.version = '8.0.0')],
-  ])('does not hide a concurrent %s change in package.json', (_label, mutate) => {
+  ])('rejects a %s change in package.json without a cache bump', (_label, mutate) => {
     const repository = createRepository();
     const manifest = JSON.parse(packageManifest()) as FixturePackageManifest;
-    manifest.scripts.build = 'vite build && node scripts/materialize-app-static-headers.mts';
     mutate(manifest);
     write(repository, 'package.json', `${JSON.stringify(manifest, null, 2)}\n`);
-    commit(repository, 'mix build policy with another package change');
-
-    const result = runGuard(repository);
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('package.json');
-  });
-
-  it('rejects an arbitrary or extended build command without a cache bump', () => {
-    const repository = createRepository();
-    const manifest = JSON.parse(packageManifest()) as FixturePackageManifest;
-    manifest.scripts.build =
-      'vite build && node scripts/materialize-app-static-headers.mts && node scripts/extra.mjs';
-    write(repository, 'package.json', `${JSON.stringify(manifest, null, 2)}\n`);
-    commit(repository, 'extend build command');
+    commit(repository, 'change package.json');
 
     const result = runGuard(repository);
     expect(result.status).toBe(1);
@@ -500,13 +557,10 @@ describe('service-worker CACHE_VERSION guard', () => {
   it.each([
     ['package-lock.json', '{"lockfileVersion":3}\n'],
     ['vite.config.ts', 'export default { build: { target: "esnext" } };\n'],
-  ])('keeps %s classified as runtime beside the allowed package transition', (filePath, source) => {
+  ])('counts %s as runtime', (filePath, source) => {
     const repository = createRepository();
-    const manifest = JSON.parse(packageManifest()) as FixturePackageManifest;
-    manifest.scripts.build = 'vite build && node scripts/materialize-app-static-headers.mts';
-    write(repository, 'package.json', `${JSON.stringify(manifest, null, 2)}\n`);
     write(repository, filePath, source);
-    commit(repository, 'mix build policy with another build input');
+    commit(repository, 'change a build input');
 
     const result = runGuard(repository);
     expect(result.status).toBe(1);

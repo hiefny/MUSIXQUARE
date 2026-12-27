@@ -61,6 +61,8 @@ import {
 let _playerNode: FilePlaybackSource | null = null;
 let _currentAudioBuffer: FilePlaybackResource | null = null;
 let _loadEpoch = 0;
+let _lastChosenLoadEpoch = 0;
+let _automaticLoad = false;
 let _activeLoadSessionId = 0;
 let _isPlayLocked = false;
 let _playPreloadedInProgress = false;
@@ -215,23 +217,54 @@ export function getCurrentLoadEpoch(): number {
 }
 
 export function newLoadEpoch(): number {
-  return ++_loadEpoch;
+  _loadEpoch += 1;
+  if (!_automaticLoad) _lastChosenLoadEpoch = _loadEpoch;
+  return _loadEpoch;
 }
 
 export function isCurrentLoadEpoch(epoch: number): boolean {
   return epoch === _loadEpoch;
 }
 
-let _pausedFileLoadEpoch: number | null = null;
+let _pausedFileLoad: { epoch: number; staysPaused: () => boolean } | null = null;
 
-/** The file load of this epoch leaves the room paused once its file is ready; null ends it. */
-export function markPausedFileLoad(epoch: number | null): void {
-  _pausedFileLoadEpoch = epoch;
+/** Says whether the file of this epoch leaves the room paused once it is ready; null ends it. */
+export function markPausedFileLoad(epoch: number | null, staysPaused = (): boolean => true): void {
+  _pausedFileLoad = epoch === null ? null : { epoch, staysPaused };
 }
 
-/** A failed load that would have stayed paused hands that on to the next track. */
+/** A failed file that would have stayed paused hands that on to the next track. */
 export function isPausedFileLoad(epoch: number): boolean {
-  return epoch === _pausedFileLoadEpoch;
+  return _pausedFileLoad?.epoch === epoch && _pausedFileLoad.staysPaused();
+}
+
+/**
+ * Loads that begin synchronously inside `action` follow the queue on their
+ * own: the track ended, or it could not be played. Nobody chose them.
+ */
+export function runAutomaticLoad<T>(action: () => T): T {
+  return runMarkedLoad(true, action);
+}
+
+/** An action that runs after a wait stays the automatic load or the choice it is now. */
+export function keepAutomaticLoad<T>(action: () => T): () => T {
+  const automatic = _automaticLoad;
+  return () => runMarkedLoad(automatic, action);
+}
+
+function runMarkedLoad<T>(automatic: boolean, action: () => T): T {
+  const outer = _automaticLoad;
+  _automaticLoad = automatic;
+  try {
+    return action();
+  } finally {
+    _automaticLoad = outer;
+  }
+}
+
+/** Whether every load since `epoch`, if any, was an automatic one. */
+export function isLatestLoadChoice(epoch: number): boolean {
+  return epoch >= _lastChosenLoadEpoch;
 }
 
 // ─── Load Session ID ───────────────────────────────────────────────
@@ -259,8 +292,9 @@ export function setPlayLocked(v: boolean): void {
 // or hardware media buttons (see media-session.ts). Without this flag the
 // host's periodic SYNC_PONG auto-resumes them within ~1s via the
 // bootstrap/drift branch in network/sync.ts. Mirrors youtube/_state.ts's
-// `_localYouTubePaused`. Set on local guest pause; cleared on local resume, on
-// any authoritative host PLAY/PAUSE (playback.ts), and on sync reset.
+// `_localYouTubePaused`. Set on local guest pause; cleared on local resume, by
+// the Sync button, on any authoritative host PLAY/PAUSE (playback.ts), and on
+// sync reset.
 
 let _localFilePaused = false;
 
@@ -354,12 +388,15 @@ export function setLastClearedQueueItemId(queueItemId: QueueItemId | null): void
 // video fail independently. Raw media outside the queue (for example demo
 // blobs) still uses browser object identity. File metadata is never identity.
 //
-// The Set is cleared in two cases:
+// Keys leave the Set in three cases:
 //   1. When every playlist track has failed (decode.ts counts the non-failed
 //      remainder) — we stop and reset for the next attempt.
-//   2. Never elsewhere — keys naturally become irrelevant if the underlying
-//      track is removed from the playlist (the key still lives in the Set
-//      but nothing will check for it).
+//   2. Once per row on a guest or a PRO participant, when the room moves on
+//      from it (forgetFailedTracksOnce), unless its format is refused.
+//   3. When the file is decoded after all (forgetTrackFailure).
+// Otherwise they stay: a key naturally becomes irrelevant if the underlying
+// track is removed from the playlist (it still lives in the Set but nothing
+// will check for it).
 
 const _mediaTrackKeys = new WeakMap<Blob, string>();
 let _nextTrackIdentity = 1;
@@ -394,6 +431,47 @@ export function markTrackFailed(key: string | null | undefined): void {
 export function isTrackFailed(key: string | null | undefined): boolean {
   if (!key) return false;
   return getState('playback.failedTrackKeys').has(key);
+}
+
+/** The file was decoded after all, so it is not one to pass over any more. */
+export function forgetTrackFailure(key: string | null | undefined): void {
+  if (!isTrackFailed(key)) return;
+  setState(
+    'playback.failedTrackKeys',
+    new Set([...getState('playback.failedTrackKeys')].filter((failed) => failed !== key)),
+  );
+}
+
+/** Whether this row already had its one later try on this device. */
+export function isTrackRetried(key: string | null | undefined): boolean {
+  if (!key) return false;
+  return getState('playback.retriedTrackKeys').has(key);
+}
+
+/** The engine for long files refused this row's format: no later try helps. */
+export function markTrackFormatRefused(key: string | null | undefined): void {
+  if (!key || isTrackFormatRefused(key)) return;
+  setState('playback.refusedFormatKeys', new Set([...getState('playback.refusedFormatKeys'), key]));
+}
+
+export function isTrackFormatRefused(key: string | null | undefined): boolean {
+  if (!key) return false;
+  return getState('playback.refusedFormatKeys').has(key);
+}
+
+/** Forget each failure once, except that of the selected row or a refused format. */
+export function forgetFailedTracksOnce(selectedKey: string | null): void {
+  const failed = getState('playback.failedTrackKeys');
+  const retried = getState('playback.retriedTrackKeys');
+  const forgotten = [...failed].filter(
+    (key) => key !== selectedKey && !retried.has(key) && !isTrackFormatRefused(key),
+  );
+  if (forgotten.length === 0) return;
+  setState('playback.retriedTrackKeys', new Set([...retried, ...forgotten]));
+  setState(
+    'playback.failedTrackKeys',
+    new Set([...failed].filter((key) => !forgotten.includes(key))),
+  );
 }
 
 export function clearFailedTracks(): void {

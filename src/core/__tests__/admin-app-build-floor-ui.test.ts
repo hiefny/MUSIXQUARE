@@ -85,7 +85,7 @@ function floor(overrides: Partial<FloorState> = {}): FloorState {
 function installFetch(options: {
   current: () => FloorState;
   onLower?: (body: Record<string, unknown>) => Response;
-  view?: () => Response;
+  view?: (init?: RequestInit) => Response | Promise<Response>;
 }) {
   const posts: Record<string, unknown>[] = [];
   const reads = { floor: 0 };
@@ -109,7 +109,7 @@ function installFetch(options: {
       }
       if (path === '/api/admin/app-build-floor') {
         reads.floor += 1;
-        if (options.view) return options.view();
+        if (options.view) return options.view(init);
         return Response.json({
           generatedAt: new Date(T0).toISOString(),
           appBuildFloor: options.current(),
@@ -206,6 +206,7 @@ describe('admin App build floor panel', () => {
     input.dispatchEvent(new Event('input', { bubbles: true }));
     expect(lower.disabled).toBe(false);
 
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     form.requestSubmit();
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toEqual({
@@ -222,6 +223,42 @@ describe('admin App build floor panel', () => {
     // The history is read again after the change.
     await vi.waitFor(() => expect(reads.floor).toBe(2));
   });
+
+  it.each([
+    ['85', /^Lower the minimum App build from 785 to 85\?\n\n/u],
+    ['0', /^Turn off the minimum App build \(now 785\)\?\n\n/u],
+  ])(
+    'asks once before it lowers to %s and sends nothing when declined',
+    async (value, question) => {
+      installDom();
+      const { posts } = installFetch({ current: () => floor() });
+      await openMaintenance();
+      const panel = document.querySelector<HTMLElement>('[data-app-build-floor-panel]')!;
+      await vi.waitFor(() => expect(panel.dataset.state).toBe('on'));
+      const input = document.querySelector<HTMLInputElement>('[data-app-build-floor-input]')!;
+      const lower = document.querySelector<HTMLButtonElement>('[data-app-build-floor-lower]')!;
+      const form = document.querySelector<HTMLFormElement>('[data-app-build-floor-form]')!;
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      form.requestSubmit();
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(confirm.mock.calls[0]?.[0]).toMatch(question);
+      expect(confirm.mock.calls[0]?.[0]).toContain('This dashboard cannot raise it again');
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(posts).toHaveLength(0);
+      expect(text('[data-app-build-floor-state]')).toBe('Minimum build 785');
+      expect(input.value).toBe(value);
+      expect(lower.disabled).toBe(false);
+
+      confirm.mockReturnValue(true);
+      form.requestSubmit();
+      await vi.waitFor(() => expect(posts).toHaveLength(1));
+      expect(confirm).toHaveBeenCalledTimes(2);
+      expect(posts[0]).toMatchObject({ minAppBuild: Number(value), expectedRevision: 1 });
+    },
+  );
 
   it('shows a refused lower and keeps the last verified floor', async () => {
     installDom();
@@ -242,6 +279,7 @@ describe('admin App build floor panel', () => {
     const input = document.querySelector<HTMLInputElement>('[data-app-build-floor-input]')!;
     input.value = '700';
     input.dispatchEvent(new Event('input', { bubbles: true }));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     document.querySelector<HTMLFormElement>('[data-app-build-floor-form]')!.requestSubmit();
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     const error = document.querySelector<HTMLElement>('[data-app-build-floor-error]')!;
@@ -250,6 +288,68 @@ describe('admin App build floor panel', () => {
     // The conflict carries the newer state, which replaces the form's base.
     await vi.waitFor(() => expect(text('[data-app-build-floor-state]')).toBe('Minimum build 790'));
   });
+
+  it.each([
+    ['is refused', 409, 'Minimum build 780', /changed in another session/iu],
+    ['is not answered by the service', 503, 'Minimum build 785', /temporarily unavailable/iu],
+  ])(
+    'offers Refresh again when a lower that cut off a refresh %s',
+    async (_failure, status, shownFloor, reason) => {
+      installDom();
+      let hold = false;
+      let current = floor();
+      const { posts, reads } = installFetch({
+        current: () => current,
+        view: (init) =>
+          hold
+            ? new Promise<Response>((_resolve, reject) => {
+                init?.signal?.addEventListener('abort', () =>
+                  reject(new DOMException('Aborted', 'AbortError')),
+                );
+              })
+            : Response.json({
+                appBuildFloor: current,
+                floorHistory: [],
+                floorHistoryTruncated: false,
+              }),
+        onLower: () => {
+          current = floor({ minAppBuild: 780, effectiveMinAppBuild: 780, revision: 2 });
+          return status === 409
+            ? Response.json(
+                { error: 'APP_BUILD_FLOOR_REVISION_CONFLICT', appBuildFloor: current },
+                { status },
+              )
+            : Response.json({ error: 'APP_BUILD_FLOOR_UNAVAILABLE' }, { status });
+        },
+      });
+      await openMaintenance();
+      const refresh = document.querySelector<HTMLButtonElement>('[data-app-build-floor-refresh]')!;
+      const error = document.querySelector<HTMLElement>('[data-app-build-floor-error]')!;
+      const input = document.querySelector<HTMLInputElement>('[data-app-build-floor-input]')!;
+      await vi.waitFor(() => expect(text('[data-app-build-floor-state]')).toContain('785'));
+      await vi.waitFor(() => expect(refresh.disabled).toBe(false));
+
+      hold = true;
+      refresh.click();
+      expect(refresh.disabled).toBe(true);
+      input.value = '700';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      document.querySelector<HTMLFormElement>('[data-app-build-floor-form]')!.requestSubmit();
+      await vi.waitFor(() => expect(posts).toHaveLength(1));
+      await vi.waitFor(() => expect(error.hidden).toBe(false));
+      await vi.waitFor(() => expect(refresh.disabled).toBe(false));
+      expect(error.textContent).toMatch(reason);
+      expect(text('[data-app-build-floor-state]')).toBe(shownFloor);
+
+      hold = false;
+      refresh.click();
+      await vi.waitFor(() => expect(error.hidden).toBe(true));
+      expect(reads.floor).toBe(3);
+      expect(text('[data-app-build-floor-state]')).toBe('Minimum build 780');
+      expect(refresh.disabled).toBe(false);
+    },
+  );
 
   it('reports an unavailable floor without enabling Lower', async () => {
     installDom();

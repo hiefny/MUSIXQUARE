@@ -4,7 +4,9 @@ import { pathToFileURL } from 'node:url';
 
 import postcss from 'postcss';
 
+import { CLASSIC_RUNTIME_ASSETS, type ClassicRuntimeAsset } from './classic-runtime-assets.ts';
 import { collectActiveStartupAssets } from './service-worker-app-shell-guard-lib.mts';
+import { SERVICE_WORKER_OUTPUT_PATH } from './service-worker-asset.ts';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const distDirectory = path.join(repoRoot, 'dist');
@@ -189,7 +191,19 @@ const UNSUPPORTED_RUNTIME_CALLS = [
   '.toSpliced(',
   'Object.hasOwn(',
   'Promise.any(',
+  'AbortSignal.any(',
+  'AbortSignal.timeout(',
 ] as const;
+
+const classicRuntimeAssets: readonly ClassicRuntimeAsset[] = CLASSIC_RUNTIME_ASSETS;
+
+/** The scripts at the root of dist/ that the build compiles for older engines. */
+export const LEGACY_ROOT_SCRIPTS: readonly string[] = [
+  ...classicRuntimeAssets
+    .filter((asset) => asset.target === 'es2018')
+    .map((asset) => asset.outputPath),
+  SERVICE_WORKER_OUTPUT_PATH,
+];
 
 /**
  * Return the first runtime call the legacy TV engines lack, or null.
@@ -209,16 +223,13 @@ export function findUnpolyfilledRuntimeCall(source: string): string | null {
 
 async function assertLegacyJavaScript(mainPath: string): Promise<void> {
   const assetsDirectory = path.dirname(mainPath);
-  const javaScriptFiles = (await readdir(assetsDirectory))
-    .filter((name) => name.endsWith('.js'))
-    .map((name) => path.join(assetsDirectory, name));
-  javaScriptFiles.push(
-    path.join(distDirectory, 'bootstrap.js'),
-    path.join(distDirectory, 'fouc-cleanup.js'),
-    path.join(distDirectory, 'wordmark-anim.js'),
-    path.join(distDirectory, 'account-complete.js'),
-    path.join(distDirectory, 'service-worker.js'),
-  );
+  // The App's chunks and the screensaver page's script are both in assets/.
+  const javaScriptFiles = [
+    ...(await readdir(assetsDirectory))
+      .filter((name) => name.endsWith('.js'))
+      .map((name) => path.join(assetsDirectory, name)),
+    ...LEGACY_ROOT_SCRIPTS.map((name) => path.join(distDirectory, name)),
+  ];
 
   for (const file of javaScriptFiles) {
     const unsupportedRuntimeCall = findUnpolyfilledRuntimeCall(await readFile(file, 'utf8'));

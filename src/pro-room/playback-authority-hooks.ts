@@ -103,6 +103,12 @@ export function registerProPlaybackCommandHandler(
   };
 }
 
+/** The seek in an item that this device asked for last and the server has not answered yet. */
+export function getPendingProPlaybackSeek(queueItemId: QueueItemId | null): number | null {
+  if (activeUiControl?.kind !== 'seek' || activeUiControl.queueItemId !== queueItemId) return null;
+  return activeUiControl.targetSeconds;
+}
+
 /**
  * Where a relative move starts while the room prepares a position: the seek
  * this device asked for last, else the start the server is preparing. Preparing
@@ -111,10 +117,7 @@ export function registerProPlaybackCommandHandler(
  */
 export function getProPlaybackTargetPosition(queueItemId: QueueItemId | null): number | null {
   if (!queueItemId) return null;
-  if (activeUiControl?.kind === 'seek' && activeUiControl.queueItemId === queueItemId) {
-    return activeUiControl.targetSeconds;
-  }
-  return targetPositionReader?.(queueItemId) ?? null;
+  return getPendingProPlaybackSeek(queueItemId) ?? targetPositionReader?.(queueItemId) ?? null;
 }
 
 /**
@@ -481,6 +484,13 @@ export interface ProPlaybackCommitRequest {
   timingMode: ProPlaybackTimingMode;
   youtubeSubIndex?: number | null;
   youtubeVideoId?: string | null;
+  /**
+   * The media here went on while the device entered the same room again, or
+   * while the room only gave this checkpoint a new number. Media that already
+   * runs at this position stays untouched. A file that does not starts again
+   * there, and a video is prepared like any late join.
+   */
+  keepsResidentMedia?: boolean;
   /** Participant-local fence for a newer canonical COMMIT or room teardown. */
   isCurrent?: () => boolean;
 }
@@ -491,11 +501,30 @@ export interface ProPlaybackCommitResult {
   reason?: ProPlaybackPrepareFailureReason;
 }
 
+/** One playable media of the queue; the video fields are null for a file. */
+interface ProPlaybackMedia {
+  queueItemId: QueueItemId | null;
+  youtubeVideoId: string | null;
+  youtubeSubIndex: number | null;
+}
+
+interface ProPlaybackRunningPosition {
+  positionSeconds: number;
+  /** 0 when unknown. */
+  durationSeconds: number;
+}
+
 export interface ProPlaybackMediaEndpoint {
   prepare(request: Readonly<ProPlaybackPrepareRequest>): Promise<ProPlaybackPrepareResult>;
   commit(request: Readonly<ProPlaybackCommitRequest>): Promise<ProPlaybackCommitResult>;
   /** Read-only check for an already-applied renderer surviving a cancelled PREPARE. */
   isCheckpointReady?(request: Readonly<ProPlaybackCommitRequest>): boolean;
+  /**
+   * Where this media runs on this device now, or null when it does not run
+   * freely here: another item, a pause on this device, a start still being
+   * made, a video that buffers or audio output that does not run.
+   */
+  readRunningPosition?(media: Readonly<ProPlaybackMedia>): ProPlaybackRunningPosition | null;
   /** Abort participant-local work for one server-cancelled transition. */
   cancel?(authority: ProPlaybackAuthorityToken): void;
   /**
@@ -1093,6 +1122,13 @@ export async function commitProPlaybackAuthority(
     cancelPreparationIfStillOwned(pending, endpoint);
   }
   return result;
+}
+
+/** The endpoint's running position of this media, see readRunningPosition. */
+export function readProPlaybackRunningPosition(
+  media: Readonly<ProPlaybackMedia>,
+): ProPlaybackRunningPosition | null {
+  return mediaEndpoint?.readRunningPosition?.(media) ?? null;
 }
 
 export async function invalidateCommittedProPlaybackMedia(

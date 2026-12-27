@@ -1885,6 +1885,141 @@ describe('PRO system-audio LAN-direct receiver fencing', () => {
   });
 });
 
+describe('PRO system-audio LAN-direct negotiation while the room changes', () => {
+  const activation = (targets: readonly direct.ProSystemAudioDirectTarget[]) =>
+    direct.activateProSystemAudioDirectPublication({
+      ownerParticipantId: publisherId,
+      generation: 11,
+      publicationId,
+      targets,
+    });
+  const attempt = (targets: readonly direct.ProSystemAudioDirectTarget[]) =>
+    direct.attemptProSystemAudioDirectPublication({
+      track: audioTrack('capture-stereo'),
+      generation: 11,
+      publicationId,
+      targets,
+      timeoutMs: 1_000,
+    });
+  /** What the service asks for whenever a room snapshot arrives without a live share. */
+  const roomChanged = (
+    roomState: NonNullable<
+      NonNullable<Parameters<typeof direct.resetProSystemAudioDirectTransport>[0]>['roomState']
+    >,
+  ) => direct.resetProSystemAudioDirectTransport({ notifyPeers: false, roomState });
+
+  it('proves the share although a device joins during it, and reaches that device as a late join', async () => {
+    const callbacks = configureCallbacks();
+    const stats = deferred<void>();
+    nextLocalities.push('host-host', 'host-host');
+    nextStatsGates.push(stats.promise);
+    const publishing = attempt([target(receiverA)]);
+    await vi.waitFor(() => expect(peerConnections[0]?.statsCallCount).toBe(1));
+
+    const present = [target(receiverA), target(receiverB)];
+    roomChanged({ generation: 11, preparingOwnerParticipantId: publisherId, targets: present });
+    stats.resolve(undefined);
+
+    await expect(publishing).resolves.toMatchObject({ transport: 'lan-direct' });
+    // The commit's state report and the publish itself activate side by side.
+    await expect(Promise.all([activation(present), activation(present)])).resolves.toEqual([
+      true,
+      true,
+    ]);
+    await expect(direct.reconcileProSystemAudioDirectTargets(present, 1_000)).resolves.toBe(true);
+    await expect(activation(present)).resolves.toBe(true);
+    expect(peerConnections).toHaveLength(2);
+    expect(peerConnections.map((pc) => pc.close.mock.calls.length)).toEqual([0, 0]);
+    expect(callbacks.onLiveRouteFallback).not.toHaveBeenCalled();
+  });
+
+  it('keeps an activation that ends after a reconcile already negotiates the new device', async () => {
+    const callbacks = configureCallbacks();
+    nextLocalities.push('host-host', 'host-host');
+    await attempt([target(receiverA)]);
+    const present = [target(receiverA), target(receiverB)];
+    const first = activation(present);
+    const second = activation(present);
+    const reconciling = first.then(() =>
+      direct.reconcileProSystemAudioDirectTargets(present, 1_000),
+    );
+
+    await expect(Promise.all([first, second, reconciling])).resolves.toEqual([true, true, true]);
+    expect(callbacks.onLiveRouteFallback).not.toHaveBeenCalled();
+  });
+
+  it('no longer waits for a device that leaves during the probe', async () => {
+    configureCallbacks();
+    const stats = deferred<void>();
+    nextLocalities.push('host-host', 'host-host');
+    nextStatsGates.push(Promise.resolve(), stats.promise);
+    const publishing = attempt([target(receiverA), target(receiverB)]);
+    await vi.waitFor(() => expect(peerConnections[1]?.statsCallCount).toBe(1));
+
+    roomChanged({
+      generation: 11,
+      preparingOwnerParticipantId: publisherId,
+      targets: [target(receiverA)],
+    });
+    expect(peerConnections[1]?.close).toHaveBeenCalledTimes(1);
+    stats.resolve(undefined);
+
+    await expect(publishing).resolves.toMatchObject({ transport: 'lan-direct' });
+    await expect(activation([target(receiverA)])).resolves.toBe(true);
+    expect(peerConnections[0]?.close).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the share ended', { generation: 11, preparingOwnerParticipantId: null }],
+    ['another device prepares it', { generation: 11, preparingOwnerParticipantId: receiverA }],
+    ['a newer share began', { generation: 12, preparingOwnerParticipantId: publisherId }],
+  ])('ends the probe when %s', async (_case, roomState) => {
+    configureCallbacks();
+    const stats = deferred<void>();
+    nextLocalities.push('host-host');
+    nextStatsGates.push(stats.promise);
+    const publishing = attempt([target(receiverA)]);
+    await vi.waitFor(() => expect(peerConnections[0]?.statsCallCount).toBe(1));
+
+    roomChanged(roomState);
+    expect(peerConnections[0]?.close).toHaveBeenCalledTimes(1);
+    stats.resolve(undefined);
+    await expect(publishing).resolves.toBeNull();
+  });
+
+  it.each([
+    ['its own preparing state', { generation: 11, preparingOwnerParticipantId: publisherId }, true],
+    ['the older idle state', { generation: 10, preparingOwnerParticipantId: null }, true],
+    ['its own end', { generation: 11, preparingOwnerParticipantId: null }, false],
+    [
+      'another sharer in its place',
+      { generation: 11, preparingOwnerParticipantId: attackerId },
+      false,
+    ],
+    ['a newer share', { generation: 12, preparingOwnerParticipantId: publisherId }, false],
+  ])(
+    "treats a listener's offered route and its early candidates by %s",
+    async (_case, state, kept) => {
+      localParticipantId = receiverA;
+      configureCallbacks();
+      const offered = 'negotiation_000000000031';
+      const next = 'negotiation_000000000032';
+      emitRelay(publisherId, publisherOffer(offered));
+      await vi.waitFor(() => expect(peerConnections).toHaveLength(1));
+      const early = safeCandidate('early');
+      emitRelay(publisherId, publisherCandidate(next, early));
+
+      roomChanged(state);
+      expect(peerConnections[0]?.close).toHaveBeenCalledTimes(kept ? 0 : 1);
+
+      emitRelay(publisherId, publisherOffer(next));
+      await vi.waitFor(() => expect(peerConnections).toHaveLength(2));
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(peerConnections[1]?.addIceCandidate).toHaveBeenCalledTimes(kept ? 1 : 0);
+    },
+  );
+});
+
 describe('PRO system-audio LAN-direct live lifecycle', () => {
   it('keeps healthy incumbents through a failed newcomer until promotion or roster teardown', async () => {
     const callbacks = configureCallbacks();
@@ -2228,16 +2363,17 @@ describe('PRO system-audio LAN-direct live lifecycle', () => {
     expect(peerConnections[0]?.close).toHaveBeenCalledTimes(1);
   });
 
-  it('fails activation when desired target coverage differs from the proven route set', async () => {
+  it('fails activation when a probed device lost its route before it', async () => {
     const callbacks = configureCallbacks();
-    nextLocalities.push('host-host');
+    nextLocalities.push('host-host', 'host-host');
     await direct.attemptProSystemAudioDirectPublication({
       track: audioTrack('capture-stereo'),
       generation: 15,
       publicationId,
-      targets: [target(receiverA)],
+      targets: [target(receiverA), target(receiverB)],
       timeoutMs: 250,
     });
+    peerConnections[1]?.emitFailed();
 
     await expect(
       direct.activateProSystemAudioDirectPublication({

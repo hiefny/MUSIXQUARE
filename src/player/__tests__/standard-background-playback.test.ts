@@ -408,4 +408,65 @@ describe('Standard room playback with the screen off, over the real owners and p
     expect(bus.needed).toEqual([]);
     expect(fake.ops.slice(before)).toEqual([]);
   }, 30_000);
+
+  it('a host that repeats one track reports it as playing and resumes an interrupted replay while hidden, also after Pause and Play', async () => {
+    const { fake, o, sources, playlist, sync } = await openHost();
+    const { pause, startHostFileAndBroadcastPlay } = await import('../transport.ts');
+    const playing = { mode: 'file', activity: 'playing' };
+    o.setState('playlist.repeatMode', 2);
+    await playlist.playTrack(QUEUE_A);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sync.getSyncPongPlaybackState()).toEqual(playing);
+
+    // Track A's 60 s and the 300 ms before its replay.
+    await vi.advanceTimersByTimeAsync(60_500);
+    expect(sources()).toBe(2);
+    expect(o.getState('playlist.currentQueueItemId')).toBe(QUEUE_A);
+    expect(sync.getSyncPongPlaybackState()).toEqual(playing);
+
+    pause();
+    expect(sync.getSyncPongPlaybackState()).toEqual({ mode: 'file', activity: 'paused' });
+    await startHostFileAndBroadcastPlay({
+      time: 5,
+      queueItemId: QUEUE_A,
+      context: 'resume after a repeat',
+    });
+    expect(sync.getSyncPongPlaybackState()).toEqual(playing);
+
+    setVisibility('hidden');
+    const before = fake.ops.length;
+    fake.planResume({ latencyMs: CALL_MS });
+    fake.transition('interrupted');
+    await vi.advanceTimersByTimeAsync(CALL_MS);
+    expect(fake.ops.slice(before)).toContain('resume()');
+    expect(fake.state).toBe('running');
+  }, 30_000);
+
+  it('a guest that joined a playing track resumes its interrupted output at once while hidden', async () => {
+    const { fake, o, sources, protocol, hostConn } = await openLockedGuest();
+    o.bus.emit('sync:force-resync');
+    const ping = hostConn.send.mock.calls
+      .map((call) => call[0] as { type?: unknown; pingId?: unknown })
+      .findLast((frame) => frame.type === MSG.SYNC_PING);
+    await vi.advanceTimersByTimeAsync(50);
+    await protocol.handleData(
+      {
+        type: MSG.SYNC_PONG,
+        pingId: ping?.pingId,
+        hostTime: Date.now(),
+        position: 30,
+        mode: 'file',
+        activity: 'playing',
+        queueItemId: QUEUE_A,
+      },
+      hostConn,
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sources()).toBe(1);
+
+    const before = fake.ops.length;
+    fake.planResume({ latencyMs: CALL_MS });
+    fake.transition('interrupted');
+    expect(fake.ops.slice(before)).toContain('resume()');
+  }, 30_000);
 });

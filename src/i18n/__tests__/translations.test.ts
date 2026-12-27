@@ -161,10 +161,9 @@ describe('Translation key integrity', () => {
       'pro.claim_existing_account_title',
       'pro.claim_existing_account_message',
       'pro.claim_choose_account_button',
-      'pro.claim_account_conflict_title',
-      'pro.claim_account_conflict_message',
       'pro.claim_account_capacity_title',
       'pro.claim_account_capacity_message',
+      'pro.claim_account_capacity_contact_message',
       'pro.claim_failed_title',
       'pro.claim_failed_message',
       'pro.claim_unavailable_title',
@@ -734,6 +733,20 @@ describe('Translation key integrity', () => {
     expect(mismatched).toEqual([]);
   });
 
+  it('says that /mute and /unmute hold for a participant, as their usage does', () => {
+    expect(ko['chat.cmd_d_mute']).toBe('참여자 채팅 금지');
+    expect(ko['chat.cmd_d_unmute']).toBe('참여자 채팅 금지 해제');
+    for (const [locale, dict] of Object.entries(APP_DICTIONARIES)) {
+      // A description may inflect the word, and Arabic may join its article.
+      const participant = dict['chat.cmd_u_mute'].match(/\[(?:ال)?(.+)\]/u)![1]!;
+      const stem = Array.from(participant.toLowerCase()).slice(0, 4).join('');
+      expect(dict['chat.cmd_d_mute'].toLowerCase(), locale).toContain(stem);
+      // These three lift "the mute" and name nobody.
+      if (['ja', 'zh-hans', 'zh-hant'].includes(locale)) continue;
+      expect(dict['chat.cmd_d_unmute'].toLowerCase(), locale).toContain(stem);
+    }
+  });
+
   it('preserves all-caps status labels in scripts that support letter case', () => {
     const caseBearingLocales = { en, de, es, fr, id, italian, nl, pl, ptBr, ru, tr, vi };
     const keys = ['youtube.tap_to_play', 'chat.system_sender'] as const;
@@ -1013,6 +1026,7 @@ describe('PRO PIN membership and removal copy', () => {
     'pro.pin_enabled_removed_message',
     'pro.pin_changed_removed_title',
     'pro.pin_changed_removed_message',
+    'pro.pin_owner_removed_message',
     'pro.removed_title',
     'pro.removed_message',
     'pro.device_removed_message',
@@ -1059,11 +1073,13 @@ describe('PRO PIN membership and removal copy', () => {
       'Keep everyone',
       'Only devices that rejoin or join for the first time need to enter the password.',
       'Everyone rejoins',
-      "Everyone has to join again. Recommended for removing people you don't know all at once.",
+      "Everyone has to join again, including your other devices. Recommended for removing people you don't know all at once.",
       'Room password set',
       'The room owner set a password for this room. Enter it to rejoin.',
       'Room password changed',
       'The room owner changed the room password. Enter the new password to rejoin.',
+      // Shown under both titles above, so it is true for a first password too.
+      'A new room password was set on another of your devices, so this device left the room too. As the room owner, you can rejoin without the password.',
       'Removed from this room',
       'The room owner or an administrator removed you from this room.',
       'Another device signed in to your account disconnected this device from the room.',
@@ -1076,11 +1092,12 @@ describe('PRO PIN membership and removal copy', () => {
       '그대로 두기',
       '다시 입장하거나, 새로 참여하는 기기만 암호를 입력하면 돼요.',
       '모두 재입장',
-      '모두가 다시 들어와야 해요. 모르는 사람들을 한 번에 내보내려면 이 방식을 추천해요.',
+      '내 다른 기기까지 모두 다시 들어와야 해요. 모르는 사람들을 한 번에 내보내려면 이 방식을 추천해요.',
       '방 암호가 설정됐어요',
       '방 소유자가 방 암호를 설정했어요. 암호를 입력하면 다시 들어올 수 있어요.',
       '방 암호가 바뀌었어요',
       '방 소유자가 방 암호를 바꿨어요. 새 암호를 입력하면 다시 들어올 수 있어요.',
+      '내 다른 기기에서 방 암호를 새로 설정해서 이 기기도 방에서 나왔어요. 방 소유자는 암호 없이 다시 들어올 수 있어요.',
       '방에서 내보내졌어요',
       '방 소유자나 관리자가 이 방에서 내보냈어요.',
       '내 계정으로 로그인한 다른 기기에서 이 기기의 연결을 끊었어요.',
@@ -1462,6 +1479,134 @@ describe('Owner copy for App 9.0.852', () => {
       if (locale === 'en') continue;
       for (const key of [...HOST_NOTICE_KEYS, ...KEEP_OPEN_BODIES, 'toast.hprecision_sync']) {
         expect(dict[key], `${locale}.${key} is translated`).not.toBe(enText[key]);
+      }
+    }
+  });
+});
+
+describe('Remote sharing limit notices', () => {
+  it('asks for the wait first, and never for a replay as if playback had a limit too', () => {
+    const toastKeys = ['share.remote.upload_limited', 'share.remote.quota_reached'] as const;
+    const chatKeys = [
+      'chat.remote_upload_limited_system_message',
+      'chat.remote_storage_quota_system_message',
+    ] as const;
+    const advice = (text: string): string => text.split('\n')[1]!.replace(/[.।。۔]$/u, '');
+    for (const key of toastKeys) {
+      expect(advice(ko[key])).toBe('최대 1시간 기다린 뒤 다시 시도해 주세요');
+      expect(advice(en[key])).toBe('Wait up to an hour, then try again');
+    }
+    // Only the people who did not get the file read the first one; everybody reads the second.
+    expect(advice(ko[chatKeys[0]])).toBe('방장이 최대 1시간 뒤 다시 시도하면 들을 수 있어요');
+    expect(advice(ko[chatKeys[1]])).toBe(`원격 참여자는 ${advice(ko[chatKeys[0]])}`);
+    for (const key of chatKeys) {
+      expect(advice(en[key])).toBe(
+        'Remote participants can listen once the host waits up to an hour and tries again',
+      );
+    }
+    for (const [locale, dict] of Object.entries(APP_DICTIONARIES)) {
+      expect(advice(dict[toastKeys[1]]), locale).toBe(advice(dict[toastKeys[0]]));
+      expect(advice(dict[chatKeys[1]]), locale).toContain(advice(dict[chatKeys[0]]));
+    }
+  });
+});
+
+describe('Notices of a file that did not reach a guest', () => {
+  it('name the one step that every guest can take', () => {
+    expect(ko['transfer.recovery_failed']).toBe(
+      '파일을 받지 못했어요\n방에 다시 입장하면 재생될 수 있어요',
+    );
+    const keys = [
+      'transfer.recovery_failed',
+      'share.remote.expired',
+      'share.remote.download_network_error',
+    ] as const;
+    for (const [locale, dict] of Object.entries(APP_DICTIONARIES)) {
+      const rejoin = dict['toast.track_unplayable_here'].split('\n')[1];
+      for (const key of keys) {
+        const lines = dict[key].split('\n');
+        expect(lines, `${locale} ${key}`).toHaveLength(2);
+        expect(lines[1], `${locale} ${key}`).toBe(rejoin);
+      }
+    }
+  });
+});
+
+describe('Manual sync reset notice', () => {
+  it('names the setting of the dialog and its value, not the stored offset', () => {
+    expect(ko['player.manual_sync_label']).toContain('수동 싱크');
+    expect(ko['toast.sync_reset']).toBe('수동 싱크를 0으로 되돌렸어요');
+    for (const [locale, dict] of Object.entries(APP_DICTIONARIES)) {
+      expect(dict['toast.sync_reset'], locale).toMatch(/0/u);
+    }
+  });
+});
+
+describe('Maintenance notices', () => {
+  // The full sentence takes a third line beside the account button of a 320 px phone.
+  const SHORT_HEADER_NOTICES: Readonly<Record<string, string>> = {
+    ml: 'സേവനം അറ്റകുറ്റപ്പണിയിൽ',
+    ru: 'Идёт техобслуживание сервиса',
+    uk: 'Триває технічне обслуговування',
+  };
+
+  it('say it in one sentence, in the header, in a window and after a press', () => {
+    for (const [locale, dict] of Object.entries(APP_DICTIONARIES)) {
+      const sentence = dict['error.service_maintenance'].split('\n')[0]!;
+      expect(dict['pro.maintenance_notice'], locale).toBe(SHORT_HEADER_NOTICES[locale] ?? sentence);
+      expect(dict['pro.upload.maintenance'].startsWith(sentence), locale).toBe(true);
+    }
+    expect(ko['pro.maintenance_notice']).toBe('지금 서비스 점검 중이에요');
+    expect(ko['pro.upload.maintenance']).toBe(
+      '지금 서비스 점검 중이에요. 잠시 후 다시 시도해 주세요.',
+    );
+  });
+});
+
+describe('File loading notices', () => {
+  it('keeps a failed try apart from a track that can never play', () => {
+    for (const [locale, dict] of Object.entries(APP_DICTIONARIES)) {
+      expect(dict['error.audio_decode_fail'], locale).not.toBe(dict['error.track_unplayable']);
+    }
+    // One more word is not enough: the text has to say that the track cannot be played.
+    expect(APP_DICTIONARIES.ru['error.track_unplayable']).toMatch(/нельзя воспроизвести/u);
+    expect(APP_DICTIONARIES.ru['player.track_unplayable_tip']).toMatch(/нельзя воспроизвести/u);
+    expect(APP_DICTIONARIES.ru['chat.decode_skip_system_message']).toMatch(/нельзя воспроизвести/u);
+    expect(APP_DICTIONARIES.ru['error.audio_decode_fail']).toMatch(/^Не удалось/u);
+  });
+
+  it('calls a track by one word in Romanian', () => {
+    const other = Object.entries(APP_DICTIONARIES.ro).filter(([, text]) =>
+      /\bpies[aăe]/iu.test(text),
+    );
+    expect(other).toEqual([]);
+    expect(APP_DICTIONARIES.ro['pro.track_load_failed']).toMatch(/^Pista /u);
+  });
+
+  it('describes the file or the track, not how the app handles it', () => {
+    const keys = [
+      'toast.remote_decode_device_wait',
+      'toast.session_mismatch',
+      'transfer.check_conn_type',
+      'transfer.preload_fail',
+      'transfer.preparation_delayed',
+      'error.audio_decode_fail',
+      'error.peer_not_ready',
+    ] as const;
+    expect(keys.map((key) => ko[key])).toEqual([
+      '이 트랙을 재생하지 못하는 기기가 있어요\n다른 기기에서는 재생할 수 있어요',
+      '파일을 다시 받아 올게요',
+      '연결을 확인하고 있어요...',
+      '트랙을 불러오지 못했어요\n파일을 다시 받아 올게요',
+      '준비가 늦어지고 있어요\n방장에게 다시 요청할게요',
+      '트랙을 재생하지 못했어요',
+      '아직 연결할 준비가 되지 않았어요',
+    ]);
+    const lines = (text: string): number => text.split('\n').length;
+    for (const [locale, dict] of Object.entries(APP_DICTIONARIES)) {
+      for (const key of keys) {
+        expect(lines(dict[key]), `${locale}.${key}`).toBe(lines(en[key]));
+        expect(dict[key], `${locale}.${key}`).not.toMatch(/P2P|peer|preload|decod/iu);
       }
     }
   });

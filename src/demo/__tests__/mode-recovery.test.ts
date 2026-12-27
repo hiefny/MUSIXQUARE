@@ -38,6 +38,7 @@ import {
   setPlaybackTrackMeta,
   setPlaybackYouTubePlaying,
 } from '../../player/ownership.ts';
+import { initDemoModeLoader } from '../loader.ts';
 import { DEMO_TRACKS } from '../tracks.ts';
 import type { ConnectedPeer, DataConnection, RoomCapability } from '../../types/index.ts';
 
@@ -1998,6 +1999,7 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       bus.emit('player:ended');
       await flush(50);
       expect(getCurrentAudioBuffer()).toBeNull();
+      expect(mocks.showToast).toHaveBeenLastCalledWith(t('transfer.demo_load_fail'));
       const attempts = mocks.loadDemoFile.mock.calls.length;
       bus.emit('demo:toggle-play');
       await flush(50);
@@ -2209,12 +2211,15 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
     it.each(['playing', 'paused'] as const)(
       'goes back into a %s demo with the tour button after its own load failed',
       async (state) => {
+        initDemoModeLoader();
         await enter(0);
         await hostPlay(0);
         await failLoad(0);
         expect(getState('demo.active')).toBe(false);
         if (state === 'paused') await receive({ type: MSG.DEMO_PAUSE, time: 70 });
         expect(getState('demo.active')).toBe(false);
+        // The button shows this one.
+        expect(getState('demo.hostActive')).toBe(true);
         mocks.showToast.mockClear();
 
         bus.emit('demo:enter');
@@ -2231,10 +2236,12 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
     it.each(['exit', 'connection'] as const)(
       'stays out of a demo that is over (%s)',
       async (end) => {
+        initDemoModeLoader();
         await enter(0);
         await failLoad(0);
         if (end === 'exit') await receive({ type: MSG.DEMO_EXIT });
         else setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+        expect(getState('demo.hostActive')).toBe(false);
         mocks.showToast.mockClear();
 
         bus.emit('demo:enter');
@@ -2244,6 +2251,19 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
         expect(mocks.showToast.mock.calls).toEqual([[t('demo.host_only_exit')]]);
       },
     );
+
+    it('has nothing to go into after a pause alone, and the button says so', async () => {
+      initDemoModeLoader();
+      await receive({ type: MSG.DEMO_PAUSE, time: 70 });
+      expect(getState('demo.hostActive')).toBe(false);
+      mocks.showToast.mockClear();
+
+      bus.emit('demo:enter');
+      await flush();
+
+      expect(getState('demo.active')).toBe(false);
+      expect(mocks.showToast.mock.calls).toEqual([[t('demo.host_only_exit')]]);
+    });
 
     it('is told when the host ends the demo, not when the connection is lost', async () => {
       await enter(0);
@@ -2977,6 +2997,7 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
         positionSeconds,
         currentTrackMeta: getState('player.currentTrackMeta'),
         claimedSystemAudioTrackMeta: null,
+        selectedDuringShare: getState('playlist.currentQueueItemId'),
         queueItemId: getState('playlist.currentQueueItemId'),
         subIndex: getState('youtube.currentSubIndex'),
       });

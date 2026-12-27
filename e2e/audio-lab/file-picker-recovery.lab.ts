@@ -1,20 +1,36 @@
 /**
- * A playing host previews audio in the native file chooser. Chromium supplies
- * the real picker request and Web Audio graph. We model the interruption and
- * the chooser's cancel event without sending the page to the background.
+ * A playing Standard host or PRO member previews audio in the native file
+ * chooser. Chromium supplies the real picker request and Web Audio graph. We
+ * model the interruption and the chooser's cancel event without sending the
+ * page to the background.
  */
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { AUDIO_CLOCK_SAMPLE_MS } from '../../src/audio/context-protocol.ts';
 import { DEFAULT_RECOVER_THRESHOLD_MS } from '../../src/core/background-resume-guard.ts';
+import { E2E_APP_ORIGIN } from '../config.ts';
 import { uploadFixture } from '../helpers/file-upload.ts';
+import {
+  fulfillProJson,
+  heartbeatReply,
+  OWNER_RECOVERY_CLAIM,
+  ownerSnapshot,
+  PRESENCE_INCARNATION_ID,
+  PRO_ROOM_CODE,
+  PRO_SIGNALING_ORIGIN,
+  setProPlaylist,
+} from '../helpers/pro-room-fixture.ts';
 import { readState, waitForPlaybackProjection, waitForPlaylistCount } from '../helpers/wait.ts';
 import {
   countOps,
   disconnectPlayingSource,
   freeze,
   holdResume,
+  instrument,
   openPlaying,
   readLab,
+  recordBus,
   releaseGates,
   setPageVisibility,
   suspendFromPageScript,
@@ -30,6 +46,10 @@ const OBSERVE_MS = 4 * AUDIO_CLOCK_SAMPLE_MS;
 
 async function openPicker(page: Page, tracks: 1 | 2 = 1): Promise<number> {
   await openPlaying(page, { tracks });
+  return openFileChooser(page);
+}
+
+async function openFileChooser(page: Page): Promise<number> {
   await page.locator('.nav-item[data-tab="playlist"]').click();
   await page.locator('#btn-add-media').click();
   const chooser = page.waitForEvent('filechooser');
@@ -233,6 +253,170 @@ for (const action of ['player:toggle-play', 'playlist:next-track']) {
     expect(lab.state).toBe('running');
   });
 }
+
+/** Join a running PRO room whose Worker, socket and file storage are local routes. */
+async function openProPlaying(page: Page): Promise<void> {
+  const bytes = await readFile(resolve('e2e/fixtures/test-01.mp3'));
+  const asset = {
+    kind: 'pro-r2',
+    assetId: 'asset_picker_00001',
+    version: 1,
+    byteLength: bytes.byteLength,
+    mime: 'audio/mpeg',
+  };
+  const queueItemId = '11111111-1111-4111-8111-111111111111';
+  const snapshot = ownerSnapshot();
+  setProPlaylist(snapshot, [{ queueItemId, name: 'test-01.mp3', source: asset }]);
+  snapshot.playlistRevision = 1;
+  snapshot.currentQueueItemId = queueItemId;
+  snapshot.playback = {
+    coordinatorEpoch: 2,
+    revision: 1,
+    state: 'playing',
+    queueItemId,
+    positionSeconds: 1,
+    youtubeVideoId: null,
+    youtubeSubIndex: null,
+    updatedAtMs: Date.now(),
+  };
+  await instrument(page, false);
+  // An anonymous account would give up the owner's permission to add files.
+  await page.unroute('**/api/auth/session');
+  await page.addInitScript((signalingUrl) => {
+    (window as unknown as Record<string, unknown>).__MUSIXQUARE_TRANSPORT__ = {
+      provider: 'cloudflare',
+      signalingUrl,
+    };
+  }, `${PRO_SIGNALING_ORIGIN}/api/rooms`);
+  await page.routeWebSocket(
+    (url) => url.pathname.includes('/api/pro-rooms/'),
+    (socket) => {
+      socket.onMessage((raw) => {
+        if (typeof raw !== 'string') return;
+        const frame = JSON.parse(raw) as { channel?: string; payload?: object };
+        if (frame.channel !== 'clock') return;
+        const now = Date.now();
+        socket.send(
+          JSON.stringify({
+            type: 'pro-clock',
+            version: 2,
+            ...frame.payload,
+            serverReceivedAtMs: now,
+            serverSentAtMs: now,
+          }),
+        );
+      });
+    },
+  );
+  await page.route('**/test-track', (route) =>
+    route.fulfill({ status: 200, contentType: 'audio/mpeg', body: bytes }),
+  );
+  await page.route('**/api/pro-room/**', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname.endsWith('/bootstrap')) {
+      await fulfillProJson(page, route, {
+        roomCode: PRO_ROOM_CODE,
+        status: 'pin_required',
+        passwordRequired: true,
+      });
+    } else if (pathname.endsWith('/owner-recovery') || pathname.endsWith('/snapshot')) {
+      await fulfillProJson(page, route, { snapshot });
+    } else if (pathname.endsWith('/signaling-tickets')) {
+      await fulfillProJson(page, route, {
+        ticket: `${'c'.repeat(32)}.${'D'.repeat(43)}`,
+        expiresAtMs: Date.now() + 60_000,
+        role: 'member',
+        coordinatorEpoch: 2,
+        presenceIncarnationId: PRESENCE_INCARNATION_ID,
+        ticketSequence: 1,
+        pendingPlaybackTransition: null,
+      });
+    } else if (pathname.endsWith('/presence/heartbeat')) {
+      await fulfillProJson(page, route, heartbeatReply(snapshot));
+    } else if (pathname.endsWith('/download')) {
+      await fulfillProJson(page, route, {
+        asset,
+        download: { url: `${E2E_APP_ORIGIN}/test-track`, expiresAtMs: Date.now() + 600_000 },
+      });
+    } else {
+      await fulfillProJson(page, route, { error: 'TEST_ADJUNCT_UNAVAILABLE' }, 503);
+    }
+  });
+  await page.goto(`/${PRO_ROOM_CODE}#pro-recovery=${OWNER_RECOVERY_CLAIM}`);
+  await page.locator('#btn-setup-confirm:not([disabled])').click();
+  await expect(page.locator('#setup-overlay')).not.toHaveClass(/active/);
+  await waitForPlaybackProjection(page, 'PLAYING_AUDIO', 20_000);
+  await recordBus(page);
+}
+
+for (const close of ['after', 'during'] as const) {
+  test(`a PRO member's picker closed ${close} an automatic rejoin still finds a frozen clock`, async ({
+    page,
+  }) => {
+    await openProPlaying(page);
+    const starts = await openFileChooser(page);
+    if (close === 'after') await rejoinWhilePickerOpen(page, starts);
+    else {
+      // The room file loads again before its new source starts.
+      await page.evaluate(() => {
+        const decode = BaseAudioContext.prototype.decodeAudioData;
+        const hooks = window as unknown as { __releaseDecode?: () => void };
+        BaseAudioContext.prototype.decodeAudioData = async function (...args) {
+          BaseAudioContext.prototype.decodeAudioData = decode;
+          await new Promise<void>((settle) => {
+            hooks.__releaseDecode = settle;
+          });
+          return decode.apply(this, args);
+        };
+      });
+      await suspendFromPageScript(page);
+      await page.waitForFunction(
+        () =>
+          typeof (window as unknown as { __releaseDecode?: unknown }).__releaseDecode ===
+          'function',
+      );
+      await cancelPicker(page);
+      await page.waitForTimeout(OBSERVE_MS);
+      expect((await readLab(page)).needed).toEqual([]);
+      await page.evaluate(() => {
+        const bus = (window as unknown as Record<string, unknown>).__MUSIXQUARE_BUS__ as {
+          on: (event: string, listener: () => void) => () => void;
+        };
+        const lab = (window as unknown as { __audioLab: { freeze(): void } }).__audioLab;
+        const stop = bus.on('ui:loop-start', () => {
+          stop();
+          lab.freeze();
+        });
+        (window as unknown as { __releaseDecode: () => void }).__releaseDecode();
+      });
+      await expect.poll(async () => (await readLab(page)).starts).toBe(starts + 1);
+    }
+    if (close === 'after') {
+      await freeze(page);
+      await cancelPicker(page);
+    }
+    await expect(page.locator(DIALOG)).toBeVisible();
+    await expect(page.locator(RESTORE)).toHaveText('Restore audio');
+    await unfreeze(page);
+    await page.locator(RESTORE).click();
+    await expect(page.locator(DIALOG)).toHaveCount(0);
+    await expect.poll(async () => (await readLab(page)).starts).toBe(starts + 2);
+    expect((await readLab(page)).needed).toEqual(['background-resume:clock-stalled']);
+    await waitForPlaybackProjection(page, 'PLAYING_AUDIO');
+  });
+}
+
+test('a healthy PRO picker return after an automatic rejoin starts nothing', async ({ page }) => {
+  await openProPlaying(page);
+  const starts = await openFileChooser(page);
+  await rejoinWhilePickerOpen(page, starts);
+  await cancelPicker(page);
+  await page.waitForTimeout(OBSERVE_MS);
+  const lab = await readLab(page);
+  expect(lab.needed).toEqual([]);
+  expect(lab.dialogShows).toBe(0);
+  expect(lab.starts).toBe(starts + 1);
+});
 
 test.describe('the existing Play button on iPad', () => {
   test.use({

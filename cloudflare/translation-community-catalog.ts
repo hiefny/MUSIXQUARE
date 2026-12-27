@@ -85,7 +85,12 @@ interface AssetsPort {
 function isAssetsPort(value: unknown): value is AssetsPort {
   return record(value) && typeof value.fetch === 'function';
 }
-const snapshots = new WeakMap<AssetsPort, Map<string, Promise<Map<string, Entry>>>>();
+type CatalogEntries = ReadonlyMap<string, Entry>;
+interface AssetsCatalogs {
+  loaded: Map<string, CatalogEntries>;
+  reads: Map<string, Promise<CatalogEntries | null>>;
+}
+const catalogsByAssets = new WeakMap<AssetsPort, AssetsCatalogs>();
 
 async function readAsset(assets: AssetsPort, pathname: string): Promise<unknown> {
   let expired = false;
@@ -133,6 +138,81 @@ function isEntry(value: unknown): value is Entry {
   );
 }
 
+/** The deployed catalog of one language, or null when it is missing or invalid. Never rejects. */
+async function readCatalog(assets: AssetsPort, locale: string): Promise<CatalogEntries | null> {
+  try {
+    const manifest = await readAsset(assets, '/translation-catalogs.json');
+    const assetPath =
+      record(manifest) && manifest.version === 1 && record(manifest.locales)
+        ? manifest.locales[locale]
+        : null;
+    if (
+      typeof assetPath !== 'string' ||
+      !new RegExp(`^/assets/translation-catalog-${locale}-[A-Za-z0-9_-]{8}\\.json$`, 'u').test(
+        assetPath,
+      )
+    )
+      return null;
+    const catalog = await readAsset(assets, assetPath);
+    if (
+      !record(catalog) ||
+      !record(catalog.locale) ||
+      catalog.locale.code !== locale ||
+      !Array.isArray(catalog.entries) ||
+      !catalog.entries.length ||
+      catalog.entries.length > 4096 ||
+      !catalog.entries.every(isEntry)
+    )
+      return null;
+    const entries = new Map(catalog.entries.map((entry) => [entry.id, entry]));
+    return entries.size === catalog.entries.length ? entries : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One language's catalog, kept per assets binding once it was read.
+ *
+ * Lookups share a read that is still running, but that read belongs to the
+ * request that started it. Once that request has ended (the page aborts its
+ * list read when the visitor changes the language or leaves), workerd never
+ * settles the read in another request and rejects every request awaiting it
+ * instead (handle_cross_request_promise_resolution). readCatalog never rejects
+ * on its own, so a rejected shared read is that one: it is dropped if it is
+ * still the shared one, and this request reads once itself.
+ */
+async function loadCatalog(assets: AssetsPort, locale: string): Promise<CatalogEntries | null> {
+  let catalogs = catalogsByAssets.get(assets);
+  if (!catalogs) {
+    catalogs = { loaded: new Map(), reads: new Map() };
+    catalogsByAssets.set(assets, catalogs);
+  }
+  const { loaded, reads } = catalogs;
+  const known = loaded.get(locale);
+  if (known) return known;
+  const shared = reads.get(locale);
+  if (shared) {
+    try {
+      return await shared;
+    } catch {
+      if (reads.get(locale) === shared) reads.delete(locale);
+      const recovered = loaded.get(locale);
+      if (recovered) return recovered;
+    }
+  }
+  const pending = readCatalog(assets, locale).then((entries) => {
+    if (entries) loaded.set(locale, entries);
+    return entries;
+  });
+  reads.set(locale, pending);
+  try {
+    return await pending;
+  } finally {
+    if (reads.get(locale) === pending) reads.delete(locale);
+  }
+}
+
 export async function currentTranslationEntry(
   env: unknown,
   locale: string,
@@ -141,46 +221,7 @@ export async function currentTranslationEntry(
 ): Promise<Entry | null> {
   if (!record(env) || !isAssetsPort(env.ASSETS))
     throw new TranslationFailure('TRANSLATIONS_UNAVAILABLE', 503);
-  const assets = env.ASSETS;
-  let cache = snapshots.get(assets);
-  if (!cache) {
-    cache = new Map();
-    snapshots.set(assets, cache);
-  }
-  let flight = cache.get(locale);
-  if (!flight) {
-    flight = (async () => {
-      const manifest = await readAsset(assets, '/translation-catalogs.json');
-      const assetPath =
-        record(manifest) && manifest.version === 1 && record(manifest.locales)
-          ? manifest.locales[locale]
-          : null;
-      if (
-        typeof assetPath !== 'string' ||
-        !new RegExp(`^/assets/translation-catalog-${locale}-[A-Za-z0-9_-]{8}\\.json$`, 'u').test(
-          assetPath,
-        )
-      )
-        throw new Error('Invalid canonical catalog path');
-      const catalog = await readAsset(assets, assetPath);
-      if (
-        !record(catalog) ||
-        !record(catalog.locale) ||
-        catalog.locale.code !== locale ||
-        !Array.isArray(catalog.entries) ||
-        !catalog.entries.length ||
-        catalog.entries.length > 4096 ||
-        !catalog.entries.every(isEntry)
-      )
-        throw new Error('Invalid canonical catalog');
-      const entries = new Map(catalog.entries.map((entry) => [entry.id, entry]));
-      if (entries.size !== catalog.entries.length) throw new Error('Duplicate canonical entry');
-      return entries;
-    })().catch(() => {
-      cache?.delete(locale);
-      throw new TranslationFailure('TRANSLATIONS_UNAVAILABLE', 503);
-    });
-    cache.set(locale, flight);
-  }
-  return (await flight).get(`${surface}:${key}`) ?? null;
+  const entries = await loadCatalog(env.ASSETS, locale);
+  if (!entries) throw new TranslationFailure('TRANSLATIONS_UNAVAILABLE', 503);
+  return entries.get(`${surface}:${key}`) ?? null;
 }

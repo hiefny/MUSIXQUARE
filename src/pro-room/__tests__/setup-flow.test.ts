@@ -23,6 +23,7 @@ import {
   __accountLoginReturnForTests,
   rememberAccountLoginReturn,
 } from '../../account/login-return.ts';
+import { __resetAccountStateForTests, setAccountAnonymous } from '../../account/state.ts';
 import * as navigation from '../../core/navigation.ts';
 import * as sessionReset from '../../core/session-reset.ts';
 
@@ -41,14 +42,34 @@ const mocks = vi.hoisted(() => ({
   announceTakeover: vi.fn(),
   confirmActivationAccount: vi.fn(),
   captureActivationAccountIntent: vi.fn(),
+  connectAfterClaim: vi.fn(),
 }));
+
+/** The runtime's claim calls: the room's answer to the claim, then the connection. */
+const runClaim = vi.hoisted(
+  () =>
+    (claim: (input: unknown, signal: AbortSignal) => Promise<unknown>) =>
+    async (input: unknown, signal: AbortSignal, onClaimAccepted: (snapshot: unknown) => void) => {
+      const snapshot = await claim(input, signal);
+      onClaimAccepted(snapshot);
+      await mocks.connectAfterClaim(signal);
+      return snapshot;
+    },
+);
 
 vi.mock('../../core/state.ts', () => ({ getState: mocks.getState }));
 vi.mock('../../i18n/index.ts', () => ({
   t: (key: string, params?: Record<string, unknown>) =>
     params ? `${key}:${JSON.stringify(params)}` : key,
 }));
-vi.mock('../../ui/dialog.ts', () => ({ showDialog: mocks.showDialog }));
+// The real dialog reads callback copy when it opens and again on a refresh.
+vi.mock('../../ui/dialog.ts', () => ({
+  showDialog: (options: { message?: string | (() => string) }) => {
+    const { message } = options;
+    if (typeof message !== 'function') return mocks.showDialog(options);
+    return mocks.showDialog({ ...options, message: message(), readMessage: message });
+  },
+}));
 vi.mock('../../account/session.ts', () => ({ requestAccountLoginPopup: mocks.loginPopup }));
 vi.mock('../activation-account.ts', () => ({
   confirmProRoomActivationAccount: mocks.confirmActivationAccount,
@@ -61,18 +82,19 @@ vi.mock('../tab-handoff.ts', () => ({
   announceProRoomTabTakeover: mocks.announceTakeover,
 }));
 vi.mock('../runtime.ts', () => ({
-  activateProRoom: mocks.activate,
+  activateProRoom: runClaim(mocks.activate),
   getProRoomBootstrap: mocks.bootstrap,
   joinProRoom: (input: { pin?: string }, signal: AbortSignal) =>
     input.pin === undefined ? mocks.probeJoin(input, signal) : mocks.join(input, signal),
-  recoverProRoomOwner: mocks.recoverOwner,
+  recoverProRoomOwner: runClaim(mocks.recoverOwner),
   resumeProRoom: mocks.resume,
-  transferProRoomOwner: mocks.transferOwner,
+  transferProRoomOwner: runClaim(mocks.transferOwner),
 }));
 
 import {
   clearPendingSessionRequestIdsForTests,
   describeProRoomJoinFailure,
+  isUnknownProRoomCode,
   enterProRoomFromSetup,
 } from '../setup-flow.ts';
 
@@ -118,6 +140,7 @@ beforeEach(() => {
   });
   mocks.resume.mockResolvedValue({});
   mocks.join.mockResolvedValue({});
+  mocks.connectAfterClaim.mockReset().mockResolvedValue(undefined);
   mocks.activate.mockResolvedValue({});
   mocks.recoverOwner.mockResolvedValue({});
   mocks.transferOwner.mockResolvedValue({});
@@ -131,6 +154,7 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   clearPendingSessionRequestIdsForTests();
+  __resetAccountStateForTests();
   sessionReset.__resetPageNavigationForTests();
 });
 
@@ -468,6 +492,66 @@ describe('PRO room setup flow', () => {
     expect(mocks.announceTakeover).toHaveBeenCalledWith(ROOM_CODE);
   });
 
+  it('asks for the PIN when the session ended before the takeover', async () => {
+    vi.useFakeTimers();
+    mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
+    mocks.resume
+      .mockRejectedValueOnce(new ProRoomApiError('PRESENCE_ACTIVE_ELSEWHERE', 409))
+      .mockRejectedValueOnce(new ProRoomApiError('PRESENCE_ACTIVE_ELSEWHERE', 409))
+      .mockRejectedValueOnce(new ProRoomApiError('SESSION_REQUIRED', 401));
+    mocks.showDialog
+      .mockResolvedValueOnce({ action: 'ok' })
+      .mockResolvedValueOnce({ action: 'ok', inputValue: '12345678' });
+
+    const entering = enterProRoomFromSetup(ROOM_CODE);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersToNextTimerAsync();
+    await expect(entering).resolves.toBe(true);
+
+    expect(mocks.showDialog.mock.calls.map(([options]) => options.title)).toEqual([
+      'pro.active_tab_title',
+      'pro.pin_title',
+    ]);
+    expect(mocks.join).toHaveBeenCalledOnce();
+    expect(mocks.announceTakeover).not.toHaveBeenCalled();
+  });
+
+  it('says that the person was removed when that ended the session before the takeover', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(sessionReset, 'scheduleSessionReset').mockReturnValue(null);
+    mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'open' });
+    mocks.resume
+      .mockRejectedValueOnce(new ProRoomApiError('PRESENCE_ACTIVE_ELSEWHERE', 409))
+      .mockRejectedValueOnce(new ProRoomApiError('PRESENCE_ACTIVE_ELSEWHERE', 409))
+      .mockRejectedValueOnce(new ProRoomApiError('SESSION_REQUIRED', 401, null, 'REMOVED'));
+    mocks.showDialog.mockResolvedValue({ action: 'ok' });
+
+    const entering = enterProRoomFromSetup(ROOM_CODE);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersToNextTimerAsync();
+    await expect(entering).resolves.toBe(false);
+
+    expect(mocks.showDialog).toHaveBeenCalledTimes(2);
+    expect(mocks.showDialog.mock.calls[1]?.[0].title()).toBe('pro.removed_title');
+    expect(mocks.probeJoin).not.toHaveBeenCalled();
+    expect(mocks.join).not.toHaveBeenCalled();
+  });
+
+  it('enters anew when the session ended during a same-tab login', async () => {
+    rememberAccountLoginReturn('/000001', ROOM_CODE, { allowSilentTakeover: true });
+    mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'open' });
+    mocks.resume
+      .mockRejectedValueOnce(new ProRoomApiError('PRESENCE_ACTIVE_ELSEWHERE', 409))
+      .mockRejectedValueOnce(new ProRoomApiError('SESSION_REQUIRED', 401));
+    mocks.probeJoin.mockResolvedValueOnce({});
+
+    await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
+
+    expect(mocks.probeJoin).toHaveBeenCalledOnce();
+    expect(mocks.showDialog).not.toHaveBeenCalled();
+    expect(mocks.announceTakeover).not.toHaveBeenCalled();
+  });
+
   it('silently reclaims this tab after a same-tab PWA login return', async () => {
     rememberAccountLoginReturn('/000001', ROOM_CODE, { allowSilentTakeover: true });
     mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
@@ -578,6 +662,174 @@ describe('PRO room setup flow', () => {
     );
   });
 
+  describe('owner login in the PIN prompt', () => {
+    const chooseOwnerLogin = (options: { onLinkActivation?: () => void }) => {
+      options.onLinkActivation?.();
+      return Promise.resolve({ action: 'link' });
+    };
+    /** An open prompt nobody answers: like the real dialog, only its signal ends it. */
+    const leavePromptOpen = ({ signal }: { signal: AbortSignal }) =>
+      new Promise((resolve) => {
+        const supersede = () => resolve({ action: 'superseded' });
+        if (signal.aborted) supersede();
+        else signal.addEventListener('abort', supersede, { once: true });
+      });
+    /** A login window that stays open until the test settles it. */
+    const holdLoginOpen = () => {
+      let settle: (outcome: string) => void = () => undefined;
+      mocks.loginPopup.mockReturnValueOnce(
+        new Promise((resolve) => {
+          settle = resolve;
+        }),
+      );
+      return (outcome: string) => settle(outcome);
+    };
+    beforeEach(() => {
+      mocks.showDialog.mockImplementation(leavePromptOpen);
+      mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
+      mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
+    });
+
+    it.each(['authenticated', 'profile-incomplete'])(
+      'tries the entry without a PIN after the login ends with %s',
+      async (outcome) => {
+        const settleLogin = holdLoginOpen();
+        mocks.showDialog.mockImplementationOnce(chooseOwnerLogin);
+        mocks.probeJoin
+          .mockRejectedValueOnce(new ProRoomApiError('PIN_REQUIRED', 401))
+          .mockResolvedValueOnce({});
+
+        const entering = enterProRoomFromSetup(ROOM_CODE);
+        await vi.waitFor(() => expect(mocks.showDialog).toHaveBeenCalledTimes(2));
+        expect(mocks.probeJoin).toHaveBeenCalledOnce();
+        settleLogin(outcome);
+        await expect(entering).resolves.toBe(true);
+
+        expect(mocks.showDialog).toHaveBeenCalledTimes(2);
+        expect(mocks.showDialog.mock.calls[0]?.[0].linkText).toBe('pro.pin_owner_login');
+        expect(mocks.loginPopup).toHaveBeenCalledExactlyOnceWith({
+          forceGoogleAccountChooser: true,
+          acceptIncompleteProfile: true,
+        });
+        expect(mocks.join).not.toHaveBeenCalled();
+        expect(mocks.probeJoin).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it('still ends the entry on Cancel while the login window stays open', async () => {
+      const settleLogin = holdLoginOpen();
+      mocks.showDialog
+        .mockImplementationOnce(chooseOwnerLogin)
+        .mockResolvedValueOnce({ action: 'secondary' });
+
+      await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(false);
+
+      settleLogin('authenticated');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(mocks.showDialog).toHaveBeenCalledTimes(2);
+      expect(mocks.probeJoin).toHaveBeenCalledOnce();
+    });
+
+    it('still enters with a PIN while the login window stays open', async () => {
+      const settleLogin = holdLoginOpen();
+      mocks.showDialog
+        .mockImplementationOnce(chooseOwnerLogin)
+        .mockResolvedValueOnce({ action: 'ok', inputValue: '12345678' });
+
+      await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
+
+      settleLogin('authenticated');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(mocks.join).toHaveBeenCalledOnce();
+      expect(mocks.showDialog).toHaveBeenCalledTimes(2);
+      expect(mocks.probeJoin).toHaveBeenCalledOnce();
+    });
+
+    it('goes on with a login that finished while a wrong PIN was checked', async () => {
+      const settleLogin = holdLoginOpen();
+      mocks.showDialog
+        .mockImplementationOnce(chooseOwnerLogin)
+        .mockResolvedValueOnce({ action: 'ok', inputValue: '11111111' });
+      mocks.join.mockImplementationOnce(async () => {
+        settleLogin('authenticated');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        throw new ProRoomApiError('PIN_INVALID', 401);
+      });
+      mocks.probeJoin
+        .mockRejectedValueOnce(new ProRoomApiError('PIN_REQUIRED', 401))
+        .mockResolvedValueOnce({});
+
+      await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
+
+      expect(mocks.join).toHaveBeenCalledOnce();
+      expect(mocks.probeJoin).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not reuse the ID of a PIN admission with an unknown outcome', async () => {
+      const previous = 'mxqr-pro-' + 'a'.repeat(48);
+      sessionStorage.setItem(`mxqr-pro-session-request:${ROOM_CODE}`, previous);
+      mocks.showDialog.mockImplementationOnce(chooseOwnerLogin);
+      mocks.probeJoin.mockReset().mockResolvedValueOnce({});
+
+      await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
+
+      expect(mocks.probeJoin).toHaveBeenCalledOnce();
+      expect(mocks.probeJoin.mock.calls[0]?.[0].requestId).not.toBe(previous);
+    });
+
+    it('asks for the PIN again and says why when the account is not the owner', async () => {
+      mocks.showDialog
+        .mockImplementationOnce(chooseOwnerLogin)
+        .mockImplementationOnce(leavePromptOpen)
+        .mockResolvedValueOnce({ action: 'ok', inputValue: '11111111' })
+        .mockResolvedValueOnce({ action: 'ok', inputValue: '22222222' });
+      mocks.join
+        .mockRejectedValueOnce(new ProRoomApiError('PIN_INVALID', 401))
+        .mockResolvedValueOnce({});
+
+      await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
+
+      expect(mocks.showDialog.mock.calls.map(([options]) => options.message)).toEqual([
+        'pro.pin_message',
+        'pro.pin_message',
+        'pro.pin_message\n\npro.pin_owner_login_other_account',
+        'pro.pin_message',
+      ]);
+      expect(mocks.showDialog.mock.calls[2]?.[0].inputField.initialError).toBeUndefined();
+    });
+
+    it.each([
+      ['cancelled', 'account.login_cancelled'],
+      ['blocked', 'pro.claim_popup_blocked_message'],
+      ['error', 'account.login_failed'],
+    ])('says why in the open prompt after a %s login', async (outcome, notice) => {
+      const settleLogin = holdLoginOpen();
+      const refresh = vi.fn();
+      let answer: (result: unknown) => void = () => undefined;
+      mocks.showDialog.mockImplementationOnce(chooseOwnerLogin).mockImplementationOnce(
+        (options: { refreshOn: (refresh: () => void) => () => void }) =>
+          new Promise((resolve) => {
+            options.refreshOn(refresh);
+            answer = resolve;
+          }),
+      );
+
+      const entering = enterProRoomFromSetup(ROOM_CODE);
+      await vi.waitFor(() => expect(mocks.showDialog).toHaveBeenCalledTimes(2));
+      const prompt = mocks.showDialog.mock.calls[1]?.[0];
+      expect(prompt.message).toBe('pro.pin_message');
+      settleLogin(outcome);
+      await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+      expect(prompt.readMessage()).toBe(`pro.pin_message\n\n${notice}`);
+      expect(prompt.signal.aborted).toBe(false);
+
+      answer({ action: 'secondary' });
+      await expect(entering).resolves.toBe(false);
+      expect(mocks.showDialog).toHaveBeenCalledTimes(2);
+      expect(mocks.probeJoin).toHaveBeenCalledOnce();
+    });
+  });
+
   it('reuses the tab-scoped admission id after an uncertain response and clears it on success', async () => {
     mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
     mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
@@ -652,23 +904,56 @@ describe('PRO room setup flow', () => {
     expect(mocks.join.mock.calls[1]?.[0].requestId).toBe(mocks.join.mock.calls[0]?.[0].requestId);
   });
 
-  it('rotates the pending admission id after a definitive replay fence', async () => {
+  it('enters as a new admission when the room no longer has the pending one', async () => {
     mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
     mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
     mocks.showDialog.mockResolvedValue({ action: 'ok', inputValue: '12345678' });
+    // The first Start was admitted, but its signaling socket never opened and
+    // the App closed the session.
     mocks.join
+      .mockRejectedValueOnce(new Error('PRO_ROOM_CONNECT_TIMEOUT'))
       .mockRejectedValueOnce(new ProRoomApiError('SESSION_REPLAY_UNAVAILABLE', 409))
       .mockResolvedValueOnce({});
+
+    await expect(enterProRoomFromSetup(ROOM_CODE)).rejects.toThrow('PRO_ROOM_CONNECT_TIMEOUT');
+    await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
+
+    // One prompt for each Start: the PIN of the second one goes along.
+    expect(mocks.showDialog).toHaveBeenCalledTimes(2);
+    const [closed, replayed, fresh] = mocks.join.mock.calls.map(([input]) => input);
+    expect(replayed.requestId).toBe(closed.requestId);
+    expect(fresh).toMatchObject({ code: ROOM_CODE, pin: '12345678' });
+    expect(fresh.requestId).not.toBe(closed.requestId);
+    expect(sessionStorage.getItem(`mxqr-pro-session-request:${ROOM_CODE}`)).toBeNull();
+  });
+
+  it('asks for the PIN when a new admission without one replaces the pending one', async () => {
+    mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'open' });
+    mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
+    mocks.probeJoin
+      .mockRejectedValueOnce(new Error('PRO_ROOM_CONNECT_TIMEOUT'))
+      .mockRejectedValueOnce(new ProRoomApiError('SESSION_REPLAY_UNAVAILABLE', 409));
+    mocks.showDialog.mockResolvedValue({ action: 'ok', inputValue: '12345678' });
+
+    await expect(enterProRoomFromSetup(ROOM_CODE)).rejects.toThrow('PRO_ROOM_CONNECT_TIMEOUT');
+    await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
+
+    expect(mocks.probeJoin).toHaveBeenCalledTimes(3);
+    expect(mocks.join).toHaveBeenCalledOnce();
+  });
+
+  it('starts one new admission at most and leaves no ID behind when that is refused', async () => {
+    mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
+    mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
+    mocks.showDialog.mockResolvedValue({ action: 'ok', inputValue: '12345678' });
+    mocks.join.mockRejectedValue(new ProRoomApiError('SESSION_REPLAY_UNAVAILABLE', 409));
 
     await expect(enterProRoomFromSetup(ROOM_CODE)).rejects.toMatchObject({
       code: 'SESSION_REPLAY_UNAVAILABLE',
       status: 409,
     });
-    const fencedRequestId = mocks.join.mock.calls[0]?.[0].requestId;
+    expect(mocks.join).toHaveBeenCalledTimes(2);
     expect(sessionStorage.getItem(`mxqr-pro-session-request:${ROOM_CODE}`)).toBeNull();
-
-    await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
-    expect(mocks.join.mock.calls[1]?.[0].requestId).not.toBe(fencedRequestId);
   });
 
   it('activates a claimed room without an entry PIN', async () => {
@@ -729,6 +1014,62 @@ describe('PRO room setup flow', () => {
     expect(JSON.stringify(localStorage)).not.toContain(CLAIM);
   });
 
+  it.each([
+    [3_600, 'pro.join_rate_limited:{"count":60}'],
+    [undefined, 'pro.join_rate_limited_later'],
+  ])(
+    'says when a throttled activation link can be used again (Retry-After %s)',
+    async (retryAfterSeconds, message) => {
+      mocks.takeClaims.mockReturnValue({
+        activationClaimToken: CLAIM,
+        activationClaimPresent: true,
+      });
+      mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'activation_required' });
+      mocks.activate.mockRejectedValue(new ProRoomApiError('RATE_LIMITED', 429, retryAfterSeconds));
+      mocks.showDialog.mockResolvedValueOnce({ action: 'ok' });
+
+      await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(false);
+
+      expect(mocks.activate).toHaveBeenCalledOnce();
+      expect(mocks.showDialog).toHaveBeenCalledOnce();
+      expect(mocks.showDialog).toHaveBeenLastCalledWith({
+        title: 'pro.claim_failed_title',
+        message,
+        buttonText: 'common.ok',
+      });
+    },
+  );
+
+  it.each([
+    ['ownerTransfer', 'pin_required'],
+    ['ownerRecovery', 'pin_required'],
+    ['activation', 'activation_required'],
+  ] as const)(
+    'offers the %s link again while the room registry cannot be read',
+    async (purpose, status) => {
+      vi.useFakeTimers();
+      mocks.takeClaims.mockReturnValue({
+        [`${purpose}ClaimToken`]: CLAIM,
+        [`${purpose}ClaimPresent`]: true,
+      });
+      mocks.bootstrap
+        .mockResolvedValue({ roomCode: ROOM_CODE, status })
+        .mockRejectedValueOnce(new ProRoomApiError('PRO_ROOM_REGISTRY_UNAVAILABLE', 503))
+        .mockRejectedValueOnce(new ProRoomApiError('PRO_ROOM_REGISTRY_UNAVAILABLE', 503))
+        .mockRejectedValueOnce(new ProRoomApiError('PRO_ROOM_REGISTRY_UNAVAILABLE', 503));
+      mocks.showDialog.mockResolvedValue({ action: 'ok' });
+
+      const entry = enterProRoomFromSetup(ROOM_CODE);
+      await vi.runAllTimersAsync();
+      await expect(entry).resolves.toBe(true);
+
+      expect(mocks.showDialog.mock.calls[0]?.[0]).toMatchObject({
+        title: 'pro.claim_retry_title',
+        message: 'pro.claim_retry_message',
+      });
+    },
+  );
+
   it('explains the one-PRO-room account limit without replaying the activation claim', async () => {
     mocks.takeClaims.mockReturnValue({
       activationClaimToken: CLAIM,
@@ -752,6 +1093,31 @@ describe('PRO room setup flow', () => {
       buttonText: 'common.ok',
     });
   });
+
+  it.each([
+    ['ownerTransfer', 'suspended', 'transferOwner', 'ACCOUNT_PRO_ROOM_LIMIT_REACHED'],
+    ['activation', 'activation_required', 'activate', 'ACCOUNT_MEMBER_CAPACITY_EXCEEDED'],
+  ] as const)(
+    'names the contact address when another account cannot use the %s link',
+    async (purpose, status, operation, code) => {
+      mocks.takeClaims.mockReturnValue({
+        [`${purpose}ClaimToken`]: CLAIM,
+        [`${purpose}ClaimPresent`]: true,
+      });
+      mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status });
+      mocks[operation].mockRejectedValue(new ProRoomApiError(code, 409));
+      mocks.showDialog.mockResolvedValueOnce({ action: 'ok' });
+
+      await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(false);
+
+      expect(mocks[operation]).toHaveBeenCalledOnce();
+      expect(mocks.showDialog).toHaveBeenCalledExactlyOnceWith({
+        title: 'pro.claim_account_capacity_title',
+        message: 'pro.claim_account_capacity_contact_message',
+        buttonText: 'common.ok',
+      });
+    },
+  );
 
   it('retains the activation claim while reconfirming a changed server account', async () => {
     mocks.takeClaims.mockReturnValue({
@@ -1206,28 +1572,120 @@ describe('PRO room setup flow', () => {
     expect(JSON.stringify(localStorage)).not.toContain(CLAIM);
   });
 
-  it('shows one account-conflict confirmation for a transfer target mismatch', async () => {
-    mocks.takeClaims.mockReturnValue({
-      activationClaimToken: null,
-      ownerRecoveryClaimToken: null,
-      ownerRecoveryClaimPresent: false,
-      ownerTransferClaimToken: CLAIM,
-      ownerTransferClaimPresent: true,
+  describe('a link opened with another account', () => {
+    const links = [
+      {
+        purpose: 'ownerTransfer',
+        code: 'OWNER_TRANSFER_TARGET_ACCOUNT_MISMATCH',
+        status: 'suspended',
+        operation: 'transferOwner' as const,
+      },
+      {
+        purpose: 'ownerRecovery',
+        code: 'OWNER_ACCOUNT_LINK_CONFLICT',
+        status: 'pin_required',
+        operation: 'recoverOwner' as const,
+      },
+      {
+        purpose: 'activation',
+        code: 'OWNER_ACCOUNT_LINK_CONFLICT',
+        status: 'activation_required',
+        operation: 'activate' as const,
+      },
+    ];
+    const chooser = {
+      title: 'pro.claim_existing_account_title',
+      message: 'pro.claim_existing_account_message',
+      buttonText: 'pro.claim_choose_account_button',
+      secondaryText: 'common.cancel',
+    };
+
+    beforeEach(() => {
+      mocks.showDialog.mockImplementation(async (options: { onPrimaryActivation?: () => void }) => {
+        options.onPrimaryActivation?.();
+        return { action: 'ok' };
+      });
     });
-    mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
-    mocks.transferOwner.mockRejectedValue(
-      new ProRoomApiError('OWNER_TRANSFER_TARGET_ACCOUNT_MISMATCH', 409),
+
+    it.each(links)(
+      'lets the person choose the right account for the same $purpose link',
+      async ({ purpose, code, status, operation }) => {
+        mocks.takeClaims.mockReturnValue({
+          [`${purpose}ClaimToken`]: CLAIM,
+          [`${purpose}ClaimPresent`]: true,
+        });
+        mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status });
+        mocks[operation].mockRejectedValueOnce(new ProRoomApiError(code, 409));
+
+        await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
+
+        expect(mocks.showDialog).toHaveBeenCalledOnce();
+        expect(mocks.showDialog).toHaveBeenCalledWith(expect.objectContaining(chooser));
+        expect(mocks.loginPopup).toHaveBeenCalledExactlyOnceWith({
+          acceptIncompleteProfile: true,
+          forceGoogleAccountChooser: true,
+        });
+        expect(mocks[operation]).toHaveBeenCalledTimes(2);
+        const [first, second] = mocks[operation].mock.calls.map(([input]) => input);
+        expect(second).toEqual(first);
+      },
     );
-    mocks.showDialog.mockResolvedValueOnce({ action: 'ok' });
 
-    await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(false);
+    it('asks for consent again when an activation link goes on with the chosen account', async () => {
+      const chosenScope = 'b'.repeat(43);
+      let signedInScope = ACCOUNT_SCOPE;
+      mocks.takeClaims.mockReturnValue({ activationClaimToken: CLAIM });
+      mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'activation_required' });
+      mocks.activate.mockRejectedValueOnce(new ProRoomApiError('OWNER_ACCOUNT_LINK_CONFLICT', 409));
+      mocks.confirmActivationAccount.mockImplementation(async () => signedInScope);
+      mocks.captureActivationAccountIntent.mockImplementation((scope: string) => ({
+        signal: new AbortController().signal,
+        isCurrent: () => scope === signedInScope,
+        dispose: vi.fn(),
+      }));
+      mocks.loginPopup.mockImplementation(async () => {
+        signedInScope = chosenScope;
+        return 'authenticated';
+      });
 
-    expect(mocks.transferOwner).toHaveBeenCalledOnce();
-    expect(mocks.showDialog).toHaveBeenCalledOnce();
-    expect(mocks.showDialog).toHaveBeenLastCalledWith({
-      title: 'pro.claim_account_conflict_title',
-      message: 'pro.claim_account_conflict_message',
-      buttonText: 'common.ok',
+      await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
+
+      expect(mocks.confirmActivationAccount).toHaveBeenCalledTimes(2);
+      expect(mocks.activate.mock.calls.map(([input]) => input.expectedAccountScope)).toEqual([
+        ACCOUNT_SCOPE,
+        chosenScope,
+      ]);
+    });
+
+    it.each([
+      ['cancelled', 'account.login_cancelled'],
+      ['error', 'account.login_failed'],
+    ])('comes back after a login that ended as %s, and Cancel ends it', async (outcome, notice) => {
+      mocks.takeClaims.mockReturnValue({
+        ownerTransferClaimToken: CLAIM,
+        ownerTransferClaimPresent: true,
+      });
+      mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'suspended' });
+      mocks.transferOwner.mockRejectedValue(new ProRoomApiError('ACCOUNT_SESSION_REQUIRED', 401));
+      mocks.loginPopup.mockResolvedValue(outcome);
+      mocks.showDialog
+        .mockImplementationOnce(async (options: { onPrimaryActivation: () => void }) => {
+          options.onPrimaryActivation();
+          return { action: 'ok' };
+        })
+        .mockResolvedValueOnce({ action: 'secondary' });
+
+      await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(false);
+
+      expect(mocks.showDialog).toHaveBeenCalledTimes(2);
+      expect(mocks.showDialog).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          title: 'pro.claim_existing_account_title',
+          message: `pro.claim_existing_account_message\n\n${notice}`,
+          buttonText: 'pro.claim_login_button',
+        }),
+      );
+      expect(mocks.transferOwner).toHaveBeenCalledOnce();
     });
   });
 
@@ -1254,7 +1712,13 @@ describe('PRO room setup flow', () => {
     });
   });
 
-  it('asks for nothing before the transfer request and shows no dialog when it succeeds', async () => {
+  it.each([
+    ['tells the new owner once that the room password is off', false],
+    ['shows no dialog when the room has a password again', true],
+  ])('asks for nothing before the transfer request and %s', async (_label, passwordRequired) => {
+    mocks.transferOwner.mockResolvedValue({ passwordRequired });
+    // The room opens behind the dialog, whose answer nothing waits for.
+    mocks.showDialog.mockReturnValue(new Promise(() => undefined));
     mocks.takeClaims.mockReturnValue({
       activationClaimToken: null,
       ownerRecoveryClaimToken: null,
@@ -1266,7 +1730,14 @@ describe('PRO room setup flow', () => {
 
     await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
 
-    expect(mocks.showDialog).not.toHaveBeenCalled();
+    expect(mocks.showDialog).toHaveBeenCalledTimes(passwordRequired ? 0 : 1);
+    if (!passwordRequired) {
+      const options = mocks.showDialog.mock.calls[0]![0];
+      expect([options.title(), options.message]).toEqual([
+        'pro.transfer_done_title',
+        'pro.transfer_done_message',
+      ]);
+    }
     expect(mocks.transferOwner).toHaveBeenCalledOnce();
     expect(mocks.transferOwner.mock.calls[0]?.[0]).toEqual({
       code: ROOM_CODE,
@@ -1465,6 +1936,152 @@ describe('PRO room setup flow', () => {
     expect(mocks.resume).toHaveBeenCalledWith(ROOM_CODE, {
       signal: expect.any(AbortSignal),
     });
+  });
+
+  describe('after the room accepted the claim', () => {
+    const claims = [
+      { purpose: 'activation', status: 'activation_required', operation: 'activate' as const },
+      { purpose: 'ownerRecovery', status: 'pin_required', operation: 'recoverOwner' as const },
+      { purpose: 'ownerTransfer', status: 'suspended', operation: 'transferOwner' as const },
+    ];
+    const claimOf = (purpose: string) => ({
+      [`${purpose}ClaimToken`]: CLAIM,
+      [`${purpose}ClaimPresent`]: true,
+    });
+
+    it.each(
+      claims.flatMap((claim) => [
+        { ...claim, failure: 'a socket failure', error: new Error('PRO_SIGNALING_START_FAILED') },
+        { ...claim, failure: 'a ticket 5xx', error: new ProRoomApiError('HTTP_503', 503) },
+        {
+          ...claim,
+          failure: 'a ticket refusal',
+          error: new ProRoomApiError('ACCOUNT_SESSION_REQUIRED', 401),
+        },
+      ]),
+    )(
+      'leaves $failure of the $purpose link to the ordinary connection error',
+      async ({ purpose, status, operation, error }) => {
+        mocks.takeClaims.mockReturnValue(claimOf(purpose));
+        mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status });
+        mocks.connectAfterClaim.mockRejectedValue(error);
+
+        await expect(enterProRoomFromSetup(ROOM_CODE)).rejects.toBe(error);
+
+        expect(describeProRoomJoinFailure(error)).toBe('pro.connect_failed');
+        expect(mocks[operation]).toHaveBeenCalledOnce();
+        expect(mocks.showDialog).not.toHaveBeenCalled();
+      },
+    );
+
+    it('leaves the deadline of a stalled channel to the ordinary connection error', async () => {
+      vi.useFakeTimers();
+      mocks.takeClaims.mockReturnValue(claimOf('activation'));
+      mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'activation_required' });
+      mocks.connectAfterClaim.mockReturnValue(new Promise(() => undefined));
+
+      await expect(settleEntry()).resolves.toMatchObject({ code: 'PRO_ROOM_ENTRY_TIMEOUT' });
+
+      expect(mocks.activate).toHaveBeenCalledOnce();
+      expect(mocks.showDialog).not.toHaveBeenCalled();
+    });
+
+    it('still tells the new owner that the room password is off', async () => {
+      mocks.takeClaims.mockReturnValue(claimOf('ownerTransfer'));
+      mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'suspended' });
+      mocks.transferOwner.mockResolvedValue({ passwordRequired: false });
+      mocks.connectAfterClaim.mockRejectedValue(new Error('PRO_SIGNALING_START_FAILED'));
+      mocks.showDialog.mockReturnValue(new Promise(() => undefined));
+
+      await expect(enterProRoomFromSetup(ROOM_CODE)).rejects.toThrow('PRO_SIGNALING_START_FAILED');
+
+      expect(mocks.showDialog).toHaveBeenCalledOnce();
+      expect(mocks.showDialog.mock.calls[0]![0].message).toBe('pro.transfer_done_message');
+    });
+
+    it('does not bring the claim back for the reload of a failed lazy part', async () => {
+      const prepare = vi.fn(() => vi.fn());
+      registerPendingClaimReloadPreparation(prepare);
+      const sinks = stubNavigationSinks();
+      mocks.takeClaims.mockReturnValue(claimOf('activation'));
+      mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'activation_required' });
+      mocks.connectAfterClaim.mockImplementation(async () => {
+        sessionReset.scheduleDocumentReload('dialog.refreshing_session');
+        throw createLazyFeatureLoadError('room-session', new TypeError('chunk unavailable'));
+      });
+
+      await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe('reload-required');
+
+      await vi.waitFor(() => expect(sinks.reload).toHaveBeenCalledOnce());
+      expect(prepare).not.toHaveBeenCalled();
+    });
+
+    it('asks for no new link when a lost activation turns out to have worked', async () => {
+      mocks.takeClaims.mockReturnValue(claimOf('activation'));
+      mocks.bootstrap
+        .mockResolvedValueOnce({ roomCode: ROOM_CODE, status: 'activation_required' })
+        .mockResolvedValue({ roomCode: ROOM_CODE, status: 'open' });
+      mocks.activate.mockRejectedValueOnce(new ProRoomApiError('NETWORK_ERROR', 0));
+      mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
+      mocks.showDialog.mockResolvedValueOnce({ action: 'ok' });
+
+      await expect(enterProRoomFromSetup(ROOM_CODE)).rejects.toMatchObject({
+        code: 'SESSION_REQUIRED',
+      });
+
+      expect(mocks.activate).toHaveBeenCalledOnce();
+      expect(mocks.showDialog).toHaveBeenCalledOnce();
+      expect(mocks.showDialog).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'pro.claim_retry_title' }),
+      );
+    });
+
+    it.each(['RECOVERY_INVALID', 'RECOVERY_CLAIM_USED'])(
+      'asks for no new link when a lost recovery is answered with %s',
+      async (code) => {
+        mocks.takeClaims.mockReturnValue(claimOf('ownerRecovery'));
+        mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
+        mocks.recoverOwner
+          .mockRejectedValueOnce(new ProRoomApiError('NETWORK_ERROR', 0))
+          .mockRejectedValueOnce(new ProRoomApiError(code, 401));
+        mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
+        mocks.showDialog.mockResolvedValueOnce({ action: 'ok' });
+
+        await expect(enterProRoomFromSetup(ROOM_CODE)).rejects.toMatchObject({ code });
+
+        expect(mocks.recoverOwner).toHaveBeenCalledTimes(2);
+        expect(mocks.showDialog).toHaveBeenCalledOnce();
+        expect(mocks.showDialog).toHaveBeenCalledWith(
+          expect.objectContaining({ title: 'pro.claim_retry_title' }),
+        );
+      },
+    );
+
+    it.each([
+      { ...claims[0]!, statusAfter: 'open' },
+      { ...claims[1]!, statusAfter: 'pin_required' },
+    ])(
+      'asks for no new link when only the connection fails after a lost $purpose answer',
+      async ({ purpose, status, operation, statusAfter }) => {
+        const error = new Error('PRO_SIGNALING_START_FAILED');
+        mocks.takeClaims.mockReturnValue(claimOf(purpose));
+        mocks.bootstrap
+          .mockResolvedValueOnce({ roomCode: ROOM_CODE, status })
+          .mockResolvedValue({ roomCode: ROOM_CODE, status: statusAfter });
+        mocks[operation].mockRejectedValueOnce(new ProRoomApiError('NETWORK_ERROR', 0));
+        mocks.resume.mockRejectedValue(error);
+        mocks.showDialog.mockResolvedValueOnce({ action: 'ok' });
+
+        await expect(enterProRoomFromSetup(ROOM_CODE)).rejects.toBe(error);
+
+        expect(mocks[operation]).toHaveBeenCalledOnce();
+        expect(mocks.resume).toHaveBeenCalledOnce();
+        expect(mocks.showDialog).toHaveBeenCalledOnce();
+        expect(mocks.showDialog).toHaveBeenCalledWith(
+          expect.objectContaining({ title: 'pro.claim_retry_title' }),
+        );
+      },
+    );
   });
 
   it('retains a recovery claim across a transient failure and explicit retry', async () => {
@@ -1717,6 +2334,39 @@ describe('PRO join failure copy', () => {
     expect(describeProRoomJoinFailure(failure)).toBe(ROOM_FULL_COPY);
   });
 
+  it('asks to check the code when no room has it', async () => {
+    mocks.bootstrap.mockRejectedValue(new ProRoomApiError('ROOM_NOT_FOUND', 404));
+
+    const failure = await enterAndCatch();
+
+    expect(mocks.resume).not.toHaveBeenCalled();
+    expect(describeProRoomJoinFailure(failure)).toBe('error.peer_unavailable');
+    expect(isUnknownProRoomCode(failure)).toBe(true);
+  });
+
+  it('names a maintenance window instead of a lost connection', async () => {
+    mocks.bootstrap.mockRejectedValue(new ProRoomApiError('SERVICE_MAINTENANCE', 503));
+
+    const failure = await enterAndCatch();
+
+    expect(mocks.bootstrap).toHaveBeenCalledOnce();
+    expect(describeProRoomJoinFailure(failure)).toBe('error.service_maintenance');
+    expect(isUnknownProRoomCode(failure)).toBe(false);
+  });
+
+  it.each([
+    [
+      'a maintenance state that cannot be read',
+      new ProRoomApiError('SERVICE_MAINTENANCE_STATUS_UNAVAILABLE', 503),
+    ],
+    ['a registry that cannot be read', new ProRoomApiError('PRO_ROOM_REGISTRY_UNAVAILABLE', 503)],
+    ['a missing App route', new ProRoomApiError('PRO_ROOM_ROUTE_NOT_FOUND', 404)],
+    ['an uncoded 404', new ProRoomApiError('HTTP_404', 404)],
+  ])('does not call the code wrong for %s', (_label, error) => {
+    expect(describeProRoomJoinFailure(error)).toBe('pro.connect_failed');
+    expect(isUnknownProRoomCode(error)).toBe(false);
+  });
+
   it('explains a full room when a PIN admission is refused', async () => {
     mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
     mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
@@ -1731,7 +2381,8 @@ describe('PRO join failure copy', () => {
     expect(describeProRoomJoinFailure(failure)).toBe(ROOM_FULL_COPY);
   });
 
-  it('explains a full room when a cookie resume is refused', async () => {
+  it('explains a full room when a cookie resume without an account is refused', async () => {
+    setAccountAnonymous();
     mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'open' });
     mocks.resume.mockRejectedValue(new ProRoomApiError('ROOM_FULL', 409));
 
@@ -1742,6 +2393,38 @@ describe('PRO join failure copy', () => {
     expect(mocks.probeJoin).not.toHaveBeenCalled();
     expect(mocks.join).not.toHaveBeenCalled();
     expect(mocks.showDialog).not.toHaveBeenCalled();
+    expect(describeProRoomJoinFailure(failure)).toBe(ROOM_FULL_COPY);
+  });
+
+  it('lets the owner in through an admission when the resume meets a full room', async () => {
+    sessionStorage.setItem(pendingRequestKey, 'mxqr-pro-' + 'a'.repeat(48));
+    mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
+    mocks.resume.mockRejectedValue(new ProRoomApiError('ROOM_FULL', 409));
+    mocks.probeJoin.mockReset().mockResolvedValueOnce({});
+
+    await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
+
+    expect(mocks.probeJoin).toHaveBeenCalledOnce();
+    // Never the ID of an earlier admission with a PIN.
+    expect(mocks.probeJoin.mock.calls[0]?.[0].requestId).not.toBe('mxqr-pro-' + 'a'.repeat(48));
+    expect(mocks.showDialog).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(pendingRequestKey)).toBeNull();
+  });
+
+  it.each([
+    ['the full room again', new ProRoomApiError('ROOM_FULL', 409)],
+    ['the PIN of the room', new ProRoomApiError('PIN_REQUIRED', 401)],
+    ['the join throttle', new ProRoomApiError('RATE_LIMITED', 429, 125)],
+  ])('still says that the room is full when the admission meets %s', async (_label, refusal) => {
+    mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
+    mocks.resume.mockRejectedValue(new ProRoomApiError('ROOM_FULL', 409));
+    mocks.probeJoin.mockReset().mockRejectedValue(refusal);
+
+    const failure = await enterAndCatch();
+
+    expect(mocks.probeJoin).toHaveBeenCalledOnce();
+    expect(mocks.showDialog).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(pendingRequestKey)).toBeNull();
     expect(describeProRoomJoinFailure(failure)).toBe(ROOM_FULL_COPY);
   });
 
@@ -1925,8 +2608,8 @@ describe('PRO join failure copy', () => {
  * Automatic retry of transient entry failures (owner decision 2026-12-01). A
  * bootstrap read, a cookie resume or an admission that the network or a
  * server refused for a moment (no answer, the App giving up on the PRO room
- * Worker, an unreadable maintenance state or account authority) runs again
- * after 1 to 3 s, at most twice, inside the same 20 s entry deadline, before
+ * Worker, an unreadable maintenance state, account authority or room registry)
+ * runs again after 1 to 3 s, at most twice, inside the same 20 s entry deadline, before
  * the existing error shows. Answers about this entry itself are never retried,
  * and a one-time claim keeps its own retry dialog.
  */
@@ -1941,6 +2624,10 @@ describe('PRO entry retries after a transient failure', () => {
     [
       'an unreadable account authority',
       () => new ProRoomApiError('ACCOUNT_AUTHORITY_UNAVAILABLE', 503),
+    ],
+    [
+      'an unreadable room registry',
+      () => new ProRoomApiError('PRO_ROOM_REGISTRY_UNAVAILABLE', 503),
     ],
   ] as const;
 

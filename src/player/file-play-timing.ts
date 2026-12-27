@@ -17,6 +17,21 @@ export const HOST_TIMELINE_TRUST_WINDOW_MS = 2_000;
  * the host for an immediate clock ping this long afterwards.
  */
 export const GUEST_START_SYNC_PING_DELAY_MS = 250;
+/**
+ * A running file this far from the room for longer than a jitter starts again
+ * at the room's position on its device alone, and then not again for the
+ * cooldown (network/sync.ts for a Standard guest, the PRO playback controller
+ * for a PRO device).
+ */
+export const FILE_SOFT_RESYNC_DRIFT_SEC = 0.05;
+export const FILE_SOFT_RESYNC_COOLDOWN_MS = 10_000;
+/**
+ * A PRO file that already runs this close to a checkpoint that changed only its
+ * number is left alone. The confirmed drift correction above owns what is left.
+ */
+export const FILE_RESIDENT_TOLERANCE_SEC = 0.15;
+/** No correction starts a file this close to its end. */
+export const FILE_SYNC_END_FENCE_SEC = 0.1;
 
 interface FilePlayTimeline {
   readonly time: number;

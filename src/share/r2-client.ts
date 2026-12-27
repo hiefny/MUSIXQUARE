@@ -22,6 +22,7 @@ import {
   withRequestDeadline,
 } from '../core/request-lifetime.ts';
 import { resolveRemoteShareEndpointPolicy } from './remote-share-endpoint.ts';
+import { noteRemoteShareServerTime } from './server-clock.ts';
 import type { RemoteShareUploadAssertionRequest } from '../network/transport/types.ts';
 
 export interface RemoteUploadResponse {
@@ -379,7 +380,7 @@ function validateRemoteShareUploadUrl(
   body: Partial<RemoteUploadSessionResponse>,
   meta: RemoteUploadMeta,
   headers: Record<string, string>,
-): string | null {
+): { url: string; signedAtMs: number } | null {
   if (value.length === 0 || value.length > REMOTE_SHARE_UPLOAD_URL_MAX_LENGTH) return null;
   const expectedHost = expectedRemoteShareUploadHost();
   if (!expectedHost) return null;
@@ -444,7 +445,7 @@ function validateRemoteShareUploadUrl(
   }
   // Preserve the exact signed serialization. URL parsing above proves the
   // semantic contract, but reserialization must not become part of SigV4.
-  return value;
+  return { url: value, signedAtMs: amzTimestamp };
 }
 
 export function isRemoteShareConfigured(): boolean {
@@ -872,9 +873,10 @@ async function requestUploadSessionOnce(
       throw new Error(`REMOTE_SHARE_SESSION_HTTP_${response.status}`);
     }
 
-    const nowMs = Date.now();
     const uploadHeaders = validateRemoteShareUploadHeaders(body?.uploadHeaders, body || {}, meta);
-    const uploadUrl =
+    // The Worker signs the URL as it answers. Both expiries are checked against
+    // that signing time: the device clock may be wrong by more than their length.
+    const upload =
       typeof body?.uploadUrl === 'string' && uploadHeaders
         ? validateRemoteShareUploadUrl(body.uploadUrl, body, meta, uploadHeaders)
         : null;
@@ -887,20 +889,19 @@ async function requestUploadSessionOnce(
       typeof body.objectId !== 'string' ||
       !REMOTE_OBJECT_ID_RE.test(body.objectId) ||
       !Number.isSafeInteger(body.expiresAt) ||
-      Number(body.expiresAt) <= nowMs ||
       !Number.isSafeInteger(body.uploadUrlExpiresAt) ||
-      Number(body.uploadUrlExpiresAt) <= nowMs ||
       typeof body.cleanupToken !== 'string' ||
       body.cleanupToken.length < 32 ||
       body.cleanupToken.length > CLEANUP_TOKEN_MAX_LENGTH ||
       !CLEANUP_TOKEN_RE.test(body.cleanupToken) ||
       !uploadHeaders ||
-      !uploadUrl
+      !upload
     ) {
       throw new Error('REMOTE_SHARE_BAD_SESSION_RESPONSE');
     }
+    noteRemoteShareServerTime(upload.signedAtMs);
     return {
-      uploadUrl,
+      uploadUrl: upload.url,
       uploadHeaders,
       uploadUrlExpiresAt: body.uploadUrlExpiresAt as number,
       completeToken: body.completeToken,

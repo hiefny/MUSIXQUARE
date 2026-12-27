@@ -13,6 +13,11 @@
     readonly scroll?: boolean | undefined;
   }
 
+  // The page number lives in the address' fragment: a reload, a way back from
+  // an article and a shared link keep it, and the analytics loader still counts
+  // the articles opened from there, which it would not do after a query.
+  const PAGE_HASH_PATTERN = /^#page=(\d{1,4})$/u;
+
   let currentPage = 1;
   let activeList: Element | null = null;
   let scheduled = false;
@@ -26,6 +31,24 @@
 
   function clampPage(page: number, totalPages: number): number {
     return Math.max(1, Math.min(page, totalPages));
+  }
+
+  function readAddressPage(): number {
+    return Number(PAGE_HASH_PATTERN.exec(window.location.hash)?.[1] || 1);
+  }
+
+  function writeAddressPage(): void {
+    const hash = currentPage > 1 ? '#page=' + currentPage : '';
+    if (window.location.hash === hash) return;
+    try {
+      window.history.replaceState(
+        window.history.state,
+        '',
+        window.location.pathname + window.location.search + hash,
+      );
+    } catch {
+      /* A browser may refuse many changes in a row; the list itself has moved. */
+    }
   }
 
   function getVisiblePages(totalPages: number): PageItem[] {
@@ -72,6 +95,7 @@
       const restoreFocus = document.activeElement === button;
       currentPage = page;
       updatePagination(list, { scroll: options && options.scroll });
+      writeAddressPage();
       if (restoreFocus && document.activeElement === document.body) {
         const controls = list.parentNode?.querySelector('[data-blog-pagination]');
         const current = controls?.querySelector<HTMLButtonElement>('[aria-current="page"]');
@@ -169,7 +193,7 @@
     const cards = getCards(list);
     if (activeList !== list) {
       activeList = list;
-      currentPage = 1;
+      currentPage = readAddressPage();
     }
 
     if (cards.length <= PAGE_SIZE) {
@@ -228,6 +252,13 @@
     scheduleScan();
   });
   observer.observe(blogContainer, { childList: true, subtree: true });
+
+  // An address typed or opened over this page loads nothing anew.
+  window.addEventListener('hashchange', () => {
+    if (!activeList || !PAGE_HASH_PATTERN.test(window.location.hash)) return;
+    currentPage = readAddressPage();
+    updatePagination(activeList, { scroll: true });
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', scheduleScan);

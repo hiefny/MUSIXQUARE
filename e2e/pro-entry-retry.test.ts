@@ -3,6 +3,7 @@ import type { ProRoomSnapshot } from '../src/pro-room/contracts.ts';
 import { waitForBootstrapReady } from './helpers/bootstrap.ts';
 import { installFakeYt } from './helpers/fake-yt.ts';
 import {
+  answerProClock,
   heartbeatReply,
   ownerSnapshot,
   PRESENCE_INCARNATION_ID,
@@ -65,16 +66,7 @@ async function installFailedFirstConnection(page: Page) {
       socket.onMessage((raw) => {
         if (typeof raw !== 'string') return;
         const frame = JSON.parse(raw) as Record<string, unknown>;
-        if (frame.type !== 'pro-clock') return;
-        socket.send(
-          JSON.stringify({
-            type: 'pro-clock',
-            version: 1,
-            requestId: frame.requestId,
-            clientSentAtMs: frame.clientSentAtMs,
-            serverTimeMs: Date.now(),
-          }),
-        );
+        answerProClock(socket, frame);
       });
     },
   );
@@ -174,4 +166,26 @@ test.describe('mobile PRO invite retry', () => {
     // the fake player cannot establish Safari's real autoplay permissions.
     await verifyRetry(page, 'invite');
   });
+});
+
+test('downloads the PRO runtime once the start screen holds a PRO code', async ({ page }) => {
+  await installFailedFirstConnection(page);
+  const downloads: string[] = [];
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (/^\/assets\/runtime-[^/]+\.js$/u.test(pathname)) downloads.push(request.resourceType());
+  });
+  await page.goto('/');
+  await waitForBootstrapReady(page);
+  await page.locator('#btn-setup-guest').click();
+  await page.locator('#setup-join-code').fill('123456');
+  await page.locator('#setup-join-code').fill(PRO_ROOM_CODE.slice(0, 5));
+  expect(downloads).toEqual([]);
+  await page.locator('#setup-join-code').fill(PRO_ROOM_CODE);
+  await expect.poll(() => downloads).toEqual(['fetch']);
+
+  downloads.length = 0;
+  await page.goto(`/${PRO_ROOM_CODE}`);
+  await waitForBootstrapReady(page);
+  await expect.poll(() => downloads).toEqual(['fetch']);
 });

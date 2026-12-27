@@ -91,7 +91,9 @@ own rejoin (Decision 4).
    leaves a pending interruption to the owner. Since App 9.0.864 a verified automatic recovery
    on a Standard host can replace the source while the picker is open. The check follows the
    exact committed replacement on the same playing file, so a subsequent clock stall is still
-   detectable on return. A seek, pause or track change breaks that continuity.
+   detectable on return. A guest's restart after such a recovery is followed in the same way,
+   and in a PRO room, which loads the file again, the check takes the source that this recovery
+   started for the same track. A seek, pause or track change breaks that continuity.
    The existing resume deadline also allows the
    owner to request a tap for a queue file still blocked on a visible page. A late verified
    resume withdraws a stale dialog before a tap. No `await` precedes native

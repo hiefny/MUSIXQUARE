@@ -60,6 +60,17 @@ export const SERVICE_CONTROL_READ_TIMEOUT_MS = 2_000;
 // shared read older than this was kept by an owner that can no longer settle
 // it, such as a Durable Object reset while its read was in flight.
 export const SERVICE_CONTROL_SHARED_READ_MAX_MS = 2 * SERVICE_CONTROL_READ_TIMEOUT_MS + 1_000;
+// The longest a local change can still be running: a maintenance change is one
+// bounded control call, an announcement change is two reads and one write. A
+// change older than this lost the request that ran it, so nothing can report
+// its outcome any more.
+export const SERVICE_CONTROL_MUTATION_MAX_MS = 3 * SERVICE_CONTROL_READ_TIMEOUT_MS + 1_000;
+// How long an unknown maintenance change keeps the gate closed while the
+// stored state shows no trace of it. The runtime ends a request's background
+// work after 30 s, so a change that is absent from a read started later than
+// this was never stored. One that is stored later still is an ordinary new
+// revision, which the next read applies.
+export const SERVICE_CONTROL_MUTATION_UNKNOWN_MAX_MS = 45_000;
 // This is an operator-UI grace window, not a hard propagation bound. The App
 // refreshes maintenance state off the public request path, so a cold isolate
 // can admit traffic before its first snapshot arrives. An R2 PUT authorized
@@ -301,6 +312,8 @@ export type AppBuildFloorHistoryResult =
 
 interface ServiceMaintenanceResponseOptions {
   format?: 'auto' | 'html' | 'json';
+  /** The language the address names. It comes before Accept-Language. */
+  language?: string | undefined;
 }
 
 type ServiceMaintenanceGateOptions = ServiceMaintenanceReadOptions &
@@ -326,6 +339,7 @@ interface ServiceStatusCache {
 }
 
 interface ServiceStatusMutationFence {
+  startedAt: number;
   expectedRevision: number;
   enabled: boolean;
   requestId: string;
@@ -365,6 +379,7 @@ interface AdminAnnouncementCache {
   version: number;
   mutationGeneration: number;
   activeMutationGeneration: number | null;
+  activeMutationStartedAt: number;
   canonicalRevision: number;
   canonicalSourcePriority: number;
   canonicalValue: CanonicalAdminAnnouncementValue | null;
@@ -679,7 +694,22 @@ function serviceStatusCache(binding: ServiceControlBinding): ServiceStatusCache 
     };
     serviceStatusCacheByBinding.set(binding, cache);
   }
+  releaseAbandonedServiceStatusMutation(cache);
   return cache;
+}
+
+/**
+ * A change whose request ended never reports its outcome. It stops blocking
+ * reads here and stays uncertain, so a read settles it like any other change
+ * without an answer.
+ */
+function releaseAbandonedServiceStatusMutation(cache: ServiceStatusCache): void {
+  const generation = cache.activeMutationGeneration;
+  if (generation === null) return;
+  const startedAt = cache.uncertainMutations.get(generation)?.startedAt ?? 0;
+  if (Date.now() - startedAt <= SERVICE_CONTROL_MUTATION_MAX_MS) return;
+  cache.activeMutationGeneration = null;
+  cache.version += 1;
 }
 
 function rememberCanonicalServiceStatus(
@@ -709,6 +739,7 @@ function beginServiceStatusMutation(
   cache.mutationGeneration = generation;
   cache.activeMutationGeneration = generation;
   cache.uncertainMutations.set(generation, {
+    startedAt: Date.now(),
     expectedRevision: input.expectedRevision,
     enabled: input.enabled,
     requestId: input.requestId,
@@ -722,9 +753,11 @@ function beginServiceStatusMutation(
 function serviceStatusReconcilesMutation(
   state: ServiceMaintenanceState,
   mutation: ServiceStatusMutationFence,
+  readStartedAt: number,
 ): boolean {
   if (state.controlUnavailable === true) return false;
   if (state.revision > mutation.expectedRevision) return true;
+  if (readStartedAt - mutation.startedAt > SERVICE_CONTROL_MUTATION_UNKNOWN_MAX_MS) return true;
   return state.revision === mutation.expectedRevision && state.enabled === mutation.enabled;
 }
 
@@ -1770,6 +1803,7 @@ function startServiceStatusRead(
 ): Promise<ServiceMaintenanceState> {
   const version = cache.version;
   const readSequence = ++cache.readSequence;
+  const readStartedAt = Date.now();
   const refresh = fetchServiceMaintenanceState(binding)
     .then(({ state: value, failure }) => {
       const advanced = rememberCanonicalServiceStatus(cache, value);
@@ -1807,7 +1841,7 @@ function startServiceStatusRead(
       const canonical = value.controlUnavailable === true ? null : cache.canonicalValue || value;
       if (canonical) {
         for (const [generation, mutation] of cache.uncertainMutations) {
-          if (serviceStatusReconcilesMutation(canonical, mutation)) {
+          if (serviceStatusReconcilesMutation(canonical, mutation, readStartedAt)) {
             cache.uncertainMutations.delete(generation);
           }
         }
@@ -1828,7 +1862,7 @@ function startServiceStatusRead(
     options.context.waitUntil(refresh);
     cache.refresh = refresh;
     cache.refreshVersion = version;
-    cache.refreshStartedAt = Date.now();
+    cache.refreshStartedAt = readStartedAt;
   }
   return refresh;
 }
@@ -1968,6 +2002,17 @@ export function readSettledServiceMaintenance(
     cache !== undefined &&
     (cache.activeMutationGeneration !== null || cache.uncertainMutations.size > 0);
   return (!fenced && cache?.value) || unavailableServiceMaintenanceState();
+}
+
+/**
+ * When the last maintenance ended, from the newest state this isolate knows;
+ * null while maintenance is on, before the first one, or without a state. The
+ * time is the stored one, so every object counts from the same moment.
+ */
+export function serviceMaintenanceEndedAtMs(env: ServiceMaintenanceEnvironment): number | null {
+  const binding = serviceControlBinding(env);
+  const state = binding ? serviceStatusCacheByBinding.get(binding)?.canonicalValue : null;
+  return state && !state.enabled ? state.updatedAt : null;
 }
 
 function updateCachedServiceStatus(
@@ -2211,11 +2256,20 @@ function adminAnnouncementCache(binding: ServiceControlBinding): AdminAnnounceme
       version: 0,
       mutationGeneration: 0,
       activeMutationGeneration: null,
+      activeMutationStartedAt: 0,
       canonicalRevision: -1,
       canonicalSourcePriority: -1,
       canonicalValue: null,
     };
     adminAnnouncementCacheByBinding.set(binding, cache);
+  }
+  if (
+    cache.activeMutationGeneration !== null &&
+    Date.now() - cache.activeMutationStartedAt > SERVICE_CONTROL_MUTATION_MAX_MS
+  ) {
+    // The change lost the request that ran it: the next read decides again.
+    cache.activeMutationGeneration = null;
+    cache.version += 1;
   }
   return cache;
 }
@@ -2426,6 +2480,7 @@ export async function updateAdminAnnouncementControl(
     mutationGeneration = cache.mutationGeneration + 1;
     cache.mutationGeneration = mutationGeneration;
     cache.activeMutationGeneration = mutationGeneration;
+    cache.activeMutationStartedAt = Date.now();
     cache.version += 1;
     cache.value = null;
     cache.expiresAt = 0;
@@ -2527,7 +2582,11 @@ function normalizedLanguageTag(value: unknown): string {
     .replace(/_/g, '-');
 }
 
-function matchedMaintenanceLanguage(request: Request): MaintenanceLanguage {
+function matchedMaintenanceLanguage(
+  request: Request,
+  addressLanguage?: string,
+): MaintenanceLanguage {
+  if (addressLanguage && isMaintenanceLanguage(addressLanguage)) return addressLanguage;
   const weighted = String(request.headers.get('Accept-Language') || '')
     .split(',')
     .map((part, index) => {
@@ -2787,7 +2846,7 @@ export function serviceMaintenanceResponse(
   state: Partial<ServiceMaintenanceState> = {},
   options: ServiceMaintenanceResponseOptions = {},
 ): Response {
-  const language = matchedMaintenanceLanguage(request);
+  const language = matchedMaintenanceLanguage(request, options.language);
   const format = options.format || 'auto';
   const acceptsHtml = String(request.headers.get('Accept') || '')
     .toLowerCase()

@@ -17,7 +17,13 @@ import {
   BOT_RATE_LIMIT_MAX_RETRY_SECONDS,
 } from '../core/constants.ts';
 import { registerHandlers } from '../network/protocol.ts';
+import { isPeerChatMuted } from '../network/chat-mutes.ts';
 import { broadcast, safeSend } from '../network/peer-state.ts';
+import {
+  isStandardRoomHostPerson,
+  standardRoomAuthorityKey,
+  standardRoomMemberPeers,
+} from '../network/standard-room-authority.ts';
 import { getRoomContext } from '../rooms/authority.ts';
 import type { ProRealtimeRelayEnvelope } from '../pro-room/network-bridge.ts';
 import { sendProRoomRealtime } from '../pro-room/realtime-sender.ts';
@@ -34,7 +40,12 @@ import {
   formatChatDisplayName,
   upsertBotChatMessage,
 } from '../ui/chat-render.ts';
-import type { DataConnection, DeviceInfo, SystemChatMessageOptions } from '../types/index.ts';
+import type {
+  DataConnection,
+  DeviceInfo,
+  ProtocolMsg,
+  SystemChatMessageOptions,
+} from '../types/index.ts';
 import { localizeBotAnswer } from './bot-answer-text.ts';
 import { formatBotRetryDuration } from './bot-rate-limit.ts';
 import { extractBotPrompt } from './bot-syntax.ts';
@@ -344,6 +355,10 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
     receiveProRoomNoticeSnapshot(frame);
     return;
   }
+  if (frame.channel === 'chat-status') {
+    receiveProRoomChatStatus(frame);
+    return;
+  }
   if (frame.channel !== 'chat') return;
   const kind = payload.kind;
   const senderId = frame.sender.participantId;
@@ -371,6 +386,7 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
     if (!text) return;
     const displayName = formatChatDisplayName(participant?.label || senderLabel);
     const isSameLocalMember = !!senderMemberId && senderMemberId === localMemberId;
+    if (isSameLocalMember) bus.emit('chat:own-message-elapsed', 0);
     addChatMessage(
       displayName,
       getState('network.filterEnabled') ? filterProfanity(text) : text,
@@ -428,6 +444,7 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
           ? postedAtMs
           : Date.now(),
       );
+      playAnnouncementSound();
     }
     return;
   }
@@ -473,7 +490,47 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
     Number.isSafeInteger(payload.seconds) &&
     (payload.seconds as number) >= 0
   ) {
-    setState('network.slowmodeSeconds', payload.seconds as number);
+    const sec = payload.seconds as number;
+    setState('network.slowmodeSeconds', sec);
+    addSystemChatMessage(sec > 0 ? t('chat.cmd_slowmode_on', { sec }) : t('chat.cmd_slowmode_off'));
+  }
+}
+
+/** What the server tells this device alone about its own chat. */
+function receiveProRoomChatStatus({ sender, payload }: ProRealtimeRelayEnvelope): void {
+  if (sender.participantId !== 'server' || sender.presenceIncarnationId !== 'server-chat-state') {
+    return;
+  }
+  if (payload.kind === 'refused') {
+    // The command or the message already stands here as if it had arrived.
+    addSystemChatMessage(
+      payload.reason === 'permission'
+        ? t('chat.cmd_no_permission')
+        : payload.reason === 'frozen'
+          ? t('chat.cmd_frozen_blocked')
+          : payload.reason === 'undelivered'
+            ? t('chat.whisper_not_delivered')
+            : t(
+                getState('network.proRoomMaintenance')
+                  ? 'error.service_maintenance'
+                  : 'chat.not_applied',
+              ),
+    );
+    return;
+  }
+  if (
+    payload.kind !== 'slowmode' ||
+    !Number.isSafeInteger(payload.elapsedMs) ||
+    (payload.elapsedMs as number) < 0
+  ) {
+    return;
+  }
+  const elapsedMs = payload.elapsedMs as number;
+  bus.emit('chat:own-message-elapsed', elapsedMs);
+  const waitSeconds = Math.ceil(getState('network.slowmodeSeconds') - elapsedMs / 1000);
+  // The bubble already stands here although nobody else got the message.
+  if (payload.refused === true && waitSeconds > 0) {
+    addSystemChatMessage(t('chat.cmd_slowmode_wait', { sec: waitSeconds }));
   }
 }
 
@@ -515,14 +572,14 @@ function proRoomChatBadge(participant: DeviceInfo | undefined): 'host' | 'op' | 
 
 // ─── Server-side Rate Limit (host only) ─────────────────────────
 //
-// Client-side slowmode (ui/chat.ts) is enforceable only by well-behaved
-// guests. A malicious peer can bypass sendChatMessage() and push raw CHAT
-// frames over the DataConnection. Without a host-side cap, one peer can
-// flood every other guest through host fanout.
+// A malicious peer can bypass sendChatMessage() and push raw CHAT frames over
+// the DataConnection, also while no slow mode is on. Without a host-side cap,
+// one peer can flood every other guest through host fanout.
 //
 // Token-bucket per peer: BURST messages instant, then one every REFILL_MS.
 // This runs on the host before fanout, so a floodbot costs at most BURST
-// messages of host CPU and downstream bandwidth.
+// messages of host CPU and downstream bandwidth. The refill counts elapsed
+// time, which a corrected device clock does not change.
 
 const CHAT_RATE_BURST = 10;
 const CHAT_RATE_REFILL_MS = 1000; // ~1 msg/sec sustained after burst
@@ -539,7 +596,7 @@ function refillChatBucket(bucket: ChatRateBucket, burst: number, now: number): v
 
 function allowChatFromPeer(peerId: string): boolean {
   if (!peerId) return true; // can't rate-limit without an id; fail open
-  const now = Date.now();
+  const now = performance.now();
   let bucket = _rateBuckets.get(peerId);
   if (!bucket) {
     bucket = { tokens: CHAT_RATE_BURST, lastRefill: now };
@@ -559,7 +616,7 @@ const _ownChatBucket: ChatRateBucket = { tokens: CHAT_SEND_BURST, lastRefill: 0 
 
 /** Seconds until the host takes another message from this guest; 0 means now. */
 export function chatSendWaitSeconds(): number {
-  const now = Date.now();
+  const now = performance.now();
   refillChatBucket(_ownChatBucket, CHAT_SEND_BURST, now);
   if (_ownChatBucket.tokens > 0) return 0;
   const waitMs = _ownChatBucket.lastRefill + CHAT_RATE_REFILL_MS - now;
@@ -577,6 +634,37 @@ export function noteChatSentToHost(): void {
  */
 function resetChatRateLimit(peerId: string): void {
   _rateBuckets.delete(peerId);
+}
+
+/** Longer than any slow mode. */
+const CHAT_TIME_KEPT_MS = 60_000;
+/** A message that the network held up makes the next one look early. */
+const SLOWMODE_SLACK_MS = 1_500;
+/** When each person of a room last wrote: by the account, or by the connection without one. */
+const _lastChatAtMs = new Map<string, number>();
+
+function chatPersonKey(peerId: string): string {
+  const peer = getState('network.connectedPeers').find((candidate) => candidate.id === peerId);
+  return `${getState('network.myId')}:${standardRoomAuthorityKey(peer ?? { id: peerId })}`;
+}
+
+/** How many seconds the slow mode still asks of this person, 0 when none. */
+function slowmodeWaitSeconds(peerId: string): number {
+  const limitMs = getState('network.slowmodeSeconds') * 1000;
+  const lastMs = _lastChatAtMs.get(chatPersonKey(peerId));
+  if (!limitMs || lastMs === undefined) return 0;
+  const elapsedMs = Date.now() - lastMs;
+  // Below zero the clock of this device was set back.
+  const isEarly = elapsedMs >= 0 && elapsedMs < limitMs - Math.min(SLOWMODE_SLACK_MS, limitMs / 2);
+  return isEarly ? Math.ceil((limitMs - elapsedMs) / 1000) : 0;
+}
+
+function rememberChatTime(peerId: string): void {
+  const now = Date.now();
+  for (const [key, lastMs] of _lastChatAtMs) {
+    if (Math.abs(now - lastMs) > CHAT_TIME_KEPT_MS) _lastChatAtMs.delete(key);
+  }
+  _lastChatAtMs.set(chatPersonKey(peerId), now);
 }
 
 // ─── Host Guard ──────────────────────────────────────────────────
@@ -630,20 +718,29 @@ function handleChatMessage(data: Record<string, unknown>, conn: DataConnection):
   // Already displayed locally in sendChatMessage() — drop echo-back
   if (isPhysicalEcho) return;
 
-  // ── Host-side enforcement: rate limit, mute, freeze ──
+  // ── Host-side enforcement: rate limit, mute, freeze, slow mode ──
   if (!hostConn && !isPhysicalEcho) {
     const senderPeerId = conn?.peer || '';
     // Rate limit: silently drop frames over the burst+refill threshold.
     if (!allowChatFromPeer(senderPeerId)) return;
     // Muted user — silently drop
-    if (getState('network.mutedPeers').has(senderPeerId)) return;
-    // Frozen chat — verify OP status from host's own peer list (don't trust client data)
-    if (getState('network.chatFrozen')) {
-      const peers = getState('network.connectedPeers');
-      const peerEntry = peers.find((p: { id: string }) => p.id === senderPeerId);
-      const actualIsOp = peerEntry?.isOp ?? false;
-      if (!actualIsOp) return;
+    if (isPeerChatMuted(senderPeerId)) return;
+    // Frozen chat and slow mode: verify OP status from host's own peer list (don't trust client data)
+    const peers = getState('network.connectedPeers');
+    const actualIsOp = peers.find((p: { id: string }) => p.id === senderPeerId)?.isOp ?? false;
+    if (!actualIsOp) {
+      // The sender did not know yet, and the message already stands there.
+      if (getState('network.chatFrozen')) {
+        sendSystemMessage(conn, 'chat.cmd_frozen_blocked');
+        return;
+      }
+      const waitSeconds = slowmodeWaitSeconds(senderPeerId);
+      if (waitSeconds > 0) {
+        sendSystemMessage(conn, 'chat.cmd_slowmode_wait', { sec: waitSeconds });
+        return;
+      }
     }
+    rememberChatTime(senderPeerId);
   }
 
   let senderLabel = (data.senderLabel as string) || (data.sender as string) || PEER_NAME_PREFIX;
@@ -722,6 +819,8 @@ function handleChatMessage(data: Record<string, unknown>, conn: DataConnection):
   const joinOrder = typeof data.joinOrder === 'number' ? data.joinOrder : undefined;
   const localMemberId = getState('network.myMemberId') || '';
   const isSameLocalMember = !!senderMemberId && senderMemberId === localMemberId;
+  // The host counts the slow mode for the person, on whatever device.
+  if (isSameLocalMember) bus.emit('chat:own-message-elapsed', 0);
   addChatMessage(
     displayName,
     text,
@@ -830,6 +929,7 @@ function handleChatMute(data: Record<string, unknown>, conn?: DataConnection): v
   if (targetId === myId) {
     setState('network.chatMuted', true);
   }
+  if (data.silent === true) return;
   addSystemChatMessage(t('chat.cmd_muted', { name: isolateBidi(targetLabel) }));
 }
 
@@ -844,6 +944,7 @@ function handleChatUnmute(data: Record<string, unknown>, conn?: DataConnection):
   if (targetId === myId) {
     setState('network.chatMuted', false);
   }
+  if (data.silent === true) return;
   addSystemChatMessage(t('chat.cmd_unmuted', { name: isolateBidi(targetLabel) }));
 }
 
@@ -880,6 +981,21 @@ function handleChatClear(_data: Record<string, unknown>, conn?: DataConnection):
   bus.emit('chat:clear-all');
 }
 
+/**
+ * Host: a whisper is for a person, so it goes to every guest device of theirs.
+ * False when none of them is connected.
+ */
+export function sendWhisperToPerson(whisper: ProtocolMsg<'chat-whisper'>): boolean {
+  let delivered = false;
+  for (const peer of standardRoomMemberPeers(whisper.targetId)) {
+    if (peer.id === whisper.senderId) continue;
+    if (safeSend(peer.conn as DataConnection | null, { ...whisper, targetId: peer.id })) {
+      delivered = true;
+    }
+  }
+  return delivered;
+}
+
 function handleChatWhisper(data: Record<string, unknown>, conn?: DataConnection): void {
   const myId = getState('network.myId') || '';
   const hostConn = getState('network.hostConn');
@@ -902,7 +1018,7 @@ function handleChatWhisper(data: Record<string, unknown>, conn?: DataConnection)
     // Host side — enforce rate-limit + authoritative label derivation.
     const senderPeerId = conn?.peer || '';
     if (!allowChatFromPeer(senderPeerId)) return;
-    if (getState('network.mutedPeers').has(senderPeerId)) return;
+    if (isPeerChatMuted(senderPeerId)) return;
 
     // Authoritative label/id from peer list — a malicious guest could set
     // `senderLabel: 'HOST'` + `senderId: '<hostId>'` and the host would
@@ -921,16 +1037,14 @@ function handleChatWhisper(data: Record<string, unknown>, conn?: DataConnection)
       joinOrder: peerEntry.joinOrder,
     };
 
-    if (targetId === myId) {
-      addWhisperMessage(senderLabel, textIn, false);
-    } else {
-      const connMap = getState('network.activeHostConnByPeerId');
-      const targetConn = connMap.get(targetId);
-      // Relay only the protocol's known fields. The validator intentionally
-      // permits rolling-compatible input shapes, so forwarding the inbound
-      // object itself would let an authenticated peer attach an arbitrary
-      // nested payload and amplify it through the coordinator to its target.
-      if (targetConn) targetConn.send(relayPayload);
+    const isForHost = isStandardRoomHostPerson(targetId);
+    if (isForHost) addWhisperMessage(senderLabel, textIn, false);
+    // Relay only the protocol's known fields. The validator intentionally
+    // permits rolling-compatible input shapes, so forwarding the inbound
+    // object itself would let an authenticated peer attach an arbitrary
+    // nested payload and amplify it through the coordinator to its target.
+    if (!sendWhisperToPerson(relayPayload) && !isForHost) {
+      sendSystemMessage(conn, 'chat.whisper_not_delivered');
     }
     return;
   }
@@ -1068,6 +1182,11 @@ function handleChatSystem(data: Record<string, unknown>, conn?: DataConnection):
     const localized = localizeSystemNotice(i18nKey as I18nKey, i18nParams);
     if (localized !== i18nKey) text = localized;
   }
+  // The host refused a message: wait here for as long as it says.
+  if (i18nKey === 'chat.cmd_slowmode_wait' && typeof i18nParams?.sec === 'number') {
+    const elapsedMs = (getState('network.slowmodeSeconds') - i18nParams.sec) * 1000;
+    if (elapsedMs >= 0) bus.emit('chat:own-message-elapsed', elapsedMs);
+  }
 
   if (text) {
     addSystemChatMessage(text, systemNoticeOptions(i18nKey, i18nParams));
@@ -1166,15 +1285,5 @@ export function registerChatProtocolHandlers(): void {
   // accumulate entries across long-running host sessions.
   bus.on('network:peer-disconnected', (peerId: string) => {
     resetChatRateLimit(peerId);
-    // Also drop the departed peer from the mute set — otherwise a left guest's
-    // id lingers for the whole host session (unbounded across churn, and could
-    // mis-apply if the transport ever reused the id). Immutable replace so
-    // subscribers fire.
-    const muted = getState('network.mutedPeers');
-    if (muted.has(peerId)) {
-      const next = new Set(muted);
-      next.delete(peerId);
-      setState('network.mutedPeers', next);
-    }
   });
 }

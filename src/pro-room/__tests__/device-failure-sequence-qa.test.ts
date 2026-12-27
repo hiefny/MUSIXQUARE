@@ -10,6 +10,7 @@ import {
   markTrackFailed,
   setCurrentAudioBuffer,
 } from '../../player/_state.ts';
+import { initFailedTrackRetry } from '../../player/device-track-failure.ts';
 import { initPlaylist } from '../../player/playlist.ts';
 import { applyPlaylistSnapshot } from '../../player/queue-model.ts';
 import { transition } from '../../player/lifecycle.ts';
@@ -281,6 +282,41 @@ describe('device failure across real PRO controller/playlist sequences', () => {
     expect(decoder.load).toHaveBeenCalledTimes(2);
     expect(getState('files.current')?.queueItemId).toBe(HEALTHY);
     expect(getState('playback.failedTrackKeys')).toEqual(new Set([`queue:${FAILED}`]));
+  });
+
+  it('tries a failed file once more when the room returns to it, and never again after that', async () => {
+    initFailedTrackRetry();
+    const h = harness();
+    await expect(h.controller.requestReconciliation()).resolves.toBe(false);
+    await expect(h.controller.requestReconciliation()).resolves.toBe(false);
+    expect(decoder.load).toHaveBeenCalledTimes(1);
+    let revision = 11;
+    const goTo = (queueItemId: QueueItemId): Promise<boolean> => {
+      h.setCanonical(checkpoint(queueItemId, revision++));
+      return h.controller.requestReconciliation();
+    };
+    await expect(goTo(HEALTHY)).resolves.toBe(true);
+    await expect(goTo(FAILED)).resolves.toBe(false);
+    expect(decoder.load).toHaveBeenCalledTimes(3);
+    await expect(goTo(HEALTHY)).resolves.toBe(true);
+    const attempts = decoder.load.mock.calls.length;
+    await expect(goTo(FAILED)).resolves.toBe(false);
+    expect(decoder.load).toHaveBeenCalledTimes(attempts);
+  });
+
+  it('plays a file that failed once when the device can read it on the return', async () => {
+    initFailedTrackRetry();
+    const h = harness();
+    await expect(h.controller.requestReconciliation()).resolves.toBe(false);
+    h.setCanonical(checkpoint(HEALTHY, 11));
+    await expect(h.controller.requestReconciliation()).resolves.toBe(true);
+    decoder.load.mockImplementation(async (blob, queueItemId, sessionId) => {
+      publishResident(blob, queueItemId, sessionId);
+      return true;
+    });
+    h.setCanonical(checkpoint(FAILED, 12));
+    await expect(h.controller.requestReconciliation()).resolves.toBe(true);
+    expect(getState('files.current')?.queueItemId).toBe(FAILED);
   });
 
   it('accepts readded identical bytes under a new queue identity', async () => {

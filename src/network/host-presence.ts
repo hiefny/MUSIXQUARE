@@ -40,7 +40,7 @@ import { getQueueItemById } from '../player/queue-model.ts';
 import type { DataConnection, HostPresence, ProtocolMsg } from '../types/index.ts';
 
 /** Guests ping every second, so five seconds of silence is several missed answers. */
-const HOST_SILENCE_MS = 5_000;
+export const HOST_SILENCE_MS = 5_000;
 /** After a minute of silence the guest is offered to leave the room. */
 const HOST_LONG_SILENCE_MS = 60_000;
 const WATCHDOG_TIMER = 'host-presence-watchdog';
@@ -101,11 +101,12 @@ let presence: HostPresence = 'ok';
 let hostHidden = false;
 /** The join finished; from here on, host silence means something. */
 let armed = false;
+/** performance.now(), as below: the host is judged only while this page is on screen. */
 let lastHostFrameAt = 0;
 let longSilenceAnnounced = false;
 let watchedConn: DataConnection | null = null;
-/** When this guest last sent chat the host has not proved to have, else 0. */
-let unconfirmedChatAt = 0;
+/** When this guest last sent chat the host has not proved to have, else null. */
+let unconfirmedChatAt: number | null = null;
 
 export function getHostPresence(): HostPresence {
   return presence;
@@ -113,7 +114,7 @@ export function getHostPresence(): HostPresence {
 
 /** Whether the watched host has sent nothing for at least `ms`. */
 export function isHostSilentFor(ms: number): boolean {
-  return watchedConn !== null && armed && Date.now() - lastHostFrameAt >= ms;
+  return watchedConn !== null && armed && performance.now() - lastHostFrameAt >= ms;
 }
 
 function setPresence(next: HostPresence, cause: 'host' | 'reset'): void {
@@ -126,7 +127,7 @@ function setPresence(next: HostPresence, cause: 'host' | 'reset'): void {
 
 function evaluate(): void {
   if (!watchedConn || !armed) return;
-  const silentMs = Date.now() - lastHostFrameAt;
+  const silentMs = performance.now() - lastHostFrameAt;
   if (silentMs >= HOST_SILENCE_MS) {
     setPresence('unresponsive', 'host');
     if (!longSilenceAnnounced && silentMs >= HOST_LONG_SILENCE_MS) {
@@ -145,10 +146,12 @@ function evaluate(): void {
  */
 export function noteHostFrame(conn: DataConnection, msg: Readonly<Record<string, unknown>>): void {
   if (conn !== watchedConn) return;
-  lastHostFrameAt = Date.now();
+  lastHostFrameAt = performance.now();
   if (msg.type === MSG.SYNC_PONG) {
     hostHidden = msg.hostHidden === true;
-    if (lastHostFrameAt - unconfirmedChatAt >= CHAT_CONFIRM_MS) unconfirmedChatAt = 0;
+    if (unconfirmedChatAt !== null && lastHostFrameAt - unconfirmedChatAt >= CHAT_CONFIRM_MS) {
+      unconfirmedChatAt = null;
+    }
     evaluate();
   } else if (presence === 'unresponsive') {
     evaluate();
@@ -157,12 +160,13 @@ export function noteHostFrame(conn: DataConnection, msg: Readonly<Record<string,
 
 /** Remembers chat handed to the watched host until a later ping reply confirms it. */
 export function noteHostChatSent(conn: DataConnection, msg: { readonly type: string }): void {
-  if (conn === watchedConn && CHAT_COMMAND_TYPES.has(msg.type)) unconfirmedChatAt = Date.now();
+  if (conn === watchedConn && CHAT_COMMAND_TYPES.has(msg.type))
+    unconfirmedChatAt = performance.now();
 }
 
 /** Whether the last chat sent to the host, also a host just lost, may not have arrived. */
 export function hasUnconfirmedHostChat(): boolean {
-  return unconfirmedChatAt > 0;
+  return unconfirmedChatAt !== null;
 }
 
 function watchHostConnection(): void {
@@ -171,7 +175,7 @@ function watchHostConnection(): void {
   if (next === watchedConn) return;
   watchedConn = next;
   // The lost-connection dialog still asks about the connection that ended.
-  if (next) unconfirmedChatAt = 0;
+  if (next) unconfirmedChatAt = null;
   hostHidden = false;
   armed = false;
   longSilenceAnnounced = false;
@@ -195,7 +199,8 @@ function syncWatchdog(): void {
   // Back on screen, this page's own pings resume; restart the silence window.
   // Coming back proves nothing about the host, so a silent host stays silent
   // until one of its frames arrives, and guests are not told it returned.
-  if (armed) lastHostFrameAt = Date.now() - (presence === 'unresponsive' ? HOST_SILENCE_MS : 0);
+  if (armed)
+    lastHostFrameAt = performance.now() - (presence === 'unresponsive' ? HOST_SILENCE_MS : 0);
   tick();
 }
 
@@ -213,7 +218,7 @@ function tick(): void {
 function armAfterJoin(conn: DataConnection): void {
   if (conn !== watchedConn) return;
   armed = true;
-  lastHostFrameAt = Date.now();
+  lastHostFrameAt = performance.now();
 }
 
 export function handleHostCommandRejectedMessage(
@@ -223,11 +228,12 @@ export function handleHostCommandRejectedMessage(
   if (conn !== watchedConn) return;
   if (data.reason === 'demo-active') {
     bus.emit('ui:show-toast', t('toast.host_demo_blocked'));
-    return;
+  } else {
+    hostHidden = true;
+    evaluate();
+    bus.emit('ui:show-toast', t('toast.host_background_blocked'));
   }
-  hostHidden = true;
-  evaluate();
-  bus.emit('ui:show-toast', t('toast.host_background_blocked'));
+  bus.emit('host-presence:command-rejected', data.command);
 }
 
 /**
@@ -397,5 +403,5 @@ export function resetHostPresenceForTests(): void {
   lastHostFrameAt = 0;
   longSilenceAnnounced = false;
   watchedConn = null;
-  unconfirmedChatAt = 0;
+  unconfirmedChatAt = null;
 }

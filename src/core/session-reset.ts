@@ -29,7 +29,7 @@
  * A request is a plain action or { prepare?, navigate, isCurrent? } (C6-8). An
  * optional prepare step (the logo reset's service-worker promotion) runs
  * first, bounded by NAVIGATION_PREPARE_TIMEOUT_MS; then the owner calls
- * navigate, the final navigation call, and only then starts the 2 s commit
+ * navigate, the final navigation call, and only then starts the 5 s commit
  * deadline (owner decision 2, 2026-10-23). The prepare signal aborts when its
  * window closes (the deadline or a settle), so a late step never runs and a
  * settled attempt never navigates. isCurrent() false at navigate time settles
@@ -159,7 +159,7 @@ interface NavigationRequest {
    * settles, rejects, or passes NAVIGATION_PREPARE_TIMEOUT_MS; `signal` aborts
    * then or when the attempt settles, and a late step must stop on it.
    */
-  prepare?(signal: AbortSignal): Promise<void>;
+  prepare?: ((signal: AbortSignal) => Promise<void>) | undefined;
   /** The final navigation call: a location sink. */
   navigate(): void;
   /** Whether the requester still wants this navigation when the owner is about to navigate. */
@@ -170,6 +170,7 @@ interface NavigationRequest {
 interface ReloadRequest {
   readonly message: string;
   readonly callbacks: Array<() => void>;
+  prepare: NavigationRequest['prepare'];
 }
 
 /** What the back-forward cache recovery needs from the app shell. */
@@ -1087,6 +1088,7 @@ function startQueuedReload(): void {
   const handle = beginAttempt(
     request.message,
     {
+      prepare: request.prepare,
       navigate() {
         // A safe pending claim is restored only for the sink call; settle()
         // scrubs it again if this document stays.
@@ -1112,13 +1114,19 @@ setReloadFenceOpenHandler(startQueuedReload);
  * `onRecovered` runs once if the reload carrying the request settles in this
  * document (owner decision 1, 2026-10-23), or if a back-forward cache return
  * that makes its own reload drops the request while it still waits (owner
- * decision 13).
+ * decision 13). `prepare` is the request's bounded step before the reload.
  */
-export function scheduleDocumentReload(message: string, onRecovered?: () => void): void {
+export function scheduleDocumentReload(
+  message: string,
+  onRecovered?: () => void,
+  prepare?: NavigationRequest['prepare'],
+): void {
   const callbacks = onRecovered ? [onRecovered] : [];
   const waiting = _reloadQueue.find((request) => request.message === message);
-  if (waiting) waiting.callbacks.push(...callbacks);
-  else _reloadQueue.push({ message, callbacks });
+  if (waiting) {
+    waiting.callbacks.push(...callbacks);
+    waiting.prepare ??= prepare;
+  } else _reloadQueue.push({ message, callbacks, prepare });
   startQueuedReload();
 }
 

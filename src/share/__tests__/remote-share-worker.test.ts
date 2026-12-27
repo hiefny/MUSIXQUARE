@@ -382,6 +382,8 @@ function directUploadEnv(extra: Record<string, unknown> = {}): Record<string, un
 class FakeQuotaStorage {
   readonly values = new Map<string, unknown>();
   alarmAt: number | null = null;
+  /** Whether the object still has a store: any write makes one, also deleteAlarm. */
+  exists = false;
 
   async get(key: string): Promise<unknown> {
     const value = this.values.get(key);
@@ -390,6 +392,7 @@ class FakeQuotaStorage {
 
   async put(key: string, value: unknown): Promise<void> {
     this.values.set(key, structuredClone(value));
+    this.exists = true;
   }
 
   async delete(key: string): Promise<void> {
@@ -398,10 +401,13 @@ class FakeQuotaStorage {
 
   async deleteAll(): Promise<void> {
     this.values.clear();
+    this.alarmAt = null;
+    this.exists = false;
   }
 
   async setAlarm(timestamp: number): Promise<void> {
     this.alarmAt = timestamp;
+    this.exists = true;
   }
 
   async getAlarm(): Promise<number | null> {
@@ -410,6 +416,7 @@ class FakeQuotaStorage {
 
   async deleteAlarm(): Promise<void> {
     this.alarmAt = null;
+    this.exists = true;
   }
 }
 
@@ -1872,6 +1879,116 @@ describe('remote-share Worker capability gate', () => {
     await expect(denied.json()).resolves.toMatchObject({ error: 'room rate limited' });
   });
 
+  it('takes 60 uploads an hour from one address and 120 for one room', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const start = Date.UTC(2026, 6, 17);
+    vi.setSystemTime(start);
+    const workerEnv = directUploadEnv({
+      MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
+      ROOM_UPLOADS_PER_WINDOW: undefined,
+    });
+    const allocate = async (ip: string, count: number) => {
+      const capability = await createCapabilityToken(['remote-share'], { ip });
+      const answers = new Set<string>();
+      for (let index = 0; index < count; index += 1) {
+        const response = await workerModule.default.fetch(
+          request('/session', {
+            method: 'POST',
+            headers: {
+              'cf-connecting-ip': ip,
+              'content-type': 'application/json',
+              'x-mxqr-capability': capability,
+            },
+            body: sessionRequestBody(),
+          }),
+          workerEnv,
+        );
+        const { error, retryAfterSeconds } = (await response.json()) as Record<string, unknown>;
+        answers.add(response.ok ? 'taken' : `${error}, wait ${retryAfterSeconds} s`);
+      }
+      return [...answers];
+    };
+
+    expect(await allocate('203.0.113.1', 60)).toEqual(['taken']);
+    expect(await allocate('203.0.113.1', 1)).toEqual(['rate limited, wait 3600 s']);
+    expect(await allocate('203.0.113.2', 60)).toEqual(['taken']);
+    expect(await allocate('203.0.113.3', 1)).toEqual(['room rate limited, wait 3600 s']);
+
+    vi.setSystemTime(start + 3_599_000);
+    expect(await allocate('203.0.113.1', 1)).toEqual(['rate limited, wait 3600 s']);
+    vi.setSystemTime(start + 3_600_000);
+    expect(await allocate('203.0.113.1', 1)).toEqual(['taken']);
+  });
+
+  it.each(['2,000 files', '1,500,000 bytes'])(
+    'refuses an upload when the ledger of its room holds %s and keeps the ledger',
+    async (limit) => {
+      const capability = await createCapabilityToken();
+      const workerEnv = directUploadQuotaEnv({
+        REMOTE_SHARE_BUCKET: createQuotaBucket(),
+        ROOM_STORAGE_QUOTA_BYTES: String(1024 ** 3),
+      });
+      const allocate = async () => {
+        const response = await workerModule.default.fetch(
+          request('/session', {
+            method: 'POST',
+            headers: {
+              'cf-connecting-ip': CLIENT_IP,
+              'content-type': 'application/json',
+              'x-mxqr-capability': capability,
+            },
+            body: sessionRequestBody({ name: 'n.wav' }),
+          }),
+          workerEnv,
+        );
+        return response.status;
+      };
+      expect(await allocate()).toBe(200);
+
+      const { storage } = (workerEnv.REMOTE_SHARE_QUOTA as FakeQuotaNamespace).instance('123456');
+      const ledger = () =>
+        storage.values.get('quota-state') as {
+          reservations: Record<string, Record<string, unknown>>;
+        };
+      const count = () => Object.keys(ledger().reservations).length;
+      const bytes = () => JSON.stringify(ledger()).length;
+      const [first] = Object.values(ledger().reservations);
+      // The short form without the receipt of the upload fits 2,000 times.
+      const { cleanupToken, storedSize, expiresAt, status } = first!;
+      const template =
+        limit === '2,000 files' ? { cleanupToken, storedSize, expiresAt, status } : first;
+      const add = () => {
+        const id = String(count());
+        const objectId = `${id.padStart(8, '0')}-0000-4000-8000-000000000000`;
+        ledger().reservations[objectId] = {
+          ...template,
+          objectId,
+          objectKey: String(first!.objectKey).replace(String(first!.objectId), objectId),
+          ...(template === first && {
+            operationId: `rs_${id.padStart(43, 'o')}`,
+            clientRequestId: `rs_${id.padStart(43, 'c')}`,
+          }),
+        };
+      };
+      const before = bytes();
+      add();
+      const entryBytes = bytes() - before;
+      const room = Math.floor((1_500_000 - bytes()) / entryBytes);
+      const target = template === first ? count() + room - 1 : 1_999;
+      while (count() < target) add();
+
+      expect(await allocate()).toBe(200);
+      let answer = 200;
+      while (answer === 200) answer = await allocate();
+      expect(answer).toBe(503);
+      expect(bytes()).toBeLessThanOrEqual(1_500_000);
+      if (template === first) {
+        expect(count()).toBeLessThan(2_000);
+        expect(bytes() + entryBytes).toBeGreaterThan(1_500_000);
+      } else expect(count()).toBe(2_000);
+    },
+  );
+
   it('fails a production session closed when durable replay configuration drifts off', async () => {
     const token = await createCapabilityToken();
     const workerEnv = directUploadEnv({
@@ -1995,7 +2112,7 @@ describe('remote-share Worker capability gate', () => {
     expect(await response.json()).toEqual({ error: 'invalid json' });
   });
 
-  it('requires a valid remote-share capability token when configured', async () => {
+  it('refuses a session request without a capability token when configured', async () => {
     const response = await workerModule.default.fetch(
       request('/session', { method: 'POST', body: 'not-json' }),
       env({ MXQR_CAPABILITY_SECRET: CAPABILITY_SECRET }),
@@ -2023,6 +2140,129 @@ describe('remote-share Worker capability gate', () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: 'invalid json' });
+  });
+
+  describe('when the App Worker and this Worker see different addresses of the host', () => {
+    const tokenIp = '198.51.100.24';
+    const requiredMode = {
+      ROOM_UPLOAD_ASSERTION_MODE: 'required',
+      MXQR_REMOTE_SHARE_UPLOAD_ASSERTION_SECRET: UPLOAD_ASSERTION_SECRET,
+    };
+    const createSession = async (
+      token: string,
+      options: { asserted: boolean; extraEnv?: Record<string, unknown> },
+    ) => {
+      const body = sessionRequestBody();
+      return workerModule.default.fetch(
+        request('/session', {
+          method: 'POST',
+          headers: {
+            'cf-connecting-ip': CLIENT_IP,
+            'content-type': 'application/json',
+            'x-mxqr-capability': token,
+            ...(options.asserted
+              ? { 'x-mxqr-room-upload-assertion': await createTestUploadAssertion(body) }
+              : {}),
+          },
+          body,
+        }),
+        directUploadEnv(options.extraEnv),
+      );
+    };
+
+    it('creates the session of a host that proves its room', async () => {
+      const control = createAtomicRateControlBinding();
+      const token = await createCapabilityToken(['remote-share'], { ip: tokenIp });
+
+      const response = await createSession(token, {
+        asserted: true,
+        extraEnv: { ...requiredMode, MUSIXQUARE_SERVICE_CONTROL: control.binding },
+      });
+
+      expect(response.status).toBe(200);
+      // The allocation budget still belongs to the address this Worker sees.
+      expect(control.objectNames()).toContain(
+        `musixquare-abuse-rate-v1:remote-share-upload:session-ip:${await hmacSha256(
+          SIGNING_SECRET,
+          `rate-limit-ip:${CLIENT_IP}`,
+        )}`,
+      );
+    });
+
+    it('refuses the same token without the room proof', async () => {
+      const token = await createCapabilityToken(['remote-share'], { ip: tokenIp });
+
+      const response = await createSession(token, { asserted: false, extraEnv: requiredMode });
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ error: 'ROOM_UPLOAD_ASSERTION_REQUIRED' });
+    });
+
+    it('still checks the scope and the lifetime of the token', async () => {
+      const otherScope = await createCapabilityToken(['realtime'], { ip: tokenIp });
+      const wrongScope = await createSession(otherScope, {
+        asserted: true,
+        extraEnv: requiredMode,
+      });
+      expect(wrongScope.status).toBe(401);
+
+      const token = await createCapabilityToken(['remote-share'], { ip: tokenIp });
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(Date.now() + 601_000);
+      const expired = await createSession(token, { asserted: true, extraEnv: requiredMode });
+      expect(expired.status).toBe(401);
+    });
+
+    it('keeps the token bound to its address where no room proof is required', async () => {
+      const token = await createCapabilityToken(['remote-share'], { ip: tokenIp });
+
+      const response = await createSession(token, { asserted: false });
+
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ error: 'CAPABILITY_REQUIRED' });
+    });
+  });
+
+  it.each([
+    ['a room proof', 'required'],
+    ['no room proof', 'disabled'],
+  ])('refuses a forged or future capability where the room asks for %s', async (_, mode) => {
+    const token = await createCapabilityToken();
+    const claims = JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString()) as {
+      iat: number;
+      exp: number;
+    };
+    const sign = async (changes: Partial<typeof claims>, secret = CAPABILITY_SECRET) => {
+      const payload = Buffer.from(JSON.stringify({ ...claims, ...changes })).toString('base64url');
+      return `${payload}.${await hmacSha256(secret, payload)}`;
+    };
+    const ask = async (capability: string) => {
+      const response = await workerModule.default.fetch(
+        request('/session', {
+          method: 'POST',
+          body: 'not-json',
+          headers: { 'cf-connecting-ip': CLIENT_IP, 'x-mxqr-capability': capability },
+        }),
+        env({ MXQR_CAPABILITY_SECRET: CAPABILITY_SECRET, ROOM_UPLOAD_ASSERTION_MODE: mode }),
+      );
+      return { status: response.status, body: await response.json() };
+    };
+
+    for (const [name, capability] of [
+      ['signed by somebody else', await sign({}, `${CAPABILITY_SECRET}-of-somebody-else`)],
+      [
+        'changed after signing',
+        `${(await sign({ exp: claims.exp + 600 })).split('.')[0]}.${token.split('.')[1]}`,
+      ],
+      ['from the future', await sign({ iat: claims.iat + 120, exp: claims.exp + 120 })],
+    ]) {
+      expect(await ask(capability), name).toEqual({
+        status: 401,
+        body: { error: 'CAPABILITY_REQUIRED' },
+      });
+    }
+    // Past the capability, the request fails for its body.
+    expect(await ask(await sign({}))).toEqual({ status: 400, body: { error: 'invalid json' } });
   });
 
   it('rejects an otherwise valid capability payload containing malformed UTF-8', async () => {
@@ -2614,7 +2854,10 @@ describe('remote-share Worker capability gate', () => {
     expect(await response.json()).toEqual({ error: 'room storage quota unavailable' });
     expect(reserveCalls).toBe(1);
     expect(cancel).toHaveBeenCalled();
-    expect(warn).toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      'remote share room storage quota unavailable',
+      'INVALID_ROOM_STORAGE_QUOTA_RESPONSE',
+    );
     expect(bucket.objects.size).toBe(1);
     expect([...bucket.objects.values()][0]).toMatchObject({
       size: 0,
@@ -2812,6 +3055,7 @@ describe('remote-share Worker capability gate', () => {
     await proofInstance.object.alarm();
     expect(proofInstance.storage.values.has('session-proof-state')).toBe(false);
     expect(proofInstance.storage.alarmAt).toBeNull();
+    expect(proofInstance.storage.exists).toBe(false);
   });
 
   it('rolls back a new proof when its first alarm cannot be scheduled', async () => {
@@ -3494,7 +3738,7 @@ describe('remote-share Worker capability gate', () => {
       vi.setSystemTime(reservation.expiresAt + 1);
       await quotaInstance.object.alarm();
       expect(bucket.objects.size).toBe(0);
-      expect(quotaInstance.storage.alarmAt).toBe(Date.now() + 60_000);
+      expect(quotaInstance.storage.alarmAt).toBe(Date.now() + 15 * 60_000);
 
       vi.setSystemTime(Date.now() + 60 * 60_000 + 1);
       await quotaInstance.object.alarm();
@@ -3717,6 +3961,8 @@ describe('remote-share Worker capability gate', () => {
     bucket.objects.delete(`room/123456/${second.objectId}`);
     await cleanup(second);
     expect(reservedObjects()).toEqual([]);
+    const namespace = workerEnv.REMOTE_SHARE_QUOTA as FakeQuotaNamespace;
+    expect(namespace.instance('123456').storage.exists).toBe(false);
   });
 
   it('expires reservations and stale physical objects through the Durable Object alarm', async () => {
@@ -3759,13 +4005,13 @@ describe('remote-share Worker capability gate', () => {
 
     expect(bucket.objects.size).toBe(0);
     expect(namespace.instance('123456').storage.values.size).toBe(1);
-    expect(namespace.instance('123456').storage.alarmAt).toBe(Date.now() + 60_000);
+    expect(namespace.instance('123456').storage.alarmAt).toBe(Date.now() + 15 * 60_000);
 
     // Natural expiry needs the same exact-key fence as explicit revocation:
     // a PUT may have started before its URL closed and finish after expiry.
     const lateKey = `room/123456/${session.objectId}`;
     bucket.objects.set(lateKey, quotaObject(lateKey, 20, session.expiresAt));
-    vi.setSystemTime(Date.now() + 60_000);
+    vi.setSystemTime(Date.now() + 15 * 60_000);
     await namespace.instance('123456').object.alarm();
     expect(bucket.objects.size).toBe(0);
     const tombstoneState = namespace.instance('123456').storage.values.get('quota-state') as {
@@ -3773,10 +4019,80 @@ describe('remote-share Worker capability gate', () => {
     };
     expect(tombstoneState.reservations[session.objectId]?.tombstoneQuietSince).toBe(Date.now());
 
-    vi.setSystemTime(Date.now() + 60 * 60_000 + 1);
-    await namespace.instance('123456').object.alarm();
-    expect(namespace.instance('123456').storage.values.size).toBe(0);
-    expect(namespace.instance('123456').storage.alarmAt).toBeNull();
+    // The empty room is looked at a few times in the quiet hour, not every minute.
+    const quietSince = Date.now();
+    const { storage, object } = namespace.instance('123456');
+    let quietSweeps = 0;
+    while (storage.alarmAt !== null) {
+      vi.setSystemTime(storage.alarmAt);
+      await object.alarm();
+      quietSweeps += 1;
+    }
+    expect(quietSweeps).toBe(4);
+    expect(Date.now() - quietSince).toBe(60 * 60_000);
+    expect(storage.values.size).toBe(0);
+    expect(storage.exists).toBe(false);
+  });
+
+  it('deletes the file of an expired reservation by its name, and watches the name for a quiet hour', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-22T00:00:00.000Z'));
+    const bucket = createQuotaBucket();
+    const workerEnv = directUploadQuotaEnv({
+      OBJECT_TTL_SECONDS: '1',
+      REMOTE_SHARE_BUCKET: bucket,
+      ROOM_STORAGE_QUOTA_BYTES: '32',
+    });
+    const quota = (workerEnv.REMOTE_SHARE_QUOTA as FakeQuotaNamespace).instance('123456');
+    const response = await workerModule.default.fetch(
+      request('/session', {
+        method: 'POST',
+        headers: {
+          'cf-connecting-ip': CLIENT_IP,
+          'content-type': 'application/json',
+          'x-mxqr-capability': await createCapabilityToken(),
+        },
+        body: sessionRequestBody(),
+      }),
+      workerEnv,
+    );
+    expect(response.status).toBe(200);
+    const session = (await response.json()) as SessionResponse;
+    const key = `room/123456/${session.objectId}`;
+    const watchedSince = () =>
+      (
+        quota.storage.values.get('quota-state') as
+          { reservations: Record<string, { tombstoneQuietSince: number }> } | undefined
+      )?.reservations[session.objectId]?.tombstoneQuietSince;
+    // The file itself claims a later end, so the scan for expired files leaves it.
+    const lateFile = () =>
+      bucket.objects.set(key, quotaObject(key, 20, session.expiresAt + 24 * 60 * 60_000));
+
+    lateFile();
+    const expiredAt = session.expiresAt + 1;
+    vi.setSystemTime(expiredAt);
+    await quota.object.alarm();
+    expect(bucket.objects.has(key)).toBe(false);
+    expect(watchedSince()).toBe(expiredAt);
+
+    // One minute before the quiet hour ends the name is still watched, and a late file goes.
+    vi.setSystemTime(expiredAt + 59 * 60_000);
+    await quota.object.alarm();
+    expect(watchedSince()).toBe(expiredAt);
+    lateFile();
+    vi.setSystemTime(expiredAt + 60 * 60_000);
+    await quota.object.alarm();
+    expect(bucket.objects.has(key)).toBe(false);
+    expect(watchedSince()).toBe(expiredAt + 60 * 60_000);
+
+    // The hour starts again after it, and then the watch ends.
+    vi.setSystemTime(expiredAt + 2 * 60 * 60_000 - 1);
+    await quota.object.alarm();
+    expect(watchedSince()).toBe(expiredAt + 60 * 60_000);
+    vi.setSystemTime(expiredAt + 2 * 60 * 60_000);
+    await quota.object.alarm();
+    expect(quota.storage.values.size).toBe(0);
+    expect(quota.storage.alarmAt).toBeNull();
   });
 
   it('reconciles a PUT committed after tombstone retirement before admitting new quota', async () => {

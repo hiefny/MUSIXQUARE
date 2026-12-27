@@ -5,6 +5,8 @@
  * is hidden, so elapsed visibility time is only the trigger, not proof of drift.
  */
 
+import type { ClockMark } from './clock-mark.ts';
+
 /**
  * Ignore transient visibility bounces (tab previews, DevTools focus changes,
  * mobile browser chrome) that are too short to suspend timers or audio.
@@ -87,7 +89,7 @@ export function initBackgroundResumeGuard(
   // process, file picker hand-off). That first visible event is not a resume
   // from an established foreground session. Arm only after this guard has
   // observed an actual hidden transition.
-  let hiddenAt: number | null = null;
+  let hiddenAt: ClockMark | null = null;
 
   // Single-flight gate. `await deps.warn()` can stall on user interaction
   // (the dialog blocks until tap), so guard against stacking another
@@ -175,7 +177,7 @@ export function initBackgroundResumeGuard(
     const now = getNow();
 
     if (visibility === 'hidden') {
-      hiddenAt = now;
+      hiddenAt = { wallMs: now, monotonicMs: performance.now() };
       lastObservedReturn = null;
       lastObservedReturnOwner = controller;
       return;
@@ -183,7 +185,8 @@ export function initBackgroundResumeGuard(
 
     if (visibility !== 'visible' || hiddenAt === null) return;
 
-    const hiddenMs = now - hiddenAt;
+    // People set the clock back in Settings, which hides this page.
+    const hiddenMs = Math.max(now - hiddenAt.wallMs, performance.now() - hiddenAt.monotonicMs);
     hiddenAt = null;
     lastObservedReturn = { visibleAt: now, hiddenMs, recovers: hiddenMs >= recoverThresholdMs };
     lastObservedReturnOwner = controller;

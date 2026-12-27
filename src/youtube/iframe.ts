@@ -19,11 +19,13 @@ import { isDesktopLayout } from '../core/layout-breakpoints.ts';
 import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
 import { fmtTime } from '../player/transport.ts';
 import { parkYouTubeContainer, setEngineMode } from '../player/video.ts';
+import { runAutomaticLoad } from '../player/_state.ts';
 import {
   commitPlaylistItems,
   getCurrentQueueItemId,
   getQueueItemById,
 } from '../player/queue-model.ts';
+import { endPreviousWalk } from '../player/previous-walk.ts';
 import {
   claimTrackLoadFailureNotice,
   forgetTrackLoadFailureNotice,
@@ -167,7 +169,7 @@ import {
   PRO_YOUTUBE_UNBARRIERED_PREPARE_TIMEOUT_MS,
 } from './constants.ts';
 
-import type { PlaylistItem, QueueItemId } from '../types/index.ts';
+import type { NextTrackOptions, PlaylistItem, QueueItemId } from '../types/index.ts';
 import type { YouTubePlayerInstance, YTNamespace, YTPlayerConfig } from './_state.ts';
 import type { YouTubeStartClaimKind } from './start-ownership.ts';
 declare const YT: YTNamespace;
@@ -390,6 +392,21 @@ function pollDeferredStandardHostRepeatOne(token: number): void {
 
   deferredStandardHostRepeatOne = null;
   emitRepeatOneAutoPlay();
+}
+
+/** The video ended or cannot play, so the queue moves on; nobody chose the next one. */
+function advanceYouTubeSubVideoAutomatically(options: NextTrackOptions = {}): boolean {
+  let advanced = false;
+  runAutomaticLoad(() =>
+    bus.emit(
+      'youtube:try-next-internal',
+      (ok: boolean) => {
+        advanced = ok;
+      },
+      options,
+    ),
+  );
+  return advanced;
 }
 
 function restartRepeatOneAfterStandardHostManualOffsetSettles(player: YouTubePlayerInstance): void {
@@ -2295,9 +2312,25 @@ function noteYouTubePlaying(): void {
   forgetRefusedVideos();
 }
 
+/** Previous led to a video that cannot play, so the room goes on backwards. */
+function goBackPastUnavailableVideo(options: NextTrackOptions): boolean {
+  let passed = false;
+  runAutomaticLoad(() =>
+    bus.emit(
+      'playlist:pass-failed-previous',
+      (ok: boolean) => {
+        passed = ok;
+      },
+      options,
+    ),
+  );
+  return passed;
+}
+
 /**
- * Standard host: the room cannot play this video, so it goes on. Whether a
- * track follows decides what is said, so the step comes before the words.
+ * Standard host: the room cannot play this video, so it goes on in the
+ * direction that led to it. Where that leads decides what is said, so the step
+ * comes before the words.
  */
 function passOverUnavailableVideo(startPaused = false): void {
   const queueItemId = getCurrentQueueItemId();
@@ -2309,15 +2342,14 @@ function passOverUnavailableVideo(startPaused = false): void {
     bus.emit('playlist:nothing-playable');
     return;
   }
-  let advanced = false;
-  bus.emit(
-    'youtube:try-next-internal',
-    (ok: boolean) => {
-      advanced = ok;
-    },
-    { startPaused },
-  );
-  if (!advanced) bus.emit('playlist:next-track', { startPaused });
+  if (goBackPastUnavailableVideo({ startPaused })) {
+    // No next track follows, and each press of Previous would add a chat line.
+    showToast(t('youtube.video_unplayable'), { keepReadable: true });
+    return;
+  }
+  if (!advanceYouTubeSubVideoAutomatically({ startPaused })) {
+    runAutomaticLoad(() => bus.emit('playlist:next-track', { startPaused }));
+  }
   const ended = queueItemId !== null && getCurrentQueueItemId() === null;
   if (ended) forgetRefusedVideos();
   const message = ended ? 'youtube.video_unplayable' : 'youtube.video_unavailable';
@@ -2927,6 +2959,7 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
   ) {
     forgetTrackLoadFailureNotice();
   }
+  if (state === YT.PlayerState.PLAYING && !staleReusedFeedback) endPreviousWalk();
   if (routeYouTubeStartPlayerState(state)) {
     consumeYouTubeStartOwnedState(player, state);
     return;
@@ -3107,11 +3140,7 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
       // current YouTube playlist first (via loadVideoById, using snapshotted
       // subItemsMap). Only fall back to the MUSIXQUARE queue's next track
       // when we've reached the end of the sub-items list.
-      let advanced = false;
-      bus.emit('youtube:try-next-internal', (ok: boolean) => {
-        advanced = ok;
-      });
-      if (advanced) {
+      if (advanceYouTubeSubVideoAutomatically()) {
         log.debug('[YouTube] Ended, advancing to next sub-video...');
         // youtubeSyncLoop stays alive (see ENDED-branch comment above) —
         // the player is being reused for the next sub-video, so the
@@ -3120,7 +3149,7 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
       }
       clearManagedTimer('youtubeUILoop');
       log.debug('[YouTube] Ended, playing next track...');
-      bus.emit('playlist:next-track');
+      runAutomaticLoad(() => bus.emit('playlist:next-track'));
     } else {
       // Guest: DON'T go IDLE immediately — host is about to send YOUTUBE_STATE
       // with the next video. If we set IDLE now, handleYouTubeState() would
@@ -3280,8 +3309,8 @@ function updateYouTubeUI(): void {
     const iosGestureBlockedCandidate =
       IS_IOS && getYtAutoplayIntent() && (state === -1 || state === 5);
     if (iosGestureBlockedCandidate) {
-      if (!getYtIOSWatchdog()) setYtIOSWatchdog(Date.now());
-      if (Date.now() - getYtIOSWatchdog()! > IOS_WATCHDOG_MS) {
+      if (getYtIOSWatchdog() === null) setYtIOSWatchdog(performance.now());
+      if (performance.now() - getYtIOSWatchdog()! > IOS_WATCHDOG_MS) {
         showYouTubeSyncOverlay(true);
       }
     } else if (state === 1 || state === 2) {
@@ -3389,8 +3418,8 @@ function updateYouTubeUI(): void {
       !document.hidden &&
       !isBrowserReportedOffline();
     if (stuckEligible) {
-      if (!_ifr.unavailableStuckSince) _ifr.unavailableStuckSince = Date.now();
-      if (Date.now() - _ifr.unavailableStuckSince > UNAVAILABLE_STUCK_THRESHOLD_MS) {
+      _ifr.unavailableStuckSince ??= performance.now();
+      if (performance.now() - _ifr.unavailableStuckSince > UNAVAILABLE_STUCK_THRESHOLD_MS) {
         log.error(`[YouTube] Player stuck in state ${state}. Treating as unavailable, skipping`);
         _ifr.unavailableStuckSince = null;
         passOverUnavailableVideo();

@@ -29,6 +29,7 @@ import {
   selectHeldSystemAudioPicker,
 } from './helpers/system-audio-source.ts';
 import {
+  answerProClock,
   OWNER_RECOVERY_CLAIM,
   PARTICIPANT_ID,
   PRESENCE_INCARNATION_ID,
@@ -1029,9 +1030,7 @@ test('a PRO owner sees the preparing label for the whole start and, after a canc
       socket.onMessage((raw) => {
         if (typeof raw !== 'string') return;
         const frame = JSON.parse(raw) as Record<string, unknown>;
-        if (frame.type === 'pro-clock') {
-          socket.send(JSON.stringify({ ...frame, serverTimeMs: Date.now() }));
-        }
+        answerProClock(socket, frame);
       });
     },
   );
@@ -1210,9 +1209,7 @@ async function openHeldProShareRoom(page: Page) {
       socket.onMessage((raw) => {
         if (typeof raw !== 'string') return;
         const frame = JSON.parse(raw) as Record<string, unknown>;
-        if (frame.type === 'pro-clock') {
-          socket.send(JSON.stringify({ ...frame, serverTimeMs: Date.now() }));
-        }
+        answerProClock(socket, frame);
       });
     },
   );
@@ -1559,9 +1556,7 @@ async function openProRoomOnPausedVideo(page: Page) {
       socket.onMessage((raw) => {
         if (typeof raw !== 'string') return;
         const frame = JSON.parse(raw) as Record<string, unknown>;
-        if (frame.type === 'pro-clock') {
-          socket.send(JSON.stringify({ ...frame, serverTimeMs: Date.now() }));
-        }
+        answerProClock(socket, frame);
       });
     },
   );

@@ -102,7 +102,10 @@ before the release is declared healthy.
 ### Reorder
 
 - Address the moved item by ID, never by its captured index.
-- Resolve the drop target immediately before committing.
+- Resolve the drop target immediately before committing. In a PRO room, a browser applies its
+  moved rows, not the whole order it saw, to the latest queue, so moves that two people make at the
+  same time both stay. An administrator of a Standard room sees a requested move at once, over the
+  host's order; the queue state changes only with the host's snapshot.
 - Move the existing object without cloning its media identity.
 - Preserve current playback, decoded audio, preload, recovery, shuffle cursor, and remote download
   ownership by ID.
@@ -154,29 +157,37 @@ Preload reuse depends on current file residency, not a history of successful tra
 
 ## Batch removal interaction
 
-Playlist removal is a two-step, host-local selection transaction rather than a confirmation
-dialog:
+Playlist removal is a two-step selection transaction, local to the device that selects, rather
+than a confirmation dialog. [Playlist delete mode](playlist-delete-mode-undo-2026-10-20.md) records
+its redesign; `src/ui/playlist-removal.ts` owns it.
 
-- Each existing row `X` is a toggle keyed by `queueItemId`. Its visual shape stays unchanged; a
-  selected occurrence gains a red filled state and `aria-pressed="true"`.
-- The first selection reveals one blue floating pill at the bottom of the playlist. Its three
-  icon-only actions are **toggle select all**, **delete selected**, and an explicit **cancel**;
-  localized ARIA labels and desktop tooltips retain language and assistive-technology support
-  without visible copy.
-- The select-all action becomes an active toggle once every row is selected. Pressing it again,
-  using cancel, or deselecting the last row directly, clears the local selection and closes the
-  pill. No authoritative queue state changes until the delete action is pressed.
-- Delete emits the selected IDs once in current playlist order. The player validates live IDs,
-  filters the queue once, increments the playlist revision once, broadcasts one authoritative
-  snapshot, and loads at most one surviving successor.
+- Every device with `queue.mutate` gets the controls: the Standard host, the PRO room owner, and an
+  administrator of either room type who may manage media. Other participants never receive them, and
+  nobody does while system audio is shared.
+- Each row has a minus button, a toggle keyed by `queueItemId`. A selected occurrence shows a check
+  mark and `aria-pressed="true"`. Pressing the minus, a 700 ms hold on the row, or a press with
+  Shift, Ctrl or Command starts the selection mode with that row. In the mode a press anywhere on a
+  row except its expand arrow toggles it, and a drag along the minus column or with two fingers
+  selects a range.
+- In the mode the playlist header shows the selected count and one select-all toggle. The bar under
+  the list holds **delete**, **cancel** and, where the room has several playlists, **move**.
+- Once every row is selected the toggle deselects them all. That, cancel, Escape, a press outside the
+  list, or deselecting the last row clears the local selection and ends the mode. No authoritative
+  queue state changes until delete is pressed or the move dialog is confirmed.
+- Delete emits the selected IDs once in current playlist order. The Standard host validates live
+  IDs, filters the queue once, increments the playlist revision once, broadcasts one authoritative
+  snapshot, and loads at most one surviving successor. A Standard-room administrator sends the
+  same IDs to the host as one request, and in a PRO room the Durable Object applies them. Both keep
+  the deleted rows hidden until the authoritative snapshot arrives, the room refuses, or 10 seconds
+  pass without an answer.
 - If the current item is selected, sequential playback chooses the first survivor after the entire
   removed set, falling back to the nearest prior survivor. Shuffle follows the prior shuffle order
   and wraps only under repeat-all; the last track of a shuffled pass has no successor, so removing
   it ends the playlist.
 - Selection is view-local, is pruned by stable ID after any authoritative rerender, and is cleared
-  when host authority or the playlist surface is left. Guests never receive removal controls.
-- Reorder is suspended while removal selection is active, avoiding two simultaneous queue-editing
-  gestures while preserving the selected identities across ordinary rerenders.
+  when the edit permission or the playlist surface is left.
+- While the mode is active the number slot picks rows, so the drag handle and its keyboard moves are
+  off. A 700 ms hold still lifts the held row and moves it, and the selection stays.
 
 ## Reorder interaction
 
@@ -205,13 +216,16 @@ the row never reflows.
 - The row under the finger is found from the latest touch viewport coordinates and
   `elementFromPoint()` on a scroll animation frame. The hint ends when contact ends and does not
   continue through momentum scrolling.
-- Holding a row body motionless for 700 ms activates reorder with that same touch. Any 8 px movement,
-  actual scroll offset change, active momentum scroll, or interactive child control permanently
-  disqualifies long-press for that contact. Stopping after scrolling never re-arms the timer.
+- Holding a row body motionless for 700 ms starts the selection mode with that row. In the mode the
+  same hold activates reorder with that same touch. A mouse or pen hold does the same. Any 8 px
+  movement, actual scroll offset change, active momentum scroll, or interactive child control
+  permanently disqualifies long-press for that contact. Stopping after scrolling never re-arms the
+  timer.
 
 ### Drag behavior
 
-- Direct dragging from the left slot is always available to authorized users.
+- Outside the selection mode, direct dragging from the left slot is always available to authorized
+  users.
 - Only the active item floats; other rows retain their numbers.
 - Crossing a destination immediately previews the `queueItemId` order in the DOM. Surviving entries
   use an interruptible FLIP transform so variable-height rows glide into their new slots instead of
@@ -255,6 +269,6 @@ Interaction state priority is:
   successor after the complete removed set.
 - Reject duplicate/malformed IDs and stale revisions.
 - Synchronize host and every guest to the same ID order and current ID.
-- Verify mouse, touch scroll hint, direct handle drag, 700 ms long-press, cancellation, edge scroll,
-  reduced motion, and keyboard behavior.
+- Verify mouse, touch scroll hint, direct handle drag, the 700 ms long-press in and outside the
+  selection mode, cancellation, edge scroll, reduced motion, and keyboard behavior.
 - Exercise local file, remote file, single YouTube video, and YouTube playlist rows.

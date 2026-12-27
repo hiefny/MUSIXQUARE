@@ -47,6 +47,22 @@ describe('PRO room RAM asset cache', () => {
     expect(cache.totalBytes).toBe(6);
   });
 
+  it("knows the uploader's own file under every name, and forgets only that one", () => {
+    const cache = new ProRoomAssetCache(8);
+    const source = mediaSource('asset_00000000001', 1, 4);
+    cache.putUploadedOriginal(source, new File(['data'], 'mine.flac'));
+    const renamed = cache.get(source, 'renamed.flac')!;
+    expect(cache.isUploadedOriginal(renamed)).toBe(true);
+    cache.deleteUploadedOriginal(source);
+    expect(cache.get(source)).toBeNull();
+    expect(cache.totalBytes).toBe(0);
+
+    cache.put(source, new File(['data'], 'mine.flac'));
+    expect(cache.isUploadedOriginal(cache.get(source)!)).toBe(false);
+    cache.deleteUploadedOriginal(source);
+    expect(cache.get(source)).not.toBeNull();
+  });
+
   it('evicts stale bytes before an incoming body is allocated', () => {
     const cache = new ProRoomAssetCache(6);
     const a = mediaSource('asset_00000000001', 1, 3);

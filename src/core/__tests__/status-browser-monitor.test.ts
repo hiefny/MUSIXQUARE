@@ -25,6 +25,9 @@ import {
   STATUS_MONITOR_APP_ORIGIN,
   STATUS_MONITOR_CHAT_RESEND_AFTER_MS,
   STATUS_MONITOR_CHAT_SEND_ATTEMPTS,
+  STATUS_MONITOR_CHECK_STEP,
+  STATUS_MONITOR_OUTAGE_STEP,
+  STATUS_MONITOR_SECOND_LOOK_DELAY_MS,
   STATUS_MONITOR_PEER_ROW_SELECTOR,
   STATUS_MONITOR_REFUSED_CLOSE_CODE,
   STATUS_MONITOR_REPORT_RETRY_DELAY_MS,
@@ -48,6 +51,7 @@ import {
   monitorFailure,
   monitorSkipped,
   postStatusReport,
+  readSettledStatusPreflight,
   readStatusPreflight,
   requestStatusClaim,
   resultForServedBuild,
@@ -70,6 +74,7 @@ import {
   type StatusMonitorDeps,
   type StatusMonitorRun,
 } from '../../../scripts/lib/status-browser-monitor-lib.mts';
+import { runStatusBrowserMonitor } from '../../../scripts/status-browser-monitor.ts';
 
 // Synthetic room codes and peer ids only.
 const ROOM = '482913';
@@ -94,7 +99,14 @@ interface RecordedRequest {
 
 /** A JSON body, or with `text` a raw one (the live App's service worker). */
 type Answer =
-  { readonly status: number; readonly body?: unknown; readonly text?: string } | 'network-error';
+  | {
+      readonly status: number;
+      readonly body?: unknown;
+      readonly text?: string;
+      /** Cloudflare's own challenge page instead of the App's answer. */
+      readonly challenge?: true;
+    }
+  | 'network-error';
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -115,6 +127,7 @@ class World {
   readonly requests: RecordedRequest[] = [];
   readonly lines: string[] = [];
   readonly sleeps: number[] = [];
+  readonly outputs: string[] = [];
   readonly answers = new Map<string, Answer[]>();
   readonly issued: string[] = [];
   mintExpiry: number | null = Math.floor(T0 / 1_000) + 300;
@@ -135,6 +148,9 @@ class World {
     sleep: async (milliseconds) => {
       this.sleeps.push(milliseconds);
       this.time += milliseconds;
+    },
+    setOutput: (name, value) => {
+      this.outputs.push(`${name}=${value}`);
     },
   };
 
@@ -166,7 +182,10 @@ class World {
     if (next.text !== undefined) {
       return new Response(next.text, {
         status: next.status,
-        headers: { 'Content-Type': 'text/javascript' },
+        headers: {
+          'Content-Type': 'text/javascript',
+          ...(next.challenge ? { 'cf-mitigated': 'challenge' } : {}),
+        },
       });
     }
     return json(next.status, next.body ?? {});
@@ -329,7 +348,6 @@ afterEach(() => {
 
 describe('status browser monitor preflight', () => {
   it('runs only when GET /api/status answers schema 1, and reports maintenance while it is on', () => {
-    expect(classifyStatusPreflight(null)).toBe('not-deployed');
     expect(classifyStatusPreflight({ status: 404, body: { error: 'NOT_FOUND' } })).toBe(
       'not-deployed',
     );
@@ -359,6 +377,50 @@ describe('status browser monitor preflight', () => {
     expect(classifyStatusPreflight({ status: 200, body: { schemaVersion: 1 } })).toBe('run');
   });
 
+  it('calls production unreachable only for no answer or a server error of its own', () => {
+    expect(classifyStatusPreflight(null)).toBe('unreachable');
+    for (const status of [500, 502, 503, 522, 530]) {
+      expect(classifyStatusPreflight({ status, body: null }), String(status)).toBe('unreachable');
+    }
+    // Planned maintenance, a Cloudflare challenge and a refused request are no outage.
+    for (const quiet of [
+      { status: 503, body: { error: 'SERVICE_MAINTENANCE' } },
+      { status: 503, body: null, challenge: true },
+      { status: 403, body: null, challenge: true },
+      { status: 429, body: null },
+    ] as const) {
+      expect(classifyStatusPreflight(quiet)).toBe('not-deployed');
+    }
+  });
+
+  it('looks a second time after a pause before production counts as unreachable', async () => {
+    const lost = new World()
+      .answer(STATUS_PUBLIC_PATH, 'network-error', { status: 200, body: { schemaVersion: 1 } })
+      .answer(SERVICE_WORKER_PATH, 'network-error', { status: 200, text: served(845) });
+    await expect(readSettledStatusPreflight(lost.deps)).resolves.toMatchObject({
+      preflight: 'run',
+      servedAppBuild: 845,
+    });
+    expect(lost.sleeps).toEqual([STATUS_MONITOR_SECOND_LOOK_DELAY_MS]);
+
+    const down = new World()
+      .answer(STATUS_PUBLIC_PATH, 'network-error', { status: 500, body: null })
+      .answer(SERVICE_WORKER_PATH, 'network-error');
+    await expect(readSettledStatusPreflight(down.deps)).resolves.toMatchObject({
+      preflight: 'unreachable',
+      answer: { status: 500 },
+    });
+    expect(down.requestsTo(STATUS_PUBLIC_PATH)).toHaveLength(2);
+
+    const challenged = new World()
+      .answer(STATUS_PUBLIC_PATH, { status: 503, text: '<html>', challenge: true })
+      .answer(SERVICE_WORKER_PATH, 'network-error');
+    await expect(readSettledStatusPreflight(challenged.deps)).resolves.toMatchObject({
+      preflight: 'not-deployed',
+    });
+    expect(challenged.sleeps).toEqual([]);
+  });
+
   it('reads the public status route once, without credentials', async () => {
     const world = new World()
       .answer(STATUS_PUBLIC_PATH, {
@@ -382,7 +444,7 @@ describe('status browser monitor preflight', () => {
       .answer(STATUS_PUBLIC_PATH, 'network-error')
       .answer(SERVICE_WORKER_PATH, 'network-error');
     await expect(readStatusPreflight(unreachable.deps)).resolves.toEqual({
-      preflight: 'not-deployed',
+      preflight: 'unreachable',
       answer: null,
       servedAppBuild: null,
     });
@@ -435,6 +497,88 @@ describe('status browser monitor preflight', () => {
         connection: { outcome: 'maintenance', reason: 'maintenance' },
       },
     });
+  });
+});
+
+describe('status browser monitor outage', () => {
+  const RUNS_PATH = '/repos/owner/repository/actions/workflows/status-monitor.yml/runs';
+  const jobsPath = (id: number): string => `/repos/owner/repository/actions/runs/${id}/jobs`;
+  const steps = (check: string | null, outage: string | null) => ({
+    status: 200,
+    body: {
+      jobs: [
+        {
+          steps: [
+            { name: 'Checkout', conclusion: 'success' },
+            { name: STATUS_MONITOR_CHECK_STEP, conclusion: check },
+            { name: STATUS_MONITOR_OUTAGE_STEP, conclusion: outage },
+          ],
+        },
+      ],
+    },
+  });
+  const healthy = steps('success', 'skipped');
+  const firstOutageRun = steps('failure', 'success');
+  const laterOutageRun = steps('success', 'success');
+  const failedInstall = steps('skipped', 'skipped');
+  const cancelled = { status: 200, body: { jobs: [] } };
+
+  /** Production is down; the earlier runs, newest first, are numbered from 11. */
+  function downWorld(...earlier: Answer[]): World {
+    const world = new World()
+      .answer(STATUS_PUBLIC_PATH, 'network-error')
+      .answer(SERVICE_WORKER_PATH, 'network-error')
+      .answer(RUNS_PATH, {
+        status: 200,
+        body: { workflow_runs: earlier.map((_answer, index) => ({ id: 11 + index })) },
+      });
+    earlier.forEach((answer, index) => world.answer(jobsPath(11 + index), answer));
+    world.env = {
+      ...world.env,
+      GITHUB_REPOSITORY: 'owner/repository',
+      GITHUB_RUN_ID: '10',
+      GITHUB_TOKEN: 'job-token',
+    };
+    return world;
+  }
+
+  it.each([
+    ['the first run after a healthy one', 1, [healthy, firstOutageRun]],
+    ['the first run ever', 1, []],
+    ['the run after the failed one', 0, [firstOutageRun, healthy]],
+    ['a later run of the same outage', 0, [laterOutageRun, firstOutageRun]],
+    ['a run behind runs that never checked', 0, [cancelled, failedInstall, laterOutageRun]],
+    ['a run that GitHub tells nothing', 1, [{ status: 403, body: {} }]],
+  ] as const)('ends %s with exit code %i', async (_label, exitCode, earlier) => {
+    const world = downWorld(...earlier);
+
+    await expect(runStatusBrowserMonitor(world.deps)).resolves.toBe(exitCode);
+    // The workflow's outage step runs on this, for the next run to read.
+    expect(world.outputs).toEqual(['outage=true']);
+    expect(world.lines).toHaveLength(1);
+    expect(world.lines[0]).toContain(exitCode === 1 ? '::error ' : '::warning ');
+    expect(world.lines[0]).toContain('Production is not answering');
+    expect(world.issued).toEqual([]);
+    const [list] = world.requestsTo(RUNS_PATH);
+    expect(list?.url).toBe(
+      `https://api.github.com${RUNS_PATH}?branch=main&status=completed&per_page=5`,
+    );
+    expect(list?.headers.get('Authorization')).toBe('Bearer job-token');
+  });
+
+  it('fails when the list of runs cannot be read', async () => {
+    const world = downWorld();
+    world.answers.set(RUNS_PATH, ['network-error']);
+    await expect(runStatusBrowserMonitor(world.deps)).resolves.toBe(1);
+  });
+
+  it('asks GitHub nothing while production answers, and marks no outage', async () => {
+    const world = downWorld(healthy);
+    world.answers.set(STATUS_PUBLIC_PATH, [{ status: 404, body: { error: 'NOT_FOUND' } }]);
+    await expect(runStatusBrowserMonitor(world.deps)).resolves.toBe(0);
+    expect(world.requestsTo(RUNS_PATH)).toEqual([]);
+    expect(world.outputs).toEqual([]);
+    expect(world.sleeps).toEqual([]);
   });
 });
 

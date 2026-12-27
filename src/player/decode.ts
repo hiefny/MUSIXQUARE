@@ -41,11 +41,13 @@ import type {
   TrackMeta,
 } from '../types/index.ts';
 import { schedulePreload } from '../storage/preload.ts';
+import { endPreloadReceiveLoader } from '../storage/preload-watchdog.ts';
+import { releaseUnreadableProRoomPlaylistFile } from '../pro-room/media-hooks.ts';
 import { safeSend } from '../network/peer.ts';
 import { beginFileRequest, sendFileRequest } from '../network/file-request-authority.ts';
 import { registerHandlers } from '../network/protocol.ts';
 import { sendRecoveryRequest } from '../storage/recovery.ts';
-import { isSystemAudioActive } from '../audio/system-capture.ts';
+import { isSystemAudioCaptureActive } from '../audio/system-audio-policy.ts';
 import { findQueueItemIndex, getCurrentQueueItemId, getQueueItemById } from './queue-model.ts';
 
 import {
@@ -54,7 +56,12 @@ import {
   getCurrentLoadEpoch,
   isCurrentLoadEpoch,
   getActiveLoadSessionId,
+  getTrackKeyFromItem,
   incrementLoadSessionId,
+  isTrackRetried,
+  markTrackFormatRefused,
+  forgetTrackFailure,
+  markTrackFailed,
   getPendingPlayTime,
   setPendingPlayTime,
   setPendingRecoveryTarget,
@@ -79,11 +86,14 @@ import {
   maybeAnnounceLargeLocalTrackWarning,
 } from './large-local-track-warning.ts';
 import { shouldUseLargeFileEngine } from './large-file-policy.ts';
-import { markDeviceTrackUnavailable, markFailedAndAdvance } from './device-track-failure.ts';
 import {
-  isAudioDecoderStartupError,
-  withAudioDecoderStartup,
-} from './large-audio/startup-error.ts';
+  initFailedTrackRetry,
+  markDeviceTrackUnavailable,
+  markFailedAndAdvance,
+} from './device-track-failure.ts';
+import { isLargeAudioFormatError } from './large-audio/format-error.ts';
+import { isAudioDecoderStartupError, loadAudioDecoderModule } from './large-audio/startup-error.ts';
+import { isLazyFeatureLoadError } from '../core/lazy-feature-failure.ts';
 import {
   releaseFilePlaybackResource,
   retainFilePlaybackResource,
@@ -177,7 +187,7 @@ async function decodeBlobToAudioBuffer(
 
       if (!isCurrent()) throw new DecodeSupersededError(label);
       if (shouldUseLargeFileEngine(admission, blob.size)) {
-        const { openLargeAudioTrack } = await withAudioDecoderStartup(
+        const { openLargeAudioTrack } = await loadAudioDecoderModule(
           () => import('./large-audio/index.ts'),
         );
         if (!isCurrent()) throw new DecodeSupersededError(label);
@@ -392,6 +402,26 @@ async function decodeWithPreparingNotice(
   }
 }
 
+/** The row whose missing decoder file a PRO participant already reported. */
+let _reportedMissingDecoderFor: QueueItemId | null = null;
+
+/**
+ * Report a load that failed before the file was read. Play loads the row again
+ * on the host. PRO participants also retry on their own, so they hear about one
+ * row once; a guest gives the row up (retireGuestStartupFailure).
+ */
+function reportLoadStartupFailure(queueItemId: QueueItemId, error: unknown): void {
+  if (!isLazyFeatureLoadError(error)) {
+    showToast(t('error.audio_engine_prepare'));
+    return;
+  }
+  if (getState('room.context').kind === 'pro') {
+    if (_reportedMissingDecoderFor === queueItemId) return;
+    _reportedMissingDecoderFor = queueItemId;
+  }
+  bus.emit('app:lazy-feature-load-failed', 'large-audio', error);
+}
+
 // ─── Load And Publish File (Local Authority) ───────────────────────
 
 export async function loadAndBroadcastFile(
@@ -440,12 +470,19 @@ export async function loadAndBroadcastFile(
 
   let decoding = false;
   try {
-    if (!isSystemAudioActive()) {
-      // Don't let audio initialization block the whole activation if it hangs (e.g. autoplay blocked)
-      await Promise.race([initAudio(), delay(2000)]);
+    // Ask for output here, while a press that chose this track still counts as
+    // its gesture. Output that cannot run now (a call, another app's sound) says
+    // nothing about the file: decode it anyway and let play() own the recovery.
+    try {
+      if (!isSystemAudioCaptureActive()) {
+        // Don't let audio initialization block the whole activation if it hangs (e.g. autoplay blocked)
+        await Promise.race([initAudio(), delay(2000)]);
+      }
+      if (isCurrentOwner() && getAudioContext().state !== 'running') await ensureRunning();
+    } catch (error) {
+      if (getAudioContext().state === 'running') throw error;
+      log.warn('[Load] Audio output is held. Decoding without it.', error);
     }
-    if (!isCurrentOwner()) return false;
-    if (getAudioContext().state !== 'running') await ensureRunning();
     if (!isCurrentOwner()) return false;
 
     log.debug('[BufferMode] Decoding audio for high-precision sync...');
@@ -477,6 +514,7 @@ export async function loadAndBroadcastFile(
       // Publishing transfers accounting from the in-flight reservation to the
       // current-buffer state; release immediately afterward in finally.
       setCurrentAudioBuffer(audioBuffer);
+      forgetTrackFailure(getTrackKeyFromItem(getQueueItemById(queueItemId)));
     } finally {
       decoded.release();
     }
@@ -556,20 +594,37 @@ export async function loadAndBroadcastFile(
       setState('files.current', null);
     }
 
+    // The uploader plays its own file from disk. When that file is gone, the
+    // track is fine: playTrack() continues with the room's copy.
+    if (
+      decoding &&
+      getState('room.context').kind === 'pro' &&
+      (await releaseUnreadableProRoomPlaylistFile(queueItemId, file))
+    ) {
+      return false;
+    }
+    if (!isCurrentOwner()) return false;
+
     const memoryLimited = isAudioDecodeAdmissionError(err);
     if (memoryLimited) log.warn('[Decode] RAM admission rejected the file', err);
     // Admission and native decoder failures share the FAILED lifecycle; the
     // recovery policy below still distinguishes host from guest ownership.
     transition({ type: 'DECODE_ERROR' });
-    const message = err instanceof Error ? err.message : String(err);
-    showToast(t('error.load_failed', { msg: message }));
+
+    // Only decoder/admission failures say something about the file. Graph init
+    // and decoder module/worker startup must remain retryable: the row stays
+    // selected, and Play or the next PRO checkpoint loads it again.
+    if (!decoding || isAudioDecoderStartupError(err)) {
+      reportLoadStartupFailure(queueItemId, err);
+      return false;
+    }
+    noteRefusedFormat(queueItemId, err);
+    showDecodeFailure(err);
 
     // PRO's legacy media projection has no hostConn even on an ordinary member.
-    // Only decoder/admission failures are terminal on that device; graph init,
-    // audio unlock and decoder module/worker startup must remain retryable.
     const hostConn = getState('network.hostConn');
     if (getState('room.context').kind === 'pro') {
-      if (decoding && !isAudioDecoderStartupError(err)) markDeviceTrackUnavailable(queueItemId);
+      markDeviceTrackUnavailable(queueItemId);
     } else if (!hostConn) {
       markFailedAndAdvance(queueItemId, stopAllMedia);
     }
@@ -618,7 +673,7 @@ export async function loadDemoFile(file: File, meta: TrackMeta, loadEpoch?: numb
   try {
     // Decoding needs a context, not running output. A locked context must leave
     // the valid demo bytes available for PLAY's trusted-gesture recovery.
-    if (!isSystemAudioActive() && getAudioContext().state === 'running') {
+    if (!isSystemAudioCaptureActive() && getAudioContext().state === 'running') {
       await Promise.race([initAudio(), delay(2000)]);
     }
     if (!isCurrentOwner()) return;
@@ -694,12 +749,51 @@ function recordGuestDecodeFailure(queueItemId: QueueItemId): number {
     getState('player.decodeFailureQueueItemId') === queueItemId
       ? getState('player.decodeFailureCount')
       : 0;
-  const failureCount = previousCount + 1;
+  // The later try of a failed row is one try, without a second transfer.
+  const isLastTry = isTrackRetried(getTrackKeyFromItem(getQueueItemById(queueItemId)));
+  const failureCount = Math.max(previousCount + 1, isLastTry ? 2 : 0);
   batchSetState({
     'player.decodeFailureQueueItemId': queueItemId,
     'player.decodeFailureCount': failureCount,
   });
   return failureCount;
+}
+
+/** The browser and the admission word their failures for developers, in English. */
+function showDecodeFailure(error: unknown): void {
+  showToast(
+    t(isLargeAudioFormatError(error) ? 'error.long_file_format' : 'error.track_unplayable'),
+  );
+}
+
+/**
+ * A format that the engine for long files does not open stays closed. New bytes
+ * or a later visit would only fetch the whole file again for the same answer.
+ */
+function noteRefusedFormat(queueItemId: QueueItemId, error: unknown): boolean {
+  if (!isLargeAudioFormatError(error)) return false;
+  markTrackFormatRefused(getTrackKeyFromItem(getQueueItemById(queueItemId)));
+  return true;
+}
+
+/**
+ * New bytes cannot bring back a missing app file. A decoder that did not start
+ * gets the same single fresh transfer as a rejected file.
+ */
+function gaveUpGuestStartup(error: unknown, failureCount: number): boolean {
+  return failureCount >= 2 || isLazyFeatureLoadError(error);
+}
+
+/**
+ * The received bytes are gone, and every later PLAY of the row would fetch them
+ * again for the same answer. Suppress the row like a rejected file until the
+ * room moves on from it, but do not blame the file in the chat or to the host.
+ */
+function retireGuestStartupFailure(queueItemId: QueueItemId, error: unknown): void {
+  markTrackFailed(getTrackKeyFromItem(getQueueItemById(queueItemId)));
+  setPendingPlayTime(undefined);
+  setPendingRecoveryTarget(null);
+  reportLoadStartupFailure(queueItemId, error);
 }
 
 // Guest decoders can reject a track the host can play. That is a device-local
@@ -774,6 +868,7 @@ export function initDecodeHandlers(): void {
   bus.on('state:playlist.currentQueueItemId', () => {
     _reportedDecodeFailures.clear();
   });
+  initFailedTrackRetry();
 }
 
 // ─── Load Preloaded Track ───────────────────────────────────────────
@@ -1045,7 +1140,7 @@ export async function loadPreloadedTrack(
     // may need a gesture to resume; treating that as a decode failure throws
     // away good downloaded bytes and can blacklist the file. Warm the graph
     // only while running, then let play() own output recovery after decode.
-    if (!isSystemAudioActive() && getAudioContext().state === 'running') {
+    if (!isSystemAudioCaptureActive() && getAudioContext().state === 'running') {
       await Promise.race([initAudio(), delay(2000)]);
     }
 
@@ -1076,6 +1171,7 @@ export async function loadPreloadedTrack(
         return false;
       }
       setCurrentAudioBuffer(audioBuffer);
+      forgetTrackFailure(getTrackKeyFromItem(getQueueItemById(queueItemId)));
       setPlaybackTrackMeta(getQueueItemById(queueItemId)!);
       published = true;
     } finally {
@@ -1094,7 +1190,7 @@ export async function loadPreloadedTrack(
     clearManagedTimer('prepareWatchdog');
     clearManagedTimer('chunkWatchdog');
     clearManagedTimer('preloadRecoveryWatchdog');
-    if (!getState('preload.activeTarget')) clearManagedTimer('preloadUiWatchdog');
+    if (!getState('preload.activeTarget')) endPreloadReceiveLoader();
 
     const hostConn = getState('network.hostConn');
     // Like the other loaders: Play may be unavailable from before this track,
@@ -1207,26 +1303,37 @@ export async function loadPreloadedTrack(
       discardResidentStoredFileAdmission(localBlob);
     }
     clearManagedTimer('preloadRecoveryWatchdog');
-    if (!getState('preload.activeTarget')) clearManagedTimer('preloadUiWatchdog');
+    if (!getState('preload.activeTarget')) endPreloadReceiveLoader();
 
     const hostConn = getState('network.hostConn');
+    const startupFailure = !decoding || isAudioDecoderStartupError(error);
+    const formatRefused = noteRefusedFormat(queueItemId, error);
     if (getState('room.context').kind === 'pro') {
-      if (decoding && !isAudioDecoderStartupError(error)) markDeviceTrackUnavailable(queueItemId);
+      if (startupFailure) reportLoadStartupFailure(queueItemId, error);
+      else markDeviceTrackUnavailable(queueItemId);
+      return false;
+    }
+    if (!hostConn && startupFailure) {
+      reportLoadStartupFailure(queueItemId, error);
       return false;
     }
     if (!hostConn) {
-      showToast(t('transfer.preload_fail'));
+      showDecodeFailure(error);
       markFailedAndAdvance(queueItemId, stopAllMedia);
       return false;
     }
 
     const memoryLimited = isAudioDecodeAdmissionError(error);
-    if (memoryLimited) {
+    if (memoryLimited || formatRefused) {
       markDeviceTrackUnavailable(queueItemId);
       return false;
     }
 
     const failureCount = recordGuestDecodeFailure(queueItemId);
+    if (isAudioDecoderStartupError(error) && gaveUpGuestStartup(error, failureCount)) {
+      retireGuestStartupFailure(queueItemId, error);
+      return false;
+    }
     if (failureCount >= 2) {
       log.warn('[Preload] Activation failed twice for the same queue item');
       markDeviceTrackUnavailable(queueItemId);
@@ -1367,7 +1474,7 @@ export async function finalizeGuestFile(
     );
   };
 
-  showLoader(true, t('error.audio_memory'));
+  showLoader(true, t('toast.hprecision_sync'));
 
   try {
     // Keep a valid incoming file when output still needs a user gesture.
@@ -1534,8 +1641,13 @@ export async function finalizeGuestFile(
     setState('transfer.receivedCount', 0);
 
     const failureCount = recordGuestDecodeFailure(queueItemId);
+    if (isAudioDecoderStartupError(error) && gaveUpGuestStartup(error, failureCount)) {
+      postCommand({ command: 'STORAGE_RESET', isPreload: false });
+      retireGuestStartupFailure(queueItemId, error);
+      return;
+    }
 
-    if (memoryLimited || failureCount >= 2) {
+    if (noteRefusedFormat(queueItemId, error) || memoryLimited || failureCount >= 2) {
       // The Blob and its encoded-byte admission are no longer useful on this
       // device. Release them before waiting for the next room track so a large
       // incompatible file does not prolong the same memory pressure.

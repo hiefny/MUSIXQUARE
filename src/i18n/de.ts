@@ -248,6 +248,7 @@ const de: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Berechtigung zur Wiedergabesteuerung erforderlich',
   'player.media_management_required_tip': 'Berechtigung zur Medienverwaltung erforderlich',
   'player.not_ready_tip': 'Noch nicht bereit',
+  'player.track_unplayable_tip': 'Dieser Titel kann nicht abgespielt werden',
   'player.volume_locked_tip':
     'Einstellungssynchronisierung ausschalten, um nur dieses Gerät zu ändern',
   'player.playback_control_checking_tip': 'Berechtigung zur Wiedergabesteuerung wird geprüft',
@@ -363,6 +364,8 @@ const de: Record<I18nKey, string> = {
   'connect.room_password_disabled': 'Teilnehmer benötigen kein Raumpasswort mehr',
   'connect.room_password_apply_pending':
     'Das neue Passwort gilt, sobald die Verbindung wiederhergestellt ist',
+  'connect.change_not_saved':
+    'Die Raumeinstellungen haben sich geändert, daher wurde nichts gespeichert',
   'connect.pin_enabled_removed_message':
     'Der Host hat ein Raumpasswort festgelegt. Gib es ein, um wieder beizutreten.',
   'connect.pin_changed_removed_message':
@@ -425,6 +428,7 @@ const de: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Leg direkt los und starte die gemeinsame Wiedergabe!',
   'demo.track_list_label': 'Demo-Titelliste',
   'demo.host_only_exit': 'Nur der Host kann dies drücken',
+  'demo.host_only_tip': 'Nur für den Host',
   'demo.host_ended': 'Der Host hat die Tour beendet',
   'demo.external_playback_stopped':
     'Die Tour hat die aktuelle YouTube- oder Systemaudio-Wiedergabe gestoppt',
@@ -519,6 +523,8 @@ const de: Record<I18nKey, string> = {
     'In diesem Raum sind bereits 100 Geräte verbunden, einschließlich des Hosts.',
   'network.op_granted': 'Administratorrechte erteilt',
   'network.op_revoked': 'Administratorrechte entzogen',
+  'network.op_ended_by_login':
+    '{{name}} hat sich angemeldet und hat keine Administratorrechte mehr',
 
   // Transfer
   'transfer.demo_loading': 'Demo-Titel wird vom Server geladen...',
@@ -528,8 +534,6 @@ const de: Record<I18nKey, string> = {
   'transfer.file_requesting': 'Datei wird angefordert...',
   'transfer.file_sending': 'Datei wird gesendet…',
   'transfer.file_wait': 'Warten auf Datei...\nBitte kurz warten',
-  'transfer.preload_done': 'Vorab geladene Datei wird verwendet!',
-  'transfer.preload_waiting': 'Warten auf Abschluss des Vorladens...',
   'share.remote.uploading': 'Datei wird hochgeladen...',
   'share.remote.upload_ready': 'Netzwerkübergreifende Freigabe bereit',
   'share.remote.waiting': 'Warten auf die freigegebene Datei...',
@@ -537,34 +541,40 @@ const de: Record<I18nKey, string> = {
   'share.remote.upload_failed': 'Netzwerkübergreifende Dateifreigabe fehlgeschlagen: {{msg}}',
   'share.remote.retry_message':
     'Teilnehmer aus anderen Netzwerken können diesen Titel nicht hören. Erneut versuchen?',
-  'share.remote.download_failed': 'Download der freigegebenen Datei fehlgeschlagen: {{msg}}',
   'share.remote.timeout': 'Zeitüberschreitung bei der netzwerkübergreifenden Dateifreigabe',
   'share.remote.too_large': 'Datei zu groß (max. 200 MB)',
   'share.remote.network_error': 'Netzwerkfehler während der netzwerkübergreifenden Freigabe',
+  'share.remote.download_network_error':
+    'Netzwerkfehler beim Download der Datei\nTritt dem Raum erneut bei, um es noch einmal zu versuchen',
   'share.remote.rate_limited':
     'Zu viele Uploads für die netzwerkübergreifende Freigabe\nBitte gleich erneut versuchen',
-  'share.remote.quota_reached': 'Speicherlimit für die netzwerkübergreifende Freigabe erreicht',
-  'share.remote.auth_failed':
-    'Autorisierung der netzwerkübergreifenden Freigabe fehlgeschlagen\nWorker-Einstellungen prüfen',
+  'share.remote.upload_limited':
+    'Upload-Limit für Dateien erreicht\nWarte höchstens eine Stunde und versuche es dann erneut',
+  'share.remote.quota_reached':
+    'Speicherlimit für die netzwerkübergreifende Freigabe erreicht\nWarte höchstens eine Stunde und versuche es dann erneut',
   'share.remote.expired':
-    'Der Link zur freigegebenen Datei ist abgelaufen\nBitte teile die Datei erneut',
+    'Der Link zur freigegebenen Datei ist abgelaufen\nTritt dem Raum erneut bei, um es noch einmal zu versuchen',
   'share.remote.unavailable':
     'Netzwerkübergreifende Freigabe fehlgeschlagen\nBitte gleich erneut versuchen',
-  'transfer.preload_fail': 'Vorab geladene Datei nicht abspielbar, wird neu geladen...',
+  'transfer.preload_fail':
+    'Der Titel konnte nicht geladen werden\nDie Dateiübertragung wird erneut versucht',
   'transfer.download_finishing': 'Download wird abgeschlossen...',
   'transfer.preparing_next': 'Nächster Titel wird vorbereitet...',
   'transfer.preparation_delayed':
-    'Die Vorbereitung dauert länger...\nWiederherstellung beim Host wird angefordert',
+    'Die Vorbereitung dauert länger...\nDie Datei wird beim Host erneut angefordert',
   'transfer.receiving': 'Empfangen...',
-  'transfer.check_conn_type': 'Verbindungstyp wird geprüft...',
+  'transfer.check_conn_type': 'Verbindung wird geprüft...',
   'transfer.preload_pending': 'Warten auf das Vorladen: {{name}}',
-  'transfer.waiting_recovery': 'Wiederherstellung ausstehend: {{name}}',
   'transfer.preparing_name': 'Vorbereitung: {{name}}',
-  'transfer.recovery_failed': 'Dateiwiederherstellung fehlgeschlagen\nBitte erneut versuchen',
+  'transfer.recovery_failed':
+    'Download der Datei fehlgeschlagen\nTritt dem Raum erneut bei, um es noch einmal zu versuchen',
+  'transfer.source_unreadable':
+    'Die Datei für die Teilnehmer kann nicht gelesen werden\nBitte füge den Titel erneut hinzu',
 
   // System Audio Sharing
   'system_audio.button': 'Systemaudio',
   'system_audio.button_preparing': 'Freigabe wird vorbereitet...',
+  'system_audio.host_tab_only_tip': 'Nur über den Tab, der den Raum geöffnet hat',
   'system_audio.sharing': 'Systemaudio wird geteilt',
   'system_audio.receiving': 'Systemaudio wird empfangen',
   'system_audio.owner_active': '{{name}} teilt Systemaudio',
@@ -586,6 +596,7 @@ const de: Record<I18nKey, string> = {
   'system_audio.started':
     'Systemaudio kann eine leichte Verzögerung haben\nStelle diesen Computer so leise wie möglich',
   'system_audio.stopped': 'Systemaudio-Freigabe beendet\nPlaylist wird fortgesetzt',
+  'system_audio.ended': 'Systemaudio-Freigabe beendet',
   'system_audio.host_channel_locked':
     'Rollen können während der Systemaudio-Freigabe nicht geändert werden',
   'system_audio.effects_guest_only':
@@ -597,6 +608,8 @@ const de: Record<I18nKey, string> = {
   'system_audio.desktop_only_tip': 'Nur auf Computern mit Chromium-basiertem Browser verfügbar',
   'system_audio.receive_failed':
     'Systemaudio konnte nicht empfangen werden\nBitte den Host, die Freigabe neu zu starten',
+  'system_audio.listener_unreached':
+    'Einige Geräte empfangen kein Systemaudio\nBeende die Freigabe und starte sie neu',
   'system_audio.remote_receive_limit':
     'Der Empfang von Systemaudio wurde nach 2 Stunden beendet\nTritt dem Raum erneut bei, um weiterzuhören',
   'system_audio.device_limit':
@@ -605,6 +618,11 @@ const de: Record<I18nKey, string> = {
     'Systemaudio-Freigabe beendet\nMehr als {{count}} Geräte sind verbunden',
   'system_audio.duration_limit_stopped':
     'Systemaudio-Freigabe wurde nach 2 Stunden\nautomatisch beendet',
+  'system_audio.duration_limit_soon': 'Systemaudio-Freigabe wird in 5 Minuten\nautomatisch beendet',
+  'system_audio.connection_lost_stopped':
+    'Verbindung unterbrochen, Systemaudio-Freigabe beendet\nStarte die Freigabe neu, um fortzufahren',
+  'system_audio.owner_only_stopped':
+    'Systemaudio-Freigabe beendet\nNur der Raumbesitzer kann es freigeben',
 
   // Toast
   'toast.screensaver_youtube':
@@ -617,7 +635,7 @@ const de: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} hat den Raum bereits verlassen',
   'toast.administrator_already_revoked': 'Administratorrechte wurden bereits entzogen',
   'toast.remote_decode_device_wait':
-    'Ein Gerät konnte diesen Titel nicht dekodieren\nDie Wiedergabe läuft für die anderen weiter',
+    'Ein Gerät konnte diesen Titel nicht abspielen\nDie Wiedergabe läuft für die anderen weiter',
   'toast.added_tracks': '{{count}} Titel hinzugefügt',
   'toast.deleted_tracks': '{{count}} Titel gelöscht',
   'toast.copied_tracks': '{{count}} Titel kopiert',
@@ -683,16 +701,22 @@ const de: Record<I18nKey, string> = {
   'toast.cant_select_file': 'Datei kann nicht ausgewählt werden',
   'toast.unsupported_files_excluded': 'Nicht unterstützte Dateien übersprungen: {{count}}',
   'toast.no_supported_audio_files': 'Keine unterstützten Audiodateien gefunden',
-  'toast.sync_reset': 'Sync-Versatz zurückgesetzt',
+  'toast.folders_not_added':
+    'Ordner können nicht hinzugefügt werden\nWähle die Dateien im Ordner aus',
+  'toast.sync_reset': 'Manueller Sync auf 0 zurückgesetzt',
   'toast.stop_sent': 'Stoppanfrage gesendet',
   'toast.hprecision_sync': 'Audio wird vorbereitet…',
   'toast.file_ready': 'Deine Datei ist bereit!\nDrücke auf Wiedergabe',
   'toast.file_ready_too_large_for_some':
     'Deine Datei ist bereit!\nEinige Teilnehmer können sie nicht empfangen, weil sie über 200 MB hat',
+  'toast.many_local_participants':
+    'Im selben Netzwerk sind mehr als 8 Teilnehmergeräte\nAb der nächsten Datei kann es länger dauern, bis Dateien bei ihnen ankommen',
   'toast.sync_not_in_system_audio': 'Sync ist im Systemaudio-Freigabemodus nicht verfügbar',
   'toast.sync_not_ready': 'Noch nicht bereit\nVersuche es gleich erneut',
   'toast.sync_no_media':
     'Keine Medien zum Synchronisieren\nWähle zuerst ein Medium zur Wiedergabe aus',
+  'toast.track_unplayable_here':
+    'Dieses Gerät kann den aktuellen Titel nicht abspielen\nTritt dem Raum erneut bei, um es noch einmal zu versuchen',
   'toast.host_ad': 'Der Host scheint eine Werbung anzusehen',
   'toast.yt_sync_start': 'Synchronisierung...',
   'toast.yt_rendezvous_start': 'Abgleich mit dem Host...',
@@ -706,15 +730,16 @@ const de: Record<I18nKey, string> = {
   'toast.playlist_ended': 'Das letzte Medium ist zu Ende',
   'toast.connection_closing': 'Verbindung verloren, Einstellung nicht synchronisiert',
   'toast.host_changed_setting': 'Lautstärke oder Audioeffekte des Raums wurden geändert',
-  'toast.session_mismatch':
-    'Die Raumdaten stimmen nicht überein\nDie Dateiübertragung wird erneut versucht',
+  'toast.session_mismatch': 'Die Dateiübertragung wird erneut versucht',
 
   // Error
   'error.https_required': 'HTTPS erforderlich: funktioniert nur über eine sichere Verbindung',
   'error.browser_update': 'Bitte aktualisiere deinen Browser auf eine aktuelle Version.',
   'error.load_failed': 'Laden fehlgeschlagen: {{msg}}',
-  'error.audio_decode_fail': 'Audiodekodierung fehlgeschlagen!',
-  'error.audio_memory': 'Audio wird in den Speicher geladen...',
+  'error.track_unplayable': 'Dieser Titel kann nicht abgespielt werden',
+  'error.long_file_format':
+    'Dieses Gerät kann lange Dateien in diesem Format nicht abspielen\nDateien in MP3, FLAC, WAV oder AAC lassen sich abspielen',
+  'error.audio_decode_fail': 'Der Titel konnte nicht abgespielt werden',
   'error.all_tracks_failed': 'Keine abspielbaren Titel in der Playlist',
   'error.audio_engine_prepare': 'Audio-Engine konnte nicht vorbereitet werden',
   'error.session_create_fail': 'Raum konnte nicht erstellt werden',
@@ -751,12 +776,13 @@ const de: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Dateifreigabe in einem großen Raum',
   'dialog.large_room_file.message':
-    'Im selben Netzwerk sind mehr als 8 Teilnehmergeräte, deshalb werden Dateien über einen Internetserver gesendet. Das kann länger dauern, und Dateien über 200 MB können nicht gesendet werden.\n\nFortfahren?',
+    'Im selben Netzwerk sind mehr als 8 Teilnehmergeräte, deshalb werden Dateien über einen Internetserver gesendet. Das kann länger dauern.\n\nFortfahren?',
   'dialog.continue': 'Fortfahren',
   'dialog.file_drop.title': 'Lokale Dateien hinzufügen',
   'dialog.file_drop.message': '{{count}} Dateien hinzufügen?',
   'dialog.file_drop.unsupported_notice':
     '{{count}} nicht unterstützte Dateien werden nicht hinzugefügt.',
+  'dialog.file_drop.folder_notice': 'Ordner werden nicht hinzugefügt.',
   'dialog.return_home_title': 'Raum verlassen',
   'dialog.return_home_msg': 'Zum Startbildschirm zurückkehren?',
   'dialog.return_home_detail': 'Du wirst vom aktuellen Raum getrennt.',
@@ -802,6 +828,11 @@ const de: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'Aktualisierung erforderlich',
   'dialog.feature_refresh_msg':
     'MUSIXQUARE wurde aktualisiert.\nAktualisiere die Seite, um es wie gewohnt weiter zu nutzen.',
+  'dialog.feature_refresh_offline_msg':
+    'Es liegt ein Netzwerkproblem vor.\nBitte prüfe deine Internetverbindung.',
+  'dialog.feature_refresh_room_host_note': 'Nach dem Aktualisieren musst du den Raum neu öffnen.',
+  'dialog.feature_refresh_room_guest_note':
+    'Nach dem Aktualisieren musst du dem Raum erneut beitreten.',
   'dialog.reconnect_ask': 'Möchtest du dich erneut verbinden?',
   'dialog.host_lost_msg':
     'Der Host hat den Raum verlassen, oder die Internetverbindung ist abgebrochen.',
@@ -849,27 +880,29 @@ const de: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'Dieser Link ist an ein MUSIXQUARE-Konto gebunden, das bereits einen Nickname hat. Wähle das für diesen Link angegebene Google-Konto aus.',
   'pro.claim_choose_account_button': 'Anderes Konto',
-  'pro.claim_account_conflict_title': 'Dieses Konto kann den Raum nicht verwenden',
-  'pro.claim_account_conflict_message':
-    'Dieser Raum ist mit einem anderen Konto verknüpft. Wende dich für eine Eigentumsübertragung an einen Administrator, wenn du das ändern möchtest.',
   'pro.claim_account_capacity_title': 'Dieses Konto kann keinen weiteren Raum verknüpfen',
   'pro.claim_account_capacity_message':
-    'Das Limit für verknüpfte PRO-Räume ist erreicht. Entferne eine bestehende Verknüpfung und fordere einen neuen Link an.',
+    'Mit jedem Konto kann nur ein PRO-Raum verknüpft werden. Öffne diesen Link noch einmal mit einem anderen Konto, das keinen PRO-Raum hat.',
+  'pro.claim_account_capacity_contact_message':
+    'Mit jedem Konto kann nur ein PRO-Raum verknüpft werden. Wenn du Hilfe brauchst, schreib an contact@musixquare.com.',
   'pro.claim_failed_title': 'Die Anfrage konnte nicht abgeschlossen werden',
   'pro.claim_failed_message':
-    'Aus Sicherheitsgründen wurde die Anfrage nicht automatisch wiederholt. Frag den Raumadministrator nach einem neuen Link.',
+    'Aus Sicherheitsgründen wurde die Anfrage nicht automatisch wiederholt. Wenn du einen neuen Link brauchst, schreib an contact@musixquare.com.',
   'pro.new_link_message':
-    'Der Link ist abgelaufen oder wurde bereits verwendet. Frag bei Bedarf einen Administrator nach einem neuen Link.',
+    'Der Link ist abgelaufen oder wurde bereits verwendet. Wenn du einen neuen Link brauchst, schreib an contact@musixquare.com.',
   'pro.not_ready_title': 'Dieser PRO-Raum ist noch nicht bereit',
   'pro.not_ready_message': 'Der Raumbesitzer muss ihn zuerst aktivieren.',
   'pro.suspended_title': 'Dieser PRO-Raum ist derzeit nicht verfügbar',
-  'pro.suspended_message': 'Bitte wende dich an den Raumbesitzer.',
+  'pro.suspended_message':
+    'Bitte wende dich an den Raumbesitzer. Wenn dir der Raum gehört, schreib an contact@musixquare.com.',
   'pro.loading': 'PRO-Raum wird geladen...',
   'pro.reconnecting': 'Verbindung wird wiederhergestellt...',
   'pro.connecting_server': 'Verbindung zum Server wird hergestellt...',
   'pro.pin_title': 'Raumpasswort eingeben',
   'pro.pin_message': 'Gib das 8-stellige Passwort für diesen PRO-Raum ein.',
   'pro.pin_retry_message': 'Das Passwort ist falsch',
+  'pro.pin_owner_login': 'Als Raumbesitzer anmelden',
+  'pro.pin_owner_login_other_account': 'Mit diesem Konto geht es nicht ohne Passwort',
   'pro.pin_change_title': 'Raumpasswort ändern',
   'pro.pin_change_message': 'Lege ein neues 8-stelliges Passwort fest.',
   'pro.pin_changed': 'Raumpasswort wurde geändert',
@@ -881,20 +914,26 @@ const de: Record<I18nKey, string> = {
     'Nur Geräte, die erneut oder zum ersten Mal beitreten, müssen das Passwort eingeben.',
   'pro.pin_members_reenter': 'Alle treten neu bei',
   'pro.pin_members_reenter_detail':
-    'Alle müssen erneut beitreten. Empfohlen, um Unbekannte auf einmal zu entfernen.',
+    'Alle müssen erneut beitreten, auch deine anderen Geräte. Empfohlen, um Unbekannte auf einmal zu entfernen.',
   'pro.pin_enabled_removed_title': 'Raumpasswort festgelegt',
   'pro.pin_enabled_removed_message':
     'Der Raumbesitzer hat ein Passwort für diesen Raum festgelegt. Gib es ein, um erneut beizutreten.',
   'pro.pin_changed_removed_title': 'Raumpasswort geändert',
   'pro.pin_changed_removed_message':
     'Der Raumbesitzer hat das Raumpasswort geändert. Gib das neue Passwort ein, um erneut beizutreten.',
+  'pro.pin_owner_removed_message':
+    'Auf einem anderen deiner Geräte wurde ein neues Raumpasswort festgelegt, deshalb hat auch dieses Gerät den Raum verlassen. Als Raumbesitzer kannst du ohne Passwort erneut beitreten.',
   'pro.removed_title': 'Aus diesem Raum entfernt',
   'pro.removed_message':
     'Der Raumbesitzer oder ein Administrator hat dich aus diesem Raum entfernt.',
   'pro.device_removed_message':
     'Ein anderes Gerät, das mit deinem Konto angemeldet ist, hat dieses Gerät vom Raum getrennt.',
   'pro.owner_only': 'Nur der Raumbesitzer kann das tun',
+  'pro.transfer_done_title': 'Du bist jetzt der Besitzer dieses Raums',
+  'pro.transfer_done_message':
+    'Das Raumpasswort ist ausgeschaltet, daher kann jeder mit dem Einladungscode beitreten. Lege bei Bedarf im Tab „Verbinden“ ein Raumpasswort fest.',
   'pro.connect_failed': 'Verbindung zum PRO-Raum fehlgeschlagen',
+  'pro.maintenance_notice': 'Der Dienst wird gerade gewartet',
   'pro.track_load_failed': 'Der Titel konnte nicht geladen werden',
   'pro.room_full': 'Dieser PRO-Raum ist voll',
   'pro.room_full_detail':
@@ -902,28 +941,30 @@ const de: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Zu viele Beitrittsversuche\nVersuche es in {{count}} Minuten erneut',
   'pro.join_rate_limited_later': 'Zu viele Beitrittsversuche\nVersuche es etwas später erneut',
   'pro.active_tab_title': 'Eine vorherige Verbindung besteht noch',
-  'pro.active_tab_message': 'Wenn du hier fortfährst, wird die vorherige Verbindung getrennt.',
+  'pro.active_tab_message':
+    'Wenn du hier fortfährst, wird die vorherige Verbindung getrennt. Uploads und die Systemaudio-Freigabe dort enden ebenfalls.',
   'pro.active_tab_replaced': 'Dieser PRO-Raum ist bereits in einem anderen Tab geöffnet',
   'pro.use_this_tab': 'Hier weiter',
   'pro.upload.retry_unavailable':
     'Der Upload kann nicht mehr abgeschlossen werden. Starte einen neuen Upload.',
   'pro.upload.failed_retryable':
     'Der Upload konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
+  'pro.upload.maintenance': 'Der Dienst wird gerade gewartet. Versuche es etwas später erneut.',
   'pro.upload.empty_file': 'Eine leere Datei kann nicht hochgeladen werden.',
   'pro.upload.file_too_large': 'Das Limit von 200 MB pro Datei ist überschritten.',
   'pro.upload.quota_exceeded':
-    'Im PRO-Raum ist nicht genug Speicherplatz. Lösche einige Titel und wiederhole dann den Upload.',
+    'Im PRO-Raum ist nicht genug Speicherplatz. Lösche einige Titel und versuche es dann erneut.',
   'pro.upload.playlist_full':
-    'Die Playlist ist voll. Lösche einige Titel und wiederhole dann den Upload.',
-  'pro.upload.room_capacity': 'Dieser PRO-Raum kann keine weiteren Titel aufnehmen.',
+    'Die Playlist ist voll. Lösche einige Titel und versuche es dann erneut.',
+  'pro.upload.room_capacity':
+    'Dieser PRO-Raum kann keine weiteren Titel aufnehmen. Lösche einige Titel und versuche es dann erneut.',
   'pro.upload.room_state_limit':
-    'Dieser PRO-Raum kann gerade keine weiteren Änderungen annehmen. Starte etwas später einen neuen Upload.',
+    'Dieser PRO-Raum kann gerade keine weiteren Änderungen annehmen. Bitte versuche es etwas später erneut.',
   'pro.upload.pending_limit':
     'In diesem PRO-Raum sind zu viele Uploads nicht abgeschlossen. Bitte versuche es etwas später erneut.',
   'pro.upload.playlist_switched':
     'Eine andere Playlist wurde aktiv, bevor der Upload fertig war. Starte einen neuen Upload.',
   'pro.upload.permission_required': 'Die Berechtigung zur Medienverwaltung ist erforderlich.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Upload wird abgeschlossen: {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Titel werden hochgeladen: {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Einige Titel konnten nicht hochgeladen werden',
@@ -990,7 +1031,7 @@ const de: Record<I18nKey, string> = {
   'chat.bot_added_and_playing': 'Vom BOT hinzugefügte Titel: {{count}}. Wiedergabe gestartet',
   'chat.bot_rate_limited': 'BOT-Anfragelimit erreicht. Bitte in {{duration}} erneut versuchen',
   'chat.decode_skip_system_message':
-    'Titel wird übersprungen: Das Format wird auf einigen Geräten nicht unterstützt.',
+    'Dieser Titel kann nicht abgespielt werden. Der nächste Titel folgt.',
   'chat.large_track_playback_system_message':
     'Dieser Titel ist sehr groß. Daher kann es bei der Nutzung zu Verzögerungen kommen.',
   'chat.large_local_track_system_message':
@@ -1002,9 +1043,9 @@ const de: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'Systemaudio-Freigabe beendet. Stelle den Computer, der freigegeben hat, wieder lauter, damit er erneut als Lautsprecher dient.',
   'chat.remote_upload_limited_system_message':
-    'Upload-Limit für Dateien erreicht\nTeilnehmer aus anderen Netzwerken sollten es später erneut versuchen',
+    'Upload-Limit für Dateien erreicht\nTeilnehmer aus anderen Netzwerken hören mit, wenn der Host höchstens eine Stunde wartet und es erneut versucht',
   'chat.remote_storage_quota_system_message':
-    'Limit für die netzwerkübergreifende Freigabe erreicht.\nLokale Dateien können weiterhin geteilt werden.',
+    'Limit für die netzwerkübergreifende Freigabe erreicht.\nTeilnehmer aus anderen Netzwerken hören mit, wenn der Host höchstens eine Stunde wartet und es erneut versucht.',
   'chat.remote_upload_failed_system_message':
     'Upload für die netzwerkübergreifende Freigabe fehlgeschlagen\nTeilnehmer aus anderen Netzwerken können mithören, sobald der Host den Titel erneut abspielt',
   'chat.remote_file_too_large_system_message':
@@ -1025,6 +1066,10 @@ const de: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Privat an {{name}}',
   'chat.cmd_target_not_found': 'Teilnehmer nicht gefunden: {{target}}',
   'chat.cmd_no_permission': 'Du hast keine Berechtigung',
+  'chat.not_applied':
+    'Was du gerade gesendet hast, ist nicht im Raum angekommen\nBitte versuche es gleich noch einmal',
+  'chat.whisper_not_delivered':
+    'Die andere Person ist getrennt, deshalb wurde die private Nachricht nicht zugestellt',
   'chat.cmd_self_refused': 'Du kannst diesen Befehl nicht auf dich selbst anwenden',
   'chat.cmd_kick_protected': 'Der Host und Administratoren können nicht entfernt werden',
   'chat.cmd_kick_protected_pro':
@@ -1075,8 +1120,8 @@ const de: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'Teilnehmer entfernen',
   'chat.cmd_d_op': 'Administratorrechte erteilen',
   'chat.cmd_d_deop': 'Administratorrechte entziehen',
-  'chat.cmd_d_mute': 'Chat des Geräts sperren',
-  'chat.cmd_d_unmute': 'Chat des Geräts freigeben',
+  'chat.cmd_d_mute': 'Chat des Teilnehmers sperren',
+  'chat.cmd_d_unmute': 'Chat des Teilnehmers freigeben',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Systemdiagnose',
   'chat.debug_copied':

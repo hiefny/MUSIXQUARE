@@ -24,6 +24,7 @@ import {
 } from '../network-bridge.ts';
 import { ProRoomSessionController, type ProRoomSessionApiForTests } from '../session-controller.ts';
 import { sendProRoomRealtime } from '../realtime-sender.ts';
+import { msUntilProRoomDeadline } from '../server-deadline.ts';
 import { ProRoomPlaybackController } from '../playback-controller.ts';
 import {
   registerProPlaybackMediaEndpoint,
@@ -830,6 +831,21 @@ describe('coordinator-free PRO server channel', () => {
       }
     },
   );
+
+  it('measures a deadline of the server by the server clock once it is calibrated', async () => {
+    vi.setSystemTime(1_000);
+    const bridge = proRoomServerBridge;
+    const socket = await openBridge(bridge);
+    try {
+      expect(msUntilProRoomDeadline(72_000)).toBeNull();
+      await vi.advanceTimersByTimeAsync(100);
+      for (const request of clockRequests(socket)) answerClockRequest(socket, request, 12_000);
+      expect(msUntilProRoomDeadline(72_000)).toBeCloseTo(60_000, -3);
+    } finally {
+      bridge.disconnect();
+    }
+    expect(msUntilProRoomDeadline(72_000)).toBeNull();
+  });
 
   async function calibratedSnapshotRestore() {
     vi.setSystemTime(1_000);
@@ -2365,6 +2381,73 @@ describe('coordinator-free PRO server channel', () => {
     expect(connected).toEqual([true]);
     unsubscribe();
     bridge.disconnect();
+  });
+
+  it('gives up an open socket whose last two scheduled clock requests got no answer', async () => {
+    const bridge = new ServerProRoomNetworkBridge();
+    const connected: boolean[] = [];
+    const unsubscribe = onProRoomRealtimeConnection((value) => connected.push(value));
+    const socket = await openBridge(bridge);
+    await vi.advanceTimersByTimeAsync(1_500);
+    for (const request of clockRequests(socket)) answerClockRequest(socket, request, Date.now());
+
+    // The network is gone from here on, and the socket never says so.
+    await vi.advanceTimersByTimeAsync(88_499);
+    expect(bridge.connected).toBe(true);
+    expect(connected).toEqual([true]);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(bridge.connected).toBe(false);
+    // Reported once, although this socket's own close event follows.
+    expect(connected).toEqual([true, false]);
+    expect(socket.readyState).toBe(FakeWebSocket.CLOSED);
+    const sent = socket.sent.length;
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(socket.sent).toHaveLength(sent);
+    expect(connected).toEqual([true, false]);
+    unsubscribe();
+  });
+
+  it.each(['clock reply', 'room frame'] as const)(
+    'keeps an open socket while a %s still arrives',
+    async (kind) => {
+      const bridge = new ServerProRoomNetworkBridge();
+      const connected: boolean[] = [];
+      const unsubscribe = onProRoomRealtimeConnection((value) => connected.push(value));
+      const socket = await openBridge(bridge);
+
+      for (let round = 0; round < 10; round += 1) {
+        await vi.advanceTimersByTimeAsync(59_000);
+        if (kind === 'room frame') {
+          socket.dispatch('message', JSON.stringify(chatControlSnapshot(round, `alive-${round}`)));
+        } else {
+          answerClockRequest(socket, clockRequests(socket).at(-1)!, Date.now());
+        }
+      }
+
+      expect(bridge.connected).toBe(true);
+      expect(connected).toEqual([true]);
+      unsubscribe();
+      bridge.disconnect();
+    },
+  );
+
+  it('does not judge a socket on a clock timer that ran late after the page was frozen', async () => {
+    const bridge = new ServerProRoomNetworkBridge();
+    const socket = await openBridge(bridge);
+    await vi.advanceTimersByTimeAsync(59_999);
+
+    // The page sleeps for ten minutes; the timer due meanwhile runs first.
+    vi.setSystemTime(Date.now() + 600_000);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(bridge.connected).toBe(true);
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(bridge.connected).toBe(true);
+
+    // Two requests on time without an answer do count.
+    await vi.advanceTimersByTimeAsync(1);
+    expect(bridge.connected).toBe(false);
+    expect(socket.readyState).toBe(FakeWebSocket.CLOSED);
   });
 
   it('clears compatibility state without reporting an intentional leave as a failure', async () => {

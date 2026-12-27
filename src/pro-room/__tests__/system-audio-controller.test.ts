@@ -398,6 +398,27 @@ describe('ProRoomSystemAudioController', () => {
     expect(controller.getCurrentLease()).toBeNull();
   });
 
+  it.each(['device-limit', 'duration-limit'] as const)(
+    'reports the reason the room names for ending the share (%s) and keeps it out of the state',
+    async (endReason) => {
+      const { api, controller, lost } = harness();
+      api.acquireSystemAudioLease.mockResolvedValue({
+        systemAudio: preparing(),
+        leaseId: LEASE_ID,
+      });
+      api.commitSystemAudioPublication.mockResolvedValue(live());
+      await controller.acquireProSystemAudioLease();
+      await controller.commitProSystemAudioPublication(publication());
+
+      const ended = { ...idle(2), endReason } as ProRoomSystemAudioState;
+      expect(controller.acceptHeartbeatProSystemAudioState(ended)).toEqual(idle(2));
+      expect(lost).toEqual([endReason]);
+      // A later read of the same generation without the reason is no conflict.
+      expect(controller.acceptHeartbeatProSystemAudioState(idle(2))).toEqual(idle(2));
+      expect(lost).toEqual([endReason]);
+    },
+  );
+
   it('accepts authenticated owner replacement after a rejected heartbeat', async () => {
     const { api, controller, lost } = harness();
     api.acquireSystemAudioLease.mockResolvedValue({ systemAudio: preparing(), leaseId: LEASE_ID });

@@ -1,10 +1,11 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
-import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
+import { LOCAL_LARGE_TRACK_WARNING_BYTES, MSG, PLAYBACK_STATE } from '../../core/constants.ts';
 import { IS_WINDOWS } from '../../core/platform.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers, getManagedTimer, setManagedTimer } from '../../core/timers.ts';
+import { t } from '../../i18n/index.ts';
 import { handleData } from '../../network/protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import { resetClockState } from '../../network/shared-clock.ts';
@@ -17,6 +18,7 @@ import {
 import type { DataConnection } from '../../types/index.ts';
 import type { LargeAudioTrack } from '../file-playback-resource.ts';
 import { initPlayback } from '../playback.ts';
+import { transition } from '../lifecycle.ts';
 import { setPlaybackLifecycleState } from '../ownership.ts';
 
 const mocks = vi.hoisted(() => ({
@@ -37,6 +39,7 @@ const mocks = vi.hoisted(() => ({
   announceSystemMessageLocally: vi.fn(),
   broadcastSystemMessage: vi.fn(),
   playTrack: vi.fn(),
+  openLargeAudioTrack: vi.fn(),
 }));
 
 vi.mock('../../audio/context.ts', () => ({
@@ -84,6 +87,7 @@ vi.mock('../../ui/toast.ts', () => ({
 vi.mock('../playlist-loader.ts', () => ({
   loadPlaylistModule: async () => ({ playTrack: mocks.playTrack }),
 }));
+vi.mock('../large-audio/index.ts', () => ({ openLargeAudioTrack: mocks.openLargeAudioTrack }));
 
 import { play, startHostFileAndBroadcastPlay, stopAllMedia } from '../transport.ts';
 
@@ -193,7 +197,10 @@ afterEach(() => {
 import { initTransfer, resetIncomingTransferAuthority } from '../../storage/transfer.ts';
 import { resetInboundRateLimit } from '../../network/protocol.ts';
 import { getTrackKeyFromItem, isTrackFailed } from '../_state.ts';
+import { finalizeGuestFile, initDecodeHandlers } from '../decode.ts';
 import { sendFilePrepareByDelivery } from '../../storage/transfer-send.ts';
+import { LargeAudioFormatError } from '../large-audio/format-error.ts';
+import { loadAudioDecoderModule, withAudioDecoderStartup } from '../large-audio/startup-error.ts';
 const B = '97111111-1111-4111-8111-222222222222';
 const C = '97111111-1111-4111-8111-333333333333';
 const makeItem = (queueItemId: string, name: string) => ({
@@ -225,10 +232,12 @@ function guestSetup() {
   markQueueAuthorityReady(conn);
   initPlayback();
   initTransfer();
+  initDecodeHandlers();
   return conn;
 }
-async function failAThenPlayB() {
+async function failAThenPlayB({ retryUsed = true } = {}) {
   const conn = guestSetup();
+  if (retryUsed) setState('playback.retriedTrackKeys', new Set([`queue:${QUEUE_ITEM_ID}`]));
   const { track, pending, outputs } = controlledTrack();
   setCurrentAudioBuffer(track);
   const first = play(20);
@@ -668,4 +677,204 @@ it('failed PLAY_PRELOADED does not activate an already-ready Blob or schedule re
   expect(getState('playback.pendingRecoveryTarget')).toBeNull();
   expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.IDLE);
   expect(getPlayerNode()).toBeNull();
+});
+
+describe('the first return of the room to a file that failed on this guest', () => {
+  const isFailed = () => getState('playback.failedTrackKeys').has(`queue:${QUEUE_ITEM_ID}`);
+
+  it.each(['prepare', 'play', 'preloaded', 'r2'] as const)('tries it again (%s)', async (path) => {
+    const { conn } = await failAThenPlayB({ retryUsed: false });
+    expect(isFailed()).toBe(false);
+    initPreload();
+    initRemoteShare();
+    vi.mocked(conn.send).mockClear();
+    // This download never ends; the test only needs to see it start.
+    if (path === 'r2') handleData(remoteDescriptor(), conn).catch(() => undefined);
+    if (path === 'prepare') await handleData(fileHeader(), conn);
+    if (path === 'play') {
+      await handleData({ type: MSG.PLAY, queueItemId: QUEUE_ITEM_ID, time: 0 }, conn);
+    }
+    if (path === 'preloaded') {
+      await handleData(
+        { type: MSG.PLAY_PRELOADED, queueItemId: QUEUE_ITEM_ID, name: 'large.mp3' },
+        conn,
+      );
+    }
+    await advance();
+    expect(getState('playlist.currentQueueItemId')).toBe(QUEUE_ITEM_ID);
+    if (path === 'prepare') {
+      expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DOWNLOADING);
+    } else if (path === 'preloaded') {
+      expect(getState('playback.pendingRecoveryTarget')).toMatchObject({
+        queueItemId: QUEUE_ITEM_ID,
+      });
+    } else if (path === 'r2') {
+      expect(mocks.downloadRemoteFile).toHaveBeenCalledOnce();
+    } else {
+      expect(conn.send).toHaveBeenCalledWith(
+        expect.objectContaining({ type: MSG.REQUEST_CURRENT_FILE, queueItemId: QUEUE_ITEM_ID }),
+      );
+    }
+  });
+
+  it('gives it up after that one try, also when the room returns once more', async () => {
+    const { conn } = await failAThenPlayB({ retryUsed: false });
+    mocks.sendToHost.mockClear();
+    await handleData(fileHeader(), conn);
+    // The context of this file has no decodeAudioData, so every decode fails.
+    await finalizeGuestFile(new File(['0123456789'], 'large.mp3'), QUEUE_ITEM_ID, 3);
+    expect(isFailed()).toBe(true);
+    expect(mocks.showToast).toHaveBeenLastCalledWith(t('toast.track_unplayable_here'));
+    expect(mocks.sendToHost).toHaveBeenCalledExactlyOnceWith({
+      type: MSG.GUEST_DECODE_FAILED,
+      queueItemId: QUEUE_ITEM_ID,
+    });
+    await handleData(fileHeader(MSG.FILE_PREPARE, B, 4), conn);
+    await handleData(fileHeader(MSG.FILE_PREPARE, QUEUE_ITEM_ID, 5), conn);
+    expect(isFailed()).toBe(true);
+    expect(getState('playlist.currentQueueItemId')).toBe(QUEUE_ITEM_ID);
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.IDLE);
+  });
+});
+
+function longFile(): File {
+  const file = new File(['0123456789'], 'large.mp3', { type: 'audio/mpeg' });
+  Object.defineProperty(file, 'size', { value: LOCAL_LARGE_TRACK_WARNING_BYTES + 1 });
+  return file;
+}
+
+async function receiveFile(conn: DataConnection, sessionId: number): Promise<void> {
+  await handleData(fileHeader(MSG.FILE_PREPARE, QUEUE_ITEM_ID, sessionId), conn);
+  await handleData(fileHeader(MSG.FILE_START, QUEUE_ITEM_ID, sessionId), conn);
+  transition({ type: 'FILE_END', queueItemId: QUEUE_ITEM_ID });
+  await finalizeGuestFile(longFile(), QUEUE_ITEM_ID, sessionId);
+}
+
+const requestsTo = (conn: DataConnection) =>
+  vi
+    .mocked(conn.send)
+    .mock.calls.map(([message]) => (message as { type?: string }).type)
+    .filter((type) => type === MSG.REQUEST_CURRENT_FILE || type === MSG.REQUEST_DATA_RECOVERY);
+
+describe('a long file in a format that this guest cannot play', () => {
+  const isFailed = () => getState('playback.failedTrackKeys').has(`queue:${QUEUE_ITEM_ID}`);
+
+  it('is fetched once and says which formats work', async () => {
+    mocks.openLargeAudioTrack.mockRejectedValue(
+      new LargeAudioFormatError('Unsupported large audio codec: opus'),
+    );
+    const conn = guestSetup();
+    setState('files.current', null);
+    await receiveFile(conn, 3);
+    await advance(20_000);
+    expect(mocks.openLargeAudioTrack).toHaveBeenCalledOnce();
+    expect(requestsTo(conn)).toEqual([]);
+    expect(isFailed()).toBe(true);
+    expect(mocks.showToast.mock.calls).toEqual([[t('error.long_file_format')]]);
+    expect(mocks.sendToHost).toHaveBeenCalledExactlyOnceWith({
+      type: MSG.GUEST_DECODE_FAILED,
+      queueItemId: QUEUE_ITEM_ID,
+    });
+
+    // The room moves on and returns: the same file is not worth a second transfer.
+    await handleData(fileHeader(MSG.FILE_PREPARE, B, 10), conn);
+    expect(isFailed()).toBe(true);
+    await handleData(fileHeader(MSG.FILE_PREPARE, QUEUE_ITEM_ID, 11), conn);
+    await handleData({ type: MSG.PLAY, queueItemId: QUEUE_ITEM_ID, time: 1 }, conn);
+    await advance(20_000);
+    expect(getState('playlist.currentQueueItemId')).toBe(QUEUE_ITEM_ID);
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.IDLE);
+    expect(requestsTo(conn)).toEqual([]);
+  });
+});
+
+describe('a long file whose decoder did not start on this guest', () => {
+  const isFailed = () => getState('playback.failedTrackKeys').has(`queue:${QUEUE_ITEM_ID}`);
+
+  async function startupFailure(kind: 'missing-file' | 'worker'): Promise<unknown> {
+    const load = kind === 'missing-file' ? loadAudioDecoderModule : withAudioDecoderStartup;
+    return load(async () => {
+      throw new TypeError('Failed to fetch dynamically imported module');
+    }).catch((error: unknown) => error);
+  }
+
+  it.each([
+    { kind: 'missing-file', transfers: 1 },
+    { kind: 'worker', transfers: 2 },
+  ] as const)(
+    'is not fetched again by later commands while it stays selected ($kind)',
+    async ({ kind, transfers }) => {
+      mocks.openLargeAudioTrack.mockRejectedValue(await startupFailure(kind));
+      const refreshNeeded = vi.fn();
+      const conn = guestSetup();
+      setState('files.current', null);
+      bus.on('app:lazy-feature-load-failed', refreshNeeded);
+      for (let sessionId = 3; sessionId < 3 + transfers; sessionId++) {
+        await receiveFile(conn, sessionId);
+        // The one request for a fresh transfer goes out after its delay.
+        await advance(2_000);
+      }
+      expect(mocks.openLargeAudioTrack).toHaveBeenCalledTimes(transfers);
+      vi.mocked(conn.send).mockClear();
+      for (let time = 1; time <= 5; time++) {
+        await handleData({ type: MSG.PLAY, queueItemId: QUEUE_ITEM_ID, time }, conn);
+        await advance(20_000);
+      }
+      expect(requestsTo(conn)).toEqual([]);
+      // The file itself is not blamed, neither to the host nor in the chat.
+      expect(mocks.sendToHost).not.toHaveBeenCalled();
+      expect(mocks.announceSystemMessageLocally).not.toHaveBeenCalled();
+
+      // The room moves on and returns: one more transfer, and the same answer.
+      await handleData(fileHeader(MSG.FILE_PREPARE, B, 10), conn);
+      expect(isFailed()).toBe(false);
+      mocks.showToast.mockClear();
+      await receiveFile(conn, 11);
+      expect(mocks.openLargeAudioTrack).toHaveBeenCalledTimes(transfers + 1);
+      expect(isFailed()).toBe(true);
+      if (kind === 'missing-file') expect(refreshNeeded).toHaveBeenCalledTimes(2);
+      else expect(mocks.showToast).toHaveBeenLastCalledWith(t('error.audio_engine_prepare'));
+      expect(mocks.sendToHost).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    { kind: 'missing-file', requests: 0 },
+    { kind: 'worker', requests: 1 },
+  ] as const)(
+    'is given up the same way when the guest still held the file ($kind)',
+    async ({ kind, requests }) => {
+      mocks.openLargeAudioTrack.mockRejectedValue(await startupFailure(kind));
+      const refreshNeeded = vi.fn();
+      const conn = guestSetup();
+      bus.on('app:lazy-feature-load-failed', refreshNeeded);
+      const held = longFile();
+      setState('files.current', {
+        queueItemId: QUEUE_ITEM_ID,
+        indexHint: 0,
+        name: 'large.mp3',
+        sessionId: 1,
+        blob: held,
+        mime: 'audio/mpeg',
+        size: held.size,
+      });
+      const again = { ...fileHeader(), size: held.size };
+      await handleData(again, conn);
+      await advance(2_000);
+      expect(mocks.openLargeAudioTrack).toHaveBeenCalledOnce();
+      expect(requestsTo(conn)).toHaveLength(requests);
+      expect(isFailed()).toBe(requests === 0);
+      if (requests === 1) {
+        await receiveFile(conn, 4);
+        expect(isFailed()).toBe(true);
+      }
+      if (kind === 'missing-file') expect(refreshNeeded).toHaveBeenCalledOnce();
+      else expect(mocks.showToast).toHaveBeenLastCalledWith(t('error.audio_engine_prepare'));
+      vi.mocked(conn.send).mockClear();
+      await handleData({ type: MSG.PLAY, queueItemId: QUEUE_ITEM_ID, time: 1 }, conn);
+      await advance(20_000);
+      expect(requestsTo(conn)).toEqual([]);
+      expect(mocks.announceSystemMessageLocally).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -3,7 +3,8 @@
   "files": [
     "types/developer-api.generated.d.ts",
     "pro-room-generation.ts",
-    "service-maintenance.ts"
+    "service-maintenance.ts",
+    "worker-log.ts"
   ],
   "include": [
     "developer-api-catalog.ts",

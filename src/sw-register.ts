@@ -22,6 +22,7 @@ import {
   isStandardRoomRole,
   subscribeRoomAuthorityLifecycle,
 } from './rooms/authority.ts';
+import { getReloadRoomCost } from './rooms/reload-room-cost.ts';
 import {
   APP_BUILD_FLOOR_CHECK_MIN_INTERVAL_MS,
   APP_BUILD_FLOOR_READ_TIMEOUT_MS,
@@ -72,6 +73,12 @@ interface ReloadScheduled {
   readonly phase: 'reload-scheduled';
   readonly reload: object;
   readonly prompt: PromptPhase | null;
+  /**
+   * An Apply's reload shows its screen while the worker it activated still
+   * waits for the old one to finish (a font download on a slow network, 10 to
+   * 30 s): the controller change calls this, and the reload then leaves.
+   */
+  readonly activated?: (() => void) | undefined;
 }
 
 /**
@@ -257,13 +264,18 @@ function recordForcedApply(floor: number): void {
  * Ask the navigation owner for the update reload. `onRecovered` runs at most
  * once, if this document stays (the reload never committed, or another
  * navigation held the page). `confirmed`: the controller already changed, so
- * the markers record it. Only a forced Apply without a waiting worker reloads
- * before any controller change; it recorded its request instead. `returnCode`:
- * the room a forced update latched, else the room this page is in.
+ * the markers record it. An Apply asks before any controller change; it
+ * recorded its request instead. `returnCode`: the room a forced update
+ * latched, else the room this page is in. `prepare`: what the reload waits for
+ * under its screen, for the owner's prepare window at most.
  */
 function reloadForServiceWorkerUpdate(
   onRecovered: () => void,
-  options: { confirmed: boolean; returnCode: string | null },
+  options: {
+    confirmed: boolean;
+    returnCode: string | null;
+    prepare?: ((signal: AbortSignal) => Promise<void>) | undefined;
+  },
 ): void {
   if (options.confirmed) markControllerConfirmed();
 
@@ -272,7 +284,8 @@ function reloadForServiceWorkerUpdate(
     message,
     // setup's join error reads the room after the reload, as for a reconnect.
     reconnect: true,
-    fallback: () => scheduleDocumentReload(message, onRecovered),
+    fallback: () => scheduleDocumentReload(message, onRecovered, options.prepare),
+    prepare: options.prepare,
     onRecovered,
   });
 }
@@ -369,15 +382,13 @@ function waitForQuietPageLoad(): Promise<void> {
 /**
  * Owner decision (2026-10-17): every update is offered with the same dialog,
  * rooms and the demo included, and nothing promises that a browser reload
- * applies it. In a room the text says what applying costs: a standard-room
- * host's room closes (its code ends with the page even before Start), and
- * anyone else in a room has to enter it again.
+ * applies it. In a room the text says what applying costs
+ * (rooms/reload-room-cost.ts).
  */
 function updateDialogMessageKey(): I18nKey {
-  if (isStandardRoomRole('host')) return 'dialog.sw_update_room_host_msg';
-  if (getState('setup.sessionStarted') || getRoomContext().roomId !== null) {
-    return 'dialog.sw_update_room_guest_msg';
-  }
+  const cost = getReloadRoomCost();
+  if (cost === 'reopen') return 'dialog.sw_update_room_host_msg';
+  if (cost === 'rejoin') return 'dialog.sw_update_room_guest_msg';
   return 'dialog.sw_update_apply_msg';
 }
 
@@ -768,13 +779,21 @@ export function registerServiceWorker(): void {
     };
 
     /**
-     * The update reload. `confirmed` is false only for a forced Apply without
-     * a waiting worker, which reloads before any controller change.
+     * The update reload. `confirmed` is false for an Apply, which asks before
+     * any controller change; `apply` is then its wait for that change.
      */
-    const scheduleControllerAlignedReload = (confirmed = true) => {
+    const scheduleControllerAlignedReload = (
+      confirmed = true,
+      apply?: { activated: () => void; prepare: (signal: AbortSignal) => Promise<void> },
+    ) => {
       if (isReloadScheduled()) return;
       const reload = {};
-      activationState = { phase: 'reload-scheduled', reload, prompt: null };
+      activationState = {
+        phase: 'reload-scheduled',
+        reload,
+        prompt: null,
+        activated: apply?.activated,
+      };
       reloadForServiceWorkerUpdate(
         () => {
           // A late recovery from an abandoned predecessor must never release a
@@ -801,8 +820,46 @@ export function registerServiceWorker(): void {
           }
           afterForcedReloadRecovered();
         },
-        { confirmed, returnCode: forced?.returnCode ?? null },
+        {
+          confirmed,
+          returnCode: forced?.returnCode ?? null,
+          prepare: apply?.prepare,
+        },
       );
+    };
+
+    /**
+     * Apply: activate the worker and show the reset screen at once. The reload
+     * leaves when the worker takes control, or at the end of the owner's
+     * prepare window: navigation is network-first, and the next document
+     * absorbs the late activation (P3-10 A). While another navigation holds
+     * the page, the reload waits for the controller change instead (P3-8 A).
+     */
+    const applyWaitingWorker = (worker: ServiceWorker): void => {
+      markActivationRequested();
+      activateWaitingWorker(worker);
+      if (isSessionResetPending()) {
+        setPromptPhase('awaiting-local-controller');
+        return;
+      }
+      let left = false;
+      let resolveActivation = (): void => undefined;
+      const activation = new Promise<void>((resolve) => {
+        resolveActivation = resolve;
+      });
+      scheduleControllerAlignedReload(false, {
+        activated: () => {
+          // After the reload left, the next document takes the activation.
+          if (!left) markControllerConfirmed();
+          resolveActivation();
+        },
+        prepare: (signal) => {
+          signal.addEventListener('abort', () => {
+            left = true;
+          });
+          return activation;
+        },
+      });
     };
 
     /**
@@ -1078,7 +1135,13 @@ export function registerServiceWorker(): void {
         // upgrades legitimately time out. Active-room notifications remain
         // generation-gated so two wrapper objects for one controller generation
         // cannot produce duplicate update toasts.
-        if (isReloadScheduled()) {
+        if (typeof activationState === 'object' && activationState.activated) {
+          // The Apply's own activation, or another that overtook it: its
+          // reload is on screen and leaves now.
+          controllerChangesWithReservedAction.add(controller);
+          activationState.activated();
+          activationState = { ...activationState, activated: undefined };
+        } else if (isReloadScheduled()) {
           // Record the newest exact controller synchronously. Recovery must
           // not depend on an old/mixed worker's generation timeout before it
           // can reserve the successor reload and pagehide boundary.
@@ -1173,8 +1236,8 @@ export function registerServiceWorker(): void {
             return;
           }
 
-          const lastUpdate = Number(readSessionMarker(SW_UPDATE_KEY) || '0');
-          if (Date.now() - lastUpdate < SW_COOLDOWN_MS) {
+          const sinceLastUpdate = Date.now() - Number(readSessionMarker(SW_UPDATE_KEY) || '0');
+          if (sinceLastUpdate >= 0 && sinceLastUpdate < SW_COOLDOWN_MS) {
             log.debug('[SW] Update found during cooldown. Silently activating');
             await activateWhenQuiet();
             return;
@@ -1388,9 +1451,8 @@ export function registerServiceWorker(): void {
 
           if (result?.action === 'ok' && replacement) {
             handledWaitingWorker = replacement;
-            setPromptPhase('awaiting-local-controller');
-            markActivationRequested();
-            activateWaitingWorker(replacement);
+            setPromptPhase('passive');
+            applyWaitingWorker(replacement);
             return;
           }
 
@@ -1433,9 +1495,6 @@ export function registerServiceWorker(): void {
 
         if (result?.action === 'ok') {
           if (isReloadScheduled()) return;
-          activationState = 'awaiting-local-controller';
-          markActivationRequested();
-
           if (
             controllerChangedWhilePrompting ||
             navigator.serviceWorker.controller !== pageController
@@ -1444,7 +1503,7 @@ export function registerServiceWorker(): void {
             return;
           }
 
-          activateWaitingWorker(worker);
+          applyWaitingWorker(worker);
           return;
         }
 
@@ -1490,7 +1549,12 @@ export function registerServiceWorker(): void {
       // While a reload is scheduled the reset surface keeps the page inert, so
       // the logo cannot ask then; that check is defensive.
       claimForHardReset = (quiet) => {
-        if (activationState === 'awaiting-local-controller') return 'apply-in-flight';
+        if (
+          activationState === 'awaiting-local-controller' ||
+          (typeof activationState === 'object' && activationState.activated)
+        ) {
+          return 'apply-in-flight';
+        }
         const worker = reg.waiting;
         if (isReloadScheduled() || !worker || worker.state !== 'installed' || !quiet) {
           return 'none';
@@ -1569,7 +1633,7 @@ export function registerServiceWorker(): void {
         },
       };
 
-      // Check for updates periodically (every 60 minutes, the check lease interval).
+      // Check for updates periodically (every 60 minutes, once for all tabs through the check lease).
       setManagedTimer(
         'sw-update-check',
         () => {

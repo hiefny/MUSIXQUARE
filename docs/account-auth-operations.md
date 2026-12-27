@@ -92,13 +92,19 @@ The three additive tables are `mxqr_translation_suggestions`,
 
 Public lists show pending/approved suggestions and the account's current
 nickname, or `Contributor` when no nickname is set. They never return the
-internal account ID, email, session digest or vote-owner list. Rejected and
+internal account ID, email, session digest or vote-owner list. A rejected
+suggestion is listed only for its signed-in author, marked Declined. Rejected and
 withdrawn suggestions remain available to administrators until account deletion.
 The reason field accepts up to 4,000 characters; translation fields retain the
 shared 32,768-character limit. Account mutations require the existing session
 cookie, exact expected account scope, same-origin request and account CSRF
 header. Submission and vote/withdrawal admission use the existing atomic
-service-control rate limiter and fail closed when it is unavailable.
+service-control rate limiter and fail closed when it is unavailable. One account
+may have 200 suggestions waiting for review; a further one is refused with
+`SUGGESTION_LIMIT` until some are reviewed. A withdrawn suggestion still counts
+for 24 hours after it was sent. The limit is part of the insert itself, so
+parallel requests cannot pass it, and a retry of an accepted request still
+returns its receipt.
 
 The editor persists each draft revision before submitting. Retrying the same
 saved revision under the same account, including after a reload or in another
@@ -124,7 +130,11 @@ the additive tables: older compatible App code ignores them. Roll forward or
 restore the provider database when schema/data recovery is required; do not
 drop contributions as a routine Worker rollback.
 
-One account has at most one vote on each suggestion. Counter triggers also
+One account has at most one vote on each suggestion. A suggestion whose baseline
+no longer matches the deployed catalog, an applied one included, takes no new
+vote: the request is refused with `SUGGESTION_CLOSED`. Its votes stay, and an
+account can take its own back. Ordered by recommendations, the public list puts
+such suggestions after those that can still be approved. Counter triggers also
 remove its votes from other contributors' totals on account deletion. Foreign
 keys cascade account deletion to the account's suggestions and votes, and then
 to each deleted suggestion's review history. A deletion-in-progress fence blocks
@@ -240,7 +250,10 @@ It exists for exact localhost/staging OAuth clients only; it must still end in
 ## 4. Data lifecycle and account deletion
 
 The OAuth flow cookie and consumed-state digest expire after about ten minutes.
-Installed/mobile same-context login keeps the exact return route in
+Login opens in a popup in every context, an installed app included. Only when the
+popup cannot open and no room is active does the account dialog continue in the
+same tab; in a room it reports the failure and leaves the room as it is. That
+same-context login keeps the exact return route in
 `sessionStorage` for that same ten-minute window. Because an installed PWA may
 be closed while Google owns its navigation context and later relaunch at the
 manifest `/` start URL, the app also keeps one `localStorage` recovery hint
@@ -250,8 +263,9 @@ same-tab takeover proof, and it contains no OAuth token, PRO PIN, claim, or
 session secret. Setup consumes it once; explicit session leave, abandoned
 anchor navigation, corruption, and expiry remove it. Only the live
 `sessionStorage` marker that captured an already-active PRO presence may use
-the existing same-context reclaim path. A pre-entry route hint or relaunched
-PWA still receives the normal active-tab confirmation.
+the existing same-context reclaim path. Since an active room no longer starts a
+same-context login, new markers do not carry that permission. A pre-entry route
+hint or relaunched PWA still receives the normal active-tab confirmation.
 
 Each account session has a fixed maximum lifetime of 30 days from creation, and
 one account retains at most 128 browser sessions; issuing another session
@@ -372,7 +386,11 @@ A cleanup failure before the disable/session-revocation transaction returns
 retried by the user. A failure after that transaction returns
 `202 { ok:true, pending:true }`; the account remains disabled and cannot log in,
 attach, or create new authority while an immediate continuation and the
-one-minute cron retry the exact remaining edges. A D1 error during these steps
+one-minute cron retry the exact remaining edges. An attempt that leaves work
+behind logs `[Account deletion] jobs remain unfinished` with counts only:
+`overdueAccounts` is the number of accounts that were disabled a day ago or
+longer and are still queued. `[PRO account authority] purge stopped` names the
+step at which a room purge stopped. A D1 error during these steps
 does not prove which side of the transaction the account is on, so the request
 reads the account back: it withdraws its `mxqr_account_deletions` job in one
 statement only while the account is still active, and answers `202` when the
@@ -429,7 +447,8 @@ delegated authority, PIN, and owner-recovery credential. The deleted owner's
 credential cannot recover the room; an operator must complete an ownership
 transfer to activate it for a new owner. From the Phase 2 app batch the
 transfer link asks the new owner for no PIN and the room starts without an
-entry password, which the new owner can turn on in room settings
+entry password, which the new owner can turn on in room settings; one dialog
+after the transfer says so
 ([report](design/phase2-navigation-ui-shells-2026-10-23.md#pro-소유권-이전-시-입장-암호-끄기)). Account deletion does not decommission
 the room or delete its retained playlist data. Use the PRO room decommission
 action when the room itself and its retained playlist data should be destroyed.

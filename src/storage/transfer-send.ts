@@ -16,6 +16,8 @@ import {
   isBulkTransferWritablePeer,
 } from './chunk-pump.ts';
 import type { ConnectedPeer, DataConnection, AnyProtocolMsg } from '../types/index.ts';
+import { t } from '../i18n/index.ts';
+import { showToast } from '../ui/toast.ts';
 import { isExternalOwner } from '../player/ownership.ts';
 import {
   freezeFileDeliveryMode,
@@ -150,17 +152,27 @@ export function completeHeldFileTransfer(
   });
 }
 
+/** Whether this receiver already got or holds this exact file. */
+export function isFileHeldByPeer(
+  conn: DataConnection,
+  queueItemId: string,
+  sessionId: number,
+): boolean {
+  const owner = _peerTransferOwners.get(conn.peer);
+  return owner?.status === 'complete' && isExactPeerTransfer(owner, conn, queueItemId, sessionId);
+}
+
+/** This receiver asks for the file, so it no longer holds the one it reported. */
+export function forgetHeldFile(conn: DataConnection, queueItemId: string, sessionId: number): void {
+  if (isFileHeldByPeer(conn, queueItemId, sessionId)) _peerTransferOwners.delete(conn.peer);
+}
+
 /** Whether every connected receiver already got or holds this exact file. */
 export function isFileHeldByEveryPeer(queueItemId: string, sessionId: number): boolean {
-  return getState('network.connectedPeers').every((peer) => {
-    const owner = peer.conn && _peerTransferOwners.get(peer.id);
-    return (
-      peer.status !== 'connected' ||
-      (!!owner &&
-        owner.status === 'complete' &&
-        isExactPeerTransfer(owner, peer.conn!, queueItemId, sessionId))
-    );
-  });
+  return getState('network.connectedPeers').every(
+    ({ conn, status }) =>
+      status !== 'connected' || (!!conn && isFileHeldByPeer(conn, queueItemId, sessionId)),
+  );
 }
 
 function releasePeerTransfer(peerId: string, owner: PeerTransferOwner): void {
@@ -219,6 +231,28 @@ export async function resumeMissedFileTransfer(
     purpose: 'bootstrap',
     isSourceCurrent: () => getState('files.current') === resident && !isExternalOwner(),
   });
+}
+
+/** Files whose lost source the host has heard about. */
+const _reportedUnreadableFiles = new WeakSet<Blob>();
+
+/**
+ * A file that was deleted, moved, changed or unplugged rejects every read. The
+ * host goes on playing its decoded copy, so it hears once per file that the
+ * participants cannot get it.
+ */
+export function reportUnreadableFile(queueItemId: string): void {
+  const resident = getState('files.current');
+  if (
+    !resident ||
+    resident.queueItemId !== queueItemId ||
+    getState('playlist.currentQueueItemId') !== queueItemId ||
+    isExternalOwner() ||
+    _reportedUnreadableFiles.has(resident.blob)
+  )
+    return;
+  _reportedUnreadableFiles.add(resident.blob);
+  showToast(t('transfer.source_unreadable'));
 }
 
 // Every lane holds its next send above BULK_LOCAL_BUFFER_LIMIT_BYTES. A broadcast
@@ -633,6 +667,11 @@ export async function broadcastFile(
         }
       },
     });
+  } catch (error) {
+    // The pump rejects only when a read of the file failed.
+    if (!scope.aborted && getState('files.current')?.blob === file)
+      reportUnreadableFile(queueItemId);
+    throw error;
   } finally {
     if (_startingBroadcast === starting) _startingBroadcast = null;
     // Owners which did not reach FILE_END must not block an explicit retry.
@@ -808,7 +847,12 @@ export async function unicastFile(
         if (!canContinue()) return;
         if (!hasTransferCapacity(conn, BULK_LOCAL_BUFFER_LIMIT_BYTES, end - start)) continue;
         if (!chunkBuf) {
-          chunkBuf = await file.slice(start, end).arrayBuffer();
+          try {
+            chunkBuf = await file.slice(start, end).arrayBuffer();
+          } catch (error) {
+            if (canContinue()) reportUnreadableFile(queueItemId);
+            throw error;
+          }
           // Credit/local capacity can change during the read. Hold only this
           // one slice and reacquire before sending, including on resume.
           continue;

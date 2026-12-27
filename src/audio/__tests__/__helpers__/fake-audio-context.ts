@@ -63,12 +63,15 @@ interface ParamEvent {
 function createParam(context: FakeAudioContext, initial: number): FakeParam {
   const events: ParamEvent[] = [];
   let intrinsic = initial;
+  // Like the native value slot: a cancelled ramp keeps its value until the clock moves on.
+  let held: { value: number; time: number } | null = null;
   const insert = (event: ParamEvent) => {
     const index = events.findIndex((other) => other.time > event.time);
     events.splice(index === -1 ? events.length : index, 0, event);
   };
   const param: FakeParam = {
     get value() {
+      if (held?.time === context.currentTime) return held.value;
       let value = intrinsic;
       let time = Number.NEGATIVE_INFINITY;
       for (const event of events) {
@@ -90,11 +93,13 @@ function createParam(context: FakeAudioContext, initial: number): FakeParam {
       param.setValueAtTime(value, context.currentTime);
     },
     cancelScheduledValues(time) {
+      held = { value: param.value, time: context.currentTime };
       for (let index = events.length - 1; index >= 0; index--) {
         if (events[index]!.time >= time) events.splice(index, 1);
       }
     },
     setValueAtTime(value, time) {
+      if (time <= context.currentTime) held = null;
       insert({ ramp: false, value, time });
       context.trace.push({ op: 'set', param, value, time });
     },

@@ -20,7 +20,7 @@ function ascii(bytes: Uint8Array, start: number, length: number): string {
   return String.fromCharCode(...bytes.subarray(start, start + length));
 }
 
-function readFrameGeometry(bytes: Uint8Array, offset: number): FrameGeometry | null {
+export function readMp3FrameGeometry(bytes: Uint8Array, offset: number): FrameGeometry | null {
   if (bytes[offset] !== 255 || (bytes[offset + 1] & 0xe0) !== 0xe0) return null;
   const version = (bytes[offset + 1] >> 3) & 3;
   const layer = (bytes[offset + 1] >> 1) & 3;
@@ -100,7 +100,7 @@ export async function readMp3GaplessTrim(blob: Blob): Promise<Mp3GaplessTrim> {
     await blob.slice(audioStart, audioStart + HEADER_WINDOW_BYTES).arrayBuffer(),
   );
   for (let offset = 0; offset + 4 <= bytes.length; offset++) {
-    const geometry = readFrameGeometry(bytes, offset);
+    const geometry = readMp3FrameGeometry(bytes, offset);
     if (!geometry) continue;
     const end = offset + geometry.length;
     if (end > bytes.length) return EMPTY_TRIM;

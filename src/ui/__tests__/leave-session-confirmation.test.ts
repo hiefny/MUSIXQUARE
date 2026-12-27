@@ -83,6 +83,7 @@ describe('the leave-session confirmation', () => {
       name: 'track.mp3',
       size: 1,
       phase,
+      targetSlot: null,
     });
     let notify = (): void => undefined;
     const queue = {

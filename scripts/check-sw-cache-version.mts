@@ -7,6 +7,10 @@
  * follow in its own commit. Back-end, documentation, and test-only commits do
  * not require a PWA cache migration.
  *
+ * A merge that takes its version over from a merged parent is not a bump of its
+ * own: that version covers what the parent contained, so everything the merge
+ * adds to that parent still needs one.
+ *
  * Back-end files outside the runtime trees still count when browser code
  * imports them: a Worker module that src/ or browser/ imports (for example a
  * shared timing or contract module under cloudflare/) is compiled into the App
@@ -18,16 +22,12 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { isDeepStrictEqual } from 'node:util';
 import ts from 'typescript';
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const defaultRepoRoot = path.resolve(scriptDirectory, '..');
 const serviceWorkerPath = 'scripts/service-worker-asset.ts';
 const legacyServiceWorkerPath = 'public/service-worker.js';
-const packageJsonPath = 'package.json';
-const previousBuildCommand = 'vite build';
-const staticHeaderBuildCommand = 'vite build && node scripts/materialize-app-static-headers.mts';
 
 interface GuardOptions {
   repoRoot: string;
@@ -35,6 +35,7 @@ interface GuardOptions {
 }
 
 interface CacheVersionBump {
+  /** The commit whose tree the version covers: the bump, or the merged parent it came from. */
   commit: string;
   version: string;
   previousVersion: string | null;
@@ -192,12 +193,10 @@ function isPublicWorkshopPath(filePath: string): boolean {
   );
 }
 
-function isRuntimeAppPath(rawPath: string): boolean {
+export function isRuntimeAppPath(rawPath: string): boolean {
   const filePath = normalizePath(rawPath);
 
   if (filePath.startsWith('src/')) return !isTestOnlySourcePath(filePath);
-  // Retired local promo studies were never emitted into the hosted App bundle.
-  if (filePath.startsWith('browser/auxiliary-runtime/promo/')) return false;
   if (filePath.startsWith('browser/')) return !isTestOnlySourcePath(filePath);
   if (filePath.startsWith('css/')) return true;
   if (filePath.startsWith('fonts/noto/')) return true;
@@ -209,13 +208,15 @@ function isRuntimeAppPath(rawPath: string): boolean {
   return new Set([
     'index.html',
     // vite.config.ts build helpers whose values reach the emitted App: the
-    // JavaScript and CSS browser targets, the locale recovery assets and the
-    // computed hover and press colours of the button faces. The
-    // config's dev-server, chunk-warning, and auxiliary-asset helpers are not
-    // listed, matching the App release paths in release-deployment-state.
+    // JavaScript and CSS browser targets, the locale recovery assets, the
+    // computed hover and press colours of the button faces and the
+    // screensaver page with its script. The config's dev-server and
+    // chunk-warning helpers are not listed, matching the App release paths in
+    // release-deployment-state.
     'scripts/browser-target.ts',
     'scripts/locale-recovery-assets.ts',
     'scripts/button-colors.mts',
+    'scripts/auxiliary-browser-assets.ts',
     'scripts/classic-runtime-assets.ts',
     'scripts/translation-catalog.ts',
     'scripts/translation-catalog-assets.ts',
@@ -251,7 +252,6 @@ function isBundledSourceRoot(filePath: string): boolean {
   if (!isScriptModule(filePath) && !filePath.endsWith('.html')) return false;
   if (isTestOnlySourcePath(filePath)) return false;
   if (filePath.startsWith('src/')) return true;
-  if (filePath.startsWith('browser/auxiliary-runtime/promo/')) return false;
   if (filePath.startsWith('browser/')) return true;
   return isPublicWorkshopPath(filePath);
 }
@@ -427,13 +427,16 @@ function findLatestVersionBump(repoRoot: string, headCommit: string): CacheVersi
     const currentVersion = readVersionAt(repoRoot, commit, { allowMissing: true });
     if (currentVersion === null) continue;
 
-    const parent = git(repoRoot, ['rev-parse', '--verify', `${commit}^`], {
-      allowFailure: true,
-    });
+    const [parent, ...mergedParents] = git(repoRoot, ['show', '-s', '--format=%P', commit])
+      .split(' ')
+      .filter(Boolean);
     const previousVersion = parent ? readVersionAt(repoRoot, parent, { allowMissing: true }) : null;
 
     if (currentVersion !== previousVersion) {
-      return { commit, version: currentVersion, previousVersion };
+      const versionSource = mergedParents.find(
+        (merged) => readVersionAt(repoRoot, merged, { allowMissing: true }) === currentVersion,
+      );
+      return { commit: versionSource ?? commit, version: currentVersion, previousVersion };
     }
   }
 
@@ -462,44 +465,6 @@ function changedPathsSince(repoRoot: string, fromCommit: string, toCommit: strin
   return output.split('\0').filter(Boolean);
 }
 
-function readJsonAt(repoRoot: string, revision: string, filePath: string): unknown {
-  const source = git(repoRoot, ['show', `${revision}:${filePath}`]);
-  try {
-    return JSON.parse(source);
-  } catch (error) {
-    throw new GuardError(`${filePath} at ${revision} is not valid JSON: ${errorMessage(error)}`);
-  }
-}
-
-function isStaticHeaderBuildPolicyOnlyPackageChange(
-  repoRoot: string,
-  fromCommit: string,
-  toCommit: string,
-): boolean {
-  const before = readJsonAt(repoRoot, fromCommit, packageJsonPath);
-  const after = readJsonAt(repoRoot, toCommit, packageJsonPath);
-  if (!isRecord(before) || !isRecord(after)) return false;
-  const beforeScripts = before.scripts;
-  const afterScripts = after.scripts;
-  if (
-    !isRecord(beforeScripts) ||
-    !isRecord(afterScripts) ||
-    beforeScripts.build !== previousBuildCommand ||
-    afterScripts.build !== staticHeaderBuildCommand
-  ) {
-    return false;
-  }
-
-  // Compare parsed manifests so formatting and key order are irrelevant, but
-  // fail closed when any dependency, metadata, or other script changed beside
-  // the one explicitly reviewed build-artifact policy transition.
-  const normalizedAfter = structuredClone(after);
-  const normalizedScripts = normalizedAfter.scripts;
-  if (!isRecord(normalizedScripts)) return false;
-  normalizedScripts.build = previousBuildCommand;
-  return isDeepStrictEqual(before, normalizedAfter);
-}
-
 function inspect({ repoRoot, head }: GuardOptions): InspectionResult {
   const isShallow = git(repoRoot, ['rev-parse', '--is-shallow-repository']);
   if (isShallow !== 'false') {
@@ -523,9 +488,6 @@ function inspect({ repoRoot, head }: GuardOptions): InspectionResult {
     );
   }
   const changedPaths = changedPathsSince(repoRoot, latestBump.commit, headCommit);
-  const allowStaticHeaderBuildPolicy =
-    changedPaths.includes(packageJsonPath) &&
-    isStaticHeaderBuildPolicyOnlyPackageChange(repoRoot, latestBump.commit, headCommit);
   // A file the bundle compiled in at either end of the range changed the
   // cached assets, or stopped being one of them.
   const bundledSupportPaths = changedPaths.some((filePath) => !isRuntimeAppPath(filePath))
@@ -535,9 +497,7 @@ function inspect({ repoRoot, head }: GuardOptions): InspectionResult {
       ])
     : new Set<string>();
   const runtimePaths = changedPaths.filter(
-    (filePath) =>
-      !(filePath === packageJsonPath && allowStaticHeaderBuildPolicy) &&
-      (isRuntimeAppPath(filePath) || bundledSupportPaths.has(filePath)),
+    (filePath) => isRuntimeAppPath(filePath) || bundledSupportPaths.has(filePath),
   );
 
   if (headVersion !== latestBump.version) {

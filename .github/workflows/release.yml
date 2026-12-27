@@ -1616,6 +1616,9 @@ jobs:
         shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # What the deploy steps recorded: where they saw this release live, an
+          # older answer of the deployments list is read again, not trusted.
+          MXQR_DEPLOYMENT_RECORDS: release-artifacts/deployments
         run: |
           service_control_forward_floor="$(
             node scripts/release-deployment-state.mts \

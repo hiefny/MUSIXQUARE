@@ -91,6 +91,21 @@ describe('control tool npm package', () => {
     expect(start('--help').stdout.split('MUSIXQUARE control')).toHaveLength(2);
   });
 
+  it('names each command as a person can type it, with the version that runs', () => {
+    const bin = join(output, 'bin/musixquare.mjs');
+    const { MXQR_ROOM: _room, MXQR_API_KEY: _key, ...env } = process.env;
+    const start = (...args: string[]) =>
+      spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', timeout: 10_000, env });
+    // The package README knows only this form: npx puts no command of its own on the PATH.
+    const run = `npx musixquare@${manifest.version}`;
+    const help = start('--help').stdout;
+    for (const command of ['browser --headed', 'install-browser [--headed]', 'playback get'])
+      expect(help).toContain(`\n  ${run} ${command}\n`);
+    expect(help).not.toMatch(/^ *musixquare /mu);
+    expect(start('mcp').stderr).toContain(`run "${run} mcp --browser" instead.`);
+    expect(readFileSync(bin, 'utf8')).toContain(JSON.stringify(run));
+  });
+
   it('publishes an independent version, the exact locked Playwright and no scripts', () => {
     const published = JSON.parse(readFileSync(join(output, 'package.json'), 'utf8')) as Record<
       string,

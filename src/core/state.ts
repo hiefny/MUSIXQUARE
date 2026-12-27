@@ -84,6 +84,7 @@ function createInitialState(): StateTree {
       pausedAt: 0,
       isSeeking: false,
       isFirstTrackLoad: true,
+      hasPlayed: false,
       currentTrackMeta: null,
       // Consecutive decode failures for the named queue occurrence. A
       // same-occurrence recovery keeps the first strike; a new occurrence
@@ -155,6 +156,7 @@ function createInitialState(): StateTree {
 
     demo: {
       active: false,
+      hostActive: false,
       loading: false,
       currentTrackIndex: -1,
       reverbOn: false,
@@ -201,11 +203,13 @@ function createInitialState(): StateTree {
       chatFrozen: false,
       slowmodeSeconds: 0,
       filterEnabled: false,
+      hostTakesSettingsEdits: false,
       signalingHealth: {
         status: 'healthy',
         attempt: 0,
         maxAttempts: 5,
       },
+      proRoomMaintenance: false,
     },
 
     playlist: {
@@ -239,6 +243,7 @@ function createInitialState(): StateTree {
 
     systemAudio: {
       isReceiving: false,
+      isLocallyPaused: false,
     },
 
     playback: {
@@ -251,6 +256,8 @@ function createInitialState(): StateTree {
       pendingPlayTimeMonotonicSetAt: null,
       pendingRecoveryTarget: null,
       failedTrackKeys: new Set<string>(),
+      retriedTrackKeys: new Set<string>(),
+      refusedFormatKeys: new Set<string>(),
     },
   };
 }

@@ -1,4 +1,48 @@
-import type { ProRoomAdministrator } from './contracts.ts';
+import type {
+  ProRoomAdministrator,
+  ProRoomPresenceParticipant,
+  ProRoomViewerSnapshot,
+} from './contracts.ts';
+
+type ProRoomOwnIdentity = Pick<ProRoomViewerSnapshot, 'memberId' | 'isAuthenticated' | 'role'>;
+
+/**
+ * What to tell this device about its administrator rights when one confirmed
+ * identity follows another in the same room. Rights that belong to an account
+ * come and go with a sign-in, a sign-out or an expired check, which is no
+ * decision about the person. Rights of a device without an account end for good
+ * when it signs in or its presence runs out.
+ */
+export function ownAdministratorChange(
+  previous: ProRoomOwnIdentity,
+  next: ProRoomOwnIdentity,
+): 'granted' | 'revoked' | null {
+  if (previous.role === next.role || previous.role === 'owner' || next.role === 'owner') {
+    return null;
+  }
+  const samePerson = previous.memberId === next.memberId;
+  if (next.role === 'controller') return samePerson ? 'granted' : null;
+  return samePerson || !previous.isAuthenticated ? 'revoked' : null;
+}
+
+/** The new name of a device whose sign-in ended its rights as an administrator. */
+export function administratorEndedByLogin(
+  previous: readonly ProRoomPresenceParticipant[],
+  next: readonly ProRoomPresenceParticipant[],
+): string | null {
+  const ended = next.find(
+    (device) =>
+      device.isAuthenticated &&
+      device.role === 'member' &&
+      previous.some(
+        (before) =>
+          before.participantId === device.participantId &&
+          before.role === 'controller' &&
+          !before.isAuthenticated,
+      ),
+  );
+  return ended?.displayName ?? null;
+}
 
 export function cloneProRoomAdministrators(
   administrators: readonly ProRoomAdministrator[],

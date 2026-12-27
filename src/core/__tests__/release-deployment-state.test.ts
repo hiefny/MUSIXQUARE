@@ -706,13 +706,11 @@ describe('release deployment rollback state', () => {
     expect(diffCall).toContain(':(exclude)src/**/*.test.tsx');
   });
 
-  it('excludes retired promo inputs while preserving real and adjacent browser runtime paths', () => {
+  it('counts every browser runtime path but no repository tooling as an App change', () => {
     const repository = createDirectory();
     const git = (args: string[]): string =>
       execFileSync('git', ['-C', repository, ...args], { encoding: 'utf8', stdio: 'pipe' }).trim();
-    const promo = 'browser/auxiliary-runtime/promo/logo-animation.ts';
     const tooling = [
-      'scripts/auxiliary-browser-assets.ts',
       'tsconfig.auxiliary-browser.json',
       'tsconfig.auxiliary-browser-remote.json',
       '.workshop/promo/render.ts',
@@ -720,23 +718,24 @@ describe('release deployment rollback state', () => {
     const runtime = [
       'browser/classic-runtime/wordmark-anim.ts',
       'browser/service-worker.ts',
+      'browser/auxiliary-runtime/screensaver.ts',
+      'browser/auxiliary-runtime/promo/entry.ts',
       'browser/auxiliary-runtime/promo-next/entry.ts',
       'browser/auxiliary-runtime/promo-next.ts',
     ];
     git(['init', '--quiet']);
     git(['config', 'user.email', 'release-test@musixquare.invalid']);
     git(['config', 'user.name', 'MUSIXQUARE Release Test']);
-    for (const file of [promo, ...tooling, ...runtime]) {
+    for (const file of [...tooling, ...runtime]) {
       mkdirSync(dirname(resolve(repository, file)), { recursive: true });
       writeFileSync(resolve(repository, file), 'baseline\n');
     }
     git(['add', '.']);
     git(['-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'baseline']);
     const baseline = git(['rev-parse', 'HEAD']);
-    rmSync(resolve(repository, promo));
-    for (const file of tooling) writeFileSync(resolve(repository, file), 'retired promo\n');
+    for (const file of tooling) writeFileSync(resolve(repository, file), 'changed tooling\n');
     git(['add', '.']);
-    git(['-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'retire promo']);
+    git(['-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'change tooling']);
     expect(
       changedRuntimePaths(baseline, git(['rev-parse', 'HEAD']), runtimePathsForWorker('app'), {
         runner: git,
@@ -1752,7 +1751,7 @@ describe('release deployment rollback state', () => {
         expect(paths).toContain('scripts/button-colors.mts');
         expect(paths).toContain('scripts/translation-catalog.ts');
         expect(paths).toContain('scripts/translation-catalog-assets.ts');
-        expect(paths).not.toContain('scripts/auxiliary-browser-assets.ts');
+        expect(paths).toContain('scripts/auxiliary-browser-assets.ts');
         expect(paths).toContain('scripts/service-worker-asset.ts');
         expect(paths).toContain('scripts/public-font-sheets.mts');
         expect(paths).toContain('scripts/materialize-app-static-headers.mts');
@@ -2865,6 +2864,195 @@ describe('release deployment rollback state', () => {
         { versionId: 'before', message: 'git:not-a-sha' },
       ),
     ).toBe('conflict');
+  });
+
+  // The rollback reads the checkpoint, which was written before the first
+  // deploy; what the deploy steps recorded lies in a directory of its own.
+  function prepareRollback(targets: readonly string[], recorded: readonly string[] = targets) {
+    const checkpoint = createDirectory();
+    const recordDirectory = createDirectory();
+    for (const target of targets) {
+      writeRecordedState(recordDirectory, target, `${target}-after`);
+      writeFileSync(
+        resolve(checkpoint, `${target}-state.json`),
+        JSON.stringify({
+          ...readState(recordDirectory, target),
+          beforeMessage: BASELINE_RELEASE_MESSAGE,
+          ownedByRelease: undefined,
+          afterDeploymentId: null,
+          afterVersionId: null,
+          afterCreatedOn: undefined,
+        }),
+      );
+      if (!recorded.includes(target)) rmSync(resolve(recordDirectory, `${target}-state.json`));
+    }
+    return { checkpoint, recordDirectory };
+  }
+  const rollbackAnswers = (target: string) => ({
+    baseline: deployment(`${target}-before`, BASELINE_RELEASE_MESSAGE, BASELINE_CREATED_ON),
+    candidate: deployment(`${target}-after`, CANONICAL_RELEASE_MESSAGE, RELEASE_CREATED_ON),
+    restored: {
+      ...deployment(`${target}-before`, `rollback ${BASELINE_RELEASE_MESSAGE}`, NEWER_CREATED_ON),
+      id: `deployment-${target}-restored`,
+    },
+  });
+
+  it('rolls back a recorded deployment that the lagging list hides behind the baseline', () => {
+    const { checkpoint, recordDirectory } = prepareRollback(['app']);
+    const { baseline, candidate } = rollbackAnswers('app');
+    // The list alternates: the old answer also comes between the two reads
+    // that must agree before the rollback command.
+    const { query, reads } = sequencedDeploymentQuery([
+      baseline,
+      baseline,
+      candidate,
+      baseline,
+      candidate,
+    ]);
+    const { delays, retry } = recordingRetry(4);
+    const runner = vi.fn();
+
+    const report = rollback(checkpoint, {
+      recordDirectory,
+      queryCurrent: query,
+      visibilityRetry: retry,
+      runner,
+      verifyProductionVersion: () => deploymentRead(baseline),
+    });
+
+    expect(report).toMatchObject({
+      status: 'succeeded',
+      results: [{ target: 'app', status: 'restored', restoredVersionId: 'app-before' }],
+    });
+    expect(runner).toHaveBeenCalledTimes(1);
+    expect(reads).toHaveLength(5);
+    expect(delays).toEqual([5, 10, 5]);
+  });
+
+  it('reads the baseline again after this rollback itself saw the new version', () => {
+    const { checkpoint, recordDirectory } = prepareRollback(['app'], []);
+    const { baseline, candidate } = rollbackAnswers('app');
+    const { query } = sequencedDeploymentQuery([candidate, baseline, candidate]);
+    const { delays, retry } = recordingRetry(4);
+    const runner = vi.fn();
+
+    expect(
+      rollback(checkpoint, {
+        recordDirectory,
+        queryCurrent: query,
+        visibilityRetry: retry,
+        runner,
+        verifyProductionVersion: () => deploymentRead(baseline),
+      }).results,
+    ).toMatchObject([{ status: 'restored' }]);
+    expect(runner).toHaveBeenCalledTimes(1);
+    expect(delays).toEqual([5]);
+  });
+
+  it('takes the baseline at once when nothing was recorded, or when it was restored since', () => {
+    for (const [recorded, answer] of [
+      [[], 'baseline'],
+      [['app'], 'restored'],
+    ] as const) {
+      const { checkpoint, recordDirectory } = prepareRollback(['app'], recorded);
+      const { query, reads } = sequencedDeploymentQuery([rollbackAnswers('app')[answer]]);
+      const { delays, retry } = recordingRetry(4);
+
+      expect(
+        rollback(checkpoint, {
+          recordDirectory,
+          queryCurrent: query,
+          visibilityRetry: retry,
+          runner: vi.fn(),
+        }).results,
+      ).toMatchObject([{ status: 'already-restored' }]);
+      expect(reads, answer).toHaveLength(1);
+      expect(delays, answer).toEqual([]);
+    }
+  });
+
+  it('never calls a Worker restored when the list hides its recorded deployment to the end', () => {
+    const { checkpoint, recordDirectory } = prepareRollback(['app', 'pro-room', 'remote-share']);
+    const reads: string[] = [];
+    const delays: number[] = [];
+    const runner = vi.fn();
+
+    const report = rollback(checkpoint, {
+      recordDirectory,
+      queryCurrent: (target: string) => {
+        reads.push(target);
+        return deploymentRead(rollbackAnswers(target).baseline);
+      },
+      // The real budget, so that its length is what production waits.
+      visibilityRetry: { sleep: (delayMs) => delays.push(delayMs), onRetry: () => undefined },
+      runner,
+    });
+
+    expect(report.status).toBe('partial-failure');
+    for (const result of report.results) {
+      expect(result.status, result.target).toBe('failed');
+      expect(result.error).toContain('whether that version is live is unknown');
+    }
+    expect(runner).not.toHaveBeenCalled();
+    // One budget for all three Workers: the later ones are read once.
+    expect(delays.reduce((total, delayMs) => total + delayMs, 0)).toBe(59_500);
+    expect(reads.filter((target) => target === 'app')).toHaveLength(18);
+    expect(reads.filter((target) => target !== 'app')).toHaveLength(2);
+  });
+
+  it('keeps the compatibility floor of a recorded deployment that the list still hides', () => {
+    const { checkpoint, recordDirectory } = prepareRollback(['app']);
+    const requiresForwardRepair = (
+      answer: keyof ReturnType<typeof rollbackAnswers>,
+      records?: string,
+    ): boolean =>
+      contractCutoverRequiresForwardRepair(
+        CANONICAL_RELEASE_MESSAGE.slice('git:'.length),
+        'cloudflare/service-control-contract-version.txt',
+        ['app'],
+        checkpoint,
+        {
+          recordDirectory: records,
+          changedRuntimePaths: () => ['cloudflare/service-control-contract-version.txt'],
+          queryCurrent: () => deploymentRead(rollbackAnswers('app')[answer]),
+        },
+      );
+
+    expect(requiresForwardRepair('baseline', recordDirectory)).toBe(true);
+    expect(requiresForwardRepair('candidate', recordDirectory)).toBe(true);
+    expect(requiresForwardRepair('restored', recordDirectory)).toBe(false);
+    expect(requiresForwardRepair('baseline')).toBe(false);
+  });
+
+  it('hands both automatic recoveries what the deploy steps recorded', () => {
+    const release = readFileSync(resolve('.github/workflows/release.yml'), 'utf8');
+    const recovery = readFileSync(resolve('.github/workflows/release-recovery.yml'), 'utf8');
+    expect(
+      workflowStepSource(release, 'Restore release-owned Workers after a failed release'),
+    ).toContain('MXQR_DEPLOYMENT_RECORDS: release-artifacts/deployments\n');
+    expect(
+      workflowStepSource(
+        recovery,
+        'Restore release-owned Workers or record a forward-repair boundary',
+      ),
+    ).toContain('MXQR_DEPLOYMENT_RECORDS: release-artifacts/failed-deploy/deployments\n');
+    // The upload keeps both folders below release-artifacts/, their common root.
+    const upload = workflowStepSource(release, 'Upload deployment records');
+    const download = workflowStepSource(
+      recovery,
+      'Download the deployment records of the failed deploy job',
+    );
+    expect(upload).toContain('if: always()');
+    expect(upload).toContain(
+      '            release-artifacts/deployments/\n            release-artifacts/recovery-checkpoint/\n',
+    );
+    expect(download).toContain('continue-on-error: true');
+    expect(download).toContain('path: release-artifacts/failed-deploy\n');
+    const artifactName = /name: (production-deployments-\S.*)\n/u;
+    expect(artifactName.exec(download)?.[1]).toBe(artifactName.exec(upload)?.[1]);
+    expect(recovery.indexOf('Checkout exact failed release')).toBeLessThan(
+      recovery.indexOf('Download the deployment records of the failed deploy job'),
+    );
   });
 
   it('orders attempted deployments in reverse release order', () => {

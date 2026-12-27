@@ -248,6 +248,7 @@ const id: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Izin kontrol pemutaran diperlukan',
   'player.media_management_required_tip': 'Izin untuk mengelola media diperlukan',
   'player.not_ready_tip': 'Belum siap',
+  'player.track_unplayable_tip': 'Media ini tidak dapat diputar',
   'player.volume_locked_tip': 'Matikan sinkronisasi pengaturan untuk mengubah perangkat ini saja',
   'player.playback_control_checking_tip': 'Memeriksa izin kontrol pemutaran',
   'player.media_management_checking_tip': 'Memeriksa izin untuk mengelola media',
@@ -359,6 +360,7 @@ const id: Record<I18nKey, string> = {
   'connect.room_password_invalid': 'Masukkan 8 digit',
   'connect.room_password_disabled': 'Peserta tidak lagi memerlukan sandi ruang',
   'connect.room_password_apply_pending': 'Sandi baru akan berlaku setelah koneksi pulih',
+  'connect.change_not_saved': 'Pengaturan ruang berubah, jadi tidak ada yang disimpan',
   'connect.pin_enabled_removed_message':
     'Host telah mengatur sandi ruang. Masukkan sandi untuk bergabung lagi.',
   'connect.pin_changed_removed_message':
@@ -420,6 +422,7 @@ const id: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Langsung mulai dan putar bersama!',
   'demo.track_list_label': 'Daftar media demo',
   'demo.host_only_exit': 'Hanya host yang bisa menekan ini',
+  'demo.host_only_tip': 'Khusus host',
   'demo.host_ended': 'Host mengakhiri tur',
   'demo.external_playback_stopped': 'Tur menghentikan pemutaran YouTube atau audio sistem saat ini',
   'setup.how_to_connect': 'Cara menghubungkan',
@@ -512,6 +515,7 @@ const id: Record<I18nKey, string> = {
     'Ruang ini sudah mencapai batas 100 perangkat yang terhubung, termasuk host.',
   'network.op_granted': 'Izin admin diberikan',
   'network.op_revoked': 'Izin admin dicabut',
+  'network.op_ended_by_login': '{{name}} masuk ke akun dan tidak lagi memiliki izin admin',
 
   // Transfer
   'transfer.demo_loading': 'Memuat media demo dari server...',
@@ -521,38 +525,42 @@ const id: Record<I18nKey, string> = {
   'transfer.file_requesting': 'Meminta file...',
   'transfer.file_sending': 'Mengirim file…',
   'transfer.file_wait': 'Menunggu file...\nMohon tunggu',
-  'transfer.preload_done': 'Menggunakan file pramuat!',
-  'transfer.preload_waiting': 'Menunggu pramuat selesai...',
   'share.remote.uploading': 'Mengunggah file...',
   'share.remote.upload_ready': 'Berbagi jarak jauh siap',
   'share.remote.waiting': 'Menunggu file jarak jauh...',
   'share.remote.downloading': 'Mengunduh file jarak jauh...',
   'share.remote.upload_failed': 'Berbagi file jarak jauh gagal: {{msg}}',
   'share.remote.retry_message': 'Peserta jarak jauh tidak dapat mendengar media ini. Coba lagi?',
-  'share.remote.download_failed': 'Unduhan file jarak jauh gagal: {{msg}}',
   'share.remote.timeout': 'Berbagi file jarak jauh melewati batas waktu',
   'share.remote.too_large': 'File terlalu besar (maks. 200 MB)',
   'share.remote.network_error': 'Kesalahan jaringan saat berbagi jarak jauh',
+  'share.remote.download_network_error':
+    'Kesalahan jaringan saat mengunduh file\nMasuk kembali ke ruang untuk mencoba lagi',
   'share.remote.rate_limited':
     'Terlalu banyak unggahan berbagi jarak jauh\nCoba lagi sebentar lagi',
-  'share.remote.quota_reached': 'Batas penyimpanan berbagi jarak jauh tercapai',
-  'share.remote.auth_failed': 'Otorisasi berbagi jarak jauh gagal\nPeriksa pengaturan Worker',
-  'share.remote.expired': 'Tautan file jarak jauh kedaluwarsa\nBagikan ulang',
+  'share.remote.upload_limited':
+    'Batas unggahan file tercapai\nTunggu paling lama satu jam, lalu coba lagi',
+  'share.remote.quota_reached':
+    'Batas penyimpanan berbagi jarak jauh tercapai\nTunggu paling lama satu jam, lalu coba lagi',
+  'share.remote.expired':
+    'Tautan file jarak jauh kedaluwarsa\nMasuk kembali ke ruang untuk mencoba lagi',
   'share.remote.unavailable': 'Berbagi jarak jauh gagal\nCoba lagi sebentar lagi',
-  'transfer.preload_fail': 'Pemutaran pramuat gagal, memuat ulang',
+  'transfer.preload_fail': 'Tidak dapat memuat media\nTransfer file akan dicoba ulang',
   'transfer.download_finishing': 'Menyelesaikan unduhan...',
   'transfer.preparing_next': 'Menyiapkan media berikutnya...',
-  'transfer.preparation_delayed': 'Persiapan tertunda...\nMeminta host memulihkan',
+  'transfer.preparation_delayed': 'Persiapan tertunda...\nMeminta file lagi kepada host',
   'transfer.receiving': 'Menerima...',
-  'transfer.check_conn_type': 'Memeriksa jenis koneksi...',
+  'transfer.check_conn_type': 'Memeriksa koneksi...',
   'transfer.preload_pending': 'Menunggu pramuat: {{name}}',
-  'transfer.waiting_recovery': 'Menunggu pemulihan: {{name}}',
   'transfer.preparing_name': 'Menyiapkan: {{name}}',
-  'transfer.recovery_failed': 'Pemulihan file gagal\nCoba lagi',
+  'transfer.recovery_failed': 'Unduhan file gagal\nMasuk kembali ke ruang untuk mencoba lagi',
+  'transfer.source_unreadable':
+    'File untuk dikirim ke peserta tidak dapat dibaca\nTambahkan media lagi',
 
   // System Audio Sharing
   'system_audio.button': 'Audio sistem',
   'system_audio.button_preparing': 'Menyiapkan berbagi...',
+  'system_audio.host_tab_only_tip': 'Hanya dari tab yang membuka ruang',
   'system_audio.sharing': 'Berbagi audio sistem',
   'system_audio.receiving': 'Menerima audio sistem',
   'system_audio.owner_active': '{{name}} sedang berbagi audio sistem',
@@ -573,6 +581,7 @@ const id: Record<I18nKey, string> = {
   'system_audio.started':
     'Audio sistem mungkin memiliki sedikit latensi\nTurunkan volume komputer ini sebisa mungkin',
   'system_audio.stopped': 'Berbagi audio sistem berakhir\nMelanjutkan daftar putar',
+  'system_audio.ended': 'Berbagi audio sistem berakhir',
   'system_audio.host_channel_locked': 'Tidak dapat mengubah peran saat berbagi audio sistem',
   'system_audio.effects_guest_only':
     'Sedang berbagi audio sistem\nEfek audio hanya berlaku pada perangkat peserta',
@@ -583,6 +592,8 @@ const id: Record<I18nKey, string> = {
   'system_audio.desktop_only_tip': 'Hanya tersedia di komputer dengan browser berbasis Chromium',
   'system_audio.receive_failed':
     'Tidak dapat menerima audio sistem\nMinta host memulai berbagi lagi',
+  'system_audio.listener_unreached':
+    'Beberapa perangkat tidak menerima audio sistem\nHentikan berbagi lalu mulai lagi',
   'system_audio.remote_receive_limit':
     'Penerimaan audio sistem dihentikan setelah 2 jam\nMasuk kembali ke ruang untuk terus mendengarkan',
   'system_audio.device_limit':
@@ -590,6 +601,11 @@ const id: Record<I18nKey, string> = {
   'system_audio.device_limit_stopped':
     'Berbagi audio sistem dihentikan\nLebih dari {{count}} perangkat tersambung',
   'system_audio.duration_limit_stopped': 'Berbagi audio sistem berakhir otomatis\nsetelah 2 jam',
+  'system_audio.duration_limit_soon': 'Berbagi audio sistem akan berakhir otomatis\ndalam 5 menit',
+  'system_audio.connection_lost_stopped':
+    'Koneksi terputus sehingga berbagi audio sistem berakhir\nMulai berbagi lagi untuk melanjutkan',
+  'system_audio.owner_only_stopped':
+    'Berbagi audio sistem berakhir\nHanya pemilik ruang yang dapat membagikannya',
 
   // Toast
   'toast.screensaver_youtube': 'Screensaver tidak tersedia saat memutar YouTube',
@@ -601,7 +617,7 @@ const id: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} sudah keluar dari ruang',
   'toast.administrator_already_revoked': 'Izin admin sudah dicabut',
   'toast.remote_decode_device_wait':
-    'Sebuah perangkat gagal mendekode media ini\nPemutaran berlanjut untuk perangkat lain',
+    'Sebuah perangkat gagal memutar media ini\nPemutaran berlanjut untuk perangkat lain',
   'toast.added_tracks': '{{count}} media ditambahkan',
   'toast.deleted_tracks': '{{count}} media dihapus',
   'toast.copied_tracks': '{{count}} media disalin',
@@ -658,16 +674,21 @@ const id: Record<I18nKey, string> = {
   'toast.cant_select_file': 'Tidak dapat memilih file',
   'toast.unsupported_files_excluded': '{{count}} file yang tidak didukung dilewati',
   'toast.no_supported_audio_files': 'Tidak ada file audio yang dapat ditambahkan',
-  'toast.sync_reset': 'Offset sinkronisasi diatur ulang',
+  'toast.folders_not_added': 'Folder tidak dapat ditambahkan\nPilih file di dalam folder',
+  'toast.sync_reset': 'Sinkronisasi manual diatur ulang ke 0',
   'toast.stop_sent': 'Permintaan menghentikan pemutaran dikirim',
   'toast.hprecision_sync': 'Menyiapkan audio…',
   'toast.file_ready': 'File Anda siap!\nTekan Putar',
   'toast.file_ready_too_large_for_some':
     'File Anda siap!\nBeberapa peserta tidak dapat menerimanya karena melebihi 200 MB',
+  'toast.many_local_participants':
+    'Ada lebih dari 8 perangkat peserta di jaringan yang sama\nMulai file berikutnya, file mungkin lebih lama sampai ke mereka',
   'toast.sync_not_in_system_audio': 'Sinkronisasi tidak tersedia dalam mode berbagi audio sistem',
   'toast.sync_not_ready': 'Belum siap\nCoba lagi sebentar lagi',
   'toast.sync_no_media':
     'Tidak ada media untuk disinkronkan\nPilih media untuk diputar terlebih dahulu',
+  'toast.track_unplayable_here':
+    'Perangkat ini tidak dapat memutar media saat ini\nMasuk kembali ke ruang untuk mencoba lagi',
   'toast.host_ad': 'Host sepertinya sedang menonton iklan',
   'toast.yt_sync_start': 'Menyinkronkan...',
   'toast.yt_rendezvous_start': 'Menyelaraskan dengan host...',
@@ -680,14 +701,16 @@ const id: Record<I18nKey, string> = {
   'toast.playlist_ended': 'Media terakhir selesai diputar',
   'toast.connection_closing': 'Koneksi hilang, pengaturan tidak disinkronkan',
   'toast.host_changed_setting': 'Volume atau efek audio ruang telah diubah',
-  'toast.session_mismatch': 'Sesi tidak cocok\nTransfer file akan dicoba ulang',
+  'toast.session_mismatch': 'Transfer file akan dicoba ulang',
 
   // Error
   'error.https_required': 'HTTPS diperlukan: hanya berfungsi pada koneksi aman',
   'error.browser_update': 'Perbarui browser Anda ke versi terbaru.',
   'error.load_failed': 'Gagal memuat: {{msg}}',
-  'error.audio_decode_fail': 'Gagal mendekode audio!',
-  'error.audio_memory': 'Memuat audio ke memori...',
+  'error.track_unplayable': 'Media ini tidak dapat diputar',
+  'error.long_file_format':
+    'Perangkat ini tidak dapat memutar file panjang dalam format ini\nFile MP3, FLAC, WAV, dan AAC dapat diputar',
+  'error.audio_decode_fail': 'Gagal memutar media',
   'error.all_tracks_failed': 'Tidak ada media yang dapat diputar di daftar putar',
   'error.audio_engine_prepare': 'Tidak dapat menyiapkan mesin audio',
   'error.session_create_fail': 'Tidak dapat membuat ruang',
@@ -721,12 +744,13 @@ const id: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Berbagi file di ruang besar',
   'dialog.large_room_file.message':
-    'Ada lebih dari 8 perangkat peserta di jaringan yang sama, jadi file dikirim melalui server internet. Ini bisa memakan waktu lebih lama, dan file di atas 200 MB tidak dapat dikirim.\n\nLanjutkan?',
+    'Ada lebih dari 8 perangkat peserta di jaringan yang sama, jadi file dikirim melalui server internet. Ini bisa memakan waktu lebih lama.\n\nLanjutkan?',
   'dialog.continue': 'Lanjutkan',
   'dialog.file_drop.title': 'Tambahkan file lokal',
   'dialog.file_drop.message': 'Tambahkan {{count}} file?',
   'dialog.file_drop.unsupported_notice':
     '{{count}} file yang tidak didukung tidak akan ditambahkan.',
+  'dialog.file_drop.folder_notice': 'Folder tidak akan ditambahkan.',
   'dialog.return_home_title': 'Keluar ruang',
   'dialog.return_home_msg': 'Kembali ke layar awal?',
   'dialog.return_home_detail': 'Anda akan terputus dari ruang saat ini.',
@@ -771,6 +795,10 @@ const id: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'Perlu dimuat ulang',
   'dialog.feature_refresh_msg':
     'MUSIXQUARE telah diperbarui.\nMuat ulang agar tetap bisa digunakan dengan normal.',
+  'dialog.feature_refresh_offline_msg': 'Ada masalah jaringan.\nPeriksa koneksi internet Anda.',
+  'dialog.feature_refresh_room_host_note': 'Jika memuat ulang, Anda perlu membuka ruang lagi.',
+  'dialog.feature_refresh_room_guest_note':
+    'Jika memuat ulang, Anda perlu bergabung ke ruang lagi.',
   'dialog.reconnect_ask': 'Ingin menyambung ulang?',
   'dialog.host_lost_msg': 'Host keluar dari ruang atau koneksi internet terputus.',
   'dialog.last_message_unconfirmed': 'Pesan terakhir Anda mungkin tidak terkirim',
@@ -816,27 +844,29 @@ const id: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'Tautan ini terikat ke akun MUSIXQUARE yang sudah memiliki nama panggilan. Pilih akun Google yang ditentukan untuk tautan ini.',
   'pro.claim_choose_account_button': 'Pilih akun lain',
-  'pro.claim_account_conflict_title': 'Akun ini tidak dapat menggunakan ruang ini',
-  'pro.claim_account_conflict_message':
-    'Ruang ini terhubung ke akun lain. Minta admin mentransfer kepemilikan jika Anda perlu mengubahnya.',
   'pro.claim_account_capacity_title': 'Akun ini tidak dapat menautkan ruang lain',
   'pro.claim_account_capacity_message':
-    'Akun ini telah mencapai batas ruang PRO yang terhubung. Lepaskan salah satu ruang dari akun ini, lalu minta tautan baru.',
+    'Setiap akun hanya dapat terhubung ke satu ruang PRO. Buka tautan ini lagi dengan akun lain yang tidak memiliki ruang PRO.',
+  'pro.claim_account_capacity_contact_message':
+    'Setiap akun hanya dapat terhubung ke satu ruang PRO. Jika Anda perlu bantuan, hubungi contact@musixquare.com.',
   'pro.claim_failed_title': 'Permintaan tidak dapat diselesaikan',
   'pro.claim_failed_message':
-    'Demi keamanan, tautan ini tidak dicoba ulang. Minta tautan baru kepada admin ruang.',
+    'Demi keamanan, tautan ini tidak dicoba ulang. Jika Anda perlu tautan baru, hubungi contact@musixquare.com.',
   'pro.new_link_message':
-    'Tautan telah kedaluwarsa atau sudah digunakan. Jika perlu, minta tautan baru kepada admin.',
+    'Tautan telah kedaluwarsa atau sudah digunakan. Jika Anda perlu tautan baru, hubungi contact@musixquare.com.',
   'pro.not_ready_title': 'Ruang PRO ini belum siap',
   'pro.not_ready_message': 'Pemilik ruang harus mengaktifkannya terlebih dahulu.',
   'pro.suspended_title': 'Ruang PRO ini sedang tidak tersedia',
-  'pro.suspended_message': 'Hubungi pemilik ruang.',
+  'pro.suspended_message':
+    'Hubungi pemilik ruang. Jika Anda pemilik ruang, hubungi contact@musixquare.com.',
   'pro.loading': 'Memuat ruang PRO...',
   'pro.reconnecting': 'Menyambungkan kembali...',
   'pro.connecting_server': 'Menghubungkan ke server...',
   'pro.pin_title': 'Masukkan sandi ruang',
   'pro.pin_message': 'Masukkan sandi 8 digit untuk ruang PRO ini.',
   'pro.pin_retry_message': 'Sandi salah',
+  'pro.pin_owner_login': 'Masuk sebagai pemilik ruang',
+  'pro.pin_owner_login_other_account': 'Akun ini tidak dapat bergabung tanpa sandi',
   'pro.pin_change_title': 'Ubah sandi ruang',
   'pro.pin_change_message': 'Buat sandi baru 8 digit.',
   'pro.pin_changed': 'Sandi ruang telah diubah',
@@ -848,19 +878,25 @@ const id: Record<I18nKey, string> = {
     'Hanya perangkat yang bergabung kembali atau baru pertama kali bergabung yang perlu memasukkan sandi.',
   'pro.pin_members_reenter': 'Semua bergabung kembali',
   'pro.pin_members_reenter_detail':
-    'Semua orang harus bergabung kembali. Disarankan untuk mengeluarkan orang yang tidak Anda kenal sekaligus.',
+    'Semua orang harus bergabung kembali, termasuk perangkat Anda yang lain. Disarankan untuk mengeluarkan orang yang tidak Anda kenal sekaligus.',
   'pro.pin_enabled_removed_title': 'Ruang kini memakai sandi',
   'pro.pin_enabled_removed_message':
     'Pemilik ruang telah mengatur sandi untuk ruang ini. Masukkan sandi untuk bergabung kembali.',
   'pro.pin_changed_removed_title': 'Sandi ruang telah berubah',
   'pro.pin_changed_removed_message':
     'Pemilik ruang telah mengubah sandi ruang. Masukkan sandi baru untuk bergabung kembali.',
+  'pro.pin_owner_removed_message':
+    'Sandi baru untuk ruang ini diatur dari perangkat Anda yang lain, jadi perangkat ini juga keluar dari ruang. Sebagai pemilik ruang, Anda bisa bergabung kembali tanpa sandi.',
   'pro.removed_title': 'Anda dikeluarkan dari ruang ini',
   'pro.removed_message': 'Pemilik ruang atau admin telah mengeluarkan Anda dari ruang ini.',
   'pro.device_removed_message':
     'Perangkat lain yang masuk dengan akun Anda telah memutus koneksi perangkat ini dari ruang.',
   'pro.owner_only': 'Hanya pemilik ruang yang dapat melakukannya',
+  'pro.transfer_done_title': 'Anda sekarang pemilik ruang ini',
+  'pro.transfer_done_message':
+    'Sandi ruang nonaktif, jadi siapa pun yang memiliki kode undangan bisa bergabung. Jika perlu, atur sandi ruang di tab Hubungkan.',
   'pro.connect_failed': 'Tidak dapat terhubung ke ruang PRO',
+  'pro.maintenance_notice': 'Layanan sedang dalam pemeliharaan',
   'pro.track_load_failed': 'Tidak dapat memuat media',
   'pro.room_full': 'Ruang PRO ini sudah penuh',
   'pro.room_full_detail':
@@ -868,25 +904,27 @@ const id: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Terlalu banyak percobaan bergabung\nCoba lagi dalam {{count}} menit',
   'pro.join_rate_limited_later': 'Terlalu banyak percobaan bergabung\nCoba lagi sebentar lagi',
   'pro.active_tab_title': 'Koneksi sebelumnya masih tersisa',
-  'pro.active_tab_message': 'Melanjutkan di sini akan memutus koneksi sebelumnya.',
+  'pro.active_tab_message':
+    'Melanjutkan di sini akan memutus koneksi sebelumnya. Unggahan dan berbagi audio sistem di sana juga akan berakhir.',
   'pro.active_tab_replaced': 'Ruang PRO ini sudah terbuka di tab lain',
   'pro.use_this_tab': 'Lanjut di sini',
   'pro.upload.retry_unavailable': 'Unggahan tidak dapat diselesaikan lagi. Mulai unggahan baru.',
   'pro.upload.failed_retryable': 'Unggahan tidak dapat diselesaikan. Coba lagi.',
+  'pro.upload.maintenance': 'Layanan sedang dalam pemeliharaan. Coba lagi sebentar lagi.',
   'pro.upload.empty_file': 'File kosong tidak dapat diunggah.',
   'pro.upload.file_too_large': 'Melebihi batas 200 MB per file.',
   'pro.upload.quota_exceeded':
-    'Ruang PRO ini tidak memiliki cukup ruang. Hapus beberapa media, lalu unggah lagi.',
-  'pro.upload.playlist_full': 'Daftar putar sudah penuh. Hapus beberapa media, lalu unggah lagi.',
-  'pro.upload.room_capacity': 'Ruang PRO ini tidak dapat menampung media lagi.',
+    'Ruang PRO ini tidak memiliki cukup ruang. Hapus beberapa media, lalu coba lagi.',
+  'pro.upload.playlist_full': 'Daftar putar sudah penuh. Hapus beberapa media, lalu coba lagi.',
+  'pro.upload.room_capacity':
+    'Ruang PRO ini tidak dapat menampung media lagi. Hapus beberapa media, lalu coba lagi.',
   'pro.upload.room_state_limit':
-    'Ruang PRO ini tidak dapat menerima perubahan lagi untuk saat ini. Mulai unggahan baru sebentar lagi.',
+    'Ruang PRO ini tidak dapat menerima perubahan lagi untuk saat ini. Coba lagi sebentar lagi.',
   'pro.upload.pending_limit':
     'Terlalu banyak unggahan yang belum selesai di ruang PRO ini. Coba lagi sebentar lagi.',
   'pro.upload.playlist_switched':
     'Daftar putar lain menjadi aktif sebelum unggahan selesai. Mulai unggahan baru.',
   'pro.upload.permission_required': 'Izin untuk mengelola media diperlukan.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Menyelesaikan unggahan {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Mengunggah media {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Beberapa media tidak dapat diunggah',
@@ -952,8 +990,7 @@ const id: Record<I18nKey, string> = {
   'chat.bot_added_tracks': 'BOT menambahkan {{count}} media',
   'chat.bot_added_and_playing': 'BOT menambahkan {{count}} media dan mulai memutar',
   'chat.bot_rate_limited': 'Batas permintaan BOT tercapai. Coba lagi dalam {{duration}}',
-  'chat.decode_skip_system_message':
-    'Beberapa perangkat tidak dapat memutar media ini. Beralih ke media berikutnya.',
+  'chat.decode_skip_system_message': 'Media ini tidak dapat diputar. Beralih ke media berikutnya.',
   'chat.large_track_playback_system_message':
     'Media ini sangat besar, sehingga mungkin terjadi jeda saat digunakan.',
   'chat.large_local_track_system_message':
@@ -965,9 +1002,9 @@ const id: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'Berbagi audio sistem berakhir. Naikkan kembali volume komputer yang tadi berbagi agar dapat menjadi speaker lagi.',
   'chat.remote_upload_limited_system_message':
-    'Batas unggahan file tercapai\nPeserta jarak jauh sebaiknya mencoba lagi nanti',
+    'Batas unggahan file tercapai\nPeserta jarak jauh dapat mendengarkan setelah host menunggu paling lama satu jam dan mencoba lagi',
   'chat.remote_storage_quota_system_message':
-    'Batas berbagi jarak jauh tercapai.\nBerbagi file lokal tetap dapat digunakan.',
+    'Batas berbagi jarak jauh tercapai.\nPeserta jarak jauh dapat mendengarkan setelah host menunggu paling lama satu jam dan mencoba lagi.',
   'chat.remote_upload_failed_system_message':
     'Unggahan file jarak jauh gagal\nPeserta jarak jauh dapat mendengarkan setelah host memutarnya lagi',
   'chat.remote_file_too_large_system_message':
@@ -988,6 +1025,8 @@ const id: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Pribadi ke {{name}}',
   'chat.cmd_target_not_found': 'Peserta tidak ditemukan: {{target}}',
   'chat.cmd_no_permission': 'Anda tidak memiliki izin',
+  'chat.not_applied': 'Yang baru saja Anda kirim tidak sampai ke ruang\nCoba lagi sebentar lagi',
+  'chat.whisper_not_delivered': 'Penerima sedang terputus, jadi pesan pribadi tidak terkirim',
   'chat.cmd_self_refused': 'Anda tidak dapat menggunakan perintah ini pada diri sendiri',
   'chat.cmd_kick_protected': 'Host dan admin tidak dapat dikeluarkan',
   'chat.cmd_kick_protected_pro': 'Pemilik ruang dan admin tidak dapat dikeluarkan',
@@ -1036,8 +1075,8 @@ const id: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'Keluarkan peserta',
   'chat.cmd_d_op': 'Berikan izin admin',
   'chat.cmd_d_deop': 'Cabut izin admin',
-  'chat.cmd_d_mute': 'Batasi chat perangkat',
-  'chat.cmd_d_unmute': 'Buka pembatasan chat perangkat',
+  'chat.cmd_d_mute': 'Batasi chat peserta',
+  'chat.cmd_d_unmute': 'Buka pembatasan chat peserta',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Info debug sistem',
   'chat.debug_copied': 'Info debug disalin\nKirimkan kepada pengembang jika Anda menemukan bug',

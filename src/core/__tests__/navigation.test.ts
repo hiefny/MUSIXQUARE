@@ -15,7 +15,11 @@ import {
   RECONNECT_TARGET_KEY,
 } from '../navigation-contract.ts';
 import { setVisitLanguage, takeCarriedLanguage } from '../../i18n/visit-language.ts';
-import { isSessionResetPending, scheduleSessionReset } from '../session-reset.ts';
+import {
+  isSessionResetPending,
+  scheduleDocumentReload,
+  scheduleSessionReset,
+} from '../session-reset.ts';
 import {
   IN_ROOM,
   MSG_LEAVING,
@@ -169,6 +173,40 @@ describe('navigation intents', () => {
     setVisitLanguage('ja');
     returnToRoomStart(ROOM_CODE, { message: MSG_REFRESHING, reconnect: false, fallback: vi.fn() });
     await vi.advanceTimersByTimeAsync(PAINT_MS);
+    setVisitLanguage(null);
+    expect(takeCarriedLanguage()).toBe('ja');
+  });
+
+  it.each([
+    ['the return to a room', `/${ROOM_CODE}`],
+    ['a reload', null],
+  ])('carries it too when an update has to start before %s', async (_name, url) => {
+    let started = (): void => undefined;
+    const prepare = (): Promise<void> =>
+      new Promise<void>((resolve) => {
+        started = resolve;
+      });
+    setVisitLanguage('ja');
+    if (url) {
+      returnToRoomStart(ROOM_CODE, {
+        message: MSG_REFRESHING,
+        reconnect: true,
+        fallback: vi.fn(),
+        prepare,
+      });
+    } else {
+      scheduleDocumentReload(MSG_REFRESHING, undefined, prepare);
+    }
+    await vi.advanceTimersByTimeAsync(PAINT_MS);
+    expect(shell.sinks.calls).toEqual([]);
+    // Nothing is left behind for another document while the page still waits.
+    expect(takeCarriedLanguage()).toBeNull();
+
+    started();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shell.sinks.calls).toEqual([
+      expect.objectContaining(url ? { op: 'href', url } : { op: 'reload' }),
+    ]);
     setVisitLanguage(null);
     expect(takeCarriedLanguage()).toBe('ja');
   });

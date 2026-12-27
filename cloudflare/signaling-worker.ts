@@ -146,8 +146,12 @@ interface DurableObjectStoragePort {
   getAlarm(): Promise<number | null>;
   setAlarm(scheduledTime: number): Promise<void>;
   deleteAlarm(): Promise<void>;
-  transaction?<T>(closure: (transaction: DurableObjectStoragePort) => Promise<T>): Promise<T>;
+  deleteAll(): Promise<void>;
+  transaction?<T>(closure: (transaction: DurableObjectTransactionPort) => Promise<T>): Promise<T>;
 }
+
+/** A transaction has no deleteAll. */
+type DurableObjectTransactionPort = Omit<DurableObjectStoragePort, 'deleteAll'>;
 
 interface DurableObjectStatePort {
   readonly id?: { readonly name?: unknown };
@@ -229,12 +233,19 @@ interface ProSignalingTicket extends JsonRecord {
   exp: number;
 }
 
+type StandardIdentityClearReason = 'explicit' | 'expired' | 'deleted';
+
 interface StandardIdentityFields {
   accountSubject?: string;
   memberId?: string;
   memberDisplayNumber?: number;
   memberNickname?: string;
   identityExpiresAt?: number;
+  /**
+   * Set once this socket is known to have no identity. Without it the sign-in
+   * of a socket that just connected can still be on its way.
+   */
+  identityClearReason?: StandardIdentityClearReason;
 }
 
 interface ProSocketAttachment extends JsonRecord {
@@ -447,6 +458,7 @@ interface ProChatControlState extends JsonRecord {
   frozen: boolean;
   filterEnabled: boolean;
   slowmodeSeconds: number;
+  /** `proChatPersonId` of the muted people. Older entries are participant IDs. */
   mutedParticipantIds: string[];
 }
 
@@ -464,6 +476,14 @@ interface ProChatNoticeRecord extends JsonRecord {
   coordinatorEpoch: number;
   notice: ProChatNotice | null;
 }
+
+type ProPermissionVerdict = 'allowed' | 'denied' | 'unavailable';
+
+/** One device of a person of the room. Its socket need not be open. */
+type ProChatPerson = Pick<
+  ProSocketAttachment,
+  'roomId' | 'roomGeneration' | 'coordinatorEpoch' | 'participantId' | 'memberId'
+>;
 
 interface ProBotRequestProof extends JsonRecord {
   requestId: string;
@@ -593,8 +613,11 @@ const STANDARD_HTTP_BRIDGE_META_KEY = 'standard-http-bridge-meta-v1';
 const STANDARD_HTTP_BRIDGE_BODY_MAX_BYTES = 96 * 1024;
 const STANDARD_HTTP_BRIDGE_LEASE_MS = 45_000;
 const STANDARD_HTTP_BRIDGE_MAX_WAIT_MS = 15_000;
-const STANDARD_HTTP_BRIDGE_QUEUE_MAX_MESSAGES = 256;
+// A host collects the offers and candidates of everyone who joins while one of
+// its polls is under way. The byte bound below limits the memory.
+const STANDARD_HTTP_BRIDGE_QUEUE_MAX_MESSAGES = 1024;
 const STANDARD_HTTP_BRIDGE_QUEUE_MAX_BYTES = 1024 * 1024;
+const STANDARD_HTTP_BRIDGE_SEND_MAX_FRAMES = 64;
 const STANDARD_HTTP_BRIDGE_POLL_MAX_MESSAGES = 128;
 const STANDARD_HTTP_BRIDGE_POLL_MAX_BYTES = 80 * 1024;
 const REMOTE_SHARE_UPLOAD_ASSERTION_SECRET_MIN_LENGTH = 32;
@@ -645,8 +668,8 @@ const PRO_PRESENCE_AUTHORITY_KEY = 'proSignalingPresenceAuthority';
 const PRO_CHAT_CONTROL_STATE_KEY = 'proChatControlState';
 const PRO_CHAT_NOTICE_KEY = 'proChatNotice';
 // The sender waits out the slow mode before it sends, but the network can carry
-// two messages closer together than they were sent. The early one is dropped
-// without an answer, so the server allows for that difference.
+// two messages closer together than they were sent, so the server allows for
+// that difference.
 const PRO_CHAT_SLOWMODE_GRACE_MS = 900;
 const PRO_BOT_REQUEST_PROOFS_KEY = 'proBotRequestProofs';
 const PRO_DECOMMISSIONED_KEY = 'proRoomDecommissioned';
@@ -1801,9 +1824,17 @@ function withoutStandardRoomIdentity(
     memberDisplayNumber: _memberDisplayNumber,
     memberNickname: _memberNickname,
     identityExpiresAt: _identityExpiresAt,
+    identityClearReason: _identityClearReason,
     ...rest
   } = attachment;
   return rest;
+}
+
+/** Remove the identity and keep the reason for a host that connects again later. */
+function clearStandardRoomIdentity<
+  Attachment extends StandardHostOkAttachment | StandardGuestOkAttachment,
+>(attachment: Attachment, reason: StandardIdentityClearReason): Attachment {
+  return { ...withoutStandardRoomIdentity(attachment), identityClearReason: reason } as Attachment;
 }
 
 function invalidStandardRoomPinVerifier(): InvalidStandardRoomPinVerifier {
@@ -2123,7 +2154,6 @@ function normalizeProChatControlState(value: unknown): ProChatControlState | nul
     seen.add(participantId);
     mutedParticipantIds.push(participantId);
   }
-  mutedParticipantIds.sort();
   return {
     v: 1,
     roomId: value.roomId,
@@ -2170,6 +2200,31 @@ function normalizeProChatNoticeRecord(value: unknown): ProChatNoticeRecord | nul
     coordinatorEpoch: value.coordinatorEpoch,
     notice,
   };
+}
+
+/**
+ * Whom a chat rule is about: the member, who keeps this ID on every device and
+ * through a page reload. An explicit leave ends it, except for an account that
+ * keeps a role in the room.
+ */
+function proChatPersonId(person: ProChatPerson): string {
+  return person.memberId ?? person.participantId;
+}
+
+function isProRoomOwner(person: ProChatPerson): boolean {
+  return person.memberId?.startsWith('owner_') === true;
+}
+
+/**
+ * The owner is never muted: nobody else can lift a mute, and a muted device
+ * cannot send the command.
+ */
+function isProChatMuted(state: ProChatControlState, person: ProChatPerson): boolean {
+  return (
+    !isProRoomOwner(person) &&
+    (state.mutedParticipantIds.includes(proChatPersonId(person)) ||
+      state.mutedParticipantIds.includes(person.participantId))
+  );
 }
 
 function defaultProBotRequestProofs(
@@ -2234,7 +2289,12 @@ function normalizeStandardRoomIdentityAttachment(value: JsonRecord): StandardIde
     'identityExpiresAt',
   ];
   const present = identityKeys.filter((key) => value[key] !== undefined);
-  if (present.length === 0) return {};
+  if (present.length === 0) {
+    const reason = value.identityClearReason;
+    return reason === 'explicit' || reason === 'expired' || reason === 'deleted'
+      ? { identityClearReason: reason }
+      : {};
+  }
   if (
     present.length !== identityKeys.length ||
     typeof value.accountSubject !== 'string' ||
@@ -2552,9 +2612,35 @@ function normalizeStandardHttpBridgeMeta(value: unknown): StandardHttpBridgeMeta
   };
 }
 
-async function standardHttpBridgeFrameDigest(frame: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(frame));
+async function standardHttpBridgeFramesDigest(frames: readonly string[]): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(JSON.stringify(frames)),
+  );
   return bytesToBase64Url(new Uint8Array(digest));
+}
+
+/** One send carries one `frame` or, from a sender with a backlog, ordered `frames`. */
+function parseStandardHttpBridgeSend(value: unknown): { cseq: number; frames: string[] } | null {
+  let frames: unknown[];
+  if (hasExactKeys(value, ['v', 'cseq', 'frame'])) frames = [value.frame];
+  else if (hasExactKeys(value, ['v', 'cseq', 'frames']) && Array.isArray(value.frames)) {
+    frames = value.frames;
+  } else return null;
+  if (
+    value.v !== 1 ||
+    !isSafeInteger(value.cseq) ||
+    value.cseq < 1 ||
+    frames.length < 1 ||
+    frames.length > STANDARD_HTTP_BRIDGE_SEND_MAX_FRAMES ||
+    !frames.every((frame): frame is string => {
+      const bytes = typeof frame === 'string' ? rawMessageByteLength(frame) : null;
+      return bytes !== null && bytes <= WS_MESSAGE_MAX_BYTES;
+    })
+  ) {
+    return null;
+  }
+  return { cseq: value.cseq, frames };
 }
 
 function standardHttpBridgeMessageData(event: unknown): unknown {
@@ -2652,6 +2738,10 @@ export class MusixquareRoom {
   private proChatControlState: ProChatControlState | null | undefined;
   // The room's last notice; undefined = not loaded, null = none was posted.
   private proChatNoticeRecord: ProChatNoticeRecord | null | undefined;
+  /** The member each participant last was, to follow a person who signs in or out. */
+  private readonly proChatPersonIds = new Map<string, string>();
+  /** When each person last wrote, for the slow mode, while no socket holds it. */
+  private readonly proChatLastMessageAtMs = new Map<string, number>();
   private proBotRequestProofs: ProBotRequestProofs | null | undefined;
   private proOwnerAccountDeletionFence: ProOwnerAccountDeletionFence | null | undefined;
   private standardAdmissionSync: Promise<unknown>;
@@ -2773,8 +2863,7 @@ export class MusixquareRoom {
           if (stored === undefined || stored === null) return;
           const normalized = normalizeStandardHttpBridgeMeta(stored);
           if (!normalized || normalized.sessionId !== this.standardHttpBridgeSessionId) {
-            await this.state.storage.delete(STANDARD_HTTP_BRIDGE_META_KEY);
-            await this.state.storage.deleteAlarm();
+            await this.clearSingleUseStorage();
             return;
           }
           // Outbound client WebSockets cannot hibernate. Only non-secret cursors
@@ -2815,6 +2904,13 @@ export class MusixquareRoom {
         throw error;
       }
     }
+  }
+
+  /** For the bridge and rate objects only: a room object keeps durable state. */
+  private async clearSingleUseStorage(): Promise<void> {
+    // Only an object without any stored data stops existing. deleteAll also
+    // removes the alarm; a deleteAlarm after it would write a new record.
+    await this.state.storage.deleteAll();
   }
 
   private enqueueStandardHttpBridgeMutation<T>(callback: () => Promise<T>): Promise<T> {
@@ -2950,8 +3046,7 @@ export class MusixquareRoom {
         /* already closed */
       }
     }
-    await this.state.storage.delete(STANDARD_HTTP_BRIDGE_META_KEY);
-    await this.state.storage.deleteAlarm();
+    await this.clearSingleUseStorage();
   }
 
   private async requireLiveStandardHttpBridge(
@@ -3063,7 +3158,8 @@ export class MusixquareRoom {
     meta.lastServerSeq += 1;
     this.standardHttpBridgeQueue.push({ sseq: meta.lastServerSeq, data, bytes });
     this.standardHttpBridgeQueueBytes += bytes;
-    await this.persistStandardHttpBridgeMeta();
+    // Nothing is stored here: a restart throws the cursors away, and only a
+    // client request may extend the lease.
     this.resolveStandardHttpBridgeWaiter('ready');
   }
 
@@ -3227,30 +3323,18 @@ export class MusixquareRoom {
 
   private async handleStandardHttpBridgeSend(value: unknown): Promise<Response> {
     const envelope = this.parseStandardHttpBridgeEnvelope(value, true);
-    if (!envelope || !hasExactKeys(envelope.request, ['v', 'cseq', 'frame'])) {
+    const request = envelope ? parseStandardHttpBridgeSend(envelope.request) : null;
+    if (!envelope || !request) {
       return json({ error: 'INVALID_STANDARD_HTTP_BRIDGE_REQUEST' }, 400);
     }
-    const request = envelope.request;
-    const bytes = typeof request.frame === 'string' ? rawMessageByteLength(request.frame) : null;
-    if (
-      request.v !== 1 ||
-      !isSafeInteger(request.cseq) ||
-      request.cseq < 1 ||
-      typeof request.frame !== 'string' ||
-      bytes === null ||
-      bytes > WS_MESSAGE_MAX_BYTES
-    ) {
-      return json({ error: 'INVALID_STANDARD_HTTP_BRIDGE_REQUEST' }, 400);
-    }
-    const cseq = request.cseq as number;
-    const frame = request.frame as string;
+    const { cseq, frames } = request;
     return this.enqueueStandardHttpBridgeMutation(async () => {
       const unavailable = await this.requireLiveStandardHttpBridge(envelope, false);
       if (unavailable) return unavailable;
       const meta = this.standardHttpBridgeMeta;
       const socket = this.standardHttpBridgeSocket;
       if (!meta || !socket) return json({ error: 'STANDARD_HTTP_BRIDGE_REAUTH_REQUIRED' }, 409);
-      const digest = await standardHttpBridgeFrameDigest(frame);
+      const digest = await standardHttpBridgeFramesDigest(frames);
       if (cseq === meta.lastClientSeq) {
         if (!this.standardHttpBridgeLastClientDigest) {
           await this.clearStandardHttpBridgeState(
@@ -3270,7 +3354,7 @@ export class MusixquareRoom {
         return json({ error: 'STANDARD_HTTP_BRIDGE_SEQUENCE_GAP' }, 409);
       }
       try {
-        socket.send(frame);
+        for (const frame of frames) socket.send(frame);
       } catch {
         await this.handleStandardHttpBridgeSocketTerminal(
           socket,
@@ -3456,8 +3540,7 @@ export class MusixquareRoom {
     await this.enqueueStandardHttpBridgeMutation(async () => {
       const meta = this.standardHttpBridgeMeta;
       if (!meta) {
-        await this.state.storage.delete(STANDARD_HTTP_BRIDGE_META_KEY);
-        await this.state.storage.deleteAlarm();
+        await this.clearSingleUseStorage();
         return;
       }
       if (meta.leaseExpiresAt > Date.now()) {
@@ -3626,10 +3709,31 @@ export class MusixquareRoom {
     permission: string,
     details: JsonRecord = {},
   ): Promise<boolean> {
+    return (await this.checkProRealtimePermission(attachment, permission, details)) === 'allowed';
+  }
+
+  private async checkProRealtimePermission(
+    attachment: ProSocketAttachment,
+    permission: string,
+    details: JsonRecord = {},
+  ): Promise<ProPermissionVerdict> {
+    const answer = await this.askProRoomPermission(attachment, permission, details);
+    return typeof answer === 'string' ? answer : 'allowed';
+  }
+
+  /**
+   * The room's answer when it allows the permission. `unavailable`: it gave
+   * none in time, or none that counts.
+   */
+  private async askProRoomPermission(
+    attachment: ProSocketAttachment,
+    permission: string,
+    details: JsonRecord = {},
+  ): Promise<JsonRecord | Exclude<ProPermissionVerdict, 'allowed'>> {
     const namespace = this.env.PRO_ROOM_AUTHORITY_ROOMS;
     if (!isAddressableDurableObjectNamespace(namespace)) {
       this.recordMetric('pro_realtime_authority_unavailable');
-      return false;
+      return 'unavailable';
     }
 
     let authorityRequest: Request | undefined;
@@ -3640,11 +3744,11 @@ export class MusixquareRoom {
       );
       if (!isFetcher(room)) {
         this.recordMetric('pro_realtime_authority_unavailable');
-        return false;
+        return 'unavailable';
       }
       if (typeof AbortSignal === 'undefined' || typeof AbortSignal.timeout !== 'function') {
         this.recordMetric('pro_realtime_authority_unavailable');
-        return false;
+        return 'unavailable';
       }
       authoritySignal = AbortSignal.timeout(PRO_AUTHORITY_CHECK_TIMEOUT_MS);
       authorityRequest = new Request('https://pro-room.internal/internal/authority/check', {
@@ -3675,16 +3779,16 @@ export class MusixquareRoom {
             ? 'pro_realtime_authority_timeout'
             : 'pro_realtime_authority_failed',
         );
-        return false;
+        return 'unavailable';
       }
       const { response, value: payload } = result;
       if (response.status !== 200) {
         this.recordMetric('pro_realtime_authority_denied');
-        return false;
+        return response.status === 403 ? 'denied' : 'unavailable';
       }
       if (!payload) {
         this.recordMetric('pro_realtime_authority_invalid_response');
-        return false;
+        return 'unavailable';
       }
       const allowed =
         isRecord(payload) &&
@@ -3702,14 +3806,14 @@ export class MusixquareRoom {
             payload.publicationId === details.publicationId &&
             payload.negotiationId === details.negotiationId));
       if (!allowed) this.recordMetric('pro_realtime_authority_invalid_response');
-      return allowed;
+      return allowed ? payload : 'unavailable';
     } catch {
       this.recordMetric(
         authoritySignal?.aborted
           ? 'pro_realtime_authority_timeout'
           : 'pro_realtime_authority_failed',
       );
-      return false;
+      return 'unavailable';
     }
   }
 
@@ -3755,7 +3859,7 @@ export class MusixquareRoom {
       isSafeInteger(attachment.identityExpiresAt) &&
       Date.now() >= attachment.identityExpiresAt
     ) {
-      attachment = withoutStandardRoomIdentity(attachment);
+      attachment = clearStandardRoomIdentity(attachment, 'expired');
       serializeSocketAttachment(ws, attachment);
       identityExpired = true;
     }
@@ -4035,10 +4139,21 @@ export class MusixquareRoom {
     normalized: Extract<NormalizedProRealtimeFrame, { channel: 'chat' }>,
   ): Promise<void> {
     const { payload } = normalized;
-    if (!(await this.hasProRealtimePermission(attachment, 'chat.notice'))) return;
+    const verdict = await this.checkProRealtimePermission(attachment, 'chat.notice');
+    if (verdict !== 'allowed') {
+      this.sendProChatRefusal(ws, attachment, verdict === 'denied' ? 'permission' : 'unavailable');
+      return;
+    }
     let actor = this.currentProRealtimeAttachment(ws, attachment);
     if (!actor) return;
     if (payload.kind === 'notice') {
+      const state = await this.loadProChatControlState(actor.roomId, actor.coordinatorEpoch);
+      actor = this.currentProRealtimeAttachment(ws, actor);
+      if (!actor) return;
+      if (isProChatMuted(state, actor)) {
+        this.sendProChatRefusal(ws, actor, 'permission');
+        return;
+      }
       const postedAtMs = Date.now();
       await this.saveProChatNotice(actor, {
         text: payload.text,
@@ -4206,38 +4321,160 @@ export class MusixquareRoom {
     return current;
   }
 
-  async pruneProChatMutedParticipants(
-    roomId: string,
-    roomGeneration: number,
-    coordinatorEpoch: number,
-    activeIncarnationIds: string[],
-  ): Promise<ProChatControlState> {
-    return this.enqueueProChatMutation(async () => {
-      const state = await this.loadProChatControlState(roomId, coordinatorEpoch);
-      if (state.mutedParticipantIds.length === 0) return state;
+  /** Keeps what a device's socket knows about its person until the next socket opens. */
+  private rememberProChatPerson(attachment: ProSocketAttachment): void {
+    const personId = proChatPersonId(attachment);
+    this.proChatPersonIds.delete(attachment.participantId);
+    this.proChatPersonIds.set(attachment.participantId, personId);
+    if (this.proChatPersonIds.size > MAX_PRO_PARTICIPANT_HIGH_WATER) {
+      this.proChatPersonIds.delete(this.proChatPersonIds.keys().next().value!);
+    }
+    this.rememberProChatMessage(personId, attachment.chatLastMessageAtMs ?? 0);
+  }
 
-      // Presence snapshots identify live incarnations, while mute authority is
-      // intentionally participant-scoped so a socket reconnect does not clear
-      // it. The persisted ticket high-water fence is the canonical bridge
-      // between those identities, including participants that are temporarily
-      // disconnected when the snapshot arrives.
-      const activeIncarnations = new Set(activeIncarnationIds);
-      const highWater = await this.loadProParticipantHighWater(roomGeneration);
-      const activeParticipantIds = new Set(
-        highWater.entries
-          .filter((entry) => activeIncarnations.has(entry.presenceIncarnationId))
-          .map((entry) => entry.participantId),
-      );
-      const mutedParticipantIds = state.mutedParticipantIds.filter((participantId) =>
-        activeParticipantIds.has(participantId),
-      );
-      if (mutedParticipantIds.length === state.mutedParticipantIds.length) return state;
-      return this.saveProChatControlState({
-        ...state,
-        revision: state.revision + 1,
-        mutedParticipantIds,
-      });
+  private rememberProChatMessage(personId: string, atMs: number): void {
+    const oldestMs = Date.now() - PRO_CHAT_SLOWMODE_MAX_SECONDS * 1000;
+    for (const [id, lastMs] of this.proChatLastMessageAtMs) {
+      if (lastMs <= oldestMs) this.proChatLastMessageAtMs.delete(id);
+    }
+    if (atMs > Math.max(oldestMs, this.proChatLastMessageAtMs.get(personId) ?? 0)) {
+      this.proChatLastMessageAtMs.set(personId, atMs);
+    }
+  }
+
+  /** How long ago this person wrote, on whatever device. */
+  private proChatElapsedMs(person: ProChatPerson): number {
+    const lastMs = Math.max(
+      this.proChatLastMessageAtMs.get(proChatPersonId(person)) ?? 0,
+      ...this.proPersonDevices(person).map(({ attachment }) => attachment.chatLastMessageAtMs ?? 0),
+    );
+    return Math.max(0, Date.now() - lastMs);
+  }
+
+  /** Tells one device how much of the slow mode its person has waited out. */
+  private sendProChatElapsed(
+    ws: SocketPort,
+    attachment: ProSocketAttachment,
+    state: ProChatControlState,
+    refused: boolean,
+  ): void {
+    const elapsedMs = this.proChatElapsedMs(attachment);
+    if (elapsedMs >= state.slowmodeSeconds * 1000) return;
+    this.sendProChatServerFrame(ws, attachment, 'chat-status', {
+      kind: 'slowmode',
+      elapsedMs,
+      refused,
     });
+  }
+
+  /** Tells the sender alone that the room did not take a message or a command. */
+  private sendProChatRefusal(
+    ws: SocketPort,
+    sender: ProSocketAttachment,
+    reason: 'permission' | 'frozen' | 'unavailable' | 'undelivered',
+  ): void {
+    const current = this.currentProRealtimeAttachment(ws, sender);
+    if (!current) return;
+    this.sendProChatServerFrame(ws, current, 'chat-status', { kind: 'refused', reason });
+  }
+
+  /** The device a chat command names, while its socket is open. */
+  private connectedProChatTarget(
+    sender: ProSocketAttachment,
+    participantId: string,
+  ): ProSocketAttachment | null {
+    const socket = this.proMembers.get(participantId);
+    const target = readAttachment(socket);
+    if (
+      !socket ||
+      target?.roomKind !== 'pro' ||
+      target.roomId !== sender.roomId ||
+      target.roomGeneration !== sender.roomGeneration ||
+      target.coordinatorEpoch !== sender.coordinatorEpoch ||
+      target.participantId !== participantId
+    ) {
+      return null;
+    }
+    return this.currentProRealtimeAttachment(socket, target);
+  }
+
+  /** The person whose device is away for a moment but still stands in the device list. */
+  private absentProChatTarget(
+    sender: ProSocketAttachment,
+    participantId: string,
+    memberId = this.proChatPersonIds.get(participantId),
+  ): ProChatPerson | null {
+    if (memberId === undefined) return null;
+    const { roomId, roomGeneration, coordinatorEpoch } = sender;
+    return { roomId, roomGeneration, coordinatorEpoch, participantId, memberId };
+  }
+
+  /** Every connected device of the person behind one device. */
+  private proPersonDevices(
+    person: ProChatPerson,
+  ): { socket: SocketPort; attachment: ProSocketAttachment }[] {
+    const devices = [];
+    for (const socket of this.proMembers.values()) {
+      const attachment = readAttachment(socket);
+      if (
+        attachment?.roomKind === 'pro' &&
+        proChatPersonId(attachment) === proChatPersonId(person) &&
+        this.currentProRealtimeAttachment(socket, attachment) &&
+        attachment.roomId === person.roomId &&
+        attachment.roomGeneration === person.roomGeneration &&
+        attachment.coordinatorEpoch === person.coordinatorEpoch
+      ) {
+        devices.push({ socket, attachment });
+      }
+    }
+    return devices;
+  }
+
+  /**
+   * Mute or unmute a person on every device. The mute stays while the person
+   * is away, until it is lifted or the room gets a new owner: a page that
+   * reloads leaves the room for a moment. Always a new revision, so that the snapshot
+   * reaches a device that still believes something else.
+   */
+  private async saveProChatMute(
+    state: ProChatControlState,
+    person: ProChatPerson,
+    on: boolean,
+  ): Promise<ProChatControlState> {
+    const muted = new Set(state.mutedParticipantIds);
+    muted.delete(person.participantId);
+    const devices = this.proPersonDevices(person);
+    for (const { attachment } of devices) muted.delete(attachment.participantId);
+    if (on) muted.add(proChatPersonId(person));
+    else muted.delete(proChatPersonId(person));
+    if (muted.size > MAX_PRO_ROOM_MEMBERS) {
+      // Whoever is connected keeps the mute. The longest-muted absent person goes.
+      const connected = new Set(
+        [...this.proMembers.values()].map((socket) => {
+          const attachment = readAttachment(socket);
+          return attachment?.roomKind === 'pro' ? proChatPersonId(attachment) : null;
+        }),
+      );
+      for (const personId of muted) {
+        if (connected.has(personId)) continue;
+        muted.delete(personId);
+        break;
+      }
+    }
+    return this.saveProChatControlState({
+      ...state,
+      revision: state.revision + 1,
+      mutedParticipantIds: [...muted],
+    });
+  }
+
+  private sendProChatControlSnapshotToPerson(
+    person: ProChatPerson,
+    state: ProChatControlState,
+  ): void {
+    for (const { socket, attachment } of this.proPersonDevices(person)) {
+      this.sendProChatControlSnapshot(socket, attachment, state);
+    }
   }
 
   private enqueueProChatMutation<T>(task: (value?: unknown) => Promise<T>): Promise<T> {
@@ -4289,13 +4526,8 @@ export class MusixquareRoom {
     ws: SocketPort,
     attachment: ProSocketAttachment,
     normalized: NormalizedProRealtimeFrame,
-    targetSocket: SocketPort | null = null,
   ): void {
     const relay = this.proRealtimeRelay(normalized, attachment);
-    if (normalized.channel === 'chat' && normalized.payload.kind === 'whisper') {
-      if (targetSocket) sendChecked(targetSocket, relay);
-      return;
-    }
     for (const [participantId, socket] of this.proMembers) {
       if (socket === ws) continue;
       const recipient = readAttachment(socket);
@@ -4322,18 +4554,27 @@ export class MusixquareRoom {
     // A dedicated server-only channel is ignored by rolling-deploy clients,
     // while current clients atomically replace all local control state. This
     // avoids replaying historical moderation commands as four new messages.
+    this.sendProChatServerFrame(ws, attachment, 'chat-control-snapshot', {
+      revision: state.revision,
+      frozen: state.frozen,
+      filterEnabled: state.filterEnabled,
+      slowmodeSeconds: state.slowmodeSeconds,
+      muted: isProChatMuted(state, attachment),
+    });
+  }
+
+  private sendProChatServerFrame(
+    ws: SocketPort,
+    attachment: ProSocketAttachment,
+    channel: 'chat-control-snapshot' | 'chat-status',
+    payload: JsonRecord,
+  ): void {
     sendChecked(ws, {
       type: 'pro-realtime',
       version: 1,
       eventId: crypto.randomUUID(),
-      channel: 'chat-control-snapshot',
-      payload: {
-        revision: state.revision,
-        frozen: state.frozen,
-        filterEnabled: state.filterEnabled,
-        slowmodeSeconds: state.slowmodeSeconds,
-        muted: state.mutedParticipantIds.includes(attachment.participantId),
-      },
+      channel,
+      payload,
       roomCode: attachment.roomId,
       roomGeneration: attachment.roomGeneration,
       coordinatorEpoch: attachment.coordinatorEpoch,
@@ -5131,7 +5372,7 @@ export class MusixquareRoom {
       throw new Error('STANDARD_ROOM_PIN_MEMBERSHIP_INVALID');
     }
     const bindings = defaultGuestBindings();
-    const write = async (storage: DurableObjectStoragePort): Promise<void> => {
+    const write = async (storage: DurableObjectTransactionPort): Promise<void> => {
       await storage.put(ROOM_META_KEY, roomMeta);
       if (clearGuestBindings) await storage.put(GUEST_BINDINGS_KEY, bindings);
       if (kept) {
@@ -5752,8 +5993,7 @@ export class MusixquareRoom {
         this.standardRateAlarmAt = state.resetAtMs;
         return;
       }
-      await this.state.storage.delete(STANDARD_WS_RATE_STATE_KEY);
-      await this.state.storage.deleteAlarm();
+      await this.clearSingleUseStorage();
       this.standardRateState = null;
       this.standardRateAlarmAt = null;
     });
@@ -6459,7 +6699,12 @@ export class MusixquareRoom {
       if (event.type !== 'pro-presence-snapshot') {
         return json({ error: 'PRO_ROOM_EPOCH_STALE' }, 409);
       }
-      meta = await this.resetProRoomEpoch(value.roomCode, roomGeneration, value.coordinatorEpoch);
+      meta = await this.resetProRoomEpoch(
+        value.roomCode,
+        roomGeneration,
+        value.coordinatorEpoch,
+        event.ownerless !== true,
+      );
     }
     if (value.coordinatorEpoch < meta.coordinatorEpoch) {
       return json({ error: 'PRO_ROOM_EPOCH_STALE' }, 409);
@@ -6482,12 +6727,6 @@ export class MusixquareRoom {
       if (authorityResult === 'conflict') {
         return json({ error: 'PRO_PRESENCE_REVISION_CONFLICT' }, 409);
       }
-      await this.pruneProChatMutedParticipants(
-        value.roomCode,
-        roomGeneration,
-        value.coordinatorEpoch,
-        targets,
-      );
       if (targets.length === 0) {
         await this.enqueueProChatMutation(() => this.deleteProChatNotice());
       }
@@ -6553,15 +6792,42 @@ export class MusixquareRoom {
     return json({ broadcast: true, eligible, sent: sentCount });
   }
 
+  /**
+   * What the room remembers of its chat when its epoch advances. Muted people
+   * stay muted: whoever comes back after the room was empty is the same member.
+   */
+  private async carriedProChatRules(
+    roomCode: string,
+    roomGeneration: number,
+    coordinatorEpoch: number,
+  ): Promise<ProChatControlState | null> {
+    const previousEpoch = (await this.loadProRoomMeta())?.coordinatorEpoch;
+    const rules =
+      this.proChatControlState ??
+      normalizeProChatControlState(await this.state.storage.get(PRO_CHAT_CONTROL_STATE_KEY));
+    return rules &&
+      rules.revision > 0 &&
+      rules.roomId === roomCode &&
+      rules.roomGeneration === roomGeneration &&
+      rules.coordinatorEpoch === previousEpoch
+      ? { ...rules, coordinatorEpoch }
+      : null;
+  }
+
+  /** The chat rules are room settings like the volume. Only a new owner starts without them. */
   private async resetProRoomEpoch(
     roomCode: string,
     roomGeneration: number,
     coordinatorEpoch: number,
+    keepsChatRules = true,
   ): Promise<ProRoomMeta> {
     if (!isProRoomGeneration(roomGeneration)) {
       throw new Error('INVALID_PRO_ROOM_GENERATION');
     }
     return this.enqueueProChatMutation(async () => {
+      const chatRules = keepsChatRules
+        ? await this.carriedProChatRules(roomCode, roomGeneration, coordinatorEpoch)
+        : null;
       for (const socket of typeof this.state.getWebSockets === 'function'
         ? this.state.getWebSockets()
         : []) {
@@ -6587,7 +6853,8 @@ export class MusixquareRoom {
             PRO_ROOM_META_KEY,
             persistedProGenerationRecord(nextMeta, roomGeneration),
           );
-          await transaction.delete(PRO_CHAT_CONTROL_STATE_KEY);
+          if (chatRules) await transaction.put(PRO_CHAT_CONTROL_STATE_KEY, chatRules);
+          else await transaction.delete(PRO_CHAT_CONTROL_STATE_KEY);
           if (notice) await transaction.put(PRO_CHAT_NOTICE_KEY, notice);
           else await transaction.delete(PRO_CHAT_NOTICE_KEY);
           await transaction.delete(PRO_BOT_REQUEST_PROOFS_KEY);
@@ -6597,18 +6864,16 @@ export class MusixquareRoom {
           PRO_ROOM_META_KEY,
           persistedProGenerationRecord(nextMeta, roomGeneration),
         );
-        await this.state.storage.delete(PRO_CHAT_CONTROL_STATE_KEY);
+        if (chatRules) await this.state.storage.put(PRO_CHAT_CONTROL_STATE_KEY, chatRules);
+        else await this.state.storage.delete(PRO_CHAT_CONTROL_STATE_KEY);
         if (notice) await this.state.storage.put(PRO_CHAT_NOTICE_KEY, notice);
         else await this.state.storage.delete(PRO_CHAT_NOTICE_KEY);
         await this.state.storage.delete(PRO_BOT_REQUEST_PROOFS_KEY);
       }
       this.proRoomMeta = nextMeta;
       this.proChatNoticeRecord = notice;
-      this.proChatControlState = defaultProChatControlState(
-        roomCode,
-        roomGeneration,
-        coordinatorEpoch,
-      );
+      this.proChatControlState =
+        chatRules ?? defaultProChatControlState(roomCode, roomGeneration, coordinatorEpoch);
       this.proBotRequestProofs = defaultProBotRequestProofs(
         roomCode,
         roomGeneration,
@@ -6696,9 +6961,6 @@ export class MusixquareRoom {
             realtimeMessageUpdatedAt: previousAttachment.realtimeMessageUpdatedAt,
           }
         : {}),
-      ...(isFiniteNumber(previousAttachment?.chatLastMessageAtMs)
-        ? { chatLastMessageAtMs: previousAttachment.chatLastMessageAtMs }
-        : {}),
     };
     this.acceptSocket(ws, attachment, [
       'kind:pro',
@@ -6708,6 +6970,13 @@ export class MusixquareRoom {
       `epoch:${ticket.coordinatorEpoch}`,
     ]);
     this.proMembers.set(ticket.participantId, ws);
+    if (previousAttachment?.roomKind === 'pro') this.rememberProChatPerson(previousAttachment);
+    const previousPersonId = this.proChatPersonIds.get(ticket.participantId) ?? null;
+    if (previousPersonId !== null) {
+      attachment.chatLastMessageAtMs = this.proChatLastMessageAtMs.get(previousPersonId) ?? 0;
+      serializeSocketAttachment(ws, attachment);
+    }
+    this.rememberProChatPerson(attachment);
     this.recordMetric('pro_member_joined');
     send(ws, {
       type: 'peer-open',
@@ -6720,14 +6989,22 @@ export class MusixquareRoom {
     await this.enqueueProChatMutation(async () => {
       let currentAttachment = this.currentProRealtimeAttachment(ws, attachment);
       if (!currentAttachment) return;
-      const chatState = await this.loadProChatControlState(
-        ticket.roomCode,
-        ticket.coordinatorEpoch,
-      );
+      let chatState = await this.loadProChatControlState(ticket.roomCode, ticket.coordinatorEpoch);
+      // Signing in or out gives the device another member, but lifts no mute,
+      // except for the owner.
+      const carriesMute =
+        previousPersonId !== null &&
+        !isProRoomOwner(attachment) &&
+        chatState.mutedParticipantIds.includes(previousPersonId) &&
+        !isProChatMuted(chatState, attachment);
+      if (carriesMute) chatState = await this.saveProChatMute(chatState, attachment, true);
       // Loading durable state yields. Revalidate so a same-participant
       // replacement cannot receive a snapshot intended for its predecessor.
       currentAttachment = this.currentProRealtimeAttachment(ws, currentAttachment);
-      if (currentAttachment) this.sendProChatControlSnapshot(ws, currentAttachment, chatState);
+      if (!currentAttachment) return;
+      if (carriesMute) this.sendProChatControlSnapshotToPerson(currentAttachment, chatState);
+      else this.sendProChatControlSnapshot(ws, currentAttachment, chatState);
+      this.sendProChatElapsed(ws, currentAttachment, chatState, false);
       const noticeRecord = await this.loadProChatNotice(
         ticket.roomCode,
         ticket.roomGeneration,
@@ -6954,6 +7231,7 @@ export class MusixquareRoom {
     // current mutation after peer-open, so a newer local PIN always supersedes
     // the snapshot captured by host-auth before any guest can enter.
     if (previous && previous !== ws) closeSocket(previous, 1012, 'HOST_REPLACED');
+    this.replayGuestIdentities(ws);
     if (desiredVerifier) {
       await this.restampStandardPinMembershipAfterHostAuth(
         roomId,
@@ -6966,6 +7244,28 @@ export class MusixquareRoom {
     const openedEvent = statusProbeRoom ? 'status_probe_room_opened' : 'room_opened';
     this.recordMetric(isNewRoom ? openedEvent : 'host_reconnected');
     return true;
+  }
+
+  /**
+   * Tell a connecting host who its guests are now. A sign-in, a new nickname
+   * or a sign-out is sent once, so the host missed those of its absence, and
+   * its copy decides about names and administrator rights. A guest that is
+   * signed out sends nothing later that could correct it.
+   */
+  private replayGuestIdentities(host: SocketPort): void {
+    for (const guest of this.guests.values()) {
+      const attachment = readAttachment(guest);
+      if (attachment?.role !== 'guest' || attachment.auth !== 'ok') continue;
+      const memberIdentity = standardRoomMemberIdentityFromAttachment(attachment);
+      const clearReason = attachment.identityClearReason;
+      if (!memberIdentity && !clearReason) continue;
+      sendChecked(host, {
+        type: 'account-member-updated',
+        peerId: attachment.peerId,
+        memberIdentity,
+        ...(memberIdentity ? {} : { clearReason }),
+      });
+    }
   }
 
   /**
@@ -7323,7 +7623,7 @@ export class MusixquareRoom {
   private async applyStandardRoomIdentity(
     ws: SocketPort,
     identity: StandardRoomIdentity | null,
-    clearReason?: string,
+    clearReason: StandardIdentityClearReason = 'explicit',
   ): Promise<boolean> {
     // Identity verification, expiry, and alarm work all await. Always merge
     // into the live attachment at commit time so an ordinary guest frame that
@@ -7331,10 +7631,12 @@ export class MusixquareRoom {
     // older snapshot.
     const attachment = this.currentStandardRoomAttachment(ws);
     if (!attachment) return false;
-    const next: StandardHostOkAttachment | StandardGuestOkAttachment = {
-      ...withoutStandardRoomIdentity(attachment),
-      ...standardRoomIdentityAttachmentFields(identity),
-    };
+    const next: StandardHostOkAttachment | StandardGuestOkAttachment = identity
+      ? {
+          ...withoutStandardRoomIdentity(attachment),
+          ...standardRoomIdentityAttachmentFields(identity),
+        }
+      : clearStandardRoomIdentity(attachment, clearReason);
     serializeSocketAttachment(ws, next);
     this.notifyStandardRoomIdentity(ws, next, clearReason);
 
@@ -7415,7 +7717,7 @@ export class MusixquareRoom {
         ) {
           continue;
         }
-        const cleared = withoutStandardRoomIdentity(peerAttachment);
+        const cleared = clearStandardRoomIdentity(peerAttachment, 'deleted');
         serializeSocketAttachment(peerSocket, cleared);
         this.notifyStandardRoomIdentity(peerSocket, cleared, 'deleted');
       }
@@ -7576,6 +7878,12 @@ export class MusixquareRoom {
     if (attachment.roomKind === 'pro') {
       const maintenance = await this.readProSessionMaintenance();
       if (maintenance.state.enabled) {
+        // What the person typed already stands in their chat as if it had
+        // arrived. An automatic event never does, so it gets no answer.
+        const frame = normalizeProRealtimeFrame(this.parse(raw));
+        if (frame?.channel === 'chat' && frame.payload.kind !== 'system') {
+          this.sendProChatRefusal(ws, attachment, 'unavailable');
+        }
         closeWithError(ws, 'service-maintenance', 'SERVICE_MAINTENANCE', 1012);
         this.recordProMaintenanceClose(maintenance);
         return;
@@ -7931,29 +8239,34 @@ export class MusixquareRoom {
       return this.enqueueProChatMutation(async () => {
         let actor = this.currentProRealtimeAttachment(ws, liveAttachment);
         if (!actor) return;
-        if (!(await this.hasProRealtimePermission(actor, 'room.configure'))) return;
+        // The room still lists a person whose connection is away, so only the
+        // room can say who that is.
+        const asksForTarget =
+          payload.kind === 'mute' &&
+          !this.connectedProChatTarget(actor, payload.targetParticipantId);
+        const answer = await this.askProRoomPermission(
+          actor,
+          'room.configure',
+          asksForTarget ? { targetParticipantId: payload.targetParticipantId } : {},
+        );
+        if (typeof answer === 'string') {
+          // The app showed the change when it sent the command. A newer
+          // revision makes it take back the state that still holds.
+          const state = await this.loadProChatControlState(actor.roomId, actor.coordinatorEpoch);
+          const kept = await this.saveProChatControlState({
+            ...state,
+            revision: state.revision + 1,
+          });
+          actor = this.currentProRealtimeAttachment(ws, actor);
+          if (!actor) return;
+          this.sendProChatControlSnapshot(ws, actor, kept);
+          this.sendProChatRefusal(ws, actor, answer === 'denied' ? 'permission' : 'unavailable');
+          return;
+        }
         // Authority is tied to an exact presence incarnation, but the socket
         // can still be replaced while the cross-DO check is in flight.
         actor = this.currentProRealtimeAttachment(ws, actor);
         if (!actor) return;
-
-        let targetSocket = null;
-        if (payload.kind === 'mute') {
-          targetSocket = this.proMembers.get(payload.targetParticipantId) || null;
-          const target = readAttachment(targetSocket);
-          if (
-            !targetSocket ||
-            target?.roomKind !== 'pro' ||
-            target.auth !== 'ok' ||
-            target.roomId !== actor.roomId ||
-            target.roomGeneration !== actor.roomGeneration ||
-            target.coordinatorEpoch !== actor.coordinatorEpoch ||
-            target.participantId !== payload.targetParticipantId ||
-            this.proMembers.get(payload.targetParticipantId) !== targetSocket
-          ) {
-            return;
-          }
-        }
 
         const currentState = await this.loadProChatControlState(
           actor.roomId,
@@ -7978,17 +8291,24 @@ export class MusixquareRoom {
             slowmodeSeconds: payload.seconds,
           };
         } else if (payload.kind === 'mute') {
-          const muted = new Set(currentState.mutedParticipantIds);
-          const wasMuted = muted.has(payload.targetParticipantId);
-          if (payload.on) muted.add(payload.targetParticipantId);
-          else muted.delete(payload.targetParticipantId);
-          if (wasMuted !== payload.on) {
-            nextState = {
-              ...currentState,
-              revision: currentState.revision + 1,
-              mutedParticipantIds: [...muted].sort(),
-            };
+          const target =
+            this.connectedProChatTarget(actor, payload.targetParticipantId) ??
+            this.absentProChatTarget(
+              actor,
+              payload.targetParticipantId,
+              isValidPeerId(answer.targetMemberId) ? answer.targetMemberId : undefined,
+            );
+          if (!target || (payload.on && isProRoomOwner(target))) {
+            this.sendProChatRefusal(ws, actor, 'unavailable');
+            return;
           }
+          const wasMuted = isProChatMuted(currentState, target);
+          const muteState = await this.saveProChatMute(currentState, target, payload.on);
+          // Everybody hears of a change. The person's own devices always get
+          // the state: one of them can still show an earlier one.
+          this.sendProChatControlSnapshotToPerson(target, muteState);
+          if (wasMuted !== payload.on) this.broadcastProRealtimeRelay(ws, actor, normalized);
+          return;
         }
 
         // `clear` is a transient command. Every other moderation mutation is
@@ -7997,7 +8317,7 @@ export class MusixquareRoom {
         if (nextState !== currentState) await this.saveProChatControlState(nextState);
         if (payload.kind === 'clear') await this.withdrawProChatNotice(actor);
         if (payload.kind === 'clear' || nextState !== currentState) {
-          this.broadcastProRealtimeRelay(ws, actor, normalized, targetSocket);
+          this.broadcastProRealtimeRelay(ws, actor, normalized);
         }
       });
     }
@@ -8007,41 +8327,27 @@ export class MusixquareRoom {
         let actor = this.currentProRealtimeAttachment(ws, liveAttachment);
         if (!actor) return;
         const state = await this.loadProChatControlState(actor.roomId, actor.coordinatorEpoch);
-        if (state.mutedParticipantIds.includes(actor.participantId)) return;
+        if (isProChatMuted(state, actor)) return;
 
         if (payload.kind === 'message' && state.frozen) {
-          if (!(await this.hasProRealtimePermission(actor, 'chat.manage'))) return;
+          const verdict = await this.checkProRealtimePermission(actor, 'chat.manage');
+          if (verdict !== 'allowed') {
+            this.sendProChatRefusal(ws, actor, verdict === 'denied' ? 'frozen' : 'unavailable');
+            return;
+          }
           actor = this.currentProRealtimeAttachment(ws, actor);
           if (!actor) return;
         }
 
-        let targetSocket = null;
-        if (payload.kind === 'whisper') {
-          targetSocket = this.proMembers.get(payload.targetParticipantId) || null;
-          const target = readAttachment(targetSocket);
-          if (
-            !targetSocket ||
-            target?.roomKind !== 'pro' ||
-            target.auth !== 'ok' ||
-            target.roomId !== actor.roomId ||
-            target.roomGeneration !== actor.roomGeneration ||
-            target.coordinatorEpoch !== actor.coordinatorEpoch ||
-            target.participantId !== payload.targetParticipantId ||
-            this.proMembers.get(payload.targetParticipantId) !== targetSocket
-          ) {
+        if (payload.kind === 'message' && state.slowmodeSeconds > 0) {
+          const intervalMs = state.slowmodeSeconds * 1000 - PRO_CHAT_SLOWMODE_GRACE_MS;
+          if (this.proChatElapsedMs(actor) < intervalMs) {
+            this.sendProChatElapsed(ws, actor, state, true);
             return;
           }
-        }
-
-        if (payload.kind === 'message' && state.slowmodeSeconds > 0) {
-          const nowMs = Date.now();
-          const lastMessageAtMs = isFiniteNumber(actor.chatLastMessageAtMs)
-            ? actor.chatLastMessageAtMs
-            : 0;
-          const intervalMs = state.slowmodeSeconds * 1000 - PRO_CHAT_SLOWMODE_GRACE_MS;
-          if (nowMs - lastMessageAtMs < intervalMs) return;
-          actor = { ...actor, chatLastMessageAtMs: nowMs };
+          actor = { ...actor, chatLastMessageAtMs: Date.now() };
           serializeSocketAttachment(ws, actor);
+          this.rememberProChatPerson(actor);
         }
         if (payload.kind === 'message' && payload.botRequestId) {
           const remembered = await this.rememberProBotRequest(
@@ -8056,7 +8362,28 @@ export class MusixquareRoom {
           actor = this.currentProRealtimeAttachment(ws, actor);
           if (!actor) return;
         }
-        this.broadcastProRealtimeRelay(ws, actor, normalized, targetSocket);
+        if (payload.kind !== 'whisper') {
+          this.broadcastProRealtimeRelay(ws, actor, normalized);
+          return;
+        }
+        const target =
+          this.connectedProChatTarget(actor, payload.targetParticipantId) ??
+          this.absentProChatTarget(actor, payload.targetParticipantId);
+        let delivered = false;
+        for (const device of target ? this.proPersonDevices(target) : []) {
+          if (device.socket === ws) continue;
+          // Each device takes a whisper that names itself.
+          const targetParticipantId = device.attachment.participantId;
+          const sentToDevice = sendChecked(
+            device.socket,
+            this.proRealtimeRelay(
+              { ...normalized, payload: { ...payload, targetParticipantId } },
+              actor,
+            ),
+          );
+          delivered ||= sentToDevice;
+        }
+        if (!delivered) this.sendProChatRefusal(ws, actor, 'undelivered');
       });
     }
 
@@ -8108,6 +8435,7 @@ export class MusixquareRoom {
       authorityDetails = { i18nKey: payload.i18nKey };
     }
     if (requiredPermission) {
+      // Nobody wrote a system line, so nobody hears that the room did not take it.
       if (
         !(await this.hasProRealtimePermission(liveAttachment, requiredPermission, authorityDetails))
       ) {
@@ -8617,6 +8945,7 @@ export class MusixquareRoom {
     if (attachment.roomKind === 'pro') {
       if (this.proMembers.get(attachment.participantId) === ws) {
         this.proMembers.delete(attachment.participantId);
+        this.rememberProChatPerson(attachment);
       }
       return;
     }

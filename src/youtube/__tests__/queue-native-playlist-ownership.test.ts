@@ -1,8 +1,10 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MSG } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
+import { broadcast } from '../../network/peer.ts';
 import { initPlaylist, playTrack } from '../../player/playlist.ts';
 import { setPlaybackTrackMeta, setPlaybackYouTubePaused } from '../../player/ownership.ts';
 import { initYouTube } from '../player.ts';
@@ -289,4 +291,51 @@ describe('native playlist cache ownership during queue replacement', () => {
       dispose();
     },
   );
+});
+
+describe('an opened playlist row that is known only in part', () => {
+  function lookUpTheList() {
+    let finish!: (manifest: search.YouTubePlaylistManifest) => void;
+    const lookup = vi.spyOn(search, 'resolveYouTubePlaylistManifest').mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const answer = async () => {
+      finish({ playlistId: B_PLAYLIST, videoId: B_VIDEOS[0], videoIds: [...B_VIDEOS], title: 'B' });
+      await vi.advanceTimersByTimeAsync(1);
+    };
+    return { lookup, answer };
+  }
+  const sentLists = () =>
+    vi
+      .mocked(broadcast)
+      .mock.calls.map(([message]) => message)
+      .filter((message) => message.type === MSG.YOUTUBE_PLAYLIST_INFO);
+
+  it('reads the whole list once and sends it to the room', async () => {
+    const { lookup, answer } = lookUpTheList();
+    bus.emit('youtube:populate-sub-items', B_PLAYLIST, B_ID);
+    bus.emit('youtube:populate-sub-items', B_PLAYLIST, B_ID);
+    await answer();
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(getState('youtube.subItemsMap')[B_PLAYLIST]).toMatchObject({
+      ids: B_VIDEOS,
+      manifestComplete: true,
+    });
+    expect(sentLists()).toEqual([
+      expect.objectContaining({ playlistId: B_PLAYLIST, ids: B_VIDEOS }),
+    ]);
+  });
+
+  it('gives the list up when the row leaves the playlist', async () => {
+    const { lookup, answer } = lookUpTheList();
+    bus.emit('youtube:populate-sub-items', B_PLAYLIST, B_ID);
+    const signal = lookup.mock.calls[0]![1]!;
+    expect(signal.aborted).toBe(false);
+    bus.emit('playlist:remove-tracks', [B_ID]);
+    expect(signal.aborted).toBe(true);
+    await answer();
+    expect(sentLists()).toEqual([]);
+  });
 });

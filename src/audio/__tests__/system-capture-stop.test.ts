@@ -10,17 +10,25 @@ import { bus } from '../../core/events.ts';
 import { log } from '../../core/log.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
-import { MAX_SYSTEM_AUDIO_DEVICES, SYSTEM_AUDIO_SHARE_LIMIT_MS } from '../../core/constants.ts';
+import {
+  MAX_SYSTEM_AUDIO_DEVICES,
+  MSG,
+  PLAYBACK_STATE,
+  SYSTEM_AUDIO_SHARE_LIMIT_MS,
+  SYSTEM_AUDIO_SHARE_LIMIT_NOTICE_MS,
+} from '../../core/constants.ts';
 import { t } from '../../i18n/index.ts';
 import {
   setPlaybackFilePlaying,
   setPlaybackIdle,
+  setPlaybackLifecycleState,
   setPlaybackTrackMeta,
   setPlaybackYouTubePaused,
   setPlaybackYouTubePlaying,
 } from '../../player/ownership.ts';
 import { stopAllMedia } from '../../player/transport.ts';
-import { newLoadEpoch } from '../../player/_state.ts';
+import { newLoadEpoch, runAutomaticLoad, setCurrentAudioBuffer } from '../../player/_state.ts';
+import { bindProRoomServerClock } from '../../pro-room/server-deadline.ts';
 import { beginLocalProSystemAudioLeaseAttempt } from '../../pro-room/system-audio-bridge.ts';
 import { getAnalyser, getWidener, initAudio } from '../engine.ts';
 import {
@@ -480,6 +488,55 @@ describe('stopSystemAudioCapture restore semantics (SA-02)', () => {
     },
   );
 
+  it.each(['is ready', 'is still being prepared'] as const)(
+    'brings back a file that %s and never played only when Play can start it',
+    async (state) => {
+      const peers = setConnectedGuests(1);
+      const file = new File(['audio'], 'One.wav', { type: 'audio/wav' });
+      const track: PlaylistItem = {
+        queueItemId: '00000000-0000-4000-8000-000000000002',
+        type: 'file',
+        name: file.name,
+        file,
+        videoId: null,
+        playlistId: null,
+      };
+      setState('playlist.items', [track]);
+      setState('playlist.currentQueueItemId', track.queueItemId);
+      setPlaybackTrackMeta(track);
+      setPlaybackLifecycleState(PLAYBACK_STATE.DECODING);
+      if (state === 'is ready') {
+        setCurrentAudioBuffer({ duration: 60 } as AudioBuffer);
+        setState('files.current', {
+          queueItemId: track.queueItemId,
+          indexHint: 0,
+          name: file.name,
+          mime: file.type,
+          size: file.size,
+          sessionId: 1,
+          blob: file,
+        });
+        setPlaybackLifecycleState(PLAYBACK_STATE.READY);
+      }
+      onTestFinished(() => setCurrentAudioBuffer(null));
+      expect(getState('playback.activity')).toBe('pending');
+      stubDisplayMedia();
+      await startSystemAudioCapture();
+
+      bus.emit('system-audio:stop');
+
+      const ready = state === 'is ready';
+      expect(getState('player.currentTrackMeta')).toBe(track);
+      expect(getState('playback.mode')).toBe(ready ? 'file' : null);
+      expect(getState('playback.activity')).toBe(ready ? 'paused' : 'idle');
+      expect(
+        vi
+          .mocked(peers[0]!.conn!.send)
+          .mock.calls.filter(([message]) => (message as { type: string }).type === MSG.PAUSE),
+      ).toHaveLength(ready ? 1 : 0);
+    },
+  );
+
   it('force-stop releases ownership WITHOUT restoring the pre-share snapshot', async () => {
     const restoreSpy = await startShareWithPriorYouTube();
 
@@ -535,6 +592,31 @@ describe('stopSystemAudioCapture restore semantics (SA-02)', () => {
     );
   });
 
+  it.each(['file', 'youtube'] as const)(
+    'brings nothing back when the replaced %s left the selection during a PRO share',
+    async (mode) => {
+      setProRoom();
+      if (mode === 'file') {
+        setState('playlist.currentQueueItemId', YOUTUBE_QUEUE_ITEM_ID);
+        setPlaybackTrackMeta(fileMeta('resident.mp3'));
+        setPlaybackFilePlaying();
+        transport.getTrackPosition.mockReturnValue(71.5);
+        stubDisplayMedia();
+        await startSystemAudioCapture();
+      } else {
+        await startShareWithPriorYouTube();
+      }
+      setState('playlist.currentQueueItemId', null);
+
+      bus.emit('system-audio:stop');
+
+      expect(getState('player.currentTrackMeta')).toBeNull();
+      expect(getState('player.pausedAt')).toBe(0);
+      expect(getState('playback.mode')).toBeNull();
+      expect(getState('playback.activity')).toBe('idle');
+    },
+  );
+
   it('restores a legacy file live checkpoint room-wide after a successful share', async () => {
     const queueItemId = '10000000-0000-4000-8000-000000000002';
     const meta = {
@@ -566,6 +648,39 @@ describe('stopSystemAudioCapture restore semantics (SA-02)', () => {
       queueItemId,
       reason: 'seek',
     });
+  });
+
+  it.each([
+    ['a playing video', 'system_audio.stopped', () => {}],
+    ['a paused video', 'system_audio.ended', () => setPlaybackYouTubePaused()],
+    ['a playing file', 'system_audio.ended', () => setPlaybackFilePlaying()],
+    ['nothing', 'system_audio.ended', () => setPlaybackIdle()],
+  ] as const)(
+    'promises playback after a share only when it really goes on (%s)',
+    async (_label, message, prepare) => {
+      preparePriorYouTubePlayback();
+      prepare();
+      stubDisplayMedia();
+      await startSystemAudioCapture();
+      const toastSpy = vi.fn();
+      bus.on('ui:show-toast', toastSpy);
+
+      bus.emit('system-audio:stop');
+
+      expect(toastSpy.mock.calls).toEqual([[t(message)]]);
+    },
+  );
+
+  it('does not promise a video that left the selection during the share', async () => {
+    const restoreSpy = await startShareWithPriorYouTube();
+    setState('playlist.currentQueueItemId', null);
+    const toastSpy = vi.fn();
+    bus.on('ui:show-toast', toastSpy);
+
+    bus.emit('system-audio:stop');
+
+    expect(restoreSpy).not.toHaveBeenCalled();
+    expect(toastSpy.mock.calls).toEqual([[t('system_audio.ended')]]);
   });
 
   it('reports what the running share replaced, and nothing before or after it', async () => {
@@ -1646,6 +1761,36 @@ describe('system audio operating-cost limits', () => {
     expect(isSystemAudioActive()).toBe(false);
   });
 
+  it.each([
+    ['device-limit', 'system_audio.device_limit_stopped'],
+    ['duration-limit', 'system_audio.duration_limit_stopped'],
+    ['owner-lost', 'system_audio.owner_only_stopped'],
+    ['connection-lost', 'system_audio.connection_lost_stopped'],
+  ] as const)(
+    'names the reason when a PRO share ends without the sharer (%s)',
+    async (reason, message) => {
+      setState('room.context', {
+        kind: 'pro',
+        roomId: '000001',
+        role: 'member',
+        coordinatorId: 'host-1',
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities: ['playback.control'],
+      });
+      stubDisplayMedia();
+      await startSystemAudioCapture();
+      const toastSpy = vi.fn();
+      bus.on('ui:show-toast', toastSpy);
+
+      bus.emit('pro-system-audio:lease-lost', reason);
+
+      expect(isSystemAudioActive()).toBe(false);
+      expect(toastSpy).toHaveBeenCalledTimes(1);
+      expect(toastSpy).toHaveBeenCalledWith(t(message, { count: 4 }));
+    },
+  );
+
   it('blocks the native picker when another PRO participant already owns the share', async () => {
     setState('room.context', {
       kind: 'pro',
@@ -2154,6 +2299,46 @@ describe('system audio operating-cost limits', () => {
     expect(proAudio.release).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['3 hours fast', 3 * 3_600_000, true],
+    ['3 hours slow', -3 * 3_600_000, true],
+    ['3 hours fast and not measured yet', 3 * 3_600_000, false],
+  ])(
+    'ends a PRO share two hours after its start on a device clock %s',
+    async (_label, skewMs, known) => {
+      const serverStart = Date.now();
+      vi.useFakeTimers({ now: serverStart + skewMs });
+      bindProRoomServerClock(() => (known ? Date.now() - skewMs : null));
+      onTestFinished(() => bindProRoomServerClock(() => null));
+      setProRoom();
+      proAudio.publish.mockResolvedValueOnce({
+        generation: 1,
+        status: 'live',
+        ownerParticipantId: 'member-1',
+        claimExpiresAt: null,
+        liveExpiresAt: serverStart + SYSTEM_AUDIO_SHARE_LIMIT_MS,
+        publication: {
+          publicationId: 'publication-sfu-1',
+          sessionId: 'session-sfu-1',
+          track: { trackName: 'stereo' },
+        },
+      });
+      stubDisplayMedia();
+      await startSystemAudioCapture();
+      const toasts: string[] = [];
+      bus.on('ui:show-toast', (message) => toasts.push(String(message)));
+
+      vi.advanceTimersByTime(SYSTEM_AUDIO_SHARE_LIMIT_MS - SYSTEM_AUDIO_SHARE_LIMIT_NOTICE_MS - 1);
+      expect(toasts).toEqual([]);
+      vi.advanceTimersByTime(1);
+      expect(toasts).toEqual([t('system_audio.duration_limit_soon')]);
+      vi.advanceTimersByTime(SYSTEM_AUDIO_SHARE_LIMIT_NOTICE_MS - 1);
+      expect(isSystemAudioActive()).toBe(true);
+      vi.advanceTimersByTime(1);
+      expect(isSystemAudioActive()).toBe(false);
+    },
+  );
+
   it('starts the PRO two-hour host timer from authoritative SFU promotion state', async () => {
     vi.useFakeTimers();
     setProRoom();
@@ -2210,6 +2395,151 @@ describe('system audio operating-cost limits', () => {
     expect(isSystemAudioActive()).toBe(true);
     vi.advanceTimersByTime(1);
     expect(isSystemAudioActive()).toBe(false);
+  });
+
+  describe('the notice before the two-hour limit', () => {
+    const NOTICE_AFTER_MS = SYSTEM_AUDIO_SHARE_LIMIT_MS - SYSTEM_AUDIO_SHARE_LIMIT_NOTICE_MS;
+    function collectToasts(): string[] {
+      const toasts: string[] = [];
+      bus.on('ui:show-toast', (message) => toasts.push(String(message)));
+      return toasts;
+    }
+
+    it('tells the standard-room host once, whatever changes in the room around it', async () => {
+      vi.useFakeTimers();
+      const [remote] = setConnectedGuests(1);
+      remote.connectionType = 'remote';
+      stubDisplayMedia();
+      await startSystemAudioCapture();
+      const toasts = collectToasts();
+
+      vi.advanceTimersByTime(NOTICE_AFTER_MS - 1);
+      bus.emit('orchestrator:peer-evaluated', remote.id);
+      expect(toasts).toEqual([]);
+      vi.advanceTimersByTime(1);
+      expect(toasts).toEqual([t('system_audio.duration_limit_soon')]);
+      expect(isSystemAudioActive()).toBe(true);
+
+      bus.emit('orchestrator:peer-evaluated', remote.id);
+      vi.advanceTimersByTime(SYSTEM_AUDIO_SHARE_LIMIT_NOTICE_MS - 1);
+      bus.emit('orchestrator:peer-evaluated', remote.id);
+      expect(toasts).toEqual([t('system_audio.duration_limit_soon')]);
+    });
+
+    it('says nothing when the last remote device left before it', async () => {
+      vi.useFakeTimers();
+      const [remote] = setConnectedGuests(1);
+      remote.connectionType = 'remote';
+      stubDisplayMedia();
+      await startSystemAudioCapture();
+      const toasts = collectToasts();
+      vi.advanceTimersByTime(60 * 60_000);
+
+      setState('network.connectedPeers', []);
+      bus.emit('network:peer-disconnected', remote.id);
+      vi.advanceTimersByTime(SYSTEM_AUDIO_SHARE_LIMIT_MS);
+
+      expect(toasts).toEqual([]);
+    });
+
+    it('names no time that has passed when the computer slept through it', async () => {
+      vi.useFakeTimers();
+      const [remote] = setConnectedGuests(1);
+      remote.connectionType = 'remote';
+      stubDisplayMedia();
+      await startSystemAudioCapture();
+      const toasts = collectToasts();
+      vi.setSystemTime(Date.now() + 3 * 60_000);
+      vi.advanceTimersByTime(NOTICE_AFTER_MS);
+
+      expect(toasts).toEqual([]);
+    });
+
+    function reportDeadline(liveExpiresAt: number, generation: number): void {
+      Object.assign(proAudio.view, {
+        phase: 'live',
+        generation,
+        isLocalOwner: true,
+        liveExpiresAt,
+        publication: {
+          publicationId: `publication-${generation}`,
+          sessionId: `session-${generation}`,
+          tracks: [],
+        },
+      });
+      bus.emit('pro-system-audio:state-changed', { ...proAudio.view } as never, null);
+    }
+
+    it('follows the PRO deadline, and a new deadline gets its own notice', async () => {
+      vi.useFakeTimers();
+      setProRoom();
+      stubDisplayMedia();
+      await startSystemAudioCapture();
+      const toasts = collectToasts();
+      const first = Date.now() + SYSTEM_AUDIO_SHARE_LIMIT_MS;
+      reportDeadline(first, 1);
+      vi.advanceTimersByTime(NOTICE_AFTER_MS);
+      reportDeadline(first, 1);
+      expect(toasts).toEqual([t('system_audio.duration_limit_soon')]);
+
+      reportDeadline(Date.now() + SYSTEM_AUDIO_SHARE_LIMIT_MS, 2);
+      vi.advanceTimersByTime(NOTICE_AFTER_MS);
+      expect(toasts).toHaveLength(2);
+    });
+
+    describe('in a PRO room that knows the time of its server', () => {
+      let serverStartMs: number;
+      let correctionMs: number;
+
+      async function shareInProRoom(): Promise<string[]> {
+        vi.useFakeTimers();
+        const startedAt = performance.now();
+        serverStartMs = Date.now();
+        correctionMs = 0;
+        bindProRoomServerClock(() => serverStartMs + performance.now() - startedAt + correctionMs);
+        onTestFinished(() => bindProRoomServerClock(() => null));
+        setProRoom();
+        stubDisplayMedia();
+        await startSystemAudioCapture();
+        return collectToasts();
+      }
+
+      it('tells the sharer in time when the clock of the device is set during the share', async () => {
+        const toasts = await shareInProRoom();
+        const deadline = serverStartMs + SYSTEM_AUDIO_SHARE_LIMIT_MS;
+        reportDeadline(deadline, 1);
+        vi.advanceTimersByTime(60 * 60_000);
+        vi.setSystemTime(Date.now() + 3 * 3_600_000);
+        reportDeadline(deadline, 1);
+
+        vi.advanceTimersByTime(NOTICE_AFTER_MS - 60 * 60_000 - 1);
+        expect(toasts).toEqual([]);
+        vi.advanceTimersByTime(1);
+        expect(toasts).toEqual([t('system_audio.duration_limit_soon')]);
+        expect(isSystemAudioActive()).toBe(true);
+      });
+
+      it('repeats nothing when the time of the server is measured a little earlier after it', async () => {
+        const toasts = await shareInProRoom();
+        const deadline = serverStartMs + SYSTEM_AUDIO_SHARE_LIMIT_MS;
+        reportDeadline(deadline, 1);
+        vi.advanceTimersByTime(NOTICE_AFTER_MS);
+        expect(toasts).toHaveLength(1);
+
+        correctionMs = -2_000;
+        reportDeadline(deadline, 1);
+        vi.advanceTimersByTime(10_000);
+        expect(toasts).toHaveLength(1);
+      });
+
+      it('names no five minutes when fewer are left', async () => {
+        const toasts = await shareInProRoom();
+        reportDeadline(serverStartMs + 3 * 60_000, 1);
+        vi.advanceTimersByTime(3 * 60_000 - 1);
+        expect(toasts).toEqual([]);
+        expect(isSystemAudioActive()).toBe(true);
+      });
+    });
   });
 
   it('clears the two-hour timer when sharing stops earlier', async () => {
@@ -2803,8 +3133,8 @@ describe('capture start pending and settlement', () => {
     expect(isSystemAudioActive()).toBe(false);
   });
 
-  // A newer load before the capture's own STOP (a track choice, another
-  // controller's change, a natural advance) supersedes the attempt: it can
+  // A newer choice before the capture's own STOP (a track choice, another
+  // controller's change) supersedes the attempt: it can
   // only end once its wait returns. The play tab's title reads the surface
   // when the newer track's metadata arrives, so the capture stops reporting
   // it from the newer load on, while the attempt runs until it settles.
@@ -2877,6 +3207,74 @@ describe('capture start pending and settlement', () => {
     expect(getState('playback.mode')).toBe('file');
     expect(isSystemAudioActive()).toBe(false);
   });
+
+  it.each(['in the share window', 'during audio initialization'] as const)(
+    'starts the share when the queue moves on by itself %s, and not after a choice on top of it',
+    async (stage) => {
+      const nextQueueItemId = '00000000-0000-4000-8000-000000000002';
+      const moveOn = async (byItself: boolean): Promise<void> => {
+        const { playTrack } = await import('../../player/playlist.ts');
+        const next = () => playTrack(nextQueueItemId);
+        await (byItself ? runAutomaticLoad(next) : next());
+      };
+      for (const chosenAfterwards of [false, true]) {
+        const restored = preparePriorYouTubePlayback();
+        setState('playlist.items', [
+          ...getState('playlist.items'),
+          {
+            queueItemId: nextQueueItemId,
+            type: 'youtube',
+            name: 'Next video',
+            title: 'Next video',
+            videoId: 'video-2',
+            playlistId: null,
+          },
+        ]);
+        let release!: () => void;
+        const wait = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        if (stage === 'in the share window') {
+          stubDisplayMedia((stream) => wait.then(() => stream));
+        } else {
+          stubDisplayMedia();
+          vi.mocked(initAudio).mockImplementationOnce(() => wait);
+        }
+        const settled = observeSettlements();
+        transport.stopAllMediaAsync.mockClear();
+
+        const startPromise = startSystemAudioCapture();
+        if (stage === 'during audio initialization') {
+          await vi.waitFor(() => expect(getSystemAudioCapturedStartSurface()).toBe('display'));
+        }
+        await moveOn(true);
+        if (stage === 'during audio initialization') {
+          expect(getSystemAudioCapturedStartSurface()).toBe('display');
+        }
+        if (chosenAfterwards) {
+          await moveOn(false);
+          await moveOn(true);
+        }
+        release();
+        await startPromise;
+
+        expect(settled).toHaveBeenCalledExactlyOnceWith({ started: !chosenAfterwards });
+        expect(isSystemAudioActive()).toBe(!chosenAfterwards);
+        // The share's own STOP ends the load the queue had begun.
+        if (chosenAfterwards) expect(transport.stopAllMediaAsync).not.toHaveBeenCalled();
+        else {
+          expect(transport.stopAllMediaAsync).toHaveBeenCalledExactlyOnceWith({
+            silent: true,
+            cancelInFlight: true,
+          });
+          bus.emit('system-audio:stop');
+          expect(restored).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ queueItemId: nextQueueItemId, videoId: 'video-2' }),
+          );
+        }
+      }
+    },
+  );
 
   it('stops reporting a standard capture once a newer selection supersedes it during audio initialization', async () => {
     preparePriorYouTubePlayback();

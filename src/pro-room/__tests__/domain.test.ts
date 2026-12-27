@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   capabilitiesForProRoomRole,
   PRO_ROOM_MAX_ASSET_BYTES,
   PRO_ROOM_MAX_ADMINISTRATOR_ITEMS,
+  PRO_ROOM_MAX_PLAYLIST_BYTES,
   PRO_ROOM_MAX_PRESENCE_ITEMS,
   PRO_ROOM_MAX_YOUTUBE_MANIFEST_ITEMS,
   PRO_ROOM_QUOTA_BYTES,
@@ -881,5 +884,15 @@ describe('monotonic PRO snapshot application', () => {
       outcome: 'invalid',
       snapshot: current,
     });
+  });
+});
+
+describe('PRO playlist size', () => {
+  it('is the size that the Worker stores at most', () => {
+    const worker = readFileSync(resolve('cloudflare/pro-room-worker.ts'), 'utf8');
+    const factors = /^const PLAYLIST_STATE_MAX_BYTES = ([\d* ]+);$/mu.exec(worker)![1]!.split('*');
+    expect(factors.reduce((bytes, factor) => bytes * Number(factor), 1)).toBe(
+      PRO_ROOM_MAX_PLAYLIST_BYTES,
+    );
   });
 });

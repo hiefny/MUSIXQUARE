@@ -111,13 +111,21 @@ checkpoint would change behaviour.
     fields and refreshes.
   - Backoff: effects retries 1 s / 3 s / 10 s, then every 10 s indefinitely,
     honouring Retry-After up to 5 minutes. Queue mode makes three bounded
-    retries.
+    retries. (Since 2026-12-26 both back off to a minute without an attempt
+    cap, and a waiting save goes at once on reconnect and a visible return.
+    Queue mode bounds only a refusal, and then shows the room's mode again. An
+    owed queue-mode change also crosses an in-room re-entry with the mode it was
+    made on: it waits while the account is being confirmed, is saved for the same
+    person, and yields where the room's value moved on.)
   - `ROOM_EPOCH_MISMATCH` is repaired with a heartbeat only for effects.
   - Terminal errors: any non-transient error for effects; only 401/403 for
     queue mode.
   - Success settlement differs.
   - Cancel: effects is lease-scoped and keeps local audio; queue mode is global
-    and reverts the UI.
+    and reverts the UI. (Since 2026-12-27 a room-effects change that loses its
+    authority gives way to the room's settings while settings sync is on. While
+    the account is being confirmed the change waits, and is saved for the same
+    member.)
 - **Scheduling.** Effects arms on value diffs and revalidates the lease in its
   debounce callback. Queue mode is armed per field by bus events.
   `stopLifecycle` clears only the queue-mode debounce timer.
@@ -129,7 +137,8 @@ and review:
 
 - Terminal effects PUT failures are never logged. The rethrows inside the
   attempt loop are swallowed by the outer catch after the cancel retires the
-  token.
+  token. (Fixed on 2026-12-27: a refusal is logged, the device goes back to the
+  room's settings, and a room whose state is full says so.)
 - `SettingsSyncCheckpointState.clearFullPublishIntent` has no callers.
 - `refreshPersistedQueueMode`'s `broadcast` option is dead.
 

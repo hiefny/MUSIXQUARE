@@ -6,7 +6,8 @@ import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
-import { t } from '../../i18n/index.ts';
+import { APP_DICTIONARIES } from '../../i18n/catalogs.ts';
+import { getDisplayedLanguage, setLanguageMode, t } from '../../i18n/index.ts';
 import { markStandardRoomAuthorityConfirmed } from '../../rooms/authority.ts';
 import type { DataConnection } from '../../types/index.ts';
 import { __resetModalStackForTests, whenBackSurfaceSettled } from '../dom.ts';
@@ -114,7 +115,7 @@ describe('playlist switcher exit', () => {
       setLanguageMode('fa');
       await vi.waitFor(() => expect(t('common.cancel')).toBe('لغو'));
       openPlaylistSlotsDialog();
-      expect(rows()[0]!.textContent).toContain('4 قطعه · \u20661 KiB\u2069');
+      expect(rows()[0]!.textContent).toContain('4 قطعه · \u20661 KB\u2069');
     } finally {
       setLanguageMode('en');
     }
@@ -125,7 +126,7 @@ describe('playlist switcher exit', () => {
     setState('playlist.storageUsage', { usedBytes: 0, limitBytes: 1024 ** 3 });
     openPlaylistSlotsDialog();
     expect(document.getElementById('playlist-storage-usage')!.textContent).toBe(
-      '\u20660 B / 1 GiB\u2069',
+      '\u20660 B / 1 GB\u2069',
     );
   });
 
@@ -138,6 +139,88 @@ describe('playlist switcher exit', () => {
 
     expect(overlay().classList.contains('show')).toBe(false);
     expect(switchPlaylist).toHaveBeenCalledExactlyOnceWith(2);
+  });
+});
+
+describe('playlist storage line', () => {
+  /** Without the marks that keep a size left to right. */
+  const plain = (element: Element | null) => element!.textContent.replace(/[\u2066\u2069]/g, '');
+  const usage = () => plain(document.getElementById('playlist-storage-usage'));
+  const MIB = 1024 * 1024;
+
+  it('writes sizes in the MB and GB of the limit messages', async () => {
+    const { openPlaylistSlotsDialog } = await import('../playlist-slots-dialog.ts');
+    setState('playlist.slots', {
+      activeSlot: 0,
+      slots: [
+        { count: 1, bytes: 3.7 * MIB },
+        { count: 1, bytes: 512 },
+        { count: 1, bytes: 2048 },
+      ],
+    });
+    // The room's limit is 1024 MB and must read as the round number it is.
+    setState('playlist.storageUsage', { usedBytes: 200 * MIB, limitBytes: 1024 * MIB });
+    openPlaylistSlotsDialog();
+    expect(usage()).toBe('200 MB / 1 GB');
+    expect(rows().map((row) => plain(row.querySelector('.language-option-english')))).toEqual([
+      expect.stringContaining('· 3.7 MB'),
+      expect.stringContaining('· 512 B'),
+      expect.stringContaining('· 2 KB'),
+    ]);
+  });
+
+  it.each([
+    ['en', '3.7 MB / 1 GB', '1 GB'],
+    ['ko', '3.7MB / 1GB', '1GB'],
+    ['ja', '3.7MB / 1GB', '1GB'],
+    ['fr', '3,7 Mo / 1 Go', '1 Go'],
+    ['ru', '3,7 МБ / 1 ГБ', '1 ГБ'],
+    ['uk', '3,7 МБ / 1 ГБ', '1 ГБ'],
+  ] as const)('spells the limit in %s as its limit message does', async (language, text, limit) => {
+    const { openPlaylistSlotsDialog } = await import('../playlist-slots-dialog.ts');
+    setLanguageMode(language);
+    try {
+      await vi.waitFor(() => expect(getDisplayedLanguage()).toBe(language));
+      setState('playlist.storageUsage', { usedBytes: 3.7 * MIB, limitBytes: 1024 * MIB });
+      openPlaylistSlotsDialog();
+      expect(usage()).toBe(text);
+      expect(APP_DICTIONARIES[language]['pro.quota_exceeded']).toContain(limit);
+    } finally {
+      setLanguageMode('en');
+    }
+  });
+
+  it('follows an upload from another device while the switcher is open', async () => {
+    const { openPlaylistSlotsDialog } = await import('../playlist-slots-dialog.ts');
+    setState('playlist.storageUsage', { usedBytes: 100 * MIB, limitBytes: 1024 * MIB });
+    openPlaylistSlotsDialog();
+    vi.advanceTimersByTime(10);
+    expect(usage()).toMatch(/^100 /);
+
+    // The room publishes its playlists first and the storage use after them.
+    setState('playlist.slots', {
+      activeSlot: 0,
+      slots: [
+        { count: 2, bytes: 250 * MIB },
+        { count: 0, bytes: 0 },
+        { count: 0, bytes: 0 },
+      ],
+    });
+    rows()[1]!.click();
+    rows()[1]!.focus();
+    const shown = rows();
+    setState('playlist.storageUsage', { usedBytes: 250 * MIB, limitBytes: 1024 * MIB });
+
+    expect(usage()).toMatch(/^250 /);
+    // Only the line changes: the rows keep the keyboard and the choice.
+    expect(rows()).toEqual(shown);
+    expect(document.activeElement).toBe(shown[1]);
+    expect(shown[1]!.getAttribute('aria-pressed')).toBe('true');
+
+    document.getElementById('btn-playlist-slots-cancel')!.click();
+    setState('playlist.storageUsage', { usedBytes: 300 * MIB, limitBytes: 1024 * MIB });
+    // A closing window keeps what it showed.
+    expect(usage()).toMatch(/^250 /);
   });
 });
 

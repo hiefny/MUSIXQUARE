@@ -19,6 +19,7 @@ import type {
   DataConnection,
   DeviceInfo,
   HostPeerDeparture,
+  ProtocolMsg,
   RoomCapability,
   StandardRoomPermissionSet,
 } from '../types/index.ts';
@@ -26,6 +27,7 @@ import type {
   StandardRoomIdentityClearReason,
   StandardRoomMemberIdentity,
 } from './transport/types.ts';
+import { catchUpRoomChatRules } from '../chat/moderation.ts';
 import {
   announceSystemMessageLocally,
   broadcastSystemMessage,
@@ -41,6 +43,7 @@ import {
   releasePeerSlot,
   safeSend,
   broadcastDeviceList,
+  sendDeviceList,
   publishPeerInDeviceList,
 } from './peer-state.ts';
 import { showToast } from '../ui/toast.ts';
@@ -58,6 +61,7 @@ import {
 } from './standard-room-authority.ts';
 import { detachHostPeerConnection } from './host-peer-departure.ts';
 import { assignMemberNumber } from './member-numbers.ts';
+import { carryChatMute, isPeerChatMuted, restoreChatMute } from './chat-mutes.ts';
 import { isRoomVisitKey } from './room-visit.ts';
 import {
   JOIN_BOOTSTRAP_TIMEOUT_MS,
@@ -372,9 +376,6 @@ function kickStandardRoomAuthorityKey(key: string): number {
   // The host's own account stays. One other device of it leaves through
   // network:kick-physical-device.
   if (isLocalStandardHostMember(key)) return 0;
-  // The removal window says what happened; a second notice about the permission
-  // would only read as another event.
-  revokeStandardRoomAuthority(key, true);
   const targets = getState('network.connectedPeers').filter(
     (peer) => standardRoomAuthorityKey(peer) === key,
   );
@@ -395,6 +396,10 @@ function kickStandardRoomAuthorityKey(key: string): number {
       300,
     );
   }
+  // The removal window says what happened; a second notice about the permission
+  // would only read as another event. So the right ends after the kick: a
+  // removed device reads nothing more.
+  revokeStandardRoomAuthority(key, true);
   return targets.length;
 }
 
@@ -447,14 +452,24 @@ function updateStandardConnectionIdentity(
   // Sign-in/out, lease refresh/expiry, and account projection repair may
   // temporarily narrow authority, but they are not room-owner grant/revoke
   // actions. Keep the fail-closed state transition while suppressing the
-  // misleading administrator-status toast on current clients.
+  // misleading administrator-status toast on current clients. A device that
+  // loses a right without an account tells its user about that by itself.
   sendStandardAuthorityProjection(projected, true);
+  if (identity && !current.isAuthenticated && current.isOp && !projected.isOp) {
+    showToast(t('network.op_ended_by_login', { name: projected.label }));
+  }
+  carryChatMute(previousKey, projected);
   if ((current.isOp && !projected.isOp) || lostStatefulStandardControl(current, projected)) {
     resyncDemotedStandardPeer(projected);
   }
   // Signaling repeats an unchanged identity after every join and lease
   // refresh, and a peer that is still connecting is not in the list yet.
-  if (current.status !== 'connected' || !changesDeviceListEntry(current, projected)) return;
+  if (current.status !== 'connected') return;
+  if (!changesDeviceListEntry(current, projected)) {
+    // This device alone can still wait for its entry to confirm its sign-in.
+    if (projected.isAuthenticated) sendDeviceList(conn);
+    return;
+  }
   broadcastDeviceList();
   bus.emit('network:role-badge-update');
 }
@@ -537,6 +552,7 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
   let publishedQueueRevision: number | null = null;
   let publishedRepeatMode: number | null = null;
   let publishedShuffle: boolean | null = null;
+  let welcomed: ProtocolMsg<'welcome'> | null = null;
   const bootstrapTimerName = `conn-bootstrap-timeout-${peerId}-${++_hostJoinBootstrapToken}`;
   let detectedConnectionType: 'local' | 'remote' | null = null;
   let connectionTypePublished = false;
@@ -701,7 +717,7 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
     isDataTarget: false,
     joinOrder: slot,
     memberDisplayNumber,
-    lastHeartbeat: Date.now(),
+    lastHeartbeat: performance.now(),
     preloadedQueueItemIds: new Set(),
     connectionType: 'unknown',
     ...device,
@@ -763,6 +779,8 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
     chatFrozen: getState('network.chatFrozen') || false,
     slowmodeSeconds: getState('network.slowmodeSeconds') || 0,
     filterEnabled: getState('network.filterEnabled') || false,
+    settingsEdits: true as const,
+    chatMuted: isPeerChatMuted(peerId),
   });
 
   const publishDetectedConnectionType = (isInitial: boolean): void => {
@@ -803,7 +821,7 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
       'network.connectedPeers',
       peers.map((peer) =>
         peer.id === peerId && peer.conn === conn
-          ? { ...peer, status: 'connected', lastHeartbeat: Date.now() }
+          ? { ...peer, status: 'connected', lastHeartbeat: performance.now() }
           : peer,
       ),
     );
@@ -818,6 +836,10 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
       // disconnected. WELCOME's initial non-operator value is not sufficient:
       // it also precedes a legitimate reconnecting administrator's grant.
       sendStandardAuthorityProjection(connected, true);
+      // Its account may have become known only after WELCOME, and the chat
+      // rules may have changed since.
+      restoreChatMute(connected, welcomed?.chatMuted);
+      if (welcomed) catchUpRoomChatRules(conn, welcomed);
     }
 
     const openedLabel = connected?.label ?? deviceName;
@@ -1037,7 +1059,8 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
     }
     dataChannelOpened = true;
     clearManagedTimer(openTimerName);
-    if (!safeSend(conn, welcomeFrame())) {
+    welcomed = welcomeFrame();
+    if (!safeSend(conn, welcomed)) {
       failJoinBootstrap('WELCOME send failed');
       return;
     }

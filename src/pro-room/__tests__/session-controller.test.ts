@@ -252,6 +252,32 @@ describe('PRO room session controller', () => {
     );
   });
 
+  it('connects with the ticket that came with the entry and asks for none', async () => {
+    const { api, transport } = fixtures();
+    const access = { ...signaling(), ticketSequence: 7 };
+    const takeEntrySignalingAccess = vi.fn<
+      NonNullable<ProRoomSessionApi['takeEntrySignalingAccess']>
+    >(() => access);
+    const controller = new ProRoomSessionController(
+      { ...api, takeEntrySignalingAccess },
+      transport,
+      { snapshot: vi.fn(), authority: vi.fn(), cleared: vi.fn() },
+    );
+    const entered = await controller.resume(ROOM_CODE);
+
+    expect(takeEntrySignalingAccess).toHaveBeenCalledExactlyOnceWith(entered);
+    expect(api.createSignalingTicket).not.toHaveBeenCalled();
+    expect(transport.connect).toHaveBeenCalledExactlyOnceWith(
+      entered,
+      access,
+      expect.any(AbortSignal),
+    );
+
+    // A reconnect always needs a new one.
+    await controller.refreshSignaling();
+    expect(api.createSignalingTicket).toHaveBeenCalledOnce();
+  });
+
   it('resumes an HttpOnly-cookie session without asking for the PIN again', async () => {
     const { api, transport, controller } = fixtures();
     const resumed = snapshot({
@@ -622,6 +648,31 @@ describe('PRO room session controller', () => {
     expect(api.createSignalingTicket).toHaveBeenCalledOnce();
     expect(transport.connect).toHaveBeenCalledOnce();
   });
+
+  it.each(['activate', 'recoverOwner', 'transferOwner'] as const)(
+    '%s reports an accepted claim before its channel opens, and a refused one never',
+    async (method) => {
+      const { api, transport, controller } = fixtures();
+      const input = {
+        code: ROOM_CODE,
+        claimToken: 'claim',
+        expectedAccountScope: 's'.repeat(43),
+        requestId: '018f977e-5df5-7c8f-bb80-55d847ddec0f',
+      };
+      const onClaimAccepted = vi.fn();
+      transport.connect.mockRejectedValueOnce(new Error('PRO_SIGNALING_START_FAILED'));
+      await expect(controller[method](input, undefined, onClaimAccepted)).rejects.toThrow(
+        'PRO_SIGNALING_START_FAILED',
+      );
+      expect(onClaimAccepted).toHaveBeenCalledExactlyOnceWith(snapshot());
+      expect(api.closeSessionFenced).toHaveBeenCalledOnce();
+
+      onClaimAccepted.mockClear();
+      api[method].mockRejectedValueOnce(new ProRoomApiError('HTTP_503', 503));
+      await expect(controller[method](input, undefined, onClaimAccepted)).rejects.toThrow();
+      expect(onClaimAccepted).not.toHaveBeenCalled();
+    },
+  );
 
   it('does not race a later PIN join with cleanup when cookie resume is unauthenticated', async () => {
     const { api, observer, controller } = fixtures();
@@ -1641,5 +1692,72 @@ describe('PRO room re-entry after a lapsed presence', () => {
     expect(observer.cleared).toHaveBeenCalledOnce();
     expect(transport.holdRoomWithoutChannel).not.toHaveBeenCalled();
     expect(controller.snapshot).toBeNull();
+  });
+
+  it('tries an entry again under the same name without clearing the room', async () => {
+    const { api, observer, controller } = await joinedRoom();
+    api.enterPresence
+      .mockRejectedValueOnce(new ProRoomApiError('NETWORK_ERROR'))
+      .mockRejectedValueOnce(new ProRoomApiError('PRO_ROOM_API_UNAVAILABLE', 502))
+      .mockResolvedValueOnce(reentered());
+    api.createSignalingTicket.mockResolvedValueOnce(reenteredAccess());
+    const retryEntry = vi.fn(async (_error: unknown) => true);
+
+    await expect(
+      controller.reenterAfterDetachedPresence(undefined, {
+        idempotencyKey: 'reentry-000000001',
+        retryEntry,
+      }),
+    ).resolves.toEqual(reentered());
+
+    expect(retryEntry).toHaveBeenCalledTimes(2);
+    expect(api.enterPresence.mock.calls.map((call) => call[1]?.idempotencyKey)).toEqual([
+      'reentry-000000001',
+      'reentry-000000001',
+      'reentry-000000001',
+    ]);
+    expect(observer.cleared).not.toHaveBeenCalled();
+    expect(api.closeSessionFenced).not.toHaveBeenCalled();
+  });
+
+  it('ends the re-entry once when the room is left during the wait for the next try', async () => {
+    const { api, observer, controller } = await joinedRoom();
+    api.enterPresence.mockRejectedValue(new ProRoomApiError('NETWORK_ERROR'));
+    let endWait!: (retry: boolean) => void;
+    const retryEntry = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          endWait = resolve;
+        }),
+    );
+    const reentering = controller.reenterAfterDetachedPresence(undefined, { retryEntry });
+    const outcome = expect(reentering).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+    await vi.waitFor(() => expect(retryEntry).toHaveBeenCalledOnce());
+    // Nobody else may open a session beside the waiting re-entry.
+    await expect(controller.join({ code: ROOM_CODE, pin: '12345678' })).rejects.toThrow(
+      'PRO_ROOM_SESSION_ALREADY_ACTIVE',
+    );
+
+    await controller.leave();
+    endWait(true);
+    await outcome;
+    expect(api.enterPresence).toHaveBeenCalledOnce();
+    expect(observer.cleared).toHaveBeenCalledOnce();
+    // The next room is free to open.
+    await expect(controller.join({ code: ROOM_CODE, pin: '12345678' })).resolves.toEqual(
+      snapshot(),
+    );
+  });
+
+  it('asks for no retry of a channel that failed after the entry committed', async () => {
+    const { api, observer, controller } = await joinedRoom();
+    api.enterPresence.mockResolvedValueOnce(reentered());
+    api.createSignalingTicket.mockRejectedValueOnce(new ProRoomApiError('NETWORK_ERROR'));
+    const retryEntry = vi.fn(async () => true);
+    await expect(
+      controller.reenterAfterDetachedPresence(undefined, { retryEntry }),
+    ).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+    expect(retryEntry).not.toHaveBeenCalled();
+    expect(observer.cleared).toHaveBeenCalledOnce();
   });
 });

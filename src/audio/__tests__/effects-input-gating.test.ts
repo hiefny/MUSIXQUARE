@@ -79,6 +79,83 @@ describe('effect input gating', () => {
     vi.useRealTimers();
   });
 
+  it('turns the equalizer off when its Off arrives together with the preset before it', () => {
+    const flat = effects.captureRoomEffectsState();
+    const bright = {
+      ...flat,
+      equalizer: { bandsDb: [0, -2, 0, 4, 6] as [number, number, number, number, number] },
+    };
+    const gains = () => engine.getEqNodes().map((node) => (node as unknown as FakeNode).gain.value);
+
+    h.ctx.currentTime = 1;
+    effects.applyRoomEffectsStateForTests(bright);
+    effects.applyRoomEffectsStateForTests(flat);
+    h.ctx.currentTime = 2;
+    expect(gains()).toEqual([0, 0, 0, 0, 0]);
+
+    effects.applyRoomEffectsStateForTests(bright);
+    h.ctx.currentTime = 3;
+    expect(gains()).toEqual([0, -2, 0, 4, 6]);
+    effects.applyRoomEffectsStateForTests(flat);
+    effects.applyRoomEffectsStateForTests(bright);
+    h.ctx.currentTime = 4;
+    expect(gains()).toEqual([0, -2, 0, 4, 6]);
+  });
+
+  it('keeps the middle at its Surround level at every larger width', () => {
+    const [splitter] = (engine.getWidener()!.input as unknown as FakeNode).outputs;
+    const [leftToMid, , leftToSide] = splitter!.outputs;
+    const gainAfterSum = (node: FakeNode) => [...[...node.outputs][0]!.outputs][0]!.gain;
+    const preamp = (engine.getPreamp() as unknown as FakeNode).gain;
+    const levels = (width: number) => {
+      setState('audio.stereoWidth', width);
+      effects.applySettingsAsync();
+      h.ctx.currentTime += 1;
+      return {
+        middle: gainAfterSum(leftToMid!).value * preamp.value,
+        side: gainAfterSum(leftToSide!).value * preamp.value,
+      };
+    };
+
+    // The neutral width and the Surround button keep their sound.
+    expect(levels(1)).toEqual({ middle: 0.5, side: 0.5 });
+    const surround = levels(1.2);
+    expect(surround.middle).toBeCloseTo(0.4 / 1.08, 10);
+    expect(surround.side).toBeCloseTo(0.6 / 1.08, 10);
+
+    // A mono track and the Bass role are middle only, so they stay audible.
+    for (const width of [1.3, 1.5, 1.8, 2]) {
+      expect(levels(width).middle).toBeCloseTo(surround.middle, 10);
+    }
+    expect(levels(2).side).toBeCloseTo(1 / 1.4, 10);
+    // A narrow width keeps its own middle.
+    expect(levels(0)).toEqual({ middle: 0.6, side: 0 });
+  });
+
+  it('lets only the bass role cut the high frequencies', () => {
+    const lowPass = (engine.getGlobalLowPass() as unknown as FakeNode).frequency;
+    const cutoff = (channelMode: number, isSurroundMode: boolean, surroundChannelIndex: number) => {
+      setState('audio.channelMode', channelMode);
+      setState('audio.isSurroundMode', isSurroundMode);
+      setState('audio.surroundChannelIndex', surroundChannelIndex);
+      effects.applySettingsAsync();
+      h.ctx.currentTime += 1;
+      return lowPass.value;
+    };
+    setState('audio.subFreq', 90);
+
+    for (const channelMode of [-1, 0, 1]) {
+      expect(cutoff(channelMode, false, -1)).toBeGreaterThan(20_000);
+    }
+    expect(cutoff(2, false, -1)).toBe(90);
+    for (const channel of [0, 1, 2, 4, 5, 6, 7]) {
+      expect(cutoff(0, true, channel)).toBeGreaterThan(20_000);
+    }
+    expect(cutoff(0, true, 3)).toBe(90);
+    // The number of the bass channel means nothing once surround is off.
+    expect(cutoff(0, false, 3)).toBeGreaterThan(20_000);
+  });
+
   it('starts with every effect input disconnected and keeps the defaults that way', () => {
     expect(openInputs()).toEqual([]);
     vi.runAllTimers();

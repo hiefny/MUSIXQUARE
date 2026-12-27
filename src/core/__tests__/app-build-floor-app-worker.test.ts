@@ -672,6 +672,7 @@ describe('App Worker admin App build floor', () => {
     ]) {
       expect(maintenanceView, attribute).toContain(attribute);
     }
+    expect(maintenanceView).toContain('0 turns it off');
     expect(maintenanceView).not.toMatch(/font-weight:\s*[89]00/u);
   });
 

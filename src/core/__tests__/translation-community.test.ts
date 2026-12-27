@@ -649,6 +649,170 @@ describe('translation community actual auth and SQLite contract', () => {
       db.native.prepare('SELECT COUNT(*) AS n FROM mxqr_translation_suggestions').get()?.n,
     ).toBe(2);
   });
+  it.each([
+    ['outdated', 'Nova origem'],
+    ['applied', 'Encerrar'],
+  ] as const)(
+    'takes no new vote on an %s suggestion and keeps those it has',
+    async (state, now) => {
+      const original = draft().current;
+      const one = (await submit()).body.suggestion;
+      const url = `${PREFIX}/${one.id}/vote`;
+      expect((await admin(one.id, 'approved', 1)).status).toBe(200);
+      expect((await call(url, 'PUT', {}, TOKEN_B)).status).toBe(200);
+      updateCanonical(now);
+      const refused = await call(url, 'PUT', {});
+      expect(refused.status).toBe(409);
+      expect(refused.body).toEqual({ error: 'SUGGESTION_CLOSED' });
+      // A repeated request of an earlier voter still answers with the vote.
+      const repeated = await call(url, 'PUT', {}, TOKEN_B);
+      expect(repeated.body.suggestion).toMatchObject({ votes: 1, voted: true, [state]: true });
+      updateCanonical(original);
+      expect((await call(url, 'PUT', {})).body.suggestion.votes).toBe(2);
+      updateCanonical(now);
+      expect((await call(url, 'DELETE', {}, TOKEN_B)).body.suggestion).toMatchObject({
+        votes: 1,
+        voted: false,
+      });
+      expect((await call(url, 'PUT', {}, TOKEN_B)).status).toBe(409);
+    },
+  );
+  it('lists what can still be reviewed before outdated, applied and own declined suggestions, across pages', async () => {
+    const vote = async (id: string) =>
+      expect((await call(`${PREFIX}/${id}/vote`, 'PUT', {}, TOKEN_B)).status).toBe(200);
+    const applied = (await submit('Encerrar')).body.suggestion;
+    const outdated = (await submit('Concluir')).body.suggestion;
+    await admin(applied.id, 'approved', 1);
+    await vote(applied.id);
+    await vote(outdated.id);
+    await call(`${PREFIX}/${outdated.id}/vote`, 'PUT', {}, TOKEN_A);
+    updateCanonical('Encerrar');
+    const submitCurrent = async (index: number) => {
+      const result = await call(PREFIX, 'POST', {
+        requestId: crypto.randomUUID(),
+        draft: { ...draft(`Alternativa ${index}`), current: 'Encerrar' },
+      });
+      expect(result.status).toBe(200);
+      return result.body.suggestion;
+    };
+    const declined = await submitCurrent(0);
+    await vote(declined.id);
+    await admin(declined.id, 'rejected', 1);
+    const open: Suggestion[] = [];
+    for (let index = 1; index <= 21; index++) open.push(await submitCurrent(index));
+    await vote(open[4]!.id);
+
+    const first = await call(`${PREFIX}?locale=pt-br&sort=top`);
+    expect(first.body.suggestions).toHaveLength(20);
+    expect(first.body.suggestions[0]!.id).toBe(open[4]!.id);
+    expect(first.body.suggestions.some((item) => item.outdated)).toBe(false);
+    const cursor = first.body.nextCursor!;
+    const second = await call(`${PREFIX}?locale=pt-br&sort=top&cursor=${cursor}`);
+    expect(second.body.nextCursor).toBeNull();
+    expect(second.body.suggestions).toHaveLength(4);
+    expect(second.body.suggestions[0]).toMatchObject({ outdated: false, status: 'pending' });
+    expect(second.body.suggestions[1]).toMatchObject({ id: outdated.id, votes: 2, outdated: true });
+    expect(
+      second.body.suggestions
+        .slice(2)
+        .map(({ id }) => id)
+        .sort(),
+    ).toEqual([applied.id, declined.id].sort());
+    expect(
+      new Set([...first.body.suggestions, ...second.body.suggestions].map(({ id }) => id)).size,
+    ).toBe(24);
+
+    // A cursor from before the grouping goes on instead of failing.
+    const { closed, ...earlier } = JSON.parse(atob(cursor)) as Record<string, unknown>;
+    expect(closed).toBe(0);
+    const older = await call(
+      `${PREFIX}?locale=pt-br&sort=top&cursor=${btoa(JSON.stringify(earlier)).replace(/=+$/u, '')}`,
+    );
+    expect(older.body.suggestions).toEqual(second.body.suggestions);
+
+    // Newest first stays strictly by time.
+    const newest = await call(`${PREFIX}?locale=pt-br&sort=new`);
+    const times = newest.body.suggestions.map(({ createdAt }) => createdAt);
+    expect(times).toEqual([...times].sort((left, right) => right - left));
+  });
+  it('continues inside the closed group from page to page', async () => {
+    const ids: string[] = [];
+    for (let index = 0; index < 43; index++)
+      ids.push((await submit(`Alternativa ${index}`)).body.suggestion.id);
+    updateCanonical('Nova origem');
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: Awaited<ReturnType<typeof call>> = await call(
+        `${PREFIX}?locale=pt-br&sort=top${cursor ? `&cursor=${cursor}` : ''}`,
+      );
+      seen.push(...page.body.suggestions.map(({ id }) => id));
+      cursor = page.body.nextCursor;
+    } while (cursor);
+    expect(seen).toHaveLength(43);
+    expect(new Set(seen)).toEqual(new Set(ids));
+  });
+  describe('suggestions of one account that wait for review', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    /** Copies a stored suggestion of its author `count` times. */
+    const copies = (id: string, count: number, status = 'pending', ageMs = 0) => {
+      const now = Date.now() - ageMs;
+      const copy = db.native.prepare(
+        `INSERT INTO mxqr_translation_suggestions
+         (suggestion_id,account_id,request_id,request_fingerprint,locale,surface,translation_key,
+          source_en,source_ko,current_text,proposed_text,reason,created_at,updated_at,status)
+         SELECT ?,account_id,?,request_fingerprint,locale,surface,translation_key,
+          source_en,source_ko,current_text,proposed_text,reason,?,?,?
+         FROM mxqr_translation_suggestions WHERE suggestion_id = ?`,
+      );
+      for (let index = 0; index < count; index++)
+        copy.run(crypto.randomUUID(), crypto.randomUUID(), now, now, status, id);
+    };
+    const stored = () =>
+      db.native.prepare('SELECT COUNT(*) AS n FROM mxqr_translation_suggestions').get()?.n;
+
+    it('accepts 200 and refuses the next, also between parallel requests', async () => {
+      const first = (await submit()).body.suggestion;
+      copies(first.id, 198);
+      const requestId = crypto.randomUUID();
+      const results = await Promise.all([
+        submit('Concluir', TOKEN_A, requestId),
+        submit('Alternativa'),
+        submit('Outra alternativa'),
+      ]);
+      expect(results.map(({ status }) => status).sort()).toEqual([200, 409, 409]);
+      const refused = await submit('Mais uma');
+      expect(refused.status).toBe(409);
+      expect(refused.body).toEqual({ error: 'SUGGESTION_LIMIT' });
+      expect(stored()).toBe(200);
+      // Another account has its own limit.
+      expect((await submit('Concluir', TOKEN_B)).status).toBe(200);
+    });
+    it('still returns the receipt of an accepted request at the limit', async () => {
+      const requestId = crypto.randomUUID();
+      const first = (await submit('Encerrar', TOKEN_A, requestId)).body.suggestion;
+      copies(first.id, 199);
+      const retry = await submit('Encerrar', TOKEN_A, requestId);
+      expect(retry.status).toBe(200);
+      expect(retry.body.suggestion.id).toBe(first.id);
+    });
+    it('makes room again when suggestions are reviewed', async () => {
+      const first = (await submit()).body.suggestion;
+      copies(first.id, 199);
+      expect((await submit('Concluir')).body.error).toBe('SUGGESTION_LIMIT');
+      expect((await admin(first.id, 'rejected', 1)).status).toBe(200);
+      expect((await submit('Concluir')).status).toBe(200);
+    });
+    it('counts a withdrawn suggestion for a day, so sending and withdrawing in turn stays bounded', async () => {
+      const first = (await submit()).body.suggestion;
+      copies(first.id, 198);
+      copies(first.id, 1, 'withdrawn');
+      expect((await submit('Concluir')).body.error).toBe('SUGGESTION_LIMIT');
+      db.native.exec("DELETE FROM mxqr_translation_suggestions WHERE status = 'withdrawn'");
+      copies(first.id, 50, 'withdrawn', DAY + 60_000);
+      expect((await submit('Concluir')).status).toBe(200);
+    });
+  });
   it('atomically treats repeated PUT/DELETE as one account vote and ranks public suggestions', async () => {
     const one = (await submit('Encerrar')).body.suggestion;
     const two = (await submit('Concluir')).body.suggestion;
@@ -769,17 +933,25 @@ describe('translation community actual auth and SQLite contract', () => {
       { action: 'approved', revision: 2 },
     ]);
   });
-  it('hides rejected/withdrawn proposals and never lets another account withdraw them', async () => {
+  it('lists a rejected proposal for its author only, hides a withdrawn one, and never lets another account withdraw them', async () => {
     const one = (await submit()).body.suggestion;
     expect((await call(`${PREFIX}/${one.id}`, 'DELETE', {}, TOKEN_B)).status).toBe(404);
     await admin(one.id, 'rejected', 1);
-    expect((await call(`${PREFIX}?locale=pt-br`)).body.suggestions).toEqual([]);
+    for (const sort of ['top', 'new']) {
+      const url = `${PREFIX}?locale=pt-br&sort=${sort}`;
+      expect((await call(url)).body.suggestions).toMatchObject([
+        { id: one.id, status: 'rejected', owned: true },
+      ]);
+      expect((await call(url, 'GET', undefined, TOKEN_B)).body.suggestions).toEqual([]);
+      expect((await call(url, 'GET', undefined, null)).body.suggestions).toEqual([]);
+    }
     expect((await call(`${PREFIX}/${one.id}/vote`, 'PUT', {})).body.error).toBe(
       'SUGGESTION_CLOSED',
     );
     expect((await call(`${PREFIX}/${one.id}`, 'DELETE', {})).body.suggestion.status).toBe(
       'withdrawn',
     );
+    expect((await call(`${PREFIX}?locale=pt-br`)).body.suggestions).toEqual([]);
   });
   it('exports only fresh approval, rejects stale pending release, and detects applied catalog copy', async () => {
     const one = (await submit()).body.suggestion;
@@ -1016,7 +1188,7 @@ describe('translation community actual auth and SQLite contract', () => {
         // A mutation before the deletion commits is valid; one after the
         // deletion must not touch even the row pending final cascade cleanup.
         expect(countVotes(suggestion.id)).toBe(
-          stage === 'before-mutation' ? (method === 'DELETE' ? 1 : 0) : method === 'PUT' ? 1 : 0,
+          stage === 'after-mutation' ? (method === 'PUT' ? 1 : 0) : method === 'DELETE' ? 1 : 0,
         );
       },
     );

@@ -184,7 +184,7 @@ describe('admin reads crossing a mutation', () => {
               held = heldJson({ serviceStatus: { ...status } }, init?.signal);
               return held.response;
             }
-            return Response.json({ serviceStatus: status });
+            return Response.json({ generatedAt: new Date().toISOString(), serviceStatus: status });
           }
           return Response.json({ revision: 0, announcement: {}, cards: [], summary: {} });
         }),
@@ -213,7 +213,11 @@ describe('admin reads crossing a mutation', () => {
         await vi.waitFor(() => expect(trigger.dataset.state).toBe('activating'));
         expect(status).toMatchObject({ enabled: true, revision: 1 });
       } else {
-        await vi.waitFor(() => expect(error.textContent).toBe('CONTROL_UNAVAILABLE'));
+        await vi.waitFor(() =>
+          expect(error.textContent).toBe(
+            'The service state could not be changed. (CONTROL_UNAVAILABLE)',
+          ),
+        );
         expect(status).toMatchObject({ enabled: false, revision: 0 });
       }
       const acceptedError = error.textContent;
@@ -693,6 +697,119 @@ describe('admin reads crossing a mutation', () => {
     );
     expect(message.value).toBe('Another session changed this');
   });
+
+  it.each(['expired', 'expired-and-changed', 'logged-out'] as const)(
+    'keeps an unsaved announcement and its fence only when the session ends by itself: %s',
+    async (ending) => {
+      installDom();
+      document
+        .querySelector('[data-dashboard]')!
+        .insertAdjacentHTML('afterbegin', '<button data-logout>Logout</button>');
+      const expiresAt = '2099-01-01T00:00:59.123Z';
+      let stored = {
+        revision: 4,
+        announcement: { message: 'Saved notice', enabled: true, expiresAt },
+        history: [] as unknown[],
+      };
+      let sessionEnded = false;
+      let gets = 0;
+      const writes: Array<Record<string, unknown>> = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const path = String(input);
+          if (path === '/api/admin/session') return Response.json({ authenticated: true });
+          if (path === '/api/admin/login' || path === '/api/admin/logout') {
+            sessionEnded = false;
+            return Response.json({ ok: true });
+          }
+          if (sessionEnded) return Response.json({ error: 'UNAUTHORIZED' }, { status: 401 });
+          if (path === '/api/admin/announcement') {
+            if (init?.method !== 'POST') {
+              gets += 1;
+              return Response.json(stored);
+            }
+            const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+            writes.push(body);
+            if (body.expectedRevision !== stored.revision) {
+              return Response.json(
+                { error: 'ADMIN_ANNOUNCEMENT_CONFLICT', ...stored },
+                { status: 409 },
+              );
+            }
+            return Response.json({
+              revision: stored.revision + 1,
+              announcement: body,
+              history: [],
+            });
+          }
+          return Response.json({ cards: [], summary: {}, rooms: [], campaigns: [], articles: [] });
+        }),
+      );
+      window.eval(adminScript);
+      const dashboard = document.querySelector<HTMLElement>('[data-dashboard]')!;
+      const tab = document.querySelector<HTMLButtonElement>('[data-admin-tab="announcements"]')!;
+      const message = document.querySelector<HTMLTextAreaElement>('[data-announcement-message]')!;
+      const enabled = document.querySelector<HTMLInputElement>('[data-announcement-enabled]')!;
+      const status = document.querySelector<HTMLElement>('[data-announcement-status]')!;
+      const form = document.querySelector<HTMLFormElement>('[data-announcement-form]')!;
+      await vi.waitFor(() => expect(dashboard.hidden).toBe(false));
+      tab.click();
+      await vi.waitFor(() => expect(message.value).toBe('Saved notice'));
+      message.value = 'Unsaved draft';
+      enabled.checked = false;
+
+      if (ending === 'logged-out') {
+        document.querySelector<HTMLButtonElement>('[data-logout]')!.click();
+        await vi.waitFor(() => expect(dashboard.hidden).toBe(true));
+      } else {
+        sessionEnded = true;
+        form.requestSubmit();
+        await vi.waitFor(() =>
+          expect(document.querySelector('[data-login-status]')?.textContent).toBe(
+            'Admin session expired. Your unsaved text is kept.',
+          ),
+        );
+        expect(dashboard.hidden).toBe(true);
+      }
+      if (ending === 'expired-and-changed') {
+        stored = {
+          revision: 5,
+          announcement: { ...stored.announcement, message: 'Another session changed this' },
+          history: [{ action: 'updated', message: 'Another session changed this' }],
+        };
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      document.querySelector<HTMLFormElement>('[data-login-form]')!.requestSubmit();
+      await vi.waitFor(() => expect(dashboard.hidden).toBe(false));
+      tab.click();
+      await vi.waitFor(() => expect(status.textContent).toMatch(/^Active - expires /u));
+      expect(gets).toBe(2);
+      if (ending === 'logged-out') {
+        expect(message.value).toBe('Saved notice');
+        expect(enabled.checked).toBe(true);
+        return;
+      }
+      expect(message.value).toBe('Unsaved draft');
+      expect(enabled.checked).toBe(false);
+      tab.click();
+      expect(gets).toBe(2);
+
+      form.requestSubmit();
+      await vi.waitFor(() => expect(writes).toHaveLength(1));
+      expect(writes[0]).toMatchObject({
+        message: 'Unsaved draft',
+        enabled: false,
+        expiresAt,
+        expectedRevision: 4,
+      });
+      if (ending === 'expired-and-changed') {
+        await vi.waitFor(() => expect(status.textContent).toContain('changed in another session'));
+      } else {
+        await vi.waitFor(() => expect(status.textContent).toMatch(/^Disabled/u));
+      }
+    },
+  );
 
   it('preserves a saved announcement when an older refresh body finishes later', async () => {
     installDom();

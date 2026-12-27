@@ -9,10 +9,13 @@ import {
   createDefaultRoomEffectsState,
   type ProRoomSettingsSyncSnapshot,
 } from '../../core/room-effects.ts';
+import { bus } from '../../core/events.ts';
+import { log } from '../../core/log.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
+import { t } from '../../i18n/index.ts';
 import type { QueueItemId } from '../../types/index.ts';
-import { ProRoomApiClient, type ProRoomSignalingAccess } from '../api.ts';
+import { ProRoomApiClient, ProRoomApiError, type ProRoomSignalingAccess } from '../api.ts';
 import {
   capabilitiesForProRoomRole,
   PRO_ROOM_MAX_ASSET_BYTES,
@@ -20,6 +23,7 @@ import {
   type ProRoomPermissionSet,
   type ProRoomSnapshot,
 } from '../contracts.ts';
+import { getRoomContext, setRoomContext } from '../../rooms/authority.ts';
 import { requestProRoomLeave } from '../lifecycle-hook.ts';
 import { joinProRoom } from '../runtime.ts';
 import { idleProSystemAudio } from './__helpers__/pro-heartbeat.ts';
@@ -163,6 +167,7 @@ describe('PRO settings field intent across authority and HTTP responses', () => 
   let cancelled: boolean;
   let holdPut: boolean;
   let firstStatus: number;
+  let conflictError: string;
   let sequence: number;
   let holdRead: boolean;
   let readStatus: number;
@@ -199,6 +204,7 @@ describe('PRO settings field intent across authority and HTTP responses', () => 
     cancelled = false;
     holdPut = true;
     firstStatus = 403;
+    conflictError = 'SETTINGS_SYNC_REVISION_CONFLICT';
     sequence = 0;
     holdRead = false;
     readStatus = 200;
@@ -257,7 +263,7 @@ describe('PRO settings field intent across authority and HTTP responses', () => 
                     firstStatus === 403
                       ? 'CAPABILITY_REQUIRED'
                       : firstStatus === 409
-                        ? 'SETTINGS_SYNC_REVISION_CONFLICT'
+                        ? conflictError
                         : 'TEMPORARILY_UNAVAILABLE',
                 };
           if (!('error' in payload)) {
@@ -443,6 +449,173 @@ describe('PRO settings field intent across authority and HTTP responses', () => 
     expect(settings.masterVolume).toBe(1);
     expect(settings.effects.reverb.mixPercent).toBe(0);
   });
+  it('saves every shared setting once when it alone changes', async () => {
+    holdPut = false;
+    const expected = structuredClone(settings);
+    const { effects } = expected;
+    const { reverb } = effects;
+    const edits: [() => void, () => void][] = [
+      [() => setState('audio.masterVolume', 0.4), () => (expected.masterVolume = 0.4)],
+      [() => setState('audio.reverbMix', 0.31), () => (reverb.mixPercent = 31)],
+      [() => setState('audio.reverbDecay', 7), () => (reverb.decaySeconds = 7)],
+      [() => setState('audio.reverbPreDelay', 0.05), () => (reverb.preDelaySeconds = 0.05)],
+      [() => setState('audio.reverbLowCut', 12), () => (reverb.lowCutPercent = 12)],
+      [() => setState('audio.reverbHighCut', 23), () => (reverb.highCutPercent = 23)],
+      [
+        () => setState('audio.eqValues', [1, 0, -2, 0, 3]),
+        () => (effects.equalizer.bandsDb = [1, 0, -2, 0, 3]),
+      ],
+      [
+        () => setState('audio.stereoWidth', 1.4),
+        () => (effects.virtualSurround.widthPercent = 140),
+      ],
+      [() => setState('audio.virtualBass', 0.6), () => (effects.virtualBass.strengthPercent = 60)],
+      [() => setState('audio.exciter', true), () => (effects.virtualTreble.enabled = true)],
+    ];
+    for (const [index, [edit, record]] of edits.entries()) {
+      edit();
+      record();
+      await vi.advanceTimersByTimeAsync(400);
+      expect(puts).toHaveLength(index + 1);
+      expect(puts[index]).toMatchObject({
+        baseRevision: index,
+        masterVolume: expected.masterVolume,
+        effects,
+      });
+      expect(settings.revision).toBe(index + 1);
+    }
+  });
+  it('saves nothing that changes while this device keeps its own settings', async () => {
+    holdPut = false;
+    setSettingsSyncEnabled(false);
+    setState('audio.reverbMix', 0.31);
+    setState('audio.exciter', true);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(puts).toHaveLength(0);
+  });
+  it.each(['waits for its debounce', 'is on its way'])(
+    'puts the volume of the room back when the right ends while the change %s',
+    async (moment) => {
+      if (moment === 'is on its way') await editVolume();
+      else setState('audio.masterVolume', 0.4);
+      setReverbParam('mix', 31);
+      await authority(false);
+      expect(getState('audio.masterVolume')).toBe(1);
+      expect(getState('audio.reverbMix')).toBe(0);
+      if (moment === 'is on its way') finish();
+      await vi.advanceTimersByTimeAsync(1300);
+      expect(getState('audio.masterVolume')).toBe(1);
+      expect(settings.masterVolume).toBe(1);
+    },
+  );
+  it('leaves a device that does not follow the room alone when the right ends', async () => {
+    setState('audio.masterVolume', 0.4);
+    setSettingsSyncEnabled(false);
+    await authority(false);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(getState('audio.masterVolume')).toBe(0.4);
+    expect(puts).toHaveLength(0);
+  });
+
+  describe('a change that the server refuses for good', () => {
+    let toasts: string[];
+    let unsubscribe: () => void;
+    beforeEach(() => {
+      toasts = [];
+      unsubscribe = bus.on('ui:show-toast', (message) => toasts.push(message));
+    });
+    afterEach(() => unsubscribe());
+    const refusalLogged = () =>
+      expect(log.warn).toHaveBeenCalledWith(
+        '[PRO] Room effects checkpoint failed',
+        expect.any(ProRoomApiError),
+      );
+
+    it('says that a full room took no change, and puts the volume of the room back', async () => {
+      vi.spyOn(log, 'warn');
+      firstStatus = 409;
+      conflictError = 'ROOM_STATE_CAPACITY_EXCEEDED';
+      await editVolume();
+      finish();
+      await vi.advanceTimersByTimeAsync(1300);
+      expect(getState('audio.masterVolume')).toBe(1);
+      expect(toasts).toEqual([t('pro.room_state_limit')]);
+      expect(puts).toHaveLength(1);
+      refusalLogged();
+    });
+    it('puts the volume back when the read after a conflict is refused', async () => {
+      vi.spyOn(log, 'warn');
+      firstStatus = 409;
+      await editVolume();
+      readStatus = 403;
+      finish();
+      await vi.advanceTimersByTimeAsync(1300);
+      expect(getState('audio.masterVolume')).toBe(1);
+      refusalLogged();
+    });
+    it('leaves the notice and the sound to a newer change', async () => {
+      vi.spyOn(log, 'warn');
+      firstStatus = 409;
+      conflictError = 'ROOM_STATE_CAPACITY_EXCEEDED';
+      await editVolume();
+      setReverbParam('mix', 31);
+      finish();
+      await settle();
+      expect(getState('audio.reverbMix')).toBe(0.31);
+      expect(toasts).toEqual([]);
+      refusalLogged();
+      await vi.advanceTimersByTimeAsync(400);
+      expect(settings.effects.reverb.mixPercent).toBe(31);
+      expect(getState('audio.masterVolume')).toBe(1);
+    });
+    it('keeps the sound of a device that stopped following the room meanwhile', async () => {
+      await editVolume();
+      setSettingsSyncEnabled(false);
+      finish();
+      await vi.advanceTimersByTimeAsync(1300);
+      expect(getState('audio.masterVolume')).toBe(0.4);
+      expect(toasts).toEqual([]);
+    });
+  });
+
+  describe('while the account is being confirmed', () => {
+    const confirmed = () => getRoomContext();
+    const pending = () => setRoomContext({ ...confirmed(), capabilities: [] }, 'pending');
+
+    it('keeps a change that is not saved yet, and saves it once the account is confirmed', async () => {
+      holdPut = false;
+      const context = confirmed();
+      setState('audio.masterVolume', 0.4);
+      pending();
+      await vi.advanceTimersByTimeAsync(1300);
+      expect(getState('audio.masterVolume')).toBe(0.4);
+      expect(puts).toHaveLength(0);
+      setRoomContext(context);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(settings.masterVolume).toBe(0.4);
+      expect(puts).toHaveLength(1);
+    });
+    it('keeps a change whose request is refused meanwhile', async () => {
+      const context = confirmed();
+      await editVolume();
+      pending();
+      finish();
+      await settle();
+      expect(getState('audio.masterVolume')).toBe(0.4);
+      setRoomContext(context);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(settings.masterVolume).toBe(0.4);
+    });
+    it('follows the room when the account turns out to have no right', async () => {
+      const context = confirmed();
+      setState('audio.masterVolume', 0.4);
+      pending();
+      setRoomContext({ ...context, capabilities: [] });
+      expect(getState('audio.masterVolume')).toBe(1);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(puts).toHaveLength(0);
+    });
+  });
   it('explicit settings OFF-to-ON intentionally publishes the retained full local state', async () => {
     await editVolume();
     await authority(false);
@@ -450,6 +623,7 @@ describe('PRO settings field intent across authority and HTTP responses', () => 
     finish();
     await vi.advanceTimersByTimeAsync(1300);
     setSettingsSyncEnabled(false);
+    setState('audio.masterVolume', 0.4);
     setState('audio.reverbMix', 0.31);
     setSettingsSyncEnabled(true);
     await vi.advanceTimersByTimeAsync(400);
@@ -665,6 +839,7 @@ describe('PRO settings field intent across authority and HTTP responses', () => 
     remoteSettings();
     await authority(true);
     setSettingsSyncEnabled(false);
+    setState('audio.masterVolume', 0.4);
     setReverbParam('mix', 31);
     setSettingsSyncEnabled(true);
     finish();

@@ -19,6 +19,12 @@ import { failure, type ControlResult } from '../../src/control/protocol.ts';
 /** The Idempotency-Key format the public API accepts. */
 export const idempotencyKeyPattern = '^[A-Za-z0-9][A-Za-z0-9._~-]{14,126}[A-Za-z0-9]$';
 
+/**
+ * How long a request may go without its whole answer. The room API gives its slowest command,
+ * a finished upload, 12 s of its own. The rest is room for a slow line.
+ */
+export const roomAnswerLimitMs = 30_000;
+
 type ProOptions = { roomCode: string; apiKey: string };
 type CallOptions = { idempotencyKey?: string; signal?: AbortSignal };
 type ProResult = ControlResult & { idempotencyKey?: string };
@@ -47,7 +53,28 @@ function readPath(name: keyof typeof reads, params: Parameters): string | null {
   return keys.length === 0 ? path : null;
 }
 
+/** The service sends seconds. A proxy in front of it can send a date. */
+function requestedWait(response: Response): { retryAfterSeconds?: number } {
+  const value = response.headers.get('Retry-After') ?? '';
+  const seconds = /^\d+$/.test(value)
+    ? Number(value)
+    : Math.ceil((Date.parse(value) - Date.now()) / 1000);
+  return Number.isSafeInteger(seconds) && seconds >= 0 ? { retryAfterSeconds: seconds } : {};
+}
+
+function parsed(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
 function decode(name: string, response: Response, value: unknown): ControlResult {
+  const refused = (code: string, message: string, retryable: boolean): ControlResult => ({
+    ok: false,
+    error: { code, message, retryable, ...requestedWait(response) },
+  });
   if (record(value)) {
     if (
       response.ok &&
@@ -72,12 +99,25 @@ function decode(name: string, response: Response, value: unknown): ControlResult
           message: error.message,
           retryable: error.retryable === true,
           ...(typeof error.requestId === 'string' ? { requestId: error.requestId } : {}),
+          ...requestedWait(response),
         },
       };
     }
+    // Maintenance stops a request before it runs, so a write is safe to repeat too.
     if (!response.ok && value.maintenance === true)
-      return failure('MAINTENANCE', 'The service is under maintenance.');
+      return refused('MAINTENANCE', 'The service is under maintenance.', true);
   }
+  // A proxy in front of the service can answer in its place, with a page instead of JSON.
+  if (response.status === 429)
+    return refused('RATE_LIMITED', 'Too many requests. Try again later.', true);
+  if (response.status >= 500)
+    return isRead(name)
+      ? refused('SERVICE_UNAVAILABLE', 'The room API could not answer. Try again later.', true)
+      : refused(
+          'SERVICE_UNAVAILABLE',
+          'The room API could not answer. Check state before retrying with the same idempotency key.',
+          false,
+        );
   return failure('INVALID_RESPONSE', 'Check the room before repeating a write.');
 }
 
@@ -98,6 +138,7 @@ export function createProClient({ roomCode, apiKey }: ProOptions) {
     if (typeof name !== 'string' || (!isRead(name) && !isAction(name)))
       return failure('UNKNOWN_COMMAND', 'Unknown PRO command.');
     if (!record(params)) return failure('INVALID_REQUEST', 'Expected named arguments.');
+    if (!record(options)) return failure('INVALID_REQUEST', 'Expected call options as an object.');
     const path = isRead(name) ? readPath(name, params) : '/commands/' + name;
     if (path === null) return failure('INVALID_REQUEST', 'Invalid read parameters.');
     const headers = new Headers({
@@ -106,7 +147,6 @@ export function createProClient({ roomCode, apiKey }: ProOptions) {
       [apiVersionHeader.name]: apiVersionHeader.value,
     });
     const init: RequestInit = { method: 'GET', headers, redirect: 'error', cache: 'no-store' };
-    if (options.signal) init.signal = options.signal;
     let idempotencyKey: string | undefined;
     if (isAction(name)) {
       idempotencyKey = options.idempotencyKey ?? randomUUID();
@@ -123,8 +163,10 @@ export function createProClient({ roomCode, apiKey }: ProOptions) {
     }
     let result: ControlResult;
     try {
+      const limit = AbortSignal.timeout(roomAnswerLimitMs);
+      init.signal = options.signal ? AbortSignal.any([options.signal, limit]) : limit;
       const response = await fetch(base + path, init);
-      result = decode(name, response, await response.json());
+      result = decode(name, response, parsed(await response.text()));
     } catch {
       // Writes may already have committed. Give callers the original key, never auto-replay.
       result = failure(

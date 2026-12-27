@@ -1,6 +1,8 @@
 import { MSG, type MsgType } from '../core/constants.ts';
 import { bus } from '../core/events.ts';
 import { getState } from '../core/state.ts';
+import { navigateHome } from '../core/navigation.ts';
+import { t } from '../i18n/index.ts';
 import { isAudioReady } from '../audio/engine.ts';
 import {
   captureRoomEffectsState,
@@ -9,13 +11,15 @@ import {
   isSynchronizedVolumeLocked,
 } from '../audio/effects.ts';
 import { isSystemAudioCaptureActive } from '../audio/system-audio-policy.ts';
-import { partitionAudioFileCandidates } from '../media/audio-file.ts';
+import { partitionAudioFileCandidates, resolveContainerLabels } from '../media/audio-file.ts';
 import { refuseHostCommand } from '../network/host-presence.ts';
 import {
   getRoomContext,
   hasRoomCapability,
   isActiveStandardRoomCoordinator,
+  isStandardRoomOpenHere,
   isStandardRoomRole,
+  roomCapabilityStatus,
 } from '../rooms/authority.ts';
 import { getPlaybackModeActivitySnapshot, isPlaybackModeSystemAudio } from '../player/ownership.ts';
 import { peekTrackPosition, seekTo } from '../player/transport.ts';
@@ -30,8 +34,9 @@ import {
   singleVideoId,
   type ControlResult,
 } from '../control/protocol.ts';
-import type { BrowserData } from '../control/browser.ts';
+import type { BrowserData, SetupFailureReason } from '../control/browser.ts';
 import type { BrowserCommand, Parameters } from '../control/client.ts';
+import type { PlaylistItem } from '../types/index.ts';
 import {
   commitControlVolume,
   getConnectedDeviceCount,
@@ -41,12 +46,31 @@ import {
 } from './player-controls.ts';
 import { getSeekUnavailableReason } from './seekbar.ts';
 import { EQ_PRESETS, setChannel, setTheme } from './settings.ts';
-import { canRetryHostCreation, startHostFlow } from './setup-host.ts';
-import { guestAdmissionStatus, joinControlledRoom } from './setup-guest.ts';
+import { countCancelableUploads } from './leave-session-confirmation.ts';
+import {
+  canRetryHostCreation,
+  hostCreationFailure,
+  leaveFailedHostCreation,
+  startHostFlow,
+} from './setup-host.ts';
+import {
+  guestAdmissionStatus,
+  isGuestReloadRequired,
+  joinControlledRoom,
+  leaveGuestSetup,
+} from './setup-guest.ts';
+import { guestJoinFailureReason } from './setup-failure-reason.ts';
 import { isProRoomCode } from '../pro-room/room-code.ts';
 import { getPendingAutoJoinCode } from './setup-shared.ts';
 
 const channels = { left: -1, original: 0, right: 1, woofer: 2 } as const;
+const roomServer = {
+  healthy: 'connected',
+  recovered: 'connected',
+  reconnecting: 'reconnecting',
+  exhausted: 'unavailable',
+  expired: 'expired',
+} as const;
 const repeatModes = ['off', 'all', 'one'] as const;
 const has = (record: object, key: string) => Object.prototype.hasOwnProperty.call(record, key);
 function isObject(value: unknown): value is Parameters {
@@ -58,6 +82,23 @@ function fields(params: Parameters, ...keys: string[]): boolean {
 const invalid = () => failure('INVALID_REQUEST', 'Check the command arguments.');
 const busy = () =>
   failure('NOT_READY', 'Check the room, media and playback state before trying again.');
+
+const createFailures: Partial<Record<SetupFailureReason, string>> = {
+  'network-unavailable': 'This device has no working network connection. Check it and try again.',
+  'server-unavailable': 'The room server did not answer. Try again shortly.',
+  'rate-limited': 'There were too many attempts. Wait before the next one.',
+  'reload-required': 'The app has to load again first. Use room.leave to do that.',
+  'update-required': 'This version of the app is too old and has to be updated first.',
+};
+/** The creation stopped, with the reason that the setup screen shows. */
+function notCreated() {
+  const reason = hostCreationFailure();
+  return failure(
+    'NOT_READY',
+    'The room was not created. ' +
+      ((reason && createFailures[reason]) ?? 'Check room.get and getCapabilities, then try again.'),
+  );
+}
 
 // Only Standard setup requires peer connections. Keep PRO admission and
 // local settings available in embedded browsers without WebRTC.
@@ -80,6 +121,8 @@ function permissions(): Record<BrowserCommand, boolean> {
     !!document.getElementById('setup-overlay')?.classList.contains('active');
   const welcome =
     setup && !!document.getElementById('btn-setup-host') && !isStandardRoomRole('host');
+  const joinScreen = setup && isStandardRoomRole('guest');
+  const createFailed = setup && hostCreationFailure() !== null;
   const playback =
     connected && hasRoomCapability('playback.control') && !isPlaybackModeSystemAudio();
   const queue = connected && hasRoomCapability('queue.mutate');
@@ -90,8 +133,14 @@ function permissions(): Record<BrowserCommand, boolean> {
     'settings.get': true,
     'settings.theme': true,
     'room.get': true,
-    'room.create': (welcome || (setup && canRetryHostCreation())) && supportsStandardRooms(),
-    'room.join': welcome || (setup && isStandardRoomRole('guest')),
+    // The screen of an invite link belongs to its room: only leaving it opens the first screen.
+    'room.create':
+      (welcome ||
+        (createFailed && canRetryHostCreation()) ||
+        (joinScreen && !getPendingAutoJoinCode())) &&
+      supportsStandardRooms(),
+    'room.join': (welcome || joinScreen || createFailed) && !isGuestReloadRequired(),
+    'room.leave': connected || admission !== null || createFailed,
     'playback.get': connected,
     'queue.get': connected,
     'queue.getMode': connected,
@@ -113,10 +162,21 @@ function permissions(): Record<BrowserCommand, boolean> {
   };
 }
 
+/** The role in a PRO room. The room context calls every device of one a member. */
+function proRole() {
+  const owner = roomCapabilityStatus('room.configure');
+  if (owner === 'granted') return 'owner';
+  // The account is being checked, so no answer would be sure.
+  if (owner === 'pending') return null;
+  // Every administrator can change the effects, whatever else the owner permits.
+  return hasRoomCapability('effects.control') ? 'administrator' : 'member';
+}
+
 function room(): BrowserData['room.get'] {
   const session = inSession();
   const context = getRoomContext();
   const code = getInviteCode();
+  const admission = guestAdmissionStatus();
   return {
     status: session
       ? isStandardRoomRole('guest') && !getState('network.hostConn')?.open
@@ -124,29 +184,53 @@ function room(): BrowserData['room.get'] {
         : 'connected'
       : getState('demo.active')
         ? 'demo'
-        : (guestAdmissionStatus() ?? 'setup'),
+        : (admission ?? 'setup'),
     kind: session ? context.kind : null,
     roomCode: session && /^\d{6}$/.test(code) ? code : null,
     role: session
       ? context.kind === 'pro'
-        ? context.role
+        ? proRole()
         : isStandardRoomRole('host')
           ? 'host'
           : 'guest'
       : 'idle',
     participantCount: session ? getConnectedDeviceCount() : 0,
+    roomServer: session ? roomServer[getState('network.signalingHealth').status] : null,
+    failureReason:
+      admission !== 'join-failed'
+        ? hostCreationFailure()
+        : isGuestReloadRequired()
+          ? 'reload-required'
+          : guestJoinFailureReason(),
   };
+}
+
+/** Named like the PRO snapshot, where a single video also has the index 0. */
+function currentVideo(item: PlaylistItem) {
+  const youtubeSubIndex = item.playlistId ? (getState('youtube.currentSubIndex') ?? -1) : 0;
+  if (youtubeSubIndex < 0) return {};
+  const youtubeVideoId = item.playlistId
+    ? getPlaylistSubItems(item)?.ids[youtubeSubIndex]
+    : item.videoId;
+  return { ...(youtubeVideoId ? { youtubeVideoId } : {}), youtubeSubIndex };
 }
 
 function playback(): BrowserData['playback.get'] {
   const { mode, activity } = getPlaybackModeActivitySnapshot();
   const itemId = getState('playlist.currentQueueItemId');
   const item = getState('playlist.items').find((entry) => entry.queueItemId === itemId);
+  // A share is heard instead of the selected row, and its audio has no title.
+  const shared = mode === 'system-audio';
+  // While the track changes, the player can hold another one than the row.
+  const track = getState('player.currentTrackMeta');
+  const video =
+    !shared && item?.type === 'youtube' && track?.queueItemId === item.queueItemId ? item : null;
   return {
     mode,
     state: activity,
     queueItemId: itemId ?? null,
-    title: item?.title || item?.name || null,
+    title: shared ? null : (video && track?.title) || item?.title || item?.name || null,
+    ...(video ? currentVideo(video) : {}),
     positionSeconds: activity === 'idle' ? 0 : peekTrackPosition(),
     audioReady: isAudioReady(),
     controlReady: isPlaybackControlReady(),
@@ -356,14 +440,33 @@ function changeSettings(command: BrowserCommand, params: Parameters): ControlRes
   return success(command, settings());
 }
 
+/** The return home of the app itself. It loads the page again, which also ends a join that waits. */
+function leaveRoom(params: Parameters): ControlResult {
+  if (Object.keys(params).length && !(fields(params, 'confirm') && params.confirm === true))
+    return invalid();
+  const needsConfirm = (consequence: string) =>
+    failure('CONFIRMATION_REQUIRED', consequence + ' Pass confirm: true to leave anyway.');
+  if (!params.confirm) {
+    if (isStandardRoomOpenHere()) return needsConfirm('Leaving ends this room for everyone.');
+    if (countCancelableUploads() > 0)
+      return needsConfirm('Leaving cancels uploads that are not finished.');
+  }
+  // Like the buttons: leaving a room drops its address, and Back on the setup screen keeps it.
+  navigateHome(t('dialog.leaving_session'), { history: inSession() ? 'replace' : 'push' });
+  return accepted('room.leave');
+}
+
 async function dispatch(command: BrowserCommand, params: Parameters): Promise<ControlResult> {
   const result = read(command);
   if (result !== undefined) return fields(params) ? success(command, result) : invalid();
   switch (command) {
     case 'room.create': {
       if (!fields(params)) return invalid();
+      if (isStandardRoomRole('guest')) leaveGuestSetup();
       const code = await startHostFlow({ startWhenReady: true });
-      return code && inSession() && code === getInviteCode() ? success(command, room()) : busy();
+      return code && inSession() && code === getInviteCode()
+        ? success(command, room())
+        : notCreated();
     }
     case 'room.join': {
       const code = params.code;
@@ -374,6 +477,7 @@ async function dispatch(command: BrowserCommand, params: Parameters): Promise<Co
       if (!isProRoomCode(code) && !supportsStandardRooms()) return noWebRtc();
       if (guestAdmissionStatus(code) === 'interaction-required')
         return failure('FORBIDDEN', 'Complete the PRO claim in the app or join from a fresh tab.');
+      leaveFailedHostCreation();
       if (!joinControlledRoom(code))
         return failure(
           'JOIN_FAILED',
@@ -381,6 +485,8 @@ async function dispatch(command: BrowserCommand, params: Parameters): Promise<Co
         );
       return inSession() ? success(command, room()) : accepted(command);
     }
+    case 'room.leave':
+      return leaveRoom(params);
     case 'queue.add': {
       if (!fields(params, 'url') && !fields(params, 'videoId')) return invalid();
       const id = singleVideoId(params.url ?? params.videoId);
@@ -402,9 +508,12 @@ async function dispatch(command: BrowserCommand, params: Parameters): Promise<Co
       )
         return invalid();
       if (isHeldForHost(MSG.OPERATOR_FILE_UPLOAD_BATCH_START)) return busy();
-      const playable = partitionAudioFileCandidates(files).accepted.length;
+      // The playlist corrects the same labels, so both count the same files.
+      const resolved = resolveContainerLabels(files);
+      const labelled = resolved instanceof Promise ? await resolved : resolved;
+      const playable = partitionAudioFileCandidates(labelled).accepted.length;
       const full = isQueueFull(playable);
-      bus.emit('app:files-selected', [...files]);
+      bus.emit('app:files-selected', labelled);
       if (!playable) return invalid();
       return full ? busy() : accepted(command);
     }
@@ -443,5 +552,7 @@ export async function runBrowserCommand(name: string, params: Parameters): Promi
   if (!available[command])
     return failure('FORBIDDEN', 'The current session cannot perform this action.');
   if (!isObject(params)) return invalid();
-  return dispatch(command, params);
+  // An option without a value is left out, as in the JSON that a PRO room gets.
+  const given = Object.entries(params).filter(([, value]) => value !== undefined);
+  return dispatch(command, Object.fromEntries(given));
 }

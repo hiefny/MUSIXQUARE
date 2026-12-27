@@ -4130,7 +4130,7 @@
   </url>
   <url>
     <loc>https://musixquare.com/privacy</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -4142,13 +4142,13 @@
   </url>
   <url>
     <loc>https://musixquare.com/faq</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://musixquare.com/developers</loc>
-    <lastmod>2026-12-22</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -4172,8 +4172,8 @@
   </url>
   <url>
     <loc>https://musixquare.com/status</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>monthly</changefreq>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.5</priority>
   </url>
 </urlset>

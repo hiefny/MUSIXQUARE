@@ -178,6 +178,8 @@ export function communityErrorMessage(error: unknown): string {
   if (error.code === 'ACCOUNT_SESSION_CHANGED') return 'Your account changed. Try again.';
   if (error.code === 'SOURCE_CHANGED') return 'References changed. Review this draft.';
   if (error.code === 'RATE_LIMITED') return 'Too many requests. Try again shortly.';
+  if (error.code === 'SUGGESTION_LIMIT')
+    return 'Too many of your suggestions are waiting for review. Try again later.';
   if (error.code === 'SUGGESTION_CLOSED') return 'This suggestion is closed.';
   if (error.code === 'ALREADY_APPLIED') return 'This translation is already in use.';
   if (error.code === 'INVALID_PROPOSAL' || error.code === 'INVALID_DRAFT')

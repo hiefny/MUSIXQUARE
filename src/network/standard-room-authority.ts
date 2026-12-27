@@ -52,6 +52,32 @@ export function standardRoomAuthorityKey(
   return peer.isAuthenticated && peer.memberId ? peer.memberId : `peer:${peer.id}`;
 }
 
+/** The room's host, or another signed-in device of the host's account. */
+export function isStandardRoomHostPerson(deviceId: string): boolean {
+  if (deviceId === getState('network.myId')) return true;
+  const hostMemberId = getState('network.myMemberAuthenticated') && getState('network.myMemberId');
+  return (
+    !!hostMemberId &&
+    getState('network.connectedPeers').some(
+      (peer) => peer.id === deviceId && standardRoomAuthorityKey(peer) === hostMemberId,
+    )
+  );
+}
+
+/** Every connected guest device of the person behind one device of the room. */
+export function standardRoomMemberPeers(deviceId: string): ConnectedPeer[] {
+  const peers = getState('network.connectedPeers');
+  const device = peers.find((peer) => peer.id === deviceId);
+  const key = device
+    ? standardRoomAuthorityKey(device)
+    : isStandardRoomHostPerson(deviceId) && getState('network.myMemberAuthenticated')
+      ? getState('network.myMemberId')
+      : null;
+  return key
+    ? peers.filter((peer) => peer.status === 'connected' && standardRoomAuthorityKey(peer) === key)
+    : [];
+}
+
 export function standardRoomCapabilities(permissions: StandardRoomPermissionSet): RoomCapability[] {
   // Settings authority is part of being an administrator, not an independent
   // permission toggle. The existing four toggles keep their current meaning.

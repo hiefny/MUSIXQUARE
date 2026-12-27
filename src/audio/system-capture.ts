@@ -12,6 +12,7 @@ import {
   MAX_SYSTEM_AUDIO_DEVICES,
   MSG,
   SYSTEM_AUDIO_SHARE_LIMIT_MS,
+  SYSTEM_AUDIO_SHARE_LIMIT_NOTICE_MS,
   type PlaybackActivityValue,
   type PlaybackModeValue,
 } from '../core/constants.ts';
@@ -25,8 +26,8 @@ import { t } from '../i18n/index.ts';
 import { getAudioContext } from './context.ts';
 import { initAudio, getAnalyser, getMasterGain } from './engine.ts';
 import { createStereoGain } from './helpers.ts';
-import { getTrackPosition, stopAllMediaAsync } from '../player/transport.ts';
-import { getCurrentLoadEpoch, isCurrentLoadEpoch } from '../player/_state.ts';
+import { getTrackPosition, isSelectedFileReady, stopAllMediaAsync } from '../player/transport.ts';
+import { getCurrentLoadEpoch, isLatestLoadChoice } from '../player/_state.ts';
 import {
   claimPlaybackOwner,
   createSystemAudioTrackMeta,
@@ -67,6 +68,7 @@ import {
   restoreProPlaybackAfterSystemAudioRelease,
   type ProSystemAudioLeaseAttempt,
 } from '../pro-room/system-audio-bridge.ts';
+import { armProRoomDeadline, msUntilProRoomDeadline } from '../pro-room/server-deadline.ts';
 
 // ─── Module State ─────────────────────────────────────────────────
 
@@ -98,6 +100,8 @@ interface PreSystemAudioState {
   currentTrackMeta: TrackMeta | null;
   claimedSystemAudioTrackMeta: TrackMeta | null;
   queueItemId: QueueItemId | null;
+  /** The selection once the replaced media stopped; a change after that is the room's. */
+  selectedDuringShare: QueueItemId | null;
   subIndex: number;
 }
 
@@ -109,7 +113,7 @@ let _captureStartPromise: Promise<boolean> | null = null;
 // share window returns audio and cleared with the slot above.
 let _captureStartSurface: SystemAudioSurface | null = null;
 // The load epoch the attempt started in, kept with that surface until the
-// attempt's own STOP starts a new one. A newer load before then supersedes
+// attempt's own STOP starts a new one. A newer choice before then supersedes
 // the attempt, which can then only end once its wait returns, so from that
 // moment the surface is no longer reported.
 let _captureStartSurfaceLoadEpoch: number | null = null;
@@ -119,6 +123,9 @@ let _captureRoomKind: 'standard' | 'pro' | null = null;
 let _standardMeteredRouteExpiresAt: number | null = null;
 let _captureTrackEndedCleanup: (() => void) | null = null;
 const SYSTEM_AUDIO_SHARE_LIMIT_TIMER = 'system-audio-host-share-limit';
+const SYSTEM_AUDIO_SHARE_LIMIT_NOTICE_TIMER = 'system-audio-host-share-limit-notice';
+/** The deadline that needs no other notice: every route change sets the limit again. */
+let _shareLimitNoticeDeadline: number | null = null;
 
 function captureSystemAudioRoomIdentity(): SystemAudioRoomIdentity {
   const room = getRoomContext();
@@ -154,7 +161,7 @@ function logSupersededStart(
   isTrackLive?: () => boolean,
   failure?: unknown,
 ): void {
-  const newerPlayback = startLoadEpoch !== null && !isCurrentLoadEpoch(startLoadEpoch);
+  const newerPlayback = startLoadEpoch !== null && !isLatestLoadChoice(startLoadEpoch);
   const reasons: string[] = [];
   if (startEpoch !== _captureStartEpoch) reasons.push('stopped');
   if (newerPlayback) reasons.push('newer playback');
@@ -332,19 +339,59 @@ function showProLeaseFailure(error?: unknown): void {
   showSystemAudioStartFailed();
 }
 
-function startSystemAudioShareLimitTimer(
-  expiresAt = Date.now() + SYSTEM_AUDIO_SHARE_LIMIT_MS,
-): void {
+function stopShareAtLimit(): void {
+  if (!_capturedStream) return;
+  log.info('[SystemAudio] Host share duration limit reached');
+  bus.emit('system-audio:stop', { reason: 'duration-limit' });
+}
+
+function showShareLimitNotice(lateMs: number): void {
+  // After the computer slept, the time the notice names is no longer true.
+  if (!_capturedStream || lateMs > 60_000) return;
+  bus.emit('ui:show-toast', t('system_audio.duration_limit_soon'));
+}
+
+function startStandardSystemAudioShareLimitTimer(expiresAt: number): void {
   const remainingMs = Math.max(0, Math.min(SYSTEM_AUDIO_SHARE_LIMIT_MS, expiresAt - Date.now()));
+  setManagedTimer(SYSTEM_AUDIO_SHARE_LIMIT_TIMER, stopShareAtLimit, remainingMs);
+  if (_shareLimitNoticeDeadline === expiresAt) return;
+  _shareLimitNoticeDeadline = expiresAt;
+  clearManagedTimer(SYSTEM_AUDIO_SHARE_LIMIT_NOTICE_TIMER);
+  const noticeDelayMs = remainingMs - SYSTEM_AUDIO_SHARE_LIMIT_NOTICE_MS;
+  if (noticeDelayMs <= 0) return;
+  const noticeAt = Date.now() + noticeDelayMs;
   setManagedTimer(
-    SYSTEM_AUDIO_SHARE_LIMIT_TIMER,
-    () => {
-      if (!_capturedStream) return;
-      log.info('[SystemAudio] Host share duration limit reached');
-      bus.emit('system-audio:stop', { reason: 'duration-limit' });
-    },
-    remainingMs,
+    SYSTEM_AUDIO_SHARE_LIMIT_NOTICE_TIMER,
+    () => showShareLimitNotice(Date.now() - noticeAt),
+    noticeDelayMs,
   );
+}
+
+/** The PRO room server sets this deadline, so its clock measures it and the notice before it. */
+function startProSystemAudioShareLimitTimer(liveExpiresAt: number): void {
+  armProRoomDeadline(
+    SYSTEM_AUDIO_SHARE_LIMIT_TIMER,
+    liveExpiresAt,
+    SYSTEM_AUDIO_SHARE_LIMIT_MS,
+    stopShareAtLimit,
+  );
+  if (_shareLimitNoticeDeadline === liveExpiresAt) return;
+  const noticeAt = liveExpiresAt - SYSTEM_AUDIO_SHARE_LIMIT_NOTICE_MS;
+  armProRoomDeadline(
+    SYSTEM_AUDIO_SHARE_LIMIT_NOTICE_TIMER,
+    noticeAt,
+    SYSTEM_AUDIO_SHARE_LIMIT_MS - SYSTEM_AUDIO_SHARE_LIMIT_NOTICE_MS,
+    () => {
+      _shareLimitNoticeDeadline = liveExpiresAt;
+      showShareLimitNotice(-(msUntilProRoomDeadline(noticeAt) ?? 0));
+    },
+  );
+}
+
+function clearSystemAudioShareLimitTimer(): void {
+  clearManagedTimer(SYSTEM_AUDIO_SHARE_LIMIT_TIMER);
+  clearManagedTimer(SYSTEM_AUDIO_SHARE_LIMIT_NOTICE_TIMER);
+  _shareLimitNoticeDeadline = null;
 }
 
 function syncProSystemAudioShareLimitTimer(): void {
@@ -358,12 +405,12 @@ function syncProSystemAudioShareLimitTimer(): void {
     'sessionId' in publication &&
     view.liveExpiresAt !== null
   ) {
-    startSystemAudioShareLimitTimer(view.liveExpiresAt);
+    startProSystemAudioShareLimitTimer(view.liveExpiresAt);
     return;
   }
   // PRO LAN-direct uses Cloudflare only for authority/signaling and carries
   // no metered media packets, so it has no fixed sharing-duration timer.
-  clearManagedTimer(SYSTEM_AUDIO_SHARE_LIMIT_TIMER);
+  clearSystemAudioShareLimitTimer();
 }
 
 function syncStandardSystemAudioShareLimitTimer(): void {
@@ -378,14 +425,14 @@ function syncStandardSystemAudioShareLimitTimer(): void {
     ) || connectedPeers.some((peer) => peer.connectionType !== 'local');
   if (hasMeteredOrUnresolvedRoute) {
     _standardMeteredRouteExpiresAt ??= Date.now() + SYSTEM_AUDIO_SHARE_LIMIT_MS;
-    startSystemAudioShareLimitTimer(_standardMeteredRouteExpiresAt);
+    startStandardSystemAudioShareLimitTimer(_standardMeteredRouteExpiresAt);
     return;
   }
   // A LAN-only direct share never sends media through Cloudflare. Keep the
   // safety cutoff for remote/unknown routes, but do not stop an unmetered LAN
   // session merely because the compatibility timestamp elapsed.
   _standardMeteredRouteExpiresAt = null;
-  clearManagedTimer(SYSTEM_AUDIO_SHARE_LIMIT_TIMER);
+  clearSystemAudioShareLimitTimer();
 }
 
 // ─── Public API ───────────────────────────────────────────────────
@@ -400,7 +447,7 @@ function getCapturedStartSurface(): SystemAudioSurface | null {
   // the newer load: the newer track's metadata refreshes the play tab.
   if (
     _captureStartSurfaceLoadEpoch !== null &&
-    !isCurrentLoadEpoch(_captureStartSurfaceLoadEpoch)
+    !isLatestLoadChoice(_captureStartSurfaceLoadEpoch)
   ) {
     return null;
   }
@@ -617,7 +664,7 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
     });
   } catch (e) {
     releaseProLeaseAttempt(proLeaseAttempt);
-    if (startEpoch !== _captureStartEpoch || !isCurrentLoadEpoch(startLoadEpoch)) {
+    if (startEpoch !== _captureStartEpoch || !isLatestLoadChoice(startLoadEpoch)) {
       logSupersededStart(
         'after the share window was cancelled or failed',
         startEpoch,
@@ -637,7 +684,7 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
   // getDisplayMedia itself is not abortable. stop/leave invalidates the epoch;
   // when the native picker eventually resolves, discard its tracks and release
   // any lease instead of resurrecting a capture after teardown.
-  if (startEpoch !== _captureStartEpoch || !isCurrentLoadEpoch(startLoadEpoch)) {
+  if (startEpoch !== _captureStartEpoch || !isLatestLoadChoice(startLoadEpoch)) {
     logSupersededStart('after the share window', startEpoch, startLoadEpoch, startRoom);
     releaseProLeaseAttempt(proLeaseAttempt);
     discardPendingCapture(stream);
@@ -752,7 +799,7 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
   // epoch was checked above, with no wait since). The media source picker
   // closes now and the play tab shows the share preparing, while the attempt
   // goes on: the PRO lease and publication, or the standard start. A newer
-  // load before this attempt's own STOP shows the newer track at once, and a
+  // choice before this attempt's own STOP shows the newer track at once, and a
   // later ending settles it as before (owner decision 2026-11-17).
   _captureStartSurface = selectedSurface;
   _captureStartSurfaceLoadEpoch = startLoadEpoch;
@@ -762,7 +809,7 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
     const leaseResult = await confirmProLease(proLeaseAttempt!);
     if (
       startEpoch !== _captureStartEpoch ||
-      !isCurrentLoadEpoch(startLoadEpoch) ||
+      !isLatestLoadChoice(startLoadEpoch) ||
       !isCurrentSystemAudioRoom(startRoom) ||
       !isSelectedCaptureTrackLive()
     ) {
@@ -813,7 +860,7 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
     if (isProRoom) releaseProLeaseAttempt(proLeaseAttempt);
     if (
       startEpoch !== _captureStartEpoch ||
-      !isCurrentLoadEpoch(startLoadEpoch) ||
+      !isLatestLoadChoice(startLoadEpoch) ||
       !isCurrentSystemAudioRoom(startRoom)
     ) {
       logSupersededStart('during audio setup', startEpoch, startLoadEpoch, startRoom);
@@ -824,11 +871,13 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
 
   // The picker may already be closed while audio initialization is still
   // waiting for the context. A newer playlist/demo choice owns playback even
-  // though no captured stream exists yet for transport's force-stop probe.
+  // though no captured stream exists yet for transport's force-stop probe. A
+  // standard queue that moved on by itself is no such choice: the STOP below
+  // ends that load, and the share starts.
   // Check the shared load epoch only before our own STOP advances it.
   if (
     startEpoch !== _captureStartEpoch ||
-    !isCurrentLoadEpoch(startLoadEpoch) ||
+    !isLatestLoadChoice(startLoadEpoch) ||
     !isCurrentSystemAudioRoom(startRoom) ||
     !isSelectedCaptureTrackLive()
   ) {
@@ -867,6 +916,10 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
     const playing = getStandardHostManualOffsetPlaybackIntent();
     if (playing !== null) playback.activity = playing ? 'playing' : 'paused';
   }
+  // A loaded file that waits for its first Play comes back like a paused one.
+  if (playback.mode === 'file' && playback.activity === 'pending' && isSelectedFileReady()) {
+    playback.activity = 'paused';
+  }
   const rawPositionSeconds =
     playback.activity === 'playing' || playback.activity === 'paused'
       ? getTrackPosition()
@@ -878,6 +931,7 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
     currentTrackMeta: getState('player.currentTrackMeta'),
     claimedSystemAudioTrackMeta: null,
     queueItemId: getState('playlist.currentQueueItemId'),
+    selectedDuringShare: getState('playlist.currentQueueItemId'),
     subIndex: getState('youtube.currentSubIndex'),
   };
   _preSysAudioState = preSysAudioState;
@@ -921,6 +975,8 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
   // remain held while system audio prepares. Settlement is deferred because
   // a same-room standard rejection can still restore this exact file.
   onPreviousMediaStopped();
+  // Stopping a video can report its end and clear the selection by itself.
+  preSysAudioState.selectedDuringShare = getState('playlist.currentQueueItemId');
 
   // stopAllMediaAsync can wait for a renderer teardown. During that boundary
   // the user may cancel sharing, leave/switch rooms, lose coordinator
@@ -1128,9 +1184,9 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
   if (!isProRoom) {
     syncStandardSystemAudioShareLimitTimer();
   } else if (authoritativeSfuLiveExpiresAt !== null) {
-    startSystemAudioShareLimitTimer(authoritativeSfuLiveExpiresAt);
+    startProSystemAudioShareLimitTimer(authoritativeSfuLiveExpiresAt);
   } else {
-    clearManagedTimer(SYSTEM_AUDIO_SHARE_LIMIT_TIMER);
+    clearSystemAudioShareLimitTimer();
   }
 
   // 9. Advisory toast — latency is unavoidable, and the host's
@@ -1156,7 +1212,7 @@ function stopSystemAudioCapture(opts?: {
   restore?: boolean;
   reason?: SystemAudioStopReason;
 }): void {
-  clearManagedTimer(SYSTEM_AUDIO_SHARE_LIMIT_TIMER);
+  clearSystemAudioShareLimitTimer();
   const startWasPending = _captureStartPromise !== null;
   const shouldRestore = opts?.restore ?? true;
   if (startWasPending && shouldRestore && _preSysAudioState?.room.kind === 'pro') {
@@ -1203,6 +1259,7 @@ function stopSystemAudioCapture(opts?: {
   _captureRoomKind = null;
   muteLocalOutput(false);
 
+  const resumes = _preSysAudioState !== null && resumesPlaybackAfterShare(_preSysAudioState);
   if (shouldRestore && _preSysAudioState) {
     restorePreSystemAudioPlaybackState(_preSysAudioState);
   } else if (shouldRestore) {
@@ -1219,24 +1276,47 @@ function stopSystemAudioCapture(opts?: {
   // transition would leak into a later explicit stop.
   _preSysAudioState = null;
 
-  // Toast only on explicit stop. The copy promises the playlist resumes,
-  // which is only (approximately) true on the restore path; on force-stop
-  // transitions another flow's own UI takes over immediately and this toast
-  // would stack a false claim on top of it.
+  // No toast on a force-stop transition: another flow's own UI takes over
+  // immediately. Only a video that really goes on is announced as playing.
   if (shouldRestore) {
     const message =
       opts?.reason === 'device-limit'
         ? t('system_audio.device_limit_stopped', { count: MAX_SYSTEM_AUDIO_DEVICES })
         : opts?.reason === 'duration-limit'
           ? t('system_audio.duration_limit_stopped')
-          : t('system_audio.stopped');
+          : opts?.reason === 'owner-lost'
+            ? t('system_audio.owner_only_stopped')
+            : opts?.reason === 'connection-lost'
+              ? t('system_audio.connection_lost_stopped')
+              : t(resumes ? 'system_audio.stopped' : 'system_audio.ended');
     bus.emit('ui:show-toast', message);
   }
   _debugLastCaptureStoppedAt = Date.now();
   log.info('[SystemAudio] Capture stopped');
 }
 
+/**
+ * Whether the restore below starts playback by itself. Only a YouTube item that
+ * was playing goes on; a file comes back paused in every room.
+ */
+function resumesPlaybackAfterShare(snapshot: PreSystemAudioState): boolean {
+  const { mode, activity } = snapshot.playback;
+  return (
+    mode === 'youtube' &&
+    activity === 'playing' &&
+    snapshot.selectedDuringShare === getState('playlist.currentQueueItemId')
+  );
+}
+
 export function restorePreSystemAudioPlaybackState(snapshot: PreSystemAudioState): void {
+  if (snapshot.selectedDuringShare !== getState('playlist.currentQueueItemId')) {
+    // The replaced track left the selection during the share.
+    setState('player.pausedAt', 0);
+    setPlaybackTrackMeta(null);
+    setPlaybackIdle();
+    return;
+  }
+
   if (snapshot.room.kind === 'pro' && snapshot.playback.mode === 'youtube') {
     // The server checkpoint (not this pre-share position) owns PRO YouTube.
     // Resume through participant-local reconciliation after confirmed release.
@@ -1341,7 +1421,7 @@ function cleanupCapture(): void {
 
 function abortPreparedCapture(snapshot: Readonly<PreSystemAudioState>): boolean {
   let restoredPreviousMedia = false;
-  clearManagedTimer(SYSTEM_AUDIO_SHARE_LIMIT_TIMER);
+  clearSystemAudioShareLimitTimer();
   cleanupCapture();
   _captureRoomKind = null;
   muteLocalOutput(false);
@@ -1424,7 +1504,12 @@ export function registerSystemCaptureListeners(): void {
     } else {
       // The share ended while this room remains active. Resume the exact
       // pre-share item instead of leaving the former owner on an idle screen.
-      bus.emit('system-audio:stop');
+      bus.emit(
+        'system-audio:stop',
+        reason === 'authoritative-revocation' || reason === 'publisher-failed'
+          ? undefined
+          : { reason },
+      );
     }
   });
 }

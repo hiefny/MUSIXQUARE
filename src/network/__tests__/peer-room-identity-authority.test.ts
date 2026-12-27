@@ -6,7 +6,7 @@ import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { t } from '../../i18n/index.ts';
-import type { DataConnection, PeerInstance, RoomContext } from '../../types/index.ts';
+import type { DataConnection, DeviceInfo, PeerInstance, RoomContext } from '../../types/index.ts';
 
 /**
  * peer.ts forwards the server-verified Standard signaling identity to the
@@ -185,6 +185,28 @@ describe('peer.ts Standard account identity feedback wiring', () => {
     setState('network.hostConn', null);
     peer.fire('room-identity', { ...identity, memberDisplayNumber: 3 });
     expect(getState('network.myMemberDisplayNumber')).toBe(0);
+  });
+
+  it('publishes the device list only when the own identity of the host changed', async () => {
+    const { peer } = await pendingGuest(MEMBER_ID);
+    setState('network.appRole', 'host');
+    setState('network.hostConn', null);
+    const published = vi.fn((list: unknown[]) =>
+      setState('network.lastKnownDeviceList', list as DeviceInfo[]),
+    );
+    bus.on('network:device-list', published);
+
+    peer.fire('room-identity', identity);
+    expect(published).toHaveBeenCalledTimes(1);
+    peer.fire('room-identity', identity);
+    expect(published).toHaveBeenCalledTimes(1);
+
+    peer.fire('room-identity', { ...identity, nickname: 'Renamed' });
+    expect(published).toHaveBeenCalledTimes(2);
+    peer.fire('room-identity', null, 'explicit');
+    expect(published).toHaveBeenCalledTimes(3);
+    peer.fire('room-identity', null, 'explicit');
+    expect(published).toHaveBeenCalledTimes(3);
   });
 
   it('ends checking on a deliberate identity clear but keeps it through an expiry', async () => {

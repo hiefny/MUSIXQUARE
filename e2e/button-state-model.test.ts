@@ -13,6 +13,7 @@ import { uploadFixtures } from './helpers/file-upload.ts';
 import { readInkBox } from './helpers/ink.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import {
+  answerProClock,
   OWNER_RECOVERY_CLAIM,
   PRESENCE_INCARNATION_ID,
   PRO_ROOM_CODE,
@@ -1538,9 +1539,7 @@ test.describe('the real app', () => {
         socket.onMessage((raw) => {
           if (typeof raw !== 'string') return;
           const frame = JSON.parse(raw) as Record<string, unknown>;
-          if (frame.type === 'pro-clock') {
-            socket.send(JSON.stringify({ ...frame, serverTimeMs: Date.now() }));
-          }
+          answerProClock(socket, frame);
         });
       },
     );

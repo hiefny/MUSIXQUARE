@@ -42,6 +42,12 @@ top-level `/assets/*.js`, `/assets/*.css`, and `/assets/*.woff2` files.
 - A plain `npm run build` materializes the canonical header file, while the
   checked-build guard verifies byte parity instead of mutating the artifact.
 - Unsupported files and missing module URLs must not fall back to HTML.
+- The materialized lifetime applies to a path, so a bypassed 404 carries it too.
+  A file asked for while a deploy still spreads can therefore stay missing in
+  that browser. The service worker (install and hashed assets) and the start
+  failure's Retry in `fouc-cleanup.js` load a file whose stored answer is a 404
+  again past the browser cache; the App Worker answers its own asset errors with
+  `no-cache`.
 - The change does not alter service-worker cache selection. An already active
   service worker still handles its own cached and retired-cache assets before
   a request reaches the origin.

@@ -26,3 +26,16 @@ export function readSystemAudioStartSurface(
 ): SystemAudioSurface {
   return normalizeSystemAudioSurface(frame.surface);
 }
+
+/**
+ * The STOP for a listener whose share goes on without them because no route
+ * reached them. The marker lets the listener say so; a share that ends, and a
+ * route handoff, send the bare STOP.
+ */
+export function createSystemAudioUndeliveredStopFrame(): ProtocolMsg<typeof MSG.SYSTEM_AUDIO_STOP> {
+  return { type: MSG.SYSTEM_AUDIO_STOP, undelivered: true };
+}
+
+export function isSystemAudioUndeliveredStop(frame: Readonly<Record<string, unknown>>): boolean {
+  return frame.undelivered === true;
+}

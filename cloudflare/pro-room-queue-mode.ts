@@ -34,6 +34,8 @@ export interface PlaylistVideoShuffle {
   /** The selected row, and the video its current pass started with. */
   queueItemId: string | null;
   startIndex: number;
+  /** The playlist row that playback left last, and where its pass started: Previous goes back to its end. */
+  left?: { queueItemId: string; startIndex: number };
   /** The pass that a prepared transition belongs to; it becomes the current one on COMMIT. */
   prepared: { transitionId: string; startIndex: number } | null;
 }
@@ -248,10 +250,14 @@ export function newPlaylistVideoShuffle(
 
 export function isPlaylistVideoShuffle(value: unknown): value is PlaylistVideoShuffle {
   return (
-    hasExactKeys(value, ['seed', 'queueItemId', 'startIndex', 'prepared']) &&
+    hasExactKeys(value, ['seed', 'queueItemId', 'startIndex', 'prepared'], ['left']) &&
     isSafeNonNegativeInteger(value.seed) &&
     (value.queueItemId === null || typeof value.queueItemId === 'string') &&
     isSafeNonNegativeInteger(value.startIndex) &&
+    (value.left === undefined ||
+      (hasExactKeys(value.left, ['queueItemId', 'startIndex']) &&
+        typeof value.left.queueItemId === 'string' &&
+        isSafeNonNegativeInteger(value.left.startIndex))) &&
     (value.prepared === null ||
       (hasExactKeys(value.prepared, ['transitionId', 'startIndex']) &&
         typeof value.prepared.transitionId === 'string' &&

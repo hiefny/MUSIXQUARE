@@ -76,7 +76,12 @@ guessed code. A bound registry fails closed when it cannot refresh; local test
 environments without D1 retain only the launch-canary default at generation
 `0`. Replacing rather than extending the cache is essential: a suspended or
 permanently deleted code must disappear from the front door even when it is
-`000000`.
+`000000`. Only a request that carries a session cookie of that room hears more
+than the private 404: a suspended row is forwarded to its room object, which
+answers `423 ROOM_SUSPENDED`, and a code the list no longer has answers
+`410 ROOM_CLOSED`. The App ends the session on either one, stops its media, and
+says that the room is unavailable. `GET /bootstrap` keeps the 404, and a list
+that could not be read answers 503, so a registry failure ends no session.
 
 Every generation, including generation `0`, uses an explicit incarnation name:
 `{roomCode}:generation:{roomGeneration}` for the PRO Durable Object and
@@ -176,7 +181,8 @@ rate-limit principal remains bound to the old generation. A missing or
 mismatched generation fails closed; room-code equality alone never grants
 authority. Operator audit events remain under the existing 365-day retention
 policy; all incarnation-scoped Developer API audit detail is removed with the
-incarnation.
+incarnation. While a room exists, its Developer API command audit is kept for 90
+days and its key audit for 365 days.
 
 Before release, verify that the admin, auth, and Developer API databases match
 their canonical generation-aware schemas. For target `all`, deploy the PRO
@@ -271,6 +277,10 @@ matched provider data/code checkpoint.
   room-gate failure, which occurs before the mutation, re-enables restoration;
   success, a definitive refusal, or user exit discards the guard before any
   queued reload continues.
+  A link opened in the address bar of a tab that already shows the room changes
+  only the fragment, so the browser keeps the page. The App scrubs the address at
+  once and reloads with the claim through the same guard, as if the link had been
+  opened in a new tab; inside a room it asks before leaving.
 - Room admission uses an explicit persisted `passwordRequired` flag. Missing
   flags on existing rooms default to `true`; a missing PIN never makes a room
   public. Owner-only `POST /pin` accepts `{pin: null}` to disable entry protection
@@ -318,7 +328,10 @@ matched provider data/code checkpoint.
   place in a room that others have filled and enable or rotate the PIN with
   "Everyone rejoins", which revokes every other session, releases every
   session-create receipt, and resets the admission throttle ("Keep everyone"
-  keeps whoever is present and is not that remedy). The rule is checked only
+  keeps whoever is present and is not that remedy). An owner's browser whose
+  dormant session lost its account link resumes as a participant and is refused;
+  the App then asks for an admission, which proves the account and takes the
+  owner's place, unless nobody is signed in. The rule is checked only
   on entry: an owner whose live session was demoted in place (for example by
   an account detach) can still meet `ROOM_FULL` until somebody leaves
   ([accepted risk](../known-accepted.md#11-public-pro-room-seat-holding-and-join-floods)).
@@ -339,11 +352,13 @@ matched provider data/code checkpoint.
   account check lapsed or that signed out included) or a
   non-sibling `/presence/kick-device`, `DEVICE_REMOVED` when a verified
   sibling device of the same account disconnected it, and `PIN_ENABLED` or
-  `PIN_CHANGED` after a PIN change revoked it (owner devices get no PIN
-  reason). The code stays `SESSION_REQUIRED`, which every App treats as
+  `PIN_CHANGED` after a PIN change revoked it (the owner's other devices
+  included, since 2026-12-26; the App tells them that they return without the
+  PIN). The code stays `SESSION_REQUIRED`, which every App treats as
   terminal; only the `!auth` branch of session authentication adds a reason,
   and leave, expiry, eviction, suspension, purge, recovery, and transfer
-  never do. The reason comes from `sessionRevocationNotices`, a bounded core
+  never do (a suspended room answers a verified cookie with
+  `423 ROOM_SUSPENDED`, except while a transfer is pending). The reason comes from `sessionRevocationNotices`, a bounded core
   ledger (256 entries, about 36 KiB) keyed by the verified cookie's hash and
   valid only for the authentication epoch and room generation that wrote it,
   while the room is active, for at most 7 days or the session's expiry, and
@@ -583,10 +598,13 @@ Realtime session, and a refusal of that publish fails the share as 9.0.27's
 failed publish did. A held publish still in flight or held at that moment is
 the one SFU attempt after the LAN-direct failure, so, as in 9.0.27, at most one
 SFU publish follows that failure. A share without other devices prepares
-none. If a participant arrives after
-direct commit while the room remains within the four-device system-audio limit,
+none. A room snapshot
+that arrives while the share is being prepared leaves its negotiation running
+on both ends; the publisher only drops the targets that left. If a participant
+arrives after the attempt started, before or after the direct commit, while the
+room remains within the four-device system-audio limit,
 the publisher must prove another mDNS-local route to that exact target
-incarnation. A timeout, an incompatible or late old client, a non-host
+incarnation once the share is live. A timeout, an incompatible or late old client, a non-host
 (other than a host-to-prflx pair the statistics refine as above) or
 non-UDP candidate pair, numeric/global/hidden/malformed or asymmetric address
 evidence, missing or ambiguous ICE statistics, a replaced target incarnation,
@@ -630,12 +648,32 @@ room, playlist, chat, and ordinary playback remain active. System audio is
 ephemeral: it is never persisted as a sleeping-room playback source and never
 changes the PRO room's durable media quota.
 
+When the room itself ends a live share for the device limit or the two-hour
+limit, its system-audio and presence heartbeat replies name that reason in the
+`X-MXQR-System-Audio-End` response header for as long as the idle generation it
+left is current. The sharer's App then shows the same limit text as a Standard
+host. The reason is held in memory only: after an eviction, or with an older
+service, the App shows its general end text. A share that ends with the sharer's
+lapsed presence, or with the LAN-direct authority-heartbeat loss, is told on
+that device as ended by the lost connection; for a lapsed presence only after
+the in-room re-entry has brought the room back. The sharer's App writes one
+start line and one end line per share into the room chat, whoever ends the
+share; a publisher recovery continues the share and writes neither. A lapsed
+presence writes its end line after the re-entry. Leaving the room stays silent.
+Five minutes before a running two-hour limit ends the share, by the room
+server's clock, the App tells the sharer once, as it tells a Standard host.
+
 ### Persistent state and sleep
 
 The Durable Object persists the canonical playlist, current queue occurrence,
 playback anchor (including the exact YouTube playlist sub-item), revision
 numbers, bounded sessions, room-control incarnation, media ledger, and compact
-idempotency records. Persistence schema v2 keeps the non-playlist core under a
+idempotency records. The signaling Durable Object keeps the chat rules the owner
+set (freeze, slow mode, word filter) and the muted people in the same way: they
+hold while the room is empty, through "Everyone rejoins" and through an operator
+suspension, and end when the room loses its owner (transfer or deleted account)
+or is deleted. The owner is never muted, also not on a device that was muted
+before the owner signed in on it. Persistence schema v2 keeps the non-playlist core under a
 conservative 1.2 MiB value budget and stores each canonical playlist row under
 its own key. The public playlist has a separate 3 MiB serialized budget beneath
 the browser and Developer API 4 MiB response boundary. A v2 core record contains
@@ -649,7 +687,16 @@ commit. A Developer API mutation receipt (an issued key's or BOT's internal
 one) is retained for the full 24-hour window, so duplicate retries of already
 accepted add, clear, media, and queue-mode operations remain replayable. This
 deliberately favors exactly-once behavior over accepting more than 256 distinct
-Developer API mutations inside one live window.
+Developer API mutations inside one live window. When the room loses its owner
+(transfer or deleted account), the commit that raises the Developer authority
+epoch empties this ledger: a late retry with an earlier key fails that epoch
+check, so its receipt has no reader left.
+
+Developer API playback, effect and playlist-selection commands have a third
+ledger of 384 ten-minute receipts that all keys and BOT share. Each sender has
+18 places of its own, for up to four senders, and the other 312 are shared. One
+key at its full rate always fits, and keys that fill the shared part are
+refused with `COMMAND_CAPACITY_EXCEEDED` while a quiet key and BOT go on.
 
 A browser receipt lives only as long as the App can send its request again with
 the same key (owner decision 2026-10-27, resource ownership RO-53, timing in
@@ -719,11 +766,13 @@ public traffic can occupy about:
   sessions; one account can hold several sessions, so an account-linked room
   still reaches 128. A session stays until it leaves, is removed, or is
   evicted for a newer one; a presence until its heartbeats stop;
-- 50 KiB of security rate-limit records (the 512-entry ledger), each for
-  about an hour. Owner-recovery and owner-transfer attempts record a hit before
-  their claim is checked, and a wrong PIN records one too, so unauthenticated
-  requests fill it. Its key is the exact client address, not a /64, so one
-  IPv6 prefix can fill it and refill it each hour.
+- 50 KiB of security rate-limit records (the 512-entry ledger). Owner-recovery
+  and owner-transfer attempts record a hit before their claim is checked, each
+  for about an hour, and a wrong PIN records one for 10 minutes, so
+  unauthenticated requests fill it. The key of the first two is the exact
+  client address, not a /64, so one IPv6 prefix can fill it and refill it each
+  hour. Wrong PINs count per IPv4 address or IPv6 /64, 20 in 10 minutes, as in
+  a Standard room.
 
 Removal notices (`sessionRevocationNotices`, 256 entries, about 36 KiB at most)
 share the same budget, but public traffic cannot write them: only a kick or a
@@ -761,10 +810,14 @@ Rollback must use a Worker that understands the v2 core and per-item playlist
 layout. A pre-v2 Worker is never a routine code-only rollback target.
 
 Heartbeat clients send the public room revisions they last applied. An
-unchanged room returns only those revisions and `notModified`; any mismatch
-returns a complete snapshot for recovery. A heartbeat without known revisions
+unchanged room returns only those revisions and `notModified`. When something
+else changed but `playlistRevision` still matches, and the client sent
+`X-MXQR-Pro-Known-Playlist: 1`, the room returns `snapshotWithoutPlaylist` and
+the client completes it with the playlist it has. Every other mismatch returns a
+complete snapshot for recovery. A heartbeat without known revisions
 also returns a complete snapshot so a newly opened or state-lost client can
-recover. The former elected-browser coordinator protocol is unsupported.
+recover, and a client whose playlist does not fit a reply leaves the header out
+of its next heartbeat. The former elected-browser coordinator protocol is unsupported.
 
 Browser queue mutations use the compact snapshot endpoint. It sends stable row
 order only when order changes and upserts only rows whose metadata/source
@@ -811,9 +864,34 @@ for the file again instead of offering a retry that cannot succeed. Because that
 ends the task, the playlist state manager deletes the asset the task already
 reserved or completed and clears the continuation, so selecting the file again
 does not count it twice against the room quota; the server refuses to delete an
-asset that any playlist names. A full playlist ends the task in the same way.
-Not enough room storage and a missing permission offer no retry either: tracks
-have to be removed, or the permission given, before the file is chosen again.
+asset that any playlist names.
+
+A full room or playlist keeps the retry, because another administrator can
+delete tracks while the dialog stays open. A playlist takes 1,000 tracks and
+3 MiB of JSON, counted for the playlist the upload started in. Room storage
+(1 GiB) and the room's 1,024 files count over all its playlists, and only file
+tracks take part. When a track is removed in the App, the App then deletes the
+file, and its storage is free at once. The file of a track that the BOT or a
+Developer API client removes, and one whose delete request did not get through,
+stays until the garbage collection below, about 15 minutes later, and a retry
+before that still finds the storage full. A deleted file also gives up its
+place among the 1,024, unless it was uploaded within about the last hour: then
+the place stays taken until its upload URL can write nothing any more.
+Storage and the file count are checked at the reservation, so a retry that
+still finds the room full fails before the file goes up. A playlist that is
+found full after the upload releases the asset as above, and its retry uploads
+the file again. That retry first refreshes the snapshot and fails before the
+upload while the playlist holds 1,000 tracks or, after the server refused its
+size, until it is smaller and has room for the row. If the deletion of the
+asset is not confirmed, the continuation carries it as unreleased and the retry
+deletes it before it reserves again. `ROOM_STATE_CAPACITY_EXCEEDED` keeps the
+retry too, with its continuation. A missing permission offers no retry.
+
+A Retry that the room can no longer take is answered as well: when the right to
+upload or the person went away behind the open dialog, the dialog comes back
+without Retry and says so. Closing the dialog releases the files, and leaving
+the room closes it. The dialog names each reason once with its files below it,
+one name on each line, also when it is only one file.
 
 While at least one authoritative presence remains, natural completion no longer
 depends on an awake playback controller. The room alarm uses identity-fenced
@@ -835,15 +913,18 @@ preparation supplies their length. See the
 [registration/backfill record](pro-file-duration-registration-2026-10-12.md).
 
 When the final participant leaves, the room becomes `sleeping` and freezes the
-playing position at server time. If playback had been active, the first
+playing position at server time. A start still being prepared then becomes the
+state that the room sleeps on. If playback had been active, the first
 returning participant causes the PRO object to create a wake PREPARE from that
 position. The bounded cohort comes from authoritative active presence, not
 from signaling-socket enumeration. All-ready commits immediately; otherwise a
 persisted one-shot alarm decides the three-second deadline. There is no client
-deadline nudge.
+deadline nudge. A controlling device that played on through a network loss of
+the whole room, and is the first back, continues the room where it plays
+([bounds](pro-room-server-authority.md#9-presence-sleep-and-wake)).
 
 A participant joining after PREPARE cannot delay its cohort. It receives the
-pending transition with its signaling-ticket response when applicable, or
+pending transition with its signaling ticket when applicable, or
 catches up from the canonical snapshot. Catch-up prepares the exact R2 or
 YouTube identity locally, then projects the non-ticking server anchor using the
 best current signaling-clock estimate (with a receive-relative fallback while
@@ -884,22 +965,27 @@ YouTube entries persist their canonical IDs. File entries persist an opaque PRO
 asset identity and metadata; an internal R2 object key or signed URL must never
 enter the playlist snapshot.
 
-The first append into an empty, idle room commits the playlist row without
-smuggling a playback mutation through the queue endpoint. If the accepted
-snapshot is still empty-selection/idle at the exact observed playback revision,
-the app follows with one fenced server `select` command. That command creates
+An append into an idle room where no track is selected (an empty playlist, one
+that played to its end, or one that was just switched to) commits the playlist
+row without smuggling a playback mutation through the queue endpoint. If the
+accepted snapshot is still empty-selection/idle at the exact observed playback
+revision, no other start is being prepared and no system audio is shared, the
+app follows with one fenced server `select` command. That command creates
 the normal PREPARE barrier and the server emits the authoritative playback
 state; no browser performs a room-wide relay. A concurrent selection or newer
 playback revision prevents this convenience action from rebasing over the
-winner. If the follow-up selection fails, the already-canonical row (and its R2
+winner, and a system audio share that is being prepared or is live prevents it
+from ending the share: the row then waits for Play. If the follow-up selection fails, the already-canonical row (and its R2
 reference) remains in the queue rather than becoming an upload orphan.
 
 A playlist-only YouTube URL in a PRO room is resolved through the guarded App
 Worker manifest endpoint before it is persisted. The immutable ordered video ID
 manifest lets UI, BOT, Developer API, ENDED, next, and previous all use the same
 server reducer without borrowing the hidden YouTube iframe or interrupting the
-currently playing item. Ordinary rooms retain their existing lazy indexing
-path.
+currently playing item. The Developer API can add a playlist row without that
+manifest. The reducer treats such a row as its one known video: ENDED, next and
+previous go on to the neighbouring row. Ordinary rooms retain their existing
+lazy indexing path.
 
 ### Storage and quota invariants
 
@@ -943,9 +1029,13 @@ path.
   even after deletion. The existing tombstone owner also retains `finalObjectKey`
   to collect a late copy after deletion; final metadata records the pinned
   source ETag. Existing staging expiry and final-object recovery remain in force.
+  The room checks these keys every ten minutes (after an R2 failure, one minute
+  later) until they have been absent for an hour, deletes a late object, and
+  starts the hour again.
   Copy and completion-facade deadlines come from `pro-room-media-timing.ts`.
   Developer API completion retains its existing
-  stream-copy path.
+  stream-copy path with the same completion budget, and a retry reuses a
+  finished copy of the current staging upload.
 - Upload completion becomes `ready` only after R2 HEAD matches the reserved
   byte count, media type, room, generation, asset ID, version, and optional
   client-supplied SHA-256 metadata. The current R2 promotion path does not
@@ -1296,7 +1386,9 @@ signed-in account fails with `OWNER_ACCOUNT_LINK_CONFLICT` before the existing
 owner credential is revoked. A browser without a verified account fails with
 `ACCOUNT_SESSION_REQUIRED`; account-link and bounded-member-capacity failures
 also leave the recovery nonce unconsumed, so the same link may be retried after
-the account condition is corrected.
+the account condition is corrected. When the account is not the one a link was
+issued for, the App keeps the link on its screen and offers the Google account
+chooser, for recovery, transfer and activation links alike.
 
 If the admin dashboard path is unavailable and the operator securely has
 `PRO_ROOM_ACTIVATION_SECRET`, generate the same room-scoped recovery fragment

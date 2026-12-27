@@ -207,6 +207,8 @@ class FakeWebSocketPair {
 class FakeStorage {
   data = new Map<string, unknown>();
   alarmTime: number | null = null;
+  /** Whether the object still has a store: any write makes one, also deleteAlarm. */
+  exists = false;
   deleteAllCalls = 0;
   transactionCalls = 0;
 
@@ -216,6 +218,7 @@ class FakeStorage {
 
   async put(key: string, value: unknown): Promise<void> {
     this.data.set(key, structuredClone(value));
+    this.exists = true;
   }
 
   async transaction(
@@ -248,10 +251,13 @@ class FakeStorage {
   async deleteAll(): Promise<void> {
     this.deleteAllCalls += 1;
     this.data.clear();
+    this.alarmTime = null;
+    this.exists = false;
   }
 
   async setAlarm(time: number): Promise<void> {
     this.alarmTime = time;
+    this.exists = true;
   }
 
   async getAlarm(): Promise<number | null> {
@@ -260,6 +266,7 @@ class FakeStorage {
 
   async deleteAlarm(): Promise<void> {
     this.alarmTime = null;
+    this.exists = true;
   }
 }
 
@@ -2204,6 +2211,16 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     await rateObject.alarm();
     expect(await state.storage.get(STANDARD_WS_RATE_STATE_KEY)).toBeUndefined();
     expect(state.storage.alarmTime).toBeNull();
+    expect(state.storage.exists).toBe(false);
+
+    const nextWindow = await rateObject.fetch(
+      new Request(`https://signaling-rate.internal${STANDARD_WS_RATE_CONSUME_PATH}`, {
+        method: 'POST',
+      }),
+    );
+    expect(nextWindow.status).toBe(204);
+    expect(await state.storage.get(STANDARD_WS_RATE_STATE_KEY)).toMatchObject({ count: 1 });
+    expect(state.storage.alarmTime).toBe(Date.now() + 60_000);
   });
 
   it('uses Service-Control only for maintenance, not standard WebSocket-open consumption', async () => {
@@ -2702,6 +2719,52 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     });
   });
 
+  it.each([
+    [
+      '1,024 unused tickets',
+      'proSignalingTicketUses',
+      1_024,
+      (index: number, exp: number) => ({
+        jti: `kept-ticket-${String(index).padStart(6, '0')}`,
+        exp,
+      }),
+    ],
+    [
+      '256 people',
+      'proSignalingParticipantHighWater',
+      256,
+      (index: number, exp: number) => ({
+        participantId: `kept-member-${index}`,
+        presenceIncarnationId: `kept-presence-${String(index).padStart(6, '0')}`,
+        ticketSequence: 1,
+        exp,
+      }),
+    ],
+  ])(
+    'refuses a PRO connection beyond %s until one of them expires',
+    async (_label, key, limit, entry) => {
+      const exp = Math.floor(Date.now() / 1000) + 60;
+      const join = async (entries: unknown[]) => {
+        const state = new FakeDurableObjectState();
+        await state.storage.put(key, { v: 1, roomGeneration: 0, entries });
+        const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
+        const member = await joinProMember(room, {});
+        const { entries: kept } = (await state.storage.get(key)) as { entries: unknown[] };
+        return { kept: kept.length, close: member.closeEvents.at(-1) };
+      };
+      const entries = Array.from({ length: limit }, (_, index) => entry(index, exp));
+
+      expect(await join(entries)).toEqual({
+        kept: limit,
+        close: { code: 1013, reason: 'PRO_SIGNALING_TICKET_STATE_UNAVAILABLE' },
+      });
+      expect(await join([entry(0, 1), ...entries.slice(1)])).toEqual({
+        kept: limit,
+        close: undefined,
+      });
+    },
+  );
+
   it('binds PRO signaling state, broadcasts, and decommission tombstones to one generation', async () => {
     const state = new FakeDurableObjectState();
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
@@ -3154,6 +3217,19 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       presenceIncarnationId: 'presence-incarnation-bob01',
       jti: 'presence-revoke-ticket-bob01',
     });
+    const say = (text: string) =>
+      room.webSocketMessage(
+        bob,
+        JSON.stringify({
+          type: 'pro-realtime',
+          version: 1,
+          eventId: 'presence-revoked-event-01',
+          channel: 'chat',
+          payload: { kind: 'message', text, clientTs: 1 },
+        }),
+      );
+    await say('before the removal');
+    expect(sent(alice).at(-1)).toMatchObject({ payload: { text: 'before the removal' } });
     const aliceSentBefore = alice.sent.length;
 
     const response = await room.fetch(
@@ -3178,6 +3254,10 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     expect(alice.sent).toHaveLength(aliceSentBefore + 1);
     expect(bob.closed).toBe(true);
     expect(bob.closeEvents.at(-1)).toEqual({ code: 1008, reason: 'PRO_PRESENCE_REVOKED' });
+
+    // Whoever is no longer in the room says nothing more to it.
+    await say('after the removal');
+    expect(alice.sent).toHaveLength(aliceSentBefore + 1);
   });
 
   it('rejects an unused ticket issued before a later removal snapshot', async () => {
@@ -4984,13 +5064,452 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     expect(
       (await snapshotRequest(2, ['chat-owner-presence-0001', 'chat-late-presence-00001'])).status,
     ).toBe(200);
+    // Whoever reloads the page or loses the network leaves this list for a
+    // while. That lifts no mute.
     expect(await state.storage.get('proChatControlState')).toMatchObject({
-      revision: 5,
-      mutedParticipantIds: [],
+      revision: 4,
+      mutedParticipantIds: ['chat-member'],
     });
   });
 
-  it('fails privileged PRO chat provenance closed and clears controls on an epoch advance', async () => {
+  describe('PRO chat rules of a person', () => {
+    const OWNER = 'owner_aaaaaaaaaaaaaaaa';
+    const MINA = 'member_bbbbbbbbbbbbbbbb';
+    const MINA_SIGNED_IN = 'member_cccccccccccccccc';
+    const START_MS = Date.parse('2026-07-21T00:00:00.000Z');
+    let state: InstanceType<typeof FakeDurableObjectState>;
+    let room: InstanceType<WorkerModule['MusixquareRoom']>;
+    let env: Record<string, unknown>;
+    let owner: FakeSocket;
+    let joins: number;
+    let authorityStatus: number;
+    let listedMembers: Record<string, string>;
+
+    const join = (participantId: string, memberId: string, coordinatorEpoch = 1) => {
+      joins += 1;
+      return joinProMember(room, {
+        participantId,
+        memberId,
+        coordinatorEpoch,
+        presenceIncarnationId: `${participantId}-presence-${String(joins).padStart(6, '0')}`,
+        presenceRevision: joins,
+        ticketSequence: joins,
+        jti: `person-rules-ticket-${String(joins).padStart(6, '0')}`,
+      });
+    };
+    const chat = (socket: FakeSocket, payload: Record<string, unknown>) => {
+      joins += 1;
+      return room.webSocketMessage(
+        socket,
+        JSON.stringify({
+          type: 'pro-realtime',
+          version: 1,
+          eventId: `person-rules-event-${String(joins).padStart(6, '0')}`,
+          channel: 'chat',
+          payload,
+        }),
+      );
+    };
+    const write = (socket: FakeSocket, text: string) =>
+      chat(socket, { kind: 'message', text, clientTs: 1 });
+    const mute = (targetParticipantId: string, on: boolean) =>
+      chat(owner, { kind: 'mute', targetParticipantId, on });
+    const leave = async (socket: FakeSocket) => {
+      socket.readyState = 3;
+      await room.webSocketClose(socket);
+    };
+    const texts = (socket: FakeSocket) =>
+      sent(socket)
+        .filter((frame: any) => frame.payload?.text !== undefined)
+        .map((frame: any) => frame.payload.text);
+    const mutedStates = (socket: FakeSocket) =>
+      sent(socket)
+        .filter((frame: any) => frame.channel === 'chat-control-snapshot')
+        .map((frame: any) => frame.payload.muted);
+    const statuses = (socket: FakeSocket) =>
+      sent(socket)
+        .filter((frame: any) => frame.channel === 'chat-status')
+        .map((frame: any) => frame.payload);
+
+    beforeEach(async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(START_MS);
+      joins = 0;
+      const authority = proAuthorityNamespace(async (request) => {
+        const { participantId, permission, targetParticipantId } = (await request.json()) as Record<
+          string,
+          string
+        >;
+        const isAdmin = participantId === 'rules-admin' && permission === 'chat.notice';
+        const allowed = participantId === 'rules-owner' || isAdmin;
+        const targetMemberId = targetParticipantId && listedMembers[targetParticipantId];
+        return new originalResponse(
+          JSON.stringify(
+            allowed
+              ? {
+                  allowed: true,
+                  roomCode: '000001',
+                  roomGeneration: 0,
+                  memberId: isAdmin ? MINA : OWNER,
+                  role: isAdmin ? 'controller' : 'owner',
+                  permission,
+                  ...(targetMemberId ? { targetMemberId } : {}),
+                }
+              : { error: 'PERMISSION_REQUIRED' },
+          ),
+          {
+            status: allowed ? 200 : authorityStatus,
+            headers: { 'content-type': 'application/json' },
+          },
+        );
+      });
+      authorityStatus = 403;
+      listedMembers = {};
+      env = { PRO_SIGNALING_SECRET, PRO_ROOM_AUTHORITY_ROOMS: authority.binding };
+      state = new FakeDurableObjectState();
+      room = new workerModule.MusixquareRoom(state, env);
+      owner = await join('rules-owner', OWNER);
+    });
+
+    it.each([
+      [403, 'permission', 'frozen'],
+      [503, 'unavailable', 'unavailable'],
+    ])(
+      'tells the sender alone what a permission check that ends with %i did not take',
+      async (status, commandReason, messageReason) => {
+        const phone = await join('rules-phone', MINA);
+        const tablet = await join('rules-tablet', MINA);
+        await chat(owner, { kind: 'freeze', on: true });
+        authorityStatus = status;
+        const tabletFrames = tablet.sent.length;
+        const revision = () =>
+          ((state.storage.data.get('proChatControlState') as any) ?? {}).revision;
+        const before = revision();
+
+        await chat(phone, { kind: 'freeze', on: false });
+        expect(sent(phone).slice(-2)).toMatchObject([
+          { channel: 'chat-control-snapshot', payload: { frozen: true, revision: before + 1 } },
+          { channel: 'chat-status', payload: { kind: 'refused', reason: commandReason } },
+        ]);
+        await chat(phone, { kind: 'notice', text: 'nobody reads this' });
+        expect(statuses(phone).at(-1)).toEqual({ kind: 'refused', reason: commandReason });
+        await chat(phone, { kind: 'notice-clear' });
+        expect(statuses(phone).slice(1)).toEqual([
+          { kind: 'refused', reason: commandReason },
+          { kind: 'refused', reason: commandReason },
+        ]);
+        await write(phone, 'nobody reads this either');
+        expect(statuses(phone).at(-1)).toEqual({ kind: 'refused', reason: messageReason });
+        await chat(phone, {
+          kind: 'system',
+          text: 'a line',
+          i18nKey: 'chat.decode_skip_system_message',
+        });
+        expect(statuses(phone)).toHaveLength(4);
+        expect(tablet.sent).toHaveLength(tabletFrames);
+        expect(texts(owner)).toEqual([]);
+      },
+    );
+
+    it('mutes every device of the person, also one that joins later', async () => {
+      const phone = await join('rules-phone', MINA);
+      const tablet = await join('rules-tablet', MINA);
+      await mute('rules-phone', true);
+      expect(mutedStates(phone)).toEqual([false, true]);
+      expect(mutedStates(tablet)).toEqual([false, true]);
+
+      const laptop = await join('rules-laptop', MINA);
+      expect(mutedStates(laptop)).toEqual([true]);
+      await write(tablet, 'from the tablet');
+      await write(laptop, 'from the laptop');
+      expect(texts(owner)).toEqual([]);
+
+      await mute('rules-laptop', false);
+      for (const device of [phone, tablet, laptop]) expect(mutedStates(device).at(-1)).toBe(false);
+      await write(phone, 'from the phone');
+      expect(texts(owner)).toEqual(['from the phone']);
+    });
+
+    it('takes no notice from a muted administrator, also one sent right after the mute', async () => {
+      const admin = await join('rules-admin', MINA);
+      await chat(admin, { kind: 'notice', text: 'before' });
+      expect(texts(owner)).toEqual(['before']);
+
+      await Promise.all([
+        mute('rules-admin', true),
+        chat(admin, { kind: 'notice', text: 'while muted' }),
+      ]);
+      expect(texts(owner)).toEqual(['before']);
+      expect(statuses(admin)).toEqual([{ kind: 'refused', reason: 'permission' }]);
+
+      await mute('rules-admin', false);
+      await chat(admin, { kind: 'notice', text: 'after' });
+      expect(texts(owner)).toEqual(['before', 'after']);
+    });
+
+    it('keeps the mute through a page reload and through signing in', async () => {
+      const phone = await join('rules-phone', MINA);
+      await mute('rules-phone', true);
+      await leave(phone);
+      expect((await broadcastProPresence(room, 3, ['rules-owner-presence-000001'])).status).toBe(
+        200,
+      );
+
+      const reloaded = await join('rules-phone', MINA);
+      expect(mutedStates(reloaded)).toEqual([true]);
+      const signedIn = await join('rules-phone', MINA_SIGNED_IN);
+      expect(mutedStates(signedIn)).toEqual([true]);
+      await write(signedIn, 'still muted');
+      expect(texts(owner)).toEqual([]);
+
+      await mute('rules-phone', false);
+      await write(signedIn, 'allowed again');
+      expect(texts(owner)).toEqual(['allowed again']);
+    });
+
+    it.each([
+      ['the member of the device', MINA],
+      ['the device itself, as in older entries', 'rules-laptop'],
+      ['the owner', OWNER],
+    ])('never mutes the owner, when the mute names %s', async (_, mutedId) => {
+      const laptop = await join('rules-laptop', MINA);
+      await mute('rules-laptop', true);
+      expect(mutedStates(laptop)).toEqual([false, true]);
+      const stored = state.storage.data.get('proChatControlState') as any;
+      state.storage.data.set('proChatControlState', { ...stored, mutedParticipantIds: [mutedId] });
+      room = new workerModule.MusixquareRoom(state, env);
+
+      // The same browser signs in with the account that owns the room.
+      const signedIn = await join('rules-laptop', OWNER);
+      expect(mutedStates(signedIn)).toEqual([false]);
+      expect(mutedStates(owner)).toEqual([false]);
+      expect(mutedStates(await join('rules-tablet', OWNER))).toEqual([false]);
+      await write(signedIn, 'from the owner');
+      expect(texts(owner)).toEqual(['from the owner']);
+
+      // The command was sent before the sign-in reached the device list.
+      await mute('rules-laptop', true);
+      expect(statuses(owner)).toEqual([{ kind: 'refused', reason: 'unavailable' }]);
+      expect(mutedStates(owner)).toEqual([false]);
+      expect(mutedStates(signedIn)).toEqual([false]);
+      expect(sent(signedIn).some((frame: any) => frame.payload?.kind === 'mute')).toBe(false);
+    });
+
+    it.each([
+      ['the same object', false],
+      ['an object that started again', true],
+    ])('mutes and unmutes a person whose connection is away, in %s', async (_, restarts) => {
+      const phone = await join('rules-phone', MINA);
+      const other = await join('rules-other', 'member_dddddddddddddddd');
+      listedMembers = { 'rules-phone': MINA };
+      const goAway = async (socket: FakeSocket) => {
+        await leave(socket);
+        if (restarts) room = new workerModule.MusixquareRoom(state, env);
+      };
+      await goAway(phone);
+      await mute('rules-phone', true);
+      expect(sent(other).at(-1)).toMatchObject({ payload: { kind: 'mute', on: true } });
+      const back = await join('rules-phone', MINA);
+      expect(mutedStates(back)).toEqual([true]);
+      await write(back, 'must be dropped');
+      expect(texts(owner)).toEqual([]);
+
+      await goAway(back);
+      await mute('rules-phone', false);
+      const backAgain = await join('rules-phone', MINA);
+      expect(mutedStates(backAgain)).toEqual([false]);
+      await write(backAgain, 'allowed again');
+      expect(texts(owner)).toEqual(['allowed again']);
+      expect(statuses(owner)).toEqual([]);
+    });
+
+    it.each([
+      ['a presence snapshot', true, true],
+      ['a ticket', false, true],
+      ['a ticket, on storage without transactions', false, false],
+    ])(
+      'keeps the rules, not the notice, while nobody is there, through %s',
+      async (_, bySnapshot, atomic) => {
+        if (!atomic) Object.assign(state.storage, { transaction: undefined });
+        const phone = await join('rules-phone', MINA);
+        await chat(owner, { kind: 'freeze', on: true });
+        await chat(owner, { kind: 'filter', on: true });
+        await chat(owner, { kind: 'slowmode', seconds: 30 });
+        await chat(owner, { kind: 'notice', text: 'For today' });
+        await mute('rules-phone', true);
+        await leave(phone);
+        await leave(owner);
+        room = new workerModule.MusixquareRoom(state, env);
+        if (bySnapshot) {
+          // The room falls asleep, then the first person wakes it.
+          expect((await broadcastProPresence(room, 90, [], 2)).status).toBe(200);
+        }
+        const rules = { frozen: true, filterEnabled: true, slowmodeSeconds: 30 };
+        const ownerBack = await join('rules-owner', OWNER, 3);
+        const phoneBack = await join('rules-phone', MINA, 3);
+        for (const [device, muted] of [
+          [ownerBack, false],
+          [phoneBack, true],
+        ] as const) {
+          expect(
+            sent(device).find((frame: any) => frame.channel === 'chat-control-snapshot'),
+          ).toMatchObject({ coordinatorEpoch: 3, payload: { ...rules, muted } });
+        }
+        expect(await state.storage.get('proChatControlState')).toMatchObject({
+          ...rules,
+          coordinatorEpoch: 3,
+        });
+        expect(
+          sent(phoneBack).find((frame: any) => frame.channel === 'chat-notice-snapshot'),
+        ).toMatchObject({ payload: { notice: null } });
+        expect(await state.storage.get('proChatNotice')).toBeUndefined();
+      },
+    );
+
+    it('says that a mute for somebody who is not in the room was not taken', async () => {
+      const other = await join('rules-other', 'member_dddddddddddddddd');
+      const otherFrames = other.sent.length;
+      await mute('rules-nobody', true);
+      expect(statuses(owner)).toEqual([{ kind: 'refused', reason: 'unavailable' }]);
+      expect(other.sent).toHaveLength(otherFrames);
+      expect(await state.storage.get('proChatControlState')).toBeUndefined();
+    });
+
+    it('answers an unmute that changes nothing to the devices of that person only', async () => {
+      const phone = await join('rules-phone', MINA);
+      const other = await join('rules-other', 'member_dddddddddddddddd');
+      const otherFrames = other.sent.length;
+      const revision = (): number => {
+        const [latest] = sent(phone)
+          .filter((frame: any) => frame.channel === 'chat-control-snapshot')
+          .slice(-1) as any[];
+        return latest.payload.revision;
+      };
+      const before = revision();
+      await mute('rules-phone', false);
+      expect(mutedStates(phone)).toEqual([false, false]);
+      // The app takes only a newer state.
+      expect(revision()).toBeGreaterThan(before);
+      expect(other.sent).toHaveLength(otherFrames);
+    });
+
+    it('still honours a mute that was stored by device', async () => {
+      const phone = await join('rules-phone', MINA);
+      await mute('rules-phone', true);
+      const stored = (await state.storage.get('proChatControlState')) as Record<string, unknown>;
+      await state.storage.put('proChatControlState', {
+        ...stored,
+        mutedParticipantIds: ['rules-phone'],
+      });
+      room = new workerModule.MusixquareRoom(state, env);
+      await write(phone, 'must be dropped');
+      expect(texts(owner)).toEqual([]);
+      await mute('rules-phone', false);
+      await write(phone, 'allowed again');
+      expect(texts(owner)).toEqual(['allowed again']);
+    });
+
+    it('delivers a whisper to every device of the person', async () => {
+      const sender = await join('rules-sender', 'member_eeeeeeeeeeeeeeee');
+      const phone = await join('rules-phone', MINA);
+      const tablet = await join('rules-tablet', MINA);
+      await chat(sender, { kind: 'whisper', targetParticipantId: 'rules-phone', text: 'psst' });
+      for (const [device, targetParticipantId] of [
+        [phone, 'rules-phone'],
+        [tablet, 'rules-tablet'],
+      ] as const) {
+        expect(sent(device).at(-1)).toMatchObject({
+          sender: { participantId: 'rules-sender' },
+          payload: { kind: 'whisper', targetParticipantId, text: 'psst' },
+        });
+      }
+      expect(texts(owner)).toEqual([]);
+      expect(texts(sender)).toEqual([]);
+    });
+
+    it('tells the sender when a whisper reached no device of the person', async () => {
+      const sender = await join('rules-sender', 'member_eeeeeeeeeeeeeeee');
+      const phone = await join('rules-phone', MINA);
+      const tablet = await join('rules-tablet', MINA);
+      const whisper = (targetParticipantId: string) =>
+        chat(sender, { kind: 'whisper', targetParticipantId, text: 'psst' });
+      await leave(phone);
+      await whisper('rules-phone');
+      expect(texts(tablet)).toEqual(['psst']);
+      expect(statuses(sender)).toEqual([]);
+
+      await leave(tablet);
+      await whisper('rules-phone');
+      await whisper('rules-nobody');
+      expect(statuses(sender)).toEqual([
+        { kind: 'refused', reason: 'undelivered' },
+        { kind: 'refused', reason: 'undelivered' },
+      ]);
+      expect(texts(owner)).toEqual([]);
+    });
+
+    it('delivers a whisper while the chat is frozen', async () => {
+      const sender = await join('rules-sender', 'member_eeeeeeeeeeeeeeee');
+      const phone = await join('rules-phone', MINA);
+      await chat(owner, { kind: 'freeze', on: true });
+      await chat(sender, { kind: 'whisper', targetParticipantId: 'rules-phone', text: 'psst' });
+      await write(sender, 'to everybody');
+      expect(texts(phone)).toEqual(['psst']);
+      expect(statuses(sender)).toEqual([{ kind: 'refused', reason: 'frozen' }]);
+    });
+
+    it('counts the slow mode by person, on every device and through a page reload', async () => {
+      const phone = await join('rules-phone', MINA);
+      const tablet = await join('rules-tablet', MINA);
+      await chat(owner, { kind: 'slowmode', seconds: 60 });
+      await write(phone, 'first');
+      await vi.advanceTimersByTimeAsync(5_000);
+      await write(tablet, 'too soon');
+      expect(texts(owner)).toEqual(['first']);
+      expect(statuses(tablet)).toEqual([{ kind: 'slowmode', elapsedMs: 5_000, refused: true }]);
+      expect(statuses(phone)).toEqual([]);
+
+      await leave(phone);
+      await leave(tablet);
+      await vi.advanceTimersByTimeAsync(5_000);
+      const reloaded = await join('rules-phone', MINA);
+      expect(statuses(reloaded)).toEqual([{ kind: 'slowmode', elapsedMs: 10_000, refused: false }]);
+      await write(reloaded, 'after a reload');
+      expect(texts(owner)).toEqual(['first']);
+
+      // The network may bring a message early that the app sent after a minute.
+      await vi.advanceTimersByTimeAsync(49_000);
+      await write(reloaded, 'too early for any network');
+      expect(statuses(reloaded).at(-1)).toEqual({
+        kind: 'slowmode',
+        elapsedMs: 59_000,
+        refused: true,
+      });
+      await vi.advanceTimersByTimeAsync(200);
+      await write(reloaded, 'a minute later');
+      expect(texts(owner)).toEqual(['first', 'a minute later']);
+    });
+
+    it('tells an entering device the rules, the slow mode it has left and the notice, in this order', async () => {
+      const phone = await join('rules-phone', MINA);
+      await chat(owner, { kind: 'slowmode', seconds: 60 });
+      await chat(owner, { kind: 'notice', text: 'One request each' });
+      await write(phone, 'first');
+      await vi.advanceTimersByTimeAsync(5_000);
+      const tablet = await join('rules-tablet', MINA);
+      expect(
+        sent(tablet)
+          .filter((frame: any) => frame.channel)
+          .map((frame: any) => [frame.channel, frame.payload]),
+      ).toEqual([
+        ['chat-control-snapshot', expect.objectContaining({ slowmodeSeconds: 60 })],
+        ['chat-status', { kind: 'slowmode', elapsedMs: 5_000, refused: false }],
+        ['chat-notice-snapshot', { notice: expect.objectContaining({ text: 'One request each' }) }],
+      ]);
+    });
+  });
+
+  it('fails privileged PRO chat provenance closed and clears controls when the owner goes', async () => {
     const authorityBodies: Record<string, unknown>[] = [];
     const authority = proAuthorityNamespace(async (request) => {
       const body = (await request.json()) as Record<string, unknown>;
@@ -5088,9 +5607,16 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       requestId: 'bot-proof-request-0001',
       result: { kind: 'answer', text: 'verified' },
     });
-    expect(await state.storage.get('proChatControlState')).toBeUndefined();
+    // The refused freeze and the forged snapshot changed no rule.
+    expect(await state.storage.get('proChatControlState')).toMatchObject({
+      revision: 1,
+      frozen: false,
+      filterEnabled: false,
+      slowmodeSeconds: 0,
+      mutedParticipantIds: [],
+    });
 
-    // A state from the old security epoch must not leak into the new room.
+    // What the old owner set must not reach the next one.
     await state.storage.put('proChatControlState', {
       v: 1,
       roomId: '000001',
@@ -5101,6 +5627,13 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       filterEnabled: false,
       slowmodeSeconds: 0,
       mutedParticipantIds: [],
+    });
+    await state.storage.put('proChatNotice', {
+      v: 1,
+      roomId: '000001',
+      roomGeneration: 0,
+      coordinatorEpoch: 1,
+      notice: { text: 'From the old owner', senderLabel: 'Owner', postedAtMs: 1 },
     });
     const advanced = await room.fetch(
       new Request('https://signaling.internal/internal/realtime/v1/broadcast', {
@@ -5114,12 +5647,13 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
           roomCode: '000001',
           coordinatorEpoch: 2,
           targets: [],
-          event: { type: 'pro-presence-snapshot', presenceRevision: 1 },
+          event: { type: 'pro-presence-snapshot', presenceRevision: 1, ownerless: true },
         }),
       }),
     );
     expect(advanced.status).toBe(200);
     expect(await state.storage.get('proChatControlState')).toBeUndefined();
+    expect(await state.storage.get('proChatNotice')).toBeUndefined();
   });
 
   describe('the last notice of a PRO room', () => {
@@ -6283,6 +6817,55 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     coordinator.send = originalSend;
   });
 
+  it('refuses a member list and an event of an earlier epoch that arrive late', async () => {
+    const state = new FakeDurableObjectState();
+    const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
+    const errorOf = async (response: Promise<Response>) => {
+      const { status, body } = await response;
+      return [status, JSON.parse(String(body)).error];
+    };
+    const presenceIncarnationId = 'epoch-two-presence-000001';
+    await broadcastProPresence(room, 5, ['epoch-one-presence-000001']);
+    expect((await broadcastProPresence(room, 1, [presenceIncarnationId], 2)).status).toBe(200);
+    const member = await joinProMember(room, {
+      participantId: 'epoch-two-member',
+      coordinatorEpoch: 2,
+      presenceIncarnationId,
+      jti: 'epoch-two-ticket-0000001',
+    });
+    const frames = member.sent.length;
+    const authority = await state.storage.get('proSignalingPresenceAuthority');
+
+    expect(await errorOf(broadcastProPresence(room, 6, ['epoch-one-presence-000001']))).toEqual([
+      409,
+      'PRO_ROOM_EPOCH_STALE',
+    ]);
+    expect(
+      await errorOf(
+        room.fetch(
+          new Request('https://signaling.internal/internal/realtime/v1/broadcast', {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-mxqr-pro-room-code': '000001',
+              'x-mxqr-pro-room-generation': '0',
+            },
+            body: JSON.stringify({
+              roomCode: '000001',
+              coordinatorEpoch: 1,
+              targets: [presenceIncarnationId],
+              event: { type: 'pro-playback-commit' },
+            }),
+          }),
+        ),
+      ),
+    ).toEqual([409, 'PRO_ROOM_EPOCH_STALE']);
+
+    expect(await state.storage.get('proSignalingPresenceAuthority')).toEqual(authority);
+    expect(member.closed).toBe(false);
+    expect(member.sent).toHaveLength(frames);
+  });
+
   it('advancing a PRO room epoch closes every prior-epoch member and rejects stale tickets', async () => {
     const state = new FakeDurableObjectState();
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
@@ -6457,6 +7040,50 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     expect(first.closeEvents.at(-1)?.reason).toBe('PRO_MEMBER_REPLACED');
     expect(reconnect.closed).toBe(false);
     expect(sent(reconnect)[0]).toMatchObject({ type: 'peer-open', peerId: 'same-member' });
+  });
+
+  it('keeps a reconnected PRO device in the conversation when its old connection ends late', async () => {
+    const state = new FakeDurableObjectState();
+    const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
+    const other = await joinProMember(room, {
+      participantId: 'staying-member',
+      presenceIncarnationId: 'staying-presence-00000001',
+      jti: 'staying-member-ticket-01',
+    });
+    const connect = (ticketSequence: number) =>
+      joinProMember(room, {
+        participantId: 'moving-member',
+        presenceIncarnationId: 'moving-presence-000000001',
+        ticketSequence,
+        jti: `moving-member-ticket-0${ticketSequence}`,
+      });
+    const send = (socket: FakeSocket, channel: string, payload: Record<string, unknown>) =>
+      room.webSocketMessage(
+        socket,
+        JSON.stringify({
+          type: 'pro-realtime',
+          version: 1,
+          eventId: 'moving-member-event-0001',
+          channel,
+          payload,
+        }),
+      );
+    const texts = (socket: FakeSocket) =>
+      sent(socket).flatMap((frame: any) => frame.payload?.text ?? []);
+
+    const old = await connect(1);
+    const reconnected = await connect(2);
+    expect(old.closeEvents).toEqual([{ code: 1012, reason: 'PRO_MEMBER_REPLACED' }]);
+
+    // A message that was still on its way through the old connection.
+    await send(old, 'chat', { kind: 'message', text: 'from the old connection', clientTs: 1 });
+    await room.webSocketClose(old);
+
+    await send(other, 'chat', { kind: 'message', text: 'to the new connection', clientTs: 2 });
+    await send(reconnected, 'chat', { kind: 'message', text: 'from the new one', clientTs: 3 });
+    expect(texts(reconnected)).toEqual(['to the new connection']);
+    expect(texts(other)).toEqual(['from the new one']);
+    expect(reconnected.closed).toBe(false);
   });
 
   it('never lets a delayed lower-sequence member ticket reverse-replace a newer socket', async () => {
@@ -7235,6 +7862,32 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       hostPeerId: 'replacement-host',
       hostReleaseAt: 0,
     });
+  });
+
+  it('relays nothing more from a host that the same device replaced', async () => {
+    const { room, host: predecessor } = await createHostRoom();
+    const guest = await joinGuest(room, 'guest-in-room');
+    const host = await authenticateHost(room, 'host-1', 'secret-a');
+    expect(predecessor.closeEvents.at(-1)?.reason).toBe('HOST_REPLACED');
+    guest.sent.length = 0;
+
+    const answer = (sdp: string) =>
+      JSON.stringify({
+        type: 'signal-answer',
+        to: 'guest-in-room',
+        negotiationId: NEGOTIATION_ID,
+        sdp: { type: 'answer', sdp },
+      });
+    await room.webSocketMessage(predecessor, answer('from-the-replaced-host'));
+    expect(sent(guest)).toEqual([]);
+    await room.webSocketMessage(host, answer('from-the-host'));
+    expect(sent(guest)).toEqual([
+      expect.objectContaining({ sdp: { type: 'answer', sdp: 'from-the-host' } }),
+    ]);
+
+    // The late end of the old connection keeps the room of the same peer.
+    await room.webSocketClose(predecessor);
+    expect(sent(await joinGuest(room, 'later-guest'))[0]).toMatchObject({ type: 'peer-open' });
   });
 
   it('does not enqueue duplicate host-auth frames while persistence is in flight', async () => {
@@ -8221,6 +8874,91 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     expect((other.deserializeAttachment() as Record<string, unknown>).memberNickname).toBe(
       'Same Name',
     );
+  });
+
+  it('tells a returning host about every identity that changed while it was away', async () => {
+    const env = { MXQR_STANDARD_ROOM_ACCOUNT_ASSERTION_SECRET: STANDARD_ACCOUNT_ASSERTION_SECRET };
+    const state = new FakeDurableObjectState();
+    const room = new workerModule.MusixquareRoom(state, env);
+    const host = await authenticateHost(room, 'host-1', 'room-secret-one');
+    const accounts = {
+      'signs-out': 'acct_aaaaaaaaaaaaaaaaaaaaaa',
+      renames: 'acct_bbbbbbbbbbbbbbbbbbbbbb',
+      deletes: 'acct_cccccccccccccccccccccc',
+    };
+    const guests = new Map<string, FakeSocket>();
+    for (const [peerId, accountId] of Object.entries(accounts)) {
+      guests.set(
+        peerId,
+        await joinGuest(room, peerId, {
+          reconnectSecret: 'k'.repeat(43),
+          accountAssertion: await standardAccountAssertion({
+            peerId,
+            role: 'guest',
+            accountId,
+            nickname: 'Before',
+          }),
+        }),
+      );
+    }
+    // Its sign-in can still be on its way, so nobody may call it signed out.
+    await joinGuest(room, 'just-connected', { reconnectSecret: 'l'.repeat(43) });
+
+    await room.webSocketClose(host);
+    await room.webSocketMessage(
+      guests.get('signs-out')!,
+      JSON.stringify({ type: 'account-identity-clear' }),
+    );
+    await room.webSocketMessage(
+      guests.get('renames')!,
+      JSON.stringify({
+        type: 'account-identity-refresh',
+        accountAssertion: await standardAccountAssertion({
+          peerId: 'renames',
+          role: 'guest',
+          accountId: accounts.renames,
+          nickname: 'After',
+        }),
+      }),
+    );
+    await room.webSocketMessage(
+      guests.get('deletes')!,
+      JSON.stringify({
+        type: 'account-identity-delete',
+        deletionAssertion: await standardAccountDeletionAssertion({
+          peerId: 'deletes',
+          role: 'guest',
+          accountId: accounts.deletes,
+        }),
+      }),
+    );
+
+    // The room can hibernate while its host is away.
+    const awake = new workerModule.MusixquareRoom(state, env);
+    const returned = await authenticateHost(awake, 'host-1', 'room-secret-one');
+    const updates = sent(returned).filter((frame) => frame.type === 'account-member-updated');
+    expect(updates).toHaveLength(3);
+    expect(updates).toEqual(
+      expect.arrayContaining([
+        {
+          type: 'account-member-updated',
+          peerId: 'signs-out',
+          memberIdentity: null,
+          clearReason: 'explicit',
+        },
+        expect.objectContaining({
+          peerId: 'renames',
+          memberIdentity: expect.objectContaining({ nickname: 'After' }),
+        }),
+        {
+          type: 'account-member-updated',
+          peerId: 'deletes',
+          memberIdentity: null,
+          clearReason: 'deleted',
+        },
+      ]),
+    );
+    expect(sent(returned)[0]).toMatchObject({ type: 'peer-open' });
   });
 
   it('does not reuse a remembered member number for a different account after departure', async () => {
@@ -13769,6 +14507,52 @@ describe('PRO signaling fail-static maintenance gate', () => {
     expect(member.closeEvents.at(-1)).toEqual({ code: 1012, reason: 'SERVICE_MAINTENANCE' });
     expect(sent(member).filter((frame) => frame.type === 'pro-clock')).toHaveLength(4);
   });
+
+  it.each([
+    ['message', { kind: 'message', text: 'hello', clientTs: 1 }, true],
+    ['automatic event', { kind: 'system', text: 'x', i18nKey: 'chat.cmd_frozen' }, false],
+  ])(
+    'tells the sender that maintenance dropped a chat %s only when a person sent it',
+    async (_name, payload, told) => {
+      const env: Record<string, unknown> = { PRO_SIGNALING_SECRET };
+      const room = new workerModule.MusixquareRoom(new FakeDurableObjectState(), env);
+      const sender = await joinProMember(room, {
+        participantId: 'maintenance-sender',
+        presenceIncarnationId: 'maintenance-sender-presence',
+        jti: 'maintenance-sender-ticket',
+      });
+      const listener = await joinProMember(room, {
+        participantId: 'maintenance-listener',
+        presenceIncarnationId: 'maintenance-listener-presence',
+        jti: 'maintenance-listener-ticket',
+      });
+      const control = switchableProControl();
+      control.set('maintenance');
+      env.MUSIXQUARE_SERVICE_CONTROL = control.binding;
+      const heardBefore = sent(listener).length;
+      const beforeSend = sent(sender).length;
+
+      await room.webSocketMessage(
+        sender,
+        JSON.stringify({
+          type: 'pro-realtime',
+          version: 1,
+          eventId: 'maintenance-chat-000001',
+          channel: 'chat',
+          payload,
+        }),
+      );
+
+      expect(
+        sent(sender)
+          .slice(beforeSend)
+          .filter((frame) => frame.channel === 'chat-status')
+          .map((frame) => frame.payload),
+      ).toEqual(told ? [{ kind: 'refused', reason: 'unavailable' }] : []);
+      expect(sender.closeEvents.at(-1)).toEqual({ code: 1012, reason: 'SERVICE_MAINTENANCE' });
+      expect(sent(listener)).toHaveLength(heardBefore);
+    },
+  );
 
   it('admits PRO socket upgrades and room broadcasts from the last known state, while Standard admission still fails closed', async () => {
     vi.useFakeTimers();

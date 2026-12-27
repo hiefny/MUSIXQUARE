@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  capture: vi.fn(),
   host: vi.fn(),
   guest: vi.fn(),
   sfu: vi.fn(),
   pro: vi.fn(),
+  uplink: vi.fn(),
+  activityStats: vi.fn(),
   prepareMediaSession: vi.fn(() => Promise.resolve()),
   localOutputRejoin: vi.fn(),
   sharingActionMotion: vi.fn(),
@@ -17,6 +20,9 @@ vi.mock('../transport/cloudflare-signaling.ts', () => {
   mocks.signaling.loaded = true;
   return { createCloudflarePeer: vi.fn() };
 });
+vi.mock('../../audio/system-capture.ts', () => ({
+  registerSystemCaptureListeners: mocks.capture,
+}));
 vi.mock('../system-audio-host.ts', () => ({
   registerSystemAudioHostListeners: mocks.host,
 }));
@@ -28,6 +34,12 @@ vi.mock('../system-audio-sfu.ts', () => ({
 }));
 vi.mock('../../pro-room/system-audio-service.ts', () => ({
   registerProSystemAudioServiceListeners: mocks.pro,
+}));
+vi.mock('../operator-file-uplink.ts', () => ({
+  initStandardOperatorFileUplink: mocks.uplink,
+}));
+vi.mock('../../account/activity-stats.ts', () => ({
+  initAccountActivityStats: mocks.activityStats,
 }));
 vi.mock('../../player/media-session-loader.ts', () => ({
   prepareMediaSession: mocks.prepareMediaSession,
@@ -58,10 +70,13 @@ describe('room session feature runtime initialization policy', () => {
 
     await expect(import('../room-session-feature-runtime.ts')).resolves.toBeDefined();
 
+    expect(mocks.capture).toHaveBeenCalledOnce();
     expect(mocks.host).toHaveBeenCalledOnce();
     expect(mocks.guest).toHaveBeenCalledOnce();
     expect(mocks.sfu).toHaveBeenCalledOnce();
     expect(mocks.pro).toHaveBeenCalledOnce();
+    expect(mocks.uplink).toHaveBeenCalledOnce();
+    expect(mocks.activityStats).toHaveBeenCalledOnce();
     expect(mocks.prepareMediaSession).toHaveBeenCalledOnce();
     expect(mocks.localOutputRejoin).toHaveBeenCalledOnce();
     expect(mocks.sharingActionMotion).toHaveBeenCalledOnce();
@@ -78,6 +93,7 @@ describe('room session feature runtime initialization policy', () => {
 
     await expect(import('../room-session-feature-runtime.ts')).resolves.toBeDefined();
 
+    expect(mocks.capture).toHaveBeenCalledOnce();
     expect(mocks.host).toHaveBeenCalledOnce();
     expect(mocks.guest).toHaveBeenCalledOnce();
     expect(mocks.sfu).toHaveBeenCalledOnce();

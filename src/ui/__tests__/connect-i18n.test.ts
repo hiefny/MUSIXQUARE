@@ -32,6 +32,7 @@ import { MATERIAL_ELASTIC_SPINNER_PARTS } from '../material-elastic-spinner.ts';
 import { retryPeerSignalingConnection } from '../../network/peer.ts';
 import { changeStandardRoomPin } from '../../network/standard-room-pin.ts';
 import { restartProRoomTransportRecovery } from '../../pro-room/transport-recovery.ts';
+import { setRoomContext } from '../../rooms/authority.ts';
 import { __resetAccountStateForTests, applyAccountSession } from '../../account/state.ts';
 import { ProRoomApiError } from '../../pro-room/api.ts';
 import type { ProRoomAdministrator } from '../../pro-room/contracts.ts';
@@ -918,6 +919,59 @@ describe('connect signaling health status', () => {
     );
   });
 
+  it('names maintenance in the failure window of a PRO room, not this device', async () => {
+    const { markProRoomTransportRecovered } = await vi.importActual<
+      typeof import('../../pro-room/transport-recovery.ts')
+    >('../../pro-room/transport-recovery.ts');
+    const health = (status: 'reconnecting' | 'exhausted') =>
+      setState('network.signalingHealth', { status, attempt: 0, maxAttempts: 5 });
+    setState('network.appRole', 'guest');
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000001',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: [],
+    });
+    initConnect();
+    setState('network.sessionCode', '000001');
+    setState('setup.sessionStarted', true);
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll('.btn-copy-invite-link')).toHaveLength(2);
+    });
+    setState('network.proRoomMaintenance', true);
+    health('exhausted');
+    mockedRestartProRoomTransportRecovery.mockImplementationOnce(() => {
+      health('reconnecting');
+      return true;
+    });
+    document.querySelector<HTMLButtonElement>('.btn-copy-invite-link')?.click();
+    await vi.waitFor(() => expect(mockedRestartProRoomTransportRecovery).toHaveBeenCalledOnce());
+    health('exhausted');
+
+    const overlay = document.getElementById('signaling-recovery-overlay')!;
+    const message = document.getElementById('signaling-recovery-message')!;
+    const maintenance = '지금 서비스 점검 중이에요. 잠시 후 다시 시도해 주세요.';
+    expect(overlay.classList.contains('show')).toBe(true);
+    expect(message.textContent).toBe(maintenance);
+
+    // The room answers again before this device has its channel back.
+    setState('network.proRoomMaintenance', false);
+    expect(message.textContent).toBe(
+      '이 기기가 연결 서버에 연결되지 않아요.\n인터넷 연결을 확인해 주세요.',
+    );
+
+    // A window that closes because the channel is back leaves with its words.
+    setState('network.proRoomMaintenance', true);
+    expect(message.textContent).toBe(maintenance);
+    markProRoomTransportRecovered();
+    expect(getState('network.proRoomMaintenance')).toBe(false);
+    expect(overlay.classList.contains('show')).toBe(false);
+    expect(message.textContent).toBe(maintenance);
+  });
+
   describe('PRO reconnect notice in the header', () => {
     const healthOf = (status: 'healthy' | 'reconnecting' | 'exhausted' | 'recovered') =>
       setState('network.signalingHealth', { status, attempt: 1, maxAttempts: 5 });
@@ -964,6 +1018,41 @@ describe('connect signaling health status', () => {
       healthOf('exhausted');
       expect(notices().at(-1)?.[0]).toBe(true);
       healthOf('recovered');
+      expect(notices().at(-1)).toEqual([false, undefined, 'pro-room-reconnecting']);
+    });
+
+    it('says that maintenance is on while the room refuses requests for it', () => {
+      const text = () => (notices().at(-1)?.[1] as () => string)();
+      enterRoom('pro');
+      // The connection still stands when the first request is refused.
+      setState('network.proRoomMaintenance', true);
+      vi.advanceTimersByTime(3_000);
+      expect(notices()).toHaveLength(1);
+      expect(text()).toBe('지금 서비스 점검 중이에요');
+      healthOf('reconnecting');
+      expect(text()).toBe('지금 서비스 점검 중이에요');
+
+      // The room answers again before the channel is back.
+      setState('network.proRoomMaintenance', false);
+      expect(text()).toBe('다시 연결 중...');
+      healthOf('recovered');
+      expect(notices().at(-1)).toEqual([false, undefined, 'pro-room-reconnecting']);
+    });
+
+    it('leaves with the words it shows when the channel is back during maintenance', async () => {
+      const { markProRoomTransportRecovered } = await vi.importActual<
+        typeof import('../../pro-room/transport-recovery.ts')
+      >('../../pro-room/transport-recovery.ts');
+      enterRoom('pro');
+      setState('network.proRoomMaintenance', true);
+      healthOf('reconnecting');
+      vi.advanceTimersByTime(3_000);
+      const words: string[] = [];
+      vi.mocked(showLoader).mockImplementationOnce((_show, text) => {
+        words.push((text as () => string)());
+      });
+      markProRoomTransportRecovered();
+      expect(words).toEqual(['지금 서비스 점검 중이에요']);
       expect(notices().at(-1)).toEqual([false, undefined, 'pro-room-reconnecting']);
     });
 
@@ -2274,6 +2363,7 @@ describe('a member change confirmed after its reason is gone', () => {
   it.each([
     ['PARTICIPANT_NOT_FOUND', 404, 'toast.already_left_room'],
     ['PERSISTENCE_UNAVAILABLE', 503, 'error.network_generic'],
+    ['SERVICE_MAINTENANCE', 503, 'error.service_maintenance'],
   ] as const)('explains the refused removal %s', async (code, status, key) => {
     enterProRoom();
     mockedKickActiveProRoomMember.mockRejectedValueOnce(new ProRoomApiError(code, status));
@@ -4334,6 +4424,151 @@ describe('member-level connection and administrator UI', () => {
     ).toBe(false);
   });
 
+  describe('a permission draft while the same room is entered again', () => {
+    const context = {
+      kind: 'pro' as const,
+      roomId: '000001',
+      role: 'member' as const,
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: ['room.configure' as const],
+    };
+    const directory = (admin: Partial<ProRoomAdministrator> = {}): ProRoomAdministrator[] => [
+      {
+        memberId: 'owner-member',
+        memberDisplayNumber: 0,
+        isAuthenticated: true,
+        displayName: 'Owner',
+        role: 'owner',
+        permissions: { ...FULL_ADMIN_PERMISSIONS_FOR_TEST },
+        inheritedPermissions: ['media.add', 'playback.control', 'members.kick', 'chat.notice'],
+        onlineDeviceCount: 1,
+      },
+      {
+        memberId: 'admin-member',
+        memberDisplayNumber: 1,
+        isAuthenticated: true,
+        displayName: 'Admin',
+        role: 'controller',
+        permissions: { ...FULL_ADMIN_PERMISSIONS_FOR_TEST },
+        inheritedPermissions: [],
+        onlineDeviceCount: 1,
+        ...admin,
+      },
+    ];
+    const isOpen = () =>
+      document.getElementById('administrator-permissions-overlay')!.classList.contains('show');
+    const kick = () =>
+      document.querySelector<HTMLButtonElement>('[data-administrator-permission="members.kick"]')!;
+    const save = () => document.getElementById('btn-administrator-permissions-save')!.click();
+
+    /** The owner turned one right off and did not save yet. */
+    function openDraft(): void {
+      setState('network.appRole', 'host');
+      setState('network.myId', 'owner-device');
+      setRoomContext(context);
+      mockedGetActiveProRoomAdministrators.mockReturnValue(directory());
+      initConnect();
+      bus.emit('pro-room:administrators-updated', directory());
+      document
+        .querySelector<HTMLButtonElement>(
+          '#connect-administrator-list .administrator-action-button.settings',
+        )
+        ?.click();
+      kick().click();
+      expect(isOpen()).toBe(true);
+    }
+
+    afterEach(() => mockedGetActiveProRoomAdministrators.mockReturnValue([]));
+
+    it('keeps the draft, holds its save, and saves it once the room answered', async () => {
+      openDraft();
+      setRoomContext(context, 'pending');
+      setState('network.myId', null);
+      bus.emit('network:device-list-update', []);
+      await Promise.resolve();
+      expect(isOpen()).toBe(true);
+      save();
+      expect(mockedUpdateActiveProRoomAdministrator).not.toHaveBeenCalled();
+      expect(showToast).toHaveBeenLastCalledWith(t('toast.room_owner_checking'));
+
+      // The room slept meanwhile: it is back with a new epoch.
+      setRoomContext({ ...context, epoch: 2, snapshotRevision: 2 });
+      setState('network.myId', 'owner-device');
+      await vi.waitFor(() => expect(mockedGetActiveProRoomAdministrators).toHaveBeenCalled());
+      expect(isOpen()).toBe(true);
+      expect(kick().getAttribute('aria-checked')).toBe('false');
+      mockedUpdateActiveProRoomAdministrator.mockResolvedValueOnce([]);
+      save();
+      await vi.waitFor(() => expect(isOpen()).toBe(false));
+      expect(mockedUpdateActiveProRoomAdministrator).toHaveBeenCalledWith('admin-member', {
+        ...FULL_ADMIN_PERMISSIONS_FOR_TEST,
+        'members.kick': false,
+      });
+    });
+
+    const changedElsewhere = () =>
+      directory({ permissions: { ...FULL_ADMIN_PERMISSIONS_FOR_TEST, 'media.add': false } });
+
+    it('says that the draft was not saved when another device changed the same administrator', () => {
+      openDraft();
+      bus.emit('pro-room:administrators-updated', changedElsewhere());
+      expect(isOpen()).toBe(false);
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(t('connect.change_not_saved'));
+    });
+
+    it('says nothing when the room already has the draft, or the owner cancels', () => {
+      openDraft();
+      bus.emit(
+        'pro-room:administrators-updated',
+        directory({ permissions: { ...FULL_ADMIN_PERMISSIONS_FOR_TEST, 'members.kick': false } }),
+      );
+      expect(isOpen()).toBe(false);
+      openDraft();
+      document.getElementById('btn-administrator-permissions-cancel')!.click();
+      expect(isOpen()).toBe(false);
+      expect(showToast).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the right is gone', () => setRoomContext({ ...context, capabilities: [] }), true],
+      ['another room opened', () => setRoomContext({ ...context, roomId: '000002' }), false],
+      [
+        'the permissions changed on another device',
+        () => {
+          bus.emit(
+            'pro-room:administrators-updated',
+            directory({
+              permissions: { ...FULL_ADMIN_PERMISSIONS_FOR_TEST, 'media.add': false },
+            }),
+          );
+          expect(isOpen()).toBe(true);
+          setRoomContext({ ...context, epoch: 2, snapshotRevision: 2 });
+        },
+        true,
+      ],
+      [
+        'the administrator is gone',
+        () => {
+          bus.emit('pro-room:administrators-updated', directory().slice(0, 1));
+          setRoomContext({ ...context, snapshotRevision: 2 });
+        },
+        true,
+      ],
+    ])('closes the draft when it turns out that %s', (_label, answer, tells) => {
+      openDraft();
+      setRoomContext(context, 'pending');
+      expect(isOpen()).toBe(true);
+      answer();
+      expect(isOpen()).toBe(false);
+      expect(mockedUpdateActiveProRoomAdministrator).not.toHaveBeenCalled();
+      expect(vi.mocked(showToast).mock.calls).toEqual(
+        tells ? [[t('connect.change_not_saved')]] : [],
+      );
+    });
+  });
+
   it('migrates legacy inherited PRO playback control to an editable explicit permission', async () => {
     setState('network.appRole', 'guest');
     setState('network.myId', 'owner-device');
@@ -4842,6 +5077,109 @@ describe('PRO optional entry password controls', () => {
     },
   );
 
+  /** The PIN dialog, answered by the test. */
+  function holdPinDialog(): (result: DialogResult) => void {
+    let answer!: (result: DialogResult) => void;
+    mockedShowDialog.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    return (result) => answer(result);
+  }
+
+  const typedPin: DialogResult = {
+    action: 'ok',
+    inputValue: '11223344',
+    choiceValue: 'revoke_all',
+  };
+
+  it('keeps the PIN dialog open while the same room is entered again', async () => {
+    openOwnerSettings(true);
+    const answer = holdPinDialog();
+    mockedChangeActiveProRoomPin.mockResolvedValueOnce();
+    document.getElementById('room-password-refresh')?.click();
+    const { signal } = lastDialogOptions();
+    setRoomContext(ownerContext, 'pending');
+    setState('network.myId', null);
+    expect(signal?.aborted).toBe(false);
+    setRoomContext({ ...ownerContext, epoch: 2, snapshotRevision: 2 });
+    setState('network.myId', 'owner-device');
+    expect(signal?.aborted).toBe(false);
+    answer(typedPin);
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith(t('pro.pin_changed')));
+    expect(mockedChangeActiveProRoomPin).toHaveBeenCalledOnce();
+  });
+
+  it('asks again with the typed PIN when the room has not answered yet', async () => {
+    openOwnerSettings(true);
+    const answer = holdPinDialog();
+    mockedChangeActiveProRoomPin.mockResolvedValueOnce();
+    document.getElementById('room-password-refresh')?.click();
+    setRoomContext(ownerContext, 'pending');
+    setState('network.myId', null);
+    const answerAgain = holdPinDialog();
+    answer(typedPin);
+    await vi.waitFor(() => expect(mockedShowDialog).toHaveBeenCalledTimes(2));
+    expect(showToast).toHaveBeenLastCalledWith(t('toast.room_owner_checking'));
+    expect(mockedChangeActiveProRoomPin).not.toHaveBeenCalled();
+    const options = lastDialogOptions();
+    expect(options.inputField?.defaultValue).toBe('11223344');
+    expect(options.choiceStep?.defaultValue).toBe('revoke_all');
+
+    setRoomContext({ ...ownerContext, snapshotRevision: 2 });
+    setState('network.myId', 'owner-device');
+    answerAgain(typedPin);
+    await vi.waitFor(() =>
+      expect(mockedChangeActiveProRoomPin).toHaveBeenCalledWith(
+        '11223344',
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
+  it.each([
+    ['the right is gone', () => setRoomContext({ ...ownerContext, capabilities: [] }), true],
+    ['another room opened', () => setRoomContext({ ...ownerContext, roomId: '000002' }), false],
+    ['this is another device now', () => setState('network.myId', 'other-device'), true],
+  ])('closes the PIN dialog when it turns out that %s', async (_label, answerRoom, tells) => {
+    openOwnerSettings(true);
+    const answer = holdPinDialog();
+    document.getElementById('room-password-refresh')?.click();
+    const { signal } = lastDialogOptions();
+    setRoomContext(ownerContext, 'pending');
+    expect(signal?.aborted).toBe(false);
+    answerRoom();
+    expect(signal?.aborted).toBe(true);
+    answer({ action: 'superseded' });
+    await vi.waitFor(() =>
+      expect(vi.mocked(showToast).mock.calls).toEqual(
+        tells ? [[t('connect.change_not_saved')]] : [],
+      ),
+    );
+    expect(mockedChangeActiveProRoomPin).not.toHaveBeenCalled();
+  });
+
+  it('reports no change when the room was entered again during the request', async () => {
+    openOwnerSettings(true);
+    mockedShowDialog.mockResolvedValueOnce(typedPin);
+    let settle!: () => void;
+    mockedChangeActiveProRoomPin.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          settle = resolve;
+        }),
+    );
+    document.getElementById('room-password-refresh')?.click();
+    await vi.waitFor(() => expect(mockedChangeActiveProRoomPin).toHaveBeenCalledOnce());
+    setRoomContext(ownerContext, 'pending');
+    setRoomContext({ ...ownerContext, snapshotRevision: 2 });
+    settle();
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith(t('error.network_generic')));
+    expect(showToast).not.toHaveBeenCalledWith(t('pro.pin_changed'));
+  });
+
   it('sends "make everyone rejoin" without a membership choice', async () => {
     openOwnerSettings(true);
     mockedShowDialog.mockResolvedValueOnce({
@@ -4904,6 +5242,17 @@ describe('PRO optional entry password controls', () => {
     expect(document.getElementById('room-password-toggle')?.getAttribute('aria-checked')).toBe(
       'false',
     );
+  });
+
+  it('says that maintenance is on when it refuses the PIN change', async () => {
+    openOwnerSettings(false, false);
+    mockedShowDialog.mockResolvedValueOnce({ action: 'ok', inputValue: '11223344' });
+    mockedChangeActiveProRoomPin.mockRejectedValueOnce(
+      new ProRoomApiError('SERVICE_MAINTENANCE', 503),
+    );
+    document.getElementById('room-password-toggle')?.click();
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith(t('error.service_maintenance')));
+    expect(showToast).not.toHaveBeenCalledWith(t('error.network_generic'));
   });
 
   it('never resends a refused keep as the plain change when the owner is alone', async () => {

@@ -171,6 +171,22 @@ describe('guest view of a Standard host', () => {
     expect(toasts).toEqual([t('toast.offline_chat'), t('toast.offline_blocked')]);
   });
 
+  it.each([
+    ['ahead', 300_000],
+    ['back', -300_000],
+  ])('judges the silence by elapsed time when the device clock is set %s', (_step, stepMs) => {
+    const host = connection('host');
+    joinAsGuest(host);
+    vi.advanceTimersByTime(1_000);
+    noteHostFrame(host, { type: MSG.SYNC_PONG });
+    vi.setSystemTime(Date.now() + stepMs);
+
+    vi.advanceTimersByTime(silenceMs - 1_000);
+    expect(changes).toEqual([]);
+    vi.advanceTimersByTime(1_000);
+    expect(getHostPresence()).toBe('unresponsive');
+  });
+
   it('keeps chat unconfirmed until a ping reply that must have followed it', () => {
     const host = connection('host');
     joinAsGuest(host);
@@ -579,8 +595,12 @@ describe('hidden Standard host', () => {
     const host = connection('host');
     joinAsGuest(host);
     registerHandler(MSG.HOST_COMMAND_REJECTED, handleHostCommandRejectedMessage);
+    // The seek bar of an administrator goes back at once instead of waiting.
+    const rejected = vi.fn();
+    bus.on('host-presence:command-rejected', rejected);
     await handleData(answer, host);
     expect(toasts).toEqual([t('toast.host_demo_blocked')]);
+    expect(rejected).toHaveBeenCalledExactlyOnceWith(request.type);
     expect(getHostPresence()).toBe('ok');
   });
 

@@ -164,6 +164,20 @@ describe('signaling WebSocket liveness', () => {
     peer.destroy();
   });
 
+  it('retires a half-open host socket on time after the device clock was set back', async () => {
+    vi.useFakeTimers();
+    const { peer, socket } = await admittedHost();
+    const disconnected = vi.fn();
+    peer.on('disconnected', disconnected);
+
+    vi.setSystemTime(Date.now() - 300_000);
+    await vi.advanceTimersByTimeAsync(SIGNALING_LIVENESS_INTERVAL_MS);
+    expect(socket.sent).toContain(SIGNALING_LIVENESS_PING);
+    await vi.advanceTimersByTimeAsync(SIGNALING_LIVENESS_TIMEOUT_MS);
+    expect(disconnected).toHaveBeenCalledTimes(1);
+    peer.destroy();
+  });
+
   it('accepts pong activity and keeps the exact socket healthy', async () => {
     vi.useFakeTimers();
     const { peer, socket } = await admittedHost();

@@ -591,10 +591,34 @@ describe('bounded file transport preparation', () => {
       expect.objectContaining({ type: MSG.PAUSE, queueItemId: QUEUE_ITEM_ID }),
     );
     await advance(600);
-    expect(mocks.playTrack).toHaveBeenCalledExactlyOnceWith(next);
+    expect(mocks.playTrack).toHaveBeenCalledExactlyOnceWith(next, undefined, {
+      queueStep: 'next',
+      startPaused: false,
+    });
     expect(mocks.broadcastSystemMessage).toHaveBeenCalledExactlyOnceWith(
       'chat.decode_skip_system_message',
     );
+  });
+
+  it('keeps the next track paused when Pause follows a decoder failure during playback', async () => {
+    const next = '97111111-1111-4111-8111-111111111112';
+    setState('playlist.items', [
+      ...getState('playlist.items'),
+      { queueItemId: next, type: 'file', videoId: '', playlistId: '', name: 'next.mp3' },
+    ]);
+    const { track, pending, outputs } = controlledTrack();
+    setCurrentAudioBuffer(track);
+    const start = hostSeek(20);
+    await advance();
+    pending[0]!.resolve();
+    await start;
+    outputs[0]!.onerror(new Error('corrupt later frame'));
+    pause();
+    await advance(600);
+    expect(mocks.playTrack).toHaveBeenCalledExactlyOnceWith(next, undefined, {
+      queueStep: 'next',
+      startPaused: true,
+    });
   });
 
   it('cancels the previous near-end deadline while a new host seek is being prepared', async () => {
@@ -704,6 +728,93 @@ describe('bounded file transport preparation', () => {
     expect(mocks.broadcast.mock.calls.filter(([message]) => message.type === MSG.PLAY)).toEqual([
       [expect.objectContaining({ time: 900 })],
     ]);
+  });
+
+  describe('a seek whose administrator loses control while it is prepared', () => {
+    let allowed = true;
+    const administratorSeek = (time: number) =>
+      startHostFileAndBroadcastPlay({
+        time,
+        queueItemId: QUEUE_ITEM_ID,
+        shouldApply: () => allowed,
+        context: 'administrator seek',
+      });
+    const frames = (type: string) =>
+      mocks.broadcast.mock.calls.map(([message]) => message).filter((m) => m.type === type);
+
+    beforeEach(() => {
+      allowed = true;
+    });
+
+    it.each(['the only seek', 'the last of two seeks'] as const)(
+      'pauses the room at the position of %s',
+      async (kind) => {
+        const { track, pending, outputs } = controlledTrack();
+        setCurrentAudioBuffer(track);
+        setPlaybackFilePlaying();
+        const seeks = [administratorSeek(900)];
+        await advance();
+        if (kind !== 'the only seek') seeks.push(administratorSeek(1_200));
+
+        allowed = false;
+        await advance(200);
+        await Promise.all(seeks);
+
+        const time = kind === 'the only seek' ? 900 : 1_200;
+        expect(pending[0]!.signal?.aborted).toBe(true);
+        expect(outputs).toHaveLength(0);
+        expect(getState('playback.activity')).toBe('paused');
+        expect(getTrackPosition()).toBe(time);
+        expect(frames(MSG.PLAY)).toHaveLength(0);
+        expect(frames(MSG.PAUSE).at(-1)).toEqual({
+          type: MSG.PAUSE,
+          time,
+          queueItemId: QUEUE_ITEM_ID,
+          reason: 'pause',
+        });
+        expect(frames(MSG.PAUSE).filter((frame) => frame.reason === 'pause')).toHaveLength(1);
+      },
+    );
+
+    it('pauses once when a queued seek is prepared before control is lost', async () => {
+      const { track, pending, outputs } = controlledTrack();
+      setCurrentAudioBuffer(track);
+      setPlaybackFilePlaying();
+      const seeks = [administratorSeek(900)];
+      await advance();
+      seeks.push(administratorSeek(1_200));
+      await advance();
+      expect(pending).toHaveLength(2);
+
+      allowed = false;
+      await advance(200);
+      await Promise.all(seeks);
+
+      expect(outputs).toHaveLength(0);
+      expect(getState('playback.activity')).toBe('paused');
+      expect(getTrackPosition()).toBe(1_200);
+      expect(frames(MSG.PAUSE).filter((frame) => frame.reason === 'pause')).toHaveLength(1);
+    });
+
+    it('leaves a newer seek of the host alone', async () => {
+      const { track, pending, outputs } = controlledTrack();
+      setCurrentAudioBuffer(track);
+      setPlaybackFilePlaying();
+      const first = administratorSeek(900);
+      await advance();
+      const newer = hostSeek(100);
+      allowed = false;
+      await advance(200);
+      await Promise.all([first, newer]);
+      expect(getState('playback.activity')).toBe('playing');
+      pending.at(-1)!.resolve();
+      await advance();
+
+      expect(outputs).toHaveLength(1);
+      expect(getState('playback.activity')).toBe('playing');
+      expect(frames(MSG.PAUSE).filter((frame) => frame.reason === 'pause')).toHaveLength(0);
+      expect(frames(MSG.PLAY)).toEqual([expect.objectContaining({ time: 100 })]);
+    });
   });
 
   it.each(

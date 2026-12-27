@@ -1,6 +1,6 @@
 import { getState } from '../core/state.ts';
 import { MSG } from '../core/constants.ts';
-import type { AnyProtocolMsg, PlaylistItem, QueueItemId } from '../types/index.ts';
+import type { AnyProtocolMsg, PlaylistItem, QueueItemId, TrackMeta } from '../types/index.ts';
 
 export function proYouTubeSubItemsKey(queueItemId: QueueItemId): string {
   return `pro-queue:${queueItemId}`;
@@ -34,6 +34,29 @@ export function getPlaylistSubItems(item: PlaylistItem | null | undefined):
   const source = subMap[item.playlistId];
   const titlesById = new Map(source?.ids.map((id, index) => [id, source.titles[index] || '']));
   return { ids, titles: ids.map((id) => titlesById.get(id) || ''), manifestComplete: true };
+}
+
+/** The title of one video of a playlist row, once it is known. */
+export function getPlaylistVideoTitle(
+  item: PlaylistItem | null | undefined,
+  subIndex: number,
+): string | undefined {
+  return getPlaylistSubItems(item)?.titles?.[subIndex]?.trim() || undefined;
+}
+
+/**
+ * Playback metadata of a playlist row carries the playlist's own name until the
+ * title of the selected video replaces it.
+ */
+export function showsPlaylistName(
+  trackMeta: Partial<TrackMeta>,
+  item: PlaylistItem | null | undefined,
+): boolean {
+  return (
+    !!item?.playlistId &&
+    trackMeta.queueItemId === item.queueItemId &&
+    (trackMeta.title?.trim() || '') === (item.title?.trim() || '')
+  );
 }
 
 /** Chromium sends no data-channel message above 256 KB, and the IDs of the

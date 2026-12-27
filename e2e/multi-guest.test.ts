@@ -14,10 +14,12 @@ import { injectPeerServer } from './helpers/peer-server.ts';
 import { uploadFixture } from './helpers/file-upload.ts';
 import {
   openChatDrawer,
+  playlistTrackRows,
   readState,
   sendChat,
   waitForChatMessage,
   waitForDeviceCount,
+  waitForFilePlaybackReady,
   waitForPlaylistCount,
 } from './helpers/wait.ts';
 import type { Page, BrowserContext, Browser } from '@playwright/test';
@@ -121,6 +123,8 @@ test.describe('Multi-Guest', () => {
 
     for (let i = 0; i < setup.guestPages.length; i++) {
       await waitForPlaylistCount(setup.guestPages[i], 1, 30_000);
+      // The row only names the track. The file is there once it has decoded.
+      await waitForFilePlaybackReady(setup.guestPages[i], 30_000);
     }
   });
 
@@ -199,10 +203,7 @@ test.describe('Multi-Guest', () => {
     for (const guestPage of setup.guestPages) {
       await waitForPlaylistCount(guestPage, 2, 30_000);
 
-      const count = await guestPage.evaluate(() => {
-        const list = document.getElementById('playlist-ui');
-        return list?.children.length ?? 0;
-      });
+      const count = await playlistTrackRows(guestPage).count();
       expect(count).toBe(2);
     }
   });

@@ -144,6 +144,76 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+describe('a slider held while somebody else changes another setting', () => {
+  it('stays under the finger of the host, in its open panel, and both changes last', async () => {
+    const administrator = {
+      peer: 'administrator',
+      open: true,
+      send: vi.fn(),
+    } as unknown as DataConnection;
+    resetInboundRateLimit(administrator.peer);
+    setState('network.appRole', 'host');
+    setState('network.activeHostConnByPeerId', new Map([[administrator.peer, administrator]]));
+    setState('network.connectedPeers', [
+      {
+        id: administrator.peer,
+        label: administrator.peer,
+        slot: 0,
+        conn: administrator,
+        isOp: true,
+        roomCapabilities: ['effects.control'],
+        preloadedQueueItemIds: new Set(),
+        status: 'connected',
+        isDataTarget: true,
+        joinOrder: 0,
+        connectionType: 'unknown',
+        lastHeartbeat: 0,
+      },
+    ]);
+    setState('room.context', {
+      ...getState('room.context'),
+      roomId: '123456',
+      role: 'coordinator',
+    });
+    setState('setup.sessionStarted', true);
+    initSettings();
+    installRangeDragGuard();
+    const range = captureRange('reverb-slider');
+    pointer(range, 'pointerdown', 30);
+
+    const warm = [5, 3, 0, -2, -3] as [number, number, number, number, number];
+    const defaults = createDefaultRoomEffectsState();
+    await handleData(
+      {
+        type: MSG.PUBLISH_SETTINGS_SYNC_SNAPSHOT,
+        version: 1,
+        settings: { masterVolume: 1, effects: { ...defaults, equalizer: { bandsDb: warm } } },
+        editId: 1,
+        fields: [0, 1, 2, 3, 4].map((band) => `equalizer.${band}`),
+      },
+      administrator,
+    );
+
+    expect(getState('audio.eqValues')).toEqual(warm);
+    expect(Number(range.value)).toBe(30);
+    expect(getState('audio.reverbMix')).toBe(0.3);
+    expect(document.getElementById('reverb-sliders-area')!.classList).not.toContain('collapsed');
+    expect(document.querySelector('[data-rvb-type="advanced"]')!.classList).toContain('active');
+
+    pointer(range, 'pointermove', 56);
+    pointer(range, 'pointerup', 56);
+    expect(vi.mocked(administrator.send).mock.lastCall![0]).toMatchObject({
+      type: MSG.SETTINGS_SYNC_SNAPSHOT,
+      settings: {
+        effects: {
+          reverb: { mixPercent: expect.closeTo(56) },
+          equalizer: { bandsDb: warm },
+        },
+      },
+    });
+  });
+});
+
 describe('effects pointer ownership across live authority revocation', () => {
   const cases = [
     {

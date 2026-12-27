@@ -39,6 +39,7 @@ import { setLocalYouTubePaused, isLocalYouTubePaused } from '../../youtube/_stat
 import {
   setLocalFilePaused,
   isLocalFilePaused,
+  setPlayerNode,
   setCurrentAudioBuffer,
   newLoadEpoch,
 } from '../_state.ts';
@@ -393,6 +394,52 @@ describe('participant-local output rejoin', () => {
     expect(refreshPosition).not.toHaveBeenCalled();
   });
 
+  it('tells a guest start apart when it follows a verified audio recovery', async () => {
+    startSession();
+    setStandardGuest();
+    setPlaybackFilePlaying();
+    const forceResync = vi.fn();
+    bus.on('sync:force-resync', forceResync);
+
+    bus.emit('playback:local-output-rejoin', { reason: 'background-resume', mode: 'file' });
+    expect(forceResync).toHaveBeenLastCalledWith();
+    setState('playlist.currentQueueItemId', '00000000-0000-4000-8000-000000000002');
+    await vi.waitFor(() => {
+      bus.emit('playback:local-output-rejoin', { reason: 'audio-context-recovered', mode: 'file' });
+      expect(forceResync).toHaveBeenLastCalledWith({ afterAudioRecovery: true });
+    });
+  });
+
+  it.each([
+    ['audio-context-recovered', true, 1],
+    ['audio-context-recovered', false, 0],
+    ['background-resume', true, 0],
+  ] as const)(
+    'reports the PRO source that a %s reconciliation (result %s) started',
+    async (reason, reconciled, reports) => {
+      startSession();
+      setProRoom();
+      setPlaybackFilePlaying();
+      const replaced = vi.fn();
+      bus.on('player:recovered-output-replaced', replaced);
+      const started = {} as AudioBufferSourceNode;
+      const settled = vi.fn();
+      mocks.reconcilePro.mockImplementationOnce(async () => {
+        setPlayerNode(started);
+        queueMicrotask(settled);
+        return reconciled;
+      });
+      try {
+        bus.emit('playback:local-output-rejoin', { reason, mode: 'file' });
+        await vi.waitFor(() => expect(settled).toHaveBeenCalledOnce());
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(replaced.mock.calls).toEqual(Array.from({ length: reports }, () => [null, started]));
+      } finally {
+        setPlayerNode(null);
+      }
+    },
+  );
+
   it('uses the local YouTube rendezvous for a standard guest', async () => {
     startSession();
     setStandardGuest();
@@ -658,6 +705,38 @@ describe('participant-local output rejoin', () => {
     await vi.waitFor(() => expect(mocks.rendezvous).toHaveBeenCalledOnce());
     expect(isLocalYouTubePaused()).toBe(true);
   });
+
+  it.each(['a track change', 'leaving the room'])(
+    'ends the wait for rendezvous data on %s',
+    async (end) => {
+      vi.useFakeTimers();
+      try {
+        mocks.rendezvous.mockReturnValueOnce({ status: 'no-data' });
+        startSession();
+        setStandardGuest();
+        setPlaybackYouTubePlaying();
+        setLocalYouTubePaused(true);
+        const hostConn = getState('network.hostConn')!;
+        bus.emit('playback:local-output-rejoin', { reason: 'media-session-play', mode: 'youtube' });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(mocks.rendezvous).toHaveBeenCalledOnce();
+
+        if (end === 'a track change') {
+          setState('playlist.currentQueueItemId', '00000000-0000-4000-8000-000000000002');
+        } else {
+          setState('setup.sessionStarted', false);
+          setState('setup.sessionStarted', true);
+        }
+        bus.emit('network:data', { type: MSG.YOUTUBE_SYNC }, hostConn);
+        await vi.advanceTimersByTimeAsync(5_000);
+
+        expect(mocks.rendezvous).toHaveBeenCalledOnce();
+        expect(isLocalYouTubePaused()).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it('uses a silent participant-local PRO rendezvous without a room command', async () => {
     startSession();
@@ -970,6 +1049,28 @@ describe('participant-local output rejoin', () => {
     bus.emit('playback:local-output-rejoin', request);
     await vi.waitFor(() => expect(refreshPosition).toHaveBeenCalledTimes(2));
   });
+
+  it('ends the success cooldown on time after the device clock was set back', async () => {
+    vi.useFakeTimers();
+    startSession();
+    setStandardHost();
+    setPlaybackFilePlaying();
+    setState('playlist.currentQueueItemId', '00000000-0000-4000-8000-000000000001');
+    const refreshPosition = vi.fn();
+    bus.on('playback:refresh-current-position', refreshPosition);
+    const request = { reason: 'background-resume' as const, mode: 'file' as const };
+
+    bus.emit('playback:local-output-rejoin', request);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(refreshPosition).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.now() - 300_000);
+    bus.emit('playback:local-output-rejoin', request);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(refreshPosition).toHaveBeenCalledTimes(1);
+    bus.emit('playback:local-output-rejoin', request);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(refreshPosition).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('participant-local output rejoin intent', () => {
@@ -982,6 +1083,7 @@ describe('participant-local output rejoin intent', () => {
     'audio-context-recovered',
     'audio-recovery-gesture',
     'background-resume',
+    'output-behind-room',
   ] as const;
   const activities = ['playing', 'paused', 'pending', 'idle'] as const;
   const cases = (['file', 'youtube'] as const).flatMap((mode) =>

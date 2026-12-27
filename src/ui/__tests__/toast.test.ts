@@ -520,6 +520,22 @@ describe('standard operator file uplink feedback', () => {
     expect(document.getElementById('toast')!.classList.contains('show')).toBe(false);
   });
 
+  it('says why an upload ended when only its permission was taken', () => {
+    setState('network.isOperator', true);
+    setState('network.standardRoomCapabilities', ['effects.control']);
+    const progress = uplinkProgress();
+    bus.emit('standard-room:operator-file-uplink-progress', progress);
+    bus.emit('standard-room:operator-file-uplink-progress', {
+      ...progress,
+      phase: 'aborted',
+      code: 'operator-revoked',
+    });
+
+    expect(document.getElementById('toast-msg')!.innerText).toBe(
+      'Media management permission required',
+    );
+  });
+
   it('does not duplicate the normal operator-revoked toast for an active uplink', () => {
     setState('network.isOperator', true);
     const progress = uplinkProgress();
@@ -579,6 +595,9 @@ describe('standard queue mutation feedback', () => {
     expect(document.getElementById('toast-msg')!.innerText).toBe(
       'The host is running the tour\nPlease try again after it ends',
     );
+
+    bus.emit('standard-room:queue-mutation-failed', 'rejected', 'system-audio');
+    expect(document.getElementById('toast-msg')!.innerText).toBe('Sharing system audio');
   });
 
   it('tells a list YouTube refuses from one that is too long', () => {
@@ -621,6 +640,25 @@ describe('showToast', () => {
     expect(document.getElementById('toast')!.classList.contains('show')).toBe(false);
     showToast('Preparing', { yields: true });
     expect(msg.innerText).toBe('Preparing');
+  });
+
+  it('keeps a kept notice on screen when routine progress follows it', () => {
+    const msg = document.getElementById('toast-msg')!;
+    showToast('Read this', { keepReadable: true });
+    showToast('Uploading', { givesWay: true });
+    expect(msg.innerText).toBe('Read this');
+    showToast('Failed');
+    expect(msg.innerText).toBe('Failed');
+
+    showToast('Uploading', { givesWay: true });
+    expect(msg.innerText).toBe('Uploading');
+    showToast('Uploaded', { givesWay: true });
+    expect(msg.innerText).toBe('Uploaded');
+
+    showToast('Read this', { keepReadable: true });
+    vi.advanceTimersByTime(2000);
+    showToast('Uploading', { givesWay: true });
+    expect(msg.innerText).toBe('Uploading');
   });
 
   it('auto-hides toast after 2000ms', () => {

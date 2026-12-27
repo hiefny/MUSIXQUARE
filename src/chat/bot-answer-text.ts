@@ -6,6 +6,8 @@ import type { I18nKey } from '../i18n/index.ts';
 const ANSWER_KEYS: Readonly<Record<BotAnswerCode, I18nKey>> = {
   not_run: 'chat.bot_not_run',
   no_results: 'chat.bot_no_results',
+  media_permission: 'toast.media_management_required',
+  playback_permission: 'toast.playback_control_required',
   playlist_full: 'playlist.queue_full',
   no_tracks: 'toast.no_tracks',
   nothing_playing: 'player.no_media',

@@ -378,7 +378,7 @@ test.describe('session reset screen', () => {
     }
 
     // Hold the page the leave opens, so the reset screen can be read; release
-    // it well inside the reset's 2 s commit window.
+    // it well inside the reset's 5 s commit window.
     let releaseNavigation = (): void => undefined;
     const navigationHeld = new Promise<void>((resolve) => {
       releaseNavigation = resolve;
@@ -511,7 +511,7 @@ test.describe('session reset screen', () => {
     await page.locator('#btn-dialog-ok').click();
 
     // Read the screen as soon as it shows and release the next page at once,
-    // well inside the reset's 2 s commit window (past it the page recovers).
+    // well inside the reset's 5 s commit window (past it the page recovers).
     await page.waitForFunction(
       () => document.getElementById('session-reset-overlay')?.classList.contains('show'),
       null,

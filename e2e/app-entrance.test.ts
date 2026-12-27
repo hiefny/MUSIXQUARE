@@ -257,8 +257,8 @@ test.describe('app entrance choreography', () => {
   test('keeps the failure surface when the app stylesheet arrives after the boot failed open', async ({
     page,
   }) => {
-    // fouc-cleanup.js fails the boot open at 15 s while the bootstrap has not
-    // reached setup: WebKit's bootstrap waits for the late sheet, Chromium's
+    // fouc-cleanup.js fails the boot open once no file has arrived for 15 s
+    // while the bootstrap has not reached setup: WebKit's bootstrap waits for the late sheet, Chromium's
     // module does. The late setup must leave that Retry in place; the guard it
     // put back outranked the failure surface's rules and blanked the page.
     let releaseSheet: (() => void) | undefined;
@@ -279,7 +279,8 @@ test.describe('app entrance choreography', () => {
       // This script follows the parser-blocking boot guard and precedes the
       // delayed stylesheet. Its presence means the failure timer is armed.
       await page.locator('script[src="/wordmark-anim.js"]').waitFor({ state: 'attached' });
-      await page.clock.fastForward(15_000);
+      // Well past 15 s after the last file that did arrive.
+      await page.clock.fastForward(40_000);
       await expect(page.locator('html')).toHaveClass(/\bsetup-boot-failed\b/u);
     } finally {
       releaseSheet?.();

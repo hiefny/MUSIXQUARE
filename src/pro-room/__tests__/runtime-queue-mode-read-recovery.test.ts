@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { __resetAccountStateForTests, applyAccountSession } from '../../account/state.ts';
 import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { getState, resetState } from '../../core/state.ts';
 import { clearManagedTimer, getManagedTimer } from '../../core/timers.ts';
@@ -9,7 +10,7 @@ import {
   toggleShuffle,
 } from '../../player/playlist.ts';
 import type { QueueItemId } from '../../types/index.ts';
-import { ProRoomApiClient, type ProRoomSignalingAccess } from '../api.ts';
+import { ProRoomApiClient, ProRoomApiError, type ProRoomSignalingAccess } from '../api.ts';
 import {
   capabilitiesForProRoomRole,
   PRO_ROOM_MAX_ASSET_BYTES,
@@ -25,6 +26,18 @@ import { joinProRoom } from '../runtime.ts';
 import { acceptProRoomFrameWithoutSpread as acceptProRoomRealtimeFrameForTests } from './__helpers__/pro-invalidation-spread.ts';
 import { proHeartbeat } from './__helpers__/pro-heartbeat.ts';
 import { proSnapshot, recountProPlaylist } from './__helpers__/pro-snapshot.ts';
+
+const channel = vi.hoisted(() => ({ announce: (_connected: boolean): void => {} }));
+vi.mock('../network-bridge.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../network-bridge.ts')>();
+  return {
+    ...actual,
+    onProRoomRealtimeConnection(listener: (connected: boolean) => void) {
+      channel.announce = listener;
+      return actual.onProRoomRealtimeConnection(listener);
+    },
+  };
+});
 
 const ROOM = '000001';
 const ITEM = '56000000-0000-4000-8000-000000000001' as QueueItemId;
@@ -129,6 +142,9 @@ describe('PRO queue-mode required-read recovery', () => {
   /** The row the server has current when it turns shuffle on. */
   let serverCurrent: QueueItemId | null;
   let readStatus: number;
+  let serverWriteStatus: number;
+  let serverWriteError: string;
+  let writeAttempts: number;
   let reads: number;
   let holdNextRead: boolean;
   let finishRead: (() => void) | undefined;
@@ -150,6 +166,9 @@ describe('PRO queue-mode required-read recovery', () => {
     puts = [];
     serverCurrent = null;
     readStatus = 200;
+    serverWriteStatus = 200;
+    serverWriteError = 'WRITE_FAILED';
+    writeAttempts = 0;
     reads = 0;
     holdNextRead = false;
     finishRead = undefined;
@@ -199,6 +218,13 @@ describe('PRO queue-mode required-read recovery', () => {
           );
         }
         const body = JSON.parse(String(init?.body)) as ModeWrite;
+        writeAttempts += 1;
+        if (serverWriteStatus !== 200) {
+          return Response.json({ error: serverWriteError }, { status: serverWriteStatus });
+        }
+        if (body.baseRevision !== mode.revision) {
+          return Response.json({ error: 'QUEUE_MODE_REVISION_CONFLICT' }, { status: 409 });
+        }
         puts.push(body);
         expect(canonical.viewer?.capabilities).toContain('queue.mutate');
         expect(body.baseRevision).toBe(mode.revision);
@@ -275,6 +301,7 @@ describe('PRO queue-mode required-read recovery', () => {
     );
     vi.useRealTimers();
     vi.restoreAllMocks();
+    __resetAccountStateForTests();
     resetState();
   });
 
@@ -462,21 +489,237 @@ describe('PRO queue-mode required-read recovery', () => {
     },
   );
 
-  it('bounds failed-read retries and lets a new gesture recover after exhaustion', async () => {
-    await join(503);
+  it.each(['repeat', 'shuffle'] as const)(
+    'keeps a %s change owed through a long outage and saves it without a new press',
+    async (field) => {
+      await join();
+      serverWriteStatus = 503;
+      toggle(field);
+      await vi.advanceTimersByTimeAsync(44_500);
+      expect(writeAttempts).toBe(5);
+      expect(puts).toHaveLength(0);
+      expect(getManagedTimer(CHECKPOINT_TIMER)).not.toBeNull();
+      serverWriteStatus = 200;
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(puts).toHaveLength(1);
+      expectEnabled(field);
+      expect(getManagedTimer(CHECKPOINT_TIMER)).toBeNull();
+    },
+  );
+
+  it.each([
+    ['the channel recovers', () => channel.announce(true)],
+    ['the page is shown again', () => document.dispatchEvent(new Event('visibilitychange'))],
+  ])('saves an owed change at once when %s', async (_moment, happen) => {
+    await join();
+    serverWriteStatus = 503;
     toggleRepeat();
-    const initialReads = reads;
-    await vi.advanceTimersByTimeAsync(14_500);
-    expect(reads - initialReads).toBe(4);
-    expect(puts).toHaveLength(0);
-    expect(getManagedTimer(CHECKPOINT_TIMER)).toBeNull();
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(reads - initialReads).toBe(4);
-    readStatus = 200;
     toggleShuffle();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(puts).toHaveLength(0);
+    serverWriteStatus = 200;
+    happen();
     await vi.advanceTimersByTimeAsync(400);
     expect(puts).toHaveLength(1);
-    expect(mode).toMatchObject({ repeatMode: 1, shuffleEnabled: true });
+    expectEnabled('repeat');
+    expectEnabled('shuffle');
+  });
+
+  it('follows the room when somebody else changed the mode during the outage', async () => {
+    await join();
+    serverWriteStatus = 503;
+    toggleRepeat();
+    await vi.advanceTimersByTimeAsync(20_000);
+    mode = { ...mode, repeatMode: 2, revision: mode.revision + 1 };
+    canonical = { ...canonical, queueModeRevision: mode.revision };
+    serverWriteStatus = 200;
+    channel.announce(true);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(puts).toHaveLength(0);
+    expect(mode.repeatMode).toBe(2);
+    expect(getState('playlist.repeatMode')).toBe(2);
+    expect(getManagedTimer(CHECKPOINT_TIMER)).toBeNull();
+  });
+
+  it('shows the mode of the room again when the room keeps refusing a change', async () => {
+    await join();
+    serverWriteStatus = 400;
+    toggleRepeat();
+    await vi.advanceTimersByTimeAsync(4_500);
+    expect(getState('playlist.repeatMode')).toBe(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(writeAttempts).toBe(4);
+    expect(getState('playlist.repeatMode')).toBe(0);
+    expect(getManagedTimer(CHECKPOINT_TIMER)).toBeNull();
+  });
+
+  describe('a change owed when the presence lapses', () => {
+    let admit: () => void;
+
+    /** The next heartbeat hears the lapse; the room answers the entry when admitted. */
+    function lapse(): void {
+      vi.mocked(ProRoomApiClient.prototype.heartbeat).mockRejectedValueOnce(
+        new ProRoomApiError('PRESENCE_EXPIRED', 409),
+      );
+      vi.spyOn(ProRoomApiClient.prototype, 'enterPresence').mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            admit = () => resolve(canonical);
+          }),
+      );
+    }
+
+    function returnAs(authority = snapshot(canonical.revision + 1)): void {
+      canonical = {
+        ...canonical,
+        revision: authority.revision,
+        presence: authority.presence,
+        viewer: { ...authority.viewer!, presenceIncarnationId: 'presence_0000000003' },
+        administrators: authority.administrators,
+      };
+      vi.mocked(ProRoomApiClient.prototype.createSignalingTicket).mockResolvedValue({
+        ticket: `v1.${'a'.repeat(32)}.${'B'.repeat(43)}` as ProRoomSignalingAccess['ticket'],
+        expiresAtMs: Date.now() + 60_000,
+        role: 'member',
+        coordinatorEpoch: 1,
+        presenceIncarnationId: 'presence_0000000003',
+        ticketSequence: 2,
+        pendingPlaybackTransition: null,
+      });
+    }
+
+    async function loseNetworkAfter(press: () => void): Promise<void> {
+      serverWriteStatus = 503;
+      press();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(puts).toHaveLength(0);
+      lapse();
+    }
+
+    async function heartbeatHearsTheLapse(): Promise<void> {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.waitFor(() =>
+        expect(ProRoomApiClient.prototype.enterPresence).toHaveBeenCalledOnce(),
+      );
+    }
+
+    it.each(['repeat', 'shuffle'] as const)(
+      'saves the %s change once the room is entered again',
+      async (field) => {
+        await join();
+        await loseNetworkAfter(() => toggle(field));
+        serverWriteStatus = 200;
+        returnAs();
+        await heartbeatHearsTheLapse();
+        await vi.advanceTimersByTimeAsync(5_000);
+        expect(puts).toHaveLength(0);
+        admit();
+        await vi.advanceTimersByTimeAsync(400);
+        expect(puts).toHaveLength(1);
+        expectEnabled(field);
+        expect(getManagedTimer(CHECKPOINT_TIMER)).toBeNull();
+      },
+    );
+
+    it('waits, still shown, while the account is being confirmed', async () => {
+      applyAccountSession({
+        configured: true,
+        authenticated: true,
+        account: { nickname: 'Controller', profileComplete: true },
+        statsScope: 'c'.repeat(43),
+      });
+      const attach = vi
+        .spyOn(ProRoomApiClient.prototype, 'attachCurrentAccount')
+        .mockImplementation(async () => canonical);
+      vi.spyOn(ProRoomApiClient.prototype, 'renewCurrentAccountLease').mockImplementation(
+        async () => ({ leaseExpiresAtMs: Date.now() + 120_000 }),
+      );
+      await join();
+      await vi.waitFor(() =>
+        expect(getState('room.context').capabilities).toContain('queue.mutate'),
+      );
+      await loseNetworkAfter(() => toggle('repeat'));
+      serverWriteStatus = 200;
+      returnAs();
+      let confirm!: () => void;
+      attach.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            confirm = () => resolve(canonical);
+          }),
+      );
+      const readsBefore = reads;
+      await heartbeatHearsTheLapse();
+      admit();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(reads).toBeGreaterThan(readsBefore);
+      expect(getState('room.context').capabilities).toEqual([]);
+      expect(puts).toHaveLength(0);
+      expect(getState('playlist.repeatMode')).toBe(1);
+      confirm();
+      await vi.advanceTimersByTimeAsync(400);
+      expect(puts).toHaveLength(1);
+      expectEnabled('repeat');
+    });
+
+    it.each(['PRESENCE_EXPIRED', 'CAPABILITY_REQUIRED'])(
+      'keeps the change when its own save is the first to hear %s',
+      async (code) => {
+        await join();
+        await loseNetworkAfter(() => toggle('repeat'));
+        serverWriteStatus = code === 'PRESENCE_EXPIRED' ? 409 : 403;
+        serverWriteError = code;
+        returnAs();
+        const attempts = writeAttempts;
+        channel.announce(true);
+        await vi.advanceTimersByTimeAsync(400);
+        expect(writeAttempts).toBe(attempts + 1);
+        expect(getState('playlist.repeatMode')).toBe(1);
+        serverWriteStatus = 200;
+        await heartbeatHearsTheLapse();
+        admit();
+        await vi.advanceTimersByTimeAsync(400);
+        expect(puts).toHaveLength(1);
+        expectEnabled('repeat');
+      },
+    );
+
+    it('follows the room when somebody else changed the mode meanwhile', async () => {
+      await join();
+      await loseNetworkAfter(() => toggle('repeat'));
+      mode = { ...mode, repeatMode: 2, revision: mode.revision + 1 };
+      canonical = { ...canonical, queueModeRevision: mode.revision };
+      serverWriteStatus = 200;
+      returnAs();
+      await heartbeatHearsTheLapse();
+      admit();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(mode.repeatMode).toBe(2);
+      expect(getState('playlist.repeatMode')).toBe(2);
+      expect(getManagedTimer(CHECKPOINT_TIMER)).toBeNull();
+    });
+
+    it.each([
+      ['the right to change it is gone', () => snapshot(2, false)],
+      [
+        'another person is there',
+        () =>
+          JSON.parse(
+            JSON.stringify(snapshot(2)).replaceAll('member_0000000002', 'member_0000000009'),
+          ) as ProRoomSnapshot,
+      ],
+    ])('shows the mode of the room again when %s', async (_label, authority) => {
+      await join();
+      await loseNetworkAfter(() => toggle('repeat'));
+      serverWriteStatus = 200;
+      returnAs(authority());
+      await heartbeatHearsTheLapse();
+      admit();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(puts).toHaveLength(0);
+      expect(getState('playlist.repeatMode')).toBe(0);
+      expect(getManagedTimer(CHECKPOINT_TIMER)).toBeNull();
+    });
   });
 
   it.each(['repeat', 'shuffle'] as const)(

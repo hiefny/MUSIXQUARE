@@ -20,9 +20,9 @@ const mocks = vi.hoisted(() => ({
   showToast: vi.fn(),
   updateLoader: vi.fn(),
   getMasterGain: vi.fn(() => null as GainNode | null),
-  getGainL: vi.fn(() => null as GainNode | null),
-  getGainR: vi.fn(() => null as GainNode | null),
-  getToneMerge: vi.fn(() => null as ChannelMergerNode | null),
+  getRoleGains: vi.fn(
+    () => null as ReturnType<typeof import('../../audio/engine.ts').getRoleGains> | null,
+  ),
 }));
 
 vi.mock('../../player/transport.ts', () => ({
@@ -66,9 +66,7 @@ vi.mock('../../audio/effects.ts', () => ({
 vi.mock('../../audio/engine.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../audio/engine.ts')>()),
   getMasterGain: mocks.getMasterGain,
-  getGainL: mocks.getGainL,
-  getGainR: mocks.getGainR,
-  getToneMerge: mocks.getToneMerge,
+  getRoleGains: mocks.getRoleGains,
 }));
 
 vi.mock('../../ui/dialog.ts', () => ({
@@ -192,49 +190,43 @@ describe('demo physical channel recovery', () => {
     const context = vi.spyOn(contextModule, 'getAudioContext').mockReturnValue({
       currentTime: 0,
     } as AudioContext);
-    const createGain = () => {
-      const inputs = new Set<number>();
-      return {
-        inputs,
+    const createGain = () =>
+      ({
         gain: {
           value: 1,
           cancelScheduledValues: vi.fn(),
           setValueAtTime: vi.fn(),
           linearRampToValueAtTime: vi.fn(),
         },
-        connect: vi.fn((_destination: AudioNode, _output: number, input: number) => {
-          inputs.add(input);
-        }),
-        disconnect: vi.fn(() => inputs.clear()),
-      };
-    };
-    const left = createGain();
-    const right = createGain();
+      }) as unknown as GainNode;
+    const leftToLeft = createGain();
+    const leftToRight = createGain();
+    const rightToLeft = createGain();
+    const rightToRight = createGain();
+    const routing = () =>
+      [leftToLeft, leftToRight, rightToLeft, rightToRight].map(
+        (node) => vi.mocked(node.gain.linearRampToValueAtTime).mock.lastCall?.[0],
+      );
     mocks.getMasterGain.mockReturnValue({} as GainNode);
-    mocks.getGainL.mockReturnValue(left as unknown as GainNode);
-    mocks.getGainR.mockReturnValue(right as unknown as GainNode);
-    mocks.getToneMerge.mockReturnValue({} as ChannelMergerNode);
+    mocks.getRoleGains.mockReturnValue({ leftToLeft, leftToRight, rightToLeft, rightToRight });
     try {
       setState('network.appRole', 'host');
       setState('setup.sessionStarted', true);
       setChannelMode(-1);
-      expect([...left.inputs]).toEqual([0, 1]);
-      expect([...right.inputs]).toEqual([]);
+      expect(routing()).toEqual([1, 1, 0, 0]);
 
       bus.emit('demo:enter');
       await flush();
       expect(getState('demo.loading')).toBe(true);
       document.querySelector<HTMLButtonElement>('[data-demo-next]')!.click();
       document.querySelector<HTMLButtonElement>('[data-demo-role="1"]')!.click();
-      expect([...left.inputs]).toEqual([]);
-      expect([...right.inputs]).toEqual([0, 1]);
+      expect(routing()).toEqual([0, 0, 1, 1]);
       FakeXHR.pending[0]!.failNetwork();
       await flush(50);
 
       expect(getState('demo.active')).toBe(false);
       expect(getState('audio.channelMode')).toBe(-1);
-      expect([...left.inputs]).toEqual([0, 1]);
-      expect([...right.inputs]).toEqual([]);
+      expect(routing()).toEqual([1, 1, 0, 0]);
 
       bus.emit('demo:enter');
       await flush();
@@ -245,16 +237,13 @@ describe('demo physical channel recovery', () => {
       await flush(50);
       expect(getState('demo.active')).toBe(false);
       expect(getState('audio.channelMode')).toBe(1);
-      expect([...left.inputs]).toEqual([]);
-      expect([...right.inputs]).toEqual([0, 1]);
+      expect(routing()).toEqual([0, 0, 1, 1]);
       expect(document.querySelector('[data-ch="1"]')!.getAttribute('aria-pressed')).toBe('true');
       expect(document.querySelector('[data-ch="-1"]')!.getAttribute('aria-pressed')).toBe('false');
     } finally {
       context.mockRestore();
       mocks.getMasterGain.mockReturnValue(null);
-      mocks.getGainL.mockReturnValue(null);
-      mocks.getGainR.mockReturnValue(null);
-      mocks.getToneMerge.mockReturnValue(null);
+      mocks.getRoleGains.mockReturnValue(null);
     }
   });
 

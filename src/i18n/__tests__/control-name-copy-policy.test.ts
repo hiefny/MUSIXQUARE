@@ -135,12 +135,14 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'player.sync_aria': { kinds: ['action'] },
   'player.syncing_aria': { kinds: ['status'] },
   'player.toggle_mute': { kinds: ['toggle'] },
+  'player.track_unplayable_tip': { kinds: ['tip'] },
   'player.visualizer': { kinds: ['thing', 'cycle'] },
   'player.visualizer_circular': { kinds: ['cycle'] },
   'player.visualizer_mode_hint': { kinds: ['description'] },
   'player.visualizer_spectrum': { kinds: ['cycle'] },
   'player.volume': { kinds: ['value'] },
   'player.volume_locked_tip': { kinds: ['tip'] },
+  'system_audio.host_tab_only_tip': { kinds: ['tip'] },
   'system_audio.sharing': { kinds: ['visible', 'tip'] },
   'system_audio.desktop_only_tip': { kinds: ['tip'] },
   'system_audio.stop': { kinds: ['visible', 'action'] },
@@ -199,6 +201,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'settings.sync_settings': { kinds: ['status', 'visible'] },
 
   // Setup, demo and help.
+  'demo.host_only_tip': { kinds: ['tip'] },
   'demo.step_finish': { kinds: ['visible'] },
   'demo.step_nav_label': { kinds: ['thing'] },
   'demo.track_list_label': { kinds: ['thing'] },

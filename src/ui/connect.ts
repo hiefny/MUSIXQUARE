@@ -33,13 +33,14 @@ import { navigateHome, returnToRoomStart } from '../core/navigation.ts';
 import {
   getRoomContext,
   hasRoomCapability,
+  roomCapabilityStatus,
   isStandardRoomOpenHere,
   isStandardRoomRole,
   subscribeRoomAuthorityLifecycle,
 } from '../rooms/authority.ts';
 import { retryPeerSignalingConnection } from '../network/peer.ts';
 import { changeStandardRoomPin } from '../network/standard-room-pin.ts';
-import { ProRoomApiError } from '../pro-room/api-error.ts';
+import { ProRoomApiError, isServiceMaintenance } from '../pro-room/api-error.ts';
 import { normalizeProRoomPin } from '../pro-room/room-code.ts';
 import { restartProRoomTransportRecovery } from '../pro-room/transport-recovery.ts';
 import { requestAccountNicknameChange } from './account.ts';
@@ -371,12 +372,14 @@ function closeSignalingRecoveryDialog(focusRecoveryButton = false): void {
 
 /**
  * Only a Standard host's connection is what lets new people in. A guest or a
- * PRO member lost no more than this device's own way to the server.
+ * PRO member lost no more than this device's own way to the server, unless
+ * maintenance keeps everybody of the PRO room out.
  */
 function signalingExhaustedMessageKey():
-  'connect.signaling_exhausted' | 'connect.signaling_exhausted_device' {
-  return isStandardRoomRole('host')
-    ? 'connect.signaling_exhausted'
+  'connect.signaling_exhausted' | 'connect.signaling_exhausted_device' | 'pro.upload.maintenance' {
+  if (isStandardRoomRole('host')) return 'connect.signaling_exhausted';
+  return getState('network.proRoomMaintenance')
+    ? 'pro.upload.maintenance'
     : 'connect.signaling_exhausted_device';
 }
 
@@ -628,22 +631,38 @@ function renderSignalingRecoveryControls(): void {
   syncProReconnectNotice();
 }
 
+/** Why a pressed member or password control did nothing. */
+function roomChangeFailureText(error: unknown): string {
+  return t(isServiceMaintenance(error) ? 'error.service_maintenance' : 'error.network_generic');
+}
+
 /**
  * A PRO room goes on playing on a device that lost its connection, so nothing
  * on the main screen says why that device no longer follows the room. The
  * header loader says it while the runtime reconnects (RO-29). It waits a few
- * seconds, so a short gap shows nothing.
+ * seconds, so a short gap shows nothing. While the room refuses requests for
+ * maintenance it says that instead, also when the connection still stands: the
+ * next track does not start either.
  */
 const PRO_RECONNECT_NOTICE_DELAY_MS = 3_000;
 const PRO_RECONNECT_NOTICE_ID = 'pro-room-reconnecting';
 let _proReconnectNoticeShown = false;
+
+function showProReconnectNotice(): void {
+  _proReconnectNoticeShown = true;
+  showLoader(
+    true,
+    () => t(getState('network.proRoomMaintenance') ? 'pro.maintenance_notice' : 'pro.reconnecting'),
+    PRO_RECONNECT_NOTICE_ID,
+  );
+}
 
 function syncProReconnectNotice(): void {
   const { status } = getState('network.signalingHealth');
   const lost =
     getState('setup.sessionStarted') &&
     _isProRoom() &&
-    (status === 'reconnecting' || status === 'exhausted');
+    (status === 'reconnecting' || status === 'exhausted' || getState('network.proRoomMaintenance'));
   if (!lost) {
     clearManagedTimer(PRO_RECONNECT_NOTICE_ID);
     if (!_proReconnectNoticeShown) return;
@@ -652,7 +671,7 @@ function syncProReconnectNotice(): void {
     return;
   }
   if (_proReconnectNoticeShown) {
-    showLoader(true, () => t('pro.reconnecting'), PRO_RECONNECT_NOTICE_ID);
+    showProReconnectNotice();
     return;
   }
   // A phone that was locked reconnects right after its return: the wait counts
@@ -662,14 +681,7 @@ function syncProReconnectNotice(): void {
     return;
   }
   if (getManagedTimer(PRO_RECONNECT_NOTICE_ID) !== null) return;
-  setManagedTimer(
-    PRO_RECONNECT_NOTICE_ID,
-    () => {
-      _proReconnectNoticeShown = true;
-      showLoader(true, () => t('pro.reconnecting'), PRO_RECONNECT_NOTICE_ID);
-    },
-    PRO_RECONNECT_NOTICE_DELAY_MS,
-  );
+  setManagedTimer(PRO_RECONNECT_NOTICE_ID, showProReconnectNotice, PRO_RECONNECT_NOTICE_DELAY_MS);
 }
 
 // ─── Room Password ───────────────────────────────────────────────
@@ -714,6 +726,15 @@ function _knownStandardRoomPin(): string | null {
 function _canEditRoomPassword(): boolean {
   if (_isProRoom()) return hasRoomCapability('room.configure');
   return _canEditHostOwnedSetting();
+}
+
+/**
+ * Whether a PRO room is still confirming the owner's right of this device, as
+ * during an in-room re-entry. Open settings windows wait through it with what
+ * was typed, and save nothing.
+ */
+function _isProOwnerRightPending(): boolean {
+  return _isProRoom() && roomCapabilityStatus('room.configure') === 'pending';
 }
 
 function _guardRoomPasswordCtrl(): boolean {
@@ -854,21 +875,29 @@ function _hasOtherConnectedDevices(): boolean {
 
 type RoomPinMembershipChoice = 'keep_present' | 'revoke_all';
 
+interface RoomPinChoice {
+  readonly pin: string;
+  readonly membership: RoomPinMembershipChoice;
+}
+
 /**
  * The shared two-step PIN dialog for both room types: an 8-digit PIN, then,
  * only when someone else is in the room, who stays ("Keep everyone" by
  * default). Resolves null when the owner cancels; nothing is sent before OK.
+ * `draft` opens it again with an answer that could not be sent yet.
  */
 async function _askRoomPin(
   enabling: boolean,
   withChoice: boolean,
   signal: AbortSignal,
-): Promise<{ pin: string; membership: RoomPinMembershipChoice } | null> {
+  draft: RoomPinChoice | null = null,
+): Promise<RoomPinChoice | null> {
   const result = await showDialog({
     title: () => t(enabling ? 'pro.pin_enable_title' : 'pro.pin_change_title'),
     message: () => t('pro.pin_change_message'),
     inputField: {
       placeholder: t('dialog.room_password_placeholder'),
+      ...(draft ? { defaultValue: draft.pin } : {}),
       maxLength: 8,
       inputMode: 'numeric',
       pattern: '[0-9]*',
@@ -887,7 +916,7 @@ async function _askRoomPin(
           choiceStep: {
             title: () => t('pro.pin_members_title'),
             name: 'room-pin-existing-participants',
-            defaultValue: 'keep_present',
+            defaultValue: draft?.membership ?? 'keep_present',
             options: [
               {
                 value: 'keep_present',
@@ -930,42 +959,71 @@ async function changeProRoomPin(disable = false): Promise<void> {
   const initialRoom = getRoomContext();
   const initialDeviceId = getState('network.myId');
   const abort = new AbortController();
+  // Still this owner's device in this room, or about to be again: an in-room
+  // re-entry takes the right and the device id away only until it is through.
+  const isBack = () => !_isProOwnerRightPending() && getState('network.myId') === initialDeviceId;
+  const sayNotSaved = () => {
+    const room = getRoomContext();
+    if (room.kind === 'pro' && room.roomId === initialRoom.roomId) {
+      showToast(t('connect.change_not_saved'));
+    }
+  };
   const isCurrent = () => {
     const room = getRoomContext();
+    const deviceId = getState('network.myId');
     return (
       !abort.signal.aborted &&
       room.kind === 'pro' &&
       room.roomId === initialRoom.roomId &&
-      getState('network.myId') === initialDeviceId &&
-      hasRoomCapability('room.configure')
+      (deviceId === initialDeviceId || !deviceId) &&
+      roomCapabilityStatus('room.configure') !== 'denied'
     );
   };
+  let sent = false;
+  // A re-entry after the request went out leaves its outcome unknown.
+  let outcomeUnknown = false;
   const invalidate = () => {
     if (!isCurrent()) abort.abort();
+    else if (sent && _isProOwnerRightPending()) outcomeUnknown = true;
   };
   const offRoom = bus.on('state:room.context', invalidate);
   const offDevice = bus.on('state:network.myId', invalidate);
   const unlockControls = lockRoomPasswordControls();
   try {
-    let pin: string | null = null;
-    let keepPresent = false;
+    let choice: RoomPinChoice | null = null;
     if (!disable) {
-      const choice = await _askRoomPin(enabling, _hasOtherConnectedDevices(), abort.signal);
-      if (!choice) return;
-      pin = choice.pin;
-      keepPresent = choice.membership === 'keep_present';
+      const withChoice = _hasOtherConnectedDevices();
+      for (;;) {
+        choice = await _askRoomPin(enabling, withChoice, abort.signal, choice);
+        if (!choice) {
+          // The window closed by itself, not by Cancel.
+          if (abort.signal.aborted) sayNotSaved();
+          return;
+        }
+        if (!isCurrent()) {
+          sayNotSaved();
+          return;
+        }
+        if (isBack()) break;
+        // Nothing can be saved yet: say so and keep what was typed.
+        showToast(t('toast.room_owner_checking'));
+      }
     }
     if (!isCurrent()) return;
     // Lazy-load the PRO runtime without pulling it into the standard-room graph.
     const { changeActiveProRoomPin } = await import('../pro-room/runtime.ts');
     if (!isCurrent()) return;
+    const pin = choice?.pin ?? null;
+    sent = true;
     // Only keeping people sends the choice; "Everyone rejoins" sends none.
-    if (keepPresent) {
+    if (choice?.membership === 'keep_present') {
       await changeActiveProRoomPin(pin, abort.signal, 'keep_present');
     } else {
       await changeActiveProRoomPin(pin, abort.signal);
     }
-    if (isCurrent()) {
+    if (outcomeUnknown && isCurrent()) {
+      showToast(t('error.network_generic'));
+    } else if (isCurrent()) {
       showToast(
         t(
           disable
@@ -979,7 +1037,7 @@ async function changeProRoomPin(disable = false): Promise<void> {
   } catch (error) {
     if (!isCurrent()) return;
     log.warn('[Connect] PRO room password change failed', error);
-    showToast(t('error.network_generic'));
+    showToast(roomChangeFailureText(error));
   } finally {
     offRoom();
     offDevice();
@@ -1155,6 +1213,8 @@ let _permissionDialogRoomBoundary: {
   kind: string;
   roomId: string | null;
   epoch: number;
+  /** The room is confirming this device again, which may advance the epoch. */
+  confirming: boolean;
 } | null = null;
 
 /**
@@ -1380,7 +1440,7 @@ const SETTLED_MEMBER_ACTION_TOAST: Readonly<Record<string, I18nKey>> = {
 function showMemberActionError(error: unknown, name: string): void {
   const settled =
     error instanceof ProRoomApiError ? SETTLED_MEMBER_ACTION_TOAST[error.code] : undefined;
-  showToast(t(settled ?? 'error.network_generic', { name }));
+  showToast(settled ? t(settled, { name }) : roomChangeFailureText(error));
 }
 
 /** One device is gone, which does not mean that its person has left the room. */
@@ -1649,7 +1709,7 @@ function renderAdministratorLists(
           () => {
             confirmRevokeAdministrator(administrator).catch((error) => {
               log.warn('[Connect] Administrator revoke confirmation failed', error);
-              showToast(t('error.network_generic'));
+              showToast(roomChangeFailureText(error));
             });
           },
         );
@@ -1905,8 +1965,28 @@ function closeAdministratorPermissionsDialog(): void {
   closeAdministratorPermissionsDialogInternal(false);
 }
 
+/**
+ * Closes the permission window because its draft no longer applies, and says
+ * that it was not saved. In another room the way there spoke already, and a
+ * save on its way may still arrive.
+ */
 function invalidateAdministratorPermissionsDialog(): void {
+  const boundary = _permissionDialogRoomBoundary;
+  const wasSaving = _permissionDialogBusy;
   closeAdministratorPermissionsDialogInternal(true);
+  const room = getRoomContext();
+  if (wasSaving || boundary?.kind !== room.kind || boundary.roomId !== room.roomId) return;
+  showToast(t('connect.change_not_saved'));
+}
+
+/** The permissions as the open window shows them now. */
+function readPermissionDraft(target: AdministratorView): ProRoomPermissionSet {
+  const permissions = clonePermissions(target.permissions);
+  for (const row of permissionRows()) {
+    const key = row.dataset.administratorPermission as ProRoomPermission | undefined;
+    if (key) permissions[key] = row.getAttribute('aria-checked') === 'true';
+  }
+  return permissions;
 }
 
 function permissionSetsEqual(
@@ -1932,12 +2012,39 @@ function syncAdministratorPermissionsDialogTitle(administrator: AdministratorVie
   applyUserTextFontFallback(title, text);
 }
 
+/**
+ * Follow the room's authority with the open permission window. While the room
+ * confirms this device again the draft stays; once it did, the same room may
+ * have a new epoch and the draft is compared with the permissions it has now.
+ */
+function followPermissionDialogRoom(): void {
+  const boundary = _permissionDialogRoomBoundary;
+  if (!boundary || !_permissionDialogTarget) return;
+  const room = getRoomContext();
+  const sameRoom = boundary.kind === room.kind && boundary.roomId === room.roomId;
+  if (sameRoom && _isProOwnerRightPending()) {
+    boundary.confirming = true;
+    return;
+  }
+  if (sameRoom && boundary.confirming && _canManageAdministrators()) {
+    boundary.confirming = false;
+    boundary.epoch = room.epoch;
+    reconcileAdministratorPermissionsDialog(_administratorsForMembers([]));
+    return;
+  }
+  if (!sameRoom || boundary.epoch !== room.epoch || !_canManageAdministrators()) {
+    invalidateAdministratorPermissionsDialog();
+  }
+}
+
 function reconcileAdministratorPermissionsDialog(
   administrators: readonly AdministratorView[],
 ): void {
   const overlay = getUiElement('administrator-permissions-overlay');
   const target = _permissionDialogTarget;
   if (!target || !overlay?.classList.contains('show')) return;
+  // The room's next answer decides about the draft (followPermissionDialogRoom).
+  if (_permissionDialogRoomBoundary?.confirming) return;
 
   const current = administrators.find(
     (administrator) => administrator.memberId === target.memberId,
@@ -1949,6 +2056,16 @@ function reconcileAdministratorPermissionsDialog(
     !permissionSetsEqual(current.permissions, target.permissions) ||
     !inheritedPermissionsEqual(current.inheritedPermissions, target.inheritedPermissions)
   ) {
+    // The room already has exactly this draft: it was saved.
+    if (
+      _canManageAdministrators() &&
+      current &&
+      !current.isOwner &&
+      permissionSetsEqual(current.permissions, readPermissionDraft(target))
+    ) {
+      closeAdministratorPermissionsDialogInternal(true);
+      return;
+    }
     // A real authority/target transition invalidates the draft. Closing is
     // safer than letting a stale permission set overwrite a concurrent server
     // change; identical heartbeat projections compare equal and remain open.
@@ -1988,6 +2105,7 @@ function openAdministratorPermissionsDialog(administrator: AdministratorView): v
     kind: roomContext.kind,
     roomId: roomContext.roomId,
     epoch: roomContext.epoch,
+    confirming: false,
   };
   syncAdministratorPermissionsDialogTitle(administrator);
   syncPermissionDialogRows(_permissionDialogTarget);
@@ -2012,15 +2130,15 @@ function openAdministratorPermissionsDialog(administrator: AdministratorView): v
 
 async function saveAdministratorPermissions(): Promise<void> {
   const target = _permissionDialogTarget;
-  if (!target || _permissionDialogBusy || !_canManageAdministrators()) return;
+  if (!target || _permissionDialogBusy) return;
+  if (_isProOwnerRightPending()) {
+    showToast(t('toast.room_owner_checking'));
+    return;
+  }
+  if (!_canManageAdministrators()) return;
   const generation = _permissionDialogGeneration;
   const isCurrent = () => _permissionDialogGeneration === generation;
-  const permissions = clonePermissions(target.permissions);
-  for (const row of permissionRows()) {
-    const key = row.dataset.administratorPermission as ProRoomPermission | undefined;
-    if (!key) continue;
-    permissions[key] = row.getAttribute('aria-checked') === 'true';
-  }
+  const permissions = readPermissionDraft(target);
 
   const dialog = getUiElement('administrator-permissions-dialog');
   _permissionDialogBusy = true;
@@ -2573,6 +2691,10 @@ export function initConnect(): void {
     renderSignalingRecoveryControls();
   });
   _busScope.on('state:network.signalingHealth', renderSignalingRecoveryControls);
+  _busScope.on('state:network.proRoomMaintenance', () => {
+    syncProReconnectNotice();
+    syncSignalingRecoveryDialogCopy();
+  });
   _busScope.on('state:room.context', () => {
     syncRoomPasswordControls();
     syncHostOwnedConnectSections();
@@ -2584,14 +2706,7 @@ export function initConnect(): void {
       canManageAdministrators: _canManageAdministrators(),
       canKickMembers: hasRoomCapability('members.manage'),
     };
-    const dialogRoomChanged =
-      _permissionDialogRoomBoundary !== null &&
-      (_permissionDialogRoomBoundary.kind !== roomContext.kind ||
-        _permissionDialogRoomBoundary.roomId !== roomContext.roomId ||
-        _permissionDialogRoomBoundary.epoch !== roomContext.epoch);
-    if (dialogRoomChanged || (_permissionDialogTarget && !_canManageAdministrators())) {
-      invalidateAdministratorPermissionsDialog();
-    }
+    followPermissionDialogRoom();
     const authorityPresentationChanged =
       connectAuthorityBoundary.kind !== nextAuthorityBoundary.kind ||
       connectAuthorityBoundary.roomId !== nextAuthorityBoundary.roomId ||

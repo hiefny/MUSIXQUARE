@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import facadeWorker from '../../../cloudflare/developer-api-facade-worker.ts';
+import { resetWorkerLogForTests } from '../../../cloudflare/worker-log.ts';
+import { PRO_ROOM_MEDIA_COMPLETE_TIMEOUT_MS } from '../../../cloudflare/pro-room-media-timing.ts';
 
 const ROOM_CODE = '000001';
 const KEY_ID = 'A'.repeat(16);
@@ -1341,6 +1343,37 @@ describe('private Developer API facade', () => {
     ]);
   });
 
+  it('waits for the storage copy of an upload completion and for nothing else', async () => {
+    vi.useFakeTimers();
+    let answer!: (response: Response) => void;
+    const rooms = namespace(() => new Promise<Response>((resolve) => (answer = resolve)));
+    const complete = () =>
+      facadeWorker.fetch(
+        request(
+          {
+            roomCode: ROOM_CODE,
+            keyId: KEY_ID,
+            idempotencyKey: 'request.upload-complete-slow',
+            assetId: ASSET_ID,
+          },
+          {},
+          '/internal/v1/media/uploads/complete',
+        ),
+        { PRO_ROOM_DEVELOPER_ROOMS: rooms },
+      );
+
+    const slow = complete();
+    await vi.advanceTimersByTimeAsync(PRO_ROOM_MEDIA_COMPLETE_TIMEOUT_MS - 1);
+    answer(Response.json({ error: 'UPLOAD_INCOMPLETE' }, { status: 409 }));
+    const answered = await slow;
+    expect(answered.status).toBe(409);
+    await expect(answered.json()).resolves.toEqual({ error: 'UPLOAD_INCOMPLETE' });
+
+    const lost = complete();
+    await vi.advanceTimersByTimeAsync(PRO_ROOM_MEDIA_COMPLETE_TIMEOUT_MS + 1);
+    expect((await lost).status).toBe(503);
+  });
+
   it('requires later-generation upload metadata to match the routed incarnation', async () => {
     const reservation = (metadataGeneration: string) =>
       Response.json(
@@ -1655,6 +1688,52 @@ describe('private Developer API facade', () => {
     });
   });
 
+  it('logs why the room failed once a minute, without room or key', async () => {
+    resetWorkerLogForTests();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    warn.mockClear();
+    const read = (factory: (request: Request) => Response | Promise<Response>) =>
+      facadeWorker.fetch(request({ roomCode: ROOM_CODE, keyId: KEY_ID, projection: 'room' }), {
+        PRO_ROOM_DEVELOPER_ROOMS: namespace(factory),
+      });
+    const answers = [
+      () => Response.json({ error: 'ROOM_STATE_INVALID' }, { status: 503 }),
+      () => Response.json({ error: 'ROOM_STATE_INVALID' }, { status: 503 }),
+      () => Response.json({ error: 'private text' }, { status: 500 }),
+      () => {
+        throw new Error('Durable Object is overloaded.');
+      },
+      () => Response.json({ private: true }),
+    ];
+    for (const answer of answers) expect((await read(answer)).status).toBe(503);
+    const refused = await read(() => Response.json({ error: 'ROOM_SLEEPING' }, { status: 409 }));
+    expect(refused.status).toBe(409);
+
+    const path = '/internal/developer/v1/read';
+    expect(warn.mock.calls).toEqual([
+      [
+        '[Developer API facade] Room call failed',
+        { path, status: 503, reason: 'ROOM_STATE_INVALID' },
+      ],
+      [
+        '[Developer API facade] Request failed',
+        { operation: '/internal/v1/read', code: 'BACKEND_UNAVAILABLE' },
+      ],
+      ['[Developer API facade] Room call failed', { path, status: 500, reason: 'unknown' }],
+      ['[Developer API facade] Room call failed', { path, status: null, reason: 'overloaded' }],
+      [
+        '[Developer API facade] Request failed',
+        { operation: '/internal/v1/read', code: 'INVALID_BACKEND_RESPONSE' },
+      ],
+    ]);
+    const text = JSON.stringify(warn.mock.calls);
+    expect(text).not.toMatch(/private/u);
+    expect(text).not.toContain(ROOM_CODE);
+    expect(text).not.toContain(KEY_ID);
+    warn.mockRestore();
+    resetWorkerLogForTests();
+  });
+
   it('reconstructs queue items without asset IDs, object keys, or raw sources', async () => {
     const rooms = namespace(() =>
       Response.json({
@@ -1931,6 +2010,30 @@ describe('private Developer API facade', () => {
       { PRO_ROOM_DEVELOPER_ROOMS: malformedRooms },
     );
     expect(malformed.status).toBe(503);
+  });
+
+  it('passes on that system audio is shared and refuses any other value of that field', async () => {
+    const read = (systemAudioShared?: unknown) =>
+      facadeWorker.fetch(request({ roomCode: ROOM_CODE, keyId: KEY_ID, projection: 'playback' }), {
+        PRO_ROOM_DEVELOPER_ROOMS: namespace(() =>
+          Response.json({
+            schemaVersion: 1,
+            view: 'playback',
+            roomCode: ROOM_CODE,
+            revision: 1,
+            playlistRevision: 1,
+            state: 'idle',
+            queueItemId: null,
+            positionSeconds: 0,
+            observedAtMs: Date.now(),
+            item: null,
+            systemAudioShared,
+          }),
+        ),
+      });
+    await expect((await read(true)).json()).resolves.toMatchObject({ systemAudioShared: true });
+    await expect((await read()).json()).resolves.not.toHaveProperty('systemAudioShared');
+    expect((await read(false)).status).toBe(503);
   });
 
   it('enforces playback state invariants and string queue identities', async () => {

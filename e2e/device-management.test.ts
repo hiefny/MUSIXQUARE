@@ -53,7 +53,7 @@ test.describe('Device Management', () => {
       }));
     });
 
-    expect(deviceRows.length).toBeGreaterThanOrEqual(2);
+    expect(deviceRows).toHaveLength(2);
     const hostRow = deviceRows.find((r) => r.name.includes('HOST'));
     expect(hostRow).toBeTruthy();
     const guestRow = deviceRows.find((r) => !r.name.includes('HOST'));

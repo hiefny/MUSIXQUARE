@@ -7,17 +7,37 @@ import type { QueueItemId } from '../types/index.ts';
 
 /** One random order per row, kept until shuffle is switched, so a later round repeats it. */
 const _shuffledIndexes = new Map<QueueItemId, readonly number[]>();
-/** The video that the current pass through a row started with. */
-let _pass: { queueItemId: QueueItemId; startIndex: number } | null = null;
+/** The video that the latest pass through each row started with. */
+const _passStarts = new Map<QueueItemId, number>();
+
+/** Rows of the playlist when Next led from its last row back to its first. */
+let _laterRoundRows: ReadonlySet<QueueItemId> = new Set();
+
+/**
+ * From here on Next enters these playlists at their first video. The round
+ * before it began at the video that their link names.
+ */
+export function beginLaterRound(queueItemIds: Iterable<QueueItemId>): void {
+  _laterRoundRows = new Set(queueItemIds);
+}
+
+/** Someone chose a track, or the playlist ended or was switched: the next round is a first one. */
+export function endLaterRounds(): void {
+  _laterRoundRows = new Set();
+}
+
+export function isLaterRoundRow(queueItemId: QueueItemId): boolean {
+  return _laterRoundRows.has(queueItemId);
+}
 
 export function resetPlaylistVideoOrder(): void {
   _shuffledIndexes.clear();
-  _pass = null;
+  _passStarts.clear();
 }
 
 /** A selected video starts a pass: every other video of the row follows it once. */
 export function startPlaylistVideoPass(queueItemId: QueueItemId, startIndex: number): void {
-  _pass = { queueItemId, startIndex };
+  _passStarts.set(queueItemId, startIndex);
 }
 
 function shuffledIndexes(queueItemId: QueueItemId, videoCount: number): readonly number[] {
@@ -32,6 +52,28 @@ function shuffledIndexes(queueItemId: QueueItemId, videoCount: number): readonly
   return indexes;
 }
 
+/** The shuffled videos of a row in the order of its pass. A row without one starts it here. */
+function passOrder(queueItemId: QueueItemId, videoCount: number, startIndex: number): number[] {
+  if (!_passStarts.has(queueItemId)) startPlaylistVideoPass(queueItemId, startIndex);
+  const first = _passStarts.get(queueItemId) ?? startIndex;
+  return [first, ...shuffledIndexes(queueItemId, videoCount).filter((index) => index !== first)];
+}
+
+/**
+ * The video that Previous lands on when it goes back into a row: the one that
+ * Next leaves the row from. A row without a pass gets the one that starts at
+ * `entryIndex`.
+ */
+export function getLastPlaylistVideoIndex(
+  queueItemId: QueueItemId,
+  videoCount: number,
+  entryIndex: number,
+): number {
+  if (!getState('playlist.isShuffle')) return videoCount - 1;
+  const order = passOrder(queueItemId, videoCount, entryIndex);
+  return order[order.length - 1] ?? entryIndex;
+}
+
 /** The video before or after the current one, or null when the row ends there. */
 export function getAdjacentPlaylistVideoIndex(
   queueItemId: QueueItemId,
@@ -44,11 +86,6 @@ export function getAdjacentPlaylistVideoIndex(
     const index = currentIndex + direction;
     return index >= 0 && index < videoCount ? index : null;
   }
-  if (_pass?.queueItemId !== queueItemId) startPlaylistVideoPass(queueItemId, currentIndex);
-  const startIndex = _pass?.startIndex ?? currentIndex;
-  const order = [
-    startIndex,
-    ...shuffledIndexes(queueItemId, videoCount).filter((index) => index !== startIndex),
-  ];
+  const order = passOrder(queueItemId, videoCount, currentIndex);
   return order[order.indexOf(currentIndex) + direction] ?? null;
 }

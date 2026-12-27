@@ -1397,4 +1397,48 @@ describe('playlist removal controller', () => {
 
     expect(onSelectionEnd).not.toHaveBeenCalled();
   });
+
+  it('loads the drag selection and the block motion again at the next pick after a failed load', async () => {
+    const loads = { gestures: 0, morph: 0 };
+    const install = vi.fn(() => () => {});
+    const morph = { capture: vi.fn(), afterRender: vi.fn(), stop: vi.fn(), destroy: vi.fn() };
+    const create = vi.fn(() => morph);
+    const missing = () => new TypeError('Failed to fetch dynamically imported module');
+    vi.doMock('../playlist-selection-gestures.ts', () => {
+      if (++loads.gestures === 1) throw missing();
+      return { installPlaylistSelectionGestures: install };
+    });
+    vi.doMock('../playlist-selection-morph.ts', () => {
+      if (++loads.morph === 1) throw missing();
+      return { createPlaylistSelectionMorph: create };
+    });
+    try {
+      vi.resetModules();
+      const fresh = await import('../playlist-removal.ts');
+      controller = fresh.createPlaylistRemovalController({
+        list: document.getElementById('playlist-ui')!,
+        canRemove: () => true,
+        isPlaylistVisible: () => true,
+        getItems: () => [item(A, 'Alpha'), item(B, 'Beta')],
+        onDelete: vi.fn(),
+      });
+      await vi.waitFor(() => expect(loads).toEqual({ gestures: 1, morph: 1 }));
+      await vi.dynamicImportSettled();
+      expect(install).not.toHaveBeenCalled();
+
+      controller.toggle(A);
+      controller.toggle(B);
+      await vi.waitFor(() => {
+        expect(install).toHaveBeenCalledOnce();
+        expect(create).toHaveBeenCalledOnce();
+      });
+      controller.toggle(A);
+      await vi.dynamicImportSettled();
+      expect(loads).toEqual({ gestures: 2, morph: 2 });
+      expect(install).toHaveBeenCalledOnce();
+    } finally {
+      vi.doUnmock('../playlist-selection-gestures.ts');
+      vi.doUnmock('../playlist-selection-morph.ts');
+    }
+  });
 });

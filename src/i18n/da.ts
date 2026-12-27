@@ -153,6 +153,7 @@ const da: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Tilladelse til at styre afspilningen kræves',
   'player.media_management_required_tip': 'Tilladelse til at administrere medier kræves',
   'player.not_ready_tip': 'Ikke klar endnu',
+  'player.track_unplayable_tip': 'Dette nummer kan ikke afspilles',
   'player.volume_locked_tip':
     'Slå synkronisering af indstillinger fra for kun at ændre denne enhed',
   'player.playback_control_checking_tip': 'Tjekker tilladelse til at styre afspilningen',
@@ -360,6 +361,7 @@ const da: Record<I18nKey, string> = {
   'connect.room_password_disabled': 'Deltagerne behøver ikke længere adgangskoden til rummet',
   'connect.room_password_apply_pending':
     'Den nye adgangskode træder i kraft, når forbindelsen er genoprettet',
+  'connect.change_not_saved': 'Rummets indstillinger blev ændret, så intet blev gemt',
   'connect.pin_enabled_removed_message':
     'Værten har angivet en adgangskode til rummet. Indtast den for at deltage igen.',
   'connect.pin_changed_removed_message':
@@ -421,6 +423,7 @@ const da: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Gå i gang med det samme, og begynd at afspille sammen.',
   'demo.track_list_label': 'Liste over demonumre',
   'demo.host_only_exit': 'Kun værten kan trykke her',
+  'demo.host_only_tip': 'Kun for værten',
   'demo.host_ended': 'Værten har afsluttet rundvisningen',
   'demo.external_playback_stopped':
     'Rundvisningen stoppede den aktuelle afspilning fra YouTube eller systemlyd',
@@ -516,9 +519,9 @@ const da: Record<I18nKey, string> = {
   'chat.bot_added_and_playing': 'Numre tilføjet af BOT: {{count}}. Afspilningen er startet',
   'chat.bot_rate_limited': 'Grænsen for BOT-anmodninger er nået. Vent {{duration}}, og prøv igen',
   'chat.decode_skip_system_message':
-    'Springer nummeret over: Formatet understøttes ikke på nogle enheder.',
+    'Dette nummer kan ikke afspilles, går videre til næste nummer.',
   'chat.large_track_playback_system_message':
-    'Filen til dette nummer er meget stor, så der kan opstå forsinkelser under brug.',
+    'Dette nummer er meget stort, så der kan opstå forsinkelser under brug.',
   'chat.large_local_track_system_message':
     'Filen til dette nummer er meget stor og kan muligvis ikke afspilles på nogle enheder.',
   'chat.device_track_unavailable_system_message':
@@ -528,9 +531,9 @@ const da: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'Deling af systemlyd er afsluttet. Skru op igen på den computer, der delte, så den kan fungere som højttaler.',
   'chat.remote_upload_limited_system_message':
-    'Grænsen for filuploads er nået\nFjerndeltagere bør prøve igen senere',
+    'Grænsen for filuploads er nået\nFjerndeltagere kan lytte, når værten har ventet højst en time og prøver igen',
   'chat.remote_storage_quota_system_message':
-    'Grænsen for fjerndeling er nået.\nLokal fildeling er stadig tilgængelig.',
+    'Grænsen for fjerndeling er nået.\nFjerndeltagere kan lytte, når værten har ventet højst en time og prøver igen.',
   'chat.remote_upload_failed_system_message':
     'Upload af fjernfilen mislykkedes\nFjerndeltagere kan lytte, når værten afspiller den igen',
   'chat.remote_file_too_large_system_message': 'Denne fil er på over 200 MB og kan ikke modtages',
@@ -548,6 +551,9 @@ const da: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Privat til {{name}}',
   'chat.cmd_target_not_found': 'Deltageren blev ikke fundet: {{target}}',
   'chat.cmd_no_permission': 'Du har ikke tilladelse',
+  'chat.not_applied': 'Det, du lige sendte, nåede ikke frem til rummet\nPrøv igen om et øjeblik',
+  'chat.whisper_not_delivered':
+    'Den anden deltager er afbrudt, så din private besked blev ikke leveret',
   'chat.cmd_self_refused': 'Du kan ikke bruge denne kommando på dig selv',
   'chat.cmd_kick_protected': 'Værten og administratorer kan ikke fjernes',
   'chat.cmd_kick_protected_pro': 'Rummets ejer og administratorer kan ikke fjernes',
@@ -598,8 +604,8 @@ const da: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'Fjern deltager',
   'chat.cmd_d_op': 'Tildel administratorrettigheder',
   'chat.cmd_d_deop': 'Tilbagekald administratorrettigheder',
-  'chat.cmd_d_mute': 'Begræns chatten på enheden',
-  'chat.cmd_d_unmute': 'Gendan chatten på enheden',
+  'chat.cmd_d_mute': 'Begræns deltagerens chat',
+  'chat.cmd_d_unmute': 'Gendan deltagerens chat',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Oplysninger til systemfejlfinding',
   'chat.debug_copied':
@@ -660,6 +666,7 @@ const da: Record<I18nKey, string> = {
     'Rummet har allerede det maksimale antal på 100 forbundne enheder inklusive værten.',
   'network.op_granted': 'Administratorrettigheder er tildelt',
   'network.op_revoked': 'Administratorrettigheder er tilbagekaldt',
+  'network.op_ended_by_login': '{{name}} loggede ind og har ikke længere administratorrettigheder',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Pauseskærmen er ikke tilgængelig under afspilning af YouTube',
@@ -671,7 +678,7 @@ const da: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} har allerede forladt rummet',
   'toast.administrator_already_revoked': 'Administratorrettigheder er allerede tilbagekaldt',
   'toast.remote_decode_device_wait':
-    'En enhed kunne ikke afkode dette nummer\nAfspilningen fortsætter for alle andre',
+    'En enhed kunne ikke afspille dette nummer\nAfspilningen fortsætter for alle andre',
   'toast.added_tracks': '{{count}} numre blev tilføjet',
   'toast.deleted_tracks': '{{count}} numre blev slettet',
   'toast.copied_tracks': '{{count}} numre blev kopieret',
@@ -731,20 +738,25 @@ const da: Record<I18nKey, string> = {
   'toast.cant_select_file': 'Kan ikke vælge en fil',
   'toast.unsupported_files_excluded': 'Ikke-understøttede filer sprunget over: {{count}}',
   'toast.no_supported_audio_files': 'Der er ingen understøttede lydfiler at tilføje',
+  'toast.folders_not_added': 'Mapper kan ikke tilføjes\nVælg filerne i mappen',
   'dialog.large_room_file.title': 'Fildeling i et stort rum',
   'dialog.large_room_file.message':
-    'Der er mere end 8 deltagerenheder på det samme netværk, så filer sendes via en internetserver. Det kan tage længere tid, og filer på over 200 MB kan ikke sendes.\n\nVil du fortsætte?',
+    'Der er mere end 8 deltagerenheder på det samme netværk, så filer sendes via en internetserver. Det kan tage længere tid.\n\nVil du fortsætte?',
   'dialog.continue': 'Fortsæt',
-  'toast.sync_reset': 'Synkroniseringsforskydningen er nulstillet',
+  'toast.sync_reset': 'Manuel synkronisering er nulstillet til 0',
   'toast.stop_sent': 'Anmodningen om at stoppe er sendt',
   'toast.hprecision_sync': 'Forbereder lyd…',
   'toast.file_ready': 'Din fil er klar!\nTryk på Afspil',
   'toast.file_ready_too_large_for_some':
     'Din fil er klar!\nNogle deltagere kan ikke modtage den, fordi den er på over 200 MB',
+  'toast.many_local_participants':
+    'Der er mere end 8 deltagerenheder på det samme netværk\nFra den næste fil kan det tage længere tid, før filerne når dem',
   'toast.sync_not_in_system_audio': 'Synkronisering er ikke tilgængelig, mens systemlyd deles',
   'toast.sync_not_ready': 'Ikke klar endnu\nPrøv igen om lidt',
   'toast.sync_no_media':
     'Der er ingen medier at synkronisere\nVælg først noget, der skal afspilles',
+  'toast.track_unplayable_here':
+    'Denne enhed kan ikke afspille det aktuelle nummer\nDeltag i rummet igen for at prøve igen',
   'toast.host_ad': 'Værten ser vist en annonce',
   'toast.yt_sync_start': 'Synkroniserer…',
   'toast.yt_rendezvous_start': 'Justerer efter værten…',
@@ -758,7 +770,7 @@ const da: Record<I18nKey, string> = {
   'toast.playlist_ended': 'Det sidste medieelement er slut',
   'toast.connection_closing': 'Forbindelse afbrudt, indstilling ikke synkroniseret',
   'toast.host_changed_setting': 'Rummets lydstyrke eller lydeffekter er blevet ændret',
-  'toast.session_mismatch': 'Sessionen stemmer ikke overens\nFiloverførslen prøver igen',
+  'toast.session_mismatch': 'Filoverførslen prøver igen',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Indlæser demonummeret fra serveren…',
@@ -768,8 +780,6 @@ const da: Record<I18nKey, string> = {
   'transfer.file_requesting': 'Anmoder om filen…',
   'transfer.file_sending': 'Sender filen…',
   'transfer.file_wait': 'Venter på filen…\nVent et øjeblik',
-  'transfer.preload_done': 'Bruger den forudindlæste fil!',
-  'transfer.preload_waiting': 'Venter på, at forudindlæsningen fuldføres…',
   // Remote file sharing (R2-backed transfer)
   'share.remote.uploading': 'Uploader filen…',
   'share.remote.upload_ready': 'Fjerndelingen er klar',
@@ -777,33 +787,38 @@ const da: Record<I18nKey, string> = {
   'share.remote.downloading': 'Downloader fjernfilen…',
   'share.remote.upload_failed': 'Fjerndeling af filen mislykkedes: {{msg}}',
   'share.remote.retry_message': 'Fjerndeltagere kan ikke høre dette nummer. Vil du prøve igen?',
-  'share.remote.download_failed': 'Download af fjernfilen mislykkedes: {{msg}}',
   'share.remote.timeout': 'Tidsgrænsen for fjerndeling udløb',
   'share.remote.too_large': 'Filen er for stor (maks. 200 MB)',
   'share.remote.network_error': 'Netværksfejl under fjerndeling',
+  'share.remote.download_network_error':
+    'Netværksfejl under download af filen\nDeltag i rummet igen for at prøve igen',
   'share.remote.rate_limited': 'For mange uploads til fjerndeling\nPrøv igen om et øjeblik',
-  'share.remote.quota_reached': 'Lagergrænsen for fjerndeling er nået',
-  'share.remote.auth_failed':
-    'Autorisationen til fjerndeling mislykkedes\nKontrollér Worker-indstillingerne',
-  'share.remote.expired': 'Linket til fjernfilen er udløbet\nDel filen igen',
+  'share.remote.upload_limited': 'Grænsen for filuploads er nået\nVent højst en time, og prøv igen',
+  'share.remote.quota_reached':
+    'Lagergrænsen for fjerndeling er nået\nVent højst en time, og prøv igen',
+  'share.remote.expired':
+    'Linket til fjernfilen er udløbet\nDeltag i rummet igen for at prøve igen',
   'share.remote.unavailable': 'Fjerndeling mislykkedes\nPrøv igen om et øjeblik',
-  'transfer.preload_fail': 'Forudindlæst afspilning mislykkedes; indlæser igen',
+  'transfer.preload_fail': 'Kunne ikke indlæse nummeret\nFiloverførslen prøver igen',
   'transfer.download_finishing': 'Afslutter downloaden…',
   'transfer.preparing_next': 'Forbereder næste nummer…',
-  'transfer.preparation_delayed': 'Forberedelsen er forsinket…\nAnmoder værten om genoprettelse',
+  'transfer.preparation_delayed': 'Forberedelsen er forsinket…\nBeder værten om filen igen',
   'transfer.receiving': 'Modtager…',
-  'transfer.check_conn_type': 'Kontrollerer forbindelsestype…',
+  'transfer.check_conn_type': 'Kontrollerer forbindelsen…',
   'transfer.preload_pending': 'Venter på forudindlæsning: {{name}}',
-  'transfer.waiting_recovery': 'Venter på genoprettelse: {{name}}',
   'transfer.preparing_name': 'Forbereder: {{name}}',
-  'transfer.recovery_failed': 'Filgenoprettelsen mislykkedes\nPrøv igen',
+  'transfer.recovery_failed':
+    'Download af filen mislykkedes\nDeltag i rummet igen for at prøve igen',
+  'transfer.source_unreadable': 'Filen til deltagerne kan ikke læses\nTilføj nummeret igen',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS er påkrævet: Appen virker kun via en sikker forbindelse',
   'error.browser_update': 'Opdater din browser til en nyere version.',
   'error.load_failed': 'Indlæsningen mislykkedes: {{msg}}',
-  'error.audio_decode_fail': 'Lydafkodningen mislykkedes!',
-  'error.audio_memory': 'Indlæser lyd i hukommelsen…',
+  'error.track_unplayable': 'Dette nummer kan ikke afspilles',
+  'error.long_file_format':
+    'Denne enhed kan ikke afspille lange filer i dette format\nMP3-, FLAC-, WAV- og AAC-filer kan afspilles',
+  'error.audio_decode_fail': 'Kunne ikke afspille nummeret',
   'error.all_tracks_failed': 'Ingen afspilbare numre på afspilningslisten',
   'error.audio_engine_prepare': 'Kunne ikke forberede lydmotoren',
   'error.session_create_fail': 'Kunne ikke oprette sessionen',
@@ -840,6 +855,7 @@ const da: Record<I18nKey, string> = {
   'dialog.file_drop.message': 'Tilføj {{count}} filer?',
   'dialog.file_drop.unsupported_notice':
     '{{count}} filer, der ikke understøttes, bliver ikke tilføjet.',
+  'dialog.file_drop.folder_notice': 'Mapper bliver ikke tilføjet.',
   'dialog.return_home_title': 'Forlad sessionen',
   'dialog.return_home_msg': 'Vil du gå tilbage til startskærmen?',
   'dialog.return_home_detail': 'Forbindelsen til den aktuelle session bliver afbrudt.',
@@ -883,6 +899,11 @@ const da: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'Siden skal opdateres',
   'dialog.feature_refresh_msg':
     'MUSIXQUARE er blevet opdateret.\nOpdater siden for at fortsætte med at bruge det som normalt.',
+  'dialog.feature_refresh_offline_msg':
+    'Der er et netværksproblem.\nKontrollér din internetforbindelse.',
+  'dialog.feature_refresh_room_host_note': 'Hvis du opdaterer siden, skal du åbne rummet igen.',
+  'dialog.feature_refresh_room_guest_note':
+    'Hvis du opdaterer siden, skal du deltage i rummet igen.',
   'dialog.reconnect_ask': 'Vil du oprette forbindelse igen?',
   'dialog.host_lost_msg': 'Værten har forladt rummet, eller internetforbindelsen blev afbrudt.',
   'dialog.last_message_unconfirmed': 'Din sidste besked blev måske ikke leveret',
@@ -928,27 +949,29 @@ const da: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'Dette link er bundet til en MUSIXQUARE-konto, der allerede har et kaldenavn. Vælg den Google-konto, der er angivet for linket.',
   'pro.claim_choose_account_button': 'Anden konto',
-  'pro.claim_account_conflict_title': 'Denne konto kan ikke bruge dette rum',
-  'pro.claim_account_conflict_message':
-    'Dette rum er knyttet til en anden konto. Bed en administrator om at overføre ejerskabet, hvis det skal ændres.',
   'pro.claim_account_capacity_title': 'Denne konto kan ikke tilknytte flere rum',
   'pro.claim_account_capacity_message':
-    'Denne konto har nået grænsen for tilknyttede PRO-rum. Fjern kontoens tilknytning til et af rummene, og anmod derefter om et nyt link.',
+    'Hver konto kan kun have ét tilknyttet PRO-rum. Åbn linket igen med en anden konto, der ikke har et PRO-rum.',
+  'pro.claim_account_capacity_contact_message':
+    'Hver konto kan kun have ét tilknyttet PRO-rum. Skriv til contact@musixquare.com, hvis du har brug for hjælp.',
   'pro.claim_failed_title': 'Anmodningen kunne ikke fuldføres',
   'pro.claim_failed_message':
-    'Af sikkerhedsmæssige årsager blev linket ikke forsøgt igen. Bed rumadministratoren om et nyt link.',
+    'Af sikkerhedsmæssige årsager blev linket ikke forsøgt igen. Skriv til contact@musixquare.com, hvis du har brug for et nyt link.',
   'pro.new_link_message':
-    'Linket er udløbet eller allerede brugt. Bed en administrator om et nyt link, hvis det er nødvendigt.',
+    'Linket er udløbet eller allerede brugt. Skriv til contact@musixquare.com, hvis du har brug for et nyt link.',
   'pro.not_ready_title': 'Dette PRO-rum er ikke klart endnu',
   'pro.not_ready_message': 'Rummets ejer skal aktivere det først.',
   'pro.suspended_title': 'Dette PRO-rum er ikke tilgængeligt',
-  'pro.suspended_message': 'Bed rummets ejer om hjælp.',
+  'pro.suspended_message':
+    'Bed rummets ejer om hjælp. Skriv til contact@musixquare.com, hvis du selv ejer rummet.',
   'pro.loading': 'Indlæser PRO-rummet…',
   'pro.reconnecting': 'Opretter forbindelse igen…',
   'pro.connecting_server': 'Opretter forbindelse til serveren…',
   'pro.pin_title': 'Indtast adgangskoden til rummet',
   'pro.pin_message': 'Indtast den 8-cifrede adgangskode til dette PRO-rum.',
   'pro.pin_retry_message': 'Adgangskoden er ikke korrekt',
+  'pro.pin_owner_login': 'Log ind som rummets ejer',
+  'pro.pin_owner_login_other_account': 'Denne konto kan ikke deltage uden adgangskoden',
   'pro.pin_change_title': 'Skift adgangskoden til rummet',
   'pro.pin_change_message': 'Angiv en ny 8-cifret adgangskode.',
   'pro.pin_changed': 'Adgangskoden til rummet er ændret',
@@ -960,19 +983,25 @@ const da: Record<I18nKey, string> = {
     'Kun enheder, der deltager igen eller for første gang, skal indtaste adgangskoden.',
   'pro.pin_members_reenter': 'Alle deltager igen',
   'pro.pin_members_reenter_detail':
-    'Alle skal deltage igen. Anbefales, hvis du vil fjerne personer, du ikke kender, på én gang.',
+    'Alle skal deltage igen, også dine andre enheder. Anbefales, hvis du vil fjerne personer, du ikke kender, på én gang.',
   'pro.pin_enabled_removed_title': 'Rummet har fået en adgangskode',
   'pro.pin_enabled_removed_message':
     'Rummets ejer har angivet en adgangskode til rummet. Indtast den for at deltage igen.',
   'pro.pin_changed_removed_title': 'Rummets adgangskode er ændret',
   'pro.pin_changed_removed_message':
     'Rummets ejer har ændret adgangskoden til rummet. Indtast den nye adgangskode for at deltage igen.',
+  'pro.pin_owner_removed_message':
+    'Der blev angivet en ny adgangskode til rummet på en af dine andre enheder, så denne enhed har også forladt rummet. Som rummets ejer kan du deltage igen uden adgangskode.',
   'pro.removed_title': 'Fjernet fra rummet',
   'pro.removed_message': 'Rummets ejer eller en administrator har fjernet dig fra rummet.',
   'pro.device_removed_message':
     'En anden enhed, der er logget ind med din konto, har afbrudt denne enheds forbindelse til rummet.',
   'pro.owner_only': 'Kun rummets ejer kan gøre dette',
+  'pro.transfer_done_title': 'Du er nu ejer af dette rum',
+  'pro.transfer_done_message':
+    'Adgangskoden til rummet er slået fra, så alle med invitationskoden kan deltage. Angiv en adgangskode til rummet på fanen Forbind, hvis du har brug for det.',
   'pro.connect_failed': 'Kunne ikke oprette forbindelse til PRO-rummet',
+  'pro.maintenance_notice': 'Tjenesten er under vedligeholdelse',
   'pro.track_load_failed': 'Kunne ikke indlæse nummeret',
   'pro.room_full': 'Dette PRO-rum er fuldt',
   'pro.room_full_detail':
@@ -980,25 +1009,27 @@ const da: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'For mange forsøg på at deltage\nPrøv igen om {{count}} minutter',
   'pro.join_rate_limited_later': 'For mange forsøg på at deltage\nPrøv igen om lidt',
   'pro.active_tab_title': 'Der er stadig en tidligere forbindelse',
-  'pro.active_tab_message': 'Hvis du fortsætter her, afbrydes den tidligere forbindelse.',
+  'pro.active_tab_message':
+    'Hvis du fortsætter her, afbrydes den tidligere forbindelse. Uploads og deling af systemlyd dér afsluttes også.',
   'pro.active_tab_replaced': 'Dette PRO-rum er allerede åbent i en anden fane',
   'pro.use_this_tab': 'Fortsæt her',
   'pro.upload.retry_unavailable': 'Uploaden kan ikke længere fuldføres. Start en ny upload.',
   'pro.upload.failed_retryable': 'Uploaden kunne ikke fuldføres. Prøv igen.',
+  'pro.upload.maintenance': 'Tjenesten er under vedligeholdelse. Prøv igen om lidt.',
   'pro.upload.empty_file': 'En tom fil kan ikke uploades.',
   'pro.upload.file_too_large': 'Grænsen på 200 MB pr. fil er overskredet.',
   'pro.upload.quota_exceeded':
-    'Der er ikke plads nok i PRO-rummet. Slet nogle numre, og upload igen.',
-  'pro.upload.playlist_full': 'Afspilningslisten er fuld. Slet nogle numre, og upload igen.',
-  'pro.upload.room_capacity': 'Dette PRO-rum kan ikke rumme flere numre.',
+    'Der er ikke plads nok i PRO-rummet. Slet nogle numre, og prøv igen.',
+  'pro.upload.playlist_full': 'Afspilningslisten er fuld. Slet nogle numre, og prøv igen.',
+  'pro.upload.room_capacity':
+    'Dette PRO-rum kan ikke rumme flere numre. Slet nogle numre, og prøv igen.',
   'pro.upload.room_state_limit':
-    'Dette PRO-rum kan ikke tage imod flere ændringer lige nu. Start en ny upload om lidt.',
+    'Dette PRO-rum kan ikke tage imod flere ændringer lige nu. Prøv igen om lidt.',
   'pro.upload.pending_limit':
     'Der er for mange ufærdige uploads i dette PRO-rum. Prøv igen om lidt.',
   'pro.upload.playlist_switched':
     'En anden afspilningsliste blev aktiv, før uploaden var færdig. Start en ny upload.',
   'pro.upload.permission_required': 'Der kræves tilladelse til at administrere medier.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Afslutter upload {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Uploader numre {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Nogle numre kunne ikke uploades',
@@ -1055,6 +1086,7 @@ const da: Record<I18nKey, string> = {
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Systemlyd',
   'system_audio.button_preparing': 'Forbereder deling…',
+  'system_audio.host_tab_only_tip': 'Kun fra den fane, der åbnede rummet',
   'system_audio.sharing': 'Deler systemlyd',
   'system_audio.receiving': 'Modtager systemlyd',
   'system_audio.owner_active': '{{name}} deler systemlyd',
@@ -1076,6 +1108,7 @@ const da: Record<I18nKey, string> = {
   'system_audio.started':
     'Systemlyd kan have en lille forsinkelse\nSænk denne computers lydstyrke så meget som muligt',
   'system_audio.stopped': 'Delingen af systemlyd er afsluttet\nGenoptager afspilningslisten',
+  'system_audio.ended': 'Delingen af systemlyd er afsluttet',
   'system_audio.host_channel_locked': 'Roller kan ikke ændres, mens systemlyd bliver delt',
   'system_audio.effects_guest_only':
     'Systemlyd er aktiv\nLydeffekter anvendes kun på deltagernes enheder',
@@ -1086,6 +1119,8 @@ const da: Record<I18nKey, string> = {
   'system_audio.desktop_only_tip': 'Kun tilgængelig på computere med en Chromium-baseret browser',
   'system_audio.receive_failed':
     'Kunne ikke modtage systemlyd\nBed værten om at starte delingen igen',
+  'system_audio.listener_unreached':
+    'Nogle enheder modtager ikke systemlyd\nStop delingen, og start den igen',
   'system_audio.remote_receive_limit':
     'Modtagelsen af systemlyd sluttede efter 2 timer\nDeltag i rummet igen for at fortsætte med at lytte',
   'system_audio.device_limit':
@@ -1093,6 +1128,11 @@ const da: Record<I18nKey, string> = {
   'system_audio.device_limit_stopped':
     'Delingen af systemlyd blev stoppet\nDer er forbundet flere end {{count}} enheder',
   'system_audio.duration_limit_stopped': 'Delingen af systemlyd sluttede automatisk\nefter 2 timer',
+  'system_audio.duration_limit_soon': 'Delingen af systemlyd slutter automatisk\nom 5 minutter',
+  'system_audio.connection_lost_stopped':
+    'Forbindelsen blev afbrudt, så delingen af systemlyd er afsluttet\nStart delingen igen for at fortsætte',
+  'system_audio.owner_only_stopped':
+    'Delingen af systemlyd er afsluttet\nKun rummets ejer kan dele den',
 
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Oplysninger om tjenesten',

@@ -432,15 +432,18 @@ jobs:
 
       - name: Run production candidate browser and Service Worker smoke
         timeout-minutes: 6
-        # Six serial tests share this six-minute wall-clock budget, including
+        # The serial tests share this six-minute wall-clock budget, including
         # server startup and teardown. Individual tests retain their 60-second
         # bounds; failure or cancellation artifacts are uploaded below.
         run: npm run test:e2e:candidate
 
       # This deterministic gate covers PRO owner recovery, OAuth callback
-      # scrubbing, an actual browser WebSocket session, and Remote Share's
-      # signed-PUT CORS/XHR leg, mobile background-resume recovery, and all-locale
-      # adaptive action/navigation geometry with the bundled fonts. The
+      # scrubbing, an actual browser WebSocket session, the PRO upload queue,
+      # mobile background-resume recovery, and all-locale adaptive
+      # action/navigation geometry with the bundled fonts. For Remote Share it
+      # checks only the browser's part of a signed PUT (CORS preflight and the
+      # derived Content-Length), not the App's upload client: that is covered by
+      # src/share/__tests__/r2-client.test.ts with a fake XHR. The
       # secret-backed host assertion remains the strict live smoke in
       # release.yml so CI never needs production secrets.
       - name: Run critical browser paths

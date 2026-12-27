@@ -12,6 +12,7 @@ import { getState } from '../core/state.ts';
 import { MSG, MAX_MSG_LENGTH, MAX_SENDER_LABEL_LENGTH } from '../core/constants.ts';
 import type { DataConnection } from '../types/index.ts';
 import { registerHandlers } from './protocol.ts';
+import { isPeerChatMuted } from './chat-mutes.ts';
 import { safeSend } from './peer-state.ts';
 import { isNoticeOff, sendSystemMessage } from '../chat/protocol.ts';
 import { parseOnOff, parseSlowmodeSeconds } from '../chat/command-syntax.ts';
@@ -205,6 +206,10 @@ function handleRequestChatCommand(data: Record<string, unknown>, conn: DataConne
         takeRoomNoticeDown();
         sendSystemMessage(conn, 'chat.cmd_notice_off');
         break;
+      }
+      if (isPeerChatMuted(peerId)) {
+        sendSystemMessage(conn, 'chat.muted_placeholder');
+        return;
       }
       publishRoomNotice((peer.label || 'OP').substring(0, MAX_SENDER_LABEL_LENGTH), text);
       break;

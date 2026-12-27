@@ -32,6 +32,8 @@ class ServiceControlStorage {
   readonly data = new Map<string, unknown>();
   readonly getKeys: string[] = [];
   alarmAt: number | null = null;
+  /** Whether the object still has a store: any write makes one, also deleteAlarm. */
+  exists = false;
   readonly setAlarmCalls: number[] = [];
 
   async get(key: string): Promise<unknown> {
@@ -44,10 +46,17 @@ class ServiceControlStorage {
     for (const [key, entry] of Object.entries(entries)) {
       this.data.set(key, structuredClone(entry));
     }
+    this.exists = true;
   }
 
   async delete(key: string): Promise<void> {
     this.data.delete(key);
+  }
+
+  async deleteAll(): Promise<void> {
+    this.data.clear();
+    this.alarmAt = null;
+    this.exists = false;
   }
 
   async getAlarm(): Promise<number | null> {
@@ -56,11 +65,13 @@ class ServiceControlStorage {
 
   async setAlarm(timestamp: number): Promise<void> {
     this.alarmAt = timestamp;
+    this.exists = true;
     this.setAlarmCalls.push(timestamp);
   }
 
   async deleteAlarm(): Promise<void> {
     this.alarmAt = null;
+    this.exists = true;
   }
 }
 
@@ -832,6 +843,11 @@ describe('MusixquareServiceControl', () => {
 
     expect(storage.data.has('abuse-rate-pair-state-v1')).toBe(false);
     expect(storage.alarmAt).toBeNull();
+    expect(storage.exists).toBe(false);
+
+    expect((await control.fetch(pairRateRequest('token-a'))).status).toBe(200);
+    expect(storage.data.has('abuse-rate-pair-state-v1')).toBe(true);
+    expect(storage.alarmAt).toBe(Date.parse('2026-08-11T08:02:00.000Z'));
   });
 
   it('keeps one persistent alarm for repeated consumes in the same fixed window', async () => {
@@ -1055,6 +1071,20 @@ describe('MusixquareServiceControl', () => {
     await (control as unknown as { alarm(): Promise<void> }).alarm();
     expect(storage.data.has('abuse-rate-state-v1')).toBe(false);
     expect(storage.alarmAt).toBeNull();
+    expect(storage.exists).toBe(false);
+  });
+
+  it('keeps the durable state of the shared object when its old rate window expires', async () => {
+    const storage = new ServiceControlStorage();
+    const { control } = setup(storage);
+    await storage.put({ 'service-maintenance-requests': [], 'admin-announcement-requests': [] });
+
+    await (control as unknown as { alarm(): Promise<void> }).alarm();
+
+    expect([...storage.data.keys()]).toEqual([
+      'service-maintenance-requests',
+      'admin-announcement-requests',
+    ]);
   });
 
   it('clears a missing single-rate alarm state idempotently', async () => {
@@ -1337,6 +1367,20 @@ describe('MusixquareServiceControl', () => {
     const history = state.history as Array<Record<string, unknown>>;
     expect(history).toHaveLength(3);
     expect(history[0].message).toMatch(/^Concurrent [AB]$/);
+  });
+
+  it('stores an announcement of 280 characters and refuses a longer one', async () => {
+    const { control } = setup();
+    const send = (message: string) =>
+      control.fetch(announcementRequest(message, 0, '123e4567-e89b-42d3-a456-426614174031'));
+    const refused = await send('n'.repeat(281));
+    expect(refused.status).toBe(400);
+    expect(await payload(refused)).toEqual({ error: 'INVALID_REQUEST' });
+    const stored = await send(` ${'n'.repeat(280)} `);
+    expect(stored.status).toBe(200);
+    expect(await payload(stored)).toMatchObject({
+      announcementState: { revision: 1, announcement: { message: 'n'.repeat(280) } },
+    });
   });
 
   it('allows disabling an expired announcement while rejecting reactivation with its past expiry', async () => {

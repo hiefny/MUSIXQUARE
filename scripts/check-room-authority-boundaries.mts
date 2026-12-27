@@ -231,9 +231,9 @@ const CALLSITE_FINGERPRINTS = new Map<string, readonly string[]>([
     'src/network/guest.ts',
     [
       "read:isOperator @ function:handleOperatorGrant :: variable wasOperator = getState('network.isOperator') => consumers [wasOperator -> if (!wasOperator && data.silent !== true && !isOwnerProjection)]",
-      "read:isOperator @ function:handleOperatorRevoke :: variable wasOperator = getState('network.isOperator') => consumers [wasOperator -> if (wasOperator && data.silent !== true && !wasOwnerProjection)]",
+      "read:isOperator @ function:handleOperatorRevoke :: variable wasOperator = getState('network.isOperator') => consumers [wasOperator -> if (!wasOwnerProjection && (lostAnonymousRight || (wasOperator && data.silent !== true))) | wasOperator -> variable lostAnonymousRight = (wasOperator && isAnonymousForHost()) || returningAnonymousAdministrator === hostConn]",
       "read:isOperator @ function:handleOperatorToast :: if (!hostConn || conn !== hostConn || !getState('network.isOperator'))",
-      "read:isOperator @ function:handleWelcome :: if (getState('network.isOperator'))",
+      "read:isOperator @ function:handleWelcome :: variable wasOperator = getState('network.isOperator') => consumers [wasOperator -> if (wasOperator) | wasOperator -> returningAnonymousAdministrator = wasOperator && isAnonymousForHost() ? hostConn : null]",
       "write-direct:isOperator @ function:handleOperatorGrant :: setState('network.isOperator', true)",
       "write-direct:isOperator @ function:handleOperatorRevoke :: setState('network.isOperator', false)",
       "write-direct:isOperator @ function:handleWelcome :: setState('network.isOperator', false)",
@@ -400,7 +400,7 @@ const CALLSITE_FINGERPRINTS = new Map<string, readonly string[]>([
   [
     'src/ui/chat.ts',
     [
-      "read:isOperator @ function:sendChatMessage :: variable isOp = isProRoom ? ownProParticipant?.role === 'owner' || ownProParticipant?.role === 'controller' : getState('network.isOperator') || false => consumers [isOp -> if (chatFrozen && !isHost && !isOp) | isOp -> if (slowmode > 0 && (isProRoom || (!isHost && !isOp))) | isOp -> variable chatMsg = { type: MSG.CHAT, senderId: myId, ...(senderMemberId ? { senderMemberId } : {}), sender: senderLabel, senderLabel: senderLabel, isHost, isOp, text: text, ts: Date.now(), joinOrder: myJoinOrder, ...(botRequestId ? { botRequestId } : {}), } | isOp -> variable localBadge = isProRoom ? ownProParticipant?.role === 'owner' ? 'host' : ownProParticipant?.role === 'controller' ? 'op' : undefined : isHost ? 'host' : isOp ? 'op' : undefined]",
+      "read:isOperator @ function:readOwnChatRole :: variable isOp = isProRoom ? ownProParticipant?.role === 'owner' || ownProParticipant?.role === 'controller' : getState('network.isOperator') || false => consumers [isOp -> return { hostConn, isProRoom, isHost, myId, ownProParticipant, isOp }]",
     ],
   ],
   [

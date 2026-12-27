@@ -16,6 +16,14 @@ export const BOT_ANSWER_TEXTS = {
     ko: '맞는 트랙을 찾지 못했어요. 제목과 가수를 함께 적어 주세요.',
     en: 'No matching track found. Include both the title and the artist.',
   },
+  media_permission: {
+    ko: '미디어 관리 권한이 필요해요.',
+    en: 'Media management permission required.',
+  },
+  playback_permission: {
+    ko: '재생 제어 권한이 필요해요.',
+    en: 'Playback control permission required.',
+  },
   playlist_full: { ko: '재생목록이 가득 찼어요.', en: 'The playlist is full.' },
   no_tracks: { ko: '재생할 트랙이 없어요.', en: 'No tracks to play.' },
   nothing_playing: { ko: '재생 중인 미디어가 없어요.', en: 'No media playing.' },

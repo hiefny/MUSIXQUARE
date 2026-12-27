@@ -11,6 +11,7 @@ export default defineConfig({
     'locale-recovery.test.ts',
     'translation-retry.test.ts',
     'forced-update-resume.test.ts',
+    'waiting-update.test.ts',
     // Only its installed-app row runs here; the other rows read the e2e build.
     'offline-room-entry.test.ts',
   ],

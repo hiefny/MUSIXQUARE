@@ -347,6 +347,71 @@ describe('R2 canonical whole-object upload', () => {
     expect(completeBody).toEqual({ roomId, objectId, completeToken });
   });
 
+  it.each([
+    ['15 minutes', 15 * 60_000],
+    ['3 hours', 3 * 3_600_000],
+    ['-3 hours', -3 * 3_600_000],
+  ])(
+    'takes a valid session while the clock of the device is wrong by %s',
+    async (_label, skewMs) => {
+      const serverNow = Date.now();
+      const expiresAt = serverNow + 3_600_000;
+      const cleanupToken = `${'c'.repeat(40)}.${'t'.repeat(43)}`;
+      const uploadHeaders = canonicalUploadHeaders(expiresAt, cleanupToken);
+      const upload = presignedUpload(uploadHeaders);
+      vi.useFakeTimers({ toFake: ['Date'], now: serverNow + skewMs });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          const url = String(input);
+          if (url === `${endpoint}/security-config`) return securityConfig();
+          if (url === `${endpoint}/session`) {
+            return Response.json({
+              ...upload,
+              uploadHeaders,
+              completeToken,
+              objectId,
+              expiresAt,
+              cleanupToken,
+            });
+          }
+          return Response.json({
+            objectId,
+            downloadUrl,
+            storedSize: 4,
+            expiresAt,
+            cleanupToken,
+            downloadToken,
+          });
+        }),
+      );
+      try {
+        const { uploadWholeObject } = await import('../r2-client.ts');
+        const { getRemoteShareServerNow } = await import('../server-clock.ts');
+        const pending = uploadWholeObject(new Blob(['data'], { type: 'audio/mpeg' }), {
+          roomId,
+          name: 'song.mp3',
+          mime: 'audio/mpeg',
+          size: 4,
+          sessionId: 7,
+          queueItemId,
+          requestRoomUploadAssertion: issueRoomUploadAssertion,
+        });
+        await vi.waitFor(() => expect(FakeXmlHttpRequest.instances).toHaveLength(1));
+        const xhr = FakeXmlHttpRequest.instances[0]!;
+        xhr.onload?.call(xhr as unknown as XMLHttpRequest, new ProgressEvent('load'));
+        await expect(pending).resolves.toMatchObject({ objectId, expiresAt });
+
+        // Signing time has whole seconds.
+        expect(Math.abs(getRemoteShareServerNow() - serverNow)).toBeLessThan(5_000);
+        vi.setSystemTime(Date.now() + 3_600_000);
+        expect(getRemoteShareServerNow()).toBeGreaterThan(expiresAt - 1_000);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it('binds an advertised room assertion to the exact session body and sends it only to /session', async () => {
     const expiresAt = Date.now() + 86_400_000;
     const cleanupToken = `${'c'.repeat(40)}.${'t'.repeat(43)}`;

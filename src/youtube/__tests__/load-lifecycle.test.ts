@@ -57,13 +57,9 @@ vi.mock('../../audio/engine.ts', () => ({
 
 vi.mock('../../audio/effects.ts', () => ({
   applySettings: vi.fn(async () => {}),
-  setEngineMode: vi.fn(),
 }));
 
 vi.mock('../../ui/player-controls.ts', () => ({
-  fmtTime: vi.fn(
-    (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`,
-  ),
   showPlacementToastForChannel: vi.fn(),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
@@ -87,6 +83,7 @@ vi.mock('../search.ts', () => ({
 
 vi.mock('../oembed.ts', () => ({
   fetchOEmbedTitle: vi.fn(async () => 'Test Title'),
+  getCachedOEmbedMetadata: vi.fn(() => null),
 }));
 
 vi.mock('../standard-host-manual-offset-gate.ts', () => ({

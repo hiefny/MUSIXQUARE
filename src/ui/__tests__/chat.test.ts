@@ -14,7 +14,12 @@ import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
 import { showToast } from '../toast.ts';
 import { t } from '../../i18n/index.ts';
 import type { ScreensaverEntry } from '../screensaver-entry.ts';
-import { __resetModalStackForTests, offerBackToTopWindow, whenBackSurfaceSettled } from '../dom.ts';
+import {
+  __resetModalStackForTests,
+  offerBackToTopWindow,
+  syncOverlayState,
+  whenBackSurfaceSettled,
+} from '../dom.ts';
 
 interface ProRealtimeTestPayload {
   kind?: string;
@@ -203,6 +208,71 @@ describe('Chat Module', () => {
     const { initChat } = await import('../chat.ts');
     initChat();
     expect(screensaverMocks.open).not.toHaveBeenCalled();
+    bus.emit('ui:open-screensaver');
+    await vi.dynamicImportSettled();
+    expect(screensaverMocks.open).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['asks for a refresh when the screensaver cannot be loaded', false, 1],
+    ['stays silent when Escape gave a failing screensaver up', true, 0],
+  ] as const)('%s', async (_name, giveUp, reports) => {
+    vi.doMock('../screensaver.ts', () => {
+      throw new TypeError('Failed to fetch dynamically imported module');
+    });
+    try {
+      setState('setup.sessionStarted', true);
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      const failures: unknown[][] = [];
+      bus.on('app:lazy-feature-load-failed', (...failure) => failures.push(failure));
+      bus.emit('ui:open-screensaver');
+      if (giveUp) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await vi.dynamicImportSettled();
+      expect(failures).toHaveLength(reports);
+      if (reports) expect(failures[0]?.[0]).toBe('screensaver');
+      expect(screensaverMocks.open).not.toHaveBeenCalled();
+    } finally {
+      vi.doMock('../screensaver.ts', () => ({ openScreensaver: screensaverMocks.open }));
+    }
+  });
+
+  it('names a screensaver that fails to open in the chosen language', async () => {
+    screensaverMocks.open.mockImplementationOnce(() => {
+      throw new Error('canvas unavailable');
+    });
+    setState('setup.sessionStarted', true);
+    const { initChat } = await import('../chat.ts');
+    initChat();
+    vi.mocked(t).mockClear();
+    bus.emit('ui:open-screensaver');
+    await vi.dynamicImportSettled();
+    expect(vi.mocked(t)).toHaveBeenCalledWith('error.load_failed', { msg: 'screensaver.name' });
+  });
+
+  it.each<[string, () => void]>([
+    ['another tab', () => bus.emit('ui:tab-changed', 'playlist')],
+    [
+      'another window',
+      () => {
+        document.body.insertAdjacentHTML(
+          'beforeend',
+          '<div id="youtube-url-overlay" class="active"></div>',
+        );
+        syncOverlayState();
+      },
+    ],
+  ])('does not cover %s with a late-loaded screensaver', async (_name, goElsewhere) => {
+    setState('setup.sessionStarted', true);
+    const { initChat } = await import('../chat.ts');
+    initChat();
+    bus.emit('ui:open-screensaver');
+    goElsewhere();
+    await vi.dynamicImportSettled();
+    expect(screensaverMocks.open).not.toHaveBeenCalled();
+    document.getElementById('youtube-url-overlay')?.remove();
+    syncOverlayState();
+
     bus.emit('ui:open-screensaver');
     await vi.dynamicImportSettled();
     expect(screensaverMocks.open).toHaveBeenCalledOnce();
@@ -906,10 +976,13 @@ describe('Chat Module', () => {
     sendChatMessage();
     expect(sendToHost).not.toHaveBeenCalled();
     expect(document.getElementById('chat-input')?.textContent).toBe(draft);
-    expect(showToast).not.toHaveBeenCalledWith('chat.msg_truncated');
-    expect(document.getElementById('chat-messages')?.textContent).toContain(
-      'chat.cmd_frozen_blocked',
-    );
+    // Each press says so for a moment and leaves nothing in the chat.
+    sendChatMessage();
+    expect(vi.mocked(showToast).mock.calls).toEqual([
+      ['chat.cmd_frozen_blocked'],
+      ['chat.cmd_frozen_blocked'],
+    ]);
+    expect(document.getElementById('chat-messages')?.childElementCount).toBe(0);
   });
 
   it.each([
@@ -4843,6 +4916,38 @@ describe('Chat Module', () => {
       expect(stops()).toEqual(['five']);
     });
 
+    it('copies a finished BOT answer like any other bubble and keeps announcing it', async () => {
+      renderCopyShell();
+      const writeText = installClipboard();
+      const { upsertBotChatMessage } = await import('../chat-render.ts');
+      await initCopyChat();
+
+      upsertBotChatMessage('request-copy', 'typing');
+      const bubble = document.querySelector<HTMLElement>('.chat-bubble.bot')!;
+      bubble.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+      expect(writeText).not.toHaveBeenCalled();
+      expect(bubble.hasAttribute('tabindex')).toBe(false);
+
+      const answer = 'Jazz: 1:30 https://youtu.be/abcdefghijk\nEnjoy';
+      upsertBotChatMessage('request-copy', 'complete', answer);
+      expect(bubble.tabIndex).toBe(0);
+      expect(bubble.getAttribute('role')).toBe('status');
+      expect(bubble.getAttribute('aria-describedby')).toBe('chat-copy-hint');
+      expect(bubble.querySelector('.chat-text')?.childElementCount).toBe(0);
+
+      bubble
+        .querySelector('.chat-text')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+      expect(writeText).toHaveBeenNthCalledWith(1, answer);
+      bubble.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
+      expect(writeText).toHaveBeenNthCalledWith(2, answer);
+      await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith('chat.copied'));
+
+      upsertBotChatMessage('request-expired', 'typing');
+      upsertBotChatMessage('request-expired', 'expired', 'failed');
+      expect(document.querySelectorAll('.chat-bubble.bot[data-chat-copy-text]')).toHaveLength(1);
+    });
+
     it('copies a touch-compatible click immediately without moving focus through a DOM fallback', async () => {
       renderCopyShell();
       const writeText = installClipboard();
@@ -5872,7 +5977,7 @@ describe('Chat Module', () => {
       expect(input.textContent).toBe('');
     });
 
-    it('goes down to the answer to an own command or blocked message, not to room events', async () => {
+    it('goes down to the answer to an own command or unsent message, not to room events', async () => {
       const input = renderSendShell('/help');
       const messages = document.getElementById('chat-messages')!;
       let top = 100;
@@ -5895,11 +6000,12 @@ describe('Chat Module', () => {
       sendChatMessage();
       expect(top).toBe(600);
 
+      // A toast answers these, so the reader stays where they are.
       top = 100;
       input.textContent = 'blocked 7244';
       setState('network.chatFrozen', true);
       sendChatMessage();
-      expect(top).toBe(600);
+      expect(top).toBe(100);
       setState('network.chatFrozen', false);
 
       input.textContent = 'accepted 7245';
@@ -5908,10 +6014,9 @@ describe('Chat Module', () => {
       input.textContent = 'too soon 7246';
       setState('network.slowmodeSeconds', 30);
       sendChatMessage();
-      expect(top).toBe(600);
+      expect(top).toBe(100);
       setState('network.slowmodeSeconds', 0);
 
-      top = 100;
       vi.mocked(sendToHost).mockReturnValueOnce(false);
       sendChatMessage();
       expect(top).toBe(600);
@@ -5937,6 +6042,56 @@ describe('Chat Module', () => {
       expect(sendToHost).toHaveBeenCalledWith(
         expect.objectContaining({ text: 'freeze retry 7241' }),
       );
+    });
+
+    // Each address runs the module anew, as a page load does.
+    const openPage = (visit: string): Promise<typeof import('../chat.ts')> =>
+      import(/* @vite-ignore */ `../chat.ts?visit=${visit}`);
+
+    it('keeps counting the slow mode through a reload of the page', async () => {
+      const input = renderSendShell('before the reload');
+      setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+      setState('network.appRole', 'guest');
+      setState('network.slowmodeSeconds', 60);
+      sessionStorage.clear();
+
+      (await openPage('first')).sendChatMessage();
+      expect(sendToHost).toHaveBeenCalledOnce();
+
+      input.textContent = 'after the reload';
+      const reloaded = await openPage('second');
+      reloaded.sendChatMessage();
+      expect(sendToHost).toHaveBeenCalledOnce();
+      expect(input.textContent).toBe('after the reload');
+
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
+      reloaded.sendChatMessage();
+      expect(sendToHost).toHaveBeenCalledTimes(2);
+    });
+
+    it('waits in no room for a message that was written in another one', async () => {
+      const input = renderSendShell('');
+      setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+      setState('network.appRole', 'guest');
+      setState('network.slowmodeSeconds', 30);
+      sessionStorage.clear();
+      const write = async (room: string, page: string, text: string): Promise<void> => {
+        setState('network.sessionCode', room);
+        input.textContent = text;
+        (await openPage(page)).sendChatMessage();
+      };
+
+      await write('100001', 'rooms-1', 'first in room A');
+      expect(sendToHost).toHaveBeenCalledTimes(1);
+      // Another room without a page load, then one more with it.
+      await write('100002', 'rooms-1', 'first in room B');
+      expect(sendToHost).toHaveBeenCalledTimes(2);
+      await write('100003', 'rooms-2', 'first in room C');
+      expect(sendToHost).toHaveBeenCalledTimes(3);
+      // A page load in the same room does not end the wait.
+      await write('100003', 'rooms-3', 'second in room C');
+      expect(sendToHost).toHaveBeenCalledTimes(3);
+      expect(input.textContent).toBe('second in room C');
     });
 
     it('allows an identical retry immediately after slowmode stops blocking it', async () => {
@@ -6014,6 +6169,55 @@ describe('Chat Module', () => {
       expect(document.querySelectorAll('#chat-messages .chat-row')).toHaveLength(1);
     });
 
+    it('waits no longer than the slow mode and the repeat guard after the clock was set back', async () => {
+      const input = renderSendShell('before the clock change');
+      setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+      setState('network.appRole', 'guest');
+      let wall = Date.now();
+      // Whole milliseconds: a fraction can round the exact five seconds below them.
+      let monotonic = Math.floor(performance.now());
+      vi.spyOn(Date, 'now').mockImplementation(() => wall);
+      vi.spyOn(performance, 'now').mockImplementation(() => monotonic);
+
+      const { sendChatMessage } = await import('../chat.ts');
+      sendChatMessage();
+      expect(sendToHost).toHaveBeenCalledTimes(1);
+
+      wall -= 300_000;
+      setState('network.slowmodeSeconds', 5);
+      wall += 2_000;
+      monotonic += 2_000;
+      input.textContent = 'too soon';
+      sendChatMessage();
+      expect(showToast).toHaveBeenLastCalledWith('chat.cmd_slowmode_wait');
+      expect(vi.mocked(t)).toHaveBeenLastCalledWith('chat.cmd_slowmode_wait', { sec: 3 });
+
+      wall += 3_000;
+      monotonic += 3_000;
+      input.textContent = 'before the clock change';
+      sendChatMessage();
+      expect(sendToHost).toHaveBeenCalledTimes(2);
+    });
+
+    it('counts the slow mode while the device sleeps', async () => {
+      const input = renderSendShell('before the sleep');
+      setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+      setState('network.appRole', 'guest');
+      setState('network.slowmodeSeconds', 0);
+      let wall = Date.now();
+      const monotonic = performance.now();
+      vi.spyOn(Date, 'now').mockImplementation(() => wall);
+      vi.spyOn(performance, 'now').mockImplementation(() => monotonic);
+
+      const { sendChatMessage } = await import('../chat.ts');
+      sendChatMessage();
+      setState('network.slowmodeSeconds', 30);
+      wall += 31_000;
+      input.textContent = 'after the sleep';
+      sendChatMessage();
+      expect(sendToHost).toHaveBeenCalledTimes(2);
+    });
+
     describe('PRO submission admission', () => {
       let clock = Date.now();
 
@@ -6022,6 +6226,7 @@ describe('Chat Module', () => {
         // more than 10 seconds. Keep each trace after both clocks.
         clock = Math.max(clock, Date.now()) + 10_000;
         vi.spyOn(Date, 'now').mockImplementation(() => clock);
+        vi.spyOn(performance, 'now').mockImplementation(() => clock - performance.timeOrigin);
       });
 
       function setProRole(role: 'owner' | 'controller' | 'member'): void {
@@ -6071,6 +6276,42 @@ describe('Chat Module', () => {
           expect(proRealtimeMocks.send).toHaveBeenCalledTimes(2);
         },
       );
+
+      it.each(['hello', '/freeze on'])(
+        'says that maintenance is on when it keeps "%s" from leaving',
+        async (text) => {
+          setProRole('owner');
+          setState('room.context', {
+            ...getState('room.context'),
+            capabilities: ['room.configure', 'chat.notice'],
+          });
+          setState('network.proRoomMaintenance', true);
+          renderSendShell(text);
+          proRealtimeMocks.send.mockReturnValueOnce(false);
+          const { sendChatMessage } = await import('../chat.ts');
+          sendChatMessage();
+          expect(document.querySelector('.chat-group.system')?.textContent).toContain(
+            'error.service_maintenance',
+          );
+        },
+      );
+
+      it('counts the slow mode from the last message the server knows of', async () => {
+        setProRole('member');
+        setState('network.slowmodeSeconds', 30);
+        const input = renderSendShell('after a reload');
+        const { initChat, sendChatMessage } = await import('../chat.ts');
+        initChat();
+        bus.emit('chat:own-message-elapsed', 12_000);
+        sendChatMessage();
+        expect(proRealtimeMocks.send).not.toHaveBeenCalled();
+        expect(showToast).toHaveBeenLastCalledWith('chat.cmd_slowmode_wait');
+        expect(document.querySelector('.chat-group.system')).toBeNull();
+        clock += 18_000;
+        sendChatMessage();
+        expect(proRealtimeMocks.send).toHaveBeenCalledOnce();
+        expect(input.textContent).toBe('');
+      });
 
       it.each([
         '/freeze on',
@@ -6224,9 +6465,8 @@ describe('Chat Module', () => {
           expect(proRealtimeMocks.send).toHaveBeenCalledTimes(1);
           expect(input.textContent).toBe(`Second ${role} message`);
           expect(document.querySelectorAll('.chat-bubble.mine')).toHaveLength(1);
-          expect(document.querySelector('.chat-group.system')?.textContent).toContain(
-            'chat.cmd_slowmode_wait',
-          );
+          expect(showToast).toHaveBeenLastCalledWith('chat.cmd_slowmode_wait');
+          expect(document.querySelector('.chat-group.system')).toBeNull();
 
           clock += 1_400;
           sendChatMessage();

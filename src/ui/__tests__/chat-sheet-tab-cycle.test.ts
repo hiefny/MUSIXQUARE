@@ -21,7 +21,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { resetState } from '../../core/state.ts';
+import { resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 
@@ -91,6 +91,13 @@ describe('chat sheet Tab cycle', () => {
 
     expect(pressTab(4)).toEqual(['message', 'chat-input', 'btn-chat-send', 'handle']);
     expect(pressTab(4, true)).toEqual(['btn-chat-send', 'chat-input', 'message', 'handle']);
+  });
+
+  it('keeps a muted input and Send in the cycle, where they say why', () => {
+    setState('network.chatMuted', true);
+    expect(document.getElementById('chat-input')!.getAttribute('aria-disabled')).toBe('true');
+
+    expect(pressTab(3)).toEqual(['chat-input', 'btn-chat-send', 'handle']);
   });
 
   it('adds the notice buttons after the handle only while the notice shows', () => {

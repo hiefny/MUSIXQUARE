@@ -3,6 +3,7 @@ import { clearAllManagedTimers } from '../../../core/timers.ts';
 import { BoundedAudioTrack } from '../bounded-track.ts';
 import type { PcmChunk, PcmIterator } from '../bounded-playback.ts';
 import { getLargeAudioDiagnostics } from '../diagnostics.ts';
+import { decoderWorkerCall } from '../worker-call.ts';
 
 const makeChunk = (timestamp: number): PcmChunk => ({
   timestamp,
@@ -89,6 +90,47 @@ describe('bounded track ownership', () => {
     expect(track.bufferedPcmBytes).toBe(0);
     expect(disposeInput).toHaveBeenCalledOnce();
     expect(closed).toContain(90);
+  });
+
+  it.each([1, 2])('prepares again after a lost decoder worker, once (%s lost)', async (losses) => {
+    vi.useFakeTimers();
+    const opened: number[] = [];
+    let closed = 0;
+    const track = new BoundedAudioTrack(
+      60,
+      48_000,
+      2,
+      async function* (position) {
+        opened.push(position);
+        try {
+          yield makeChunk(position);
+          if (opened.length <= losses) {
+            // A new decoder opens only after the lost one is retired.
+            expect(closed).toBe(opened.length - 1);
+            await decoderWorkerCall({}, new Promise<void>(() => {}));
+          }
+          for (let time = position + 0.25; time < 60; time += 0.25) yield makeChunk(time);
+        } finally {
+          closed++;
+        }
+      },
+      vi.fn(),
+    );
+    try {
+      const prepared = track.prepare(5).then(
+        () => 'ready',
+        (error: Error) => error.message,
+      );
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(await prepared).toMatch(losses === 1 ? 'ready' : 'timed out');
+      expect(opened).toEqual([5, 5]);
+      // One second, without the piece the lost decoder had already given.
+      expect(track.bufferedPcmBytes).toBe(losses === 1 ? 4 * 12_000 * 2 * 4 : 0);
+    } finally {
+      track.dispose();
+      await flushReads();
+      vi.useRealTimers();
+    }
   });
 
   it('fences an aborted preparation and closes its decoder', async () => {

@@ -101,6 +101,7 @@ export type BrowserCommand =
   | 'getState'
   | 'room.create'
   | 'room.join'
+  | 'room.leave'
   | 'playback.previous'
   | 'audio.volume'
   | 'audio.channel'

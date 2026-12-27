@@ -24,19 +24,8 @@ import {
 } from './helpers/wait.ts';
 import type { Page } from '@playwright/test';
 
-/** Click an element by selector with JS fallback. */
-async function jsClick(page: Page, selector: string): Promise<void> {
-  const el = page.locator(selector);
-  try {
-    await el.waitFor({ state: 'visible', timeout: 3_000 });
-    await el.click();
-  } catch {
-    await page.evaluate((sel) => (document.querySelector(sel) as HTMLElement)?.click(), selector);
-  }
-}
-
 async function openSyncOverlay(page: Page): Promise<void> {
-  await jsClick(page, '#btn-sync');
+  await page.locator('#btn-sync').click({ timeout: 10_000 });
   await page.waitForFunction(
     () => {
       const overlay = document.getElementById('manual-sync-overlay');
@@ -121,7 +110,7 @@ test.describe('Sync Controls', () => {
 
     const initialOffset = ((await readState(pair.guestPage, 'sync.localOffset')) as number) ?? 0;
 
-    await jsClick(pair.guestPage, '#btn-nudge-plus1');
+    await pair.guestPage.locator('#btn-nudge-plus1').click({ timeout: 10_000 });
     await waitForSyncOffset(pair.guestPage, initialOffset + 0.001);
 
     const newOffset = (await readState(pair.guestPage, 'sync.localOffset')) as number;
@@ -135,7 +124,7 @@ test.describe('Sync Controls', () => {
 
     const initialOffset = ((await readState(pair.guestPage, 'sync.localOffset')) as number) ?? 0;
 
-    await jsClick(pair.guestPage, '#btn-nudge-minus1');
+    await pair.guestPage.locator('#btn-nudge-minus1').click({ timeout: 10_000 });
     await waitForSyncOffset(pair.guestPage, initialOffset - 0.001);
 
     const newOffset = (await readState(pair.guestPage, 'sync.localOffset')) as number;
@@ -149,7 +138,7 @@ test.describe('Sync Controls', () => {
 
     const initialOffset = ((await readState(pair.guestPage, 'sync.localOffset')) as number) ?? 0;
 
-    await jsClick(pair.guestPage, '#btn-nudge-plus10');
+    await pair.guestPage.locator('#btn-nudge-plus10').click({ timeout: 10_000 });
     await waitForSyncOffset(pair.guestPage, initialOffset + 0.01);
 
     const newOffset = (await readState(pair.guestPage, 'sync.localOffset')) as number;
@@ -163,7 +152,7 @@ test.describe('Sync Controls', () => {
 
     const initialOffset = ((await readState(pair.guestPage, 'sync.localOffset')) as number) ?? 0;
 
-    await jsClick(pair.guestPage, '#btn-nudge-minus10');
+    await pair.guestPage.locator('#btn-nudge-minus10').click({ timeout: 10_000 });
     await waitForSyncOffset(pair.guestPage, initialOffset - 0.01);
 
     const newOffset = (await readState(pair.guestPage, 'sync.localOffset')) as number;
@@ -175,13 +164,13 @@ test.describe('Sync Controls', () => {
 
     await openSyncOverlay(pair.guestPage);
 
-    await jsClick(pair.guestPage, '#btn-nudge-plus10');
+    await pair.guestPage.locator('#btn-nudge-plus10').click({ timeout: 10_000 });
     await waitForSyncOffset(pair.guestPage, 0.01);
 
-    await jsClick(pair.guestPage, '#btn-nudge-plus10');
+    await pair.guestPage.locator('#btn-nudge-plus10').click({ timeout: 10_000 });
     await waitForSyncOffset(pair.guestPage, 0.02);
 
-    await jsClick(pair.guestPage, '#btn-nudge-plus1');
+    await pair.guestPage.locator('#btn-nudge-plus1').click({ timeout: 10_000 });
     await waitForSyncOffset(pair.guestPage, 0.021);
 
     const offset = (await readState(pair.guestPage, 'sync.localOffset')) as number;
@@ -227,12 +216,10 @@ test.describe('Sync Controls', () => {
 
     await openSyncOverlay(pair.guestPage);
 
-    const text = await pair.guestPage.evaluate(() => {
-      const display = document.getElementById('manual-sync-value');
-      return display?.textContent ?? '';
-    });
-    expect(text).toBeTruthy();
-    expect(text).toMatch(/\d/);
+    const value = pair.guestPage.locator('#manual-sync-value');
+    await expect(value).toHaveText('0');
+    await pair.guestPage.locator('#btn-nudge-plus10').click({ timeout: 10_000 });
+    await expect(value).toHaveText('+10');
   });
 
   test('done button closes sync overlay', async () => {
@@ -240,7 +227,7 @@ test.describe('Sync Controls', () => {
 
     await openSyncOverlay(pair.guestPage);
 
-    await jsClick(pair.guestPage, '#btn-sync-done');
+    await pair.guestPage.locator('#btn-sync-done').click({ timeout: 10_000 });
 
     await pair.guestPage.waitForFunction(
       () => {

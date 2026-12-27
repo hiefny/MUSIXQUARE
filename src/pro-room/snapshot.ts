@@ -1,4 +1,7 @@
-import { proSessionSchema } from '../../cloudflare/pro-room-session-contract.ts';
+import {
+  proSessionSchema,
+  type SystemAudioEndReason,
+} from '../../cloudflare/pro-room-session-contract.ts';
 import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
 import type {
   DevicePlatform,
@@ -251,25 +254,35 @@ export function parseProRoomSystemAudioPublication(
   };
 }
 
+export function isSystemAudioEndReason(value: unknown): value is SystemAudioEndReason {
+  return value === 'device-limit' || value === 'duration-limit';
+}
+
 /** Strict parser for the dedicated authenticated PRO system-audio resource. */
 export function parseProRoomSystemAudioState(value: unknown): ProRoomSystemAudioState | null {
   if (!isRecord(value)) return null;
   if (
-    !hasExactKeys(value, [
-      'generation',
-      'status',
-      'ownerParticipantId',
-      'claimExpiresAt',
-      'liveExpiresAt',
-      'publication',
-    ]) ||
+    !hasExactKeysWithOptionals(
+      value,
+      [
+        'generation',
+        'status',
+        'ownerParticipantId',
+        'claimExpiresAt',
+        'liveExpiresAt',
+        'publication',
+      ],
+      value.status === 'idle' ? ['endReason'] : [],
+    ) ||
     !isRevision(value.generation)
   ) {
     return null;
   }
 
   if (value.status === 'idle') {
+    const endReason = value.endReason;
     if (
+      (endReason !== undefined && !isSystemAudioEndReason(endReason)) ||
       value.ownerParticipantId !== null ||
       value.claimExpiresAt !== null ||
       value.liveExpiresAt !== null ||
@@ -284,6 +297,7 @@ export function parseProRoomSystemAudioState(value: unknown): ProRoomSystemAudio
       claimExpiresAt: null,
       liveExpiresAt: null,
       publication: null,
+      ...(endReason === undefined ? {} : { endReason }),
     };
   }
 

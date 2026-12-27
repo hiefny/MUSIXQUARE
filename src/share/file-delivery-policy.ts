@@ -11,13 +11,15 @@
  * A decision is frozen per transfer session. Peers already receiving a direct
  * stream never change transport mid-file. A late local guest takes a free
  * direct slot of a direct session and uses R2 otherwise. A reconnect is a new
- * authenticated connection and gets a fresh assignment.
+ * authenticated connection and gets a fresh assignment. When the upload of a
+ * session has failed for good, its local guests move to the direct route one by
+ * one (local-direct-fallback.ts); none of them has bytes of that session yet.
  */
 
 import { getState } from '../core/state.ts';
 import type { ConnectedPeer, DataConnection, QueueItemId } from '../types/index.ts';
 
-const MAX_DIRECT_LOCAL_FILE_GUESTS = 8;
+export const MAX_DIRECT_LOCAL_FILE_GUESTS = 8;
 
 type FileDeliveryMode = 'direct-local' | 'r2-fanout';
 /** 'pending' waits for ICE; 'unsupported' answers only a request without a valid session. */
@@ -29,6 +31,8 @@ interface FrozenFileDelivery {
   r2PeerIds: Set<string>;
   /** Connections that were told no R2 object will come, until a new try starts. */
   refusedR2Conns: Set<DataConnection>;
+  /** Connections that got this session's R2 descriptor and did not ask again since. */
+  describedR2Conns: Set<DataConnection>;
 }
 
 const MAX_RETAINED_SESSIONS = 64;
@@ -55,7 +59,7 @@ function policyKey(sessionId: number): string {
   return `${roomIdentity()}:${sessionId}`;
 }
 
-function connectedLocalGuests(): ConnectedPeer[] {
+export function connectedLocalGuests(): ConnectedPeer[] {
   return (getState('network.connectedPeers') || []).filter(
     (peer) => peer.status === 'connected' && !!peer.conn?.open && peer.connectionType === 'local',
   );
@@ -97,6 +101,7 @@ export function freezeFileDeliveryMode(sessionId: number): FileDeliveryMode {
     directPeerIds: mode === 'direct-local' ? localPeerIds : new Set<string>(),
     r2PeerIds: mode === 'r2-fanout' ? localPeerIds : new Set<string>(),
     refusedR2Conns: new Set<DataConnection>(),
+    describedR2Conns: new Set<DataConnection>(),
   });
   pruneHostPolicies();
   return mode;
@@ -153,8 +158,10 @@ export function releaseFileDeliveryPeer(peerId: string): void {
   for (const policy of hostPolicies.values()) {
     policy.directPeerIds.delete(peerId);
     policy.r2PeerIds.delete(peerId);
-    for (const conn of policy.refusedR2Conns) {
-      if (conn.peer === peerId) policy.refusedR2Conns.delete(conn);
+    for (const conns of [policy.refusedR2Conns, policy.describedR2Conns]) {
+      for (const conn of conns) {
+        if (conn.peer === peerId) conns.delete(conn);
+      }
     }
   }
 }
@@ -172,6 +179,27 @@ export function setR2DeliveryRefused(
 
 export function isR2DeliveryRefused(conn: DataConnection, sessionId: number): boolean {
   return hostPolicies.get(policyKey(sessionId))?.refusedR2Conns.has(conn) ?? false;
+}
+
+/** Remember whether this connection holds the R2 descriptor of the session. */
+export function setR2DescriptorSent(conn: DataConnection, sessionId: number, sent: boolean): void {
+  const described = hostPolicies.get(policyKey(sessionId))?.describedR2Conns;
+  if (sent) described?.add(conn);
+  else described?.delete(conn);
+}
+
+export function hasR2Descriptor(conn: DataConnection, sessionId: number): boolean {
+  return hostPolicies.get(policyKey(sessionId))?.describedR2Conns.has(conn) ?? false;
+}
+
+/** Move a local guest whose upload failed to the direct route of the same session. */
+export function moveR2PeerToDirect(conn: DataConnection, sessionId: number): boolean {
+  const policy = hostPolicies.get(policyKey(sessionId));
+  const peer = peerForConnection(conn);
+  if (!policy || peer?.connectionType !== 'local') return false;
+  if (!policy.r2PeerIds.delete(peer.id)) return false;
+  policy.directPeerIds.add(peer.id);
+  return true;
 }
 
 /** Remote guests use existing R2 support; local guests follow the frozen policy. */

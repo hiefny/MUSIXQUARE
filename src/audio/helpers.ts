@@ -12,6 +12,7 @@ import {
   REVERB_IR_DAMPING_BLOCK_SIZE,
   REVERB_IR_DAMPING_END_FREQ,
   REVERB_IR_DAMPING_START_FREQ,
+  REVERB_IR_MIN_BUFFER_SECONDS,
 } from './constants.ts';
 
 /**
@@ -113,9 +114,12 @@ export function makeExciterCurve(
  * Generate a stereo impulse response buffer for ConvolverNode.
  * Generation is synchronous.
  *
- * The buffer holds only the decay. Pre-delay is a DelayNode in front of the
- * convolver: leading zeros would enter ConvolverNode normalization and raise
- * the wet level as the pre-delay grows.
+ * ConvolverNode normalization averages the impulse over the whole buffer, so
+ * the wet level follows the buffer length. A decay below one second is padded
+ * with trailing silence to keep the level of one second: at full mix the wet
+ * path is all that is heard, and it would fade almost to nothing. Pre-delay is
+ * a DelayNode in front of the convolver, because leading zeros would raise the
+ * level in the same way as the pre-delay grows.
  *
  * @param decay - Reverb tail length in seconds (e.g. 5.0)
  * @returns AudioBuffer with exponentially decaying noise
@@ -129,7 +133,12 @@ export function generateReverbIR(decay: number): AudioBuffer {
   const clampedDecay = Math.max(0.01, Math.min(30, decay));
   const decaySamples = Math.max(1, Math.floor(clampedDecay * sampleRate));
 
-  const buffer = ctx.createBuffer(2, decaySamples, sampleRate);
+  const bufferSamples = Math.max(
+    decaySamples,
+    Math.floor(REVERB_IR_MIN_BUFFER_SECONDS * sampleRate),
+  );
+
+  const buffer = ctx.createBuffer(2, bufferSamples, sampleRate);
 
   const left = buffer.getChannelData(0);
   const right = buffer.getChannelData(1);
@@ -207,11 +216,12 @@ export function setCrossFade(cf: CrossFadeGraph, fade: number, rampTime: number)
  * Mid/Side stereo widener.
  *
  * width=0 → mono, width=0.5 → normal stereo, width=1 → max width
+ * minMid keeps the middle at that gain or more, however large the width is.
  */
 export interface StereoWidenerGraph {
   input: GainNode; // Connect source here
   output: ChannelMergerNode; // Connect from here
-  setWidth(value: number, rampTime: number): void;
+  setWidth(value: number, rampTime: number, minMid?: number): void;
   dispose(): void; // Disconnect all internal nodes
 }
 
@@ -305,8 +315,8 @@ export function createStereoWidener(initialWidth = 0.5): StereoWidenerGraph {
   return {
     input,
     output,
-    setWidth(value: number, rt: number): void {
-      rampParam(midGain.gain, 1 - value, rt);
+    setWidth(value: number, rt: number, minMid = 0): void {
+      rampParam(midGain.gain, Math.max(1 - value, minMid), rt);
       rampParam(sideGain.gain, value, rt);
     },
     dispose(): void {

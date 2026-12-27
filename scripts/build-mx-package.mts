@@ -113,7 +113,9 @@ async function bundle(root: string, program: string, version: string): Promise<s
     alias: { '@playwright/test': 'playwright-core' },
     external: ['playwright-core'],
     define: {
-      __MXQ_PROGRAM__: JSON.stringify(program),
+      // npx puts no command on the PATH, and without the version it can fetch another one,
+      // whose browser build this version does not find.
+      __MXQ_PROGRAM__: JSON.stringify(`npx ${program}@${version}`),
       __MXQ_VERSION__: JSON.stringify(version),
     },
     banner: {

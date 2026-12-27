@@ -422,6 +422,7 @@ describe('status policy parity (resource record RO-57)', () => {
       write: () => {},
       now: () => NOW,
       sleep: async () => {},
+      setOutput: () => {},
     };
     const tokens: OidcTokenSource = { get: async () => 'header.payload.signature' };
     await expect(

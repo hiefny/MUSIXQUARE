@@ -56,6 +56,11 @@ export function isSystemAudioCaptureActive(): boolean {
   return captureActivityProbe();
 }
 
+/** A share, sent or received, holds this device's player. */
+export function isSystemAudioHoldingPlayer(): boolean {
+  return captureActivityProbe() || getState('playback.mode') === 'system-audio';
+}
+
 /**
  * Bind the capture-owned start-attempt predicate the same way. The media
  * source picker reads it to show one preparing state in both room kinds, so

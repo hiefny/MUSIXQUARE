@@ -77,7 +77,7 @@ PRO (participant-local; no Worker, protocol or schema change):
   iframe for preparation.
 - A local YouTube rejoin whose preparation times out on a present player rejoins
   directly instead of staying paused. The arm pauses the iframe while preparing,
-  and a heartbeat never re-applies an already applied revision, so production
+  and a heartbeat never re-applies an already applied video, so production
   left the endpoint silent after a failed Sync.
 
 Standard rooms (guest only; no message format change):

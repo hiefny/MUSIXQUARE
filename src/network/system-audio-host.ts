@@ -11,7 +11,10 @@ import { getState } from '../core/state.ts';
 import { MSG } from '../core/constants.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { getPeer, safeSend } from './peer-state.ts';
-import { createSystemAudioStartFrame } from './system-audio-start.ts';
+import {
+  createSystemAudioStartFrame,
+  createSystemAudioUndeliveredStopFrame,
+} from './system-audio-start.ts';
 import { isSystemAudioActive, getCapturedAudioStream } from '../audio/system-capture.ts';
 import type { MediaConnection } from '../types/index.ts';
 import {
@@ -21,6 +24,7 @@ import {
   getSystemAudioShareDeliverySnapshot,
   getRemainingDirectSystemAudioCapacity,
   isSystemAudioDirectFailurePeer,
+  notifyUnreachedSystemAudioListener,
   promoteSystemAudioPeerDeliveryToSfu,
   releaseSystemAudioPeerDelivery,
   reserveSystemAudioFallbackDirect,
@@ -164,7 +168,10 @@ function callGuest(guestPeerId: string): void {
     !useRemoteDirectFallback
   ) {
     if (!reserveSystemAudioFallbackDirect(guestPeerId)) {
-      if (peerObj?.conn?.open) safeSend(peerObj.conn, { type: MSG.SYSTEM_AUDIO_STOP });
+      if (peerObj?.conn?.open) {
+        safeSend(peerObj.conn, createSystemAudioUndeliveredStopFrame());
+        notifyUnreachedSystemAudioListener();
+      }
       pushDebugCall({ ...debugBase, action: 'stop-sent', reason: 'remote-fallback-full' });
       return;
     }
@@ -256,7 +263,7 @@ function handoffFailedDirectCall(peerId: string, reason: string): void {
   if (!isSystemAudioActive() || !isStandardRoomRole('host')) return;
   const peer = getState('network.connectedPeers').find((item) => item.id === peerId);
   if (!peer?.conn?.open || !promoteSystemAudioPeerDeliveryToSfu(peer)) {
-    if (peer?.conn?.open) safeSend(peer.conn, { type: MSG.SYSTEM_AUDIO_STOP });
+    if (peer?.conn?.open) safeSend(peer.conn, createSystemAudioUndeliveredStopFrame());
     return;
   }
   _remoteFallbackPeerIds.delete(peerId);

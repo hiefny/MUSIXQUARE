@@ -273,6 +273,16 @@ describe('guest connection type authority', () => {
       expect(getState('network.isOperator')).toBe(false);
     });
 
+    it('takes its chat mute from the host welcome, also when it was lifted meanwhile', async () => {
+      const { handleData } = await import('../protocol.ts');
+
+      await handleData({ type: MSG.WELCOME, label: 'Guest 2', chatMuted: true }, gatedHostConn);
+      expect(getState('network.chatMuted')).toBe(true);
+
+      await handleData({ type: MSG.WELCOME, label: 'Guest 2', chatMuted: false }, gatedHostConn);
+      expect(getState('network.chatMuted')).toBe(false);
+    });
+
     it('confers no administrator capability from a grant without its capability list', async () => {
       const { handleData } = await import('../protocol.ts');
       const { hasRoomCapability } = await import('../../rooms/authority.ts');
@@ -417,6 +427,84 @@ describe('guest connection type authority', () => {
         'media.add',
         'playback.control',
       ]);
+      expect(mocks.showToast).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { label: 'a device without an account that signs in', isAuthenticated: false, back: false },
+      { label: 'a device without an account that comes back', isAuthenticated: false, back: true },
+      { label: 'an account whose check ran out', isAuthenticated: true, back: false },
+      { label: 'an account that comes back', isAuthenticated: true, back: true },
+    ])('tells of the end of administrator rights by a silent answer: $label', async (scenario) => {
+      const { handleData } = await import('../protocol.ts');
+      const { t } = await import('../../i18n/index.ts');
+      setState('network.appRole', 'guest');
+      setState('network.myId', 'guest-1');
+      const deviceList = (isAuthenticated: boolean) => ({
+        type: MSG.DEVICE_LIST_UPDATE,
+        list: [
+          {
+            id: 'host-1',
+            label: 'HOST',
+            isHost: true,
+            joinOrder: 0,
+            status: 'connected',
+            devicePlatform: 'other',
+          },
+          {
+            id: 'guest-1',
+            label: 'Peer 1',
+            isHost: false,
+            joinOrder: 1,
+            status: 'connected',
+            connectionType: 'local',
+            devicePlatform: 'other',
+            isAuthenticated,
+          },
+        ],
+      });
+      await handleData(deviceList(scenario.isAuthenticated), gatedHostConn);
+      expect(getState('network.lastKnownDeviceList')).toHaveLength(2);
+      await handleData(
+        { type: MSG.OPERATOR_GRANT, capabilities: ADMIN_GRANT, silent: true },
+        gatedHostConn,
+      );
+      const rightsEnded = vi.fn();
+      bus.on('network:administrator-rights-ended', rightsEnded);
+      let conn = gatedHostConn;
+      if (scenario.back) {
+        conn = { ...gatedHostConn } as DataConnection;
+        setState('network.hostConn', conn);
+        await handleData({ type: MSG.WELCOME, label: 'Peer 1' }, conn);
+      }
+
+      await handleData({ type: MSG.OPERATOR_REVOKE, silent: true }, conn);
+      await handleData(deviceList(!scenario.isAuthenticated), conn);
+      await handleData({ type: MSG.OPERATOR_REVOKE, silent: true }, conn);
+
+      expect(getState('network.isOperator')).toBe(false);
+      expect(mocks.showToast.mock.calls).toEqual(
+        scenario.isAuthenticated ? [] : [[t('network.op_revoked'), { keepReadable: true }]],
+      );
+      expect(rightsEnded).toHaveBeenCalledTimes(scenario.isAuthenticated ? 0 : 1);
+    });
+
+    it('says nothing when a returning device without an account is still an administrator', async () => {
+      const { handleData } = await import('../protocol.ts');
+      setState('network.appRole', 'guest');
+      setState('network.myId', 'guest-1');
+      setState('network.isOperator', true);
+      setState('network.lastKnownDeviceList', [
+        { id: 'guest-1', label: 'Peer 1', isHost: false, isOp: true, status: 'connected' },
+      ]);
+      const replacement = { ...gatedHostConn } as DataConnection;
+      setState('network.hostConn', replacement);
+      await handleData({ type: MSG.WELCOME, label: 'Peer 1' }, replacement);
+      await handleData(
+        { type: MSG.OPERATOR_GRANT, capabilities: ADMIN_GRANT, silent: true },
+        replacement,
+      );
+      expect(getState('network.isOperator')).toBe(true);
       expect(mocks.showToast).not.toHaveBeenCalled();
     });
 

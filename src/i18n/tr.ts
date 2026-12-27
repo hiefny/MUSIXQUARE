@@ -149,6 +149,7 @@ const tr: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Oynatma kontrolü izni gerekli',
   'player.media_management_required_tip': 'Medya yönetimi izni gerekli',
   'player.not_ready_tip': 'Henüz hazır değil',
+  'player.track_unplayable_tip': 'Bu medya oynatılamıyor',
   'player.volume_locked_tip': 'Yalnızca bu cihazı değiştirmek için ayar senkronizasyonunu kapat',
   'player.playback_control_checking_tip': 'Oynatma kontrolü izni kontrol ediliyor',
   'player.media_management_checking_tip': 'Medya yönetimi izni kontrol ediliyor',
@@ -352,6 +353,7 @@ const tr: Record<I18nKey, string> = {
   'connect.room_password_invalid': '8 haneli bir sayı gir',
   'connect.room_password_disabled': 'Bu odaya katılmak için artık şifre gerekmiyor',
   'connect.room_password_apply_pending': 'Bağlantı geri geldiğinde yeni şifre geçerli olacak',
+  'connect.change_not_saved': 'Oda ayarları değiştiği için hiçbir şey kaydedilmedi',
   'connect.pin_enabled_removed_message':
     'Oda sahibi oda şifresi belirledi. Tekrar katılmak için şifreyi gir.',
   'connect.pin_changed_removed_message':
@@ -410,6 +412,7 @@ const tr: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Hemen başla ve birlikte oynat!',
   'demo.track_list_label': 'Demo medya listesi',
   'demo.host_only_exit': 'Bunu yalnızca oda sahibi yapabilir',
+  'demo.host_only_tip': 'Yalnızca oda sahibi için',
   'demo.host_ended': 'Oda sahibi turu sonlandırdı',
   'demo.external_playback_stopped': 'Tur, mevcut YouTube veya sistem sesi oynatımını durdurdu',
   'setup.how_to_connect': 'Nasıl bağlanılır',
@@ -500,8 +503,7 @@ const tr: Record<I18nKey, string> = {
   'chat.bot_added_tracks': 'BOT {{count}} medya öğesi ekledi',
   'chat.bot_added_and_playing': 'BOT {{count}} medya öğesi ekledi. Oynatma başladı',
   'chat.bot_rate_limited': 'BOT istek sınırına ulaşıldı. {{duration}} sonra tekrar dene',
-  'chat.decode_skip_system_message':
-    'Bazı cihazlar medyayı oynatamadığından sonraki medyaya geçiliyor.',
+  'chat.decode_skip_system_message': 'Bu medya oynatılamıyor, sonraki medyaya geçiliyor.',
   'chat.large_track_playback_system_message':
     'Bu medya çok büyük olduğundan kullanım sırasında gecikmeler yaşanabilir.',
   'chat.large_local_track_system_message':
@@ -512,9 +514,9 @@ const tr: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'Sistem sesi paylaşımı sona erdi. Paylaşım yapan bilgisayarın yeniden hoparlör görevi görmesi için sesini tekrar aç.',
   'chat.remote_upload_limited_system_message':
-    'Dosya yükleme sınırına ulaşıldı\nUzaktaki katılımcılar daha sonra tekrar deneyebilir',
+    'Dosya yükleme sınırına ulaşıldı\nOda sahibi en fazla bir saat bekleyip tekrar deneyince uzaktaki katılımcılar dinleyebilir',
   'chat.remote_storage_quota_system_message':
-    'Uzaktan paylaşım sınırına ulaşıldı.\nYerel dosya paylaşımını kullanmaya devam edebilirsin.',
+    'Uzaktan paylaşım sınırına ulaşıldı.\nOda sahibi en fazla bir saat bekleyip tekrar deneyince uzaktaki katılımcılar dinleyebilir.',
   'chat.remote_upload_failed_system_message':
     'Dosya uzaktan yüklenemedi\nOda sahibi tekrar oynatınca uzaktaki katılımcılar dinleyebilir',
   'chat.remote_file_too_large_system_message': 'Bu dosya 200 MB’tan büyük olduğu için alınamıyor',
@@ -532,6 +534,8 @@ const tr: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Özel · alıcı {{name}}',
   'chat.cmd_target_not_found': 'Katılımcı bulunamadı: {{target}}',
   'chat.cmd_no_permission': 'Bu komutu kullanmak için gerekli iznin yok',
+  'chat.not_applied': 'Az önce gönderdiğin odaya ulaşmadı\nBirazdan tekrar dene',
+  'chat.whisper_not_delivered': 'Karşı tarafın bağlantısı koptu, bu yüzden özel mesaj iletilemedi',
   'chat.cmd_self_refused': 'Bu komutu kendin için kullanamazsın',
   'chat.cmd_kick_protected': 'Oda sahibi ve yöneticiler çıkarılamaz',
   'chat.cmd_kick_protected_pro': 'Oda sahibi ve yöneticiler çıkarılamaz',
@@ -582,8 +586,8 @@ const tr: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'Katılımcıyı odadan çıkar',
   'chat.cmd_d_op': 'Yönetici yap',
   'chat.cmd_d_deop': 'Yöneticiliği kaldır',
-  'chat.cmd_d_mute': 'Cihazı sohbette sustur',
-  'chat.cmd_d_unmute': 'Cihazın sohbetini yeniden etkinleştir',
+  'chat.cmd_d_mute': 'Katılımcıyı sohbette sustur',
+  'chat.cmd_d_unmute': 'Katılımcının sohbetini yeniden etkinleştir',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Sistem tanılama bilgileri',
   'chat.debug_copied':
@@ -640,6 +644,7 @@ const tr: Record<I18nKey, string> = {
   'network.session_full_detail': 'Bu odada oda sahibi dâhil 100 cihaz sınırına ulaşıldı.',
   'network.op_granted': 'Yönetici yetkisi verildi',
   'network.op_revoked': 'Yönetici yetkisi geri alındı',
+  'network.op_ended_by_login': '{{name}} oturum açtı ve artık yönetici yetkisi yok',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube oynatılırken ekran koruyucu kullanılamaz',
@@ -651,7 +656,7 @@ const tr: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} odadan zaten ayrıldı',
   'toast.administrator_already_revoked': 'Yönetici yetkisi zaten geri alınmış',
   'toast.remote_decode_device_wait':
-    'Bir cihaz medyayı çözemedi\nDiğer cihazlarda oynatma devam ediyor',
+    'Bir cihaz medyayı oynatamadı\nDiğer cihazlarda oynatma devam ediyor',
   'toast.added_tracks': '{{count}} medya öğesi eklendi',
   'toast.deleted_tracks': '{{count}} medya öğesi silindi',
   'toast.copied_tracks': '{{count}} medya öğesi kopyalandı',
@@ -708,19 +713,24 @@ const tr: Record<I18nKey, string> = {
   'toast.cant_select_file': 'Dosya seçilemiyor',
   'toast.unsupported_files_excluded': 'Desteklenmeyen {{count}} dosya atlanacak',
   'toast.no_supported_audio_files': 'Eklenebilecek ses dosyası yok',
+  'toast.folders_not_added': 'Klasörler eklenemez\nKlasörün içindeki dosyaları seç',
   'dialog.large_room_file.title': 'Kalabalık odada dosya paylaşımı',
   'dialog.large_room_file.message':
-    'Aynı ağda 8’den fazla katılımcı cihazı var, bu yüzden dosyalar bir internet sunucusu üzerinden gönderilir. Bu daha uzun sürebilir ve 200 MB’tan büyük dosyalar gönderilemez.\n\nDevam etmek istiyor musun?',
+    'Aynı ağda 8’den fazla katılımcı cihazı var, bu yüzden dosyalar bir internet sunucusu üzerinden gönderilir. Bu daha uzun sürebilir.\n\nDevam etmek istiyor musun?',
   'dialog.continue': 'Devam et',
-  'toast.sync_reset': 'Senkronizasyon ofseti sıfırlandı',
+  'toast.sync_reset': 'Manuel senkronizasyon 0 olarak sıfırlandı',
   'toast.stop_sent': 'Durdurma isteği gönderildi',
   'toast.hprecision_sync': 'Ses hazırlanıyor…',
   'toast.file_ready': 'Dosyan hazır!\nOynat düğmesine bas',
   'toast.file_ready_too_large_for_some':
     'Dosyan hazır!\n200 MB’tan büyük olduğu için bazı katılımcılar alamıyor',
+  'toast.many_local_participants':
+    'Aynı ağda 8’den fazla katılımcı cihazı var\nBir sonraki dosyadan itibaren dosyalar onlara daha geç ulaşabilir',
   'toast.sync_not_in_system_audio': 'Sistem sesi paylaşım modunda senkronizasyon kullanılamaz',
   'toast.sync_not_ready': 'Henüz hazır değil\nBirazdan tekrar dene',
   'toast.sync_no_media': 'Senkronize edilecek medya yok\nÖnce oynatılacak bir medya seç',
+  'toast.track_unplayable_here':
+    'Bu cihaz mevcut medyayı oynatamıyor\nTekrar denemek için odaya yeniden gir',
   'toast.host_ad': 'Oda sahibi şu anda reklam izliyor olabilir',
   'toast.yt_sync_start': 'Senkronize ediliyor...',
   'toast.yt_rendezvous_start': 'Oda sahibine göre senkronize ediliyor...',
@@ -733,7 +743,7 @@ const tr: Record<I18nKey, string> = {
   'toast.playlist_ended': 'Çalma listesi sona erdi',
   'toast.connection_closing': 'Bağlantı koptu, ayarlar senkronize edilmedi',
   'toast.host_changed_setting': 'Odanın ses düzeyi veya ses efektleri değiştirildi',
-  'toast.session_mismatch': 'Oda verileri eşleşmiyor\nDosya aktarımı tekrar denenecek',
+  'toast.session_mismatch': 'Dosya aktarımı tekrar denenecek',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Demo medyası sunucudan yükleniyor...',
@@ -743,8 +753,6 @@ const tr: Record<I18nKey, string> = {
   'transfer.file_requesting': 'Dosya talep ediliyor...',
   'transfer.file_sending': 'Dosya gönderiliyor…',
   'transfer.file_wait': 'Dosya bekleniyor...\nBiraz bekle',
-  'transfer.preload_done': 'Önceden yüklenmiş dosya kullanılıyor!',
-  'transfer.preload_waiting': 'Ön yüklemenin tamamlanması bekleniyor...',
   // Remote file sharing (R2-backed transfer)
   'share.remote.uploading': 'Dosya yükleniyor...',
   'share.remote.upload_ready': 'Uzaktan paylaşıma hazır',
@@ -752,35 +760,40 @@ const tr: Record<I18nKey, string> = {
   'share.remote.downloading': 'Uzak dosya indiriliyor...',
   'share.remote.upload_failed': 'Uzaktan paylaşım başarısız oldu: {{msg}}',
   'share.remote.retry_message': 'Uzaktaki katılımcılar bu parçayı duyamıyor. Tekrar denensin mi?',
-  'share.remote.download_failed': 'Uzak dosya indirilemedi: {{msg}}',
   'share.remote.timeout': 'Uzak dosya paylaşım süresi doldu',
   'share.remote.too_large': 'Dosya limiti aşıldı (en fazla 200 MB)',
   'share.remote.network_error': 'Uzaktan paylaşım sırasında ağ hatası oluştu',
+  'share.remote.download_network_error':
+    'Dosya indirilirken ağ hatası oluştu\nTekrar denemek için odaya yeniden gir',
   'share.remote.rate_limited': 'Çok fazla uzaktan paylaşım isteği var\nBirazdan tekrar dene',
-  'share.remote.quota_reached': 'Uzaktan paylaşım depolama sınırına ulaşıldı',
-  'share.remote.auth_failed':
-    'Uzaktan paylaşım yetkilendirmesi başarısız oldu\nWorker ayarlarını kontrol et',
-  'share.remote.expired': 'Uzak dosya bağlantısının süresi doldu\nTekrar paylaş',
+  'share.remote.upload_limited':
+    'Dosya yükleme sınırına ulaşıldı\nEn fazla bir saat bekle, sonra tekrar dene',
+  'share.remote.quota_reached':
+    'Uzaktan paylaşım depolama sınırına ulaşıldı\nEn fazla bir saat bekle, sonra tekrar dene',
+  'share.remote.expired':
+    'Uzak dosya bağlantısının süresi doldu\nTekrar denemek için odaya yeniden gir',
   'share.remote.unavailable':
     'Uzaktan paylaşım şu anda kullanılamıyor\nKısa süre sonra tekrar dene',
-  'transfer.preload_fail': 'Ön yüklemeli oynatma başarısız, yeniden yükleniyor...',
+  'transfer.preload_fail': 'Medya yüklenemedi\nDosya aktarımı tekrar denenecek',
   'transfer.download_finishing': 'İndirme tamamlanıyor...',
   'transfer.preparing_next': 'Sonraki medya hazırlanıyor...',
-  'transfer.preparation_delayed': 'Hazırlık gecikiyor...\nOda sahibinden kurtarma talep ediliyor',
+  'transfer.preparation_delayed': 'Hazırlık gecikiyor...\nDosya oda sahibinden tekrar isteniyor',
   'transfer.receiving': 'Alınıyor...',
-  'transfer.check_conn_type': 'Bağlantı türü kontrol ediliyor...',
+  'transfer.check_conn_type': 'Bağlantı kontrol ediliyor...',
   'transfer.preload_pending': 'Ön yükleme bekleniyor: {{name}}',
-  'transfer.waiting_recovery': 'Kurtarma bekleniyor: {{name}}',
   'transfer.preparing_name': 'Hazırlanıyor: {{name}}',
-  'transfer.recovery_failed': 'Dosya kurtarılamadı\nTekrar dene',
+  'transfer.recovery_failed': 'Dosya indirilemedi\nTekrar denemek için odaya yeniden gir',
+  'transfer.source_unreadable': 'Katılımcılara gönderilecek dosya okunamıyor\nMedyayı tekrar ekle',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required':
     'HTTPS gereklidir: Bu özellik yalnızca güvenli bağlantı üzerinden çalışır',
   'error.browser_update': 'Tarayıcını güncel bir sürüme yükselt.',
   'error.load_failed': 'Yüklenemedi: {{msg}}',
-  'error.audio_decode_fail': 'Ses kod çözme hatası!',
-  'error.audio_memory': 'Ses belleğe yükleniyor...',
+  'error.track_unplayable': 'Bu medya oynatılamıyor',
+  'error.long_file_format':
+    'Bu cihaz bu biçimdeki uzun dosyaları oynatamıyor\nMP3, FLAC, WAV ve AAC dosyaları oynatılabilir',
+  'error.audio_decode_fail': 'Medya oynatılamadı',
   'error.all_tracks_failed': 'Çalma listesinde oynatılabilecek medya bulunmuyor',
   'error.audio_engine_prepare': 'Ses sistemi hazırlanamadı',
   'error.session_create_fail': 'Oda oluşturulamadı',
@@ -815,6 +828,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Yerel dosyalar ekle',
   'dialog.file_drop.message': '{{count}} dosya eklensin mi?',
   'dialog.file_drop.unsupported_notice': 'Desteklenmeyen {{count}} dosya eklenmeyecek.',
+  'dialog.file_drop.folder_notice': 'Klasörler eklenmeyecek.',
   'dialog.return_home_title': 'Odadan ayrıl',
   'dialog.return_home_msg': 'Başlangıç ekranına dönmek istiyor musun?',
   'dialog.return_home_detail': 'Bağlantın kesilecek.',
@@ -858,6 +872,10 @@ const tr: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'Yenileme gerekli',
   'dialog.feature_refresh_msg':
     'MUSIXQUARE güncellendi.\nNormal şekilde kullanmaya devam etmek için sayfayı yenile.',
+  'dialog.feature_refresh_offline_msg':
+    'Ağ bağlantısı sorunu yaşanıyor.\nİnternet bağlantını kontrol et.',
+  'dialog.feature_refresh_room_host_note': 'Sayfayı yenilersen odayı yeniden açman gerekir.',
+  'dialog.feature_refresh_room_guest_note': 'Sayfayı yenilersen odaya yeniden katılman gerekir.',
   'dialog.reconnect_ask': 'Yeniden bağlanmayı denemek istiyor musun?',
   'dialog.host_lost_msg': 'Oda sahibi odadan ayrıldı veya internet bağlantısı koptu.',
   'dialog.last_message_unconfirmed': 'Son mesajın iletilmemiş olabilir',
@@ -902,27 +920,29 @@ const tr: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'Bu bağlantı, takma adı zaten ayarlanmış bir MUSIXQUARE hesabına bağlıdır. Bu bağlantı için belirtilen Google hesabını seç.',
   'pro.claim_choose_account_button': 'Başka hesap seç',
-  'pro.claim_account_conflict_title': 'Bu hesap odayı kullanamaz',
-  'pro.claim_account_conflict_message':
-    'Bu oda başka bir hesaba bağlı. Değiştirmen gerekiyorsa yöneticiden sahipliği aktarmasını iste.',
   'pro.claim_account_capacity_title': 'Bu hesaba başka bir oda bağlanamıyor',
   'pro.claim_account_capacity_message':
-    'Bu hesap, bağlı oda sınırına ulaştı. Hesaptan bağlı bir odayı kaldırıp yeni bir PRO bağlantısı iste.',
+    'Her hesaba yalnızca bir PRO odası bağlanabilir. Bu bağlantıyı PRO odası olmayan başka bir hesapla yeniden aç.',
+  'pro.claim_account_capacity_contact_message':
+    'Her hesaba yalnızca bir PRO odası bağlanabilir. Yardıma ihtiyacın varsa contact@musixquare.com adresine yaz.',
   'pro.claim_failed_title': 'İstek tamamlanamadı',
   'pro.claim_failed_message':
-    'Güvenlik için istek otomatik olarak tekrarlanmadı. Oda yöneticisinden yeni bir bağlantı iste.',
+    'Güvenlik için istek otomatik olarak tekrarlanmadı. Yeni bir bağlantıya ihtiyacın varsa contact@musixquare.com adresine yaz.',
   'pro.new_link_message':
-    'Bağlantının süresi dolmuş veya bağlantı daha önce kullanılmış. Gerekirse yöneticiden yeni bir bağlantı iste.',
+    'Bağlantının süresi dolmuş veya bağlantı daha önce kullanılmış. Yeni bir bağlantıya ihtiyacın varsa contact@musixquare.com adresine yaz.',
   'pro.not_ready_title': 'Bu PRO odası henüz hazır değil',
   'pro.not_ready_message': 'Önce oda sahibinin etkinleştirmesi gerekiyor.',
   'pro.suspended_title': 'Bu PRO odası şu anda kullanılamıyor',
-  'pro.suspended_message': 'Oda sahibinden yardım iste.',
+  'pro.suspended_message':
+    'Oda sahibinden yardım iste. Odanın sahibi sensen contact@musixquare.com adresine yaz.',
   'pro.loading': 'PRO odası yükleniyor...',
   'pro.reconnecting': 'Yeniden bağlanılıyor...',
   'pro.connecting_server': 'Sunucuya bağlanılıyor...',
   'pro.pin_title': 'Oda şifresi',
   'pro.pin_message': 'Bu PRO odasının 8 haneli şifresini gir.',
   'pro.pin_retry_message': 'Şifre yanlış',
+  'pro.pin_owner_login': 'Oda sahibi olarak oturum aç',
+  'pro.pin_owner_login_other_account': 'Bu hesapla şifre olmadan katılamazsın',
   'pro.pin_change_title': 'Oda şifresini değiştir',
   'pro.pin_change_message': '8 haneli yeni bir şifre belirle.',
   'pro.pin_changed': 'Oda şifresi değiştirildi',
@@ -934,19 +954,25 @@ const tr: Record<I18nKey, string> = {
     'Yalnızca yeniden katılan veya ilk kez katılan cihazların şifreyi girmesi gerekir.',
   'pro.pin_members_reenter': 'Herkes yeniden katılsın',
   'pro.pin_members_reenter_detail':
-    'Herkesin yeniden katılması gerekir. Tanımadığın kişileri tek seferde çıkarmak için önerilir.',
+    'Diğer cihazların dahil herkesin yeniden katılması gerekir. Tanımadığın kişileri tek seferde çıkarmak için önerilir.',
   'pro.pin_enabled_removed_title': 'Odaya şifre belirlendi',
   'pro.pin_enabled_removed_message':
     'Oda sahibi bu oda için bir şifre belirledi. Yeniden katılmak için şifreyi gir.',
   'pro.pin_changed_removed_title': 'Oda şifresi değişti',
   'pro.pin_changed_removed_message':
     'Oda sahibi oda şifresini değiştirdi. Yeniden katılmak için yeni şifreyi gir.',
+  'pro.pin_owner_removed_message':
+    'Başka bir cihazından yeni bir oda şifresi belirlendi, bu yüzden bu cihaz da odadan çıktı. Oda sahibi olarak şifre olmadan yeniden katılabilirsin.',
   'pro.removed_title': 'Odadan çıkarıldın',
   'pro.removed_message': 'Oda sahibi veya bir yönetici seni bu odadan çıkardı.',
   'pro.device_removed_message':
     'Hesabınla oturum açmış başka bir cihaz, bu cihazın odayla bağlantısını kesti.',
   'pro.owner_only': 'Bunu yalnızca oda sahibi yapabilir',
+  'pro.transfer_done_title': 'Artık bu odanın sahibisin',
+  'pro.transfer_done_message':
+    'Oda şifresi kapalı, bu yüzden davet kodunu bilen herkes katılabilir. Gerekirse Bağlan sekmesinden oda şifresi belirle.',
   'pro.connect_failed': 'PRO odasına bağlanılamadı',
+  'pro.maintenance_notice': 'Hizmet şu anda bakımda',
   'pro.track_load_failed': 'Medya yüklenemedi',
   'pro.room_full': 'Bu PRO odası dolu',
   'pro.room_full_detail':
@@ -954,26 +980,27 @@ const tr: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Çok fazla katılma denemesi yapıldı\n{{count}} dakika sonra tekrar dene',
   'pro.join_rate_limited_later': 'Çok fazla katılma denemesi yapıldı\nBiraz sonra tekrar dene',
   'pro.active_tab_title': 'Önceki bir bağlantı hâlâ mevcut',
-  'pro.active_tab_message': 'Burada devam edersen önceki bağlantı sonlandırılır.',
+  'pro.active_tab_message':
+    'Burada devam edersen önceki bağlantı sonlandırılır. Oradaki yüklemeler ve sistem sesi paylaşımı da sona erer.',
   'pro.active_tab_replaced': 'Bu PRO odası başka bir sekmede zaten açık',
   'pro.use_this_tab': 'Buradan devam',
   'pro.upload.retry_unavailable': 'Yükleme artık tamamlanamaz. Yeni bir yükleme başlat.',
   'pro.upload.failed_retryable': 'Yükleme tamamlanamadı. Lütfen tekrar dene.',
+  'pro.upload.maintenance': 'Hizmet şu anda bakımda. Biraz sonra tekrar dene.',
   'pro.upload.empty_file': 'Boş dosya yüklenemez.',
   'pro.upload.file_too_large': 'Dosya başına 200 MB sınırı aşıldı.',
   'pro.upload.quota_exceeded':
-    'Bu PRO odasında yeterli alan yok. Birkaç medya öğesini sil, sonra yüklemeyi tekrarla.',
-  'pro.upload.playlist_full':
-    'Çalma listesi dolu. Birkaç medya öğesini sil, sonra yüklemeyi tekrarla.',
-  'pro.upload.room_capacity': 'Bu PRO odasına daha fazla medya öğesi eklenemiyor.',
+    'Bu PRO odasında yeterli alan yok. Birkaç medya öğesini sil, sonra tekrar dene.',
+  'pro.upload.playlist_full': 'Çalma listesi dolu. Birkaç medya öğesini sil, sonra tekrar dene.',
+  'pro.upload.room_capacity':
+    'Bu PRO odasına daha fazla medya öğesi eklenemiyor. Birkaç medya öğesini sil, sonra tekrar dene.',
   'pro.upload.room_state_limit':
-    'Bu PRO odası şu anda daha fazla değişiklik kabul edemiyor. Biraz sonra yeni bir yükleme başlat.',
+    'Bu PRO odası şu anda daha fazla değişiklik kabul edemiyor. Biraz sonra tekrar dene.',
   'pro.upload.pending_limit':
     'Bu PRO odasında tamamlanmamış çok fazla yükleme var. Biraz sonra tekrar dene.',
   'pro.upload.playlist_switched':
     'Yükleme bitmeden önce başka bir çalma listesi etkin oldu. Yeni bir yükleme başlat.',
   'pro.upload.permission_required': 'Medya yönetimi izni gerekli.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Yükleme tamamlanıyor {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Medya öğeleri yükleniyor {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Bazı medya öğeleri yüklenemedi',
@@ -1030,6 +1057,7 @@ const tr: Record<I18nKey, string> = {
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Sistem sesi',
   'system_audio.button_preparing': 'Paylaşım hazırlanıyor...',
+  'system_audio.host_tab_only_tip': 'Yalnızca odayı doğrudan açan sekmeden',
   'system_audio.sharing': 'Sistem sesi paylaşılıyor',
   'system_audio.receiving': 'Sistem sesi alınıyor',
   'system_audio.owner_active': '{{name}} sistem sesini paylaşıyor',
@@ -1049,6 +1077,7 @@ const tr: Record<I18nKey, string> = {
   'system_audio.started':
     'Sistem sesinde hafif gecikme yaşanabilir\nBu bilgisayarın sesini olabildiğince kıs',
   'system_audio.stopped': 'Sistem sesi paylaşımı sona erdi\nÇalma listesinden devam ediliyor',
+  'system_audio.ended': 'Sistem sesi paylaşımı sona erdi',
   'system_audio.host_channel_locked': 'Sistem sesi paylaşımı sırasında roller değiştirilemez',
   'system_audio.effects_guest_only':
     'Sistem sesi paylaşımı aktif\nSes efektleri yalnızca katılımcı cihazlarına uygulanır',
@@ -1060,6 +1089,8 @@ const tr: Record<I18nKey, string> = {
     'Yalnızca Chromium tabanlı bir tarayıcı kullanan bilgisayarlarda kullanılabilir',
   'system_audio.receive_failed':
     'Sistem sesi alınamadı\nOda sahibinden paylaşıma yeniden başlamasını iste',
+  'system_audio.listener_unreached':
+    'Bazı cihazlar sistem sesini almıyor\nPaylaşımı durdurup yeniden başlat',
   'system_audio.remote_receive_limit':
     'Sistem sesi alımı 2 saat sonra otomatik olarak sonlandırıldı\nDinlemeye devam etmek için odaya yeniden gir',
   'system_audio.device_limit': 'Sistem sesi en fazla {{count}} cihazı destekler\nBu cihaz dahildir',
@@ -1067,6 +1098,12 @@ const tr: Record<I18nKey, string> = {
     'Sistem sesi paylaşımı durduruldu\n{{count}} cihazdan fazlası bağlı',
   'system_audio.duration_limit_stopped':
     'Sistem sesi paylaşımı 2 saat sonra\notomatik olarak sona erdi',
+  'system_audio.duration_limit_soon':
+    'Sistem sesi paylaşımı 5 dakika sonra\notomatik olarak sona erecek',
+  'system_audio.connection_lost_stopped':
+    'Bağlantı koptuğu için sistem sesi paylaşımı sona erdi\nDevam etmek için paylaşımı yeniden başlat',
+  'system_audio.owner_only_stopped':
+    'Sistem sesi paylaşımı sona erdi\nBunu yalnızca oda sahibi paylaşabilir',
 
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Hizmet notları',

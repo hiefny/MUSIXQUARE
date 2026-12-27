@@ -179,6 +179,7 @@ describe('joinSession reconnect racing', () => {
       chatFrozen: true,
       slowmodeSeconds: 7,
       filterEnabled: true,
+      settingsEdits: true,
     });
     conn.fire('data', {
       type: MSG.FILE_CHUNK,
@@ -201,6 +202,7 @@ describe('joinSession reconnect racing', () => {
     expect(getState('network.chatFrozen')).toBe(true);
     expect(getState('network.slowmodeSeconds')).toBe(7);
     expect(getState('network.filterEnabled')).toBe(true);
+    expect(getState('network.hostTakesSettingsEdits')).toBe(true);
     expect(conn.close).toHaveBeenCalledOnce();
     expect(getState('network.hostConn')).toBeNull();
     expect(getState('network.isConnecting')).toBe(false);

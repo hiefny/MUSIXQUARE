@@ -9,6 +9,7 @@ import {
   recordLargeAudioReaderRestart,
   recordLargeAudioSupplyGap,
 } from './diagnostics.ts';
+import { isDecoderWorkerLostError } from './worker-call.ts';
 
 /** Timestamp is relative to the same audible start used by the complete-PCM engine. */
 export interface PcmChunk {
@@ -65,11 +66,15 @@ export class BoundedPlayback implements LargeAudioPlayback {
   private released = false;
   private readonly releaseDiagnosticResource = beginLargeAudioResource('playbacks');
   private scheduledThrough: number;
+  /** Nothing before this position is still to be scheduled. */
+  private audibleFrom: number;
+  private replacedLostWorker = false;
   private supplyGapActive = false;
   private lastGapWarningAt = -Infinity;
 
   constructor(private readonly options: BoundedPlaybackOptions) {
     this.scheduledThrough = options.when;
+    this.audibleFrom = options.offset;
     this.nextChunk = options.firstChunk;
     options.firstChunk = null;
     this.iterator = options.iterator;
@@ -159,7 +164,7 @@ export class BoundedPlayback implements LargeAudioPlayback {
       throw new Error('Invalid or oversized bounded audio chunk');
     }
     recordLargeAudioPcm(bytes);
-    const audibleStart = Math.max(offset, chunk.timestamp);
+    const audibleStart = Math.max(this.audibleFrom, chunk.timestamp);
     const audibleEnd = Math.min(duration, chunk.timestamp + chunkDuration);
     const endsAt = when + audibleEnd - offset;
     const targetWhen = when + audibleStart - offset;
@@ -232,7 +237,7 @@ export class BoundedPlayback implements LargeAudioPlayback {
   }
 
   private skipStaleWindow(): void {
-    const { context, offset, when, duration, reopenReader } = this.options;
+    const { context, offset, when, reopenReader } = this.options;
     if (!reopenReader || !this.nextChunk) return;
     const position = offset + Math.max(0, context.currentTime - when);
     const bufferedEnd = this.nextChunk.timestamp + pcmChunkDuration(this.nextChunk);
@@ -252,17 +257,37 @@ export class BoundedPlayback implements LargeAudioPlayback {
       }
       this.nodes.delete(node);
     }
+    this.restartReader(position, reopenReader);
+  }
+
+  private restartReader(position: number, reopenReader: (position: number) => PcmIterator): void {
     this.readGeneration++;
     recordLargeAudioReaderRestart();
     this.closeIterator();
     this.reading = false;
     this.nextChunk = null;
-    if (position >= duration) {
+    if (position >= this.options.duration) {
       this.finishedReading = true;
     } else {
       this.finishedReading = false;
       this.iterator = reopenReader(position);
     }
+  }
+
+  /**
+   * Go on after the scheduled audio with a new decoder, once per playback: a
+   * file that really stops the decoder must still fail.
+   */
+  private replaceLostWorker(error: unknown): boolean {
+    const { context, offset, when, reopenReader } = this.options;
+    if (!reopenReader || this.replacedLostWorker || !isDecoderWorkerLostError(error)) return false;
+    this.replacedLostWorker = true;
+    log.warn('[LargeAudio] Decoder worker lost. Continuing with a new one', error);
+    this.audibleFrom =
+      offset + Math.max(0, Math.max(context.currentTime, this.scheduledThrough) - when);
+    this.restartReader(this.audibleFrom, reopenReader);
+    this.pump();
+    return true;
   }
 
   private observeOutputSupply(): void {
@@ -323,6 +348,7 @@ export class BoundedPlayback implements LargeAudioPlayback {
             recordLargeAudioRead(performance.now() - readStartedAt);
             if (generation !== this.readGeneration) return;
             this.reading = false;
+            if (this.stopped || this.replaceLostWorker(error)) return;
             this.fail(error);
           },
         );

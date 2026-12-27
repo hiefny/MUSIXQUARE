@@ -2334,6 +2334,21 @@ describe('initSettings effect slider fill sync', () => {
     expect(off.getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('returns a narrowed stereo width to normal with Off', () => {
+    initEffectsHandlers();
+    installEffectSettingsDom();
+    setState('audio.stereoWidth', 0.5);
+    initSettings();
+    const off = document.querySelector<HTMLButtonElement>('[data-virtual-effect="off"]')!;
+    expect(off.getAttribute('aria-pressed')).toBe('false');
+
+    off.click();
+
+    expect(getState('audio.stereoWidth')).toBe(1);
+    expect(off.getAttribute('aria-pressed')).toBe('true');
+    expect(showToast).toHaveBeenLastCalledWith(t('toast.virtual_effects_off'));
+  });
+
   it('uses the two-line routing notice when a system-audio host turns every effect off', () => {
     installEffectSettingsDom();
     setState('playback.mode', 'system-audio');
@@ -2435,6 +2450,19 @@ describe('initSettings effect slider fill sync', () => {
       // An interrupted demo restores its snapshot directly into the state store.
       setState('audio.exciter', false);
       setState('audio.stereoWidth', 1);
+      expectControls(['off']);
+
+      // A connected service can narrow the sound, which no button does. Off
+      // would then be wrong, also when the room's settings are projected.
+      setStereoWidth(0);
+      expectControls([]);
+      bus.emit('ui:sync-surround', false);
+      bus.emit('ui:sync-vbass', false);
+      expectControls([]);
+      setVirtualBass(60);
+      expectControls(['bass']);
+      setVirtualBass(0);
+      setStereoWidth(100);
       expectControls(['off']);
       expect(command).not.toHaveBeenCalled();
       expect(showToast).not.toHaveBeenCalled();

@@ -37,11 +37,36 @@ describe('public history page contract', () => {
     expect(historySource).not.toMatch(/[—–]/u);
   });
 
+  it('lists the dates beside the title as plain text without a surface', () => {
+    const list = historyDocument.querySelector('.hero > dl.history-hero-index');
+    const lineRules = [
+      ...historyStyles.matchAll(/([^{}]*\.history-hero-(?:index|line)[^{}]*)\{([^{}]*)\}/gu),
+    ];
+
+    expect(
+      [...(list?.children ?? [])].map((line) => [
+        line.className,
+        ...[...line.children].map((part) => `${part.localName}: ${part.textContent?.trim()}`),
+      ]),
+    ).toEqual([
+      ['history-hero-line', 'dt: Aug 2025', 'dd: First Web Audio prototype'],
+      ['history-hero-line', 'dt: Jan 2026', 'dd: First repository commit'],
+      ['history-hero-line', 'dt: May 2026', 'dd: Public launch'],
+      ['history-hero-line', 'dt: Today', 'dd: Production service'],
+    ]);
+    expect(lineRules.length).toBeGreaterThan(0);
+    for (const [, selector, declarations] of lineRules) {
+      expect(declarations, selector).not.toMatch(
+        /(?:^|[;\s])(?:background|border|box-shadow|padding|min-height|cursor)[\w-]*\s*:/u,
+      );
+    }
+    expect(historySource).not.toContain('history-stat');
+    expect(historyStyles).not.toContain('history-stat');
+  });
+
   it('uses one plain introduction followed by one consistent vertical log', () => {
     const sections = [...historyDocument.querySelectorAll<HTMLElement>('main > .page > .section')];
-    const surfaceRule = historyStyles.match(
-      /\.editorial-history\s+:is\(([\s\S]*?)\)\s*\{([\s\S]*?)\}/u,
-    );
+    const surfaceRule = historyStyles.match(/\.editorial-history\s+\.log li\s*\{([^}]*)\}/u);
 
     expect(sections).toHaveLength(6);
     expect(sections.every((section) => section.querySelector(':scope > .section-copy'))).toBe(true);
@@ -52,11 +77,10 @@ describe('public history page contract', () => {
       ),
     ).toBeNull();
     expect(surfaceRule).toBeTruthy();
-    expect(surfaceRule?.[1]).toContain('.history-stat-card');
-    expect(surfaceRule?.[1]).toContain('.log li');
-    expect(surfaceRule?.[2]).toMatch(/border:\s*0;/u);
-    expect(surfaceRule?.[2]).toMatch(/border-radius:\s*var\(--radius-m\);/u);
-    expect(surfaceRule?.[2]).toMatch(/box-shadow:\s*none;/u);
+    expect(surfaceRule?.[1]).toMatch(/border:\s*0;/u);
+    expect(surfaceRule?.[1]).toMatch(/border-radius:\s*var\(--radius-m\);/u);
+    expect(surfaceRule?.[1]).toMatch(/background:\s*var\(--surface-1\);/u);
+    expect(surfaceRule?.[1]).toMatch(/box-shadow:\s*none;/u);
     expect(historyStyles).not.toMatch(/translateY\(-2px\)/u);
   });
 
@@ -93,7 +117,7 @@ describe('public history page contract', () => {
       'MUSIXQUARE development history from the first Web Audio prototype in August 2025 to its May 2026 launch and current architecture.',
     );
     expect(
-      [...historyDocument.querySelectorAll('.history-stat-value')].map((node) =>
+      [...historyDocument.querySelectorAll('.history-hero-line dt')].map((node) =>
         node.textContent?.trim(),
       ),
     ).toEqual(['Aug 2025', 'Jan 2026', 'May 2026', 'Today']);

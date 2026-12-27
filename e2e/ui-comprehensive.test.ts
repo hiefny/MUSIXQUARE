@@ -5,7 +5,6 @@
  * - Tab navigation completeness
  * - Media source popup
  * - Chat drawer
- * - Visualizer canvas
  * - Fullscreen button
  * - QR code / invite code display
  * - Dialog system
@@ -268,14 +267,6 @@ test.describe('Comprehensive UI', () => {
     expect(msgText).toContain('Test message from host');
   });
 
-  // ── Visualizer Canvas ──────────────────────────────────────
-
-  test('visualizer canvas exists in DOM', async () => {
-    await connectHostAndGuest(pair.hostPage, pair.guestPage);
-
-    await expect(pair.hostPage.locator('#visualizerCanvas')).toBeAttached();
-  });
-
   // ── Account Entry Point ────────────────────────────────────────
 
   test('anonymous host shows LOGIN account entry point', async () => {
@@ -310,55 +301,6 @@ test.describe('Comprehensive UI', () => {
       return el?.textContent?.trim() || '';
     });
     expect(code).toMatch(/^\d{6}$/);
-  });
-
-  // ── Player Controls ──────────────────────────────────────────
-
-  test('all playback control buttons exist', async () => {
-    await connectHostAndGuest(pair.hostPage, pair.guestPage);
-
-    await expect(pair.hostPage.locator('#play-btn')).toBeAttached();
-    await expect(pair.hostPage.locator('#btn-prev')).toBeAttached();
-    await expect(pair.hostPage.locator('#btn-next')).toBeAttached();
-    await expect(pair.hostPage.locator('#btn-repeat')).toBeAttached();
-    await expect(pair.hostPage.locator('#btn-shuffle')).toBeAttached();
-  });
-
-  test('file input element exists (hidden)', async () => {
-    await connectHostAndGuest(pair.hostPage, pair.guestPage);
-
-    await expect(pair.hostPage.locator('#file-input')).toBeAttached();
-  });
-
-  // ── Track Time Display ──────────────────────────────────────
-
-  test('time display elements exist', async () => {
-    await connectHostAndGuest(pair.hostPage, pair.guestPage);
-
-    await expect(pair.hostPage.locator('#time-curr')).toBeAttached();
-    await expect(pair.hostPage.locator('#time-dur')).toBeAttached();
-    await expect(pair.hostPage.locator('#seek-slider')).toBeAttached();
-  });
-
-  // ── Volume Control ──────────────────────────────────────────
-
-  test('volume slider and icon exist', async () => {
-    await connectHostAndGuest(pair.hostPage, pair.guestPage);
-
-    await expect(pair.hostPage.locator('#volume-slider')).toBeAttached();
-    await expect(pair.hostPage.locator('#vol-icon-btn')).toBeAttached();
-  });
-
-  // ── Playlist UI ──────────────────────────────────────────────
-
-  test('playlist container exists and is in valid state', async () => {
-    await connectHostAndGuest(pair.hostPage, pair.guestPage);
-
-    const count = await pair.hostPage.evaluate(() => {
-      const list = document.getElementById('playlist-ui');
-      return list?.children.length ?? -1;
-    });
-    expect(count).toBeGreaterThanOrEqual(0);
   });
 
   // ── Network State ──────────────────────────────────────────

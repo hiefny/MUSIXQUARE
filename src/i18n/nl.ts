@@ -153,6 +153,7 @@ const nl: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Toestemming voor afspeelbediening vereist',
   'player.media_management_required_tip': 'Toestemming voor mediabeheer vereist',
   'player.not_ready_tip': 'Nog niet klaar',
+  'player.track_unplayable_tip': 'Deze track kan niet worden afgespeeld',
   'player.volume_locked_tip':
     'Zet instellingensynchronisatie uit om alleen dit apparaat te wijzigen',
   'player.playback_control_checking_tip': 'Toestemming voor afspeelbediening wordt gecontroleerd',
@@ -361,6 +362,7 @@ const nl: Record<I18nKey, string> = {
   'connect.room_password_disabled': 'Deelnemers hebben geen wachtwoord meer nodig',
   'connect.room_password_apply_pending':
     'Het nieuwe wachtwoord gaat in zodra de verbinding hersteld is',
+  'connect.change_not_saved': 'De kamerinstellingen zijn gewijzigd, dus er is niets opgeslagen',
   'connect.pin_enabled_removed_message':
     'De host heeft een kamerwachtwoord ingesteld. Voer het in om weer deel te nemen.',
   'connect.pin_changed_removed_message':
@@ -422,6 +424,7 @@ const nl: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Ga terug naar de app en speel samen muziek af.',
   'demo.track_list_label': 'Demotracklijst',
   'demo.host_only_exit': 'Alleen de host kan hierop drukken',
+  'demo.host_only_tip': 'Alleen voor de host',
   'demo.host_ended': 'De host heeft de rondleiding beëindigd',
   'demo.external_playback_stopped':
     'De rondleiding heeft de huidige YouTube- of systeemaudioweergave gestopt',
@@ -516,7 +519,8 @@ const nl: Record<I18nKey, string> = {
   'chat.bot_added_and_playing': 'Door BOT toegevoegde tracks: {{count}}. Afspelen gestart',
   'chat.bot_rate_limited':
     'Limiet voor BOT-verzoeken bereikt. Probeer het over {{duration}} opnieuw',
-  'chat.decode_skip_system_message': 'Track overgeslagen: niet ondersteund op sommige apparaten.',
+  'chat.decode_skip_system_message':
+    'Deze track kan niet worden afgespeeld. We gaan naar de volgende track.',
   'chat.large_track_playback_system_message':
     'Deze track is erg groot, waardoor er tijdens het gebruik vertragingen kunnen optreden.',
   'chat.large_local_track_system_message':
@@ -528,9 +532,9 @@ const nl: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'Het delen van systeemaudio is gestopt. Zet het volume van de computer die deelde weer hoger zodat die opnieuw als luidspreker kan dienen.',
   'chat.remote_upload_limited_system_message':
-    'Uploadlimiet voor bestanden bereikt\nDeelnemers op afstand moeten het later opnieuw proberen',
+    'Uploadlimiet voor bestanden bereikt\nDeelnemers op afstand kunnen luisteren zodra de host maximaal een uur heeft gewacht en het opnieuw probeert',
   'chat.remote_storage_quota_system_message':
-    'Limiet voor delen op afstand bereikt.\nLokaal delen van bestanden blijft beschikbaar.',
+    'Limiet voor delen op afstand bereikt.\nDeelnemers op afstand kunnen luisteren zodra de host maximaal een uur heeft gewacht en het opnieuw probeert.',
   'chat.remote_upload_failed_system_message':
     'Upload van een bestand op afstand mislukt\nDeelnemers op afstand kunnen luisteren zodra de host het opnieuw afspeelt',
   'chat.remote_file_too_large_system_message':
@@ -551,6 +555,10 @@ const nl: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Privé aan {{name}}',
   'chat.cmd_target_not_found': 'Deelnemer niet gevonden: {{target}}',
   'chat.cmd_no_permission': 'Je hebt geen toestemming',
+  'chat.not_applied':
+    'Wat je net hebt verstuurd, is niet in de kamer aangekomen\nProbeer het zo opnieuw',
+  'chat.whisper_not_delivered':
+    'De verbinding van de ander is verbroken, dus het privébericht is niet bezorgd',
   'chat.cmd_self_refused': 'Je kunt deze opdracht niet op jezelf gebruiken',
   'chat.cmd_kick_protected': 'De host en beheerders kunnen niet worden verwijderd',
   'chat.cmd_kick_protected_pro': 'De kamereigenaar en beheerders kunnen niet worden verwijderd',
@@ -599,8 +607,8 @@ const nl: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'Deelnemer verwijderen',
   'chat.cmd_d_op': 'Beheerder maken',
   'chat.cmd_d_deop': 'Beheerdersrechten intrekken',
-  'chat.cmd_d_mute': 'Chat van apparaat beperken',
-  'chat.cmd_d_unmute': 'Chat van apparaat vrijgeven',
+  'chat.cmd_d_mute': 'Chat van deelnemer beperken',
+  'chat.cmd_d_unmute': 'Chat van deelnemer vrijgeven',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Systeemdebug-info',
   'chat.debug_copied':
@@ -676,6 +684,7 @@ const nl: Record<I18nKey, string> = {
     'Deze kamer heeft al het maximum van 100 verbonden apparaten, inclusief de host.',
   'network.op_granted': 'Beheerdersrechten toegekend',
   'network.op_revoked': 'Beheerdersrechten ingetrokken',
+  'network.op_ended_by_login': '{{name}} heeft ingelogd en heeft geen beheerdersrechten meer',
 
   // Toast
   'toast.screensaver_youtube':
@@ -688,7 +697,7 @@ const nl: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} heeft de kamer al verlaten',
   'toast.administrator_already_revoked': 'Beheerdersrechten zijn al ingetrokken',
   'toast.remote_decode_device_wait':
-    'Een apparaat kon deze track niet decoderen\nAfspelen gaat door voor de anderen',
+    'Een apparaat kon deze track niet afspelen\nAfspelen gaat door voor de anderen',
   'toast.added_tracks': '{{count}} tracks toegevoegd',
   'toast.deleted_tracks': '{{count}} tracks verwijderd',
   'toast.copied_tracks': '{{count}} tracks gekopieerd',
@@ -751,16 +760,21 @@ const nl: Record<I18nKey, string> = {
   'toast.cant_select_file': 'Kan geen bestand kiezen',
   'toast.unsupported_files_excluded': 'Niet-ondersteunde bestanden overgeslagen: {{count}}',
   'toast.no_supported_audio_files': 'Geen ondersteunde audiobestanden gevonden',
-  'toast.sync_reset': 'Synchronisatiecorrectie teruggezet',
+  'toast.folders_not_added': 'Mappen kunnen niet worden toegevoegd\nKies de bestanden in de map',
+  'toast.sync_reset': 'Handmatige synchronisatie teruggezet op 0',
   'toast.stop_sent': 'Stopverzoek verzonden',
   'toast.hprecision_sync': 'Audio voorbereiden…',
   'toast.file_ready': 'Je bestand is klaar!\nDruk op Afspelen',
   'toast.file_ready_too_large_for_some':
     'Je bestand is klaar!\nSommige deelnemers kunnen het niet ontvangen: het is groter dan 200 MB',
+  'toast.many_local_participants':
+    'Er zijn meer dan 8 apparaten van deelnemers op hetzelfde netwerk\nVanaf het volgende bestand kan het langer duren voordat ze het ontvangen',
   'toast.sync_not_in_system_audio':
     'Synchronisatie is niet beschikbaar tijdens het delen van systeemaudio',
   'toast.sync_not_ready': 'Nog niet klaar\nProbeer het zo opnieuw',
   'toast.sync_no_media': 'Er is niets om te synchroniseren\nKies eerst iets om af te spelen',
+  'toast.track_unplayable_here':
+    'Dit apparaat kan de huidige track niet afspelen\nNeem opnieuw deel aan de kamer om het nog eens te proberen',
   'toast.host_ad': 'De host lijkt een advertentie te bekijken',
   'toast.yt_sync_start': 'Synchroniseren...',
   'toast.yt_rendezvous_start': 'Afstemmen op de host...',
@@ -774,8 +788,7 @@ const nl: Record<I18nKey, string> = {
   'toast.playlist_ended': 'Het laatste item is afgelopen',
   'toast.connection_closing': 'Verbinding verloren, instelling niet gesynchroniseerd',
   'toast.host_changed_setting': 'Het volume of de audio-effecten van de kamer zijn gewijzigd',
-  'toast.session_mismatch':
-    'De kamer komt niet overeen\nDe bestandsoverdracht wordt opnieuw geprobeerd',
+  'toast.session_mismatch': 'De bestandsoverdracht wordt opnieuw geprobeerd',
 
   // Transfer and remote sharing
   'transfer.demo_loading': 'Demotrack laden vanaf server...',
@@ -785,8 +798,6 @@ const nl: Record<I18nKey, string> = {
   'transfer.file_requesting': 'Bestand aanvragen...',
   'transfer.file_sending': 'Bestand versturen…',
   'transfer.file_wait': 'Wachten op bestand...\nEven geduld',
-  'transfer.preload_done': 'Vooraf geladen bestand wordt gebruikt!',
-  'transfer.preload_waiting': 'Wachten tot vooraf laden klaar is...',
   'share.remote.uploading': 'Bestand uploaden...',
   'share.remote.upload_ready': 'Delen op afstand is klaar',
   'share.remote.waiting': 'Wachten op gedeeld bestand...',
@@ -794,33 +805,42 @@ const nl: Record<I18nKey, string> = {
   'share.remote.upload_failed': 'Delen op afstand mislukt: {{msg}}',
   'share.remote.retry_message':
     'Deelnemers op afstand kunnen deze track niet horen. Opnieuw proberen?',
-  'share.remote.download_failed': 'Gedeeld bestand downloaden mislukt: {{msg}}',
   'share.remote.timeout': 'Delen op afstand duurde te lang',
   'share.remote.too_large': 'Bestand te groot (max. 200 MB)',
   'share.remote.network_error': 'Netwerkfout tijdens delen op afstand',
+  'share.remote.download_network_error':
+    'Netwerkfout tijdens het downloaden van het bestand\nNeem opnieuw deel aan de kamer om het nog eens te proberen',
   'share.remote.rate_limited': 'Te veel uploads voor delen op afstand\nProbeer het zo opnieuw',
-  'share.remote.quota_reached': 'Opslaglimiet voor delen op afstand bereikt',
-  'share.remote.auth_failed':
-    'Autorisatie voor delen op afstand mislukt\nControleer de Worker-instellingen',
-  'share.remote.expired': 'De link naar het gedeelde bestand is verlopen\nDeel het opnieuw',
+  'share.remote.upload_limited':
+    'Uploadlimiet voor bestanden bereikt\nWacht maximaal een uur en probeer het dan opnieuw',
+  'share.remote.quota_reached':
+    'Opslaglimiet voor delen op afstand bereikt\nWacht maximaal een uur en probeer het dan opnieuw',
+  'share.remote.expired':
+    'De link naar het gedeelde bestand is verlopen\nNeem opnieuw deel aan de kamer om het nog eens te proberen',
   'share.remote.unavailable': 'Delen op afstand mislukt\nProbeer het zo opnieuw',
-  'transfer.preload_fail': 'Vooraf geladen bestand afspelen mislukt; opnieuw laden',
+  'transfer.preload_fail':
+    'De track kon niet worden geladen\nDe bestandsoverdracht wordt opnieuw geprobeerd',
   'transfer.download_finishing': 'Download afronden...',
   'transfer.preparing_next': 'Volgende track voorbereiden...',
-  'transfer.preparation_delayed': 'De voorbereiding duurt langer...\nHerstel aanvragen bij de host',
+  'transfer.preparation_delayed':
+    'De voorbereiding duurt langer...\nHet bestand wordt opnieuw bij de host opgevraagd',
   'transfer.receiving': 'Ontvangen...',
-  'transfer.check_conn_type': 'Verbindingstype controleren...',
+  'transfer.check_conn_type': 'Verbinding controleren...',
   'transfer.preload_pending': 'Wachten op vooraf laden: {{name}}',
-  'transfer.waiting_recovery': 'Wachten op herstel: {{name}}',
   'transfer.preparing_name': 'Voorbereiden: {{name}}',
-  'transfer.recovery_failed': 'Bestandsherstel mislukt\nProbeer opnieuw',
+  'transfer.recovery_failed':
+    'Bestand downloaden mislukt\nNeem opnieuw deel aan de kamer om het nog eens te proberen',
+  'transfer.source_unreadable':
+    'Het bestand voor de deelnemers kan niet worden gelezen\nVoeg de track opnieuw toe',
 
   // Error
   'error.https_required': 'HTTPS vereist: werkt alleen via een beveiligde verbinding',
   'error.browser_update': 'Werk je browser bij naar een recente versie.',
   'error.load_failed': 'Laden mislukt: {{msg}}',
-  'error.audio_decode_fail': 'Het decoderen van audio is mislukt!',
-  'error.audio_memory': 'Audio in geheugen laden...',
+  'error.track_unplayable': 'Deze track kan niet worden afgespeeld',
+  'error.long_file_format':
+    'Dit apparaat kan lange bestanden in deze indeling niet afspelen\nMP3-, FLAC-, WAV- en AAC-bestanden kunnen wel worden afgespeeld',
+  'error.audio_decode_fail': 'De track kon niet worden afgespeeld',
   'error.all_tracks_failed': 'Geen afspeelbare tracks in de afspeellijst',
   'error.audio_engine_prepare': 'Audio-engine kon niet worden voorbereid',
   'error.session_create_fail': 'De kamer kon niet worden gemaakt',
@@ -855,12 +875,13 @@ const nl: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Bestanden delen in een grote kamer',
   'dialog.large_room_file.message':
-    'Er zijn meer dan 8 deelnemersapparaten op hetzelfde netwerk, dus bestanden worden via een internetserver verzonden. Dit kan langer duren en bestanden groter dan 200 MB kunnen niet worden verzonden.\n\nDoorgaan?',
+    'Er zijn meer dan 8 deelnemersapparaten op hetzelfde netwerk, dus bestanden worden via een internetserver verzonden. Dit kan langer duren.\n\nDoorgaan?',
   'dialog.continue': 'Doorgaan',
   'dialog.file_drop.title': 'Lokale bestanden toevoegen',
   'dialog.file_drop.message': '{{count}} bestanden toevoegen?',
   'dialog.file_drop.unsupported_notice':
     '{{count}} niet-ondersteunde bestanden worden niet toegevoegd.',
+  'dialog.file_drop.folder_notice': 'Mappen worden niet toegevoegd.',
   'dialog.return_home_title': 'Kamer verlaten',
   'dialog.return_home_msg': 'Terug naar het startscherm?',
   'dialog.return_home_detail': 'De verbinding met de huidige kamer wordt verbroken.',
@@ -906,6 +927,12 @@ const nl: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'Vernieuwen nodig',
   'dialog.feature_refresh_msg':
     'MUSIXQUARE is bijgewerkt.\nVernieuw de pagina om het normaal te blijven gebruiken.',
+  'dialog.feature_refresh_offline_msg':
+    'Er is een netwerkprobleem.\nControleer je internetverbinding.',
+  'dialog.feature_refresh_room_host_note':
+    'Als je de pagina vernieuwt, moet je de kamer opnieuw openen.',
+  'dialog.feature_refresh_room_guest_note':
+    'Als je de pagina vernieuwt, moet je opnieuw aan de kamer deelnemen.',
   'dialog.reconnect_ask': 'Opnieuw verbinden?',
   'dialog.host_lost_msg': 'De host heeft de kamer verlaten of de internetverbinding is verbroken.',
   'dialog.last_message_unconfirmed': 'Je laatste bericht is mogelijk niet bezorgd',
@@ -951,27 +978,29 @@ const nl: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'Deze link is gekoppeld aan een MUSIXQUARE-account dat al een bijnaam heeft. Kies het Google-account dat voor deze link is opgegeven.',
   'pro.claim_choose_account_button': 'Ander account',
-  'pro.claim_account_conflict_title': 'Dit account kan deze kamer niet gebruiken',
-  'pro.claim_account_conflict_message':
-    'Deze kamer is aan een ander account gekoppeld. Vraag een beheerder om het eigenaarschap over te dragen als je dit wilt wijzigen.',
   'pro.claim_account_capacity_title': 'Dit account kan geen extra kamer koppelen',
   'pro.claim_account_capacity_message':
-    'Dit account heeft de limiet voor gekoppelde PRO-kamers bereikt. Verwijder een bestaande koppeling en vraag een nieuwe link aan.',
+    'Aan elk account kan maar één PRO-kamer worden gekoppeld. Open deze link opnieuw met een ander account dat geen PRO-kamer heeft.',
+  'pro.claim_account_capacity_contact_message':
+    'Aan elk account kan maar één PRO-kamer worden gekoppeld. Mail naar contact@musixquare.com als je hulp nodig hebt.',
   'pro.claim_failed_title': 'De aanvraag kon niet worden voltooid',
   'pro.claim_failed_message':
-    'Voor de veiligheid is deze link niet opnieuw geprobeerd. Vraag de kamerbeheerder om een nieuwe link.',
+    'Voor de veiligheid is deze link niet opnieuw geprobeerd. Mail naar contact@musixquare.com als je een nieuwe link nodig hebt.',
   'pro.new_link_message':
-    'De link is verlopen of al gebruikt. Vraag indien nodig een beheerder om een nieuwe link.',
+    'De link is verlopen of al gebruikt. Mail naar contact@musixquare.com als je een nieuwe link nodig hebt.',
   'pro.not_ready_title': 'Deze PRO-kamer is nog niet klaar',
   'pro.not_ready_message': 'De kamereigenaar moet deze eerst activeren.',
   'pro.suspended_title': 'Deze PRO-kamer is niet beschikbaar',
-  'pro.suspended_message': 'Neem contact op met de kamereigenaar.',
+  'pro.suspended_message':
+    'Neem contact op met de kamereigenaar. Mail naar contact@musixquare.com als de kamer van jou is.',
   'pro.loading': 'PRO-kamer laden...',
   'pro.reconnecting': 'Opnieuw verbinden...',
   'pro.connecting_server': 'Verbinden met de server...',
   'pro.pin_title': 'Kamerwachtwoord invoeren',
   'pro.pin_message': 'Voer het 8-cijferige wachtwoord van deze PRO-kamer in.',
   'pro.pin_retry_message': 'Het wachtwoord klopt niet',
+  'pro.pin_owner_login': 'Inloggen als kamereigenaar',
+  'pro.pin_owner_login_other_account': 'Dit account kan niet deelnemen zonder het wachtwoord',
   'pro.pin_change_title': 'Kamerwachtwoord wijzigen',
   'pro.pin_change_message': 'Stel een nieuw wachtwoord van 8 cijfers in.',
   'pro.pin_changed': 'Kamerwachtwoord gewijzigd',
@@ -983,19 +1012,25 @@ const nl: Record<I18nKey, string> = {
     'Alleen apparaten die opnieuw of voor het eerst deelnemen, moeten het wachtwoord invoeren.',
   'pro.pin_members_reenter': 'Iedereen neemt opnieuw deel',
   'pro.pin_members_reenter_detail':
-    'Iedereen moet opnieuw deelnemen. Aanbevolen om onbekenden in één keer te verwijderen.',
+    'Iedereen moet opnieuw deelnemen, ook je andere apparaten. Aanbevolen om onbekenden in één keer te verwijderen.',
   'pro.pin_enabled_removed_title': 'De kamer heeft nu een wachtwoord',
   'pro.pin_enabled_removed_message':
     'De kamereigenaar heeft een wachtwoord voor deze kamer ingesteld. Voer het in om opnieuw deel te nemen.',
   'pro.pin_changed_removed_title': 'Het kamerwachtwoord is gewijzigd',
   'pro.pin_changed_removed_message':
     'De kamereigenaar heeft het kamerwachtwoord gewijzigd. Voer het nieuwe wachtwoord in om opnieuw deel te nemen.',
+  'pro.pin_owner_removed_message':
+    'Er is op een ander apparaat van je een nieuw kamerwachtwoord ingesteld, dus dit apparaat heeft de kamer ook verlaten. Als kamereigenaar kun je zonder wachtwoord opnieuw deelnemen.',
   'pro.removed_title': 'Verwijderd uit deze kamer',
   'pro.removed_message': 'De kamereigenaar of een beheerder heeft je uit deze kamer verwijderd.',
   'pro.device_removed_message':
     'Een ander apparaat dat met je account is ingelogd, heeft dit apparaat losgekoppeld van de kamer.',
   'pro.owner_only': 'Alleen de kamereigenaar kan dit doen',
+  'pro.transfer_done_title': 'Je bent nu de eigenaar van deze kamer',
+  'pro.transfer_done_message':
+    'Het kamerwachtwoord staat uit, dus iedereen met de uitnodigingscode kan deelnemen. Stel indien nodig een kamerwachtwoord in op de tab Verbinden.',
   'pro.connect_failed': 'Kan geen verbinding maken met de PRO-kamer',
+  'pro.maintenance_notice': 'De service is in onderhoud',
   'pro.track_load_failed': 'De track kon niet worden geladen',
   'pro.room_full': 'Deze PRO-kamer is vol',
   'pro.room_full_detail':
@@ -1004,27 +1039,29 @@ const nl: Record<I18nKey, string> = {
     'Te veel pogingen om deel te nemen\nProbeer het over {{count}} minuten opnieuw',
   'pro.join_rate_limited_later': 'Te veel pogingen om deel te nemen\nProbeer het straks opnieuw',
   'pro.active_tab_title': 'Er is nog een eerdere verbinding',
-  'pro.active_tab_message': 'Als je hier doorgaat, wordt de eerdere verbinding verbroken.',
+  'pro.active_tab_message':
+    'Als je hier doorgaat, wordt de eerdere verbinding verbroken. Uploads en het delen van systeemaudio daar stoppen ook.',
   'pro.active_tab_replaced': 'Deze PRO-kamer is al geopend in een ander tabblad',
   'pro.use_this_tab': 'Hier doorgaan',
   'pro.upload.retry_unavailable':
     'De upload kan niet meer worden voltooid. Start een nieuwe upload.',
   'pro.upload.failed_retryable': 'De upload kon niet worden voltooid. Probeer het opnieuw.',
+  'pro.upload.maintenance': 'De service is in onderhoud. Probeer het straks opnieuw.',
   'pro.upload.empty_file': 'Een leeg bestand kan niet worden geüpload.',
   'pro.upload.file_too_large': 'De limiet van 200 MB per bestand is overschreden.',
   'pro.upload.quota_exceeded':
-    'Deze PRO-kamer heeft niet genoeg ruimte. Verwijder een paar tracks en upload opnieuw.',
+    'Deze PRO-kamer heeft niet genoeg ruimte. Verwijder een paar tracks en probeer het opnieuw.',
   'pro.upload.playlist_full':
-    'De afspeellijst is vol. Verwijder een paar tracks en upload opnieuw.',
-  'pro.upload.room_capacity': 'Deze PRO-kamer kan geen tracks meer bevatten.',
+    'De afspeellijst is vol. Verwijder een paar tracks en probeer het opnieuw.',
+  'pro.upload.room_capacity':
+    'Deze PRO-kamer kan geen tracks meer bevatten. Verwijder een paar tracks en probeer het opnieuw.',
   'pro.upload.room_state_limit':
-    'Deze PRO-kamer kan op dit moment geen wijzigingen meer verwerken. Start straks een nieuwe upload.',
+    'Deze PRO-kamer kan op dit moment geen wijzigingen meer verwerken. Probeer het straks opnieuw.',
   'pro.upload.pending_limit':
     'Deze PRO-kamer heeft te veel onvoltooide uploads. Probeer het straks opnieuw.',
   'pro.upload.playlist_switched':
     'Er werd een andere afspeellijst actief voordat de upload klaar was. Start een nieuwe upload.',
   'pro.upload.permission_required': 'Toestemming voor mediabeheer is vereist.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Upload afronden {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Tracks uploaden {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Sommige tracks konden niet worden geüpload',
@@ -1067,6 +1104,7 @@ const nl: Record<I18nKey, string> = {
   // System audio sharing
   'system_audio.button': 'Systeemaudio',
   'system_audio.button_preparing': 'Delen wordt voorbereid...',
+  'system_audio.host_tab_only_tip': 'Alleen vanuit het tabblad dat de kamer heeft geopend',
   'system_audio.sharing': 'Systeemaudio wordt gedeeld',
   'system_audio.receiving': 'Systeemaudio wordt ontvangen',
   'system_audio.owner_active': '{{name}} deelt systeemaudio',
@@ -1087,6 +1125,7 @@ const nl: Record<I18nKey, string> = {
   'system_audio.started':
     'Systeemaudio kan een kleine vertraging hebben\nZet het volume van deze computer zo laag mogelijk',
   'system_audio.stopped': 'Het delen van systeemaudio is gestopt\nDe afspeellijst wordt hervat',
+  'system_audio.ended': 'Het delen van systeemaudio is gestopt',
   'system_audio.host_channel_locked': 'Rollen wijzigen kan niet tijdens het delen van systeemaudio',
   'system_audio.effects_guest_only':
     'Systeemaudio is actief\nAudio-effecten gelden alleen voor deelnemersapparaten',
@@ -1097,6 +1136,8 @@ const nl: Record<I18nKey, string> = {
   'system_audio.desktop_only_tip': 'Alleen beschikbaar op computers met een Chromium-browser',
   'system_audio.receive_failed':
     'Systeemaudio kon niet worden ontvangen\nVraag de host om opnieuw te delen',
+  'system_audio.listener_unreached':
+    'Sommige apparaten ontvangen geen systeemaudio\nStop met delen en begin opnieuw',
   'system_audio.remote_receive_limit':
     'De ontvangst van systeemaudio is na 2 uur beëindigd\nNeem opnieuw deel aan de kamer om verder te luisteren',
   'system_audio.device_limit':
@@ -1105,6 +1146,12 @@ const nl: Record<I18nKey, string> = {
     'Het delen van systeemaudio is gestopt\nEr zijn meer dan {{count}} apparaten verbonden',
   'system_audio.duration_limit_stopped':
     'Het delen van systeemaudio is na 2 uur\nautomatisch gestopt',
+  'system_audio.duration_limit_soon':
+    'Het delen van systeemaudio stopt over 5 minuten\nautomatisch',
+  'system_audio.connection_lost_stopped':
+    'De verbinding is verbroken, dus het delen van systeemaudio is gestopt\nBegin opnieuw met delen om door te gaan',
+  'system_audio.owner_only_stopped':
+    'Het delen van systeemaudio is gestopt\nAlleen de kamereigenaar kan dit delen',
 
   // Legal
   'legal.title': 'Service-informatie',

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { ALL_FORMATS, BlobSource, Input } from 'mediabunny';
+import { ALL_FORMATS, BlobSource, EncodedPacketSink, Input } from 'mediabunny';
 import { describe, expect, it, vi } from 'vitest';
 import type { LargeAudioTrack } from '../../file-playback-resource.ts';
 import { openLargeAudioTrack } from '../index.ts';
@@ -23,13 +23,15 @@ function chirp(frame: number): number {
 }
 
 /**
- * Schedule the whole track on a stopped sample clock and place every source's
- * PCM by frame, the way the bounded engine hands it to Web Audio.
+ * Schedule the track from a position to its end on a stopped sample clock and
+ * place every source's PCM by frame, the way the bounded engine hands it to
+ * Web Audio. A stopped clock gets no more than the engine's buffered seconds.
  */
-async function render(track: LargeAudioTrack): Promise<Float32Array[]> {
+async function render(track: LargeAudioTrack, from = 0): Promise<Float32Array[]> {
   const rate = track.sampleRate;
+  const length = track.length - Math.round(from * rate);
   const channels = Array.from({ length: track.numberOfChannels }, () =>
-    new Float32Array(track.length).fill(Number.NaN),
+    new Float32Array(length).fill(Number.NaN),
   );
   const errors: unknown[] = [];
   let scheduledEnd = 0;
@@ -50,7 +52,7 @@ async function render(track: LargeAudioTrack): Promise<Float32Array[]> {
         stop(when?: number) {
           const buffer = source.buffer;
           if (when === undefined || !buffer) return;
-          const end = Math.min(track.length, Math.round(when * rate));
+          const end = Math.min(length, Math.round(when * rate));
           for (let frame = Math.round(startsAt * rate); frame < end; frame++) {
             const index = Math.round((frame / rate - startsAt + offset) * rate);
             channels.forEach((output, channel) => {
@@ -63,12 +65,12 @@ async function render(track: LargeAudioTrack): Promise<Float32Array[]> {
       return source;
     },
   };
-  await track.prepare(0);
+  await track.prepare(from);
   const playback = track.createPlayback({
     context: context as unknown as AudioContext,
     destination: {} as AudioNode,
     when: 0,
-    offset: 0,
+    offset: from,
     onended() {},
     onerror(error) {
       errors.push(error);
@@ -78,7 +80,7 @@ async function render(track: LargeAudioTrack): Promise<Float32Array[]> {
     await vi.waitFor(
       () => {
         expect(errors).toEqual([]);
-        expect(scheduledEnd).toBe(track.duration);
+        expect(scheduledEnd).toBeCloseTo(track.duration - from, 9);
       },
       { timeout: 10_000 },
     );
@@ -90,10 +92,15 @@ async function render(track: LargeAudioTrack): Promise<Float32Array[]> {
 
 async function openAndRender(
   bytes: Uint8Array,
+  from = 0,
 ): Promise<{ duration: number; sampleRate: number; pcm: Float32Array[] }> {
   const track = await openLargeAudioTrack(new Blob([new Uint8Array(bytes)]));
   try {
-    return { duration: track.duration, sampleRate: track.sampleRate, pcm: await render(track) };
+    return {
+      duration: track.duration,
+      sampleRate: track.sampleRate,
+      pcm: await render(track, from),
+    };
   } finally {
     track.dispose();
   }
@@ -116,6 +123,33 @@ function maxDifference(left: Float32Array[], right: Float32Array[]): number {
     }
   });
   return max;
+}
+
+/** Overwrite the coded samples of one packet and leave its header and the container intact. */
+async function withDamagedPacket(
+  original: Uint8Array,
+  index: number,
+): Promise<{ bytes: Uint8Array; timestamp: number; duration: number }> {
+  const bytes = Buffer.from(original);
+  const input = new Input({
+    formats: ALL_FORMATS,
+    source: new BlobSource(new Blob([new Uint8Array(original)])),
+  });
+  try {
+    const track = await input.getPrimaryAudioTrack();
+    if (!track) throw new Error('Fixture has no audio track');
+    let position = 0;
+    for await (const packet of new EncodedPacketSink(track).packets()) {
+      if (position++ !== index) continue;
+      const offset = bytes.indexOf(packet.data);
+      expect(offset).toBeGreaterThan(0);
+      bytes.fill(0xff, offset + 20, offset + packet.data.length);
+      return { bytes, timestamp: packet.timestamp, duration: packet.duration };
+    }
+  } finally {
+    input.dispose();
+  }
+  throw new Error('Fixture has fewer packets');
 }
 
 /** The offset of the first `type` box from `start` to `end`. */
@@ -264,6 +298,77 @@ describe('real Mediabunny and decoder timing of large files', () => {
     const nativeFrames = decodedFrames - (delay + MPEG_SYNTHESIS_DELAY);
     expect(Math.abs(duration - nativeFrames / SOURCE_RATE)).toBeLessThan(1 / SOURCE_RATE);
     for (const channel of pcm) expect(chirpDistance(channel, 0)).toBeLessThan(0.003);
+  });
+
+  describe('MP3 files that were joined byte by byte', () => {
+    const id3v1 = new Uint8Array(128);
+    id3v1.set(new TextEncoder().encode('TAG'));
+    /** An ID3v2.3 tag whose picture bytes look like frames and like another tag. */
+    const cover = (size: number, padding = 0): Uint8Array => {
+      const tag = new Uint8Array(10 + size + padding).fill(0xff, 10, 10 + size);
+      tag.set([0x49, 0x44, 0x33, 3, 0, 0]);
+      for (let index = 0; index < 4; index++) tag[6 + index] = (size >> (21 - 7 * index)) & 127;
+      tag.set([0x49, 0x44, 0x33, 3, 0, 0, 0, 3, 0, 0], 100);
+      return tag;
+    };
+    const join = (parts: Uint8Array[]): Uint8Array => new Uint8Array(Buffer.concat(parts));
+    const durationOf = async (bytes: Uint8Array): Promise<number> => {
+      const track = await openLargeAudioTrack(new Blob([new Uint8Array(bytes)]));
+      track.dispose();
+      return track.duration;
+    };
+
+    it.each([
+      ['a long picture', 100_000, 0],
+      ['a long picture and padding behind its tag', 100_000, 500],
+    ])('play on behind %s', async (_label, size, padding) => {
+      const mp3 = await readFile('e2e/fixtures/large-audio-chirp.mp3');
+      const plain = await openAndRender(join([mp3, id3v1, mp3]), 4);
+      expect(plain.duration).toBeGreaterThan(9.9);
+      const joined = await openAndRender(join([mp3, id3v1, cover(size, padding), mp3]), 4);
+      expect(joined.duration).toBe(plain.duration);
+      expect(maxDifference(joined.pcm, plain.pcm)).toBe(0);
+    });
+
+    it('play every part when several of them carry a long picture', async () => {
+      const mp3 = await readFile('e2e/fixtures/large-audio-chirp.mp3');
+      const many = Array.from({ length: 80 }, () => mp3);
+      const parts = [mp3, id3v1, cover(90_000), ...many, id3v1, cover(1_200_000), mp3];
+      const plain = await durationOf(join([mp3, id3v1, ...many, id3v1, mp3]));
+      expect(plain).toBeGreaterThan(400);
+      expect(await durationOf(join(parts))).toBe(plain);
+    });
+
+    it('end with the last part when only other bytes follow a long picture', async () => {
+      const mp3 = await readFile('e2e/fixtures/large-audio-chirp.mp3');
+      const trailing = new Uint8Array(200_000).fill(0x55);
+      expect(await durationOf(join([mp3, id3v1, cover(100_000), trailing]))).toBe(
+        await durationOf(mp3),
+      );
+    });
+  });
+
+  it.each([
+    // A codec with overlapping frames also loses the one after the damage.
+    { file: 'large-audio-chirp.flac', index: 24, lostPackets: 1 },
+    { file: 'large-audio-chirp-lc-stereo.m4a', index: 108, lostPackets: 2 },
+    { file: 'large-audio-chirp-he-stereo.m4a', index: 55, lostPackets: 3 },
+  ])('plays $file past one damaged packet on the same timeline', async (fixture) => {
+    const original = await readFile(`e2e/fixtures/${fixture.file}`);
+    const damaged = await withDamagedPacket(original, fixture.index);
+    const intact = await openAndRender(original);
+    const played = await openAndRender(damaged.bytes);
+    expect(played.duration).toBe(intact.duration);
+    // The edit list of an M4A moves its packets earlier by up to two of them.
+    const from = Math.floor((damaged.timestamp - damaged.duration * 2) * intact.sampleRate);
+    const to = Math.ceil(
+      (damaged.timestamp + damaged.duration * (fixture.lostPackets + 1)) * intact.sampleRate,
+    );
+    const middle = played.pcm[0].subarray(from, to);
+    expect(middle.reduce((count, value) => count + (value === 0 ? 1 : 0), 0)).toBeGreaterThan(900);
+    const outside = (pcm: Float32Array[]): Float32Array[] =>
+      pcm.flatMap((channel) => [channel.subarray(0, from), channel.subarray(to)]);
+    expect(maxDifference(outside(played.pcm), outside(intact.pcm))).toBeLessThan(0.01);
   });
 
   it.each(['lc-itunes', 'he-itunes'])(

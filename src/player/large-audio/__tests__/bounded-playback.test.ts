@@ -3,6 +3,7 @@ import { clearAllManagedTimers } from '../../../core/timers.ts';
 import { BoundedPlayback, type PcmChunk } from '../bounded-playback.ts';
 import { getLargeAudioDiagnostics } from '../diagnostics.ts';
 import { isLargeAudioOutputError } from '../output-error.ts';
+import { decoderWorkerCall } from '../worker-call.ts';
 
 function pendingChunk() {
   let resolve!: (chunk: PcmChunk) => void;
@@ -195,6 +196,41 @@ describe('bounded sample-clock scheduling', () => {
     expect(options.onended).not.toHaveBeenCalled();
     expect(playback.ended).toBe(false);
     expect(playback.bufferedPcmBytes).toBe(0);
+  });
+
+  it('replaces a lost decoder worker once and then reports the failure', async () => {
+    const { sources, context, options } = setup();
+    const lose = async function* (): AsyncGenerator<PcmChunk, void, unknown> {
+      yield await decoderWorkerCall({}, new Promise<PcmChunk>(() => {}));
+    };
+    const reopenReader = vi
+      .fn<(position: number) => AsyncGenerator<PcmChunk, void, unknown>>()
+      .mockImplementation(async function* (position) {
+        // Seek preroll before the wanted position.
+        yield chunk(position - 0.25);
+        yield chunk(position);
+        yield* lose();
+      });
+    const playback = new BoundedPlayback({
+      ...options,
+      offset: 10,
+      firstChunk: chunk(10),
+      iterator: lose(),
+      reopenReader,
+    });
+    context.currentTime = 20;
+    await vi.advanceTimersByTimeAsync(15_000);
+
+    // The device slept past everything that was scheduled: go on where the room is.
+    expect(reopenReader).toHaveBeenCalledExactlyOnceWith(30);
+    expect(options.onerror).not.toHaveBeenCalled();
+    expect(sources).toHaveLength(2);
+    expect(sources[1].start).toHaveBeenCalledWith(20, 0);
+
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(reopenReader).toHaveBeenCalledOnce();
+    expect(options.onerror).toHaveBeenCalledOnce();
+    expect(playback.active).toBe(false);
   });
 
   it('waits for the real audio clock deadline before reporting natural completion', async () => {

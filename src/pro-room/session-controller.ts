@@ -12,6 +12,7 @@ import {
   type TransferProRoomOwnerInput,
 } from './api.ts';
 import type { ProRoomHeartbeat, ProRoomSnapshot, ProRoomSystemAudioState } from './contracts.ts';
+import type { ProRoomPlayingCheckpoint } from '../../cloudflare/pro-room-session-contract.ts';
 import { projectProRoomContext } from './context.ts';
 import { applyProRoomSnapshotMonotonically } from './revision.ts';
 import type { RoomContext } from '../types/index.ts';
@@ -32,6 +33,8 @@ interface ProRoomSessionApi {
     options?: ProRoomHeartbeatRequestOptions,
   ): Promise<ProRoomHeartbeat>;
   createSignalingTicket(code: string, signal?: AbortSignal): Promise<ProRoomSignalingAccess>;
+  /** The ticket that came with this entry's own answer, once. */
+  takeEntrySignalingAccess?(snapshot: ProRoomSnapshot): ProRoomSignalingAccess | null;
   closeSessionFenced(input: CloseProRoomSessionFencedInput, signal?: AbortSignal): Promise<void>;
   clearPresenceIdentity?(code: string, expected?: ProRoomPresenceIdentity): void;
 }
@@ -94,7 +97,23 @@ interface ProRoomReentryOptions {
    * entry committed keep the entry's handling.
    */
   readonly keepsEntryAfterChannelFailure?: (error: unknown) => boolean;
+  /** Names every try of this re-entry to the room, so a lost answer costs nothing. */
+  readonly idempotencyKey?: string;
+  /** What this device plays at each try, for a room that fell asleep meanwhile. */
+  readonly playingCheckpoint?: () => ProRoomPlayingCheckpoint | null;
+  /**
+   * Waits for the next try after a presence entry that did not commit, and
+   * answers whether to make it. The local room stays as it is meanwhile. A
+   * leave, a new session or an abort during the wait ends the re-entry.
+   */
+  readonly retryEntry?: (error: unknown) => Promise<boolean>;
 }
+
+/**
+ * Called once the room accepted a one-time claim, before its channel opens. The
+ * claim is spent from then on, so a later failure is one of the connection.
+ */
+export type ProRoomClaimAccepted = (snapshot: ProRoomSnapshot) => void;
 
 export interface ProRoomSessionObserver {
   snapshot(snapshot: ProRoomSnapshot): void;
@@ -185,9 +204,17 @@ export class ProRoomSessionController {
     );
   }
 
-  async activate(input: ActivateProRoomInput, signal?: AbortSignal): Promise<ProRoomSnapshot> {
+  async activate(
+    input: ActivateProRoomInput,
+    signal?: AbortSignal,
+    onClaimAccepted?: ProRoomClaimAccepted,
+  ): Promise<ProRoomSnapshot> {
     return this.#open(
-      (operationSignal) => this.api.activate(input, operationSignal),
+      async (operationSignal) => {
+        const snapshot = await this.api.activate(input, operationSignal);
+        onClaimAccepted?.(snapshot);
+        return snapshot;
+      },
       input.code,
       signal,
     );
@@ -196,9 +223,14 @@ export class ProRoomSessionController {
   async recoverOwner(
     input: RecoverProRoomOwnerInput,
     signal?: AbortSignal,
+    onClaimAccepted?: ProRoomClaimAccepted,
   ): Promise<ProRoomSnapshot> {
     return this.#open(
-      (operationSignal) => this.api.recoverOwner(input, operationSignal),
+      async (operationSignal) => {
+        const snapshot = await this.api.recoverOwner(input, operationSignal);
+        onClaimAccepted?.(snapshot);
+        return snapshot;
+      },
       input.code,
       signal,
     );
@@ -207,9 +239,14 @@ export class ProRoomSessionController {
   async transferOwner(
     input: TransferProRoomOwnerInput,
     signal?: AbortSignal,
+    onClaimAccepted?: ProRoomClaimAccepted,
   ): Promise<ProRoomSnapshot> {
     return this.#open(
-      (operationSignal) => this.api.transferOwner(input, operationSignal),
+      async (operationSignal) => {
+        const snapshot = await this.api.transferOwner(input, operationSignal);
+        onClaimAccepted?.(snapshot);
+        return snapshot;
+      },
       input.code,
       signal,
     );
@@ -308,13 +345,13 @@ export class ProRoomSessionController {
    * A detach with no snapshot and an exact-identity PRESENCE_EXPIRED response
    * both require fresh server proof, never the cached authority. Retire locally,
    * then use the ordinary, non-takeover presence entry endpoint to obtain a
-   * new signed snapshot and signaling ticket. Account-detach callers must
-   * separately require that the resulting viewer remains anonymous.
+   * new signed snapshot and signaling ticket.
    *
    * The re-entry is an entry: a failed ticket or socket after its presence
    * entry committed sends the fenced close, unless the caller keeps the entry
    * (options.keepsEntryAfterChannelFailure). A kept entry returns its snapshot
-   * with no channel, and the transport holds the room meanwhile.
+   * with no channel, and the transport holds the room meanwhile. An entry that
+   * did not commit is tried again as long as options.retryEntry says so.
    */
   async reenterAfterDetachedPresence(
     signal?: AbortSignal,
@@ -341,26 +378,70 @@ export class ProRoomSessionController {
     }
 
     const clearGeneration = this.#observerClearGeneration;
-    try {
-      // Deliberately omit takeover. A genuinely active sibling tab keeps the
-      // existing single-tab protection and must win over this recovery.
-      return await this.#open(
-        (operationSignal) => this.api.enterPresence(roomCode, { signal: operationSignal }),
-        roomCode,
-        signal,
-        options.keepsEntryAfterChannelFailure,
-      );
-    } catch (error) {
-      // #open() already publishes cleared() when it committed a snapshot and
-      // later failed to connect. Authentication/network failures before that
-      // point still need to end the old runtime instead of leaving it active
-      // with no controller session.
-      if (this.#observerClearGeneration === clearGeneration) {
-        this.#observerClearGeneration += 1;
-        this.observer.cleared();
+    for (;;) {
+      try {
+        // Deliberately omit takeover. A genuinely active sibling tab keeps the
+        // existing single-tab protection and must win over this recovery.
+        return await this.#open(
+          (operationSignal) =>
+            this.api.enterPresence(roomCode, {
+              signal: operationSignal,
+              ...(options.idempotencyKey === undefined
+                ? {}
+                : { idempotencyKey: options.idempotencyKey }),
+              playingCheckpoint: options.playingCheckpoint?.() ?? null,
+            }),
+          roomCode,
+          signal,
+          options.keepsEntryAfterChannelFailure,
+        );
+      } catch (error) {
+        if (await this.#waitToRetryEntry(error, roomCode, clearGeneration, options, signal)) {
+          continue;
+        }
+        // #open() already publishes cleared() when it committed a snapshot and
+        // later failed to connect. Authentication/network failures before that
+        // point still need to end the old runtime instead of leaving it active
+        // with no controller session.
+        if (this.#observerClearGeneration === clearGeneration) {
+          this.#observerClearGeneration += 1;
+          this.observer.cleared();
+        }
+        throw error;
       }
-      throw error;
     }
+  }
+
+  /** Whether the re-entry goes on with another try. The room stays claimed during the wait. */
+  async #waitToRetryEntry(
+    error: unknown,
+    roomCode: string,
+    clearGeneration: number,
+    options: ProRoomReentryOptions,
+    signal?: AbortSignal,
+  ): Promise<boolean> {
+    if (
+      !options.retryEntry ||
+      signal?.aborted ||
+      this.#pendingRoomCode !== null ||
+      this.#observerClearGeneration !== clearGeneration
+    ) {
+      return false;
+    }
+    const operationEpoch = this.#operationEpoch;
+    this.#pendingRoomCode = roomCode;
+    let retry: boolean;
+    try {
+      retry = await options.retryEntry(error);
+    } finally {
+      if (operationEpoch === this.#operationEpoch) this.#pendingRoomCode = null;
+    }
+    return (
+      retry &&
+      !signal?.aborted &&
+      operationEpoch === this.#operationEpoch &&
+      this.#observerClearGeneration === clearGeneration
+    );
   }
 
   /**
@@ -536,7 +617,9 @@ export class ProRoomSessionController {
 
       const accepted = this.#commit(incoming);
       committed = accepted;
-      const access = await this.api.createSignalingTicket(expectedRoomCode, operationAbort.signal);
+      const access =
+        this.api.takeEntrySignalingAccess?.(incoming) ??
+        (await this.api.createSignalingTicket(expectedRoomCode, operationAbort.signal));
       this.#assertOperationCurrent(operationEpoch);
       this.#assertAccessMatches(accepted, access);
       await this.transport.connect(accepted, access, operationAbort.signal);

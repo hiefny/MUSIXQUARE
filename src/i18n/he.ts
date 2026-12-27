@@ -150,6 +150,7 @@ const he: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'נדרשת הרשאה לשליטה בהפעלה',
   'player.media_management_required_tip': 'נדרשת הרשאה לניהול מדיה',
   'player.not_ready_tip': 'עדיין לא מוכן',
+  'player.track_unplayable_tip': 'לא ניתן לנגן את הרצועה הזו',
   'player.volume_locked_tip': 'כיבוי סנכרון ההגדרות מאפשר לשנות רק את המכשיר הזה',
   'player.playback_control_checking_tip': 'בודקים את ההרשאה לשליטה בהפעלה',
   'player.media_management_checking_tip': 'בודקים את ההרשאה לניהול מדיה',
@@ -347,6 +348,7 @@ const he: Record<I18nKey, string> = {
   'connect.room_password_invalid': 'יש להזין 8 ספרות',
   'connect.room_password_disabled': 'משתתפים אינם צריכים עוד את סיסמת החדר',
   'connect.room_password_apply_pending': 'הסיסמה החדשה תיכנס לתוקף כשהחיבור יחזור',
+  'connect.change_not_saved': 'הגדרות החדר השתנו, ולכן דבר לא נשמר',
   'connect.pin_enabled_removed_message': 'המארח הגדיר סיסמה לחדר. אפשר להזין אותה כדי להצטרף שוב.',
   'connect.pin_changed_removed_message':
     'המארח שינה את סיסמת החדר. אפשר להזין את הסיסמה החדשה כדי להצטרף שוב.',
@@ -403,6 +405,7 @@ const he: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'אפשר להתחיל מיד ולנגן יחד.',
   'demo.track_list_label': 'רשימת רצועות ההדגמה',
   'demo.host_only_exit': 'רק המארח יכול ללחוץ כאן',
+  'demo.host_only_tip': 'למארח בלבד',
   'demo.host_ended': 'המארח סיים את הסיור',
   'demo.external_playback_stopped': 'הסיור עצר את ההפעלה הנוכחית של YouTube או שמע המערכת',
   'setup.how_to_connect': 'איך מתחברים',
@@ -493,7 +496,7 @@ const he: Record<I18nKey, string> = {
   'chat.bot_added_tracks': 'רצועות שנוספו על ידי BOT: {{count}}',
   'chat.bot_added_and_playing': 'רצועות שנוספו על ידי BOT: {{count}}. ההפעלה התחילה',
   'chat.bot_rate_limited': 'הגעתם למגבלת הבקשות של BOT. יש להמתין {{duration}} ולנסות שוב',
-  'chat.decode_skip_system_message': 'מדלגים על הרצועה: הפורמט אינו נתמך בחלק מהמכשירים.',
+  'chat.decode_skip_system_message': 'לא ניתן לנגן את הרצועה הזו, עוברים לרצועה הבאה.',
   'chat.large_track_playback_system_message':
     'הרצועה הזו גדולה מאוד, ולכן ייתכנו עיכובים במהלך השימוש בה.',
   'chat.large_local_track_system_message':
@@ -504,9 +507,9 @@ const he: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'שיתוף שמע המערכת הסתיים. אפשר להגביר שוב את עוצמת הקול במחשב ששיתף כדי שישמש כרמקול.',
   'chat.remote_upload_limited_system_message':
-    'הגעתם למגבלת העלאת הקבצים\nמשתתפים מרוחקים יוכלו לנסות שוב מאוחר יותר',
+    'הגעתם למגבלת העלאת הקבצים\nמשתתפים מרוחקים יוכלו להאזין אחרי שהמארח ימתין עד שעה וינסה שוב',
   'chat.remote_storage_quota_system_message':
-    'הגעתם למגבלת האחסון לשיתוף מרחוק.\nשיתוף קבצים מקומי עדיין זמין.',
+    'הגעתם למגבלת האחסון לשיתוף מרחוק.\nמשתתפים מרוחקים יוכלו להאזין אחרי שהמארח ימתין עד שעה וינסה שוב.',
   'chat.remote_upload_failed_system_message':
     'העלאת הקובץ לשיתוף מרחוק נכשלה\nמשתתפים מרוחקים יוכלו להאזין אחרי שהמארח יפעיל אותו שוב',
   'chat.remote_file_too_large_system_message': 'הקובץ גדול מ-‎200 MB ולכן אי אפשר לקבל אותו',
@@ -523,6 +526,8 @@ const he: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'פרטי אל {{name}}',
   'chat.cmd_target_not_found': 'המשתתף לא נמצא: {{target}}',
   'chat.cmd_no_permission': 'אין לך הרשאה',
+  'chat.not_applied': 'מה ששלחת עכשיו לא הגיע לחדר\nכדאי לנסות שוב בעוד רגע',
+  'chat.whisper_not_delivered': 'הצד השני מנותק, ולכן ההודעה הפרטית לא נמסרה',
   'chat.cmd_self_refused': 'אי אפשר להשתמש בפקודה הזו על עצמך',
   'chat.cmd_kick_protected': 'אי אפשר להסיר את המארח ואת המנהלים',
   'chat.cmd_kick_protected_pro': 'אי אפשר להסיר את בעל החדר ואת המנהלים',
@@ -572,8 +577,8 @@ const he: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'הסרת משתתף',
   'chat.cmd_d_op': 'הענקת הרשאת מנהל',
   'chat.cmd_d_deop': 'ביטול הרשאת מנהל',
-  'chat.cmd_d_mute': 'הגבלת הצ׳אט במכשיר',
-  'chat.cmd_d_unmute': 'הסרת הגבלת הצ׳אט מהמכשיר',
+  'chat.cmd_d_mute': 'הגבלת הצ׳אט של משתתף',
+  'chat.cmd_d_unmute': 'הסרת הגבלת הצ׳אט ממשתתף',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'פרטי ניפוי הבאגים של המערכת',
   'chat.debug_copied': 'פרטי ניפוי הבאגים הועתקו\nאם מצאתם תקלה, שלחו אותם למפתח',
@@ -629,6 +634,7 @@ const he: Record<I18nKey, string> = {
   'network.session_full_detail': 'בחדר כבר מחובר המספר המרבי של 100 מכשירים, כולל המארח.',
   'network.op_granted': 'הרשאת מנהל הוענקה',
   'network.op_revoked': 'הרשאת מנהל בוטלה',
+  'network.op_ended_by_login': 'אחרי ההתחברות, ל-{{name}} אין יותר הרשאת מנהל',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'שומר המסך אינו זמין בזמן ניגון YouTube',
@@ -640,7 +646,7 @@ const he: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} כבר לא בחדר',
   'toast.administrator_already_revoked': 'הרשאת המנהל כבר בוטלה',
   'toast.remote_decode_device_wait':
-    'אחד המכשירים לא הצליח לפענח את הרצועה\nההפעלה נמשכת בשאר המכשירים',
+    'אחד המכשירים לא הצליח להפעיל את הרצועה\nההפעלה נמשכת בשאר המכשירים',
   'toast.added_tracks': 'נוספו {{count}} רצועות',
   'toast.deleted_tracks': 'נמחקו {{count}} רצועות',
   'toast.copied_tracks': 'הועתקו {{count}} רצועות',
@@ -695,19 +701,24 @@ const he: Record<I18nKey, string> = {
   'toast.cant_select_file': 'אי אפשר לבחור קובץ',
   'toast.unsupported_files_excluded': 'קבצים שאינם נתמכים דולגו: {{count}}',
   'toast.no_supported_audio_files': 'אין קובצי שמע נתמכים להוספה',
+  'toast.folders_not_added': 'אי אפשר להוסיף תיקיות\nיש לבחור את הקבצים שבתוך התיקייה',
   'dialog.large_room_file.title': 'שיתוף קבצים בחדר גדול',
   'dialog.large_room_file.message':
-    'יש יותר מ-8 מכשירי משתתפים באותה רשת, ולכן הקבצים נשלחים דרך שרת אינטרנט. זה עשוי לקחת יותר זמן, ואי אפשר לשלוח קבצים גדולים מ-‎200 MB.\n\nלהמשיך?',
+    'יש יותר מ-8 מכשירי משתתפים באותה רשת, ולכן הקבצים נשלחים דרך שרת אינטרנט. זה עשוי לקחת יותר זמן.\n\nלהמשיך?',
   'dialog.continue': 'המשך',
-  'toast.sync_reset': 'היסט הסנכרון אופס',
+  'toast.sync_reset': 'הסנכרון הידני אופס ל-0',
   'toast.stop_sent': 'בקשת העצירה נשלחה',
   'toast.hprecision_sync': 'מכינים את השמע…',
   'toast.file_ready': 'הקובץ מוכן!\nלחצו על הפעלה',
   'toast.file_ready_too_large_for_some':
     'הקובץ מוכן!\nחלק מהמשתתפים לא יכולים לקבל אותו כי הוא גדול מ-‎200 MB',
+  'toast.many_local_participants':
+    'יש יותר מ-8 מכשירים של משתתפים באותה רשת\nהחל מהקובץ הבא, ייתכן שהקבצים יגיעו אליהם מאוחר יותר',
   'toast.sync_not_in_system_audio': 'סנכרון אינו זמין במצב שיתוף שמע המערכת',
   'toast.sync_not_ready': 'עדיין לא מוכן\nכדאי לנסות שוב בעוד רגע',
   'toast.sync_no_media': 'אין מדיה לסנכרון\nיש לבחור קודם משהו להפעלה',
+  'toast.track_unplayable_here':
+    'המכשיר הזה לא יכול לנגן את הרצועה הנוכחית\nיש להצטרף שוב לחדר כדי לנסות שוב',
   'toast.host_ad': 'נראה שהמארח צופה בפרסומת',
   'toast.yt_sync_start': 'מתבצע סנכרון...',
   'toast.yt_rendezvous_start': 'מתבצעת התאמה למארח...',
@@ -720,7 +731,7 @@ const he: Record<I18nKey, string> = {
   'toast.playlist_ended': 'פריט המדיה האחרון הסתיים',
   'toast.connection_closing': 'החיבור אבד, ההגדרה לא סונכרנה',
   'toast.host_changed_setting': 'עוצמת הקול או אפקטי השמע של החדר השתנו',
-  'toast.session_mismatch': 'החדר אינו תואם\nהעברת הקובץ תתבצע שוב',
+  'toast.session_mismatch': 'העברת הקובץ תתבצע שוב',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'רצועת ההדגמה נטענת מהשרת...',
@@ -730,40 +741,41 @@ const he: Record<I18nKey, string> = {
   'transfer.file_requesting': 'מתבצעת בקשה לקובץ...',
   'transfer.file_sending': 'הקובץ בשליחה…',
   'transfer.file_wait': 'ממתינים לקובץ...\nנא להמתין',
-  'transfer.preload_done': 'נעשה שימוש בקובץ שנטען מראש!',
-  'transfer.preload_waiting': 'ממתינים להשלמת הטעינה מראש...',
   'share.remote.uploading': 'הקובץ מועלה...',
   'share.remote.upload_ready': 'השיתוף מרחוק מוכן',
   'share.remote.waiting': 'ממתינים לקובץ המרוחק...',
   'share.remote.downloading': 'הקובץ המרוחק יורד...',
   'share.remote.upload_failed': 'העלאת הקובץ לשיתוף מרחוק נכשלה: {{msg}}',
   'share.remote.retry_message': 'משתתפים מרוחקים לא שומעים את הרצועה הזו. לנסות שוב?',
-  'share.remote.download_failed': 'הורדת הקובץ המרוחק נכשלה: {{msg}}',
   'share.remote.timeout': 'תם הזמן לשיתוף הקובץ מרחוק',
   'share.remote.too_large': 'הקובץ גדול מדי (עד ‎200 MB)',
   'share.remote.network_error': 'שגיאת רשת במהלך השיתוף מרחוק',
+  'share.remote.download_network_error':
+    'שגיאת רשת במהלך הורדת הקובץ\nיש להצטרף שוב לחדר כדי לנסות שוב',
   'share.remote.rate_limited': 'בוצעו יותר מדי העלאות לשיתוף מרחוק\nכדאי לנסות שוב בעוד רגע',
-  'share.remote.quota_reached': 'מכסת האחסון לשיתוף מרחוק התמלאה',
-  'share.remote.auth_failed': 'בדיקת ההרשאה לשיתוף מרחוק נכשלה\nיש לבדוק את הגדרות ה-Worker',
-  'share.remote.expired': 'תוקף הקישור לקובץ המרוחק פג\nיש לשתף אותו שוב',
+  'share.remote.upload_limited': 'הגעתם למגבלת העלאת הקבצים\nיש להמתין עד שעה ואז לנסות שוב',
+  'share.remote.quota_reached': 'מכסת האחסון לשיתוף מרחוק התמלאה\nיש להמתין עד שעה ואז לנסות שוב',
+  'share.remote.expired': 'תוקף הקישור לקובץ המרוחק פג\nיש להצטרף שוב לחדר כדי לנסות שוב',
   'share.remote.unavailable': 'השיתוף מרחוק נכשל\nכדאי לנסות שוב בעוד רגע',
-  'transfer.preload_fail': 'הפעלת הקובץ שנטען מראש נכשלה, מתבצעת טעינה מחדש',
+  'transfer.preload_fail': 'לא הצלחנו לטעון את הרצועה\nהעברת הקובץ תתבצע שוב',
   'transfer.download_finishing': 'ההורדה מסתיימת...',
   'transfer.preparing_next': 'הרצועה הבאה בהכנה...',
-  'transfer.preparation_delayed': 'ההכנה מתעכבת...\nמתבצעת בקשת שחזור מהמארח',
+  'transfer.preparation_delayed': 'ההכנה מתעכבת...\nמבקשים שוב את הקובץ מהמארח',
   'transfer.receiving': 'מתקבל...',
-  'transfer.check_conn_type': 'סוג החיבור נבדק...',
+  'transfer.check_conn_type': 'החיבור נבדק...',
   'transfer.preload_pending': 'ממתינים לטעינה מראש: {{name}}',
-  'transfer.waiting_recovery': 'ממתינים לשחזור: {{name}}',
   'transfer.preparing_name': 'בהכנה: {{name}}',
-  'transfer.recovery_failed': 'שחזור הקובץ נכשל\nכדאי לנסות שוב',
+  'transfer.recovery_failed': 'הורדת הקובץ נכשלה\nיש להצטרף שוב לחדר כדי לנסות שוב',
+  'transfer.source_unreadable': 'לא ניתן לקרוא את הקובץ לשליחה למשתתפים\nיש להוסיף את הרצועה שוב',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'נדרש HTTPS: הפעולה זמינה רק בחיבור מאובטח',
   'error.browser_update': 'יש לעדכן את הדפדפן לגרסה חדשה.',
   'error.load_failed': 'הטעינה נכשלה: {{msg}}',
-  'error.audio_decode_fail': 'פענוח השמע נכשל!',
-  'error.audio_memory': 'השמע נטען לזיכרון...',
+  'error.track_unplayable': 'לא ניתן לנגן את הרצועה הזו',
+  'error.long_file_format':
+    'המכשיר הזה לא יכול לנגן קבצים ארוכים בפורמט הזה\nאפשר לנגן קובצי MP3, FLAC, WAV ו-AAC',
+  'error.audio_decode_fail': 'לא הצלחנו להפעיל את הרצועה',
   'error.all_tracks_failed': 'אין ברשימת ההשמעה רצועות שניתן לנגן',
   'error.audio_engine_prepare': 'לא הצלחנו להכין את מנוע השמע',
   'error.session_create_fail': 'לא הצלחנו ליצור חדר',
@@ -797,6 +809,7 @@ const he: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'הוספת קבצים מקומיים',
   'dialog.file_drop.message': 'להוסיף {{count}} קבצים?',
   'dialog.file_drop.unsupported_notice': '{{count}} קבצים שאינם נתמכים לא יתווספו.',
+  'dialog.file_drop.folder_notice': 'תיקיות לא יתווספו.',
   'dialog.return_home_title': 'יציאה מהחדר',
   'dialog.return_home_msg': 'לחזור למסך הפתיחה?',
   'dialog.return_home_detail': 'החיבור לחדר הנוכחי ינותק.',
@@ -837,6 +850,9 @@ const he: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'נדרש רענון',
   'dialog.feature_refresh_msg':
     'בוצע עדכון ל-MUSIXQUARE.\nכדי להמשיך להשתמש בו כרגיל, יש לרענן את הדף.',
+  'dialog.feature_refresh_offline_msg': 'יש בעיה ברשת.\nיש לבדוק את החיבור לאינטרנט.',
+  'dialog.feature_refresh_room_host_note': 'אחרי הרענון צריך לפתוח את החדר מחדש.',
+  'dialog.feature_refresh_room_guest_note': 'אחרי הרענון צריך להצטרף לחדר שוב.',
   'dialog.reconnect_ask': 'להתחבר מחדש?',
   'dialog.host_lost_msg': 'המארח יצא מהחדר או שהחיבור לאינטרנט נותק.',
   'dialog.last_message_unconfirmed': 'ייתכן שההודעה האחרונה שלך לא נמסרה',
@@ -880,26 +896,29 @@ const he: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'הקישור משויך לחשבון MUSIXQUARE שכבר יש לו כינוי. יש לבחור את חשבון Google שהוגדר לקישור.',
   'pro.claim_choose_account_button': 'בחירת חשבון אחר',
-  'pro.claim_account_conflict_title': 'החשבון הזה לא יכול להשתמש בחדר',
-  'pro.claim_account_conflict_message':
-    'החדר מקושר לחשבון אחר. אם צריך לשנות זאת, יש לבקש ממנהל להעביר את הבעלות.',
   'pro.claim_account_capacity_title': 'החשבון הזה לא יכול לקשר חדר נוסף',
   'pro.claim_account_capacity_message':
-    'החשבון הגיע למגבלת חדרי ה-PRO שאפשר לקשר אליו. יש לנתק אחד מהחדרים מהחשבון ואז לבקש קישור חדש.',
+    'אפשר לקשר לכל חשבון חדר PRO אחד בלבד. יש לפתוח שוב את הקישור הזה עם חשבון אחר שאין לו חדר PRO.',
+  'pro.claim_account_capacity_contact_message':
+    'אפשר לקשר לכל חשבון חדר PRO אחד בלבד. לקבלת עזרה יש לפנות אל contact@musixquare.com.',
   'pro.claim_failed_title': 'לא הצלחנו להשלים את הבקשה',
-  'pro.claim_failed_message': 'מטעמי אבטחה הקישור לא נוסה שוב. יש לבקש ממנהל החדר קישור חדש.',
+  'pro.claim_failed_message':
+    'מטעמי אבטחה הקישור לא נוסה שוב. לקבלת קישור חדש יש לפנות אל contact@musixquare.com.',
   'pro.new_link_message':
-    'תוקף הקישור פג או שכבר נעשה בו שימוש. במידת הצורך יש לבקש ממנהל קישור חדש.',
+    'תוקף הקישור פג או שכבר נעשה בו שימוש. לקבלת קישור חדש יש לפנות אל contact@musixquare.com.',
   'pro.not_ready_title': 'חדר ה-PRO עדיין אינו מוכן',
   'pro.not_ready_message': 'בעל החדר צריך להפעיל אותו קודם.',
   'pro.suspended_title': 'חדר ה-PRO אינו זמין',
-  'pro.suspended_message': 'יש לפנות לבעל החדר לקבלת עזרה.',
+  'pro.suspended_message':
+    'יש לפנות לבעל החדר לקבלת עזרה. אם החדר בבעלותך, יש לפנות אל contact@musixquare.com.',
   'pro.loading': 'חדר ה-PRO נטען...',
   'pro.reconnecting': 'מתבצע חיבור מחדש...',
   'pro.connecting_server': 'מתבצע חיבור לשרת...',
   'pro.pin_title': 'הזנת סיסמת החדר',
   'pro.pin_message': 'יש להזין את הסיסמה בת 8 הספרות של חדר ה-PRO.',
   'pro.pin_retry_message': 'הסיסמה אינה נכונה',
+  'pro.pin_owner_login': 'התחברות כבעל החדר',
+  'pro.pin_owner_login_other_account': 'אי אפשר להיכנס עם החשבון הזה בלי הסיסמה',
   'pro.pin_change_title': 'שינוי סיסמת החדר',
   'pro.pin_change_message': 'יש להגדיר סיסמה חדשה בת 8 ספרות.',
   'pro.pin_changed': 'סיסמת החדר שונתה',
@@ -910,18 +929,24 @@ const he: Record<I18nKey, string> = {
   'pro.pin_members_keep_detail': 'רק מכשירים שמצטרפים מחדש או בפעם הראשונה יצטרכו להזין את הסיסמה.',
   'pro.pin_members_reenter': 'כולם מצטרפים מחדש',
   'pro.pin_members_reenter_detail':
-    'כולם יצטרכו להצטרף מחדש. מומלץ כדי להסיר בבת אחת אנשים לא מוכרים.',
+    'כולם יצטרכו להצטרף מחדש, כולל המכשירים האחרים שלך. מומלץ כדי להסיר בבת אחת אנשים לא מוכרים.',
   'pro.pin_enabled_removed_title': 'הוגדרה סיסמה לחדר',
   'pro.pin_enabled_removed_message':
     'בעל החדר הגדיר סיסמה לחדר הזה. אפשר להזין אותה כדי להצטרף מחדש.',
   'pro.pin_changed_removed_title': 'סיסמת החדר השתנתה',
   'pro.pin_changed_removed_message':
     'בעל החדר שינה את סיסמת החדר. אפשר להזין את הסיסמה החדשה כדי להצטרף מחדש.',
+  'pro.pin_owner_removed_message':
+    'הוגדרה סיסמה חדשה לחדר ממכשיר אחר שלך, ולכן גם המכשיר הזה יצא מהחדר. כבעל החדר אפשר להצטרף מחדש בלי סיסמה.',
   'pro.removed_title': 'הוסרת מהחדר',
   'pro.removed_message': 'בעל החדר או מנהל הסירו אותך מהחדר הזה.',
   'pro.device_removed_message': 'מכשיר אחר שמחובר לחשבון שלך ניתק את המכשיר הזה מהחדר.',
   'pro.owner_only': 'רק בעל החדר יכול לבצע את הפעולה',
+  'pro.transfer_done_title': 'החדר הזה בבעלותך עכשיו',
+  'pro.transfer_done_message':
+    'סיסמת החדר כבויה, ולכן כל מי שיש לו את קוד ההזמנה יכול להצטרף. אם צריך, אפשר להגדיר סיסמת חדר בכרטיסייה „חיבור”.',
   'pro.connect_failed': 'לא הצלחנו להתחבר לחדר ה-PRO',
+  'pro.maintenance_notice': 'השירות נמצא כרגע בתחזוקה',
   'pro.track_load_failed': 'לא הצלחנו לטעון את הרצועה',
   'pro.room_full': 'חדר ה-PRO מלא',
   'pro.room_full_detail':
@@ -929,24 +954,26 @@ const he: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'יותר מדי ניסיונות הצטרפות\nאפשר לנסות שוב בעוד {{count}} דקות',
   'pro.join_rate_limited_later': 'יותר מדי ניסיונות הצטרפות\nאפשר לנסות שוב בעוד כמה רגעים',
   'pro.active_tab_title': 'נשאר חיבור קודם',
-  'pro.active_tab_message': 'המשך כאן ינתק את החיבור הקודם.',
+  'pro.active_tab_message':
+    'המשך כאן ינתק את החיבור הקודם. גם ההעלאות ושיתוף שמע המערכת שם יסתיימו.',
   'pro.active_tab_replaced': 'חדר ה-PRO כבר פתוח בכרטיסייה אחרת',
   'pro.use_this_tab': 'להמשיך כאן',
   'pro.upload.retry_unavailable': 'לא ניתן עוד להשלים את ההעלאה. יש להתחיל העלאה חדשה.',
   'pro.upload.failed_retryable': 'לא ניתן היה להשלים את ההעלאה. נסו שוב.',
+  'pro.upload.maintenance': 'השירות נמצא כרגע בתחזוקה. אפשר לנסות שוב בעוד כמה רגעים.',
   'pro.upload.empty_file': 'לא ניתן להעלות קובץ ריק.',
   'pro.upload.file_too_large': 'יש חריגה ממגבלת ‎200 MB לקובץ.',
-  'pro.upload.quota_exceeded': 'אין בחדר ה-PRO מספיק מקום. יש למחוק כמה רצועות ואז להעלות שוב.',
-  'pro.upload.playlist_full': 'רשימת ההשמעה מלאה. יש למחוק כמה רצועות ואז להעלות שוב.',
-  'pro.upload.room_capacity': 'חדר ה-PRO לא יכול להכיל רצועות נוספות.',
+  'pro.upload.quota_exceeded': 'אין בחדר ה-PRO מספיק מקום. יש למחוק כמה רצועות ואז לנסות שוב.',
+  'pro.upload.playlist_full': 'רשימת ההשמעה מלאה. יש למחוק כמה רצועות ואז לנסות שוב.',
+  'pro.upload.room_capacity':
+    'חדר ה-PRO לא יכול להכיל רצועות נוספות. יש למחוק כמה רצועות ואז לנסות שוב.',
   'pro.upload.room_state_limit':
-    'חדר ה-PRO לא יכול לקבל שינויים נוספים כרגע. יש להתחיל העלאה חדשה בעוד כמה רגעים.',
+    'חדר ה-PRO לא יכול לקבל שינויים נוספים כרגע. אפשר לנסות שוב בעוד כמה רגעים.',
   'pro.upload.pending_limit':
     'בחדר ה-PRO יש יותר מדי העלאות שלא הושלמו. אפשר לנסות שוב בעוד כמה רגעים.',
   'pro.upload.playlist_switched':
     'רשימת השמעה אחרת הופעלה לפני שההעלאה הסתיימה. יש להתחיל העלאה חדשה.',
   'pro.upload.permission_required': 'נדרשת הרשאה לניהול מדיה.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'ההעלאה מסתיימת {{current}}/{{total}}',
   'pro.upload.batch_progress': 'רצועות מועלות {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'חלק מהרצועות לא הועלו',
@@ -1002,6 +1029,7 @@ const he: Record<I18nKey, string> = {
   // ─── System Audio Sharing ───────────────────────────────────────
   'system_audio.button': 'שמע המערכת',
   'system_audio.button_preparing': 'השיתוף בהכנה...',
+  'system_audio.host_tab_only_tip': 'רק מהכרטיסייה שפתחה את החדר',
   'system_audio.sharing': 'שמע המערכת משותף',
   'system_audio.receiving': 'שמע המערכת מתקבל',
   'system_audio.owner_active': 'שמע המערכת משותף על ידי {{name}}',
@@ -1020,6 +1048,7 @@ const he: Record<I18nKey, string> = {
   'system_audio.stop_compact': 'עצירה',
   'system_audio.started': 'ייתכן עיכוב קל בשמע המערכת\nמומלץ להנמיך ככל האפשר את עוצמת המחשב הזה',
   'system_audio.stopped': 'שיתוף שמע המערכת הסתיים\nרשימת ההשמעה ממשיכה להתנגן',
+  'system_audio.ended': 'שיתוף שמע המערכת הסתיים',
   'system_audio.host_channel_locked': 'אי אפשר לשנות תפקידים בזמן שיתוף שמע המערכת',
   'system_audio.effects_guest_only': 'שמע המערכת פעיל\nאפקטי השמע חלים רק על מכשירי המשתתפים',
   'system_audio.volume_guest_only':
@@ -1028,11 +1057,17 @@ const he: Record<I18nKey, string> = {
   'system_audio.desktop_only_tip': 'זמין רק במחשבים עם דפדפן המבוסס על Chromium',
   'system_audio.receive_failed':
     'לא הצלחנו לקבל את שמע המערכת\nיש לבקש מהמארח להתחיל שוב את השיתוף',
+  'system_audio.listener_unreached':
+    'חלק מהמכשירים לא מקבלים את שמע המערכת\nיש להפסיק את השיתוף ולהתחיל אותו שוב',
   'system_audio.remote_receive_limit':
     'קבלת שמע המערכת הסתיימה לאחר שעתיים\nיש להצטרף שוב לחדר כדי להמשיך להאזין',
   'system_audio.device_limit': 'שמע המערכת תומך בעד {{count}} מכשירים\nהמספר כולל את המכשיר הזה',
   'system_audio.device_limit_stopped': 'שיתוף שמע המערכת הופסק\nמחוברים יותר מ-{{count}} מכשירים',
   'system_audio.duration_limit_stopped': 'שיתוף שמע המערכת הסתיים אוטומטית\nלאחר שעתיים',
+  'system_audio.duration_limit_soon': 'שיתוף שמע המערכת יסתיים אוטומטית\nבעוד 5 דקות',
+  'system_audio.connection_lost_stopped':
+    'החיבור נותק ושיתוף שמע המערכת הסתיים\nכדי להמשיך, יש להתחיל שוב את השיתוף',
+  'system_audio.owner_only_stopped': 'שיתוף שמע המערכת הסתיים\nרק בעל החדר יכול לשתף אותו',
 
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'הערות שירות',

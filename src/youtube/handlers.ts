@@ -17,13 +17,13 @@ import { isFreshYouTubeStart, readYouTubeLength } from './live-start.ts';
 import { toCanonicalYouTubeTime } from './local-offset.ts';
 import { playlistInfoMessages } from './queue-manifest.ts';
 import { deferPastStandardHostManualOffset } from './standard-host-manual-offset-gate.ts';
+import { getPlaylistVideoTitle } from './queue-manifest.ts';
 import { rejoinHostYouTube } from './sync.ts';
 import { cancelIncomingFileTransfer } from '../storage/transfer-receive.ts';
 import { cancelRemoteShareWait } from '../share/remote-share.ts';
 import {
   getPlaybackSelectionTrackMeta,
   isPlaybackModeYouTube,
-  isSystemAudioOwner,
   setPlaybackTrackMeta,
 } from '../player/ownership.ts';
 import {
@@ -31,6 +31,7 @@ import {
   getQueueItemById,
   selectQueueItemById,
 } from '../player/queue-model.ts';
+import { refuseOperatorRequestDuringShare } from '../player/share-refusal.ts';
 import type { DataConnection, QueueItemId } from '../types/index.ts';
 
 export interface YouTubeAutoSyncOverrides {
@@ -141,7 +142,9 @@ export function handleYouTubePlay(data: Record<string, unknown>, conn?: DataConn
   // The ordered playlist snapshot must land first. queueItemId selects the
   // exact occurrence even if its position changed before this command.
   if (!selectQueueItemById(queueItemId)) return;
-  setPlaybackTrackMeta(getPlaybackSelectionTrackMeta(playlistItem));
+  setPlaybackTrackMeta(
+    getPlaybackSelectionTrackMeta(playlistItem, getPlaylistVideoTitle(playlistItem, subIndex ?? 0)),
+  );
 
   let finalVideoId = videoId;
   let finalPlaylistId = playlistId;
@@ -243,13 +246,13 @@ export function handleRequestYouTubePlay(
   conn: DataConnection,
 ): void {
   if (!guardHostRequest(data, conn, 'request-youtube-play')) return;
+  if (refuseOperatorRequestDuringShare(conn)) return;
   if (deferPastStandardHostManualOffset(() => handleRequestYouTubePlay(data, conn), 'play')) return;
 
   if (!isPlaybackModeYouTube()) {
     // Nothing holds the selected video here: load and start it, as this
-    // device's own Play does. The demo puts the room's video back itself, and
-    // a system audio share only ends when this host ends it.
-    if (!isSystemAudioOwner() && !getState('demo.active')) {
+    // device's own Play does. The demo puts the room's video back itself.
+    if (!getState('demo.active')) {
       bus.emit('playlist:play-track', data.queueItemId as QueueItemId, undefined, {
         explicitPlaybackIntent: true,
       });
@@ -287,6 +290,7 @@ export function handleRequestYouTubePause(
   conn: DataConnection,
 ): void {
   if (!guardHostRequest(data, conn, 'request-youtube-pause')) return;
+  if (refuseOperatorRequestDuringShare(conn)) return;
   if (deferPastStandardHostManualOffset(() => handleRequestYouTubePause(data, conn), 'pause'))
     return;
   if (requireRuntimeHooks().applyToPendingYouTubeStart(false)) return;
@@ -314,6 +318,7 @@ export function handleRequestYouTubeSubSeek(
   conn: DataConnection,
 ): void {
   if (!guardHostRequest(data, conn, 'request-youtube-sub-seek', false)) return;
+  if (refuseOperatorRequestDuringShare(conn)) return;
   if (deferPastStandardHostManualOffset(() => handleRequestYouTubeSubSeek(data, conn))) return;
 
   const subIdx = data.subIdx as number;
@@ -366,6 +371,5 @@ function cancelInFlightTransfer(): void {
   cancelRemoteShareWait('youtube-play');
 
   clearManagedTimer('preloadRecoveryWatchdog');
-  clearManagedTimer('preloadUiWatchdog');
   cancelIncomingFileTransfer('youtube-play');
 }

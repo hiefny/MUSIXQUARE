@@ -14,6 +14,8 @@ import {
   APP_BUILD_FLOOR_STATE_PATH,
   APP_BUILD_FLOOR_STATUS_HEADERS,
   APP_BUILD_FLOOR_STATUS_PATH,
+  SERVICE_CONTROL_MUTATION_MAX_MS,
+  SERVICE_CONTROL_MUTATION_UNKNOWN_MAX_MS,
   SERVICE_CONTROL_OBJECT_NAME,
   SERVICE_CONTROL_READ_TIMEOUT_MS,
   SERVICE_CONTROL_SHARED_READ_MAX_MS,
@@ -1470,6 +1472,69 @@ describe('shared service-maintenance control', () => {
     });
   });
 
+  it('reads the stored state again after a maintenance change lost its request', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T00:00:00.000Z'));
+    const maintenance = activeState({ revision: 4 });
+    const resumed = activeState({ enabled: false, revision: 5, activatedAt: null });
+    let stored = maintenance;
+    const control = serviceControlEnv((request) =>
+      new URL(request.url).pathname === SERVICE_CONTROL_STATE_PATH
+        ? new Promise<Response>(() => {})
+        : Response.json({ serviceStatus: stored }),
+    );
+    await readServiceMaintenance(control.env, { fresh: true });
+    const startedAt = Date.now();
+    updateServiceMaintenance(control.env, {
+      enabled: false,
+      expectedRevision: maintenance.revision,
+      requestId: 'maintenance-closed-page',
+    }).catch(() => undefined);
+    // The runtime cancels an ended request together with its timers, so the
+    // change never reports back. The object stored it all the same.
+    vi.clearAllTimers();
+    stored = resumed;
+
+    vi.setSystemTime(startedAt + SERVICE_CONTROL_MUTATION_MAX_MS);
+    expect(readCachedServiceMaintenance(control.env)).toMatchObject({
+      state: { enabled: true, controlUnavailable: true },
+      refreshNeeded: false,
+    });
+    vi.setSystemTime(startedAt + SERVICE_CONTROL_MUTATION_MAX_MS + 1);
+    expect(readCachedServiceMaintenance(control.env)).toMatchObject({
+      state: { enabled: true, controlUnavailable: true },
+      refreshNeeded: true,
+    });
+    await expect(readServiceMaintenance(control.env)).resolves.toEqual(resumed);
+    expect(readCachedServiceMaintenance(control.env).state).toEqual(resumed);
+  });
+
+  it('follows an unchanged stored state once an unknown change can no longer arrive', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T00:00:00.000Z'));
+    const open = activeState({ enabled: false, revision: 3, activatedAt: null });
+    const control = serviceControlEnv((request) =>
+      new URL(request.url).pathname === SERVICE_CONTROL_STATE_PATH
+        ? Response.json({ error: 'CONTROL_UNAVAILABLE' }, { status: 503 })
+        : Response.json({ serviceStatus: open }),
+    );
+    const startedAt = Date.now();
+    await updateServiceMaintenance(control.env, {
+      enabled: true,
+      expectedRevision: open.revision,
+      requestId: 'maintenance-never-stored',
+    });
+
+    vi.setSystemTime(startedAt + SERVICE_CONTROL_MUTATION_UNKNOWN_MAX_MS);
+    await expect(readServiceMaintenance(control.env, { fresh: true })).resolves.toMatchObject({
+      enabled: true,
+      controlUnavailable: true,
+    });
+    vi.setSystemTime(startedAt + SERVICE_CONTROL_MUTATION_UNKNOWN_MAX_MS + 1);
+    await expect(readServiceMaintenance(control.env, { fresh: true })).resolves.toEqual(open);
+    expect(readCachedServiceMaintenance(control.env).state).toEqual(open);
+  });
+
   it('supports the idFromName namespace shape and fails closed on bound RPC failure', async () => {
     const healthy = serviceControlEnv(() => Response.json({ serviceStatus: activeState() }), {
       legacyNamespace: true,
@@ -2054,6 +2119,41 @@ describe('shared service-maintenance control', () => {
       payload: revisionFour,
     });
     expect(control.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads the announcement again after a change lost its request', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T00:00:00.000Z'));
+    let stored = announcementControlPayload(1);
+    const control = serviceControlEnv((request) =>
+      new URL(request.url).pathname === ADMIN_ANNOUNCEMENT_STATE_PATH
+        ? new Promise<Response>(() => {})
+        : Response.json(stored),
+    );
+    await readAdminAnnouncementControl(control.env);
+    const startedAt = Date.now();
+    updateAdminAnnouncementControl(control.env, {
+      message: 'Revision 2',
+      enabled: true,
+      expiresAt: null,
+      expectedRevision: 1,
+      requestId: 'announcement-closed-page',
+      baseHistory: [],
+    }).catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(0);
+    vi.clearAllTimers();
+    stored = announcementControlPayload(2);
+
+    vi.setSystemTime(startedAt + SERVICE_CONTROL_MUTATION_MAX_MS);
+    await expect(readAdminAnnouncementControl(control.env)).resolves.toEqual({
+      status: 'unavailable',
+      payload: null,
+    });
+    vi.setSystemTime(startedAt + SERVICE_CONTROL_MUTATION_MAX_MS + 1);
+    await expect(readAdminAnnouncementControl(control.env)).resolves.toEqual({
+      status: 'ok',
+      payload: stored,
+    });
   });
 
   it('returns the canonical announcement when a recovery read finishes behind a newer observed revision', async () => {

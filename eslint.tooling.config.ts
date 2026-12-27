@@ -6,7 +6,11 @@ const workerTypescriptFiles = ['cloudflare/**/*.ts'];
 const browserTypescriptFiles = ['browser/**/*.{ts,tsx}'];
 const nodeTypescriptFiles = ['scripts/**/*.{ts,mts}', '*.config.ts'];
 const e2eTypescriptFiles = ['e2e/**/*.ts'];
-const workshopBrowserTypescriptFiles = ['.workshop/landing/**/*.ts', '.workshop/translate/*.ts'];
+const workshopBrowserTypescriptFiles = [
+  '.workshop/landing/**/*.ts',
+  '.workshop/sitemap/**/*.ts',
+  '.workshop/translate/*.ts',
+];
 const workshopNodeTypescriptFiles = ['.workshop/promo/**/*.ts', '.workshop/translate/dev/**/*.ts'];
 const typescriptFiles = [
   ...browserTypescriptFiles,

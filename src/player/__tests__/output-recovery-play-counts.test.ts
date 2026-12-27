@@ -59,11 +59,6 @@ vi.mock('../../audio/engine.ts', () => ({
   getSurroundSplitter: vi.fn(() => null),
 }));
 
-vi.mock('../../audio/system-capture.ts', () => ({
-  isSystemAudioActive: vi.fn(() => false),
-  stopSystemAudioCapture: vi.fn(),
-}));
-
 vi.mock('../../network/peer.ts', () => ({
   broadcast: mocks.broadcast,
   sendToHost: mocks.sendToHost,

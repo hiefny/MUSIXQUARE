@@ -110,7 +110,6 @@ interface ProRoomInventoryRecord {
   roomGeneration: number;
   status: string;
   activationState: 'unactivated' | 'active';
-  label?: string;
 }
 
 interface ProGrantRoomInventoryClassification {
@@ -315,14 +314,16 @@ export function parseProGrantCampaignCommand(argv: string[]): ProGrantCampaignCo
     const startsAt = parseTimestamp(flags['--starts-at'], '--starts-at');
     const endsAt = parseTimestamp(flags['--ends-at'], '--ends-at');
     const roomSelection = flags['--rooms'];
+    if (perAccountLimit !== 1) {
+      throw new ProGrantCampaignCliError(
+        '--per-account-limit must be 1: an account can hold only one PRO room.',
+      );
+    }
     if (
       !SLUG_RE.test(slug) ||
       title.length < 1 ||
       title.length > 100 ||
       /[\u0000-\u001f\u007f]/u.test(title) ||
-      !Number.isSafeInteger(perAccountLimit) ||
-      perAccountLimit < 1 ||
-      perAccountLimit > 10 ||
       typeof roomSelection !== 'string' ||
       (startsAt !== null && endsAt !== null && endsAt <= startsAt)
     ) {
@@ -630,10 +631,7 @@ function parseRoomInventoryRecord(value: unknown): ProRoomInventoryRecord | null
   ) {
     return null;
   }
-  const label = recordString(value, 'label');
-  return label === null
-    ? { roomCode, roomGeneration, status, activationState }
-    : { roomCode, roomGeneration, status, activationState, label };
+  return { roomCode, roomGeneration, status, activationState };
 }
 
 function assertRoomInventoryPayload(payload: unknown): unknown[] {
@@ -722,15 +720,12 @@ export function createProGrantRoomLabel(slug: string, roomCode: string): string 
     .join('')}${suffix}`;
 }
 
-function validateProvisionedRoom(
-  payload: unknown,
-  roomCode: string,
-  expectedLabel: string,
-): ProRoomInventoryRecord {
+// A room that was registered before keeps its own label, so the label in the
+// answer may differ from the one that was sent.
+function validateProvisionedRoom(payload: unknown, roomCode: string): ProRoomInventoryRecord {
   const room = isRecord(payload) ? parseRoomInventoryRecord(payload.room) : null;
   if (
     room?.roomCode !== roomCode ||
-    room?.label !== expectedLabel ||
     !Number.isSafeInteger(room?.roomGeneration) ||
     room.roomGeneration < 0 ||
     room.status !== 'registered' ||
@@ -741,23 +736,31 @@ function validateProvisionedRoom(
   return room;
 }
 
+// After a failure no further item is started. The operations already running
+// finish first.
 async function mapWithConcurrency<Input, Output>(
   items: readonly Input[],
   concurrency: number,
   operation: (item: Input, index: number) => Promise<Output>,
 ): Promise<Output[]> {
   const results: Output[] = new Array<Output>(items.length);
+  const failures: unknown[] = [];
   let cursor = 0;
   const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
-    while (cursor < items.length) {
+    while (failures.length === 0 && cursor < items.length) {
       const index = cursor;
       cursor += 1;
       const item = items[index];
       if (item === undefined) break;
-      results[index] = await operation(item, index);
+      try {
+        results[index] = await operation(item, index);
+      } catch (error) {
+        failures.push(error);
+      }
     }
   });
   await Promise.all(workers);
+  if (failures.length > 0) throw failures[0];
   return results;
 }
 
@@ -769,6 +772,18 @@ async function inspectProGrantRoomInventory(
     assertSecretFreeStatus(await api.request('/api/admin/pro-rooms')),
     roomCodes,
   );
+}
+
+// Reads the list again instead of counting the answers, because a failed
+// request can leave a room too.
+async function countNewProGrantRooms(
+  api: ProGrantAdminApi,
+  roomCodes: string[],
+  before: ProGrantRoomInventoryClassification,
+): Promise<number> {
+  const countMissing = (inventory: ProGrantRoomInventoryClassification) =>
+    inventory.needsProvisioning.filter((room) => room.reason === 'missing').length;
+  return countMissing(before) - countMissing(await inspectProGrantRoomInventory(api, roomCodes));
 }
 
 async function provisionExactProGrantRooms(
@@ -792,7 +807,13 @@ async function provisionExactProGrantRooms(
         body: { roomCode, label },
       }),
     );
-    return validateProvisionedRoom(response, roomCode, label);
+    return validateProvisionedRoom(response, roomCode);
+  }).catch(async (error: unknown) => {
+    if (!(error instanceof ProGrantCampaignCliError)) throw error;
+    const added = await countNewProGrantRooms(api, roomCodes, before).catch(() => null);
+    throw new ProGrantCampaignCliError(
+      `${error.message}; registration stopped${added === null ? '' : `, new rooms added: ${added}`}`,
+    );
   });
   const after = await inspectProGrantRoomInventory(api, roomCodes);
   if (

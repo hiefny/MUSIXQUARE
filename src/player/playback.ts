@@ -43,6 +43,7 @@ import {
 import { registerHandlers, verifyOperator } from '../network/protocol.ts';
 import { notifyRequester } from '../network/host-presence.ts';
 import { clearGuestFilePause, rememberGuestFilePause } from './guest-file-pause.ts';
+import { initOperatorSeek } from './operator-seek.ts';
 import {
   beginFileRequest,
   isFileRequestOpen,
@@ -118,9 +119,11 @@ import { getYouTubePlayer } from '../youtube/_state.ts';
 import { limitYouTubeSeek } from '../youtube/live-start.ts';
 import { deferPastStandardHostManualOffset } from '../youtube/standard-host-manual-offset-gate.ts';
 import { loadPlaylistModule } from './playlist-loader.ts';
+import { advanceEndedTrackNow, cancelEndedAdvance } from './ended-advance.ts';
 import { isActiveStandardRoomCoordinator } from '../rooms/authority.ts';
 import { captureGuestFilePlayTiming, resolveFilePlayTiming } from './file-play-timing.ts';
 import { getFileDisplayName } from './track-display.ts';
+import { refuseOperatorRequestDuringShare } from './share-refusal.ts';
 
 const SAME_TRACK_REPLAY_RESYNC_DELAY_MS = 1000;
 let _guestPlayIntentEpoch = 0;
@@ -390,7 +393,7 @@ function handleRemoteGuestPlay(
   }
   setFileTrackMetaFromPlaylist(incomingQueueItemId, data.name as string | undefined);
   showLoader(false);
-  showToast(t('share.remote.unavailable'));
+  showToast(t('transfer.recovery_failed'));
   log.info('[Guest] Remote guest: remote share unavailable');
 }
 
@@ -771,7 +774,10 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
     stopAllMedia({ cancelInFlight: true });
     cancelIncomingFileTransfer('end-of-playlist');
     cancelRemoteShareWait('end-of-playlist');
-    showToast(t('toast.playlist_ended'), { givesWay: true });
+    // An end after which nothing played names its reason, over any other notice.
+    showToast(t(data.nothingPlayable ? 'error.all_tracks_failed' : 'toast.playlist_ended'), {
+      givesWay: !data.nothingPlayable,
+    });
     return;
   }
 
@@ -780,7 +786,9 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
   // state, so retain the authoritative rendezvous time independently of the
   // concrete transport and use it once the file becomes playable.
   setState('player.pausedAt', time);
-  if (incomingQueueItemId) rememberGuestFilePause(incomingQueueItemId, time);
+  if (incomingQueueItemId) {
+    rememberGuestFilePause(incomingQueueItemId, time, data.reason === 'stop');
+  }
 
   const isUserPause = data.reason === 'pause';
   // Stop the concrete WebAudio node before moving semantic state to PAUSED.
@@ -846,11 +854,7 @@ async function handleRequestPlay(
     log.warn(`[Playback] Rejected request-play from non-OP: ${conn?.peer}`);
     return;
   }
-
-  // Supersede natural-end work before handling either a resident resume or a
-  // deselected first-row restart.
-  clearManagedTimer('ended-advance-retry');
-  clearManagedTimer('ended-advance-next');
+  if (refuseOperatorRequestDuringShare(conn)) return;
 
   const currentQueueItemId = getCurrentQueueItemId();
   const playlistItems = getState('playlist.items') || [];
@@ -870,6 +874,9 @@ async function handleRequestPlay(
     log.debug('[Playback] Ignoring stale REQUEST_PLAY');
     return;
   }
+
+  // Like the host's own Play in the gap after a natural end.
+  if (advanceEndedTrackNow(() => verifyOperator(conn, data), conn)) return;
 
   const pausedAt = getState('player.pausedAt') || 0;
   const rawTime = Number(data.time);
@@ -891,12 +898,10 @@ async function handleRequestPlay(
     currentResident.queueItemId !== currentQueueItemId
   ) {
     // Like the host's own Play: a file this host no longer holds is loaded again.
-    if (
-      getQueueItemById(currentQueueItemId)?.type === 'file' &&
-      !isSystemAudioOwner() &&
-      !getState('demo.active')
-    ) {
+    if (getQueueItemById(currentQueueItemId)?.type === 'file' && !getState('demo.active')) {
       loadRowForOperatorPlay(currentQueueItemId, conn);
+    } else {
+      notifyRequester(conn, 'toast.sync_not_ready');
     }
     return;
   }
@@ -908,6 +913,8 @@ async function handleRequestPlay(
     return;
   }
 
+  // This start takes the place of a repeat that waits after the track ended.
+  cancelEndedAdvance();
   await startHostFileAndBroadcastPlay({
     time,
     queueItemId: currentQueueItemId,
@@ -926,13 +933,19 @@ function handleRequestPause(data: Record<string, unknown>, conn: DataConnection)
     log.warn(`[Playback] Rejected request-pause from non-OP: ${conn?.peer}`);
     return;
   }
+  // The requester may believe that a file plays: tell it about a share. pause()
+  // would turn a share or a video into a paused file on this device alone.
+  if (refuseOperatorRequestDuringShare(conn)) return;
   if (data.queueItemId !== getCurrentQueueItemId()) {
     log.debug('[Playback] Ignoring stale REQUEST_PAUSE');
     return;
   }
+  if (isYouTubeOwner()) {
+    bus.emit('youtube:toggle-play', false);
+    return;
+  }
 
-  clearManagedTimer('ended-advance-retry');
-  clearManagedTimer('ended-advance-next');
+  cancelEndedAdvance();
   const currentQueueItemId = getCurrentQueueItemId();
   pause();
   broadcast({
@@ -958,11 +971,8 @@ async function handleRequestSeek(
     log.debug('[Playback] Ignoring stale REQUEST_SEEK');
     return;
   }
-
-  // Cancel pending ended-advance timers so they cannot overwrite the
-  // operator's just-applied seek position.
-  clearManagedTimer('ended-advance-retry');
-  clearManagedTimer('ended-advance-next');
+  // Live audio has no position to move to.
+  if (isSystemAudioOwner()) return;
 
   // The protocol rejects negative requests, but this handler remains defensive
   // because tests and future internal callers can bypass protocol dispatch.
@@ -1042,6 +1052,7 @@ function handleRequestSkipTime(data: Record<string, unknown>, conn: DataConnecti
 
 export function initPlayback(): void {
   clearGuestFilePause();
+  initOperatorSeek();
   registerHandlers({
     [MSG.PLAY]: handlePlayMsg,
     [MSG.PAUSE]: handlePauseMsg,
@@ -1086,7 +1097,8 @@ export function initPlayback(): void {
     if (isActiveStandardRoomCoordinator() && handleEnded()) return;
     void play(position, 0, capturedAt, () => isLocalFileOutputIdentityCurrent(identity), {
       outputOnly: true,
-      refreshAfterAudioRecovery: reason === 'audio-context-recovered',
+      refreshAfterAudioRecovery:
+        reason === 'audio-context-recovered' || reason === 'output-behind-room',
     }).catch((error) => log.warn('[Playback] Failed to refresh the current file position:', error));
   });
 
@@ -1151,7 +1163,7 @@ export function initPlayback(): void {
       cleanupStoredFile(queueItemId, filename, false, sessionId);
       setState('transfer.receivedCount', 0);
       setPlaybackTransferState(TRANSFER_STATE.IDLE);
-      showLoader(true, t('transfer.waiting_recovery', { name: getFileDisplayName(filename) }));
+      showLoader(true, t('transfer.preparing_name', { name: getFileDisplayName(filename) }));
       const selectedQueueItemId = getCurrentQueueItemId();
       const selectedItem = getQueueItemById(selectedQueueItemId);
       if (selectedQueueItemId && selectedItem) {

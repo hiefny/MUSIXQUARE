@@ -9,6 +9,11 @@ export class ProRoomHeartbeatSingleFlight {
   #followUpRequested = false;
   #current: Promise<void> | null = null;
 
+  /** Whether a request runs now, or starts in this turn. */
+  get inFlight(): boolean {
+    return this.#inFlight;
+  }
+
   run(operation: () => Promise<void>, options: { forceFollowUp?: boolean } = {}): Promise<void> {
     if (this.#inFlight) {
       if (options.forceFollowUp === true) this.#followUpRequested = true;

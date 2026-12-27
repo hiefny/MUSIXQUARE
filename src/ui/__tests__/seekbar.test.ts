@@ -4,11 +4,16 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getState, resetState, setState } from '../../core/state.ts';
+import { PLAYBACK_STATE } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { initSeekBar, seekFromTimeLink } from '../seekbar.ts';
 import { showToast } from '../toast.ts';
 import { installRangeDragGuard } from '../range-drag.ts';
+import { setCurrentAudioBuffer } from '../../player/_state.ts';
+import { expectOperatorSeek, initOperatorSeek } from '../../player/operator-seek.ts';
+import { setPlaybackLifecycleState } from '../../player/ownership.ts';
+import { HOST_SILENCE_MS } from '../../network/host-presence.ts';
 import {
   getCurrentTrackLength,
   getTrackPosition,
@@ -49,7 +54,7 @@ vi.mock('../../player/transport.ts', () => ({
   getCurrentTrackLength: vi.fn(() => 0),
   getTrackPosition: vi.fn(() => 0),
   isFilePipelineBusyForPlay: vi.fn(() => false),
-  seekTo: vi.fn(),
+  seekTo: vi.fn(() => true),
 }));
 
 vi.mock('../toast.ts', async (importOriginal): Promise<Record<string, unknown>> => {
@@ -186,6 +191,95 @@ describe('chat time links', () => {
   });
 });
 
+describe('the length of a file while the track changes', () => {
+  const NEXT_ID = '10000000-0000-4000-8000-000000000002';
+  const slider = () => document.getElementById('seek-slider') as HTMLInputElement;
+  const total = () => document.getElementById('time-dur')?.textContent;
+
+  function load(queueItemId: string, duration: number): void {
+    setState('playlist.currentQueueItemId', queueItemId);
+    setCurrentAudioBuffer({ duration } as AudioBuffer);
+    setState('files.current', {
+      queueItemId,
+      indexHint: 0,
+      name: 'track.mp3',
+      mime: 'audio/mpeg',
+      size: 1,
+      sessionId: 1,
+      blob: new File(['a'], 'track.mp3'),
+    });
+  }
+
+  beforeEach(() => {
+    load(QUEUE_ITEM_ID, 12);
+    setState('playback.mode', 'file');
+    setState('playback.activity', 'playing');
+    initSeekBar();
+    bus.emit('ui:duration-update', 12);
+    expect(total()).toBe('fmt:12');
+  });
+  afterEach(() => setCurrentAudioBuffer(null));
+
+  it.each(['stops before', 'stops after'] as const)(
+    'is unknown until the next file is ready when the old one %s the selection',
+    (order) => {
+      if (order === 'stops before') bus.emit('ui:seek-reset');
+      setState('playlist.currentQueueItemId', NEXT_ID);
+      if (order === 'stops after') bus.emit('ui:seek-reset');
+      setState('playback.activity', 'pending');
+
+      expect(total()).toBe('-:--');
+      expect(slider().max).toBe('0');
+      expect(document.getElementById('time-curr')?.textContent).toBe('0:00');
+
+      load(NEXT_ID, 45);
+      bus.emit('ui:duration-update', 45);
+      expect(total()).toBe('fmt:45');
+      expect(slider().max).toBe('45');
+    },
+  );
+
+  it('stays for a restart of the same file, also while it is prepared again', () => {
+    bus.emit('ui:seek-reset');
+    expect(total()).toBe('fmt:12');
+
+    vi.mocked(isFilePipelineBusyForPlay).mockReturnValue(true);
+    setCurrentAudioBuffer(null);
+    bus.emit('ui:seek-reset');
+    expect(total()).toBe('fmt:12');
+    expect(slider().max).toBe('12');
+  });
+
+  it('comes back when the selection returns to the file that is still loaded', () => {
+    setState('playlist.currentQueueItemId', NEXT_ID);
+    expect(total()).toBe('-:--');
+    vi.mocked(getCurrentTrackLength).mockReturnValue(12);
+    setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+    expect(total()).toBe('fmt:12');
+    expect(slider().max).toBe('12');
+  });
+
+  it('is not the one of the video before the file when the file is prepared', () => {
+    setState('playback.mode', 'youtube');
+    bus.emit('ui:time-update', '0:01', '3:00', 1, 180);
+    expect(total()).toBe('3:00');
+    setCurrentAudioBuffer(null);
+    setState('playlist.currentQueueItemId', NEXT_ID);
+    setState('playback.mode', 'file');
+    expect(total()).toBe('-:--');
+    expect(slider().max).toBe('0');
+  });
+
+  it('is not the one of the file before a video when the next file is prepared', () => {
+    setState('playback.mode', 'youtube');
+    setState('playlist.currentQueueItemId', NEXT_ID);
+    setState('playback.mode', null);
+    vi.mocked(isFilePipelineBusyForPlay).mockReturnValue(true);
+    setState('playback.mode', 'file');
+    expect(total()).toBe('-:--');
+  });
+});
+
 describe('initSeekBar playback mode gates', () => {
   it('updates pending permission feedback without enabling the seek gesture', () => {
     const host = { peer: 'host', open: true } as DataConnection;
@@ -232,6 +326,24 @@ describe('initSeekBar playback mode gates', () => {
     expect(document.getElementById('time-curr')?.textContent).toBe('fmt:42');
     setState('player.pausedAt', 17);
     expect((document.getElementById('seek-slider') as HTMLInputElement).value).toBe('17');
+  });
+
+  it('shows where a loaded file will start before its first Play, but not while it loads', () => {
+    const slider = document.getElementById('seek-slider') as HTMLInputElement;
+    setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+    setPlaybackLifecycleState(PLAYBACK_STATE.DECODING);
+    initSeekBar();
+    setState('player.pausedAt', 42);
+    expect(slider.value).toBe('0');
+    setState('player.pausedAt', 0);
+
+    setPlaybackLifecycleState(PLAYBACK_STATE.READY);
+    expect(getState('playback.activity')).toBe('pending');
+    bus.emit('ui:duration-update', 60);
+    expect(slider.value).toBe('0');
+    setState('player.pausedAt', 30);
+    expect(slider.value).toBe('30');
+    expect(document.getElementById('time-curr')?.textContent).toBe('fmt:30');
   });
 
   it('restores a paused late join position when decoding publishes the duration', () => {
@@ -604,6 +716,7 @@ describe('initSeekBar playback mode gates', () => {
         targetSeconds,
         wasPlaying: true,
       });
+      return true;
     });
     initSeekBar();
 
@@ -1114,6 +1227,7 @@ describe('initSeekBar playback mode gates', () => {
       vi.advanceTimersByTime(1_000);
       expect(seekTo).not.toHaveBeenCalled();
 
+      bus.emit('ui:duration-update', 120);
       slider.value = '42';
       slider.dispatchEvent(new Event('input'));
       slider.dispatchEvent(new Event('change'));
@@ -1301,6 +1415,97 @@ describe('initSeekBar playback mode gates', () => {
     expect((document.getElementById('seek-slider') as HTMLInputElement).value).toBe('3');
   });
 
+  describe('a seek that an administrator asks the host for', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    function startAdministrator(activity: 'playing' | 'paused') {
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', { peer: 'host', open: true } as DataConnection);
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', [...STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES]);
+      setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+      setState('playback.mode', 'file');
+      setState('playback.activity', activity);
+      setState('player.pausedAt', 7);
+      vi.mocked(getTrackPosition).mockReturnValue(7);
+      initSeekBar();
+      initOperatorSeek();
+      if (activity === 'playing') bus.emit('ui:loop-start');
+      const slider = document.getElementById('seek-slider') as HTMLInputElement;
+      return {
+        slider,
+        seek(seconds: number, sent = true) {
+          vi.mocked(seekTo).mockImplementationOnce((target) => {
+            if (sent) expectOperatorSeek(target);
+            return sent;
+          });
+          slider.value = String(seconds);
+          slider.dispatchEvent(new Event('input'));
+          slider.dispatchEvent(new Event('change'));
+        },
+        land(seconds: number) {
+          vi.mocked(getTrackPosition).mockReturnValue(seconds);
+          setState('player.pausedAt', seconds);
+        },
+      };
+    }
+
+    it('stays where it was let go until the host has moved the room', () => {
+      const { slider, seek, land } = startAdministrator('playing');
+      seek(42);
+      vi.advanceTimersByTime(900);
+      expect(Number(slider.value)).toBe(42);
+      expect(document.getElementById('time-curr')?.textContent).toBe('fmt:42');
+
+      land(42.3);
+      expect(Number(slider.value)).toBeCloseTo(42.3);
+      vi.mocked(getTrackPosition).mockReturnValue(50);
+      vi.advanceTimersByTime(600);
+      expect(Number(slider.value)).toBeGreaterThanOrEqual(50);
+    });
+
+    it('keeps the newest of two seeks through the answer to the first', () => {
+      const { slider, seek, land } = startAdministrator('playing');
+      seek(42);
+      seek(90);
+      land(42);
+      vi.advanceTimersByTime(500);
+      expect(Number(slider.value)).toBe(90);
+    });
+
+    it('shows the real position at once when a paused seek could not be sent', () => {
+      const { slider, seek } = startAdministrator('paused');
+      seek(42, false);
+      expect(Number(slider.value)).toBe(7);
+      expect(document.getElementById('time-curr')?.textContent).toBe('fmt:7');
+    });
+
+    it.each([
+      ['the host refuses it', () => bus.emit('host-presence:command-rejected', 'request-seek')],
+      ['the host does not answer', () => vi.advanceTimersByTime(HOST_SILENCE_MS)],
+      ['the permission is taken away', () => setState('network.standardRoomCapabilities', [])],
+      ['playback stops', () => bus.emit('ui:seek-reset')],
+    ])('shows the real position when %s', (_name, end) => {
+      const { slider, seek } = startAdministrator('paused');
+      seek(42);
+      vi.advanceTimersByTime(1_000);
+      setState('player.pausedAt', 8);
+      expect(Number(slider.value)).toBe(42);
+      end();
+      expect(Number(slider.value)).toBe(7);
+    });
+
+    it('leaves a new drag alone when the seek before it ends', () => {
+      const { slider, seek } = startAdministrator('playing');
+      seek(42);
+      slider.value = '80';
+      slider.dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(HOST_SILENCE_MS);
+      expect(Number(slider.value)).toBe(80);
+    });
+  });
+
   it('does not flash to zero when a prepared PRO seek is rejected', () => {
     setState('playback.mode', 'file');
     setState('playback.activity', 'playing');
@@ -1478,6 +1683,29 @@ describe('initSeekBar playback mode gates', () => {
       expect(seekTo).toHaveBeenCalledOnce();
       expect(vi.mocked(seekTo).mock.lastCall![0]).toBeGreaterThan(HEAD + 20);
       expect(slider().value).toBe(String(HEAD));
+    });
+
+    it('shows its place again when a seek could not be sent to the host', () => {
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', { open: true } as DataConnection);
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', ['playback.control']);
+      setState('playback.activity', 'paused');
+      tick(START + 100);
+      vi.mocked(getTrackPosition).mockReturnValue(START + 100);
+      vi.mocked(seekTo).mockReturnValueOnce(false).mockReturnValueOnce(false);
+      const place = () => [slider().min, slider().max, slider().value, word().hidden];
+      const before = place();
+
+      slider().value = String(START + 900);
+      slider().dispatchEvent(new Event('input'));
+      slider().dispatchEvent(new Event('change'));
+      expect(seekTo).toHaveBeenLastCalledWith(START + 900);
+      expect(place()).toEqual(before);
+
+      word().click();
+      expect(seekTo).toHaveBeenCalledTimes(2);
+      expect(place()).toEqual(before);
     });
 
     it('loads the present again by its word only while the live rests', () => {

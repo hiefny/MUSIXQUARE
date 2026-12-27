@@ -10,7 +10,9 @@
 
 import { fetchWithCapability, isCapabilityChallengeCancelled } from '../core/capability.ts';
 import { log } from '../core/log.ts';
+import { SYSTEM_AUDIO_SHARE_LIMIT_MS } from '../core/constants.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
+import { armProRoomDeadline, msUntilProRoomDeadline } from '../pro-room/server-deadline.ts';
 import { forceStereoSdp, sdpPrefersOpusStereo } from './opus-stereo-sdp.ts';
 import {
   cancelResponseBody,
@@ -29,7 +31,6 @@ import {
 const MAX_SESSION_ID_LENGTH = 128;
 const MAX_TRACK_NAME_LENGTH = 160;
 const MAX_ROOM_ID_LENGTH = 64;
-const MAX_TIMER_DELAY_MS = 2_147_483_647;
 const PUBLISHER_EXPIRY_TIMER = 'pro-system-audio-sfu:publisher-expiry';
 const SUBSCRIBER_EXPIRY_TIMER = 'pro-system-audio-sfu:subscriber-expiry';
 
@@ -51,7 +52,10 @@ interface PublishProSystemAudioSfuOptions {
   track: MediaStreamTrack;
   /** Controller-issued publication generation. Must increase on replacement. */
   generation: number;
-  /** Absolute Unix time in milliseconds after which the publication is invalid. */
+  /**
+   * Absolute device time in milliseconds after which the publication is invalid,
+   * until the room's commit replaces it with the server's deadline.
+   */
   expiresAt: number;
   /** Used only to make correlation and track names recognizable in diagnostics. */
   roomId?: string;
@@ -104,6 +108,8 @@ type ProSystemAudioSfuEvent =
       state: 'subscribing' | 'subscribed' | 'disconnected' | 'stopped' | 'failed';
       descriptor: ProSystemAudioSfuPublicationDescriptor | null;
       message?: string;
+      /** On `stopped`: the subscriber ended itself at its descriptor's deadline. */
+      expired?: true;
     }
   | {
       type: 'subscriber-track';
@@ -536,36 +542,36 @@ function clearSubscriberExpiryTimer(): void {
   clearManagedTimer(SUBSCRIBER_EXPIRY_TIMER);
 }
 
-function schedulePublisherExpiry(descriptor: ProSystemAudioSfuPublicationDescriptor): void {
-  clearPublisherExpiryTimer();
-  const delay = Math.min(MAX_TIMER_DELAY_MS, Math.max(0, descriptor.expiresAt - Date.now()));
+function expirePublisher(descriptor: ProSystemAudioSfuPublicationDescriptor): void {
+  if (!publisherDescriptor || descriptorKey(publisherDescriptor) !== descriptorKey(descriptor))
+    return;
+  stopProSystemAudioSfuPublisher();
+}
+
+/** Before the commit the deadline is this device's own, in its own time. */
+function scheduleProvisionalPublisherExpiry(
+  descriptor: ProSystemAudioSfuPublicationDescriptor,
+): void {
   setManagedTimer(
     PUBLISHER_EXPIRY_TIMER,
-    () => {
-      if (!publisherDescriptor || descriptorKey(publisherDescriptor) !== descriptorKey(descriptor))
-        return;
-      if (descriptor.expiresAt > Date.now()) return schedulePublisherExpiry(descriptor);
-      stopProSystemAudioSfuPublisher();
-    },
-    delay,
+    () => expirePublisher(descriptor),
+    Math.min(SYSTEM_AUDIO_SHARE_LIMIT_MS, Math.max(0, descriptor.expiresAt - Date.now())),
   );
 }
 
 function scheduleSubscriberExpiry(descriptor: ProSystemAudioSfuPublicationDescriptor): void {
-  clearSubscriberExpiryTimer();
-  const delay = Math.min(MAX_TIMER_DELAY_MS, Math.max(0, descriptor.expiresAt - Date.now()));
-  setManagedTimer(
+  armProRoomDeadline(
     SUBSCRIBER_EXPIRY_TIMER,
+    descriptor.expiresAt,
+    SYSTEM_AUDIO_SHARE_LIMIT_MS,
     () => {
       if (
         !subscriberDescriptor ||
         descriptorKey(subscriberDescriptor) !== descriptorKey(descriptor)
       )
         return;
-      if (descriptor.expiresAt > Date.now()) return scheduleSubscriberExpiry(descriptor);
-      stopProSystemAudioSfuSubscriber();
+      stopSubscriberInternal(true, true);
     },
-    delay,
   );
 }
 
@@ -637,7 +643,7 @@ function stopPublisherInternal(emitStopped: boolean): void {
   }
 }
 
-function stopSubscriberInternal(emitStopped: boolean): void {
+function stopSubscriberInternal(emitStopped: boolean, expired = false): void {
   subscriberEpoch += 1;
   subscriberAbortController?.abort();
   subscriberAbortController = null;
@@ -654,7 +660,12 @@ function stopSubscriberInternal(emitStopped: boolean): void {
   closePeerConnection(pc);
   closeOwnedTracks(owned, 'Subscriber tracks-close failed');
   if (emitStopped && hadState) {
-    emitEvent({ type: 'subscriber-state', state: 'stopped', descriptor });
+    emitEvent({
+      type: 'subscriber-state',
+      state: 'stopped',
+      descriptor,
+      ...(expired ? { expired } : {}),
+    });
   }
 }
 
@@ -665,12 +676,15 @@ export function stopProSystemAudioSfuPublisher(): void {
 /** Align the publisher safety timer with the authoritative committed lease. */
 export function updateProSystemAudioSfuPublisherExpiry(expiresAt: number): void {
   if (!publisherDescriptor) return;
-  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+  if (!Number.isFinite(expiresAt)) {
     stopProSystemAudioSfuPublisher();
     return;
   }
-  publisherDescriptor = Object.freeze({ ...publisherDescriptor, expiresAt });
-  schedulePublisherExpiry(publisherDescriptor);
+  const descriptor = Object.freeze({ ...publisherDescriptor, expiresAt });
+  publisherDescriptor = descriptor;
+  armProRoomDeadline(PUBLISHER_EXPIRY_TIMER, expiresAt, SYSTEM_AUDIO_SHARE_LIMIT_MS, () =>
+    expirePublisher(descriptor),
+  );
 }
 
 export function stopProSystemAudioSfuSubscriber(): void {
@@ -695,6 +709,17 @@ async function performPublish(
   hold: PublisherHold | null,
   preflight?: ProSystemAudioSfuPublisherPreflight,
 ): Promise<ProSystemAudioSfuPublicationDescriptor> {
+  const requestSession = () =>
+    callRealtime('new-session', {
+      correlationId: buildCorrelationId('pro-system-audio-publisher', input.roomId),
+      signal,
+    });
+  // The session does not depend on the TURN configuration, so both start
+  // together. The held fallback alone still asks after it: a LAN-direct proven
+  // before then has opened no session.
+  const earlySession = hold ? null : requestSession();
+  // Its failure is read where it is awaited below.
+  if (earlySession) void earlySession.catch(() => undefined);
   const rtcConfig = preflight
     ? await consumePublisherPreflight(preflight, signal)
     : await loadSfuRtcConfig(signal);
@@ -726,10 +751,7 @@ async function performPublish(
   let localOwned: OwnedRealtimeTracks | null = null;
   try {
     if (hold) hold.sessionRequested = true;
-    const session = await callRealtime('new-session', {
-      correlationId: buildCorrelationId('pro-system-audio-publisher', input.roomId),
-      signal,
-    });
+    const session = await (earlySession ?? requestSession());
     ensurePublisherCurrent(epoch, pc);
     assertRealtimeOk(session);
     if (!session.sessionId || !session.sessionOwnerToken) {
@@ -809,7 +831,7 @@ async function performPublish(
     });
     publisherOwnedTracks = localOwned;
     publisherDescriptor = descriptor;
-    schedulePublisherExpiry(descriptor);
+    scheduleProvisionalPublisherExpiry(descriptor);
     if (hold) {
       hold.preparedAt = Date.now();
       log.info(
@@ -1081,6 +1103,14 @@ async function performSubscribe(
   progress: SubscribeProgress,
 ): Promise<void> {
   markSubscribe(progress, 'start');
+  // The session does not depend on the TURN configuration, so both start
+  // together and the first sound waits only for the slower one.
+  const sessionPromise = callRealtime('new-session', {
+    correlationId: buildCorrelationId('pro-system-audio-subscriber'),
+    signal,
+  });
+  // Its failure is read where it is awaited below.
+  void sessionPromise.catch(() => undefined);
   const rtcConfig = await loadSfuRtcConfig(signal);
   if (epoch !== subscriberEpoch) throw new ProSystemAudioSfuSupersededError();
   markSubscribe(progress, 'config', 'session');
@@ -1156,10 +1186,7 @@ async function performSubscribe(
 
   let localOwned: OwnedRealtimeTracks | null = null;
   try {
-    const session = await callRealtime('new-session', {
-      correlationId: buildCorrelationId('pro-system-audio-subscriber'),
-      signal,
-    });
+    const session = await sessionPromise;
     ensureSubscriberCurrent(epoch, pc);
     assertRealtimeOk(session);
     if (!session.sessionId || !session.sessionOwnerToken) {
@@ -1251,14 +1278,20 @@ export function subscribeProSystemAudioSfu(
   if (!descriptor) {
     refuseSubscribe(null, 'invalid', 'Invalid PRO system-audio SFU publication descriptor');
   }
-  if (descriptor.expiresAt <= Date.now()) {
+  const nextKey = descriptorKey(descriptor);
+  // A running subscription ends at its own timer. For a new one an unknown
+  // server clock is no reason to refuse: the server ends an expired share.
+  const isRunning =
+    subscriberPc !== null &&
+    subscriberDescriptor !== null &&
+    descriptorKey(subscriberDescriptor) === nextKey;
+  if (!isRunning && (msUntilProRoomDeadline(descriptor.expiresAt) ?? 1) <= 0) {
     refuseSubscribe(
       descriptor.generation,
       'expired',
       'PRO system-audio SFU publication has expired',
     );
   }
-  const nextKey = descriptorKey(descriptor);
   if (subscriberDescriptor) {
     if (descriptor.generation < subscriberDescriptor.generation) {
       refuseSubscribe(

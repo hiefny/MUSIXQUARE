@@ -698,6 +698,37 @@ describe('standard queue mutation result fence', () => {
     unsubscribe();
   });
 
+  it('says once why the waiting requests end when an edit takes their permission', () => {
+    configureGuest(connection('host'));
+    const failures = vi.fn();
+    const unsubscribe = bus.on('standard-room:queue-mutation-failed', failures);
+    sendStandardQueueMutationRequest(addYoutubeRequest());
+    sendStandardQueueMutationRequest({
+      ...addYoutubeRequest(),
+      requestId: OTHER_REQUEST_ID,
+      sourceUrl: 'https://www.youtube.com/watch?v=b1B2c3D4e5F',
+    });
+
+    setState('network.standardRoomCapabilities', ['media.add', 'playback.control']);
+    expect(failures).not.toHaveBeenCalled();
+    setState('network.standardRoomCapabilities', ['playback.control']);
+    expect(failures.mock.calls).toEqual([['rejected', 'unauthorized']]);
+    unsubscribe();
+  });
+
+  it('leaves the end of all administrator rights to its own notice', () => {
+    configureGuest(connection('host'));
+    const failures = vi.fn();
+    const unsubscribe = bus.on('standard-room:queue-mutation-failed', failures);
+    sendStandardQueueMutationRequest(addYoutubeRequest());
+
+    // The guest clears the list before the compatibility flag.
+    setState('network.standardRoomCapabilities', null);
+    setState('network.isOperator', false);
+    expect(failures).not.toHaveBeenCalled();
+    unsubscribe();
+  });
+
   it('disposes pending feedback and replaces lifecycle ownership when reinitialized', () => {
     const conn = connection('host');
     configureGuest(conn);

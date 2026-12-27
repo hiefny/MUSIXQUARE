@@ -77,6 +77,34 @@ describe('initBackgroundResumeGuard', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('measures the absence although the device clock was set back during it', async () => {
+    let monotonic = 1_000;
+    const performanceNow = vi.spyOn(performance, 'now').mockImplementation(() => monotonic);
+    try {
+      init();
+      setVisibility('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      now -= 300_000;
+      monotonic += 70_000;
+      setVisibility('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+      await flushPromises();
+      expect(recover).toHaveBeenCalledExactlyOnceWith({ hiddenMs: 70_000 });
+      expect(warn).toHaveBeenCalledOnce();
+
+      // A device that slept: only the wall clock went on.
+      setVisibility('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      now += 90_000;
+      setVisibility('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+      await flushPromises();
+      expect(recover).toHaveBeenLastCalledWith({ hiddenMs: 90_000 });
+    } finally {
+      performanceNow.mockRestore();
+    }
+  });
+
   it('ignores a transient visibility bounce below the default recovery threshold', async () => {
     init();
     await visibilityCycle(DEFAULT_RECOVER_THRESHOLD_MS - 1);

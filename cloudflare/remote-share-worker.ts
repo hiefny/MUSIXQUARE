@@ -52,6 +52,7 @@ import {
   parseRemoteShareUploadAssertionKeyring,
   verifyRemoteShareUploadAssertion,
 } from './remote-share-upload-assertion.ts';
+import { logErrorClass } from './worker-log.ts';
 
 type JsonRecord = Record<string, unknown>;
 type HeaderRecord = Record<string, string>;
@@ -92,7 +93,7 @@ interface DurableObjectStoragePort {
   get(key: string): Promise<unknown>;
   put(key: string, value: unknown): Promise<void>;
   delete(key: string): Promise<unknown>;
-  deleteAll?(): Promise<void>;
+  deleteAll(): Promise<void>;
   setAlarm(scheduledTime: number): Promise<void>;
   deleteAlarm?(): Promise<void>;
 }
@@ -200,7 +201,9 @@ const SESSION_PROOF_OBJECT_PREFIX = 'session-proof-v3:';
 const QUOTA_STATE_MAX_ENTRIES = ROOM_STORAGE_SCAN_MAX_OBJECTS;
 const QUOTA_STATE_MAX_SERIALIZED_BYTES = 1_500_000;
 const QUOTA_ALARM_RETRY_MS = 60 * 1000;
-const EXPIRY_TOMBSTONE_SWEEP_MS = 60 * 1000;
+// Each sweep lists the whole room prefix. A late object does not disappear by
+// itself, so a few looks within the quiet hour find it.
+const EXPIRY_TOMBSTONE_SWEEP_MS = 15 * 60 * 1000;
 const EXPIRY_TOMBSTONE_QUIET_MS = 60 * 60 * 1000;
 const sessionPurpose = {
   request: 'upload-session-request:v3',
@@ -614,7 +617,11 @@ async function recordRoomUploadAssertionMetric(
       .bind(bucketMinute, event)
       .run();
   } catch (error) {
-    console.warn('[Metrics] Failed to record remote share assertion metric', event, error);
+    console.warn(
+      '[Metrics] Failed to record remote share assertion metric',
+      event,
+      logErrorClass(error),
+    );
   }
 }
 
@@ -965,6 +972,11 @@ async function verifyCapabilityToken(
   if (!Array.isArray(payload.scopes) || !payload.scopes.includes(CAPABILITY_SCOPE)) return false;
   if (typeof payload.iat !== 'number' || payload.iat > now + 60) return false;
   if (typeof payload.exp !== 'number' || payload.exp <= now) return false;
+
+  // The App Worker can see another address of the same host than this Worker:
+  // some networks pick an address per connection, so a new token would not help.
+  // A required room upload assertion already proves the host of this session.
+  if (roomUploadAssertionMode(env) === 'required') return true;
 
   const expectedIp = await capabilityIpHash(secret, request);
   return constantTimeEqual(String(payload.ip || ''), expectedIp);
@@ -1326,7 +1338,7 @@ async function deleteBucketKeysInChunks(bucket: R2BucketPort, keys: string[]): P
     try {
       await bucket.delete(chunk);
     } catch (error) {
-      console.warn('remote share stale object cleanup failed', error);
+      console.warn('remote share stale object cleanup failed', logErrorClass(error));
       // Do not admit another upload while expired objects still consume real
       // R2 storage. The caller converts this into a temporary 503 response.
       throw error;
@@ -1383,7 +1395,7 @@ async function inspectRoomStorage(
           include: ['customMetadata'],
         }),
       );
-      if (!page) throw new Error('invalid room storage list response');
+      if (!page) throw new Error('INVALID_ROOM_STORAGE_LIST_RESPONSE');
       for (const object of page.objects) {
         scannedObjects += 1;
         if (scannedObjects > ROOM_STORAGE_SCAN_MAX_OBJECTS) {
@@ -1431,7 +1443,7 @@ async function roomHasStorageCapacity(
 ): Promise<boolean> {
   const quotaBytes = roomStorageQuotaBytes(env);
   if (quotaBytes <= 0) return true;
-  if (!env.REMOTE_SHARE_BUCKET) throw new Error('room storage quota bucket missing');
+  if (!env.REMOTE_SHARE_BUCKET) throw new Error('ROOM_STORAGE_QUOTA_BUCKET_MISSING');
   const storedBytes = await calculateRoomStorageBytes(env.REMOTE_SHARE_BUCKET, roomId, Date.now());
   return storedBytes + additionalBytes <= quotaBytes;
 }
@@ -1450,7 +1462,7 @@ async function createUploadPlaceholder(
 ): Promise<string> {
   const bucket = env.REMOTE_SHARE_BUCKET;
   if (!bucket || typeof bucket.put !== 'function') {
-    throw new Error('room storage quota bucket cannot create upload placeholder');
+    throw new Error('ROOM_STORAGE_QUOTA_BUCKET_CANNOT_CREATE_UPLOAD_PLACEHOLDER');
   }
   const object = await bucket.put(reservation.objectKey, new Uint8Array(), {
     customMetadata: {
@@ -1472,7 +1484,7 @@ async function createUploadPlaceholder(
     } catch {
       // Preserve the primary fail-closed placeholder error.
     }
-    throw new Error('upload placeholder ETag unavailable');
+    throw new Error('UPLOAD_PLACEHOLDER_ETAG_UNAVAILABLE');
   }
   return etag;
 }
@@ -1487,7 +1499,7 @@ async function deleteUnissuedUploadPlaceholder(
     // No presigned authority was returned for this candidate. A failed cleanup
     // is still conservative because the zero-byte placeholder remains visible
     // to reconciliation and cannot consume the declared-byte quota by itself.
-    console.warn('remote share unissued upload placeholder cleanup failed', error);
+    console.warn('remote share unissued upload placeholder cleanup failed', logErrorClass(error));
   }
 }
 
@@ -1507,7 +1519,7 @@ function roomStorageQuotaExceeded(request: Request, env: RemoteShareEnvPort): Re
 function quotaNamespace(env: RemoteShareEnvPort): DurableObjectNamespacePort {
   const namespace = env.REMOTE_SHARE_QUOTA;
   if (!isDurableObjectNamespace(namespace)) {
-    throw new Error('room storage quota Durable Object missing');
+    throw new Error('ROOM_STORAGE_QUOTA_DURABLE_OBJECT_MISSING');
   }
   return namespace;
 }
@@ -1515,7 +1527,7 @@ function quotaNamespace(env: RemoteShareEnvPort): DurableObjectNamespacePort {
 function quotaStub(env: RemoteShareEnvPort, name: string): FetcherPort {
   const namespace = quotaNamespace(env);
   const stub = namespace.get(namespace.idFromName(name));
-  if (!isFetcher(stub)) throw new Error('room storage quota Durable Object stub missing');
+  if (!isFetcher(stub)) throw new Error('ROOM_STORAGE_QUOTA_DURABLE_OBJECT_STUB_MISSING');
   return stub;
 }
 
@@ -1581,7 +1593,7 @@ async function callQuotaStub(
     if (timeoutId !== null) clearTimeout(timeoutId);
   }
   if (!result || !isRecord(result.payload)) {
-    throw Object.assign(new Error('invalid room storage quota response'), {
+    throw Object.assign(new Error('INVALID_ROOM_STORAGE_QUOTA_RESPONSE'), {
       quotaOutcomeAmbiguous: true,
     });
   }
@@ -1614,7 +1626,7 @@ async function claimUploadSessionProof(
   if (result.status === 409 && result.payload?.error === 'SESSION_REQUEST_CONFLICT') {
     return { conflict: true };
   }
-  throw new Error('upload session proof fence unavailable');
+  throw new Error('UPLOAD_SESSION_PROOF_FENCE_UNAVAILABLE');
 }
 
 async function reserveRoomStorage(
@@ -1637,7 +1649,7 @@ async function reserveRoomStorage(
   if (result.status === 409 && result.payload?.error === 'SESSION_REQUEST_CONFLICT') {
     return { conflict: true };
   }
-  throw new Error('room storage quota unavailable');
+  throw new Error('ROOM_STORAGE_QUOTA_UNAVAILABLE');
 }
 
 async function lookupRoomStorageSession(
@@ -1659,7 +1671,7 @@ async function lookupRoomStorageSession(
   if (result.status === 409 && result.payload?.error === 'SESSION_REQUEST_CONFLICT') {
     return { status: 'conflict' };
   }
-  throw new Error('room storage quota unavailable');
+  throw new Error('ROOM_STORAGE_QUOTA_UNAVAILABLE');
 }
 
 async function completeRoomStorageReservation(
@@ -1672,7 +1684,7 @@ async function completeRoomStorageReservation(
     return 'quota-exceeded';
   }
   if (result.status === 404) return 'missing';
-  throw new Error('room storage quota unavailable');
+  throw new Error('ROOM_STORAGE_QUOTA_UNAVAILABLE');
 }
 
 async function releaseRoomStorageReservation(
@@ -1689,7 +1701,7 @@ async function releaseRoomStorageReservation(
   if (result.status === 200 && typeof result.payload?.released === 'boolean') {
     return result.payload.released;
   }
-  throw new Error('room storage quota unavailable');
+  throw new Error('ROOM_STORAGE_QUOTA_UNAVAILABLE');
 }
 
 async function releaseRoomStorageReservationBestEffort(
@@ -1706,7 +1718,7 @@ async function releaseRoomStorageReservationBestEffort(
   } catch (error) {
     // A failed release leaves a conservative reservation until expiry. It can
     // temporarily deny capacity, but can never admit an over-quota upload.
-    console.warn('remote share room storage reservation release failed', error);
+    console.warn('remote share room storage reservation release failed', logErrorClass(error));
     return { confirmed: false, released: false };
   }
 }
@@ -2063,14 +2075,14 @@ async function handleSession(
         return json(request, env, { error: 'upload session request conflict' }, 409);
       }
     } catch (error) {
-      console.warn('remote share upload session proof fence unavailable', error);
+      console.warn('remote share upload session proof fence unavailable', logErrorClass(error));
       return json(request, env, { error: 'room storage quota unavailable' }, 503);
     }
     let lookup;
     try {
       lookup = await lookupRoomStorageSession(env, roomId, operationId, receiptRequestId);
     } catch (error) {
-      console.warn('remote share room storage quota unavailable', error);
+      console.warn('remote share room storage quota unavailable', logErrorClass(error));
       return json(request, env, { error: 'room storage quota unavailable' }, 503);
     }
     if (lookup.status === 'conflict') {
@@ -2139,14 +2151,14 @@ async function handleSession(
         };
         placeholderCreated = true;
       } catch (error) {
-        console.warn('remote share upload placeholder unavailable', error);
+        console.warn('remote share upload placeholder unavailable', logErrorClass(error));
         return json(request, env, { error: 'room storage quota unavailable' }, 503);
       }
       let reserved;
       try {
         reserved = await reserveRoomStorage(env, candidateReservation);
       } catch (error) {
-        console.warn('remote share room storage quota unavailable', error);
+        console.warn('remote share room storage quota unavailable', logErrorClass(error));
         const release = await releaseRoomStorageReservationBestEffort(
           env,
           roomId,
@@ -2179,11 +2191,11 @@ async function handleSession(
         expectedReservation,
       );
       if (!normalizedReservation) {
-        throw new Error('invalid upload session reservation receipt');
+        throw new Error('INVALID_UPLOAD_SESSION_RESERVATION_RECEIPT');
       }
       authoritativeReservation = normalizedReservation;
       if (!reserved.replayed && authoritativeReservation.objectId !== objectId) {
-        throw new Error('room storage quota selected an invalid upload placeholder');
+        throw new Error('ROOM_STORAGE_QUOTA_SELECTED_AN_INVALID_UPLOAD_PLACEHOLDER');
       }
       if (reserved.replayed) {
         // Concurrent identical requests can both create a candidate before the
@@ -2248,7 +2260,7 @@ async function deleteObjectAndRetainReservation(
   key: string,
   _cleanupToken: string,
 ): Promise<void> {
-  if (!env.REMOTE_SHARE_BUCKET) throw new Error('room storage quota bucket missing');
+  if (!env.REMOTE_SHARE_BUCKET) throw new Error('ROOM_STORAGE_QUOTA_BUCKET_MISSING');
   await env.REMOTE_SHARE_BUCKET.delete(key);
   // The canonical PUT is fenced by If-Match and cannot recreate a deleted key.
   // Keep the exact-byte reservation until fixed expiry anyway as conservative
@@ -2389,7 +2401,7 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
         return json(request, env, { error: 'room storage quota unavailable' }, 503);
       }
     } catch (error) {
-      console.warn('remote share completion quota validation unavailable', error);
+      console.warn('remote share completion quota validation unavailable', logErrorClass(error));
       return json(request, env, { error: 'room storage quota unavailable' }, 503);
     }
   } else {
@@ -2399,7 +2411,7 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
         return roomStorageQuotaExceeded(request, env);
       }
     } catch (error) {
-      console.warn('remote share completion quota validation unavailable', error);
+      console.warn('remote share completion quota validation unavailable', logErrorClass(error));
       await env.REMOTE_SHARE_BUCKET.delete(key);
       return json(request, env, { error: 'room storage quota unavailable' }, 503);
     }
@@ -2877,7 +2889,7 @@ export class RemoteShareQuota {
       try {
         return await this.handleFetch(request);
       } catch (error) {
-        console.warn('remote share quota Durable Object unavailable', error);
+        console.warn('remote share quota Durable Object unavailable', logErrorClass(error));
         return quotaJson({ error: 'QUOTA_UNAVAILABLE' }, 503);
       }
     });
@@ -2899,11 +2911,11 @@ export class RemoteShareQuota {
 
     const stored = await this.storage.get(SESSION_PROOF_STATE_KEY);
     if (stored !== undefined && stored !== null && !validSessionProofState(stored)) {
-      throw new Error('invalid upload session proof state');
+      throw new Error('INVALID_UPLOAD_SESSION_PROOF_STATE');
     }
     if (validSessionProofState(stored) && stored.expiresAt > now) {
       if (stored.clientRequestId !== body.clientRequestId) {
-        throw new Error('upload session proof object mismatch');
+        throw new Error('UPLOAD_SESSION_PROOF_OBJECT_MISMATCH');
       }
       if (stored.operationId !== body.operationId) {
         await this.storage.setAlarm(stored.expiresAt);
@@ -2956,12 +2968,12 @@ export class RemoteShareQuota {
       stored.roomId !== roomId ||
       !isRecord(stored.reservations)
     ) {
-      throw new Error('invalid room storage quota state');
+      throw new Error('INVALID_ROOM_STORAGE_QUOTA_STATE');
     }
     const reservations: Record<string, StoredQuotaReservation> = {};
     for (const [objectId, reservation] of Object.entries(stored.reservations)) {
       const normalized = normalizeQuotaReservation(objectId, reservation, roomId);
-      if (!normalized) throw new Error('invalid room storage reservation state');
+      if (!normalized) throw new Error('INVALID_ROOM_STORAGE_RESERVATION_STATE');
       reservations[objectId] = normalized;
     }
     return {
@@ -2984,10 +2996,12 @@ export class RemoteShareQuota {
 
   private async persistState(state: QuotaState): Promise<void> {
     if (Object.keys(state.reservations).length === 0) {
-      if (typeof this.storage.delete === 'function') await this.storage.delete(QUOTA_STATE_KEY);
-    } else {
-      await this.storage.put(QUOTA_STATE_KEY, state);
+      // Only an object without any stored data stops existing. deleteAll also
+      // removes the alarm; a deleteAlarm after it would write a new record.
+      await this.storage.deleteAll();
+      return;
     }
+    await this.storage.put(QUOTA_STATE_KEY, state);
     await this.scheduleAlarm(state);
   }
 
@@ -3001,7 +3015,7 @@ export class RemoteShareQuota {
     now: number,
   ): Promise<{ changed: boolean; snapshot: RoomStorageInspection }> {
     if (!this.env.REMOTE_SHARE_BUCKET) {
-      throw new Error('room storage quota bucket missing');
+      throw new Error('ROOM_STORAGE_QUOTA_BUCKET_MISSING');
     }
     const snapshot = await inspectRoomStorage(this.env.REMOTE_SHARE_BUCKET, state.roomId, now);
     const expiredReservationKeys = Object.values(state.reservations)
@@ -3296,31 +3310,29 @@ export class RemoteShareQuota {
         ]);
         if (proofStored !== undefined && proofStored !== null) {
           if (stored !== undefined && stored !== null) {
-            throw new Error('mixed upload session proof and room quota state');
+            throw new Error('MIXED_UPLOAD_SESSION_PROOF_AND_ROOM_QUOTA_STATE');
           }
           if (!validSessionProofState(proofStored)) {
-            throw new Error('invalid upload session proof state');
+            throw new Error('INVALID_UPLOAD_SESSION_PROOF_STATE');
           }
           if (proofStored.expiresAt <= Date.now()) {
-            await this.storage.delete(SESSION_PROOF_STATE_KEY);
-            if (typeof this.storage.deleteAlarm === 'function') await this.storage.deleteAlarm();
+            await this.storage.deleteAll();
           } else if (typeof this.storage.setAlarm === 'function') {
             await this.storage.setAlarm(proofStored.expiresAt);
           }
           return;
         }
         if (stored === undefined || stored === null) {
-          if (typeof this.storage.deleteAll === 'function') await this.storage.deleteAll();
-          if (typeof this.storage.deleteAlarm === 'function') await this.storage.deleteAlarm();
+          await this.storage.deleteAll();
           return;
         }
         const roomId = standardRoomId(isRecord(stored) ? stored.roomId : undefined);
-        if (!roomId) throw new Error('invalid room storage quota state');
+        if (!roomId) throw new Error('INVALID_ROOM_STORAGE_QUOTA_STATE');
         const state = await this.readState(roomId);
         await this.reconcile(state, Date.now());
         await this.persistState(state);
       } catch (error) {
-        console.warn('remote share quota alarm failed', error);
+        console.warn('remote share quota alarm failed', logErrorClass(error));
         if (typeof this.storage.setAlarm === 'function') {
           await this.storage.setAlarm(Date.now() + QUOTA_ALARM_RETRY_MS);
           return;

@@ -38,6 +38,11 @@ export const REVERB_HIGHCUT_FACTOR = 0.05;
 export const REVERB_IR_DAMPING_START_FREQ = 16000;
 export const REVERB_IR_DAMPING_END_FREQ = 2600;
 export const REVERB_IR_DAMPING_BLOCK_SIZE = 64;
+/**
+ * Shortest impulse buffer in seconds. A shorter decay is followed by silence,
+ * which holds its wet level at the level of a decay of this length.
+ */
+export const REVERB_IR_MIN_BUFFER_SECONDS = 1;
 
 // ─── Reverb Presets ──────────────────────────────────────────────
 // highCut knob → freq: 20000 × 0.05^(knob/100). Arena 40 ≈ 6.0 kHz wet
@@ -57,6 +62,12 @@ export const STEREO_NARROW_BASE = 0.6;
 export const STEREO_NARROW_SCALE = 0.4;
 /** Above unity: compensation = max(WIDE_FLOOR, 1 / (NARROW_BASE + NARROW_SCALE * width)) */
 export const STEREO_WIDE_FLOOR = 0.5;
+/**
+ * The width of the Surround button. The middle fades as the width grows and
+ * would be silent at the largest one, so every larger width keeps the level
+ * that the middle has here.
+ */
+export const STEREO_WIDE_MIDDLE_WIDTH = 1.2;
 
 // ─── Virtual Bass — Waveshaper ───────────────────────────────────
 export const VB_CURVE_LENGTH = 8192;

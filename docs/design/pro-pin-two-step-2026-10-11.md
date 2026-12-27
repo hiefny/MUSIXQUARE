@@ -28,6 +28,11 @@ design system. The owner asked for:
 | keep (default) | 그대로 두기 — 다시 입장하거나, 새로 참여하는 기기만 암호를 입력하면 돼요. | Keep everyone — Only devices that rejoin or join for the first time need to enter the password. |
 | re-enter | 모두 재입장 — 모두가 다시 들어와야 해요. 모르는 사람들을 한번에 내보내려면 이 방식을 추천해요. | Everyone rejoins — Everyone has to join again. Recommended for removing people you don't know all at once. |
 
+Since 2026-12-26 the "모두 재입장" row says "내 다른 기기까지 모두 다시 들어와야
+해요." (English: "Everyone has to join again, including your other devices."),
+because that choice also removes the owner's other devices. Standard rooms
+show the same text.
+
 The owner's third request in the same message, making standard rooms use an
 owner-set password with the same two-step choice, is not part of this
 change.

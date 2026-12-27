@@ -91,7 +91,9 @@ canonical state and reducer, then calls the signaling object to fan out a
 bounded server event. The WebSocket upgrade uses a short-lived, one-use ticket
 bound to the current participant, server-issued presence incarnation, presence
 revision, control incarnation, and monotonically increasing per-session ticket
-sequence. New clients offer that bearer as the second
+sequence. An entry that asks with the `X-MXQR-Pro-Entry-Ticket` header gets its
+ticket in the answer to the entry itself; a reconnect, and an App or a room
+without the header, uses `POST /signaling-tickets`. New clients offer that bearer as the second
 `Sec-WebSocket-Protocol` token after the stable `mxqr.pro-signaling.v1` marker;
 the server selects and returns only the stable marker. This keeps the bearer
 out of the request URL and prevents it from being echoed in the upgrade
@@ -668,8 +670,9 @@ non-embeddability, terminal upload failure, or two YouTube "not found" answers
 least a minute apart are automatic unavailability verdicts; a live stream never
 is. Repeated unavailable targets, reported or verified, are bounded so an entirely unplayable repeat
 queue becomes idle instead of cycling forever.
-An old YouTube playlist without a traversal manifest ends in a canonical
-paused state when its next internal video cannot be resolved. No ordinary
+A YouTube playlist row without a traversal manifest counts as its one known
+video. Its end goes on to the next row, or ends the playback when nothing
+follows. No ordinary
 participant gains manual playback control. See the
 [implementation and verification record](pro-autonomous-playback-2026-10-12.md).
 File registration and legacy backfill are covered in the
@@ -677,11 +680,20 @@ File registration and legacy backfill are covered in the
 
 Queue traversal, shuffle, repeat-one, repeat-all, and YouTube playlist
 sub-index selection are server reducer operations. UI controls, ENDED reports,
-BOT requests, and Developer API requests all invoke that same reducer. While
+BOT requests, and Developer API requests all invoke that same reducer. Previous
+starts the current track again once it has played for more than three seconds, as
+in a Standard room. A YouTube video without a known length, such as a live, goes
+to the previous track at any time. When Previous leads to a video that turns out
+to be unavailable, the reducer goes on backwards, and back to the media where
+Previous was pressed when nothing before it plays. `previousWalk` stores that
+start with the playback revision it belongs to, so any later change of playback
+ends it. While
 shuffle is on, the videos inside a playlist row also follow a shuffled order
 that starts at the selected video. The room stores a seed, the row, and that
 start in `playlistVideoShuffle` instead of the order itself, outside the
-exact-key `queueMode` object and outside every public answer. A pending
+exact-key `queueMode` object and outside every public answer. Previous goes back
+into a playlist row at its last video, so the room also keeps the start of the
+playlist row that playback left last. A pending
 transition has its own start there until COMMIT. A command that acts on the
 pending start stays in its order, and a report or an unnamed press that joins it
 leaves that order alone. A video chosen by hand always starts a new order, also
@@ -691,6 +703,12 @@ the order of that start. The room refuses it with `409
 PLAYBACK_OBSERVATION_STALE` when something else is already being prepared,
 because that choice is newer.
 
+A YouTube playlist starts at the video that its link names. When Next or a
+natural end has led past the end of the playlist under repeat-all, the room
+stores the playlist rows of that moment in `laterRoundRows` and enters them at
+their first video from then on. A track that someone chooses, the end of the
+playlist, and a switch to another playlist remove the field.
+
 ### 9. Presence, sleep, and wake
 
 Presence remains a server-owned membership concept and contains no coordinator
@@ -699,16 +717,18 @@ identity. PRO snapshot schemaVersion 2 also drops the
 kept; the stored room state still holds that key as null. When the final
 participant disappears, the Durable Object:
 
-1. projects the current playing anchor to the server removal time;
-2. records whether the room should resume playing;
-3. aborts an unfinished transition;
+1. adopts the target of an unfinished transition, because nobody is left to
+   prepare it (2026-12-26);
+2. otherwise projects the current playing anchor to the server removal time;
+3. records whether the room should resume playing;
 4. changes the runtime to `sleeping`; and
 5. persists once.
 
-No departing browser supplies an authoritative final playback checkpoint. An
-explicit HTTP presence close provides the best boundary. A dropped WebSocket
-does not itself rewrite canonical presence; heartbeat expiry remains the
-fail-safe for an abruptly vanished device.
+No departing browser supplies an authoritative final playback checkpoint, and a
+returning one only within the bounds below. An explicit HTTP presence close
+provides the best boundary. A dropped WebSocket does not itself rewrite
+canonical presence; heartbeat expiry remains the fail-safe for an abruptly
+vanished device.
 
 The first returning participant wakes membership but does not unilaterally
 start audio. If the frozen playback state is `playing`, the server creates a
@@ -716,6 +736,18 @@ wake PREPARE whose initial cohort contains that returning presence. It commits
 when the cohort is all ready or when the bounded deadline alarm fires.
 Additional participants do not enlarge that cohort and use the pending
 transition or late catch-up path.
+
+One entry goes on without that PREPARE (2026-12-26). When every device of a room
+loses its network, the room falls asleep under listeners whose loaded media
+plays on. A device that enters again after its presence lapsed names what it
+still plays in the `X-MXQR-Pro-Playing-Checkpoint` header: queue item, playback
+revision, room epoch and position. The room goes on from there when it is
+exactly as that sleep left it (the same playing item, one freeze and one epoch
+later, so nobody else entered) and the session has `playback.control`. The
+position is kept between the frozen one and the one an awake room would have
+now, and one that is at most two seconds behind the latter counts as that one,
+because the request took time to arrive. Any other entry, and one without the
+header, wakes the room from the frozen position as above.
 
 ### 10. Hibernation and cost boundary
 
@@ -770,6 +802,9 @@ coordinator.
   from the last canonical anchor. The client enters recovery, reconnects the
   realtime channel, and applies a heartbeat snapshot rather than promoting
   itself to authority.
+- **Control socket dead without a close event:** two scheduled clock requests in
+  a row with no frame from the server count as a lost socket, and the same
+  recovery follows. A clock timer that ran late on a frozen page does not count.
 - **Reconnect or revision gap:** fetch/apply a complete snapshot, discard all
   stale callbacks, then use late catch-up. Events are never applied across a
   revision gap by guesswork.

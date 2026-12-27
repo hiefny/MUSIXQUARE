@@ -14,6 +14,12 @@ vi.mock('../../ui/toast.ts', () => ({
 
 import { handleHostIncomingConnection } from '../host.ts';
 import { handleData } from '../protocol.ts';
+import {
+  filterRoomChat,
+  freezeRoomChat,
+  muteRoomPeer,
+  slowRoomChat,
+} from '../../chat/moderation.ts';
 import { initPlaylist, setRepeatMode, setShuffle } from '../../player/playlist.ts';
 import { initPlayback } from '../../player/playback.ts';
 
@@ -55,6 +61,19 @@ function beginJoin(conn: FiringConn): void {
 
 function deliverApplied(conn: FiringConn): void {
   conn.fire('data', { type: MSG.JOIN_BOOTSTRAP_APPLIED, version: 1, bootstrapId: BOOTSTRAP_ID });
+}
+
+const CHAT_RULE_TYPES: readonly unknown[] = [
+  MSG.CHAT_FREEZE,
+  MSG.CHAT_UNFREEZE,
+  MSG.CHAT_SLOWMODE,
+  MSG.CHAT_FILTER,
+  MSG.CHAT_MUTE,
+  MSG.CHAT_UNMUTE,
+];
+
+function chatRuleFrames(conn: FiringConn): Frame[] {
+  return conn.sent.filter((frame) => CHAT_RULE_TYPES.includes(frame.type));
 }
 
 function playlistFrames(conn: FiringConn): Frame[] {
@@ -215,5 +234,65 @@ describe('standard host queue changes while APPLIED is in flight', () => {
     deliverApplied(replacement);
     expect(connected).toHaveBeenCalledExactlyOnceWith(replacement);
     expect(playlistFrames(replacement)).toHaveLength(1);
+  });
+});
+
+describe('chat rules that change while a guest is entering', () => {
+  it('tells the guest the rules that were turned on', () => {
+    const late = connection('late');
+    beginJoin(late);
+    freezeRoomChat(true);
+    slowRoomChat(30);
+    filterRoomChat(true);
+    expect(chatRuleFrames(late)).toEqual([]);
+    deliverApplied(late);
+    expect(chatRuleFrames(late)).toEqual([
+      { type: MSG.CHAT_FREEZE },
+      { type: MSG.CHAT_SLOWMODE, seconds: 30 },
+      { type: MSG.CHAT_FILTER, on: true },
+    ]);
+  });
+
+  it('tells the guest the rules that were turned off', () => {
+    freezeRoomChat(true);
+    slowRoomChat(30);
+    filterRoomChat(true);
+    const late = connection('late');
+    beginJoin(late);
+    freezeRoomChat(false);
+    slowRoomChat(0);
+    filterRoomChat(false);
+    deliverApplied(late);
+    expect(chatRuleFrames(late)).toEqual([
+      { type: MSG.CHAT_UNFREEZE },
+      { type: MSG.CHAT_SLOWMODE, seconds: 0 },
+      { type: MSG.CHAT_FILTER, on: false },
+    ]);
+  });
+
+  it('sends nothing for rules that are as WELCOME said', () => {
+    slowRoomChat(30);
+    const late = connection('late');
+    beginJoin(late);
+    freezeRoomChat(true);
+    freezeRoomChat(false);
+    deliverApplied(late);
+    expect(chatRuleFrames(late)).toEqual([]);
+  });
+
+  it('lifts a mute that ended while the person was coming back', () => {
+    const first = connection('late');
+    beginJoin(first);
+    deliverApplied(first);
+    muteRoomPeer({ peerId: 'late', label: 'Guest' }, true);
+    first.fire('close');
+    const late = connection('late');
+    beginJoin(late);
+    expect(late.sent.find((frame) => frame.type === MSG.WELCOME)?.chatMuted).toBe(true);
+    muteRoomPeer({ peerId: 'late', label: 'Guest' }, false);
+    deliverApplied(late);
+    expect(chatRuleFrames(late)).toEqual([
+      { type: MSG.CHAT_UNMUTE, targetId: 'late', targetLabel: expect.any(String), silent: true },
+    ]);
   });
 });

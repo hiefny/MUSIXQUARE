@@ -37,6 +37,7 @@ export function makeAudioTrack(id = `remote-audio-${++trackSeq}`): MediaStreamTr
     kind: 'audio',
     readyState: 'live',
     muted: false,
+    enabled: true,
     addEventListener: (type: string, fn: () => void) => {
       const set = listeners.get(type) ?? new Set();
       set.add(fn);

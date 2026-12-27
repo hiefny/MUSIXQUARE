@@ -47,9 +47,6 @@ vi.mock('../../audio/engine.ts', () => ({
 }));
 
 vi.mock('../../ui/player-controls.ts', () => ({
-  fmtTime: vi.fn(
-    (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`,
-  ),
   showPlacementToastForChannel: vi.fn(),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
@@ -75,6 +72,7 @@ vi.mock('../search.ts', () => ({
 // player.ts imports the oEmbed fetcher from the oembed.ts leaf (not search.ts).
 vi.mock('../oembed.ts', () => ({
   fetchOEmbedTitle: vi.fn(async () => 'Test Title'),
+  getCachedOEmbedMetadata: vi.fn(() => null),
 }));
 
 vi.mock('../../ui/toast.ts', () => ({

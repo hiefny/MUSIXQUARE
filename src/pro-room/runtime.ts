@@ -1,3 +1,5 @@
+import { APP_UPDATE_REQUIRED_CODE } from '../../cloudflare/app-build-floor-contract.ts';
+import { requestForcedAppUpdate } from '../core/app-build.ts';
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { batchSetState, getState, setState } from '../core/state.ts';
@@ -27,7 +29,7 @@ import {
 import { announceTracksAddedLocally } from '../chat/queue-events.ts';
 import { announceSystemMessageLocally, receiveProRoomRealtimeChat } from '../chat/protocol.ts';
 import { showDialog } from '../ui/dialog.ts';
-import { showLoader, updateLoader } from '../ui/toast.ts';
+import { showLoader, showToast, updateLoader } from '../ui/toast.ts';
 import {
   acceptCanonicalRoomSettings,
   cancelSettingsChangeNotification,
@@ -39,6 +41,7 @@ import {
 import {
   isSystemAudioCaptureActive,
   isSystemAudioCaptureStartPending,
+  isSystemAudioHoldingPlayer,
 } from '../audio/system-audio-policy.ts';
 import {
   roomEffectsEqual,
@@ -50,6 +53,7 @@ import {
   getTrackKeyFromItem,
   isTrackFailed,
   liveAudioBufferPcmBytes,
+  setCurrentAudioBuffer,
   setPendingRecoveryTarget,
 } from '../player/_state.ts';
 import {
@@ -65,6 +69,7 @@ import {
   applyPlaylistQueueModeState,
   capturePlaylistQueueModeState,
   clearPreloadState,
+  getQueueOrder,
   reconcileShuffleOrderForCurrentPlaylist,
 } from '../player/playlist.ts';
 import { schedulePreload } from '../storage/preload.ts';
@@ -106,10 +111,12 @@ import {
   type RecoverProRoomOwnerInput,
   type TransferProRoomOwnerInput,
 } from './api.ts';
+import { isProRoomClosed, isServiceMaintenance } from './api-error.ts';
 import {
   acknowledgeProRoomRemoval,
   isProRoomPinRemovalReason,
   isProRoomRemovalReason,
+  showProRoomClosedNotice,
   showProRoomPinRemovalNotice,
   showProRoomRemovalNotice,
 } from './session-end-notice.ts';
@@ -128,6 +135,7 @@ import { PersistedResourceLane } from './persisted-resource-lane.ts';
 import {
   isTransientSettingsSyncFailure,
   SettingsSyncCheckpointState,
+  settingsSyncRetryDelayMs,
   type SettingsSyncCheckpointToken,
 } from './settings-sync-retry.ts';
 import {
@@ -164,6 +172,7 @@ import {
 import { ProRoomHeartbeatSingleFlight } from './heartbeat-single-flight.ts';
 import { ProRoomMediaTransfer } from './media-transfer.ts';
 import {
+  getProRoomServerNow,
   onProRoomRealtimeConnection,
   onProRoomRealtimeEvent,
   proRoomServerBridge,
@@ -172,6 +181,8 @@ import {
 } from './network-bridge.ts';
 import {
   cloneProRoomAdministrators,
+  administratorEndedByLogin,
+  ownAdministratorChange,
   reconcileProRoomAdministratorDirectory,
 } from './administrator-directory.ts';
 import { completeProRoomPinRotation } from './pin-rotation.ts';
@@ -180,7 +191,11 @@ import {
   ProRoomPlaylistStateManager,
   type ProRoomFirstAppendSelectionRequest,
 } from './playlist-state-manager.ts';
-import { ProRoomUploadQueue, splitProRoomUploadSizes } from './upload-queue.ts';
+import {
+  ProRoomUploadQueue,
+  splitProRoomUploadSizes,
+  type ProRoomUploadBatchSettledResult,
+} from './upload-queue.ts';
 import { setActiveProRoomUploadQueue } from './active-upload-queue.ts';
 import {
   describeProRoomUploadFailures,
@@ -190,16 +205,22 @@ import {
   findRemovedProRoomQueueItemIds,
   resolveProRoomRemovalTransition,
 } from './playlist-transition.ts';
-import { ProRoomSessionController, type ProRoomSessionObserver } from './session-controller.ts';
+import {
+  ProRoomSessionController,
+  type ProRoomClaimAccepted,
+  type ProRoomSessionObserver,
+} from './session-controller.ts';
 import {
   markProRoomTransportExhausted,
   markProRoomTransportRecovered,
+  publishProRoomMaintenance,
   requestProRoomTransportRecovery,
   resetProRoomTransportRecovery,
 } from './transport-recovery.ts';
 import { onProRoomTabTakeover } from './tab-handoff.ts';
 import {
   acceptProSystemAudioHeartbeatState,
+  announceProSystemAudioShareEnd,
   bindProSystemAudioSession,
   configureProSystemAudioService,
   getProSystemAudioViewState,
@@ -208,7 +229,7 @@ import {
   refreshProSystemAudioState,
   releaseLocalProSystemAudioLease,
   resetProSystemAudioService,
-  resetProSystemAudioSubscriberRetry,
+  resetProSystemAudioRetries,
   resumeHiddenProSystemAudioPlaybackRestore,
 } from './system-audio-service.ts';
 
@@ -257,7 +278,8 @@ const EFFECTS_CHECKPOINT_DEBOUNCE_MS = 350;
 const EFFECTS_CHECKPOINT_DEBOUNCE_TIMER = 'pro-room-effects-checkpoint-debounce';
 const QUEUE_MODE_CHECKPOINT_DEBOUNCE_MS = 350;
 const QUEUE_MODE_CHECKPOINT_DEBOUNCE_TIMER = 'pro-room-queue-mode-checkpoint-debounce';
-const QUEUE_MODE_CHECKPOINT_RETRY_DELAYS_MS = [1_000, 3_000, 10_000] as const;
+/** A refusal that no wait can change is sent again this often, then the room's mode returns. */
+const QUEUE_MODE_CHECKPOINT_REFUSED_RETRIES = 3;
 const QUEUE_ADDITION_FLUSH_TIMER = 'pro-room-queue-addition-flush';
 const QUEUE_ADDITION_REORDER_WINDOW_MS = 100;
 const EXPLICIT_LEAVE_CLOSE_TIMEOUT_MS = 1_200;
@@ -380,11 +402,10 @@ const manualReconciliationOwner: ProRoomPlaybackReconciliationLiveness = {
 let playlistManager: ProRoomPlaylistStateManager | null = null;
 let playlistProjection: ProRoomPlaylistProjection | null = null;
 let mediaTransfer: ProRoomMediaTransfer | null = null;
+/** The downloaded files of a room this tab is entering again (memory only). */
+let reentryFiles: { roomCode: string; cache: ProRoomMediaTransfer['cache'] } | null = null;
 let playlistRoomCode: string | null = null;
 let playlistSignature = '';
-// The newest dropped reorder still awaiting its server answer. Projecting an
-// earlier accepted reorder must not redraw over this order.
-let pendingReorderOverlay: { readonly order: readonly QueueItemId[] } | null = null;
 let playlistRuntimeAbort: AbortController | null = null;
 type PlaylistRuntimeLease = ProRoomPlaybackPlaylistLease;
 let playlistRuntimeGeneration = 0;
@@ -410,6 +431,8 @@ let effectsSilentRefreshPending = false;
 let suppressEffectsCheckpoint = false;
 const effectsIntent = new RoomSettingsIntentTracker();
 const effectsCheckpointState = new SettingsSyncCheckpointState();
+/** Whose unsaved room-effects change waits while the account is being confirmed. */
+let effectsCheckpointHeldFor: string | null = null;
 let acceptedQueueMode: ProRoomQueueModeSnapshot | null = null;
 let suppressQueueModeCheckpoint = false;
 let queueModeCheckpointDirty = false;
@@ -421,10 +444,18 @@ let queueModeFieldIntentRevision: Record<QueueModeIntentField, number> = {
   shuffleEnabled: 0,
 };
 let queueModeCheckpointRetryAttempt = 0;
+/**
+ * Whose unsaved repeat or shuffle change crosses an in-room re-entry, from the
+ * presence expiry until the re-entered room settles who this is. The change
+ * keeps the mode it was made on, so the room still wins where it moved on.
+ */
+let queueModeReentryOwner: { participantId: string; memberId: string } | null = null;
 let terminalRecoveryOwner: symbol | null = null;
 /** Cancels a session-end explanation once another open or leave owns the tab. */
 let terminalRecoveryDialogAbort: AbortController | null = null;
 let presenceRecoveryAbort: AbortController | null = null;
+/** Ends the wait before an in-room re-entry's next try; null when none waits. */
+let wakeReentryRetry: (() => void) | null = null;
 /**
  * Presence heartbeat requests in a row that got no answer (RO-29). One that
  * has its answer resets it, even when a channel rebuild after it fails: the
@@ -448,6 +479,8 @@ let accountIdentityLeaseExpiresAtMs: number | null = null;
 let accountIdentityLeaseRetryAttempt = 0;
 /** Invalidates lease responses issued for an older App-account projection. */
 let accountIdentityGeneration = 0;
+/** Who this device was in the room when its authority was confirmed last. */
+let confirmedViewer: ProRoomSnapshot['viewer'] = null;
 let accountMediaHookRenewal: ReturnType<typeof invalidateProRoomMediaHookSession> = null;
 let accountMediaHookRecovery: {
   renewal: NonNullable<ReturnType<typeof invalidateProRoomMediaHookSession>>;
@@ -492,12 +525,18 @@ interface PendingFileDownload {
   mode: 'foreground' | 'preload';
   /** Admission intent never changes when an in-flight preload is promoted. */
   startedAsPreload: boolean;
+  /** `networkReturnCount` at the start: a later return can precede the failure. */
+  startedAtNetworkReturn: number;
   source: ProRoomR2Source | null;
   progress: number;
   loaderId: string | null;
 }
 let pendingFileDownload: PendingFileDownload | null = null;
 let pendingPreloadDownload: PendingFileDownload | null = null;
+/** How often the network has answered this room again after a loss. */
+let networkReturnCount = 0;
+/** The next track's download failed; the network's next return tries it again. */
+let failedPreloadOwed = false;
 interface DeferredPreloadRequest {
   queueItemId: QueueItemId;
   leaseGeneration: number;
@@ -526,6 +565,8 @@ interface ProRoomUploadOwner {
   awaitingReentry: boolean;
 }
 let proRoomUploadOwner: ProRoomUploadOwner | null = null;
+/** Closes the open upload failure dialogs with the room they belong to. */
+let uploadFailureDialogsAbort = new AbortController();
 let reconcileUploadAuthority: (() => void) | null = null;
 let transferLoaderSequence = 0;
 const activeTransferLoaderIds = new Set<string>();
@@ -535,8 +576,13 @@ const attemptedYouTubeManifestUpgrades = new Set<QueueItemId>();
 function openTransferLoader(kind: 'upload' | 'download', text: () => string): string {
   const id = `pro-room-${kind}-${++transferLoaderSequence}`;
   activeTransferLoaderIds.add(id);
-  showLoader(true, text, id);
-  updateLoader(0, id);
+  // An upload's text counts its files instead of showing a percent.
+  if (kind === 'download') {
+    showLoader(true, text, id, { transferPercent: 0 });
+  } else {
+    showLoader(true, text, id);
+    updateLoader(0, id);
+  }
   return id;
 }
 
@@ -577,6 +623,19 @@ function retireProRoomUploads(): void {
   proRoomUploadOwner = null;
   setActiveProRoomUploadQueue(null);
   owner.queue.reset();
+}
+
+/** A dialog left open would offer a Retry that no room can take any more. */
+function closeProRoomUploadFailureDialogs(): void {
+  uploadFailureDialogsAbort.abort();
+  uploadFailureDialogsAbort = new AbortController();
+}
+
+/** The right to upload is gone: drop the files and say why, once. */
+function dropProRoomUploadsWithoutRight(): void {
+  const hadFiles = proRoomUploadOwner?.queue.hasUnfinishedFiles === true;
+  retireProRoomUploads();
+  if (hadFiles) bus.emit('ui:show-toast', t('toast.media_management_required'));
 }
 
 /**
@@ -1110,14 +1169,26 @@ async function applyProjectedPlaylist(
       throw new Error(`PRO_ROOM_PLAYLIST_PROJECTION_${outcome.toUpperCase()}`);
     }
     if (getState('playlist.isShuffle')) reconcileShuffleOrderForCurrentPlaylist();
-    // A newer drop is still in flight: keep its order over this earlier one.
-    if (pendingReorderOverlay) applyLocalQueueOrder(pendingReorderOverlay.order);
+    // A row dropped here is still on its way to the server: keep it in its place.
+    if (playlistManager) {
+      applyLocalQueueOrder(
+        playlistManager.applyPendingMoves(playlist.map((item) => item.queueItemId)),
+      );
+    }
     reconcileRemovedProRoomQueueState(removedQueueItemIds);
     playlistSignature = nextSignature;
     attachCachedFiles(snapshot);
     // Playlist projection is local state only. The server independently emits
     // a revision-fenced playback PREPARE/COMMIT when selection must change.
     const stopProjectedMedia = (): void => {
+      if (isSystemAudioHoldingPlayer()) {
+        // Only the replaced media goes; a share, sent or received here, goes
+        // on with its own title.
+        setCurrentAudioBuffer(null);
+        setState('files.current', null);
+        setState('transfer.meta', null);
+        return;
+      }
       bus.emit('player:stop-all-media', { cancelInFlight: true, clearBuffer: true });
       // PRO mutations bypass playlist.ts's ordinary removal teardown and
       // the server's later relay is a duplicate revision. Clear the
@@ -1189,6 +1260,8 @@ function playlistErrorKey(code: unknown): I18nKey {
     case 'CAPABILITY_REQUIRED':
     case 'ADMINISTRATOR_REQUIRED':
       return 'toast.media_management_required';
+    case 'SERVICE_MAINTENANCE':
+      return 'error.service_maintenance';
     default:
       return 'pro.connect_failed';
   }
@@ -1287,11 +1360,13 @@ function startProRoomFileDownload(
     promise: Promise.resolve(null),
     mode,
     startedAsPreload: mode === 'preload',
+    startedAtNetworkReturn: networkReturnCount,
     source: null,
     progress: 0,
     loaderId: null,
   };
   if (mode === 'foreground') ensureForegroundDownloadLoader(owner);
+  else failedPreloadOwed = false;
 
   let published = false;
   const download = resolveCanonicalR2Source(queueItemId, lease)
@@ -1366,6 +1441,11 @@ function startProRoomFileDownload(
           log.debug('[PRO] Background media preload skipped by RAM admission');
         } else {
           log.warn('[PRO] Background media preload failed', error);
+          if (owner.startedAtNetworkReturn !== networkReturnCount && bridge.connected) {
+            schedulePreload();
+          } else {
+            failedPreloadOwed = true;
+          }
         }
         return null;
       }
@@ -1388,6 +1468,20 @@ function startProRoomFileDownload(
   if (mode === 'foreground') pendingFileDownload = owner;
   else pendingPreloadDownload = owner;
   return owner;
+}
+
+/**
+ * The network answers this room again: the control channel opened, a window
+ * 'online' event, or a heartbeat answered after a failed one. A next-track
+ * download that the loss ended starts again here, once per return, so the
+ * track change does not wait for it. The schedule keeps it behind the current
+ * track's own download.
+ */
+function retryPreloadAfterNetworkReturn(): void {
+  networkReturnCount += 1;
+  if (!failedPreloadOwed) return;
+  failedPreloadOwed = false;
+  schedulePreload();
 }
 
 function deferProRoomFilePreload(
@@ -1571,8 +1665,16 @@ function publishProRoomMembership(snapshot: ProRoomSnapshot): void {
   }
   if (result.outcome === 'duplicate') publishedProMembershipSource = snapshot;
   if (result.outcome !== 'applied' || !result.snapshot) return;
+  const previous = publishedProMembershipSnapshot;
   publishedProMembershipSnapshot = result.snapshot;
   publishedProMembershipSource = snapshot;
+  if (previous && result.snapshot.viewer?.role === 'owner') {
+    const name = administratorEndedByLogin(
+      previous.presence.participants,
+      result.snapshot.presence.participants,
+    );
+    if (name) showToast(t('network.op_ended_by_login', { name }));
+  }
   setState('network.roomPasswordRequired', result.snapshot.passwordRequired);
   reconcileAuthoritativePeers(result.snapshot);
   publishProRoomAdministratorDirectory(result.snapshot.administrators);
@@ -1594,50 +1696,51 @@ function createProRoomUploadOwner(
       if (retryState.target && retryState.target.owner !== manager) {
         retryState.target = { ...retryState.target, owner: manager };
       }
-      const progressText = () =>
-        t('pro.upload.batch_progress', { current: context.current, total: context.total });
-      let loaderId = loaderIds.get(context.batchId);
-      if (!loaderId) {
-        loaderId = openTransferLoader('upload', progressText);
-        loaderIds.set(context.batchId, loaderId);
-      } else {
-        showLoader(true, progressText, loaderId);
-      }
-      reportTransferProgress(loaderId, (context.current - 1) / context.total);
+      let uploaded = 0;
       let confirming = false;
-      const added = manager.addLocalFile(
-        {
-          queueItemId: id,
-          file,
-          retryState,
-          onProgress: (fraction) => {
-            if (context.signal.aborted || owner.target !== target) return;
-            context.onProgress(fraction);
-            if (fraction >= 1 && !confirming) {
-              confirming = true;
-              showLoader(
-                true,
-                () =>
-                  t('pro.upload.confirming', {
-                    current: context.current,
-                    total: context.total,
-                  }),
-                loaderId,
-              );
-            }
-            reportTransferProgress(
-              loaderId,
-              (context.current - 1 + Math.max(0, Math.min(1, fraction))) / context.total,
-            );
-          },
-        },
-        {
-          signal: context.signal,
-          refreshBeforeUpload: context.isRetry,
-        },
-      );
+      let shownTotal = context.total;
+      // A function, so the shown text follows a language change too.
+      const progressText = () =>
+        t(confirming ? 'pro.upload.confirming' : 'pro.upload.batch_progress', {
+          current: context.current,
+          total: context.total,
+        });
+      const loaderId = loaderIds.get(context.batchId) ?? openTransferLoader('upload', progressText);
+      loaderIds.set(context.batchId, loaderId);
+      const showProgress = () => {
+        showLoader(true, progressText, loaderId);
+        reportTransferProgress(loaderId, (context.current - 1 + uploaded) / context.total);
+      };
+      showProgress();
+      // Cancelling another file of the batch changes the numbers of this one.
+      const stopFollowingCancels = queue.subscribe(() => {
+        if (context.signal.aborted || owner.target !== target) return;
+        if (context.total === shownTotal) return;
+        shownTotal = context.total;
+        showProgress();
+      });
       try {
-        await added;
+        await manager.addLocalFile(
+          {
+            queueItemId: id,
+            file,
+            retryState,
+            onProgress: (fraction) => {
+              if (context.signal.aborted || owner.target !== target) return;
+              context.onProgress(fraction);
+              uploaded = Math.max(0, Math.min(1, fraction));
+              if (fraction >= 1 && !confirming) {
+                confirming = true;
+                showLoader(true, progressText, loaderId);
+              }
+              reportTransferProgress(loaderId, (context.current - 1 + uploaded) / context.total);
+            },
+          },
+          {
+            signal: context.signal,
+            refreshBeforeUpload: context.isRetry,
+          },
+        );
       } catch (error) {
         // A phone that was locked hears here first, before any heartbeat, that
         // its presence or its sign-in lapsed, or only that the transfer broke
@@ -1650,6 +1753,16 @@ function createProRoomUploadOwner(
           await runHeartbeat(true);
         }
         throw error;
+      } finally {
+        stopFollowingCancels();
+        // The playlist this file met may name an earlier one whose add was
+        // answered too late. The playlist view reports it as well, but draws
+        // nothing on a hidden page. This file settles with its own result.
+        if (!context.signal.aborted && owner.target === target) {
+          const arrived = new Set(getState('playlist.items').map((item) => item.queueItemId));
+          arrived.delete(id);
+          queue.acknowledgeCommitted(arrived);
+        }
       }
     },
     reportFailure(error) {
@@ -1677,6 +1790,7 @@ function createProRoomUploadOwner(
           canRetry,
           show: () => showProRoomUploadFailures(result.failures, result, canRetry),
           isCurrent: () => proRoomUploadOwner === owner,
+          explainDropped: () => explainDroppedProRoomUploads(result),
           reportPresentationFailure: (error) =>
             log.warn('[PRO] Upload failure dialog could not be presented', error),
         }),
@@ -1696,6 +1810,25 @@ function createProRoomUploadOwner(
   proRoomUploadOwner = owner;
   setActiveProRoomUploadQueue(queue);
   return owner;
+}
+
+/**
+ * The files of an open failure dialog went with the right to upload or with
+ * the person. Its Retry answers with what to do now instead of with nothing.
+ */
+function explainDroppedProRoomUploads(result: ProRoomUploadBatchSettledResult): void {
+  const code = roomCapabilityStatus('asset.upload') === 'denied' ? 'PERMISSION_REQUIRED' : null;
+  const failures = result.failures
+    .filter((failure) => failure.retryable)
+    .map((failure) => ({ ...failure, code, retryable: false }));
+  observeProRoomRuntimeTask(
+    showProRoomUploadFailures(
+      failures,
+      { requestedCount: failures.length, cancelledCount: 0 },
+      false,
+    ),
+    'dropped upload dialog',
+  );
 }
 
 function showProRoomUploadFailures(
@@ -1722,6 +1855,7 @@ function showProRoomUploadFailures(
     buttonText: t(canRetry ? 'common.retry' : 'common.close'),
     ...(canRetry ? { secondaryText: t('common.close'), defaultFocus: 'secondary' as const } : {}),
     contentLayout: 'reading',
+    signal: uploadFailureDialogsAbort.signal,
   });
 }
 
@@ -1781,12 +1915,12 @@ function installMediaHooks(
       if (proRoomUploadOwner?.awaitingReentry && !active) return;
       // An account that is still being confirmed has not lost its rights.
       if (roomCapabilityStatus('asset.upload') === 'pending') holdProRoomUploads();
-      else retireProRoomUploads();
+      else dropProRoomUploadsWithoutRight();
       return;
     }
     mutationLifetime ??= createRoomLinkedAbortController(roomSignal);
     if (hasRoomCapability('asset.upload')) reconcileUploads(mutationLifetime.controller.signal);
-    else retireProRoomUploads();
+    else dropProRoomUploadsWithoutRight();
   };
   const unsubscribeAuthority = bus.on('state:room.context', reconcileMutationAuthority);
   roomSignal.addEventListener(
@@ -1928,23 +2062,22 @@ function installMediaHooks(
       // Show the dropped order at once instead of redrawing the old one until
       // the server answers. The projection redraws only when the canonical
       // playlist changes, so same-revision heartbeats keep this order, and it
-      // re-applies the newest pending drop over an earlier accepted reorder.
-      const overlay = { order };
-      pendingReorderOverlay = overlay;
+      // re-applies every pending drop over an earlier accepted change.
       applyLocalQueueOrder(order);
-      const settle = (): boolean => {
-        const newest = pendingReorderOverlay === overlay;
-        if (newest) pendingReorderOverlay = null;
-        return newest;
-      };
-      void manager.reorder(order, { baseRevision, signal }).then(settle, (error: unknown) => {
-        // A newer drop sends its full order, which carries this move, and
-        // decides the outcome; only the newest one restores or reports.
-        if (!settle() || !isPlaylistLeaseCurrent(lease)) return;
-        // Restore the server's latest order, not the pre-drag one: another
+      const showServerOrder = (): void => {
+        // The server's latest order, not the one of this drop: another
         // participant may have changed the queue meanwhile.
         const canonical = manager.snapshot;
-        if (canonical) applyLocalQueueOrder(canonical.playlist.map((item) => item.queueItemId));
+        if (!canonical || !isPlaylistLeaseCurrent(lease)) return;
+        applyLocalQueueOrder(
+          manager.applyPendingMoves(canonical.playlist.map((item) => item.queueItemId)),
+        );
+      };
+      const sent = manager.reorder(queueItemId, order, { baseRevision, signal });
+      void sent.then(showServerOrder, (error: unknown) => {
+        // A newer drop carries this move and decides the outcome.
+        if (manager.hasPendingMoves || !isPlaylistLeaseCurrent(lease)) return;
+        showServerOrder();
         // Revoked queue authority aborts the request; restore without a toast.
         if (signal.aborted) return;
         log.warn('[PRO] Playlist reorder failed', error);
@@ -1953,7 +2086,9 @@ function installMediaHooks(
           t(
             playlistErrorCode(error) === 'ROOM_STATE_CAPACITY_EXCEEDED'
               ? 'pro.room_state_limit'
-              : 'playlist.reorder_failed',
+              : isServiceMaintenance(error)
+                ? 'error.service_maintenance'
+                : 'playlist.reorder_failed',
           ),
         );
       });
@@ -2078,13 +2213,43 @@ function installMediaHooks(
       if (!isPlaylistLeaseCurrent(lease)) return;
       pendingFileDownload?.controller.abort();
     },
+    async releaseUnreadableFile(queueItemId, file) {
+      const cache = mediaTransfer?.cache;
+      if (!isPlaylistLeaseCurrent(lease) || !cache?.isUploadedOriginal(file)) return false;
+      try {
+        // A file that was deleted, moved, changed or unplugged rejects any read.
+        await file.slice(0, 1).arrayBuffer();
+        return false;
+      } catch (error) {
+        log.warn('[PRO] The uploaded file is gone from this device', error);
+      }
+      if (!isPlaylistLeaseCurrent(lease)) return false;
+      const source = playlistProjection?.sourceFor(queueItemId);
+      if (source?.kind !== 'pro-r2') return false;
+      cache.deleteUploadedOriginal(source);
+      setState(
+        'playlist.items',
+        getState('playlist.items').map((item) => {
+          if (item.queueItemId !== queueItemId || item.file !== file) return item;
+          const { file: _unreadableFile, ...withoutFile } = item;
+          return withoutFile;
+        }),
+      );
+      return true;
+    },
   };
   accountMediaHookRenewal = null;
   accountMediaHookRecovery = null;
   registerProRoomMediaHooks(hooks);
 }
 
-function resetPlaylistRuntime(): void {
+/**
+ * `keepsRoom` is an in-room re-entry: the downloaded files and an unsaved
+ * repeat or shuffle change wait for the same room's next runtime, and the
+ * playlist switcher stays on screen. The files are used again only for a source
+ * that the new signed snapshot names.
+ */
+function resetPlaylistRuntime(keepsRoom = false): void {
   // An expired presence keeps its files for the same person's re-entry.
   if (!proRoomUploadOwner?.awaitingReentry) retireProRoomUploads();
   reconcileUploadAuthority = null;
@@ -2095,6 +2260,7 @@ function resetPlaylistRuntime(): void {
   pendingFileDownload = null;
   pendingPreloadDownload?.controller.abort();
   pendingPreloadDownload = null;
+  failedPreloadOwed = false;
   playlistRuntimeAbort?.abort();
   playlistRuntimeAbort = null;
   closeAllTransferLoaders();
@@ -2103,15 +2269,26 @@ function resetPlaylistRuntime(): void {
   accountMediaHookRenewal = null;
   accountMediaHookRecovery = null;
   registerProRoomMediaHooks(null);
-  mediaTransfer?.cache.clear();
+  const kept =
+    keepsRoom && mediaTransfer && playlistRoomCode
+      ? { roomCode: playlistRoomCode, cache: mediaTransfer.cache }
+      : keepsRoom
+        ? reentryFiles
+        : null;
+  if (!kept) {
+    mediaTransfer?.cache.clear();
+    reentryFiles?.cache.clear();
+  }
+  reentryFiles = kept;
   playlistManager = null;
   playlistProjection = null;
   mediaTransfer = null;
   playlistRoomCode = null;
   playlistSignature = '';
-  pendingReorderOverlay = null;
-  if (getState('playlist.slots') !== null) setState('playlist.slots', null);
-  if (getState('playlist.storageUsage') !== null) setState('playlist.storageUsage', null);
+  if (!keepsRoom) {
+    if (getState('playlist.slots') !== null) setState('playlist.slots', null);
+    if (getState('playlist.storageUsage') !== null) setState('playlist.storageUsage', null);
+  }
   seenQueueAdditionEventIds.clear();
   pendingQueueAdditions.clear();
   lastAnnouncedQueueAdditionOrder = 0;
@@ -2126,21 +2303,27 @@ function resetPlaylistRuntime(): void {
   suppressEffectsCheckpoint = false;
   effectsIntent.reset(captureRoomSettingsSyncState());
   effectsCheckpointState.cancel();
+  effectsCheckpointHeldFor = null;
   clearManagedTimer(EFFECTS_CHECKPOINT_DEBOUNCE_TIMER);
   queueModeLane.reset();
-  acceptedQueueMode = null;
   suppressQueueModeCheckpoint = false;
-  queueModeCheckpointDirty = false;
   queueModeCheckpointGeneration += 1;
-  queueModeFieldIntentRevision = { repeatMode: 0, shuffleEnabled: 0 };
   queueModeCheckpointRetryAttempt = 0;
+  if (!keepsRoom || !queueModeReentryOwner) {
+    queueModeReentryOwner = null;
+    acceptedQueueMode = null;
+    queueModeCheckpointDirty = false;
+    queueModeFieldIntentRevision = { repeatMode: 0, shuffleEnabled: 0 };
+  }
   clearManagedTimer(QUEUE_MODE_CHECKPOINT_DEBOUNCE_TIMER);
-  playbackController.resetPlaylistRuntime();
+  playbackController.resetPlaylistRuntime(keepsRoom);
 }
 
 function ensurePlaylistManager(snapshot: ProRoomSnapshot): ProRoomPlaylistStateManager {
   if (playlistManager && playlistRoomCode === snapshot.roomCode) return playlistManager;
-  resetPlaylistRuntime();
+  resetPlaylistRuntime(reentryFiles?.roomCode === snapshot.roomCode);
+  const keptFiles = reentryFiles?.cache;
+  reentryFiles = null;
   // This is the pre-hydration device baseline. If the initial GET fails and
   // the user edits a control, only the delta from this baseline is rebased
   // onto canonical state; untouched local defaults never overwrite the room.
@@ -2153,7 +2336,7 @@ function ensurePlaylistManager(snapshot: ProRoomSnapshot): ProRoomPlaylistStateM
   };
   playlistRuntimeLease = lease;
   playlistProjection = new ProRoomPlaylistProjection();
-  mediaTransfer = new ProRoomMediaTransfer({ api });
+  mediaTransfer = new ProRoomMediaTransfer({ api, ...(keptFiles ? { cache: keptFiles } : {}) });
   const manager = new ProRoomPlaylistStateManager({
     code: snapshot.roomCode,
     api,
@@ -2311,7 +2494,52 @@ function cancelEffectsCheckpoint(lease = playlistRuntimeLease): void {
   if (lease !== playlistRuntimeLease) return;
   clearManagedTimer(EFFECTS_CHECKPOINT_DEBOUNCE_TIMER);
   effectsCheckpointState.cancel();
+  effectsCheckpointHeldFor = null;
   effectsIntent.reset(captureRoomSettingsSyncState());
+}
+
+/** Put the room's settings back on this device, without calling it a change. */
+function followRoomEffects(): void {
+  const snapshot = effectsRuntimeSnapshot();
+  if (!snapshot) return;
+  if (acceptedEffects?.roomCode === snapshot.roomCode) {
+    applyCanonicalRoomEffects(acceptedEffects.effects, acceptedEffects.masterVolume);
+    return;
+  }
+  void refreshPersistedEffects(snapshot).catch((error) => {
+    log.warn('[PRO] Settings sync refresh failed', error);
+  });
+}
+
+/**
+ * This device may not save its change now. An account that is still being
+ * confirmed has not lost its rights, so the change waits for the answer.
+ * Otherwise the change ends, and the device follows the room again.
+ */
+function releaseEffectsCheckpoint(lease = playlistRuntimeLease): void {
+  if (lease !== playlistRuntimeLease) return;
+  const unsaved =
+    active && lease !== null && effectsCheckpointState.dirty && isSettingsSyncEnabled();
+  if (unsaved && roomCapabilityStatus('effects.control') === 'pending') {
+    clearManagedTimer(EFFECTS_CHECKPOINT_DEBOUNCE_TIMER);
+    effectsCheckpointHeldFor ??= controller.snapshot?.viewer?.memberId ?? null;
+    return;
+  }
+  cancelEffectsCheckpoint(lease);
+  if (unsaved && !canPublishSynchronizedSettings()) followRoomEffects();
+}
+
+/** Saves the change that waited for the account, unless somebody else signed in. */
+function resumeHeldEffectsCheckpoint(): void {
+  const heldFor = effectsCheckpointHeldFor;
+  if (heldFor === null) return;
+  effectsCheckpointHeldFor = null;
+  if (controller.snapshot?.viewer?.memberId === heldFor) {
+    armEffectsCheckpoint(EFFECTS_CHECKPOINT_DEBOUNCE_MS);
+    return;
+  }
+  cancelEffectsCheckpoint();
+  followRoomEffects();
 }
 
 function isCurrentEffectsCheckpointToken(token: SettingsSyncCheckpointToken): boolean {
@@ -2334,6 +2562,24 @@ function cancelCurrentEffectsCheckpoint(
   return true;
 }
 
+/**
+ * The server turned a save down for good. The device follows the room again,
+ * unless a newer change took over: that one brings the retired fields back to
+ * the room's values and has its own answer.
+ */
+function refuseEffectsCheckpoint(
+  token: SettingsSyncCheckpointToken,
+  error: unknown,
+  lease: PlaylistRuntimeLease,
+): void {
+  log.warn('[PRO] Room effects checkpoint failed', error);
+  if (!cancelCurrentEffectsCheckpoint(token, lease)) return;
+  followRoomEffects();
+  if (error instanceof ProRoomApiError && error.code === 'ROOM_STATE_CAPACITY_EXCEEDED') {
+    bus.emit('ui:show-toast', t('pro.room_state_limit'));
+  }
+}
+
 function hasEffectsCheckpointAuthority(lease: PlaylistRuntimeLease | null): boolean {
   return !!(
     active &&
@@ -2346,7 +2592,7 @@ function hasEffectsCheckpointAuthority(lease: PlaylistRuntimeLease | null): bool
 
 function armEffectsCheckpoint(delayMs: number, lease = playlistRuntimeLease): void {
   if (!hasEffectsCheckpointAuthority(lease) || !lease || !effectsCheckpointState.dirty) {
-    cancelEffectsCheckpoint(lease);
+    releaseEffectsCheckpoint(lease);
     return;
   }
   const generation = lease.generation;
@@ -2361,7 +2607,7 @@ function armEffectsCheckpoint(delayMs: number, lease = playlistRuntimeLease): vo
         currentLease.roomCode !== roomCode ||
         !hasEffectsCheckpointAuthority(currentLease)
       ) {
-        cancelEffectsCheckpoint(lease);
+        releaseEffectsCheckpoint(lease);
         return;
       }
       return persistRoomEffects();
@@ -2386,7 +2632,7 @@ function scheduleEffectsCheckpointRetry(
   lease: PlaylistRuntimeLease,
 ): void {
   if (!hasEffectsCheckpointAuthority(lease)) {
-    cancelEffectsCheckpoint(lease);
+    releaseEffectsCheckpoint(lease);
     return;
   }
   // A newer edit already installed its own debounce timer and reset backoff.
@@ -2410,7 +2656,7 @@ function reconcileEffectsCheckpointEpoch(
     .then(() => {
       if (!isPlaylistLeaseCurrent(lease)) return;
       if (!hasEffectsCheckpointAuthority(lease)) {
-        cancelEffectsCheckpoint(lease);
+        releaseEffectsCheckpoint(lease);
         return;
       }
       // The heartbeat repaired room authority for the runtime, but this
@@ -2423,7 +2669,7 @@ function reconcileEffectsCheckpointEpoch(
       if (hasEffectsCheckpointAuthority(lease)) {
         scheduleEffectsCheckpointRetry(token, heartbeatError, lease);
       } else {
-        cancelEffectsCheckpoint(lease);
+        releaseEffectsCheckpoint(lease);
       }
       log.warn('[PRO] Settings checkpoint epoch reconciliation failed', error);
     });
@@ -2432,7 +2678,7 @@ function reconcileEffectsCheckpointEpoch(
 async function persistRoomEffects(): Promise<void> {
   const lease = playlistRuntimeLease;
   if (!hasEffectsCheckpointAuthority(lease) || !lease || suppressEffectsCheckpoint) {
-    cancelEffectsCheckpoint(lease);
+    releaseEffectsCheckpoint(lease);
     return;
   }
   const token = effectsCheckpointState.begin();
@@ -2446,7 +2692,7 @@ async function persistRoomEffects(): Promise<void> {
       suppressEffectsCheckpoint ||
       snapshot?.roomCode !== lease.roomCode
     ) {
-      cancelEffectsCheckpoint(lease);
+      releaseEffectsCheckpoint(lease);
       return;
     }
     let desired = captureRoomEffectsState();
@@ -2462,7 +2708,7 @@ async function persistRoomEffects(): Promise<void> {
         );
         if (!effectsCheckpointState.isLive(token)) return;
         if (!hasEffectsCheckpointAuthority(lease)) {
-          cancelEffectsCheckpoint(lease);
+          releaseEffectsCheckpoint(lease);
           return;
         }
         const latestLocal = captureRoomEffectsState();
@@ -2503,7 +2749,7 @@ async function persistRoomEffects(): Promise<void> {
       desiredVolume = normalized.masterVolume;
       for (let attempt = 0; attempt < 2; attempt += 1) {
         if (!hasEffectsCheckpointAuthority(lease)) {
-          cancelEffectsCheckpoint(lease);
+          releaseEffectsCheckpoint(lease);
           return;
         }
         if (roomEffectsEqual(base.effects, desired) && base.masterVolume === desiredVolume) {
@@ -2528,11 +2774,15 @@ async function persistRoomEffects(): Promise<void> {
             effectsIntent.settle(token.revision);
             effectsCheckpointState.succeed(token);
           } else {
-            cancelEffectsCheckpoint(lease);
+            releaseEffectsCheckpoint(lease);
           }
           return;
         } catch (error) {
           if (!effectsCheckpointState.isLive(token) || !isPlaylistLeaseCurrent(lease)) return;
+          if (!hasEffectsCheckpointAuthority(lease)) {
+            releaseEffectsCheckpoint(lease);
+            return;
+          }
           const revisionConflict =
             error instanceof ProRoomApiError && error.code === 'SETTINGS_SYNC_REVISION_CONFLICT';
           const transient = isTransientSettingsSyncFailure(error);
@@ -2541,8 +2791,8 @@ async function persistRoomEffects(): Promise<void> {
               reconcileEffectsCheckpointEpoch(token, error, lease);
               return;
             }
-            if (!cancelCurrentEffectsCheckpoint(token, lease)) return;
-            throw error;
+            refuseEffectsCheckpoint(token, error, lease);
+            return;
           }
           if (revisionConflict && attempt !== 0) {
             scheduleEffectsCheckpointRetry(token, error, lease);
@@ -2561,12 +2811,14 @@ async function persistRoomEffects(): Promise<void> {
               scheduleEffectsCheckpointRetry(token, error, lease);
               return;
             }
-            if (!cancelCurrentEffectsCheckpoint(token, lease)) return;
-            throw reconcileError;
+            if (hasEffectsCheckpointAuthority(lease)) {
+              refuseEffectsCheckpoint(token, reconcileError, lease);
+            } else releaseEffectsCheckpoint(lease);
+            return;
           }
           if (!effectsCheckpointState.isLive(token)) return;
           if (!hasEffectsCheckpointAuthority(lease)) {
-            cancelEffectsCheckpoint(lease);
+            releaseEffectsCheckpoint(lease);
             return;
           }
           const latestLocal = captureRoomEffectsState();
@@ -2605,11 +2857,12 @@ async function persistRoomEffects(): Promise<void> {
       if (!effectsCheckpointState.isLive(token) || !isPlaylistLeaseCurrent(lease)) return;
       if (!hasEffectsCheckpointAuthority(lease)) {
         // Actual authority/room-lease loss invalidates every pending intent.
-        cancelEffectsCheckpoint(lease);
+        releaseEffectsCheckpoint(lease);
       } else if (isTransientSettingsSyncFailure(error)) {
         scheduleEffectsCheckpointRetry(token, error, lease);
       } else {
-        cancelCurrentEffectsCheckpoint(token, lease);
+        refuseEffectsCheckpoint(token, error, lease);
+        return;
       }
       if (active && isPlaylistLeaseCurrent(lease)) {
         log.warn('[PRO] Room effects checkpoint failed', error);
@@ -2622,8 +2875,8 @@ function scheduleEffectsCheckpoint(): void {
   if (suppressEffectsCheckpoint) return;
   const lease = playlistRuntimeLease;
   if (!hasEffectsCheckpointAuthority(lease)) {
-    if (effectsCheckpointState.dirty) cancelEffectsCheckpoint();
-    else effectsIntent.observe(captureRoomSettingsSyncState());
+    if (effectsCheckpointState.dirty) releaseEffectsCheckpoint();
+    effectsIntent.observe(captureRoomSettingsSyncState());
     return;
   }
   effectsCheckpointState.markDirty();
@@ -2648,7 +2901,11 @@ async function refreshPersistedEffectsUnlocked(
   let desiredVolume = accepted.masterVolume;
   // A controller can have a debounced local edit while an invalidation GET is
   // queued ahead of its checkpoint. Rebase that intent instead of erasing it.
-  if (isSettingsSyncEnabled() && canPublishSynchronizedSettings() && effectsCheckpointState.dirty) {
+  if (
+    isSettingsSyncEnabled() &&
+    (canPublishSynchronizedSettings() || effectsCheckpointHeldFor !== null) &&
+    effectsCheckpointState.dirty
+  ) {
     const rebased = effectsIntent.reconcile(
       { effects: latestLocal, masterVolume: latestLocalVolume },
       accepted,
@@ -2771,27 +3028,31 @@ async function persistQueueModeCheckpoint(): Promise<void> {
     generation === queueModeCheckpointGeneration &&
     hasQueueModeCheckpointAuthority(lease) &&
     !signal.aborted;
-  const retryCurrentIntent = (intentRevision: number): void => {
-    if (
-      !isCurrent() ||
-      !queueModeCheckpointDirty ||
-      queueModeIntentRevision !== intentRevision ||
-      queueModeCheckpointRetryAttempt >= QUEUE_MODE_CHECKPOINT_RETRY_DELAYS_MS.length
-    ) {
+  // Without an answer, or while the room's epoch settles, the save stays owed:
+  // giving up would leave the change on this device's screen only.
+  const retryCurrentIntent = (intentRevision: number, error?: unknown): void => {
+    if (!isCurrent() || !queueModeCheckpointDirty || queueModeIntentRevision !== intentRevision) {
       return;
     }
-    const delay = QUEUE_MODE_CHECKPOINT_RETRY_DELAYS_MS[queueModeCheckpointRetryAttempt];
+    const refused =
+      error !== undefined &&
+      !isTransientSettingsSyncFailure(error) &&
+      !(
+        error instanceof ProRoomApiError &&
+        // A lapsed presence is entered again by the heartbeat that hears of it.
+        (error.code === 'ROOM_EPOCH_MISMATCH' || error.code === 'PRESENCE_EXPIRED')
+      );
+    if (refused && queueModeCheckpointRetryAttempt >= QUEUE_MODE_CHECKPOINT_REFUSED_RETRIES) {
+      cancelQueueModeCheckpoint();
+      return;
+    }
+    const retryAfterMs =
+      error instanceof ProRoomApiError && error.retryAfterSeconds !== null
+        ? error.retryAfterSeconds * 1_000
+        : 0;
+    const delayMs = settingsSyncRetryDelayMs(queueModeCheckpointRetryAttempt, retryAfterMs);
     queueModeCheckpointRetryAttempt += 1;
-    setManagedTimer(
-      QUEUE_MODE_CHECKPOINT_DEBOUNCE_TIMER,
-      () => {
-        if (!isCurrent() || queueModeIntentRevision !== intentRevision) return;
-        void persistQueueModeCheckpoint().catch((retryError) => {
-          log.warn('[PRO] Queue mode checkpoint retry failed', retryError);
-        });
-      },
-      delay,
-    );
+    armQueueModeCheckpoint(delayMs);
   };
   await queueModeLane.enqueue(async () => {
     if (!isCurrent() || suppressQueueModeCheckpoint || !queueModeCheckpointDirty) {
@@ -2877,6 +3138,13 @@ async function persistQueueModeCheckpoint(): Promise<void> {
         return;
       }
       if (error instanceof ProRoomApiError && (error.status === 401 || error.status === 403)) {
+        if (error.code === 'CAPABILITY_REQUIRED') {
+          // After a long outage the account's lease can have lapsed together with
+          // the presence. The heartbeat then enters the room again, and the
+          // change crosses with it; otherwise the refusal stands.
+          await runHeartbeat(true);
+          if (!isCurrent()) return;
+        }
         if (queueModeIntentRevision === intentRevision) {
           cancelQueueModeCheckpoint();
         } else {
@@ -2887,7 +3155,7 @@ async function persistQueueModeCheckpoint(): Promise<void> {
         }
         throw error;
       }
-      retryCurrentIntent(intentRevision);
+      retryCurrentIntent(intentRevision, error);
       throw error;
     }
     if (!isCurrent()) return;
@@ -2902,13 +3170,7 @@ async function persistQueueModeCheckpoint(): Promise<void> {
   });
 }
 
-function scheduleQueueModeCheckpoint(field: QueueModeIntentField): void {
-  if (!hasQueueModeCheckpointAuthority(playlistRuntimeLease) || suppressQueueModeCheckpoint) return;
-  queueModeCheckpointDirty = true;
-  queueModeIntentRevision += 1;
-  queueModeFieldIntentRevision[field] = queueModeIntentRevision;
-  queueModeCheckpointRetryAttempt = 0;
-  clearManagedTimer(QUEUE_MODE_CHECKPOINT_DEBOUNCE_TIMER);
+function armQueueModeCheckpoint(delayMs: number): void {
   setManagedTimer(
     QUEUE_MODE_CHECKPOINT_DEBOUNCE_TIMER,
     () => {
@@ -2916,8 +3178,41 @@ function scheduleQueueModeCheckpoint(field: QueueModeIntentField): void {
         log.warn('[PRO] Queue mode checkpoint failed', error);
       });
     },
-    QUEUE_MODE_CHECKPOINT_DEBOUNCE_MS,
+    delayMs,
   );
+}
+
+/** The repeat and shuffle twin of retryWaitingEffectsCheckpoint. */
+function retryWaitingQueueModeCheckpoint(): void {
+  if (!queueModeCheckpointDirty || !getManagedTimer(QUEUE_MODE_CHECKPOINT_DEBOUNCE_TIMER)) return;
+  armQueueModeCheckpoint(QUEUE_MODE_CHECKPOINT_DEBOUNCE_MS);
+}
+
+/** Saves the change that crossed a re-entry once the same person may, or drops it. */
+function settleReentryQueueMode(): void {
+  const owner = queueModeReentryOwner;
+  // An account that is still being confirmed has not lost its rights.
+  if (!active || !owner || roomCapabilityStatus('queue.mutate') === 'pending') return;
+  queueModeReentryOwner = null;
+  const viewer = controller.snapshot?.viewer;
+  if (
+    hasQueueModeCheckpointAuthority(playlistRuntimeLease) &&
+    viewer?.participantId === owner.participantId &&
+    viewer.memberId === owner.memberId
+  ) {
+    armQueueModeCheckpoint(QUEUE_MODE_CHECKPOINT_DEBOUNCE_MS);
+  } else {
+    cancelQueueModeCheckpoint();
+  }
+}
+
+function scheduleQueueModeCheckpoint(field: QueueModeIntentField): void {
+  if (!hasQueueModeCheckpointAuthority(playlistRuntimeLease) || suppressQueueModeCheckpoint) return;
+  queueModeCheckpointDirty = true;
+  queueModeIntentRevision += 1;
+  queueModeFieldIntentRevision[field] = queueModeIntentRevision;
+  queueModeCheckpointRetryAttempt = 0;
+  armQueueModeCheckpoint(QUEUE_MODE_CHECKPOINT_DEBOUNCE_MS);
 }
 
 async function refreshPersistedQueueModeUnlocked(
@@ -2952,7 +3247,7 @@ async function refreshPersistedQueueModeUnlocked(
   // chose the same value. Track each field's intent through the pending read.
   const preserveField = (key: QueueModeIntentField): boolean =>
     queueModeCheckpointDirty &&
-    hasQueueModeCheckpointAuthority(lease) &&
+    (hasQueueModeCheckpointAuthority(lease) || queueModeReentryOwner !== null) &&
     queueModeFieldIntentRevision[key] > 0 &&
     (queueModeFieldIntentRevision[key] > intentBeforeRead ||
       (options.preservePendingIntent !== false &&
@@ -3061,6 +3356,19 @@ export function requestActiveProRoomPlaybackReconciliation(
     });
 }
 
+function noticeOwnAdministratorChange(): void {
+  const viewer = controller.snapshot?.viewer;
+  if (!viewer) return;
+  const previous = confirmedViewer;
+  confirmedViewer = viewer;
+  const change = previous && ownAdministratorChange(previous, viewer);
+  if (change === 'granted') showToast(t('network.op_granted'));
+  else if (change === 'revoked') {
+    showToast(t('network.op_revoked'), { keepReadable: true });
+    bus.emit('network:administrator-rights-ended');
+  }
+}
+
 function applyAuthority(context: RoomContext, authorityStatus = accountAuthorityStatus): void {
   const pending = pendingFileDownload;
   if (pending && !shouldRetainPendingProDownload(pending.roomCode, context)) {
@@ -3088,6 +3396,7 @@ function applyAuthority(context: RoomContext, authorityStatus = accountAuthority
     // server-projected capability set in room.context.
     'network.isOperator': acceptedContext.role === 'member',
   });
+  if (authorityStatus === 'confirmed') noticeOwnAdministratorChange();
 }
 
 function stopLifecycle(): void {
@@ -3142,6 +3451,7 @@ const observer: ProRoomSessionObserver = {
     acceptProSystemAudioHeartbeatState(state, snapshot);
   },
   cleared() {
+    confirmedViewer = null;
     acceptedProPresence = null;
     acceptedProAdministrators = [];
     publishedProMembershipSnapshot = null;
@@ -3151,6 +3461,7 @@ const observer: ProRoomSessionObserver = {
     stopLifecycle();
     resetProSystemAudioService();
     retireProRoomUploads();
+    closeProRoomUploadFailureDialogs();
     resetPlaylistRuntime();
     resetProRoomTransportRecovery();
     resetRoomContext();
@@ -3177,7 +3488,9 @@ const playbackController = new ProRoomPlaybackController({
   recoverTerminalSession: (error) => recoverTerminalSession(error),
   reportPlaybackCommandLimit: () => bus.emit('ui:show-toast', t('pro.room_state_limit')),
   reportPlaybackCommandUnreachable: () => bus.emit('ui:show-toast', t('pro.connect_failed')),
+  reportPlaybackCommandMaintenance: () => bus.emit('ui:show-toast', t('error.service_maintenance')),
   holdsCheckpointReapply: () => holdsCheckpointReapply(),
+  getQueueOrder,
 });
 
 /**
@@ -3238,6 +3551,15 @@ async function renewConfirmedAccountAttachment(signal: AbortSignal): Promise<boo
   return true;
 }
 
+/**
+ * A detach answered with `snapshot: null` is committed, but this device's
+ * presence is gone. That is the lapse a heartbeat hears, so it takes the same
+ * in-room re-entry, whose restarted lifecycle reconciles the account again.
+ */
+function detachedPresenceGone(): ProRoomApiError {
+  return new ProRoomApiError('PRESENCE_EXPIRED', 409);
+}
+
 async function acceptAccountReconciliationSnapshot(
   operation: 'attach' | 'detach',
   signal: AbortSignal,
@@ -3249,7 +3571,7 @@ async function acceptAccountReconciliationSnapshot(
   confirmedAccountAttachment = null;
   sameAccountAttachOwed = false;
   const attachingStatsScope = getAccountStatsScope();
-  let lease = controller.captureSessionLease();
+  const lease = controller.captureSessionLease();
   const identityGeneration = accountIdentityGeneration;
   const playlistLease = playlistRuntimeLease;
   // The App cookie may already name a successor account while the room still
@@ -3289,26 +3611,6 @@ async function acceptAccountReconciliationSnapshot(
       return;
     }
     if (isFinalCommit) finalCommitIdentity(committed);
-  };
-  const recoverMissingDetachedPresence = async (): Promise<ProRoomSnapshot> => {
-    // `snapshot:null` proves detachment but says the old presence no longer
-    // exists. Keep every account-bound capability revoked while the normal
-    // non-takeover enter path establishes a new anonymous incarnation.
-    accountAuthorityStatus = 'pending';
-    const previousContext = controller.context;
-    if (active && previousContext) applyAuthority(previousContext);
-    // The lapse closed the channel too, as in recoverTerminalSession.
-    publishSignalingReconnectAttempt(1, SIGNALING_RECOVERY_MAX_ATTEMPTS);
-    const recovered = await controller.reenterAfterDetachedPresence(signal);
-    if (recovered.viewer?.isAuthenticated === true) {
-      // A recovery path is never authentication evidence. Refuse an
-      // unexpected authenticated projection instead of silently restoring
-      // the account authority that the server just detached.
-      await controller.terminate().catch(() => undefined);
-      throw new ProRoomApiError('INVALID_RESPONSE');
-    }
-    lease = controller.captureSessionLease();
-    return recovered;
   };
   let snapshot: ProRoomSnapshot;
   try {
@@ -3350,9 +3652,7 @@ async function acceptAccountReconciliationSnapshot(
           if (!anonymousDetachCommitted) throw detachError;
         }
         if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
-        if (detachedSnapshot === null) {
-          await recoverMissingDetachedPresence();
-        }
+        if (detachedSnapshot === null) throw detachedPresenceGone();
         snapshot = await controller.attachCurrentAccount(signal, acceptCommittedAccountAuthority);
       }
     } else {
@@ -3360,8 +3660,8 @@ async function acceptAccountReconciliationSnapshot(
         signal,
         acceptCommittedAnonymousAuthority,
       );
-      snapshot = detached.snapshot ?? (await recoverMissingDetachedPresence());
-      if (detached.snapshot === null) acceptCommittedAnonymousAuthority(snapshot);
+      if (detached.snapshot === null) throw detachedPresenceGone();
+      snapshot = detached.snapshot;
     }
     const acceptedIdentity = projectProRoomAccountCommitIdentity(snapshot);
     const committedIdentity = finalCommit.identity;
@@ -3439,7 +3739,30 @@ async function acceptAccountReconciliationSnapshot(
   }
 }
 
-function recoverAccountMediaHooksAfterUncertainMutation(operation: 'attach' | 'detach'): void {
+/**
+ * The wait before an attach or detach that got no usable answer is sent again:
+ * the lease's own short retries, or undefined for its ordinary interval once
+ * they are spent or when the answer was a refusal. Authority stays as the
+ * failed operation left it meanwhile.
+ */
+function takeAccountMutationRetryDelayMs(error: unknown): number | undefined {
+  if (!isTransientSettingsSyncFailure(error)) return undefined;
+  const delay = getProAccountIdentityLeaseRetryDelayMs(
+    accountIdentityLeaseRetryAttempt,
+    Date.now(),
+    null,
+  );
+  if (delay === null) return undefined;
+  accountIdentityLeaseRetryAttempt += 1;
+  const retryAfterMs =
+    error instanceof ProRoomApiError ? (error.retryAfterSeconds ?? 0) * 1_000 : 0;
+  return Math.max(delay, Math.min(retryAfterMs, PRO_ACCOUNT_IDENTITY_LEASE_RENEW_INTERVAL_MS));
+}
+
+function recoverAccountMediaHooksAfterUncertainMutation(
+  operation: 'attach' | 'detach',
+  error: unknown,
+): void {
   const renewal = accountMediaHookRenewal;
   const snapshot = controller.snapshot;
   const playlistLease = playlistRuntimeLease;
@@ -3461,10 +3784,9 @@ function recoverAccountMediaHooksAfterUncertainMutation(operation: 'attach' | 'd
   } else {
     accountMediaHookRecovery = null;
   }
-  if (renewal) {
+  if (renewal || sameAccountAttachOwed) {
     accountIdentityLeaseExpiresAtMs = null;
-    accountIdentityLeaseRetryAttempt = 0;
-    scheduleAccountIdentityLeaseRenewal();
+    scheduleAccountIdentityLeaseRenewal(takeAccountMutationRetryDelayMs(error));
   }
   // A mutation response can be lost after commit. The accepted canonical
   // heartbeat is the only safe fallback proof for renewing the exact hook
@@ -3484,11 +3806,13 @@ const accountReconciler = new ProRoomAccountReconciler({
   },
   acceptAuthenticated: () => {
     accountAuthorityStatus = 'confirmed';
+    accountIdentityLeaseRetryAttempt = 0;
     const context = controller.context;
     if (active && context) applyAuthority(context);
   },
   acceptAnonymous: () => {
     accountAuthorityStatus = 'confirmed';
+    accountIdentityLeaseRetryAttempt = 0;
     const context = controller.context;
     if (active && context) applyAuthority(context);
   },
@@ -3498,7 +3822,7 @@ const accountReconciler = new ProRoomAccountReconciler({
       return;
     }
     log.warn(`[PRO] Account identity ${operation} deferred`, error);
-    recoverAccountMediaHooksAfterUncertainMutation(operation);
+    recoverAccountMediaHooksAfterUncertainMutation(operation, error);
   },
 });
 
@@ -3521,9 +3845,73 @@ function isTerminalSessionError(error: unknown): error is ProRoomApiError {
     (error.code === 'SESSION_REQUIRED' ||
       error.code === 'PRESENCE_EXPIRED' ||
       error.code === 'PRESENCE_SUPERSEDED' ||
-      error.status === 423 ||
-      error.code === 'ROOM_SUSPENDED')
+      isProRoomClosed(error))
   );
+}
+
+/**
+ * The wait before the next try of an in-room re-entry whose entry got no
+ * answer, or one that says nothing about the session (RO-29). It holds the
+ * heartbeat slot and shows the reconnecting state meanwhile, then the exhausted
+ * one, whose Reconnect tries at once like 'online' and a visible return. Local
+ * media goes on, and only an answer about the session ends the room. An answer
+ * this App cannot read is not repeated for ever: a reload may bring a newer App.
+ */
+function waitForReentryRetry(
+  error: unknown,
+  failedAttempts: number,
+  signal: AbortSignal,
+): Promise<boolean> {
+  if (
+    !isTransientSettingsSyncFailure(error) ||
+    (error instanceof ProRoomApiError &&
+      error.code === 'INVALID_RESPONSE' &&
+      failedAttempts >= SIGNALING_RECOVERY_MAX_ATTEMPTS)
+  ) {
+    return Promise.resolve(false);
+  }
+  log.warn('[PRO] Expired presence re-entry will be tried again', error);
+  publishProRoomMaintenance(isServiceMaintenance(error));
+  if (failedAttempts < SIGNALING_RECOVERY_MAX_ATTEMPTS) {
+    publishSignalingReconnectAttempt(failedAttempts + 1, SIGNALING_RECOVERY_MAX_ATTEMPTS);
+  } else {
+    markProRoomTransportExhausted();
+  }
+  const delay =
+    CONTROL_CHANNEL_RECOVERY_RETRY_MS[
+      Math.min(failedAttempts, CONTROL_CHANNEL_RECOVERY_RETRY_MS.length) - 1
+    ] ?? HEARTBEAT_INTERVAL_MS;
+  const retryAfterMs =
+    error instanceof ProRoomApiError ? (error.retryAfterSeconds ?? 0) * 1_000 : 0;
+  return new Promise((resolve) => {
+    const settle = (retry: boolean): void => {
+      if (wakeReentryRetry !== wake) return;
+      wakeReentryRetry = null;
+      clearManagedTimer(HEARTBEAT_TIMER);
+      signal.removeEventListener('abort', stop);
+      resolve(retry);
+    };
+    const wake = () => settle(true);
+    const stop = () => settle(false);
+    wakeReentryRetry = wake;
+    signal.addEventListener('abort', stop, { once: true });
+    setManagedTimer(
+      HEARTBEAT_TIMER,
+      wake,
+      withRecoveryJitter(
+        Math.max(delay, Math.min(retryAfterMs, CONTROL_CHANNEL_REBUILD_INTERVAL_MS)),
+      ),
+    );
+  });
+}
+
+/** One name for every try of a re-entry; without one a lost answer is not recognised. */
+function createReentryKey(): string | undefined {
+  try {
+    return createProRoomIdempotencyKey();
+  } catch {
+    return undefined;
+  }
 }
 
 async function recoverTerminalSession(error: ProRoomApiError): Promise<void> {
@@ -3534,6 +3922,7 @@ async function recoverTerminalSession(error: ProRoomApiError): Promise<void> {
   const endedSnapshot = controller.snapshot;
   const endedRoomCode = endedSnapshot?.roomCode ?? null;
   const endedAsOwner = endedSnapshot?.viewer?.role === 'owner';
+  const playingCheckpoint = playbackController.capturePlayingCheckpoint();
   stopLifecycle();
   if (error.code === 'PRESENCE_EXPIRED') {
     const recoveryAbort = new AbortController();
@@ -3546,8 +3935,18 @@ async function recoverTerminalSession(error: ProRoomApiError): Promise<void> {
     // lifecycle then ignores. Report the loss here, so the recovery below is
     // published and the chat can say that messages are missing.
     publishSignalingReconnectAttempt(1, SIGNALING_RECOVERY_MAX_ATTEMPTS);
-    resetProSystemAudioService();
-    resetPlaylistRuntime();
+    // The room ended this device's share with its presence. The reset stays
+    // silent, as when a room is left; the room going on below says so.
+    const endedOwnShare = isSystemAudioCaptureActive();
+    const viewer = endedSnapshot?.viewer;
+    if (queueModeCheckpointDirty && viewer) {
+      queueModeReentryOwner ??= {
+        participantId: viewer.participantId,
+        memberId: viewer.memberId,
+      };
+    }
+    const announcedShareRoom = resetProSystemAudioService();
+    resetPlaylistRuntime(true);
     try {
       // Exact-identity expiry is recoverable. The normal entry endpoint still
       // rejects a live sibling tab; recovery never requests takeover. The
@@ -3555,15 +3954,30 @@ async function recoverTerminalSession(error: ProRoomApiError): Promise<void> {
       // presence committed, a ticket or socket that fails without a terminal
       // answer only lost the channel (owner decision 2026-12-01): the new
       // presence stays, with no fenced close and no reload, and the room goes
-      // on without a channel in the exhausted phase (RO-29). A terminal
-      // answer, or a failure before the entry committed, ends below as before.
+      // on without a channel in the exhausted phase (RO-29). An entry that got
+      // no answer is tried again with the room still open; an answer that the
+      // session ended, or that another tab has it, ends below.
+      let failedAttempts = 0;
       const snapshot = await controller.reenterAfterDetachedPresence(recoveryAbort.signal, {
         keepsEntryAfterChannelFailure: (failure) => !isTerminalSessionError(failure),
+        idempotencyKey: createReentryKey(),
+        playingCheckpoint,
+        retryEntry: (failure) =>
+          waitForReentryRetry(failure, ++failedAttempts, recoveryAbort.signal),
       });
       if (recoveryAbort.signal.aborted) return;
+      publishProRoomMaintenance(false);
       const controlChannel = bridge.connected ? 'open' : 'lost';
       await finalizeOpenedRoom(snapshot, controlChannel);
       if (controlChannel === 'open' && bridge.connected) markProRoomTransportRecovered();
+      if (announcedShareRoom) announceProSystemAudioShareEnd(announcedShareRoom);
+      // The right of an account is back once this device attaches it again.
+      const mayShareAgain =
+        snapshot.viewer?.capabilities.includes('playback.control') ||
+        planProAccountIdentityLease(getAccountSnapshot(), snapshot.viewer) === 'reattach';
+      if (endedOwnShare && mayShareAgain) {
+        bus.emit('ui:show-toast', t('system_audio.connection_lost_stopped'));
+      }
       return;
     } catch (recoveryError) {
       if (terminalRecoveryOwner !== recoveryOwner) return;
@@ -3581,8 +3995,12 @@ async function recoverTerminalSession(error: ProRoomApiError): Promise<void> {
         (recoveryError.code === 'PRESENCE_ACTIVE_ELSEWHERE' ||
           recoveryError.code === 'PRESENCE_SUPERSEDED')
           ? new ProRoomApiError('PRESENCE_SUPERSEDED', 409)
-          : recoveryError instanceof ProRoomApiError && recoveryError.code === 'SESSION_REQUIRED'
-            ? // Keep the server's reason: the session ended while presence lapsed.
+          : recoveryError instanceof ProRoomApiError &&
+              (recoveryError.code === 'SESSION_REQUIRED' ||
+                recoveryError.code === APP_UPDATE_REQUIRED_CODE ||
+                isProRoomClosed(recoveryError))
+            ? // Keep the server's reason: the session ended or the room closed
+              // while presence lapsed, or this App is below the build floor by now.
               recoveryError
             : new ProRoomApiError('SESSION_REQUIRED', 401);
     } finally {
@@ -3615,10 +4033,25 @@ async function recoverTerminalSession(error: ProRoomApiError): Promise<void> {
   // not a playback change of the room.
   bus.emit('system-audio:force-stop');
   bus.emit('player:stop-all-media', { cancelInFlight: true, clearBuffer: true });
+  // Below the App build floor the forced update window says why, in a room too,
+  // and its Apply returns to this room. When the machine declines (the loop
+  // guard), the plain reload below answers as before.
+  if (
+    error.code === APP_UPDATE_REQUIRED_CODE &&
+    requestForcedAppUpdate({
+      minAppBuild: error.minAppBuild,
+      admitted: true,
+      returnCode: endedRoomCode,
+    })
+  ) {
+    return;
+  }
   const endReason = error.sessionEndReason;
-  if (typeof window !== 'undefined' && isProRoomRemovalReason(endReason)) {
-    // Removed by the owner/an administrator or by a sibling device. Never
-    // reload /CODE: that would rejoin a public room with one Start tap.
+  const removalReason = isProRoomRemovalReason(endReason) ? endReason : null;
+  if (typeof window !== 'undefined' && (removalReason || isProRoomClosed(error))) {
+    // Removed by the owner/an administrator or by a sibling device, or the
+    // room is closed. Never reload /CODE: that would rejoin a public room with
+    // one Start tap, or meet the closed room again.
     // Leave the room URL first so a refresh during the dialog lands home.
     try {
       history.replaceState(history.state, '', '/');
@@ -3627,20 +4060,22 @@ async function recoverTerminalSession(error: ProRoomApiError): Promise<void> {
     }
     const dialogAbort = new AbortController();
     terminalRecoveryDialogAbort = dialogAbort;
-    const result = await showProRoomRemovalNotice(endReason, dialogAbort.signal);
+    const result = await (removalReason
+      ? showProRoomRemovalNotice(removalReason, dialogAbort.signal)
+      : showProRoomClosedNotice(dialogAbort.signal));
     if (terminalRecoveryDialogAbort === dialogAbort) terminalRecoveryDialogAbort = null;
     if (terminalRecoveryOwner !== recoveryOwner || result.action === 'superseded') return;
-    if (endedRoomCode) acknowledgeProRoomRemoval(endedRoomCode);
+    if (removalReason && endedRoomCode) acknowledgeProRoomRemoval(endedRoomCode);
     scheduleSessionReset(t('dialog.leaving_session'), {
       isCurrent: () => terminalRecoveryOwner === recoveryOwner,
       navigate: () => navigateToAppHome(),
     });
     return;
   }
-  if (typeof window !== 'undefined' && isProRoomPinRemovalReason(endReason) && !endedAsOwner) {
+  if (typeof window !== 'undefined' && isProRoomPinRemovalReason(endReason)) {
     const dialogAbort = new AbortController();
     terminalRecoveryDialogAbort = dialogAbort;
-    const result = await showProRoomPinRemovalNotice(endReason, dialogAbort.signal);
+    const result = await showProRoomPinRemovalNotice(endReason, endedAsOwner, dialogAbort.signal);
     if (terminalRecoveryDialogAbort === dialogAbort) terminalRecoveryDialogAbort = null;
     if (terminalRecoveryOwner !== recoveryOwner || result.action === 'superseded') return;
   }
@@ -3710,8 +4145,10 @@ async function runHeartbeat(
             onAnswered: () => {
               answered = true;
               if (!isCurrent()) return;
+              if (heartbeatFailureStreak > 0) retryPreloadAfterNetworkReturn();
               heartbeatFailureStreak = 0;
               presenceAnsweredAtMs = Date.now();
+              publishProRoomMaintenance(false);
             },
           });
         } catch (error) {
@@ -3719,6 +4156,7 @@ async function runHeartbeat(
           // it), and only when the presence request itself got no answer.
           if (isCurrent() && !answered && !isTerminalSessionError(error)) {
             heartbeatFailureStreak += 1;
+            publishProRoomMaintenance(isServiceMaintenance(error));
           }
           throw error;
         }
@@ -3883,6 +4321,12 @@ async function runControlChannelRecovery(generation: number): Promise<void> {
 }
 
 function beginControlChannelRecovery(): Promise<void> {
+  // Reconnect during an in-room re-entry: its next try is what brings the
+  // channel back, and it owns the slot until the room is entered again.
+  if (wakeReentryRetry) {
+    wakeReentryRetry();
+    return Promise.resolve();
+  }
   effectsNotificationGeneration += 1;
   effectsNotificationBaselinePending = true;
   cancelSettingsChangeNotification();
@@ -3938,6 +4382,21 @@ function endExhaustedControlChannelRecovery(): void {
   controlChannelRecoveryAttempt = 0;
   clearManagedTimer(CONTROL_CHANNEL_REBUILD_TIMER);
   markProRoomTransportRecovered();
+  restoreAcceptedPlayback();
+}
+
+/**
+ * A running checkpoint needs the channel's clock, so a heartbeat answered
+ * without a channel could not start the track the room moved to meanwhile.
+ * Restore the accepted snapshot now that the channel is open, as the next
+ * heartbeat would. The controller waits for the first clock sample.
+ */
+function restoreAcceptedPlayback(): void {
+  const snapshot = controller.snapshot;
+  if (!active || !snapshot) return;
+  void playbackController.restorePersistedPlayback(snapshot).catch((error) => {
+    log.warn('[PRO] Playback restore after the channel rebuild failed', error);
+  });
 }
 
 /**
@@ -3976,7 +4435,10 @@ function scheduleAccountIdentityLeaseRenewal(delayMs?: number | null): void {
   clearManagedTimer(ACCOUNT_IDENTITY_LEASE_TIMER);
   const resolvedDelayMs =
     delayMs === undefined
-      ? getProAccountIdentityLeaseRenewDelayMs(Date.now(), accountIdentityLeaseExpiresAtMs)
+      ? getProAccountIdentityLeaseRenewDelayMs(
+          getProRoomServerNow(),
+          accountIdentityLeaseExpiresAtMs,
+        )
       : delayMs;
   if (resolvedDelayMs === null) return;
   setManagedTimer(ACCOUNT_IDENTITY_LEASE_TIMER, () => renewAccountIdentityLease(), resolvedDelayMs);
@@ -3998,8 +4460,8 @@ async function renewAccountIdentityLease(): Promise<void> {
     // A signed authenticated heartbeat cannot prove that a lost detach
     // response committed. Retry the actual detach on this bounded lease pass;
     // the exact media-hook renewal remains fenced until anonymous proof wins.
+    // The retry count goes on from the failure that owes this pass.
     accountIdentityLeaseExpiresAtMs = null;
-    accountIdentityLeaseRetryAttempt = 0;
     accountReconciler.update(account);
     scheduleAccountIdentityLeaseRenewal();
     return;
@@ -4017,8 +4479,8 @@ async function renewAccountIdentityLease(): Promise<void> {
     // cadence to issue a real attach request instead. The registered file
     // hooks (resolveFile, preloadFile, hasPreloadedFile, cancelPreload,
     // handlesPersistentFile and cancelFileResolution) stay live meanwhile.
+    // The retry count goes on from the failure that owes this pass.
     accountIdentityLeaseExpiresAtMs = null;
-    accountIdentityLeaseRetryAttempt = 0;
     accountReconciler.update(account);
     scheduleAccountIdentityLeaseRenewal();
     return;
@@ -4058,7 +4520,7 @@ async function renewAccountIdentityLease(): Promise<void> {
     accountIdentityLeaseExpiresAtMs = renewed.leaseExpiresAtMs;
     accountIdentityLeaseRetryAttempt = 0;
     nextRenewalDelayMs = getProAccountIdentityLeaseRenewDelayMs(
-      Date.now(),
+      getProRoomServerNow(),
       renewed.leaseExpiresAtMs,
     );
     if (accountAuthorityStatus === 'denied') {
@@ -4109,7 +4571,7 @@ async function renewAccountIdentityLease(): Promise<void> {
     log.warn('[PRO] Account identity lease renewal deferred', error);
     const shortRetryDelayMs = getProAccountIdentityLeaseRetryDelayMs(
       accountIdentityLeaseRetryAttempt,
-      Date.now(),
+      getProRoomServerNow(),
       accountIdentityLeaseExpiresAtMs,
     );
     // Once the short retry budget is exhausted, fall back to a quiet recovery
@@ -4670,14 +5132,17 @@ function bindVisibilityRefresh(): void {
       }
       return;
     }
+    wakeReentryRetry?.();
     if (!active) return;
     const recoverPlayback = visibilityPlaybackRecoveryPending;
     retryWaitingEffectsCheckpoint();
+    retryWaitingQueueModeCheckpoint();
     // A playback restoration after a share ended waits while hidden.
     resumeHiddenProSystemAudioPlaybackRestore();
     // A running control-channel recovery keeps the slot and its next attempt;
     // otherwise the heartbeat below re-arms the presence loop from now.
-    if (controlChannelRecoveryPhase !== 'recovering') clearManagedTimer(HEARTBEAT_TIMER);
+    const rearmsPresence = controlChannelRecoveryPhase !== 'recovering';
+    if (rearmsPresence) clearManagedTimer(HEARTBEAT_TIMER);
     // A hidden WebKit iframe may be locally paused while the exact same server
     // revision keeps advancing. A normal heartbeat intentionally deduplicates
     // that revision, so foreground recovery must explicitly re-apply it.
@@ -4685,6 +5150,12 @@ function bindVisibilityRefresh(): void {
     // settles; keep the heartbeat loop alive meanwhile.
     if (recoverPlayback && !visibilityPlaybackRecoveryFlight) {
       observeProRoomRuntimeTask(recoverVisibleProRoomPlayback(), 'foreground playback recovery');
+      // A pass that waits behind another one (a Sync that still downloads its
+      // file) sends no heartbeat until that one settles, which can take longer
+      // than the presence lives.
+      if (rearmsPresence && !heartbeatSingleFlight.inFlight) {
+        observeProRoomRuntimeTask(runHeartbeat(), 'queued foreground heartbeat');
+      }
     } else {
       observeProRoomRuntimeTask(runHeartbeat(), 'foreground heartbeat');
     }
@@ -4706,8 +5177,10 @@ function bindNetworkRefresh(): void {
   if (networkRefreshBound || typeof window === 'undefined') return;
   networkRefreshBound = true;
   window.addEventListener('online', () => {
+    wakeReentryRetry?.();
     if (!active) return;
     renewPresenceAfterNetworkReturn('online heartbeat');
+    retryPreloadAfterNetworkReturn();
     if (controlChannelRecoveryPhase !== 'exhausted') return;
     observeProRoomRuntimeTask(rebuildExhaustedControlChannel(), 'online channel rebuild');
   });
@@ -4751,6 +5224,7 @@ function startLifecycle(controlChannel: OpenedRoomControlChannel = 'open'): void
   accountReconciler.update(getAccountSnapshot());
   // An account still to be confirmed has turned the authority pending by now.
   reconcileUploadAuthority?.();
+  settleReentryQueueMode();
 }
 
 export function getProRoomBootstrap(code: string, signal?: AbortSignal): Promise<ProRoomBootstrap> {
@@ -4959,11 +5433,12 @@ export async function joinProRoom(
 export async function activateProRoom(
   input: ActivateProRoomInput,
   signal?: AbortSignal,
+  onClaimAccepted?: ProRoomClaimAccepted,
 ): Promise<ProRoomSnapshot> {
   return enterFromStartScreen(async (loader) => {
     releaseTerminalRecovery();
     await prepareRoomSessionFeatures(signal);
-    const snapshot = await controller.activate(input, signal);
+    const snapshot = await controller.activate(input, signal, onClaimAccepted);
     return finalizeOpenedRoom(snapshot, 'open', loader);
   });
 }
@@ -4971,11 +5446,12 @@ export async function activateProRoom(
 export async function recoverProRoomOwner(
   input: RecoverProRoomOwnerInput,
   signal?: AbortSignal,
+  onClaimAccepted?: ProRoomClaimAccepted,
 ): Promise<ProRoomSnapshot> {
   return enterFromStartScreen(async (loader) => {
     releaseTerminalRecovery();
     await prepareRoomSessionFeatures(signal);
-    const snapshot = await controller.recoverOwner(input, signal);
+    const snapshot = await controller.recoverOwner(input, signal, onClaimAccepted);
     return finalizeOpenedRoom(snapshot, 'open', loader);
   });
 }
@@ -4983,11 +5459,12 @@ export async function recoverProRoomOwner(
 export async function transferProRoomOwner(
   input: TransferProRoomOwnerInput,
   signal?: AbortSignal,
+  onClaimAccepted?: ProRoomClaimAccepted,
 ): Promise<ProRoomSnapshot> {
   return enterFromStartScreen(async (loader) => {
     releaseTerminalRecovery();
     await prepareRoomSessionFeatures(signal);
-    const snapshot = await controller.transferOwner(input, signal);
+    const snapshot = await controller.transferOwner(input, signal, onClaimAccepted);
     return finalizeOpenedRoom(snapshot, 'open', loader);
   });
 }
@@ -5162,15 +5639,7 @@ bus.on('settings-sync:changed', (enabled) => {
     return;
   }
   effectsNotificationBaselinePending = true;
-  const snapshot = effectsRuntimeSnapshot();
-  if (!snapshot) return;
-  if (acceptedEffects?.roomCode === snapshot.roomCode) {
-    applyCanonicalRoomEffects(acceptedEffects.effects, acceptedEffects.masterVolume);
-    return;
-  }
-  void refreshPersistedEffects(snapshot).catch((error) => {
-    log.warn('[PRO] Settings sync refresh failed', error);
-  });
+  followRoomEffects();
 });
 
 // The capture settles each start attempt once, where its slot clears (RO-21).
@@ -5220,19 +5689,18 @@ bus.on('pro-system-audio:state-changed', (view) => {
 });
 
 bus.on('state:room.context', () => {
+  settleReentryQueueMode();
   if (
     active &&
     queueModeCheckpointDirty &&
+    !queueModeReentryOwner &&
     !hasQueueModeCheckpointAuthority(playlistRuntimeLease)
   ) {
     cancelQueueModeCheckpoint();
   }
-  if (
-    active &&
-    effectsCheckpointState.dirty &&
-    !hasEffectsCheckpointAuthority(playlistRuntimeLease)
-  ) {
-    cancelEffectsCheckpoint();
+  if (active && effectsCheckpointState.dirty) {
+    if (hasEffectsCheckpointAuthority(playlistRuntimeLease)) resumeHeldEffectsCheckpoint();
+    else releaseEffectsCheckpoint();
   }
 });
 
@@ -5265,7 +5733,9 @@ onProRoomRealtimeConnection((connected) => {
     markProRoomTransportRecovered();
     // The network is likely back: restart waiting retries from their start.
     retryWaitingEffectsCheckpoint();
-    resetProSystemAudioSubscriberRetry();
+    retryWaitingQueueModeCheckpoint();
+    resetProSystemAudioRetries();
+    retryPreloadAfterNetworkReturn();
     return;
   }
   requestProRoomTransportRecovery();
@@ -5355,7 +5825,10 @@ bus.on('pro-room:kick-member', (memberIdOrLegacyParticipantId) => {
     log.warn('[PRO] Could not remove participant', error);
     // The room this belonged to is gone, so nobody waits for an answer.
     if (error instanceof ProRoomApiError && error.code === 'PRO_ROOM_SESSION_SUPERSEDED') return;
-    bus.emit('chat:system-message', t('error.network_generic'));
+    bus.emit(
+      'chat:system-message',
+      t(isServiceMaintenance(error) ? 'error.service_maintenance' : 'error.network_generic'),
+    );
   });
 });
 
@@ -5363,3 +5836,6 @@ registerProRoomHardCloseHandler(() => hardCloseActiveProRoom());
 registerProRoomLeaveHandler(() => leaveActiveProRoom());
 registerProRoomSignalingReconnectHandler(() => refreshSignalingCredential());
 registerProRoomSignalingEpochAdvanceHandler(() => beginControlChannelRecovery());
+
+/** @internal The share hold tests take their waiting time from this. */
+export { VISIBILITY_PLAYBACK_RECOVERY_RETRY_MS as visibilityPlaybackRecoveryRetryMsForTests };

@@ -177,5 +177,11 @@ describe('standard operator queue request protocol', () => {
     // An add can go in without its list.
     await handleData({ ...applied, code: 'playlist-refused' }, conn);
     expect(handler).toHaveBeenCalledTimes(2);
+
+    await handleData(
+      { ...accepted, phase: 'settled', outcome: 'rejected', code: 'system-audio' },
+      conn,
+    );
+    expect(handler).toHaveBeenCalledTimes(3);
   });
 });

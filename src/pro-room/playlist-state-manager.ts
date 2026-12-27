@@ -7,6 +7,7 @@ import type {
   UpdateProRoomCompactSnapshotInput,
 } from './api.ts';
 import {
+  PRO_ROOM_MAX_PLAYLIST_BYTES,
   PRO_ROOM_MAX_PLAYLIST_ITEMS,
   type ProRoomPlaybackCheckpoint,
   type ProRoomPlaylistWireItem,
@@ -131,6 +132,42 @@ interface AddProRoomYouTubeInput {
   signal?: AbortSignal;
 }
 
+/** One dropped row, with the order that the person saw after the drop. */
+interface QueueMove {
+  readonly queueItemId: QueueItemId;
+  readonly order: readonly QueueItemId[];
+}
+
+/**
+ * Put the moved row where it keeps the most rows on the side they had after the
+ * drop, next to its neighbours when several places are as good. Every other
+ * change of the queue meanwhile stays.
+ */
+function replayQueueMove(order: readonly QueueItemId[], move: QueueMove): QueueItemId[] {
+  const rows = order.filter((queueItemId) => queueItemId !== move.queueItemId);
+  if (rows.length === order.length) return rows;
+  const rank = new Map(move.order.map((queueItemId, index) => [queueItemId, index]));
+  const moved = rank.get(move.queueItemId)!;
+  const rankAt = (index: number): number | undefined => rank.get(rows[index]!);
+
+  let wrongSide = rows.filter((_, index) => rankAt(index)! < moved).length;
+  let best = { index: 0, wrongSide: Infinity, neighbours: 0 };
+  for (let index = 0; index <= rows.length; index += 1) {
+    const neighbours =
+      Number(rankAt(index - 1) === moved - 1) + Number(rankAt(index) === moved + 1);
+    if (
+      wrongSide < best.wrongSide ||
+      (wrongSide === best.wrongSide && neighbours > best.neighbours)
+    ) {
+      best = { index, wrongSide, neighbours };
+    }
+    const passed = rankAt(index);
+    if (passed !== undefined) wrongSide += passed < moved ? -1 : 1;
+  }
+  rows.splice(best.index, 0, move.queueItemId);
+  return rows;
+}
+
 interface UpdateProRoomPlaylistMetadataInput {
   name?: string;
   title?: string | null;
@@ -165,6 +202,8 @@ export interface ProRoomLocalFileRetryState {
     readonly queueItemId: QueueItemId;
     readonly file: File;
   };
+  /** The sizes, as JSON, of the playlist that the server found full and of this file's row. */
+  refusedPlaylist?: { readonly playlistBytes: number; readonly itemBytes: number };
 }
 
 interface ProRoomPlaylistMutationOptions {
@@ -303,17 +342,32 @@ function isRevisionConflict(error: unknown): boolean {
   return candidate.status === 409 && candidate.code === 'REVISION_CONFLICT';
 }
 
-/** The upload queue offers no retry after these, so nothing keeps the uploaded asset. */
+function errorCode(error: unknown): unknown {
+  return error && typeof error === 'object' ? (error as { code?: unknown }).code : null;
+}
+
+/** The server found the playlist full by its size, which its number of tracks does not show. */
+function isPlaylistSizeRefusal(error: unknown): boolean {
+  const code = errorCode(error);
+  return code === 'PLAYLIST_CAPACITY_EXCEEDED' || code === 'REQUEST_TOO_LARGE';
+}
+
+/**
+ * The playlist did not take the uploaded asset, so nothing keeps it. The queue
+ * offers no retry after a switch; after a full playlist its retry sends the
+ * file again.
+ */
 function endsUpload(error: unknown): boolean {
-  switch (error && typeof error === 'object' ? (error as { code?: unknown }).code : null) {
-    case 'PRO_ROOM_PLAYLIST_SWITCHED':
-    case 'PRO_ROOM_PLAYLIST_LIMIT_REACHED':
-    case 'PLAYLIST_CAPACITY_EXCEEDED':
-    case 'REQUEST_TOO_LARGE':
-      return true;
-    default:
-      return false;
-  }
+  const code = errorCode(error);
+  return (
+    code === 'PRO_ROOM_PLAYLIST_SWITCHED' ||
+    code === 'PRO_ROOM_PLAYLIST_LIMIT_REACHED' ||
+    isPlaylistSizeRefusal(error)
+  );
+}
+
+function jsonByteLength(value: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(value)).byteLength;
 }
 
 function defaultQueueItemId(): QueueItemId {
@@ -388,6 +442,8 @@ export class ProRoomPlaylistStateManager {
   #snapshot: ProRoomSnapshot | null = null;
   /** The caller's object that #snapshot was accepted from (or confirmed equal to). */
   #snapshotSource: ProRoomSnapshot | null = null;
+  /** Dropped rows that the server has not answered, oldest first. */
+  #pendingMoves: readonly QueueMove[] = [];
   /** Playlist edits, one at a time and in the order they were asked for. */
   #operationTail: Promise<void> = Promise.resolve();
   /** File uploads, and the switches that wait for the file going up. */
@@ -582,14 +638,49 @@ export class ProRoomPlaylistStateManager {
     return accepted;
   }
 
-  reorder(
+  /** `order` with the moves of this device that the server has not answered. */
+  applyPendingMoves(order: readonly QueueItemId[]): readonly QueueItemId[] {
+    return this.#pendingMoves.reduce(replayQueueMove, order);
+  }
+
+  get hasPendingMoves(): boolean {
+    return this.#pendingMoves.length > 0;
+  }
+
+  /** Move one row. `orderedQueueItemIds` is the queue that its drop left on the screen. */
+  async reorder(
+    queueItemId: QueueItemId,
     orderedQueueItemIds: readonly QueueItemId[],
     options: ProRoomPlaylistMutationOptions = {},
   ): Promise<ProRoomSnapshot> {
-    const requested = [...orderedQueueItemIds];
+    const move: QueueMove = { queueItemId, order: [...orderedQueueItemIds] };
+    this.#pendingMoves = [...this.#pendingMoves, move];
+    // This request also carries the moves before it that did not get through.
+    const carried = () => this.#pendingMoves.slice(0, this.#pendingMoves.indexOf(move) + 1);
+    const settle = () => {
+      this.#pendingMoves = this.#pendingMoves.slice(carried().length);
+    };
+    try {
+      const accepted = await this.#sendMoves(move.order, queueItemId, carried, options);
+      settle();
+      return accepted;
+    } catch (error) {
+      // A newer drop was made on top of this one, so it takes the move along.
+      if (this.#pendingMoves[this.#pendingMoves.length - 1] === move) settle();
+      throw error;
+    }
+  }
+
+  #sendMoves(
+    requested: readonly QueueItemId[],
+    movedQueueItemId: QueueItemId,
+    carried: () => readonly QueueMove[],
+    options: ProRoomPlaylistMutationOptions,
+  ): Promise<ProRoomSnapshot> {
     return this.#enqueue(async () => {
       if (
         requested.some((queueItemId) => !isProRoomQueueItemId(queueItemId)) ||
+        !requested.includes(movedQueueItemId) ||
         new Set(requested).size !== requested.length ||
         (options.baseRevision !== undefined && !isSafeNonNegativeInteger(options.baseRevision))
       ) {
@@ -598,11 +689,6 @@ export class ProRoomPlaylistStateManager {
 
       assertNotAborted(options.signal);
       const local = this.#requireSnapshot();
-      // An edit between the drag and its turn, such as this device's own
-      // upload landing, changed the rows: keep the dragged order of those that
-      // are still there and the new ones at the end, as after a rebase.
-      let refreshedPastBase =
-        options.baseRevision !== undefined && local.revision > options.baseRevision;
       // The legacy queue revision is the room revision from the most recent
       // queue projection. Presence/checkpoint writes can legitimately move
       // the manager ahead without changing that projection, so only a manager
@@ -613,32 +699,15 @@ export class ProRoomPlaylistStateManager {
         if (accepted.revision < options.baseRevision) {
           throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_CONFLICT_REFRESH_STALE');
         }
-        refreshedPastBase = accepted.revision > options.baseRevision;
       }
 
-      const requestedSet = new Set(requested);
-      return this.#mutate((snapshot, isRebase) => {
-        const currentIds = snapshot.playlist.map((item) => item.queueItemId);
-        if (
-          !isRebase &&
-          !refreshedPastBase &&
-          (currentIds.length !== requested.length ||
-            currentIds.some((queueItemId) => !requestedSet.has(queueItemId)))
-        ) {
-          throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_REORDER_STALE');
-        }
-
+      // Only the moves go onto the latest queue, never the order that this
+      // device saw: another participant may have moved other rows meanwhile.
+      return this.#mutate((snapshot) => {
         const itemById = new Map(snapshot.playlist.map((item) => [item.queueItemId, item]));
-        const nextPlaylist: ProRoomPlaylistWireItem[] = [];
-        for (const queueItemId of requested) {
-          const item = itemById.get(queueItemId);
-          if (item) nextPlaylist.push(item);
-        }
-        for (const item of snapshot.playlist) {
-          if (!requestedSet.has(item.queueItemId)) nextPlaylist.push(item);
-        }
+        const order = carried().reduce(replayQueueMove, [...itemById.keys()]);
         return {
-          playlist: clonePlaylist(nextPlaylist),
+          playlist: clonePlaylist(order.map((queueItemId) => itemById.get(queueItemId)!)),
           currentQueueItemId: snapshot.currentQueueItemId,
           playback: clonePlayback(snapshot.playback),
         };
@@ -864,12 +933,13 @@ export class ProRoomPlaylistStateManager {
     item: ProRoomPlaylistWireItem,
     signal?: AbortSignal,
     targetSlot?: number,
+    onAttempt?: (playlist: readonly ProRoomPlaylistWireItem[]) => void,
   ): Promise<ProRoomSnapshot> {
     let firstSelectionRequest: ProRoomFirstAppendSelectionRequest | null = null;
     const accepted = await this.#mutate((snapshot) => {
-      // The intent may run again after a CAS refresh. Only the actor whose
-      // rebased canonical view is still truly empty may request first-track
-      // selection; a concurrent winner makes this null on the second pass.
+      // An added track starts when nothing plays and no track is selected, as
+      // in a Standard room. The intent may run again after a CAS refresh, where
+      // a track that was selected meanwhile makes this null.
       firstSelectionRequest = null;
       const existing = snapshot.playlist.find(
         (candidate) => candidate.queueItemId === item.queueItemId,
@@ -885,11 +955,10 @@ export class ProRoomPlaylistStateManager {
         throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_SWITCHED');
       }
       this.#assertCapacity(snapshot, 1);
-      const canSelectFirstItem =
-        snapshot.playlist.length === 0 &&
-        snapshot.currentQueueItemId === null &&
-        snapshot.playback.state === 'idle';
-      if (canSelectFirstItem) {
+      onAttempt?.(snapshot.playlist);
+      const canSelectAddedItem =
+        snapshot.currentQueueItemId === null && snapshot.playback.state === 'idle';
+      if (canSelectAddedItem) {
         firstSelectionRequest = {
           roomCode: snapshot.roomCode,
           queueItemId: item.queueItemId,
@@ -912,11 +981,10 @@ export class ProRoomPlaylistStateManager {
     }, signal);
 
     const request = firstSelectionRequest as ProRoomFirstAppendSelectionRequest | null;
-    const firstItem = accepted.playlist[0];
     if (
       request &&
       this.#requestFirstAppendSelection &&
-      firstItem?.queueItemId === item.queueItemId &&
+      accepted.playlist.some((candidate) => candidate.queueItemId === item.queueItemId) &&
       accepted.currentQueueItemId === null &&
       accepted.playback.state === 'idle' &&
       accepted.playback.queueItemId === null &&
@@ -997,6 +1065,7 @@ export class ProRoomPlaylistStateManager {
         throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_SWITCHED');
       }
       this.#assertCapacity(accepted, 1);
+      if (retryState) this.#assertRefusedPlaylistHasRoom(accepted, retryState);
     } catch (error) {
       const retained = retryState?.media.completion?.expectedSource.assetId;
       if (retryState && retained !== undefined) {
@@ -1012,6 +1081,8 @@ export class ProRoomPlaylistStateManager {
       ...(options.signal === undefined ? {} : { signal: options.signal }),
       ...(retryState === undefined ? {} : { retryState: retryState.media }),
     });
+    let attemptedPlaylist: readonly ProRoomPlaylistWireItem[] = [];
+    let itemBytes = 0;
     try {
       assertNotAborted(options.signal);
       const item = canonicalItem({
@@ -1022,11 +1093,18 @@ export class ProRoomPlaylistStateManager {
         ...(input.thumbnail === undefined ? {} : { thumbnail: input.thumbnail }),
         source: upload.asset,
       });
+      itemBytes = jsonByteLength(item);
       accepted = await this.#enqueue(() =>
-        this.#appendCanonicalItem(item, options.signal, targetSlot),
+        this.#appendCanonicalItem(item, options.signal, targetSlot, (playlist) => {
+          attemptedPlaylist = playlist;
+        }),
       );
       return { snapshot: cloneSnapshot(accepted), queueItemId };
     } catch (error) {
+      if (retryState && isPlaylistSizeRefusal(error)) {
+        const playlistBytes = jsonByteLength(attemptedPlaylist);
+        retryState.refusedPlaylist = { playlistBytes, itemBytes };
+      }
       // The snapshot request may have committed on the server even when its
       // response was lost. Reconcile that exact queue/asset identity before
       // cleanup so an ambiguous success can never leave a canonical row
@@ -1047,7 +1125,7 @@ export class ProRoomPlaylistStateManager {
           // A retained queue task may retry this same asset after refreshing
           // canonical state. Dismissal/retirement releases the continuation;
           // unreferenced remote assets remain under server-side GC ownership.
-          // A failure that ends the task releases its asset here.
+          // A playlist that did not take the asset releases it here.
           if (!retryState) await this.#bestEffortDelete(upload.asset.assetId, 'uploaded-orphan');
           else if (endsUpload(error)) {
             await this.#releaseEndedUpload(retryState, upload.asset.assetId);
@@ -1247,6 +1325,22 @@ export class ProRoomPlaylistStateManager {
     }
   }
 
+  /**
+   * The server measures a playlist only when a finished file is added. After
+   * such a refusal the retry is refused before the file goes up again, until
+   * the playlist became smaller and has room for the row.
+   */
+  #assertRefusedPlaylistHasRoom(
+    snapshot: ProRoomSnapshot,
+    { refusedPlaylist: refused }: ProRoomLocalFileRetryState,
+  ): void {
+    if (!refused) return;
+    const bytes = jsonByteLength(snapshot.playlist);
+    if (bytes >= refused.playlistBytes || bytes + refused.itemBytes > PRO_ROOM_MAX_PLAYLIST_BYTES) {
+      throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_LIMIT_REACHED');
+    }
+  }
+
   #nextQueueItemId(): QueueItemId {
     return this.#validateQueueItemId(this.#createQueueItemId());
   }
@@ -1281,26 +1375,33 @@ export class ProRoomPlaylistStateManager {
   }
 
   /**
-   * A playlist switch or a full playlist ends an upload: the queue offers no
-   * retry and asks for the file again. Release its asset now instead of letting it hold room
-   * quota until the server's orphan cleanup, and drop the continuation so it
-   * never names the deleted asset. The server refuses to delete an asset that
-   * any playlist names.
+   * A switched or full playlist did not take the uploaded asset. Release it now
+   * instead of letting it hold room quota until the server's orphan cleanup,
+   * and drop the continuation so it never names the deleted asset. A switch
+   * leaves no retry. The retry after a full playlist reserves and uploads
+   * anew; while this deletion is unconfirmed it repeats it first, so the file
+   * does not count twice. The server refuses to delete an asset that any
+   * playlist names.
    */
   async #releaseEndedUpload(
     retryState: ProRoomLocalFileRetryState,
     assetId: string,
   ): Promise<void> {
     delete retryState.media.completion;
-    await this.#bestEffortDelete(assetId, 'uploaded-orphan');
+    retryState.media.unreleasedAssetId = assetId;
+    if (await this.#bestEffortDelete(assetId, 'uploaded-orphan')) {
+      delete retryState.media.unreleasedAssetId;
+    }
   }
 
+  /** Whether the server confirmed the deletion. */
   async #bestEffortDelete(
     assetId: string,
     reason: ProRoomMediaCleanupErrorEvent['reason'],
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       await this.#mediaTransfer.deleteAsset({ code: this.#code, assetId });
+      return true;
     } catch (error) {
       try {
         await this.#reportMediaCleanupError?.({ reason, assetId, error });
@@ -1308,6 +1409,7 @@ export class ProRoomPlaylistStateManager {
         // Cleanup reporting is observational and must not replace the original
         // mutation result or failure.
       }
+      return false;
     }
   }
 

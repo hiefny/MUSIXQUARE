@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  answerProClock,
   heartbeatReply,
   ownerSnapshot,
   PRO_ROOM_CODE,
@@ -76,16 +77,7 @@ async function openRoom(
       socket.onMessage((raw) => {
         if (typeof raw !== 'string') return;
         const frame = JSON.parse(raw) as Record<string, unknown>;
-        if (frame.type === 'pro-clock')
-          socket.send(
-            JSON.stringify({
-              type: 'pro-clock',
-              version: 1,
-              requestId: frame.requestId,
-              clientSentAtMs: frame.clientSentAtMs,
-              serverTimeMs: Date.now(),
-            }),
-          );
+        answerProClock(socket, frame);
       });
     },
   );

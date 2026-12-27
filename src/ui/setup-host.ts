@@ -48,6 +48,8 @@ import {
 } from './setup-shared.ts';
 import { preloadInviteQrEncoder } from '../core/invite-qr.ts';
 import { animateTransition } from './dom.ts';
+import { setupFailureReason } from './setup-failure-reason.ts';
+import type { SetupFailureReason } from '../control/browser.ts';
 import { precreateYouTubePlayer } from '../youtube/player.ts';
 import { prepareSetupStartFromGesture } from './setup-start.ts';
 import {
@@ -63,9 +65,9 @@ import { hasGuestsInStandardRoomHere, isStandardRoomRole } from '../rooms/author
 /** goBack callback — set by the orchestrator to avoid circular imports */
 let _goBack: () => void = () => {};
 const DEFAULT_SETUP_ROLE = 0;
-let retryableCodeFlow: number | null = null;
+let failedCodeFlow: { flowId: number; reason: SetupFailureReason } | null = null;
 
-function isActiveHostCodeFlow(flowId: number | null): boolean {
+function isActiveHostCodeFlow(flowId: number): boolean {
   return (
     flowId === getHostCodeFlowId() &&
     isStandardRoomRole('host') &&
@@ -75,7 +77,20 @@ function isActiveHostCodeFlow(flowId: number | null): boolean {
 
 /** The same Retry as the code screen. A new attempt or Back advances this flow ID. */
 export function canRetryHostCreation(): boolean {
-  return isActiveHostCodeFlow(retryableCodeFlow);
+  const reason = hostCreationFailure();
+  return reason !== null && reason !== 'reload-required' && reason !== 'update-required';
+}
+
+/** Why the creation on screen failed, or null when none is. */
+export function hostCreationFailure(): SetupFailureReason | null {
+  return failedCodeFlow && isActiveHostCodeFlow(failedCodeFlow.flowId)
+    ? failedCodeFlow.reason
+    : null;
+}
+
+/** The Back of that screen, for a command that goes on from the first one. */
+export function leaveFailedHostCreation(): void {
+  if (hostCreationFailure()) _goBack();
 }
 
 export function setHostGoBack(fn: () => void): void {
@@ -152,7 +167,7 @@ async function proceedToHostCode(mode: number, start = false): Promise<string | 
   if (appRole !== 'host') return;
 
   const flowId = incrementHostCodeFlowId();
-  retryableCodeFlow = null;
+  failedCodeFlow = null;
   const inviteFlowIsCurrent = (): boolean => isActiveHostCodeFlow(flowId);
   setupSetHostError(null);
   // Fetch the QR encoder alongside the code, not after it: a late encoder
@@ -253,7 +268,7 @@ async function proceedToHostCode(mode: number, start = false): Promise<string | 
     // The forced update dialog owns a refusal below the App build floor: no
     // error text under it (Retry stays, for when the dialog cannot show).
     const forcedUpdate = isHandledByForcedAppUpdate(e);
-    if (!reloadRequired && !forcedUpdate) retryableCodeFlow = flowId;
+    failedCodeFlow = { flowId, reason: setupFailureReason(e) };
     setupSetHostError(
       forcedUpdate
         ? null

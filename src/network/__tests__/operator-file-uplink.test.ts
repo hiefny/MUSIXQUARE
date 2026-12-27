@@ -25,11 +25,8 @@ import {
   resetHostPresenceForTests,
 } from '../host-presence.ts';
 import { handleData, resetInboundRateLimit } from '../protocol.ts';
-import {
-  initStandardOperatorFileUplink,
-  readUploadedOriginal,
-  uploadStandardOperatorFiles,
-} from '../operator-file-uplink.ts';
+import { initStandardOperatorFileUplink } from '../operator-file-uplink.ts';
+import { readUploadedOriginal, uploadStandardOperatorFiles } from '../operator-file-uplink-port.ts';
 
 const hostStoppedAnswering = vi.hoisted(() => ({ value: false }));
 vi.mock('../host-presence.ts', async (importOriginal) => {
@@ -1286,6 +1283,29 @@ describe('standard operator file uplink sender', () => {
         .filter((message) => message.requestId === later!.requestId)
         .map((message) => message.name),
     ).toEqual(['two.mp3', 'three.mp3']);
+  });
+
+  it('keeps the playlist that was open when each selection was made on its upload rows', async () => {
+    const { conn, inboundDeliveries } = makeAcknowledgingUploadHost('host-row-slots');
+    enterOperatorGuest(conn);
+    const slots = Array.from({ length: 3 }, () => ({ count: 0, bytes: 0 }));
+    const open = (activeSlot: number) => setState('playlist.slots', { activeSlot, slots });
+    const audio = (name: string) => new File([new Uint8Array([1])], name, { type: 'audio/mpeg' });
+    const rows = () => getProRoomUploadRows().map(({ name, targetSlot }) => [name, targetSlot]);
+
+    open(0);
+    const first = uploadStandardOperatorFiles([audio('one.mp3')]);
+    open(2);
+    await uploadStandardOperatorFiles([audio('two.mp3')]);
+    open(1);
+    expect(rows()).toEqual([
+      ['one.mp3', 0],
+      ['two.mp3', 2],
+    ]);
+
+    await first;
+    await Promise.all(inboundDeliveries);
+    expect(rows()).toEqual([]);
   });
 
   it('keeps a later selection made while the host is silent and tells it at its turn', async () => {

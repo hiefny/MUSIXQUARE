@@ -571,11 +571,12 @@ describe('first setup paint with a deferred native View Transition', () => {
   });
 
   it('keeps Retry when the boot failed open before a late bootstrap reached setup', async () => {
-    // fouc-cleanup.js fails the boot open at 15 s while the bootstrap still
-    // waits: for a slow module graph, or in WebKit for a late app stylesheet
-    // (src/core/app-stylesheet.ts). Setup then meets a root that is already
-    // terminal. It must not put the guard back: the guard's rules outrank the
-    // failure surface's and blanked the page until the sheet's own 15 s reveal.
+    // fouc-cleanup.js fails the boot open once no file has arrived for 15 s
+    // while the bootstrap still waits: for a stuck module, or in WebKit for a
+    // late app stylesheet (src/core/app-stylesheet.ts). Setup then meets a root
+    // that is already terminal. It must not put the guard back: the guard's
+    // rules outrank the failure surface's and blanked the page until the
+    // sheet's own reveal.
     vm.runInNewContext(compileClassicRuntimeForBrowserTest('fouc-cleanup.js'), {
       document,
       window: { addEventListener: vi.fn() },

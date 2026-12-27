@@ -57,10 +57,10 @@ remain authoritative as module and dependency counts evolve.
 
 | Column    | Layer                             | Districts Included                                                                                                                               | Focus & Responsibilities                                                                                                                                                 |
 | :-------- | :-------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Col 1** | **Client & Presentation**         | `BOOTSTRAP`, `FRAMEWORKLESS UI`, `CHAT & COMMANDS`, `ACCOUNT & AUTH`, `I18N LOCALES`, `BROWSER RUNTIME`                                           | Modular bootstrap entry, frameworkless vanilla DOM views, in-room chat and slash commands, session/auth identity, and 30+ locale dictionaries.                              |
+| **Col 1** | **Client & Presentation**         | `BOOTSTRAP`, `FRAMEWORKLESS UI`, `CHAT & COMMANDS`, `ACCOUNT & AUTH`, `I18N LOCALES`, `BROWSER RUNTIME`                                           | Modular bootstrap entry, frameworkless vanilla DOM views, in-room chat and slash commands, session/auth identity, and 42 locale dictionaries.                              |
 | **Col 2** | **Core Domain & Governance**      | `CORE & STATE`, `ROOM AUTHORITY`, `DIAGNOSTICS & REC`, `STATIC INVARIANT GUARDS`                                                                  | Core application state machines, event bus, room lease authority and lifecycles, flight recorder diagnostics, and static invariant CI gates / type-safety architecture contracts. |
 | **Col 3** | **Real-Time Media Pipeline**      | `AUDIO GRAPH & DSP`, `PLAYBACK ENGINE`, `PLAYLIST & QUEUE`, `SYNC & NTP CLOCK`, `SYSTEM AUDIO SFU`, `STORAGE & CHUNKS`, `YOUTUBE TOGETHER`, `REMOTE SHARE R2` | Web Audio DSP topology (5-band EQ, convolution reverb, stereo widener), audio playback controller, track queue, RTT drift sync, desktop audio SFU, and P2P R2 sharing. |
-| **Col 4** | **Distributed Cloud & Infra**     | `NETWORK & WEBRTC`, `PRO ROOM CLIENT`, `CLOUDFLARE WORKERS`, `CLOUDFLARE DO ACTOR`, `CLOUDFLARE D1 SQL`, `PLAYWRIGHT E2E & CHAOS`                 | Peer-to-peer WebRTC mesh data channels, Pro Room client protocol, Cloudflare Workers API routes and signaling relays, Durable Object actors, D1 SQLite schemas, and E2E chaos suites. |
+| **Col 4** | **Distributed Cloud & Infra**     | `NETWORK & WEBRTC`, `PRO ROOM CLIENT`, `CLOUDFLARE WORKERS`, `CLOUDFLARE DO ACTOR`, `CLOUDFLARE D1 SQL`, `PLAYWRIGHT E2E & CHAOS`                 | WebRTC data channels from each Standard Room device to the host (a star, not a mesh), Pro Room client protocol, Cloudflare Workers API routes and signaling relays, Durable Object actors, D1 SQLite schemas, and E2E chaos suites. |
 
 ---
 
@@ -72,7 +72,7 @@ remain authoritative as module and dependency counts evolve.
 - **Dynamic Speaker Role Routing**:
   - Assign connected devices in real time to **Center (Stereo)**, **Left Channel**, **Right Channel**, or **Bass (Low-pass filtered)**.
 - **Browser-Native Web Audio DSP**:
-  - In-browser 5-band parametric equalizer, convolution reverb engine, Haas stereo widener, and virtual psychoacoustic bass enhancer.
+  - In-browser 5-band parametric equalizer, convolution reverb engine, mid/side stereo widener, and virtual psychoacoustic bass enhancer.
 - **Latency-Aware Clock Synchronization**:
   - Standard rooms utilize rolling host-relative RTT probing; PRO rooms operate via server-coordinated epoch timelines with two-phase prepare/commit rendezvous scheduling.
 - **YouTube Together Synchronization**:
@@ -82,7 +82,7 @@ remain authoritative as module and dependency counts evolve.
   - PRO rooms use verified LAN-direct WebRTC when available; if any route is unavailable or fails, all listeners are routed together through Cloudflare Realtime SFU. See the [PRO room architecture](./docs/design/pro-room-architecture-and-operations.md#live-system-audio-ownership) for route and privacy details.
 - **Private Media & Queue Management**:
   - In-memory browser playback for Standard Rooms, temporary private R2 fallback for remote file delivery, and persistent private R2 object storage for PRO Rooms.
-  - Before `AudioBuffer` decode, each device estimates decoded PCM and the projected working set and shows a local, non-blocking warning when that device tier may be at risk. If metadata cannot be read, Standard Rooms retain the legacy warning for encoded files above 200 MiB; remote-share and PRO storage limits remain hard limits.
+  - Before `AudioBuffer` decode, each device estimates the decoded size of the track. A track above the threshold of that device tier is decoded in small parts during playback instead of as one buffer, and the device shows one local, non-blocking notice for it. If metadata cannot be read, an encoded size above 200 MiB selects the same path. A long file in a format that cannot be decoded in parts is refused with a message that names the formats that can be played. Remote-share and PRO storage limits remain hard limits.
 - **Localized UI**:
   - Built-in support for 42 languages without a runtime translation service.
 
@@ -118,7 +118,7 @@ Thank you to everyone who helps translate MUSIXQUARE. Your time and care mean a 
 | **Lifecycle**       | Temporary; terminates when browser host departs     | Persistent across empty-room sleep/wake cycles                      |
 | **Password**        | Optional, host-chosen 8-digit access PIN            | Optional, owner-chosen 8-digit room password                         |
 | **Authority Model** | Browser host authoritative over WebRTC P2P          | Cloudflare Durable Object server-authoritative state                |
-| **Storage Backend** | Browser RAM, direct WebRTC, or temporary private R2 | Private Cloudflare R2 object storage (1 GiB / room, 200 MiB / file) |
+| **Storage Backend** | Browser RAM, direct WebRTC, or temporary private R2 | Private Cloudflare R2 object storage (1 GB / room, 200 MB / file) |
 | **Presence Model**  | Host-managed peer roster                            | Server-tracked heartbeats and participant session recovery          |
 
 PRO access remains operator-controlled. It may be issued directly or redeemed

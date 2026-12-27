@@ -199,6 +199,17 @@ jobs:
           name: production-recovery-checkpoint-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: release-artifacts/recovery-checkpoint
 
+      # The deploy job uploads what it recorded even when it failed. Recovery uses
+      # it only to notice that the deployments list answers an older deployment;
+      # without it (the deploy runner was lost) the first answer counts.
+      - name: Download the deployment records of the failed deploy job
+        if: steps.mutation_authorization.outputs.authorized == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: production-deployments-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-artifacts/failed-deploy
+
       - name: Download recorded signaling Custom Domain attempt evidence
         id: signaling_domain_attempt
         if: >-
@@ -451,6 +462,7 @@ jobs:
         timeout-minutes: 20
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          MXQR_DEPLOYMENT_RECORDS: release-artifacts/failed-deploy/deployments
         shell: bash
         run: |
           service_control_forward_floor="$(

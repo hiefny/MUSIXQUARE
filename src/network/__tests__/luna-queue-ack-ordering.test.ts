@@ -164,7 +164,7 @@ describe('standard queue mutation acknowledgement ordering', () => {
     off();
   });
 
-  it('cancels revoked-capability feedback and keeps a newly authorized request independent of stale ACKs', async () => {
+  it('says that a request ended with its permission and keeps a newly authorized one independent of stale ACKs', async () => {
     const conn = connection(HOST_A);
     configureGuest(conn);
     const failures: Array<[string, string | null]> = [];
@@ -175,6 +175,8 @@ describe('standard queue mutation acknowledgement ordering', () => {
 
     expect(sendStandardQueueMutationRequest(removeRequest(REQUEST_A, QID_A))).toBe(true);
     setState('network.standardRoomCapabilities', []);
+    expect(failures).toEqual([['rejected', 'unauthorized']]);
+    // Another press without the permission is refused before it leaves.
     expect(sendStandardQueueMutationRequest(removeRequest(REQUEST_B, QID_B))).toBe(false);
     expect(conn.send).toHaveBeenCalledTimes(1);
     setState('network.standardRoomCapabilities', ['queue.mutate']);
@@ -184,6 +186,7 @@ describe('standard queue mutation acknowledgement ordering', () => {
     vi.advanceTimersByTime(standardQueueMutationTimingForTests.settleTimeoutMs + 1);
 
     expect(failures).toEqual([
+      ['rejected', 'unauthorized'],
       ['rejected', 'unauthorized'],
       ['settle-timeout', null],
     ]);

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearAllManagedTimers } from '../../../core/timers.ts';
-import { decoderWorkerCall } from '../worker-call.ts';
+import { decoderWorkerCall, withOneFreshDecoder } from '../worker-call.ts';
+import { withAudioDecoderStartup } from '../startup-error.ts';
 import { getLargeAudioDiagnostics } from '../diagnostics.ts';
 
 afterEach(() => {
@@ -27,6 +28,35 @@ describe('decoder worker failure boundary', () => {
     await vi.advanceTimersByTimeAsync(15_000);
     await failed;
     expect(worker.terminate).toHaveBeenCalledOnce();
+  });
+
+  it('tries once more only when the worker was lost, not the file or its start', async () => {
+    const lost = () =>
+      decoderWorkerCall({}, new Promise<void>(() => {})).catch((error: unknown) => {
+        throw new Error('sink failed', { cause: error });
+      });
+    vi.useFakeTimers();
+    const recovers = vi.fn(lost).mockImplementationOnce(lost).mockResolvedValueOnce();
+    const recovered = withOneFreshDecoder(recovers);
+    await vi.advanceTimersByTimeAsync(15_000);
+    await recovered;
+    expect(recovers).toHaveBeenCalledTimes(2);
+
+    const hangs = vi.fn(lost);
+    const hung = expect(withOneFreshDecoder(hangs)).rejects.toThrow('sink failed');
+    await vi.advanceTimersByTimeAsync(30_000);
+    await hung;
+    expect(hangs).toHaveBeenCalledTimes(2);
+
+    const damaged = vi.fn(() => Promise.reject(new Error('bad frame')));
+    await expect(withOneFreshDecoder(damaged)).rejects.toThrow('bad frame');
+    expect(damaged).toHaveBeenCalledOnce();
+
+    const neverStarts = vi.fn(() => withAudioDecoderStartup(lost));
+    const notStarted = expect(withOneFreshDecoder(neverStarts)).rejects.toThrow('startup failed');
+    await vi.advanceTimersByTimeAsync(15_000);
+    await notStarted;
+    expect(neverStarts).toHaveBeenCalledOnce();
   });
 
   it('removes failure listeners and deadlines after a successful decode', async () => {

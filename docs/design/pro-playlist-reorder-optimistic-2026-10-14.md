@@ -14,6 +14,8 @@ PRO queue mutations are owned by the server.
 - **Standard host.** It commits its own reorder at once, so it does not flicker.
 - **Standard guests.** A guest with queue permission only sends a request to the
   host and may show the same delay. That path was not changed or measured here.
+  (Since 2026-12-27 the list of such a guest shows its requested moves over the
+  host's order until the host answers, refuses or is late.)
 
 ## Change
 

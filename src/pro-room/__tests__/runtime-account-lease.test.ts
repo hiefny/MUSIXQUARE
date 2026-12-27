@@ -12,6 +12,7 @@ import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { hasRoomCapability, roomCapabilityStatus } from '../../rooms/authority.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
+import { t } from '../../i18n/index.ts';
 import * as navigation from '../../core/navigation.ts';
 import * as sessionReset from '../../core/session-reset.ts';
 import { ProRoomApiClient, ProRoomApiError, type ProRoomSignalingAccess } from '../api.ts';
@@ -29,6 +30,7 @@ import {
   isProRoomMediaHookSessionCurrent,
 } from '../media-hooks.ts';
 import { ProRoomMediaTransfer, type ProRoomMediaUploadResult } from '../media-transfer.ts';
+import * as serverClock from '../network-bridge.ts';
 import { ServerProRoomNetworkBridge } from '../network-bridge.ts';
 import { ProRoomPlaylistStateManager } from '../playlist-state-manager.ts';
 import { joinProRoom } from '../runtime.ts';
@@ -506,6 +508,45 @@ describe('PRO runtime account identity lease', { concurrent: false }, () => {
     expect(getState('room.context').capabilities).toContain('queue.mutate');
     expect(roomCapabilityStatus('asset.upload')).toBe('granted');
   });
+
+  it.each([
+    ['fast', -300_000],
+    ['slow', 300_000],
+  ])(
+    'renews once a minute and retries a failure soon on a device whose clock is 5 minutes %s',
+    async (_clock, serverOffsetMs) => {
+      vi.spyOn(serverClock, 'getProRoomServerNow').mockImplementation(
+        () => Date.now() + serverOffsetMs,
+      );
+      const renew = vi
+        .spyOn(ProRoomApiClient.prototype, 'renewCurrentAccountLease')
+        .mockImplementation(async () => ({
+          leaseExpiresAtMs: Date.now() + serverOffsetMs + 120_000,
+        }));
+      const joinedAtMs = Date.now();
+      await joinProRoom({ code: ROOM_CODE, pin: '12345678' });
+      const advanceTo = (elapsedMs: number) =>
+        vi.advanceTimersByTimeAsync(elapsedMs - (Date.now() - joinedAtMs));
+
+      await advanceTo(300_000);
+      expect(renew).toHaveBeenCalledTimes(5);
+
+      renew.mockRejectedValueOnce(new Error('temporary network failure'));
+      await advanceTo(360_000);
+      expect(renew).toHaveBeenCalledTimes(6);
+      await advanceTo(365_000);
+      expect(renew).toHaveBeenCalledTimes(7);
+
+      // The server keeps a lease that has more than a minute left as it is.
+      renew.mockImplementationOnce(async () => ({
+        leaseExpiresAtMs: Date.now() + serverOffsetMs + 70_000,
+      }));
+      await advanceTo(425_000);
+      expect(renew).toHaveBeenCalledTimes(8);
+      await advanceTo(435_000);
+      expect(renew).toHaveBeenCalledTimes(9);
+    },
+  );
 
   it('does not let unchanged account-session focus publications starve renewal', async () => {
     const renew = vi.mocked(ProRoomApiClient.prototype.renewCurrentAccountLease);
@@ -996,6 +1037,119 @@ describe('PRO runtime account identity lease', { concurrent: false }, () => {
     expect(getState('network.myMemberAuthenticated')).toBe(false);
   });
 
+  describe('a committed detach whose presence is gone', () => {
+    const NO_ANSWER = new ProRoomApiError('NETWORK_ERROR', 0);
+    const REENTERED = 'presence_lease_2';
+
+    function reentered(base: ProRoomSnapshot, revision = 3): ProRoomSnapshot {
+      return {
+        ...base,
+        revision,
+        presence: { ...base.presence, revision },
+        viewer: { ...base.viewer!, presenceIncarnationId: REENTERED },
+      };
+    }
+
+    /** The next detach says the presence is gone, and its re-entry answers `answer`. */
+    async function joinWithFailingReentry(answer: ProRoomApiError) {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const reload = vi.spyOn(sessionReset, 'scheduleDocumentReload').mockImplementation(() => {});
+      const reset = vi.spyOn(sessionReset, 'scheduleSessionReset').mockReturnValue(null);
+      const detach = vi
+        .spyOn(ProRoomApiClient.prototype, 'detachCurrentAccount')
+        .mockResolvedValue({ ok: true, detached: true, snapshot: null });
+      const enter = vi.spyOn(ProRoomApiClient.prototype, 'enterPresence').mockRejectedValue(answer);
+      await joinProRoom({ code: ROOM_CODE, pin: '12345678' });
+      await vi.advanceTimersByTimeAsync(0);
+      vi.mocked(ProRoomApiClient.prototype.createSignalingTicket).mockResolvedValue(
+        signalingAccess(REENTERED),
+      );
+      return { reload, reset, detach, enter };
+    }
+
+    it('keeps the room after a logout and tries the re-entry again', async () => {
+      const { reload, reset, detach, enter } = await joinWithFailingReentry(NO_ANSWER);
+      const anonymous = reentered(detachedSnapshot());
+      vi.mocked(ProRoomApiClient.prototype.heartbeat).mockResolvedValue(proHeartbeat(anonymous));
+
+      setAccountAnonymous(true);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(enter).toHaveBeenCalledOnce();
+      expect(getState('room.context')).toMatchObject({ kind: 'pro', capabilities: [] });
+
+      enter.mockResolvedValue(anonymous);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(enter).toHaveBeenCalledTimes(2);
+      expect(enter.mock.calls[1]?.[1]).not.toHaveProperty('takeover');
+      expect(getState('room.context').kind).toBe('pro');
+      expect(getState('network.myMemberAuthenticated')).toBe(false);
+      expect(detach).toHaveBeenCalledOnce();
+      expect(reload).not.toHaveBeenCalled();
+      expect(reset).not.toHaveBeenCalled();
+    });
+
+    it('reloads when the re-entry answers that the session ended', async () => {
+      const { reload, reset } = await joinWithFailingReentry(
+        new ProRoomApiError('SESSION_REQUIRED', 401),
+      );
+      setAccountAnonymous(true);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(reload).toHaveBeenCalledOnce();
+      expect(reset).not.toHaveBeenCalled();
+      expect(getState('room.context').kind).toBe('standard');
+    });
+
+    it('says that another tab has the room', async () => {
+      const { reload, reset } = await joinWithFailingReentry(
+        new ProRoomApiError('PRESENCE_ACTIVE_ELSEWHERE', 409),
+      );
+      setAccountAnonymous(true);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(reset).toHaveBeenCalledOnce();
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it('stays silent when the room is left meanwhile', async () => {
+      const { reload, reset, enter } = await joinWithFailingReentry(NO_ANSWER);
+      setAccountAnonymous(true);
+      await vi.advanceTimersByTimeAsync(0);
+      requestProRoomLeave();
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(enter).toHaveBeenCalledOnce();
+      expect(getState('room.context').kind).toBe('standard');
+      expect(reload).not.toHaveBeenCalled();
+      expect(reset).not.toHaveBeenCalled();
+    });
+
+    it('attaches the new account after an account switch', async () => {
+      const { reload, enter } = await joinWithFailingReentry(NO_ANSWER);
+      const switched = reentered(switchedAccountSnapshot(), 4);
+      const attach = vi.mocked(ProRoomApiClient.prototype.attachCurrentAccount);
+      attach.mockClear();
+      attach
+        .mockRejectedValueOnce(new ProRoomApiError('SESSION_ACCOUNT_CONFLICT', 409))
+        .mockResolvedValue(switched);
+      vi.mocked(ProRoomApiClient.prototype.heartbeat).mockResolvedValue(proHeartbeat(switched));
+
+      applyAccountSession({
+        configured: true,
+        authenticated: true,
+        account: { nickname: 'Jisu', profileComplete: true },
+        statsScope: 't'.repeat(43),
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(enter).toHaveBeenCalledOnce();
+      expect(getState('room.context').capabilities).toEqual([]);
+
+      enter.mockResolvedValue(reentered(detachedSnapshot()));
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(attach).toHaveBeenCalledTimes(2);
+      expect(getState('network.myDeviceLabel')).toBe('Jisu');
+      expect(roomCapabilityStatus('asset.upload')).toBe('granted');
+      expect(reload).not.toHaveBeenCalled();
+    });
+  });
+
   it('continues an account switch after the committed detach channel rebuild fails', async () => {
     const detached = detachedSnapshot();
     const switched: ProRoomSnapshot = {
@@ -1297,6 +1451,82 @@ describe('PRO runtime account identity lease', { concurrent: false }, () => {
     expect(getState('network.myMemberId')).toBe('member_lease_0002');
   });
 
+  it('attaches the account again after 5, 15 and 30 s when the entry attach gets no answer', async () => {
+    const attach = vi.mocked(ProRoomApiClient.prototype.attachCurrentAccount);
+    attach.mockRejectedValue(new ProRoomApiError('NETWORK_ERROR'));
+    await joinProRoom({ code: ROOM_CODE, pin: '12345678' });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(attach).toHaveBeenCalledTimes(1);
+
+    let calls = 1;
+    // The short retries first, then the lease's ordinary minute.
+    for (const wait of [5_000, 15_000, 30_000, 60_000, 60_000]) {
+      await vi.advanceTimersByTimeAsync(wait - 1);
+      expect(attach).toHaveBeenCalledTimes(calls);
+      // Heartbeats answer meanwhile, but they prove no account.
+      expect(getState('room.context').capabilities).toEqual([]);
+      expect(roomCapabilityStatus('playback.control')).toBe('pending');
+      await vi.advanceTimersByTimeAsync(1);
+      calls += 1;
+      expect(attach).toHaveBeenCalledTimes(calls);
+    }
+  });
+
+  it('opens the account authority 5 s after one failed entry attach', async () => {
+    const attach = vi.mocked(ProRoomApiClient.prototype.attachCurrentAccount);
+    attach.mockRejectedValueOnce(new ProRoomApiError('NETWORK_ERROR'));
+    await joinProRoom({ code: ROOM_CODE, pin: '12345678' });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(roomCapabilityStatus('playback.control')).toBe('pending');
+
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(attach).toHaveBeenCalledTimes(2);
+    expect(hasRoomCapability('playback.control')).toBe(true);
+    expect(captureProRoomMediaHookSession()).not.toBeNull();
+    // Attached: the ordinary lease renewal goes on, with no further attach.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(attach).toHaveBeenCalledTimes(2);
+    expect(ProRoomApiClient.prototype.renewCurrentAccountLease).toHaveBeenCalledOnce();
+  });
+
+  it('does not hurry an entry attach that the room refused', async () => {
+    const attach = vi.mocked(ProRoomApiClient.prototype.attachCurrentAccount);
+    attach.mockRejectedValue(new ProRoomApiError('ACCOUNT_SESSION_REQUIRED', 401));
+    await joinProRoom({ code: ROOM_CODE, pin: '12345678' });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(attach).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(attach).toHaveBeenCalledTimes(1);
+    expect(getState('room.context').capabilities).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(attach).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends a changed nickname again after 5 s when its attach gets no answer', async () => {
+    await joinProRoom({ code: ROOM_CODE, pin: '12345678' });
+    await vi.advanceTimersByTimeAsync(0);
+    const attach = vi.mocked(ProRoomApiClient.prototype.attachCurrentAccount);
+    attach.mockClear();
+    attach
+      .mockRejectedValueOnce(new ProRoomApiError('NETWORK_ERROR'))
+      .mockResolvedValue(switchedAccountSnapshot('Minseo', 'member_lease_0001'));
+
+    applyAccountSession({
+      configured: true,
+      authenticated: true,
+      account: { nickname: 'Minseo', profileComplete: true },
+      statsScope: 's'.repeat(43),
+    });
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(attach).toHaveBeenCalledTimes(1);
+    expect(hasRoomCapability('playback.control')).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(attach).toHaveBeenCalledTimes(2);
+    expect(hasRoomCapability('playback.control')).toBe(true);
+  });
+
   it('renews an exact invalidated hook after a signed anonymous detach recovery', async () => {
     await joinProRoom({ code: ROOM_CODE, pin: '12345678' });
     const attach = vi.mocked(ProRoomApiClient.prototype.attachCurrentAccount);
@@ -1554,5 +1784,253 @@ describe('PRO runtime account identity lease', { concurrent: false }, () => {
     expect(update).not.toHaveBeenCalled();
     expect(getState('playlist.items')).toEqual([]);
     expect(getState('room.context').kind).toBe('pro');
+  });
+
+  describe('notice about the own administrator rights', () => {
+    const toastText = () => document.getElementById('toast-msg')?.innerText ?? '';
+
+    function roomFor(
+      revision: number,
+      role: 'controller' | 'member',
+      identity: { memberId: string; isAuthenticated: boolean },
+    ): ProRoomSnapshot {
+      const initial = snapshot();
+      const permissions = {
+        'media.add': true,
+        'playback.control': true,
+        'members.kick': true,
+        'chat.notice': true,
+      };
+      const own = {
+        ...identity,
+        memberDisplayNumber: 1,
+        displayName: identity.isAuthenticated ? 'Minsu' : 'Peer 1',
+        role,
+        capabilities: [
+          ...capabilitiesForProRoomRole(role, role === 'controller' ? permissions : null),
+        ],
+      };
+      return {
+        ...initial,
+        revision,
+        presence: {
+          ...initial.presence,
+          revision,
+          participants: [{ ...initial.presence.participants[0]!, ...own }],
+        },
+        viewer: { ...initial.viewer!, ...own },
+        administrators: [
+          {
+            ...initial.administrators[0]!,
+            memberId: 'member_owner_0001',
+            displayName: 'Owner',
+            onlineDeviceCount: 0,
+          },
+          ...(role === 'controller'
+            ? [
+                {
+                  ...initial.administrators[0]!,
+                  ...identity,
+                  memberDisplayNumber: 1,
+                  displayName: own.displayName,
+                  role: 'controller' as const,
+                  permissions,
+                  inheritedPermissions: [],
+                },
+              ]
+            : []),
+        ],
+      };
+    }
+
+    async function join(room: ProRoomSnapshot): Promise<void> {
+      vi.mocked(ProRoomApiClient.prototype.createSession).mockResolvedValue(room);
+      vi.mocked(ProRoomApiClient.prototype.heartbeat).mockResolvedValue(proHeartbeat(room));
+      vi.mocked(ProRoomApiClient.prototype.attachCurrentAccount).mockResolvedValue(room);
+      await joinProRoom({ code: ROOM_CODE, pin: '12345678' });
+      await vi.advanceTimersByTimeAsync(0);
+    }
+
+    beforeEach(() => {
+      document.body.innerHTML = '<div id="toast"><span id="toast-msg"></span></div>';
+    });
+
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    it('tells an administrator once when the owner gives and takes the rights', async () => {
+      const identity = { memberId: 'member_lease_0001', isAuthenticated: true };
+      const rightsEnded = vi.fn();
+      bus.on('network:administrator-rights-ended', rightsEnded);
+      await join(roomFor(1, 'member', identity));
+      expect(toastText()).toBe('');
+
+      const heartbeat = vi.mocked(ProRoomApiClient.prototype.heartbeat);
+      heartbeat.mockResolvedValue(proHeartbeat(roomFor(2, 'controller', identity)));
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(hasRoomCapability('playback.control')).toBe(true);
+      expect(toastText()).toBe(t('network.op_granted'));
+
+      heartbeat.mockResolvedValue(proHeartbeat(roomFor(3, 'member', identity)));
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(hasRoomCapability('playback.control')).toBe(false);
+      expect(toastText()).toBe(t('network.op_revoked'));
+
+      document.getElementById('toast-msg')!.innerText = '';
+      heartbeat.mockResolvedValue(proHeartbeat(roomFor(4, 'member', identity)));
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(toastText()).toBe('');
+      expect(rightsEnded).toHaveBeenCalledOnce();
+    });
+
+    it('tells the owner when a sign-in ended the rights of an administrator', async () => {
+      const guest = (revision: number, isAuthenticated: boolean): ProRoomSnapshot => {
+        const initial = snapshot();
+        const own = initial.presence.participants[0]!;
+        const permissions = {
+          'media.add': true,
+          'playback.control': true,
+          'members.kick': true,
+          'chat.notice': true,
+        };
+        const identity = {
+          memberId: isAuthenticated ? 'member_guest_0001' : 'member_anonymous_1',
+          memberDisplayNumber: 1,
+          isAuthenticated,
+          displayName: isAuthenticated ? 'Jisu' : 'Peer 1',
+          role: isAuthenticated ? ('member' as const) : ('controller' as const),
+        };
+        return {
+          ...initial,
+          revision,
+          presence: {
+            ...initial.presence,
+            revision,
+            participants: [
+              own,
+              {
+                ...own,
+                ...identity,
+                participantId: 'participant_guest_0001',
+                capabilities: isAuthenticated
+                  ? []
+                  : [...capabilitiesForProRoomRole('controller', permissions)],
+              },
+            ],
+          },
+          administrators: [
+            initial.administrators[0]!,
+            ...(isAuthenticated
+              ? []
+              : [
+                  {
+                    ...initial.administrators[0]!,
+                    ...identity,
+                    role: 'controller' as const,
+                    permissions,
+                    inheritedPermissions: [],
+                  },
+                ]),
+          ],
+        };
+      };
+      await join(guest(1, false));
+      expect(toastText()).toBe('');
+
+      const signedIn = guest(2, true);
+      vi.mocked(ProRoomApiClient.prototype.heartbeat).mockResolvedValue(proHeartbeat(signedIn));
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(toastText()).toBe(t('network.op_ended_by_login', { name: 'Jisu' }));
+    });
+
+    it('tells a device without an account that signing in ended its rights', async () => {
+      setAccountAnonymous();
+      await join(
+        roomFor(1, 'controller', { memberId: 'member_anonymous_1', isAuthenticated: false }),
+      );
+      expect(hasRoomCapability('playback.control')).toBe(true);
+      expect(toastText()).toBe('');
+
+      const signedIn = roomFor(2, 'member', {
+        memberId: 'member_lease_0001',
+        isAuthenticated: true,
+      });
+      vi.mocked(ProRoomApiClient.prototype.attachCurrentAccount).mockResolvedValue(signedIn);
+      vi.mocked(ProRoomApiClient.prototype.heartbeat).mockResolvedValue(proHeartbeat(signedIn));
+      applyAccountSession({
+        configured: true,
+        authenticated: true,
+        account: { nickname: 'Minsu', profileComplete: true },
+        statsScope: 's'.repeat(43),
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(hasRoomCapability('playback.control')).toBe(false);
+      expect(toastText()).toBe(t('network.op_revoked'));
+    });
+
+    describe('when the presence is gone and the device enters again', () => {
+      const REENTERED = 'presence_lease_2';
+
+      /** The room answers the next entry with a device that has no account and no rights. */
+      function reentryAsMember() {
+        const anonymous = roomFor(2, 'member', {
+          memberId: 'member_anonymous_2',
+          isAuthenticated: false,
+        });
+        const room = {
+          ...anonymous,
+          viewer: { ...anonymous.viewer!, presenceIncarnationId: REENTERED },
+        };
+        vi.mocked(ProRoomApiClient.prototype.createSignalingTicket).mockResolvedValue(
+          signalingAccess(REENTERED),
+        );
+        const enter = vi.spyOn(ProRoomApiClient.prototype, 'enterPresence').mockResolvedValue(room);
+        return { room, enter };
+      }
+
+      it('says nothing after a sign-out, because signing in again restores the rights', async () => {
+        const rightsEnded = vi.fn();
+        bus.on('network:administrator-rights-ended', rightsEnded);
+        await join(
+          roomFor(1, 'controller', { memberId: 'member_lease_0001', isAuthenticated: true }),
+        );
+        expect(hasRoomCapability('playback.control')).toBe(true);
+
+        const { room, enter } = reentryAsMember();
+        vi.spyOn(ProRoomApiClient.prototype, 'detachCurrentAccount').mockResolvedValue({
+          ok: true,
+          detached: true,
+          snapshot: null,
+        });
+        vi.mocked(ProRoomApiClient.prototype.heartbeat).mockResolvedValue(proHeartbeat(room));
+        setAccountAnonymous(true);
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(enter).toHaveBeenCalledOnce();
+        expect(getState('network.myMemberAuthenticated')).toBe(false);
+        expect(roomCapabilityStatus('playback.control')).toBe('denied');
+        expect(toastText()).toBe('');
+        expect(rightsEnded).not.toHaveBeenCalled();
+      });
+
+      it('tells a device without an account that its rights ended', async () => {
+        setAccountAnonymous();
+        await join(
+          roomFor(1, 'controller', { memberId: 'member_anonymous_1', isAuthenticated: false }),
+        );
+        expect(hasRoomCapability('playback.control')).toBe(true);
+
+        const { room, enter } = reentryAsMember();
+        vi.mocked(ProRoomApiClient.prototype.heartbeat)
+          .mockRejectedValueOnce(new ProRoomApiError('PRESENCE_EXPIRED', 409))
+          .mockResolvedValue(proHeartbeat(room));
+        await vi.advanceTimersByTimeAsync(15_000);
+
+        expect(enter).toHaveBeenCalledOnce();
+        expect(roomCapabilityStatus('playback.control')).toBe('denied');
+        expect(toastText()).toBe(t('network.op_revoked'));
+      });
+    });
   });
 });

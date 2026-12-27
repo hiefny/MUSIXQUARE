@@ -266,8 +266,8 @@ describe('PRO Durable Object admission diagnostics', () => {
     const { worker } = await fixture();
     worker.room!.passwordRequired = true;
     worker.room!.rateLimits['pin-failure:private-ip-hash'] = {
-      count: 10,
-      resetAtMs: Date.now() + 3_600_000,
+      count: 20,
+      resetAtMs: Date.now() + 600_000,
     };
     const pinRejected = await worker.fetch(
       request('/sessions', {
@@ -285,7 +285,7 @@ describe('PRO Durable Object admission diagnostics', () => {
     expect(
       records('event').map((entry) => [entry.event, entry.reason, entry.retryAfterSeconds]),
     ).toEqual([
-      ['rate_limited', 'pin', 3600],
+      ['rate_limited', 'pin', 600],
       ['rate_limited', 'admission', 600],
     ]);
     expect(JSON.stringify(log.mock.calls)).not.toContain('87654321');

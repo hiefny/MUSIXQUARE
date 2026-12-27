@@ -370,6 +370,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** The idle state's own reset: it ends this share and spares only a newer one. */
+const IDLE_RESET = {
+  notifyPeers: false,
+  roomState: expect.objectContaining({ preparingOwnerParticipantId: null }),
+};
+
 describe('PRO publication teardown entry points (RO-20, Phase 5 C4-12)', () => {
   it('explicit stop: clears the four timers, closes LAN-direct as stopped and tells capture nothing', async () => {
     await startLocalShare();
@@ -388,8 +394,8 @@ describe('PRO publication teardown entry points (RO-20, Phase 5 C4-12)', () => {
     expect(mocks.resetDirect.mock.calls).toEqual([
       [{ notifyPeers: true, reason: 'stopped' }],
       [{ notifyPeers: true, reason: 'superseded' }],
-      [{ notifyPeers: false }],
-      [{ notifyPeers: false }],
+      [IDLE_RESET],
+      [IDLE_RESET],
     ]);
     expect(leaseLossReasons).toEqual([]);
   });
@@ -407,7 +413,7 @@ describe('PRO publication teardown entry points (RO-20, Phase 5 C4-12)', () => {
     // The lease loss, then the idle state's reconcile.
     expect(mocks.resetDirect.mock.calls).toEqual([
       [{ notifyPeers: true, reason: 'superseded' }],
-      [{ notifyPeers: false }],
+      [IDLE_RESET],
     ]);
     expect(leaseLossReasons).toEqual(['authoritative-revocation']);
   });
@@ -502,8 +508,8 @@ describe('PRO publication teardown entry points (RO-20, Phase 5 C4-12)', () => {
       [{ notifyPeers: true, reason: 'fallback' }],
       [{ notifyPeers: true, reason: 'stopped' }],
       [{ notifyPeers: true, reason: 'superseded' }],
-      [{ notifyPeers: false }],
-      [{ notifyPeers: false }],
+      [IDLE_RESET],
+      [IDLE_RESET],
     ]);
     expect(leaseLossReasons).toEqual([]);
   });
@@ -633,8 +639,8 @@ describe.each([
       expect(mocks.resetDirect.mock.calls).toEqual([
         [{ notifyPeers: true, reason: 'stopped' }],
         [{ notifyPeers: true, reason: 'superseded' }],
-        [{ notifyPeers: false }],
-        [{ notifyPeers: false }],
+        [IDLE_RESET],
+        [IDLE_RESET],
       ]);
       expect(leaseLossReasons).toEqual([]);
       await expectStaleFlightCommitsNothing(window);
@@ -654,7 +660,7 @@ describe.each([
       expect(mocks.stopPublisher).toHaveBeenCalledTimes(1);
       expect(mocks.resetDirect.mock.calls).toEqual([
         [{ notifyPeers: true, reason: 'superseded' }],
-        [{ notifyPeers: false }],
+        [IDLE_RESET],
       ]);
       expect(leaseLossReasons).toEqual(['authoritative-revocation']);
       await expectStaleFlightCommitsNothing(window);

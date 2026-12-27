@@ -33,7 +33,7 @@ import {
   __accountLoginReturnForTests,
   rememberAccountLoginReturn,
 } from '../../account/login-return.ts';
-import { flushAccountActivityStatsForRead } from '../../account/activity-stats.ts';
+import { flushAccountActivityStatsForRead } from '../../account/activity-stats-port.ts';
 import { resetState, setState } from '../../core/state.ts';
 import { offerBackToTopWindow, whenBackSurfaceSettled } from '../dom.ts';
 
@@ -43,7 +43,7 @@ const DELETION_UNCONFIRMED =
 
 vi.mock('../dialog.ts', () => ({ showDialog: vi.fn() }));
 vi.mock('../toast.ts', () => ({ showToast: vi.fn() }));
-vi.mock('../../account/activity-stats.ts', () => ({
+vi.mock('../../account/activity-stats-port.ts', () => ({
   flushAccountActivityStatsForRead: vi.fn().mockResolvedValue({ status: 'idle' }),
 }));
 
@@ -1288,7 +1288,9 @@ describe('optional account UI', () => {
       }),
     );
 
-    await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith('Welcome back\nMinsu'));
+    await vi.waitFor(() =>
+      expect(showToast).toHaveBeenCalledWith('Welcome back\nMinsu', { givesWay: true }),
+    );
     expect(showToast).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledTimes(2);
 
@@ -1508,7 +1510,9 @@ describe('optional account UI', () => {
 
     initAccount();
 
-    await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith('Welcome back\nMinsu'));
+    await vi.waitFor(() =>
+      expect(showToast).toHaveBeenCalledWith('Welcome back\nMinsu', { givesWay: true }),
+    );
     expect(window.location.pathname + window.location.search + window.location.hash).toBe(
       '/?panel=connect#account',
     );

@@ -5,6 +5,8 @@ import type { AddressInfo } from 'node:net';
 // This contract depends on the browser's real CORS/network stack. The shared
 // Playwright profile intentionally keeps web security enabled for every test,
 // so release smoke and ordinary E2E cannot hide an origin-policy regression.
+// It does not run the App's upload client, which accepts only an https storage
+// host: src/share/__tests__/r2-client.test.ts covers that code with a fake XHR.
 
 test('browser XHR supplies the exact Content-Length signed by the R2 URL', async ({ page }) => {
   let putHeaders: Record<string, string> | null = null;

@@ -149,6 +149,7 @@ const ar: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'يلزم إذن التحكم في التشغيل',
   'player.media_management_required_tip': 'يلزم إذن إدارة الوسائط',
   'player.not_ready_tip': 'غير جاهز بعد',
+  'player.track_unplayable_tip': 'لا يمكن تشغيل هذا المقطع',
   'player.volume_locked_tip': 'أوقف مزامنة الإعدادات لتغيير هذا الجهاز فقط',
   'player.playback_control_checking_tip': 'جارٍ التحقق من إذن التحكم في التشغيل',
   'player.media_management_checking_tip': 'جارٍ التحقق من إذن إدارة الوسائط',
@@ -345,6 +346,7 @@ const ar: Record<I18nKey, string> = {
   'connect.room_password_invalid': 'أدخل 8 أرقام',
   'connect.room_password_disabled': 'لم يعد المشاركون بحاجة إلى كلمة مرور الغرفة',
   'connect.room_password_apply_pending': 'ستُطبَّق كلمة المرور الجديدة بعد استعادة الاتصال',
+  'connect.change_not_saved': 'تغيّرت إعدادات الغرفة، لذلك لم يُحفظ شيء',
   'connect.pin_enabled_removed_message': 'عيّن المضيف كلمة مرور للغرفة. أدخلها للانضمام مرة أخرى.',
   'connect.pin_changed_removed_message':
     'غيّر المضيف كلمة مرور الغرفة. أدخل كلمة المرور الجديدة للانضمام مرة أخرى.',
@@ -401,6 +403,7 @@ const ar: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'ابدأ الآن واستمتع بالتشغيل مع الآخرين.',
   'demo.track_list_label': 'قائمة المقاطع التجريبية',
   'demo.host_only_exit': 'المضيف وحده يمكنه الضغط على هذا',
+  'demo.host_only_tip': 'للمضيف فقط',
   'demo.host_ended': 'أنهى المضيف الجولة',
   'demo.external_playback_stopped': 'أوقفت الجولة التجريبية YouTube أو صوت النظام',
   'setup.how_to_connect': 'كيفية الاتصال',
@@ -489,7 +492,7 @@ const ar: Record<I18nKey, string> = {
   'chat.bot_added_tracks': 'المقاطع التي أضافها BOT: {{count}}',
   'chat.bot_added_and_playing': 'المقاطع التي أضافها BOT: {{count}}. بدأ التشغيل',
   'chat.bot_rate_limited': 'بلغت طلبات BOT الحد المسموح. انتظر {{duration}} ثم حاول مجددًا',
-  'chat.decode_skip_system_message': 'سيتم تخطي المقطع لأن تنسيقه غير مدعوم على بعض الأجهزة.',
+  'chat.decode_skip_system_message': 'لا يمكن تشغيل هذا المقطع، جارٍ تخطيه إلى المقطع التالي.',
   'chat.large_track_playback_system_message':
     'هذا المقطع كبير جدًا، لذا قد تواجه تأخيرًا أثناء استخدامه.',
   'chat.large_local_track_system_message':
@@ -500,9 +503,9 @@ const ar: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'انتهت مشاركة صوت النظام. ارفع مجددًا صوت الكمبيوتر الذي كان يشارك الصوت ليعود إلى العمل كمكبر صوت.',
   'chat.remote_upload_limited_system_message':
-    'تم بلوغ حد رفع الملفات\nعلى المشاركين عن بُعد المحاولة لاحقًا',
+    'تم بلوغ حد رفع الملفات\nيمكن للمشاركين عن بُعد الاستماع بعد أن ينتظر المضيف ساعة على الأكثر ويحاول مجددًا',
   'chat.remote_storage_quota_system_message':
-    'تم بلوغ حد التخزين للمشاركة عن بُعد.\nلا تزال مشاركة الملفات محليًا متاحة.',
+    'تم بلوغ حد التخزين للمشاركة عن بُعد.\nيمكن للمشاركين عن بُعد الاستماع بعد أن ينتظر المضيف ساعة على الأكثر ويحاول مجددًا.',
   'chat.remote_upload_failed_system_message':
     'فشل رفع الملف للمشاركة عن بُعد\nيمكن للمشاركين عن بُعد الاستماع إذا أعاد المضيف تشغيله',
   'chat.remote_file_too_large_system_message': 'يتجاوز هذا الملف ‎200 MB، لذلك لا يمكنك استلامه',
@@ -520,6 +523,8 @@ const ar: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'خاص إلى {{name}}',
   'chat.cmd_target_not_found': 'لم يُعثر على المشارك: {{target}}',
   'chat.cmd_no_permission': 'ليست لديك الصلاحية',
+  'chat.not_applied': 'لم يصل إلى الغرفة ما أرسلته للتو\nيرجى المحاولة مجددًا بعد قليل',
+  'chat.whisper_not_delivered': 'انقطع اتصال الطرف الآخر، لذلك لم تصل رسالتك الخاصة',
   'chat.cmd_self_refused': 'لا يمكنك استخدام هذا الأمر على نفسك',
   'chat.cmd_kick_protected': 'لا يمكن إزالة المضيف أو المسؤولين',
   'chat.cmd_kick_protected_pro': 'لا يمكن إزالة مالك الغرفة أو المسؤولين',
@@ -570,8 +575,8 @@ const ar: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'إزالة مشارك',
   'chat.cmd_d_op': 'منح صلاحية المسؤول',
   'chat.cmd_d_deop': 'سحب صلاحية المسؤول',
-  'chat.cmd_d_mute': 'تقييد دردشة الجهاز',
-  'chat.cmd_d_unmute': 'السماح للجهاز بالدردشة مجددًا',
+  'chat.cmd_d_mute': 'تقييد دردشة المشارك',
+  'chat.cmd_d_unmute': 'السماح للمشارك بالدردشة مجددًا',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'معلومات تصحيح أخطاء النظام',
   'chat.debug_copied': 'تم نسخ معلومات تصحيح الأخطاء\nأرسلها إلى المطوّر إذا وجدت خللًا',
@@ -627,6 +632,7 @@ const ar: Record<I18nKey, string> = {
     'بلغت هذه الغرفة الحد الأقصى وهو 100 جهاز متصل، بما فيها جهاز المضيف.',
   'network.op_granted': 'تم منح صلاحية المسؤول',
   'network.op_revoked': 'تم سحب صلاحية المسؤول',
+  'network.op_ended_by_login': 'لم تعد لدى {{name}} صلاحية المسؤول بعد تسجيل الدخول',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'شاشة التوقف غير متاحة أثناء تشغيل YouTube',
@@ -638,7 +644,7 @@ const ar: Record<I18nKey, string> = {
   'toast.already_left_room': 'سبقت مغادرة {{name}} للغرفة',
   'toast.administrator_already_revoked': 'سبق سحب صلاحية المسؤول',
   'toast.remote_decode_device_wait':
-    'تعذّر على أحد الأجهزة فك ترميز هذا المقطع\nيستمر التشغيل على بقية الأجهزة',
+    'تعذّر على أحد الأجهزة تشغيل هذا المقطع\nيستمر التشغيل على بقية الأجهزة',
   'toast.added_tracks': 'تمت إضافة {{count}} من المقاطع',
   'toast.deleted_tracks': 'تم حذف {{count}} من المقاطع',
   'toast.copied_tracks': 'تم نسخ {{count}} من المقاطع',
@@ -697,19 +703,24 @@ const ar: Record<I18nKey, string> = {
   'toast.cant_select_file': 'تعذّر اختيار ملف',
   'toast.unsupported_files_excluded': 'تم تخطي الملفات غير المدعومة: {{count}}',
   'toast.no_supported_audio_files': 'لا توجد ملفات صوتية مدعومة لإضافتها',
+  'toast.folders_not_added': 'لا يمكن إضافة المجلدات\nاختر الملفات الموجودة داخل المجلد',
   'dialog.large_room_file.title': 'مشاركة الملفات في غرفة كبيرة',
   'dialog.large_room_file.message':
-    'يوجد أكثر من 8 أجهزة للمشاركين على الشبكة نفسها، لذلك تُرسل الملفات عبر خادم على الإنترنت. قد يستغرق ذلك وقتًا أطول، ولا يمكن إرسال ملفات يتجاوز حجمها ‎200 MB.\n\nهل تريد المتابعة؟',
+    'يوجد أكثر من 8 أجهزة للمشاركين على الشبكة نفسها، لذلك تُرسل الملفات عبر خادم على الإنترنت. قد يستغرق ذلك وقتًا أطول.\n\nهل تريد المتابعة؟',
   'dialog.continue': 'متابعة',
-  'toast.sync_reset': 'تمت إعادة ضبط إزاحة المزامنة',
+  'toast.sync_reset': 'تمت إعادة المزامنة اليدوية إلى 0',
   'toast.stop_sent': 'تم إرسال طلب الإيقاف',
   'toast.hprecision_sync': 'جارٍ تحضير الصوت…',
   'toast.file_ready': 'ملفك جاهز!\nاضغط تشغيل',
   'toast.file_ready_too_large_for_some':
     'ملفك جاهز!\nلا يستطيع بعض المشاركين استلامه لأنه يتجاوز ‎200 MB',
+  'toast.many_local_participants':
+    'يوجد على الشبكة نفسها أكثر من 8 أجهزة للمشاركين\nابتداءً من الملف التالي، قد يتأخر وصول الملفات إليهم',
   'toast.sync_not_in_system_audio': 'المزامنة غير متاحة في وضع مشاركة صوت النظام',
   'toast.sync_not_ready': 'ليست جاهزة بعد\nحاول مجددًا بعد قليل',
   'toast.sync_no_media': 'لا توجد وسائط لمزامنتها\nاختر شيئًا لتشغيله أولًا',
+  'toast.track_unplayable_here':
+    'لا يستطيع هذا الجهاز تشغيل المقطع الحالي\nانضم إلى الغرفة مجددًا للمحاولة مرة أخرى',
   'toast.host_ad': 'يبدو أن المضيف يشاهد إعلانًا',
   'toast.yt_sync_start': 'جارٍ المزامنة...',
   'toast.yt_rendezvous_start': 'جارٍ المحاذاة مع المضيف...',
@@ -722,7 +733,7 @@ const ar: Record<I18nKey, string> = {
   'toast.playlist_ended': 'انتهى آخر عنصر وسائط',
   'toast.connection_closing': 'فُقد الاتصال؛ لم تتم مزامنة الإعداد',
   'toast.host_changed_setting': 'تغيّر مستوى صوت الغرفة أو مؤثراتها الصوتية',
-  'toast.session_mismatch': 'الجلسة غير متطابقة\nستتم إعادة محاولة نقل الملف',
+  'toast.session_mismatch': 'ستتم إعادة محاولة نقل الملف',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'جارٍ تحميل المقطع التجريبي من الخادم...',
@@ -732,8 +743,6 @@ const ar: Record<I18nKey, string> = {
   'transfer.file_requesting': 'جارٍ طلب الملف...',
   'transfer.file_sending': 'جارٍ إرسال الملف…',
   'transfer.file_wait': 'جارٍ انتظار الملف...\nيرجى الانتظار',
-  'transfer.preload_done': 'جارٍ استخدام الملف المحمّل مسبقًا!',
-  'transfer.preload_waiting': 'جارٍ انتظار اكتمال التحميل المسبق...',
   'share.remote.uploading': 'جارٍ رفع الملف...',
   'share.remote.upload_ready': 'المشاركة عن بُعد جاهزة',
   'share.remote.waiting': 'جارٍ انتظار الملف البعيد...',
@@ -741,33 +750,37 @@ const ar: Record<I18nKey, string> = {
   'share.remote.upload_failed': 'فشل رفع الملف للمشاركة عن بُعد: {{msg}}',
   'share.remote.retry_message':
     'لا يستطيع المشاركون عن بُعد سماع هذا المقطع. هل تريد المحاولة مرة أخرى؟',
-  'share.remote.download_failed': 'فشل تنزيل الملف البعيد: {{msg}}',
   'share.remote.timeout': 'انتهت مهلة مشاركة الملف عن بُعد',
   'share.remote.too_large': 'الملف كبير جدًا (‎200 MB كحد أقصى)',
   'share.remote.network_error': 'حدث خطأ في الشبكة أثناء المشاركة عن بُعد',
+  'share.remote.download_network_error':
+    'حدث خطأ في الشبكة أثناء تنزيل الملف\nانضم إلى الغرفة مجددًا للمحاولة مرة أخرى',
   'share.remote.rate_limited':
     'عدد عمليات الرفع للمشاركة عن بُعد كبير جدًا\nيرجى المحاولة مجددًا بعد قليل',
-  'share.remote.quota_reached': 'تم بلوغ حد تخزين المشاركة عن بُعد',
-  'share.remote.auth_failed': 'فشل تفويض المشاركة عن بُعد\nيرجى التحقق من إعدادات Worker',
-  'share.remote.expired': 'انتهت صلاحية رابط الملف البعيد\nيرجى مشاركته مجددًا',
+  'share.remote.upload_limited': 'تم بلوغ حد رفع الملفات\nانتظر ساعة على الأكثر ثم حاول مجددًا',
+  'share.remote.quota_reached':
+    'تم بلوغ حد تخزين المشاركة عن بُعد\nانتظر ساعة على الأكثر ثم حاول مجددًا',
+  'share.remote.expired': 'انتهت صلاحية رابط الملف البعيد\nانضم إلى الغرفة مجددًا للمحاولة مرة أخرى',
   'share.remote.unavailable': 'فشلت المشاركة عن بُعد\nيرجى المحاولة مجددًا بعد قليل',
-  'transfer.preload_fail': 'فشل تشغيل الملف المحمّل مسبقًا، جارٍ إعادة التحميل',
+  'transfer.preload_fail': 'تعذّر تحميل المقطع\nستتم إعادة محاولة نقل الملف',
   'transfer.download_finishing': 'جارٍ إنهاء التنزيل...',
   'transfer.preparing_next': 'جارٍ تحضير المقطع التالي...',
-  'transfer.preparation_delayed': 'تأخر التحضير...\nجارٍ طلب الاستعادة من المضيف',
+  'transfer.preparation_delayed': 'تأخر التحضير...\nجارٍ طلب الملف من المضيف مرة أخرى',
   'transfer.receiving': 'جارٍ الاستلام...',
-  'transfer.check_conn_type': 'جارٍ التحقق من نوع الاتصال...',
+  'transfer.check_conn_type': 'جارٍ التحقق من الاتصال...',
   'transfer.preload_pending': 'في انتظار التحميل المسبق: {{name}}',
-  'transfer.waiting_recovery': 'في انتظار الاستعادة: {{name}}',
   'transfer.preparing_name': 'جارٍ التحضير: {{name}}',
-  'transfer.recovery_failed': 'فشلت استعادة الملف\nيرجى المحاولة مرة أخرى',
+  'transfer.recovery_failed': 'فشل تنزيل الملف\nانضم إلى الغرفة مجددًا للمحاولة مرة أخرى',
+  'transfer.source_unreadable': 'تعذّرت قراءة الملف لإرساله إلى المشاركين\nيرجى إضافة المقطع مجددًا',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'يلزم HTTPS: تعمل الميزة عبر اتصال آمن فقط',
   'error.browser_update': 'يرجى تحديث متصفحك إلى إصدار حديث.',
   'error.load_failed': 'فشل التحميل: {{msg}}',
-  'error.audio_decode_fail': 'فشل فك ترميز الصوت!',
-  'error.audio_memory': 'جارٍ تحميل الصوت إلى الذاكرة...',
+  'error.track_unplayable': 'لا يمكن تشغيل هذا المقطع',
+  'error.long_file_format':
+    'لا يستطيع هذا الجهاز تشغيل الملفات الطويلة بهذا التنسيق\nيمكن تشغيل ملفات MP3 وFLAC وWAV وAAC',
+  'error.audio_decode_fail': 'تعذّر تشغيل المقطع',
   'error.all_tracks_failed': 'لا توجد مقاطع قابلة للتشغيل في قائمة التشغيل',
   'error.audio_engine_prepare': 'تعذّر تجهيز محرك الصوت',
   'error.session_create_fail': 'تعذّر إنشاء الجلسة',
@@ -802,6 +815,7 @@ const ar: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'إضافة ملفات محلية',
   'dialog.file_drop.message': 'هل تريد إضافة {{count}} من الملفات؟',
   'dialog.file_drop.unsupported_notice': 'لن تتم إضافة {{count}} من الملفات غير المدعومة.',
+  'dialog.file_drop.folder_notice': 'لن تتم إضافة المجلدات.',
   'dialog.return_home_title': 'مغادرة الجلسة',
   'dialog.return_home_msg': 'هل تريد العودة إلى شاشة البداية؟',
   'dialog.return_home_detail': 'سينقطع اتصالك بالجلسة الحالية.',
@@ -843,6 +857,9 @@ const ar: Record<I18nKey, string> = {
     'يتوفر إصدار جديد.\nلتطبيقه، يجب الانضمام إلى الغرفة مرة أخرى.',
   'dialog.feature_refresh_title': 'يلزم تحديث الصفحة',
   'dialog.feature_refresh_msg': 'تم تحديث MUSIXQUARE.\nحدّث الصفحة لمواصلة استخدامه بشكل طبيعي.',
+  'dialog.feature_refresh_offline_msg': 'هناك مشكلة في الشبكة.\nيرجى التحقق من اتصالك بالإنترنت.',
+  'dialog.feature_refresh_room_host_note': 'بعد التحديث، يجب إعادة فتح الغرفة.',
+  'dialog.feature_refresh_room_guest_note': 'بعد التحديث، يجب الانضمام إلى الغرفة مرة أخرى.',
   'dialog.reconnect_ask': 'هل تريد إعادة الاتصال؟',
   'dialog.host_lost_msg': 'غادر المضيف الغرفة أو انقطع الاتصال بالإنترنت.',
   'dialog.last_message_unconfirmed': 'ربما لم تصل رسالتك الأخيرة',
@@ -887,27 +904,29 @@ const ar: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'هذا الرابط مرتبط بحساب MUSIXQUARE لديه اسم مستعار بالفعل. اختر حساب Google المحدد لهذا الرابط.',
   'pro.claim_choose_account_button': 'اختيار حساب آخر',
-  'pro.claim_account_conflict_title': 'لا يستطيع هذا الحساب استخدام الغرفة',
-  'pro.claim_account_conflict_message':
-    'هذه الغرفة مرتبطة بحساب آخر. إذا أردت تغييره، فاطلب من أحد المسؤولين نقل الملكية.',
   'pro.claim_account_capacity_title': 'لا يستطيع هذا الحساب ربط غرفة أخرى',
   'pro.claim_account_capacity_message':
-    'بلغ هذا الحساب الحد الأقصى لعدد غرف PRO المرتبطة به. ألغِ ربط إحدى الغرف ثم اطلب رابطًا جديدًا.',
+    'يمكن ربط غرفة PRO واحدة فقط بكل حساب. افتح هذا الرابط مرة أخرى بحساب آخر ليست لديه غرفة PRO.',
+  'pro.claim_account_capacity_contact_message':
+    'يمكن ربط غرفة PRO واحدة فقط بكل حساب. إذا احتجت إلى مساعدة، فتواصل معنا عبر contact@musixquare.com.',
   'pro.claim_failed_title': 'تعذّر إكمال هذا الطلب',
   'pro.claim_failed_message':
-    'حرصًا على الأمان، لم تُعَد محاولة استخدام هذا الرابط. اطلب رابطًا جديدًا من مسؤول الغرفة.',
+    'حرصًا على الأمان، لم تُعَد محاولة استخدام هذا الرابط. إذا احتجت إلى رابط جديد، فتواصل معنا عبر contact@musixquare.com.',
   'pro.new_link_message':
-    'انتهت صلاحية الرابط أو استُخدم بالفعل. اطلب رابطًا جديدًا من مسؤول إذا لزم الأمر.',
+    'انتهت صلاحية الرابط أو استُخدم بالفعل. إذا احتجت إلى رابط جديد، فتواصل معنا عبر contact@musixquare.com.',
   'pro.not_ready_title': 'غرفة PRO هذه غير جاهزة بعد',
   'pro.not_ready_message': 'يجب أن يفعّلها مالك الغرفة أولًا.',
   'pro.suspended_title': 'غرفة PRO هذه غير متاحة',
-  'pro.suspended_message': 'اطلب المساعدة من مالك الغرفة.',
+  'pro.suspended_message':
+    'اطلب المساعدة من مالك الغرفة. إذا كنت مالك الغرفة، فتواصل معنا عبر contact@musixquare.com.',
   'pro.loading': 'جارٍ تحميل غرفة PRO...',
   'pro.reconnecting': 'جارٍ إعادة الاتصال...',
   'pro.connecting_server': 'جارٍ الاتصال بالخادم...',
   'pro.pin_title': 'إدخال كلمة مرور الغرفة',
   'pro.pin_message': 'أدخل كلمة المرور المؤلفة من 8 أرقام لغرفة PRO هذه.',
   'pro.pin_retry_message': 'كلمة المرور غير صحيحة',
+  'pro.pin_owner_login': 'تسجيل الدخول كمالك الغرفة',
+  'pro.pin_owner_login_other_account': 'لا يمكن لهذا الحساب الدخول من دون كلمة المرور',
   'pro.pin_change_title': 'تغيير كلمة مرور الغرفة',
   'pro.pin_change_message': 'عيّن كلمة مرور جديدة من 8 أرقام.',
   'pro.pin_changed': 'تم تغيير كلمة مرور الغرفة',
@@ -919,18 +938,24 @@ const ar: Record<I18nKey, string> = {
     'لن تحتاج إلى إدخال كلمة المرور إلا الأجهزة التي تعيد الانضمام أو تنضم لأول مرة.',
   'pro.pin_members_reenter': 'انضمام الجميع مجددًا',
   'pro.pin_members_reenter_detail':
-    'سيتعين على الجميع الانضمام مجددًا. يُنصح بهذا الخيار لإزالة الأشخاص الذين لا تعرفهم دفعة واحدة.',
+    'سيتعين على الجميع الانضمام مجددًا، بما في ذلك أجهزتك الأخرى. يُنصح بهذا الخيار لإزالة الأشخاص الذين لا تعرفهم دفعة واحدة.',
   'pro.pin_enabled_removed_title': 'أصبحت للغرفة كلمة مرور',
   'pro.pin_enabled_removed_message':
     'عيّن مالك الغرفة كلمة مرور لهذه الغرفة. أدخلها للانضمام مجددًا.',
   'pro.pin_changed_removed_title': 'تغيّرت كلمة مرور الغرفة',
   'pro.pin_changed_removed_message':
     'غيّر مالك الغرفة كلمة مرور الغرفة. أدخل كلمة المرور الجديدة للانضمام مجددًا.',
+  'pro.pin_owner_removed_message':
+    'تم تعيين كلمة مرور جديدة للغرفة من جهاز آخر من أجهزتك، لذا غادر هذا الجهاز الغرفة أيضًا. بصفتك مالك الغرفة، يمكنك الانضمام مجددًا بدون كلمة المرور.',
   'pro.removed_title': 'تمت إزالتك من الغرفة',
   'pro.removed_message': 'أزالك مالك الغرفة أو أحد المسؤولين من هذه الغرفة.',
   'pro.device_removed_message': 'قطع جهاز آخر مسجّل الدخول إلى حسابك اتصال هذا الجهاز بالغرفة.',
   'pro.owner_only': 'لا يستطيع تنفيذ ذلك إلا مالك الغرفة',
+  'pro.transfer_done_title': 'أنت الآن مالك هذه الغرفة',
+  'pro.transfer_done_message':
+    'كلمة مرور الغرفة متوقفة، لذا يمكن لأي شخص لديه رمز الدعوة الانضمام. إذا احتجت إلى كلمة مرور للغرفة، فعيّنها من تبويب الاتصال.',
   'pro.connect_failed': 'تعذّر الاتصال بغرفة PRO',
+  'pro.maintenance_notice': 'الخدمة قيد الصيانة حاليًا',
   'pro.track_load_failed': 'تعذّر تحميل المقطع',
   'pro.room_full': 'غرفة PRO هذه ممتلئة',
   'pro.room_full_detail':
@@ -938,25 +963,27 @@ const ar: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'محاولات الانضمام كثيرة جدًا\nحاول مرة أخرى بعد {{count}} دقيقة',
   'pro.join_rate_limited_later': 'محاولات الانضمام كثيرة جدًا\nحاول مرة أخرى بعد قليل',
   'pro.active_tab_title': 'لا يزال هناك اتصال سابق',
-  'pro.active_tab_message': 'ستؤدي المتابعة هنا إلى قطع الاتصال السابق.',
+  'pro.active_tab_message':
+    'ستؤدي المتابعة هنا إلى قطع الاتصال السابق. وستنتهي أيضًا أي عمليات رفع أو مشاركة لصوت النظام جارية هناك.',
   'pro.active_tab_replaced': 'غرفة PRO هذه مفتوحة بالفعل في تبويب آخر',
   'pro.use_this_tab': 'المتابعة هنا',
   'pro.upload.retry_unavailable': 'لم يعد بالإمكان إكمال الرفع. يرجى بدء عملية رفع جديدة.',
   'pro.upload.failed_retryable': 'تعذّر إكمال الرفع. يرجى المحاولة مرة أخرى.',
+  'pro.upload.maintenance': 'الخدمة قيد الصيانة حاليًا. حاول مرة أخرى بعد قليل.',
   'pro.upload.empty_file': 'لا يمكن رفع ملف فارغ.',
   'pro.upload.file_too_large': 'تم تجاوز الحد الأقصى لكل ملف، وهو ‎200 MB.',
   'pro.upload.quota_exceeded':
-    'لا توجد مساحة كافية في غرفة PRO هذه. احذف بعض المقاطع، ثم أعد الرفع.',
-  'pro.upload.playlist_full': 'قائمة التشغيل ممتلئة. احذف بعض المقاطع، ثم أعد الرفع.',
-  'pro.upload.room_capacity': 'لا يمكن لغرفة PRO هذه استيعاب المزيد من المقاطع.',
+    'لا توجد مساحة كافية في غرفة PRO هذه. احذف بعض المقاطع، ثم حاول مرة أخرى.',
+  'pro.upload.playlist_full': 'قائمة التشغيل ممتلئة. احذف بعض المقاطع، ثم حاول مرة أخرى.',
+  'pro.upload.room_capacity':
+    'لا يمكن لغرفة PRO هذه استيعاب المزيد من المقاطع. احذف بعض المقاطع، ثم حاول مرة أخرى.',
   'pro.upload.room_state_limit':
-    'لا يمكن لغرفة PRO هذه قبول المزيد من التغييرات الآن. يرجى بدء عملية رفع جديدة بعد قليل.',
+    'لا يمكن لغرفة PRO هذه قبول المزيد من التغييرات الآن. حاول مرة أخرى بعد قليل.',
   'pro.upload.pending_limit':
     'في غرفة PRO هذه عمليات رفع كثيرة جدًا لم تكتمل بعد. حاول مرة أخرى بعد قليل.',
   'pro.upload.playlist_switched':
     'أصبحت قائمة تشغيل أخرى نشطة قبل اكتمال الرفع. يرجى بدء عملية رفع جديدة.',
   'pro.upload.permission_required': 'يلزم إذن إدارة الوسائط.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'جارٍ إنهاء الرفع {{current}}/{{total}}',
   'pro.upload.batch_progress': 'جارٍ رفع المقاطع {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'تعذّر رفع بعض المقاطع',
@@ -1012,6 +1039,7 @@ const ar: Record<I18nKey, string> = {
   // ─── System Audio Sharing ───────────────────────────────────────
   'system_audio.button': 'صوت النظام',
   'system_audio.button_preparing': 'جارٍ تحضير المشاركة...',
+  'system_audio.host_tab_only_tip': 'فقط من علامة التبويب التي فتحت الغرفة',
   'system_audio.sharing': 'جارٍ مشاركة صوت النظام',
   'system_audio.receiving': 'جارٍ استقبال صوت النظام',
   'system_audio.owner_active': 'يشارك {{name}} صوت النظام',
@@ -1030,6 +1058,7 @@ const ar: Record<I18nKey, string> = {
   'system_audio.stop_compact': 'إيقاف',
   'system_audio.started': 'قد يتأخر صوت النظام قليلًا\nاخفض صوت هذا الكمبيوتر قدر الإمكان',
   'system_audio.stopped': 'انتهت مشاركة صوت النظام\nجارٍ استئناف قائمة التشغيل',
+  'system_audio.ended': 'انتهت مشاركة صوت النظام',
   'system_audio.host_channel_locked': 'لا يمكن تغيير الأدوار أثناء مشاركة صوت النظام',
   'system_audio.effects_guest_only':
     'صوت النظام قيد التشغيل\nتُطبّق المؤثرات الصوتية على أجهزة المشاركين فقط',
@@ -1040,6 +1069,8 @@ const ar: Record<I18nKey, string> = {
   'system_audio.desktop_only_tip':
     'متاحة فقط على أجهزة الكمبيوتر التي تستخدم متصفحًا مبنيًا على Chromium',
   'system_audio.receive_failed': 'تعذّر استقبال صوت النظام\nاطلب من المضيف بدء المشاركة مجددًا',
+  'system_audio.listener_unreached':
+    'بعض الأجهزة لا تستقبل صوت النظام\nأوقف المشاركة ثم ابدأها مجددًا',
   'system_audio.remote_receive_limit':
     'انتهى استقبال صوت النظام بعد ساعتين\nانضم إلى الغرفة مجددًا لمواصلة الاستماع',
   'system_audio.device_limit':
@@ -1047,6 +1078,10 @@ const ar: Record<I18nKey, string> = {
   'system_audio.device_limit_stopped':
     'توقفت مشاركة صوت النظام\nعدد الأجهزة المتصلة يتجاوز {{count}}',
   'system_audio.duration_limit_stopped': 'انتهت مشاركة صوت النظام تلقائيًا\nبعد ساعتين',
+  'system_audio.duration_limit_soon': 'ستنتهي مشاركة صوت النظام تلقائيًا\nبعد 5 دقائق',
+  'system_audio.connection_lost_stopped':
+    'انتهت مشاركة صوت النظام بسبب انقطاع الاتصال\nابدأ المشاركة مجددًا للمتابعة',
+  'system_audio.owner_only_stopped': 'انتهت مشاركة صوت النظام\nلا يستطيع مشاركته إلا مالك الغرفة',
 
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'ملاحظات الخدمة',

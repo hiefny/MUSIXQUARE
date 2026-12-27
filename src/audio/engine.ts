@@ -75,6 +75,17 @@ interface EffectTap {
   connected: boolean;
 }
 
+/**
+ * One gain per path from an input side to an output side, always connected:
+ * a speaker role is only a set of gain values, so changing it is a crossfade.
+ */
+interface RoleGains {
+  leftToLeft: GainNode;
+  leftToRight: GainNode;
+  rightToLeft: GainNode;
+  rightToRight: GainNode;
+}
+
 interface AudioGraph {
   // Stable input for AudioBuffer file playback.
   filePlaybackRoute: FilePlaybackRoute | null;
@@ -82,8 +93,7 @@ interface AudioGraph {
   // Channel & stereo processing
   toneSplit: ChannelSplitterNode | null;
   toneMerge: ChannelMergerNode | null;
-  gainL: GainNode | null;
-  gainR: GainNode | null;
+  roleGains: RoleGains | null;
 
   // Effects chain
   masterGain: GainNode | null;
@@ -140,8 +150,7 @@ function createEmptyGraph(): AudioGraph {
     filePlaybackRoute: null,
     toneSplit: null,
     toneMerge: null,
-    gainL: null,
-    gainR: null,
+    roleGains: null,
     masterGain: null,
     rvbPreDelay: null,
     reverb: null,
@@ -197,14 +206,8 @@ export function getMasterGain(): GainNode | null {
 export function getAnalyser(): AnalyserNode | null {
   return _graph.analyser;
 }
-export function getToneMerge(): ChannelMergerNode | null {
-  return _graph.toneMerge;
-}
-export function getGainL(): GainNode | null {
-  return _graph.gainL;
-}
-export function getGainR(): GainNode | null {
-  return _graph.gainR;
+export function getRoleGains(): RoleGains | null {
+  return _graph.roleGains;
 }
 export function getPreamp(): GainNode | null {
   return _graph.preamp;
@@ -335,11 +338,6 @@ export function ensureSurroundNodes(): { splitter: ChannelSplitterNode; gain: Ga
   return { splitter: _graph.surroundSplitter!, gain: _graph.surroundGain! };
 }
 
-/**
- * Safely disconnect an AudioNode (no-op if already disconnected).
- */
-export { safeDisconnect } from './helpers.ts';
-
 // ─── Initialization ────────────────────────────────────────────────
 
 /**
@@ -389,15 +387,20 @@ async function _doInitAudio(): Promise<void> {
   // ── Channel & Stereo Processing ──
   _graph.toneSplit = ctx.createChannelSplitter(2);
   _graph.toneMerge = ctx.createChannelMerger(2);
-  _graph.gainL = ctx.createGain();
-  _graph.gainR = ctx.createGain();
-
-  _graph.toneSplit.connect(_graph.gainL, 0, 0); // L -> gainL
-  _graph.toneSplit.connect(_graph.gainR, 1, 0); // R -> gainR
-
-  // Default Routing: Stereo (L→0, R→1 of merge)
-  _graph.gainL.connect(_graph.toneMerge, 0, 0);
-  _graph.gainR.connect(_graph.toneMerge, 0, 1);
+  const { toneSplit, toneMerge } = _graph;
+  const rolePath = (input: number, output: number): GainNode => {
+    const gain = ctx.createGain();
+    gain.gain.value = input === output ? 1 : 0; // Stereo
+    toneSplit.connect(gain, input, 0);
+    gain.connect(toneMerge, 0, output);
+    return gain;
+  };
+  _graph.roleGains = {
+    leftToLeft: rolePath(0, 0),
+    leftToRight: rolePath(0, 1),
+    rightToLeft: rolePath(1, 0),
+    rightToRight: rolePath(1, 1),
+  };
 
   // ── Effects Chain ──
   _graph.masterGain = ctx.createGain();
@@ -654,8 +657,7 @@ function _cleanupAllNodes(): void {
   const simpleNodes: (AudioNode | null)[] = [
     _graph.toneSplit,
     _graph.toneMerge,
-    _graph.gainL,
-    _graph.gainR,
+    ...Object.values(_graph.roleGains ?? {}),
     _graph.masterGain,
     _graph.rvbPreDelay,
     _graph.reverb,

@@ -88,13 +88,9 @@ vi.mock('../../audio/engine.ts', () => ({
 
 vi.mock('../../audio/effects.ts', () => ({
   applySettings: vi.fn(async () => {}),
-  setEngineMode: vi.fn(),
 }));
 
 vi.mock('../../ui/player-controls.ts', () => ({
-  fmtTime: vi.fn(
-    (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`,
-  ),
   showPlacementToastForChannel: vi.fn(),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
@@ -119,6 +115,7 @@ vi.mock('../search.ts', () => ({
 
 vi.mock('../oembed.ts', () => ({
   fetchOEmbedTitle: vi.fn(async () => 'Test Title'),
+  getCachedOEmbedMetadata: vi.fn(() => null),
 }));
 
 vi.mock('../sync.ts', () => ({
@@ -490,7 +487,7 @@ describe('autoplay-policy recovery', () => {
         },
       });
 
-      const now = vi.spyOn(Date, 'now');
+      const now = vi.spyOn(performance, 'now');
       now.mockReturnValue(20_000);
       loadYouTubeVideo('firstVideo1', null, false, 0);
       handle.fireReady();
@@ -540,7 +537,7 @@ describe('autoplay-policy recovery', () => {
       },
     });
 
-    const now = vi.spyOn(Date, 'now');
+    const now = vi.spyOn(performance, 'now');
     now.mockReturnValue(10_000);
     loadYouTubeVideo('firstVideo1', null, false, 0);
     handle.fireReady();
@@ -744,7 +741,7 @@ describe('autoplay-policy recovery', () => {
       { queueItemId: QUEUE_ITEM_ID, type: 'youtube', name: 'Video', videoId: 'firstVideo1' },
     ] as unknown as PlaylistItem[]);
     setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
-    const now = vi.spyOn(Date, 'now');
+    const now = vi.spyOn(performance, 'now');
     now.mockReturnValue(10_000);
     loadYouTubeVideo('firstVideo1', null, false, 0);
     handle.fireReady();
@@ -1306,7 +1303,7 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
     async (hasError) => {
       const observer = await createCommittedProErrorObserver(true);
       const { updateYouTubeUIForTests } = await import('../iframe.ts');
-      const now = vi.spyOn(Date, 'now').mockReturnValue(10_000);
+      const now = vi.spyOn(performance, 'now').mockReturnValue(10_000);
       try {
         if (hasError) observer.handle.fireError(5);
         observer.command.mockClear();
@@ -1329,15 +1326,22 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
     const { updateYouTubeUIForTests } = await import('../iframe.ts');
     const nextTrack = vi.fn();
     bus.on('playlist:next-track', nextTrack);
-    const now = vi.spyOn(Date, 'now').mockReturnValue(10_000);
+    const now = vi.spyOn(performance, 'now').mockReturnValue(10_000);
+    const deviceNow = Date.now();
+    const wall = vi.spyOn(Date, 'now').mockReturnValue(deviceNow);
     try {
       updateYouTubeUIForTests();
+      // The device clock is set ahead: the video has not buffered any longer.
+      wall.mockReturnValue(deviceNow + UNAVAILABLE_STUCK_THRESHOLD_MS + 1);
+      updateYouTubeUIForTests();
+      expect(nextTrack).not.toHaveBeenCalled();
       now.mockReturnValue(10_000 + UNAVAILABLE_STUCK_THRESHOLD_MS + 1);
       updateYouTubeUIForTests();
       expect(broadcastSystemMessageMock).toHaveBeenCalledWith('youtube.video_unavailable');
       expect(nextTrack).toHaveBeenCalledOnce();
     } finally {
       now.mockRestore();
+      wall.mockRestore();
     }
   });
 
@@ -1376,13 +1380,14 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
       const nothingPlayable = vi.fn(() => show(-1));
       bus.on('playlist:next-track', nextTrack);
       bus.on('playlist:nothing-playable', nothingPlayable);
-      const now = vi.spyOn(Date, 'now').mockReturnValue(10_000);
+      const now = vi.spyOn(performance, 'now').mockReturnValue(10_000);
       showToastMock.mockClear();
       broadcastSystemMessageMock.mockClear();
       let clock = 10_000;
       return {
         player,
         handle,
+        show,
         nextTrack,
         nothingPlayable,
         /** Look at the player, then again once a stuck video has run out of time. */
@@ -1417,6 +1422,23 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
       expect(host.nothingPlayable).toHaveBeenCalledOnce();
       expect(host.nextTrack).toHaveBeenCalledOnce();
       expect(broadcastSystemMessageMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('stops going backwards after one pass in which nothing played', async () => {
+      const host = await setup(videos('vidA000000A', 'vidB000000B'));
+      setState('playlist.repeatMode', 1);
+      const goBack = vi.fn((callback: (passed: boolean) => void) => {
+        host.show(1);
+        callback(true);
+      });
+      bus.on('playlist:pass-failed-previous', goBack);
+      host.handle.fireError(150);
+      expect(showToastMock).toHaveBeenLastCalledWith('youtube.video_unplayable', KEEP);
+      expect(broadcastSystemMessageMock).not.toHaveBeenCalled();
+      host.handle.fireError(150);
+      expect(host.nothingPlayable).toHaveBeenCalledOnce();
+      expect(goBack).toHaveBeenCalledOnce();
+      expect(host.nextTrack).not.toHaveBeenCalled();
     });
 
     it('stops when one refused video repeats itself in shuffle', async () => {
@@ -2067,6 +2089,31 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
     expect(broadcastSystemMessageMock).not.toHaveBeenCalled();
   });
 
+  it.each(['ended', 'unavailable'] as const)(
+    'moves the queue on without counting as a choice when the video is %s',
+    async (reason) => {
+      const { player, handle, offsets } = await createCompensatedHostEnd();
+      offsets.recordStandardHostYouTubeAutomaticOffset(0);
+      setState('sync.youtubeCoordinatorAppliedOffset', 0);
+      vi.mocked(player.getPlayerState).mockReturnValue(reason === 'ended' ? 0 : 3);
+      const loads = await import('../../player/_state.ts');
+      const load = vi.fn(() => {
+        loads.newLoadEpoch();
+      });
+      bus.on('youtube:try-next-internal', load);
+      bus.on('playlist:next-track', load);
+      const before = loads.getCurrentLoadEpoch();
+
+      if (reason === 'ended') handle.fireStateChange(0);
+      else handle.fireError(150);
+
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(loads.isLatestLoadChoice(before)).toBe(true);
+      loads.newLoadEpoch();
+      expect(loads.isLatestLoadChoice(before)).toBe(false);
+    },
+  );
+
   it('an unavailable error whose video does not match the intended track must not advance', async () => {
     const player = createMockYtPlayer();
     const handle = await createPlayerInYouTubeMode(player);
@@ -2118,6 +2165,59 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
     expect(showToastMock).toHaveBeenCalledWith('youtube.video_unavailable', KEEP);
     expect(broadcastSystemMessageMock).toHaveBeenCalledWith('youtube.video_unavailable');
     expect(nextTrack).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['goes on backwards', true, false],
+    ['goes on forwards when nothing is left', false, false],
+    ['goes on forwards once it has played', false, true],
+  ])('an unavailable video that Previous led to %s', async (_name, passes, played) => {
+    const { setPreviousWalk } = await import('../../player/previous-walk.ts');
+    const player = createMockYtPlayer();
+    const handle = await createPlayerInYouTubeMode(player);
+    setState('playlist.items', [
+      {
+        queueItemId: QUEUE_ITEM_ID,
+        type: 'youtube',
+        name: 'B',
+        videoId: 'vidB000000B',
+      } as unknown as PlaylistItem,
+    ]);
+    setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+    setPreviousWalk(QUEUE_ITEM_ID, null);
+    vi.mocked(player.getVideoData!).mockReturnValue({ video_id: 'vidB000000B' });
+    if (played) {
+      vi.mocked(player.getPlayerState!).mockReturnValue(1);
+      handle.fireStateChange(1);
+    }
+    vi.mocked(player.getPlayerState!).mockReturnValue(3);
+
+    const loads = await import('../../player/_state.ts');
+    const before = loads.getCurrentLoadEpoch();
+    const pass = vi.fn((callback: (passed: boolean) => void) => {
+      if (passes) loads.newLoadEpoch();
+      callback(passes);
+    });
+    const nextTrack = vi.fn(() => {
+      loads.newLoadEpoch();
+    });
+    bus.on('playlist:pass-failed-previous', pass);
+    bus.on('playlist:next-track', nextTrack);
+    showToastMock.mockClear();
+    broadcastSystemMessageMock.mockClear();
+
+    handle.fireError(150);
+    expect(showToastMock).toHaveBeenCalledExactlyOnceWith(
+      passes ? 'youtube.video_unplayable' : 'youtube.video_unavailable',
+      KEEP,
+    );
+    expect(pass).toHaveBeenCalledOnce();
+    expect(nextTrack).toHaveBeenCalledTimes(passes ? 0 : 1);
+    expect(broadcastSystemMessageMock).toHaveBeenCalledTimes(passes ? 0 : 1);
+    // Neither way counts as a choice, so a share being set up goes on.
+    expect(loads.isCurrentLoadEpoch(before)).toBe(false);
+    expect(loads.isLatestLoadChoice(before)).toBe(true);
+    setPreviousWalk(QUEUE_ITEM_ID, undefined);
   });
 
   it('a guest-local unavailable error gives feedback but leaves the room-wide skip to the host', async () => {

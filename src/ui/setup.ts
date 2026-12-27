@@ -15,6 +15,7 @@ import {
   isLazyFeatureLoadError,
   wasOfflineLazyFeatureFailure,
 } from '../core/lazy-feature-failure.ts';
+import { noteGuestJoinFailure } from './setup-failure-reason.ts';
 import {
   isOfflineSignalingSetupFailure,
   isServiceMaintenanceFailure,
@@ -90,6 +91,7 @@ import {
   setPendingAutoJoinCode,
 } from './setup-shared.ts';
 import { isProRoomCode } from '../pro-room/room-code.ts';
+import { prefetchProRoomRuntime } from '../pro-room/runtime-prefetch.ts';
 import { initReturningDeviceSettings } from './returning-device-settings.ts';
 import { hasUnconfirmedHostChat } from '../network/host-presence.ts';
 import { scheduleStandardRoomPrerequisiteWarmup } from '../network/standard-room-prerequisites.ts';
@@ -359,8 +361,8 @@ function initSetupOverlay(): void {
   showHostGuestSelection();
 
   // A boot that has already failed keeps its Retry. fouc-cleanup.js fails it
-  // open at 15 s while a late bootstrap has not reached setup; the guard's
-  // rules outrank the failure surface's and would blank the page again.
+  // open while a late bootstrap has not reached setup; the guard's rules outrank
+  // the failure surface's and would blank the page again.
   const root = document.documentElement;
   if (!getSetupOverlayEverShown() && !root.classList.contains('setup-boot-failed')) {
     try {
@@ -447,7 +449,9 @@ export function initSetup(): void {
   if (joinInput) {
     let keptDigits = 0;
     const keepSixDigits = () => {
-      const count = keepDigitsInField(joinInput, 6).length;
+      const digits = keepDigitsInField(joinInput, 6);
+      const count = digits.length;
+      prefetchProRoomRuntime(digits);
       const completed = count === 6 && keptDigits < 6 && joinInput.selectionEnd === 6;
       keptDigits = count;
       // The phone's number pad covers the Start button and may have no key
@@ -569,6 +573,7 @@ export function initSetup(): void {
   };
 
   bus.on('setup:guest-join-failure', (failure) => {
+    noteGuestJoinFailure(failure.error);
     if (isLazyFeatureLoadError(failure.error)) {
       setState('network.isConnecting', false);
       updateRoleBadge();
@@ -596,6 +601,7 @@ export function initSetup(): void {
     const msg = (err as Error | null)?.message || '';
     const peerType = err && typeof err === 'object' ? String(err.type || '') : '';
     if (isLazyFeatureLoadError(error)) {
+      noteGuestJoinFailure(error);
       setState('network.isConnecting', false);
       updateRoleBadge();
       showLoader(false);

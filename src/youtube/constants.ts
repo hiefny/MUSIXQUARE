@@ -109,6 +109,13 @@ export const SEEK_LANDING_TOLERANCE_SEC = 0.05;
 /** Max age of a host snapshot (stale heartbeats are rejected as no-data). */
 export const RENDEZVOUS_SNAPSHOT_MAX_AGE_MS = 10_000;
 
+/**
+ * How far a host snapshot may lie ahead of the estimated host clock. The
+ * estimate itself is off by less; more means the clock was set back after the
+ * snapshot, whose position would then be extrapolated into the past.
+ */
+export const RENDEZVOUS_SNAPSHOT_MAX_LEAD_MS = 1_000;
+
 /** Cooldown between rendezvous calls — rapid-fire crashes the YT iframe. */
 export const RENDEZVOUS_COOLDOWN_MS = 3000;
 

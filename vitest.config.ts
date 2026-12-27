@@ -34,25 +34,12 @@ export default defineConfig({
         'src/sw-register.ts',
         // Capability tokens are covered through Worker/API tests and real fetch/browser flows.
         'src/core/capability.ts',
-        // Audio engine and capture code require Web Audio / capture APIs.
-        'src/audio/engine.ts',
-        'src/audio/effects.ts',
-        'src/audio/channel.ts',
-        'src/audio/helpers.ts',
+        // The critical profile measures the shared context and the capture code.
         'src/audio/context.ts',
         'src/audio/system-capture.ts',
-        // Demo orchestration is browser/runtime-heavy; focused specs still run.
-        'src/demo/mode.ts',
+        // The demo's short track list.
         'src/demo/tracks.ts',
-        // WebRTC networking requires PeerJS / RTCPeerConnection / DataConnection.
-        'src/network/peer.ts',
-        'src/network/host.ts',
-        'src/network/guest.ts',
-        'src/network/orchestrator.ts',
-        'src/network/peer-state.ts',
-        'src/network/protocol.ts',
-        'src/network/shared-clock.ts',
-        'src/network/sync.ts',
+        // System audio requires RTCPeerConnection; the critical profile measures its receivers.
         'src/network/system-audio-host.ts',
         'src/network/system-audio-guest.ts',
         'src/network/system-audio-sfu.ts',
@@ -62,53 +49,22 @@ export default defineConfig({
         'src/network/transport/**',
         // Remote object storage depends on WebCrypto, fetch, and R2-style HTTP semantics.
         'src/share/**',
-        // Storage is heavy DataConnection / RAM-store / bus event state.
-        'src/storage/transfer.ts',
-        'src/storage/transfer-send.ts',
-        'src/storage/transfer-receive.ts',
+        // The critical profile measures the preload.
         'src/storage/preload.ts',
-        'src/storage/storage.ts',
-        'src/storage/recovery.ts',
         // Player depends on AudioContext / AudioBufferSourceNode.
         'src/player/playback.ts',
-        'src/player/playlist.ts',
-        'src/player/decode.ts',
         'src/player/transport.ts',
-        'src/player/video.ts',
         // YouTube requires IFrame API / iframe state.
-        'src/youtube/player.ts',
-        'src/youtube/iframe.ts',
-        'src/youtube/handlers.ts',
-        'src/youtube/sync.ts',
         'src/youtube/search.ts',
         'src/youtube/_state.ts',
-        // Chat uses DOM rendering + DataConnection.
-        'src/chat/commands.ts',
-        'src/chat/protocol.ts',
         // Dedicated-worker globals are not instrumented by the Node coverage harness.
         'src/workers/sync.worker.ts',
         // Platform module-scope constants depend on navigator.
         'src/core/platform.ts',
-        // Heavy DOM UI modules are coupled to browser rendering and interaction timing.
-        'src/ui/setup.ts',
-        'src/ui/setup-host.ts',
-        'src/ui/setup-guest.ts',
-        'src/ui/setup-shared.ts',
-        'src/ui/player-controls.ts',
-        'src/ui/visualizer.ts',
-        'src/ui/playlist-view.ts',
-        'src/ui/chat.ts',
-        'src/ui/chat-render.ts',
-        'src/ui/connect.ts',
+        // Small DOM modules are coupled to browser rendering and interaction timing.
         'src/ui/copy-email.ts',
-        'src/ui/custom-scrollbar.ts',
-        'src/ui/dialog.ts',
-        'src/ui/dom.ts',
         'src/ui/large-room-warnings.ts',
         'src/ui/range-drag.ts',
-        'src/ui/seekbar.ts',
-        'src/ui/settings.ts',
-        'src/ui/tabs.ts',
         'src/ui/theme-chrome.ts',
         // Test-only / dev infrastructure.
         'src/core/session-scope.ts',
@@ -121,6 +77,58 @@ export default defineConfig({
         functions: 85,
         branches: 71,
         statements: 78,
+        // The largest modules of the rooms, the players and the chat keep
+        // floors of their own, so a good average cannot hide them. They sit
+        // about two points below a Node 24 run of 2026-12-26 with only the
+        // test files that load them directly; the whole suite can only add.
+        'src/player/playlist.ts': {
+          statements: 80,
+          branches: 73,
+          functions: 84,
+          lines: 83,
+        },
+        'src/youtube/player.ts': {
+          statements: 86,
+          branches: 79,
+          functions: 90,
+          lines: 89,
+        },
+        'src/youtube/iframe.ts': {
+          statements: 86,
+          branches: 82,
+          functions: 94,
+          lines: 88,
+        },
+        'src/ui/chat.ts': {
+          statements: 88,
+          branches: 80,
+          functions: 90,
+          lines: 91,
+        },
+        'src/youtube/sync.ts': {
+          statements: 86,
+          branches: 82,
+          functions: 94,
+          lines: 88,
+        },
+        'src/network/host.ts': {
+          statements: 82,
+          branches: 78,
+          functions: 88,
+          lines: 87,
+        },
+        'src/network/guest.ts': {
+          statements: 79,
+          branches: 71,
+          functions: 88,
+          lines: 85,
+        },
+        'src/ui/connect.ts': {
+          statements: 85,
+          branches: 79,
+          functions: 84,
+          lines: 89,
+        },
       },
     },
   },

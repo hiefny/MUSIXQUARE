@@ -243,6 +243,7 @@ const vi: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Cần quyền điều khiển phát',
   'player.media_management_required_tip': 'Cần quyền quản lý nội dung',
   'player.not_ready_tip': 'Chưa sẵn sàng',
+  'player.track_unplayable_tip': 'Không thể phát mục này',
   'player.volume_locked_tip': 'Tắt đồng bộ cài đặt để chỉ đổi thiết bị này',
   'player.playback_control_checking_tip': 'Đang kiểm tra quyền điều khiển phát',
   'player.media_management_checking_tip': 'Đang kiểm tra quyền quản lý nội dung',
@@ -352,6 +353,7 @@ const vi: Record<I18nKey, string> = {
   'connect.room_password_invalid': 'Nhập 8 chữ số',
   'connect.room_password_disabled': 'Người tham gia không cần mật khẩu phòng nữa',
   'connect.room_password_apply_pending': 'Mật khẩu mới sẽ có hiệu lực khi kết nối được khôi phục',
+  'connect.change_not_saved': 'Cài đặt phòng đã thay đổi nên chưa lưu gì',
   'connect.pin_enabled_removed_message':
     'Chủ phòng đã đặt mật khẩu phòng. Nhập mật khẩu để tham gia lại.',
   'connect.pin_changed_removed_message':
@@ -412,6 +414,7 @@ const vi: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Bắt đầu ngay và cùng phát nội dung!',
   'demo.track_list_label': 'Danh sách mục demo',
   'demo.host_only_exit': 'Chỉ chủ phòng mới có thể nhấn nút này',
+  'demo.host_only_tip': 'Chỉ dành cho chủ phòng',
   'demo.host_ended': 'Chủ phòng đã kết thúc phần trải nghiệm',
   'demo.external_playback_stopped':
     'Phần trải nghiệm đã dừng phát YouTube hoặc âm thanh hệ thống hiện tại',
@@ -500,6 +503,7 @@ const vi: Record<I18nKey, string> = {
     'Phòng này đã có tối đa 100 thiết bị kết nối, bao gồm cả thiết bị của chủ phòng.',
   'network.op_granted': 'Đã cấp quyền quản trị',
   'network.op_revoked': 'Đã thu hồi quyền quản trị',
+  'network.op_ended_by_login': '{{name}} đã đăng nhập và không còn quyền quản trị',
 
   // Transfer
   'transfer.demo_loading': 'Đang tải mục demo từ máy chủ...',
@@ -509,38 +513,39 @@ const vi: Record<I18nKey, string> = {
   'transfer.file_requesting': 'Đang yêu cầu tệp...',
   'transfer.file_sending': 'Đang gửi tệp...',
   'transfer.file_wait': 'Đang chờ tệp...\nVui lòng đợi',
-  'transfer.preload_done': 'Dùng tệp đã tải trước!',
-  'transfer.preload_waiting': 'Đang chờ tải trước hoàn tất...',
   'share.remote.uploading': 'Đang tải tệp lên...',
   'share.remote.upload_ready': 'Chia sẻ từ xa đã sẵn sàng',
   'share.remote.waiting': 'Đang chờ tệp từ xa...',
   'share.remote.downloading': 'Đang tải xuống tệp từ xa...',
   'share.remote.upload_failed': 'Chia sẻ tệp từ xa thất bại: {{msg}}',
   'share.remote.retry_message': 'Người tham gia từ xa không nghe được bản nhạc này. Thử lại?',
-  'share.remote.download_failed': 'Tải tệp từ xa thất bại: {{msg}}',
   'share.remote.timeout': 'Đã hết thời gian chờ chia sẻ tệp từ xa',
   'share.remote.too_large': 'Tệp quá lớn (tối đa 200 MB)',
   'share.remote.network_error': 'Lỗi mạng khi chia sẻ từ xa',
+  'share.remote.download_network_error': 'Lỗi mạng khi tải tệp xuống\nVào lại phòng để thử lại',
   'share.remote.rate_limited': 'Quá nhiều lượt tải lên từ xa\nVui lòng thử lại sau',
-  'share.remote.quota_reached': 'Đã đạt giới hạn dung lượng lưu trữ cho chia sẻ từ xa',
-  'share.remote.auth_failed': 'Ủy quyền chia sẻ từ xa thất bại\nKiểm tra cài đặt Worker',
-  'share.remote.expired': 'Liên kết tệp từ xa đã hết hạn\nVui lòng chia sẻ lại',
+  'share.remote.upload_limited': 'Đã đạt giới hạn tải tệp lên\nHãy chờ tối đa một giờ rồi thử lại',
+  'share.remote.quota_reached':
+    'Đã đạt giới hạn dung lượng lưu trữ cho chia sẻ từ xa\nHãy chờ tối đa một giờ rồi thử lại',
+  'share.remote.expired': 'Liên kết tệp từ xa đã hết hạn\nVào lại phòng để thử lại',
   'share.remote.unavailable': 'Chia sẻ từ xa thất bại\nVui lòng thử lại sau',
-  'transfer.preload_fail': 'Không thể phát tệp đã tải trước; đang tải lại',
+  'transfer.preload_fail': 'Không thể tải mục\nTruyền tệp sẽ thử lại',
   'transfer.download_finishing': 'Đang hoàn tất tải xuống...',
   'transfer.preparing_next': 'Đang chuẩn bị mục tiếp theo...',
   'transfer.preparation_delayed':
-    'Quá trình chuẩn bị đang chậm...\nĐang yêu cầu chủ phòng khôi phục',
+    'Quá trình chuẩn bị đang chậm...\nĐang yêu cầu chủ phòng gửi lại tệp',
   'transfer.receiving': 'Đang nhận...',
-  'transfer.check_conn_type': 'Đang kiểm tra loại kết nối...',
+  'transfer.check_conn_type': 'Đang kiểm tra kết nối...',
   'transfer.preload_pending': 'Đang chờ tải trước: {{name}}',
-  'transfer.waiting_recovery': 'Đang chờ khôi phục: {{name}}',
   'transfer.preparing_name': 'Đang chuẩn bị: {{name}}',
-  'transfer.recovery_failed': 'Khôi phục tệp thất bại\nVui lòng thử lại',
+  'transfer.recovery_failed': 'Không thể tải tệp xuống\nVào lại phòng để thử lại',
+  'transfer.source_unreadable':
+    'Không thể đọc tệp để gửi cho người tham gia\nVui lòng thêm lại mục này',
 
   // System Audio Sharing
   'system_audio.button': 'Âm thanh hệ thống',
   'system_audio.button_preparing': 'Đang chuẩn bị chia sẻ...',
+  'system_audio.host_tab_only_tip': 'Chỉ từ thẻ đã mở phòng',
   'system_audio.sharing': 'Đang chia sẻ âm thanh hệ thống',
   'system_audio.receiving': 'Đang nhận âm thanh hệ thống',
   'system_audio.owner_active': '{{name}} đang chia sẻ âm thanh hệ thống',
@@ -560,6 +565,7 @@ const vi: Record<I18nKey, string> = {
   'system_audio.started':
     'Âm thanh hệ thống có thể có độ trễ nhẹ\nHãy giảm âm lượng máy tính này hết mức có thể',
   'system_audio.stopped': 'Chia sẻ âm thanh hệ thống đã kết thúc\nĐang tiếp tục danh sách phát',
+  'system_audio.ended': 'Chia sẻ âm thanh hệ thống đã kết thúc',
   'system_audio.host_channel_locked': 'Không thể đổi vai trò khi chia sẻ âm thanh hệ thống',
   'system_audio.effects_guest_only':
     'Đang chia sẻ âm thanh hệ thống\nHiệu ứng âm thanh chỉ áp dụng cho thiết bị của người tham gia',
@@ -570,6 +576,8 @@ const vi: Record<I18nKey, string> = {
   'system_audio.desktop_only_tip': 'Chỉ dùng được trên máy tính với trình duyệt dựa trên Chromium',
   'system_audio.receive_failed':
     'Không nhận được âm thanh hệ thống\nHãy nhờ chủ phòng bắt đầu chia sẻ lại',
+  'system_audio.listener_unreached':
+    'Một số thiết bị không nhận được âm thanh hệ thống\nHãy dừng chia sẻ rồi bắt đầu lại',
   'system_audio.remote_receive_limit':
     'Đã tự động dừng nhận âm thanh hệ thống sau 2 giờ\nVào lại phòng để tiếp tục nghe',
   'system_audio.device_limit':
@@ -577,6 +585,11 @@ const vi: Record<I18nKey, string> = {
   'system_audio.device_limit_stopped':
     'Đã dừng chia sẻ âm thanh hệ thống\nCó hơn {{count}} thiết bị đang kết nối',
   'system_audio.duration_limit_stopped': 'Chia sẻ âm thanh hệ thống tự động kết thúc\nsau 2 giờ',
+  'system_audio.duration_limit_soon': 'Chia sẻ âm thanh hệ thống sẽ tự động kết thúc\nsau 5 phút',
+  'system_audio.connection_lost_stopped':
+    'Mất kết nối nên chia sẻ âm thanh hệ thống đã kết thúc\nHãy chia sẻ lại để tiếp tục',
+  'system_audio.owner_only_stopped':
+    'Chia sẻ âm thanh hệ thống đã kết thúc\nChỉ chủ phòng mới có thể chia sẻ',
 
   // Toast
   'toast.screensaver_youtube': 'Không thể dùng trình bảo vệ màn hình khi đang phát YouTube',
@@ -588,7 +601,7 @@ const vi: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} đã rời phòng từ trước',
   'toast.administrator_already_revoked': 'Quyền quản trị đã được thu hồi từ trước',
   'toast.remote_decode_device_wait':
-    'Một thiết bị không thể giải mã mục này\nCác thiết bị khác vẫn tiếp tục phát',
+    'Một thiết bị không thể phát mục này\nCác thiết bị khác vẫn tiếp tục phát',
   'toast.added_tracks': 'Đã thêm {{count}} mục',
   'toast.deleted_tracks': 'Đã xóa {{count}} mục',
   'toast.copied_tracks': 'Đã sao chép {{count}} mục',
@@ -644,15 +657,20 @@ const vi: Record<I18nKey, string> = {
   'toast.cant_select_file': 'Không thể chọn tệp',
   'toast.unsupported_files_excluded': 'Đã bỏ qua {{count}} tệp không được hỗ trợ',
   'toast.no_supported_audio_files': 'Không có tệp âm thanh được hỗ trợ để thêm',
-  'toast.sync_reset': 'Đã đặt lại độ lệch đồng bộ',
+  'toast.folders_not_added': 'Không thể thêm thư mục\nHãy chọn các tệp trong thư mục',
+  'toast.sync_reset': 'Đã đặt lại đồng bộ thủ công về 0',
   'toast.stop_sent': 'Đã gửi yêu cầu dừng',
   'toast.hprecision_sync': 'Đang chuẩn bị âm thanh...',
   'toast.file_ready': 'Tệp của bạn đã sẵn sàng!\nNhấn Phát',
   'toast.file_ready_too_large_for_some':
     'Tệp của bạn đã sẵn sàng!\nMột số người tham gia không thể nhận vì tệp lớn hơn 200 MB',
+  'toast.many_local_participants':
+    'Có hơn 8 thiết bị của người tham gia trên cùng một mạng\nTừ tệp tiếp theo, tệp có thể đến với họ chậm hơn',
   'toast.sync_not_in_system_audio': 'Không thể dùng đồng bộ trong chế độ chia sẻ âm thanh hệ thống',
   'toast.sync_not_ready': 'Chưa sẵn sàng\nHãy thử lại sau',
   'toast.sync_no_media': 'Không có nội dung để đồng bộ\nHãy chọn nội dung để phát trước',
+  'toast.track_unplayable_here':
+    'Thiết bị này không thể phát mục hiện tại\nVào lại phòng để thử lại',
   'toast.host_ad': 'Có vẻ chủ phòng đang xem quảng cáo',
   'toast.yt_sync_start': 'Đang đồng bộ...',
   'toast.yt_rendezvous_start': 'Đang căn theo chủ phòng...',
@@ -665,14 +683,16 @@ const vi: Record<I18nKey, string> = {
   'toast.playlist_ended': 'Nội dung cuối cùng đã kết thúc',
   'toast.connection_closing': 'Mất kết nối, cài đặt chưa được đồng bộ',
   'toast.host_changed_setting': 'Âm lượng hoặc hiệu ứng âm thanh của phòng đã thay đổi',
-  'toast.session_mismatch': 'Phiên không khớp\nTruyền tệp sẽ thử lại',
+  'toast.session_mismatch': 'Truyền tệp sẽ thử lại',
 
   // Error
   'error.https_required': 'Yêu cầu HTTPS: chỉ hoạt động trên kết nối an toàn',
   'error.browser_update': 'Vui lòng cập nhật trình duyệt lên phiên bản mới.',
   'error.load_failed': 'Tải thất bại: {{msg}}',
-  'error.audio_decode_fail': 'Giải mã âm thanh thất bại!',
-  'error.audio_memory': 'Đang tải âm thanh vào bộ nhớ...',
+  'error.track_unplayable': 'Không thể phát mục này',
+  'error.long_file_format':
+    'Thiết bị này không thể phát tệp dài ở định dạng này\nCó thể phát tệp MP3, FLAC, WAV và AAC',
+  'error.audio_decode_fail': 'Không phát được mục',
   'error.all_tracks_failed': 'Không có mục nào có thể phát trong danh sách phát',
   'error.audio_engine_prepare': 'Không thể chuẩn bị bộ xử lý âm thanh',
   'error.session_create_fail': 'Không thể tạo phòng',
@@ -707,11 +727,12 @@ const vi: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Chia sẻ tệp trong phòng lớn',
   'dialog.large_room_file.message':
-    'Có hơn 8 thiết bị của người tham gia trên cùng một mạng, nên tệp được gửi qua một máy chủ trên Internet. Việc này có thể lâu hơn và không thể gửi tệp trên 200 MB.\n\nTiếp tục?',
+    'Có hơn 8 thiết bị của người tham gia trên cùng một mạng, nên tệp được gửi qua một máy chủ trên Internet. Việc này có thể lâu hơn.\n\nTiếp tục?',
   'dialog.continue': 'Tiếp tục',
   'dialog.file_drop.title': 'Thêm tệp trên thiết bị',
   'dialog.file_drop.message': 'Thêm {{count}} tệp?',
   'dialog.file_drop.unsupported_notice': '{{count}} tệp không được hỗ trợ sẽ không được thêm.',
+  'dialog.file_drop.folder_notice': 'Thư mục sẽ không được thêm.',
   'dialog.return_home_title': 'Rời phòng',
   'dialog.return_home_msg': 'Quay lại màn hình bắt đầu?',
   'dialog.return_home_detail': 'Bạn sẽ ngắt kết nối khỏi phòng hiện tại.',
@@ -755,6 +776,9 @@ const vi: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'Cần làm mới',
   'dialog.feature_refresh_msg':
     'MUSIXQUARE đã được cập nhật.\nLàm mới để tiếp tục sử dụng bình thường.',
+  'dialog.feature_refresh_offline_msg': 'Có vấn đề mạng.\nVui lòng kiểm tra kết nối internet.',
+  'dialog.feature_refresh_room_host_note': 'Nếu làm mới, bạn cần mở lại phòng.',
+  'dialog.feature_refresh_room_guest_note': 'Nếu làm mới, bạn cần tham gia lại phòng.',
   'dialog.reconnect_ask': 'Bạn muốn kết nối lại?',
   'dialog.host_lost_msg': 'Chủ phòng đã rời phòng hoặc kết nối internet bị ngắt.',
   'dialog.last_message_unconfirmed': 'Tin nhắn cuối của bạn có thể chưa được gửi đến',
@@ -800,27 +824,29 @@ const vi: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'Liên kết này được gắn với một tài khoản MUSIXQUARE đã có biệt danh. Hãy chọn tài khoản Google được chỉ định cho liên kết này.',
   'pro.claim_choose_account_button': 'Tài khoản khác',
-  'pro.claim_account_conflict_title': 'Tài khoản này không thể sử dụng phòng',
-  'pro.claim_account_conflict_message':
-    'Phòng này được liên kết với tài khoản khác. Nếu cần thay đổi, hãy yêu cầu quản trị viên chuyển quyền sở hữu.',
   'pro.claim_account_capacity_title': 'Tài khoản này không thể liên kết thêm phòng',
   'pro.claim_account_capacity_message':
-    'Tài khoản này đã đạt giới hạn phòng PRO được kết nối. Hãy gỡ một phòng khỏi tài khoản này rồi yêu cầu liên kết mới.',
+    'Mỗi tài khoản chỉ kết nối được một phòng PRO. Hãy mở lại liên kết này bằng một tài khoản khác chưa có phòng PRO.',
+  'pro.claim_account_capacity_contact_message':
+    'Mỗi tài khoản chỉ kết nối được một phòng PRO. Nếu cần trợ giúp, hãy liên hệ contact@musixquare.com.',
   'pro.claim_failed_title': 'Không thể hoàn tất yêu cầu',
   'pro.claim_failed_message':
-    'Để đảm bảo an toàn, liên kết này không được thử lại. Hãy yêu cầu quản trị viên phòng cấp liên kết mới.',
+    'Để đảm bảo an toàn, liên kết này không được thử lại. Nếu cần liên kết mới, hãy liên hệ contact@musixquare.com.',
   'pro.new_link_message':
-    'Liên kết đã hết hạn hoặc đã được sử dụng. Nếu cần, hãy yêu cầu quản trị viên cấp liên kết mới.',
+    'Liên kết đã hết hạn hoặc đã được sử dụng. Nếu cần liên kết mới, hãy liên hệ contact@musixquare.com.',
   'pro.not_ready_title': 'Phòng PRO này chưa sẵn sàng',
   'pro.not_ready_message': 'Chủ phòng cần kích hoạt phòng trước.',
   'pro.suspended_title': 'Phòng PRO này hiện không khả dụng',
-  'pro.suspended_message': 'Hãy liên hệ với chủ phòng.',
+  'pro.suspended_message':
+    'Hãy liên hệ với chủ phòng. Nếu bạn là chủ phòng, hãy liên hệ contact@musixquare.com.',
   'pro.loading': 'Đang tải phòng PRO...',
   'pro.reconnecting': 'Đang kết nối lại...',
   'pro.connecting_server': 'Đang kết nối với máy chủ...',
   'pro.pin_title': 'Nhập mật khẩu phòng',
   'pro.pin_message': 'Nhập mật khẩu 8 chữ số của phòng PRO này.',
   'pro.pin_retry_message': 'Mật khẩu không đúng',
+  'pro.pin_owner_login': 'Đăng nhập với tư cách chủ phòng',
+  'pro.pin_owner_login_other_account': 'Tài khoản này không thể vào phòng nếu không có mật khẩu',
   'pro.pin_change_title': 'Đổi mật khẩu phòng',
   'pro.pin_change_message': 'Đặt mật khẩu mới gồm 8 chữ số.',
   'pro.pin_changed': 'Đã đổi mật khẩu phòng',
@@ -832,19 +858,25 @@ const vi: Record<I18nKey, string> = {
     'Chỉ những thiết bị vào lại hoặc tham gia lần đầu mới cần nhập mật khẩu.',
   'pro.pin_members_reenter': 'Mọi người vào lại',
   'pro.pin_members_reenter_detail':
-    'Mọi người đều phải vào lại. Nên chọn cách này để mời tất cả người lạ ra khỏi phòng cùng lúc.',
+    'Mọi người đều phải vào lại, kể cả các thiết bị khác của bạn. Nên chọn cách này để mời tất cả người lạ ra khỏi phòng cùng lúc.',
   'pro.pin_enabled_removed_title': 'Phòng đã được đặt mật khẩu',
   'pro.pin_enabled_removed_message':
     'Chủ phòng đã đặt mật khẩu cho phòng này. Nhập mật khẩu để vào lại phòng.',
   'pro.pin_changed_removed_title': 'Mật khẩu phòng đã thay đổi',
   'pro.pin_changed_removed_message':
     'Chủ phòng đã đổi mật khẩu phòng. Nhập mật khẩu mới để vào lại phòng.',
+  'pro.pin_owner_removed_message':
+    'Mật khẩu mới của phòng đã được đặt trên một thiết bị khác của bạn nên thiết bị này cũng đã rời phòng. Là chủ phòng, bạn có thể vào lại mà không cần mật khẩu.',
   'pro.removed_title': 'Bạn đã bị mời ra khỏi phòng',
   'pro.removed_message': 'Chủ phòng hoặc quản trị viên đã mời bạn ra khỏi phòng này.',
   'pro.device_removed_message':
     'Một thiết bị khác đang đăng nhập bằng tài khoản của bạn đã ngắt kết nối thiết bị này khỏi phòng.',
   'pro.owner_only': 'Chỉ chủ phòng mới có thể thực hiện',
+  'pro.transfer_done_title': 'Bạn hiện là chủ phòng này',
+  'pro.transfer_done_message':
+    'Mật khẩu phòng đang tắt nên bất kỳ ai có mã mời đều có thể vào phòng. Nếu cần, hãy đặt mật khẩu phòng trong thẻ Kết nối.',
   'pro.connect_failed': 'Không thể kết nối với phòng PRO',
+  'pro.maintenance_notice': 'Dịch vụ đang được bảo trì',
   'pro.track_load_failed': 'Không thể tải mục',
   'pro.room_full': 'Phòng PRO này đã đầy',
   'pro.room_full_detail':
@@ -852,25 +884,27 @@ const vi: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Có quá nhiều lượt thử tham gia\nHãy thử lại sau {{count}} phút',
   'pro.join_rate_limited_later': 'Có quá nhiều lượt thử tham gia\nHãy thử lại sau một lát',
   'pro.active_tab_title': 'Kết nối trước vẫn còn',
-  'pro.active_tab_message': 'Tiếp tục tại đây sẽ ngắt kết nối trước đó.',
+  'pro.active_tab_message':
+    'Tiếp tục tại đây sẽ ngắt kết nối trước đó. Các mục đang tải lên và chia sẻ âm thanh hệ thống ở đó cũng sẽ kết thúc.',
   'pro.active_tab_replaced': 'Phòng PRO này đã được mở trong thẻ khác',
   'pro.use_this_tab': 'Tiếp tục ở đây',
   'pro.upload.retry_unavailable': 'Không thể hoàn tất tải lên nữa. Vui lòng chọn lại tệp.',
   'pro.upload.failed_retryable': 'Không thể hoàn tất tải lên. Vui lòng thử lại.',
+  'pro.upload.maintenance': 'Dịch vụ đang được bảo trì. Hãy thử lại sau một lát.',
   'pro.upload.empty_file': 'Không thể tải lên tệp trống.',
   'pro.upload.file_too_large': 'Vượt quá giới hạn 200 MB cho mỗi tệp.',
   'pro.upload.quota_exceeded':
-    'Phòng PRO này không đủ dung lượng. Hãy xóa bớt vài mục rồi chọn lại tệp.',
-  'pro.upload.playlist_full': 'Danh sách phát đã đầy. Hãy xóa bớt vài mục rồi chọn lại tệp.',
-  'pro.upload.room_capacity': 'Phòng PRO này không thể chứa thêm mục nào.',
+    'Phòng PRO này không đủ dung lượng. Hãy xóa bớt vài mục rồi thử lại.',
+  'pro.upload.playlist_full': 'Danh sách phát đã đầy. Hãy xóa bớt vài mục rồi thử lại.',
+  'pro.upload.room_capacity':
+    'Phòng PRO này không thể chứa thêm mục nào. Hãy xóa bớt vài mục rồi thử lại.',
   'pro.upload.room_state_limit':
-    'Phòng PRO này hiện không thể nhận thêm thay đổi. Vui lòng chọn lại tệp sau một lát.',
+    'Phòng PRO này hiện không thể nhận thêm thay đổi. Vui lòng thử lại sau một lát.',
   'pro.upload.pending_limit':
     'Phòng PRO này có quá nhiều lượt tải lên chưa hoàn tất. Vui lòng thử lại sau một lát.',
   'pro.upload.playlist_switched':
     'Một danh sách phát khác đã được kích hoạt trước khi mục được thêm. Vui lòng chọn lại tệp.',
   'pro.upload.permission_required': 'Cần quyền quản lý nội dung.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Đang hoàn tất tải lên {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Đang tải các mục lên {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Không thể tải lên một số mục',
@@ -936,10 +970,9 @@ const vi: Record<I18nKey, string> = {
   'chat.bot_added_tracks': 'BOT đã thêm {{count}} mục',
   'chat.bot_added_and_playing': 'BOT đã thêm {{count}} mục và bắt đầu phát',
   'chat.bot_rate_limited': 'Đã đạt giới hạn yêu cầu BOT. Hãy thử lại sau {{duration}}',
-  'chat.decode_skip_system_message':
-    'Đang bỏ qua mục này vì một số thiết bị không hỗ trợ định dạng.',
+  'chat.decode_skip_system_message': 'Không thể phát mục này, chuyển sang mục tiếp theo.',
   'chat.large_track_playback_system_message':
-    'Mục này có dung lượng rất lớn nên có thể xảy ra độ trễ khi sử dụng.',
+    'Mục này rất lớn nên có thể xảy ra độ trễ khi sử dụng.',
   'chat.large_local_track_system_message':
     'Mục này có dung lượng rất lớn và có thể không phát được trên một số thiết bị.',
   'chat.device_track_unavailable_system_message': 'Thiết bị này không thể phát mục hiện tại.',
@@ -948,9 +981,9 @@ const vi: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'Chia sẻ âm thanh hệ thống đã kết thúc. Hãy tăng lại âm lượng của máy tính vừa chia sẻ để máy tiếp tục làm loa.',
   'chat.remote_upload_limited_system_message':
-    'Đã đạt giới hạn tải tệp lên\nNgười tham gia từ xa nên thử lại sau',
+    'Đã đạt giới hạn tải tệp lên\nNgười tham gia từ xa có thể nghe sau khi chủ phòng chờ tối đa một giờ rồi thử lại',
   'chat.remote_storage_quota_system_message':
-    'Đã đạt giới hạn chia sẻ từ xa.\nBạn vẫn có thể chia sẻ tệp cục bộ.',
+    'Đã đạt giới hạn chia sẻ từ xa.\nNgười tham gia từ xa có thể nghe sau khi chủ phòng chờ tối đa một giờ rồi thử lại.',
   'chat.remote_upload_failed_system_message':
     'Không thể tải tệp từ xa lên\nNgười tham gia từ xa có thể nghe sau khi chủ phòng phát lại',
   'chat.remote_file_too_large_system_message': 'Tệp này lớn hơn 200 MB nên không thể nhận',
@@ -970,6 +1003,8 @@ const vi: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Tin riêng tới {{name}}',
   'chat.cmd_target_not_found': 'Không tìm thấy người tham gia: {{target}}',
   'chat.cmd_no_permission': 'Bạn không có quyền',
+  'chat.not_applied': 'Nội dung bạn vừa gửi chưa đến được phòng\nVui lòng thử lại sau',
+  'chat.whisper_not_delivered': 'Người kia đã ngắt kết nối nên tin riêng chưa được gửi tới',
   'chat.cmd_self_refused': 'Bạn không thể dùng lệnh này với chính mình',
   'chat.cmd_kick_protected': 'Không thể mời chủ phòng và quản trị viên ra',
   'chat.cmd_kick_protected_pro': 'Không thể mời chủ phòng và quản trị viên ra',
@@ -1018,8 +1053,8 @@ const vi: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'Mời người tham gia ra khỏi phòng',
   'chat.cmd_d_op': 'Cấp quyền quản trị',
   'chat.cmd_d_deop': 'Thu hồi quyền quản trị',
-  'chat.cmd_d_mute': 'Hạn chế trò chuyện trên thiết bị',
-  'chat.cmd_d_unmute': 'Khôi phục quyền trò chuyện trên thiết bị',
+  'chat.cmd_d_mute': 'Hạn chế trò chuyện của người tham gia',
+  'chat.cmd_d_unmute': 'Khôi phục quyền trò chuyện của người tham gia',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Thông tin gỡ lỗi hệ thống',
   'chat.debug_copied':

@@ -1,3 +1,4 @@
+import { getState, setState } from '../core/state.ts';
 import { getRoomContext } from '../rooms/authority.ts';
 import {
   publishSignalingExhausted,
@@ -34,10 +35,22 @@ export function restartProRoomTransportRecovery(): boolean {
   return true;
 }
 
-/** Re-arm the one-shot after the authenticated server channel is live. */
+/** Publish whether the latest presence request met service maintenance. */
+export function publishProRoomMaintenance(active: boolean): void {
+  if (getState('network.proRoomMaintenance') !== active) {
+    setState('network.proRoomMaintenance', active);
+  }
+}
+
+/**
+ * Re-arm the one-shot after the authenticated server channel is live. The
+ * connection comes first, so the header notice and the failure window leave
+ * with the words they show.
+ */
 export function markProRoomTransportRecovered(): void {
   recoveryRequested = false;
   publishSignalingRecovered();
+  publishProRoomMaintenance(false);
 }
 
 /**
@@ -54,4 +67,5 @@ export function markProRoomTransportExhausted(): void {
 export function resetProRoomTransportRecovery(): void {
   recoveryRequested = false;
   resetSignalingHealth();
+  publishProRoomMaintenance(false);
 }

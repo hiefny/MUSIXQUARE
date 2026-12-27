@@ -671,7 +671,8 @@ describe('boot splash', () => {
     expect(runtimeSource).toMatch(/root\.setAttribute\('data-boot-splash-runtime', 'true'\);/u);
     expect(runtimeSource).not.toMatch(/setAttribute\('data-wordmark-runtime-ready'/u);
     // Last resort when nothing after the page file arrives: step aside 5 s
-    // after the 15 s boot-failure fallbacks, on the same variable.
+    // after the 15 s boot-failure fallbacks, on the same variable, which
+    // fouc-cleanup.js raises to its own last limit.
     expect(declaration(SPLASH_CSS, '      .boot-splash {', 'animation').replace(/\s+/gu, ' ')).toBe(
       'boot-splash-fail-open 0s linear calc(var(--setup-boot-failure-delay, 15s) + 5s) forwards',
     );
@@ -680,7 +681,7 @@ describe('boot splash', () => {
     );
     expect(STYLE).toMatch(/var\(--setup-boot-failure-delay, 15s\)/u);
     expect(readFileSync('browser/classic-runtime/fouc-cleanup.ts', 'utf8')).toMatch(
-      /setTimeout\(failOpenSetupBootGuard, 15_000\)/u,
+      /BOOT_STALL_LIMIT_MS = 15_000;[\s\S]*setTimeout\(failOpenHungBoot, BOOT_STALL_LIMIT_MS\)/u,
     );
     // The mark only shows when the load outlasts 0.3 s.
     expect(declaration(SPLASH_CSS, '      .boot-splash-mark {', 'animation')).toBe(

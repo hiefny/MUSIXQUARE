@@ -18,8 +18,9 @@ import {
   isFilePipelineBusyForPlay,
   seekTo,
 } from '../player/transport.ts';
-import { getPlaybackModeActivitySnapshot } from '../player/ownership.ts';
+import { getPlaybackModeActivitySnapshot, isPlaybackStandingFile } from '../player/ownership.ts';
 import { getCurrentAudioBuffer } from '../player/_state.ts';
+import { getPendingOperatorSeek } from '../player/operator-seek.ts';
 import { getCurrentQueueItemId } from '../player/queue-model.ts';
 import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
 import {
@@ -119,6 +120,38 @@ function getSeekUnavailableTip(reason: SeekUnavailableReason): string {
 
 const UNAVAILABLE_TIME_TEXT = '-:--';
 
+// The row whose length the total shows, null while the total is unknown.
+let _totalQueueItemId: QueueItemId | null = null;
+
+function renderTotalLength(max: string, text: string): void {
+  const slider = document.getElementById('seek-slider') as HTMLInputElement | null;
+  const total = document.getElementById('time-dur');
+  if (slider && slider.max !== max) setSeekSliderMax(slider, max);
+  if (total) setTextInPlace(total, text);
+}
+
+/** While a file loads, do not show the length of the track before it. */
+function dropForeignTotalLength(): void {
+  const queueItemId = getCurrentQueueItemId();
+  if (
+    getPlaybackModeActivitySnapshot().mode !== 'file' ||
+    queueItemId === null ||
+    queueItemId === _totalQueueItemId
+  ) {
+    return;
+  }
+  const length =
+    getState('files.current')?.queueItemId === queueItemId ? getCurrentTrackLength() : 0;
+  if (length > 0) {
+    _totalQueueItemId = queueItemId;
+    renderTotalLength(String(length), fmtTime(length));
+    return;
+  }
+  if (_totalQueueItemId === null) return;
+  _totalQueueItemId = null;
+  renderTotalLength('0', UNAVAILABLE_TIME_TEXT);
+}
+
 /**
  * What the running live on the bar can play now, or null for anything else. Its
  * bar runs from how far back it rewinds to the present, and the place of the
@@ -152,6 +185,7 @@ function showLiveButton(shown: boolean): void {
 function leaveLiveTimeline(): void {
   if (!_live) return;
   _live = null;
+  _totalQueueItemId = null;
   showLiveButton(false);
   const slider = document.getElementById('seek-slider') as HTMLInputElement | null;
   const total = document.getElementById('time-dur');
@@ -207,6 +241,7 @@ function renderUnavailableTimeline(
   }
   if (current) setTextInPlace(current, UNAVAILABLE_TIME_TEXT);
   if (total) setTextInPlace(total, UNAVAILABLE_TIME_TEXT);
+  _totalQueueItemId = null;
 }
 
 function isSystemAudioMode(): boolean {
@@ -376,7 +411,8 @@ function commitSeek(slider: HTMLInputElement, seekTime: number): void {
     // PRO command admission emits its pending token synchronously. Release
     // the input draft only after that longer-lived projection can take over.
     const atHead = _live !== null && seekTime >= Number(slider.max);
-    seekTo(atHead ? getPresentToAskFor() : toPlayablePosition(seekTime));
+    const asked = seekTo(atHead ? getPresentToAskFor() : toPlayablePosition(seekTime));
+    if (!asked) renderCurrentTimeline(slider);
   } finally {
     finishSeekDraft(slider);
     endSeekGesture();
@@ -640,8 +676,8 @@ interface PendingSeekProjection {
 let _pendingProSeek: PendingSeekProjection | null = null;
 const SYSTEM_AUDIO_POLL_MS = 1000;
 
-function getPendingSeekProjection(): PendingSeekProjection | null {
-  return _pendingProSeek;
+function getPendingSeekProjection(): Pick<PendingSeekProjection, 'targetSeconds'> | null {
+  return _pendingProSeek ?? getPendingOperatorSeek();
 }
 
 function createPendingSeekProjection(
@@ -661,7 +697,7 @@ function clearPendingSeekProjections(): void {
 function keepOnlyCurrentQueueProjections(): PendingSeekProjection | null {
   const queueItemId = getCurrentQueueItemId();
   if (_pendingProSeek?.queueItemId !== queueItemId) _pendingProSeek = null;
-  return getPendingSeekProjection();
+  return _pendingProSeek;
 }
 
 function renderSeekPosition(positionSeconds: number): void {
@@ -807,6 +843,7 @@ function initSeekBarBusHandlers(): void {
   clearPendingSeekProjections();
   _proPlaybackTransitionLoading = false;
   leaveLiveTimeline();
+  _totalQueueItemId = null;
 
   const refreshAvailability = () => {
     const slider = document.getElementById('seek-slider') as HTMLInputElement | null;
@@ -862,15 +899,9 @@ function initSeekBarBusHandlers(): void {
   _busScope.on('ui:tab-changed', syncSeekLoopVisibility);
   _busScope.on('state:demo.active', syncSeekLoopVisibility);
 
-  const renderPausedFilePosition = (): void => {
-    const playback = getPlaybackModeActivitySnapshot();
-    if (
-      playback.mode !== 'file' ||
-      playback.activity !== 'paused' ||
-      getState('player.isSeeking') ||
-      _seekDraftActive
-    )
-      return;
+  // Also before the first Play: the position it starts from can move already.
+  const renderStandingFilePosition = (): void => {
+    if (!isPlaybackStandingFile() || getState('player.isSeeking') || _seekDraftActive) return;
     const projection = getPendingSeekProjection();
     const exactPosition = getTrackPosition();
     const pausedAt = getState('player.pausedAt');
@@ -880,7 +911,7 @@ function initSeekBarBusHandlers(): void {
     _rafAnchorTs = performance.now();
     renderSeekPosition(_rafAnchorTime);
   };
-  _busScope.on('state:player.pausedAt', renderPausedFilePosition);
+  _busScope.on('state:player.pausedAt', renderStandingFilePosition);
 
   _busScope.on('ui:duration-update', (duration) => {
     const timelineReason = getTimelineUnavailableReason();
@@ -889,15 +920,11 @@ function initSeekBarBusHandlers(): void {
       return;
     }
     leaveLiveTimeline();
-    const slider = document.getElementById('seek-slider') as HTMLInputElement | null;
-    const tTotal = document.getElementById('time-dur');
-    if (slider) {
-      setSeekSliderMax(slider, String(duration));
-    }
-    if (tTotal) setTextInPlace(tTotal, fmtTime(duration));
+    renderTotalLength(String(duration), fmtTime(duration));
+    _totalQueueItemId = getCurrentQueueItemId();
     // A late join may receive PAUSE before its buffer and duration. Restore
     // that same authoritative position after the zero-length rail expands.
-    renderPausedFilePosition();
+    renderStandingFilePosition();
   });
 
   _busScope.on('ui:seek-reset', (heldPositionSeconds = 0) => {
@@ -929,6 +956,7 @@ function initSeekBarBusHandlers(): void {
       slider.setAttribute('aria-valuetext', '0:00');
     }
     if (tc) setTextInPlace(tc, '0:00');
+    dropForeignTotalLength();
   });
 
   let _endedCheckCounter = 0;
@@ -992,7 +1020,7 @@ function initSeekBarBusHandlers(): void {
     // can let a quick resume reuse the pre-pause rAF timestamp.
     clearManagedTimer('time-update-loop');
     _stopSeekRaf();
-    renderPausedFilePosition();
+    renderStandingFilePosition();
   });
 
   _busScope.on('player:stop-all-media', () => {
@@ -1043,10 +1071,19 @@ function initSeekBarBusHandlers(): void {
     renderSeekPosition(position);
   });
 
+  _busScope.on('player:operator-seek-changed', () => {
+    const slider = document.getElementById('seek-slider') as HTMLInputElement | null;
+    // A new drag, or keys that have moved on, own the bar until they seek.
+    if (!slider || getState('player.isSeeking')) return;
+    renderCurrentTimeline(slider);
+    anchorSeekDraft(slider);
+  });
+
   _busScope.on('state:playlist.currentQueueItemId', (queueItemId) => {
     if (_pendingProSeek && _pendingProSeek.queueItemId !== queueItemId) {
       _pendingProSeek = null;
     }
+    dropForeignTotalLength();
   });
 
   // Mode-driven time display sync. The rAF system-audio unavailable branch is
@@ -1055,20 +1092,26 @@ function initSeekBarBusHandlers(): void {
   // here. The 'file' repaint is its required pair: after an explicit
   // stop-sharing restore (or a guest resume from an existing buffer) no
   // ui:duration-update re-fires, so without it the unavailable display would persist.
-  // ui:seek-reset deliberately stays duration-preserving (silent track-change
-  // path depends on it) — do not move this logic there.
+  // ui:seek-reset keeps the length of the same file (a restart publishes none
+  // again), so do not move this logic there.
   _busScope.on('state:playback.mode', (mode) => {
-    const slider = document.getElementById('seek-slider') as HTMLInputElement | null;
-    const tDur = document.getElementById('time-dur');
     if (mode === 'system-audio' || mode === null) {
       renderUnavailableTimeline(mode === 'system-audio' ? 'system-audio' : 'no-media');
     } else if (mode === 'file') {
       leaveLiveTimeline();
+      const queueItemId = getCurrentQueueItemId();
       const buf = getCurrentAudioBuffer();
-      if (buf && Number.isFinite(buf.duration) && buf.duration > 0) {
-        if (slider) setSeekSliderMax(slider, String(buf.duration));
-        if (tDur) setTextInPlace(tDur, fmtTime(buf.duration));
+      const loaded = getState('files.current');
+      if (
+        buf &&
+        Number.isFinite(buf.duration) &&
+        buf.duration > 0 &&
+        (!loaded || loaded.queueItemId === queueItemId)
+      ) {
+        renderTotalLength(String(buf.duration), fmtTime(buf.duration));
+        _totalQueueItemId = queueItemId;
       }
+      dropForeignTotalLength();
       const exactPosition = getTrackPosition();
       const pausedAt = getState('player.pausedAt');
       const positionSeconds = exactPosition > 0 || pausedAt <= 0 ? exactPosition : pausedAt;
@@ -1114,7 +1157,10 @@ function initSeekBarBusHandlers(): void {
       slider.setAttribute('aria-valuetext', currentFormatted);
     }
     if (tc && !projected) setTextInPlace(tc, currentFormatted);
-    if (tt && duration > 0) setTextInPlace(tt, totalFormatted);
+    if (duration > 0) {
+      if (tt) setTextInPlace(tt, totalFormatted);
+      _totalQueueItemId = getCurrentQueueItemId();
+    }
   });
 }
 

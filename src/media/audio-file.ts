@@ -6,6 +6,8 @@
  * decodeAudioData at load time.
  */
 
+import { isAudioOnlyWebm } from './webm-tracks.ts';
+
 const AUDIO_MIME_BY_EXTENSION: Readonly<Record<string, string>> = Object.freeze({
   mp3: 'audio/mpeg',
   wav: 'audio/wav',
@@ -75,6 +77,38 @@ function isAudioFileCandidate(file: Pick<File, 'name' | 'type'>): boolean {
   if (essence.startsWith('audio/')) return true;
   if (essence && !GENERIC_BINARY_MIME_ESSENCES.has(essence)) return false;
   return inferAudioMimeFromFilename(file.name) !== '';
+}
+
+function labelledAsAudio(file: File): File {
+  return new File([file], file.name, {
+    type: inferAudioMimeFromFilename(file.name),
+    lastModified: file.lastModified,
+  });
+}
+
+/**
+ * Browsers name the type of a chosen file from its extension alone: every
+ * .webm is video/webm, and Firefox calls every .ogg video/ogg. Give such a
+ * file its audio type, so that this device and the ones it reaches read the
+ * same label. A .webm with a video track keeps the video label. Only .webm
+ * files have to be read; everything else is answered at once.
+ */
+export function resolveContainerLabels(files: ArrayLike<File>): File[] | Promise<File[]> {
+  const resolved = Array.from(files, (file) =>
+    mimeEssence(file.type) === 'video/ogg' && inferAudioMimeFromFilename(file.name)
+      ? labelledAsAudio(file)
+      : file,
+  );
+  const isUnreadWebm = (file: File): boolean =>
+    mimeEssence(file.type) === 'video/webm' && inferAudioMimeFromFilename(file.name) !== '';
+  if (!resolved.some(isUnreadWebm)) return resolved;
+  return Promise.all(
+    resolved.map(async (file) =>
+      isUnreadWebm(file) && (await isAudioOnlyWebm(file).catch(() => false))
+        ? labelledAsAudio(file)
+        : file,
+    ),
+  );
 }
 
 export function partitionAudioFileCandidates(files: ArrayLike<File>): {

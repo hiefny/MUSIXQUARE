@@ -12,9 +12,12 @@ import {
 } from '../../../cloudflare/status-contract.ts';
 import { checkInlineNodeJavaScript } from '../../../scripts/check-authored-js-inventory.mts';
 import {
+  STATUS_MONITOR_CHECK_STEP,
   STATUS_MONITOR_CONNECTION_BUDGET_MS,
+  STATUS_MONITOR_OUTAGE_STEP,
   STATUS_MONITOR_REPORT_RETRY_DELAY_MS,
   STATUS_MONITOR_REQUEST_TIMEOUT_MS,
+  STATUS_MONITOR_SECOND_LOOK_DELAY_MS,
 } from '../../../scripts/lib/status-browser-monitor-lib.mts';
 
 const WORKFLOW_PATH = '.github/workflows/status-monitor.yml';
@@ -139,16 +142,18 @@ describe('status monitor workflow', () => {
       ['Setup Node.js', 3],
       ['Install dependencies with pinned npm', 4],
       ['Install Chromium', 3],
-      ['Run status browser checks', 4],
+      [STATUS_MONITOR_CHECK_STEP, 5],
     ]);
-    expect([...probe.matchAll(/^ {6}- name: /gmu)]).toHaveLength(5);
+    expect([...probe.matchAll(/^ {6}- name: /gmu)]).toHaveLength(6);
 
-    // The slowest run that still reports: the status read, both mints, the
+    // The slowest run that still reports: the status read, a second one after
+    // its pause because the first got no usable answer, both mints, the
     // website check, the whole connection budget, every report attempt with
     // its pauses, and one more mint for an expiring report token.
-    const runStepMs = 4 * 60_000;
+    const runStepMs = 5 * 60_000;
     const slowestReportingRunMs =
-      STATUS_MONITOR_REQUEST_TIMEOUT_MS * 3 +
+      STATUS_MONITOR_REQUEST_TIMEOUT_MS * 4 +
+      STATUS_MONITOR_SECOND_LOOK_DELAY_MS +
       STATUS_BROWSER_NAVIGATION_TIMEOUT_MS +
       STATUS_BROWSER_STEP_TIMEOUT_MS +
       STATUS_MONITOR_CONNECTION_BUDGET_MS +
@@ -166,6 +171,17 @@ describe('status monitor workflow', () => {
     expect(liveApp).toContain('signal: AbortSignal.timeout(LIVE_APP_REQUEST_TIMEOUT_MS)');
     expect(Number(liveAppTimeout?.[1]?.replaceAll('_', ''))).toBeLessThanOrEqual(
       STATUS_MONITOR_REQUEST_TIMEOUT_MS,
+    );
+  });
+
+  it('marks a run that found no answer in a step of its own, also when the checks step failed', () => {
+    expect(probe).toContain(
+      `\n      - name: ${STATUS_MONITOR_CHECK_STEP}\n        timeout-minutes: 5\n        id: checks\n`,
+    );
+    expect(probe).toContain('\n          GITHUB_TOKEN: ${{ github.token }}\n');
+    expect(probe).toContain(
+      `\n      - name: ${STATUS_MONITOR_OUTAGE_STEP}\n` +
+        "        if: always() && steps.checks.outputs.outage == 'true'\n",
     );
   });
 

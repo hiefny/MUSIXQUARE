@@ -866,23 +866,34 @@ describe('PRO natural completion with ordinary listeners and no active controlle
     expect(selecting.room.playback).toMatchObject({ state: 'playing', queueItemId: THIRD });
   });
 
-  it('settles a legacy YouTube playlist without a manifest as paused instead of looping alarms', async () => {
-    const legacy = youtubeItem(FIRST);
-    if (legacy.source.kind !== 'youtube') throw new Error('Invalid test fixture');
-    legacy.source.playlistId = 'PLabcdefghijklmnop';
-    const context = await fixture([legacy, fileItem(SECOND)]);
+  it('goes on after a YouTube playlist row without its video list and ends after the last one', async () => {
+    const rowWithoutList = (queueItemId: string) => {
+      const row = youtubeItem(queueItemId);
+      if (row.source.kind !== 'youtube') throw new Error('Invalid test fixture');
+      row.source.playlistId = 'PLabcdefghijklmnop';
+      return row;
+    };
+    const context = await fixture([rowWithoutList(FIRST), rowWithoutList(SECOND)]);
     await start(context);
     await leaveOwner(context);
     await reachEnd(context);
-    expect(context.room.playback).toMatchObject({
-      state: 'paused',
-      queueItemId: FIRST,
-      positionSeconds: 5,
+    expect(context.room.pendingPlaybackTransition?.target).toMatchObject({
+      state: 'playing',
+      queueItemId: SECOND,
+      positionSeconds: 0,
     });
+    expect(context.worker.naturalPlaybackEndAtMs()).toBeNull();
+    await finishPrepare(context);
+    expect(context.room.playback).toMatchObject({ state: 'playing', queueItemId: SECOND });
+
+    await reachEnd(context);
+    const ended = context.room.playback;
+    expect(ended).toMatchObject({ state: 'idle', queueItemId: null });
+    expect(context.room.pendingPlaybackTransition).toBeNull();
     expect(context.worker.naturalPlaybackEndAtMs()).toBeNull();
     await alarmAt(context, Date.now() + 10_000);
     expect(context.room.pendingPlaybackTransition).toBeNull();
-    expect(context.room.playback.state).toBe('paused');
+    expect(context.room.playback).toEqual(ended);
   });
 
   it('refreshes long-video metadata at expiry and refuses stale scheduling while refresh is pending', async () => {

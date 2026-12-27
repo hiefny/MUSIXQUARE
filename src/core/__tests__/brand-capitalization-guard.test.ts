@@ -40,6 +40,7 @@ describe('MUSIXQUARE brand-capitalization guard', () => {
     'const cache = "musixquare-static-v428"; // brand-capitalization: allow-technical',
     'const audience = "musixquare-remote-share-upload";',
     'const kind = "musixquare-approved-translations";',
+    "const storageKey = 'musixquare-contrast';",
     'X-Musixquare-Navigation-Source',
     'Musixquare-Version: 2',
     'MusixquareServiceControl',
@@ -68,6 +69,8 @@ describe('MUSIXQUARE brand-capitalization guard', () => {
     expect(isBrandCopySource('public/developers/openapi.yaml')).toBe(true);
     expect(isBrandCopySource('public/wordmark.svg')).toBe(true);
     expect(isBrandCopySource('scripts/release-tool.mts')).toBe(true);
+    expect(isBrandCopySource('browser/classic-runtime/status-page.ts')).toBe(true);
+    expect(isBrandCopySource('browser/auxiliary-runtime/screensaver.ts')).toBe(true);
   });
 
   it('does not reinterpret tests or the guard implementation as product copy', () => {

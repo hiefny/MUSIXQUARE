@@ -14,7 +14,12 @@ import {
 } from './helpers/context-factory.ts';
 import { connectHostAndGuest } from './helpers/setup-flow.ts';
 import { uploadFixture } from './helpers/file-upload.ts';
-import { readState, waitForPlaylistCount } from './helpers/wait.ts';
+import {
+  playlistTrackRows,
+  readState,
+  waitForFilePlaybackReady,
+  waitForPlaylistCount,
+} from './helpers/wait.ts';
 
 let pair: HostGuestPair;
 
@@ -34,11 +39,7 @@ test.describe('File Transfer', () => {
 
     await waitForPlaylistCount(pair.hostPage, 1);
 
-    const hostPlaylistCount = await pair.hostPage.evaluate(() => {
-      const list = document.getElementById('playlist-ui');
-      return list?.children.length ?? 0;
-    });
-    expect(hostPlaylistCount).toBeGreaterThanOrEqual(1);
+    await expect(playlistTrackRows(pair.hostPage)).toContainText(['test-01']);
   });
 
   test('guest receives file after host uploads', async () => {
@@ -50,11 +51,8 @@ test.describe('File Transfer', () => {
 
     await waitForPlaylistCount(pair.guestPage, 1, 20_000);
 
-    const guestPlaylistCount = await pair.guestPage.evaluate(() => {
-      const list = document.getElementById('playlist-ui');
-      return list?.children.length ?? 0;
-    });
-    expect(guestPlaylistCount).toBeGreaterThanOrEqual(1);
+    // The row only names the track. The file is there once it has decoded.
+    await waitForFilePlaybackReady(pair.guestPage, 20_000);
   });
 
   test('host uploads multiple files', async () => {

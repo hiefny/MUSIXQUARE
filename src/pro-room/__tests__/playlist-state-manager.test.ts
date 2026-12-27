@@ -7,6 +7,7 @@ import {
 } from '../api.ts';
 import {
   PRO_ROOM_MAX_ASSET_BYTES,
+  PRO_ROOM_MAX_PLAYLIST_BYTES,
   PRO_ROOM_MAX_PLAYLIST_ITEMS,
   PRO_ROOM_QUOTA_BYTES,
   type ProRoomPlaylistWireItem,
@@ -315,7 +316,7 @@ describe('PRO room playlist state manager', () => {
     });
     await vi.waitFor(() => expect(media.upload).toHaveBeenCalledOnce());
 
-    await manager.reorder([C, B, A], { baseRevision: 1 });
+    await manager.reorder(C, [C, B, A], { baseRevision: 1 });
     await manager.remove(B);
     await manager.addYouTube({ name: 'link', videoId: 'bbbbbbbbbbb' });
     expect(current().playlist.map((item) => item.queueItemId)).toEqual([C, A, D]);
@@ -346,7 +347,7 @@ describe('PRO room playlist state manager', () => {
     });
     const adding = manager.addLocalFile({ file: new File(['aaaa'], 'first.flac') });
     await vi.waitFor(() => expect(api.updateCompactSnapshot).toHaveBeenCalledOnce());
-    const reordering = manager.reorder([B, A], { baseRevision: 1 });
+    const reordering = manager.reorder(B, [B, A], { baseRevision: 1 });
     append.resolve();
     await Promise.all([adding, reordering]);
     expect(current().playlist.map((item) => item.queueItemId)).toEqual([B, A, C]);
@@ -793,6 +794,75 @@ describe('PRO room playlist state manager', () => {
     );
   });
 
+  it.each(['youtube', 'file'] as const)(
+    'starts an added %s row when nothing is selected in a list with tracks',
+    async (kind) => {
+      const initial = activeSnapshot({
+        playlistRevision: 1,
+        playlist: [youtube(A)],
+        playback: { ...activeSnapshot().playback, revision: 4 },
+      });
+      const { api } = updatingApi(initial);
+      const requestFirstAppendSelection = vi.fn(async () => undefined);
+      const manager = new ProRoomPlaylistStateManager({
+        code: ROOM_CODE,
+        api,
+        mediaTransfer: mediaTransfer(),
+        sink: vi.fn(),
+        requestFirstAppendSelection,
+        ...factories([B]),
+      });
+      await manager.acceptSnapshot(initial);
+
+      if (kind === 'youtube') await manager.addYouTube({ name: 'Added', videoId: 'bbbbbbbbbbb' });
+      else {
+        await manager.addLocalFiles([
+          { file: new File(['one'], 'one.flac', { type: 'audio/flac' }) },
+        ]);
+      }
+
+      expect(requestFirstAppendSelection).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          queueItemId: B,
+          basePlaybackRevision: 4,
+          youtubeVideoId: kind === 'youtube' ? 'bbbbbbbbbbb' : null,
+        }),
+        undefined,
+      );
+    },
+  );
+
+  it('only adds a row while a track is selected', async () => {
+    const initial = activeSnapshot({
+      playlistRevision: 1,
+      playlist: [youtube(A)],
+      currentQueueItemId: A,
+      playback: {
+        ...activeSnapshot().playback,
+        revision: 1,
+        state: 'paused',
+        queueItemId: A,
+        youtubeVideoId: 'dQw4w9WgXcQ',
+        youtubeSubIndex: 0,
+      },
+    });
+    const { api } = updatingApi(initial);
+    const requestFirstAppendSelection = vi.fn(async () => undefined);
+    const manager = new ProRoomPlaylistStateManager({
+      code: ROOM_CODE,
+      api,
+      mediaTransfer: mediaTransfer(),
+      sink: vi.fn(),
+      requestFirstAppendSelection,
+      ...factories([B]),
+    });
+    await manager.acceptSnapshot(initial);
+
+    await manager.addYouTube({ name: 'Added', videoId: 'bbbbbbbbbbb' });
+
+    expect(requestFirstAppendSelection).not.toHaveBeenCalled();
+  });
+
   it('keeps the accepted first R2 row when its follow-up selection fails', async () => {
     const initial = activeSnapshot();
     const { api } = updatingApi(initial);
@@ -969,7 +1039,7 @@ describe('PRO room playlist state manager', () => {
     expect(api.getSnapshot).toHaveBeenCalledOnce();
   });
 
-  it('appends uploaded files without forging selection and requests the first R2 row once', async () => {
+  it('appends uploaded files without forging selection and asks to start the first R2 row', async () => {
     const initial = activeSnapshot();
     const { api } = updatingApi(initial);
     const requestFirstAppendSelection = vi.fn(async () => undefined);
@@ -992,8 +1062,11 @@ describe('PRO room playlist state manager', () => {
     expect(accepted.playlist.map((item) => item.queueItemId)).toEqual([A, B]);
     expect(accepted.currentQueueItemId).toBeNull();
     expect(accepted.playback).toEqual(initial.playback);
-    expect(requestFirstAppendSelection).toHaveBeenCalledOnce();
-    expect(requestFirstAppendSelection).toHaveBeenCalledWith(
+    // The first request starts nothing here, so the room is silent for the second
+    // file too. In a room, the start under way drops the second request.
+    expect(requestFirstAppendSelection).toHaveBeenCalledTimes(2);
+    expect(requestFirstAppendSelection).toHaveBeenNthCalledWith(
+      1,
       expect.objectContaining({
         queueItemId: A,
         basePlaybackRevision: 0,
@@ -1060,7 +1133,7 @@ describe('PRO room playlist state manager', () => {
     expect(requestFirstAppendSelection).not.toHaveBeenCalled();
   });
 
-  it('does not request selection when another unselected first append wins the CAS race', async () => {
+  it('still asks to start its row when another unselected append wins the CAS race', async () => {
     const initial = activeSnapshot();
     const remote = activeSnapshot({
       revision: 2,
@@ -1102,7 +1175,12 @@ describe('PRO room playlist state manager', () => {
     expect(accepted.playlist.map((item) => item.queueItemId)).toEqual([A, B]);
     expect(accepted.currentQueueItemId).toBeNull();
     expect(accepted.playback).toEqual(remote.playback);
-    expect(requestFirstAppendSelection).not.toHaveBeenCalled();
+    // The other member may not be allowed to start a track. When both ask, the
+    // playback revision leaves the room with one start.
+    expect(requestFirstAppendSelection).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ queueItemId: B, basePlaybackRevision: 0 }),
+      undefined,
+    );
   });
 
   it('refreshes and rebases once on a CAS conflict with a fresh key for the changed body', async () => {
@@ -1632,7 +1710,7 @@ describe('PRO room playlist state manager', () => {
     });
     await manager.acceptSnapshot(initial);
 
-    await manager.reorder([B, A]);
+    await manager.reorder(B, [B, A]);
 
     const request = api.updateCompactSnapshot.mock.calls[0]![0];
     expect(request.playlistOrder).toEqual([B, A]);
@@ -1673,7 +1751,7 @@ describe('PRO room playlist state manager', () => {
     });
     await manager.acceptSnapshot(initial);
 
-    const accepted = await manager.reorder([B, A, C], { baseRevision: relayed.revision });
+    const accepted = await manager.reorder(B, [B, A, C], { baseRevision: relayed.revision });
 
     expect(api.getSnapshot).toHaveBeenCalledOnce();
     expect(api.updateCompactSnapshot).toHaveBeenCalledOnce();
@@ -1701,7 +1779,7 @@ describe('PRO room playlist state manager', () => {
     });
     await manager.acceptSnapshot(initial);
 
-    await manager.reorder([B, A], { baseRevision: 2 });
+    await manager.reorder(B, [B, A], { baseRevision: 2 });
 
     expect(api.getSnapshot).not.toHaveBeenCalled();
     expect(api.updateCompactSnapshot).toHaveBeenCalledOnce();
@@ -1741,11 +1819,84 @@ describe('PRO room playlist state manager', () => {
     });
     await manager.acceptSnapshot(initial);
 
-    const accepted = await manager.reorder([B, A, C], { baseRevision: 2 });
+    const accepted = await manager.reorder(B, [B, A, C], { baseRevision: 2 });
 
     expect(api.getSnapshot).toHaveBeenCalledOnce();
     expect(api.updateCompactSnapshot.mock.calls[0]![0].playlistOrder).toEqual([B, A, C, D]);
     expect(accepted.playlist.map((item) => item.queueItemId)).toEqual([B, A, C, D]);
+  });
+
+  describe('moves of two people at the same time', () => {
+    const order = (snapshot: ProRoomSnapshot) => snapshot.playlist.map((item) => item.queueItemId);
+
+    /** The server has `remote`; this device still has A B C D. */
+    async function behind(remote: readonly string[]) {
+      const initial = activeSnapshot({
+        revision: 1,
+        playlistRevision: 1,
+        playlist: [youtube(A), youtube(B), youtube(C), youtube(D)],
+      });
+      let server = activeSnapshot({
+        revision: 2,
+        playlistRevision: 2,
+        playlist: remote.map((queueItemId) => youtube(queueItemId)),
+      });
+      const api = {
+        getSnapshot: vi.fn(async () => server),
+        updateCompactSnapshot: vi.fn(async (input: UpdateProRoomCompactSnapshotInput) => {
+          if (input.baseRevision !== server.revision) {
+            throw Object.assign(new Error('conflict'), { status: 409, code: 'REVISION_CONFLICT' });
+          }
+          server = activeSnapshot({
+            ...server,
+            revision: server.revision + 1,
+            playlistRevision: server.playlistRevision + 1,
+            playlist: applyCompactPlaylist(server, input),
+          });
+          return server;
+        }),
+      } satisfies ProRoomPlaylistStateApi;
+      const manager = new ProRoomPlaylistStateManager({
+        code: ROOM_CODE,
+        api,
+        mediaTransfer: mediaTransfer(),
+        sink: vi.fn(),
+        ...factories(),
+      });
+      await manager.acceptSnapshot(initial);
+      return { manager, api };
+    }
+
+    it.each([
+      ['C above B', C, [A, C, B, D], [D, A, B, C], [D, A, C, B]],
+      ['B below C, whose next row went to the top', B, [A, C, B, D], [D, A, B, C], [D, A, C, B]],
+      ['A to the end', A, [B, C, D, A], [B, A, C, D], [B, C, D, A]],
+      ['C above B, which is gone', C, [A, C, B, D], [A, C, D], [A, C, D]],
+      ['a row that is gone', C, [C, A, B, D], [B, A, D], [B, A, D]],
+    ])('keeps the other move under %s', async (_name, moved, dropped, remote, expected) => {
+      const { manager } = await behind(remote);
+      expect(order(await manager.reorder(moved, dropped))).toEqual(expected);
+      expect(manager.hasPendingMoves).toBe(false);
+    });
+
+    it('carries an earlier drop whose request failed with the next one', async () => {
+      const { manager, api } = await behind([A, B, C, D]);
+      api.updateCompactSnapshot.mockRejectedValueOnce(new Error('network down'));
+      const first = manager.reorder(D, [D, A, B, C]);
+      const second = manager.reorder(C, [D, A, C, B]);
+      await expect(first).rejects.toThrow('network down');
+      expect(manager.applyPendingMoves([A, B, C, D])).toEqual([D, A, C, B]);
+      expect(order(await second)).toEqual([D, A, C, B]);
+      expect(manager.applyPendingMoves([A, B, C, D])).toEqual([A, B, C, D]);
+    });
+
+    it('drops every move once the newest one failed', async () => {
+      const { manager, api } = await behind([A, B, C, D]);
+      api.updateCompactSnapshot.mockRejectedValue(new Error('network down'));
+      const drops = [manager.reorder(D, [D, A, B, C]), manager.reorder(C, [D, A, C, B])];
+      await Promise.allSettled(drops);
+      expect(manager.hasPendingMoves).toBe(false);
+    });
   });
 
   it('updates metadata by queue identity without changing source or playback state', async () => {
@@ -2394,7 +2545,12 @@ describe('PRO room playlist slots', () => {
       });
       return server;
     };
-    return { api, lists, switchTo };
+    /** Another administrator changes the active playlist. */
+    const replaceActive = (playlist: ProRoomPlaylistWireItem[]) => {
+      lists[server.playlistSlots!.activeSlot] = playlist;
+      return switchTo(server.playlistSlots!.activeSlot);
+    };
+    return { api, lists, switchTo, replaceActive };
   }
 
   function uploadedFile() {
@@ -2446,6 +2602,184 @@ describe('PRO room playlist slots', () => {
       assetId: 'asset_00000000001',
     });
     expect(retryState.media.completion).toBeUndefined();
+  });
+
+  /** Uploads that get a new asset each time, and reuse the one a continuation still names. */
+  function freshAssets() {
+    let sequence = 0;
+    return mediaTransfer({
+      upload: vi.fn(async (input: UploadProRoomMediaInput) => {
+        const kept = input.retryState!.completion?.result;
+        if (kept) return kept;
+        sequence += 1;
+        const result = {
+          asset: asset(`asset_0000000000${sequence}`),
+          quota: activeSnapshot().quota,
+        };
+        input.retryState!.completion = {
+          file: input.file,
+          sha256: undefined,
+          input: {
+            code: ROOM_CODE,
+            assetId: result.asset.assetId,
+            idempotencyKey: `complete-${sequence}`,
+          },
+          expectedSource: result.asset,
+          result,
+        };
+        return result;
+      }),
+    });
+  }
+
+  async function managerWithMedia(initial: ProRoomSnapshot, api: ProRoomPlaylistStateApi) {
+    const media = freshAssets();
+    const manager = new ProRoomPlaylistStateManager({
+      code: ROOM_CODE,
+      api,
+      mediaTransfer: media,
+      sink: vi.fn(),
+      ...factories(),
+    });
+    await manager.acceptSnapshot(initial);
+    const input = {
+      queueItemId: B,
+      file: new File(['aaaa'], 'one.flac'),
+      retryState: { media: {} } as ProRoomLocalFileRetryState,
+    };
+    const retry = () => manager.addLocalFile(input, { refreshBeforeUpload: true });
+    return { manager, media, input, retry };
+  }
+
+  const numbered = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      youtube(`66666666-6666-4666-8666-${String(index).padStart(12, '0')}`),
+    );
+
+  it('retries a file after a full playlist, sending it again only once there is room', async () => {
+    const almost = numbered(PRO_ROOM_MAX_PLAYLIST_ITEMS - 1);
+    const initial = slotted(0, almost, [0, 0, 0]);
+    const { api, lists, replaceActive } = uploadServer(initial);
+    const { manager, media, input, retry } = await managerWithMedia(initial, api);
+    // Somebody else takes the last place while the file goes up.
+    vi.mocked(media.upload).mockImplementationOnce(async (upload) => {
+      replaceActive(numbered(PRO_ROOM_MAX_PLAYLIST_ITEMS));
+      return completedUpload(upload);
+    });
+    await expect(manager.addLocalFile(input)).rejects.toMatchObject({
+      code: 'PRO_ROOM_PLAYLIST_LIMIT_REACHED',
+    });
+    expect(media.deleteAsset).toHaveBeenCalledOnce();
+    expect(input.retryState.media).toEqual({});
+
+    await expect(retry()).rejects.toMatchObject({ code: 'PRO_ROOM_PLAYLIST_LIMIT_REACHED' });
+    expect(media.upload).toHaveBeenCalledOnce();
+
+    replaceActive(almost);
+    const result = await retry();
+    expect(media.upload).toHaveBeenCalledTimes(2);
+    expect(result.queueItemId).toBe(B);
+    expect(lists[0]!.at(-1)).toMatchObject({ queueItemId: B, name: 'one.flac' });
+    expect(media.deleteAsset).toHaveBeenCalledOnce();
+  });
+
+  it('releases the asset of an earlier try when the retry finds the playlist full', async () => {
+    const initial = slotted(0, [youtube(A)], [1, 0, 0]);
+    const { api, lists, replaceActive } = uploadServer(initial);
+    const { manager, media, input, retry } = await managerWithMedia(initial, api);
+    const lost = new Error('append request lost');
+    api.updateCompactSnapshot.mockRejectedValueOnce(lost);
+    await expect(manager.addLocalFile(input)).rejects.toBe(lost);
+    expect(media.deleteAsset).not.toHaveBeenCalled();
+
+    replaceActive(numbered(PRO_ROOM_MAX_PLAYLIST_ITEMS));
+    await expect(retry()).rejects.toMatchObject({ code: 'PRO_ROOM_PLAYLIST_LIMIT_REACHED' });
+    expect(media.deleteAsset).toHaveBeenCalledExactlyOnceWith({
+      code: ROOM_CODE,
+      assetId: 'asset_00000000001',
+    });
+
+    replaceActive([youtube(A)]);
+    await retry();
+    expect(lists[0]!.at(-1)!.source).toMatchObject({ assetId: 'asset_00000000002' });
+  });
+
+  it.each(['PLAYLIST_CAPACITY_EXCEEDED', 'REQUEST_TOO_LARGE'])(
+    'does not send a file again while a playlist refused with %s is as large as it was',
+    async (code) => {
+      const initial = slotted(0, numbered(3), [3, 0, 0]);
+      const { api, lists, replaceActive } = uploadServer(initial);
+      const { manager, media, input, retry } = await managerWithMedia(initial, api);
+      api.updateCompactSnapshot.mockImplementationOnce(async () => {
+        // The deletion that makes room comes just after the refusal.
+        replaceActive(numbered(2));
+        throw new ProRoomApiError(code, 409);
+      });
+      await expect(manager.addLocalFile(input)).rejects.toMatchObject({ code });
+
+      replaceActive(numbered(3).toReversed());
+      await expect(retry()).rejects.toMatchObject({ code: 'PRO_ROOM_PLAYLIST_LIMIT_REACHED' });
+      expect(media.upload).toHaveBeenCalledOnce();
+
+      replaceActive(numbered(2));
+      await retry();
+      expect(media.upload).toHaveBeenCalledTimes(2);
+      expect(lists[0]!.at(-1)!.source).toMatchObject({ assetId: 'asset_00000000002' });
+    },
+  );
+
+  it('does not send a file again after a deletion that freed too little of a full playlist', async () => {
+    const wide = (count: number) =>
+      numbered(count).map((item) => ({
+        ...item,
+        title: 'x'.repeat(2048),
+        artist: 'y'.repeat(2048),
+      }));
+    const bytes = (items: unknown) => new TextEncoder().encode(JSON.stringify(items)).byteLength;
+    const full = wide(Math.floor(PRO_ROOM_MAX_PLAYLIST_BYTES / (bytes(wide(1)) - 1)));
+    const spare = PRO_ROOM_MAX_PLAYLIST_BYTES - bytes(full);
+    expect(spare).toBeGreaterThanOrEqual(0);
+    expect(spare).toBeLessThan(bytes(wide(1)));
+    // One long name fills the playlist to a few bytes below its limit.
+    const crowded = full.map((item, index) =>
+      index < 2
+        ? { ...item, name: 'z'.repeat(item.name.length + Math.floor(spare / 2) - 20) }
+        : item,
+    );
+    const initial = slotted(0, crowded, [crowded.length, 0, 0]);
+    const { api, replaceActive } = uploadServer(initial);
+    const { manager, media, input, retry } = await managerWithMedia(initial, api);
+    api.updateCompactSnapshot.mockRejectedValueOnce(
+      new ProRoomApiError('PLAYLIST_CAPACITY_EXCEEDED', 409),
+    );
+    await expect(manager.addLocalFile(input)).rejects.toMatchObject({
+      code: 'PLAYLIST_CAPACITY_EXCEEDED',
+    });
+
+    replaceActive(
+      crowded.map((item, index) => (index ? item : { ...item, title: 'x'.repeat(2000) })),
+    );
+    await expect(retry()).rejects.toMatchObject({ code: 'PRO_ROOM_PLAYLIST_LIMIT_REACHED' });
+    expect(media.upload).toHaveBeenCalledOnce();
+
+    replaceActive(crowded.slice(1));
+    await retry();
+    expect(media.upload).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves an unconfirmed deletion after a full playlist to the retry', async () => {
+    const initial = slotted(0, [youtube(A)], [1, 0, 0]);
+    const { api } = uploadServer(initial);
+    api.updateCompactSnapshot.mockRejectedValueOnce(
+      new ProRoomApiError('PLAYLIST_CAPACITY_EXCEEDED', 409),
+    );
+    const { manager, media, input } = await managerWithMedia(initial, api);
+    vi.mocked(media.deleteAsset).mockRejectedValueOnce(new Error('offline'));
+    await expect(manager.addLocalFile(input)).rejects.toMatchObject({
+      code: 'PLAYLIST_CAPACITY_EXCEEDED',
+    });
+    // The media transfer deletes this one before it reserves the file again.
+    expect(input.retryState.media).toEqual({ unreleasedAssetId: 'asset_00000000001' });
   });
 
   it('releases an uploaded file that a full playlist cannot take', async () => {

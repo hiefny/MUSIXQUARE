@@ -464,6 +464,17 @@ describe('PRO playback feedback when the room receipt ledger is full', () => {
     },
   );
 
+  it('says that maintenance is on when it refuses a pressed control', async () => {
+    await join(snapshot(), new ProRoomApiError('SERVICE_MAINTENANCE', 503));
+    const { toasts, settled } = observeFeedback();
+
+    expect(routeProPlaybackCommand(PLAY.command, PLAY.ui)).toBe(true);
+    await vi.waitFor(() => expect(settled).toEqual(['failed']));
+    await nextTask();
+
+    expect(toasts).toEqual([t('error.service_maintenance')]);
+  });
+
   it('says the room was not reached only for the newest of two gestures', async () => {
     await join(snapshot(), new ProRoomApiError('NETWORK_ERROR'));
     const { toasts } = observeFeedback();

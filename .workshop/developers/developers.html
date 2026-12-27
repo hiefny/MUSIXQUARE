@@ -59,7 +59,7 @@
     <section class="policy-hero">
       <h1>Developer API</h1>
       <p>Connect a server, bot, or integration to one MUSIXQUARE PRO room.</p>
-      <p class="policy-date">API version: v2 · Updated December 22, 2026</p>
+      <p class="policy-date">API version: v2 · Updated December 27, 2026</p>
     </section>
 
     <article class="policy-doc">
@@ -99,6 +99,10 @@ console.log(await mx.getState());</code></pre>
 
       <details class="policy-accordion" id="authentication">
         <summary class="policy-accordion__summary"><h2>2. Authentication</h2></summary>
+        <p>
+          MUSIXQUARE issues each key for one PRO room; you cannot create one yourself. To request a key, email
+          <a href="mailto:contact@musixquare.com">contact@musixquare.com</a>. Never include an existing key in an email.
+        </p>
         <p>Send the room-bound key as a Bearer credential on every room request.</p>
         <pre class="policy-code"><code>Authorization: Bearer mxqr_live_&lt;key-id&gt;.&lt;secret&gt;</code></pre>
         <dl>
@@ -195,14 +199,20 @@ console.log((await read('/capabilities')).commands);</code></pre>
           </div>
           <div>
             <dt class="api-endpoint"><span class="api-method">GET</span><span class="api-path">/rooms/{roomCode}</span></dt>
-            <dd>Room status, runtime, participant count, control availability, revisions, and storage quota.</dd>
+            <dd>
+              Room status, runtime, participant count, control availability, revisions, and storage quota. A room that
+              is suspended or not activated yet returns <code>404 NOT_FOUND</code> instead, so <code>status</code> is
+              always <code>active</code> and <code>controlAvailable</code> is always <code>true</code>.
+            </dd>
           </div>
           <div>
             <dt class="api-endpoint"><span class="api-method">GET</span><span class="api-path">/rooms/{roomCode}/playback</span></dt>
             <dd>
               Canonical playback state, selected queue item, position, and observation time. While a YouTube item is
               selected, <code>youtubeVideoId</code> and zero-based <code>youtubeSubIndex</code> identify its exact inner
-              item.
+              item. While a participant shares system audio, <code>systemAudioShared</code> is <code>true</code>:
+              participants hear the shared audio instead of the selected item. A <code>playing</code> state, or
+              <code>already_applied</code> after <code>playback.play</code>, then does not mean that they hear that item.
             </dd>
           </div>
           <div>
@@ -246,7 +256,8 @@ console.log((await read('/capabilities')).commands);</code></pre>
         <p>
           Room, playback, effects, queue-mode, queue and playlist reads include an <code>ETag</code>.
           Reuse it in <code>If-None-Match</code>. An unchanged representation returns <code>304 Not Modified</code>
-          without a JSON body.
+          without a JSON body. A playback read contains <code>observedAtMs</code>, the time of the read, so its
+          <code>ETag</code> changes on every read and you get the full response even while playback is paused.
         </p>
       </details>
 
@@ -275,11 +286,15 @@ console.log((await read('/capabilities')).commands);</code></pre>
           </div>
           <div>
             <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/playlists.select</span></dt>
-            <dd>Send <code>playlist</code> (1, 2 or 3). Switching stops playback and clears the selection.</dd>
+            <dd>Send <code>playlist</code> (1, 2 or 3). Switching stops playback and clears the selection. Selecting the playlist that is already active changes nothing and ends as <code>already_applied</code>.</dd>
           </div>
           <div>
             <dt class="api-endpoint"><span class="api-method">GET</span><span class="api-path">/rooms/{roomCode}/commands/{commandId}</span></dt>
-            <dd>Poll a command until it becomes <code>applied</code>, <code>rejected</code>, or <code>expired</code>.</dd>
+            <dd>
+              Poll a command until it becomes <code>applied</code>, <code>rejected</code>, or <code>expired</code>.
+              <code>expiresAtMs</code> is the deadline for the command to finish, 30 seconds after it was accepted. It
+              is not the end of the 10 minutes during which the command can be read.
+            </dd>
           </div>
         </dl>
         <p>
@@ -310,7 +325,8 @@ console.log(receipt.commandId, receipt.status);</code></pre>
         <p>
           <code>playback.next</code> behaves like the app's Next button. When the selected top-level item is a YouTube
           playlist aggregate, it advances to the next video inside that aggregate first. After the aggregate's last
-          video, it advances to the next top-level item using the room's current repeat and shuffle settings. While
+          video, it advances to the next top-level item using the room's current repeat and shuffle settings. When the
+          room does not have the aggregate's video list, it advances to the next top-level item directly. While
           shuffle is enabled, the videos inside an aggregate also follow a shuffled order: it starts at the selected
           video, and every other video follows once.
           <code>playback.playItem</code> selects the exact top-level item identified by
@@ -424,15 +440,21 @@ console.log(effectsCommand.commandId, effectsCommand.status);</code></pre>
             <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/queue.add</span></dt>
             <dd>
               Send <code>url</code> with a single HTTPS YouTube link or video ID, optionally with a display
-              <code>name</code>. To add a playlist aggregate, send <code>videoId</code>, <code>name</code>
-              and <code>playlistId</code>.
+              <code>name</code>. The item goes to the end of the active playlist. To add a playlist
+              aggregate, send <code>videoId</code>, <code>name</code>, <code>playlistId</code> and <code>videoIds</code>, the complete ordered list of its video IDs.
+              Without <code>videoIds</code>, the room knows only <code>videoId</code> and goes on to the next
+              top-level item after it. The optional <code>thumbnail</code> of a single video is the picture that lock
+              screens and system media controls show. The app can load it only from <code>https://i.ytimg.com</code> or
+              <code>https://img.youtube.com</code>; an address on another host is accepted, but no picture is shown.
+              Without a web address they show the picture of the video, and for a playlist always that of the video
+              that plays.
             </dd>
           </div>
           <div>
             <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/queue.addBatch</span></dt>
             <dd>
-              Atomically add 1&ndash;100 YouTube items in order. If one item is invalid or the complete batch does
-              not fit, none are added. The effective limit is whichever comes first: 100 items or a 128 KiB
+              Atomically add 1&ndash;100 YouTube items in order to the end of the active playlist. If one item is
+              invalid or the complete batch does not fit, none are added. The effective limit is whichever comes first: 100 items or a 128 KiB
               complete JSON request. Each distinct <code>playlistId</code> creates exactly one top-level playlist:
               if the same ID appears again, the first occurrence supplies its position and display metadata while
               manifest-less rows contribute their <code>videoId</code> in request order, or identical full manifests
@@ -444,23 +466,24 @@ console.log(effectsCommand.commandId, effectsCommand.status);</code></pre>
             <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/queue.clear</span></dt>
             <dd>
               Send <code>{"confirm":true}</code> after explicit approval. This removes tracks added by
-              people and by every API credential. It stops current playback, clears the current selection, and
-              returns one updated queue with no items.
+              people and by every API credential from the active playlist. It stops current playback, clears the
+              current selection, and returns one updated queue with no items.
             </dd>
           </div>
           <div>
             <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/queue.clearOwned</span></dt>
             <dd>
-              Send <code>{"confirm":true}</code> to remove items added by the current API credential.
-              An empty match is a successful no-op. Playback stops and the selection clears only when the current
-              item belongs to this credential; released media references become eligible for later R2 cleanup.
+              Send <code>{"confirm":true}</code> to remove items added by the current API credential from the
+              active playlist. Its items in the other playlists stay. An empty match is a successful no-op.
+              Playback stops and the selection clears only when the current item belongs to this credential; released media references become eligible for later R2 cleanup.
             </dd>
           </div>
           <div>
             <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/queue.remove</span></dt>
             <dd>
               Send <code>queueItemId</code> to remove one item. Optionally supply a <code>playlist</code> slot.
-              Removing an inactive item leaves playback unchanged. Released media can be cleaned up later.
+              Removing an inactive item leaves playback unchanged. Removing the current item moves on to the next one:
+              a playing room plays it, and a paused room selects it. Released media can be cleaned up later.
             </dd>
           </div>
           <div>
@@ -535,10 +558,14 @@ const updatedQueueMode = await submit('queue.setMode', {
 }, modeKey);</code></pre>
         <p>
           <code>queue.clear</code> clears the active playlist. <code>queue.clearOwned</code> removes only items
-          owned by this credential. <code>queue.remove</code> removes exactly one. Each new intent requires its own
-          <code>Idempotency-Key</code>. During the replay window, reusing that key with the same request returns
-          the current sanitized queue. If a reorder conflicts with another change, read the latest queue before
-          deciding on a new order. Queue writes work while the room sleeps and do not start playback automatically.
+          owned by this credential from the active playlist. To clean up another playlist, read its queue and remove
+          each item whose <code>addedBy</code> is <code>current_api_key</code> with <code>queue.remove</code> and
+          its <code>playlist</code> number. <code>queue.remove</code> removes exactly one item. Each new
+          intent requires its own <code>Idempotency-Key</code>. During the replay window, reusing that key with the same request returns
+          the current sanitized queue of the playlist that the request changed, even if another playlist is active by
+          then. If a reorder conflicts with another change, read the latest queue before
+          deciding on a new order. Queue writes work while the room sleeps. None of them starts playback in an idle or
+          paused room.
         </p>
         <p>
           Every queue mode update supplies the desired state with
@@ -564,7 +591,15 @@ const updatedQueueMode = await submit('queue.setMode', {
         <p>
           A reservation requires <code>name</code>, <code>byteLength</code>, and <code>mime</code>. Optional metadata is
           <code>title</code>, <code>artist</code>, <code>thumbnail</code>, and a lowercase 64-character
-          <code>sha256</code> hint.
+          <code>sha256</code> hint. The name, title, artist and thumbnail cannot consist of spaces only.
+        </p>
+        <p>
+          <code>mime</code> is any <code>audio/</code> type or <code>application/ogg</code>. Leave out parameters
+          such as <code>;codecs=opus</code>, and send WebM audio as <code>audio/webm</code>, not
+          <code>video/webm</code>. <code>application/octet-stream</code> is accepted only when <code>name</code> ends
+          in <code>.mp3</code>, <code>.wav</code>, <code>.flac</code>, <code>.m4a</code>, <code>.aac</code>,
+          <code>.ogg</code>, <code>.oga</code>, <code>.opus</code>, <code>.webm</code>, <code>.aif</code>,
+          <code>.aiff</code> or <code>.caf</code>. Any other value returns <code>400 INVALID_REQUEST</code>.
         </p>
         <dl>
           <div>
@@ -580,7 +615,10 @@ const updatedQueueMode = await submit('queue.setMode', {
           </div>
           <div>
             <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/media.completeUpload</span></dt>
-            <dd>Send <code>assetId</code> to verify the upload and append one audio item to the playlist.</dd>
+            <dd>
+              Send <code>assetId</code> to verify the upload and append one audio item to the playlist that was
+              active when you reserved it, even if another playlist is active by then.
+            </dd>
           </div>
         </dl>
         <pre class="policy-code"><code>const reservationKey = crypto.randomUUID();
@@ -611,7 +649,8 @@ const completed = await submit('media.completeUpload', {
           A reservation's <code>Idempotency-Key</code> is remembered only until its signed upload URL expires at
           <code>uploadExpiresAtMs</code>, 10 minutes after the reservation by default and never more than 60 minutes,
           so a retry never returns an expired URL. Before then, a retry with the same key and body returns the same
-          reservation. After it, the same key creates a new reservation that holds its own capacity, and the earlier
+          reservation. After <code>UPLOAD_MISMATCH</code> the reservation is gone, and the same key creates a new one.
+          After the URL expires, the same key creates a new reservation that holds its own capacity, and the earlier
           one is released when it expires. The completion request's key is remembered for 24 hours.
         </p>
         <p>
@@ -643,11 +682,17 @@ await Promise.all(workers);</code></pre>
         <dl>
           <div>
             <dt>Storage</dt>
-            <dd>Up to 200 MiB per asset and 1 GiB of persistent media per PRO room.</dd>
+            <dd>
+              Up to 200 MB per asset and 1 GB of persistent media per PRO room. Up to 1,000 items in each of the three
+              playlists.
+            </dd>
           </div>
           <div>
             <dt>Upload issuance</dt>
-            <dd>Up to two active reservations per key and ten new reservations per hour.</dd>
+            <dd>
+              Up to two active reservations per key. Per hour, a key can make 10 new reservations and 30 completion
+              requests. All keys of a room together can make 30 and 90.
+            </dd>
           </div>
           <div>
             <dt>Audio candidates</dt>
@@ -659,8 +704,18 @@ await Promise.all(workers);</code></pre>
           <div>
             <dt>Request rate</dt>
             <dd>
-              Read and mutation limits are applied per key and room. A <code>429</code> response includes
-              <code>Retry-After</code>; wait for that duration before retrying.
+              Per minute, a key can make 60 reads (including command polling), 30 playback, effect, playlist-selection
+              or queue-mode commands, and 10 queue edits. All keys of a room together can make 180, 90 and 30. All
+              requests from one IP address together are limited to 120 a minute.
+            </dd>
+          </div>
+          <div>
+            <dt>Rate limit headers</dt>
+            <dd>
+              Successful responses, including <code>304 Not Modified</code>, carry <code>RateLimit-Limit</code>,
+              <code>RateLimit-Remaining</code> and <code>RateLimit-Reset</code> in seconds for the key's own limit. A
+              <code>429</code> response carries them for the limit that was reached and adds <code>Retry-After</code>;
+              wait for that duration before retrying. Other errors do not carry the <code>RateLimit</code> headers.
             </dd>
           </div>
         </dl>
@@ -700,7 +755,7 @@ await Promise.all(workers);</code></pre>
         <dl aria-label="Developer API HTTP error codes">
           <div data-api-error-code="API_DISABLED">
             <dt><code>API_DISABLED</code> &middot; 503 &middot; retryable: true</dt>
-            <dd>The Developer API is disabled. Retry with backoff or contact the room operator if it persists.</dd>
+            <dd>The Developer API is switched off. Retry with backoff, and write to <a href="mailto:contact@musixquare.com">contact@musixquare.com</a> if it persists.</dd>
           </div>
           <div data-api-error-code="API_NOT_CONFIGURED">
             <dt><code>API_NOT_CONFIGURED</code> &middot; 503 &middot; retryable: true</dt>
@@ -720,7 +775,7 @@ await Promise.all(workers);</code></pre>
           </div>
           <div data-api-error-code="COMMAND_CAPACITY_EXCEEDED">
             <dt><code>COMMAND_CAPACITY_EXCEEDED</code> &middot; 409 &middot; retryable: false</dt>
-            <dd>Too many commands are still active, or the room's 10-minute command replay window is full. Let existing commands settle, read current state, then submit a new intent with a new idempotency key. A full replay window frees as accepted commands pass 10 minutes, so a new command can be refused for up to 10 minutes.</dd>
+            <dd>Too many commands are still active, or the room's 10-minute command replay window is full. Let existing commands settle, read current state, then submit a new intent with a new idempotency key. A full replay window frees as accepted commands pass 10 minutes, so a new command can be refused for up to 10 minutes. Part of the window is kept for keys with few recent commands and for AI BOT, so a busy key can be refused while they are still accepted.</dd>
           </div>
           <div data-api-error-code="COORDINATOR_INCOMPATIBLE">
             <dt><code>COORDINATOR_INCOMPATIBLE</code> &middot; 409 &middot; retryable: false</dt>
@@ -728,11 +783,15 @@ await Promise.all(workers);</code></pre>
           </div>
           <div data-api-error-code="DEVELOPER_API_AUTHORITY_STALE">
             <dt><code>DEVELOPER_API_AUTHORITY_STALE</code> &middot; 409 &middot; retryable: false</dt>
-            <dd>The room authority advanced after this key was issued. Ask the operator to issue a new key for the current room authority; repeating the request with the stale key cannot restore authority.</dd>
+            <dd>The room authority advanced after this key was issued. Request a new key from <a href="mailto:contact@musixquare.com">contact@musixquare.com</a>; repeating the request with the stale key cannot restore authority.</dd>
           </div>
           <div data-api-error-code="FORBIDDEN">
             <dt><code>FORBIDDEN</code> &middot; 403 &middot; retryable: false</dt>
             <dd>The key lacks a required scope. Use a key issued with the required permission; repeating the same request will not help.</dd>
+          </div>
+          <div data-api-error-code="HTTPS_REQUIRED">
+            <dt><code>HTTPS_REQUIRED</code> &middot; 403 &middot; retryable: false</dt>
+            <dd>The request used an <code>http://</code> address and was refused before the key was checked. Change the address to <code>https://</code>. The key was sent without encryption, so request its revocation and a new key.</dd>
           </div>
           <div data-api-error-code="IDEMPOTENCY_CONFLICT">
             <dt><code>IDEMPOTENCY_CONFLICT</code> &middot; 409 &middot; retryable: false</dt>
@@ -740,7 +799,7 @@ await Promise.all(workers);</code></pre>
           </div>
           <div data-api-error-code="IDEMPOTENCY_KEY_REQUIRED">
             <dt><code>IDEMPOTENCY_KEY_REQUIRED</code> &middot; 400 &middot; retryable: false</dt>
-            <dd>A mutation is missing a valid <code>Idempotency-Key</code>. Add a unique key that satisfies the documented header format.</dd>
+            <dd>The <code>Idempotency-Key</code> header is missing or empty. Add a unique key of 16 to 128 characters. A key that does not match the format in the OpenAPI specification returns <code>INVALID_REQUEST</code>.</dd>
           </div>
           <div data-api-error-code="INTERNAL_RESPONSE_INVALID">
             <dt><code>INTERNAL_RESPONSE_INVALID</code> &middot; 503 &middot; retryable: true</dt>
@@ -756,15 +815,15 @@ await Promise.all(workers);</code></pre>
           </div>
           <div data-api-error-code="NO_MEDIA">
             <dt><code>NO_MEDIA</code> &middot; 409 &middot; retryable: false</dt>
-            <dd>No playable item is currently selected. Choose a queue item in the app or submit <code>playback.playItem</code> with a valid <code>queueItemId</code>.</dd>
+            <dd>Reserved value. Current rooms accept a command with <code>202</code> even when there is nothing to play, pause, seek or skip to. Poll the command: it ends as <code>rejected</code> with the result code <code>no_media</code>.</dd>
           </div>
           <div data-api-error-code="PLAYLIST_CAPACITY_EXCEEDED">
             <dt><code>PLAYLIST_CAPACITY_EXCEEDED</code> &middot; 409 &middot; retryable: false</dt>
-            <dd>The persistent playlist is full. Remove queue items before adding more.</dd>
+            <dd>A playlist cannot hold more than 1,000 items. Remove queue items before adding more.</dd>
           </div>
           <div data-api-error-code="PLAYLIST_REVISION_CONFLICT">
             <dt><code>PLAYLIST_REVISION_CONFLICT</code> &middot; 409 &middot; retryable: false</dt>
-            <dd>The playlist changed after the supplied base revision. Read the queue again, recompute the mutation, and use a new idempotency key.</dd>
+            <dd>The playlist changed after the supplied base revision, or <code>queueItemIds</code> does not list exactly its current items. In the second case the revision is still the same, so compare the list. Read the queue again, recompute the complete order, and use a new idempotency key.</dd>
           </div>
           <div data-api-error-code="QUEUE_MODE_REVISION_CONFLICT">
             <dt><code>QUEUE_MODE_REVISION_CONFLICT</code> &middot; 409 &middot; retryable: false</dt>
@@ -776,7 +835,7 @@ await Promise.all(workers);</code></pre>
           </div>
           <div data-api-error-code="RESERVATION_CAPACITY_EXCEEDED">
             <dt><code>RESERVATION_CAPACITY_EXCEEDED</code> &middot; 409 &middot; retryable: false</dt>
-            <dd>This key has too many unfinished upload reservations. Complete outstanding uploads or wait for abandoned reservations to expire.</dd>
+            <dd>This key or the room has too many unfinished upload reservations. Complete outstanding uploads or wait for abandoned reservations to expire.</dd>
           </div>
           <div data-api-error-code="ROOM_QUOTA_EXCEEDED">
             <dt><code>ROOM_QUOTA_EXCEEDED</code> &middot; 409 &middot; retryable: false</dt>
@@ -821,7 +880,7 @@ await Promise.all(workers);</code></pre>
           </div>
           <div data-command-result-code="already_applied">
             <dt><code>already_applied</code></dt>
-            <dd>The canonical room state already matched the requested intent; treat this as success.</dd>
+            <dd>The canonical room state already matched the requested intent, or the room was already starting exactly that; treat this as success.</dd>
           </div>
           <div data-command-result-code="busy">
             <dt><code>busy</code></dt>
@@ -829,15 +888,15 @@ await Promise.all(workers);</code></pre>
           </div>
           <div data-command-result-code="no_media">
             <dt><code>no_media</code></dt>
-            <dd>The selected media was no longer available when the room server applied the accepted command.</dd>
+            <dd>There was nothing to play, pause, seek or skip to when the room server applied the accepted command. Add a queue item or start one with <code>playback.playItem</code>, then submit a new command.</dd>
           </div>
           <div data-command-result-code="stale_queue">
             <dt><code>stale_queue</code></dt>
-            <dd>The current queue item changed between command acceptance and execution. Read the queue and playback state again.</dd>
+            <dd>Reserved value for a queue that changed between command acceptance and execution. Current rooms do both in one step and do not emit it. If it is observed, read the queue and playback state again.</dd>
           </div>
           <div data-command-result-code="unsupported_mode">
             <dt><code>unsupported_mode</code></dt>
-            <dd>The requested operation is not supported by the current media mode.</dd>
+            <dd>A system audio share was playing instead of the queue, so <code>playback.pause</code> could not stop the sound. Starting a queue item ends the share.</dd>
           </div>
           <div data-command-result-code="expired">
             <dt><code>expired</code></dt>

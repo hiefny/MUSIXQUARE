@@ -1,3 +1,5 @@
+import { bus } from '../core/events.ts';
+import { t } from '../i18n/index.ts';
 import type { ConnectedPeer } from '../types/index.ts';
 
 /**
@@ -19,6 +21,7 @@ const sfuPeerIds = new Set<string>();
 const sfuAudienceByPeerId = new Map<string, 'remote' | 'all'>();
 const fallbackDirectPeerIds = new Set<string>();
 const failedDirectPeerIds = new Set<string>();
+let unreachedListenerNotified = false;
 let guestShareRoute: GuestSystemAudioShareRoute = 'unselected';
 let guestRejectLateDirectRoute = false;
 
@@ -80,6 +83,7 @@ export function beginSystemAudioShareDelivery(
   sfuAudienceByPeerId.clear();
   fallbackDirectPeerIds.clear();
   failedDirectPeerIds.clear();
+  unreachedListenerNotified = false;
 
   const connected = peers.filter(isConnected);
   const localPeers = connected.filter((peer) => peer.connectionType === 'local');
@@ -185,6 +189,13 @@ export function releaseSystemAudioPeerDelivery(peerId: string): void {
   failedDirectPeerIds.delete(peerId);
 }
 
+/** The host hears once per share that a connected listener has no route left. */
+export function notifyUnreachedSystemAudioListener(): void {
+  if (!shareActive || unreachedListenerNotified) return;
+  unreachedListenerNotified = true;
+  bus.emit('ui:show-toast', t('system_audio.listener_unreached'));
+}
+
 export function isSystemAudioDirectFailurePeer(peerId: string): boolean {
   return failedDirectPeerIds.has(peerId);
 }
@@ -234,6 +245,7 @@ export function endSystemAudioShareDelivery(): void {
   sfuAudienceByPeerId.clear();
   fallbackDirectPeerIds.clear();
   failedDirectPeerIds.clear();
+  unreachedListenerNotified = false;
 }
 
 export function getSystemAudioShareDeliverySnapshot() {

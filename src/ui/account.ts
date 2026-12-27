@@ -10,7 +10,7 @@ import {
   type AccountSessionResponse,
   type AccountStats,
 } from '../account/api.ts';
-import { flushAccountActivityStatsForRead } from '../account/activity-stats.ts';
+import { flushAccountActivityStatsForRead } from '../account/activity-stats-port.ts';
 import type { AccountAuthOutcome } from '../account/account-sync-protocol.ts';
 import {
   getAccountStatsScope,
@@ -556,7 +556,10 @@ function handleAccountAuthOutcome(
         if (_pendingWelcomeAccountResultId !== id) return;
         _pendingWelcomeAccountResultId = null;
         if (response.authenticated && response.account?.profileComplete === true) {
-          showToast(t('account.welcome_back', { name: response.account.nickname }));
+          // Signing in can end administrator rights, and that notice stays.
+          showToast(t('account.welcome_back', { name: response.account.nickname }), {
+            givesWay: true,
+          });
         }
       },
       () => {
@@ -1284,7 +1287,7 @@ async function runAccountNicknameChange(
     });
     if (result.action !== 'ok' || !intent.isCurrent()) return 'cancelled';
     if (savedNickname !== null) {
-      showToast(t('account.nickname_saved', { name: savedNickname }));
+      showToast(t('account.nickname_saved', { name: savedNickname }), { givesWay: true });
     }
     return outcome;
   } finally {

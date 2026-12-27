@@ -7,13 +7,25 @@
 
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
+import { isSystemAudioHoldingPlayer } from '../audio/system-audio-policy.ts';
 import { getState } from '../core/state.ts';
 import { getCurrentQueueItemId, getQueueItemById } from './queue-model.ts';
 import { playQueueItem } from './queue-selection.ts';
-import { getPlaylistSubItems } from '../youtube/queue-manifest.ts';
+import { getPlaylistSubItems, showsPlaylistName } from '../youtube/queue-manifest.ts';
 import type { PlaybackActivityValue } from '../core/constants.ts';
-import { togglePlay, stopPlayback, skipTime, pause } from './transport.ts';
-import { isLocalFilePaused, setLocalFilePaused } from './_state.ts';
+import {
+  togglePlay,
+  stopPlayback,
+  seekTo,
+  skipTime,
+  pause,
+  holdUpcomingFileStart,
+  peekTrackPosition,
+} from './transport.ts';
+import { isNextTrackWaiting } from './ended-advance.ts';
+import { getPendingOperatorSeek } from './operator-seek.ts';
+import { getPendingProPlaybackSeek } from '../pro-room/playback-authority-hooks.ts';
+import { getCurrentAudioBuffer, isLocalFilePaused, setLocalFilePaused } from './_state.ts';
 import {
   isPlaybackActivityValue,
   isPlaybackIdle,
@@ -21,6 +33,9 @@ import {
   isPlaybackModeYouTube,
   isPlaybackPlayingFile,
   isPlaybackPlayingYouTube,
+  isSystemAudioListener,
+  isSystemAudioLocallyPaused,
+  setSystemAudioLocallyPaused,
 } from './ownership.ts';
 import type { TrackMeta } from '../types/index.ts';
 import { getTrackDisplayTitle } from './track-display.ts';
@@ -68,7 +83,7 @@ function requestPlaybackAudioSession(): void {
 }
 
 function mediaSessionStateFromActivity(activity: PlaybackActivityValue): MediaSessionPlaybackState {
-  if (activity === 'playing') return 'playing';
+  if (activity === 'playing') return isSystemAudioLocallyPaused() ? 'paused' : 'playing';
   if (activity === 'paused') return 'paused';
   // 'pending' covers transient windows the user perceives as "about to resume":
   // file lifecycle DOWNLOADING/AWAITING_PRELOAD/DECODING, and the system-audio
@@ -96,6 +111,18 @@ function registerMediaSessionAction(
 
 // ─── Metadata Update ───────────────────────────────────────────────
 
+// Programs can add a PRO room track with any text as its picture address.
+// MediaMetadata throws for one it cannot parse, which would keep the previous
+// track on the lock screen, so such a track counts as one without a picture.
+function isAbsoluteAddress(value: string): boolean {
+  try {
+    new URL(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function updateMediaSessionMetadata(item: Partial<TrackMeta> | null): void {
   if (!('mediaSession' in navigator)) return;
   if (!item) {
@@ -109,16 +136,20 @@ export function updateMediaSessionMetadata(item: Partial<TrackMeta> | null): voi
       : item.systemAudioMode === 'sharing'
         ? t('system_audio.sharing')
         : getTrackDisplayTitle(item, t('common.unknown'));
-  const artist = item.type === 'youtube' ? 'YouTube' : 'MUSIXQUARE';
-  let artwork: MediaImage[] = [];
+  const artist = item.artist?.trim() || (item.type === 'youtube' ? 'YouTube' : 'MUSIXQUARE');
+  let artwork: MediaImage[] = [
+    { src: '/favicon.svg?v=8427697ea030', sizes: '512x512', type: 'image/svg+xml' },
+  ];
 
   if (item.type === 'youtube') {
+    let videoId = item.videoId;
     const currentYouTubeSubIndex = getState('youtube.currentSubIndex') ?? -1;
     if (item.playlistId && currentYouTubeSubIndex !== -1) {
       const queueItem = getQueueItemById(item.queueItemId ?? null);
       const subData = queueItem
         ? getPlaylistSubItems(queueItem)
         : getState('youtube.subItemsMap')[item.playlistId];
+      videoId = subData?.ids[currentYouTubeSubIndex];
       if (
         subData?.titles &&
         currentYouTubeSubIndex >= 0 &&
@@ -126,17 +157,19 @@ export function updateMediaSessionMetadata(item: Partial<TrackMeta> | null): voi
         subData.titles[currentYouTubeSubIndex]
       ) {
         title = subData.titles[currentYouTubeSubIndex];
-      } else {
+      } else if (!queueItem || showsPlaylistName(item, queueItem)) {
+        // The number tells the videos apart while only the playlist has a name.
         title = `${item.title || t('nav.playlist')} (${currentYouTubeSubIndex + 1})`;
       }
     }
 
-    const thumb = item.thumbnail;
+    // The playing video of a playlist, not the picture stored for its row.
+    const videoPicture = videoId && `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+    const stored = item.thumbnail && isAbsoluteAddress(item.thumbnail) ? item.thumbnail : undefined;
+    const thumb = item.playlistId ? videoPicture || stored : stored || videoPicture;
     if (thumb) {
       artwork = [{ src: thumb, sizes: '480x360', type: 'image/jpeg' }];
     }
-  } else {
-    artwork = [{ src: '/favicon.svg?v=8427697ea030', sizes: '512x512', type: 'image/svg+xml' }];
   }
 
   navigator.mediaSession.metadata = new MediaMetadata({
@@ -145,6 +178,50 @@ export function updateMediaSessionMetadata(item: Partial<TrackMeta> | null): voi
     album: 'MUSIXQUARE',
     artwork,
   });
+}
+
+// ─── Position Update ───────────────────────────────────────────────
+
+/** Length of the file this device holds for the current track, or 0. */
+function getPublishedFileDuration(): number {
+  if (!isPlaybackModeFile()) return 0;
+  // While the next track loads, the buffer still belongs to the previous one.
+  if (
+    !getState('demo.active') &&
+    getState('files.current')?.queueItemId !== getCurrentQueueItemId()
+  ) {
+    return 0;
+  }
+  const duration = getCurrentAudioBuffer()?.duration ?? 0;
+  return Number.isFinite(duration) ? duration : 0;
+}
+
+/**
+ * Web Audio has no media element, so the system knows no length or position of
+ * a file. It counts on by itself between two updates. Everything without a file
+ * position clears the bar.
+ */
+function publishPositionState(): void {
+  if (typeof navigator.mediaSession.setPositionState !== 'function') return;
+  const duration = getPublishedFileDuration();
+  try {
+    if (duration <= 0) {
+      navigator.mediaSession.setPositionState();
+      return;
+    }
+    // A move waits for the answer of the host or the PRO server, as on the seek bar.
+    const position =
+      getPendingOperatorSeek()?.targetSeconds ??
+      getPendingProPlaybackSeek(getCurrentQueueItemId()) ??
+      peekTrackPosition();
+    navigator.mediaSession.setPositionState({
+      duration,
+      playbackRate: 1,
+      position: Math.min(duration, Math.max(0, position)),
+    });
+  } catch (error) {
+    log.debug('[MediaSession] Position state is unavailable:', error);
+  }
 }
 
 // ─── Init ──────────────────────────────────────────────────────────
@@ -173,9 +250,10 @@ export function initMediaSession(): void {
   let pendingLocalPlayRecovery: { attemptToken: object } | null = null;
   let localPlayOwner: object | null = null;
 
-  const requestLocalPlay = (mode: 'file' | 'youtube'): void => {
-    const explicitLocalPause = mode === 'file' ? isLocalFilePaused() : isLocalYouTubePaused();
-    const emitRejoin = (requestedMode: 'file' | 'youtube'): void => {
+  const requestLocalPlay = (mode: 'file' | 'youtube' | 'system-audio'): void => {
+    const explicitLocalPause =
+      mode === 'file' ? isLocalFilePaused() : mode === 'youtube' && isLocalYouTubePaused();
+    const emitRejoin = (requestedMode: typeof mode): void => {
       if (requestedMode === 'youtube') {
         bus.emit('youtube:set-local-paused', false, 'media-session-play');
         return;
@@ -294,14 +372,25 @@ export function initMediaSession(): void {
       togglePlay({ desiredPlaying: true });
       return;
     }
+    if (isSystemAudioListener()) {
+      setSystemAudioLocallyPaused(false);
+      if (hasPendingPlaybackScopeAttempt('system-audio')) requestLocalPlay('system-audio');
+      return;
+    }
     const currentQueueItemId = getCurrentQueueItemId();
     if (isPlaybackIdle()) {
       if (isNonOperatorGuest()) return;
-      if (!currentQueueItemId) return;
+      if (!currentQueueItemId) {
+        // After the last track no row is selected. Start the list over like the
+        // Play button; without tracks there is nothing to start.
+        if (getState('playlist.items').length > 0) togglePlay({ desiredPlaying: true });
+        return;
+      }
       // Only this device may be silent. Ask for Play, which leaves a playing
       // room where it is; selecting the row again would restart it for everyone.
-      // A device that owns the playback itself starts the current row.
-      if (isStandardRoomMember() || getRoomContext().kind === 'pro') {
+      // A device that owns the playback itself starts the current row, or goes
+      // on to the next one when the current one has just ended.
+      if (isStandardRoomMember() || getRoomContext().kind === 'pro' || isNextTrackWaiting()) {
         togglePlay({ desiredPlaying: true });
       } else playQueueItem(currentQueueItemId);
       return;
@@ -358,6 +447,11 @@ export function initMediaSession(): void {
     }
     pendingLocalPlayRecovery = null;
     localPlayOwner = null;
+    if (isSystemAudioListener()) {
+      // The share belongs to the device that shares, so nobody pauses the room.
+      setSystemAudioLocallyPaused(true);
+      return;
+    }
     if (isPlaybackModeFile() && isNonOperatorGuest()) {
       // PLAY can be waiting for host time while the output is still paused.
       // Preserve a newer PAUSE so the delayed PONG/reconciliation cannot resume it.
@@ -367,20 +461,22 @@ export function initMediaSession(): void {
     }
     if (isPlaybackPlayingFile()) {
       togglePlay();
-    } else if (isPlaybackModeFile() && getRoomContext().kind === 'standard' && isCoordinator()) {
+    } else {
       // Host PLAY can still be awaiting native resume/init while activity is
-      // paused. Revoke that start even though there is no source to stop yet.
-      pause();
+      // paused, and the next track waits a moment after one ends. Revoke that
+      // start even though there is no source to stop yet.
+      holdUpcomingFileStart();
     }
   });
 
+  // During a share the skip keys stay as inert as the buttons on the screen.
   registerMediaSessionAction('previoustrack', () => {
-    if (getState('demo.active') || isPlaybackBlocked()) return;
+    if (getState('demo.active') || isSystemAudioHoldingPlayer() || isPlaybackBlocked()) return;
     bus.emit('playlist:prev-track');
   });
 
   registerMediaSessionAction('nexttrack', () => {
-    if (getState('demo.active') || isPlaybackBlocked()) return;
+    if (getState('demo.active') || isSystemAudioHoldingPlayer() || isPlaybackBlocked()) return;
     bus.emit('playlist:next-track');
   });
 
@@ -392,6 +488,16 @@ export function initMediaSession(): void {
   registerMediaSessionAction('seekforward', (details) => {
     if (getState('demo.active') || isPlaybackBlocked()) return;
     skipTime(details.seekOffset || 10);
+  });
+
+  registerMediaSessionAction('seekto', (details) => {
+    // A drag reports positions on its way. Moving the room follows the last one.
+    if (details.fastSeek) return;
+    const time = Number(details.seekTime);
+    const canMove = !getState('demo.active') && !isPlaybackBlocked() && Number.isFinite(time);
+    // The system has already moved its bar. Put it back when nothing moves here.
+    // A PRO room also takes a move that it cannot send yet, and then no answer follows.
+    if (!canMove || !seekTo(time) || getRoomContext().kind === 'pro') publishPositionState();
   });
 
   registerMediaSessionAction('stop', () => {
@@ -424,20 +530,43 @@ export function initMediaSession(): void {
   // Keep the Media Session state aligned with playback activity. Web Audio has
   // no media element from which the browser can infer this state; the explicit
   // value also allows iOS to preserve background playback for an active PWA.
-  bus.on('state:playback.activity', (activity) => {
+  const publishPlaybackState = (): void => {
     if (!('mediaSession' in navigator)) return;
+    const activity = getState('playback.activity');
     if (!isPlaybackActivityValue(activity)) return;
     navigator.mediaSession.playbackState = mediaSessionStateFromActivity(activity);
-  });
+  };
+  bus.on('state:playback.activity', publishPlaybackState);
+  bus.on('state:systemAudio.isLocallyPaused', publishPlaybackState);
+
+  // A start or seek changes several of these in one go. Read the position once
+  // they agree.
+  let positionUpdateQueued = false;
+  const queuePositionUpdate = (): void => {
+    if (positionUpdateQueued) return;
+    positionUpdateQueued = true;
+    queueMicrotask(() => {
+      positionUpdateQueued = false;
+      publishPositionState();
+    });
+  };
+  bus.on('state:playback.mode', queuePositionUpdate);
+  bus.on('state:playback.activity', queuePositionUpdate);
+  bus.on('state:player.startedAt', queuePositionUpdate);
+  bus.on('state:player.pausedAt', queuePositionUpdate);
+  bus.on('state:files.current', queuePositionUpdate);
+  bus.on('state:playlist.currentQueueItemId', queuePositionUpdate);
+  bus.on('player:buffer-changed', queuePositionUpdate);
+  bus.on('player:operator-seek-changed', queuePositionUpdate);
+  bus.on('pro-playback:ui-control-pending', queuePositionUpdate);
+  bus.on('pro-playback:ui-control-settled', queuePositionUpdate);
 
   // This module can initialize after demo/room state has already committed.
   // Seed the OS surface from canonical state so an import race cannot leave it
   // blank until the next track or playback transition.
   updateMediaSessionMetadata(getState('player.currentTrackMeta') ?? null);
-  const activity = getState('playback.activity');
-  if (isPlaybackActivityValue(activity)) {
-    navigator.mediaSession.playbackState = mediaSessionStateFromActivity(activity);
-  }
+  publishPositionState();
+  publishPlaybackState();
 
   log.info('[MediaSession] Initialized');
 }

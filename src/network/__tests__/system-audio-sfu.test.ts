@@ -848,6 +848,8 @@ describe('bounded large-room SFU failure policy', () => {
   it('waits for its one bounded retry before stopping large-room SFU targets', async () => {
     const { peers } = await loadSfuModuleWithLocalGuests();
     const { safeSend } = await import('../peer-state.ts');
+    const toasts: string[] = [];
+    bus.on('ui:show-toast', (message) => toasts.push(String(message)));
 
     bus.emit('system-audio:streams-ready');
     await waitForNewSessionCalls(1);
@@ -865,6 +867,7 @@ describe('bounded large-room SFU failure policy', () => {
           ([, message]) => (message as { type?: string }).type === MSG.SYSTEM_AUDIO_STOP,
         ),
     ).toBe(false);
+    expect(toasts).toEqual([]);
 
     const retry = retryTimerCalls()[0]?.[1] as (() => void) | undefined;
     expect(retry).toBeTypeOf('function');
@@ -872,15 +875,49 @@ describe('bounded large-room SFU failure policy', () => {
     await waitForNewSessionCalls(callsAfterInitialFailure + 1);
     await rejectAllRealtimeCalls();
 
-    const stoppedConnections = vi
+    const stops = vi
       .mocked(safeSend)
       .mock.calls.filter(
         ([, message]) => (message as { type?: string }).type === MSG.SYSTEM_AUDIO_STOP,
-      )
-      .map(([conn]) => conn);
+      );
+    const stoppedConnections = stops.map(([conn]) => conn);
     expect(stoppedConnections).toHaveLength(peers.length);
     expect(stoppedConnections).toEqual(expect.arrayContaining(peers.map((peer) => peer.conn)));
+    // The share goes on without them, so each STOP says that nothing reached it.
+    expect(stops.every(([, message]) => 'undelivered' in (message as object))).toBe(true);
+    // The host hears it once for the share, however many listeners it is.
+    bus.emit('orchestrator:peer-evaluated', peers[0].id);
+    expect(toasts).toEqual(['system_audio.listener_unreached']);
+    bus.emit('system-audio:stop');
+    expect(toasts).toEqual(['system_audio.listener_unreached']);
     expect(retryTimerCalls()).toHaveLength(1);
+  });
+
+  it('releases a remote guest at once when its direct call fails after the SFU already did', async () => {
+    const mod = await import('../system-audio-sfu.ts');
+    mod.registerSystemAudioSfuListeners();
+    bus.emit('system-audio:stop');
+    const capture = await import('../../audio/system-capture.ts');
+    const fakeStream = { getAudioTracks: () => [{ kind: 'audio' }] } as unknown as MediaStream;
+    vi.mocked(capture.getCapturedAudioStream).mockReturnValue(fakeStream);
+    vi.mocked(capture.isSystemAudioActive).mockReturnValue(true);
+    const peers = Array.from({ length: 9 }, (_, index) => makeRemotePeer(`remote-${index + 1}`));
+    setState('network.appRole', 'host');
+    setState('network.connectedPeers', peers);
+    const { safeSend } = await import('../peer-state.ts');
+
+    // The first eight take the direct slots, so only the ninth waits on the SFU.
+    bus.emit('system-audio:streams-ready');
+    await waitForNewSessionCalls(1);
+    await rejectAllRealtimeCalls();
+    vi.mocked(safeSend).mockClear();
+
+    expect(promoteSystemAudioPeerDeliveryToSfu(peers[0])).toBe(true);
+    bus.emit('system-audio:sfu-peer-needed', peers[0].id, 'offer failed');
+    expect(vi.mocked(safeSend).mock.calls).toEqual([
+      [peers[0].conn, { type: MSG.SYSTEM_AUDIO_STOP, undelivered: true }],
+    ]);
+    expect(countNewSessionCalls()).toBe(1);
   });
 
   it('keeps all-audience retry policy when ICE later relabels every peer as remote', async () => {

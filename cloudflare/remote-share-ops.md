@@ -44,6 +44,14 @@ gate. The `X-MXQR-Room-Upload-Assertion` header is a 60-second HMAC proof from
 signaling that the requesting peer is the current host of that standard room.
 It is not an E2EE feature and does not change the stored whole-object format.
 
+The app Worker binds every capability to the client address it sees, and its own
+routes check that address. Remote Share checks signature, scope, and lifetime,
+but compares the address only while the assertion is `disabled`. Behind a
+multi-WAN router, some carrier networks, or an address-hiding relay the two
+Workers can see different addresses of one host, and a new token then fails
+again. In `required` mode the assertion proves the host instead, and the per-IP
+limit counts the address that Remote Share sees.
+
 The assertion is bound to the standard room, signaling host peer, session ID,
 queue item UUID, declared size, private v3 `actorId`, v3 `requestId`, and the
 base64url SHA-256 of the exact raw `/session` JSON bytes. It also carries a
@@ -125,9 +133,10 @@ One remote whole-file upload attempt roughly means:
 
 ## Current Guardrails
 
-- App-issued, IP/scope-bound capability token required on `POST /session` in
-  production. With Turnstile disabled, the app Worker issues it only after a
-  signed proof-of-work challenge; Origin and Host headers are not proof.
+- App-issued, scope-bound capability token required on `POST /session` in
+  production, together with the room host assertion. With Turnstile disabled,
+  the app Worker issues it only after a signed proof-of-work challenge; Origin
+  and Host headers are not proof.
 - The service-control limiter uses an HMAC-pseudonymized principal and a
   serialized SQLite transaction. Its v2 consume contract also records the
   server-HMAC upload operation ID for each successful window entry (bounded by
@@ -156,8 +165,8 @@ One remote whole-file upload attempt roughly means:
   Completion revalidates the R2 object and atomically marks the reservation
   completed. Any R2, Durable Object, state, bounded scan, or cleanup failure
   denies the operation rather than publishing an unaccounted object.
-- Natural expiry retains exact-key tombstones through a one-hour quiet interval
-  as cleanup defense-in-depth; authenticated cleanup releases its reservation at
+- Natural expiry retains exact-key tombstones through a one-hour quiet interval,
+  swept every 15 minutes, as cleanup defense-in-depth; authenticated cleanup releases its reservation at
   once. Quota correctness does not depend on that interval or on a scan winning a
   race with an in-flight upload: the signed placeholder `If-Match` condition is
   the write fence. Every later quota admission still scans the room prefix,

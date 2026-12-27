@@ -7,7 +7,7 @@
  * - Actual PLAYING_AUDIO state with real MP3
  * - Pause → PAUSED state
  * - Track title display
- * - Auto-advance to next track
+ * - Auto-advance to the next track, and the stop after the last one
  * - Seek slider interaction
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -19,6 +19,7 @@ import {
 } from './helpers/context-factory.ts';
 import { connectHostAndGuest } from './helpers/setup-flow.ts';
 import { uploadFixture, uploadFixtures } from './helpers/file-upload.ts';
+import { makeWav } from './helpers/test-wave.ts';
 import {
   readCurrentQueueIndex,
   readQueueSnapshot,
@@ -27,10 +28,10 @@ import {
   waitForCurrentQueueItemId,
 } from './helpers/queue-state.ts';
 import {
-  readPlaybackProjection,
-  readState,
   navigateToSubtab,
   navigateToTab,
+  readPlaybackProjection,
+  readState,
   waitForFilePlaybackReady,
   waitForPlaybackProjection,
   waitForPlaylistCount,
@@ -264,11 +265,16 @@ test.describe('Advanced Playback', () => {
     await pair.hostPage.click('#play-btn');
     await waitForPlaybackProjection(pair.hostPage, 'PLAYING_AUDIO', 15_000);
 
+    // The pause keeps the listening position, so let it leave the start first.
+    const slider = pair.hostPage.locator('#seek-slider');
+    await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(1.5);
+    const before = Number(await slider.inputValue());
     await pair.hostPage.click('#play-btn');
     await waitForPlaybackProjection(pair.hostPage, 'PAUSED', 10_000);
 
-    const state = await readPlaybackProjection(pair.hostPage);
-    expect(state).toBe('PAUSED');
+    const pausedAt = Number(await readState(pair.hostPage, 'player.pausedAt'));
+    expect(pausedAt).toBeGreaterThan(before - 0.5);
+    expect(pausedAt).toBeLessThan(before + 5);
   });
 
   test('resume from PAUSED returns to PLAYING_AUDIO', async () => {
@@ -307,18 +313,7 @@ test.describe('Advanced Playback', () => {
     await uploadFixture(pair.hostPage, 'test01');
     await waitForPlaylistCount(pair.hostPage, 1);
 
-    await pair.hostPage.waitForFunction(
-      () => {
-        const el = document.getElementById('track-title');
-        return el && el.textContent && el.textContent.trim().length > 0;
-      },
-      undefined,
-      { timeout: 10_000 },
-    );
-
-    const titleText = await pair.hostPage.locator('#track-title').textContent();
-    expect(titleText).toBeTruthy();
-    expect(titleText!.trim().length).toBeGreaterThan(0);
+    await expect(pair.hostPage.locator('#track-title')).toHaveText('test-01');
   });
 
   test('time display updates during playback', async () => {
@@ -336,37 +331,35 @@ test.describe('Advanced Playback', () => {
       { timeout: 20_000 },
     );
 
+    await expect(pair.hostPage.locator('#time-dur')).toHaveText(/^\d+:\d{2}$/);
+    await expect(pair.hostPage.locator('#time-dur')).not.toHaveText('0:00');
+    const elapsed = pair.hostPage.locator('#time-curr');
+    await expect(elapsed).toHaveText('0:00');
+
     await pair.hostPage.click('#play-btn');
-
-    await pair.hostPage.waitForFunction(
-      () => {
-        const dur = document.getElementById('time-dur');
-        return (
-          dur &&
-          dur.textContent &&
-          dur.textContent.trim() !== '' &&
-          dur.textContent.trim() !== '0:00'
-        );
-      },
-      undefined,
-      { timeout: 10_000 },
-    );
-
-    const durText = await pair.hostPage.locator('#time-dur').textContent();
-    expect(durText).toBeTruthy();
-    expect(durText!.trim()).not.toBe('');
+    await expect(elapsed).not.toHaveText('0:00');
+    const first = (await elapsed.textContent())!;
+    await expect(elapsed).not.toHaveText(first);
   });
 
   // ── Seek Slider Tests ──────────────────────────────────────
 
-  test('seek slider exists and is interactive', async () => {
+  test('a press on the seek slider moves the track there', async () => {
     await connectHostAndGuest(pair.hostPage, pair.guestPage);
 
     await uploadFixture(pair.hostPage, 'test01');
     await waitForPlaylistCount(pair.hostPage, 1);
+    await waitForFilePlaybackReady(pair.hostPage);
 
     const seekSlider = pair.hostPage.locator('#seek-slider');
-    await expect(seekSlider).toBeAttached();
+    await expect(seekSlider).toHaveAttribute('aria-disabled', 'false');
+    const duration = Number(await seekSlider.getAttribute('max'));
+    expect(duration).toBeGreaterThan(1);
+    await seekSlider.click(); // its middle
+
+    await expect
+      .poll(async () => Number(await readState(pair.hostPage, 'player.pausedAt')) / duration)
+      .toBeCloseTo(0.5, 1);
   });
 
   // ── Guest Sync Tests ──────────────────────────────────────
@@ -529,6 +522,49 @@ test.describe('Advanced Playback', () => {
       }
     });
   }
+
+  test('two short tracks play on by themselves and stop after the last one, on host and guest', async () => {
+    await connectHostAndGuest(pair.hostPage, pair.guestPage);
+    const pages = [pair.hostPage, pair.guestPage];
+
+    await pair.hostPage.locator('#file-input').setInputFiles(
+      ['first.wav', 'second.wav'].map((name) => ({
+        name,
+        mimeType: 'audio/wav',
+        buffer: makeWav(6),
+      })),
+    );
+    for (const page of pages) {
+      await waitForPlaylistCount(page, 2, 20_000);
+      await waitForFilePlaybackReady(page, 20_000);
+      await installFileSourceProbe(page);
+    }
+    const items = (await readQueueSnapshot(pair.hostPage)).items.map((item) => item.queueItemId);
+    expect(await readCurrentQueueIndex(pair.hostPage)).toBe(0);
+
+    // The only press of this test. Everything after it is the player's own work.
+    const pressedAt = Date.now();
+    await pair.hostPage.click('#play-btn');
+    for (const page of pages) await waitForPlaybackProjection(page, 'PLAYING_AUDIO');
+
+    for (const page of pages) {
+      await waitForCurrentQueueItemId(page, items[1], 20_000);
+      await waitForPlaybackProjection(page, 'PLAYING_AUDIO');
+    }
+    // The first track was not cut short.
+    expect(Date.now() - pressedAt).toBeGreaterThan(5_500);
+
+    for (const page of pages) {
+      await waitForPlaybackProjection(page, 'IDLE', 20_000);
+    }
+    // It stays stopped, and each device moved through the queue once.
+    await pair.hostPage.waitForTimeout(1_500);
+    for (const page of pages) {
+      expect(await readPlaybackProjection(page)).toBe('IDLE');
+      const { starts } = await readFileSourceProbe(page);
+      expect(starts.filter((id, index) => id !== starts[index - 1])).toEqual(items);
+    }
+  });
 
   test('next button advances track with real audio', async () => {
     await connectHostAndGuest(pair.hostPage, pair.guestPage);

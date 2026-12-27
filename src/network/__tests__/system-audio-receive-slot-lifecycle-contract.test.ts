@@ -38,7 +38,12 @@ import { MSG, SYSTEM_AUDIO_SHARE_LIMIT_MS } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
-import { claimPlaybackOwner, createFileTrackMeta } from '../../player/ownership.ts';
+import {
+  claimPlaybackOwner,
+  createFileTrackMeta,
+  isSystemAudioLocallyPaused,
+  setSystemAudioLocallyPaused,
+} from '../../player/ownership.ts';
 import type { DataConnection } from '../../types/index.ts';
 import { handleData } from '../protocol.ts';
 import { markQueueAuthorityReady } from '../queue-authority.ts';
@@ -323,6 +328,60 @@ describe('Standard P2P: duplicate START, call close and error', () => {
     await advance(60_000);
     expect(seen.toasts).toEqual([]);
     expect(seen.counts.receiveTimeouts).toBe(0);
+  });
+});
+
+describe("a listener's own pause", () => {
+  it('silences this device, also over a replacement call, until the listener plays again', async () => {
+    await start();
+    const first = makeAudioTrack('p2p-a');
+    directCall().stream(streamOf(first));
+    await advance(0);
+
+    setSystemAudioLocallyPaused(true);
+    expect(first.enabled).toBe(false);
+    expect(slot()).toMatchObject({ receiving: true, activity: 'playing', sources: ['p2p-a'] });
+
+    const second = makeAudioTrack('p2p-b');
+    directCall().stream(streamOf(second));
+    await advance(0);
+    expect(slot()).toMatchObject({ receiving: true, sources: ['p2p-b'] });
+    expect(second.enabled).toBe(false);
+
+    setSystemAudioLocallyPaused(false);
+    expect(second.enabled).toBe(true);
+  });
+
+  it('holds for a share whose sound has not arrived yet', async () => {
+    await start();
+    setSystemAudioLocallyPaused(true);
+    const track = makeAudioTrack('p2p-a');
+    directCall().stream(streamOf(track));
+    await advance(0);
+    expect(slot().receiving).toBe(true);
+    expect(track.enabled).toBe(false);
+  });
+
+  it('ends with the share, so the next share is heard, and never starts without one', async () => {
+    await start();
+    const track = makeAudioTrack('p2p-a');
+    directCall().stream(streamOf(track));
+    await advance(0);
+    setSystemAudioLocallyPaused(true);
+
+    await stop();
+    expect(getState('systemAudio.isLocallyPaused')).toBe(false);
+    // The end itself lets nothing of the ended share through.
+    expect(track.enabled).toBe(false);
+    setSystemAudioLocallyPaused(true);
+    expect(getState('systemAudio.isLocallyPaused')).toBe(false);
+
+    await start();
+    directCall().stream(streamOf(track));
+    await advance(0);
+    expect(slot().receiving).toBe(true);
+    expect(isSystemAudioLocallyPaused()).toBe(false);
+    expect(track.enabled).toBe(true);
   });
 });
 

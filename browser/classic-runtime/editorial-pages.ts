@@ -6,7 +6,6 @@ import {
   initReveal,
   initScrollProgress,
   initSmoothAnchor,
-  refreshScrollProgress,
 } from '../public-page-chrome.ts';
 
 (function installEditorialPageRuntime() {
@@ -205,26 +204,6 @@ import {
     document.getElementById('articles')?.classList.add('is-visible');
   }
 
-  function initArticleEntryScroll(): void {
-    if (!document.body || document.body.getAttribute('data-soro-view') !== 'article') return;
-    if (window.location.hash) return;
-
-    const target = document.getElementById('articles');
-    if (!target) return;
-    const articleTarget = target;
-
-    function scrollToArticle(): void {
-      const y = articleTarget.getBoundingClientRect().top + window.pageYOffset;
-      window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
-      refreshScrollProgress();
-    }
-
-    window.requestAnimationFrame(function () {
-      scrollToArticle();
-      window.setTimeout(scrollToArticle, 120);
-    });
-  }
-
   /** Rests the design page's moving samples while they are off screen. */
   function initMotionSamples(): void {
     const groups = document.querySelectorAll('[data-motion-samples]');
@@ -253,7 +232,6 @@ import {
     initLocaleAwareLinks();
     initEditorialPageLoader();
     initSmoothAnchor();
-    initArticleEntryScroll();
   }
 
   if (document.readyState === 'loading') {

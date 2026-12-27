@@ -1520,6 +1520,33 @@ describe('controls that cannot be used', () => {
     }
   });
 
+  // Everybody can ask again for a list that did not load, and a row that is
+  // going up or loading has nothing to press.
+  it.each([
+    ['a track', '<div class="track-item" data-target></div>', 'not-allowed'],
+    ['a title', '<button class="track-name" data-target></button>', 'not-allowed'],
+    ['a video', '<div class="sub-track-item" data-sub-index="0" data-target></div>', 'not-allowed'],
+    [
+      'the retry of a list',
+      '<div class="sub-track-item error" data-action="retry-sub-items" data-target></div>',
+      'pointer',
+    ],
+    ['a loading list', '<li class="sub-track-item loading" data-target></li>', 'default'],
+    ['a row going up', '<div class="track-item pro-upload-row" data-target></div>', 'default'],
+    [
+      'the title of a row going up',
+      '<span class="track-name pro-upload-track" data-target></span>',
+      'default',
+    ],
+  ])('tell a person who may not play only where Play is meant (%s)', (_name, row, cursor) => {
+    document.body.innerHTML = `<ul class="playlist-ul is-play-unavailable"><li>${row}</li></ul>`;
+    const target = document.querySelector('[data-target]')!;
+    for (const viewport of [PHONE, COMPACT]) {
+      applyState(target, 'dark', 'hover');
+      expect(cascade(target, null, 'cursor', viewport)?.declared.value).toBe(cursor);
+    }
+  });
+
   // Each of these is disabled while its own work runs, so it asks to wait.
   it.each([
     ['QR scan tile', '<button class="setup-qr-scan-button" disabled'],

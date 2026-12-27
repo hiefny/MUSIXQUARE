@@ -43,35 +43,41 @@ let _visibility: ReturnType<typeof watchVisualizerVisibility> | null = null;
 let _resumeFrame: FrameRequestCallback | null = null;
 let _spectrumRenderer: typeof import('./visualizer-spectrum.ts') | null = null;
 let _spectrumLoad: Promise<void> | null = null;
-let _spectrumLoadFailed = false;
-let _spectrumLoadError: unknown;
 let _spectrumRequestedRun: number | null = null;
+// A renderer that could not be loaded leaves the circle in its place. Playback
+// asks for the visualizer again on every start, so only the person's next pick
+// of the spectrum tries the load again, and only a pick reports its failure.
+// The demo's wide slot has no circle: it keeps the spectrum's resting line.
+let _spectrumLoadFailed = false;
+let _spectrumPicked = false;
 
 function requestSpectrumRenderer(): void {
   if (_spectrumRenderer) return;
-  if (_spectrumLoadFailed) {
-    bus.emit('app:lazy-feature-load-failed', 'visualizer-spectrum', _spectrumLoadError);
-    return;
-  }
-  _spectrumLoad ??= import('./visualizer-spectrum.ts')
-    .then((renderer) => {
+  _spectrumLoad ??= import('./visualizer-spectrum.ts').then(
+    (renderer) => {
       _spectrumRenderer = renderer;
+      _spectrumLoadFailed = false;
       // Loading never owns playback. Resolve the current source and all gates
       // again, only for a start request that has not since been cancelled.
       if (_spectrumRequestedRun === _visualizerRunToken && _vizMode === 'spectrum') {
         startVisualizer();
       }
-    })
-    .catch((error: unknown) => {
-      // A failed ESM evaluation can remain cached until this document reloads.
-      // The wrapper records whether the browser reported a network at this
-      // moment, and every later report carries that same record.
+    },
+    (error: unknown) => {
+      log.warn('[Visualizer] Spectrum renderer failed to load:', error);
+      _spectrumLoad = null;
       _spectrumLoadFailed = true;
-      _spectrumLoadError = createLazyFeatureLoadError('visualizer-spectrum', error);
-      if (_vizMode === 'spectrum') {
-        bus.emit('app:lazy-feature-load-failed', 'visualizer-spectrum', _spectrumLoadError);
-      }
-    });
+      if (_vizMode !== 'spectrum' || isDemoVisualizerPresentation()) return;
+      // The remembered preference stays, so the next visit tries it again.
+      setVisualizerMode('circular', false);
+      if (!_spectrumPicked) return;
+      bus.emit(
+        'app:lazy-feature-load-failed',
+        'visualizer-spectrum',
+        createLazyFeatureLoadError('visualizer-spectrum', error),
+      );
+    },
+  );
 }
 
 function readPersistedVisualizerMode(): VisualizerMode {
@@ -102,7 +108,8 @@ function syncVisualizerControlAccessibility(mode: VisualizerMode): void {
   modeLabel.textContent = t(modeKey);
 }
 
-function applyVisualizerMode(mode: VisualizerMode): void {
+function applyVisualizerMode(wanted: VisualizerMode): void {
+  const mode = _spectrumLoadFailed && !isDemoVisualizerPresentation() ? 'circular' : wanted;
   _vizMode = mode;
   document.body.classList.toggle('viz-spectrum', mode === 'spectrum');
   document.body.classList.toggle('viz-circular', mode === 'circular');
@@ -143,6 +150,8 @@ function refreshVisualizerPresentation(): void {
 function toggleVisualizerMode(): void {
   if (isDemoVisualizerPresentation()) return;
   _appVizMode = _vizMode === 'circular' ? 'spectrum' : 'circular';
+  _spectrumPicked = _appVizMode === 'spectrum';
+  if (_spectrumPicked) _spectrumLoadFailed = false;
   setVisualizerMode(_appVizMode, true);
 }
 

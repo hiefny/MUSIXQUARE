@@ -46,6 +46,57 @@ function staticStringValue(
   return null;
 }
 
+/** Names that hold URL search parameters: direct aliases, destructured ones and aliases of those. */
+function searchParamsAliases(
+  sourceFile: ts.SourceFile,
+  constantStrings: ReadonlyMap<string, string>,
+): ReadonlySet<string> {
+  const aliases = new Set<string>();
+  const assignments: Array<{ name: string; expression: ts.Expression }> = [];
+  walk(sourceFile, (node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      assignments.push({ name: node.name.text, expression: node.initializer });
+    } else if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      ts.isIdentifier(node.left)
+    ) {
+      assignments.push({ name: node.left.text, expression: node.right });
+    } else if (
+      ts.isBindingElement(node) &&
+      ts.isObjectBindingPattern(node.parent) &&
+      ts.isIdentifier(node.name)
+    ) {
+      const property = node.propertyName ?? node.name;
+      const propertyName = ts.isComputedPropertyName(property)
+        ? staticStringValue(property.expression, constantStrings)
+        : property.text;
+      if (propertyName === 'searchParams') aliases.add(node.name.text);
+    }
+  });
+
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const { name, expression } of assignments) {
+      if (aliases.has(name) || !isSearchParams(expression, aliases, constantStrings)) continue;
+      aliases.add(name);
+      changed = true;
+    }
+  }
+  return aliases;
+}
+
+function isSearchParams(
+  expression: ts.Expression,
+  aliases: ReadonlySet<string>,
+  constantStrings: ReadonlyMap<string, string>,
+): boolean {
+  const current = unwrapExpression(expression);
+  if (ts.isIdentifier(current)) return aliases.has(current.text);
+  return literalPropertyName(current, constantStrings) === 'searchParams';
+}
+
 function analyzeWorker(workerSource: string): {
   readsTicketQuery: boolean;
   credentialReaderBody: string;
@@ -86,6 +137,7 @@ function analyzeWorker(workerSource: string): {
     }
   }
 
+  const paramsAliases = searchParamsAliases(sourceFile, constantStrings);
   const transportImports = new Set<string>();
   for (const statement of sourceFile.statements) {
     if (
@@ -118,12 +170,13 @@ function analyzeWorker(workerSource: string): {
     }
     const method = literalPropertyName(callable, constantStrings);
     if (method !== 'get' && method !== 'getAll' && method !== 'has') return;
-    const receiver = unwrapExpression(callable.expression);
-    const receiverProperty = literalPropertyName(receiver, constantStrings);
     const argument = node.arguments[0];
     if (argument === undefined) return;
     const key = staticStringValue(argument, constantStrings);
-    if (key === 'ticket' || (receiverProperty === 'searchParams' && key === null)) {
+    if (
+      key === 'ticket' ||
+      (key === null && isSearchParams(callable.expression, paramsAliases, constantStrings))
+    ) {
       readsTicketQuery = true;
     }
   });

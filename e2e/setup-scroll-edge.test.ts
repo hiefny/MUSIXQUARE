@@ -260,6 +260,10 @@ async function enterStep(page: Page, step: Step): Promise<Locator> {
   if (step === 'host') await page.locator('#btn-setup-host').click();
   const area = page.locator(STEP_AREAS[step]);
   await expect(area).toBeVisible();
+  if (step === 'join') {
+    // While the player still loads the button says Please wait..., which is wider.
+    await expect(page.locator('#btn-setup-confirm')).toBeEnabled({ timeout: 20_000 });
+  }
   if (step === 'host') {
     // The room code and its QR give the step its final height.
     await expect(page.locator('#setup-code')).toHaveValue(/^\d{6}$/u, { timeout: 20_000 });

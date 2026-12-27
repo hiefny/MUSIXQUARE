@@ -9,7 +9,16 @@ import { PLAYBACK_STATE } from '../../core/constants.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import { getResolvedLanguage, setLanguageMode, t } from '../../i18n/index.ts';
-import { setCurrentAudioBuffer } from '../../player/_state.ts';
+import {
+  isLocalFilePaused,
+  setCurrentAudioBuffer,
+  setLocalFilePaused,
+} from '../../player/_state.ts';
+import {
+  cancelEndedAdvance,
+  isEndedAdvanceWaiting,
+  waitForEndedAdvance,
+} from '../../player/ended-advance.ts';
 import * as fileTransport from '../../player/transport.ts';
 import * as audioContext from '../../audio/context.ts';
 import {
@@ -17,14 +26,16 @@ import {
   createSystemAudioTrackMeta,
   setPlaybackIdle,
   setPlaybackSystemAudioPlaying,
+  setPlaybackYouTubePaused,
   setPlaybackYouTubePlaying,
+  setSystemAudioLocallyPaused,
   setSystemAudioReceiving,
 } from '../../player/ownership.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import { STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES } from '../../network/standard-room-authority.ts';
 import { markStandardRoomAuthorityConfirmed, setRoomContext } from '../../rooms/authority.ts';
 import { roomCapabilityFeedbackTip } from '../../rooms/permission-feedback.ts';
-import type { DataConnection, TrackMeta } from '../../types/index.ts';
+import type { DataConnection, RoomCapability, TrackMeta } from '../../types/index.ts';
 import { registerYouTubeStartClaim } from '../../youtube/start-ownership.ts';
 import { setYtLoadInProgress } from '../../youtube/_state.ts';
 import { broadcastYouTubeSync, guestRendezvousSync } from '../../youtube/sync.ts';
@@ -223,6 +234,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   clearAllManagedTimers();
   setCurrentAudioBuffer(null);
   bus.clear();
@@ -1668,6 +1680,147 @@ describe('media picker initial focus', () => {
   });
 });
 
+describe('media windows of a person who loses the media permission', () => {
+  const MEDIA = ['media.add', 'queue.mutate', 'asset.upload'] as const;
+  let connection: DataConnection;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    __resetModalStackForTests();
+    connection = makeConnection('host-1');
+  });
+
+  afterEach(() => {
+    clearAllManagedTimers();
+    __resetModalStackForTests();
+    vi.useRealTimers();
+  });
+
+  function setProCapabilities(
+    capabilities: RoomCapability[],
+    status: 'confirmed' | 'pending' = 'confirmed',
+  ): void {
+    setRoomContext(
+      {
+        kind: 'pro',
+        roomId: '000001',
+        role: 'member',
+        coordinatorId: null,
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities,
+      },
+      status,
+    );
+  }
+
+  function openWindow(room: 'standard' | 'pro', source: 'picker' | 'youtube'): HTMLElement {
+    document.body.innerHTML = `
+      <button id="btn-media-source">Media</button>
+      <div id="media-source-overlay" role="dialog" aria-modal="true" tabindex="-1">
+        <button id="btn-local-file">Local file</button>
+        <button id="btn-youtube-source">YouTube</button>
+      </div>
+      <div id="youtube-url-overlay" role="dialog" aria-modal="true" tabindex="-1">
+        <div id="youtube-url-input" contenteditable="true" tabindex="0"></div>
+        <button id="youtube-search-btn" disabled>Search</button>
+        <button id="youtube-play-btn" disabled>Add</button>
+      </div>
+    `;
+    if (room === 'pro') setProCapabilities(['effects.control', ...MEDIA]);
+    else {
+      setState('network.appRole', 'guest');
+      setState('setup.sessionStarted', true);
+      setState('network.hostConn', connection);
+      markStandardRoomAuthorityConfirmed(connection);
+      setState('network.standardRoomCapabilities', ['effects.control', ...MEDIA]);
+      setState('network.isOperator', true);
+    }
+    initPlayerControls();
+    document.getElementById('btn-media-source')!.click();
+    if (source === 'youtube') document.getElementById('btn-youtube-source')!.click();
+    vi.advanceTimersByTime(0);
+    const overlay = document.getElementById(
+      source === 'picker' ? 'media-source-overlay' : 'youtube-url-overlay',
+    )!;
+    expect(overlay.classList.contains('active')).toBe(true);
+    vi.mocked(showToast).mockClear();
+    return overlay;
+  }
+
+  const WINDOWS = [
+    ['standard', 'picker'],
+    ['standard', 'youtube'],
+    ['pro', 'picker'],
+    ['pro', 'youtube'],
+  ] as const;
+
+  it.each(WINDOWS)('closes with the end of all rights in a %s room: %s', (room, source) => {
+    const overlay = openWindow(room, source);
+
+    if (room === 'pro') setProCapabilities([]);
+    else {
+      setState('network.standardRoomCapabilities', null);
+      setState('network.isOperator', false);
+    }
+    bus.emit('network:administrator-rights-ended');
+
+    expect(overlay.classList.contains('active')).toBe(false);
+    // The owner of that event shows the notice.
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it.each(WINDOWS)('closes with a reason after an edit in a %s room: %s', (room, source) => {
+    const overlay = openWindow(room, source);
+
+    const left: RoomCapability[] = ['effects.control', 'playback.control'];
+    if (room === 'pro') setProCapabilities(left);
+    else setState('network.standardRoomCapabilities', left);
+
+    expect(overlay.classList.contains('active')).toBe(false);
+    expect(vi.mocked(showToast).mock.calls).toEqual([[t('toast.media_management_required')]]);
+  });
+
+  it.each(['picker', 'youtube'] as const)('stays open while media can be added: %s', (source) => {
+    const overlay = openWindow('standard', source);
+
+    setState('network.standardRoomCapabilities', ['effects.control', ...MEDIA]);
+    setState('network.standardRoomCapabilities', ['effects.control', 'asset.upload']);
+
+    expect(overlay.classList.contains('active')).toBe(true);
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('stays open while the link to the host is away and comes back', () => {
+    const overlay = openWindow('standard', 'youtube');
+
+    setState('network.hostConn', null);
+    const replacement = makeConnection('host-1');
+    setState('network.hostConn', replacement);
+    // WELCOME, then an answer without rights until the account is known again.
+    setState('network.isOperator', false);
+    markStandardRoomAuthorityConfirmed(replacement);
+    setState('network.standardRoomCapabilities', null);
+    bus.emit('network:role-badge-update');
+    setState('network.standardRoomCapabilities', ['effects.control', ...MEDIA]);
+    setState('network.isOperator', true);
+
+    expect(overlay.classList.contains('active')).toBe(true);
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('stays open while a PRO room checks the account', () => {
+    const overlay = openWindow('pro', 'youtube');
+
+    setProCapabilities([], 'pending');
+    bus.emit('network:role-badge-update');
+    setProCapabilities(['effects.control', ...MEDIA]);
+
+    expect(overlay.classList.contains('active')).toBe(true);
+    expect(showToast).not.toHaveBeenCalled();
+  });
+});
+
 describe('PRO room media-source capabilities', () => {
   it('restores the ordinary host affordance when setup changes idle to host', () => {
     document.body.innerHTML = `
@@ -1722,6 +1875,44 @@ describe('PRO room media-source capabilities', () => {
     expect(document.getElementById('btn-media-source')?.getAttribute('aria-disabled')).toBe(
       'false',
     );
+  });
+
+  it('offers only Play to a listener who paused a received share on this device', () => {
+    document.body.innerHTML = `
+      <button id="btn-prev"></button>
+      <button id="play-btn"><svg><path></path></svg></button>
+      <button id="btn-next"></button>
+    `;
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', makeConnection('host-1'));
+    setState('player.currentTrackMeta', createSystemAudioTrackMeta('receiving'));
+    setSystemAudioReceiving(true);
+    initPlayerControls();
+    const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
+    const play = button('play-btn');
+    expect(play.disabled).toBe(true);
+    expect(play.dataset.i18nAriaLabel).toBe('common.pause');
+
+    setSystemAudioLocallyPaused(true);
+    expect(play.disabled).toBe(false);
+    expect(play.getAttribute('aria-disabled')).toBe('false');
+    expect(play.dataset.i18nAriaLabel).toBe('player.play_aria');
+    expect([button('btn-prev').disabled, button('btn-next').disabled]).toEqual([true, true]);
+
+    // A control from before the share that fails now leaves the icon alone.
+    const control = { token: 40, kind: 'play', queueItemId: PLAY_QUEUE_ITEM_ID } as const;
+    bus.emit('pro-playback:ui-control-pending', {
+      ...control,
+      targetSeconds: 0,
+      wasPlaying: false,
+    });
+    bus.emit('pro-playback:ui-control-settled', { ...control, status: 'superseded' });
+    expect(play.dataset.i18nAriaLabel).toBe('player.play_aria');
+
+    play.click();
+    expect(getState('systemAudio.isLocallyPaused')).toBe(false);
+    expect(play.disabled).toBe(true);
+    expect(play.dataset.i18nAriaLabel).toBe('common.pause');
   });
 
   it('keeps playlist media addition available while the host shares system audio', () => {
@@ -2540,6 +2731,69 @@ describe('PRO room media-source capabilities', () => {
     expect(startSpy).not.toHaveBeenCalled();
     expect(showToast).toHaveBeenCalledWith(t('toast.system_audio_owner_required'));
   });
+
+  it('shows a Standard administrator beforehand that only the opening tab shares', () => {
+    document.body.innerHTML = `
+      <button id="btn-media-source">Media</button>
+      <div id="media-source-overlay"><button id="btn-system-audio"></button></div>
+    `;
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', makeConnection('host-1'));
+    // The other device of the host gets every right of a guest device.
+    setState('network.standardRoomCapabilities', [...STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES]);
+    setState('network.isOperator', true);
+    initPlayerControls();
+
+    document.getElementById('btn-media-source')!.click();
+
+    const option = document.getElementById('btn-system-audio') as HTMLButtonElement;
+    expect(option.hidden).toBe(false);
+    expect(option.disabled).toBe(false);
+    expect(option.getAttribute('aria-disabled')).toBe('true');
+    expect(option.title).toBe(t('system_audio.host_tab_only_tip'));
+    option.click();
+    expect(showToast).toHaveBeenLastCalledWith(t('toast.system_audio_owner_required'));
+  });
+});
+
+describe('tour buttons of the Help tab', () => {
+  it('shows who can start the tour and follows a change of rights', () => {
+    document.body.innerHTML =
+      '<button id="btn-demo-media"></button><button id="btn-demo-media-mobile"></button>';
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('button')];
+    const states = () =>
+      buttons.map((button) => [button.getAttribute('aria-disabled'), button.title]);
+    const locked = ['true', t('demo.host_only_tip')];
+    const ready = ['false', ''];
+    initPlayerControls();
+
+    setState('network.appRole', 'host');
+    expect(states()).toEqual([ready, ready]);
+
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', makeConnection('host-1'));
+    expect(states()).toEqual([locked, locked]);
+    // A press still asks the tour, which answers with the notice.
+    const onEnter = vi.fn();
+    bus.on('demo:enter', onEnter);
+    buttons[0]!.click();
+    bus.off('demo:enter', onEnter);
+    expect(onEnter).toHaveBeenCalledOnce();
+
+    setState('network.standardRoomCapabilities', ['effects.control', 'playback.control']);
+    setState('network.isOperator', true);
+    expect(states()).toEqual([locked, locked]);
+
+    // The host's own tour, which a guest can go into again after a failed load.
+    setState('demo.hostActive', true);
+    expect(states()).toEqual([ready, ready]);
+    setState('demo.hostActive', false);
+    expect(states()).toEqual([locked, locked]);
+
+    // The other device of the host.
+    setState('network.standardRoomCapabilities', [...STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES]);
+    expect(states()).toEqual([ready, ready]);
+  });
 });
 
 // Owner proposal 2026-11-03: the picker stays open while the browser's share
@@ -2667,6 +2921,8 @@ describe('system audio option while a share prepares', () => {
     expect(label.textContent).toBe(t('system_audio.button_preparing'));
     expect(option.getAttribute('aria-busy')).toBe('true');
     expect(option.getAttribute('aria-disabled')).toBe('true');
+    // The label says it is preparing, so there is no reason to add.
+    expect(option.hasAttribute('title')).toBe(false);
     // Never natively disabled: focus and the picker's Tab cycle stay on it.
     expect(option.disabled).toBe(false);
   }
@@ -2677,6 +2933,7 @@ describe('system audio option while a share prepares', () => {
     expect(label.textContent).toBe(t('system_audio.button'));
     expect(option.getAttribute('aria-busy')).toBe('false');
     expect(option.getAttribute('aria-disabled')).toBe('false');
+    expect(option.hasAttribute('title')).toBe(false);
     expect(option.disabled).toBe(false);
   }
 
@@ -3421,6 +3678,28 @@ describe('initPlayerControls playback mode rendering', () => {
     expectYouTubeSyncOverlay(false);
   });
 
+  it('shows the start that waits after a track as loading, not as stopped', () => {
+    renderPlaybackControls();
+    setState('playback.mode', 'file');
+    setState('playback.activity', 'paused');
+    initPlayerControls();
+    const button = document.getElementById('play-btn');
+
+    waitForEndedAdvance('ended-advance-next', () => {}, 500);
+    bus.emit('player:ended-advance-changed');
+    expect(button?.classList).toContain('is-loading');
+
+    cancelEndedAdvance();
+    expect(button?.classList).not.toContain('is-loading');
+
+    // The playlist ends with an empty player.
+    setState('playback.mode', null);
+    waitForEndedAdvance('ended-advance-next', () => {}, 500);
+    bus.emit('player:ended-advance-changed');
+    expect(button?.classList).not.toContain('is-loading');
+    cancelEndedAdvance();
+  });
+
   it('never exposes the YouTube shield for non-YouTube loading', () => {
     renderPlaybackControls();
     setState('playback.mode', 'file');
@@ -3729,6 +4008,47 @@ describe('initPlayerControls playback mode rendering', () => {
       setYtLoadInProgress(false);
     }
     expect(isPlaybackControlReady()).toBe(true);
+  });
+
+  it('cancels a shared YouTube start that is under way with a pause command', () => {
+    renderPlaybackControls();
+    setState('network.appRole', 'host');
+    setState('playlist.currentQueueItemId', PLAY_QUEUE_ITEM_ID);
+    setPlaybackYouTubePaused();
+    initPlayerControls();
+    const requested = vi.fn();
+    bus.on('youtube:toggle-play', requested);
+    expect(requestControlledPlayback(false)).toBe('unchanged');
+    expect(requested).not.toHaveBeenCalled();
+    zeroStartFacade.inFlight = true;
+    try {
+      expect(requestControlledPlayback(false)).toBe('pending');
+      expect(requested).toHaveBeenCalledExactlyOnceWith(false);
+    } finally {
+      zeroStartFacade.inFlight = false;
+    }
+  });
+
+  it('holds the next track with a pause command after one ends, and says when it cannot', () => {
+    renderPlaybackControls();
+    setState('network.appRole', 'host');
+    setState('playlist.items', [LISTED_TRACK]);
+    setState('playlist.currentQueueItemId', PLAY_QUEUE_ITEM_ID);
+    initPlayerControls();
+    const toggle = vi.spyOn(fileTransport, 'togglePlay').mockImplementation(() => undefined);
+    const start = vi.fn();
+    waitForEndedAdvance('ended-advance-next', start, 60_000);
+    expect(requestControlledPlayback(false)).toBe('pending');
+    expect(isEndedAdvanceWaiting()).toBe(false);
+    expect(requestControlledPlayback(false)).toBe('unchanged');
+    expect(start).not.toHaveBeenCalled();
+
+    // An administrator's host knows the next track, and here it answers nothing.
+    const hold = vi.spyOn(fileTransport, 'holdUpcomingFileStart').mockReturnValue(false);
+    expect(requestControlledPlayback(false)).toBe('unavailable');
+    expect(toggle).not.toHaveBeenCalled();
+    hold.mockRestore();
+    toggle.mockRestore();
   });
 
   it('locks an existing system-audio receiver and preserves guest feedback after sharing', () => {
@@ -5712,6 +6032,48 @@ describe('initPlayerControls sync button', () => {
     expect(showToast).toHaveBeenLastCalledWith(t('toast.sync_not_ready'));
   });
 
+  it.each(['guest', 'pro'] as const)(
+    'says how to try a track again that this device gave up, instead of asking to wait (%s)',
+    (place) => {
+      renderSyncControls();
+      if (place === 'guest') {
+        const host = makeConnection('host-1');
+        setState('network.appRole', 'guest');
+        setState('network.hostConn', host);
+        markQueueAuthorityReady(host);
+      } else {
+        setState('room.context', {
+          kind: 'pro',
+          roomId: '000001',
+          role: 'member',
+          coordinatorId: null,
+          epoch: 1,
+          snapshotRevision: 1,
+          capabilities: [],
+        });
+      }
+      setState('playlist.items', [LISTED_TRACK]);
+      setState('playlist.currentQueueItemId', PLAY_QUEUE_ITEM_ID);
+      initPlayerControls();
+      const sync = document.getElementById('btn-sync')!;
+      expect(sync.title).not.toBe(t('player.track_unplayable_tip'));
+
+      setState('playback.failedTrackKeys', new Set([`queue:${PLAY_QUEUE_ITEM_ID}`]));
+      expect(sync.title).toBe(t('player.track_unplayable_tip'));
+      sync.click();
+      expect(showToast).toHaveBeenLastCalledWith(t('toast.track_unplayable_here'));
+
+      // Joining the room again does not help a format that this device refuses.
+      setState('playback.refusedFormatKeys', new Set([`queue:${PLAY_QUEUE_ITEM_ID}`]));
+      sync.click();
+      expect(showToast).toHaveBeenLastCalledWith(t('error.long_file_format'));
+
+      // The later try brings the file.
+      setState('playback.failedTrackKeys', new Set());
+      expect(sync.title).not.toBe(t('player.track_unplayable_tip'));
+    },
+  );
+
   it('runs guest YouTube rendezvous before opening the manual sync panel', async () => {
     renderSyncControls();
     setState('network.hostConn', makeConnection('host-1'));
@@ -6668,6 +7030,24 @@ describe('initPlayerControls sync button', () => {
 
     expect(forceResyncSpy).toHaveBeenCalledTimes(1);
     expect(getState('sync.localOffset')).toBe(0.12);
+    expect(document.getElementById('manual-sync-overlay')?.classList.contains('show')).toBe(true);
+  });
+
+  it('ends a pause made on this device alone before the resync of a pressed Sync', async () => {
+    renderSyncControls();
+    setState('network.hostConn', makeConnection('host-1'));
+    setState('playback.mode', 'file');
+    setState('playback.activity', 'paused');
+    setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
+    setLocalFilePaused(true);
+    const pausedAtResync: boolean[] = [];
+    bus.on('sync:force-resync', () => pausedAtResync.push(isLocalFilePaused()));
+
+    initPlayerControls();
+    document.getElementById('btn-sync')?.click();
+    await settleManualSyncOverlayOpen();
+
+    expect(pausedAtResync).toEqual([false]);
     expect(document.getElementById('manual-sync-overlay')?.classList.contains('show')).toBe(true);
   });
 

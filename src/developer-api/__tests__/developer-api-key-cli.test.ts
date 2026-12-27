@@ -240,7 +240,7 @@ describe('Developer API key CLI', () => {
         if (kind === 'extra') Object.assign(value, { secret: 'unexpected' });
         if (kind === 'http')
           return Response.json(
-            { error: 'PRO_ROOM_GENERATION_CONFLICT' },
+            { error: 'PRO_ROOM_GENERATION_MISMATCH' },
             { status: 409, headers: { 'cache-control': 'no-store' } },
           );
         return Response.json(value, {

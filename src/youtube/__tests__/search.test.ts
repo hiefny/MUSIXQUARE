@@ -24,7 +24,7 @@ import {
   resolveYouTubePlaylistManifest,
   searchYouTubeFromInput,
 } from '../search.ts';
-import { fetchOEmbedTitle, fetchWithTimeout } from '../oembed.ts';
+import { fetchOEmbedTitle, fetchWithTimeout, getCachedOEmbedMetadata } from '../oembed.ts';
 import { getYouTubeSourceUrl, YouTubePlaylistRefusedError } from '../playlist-source.ts';
 import {
   hasServerAnsweredTitles,
@@ -1958,6 +1958,27 @@ describe('YouTube playlist manifest preview prefetch', () => {
       expect(document.getElementById('youtube-preview')!.hidden).toBe(true);
     },
   );
+
+  it('keeps the answer of a preview for the add that follows it', async () => {
+    useSearchFakeTimers();
+    mountYouTubePreview();
+    const asked: string[] = [];
+    stubListLookup(unreadable, (address) => {
+      asked.push(address);
+      return Response.json({ title: 'Video &amp; name', author_name: 'Channel' });
+    });
+    const link = 'https://www.youtube.com/watch?v=previewAdd1';
+    expect(getCachedOEmbedMetadata(link)).toBeNull();
+    fetchYouTubePreview(link);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(asked).toHaveLength(1);
+    expect(getCachedOEmbedMetadata(link)).toEqual({
+      title: 'Video & name',
+      authorName: 'Channel',
+    });
+    await expect(fetchOEmbedTitle(link)).resolves.toBe('Video & name');
+    expect(asked).toHaveLength(1);
+  });
 
   it('names the list that a link to one of its videos adds', async () => {
     useSearchFakeTimers();

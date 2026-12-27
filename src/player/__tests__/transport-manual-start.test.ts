@@ -5,6 +5,7 @@ import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
 import { IS_WINDOWS } from '../../core/platform.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
+import { ensureRunning } from '../../audio/context.ts';
 import { handleData } from '../../network/protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import { registerPing, resetClockState } from '../../network/shared-clock.ts';
@@ -14,9 +15,11 @@ import type { DataConnection } from '../../types/index.ts';
 import {
   getCurrentAudioBuffer,
   getPlayerNode,
+  setLocalFilePaused,
   setCurrentAudioBuffer,
   setPlayerNode,
 } from '../_state.ts';
+import { initLocalOutputRejoin } from '../local-output-rejoin.ts';
 import { initPlayback } from '../playback.ts';
 import { BoundedAudioTrack } from '../large-audio/bounded-track.ts';
 import { setPlaybackLifecycleState, setPlaybackYouTubePlaying } from '../ownership.ts';
@@ -26,8 +29,10 @@ import {
   applyProPlaybackFileCommit,
   getLocalFilePendingStartDeadlineMs,
   getTrackPosition,
+  peekTrackPosition,
   pause,
   play,
+  readRunningProFilePosition,
   setLocalManualSyncOffset,
   startHostFileAndBroadcastPlay,
   stopAllMedia,
@@ -40,6 +45,7 @@ interface Output {
 }
 
 const mocks = vi.hoisted(() => ({
+  contextState: 'running',
   audioNow: 100,
   monotonicMs: 1_000,
   outputs: [] as Output[],
@@ -48,6 +54,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../../audio/context.ts', () => ({
   getCurrentTime: () => mocks.audioNow,
+  getExistingAudioContext: () => ({ state: mocks.contextState }),
   getAudioContext: () => ({
     state: 'running',
     get currentTime() {
@@ -224,6 +231,7 @@ beforeEach(() => {
   setCurrentAudioBuffer(null);
   setPlayerNode(null);
   vi.clearAllMocks();
+  mocks.contextState = 'running';
   mocks.audioNow = 100;
   mocks.monotonicMs = 1_000;
   mocks.outputs = [];
@@ -293,6 +301,28 @@ describe.each(roles)('%s file output at the zero boundary', (role) => {
       expect(audiblePosition()! - getTrackPosition()).toBeCloseTo(-9.499 + platformOffset, 4);
     });
 
+    it.each([
+      ['a nudge', (): void => adjustSync(0.01), 0.01],
+      ['an entered offset', (): void => bus.emit('sync:set-manual-offset', 10), 0.01],
+      ['a sync reset', (): void => bus.emit('sync:auto-sync'), 0],
+    ] as const)(
+      'keeps %s on the timeline when the replay waits for a clock check',
+      async (_name, edit, offset) => {
+        setup(role, backend);
+        initSync();
+        expect(await start(role, 20)).toBe(true);
+        await advance(1_000);
+        vi.mocked(ensureRunning).mockImplementationOnce(
+          () => new Promise((resolve) => setTimeout(resolve, 180)),
+        );
+        edit();
+        await advance(2_000);
+        expect(ensureRunning).toHaveBeenCalledTimes(2);
+        expect(audiblePosition()).toBeCloseTo(23 + offset + platformOffset, 4);
+        expect(getTrackPosition()).toBeCloseTo(23, 4);
+      },
+    );
+
     it.each(['pause', 'stop', 'youtube', 'next'] as const)(
       'revokes all scheduled samples when %s replaces a negative hold',
       async (action) => {
@@ -347,6 +377,69 @@ describe.each(backends)('%s file offset integration', (backend) => {
     expect(audiblePosition()! - getTrackPosition()).toBeCloseTo(-9.999 + platformOffset, 4);
   });
 
+  it('joins the host position when the start from a ping reply waits for a clock check', async () => {
+    setup('guest', backend);
+    initSync();
+    registerPing(1);
+    vi.mocked(ensureRunning).mockImplementationOnce(
+      () => new Promise((resolve) => setTimeout(resolve, 180)),
+    );
+    const received = handleData(
+      {
+        type: MSG.SYNC_PONG,
+        pingId: 1,
+        hostTime: Date.now(),
+        position: 30,
+        mode: 'file',
+        activity: 'playing',
+        queueItemId: QUEUE_ITEM_ID,
+      },
+      host,
+    );
+    await advance(500);
+    await received;
+    expect(audiblePosition()).toBeCloseTo(30.5 + platformOffset, 4);
+  });
+
+  it('reports the source that a guest start after a verified audio recovery replaced, once', async () => {
+    setup('guest', backend);
+    initSync();
+    initLocalOutputRejoin();
+    expect(await start('guest', 0)).toBe(true);
+    const replaced = vi.fn();
+    bus.on('player:recovered-output-replaced', replaced);
+    const reply = async (pingId: number): Promise<void> => {
+      registerPing(pingId);
+      await handleData(
+        {
+          type: MSG.SYNC_PONG,
+          pingId,
+          hostTime: Date.now(),
+          position: 30,
+          mode: 'file',
+          activity: 'playing',
+          queueItemId: QUEUE_ITEM_ID,
+        },
+        host,
+      );
+      await advance(0);
+    };
+    await advance(1_000);
+    const interrupted = getPlayerNode();
+    bus.emit('playback:local-output-rejoin', { reason: 'audio-context-recovered', mode: 'file' });
+    await reply(701);
+    const restored = getPlayerNode();
+    expect(restored).not.toBe(interrupted);
+    expect(replaced.mock.calls).toEqual([[interrupted, restored]]);
+
+    // An ordinary Sync later replaces the source without a report.
+    await advance(1_000);
+    bus.emit('sync:force-resync');
+    await reply(702);
+    expect(getPlayerNode()).not.toBe(restored);
+    expect(replaced).toHaveBeenCalledOnce();
+  });
+
   it.each(['host', 'demo'] as const)(
     'keeps the %s canonical end before a delayed local source on a short track',
     async (role) => {
@@ -368,6 +461,178 @@ describe.each(backends)('%s file offset integration', (backend) => {
       expect(audiblePosition()).toBeNull();
     },
   );
+});
+
+describe.each(backends)('Standard host output behind the room, %s engine', (backend) => {
+  /** The room and wall clocks go on while the audio clock stands still. */
+  async function stall(ms: number): Promise<void> {
+    // Reads closer together than the rebase tolerance follow the still clock.
+    for (let remaining = ms; remaining > 0; remaining -= 300) {
+      const step = Math.min(remaining, 300);
+      mocks.monotonicMs += step;
+      await vi.advanceTimersByTimeAsync(step);
+      getTrackPosition();
+    }
+  }
+
+  /** Playback read as often as the seek bar and the guests' pings read it. */
+  async function playOn(ms: number): Promise<void> {
+    for (let remaining = ms; remaining > 0; remaining -= 100) {
+      await advance(Math.min(remaining, 100));
+      getTrackPosition();
+      await advance(0);
+    }
+  }
+
+  async function startRoom(): Promise<ReturnType<typeof vi.fn>> {
+    setup('host', backend);
+    initPlayback();
+    initLocalOutputRejoin();
+    const rejoin = vi.fn();
+    bus.on('playback:local-output-rejoin', rejoin);
+    expect(await start('host', 20)).toBe(true);
+    await playOn(1_000);
+    mocks.broadcast.mockClear();
+    return rejoin;
+  }
+
+  it('starts again at the room position once the audio clock runs again', async () => {
+    const rejoin = await startRoom();
+    await stall(700);
+    await playOn(600);
+    expect(rejoin).not.toHaveBeenCalled();
+    expect(getTrackPosition()).toBeCloseTo(22.3, 4);
+    await playOn(3_000);
+    expect(rejoin).toHaveBeenCalledOnce();
+    expect(rejoin).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'file', reason: 'output-behind-room' }),
+    );
+    expect(getTrackPosition()).toBeCloseTo(25.3, 4);
+    expect(audiblePosition()).toBeCloseTo(25.3 + platformOffset, 4);
+    expect(mocks.broadcast).not.toHaveBeenCalled();
+  });
+
+  it('keeps the manual offset of this device in that start', async () => {
+    const rejoin = await startRoom();
+    adjustSync(0.4);
+    await playOn(1_000);
+    await stall(700);
+    await playOn(2_000);
+    expect(rejoin).toHaveBeenCalledOnce();
+    expect(audiblePosition()).toBeCloseTo(getTrackPosition() + 0.4 + platformOffset, 4);
+  });
+
+  it('waits while the audio clock stands still or only stutters', async () => {
+    const rejoin = await startRoom();
+    await stall(5_000);
+    for (let turn = 0; turn < 10; turn += 1) {
+      await playOn(300);
+      await stall(300);
+    }
+    expect(rejoin).not.toHaveBeenCalled();
+    await playOn(2_500);
+    expect(rejoin).toHaveBeenCalledOnce();
+    expect(audiblePosition()).toBeCloseTo(getTrackPosition() + platformOffset, 4);
+  });
+
+  it('leaves a short stall, a moved wall clock and a paused room alone', async () => {
+    const rejoin = await startRoom();
+    await stall(200);
+    await playOn(2_000);
+    vi.setSystemTime(Date.now() + 5_000);
+    await playOn(2_000);
+    await stall(700);
+    pause();
+    await playOn(2_000);
+    expect(rejoin).not.toHaveBeenCalled();
+  });
+
+  it('leaves a hidden page to the check on its return', async () => {
+    const rejoin = await startRoom();
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    await stall(700);
+    await playOn(3_000);
+    expect(rejoin).not.toHaveBeenCalled();
+  });
+
+  it('does not act for a reader that only looks at the position', async () => {
+    const rejoin = await startRoom();
+    await stall(700);
+    for (let turn = 0; turn < 30; turn += 1) {
+      await advance(100);
+      peekTrackPosition();
+    }
+    expect(rejoin).not.toHaveBeenCalled();
+  });
+});
+
+describe.each(backends)('the running position of a PRO file, %s engine', (backend) => {
+  it('tells the time an output stall took, whatever offset this device chose', async () => {
+    setup('pro', backend);
+    setLocalManualSyncOffset(-0.25);
+    const starting = start('pro', 10);
+    expect(readRunningProFilePosition(QUEUE_ITEM_ID)).toBeNull();
+    expect(await starting).toBe(true);
+    await advance(5_000);
+    expect(readRunningProFilePosition(QUEUE_ITEM_ID)?.positionSeconds).toBeCloseTo(15);
+    expect(readRunningProFilePosition(QUEUE_ITEM_ID)?.durationSeconds).toBe(60);
+
+    // The audio clock stands still for 300 ms while the room goes on.
+    mocks.monotonicMs += 300;
+    await advance(1_000);
+    expect(readRunningProFilePosition(QUEUE_ITEM_ID)?.positionSeconds).toBeCloseTo(16);
+    expect(await start('pro', 16.3)).toBe(true);
+    await advance(1_000);
+    expect(readRunningProFilePosition(QUEUE_ITEM_ID)?.positionSeconds).toBeCloseTo(17.3);
+  });
+
+  it('leaves a file that already runs at a kept checkpoint untouched', async () => {
+    setup('pro', backend);
+    expect(await start('pro', 10)).toBe(true);
+    await advance(5_000);
+    const starts = mocks.outputs.length;
+    const keep = (positionSeconds: number) =>
+      applyProPlaybackFileCommit({
+        authority: createProPlaybackAuthorityToken({
+          roomId: '123456',
+          roomEpoch: 8,
+          basePlaybackRevision: 2,
+          transitionId: 'new-epoch',
+        }),
+        committedPlaybackRevision: 3,
+        timingMode: 'scheduled-control',
+        queueItemId: QUEUE_ITEM_ID,
+        state: 'playing',
+        positionSeconds,
+        scheduleDelayMs: 0,
+        keepsResidentMedia: true,
+      });
+    expect(await keep(15.05)).toBe(true);
+    expect(mocks.outputs).toHaveLength(starts);
+    expect(readRunningProFilePosition(QUEUE_ITEM_ID)?.positionSeconds).toBeCloseTo(15);
+
+    // One that runs elsewhere starts again at the room's position.
+    expect(await keep(20)).toBe(true);
+    await advance(1_000);
+    expect(readRunningProFilePosition(QUEUE_ITEM_ID)?.positionSeconds).toBeCloseTo(21);
+  });
+
+  it('is unknown while the file does not run freely on this device', async () => {
+    setup('pro', backend);
+    expect(await start('pro', 10)).toBe(true);
+    await advance(1_000);
+    expect(readRunningProFilePosition(QUEUE_ITEM_ID)).not.toBeNull();
+
+    expect(readRunningProFilePosition('97222222-2222-4222-8222-222222222222')).toBeNull();
+    mocks.contextState = 'interrupted';
+    expect(readRunningProFilePosition(QUEUE_ITEM_ID)).toBeNull();
+    mocks.contextState = 'running';
+    setLocalFilePaused(true);
+    expect(readRunningProFilePosition(QUEUE_ITEM_ID)).toBeNull();
+    setLocalFilePaused(false);
+    pause(11);
+    expect(readRunningProFilePosition(QUEUE_ITEM_ID)).toBeNull();
+  });
 });
 
 describe('bounded PCM preparation across a negative hold', () => {

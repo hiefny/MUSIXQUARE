@@ -6,6 +6,7 @@ import {
   AUXILIARY_BROWSER_ASSETS,
   compileAuxiliaryBrowserAsset,
 } from '../../../scripts/auxiliary-browser-assets.ts';
+import productionLiveConfig from '../../../playwright.production-live.config.ts';
 
 function expectTimeoutBudget(
   job: string,
@@ -81,6 +82,7 @@ describe('local E2E report contract', () => {
 
     const fullE2eJob = workflow.slice(workflow.indexOf('\n  e2e:'), webkitStart);
     const webkitJob = workflow.slice(webkitStart, productionLargeRoomStart);
+    const productionLargeRoomJob = workflow.slice(productionLargeRoomStart);
     const browserGateJob = ciWorkflow.slice(ciWorkflow.indexOf('\n  browser-gate:'));
 
     expectTimeoutBudget(fullE2eJob, 220, [
@@ -102,6 +104,14 @@ describe('local E2E report contract', () => {
       ['Production WebKit Service Worker lifecycle smoke', 10],
       ['Upload WebKit failure artifacts', 5],
     ]);
+    expectTimeoutBudget(productionLargeRoomJob, 42, [
+      ['Checkout', 3],
+      ['Setup Node.js', 3],
+      ['Install dependencies with pinned npm', 8],
+      ['Install Chromium', 7],
+      ['Run production 9-local-guest R2 smoke', 11],
+      ['Upload production-live failure artifacts', 4],
+    ]);
     expectTimeoutBudget(browserGateJob, 55, [
       ['Checkout exact candidate', 3],
       ['Setup Node.js', 3],
@@ -112,6 +122,20 @@ describe('local E2E report contract', () => {
       ['Run critical browser paths', 12],
       ['Upload critical browser failure artifacts', 5],
     ]);
+  });
+
+  it('fails the weekly run when the production large-room smoke fails twice', () => {
+    const workflow = readFileSync(resolve('.github/workflows/e2e.yml'), 'utf8');
+    const smokeMinutes = Number(
+      /- name: Run production 9-local-guest R2 smoke\r?\n {8}timeout-minutes: (\d+)/u.exec(
+        workflow,
+      )?.[1],
+    );
+    const { retries, timeout } = productionLiveConfig;
+
+    expect(workflow).not.toContain('continue-on-error');
+    expect(retries).toBe(1);
+    expect(smokeMinutes * 60_000).toBeGreaterThan((timeout ?? Infinity) * ((retries ?? 0) + 1));
   });
 
   it('runs every browser job in the Playwright image for the locked version, without apt', () => {

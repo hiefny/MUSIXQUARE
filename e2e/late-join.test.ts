@@ -22,16 +22,14 @@ import {
 import { uploadFixture } from './helpers/file-upload.ts';
 import { readCurrentQueueItemId, waitForCurrentQueueIndex } from './helpers/queue-state.ts';
 import {
-  waitForState,
   openChatDrawer,
-  readPlaybackProjection,
   readState,
   sendChat,
-  VALID_PLAYBACK_PROJECTIONS,
   waitForChatMessage,
   waitForDeviceCount,
   waitForPlaybackProjection,
   waitForPlaylistCount,
+  waitForState,
 } from './helpers/wait.ts';
 
 // YouTube test URLs
@@ -205,20 +203,7 @@ test.describe('Late-Join: Guest joins during playback', () => {
     try {
       await waitForPlaylistCount(guestPage, 1, 20_000);
 
-      // Wait for guest state to settle
-      await guestPage.waitForFunction(
-        () => {
-          const projected = (window as any).__MUSIXQUARE_GET_PLAYBACK_PROJECTION__;
-          if (typeof projected !== 'function') return false;
-          const state = projected();
-          return state === 'PLAYING_AUDIO' || state === 'PAUSED' || state === 'IDLE';
-        },
-        undefined,
-        { timeout: 10_000 },
-      );
-
-      const guestState = await readPlaybackProjection(guestPage);
-      expect(['PLAYING_AUDIO', 'PAUSED', 'IDLE']).toContain(guestState);
+      await waitForPlaybackProjection(guestPage, 'PLAYING_AUDIO', 20_000);
     } finally {
       await guestContext.close();
     }
@@ -250,20 +235,7 @@ test.describe('Late-Join: Guest joins during playback', () => {
     try {
       await waitForPlaylistCount(guestPage, 1, 20_000);
 
-      // Wait for guest state to settle
-      await guestPage.waitForFunction(
-        () => {
-          const projected = (window as any).__MUSIXQUARE_GET_PLAYBACK_PROJECTION__;
-          if (typeof projected !== 'function') return false;
-          const state = projected();
-          return state === 'PAUSED' || state === 'IDLE';
-        },
-        undefined,
-        { timeout: 10_000 },
-      );
-
-      const guestState = await readPlaybackProjection(guestPage);
-      expect(['PAUSED', 'IDLE']).toContain(guestState);
+      await waitForPlaybackProjection(guestPage, 'PAUSED', 20_000);
     } finally {
       await guestContext.close();
     }
@@ -335,9 +307,6 @@ test.describe('Late-Join: Guest joins after settings changed', () => {
       await waitForDeviceCount(host.hostPage, 2);
 
       await waitForState(guestPage, 'playlist.repeatMode', 1);
-      // The authoritative queue mode is bootstrapped with the room.
-      const guestState = await readPlaybackProjection(guestPage);
-      expect(VALID_PLAYBACK_PROJECTIONS).toContain(guestState);
     } finally {
       await guestContext.close();
     }

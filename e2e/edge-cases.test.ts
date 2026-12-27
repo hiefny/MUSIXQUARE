@@ -27,16 +27,20 @@ import {
   waitForCurrentQueueIndex,
 } from './helpers/queue-state.ts';
 import {
-  waitForState,
+  expectPlayButtonWorks,
+  expectRoomAlive,
   navigateToTab,
   openChatDrawer,
+  playlistTrackRows,
   readPlaybackProjection,
   readState,
   sendChat,
-  VALID_PLAYBACK_PROJECTIONS,
   waitForChatMessage,
+  waitForFilePlaybackReady,
   waitForPlaybackProjection,
   waitForPlaylistCount,
+  waitForRoomPlayback,
+  waitForState,
 } from './helpers/wait.ts';
 
 let pair: HostGuestPair;
@@ -99,8 +103,7 @@ test.describe('Edge Cases', () => {
       await pair.hostPage.waitForTimeout(150); // intentional rapid-fire delay
     }
 
-    const state = (await readPlaybackProjection(pair.hostPage)) as string;
-    expect(['IDLE', 'PAUSED', 'PLAYING_AUDIO', 'PLAYING_YOUTUBE']).toContain(state);
+    await expectPlayButtonWorks(pair.hostPage, [pair.guestPage]);
   });
 
   // ── Empty State Navigation ──────────────────────────────────
@@ -201,9 +204,7 @@ test.describe('Edge Cases', () => {
     await uploadFixture(pair.hostPage, 'test02');
     await waitForPlaylistCount(pair.hostPage, 2);
 
-    const count = await pair.hostPage.evaluate(() => {
-      return document.getElementById('playlist-ui')?.children.length ?? 0;
-    });
+    const count = await playlistTrackRows(pair.hostPage).count();
     expect(count).toBe(2);
 
     const stateAfter = (await readPlaybackProjection(pair.hostPage)) as string;
@@ -222,9 +223,7 @@ test.describe('Edge Cases', () => {
     await uploadFixture(pair.hostPage, 'test01');
     await waitForPlaylistCount(pair.hostPage, 2);
 
-    const count = await pair.hostPage.evaluate(() => {
-      return document.getElementById('playlist-ui')?.children.length ?? 0;
-    });
+    const count = await playlistTrackRows(pair.hostPage).count();
     expect(count).toBe(2);
   });
 
@@ -271,13 +270,13 @@ test.describe('Edge Cases', () => {
 
     const specialMsg = '<script>alert(1)</script> & "quotes" 한국어 🎵';
     await sendChat(pair.hostPage, specialMsg);
-    await waitForChatMessage(pair.hostPage, '한국어');
 
-    const msgText = await pair.hostPage.evaluate(() => {
-      const msgs = document.getElementById('chat-messages');
-      return msgs?.textContent || '';
-    });
-    expect(msgText).toContain('한국어');
+    for (const page of [pair.hostPage, pair.guestPage]) {
+      await expect(page.locator('#chat-messages .chat-group:not(.system) .chat-text')).toHaveText([
+        specialMsg,
+      ]);
+      await expect(page.locator('#chat-messages script')).toHaveCount(0);
+    }
   });
 
   test('rapid chat messages do not lose messages', async () => {
@@ -310,8 +309,8 @@ test.describe('Edge Cases', () => {
     await pair.hostPage.locator('#volume-slider').fill('0');
     await waitForState(pair.hostPage, 'audio.masterVolume', 0);
 
-    const state = await readPlaybackProjection(pair.hostPage);
-    expect(VALID_PLAYBACK_PROJECTIONS).toContain(state);
+    expect(await readPlaybackProjection(pair.hostPage)).toBe('IDLE');
+    await expectRoomAlive(pair.hostPage, [pair.guestPage]);
   });
 
   test('volume slider at max does not crash', async () => {
@@ -320,8 +319,8 @@ test.describe('Edge Cases', () => {
     await pair.hostPage.locator('#volume-slider').fill('100');
     await waitForState(pair.hostPage, 'audio.masterVolume', 1);
 
-    const state = await readPlaybackProjection(pair.hostPage);
-    expect(VALID_PLAYBACK_PROJECTIONS).toContain(state);
+    expect(await readPlaybackProjection(pair.hostPage)).toBe('IDLE');
+    await expectRoomAlive(pair.hostPage, [pair.guestPage]);
   });
 
   // ── Seek Slider Edge Cases ──────────────────────────────────
@@ -359,6 +358,7 @@ test.describe('Edge Cases', () => {
   // ── Tab Switching Under Load ──────────────────────────────
 
   test('rapid tab switching does not crash', async () => {
+    test.setTimeout(120_000); // each change waits 3 s for a tab button that is hidden on a wide screen
     await connectHostAndGuest(pair.hostPage, pair.guestPage);
 
     const tabs = ['play', 'connect', 'settings'];
@@ -370,8 +370,8 @@ test.describe('Edge Cases', () => {
       }
     }
 
-    const state = await readPlaybackProjection(pair.hostPage);
-    expect(VALID_PLAYBACK_PROJECTIONS).toContain(state);
+    expect(await readPlaybackProjection(pair.hostPage)).toBe('IDLE');
+    await expectRoomAlive(pair.hostPage, [pair.guestPage]);
   });
 
   // ── Invite Code Validation ──────────────────────────────────
@@ -391,9 +391,7 @@ test.describe('Edge Cases', () => {
     await uploadFixtures(pair.hostPage, ['test01', 'test02', 'test03']);
     await waitForPlaylistCount(pair.hostPage, 3, 30_000);
 
-    const count = await pair.hostPage.evaluate(() => {
-      return document.getElementById('playlist-ui')?.children.length ?? 0;
-    });
+    const count = await playlistTrackRows(pair.hostPage).count();
     expect(count).toBe(3);
   });
 
@@ -417,33 +415,10 @@ test.describe('Edge Cases', () => {
     const connBefore = await readState(pair.guestPage, 'network.appRole');
     expect(connBefore).toBe('guest');
 
-    // Navigating the host away simulates an ungraceful disconnect.
     await pair.hostPage.goto('about:blank');
 
-    // WebRTC disconnect detection is asynchronous.
-    await pair.guestPage
-      .waitForFunction(
-        () => {
-          const get = (window as any).__MUSIXQUARE_GET_STATE__;
-          if (!get) return false;
-          const conn = get('network.hostConn');
-          return conn === null;
-        },
-        undefined,
-        { timeout: 15_000 },
-      )
-      .catch(() => {});
-
-    const hostConn = await pair.guestPage.evaluate(() => {
-      const get = (window as any).__MUSIXQUARE_GET_STATE__;
-      if (!get) return 'no_getter';
-      const conn = get('network.hostConn');
-      return conn === null ? 'null' : 'connected';
-    });
-
-    // WebRTC close detection is asynchronous, so allow the valid transient
-    // state while rejecting runtime failure.
-    expect(['null', 'connected']).toContain(hostConn);
+    await waitForState(pair.guestPage, 'network.hostConn', null, 20_000);
+    await expect(pair.guestPage.locator('#dialog-overlay')).toHaveClass(/show/);
   });
 
   // ── State Consistency ──────────────────────────────────────
@@ -455,11 +430,7 @@ test.describe('Edge Cases', () => {
     await waitForPlaylistCount(pair.hostPage, 1);
     await waitForPlaylistCount(pair.guestPage, 1, 20_000);
 
-    const hostState = await readPlaybackProjection(pair.hostPage);
-    const guestState = await readPlaybackProjection(pair.guestPage);
-
-    expect(['IDLE', 'PAUSED', 'PLAYING_AUDIO']).toContain(hostState);
-    expect(['IDLE', 'PAUSED', 'PLAYING_AUDIO']).toContain(guestState);
+    await waitForRoomPlayback([pair.hostPage, pair.guestPage], 'PAUSED');
   });
 
   // ── Dialog System ──────────────────────────────────────
@@ -478,9 +449,7 @@ test.describe('Edge Cases', () => {
     await pair.hostPage.locator('[data-selection-action="cancel"]').click();
     await expect(pair.hostPage.locator('.playlist-selection-bar')).toBeHidden();
 
-    const count = await pair.hostPage.evaluate(() => {
-      return document.getElementById('playlist-ui')?.children.length ?? 0;
-    });
+    const count = await playlistTrackRows(pair.hostPage).count();
     expect(count).toBe(1);
   });
 
@@ -495,11 +464,8 @@ test.describe('Edge Cases', () => {
 
     await navigateToTab(pair.hostPage, 'play');
 
-    await waitForPlaylistCount(pair.hostPage, 1, 15_000);
-    const count = await pair.hostPage.evaluate(() => {
-      return document.getElementById('playlist-ui')?.children.length ?? 0;
-    });
-    expect(count).toBeGreaterThanOrEqual(1);
+    await waitForPlaylistCount(pair.hostPage, 1);
+    await waitForFilePlaybackReady(pair.hostPage);
   });
 
   // ── Repeat Mode State Persistence ──────────────────────────
@@ -550,20 +516,7 @@ test.describe('Edge Cases', () => {
     await uploadFixture(pair.hostPage, 'test01');
     await waitForPlaylistCount(pair.hostPage, 1);
 
-    await pair.hostPage.waitForFunction(
-      () => {
-        const el = document.getElementById('track-title') || document.querySelector('.track-title');
-        return (el?.textContent?.trim()?.length ?? 0) > 0;
-      },
-      undefined,
-      { timeout: 10_000 },
-    );
-
-    const titleText = await pair.hostPage.evaluate(() => {
-      const el = document.getElementById('track-title') || document.querySelector('.track-title');
-      return el?.textContent?.trim() || '';
-    });
-    expect(titleText.length).toBeGreaterThan(0);
+    await expect(pair.hostPage.locator('#track-title')).toHaveText('test-01');
   });
 
   // ── Mute Toggle ──────────────────────────────────────
@@ -689,26 +642,10 @@ test.describe('Stress Tests', () => {
 
     await navigateToTab(pair.hostPage, 'playlist');
 
-    const countBefore = await pair.hostPage.evaluate(() => {
-      return document.getElementById('playlist-ui')?.children.length ?? 0;
-    });
-
     await pair.hostPage.locator('#playlist-ui .btn-playlist-select').first().click();
     await pair.hostPage.locator('.playlist-selection-delete').click();
 
-    await pair.hostPage.waitForFunction(
-      (before) => {
-        const list = document.getElementById('playlist-ui');
-        return list ? list.children.length < before : false;
-      },
-      countBefore,
-      { timeout: 10_000 },
-    );
-
-    const countAfter = await pair.hostPage.evaluate(() => {
-      return document.getElementById('playlist-ui')?.children.length ?? 0;
-    });
-    expect(countAfter).toBe(1);
+    await waitForPlaylistCount(pair.hostPage, 1);
     await pair.hostPage.locator('#playlist-ui .btn-playlist-select').first().click();
     await pair.hostPage.locator('.playlist-selection-delete').click();
     await waitForPlaylistCount(pair.hostPage, 0);

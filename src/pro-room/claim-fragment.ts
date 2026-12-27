@@ -191,13 +191,15 @@ function singleRestorableClaim(claims: ProRoomFragmentClaims): RestorableClaim |
   return { key: present[0].key, token: present[0].token };
 }
 
+const PRO_ROOM_PATH = /^\/(0\d{5})\/?$/;
+
 function armClaimReloadPreparation(
   claims: ProRoomFragmentClaims,
   location: ClaimLocation,
   history: ClaimHistory,
 ): void {
   const claim = singleRestorableClaim(claims);
-  const roomMatch = /^\/(0\d{5})\/?$/.exec(location.pathname);
+  const roomMatch = PRO_ROOM_PATH.exec(location.pathname);
   if (!claim || !roomMatch || location.hash) return;
   const cleanUrl = `${location.pathname}${location.search}`;
   const restoredHash = `#${claim.key}=${encodeURIComponent(claim.token)}`;
@@ -322,4 +324,37 @@ export function takeProRoomClaimsFromFragment(
   };
   if (!location && !history) armClaimReloadPreparation(claims, currentLocation, currentHistory);
   return claims;
+}
+
+export interface AddressClaimLink {
+  /** False for a damaged link, or one that carries more than one claim. */
+  usable: boolean;
+  /** Hand the claim to the next document, or to the next Start in this one. */
+  keepForReload(): void;
+}
+
+/**
+ * Take the claim link that a same-document navigation put into the address of
+ * an open PRO room page, and scrub it. Null when the address carries none, or
+ * names no PRO room, where a claim has no meaning.
+ */
+export function takeClaimLinkFromAddress(): AddressClaimLink | null {
+  const { location, history } = window;
+  const claims = takeProRoomClaimsFromFragment(location, history);
+  if (
+    !(
+      claims.activationClaimPresent ||
+      claims.ownerRecoveryClaimPresent ||
+      claims.ownerTransferClaimPresent
+    ) ||
+    !PRO_ROOM_PATH.test(location.pathname)
+  )
+    return null;
+  return {
+    usable: singleRestorableClaim(claims) !== null,
+    keepForReload() {
+      earlyFragmentClaims = claims;
+      armClaimReloadPreparation(claims, location, history);
+    },
+  };
 }

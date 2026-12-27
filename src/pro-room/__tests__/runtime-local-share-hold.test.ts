@@ -22,6 +22,12 @@
  * medium (playTrack), and cancel starts a new one (playlist.ts).
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import {
+  applyAccountSession,
+  setAccountAnonymous,
+  setAccountLoading,
+  setAccountUnavailable,
+} from '../../account/state.ts';
 import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { bus } from '../../core/events.ts';
 import { log } from '../../core/log.ts';
@@ -29,6 +35,7 @@ import { getState, resetState, setState } from '../../core/state.ts';
 import { getManagedTimer } from '../../core/timers.ts';
 import { t } from '../../i18n/index.ts';
 import { newLoadEpoch } from '../../player/_state.ts';
+import { hasRoomCapability } from '../../rooms/authority.ts';
 import {
   isSystemAudioActive,
   registerSystemCaptureListeners,
@@ -61,11 +68,16 @@ import {
   type ProPlaybackPrepareResult,
 } from '../playback-authority-hooks.ts';
 import { restoreProPlaybackAfterSystemAudioRelease } from '../system-audio-bridge.ts';
-import { getProSystemAudioViewState, refreshProSystemAudioState } from '../system-audio-service.ts';
+import {
+  getProSystemAudioViewState,
+  playbackRestoreDelaysMsForTests,
+  refreshProSystemAudioState,
+} from '../system-audio-service.ts';
 import {
   joinProRoom,
   requestActiveProRoomPlaybackReconciliation,
   requestProRoomBackgroundReturnSync,
+  visibilityPlaybackRecoveryRetryMsForTests,
 } from '../runtime.ts';
 // Frames reach the runtime with the RO-29 invalidation spread drawn at 0.
 import { acceptProRoomFrameWithoutSpread as acceptProRoomRealtimeFrameForTests } from './__helpers__/pro-invalidation-spread.ts';
@@ -85,6 +97,7 @@ const fakes = vi.hoisted(() => {
   return {
     context: { createMediaStreamSource: () => node(), createGain: () => node() },
     publish: vi.fn(),
+    announcedRoom: null as string | null,
   };
 });
 
@@ -112,6 +125,14 @@ vi.mock('../system-audio-bridge.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../system-audio-bridge.ts')>()),
   publishLocalProSystemAudio: fakes.publish,
 }));
+// The faked publish writes no start line, so a test names the room it told.
+vi.mock('../system-audio-service.ts', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../system-audio-service.ts')>();
+  return {
+    ...original,
+    resetProSystemAudioService: () => original.resetProSystemAudioService() ?? fakes.announcedRoom,
+  };
+});
 vi.mock('../../network/pro-system-audio-sfu.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../network/pro-system-audio-sfu.ts')>()),
   beginProSystemAudioSfuPublisherPreflight: vi.fn(() =>
@@ -133,9 +154,13 @@ const TRANSITION_NEWER = `transition_${'n'.repeat(22)}`;
 const TRANSITION_CANCELLED = `transition_${'c'.repeat(22)}`;
 const VISIBILITY_RECOVERY_TIMER = 'pro-room-visibility-playback-recovery';
 const HEARTBEAT_TIMER = 'pro-room-heartbeat';
-// Longer than the post-share restore's first two retries (250 ms, 1 s) and
-// the foreground repair's first retry (1 s): nothing may prepare after them.
-const RETRY_WINDOW_MS = 1_300;
+// Longer than the post-share restore's first two retries and the foreground
+// repair's first retry: nothing may prepare after them.
+const RETRY_WINDOW_MS =
+  Math.max(
+    playbackRestoreDelaysMsForTests[0] + playbackRestoreDelaysMsForTests[1],
+    visibilityPlaybackRecoveryRetryMsForTests[0],
+  ) + 50;
 
 function playback(
   revision: number,
@@ -155,6 +180,13 @@ function playback(
 }
 
 type Media = 'youtube' | 'file';
+
+const ALL_PERMISSIONS = {
+  'media.add': true,
+  'playback.control': true,
+  'members.kick': true,
+  'chat.notice': true,
+};
 
 function snapshot(currentPlayback = playback(0), media: Media = 'youtube'): ProRoomSnapshot {
   const viewer = {
@@ -214,12 +246,7 @@ function snapshot(currentPlayback = playback(0), media: Media = 'youtube'): ProR
         isAuthenticated: true,
         displayName: 'Sharing owner',
         role: 'owner',
-        permissions: {
-          'media.add': true,
-          'playback.control': true,
-          'members.kick': true,
-          'chat.notice': true,
-        },
+        permissions: ALL_PERMISSIONS,
         inheritedPermissions: ['media.add', 'playback.control', 'members.kick', 'chat.notice'],
         onlineDeviceCount: 1,
       },
@@ -338,7 +365,10 @@ function setDocumentVisibility(value: 'hidden' | 'visible'): void {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+/** Lets `ms` pass on the fake clock, with every timer and answer that is due. */
+const sleep = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+/** Waits in steps of 1 ms: longer steps would make a commit frame look late. */
+const until = (check: () => void) => vi.waitFor(check, { interval: 1 });
 
 /** A held step: the media or the room answers once the test opens it. */
 interface Gate {
@@ -419,6 +449,7 @@ describe(
     });
 
     beforeEach(async () => {
+      vi.useFakeTimers();
       restoreSpies.push(
         ...installProClockSnapshotMocks(serverClock, { retainSuccessfulAcquisition: true }),
       );
@@ -504,6 +535,7 @@ describe(
         vi.spyOn(ProRoomApiClient.prototype, 'closePresenceOnUnload').mockResolvedValue(undefined),
         vi.spyOn(ProRoomApiClient.prototype, 'closeSessionFenced').mockResolvedValue(undefined),
         vi.spyOn(ServerProRoomNetworkBridge.prototype, 'connect').mockResolvedValue(undefined),
+        vi.spyOn(ServerProRoomNetworkBridge.prototype, 'reconfigure').mockResolvedValue(undefined),
         vi.spyOn(ServerProRoomNetworkBridge.prototype, 'disconnect').mockImplementation(() => {}),
         vi
           .spyOn(ServerProRoomNetworkBridge.prototype, 'clockCalibrated', 'get')
@@ -556,7 +588,7 @@ describe(
       });
 
       await joinProRoom({ code: ROOM_CODE, pin: '12345678' });
-      await vi.waitFor(() => expect(getState('room.context').kind).toBe('pro'));
+      await until(() => expect(getState('room.context').kind).toBe('pro'));
     });
 
     afterEach(async () => {
@@ -573,9 +605,10 @@ describe(
       if (isSystemAudioActive()) bus.emit('system-audio:force-stop');
       const hadActiveSession = getState('room.context').kind === 'pro';
       requestProRoomLeave();
-      await vi.waitFor(() => expect(getState('room.context').kind).toBe('standard'));
+      await until(() => expect(getState('room.context').kind).toBe('standard'));
       if (hadActiveSession) await sleep(0);
       registerProPlaybackMediaEndpoint(null);
+      vi.useRealTimers();
       for (const spy of restoreSpies.splice(0).reverse()) spy.mockRestore();
       Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
       resetState();
@@ -607,7 +640,7 @@ describe(
       });
       roomSnapshot = { ...snapshot(checkpoint, media), revision: 2 };
       acceptProRoomRealtimeFrameForTests(serverFrame({ ...commitEvent(null, checkpoint) }));
-      await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+      await until(() => expect(commitMedia).toHaveBeenCalledOnce());
       await sleep(20);
       prepareMedia.mockClear();
       commitMedia.mockClear();
@@ -686,7 +719,7 @@ describe(
       acceptProRoomRealtimeFrameForTests(
         serverFrame({ type: 'pro-room-invalidated', roomRevision: 3 }),
       );
-      await vi.waitFor(() => expect(heartbeat.mock.calls.length).toBeGreaterThan(before));
+      await until(() => expect(heartbeat.mock.calls.length).toBeGreaterThan(before));
     }
 
     /**
@@ -715,7 +748,7 @@ describe(
           await establishCheckpoint(state);
           const restore = gate(prepareGates);
           await endEarlierLocalShare();
-          await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+          await until(() => expect(prepareMedia).toHaveBeenCalledOnce());
 
           const share = pressSystemAudio();
           // The press cancels the restore's preparation in its own turn, so the
@@ -743,7 +776,7 @@ describe(
         const repairHeartbeat = gate(heartbeatGates);
         setDocumentVisibility('hidden');
         setDocumentVisibility('visible');
-        await vi.waitFor(() => expect(heartbeat).toHaveBeenCalledOnce());
+        await until(() => expect(heartbeat).toHaveBeenCalledOnce());
 
         const share = pressSystemAudio();
         repairHeartbeat.open();
@@ -763,7 +796,7 @@ describe(
         const heartbeat = vi.mocked(ProRoomApiClient.prototype.heartbeat);
         const syncHeartbeat = gate(heartbeatGates);
         const sync = requestActiveProRoomPlaybackReconciliation();
-        await vi.waitFor(() => expect(heartbeat).toHaveBeenCalledOnce());
+        await until(() => expect(heartbeat).toHaveBeenCalledOnce());
 
         const share = pressSystemAudio();
         syncHeartbeat.open();
@@ -785,12 +818,12 @@ describe(
         // the background-return Sync widens this return to every medium.
         setDocumentVisibility('hidden');
         setDocumentVisibility('visible');
-        await vi.waitFor(() => expect(heartbeat).toHaveBeenCalledOnce());
+        await until(() => expect(heartbeat).toHaveBeenCalledOnce());
         await sleep(50);
         expect(prepareMedia).not.toHaveBeenCalled();
         const syncHeartbeat = gate(heartbeatGates);
         requestProRoomBackgroundReturnSync();
-        await vi.waitFor(() => expect(heartbeat).toHaveBeenCalledTimes(2));
+        await until(() => expect(heartbeat).toHaveBeenCalledTimes(2));
 
         const share = pressSystemAudio();
         syncHeartbeat.open();
@@ -810,7 +843,7 @@ describe(
         const repair = gate(prepareGates);
         setDocumentVisibility('hidden');
         setDocumentVisibility('visible');
-        await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+        await until(() => expect(prepareMedia).toHaveBeenCalledOnce());
 
         const share = pressSystemAudio();
         expect.soft(cancelMedia).toHaveBeenCalledOnce();
@@ -833,7 +866,7 @@ describe(
         // The restore's preparation stalls like an iframe in a hidden tab.
         const restore = gate(prepareGates);
         await endEarlierLocalShare(true);
-        await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+        await until(() => expect(prepareMedia).toHaveBeenCalledOnce());
         // Back on the page: the visibility handler clears the presence heartbeat
         // loop for the foreground repair, which queues behind the restore.
         setDocumentVisibility('visible');
@@ -872,7 +905,7 @@ describe(
         acceptProRoomRealtimeFrameForTests(
           serverFrame({ ...prepareEvent(TRANSITION_CANCELLED, target) }),
         );
-        await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+        await until(() => expect(prepareMedia).toHaveBeenCalledOnce());
         await sleep(20);
         acceptProRoomRealtimeFrameForTests(
           serverFrame({
@@ -882,7 +915,7 @@ describe(
             reason: 'queue-item-removed',
           }),
         );
-        await vi.waitFor(() => expect(cancelMedia).toHaveBeenCalledOnce());
+        await until(() => expect(cancelMedia).toHaveBeenCalledOnce());
         prepareMedia.mockClear();
         commitMedia.mockClear();
         cancelMedia.mockClear();
@@ -904,7 +937,7 @@ describe(
         } else {
           sync = requestActiveProRoomPlaybackReconciliation();
         }
-        await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+        await until(() => expect(prepareMedia).toHaveBeenCalledOnce());
         expect(prepareMedia.mock.calls[0]?.[0].authority.transitionId).toBe('snapshot_1');
         return { recovery, sync };
       }
@@ -947,7 +980,7 @@ describe(
             acceptProRoomRealtimeFrameForTests(
               serverFrame({ type: 'pro-room-invalidated', roomRevision: 3 }),
             );
-            await vi.waitFor(() => expect(heartbeat.mock.calls.length).toBeGreaterThan(before));
+            await until(() => expect(heartbeat.mock.calls.length).toBeGreaterThan(before));
             await sleep(20);
           };
           if (when === 'joins it before the press') await invalidate();
@@ -979,7 +1012,7 @@ describe(
 
         await expect(share.settled).resolves.toBe(false);
         expect.soft(superseded).not.toHaveBeenCalled();
-        await vi.waitFor(() => expect(commitMedia).toHaveBeenCalled());
+        await until(() => expect(commitMedia).toHaveBeenCalled());
         await sleep(RETRY_WINDOW_MS);
         const prepares = prepareMedia.mock.calls.length;
         const commits = commitMedia.mock.calls.length;
@@ -1052,7 +1085,7 @@ describe(
           acceptProRoomRealtimeFrameForTests(
             serverFrame({ ...prepareEvent(TRANSITION_CANCELLED, { ...missed, revision: 3 }) }),
           );
-          await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+          await until(() => expect(prepareMedia).toHaveBeenCalledOnce());
           await sleep(20);
           acceptProRoomRealtimeFrameForTests(
             serverFrame({
@@ -1062,7 +1095,7 @@ describe(
               reason: 'queue-item-removed',
             }),
           );
-          await vi.waitFor(() => expect(cancelMedia).toHaveBeenCalledOnce());
+          await until(() => expect(cancelMedia).toHaveBeenCalledOnce());
           await sleep(20);
           expect(commitMedia).not.toHaveBeenCalled();
           prepareMedia.mockClear();
@@ -1080,7 +1113,7 @@ describe(
             serverFrame({ type: 'pro-room-invalidated', roomRevision: 3 }),
           );
         }
-        await vi.waitFor(() =>
+        await until(() =>
           expect(stage === 'preparing' ? prepareMedia : commitMedia).toHaveBeenCalledOnce(),
         );
         expect(prepareMedia).toHaveBeenCalledOnce();
@@ -1132,7 +1165,7 @@ describe(
             acceptProRoomRealtimeFrameForTests(
               serverFrame({ type: 'pro-room-invalidated', roomRevision: 3 }),
             );
-            await vi.waitFor(() => expect(heartbeat.mock.calls.length).toBeGreaterThan(before));
+            await until(() => expect(heartbeat.mock.calls.length).toBeGreaterThan(before));
             await sleep(20);
           };
           if (when === 'joins it before the press') await invalidate();
@@ -1196,7 +1229,7 @@ describe(
 
         await expect(share.settled).resolves.toBe(false);
         expect.soft(superseded).not.toHaveBeenCalled();
-        await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+        await until(() => expect(commitMedia).toHaveBeenCalledOnce());
         expect(commitMedia.mock.calls[0]?.[0]).toMatchObject({
           committedPlaybackRevision: 2,
           queueItemId: QUEUE_ITEM_ID,
@@ -1328,7 +1361,7 @@ describe(
         held.open();
         await sleep(20);
         share.select();
-        await vi.waitFor(() => expect(fakes.publish).toHaveBeenCalledOnce());
+        await until(() => expect(fakes.publish).toHaveBeenCalledOnce());
         if (sync) await expect(sync).resolves.toBe(false);
         systemAudio = shareState(systemAudioGeneration, 'live');
 
@@ -1420,7 +1453,7 @@ describe(
         held.open();
         await sleep(20);
         share.select();
-        await vi.waitFor(() => expect(fakes.publish).toHaveBeenCalledOnce());
+        await until(() => expect(fakes.publish).toHaveBeenCalledOnce());
         if (sync) await expect(sync).resolves.toBe(false);
         systemAudio = shareState(systemAudioGeneration, 'live');
         await refreshProSystemAudioState();
@@ -1453,13 +1486,13 @@ describe(
         acceptProRoomRealtimeFrameForTests(
           serverFrame({ ...prepareEvent(TRANSITION_NEWER, target) }),
         );
-        await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+        await until(() => expect(prepareMedia).toHaveBeenCalledOnce());
         // The room commits it, and a manual Sync's heartbeat sees that before
         // this device's COMMIT frame: its catch-up joins that preparation.
         roomSnapshot = { ...snapshot(target), revision: 3 };
         const sync = requestActiveProRoomPlaybackReconciliation();
         const heartbeat = vi.mocked(ProRoomApiClient.prototype.heartbeat);
-        await vi.waitFor(() => expect(heartbeat).toHaveBeenCalled());
+        await until(() => expect(heartbeat).toHaveBeenCalled());
         await sleep(50);
 
         const share = pressSystemAudio();
@@ -1492,7 +1525,7 @@ describe(
         // its commit starts none.
         expect.soft(cancelMedia).not.toHaveBeenCalled();
         held.open();
-        await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+        await until(() => expect(commitMedia).toHaveBeenCalledOnce());
         share.select();
 
         await expect(share.settled).resolves.toBe(true);
@@ -1516,7 +1549,7 @@ describe(
         // A cancelled share window says so; it was not superseded.
         expect.soft(superseded).not.toHaveBeenCalled();
         expect.soft(toasts).toContain(t('system_audio.capture_denied'));
-        await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+        await until(() => expect(commitMedia).toHaveBeenCalledOnce());
         expect(commitMedia.mock.calls[0]?.[0]).toMatchObject({
           committedPlaybackRevision: 2,
           queueItemId: QUEUE_ITEM_ID,
@@ -1545,7 +1578,7 @@ describe(
         acceptProRoomRealtimeFrameForTests(
           serverFrame({ ...commitEvent(TRANSITION_NEWER, newest) }),
         );
-        await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+        await until(() => expect(commitMedia).toHaveBeenCalledOnce());
         share.select();
 
         await expect(share.settled).resolves.toBe(false);
@@ -1610,7 +1643,7 @@ describe(
         bus.emit('system-audio:stop');
 
         expect(isSystemAudioActive()).toBe(false);
-        await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+        await until(() => expect(commitMedia).toHaveBeenCalledOnce());
         expect(prepareMedia).toHaveBeenCalledOnce();
         expect(commitMedia.mock.calls[0]?.[0]).toMatchObject({
           committedPlaybackRevision: 1,
@@ -1623,12 +1656,208 @@ describe(
       });
     });
 
+    describe('when this device lost its presence and re-enters the room', () => {
+      type Viewer = NonNullable<ProRoomSnapshot['viewer']>;
+      /** A device without an account in the room of the sharing owner. */
+      const PEER = {
+        memberId: 'member_anonymous_1',
+        memberDisplayNumber: 1,
+        isAuthenticated: false,
+        displayName: 'Peer 1',
+      };
+
+      /** The room's next snapshot, with this device as `viewer` in it. */
+      function roomAs(viewer: Partial<Viewer>): ProRoomSnapshot {
+        const own = { ...roomSnapshot.viewer!, ...viewer };
+        const { presenceIncarnationId: _incarnation, ...participant } = own;
+        const owner = snapshot().administrators[0]!;
+        return {
+          ...structuredClone(roomSnapshot),
+          revision: roomSnapshot.revision + 1,
+          viewer: own,
+          presence: {
+            ...roomSnapshot.presence,
+            revision: roomSnapshot.presence.revision + 1,
+            participants: [{ ...roomSnapshot.presence.participants[0]!, ...participant }],
+          },
+          administrators: [
+            { ...owner, onlineDeviceCount: own.role === 'owner' ? 1 : 0 },
+            ...(own.role === 'controller'
+              ? [{ ...owner, ...PEER, role: 'controller' as const, inheritedPermissions: [] }]
+              : []),
+          ],
+        };
+      }
+
+      async function loseThePresenceAndReenter(
+        whileUnanswered?: () => void,
+        viewer: Partial<Viewer> = {},
+      ): Promise<void> {
+        const reentered = roomAs({ presenceIncarnationId: 'presence_0000000002', ...viewer });
+        const enter = vi
+          .spyOn(ProRoomApiClient.prototype, 'enterPresence')
+          .mockResolvedValue(reentered);
+        restoreSpies.push(enter);
+        if (whileUnanswered) {
+          enter.mockRejectedValueOnce(new ProRoomApiError('NETWORK_ERROR'));
+        }
+        vi.mocked(ProRoomApiClient.prototype.createSignalingTicket).mockResolvedValue({
+          ticket: `v1.${'a'.repeat(32)}.${'B'.repeat(43)}` as ProRoomSignalingAccess['ticket'],
+          expiresAtMs: Date.now() + 60_000,
+          role: 'member',
+          coordinatorEpoch: ROOM_EPOCH,
+          presenceIncarnationId: 'presence_0000000002',
+          ticketSequence: 1,
+          pendingPlaybackTransition: null,
+        });
+        // The room ended the share with the presence that owned it.
+        systemAudioGeneration += 1;
+        systemAudio = shareState(systemAudioGeneration, 'idle');
+        roomSnapshot = reentered;
+        vi.mocked(ProRoomApiClient.prototype.heartbeat).mockRejectedValueOnce(
+          new ProRoomApiError('PRESENCE_EXPIRED', 409),
+        );
+        setDocumentVisibility('hidden');
+        setDocumentVisibility('visible');
+        await until(() => expect(enter).toHaveBeenCalledOnce());
+        await until(() => expect(getManagedTimer(HEARTBEAT_TIMER)).not.toBeNull());
+        await sleep(50);
+        if (!whileUnanswered) return;
+        whileUnanswered();
+        window.dispatchEvent(new Event('online'));
+        await until(() => expect(enter).toHaveBeenCalledTimes(2));
+        await until(() => expect(getManagedTimer(HEARTBEAT_TIMER)).not.toBeNull());
+        await sleep(50);
+      }
+
+      it('tells the sharer once, after the room is back, that the lost connection ended the share', async () => {
+        await establishCheckpoint('paused');
+        const share = pressSystemAudio();
+        share.select();
+        await expect(share.settled).resolves.toBe(true);
+        await refreshProSystemAudioState();
+        toasts.length = 0;
+        const chatLines: string[] = [];
+        bus.on('chat:system-message', (text) => chatLines.push(text));
+        fakes.announcedRoom = ROOM_CODE;
+
+        await loseThePresenceAndReenter();
+        fakes.announcedRoom = null;
+
+        expect(isSystemAudioActive()).toBe(false);
+        expect(toasts).toEqual([t('system_audio.connection_lost_stopped')]);
+        expect(chatLines).toEqual([t('chat.system_audio_stopped_system_message')]);
+      });
+
+      it('waits with both until the room answers, when the first try to enter it gets no answer', async () => {
+        await establishCheckpoint('paused');
+        const share = pressSystemAudio();
+        share.select();
+        await expect(share.settled).resolves.toBe(true);
+        await refreshProSystemAudioState();
+        toasts.length = 0;
+        const chatLines: string[] = [];
+        bus.on('chat:system-message', (text) => chatLines.push(text));
+        fakes.announcedRoom = ROOM_CODE;
+
+        await loseThePresenceAndReenter(() => {
+          expect(isSystemAudioActive()).toBe(false);
+          expect(toasts).toEqual([]);
+          expect(chatLines).toEqual([]);
+        });
+        fakes.announcedRoom = null;
+
+        expect(toasts).toEqual([t('system_audio.connection_lost_stopped')]);
+        expect(chatLines).toEqual([t('chat.system_audio_stopped_system_message')]);
+      });
+
+      it('says nothing about a share when this device shared nothing', async () => {
+        await establishCheckpoint('paused');
+        toasts.length = 0;
+
+        await loseThePresenceAndReenter();
+
+        expect(toasts).toEqual([]);
+      });
+
+      it('asks nobody to share again whose administrator right ended with the presence', async () => {
+        document.body.innerHTML = '<div id="toast"><span id="toast-msg"></span></div>';
+        await establishCheckpoint('paused');
+        roomSnapshot = roomAs({
+          ...PEER,
+          role: 'controller',
+          capabilities: [...capabilitiesForProRoomRole('controller', ALL_PERMISSIONS)],
+        });
+        await runRoomHeartbeat();
+        await vi.waitFor(() => expect(hasRoomCapability('room.configure')).toBe(false));
+        expect(hasRoomCapability('playback.control')).toBe(true);
+        const share = pressSystemAudio();
+        share.select();
+        await expect(share.settled).resolves.toBe(true);
+        await refreshProSystemAudioState();
+        toasts.length = 0;
+        const chatLines: string[] = [];
+        bus.on('chat:system-message', (text) => chatLines.push(text));
+        fakes.announcedRoom = ROOM_CODE;
+
+        await loseThePresenceAndReenter(undefined, { role: 'member', capabilities: [] });
+        fakes.announcedRoom = null;
+
+        expect(isSystemAudioActive()).toBe(false);
+        expect(hasRoomCapability('playback.control')).toBe(false);
+        expect(document.getElementById('toast-msg')!.innerText).toBe(t('network.op_revoked'));
+        expect(toasts).toEqual([]);
+        expect(chatLines).toEqual([t('chat.system_audio_stopped_system_message')]);
+      });
+
+      it('still asks the owner whose account attaches again after a longer sleep', async () => {
+        const attach = vi
+          .spyOn(ProRoomApiClient.prototype, 'attachCurrentAccount')
+          .mockImplementation(async () => roomSnapshot);
+        const forgetAccount = () => {
+          setAccountAnonymous();
+          // A known answer survives loading, so it is dropped first.
+          setAccountUnavailable();
+          setAccountLoading();
+        };
+        restoreSpies.push(
+          { mockRestore: forgetAccount },
+          attach,
+          vi
+            .spyOn(ProRoomApiClient.prototype, 'renewCurrentAccountLease')
+            .mockImplementation(async () => ({ leaseExpiresAtMs: Date.now() + 120_000 })),
+        );
+        applyAccountSession({
+          configured: true,
+          authenticated: true,
+          account: { nickname: 'Sharing owner', profileComplete: true },
+          statsScope: 's'.repeat(43),
+        });
+        await vi.waitFor(() => expect(attach).toHaveBeenCalledOnce());
+        await establishCheckpoint('paused');
+        const share = pressSystemAudio();
+        share.select();
+        await expect(share.settled).resolves.toBe(true);
+        await refreshProSystemAudioState();
+        toasts.length = 0;
+        const owner = { ...roomSnapshot.viewer!, presenceIncarnationId: 'presence_0000000002' };
+        attach.mockImplementation(async () => (roomSnapshot = roomAs(owner)));
+
+        // The room ended the check of the account together with the presence.
+        await loseThePresenceAndReenter(undefined, { ...PEER, role: 'member', capabilities: [] });
+
+        expect(attach).toHaveBeenCalledTimes(2);
+        expect(hasRoomCapability('playback.control')).toBe(true);
+        expect(toasts).toEqual([t('system_audio.connection_lost_stopped')]);
+      });
+    });
+
     describe('when the start settles without a share', () => {
       it('re-applies the paused checkpoint the press replaced, once, after the share window is cancelled', async () => {
         await establishCheckpoint('paused');
         const restore = gate(prepareGates);
         await endEarlierLocalShare();
-        await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+        await until(() => expect(prepareMedia).toHaveBeenCalledOnce());
 
         const share = pressSystemAudio();
         restore.open();
@@ -1639,7 +1868,7 @@ describe(
         // A cancelled share window says so; it was not superseded.
         expect.soft(superseded).not.toHaveBeenCalled();
         expect.soft(toasts).toContain(t('system_audio.capture_denied'));
-        await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+        await until(() => expect(commitMedia).toHaveBeenCalledOnce());
         expect(prepareMedia).toHaveBeenCalledTimes(2);
         expect(commitMedia.mock.calls[0]?.[0]).toMatchObject({
           committedPlaybackRevision: 1,
@@ -1658,7 +1887,7 @@ describe(
         const repairHeartbeat = gate(heartbeatGates);
         setDocumentVisibility('hidden');
         setDocumentVisibility('visible');
-        await vi.waitFor(() => expect(heartbeat).toHaveBeenCalledOnce());
+        await until(() => expect(heartbeat).toHaveBeenCalledOnce());
 
         const share = pressSystemAudio();
         repairHeartbeat.open();
@@ -1666,7 +1895,7 @@ describe(
         share.cancel();
 
         await expect(share.settled).resolves.toBe(false);
-        await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+        await until(() => expect(commitMedia).toHaveBeenCalledOnce());
         expect(prepareMedia).toHaveBeenCalledOnce();
         expect(commitMedia.mock.calls[0]?.[0]).toMatchObject({
           committedPlaybackRevision: 1,
@@ -1699,7 +1928,7 @@ describe(
         const repair = gate(prepareGates);
         setDocumentVisibility('hidden');
         setDocumentVisibility('visible');
-        await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+        await until(() => expect(prepareMedia).toHaveBeenCalledOnce());
         loseLeaseRace();
 
         const share = pressSystemAudio();
@@ -1724,7 +1953,7 @@ describe(
         systemAudio = shareState(systemAudioGeneration, 'idle');
         await refreshProSystemAudioState();
 
-        await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+        await until(() => expect(commitMedia).toHaveBeenCalledOnce());
         expect(commitMedia.mock.calls[0]?.[0]).toMatchObject({
           committedPlaybackRevision: 1,
           queueItemId: QUEUE_ITEM_ID,
@@ -1748,7 +1977,7 @@ describe(
         systemAudio = shareState(systemAudioGeneration, 'idle');
         await refreshProSystemAudioState();
 
-        await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+        await until(() => expect(commitMedia).toHaveBeenCalledOnce());
         expect(commitMedia.mock.calls[0]?.[0]).toMatchObject({
           committedPlaybackRevision: 1,
           state: 'playing',
@@ -1764,7 +1993,7 @@ describe(
           await establishCheckpoint(state);
           const restore = gate(prepareGates);
           await endEarlierLocalShare();
-          await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+          await until(() => expect(prepareMedia).toHaveBeenCalledOnce());
           // The publication waits (as for the LAN-direct proofs) and the release
           // answers one round trip after the Stop.
           let endPublication!: () => void;
@@ -1792,20 +2021,20 @@ describe(
           restore.open();
           await sleep(20);
           share.select();
-          await vi.waitFor(() => expect(fakes.publish).toHaveBeenCalledOnce());
+          await until(() => expect(fakes.publish).toHaveBeenCalledOnce());
           expect(getState('playback.mode')).toBe('system-audio');
           prepareMedia.mockClear();
           commitMedia.mockClear();
 
           bus.emit('system-audio:stop');
           expect(isSystemAudioActive()).toBe(false);
-          expect(toasts).toContain(t('system_audio.stopped'));
+          expect(toasts).toContain(t('system_audio.ended'));
           // The room still holds this device's lease until the release answers.
           await sleep(RETRY_WINDOW_MS);
           expect(commitMedia).not.toHaveBeenCalled();
           answerRelease();
 
-          await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+          await until(() => expect(commitMedia).toHaveBeenCalledOnce());
           expect(commitMedia.mock.calls[0]?.[0]).toMatchObject({
             committedPlaybackRevision: 1,
             queueItemId: QUEUE_ITEM_ID,
@@ -1828,7 +2057,7 @@ describe(
           await establishCheckpoint(state);
           const restore = gate(prepareGates);
           await endEarlierLocalShare();
-          await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+          await until(() => expect(prepareMedia).toHaveBeenCalledOnce());
           const publication = holdPublicationAfterLiveCommit();
 
           const share = pressSystemAudio();
@@ -1836,7 +2065,7 @@ describe(
           restore.open();
           await sleep(20);
           share.select();
-          await vi.waitFor(() => expect(fakes.publish).toHaveBeenCalledOnce());
+          await until(() => expect(fakes.publish).toHaveBeenCalledOnce());
           // The room's commit turned the share live and this device's own;
           // Stop is available, since this device plays system audio.
           systemAudio = shareState(systemAudioGeneration, 'live');
@@ -1851,7 +2080,7 @@ describe(
 
           bus.emit('system-audio:stop');
           expect(isSystemAudioActive()).toBe(false);
-          await vi.waitFor(() => expect(commitMedia).toHaveBeenCalled());
+          await until(() => expect(commitMedia).toHaveBeenCalled());
           await sleep(RETRY_WINDOW_MS);
           publication.end();
           await expect(share.settled).resolves.toBe(false);
@@ -1877,14 +2106,14 @@ describe(
         await establishCheckpoint('playing');
         const restore = gate(prepareGates);
         await endEarlierLocalShare();
-        await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+        await until(() => expect(prepareMedia).toHaveBeenCalledOnce());
         const publication = holdPublicationAfterLiveCommit();
 
         const share = pressSystemAudio();
         restore.open();
         await sleep(20);
         share.select();
-        await vi.waitFor(() => expect(fakes.publish).toHaveBeenCalledOnce());
+        await until(() => expect(fakes.publish).toHaveBeenCalledOnce());
         systemAudio = shareState(systemAudioGeneration, 'live');
         await refreshProSystemAudioState();
         prepareMedia.mockClear();
@@ -1894,7 +2123,7 @@ describe(
         // settle live re-applies what it owes once the room answers the release.
         publication.end();
         await expect(share.settled).resolves.toBe(false);
-        await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+        await until(() => expect(commitMedia).toHaveBeenCalledOnce());
         expect(commitMedia.mock.calls[0]?.[0]).toMatchObject({
           committedPlaybackRevision: 1,
           queueItemId: QUEUE_ITEM_ID,
@@ -1916,13 +2145,13 @@ describe(
           const publication = holdPublicationAfterLiveCommit();
           const share = pressSystemAudio();
           share.select();
-          await vi.waitFor(() => expect(fakes.publish).toHaveBeenCalledOnce());
+          await until(() => expect(fakes.publish).toHaveBeenCalledOnce());
           expect(prepareMedia).not.toHaveBeenCalled();
 
           if (ending === 'a Stop while it publishes') bus.emit('system-audio:stop');
           publication.end();
           await expect(share.settled).resolves.toBe(false);
-          await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+          await until(() => expect(commitMedia).toHaveBeenCalledOnce());
           expect(commitMedia.mock.calls[0]?.[0]).toMatchObject({
             committedPlaybackRevision: 1,
             queueItemId: QUEUE_ITEM_ID,
@@ -1939,7 +2168,7 @@ describe(
         const publication = holdPublicationAfterLiveCommit();
         const share = pressSystemAudio();
         share.select();
-        await vi.waitFor(() => expect(fakes.publish).toHaveBeenCalledOnce());
+        await until(() => expect(fakes.publish).toHaveBeenCalledOnce());
         systemAudio = shareState(systemAudioGeneration, 'live');
         await refreshProSystemAudioState();
 
@@ -1954,7 +2183,7 @@ describe(
         await establishCheckpoint('paused');
         const restore = gate(prepareGates);
         await endEarlierLocalShare();
-        await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+        await until(() => expect(prepareMedia).toHaveBeenCalledOnce());
 
         const share = pressSystemAudio();
         restore.open();
@@ -1968,11 +2197,11 @@ describe(
         acceptProRoomRealtimeFrameForTests(
           serverFrame({ ...prepareEvent(TRANSITION_NEWER, newer) }),
         );
-        await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledTimes(2));
+        await until(() => expect(prepareMedia).toHaveBeenCalledTimes(2));
         acceptProRoomRealtimeFrameForTests(
           serverFrame({ ...commitEvent(TRANSITION_NEWER, newer) }),
         );
-        await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+        await until(() => expect(commitMedia).toHaveBeenCalledOnce());
         share.select();
 
         await expect(share.settled).resolves.toBe(false);
@@ -1991,12 +2220,12 @@ describe(
         await establishCheckpoint('paused');
         const restore = gate(prepareGates);
         await endEarlierLocalShare();
-        await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+        await until(() => expect(prepareMedia).toHaveBeenCalledOnce());
 
         const share = pressSystemAudio();
         restore.open();
         requestProRoomLeave();
-        await vi.waitFor(() => expect(getState('room.context').kind).toBe('standard'));
+        await until(() => expect(getState('room.context').kind).toBe('standard'));
         share.cancel();
 
         await expect(share.settled).resolves.toBe(false);

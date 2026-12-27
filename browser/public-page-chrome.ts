@@ -10,11 +10,6 @@ const EDITORIAL_LOAD_DELAY_MS = 300;
 let updateHeaderProgress: (() => void) | null = null;
 let pendingEditorialNavigation = 0;
 
-/** Redraws the progress bar after a scroll position set by a script. */
-export function refreshScrollProgress(): void {
-  updateHeaderProgress?.();
-}
-
 function isInViewport(element: Element): boolean {
   const rectangle = element.getBoundingClientRect();
   const viewportHeight = window.innerHeight || document.documentElement.clientHeight;

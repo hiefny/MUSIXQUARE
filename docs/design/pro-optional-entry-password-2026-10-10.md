@@ -25,6 +25,9 @@ The room code remains a public address. Entry policy does not grant ownership,
 controller capabilities, upload authority, or Developer API privileges. A
 verified current owner account can enter a protected room without its PIN and
 reset the password in settings. An ordinary signed-in member cannot do so.
+The entry password prompt of a PRO room therefore carries a small login link
+for the owner; a login there tries the entry again without a PIN. The prompt stays
+usable while the login window is open: a PIN or Cancel does not wait for it.
 
 ## Contracts and compatibility
 

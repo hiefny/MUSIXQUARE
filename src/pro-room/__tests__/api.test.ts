@@ -18,6 +18,11 @@ import {
   type ProRoomSystemAudioPublication,
 } from '../contracts.ts';
 import { parseProRoomSnapshot } from '../snapshot.ts';
+import {
+  PRO_ROOM_ENTRY_TICKET_HEADER,
+  PRO_ROOM_PLAYING_CHECKPOINT_HEADER,
+  parseProRoomPlayingCheckpoint,
+} from '../../../cloudflare/pro-room-session-contract.ts';
 import { idleProSystemAudio } from './__helpers__/pro-heartbeat.ts';
 import {
   proAdministratorDirectory,
@@ -1174,7 +1179,30 @@ describe('PRO room cookie session API', () => {
     // The installed object itself, so callers can skip re-reading it.
     expect(heartbeat.snapshot).toBe(snapshot);
     expect(heartbeat.systemAudio).toEqual(live);
-    expect(JSON.parse(String(fetchMock.mock.calls.at(-1)?.[1]?.body))).toEqual({
+
+    // The room names why it ended a share beside the idle state, and only a
+    // reason this App knows is taken from there.
+    for (const [header, expected] of [
+      ['device-limit', { ...idleProSystemAudio(2), endReason: 'device-limit' }],
+      ['duration-limit', { ...idleProSystemAudio(2), endReason: 'duration-limit' }],
+      ['something-new', idleProSystemAudio(2)],
+    ] as const) {
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse(
+          { snapshot, systemAudio: idleProSystemAudio(2) },
+          { headers: { 'x-mxqr-system-audio-end': header } },
+        ),
+      );
+      expect((await client.heartbeat(ROOM_CODE)).systemAudio).toEqual(expected);
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse(
+          { systemAudio: idleProSystemAudio(2) },
+          { headers: { 'x-mxqr-system-audio-end': header } },
+        ),
+      );
+      expect(await client.getSystemAudioState(ROOM_CODE)).toEqual(expected);
+    }
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
       revision: snapshot.revision,
       playlistRevision: snapshot.playlistRevision,
       presenceRevision: snapshot.presence.revision,
@@ -1242,6 +1270,56 @@ describe('PRO room cookie session API', () => {
       }
     },
   );
+
+  it('completes a reply without the playlist with the one it named, and asks for a whole one after a misfit', async () => {
+    const snapshot = activeSnapshot();
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new ProRoomApiClient({ fetch: fetchMock });
+    await establishPresence(client, fetchMock, snapshot);
+    const { playlist: _playlist, ...withoutPlaylist } = {
+      ...snapshot,
+      revision: snapshot.revision + 1,
+      effectsRevision: snapshot.effectsRevision + 1,
+    };
+    const beat = async (body: Record<string, unknown>) => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ ...body, systemAudio: idleProSystemAudio() }));
+      const reply = await client
+        .heartbeat(ROOM_CODE, undefined, snapshot)
+        .catch((error: unknown) => error);
+      const headers = new Headers(fetchMock.mock.lastCall?.[1]?.headers);
+      return { reply, header: headers.get('X-MXQR-Pro-Known-Playlist') };
+    };
+
+    expect(await beat({ snapshotWithoutPlaylist: withoutPlaylist })).toEqual({
+      reply: {
+        snapshot: { ...withoutPlaylist, playlist: snapshot.playlist },
+        systemAudio: idleProSystemAudio(),
+      },
+      header: '1',
+    });
+
+    const later = { ...withoutPlaylist, playlistRevision: snapshot.playlistRevision + 1 };
+    const count = structuredClone(withoutPlaylist);
+    (count.playlistSlots.slots[count.playlistSlots.activeSlot] as { count: number }).count += 1;
+    for (const misfit of [
+      { snapshotWithoutPlaylist: later },
+      { snapshotWithoutPlaylist: count },
+      { snapshotWithoutPlaylist: { ...withoutPlaylist, playlist: [] } },
+      { snapshotWithoutPlaylist: withoutPlaylist, notModified: true },
+    ]) {
+      expect(await beat(misfit)).toMatchObject({
+        reply: { code: 'INVALID_RESPONSE' },
+        header: '1',
+      });
+      expect(await beat({ snapshot: { ...snapshot, revision: snapshot.revision + 2 } })).toEqual({
+        reply: {
+          snapshot: { ...snapshot, revision: snapshot.revision + 2 },
+          systemAudio: idleProSystemAudio(),
+        },
+        header: null,
+      });
+    }
+  });
 
   it('rejects a compact heartbeat reply that does not match the caller snapshot', async () => {
     const snapshot = activeSnapshot();
@@ -1362,6 +1440,84 @@ describe('PRO room cookie session API', () => {
     expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get('content-type')).toBe(
       'application/json',
     );
+  });
+
+  it('names an entry to the room only when the caller names it', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async () => jsonResponse({ snapshot: activeSnapshot() }));
+    const client = new ProRoomApiClient({ fetch: fetchMock });
+
+    await client.enterPresence(ROOM_CODE);
+    await client.enterPresence(ROOM_CODE, { idempotencyKey: IDEMPOTENCY_KEY });
+    const keys = fetchMock.mock.calls.map((call) =>
+      new Headers(call[1]?.headers).get('idempotency-key'),
+    );
+    expect(keys).toEqual([null, IDEMPOTENCY_KEY]);
+    expect(fetchMock.mock.calls[1]?.[1]?.body).toBeUndefined();
+  });
+
+  it.each(['a new session', 'a presence entry'] as const)(
+    'takes the signaling ticket that comes with %s, once',
+    async (entry) => {
+      const signaling = {
+        ticket: `${'c'.repeat(32)}.${'D'.repeat(43)}`,
+        expiresAtMs: 90_000,
+        role: 'member',
+        coordinatorEpoch: 1,
+        presenceIncarnationId: 'presence_0000000001',
+        ticketSequence: 1,
+        pendingPlaybackTransition: null,
+      };
+      const session = entry === 'a new session' ? { session: { expiresAtMs: 1 } } : {};
+      const answers = [
+        { snapshot: activeSnapshot(), ...session, signaling },
+        // A room that does not know the header, and a ticket this App cannot read.
+        { snapshot: activeSnapshot(), ...session },
+        { snapshot: activeSnapshot(), ...session, signaling: { ...signaling, role: 'host' } },
+      ];
+      const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse(answers.shift()));
+      const client = new ProRoomApiClient({ fetch: fetchMock });
+      const enter = () =>
+        entry === 'a new session'
+          ? client.createSession({ code: ROOM_CODE })
+          : client.enterPresence(ROOM_CODE);
+
+      const entered = await enter();
+      expect(client.takeEntrySignalingAccess(entered)).toEqual(signaling);
+      expect(client.takeEntrySignalingAccess(entered)).toBeNull();
+      expect(client.takeEntrySignalingAccess(await enter())).toBeNull();
+      expect(client.takeEntrySignalingAccess(await enter())).toBeNull();
+      for (const [, init] of fetchMock.mock.calls) {
+        expect(new Headers(init?.headers).get(PRO_ROOM_ENTRY_TICKET_HEADER)).toBe('1');
+      }
+    },
+  );
+
+  it('tells the room what the entering device plays in a header the room can read', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async () => jsonResponse({ snapshot: activeSnapshot() }));
+    const client = new ProRoomApiClient({ fetch: fetchMock });
+    const playingCheckpoint = {
+      queueItemId: '57000000-0000-4000-8000-000000000001',
+      playbackRevision: 3,
+      roomEpoch: 2,
+      positionSeconds: 79.25,
+    };
+    await client.enterPresence(ROOM_CODE, { playingCheckpoint: null });
+    await client.enterPresence(ROOM_CODE, { playingCheckpoint });
+    const sent = fetchMock.mock.calls.map((call) =>
+      parseProRoomPlayingCheckpoint(
+        new Headers(call[1]?.headers).get(PRO_ROOM_PLAYING_CHECKPOINT_HEADER),
+      ),
+    );
+    expect(sent).toEqual([null, playingCheckpoint]);
+    // A room that does not know the header must still get an empty body.
+    expect(fetchMock.mock.calls[1]?.[1]?.body).toBeUndefined();
+    for (const broken of ['', 'no', '{}', '[1,2,3,4]', '["a",1,2,null]', `"${'a'.repeat(300)}"`]) {
+      expect(parseProRoomPlayingCheckpoint(broken)).toBeNull();
+    }
   });
 
   it('obtains a member ticket with the pending transition', async () => {

@@ -6,9 +6,16 @@ let recorderFlight: Promise<void> | null = null;
 
 export function prepareSyncFlightRecorder(): Promise<void> {
   recorderFlight ??= import('./sync-flight-recorder.ts')
-    .then(({ initSyncFlightRecorder }) => {
-      initSyncFlightRecorder();
-    })
+    .then(
+      ({ initSyncFlightRecorder }) => {
+        initSyncFlightRecorder();
+      },
+      (error: unknown) => {
+        // The next room or demo entry tries the load again.
+        recorderFlight = null;
+        throw error;
+      },
+    )
     .catch((error: unknown) => {
       // Diagnostics must be ready before the first session/playback events, but
       // an unavailable recorder must not prevent entering a room or the demo.

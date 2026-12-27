@@ -4,6 +4,7 @@ import { createHash, createHmac } from 'node:crypto';
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { JSDOM } from 'jsdom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import appWorker, {
   cleanupExpiredProRoomAdminAuditForTests,
@@ -17,6 +18,7 @@ import appWorker, {
   retireDecommissionedAccountProRoomEdgesForTests,
   sanitizeSoroArticleHtmlForTests,
 } from '../../../cloudflare/app-worker.ts';
+import { resetWorkerLogForTests } from '../../../cloudflare/worker-log.ts';
 import { deriveDeveloperApiKeyDigest } from '../../../cloudflare/developer-api-worker.ts';
 import { runDeveloperApiKeyCli } from '../../../scripts/developer-api-key.mts';
 import {
@@ -457,7 +459,9 @@ describe('owner-transfer authority fence timestamp ordering', () => {
           fenceDigest: oldRemovalDigest,
           expected,
         });
-      await expect(invoke(capturedDigest)).rejects.toThrow('authority fence was not confirmed');
+      await expect(invoke(capturedDigest)).rejects.toThrow(
+        'DEVELOPER_API_AUTHORITY_FENCE_NOT_CONFIRMED',
+      );
       expect(
         database
           .prepare('SELECT status, fence_digest FROM mxqr_developer_api_room_authority_fences')
@@ -485,6 +489,54 @@ describe('owner-transfer authority fence timestamp ordering', () => {
       });
     },
   );
+
+  it('does not call a revocation done while a key of the room is still active', async () => {
+    const { revokeDeveloperApiKeysForAuthorityChange: revoke } =
+      await loadAppOwnershipTimestampHelpers();
+    const database = new sqlite.DatabaseSync(':memory:');
+    database.exec(
+      await readFile(
+        new URL('../../../cloudflare/developer-api.schema.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    centralEntitlementDatabases.add(database);
+    const now = Date.now();
+    database
+      .prepare(
+        `INSERT INTO mxqr_developer_api_keys
+          (key_id, room_code, room_generation, authority_epoch, label, secret_digest, scope_mask,
+           status, created_at, updated_at, expires_at)
+         VALUES (?, '000123', 7, 3, 'Old owner key', ?, 1, 'active', ?, ?, ?)`,
+      )
+      .run('K'.repeat(16), 'S'.repeat(43), now, now, now + 60_000);
+    let revokesKeys = false;
+    const db = {
+      prepare: (sql: string) => new CentralEntitlementStatement(database.prepare(sql)),
+      // Reports every statement as run, although the second one did not reach the keys.
+      batch: async (statements: CentralEntitlementStatement[]) => {
+        const results = [];
+        for (const [index, statement] of statements.entries()) {
+          results.push(
+            index === 1 && !revokesKeys
+              ? { success: true, meta: { changes: 1 } }
+              : await statement.run(),
+          );
+        }
+        return results;
+      },
+    };
+    const invoke = () =>
+      revoke({ DEVELOPER_API_DB: db }, '000123', 7, {
+        source: 'owner-transfer',
+        reason: 'ownership_transfer_pending',
+        fenceDigest: 'F'.repeat(43),
+        expected: 'any',
+      });
+    await expect(invoke()).rejects.toThrow('DEVELOPER_API_AUTHORITY_REVOCATION_INCOMPLETE');
+    revokesKeys = true;
+    await expect(invoke()).resolves.toMatchObject({ fenceStatus: 'active', revokedKeyCount: 1 });
+  });
 
   it.each(['active', 'cleared'] as const)(
     'keeps a late identical retry durable after its successor fence becomes %s',
@@ -815,7 +867,24 @@ describe('owner-transfer intent allocation admission', () => {
     await expect(
       admit('request_parallel_00', claimToken, `acct_${'b'.repeat(22)}`),
     ).resolves.toBeNull();
+    // Another account that holds the link hears so; a selector that names no
+    // open issuance learns nothing.
+    const otherAccount = `acct_${'b'.repeat(22)}`;
+    await expect(admit('request_other_account', claimToken, otherAccount)).rejects.toThrow(
+      'OWNER_TRANSFER_TARGET_ACCOUNT_MISMATCH',
+    );
+    for (const guess of [
+      { ...identity, claimGeneration: 5 },
+      { ...identity, claimGeneration: 4, targetAccountId: `acct_${'c'.repeat(22)}` },
+    ]) {
+      await expect(
+        admit('request_other_account', ownerTransferClaimFixture(guess), otherAccount),
+      ).rejects.toThrow('OWNER_TRANSFER_CLAIM_INVALID');
+    }
     vi.setSystemTime(now + 20 * 60_000);
+    await expect(admit('request_other_account', claimToken, otherAccount)).rejects.toThrow(
+      'OWNER_TRANSFER_CLAIM_INVALID',
+    );
     database
       .prepare(
         `UPDATE mxqr_pro_room_owner_transfer_sagas SET state='complete', claim_generation=4,
@@ -1049,6 +1118,7 @@ describe('PRO activation account confirmation', () => {
       accountId,
       accountToken,
       otherAccountToken,
+      adminDatabase,
       authDatabase,
       authPrepare,
       adminPrepare,
@@ -1130,6 +1200,26 @@ describe('PRO activation account confirmation', () => {
     await expect(response.json()).resolves.toEqual({ error: 'ACCOUNT_SESSION_REQUIRED' });
     expect(setup.upstreamFetch).not.toHaveBeenCalled();
     expect(setup.adminPrepare).not.toHaveBeenCalled();
+    expect(
+      setup.authDatabase.prepare('SELECT * FROM mxqr_account_pro_room_generations').all(),
+    ).toEqual([]);
+  });
+
+  it('refuses an account that already has another PRO room before the room hears of it', async () => {
+    const setup = fixture();
+    const expectedScope = await setup.scopeFor();
+    setup.adminDatabase
+      .prepare(
+        `INSERT INTO mxqr_pro_account_entitlements
+         (account_id, room_code, room_generation, source_kind, source_ref, status, created_at, updated_at)
+         VALUES (?, '000002', 0, 'legacy_activation', 'other-room', 'active', 1, 1)`,
+      )
+      .run(setup.accountId);
+    const response = await setup.activate(expectedScope);
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toEqual({ error: 'ACCOUNT_PRO_ROOM_LIMIT_REACHED' });
+    expect(setup.upstreamFetch).not.toHaveBeenCalled();
     expect(
       setup.authDatabase.prepare('SELECT * FROM mxqr_account_pro_room_generations').all(),
     ).toEqual([]);
@@ -2212,6 +2302,106 @@ describe('Blog articles from the feed', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('reads the stored feed once a minute, however many pages are opened', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const env = createBlogEnv(feed(feedItem('kept')));
+    const storedRead = vi.spyOn(env.SORO_RSS_BACKUP, 'get');
+    const feedReads = () => storedRead.mock.calls.filter(([key]) => key === FEED_KEY).length;
+
+    for (const path of ['/blog', '/login', '/blog/kept', '/test', '/blog']) await read(env, path);
+    expect(feedReads()).toBe(1);
+
+    // A visibility change counts at once, and so does a newly stored article.
+    await env.MUSIXQUARE_ADMIN_DB.prepare(
+      'INSERT INTO mxqr_soro_article_visibility (slug, hidden, updated_at) VALUES (?1, 1, 1)',
+    )
+      .bind('kept')
+      .run();
+    await env.SORO_RSS_BACKUP.put(FEED_KEY, feed(feedItem('kept'), feedItem('just-stored')));
+    expect((await read(env, '/blog')).html).not.toContain('/blog/kept');
+    expect((await read(env, '/blog/just-stored')).status).toBe(200);
+    expect(feedReads()).toBe(2);
+
+    vi.setSystemTime(Date.now() + 60 * 1000);
+    await env.SORO_RSS_BACKUP.put(FEED_KEY, feed(feedItem('stored-later')));
+    expect((await read(env, '/blog')).html).toContain('/blog/stored-later');
+    expect(feedReads()).toBe(3);
+  });
+
+  it('lists the public articles for search engines where robots.txt says', async () => {
+    const env = createBlogEnv(threeArticles);
+    await env.SORO_RSS_BACKUP.put('soro-hidden-slugs.json', JSON.stringify(['removed-one']));
+    const robots = await readFile(new URL('../../../public/robots.txt', import.meta.url), 'utf8');
+    const listed = Array.from(robots.matchAll(/^Sitemap: https:\/\/musixquare\.com(\S+)$/gmu));
+    expect(listed.map(([, path]) => path)).toEqual(['/sitemap.xml', '/blog/sitemap.xml']);
+
+    const request = (method: string) =>
+      appWorker.fetch(new Request('https://musixquare.com/blog/sitemap.xml', { method }), env);
+    const response = await request('GET');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toBe('application/xml; charset=utf-8');
+    expect(response.headers.get('Cache-Control')).toContain('no-store');
+    const { document } = new JSDOM(await response.text(), { contentType: 'text/xml' }).window;
+    expect(document.documentElement.namespaceURI).toBe(
+      'http://www.sitemaps.org/schemas/sitemap/0.9',
+    );
+    expect(Array.from(document.querySelectorAll('url > loc'), (loc) => loc.textContent)).toEqual([
+      'https://musixquare.com/blog/kept',
+      'https://musixquare.com/blog/removed-two',
+    ]);
+
+    const head = await request('HEAD');
+    expect([head.status, await head.text()]).toEqual([200, '']);
+  });
+
+  it('checks the pictures of stored articles only in the scheduled refresh', async () => {
+    // The Worker remembers its last refresh across tests, so this one runs in
+    // the past and leaves the next test that expects a refresh its own.
+    const start = Date.parse('2026-07-16T00:00:00.000Z');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(start);
+    const pictured = (slug: string) =>
+      feedItem(slug, {
+        body: `<![CDATA[<img src="https://app.trysoro.com/${slug}.webp">]]>`,
+      });
+    const head = vi.fn(async (_key: string) => null);
+    const env = {
+      ...createBlogEnv(feed(pictured('first'), pictured('second'))),
+      SORO_IMAGE_BUCKET: { get: async () => null, head, put: async () => undefined },
+    };
+    let live = feed(pictured('first'), pictured('second'));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        String(url).endsWith('.webp')
+          ? new Response('image', { headers: { 'Content-Type': 'image/webp' } })
+          : new Response(live),
+      ),
+    );
+    type Context = { waitUntil(promise: Promise<unknown>): void };
+    const checked = async (run: (ctx: Context) => Promise<unknown>) => {
+      head.mockClear();
+      const pending: Promise<unknown>[] = [];
+      await run({ waitUntil: (promise) => void pending.push(promise) });
+      await Promise.allSettled(pending);
+      return head.mock.calls.map(([key]) => key.split('/').pop()?.split('.')[0]);
+    };
+    const visit = (ctx: Context) =>
+      appWorker.fetch(new Request('https://musixquare.com/blog'), env, ctx);
+
+    expect(await checked(visit)).toEqual([]);
+
+    live = feed(pictured('third'), pictured('first'), pictured('second'));
+    vi.setSystemTime(start + 5 * 60 * 1000);
+    expect(await checked(visit)).toEqual(['third']);
+
+    expect(await checked((ctx) => appWorker.scheduled({ cron: '0 */6 * * *' }, env, ctx))).toEqual([
+      'third',
+      'first',
+      'second',
+    ]);
+  });
+
   it('tells the admin which articles are live, stored or both', async () => {
     const env = createBlogEnv(threeArticles);
     let live = feed(feedItem('kept'), feedItem('brand-new'));
@@ -2261,6 +2451,50 @@ describe('Blog articles from the feed', () => {
     expect((await read(env, '/blog/dated')).html).toContain(
       `<time class="${className}" datetime="2026-06-18T12:00:00.000Z">Jun 18, 2026</time>`,
     );
+  });
+
+  it.each([
+    ['blog shell', true],
+    ['standalone fallback', false],
+  ])('names an article once for a screen reader in the %s', async (_, shell) => {
+    const body = '<![CDATA[<img src="https://app.trysoro.com/wave.webp" alt="Waveform">]]>';
+    const env = createBlogEnv(feed(feedItem('named-once', { body })), shell);
+    const parse = (html: string) => new JSDOM(html).window.document;
+
+    // The title right above the lead image names it; body images keep their own text.
+    const article = parse((await read(env, '/blog/named-once')).html);
+    expect(Array.from(article.images, (image) => image.getAttribute('alt'))).toEqual([
+      '',
+      'Waveform',
+    ]);
+    if (!shell) return;
+    const list = parse((await read(env, '/blog')).html);
+    expect(list.querySelector('.soro-blog-card img')?.getAttribute('alt')).toBe('');
+    expect(list.querySelector('.soro-blog-card h3')?.textContent).toBe('Title of named-once');
+  });
+
+  it('starts an article page at the article, without the introduction of the list', async () => {
+    const template = await readFile(
+      new URL('../../../public/blog/index.html', import.meta.url),
+      'utf8',
+    );
+    const env = createBlogEnv(feed(feedItem('on-its-own')));
+    env.ASSETS.fetch = async () =>
+      new Response(template, { headers: { 'Content-Type': 'text/html' } });
+    const parse = (html: string) => new JSDOM(html).window.document;
+
+    const article = parse((await read(env, '/blog/on-its-own')).html);
+    expect(
+      Array.from(article.querySelectorAll('h1, h2'), (heading) => heading.textContent),
+    ).toEqual(['Title of on-its-own']);
+    expect(article.querySelector('main')?.textContent?.trim()).toMatch(/^←\s+All articles/u);
+    expect(article.querySelector('.hero')).toBeNull();
+
+    const list = parse((await read(env, '/blog')).html);
+    expect(Array.from(list.querySelectorAll('h1, h2'), (heading) => heading.textContent)).toEqual([
+      'Articles',
+      'Latest articles',
+    ]);
   });
 
   it('keeps the blog readable when a feed holds a number that is no character', async () => {
@@ -2868,7 +3102,7 @@ describe('Cloudflare app worker scheduled maintenance', () => {
     );
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const run = vi.fn(async () => {
-      throw new Error('D1 temporarily unavailable');
+      throw new Error('D1_ERROR: database is locked near acct_private');
     });
     const { env, backup } = createScheduledEnv(run);
 
@@ -2876,14 +3110,8 @@ describe('Cloudflare app worker scheduled maintenance', () => {
 
     await expect(Promise.all(pending)).resolves.toHaveLength(3);
     expect(backup.put).toHaveBeenCalledWith('soro-rss-latest-good.xml', rss);
-    expect(warning).toHaveBeenCalledWith(
-      '[AdminMetrics] retention cleanup failed:',
-      'D1 temporarily unavailable',
-    );
-    expect(warning).toHaveBeenCalledWith(
-      '[PRO Admin Audit] retention cleanup failed:',
-      'D1 temporarily unavailable',
-    );
+    expect(warning).toHaveBeenCalledWith('[AdminMetrics] retention cleanup failed:', 'd1_other');
+    expect(warning).toHaveBeenCalledWith('[PRO Admin Audit] retention cleanup failed:', 'd1_other');
   });
 });
 
@@ -3202,6 +3430,88 @@ describe('Cloudflare app worker sensitive endpoint rate limit', () => {
       /^musixquare-abuse-rate-pair-v1:app-turn-config:[A-Za-z0-9_-]+$/,
     );
     expect(upstream).toHaveBeenCalledTimes(8);
+  });
+
+  it('counts TURN and Realtime requests of one IPv6 /64 in one address limit', async () => {
+    // All consumes in this assertion must belong to one fixed rate window.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(1_800_000_000_000);
+    const control = createAtomicRateControlBinding();
+    const env = {
+      MXQR_CAPABILITY_SECRET: 'address-block-capability-secret-at-least-32',
+      MXQR_TURNSTILE_DISABLED: 'true',
+      MXQR_CAPABILITY_POW_DIFFICULTY: '8',
+      CLOUDFLARE_TURN_KEY_ID: 'turn-key',
+      CLOUDFLARE_TURN_API_TOKEN: 'turn-token',
+      CLOUDFLARE_REALTIME_APP_ID: 'test-app',
+      CLOUDFLARE_REALTIME_APP_SECRET: 'test-realtime-secret-at-least-32',
+      YOUTUBE_API_KEY: 'youtube-key',
+      MUSIXQUARE_SERVICE_CONTROL: control.binding,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).endsWith('/sessions/new')
+          ? Response.json({ sessionId: 'address-block-session' })
+          : Response.json({
+              iceServers: [
+                {
+                  urls: 'turn:turn.cloudflare.com:3478?transport=udp',
+                  username: 'turn-user',
+                  credential: 'turn-credential',
+                },
+              ],
+              items: [],
+            }),
+      ),
+    );
+    const limitObjects = (endpoint: string) =>
+      control.objectNames().filter((name) => name.includes(`:app-${endpoint}:`)).length;
+    const visit = async (ip: string) => {
+      const mint = await mintWithProofOfWork(env, ['realtime', 'turn', 'youtube-search'], ip);
+      const headers = {
+        Origin: 'https://musixquare.com',
+        'Content-Type': 'application/json',
+        'CF-Connecting-IP': ip,
+        'X-MXQR-Capability': ((await mint.json()) as { token: string }).token,
+      };
+      const realtime = (body: Record<string, unknown>) =>
+        appWorker.fetch(
+          new Request('https://musixquare.com/api/cloudflare-realtime', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(body),
+          }),
+          env,
+        );
+      const turn = await appWorker.fetch(
+        new Request('https://musixquare.com/api/get-turn-config', { headers }),
+        env,
+      );
+      expect(turn.status).toBe(200);
+      const created = await realtime({ action: 'new-session' });
+      expect(created.status).toBe(200);
+      const session = (await created.json()) as { sessionId: string; sessionOwnerToken: string };
+      expect((await realtime({ action: 'tracks-new', ...session, payload: {} })).status).toBe(200);
+      const search = await appWorker.fetch(
+        new Request('https://musixquare.com/api/youtube-search?q=music', { headers }),
+        env,
+      );
+      expect(search.status).toBe(200);
+    };
+
+    await visit('2001:db8:1:2::1');
+    await visit('2001:db8:1:2:ffff::2');
+    expect(limitObjects('turn-config')).toBe(1);
+    expect(limitObjects('realtime-new-session')).toBe(1);
+    expect(limitObjects('realtime-mutation')).toBe(1);
+    // Search keeps one limit for each address: 30 a minute do not fit a venue.
+    expect(limitObjects('yt-search')).toBe(2);
+
+    await visit('2001:db8:1:3::1');
+    expect(limitObjects('turn-config')).toBe(2);
+    expect(limitObjects('realtime-new-session')).toBe(2);
+    expect(limitObjects('realtime-mutation')).toBe(2);
   });
 
   it('routes a capability-authorized Standard signaling bridge without binding its session to a relay IP', async () => {
@@ -4004,6 +4314,43 @@ describe('Cloudflare app worker sensitive endpoint rate limit', () => {
     expect(await wrongIp.json()).toEqual({ error: 'PROOF_OF_WORK_FAILED' });
   });
 
+  it('takes twenty tries of a grant code a minute from one address', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-19T00:00:30.000Z'));
+    const counts = new Map<string, string>();
+    vi.stubGlobal('caches', {
+      default: {
+        match: async (request: Request) => {
+          const count = counts.get(request.url);
+          return count === undefined ? undefined : new Response(count);
+        },
+        put: async (request: Request, response: Response) => {
+          counts.set(request.url, await response.text());
+        },
+      },
+    });
+    const attempt = async (address: string, action = 'redeem', method = 'POST') => {
+      const response = await appWorker.fetch(
+        new Request(`https://musixquare.com/api/pro-grants/campaigns/asamo-0/${action}`, {
+          method,
+          headers: { Origin: 'https://musixquare.com', 'CF-Connecting-IP': address },
+        }),
+        {},
+      );
+      return { status: response.status, retryAfter: response.headers.get('Retry-After') };
+    };
+    // Without its databases the route answers 503 to every try that it takes.
+    for (let index = 0; index < 20; index += 1) {
+      expect((await attempt('203.0.113.70')).status).toBe(503);
+    }
+    expect(await attempt('203.0.113.70')).toEqual({ status: 429, retryAfter: '60' });
+    // Nobody else waits for that address, and it may still read its own state.
+    expect((await attempt('203.0.113.71')).status).toBe(503);
+    expect((await attempt('203.0.113.70', 'session', 'GET')).status).toBe(503);
+    vi.advanceTimersByTime(60_000);
+    expect((await attempt('203.0.113.70')).status).toBe(503);
+  });
+
   it('serves rate-limit rejections with the shared security headers', async () => {
     // Keep the complete burst in one rate-limit bucket when this test starts
     // immediately before a real wall-clock minute edge.
@@ -4049,6 +4396,112 @@ describe('Cloudflare app worker sensitive endpoint rate limit', () => {
     expect(blocked.headers.get('Strict-Transport-Security')).toContain('max-age=');
     expect(blocked.headers.get('Content-Type')).toBe('application/json; charset=utf-8');
     expect(await blocked.json()).toEqual({ error: 'Too Many Requests' });
+  });
+
+  it.each([
+    ['a YouTube search', '/api/youtube-search?q=test', null, 30],
+    ['a YouTube playlist', '/api/youtube-playlist-manifest?playlistId=PL_LIMIT_01', null, 10],
+    ['a new realtime session', '/api/cloudflare-realtime', { action: 'new-session' }, 250],
+    ['a change of a realtime session', '/api/cloudflare-realtime', { action: 'renegotiate' }, 650],
+  ] as const)(
+    'takes %s from one address up to its limit a minute, whatever token it shows',
+    async (_what, path, body, limit) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(1_800_000_000_000);
+      const upstream = vi.fn();
+      vi.stubGlobal('fetch', upstream);
+      const env = {
+        MXQR_CAPABILITY_SECRET: 'address-limit-capability-secret-at-least-32',
+        MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
+      };
+      const ask = async (address: string) => {
+        const response = await appWorker.fetch(
+          new Request(`https://musixquare.com${path}`, {
+            method: body ? 'POST' : 'GET',
+            headers: {
+              Origin: 'https://musixquare.com',
+              'Content-Type': 'application/json',
+              'CF-Connecting-IP': address,
+              'X-MXQR-Capability': 'invalid-capability-token',
+            },
+            ...(body ? { body: JSON.stringify(body) } : {}),
+          }),
+          env,
+        );
+        return response.status;
+      };
+      // The count comes first, so guesses at a token are limited as well.
+      for (let index = 0; index < limit; index += 1) {
+        expect(await ask('203.0.113.140')).toBe(401);
+      }
+      expect(await ask('203.0.113.140')).toBe(429);
+      expect(await ask('203.0.113.141')).toBe(401);
+      vi.setSystemTime(1_800_000_059_999);
+      expect(await ask('203.0.113.140')).toBe(429);
+      vi.setSystemTime(1_800_000_060_000);
+      expect(await ask('203.0.113.140')).toBe(401);
+      expect(upstream).not.toHaveBeenCalled();
+    },
+  );
+
+  it('takes 240 requests a minute from one session of the signaling fallback', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(1_800_000_000_000);
+    const env = {
+      MXQR_CAPABILITY_SECRET: 'standard-bridge-limit-secret-at-least-32',
+      MXQR_TURNSTILE_DISABLED: 'true',
+      MXQR_CAPABILITY_POW_DIFFICULTY: '8',
+      MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
+      PRO_SIGNALING_ROOMS: {
+        idFromName: (name: string) => name,
+        get: () => ({
+          fetch: async (request: Request) =>
+            Response.json(request.url.endsWith('/poll') ? { v: 1, events: [] } : { ok: true }),
+        }),
+      },
+    };
+    const bridge = (path: string, body: unknown, address: string, extra: Record<string, string>) =>
+      appWorker.fetch(
+        new Request(`https://musixquare.com/api/standard-signaling/v1/bridge/${path}`, {
+          method: 'POST',
+          headers: {
+            Origin: 'https://musixquare.com',
+            'Content-Type': 'application/json',
+            'CF-Connecting-IP': address,
+            ...extra,
+          },
+          body: JSON.stringify(body),
+        }),
+        env,
+      );
+    const open = async (address: string) => {
+      const mint = await mintWithProofOfWork(env, ['standard-signaling'], address);
+      const { token } = (await mint.json()) as { token: string };
+      const opened = await bridge(
+        'open',
+        { roomId: '654321', role: 'guest', peerId: 'mx-peer_1' },
+        address,
+        { 'X-MXQR-Capability': token },
+      );
+      expect(opened.status).toBe(200);
+      return ((await opened.json()) as { sessionToken: string }).sessionToken;
+    };
+    const poll = async (session: string, address: string) => {
+      const response = await bridge('poll', { v: 1, requestEpoch: 1, ack: 0, waitMs: 0 }, address, {
+        Authorization: `Bearer ${session}`,
+      });
+      return response.status;
+    };
+    const session = await open('203.0.113.142');
+    const other = await open('203.0.113.142');
+    for (let index = 0; index < 240; index += 1) {
+      expect(await poll(session, '203.0.113.142')).toBe(200);
+    }
+    // The session is counted, not the address that it comes from.
+    expect(await poll(session, '203.0.113.143')).toBe(429);
+    expect(await poll(other, '203.0.113.142')).toBe(200);
+    vi.setSystemTime(1_800_000_060_000);
+    expect(await poll(session, '203.0.113.142')).toBe(200);
   });
 
   it('allows separate 100-device TURN and realtime capability bursts without raising unrelated scope limits', async () => {
@@ -4102,6 +4555,58 @@ describe('Cloudflare app worker sensitive endpoint rate limit', () => {
       expect((await challengeRequest(['remote-share'], '203.0.113.111')).status).toBe(200);
     }
     expect((await challengeRequest(['remote-share'], '203.0.113.111')).status).toBe(429);
+    for (let index = 0; index < 30; index += 1) {
+      expect((await tokenRequest(['remote-share'], '203.0.113.111')).status).toBe(403);
+    }
+    expect((await tokenRequest(['remote-share'], '203.0.113.111')).status).toBe(429);
+  });
+
+  it('gives the signaling fallback a room-sized mint allowance of its own', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-19T00:00:30.000Z'));
+    installRateLimitCache();
+    const roomPressure = createAdaptivePressureBinding(150);
+    const generalPressure = createAdaptivePressureBinding(15);
+    const env = {
+      MXQR_CAPABILITY_SECRET: 'test-capability-secret-at-least-32',
+      MXQR_TURNSTILE_DISABLED: 'true',
+      MXQR_CAPABILITY_POW_DIFFICULTY: '8',
+      MXQR_CAPABILITY_POW_ADAPTIVE_ENABLED: 'true',
+      MXQR_CAPABILITY_POW_ADAPTIVE_MAX_DIFFICULTY: '10',
+      MXQR_CAPABILITY_POW_ROOM_PRESSURE: roomPressure.binding,
+      MXQR_CAPABILITY_POW_GENERAL_PRESSURE: generalPressure.binding,
+    };
+    const post = (path: string, scopes: string[]) =>
+      appWorker
+        .fetch(
+          new Request(`https://musixquare.com${path}`, {
+            method: 'POST',
+            headers: {
+              Origin: 'https://musixquare.com',
+              'Content-Type': 'application/json',
+              'CF-Connecting-IP': '203.0.113.112',
+            },
+            body: JSON.stringify({ scopes }),
+          }),
+          env,
+        )
+        .then((response) => response.status);
+
+    // An absent proof is refused with 403 only after the admission counter.
+    const signaling = ['standard-signaling'];
+    for (let index = 0; index < 300; index += 1) {
+      expect(await post('/api/capability-challenge', signaling)).toBe(200);
+      expect(await post('/api/capability-token', signaling)).toBe(403);
+    }
+    expect(await post('/api/capability-challenge', signaling)).toBe(429);
+    expect(await post('/api/capability-token', signaling)).toBe(429);
+    expect(roomPressure.limit).toHaveBeenCalledTimes(300);
+    expect(generalPressure.limit).not.toHaveBeenCalled();
+
+    // The same devices still get the ordinary capability they mint next to it.
+    const bundle = ['realtime', 'remote-share', 'turn', 'youtube-search'];
+    expect(await post('/api/capability-challenge', bundle)).toBe(200);
+    expect(await post('/api/capability-token', bundle)).toBe(403);
   });
 
   it('admits 100 same-NAT clients through TURN plus one full SFU recovery cycle', async () => {
@@ -4242,6 +4747,298 @@ describe('Cloudflare app worker sensitive endpoint rate limit', () => {
     // unchanged. Keep the regression realistic without making the suite
     // timing-sensitive to the runner's current CPU contention.
   }, 60_000);
+});
+
+describe('Cloudflare app worker signed proofs', () => {
+  const secret = 'signed-proof-capability-secret-at-least-32';
+  const realtimeSecret = 'signed-proof-realtime-secret-at-least-32';
+  const otherSecret = 'another-signed-proof-secret-at-least-32';
+  const ip = '203.0.113.230';
+  type Claims = Record<string, any>;
+
+  function proofEnv(extra: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      MXQR_CAPABILITY_SECRET: secret,
+      MXQR_TURNSTILE_DISABLED: 'true',
+      MXQR_CAPABILITY_POW_DIFFICULTY: '8',
+      YOUTUBE_API_KEY: 'youtube-key',
+      CLOUDFLARE_TURN_KEY_ID: 'turn-key',
+      CLOUDFLARE_TURN_API_TOKEN: 'turn-token',
+      CLOUDFLARE_REALTIME_APP_ID: 'test-app',
+      CLOUDFLARE_REALTIME_APP_SECRET: realtimeSecret,
+      MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
+      ...extra,
+    };
+  }
+
+  /** The same proof with some claims changed, signed again as the Worker signs it. */
+  function resign(
+    proof: string,
+    domain: string,
+    change: (claims: Claims) => Claims,
+    signingSecret = secret,
+  ): string {
+    const claims = JSON.parse(Buffer.from(proof.split('.')[0], 'base64url').toString()) as Claims;
+    const payload = Buffer.from(JSON.stringify({ ...claims, ...change(claims) })).toString(
+      'base64url',
+    );
+    const signature = createHmac('sha256', signingSecret)
+      .update(`${domain}${payload}`)
+      .digest('base64url');
+    return `${payload}.${signature}`;
+  }
+
+  /** Expired, with the length that the Worker gives this proof. */
+  const expired = ({ iat, exp }: Claims) => {
+    const now = Math.floor(Date.now() / 1000);
+    return { iat: now - (exp - iat), exp: now };
+  };
+  const fromTheFuture = ({ iat, exp }: Claims) => ({ iat: iat + 120, exp: exp + 120 });
+
+  it.each([
+    {
+      name: 'the YouTube search',
+      scope: 'youtube-search',
+      otherScope: 'realtime',
+      path: '/api/youtube-search?q=test',
+    },
+    {
+      name: 'the YouTube playlist',
+      scope: 'youtube-search',
+      otherScope: 'turn',
+      path: '/api/youtube-playlist-manifest?playlistId=PL_MANIFEST_01',
+    },
+    {
+      name: 'the TURN credentials',
+      scope: 'turn',
+      otherScope: 'youtube-search',
+      path: '/api/get-turn-config',
+    },
+    {
+      name: 'a new SFU session',
+      scope: 'realtime',
+      otherScope: 'turn',
+      path: '/api/cloudflare-realtime',
+      body: { action: 'new-session' },
+    },
+    {
+      name: 'the Standard signaling bridge',
+      scope: 'standard-signaling',
+      otherScope: 'realtime',
+      path: '/api/standard-signaling/v1/bridge/open',
+      body: { roomId: '654321', role: 'guest', peerId: 'mx-peer_1' },
+    },
+  ])('opens $name to a valid capability only', async ({ scope, otherScope, path, body }) => {
+    const bridgeFetch = vi.fn(async () => Response.json({ ok: true }));
+    const env = proofEnv({
+      PRO_SIGNALING_ROOMS: {
+        idFromName: (name: string) => name,
+        get: () => ({ fetch: bridgeFetch }),
+      },
+    });
+    const upstream = vi.fn(async () => Response.json({}));
+    vi.stubGlobal('fetch', upstream);
+    const mint = await mintWithProofOfWork(env, [scope], ip);
+    const { token } = (await mint.json()) as { token: string };
+    const ask = async (capability: string | null, address = ip) => {
+      const response = await appWorker.fetch(
+        new Request(`https://musixquare.com${path}`, {
+          method: body ? 'POST' : 'GET',
+          headers: {
+            Origin: 'https://musixquare.com',
+            'Content-Type': 'application/json',
+            'CF-Connecting-IP': address,
+            ...(capability === null ? {} : { 'X-MXQR-Capability': capability }),
+          },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        }),
+        env,
+      );
+      return { status: response.status, body: await response.json() };
+    };
+
+    for (const [name, capability, address] of [
+      ['none', null],
+      ['signed by somebody else', resign(token, '', () => ({}), otherSecret)],
+      ['for another scope', resign(token, '', () => ({ scopes: [otherScope] }))],
+      ['expired', resign(token, '', expired)],
+      ['from the future', resign(token, '', fromTheFuture)],
+      ['from another address', token, '203.0.113.231'],
+    ] as const) {
+      expect(await ask(capability, address), name).toEqual({
+        status: 401,
+        body: { error: 'CAPABILITY_REQUIRED' },
+      });
+    }
+    expect(upstream).not.toHaveBeenCalled();
+    expect(bridgeFetch).not.toHaveBeenCalled();
+
+    const answer = await ask(resign(token, '', () => ({})));
+    expect(answer.body).not.toEqual({ error: 'CAPABILITY_REQUIRED' });
+    expect(upstream.mock.calls.length + bridgeFetch.mock.calls.length).toBe(1);
+  });
+
+  it('gives a capability only for a current challenge of its own that was solved', async () => {
+    const env = proofEnv();
+    const scopes = ['youtube-search'];
+    const { challenge } = await requestProofOfWork(env, scopes, ip);
+    const domain = 'capability-pow:';
+    const mint = async (changed: string, difficulty = 8, solution?: string) => {
+      const response = await mintWithProofOfWork(env, scopes, ip, {
+        challenge: changed,
+        solution: solution ?? solveProofOfWork(changed, difficulty),
+      });
+      return { status: response.status, body: await response.json() };
+    };
+    const unsolved = Array.from({ length: 1_000 }, (_, index) => String(index)).find(
+      (solution) =>
+        createHash('sha256').update(`mxqr-pow-v1:${challenge}:${solution}`).digest()[0] !== 0,
+    );
+
+    for (const [name, attempt] of [
+      ['another secret', () => mint(resign(challenge, domain, () => ({}), otherSecret))],
+      ['expired', () => mint(resign(challenge, domain, expired))],
+      ['from the future', () => mint(resign(challenge, domain, fromTheFuture))],
+      [
+        'a longer life',
+        () => mint(resign(challenge, domain, ({ exp }) => ({ exp: Number(exp) + 60 }))),
+      ],
+      [
+        'easier',
+        () =>
+          mint(
+            resign(challenge, domain, () => ({ difficulty: 4 })),
+            4,
+          ),
+      ],
+      [
+        'harder than asked',
+        () =>
+          mint(
+            resign(challenge, domain, () => ({ difficulty: 9 })),
+            9,
+          ),
+      ],
+      [
+        'for a longer capability',
+        () => mint(resign(challenge, domain, () => ({ capabilityTtl: 1 }))),
+      ],
+      ['not solved', () => mint(challenge, 8, unsolved)],
+    ] as const) {
+      expect(await attempt(), name).toEqual({
+        status: 403,
+        body: { error: 'PROOF_OF_WORK_FAILED' },
+      });
+    }
+    expect(await mint(resign(challenge, domain, () => ({})))).toMatchObject({
+      status: 200,
+      body: { token: expect.any(String), scopes },
+    });
+  });
+
+  it('lets only the current owner proof of an SFU session change that session', async () => {
+    const env = proofEnv();
+    const upstream = vi.fn(async (input: RequestInfo | URL) =>
+      Response.json(String(input).endsWith('/sessions/new') ? { sessionId: 'own-session' } : {}),
+    );
+    vi.stubGlobal('fetch', upstream);
+    const mint = await mintWithProofOfWork(env, ['realtime'], ip);
+    const { token } = (await mint.json()) as { token: string };
+    const ask = async (body: Record<string, unknown>) => {
+      const response = await appWorker.fetch(
+        new Request('https://musixquare.com/api/cloudflare-realtime', {
+          method: 'POST',
+          headers: {
+            Origin: 'https://musixquare.com',
+            'Content-Type': 'application/json',
+            'CF-Connecting-IP': ip,
+            'X-MXQR-Capability': token,
+          },
+          body: JSON.stringify(body),
+        }),
+        env,
+      );
+      return { status: response.status, body: (await response.json()) as any };
+    };
+    const created = await ask({ action: 'new-session' });
+    const owner = created.body.sessionOwnerToken as string;
+    upstream.mockClear();
+    const domain = 'realtime-session:';
+    const close = (sessionOwnerToken: string) =>
+      ask({ action: 'tracks-close', sessionId: 'own-session', sessionOwnerToken, payload: {} });
+
+    for (const [name, proof] of [
+      ['another secret', resign(owner, domain, () => ({}), otherSecret)],
+      ['the capability secret', resign(owner, domain, () => ({}), secret)],
+      ['expired', resign(owner, domain, expired, realtimeSecret)],
+      ['from the future', resign(owner, domain, fromTheFuture, realtimeSecret)],
+      ['another app', resign(owner, domain, () => ({ app: 'other-app' }), realtimeSecret)],
+    ] as const) {
+      expect(await close(proof), name).toEqual({
+        status: 403,
+        body: { error: 'REALTIME_SESSION_CAPABILITY_REQUIRED' },
+      });
+    }
+    expect(upstream).not.toHaveBeenCalled();
+    expect((await close(resign(owner, domain, () => ({}), realtimeSecret))).status).toBe(200);
+    expect(upstream).toHaveBeenCalledOnce();
+  });
+
+  it('continues a Standard signaling bridge only with its own current session proof', async () => {
+    const bridgeFetch = vi.fn(async (request: Request) =>
+      Response.json(request.url.endsWith('/open') ? { ok: true } : { v: 1, ack: 1 }),
+    );
+    const env = proofEnv({
+      PRO_SIGNALING_ROOMS: {
+        idFromName: (name: string) => name,
+        get: () => ({ fetch: bridgeFetch }),
+      },
+    });
+    const mint = await mintWithProofOfWork(env, ['standard-signaling'], ip);
+    const { token } = (await mint.json()) as { token: string };
+    const post = async (path: string, headers: Record<string, string>, body: unknown) => {
+      const response = await appWorker.fetch(
+        new Request(`https://musixquare.com/api/standard-signaling/v1/bridge/${path}`, {
+          method: 'POST',
+          headers: {
+            Origin: 'https://musixquare.com',
+            'Content-Type': 'application/json',
+            'CF-Connecting-IP': ip,
+            ...headers,
+          },
+          body: JSON.stringify(body),
+        }),
+        env,
+      );
+      return { status: response.status, body: (await response.json()) as any };
+    };
+    const opened = await post(
+      'open',
+      { 'X-MXQR-Capability': token },
+      { roomId: '654321', role: 'guest', peerId: 'mx-peer_1' },
+    );
+    const session = opened.body.sessionToken as string;
+    bridgeFetch.mockClear();
+    const domain = 'standard-http-bridge:';
+    const send = (proof: string) =>
+      post('send', { Authorization: `Bearer ${proof}` }, { v: 1, cseq: 1, frame: '{}' });
+
+    for (const [name, proof] of [
+      ['another secret', resign(session, domain, () => ({ peer: 'mx-peer_2' }), otherSecret)],
+      ['expired', resign(session, domain, expired)],
+      ['from the future', resign(session, domain, fromTheFuture)],
+      ['a longer life', resign(session, domain, ({ exp }) => ({ exp: Number(exp) + 60 }))],
+      ['a capability', token],
+    ] as const) {
+      expect(await send(proof), name).toEqual({
+        status: 401,
+        body: { error: 'STANDARD_SIGNALING_BRIDGE_SESSION_REQUIRED' },
+      });
+    }
+    expect(bridgeFetch).not.toHaveBeenCalled();
+    expect((await send(resign(session, domain, () => ({})))).status).toBe(200);
+    expect(bridgeFetch).toHaveBeenCalledOnce();
+  });
 });
 
 describe('Cloudflare app worker JSON body limits', () => {
@@ -4866,21 +5663,232 @@ describe('Cloudflare app worker YouTube search proxy', () => {
     expect(upstream).toHaveBeenCalledTimes(2);
   });
 
-  it('logs a spent shared allowance without the search words', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () =>
-        Response.json({ error: { errors: [{ reason: 'quotaExceeded' }] } }, { status: 403 }),
-      ),
-    );
-    const response = await searchAs('203.0.113.53', 'private words');
-    expect(response.status).toBe(429);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[YouTube]'), {
-      reason: 'quotaExceeded',
+  describe('logs of a failed paid service', () => {
+    let warn: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      resetWorkerLogForTests();
+      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      warn.mockClear();
     });
-    expect(JSON.stringify(warn.mock.calls)).not.toContain('private');
-    warn.mockRestore();
+    afterEach(() => {
+      expect(JSON.stringify(warn.mock.calls)).not.toContain('private');
+      warn.mockRestore();
+    });
+
+    it('names a spent shared allowance once a minute, without the search words', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          Response.json(
+            { error: { errors: [{ reason: 'quotaExceeded', message: 'private project' }] } },
+            { status: 403 },
+          ),
+        ),
+      );
+      expect((await searchAs('203.0.113.53', 'private words')).status).toBe(429);
+      expect((await searchAs('203.0.113.54', 'private words too')).status).toBe(429);
+      expect(warn.mock.calls).toEqual([
+        [
+          '[YouTube] Data API refused a request',
+          { operation: 'search', status: 403, reason: 'quotaExceeded' },
+        ],
+      ]);
+    });
+
+    it('names a rejected key, a missing key and an unreachable YouTube', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValueOnce(
+            Response.json(
+              {
+                error: {
+                  status: 'INVALID_ARGUMENT',
+                  message: 'private key text',
+                  errors: [{ reason: 'badRequest' }],
+                  details: [{ reason: 'API_KEY_INVALID' }],
+                },
+              },
+              { status: 400 },
+            ),
+          )
+          .mockRejectedValueOnce(new TypeError('private address')),
+      );
+      await searchAs('203.0.113.55', 'song');
+      await searchAs('203.0.113.55', 'song', { YOUTUBE_API_KEY: '' });
+      await searchAs('203.0.113.55', 'song');
+      expect(warn.mock.calls).toEqual([
+        [
+          '[YouTube] Data API refused a request',
+          { operation: 'search', status: 400, reason: 'API_KEY_INVALID' },
+        ],
+        ['[YouTube] Data API request failed', { operation: 'search', reason: 'not_configured' }],
+        ['[YouTube] Data API request failed', { operation: 'search', reason: 'TypeError' }],
+      ]);
+    });
+
+    it.each([
+      ['search', 'youtube-search?q=private', 'YOUTUBE_SEARCH_PROXY_FAILED'],
+      [
+        'playlist',
+        'youtube-playlist-manifest?playlistId=PL-private-list',
+        'YOUTUBE_PLAYLIST_RESOLUTION_PROXY_FAILED',
+      ],
+    ])('keeps the status of an unreadable %s answer', async (operation, path, error) => {
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValueOnce(new Response('<html>private page</html>', { status: 502 }))
+          .mockResolvedValueOnce(new Response('x'.repeat(3 * 1024 * 1024), { status: 503 })),
+      );
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const response = await appWorker.fetch(
+          new Request(`https://musixquare.com/api/${path}`, {
+            headers: { Origin: 'https://musixquare.com', 'CF-Connecting-IP': '203.0.113.59' },
+          }),
+          {
+            MXQR_ALLOW_UNGUARDED_PAID_APIS: 'true',
+            YOUTUBE_API_KEY: 'test-key',
+            MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
+          },
+        );
+        expect(response.status).toBe(502);
+        expect(await response.json()).toMatchObject({ error });
+      }
+      expect(warn.mock.calls).toEqual([
+        ['[YouTube] Data API request failed', { operation, status: 502, reason: 'SyntaxError' }],
+        [
+          '[YouTube] Data API request failed',
+          { operation, status: 503, reason: 'ResponseBodyTooLargeError' },
+        ],
+      ]);
+    });
+
+    it('names a refused playlist, but not one that is gone or private', async () => {
+      const upstream = vi.fn();
+      vi.stubGlobal('fetch', upstream);
+      for (const [status, reason] of [
+        [404, 'playlistNotFound'],
+        [403, 'playlistItemsNotAccessible'],
+        [403, 'accessNotConfigured'],
+      ] as const) {
+        upstream.mockResolvedValueOnce(
+          Response.json({ error: { errors: [{ reason }] } }, { status }),
+        );
+        await appWorker.fetch(
+          new Request(
+            'https://musixquare.com/api/youtube-playlist-manifest?playlistId=PL-private-list',
+            { headers: { Origin: 'https://musixquare.com', 'CF-Connecting-IP': '203.0.113.56' } },
+          ),
+          {
+            MXQR_ALLOW_UNGUARDED_PAID_APIS: 'true',
+            YOUTUBE_API_KEY: 'test-key',
+            MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
+          },
+        );
+      }
+      expect(warn.mock.calls).toEqual([
+        [
+          '[YouTube] Data API refused a request',
+          { operation: 'playlist', status: 403, reason: 'accessNotConfigured' },
+        ],
+      ]);
+    });
+
+    const relay = (extra: Record<string, unknown> = {}) =>
+      appWorker.fetch(
+        new Request('https://musixquare.com/api/cloudflare-realtime', {
+          method: 'POST',
+          headers: {
+            Origin: 'https://musixquare.com',
+            'Content-Type': 'application/json',
+            'CF-Connecting-IP': '203.0.113.57',
+          },
+          body: JSON.stringify({ action: 'new-session', correlationId: 'private-room' }),
+        }),
+        {
+          MXQR_ALLOW_UNGUARDED_PAID_APIS: 'true',
+          CLOUDFLARE_REALTIME_APP_ID: 'private-app',
+          CLOUDFLARE_REALTIME_APP_SECRET: 'private-realtime-secret-at-least-32',
+          MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
+          ...extra,
+        },
+      );
+
+    it('names why the system audio relay failed', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValueOnce(
+            Response.json({ errorDescription: 'private detail' }, { status: 401 }),
+          )
+          .mockRejectedValueOnce(new Error('Network connection lost.')),
+      );
+      expect((await relay()).status).toBe(401);
+      expect((await relay()).status).toBe(502);
+      expect((await relay({ CLOUDFLARE_REALTIME_APP_SECRET: '' })).status).toBe(503);
+      expect(warn.mock.calls).toEqual([
+        ['[Realtime] Cloudflare relay refused a request', { action: 'new-session', status: 401 }],
+        ['[Realtime] Cloudflare relay failed', { action: 'new-session', reason: 'network_lost' }],
+        ['[Realtime] Cloudflare relay failed', { reason: 'not_configured' }],
+      ]);
+    });
+
+    it('names why the connection relay failed', async () => {
+      const turn = (extra: Record<string, unknown>) =>
+        appWorker.fetch(
+          new Request('https://musixquare.com/api/get-turn-config', {
+            headers: { Origin: 'https://musixquare.com', 'CF-Connecting-IP': '203.0.113.58' },
+          }),
+          {
+            MXQR_ALLOW_UNGUARDED_PAID_APIS: 'true',
+            MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
+            ...extra,
+          },
+        );
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json({ error: 'private' }, { status: 403 })),
+      );
+      expect((await turn({})).status).toBe(503);
+      const keys = { CLOUDFLARE_TURN_KEY_ID: 'private-id', CLOUDFLARE_TURN_API_TOKEN: 'private' };
+      expect((await turn(keys)).status).toBe(503);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('<html>private</html>', { status: 502 })),
+      );
+      expect((await turn(keys)).status).toBe(503);
+      expect(warn.mock.calls).toEqual([
+        ['[TURN] Cloudflare config failed', { reason: 'not_configured' }],
+        ['[TURN] Cloudflare config failed', { reason: 'CLOUDFLARE_TURN_HTTP_403' }],
+        ['[TURN] Cloudflare config failed', { status: 502, reason: 'SyntaxError' }],
+      ]);
+    });
+
+    it('tells that the rate limiter does not answer', async () => {
+      const response = await relay({
+        MUSIXQUARE_SERVICE_CONTROL: {
+          idFromName: (name: string) => name,
+          get: () => ({
+            fetch: async (request: Request) =>
+              new URL(request.url).pathname.endsWith('/status')
+                ? Response.json({
+                    enabled: false,
+                    revision: 0,
+                    updatedAt: null,
+                    activatedAt: null,
+                  })
+                : Response.json({ error: 'RATE_CONTROL_UNAVAILABLE' }, { status: 503 }),
+          }),
+        },
+      });
+      expect(response.status).toBe(503);
+      await expect(response.json()).resolves.toEqual({ error: 'RATE_LIMIT_UNAVAILABLE' });
+      expect(warn.mock.calls).toEqual([['[Rate limit] limiter unavailable', {}]]);
+    });
   });
 });
 
@@ -5124,6 +6132,29 @@ describe('Cloudflare app worker YouTube playlist manifest proxy', () => {
     expect(await incomplete.json()).toEqual({ error: 'YOUTUBE_PLAYLIST_MANIFEST_INCOMPLETE' });
   });
 
+  it('counts the videos that arrive, not only the number that YouTube names', async () => {
+    const answer = async (received: number) => {
+      const items = Array.from({ length: received }, () => ({
+        contentDetails: { videoId: 'AAAAAAAAAAA' },
+        snippet: { title: 'Video' },
+        status: { privacyStatus: 'public' },
+      }));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json({ pageInfo: { totalResults: 5_000 }, items })),
+      );
+      const response = await appWorker.fetch(manifestRequest(), env);
+      return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+    };
+    const full = await answer(5_000);
+    expect(full.status).toBe(200);
+    expect(full.body.videoIds).toHaveLength(5_000);
+    expect(await answer(5_001)).toEqual({
+      status: 413,
+      body: { error: 'YOUTUBE_PLAYLIST_MANIFEST_TOO_LARGE' },
+    });
+  });
+
   it('fails closed on malformed pages and preserves upstream failures', async () => {
     vi.stubGlobal(
       'fetch',
@@ -5146,6 +6177,119 @@ describe('Cloudflare app worker YouTube playlist manifest proxy', () => {
       upstreamStatus: 500,
       reason: 'backendError',
     });
+  });
+});
+
+describe('Cloudflare app worker admin routes without a login', () => {
+  const room = '/api/admin/pro-rooms/000001';
+  const campaigns = '/api/admin/pro-grants/campaigns';
+  const translations = '/api/admin/translations';
+  const protectedPaths = [
+    '/admin/maintenance-preview',
+    '/api/admin/announcement',
+    '/api/admin/app-build-floor',
+    '/api/admin/articles',
+    '/api/admin/articles/visibility',
+    '/api/admin/metrics',
+    '/api/admin/service-status',
+    '/api/admin/service-status/history',
+    '/api/admin/status-note',
+    '/api/admin/pro-rooms',
+    room,
+    `${room}/activation-claim`,
+    `${room}/api-keys`,
+    `${room}/api-keys/AAAAAAAAAAAAAAAA`,
+    `${room}/label`,
+    `${room}/legacy-owner-detach`,
+    `${room}/owner-recovery-claim`,
+    `${room}/owner-transfer-claim`,
+    `${room}/state`,
+    campaigns,
+    `${campaigns}/test-event/revoke`,
+    `${campaigns}/test-event/status`,
+    `${campaigns}/test-event/vouchers`,
+    translations,
+    `${translations}/export`,
+    `${translations}/10000000-0000-4000-8000-000000000001/review`,
+  ];
+  // The login page and its own calls have to answer before a login.
+  const openPaths = [
+    '/admin',
+    '/admin/',
+    '/api/admin/login',
+    '/api/admin/logout',
+    '/api/admin/session',
+  ];
+
+  it.each(protectedPaths)('refuses every method of %s before it touches any data', async (path) => {
+    const touched: string[] = [];
+    const untouchable = (name: string) =>
+      new Proxy(
+        {},
+        {
+          get: (_target, key) => () => {
+            touched.push(`${name}.${String(key)}`);
+            throw new Error('A request without a login reached the data');
+          },
+        },
+      );
+    const env = {
+      MXQR_ADMIN_PASSWORD: 'admin-password-strong',
+      MXQR_ADMIN_SESSION_SECRET: 'admin-session-secret-at-least-32-characters',
+      MUSIXQUARE_ADMIN_DB: untouchable('MUSIXQUARE_ADMIN_DB'),
+      MUSIXQUARE_AUTH_DB: untouchable('MUSIXQUARE_AUTH_DB'),
+      PRO_ROOM_ADMIN_ROOMS: untouchable('PRO_ROOM_ADMIN_ROOMS'),
+      DEVELOPER_API_DB: untouchable('DEVELOPER_API_DB'),
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        touched.push('fetch');
+        throw new Error('A request without a login reached the network');
+      }),
+    );
+    const refused: string[] = [];
+    for (const method of ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE']) {
+      const response = await appWorker.fetch(
+        new Request(`https://musixquare.com${path}`, {
+          method,
+          headers: adminMutationHeaders(),
+          ...(method === 'GET' || method === 'HEAD' ? {} : { body: '{}' }),
+        }),
+        env,
+      );
+      // A method that the route does not have needs no login check.
+      expect([401, 405], method).toContain(response.status);
+      if (response.status === 401) refused.push(method);
+    }
+    expect(refused).not.toEqual([]);
+    expect(touched).toEqual([]);
+  });
+
+  it('knows every admin address of the Worker', async () => {
+    const source = await readFile(
+      new URL('../../../cloudflare/app-worker.ts', import.meta.url),
+      'utf8',
+    );
+    const known = [...protectedPaths, ...openPaths];
+    const literals = [...source.matchAll(/'(\/(?:api\/)?admin(?:\/[^']*)?)'/g)].map(
+      ([, address]) => address,
+    );
+    const patterns = [...source.matchAll(/\/(\^\\\/(?:api\\\/)?admin\\\/.*\$)\/;/g)].map(
+      ([, pattern]) => pattern,
+    );
+    expect(literals.length).toBeGreaterThan(15);
+    expect(patterns.length).toBeGreaterThan(7);
+    expect(
+      literals.filter(
+        (address) =>
+          !known.includes(address) &&
+          !(address.endsWith('/') && known.some((path) => path.startsWith(address))),
+      ),
+    ).toEqual([]);
+    expect(
+      patterns.filter((pattern) => !known.some((path) => new RegExp(pattern).test(path))),
+    ).toEqual([]);
   });
 });
 
@@ -5473,7 +6617,11 @@ describe('Cloudflare app worker admin dashboard', () => {
       ['sign'],
     );
     const expectedIdentity = Buffer.from(
-      await crypto.subtle.sign('HMAC', rateKey, new TextEncoder().encode(`admin-login-rate:${ip}`)),
+      await crypto.subtle.sign(
+        'HMAC',
+        rateKey,
+        new TextEncoder().encode(`admin-login-rate:ipv4:${ip}`),
+      ),
     ).toString('base64url');
     expect(rateObjectNames).toEqual([
       `musixquare-abuse-rate-v1:app-admin-login:${expectedIdentity}`,
@@ -5484,6 +6632,34 @@ describe('Cloudflare app worker admin dashboard', () => {
     await expect(unauthorized?.json()).resolves.toEqual({ error: 'INVALID_PASSWORD' });
     await expect(limited?.json()).resolves.toEqual({ error: 'Too Many Requests' });
     expect(Number(limited?.headers.get('Retry-After'))).toBeGreaterThanOrEqual(1);
+  });
+
+  it('counts admin login attempts of one IPv6 /64 together', async () => {
+    // All consumes in this assertion must belong to one fixed rate window.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(1_800_000_000_000);
+    const env = {
+      MXQR_ADMIN_PASSWORD: 'admin-password-strong',
+      MXQR_ADMIN_SESSION_SECRET: 'test-admin-session-secret-at-least-32',
+      MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
+    };
+    const login = async (ip: string) =>
+      (
+        await appWorker.fetch(
+          new Request('https://musixquare.com/api/admin/login', {
+            method: 'POST',
+            headers: adminMutationHeaders({ 'CF-Connecting-IP': ip }),
+            body: JSON.stringify({ password: 'wrong-admin-password' }),
+          }),
+          env,
+        )
+      ).status;
+
+    for (let host = 1; host <= 10; host += 1) {
+      expect(await login(`2001:db8:1:2::${host.toString(16)}`)).toBe(401);
+    }
+    expect(await login('2001:db8:1:2:ffff::1')).toBe(429);
+    expect(await login('2001:db8:1:3::1')).toBe(401);
   });
 
   it('fails admin login closed when the atomic rate limiter is unavailable', async () => {
@@ -5548,7 +6724,9 @@ describe('Cloudflare app worker admin dashboard', () => {
         { bucket_minute: nowMinute - 3, event: 'standard_room_expired', count: 1 },
         { bucket_minute: nowMinute - 2, event: 'guest_room_full', count: 2 },
         { bucket_minute: nowMinute - 2, event: 'guest_reconnect_denied', count: 5 },
-        { bucket_minute: nowMinute - 2, event: 'guest_reconnect_conflict', count: 8 },
+        { bucket_minute: nowMinute - 2, event: 'guest_reconnect_state_invalid', count: 8 },
+        { bucket_minute: nowMinute - 2, event: 'pro_member_joined', count: 12 },
+        { bucket_minute: nowMinute - 2, event: 'pro_room_full', count: 1 },
         { bucket_minute: nowMinute - 2, event: 'guest_pending_capacity', count: 6 },
         { bucket_minute: nowMinute - 2, event: 'guest_identity_capacity', count: 7 },
         { bucket_minute: nowMinute - 1, event: 'ws_message_oversized', count: 3 },
@@ -5618,7 +6796,9 @@ describe('Cloudflare app worker admin dashboard', () => {
     });
     expect(payload.summary?.last24?.guest_room_full).toBe(2);
     expect(payload.summary?.last24?.guest_reconnect_denied).toBe(5);
-    expect(payload.summary?.last24?.guest_reconnect_conflict).toBe(8);
+    expect(payload.summary?.last24?.guest_reconnect_state_invalid).toBe(8);
+    expect(payload.summary?.last24?.pro_member_joined).toBe(12);
+    expect(payload.summary?.last24?.pro_room_full).toBe(1);
     expect(payload.summary?.last24?.guest_pending_capacity).toBe(6);
     expect(payload.summary?.last24?.guest_identity_capacity).toBe(7);
     expect(payload.summary?.last24?.ws_message_oversized).toBe(3);
@@ -5635,7 +6815,27 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(
       payload.summary?.daily30?.reduce((sum, bucket) => sum + bucket.events.guest_joined, 0),
     ).toBe(11);
-    expect(payload.events).toEqual(expect.arrayContaining([]));
+    // Every event the two metric writers name is in the inventory and the
+    // operations document, and nothing else is.
+    const source = (file: string) =>
+      readFile(new URL(`../../../cloudflare/${file}`, import.meta.url), 'utf8');
+    const writers = `${await source('signaling-worker.ts')}${await source('remote-share-worker.ts')}`;
+    const listed = payload.events!.map((event) => event.key);
+    expect(listed.filter((key) => !writers.includes(`'${key}'`))).toEqual([]);
+    const written = [
+      ...writers.matchAll(/\brecordMetric\(([^;]*)\);/gu),
+      ...writers.matchAll(/\b[A-Z_]+_METRIC = ([^;]*);/gu),
+    ].flatMap(
+      (call) => call[1]!.match(/(?<=')(?:app|guest|host|pro|standard|ws)_[a-z_]+(?=')/gu) ?? [],
+    );
+    expect(new Set(written).size).toBeGreaterThan(30);
+    expect(written.filter((name) => !listed.includes(name))).toEqual([]);
+    const documented = (await source('admin-dashboard-ops.md'))
+      .split('\nEvents:\n')[1]!
+      .split('\nMetric writes ')[0]!;
+    expect([...documented.matchAll(/^\| `([a-z_]+)`/gmu)].map((row) => row[1]).sort()).toEqual(
+      [...listed].sort(),
+    );
     expect(payload.cards?.find((card) => card.key === 'guest_per_room')?.value).toBe(2.33);
   });
 
@@ -5753,6 +6953,7 @@ describe('Cloudflare app worker admin dashboard', () => {
         inactiveDays: number;
       };
       lifetime: {
+        startedAt: string | null;
         totals: { roomsOpened: number; guestJoins: number };
         points: Array<{ start: string; roomsOpened: number; guestJoins: number }>;
       };
@@ -5767,9 +6968,17 @@ describe('Cloudflare app worker admin dashboard', () => {
     });
     expect(payload.lifetime.totals).toEqual({ roomsOpened: 5, guestJoins: 12 });
     expect(payload.lifetime.points).toHaveLength(3);
+    expect(payload.lifetime.startedAt).toBe(payload.lifetime.points[0]?.start);
     expect(payload.lifetime.points[0]).toMatchObject({ roomsOpened: 3, guestJoins: 5 });
     expect(payload.lifetime.points[1]).toMatchObject({ roomsOpened: 3, guestJoins: 5 });
     expect(payload.lifetime.points.at(-1)).toMatchObject({ roomsOpened: 5, guestJoins: 12 });
+
+    adminDatabase.exec('DELETE FROM mxqr_lifetime_metric_days');
+    const uncounted = await appWorker.fetch(
+      new Request('https://musixquare.com/api/admin/metrics', { headers: { Cookie: cookie } }),
+      env,
+    );
+    expect(await uncounted.json()).toMatchObject({ lifetime: { startedAt: null } });
   });
 
   it('lets admins hide Soro articles without mutating the RSS backup', async () => {
@@ -7528,7 +8737,24 @@ describe('Cloudflare app worker admin dashboard', () => {
       env,
     );
     expect(registered.status).toBe(201);
-    expect(await registered.json()).toMatchObject({ room: { roomCode: '000002' } });
+    expect(await registered.json()).toMatchObject({
+      room: { roomCode: '000002' },
+      alreadyRegistered: false,
+    });
+
+    const registeredAgain = await appWorker.fetch(
+      new Request('https://musixquare.com/api/admin/pro-rooms', {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({ roomCode: '000002', label: 'Another name' }),
+      }),
+      env,
+    );
+    expect(registeredAgain.status).toBe(200);
+    expect(await registeredAgain.json()).toMatchObject({
+      room: { roomCode: '000002', label: 'Friends' },
+      alreadyRegistered: true,
+    });
 
     const claim = await appWorker.fetch(
       new Request('https://musixquare.com/api/admin/pro-rooms/000002/activation-claim', {
@@ -7577,6 +8803,17 @@ describe('Cloudflare app worker admin dashboard', () => {
       changed: true,
     });
     expect(rows.get('000002')).toMatchObject({ status: 'suspended', activation_state: 'active' });
+
+    const suspendedClaim = await appWorker.fetch(
+      new Request('https://musixquare.com/api/admin/pro-rooms/000002/activation-claim', {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({ roomGeneration: 0 }),
+      }),
+      env,
+    );
+    expect(suspendedClaim.status).toBe(409);
+    expect(await suspendedClaim.json()).toEqual({ error: 'PRO_ROOM_SUSPENDED' });
 
     const resumed = await appWorker.fetch(
       new Request('https://musixquare.com/api/admin/pro-rooms/000002/state', {
@@ -7672,6 +8909,7 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(recovered.status).toBe(200);
     expect(await recovered.json()).toMatchObject({
       room: { roomCode: '000003', status: 'registered' },
+      alreadyRegistered: false,
     });
 
     rows.set('000004', {
@@ -7748,6 +8986,12 @@ describe('Cloudflare app worker admin dashboard', () => {
       {
         roomCode: '000002:generation:0',
         roomGeneration: '0',
+        url: '/internal/admin/provision',
+        authorization: '',
+      },
+      {
+        roomCode: '000002:generation:0',
+        roomGeneration: '0',
         url: '/internal/admin/activation-claim',
         authorization: '',
       },
@@ -7761,6 +9005,12 @@ describe('Cloudflare app worker admin dashboard', () => {
         roomCode: '000002:generation:0',
         roomGeneration: '0',
         url: '/internal/admin/suspend',
+        authorization: '',
+      },
+      {
+        roomCode: '000002:generation:0',
+        roomGeneration: '0',
+        url: '/internal/admin/status',
         authorization: '',
       },
       {
@@ -7834,6 +9084,12 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(audits).toMatchObject([
       { action: 'room.register', result: 'created', roomCode: '000002', roomGeneration: 0 },
       {
+        action: 'room.register',
+        result: 'already_registered',
+        roomCode: '000002',
+        roomGeneration: 0,
+      },
+      {
         action: 'activation_claim.issue',
         result: 'issued',
         roomCode: '000002',
@@ -7846,6 +9102,12 @@ describe('Cloudflare app worker admin dashboard', () => {
         roomGeneration: 0,
       },
       { action: 'room.suspend', result: 'changed', roomCode: '000002', roomGeneration: 0 },
+      {
+        action: 'activation_claim.issue',
+        result: 'room_suspended',
+        roomCode: '000002',
+        roomGeneration: 0,
+      },
       { action: 'room.resume', result: 'changed', roomCode: '000002', roomGeneration: 0 },
       {
         action: 'room.register',
@@ -8629,7 +9891,7 @@ describe('Cloudflare app worker admin dashboard', () => {
       }),
     };
 
-    let proRoomStatus: 'decommissioning' | 'decommissioned' = 'decommissioning';
+    let proRoomStatus: 'active' | 'decommissioning' | 'decommissioned' = 'active';
     let rejectNextDecommission = true;
     const proRoomCalls: Array<{
       objectName: string;
@@ -8773,6 +10035,12 @@ describe('Cloudflare app worker admin dashboard', () => {
       activation_state: 'active',
     });
 
+    const unexpected = await appWorker.fetch(deleteRequest(adminHeaders), env);
+    expect(unexpected.status).toBe(502);
+    expect(await unexpected.json()).toEqual({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' });
+    expect(registryRows.get(roomCode)).toMatchObject({ status: 'registered' });
+
+    proRoomStatus = 'decommissioning';
     const accepted = await appWorker.fetch(deleteRequest(adminHeaders), env);
     expect(accepted.status).toBe(202);
     expect(await accepted.json()).toMatchObject({
@@ -8788,6 +10056,13 @@ describe('Cloudflare app worker admin dashboard', () => {
       activation_state: 'unactivated',
     });
     expect(proRoomCalls).toEqual([
+      {
+        objectName: `${roomCode}:generation:0`,
+        pathname: '/internal/admin/decommission',
+        roomCodeHeader: roomCode,
+        roomGenerationHeader: '0',
+        body: { roomCode, roomGeneration: 0, requestId },
+      },
       {
         objectName: `${roomCode}:generation:0`,
         pathname: '/internal/admin/decommission',
@@ -9582,6 +10857,38 @@ describe('Cloudflare app worker Developer API key administration', () => {
     expect(keyRows.size).toBe(0);
   });
 
+  it.each(['decommissioning', 'decommissioned'])(
+    'gives and changes no key of a %s room',
+    async (status) => {
+      const { env, keyRows, audits, registryRows } = createDeveloperApiAdminEnv();
+      const cookie = await loginDeveloperApiAdmin(env);
+      const issue = () =>
+        appWorker.fetch(
+          issueDeveloperApiKeyRequest(cookie, { label: 'Bot', scopes: ['room:read'] }),
+          env,
+        );
+      expect((await issue()).status).toBe(201);
+      const [keyId] = keyRows.keys();
+      const before = structuredClone([[...keyRows], audits]);
+
+      registryRows.get('000001')!.status = status;
+      for (const response of [
+        await issue(),
+        await appWorker.fetch(revokeDeveloperApiKeyRequest(cookie, '000001', keyId!), env),
+        await appWorker.fetch(
+          new Request('https://musixquare.com/api/admin/pro-rooms/000001/api-keys', {
+            headers: { Cookie: cookie },
+          }),
+          env,
+        ),
+      ]) {
+        expect(response.status).toBe(410);
+        expect(await response.json()).toEqual({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' });
+      }
+      expect([[...keyRows], audits]).toEqual(before);
+    },
+  );
+
   it('issues a one-time secret, preserves exact v1 digest, and lists no secret material', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-18T12:00:00.000Z'));
@@ -9799,7 +11106,7 @@ describe('Cloudflare app worker Developer API key administration', () => {
     );
     expect(staleGeneration.status).toBe(409);
     await expect(staleGeneration.json()).resolves.toEqual({
-      error: 'PRO_ROOM_GENERATION_CONFLICT',
+      error: 'PRO_ROOM_GENERATION_MISMATCH',
     });
     expect(keyRows.size).toBe(2);
     expect(audits.filter(({ action }) => action === 'key.issue')).toHaveLength(2);
@@ -9979,7 +11286,7 @@ describe('Cloudflare app worker Developer API key administration', () => {
     );
     expect(staleIssue.status).toBe(409);
     await expect(staleIssue.json()).resolves.toEqual({
-      error: 'PRO_ROOM_GENERATION_CONFLICT',
+      error: 'PRO_ROOM_GENERATION_MISMATCH',
     });
 
     const issued = await appWorker.fetch(
@@ -10009,6 +11316,7 @@ describe('Cloudflare app worker Developer API key administration', () => {
       fixture.env,
     );
     expect(staleRevoke.status).toBe(409);
+    await expect(staleRevoke.json()).resolves.toEqual({ error: 'PRO_ROOM_GENERATION_MISMATCH' });
     expect(fixture.keyRows.get(currentKeyId)?.status).toBe('active');
 
     const revoked = await appWorker.fetch(
@@ -10080,6 +11388,17 @@ describe('Cloudflare app worker Developer API key administration', () => {
       revoked_at: null,
       last_used_hour: base,
     });
+
+    const probe = await appWorker.fetch(
+      new Request('https://musixquare.com/api/admin/pro-rooms/000001/api-keys', {
+        method: 'HEAD',
+        headers: { Cookie: cookie },
+      }),
+      env,
+    );
+    expect(probe.status).toBe(200);
+    expect(await probe.text()).toBe('');
+    expect(keyRows.get('ExpiredKeyId0001')?.status).toBe('active');
 
     const list = await appWorker.fetch(
       new Request('https://musixquare.com/api/admin/pro-rooms/000001/api-keys', {
@@ -11039,12 +12358,14 @@ describe('Cloudflare app worker PRO room facade', () => {
     }
 
     let detachCalls = 0;
+    let statusFails = true;
     const adminFetch = vi.fn(async (objectName: string, request: Request) => {
       const roomCode = objectName.slice(0, 6);
       const room = canonicalRooms.get(roomCode);
       expect(room).toBeDefined();
       const pathname = new URL(request.url).pathname;
       if (pathname === '/internal/admin/status') {
+        if (statusFails) return Response.json({ error: 'INTERNAL' }, { status: 500 });
         return Response.json({
           ...room,
           ownerAccountLinked: room?.ownerAccountId !== null,
@@ -11091,6 +12412,12 @@ describe('Cloudflare app worker PRO room facade', () => {
         },
       );
 
+    const unreadable = await appWorker.fetch(detachRequest(staleRetainedRoomCode), env);
+    expect(unreadable.status).toBe(502);
+    await expect(unreadable.json()).resolves.toEqual({ error: 'PRO_ROOM_ADMIN_UNAVAILABLE' });
+    expect(detachCalls).toBe(0);
+
+    statusFails = false;
     const initial = await appWorker.fetch(detachRequest(staleRetainedRoomCode), env);
     expect(initial.status).toBe(503);
     await expect(initial.json()).resolves.toEqual({
@@ -11241,6 +12568,38 @@ describe('Cloudflare app worker PRO room facade', () => {
     expect(bootstrapExactRetry.status).toBe(503);
     expect(detachCalls).toBe(5);
     expect(intentRows()).toEqual(bootstrapRows);
+
+    // The room list offers the repair only where a detach would find another
+    // active room of the same owner to keep.
+    const listed = async () => {
+      const response = await appWorker.fetch(
+        new Request('https://musixquare.com/api/admin/pro-rooms', { headers: { Cookie: cookie } }),
+        env,
+      );
+      const text = await response.text();
+      expect(text).not.toContain('acct_');
+      const { rooms } = JSON.parse(text) as {
+        rooms: Array<{ roomCode: string; ownerHasAnotherRoom?: boolean }>;
+      };
+      return Object.fromEntries(
+        rooms.map((room) => [room.roomCode, room.ownerHasAnotherRoom === true]),
+      );
+    };
+    expect(await listed()).toMatchObject({
+      [targetRoomCode]: false,
+      [staleRetainedRoomCode]: false,
+      [replacementRoomCodes[0]]: true,
+      [replacementRoomCodes[1]]: true,
+    });
+    const suspendedReplacement = canonicalRooms.get(replacementRoomCodes[1]);
+    if (suspendedReplacement) {
+      suspendedReplacement.status = 'suspended';
+      suspendedReplacement.suspensionReason = 'operator_suspended';
+    }
+    expect(await listed()).toMatchObject({
+      [replacementRoomCodes[0]]: false,
+      [replacementRoomCodes[1]]: true,
+    });
   });
 
   it('acks each exact owner-removal projection and never replays a stale deletion over a new owner', async () => {
@@ -11500,9 +12859,15 @@ describe('Cloudflare app worker PRO room facade', () => {
       },
     };
 
+    resetWorkerLogForTests();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    warn.mockClear();
     await expect(
       purgeProRoomAccountAuthorityForTests({ accountId, roomCode, roomGeneration }, env),
     ).resolves.toBe(false);
+    expect(warn.mock.calls).toEqual([
+      ['[PRO account authority] purge stopped', { step: 'room_purge_ack', status: 503 }],
+    ]);
     expect(removal?.acked).toBe(false);
     expect(registryRow).toMatchObject({
       status: 'registered',
@@ -11533,7 +12898,23 @@ describe('Cloudflare app worker PRO room facade', () => {
     expect({ registryWrites, auditWrites, fences: fenceDigests.length }).toEqual(
       writesBeforeInvalidProof,
     );
+    expect(warn).toHaveBeenLastCalledWith('[PRO account authority] purge stopped', {
+      step: 'signaling_fence',
+    });
+    expect(warn).toHaveBeenCalledTimes(2);
     forceInvalidStaleProof = false;
+
+    await expect(
+      purgeProRoomAccountAuthorityForTests(
+        { accountId, roomCode, roomGeneration },
+        { ...env, DEVELOPER_API_DB: { prepare: developerDb.prepare } },
+      ),
+    ).resolves.toBe(false);
+    expect(warn).toHaveBeenLastCalledWith('[PRO account authority] purge stopped', {
+      step: 'developer_fence_write',
+      errorClass: 'DEVELOPER_API_ADMIN_DB_MISSING',
+    });
+    warn.mockRestore();
 
     // A completed transfer clears the old removal tuple. A late account-delete
     // retry for the previous owner must become a non-owner no-op and must not
@@ -13625,9 +15006,16 @@ describe('Cloudflare app worker PRO room facade', () => {
           }),
         });
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      warn.mockClear();
 
       expect((await appWorker.fetch(admission('203.0.113.1'), env)).status).toBe(200);
       expect((await appWorker.fetch(admission('203.0.113.2'), env)).status).toBe(200);
+      expect(warn.mock.calls).toEqual([
+        [
+          '[AccountAuth] PRO assertion unavailable',
+          { accountRequired: false, errorClass: 'Error' },
+        ],
+      ]);
 
       expect(forwarded).toHaveLength(2);
       const actorHints = forwarded.map((request) =>
@@ -13650,6 +15038,57 @@ describe('Cloudflare app worker PRO room facade', () => {
           (request) => request.headers.get('X-MXQR-Pro-Entry-Policy') === 'optional-v1',
         ),
       ).toBe(true);
+      warn.mockRestore();
+    },
+  );
+
+  it.each(['activation', 'owner-recovery', 'owner-transfer'])(
+    'logs why a PRO room %s stopped when the account store fails',
+    async (route) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      warn.mockClear();
+      const failing = {
+        bind: () => ({
+          first: async () => {
+            throw new Error('D1_ERROR: Network connection lost. session-hash-value');
+          },
+        }),
+      };
+      const upstreamFetch = vi.fn(async () => Response.json({ ok: true }));
+      const response = await appWorker.fetch(
+        new Request(`https://musixquare.com/api/pro-room/v1/rooms/000001/${route}`, {
+          method: 'POST',
+          headers: {
+            Origin: 'https://musixquare.com',
+            'Content-Type': 'application/json',
+            Cookie: `__Host-mxqr_account=${'S'.repeat(43)}`,
+          },
+          body: '{}',
+        }),
+        {
+          GOOGLE_OAUTH_CLIENT_ID: 'test-client.apps.googleusercontent.com',
+          GOOGLE_OAUTH_CLIENT_SECRET: 'client-secret',
+          MXQR_AUTH_SESSION_PEPPER: 'session-pepper-for-tests-at-least-32-bytes',
+          MXQR_AUTH_SUBJECT_PEPPER: 'subject-pepper-for-tests-at-least-32-bytes',
+          MXQR_OAUTH_STATE_SECRET: 'state-secret-for-tests-at-least-32-bytes',
+          MXQR_PRO_ROOM_ACCOUNT_ASSERTION_SECRET: 'assertion-secret-for-tests-at-least-32-bytes',
+          MUSIXQUARE_AUTH_DB: { prepare: () => failing },
+          MUSIXQUARE_ADMIN_DB: { prepare: () => failing },
+          PRO_ROOM_PUBLIC_API: { fetch: upstreamFetch },
+        },
+      );
+
+      expect(response.status).toBe(503);
+      await expect(response.json()).resolves.toEqual({
+        error: 'PRO_ROOM_ACCOUNT_ASSERTION_UNAVAILABLE',
+      });
+      expect(upstreamFetch).not.toHaveBeenCalled();
+      expect(warn.mock.calls).toEqual([
+        [
+          '[AccountAuth] PRO assertion unavailable',
+          { accountRequired: true, errorClass: 'd1_network' },
+        ],
+      ]);
       warn.mockRestore();
     },
   );
@@ -14629,6 +16068,30 @@ describe('Cloudflare app worker invite route', () => {
       expect(new URL(assetRequest.url).pathname).toBe('/missing-audit.js');
     },
   );
+
+  it.each([
+    '/assets/translation-catalog-ko-aBcD1234.json',
+    '/assets/playlist-order-aBcD1234.svg',
+    '/landing/missing.webp',
+    '/og-missing.png',
+  ])('does not let a browser keep the 404 of %s like the file', async (pathname) => {
+    // While a deploy spreads, a server still on the other release answers 404
+    // for a file that is there a moment later.
+    const response = await appWorker.fetch(new Request(`https://musixquare.com${pathname}`), {
+      ASSETS: {
+        fetch: vi.fn(
+          async () =>
+            new Response('not found', {
+              status: 404,
+              headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
+            }),
+        ),
+      },
+    });
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('Cache-Control')).toBe('no-cache');
+  });
 
   it('serves the canonical Developer API document with static-page cache policy', async () => {
     const env = createAssetEnv();

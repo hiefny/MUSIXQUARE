@@ -18,6 +18,7 @@ import {
 } from '../core/constants.ts';
 import { validateSessionId } from '../core/session.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
+import { markClock, msSinceMark, type ClockMark } from '../core/clock-mark.ts';
 import {
   admitIncomingStoredFile,
   postCommand,
@@ -78,7 +79,7 @@ import {
   recordGuestFileDelivery,
 } from '../share/file-delivery-policy.ts';
 import { announceSystemMessageLocally } from '../chat/protocol.ts';
-import { recordMainReceiveProgress } from './preload-watchdog.ts';
+import { endPreloadReceiveLoader, recordMainReceiveProgress } from './preload-watchdog.ts';
 import { captureGuestFilePause, restoreGuestFilePause } from '../player/guest-file-pause.ts';
 import { getFileDisplayName } from '../player/track-display.ts';
 
@@ -87,7 +88,7 @@ import { getFileDisplayName } from '../player/track-display.ts';
 const fileReorderBuffer = new Map<number, Map<number, Uint8Array>>();
 const fileQueueItemBySession = new Map<number, QueueItemId>();
 let nextExpectedChunk = 0;
-let lastChunkTime = 0;
+let lastChunkAt: ClockMark | null = null;
 let rejectedMainSessionId = 0;
 // The session whose recovery ran out. Its bytes may still come late.
 let abandonedMainSessionId = 0;
@@ -670,14 +671,14 @@ function getEffectiveWatchdogTimeout(): number {
 
 function startChunkWatchdog(): void {
   clearManagedTimer('chunkWatchdog');
-  lastChunkTime = Date.now();
+  lastChunkAt = markClock();
   setState('transfer.lastReceivedCountSnapshot', getState('transfer.receivedCount'));
 
   setManagedTimer(
     'chunkWatchdog',
     () => {
       const timeout = getEffectiveWatchdogTimeout();
-      const timeSinceLast = Date.now() - lastChunkTime;
+      const timeSinceLast = lastChunkAt ? msSinceMark(lastChunkAt) : Infinity;
       const receivedCount = getState('transfer.receivedCount');
       const lastSnapshot = getState('transfer.lastReceivedCountSnapshot');
       const isStuck = receivedCount === lastSnapshot && timeSinceLast > timeout;
@@ -701,7 +702,7 @@ function showRemoteUnavailableUI(data: Record<string, unknown>): void {
   if (queueItemId) selectQueueItemById(queueItemId);
   setPlaybackTrackMeta(createFileTrackMeta((data.name as string) || ''));
   showLoader(false);
-  showToast(t('share.remote.unavailable'));
+  showToast(t('transfer.recovery_failed'));
   log.info('[Transfer] Remote guest: file transfer skipped');
 }
 
@@ -1024,6 +1025,15 @@ export async function handleFilePrepare(
     }
   }
 
+  // The upload of this session failed, and the host now sends the file itself.
+  if (
+    isGuestR2FileDelivery(queueItemId, incomingSid) &&
+    getState('preload.activeTarget')?.queueItemId === queueItemId &&
+    !getState('preload.ready')
+  ) {
+    switchRemoteWaitToLocalDirect(data);
+  }
+
   // The connection, stable queue occurrence, transfer session, playback
   // owner, and remote/local route have all survived their admission gates.
   recordGuestFileDelivery(queueItemId, incomingSid, 'direct-local');
@@ -1035,7 +1045,8 @@ export async function handleFilePrepare(
     log.debug('[file-prepare] AWAITING_PRELOAD → will be superseded below');
   }
   clearManagedTimer('preloadRecoveryWatchdog');
-  clearManagedTimer('preloadUiWatchdog');
+  // The selected track has its own text from here on.
+  endPreloadReceiveLoader();
   setState('recovery.retryCount', 0);
 
   const prevLocalSid = getState('transfer.localSessionId');
@@ -1077,7 +1088,6 @@ export async function handleFilePrepare(
       `[file-prepare] Preload ownership changed: requested=${queueItemId}, staged=${preloadTarget?.queueItemId}. Clearing stale preload.`,
     );
     clearManagedTimer('preloadRecoveryWatchdog');
-    clearManagedTimer('preloadUiWatchdog');
     // Clear stale preload state — also makes shouldSkipIncomingFile() false
     // for this incoming track (no preload sessionState/blob/meta to match).
     setState('preload.ready', null);
@@ -1094,7 +1104,6 @@ export async function handleFilePrepare(
     // No direct chunks follow this promotion, so disarm receive watchdogs now.
     clearManagedTimer('chunkWatchdog');
     clearManagedTimer('prepareWatchdog');
-    showToast(t('transfer.preload_done'));
 
     // Stop old media right before loading preloaded track (minimizes audio gap)
     bus.emit('player:stop-all-media');
@@ -1311,7 +1320,7 @@ export async function handleFilePrepare(
     }
     showLoader(
       true,
-      t('transfer.waiting_recovery', { name: getFileDisplayName(data.name as string) }),
+      t('transfer.preparing_name', { name: getFileDisplayName(data.name as string) }),
     );
   } else {
     // Lifecycle: fresh download — no preload match, no
@@ -1839,7 +1848,7 @@ function applyFileChunk(data: Record<string, unknown>): void {
     // session's chunks are stuck behind backpressure, the guest can sit
     // idle while stale chunks pile up. Detect the burst and short-circuit
     // the 12s chunkWatchdog by requesting recovery after 3s of stale flood.
-    const now = Date.now();
+    const now = performance.now();
     const burstStart = getState('transfer.staleChunkBurstStart');
     const burstCount = getState('transfer.staleChunkBurstCount');
 
@@ -1984,7 +1993,7 @@ function applyFileChunk(data: Record<string, unknown>): void {
 
   setState('transfer.receivedCount', receivedCount);
   if (receivedCount > previousReceivedCount) recordMainReceiveProgress(queueItemId, incomingSid);
-  lastChunkTime = Date.now();
+  lastChunkAt = markClock();
 
   // Reset recovery retry counter on meaningful progress — prevents cumulative
   // retryCount from permanently disabling recovery after partial successes.
@@ -2132,7 +2141,7 @@ export function handleFileWait(data: Record<string, unknown>, conn?: DataConnect
         const preloadTarget = getState('preload.activeTarget');
         if (preloadTarget?.queueItemId === requestOwner.queueItemId) {
           log.debug('[file-wait timeout] Preload in progress for this track, waiting...');
-          showToast(t('transfer.preload_waiting'));
+          showToast(t('toast.hprecision_sync'));
           return;
         }
 
@@ -2207,7 +2216,7 @@ function clearReceiveState(): void {
  */
 export function resetIncomingTransferAuthority(): void {
   clearReceiveState();
-  lastChunkTime = 0;
+  lastChunkAt = null;
   batchSetState({
     'transfer.receivedCount': 0,
     'transfer.lastReceivedCountSnapshot': 0,

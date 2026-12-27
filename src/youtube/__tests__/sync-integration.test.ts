@@ -138,7 +138,6 @@ vi.mock('../../network/shared-clock.ts', () => ({
     newestMonotonicAgeMs: null,
   })),
   getClockOffset: vi.fn(() => sharedClockFacade.offsetMs),
-  getClockBestRtt: vi.fn(() => 0),
   setIsHostClock: vi.fn(),
   registerPing: vi.fn(),
   processSyncPong: vi.fn(),
@@ -186,7 +185,6 @@ vi.mock('../iframe.ts', async (importOriginal) => ({
   refreshYouTubeDisplay: vi.fn(),
   endYouTubePlaybackRequest: vi.fn(),
   markYtStateBroadcast: vi.fn(),
-  invalidateYtDurationCache: vi.fn(),
   hideYouTubeTapToPlayGate: vi.fn(),
   updateProYouTubeAuthorityDesiredAudioState: vi.fn(),
   proYouTubeAuthorityOwnsHardMute: vi.fn(() => false),
@@ -210,6 +208,7 @@ vi.mock('../search.ts', () => ({
 // player.ts imports the oEmbed fetcher from the oembed.ts leaf (not search.ts).
 vi.mock('../oembed.ts', () => ({
   fetchOEmbedTitle: vi.fn(async () => null),
+  getCachedOEmbedMetadata: vi.fn(() => null),
 }));
 
 // transport.ts — fmtTime is the only runtime helper needed here.

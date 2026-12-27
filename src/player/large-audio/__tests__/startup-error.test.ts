@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isAudioDecoderStartupError, withAudioDecoderStartup } from '../startup-error.ts';
+import { isLazyFeatureLoadError } from '../../../core/lazy-feature-failure.ts';
+import {
+  isAudioDecoderStartupError,
+  loadAudioDecoderModule,
+  withAudioDecoderStartup,
+} from '../startup-error.ts';
 
 describe('decoder startup failure classification', () => {
   it('preserves an acquisition failure as the cause and permits the next attempt', async () => {
@@ -17,6 +22,21 @@ describe('decoder startup failure classification', () => {
         throw first;
       }),
     ).rejects.toBe(first);
+  });
+
+  it('tells a missing decoder file from a worker that did not start', async () => {
+    const missing = await withAudioDecoderStartup(() =>
+      loadAudioDecoderModule(async () => {
+        throw new TypeError('Failed to fetch dynamically imported module');
+      }),
+    ).catch((error: unknown) => error);
+    expect(isAudioDecoderStartupError(missing)).toBe(true);
+    expect(isLazyFeatureLoadError(missing)).toBe(true);
+    const blocked = await withAudioDecoderStartup(async () => {
+      throw new Error('Incremental audio decoder worker failed');
+    }).catch((error: unknown) => error);
+    expect(isAudioDecoderStartupError(blocked)).toBe(true);
+    expect(isLazyFeatureLoadError(blocked)).toBe(false);
   });
 
   it('does not classify decode failures, text lookalikes or cyclic causes as startup', () => {

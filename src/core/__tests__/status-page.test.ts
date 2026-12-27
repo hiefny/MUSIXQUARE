@@ -34,6 +34,8 @@ interface StatusPage {
   readonly requests: readonly StatusRequest[];
   /** Moves the page's monotonic clock on, as a tab left open would. */
   advance(ms: number): void;
+  /** Sets the device clock ahead without any time passing. */
+  setDeviceClockAhead(ms: number): void;
   /** Brings the tab back to the front, which reads /api/status again. */
   refocus(): Promise<void>;
 }
@@ -102,6 +104,10 @@ async function openStatusPage(
     requests,
     advance(ms) {
       monotonicMs += ms;
+    },
+    setDeviceClockAhead(ms) {
+      const deviceNow = window.Date.now.bind(window.Date);
+      window.Date.now = () => deviceNow() + ms;
     },
     async refocus() {
       window.document.dispatchEvent(new window.Event('visibilitychange'));
@@ -473,6 +479,29 @@ describe('the /status page runtime', () => {
     reply = ok;
     await page.refocus();
     expect(overall(page.document).text).toBe('PRO rooms have a problem');
+  });
+
+  it('returns to the server time with a newer answer after the device clock was set ahead', async () => {
+    const body = await fixture('ok');
+    const later = (value: unknown) =>
+      new Date(Date.parse(value as string) + MINUTE_MS).toISOString();
+    let reply = body;
+    const page = await openStatusPage(() => answer(reply));
+    page.setDeviceClockAhead(120 * MINUTE_MS);
+    // The same answer again says nothing new, so the rows stay on the safe side.
+    await page.refocus();
+    expect(overall(page.document)).toEqual({ state: 'stale', text: 'No recent checks' });
+
+    reply = { ...body, generatedAt: later(body.generatedAt) };
+    page.advance(MINUTE_MS);
+    await page.refocus();
+    expect(overall(page.document)).toEqual({ state: 'ok', text: 'All checks passed' });
+    expect(meta(page.document)).toBe('Checked 4 minutes ago');
+
+    // The new answer ages from its own time.
+    page.advance(31 * MINUTE_MS);
+    await page.refocus();
+    expect(overall(page.document)).toEqual({ state: 'stale', text: 'No recent checks' });
   });
 
   it('shows markup in a note as text and marks a Korean note as Korean', async () => {

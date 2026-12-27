@@ -479,6 +479,16 @@ describe("H3 owner queries: what a Standard host's stage-2 'yt-auto-sync' wait s
     ]);
   });
 
+  it('keeps the heartbeat of the host going after its device clock was set back', async () => {
+    const current = await hostRig();
+    await current.advanceTo(4_000);
+    const before = current.sent.filter(({ type }) => type === MSG.YOUTUBE_SYNC).length;
+    vi.setSystemTime(Date.now() - 300_000);
+    await vi.advanceTimersByTimeAsync(9_000);
+    const heartbeats = current.sent.filter(({ type }) => type === MSG.YOUTUBE_SYNC);
+    expect(heartbeats.length - before).toBe(3);
+  });
+
   it('holds the auxiliary host YOUTUBE_STATE of an iframe state change during the wait (iframe.ts:3372)', async () => {
     const current = await hostRig();
     await current.advanceTo(100);

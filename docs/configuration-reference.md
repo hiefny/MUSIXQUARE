@@ -176,21 +176,34 @@ setting.
   no `environment` claim; a token minted inside a reusable workflow is refused.
 - Routes: a run first reads `GET /api/status` and opens no browser unless it
   answers 200 with `schemaVersion` 1, which production does from App 9.0.845.
+  When that read gets no answer or a server error, the run reads it once more
+  after 30 seconds. Planned maintenance and a Cloudflare challenge page do not
+  count as such an error.
   `POST /api/ops/status-claim` claims the test room's code before the test
   host connects, and `POST /api/ops/status-report` records the website and
   connection results. Each of the two ops routes accepts 60 requests per 10
   minutes and a bearer token of at most 8 KiB, and neither answers CORS. During
   maintenance the report route records maintenance and the claim route
   answers 503.
-- Exit code: 0 when the report was delivered (failed checks included), when
+- `GITHUB_TOKEN` (provided by GitHub, with the job's existing permissions):
+  used only when both reads failed, to read the last five completed runs of
+  this workflow and learn whether an earlier run already failed for the same
+  outage. Those runs are public, so the job needs no `actions: read`.
+- Exit code: 1 for the first run that finds production without an answer, and 0
+  with a warning for the later runs of that outage, until a run got an answer
+  again. Otherwise 0 when the report was delivered (failed checks included), when
   production has no status API yet, when the report still got a 429, a 5xx or
   no answer after its retries, and when GitHub's token service gave no token
   for now at the start of the run (a 429, a 5xx or no answer); the last two
   end with a warning, and the two rows age to Not checked. 1 when the claim or
   report route answered 401 or 403 or anything else outside its contract, when
   the job has no OIDC permission or the token service refused it with a 4xx,
-  or when the script crashed. A failed run therefore means that the monitor
-  itself is broken; outages show on `/status`.
+  or when the script crashed. A failed run, and the mail GitHub sends for it,
+  therefore means one of two things, and the run's error names which: production
+  did not answer at all, so `/status` was down too, or the monitor itself is
+  broken. Every other outage shows only on `/status`. Because the App Worker
+  starts these runs, a full outage may be noticed only by the late scheduled
+  run, hours after it began.
 
 The status page added no repository secret, GitHub environment, binding or
 Wrangler `[vars]` entry. From App 9.0.846 the App Worker holds one Worker

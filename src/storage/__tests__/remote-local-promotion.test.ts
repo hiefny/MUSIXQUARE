@@ -369,6 +369,9 @@ describe('remote-share to local direct transfer promotion', () => {
 
     expect(usePreloaded).toHaveBeenCalledExactlyOnceWith(Q1, 'song.mp3', 9, undefined);
     expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DECODING);
+    // A preload that worked is nothing a person has to know about.
+    const { showToast } = await import('../../ui/toast.ts');
+    expect(showToast).not.toHaveBeenCalled();
   });
 
   it.each([

@@ -10,9 +10,9 @@ import {
   __accountActivityStatsForTests,
   createAccountActivityStatsTracker,
   disposeAccountActivityStats,
-  flushAccountActivityStatsForRead,
   initAccountActivityStats,
 } from '../activity-stats.ts';
+import { flushAccountActivityStatsForRead } from '../activity-stats-port.ts';
 import * as audioContext from '../../audio/context.ts';
 import { bus } from '../../core/events.ts';
 import { resetState, setState } from '../../core/state.ts';

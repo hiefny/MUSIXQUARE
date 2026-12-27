@@ -44,7 +44,6 @@ describe('optional flight recorder readiness', () => {
       const { prepareSyncFlightRecorder } = await import('../sync-flight-recorder-loader.ts');
 
       await expect(prepareSyncFlightRecorder()).resolves.toBeUndefined();
-      await expect(prepareSyncFlightRecorder()).resolves.toBeUndefined();
       expect(mocks.warn).toHaveBeenCalledOnce();
       expect(mocks.warn).toHaveBeenCalledWith(
         '[SyncFlightRecorder] Optional initialization failed',
@@ -53,6 +52,25 @@ describe('optional flight recorder readiness', () => {
       const reported = mocks.warn.mock.calls[0][1] as Error;
       expect(stage === 'import' ? reported.cause : reported).toBe(failure);
       expect(mocks.init).toHaveBeenCalledTimes(stage === 'initialization' ? 1 : 0);
+      // The next entry tries a load again, never a started initialization.
+      await expect(prepareSyncFlightRecorder()).resolves.toBeUndefined();
+      expect(mocks.warn).toHaveBeenCalledTimes(stage === 'import' ? 2 : 1);
+      expect(mocks.init).toHaveBeenCalledTimes(stage === 'initialization' ? 1 : 0);
     },
   );
+
+  it('loads the recorder at the next entry after a failed load', async () => {
+    let loads = 0;
+    vi.doMock('../sync-flight-recorder.ts', () => {
+      if (++loads === 1) throw new TypeError('Failed to fetch dynamically imported module');
+      return { initSyncFlightRecorder: mocks.init };
+    });
+    const { prepareSyncFlightRecorder } = await import('../sync-flight-recorder-loader.ts');
+    await prepareSyncFlightRecorder();
+    expect(mocks.init).not.toHaveBeenCalled();
+    await prepareSyncFlightRecorder();
+    await prepareSyncFlightRecorder();
+    expect(mocks.init).toHaveBeenCalledOnce();
+    expect(loads).toBe(2);
+  });
 });

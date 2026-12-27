@@ -283,7 +283,10 @@ function header(): { loading: boolean; text: string } {
 }
 
 const connecting = () => ({ loading: true, text: t('pro.connecting_server') });
-const downloading = () => ({ loading: true, text: t('pro.downloading') });
+const downloading = (percent = 0) => ({
+  loading: true,
+  text: `${t('pro.downloading')} ${percent}%`,
+});
 
 /** How many times a header loader opened with the connecting text. */
 function connectingOpens(): number {
@@ -512,7 +515,7 @@ describe('PRO room entry connecting loader', { concurrent: false }, () => {
       ({ text }) => text === t('pro.connecting_server'),
     );
     const firstDownloading = headerAfterLoaderCalls.findIndex(
-      ({ text }) => text === t('pro.downloading'),
+      ({ text }) => text === downloading().text,
     );
     expect(firstConnecting).toBeGreaterThanOrEqual(0);
     expect(firstDownloading).toBeGreaterThan(firstConnecting);
@@ -534,11 +537,16 @@ describe('PRO room entry connecting loader', { concurrent: false }, () => {
     await join();
     await vi.waitFor(() => expect(download()).toHaveBeenCalledOnce());
     expect(header()).toEqual(downloading());
+    download().mock.calls[0]![0].onProgress?.(0.42);
+    expect(header()).toEqual(downloading(42));
+    // The file still has to be checked and taken over after its last byte.
+    download().mock.calls[0]![0].onProgress?.(1);
+    expect(header()).toEqual(downloading(99));
     downloadGate.resolve(TRACK);
     await vi.waitFor(() => expect(header().loading).toBe(false));
 
     const states = headerAfterLoaderCalls.map(({ text }) => text);
-    expect(states.indexOf(t('pro.downloading'))).toBeGreaterThan(
+    expect(states.indexOf(downloading().text)).toBeGreaterThan(
       states.indexOf(t('pro.connecting_server')),
     );
     expect(connectingOpens()).toBe(1);
@@ -758,7 +766,7 @@ describe('PRO room entry connecting loader', { concurrent: false }, () => {
     expect(connectingOpens()).toBe(1);
 
     // The presence lapsed: the next heartbeat is refused and the tab re-enters
-    // the room in place, with a new presence, and loads its track again.
+    // the room in place, with a new presence, and goes on with its track.
     const reentered = roomSnapshot('file playing', {
       revision: 6,
       presenceIncarnationId: PRESENCE_REENTERED,
@@ -770,10 +778,12 @@ describe('PRO room entry connecting loader', { concurrent: false }, () => {
     acceptProRoomFrameWithoutSpread(invalidation());
 
     await vi.waitFor(() => expect(enterPresence()).toHaveBeenCalledOnce());
-    await vi.waitFor(() => expect(download()).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(getState('room.context').snapshotRevision).toBe(6));
+    await settle();
     await vi.waitFor(() => expect(header().loading).toBe(false));
     expect(getState('room.context').kind).toBe('pro');
     expect(connectingOpens()).toBe(1);
+    expect(download()).toHaveBeenCalledOnce();
   });
 
   it('does not show on a background return to a room that is already loaded', async () => {

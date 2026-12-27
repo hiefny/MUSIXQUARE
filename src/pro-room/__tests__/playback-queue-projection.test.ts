@@ -7,7 +7,12 @@ import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { getState, setState } from '../../core/state.ts';
 import { clearManagedTimer } from '../../core/timers.ts';
 import { t } from '../../i18n/index.ts';
+import { configureSystemAudioCaptureActivityProbe } from '../../audio/system-audio-policy.ts';
+import { getCurrentAudioBuffer } from '../../player/_state.ts';
+import { claimPlaybackOwner, createSystemAudioTrackMeta } from '../../player/ownership.ts';
+import * as systemAudioSfu from '../../network/pro-system-audio-sfu.ts';
 import { initPlaylist } from '../../player/playlist.ts';
+import { stopAllMediaAsync } from '../../player/transport.ts';
 import { schedulePreload } from '../../storage/preload.ts';
 import type { QueueItemId } from '../../types/index.ts';
 import { ProRoomApiClient, type ProRoomSignalingAccess } from '../api.ts';
@@ -26,6 +31,7 @@ import * as serverClock from '../network-bridge.ts';
 import { installProClockSnapshotMocks } from './__helpers__/pro-clock-fixture.ts';
 import { ServerProRoomNetworkBridge } from '../network-bridge.ts';
 import { joinProRoom } from '../runtime.ts';
+import { refreshProSystemAudioState } from '../system-audio-service.ts';
 // Frames reach the runtime with the RO-29 invalidation spread drawn at 0.
 import { acceptProRoomFrameWithoutSpread as acceptProRoomRealtimeFrameForTests } from './__helpers__/pro-invalidation-spread.ts';
 import { proHeartbeat } from './__helpers__/pro-heartbeat.ts';
@@ -416,6 +422,124 @@ describe('PRO queue projection during persistent media preparation', { concurren
     await finishPreparingB();
   });
 
+  describe.each([
+    { label: 'this device shares', sharing: true },
+    { label: 'this device receives a share', sharing: false },
+  ])('while $label', ({ sharing }) => {
+    let endShare: ReturnType<typeof vi.fn<() => void>>;
+
+    async function joinAndShare(): Promise<void> {
+      await joinProRoom({ code: ROOM, pin: '12345678' });
+      await vi.waitFor(() => expect(getState('playback.activity')).toBe('playing'));
+      clearManagedTimer('preloadScheduleTimer');
+      if (sharing) {
+        await stopAllMediaAsync({ silent: true });
+        claimPlaybackOwner('system-audio', {
+          currentTrackMeta: createSystemAudioTrackMeta('sharing'),
+        });
+      } else {
+        vi.spyOn(systemAudioSfu, 'subscribeProSystemAudioSfu').mockResolvedValue(undefined);
+        vi.spyOn(systemAudioSfu, 'stopProSystemAudioSfuSubscriber').mockImplementation(() => {});
+        vi.mocked(ProRoomApiClient.prototype.getSystemAudioState).mockResolvedValue({
+          generation: 1,
+          status: 'live',
+          ownerParticipantId: 'participant_00002',
+          claimExpiresAt: null,
+          liveExpiresAt: Date.now() + 60_000,
+          publication: {
+            publicationId: 'publication_00001',
+            sessionId: 'session_000000001',
+            track: { trackName: 'audio-stereo', mid: '0' },
+          },
+        });
+        await refreshProSystemAudioState();
+        await vi.waitFor(() => expect(getState('playback.mode')).toBe('system-audio'));
+      }
+      endShare = vi.fn<() => void>();
+      onTestFinished(bus.on('system-audio:force-stop', endShare));
+      onTestFinished(configureSystemAudioCaptureActivityProbe(() => sharing));
+      // The server pauses the replaced file when the share goes live.
+      canonical = {
+        ...canonical,
+        revision: 2,
+        playback: { ...canonical.playback, state: 'paused', positionSeconds: 4 },
+      };
+    }
+
+    function commit(playback: Partial<ProRoomSnapshot['playback']>): void {
+      canonical = {
+        ...canonical,
+        revision: canonical.revision + 1,
+        currentQueueItemId: playback.queueItemId === null ? null : A,
+        playback: { ...canonical.playback, revision: 2, ...playback },
+      };
+      deliver({
+        type: 'pro-playback-commit',
+        transitionId: null,
+        serverTimeMs: 10_000,
+        executeAtMs: 10_000,
+        playback: canonical.playback,
+      });
+    }
+
+    function expectShareKept(): void {
+      expect(endShare).not.toHaveBeenCalled();
+      expect(getState('playback.mode')).toBe('system-audio');
+      expect(getState('playback.activity')).toBe(sharing ? 'playing' : 'pending');
+      expect(getState('player.currentTrackMeta')?.systemAudioMode).toBe(
+        sharing ? 'sharing' : 'receiving',
+      );
+    }
+
+    it.each(['commit', 'snapshot'] as const)(
+      'keeps the share and forgets the old track when the %s of a playlist switch comes first',
+      async (first) => {
+        await joinAndShare();
+        const switched = { state: 'idle' as const, queueItemId: null, positionSeconds: 0 };
+        canonical = recountProPlaylist({
+          ...canonical,
+          playlistRevision: 2,
+          playlist: [canonical.playlist[2]!],
+        });
+        if (first === 'commit') {
+          commit(switched);
+          await vi.waitFor(() => expect(getState('playlist.currentQueueItemId')).toBeNull());
+          expectShareKept();
+          deliver({ type: 'pro-room-invalidated' });
+        } else {
+          canonical = {
+            ...canonical,
+            revision: 3,
+            currentQueueItemId: null,
+            playback: { ...canonical.playback, ...switched, revision: 2 },
+          };
+          deliver({ type: 'pro-room-invalidated' });
+          await vi.waitFor(() => expect(getState('playlist.items')).toHaveLength(1));
+          expectShareKept();
+          commit(switched);
+        }
+        await vi.waitFor(() =>
+          expect(getState('playlist.items').map((item) => item.queueItemId)).toEqual([C]),
+        );
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+        expectShareKept();
+        expect(getState('playlist.currentQueueItemId')).toBeNull();
+        expect(getState('files.current')).toBeNull();
+        expect(getCurrentAudioBuffer()).toBeNull();
+      },
+    );
+
+    it('leaves the share alone when a paused checkpoint is committed', async () => {
+      await joinAndShare();
+      commit({ state: 'paused', positionSeconds: 30 });
+      await new Promise<void>((resolve) => setTimeout(resolve, 20));
+
+      expectShareKept();
+      expect(getState('playlist.currentQueueItemId')).toBe(A);
+    });
+  });
+
   describe('a dropped reorder before the server answers', () => {
     async function joinIdleRoom(): Promise<void> {
       canonical = {
@@ -509,6 +633,61 @@ describe('PRO queue projection during persistent media preparation', { concurren
       );
       await vi.waitFor(() => expect(getState('playlist.revision')).toBe(canonical.revision));
       expect(order()).toEqual([C, B, A]);
+    });
+
+    it('keeps the move of somebody else that the server took first', async () => {
+      await joinIdleRoom();
+      const order = () => getState('playlist.items').map((item) => item.queueItemId);
+      const [a, b, c] = canonical.playlist;
+      const update = vi.mocked(ProRoomApiClient.prototype.updateCompactSnapshot);
+      update.mockImplementationOnce(async () => {
+        // C went to the top meanwhile.
+        canonical = {
+          ...canonical,
+          revision: canonical.revision + 1,
+          playlistRevision: canonical.playlistRevision + 1,
+          playlist: [c!, a!, b!],
+        };
+        throw Object.assign(new Error('conflict'), { status: 409, code: 'REVISION_CONFLICT' });
+      });
+      vi.spyOn(ProRoomApiClient.prototype, 'getSnapshot').mockImplementation(async () => canonical);
+
+      expect(handleProRoomTrackReorder(B, A, getState('playlist.revision'))).toBe(true);
+      expect(order()).toEqual([B, A, C]);
+      await vi.waitFor(() =>
+        expect(canonical.playlist.map((item) => item.queueItemId)).toEqual([B, C, A]),
+      );
+      await vi.waitFor(() => expect(order()).toEqual([B, C, A]));
+    });
+
+    it('shows a later move of somebody else when the own answer comes after it', async () => {
+      await joinIdleRoom();
+      const order = () => getState('playlist.items').map((item) => item.queueItemId);
+      const [a, b, c] = canonical.playlist;
+      const moved = (playlist: typeof canonical.playlist) => ({
+        ...canonical,
+        revision: canonical.revision + 1,
+        playlistRevision: canonical.playlistRevision + 1,
+        playlist,
+      });
+      let answer!: () => void;
+      vi.mocked(ProRoomApiClient.prototype.updateCompactSnapshot).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            const accepted = moved([c!, a!, b!]);
+            canonical = accepted;
+            answer = () => resolve(accepted);
+          }),
+      );
+
+      expect(handleProRoomTrackReorder(C, A, getState('playlist.revision'))).toBe(true);
+      await vi.waitFor(() => expect(answer).toBeDefined());
+      canonical = moved([b!, c!, a!]);
+      deliver({ type: 'pro-room-invalidated' });
+      await vi.waitFor(() => expect(getState('playlist.revision')).toBe(canonical.revision));
+
+      answer();
+      await vi.waitFor(() => expect(order()).toEqual([B, C, A]));
     });
 
     it('restores the server order without a toast when queue authority is revoked mid-flight', async () => {

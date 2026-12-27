@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import appWorker from '../../../cloudflare/app-worker.ts';
 import { LANGUAGE_OPTIONS } from '../../i18n/locales.ts';
 import { handleProBotRequest, proBotInternalsForTests } from '../../../cloudflare/pro-bot.ts';
+import { resetWorkerLogForTests } from '../../../cloudflare/worker-log.ts';
 
 const ROOM_CODE = '000001';
 const REQUEST_ID = 'bot-request-00000001';
@@ -16,6 +17,7 @@ const ACTION_NOT_CONFIRMED_EN =
   'I did not run that action. Try a request like "add two jazz tracks" or "play the next track".';
 
 afterEach(() => {
+  resetWorkerLogForTests();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.useRealTimers();
@@ -572,12 +574,154 @@ describe('server-only PRO BOT app boundary', () => {
       appBotEnvironment(namespace, { GEMINI_API_KEY: GEMINI_KEY, YOUTUBE_API_KEY: YOUTUBE_KEY }),
     );
     expect(response.status).toBe(503);
-    expect(warn).toHaveBeenCalledWith('[BOT] YouTube search refused', {
-      status: 403,
-      reason: 'quotaExceeded',
-    });
+    expect(warn.mock.calls).toEqual([
+      ['[BOT] YouTube request failed', { status: 403, reason: 'quotaExceeded' }],
+      ['[BOT] Request failed', { code: 'BOT_YOUTUBE_UNAVAILABLE' }],
+    ]);
     expect(JSON.stringify(warn.mock.calls)).not.toContain('Artist');
     warn.mockRestore();
+  });
+
+  describe('logs of a failed request', () => {
+    const PROMPT = 'Add one test song';
+    const plan = () =>
+      geminiPlanResponse({
+        intent: 'playback',
+        playbackCommand: 'pause',
+        answer: 'Paused.',
+      });
+
+    async function warningsOf(
+      gemini: () => Response,
+      options: {
+        env?: Record<string, unknown>;
+        room?: (path: string) => Response;
+        requests?: number;
+      } = {},
+    ): Promise<unknown[][]> {
+      const namespace = roomNamespace((request) => {
+        const path = new URL(request.url).pathname;
+        return options.room?.(path) ?? roomContextResponse();
+      });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => gemini()),
+      );
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      warn.mockClear();
+      const env = appBotEnvironment(namespace, { GEMINI_API_KEY: GEMINI_KEY, ...options.env });
+      for (let count = 0; count < (options.requests ?? 1); count += 1) {
+        const response = await appWorker.fetch(
+          botRequest({ body: { prompt: PROMPT, requestId: REQUEST_ID } }),
+          env,
+        );
+        expect(response.status).toBe(503);
+      }
+      const calls = warn.mock.calls.map((call) => [...call]);
+      expect(JSON.stringify(calls)).not.toMatch(/private|test song|test-gemini-key/iu);
+      return calls;
+    }
+
+    it('names the status, the reason and the model of a refused key once a minute', async () => {
+      const calls = await warningsOf(
+        () =>
+          Response.json(
+            {
+              error: {
+                status: 'INVALID_ARGUMENT',
+                message: 'private text',
+                details: [{ reason: 'API_KEY_INVALID' }],
+              },
+            },
+            { status: 400 },
+          ),
+        { requests: 2 },
+      );
+      expect(calls).toEqual([
+        [
+          '[BOT] Gemini request failed',
+          { model: 'gemini-3.5-flash-lite', status: 400, reason: 'API_KEY_INVALID' },
+        ],
+        ['[BOT] Request failed', { code: 'BOT_UPSTREAM_REJECTED' }],
+      ]);
+    });
+
+    it('keeps the status of an unreadable answer and names a lost connection', async () => {
+      expect(await warningsOf(() => new Response('private page', { status: 502 }))).toEqual([
+        [
+          '[BOT] Gemini request failed',
+          {
+            model: 'gemini-3.5-flash-lite',
+            status: 502,
+            reason: 'BOT_UPSTREAM_INVALID_RESPONSE',
+          },
+        ],
+        ['[BOT] Request failed', { code: 'BOT_UPSTREAM_INVALID_RESPONSE' }],
+      ]);
+      expect(
+        await warningsOf(() => {
+          throw new TypeError('private address');
+        }),
+      ).toEqual([
+        [
+          '[BOT] Gemini request failed',
+          { model: 'gemini-3.5-flash-lite', status: null, reason: 'TypeError' },
+        ],
+        ['[BOT] Request failed', { code: 'BOT_UPSTREAM_UNAVAILABLE' }],
+      ]);
+    });
+
+    it('names a missing key', async () => {
+      expect(await warningsOf(plan, { env: { GEMINI_API_KEY: '' } })).toEqual([
+        [
+          '[BOT] Gemini request failed',
+          { model: 'gemini-3.5-flash-lite', status: null, reason: 'not_configured' },
+        ],
+        ['[BOT] Request failed', { code: 'BOT_NOT_CONFIGURED' }],
+      ]);
+    });
+
+    it('tells that the fallback model was asked and failed as well', async () => {
+      const useless = () =>
+        Response.json({ candidates: [{ content: { parts: [{ text: 'private' }] } }] });
+      expect(await warningsOf(useless)).toEqual([
+        ['[BOT] Plan unusable, asking the fallback model', { model: 'gemini-3.5-flash-lite' }],
+        ['[BOT] Request failed', { code: 'BOT_INVALID_PLAN' }],
+      ]);
+    });
+
+    it('names a failure of the room, but not a request that the room refuses', async () => {
+      const failing = (status: number, error: string) => (path: string) =>
+        path === '/internal/bot/context'
+          ? Response.json({ error }, { status })
+          : roomContextResponse();
+      expect(await warningsOf(plan, { room: failing(500, 'PRO_ROOM_INTERNAL_ERROR') })).toEqual([
+        ['[BOT] Request failed', { code: 'PRO_ROOM_INTERNAL_ERROR', step: 'context', status: 500 }],
+      ]);
+      expect(await warningsOf(plan, { room: failing(403, 'ADMINISTRATOR_REQUIRED') })).toEqual([]);
+    });
+
+    it('names a room that cannot be reached or read from the registry', async () => {
+      expect(
+        await warningsOf(plan, {
+          room: () => {
+            throw new Error('Network connection lost.');
+          },
+        }),
+      ).toEqual([
+        ['[BOT] Room call failed', { path: '/internal/bot/context', errorClass: 'network_lost' }],
+        ['[BOT] Request failed', { code: 'BOT_ROOM_UNAVAILABLE' }],
+      ]);
+      const MUSIXQUARE_ADMIN_DB = {
+        prepare: () => {
+          throw new Error('D1_ERROR: private');
+        },
+      };
+      expect(await warningsOf(plan, { env: { MUSIXQUARE_ADMIN_DB } })).toEqual([
+        ['[BOT] Room registry read failed', { errorClass: 'd1_other' }],
+        ['[BOT] Request failed', { code: 'BOT_UNAVAILABLE', step: 'preflight' }],
+      ]);
+    });
   });
 
   it('fences clear_queue to the context revision and preserves the rolling-compatible result shape', async () => {
@@ -2782,6 +2926,51 @@ describe('PRO BOT room playlist selection', () => {
     );
   });
 
+  it('runs a fixed short command without a model call', async () => {
+    const room = multiPlaylistRoom(1, [3, 0, 0]);
+    for (const [prompt, plan] of [
+      ['일시정지', { intent: 'playback', playbackCommand: 'pause' }],
+      ['멈춰 주세요', { intent: 'playback', playbackCommand: 'pause' }],
+      ['Pause the music.', { intent: 'playback', playbackCommand: 'pause' }],
+      ['재생해줘', { intent: 'playback', playbackCommand: 'play' }],
+      ['재생해 주세요', { intent: 'playback', playbackCommand: 'play' }],
+      ['play', { intent: 'playback', playbackCommand: 'play' }],
+      ['다음 트랙', { intent: 'playback', playbackCommand: 'next' }],
+      ['skip', { intent: 'playback', playbackCommand: 'next' }],
+      ['셔플 켜줘', { intent: 'queue_mode', shuffleEnabled: true }],
+      ['shuffle off', { intent: 'queue_mode', shuffleEnabled: false }],
+      ['반복 꺼줘', { intent: 'queue_mode', repeatMode: 'off' }],
+    ] as const) {
+      await expect(executedBotPlan(prompt, room), prompt).resolves.toEqual({
+        ...plan,
+        answer: expect.any(String),
+      });
+    }
+  });
+
+  it('leaves every request to the model that is more than a fixed short command', () => {
+    for (const prompt of [
+      // More than one mode fits.
+      '반복 켜줘',
+      'repeat',
+      '셔플',
+      // Longer sentences, where the checks alone could misread the request.
+      'Can you pause the music?',
+      '음악 이제 그만 듣고 싶으니까 꺼줘',
+      '다음 노래 틀어줘',
+      '일시정지하지 마',
+      '10분 뒤에 일시정지',
+      '일시정지?',
+      '스포티파이 일시정지',
+      // May ask for a track.
+      '다시 틀어줘',
+      '아이유 노래 틀어줘',
+      'play Next',
+    ]) {
+      expect(proBotInternalsForTests.planShortControl(prompt), prompt).toBeNull();
+    }
+  });
+
   it('switches to the named playlist and plays its ordinal without a model call', async () => {
     const room = multiPlaylistRoom(1, [3, 40, 0]);
     await expect(executedBotPlan('play track 34 of playlist 2', room)).resolves.toEqual({
@@ -4405,6 +4594,32 @@ describe('PRO BOT everyday wording', () => {
     expect(positions.slice(0, 100)).toEqual(Array.from({ length: 100 }, (_, index) => index + 1));
     expect(positions.slice(100)).toEqual([119, 120, 121, 130, 150]);
   });
+
+  it.each([true, undefined])(
+    'tells the model whether system audio is shared: %s',
+    async (shared) => {
+      let state: Record<string, unknown> = {};
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+          const text = JSON.parse(String(init?.body)).contents[0].parts[0].text as string;
+          state = JSON.parse(/ROOM_STATE_UNTRUSTED_JSON:\n(\{.*\})/u.exec(text)?.[1] ?? '{}');
+          return geminiPlanResponse({
+            intent: 'answer',
+            answer: '시스템 오디오를 공유하고 있어요.',
+          });
+        }),
+      );
+      await proBotInternalsForTests.buildPlan(
+        '지금 뭐 나와?',
+        { room: { ...multiPlaylistRoom(1, [2, 0, 0]), systemAudioShared: shared } },
+        '',
+        { GEMINI_API_KEY: GEMINI_KEY },
+        new AbortController().signal,
+      );
+      expect(state).toMatchObject({ playbackState: 'playing', systemAudioShared: shared === true });
+    },
+  );
 
   it('does not take the end of a shortened list for the last track', async () => {
     const full = multiPlaylistRoom(1, [150, 0, 0]);

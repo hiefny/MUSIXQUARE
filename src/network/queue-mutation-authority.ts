@@ -13,7 +13,8 @@ import { log } from '../core/log.ts';
 import { SessionScope } from '../core/session-scope.ts';
 import { getState } from '../core/state.ts';
 import { getRoomContext, hasRoomCapability, verifyPeerCapability } from '../rooms/authority.ts';
-import type { DataConnection, ProtocolMsg, RoomCapability } from '../types/index.ts';
+import { moveQueueItemBefore } from '../player/queue-model.ts';
+import type { DataConnection, PlaylistItem, ProtocolMsg, RoomCapability } from '../types/index.ts';
 import { YOUTUBE_PLAYLIST_MANIFEST_TIMEOUT_MS } from '../youtube/constants.ts';
 import { safeSend } from './peer-state.ts';
 import { refuseHostCommand } from './host-presence.ts';
@@ -134,6 +135,21 @@ export function onStandardQueueMutationEnd(requestId: string, onEnd: () => void)
     return;
   }
   onEnd();
+}
+
+/**
+ * `items` in the order the host makes of them once it applies the moves this
+ * guest still waits for. The order is only for the screen; a move that is late,
+ * refused or gone with its connection no longer counts.
+ */
+export function orderWithRequestedMoves(items: readonly PlaylistItem[]): readonly PlaylistItem[] {
+  let ordered = items;
+  for (const { message, overdue } of pendingGuestMutations.values()) {
+    if (overdue || message.type !== MSG.REQUEST_PLAYLIST_REORDER) continue;
+    ordered =
+      moveQueueItemBefore(message.queueItemId, message.beforeQueueItemId, ordered) ?? ordered;
+  }
+  return ordered;
 }
 
 function ensureGuestMutationScope(): SessionScope {
@@ -507,10 +523,18 @@ export function initStandardQueueMutationAuthority(): void {
       // A fine-grained permission edit can revoke the request capability while
       // the compatibility ADMIN projection remains true. The host also repeats
       // an unchanged grant, which must not forget a request on its way.
+      let refused = false;
       for (const [requestId, { message }] of pendingGuestMutations) {
         if (!hasRoomCapability(requiredQueueMutationCapability(message))) {
           clearGuestMutation(requestId);
+          refused = true;
         }
+      }
+      // The host answers none of them any more. The end of all administrator
+      // rights leaves no capability list and has its own notice.
+      if (refused && getState('network.standardRoomCapabilities') !== null) {
+        bus.emit('playlist:refresh-requested');
+        bus.emit('standard-room:queue-mutation-failed', 'rejected', 'unauthorized');
       }
     }),
   );

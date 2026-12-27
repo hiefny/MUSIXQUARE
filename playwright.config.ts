@@ -8,9 +8,11 @@ export default defineConfig({
   testIgnore: [
     'webkit-mobile-smoke.test.ts',
     'production-candidate-smoke.test.ts',
-    // The forced update's start and resume check runs once, on the production
-    // candidate (playwright.candidate.config.ts).
+    // The forced update's start and resume check and the waiting service
+    // worker run once, on the production candidate
+    // (playwright.candidate.config.ts).
     'forced-update-resume.test.ts',
+    'waiting-update.test.ts',
     '**/production-live/**/*.test.ts',
   ],
   timeout: 60_000,

@@ -23,10 +23,11 @@ import {
 const HEARTBEAT_CHECK_INTERVAL = 5_000;
 
 // Keying by the live connection prevents a reconnect that reuses a peer id
-// from inheriting the previous connection's heartbeat lease.
+// from inheriting the previous connection's heartbeat lease. The times are
+// performance.now(): a corrected device clock must not look like silence.
 const lastHeartbeatByConnection = new WeakMap<DataConnection, number>();
 
-export function recordPeerHeartbeat(conn: DataConnection, now = Date.now()): void {
+export function recordPeerHeartbeat(conn: DataConnection, now = performance.now()): void {
   try {
     if (!conn?.peer) return;
     const connected = getState('network.connectedPeers').some(
@@ -68,7 +69,7 @@ function syncHeartbeatMonitor(): void {
         return;
       }
 
-      const now = Date.now();
+      const now = performance.now();
       const connectedPeers = getState('network.connectedPeers');
       const stalePeers: ConnectedPeer[] = [];
 
@@ -82,7 +83,7 @@ function syncHeartbeatMonitor(): void {
         const health = readTransportHealth(conn);
         // The transport owns one bounded ICE restart. A stale heartbeat
         // must not consume its grace early merely because ICE says failed.
-        if (honoursRecoveryLease(health, now)) continue;
+        if (honoursRecoveryLease(health, Date.now())) continue;
         const staleThreshold = heartbeatStaleThreshold(health);
         if (elapsed > staleThreshold) {
           log.warn(

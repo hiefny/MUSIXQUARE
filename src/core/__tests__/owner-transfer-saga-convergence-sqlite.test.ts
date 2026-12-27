@@ -1,9 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
-import { purgeProRoomAccountAuthorityForTests } from '../../../cloudflare/app-worker.ts';
+import appWorker, {
+  purgeProRoomAccountAuthorityForTests,
+  reconcileOwnerTransferSagasForTests,
+} from '../../../cloudflare/app-worker.ts';
+import {
+  canAccountReceiveProRoomEntitlement,
+  orphanAccountProGrants,
+  reserveProRoomOwnershipTransferEntitlement,
+} from '../../../cloudflare/pro-room-grants.ts';
 import {
   type Fault,
   nth,
   OLD_OWNER,
+  postTransfer,
   ROOM_CODE,
   ROOM_GENERATION,
   REQUEST_ID,
@@ -19,6 +28,7 @@ import {
   useSagaClock,
 } from './helpers/owner-transfer-saga-fixture.ts';
 import { nodeSqlite } from './helpers/worker-test-bindings.ts';
+import { createAtomicRateControlBinding } from './service-control-rate-limit-fixture.ts';
 
 /**
  * C7-0 characterization of the owner-transfer saga (resource RO-09 in
@@ -197,6 +207,42 @@ useSagaClock();
 });
 
 (nodeSqlite ? describe : describe.skip)('owner-transfer saga: minute cron executor', () => {
+  it('finishes in one request when the room has a very long playlist', async () => {
+    const test = await transferFixture();
+    test.fillPlaylist(1_000);
+    const claim = await issueClaim(test);
+    const response = await postTransfer(test, claim);
+    const text = await response.text();
+    // More than the limit of a control answer, which this snapshot once had.
+    expect(text.length).toBeGreaterThan(64 * 1024);
+    expect(response.status).toBe(200);
+    expect(JSON.parse(text).snapshot.playlist).toHaveLength(1_000);
+    expect(response.headers.getSetCookie()).toHaveLength(2);
+    await expectTransferred(test);
+    expect(test.commitAudits()).toEqual(['success']);
+  });
+
+  it('tells another account that the link is not its own, and keeps the link for the right one', async () => {
+    const test = await transferFixture();
+    const claim = await issueClaim(test);
+    expect(await requestTransfer(test, claim, { accountId: OLD_OWNER })).toEqual({
+      status: 409,
+      error: 'OWNER_TRANSFER_TARGET_ACCOUNT_MISMATCH',
+      cookies: [],
+    });
+    expect(test.saga()).toBeUndefined();
+    expect(test.links()).toEqual(['old']);
+    expect(
+      test.admin.rows(
+        "SELECT action, result FROM mxqr_pro_room_admin_audit WHERE actor_id = 'system:owner-transfer'",
+      ),
+    ).toEqual([{ action: 'owner_transfer.prepare', result: 'denied_target_mismatch' }]);
+
+    // The page keeps the claim and its request id while the person signs in.
+    expect((await requestTransfer(test, claim)).status).toBe(200);
+    await expectTransferred(test);
+  });
+
   it('adopts a DO-committed transfer whose request stopped and finalizes the entitlement before "verified"', async () => {
     const test = await transferFixture();
     const claim = await issueClaim(test);
@@ -1275,6 +1321,167 @@ useSagaClock();
       expect(values).toEqual([TARGET, ROOM_CODE, ROOM_GENERATION, REQUEST_ID, expiresAt + 1_234]);
     }
   });
+
+  it.each([
+    {
+      name: 'after the request stopped at its fence write',
+      released: false,
+      status: 503,
+    },
+    {
+      name: 'before the request read the target, which released the reservation',
+      released: true,
+      status: 409,
+    },
+  ])(
+    'the cron ends an expired transfer whose target deleted the account $name',
+    async ({ released, status }) => {
+      const test = await transferFixture();
+      const claim = await issueClaim(test);
+      if (released) test.deleteTargetBefore(targetRead(1));
+      else test.failOnce(stepIs('fence:ownership_transfer_pending'));
+      expect((await requestTransfer(test, claim)).status).toBe(status);
+      if (!released) test.deleteTarget();
+      // The deletion job orphans the account's entitlements and removes the row.
+      expect(await orphanAccountProGrants(test.appEnv, TARGET)).toBe(true);
+      test.auth.database.prepare('DELETE FROM mxqr_accounts WHERE account_id = ?').run(TARGET);
+      test.auth.database
+        .prepare('DELETE FROM mxqr_account_deletions WHERE account_id = ?')
+        .run(TARGET);
+      expect(test.entitlements()).toEqual(
+        released
+          ? { old: 'orphaned', target: 'revoked' }
+          : { old: 'transfer_source_active', target: 'orphaned' },
+      );
+
+      // Nothing ends the transfer before its link expires.
+      vi.setSystemTime(START + 60_000);
+      expect(await test.cron()).toBe(0);
+      expect(test.saga()).toBe('prepared');
+
+      const expiresAt = test.admin.rows<{ expires_at: number }>(
+        'SELECT expires_at FROM mxqr_pro_room_owner_transfer_sagas',
+      )[0]!.expires_at;
+      vi.setSystemTime(expiresAt);
+      expect(await test.cron()).toBe(1);
+      expect(test.saga()).toBe('expired');
+      expect(test.entitlements()).toEqual({ old: 'orphaned', target: 'revoked' });
+      // The room takes the reservation of the next link's target.
+      expect(
+        await reserveProRoomOwnershipTransferEntitlement(test.appEnv, {
+          targetAccountId: 'acct_NextOwnerBoundary00003',
+          roomCode: ROOM_CODE,
+          roomGeneration: ROOM_GENERATION,
+          requestId: 'saga_request_0000002',
+        }),
+      ).toBe(true);
+    },
+  );
+});
+
+/**
+ * PREPARE takes the room from its owner. When the transfer then never
+ * finishes, the room has no owner, and that account must be able to get it
+ * back like any other account.
+ */
+(nodeSqlite ? describe : describe.skip)('owner-transfer saga: unfinished transfer', () => {
+  /** One transfer that stops before its commit and ends when its link expires. */
+  async function expireTransfer(
+    test: TransferFixture,
+    options: { accountId?: string; requestId: string },
+  ) {
+    const claim = await issueClaim(test, options.accountId);
+    test.failOnce(stepIs('fence:ownership_transfer_pending'));
+    expect((await requestTransfer(test, claim, options)).status).toBe(503);
+    vi.setSystemTime(Date.now() + 11 * 60_000);
+    expect(await test.cron()).toBe(1);
+    expect(test.saga(options.requestId)).toBe('expired');
+    expect(await test.canonical()).toMatchObject({ status: 'suspended', owner: null });
+  }
+
+  it('gives the room back to its previous owner, also after a first try that expired too', async () => {
+    const test = await transferFixture();
+    expect(await canAccountReceiveProRoomEntitlement(test.appEnv, { accountId: OLD_OWNER })).toBe(
+      false,
+    );
+    await expireTransfer(test, { requestId: REQUEST_ID });
+    expect(test.entitlements()).toEqual({ old: 'orphaned', target: 'revoked' });
+    await expireTransfer(test, { accountId: OLD_OWNER, requestId: 'saga_request_0000002' });
+    expect(await canAccountReceiveProRoomEntitlement(test.appEnv, { accountId: OLD_OWNER })).toBe(
+      true,
+    );
+
+    const claim = await issueClaim(test, OLD_OWNER);
+    expect(
+      await requestTransfer(test, claim, {
+        accountId: OLD_OWNER,
+        requestId: 'saga_request_0000003',
+      }),
+    ).toEqual({
+      status: 200,
+      error: null,
+      cookies: ['__Secure-mxqr_pro_session_000417', '__Secure-mxqr_pro_owner_000417'],
+    });
+    expect(test.saga('saga_request_0000003')).toBe('complete');
+    expect(await test.canonical()).toEqual({
+      status: 'active',
+      suspensionReason: null,
+      owner: 'old',
+      reconciliation: 'completed',
+    });
+    expect(test.registry()).toEqual({ status: 'registered', suspension_reason: null });
+    // The owner's room link is not retired as the one of a previous owner.
+    expect(test.links()).toContain('old');
+    expect(test.entitlements()).toMatchObject({ old: 'active' });
+    // One PRO room per account holds again.
+    expect(await canAccountReceiveProRoomEntitlement(test.appEnv, { accountId: OLD_OWNER })).toBe(
+      false,
+    );
+  });
+
+  it('gives the room to another account after a return to its previous owner expired', async () => {
+    const test = await transferFixture();
+    await expireTransfer(test, { requestId: REQUEST_ID });
+    await expireTransfer(test, { accountId: OLD_OWNER, requestId: 'saga_request_0000002' });
+    const claim = await issueClaim(test);
+    expect(await requestTransfer(test, claim, { requestId: 'saga_request_0000003' })).toMatchObject(
+      { status: 200, error: null },
+    );
+    expect(test.saga('saga_request_0000003')).toBe('complete');
+    expect(await test.canonical()).toMatchObject({ status: 'active', owner: 'target' });
+    expect(test.entitlements()).toMatchObject({ target: 'active' });
+    // The return left no previous owner to name, and the room link of the
+    // account it was for is retired all the same.
+    expect(test.links()).toEqual(['target']);
+  });
+
+  it('leaves the room with an owner whose transfer ended before PREPARE', async () => {
+    const test = await transferFixture();
+    expect(test.entitlements()).toEqual({ old: 'active' });
+    // The reservation is written, but PREPARE could not save the room.
+    expect(
+      await reserveProRoomOwnershipTransferEntitlement(test.appEnv, {
+        targetAccountId: TARGET,
+        roomCode: ROOM_CODE,
+        roomGeneration: ROOM_GENERATION,
+        requestId: REQUEST_ID,
+      }),
+    ).toBe(true);
+    test.admin.database
+      .prepare(
+        `INSERT INTO mxqr_pro_room_owner_transfer_sagas
+           (room_code, room_generation, claim_generation, transfer_id, request_id,
+            target_account_id, previous_owner_account_id, fence_digest, state,
+            intent_at, prepared_at, expires_at, updated_at)
+         VALUES (?, ?, NULL, NULL, ?, ?, NULL, NULL, 'intent', ?, NULL, ?, ?)`,
+      )
+      .run(ROOM_CODE, ROOM_GENERATION, REQUEST_ID, TARGET, START, START + 60_000, START);
+    vi.setSystemTime(START + 60_000);
+    expect(await test.cron()).toBe(1);
+    expect(test.saga()).toBe('expired');
+    expect(test.entitlements()).toEqual({ old: 'active', target: 'revoked' });
+    expect(await test.canonical()).toMatchObject({ status: 'active', owner: 'old' });
+  });
 });
 
 (nodeSqlite ? describe : describe.skip)('owner-transfer saga: request and cron on one row', () => {
@@ -1365,6 +1572,80 @@ useSagaClock();
     expect(test.commitAudits()).toEqual(['success', 'success']);
   });
 
+  /** Runs one cron sweep after the request's intent and before its PREPARE. */
+  function cronBeforePrepare(test: TransferFixture, sweeps: unknown[]) {
+    beforeOnce(
+      test,
+      (event) =>
+        test.saga('saga_request_0000002') === 'intent' &&
+        /FROM mxqr_pro_room_registry\s+WHERE status IN/i.test(event.sql),
+      // Not `test.cron`: it settles the background work this statement is part of.
+      async () => sweeps.push(await reconcileOwnerTransferSagasForTests(test.appEnv, test.admin)),
+    );
+  }
+
+  it('the cron keeps an intent whose room still holds the record of an earlier completed transfer', async () => {
+    const test = await transferFixture();
+    expect((await requestTransfer(test, await issueClaim(test))).status).toBe(200);
+    vi.setSystemTime(START + 11 * 60_000);
+    const backClaim = await issueClaim(test, OLD_OWNER);
+    const sweeps: unknown[] = [];
+    cronBeforePrepare(test, sweeps);
+    expect(
+      await requestTransfer(test, backClaim, {
+        accountId: OLD_OWNER,
+        requestId: 'saga_request_0000002',
+      }),
+    ).toMatchObject({ status: 200, error: null });
+    expect(sweeps).toEqual([0]);
+    expect(test.saga('saga_request_0000002')).toBe('complete');
+    expect(await test.canonical()).toMatchObject({ status: 'active', owner: 'old' });
+  });
+
+  it('the cron keeps an intent whose room still holds the record of an expired transfer', async () => {
+    const test = await transferFixture();
+    const claim = await issueClaim(test);
+    test.failOnce(stepIs('fence:ownership_transfer_pending'));
+    expect((await requestTransfer(test, claim)).status).toBe(503);
+    vi.setSystemTime(START + 11 * 60_000);
+    expect(await test.cron()).toBe(1);
+    expect(test.saga()).toBe('expired');
+    const secondClaim = await issueClaim(test);
+    const sweeps: unknown[] = [];
+    cronBeforePrepare(test, sweeps);
+    expect(
+      await requestTransfer(test, secondClaim, { requestId: 'saga_request_0000002' }),
+    ).toMatchObject({ status: 200, error: null });
+    expect(sweeps).toEqual([0]);
+    expect(test.saga('saga_request_0000002')).toBe('complete');
+    expect(await test.canonical()).toMatchObject({ status: 'active', owner: 'target' });
+  });
+
+  it('the cron ends an unused intent when it expires, or when another transfer prepares after it', async () => {
+    const test = await transferFixture();
+    expect((await requestTransfer(test, await issueClaim(test))).status).toBe(200);
+    vi.setSystemTime(START + 11 * 60_000);
+    const intent = (requestId: string, intentAt: number, expiresAt: number) =>
+      test.admin.database
+        .prepare(
+          `INSERT INTO mxqr_pro_room_owner_transfer_sagas
+             (room_code, room_generation, claim_generation, transfer_id, request_id,
+              target_account_id, previous_owner_account_id, fence_digest, state,
+              intent_at, prepared_at, expires_at, updated_at)
+           VALUES (?, ?, NULL, NULL, ?, ?, NULL, NULL, 'intent', ?, NULL, ?, ?)`,
+        )
+        .run(ROOM_CODE, ROOM_GENERATION, requestId, OLD_OWNER, intentAt, expiresAt, intentAt);
+    // The record in the room is from START: older than one intent, newer than the other.
+    intent('saga_request_waiting', START + 11 * 60_000, START + 26 * 60_000);
+    intent('saga_request_overtaken', START - 1, START + 15 * 60_000 - 1);
+    expect(await test.cron()).toBe(1);
+    expect(test.saga('saga_request_waiting')).toBe('intent');
+    expect(test.saga('saga_request_overtaken')).toBe('superseded');
+    vi.setSystemTime(START + 26 * 60_000);
+    expect(await test.cron()).toBe(1);
+    expect(test.saga('saga_request_waiting')).toBe('expired');
+  });
+
   it('refuses a new claim while the committed transfer is still inside its replay window', async () => {
     const test = await transferFixture();
     const claim = await issueClaim(test);
@@ -1376,6 +1657,101 @@ useSagaClock();
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ error: 'OWNER_TRANSFER_RECONCILIATION_REQUIRED' });
     expect(test.saga()).toBe('committed');
+  });
+});
+
+(nodeSqlite ? describe : describe.skip)('owner transfer to an account that has a PRO room', () => {
+  /** The target activated another room; the ledger allows one per account. */
+  function giveTargetAnotherRoom(test: TransferFixture) {
+    test.admin.database
+      .prepare(
+        `INSERT INTO mxqr_pro_account_entitlements
+           (account_id, room_code, room_generation, source_kind, source_ref, status,
+            created_at, updated_at)
+         VALUES (?, '000418', 0, 'legacy_activation', 'other-room', 'active', ?, ?)`,
+      )
+      .run(TARGET, START, START);
+  }
+
+  async function expectOldOwnerKeepsRoom(test: TransferFixture) {
+    expect(await test.canonical()).toEqual({
+      status: 'active',
+      suspensionReason: null,
+      owner: 'old',
+      reconciliation: null,
+    });
+    expect(test.registry()).toEqual({ status: 'registered', suspension_reason: null });
+    expect(test.links()).toEqual(['old']);
+    expect(test.keyStatus()).toBe('active');
+  }
+
+  it('gets no link from the admin console', async () => {
+    const test = await transferFixture();
+    giveTargetAnotherRoom(test);
+    Object.assign(test.appEnv, {
+      MXQR_ADMIN_PASSWORD: 'admin-password-strong',
+      MXQR_ADMIN_SESSION_SECRET: 'test-admin-session-secret-at-least-32',
+      MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
+    });
+    const post = (path: string, body: Record<string, unknown>, cookie = '') =>
+      appWorker.fetch(
+        new Request(`https://musixquare.com/api/admin/${path}`, {
+          method: 'POST',
+          headers: {
+            Origin: 'https://musixquare.com',
+            'Content-Type': 'application/json',
+            'X-MXQR-Admin-CSRF': '1',
+            'CF-Connecting-IP': '192.0.2.11',
+            Cookie: cookie,
+          },
+          body: JSON.stringify(body),
+        }),
+        test.appEnv as never,
+      );
+    const login = await post('login', { password: 'admin-password-strong' });
+    expect(login.status).toBe(200);
+    const issue = (targetAccount: string) =>
+      post(
+        `pro-rooms/${ROOM_CODE}/owner-transfer-claim`,
+        { roomGeneration: ROOM_GENERATION, targetAccount },
+        (login.headers.get('set-cookie') ?? '').split(';')[0],
+      );
+
+    const refused = await issue(TARGET);
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({ error: 'ACCOUNT_PRO_ROOM_LIMIT_REACHED' });
+    expect(test.admin.rows('SELECT * FROM mxqr_pro_room_owner_transfer_issuances')).toEqual([]);
+    expect(
+      test.admin.rows(
+        "SELECT result FROM mxqr_pro_room_admin_audit WHERE action = 'owner_transfer_claim.issue'",
+      ),
+    ).toEqual([{ result: 'target_pro_room_limit_reached' }]);
+    await expectOldOwnerKeepsRoom(test);
+
+    // Once the other room is given up, the same request gets the room's first link.
+    test.admin.database
+      .prepare("UPDATE mxqr_pro_account_entitlements SET status = 'orphaned' WHERE account_id = ?")
+      .run(TARGET);
+    expect((await issue(TARGET)).status).toBe(200);
+    expect(
+      test.admin.rows('SELECT claim_generation FROM mxqr_pro_room_owner_transfer_issuances'),
+    ).toEqual([{ claim_generation: 1 }]);
+  });
+
+  it('cannot use a link that it got before it had that room', async () => {
+    const test = await transferFixture();
+    const claim = await issueClaim(test);
+    giveTargetAnotherRoom(test);
+
+    expect(await requestTransfer(test, claim)).toEqual({
+      status: 409,
+      error: 'ACCOUNT_PRO_ROOM_LIMIT_REACHED',
+      cookies: [],
+    });
+    expect(test.fence()).toBeUndefined();
+    expect(test.commitAudits()).toEqual([]);
+    expect(test.entitlements()).toEqual({ old: 'active', target: 'active' });
+    await expectOldOwnerKeepsRoom(test);
   });
 });
 

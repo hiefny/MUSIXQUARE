@@ -100,9 +100,11 @@ describe('capability proof-of-work client', () => {
   it.each([
     { label: 'behind the server', clientOffsetSeconds: -62, exposeServerDate: true },
     { label: 'ahead of the server', clientOffsetSeconds: 180, exposeServerDate: true },
+    { label: '15 minutes ahead', clientOffsetSeconds: 900, exposeServerDate: true },
+    { label: '15 minutes behind', clientOffsetSeconds: -900, exposeServerDate: true },
     { label: 'behind with Date hidden', clientOffsetSeconds: -62, exposeServerDate: false },
   ])(
-    'mints a PoW token when the client clock is $label',
+    'mints a PoW token once for its life when the client clock is $label',
     async ({ clientOffsetSeconds, exposeServerDate }) => {
       const serverNowSeconds = 1_800_000_000;
       const clientNowSeconds = serverNowSeconds + clientOffsetSeconds;
@@ -153,20 +155,31 @@ describe('capability proof-of-work client', () => {
               ),
             );
             expect(hasLeadingZeroBits(digest, difficulty)).toBe(true);
-            return Response.json({
-              token: 'clock-safe-capability',
-              expiresAt: serverNowSeconds + 600,
-            });
+            const mintedAtSeconds = Date.now() / 1000 - clientOffsetSeconds;
+            return Response.json(
+              { token: 'clock-safe-capability', expiresAt: mintedAtSeconds + 600 },
+              exposeServerDate
+                ? { headers: { Date: new Date(mintedAtSeconds * 1000).toUTCString() } }
+                : undefined,
+            );
           }
           return new Response('not found', { status: 404 });
         }),
       );
 
-      const { getCapabilityHeaders } = await import('../capability.ts');
-      await expect(getCapabilityHeaders('/api/get-turn-config', ['turn'])).resolves.toEqual({
-        'X-MXQR-Capability': 'clock-safe-capability',
-      });
+      const { getCapabilityHeaders, warmCapabilitySilently } = await import('../capability.ts');
+      const headers = () => getCapabilityHeaders('/api/get-turn-config', ['turn']);
+      await expect(headers()).resolves.toEqual({ 'X-MXQR-Capability': 'clock-safe-capability' });
       expect(tokenRequests).toBe(1);
+      if (!exposeServerDate) return;
+
+      vi.mocked(Date.now).mockReturnValue((clientNowSeconds + 560) * 1000);
+      await headers();
+      await expect(warmCapabilitySilently('/api/get-turn-config', ['turn'])).resolves.toBe(true);
+      expect(tokenRequests).toBe(1);
+      vi.mocked(Date.now).mockReturnValue((clientNowSeconds + 575) * 1000);
+      await headers();
+      expect(tokenRequests).toBe(2);
     },
   );
 

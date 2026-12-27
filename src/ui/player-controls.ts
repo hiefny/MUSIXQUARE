@@ -43,9 +43,20 @@ import {
 } from './dom.ts';
 import { isFocusLost } from './focus-target.ts';
 import { confirmLeaveSession } from './leave-session-confirmation.ts';
-import { isFilePipelineBusyForPlay, isFilePlayStarting, togglePlay } from '../player/transport.ts';
+import {
+  holdUpcomingFileStart,
+  isFilePipelineBusyForPlay,
+  isFilePlayStarting,
+  togglePlay,
+} from '../player/transport.ts';
 import { toggleRepeat, toggleShuffle } from '../player/playlist.ts';
-import { getCurrentAudioBuffer } from '../player/_state.ts';
+import {
+  getCurrentAudioBuffer,
+  getTrackKeyFromItem,
+  isTrackFailed,
+  isTrackFormatRefused,
+} from '../player/_state.ts';
+import { isEndedAdvanceWaiting } from '../player/ended-advance.ts';
 import { exitYouTubeFullscreen } from '../player/video.ts';
 import {
   getFullscreenElement,
@@ -53,7 +64,7 @@ import {
   onFullscreenExitChange,
   type FullscreenTarget,
 } from '../core/fullscreen.ts';
-import { getCurrentQueueItemId } from '../player/queue-model.ts';
+import { getCurrentQueueItemId, getQueueItemById } from '../player/queue-model.ts';
 import { refuseHostCommand } from '../network/host-presence.ts';
 import { hasQueueAuthority } from '../network/queue-authority.ts';
 import { AUDIO_FILE_ACCEPT } from '../media/audio-file.ts';
@@ -97,6 +108,8 @@ import {
   isPlaybackModeFile,
   isPlaybackModeSystemAudio,
   isPlaybackModeYouTube,
+  isSystemAudioLocallyPaused,
+  setSystemAudioLocallyPaused,
 } from '../player/ownership.ts';
 import {
   getRoomContext,
@@ -178,6 +191,7 @@ let _mediaSourcePreviousFocus: HTMLElement | null = null;
 // so a start that settles in that gap (a standard share is on within it) never
 // shows the fading picker's option back at System Audio.
 let _mediaSourceCloseQueued = false;
+let _youtubeCloseQueued = false;
 let _youtubePopupPreviousFocus: HTMLElement | null = null;
 let _stopWaitingForOpener: (() => void) | null = null;
 let _mainSyncPending = false;
@@ -227,6 +241,8 @@ function isFilePlayButtonLoading(): boolean {
   return (
     _scheduledFileStartLoading ||
     isProRoomTrackChangeIntentPending() ||
+    // At the end of the playlist nothing is on its way, and no mode is set.
+    (isPlaybackModeFile() && isEndedAdvanceWaiting()) ||
     lifecycle === PLAYBACK_STATE.DOWNLOADING ||
     lifecycle === PLAYBACK_STATE.AWAITING_PRELOAD ||
     lifecycle === PLAYBACK_STATE.DECODING
@@ -355,7 +371,11 @@ export function requestControlledPlayback(
   const unchanged = playing
     ? roomPlaying && (_playIconShowsPlaying || starting) && asked !== false
     : !roomPlaying && !starting && asked !== true;
-  if (unchanged) return 'unchanged';
+  // After a natural end the next track is on its way without a sign here.
+  if (unchanged) {
+    const held = playing ? null : holdUpcomingFileStart();
+    return held === null ? 'unchanged' : held ? 'pending' : 'unavailable';
+  }
   // The first track was asked for, and only the host can name it to pause it.
   if (!playing && !roomPlaying && !getCurrentQueueItemId()) return 'unavailable';
   if (
@@ -377,18 +397,22 @@ function syncPlayButtonAuthority(): void {
   const roomAuthorityApplies = context.kind === 'pro' || getState('network.appRole') !== 'idle';
   const hasAuthority = !roomAuthorityApplies || hasRoomCapability('playback.control');
   const authorityTip = roomCapabilityFeedbackTip('playback.control');
-  const systemAudioLocked = isPlaybackModeSystemAudio();
+  const sharing = isPlaybackModeSystemAudio();
   const nothingToPlay = !hasTransportMedia();
   for (const id of ['play-btn', 'btn-prev', 'btn-next']) {
     const transportButton = getUiElement(id);
     if (!transportButton) continue;
+    // A listener who paused the share for itself needs no permission to go on.
+    const resumesShare = id === 'play-btn' && sharing && isSystemAudioLocallyPaused();
+    const systemAudioLocked = sharing && !resumesShare;
     // Sharing has no transport controls. Native disabled also blocks keyboard
     // activation; authority/readiness alone remain clickable for feedback.
     transportButton.toggleAttribute('disabled', systemAudioLocked);
     const unavailable = systemAudioLocked || !hasAuthority || nothingToPlay;
     // Only a missing permission needs words: sharing and an empty queue show
     // themselves on the player.
-    setControlUnavailable(transportButton, !hasAuthority ? authorityTip : unavailable ? '' : null);
+    const reason = !hasAuthority ? authorityTip : unavailable ? '' : null;
+    setControlUnavailable(transportButton, resumesShare ? null : reason);
   }
 }
 
@@ -877,14 +901,19 @@ function syncSystemAudioSourceButton(): void {
   if (!button) return;
   const pending = isSystemAudioCaptureStartPending();
   button.setAttribute('aria-busy', String(pending));
-  // Preparing shows itself. Where nothing can be captured, the dimmed option
-  // says so and why; its press still answers with the toast.
-  const blocked = pending
-    ? ''
+  // Preparing shows itself. Otherwise the dimmed option names what a press
+  // answers with: a Standard room shows it to its administrators too, although
+  // only the tab that opened the room can share (a PRO room hides it instead),
+  // and some devices can capture nothing.
+  const otherTabOnly =
+    getRoomContext().kind !== 'pro' &&
+    !(isCoordinator() && hasRoomCapability('system-audio.publish'));
+  const reason: I18nKey | null = otherTabOnly
+    ? 'system_audio.host_tab_only_tip'
     : canCaptureSystemAudio()
       ? null
-      : t('system_audio.desktop_only_tip');
-  setControlUnavailable(button, blocked);
+      : 'system_audio.desktop_only_tip';
+  setControlUnavailable(button, pending ? '' : reason && t(reason));
   const label = button.querySelector<HTMLElement>('.media-source-label-text');
   if (!label) return;
   const key: I18nKey = pending ? 'system_audio.button_preparing' : 'system_audio.button';
@@ -919,8 +948,24 @@ function syncMainMediaSourceButtonLabel(): void {
   _sharingActionControls?.update(canStopSystemAudio);
 }
 
+/** A guest whose own load failed can also go into the demo its host is in. */
+function canStartDemo(): boolean {
+  return isCoordinator() || hasRoomCapability('room.configure') || getState('demo.hostActive');
+}
+
+/** The tour buttons of the Help tab. A PRO room hides them. */
+function syncDemoButtonAuthority(): void {
+  const reason = canStartDemo() ? null : t('demo.host_only_tip');
+  for (const id of ['btn-demo-media', 'btn-demo-media-mobile']) {
+    const button = getUiElement(id);
+    if (button) setControlUnavailable(button, reason);
+  }
+}
+
 function syncMediaSourceButtonAuthority(): void {
   reconcileYouTubeGestureAuthority();
+  closeMediaWindowsAfterPermissionEdit();
+  syncDemoButtonAuthority();
   syncMainMediaSourceButtonLabel();
   // The empty player's hint follows the same permission as this button.
   if (!getState('player.currentTrackMeta') && !getSystemAudioCapturedStartSurface())
@@ -1142,6 +1187,32 @@ function submitYouTubeFromGesture(input: HTMLElement): void {
     });
 }
 
+/**
+ * Closes the media picker and the YouTube window once this device can add
+ * nothing any more, and returns whether one of them was open.
+ */
+function closeMediaWindowsWithoutPermission(): boolean {
+  if (hasRoomCapability('media.add') || hasRoomCapability('asset.upload')) return false;
+  const isOpen = (id: string) => getUiElement(id)?.classList.contains('active') === true;
+  const picker = !_mediaSourceCloseQueued && isOpen('media-source-overlay');
+  const youtube = !_youtubeCloseQueued && isOpen('youtube-url-overlay');
+  if (picker) closeMediaSourcePopup();
+  if (youtube) closeYouTubePopup();
+  return picker || youtube;
+}
+
+/**
+ * Every administrator keeps effects.control, so it tells an edit of the media
+ * permission from a link that is away or an account that is being checked,
+ * which leave no capability at all. The end of all administrator rights has
+ * its own notice and event (network:administrator-rights-ended).
+ */
+function closeMediaWindowsAfterPermissionEdit(): void {
+  if (hasRoomCapability('effects.control') && closeMediaWindowsWithoutPermission()) {
+    showRoomCapabilityRequired('media.add');
+  }
+}
+
 function closeYouTubePopup(restoreFocus = true): void {
   invalidateYouTubeGestureSubmit();
   clearManagedTimer('yt-url-focus');
@@ -1151,8 +1222,10 @@ function closeYouTubePopup(restoreFocus = true): void {
   if (ytInput) ytInput.textContent = '';
   const returnFocus = _youtubePopupPreviousFocus;
   _youtubePopupPreviousFocus = null;
+  _youtubeCloseQueued = true;
   animateTransition(
     () => {
+      _youtubeCloseQueued = false;
       const overlay = getUiElement('youtube-url-overlay');
       if (overlay) {
         overlay.classList.remove('active');
@@ -1232,6 +1305,16 @@ function getMainSyncUnavailableReason(): MainSyncUnavailableReason | null {
   const room = getRoomContext();
   const isProRoom = room.kind === 'pro';
   const hasMedia = isPlaybackModeFile() || isPlaybackModeYouTube();
+  // This device gave up the room's file: waiting does not bring it.
+  if (
+    (isProRoom || hostConn?.open) &&
+    !isPlaybackModeYouTube() &&
+    !getCurrentAudioBuffer() &&
+    !isFilePipelineBusyForPlay() &&
+    isTrackFailed(getTrackKeyFromItem(getQueueItemById(getCurrentQueueItemId())))
+  ) {
+    return 'unplayable';
+  }
   if (!hasMedia) {
     // A guest without media waits only while the host's room state or a chosen
     // track is still on its way. Otherwise the room has nothing playing.
@@ -1261,6 +1344,10 @@ function getMainSyncUnavailableMessage(reason: MainSyncUnavailableReason): strin
   // The full sentence asks to choose media, which not everyone may do.
   if (reason === 'no-media')
     return t(canSelectRoomMedia() ? 'toast.sync_no_media' : 'player.no_media');
+  if (reason === 'unplayable') {
+    const key = getTrackKeyFromItem(getQueueItemById(getCurrentQueueItemId()));
+    return t(isTrackFormatRefused(key) ? 'error.long_file_format' : 'toast.track_unplayable_here');
+  }
   return t('toast.sync_not_ready');
 }
 
@@ -1272,6 +1359,7 @@ function getMainSyncUnavailableMessage(reason: MainSyncUnavailableReason): strin
 function getMainSyncUnavailableTip(reason: MainSyncUnavailableReason): string {
   if (reason === 'system-audio') return t('system_audio.sharing');
   if (reason === 'no-media') return t('player.no_media');
+  if (reason === 'unplayable') return t('player.track_unplayable_tip');
   return t('player.not_ready_tip');
 }
 
@@ -1718,7 +1806,9 @@ export function initPlayerControls(): void {
   }
   $on('btn-prev', 'click', () => requestTrackStep('playlist:prev-track'));
   $on('play-btn', 'click', (event) => {
-    if (!isPlaybackModeSystemAudio()) bus.emit('player:toggle-play', event.isTrusted);
+    if (!isPlaybackModeSystemAudio() || isSystemAudioLocallyPaused()) {
+      bus.emit('player:toggle-play', event.isTrusted);
+    }
   });
   $on('btn-next', 'click', () => requestTrackStep('playlist:next-track'));
   // Disabled native controls cannot deliver clicks. Their wrapper receives
@@ -2275,7 +2365,9 @@ export function initPlayerControls(): void {
     const mode = getState('playback.mode');
     return mode === 'youtube'
       ? getYouTubePlayer()?.getPlayerState?.() === 1
-      : mode !== null && getState('playback.activity') === 'playing';
+      : mode !== null &&
+          getState('playback.activity') === 'playing' &&
+          !isSystemAudioLocallyPaused();
   }
 
   scopePlaybackModeActivity(
@@ -2284,7 +2376,8 @@ export function initPlayerControls(): void {
       syncPlayButtonAuthority();
       syncMainSyncButtonState();
       syncMediaSourceButtonAuthority();
-      let playing = playback.activity === 'playing' && playback.mode !== null;
+      let playing =
+        playback.activity === 'playing' && playback.mode !== null && !isSystemAudioLocallyPaused();
       if (_askedOfHost?.playing === playing) _askedOfHost = null;
       if (playback.mode === 'youtube') {
         // The playback mode transitions to youtube the moment iframe creation
@@ -2310,6 +2403,12 @@ export function initPlayerControls(): void {
     },
     { immediate: true },
   );
+
+  _busScope.on('state:systemAudio.isLocallyPaused', () => {
+    if (!isPlaybackModeSystemAudio()) return;
+    syncPlayButtonAuthority();
+    updatePlayIcon(isPlayingHere());
+  });
 
   // Playback activity can read as playing before the YouTube player plays; this
   // event carries the state of the video itself.
@@ -2380,6 +2479,7 @@ export function initPlayerControls(): void {
     if (!pending && !_proPlaybackTransitionLoading) _proPlaybackRealigning = false;
     refreshFilePlayButtonLoading();
   });
+  _busScope.on('player:ended-advance-changed', refreshFilePlayButtonLoading);
   _busScope.on('state:playback.lifecycle', () => {
     refreshFilePlayButtonLoading();
     syncMainSyncButtonState();
@@ -2413,6 +2513,9 @@ export function initPlayerControls(): void {
       clearProRoomTrackChangeIntent();
     }
   });
+  _busScope.on('network:administrator-rights-ended', () => {
+    closeMediaWindowsWithoutPermission();
+  });
   _busScope.on('pro-system-audio:state-changed', () => {
     syncMediaSourceButtonAuthority();
   });
@@ -2441,6 +2544,7 @@ export function initPlayerControls(): void {
     if (!_mediaSourceCloseQueued) syncSystemAudioSourceButton();
     refreshTrackTitle();
   });
+  _busScope.on('state:playback.failedTrackKeys', syncMainSyncButtonState);
   _busScope.on('state:playlist.currentQueueItemId', () => {
     syncPlayButtonAuthority();
     syncMainSyncButtonState();
@@ -2459,6 +2563,10 @@ export function initPlayerControls(): void {
 
   // Player actions
   _busScope.on('player:toggle-play', (trusted) => {
+    if (isSystemAudioLocallyPaused()) {
+      setSystemAudioLocallyPaused(false);
+      return;
+    }
     // A PRO endpoint that is still preparing shows a spinner the pointer cannot
     // press; keep the keyboard path equally inert until media is ready.
     if (
@@ -2522,6 +2630,7 @@ export function initPlayerControls(): void {
       _closeDemoInlineControls();
     }
   });
+  _busScope.on('state:demo.hostActive', syncDemoButtonAuthority);
   _busScope.on('state:demo.loading', syncDemoTransportControls);
   _busScope.on('state:network.hostConn', syncDemoTransportControls);
 

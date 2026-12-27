@@ -78,7 +78,7 @@ const LOCATION_SINK_BASELINE: Baseline = new Map<string, Allowance>([
     { count: 1, reason: 'home intent, push: the setup-guest Back buttons (owner decision 6)' },
   ],
   [
-    'src/core/navigation.ts :: returnToRoomStart',
+    'src/core/navigation.ts :: returnToRoomStart.navigate',
     { count: 1, reason: 'the /CODE return, after its six-digit check' },
   ],
   [
@@ -136,12 +136,12 @@ const ACTIVATION_SINK_CALL_BASELINE: Baseline = new Map<string, Allowance>([
     },
   ],
   [
-    'src/sw-register.ts :: registerServiceWorker.doRegister.handleWaitingWorker',
+    'src/sw-register.ts :: registerServiceWorker.doRegister.applyWaitingWorker',
     {
-      count: 2,
+      count: 1,
       reason:
-        'Apply and Apply to a replacement (Phase 3 C6-9 put the four sends behind the sink; ' +
-        'C6-10 moved the two quiet promotions into activateWhenQuiet, 4 to 2)',
+        'Apply and Apply to a replacement, which show the reset screen with the send ' +
+        '(2 in handleWaitingWorker to 1 here)',
     },
   ],
   [
@@ -178,6 +178,10 @@ const OWNER_REQUESTER_BASELINE: Baseline = new Map<string, Allowance>([
   [
     'src/network/peer.ts',
     { count: 2, reason: "the lost-session dialog's Restart reload and Go back leave" },
+  ],
+  [
+    'src/pro-room/claim-link-in-open-page.ts',
+    { count: 1, reason: 'a claim link opened in a page that already shows its PRO room' },
   ],
   [
     'src/pro-room/runtime.ts',

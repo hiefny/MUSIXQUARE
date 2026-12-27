@@ -10,6 +10,8 @@ import {
   recordAccountProRoomLink,
   resetAccountAuthCachesForTests,
 } from '../../../cloudflare/account-auth.ts';
+import appWorker from '../../../cloudflare/app-worker.ts';
+import { resetWorkerLogForTests } from '../../../cloudflare/worker-log.ts';
 import { normalizeSchemaSql } from '../../../scripts/sql-schema-normalization.mts';
 
 const ORIGIN = 'https://musixquare.com';
@@ -1150,6 +1152,69 @@ afterEach(() => {
     }
   });
 
+  it('logs counts and the failed step while the minute cron cannot finish a deletion', async () => {
+    vi.useFakeTimers();
+    const now = 1_900_000_000_000;
+    vi.setSystemTime(now);
+    resetWorkerLogForTests();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const db = new SqliteD1();
+    const runMinuteCron = async () => {
+      const pending: Promise<unknown>[] = [];
+      await appWorker.scheduled({ cron: '* * * * *' }, authEnv(db), {
+        waitUntil: (task: Promise<unknown>) => pending.push(task),
+      } as never);
+      await Promise.all(pending);
+    };
+    try {
+      await seedAccount(db, []);
+      db.database
+        .prepare("UPDATE mxqr_accounts SET status = 'disabled', updated_at = created_at")
+        .run();
+      db.database
+        .prepare(`INSERT INTO mxqr_account_deletions (account_id, started_at) VALUES (?, 1)`)
+        .run(ACCOUNT_ID);
+      db.database
+        .prepare(
+          `INSERT INTO mxqr_account_pro_room_generations
+             (account_id, room_code, room_generation, first_linked_at, last_seen_at)
+           VALUES (?, '000123', 7, 1, 1)`,
+        )
+        .run(ACCOUNT_ID);
+
+      // Without the entitlement store the grants of the account stay as well.
+      await runMinuteCron();
+      expect(warn.mock.calls).toEqual([
+        [
+          '[Account deletion] jobs remain unfinished',
+          { pendingAccounts: 1, overdueAccounts: 0, failedEdges: 0, purgedEdges: 0 },
+        ],
+      ]);
+
+      // The failed job waits ten minutes, so the next minute logs nothing.
+      vi.setSystemTime(now + 60_000);
+      await runMinuteCron();
+      expect(warn).toHaveBeenCalledTimes(1);
+
+      vi.setSystemTime(now + 2 * 24 * 60 * 60 * 1000);
+      await runMinuteCron();
+      expect(warn).toHaveBeenLastCalledWith('[Account deletion] jobs remain unfinished', {
+        pendingAccounts: 1,
+        overdueAccounts: 1,
+        failedEdges: 0,
+        purgedEdges: 0,
+      });
+
+      db.offline = true;
+      await runMinuteCron();
+      expect(warn).toHaveBeenLastCalledWith('[Account deletion] cleanup failed', 'd1_network');
+      expect(JSON.stringify(warn.mock.calls)).not.toContain(ACCOUNT_ID);
+    } finally {
+      db.close();
+      warn.mockRestore();
+    }
+  });
+
   describe('when D1 fails during an account deletion', () => {
     const TOKEN = 'n'.repeat(43);
     const NOW = 1_900_000_000_000;
@@ -1242,6 +1307,28 @@ afterEach(() => {
       vi.setSystemTime(NOW + 10 * 60 * 1000);
       await sweep();
       expect(purge).toHaveBeenCalledTimes(1);
+      expect(stored()).toEqual(DELETED);
+    });
+
+    it('keeps the job of a deleted account while its PRO grants cannot be released', async () => {
+      loseDisableResponse();
+      expect((await deleteAccount()).status).toBe(202);
+      vi.setSystemTime(NOW + 10 * 60 * 1000);
+      const release = vi.fn(async () => false);
+      const attempt = () =>
+        cleanupPendingAccountDeletions(authEnv(db), {
+          purgeProRoomAccountAuthority: purge,
+          orphanAccountProGrants: release,
+        });
+
+      await expect(attempt()).resolves.toMatchObject({ completedAccounts: 0, pendingAccounts: 1 });
+      expect(release).toHaveBeenCalledExactlyOnceWith(ACCOUNT_ID);
+      expect(purge).not.toHaveBeenCalled();
+      expect(stored()).toEqual({ status: 'disabled', sessions: 0, links: 1, jobs: 1 });
+
+      release.mockResolvedValue(true);
+      vi.setSystemTime(NOW + 20 * 60 * 1000);
+      await expect(attempt()).resolves.toMatchObject({ completedAccounts: 1, pendingAccounts: 0 });
       expect(stored()).toEqual(DELETED);
     });
 

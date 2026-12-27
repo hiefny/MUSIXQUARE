@@ -57,13 +57,9 @@ vi.mock('../../audio/engine.ts', () => ({
 
 vi.mock('../../audio/effects.ts', () => ({
   applySettings: vi.fn(async () => {}),
-  setEngineMode: vi.fn(),
 }));
 
 vi.mock('../../ui/player-controls.ts', () => ({
-  fmtTime: vi.fn(
-    (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`,
-  ),
   showPlacementToastForChannel: vi.fn(),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
@@ -90,6 +86,7 @@ vi.mock('../search.ts', () => ({
 // player.ts imports the oEmbed fetcher from the oembed.ts leaf (not search.ts).
 vi.mock('../oembed.ts', () => ({
   fetchOEmbedTitle: vi.fn(async () => 'Test Title'),
+  getCachedOEmbedMetadata: vi.fn(() => null),
 }));
 
 vi.mock('../sync.ts', () => ({
@@ -594,7 +591,10 @@ describe('YouTube load lifecycle', () => {
     expect(getState('youtube.subItemsMap').PL_UNKNOWN).toBeUndefined();
   });
 
-  it('adds a complete playlist to a non-empty idle queue without taking over playback', async () => {
+  it.each([
+    ['nothing plays and no track is selected', true, null],
+    ['a loaded file is selected but was not played yet', false, FILE_QUEUE_ITEM_ID],
+  ] as const)('adds a complete playlist while %s: starts %s', async (_case, starts, selected) => {
     const { initYouTube } = await import('../player.ts');
     const { getYouTubeInputIntent, resolveYouTubePlaylistManifest } = await import('../search.ts');
     const player = createMockYtPlayer(['partial']);
@@ -608,6 +608,7 @@ describe('YouTube load lifecycle', () => {
         playlistId: null,
       },
     ]);
+    setState('playlist.currentQueueItemId', selected);
     const url = 'https://www.youtube.com/watch?v=ibaEntry000&list=PL_IBA';
     const input = document.createElement('div');
     input.id = 'youtube-url-input';
@@ -634,13 +635,16 @@ describe('YouTube load lifecycle', () => {
       ids: ['iba1', 'iba2', 'iba3'],
       manifestComplete: true,
     });
-    expect(getState('playlist.currentQueueItemId')).toBeNull();
-    expect(showToastMock).toHaveBeenCalledWith('youtube.added_to_playlist', {
-      afterWindow: expect.any(Function),
-    });
-    expect(broadcastMock).not.toHaveBeenCalledWith(
-      expect.objectContaining({ type: MSG.YOUTUBE_PLAY }),
-    );
+    const added = getState('playlist.items')[1]!.queueItemId;
+    expect(getState('playlist.currentQueueItemId')).toBe(starts ? added : selected);
+    expect(
+      showToastMock.mock.calls.filter(([text]) => text === 'youtube.added_to_playlist'),
+    ).toEqual(starts ? [] : [['youtube.added_to_playlist', { afterWindow: expect.any(Function) }]]);
+    expect(
+      broadcastMock.mock.calls
+        .map(([message]) => message)
+        .filter((message) => message.type === MSG.YOUTUBE_PLAY),
+    ).toEqual(starts ? [expect.objectContaining({ queueItemId: added, videoId: 'iba1' })] : []);
     expect(player.cuePlaylist).not.toHaveBeenCalled();
   });
 

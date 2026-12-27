@@ -632,7 +632,10 @@ describe('service-worker cache-retirement client handshake', () => {
     await vi.waitFor(() =>
       expect(harness.waitingWorker?.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' }),
     );
-    expectNoNavigation(harness);
+    // Its screen shows at once; the page leaves only for the new controller.
+    expect(owner.isSessionResetPending()).toBe(true);
+    await waitMs(PROMPT_ELECTION_SETTLE_MS);
+    expect(navigations(harness)).toEqual([]);
 
     // The reload waits for the new controller, so the next document is new.
     harness.setController(harness.waitingWorker!, true, 'v494');
@@ -665,6 +668,18 @@ describe('service-worker cache-retirement client handshake', () => {
     harness.emit('controllerchange');
     await vi.waitFor(() => expect(navigations(harness)).toEqual(['reload']));
     expect(sessionStorage.getItem(RECONNECT_TARGET_KEY)).toBeNull();
+  });
+
+  it('asks about a waiting worker when the last update carries a time that has not come yet', async () => {
+    // The clock was ahead at that update and has been set back since.
+    sessionStorage.setItem('sw-updated-at', String(Date.now() + 24 * 60 * 60 * 1000));
+    const harness = installServiceWorkerHarness({ postMessage: vi.fn() }, 'reload', true);
+    await registerWithHarness(harness);
+
+    await vi.waitFor(
+      () => expect(moduleMocks.showDialog).toHaveBeenCalledOnce(),
+      STARTUP_PROMPT_WAIT,
+    );
   });
 
   describe('a waiting worker found within the update-reload cooldown', () => {
@@ -1447,7 +1462,10 @@ describe('service-worker cache-retirement client handshake', () => {
     await vi.waitFor(() =>
       expect(update.waitingWorker.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' }),
     );
-    expectNoNavigation(harness);
+    // Its screen shows at once; the page leaves only for the new controller.
+    expect(owner.isSessionResetPending()).toBe(true);
+    await waitMs(PROMPT_ELECTION_SETTLE_MS);
+    expect(navigations(harness)).toEqual([]);
 
     harness.setController(newController);
     harness.emit('controllerchange');

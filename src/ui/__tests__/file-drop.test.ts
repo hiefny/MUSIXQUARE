@@ -8,9 +8,14 @@ import { resetState, setState } from '../../core/state.ts';
 import type { DataConnection } from '../../types/index.ts';
 import { showDialog } from '../dialog.ts';
 import { __resetGlobalFileDropForTests, initGlobalFileDrop } from '../file-drop.ts';
+import { showToast } from '../toast.ts';
 
 vi.mock('../dialog.ts', () => ({
   showDialog: vi.fn(),
+}));
+
+vi.mock('../toast.ts', () => ({
+  showToast: vi.fn(),
 }));
 
 vi.mock('../../i18n/index.ts', () => ({
@@ -304,6 +309,40 @@ describe('global local-file drop', () => {
     expect(selected).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { name: 'the permission was taken away', leave: false, toasts: 1 },
+    { name: 'the person left the room', leave: true, toasts: 0 },
+  ])('answers OK with $toasts notice when $name meanwhile', async ({ leave, toasts }) => {
+    const context = {
+      kind: 'pro' as const,
+      roomId: '000001',
+      role: 'member' as const,
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+    };
+    setState('room.context', { ...context, capabilities: ['asset.upload'] });
+    let resolveDialog!: (result: { action: string }) => void;
+    mockedShowDialog.mockReturnValue(
+      new Promise((resolve) => {
+        resolveDialog = resolve;
+      }),
+    );
+    const selected = vi.fn();
+    bus.on('app:files-selected', selected);
+
+    dispatchDrag('drop', makeTransfer([new File(['a'], 'one.wav', { type: 'audio/wav' })]));
+    setState('room.context', { ...context, capabilities: [] });
+    if (leave) setState('setup.sessionStarted', false);
+    resolveDialog({ action: 'ok' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(selected).not.toHaveBeenCalled();
+    expect(vi.mocked(showToast).mock.calls).toEqual(
+      Array.from({ length: toasts }, () => ['toast.media_management_required']),
+    );
+  });
+
   it('does not add when an overlay opens while confirmation is pending', async () => {
     let resolveDialog: ((result: { action: string }) => void) | undefined;
     mockedShowDialog.mockReturnValue(
@@ -355,6 +394,27 @@ describe('global local-file drop', () => {
     expect(selected).toHaveBeenCalledWith([video, image]);
   });
 
+  it('asks about a dropped .webm that holds only audio', async () => {
+    // An EBML header, then a segment whose only track is audio.
+    const bytes = new Uint8Array([
+      0x1a, 0x45, 0xdf, 0xa3, 0x80, 0x18, 0x53, 0x80, 0x67, 0x8a, 0x16, 0x54, 0xae, 0x6b, 0x85,
+      0xae, 0x83, 0x83, 0x81, 0x02,
+    ]);
+    mockedShowDialog.mockResolvedValue({ action: 'ok' });
+    const selected = vi.fn();
+    bus.on('app:files-selected', selected);
+
+    dispatchDrag('drop', makeTransfer([new File([bytes], 'track.webm', { type: 'video/webm' })]));
+
+    await vi.waitFor(() => expect(selected).toHaveBeenCalledTimes(1));
+    expect(mockedShowDialog).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'dialog.file_drop.message:1' }),
+    );
+    expect(selected.mock.calls[0]?.[0]).toEqual([
+      expect.objectContaining({ name: 'track.webm', type: 'audio/webm' }),
+    ]);
+  });
+
   it('ignores non-file drags and drops directory entries', () => {
     const textTransfer = makeTransfer([], { types: ['text/plain'] });
     const textEvent = dispatchDrag('drop', textTransfer);
@@ -364,5 +424,51 @@ describe('global local-file drop', () => {
     const folderEvent = dispatchDrag('drop', makeTransfer([folder], { directoryIndexes: [0] }));
     expect(folderEvent.defaultPrevented).toBe(true);
     expect(mockedShowDialog).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a folder alone', [new File([], 'Album')]],
+    [
+      'a folder beside a file that cannot be added',
+      [new File([], 'Album'), new File(['i'], 'a.png', { type: 'image/png' })],
+    ],
+  ])('says how to add the files of %s', async (_label, files) => {
+    const selected = vi.fn();
+    bus.on('app:files-selected', selected);
+
+    dispatchDrag('drop', makeTransfer(files, { directoryIndexes: [0] }));
+
+    await vi.waitFor(() =>
+      expect(showToast).toHaveBeenCalledExactlyOnceWith('toast.folders_not_added'),
+    );
+    expect(mockedShowDialog).not.toHaveBeenCalled();
+    expect(selected).not.toHaveBeenCalled();
+
+    // The next drop is not taken for one that still waits for an answer.
+    mockedShowDialog.mockResolvedValue({ action: 'secondary' });
+    dispatchDrag('drop', makeTransfer([new File(['a'], 'one.mp3', { type: 'audio/mpeg' })]));
+    expect(mockedShowDialog).toHaveBeenCalledOnce();
+  });
+
+  it('names the folder that a mixed drop leaves out', async () => {
+    const audio = new File(['a'], 'one.flac', { type: 'audio/flac' });
+    const image = new File(['i'], 'cover.png', { type: 'image/png' });
+    mockedShowDialog.mockResolvedValue({ action: 'ok' });
+    const selected = vi.fn();
+    bus.on('app:files-selected', selected);
+
+    dispatchDrag(
+      'drop',
+      makeTransfer([new File([], 'Album'), audio, image], { directoryIndexes: [0] }),
+    );
+
+    expect(mockedShowDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message:
+          'dialog.file_drop.message:1\ndialog.file_drop.unsupported_notice:1\ndialog.file_drop.folder_notice',
+      }),
+    );
+    await vi.waitFor(() => expect(selected).toHaveBeenCalledWith([audio]));
+    expect(showToast).not.toHaveBeenCalled();
   });
 });

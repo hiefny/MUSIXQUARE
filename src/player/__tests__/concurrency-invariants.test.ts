@@ -105,11 +105,6 @@ vi.mock('../../audio/engine.ts', () => ({
   getSurroundSplitter: vi.fn(() => null),
 }));
 
-vi.mock('../../audio/system-capture.ts', () => ({
-  isSystemAudioActive: vi.fn(() => false),
-  stopSystemAudioCapture: vi.fn(),
-}));
-
 vi.mock('../../network/peer.ts', () => ({
   broadcast: mocks.broadcast,
   sendToHost: mocks.sendToHost,
@@ -3127,8 +3122,8 @@ describe('pin (g) — owner decision: finalizeGuestFile is immune to loadToken b
 
     // The finalize must complete in full: buffer swap...
     expect(getCurrentAudioBuffer()).toBe(decoded);
-    // ...DECODE_SUCCESS transition...
-    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.READY);
+    // ...DECODE_SUCCESS transition (a start alone would leave DECODING)...
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.PLAYING);
     // ...and pendingPlayTime consumption → playback actually starts.
     expect(getPendingPlayTime()).toBeUndefined();
     await vi.waitFor(() => expect(getState('playback.activity')).toBe('playing'));

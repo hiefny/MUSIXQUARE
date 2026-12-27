@@ -60,8 +60,78 @@ declare const __MXQR_START_FAILURE_COPY__: Readonly<
     });
   }
 
+  // A start is slow while its files still arrive, and hung once none has for
+  // BOOT_STALL_LIMIT_MS. BOOT_LIMIT_MS from the start of the page ends either.
+  const BOOT_STALL_LIMIT_MS = 15_000;
+  const BOOT_LIMIT_MS = 60_000;
+  const RETRY_RELOAD_LIMIT_MS = 5_000;
+
+  function bootWaitLeftMs(): number {
+    try {
+      let lastArrival = 0;
+      for (const entry of performance.getEntriesByType('resource')) {
+        if (!/\.(?:css|js)(?:\?|$)/u.test(entry.name)) continue;
+        lastArrival = Math.max(lastArrival, (entry as PerformanceResourceTiming).responseEnd);
+      }
+      return Math.min(lastArrival + BOOT_STALL_LIMIT_MS, BOOT_LIMIT_MS) - performance.now();
+    } catch {
+      // Without resource timing nothing shows that the start still moves.
+      return 0;
+    }
+  }
+
+  function failOpenHungBoot(): void {
+    const left = bootWaitLeftMs();
+    if (left > 0 && document.documentElement.classList.contains('setup-boot-block')) {
+      setTimeout(failOpenHungBoot, left);
+      return;
+    }
+    failOpenSetupBootGuard();
+  }
+
+  // The asset server gives a 404 for an app file the file's own one-year
+  // lifetime. A page opened while a deploy still spread would keep failing on
+  // the browser's copy of that 404, so load such files again past it.
+  async function reloadStoredMisses(): Promise<void> {
+    const files = document.querySelectorAll('script[src*="/assets/"], link[href*="/assets/"]');
+    await Promise.all(
+      Array.from(files, async (file) => {
+        const url = file.getAttribute('src') || file.getAttribute('href') || '';
+        try {
+          const stored = await fetch(url, { cache: 'only-if-cached', mode: 'same-origin' });
+          if (stored.status === 404) await (await fetch(url, { cache: 'reload' })).arrayBuffer();
+        } catch {
+          // Not in the browser's cache, or the network is gone.
+        }
+      }),
+    );
+  }
+
+  // Retry loads the page again, so it first clears what would fail it again.
+  async function handleRetry(event: Event): Promise<void> {
+    const form = event.target as HTMLFormElement;
+    if (!form.querySelector('#bootstrap-retry')) return;
+    event.preventDefault();
+    await Promise.race([
+      reloadStoredMisses(),
+      new Promise((resolve) => setTimeout(resolve, RETRY_RELOAD_LIMIT_MS)),
+    ]);
+    form.submit();
+  }
+
   function handleEarlyAppModuleError(event: Event): void {
-    const target = event.target as { src?: unknown; tagName?: unknown } | null;
+    const target = event.target as {
+      src?: unknown;
+      href?: unknown;
+      rel?: unknown;
+      tagName?: unknown;
+    } | null;
+    const failedStylesheet =
+      target?.tagName === 'LINK' &&
+      target.rel === 'stylesheet' &&
+      typeof target.href === 'string' &&
+      target.href.includes('/assets/') &&
+      document.documentElement.classList.contains('setup-boot-block');
     const failedEntryScript =
       target?.tagName === 'SCRIPT' &&
       typeof target.src === 'string' &&
@@ -71,6 +141,7 @@ declare const __MXQR_START_FAILURE_COPY__: Readonly<
       typeof filename === 'string' &&
       /\/(?:src\/app\.ts|assets\/main-[^/?]+\.js)(?:\?.*)?$/u.test(filename);
     if (failedEntryScript || failedEntryEvaluation) failOpenSetupBootGuard();
+    if (failedEntryScript || failedStylesheet) reloadStoredMisses().catch(() => undefined);
   }
 
   function reveal(): boolean {
@@ -110,6 +181,9 @@ declare const __MXQR_START_FAILURE_COPY__: Readonly<
   document.addEventListener('visibilitychange', revealOnForeground);
   window.addEventListener('pageshow', reveal);
   window.addEventListener('error', handleEarlyAppModuleError, true);
+  document.addEventListener('submit', (event) => {
+    handleRetry(event).catch(() => undefined);
+  });
 
   requestAnimationFrame(check);
   setTimeout(() => {
@@ -119,5 +193,12 @@ declare const __MXQR_START_FAILURE_COPY__: Readonly<
   // A hung module graph or bootstrap promise cannot report its own failure.
   // After a deliberately generous bound, replace the blank boot guard with a
   // reloadable failure surface. Normal setup removes the guard long before it.
-  setTimeout(failOpenSetupBootGuard, 15_000);
+  setTimeout(failOpenHungBoot, BOOT_STALL_LIMIT_MS);
+  // style.css reveals the same surface, and the boot splash leaves 5 s later,
+  // on a delay of their own that cannot see the files arrive: 15 s for a page
+  // without this script, this script's own last limit here.
+  document.documentElement.style.setProperty(
+    '--setup-boot-failure-delay',
+    `${BOOT_LIMIT_MS / 1000}s`,
+  );
 })();

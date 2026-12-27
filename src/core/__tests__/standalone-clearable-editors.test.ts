@@ -74,6 +74,7 @@ describe('standalone clearable text editors', () => {
       expect(button).toBeInstanceOf(dom.window.HTMLButtonElement);
       expect(button?.getAttribute('aria-controls')).toBe(id);
       expect(button?.getAttribute('aria-label')).toBe('입력 내용 지우기');
+      expect(button?.hasAttribute('title')).toBe(false);
       expect((button as HTMLElement | null)?.style.width).toBe('44px');
       expect((button as HTMLElement | null)?.style.height).toBe('44px');
     }
@@ -115,6 +116,7 @@ describe('standalone clearable text editors', () => {
     document.documentElement.lang = 'en';
     await vi.waitFor(() => {
       expect(dynamic.nextElementSibling?.getAttribute('aria-label')).toBe('Clear input');
+      expect(dynamic.nextElementSibling?.hasAttribute('title')).toBe(false);
     });
   });
 

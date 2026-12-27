@@ -163,14 +163,14 @@ describe('navigation-sink guard (C6-14)', { timeout: 60_000 }, () => {
   });
 
   it('counts the calls of the update machine sink per function (C6-9, C6-10)', () => {
-    expect(analyzeNavigationSinks(realInput()).counts['SKIP_WAITING sink call']).toBe(4);
+    expect(analyzeNavigationSinks(realInput()).counts['SKIP_WAITING sink call']).toBe(3);
     const findings = findingsOf(
       withSources((sources) => {
         replaceIn(
           sources,
           'src/sw-register.ts',
-          '          }\n\n          activateWaitingWorker(worker);\n          return;\n        }\n',
-          '          }\n\n          activateWaitingWorker(worker);\n          activateWaitingWorker(worker);\n          return;\n        }\n',
+          '      markActivationRequested();\n      activateWaitingWorker(worker);\n',
+          '      markActivationRequested();\n      activateWaitingWorker(worker);\n      activateWaitingWorker(worker);\n',
         );
         replaceIn(
           sources,
@@ -181,7 +181,7 @@ describe('navigation-sink guard (C6-14)', { timeout: 60_000 }, () => {
       }),
     );
     expect(findings).toMatch(
-      /RATCHET REGRESSION SKIP_WAITING sink call: src\/sw-register\.ts :: registerServiceWorker\.doRegister\.handleWaitingWorker has 3, baseline 2/u,
+      /RATCHET REGRESSION SKIP_WAITING sink call: src\/sw-register\.ts :: registerServiceWorker\.doRegister\.applyWaitingWorker has 2, baseline 1/u,
     );
     expect(findings).toContain(
       'UNSANCTIONED SKIP_WAITING sink call: src/sw-register.ts :: promoteNow has 1',

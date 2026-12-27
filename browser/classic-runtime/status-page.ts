@@ -6,12 +6,13 @@
  *
  * The server decides every state. This page only ages an answer toward
  * "not checked" while it stays open. Age is measured on one estimate of
- * server time that never runs backwards: the newest payload's generatedAt
- * plus the larger of monotonic and wall-clock time since it arrived, so a
- * wrong or sleeping device clock can only make rows turn gray sooner, never
- * green. The threshold comes from the payload itself. Times read as "3
- * minutes ago" on that same estimate; each one's title holds the exact time
- * in the viewer's time zone.
+ * server time: the newest payload's generatedAt plus the larger of monotonic
+ * and wall-clock time since it arrived, so a wrong or sleeping device clock
+ * can only make rows turn gray sooner, never green. Each newer payload starts
+ * the estimate again, which drops what a device clock set ahead had added.
+ * The threshold comes from the payload itself. Times read as "3 minutes ago"
+ * on that same estimate; each one's title holds the exact time in the
+ * viewer's time zone.
  */
 
 (function installStatusPage() {
@@ -117,7 +118,7 @@
   let anchorWallMs = 0;
   let refreshTimer = 0;
 
-  /** The current server time, estimated without ever running backwards. */
+  /** The current server time: the newest payload's own plus the time since it arrived. */
   function serverNow(): number {
     const elapsed = Math.max(performance.now() - anchorMonotonicMs, Date.now() - anchorWallMs, 0);
     return anchorServerMs + elapsed;
@@ -237,9 +238,8 @@
   /** Keeps the newest snapshot; an equal or older one only keeps the clock going. */
   function accept(payload: StatusPayload): void {
     if (shown && payload.generatedMs <= shown.generatedMs) return;
-    const estimate = shown ? serverNow() : payload.generatedMs;
     shown = payload;
-    anchorServerMs = Math.max(estimate, payload.generatedMs);
+    anchorServerMs = payload.generatedMs;
     anchorMonotonicMs = performance.now();
     anchorWallMs = Date.now();
   }

@@ -6,13 +6,16 @@
  *   npx tsx scripts/status-browser-monitor.ts
  *
  * The Status monitor workflow (.github/workflows/status-monitor.yml) runs it
- * every 15 minutes in the Playwright container. Its only credential is a
- * GitHub Actions OIDC token:
+ * every 15 minutes in the Playwright container. For production its only
+ * credential is a GitHub Actions OIDC token; the job's GITHUB_TOKEN only reads
+ * this workflow's own earlier runs:
  *
- * 1. GET /api/status. Unless it answers schema 1 (production before this
- *    train, or after a rollback), the run ends successfully with no browser.
- *    Beside it, the run reads the App build production serves from its
- *    /service-worker.js.
+ * 1. GET /api/status. No answer or a server error is looked at again after
+ *    STATUS_MONITOR_SECOND_LOOK_DELAY_MS; if it stays, production is down, and
+ *    the first run that finds it so fails (outageAlreadyReported). Any other
+ *    answer without schema 1 (production before this train, or after a
+ *    rollback) ends the run successfully with no browser. Beside it, the run
+ *    reads the App build production serves from its /service-worker.js.
  * 2. It mints the report and claim tokens, each masked in the log. A job
  *    without OIDC, or a token service that refuses it with a 4xx, fails the
  *    run; one that gives no token for now (a 429, a 5xx or no answer) ends the
@@ -44,6 +47,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -85,8 +89,9 @@ import {
   describeDelivered,
   monitorFailure,
   monitorSkipped,
+  outageAlreadyReported,
   postStatusReport,
-  readStatusPreflight,
+  readSettledStatusPreflight,
   requestStatusClaim,
   resultForServedBuild,
   routeMonitorRequest,
@@ -146,6 +151,10 @@ function nodeDeps(): StatusMonitorDeps {
     },
     now: () => Date.now(),
     sleep: (milliseconds) => new Promise((done) => setTimeout(done, milliseconds)),
+    setOutput: (name, value) => {
+      const path = process.env.GITHUB_OUTPUT;
+      if (path) appendFileSync(path, `${name}=${value}\n`);
+    },
   };
 }
 
@@ -564,7 +573,18 @@ export async function runStatusBrowserMonitor(
   deps: StatusMonitorDeps = nodeDeps(),
 ): Promise<0 | 1> {
   const startedAtMs = deps.now();
-  const { preflight, answer, servedAppBuild } = await readStatusPreflight(deps);
+  const { preflight, answer, servedAppBuild } = await readSettledStatusPreflight(deps);
+  if (preflight === 'unreachable') {
+    // The workflow's next step runs on this output and marks the run for the next one.
+    deps.setOutput('outage', 'true');
+    const run: StatusMonitorRun = {
+      preflight,
+      answer,
+      reported: await outageAlreadyReported(deps),
+    };
+    for (const { kind, message } of statusMonitorEndAnnotations(run)) annotate(deps, kind, message);
+    return statusMonitorExitCode(run);
+  }
   if (preflight === 'not-deployed') {
     annotate(
       deps,

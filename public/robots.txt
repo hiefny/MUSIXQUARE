@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://musixquare.com/sitemap.xml
+Sitemap: https://musixquare.com/blog/sitemap.xml

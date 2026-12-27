@@ -1,15 +1,16 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from 'vitest';
 import { resetState, getState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
+import { configureSystemAudioCaptureActivityProbe } from '../../audio/system-audio-policy.ts';
 import { log } from '../../core/log.ts';
 import * as audioContext from '../../audio/context.ts';
 import * as audioEngine from '../../audio/engine.ts';
-import { configureSystemAudioCaptureActivityProbe } from '../../audio/system-audio-policy.ts';
 import { MSG, PLAYBACK_STATE, REMOTE_SHARE_MAX_BYTES } from '../../core/constants.ts';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
+import { HOST_SILENCE_MS } from '../../network/host-presence.ts';
 import { handleData } from '../../network/protocol.ts';
 import { playQueueItem } from '../queue-selection.ts';
 import {
@@ -26,8 +27,12 @@ import {
   markYtPlayerReady,
   setYouTubePlayer,
   type YouTubePlayerInstance,
+  updateSubItemIds,
+  updateSubItemTitlesBulk,
 } from '../../youtube/_state.ts';
 import {
+  claimPlaybackOwner,
+  createSystemAudioTrackMeta,
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
   setPlaybackIdle,
@@ -46,10 +51,11 @@ import {
   getShuffleNextPlayableQueueItemId,
   getShuffleStartQueueItemId,
   advanceToShuffleNextQueueItemId,
-  advanceToShufflePreviousQueueItemId,
+  getPreviousQueueItemId,
   clearPreloadState,
   initPlaylist,
   playNextTrack,
+  switchPlaylist,
   playPrevTrack,
   playTrack,
   reconcileShuffleOrderForCurrentPlaylist,
@@ -58,11 +64,14 @@ import { broadcastFileDebounced } from '../../storage/transfer.ts';
 import {
   getCurrentAudioBuffer,
   getCurrentLoadEpoch,
+  isCurrentLoadEpoch,
+  isLatestLoadChoice,
   newLoadEpoch,
   markTrackFailed,
   setCurrentAudioBuffer,
 } from '../_state.ts';
 import { initDecodeHandlers } from '../decode.ts';
+import { markFailedAndAdvance } from '../device-track-failure.ts';
 import * as remoteShare from '../../share/remote-share.ts';
 import { shareRemoteFileIfNeeded } from '../../share/remote-share.ts';
 import { cancelPreloadTransfer, schedulePreload } from '../../storage/preload.ts';
@@ -77,6 +86,8 @@ import type {
 import { findQueueItemIndex, selectQueueItemById } from '../queue-model.ts';
 import { t } from '../../i18n/index.ts';
 import * as transport from '../transport.ts';
+import { endPreviousWalk, setPreviousWalk } from '../previous-walk.ts';
+import * as standardPlaylist from '../../youtube/standard-playlist.ts';
 import { transition } from '../lifecycle.ts';
 import { initPlayback } from '../playback.ts';
 import { hasQueueAuthority } from '../../network/queue-authority.ts';
@@ -506,6 +517,52 @@ describe('PRO unavailable occurrence preparation', () => {
     ).resolves.toMatchObject({ status: 'failed', reason: 'device-unavailable' });
     expect(decodeMocks.loadAndBroadcastFile).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['file', 'before'],
+    ['file', 'while'],
+    ['youtube', 'before'],
+    ['youtube', 'while'],
+  ] as const)(
+    'leaves a share that replaced %s media %s a paused commit waits',
+    async (kind, moment) => {
+      vi.useFakeTimers();
+      enterProRoom([]);
+      const file = new File(['replaced'], 'replaced.mp3', { type: 'audio/mpeg' });
+      const replaced =
+        kind === 'file' ? fileItem(file.name, file) : youtubeItem('replaced', 'dQw4w9WgXcQ');
+      setState('playlist.items', [replaced]);
+      setState('playlist.currentQueueItemId', replaced.queueItemId);
+      if (kind === 'file') {
+        setState('files.current', residentFor(replaced, file));
+        setCurrentAudioBuffer({ duration: 60 } as AudioBuffer);
+        setPlaybackFilePlaying();
+      } else {
+        setPlaybackYouTubePlaying();
+      }
+      initPlaylist();
+      const share = createSystemAudioTrackMeta('sharing');
+      const startShare = () => claimPlaybackOwner('system-audio', { currentTrackMeta: share });
+
+      if (moment === 'before') startShare();
+      const pending = commitProPlaybackAuthority({
+        authority: authority(1, null),
+        committedPlaybackRevision: 1,
+        queueItemId: replaced.queueItemId,
+        state: 'paused',
+        positionSeconds: 25,
+        scheduleDelayMs: 100,
+        timingMode: 'scheduled-control',
+      });
+      await vi.advanceTimersByTimeAsync(50);
+      if (moment === 'while') startShare();
+      await vi.advanceTimersByTimeAsync(50);
+
+      await expect(pending).resolves.toMatchObject({ status: 'applied' });
+      expect(getState('playback.mode')).toBe('system-audio');
+      expect(getState('player.currentTrackMeta')).toBe(share);
+    },
+  );
 });
 
 describe('coordinator-free PRO playback routing', () => {
@@ -934,6 +991,86 @@ describe('server preparation native decode lifetime', () => {
     },
   );
 
+  it.each([
+    { gone: true, readableCopy: true, status: 'ready', resolved: 1 },
+    { gone: true, readableCopy: false, status: 'failed', resolved: 1 },
+    { gone: false, readableCopy: true, status: 'failed', resolved: 0 },
+  ])(
+    'loads the room copy once when the uploaded file is gone ($gone, $readableCopy)',
+    async ({ gone, readableCopy, status, resolved }) => {
+      const actualDecode = await vi.importActual<typeof import('../decode.ts')>('../decode.ts');
+      decodeMocks.loadAndBroadcastFile.mockImplementation(actualDecode.loadAndBroadcastFile);
+      vi.spyOn(audioEngine, 'initAudio').mockResolvedValue();
+      const buffer = { duration: 120 } as AudioBuffer;
+      const decodeAudioData = vi.fn();
+      if (readableCopy && gone) decodeAudioData.mockResolvedValue(buffer);
+      else decodeAudioData.mockRejectedValue(new Error('Unsupported codec'));
+      vi.spyOn(audioContext, 'getAudioContext').mockReturnValue({
+        state: 'running',
+        currentTime: 100,
+        sampleRate: 48_000,
+        decodeAudioData,
+      } as unknown as AudioContext);
+      const original = new File(['a'], 'uploaded.mp3', { type: 'audio/mpeg' });
+      if (gone) {
+        vi.spyOn(original, 'arrayBuffer').mockRejectedValue(
+          new DOMException('A requested file could not be found', 'NotFoundError'),
+        );
+      }
+      const item = fileItem('uploaded.mp3', original);
+      const setRowFile = (file: File | undefined): void =>
+        setState(
+          'playlist.items',
+          getState('playlist.items').map(({ file: _old, ...row }) => ({
+            ...row,
+            ...(file ? { file } : {}),
+          })),
+        );
+      setCurrentAudioBuffer(null);
+      setState('playlist.items', [item]);
+      enterProRoom(['playback.control']);
+      const resolveFile = vi.fn(async () => {
+        const copy = new File(['a'], 'uploaded.mp3', { type: 'audio/mpeg' });
+        setRowFile(copy);
+        return copy;
+      });
+      registerProRoomMediaHooks(
+        proMediaHooks({
+          resolveFile,
+          handlesPersistentFile: () => true,
+          releaseUnreadableFile: async (_queueItemId, file) => {
+            if (file !== original || !gone) return false;
+            setRowFile(undefined);
+            return true;
+          },
+        }),
+      );
+      initPlaylist();
+      const authority = createProPlaybackAuthorityToken({
+        roomId: '000001',
+        roomEpoch: 1,
+        basePlaybackRevision: 1,
+        transitionId: 'uploaded-file-gone',
+      });
+      await expect(
+        prepareProPlaybackAuthority({
+          authority,
+          queueItemId: item.queueItemId,
+          positionSeconds: 5,
+        }),
+      ).resolves.toMatchObject({ status, queueItemId: item.queueItemId });
+      expect(resolveFile).toHaveBeenCalledTimes(resolved);
+      expect(getState('playback.failedTrackKeys').has(`queue:${item.queueItemId}`)).toBe(
+        status === 'failed',
+      );
+      if (status === 'ready') {
+        expect(getCurrentAudioBuffer()).toBe(buffer);
+        expect(getState('playback.activity')).toBe('paused');
+        expect(getState('player.pausedAt')).toBe(5);
+      }
+    },
+  );
+
   it.each(['resolve', 'reject'] as const)(
     'keeps the successor Standard decode recovery when the cancelled PRO decoder later %s',
     async (settlement) => {
@@ -996,6 +1133,7 @@ describe('server preparation native decode lifetime', () => {
       expect(decodeAudioData).toHaveBeenCalledTimes(2);
       const recovery = getManagedTimer('decode-fail-advance');
       expect(recovery).toBeTruthy();
+      const failedLoadEpoch = getCurrentLoadEpoch();
 
       if (settlement === 'resolve') resolveOld({ duration: 120 } as AudioBuffer);
       else rejectOld(new Error('Old native decode failed'));
@@ -1004,8 +1142,305 @@ describe('server preparation native decode lifetime', () => {
       await vi.advanceTimersByTimeAsync(601);
       expect(getState('playlist.currentQueueItemId')).toBe(successor.queueItemId);
       expect(decodeAudioData).toHaveBeenCalledTimes(3);
+      expect(isCurrentLoadEpoch(failedLoadEpoch)).toBe(false);
+      expect(isLatestLoadChoice(failedLoadEpoch)).toBe(true);
     },
   );
+});
+
+async function loadBrokenFile(brokenIsLast = false): Promise<{
+  broken: PlaylistItem;
+  next: PlaylistItem;
+  settleDecode: () => Promise<void>;
+}> {
+  vi.useFakeTimers();
+  const actualDecode = await vi.importActual<typeof import('../decode.ts')>('../decode.ts');
+  decodeMocks.loadAndBroadcastFile.mockImplementationOnce(actualDecode.loadAndBroadcastFile);
+  decodeMocks.loadAndBroadcastFile.mockResolvedValue(true);
+  vi.spyOn(audioEngine, 'initAudio').mockResolvedValue();
+  let rejectDecode!: (error: Error) => void;
+  vi.spyOn(audioContext, 'getAudioContext').mockReturnValue({
+    state: 'running',
+    currentTime: 100,
+    sampleRate: 48_000,
+    decodeAudioData: () =>
+      new Promise((_resolve, reject) => {
+        rejectDecode = reject;
+      }),
+  } as unknown as AudioContext);
+  const broken = fileItem('broken.mp3', new File(['a'], 'broken.mp3', { type: 'audio/mpeg' }));
+  const next = fileItem('next.mp3', new File(['b'], 'next.mp3', { type: 'audio/mpeg' }));
+  setCurrentAudioBuffer(null);
+  setState('network.appRole', 'host');
+  setState('setup.sessionStarted', true);
+  setState('player.isFirstTrackLoad', false);
+  setState('playlist.items', brokenIsLast ? [next, broken] : [broken, next]);
+  setPlaybackFilePlaying();
+  const loading = playTrack(broken.queueItemId);
+  await vi.advanceTimersByTimeAsync(0);
+  return {
+    broken,
+    next,
+    settleDecode: async () => {
+      rejectDecode(new Error('Unable to decode audio data'));
+      await loading;
+      expect(getManagedTimer('decode-fail-advance')).toBeTruthy();
+    },
+  };
+}
+
+describe('advance after a file that cannot be decoded', () => {
+  it.each(['none', 'pause while decoding', 'pause before the advance', 'seek', 'stop'] as const)(
+    'starts the next track unless it was paused in between (%s)',
+    async (press) => {
+      const start = vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+      const { broken, next, settleDecode } = await loadBrokenFile();
+      if (press === 'pause while decoding') transport.pause();
+      await settleDecode();
+      if (press === 'pause before the advance') transport.pause();
+      if (press === 'seek') transport.seekTo(12);
+      if (press === 'stop') transport.stopPlayback();
+      await vi.advanceTimersByTimeAsync(601);
+
+      expect(getState('playlist.currentQueueItemId')).toBe(
+        press === 'stop' ? broken.queueItemId : next.queueItemId,
+      );
+      expect(decodeMocks.loadAndBroadcastFile).toHaveBeenCalledTimes(press === 'stop' ? 1 : 2);
+      expect(start).toHaveBeenCalledTimes(press === 'none' || press === 'seek' ? 1 : 0);
+    },
+  );
+});
+
+describe('next track after a file that breaks', () => {
+  it.each([false, true])(
+    'plays the YouTube track that follows although a later file is prepared (shuffle=%s)',
+    async (shuffle) => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.99);
+      const { broken, next, settleDecode } = await loadBrokenFile();
+      const video = youtubeItem('Between', 'VIDEO_BETWEEN');
+      setState('playlist.items', [broken, video, next]);
+      bus.clear('youtube:load');
+      setShuffle(shuffle, false);
+      setState('preload.nextQueueItemId', next.queueItemId);
+
+      await settleDecode();
+      await vi.advanceTimersByTimeAsync(601);
+
+      expect(getState('playlist.currentQueueItemId')).toBe(video.queueItemId);
+    },
+  );
+});
+
+describe('a file that breaks after Previous led to it', () => {
+  /** Rows A, the broken file and C, with C playing when Previous is pressed. */
+  async function goBackToBrokenFile(before: PlaylistItem[], afterPress?: () => void) {
+    const { broken, next, settleDecode } = await loadBrokenFile();
+    const send = vi.fn();
+    const conn = { peer: 'guest-1', open: true, send } as unknown as DataConnection;
+    setState('network.connectedPeers', [{ ...makeConnectedPeer('guest-1', false), conn }]);
+    setState('playlist.items', [...before, broken, next]);
+    bus.clear('youtube:load');
+    // The load that the helper began belongs to a walk that starts at C.
+    setPreviousWalk(broken.queueItemId, { queueItemId: next.queueItemId });
+    afterPress?.();
+    const pressed = getCurrentLoadEpoch();
+    await settleDecode();
+    await vi.advanceTimersByTimeAsync(601);
+    // Nobody chose the row the queue went to, so a share being set up goes on.
+    expect(isCurrentLoadEpoch(pressed)).toBe(false);
+    expect(isLatestLoadChoice(pressed)).toBe(true);
+    const skipLines = send.mock.calls.filter(
+      ([message]) => message.i18nKey === 'chat.decode_skip_system_message',
+    );
+    return { next, skipLines };
+  }
+
+  it('plays the track before it and says nothing about a next one', async () => {
+    const video = youtubeItem('Before', 'VIDEO_BEFORE');
+    const { skipLines } = await goBackToBrokenFile([video]);
+    expect(getState('playlist.currentQueueItemId')).toBe(video.queueItemId);
+    expect(skipLines).toHaveLength(0);
+  });
+
+  it('passes a file that is known to be broken as well', async () => {
+    const video = youtubeItem('Before', 'VIDEO_BEFORE');
+    const known = fileItem('known.mp3', new File(['x'], 'known.mp3', { type: 'audio/mpeg' }));
+    markTrackFailed(`queue:${known.queueItemId}`);
+    await goBackToBrokenFile([video, known]);
+    expect(getState('playlist.currentQueueItemId')).toBe(video.queueItemId);
+  });
+
+  it('returns to the track where Previous was pressed when nothing before it plays', async () => {
+    const { next, skipLines } = await goBackToBrokenFile([]);
+    expect(getState('playlist.currentQueueItemId')).toBe(next.queueItemId);
+    expect(skipLines).toHaveLength(0);
+  });
+
+  it('goes on forwards when the file had played already', async () => {
+    const video = youtubeItem('Before', 'VIDEO_BEFORE');
+    const { next, skipLines } = await goBackToBrokenFile([video], endPreviousWalk);
+    expect(getState('playlist.currentQueueItemId')).toBe(next.queueItemId);
+    expect(skipLines).toHaveLength(1);
+  });
+});
+
+describe('a file that is known not to play', () => {
+  function setupQueue(shuffle: boolean, repeatMode: 0 | 1, failed: number[], current = 0) {
+    setState('network.appRole', 'host');
+    setState('player.isFirstTrackLoad', false);
+    decodeMocks.loadAndBroadcastFile.mockResolvedValue(true);
+    vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+    const items = ['a.mp3', 'b.mp3', 'c.mp3'].map((name) => fileItem(name, new File(['a'], name)));
+    setState('playlist.items', items);
+    selectIndex(current);
+    // A shuffled order that equals the list, so both orders expect the same row.
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    setRepeatMode(repeatMode, false);
+    if (shuffle) {
+      setState('playlist.isShuffle', true);
+      applyPlaylistQueueModeState({
+        repeatMode,
+        shuffleEnabled: true,
+        shuffleOrder: items.map((item) => item.queueItemId),
+      });
+    }
+    for (const index of failed) markTrackFailed(`queue:${items[index]!.queueItemId}`);
+    return items;
+  }
+
+  describe.each([false, true])('with shuffle=%s', (shuffle) => {
+    it.each([
+      { label: 'the row after it follows', repeatMode: 0, failed: [1], current: 0, next: 2 },
+      {
+        label: 'repeat-all passes it at the wrap',
+        repeatMode: 1,
+        failed: [0],
+        current: 2,
+        next: 1,
+      },
+      {
+        label: 'the only playable row repeats',
+        repeatMode: 1,
+        failed: [1, 2],
+        current: 0,
+        next: 0,
+      },
+      { label: 'nothing playable follows', repeatMode: 0, failed: [1, 2], current: 0, next: null },
+      { label: 'every row is tried again', repeatMode: 0, failed: [0, 1, 2], current: 0, next: 1 },
+    ] as const)('Next: $label', ({ repeatMode, failed, current, next }) => {
+      const items = setupQueue(shuffle, repeatMode, [...failed], current);
+      playNextTrack();
+      expect(getState('playlist.currentQueueItemId')).toBe(
+        next === null ? null : items[next]!.queueItemId,
+      );
+      if (next === null) expect(decodeMocks.loadAndBroadcastFile).not.toHaveBeenCalled();
+    });
+  });
+
+  it('is passed over once, with one line in the chat, for as many rounds as repeat-all plays', async () => {
+    const send = vi.fn();
+    const conn = { peer: 'guest-1', open: true, send } as unknown as DataConnection;
+    const { broken, next, settleDecode } = await loadBrokenFile();
+    vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+    setState('network.connectedPeers', [{ ...makeConnectedPeer('guest-1', false), conn }]);
+    setRepeatMode(1, false);
+    initPlaylist();
+    await settleDecode();
+    await vi.advanceTimersByTimeAsync(601);
+    for (let round = 0; round < 3; round++) {
+      bus.emit('player:ended');
+      await vi.advanceTimersByTimeAsync(501);
+      expect(getState('playlist.currentQueueItemId')).toBe(next.queueItemId);
+    }
+    const loaded = decodeMocks.loadAndBroadcastFile.mock.calls.map(
+      ([, queueItemId]) => queueItemId,
+    );
+    expect(loaded.filter((queueItemId) => queueItemId === broken.queueItemId)).toHaveLength(1);
+    expect(
+      send.mock.calls.filter(([message]) => message.i18nKey === 'chat.decode_skip_system_message'),
+    ).toHaveLength(1);
+  });
+
+  it('is still tried when it is chosen by hand', async () => {
+    const [, broken] = setupQueue(false, 0, [1]);
+    await playTrack(broken!.queueItemId);
+    expect(decodeMocks.loadAndBroadcastFile.mock.calls.at(-1)?.[1]).toBe(broken!.queueItemId);
+  });
+});
+
+describe('what a file that cannot be decoded says', () => {
+  it.each([false, true])(
+    'names the skip only when a track follows, and never the end of the playlist (last=%s)',
+    async (brokenIsLast) => {
+      vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+      const send = vi.fn();
+      const conn = { peer: 'guest-1', open: true, send } as unknown as DataConnection;
+      const toast = mountToastMessage();
+      const { broken, next, settleDecode } = await loadBrokenFile(brokenIsLast);
+      setState('network.connectedPeers', [{ ...makeConnectedPeer('guest-1', false), conn }]);
+      send.mockClear();
+      const sent = () => send.mock.calls.map(([message]) => message as Record<string, unknown>);
+      const skipLines = () =>
+        sent().filter((message) => message.i18nKey === 'chat.decode_skip_system_message');
+      await settleDecode();
+      expect(toast.innerText).toBe(t('error.track_unplayable'));
+      expect(skipLines()).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(601);
+
+      expect(toast.innerText).toBe(t('error.track_unplayable'));
+      expect(getState('playback.failedTrackKeys')).toEqual(
+        new Set([`queue:${broken.queueItemId}`]),
+      );
+      if (brokenIsLast) {
+        expect(skipLines()).toHaveLength(0);
+        expect(getState('playlist.currentQueueItemId')).toBeNull();
+        expect(getState('playback.activity')).toBe('idle');
+        expect(sent().at(-1)).toMatchObject({ type: MSG.PAUSE, endOfPlaylist: true });
+        expect(decodeMocks.loadAndBroadcastFile).toHaveBeenCalledOnce();
+      } else {
+        expect(skipLines()).toHaveLength(1);
+        expect(getState('playlist.currentQueueItemId')).toBe(next.queueItemId);
+      }
+    },
+  );
+});
+
+describe('track chosen while the output of the host is held', () => {
+  it('keeps the chosen track and asks for the output instead of skipping it', async () => {
+    vi.useFakeTimers();
+    const actualDecode = await vi.importActual<typeof import('../decode.ts')>('../decode.ts');
+    decodeMocks.loadAndBroadcastFile.mockImplementation(actualDecode.loadAndBroadcastFile);
+    const buffer = { duration: 120 } as AudioBuffer;
+    vi.spyOn(audioContext, 'getAudioContext').mockReturnValue({
+      state: 'suspended',
+      currentTime: 100,
+      sampleRate: 48_000,
+      decodeAudioData: vi.fn().mockResolvedValue(buffer),
+    } as unknown as AudioContext);
+    vi.spyOn(audioContext, 'ensureRunning').mockRejectedValue(
+      new Error('AudioContext did not enter running state (state: suspended)'),
+    );
+    vi.spyOn(audioEngine, 'initAudio').mockResolvedValue();
+    const recoveryNeeded = vi.fn();
+    bus.on('audio:output-recovery-needed', recoveryNeeded);
+    const chosen = fileItem('chosen.mp3', new File(['a'], 'chosen.mp3', { type: 'audio/mpeg' }));
+    const next = fileItem('next.mp3', new File(['b'], 'next.mp3', { type: 'audio/mpeg' }));
+    setCurrentAudioBuffer(null);
+    setState('network.appRole', 'host');
+    setState('setup.sessionStarted', true);
+    setState('player.isFirstTrackLoad', false);
+    setState('playlist.items', [chosen, next]);
+
+    await playTrack(chosen.queueItemId);
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(recoveryNeeded).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ source: 'play', queueItemId: chosen.queueItemId }),
+    );
+    expect(getState('playlist.currentQueueItemId')).toBe(chosen.queueItemId);
+    expect(getCurrentAudioBuffer()).toBe(buffer);
+    expect(getState('playback.failedTrackKeys').size).toBe(0);
+  });
 });
 
 describe('setRepeatMode', () => {
@@ -1116,8 +1551,11 @@ describe('playlist navigation context', () => {
     ]);
   });
 
-  it('stops and says so when nothing in a repeating queue plays', () => {
+  it('stops and says so here and on guests when nothing in a repeating queue plays', () => {
     const first = youtubeItem('First video', 'FIRST_VIDEO_01');
+    const send = vi.fn();
+    const conn = { peer: 'guest-1', open: true, send } as unknown as DataConnection;
+    setState('network.connectedPeers', [{ ...makeConnectedPeer('guest-1', false), conn }]);
     setState('network.appRole', 'host');
     setState('playlist.items', [first]);
     setState('playlist.currentQueueItemId', first.queueItemId);
@@ -1129,6 +1567,9 @@ describe('playlist navigation context', () => {
 
     expect(getState('playlist.currentQueueItemId')).toBeNull();
     expect(toastMessage.innerText).toBe(t('error.all_tracks_failed'));
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ type: MSG.PAUSE, endOfPlaylist: true, nothingPlayable: true }),
+    );
   });
 
   it('replays one natural next intent exactly once after the Standard-host edit settles', async () => {
@@ -1335,6 +1776,30 @@ describe('the prepared next file when a YouTube track is selected', () => {
       MSG.PRELOAD_END,
     ]);
   });
+
+  it.each(['Next is pressed on it', 'no device can play it'] as const)(
+    'is taken back from a guest that still receives it when %s and nothing follows',
+    async (end) => {
+      const conn = directGuest(10 * 1024 * 1024);
+      const last = file('last.mp3');
+      await hostPlaying([youtubeItem('One', 'VIDEO_000001'), last]);
+      decodeMocks.loadPreloadedTrack.mockResolvedValueOnce(false);
+      await playTrack(last.queueItemId);
+      expect(decodeMocks.loadPreloadedTrack).toHaveBeenCalled();
+      expect(frames(conn).map(({ type }) => type)).toEqual([MSG.PRELOAD_START]);
+
+      if (end === 'Next is pressed on it') playNextTrack();
+      else {
+        setState('playlist.items', [last]);
+        markFailedAndAdvance(last.queueItemId, transport.stopAllMedia);
+      }
+      (conn.dataChannel as unknown as { bufferedAmount: number }).bufferedAmount = 0;
+      await vi.advanceTimersByTimeAsync(3_000);
+
+      expect(getState('playlist.currentQueueItemId')).toBeNull();
+      expect(frames(conn).map(({ type }) => type)).toEqual([MSG.PRELOAD_START, MSG.PRELOAD_ABORT]);
+    },
+  );
 
   it('is kept behind a file too, and told again to guests on other networks', async () => {
     const conn = directGuest();
@@ -1555,6 +2020,28 @@ describe('local file admission', () => {
         count: 2,
         title: 'track.unknown',
       }),
+    ]);
+  });
+
+  it('adds an .ogg and an audio-only .webm that the browser labels as video', async () => {
+    setState('network.appRole', 'host');
+    initPlaylist();
+    // An EBML header, then a segment whose only track is audio.
+    const webm = new Uint8Array([
+      0x1a, 0x45, 0xdf, 0xa3, 0x80, 0x18, 0x53, 0x80, 0x67, 0x8a, 0x16, 0x54, 0xae, 0x6b, 0x85,
+      0xae, 0x83, 0x83, 0x81, 0x02,
+    ]);
+
+    bus.emit('app:files-selected', [
+      new File(['a'], 'one.ogg', { type: 'video/ogg' }),
+      new File([webm], 'two.webm', { type: 'video/webm' }),
+      new File(['v'], 'movie.webm', { type: 'video/webm' }),
+    ]);
+
+    await vi.waitFor(() => expect(getState('playlist.items')).toHaveLength(2));
+    expect(getState('playlist.items').map(({ name, file }) => [name, file?.type])).toEqual([
+      ['one.ogg', 'audio/ogg'],
+      ['two.webm', 'audio/webm'],
     ]);
   });
 
@@ -2006,7 +2493,7 @@ describe('shuffle row order helpers', () => {
     setRepeatMode(1, false);
     setShuffle(true, false);
 
-    expect(advanceToShufflePreviousQueueItemId()).toBe(getState('playlist.items')[2]?.queueItemId);
+    expect(getPreviousQueueItemId()).toBe(getState('playlist.items')[2]?.queueItemId);
   });
 
   it('replays the same shuffle order on every repeat-all pass', () => {
@@ -2099,8 +2586,35 @@ describe('shuffle row order helpers', () => {
 
     expect(getShuffleStartQueueItemId()).toBe(front);
     expect(advanceToShuffleNextQueueItemId()).toBe(front);
-    expect(advanceToShufflePreviousQueueItemId()).toBe(front);
+    expect(getPreviousQueueItemId()).toBeNull();
+    setState('network.appRole', 'host');
+    playPrevTrack();
+    expect(getState('playlist.currentQueueItemId')).toBe(front);
   });
+
+  it.each([
+    ['off', 0, false, 0],
+    ['off', 0, true, 1],
+    ['all', 1, false, 2],
+    ['all', 1, true, 2],
+  ] as const)(
+    'goes back from no selection with repeat %s (mode=%s, shuffle=%s)',
+    (_name, repeatMode, shuffle, expected) => {
+      setState('network.appRole', 'host');
+      setState('playlist.items', [
+        youtubeItem('A', 'aaaaaaaaaaa'),
+        youtubeItem('B', 'bbbbbbbbbbb'),
+        youtubeItem('C', 'ccccccccccc'),
+      ]);
+      setRepeatMode(repeatMode, false);
+      selectIndex(1);
+      // Order B, A, C.
+      setShuffle(shuffle, false);
+      selectIndex(-1);
+      playPrevTrack();
+      expect(currentIndex()).toBe(expected);
+    },
+  );
 
   it('restores the exact persisted shuffle permutation and repeat mode', () => {
     const items = getState('playlist.items');
@@ -2218,6 +2732,104 @@ describe('playNext/playPrev mode-branch parity', () => {
     expect(localPrev).toBe(2);
     expect(youtubePrev).toBe(localPrev);
   });
+});
+
+describe('both ends of the list without shuffle', () => {
+  /** Three files that the host can play, with one of them selected at a position. */
+  function threeFiles(selected: number, repeatMode: 0 | 1 | 2, position = 0) {
+    const items = ['a.mp3', 'b.mp3', 'c.mp3'].map((name) =>
+      fileItem(name, new File([name], name, { type: 'audio/mpeg' })),
+    ) as [PlaylistItem, PlaylistItem, PlaylistItem];
+    const send = vi.fn();
+    const conn = { peer: 'guest-1', open: true, send } as unknown as DataConnection;
+    setState('network.appRole', 'host');
+    setState('network.connectedPeers', [{ ...makeConnectedPeer('guest-1', false), conn }]);
+    setState('playlist.items', items);
+    setState('player.isFirstTrackLoad', false);
+    selectIndex(selected);
+    setState('files.current', residentFor(items[selected]!, items[selected]!.file!));
+    setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
+    setPlaybackFilePaused();
+    setState('player.pausedAt', position);
+    setRepeatMode(repeatMode, false);
+    initPlaylist();
+    return { items, send, toast: mountToastMessage() };
+  }
+
+  function expectEndOfPlaylist({ send, toast }: ReturnType<typeof threeFiles>): void {
+    expect(getState('playlist.currentQueueItemId')).toBeNull();
+    expect(getState('files.current')).toBeNull();
+    expect(getCurrentAudioBuffer()).toBeNull();
+    expect(decodeMocks.loadAndBroadcastFile).not.toHaveBeenCalled();
+    expect(send.mock.lastCall?.[0]).toMatchObject({
+      type: MSG.PAUSE,
+      time: 0,
+      queueItemId: null,
+      endOfPlaylist: true,
+    });
+    expect(toast.innerText).toBe(t('toast.playlist_ended'));
+  }
+
+  it('ends for everyone with Next on the last track while repeat is off', () => {
+    const room = threeFiles(2, 0);
+    playNextTrack();
+    expectEndOfPlaylist(room);
+  });
+
+  it('goes on with the first track after the last one with repeat-all', async () => {
+    const { items, send } = threeFiles(2, 1);
+    playNextTrack();
+    expect(getState('playlist.currentQueueItemId')).toBe(items[0].queueItemId);
+    await vi.waitFor(() => expect(decodeMocks.loadAndBroadcastFile).toHaveBeenCalledOnce());
+    expect(decodeMocks.loadAndBroadcastFile.mock.lastCall?.slice(0, 2)).toEqual([
+      items[0].file,
+      items[0].queueItemId,
+    ]);
+    expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ endOfPlaylist: true }));
+  });
+
+  // Only repeat-all starts the list again. This is the way out of a last video
+  // that cannot play.
+  it('ends after a last track that cannot play with repeat-one', () => {
+    const room = threeFiles(2, 2);
+    markTrackFailed(`queue:${room.items[2].queueItemId}`);
+    bus.emit('playlist:next-track', {});
+    expectEndOfPlaylist(room);
+  });
+
+  it.each([
+    [2.9, 0],
+    [3.1, 1],
+  ])('goes back a track with Previous until three seconds have played (%s s)', (at, expected) => {
+    const start = vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+    const { items } = threeFiles(1, 0, at);
+    playPrevTrack();
+    expect(getState('playlist.currentQueueItemId')).toBe(items[expected]!.queueItemId);
+    if (expected === 0) {
+      expect(start).not.toHaveBeenCalled();
+      return;
+    }
+    expect(start).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ time: 0, queueItemId: items[1].queueItemId }),
+    );
+    expect(decodeMocks.loadAndBroadcastFile).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['off', 0, 0],
+    ['all', 1, 2],
+    ['one', 2, 0],
+  ] as const)(
+    'leads from the first track with Previous to the right one with repeat %s',
+    (_name, repeatMode, expected) => {
+      const start = vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+      const { items } = threeFiles(0, repeatMode, 1);
+      playPrevTrack();
+      expect(getState('playlist.currentQueueItemId')).toBe(items[expected].queueItemId);
+      // Nothing comes before the first track, so it starts again.
+      expect(start).toHaveBeenCalledTimes(expected === 0 ? 1 : 0);
+    },
+  );
 });
 
 describe('the notice for the first loaded file', () => {
@@ -2425,6 +3037,285 @@ describe('shuffle inside a YouTube playlist', () => {
     expect(heard[0]).toBe(4);
     expect([...heard].sort()).toEqual([0, 1, 2, 3, 4, 5]);
   });
+
+  it.each([
+    ['a video', false],
+    ['a video', true],
+    ['a file', false],
+    ['a file', true],
+  ])(
+    'goes back from %s to the last video and forward again (shuffle=%s)',
+    async (after, shuffle) => {
+      const file = fileItem('after.mp3', new File(['a'], 'after.mp3', { type: 'audio/mpeg' }));
+      setupList(({ list, single }) => [list, after === 'a file' ? file : single]);
+      vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+      decodeMocks.loadAndBroadcastFile.mockResolvedValue(true);
+      setYouTubePlayer({ getCurrentTime: () => 0 } as YouTubePlayerInstance);
+      setShuffle(shuffle, false);
+      const heard = walkList();
+      const next = getState('playlist.currentQueueItemId');
+      expect(inList()).toBe(false);
+
+      playPrevTrack();
+      expect(inList()).toBe(true);
+      expect(video()).toBe(heard.at(-1));
+      setPlaybackYouTubePlaying();
+      playNextTrack();
+      expect(getState('playlist.currentQueueItemId')).toBe(next);
+
+      // The pass that was left goes on: Previous walks back through all of it.
+      playPrevTrack();
+      setPlaybackYouTubePlaying();
+      setYouTubePlayer({ getCurrentTime: () => 0 } as YouTubePlayerInstance);
+      const back = [video()];
+      while (back.length < heard.length) {
+        playPrevTrack();
+        back.push(video());
+      }
+      expect(back).toEqual([...heard].reverse());
+    },
+  );
+
+  it('reads the whole playlist before it goes back to its last video', async () => {
+    setupList(({ list, single }) => [list, single]);
+    selectQueueItemById(single.queueItemId);
+    setState('youtube.subItemsMap', {
+      PL_SHUFFLE: { ids: videoIds.slice(0, 2), titles: [], manifestComplete: false },
+    });
+    vi.spyOn(standardPlaylist, 'prepareStandardPlaylistSelection').mockImplementation(
+      async (_queueItemId, onReady) => {
+        setState('youtube.subItemsMap', {
+          PL_SHUFFLE: { ids: videoIds, titles: [], manifestComplete: true },
+        });
+        await onReady?.();
+        return true;
+      },
+    );
+    playPrevTrack();
+    expect(inList()).toBe(true);
+    expect(video()).toBe(5);
+  });
+
+  it('starts at the linked video when the row is chosen or reached with Next', async () => {
+    setupList(({ list, single }) => [single, list]);
+    selectQueueItemById(single.queueItemId);
+    playNextTrack();
+    expect(inList()).toBe(true);
+    expect(video()).toBe(2);
+    setState('youtube.currentSubIndex', 5);
+    await playTrack(list.queueItemId);
+    expect(video()).toBe(2);
+  });
+
+  describe('when the video that Previous led to cannot play', () => {
+    const passed = () => {
+      let result: boolean | undefined;
+      bus.emit('playlist:pass-failed-previous', (ok) => {
+        result = ok;
+      });
+      return result;
+    };
+    const current = () => (inList() ? video() : getState('playlist.currentQueueItemId'));
+
+    beforeEach(() => {
+      setupList();
+      setYouTubePlayer({ getCurrentTime: () => 0 } as YouTubePlayerInstance);
+    });
+
+    it('goes on backwards video by video and then returns to the exact start', () => {
+      setState('youtube.currentSubIndex', 3);
+      playPrevTrack();
+      const heard = [video()];
+      while (heard.length < 4) {
+        expect(passed()).toBe(true);
+        heard.push(video());
+      }
+      expect(heard).toEqual([2, 1, 0, 3]);
+      // The start of the walk is no part of it: its own failure leads on.
+      expect(passed()).toBe(false);
+    });
+
+    it('goes from the last video of the row before to an earlier one', () => {
+      selectQueueItemById(single.queueItemId);
+      playPrevTrack();
+      expect(video()).toBe(5);
+      expect(passed()).toBe(true);
+      expect(video()).toBe(4);
+    });
+
+    it('does not start a video that cannot play again after three seconds', () => {
+      setState('youtube.currentSubIndex', 3);
+      playPrevTrack();
+      setYouTubePlayer({ getCurrentTime: () => 40 } as YouTubePlayerInstance);
+      expect(passed()).toBe(true);
+      expect(video()).toBe(1);
+    });
+
+    it.each([
+      ['off', 0, false],
+      ['all', 1, true],
+    ] as const)('leads over the front of the list only with repeat %s', (_name, repeat, over) => {
+      const last = youtubeItem('Last', 'LAST_VIDEO__');
+      setState('playlist.items', [list, single, last]);
+      setRepeatMode(repeat, false);
+      selectQueueItemById(single.queueItemId);
+      setState('youtube.currentSubIndex', 0);
+      selectQueueItemById(list.queueItemId);
+      setState('youtube.currentSubIndex', 1);
+      playPrevTrack();
+      expect(video()).toBe(0);
+      const heard = [];
+      for (let step = 0; step < (over ? 3 : 1); step += 1) {
+        expect(passed()).toBe(true);
+        heard.push(current());
+      }
+      expect(heard).toEqual(over ? [last.queueItemId, single.queueItemId, 1] : [1]);
+    });
+
+    it('keeps the first start through a second press and ends when the video plays', () => {
+      setState('youtube.currentSubIndex', 2);
+      playPrevTrack();
+      playPrevTrack();
+      expect(video()).toBe(0);
+      expect(passed()).toBe(true);
+      expect(video()).toBe(2);
+
+      playPrevTrack();
+      endPreviousWalk();
+      expect(passed()).toBe(false);
+    });
+
+    it('leads on forwards after Next, after a choice and when the start is gone', async () => {
+      setState('youtube.currentSubIndex', 2);
+      playPrevTrack();
+      playNextTrack();
+      expect(passed()).toBe(false);
+
+      playPrevTrack();
+      await playTrack(list.queueItemId, 1);
+      expect(passed()).toBe(false);
+
+      setState('playlist.items', [single, youtubeItem('Gone', 'GONE_VIDEO__')]);
+      selectQueueItemById(getState('playlist.items')[1]!.queueItemId);
+      playPrevTrack();
+      expect(current()).toBe(single.queueItemId);
+      setState('playlist.items', [single]);
+      expect(passed()).toBe(false);
+    });
+
+    it('stops at the front when nothing was selected before', () => {
+      setRepeatMode(1, false);
+      selectQueueItemById(null);
+      playPrevTrack();
+      expect(current()).toBe(single.queueItemId);
+      for (let step = 0; step < 6; step += 1) expect(passed()).toBe(true);
+      expect(video()).toBe(0);
+      expect(passed()).toBe(false);
+    });
+  });
+
+  describe('in the rounds of repeat-all', () => {
+    /** Press Next this many times and name every track that played. */
+    function listen(steps: number): (number | string)[] {
+      const heard: (number | string)[] = [];
+      for (let step = 0; step <= steps; step += 1) {
+        heard.push(inList() ? video() : 'single');
+        if (step < steps) playNextTrack();
+      }
+      return heard;
+    }
+
+    it.each([
+      ['the only row', ({ list }: { list: PlaylistItem }) => [list], []],
+      ['the first row', undefined, ['single']],
+      [
+        'a later row',
+        ({ list, single }: { list: PlaylistItem; single: PlaylistItem }) => [single, list],
+        ['single'],
+      ],
+    ])(
+      'starts at the link once and then at the first video when the list is %s',
+      (_place, items, between) => {
+        setupList(items);
+        setRepeatMode(1, false);
+        const round = [...between, 0, 1, 2, 3, 4, 5];
+        const heard = listen(4 + 2 * round.length - 1);
+        expect(heard).toEqual([2, 3, 4, 5, ...round, ...round]);
+      },
+    );
+
+    it('starts at the link again after a choice, after the end and in an added playlist', async () => {
+      setupList(({ list }) => [list]);
+      setRepeatMode(1, false);
+      expect(listen(5)).toEqual([2, 3, 4, 5, 0, 1]);
+
+      await playTrack(list.queueItemId);
+      expect(listen(4)).toEqual([2, 3, 4, 5, 0]);
+
+      const added = youtubeItem('Added', videoIds[4], 'PL_SHUFFLE');
+      setState('playlist.items', [list, added]);
+      setState('youtube.currentSubIndex', 5);
+      playNextTrack();
+      expect(getState('playlist.currentQueueItemId')).toBe(added.queueItemId);
+      expect(video()).toBe(4);
+
+      setRepeatMode(0, false);
+      setState('youtube.currentSubIndex', 5);
+      playNextTrack();
+      expect(getState('playlist.currentQueueItemId')).toBeNull();
+      setState('playlist.items', [single, list]);
+      selectQueueItemById(single.queueItemId);
+      setPlaybackYouTubePlaying();
+      playNextTrack();
+      expect(video()).toBe(2);
+    });
+
+    it('goes back and forth over the end of a round', () => {
+      setupList();
+      setYouTubePlayer({ getCurrentTime: () => 0 } as YouTubePlayerInstance);
+      setRepeatMode(1, false);
+      expect(listen(5)).toEqual([2, 3, 4, 5, 'single', 0]);
+      playPrevTrack();
+      expect(inList()).toBe(false);
+      playNextTrack();
+      expect(video()).toBe(0);
+    });
+  });
+
+  it.each([false, true])(
+    'starts at the linked video when Previous finds nothing selected (shuffle=%s)',
+    (shuffle) => {
+      setupList();
+      setShuffle(shuffle, false);
+      setState('playlist.items', [list]);
+      for (const repeatMode of [0, 1] as const) {
+        setRepeatMode(repeatMode, false);
+        selectQueueItemById(null);
+        setPlaybackIdle();
+        setState('youtube.currentSubIndex', -1);
+        playPrevTrack();
+        expect(inList()).toBe(true);
+        expect(video()).toBe(2);
+      }
+    },
+  );
+
+  it.each([
+    ['the only row', 0],
+    ['the only row', 1],
+    ['the first row', 0],
+  ] as const)(
+    'restarts the first video with Previous when the list is %s (repeat=%s)',
+    (place, repeatMode) => {
+      setupList(place === 'the only row' ? ({ list }) => [list] : undefined);
+      setYouTubePlayer({ getCurrentTime: () => 0 } as YouTubePlayerInstance);
+      setRepeatMode(repeatMode, false);
+      setState('youtube.currentSubIndex', 0);
+      playPrevTrack();
+      expect(inList()).toBe(true);
+      expect(video()).toBe(0);
+    },
+  );
 
   it('keeps the order of the playlist while shuffle is off', () => {
     setupList();
@@ -2846,6 +3737,112 @@ describe('playTrack YouTube auto-rendezvous', () => {
     expect(load).toHaveBeenCalledWith('secondVideo', null, playlistItem.queueItemId, false, 1);
   });
 
+  it.each([
+    ['Second', 'Second'],
+    ['', 'Playlist'],
+  ])(
+    'shows the title of the selected playlist video at once (known: "%s")',
+    async (title, shown) => {
+      const playlistItem = {
+        ...youtubeItem('Playlist', 'entryVideo', 'playlist-1'),
+        title: 'Playlist',
+        artist: 'Playlist owner',
+      };
+      setState('playlist.items', [playlistItem]);
+      selectIndex(0);
+      setState('youtube.subItemsMap', {
+        'playlist-1': {
+          ids: ['firstVideo', 'secondVideo'],
+          titles: ['First', title],
+          manifestComplete: true,
+        },
+      });
+      setState('player.currentTrackMeta', { ...playlistItem, title: 'First', artist: 'Channel' });
+      bus.on('youtube:load', () => {});
+
+      await playTrack(playlistItem.queueItemId, 1);
+
+      expect(getState('player.currentTrackMeta')?.title).toBe(shown);
+      expect(getState('player.currentTrackMeta')?.artist).toBeUndefined();
+    },
+  );
+
+  it('sends the list of a YouTube playlist once while its videos follow one another', async () => {
+    const guest = (peer: string) => {
+      const send = vi.fn();
+      const conn = { peer, open: true, send } as unknown as DataConnection;
+      return { send, entry: { ...makeConnectedPeer(peer, false), conn } };
+    };
+    const lists = (send: ReturnType<typeof vi.fn>) =>
+      send.mock.calls
+        .map(([frame]) => frame as { type: string; ids: string[] })
+        .filter((frame) => frame.type === MSG.YOUTUBE_PLAYLIST_INFO)
+        .map((frame) => frame.ids);
+    const first = guest('guest-1');
+    setState('network.connectedPeers', [first.entry]);
+    setState('player.isFirstTrackLoad', false);
+    const row = youtubeItem('Playlist', 'firstVideo', 'playlist-once');
+    setState('playlist.items', [row]);
+    selectIndex(0);
+    const ids = ['firstVideo', 'secondVideo', 'thirdVideo'];
+    updateSubItemIds('playlist-once', ids, { manifestComplete: true });
+    bus.on('youtube:load', () => {});
+
+    await playTrack(row.queueItemId, 0);
+    setPlaybackYouTubePlaying();
+    await playTrack(row.queueItemId, 1);
+    updateSubItemTitlesBulk('playlist-once', [{ index: 1, title: 'Second' }]);
+    await playTrack(row.queueItemId, 2);
+    expect(lists(first.send)).toEqual([ids]);
+    expect(first.send.mock.calls.filter(([frame]) => frame.type === MSG.YOUTUBE_PLAY)).toHaveLength(
+      3,
+    );
+
+    // A guest that joined or came back has a connection the list never went to.
+    const second = guest('guest-1');
+    setState('network.connectedPeers', [first.entry, second.entry]);
+    await playTrack(row.queueItemId, 0);
+    expect(lists(first.send)).toEqual([ids]);
+    expect(lists(second.send)).toEqual([ids]);
+
+    const longer = [...ids, 'fourthVideo'];
+    updateSubItemIds('playlist-once', longer, { manifestComplete: true });
+    await playTrack(row.queueItemId, 3);
+    expect(lists(first.send)).toEqual([ids, longer]);
+    expect(lists(second.send)).toEqual([ids, longer]);
+
+    // Coming back to YouTube sends it again.
+    setPlaybackIdle();
+    await playTrack(row.queueItemId, 0);
+    expect(lists(first.send)).toEqual([ids, longer, longer]);
+  });
+
+  it('starts the longest YouTube playlist with one message that a data channel can carry', async () => {
+    const send = vi.fn();
+    const conn = { peer: 'guest-1', open: true, send } as unknown as DataConnection;
+    setState('network.connectedPeers', [{ ...makeConnectedPeer('guest-1', false), conn }]);
+    setState('player.isFirstTrackLoad', false);
+    const row = youtubeItem('Playlist', '00000000000', 'playlist-longest');
+    setState('playlist.items', [row]);
+    selectIndex(0);
+    const ids = Array.from({ length: 5_000 }, (_, index) => String(index).padStart(11, '0'));
+    const titles = ids.map((id) => `${'가'.repeat(80)}${id}`);
+    updateSubItemIds('playlist-longest', ids, { manifestComplete: true, titles });
+    bus.on('youtube:load', () => {});
+
+    await playTrack(row.queueItemId, 0);
+
+    const lists = send.mock.calls
+      .map(([frame]) => frame as { type: string; playlistId?: string; ids?: string[] })
+      .filter((frame) => frame.playlistId === 'playlist-longest' && 'ids' in frame);
+    expect(lists).toHaveLength(1);
+    expect(lists[0]!.ids).toHaveLength(5_000);
+    expect(new TextEncoder().encode(JSON.stringify(lists[0])).byteLength).toBeLessThan(256 * 1024);
+    expect(send).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: MSG.YOUTUBE_SUB_TITLE_UPDATE }),
+    );
+  });
+
   it('replays a queued playlist from its stored selected video when no sub-index is supplied', async () => {
     const send = vi.fn();
     const conn = { peer: 'guest-1', open: true, send } as unknown as DataConnection;
@@ -3154,6 +4151,72 @@ describe('playTrack explicit file playback intent', () => {
     );
     expect(getState('player.isFirstTrackLoad')).toBe(false);
   });
+});
+
+describe('a file added to a room where nothing plays', () => {
+  const addFile = async (name: string): Promise<void> => {
+    bus.emit('app:files-selected', [new File(['audio'], name, { type: 'audio/mpeg' })]);
+    await vi.waitFor(() => {
+      const item = getState('playlist.items').at(-1);
+      expect(item?.name).toBe(name);
+      expect(decodeMocks.loadAndBroadcastFile.mock.calls.at(-1)?.[1]).toBe(item?.queueItemId);
+      expect(getState('player.isFirstTrackLoad')).toBe(false);
+    });
+  };
+  let startSpy: MockInstance<typeof transport.startHostFileAndBroadcastPlay>;
+
+  beforeEach(() => {
+    setState('network.appRole', 'host');
+    setState('network.sessionCode', '123456');
+    decodeMocks.loadAndBroadcastFile.mockResolvedValue(true);
+    startSpy = vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+    initPlaylist();
+  });
+
+  it.each(['removed', 'left behind in another playlist'])(
+    'waits for Play when the first file was %s before it played',
+    async (how) => {
+      const toastMessage = mountToastMessage();
+      await addFile('first.mp3');
+      if (how === 'removed') {
+        bus.emit('playlist:remove-tracks', [getState('playlist.items')[0]!.queueItemId]);
+      } else {
+        expect(switchPlaylist(1)).toBe(true);
+      }
+      expect(getState('playlist.items')).toHaveLength(0);
+      toastMessage.innerText = '';
+
+      await addFile('second.mp3');
+
+      expect(toastMessage.innerText).toBe(t('toast.file_ready'));
+      expect(startSpy).not.toHaveBeenCalled();
+
+      // Next still starts its track at once.
+      bus.emit('app:files-selected', [new File(['c'], 'third.mp3', { type: 'audio/mpeg' })]);
+      expect(getState('playlist.items')).toHaveLength(2);
+      playNextTrack();
+      await vi.waitFor(() => expect(startSpy).toHaveBeenCalledOnce());
+    },
+  );
+
+  it.each([
+    { played: 'something', demo: false, starts: 1 },
+    { played: 'only the demo', demo: true, starts: 0 },
+  ])(
+    'after $played has played, an added file starts at once $starts times',
+    async ({ demo, starts }) => {
+      await addFile('first.mp3');
+      setState('demo.active', demo);
+      setPlaybackFilePlaying();
+      setPlaybackIdle();
+      setState('demo.active', false);
+      bus.emit('playlist:remove-tracks', [getState('playlist.items')[0]!.queueItemId]);
+
+      await addFile('second.mp3');
+
+      await vi.waitFor(() => expect(startSpy).toHaveBeenCalledTimes(starts));
+    },
+  );
 });
 
 describe('remove-track playlist-empty teardown supersedes in-flight loads', () => {
@@ -4316,6 +5379,51 @@ describe('device-local decode failures preserve room playback', () => {
   });
 });
 
+describe('loads nobody chose', () => {
+  it.each([
+    { label: 'the track ends', repeatMode: 0 as const, end: () => bus.emit('player:ended') },
+    {
+      label: 'the track ends during an offset edit',
+      repeatMode: 0 as const,
+      pendingEdit: true,
+      end: () => bus.emit('player:ended'),
+    },
+    { label: 'repeat one replays it', repeatMode: 2 as const, end: () => bus.emit('player:ended') },
+    { label: 'Next is pressed', repeatMode: 0 as const, end: () => playNextTrack(), chosen: true },
+  ])('tells a choice from the queue moving on when $label', async (row) => {
+    vi.useFakeTimers();
+    setState('network.appRole', 'host');
+    setState('setup.sessionStarted', true);
+    initPlaylist();
+    const file = new File(['audio'], 'a.mp3', { type: 'audio/mpeg' });
+    const a = fileItem('a.mp3', file);
+    const b = fileItem('b.mp3', new File(['audio'], 'b.mp3', { type: 'audio/mpeg' }));
+    setState('playlist.items', [a, b]);
+    selectIndex(0);
+    setState('files.current', residentFor(a, file));
+    setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
+    setRepeatMode(row.repeatMode, false);
+    vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+    const before = getCurrentLoadEpoch();
+
+    standardHostManualOffsetFacade.pending = !!row.pendingEdit;
+    row.end();
+    await vi.advanceTimersByTimeAsync(520);
+    if (row.pendingEdit) {
+      expect(isCurrentLoadEpoch(before)).toBe(true);
+      standardHostManualOffsetFacade.settle();
+      await vi.advanceTimersByTimeAsync(100);
+    }
+
+    expect(isCurrentLoadEpoch(before)).toBe(false);
+    expect(isLatestLoadChoice(before)).toBe(!row.chosen);
+    expect(currentIndex()).toBe(row.repeatMode === 2 ? 0 : 1);
+
+    newLoadEpoch();
+    expect(isLatestLoadChoice(before)).toBe(false);
+  });
+});
+
 describe('repeat-one ended-advance after a mid-window removal (SA-12)', () => {
   it('starts the stable current qid after a lower row is removed', async () => {
     vi.useFakeTimers();
@@ -4513,6 +5621,38 @@ describe('Next on the last track before every participant has it', () => {
   );
 });
 
+it('ends a share when the selected track is started again', async () => {
+  const file = new File(['audio'], 'share.mp3', { type: 'audio/mpeg' });
+  const item = fileItem('share.mp3', file);
+  initPlaylist();
+  setState('playlist.items', [item]);
+  selectIndex(0);
+  setState('player.isFirstTrackLoad', false);
+  setState('files.current', residentFor(item, file));
+  setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
+  setState('playback.mode', 'system-audio');
+  setState('playback.activity', 'playing');
+  let sharing = true;
+  const restoreProbe = configureSystemAudioCaptureActivityProbe(() => sharing);
+  const endShare = vi.fn(() => {
+    sharing = false;
+    setPlaybackIdle();
+  });
+  decodeMocks.loadAndBroadcastFile.mockResolvedValueOnce(true);
+  bus.on('system-audio:force-stop', endShare);
+  const startSpy = vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValueOnce(true);
+
+  try {
+    await playTrack(item.queueItemId, undefined, { explicitPlaybackIntent: true });
+  } finally {
+    restoreProbe();
+  }
+
+  expect(endShare).toHaveBeenCalledOnce();
+  expect(startSpy).toHaveBeenCalledOnce();
+  expect(endShare.mock.invocationCallOrder[0]!).toBeLessThan(startSpy.mock.invocationCallOrder[0]!);
+});
+
 describe('qid-stable removal and reorder regressions', () => {
   it('promotes the preloaded successor by qid after current-row removal without redownloading', async () => {
     const fileA = new File(['a'], 'a.mp3', { type: 'audio/mpeg' });
@@ -4655,7 +5795,7 @@ describe('qid-stable removal and reorder regressions', () => {
     setState('playlist.currentQueueItemId', c.queueItemId);
     initPlaylist();
 
-    expect(advanceToShufflePreviousQueueItemId()).toBe(b.queueItemId);
+    expect(getPreviousQueueItemId()).toBe(b.queueItemId);
     setState('playlist.currentQueueItemId', b.queueItemId);
 
     const revision = getState('playlist.revision');
@@ -5153,5 +6293,140 @@ describe('request-setting authorization', () => {
       mix: getState('audio.reverbMix'),
       decay: getState('audio.reverbDecay'),
     }).toEqual(before);
+  });
+});
+
+describe('an administrator changing repeat and shuffle over a slow link', () => {
+  function openConnection(peer: string): DataConnection {
+    return { peer, open: true, send: vi.fn() } as unknown as DataConnection;
+  }
+
+  function setupAdministrator() {
+    const host = openConnection('host');
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', host);
+    setState('network.isOperator', true);
+    setState('network.standardRoomCapabilities', ['queue.mutate']);
+    initPlaylist();
+    const send = vi.mocked(host.send);
+    const requests = () => send.mock.calls.map(([frame]) => frame as Record<string, unknown>);
+    /** What the host sends this administrator for its nth request. */
+    const answer = (index: number) => {
+      const { settingType, value, requestId } = requests()[index]!;
+      return handleData({ type: settingType, value, requestId }, host);
+    };
+    return { host, requests, answer };
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('keeps three quick repeat presses through their late answers', async () => {
+    const toast = mountToastMessage();
+    const { requests, answer } = setupAdministrator();
+    toggleRepeat();
+    toggleRepeat();
+    await answer(0);
+    expect(getState('playlist.repeatMode')).toBe(2);
+    toggleRepeat();
+    expect(requests().map(({ value }) => value)).toEqual([1, 2, 0]);
+    expect(toast.innerText).toBe(t('playlist.repeat_off'));
+
+    await answer(1);
+    expect(getState('playlist.repeatMode')).toBe(0);
+    await answer(2);
+    expect(getState('playlist.repeatMode')).toBe(0);
+    expect(toast.innerText).toBe(t('playlist.repeat_off'));
+  });
+
+  it('keeps three quick shuffle presses, whose first and last answers look the same', async () => {
+    const { answer } = setupAdministrator();
+    toggleShuffle();
+    toggleShuffle();
+    toggleShuffle();
+    for (const index of [0, 1, 2]) {
+      await answer(index);
+      expect(getState('playlist.isShuffle')).toBe(true);
+    }
+  });
+
+  it('ends on the mode the host reached last when somebody else changes it too', async () => {
+    const { host, answer } = setupAdministrator();
+    toggleRepeat();
+    // Reached the host before this press, so the press has the last word.
+    await handleData({ type: MSG.REPEAT_MODE, value: 2 }, host);
+    expect(getState('playlist.repeatMode')).toBe(1);
+    await answer(0);
+    expect(getState('playlist.repeatMode')).toBe(1);
+    // Reached the host after it.
+    await handleData({ type: MSG.REPEAT_MODE, value: 0 }, host);
+    expect(getState('playlist.repeatMode')).toBe(0);
+  });
+
+  it('returns to the mode of the room when the host never answers', async () => {
+    vi.useFakeTimers();
+    const { host } = setupAdministrator();
+    toggleRepeat();
+    await vi.advanceTimersByTimeAsync(HOST_SILENCE_MS);
+    expect(getState('playlist.repeatMode')).toBe(0);
+
+    toggleRepeat();
+    await handleData({ type: MSG.REPEAT_MODE, value: 2 }, host);
+    await vi.advanceTimersByTimeAsync(HOST_SILENCE_MS);
+    expect(getState('playlist.repeatMode')).toBe(2);
+  });
+
+  it('lets a revoked permission and a new connection end the wait', async () => {
+    const { host } = setupAdministrator();
+    toggleRepeat();
+    await handleData({ type: MSG.REPEAT_MODE, value: 0, _bootstrap: true }, host);
+    expect(getState('playlist.repeatMode')).toBe(0);
+
+    toggleRepeat();
+    const replacement = openConnection('host');
+    setState('network.hostConn', replacement);
+    await handleData({ type: MSG.REPEAT_MODE, value: 2 }, replacement);
+    expect(getState('playlist.repeatMode')).toBe(2);
+  });
+
+  it('has the host answer the administrator by its request and tell everyone else', async () => {
+    const administrator = openConnection('administrator');
+    const guest = openConnection('guest');
+    setState('network.appRole', 'host');
+    setState(
+      'network.activeHostConnByPeerId',
+      new Map([
+        [administrator.peer, administrator],
+        [guest.peer, guest],
+      ]),
+    );
+    setState('network.connectedPeers', [
+      {
+        ...makeConnectedPeer(administrator.peer, true),
+        conn: administrator,
+        roomCapabilities: ['queue.mutate'],
+      },
+      { ...makeConnectedPeer(guest.peer, false), conn: guest },
+    ]);
+    initPlaylist();
+
+    await handleData(
+      { type: MSG.REQUEST_SETTING, settingType: MSG.REPEAT_MODE, value: 1, requestId: 4 },
+      administrator,
+    );
+    await handleData(
+      { type: MSG.REQUEST_SETTING, settingType: MSG.SHUFFLE_MODE, value: true, requestId: 5 },
+      administrator,
+    );
+
+    expect(vi.mocked(administrator.send).mock.calls.map(([frame]) => frame)).toEqual([
+      { type: MSG.REPEAT_MODE, value: 1, requestId: 4 },
+      { type: MSG.SHUFFLE_MODE, value: true, requestId: 5 },
+    ]);
+    expect(vi.mocked(guest.send).mock.calls.map(([frame]) => frame)).toEqual([
+      { type: MSG.REPEAT_MODE, value: 1 },
+      { type: MSG.SHUFFLE_MODE, value: true },
+    ]);
   });
 });

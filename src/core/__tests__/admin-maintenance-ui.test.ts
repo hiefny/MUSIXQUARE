@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { compileClassicRuntimeForBrowserTest } from './classic-runtime-test-asset.ts';
 
@@ -92,7 +92,7 @@ describe('admin maintenance status UI', () => {
                     : null,
               };
             }
-            return Response.json({ serviceStatus });
+            return Response.json({ generatedAt: new Date().toISOString(), serviceStatus });
           }
           if (path === '/api/admin/metrics') metricReads++;
           if (path === '/api/admin/announcement') {
@@ -250,6 +250,55 @@ describe('admin maintenance status UI', () => {
       }
     },
   );
+
+  it.each([
+    ['ahead', 3 * 3_600_000],
+    ['behind', -3 * 3_600_000],
+  ])(
+    'follows the clock of the server for a live announcement when this computer is %s',
+    async (_name, skewMs) => {
+      vi.useFakeTimers();
+      const serverNow = Date.parse('2030-01-01T00:00:00Z');
+      vi.setSystemTime(serverNow + skewMs);
+      installDom();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          const path = new URL(String(input), location.origin).pathname;
+          if (path === '/api/admin/session') return Response.json({ authenticated: true });
+          if (path === '/api/admin/service-status')
+            return Response.json({ serviceStatus: { enabled: false, revision: 0 } });
+          if (path === '/api/admin/announcement')
+            return Response.json({
+              generatedAt: new Date(serverNow).toISOString(),
+              revision: 1,
+              active: true,
+              announcement: {
+                id: 'live-notice',
+                enabled: true,
+                message: 'Live notice',
+                expiresAt: new Date(serverNow + 7_200_000).toISOString(),
+                updatedAt: new Date(serverNow).toISOString(),
+              },
+              history: [],
+            });
+          return Response.json({ ok: true, cards: [], summary: {} });
+        }),
+      );
+      window.eval(adminScript);
+      const tab = document.querySelector<HTMLButtonElement>('[data-admin-tab="announcements"]')!;
+      const status = document.querySelector<HTMLElement>('[data-announcement-status]')!;
+      await vi.waitFor(() => expect(status.textContent).toMatch(/^Active - expires /));
+      expect(tab.classList.contains('has-active-announcement')).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(7_000_000);
+      expect(status.textContent).toMatch(/^Active - expires /);
+      await vi.advanceTimersByTimeAsync(201_000);
+      expect(status.textContent).toMatch(/^Expired - expires /);
+      expect(tab.classList.contains('has-active-announcement')).toBe(false);
+    },
+  );
+
   it.each(['stable', 'settling', 'moved', 'failure'] as const)(
     'restores inline confirmation focus after browser disable-blur without stealing it: %s',
     async (outcome) => {
@@ -300,6 +349,7 @@ describe('admin maintenance status UI', () => {
         outcome === 'failure'
           ? Response.json({ error: 'CONTROL_UNAVAILABLE' }, { status: 503 })
           : Response.json({
+              generatedAt: new Date().toISOString(),
               serviceStatus: {
                 enabled: true,
                 revision: 1,
@@ -327,6 +377,197 @@ describe('admin maintenance status UI', () => {
       ).toBe(outcome !== 'failure');
     },
   );
+
+  it.each([
+    ['behind', 180_000],
+    ['ahead of', -180_000],
+  ])(
+    'settles a change by the server time when this clock is %s the server',
+    async (_clock, serverOffsetMs) => {
+      installDom();
+      const serverTime = (offsetMs = 0) =>
+        new Date(Date.now() + serverOffsetMs + offsetMs).toISOString();
+      let status = { enabled: false, revision: 0, settlesAt: null as string | null };
+      const writes: Array<{ enabled: boolean; expectedRevision: number }> = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const path = new URL(String(input), location.origin).pathname;
+          if (path === '/api/admin/session') return Response.json({ authenticated: true });
+          if (path === '/api/admin/service-status') {
+            if (init?.method === 'POST') {
+              const body = JSON.parse(String(init.body)) as (typeof writes)[number];
+              writes.push(body);
+              if (writes.length === 1) {
+                // Another session made the change a moment earlier.
+                status = { enabled: true, revision: 1, settlesAt: serverTime(800) };
+                return Response.json(
+                  {
+                    error: 'SERVICE_STATUS_CONFLICT',
+                    generatedAt: serverTime(),
+                    serviceStatus: status,
+                  },
+                  { status: 409 },
+                );
+              }
+              status = {
+                enabled: body.enabled,
+                revision: status.revision + 1,
+                settlesAt: serverTime(800),
+              };
+            }
+            return Response.json({ generatedAt: serverTime(), serviceStatus: status });
+          }
+          return Response.json({ revision: 0, announcement: {}, cards: [], summary: {} });
+        }),
+      );
+      window.eval(adminScript);
+      const trigger = document.querySelector<HTMLButtonElement>('[data-service-status-trigger]')!;
+      const change = document.querySelector<HTMLButtonElement>('[data-service-status-change]')!;
+      const confirm = document.querySelector<HTMLButtonElement>('[data-service-status-confirm]')!;
+      await vi.waitFor(() => expect(trigger.dataset.state).toBe('operational'));
+      trigger.click();
+      for (const [pending, settled] of [
+        ['activating', 'maintenance'],
+        ['resuming', 'operational'],
+      ]) {
+        await vi.waitFor(() => expect(change.disabled).toBe(false));
+        change.click();
+        confirm.click();
+        await vi.waitFor(() => expect(trigger.dataset.state).toBe(pending));
+        expect(change.disabled).toBe(true);
+        await vi.waitFor(() => expect(trigger.dataset.state).toBe(settled), { timeout: 3_000 });
+        expect(change.disabled).toBe(false);
+      }
+      expect(writes).toMatchObject([
+        { enabled: true, expectedRevision: 0 },
+        { enabled: false, expectedRevision: 1 },
+      ]);
+    },
+  );
+
+  describe('signing in during maintenance', () => {
+    let status: { enabled: boolean; revision: number };
+    let holdStatus: Promise<void> | null;
+    let requested: string[];
+    const view = (name: string) =>
+      document.querySelector<HTMLElement>(`[data-admin-view="${name}"]`)!;
+    const metrics = () => document.querySelector<HTMLElement>('[data-account-metrics]')!;
+    const tab = (name: string) =>
+      document.querySelector<HTMLButtonElement>(`[data-admin-tab="${name}"]`)!;
+    const updatedAt = () => document.querySelector('[data-updated-at]')?.textContent;
+    const notice = 'Not available during maintenance. See the Maintenance tab.';
+
+    function open(): void {
+      installDom();
+      view('operations').insertAdjacentHTML('afterbegin', '<div data-account-metrics></div>');
+      document
+        .querySelector('nav')!
+        .insertAdjacentHTML('beforeend', '<button data-admin-tab="articles">Articles</button>');
+      document
+        .querySelector('[data-dashboard]')!
+        .insertAdjacentHTML(
+          'beforeend',
+          '<section data-admin-view="articles" hidden><p data-article-status></p><div data-article-list></div></section>',
+        );
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          const path = new URL(String(input), location.origin).pathname;
+          requested.push(path);
+          if (path === '/api/admin/session') return Response.json({ authenticated: true });
+          if (path === '/api/admin/service-status') {
+            await holdStatus;
+            return Response.json({
+              generatedAt: new Date().toISOString(),
+              serviceStatus: { ...status, activatedAt: '2026-10-09T00:00:00Z' },
+            });
+          }
+          if (path === '/api/admin/service-status/history') {
+            return Response.json({ history: [], truncated: false });
+          }
+          if (status.enabled)
+            return Response.json({ error: 'SERVICE_MAINTENANCE' }, { status: 503 });
+          return Response.json({
+            generatedAt: new Date().toISOString(),
+            revision: 0,
+            announcement: {},
+            accounts: {
+              totalAccounts: 12,
+              nicknameCompleteAccounts: 11,
+              inactiveDays: 30,
+              inactiveAccounts: 1,
+            },
+            articles: [],
+            summary: {},
+          });
+        }),
+      );
+      window.eval(adminScript);
+    }
+
+    beforeEach(() => {
+      status = { enabled: true, revision: 1 };
+      holdStatus = null;
+      requested = [];
+    });
+
+    it('opens the Maintenance tab and says why the other tabs are empty', async () => {
+      open();
+      await vi.waitFor(() => expect(view('maintenance').hidden).toBe(false));
+      expect(view('operations').hidden).toBe(true);
+      expect(document.querySelector('[data-dashboard-title]')?.textContent).toBe('Maintenance');
+      await vi.waitFor(() =>
+        expect(document.querySelector('[data-service-history-status]')?.textContent).toBe(
+          'No maintenance changes recorded.',
+        ),
+      );
+
+      tab('articles').click();
+      await vi.waitFor(() =>
+        expect(document.querySelector('[data-article-status]')?.textContent).toBe(notice),
+      );
+
+      tab('operations').click();
+      expect(metrics().textContent).toBe(notice);
+      await vi.waitFor(() => expect(updatedAt()).toMatch(/^Maintenance active since /));
+      expect(view('operations').hidden).toBe(false);
+      expect(metrics().textContent).toBe(notice);
+      expect(requested).not.toContain('/api/admin/metrics');
+
+      // Another session ends maintenance.
+      status = { enabled: false, revision: 2 };
+      tab('operations').click();
+      await vi.waitFor(() => expect(metrics().textContent).toContain('Active accounts12'));
+      expect(metrics().textContent).not.toContain(notice);
+    });
+
+    it('stays on a tab that was opened before the service state was known', async () => {
+      let release!: () => void;
+      holdStatus = new Promise((resolve) => {
+        release = resolve;
+      });
+      open();
+      await vi.waitFor(() => expect(requested).toContain('/api/admin/service-status'));
+      tab('announcements').click();
+      release();
+      await vi.waitFor(() => expect(updatedAt()).toMatch(/^Maintenance active since /));
+      expect(view('announcements').hidden).toBe(false);
+      expect(view('maintenance').hidden).toBe(true);
+    });
+
+    it('keeps metrics that were loaded before maintenance started', async () => {
+      status = { enabled: false, revision: 0 };
+      open();
+      await vi.waitFor(() => expect(metrics().textContent).toContain('Active accounts12'));
+      expect(view('operations').hidden).toBe(false);
+      status = { enabled: true, revision: 1 };
+      document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+      await vi.waitFor(() => expect(updatedAt()).toMatch(/^Maintenance active since /));
+      expect(view('operations').hidden).toBe(false);
+      expect(metrics().textContent).toContain('Active accounts12');
+    });
+  });
 
   it('keeps history independent and requires a current inline confirmation to change service', async () => {
     installDom();
@@ -366,9 +607,9 @@ describe('admin maintenance status UI', () => {
     const history = document.querySelector<HTMLElement>('[data-service-history-list]')!;
     const historyStatus = document.querySelector<HTMLElement>('[data-service-history-status]')!;
     await vi.waitFor(() => expect(trigger.dataset.state).toBe('maintenance'));
-    expect(historyReads).toBe(0);
-    trigger.click();
+    // Signing in during maintenance opens this tab with its history.
     await vi.waitFor(() => expect(history.childElementCount).toBe(2));
+    expect(historyReads).toBe(1);
     expect(history.textContent).toContain('Entered maintenance');
     expect(history.textContent).toContain('Service resumed');
     expect(history.querySelector('time')?.dateTime).toBe('2030-01-02T01:00:00Z');
@@ -453,7 +694,6 @@ describe('admin maintenance status UI', () => {
     const confirm = document.querySelector<HTMLButtonElement>('[data-service-status-confirm]')!;
     const history = document.querySelector<HTMLElement>('[data-service-history-list]')!;
     await vi.waitFor(() => expect(trigger.dataset.state).toBe('maintenance'));
-    trigger.click();
     await vi.waitFor(() => expect(historyReads).toBe(1));
     document.querySelector<HTMLButtonElement>('[data-service-status-change]')!.click();
     confirm.click();
@@ -687,6 +927,10 @@ describe('admin maintenance status UI', () => {
     form.requestSubmit();
     await vi.waitFor(() => expect(status.textContent).toBe('Expires must be in the future.'));
     expect(writes).toHaveLength(1);
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    );
     document.querySelector<HTMLButtonElement>('[data-announcement-clear]')!.click();
     await vi.waitFor(() => expect(writes).toHaveLength(2));
     expect(writes[1]).toMatchObject({ enabled: false, message: '', expiresAt: null });
@@ -937,6 +1181,138 @@ describe('admin maintenance status UI', () => {
       },
       { timeout: 1_500 },
     );
+  });
+
+  it('refuses to save an announcement without text and shows a failed save as an error', async () => {
+    installDom();
+    const writes: Array<Record<string, unknown>> = [];
+    let fail = true;
+    const live = { id: 'live', enabled: true, message: 'Live notice', expiresAt: null };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = new URL(String(input), location.origin).pathname;
+        if (path === '/api/admin/session') return Response.json({ authenticated: true });
+        if (path === '/api/admin/service-status')
+          return Response.json({ serviceStatus: { enabled: false, revision: 0 } });
+        if (path === '/api/admin/announcement' && init?.method === 'POST') {
+          const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+          writes.push(body);
+          if (fail) {
+            return Response.json(
+              { error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' },
+              { status: 503 },
+            );
+          }
+          return Response.json({ revision: 2, active: true, announcement: body, history: [] });
+        }
+        if (path === '/api/admin/announcement')
+          return Response.json({ revision: 1, active: true, announcement: live, history: [] });
+        return Response.json({ ok: true, cards: [], summary: {} });
+      }),
+    );
+    window.eval(adminScript);
+    const status = document.querySelector<HTMLElement>('[data-announcement-status]')!;
+    const message = document.querySelector<HTMLTextAreaElement>('[data-announcement-message]')!;
+    const enabled = document.querySelector<HTMLInputElement>('[data-announcement-enabled]')!;
+    const form = document.querySelector<HTMLFormElement>('[data-announcement-form]')!;
+    await vi.waitFor(() => expect(status.textContent).toBe('Active'));
+    expect(status.classList.contains('is-error')).toBe(false);
+
+    message.value = ' \n ';
+    form.requestSubmit();
+    await vi.waitFor(() =>
+      expect(status.textContent).toBe('Write a message to save, or use Clear.'),
+    );
+    expect(status.classList.contains('is-error')).toBe(true);
+    expect(enabled.checked).toBe(true);
+    expect(writes).toHaveLength(0);
+
+    message.value = 'First line\nSecond line';
+    form.requestSubmit();
+    expect(status.textContent).toBe('Saving...');
+    expect(status.classList.contains('is-error')).toBe(false);
+    await vi.waitFor(() => expect(status.textContent).toContain('temporarily unavailable'));
+    expect(status.classList.contains('is-error')).toBe(true);
+
+    fail = false;
+    form.requestSubmit();
+    await vi.waitFor(() => expect(status.textContent).toBe('Active'));
+    expect(status.classList.contains('is-error')).toBe(false);
+    expect(document.querySelector('[data-announcement-preview] p')?.textContent).toBe(
+      'First line\nSecond line',
+    );
+  });
+
+  it('asks before Clear takes down a live announcement or drops a draft', async () => {
+    installDom();
+    const confirm = vi.fn((_message?: string) => false);
+    vi.stubGlobal('confirm', confirm);
+    const writes: Array<Record<string, unknown>> = [];
+    let revision = 1;
+    let active = true;
+    let announcement: Record<string, unknown> = { enabled: true, message: 'Live notice' };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = new URL(String(input), location.origin).pathname;
+        if (path === '/api/admin/session') return Response.json({ authenticated: true });
+        if (path === '/api/admin/service-status')
+          return Response.json({ serviceStatus: { enabled: false, revision: 0 } });
+        if (path === '/api/admin/announcement') {
+          if (init?.method === 'POST') {
+            announcement = JSON.parse(String(init.body)) as Record<string, unknown>;
+            writes.push(announcement);
+            revision += 1;
+            active = announcement.enabled === true;
+          }
+          return Response.json({ revision, active, announcement, history: [] });
+        }
+        return Response.json({ ok: true, cards: [], summary: {} });
+      }),
+    );
+    window.eval(adminScript);
+    const status = document.querySelector<HTMLElement>('[data-announcement-status]')!;
+    const message = document.querySelector<HTMLTextAreaElement>('[data-announcement-message]')!;
+    const enabled = document.querySelector<HTMLInputElement>('[data-announcement-enabled]')!;
+    const form = document.querySelector<HTMLFormElement>('[data-announcement-form]')!;
+    const clear = document.querySelector<HTMLButtonElement>('[data-announcement-clear]')!;
+    const live = 'It will no longer be shown to anyone.';
+    const unsaved = 'Your unsaved changes will be discarded.';
+    await vi.waitFor(() => expect(status.textContent).toBe('Active'));
+
+    clear.click();
+    expect(confirm).toHaveBeenLastCalledWith(`Clear the announcement?\n\n${live}`);
+    message.value = 'A draft';
+    clear.click();
+    expect(confirm).toHaveBeenLastCalledWith(`Clear the announcement?\n\n${live} ${unsaved}`);
+    // Cancel keeps the announcement and the draft.
+    expect(writes).toHaveLength(0);
+    expect(message.value).toBe('A draft');
+    expect(status.textContent).toBe('Active');
+
+    enabled.checked = false;
+    form.requestSubmit();
+    await vi.waitFor(() => expect(status.textContent).toBe('Disabled'));
+    message.value = 'Another draft';
+    clear.click();
+    expect(confirm).toHaveBeenLastCalledWith(`Clear the announcement?\n\n${unsaved}`);
+    expect(confirm).toHaveBeenCalledTimes(3);
+
+    // Nobody sees the stored text and nothing is unsaved: no question.
+    message.value = 'A draft';
+    clear.click();
+    await vi.waitFor(() => expect(message.value).toBe(''));
+    expect(confirm).toHaveBeenCalledTimes(3);
+    expect(writes).toHaveLength(2);
+    expect(writes[1]).toMatchObject({ enabled: false, message: '', expiresAt: null });
+
+    message.value = 'The next announcement';
+    clear.click();
+    await vi.waitFor(() => expect(status.textContent).toBe('There is no announcement to clear.'));
+    expect(message.value).toBe('The next announcement');
+    expect(confirm).toHaveBeenCalledTimes(3);
+    expect(writes).toHaveLength(2);
   });
 
   it('keeps announcement Save and Clear single-flight until the mutation settles', async () => {

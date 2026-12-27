@@ -133,22 +133,24 @@ not queried and must never be interpreted as passing.
 
 ## Worker URL observability
 
-All six production Wrangler configs keep custom Worker logs enabled. The App,
-the PRO room Worker and Signaling use `observability.logs.head_sampling_rate = 1`;
-the other three Workers retain `0.1`. All set
+All six production Wrangler configs keep custom Worker logs enabled with
+`observability.logs.head_sampling_rate = 1`. All set
 `observability.logs.invocation_logs = false` and disable
 automatic traces. This is the default credential-minimization boundary: the App
 OAuth callback receives one-use `code` and `state` query values, while PRO
 signaling accepts its bearer only through the WebSocket subprotocol header.
 Provider heuristics are not treated as reliable redaction. Application logs
 must remain structured and must not include raw request URLs, query
-strings, credentials, cookies, or authorization headers.
+strings, credentials, cookies, or authorization headers. A failure is
+logged as a fixed class from `cloudflare/worker-log.ts`, never as the raw error:
+D1, R2 and upstream text can echo bound values or a response body. A Developer
+API answer with status 503 logs the request number that the caller received.
 
 Treat any unreviewed dashboard or TOML drift that re-enables automatic
 invocation logs or traces as a security incident until the affected retention
 window and sampled events have been reviewed. Changing this baseline requires
 an intentional config, policy-test, and privacy review rather than automatic
-restoration. Operational visibility otherwise comes from the sampled,
+restoration. Operational visibility otherwise comes from the
 credential-free custom event schema and the release/health summaries.
 
 ### Signaling exception investigation
@@ -441,8 +443,8 @@ enforce. They are listed as `manual-only` in `ops-drift.contract.json` so the
 automated audit reports the gap instead of silently claiming success:
 
 1. Cloudflare Access/MFA protects `/admin`.
-2. WAF/rate-limit rules and Worker/R2/D1 spend notifications match operator
-   policy.
+2. WAF/rate-limit rules and Worker/R2/D1, TURN and Realtime spend notifications
+   match operator policy. No limit in the source caps relayed traffic.
 3. No second Git-triggered production deployment path is enabled.
 4. The `main` review and named required-check policy matches the current
    operator release policy.

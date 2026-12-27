@@ -153,6 +153,7 @@ describe('native YouTube adapter during PRO live-share join restoration', () => 
         viewer: {
           participantId: 'participant_00001',
           presenceIncarnationId: 'presence_0000000001',
+          capabilities: [],
         },
         presence: {
           coordinatorEpoch: 1,
@@ -168,7 +169,7 @@ describe('native YouTube adapter during PRO live-share join restoration', () => 
             source: { kind: 'youtube', videoId: VIDEO_ID },
           },
         ],
-      } as ProRoomSnapshot;
+      } as unknown as ProRoomSnapshot;
       let calibrated = !delayedClock;
       let resolveClock!: (ready: boolean) => void;
       const clock = new Promise<boolean>((resolve) => {

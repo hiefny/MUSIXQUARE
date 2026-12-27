@@ -22,6 +22,11 @@ class RateControlStorage {
     this.values.delete(key);
   }
 
+  async deleteAll(): Promise<void> {
+    this.values.clear();
+    this.alarmAt = null;
+  }
+
   async setAlarm(timestamp: number): Promise<void> {
     this.alarmAt = timestamp;
   }

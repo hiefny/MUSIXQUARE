@@ -3,7 +3,6 @@
  *
  * Tests disconnection and reconnection scenarios:
  * - Guest disconnect removes from device list
- * - Host sees disconnect toast/notification
  * - Guest intentional disconnect (leave)
  * - Guest context close simulates network drop
  */
@@ -14,7 +13,12 @@ import {
   type HostGuestPair,
 } from './helpers/context-factory.ts';
 import { connectHostAndGuest } from './helpers/setup-flow.ts';
-import { readState, waitForDeviceCount, waitForPlaylistCount } from './helpers/wait.ts';
+import {
+  playlistTrackRows,
+  readState,
+  waitForDeviceCount,
+  waitForPlaylistCount,
+} from './helpers/wait.ts';
 
 let pair: HostGuestPair;
 
@@ -102,10 +106,7 @@ test.describe('Reconnection & Disconnect', () => {
       { timeout: 20_000 },
     );
 
-    const playlistCount = await pair.hostPage.evaluate(() => {
-      const list = document.getElementById('playlist-ui');
-      return list?.children.length ?? 0;
-    });
+    const playlistCount = await playlistTrackRows(pair.hostPage).count();
     expect(playlistCount).toBe(1);
   });
 
@@ -140,16 +141,6 @@ test.describe('Reconnection & Disconnect', () => {
       await setupGuest(newGuestPage, code);
 
       await waitForDeviceCount(pair.hostPage, 2);
-
-      // A replaced connection can remain briefly in connectedPeers, so assert
-      // successful admission rather than an exact transient count.
-      const deviceRows = await pair.hostPage.evaluate(() => {
-        const list =
-          document.getElementById('connect-device-list') ||
-          document.getElementById('desktop-device-list');
-        return list?.querySelectorAll('.device-row').length ?? 0;
-      });
-      expect(deviceRows).toBeGreaterThanOrEqual(2);
     } finally {
       await newGuestContext.close();
     }

@@ -22,6 +22,8 @@ export default defineConfig({
       'src/core/__tests__/screensaver-security.test.ts',
       'src/core/__tests__/announcement-expiry.test.ts',
       'src/core/__tests__/cloudflare-signaling-http-bridge.test.ts',
+      // The fixed failure classes that Worker logs carry.
+      'src/core/__tests__/worker-log.test.ts',
       'src/core/__tests__/signaling-diagnostics.test.ts',
       'src/core/__tests__/standard-signaling-bridge-diagnostics.test.ts',
       'src/core/__tests__/pro-room-proxy-diagnostics.test.ts',
@@ -45,6 +47,8 @@ export default defineConfig({
       'src/core/__tests__/owner-transfer-saga-mixed-version-sqlite.test.ts',
       // The transfer link and the room entry password through the App facade.
       'src/core/__tests__/owner-transfer-entry-password-sqlite.test.ts',
+      // Which clean-up jobs each cron starts, by what is left in the databases.
+      'src/core/__tests__/app-worker-scheduled-jobs-sqlite.test.ts',
       // The nickname a transfer shows for the new owner, on the real tables.
       'src/core/__tests__/owner-transfer-target-nickname-sqlite.test.ts',
       'src/core/__tests__/pro-room-signaling-contract-workerd.test.ts',
@@ -59,6 +63,8 @@ export default defineConfig({
       'src/core/__tests__/developer-api-smoke-room-key.test.ts',
       'src/core/__tests__/translation-community.test.ts',
       'src/core/__tests__/translation-community-catalog.test.ts',
+      // The suggestion catalog read across cancelled workerd requests.
+      'src/core/__tests__/translation-catalog-request-lifetime.test.ts',
       'src/core/__tests__/translation-community-route.test.ts',
       // Public status page (RO-57): the contract and the copies it pins, the
       // check ledger and its two writers (the App cron and the browser
@@ -66,9 +72,9 @@ export default defineConfig({
       // monitor, the public answer and the status note.
       'src/core/__tests__/{admin-status-note,github-actions-oidc-policy,status-api,status-browser-monitor,status-checks,status-contract,status-dispatch,status-monitor-workflow,status-note-text,status-ops,status-payload,status-policy-parity,status-probe-claim,status-store-sqlite,status-worker-routes}.test.ts',
       'src/core/__tests__/developer-api-docs.test.ts',
-      'src/developer-api/__tests__/{developer-api-credential,developer-api-facade-worker,developer-api-worker,live-developer-api-smoke}.test.ts',
+      'src/developer-api/__tests__/{controls,developer-api-credential,developer-api-facade-worker,developer-api-generation-sqlite,developer-api-worker,live-developer-api-smoke}.test.ts',
       'src/network/transport/__tests__/{cloudflare-signaling,cloudflare-signaling-worker,signaling-liveness}.test.ts',
-      'src/pro-room/__tests__/{pro-room-app-build-floor,pro-room-claims,pro-room-generation,pro-room-grants,pro-room-permissions,pro-room-playback-timing,pro-room-playlists,pro-room-queue-mode,pro-room-receipt-timing,pro-room-worker,service-control,youtube-occurrence-manifest}.test.ts',
+      'src/pro-room/__tests__/{api,pro-room-app-build-floor,pro-room-claims,pro-room-generation,pro-room-grants,pro-room-permissions,pro-room-playback-timing,pro-room-playlists,pro-room-queue-mode,pro-room-receipt-timing,pro-room-worker,service-control,youtube-occurrence-manifest}.test.ts',
       'src/pro-room/__tests__/pro-youtube-duration.test.ts',
       'src/pro-room/__tests__/pro-room-diagnostics.test.ts',
       'src/pro-room/__tests__/pro-room-do-diagnostics.test.ts',

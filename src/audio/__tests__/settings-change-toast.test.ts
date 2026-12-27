@@ -1,15 +1,18 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MSG } from '../../core/constants.ts';
+import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { t } from '../../i18n/index.ts';
+import { HOST_SILENCE_MS } from '../../network/host-presence.ts';
 import { handleData, registerHandler, resetInboundRateLimit } from '../../network/protocol.ts';
 import type { ConnectedPeer, DataConnection, RoomSettingsSyncState } from '../../types/index.ts';
 import { showToast } from '../../ui/toast.ts';
 import {
   captureRoomSettingsSyncState,
+  commitRoomEffectsPatch,
   initEffectsHandlers,
   publishLocalSettingsAuthorityForTests as publishLocalSettingsAuthority,
   resetSettingsSyncAuthorityForTests,
@@ -88,15 +91,17 @@ function expectOneChangeToast(): void {
   expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.host_changed_setting'));
 }
 
+beforeAll(() => {
+  initEffectsHandlers();
+});
+
 beforeEach(() => {
   vi.useFakeTimers();
   clearAllManagedTimers();
   localStorage.clear();
-  bus.clear();
   resetState();
   resetSettingsSyncAuthorityForTests();
   vi.mocked(showToast).mockClear();
-  initEffectsHandlers();
 });
 
 afterEach(() => {
@@ -299,18 +304,20 @@ describe('Standard room settings change notifications', () => {
     expect(actorFrames).toEqual([snapshot(1, settings(0.4), true)]);
   });
 
-  it('keeps an earlier self echo quiet after the administrator has made a newer local edit', async () => {
+  it('keeps an earlier self echo quiet, and off the newer local edit of the administrator', async () => {
     const host = await establishFollower(true);
+    setState('network.hostTakesSettingsEdits', true);
     setState('audio.masterVolume', 0.4);
     expect(publishLocalSettingsAuthority()).toBe(true);
     setState('audio.masterVolume', 0.5);
     expect(publishLocalSettingsAuthority()).toBe(true);
-    await handleData(snapshot(1, settings(0.4), true), host.conn);
+    const [first, second] = host.send.mock.calls.map(([frame]) => frame.editId as number);
+    await handleData({ ...snapshot(1, settings(0.4), true), editId: first }, host.conn);
     await vi.advanceTimersByTimeAsync(301);
 
-    expect(getState('audio.masterVolume')).toBe(0.4);
+    expect(getState('audio.masterVolume')).toBe(0.5);
     expect(showToast).not.toHaveBeenCalled();
-    await handleData(snapshot(2, settings(0.5), true), host.conn);
+    await handleData({ ...snapshot(2, settings(0.5), true), editId: second }, host.conn);
     await vi.advanceTimersByTimeAsync(301);
     expect(getState('audio.masterVolume')).toBe(0.5);
     expect(showToast).not.toHaveBeenCalled();
@@ -354,7 +361,7 @@ describe('Standard room settings change notifications', () => {
   });
 
   it('does not repeat a toast for an equal-sequence replay even if local audio diverged', async () => {
-    const host = await establishFollower(true);
+    const host = await establishFollower();
     const frame = snapshot(1, settings(0.4));
     await handleData(frame, host.conn);
     await vi.advanceTimersByTimeAsync(301);
@@ -460,5 +467,266 @@ describe('Standard room settings change notifications', () => {
 
     expect(getState('audio.masterVolume')).toBe(0.6);
     expect(showToast).not.toHaveBeenCalled();
+  });
+});
+
+describe('settings that several people change in a Standard room at once', () => {
+  const warm: RoomSettingsSyncState['effects']['equalizer']['bandsDb'] = [5, 3, 0, -2, -3];
+  const eqFields = [0, 1, 2, 3, 4].map((band) => `equalizer.${band}`);
+
+  function withWarm(value: RoomSettingsSyncState): RoomSettingsSyncState {
+    return { ...value, effects: { ...value.effects, equalizer: { bandsDb: warm } } };
+  }
+
+  async function establishAdministrator() {
+    const host = await establishFollower(true);
+    setState('network.hostTakesSettingsEdits', true);
+    const edits = () => host.send.mock.calls.map(([frame]) => frame);
+    const change = (masterVolume: number) => {
+      setState('audio.masterVolume', masterVolume);
+      expect(publishLocalSettingsAuthority()).toBe(true);
+    };
+    return { host, edits, change };
+  }
+
+  function establishHost() {
+    const administrator = connection('administrator');
+    const guest = connection('guest');
+    configureRoom();
+    setState('network.connectedPeers', [
+      connectedPeer(administrator.conn, true),
+      connectedPeer(guest.conn),
+    ]);
+    setState(
+      'network.activeHostConnByPeerId',
+      new Map([
+        [administrator.conn.peer, administrator.conn],
+        [guest.conn.peer, guest.conn],
+      ]),
+    );
+    return { administrator, guest };
+  }
+
+  it('sends only what the administrator changed, each change with its own id', async () => {
+    const { edits, change } = await establishAdministrator();
+    change(0.9);
+    expect(setEQPreset(warm)).toBe(true);
+    const [volume, equalizer] = edits();
+    expect(volume).toMatchObject({ fields: ['masterVolume'], settings: { masterVolume: 0.9 } });
+    expect(equalizer.fields).toEqual(eqFields);
+    expect(equalizer.editId).toBeGreaterThan(volume.editId);
+  });
+
+  it('takes a change of another setting while an own change is unanswered', async () => {
+    const { host, edits, change } = await establishAdministrator();
+    change(0.9);
+    change(0.8);
+    // Both reached the host before the own changes: its volume is an old one.
+    await handleData(snapshot(1, withWarm(settings(0.3))), host.conn);
+    expect(captureRoomSettingsSyncState()).toEqual(withWarm(settings(0.8)));
+
+    await handleData(
+      { ...snapshot(2, withWarm(settings(0.9)), true), editId: edits()[0].editId },
+      host.conn,
+    );
+    expect(getState('audio.masterVolume')).toBe(0.8);
+    await handleData(
+      { ...snapshot(3, withWarm(settings(0.8)), true), editId: edits()[1].editId },
+      host.conn,
+    );
+    await handleData(snapshot(4, withWarm(settings(0.2))), host.conn);
+    expect(getState('audio.masterVolume')).toBe(0.2);
+  });
+
+  it('keeps a value that still moves and sends it when it is let go', async () => {
+    const { host, edits } = await establishAdministrator();
+    setState('audio.masterVolume', 0.28);
+    await handleData(snapshot(1, withWarm(settings(1))), host.conn);
+    expect(captureRoomSettingsSyncState()).toEqual(withWarm(settings(0.28)));
+    await handleData(snapshot(2, withWarm(settings(1))), host.conn);
+    expect(getState('audio.masterVolume')).toBe(0.28);
+
+    expect(publishLocalSettingsAuthority()).toBe(true);
+    expect(edits()[0]).toMatchObject({
+      fields: ['masterVolume'],
+      settings: withWarm(settings(0.28)),
+    });
+  });
+
+  it('follows the room after a new connection, also in a value that was never sent', async () => {
+    await establishAdministrator();
+    setState('audio.masterVolume', 0.4);
+
+    const next = connection('host');
+    setState('network.hostConn', next.conn);
+    await handleData(snapshot(1, withWarm(settings(1)), true), next.conn);
+    expect(captureRoomSettingsSyncState()).toEqual(withWarm(settings(1)));
+  });
+
+  it('returns to the settings of the room when the host never answers a change', async () => {
+    const { host, change } = await establishAdministrator();
+    change(0.4);
+    await handleData(snapshot(1, withWarm(settings(1))), host.conn);
+    await vi.advanceTimersByTimeAsync(HOST_SILENCE_MS);
+    expect(captureRoomSettingsSyncState()).toEqual(withWarm(settings(1)));
+  });
+
+  it('follows the room at once after the permission was taken away or sync turned off and on', async () => {
+    const { host, edits, change } = await establishAdministrator();
+    change(0.4);
+    setSettingsSyncEnabled(false);
+    setState('audio.masterVolume', 0.1);
+    setSettingsSyncEnabled(true);
+    // The opt-in takes over every setting, not only those that differ.
+    expect(edits()[1].fields).toHaveLength(14);
+
+    setState('network.isOperator', false);
+    setState('network.standardRoomCapabilities', []);
+    bus.emit('settings-sync:authority-revoked');
+    await handleData(snapshot(1, withWarm(settings(1)), true), host.conn);
+    expect(captureRoomSettingsSyncState()).toEqual(withWarm(settings(1)));
+  });
+
+  it('sends the whole state without an id to a host that does not take single changes', async () => {
+    const { edits, change } = await establishAdministrator();
+    setState('network.hostTakesSettingsEdits', false);
+    change(0.4);
+    expect(edits()).toEqual([
+      { type: MSG.PUBLISH_SETTINGS_SYNC_SNAPSHOT, version: 1, settings: settings(0.4) },
+    ]);
+  });
+
+  it('keeps both when the host and an administrator change different settings together', async () => {
+    const { administrator, guest } = establishHost();
+    expect(setEQPreset(warm)).toBe(true);
+    guest.send.mockClear();
+    administrator.send.mockClear();
+    // Sent before the administrator heard of the equalizer.
+    const flat = { ...settings(0.4), effects: createDefaultRoomEffectsState() };
+    await handleData(
+      {
+        type: MSG.PUBLISH_SETTINGS_SYNC_SNAPSHOT,
+        version: 1,
+        settings: flat,
+        editId: 7,
+        fields: ['masterVolume'],
+      },
+      administrator.conn,
+    );
+
+    expect(captureRoomSettingsSyncState()).toEqual(withWarm(settings(0.4)));
+    expect(guest.send).toHaveBeenCalledExactlyOnceWith(snapshot(2, withWarm(settings(0.4))));
+    expect(administrator.send).toHaveBeenCalledExactlyOnceWith({
+      ...snapshot(2, withWarm(settings(0.4)), true),
+      editId: 7,
+    });
+  });
+
+  const chooseReverb = (type: string) => bus.emit('audio:reverb-type-change', type);
+  const chooseEq = (bandsDb: readonly number[]) => expect(setEQPreset(bandsDb)).toBe(true);
+
+  it.each([
+    {
+      name: 'Warm, then Bright',
+      before: () => {},
+      byHost: () => chooseEq(warm),
+      byAdministrator: () => chooseEq([0, -2, 0, 4, 6]),
+    },
+    {
+      name: 'Warm, then equalizer Off after one moved band',
+      before: () => bus.emit('audio:set-eq', 0, 5, false),
+      byHost: () => chooseEq(warm),
+      byAdministrator: () => bus.emit('audio:reset-eq'),
+    },
+    {
+      name: 'Warm, then Bright by a browser command',
+      before: () => {},
+      byHost: () => chooseEq(warm),
+      byAdministrator: () =>
+        expect(commitRoomEffectsPatch({ equalizer: { bandsDb: [0, -2, 0, 4, 6] } })).toBe(true),
+    },
+    {
+      name: 'Studio, then Arena',
+      before: () => {},
+      byHost: () => chooseReverb('studio'),
+      byAdministrator: () => chooseReverb('arena'),
+    },
+    {
+      name: 'Arena, then reverb Off after one moved slider',
+      before: () => bus.emit('audio:update-effect', 'reverb', 'mix', 30, false),
+      byHost: () => chooseReverb('arena'),
+      byAdministrator: () => chooseReverb('off'),
+    },
+  ])('ends in the last of two choices made together: $name', async (choice) => {
+    choice.before();
+    const { edits } = await establishAdministrator();
+    choice.byAdministrator();
+    const [frame] = edits();
+    const chosen = captureRoomSettingsSyncState();
+
+    resetState();
+    resetSettingsSyncAuthorityForTests();
+    choice.before();
+    const { administrator, guest } = establishHost();
+    choice.byHost();
+    await handleData(frame, administrator.conn);
+    expect(captureRoomSettingsSyncState()).toEqual(chosen);
+    expect(guest.send).toHaveBeenLastCalledWith(snapshot(2, chosen));
+  });
+
+  it('keeps both when the host and an administrator move different sliders of one effect', async () => {
+    const { edits } = await establishAdministrator();
+    bus.emit('audio:set-eq', 4, 6, false);
+    bus.emit('audio:update-effect', 'reverb', 'decay', 3, false);
+    const frames = edits();
+    expect(frames.map((frame) => frame.fields)).toEqual([['equalizer.4'], ['reverb.decaySeconds']]);
+
+    resetState();
+    resetSettingsSyncAuthorityForTests();
+    const { administrator } = establishHost();
+    bus.emit('audio:set-eq', 0, 5, false);
+    bus.emit('audio:update-effect', 'reverb', 'mix', 30, false);
+    for (const frame of frames) await handleData(frame, administrator.conn);
+    expect(captureRoomSettingsSyncState().effects).toMatchObject({
+      equalizer: { bandsDb: [5, 0, 0, 0, 6] },
+      reverb: { mixPercent: 30, decaySeconds: 3 },
+    });
+  });
+
+  it.each([{ fields: [1] }, { fields: 'masterVolume' }, { editId: 0 }, { extra: true }])(
+    'refuses a malformed change %o',
+    async (malformed) => {
+      const { administrator, guest } = establishHost();
+      await handleData(
+        {
+          type: MSG.PUBLISH_SETTINGS_SYNC_SNAPSHOT,
+          version: 1,
+          settings: settings(0.4),
+          editId: 1,
+          ...malformed,
+        },
+        administrator.conn,
+      );
+      expect(getState('audio.masterVolume')).toBe(1);
+      expect(guest.send).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps the volume that the host still moves, also against a whole state', async () => {
+    const { administrator, guest } = establishHost();
+    setState('audio.masterVolume', 0.28);
+    await handleData(
+      {
+        type: MSG.PUBLISH_SETTINGS_SYNC_SNAPSHOT,
+        version: 1,
+        settings: withWarm(settings(1)),
+      },
+      administrator.conn,
+    );
+    expect(captureRoomSettingsSyncState()).toEqual(withWarm(settings(0.28)));
+    expect(guest.send).toHaveBeenLastCalledWith(snapshot(1, withWarm(settings(1))));
+
+    expect(publishLocalSettingsAuthority()).toBe(true);
+    expect(guest.send).toHaveBeenLastCalledWith(snapshot(2, withWarm(settings(0.28))));
   });
 });

@@ -23,6 +23,7 @@ import {
   setPlaybackFilePlaying,
   setPlaybackIdle,
   setPlaybackSystemAudioPlaying,
+  setPlaybackYouTubePlaying,
 } from '../ownership.ts';
 
 const QID_A = '00000000-0000-4000-8000-000000000001';
@@ -280,6 +281,41 @@ describe('operator current-occurrence control boundary', () => {
     );
   });
 
+  it('pauses the video, and nothing else, for a file PAUSE that meets YouTube', async () => {
+    const opConn = arrangeOperatorHost();
+    setPlaybackYouTubePlaying();
+    const toggle = vi.fn();
+    bus.on('youtube:toggle-play', toggle);
+
+    await handleData({ type: MSG.REQUEST_PAUSE, queueItemId: QID_B }, opConn);
+    await handleData({ type: MSG.REQUEST_PAUSE, queueItemId: QID_B }, opConn);
+
+    expect(toggle.mock.calls).toEqual([[false], [false]]);
+    expect(mocks.pause).not.toHaveBeenCalled();
+    expect(mocks.broadcast).not.toHaveBeenCalled();
+    expect(getState('playback.mode')).toBe('youtube');
+  });
+
+  it('leaves a share alone and says why when an operator asks to pause or to move', async () => {
+    const opConn = arrangeOperatorHost();
+    setState('playback.mode', 'system-audio');
+    setState('playback.activity', 'playing');
+    setState('player.pausedAt', 33);
+
+    await handleData({ type: MSG.REQUEST_PAUSE, queueItemId: QID_B }, opConn);
+    await handleData({ type: MSG.REQUEST_SEEK, time: 0, queueItemId: QID_B }, opConn);
+
+    expect(mocks.pause).not.toHaveBeenCalled();
+    expect(mocks.startHostFileAndBroadcastPlay).not.toHaveBeenCalled();
+    expect(mocks.broadcast).not.toHaveBeenCalled();
+    expect(mocks.safeSend).toHaveBeenCalledExactlyOnceWith(opConn, {
+      type: MSG.OPERATOR_TOAST,
+      i18nKey: 'system_audio.sharing',
+    });
+    expect(getState('playback.mode')).toBe('system-audio');
+    expect(getState('player.pausedAt')).toBe(33);
+  });
+
   it.each([
     { type: 'youtube', request: { type: MSG.REQUEST_YOUTUBE_PLAY, needsVideo: true } },
     { type: 'file', request: { type: MSG.REQUEST_PLAY, time: 0 } },
@@ -403,7 +439,7 @@ describe('storage completion identity', () => {
     bus.emit('storage:file-ready', decomposed, 7, false, QID_B);
 
     await vi.waitFor(() => {
-      expect(show).toHaveBeenCalledWith(true, `Recovery pending: ${name}`);
+      expect(show).toHaveBeenCalledWith(true, `Preparing: ${name}`);
     });
     expect(mocks.cleanupStoredFile).toHaveBeenCalledWith(QID_B, decomposed, false, 7);
     show.mockRestore();

@@ -56,8 +56,11 @@ import {
   setYtAutoplayIntent,
   type YouTubePlayerInstance,
 } from '../_state.ts';
-import { BACKGROUND_STOP_RETURN_GRACE_MS } from '../constants.ts';
-import { initYouTubeNativeControlAuthority } from '../native-control-authority.ts';
+import { BACKGROUND_STOP_RETURN_GRACE_MS, LOCAL_OUTPUT_REALIGN_RETRY_MS } from '../constants.ts';
+import {
+  initYouTubeNativeControlAuthority,
+  shouldIgnoreRecentNativeYouTubeMediaAction,
+} from '../native-control-authority.ts';
 
 const QUEUE_ITEM_ID = '00000000-0000-4000-8000-000000000001' as QueueItemId;
 const VIDEO_ID = 'abcdefghijk';
@@ -432,6 +435,33 @@ describe('iframe-native YouTube control authority', () => {
       expect(isLocalYouTubePaused()).toBe(false);
     });
 
+    it('on an iPhone, hands the stop on once a failed load of the chain succeeds', async () => {
+      platform.ios = true;
+      vi.useFakeTimers();
+      showPage('visible');
+      const player = installStandardListener();
+      let failed = false;
+      vi.doMock('../../player/background-return-sync.ts', () => {
+        if (!failed) {
+          failed = true;
+          throw new TypeError('Failed to fetch dynamically imported module');
+        }
+        return { runBackgroundStopSync: mocks.runBackgroundStopSync };
+      });
+
+      showPage('hidden');
+      vi.advanceTimersByTime(800);
+      pauseInIframe(player);
+      showPage('visible');
+      await vi.dynamicImportSettled();
+      expect(failed).toBe(true);
+      expect(mocks.runBackgroundStopSync).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(LOCAL_OUTPUT_REALIGN_RETRY_MS[0]);
+      await vi.dynamicImportSettled();
+      expect(mocks.runBackgroundStopSync).toHaveBeenCalledOnce();
+    });
+
     it('on an iPhone, lets a pause intent before the chain loads cancel the hand-off', async () => {
       platform.ios = true;
       vi.useFakeTimers();
@@ -546,6 +576,15 @@ describe('iframe-native YouTube control authority', () => {
         expect(isLocalYouTubePaused()).toBe(false);
       },
     );
+
+    it('takes the media key again after its guard although the device clock was set back', () => {
+      const player = installController('pro');
+      iframeState(player, 2);
+      expect(shouldIgnoreRecentNativeYouTubeMediaAction('pause')).toBe(true);
+      vi.setSystemTime(Date.now() - 300_000);
+      vi.advanceTimersByTime(2_501);
+      expect(shouldIgnoreRecentNativeYouTubeMediaAction('pause')).toBe(false);
+    });
 
     it('does not keep the stop of a hidden iframe past the video it stopped', () => {
       platform.ios = true;

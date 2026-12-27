@@ -356,6 +356,72 @@ describe('translation community UI', () => {
     await vi.waitFor(() => expect(items()).toHaveLength(40));
   }
 
+  it('keeps the draft and says why when too many suggestions wait for review', async () => {
+    api.submit.mockRejectedValue(new CommunityApiError('SUGGESTION_LIMIT', 409));
+    await start();
+    button('submit-suggestion').click();
+    await vi.waitFor(() =>
+      expect(dom.window.document.getElementById('submit-status')?.textContent).toBe(
+        'Too many of your suggestions are waiting for review. Try again later.',
+      ),
+    );
+    expect(submitted).not.toHaveBeenCalled();
+    expect(button('submit-suggestion').disabled).toBe(false);
+  });
+
+  it('marks an own declined suggestion, also after the references changed', async () => {
+    const declined = { ...suggestion, status: 'rejected' as const };
+    api.list.mockResolvedValue({
+      suggestions: [
+        declined,
+        { ...declined, id: 'c52bff23-52e7-4e84-a791-c55557801903', outdated: true },
+      ],
+      nextCursor: null,
+    });
+    await start();
+    const items = [...dom.window.document.querySelectorAll('.translation-community-item')];
+    expect(items).toHaveLength(2);
+    for (const item of items) {
+      expect(item.querySelector('.translation-community-status')?.textContent).toBe('Declined');
+      expect(item.querySelector<HTMLButtonElement>('button[aria-pressed]')?.disabled).toBe(true);
+      expect(item.textContent).not.toContain('Withdraw');
+    }
+  });
+
+  it('takes no new recommendation on an outdated or applied suggestion, only an own one back', async () => {
+    const voted = { ...suggestion, outdated: true, voted: true, votes: 3 };
+    api.list.mockResolvedValue({
+      suggestions: [
+        voted,
+        { ...suggestion, id: 'c52bff23-52e7-4e84-a791-c55557801903', outdated: true },
+        {
+          ...suggestion,
+          id: 'c52bff23-52e7-4e84-a791-c55557801904',
+          status: 'approved',
+          outdated: true,
+          applied: true,
+        },
+      ],
+      nextCursor: null,
+    });
+    api.recommend.mockResolvedValue({ ...voted, voted: false, votes: 2 });
+    await start();
+    const votes = [
+      ...dom.window.document.querySelectorAll<HTMLButtonElement>(
+        '#community-suggestions button[aria-pressed]',
+      ),
+    ];
+    expect(votes.map(({ disabled }) => disabled)).toEqual([false, true, true]);
+    votes[0]!.focus();
+    votes[0]!.click();
+    await vi.waitFor(() => expect(votes[0]!.textContent).toBe('Recommend · 2'));
+    expect(api.recommend).toHaveBeenCalledWith(suggestion.id, false, scope);
+    expect(votes[0]!.disabled).toBe(true);
+    // The button it was on is closed now, so the focus stays in the row.
+    expect(dom.window.document.activeElement?.textContent).toBe('Compare');
+    expect(dom.window.document.activeElement?.closest('li')).toBe(votes[0]!.closest('li'));
+  });
+
   it('changes only the recommended row and keeps the loaded pages and the focus', async () => {
     await startWithTwoPages();
     const reads = api.list.mock.calls.length;

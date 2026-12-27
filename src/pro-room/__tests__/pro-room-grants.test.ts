@@ -636,6 +636,50 @@ describe('PRO grant campaign administration', () => {
     });
   });
 
+  it('creates campaigns for one room per account only and still replays a stored higher limit', async () => {
+    db = new D1();
+    db.database.exec(`
+      INSERT INTO mxqr_pro_grant_campaigns VALUES
+        ('campaign_${'A'.repeat(22)}','stored-limit','Stored limit','draft',NULL,NULL,3,1,1);
+    `);
+    const url = new URL('https://musixquare.com/api/admin/pro-grants/campaigns');
+    const create = (slug: string, title: string, perAccountLimit: number, dryRun: boolean) =>
+      handleProGrantAdminRequest(
+        request(url.pathname, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            slug,
+            title,
+            startsAt: null,
+            endsAt: null,
+            perAccountLimit,
+            dryRun,
+          }),
+        }),
+        { MUSIXQUARE_ADMIN_DB: db },
+        url,
+        {},
+      );
+
+    for (const dryRun of [true, false]) {
+      const refused = await create('new-limit', 'New limit', 2, dryRun);
+      expect(refused?.status).toBe(400);
+      expect(await body(refused!)).toEqual({ error: 'INVALID_REQUEST' });
+    }
+    expect(db.database.prepare('SELECT slug FROM mxqr_pro_grant_campaigns').all()).toEqual([
+      { slug: 'stored-limit' },
+    ]);
+    expect((await create('new-limit', 'New limit', 1, false))?.status).toBe(201);
+
+    const replay = await create('stored-limit', 'Stored limit', 3, false);
+    expect(replay?.status).toBe(200);
+    expect(await body(replay!)).toMatchObject({
+      campaign: { slug: 'stored-limit', perAccountLimit: 3 },
+      created: false,
+    });
+  });
+
   it('enforces the explicit draft-active-paused-ended lifecycle and requires inventory', async () => {
     db = new D1();
     const now = Date.now();
@@ -845,6 +889,41 @@ describe('generic PRO grant redemption', () => {
     ).toEqual({ status: 'active' });
   });
 
+  it('releases the waiting grant of a deleted account, and only when the account is known to be gone', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000);
+    db = new D1();
+    const row = {
+      accountId: ACCOUNT_A,
+      roomCode: '020100',
+      grantId: `grant_${'S'.repeat(22)}`,
+      allocationId: `allocation_${'S'.repeat(22)}`,
+      updatedAt: 100,
+    };
+    seedPendingGrantLifecycle(db.database, row);
+    const statuses = () =>
+      ['mxqr_pro_grants', 'mxqr_pro_grant_allocations', 'mxqr_pro_account_entitlements'].map(
+        (table) => db!.database.prepare(`SELECT status FROM ${table}`).get()!.status,
+      );
+    const inspectRoom = vi.fn(async () => ({ status: 'unactivated', ownerAccountId: null }));
+    const isAccountActive = vi.fn(async (): Promise<boolean> => {
+      throw new Error('D1_ERROR: Network connection lost.');
+    });
+    const env = { MUSIXQUARE_ADMIN_DB: db };
+
+    await expect(
+      reconcileProGrantLifecycle(env, { isAccountActive, inspectRoom }),
+    ).resolves.toEqual({ configured: true, checked: 1, finalized: 0, orphaned: 0 });
+    expect(statuses()).toEqual(['pending_activation', 'reserved', 'reserved']);
+
+    isAccountActive.mockResolvedValue(false);
+    await expect(
+      reconcileProGrantLifecycle(env, { isAccountActive, inspectRoom }),
+    ).resolves.toEqual({ configured: true, checked: 1, finalized: 0, orphaned: 1 });
+    expect(statuses()).toEqual(['orphaned', 'orphaned', 'orphaned']);
+    expect(inspectRoom).not.toHaveBeenCalled();
+  });
+
   it('does not touch a selected grant whose state or timestamp changes during inspection', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_000);
@@ -995,6 +1074,204 @@ describe('generic PRO grant redemption', () => {
     expect(await redeem('mxq-olOiL-abcde-fghjk-mn')).toMatchObject({
       status: 201,
       body: { outcome: 'redeemed', roomCode: '000100' },
+    });
+  });
+
+  describe('a code that must not be redeemed', () => {
+    const CODE = 'MXQ22222ABCDEFGHJKMN';
+    const CAMPAIGN_ID = `campaign_${'A'.repeat(22)}`;
+
+    /** One campaign with one free code; its times are offsets from now. */
+    async function campaignWithOneCode(status: string, startsIn: number, endsIn: number | null) {
+      db = new D1();
+      const now = Date.now();
+      await markProRoomOwnerEntitlementBackfillComplete({ MUSIXQUARE_ADMIN_DB: db }, now);
+      db.database.exec(`
+        INSERT INTO mxqr_pro_room_registry VALUES
+          ('000100','Prize','registered',NULL,'unactivated',0,${now},${now});
+        INSERT INTO mxqr_pro_grant_campaigns VALUES
+          ('${CAMPAIGN_ID}','asamo-0','ASAMO','${status}',${now + startsIn},
+           ${endsIn === null ? 'NULL' : now + endsIn},1,${now},${now});
+        INSERT INTO mxqr_pro_grant_voucher_batches VALUES
+          ('${CAMPAIGN_ID}','batch_${'B'.repeat(22)}','${'C'.repeat(43)}','committed',1,${now},${now});
+        INSERT INTO mxqr_pro_grant_vouchers VALUES
+          ('voucher_${'D'.repeat(22)}','${CAMPAIGN_ID}','batch_${'B'.repeat(22)}','${await voucherDigest('asamo-0', CODE)}','000100',0,'available',NULL,NULL,${now},${now});
+      `);
+      return db.database;
+    }
+
+    interface Visitor {
+      isAccountActive?: () => Promise<boolean>;
+      account?: { nickname?: string; profileComplete?: boolean };
+      headers?: Record<string, string>;
+    }
+
+    async function post(action: 'redeem' | 'setup-link', payload: object, visitor: Visitor = {}) {
+      const path = `/api/pro-grants/campaigns/asamo-0/${action}`;
+      const response = await handleProGrantPublicRequest(
+        request(path, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            ...(visitor.headers ?? { origin: 'https://musixquare.com' }),
+          },
+          body: JSON.stringify(payload),
+        }),
+        {
+          MUSIXQUARE_ADMIN_DB: db,
+          MUSIXQUARE_AUTH_DB: { prepare() {} },
+          MXQR_PRO_GRANT_VOUCHER_PEPPER: PEPPER,
+        },
+        new URL(`https://musixquare.com${path}`),
+        {
+          resolveAccountSession: async () => ({
+            accountId: ACCOUNT_A,
+            statsScope: ACCOUNT_SCOPE,
+            nickname: 'Owner',
+            profileComplete: true,
+            ...visitor.account,
+          }),
+          isAccountActive: visitor.isAccountActive ?? (async () => true),
+        },
+      );
+      return { status: response!.status, body: await body(response!) };
+    }
+
+    const redeem = (code: string, visitor?: Visitor) => post('redeem', { code }, visitor);
+
+    function expectNothingGiven(): void {
+      expect(
+        db!.database
+          .prepare('SELECT status, redeemed_account_id FROM mxqr_pro_grant_vouchers')
+          .all(),
+      ).toEqual([{ status: 'available', redeemed_account_id: null }]);
+      for (const table of [
+        'mxqr_pro_account_entitlements',
+        'mxqr_pro_grants',
+        'mxqr_pro_grant_allocations',
+        'mxqr_pro_grant_redemptions',
+      ]) {
+        expect(db!.database.prepare(`SELECT * FROM ${table}`).all(), table).toEqual([]);
+      }
+    }
+
+    it('is redeemed while the campaign runs', async () => {
+      await campaignWithOneCode('active', -60_000, 60_000);
+      expect(await redeem(CODE)).toMatchObject({ status: 201, body: { outcome: 'redeemed' } });
+    });
+
+    it.each([
+      ['has not started', 'active', 60_000, 120_000],
+      ['is a draft', 'draft', -60_000, 60_000],
+      ['is paused', 'paused', -60_000, 60_000],
+      ['was ended', 'ended', -60_000, null],
+      ['is past its end', 'active', -60_000, -1],
+    ] as const)('is refused while the campaign %s', async (_name, status, startsIn, endsIn) => {
+      await campaignWithOneCode(status, startsIn, endsIn);
+      expect(await redeem(CODE)).toEqual({ status: 409, body: { error: 'CAMPAIGN_NOT_ACTIVE' } });
+      expectNothingGiven();
+    });
+
+    it.each([
+      ['was given to nobody', 'MXQ33333ABCDEFGHJKMN', 404],
+      ['is one letter too short', 'MXQ22222ABCDEFGHJKM', 400],
+      ['has a letter that no code uses', 'MXQ22222ABCDEFGHJKMU', 400],
+    ])('is refused when it %s', async (_name, code, status) => {
+      await campaignWithOneCode('active', -60_000, 60_000);
+      expect(await redeem(code)).toEqual({ status, body: { error: 'REDEEM_CODE_INVALID' } });
+      expectNothingGiven();
+    });
+
+    it.each([
+      ['is paused', "status = 'paused'"],
+      ['ends', 'ends_at = starts_at + 1'],
+      ['is put off', 'starts_at = starts_at + 120000, ends_at = NULL'],
+    ])('stays free when the campaign %s during the request', async (_name, change) => {
+      const database = await campaignWithOneCode('active', -60_000, 60_000);
+      // The account is checked after the campaign was read and found open.
+      const changeCampaign = vi.fn(async () => {
+        database.exec(`UPDATE mxqr_pro_grant_campaigns SET ${change}`);
+        return true;
+      });
+      expect((await redeem(CODE, { isAccountActive: changeCampaign })).status).not.toBe(201);
+      expect(changeCampaign).toHaveBeenCalledOnce();
+      expectNothingGiven();
+    });
+
+    it.each([
+      ['has been opened', "activation_state = 'active'"],
+      ['is blocked', "status = 'suspended', suspension_reason = 'manual'"],
+      ['was deleted and made again', 'room_generation = room_generation + 1'],
+    ])('stays free when its room %s', async (_name, change) => {
+      const database = await campaignWithOneCode('active', -60_000, 60_000);
+      database.exec(`UPDATE mxqr_pro_room_registry SET ${change}`);
+      expect(await redeem(CODE)).toEqual({
+        status: 503,
+        body: { error: 'PRO_GRANT_UNAVAILABLE' },
+      });
+      expectNothingGiven();
+    });
+
+    it.each([
+      ['names another site', { origin: 'https://example.com' }],
+      ['names a subdomain', { origin: 'https://www.musixquare.com' }],
+      ['has a hidden origin', { origin: 'null', 'sec-fetch-site': 'same-origin' }],
+      ['comes from another site without its name', { 'sec-fetch-site': 'cross-site' }],
+      ['does not say where it comes from', {}],
+    ])('is refused when the request %s', async (_name, headers) => {
+      await campaignWithOneCode('active', -60_000, 60_000);
+      const refused = { status: 403, body: { error: 'CSRF_FAILED' } };
+      expect(await redeem(CODE, { headers: headers as Record<string, string> })).toEqual(refused);
+      expect(await post('setup-link', {}, { headers: headers as Record<string, string> })).toEqual(
+        refused,
+      );
+      expectNothingGiven();
+    });
+
+    it.each([
+      ['has no finished profile', { profileComplete: false }],
+      ['has no nickname', { nickname: '' }],
+    ])('is refused to an account that %s', async (_name, account) => {
+      await campaignWithOneCode('active', -60_000, 60_000);
+      expect(await redeem(CODE, { account })).toEqual({
+        status: 409,
+        body: { error: 'ACCOUNT_PROFILE_REQUIRED' },
+      });
+      expectNothingGiven();
+    });
+
+    it.each([
+      ['revoked', revokeProRoomEntitlement],
+      [
+        'orphaned',
+        async (env: unknown, owner: Parameters<typeof finalizeProGrantActivation>[1]) =>
+          (await finalizeProGrantActivation(env, owner)) &&
+          (await orphanProRoomOwnerEntitlement(env, owner)),
+      ],
+    ] as const)('gives no second grant after the first one was %s', async (status, takeAway) => {
+      const database = await campaignWithOneCode('active', -60_000, 60_000);
+      expect((await redeem(CODE)).status).toBe(201);
+      // The link is at hand until then: only the part that writes it is missing here.
+      expect((await post('setup-link', {})).status).toBe(503);
+      expect(
+        await takeAway(
+          { MUSIXQUARE_ADMIN_DB: db },
+          { accountId: ACCOUNT_A, roomCode: '000100', roomGeneration: 0 },
+        ),
+      ).toBe(true);
+      expect(database.prepare('SELECT status FROM mxqr_pro_grant_redemptions').all()).toEqual([
+        { status },
+      ]);
+
+      expect(await redeem(CODE)).toEqual({
+        status: 409,
+        body: { error: 'PRO_GRANT_UNAVAILABLE' },
+      });
+      expect(await post('setup-link', {})).toEqual({
+        status: 404,
+        body: { error: 'PRO_GRANT_NOT_FOUND' },
+      });
+      expect(database.prepare('SELECT status FROM mxqr_pro_grants').all()).toEqual([{ status }]);
     });
   });
 
@@ -2215,6 +2492,100 @@ describe('generic PRO grant redemption', () => {
         )
         .get(),
     ).toEqual({ status: 'redeemed', redeemed_account_id: ACCOUNT_A, redeemed_at: now });
+  });
+
+  it('takes the grant along when a transfer ends in a room without an owner, and lets it return', async () => {
+    db = new D1();
+    const now = Date.now();
+    const grantId = `grant_${'F'.repeat(22)}`;
+    const statuses = () =>
+      db!.database
+        .prepare(
+          `SELECT
+             (SELECT status FROM mxqr_pro_account_entitlements WHERE source_kind = 'grant')
+               AS entitlement,
+             (SELECT status FROM mxqr_pro_grants) AS grant_status,
+             (SELECT status FROM mxqr_pro_grant_allocations) AS allocation,
+             (SELECT status FROM mxqr_pro_grant_redemptions) AS redemption`,
+        )
+        .get();
+    const all = (status: string) => ({
+      entitlement: status,
+      grant_status: status,
+      allocation: status,
+      redemption: status,
+    });
+    db.database.exec(`
+      INSERT INTO mxqr_pro_room_registry
+        (room_code,label,status,suspension_reason,activation_state,room_generation,created_at,updated_at)
+      VALUES ('000100','Event','registered',NULL,'unactivated',0,${now},${now});
+      INSERT INTO mxqr_pro_grant_campaigns VALUES
+        ('campaign_${'A'.repeat(22)}','asamo-0','ASAMO','active',${now - 1},NULL,1,${now},${now});
+      INSERT INTO mxqr_pro_grant_voucher_batches VALUES
+        ('campaign_${'A'.repeat(22)}','batch_${'B'.repeat(22)}','${'C'.repeat(43)}','committed',1,${now},${now});
+      INSERT INTO mxqr_pro_grant_vouchers VALUES
+        ('voucher_${'D'.repeat(22)}','campaign_${'A'.repeat(22)}','batch_${'B'.repeat(22)}','${'E'.repeat(43)}','000100',0,'redeemed','${ACCOUNT_A}',${now},${now},${now});
+      INSERT INTO mxqr_pro_grants VALUES
+        ('${grantId}','pro_room','pro_room_perpetual','${ACCOUNT_A}','campaign','campaign_${'A'.repeat(22)}','active',${now},NULL,${now},${now});
+      INSERT INTO mxqr_pro_grant_allocations VALUES
+        ('allocation_${'G'.repeat(22)}','${grantId}','000100',0,'active',${now},${now});
+      INSERT INTO mxqr_pro_account_entitlements
+        (account_id,room_code,room_generation,source_kind,source_ref,transfer_request_id,status,created_at,updated_at)
+      VALUES
+        ('${ACCOUNT_A}','000100',0,'grant','${grantId}',NULL,'active',${now},${now});
+      INSERT INTO mxqr_pro_grant_redemptions VALUES
+        ('redemption_${'H'.repeat(22)}','campaign_${'A'.repeat(22)}','voucher_${'D'.repeat(22)}','${grantId}','${ACCOUNT_A}','fulfilled',NULL,${now},${now});
+    `);
+    const env = { MUSIXQUARE_ADMIN_DB: db };
+    const room = { roomCode: '000100', roomGeneration: 0 };
+    expect(await markProRoomOwnerEntitlementBackfillComplete(env, now + 1)).toBe(true);
+
+    // The room still has its owner: the transfer leaves no trace.
+    const early = { ...room, targetAccountId: ACCOUNT_B, requestId: 'transfer_request_early' };
+    expect(
+      await reserveProRoomOwnershipTransferEntitlement(env, { ...early, nowMs: now + 2 }),
+    ).toBe(true);
+    expect(await abortProRoomOwnershipTransferEntitlement(env, { ...early, nowMs: now + 3 })).toBe(
+      true,
+    );
+    expect(statuses()).toEqual({
+      entitlement: 'active',
+      grant_status: 'active',
+      allocation: 'active',
+      redemption: 'fulfilled',
+    });
+
+    const late = { ...room, targetAccountId: ACCOUNT_B, requestId: 'transfer_request_late0' };
+    expect(await reserveProRoomOwnershipTransferEntitlement(env, { ...late, nowMs: now + 4 })).toBe(
+      true,
+    );
+    for (const nowMs of [now + 5, now + 6]) {
+      expect(
+        await abortProRoomOwnershipTransferEntitlement(
+          env,
+          { ...late, nowMs },
+          { roomHasNoOwner: true },
+        ),
+      ).toBe(true);
+      expect(statuses()).toEqual(all('orphaned'));
+    }
+
+    const back = { ...room, targetAccountId: ACCOUNT_A, requestId: 'transfer_request_back0' };
+    expect(await reserveProRoomOwnershipTransferEntitlement(env, { ...back, nowMs: now + 7 })).toBe(
+      true,
+    );
+    expect(
+      await finalizeProRoomOwnershipTransferEntitlement(env, { ...back, nowMs: now + 8 }),
+    ).toBe(true);
+    expect(statuses()).toEqual({ ...all('revoked'), entitlement: 'transferred' });
+    expect(
+      db.database
+        .prepare(
+          `SELECT account_id, status FROM mxqr_pro_account_entitlements
+            WHERE source_ref = 'transfer_request_back0'`,
+        )
+        .get(),
+    ).toEqual({ account_id: ACCOUNT_A, status: 'active' });
   });
 
   it('blocks acquisition until the canonical-owner backfill marker is durable', async () => {

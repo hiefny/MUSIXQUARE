@@ -12,6 +12,7 @@ import {
   assertLegacyCss,
   assertTouchSelectionCss,
   findUnpolyfilledRuntimeCall,
+  LEGACY_ROOT_SCRIPTS,
 } from '../../../scripts/check-legacy-tv-build.mts';
 import { APP_CSS_BROWSER_TARGETS } from '../../../scripts/browser-target.ts';
 import {
@@ -174,6 +175,25 @@ describe('legacy smart-TV app compatibility', () => {
     );
     expect(findUnpolyfilledRuntimeCall('Object.hasOwn(a, b)')).toBe('Object.hasOwn(');
     expect(findUnpolyfilledRuntimeCall('const x = list.slice(-1)[0];')).toBeNull();
+    expect(findUnpolyfilledRuntimeCall('const s = AbortSignal.any([a, b]);')).toBe(
+      'AbortSignal.any(',
+    );
+    expect(findUnpolyfilledRuntimeCall('fetch(url, { signal: AbortSignal.timeout(5000) })')).toBe(
+      'AbortSignal.timeout(',
+    );
+  });
+
+  it('checks every root script the build compiles for the older engines', () => {
+    expect(LEGACY_ROOT_SCRIPTS).toEqual(
+      expect.arrayContaining([
+        'account-complete.js',
+        'bootstrap.js',
+        'fouc-cleanup.js',
+        'han-order.js',
+        'service-worker.js',
+        'wordmark-anim.js',
+      ]),
+    );
   });
 
   it('finds legacy boot and overlay guards after layer-specificity lowering', async () => {

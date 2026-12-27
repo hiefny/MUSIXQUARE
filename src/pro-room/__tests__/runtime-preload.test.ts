@@ -7,7 +7,8 @@ import { getState, setState } from '../../core/state.ts';
 import { t } from '../../i18n/index.ts';
 import { setPlaybackTrackMeta } from '../../player/ownership.ts';
 import type { QueueItemId } from '../../types/index.ts';
-import { ProRoomApiClient, type ProRoomSignalingAccess } from '../api.ts';
+import { schedulePreload } from '../../storage/preload.ts';
+import { ProRoomApiClient, ProRoomApiError, type ProRoomSignalingAccess } from '../api.ts';
 import {
   PRO_ROOM_MAX_ASSET_BYTES,
   PRO_ROOM_QUOTA_BYTES,
@@ -18,6 +19,7 @@ import {
 import {
   handleProRoomTrackRemoval,
   preloadProRoomPlaylistFile,
+  releaseUnreadableProRoomPlaylistFile,
   resolveProRoomPlaylistFile,
 } from '../media-hooks.ts';
 import { ProRoomMediaTransfer } from '../media-transfer.ts';
@@ -221,6 +223,169 @@ describe('PRO room runtime preload adoption', { concurrent: false }, () => {
 
     await expect(resolved).resolves.toBe(CACHE_FILE);
     expect(download).toHaveBeenCalledTimes(callsBeforeResolve);
+  });
+
+  describe('a next-track download that the network ended', () => {
+    const nextTrackDownloads = () =>
+      download.mock.calls.filter(
+        ([input]: Parameters<ProRoomMediaTransfer['download']>) =>
+          input.source.assetId === PROMOTE_SOURCE.assetId,
+      );
+    const offline = () => new Error('PRO_ROOM_MEDIA_DOWNLOAD_NETWORK');
+
+    /** The control channel opens again: the runtime listens to every bridge. */
+    async function openChannel(): Promise<void> {
+      class OpeningWebSocket extends EventTarget {
+        static readonly CONNECTING = 0;
+        static readonly OPEN = 1;
+        readyState = OpeningWebSocket.CONNECTING;
+        constructor() {
+          super();
+          queueMicrotask(() => {
+            this.readyState = OpeningWebSocket.OPEN;
+            this.dispatchEvent(new Event('open'));
+          });
+        }
+        send(): void {}
+        close(): void {}
+      }
+      vi.stubGlobal('WebSocket', OpeningWebSocket);
+      vi.stubGlobal('__MUSIXQUARE_TRANSPORT__', {
+        provider: 'cloudflare',
+        signalingUrl: 'wss://signal.example.test/api/rooms',
+      });
+      await new ServerProRoomNetworkBridge().reconfigure(roomSnapshot(), {
+        ...signalingAccess(),
+        ticket: `${'a'.repeat(32)}.${'B'.repeat(43)}` as ProRoomSignalingAccess['ticket'],
+      });
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      setState('playlist.currentQueueItemId', CACHE_QUEUE_ITEM_ID);
+      download.mockClear();
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    });
+
+    it.each(['online', 'channel', 'heartbeat'] as const)(
+      'starts again once when the network is back (%s)',
+      async (signal) => {
+        const heartbeat = vi
+          .spyOn(ProRoomApiClient.prototype, 'heartbeat')
+          .mockResolvedValue(proHeartbeat(roomSnapshot()));
+        restoreSpies.push(heartbeat);
+        await vi.advanceTimersByTimeAsync(0);
+        download.mockRejectedValueOnce(offline());
+        schedulePreload(0);
+        await vi.advanceTimersByTimeAsync(5_000);
+        expect(nextTrackDownloads()).toHaveLength(1);
+        expect(getState('preload.nextQueueItemId')).toBeNull();
+
+        if (signal === 'online') window.dispatchEvent(new Event('online'));
+        else if (signal === 'channel') await openChannel();
+        else {
+          heartbeat.mockRejectedValueOnce(new ProRoomApiError('NETWORK_ERROR'));
+          for (let request = 0; request < 2; request += 1) {
+            acceptProRoomRealtimeFrameForTests({
+              type: 'pro-server-event',
+              version: 1,
+              roomCode: ROOM_CODE,
+              coordinatorEpoch: 1,
+              event: { type: 'pro-room-invalidated', roomRevision: 1 },
+            });
+            await vi.advanceTimersByTimeAsync(100);
+          }
+        }
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(nextTrackDownloads()).toHaveLength(2);
+        expect(getState('preload.nextQueueItemId')).toBe(PROMOTE_QUEUE_ITEM_ID);
+
+        // The file is here: another return downloads nothing.
+        window.dispatchEvent(new Event('online'));
+        await vi.advanceTimersByTimeAsync(5_000);
+        expect(nextTrackDownloads()).toHaveLength(2);
+      },
+    );
+
+    it('waits for a return and tries once for each', async () => {
+      download.mockRejectedValue(offline());
+      schedulePreload(0);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(nextTrackDownloads()).toHaveLength(1);
+      for (const downloads of [2, 3]) {
+        window.dispatchEvent(new Event('online'));
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(nextTrackDownloads()).toHaveLength(downloads);
+      }
+    });
+
+    it('starts again at once when the network came back before the download gave up', async () => {
+      restoreSpies.push(
+        vi.spyOn(ServerProRoomNetworkBridge.prototype, 'connected', 'get').mockReturnValue(true),
+      );
+      let giveUp!: (error: Error) => void;
+      download.mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            giveUp = reject;
+          }),
+      );
+      schedulePreload(0);
+      await vi.advanceTimersByTimeAsync(100);
+      window.dispatchEvent(new Event('online'));
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(nextTrackDownloads()).toHaveLength(1);
+
+      giveUp(offline());
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(nextTrackDownloads()).toHaveLength(2);
+      expect(getState('preload.nextQueueItemId')).toBe(PROMOTE_QUEUE_ITEM_ID);
+    });
+  });
+
+  it('downloads the room copy again once the uploaded file is gone from this device', async () => {
+    await preloadProRoomPlaylistFile(PROMOTE_QUEUE_ITEM_ID);
+    const cache = (download.mock.contexts[0] as ProRoomMediaTransfer).cache;
+    cache.putUploadedOriginal(
+      CACHE_SOURCE,
+      new File(['mine'], CACHE_FILE.name, { type: 'audio/flac' }),
+    );
+    setState('playlist.currentQueueItemId', CACHE_QUEUE_ITEM_ID);
+    const row = () =>
+      getState('playlist.items').find((item) => item.queueItemId === CACHE_QUEUE_ITEM_ID);
+    const uploaded = (await resolveProRoomPlaylistFile(CACHE_QUEUE_ITEM_ID))!;
+    expect(row()?.file).toBe(uploaded);
+    const downloads = download.mock.calls.length;
+
+    // A file that is still there stays, so a decoder failure stays final.
+    await expect(releaseUnreadableProRoomPlaylistFile(CACHE_QUEUE_ITEM_ID, uploaded)).resolves.toBe(
+      false,
+    );
+    expect(row()?.file).toBe(uploaded);
+
+    const gone = () =>
+      ({
+        arrayBuffer: () => Promise.reject(new DOMException('gone', 'NotFoundError')),
+      }) as unknown as Blob;
+    vi.spyOn(uploaded, 'slice').mockImplementation(gone);
+    await expect(releaseUnreadableProRoomPlaylistFile(CACHE_QUEUE_ITEM_ID, uploaded)).resolves.toBe(
+      true,
+    );
+    expect(row()?.file).toBeUndefined();
+    await expect(resolveProRoomPlaylistFile(CACHE_QUEUE_ITEM_ID)).resolves.toBe(CACHE_FILE);
+    expect(download).toHaveBeenCalledTimes(downloads + 1);
+
+    // The downloaded copy is never dropped this way, so nothing downloads in a loop.
+    const slice = vi.spyOn(CACHE_FILE, 'slice').mockImplementation(gone);
+    await expect(
+      releaseUnreadableProRoomPlaylistFile(CACHE_QUEUE_ITEM_ID, CACHE_FILE),
+    ).resolves.toBe(false);
+    slice.mockRestore();
+    expect(row()?.file).toBe(CACHE_FILE);
   });
 
   it('lets foreground promotion bypass the encoded background-overlap skip', async () => {

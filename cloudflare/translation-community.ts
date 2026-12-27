@@ -46,6 +46,8 @@ interface SuggestionRow {
   approved_at: number | null;
   nickname: string | null;
   voted: number;
+  /** Only in the grouped public list. */
+  closed?: number;
 }
 const PREFIX = '/api/translations/suggestions';
 const ADMIN_PREFIX = '/api/admin/translations';
@@ -55,8 +57,14 @@ const PAGE_SIZE = 20;
 const MAX_RESPONSE_BYTES = 768 * 1024;
 const EXPORT_PAGE_SIZE = 200;
 const MAX_EXPORT_DRAFTS = 1000;
+/** Suggestions of one account that may wait for review at a time. */
+const MAX_WAITING_SUGGESTIONS = 200;
+const WITHDRAWN_COUNTS_FOR_MS = 24 * 60 * 60 * 1000;
 const ACTIVE_ACCOUNT = `EXISTS (SELECT 1 FROM mxqr_accounts a WHERE a.account_id = ? AND a.status = 'active' AND NOT EXISTS (SELECT 1 FROM mxqr_account_deletions d WHERE d.account_id = a.account_id))`;
 const ACTIVE_AUTHOR = `a.status = 'active' AND NOT EXISTS (SELECT 1 FROM mxqr_account_deletions d WHERE d.account_id = a.account_id)`;
+// A withdrawn suggestion keeps its place for a day after it was sent, so sending
+// and withdrawing in turn cannot fill the account database either.
+const BELOW_WAITING_LIMIT = `(SELECT COUNT(*) FROM mxqr_translation_suggestions w WHERE w.account_id = ? AND (w.status = 'pending' OR (w.status = 'withdrawn' AND w.created_at > ?))) < ${MAX_WAITING_SUGGESTIONS}`;
 const VOTABLE_SUGGESTION = `EXISTS (SELECT 1 FROM mxqr_translation_suggestions s JOIN mxqr_accounts a ON a.account_id = s.account_id WHERE s.suggestion_id = ? AND s.status IN ('pending','approved') AND ${ACTIVE_AUTHOR})`;
 
 function json(payload: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -121,9 +129,9 @@ function row(value: unknown): SuggestionRow {
   if (!isSuggestionRow(value)) fail('TRANSLATIONS_UNAVAILABLE', 503);
   return value;
 }
-function selection(accountId: string | null): { sql: string; values: SqlValue[] } {
+function selection(accountId: string | null, column = ''): { sql: string; values: SqlValue[] } {
   return {
-    sql: `SELECT s.*, a.nickname, EXISTS(SELECT 1 FROM mxqr_translation_votes v WHERE v.suggestion_id = s.suggestion_id AND v.account_id = ?) AS voted FROM mxqr_translation_suggestions s JOIN mxqr_accounts a ON a.account_id = s.account_id`,
+    sql: `SELECT s.*, a.nickname, EXISTS(SELECT 1 FROM mxqr_translation_votes v WHERE v.suggestion_id = s.suggestion_id AND v.account_id = ?) AS voted${column} FROM mxqr_translation_suggestions s JOIN mxqr_accounts a ON a.account_id = s.account_id`,
     values: [accountId],
   };
 }
@@ -305,7 +313,7 @@ async function submit(request: Request, env: unknown, db: Database): Promise<Res
   const now = Date.now();
   await db
     .prepare(
-      `INSERT INTO mxqr_translation_suggestions (suggestion_id, account_id, request_id, request_fingerprint, locale, surface, translation_key, source_en, source_ko, current_text, proposed_text, reason, created_at, updated_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${ACTIVE_ACCOUNT} ON CONFLICT(account_id, request_id) DO NOTHING`,
+      `INSERT INTO mxqr_translation_suggestions (suggestion_id, account_id, request_id, request_fingerprint, locale, surface, translation_key, source_en, source_ko, current_text, proposed_text, reason, created_at, updated_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${ACTIVE_ACCOUNT} AND ${BELOW_WAITING_LIMIT} ON CONFLICT(account_id, request_id) DO NOTHING`,
     )
     .bind(
       id,
@@ -323,6 +331,8 @@ async function submit(request: Request, env: unknown, db: Database): Promise<Res
       now,
       now,
       session.accountId,
+      session.accountId,
+      now - WITHDRAWN_COUNTS_FOR_MS,
     )
     .run();
   const inserted = await db
@@ -331,7 +341,14 @@ async function submit(request: Request, env: unknown, db: Database): Promise<Res
     )
     .bind(session.accountId, body.requestId)
     .first();
-  if (!record(inserted)) fail('AUTH_REQUIRED', 401);
+  if (!record(inserted)) {
+    const active = await db
+      .prepare(`SELECT 1 AS active WHERE ${ACTIVE_ACCOUNT}`)
+      .bind(session.accountId)
+      .first();
+    if (!active) fail('AUTH_REQUIRED', 401);
+    fail('SUGGESTION_LIMIT', 409);
+  }
   if (inserted.request_fingerprint !== hash) fail('REQUEST_ID_CONFLICT', 409);
   return json({
     suggestion: await dto(
@@ -343,6 +360,7 @@ async function submit(request: Request, env: unknown, db: Database): Promise<Res
 }
 interface Cursor {
   filter: string;
+  closed: number;
   votes: number;
   created: number;
   id: string;
@@ -361,7 +379,14 @@ function readCursor(value: string | null, filter: string): Cursor | null {
       !UUID.test(parsed.id)
     )
       fail('INVALID_CURSOR');
-    return { filter, votes: parsed.votes, created: parsed.created, id: parsed.id };
+    return {
+      filter,
+      // A cursor handed out before the list was grouped continues in the open group.
+      closed: parsed.closed === 1 ? 1 : 0,
+      votes: parsed.votes,
+      created: parsed.created,
+      id: parsed.id,
+    };
   } catch {
     return fail('INVALID_CURSOR');
   }
@@ -371,6 +396,44 @@ function encodeCursor(cursor: Cursor): string {
     .replace(/\+/gu, '-')
     .replace(/\//gu, '_')
     .replace(/=+$/gu, '');
+}
+// The catalog decides whether a suggestion can still be reviewed, and SQL has to
+// order by that to page through it. An applied one is among the closed too: its
+// own wording has replaced the text it was written against. One joined text per
+// phrase lets SQLite look a suggestion up instead of scanning every phrase.
+const BASELINES = 'WITH baselines AS (SELECT value FROM json_each(?)) ';
+const CLOSED =
+  "(s.status = 'rejected' OR s.surface || char(31) || s.translation_key || char(31) || s.source_en || char(31) || s.source_ko || char(31) || s.current_text NOT IN (SELECT value FROM baselines))";
+
+/** The deployed references of one language's phrases that have suggestions, as the JSON list BASELINES reads. */
+async function deployedBaselines(
+  env: unknown,
+  db: Database,
+  locale: string,
+  where: string,
+  values: SqlValue[],
+): Promise<string> {
+  const phrases = await db
+    .prepare(
+      `SELECT DISTINCT s.surface, s.translation_key FROM mxqr_translation_suggestions s JOIN mxqr_accounts a ON a.account_id = s.account_id WHERE ${where}`,
+    )
+    .bind(...values)
+    .all();
+  const baselines: string[] = [];
+  for (const phrase of phrases.results ?? []) {
+    if (!record(phrase)) fail('TRANSLATIONS_UNAVAILABLE', 503);
+    const entry = await currentTranslationEntry(
+      env,
+      locale,
+      String(phrase.surface),
+      String(phrase.translation_key),
+    );
+    if (entry)
+      baselines.push(
+        [entry.surface, entry.key, entry.sourceEn, entry.sourceKo, entry.current].join('\u001f'),
+      );
+  }
+  return JSON.stringify(baselines);
 }
 async function list(
   request: Request,
@@ -402,9 +465,8 @@ async function list(
   const accountId = session?.accountId ?? null;
   const filter = JSON.stringify([admin, locale, surface, key, sort, status]);
   const cursor = readCursor(url.searchParams.get('cursor'), filter);
-  const query = selection(accountId);
   const where = [ACTIVE_AUTHOR];
-  const values = [...query.values];
+  const values: SqlValue[] = [];
   if (locale) {
     where.push('s.locale = ?');
     values.push(locale);
@@ -417,24 +479,40 @@ async function list(
     where.push('s.translation_key = ?');
     values.push(key);
   }
-  if (!admin) where.push("s.status IN ('pending','approved')");
-  else if (status !== 'all') {
+  if (!admin) {
+    // A declined suggestion leaves the public list, but its author sees the result.
+    where.push(
+      "(s.status IN ('pending','approved') OR (s.status = 'rejected' AND s.account_id = ?))",
+    );
+    values.push(accountId);
+  } else if (status !== 'all') {
     where.push('s.status = ?');
     values.push(status);
   }
+  // The admin queue keeps its plain order: a closed suggestion there waits to be declined.
+  const baselines =
+    !admin && sort === 'top' && locale
+      ? await deployedBaselines(env, db, locale, where.join(' AND '), values)
+      : null;
+  const query = selection(accountId, baselines === null ? '' : `, ${CLOSED} AS closed`);
   if (cursor) {
     const chronological = '(s.created_at < ? OR (s.created_at = ? AND s.suggestion_id > ?))';
     if (sort === 'top') {
-      where.push(`(s.vote_count < ? OR (s.vote_count = ? AND ${chronological}))`);
+      const ranked = `(s.vote_count < ? OR (s.vote_count = ? AND ${chronological}))`;
+      if (baselines === null) where.push(ranked);
+      else {
+        where.push(`(${CLOSED} > ? OR (${CLOSED} = ? AND ${ranked}))`);
+        values.push(cursor.closed, cursor.closed);
+      }
       values.push(cursor.votes, cursor.votes);
     } else where.push(chronological);
     values.push(cursor.created, cursor.created, cursor.id);
   }
   const result = await db
     .prepare(
-      `${query.sql} WHERE ${where.join(' AND ')} ORDER BY ${sort === 'top' ? 's.vote_count DESC, ' : ''}s.created_at DESC, s.suggestion_id ASC LIMIT ?`,
+      `${baselines === null ? '' : BASELINES}${query.sql} WHERE ${where.join(' AND ')} ORDER BY ${baselines === null ? '' : 'closed, '}${sort === 'top' ? 's.vote_count DESC, ' : ''}s.created_at DESC, s.suggestion_id ASC LIMIT ?`,
     )
-    .bind(...values, PAGE_SIZE + 1)
+    .bind(...(baselines === null ? [] : [baselines]), ...query.values, ...values, PAGE_SIZE + 1)
     .all();
   const rows = (result.results ?? []).map(row);
   const suggestions: Suggestion[] = [];
@@ -451,6 +529,7 @@ async function list(
     last && rows.length > suggestions.length
       ? encodeCursor({
           filter,
+          closed: last.closed === 1 ? 1 : 0,
           votes: last.vote_count,
           created: last.created_at,
           id: last.suggestion_id,
@@ -462,7 +541,19 @@ async function vote(request: Request, env: unknown, db: Database, id: string): P
   const session = await mutationSession(request, env);
   const before = await find(db, id, session.accountId, true);
   if (!['pending', 'approved'].includes(before.status)) fail('SUGGESTION_CLOSED', 409);
+  // Finish the asset lookup before the final author-fenced read: a deletion
+  // can commit while a cold catalog is loading, even after a valid vote.
+  const entry = await currentTranslationEntry(
+    env,
+    before.locale,
+    before.surface,
+    before.translation_key,
+  );
   if (request.method === 'PUT') {
+    // Recommendations set the review order, and this one can no longer be
+    // approved. Those it has stay, since the wording may come back.
+    const { outdated, applied, voted } = serializeSuggestion(before, entry, session.accountId);
+    if ((outdated || applied) && !voted) fail('SUGGESTION_CLOSED', 409);
     await db
       .prepare(
         `INSERT INTO mxqr_translation_votes (suggestion_id,account_id,created_at) SELECT ?,?,? WHERE ${ACTIVE_ACCOUNT} AND ${VOTABLE_SUGGESTION} ON CONFLICT(suggestion_id,account_id) DO NOTHING`,
@@ -477,14 +568,6 @@ async function vote(request: Request, env: unknown, db: Database, id: string): P
       .bind(id, session.accountId, session.accountId, id)
       .run();
   }
-  // Finish the asset lookup before the final author-fenced read: a deletion
-  // can commit while a cold catalog is loading, even after a valid vote.
-  const entry = await currentTranslationEntry(
-    env,
-    before.locale,
-    before.surface,
-    before.translation_key,
-  );
   const after = await find(db, id, session.accountId, true);
   if (!['pending', 'approved'].includes(after.status)) fail('SUGGESTION_CLOSED', 409);
   return json({ suggestion: serializeSuggestion(after, entry, session.accountId) });

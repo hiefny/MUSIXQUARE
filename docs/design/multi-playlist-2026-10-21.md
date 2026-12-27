@@ -12,8 +12,8 @@
   subtitle "Use several playlists to switch between sets of songs quickly", one row per playlist with
   the language picker's check and grey selected row, the track count and total size as the row's
   second line, and a blue confirm button. Confirming a different playlist switches the whole room to
-  it and stops playback. PRO rooms show storage use ("00 / 1 GiB") where the language picker has its
-  translate link.
+  it and stops playback. PRO rooms show storage use ("00 / 1 GB", spelled as in the limit messages of each language; first
+  built as "1 GiB") where the language picker has its translate link.
 - Long names are truncated before the number ("Playl… 2").
 - In edit mode a blue Move button sits left of the red trash button. It opens "Move N tracks": the
   other playlists with the minus/check multi-select, Copy and Move (blue), and a wide grey Close,

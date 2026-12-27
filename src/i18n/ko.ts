@@ -149,6 +149,7 @@ const ko = {
   'player.playback_control_required_tip': '재생 제어 권한 필요',
   'player.media_management_required_tip': '미디어 관리 권한 필요',
   'player.not_ready_tip': '아직 준비 중',
+  'player.track_unplayable_tip': '이 트랙 재생 불가',
   'player.volume_locked_tip': '설정 동기화를 끄면 내 기기만 변경 가능',
   'player.playback_control_checking_tip': '재생 제어 권한 확인 중',
   'player.media_management_checking_tip': '미디어 관리 권한 확인 중',
@@ -350,6 +351,7 @@ const ko = {
   'connect.room_password_invalid': '8자리 숫자를 입력해 주세요',
   'connect.room_password_disabled': '이제 이 방에 참여할 때 암호를 입력하지 않아도 돼요',
   'connect.room_password_apply_pending': '연결이 회복되면 새 암호가 적용돼요',
+  'connect.change_not_saved': '방 설정이 바뀌어서 저장하지 않았어요',
   'connect.pin_enabled_removed_message':
     '방장이 방 암호를 설정했어요. 암호를 입력하면 다시 들어올 수 있어요.',
   'connect.pin_changed_removed_message':
@@ -408,6 +410,7 @@ const ko = {
   'demo.finish_step_subtitle': '앱으로 돌아가서 함께 재생해 보세요.',
   'demo.track_list_label': '데모 트랙 목록',
   'demo.host_only_exit': '방장만 누를 수 있어요',
+  'demo.host_only_tip': '방장 전용',
   'demo.host_ended': '방장이 체험을 종료했어요',
   'demo.external_playback_stopped': '앱 체험을 시작해서 YouTube 또는 시스템 오디오 재생을 멈췄어요',
   'setup.how_to_connect': '이렇게 연결해요',
@@ -499,9 +502,9 @@ const ko = {
   'chat.bot_added_tracks': 'BOT이 트랙 {{count}}개를 추가했어요',
   'chat.bot_added_and_playing': 'BOT이 트랙 {{count}}개를 추가하고 재생을 시작했어요',
   'chat.bot_rate_limited': 'BOT 요청 한도에 도달했어요. {{duration}} 후 다시 시도해 주세요',
-  'chat.decode_skip_system_message': '일부 기기에서 재생할 수 없어 다음 트랙으로 넘어가요.',
+  'chat.decode_skip_system_message': '이 트랙을 재생할 수 없어 다음 트랙으로 넘어가요.',
   'chat.large_track_playback_system_message':
-    '이 트랙은 용량이 매우 커서 사용 중 지연이 발생할 수 있어요.',
+    '이 트랙은 매우 커서 사용 중 지연이 발생할 수 있어요.',
   'chat.large_local_track_system_message':
     '현재 트랙의 용량이 매우 커 일부 기기에서는 재생되지 않을 수 있어요.',
   'chat.device_track_unavailable_system_message': '이 기기에서는 현재 트랙을 재생할 수 없어요.',
@@ -510,9 +513,9 @@ const ko = {
   'chat.system_audio_stopped_system_message':
     '시스템 오디오 공유가 종료됐어요. 공유하던 컴퓨터의 볼륨을 다시 키워서 스피커로 써 주세요.',
   'chat.remote_upload_limited_system_message':
-    '파일 업로드 제한에 걸렸어요\n원격 참여자는 나중에 다시 시도해 주세요',
+    '파일 업로드 제한에 걸렸어요\n방장이 최대 1시간 뒤 다시 시도하면 들을 수 있어요',
   'chat.remote_storage_quota_system_message':
-    '원격 공유 한도에 도달했어요.\n로컬 파일 공유는 계속 사용할 수 있어요.',
+    '원격 공유 한도에 도달했어요.\n원격 참여자는 방장이 최대 1시간 뒤 다시 시도하면 들을 수 있어요.',
   'chat.remote_upload_failed_system_message':
     '원격 파일 업로드에 실패했어요\n방장이 다시 재생하면 들을 수 있어요',
   'chat.remote_file_too_large_system_message': '이 파일은 200MB가 넘어서 받을 수 없어요',
@@ -529,6 +532,8 @@ const ko = {
   'chat.preview_whisper_to': '{{name}} 님에게 귓속말',
   'chat.cmd_target_not_found': '참여자를 찾을 수 없어요: {{target}}',
   'chat.cmd_no_permission': '이 명령어를 사용할 권한이 없어요',
+  'chat.not_applied': '방금 보낸 내용이 방에 전해지지 않았어요\n잠시 후 다시 시도해 주세요',
+  'chat.whisper_not_delivered': '상대의 연결이 끊겨 귓속말을 보내지 못했어요',
   'chat.cmd_self_refused': '나에게는 사용할 수 없는 명령어예요',
   'chat.cmd_kick_protected': '방장과 관리자는 내보낼 수 없어요',
   'chat.cmd_kick_protected_pro': '방 소유자와 관리자는 내보낼 수 없어요',
@@ -578,8 +583,8 @@ const ko = {
   'chat.cmd_d_kick': '참여자 내보내기',
   'chat.cmd_d_op': '관리자 권한 부여',
   'chat.cmd_d_deop': '관리자 권한 해제',
-  'chat.cmd_d_mute': '기기 하나의 채팅 금지',
-  'chat.cmd_d_unmute': '기기 하나의 채팅 금지 해제',
+  'chat.cmd_d_mute': '참여자 채팅 금지',
+  'chat.cmd_d_unmute': '참여자 채팅 금지 해제',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': '시스템 디버그 정보',
   'chat.debug_copied': '디버그 정보가 복사됐어요\n버그가 있다면 개발자에게 보내 주세요',
@@ -635,6 +640,7 @@ const ko = {
   'network.session_full_detail': '이 방에는 이미 방장 포함 최대 100대가 연결되어 있어요.',
   'network.op_granted': '관리자 권한이 부여됐어요',
   'network.op_revoked': '관리자 권한이 해제됐어요',
+  'network.op_ended_by_login': '{{name}} 님이 로그인해서 관리자 권한이 해제됐어요',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube 재생 중에는 화면 보호기를 쓸 수 없어요',
@@ -646,7 +652,7 @@ const ko = {
   'toast.already_left_room': '{{name}} 님은 이미 방에서 나갔어요',
   'toast.administrator_already_revoked': '관리자 권한이 이미 해제됐어요',
   'toast.remote_decode_device_wait':
-    '현재 디코딩에 실패한 기기가 있어요\n해당 기기를 제외하고 재생 중이에요',
+    '이 트랙을 재생하지 못하는 기기가 있어요\n다른 기기에서는 재생할 수 있어요',
   'toast.added_tracks': '트랙 {{count}}개를 추가했어요',
   'toast.deleted_tracks': '트랙 {{count}}개를 삭제했어요',
   'toast.copied_tracks': '트랙 {{count}}개를 복사했어요',
@@ -703,19 +709,24 @@ const ko = {
   'toast.cant_select_file': '파일을 선택할 수 없어요',
   'toast.unsupported_files_excluded': '지원하지 않는 파일 {{count}}개는 제외돼요',
   'toast.no_supported_audio_files': '추가할 수 있는 오디오 파일이 없어요',
+  'toast.folders_not_added': '폴더는 추가할 수 없어요\n폴더 안의 파일을 선택해 주세요',
   'dialog.large_room_file.title': '대규모 모임에서 파일 공유',
   'dialog.large_room_file.message':
-    '같은 네트워크에 참여자 기기가 8대보다 많아서 파일을 인터넷 서버를 거쳐 보내요. 시간이 더 걸릴 수 있고, 200MB가 넘는 파일은 보낼 수 없어요.\n\n계속할까요?',
+    '같은 네트워크에 참여자 기기가 8대보다 많아서 파일을 인터넷 서버를 거쳐 보내요. 시간이 더 걸릴 수 있어요.\n\n계속할까요?',
   'dialog.continue': '계속하기',
-  'toast.sync_reset': '싱크 오프셋 초기화 완료',
+  'toast.sync_reset': '수동 싱크를 0으로 되돌렸어요',
   'toast.stop_sent': '정지 요청을 보냈어요',
   'toast.hprecision_sync': '오디오를 준비하고 있어요...',
   'toast.file_ready': '파일이 준비됐어요!\n재생 버튼을 눌러 보세요',
   'toast.file_ready_too_large_for_some':
     '파일이 준비됐어요!\n200MB가 넘어서 못 받는 참여자가 있어요',
+  'toast.many_local_participants':
+    '같은 네트워크의 참여자 기기가 8대를 넘었어요\n다음 파일부터 참여자에게 늦게 도착할 수 있어요',
   'toast.sync_not_in_system_audio': '시스템 오디오 공유 중에는 동기화를 사용할 수 없어요',
   'toast.sync_not_ready': '아직 준비 중이에요\n잠시 후 다시 시도해 주세요',
   'toast.sync_no_media': '동기화할 미디어가 없어요\n먼저 재생할 미디어를 선택해 주세요',
+  'toast.track_unplayable_here':
+    '이 기기에서는 현재 트랙을 재생할 수 없어요\n방에 다시 입장하면 재생될 수 있어요',
   'toast.host_ad': '방장이 광고를 보고 있는 것 같아요',
   'toast.yt_sync_start': '동기화 중...',
   'toast.yt_rendezvous_start': '방장에 맞춰 동기화 중...',
@@ -728,7 +739,7 @@ const ko = {
   'toast.playlist_ended': '마지막 미디어가 끝났어요',
   'toast.connection_closing': '연결 끊김, 설정이 동기화되지 않았어요',
   'toast.host_changed_setting': '방의 볼륨이나 음향 효과가 바뀌었어요',
-  'toast.session_mismatch': '세션 불일치 감지, 파일 전송을 다시 시도할게요',
+  'toast.session_mismatch': '파일을 다시 받아 올게요',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': '서버에서 데모 트랙 로딩 중...',
@@ -738,8 +749,6 @@ const ko = {
   'transfer.file_requesting': '파일 요청 중...',
   'transfer.file_sending': '파일을 보내고 있어요...',
   'transfer.file_wait': '파일 대기 중...\n잠시만 기다려 주세요',
-  'transfer.preload_done': '프리로드된 파일 사용!',
-  'transfer.preload_waiting': '프리로드 완료 대기 중...',
   // Remote file sharing (R2-backed transfer)
   'share.remote.uploading': '파일을 업로드하고 있어요...',
   'share.remote.upload_ready': '원격 공유 준비 완료',
@@ -747,32 +756,37 @@ const ko = {
   'share.remote.downloading': '원격 파일을 받고 있어요...',
   'share.remote.upload_failed': '원격 공유 실패: {{msg}}',
   'share.remote.retry_message': '원격 참여자가 이 트랙을 들을 수 없어요. 다시 시도할까요?',
-  'share.remote.download_failed': '원격 파일 받기 실패: {{msg}}',
   'share.remote.timeout': '원격 파일 대기 시간이 초과됐어요',
   'share.remote.too_large': '파일이 너무 커요 (200MB 이하만 가능)',
   'share.remote.network_error': '네트워크 오류로 원격 공유에 실패했어요',
+  'share.remote.download_network_error':
+    '네트워크 오류로 파일을 받지 못했어요\n방에 다시 입장하면 재생될 수 있어요',
   'share.remote.rate_limited': '원격 공유 업로드가 너무 많아요\n잠시 후 다시 시도해 주세요',
-  'share.remote.quota_reached': '원격 공유 저장 공간 한도에 도달했어요',
-  'share.remote.auth_failed': '원격 공유 인증에 실패했어요\nWorker 설정을 확인해 주세요',
-  'share.remote.expired': '원격 파일 링크가 만료됐어요\n다시 공유해 주세요',
+  'share.remote.upload_limited':
+    '파일 업로드 제한에 걸렸어요\n최대 1시간 기다린 뒤 다시 시도해 주세요',
+  'share.remote.quota_reached':
+    '원격 공유 저장 공간 한도에 도달했어요\n최대 1시간 기다린 뒤 다시 시도해 주세요',
+  'share.remote.expired': '원격 파일 링크가 만료됐어요\n방에 다시 입장하면 재생될 수 있어요',
   'share.remote.unavailable': '원격 공유에 실패했어요\n잠시 후 다시 시도해 주세요',
-  'transfer.preload_fail': '프리로드 재생 실패 - 다시 로드할게요',
+  'transfer.preload_fail': '트랙을 불러오지 못했어요\n파일을 다시 받아 올게요',
   'transfer.download_finishing': '다운로드 마무리 중...',
   'transfer.preparing_next': '다음 트랙 준비 중...',
-  'transfer.preparation_delayed': '준비 지연 중...\n방장에게 복구 요청',
+  'transfer.preparation_delayed': '준비가 늦어지고 있어요\n방장에게 다시 요청할게요',
   'transfer.receiving': '수신 중...',
-  'transfer.check_conn_type': '연결 유형 확인 중...',
+  'transfer.check_conn_type': '연결을 확인하고 있어요...',
   'transfer.preload_pending': '프리로드 완료 대기 중: {{name}}',
-  'transfer.waiting_recovery': '복구 대기 중: {{name}}',
   'transfer.preparing_name': '준비 중: {{name}}',
-  'transfer.recovery_failed': '파일 복구 실패\n다시 시도해 주세요',
+  'transfer.recovery_failed': '파일을 받지 못했어요\n방에 다시 입장하면 재생될 수 있어요',
+  'transfer.source_unreadable': '참여자에게 보낼 파일을 읽을 수 없어요\n트랙을 다시 추가해 주세요',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS 필수: 보안 연결에서만 작동해요',
   'error.browser_update': '브라우저를 최신 버전으로 업데이트해 주세요.',
   'error.load_failed': '로드 실패: {{msg}}',
-  'error.audio_decode_fail': '오디오 디코딩 실패!',
-  'error.audio_memory': '오디오 메모리 로드 중...',
+  'error.track_unplayable': '이 트랙을 재생할 수 없어요',
+  'error.long_file_format':
+    '이 기기에서는 이 형식의 긴 파일을 재생할 수 없어요\nMP3, FLAC, WAV, AAC 파일은 재생할 수 있어요',
+  'error.audio_decode_fail': '트랙을 재생하지 못했어요',
   'error.all_tracks_failed': '재생할 수 있는 트랙이 없어요',
   'error.audio_engine_prepare': '오디오 엔진을 준비하지 못했어요',
   'error.session_create_fail': '세션을 만들지 못했어요',
@@ -808,6 +822,7 @@ const ko = {
   'dialog.file_drop.title': '로컬 파일 추가',
   'dialog.file_drop.message': '파일 {{count}}개를 추가할까요?',
   'dialog.file_drop.unsupported_notice': '지원하지 않는 파일 {{count}}개는 제외돼요.',
+  'dialog.file_drop.folder_notice': '폴더는 제외돼요.',
   'dialog.return_home_title': '세션 나가기',
   'dialog.return_home_msg': '초기 화면으로 돌아갈까요?',
   'dialog.return_home_detail': '현재 세션과 연결이 끊어져요.',
@@ -849,6 +864,10 @@ const ko = {
   'dialog.feature_refresh_title': '새로고침이 필요해요',
   'dialog.feature_refresh_msg':
     'MUSIXQUARE가 업데이트됐어요.\n정상적으로 사용하려면 새로고침이 필요해요.',
+  'dialog.feature_refresh_offline_msg':
+    '네트워크 연결에 문제가 있어요.\n인터넷 연결을 확인해 주세요.',
+  'dialog.feature_refresh_room_host_note': '새로고침하면 방을 다시 열어야 해요.',
+  'dialog.feature_refresh_room_guest_note': '새로고침하면 방에 다시 입장해야 해요.',
   'dialog.reconnect_ask': '다시 연결할까요?',
   'dialog.host_lost_msg': '방장 기기가 방을 나갔거나 인터넷이 끊겼어요.',
   'dialog.last_message_unconfirmed': '마지막에 쓴 메시지가 전달되지 않았을 수 있어요',
@@ -892,27 +911,29 @@ const ko = {
   'pro.claim_existing_account_message':
     '이 링크는 이미 MUSIXQUARE 닉네임이 설정된 계정에 연결되어 있어요. 이 링크에 지정된 Google 계정을 선택해 주세요.',
   'pro.claim_choose_account_button': '다른 계정 선택',
-  'pro.claim_account_conflict_title': '이 계정에서는 사용할 수 없어요',
-  'pro.claim_account_conflict_message':
-    '이 방은 다른 계정에 연결되어 있어요. 소유권을 변경하려면 관리자에게 이전을 요청해 주세요.',
   'pro.claim_account_capacity_title': '이 계정에 더 연결할 수 없어요',
   'pro.claim_account_capacity_message':
-    '이 계정의 PRO 방 연결 한도에 도달했어요. 계정 연결을 정리한 뒤 새 링크를 요청해 주세요.',
+    'PRO 방은 계정 하나에 하나만 연결할 수 있어요. PRO 방이 없는 다른 계정으로 이 링크를 다시 열어 주세요.',
+  'pro.claim_account_capacity_contact_message':
+    'PRO 방은 계정 하나에 하나만 연결할 수 있어요. 도움이 필요하면 contact@musixquare.com으로 문의해 주세요.',
   'pro.claim_failed_title': '이 요청을 완료할 수 없어요',
   'pro.claim_failed_message':
-    '안전을 위해 이 링크를 다시 시도하지 않았어요. 방 관리자에게 새 링크를 요청해 주세요.',
+    '안전을 위해 이 링크를 다시 시도하지 않았어요. 새 링크가 필요하면 contact@musixquare.com으로 문의해 주세요.',
   'pro.new_link_message':
-    '링크가 만료됐거나 이미 사용됐어요. 필요하면 관리자에게 새 링크를 요청해 주세요.',
+    '링크가 만료됐거나 이미 사용됐어요. 새 링크가 필요하면 contact@musixquare.com으로 문의해 주세요.',
   'pro.not_ready_title': '아직 준비 중인 PRO 방이에요',
   'pro.not_ready_message': '방 소유자가 먼저 활성화해야 해요.',
   'pro.suspended_title': '현재 이용할 수 없는 PRO 방이에요',
-  'pro.suspended_message': '방 소유자에게 문의해 주세요.',
+  'pro.suspended_message':
+    '방 소유자에게 문의해 주세요. 방 소유자라면 contact@musixquare.com으로 문의해 주세요.',
   'pro.loading': 'PRO 방을 불러오는 중...',
   'pro.reconnecting': '다시 연결 중...',
   'pro.connecting_server': '서버와 연결 중...',
   'pro.pin_title': '방 암호 입력',
   'pro.pin_message': '이 PRO 방의 8자리 암호를 입력해 주세요.',
   'pro.pin_retry_message': '암호가 맞지 않아요',
+  'pro.pin_owner_login': '방 소유자로 로그인',
+  'pro.pin_owner_login_other_account': '이 계정으로는 암호 없이 들어갈 수 없어요',
   'pro.pin_change_title': '방 암호 변경',
   'pro.pin_change_message': '새 8자리 암호를 설정해 주세요.',
   'pro.pin_changed': '방 암호를 변경했어요',
@@ -923,18 +944,24 @@ const ko = {
   'pro.pin_members_keep_detail': '다시 입장하거나, 새로 참여하는 기기만 암호를 입력하면 돼요.',
   'pro.pin_members_reenter': '모두 재입장',
   'pro.pin_members_reenter_detail':
-    '모두가 다시 들어와야 해요. 모르는 사람들을 한 번에 내보내려면 이 방식을 추천해요.',
+    '내 다른 기기까지 모두 다시 들어와야 해요. 모르는 사람들을 한 번에 내보내려면 이 방식을 추천해요.',
   'pro.pin_enabled_removed_title': '방 암호가 설정됐어요',
   'pro.pin_enabled_removed_message':
     '방 소유자가 방 암호를 설정했어요. 암호를 입력하면 다시 들어올 수 있어요.',
   'pro.pin_changed_removed_title': '방 암호가 바뀌었어요',
   'pro.pin_changed_removed_message':
     '방 소유자가 방 암호를 바꿨어요. 새 암호를 입력하면 다시 들어올 수 있어요.',
+  'pro.pin_owner_removed_message':
+    '내 다른 기기에서 방 암호를 새로 설정해서 이 기기도 방에서 나왔어요. 방 소유자는 암호 없이 다시 들어올 수 있어요.',
   'pro.removed_title': '방에서 내보내졌어요',
   'pro.removed_message': '방 소유자나 관리자가 이 방에서 내보냈어요.',
   'pro.device_removed_message': '내 계정으로 로그인한 다른 기기에서 이 기기의 연결을 끊었어요.',
   'pro.owner_only': '방 소유자만 할 수 있어요',
+  'pro.transfer_done_title': '이제 이 방의 소유자예요',
+  'pro.transfer_done_message':
+    '방 암호가 꺼져 있어서 초대 코드를 아는 사람은 누구나 들어올 수 있어요. 필요하면 연결 탭에서 방 암호를 설정해 주세요.',
   'pro.connect_failed': 'PRO 방에 연결하지 못했어요',
+  'pro.maintenance_notice': '지금 서비스 점검 중이에요',
   'pro.track_load_failed': '트랙을 불러오지 못했어요',
   'pro.room_full': 'PRO 방이 가득 찼어요',
   'pro.room_full_detail':
@@ -942,25 +969,27 @@ const ko = {
   'pro.join_rate_limited': '입장 시도가 너무 많아요\n{{count}}분 후에 다시 시도해 주세요',
   'pro.join_rate_limited_later': '입장 시도가 너무 많아요\n잠시 후 다시 시도해 주세요',
   'pro.active_tab_title': '이전 연결이 남아 있어요',
-  'pro.active_tab_message': '여기서 계속하면 기존 연결이 종료돼요.',
+  'pro.active_tab_message':
+    '여기서 계속하면 기존 연결이 종료돼요. 그 연결에서 하던 업로드와 시스템 오디오 공유도 함께 끝나요.',
   'pro.active_tab_replaced': '이 PRO 방이 다른 탭에서 열려 있어요',
   'pro.use_this_tab': '여기서 계속',
   'pro.upload.retry_unavailable': '업로드를 이어서 완료할 수 없어요. 파일을 다시 선택해 주세요.',
   'pro.upload.failed_retryable': '업로드를 완료하지 못했어요. 다시 시도해 주세요.',
+  'pro.upload.maintenance': '지금 서비스 점검 중이에요. 잠시 후 다시 시도해 주세요.',
   'pro.upload.empty_file': '빈 파일은 업로드할 수 없어요.',
   'pro.upload.file_too_large': '파일당 200MB 제한을 넘어요.',
   'pro.upload.quota_exceeded':
-    'PRO 방에 저장 공간이 부족해요. 트랙을 삭제한 뒤 파일을 다시 선택해 주세요.',
-  'pro.upload.playlist_full': '재생목록이 가득 찼어요. 트랙을 삭제한 뒤 파일을 다시 선택해 주세요.',
-  'pro.upload.room_capacity': 'PRO 방에 트랙을 더 담을 수 없어요.',
+    'PRO 방에 저장 공간이 부족해요. 트랙을 삭제한 뒤 다시 시도해 주세요.',
+  'pro.upload.playlist_full': '재생목록이 가득 찼어요. 트랙을 삭제한 뒤 다시 시도해 주세요.',
+  'pro.upload.room_capacity':
+    'PRO 방에 트랙을 더 담을 수 없어요. 트랙을 삭제한 뒤 다시 시도해 주세요.',
   'pro.upload.room_state_limit':
-    '지금은 PRO 방에 변경 사항을 더 반영할 수 없어요. 잠시 후 파일을 다시 선택해 주세요.',
+    '지금은 PRO 방에 변경 사항을 더 반영할 수 없어요. 잠시 후 다시 시도해 주세요.',
   'pro.upload.pending_limit':
     'PRO 방에 끝나지 않은 업로드가 너무 많아요. 잠시 후 다시 시도해 주세요.',
   'pro.upload.playlist_switched':
     '트랙을 추가하기 전에 다른 재생목록으로 전환됐어요. 파일을 다시 선택해 주세요.',
   'pro.upload.permission_required': '미디어 관리 권한이 필요해요.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': '업로드 마무리 중 {{current}}/{{total}}',
   'pro.upload.batch_progress': '트랙 업로드 중 {{current}}/{{total}}',
   'pro.upload.batch_failed_title': '일부 트랙을 업로드하지 못했어요',
@@ -1017,6 +1046,7 @@ const ko = {
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': '시스템 오디오 공유',
   'system_audio.button_preparing': '공유 준비 중...',
+  'system_audio.host_tab_only_tip': '방을 직접 연 탭 전용',
   'system_audio.sharing': '시스템 오디오 공유 중',
   'system_audio.receiving': '시스템 오디오 수신 중',
   'system_audio.owner_active': '{{name}} 님이 시스템 오디오를 공유 중이에요',
@@ -1036,7 +1066,8 @@ const ko = {
   'system_audio.stop_compact': '중지',
   'system_audio.started':
     '시스템 오디오 공유는 약간 지연될 수 있어요\n이 컴퓨터의 볼륨을 최대한 낮춰 주세요',
-  'system_audio.stopped': '시스템 오디오 공유가 중단됐어요\n재생목록 항목이 재생돼요',
+  'system_audio.stopped': '시스템 오디오 공유가 종료됐어요\n재생목록 항목이 재생돼요',
+  'system_audio.ended': '시스템 오디오 공유가 종료됐어요',
   'system_audio.host_channel_locked': '시스템 오디오 공유 중에는 역할을 변경할 수 없어요',
   'system_audio.effects_guest_only': '시스템 오디오 공유 중\n음향 효과는 참여자에게만 적용돼요',
   'system_audio.volume_guest_only': '시스템 오디오 공유 중\n앱 볼륨은 참여자에게만 적용돼요',
@@ -1045,12 +1076,19 @@ const ko = {
   'system_audio.desktop_only_tip': '컴퓨터의 Chrome 계열 브라우저 전용',
   'system_audio.receive_failed':
     '시스템 오디오를 수신하지 못했어요\n방장에게 공유를 다시 시작해 달라고 요청해 주세요',
+  'system_audio.listener_unreached':
+    '시스템 오디오를 받지 못한 기기가 있어요\n공유를 중지한 뒤 다시 시작해 주세요',
   'system_audio.remote_receive_limit':
     '2시간이 지나 시스템 오디오 수신이 종료됐어요\n계속 들으려면 방에 다시 입장해 주세요',
   'system_audio.device_limit': '시스템 오디오는 이 기기를 포함해 {{count}}대까지 공유할 수 있어요',
   'system_audio.device_limit_stopped':
     '기기가 {{count}}대를 넘어서 시스템 오디오 공유를 종료했어요',
   'system_audio.duration_limit_stopped': '2시간이 지나 시스템 오디오 공유가 자동으로 종료됐어요',
+  'system_audio.duration_limit_soon': '시스템 오디오 공유가\n5분 뒤에 자동으로 종료돼요',
+  'system_audio.connection_lost_stopped':
+    '연결이 끊겨 시스템 오디오 공유가 종료됐어요\n계속하려면 공유를 다시 시작해 주세요',
+  'system_audio.owner_only_stopped':
+    '시스템 오디오 공유가 종료됐어요\n방 소유자만 공유할 수 있어요',
 
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': '서비스 이용 안내',

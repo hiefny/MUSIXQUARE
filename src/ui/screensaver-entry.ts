@@ -1,9 +1,14 @@
-import { createBusScope, type BusScope } from '../core/events.ts';
+import { bus, createBusScope, type BusScope } from '../core/events.ts';
+import {
+  createLazyFeatureLoadError,
+  isLazyFeatureLoadError,
+} from '../core/lazy-feature-failure.ts';
 import { log } from '../core/log.ts';
 import { getState } from '../core/state.ts';
 import { t } from '../i18n/index.ts';
 import { isYouTubeSelected } from '../player/ownership.ts';
 import { beginBackSurfaceTransition } from './dom.ts';
+import { beginOnDemandWait } from './on-demand-wait.ts';
 import { showToast } from './toast.ts';
 import {
   FULLSCREEN_CHANGE_EVENTS,
@@ -166,7 +171,11 @@ export function beginScreensaverEntry(): ScreensaverEntry | null {
 }
 
 /** Opens the screen saver for the button and the chat command until `signal` aborts. */
-export function bindScreensaverOpener(scope: BusScope, signal: AbortSignal): void {
+export function bindScreensaverOpener(
+  scope: BusScope,
+  signal: AbortSignal,
+  isChatOpen: () => boolean,
+): void {
   scope.on('ui:open-screensaver', async () => {
     if (!getState('setup.sessionStarted') || signal.aborted) return;
     // It would cover the video, so it stays closed and says why.
@@ -178,7 +187,14 @@ export function bindScreensaverOpener(scope: BusScope, signal: AbortSignal): voi
     const entry = beginScreensaverEntry();
     if (!entry) return;
     const pendingScope = createBusScope();
-    const cancel = (): void => entry.release();
+    const endWait = beginOnDemandWait('screensaver', () => entry.release());
+    const cancel = (): void => {
+      endWait();
+      entry.release();
+    };
+    // Leaving fullscreen gives the screen saver up as well.
+    entry.onExit(endWait);
+    const chatWasOpen = isChatOpen();
     const checkPendingState = (): void => {
       if (entry.closed) return;
       if (isYouTubeSelected()) {
@@ -195,15 +211,28 @@ export function bindScreensaverOpener(scope: BusScope, signal: AbortSignal): voi
     signal.addEventListener('abort', cancel, { once: true });
     document.addEventListener('keydown', cancelOnEscape, true);
     try {
-      const { openScreensaver } = await import('./screensaver.ts');
+      const { openScreensaver } = await import('./screensaver.ts').catch((error: unknown) => {
+        // Not installed with the app, so a tab older than the current version
+        // cannot fetch it any more. The next press tries again.
+        throw createLazyFeatureLoadError('screensaver', error);
+      });
+      // The drawer is not in the window stack, but it is another place too.
+      if (!chatWasOpen && isChatOpen()) cancel();
+      endWait();
       if (!entry.closed && !signal.aborted && getState('setup.sessionStarted')) {
         openScreensaver(entry);
       } else entry.release();
     } catch (error) {
+      // Escape, leaving or YouTube already gave the screen saver up.
+      const wanted = !entry.closed;
       entry.release();
       log.error('[Screensaver] Failed to load', error);
-      if (!signal.aborted) showToast(t('error.load_failed', { msg: t('screensaver.name') }));
+      if (signal.aborted) return;
+      if (!isLazyFeatureLoadError(error)) {
+        showToast(t('error.load_failed', { msg: t('screensaver.name') }));
+      } else if (wanted) bus.emit('app:lazy-feature-load-failed', 'screensaver', error);
     } finally {
+      endWait();
       pendingScope.dispose();
       signal.removeEventListener('abort', cancel);
       document.removeEventListener('keydown', cancelOnEscape, true);

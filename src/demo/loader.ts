@@ -3,7 +3,7 @@
 import { bus, createBusScope } from '../core/events.ts';
 import { MSG } from '../core/constants.ts';
 import { log } from '../core/log.ts';
-import { getState } from '../core/state.ts';
+import { getState, setState } from '../core/state.ts';
 import { clearManagedTimer, getManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { prepareSyncFlightRecorder } from '../diagnostics/sync-flight-recorder-loader.ts';
 import { t } from '../i18n/index.ts';
@@ -174,9 +174,12 @@ function forwardDemoProtocolMessage(
       : isCoordinator() || !conn.open || getState('network.hostConn') !== conn
   )
     return Promise.resolve();
+  if (data.type === MSG.DEMO_ENTER || data.type === MSG.DEMO_PLAY)
+    setState('demo.hostActive', true);
   // EXIT retires the deferred entry before it can acquire a newer media owner.
   // A cold runtime has no demo playback to tear down.
   if (data.type === MSG.DEMO_EXIT) {
+    setState('demo.hostActive', false);
     cancelPending();
     runtime?.handleDemoProtocolMessage(data, conn);
     return Promise.resolve();
@@ -247,7 +250,11 @@ export function initDemoModeLoader(): void {
     return processPending();
   });
   scope.on('demo:request-exit', cancelPending);
-  scope.on('demo:authority-reset', cancelPending);
+  scope.on('demo:authority-reset', () => {
+    setState('demo.hostActive', false);
+    cancelPending();
+  });
+  scope.on('state:network.hostConn', () => setState('demo.hostActive', false));
   unsubscribeAuthority = subscribeRoomAuthorityLifecycle(() => {
     if (pending && !isCurrent(pending)) cancelPending();
   });

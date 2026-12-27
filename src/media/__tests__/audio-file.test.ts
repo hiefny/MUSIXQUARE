@@ -2,10 +2,11 @@
  * @vitest-environment jsdom
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   AUDIO_FILE_ACCEPT,
   partitionAudioFileCandidates,
+  resolveContainerLabels,
   resolveAudioMime,
   stripRecognizedAudioFileExtension,
 } from '../audio-file.ts';
@@ -33,6 +34,71 @@ function isCandidate(name: string, type: string): boolean {
   const file = descriptor(name, type) as File;
   return partitionAudioFileCandidates([file]).accepted.length === 1;
 }
+
+function element(id: number[], ...payload: number[][]): number[] {
+  const body = payload.flat();
+  return [...id, 0x40 | (body.length >> 8), body.length & 0xff, ...body];
+}
+
+const TRACKS = [0x16, 0x54, 0xae, 0x6b];
+const trackEntry = (type: number): number[] =>
+  element([0xae], element([0xd7], [1]), element([0x83], [type]));
+
+/** A segment of unknown length, as MediaRecorder writes it. */
+function webm(...parts: number[][]): Uint8Array<ArrayBuffer> {
+  const header = element([0x1a, 0x45, 0xdf, 0xa3], element([0x42, 0x82], [0x77, 0x65]));
+  const segment = [0x18, 0x53, 0x80, 0x67, 0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff];
+  return new Uint8Array([...header, ...segment, ...parts.flat()]);
+}
+
+describe('container labels that browsers take from the extension', () => {
+  const info = element([0x15, 0x49, 0xa9, 0x66], element([0x2a, 0xd7, 0xb1], [1]));
+  const cluster = element([0x1f, 0x43, 0xb6, 0x75], [0, 0, 0]);
+
+  it('reads an audio-only .webm as audio and keeps its bytes, name and date', async () => {
+    const bytes = webm(info, element(TRACKS, trackEntry(2)), cluster);
+    const file = new File([bytes], 'track.webm', { type: 'video/webm', lastModified: 7 });
+    const [resolved] = await resolveContainerLabels([file]);
+
+    expect(resolved).toMatchObject({ name: 'track.webm', type: 'audio/webm', lastModified: 7 });
+    expect(new Uint8Array(await resolved!.arrayBuffer())).toEqual(bytes);
+    expect(partitionAudioFileCandidates([resolved!]).accepted).toEqual([resolved]);
+  });
+
+  it.each([
+    ['a video track', webm(element(TRACKS, trackEntry(1), trackEntry(2)))],
+    ['a video track after the audio', webm(element(TRACKS, trackEntry(2), trackEntry(1)))],
+    ['no track list before its media', webm(cluster, element(TRACKS, trackEntry(2)))],
+    ['no audio track', webm(element(TRACKS))],
+    ['other content', new Uint8Array([1, 2, 3, 4])],
+    ['no content', new Uint8Array()],
+  ])('keeps refusing a .webm with %s', async (_label, bytes) => {
+    const file = new File([bytes], 'movie.webm', { type: 'video/webm' });
+    expect(await resolveContainerLabels([file])).toEqual([file]);
+    expect(partitionAudioFileCandidates([file]).rejected).toEqual([file]);
+  });
+
+  it('keeps refusing a .webm that cannot be read', async () => {
+    const file = new File(['x'], 'track.webm', { type: 'video/webm' });
+    vi.spyOn(file, 'slice').mockImplementation(() => {
+      throw new DOMException('gone', 'NotReadableError');
+    });
+    expect(await resolveContainerLabels([file])).toEqual([file]);
+  });
+
+  it('answers at once for an .ogg called video and leaves other files alone', () => {
+    const ogg = new File(['a'], 'track.ogg', { type: 'video/ogg' });
+    const video = new File(['v'], 'movie.ogv', { type: 'video/ogg' });
+    const mp4 = new File(['v'], 'mislabelled.m4a', { type: 'video/mp4' });
+    const audio = new File(['a'], 'track.webm', { type: 'audio/webm' });
+    const resolved = resolveContainerLabels([ogg, video, mp4, audio]) as File[];
+
+    expect(resolved[0]).toMatchObject({ name: 'track.ogg', type: 'audio/ogg' });
+    expect(resolved.slice(1)).toEqual([video, mp4, audio]);
+    expect(resolved[3]).toBe(audio);
+    expect(partitionAudioFileCandidates(resolved).rejected).toEqual([video, mp4]);
+  });
+});
 
 describe('local audio-file candidates', () => {
   it.each(extensionCases)('accepts .%s when MIME is missing', (extension) => {

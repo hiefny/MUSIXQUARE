@@ -1,3 +1,5 @@
+import type { SystemAudioEndReason } from '../../cloudflare/pro-room-session-contract.ts';
+import type { SystemAudioStopReason } from '../types/index.ts';
 import type {
   CommitProRoomSystemAudioInput,
   ProRoomSystemAudioLeaseGrant,
@@ -38,7 +40,7 @@ interface ProRoomSystemAudioApi {
 export type { ProRoomSystemAudioApi as ProRoomSystemAudioApiForTests };
 
 export type ProRoomSystemAudioLeaseLossReason =
-  'authoritative-revocation' | 'session-changed' | 'reset';
+  'authoritative-revocation' | SystemAudioStopReason | 'session-changed' | 'reset';
 
 export interface ProRoomSystemAudioViewState {
   roomCode: string | null;
@@ -238,7 +240,12 @@ export class ProRoomSystemAudioController {
     return this.#acceptParsedState(incoming);
   }
 
-  #acceptParsedState(incoming: ProRoomSystemAudioState): ProRoomSystemAudioState {
+  #acceptParsedState(parsed: ProRoomSystemAudioState): ProRoomSystemAudioState {
+    // The reason belongs to the loss it reports, not to the state: another
+    // read of the same generation may come without it.
+    let incoming = parsed;
+    let endReason: SystemAudioEndReason | undefined;
+    if (parsed.status === 'idle') ({ endReason, ...incoming } = parsed);
     const current = this.#state;
     if (current) {
       if (incoming.generation < current.generation) return cloneState(current);
@@ -295,7 +302,7 @@ export class ProRoomSystemAudioController {
         !this.#isLocalOwner(incoming) ||
         incoming.generation !== previousGeneration)
     ) {
-      this.observer.localLeaseLost?.('authoritative-revocation');
+      this.observer.localLeaseLost?.(endReason ?? 'authoritative-revocation');
     }
     this.#emit();
     return cloneState(this.#state);

@@ -137,12 +137,13 @@ describe('policy-page accordions', () => {
         'which track is selected, with its name, title, and artist even when it comes after the first 100',
         'number of tracks in each playlist',
         'playback, repeat, and shuffle state',
+        'whether system audio is being shared',
         "room's effect settings",
       ]) {
         expect(text).toContain(phrase);
       }
     }
-    expect(faqText).toContain('The room owner can also ask it to turn virtual treble on or off.');
+    expect(faqText).toContain('clear the playlist, and turn virtual treble on or off.');
 
     const disclosure = [faqText, privacyText].join(' ');
     for (const phrase of [
@@ -294,9 +295,9 @@ describe('policy-page accordions', () => {
       ].map((path) => readFile(path, 'utf8')),
     );
 
-    expect(privacyText).toContain('Effective date: December 26, 2026');
+    expect(privacyText).toContain('Effective date: December 27, 2026');
     expect(termsText).toContain('Effective date: December 26, 2026');
-    expect(faqText).toContain('Last updated: December 26, 2026');
+    expect(faqText).toContain('Last updated: December 27, 2026');
     expect(faqText).toContain('New PRO rooms start without an entry password');
     expect(faqText).not.toContain('An active PRO room always requires');
     expect(termsText).toContain('A room without an entry password can be joined');
@@ -407,6 +408,17 @@ describe('policy-page accordions', () => {
     expect(proRoomConfig).toContain('binding = "PRO_MEDIA_BUCKET"');
     expect(remoteShareConfig).toContain('binding = "REMOTE_SHARE_BUCKET"');
     expect(remoteShareConfig).toContain('class_name = "RemoteShareQuota"');
+    // The FAQ and the notices of a reached limit say that it ends within an hour.
+    const remoteShareLimit = (name: string): number =>
+      Number(remoteShareConfig.match(new RegExp(`^${name} = "(\\d+)"$`, 'mu'))?.[1]);
+    expect(remoteShareLimit('RATE_LIMIT_WINDOW_SECONDS')).toBe(3600);
+    expect(remoteShareLimit('OBJECT_TTL_SECONDS')).toBe(3600);
+    expect(faqText).toContain(
+      `are limited to ${remoteShareLimit('ROOM_STORAGE_QUOTA_BYTES') / 1024 ** 3} GB per room within an hour`,
+    );
+    expect(faqText).toContain(
+      `A room can upload ${remoteShareLimit('ROOM_UPLOADS_PER_WINDOW')} files and one network can upload ${remoteShareLimit('IP_UPLOADS_PER_WINDOW')} files per hour`,
+    );
     expect(signalingConfig).toContain('class_name = "MusixquareRoom"');
     for (const config of [
       appConfig,
@@ -420,13 +432,10 @@ describe('policy-page accordions', () => {
       const logs = config.match(/\[observability\.logs\]([^[]+)/u)?.[1];
       expect(logs).toMatch(/enabled = true/u);
       expect(logs).toMatch(/invocation_logs = false/u);
-      expect(logs).toMatch(
-        [appConfig, proRoomConfig, signalingConfig].includes(config)
-          ? /^head_sampling_rate = 1$/mu
-          : /^head_sampling_rate = 0\.1$/mu,
-      );
+      expect(logs).toMatch(/^head_sampling_rate = 1$/mu);
       expect(config).toMatch(/\[observability\.traces\]\s+enabled = false/u);
     }
+    expect(privacyText).toContain('The logs of all six Workers use full configured sampling.');
   });
 
   it('keeps the public legal-page language, canonical links, contacts, and external links safe', async () => {

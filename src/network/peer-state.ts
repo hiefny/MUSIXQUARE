@@ -356,26 +356,28 @@ const DEVICE_LIST_TIMER = 'device-list-broadcast';
 /** Joins this close together share one device list. */
 const DEVICE_LIST_COALESCE_MS = 200;
 
-function buildDeviceList() {
-  const myId = getState('network.myId');
-  const connectedPeers = getState('network.connectedPeers');
+function buildHostDevice() {
   const myMemberId = getState('network.myMemberId');
   const myMemberDisplayNumber = getState('network.myMemberDisplayNumber');
 
+  return {
+    id: getState('network.myId'),
+    label: getState('network.myDeviceLabel') || 'HOST',
+    status: 'connected',
+    isHost: true,
+    isOp: true,
+    joinOrder: 0,
+    ...(myMemberId == null ? {} : { memberId: myMemberId }),
+    ...(myMemberDisplayNumber == null ? {} : { memberDisplayNumber: myMemberDisplayNumber }),
+    isAuthenticated: getState('network.myMemberAuthenticated'),
+    devicePlatform: getDevicePlatform(),
+  };
+}
+
+function buildDeviceList() {
   return [
-    {
-      id: myId,
-      label: getState('network.myDeviceLabel') || 'HOST',
-      status: 'connected',
-      isHost: true,
-      isOp: true,
-      joinOrder: 0,
-      ...(myMemberId == null ? {} : { memberId: myMemberId }),
-      ...(myMemberDisplayNumber == null ? {} : { memberDisplayNumber: myMemberDisplayNumber }),
-      isAuthenticated: getState('network.myMemberAuthenticated'),
-      devicePlatform: getDevicePlatform(),
-    },
-    ...[...connectedPeers]
+    buildHostDevice(),
+    ...[...getState('network.connectedPeers')]
       // Transport-open handshakes reserve capacity but are not room members
       // until their exact APPLIED receipt establishes the application session.
       .filter((peer) => peer.status === 'connected')
@@ -410,6 +412,33 @@ export function broadcastDeviceList(): void {
 }
 
 /**
+ * Broadcast after an answer to the host's own sign-in check, which signaling
+ * repeats every 30 seconds. The last published list already carries an answer
+ * that changes nothing.
+ */
+export function broadcastHostIdentity(): void {
+  const host = buildHostDevice();
+  const published = getState('network.lastKnownDeviceList')?.find(
+    (device) => device.id === host.id,
+  );
+  if (
+    published?.isHost === true &&
+    published.label === host.label &&
+    published.memberId === host.memberId &&
+    published.memberDisplayNumber === host.memberDisplayNumber &&
+    published.isAuthenticated === host.isAuthenticated
+  ) {
+    return;
+  }
+  broadcastDeviceList();
+}
+
+/** Send one device the current list, which carries its own entry. */
+export function sendDeviceList(conn: DataConnection): void {
+  safeSend(conn, { type: MSG.DEVICE_LIST_UPDATE, list: buildDeviceList() });
+}
+
+/**
  * Publish a peer that joined or whose connection type became known. That peer
  * gets the list at once, because it reads its own entry (label, connection
  * type) before the first file frame. The rest of the room gets one list for
@@ -418,7 +447,7 @@ export function broadcastDeviceList(): void {
  * later ones do not extend it.
  */
 export function publishPeerInDeviceList(conn: DataConnection): void {
-  safeSend(conn, { type: MSG.DEVICE_LIST_UPDATE, list: buildDeviceList() });
+  sendDeviceList(conn);
   if (getManagedTimer(DEVICE_LIST_TIMER) !== null) return;
   const ownerId = getState('network.myId');
   setManagedTimer(

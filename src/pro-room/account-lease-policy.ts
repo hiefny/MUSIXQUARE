@@ -1,5 +1,6 @@
 import type { AccountSnapshot } from '../account/state.ts';
 import { ProRoomApiError } from './api.ts';
+import { isProRoomClosed } from './api-error.ts';
 
 // The Worker grants 120 seconds. Renew with roughly half of the lease left so
 // normal tabs make one request per minute while still retaining a bounded
@@ -16,21 +17,24 @@ type ProAccountIdentityLeaseFailure =
 
 /**
  * Convert the server-authoritative expiry into a duration-based renewal timer.
- * The clamp keeps a skewed client clock from producing either a hot loop or a
- * renewal later than the established one-minute safety cadence.
+ * Callers pass the server's time, which the room's control channel measures.
+ * Until it has, that is the device clock: the clamp keeps a skewed one from
+ * producing either a hot loop or a renewal later than the established
+ * one-minute safety cadence.
  */
 export function getProAccountIdentityLeaseRenewDelayMs(
-  nowMs: number,
+  serverNowMs: number,
   leaseExpiresAtMs: number | null | undefined,
 ): number {
   if (
-    !Number.isFinite(nowMs) ||
+    !Number.isFinite(serverNowMs) ||
     typeof leaseExpiresAtMs !== 'number' ||
     !Number.isFinite(leaseExpiresAtMs)
   ) {
     return PRO_ACCOUNT_IDENTITY_LEASE_RENEW_INTERVAL_MS;
   }
-  const desiredDelay = leaseExpiresAtMs - nowMs - PRO_ACCOUNT_IDENTITY_LEASE_RENEW_REMAINING_MS;
+  const desiredDelay =
+    leaseExpiresAtMs - serverNowMs - PRO_ACCOUNT_IDENTITY_LEASE_RENEW_REMAINING_MS;
   return Math.max(
     PRO_ACCOUNT_IDENTITY_LEASE_MIN_RENEW_DELAY_MS,
     Math.min(PRO_ACCOUNT_IDENTITY_LEASE_RENEW_INTERVAL_MS, desiredDelay),
@@ -44,16 +48,16 @@ export function getProAccountIdentityLeaseRenewDelayMs(
  */
 export function getProAccountIdentityLeaseRetryDelayMs(
   retryAttempt: number,
-  nowMs: number,
+  serverNowMs: number,
   leaseExpiresAtMs: number | null | undefined,
 ): number | null {
   const delay = PRO_ACCOUNT_IDENTITY_LEASE_RETRY_DELAYS_MS[retryAttempt];
   if (delay === undefined) return null;
   if (
-    Number.isFinite(nowMs) &&
+    Number.isFinite(serverNowMs) &&
     typeof leaseExpiresAtMs === 'number' &&
     Number.isFinite(leaseExpiresAtMs) &&
-    nowMs + delay + PRO_ACCOUNT_IDENTITY_LEASE_RETRY_EXPIRY_GUARD_MS >= leaseExpiresAtMs
+    serverNowMs + delay + PRO_ACCOUNT_IDENTITY_LEASE_RETRY_EXPIRY_GUARD_MS >= leaseExpiresAtMs
   ) {
     return null;
   }
@@ -82,8 +86,7 @@ export function classifyProAccountIdentityLeaseFailure(
   if (
     error.code === 'SESSION_REQUIRED' ||
     error.code === 'PRESENCE_SUPERSEDED' ||
-    error.status === 423 ||
-    error.code === 'ROOM_SUSPENDED'
+    isProRoomClosed(error)
   ) {
     return 'terminal-room-session';
   }

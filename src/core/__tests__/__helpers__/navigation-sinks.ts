@@ -17,7 +17,7 @@ const actualWindow = globalThis.window;
 // see a restored claim fragment. Calibrated against the reset's own premise
 // (session-reset.ts:294-296): navigation APIs return before unload begins and
 // can no-op. A sink call is therefore a no-op navigation until the test
-// dispatches pagehide (the commit) or lets the 2 s commit deadline pass. Leaves
+// dispatches pagehide (the commit) or lets the 5 s commit deadline pass. Leaves
 // out real unload, and beforeunload fired by the navigation itself (tests fire
 // it with `beforeunloadPrompts`). Other properties read through to jsdom.
 

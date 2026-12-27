@@ -35,6 +35,7 @@ const ROOM = '000001';
 const EPOCH = 7;
 const FAILED_ITEM = '40000000-0000-4000-8000-000000000001' as QueueItemId;
 const HEALTHY_ITEM = '40000000-0000-4000-8000-000000000002' as QueueItemId;
+const EARLIER_ITEM = '40000000-0000-4000-8000-000000000003' as QueueItemId;
 const TRANSITION = `transition_${'a'.repeat(22)}`;
 const FILE_REPORT = {
   type: 'unavailable',
@@ -129,6 +130,7 @@ function setupController(endpoint: ProPlaybackMediaEndpoint) {
       serverTimeMs: Date.now(),
     })),
     recoverTerminalSession: vi.fn().mockResolvedValue(undefined),
+    getQueueOrder: () => [EARLIER_ITEM, FAILED_ITEM, HEALTHY_ITEM],
   };
   registerProPlaybackMediaEndpoint(endpoint);
   const controller = new ProRoomPlaybackController(ports);
@@ -314,7 +316,10 @@ describe('PRO device-unavailable playback checkpoints', () => {
     };
 
     /** The endpoint loads the video, and its player reports error 150. */
-    function refusingEndpoint(controller: () => ProRoomPlaybackController) {
+    function refusingEndpoint(
+      controller: () => ProRoomPlaybackController,
+      youtubeSubIndex: number,
+    ) {
       const prepare = vi.fn<ProPlaybackMediaEndpoint['prepare']>(async (request) => {
         const reported = controller().enqueueIntent({
           kind: 'unavailable',
@@ -327,7 +332,7 @@ describe('PRO device-unavailable playback checkpoints', () => {
           durationSeconds: null,
           mediaKind: 'youtube',
           youtubeVideoId: VIDEO,
-          youtubeSubIndex: 0,
+          youtubeSubIndex,
         });
         reported.catch(() => undefined);
         return {
@@ -340,15 +345,37 @@ describe('PRO device-unavailable playback checkpoints', () => {
       return { prepare, commit: vi.fn(), invalidateCommitted: vi.fn() };
     }
 
-    function setup() {
+    function setup(youtubeSubIndex = 0) {
       setState('room.context', {
         ...getState('room.context'),
         capabilities: ['playback.control'],
       });
       const harness: ReturnType<typeof setupController> = setupController(
-        refusingEndpoint(() => harness.controller),
+        refusingEndpoint(() => harness.controller, youtubeSubIndex),
       );
       return harness;
+    }
+
+    /** The room passes over the video and prepares this target. */
+    function goOnTo(
+      harness: ReturnType<typeof setupController>,
+      target: ProRoomPlaybackCheckpoint,
+    ): void {
+      harness.ports.executePlaybackCommand.mockImplementation((async () => ({
+        schemaVersion: 1,
+        roomCode: ROOM,
+        status: 'preparing',
+        transition: {
+          type: 'pro-playback-prepare',
+          transitionId: TRANSITION,
+          serverTimeMs: Date.now(),
+          deadlineAtMs: Date.now() + BARRIER_MS,
+          basePlaybackRevision: 12,
+          target,
+        },
+        playback: video(),
+        serverTimeMs: Date.now(),
+      })) as never);
     }
 
     it('is reported for the COMMIT that plays it, not for the track before it', async () => {
@@ -373,24 +400,32 @@ describe('PRO device-unavailable playback checkpoints', () => {
       await vi.waitFor(() => expect(harness.sentCommands()).toContainEqual(VIDEO_REPORT));
       expect(toasts).toEqual([]);
 
-      harness.ports.executePlaybackCommand.mockImplementation((async () => ({
-        schemaVersion: 1,
-        roomCode: ROOM,
-        status: 'preparing',
-        transition: {
-          type: 'pro-playback-prepare',
-          transitionId: TRANSITION,
-          serverTimeMs: Date.now(),
-          deadlineAtMs: Date.now() + BARRIER_MS,
-          basePlaybackRevision: 12,
-          target: playback(HEALTHY_ITEM, 13),
-        },
-        playback: video(),
-        serverTimeMs: Date.now(),
-      })) as never);
+      goOnTo(harness, playback(HEALTHY_ITEM, 13));
       await harness.controller.requestReconciliation();
       await vi.waitFor(() => expect(toasts).toEqual([t('youtube.video_unavailable')]));
     });
+
+    it.each([
+      ['the next row', playback(HEALTHY_ITEM, 13), true],
+      ['the row before it', playback(EARLIER_ITEM, 13), false],
+      ['the next video of its row', { ...video('playing', 13), youtubeSubIndex: 2 }, true],
+      ['the video before it', { ...video('playing', 13), youtubeSubIndex: 0 }, false],
+    ])(
+      'names the next track only when the room goes on to it, here %s',
+      async (_place, target, next) => {
+        const toasts: string[] = [];
+        bus.on('ui:show-toast', (message) => toasts.push(message));
+        const harness = setup(1);
+        harness.setCanonical({ ...video(), youtubeSubIndex: 1 });
+        goOnTo(harness, target);
+        await harness.controller.requestReconciliation();
+        await vi.waitFor(() =>
+          expect(toasts).toEqual([
+            t(next ? 'youtube.video_unavailable' : 'youtube.video_unplayable'),
+          ]),
+        );
+      },
+    );
 
     it('is not reported while the room is paused, and is once it plays', async () => {
       const harness = setup();

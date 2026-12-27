@@ -114,7 +114,7 @@ describe('FILE_PREPARE loader names', () => {
 
     await handleFilePrepare(prepareMsg(7), conn);
 
-    expect(loaderTexts()).toContain(`transfer.waiting_recovery|${NAME}`);
+    expect(loaderTexts()).toContain(`transfer.preparing_name|${NAME}`);
   });
 
   it('composes the name while the track waits for its preload', async () => {

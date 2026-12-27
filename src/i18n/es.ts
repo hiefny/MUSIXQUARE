@@ -249,6 +249,7 @@ const es: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Permiso necesario para controlar la reproducción',
   'player.media_management_required_tip': 'Permiso necesario para gestionar contenido',
   'player.not_ready_tip': 'Aún no está listo',
+  'player.track_unplayable_tip': 'No se puede reproducir esta pista',
   'player.volume_locked_tip':
     'Desactiva la sincronización de ajustes para cambiar solo este dispositivo',
   'player.playback_control_checking_tip': 'Comprobando el permiso para controlar la reproducción',
@@ -363,6 +364,7 @@ const es: Record<I18nKey, string> = {
   'connect.room_password_disabled': 'Los participantes ya no necesitan la contraseña de la sala',
   'connect.room_password_apply_pending':
     'La nueva contraseña se aplicará cuando se recupere la conexión',
+  'connect.change_not_saved': 'Los ajustes de la sala cambiaron, así que no se guardó nada',
   'connect.pin_enabled_removed_message':
     'El anfitrión definió una contraseña para la sala. Ingrésala para volver a unirte.',
   'connect.pin_changed_removed_message':
@@ -425,6 +427,7 @@ const es: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Ya puedes empezar a reproducir en sincronía.',
   'demo.track_list_label': 'Lista de pistas demo',
   'demo.host_only_exit': 'Solo el anfitrión puede tocar esto',
+  'demo.host_only_tip': 'Solo para el anfitrión',
   'demo.host_ended': 'El anfitrión terminó el recorrido',
   'demo.external_playback_stopped':
     'El recorrido detuvo la reproducción actual de YouTube o audio del sistema',
@@ -522,6 +525,7 @@ const es: Record<I18nKey, string> = {
     'Esta sala ya tiene el máximo de 100 dispositivos conectados, incluido el anfitrión.',
   'network.op_granted': 'Permiso de administrador concedido',
   'network.op_revoked': 'Permiso de administrador revocado',
+  'network.op_ended_by_login': '{{name}} inició sesión y ya no tiene permiso de administrador',
 
   // Transfer
   'transfer.demo_loading': 'Cargando pista demo desde el servidor...',
@@ -531,8 +535,6 @@ const es: Record<I18nKey, string> = {
   'transfer.file_requesting': 'Solicitando archivo...',
   'transfer.file_sending': 'Enviando archivo...',
   'transfer.file_wait': 'Esperando archivo...\nUn momento',
-  'transfer.preload_done': '¡Usando archivo precargado!',
-  'transfer.preload_waiting': 'Esperando que termine la precarga...',
   'share.remote.uploading': 'Subiendo archivo...',
   'share.remote.upload_ready': 'Uso compartido remoto listo',
   'share.remote.waiting': 'Esperando archivo remoto...',
@@ -540,32 +542,38 @@ const es: Record<I18nKey, string> = {
   'share.remote.upload_failed': 'Error al compartir archivo remoto: {{msg}}',
   'share.remote.retry_message':
     'Los participantes remotos no pueden escuchar esta pista. ¿Quieres intentarlo de nuevo?',
-  'share.remote.download_failed': 'Error al descargar archivo remoto: {{msg}}',
   'share.remote.timeout': 'Tiempo agotado al compartir el archivo',
   'share.remote.too_large': 'Archivo demasiado grande (máximo 200 MB)',
   'share.remote.network_error': 'Error de red al compartir de forma remota',
+  'share.remote.download_network_error':
+    'Error de red al descargar el archivo\nVuelve a entrar a la sala para intentarlo de nuevo',
   'share.remote.rate_limited': 'Demasiadas subidas remotas\nInténtalo de nuevo en un momento',
-  'share.remote.quota_reached': 'Se alcanzó el límite de almacenamiento remoto',
-  'share.remote.auth_failed':
-    'Falló la autorización para compartir de forma remota\nRevisa la configuración del Worker',
-  'share.remote.expired': 'El enlace del archivo remoto expiró\nCompártelo de nuevo',
+  'share.remote.upload_limited':
+    'Se alcanzó el límite de subida de archivos\nEspera una hora como máximo y vuelve a intentarlo',
+  'share.remote.quota_reached':
+    'Se alcanzó el límite de almacenamiento remoto\nEspera una hora como máximo y vuelve a intentarlo',
+  'share.remote.expired':
+    'El enlace del archivo remoto expiró\nVuelve a entrar a la sala para intentarlo de nuevo',
   'share.remote.unavailable':
     'No se pudo compartir de forma remota\nInténtalo de nuevo en un momento',
-  'transfer.preload_fail': 'Falló la reproducción precargada, recargando',
+  'transfer.preload_fail': 'No se pudo cargar la pista\nSe reintentará la transferencia de archivo',
   'transfer.download_finishing': 'Finalizando descarga...',
   'transfer.preparing_next': 'Preparando siguiente pista...',
   'transfer.preparation_delayed':
-    'La preparación se está retrasando...\nSolicitando recuperación al anfitrión',
+    'La preparación se está retrasando...\nSolicitando de nuevo el archivo al anfitrión',
   'transfer.receiving': 'Recibiendo...',
-  'transfer.check_conn_type': 'Verificando tipo de conexión...',
+  'transfer.check_conn_type': 'Verificando la conexión...',
   'transfer.preload_pending': 'Esperando precarga: {{name}}',
-  'transfer.waiting_recovery': 'Recuperación pendiente: {{name}}',
   'transfer.preparing_name': 'Preparando: {{name}}',
-  'transfer.recovery_failed': 'Falló la recuperación del archivo\nInténtalo de nuevo',
+  'transfer.recovery_failed':
+    'No se pudo descargar el archivo\nVuelve a entrar a la sala para intentarlo de nuevo',
+  'transfer.source_unreadable':
+    'No se puede leer el archivo para enviarlo a los participantes\nAñade la pista de nuevo',
 
   // System Audio Sharing
   'system_audio.button': 'Audio del sistema',
   'system_audio.button_preparing': 'Preparando para compartir...',
+  'system_audio.host_tab_only_tip': 'Solo desde la pestaña que abrió la sala',
   'system_audio.sharing': 'Compartiendo audio del sistema',
   'system_audio.receiving': 'Recibiendo audio del sistema',
   'system_audio.owner_active': '{{name}} está compartiendo el audio del sistema',
@@ -588,6 +596,7 @@ const es: Record<I18nKey, string> = {
     'El audio del sistema puede tener algo de latencia\nBaja al mínimo el volumen de esta computadora',
   'system_audio.stopped':
     'Se dejó de compartir el audio del sistema\nReanudando la lista de reproducción',
+  'system_audio.ended': 'Se dejó de compartir el audio del sistema',
   'system_audio.host_channel_locked':
     'No se pueden cambiar roles mientras se comparte el audio del sistema',
   'system_audio.effects_guest_only':
@@ -600,6 +609,8 @@ const es: Record<I18nKey, string> = {
     'Solo disponible en computadoras con navegadores basados en Chromium',
   'system_audio.receive_failed':
     'No se pudo recibir el audio del sistema\nPide al anfitrión que vuelva a compartirlo',
+  'system_audio.listener_unreached':
+    'Algunos dispositivos no reciben el audio del sistema\nDeja de compartir y vuelve a empezar',
   'system_audio.remote_receive_limit':
     'La recepción del audio del sistema terminó después de 2 horas\nVuelve a entrar a la sala para seguir escuchando',
   'system_audio.device_limit':
@@ -608,6 +619,12 @@ const es: Record<I18nKey, string> = {
     'Se dejó de compartir el audio del sistema\nHay más de {{count}} dispositivos conectados',
   'system_audio.duration_limit_stopped':
     'Se dejó de compartir el audio del sistema automáticamente\ndespués de 2 horas',
+  'system_audio.duration_limit_soon':
+    'El audio del sistema dejará de compartirse automáticamente\nen 5 minutos',
+  'system_audio.connection_lost_stopped':
+    'Se perdió la conexión y se dejó de compartir el audio del sistema\nVuelve a compartirlo para continuar',
+  'system_audio.owner_only_stopped':
+    'Se dejó de compartir el audio del sistema\nSolo el propietario de la sala puede compartirlo',
 
   // Toast
   'toast.screensaver_youtube':
@@ -620,7 +637,7 @@ const es: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} ya salió de la sala',
   'toast.administrator_already_revoked': 'El permiso de administrador ya estaba revocado',
   'toast.remote_decode_device_wait':
-    'Un dispositivo no pudo decodificar esta pista\nLa reproducción continúa para los demás',
+    'Un dispositivo no pudo reproducir esta pista\nLa reproducción continúa para los demás',
   'toast.added_tracks': '{{count}} pistas añadidas',
   'toast.deleted_tracks': '{{count}} pistas eliminadas',
   'toast.copied_tracks': '{{count}} pistas copiadas',
@@ -683,17 +700,22 @@ const es: Record<I18nKey, string> = {
   'toast.cant_select_file': 'No se puede seleccionar un archivo',
   'toast.unsupported_files_excluded': 'Archivos no compatibles omitidos: {{count}}',
   'toast.no_supported_audio_files': 'No hay archivos de audio compatibles para añadir',
-  'toast.sync_reset': 'Desfase de sincronización restablecido',
+  'toast.folders_not_added': 'No se pueden añadir carpetas\nSelecciona los archivos de la carpeta',
+  'toast.sync_reset': 'Sincronización manual restablecida a 0',
   'toast.stop_sent': 'Solicitud de detención enviada',
   'toast.hprecision_sync': 'Preparando el audio...',
   'toast.file_ready': '¡Tu archivo está listo!\nToca Reproducir',
   'toast.file_ready_too_large_for_some':
     '¡Tu archivo está listo!\nAlgunos participantes no pueden recibirlo porque supera los 200 MB',
+  'toast.many_local_participants':
+    'Hay más de 8 dispositivos de participantes en la misma red\nA partir del próximo archivo, pueden tardar más en recibirlos',
   'toast.sync_not_in_system_audio':
     'La sincronización no está disponible en modo de audio del sistema',
   'toast.sync_not_ready': 'Aún no está listo\nInténtalo de nuevo en un momento',
   'toast.sync_no_media':
     'No hay contenido multimedia para sincronizar\nPrimero selecciona algo para reproducir',
+  'toast.track_unplayable_here':
+    'Este dispositivo no puede reproducir la pista actual\nVuelve a entrar a la sala para intentarlo de nuevo',
   'toast.host_ad': 'Parece que el anfitrión está viendo un anuncio',
   'toast.yt_sync_start': 'Sincronizando...',
   'toast.yt_rendezvous_start': 'Alineando con el anfitrión...',
@@ -707,15 +729,16 @@ const es: Record<I18nKey, string> = {
   'toast.playlist_ended': 'Terminó la reproducción del último contenido',
   'toast.connection_closing': 'Conexión perdida, ajuste no sincronizado',
   'toast.host_changed_setting': 'El volumen o los efectos de audio de la sala cambiaron',
-  'toast.session_mismatch':
-    'Los datos de la sala no coinciden\nSe reintentará la transferencia de archivo',
+  'toast.session_mismatch': 'Se reintentará la transferencia de archivo',
 
   // Error
   'error.https_required': 'HTTPS requerido: solo funciona con una conexión segura',
   'error.browser_update': 'Actualiza el navegador a una versión reciente.',
   'error.load_failed': 'Error de carga: {{msg}}',
-  'error.audio_decode_fail': '¡Falló la decodificación de audio!',
-  'error.audio_memory': 'Cargando audio en memoria...',
+  'error.track_unplayable': 'No se puede reproducir esta pista',
+  'error.long_file_format':
+    'Este dispositivo no puede reproducir archivos largos en este formato\nLos archivos MP3, FLAC, WAV y AAC sí se pueden reproducir',
+  'error.audio_decode_fail': 'No se pudo reproducir la pista',
   'error.all_tracks_failed': 'No hay pistas reproducibles en la lista',
   'error.audio_engine_prepare': 'No se pudo preparar el motor de audio',
   'error.session_create_fail': 'No se pudo crear la sala',
@@ -753,11 +776,12 @@ const es: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Compartir archivos en una sala grande',
   'dialog.large_room_file.message':
-    'Hay más de 8 dispositivos de participantes en la misma red, por lo que los archivos se envían a través de un servidor de Internet. Puede tardar más y no se pueden enviar archivos de más de 200 MB.\n\n¿Continuar?',
+    'Hay más de 8 dispositivos de participantes en la misma red, por lo que los archivos se envían a través de un servidor de Internet. Puede tardar más.\n\n¿Continuar?',
   'dialog.continue': 'Continuar',
   'dialog.file_drop.title': 'Añadir archivos locales',
   'dialog.file_drop.message': '¿Añadir {{count}} archivos?',
   'dialog.file_drop.unsupported_notice': 'No se añadirán {{count}} archivos no compatibles.',
+  'dialog.file_drop.folder_notice': 'No se añadirán carpetas.',
   'dialog.return_home_title': 'Salir de la sala',
   'dialog.return_home_msg': '¿Volver a la pantalla inicial?',
   'dialog.return_home_detail': 'Te desconectarás de la sala actual.',
@@ -802,6 +826,11 @@ const es: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'Es necesario actualizar la página',
   'dialog.feature_refresh_msg':
     'MUSIXQUARE se actualizó.\nActualiza la página para seguir usándolo con normalidad.',
+  'dialog.feature_refresh_offline_msg': 'Hay un problema de red.\nRevisa tu conexión a internet.',
+  'dialog.feature_refresh_room_host_note':
+    'Si actualizas la página, tienes que volver a abrir la sala.',
+  'dialog.feature_refresh_room_guest_note':
+    'Si actualizas la página, tienes que volver a unirte a la sala.',
   'dialog.reconnect_ask': '¿Quieres reconectar?',
   'dialog.host_lost_msg': 'El anfitrión salió de la sala o se perdió la conexión a internet.',
   'dialog.last_message_unconfirmed': 'Es posible que tu último mensaje no se haya entregado',
@@ -848,27 +877,29 @@ const es: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'Este enlace está vinculado a una cuenta de MUSIXQUARE que ya tiene apodo. Elige la cuenta de Google indicada para este enlace.',
   'pro.claim_choose_account_button': 'Otra cuenta',
-  'pro.claim_account_conflict_title': 'Esta cuenta no puede usar la sala',
-  'pro.claim_account_conflict_message':
-    'Esta sala está vinculada a otra cuenta. Si necesitas cambiarla, solicita al administrador una transferencia de propiedad.',
   'pro.claim_account_capacity_title': 'Esta cuenta no puede vincular otra sala',
   'pro.claim_account_capacity_message':
-    'Esta cuenta alcanzó el límite de salas PRO vinculadas. Desvincula una sala de esta cuenta y solicita un enlace nuevo.',
+    'Cada cuenta puede tener vinculada una sola sala PRO. Abre este enlace otra vez con otra cuenta que no tenga una sala PRO.',
+  'pro.claim_account_capacity_contact_message':
+    'Cada cuenta puede tener vinculada una sola sala PRO. Si necesitas ayuda, escribe a contact@musixquare.com.',
   'pro.claim_failed_title': 'No se pudo completar la solicitud',
   'pro.claim_failed_message':
-    'Por seguridad, no se volvió a intentar este enlace. Solicita un enlace nuevo al administrador de la sala.',
+    'Por seguridad, no se volvió a intentar este enlace. Si necesitas un enlace nuevo, escribe a contact@musixquare.com.',
   'pro.new_link_message':
-    'El enlace caducó o ya se utilizó. Si lo necesitas, solicita uno nuevo al administrador.',
+    'El enlace caducó o ya se utilizó. Si necesitas un enlace nuevo, escribe a contact@musixquare.com.',
   'pro.not_ready_title': 'Esta sala PRO aún no está lista',
   'pro.not_ready_message': 'El propietario debe activarla primero.',
   'pro.suspended_title': 'Esta sala PRO no está disponible',
-  'pro.suspended_message': 'Pide ayuda al propietario.',
+  'pro.suspended_message':
+    'Pide ayuda al propietario. Si la sala es tuya, escribe a contact@musixquare.com.',
   'pro.loading': 'Cargando sala PRO...',
   'pro.reconnecting': 'Reconectando...',
   'pro.connecting_server': 'Conectando con el servidor...',
   'pro.pin_title': 'Contraseña de la sala',
   'pro.pin_message': 'Ingresa la contraseña de 8 dígitos de esta sala PRO.',
   'pro.pin_retry_message': 'La contraseña no es correcta',
+  'pro.pin_owner_login': 'Iniciar sesión como propietario',
+  'pro.pin_owner_login_other_account': 'Esta cuenta no puede entrar sin la contraseña',
   'pro.pin_change_title': 'Cambiar contraseña',
   'pro.pin_change_message': 'Define una nueva contraseña de 8 dígitos.',
   'pro.pin_changed': 'Contraseña de la sala actualizada',
@@ -880,19 +911,25 @@ const es: Record<I18nKey, string> = {
     'Solo los dispositivos que vuelvan a entrar o entren por primera vez tendrán que ingresar la contraseña.',
   'pro.pin_members_reenter': 'Todos vuelven a entrar',
   'pro.pin_members_reenter_detail':
-    'Todos tendrán que volver a entrar. Recomendado para sacar de una vez a las personas que no conoces.',
+    'Todos tendrán que volver a entrar, incluidos tus otros dispositivos. Recomendado para sacar de una vez a las personas que no conoces.',
   'pro.pin_enabled_removed_title': 'Se definió una contraseña',
   'pro.pin_enabled_removed_message':
     'El propietario de la sala definió una contraseña para esta sala. Introdúcela para volver a entrar.',
   'pro.pin_changed_removed_title': 'Se cambió la contraseña',
   'pro.pin_changed_removed_message':
     'El propietario de la sala cambió la contraseña. Ingresa la nueva contraseña para volver a entrar.',
+  'pro.pin_owner_removed_message':
+    'Se definió una nueva contraseña de la sala desde otro de tus dispositivos, así que este dispositivo también salió de la sala. Como propietario de la sala, puedes volver a entrar sin la contraseña.',
   'pro.removed_title': 'Ya no estás en esta sala',
   'pro.removed_message': 'El propietario de la sala o un administrador te expulsó de esta sala.',
   'pro.device_removed_message':
     'Otro dispositivo con tu cuenta iniciada desconectó este dispositivo de la sala.',
   'pro.owner_only': 'Solo el propietario puede hacer eso',
+  'pro.transfer_done_title': 'Ahora eres el propietario de esta sala',
+  'pro.transfer_done_message':
+    'La contraseña de la sala está desactivada, así que cualquiera que tenga el código de invitación puede entrar. Si la necesitas, configura una contraseña de la sala en la pestaña Conectar.',
   'pro.connect_failed': 'No se pudo conectar con la sala PRO',
+  'pro.maintenance_notice': 'El servicio está en mantenimiento',
   'pro.track_load_failed': 'No se pudo cargar la pista',
   'pro.room_full': 'Esta sala PRO está llena',
   'pro.room_full_detail':
@@ -901,26 +938,28 @@ const es: Record<I18nKey, string> = {
     'Demasiados intentos de entrar\nVuelve a intentarlo en {{count}} minutos',
   'pro.join_rate_limited_later': 'Demasiados intentos de entrar\nVuelve a intentarlo en un rato',
   'pro.active_tab_title': 'Queda una conexión anterior',
-  'pro.active_tab_message': 'Si continúas aquí, se cerrará la conexión anterior.',
+  'pro.active_tab_message':
+    'Si continúas aquí, se cerrará la conexión anterior. También terminarán las subidas y el audio del sistema que se comparta allí.',
   'pro.active_tab_replaced': 'Esta sala PRO ya está abierta en otra pestaña',
   'pro.use_this_tab': 'Continuar aquí',
   'pro.upload.retry_unavailable': 'La subida ya no se puede completar. Inicia una nueva subida.',
   'pro.upload.failed_retryable': 'No se pudo completar la subida. Inténtalo de nuevo.',
+  'pro.upload.maintenance': 'El servicio está en mantenimiento. Vuelve a intentarlo en un rato.',
   'pro.upload.empty_file': 'No se puede subir un archivo vacío.',
   'pro.upload.file_too_large': 'Se supera el límite de 200 MB por archivo.',
   'pro.upload.quota_exceeded':
-    'Esta sala PRO no tiene espacio suficiente. Borra algunas pistas y repite la subida.',
+    'Esta sala PRO no tiene espacio suficiente. Borra algunas pistas e inténtalo de nuevo.',
   'pro.upload.playlist_full':
-    'La lista de reproducción está llena. Borra algunas pistas y repite la subida.',
-  'pro.upload.room_capacity': 'Esta sala PRO no admite más pistas.',
+    'La lista de reproducción está llena. Borra algunas pistas e inténtalo de nuevo.',
+  'pro.upload.room_capacity':
+    'Esta sala PRO no admite más pistas. Borra algunas pistas e inténtalo de nuevo.',
   'pro.upload.room_state_limit':
-    'Esta sala PRO no admite más cambios en este momento. Inicia una nueva subida en un rato.',
+    'Esta sala PRO no admite más cambios en este momento. Vuelve a intentarlo en un rato.',
   'pro.upload.pending_limit':
     'Esta sala PRO tiene demasiadas subidas sin terminar. Vuelve a intentarlo en un rato.',
   'pro.upload.playlist_switched':
     'Otra lista de reproducción se activó antes de que terminara la subida. Inicia una nueva subida.',
   'pro.upload.permission_required': 'Se necesita permiso para gestionar contenido.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Finalizando subida {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Subiendo pistas {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'No se pudieron subir algunas pistas',
@@ -988,8 +1027,7 @@ const es: Record<I18nKey, string> = {
   'chat.bot_added_and_playing': 'Pistas añadidas por el BOT: {{count}}. Reproducción iniciada',
   'chat.bot_rate_limited':
     'Se alcanzó el límite de solicitudes de BOT. Reinténtalo en {{duration}}',
-  'chat.decode_skip_system_message':
-    'Pista omitida: formato no compatible en algunos dispositivos.',
+  'chat.decode_skip_system_message': 'No se puede reproducir esta pista, saltando a la siguiente.',
   'chat.large_track_playback_system_message':
     'Esta pista es muy grande, por lo que puedes experimentar retrasos al usarla.',
   'chat.large_local_track_system_message':
@@ -1001,9 +1039,9 @@ const es: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'Se dejó de compartir el audio del sistema. Vuelve a subir el volumen de la computadora que compartía para que funcione de nuevo como altavoz.',
   'chat.remote_upload_limited_system_message':
-    'Se alcanzó el límite de subida de archivos\nLos participantes remotos deberían intentarlo más tarde',
+    'Se alcanzó el límite de subida de archivos\nLos participantes remotos podrán escuchar cuando el anfitrión espere una hora como máximo y vuelva a intentarlo',
   'chat.remote_storage_quota_system_message':
-    'Se alcanzó el límite de uso compartido remoto.\nAún puedes compartir archivos localmente.',
+    'Se alcanzó el límite de uso compartido remoto.\nLos participantes remotos podrán escuchar cuando el anfitrión espere una hora como máximo y vuelva a intentarlo.',
   'chat.remote_upload_failed_system_message':
     'Falló la subida del archivo remoto\nLos participantes remotos podrán escuchar cuando el anfitrión lo reproduzca de nuevo',
   'chat.remote_file_too_large_system_message':
@@ -1025,6 +1063,10 @@ const es: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Privado para {{name}}',
   'chat.cmd_target_not_found': 'No se encontró al participante: {{target}}',
   'chat.cmd_no_permission': 'No tienes permiso',
+  'chat.not_applied':
+    'Lo que acabas de enviar no ha llegado a la sala\nInténtalo de nuevo en un momento',
+  'chat.whisper_not_delivered':
+    'La otra persona está sin conexión, así que el mensaje privado no se entregó',
   'chat.cmd_self_refused': 'No puedes usar este comando contigo',
   'chat.cmd_kick_protected': 'No se puede expulsar al anfitrión ni a los administradores',
   'chat.cmd_kick_protected_pro':
@@ -1075,8 +1117,8 @@ const es: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'Expulsar participante',
   'chat.cmd_d_op': 'Conceder permisos de administrador',
   'chat.cmd_d_deop': 'Revocar permisos de administrador',
-  'chat.cmd_d_mute': 'Restringir el chat del dispositivo',
-  'chat.cmd_d_unmute': 'Restaurar el chat del dispositivo',
+  'chat.cmd_d_mute': 'Restringir el chat del participante',
+  'chat.cmd_d_unmute': 'Restaurar el chat del participante',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Información de depuración del sistema',
   'chat.debug_copied':

@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NAVIGATION_COMMIT_TIMEOUT_MS } from '../navigation-contract.ts';
 
 const integrationMocks = vi.hoisted(() => ({
   // An idle tab on the setup screen: no role, no started session, no room.
@@ -197,7 +198,7 @@ describe('service-worker reset recovery integration', () => {
     expect(unloadPrompts()).toBe(false);
     expect(harness.reload).toHaveBeenCalledOnce();
 
-    vi.advanceTimersByTime(2_000);
+    vi.advanceTimersByTime(NAVIGATION_COMMIT_TIMEOUT_MS);
     expect(coordinator.isSessionResetPending()).toBe(false);
     expect(unloadPrompts()).toBe(true);
 

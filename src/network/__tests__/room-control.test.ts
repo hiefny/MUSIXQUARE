@@ -384,6 +384,25 @@ describe('room control plane', () => {
     );
   });
 
+  it('posts no notice of a muted person and says why', async () => {
+    const { initRoomControl } = await import('../room-control.ts');
+    initRoomControl(() => null);
+    const { setPersonChatMuted } = await import('../chat-mutes.ts');
+    const notice = { command: 'notice', args: ['Pinned'] };
+
+    setPersonChatMuted('sender', true);
+    handlers[MSG.REQUEST_CHAT_COMMAND]?.(notice, senderConn);
+    expect(mocks.broadcast).not.toHaveBeenCalled();
+    expect(mocks.sendSystemMessage).toHaveBeenCalledExactlyOnceWith(
+      senderConn,
+      'chat.muted_placeholder',
+    );
+
+    setPersonChatMuted('sender', false);
+    handlers[MSG.REQUEST_CHAT_COMMAND]?.(notice, senderConn);
+    expect(mocks.broadcast).toHaveBeenCalledOnce();
+  });
+
   it('never mutes the account that asked', async () => {
     const { initRoomControl } = await import('../room-control.ts');
     initRoomControl(() => null);
@@ -396,6 +415,47 @@ describe('room control plane', () => {
       senderConn,
       'chat.cmd_self_refused',
     );
+  });
+
+  it('clears, slows and filters the chat for everybody when another device asks', async () => {
+    const { initRoomControl } = await import('../room-control.ts');
+    initRoomControl(() => null);
+    const cleared = vi.fn();
+    bus.on('chat:clear-all', cleared);
+    const rules = () => [
+      getState('network.slowmodeSeconds'),
+      getState('network.filterEnabled'),
+      cleared.mock.calls.length,
+    ];
+    const cases = [
+      { command: 'slowmode', args: ['5'], frame: { type: MSG.CHAT_SLOWMODE, seconds: 5 } },
+      { command: 'filter', args: ['on'], frame: { type: MSG.CHAT_FILTER, on: true } },
+      { command: 'clear', args: [], frame: { type: MSG.CHAT_CLEAR } },
+      { command: 'filter', args: ['off'], frame: { type: MSG.CHAT_FILTER, on: false } },
+      { command: 'slowmode', args: ['0'], frame: { type: MSG.CHAT_SLOWMODE, seconds: 0 } },
+    ];
+    const after = [
+      [5, false, 0],
+      [5, true, 0],
+      [5, true, 1],
+      [5, false, 1],
+      [0, false, 1],
+    ];
+
+    for (const [index, { command, args, frame }] of cases.entries()) {
+      mocks.broadcast.mockClear();
+      handlers[MSG.REQUEST_CHAT_COMMAND]?.({ command, args }, senderConn);
+      expect(mocks.broadcast).toHaveBeenCalledExactlyOnceWith(frame);
+      expect(rules()).toEqual(after[index]);
+    }
+
+    mocks.broadcast.mockClear();
+    mocks.verifyPeerCapability.mockReturnValue(false);
+    for (const { command, args } of cases.slice(0, 3)) {
+      handlers[MSG.REQUEST_CHAT_COMMAND]?.({ command, args }, senderConn);
+    }
+    expect(mocks.broadcast).not.toHaveBeenCalled();
+    expect(rules()).toEqual([0, false, 1]);
   });
 
   it('ignores a filter value the command line would have refused', async () => {
@@ -424,7 +484,7 @@ describe('room control plane', () => {
 
     handlers[MSG.REQUEST_CHAT_COMMAND]?.({ command: 'mute', args: ['#2pac'] }, senderConn);
 
-    expect([...getState('network.mutedPeers')]).toEqual(['namesake']);
+    expect([...getState('network.mutedPeers')]).toEqual(['peer:namesake']);
   });
 
   it('requires the projected operator role for PRO chat administration', async () => {

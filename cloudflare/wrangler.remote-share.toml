@@ -12,10 +12,11 @@ binding = "CF_VERSION_METADATA"
 enabled = true
 
 # Keep automatic request-URL events disabled across the public Worker fleet;
-# sampled application logs use explicit credential-free fields.
+# application logs use explicit credential-free fields.
 [observability.logs]
 enabled = true
-head_sampling_rate = 0.1
+# This Worker logs failures only; head sampling would drop most of these rare records.
+head_sampling_rate = 1
 invocation_logs = false
 
 [observability.traces]

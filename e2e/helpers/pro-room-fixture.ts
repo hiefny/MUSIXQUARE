@@ -145,6 +145,33 @@ export function heartbeatReply(snapshot: object): Record<string, unknown> {
   };
 }
 
+/**
+ * Answers the App's clock request the way the PRO Worker does: a version 2
+ * reply with the server's integer wall time at the request's arrival and at the
+ * reply's send. The App ignores any other version, and its server clock then
+ * stays uncalibrated. A test whose server time differs from the device's passes
+ * the server's clock.
+ */
+export function answerProClock(
+  socket: { send(message: string): void },
+  frame: Record<string, unknown>,
+  serverNowMs: () => number = Date.now,
+): void {
+  if (frame.type !== 'pro-realtime' || frame.channel !== 'clock') return;
+  const serverReceivedAtMs = serverNowMs();
+  const { requestId, clientSentAtMs } = frame.payload as Record<string, unknown>;
+  socket.send(
+    JSON.stringify({
+      type: 'pro-clock',
+      version: 2,
+      requestId,
+      clientSentAtMs,
+      serverReceivedAtMs,
+      serverSentAtMs: serverNowMs(),
+    }),
+  );
+}
+
 export function proCorsHeaders(page: Page): Record<string, string> {
   return {
     'access-control-allow-origin': new URL(page.url()).origin,

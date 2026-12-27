@@ -88,6 +88,7 @@ import {
   YT_AUTO_SYNC_MS,
   STAGE2_RENDEZVOUS_BROADCAST_MS,
   TRACK_TRANSITION_RENDEZVOUS_MS,
+  PREV_TRACK_RESTART_RETRY_SEC,
   PREV_TRACK_RESTART_THRESHOLD_SEC,
   BROADCAST_SYNC_MIN_INTERVAL_MS,
   IMMEDIATE_ACTION_COOLDOWN_MS,
@@ -2210,6 +2211,33 @@ function navigateSubVideo(
   callback(false);
 }
 
+/** The video that Previous started again last. A seek since then ends it. */
+let _previousRestart: { queueItemId: QueueItemId | null; subIndex: number; atMs: number } | null =
+  null;
+
+function notePreviousRestart(): void {
+  _previousRestart = {
+    queueItemId: getCurrentQueueItemId(),
+    subIndex: getState('youtube.currentSubIndex'),
+    atMs: performance.now(),
+  };
+}
+
+/** Previous has just started this video again, but it is further on than it can have played since. */
+function hasMissedPreviousRestart(positionSeconds: number): boolean {
+  if (
+    _previousRestart?.queueItemId !== getCurrentQueueItemId() ||
+    _previousRestart.subIndex !== getState('youtube.currentSubIndex')
+  ) {
+    return false;
+  }
+  const elapsedSeconds = (performance.now() - _previousRestart.atMs) / 1000;
+  return (
+    elapsedSeconds <= PREV_TRACK_RESTART_RETRY_SEC &&
+    positionSeconds > elapsedSeconds + PREV_TRACK_RESTART_THRESHOLD_SEC
+  );
+}
+
 // ─── Init ──────────────────────────────────────────────────────────
 
 /**
@@ -2253,6 +2281,7 @@ function isYouTubeRoomPauseUnreported(): boolean {
 }
 
 function seekYouTubeFromApp(player: YouTubePlayerInstance, requestedSeconds: number): void {
+  _previousRestart = null;
   // The room takes a live's position from this device, so one that others may
   // not hold yet becomes the live's present here.
   const seconds = isYouTubeLive(player)
@@ -3688,9 +3717,16 @@ export function initYouTube(): void {
 
     // Special "restart" case: if we've played past the threshold, prev
     // restarts the current track instead of jumping to the previous sub-video.
+    // One that cannot go back to its start would do so with every press.
     const { passesFailure, ...step } = options;
     try {
-      if (!passesFailure && readCanonicalYouTubeTime(player) > PREV_TRACK_RESTART_THRESHOLD_SEC) {
+      const position = readCanonicalYouTubeTime(player);
+      if (
+        !passesFailure &&
+        position > PREV_TRACK_RESTART_THRESHOLD_SEC &&
+        !hasMissedPreviousRestart(position)
+      ) {
+        notePreviousRestart();
         scheduleYtAutoSync(0, { freshStart: true });
         callback(true);
         return;

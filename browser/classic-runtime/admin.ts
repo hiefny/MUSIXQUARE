@@ -3076,11 +3076,19 @@ function setProRoomActionResult(
   );
 }
 
+/** Issuing a link leaves the room as it was, so there is nothing to check before another try. */
+function proRoomLinkErrorMessage(error: unknown, fallback: string): string {
+  return isAdminRequestFailure(error) && error.message === 'PRO_ROOM_REGISTRY_UNAVAILABLE'
+    ? 'The PRO room records could not be read. Try again in a moment.'
+    : adminErrorMessage(error, fallback);
+}
+
 function setProRoomActionFailure(
   roomCode: string,
   roomGeneration: number | null,
   error: unknown,
   fallback: string,
+  describe = adminErrorMessage,
 ): void {
   // Only the end of the session cancels the request of a button.
   if (isAdminRequestFailure(error) && error.code === 'ADMIN_REQUEST_CANCELLED') return;
@@ -3088,7 +3096,7 @@ function setProRoomActionFailure(
     roomCode,
     // The list shows the other room next, and the message is about that change.
     isProRoomGenerationMismatchError(error) ? null : roomGeneration,
-    adminErrorMessage(error, fallback),
+    describe(error, fallback),
     true,
   );
 }
@@ -3969,7 +3977,7 @@ async function issueProRoomOwnerTransfer(): Promise<void> {
     cancelButton.disabled = false;
     issueButton.textContent = 'Issue transfer link';
     syncProRoomTransferDialog();
-    error.textContent = adminErrorMessage(
+    error.textContent = proRoomLinkErrorMessage(
       issueError,
       'The owner transfer link could not be issued.',
     );
@@ -4840,7 +4848,13 @@ function renderProRoomActions(
       } catch (error) {
         activation.disabled = false;
         activation.textContent = 'Issue owner recovery link';
-        setProRoomActionFailure(roomCode, roomGeneration, error, 'Owner recovery link failed.');
+        setProRoomActionFailure(
+          roomCode,
+          roomGeneration,
+          error,
+          'Owner recovery link failed.',
+          proRoomLinkErrorMessage,
+        );
         loadProRooms({ updateTimestamp: false }).catch(() => {});
       }
     });
@@ -4895,7 +4909,13 @@ function renderProRoomActions(
       } catch (error) {
         activation.disabled = false;
         activation.textContent = 'Issue activation link';
-        setProRoomActionFailure(roomCode, roomGeneration, error, 'Activation link failed.');
+        setProRoomActionFailure(
+          roomCode,
+          roomGeneration,
+          error,
+          'Activation link failed.',
+          proRoomLinkErrorMessage,
+        );
         loadProRooms({ updateTimestamp: false }).catch(() => {});
       }
     });

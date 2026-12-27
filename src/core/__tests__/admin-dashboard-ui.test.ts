@@ -1946,6 +1946,36 @@ describe('admin PRO room operations dashboard', () => {
       );
     });
 
+    it('asks only for another try when the records for a link could not be read', async () => {
+      const text = 'The PRO room records could not be read. Try again in a moment.';
+      const rooms = {
+        current: [
+          roomRecord('000001', { activationState: 'unactivated' }),
+          roomRecord('000002', { ownerAccountLinked: true }),
+        ],
+      };
+      await openRooms(rooms, () =>
+        Response.json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, { status: 503 }),
+      );
+
+      press('000001', 'Issue activation link');
+      await vi.waitFor(() => expect(line('000001').textContent).toBe(text));
+
+      press('000002', 'Issue owner recovery link');
+      await vi.waitFor(() => expect(line('000002').textContent).toBe(text));
+
+      press('000002', 'Transfer ownership');
+      const dialog = document.querySelector<HTMLDialogElement>('.pro-room-transfer-dialog')!;
+      const input = dialog.querySelector<HTMLInputElement>('input')!;
+      input.value = 'New owner';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      dialog
+        .querySelector('form')!
+        .dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+      await vi.waitFor(() => expect(dialog.textContent).toContain(text));
+      expect(input.value).toBe('New owner');
+    });
+
     it('offers no activation link for a suspended room, which is active already', async () => {
       const rooms = {
         current: [

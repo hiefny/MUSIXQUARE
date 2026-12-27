@@ -141,10 +141,11 @@ standard_signaling_bridge` 기록을 찾는다. 로컬 wrangler 토큰은 `worke
 - 원인은 아직 모른다. 이번 변경은 다음 실패의 위치와 시간을 남길 뿐이고, 한 번의 실패가 원인 전체를 확정하지는 않는다.
 - App 기록은 브리지 응답 경로의 5xx만 다룬다. 입구의 503(`RATE_LIMIT_UNAVAILABLE`, `CAPABILITY_NOT_CONFIGURED`, 점검)은
   smoke 코드로만 구분된다.
-- `STANDARD_HTTP_BRIDGE_UPSTREAM_REJECTED`이면 방 객체의 실제 상태는 알 수 없다. 시그널링 Worker 변경은 이번 App 릴리스
-  범위 밖이다.
+- `STANDARD_HTTP_BRIDGE_UPSTREAM_REJECTED`이면 App 기록만으로는 방 객체의 실제 상태를 알 수 없다. 그 번호는 시그널링
+  Worker 로그의 `bridge_open` 기록에 `upstreamStatus`로 있다. 이 App 릴리스 뒤에 더한 기록이라 그 전의 실패에는 없다.
 - 두 Worker 모두 `invocation_logs = false`, traces 꺼짐이라 요청 단위 플랫폼 기록(CPU·wall time, outcome)은 없다. 시그널링
-  Worker는 예외만 `[SignalingDiagnostic]`으로 남긴다.
+  Worker는 예외와, 방 객체가 예비 연결을 거절한 상태 번호(`bridge_open`의 `upstreamStatus`)만 `[SignalingDiagnostic]`으로
+  남긴다.
 - 운영 로그에 이 기록이 실제로 남는 모습은 다음 실패 때 처음 확인된다. 배포 smoke가 통과하면 진단 경로는 운영에서 실행되지
   않고, 운영에서 일부러 실패를 만들지 않는다.
 - 이번에 대시보드로 지난 로그를 보려 했으나 이 PC의 내장 브라우저는 Cloudflare 로그인 확인에 막혀 열지 못했다. 다만 위

@@ -1132,6 +1132,12 @@ async function importProGrantVoucherExport(file: File | null | undefined): Promi
     if (existingCampaign?.status && ['ended', 'revoked'].includes(existingCampaign.status)) {
       throw new Error('A code file cannot be imported into an event that has ended.');
     }
+    // The server refuses such a new event, but only after step 3 added its rooms.
+    if (!existing && batch.campaign.perAccountLimit !== 1) {
+      throw new Error(
+        'This event is not on the server yet, and a new event allows only 1 room per account.',
+      );
+    }
     if (!sameImportedCampaign(existing, batch.campaign)) {
       throw new Error('The event details stored on the server do not match the code file.');
     }
@@ -5694,7 +5700,6 @@ async function applyPendingProGrantVoucherBatch(): Promise<void> {
     );
     batch.applied = true;
     proGrantCampaignDraft = null;
-    proGrantCampaignFormEvent = null;
     await reloadProGrantCampaignsAfterChange(
       confirmation.replayed
         ? 'The existing batch is an exact match. No new codes were created.'

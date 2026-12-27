@@ -3952,6 +3952,12 @@ describe('PRO event form and code file', () => {
             });
           }
           const { dryRun, ...campaign } = body;
+          if (campaigns.has(body.slug)) {
+            return Response.json({ campaign: campaigns.get(body.slug) });
+          }
+          if (body.perAccountLimit !== 1) {
+            return Response.json({ error: 'INVALID_REQUEST' }, { status: 400 });
+          }
           if (!dryRun) campaigns.set(body.slug, { ...campaign, status: 'draft' });
           return Response.json({ campaign });
         }
@@ -4128,6 +4134,26 @@ describe('PRO event form and code file', () => {
     expect(field('roomCount').value).toBe('50');
   });
 
+  it('keeps what was typed for the next event while another one starts', async () => {
+    const { field, fill, find, form, review, status } = await openEvents();
+    const next = { ...event, title: 'Second event', slug: 'second-1', roomStartCode: '000300' };
+    find('new').click();
+    fill(event);
+    review();
+    find('verify').click();
+    await vi.waitFor(() => expect(find('create').disabled).toBe(false));
+    find('new').click();
+    fill(next);
+    find('create').click();
+    find('apply').click();
+    await vi.waitFor(() => expect(status()).toContain('2 codes were applied'));
+    await vi.waitFor(() => expect(find('new').disabled).toBe(false));
+    expect(form.hidden).toBe(false);
+    find('form-cancel').click();
+    find('new').click();
+    expect(Object.keys(next).map((name) => field(name).value)).toEqual(Object.values(next));
+  });
+
   it('says why no other event or file can be opened while a code file waits', async () => {
     const { fill, find, form, review, status } = await openEvents();
     find('new').click();
@@ -4173,6 +4199,15 @@ describe('PRO event form and code file', () => {
     };
     importFile({ ...file, campaign: { ...file.campaign, perAccountLimit: 11 } });
     await vi.waitFor(() => expect(status()).toContain('event details in the code file'));
+    // The server creates no new event with this limit; it only continues a stored one.
+    importFile(file);
+    await vi.waitFor(() =>
+      expect(status()).toBe(
+        'This event is not on the server yet, and a new event allows only 1 room per account.',
+      ),
+    );
+    expect(find('apply').disabled).toBe(true);
+    campaigns.set(file.campaign.slug, { ...file.campaign, status: 'draft' });
     importFile(file);
     await vi.waitFor(() => expect(status()).toContain('Loaded 3 codes'));
     expect(find('meta').textContent).toContain('000200–000205 · 3 rooms · 2 per account');
@@ -4180,7 +4215,10 @@ describe('PRO event form and code file', () => {
     find('apply').click();
     await vi.waitFor(() => expect(status()).toContain('3 codes were applied'));
     expect(vouchers[0].vouchers).toEqual(file.vouchers);
-    expect(campaigns.get(file.campaign.slug)).toMatchObject({ perAccountLimit: 2 });
+    expect(campaigns.get(file.campaign.slug)).toMatchObject({
+      perAccountLimit: 2,
+      status: 'active',
+    });
     expect([...rooms.values()].map((room) => room.label).sort()).toEqual([
       'Summer rooms · 000200',
       'Summer rooms · 000201',

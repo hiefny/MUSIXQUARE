@@ -12,6 +12,7 @@ import { log } from '../core/log.ts';
 import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
+import { setLocalFilePaused } from '../player/_state.ts';
 import { isPlaybackModeYouTube } from '../player/ownership.ts';
 import { canApplyManualSyncAction } from '../network/sync.ts';
 import { getCurrentQueueItemId } from '../player/queue-model.ts';
@@ -33,7 +34,7 @@ import { isAvailableFocusTarget } from './focus-target.ts';
 import { t } from '../i18n/index.ts';
 import { showToast } from './toast.ts';
 
-export type MainSyncUnavailableReason = 'no-media' | 'not-ready' | 'system-audio';
+export type MainSyncUnavailableReason = 'no-media' | 'not-ready' | 'system-audio' | 'unplayable';
 
 interface ManualSyncControllerBridge {
   getUnavailableReason(): MainSyncUnavailableReason | null;
@@ -574,6 +575,9 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
     open();
     return;
   }
+  // The press also ends a pause made on this device alone, as it does for
+  // YouTube. Automatic resyncs keep that pause.
+  setLocalFilePaused(false);
   bus.emit('sync:force-resync');
   openAfterAutomaticSync();
 }

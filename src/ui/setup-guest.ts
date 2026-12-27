@@ -49,7 +49,12 @@ import { prepareSetupStartFromGesture } from './setup-start.ts';
 import { gateSetupYouTubeGesture } from './setup-youtube-gate.ts';
 import { hasPendingProRoomClaim } from '../pro-room/claim-fragment.ts';
 import { isProRoomCode } from '../pro-room/room-code.ts';
-import { describeProRoomJoinFailure, enterProRoomFromSetup } from '../pro-room/setup-flow.ts';
+import { prefetchProRoomRuntime } from '../pro-room/runtime-prefetch.ts';
+import {
+  describeProRoomJoinFailure,
+  enterProRoomFromSetup,
+  isUnknownProRoomCode,
+} from '../pro-room/setup-flow.ts';
 import { initGuestQrScanner, stopGuestQrScanner } from './setup-qr-scanner.ts';
 import { isStandardRoomRole } from '../rooms/authority.ts';
 import { restoreReturningDeviceSettings } from './returning-device-settings.ts';
@@ -67,6 +72,8 @@ let _scannerActivation: Promise<boolean> | null = null;
 let _joinPreparationGeneration = 0;
 let _waitingForActivation = false;
 let _proJoinGeneration: number | null = null;
+/** The join screen has Refresh in place of Retry. */
+let _reloadRequired = false;
 
 function cancelGuestPreparation(): void {
   _youtubeGate?.cancel();
@@ -75,6 +82,7 @@ function cancelGuestPreparation(): void {
   _joinPreparationGeneration++;
   _waitingForActivation = false;
   _proJoinGeneration = null;
+  _reloadRequired = false;
 }
 
 function prepareGuestStartControls(): void {
@@ -123,6 +131,12 @@ function renderJoiningActions(code: string, inviteLink: boolean): void {
     ],
     'horizontal-with-back',
   );
+}
+
+/** Back from the join screen, for a command that goes on from the first one. */
+export function leaveGuestSetup(): void {
+  stopGuestQrScanner();
+  goBackFromGuest();
 }
 
 async function finishGuestActivation(activation: Promise<boolean>): Promise<boolean> {
@@ -212,6 +226,7 @@ export function startGuestFlow(): void {
 
   if (autoCode) {
     setupSetAutoJoinCode(autoCode);
+    prefetchProRoomRuntime(autoCode);
     animateTransition(() => {
       setupShowAutoJoinArea(true);
     });
@@ -332,9 +347,15 @@ async function _handleProRoomJoin(code: string): Promise<void> {
     if (!isCurrent()) return;
     restoreGuestSetupRole();
     log.error('[Setup] PRO room join failed', error);
+    // As for a Standard room (setup.ts), only a code typed here is worth
+    // checking again. The screen of an invite link has no code field.
+    const isUnknownCode = isUnknownProRoomCode(error);
+    const isTypedCode = getPendingAutoJoinCode() !== code;
     bus.emit('setup:guest-join-failure', {
       error,
-      userMessage: describeProRoomJoinFailure(error),
+      userMessage:
+        isUnknownCode && !isTypedCode ? t('pro.connect_failed') : describeProRoomJoinFailure(error),
+      invalidCode: isUnknownCode && isTypedCode,
     });
   } finally {
     if (_proJoinGeneration === generation) _proJoinGeneration = null;
@@ -461,6 +482,8 @@ export function guestAdmissionStatus(
     getState('network.isConnecting')
   )
     return 'joining';
+  // A PRO room leaves the explanation to its dialog, without a line on this screen.
+  if (_reloadRequired) return 'join-failed';
   if (isStandardRoomRole('guest')) {
     const invite = getPendingAutoJoinCode();
     const area = setupEl(invite ? 'setup-auto-join-area' : 'setup-join-area');
@@ -479,6 +502,11 @@ export function guestAdmissionStatus(
   return null;
 }
 
+/** After such a failure only a reload helps, like the Refresh button on screen. */
+export function isGuestReloadRequired(): boolean {
+  return _reloadRequired;
+}
+
 /** The setup owner observes completion. A PIN dialog must leave the CLI free to read room.get. */
 export function joinControlledRoom(code: string): boolean {
   const status = guestAdmissionStatus(code);
@@ -489,7 +517,12 @@ export function joinControlledRoom(code: string): boolean {
     if (code !== invite) return false;
     observeGuestJoin(_handleInviteLinkJoin(DEFAULT_SETUP_ROLE));
   } else {
-    if (setupEl('btn-setup-guest')) startGuestFlow();
+    // By the role: after Back the buttons of the first screen can still be on their way.
+    if (!isStandardRoomRole('guest')) {
+      startGuestFlow();
+      // The gate saves the next tap for a ready player, and a command has no tap to save.
+      _youtubeGate?.cancel();
+    }
     const input = setupEl('setup-join-code') as HTMLInputElement | null;
     if (!input || input.disabled || !isStandardRoomRole('guest')) return false;
     input.value = code;
@@ -612,6 +645,7 @@ export function restoreGuestJoinControlsAfterFailure(
   invalidCode = false,
 ): void {
   cancelGuestPreparation();
+  _reloadRequired = reloadRequired;
   setupSetGuestJoinBusy(false);
   const inviteLink = _pendingPasswordJoin?.inviteLink ?? !!getPendingAutoJoinCode();
   setupSetGuestJoinError(message, inviteLink, invalidCode);

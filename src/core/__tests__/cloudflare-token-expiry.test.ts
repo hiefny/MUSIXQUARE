@@ -18,9 +18,9 @@ const describeNow = () => describeTokenExpiry({ accountId: 'account', token: TOK
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Cloudflare deployment token expiry', () => {
-  it('warns from 30 days before the date and only then', async () => {
+  it('warns from 30 days before the date and names the date only then', async () => {
     answer({ status: 'active', expires_on: '2027-07-16T00:00:00Z' });
-    expect(await describeNow()).toBe('CLOUDFLARE_API_TOKEN expires on 2027-07-16, in 45 days.');
+    expect(await describeNow()).toBe('CLOUDFLARE_API_TOKEN stays valid for more than 30 days.');
     expect(fetch).toHaveBeenCalledExactlyOnceWith(
       'https://api.cloudflare.com/client/v4/accounts/account/tokens/verify',
       expect.objectContaining({ signal: expect.any(AbortSignal) }),

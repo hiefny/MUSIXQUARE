@@ -35,9 +35,14 @@ export const RESET_FIRST_FRAME_LIMIT_MS = 800;
  * After the reset's action runs, the document must reach pagehide within this
  * window; otherwise the navigation did not commit (a rejected or no-op
  * navigation, such as history traversal at the edge of the stack) and the
- * owner makes the page interactive again.
+ * owner makes the page interactive again. A slow page is not a failed one: the
+ * service worker answers a navigation with the installed page only after
+ * waiting NAVIGATION_NETWORK_TIMEOUT_MS (3 s, browser/service-worker.ts) for
+ * the network, and a Back leave can start its navigation home as late as
+ * LEAVE_FALLBACK_MS. This window outlasts both, plus 1 s for the worker to
+ * start and the page to be replaced.
  */
-export const NAVIGATION_COMMIT_TIMEOUT_MS = 2_000;
+export const NAVIGATION_COMMIT_TIMEOUT_MS = 5_000;
 
 /**
  * A navigation with a prepare step (the logo reset's service-worker promotion)
@@ -45,8 +50,8 @@ export const NAVIGATION_COMMIT_TIMEOUT_MS = 2_000;
  * does NAVIGATION_COMMIT_TIMEOUT_MS start (owner decision 2, 2026-10-23). It
  * covers the hard reset's activation wait (ACTIVATION_TIMEOUT_MS, 1.5 s, in
  * the lazy core/sw-hard-reset.ts) plus 1 s for loading that chunk and asking
- * the update machine; navigation-contract.test.ts pins the ordering. An Apply
- * already in flight is waited for until this window closes (Phase 3 C6-10).
+ * the update machine; navigation-contract.test.ts pins the ordering. The
+ * update reload of an Apply waits for its activation until this window closes.
  */
 export const NAVIGATION_PREPARE_TIMEOUT_MS = 2_500;
 

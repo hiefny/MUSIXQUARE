@@ -88,8 +88,8 @@ A session removed on purpose answers with
 
 | R | Written by |
 | --- | --- |
-| `PIN_ENABLED` | a PIN enable (public room → protected), keep or revoke-all; never for owner devices |
-| `PIN_CHANGED` | a PIN rotation, keep or revoke-all; never for owner devices |
+| `PIN_ENABLED` | a PIN enable (public room → protected), keep or revoke-all; owner devices too since 2026-12-26 |
+| `PIN_CHANGED` | a PIN rotation, keep or revoke-all; owner devices too since 2026-12-26 |
 | `REMOVED` | `/presence/kick` (every device of the member, dormant ones included) and a non-sibling `/presence/kick-device` |
 | `DEVICE_REMOVED` | `/presence/kick-device` from a verified sibling device of the same account, owner devices included |
 
@@ -133,9 +133,9 @@ The reasons come from a new core ledger, `sessionRevocationNotices`
   the App replaces the room URL with `/`, shows a non-dismissible dialog,
   marks the removal acknowledged for this tab (`sessionStorage`
   `mxqr_pro_removed_ack` = room code), and leaves for home. It never reloads
-  the room URL. For `PIN_ENABLED` / `PIN_CHANGED` a non-owner sees an
-  explanation, then the existing refresh. An owner, or no reason, is
-  unchanged. A `PRESENCE_EXPIRED` re-entry that finds the session gone keeps
+  the room URL. For `PIN_ENABLED` / `PIN_CHANGED` the device sees an
+  explanation, then the existing refresh (since 2026-12-26 an owner device
+  too, with a text of its own). No reason is unchanged. A `PRESENCE_EXPIRED` re-entry that finds the session gone keeps
   the server's error and reason. A successor open or leave aborts a pending
   dialog.
 - Entry (`setup-flow`): a cookie-resume miss with `REMOVED` /

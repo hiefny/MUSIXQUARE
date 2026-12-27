@@ -90,7 +90,9 @@ ROOM_STATE_CAPACITY_EXCEEDED`, `403 PERMISSION_REQUIRED`. Replays use the snapsh
   rejects bodies and query strings on DELETE, so the playlist is a path segment), an optional
   `playlist` (1-based) on `play_item`, and `switch_playlist {playlist}` (playback:control).
   Requests without a playlist act on the active playlist exactly as before. `openapi.yaml` is
-  1.1.0; the HTML developer page is not updated yet.
+  1.1.0.
+  An upload is the exception: its completion adds the track to the playlist that was active at its
+  reservation (`developerPlaylistSlot` on the reserved asset).
 - Durable Object internals: read projections `playlists` and `playlist-queue` (`playlist`
   required only there), `remove`/`remove_many` with optional `playlist` (a removal naming a
   playlist answers with that playlist's queue and replays it through a

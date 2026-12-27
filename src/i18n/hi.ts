@@ -152,6 +152,7 @@ const hi: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'प्लेबैक नियंत्रण की अनुमति चाहिए',
   'player.media_management_required_tip': 'मीडिया प्रबंधन की अनुमति चाहिए',
   'player.not_ready_tip': 'अभी तैयार नहीं',
+  'player.track_unplayable_tip': 'यह ट्रैक नहीं चलाया जा सकता',
   'player.volume_locked_tip': 'सिर्फ़ इस डिवाइस को बदलने के लिए सेटिंग्स सिंक बंद करें',
   'player.playback_control_checking_tip': 'प्लेबैक नियंत्रण की अनुमति जाँची जा रही है',
   'player.media_management_checking_tip': 'मीडिया प्रबंधन की अनुमति जाँची जा रही है',
@@ -350,6 +351,7 @@ const hi: Record<I18nKey, string> = {
   'connect.room_password_invalid': '8 अंक दर्ज करें',
   'connect.room_password_disabled': 'प्रतिभागियों को अब रूम का पासवर्ड नहीं देना होगा',
   'connect.room_password_apply_pending': 'कनेक्शन वापस आने पर नया पासवर्ड लागू हो जाएगा',
+  'connect.change_not_saved': 'रूम की सेटिंग्स बदल गईं, इसलिए कुछ भी सेव नहीं हुआ',
   'connect.pin_enabled_removed_message':
     'होस्ट ने रूम का पासवर्ड सेट किया है। फिर से शामिल होने के लिए इसे दर्ज करें।',
   'connect.pin_changed_removed_message':
@@ -407,6 +409,7 @@ const hi: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'अब शुरू करें और साथ में चलाएँ।',
   'demo.track_list_label': 'डेमो ट्रैक की सूची',
   'demo.host_only_exit': 'इसे केवल होस्ट दबा सकता है',
+  'demo.host_only_tip': 'केवल होस्ट के लिए',
   'demo.host_ended': 'होस्ट ने टूर खत्म कर दिया',
   'demo.external_playback_stopped': 'टूर ने मौजूदा YouTube या सिस्टम-ऑडियो प्लेबैक रोक दिया है',
   'setup.how_to_connect': 'कनेक्ट कैसे करें',
@@ -494,7 +497,7 @@ const hi: Record<I18nKey, string> = {
   'chat.bot_added_tracks': 'BOT ने ट्रैक जोड़े: {{count}}',
   'chat.bot_added_and_playing': 'BOT ने ट्रैक जोड़े: {{count}}। प्लेबैक शुरू हो गया',
   'chat.bot_rate_limited': 'BOT अनुरोध की सीमा पूरी हो गई। {{duration}} इंतज़ार करके फिर कोशिश करें',
-  'chat.decode_skip_system_message': 'ट्रैक छोड़ा जा रहा है: कुछ डिवाइसों पर यह फ़ॉर्मैट समर्थित नहीं है।',
+  'chat.decode_skip_system_message': 'यह ट्रैक नहीं चलाया जा सकता, अगला ट्रैक चलाया जा रहा है।',
   'chat.large_track_playback_system_message':
     'यह ट्रैक बहुत बड़ा है, इसलिए इसका इस्तेमाल करते समय देरी हो सकती है।',
   'chat.large_local_track_system_message':
@@ -505,9 +508,9 @@ const hi: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'सिस्टम ऑडियो साझा होना बंद हो गया है। साझा करने वाले कंप्यूटर का वॉल्यूम फिर बढ़ा दें, ताकि वह दोबारा स्पीकर की तरह काम कर सके।',
   'chat.remote_upload_limited_system_message':
-    'फ़ाइल अपलोड की सीमा पूरी हो गई\nदूर से जुड़े प्रतिभागी बाद में फिर कोशिश करें',
+    'फ़ाइल अपलोड की सीमा पूरी हो गई\nहोस्ट के ज़्यादा से ज़्यादा एक घंटा इंतज़ार करके दोबारा कोशिश करने पर दूर से जुड़े प्रतिभागी सुन सकेंगे',
   'chat.remote_storage_quota_system_message':
-    'रिमोट शेयरिंग की सीमा पूरी हो गई।\nलोकल फ़ाइल शेयरिंग अभी भी उपलब्ध है।',
+    'रिमोट शेयरिंग की सीमा पूरी हो गई।\nहोस्ट के ज़्यादा से ज़्यादा एक घंटा इंतज़ार करके दोबारा कोशिश करने पर दूर से जुड़े प्रतिभागी सुन सकेंगे।',
   'chat.remote_upload_failed_system_message':
     'रिमोट फ़ाइल अपलोड विफल रहा\nहोस्ट के इसे फिर चलाने पर दूर से जुड़े प्रतिभागी सुन सकेंगे',
   'chat.remote_file_too_large_system_message': 'यह फ़ाइल 200 MB से बड़ी है, इसलिए नहीं मिल सकती',
@@ -524,6 +527,8 @@ const hi: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'निजी · {{name}} को',
   'chat.cmd_target_not_found': 'प्रतिभागी नहीं मिला: {{target}}',
   'chat.cmd_no_permission': 'आपके पास अनुमति नहीं है',
+  'chat.not_applied': 'आपने अभी जो भेजा, वह रूम तक नहीं पहुँचा\nकुछ देर बाद फिर कोशिश करें',
+  'chat.whisper_not_delivered': 'दूसरा व्यक्ति डिस्कनेक्ट है, इसलिए निजी संदेश नहीं पहुँचा',
   'chat.cmd_self_refused': 'यह कमांड आप खुद पर इस्तेमाल नहीं कर सकते',
   'chat.cmd_kick_protected': 'होस्ट और एडमिन को निकाला नहीं जा सकता',
   'chat.cmd_kick_protected_pro': 'रूम के मालिक और एडमिन को निकाला नहीं जा सकता',
@@ -573,8 +578,8 @@ const hi: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'प्रतिभागी को निकालें',
   'chat.cmd_d_op': 'एडमिन अनुमति दें',
   'chat.cmd_d_deop': 'एडमिन अनुमति वापस लें',
-  'chat.cmd_d_mute': 'डिवाइस की चैट पर रोक लगाएँ',
-  'chat.cmd_d_unmute': 'डिवाइस की चैट बहाल करें',
+  'chat.cmd_d_mute': 'प्रतिभागी की चैट पर रोक लगाएँ',
+  'chat.cmd_d_unmute': 'प्रतिभागी की चैट बहाल करें',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'सिस्टम डीबग जानकारी',
   'chat.debug_copied': 'डीबग जानकारी कॉपी हो गई\nअगर कोई बग मिला है, तो इसे डेवलपर को भेजें',
@@ -629,6 +634,7 @@ const hi: Record<I18nKey, string> = {
   'network.session_full_detail': 'होस्ट समेत अधिकतम 100 डिवाइस पहले ही इस रूम से कनेक्ट हैं।',
   'network.op_granted': 'एडमिन अनुमति दे दी गई',
   'network.op_revoked': 'एडमिन अनुमति वापस ले ली गई',
+  'network.op_ended_by_login': 'साइन इन करने के बाद {{name}} के पास अब एडमिन अनुमति नहीं है',
 
   // ─── Toast (dynamic) ─────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube चलने के दौरान स्क्रीनसेवर उपलब्ध नहीं है',
@@ -639,8 +645,7 @@ const hi: Record<I18nKey, string> = {
   'toast.physical_device_kicked': '{{name}} को निकाल दिया गया है',
   'toast.already_left_room': '{{name}} पहले ही रूम छोड़ चुके हैं',
   'toast.administrator_already_revoked': 'एडमिन अनुमति पहले ही वापस ली जा चुकी है',
-  'toast.remote_decode_device_wait':
-    'एक डिवाइस इस ट्रैक को डिकोड नहीं कर सका\nबाकी सभी के लिए प्लेबैक जारी है',
+  'toast.remote_decode_device_wait': 'एक डिवाइस इस ट्रैक को चला नहीं सका\nबाकी सभी के लिए प्लेबैक जारी है',
   'toast.added_tracks': '{{count}} ट्रैक जोड़े गए',
   'toast.deleted_tracks': '{{count}} ट्रैक मिटाए गए',
   'toast.copied_tracks': '{{count}} ट्रैक कॉपी किए गए',
@@ -696,19 +701,24 @@ const hi: Record<I18nKey, string> = {
   'toast.cant_select_file': 'फ़ाइल नहीं चुनी जा सकती',
   'toast.unsupported_files_excluded': 'असमर्थित फ़ाइलें छोड़ दी गईं: {{count}}',
   'toast.no_supported_audio_files': 'जोड़ने के लिए कोई समर्थित ऑडियो फ़ाइल नहीं है',
+  'toast.folders_not_added': 'फ़ोल्डर नहीं जोड़े जा सकते\nफ़ोल्डर के अंदर की फ़ाइलें चुनें',
   'dialog.large_room_file.title': 'बड़े रूम में फ़ाइल शेयरिंग',
   'dialog.large_room_file.message':
-    'एक ही नेटवर्क पर प्रतिभागियों के 8 से ज़्यादा डिवाइस हैं, इसलिए फ़ाइलें इंटरनेट सर्वर के ज़रिए भेजी जाती हैं। इसमें ज़्यादा समय लग सकता है और 200 MB से बड़ी फ़ाइलें नहीं भेजी जा सकतीं।\n\nजारी रखें?',
+    'एक ही नेटवर्क पर प्रतिभागियों के 8 से ज़्यादा डिवाइस हैं, इसलिए फ़ाइलें इंटरनेट सर्वर के ज़रिए भेजी जाती हैं। इसमें ज़्यादा समय लग सकता है।\n\nजारी रखें?',
   'dialog.continue': 'जारी रखें',
-  'toast.sync_reset': 'सिंक ऑफ़सेट रीसेट हो गया',
+  'toast.sync_reset': 'मैन्युअल सिंक 0 पर रीसेट हो गया',
   'toast.stop_sent': 'रोकने का अनुरोध भेज दिया गया',
   'toast.hprecision_sync': 'ऑडियो तैयार हो रहा है…',
   'toast.file_ready': 'आपकी फ़ाइल तैयार है!\nप्ले बटन दबाएँ',
   'toast.file_ready_too_large_for_some':
     'आपकी फ़ाइल तैयार है!\n200 MB से बड़ी होने के कारण कुछ प्रतिभागियों को यह नहीं मिल सकती',
+  'toast.many_local_participants':
+    'एक ही नेटवर्क पर प्रतिभागियों के 8 से ज़्यादा डिवाइस हैं\nअगली फ़ाइल से उन तक पहुँचने में ज़्यादा समय लग सकता है',
   'toast.sync_not_in_system_audio': 'सिस्टम ऑडियो शेयरिंग मोड में सिंक उपलब्ध नहीं है',
   'toast.sync_not_ready': 'अभी तैयार नहीं है\nकुछ देर बाद फिर कोशिश करें',
   'toast.sync_no_media': 'सिंक करने के लिए कोई मीडिया नहीं है\nपहले चलाने के लिए कुछ चुनें',
+  'toast.track_unplayable_here':
+    'यह डिवाइस मौजूदा ट्रैक नहीं चला सकता\nफिर कोशिश करने के लिए रूम में फिर शामिल हों',
   'toast.host_ad': 'लगता है होस्ट कोई विज्ञापन देख रहा है',
   'toast.yt_sync_start': 'सिंक हो रहा है...',
   'toast.yt_rendezvous_start': 'होस्ट के साथ मिलान हो रहा है...',
@@ -721,7 +731,7 @@ const hi: Record<I18nKey, string> = {
   'toast.playlist_ended': 'आखिरी मीडिया आइटम समाप्त हो गया',
   'toast.connection_closing': 'कनेक्शन टूट गया, सेटिंग सिंक नहीं हुई',
   'toast.host_changed_setting': 'रूम का वॉल्यूम या ऑडियो इफ़ेक्ट बदल दिया गया',
-  'toast.session_mismatch': 'सेशन मेल नहीं खाता\nफ़ाइल भेजने की फिर कोशिश की जाएगी',
+  'toast.session_mismatch': 'फ़ाइल भेजने की फिर कोशिश की जाएगी',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'सर्वर से डेमो ट्रैक लोड हो रहा है...',
@@ -731,40 +741,44 @@ const hi: Record<I18nKey, string> = {
   'transfer.file_requesting': 'फ़ाइल का अनुरोध किया जा रहा है...',
   'transfer.file_sending': 'फ़ाइल भेजी जा रही है\u2026',
   'transfer.file_wait': 'फ़ाइल का इंतज़ार है...\nकृपया थोड़ी देर रुकें',
-  'transfer.preload_done': 'पहले से लोड की गई फ़ाइल इस्तेमाल हो रही है!',
-  'transfer.preload_waiting': 'प्रीलोड पूरा होने का इंतज़ार है...',
   'share.remote.uploading': 'फ़ाइल अपलोड हो रही है...',
   'share.remote.upload_ready': 'रिमोट शेयर तैयार है',
   'share.remote.waiting': 'रिमोट फ़ाइल का इंतज़ार है...',
   'share.remote.downloading': 'रिमोट फ़ाइल डाउनलोड हो रही है...',
   'share.remote.upload_failed': 'रिमोट फ़ाइल शेयर विफल रहा: {{msg}}',
   'share.remote.retry_message': 'दूर से जुड़े प्रतिभागी यह ट्रैक नहीं सुन पा रहे हैं। फिर कोशिश करें?',
-  'share.remote.download_failed': 'रिमोट फ़ाइल डाउनलोड विफल रहा: {{msg}}',
   'share.remote.timeout': 'रिमोट फ़ाइल शेयर का समय समाप्त हो गया',
   'share.remote.too_large': 'फ़ाइल बहुत बड़ी है (अधिकतम 200 MB)',
   'share.remote.network_error': 'रिमोट शेयर के दौरान नेटवर्क में गड़बड़ी हुई',
+  'share.remote.download_network_error':
+    'फ़ाइल डाउनलोड के दौरान नेटवर्क में गड़बड़ी हुई\nफिर कोशिश करने के लिए रूम में फिर शामिल हों',
   'share.remote.rate_limited': 'रिमोट शेयर के लिए बहुत ज़्यादा अपलोड किए गए हैं\nकुछ देर बाद फिर कोशिश करें',
-  'share.remote.quota_reached': 'रिमोट शेयरिंग की स्टोरेज सीमा पूरी हो गई',
-  'share.remote.auth_failed': 'रिमोट शेयर की अनुमति जाँची नहीं जा सकी\nकृपया Worker सेटिंग्स जाँचें',
-  'share.remote.expired': 'रिमोट फ़ाइल लिंक की समय-सीमा खत्म हो गई\nफ़ाइल फिर साझा करें',
+  'share.remote.upload_limited':
+    'फ़ाइल अपलोड की सीमा पूरी हो गई\nज़्यादा से ज़्यादा एक घंटा इंतज़ार करें, फिर दोबारा कोशिश करें',
+  'share.remote.quota_reached':
+    'रिमोट शेयरिंग की स्टोरेज सीमा पूरी हो गई\nज़्यादा से ज़्यादा एक घंटा इंतज़ार करें, फिर दोबारा कोशिश करें',
+  'share.remote.expired':
+    'रिमोट फ़ाइल लिंक की समय-सीमा खत्म हो गई\nफिर कोशिश करने के लिए रूम में फिर शामिल हों',
   'share.remote.unavailable': 'रिमोट शेयरिंग विफल रही\nकुछ देर बाद फिर कोशिश करें',
-  'transfer.preload_fail': 'प्रीलोड किया गया प्लेबैक विफल रहा, फिर लोड किया जा रहा है',
+  'transfer.preload_fail': 'ट्रैक लोड नहीं हो सका\nफ़ाइल भेजने की फिर कोशिश की जाएगी',
   'transfer.download_finishing': 'डाउनलोड पूरा किया जा रहा है...',
   'transfer.preparing_next': 'अगला ट्रैक तैयार हो रहा है...',
-  'transfer.preparation_delayed': 'तैयार होने में देर हो रही है...\nहोस्ट से बहाली का अनुरोध किया जा रहा है',
+  'transfer.preparation_delayed': 'तैयार होने में देर हो रही है...\nहोस्ट से फ़ाइल फिर माँगी जा रही है',
   'transfer.receiving': 'मिल रहा है...',
-  'transfer.check_conn_type': 'कनेक्शन का प्रकार जाँचा जा रहा है...',
+  'transfer.check_conn_type': 'कनेक्शन जाँचा जा रहा है...',
   'transfer.preload_pending': 'प्रीलोड का इंतज़ार है: {{name}}',
-  'transfer.waiting_recovery': 'बहाली बाकी है: {{name}}',
   'transfer.preparing_name': 'तैयार हो रहा है: {{name}}',
-  'transfer.recovery_failed': 'फ़ाइल बहाल नहीं हो सकी\nकृपया फिर कोशिश करें',
+  'transfer.recovery_failed': 'फ़ाइल डाउनलोड विफल रहा\nफिर कोशिश करने के लिए रूम में फिर शामिल हों',
+  'transfer.source_unreadable': 'प्रतिभागियों को भेजी जाने वाली फ़ाइल पढ़ी नहीं जा सकती\nट्रैक फिर से जोड़ें',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS ज़रूरी है: यह केवल सुरक्षित कनेक्शन पर काम करता है',
   'error.browser_update': 'कृपया अपने ब्राउज़र को नए वर्ज़न पर अपडेट करें।',
   'error.load_failed': 'लोड विफल रहा: {{msg}}',
-  'error.audio_decode_fail': 'ऑडियो डिकोड नहीं हो सका!',
-  'error.audio_memory': 'ऑडियो मेमोरी में लोड हो रहा है...',
+  'error.track_unplayable': 'यह ट्रैक नहीं चलाया जा सकता',
+  'error.long_file_format':
+    'यह डिवाइस इस फ़ॉर्मैट की लंबी फ़ाइलें नहीं चला सकता\nMP3, FLAC, WAV और AAC फ़ाइलें चलाई जा सकती हैं',
+  'error.audio_decode_fail': 'ट्रैक चलाया नहीं जा सका',
   'error.all_tracks_failed': 'प्लेलिस्ट में चलाने योग्य कोई ट्रैक नहीं है',
   'error.audio_engine_prepare': 'ऑडियो इंजन तैयार नहीं हो सका',
   'error.session_create_fail': 'सेशन नहीं बनाया जा सका',
@@ -798,6 +812,7 @@ const hi: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'लोकल फ़ाइलें जोड़ें',
   'dialog.file_drop.message': '{{count}} फ़ाइलें जोड़नी हैं?',
   'dialog.file_drop.unsupported_notice': '{{count}} असमर्थित फ़ाइलें नहीं जोड़ी जाएँगी।',
+  'dialog.file_drop.folder_notice': 'फ़ोल्डर नहीं जोड़े जाएँगे।',
   'dialog.return_home_title': 'सेशन छोड़ें',
   'dialog.return_home_msg': 'शुरुआती स्क्रीन पर वापस जाना है?',
   'dialog.return_home_detail': 'मौजूदा सेशन से आपका कनेक्शन टूट जाएगा।',
@@ -838,6 +853,9 @@ const hi: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'रीफ़्रेश करना ज़रूरी है',
   'dialog.feature_refresh_msg':
     'MUSIXQUARE अपडेट हो गया है।\nइसे सामान्य रूप से इस्तेमाल करते रहने के लिए रीफ़्रेश करें।',
+  'dialog.feature_refresh_offline_msg': 'नेटवर्क में समस्या है।\nकृपया अपना इंटरनेट कनेक्शन जाँचें।',
+  'dialog.feature_refresh_room_host_note': 'रीफ़्रेश करने पर रूम फिर से खोलना होगा।',
+  'dialog.feature_refresh_room_guest_note': 'रीफ़्रेश करने पर रूम में फिर से शामिल होना होगा।',
   'dialog.reconnect_ask': 'क्या आप फिर से कनेक्ट करना चाहते हैं?',
   'dialog.host_lost_msg': 'होस्ट ने रूम छोड़ दिया है या इंटरनेट कनेक्शन टूट गया है।',
   'dialog.last_message_unconfirmed': 'हो सकता है कि आपका आखिरी संदेश न पहुँचा हो',
@@ -884,27 +902,29 @@ const hi: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'यह लिंक ऐसे MUSIXQUARE अकाउंट से जुड़ा है जिसका निकनेम पहले से मौजूद है। इस लिंक के लिए तय किया गया Google अकाउंट चुनें।',
   'pro.claim_choose_account_button': 'कोई दूसरा अकाउंट चुनें',
-  'pro.claim_account_conflict_title': 'यह अकाउंट इस रूम का इस्तेमाल नहीं कर सकता',
-  'pro.claim_account_conflict_message':
-    'यह रूम किसी दूसरे अकाउंट से जुड़ा है। अगर इसे बदलना है, तो किसी एडमिन से मालिकाना हक ट्रांसफ़र करने को कहें।',
   'pro.claim_account_capacity_title': 'इस अकाउंट से कोई और रूम लिंक नहीं किया जा सकता',
   'pro.claim_account_capacity_message':
-    'यह अकाउंट PRO रूम जोड़ने की अधिकतम सीमा तक पहुँच गया है। इस अकाउंट से कोई जुड़ा हुआ रूम हटाकर नया लिंक माँगें।',
+    'हर अकाउंट से सिर्फ़ एक PRO रूम जोड़ा जा सकता है। इस लिंक को किसी ऐसे दूसरे अकाउंट से फिर खोलें जिसमें PRO रूम न हो।',
+  'pro.claim_account_capacity_contact_message':
+    'हर अकाउंट से सिर्फ़ एक PRO रूम जोड़ा जा सकता है। मदद चाहिए तो contact@musixquare.com पर संपर्क करें।',
   'pro.claim_failed_title': 'यह अनुरोध पूरा नहीं हो सका',
   'pro.claim_failed_message':
-    'सुरक्षा के लिए इस लिंक से दोबारा कोशिश नहीं की गई। रूम एडमिन से नया लिंक माँगें।',
+    'सुरक्षा के लिए इस लिंक से दोबारा कोशिश नहीं की गई। नया लिंक चाहिए तो contact@musixquare.com पर संपर्क करें।',
   'pro.new_link_message':
-    'लिंक की समय-सीमा खत्म हो गई है या इसका इस्तेमाल पहले ही हो चुका है। ज़रूरत हो तो किसी एडमिन से नया लिंक माँगें।',
+    'लिंक की समय-सीमा खत्म हो गई है या इसका इस्तेमाल पहले ही हो चुका है। नया लिंक चाहिए तो contact@musixquare.com पर संपर्क करें।',
   'pro.not_ready_title': 'यह PRO रूम अभी तैयार नहीं है',
   'pro.not_ready_message': 'पहले रूम के मालिक को इसे सक्रिय करना होगा।',
   'pro.suspended_title': 'यह PRO रूम उपलब्ध नहीं है',
-  'pro.suspended_message': 'मदद के लिए रूम के मालिक से पूछें।',
+  'pro.suspended_message':
+    'मदद के लिए रूम के मालिक से पूछें। अगर आप रूम के मालिक हैं, तो contact@musixquare.com पर संपर्क करें।',
   'pro.loading': 'PRO रूम लोड हो रहा है...',
   'pro.reconnecting': 'फिर से कनेक्ट हो रहा है...',
   'pro.connecting_server': 'सर्वर से कनेक्ट हो रहा है...',
   'pro.pin_title': 'रूम का पासवर्ड दर्ज करें',
   'pro.pin_message': 'इस PRO रूम का 8 अंकों वाला पासवर्ड दर्ज करें।',
   'pro.pin_retry_message': 'यह पासवर्ड सही नहीं है',
+  'pro.pin_owner_login': 'रूम के मालिक के तौर पर साइन इन करें',
+  'pro.pin_owner_login_other_account': 'इस अकाउंट से पासवर्ड के बिना शामिल नहीं हो सकते',
   'pro.pin_change_title': 'रूम का पासवर्ड बदलें',
   'pro.pin_change_message': '8 अंकों का नया पासवर्ड सेट करें।',
   'pro.pin_changed': 'रूम का पासवर्ड बदल दिया गया',
@@ -916,19 +936,25 @@ const hi: Record<I18nKey, string> = {
     'सिर्फ़ फिर से या पहली बार शामिल होने वाले डिवाइस को पासवर्ड दर्ज करना होगा।',
   'pro.pin_members_reenter': 'सभी फिर से शामिल हों',
   'pro.pin_members_reenter_detail':
-    'सभी को फिर से शामिल होना होगा। अनजान लोगों को एक साथ हटाने के लिए हम यह तरीका सुझाते हैं।',
+    'आपके दूसरे डिवाइस समेत सभी को फिर से शामिल होना होगा। अनजान लोगों को एक साथ हटाने के लिए हम यह तरीका सुझाते हैं।',
   'pro.pin_enabled_removed_title': 'रूम का पासवर्ड सेट किया गया',
   'pro.pin_enabled_removed_message':
     'रूम के मालिक ने इस रूम का पासवर्ड सेट किया है। फिर से शामिल होने के लिए इसे दर्ज करें।',
   'pro.pin_changed_removed_title': 'रूम का पासवर्ड बदल गया',
   'pro.pin_changed_removed_message':
     'रूम के मालिक ने रूम का पासवर्ड बदल दिया है। फिर से शामिल होने के लिए नया पासवर्ड दर्ज करें।',
+  'pro.pin_owner_removed_message':
+    'आपके किसी दूसरे डिवाइस से रूम का नया पासवर्ड सेट किया गया, इसलिए यह डिवाइस भी रूम से बाहर हो गया है। रूम के मालिक के तौर पर आप पासवर्ड के बिना फिर से शामिल हो सकते हैं।',
   'pro.removed_title': 'आपको इस रूम से हटा दिया गया',
   'pro.removed_message': 'रूम के मालिक या किसी एडमिन ने आपको इस रूम से हटा दिया है।',
   'pro.device_removed_message':
     'आपके अकाउंट से साइन इन किए गए किसी दूसरे डिवाइस ने इस डिवाइस को रूम से डिस्कनेक्ट कर दिया है।',
   'pro.owner_only': 'यह केवल रूम का मालिक कर सकता है',
+  'pro.transfer_done_title': 'अब आप इस रूम के मालिक हैं',
+  'pro.transfer_done_message':
+    'रूम का पासवर्ड बंद है, इसलिए जिसके पास भी आमंत्रण कोड है वह शामिल हो सकता है। ज़रूरत हो तो कनेक्ट टैब में रूम का पासवर्ड सेट करें।',
   'pro.connect_failed': 'PRO रूम से कनेक्ट नहीं हो सका',
+  'pro.maintenance_notice': 'सेवा का रखरखाव चल रहा है',
   'pro.track_load_failed': 'ट्रैक लोड नहीं हो सका',
   'pro.room_full': 'यह PRO रूम भर चुका है',
   'pro.room_full_detail':
@@ -936,22 +962,24 @@ const hi: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'शामिल होने की बहुत ज़्यादा कोशिशें हुई हैं\n{{count}} मिनट बाद फिर कोशिश करें',
   'pro.join_rate_limited_later': 'शामिल होने की बहुत ज़्यादा कोशिशें हुई हैं\nथोड़ी देर बाद फिर कोशिश करें',
   'pro.active_tab_title': 'एक पिछला कनेक्शन बाकी है',
-  'pro.active_tab_message': 'यहाँ जारी रखने पर पिछला कनेक्शन बंद हो जाएगा।',
+  'pro.active_tab_message':
+    'यहाँ जारी रखने पर पिछला कनेक्शन बंद हो जाएगा। वहाँ चल रहे अपलोड और सिस्टम ऑडियो शेयरिंग भी समाप्त हो जाएँगे।',
   'pro.active_tab_replaced': 'यह PRO रूम पहले से दूसरे टैब में खुला है',
   'pro.use_this_tab': 'यहाँ जारी रखें',
   'pro.upload.retry_unavailable': 'अपलोड अब पूरा नहीं किया जा सकता। नया अपलोड शुरू करें।',
   'pro.upload.failed_retryable': 'अपलोड पूरा नहीं हो सका। कृपया फिर से कोशिश करें।',
+  'pro.upload.maintenance': 'सेवा का रखरखाव चल रहा है। थोड़ी देर बाद फिर कोशिश करें।',
   'pro.upload.empty_file': 'खाली फ़ाइल अपलोड नहीं की जा सकती।',
   'pro.upload.file_too_large': 'हर फ़ाइल के लिए तय 200 MB की सीमा पार हो गई है।',
-  'pro.upload.quota_exceeded': 'इस PRO रूम में पर्याप्त जगह नहीं है। कुछ ट्रैक मिटाएं, फिर दोबारा अपलोड करें।',
-  'pro.upload.playlist_full': 'प्लेलिस्ट भर चुकी है। कुछ ट्रैक मिटाएं, फिर दोबारा अपलोड करें।',
-  'pro.upload.room_capacity': 'इस PRO रूम में अब और ट्रैक नहीं जोड़े जा सकते।',
+  'pro.upload.quota_exceeded': 'इस PRO रूम में पर्याप्त जगह नहीं है। कुछ ट्रैक मिटाएं, फिर दोबारा कोशिश करें।',
+  'pro.upload.playlist_full': 'प्लेलिस्ट भर चुकी है। कुछ ट्रैक मिटाएं, फिर दोबारा कोशिश करें।',
+  'pro.upload.room_capacity':
+    'इस PRO रूम में अब और ट्रैक नहीं जोड़े जा सकते। कुछ ट्रैक मिटाएं, फिर दोबारा कोशिश करें।',
   'pro.upload.room_state_limit':
-    'इस PRO रूम में अभी और बदलाव नहीं किए जा सकते। थोड़ी देर बाद नया अपलोड शुरू करें।',
+    'इस PRO रूम में अभी और बदलाव नहीं किए जा सकते। थोड़ी देर बाद फिर कोशिश करें।',
   'pro.upload.pending_limit': 'इस PRO रूम में अधूरे अपलोड बहुत ज़्यादा हैं। थोड़ी देर बाद फिर कोशिश करें।',
   'pro.upload.playlist_switched': 'अपलोड पूरा होने से पहले दूसरी प्लेलिस्ट चालू हो गई। नया अपलोड शुरू करें।',
   'pro.upload.permission_required': 'मीडिया प्रबंधन की अनुमति चाहिए।',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'अपलोड पूरा किया जा रहा है {{current}}/{{total}}',
   'pro.upload.batch_progress': 'ट्रैक अपलोड हो रहे हैं {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'कुछ ट्रैक अपलोड नहीं हो सके',
@@ -1007,6 +1035,7 @@ const hi: Record<I18nKey, string> = {
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'सिस्टम ऑडियो',
   'system_audio.button_preparing': 'साझा करने की तैयारी...',
+  'system_audio.host_tab_only_tip': 'केवल उसी टैब से, जिसमें रूम खोला गया था',
   'system_audio.sharing': 'सिस्टम ऑडियो साझा हो रहा है',
   'system_audio.receiving': 'सिस्टम ऑडियो मिल रहा है',
   'system_audio.owner_active': '{{name}} सिस्टम ऑडियो साझा कर रहे हैं',
@@ -1025,6 +1054,7 @@ const hi: Record<I18nKey, string> = {
   'system_audio.started':
     'सिस्टम ऑडियो में थोड़ी देरी हो सकती है\nइस कंप्यूटर का वॉल्यूम जितना हो सके उतना कम रखें',
   'system_audio.stopped': 'सिस्टम ऑडियो शेयरिंग समाप्त हो गई\nप्लेलिस्ट फिर शुरू हो रही है',
+  'system_audio.ended': 'सिस्टम ऑडियो शेयरिंग समाप्त हो गई',
   'system_audio.host_channel_locked': 'सिस्टम ऑडियो शेयरिंग के दौरान भूमिकाएँ नहीं बदली जा सकतीं',
   'system_audio.effects_guest_only':
     'सिस्टम ऑडियो चालू है\nऑडियो इफ़ेक्ट केवल प्रतिभागियों के डिवाइसों पर लागू होते हैं',
@@ -1034,6 +1064,8 @@ const hi: Record<I18nKey, string> = {
     'केवल Chromium आधारित ब्राउज़र (Chrome, Edge आदि) इस्तेमाल करने वाले कंप्यूटरों पर उपलब्ध है',
   'system_audio.desktop_only_tip': 'केवल Chromium आधारित ब्राउज़र वाले कंप्यूटरों पर उपलब्ध',
   'system_audio.receive_failed': 'सिस्टम ऑडियो नहीं मिल सका\nहोस्ट से शेयरिंग फिर शुरू करने को कहें',
+  'system_audio.listener_unreached':
+    'कुछ डिवाइस को सिस्टम ऑडियो नहीं मिल रहा है\nशेयरिंग रोककर फिर शुरू करें',
   'system_audio.remote_receive_limit':
     '2 घंटे बाद सिस्टम ऑडियो मिलना बंद हो गया\nसुनना जारी रखने के लिए रूम में फिर शामिल हों',
   'system_audio.device_limit':
@@ -1041,6 +1073,11 @@ const hi: Record<I18nKey, string> = {
   'system_audio.device_limit_stopped':
     'सिस्टम ऑडियो शेयरिंग रोक दी गई\n{{count}} से ज़्यादा डिवाइस कनेक्ट हैं',
   'system_audio.duration_limit_stopped': '2 घंटे बाद सिस्टम ऑडियो शेयरिंग\nअपने-आप समाप्त हो गई',
+  'system_audio.duration_limit_soon': '5 मिनट बाद सिस्टम ऑडियो शेयरिंग\nअपने-आप समाप्त हो जाएगी',
+  'system_audio.connection_lost_stopped':
+    'कनेक्शन टूटने से सिस्टम ऑडियो शेयरिंग समाप्त हो गई\nजारी रखने के लिए शेयरिंग फिर शुरू करें',
+  'system_audio.owner_only_stopped':
+    'सिस्टम ऑडियो शेयरिंग समाप्त हो गई\nइसे केवल रूम का मालिक शेयर कर सकता है',
 
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'सेवा संबंधी जानकारी',

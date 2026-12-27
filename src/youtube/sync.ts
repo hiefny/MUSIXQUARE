@@ -93,6 +93,7 @@ import {
   SEEK_PLAY_GAP_MS,
   RENDEZVOUS_MARGIN_SEC,
   RENDEZVOUS_SNAPSHOT_MAX_AGE_MS,
+  RENDEZVOUS_SNAPSHOT_MAX_LEAD_MS,
   RENDEZVOUS_COOLDOWN_MS,
   MANUAL_RENDEZVOUS_RETRY_MS,
   MANUAL_RENDEZVOUS_RETRY_MAX_MS,
@@ -172,6 +173,11 @@ function getYouTubeManualOffsetSec(): number {
   return Number.isFinite(offset) ? offset : 0;
 }
 
+/** Whether the clock still places a snapshot this old at the host's present position. */
+function isSnapshotAgeUsable(ageMs: number): boolean {
+  return ageMs <= RENDEZVOUS_SNAPSHOT_MAX_AGE_MS && ageMs >= -RENDEZVOUS_SNAPSHOT_MAX_LEAD_MS;
+}
+
 function getPromotedCoordinatorAppliedOffset(requestedOffset: number): number {
   const snapshot = _rt.lastHostSnapshot;
   const player = getYouTubePlayer();
@@ -179,9 +185,7 @@ function getPromotedCoordinatorAppliedOffset(requestedOffset: number): number {
 
   try {
     const snapshotAgeMs = getHostNow() - snapshot.hostClockAt;
-    if (!Number.isFinite(snapshotAgeMs) || snapshotAgeMs > RENDEZVOUS_SNAPSHOT_MAX_AGE_MS) {
-      return requestedOffset;
-    }
+    if (!isSnapshotAgeUsable(snapshotAgeMs)) return requestedOffset;
 
     const snapshotVideoId = snapshot._videoId || '';
     const currentVideoId = player.getVideoData?.()?.video_id || '';
@@ -933,7 +937,7 @@ function deferManualRendezvousUntilReady(
  */
 export function rejoinHostYouTube(load: (videoId: string, subIndex: number) => void): boolean {
   const snapshot = _rt.lastHostSnapshot;
-  if (!snapshot?._videoId || getHostNow() - snapshot.hostClockAt > RENDEZVOUS_SNAPSHOT_MAX_AGE_MS) {
+  if (!snapshot?._videoId || !isSnapshotAgeUsable(getHostNow() - snapshot.hostClockAt)) {
     return false;
   }
   load(snapshot._videoId, Math.max(0, snapshot._subIndex ?? 0));
@@ -1027,7 +1031,7 @@ function runRendezvousFollowUp(): void {
     _rt.hostAdPauseActive ||
     !matchesRendezvousOccurrence(occurrence) ||
     !snapshot ||
-    getHostNow() - snapshot.hostClockAt > RENDEZVOUS_SNAPSHOT_MAX_AGE_MS ||
+    !isSnapshotAgeUsable(getHostNow() - snapshot.hostClockAt) ||
     !snapshotMatchesOccurrence(snapshot, occurrence.videoId, occurrence.subIndex) ||
     (snapshot.hostState !== 1 && snapshot.hostState !== 3 && snapshot.hostState !== 5)
   ) {
@@ -1918,7 +1922,7 @@ function startGuestRendezvous(opts: GuestRendezvousOptions): GuestRendezvousResu
   // Need a fresh-enough host snapshot
   if (
     !_rt.lastHostSnapshot ||
-    getHostNow() - _rt.lastHostSnapshot.hostClockAt > RENDEZVOUS_SNAPSHOT_MAX_AGE_MS
+    !isSnapshotAgeUsable(getHostNow() - _rt.lastHostSnapshot.hostClockAt)
   ) {
     if (opts.playPrompt) notifyProgress(t('toast.yt_rendezvous_start'));
     if (opts.playPrompt || opts.deferMissingHostSnapshot) return { status: 'awaiting-snapshot' };
@@ -2248,7 +2252,7 @@ function readLateReleaseHostTime(attempt: GuestRendezvousAttempt, duration: numb
   )
     return null;
   const ageMs = getHostNow() - snapshot.hostClockAt;
-  if (ageMs > RENDEZVOUS_SNAPSHOT_MAX_AGE_MS) return null;
+  if (!isSnapshotAgeUsable(ageMs)) return null;
   const hostTime = snapshot.hostPosition + Math.max(0, ageMs) / 1000;
   return isAtYouTubeEnd(hostTime, duration) ||
     isAtYouTubeEnd(resolveGuestPlayingTarget(hostTime, duration).localTime, duration)
@@ -2342,7 +2346,7 @@ function scheduleRendezvousPlay(
           // update must never clear a successor's timers or busy ownership.
           try {
             const snapshotAge = getHostNow() - snapshot.hostClockAt;
-            if (snapshotAge > RENDEZVOUS_SNAPSHOT_MAX_AGE_MS) {
+            if (!isSnapshotAgeUsable(snapshotAge)) {
               calibration.skip('stale-snapshot');
               log.debug(
                 `[Rendezvous] Calibration skipped: snapshot ${snapshotAge.toFixed(0)}ms stale`,

@@ -115,6 +115,10 @@ const isPositiveSafeInt = (v: unknown): v is number =>
 const isNonNegFiniteSafeNumber = (v: unknown): v is number =>
   isFiniteNumber(v) && v >= 0 && v <= Number.MAX_SAFE_INTEGER;
 
+const isTrackStepRequest = (d: Record<string, unknown>): boolean =>
+  (d.queueItemId === null || isQueueItemId(d.queueItemId)) &&
+  (d.stepId === undefined || isPositiveSafeInt(d.stepId));
+
 export function isSafeOperatorUploadFileName(value: unknown): value is string {
   if (
     typeof value !== 'string' ||
@@ -439,8 +443,12 @@ function isYouTubeZeroStartCohort(value: unknown): boolean {
   );
 }
 
+const hasValidQueueModeRequestId = (data: Record<string, unknown>): boolean =>
+  data.requestId === undefined || isPositiveSafeInt(data.requestId);
+
 /** Queue modes only: room effects travel as one SETTINGS_SYNC_SNAPSHOT. */
 function isValidRequestSetting(data: Record<string, unknown>): boolean {
+  if (!hasValidQueueModeRequestId(data)) return false;
   switch (data.settingType) {
     case MSG.REPEAT_MODE:
       return isRepeatMode(data.value);
@@ -461,6 +469,12 @@ function isValidSettingsSyncState(value: unknown): boolean {
   );
 }
 
+/** The handler skips a name it does not know; the snapshot has far fewer fields. */
+const isSettingsFieldList = (value: unknown): boolean =>
+  Array.isArray(value) &&
+  value.length <= 32 &&
+  value.every((field) => typeof field === 'string' && field.length <= 32);
+
 const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown>) => boolean>> = {
   // Every sender builds START with createSystemAudioStartFrame, which always
   // carries the surface (old-version survey OV-A08). Unknown bounded strings
@@ -470,7 +484,12 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
   [MSG.JOIN_BOOTSTRAP_HELLO]: isJoinBootstrapHello,
   [MSG.JOIN_BOOTSTRAP_APPLIED]: isJoinBootstrapApplied,
   [MSG.SETTINGS_SYNC_SNAPSHOT]: (d) =>
-    hasExactKeys(d, ['type', 'version', 'epoch', 'sequence', 'settings'], ['_bootstrap']) &&
+    hasExactKeys(
+      d,
+      ['type', 'version', 'epoch', 'sequence', 'settings'],
+      ['_bootstrap', 'editId'],
+    ) &&
+    (d.editId === undefined || isPositiveSafeInt(d.editId)) &&
     d.version === 1 &&
     isNonNegSafeInt(d.epoch) &&
     isNonNegSafeInt(d.sequence) &&
@@ -479,7 +498,9 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
   [MSG.REQUEST_SETTINGS_SYNC_SNAPSHOT]: (d) =>
     hasExactKeys(d, ['type', 'version']) && d.version === 1,
   [MSG.PUBLISH_SETTINGS_SYNC_SNAPSHOT]: (d) =>
-    hasExactKeys(d, ['type', 'version', 'settings']) &&
+    hasExactKeys(d, ['type', 'version', 'settings'], ['editId', 'fields']) &&
+    (d.editId === undefined || isPositiveSafeInt(d.editId)) &&
+    (d.fields === undefined || isSettingsFieldList(d.fields)) &&
     d.version === 1 &&
     isValidSettingsSyncState(d.settings),
   [MSG.PLAY]: (d) =>
@@ -491,6 +512,7 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     (d.queueItemId === null || isQueueItemId(d.queueItemId)) &&
     isFiniteNumber(d.time) &&
     (d.endOfPlaylist === undefined || typeof d.endOfPlaylist === 'boolean') &&
+    (d.nothingPlayable === undefined || d.nothingPlayable === true) &&
     (d.reason === 'pause' ||
       d.reason === 'stop' ||
       d.reason === 'seek' ||
@@ -515,8 +537,10 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
   // The host reads only the id. A 9.0.14 guest's resume challenge still adds
   // guestTime, ignored like any other unread key (old-version removal train 2).
   [MSG.SYNC_PING]: (d) => isNonNegSafeInt(d.pingId),
-  [MSG.REPEAT_MODE]: (d) => isRepeatMode(d.value) && hasValidBootstrapFlag(d),
-  [MSG.SHUFFLE_MODE]: (d) => typeof d.value === 'boolean' && hasValidBootstrapFlag(d),
+  [MSG.REPEAT_MODE]: (d) =>
+    isRepeatMode(d.value) && hasValidBootstrapFlag(d) && hasValidQueueModeRequestId(d),
+  [MSG.SHUFFLE_MODE]: (d) =>
+    typeof d.value === 'boolean' && hasValidBootstrapFlag(d) && hasValidQueueModeRequestId(d),
   [MSG.CHAT_MUTE]: isChatModerationTarget,
   [MSG.CHAT_UNMUTE]: isChatModerationTarget,
   [MSG.CHAT_SLOWMODE]: (d) => isNonNegSafeInt(d.seconds) && (d.seconds as number) <= 60,
@@ -892,6 +916,7 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
         d.code === 'resolution-failed' ||
         d.code === 'playlist-refused' ||
         d.code === 'playlist-too-long' ||
+        d.code === 'system-audio' ||
         d.code === 'internal-error')
     );
   },
@@ -970,8 +995,8 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
   [MSG.REQUEST_PAUSE]: (d) => isQueueItemId(d.queueItemId),
   [MSG.REQUEST_SEEK]: (d) => isQueueItemId(d.queueItemId) && isFiniteNumber(d.time) && d.time >= 0,
   [MSG.REQUEST_SKIP_TIME]: (d) => isQueueItemId(d.queueItemId) && isFiniteNumber(d.sec),
-  [MSG.REQUEST_NEXT_TRACK]: (d) => d.queueItemId === null || isQueueItemId(d.queueItemId),
-  [MSG.REQUEST_PREV_TRACK]: (d) => d.queueItemId === null || isQueueItemId(d.queueItemId),
+  [MSG.REQUEST_NEXT_TRACK]: isTrackStepRequest,
+  [MSG.REQUEST_PREV_TRACK]: isTrackStepRequest,
   [MSG.SYNC_PONG]: (d) =>
     isNonNegSafeInt(d.pingId) &&
     isFiniteNumber(d.hostTime) &&
@@ -1113,7 +1138,9 @@ if (UNCLASSIFIED_PROTOCOL_TYPES.length > 0) {
 //
 // Token-bucket per peer: 60 burst, 1 token every 50ms (≈20 msg/s steady
 // state). High-rate chunks bypass it only when their feature module proves an
-// exact, active, host-authorized transfer identity.
+// exact, active, host-authorized transfer identity. The refill counts elapsed
+// time: a device clock set back must not leave a bucket empty until it is
+// past its old time again.
 //
 // The bucket protects a host from its guests. On a guest the live host
 // connection carries the whole room: a dropped frame there is a lost PAUSE,
@@ -1166,7 +1193,7 @@ function allowInboundFromPeer(peerId: string, earlyPreload = false): boolean {
   if (!peerId) return true;
   const buckets = earlyPreload ? _earlyPreloadBuckets : _inboundBuckets;
   const burst = earlyPreload ? MAX_EARLY_PRELOAD_CHUNKS : INBOUND_BURST;
-  const now = Date.now();
+  const now = performance.now();
   let bucket = buckets.get(peerId);
   if (!bucket) {
     bucket = { tokens: burst, lastRefill: now };

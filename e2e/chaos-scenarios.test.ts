@@ -20,6 +20,14 @@
  */
 import { test, expect } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
+import {
+  chooseChannel,
+  eqStep,
+  expectAppliedAudio,
+  flingSliders,
+  openAudioSliders,
+  recordAudioGraph,
+} from './helpers/applied-audio.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import { setupHostAndStart, setupGuest } from './helpers/setup-flow.ts';
 import {
@@ -35,17 +43,19 @@ import {
   waitForCurrentQueueItemId,
 } from './helpers/queue-state.ts';
 import {
-  navigateToTab,
+  expectRoomAlive,
   navigateToSubtab,
+  navigateToTab,
   openChatDrawer,
-  sendChat,
-  readPlaybackProjection,
+  playlistTrackRows,
   readState,
-  VALID_PLAYBACK_PROJECTIONS,
+  sendChat,
   waitForChatMessage,
   waitForDeviceCount,
+  waitForPeerCount,
   waitForPlaybackProjection,
   waitForPlaylistCount,
+  waitForRoomPlayback,
   waitForState,
 } from './helpers/wait.ts';
 
@@ -113,11 +123,6 @@ async function sendChatMessage(page: Page, text: string): Promise<void> {
   await sendChat(page, text);
 }
 
-async function assertHostAlive(page: Page): Promise<void> {
-  const state = await readPlaybackProjection(page);
-  expect(VALID_PLAYBACK_PROJECTIONS).toContain(state);
-}
-
 async function grantOperatorToGuest(hostPage: Page, guestPage: Page): Promise<void> {
   await navigateToTab(hostPage, 'settings');
   await navigateToSubtab(hostPage, 'connect');
@@ -129,42 +134,6 @@ async function grantOperatorToGuest(hostPage: Page, guestPage: Page): Promise<vo
   await expect(buttons).toBeVisible();
   await buttons.click();
   await waitForState(guestPage, 'network.isOperator', true);
-}
-
-/** Give hard-disconnect cleanup a brief chance, then continue with behavior checks. */
-async function waitForPeerCount(page: Page, count: number, timeout = 20_000): Promise<void> {
-  try {
-    await page.waitForFunction(
-      ([cnt]) => {
-        const get = (window as any).__MUSIXQUARE_GET_STATE__;
-        if (!get) return false;
-        const peers = get('network.connectedPeers') as unknown[];
-        return peers && peers.length === cnt;
-      },
-      [count] as const,
-      { timeout: Math.min(timeout, 2_000) },
-    );
-  } catch {
-    await assertHostAlive(page);
-  }
-}
-
-/** Give hard-disconnect cleanup a brief chance, then continue with behavior checks. */
-async function waitForPeerCountAtMost(page: Page, max: number, timeout = 20_000): Promise<void> {
-  try {
-    await page.waitForFunction(
-      ([m]) => {
-        const get = (window as any).__MUSIXQUARE_GET_STATE__;
-        if (!get) return false;
-        const peers = get('network.connectedPeers') as unknown[];
-        return peers && peers.length <= m;
-      },
-      [max] as const,
-      { timeout: Math.min(timeout, 2_000) },
-    );
-  } catch {
-    await assertHostAlive(page);
-  }
 }
 
 const YT_VIDEO = 'https://youtu.be/bnh70V0yu2s';
@@ -193,10 +162,9 @@ test.describe('Mass Exodus', () => {
 
       await Promise.all([setup.guestContexts[0].close(), setup.guestContexts[1].close()]);
 
-      await waitForPeerCountAtMost(setup.hostPage, 1);
+      await waitForPeerCount(setup.hostPage, 1);
 
-      const hostState = await readPlaybackProjection(setup.hostPage);
-      expect(['PLAYING_AUDIO', 'PAUSED', 'IDLE']).toContain(hostState);
+      await waitForRoomPlayback([setup.hostPage, setup.guestPages[2]], 'PLAYING_AUDIO');
 
       const guest3State = await readState(setup.guestPages[2], 'network.appRole');
       expect(guest3State).toBe('guest');
@@ -216,7 +184,7 @@ test.describe('Mass Exodus', () => {
 
 test.describe('Revolving Door', () => {
   test('playlist state survives rapid guest join/leave cycles', async ({ browser }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
 
     const hostCtx = await browser.newContext({
       permissions: ['clipboard-read', 'clipboard-write'],
@@ -252,12 +220,10 @@ test.describe('Revolving Door', () => {
       const hostItems = (await readState(hostPage, 'playlist.items')) as unknown[];
       expect(hostItems.length).toBe(2);
 
-      const g3Items = await g3.guestPage.evaluate(
-        () => document.getElementById('playlist-ui')?.children.length ?? 0,
-      );
+      const g3Items = await playlistTrackRows(g3.guestPage).count();
       expect(g3Items).toBe(2);
 
-      await assertHostAlive(hostPage);
+      await expectRoomAlive(hostPage, [g3.guestPage]);
       expect(await readState(g3.guestPage, 'network.appRole')).toBe('guest');
     } finally {
       for (const g of lateGuests) await g.guestContext.close().catch(() => {});
@@ -272,27 +238,26 @@ test.describe('Settings Storm During Transfer', () => {
 
     const setup = await createChaosSetup(browser, 1);
     try {
+      await recordAudioGraph(setup.hostPage);
+      await recordAudioGraph(setup.guestPages[0]);
       const code = await setupHostAndStart(setup.hostPage);
       await setupGuest(setup.guestPages[0], code);
       await waitForDeviceCount(setup.hostPage, 2);
 
+      await openAudioSliders(setup.hostPage);
+
       await uploadFixture(setup.hostPage, 'test01');
 
-      await setup.hostPage.evaluate(() => {
-        const set = (window as any).__MUSIXQUARE_SET_STATE__;
-        if (!set) return;
-        set('audio.eqValues', [5, 3, 0, -2, -3]);
-        set('audio.masterVolume', 0.7);
-        set('audio.reverbMix', 0.3);
-        set('audio.channelMode', 1);
-      });
+      await flingSliders(setup.hostPage, [
+        { ...eqStep([5, 3, 0, -2, -3]), 'volume-slider': 70, 'reverb-slider': 100 },
+      ]);
+      await chooseChannel(setup.hostPage, 1);
 
       await waitForPlaylistCount(setup.guestPages[0], 1, 30_000);
 
-      const eq = await readState(setup.hostPage, 'audio.eqValues');
-      expect(eq).toEqual([5, 3, 0, -2, -3]);
-      const vol = await readState(setup.hostPage, 'audio.masterVolume');
-      expect(vol).toBe(0.7);
+      const roomSound = { eq: [5, 3, 0, -2, -3], volume: 0.7, reverb: 1 };
+      await expectAppliedAudio(setup.hostPage, { ...roomSound, speakers: [[1], [1]] });
+      await expectAppliedAudio(setup.guestPages[0], { ...roomSound, speakers: [[0], [1]] });
 
       await setup.guestPages[0].waitForFunction(
         () => {
@@ -369,7 +334,7 @@ test.describe('Upload Barrage + Disconnect Cascade', () => {
   test('uploads survive disconnect cascade and new guest gets full playlist', async ({
     browser,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
 
     const setup = await createChaosSetup(browser, 2);
     let guest3: LateGuest | null = null;
@@ -389,21 +354,17 @@ test.describe('Upload Barrage + Disconnect Cascade', () => {
       await waitForPlaylistCount(setup.hostPage, 3);
 
       await setup.guestContexts[0].close();
-      await waitForPeerCountAtMost(setup.hostPage, 1);
+      await waitForPeerCount(setup.hostPage, 1);
 
       await setup.guestContexts[1].close();
       await waitForPeerCount(setup.hostPage, 0);
 
-      const hostCount = await setup.hostPage.evaluate(
-        () => document.getElementById('playlist-ui')?.children.length ?? 0,
-      );
+      const hostCount = await playlistTrackRows(setup.hostPage).count();
       expect(hostCount).toBe(3);
-
-      const hostState = await readPlaybackProjection(setup.hostPage);
-      expect(VALID_PLAYBACK_PROJECTIONS).toContain(hostState);
 
       guest3 = await joinAsLateGuest(browser, code);
       await waitForPlaylistCount(guest3.guestPage, 3, 45_000);
+      await waitForRoomPlayback([setup.hostPage, guest3.guestPage], 'PAUSED');
     } finally {
       if (guest3) await guest3.guestContext.close().catch(() => {});
       await cleanupChaosSetup(setup);
@@ -429,7 +390,7 @@ test.describe('Operator + Chaos', () => {
       const disconnectPromise = setup.guestContexts[1].close();
       await Promise.all([chatPromise, disconnectPromise]);
 
-      await waitForPeerCountAtMost(setup.hostPage, 1);
+      await waitForPeerCount(setup.hostPage, 1);
 
       await openChatDrawer(setup.hostPage);
       await waitForChatMessage(setup.hostPage, 'operator msg under chaos');
@@ -459,14 +420,7 @@ test.describe('Operator + Chaos', () => {
 
       await grantOperatorToGuest(setup.hostPage, lateGuest.guestPage);
 
-      const hostState = await readPlaybackProjection(setup.hostPage);
-      expect([
-        'IDLE',
-        'PAUSED',
-        'PLAYING_AUDIO',
-        'PLAYING_YOUTUBE',
-        'PLAYING_SYSTEM_AUDIO',
-      ]).toContain(hostState);
+      await expectRoomAlive(setup.hostPage, [lateGuest.guestPage]);
     } finally {
       if (lateGuest) await lateGuest.guestContext.close().catch(() => {});
       await cleanupChaosSetup(setup);
@@ -534,9 +488,6 @@ test.describe('Chat Flood + Mass Disconnect', () => {
       await waitForChatMessage(setup.hostPage, 'flood-post-crash-5');
       await waitForChatMessage(setup.hostPage, 'guest-flood-1');
       await waitForChatMessage(setup.guestPages[0], 'flood-post-crash-5');
-
-      const hostState = await readPlaybackProjection(setup.hostPage);
-      expect(VALID_PLAYBACK_PROJECTIONS).toContain(hostState);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -547,7 +498,7 @@ test.describe('Playlist + Disconnect Storm', () => {
   test('playlist manipulation during disconnect storm produces consistent final state', async ({
     browser,
   }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(150_000);
 
     const setup = await createChaosSetup(browser, 2);
     let lateGuest: LateGuest | null = null;
@@ -578,11 +529,9 @@ test.describe('Playlist + Disconnect Storm', () => {
       ]);
       await waitForPlaylistCount(setup.hostPage, 2);
 
-      await waitForPeerCountAtMost(setup.hostPage, 1);
+      await waitForPeerCount(setup.hostPage, 1);
 
-      const hostCount = await setup.hostPage.evaluate(
-        () => document.getElementById('playlist-ui')?.children.length ?? 0,
-      );
+      const hostCount = await playlistTrackRows(setup.hostPage).count();
 
       const uploadPromise = uploadFixture(setup.hostPage, 'test01');
       const disconnect2Promise = setup.guestContexts[1].close();
@@ -591,16 +540,12 @@ test.describe('Playlist + Disconnect Storm', () => {
       await waitForPlaylistCount(setup.hostPage, hostCount + 1, 15_000);
       await waitForPeerCount(setup.hostPage, 0);
 
-      const finalHostCount = await setup.hostPage.evaluate(
-        () => document.getElementById('playlist-ui')?.children.length ?? 0,
-      );
+      const finalHostCount = await playlistTrackRows(setup.hostPage).count();
 
       lateGuest = await joinAsLateGuest(browser, code);
       await waitForPlaylistCount(lateGuest.guestPage, finalHostCount, 30_000);
 
-      const lateGuestCount = await lateGuest.guestPage.evaluate(
-        () => document.getElementById('playlist-ui')?.children.length ?? 0,
-      );
+      const lateGuestCount = await playlistTrackRows(lateGuest.guestPage).count();
       expect(lateGuestCount).toBe(finalHostCount);
     } finally {
       if (lateGuest) await lateGuest.guestContext.close().catch(() => {});
@@ -613,7 +558,7 @@ test.describe('Full Lifecycle Chaos', () => {
   test('uploads, joins, disconnects, settings, chat — final guest sees correct state', async ({
     browser,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
 
     const hostCtx = await browser.newContext({
       permissions: ['clipboard-read', 'clipboard-write'],
@@ -638,17 +583,7 @@ test.describe('Full Lifecycle Chaos', () => {
         { timeout: 15_000 },
       );
       await hostPage.click('#play-btn');
-      // Headless audio may auto-pause, so either active or paused is valid.
-      await hostPage.waitForFunction(
-        () => {
-          const projected = (window as any).__MUSIXQUARE_GET_PLAYBACK_PROJECTION__;
-          if (typeof projected !== 'function') return false;
-          const s = projected();
-          return s === 'PLAYING_AUDIO' || s === 'PAUSED';
-        },
-        undefined,
-        { timeout: 15_000 },
-      );
+      await waitForPlaybackProjection(hostPage, 'PLAYING_AUDIO');
 
       const g1 = await joinAsLateGuest(browser, code);
       allGuests.push(g1);
@@ -670,7 +605,7 @@ test.describe('Full Lifecycle Chaos', () => {
       await waitForCurrentQueueIndex(hostPage, 1, 10_000);
 
       await g1.guestContext.close();
-      await waitForPeerCountAtMost(hostPage, 1);
+      await waitForPeerCount(hostPage, 1);
 
       const g3 = await joinAsLateGuest(browser, code);
       allGuests.push(g3);
@@ -683,54 +618,27 @@ test.describe('Full Lifecycle Chaos', () => {
       await waitForChatMessage(hostPage, 'chaos lifecycle chat');
 
       await g3.guestContext.close();
-      await waitForPeerCountAtMost(hostPage, 1);
+      await waitForPeerCount(hostPage, 1);
 
       await hostPage.click('#play-btn');
-      // Audio may already have stopped; any non-playing state is valid.
-      await hostPage.waitForFunction(
-        () => {
-          const projected = (window as any).__MUSIXQUARE_GET_PLAYBACK_PROJECTION__;
-          if (typeof projected !== 'function') return false;
-          const s = projected();
-          return s === 'PAUSED' || s === 'IDLE';
-        },
-        undefined,
-        { timeout: 15_000 },
-      );
+      await waitForPlaybackProjection(hostPage, 'PAUSED');
 
       const g4 = await joinAsLateGuest(browser, code);
       allGuests.push(g4);
 
       await waitForPlaylistCount(g4.guestPage, 4, 30_000);
 
-      const g4PlaylistCount = await g4.guestPage.evaluate(
-        () => document.getElementById('playlist-ui')?.children.length ?? 0,
-      );
+      const g4PlaylistCount = await playlistTrackRows(g4.guestPage).count();
       expect(g4PlaylistCount).toBe(4);
 
-      const hostState = await readPlaybackProjection(hostPage);
-      const g4State = await readPlaybackProjection(g4.guestPage);
-      expect(['PAUSED', 'IDLE']).toContain(hostState);
-      expect(['PAUSED', 'IDLE']).toContain(g4State);
+      await waitForRoomPlayback([hostPage, g4.guestPage], 'PAUSED');
 
       const hostQueueItemId = await readCurrentQueueItemId(hostPage);
       const g4QueueItemId = await readCurrentQueueItemId(g4.guestPage);
       expect(g4QueueItemId).toBe(hostQueueItemId);
 
       await hostPage.click('#play-btn');
-      // Headless playback may settle in any valid active state.
-      await hostPage.waitForFunction(
-        () => {
-          const projected = (window as any).__MUSIXQUARE_GET_PLAYBACK_PROJECTION__;
-          if (typeof projected !== 'function') return false;
-          const s = projected();
-          return s === 'PLAYING_AUDIO' || s === 'PAUSED' || s === 'IDLE';
-        },
-        undefined,
-        { timeout: 15_000 },
-      );
-      const resumedState = await readPlaybackProjection(hostPage);
-      expect(['PLAYING_AUDIO', 'PAUSED', 'IDLE']).toContain(resumedState);
+      await waitForRoomPlayback([hostPage, g2.guestPage, g4.guestPage], 'PLAYING_AUDIO');
     } finally {
       for (const g of allGuests) await g.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -757,17 +665,15 @@ test.describe('Rapid Reconnect Cycle', () => {
         guestRefs.push(g);
         expect(await readState(g.guestPage, 'network.appRole')).toBe('guest');
 
+        // The next guest joins while the host still counts this one.
         await g.guestContext.close();
-
-        await waitForPeerCount(hostPage, 0);
-
-        await hostPage.waitForTimeout(500); // intentional: stabilization between reconnect cycles
       }
 
       const finalGuest = await joinAsLateGuest(browser, code);
       guestRefs.push(finalGuest);
       expect(await readState(finalGuest.guestPage, 'network.appRole')).toBe('guest');
-      await assertHostAlive(hostPage);
+      await waitForPeerCount(hostPage, 1);
+      await expectRoomAlive(hostPage, [finalGuest.guestPage]);
     } finally {
       for (const g of guestRefs) await g.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -842,8 +748,7 @@ test.describe('Settings Chain + Late Join', () => {
       const finalReverb = await readState(hostPage, 'audio.reverbMix');
       expect(finalReverb).toBe(0.0);
 
-      const guestState = await readPlaybackProjection(lateGuest.guestPage);
-      expect(VALID_PLAYBACK_PROJECTIONS).toContain(guestState);
+      await waitForRoomPlayback([hostPage, lateGuest.guestPage], 'PLAYING_AUDIO');
     } finally {
       if (lateGuest) await lateGuest.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -880,17 +785,7 @@ test.describe('Preload + Disconnect', () => {
         { timeout: 15_000 },
       );
       await setup.hostPage.click('#play-btn');
-      // Headless audio may not fully start, so active or paused is valid.
-      await setup.hostPage.waitForFunction(
-        () => {
-          const projected = (window as any).__MUSIXQUARE_GET_PLAYBACK_PROJECTION__;
-          if (typeof projected !== 'function') return false;
-          const s = projected();
-          return s === 'PLAYING_AUDIO' || s === 'PAUSED';
-        },
-        undefined,
-        { timeout: 15_000 },
-      );
+      await waitForPlaybackProjection(setup.hostPage, 'PLAYING_AUDIO');
 
       // Advancing initiates preload of the following track.
       await setup.hostPage.click('#btn-next');
@@ -905,8 +800,7 @@ test.describe('Preload + Disconnect', () => {
       const hostIdx = await readCurrentQueueIndex(setup.hostPage);
       expect(hostIdx).toBe(2); // Track 3 (0-indexed)
 
-      const hostState = await readPlaybackProjection(setup.hostPage);
-      expect(['PLAYING_AUDIO', 'PAUSED', 'IDLE']).toContain(hostState);
+      await waitForPlaybackProjection(setup.hostPage, 'PLAYING_AUDIO');
 
       lateGuest = await joinAsLateGuest(browser, code);
       await waitForPlaylistCount(lateGuest.guestPage, 3, 30_000);

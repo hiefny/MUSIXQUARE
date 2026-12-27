@@ -21,6 +21,12 @@ import {
   matchProRoomFacade,
 } from './pro-room-session-contract.ts';
 import { handleProBotRequest } from './pro-bot.ts';
+import {
+  d1ErrorClass,
+  googleApiErrorReason,
+  logErrorClass,
+  warnOncePerMinute,
+} from './worker-log.ts';
 import { reportProRoomFrontDiagnostic } from './pro-room-diagnostics.ts';
 import { PRO_ROOM_MEDIA_COMPLETE_TIMEOUT_MS } from './pro-room-media-timing.ts';
 import { parseAnnouncementExpiry } from './announcement-expiry.ts';
@@ -63,6 +69,7 @@ import {
   PRO_ROOM_ACTIVATION_CLAIM_MAX_LIFETIME_MS,
 } from './pro-room-claims.ts';
 import { isValidPeerId } from './signaling-protocol.ts';
+import { clientAddressPrefix } from './standard-room-pin-membership.ts';
 import {
   consumeAbuseRateLimit,
   consumeAbuseRateLimitPair,
@@ -399,6 +406,7 @@ const HMAC_SECRET_MIN_LENGTH = 32;
 // paid-resource room bursts separate from the default API limits and retain a
 // per-capability/session limiter below so one browser cannot consume the burst.
 const ROOM_BURST_CAPABILITY_LIMIT = 300;
+const GENERAL_CAPABILITY_LIMIT = 30;
 const ROOM_BURST_TURN_LIMIT = 150;
 const ROOM_BURST_REALTIME_NEW_SESSION_LIMIT = 250;
 const ROOM_BURST_REALTIME_MUTATION_LIMIT = 650;
@@ -439,7 +447,7 @@ const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
 const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 const ADMIN_MAINTENANCE_PREVIEW_PATH = '/admin/maintenance-preview';
 const ADMIN_STATUS_NOTE_PATH = '/api/admin/status-note';
-const ADMIN_ASSET_VERSION = '9.0.886';
+const ADMIN_ASSET_VERSION = '9.0.887';
 const SORO_RSS_MAX_BYTES = 20 * 1024 * 1024;
 const SORO_RSS_FETCH_TIMEOUT_MS = 2500;
 const SORO_BACKGROUND_REFRESH_MIN_INTERVAL_MS = 5 * 60 * 1000;
@@ -451,6 +459,9 @@ const SORO_SMALLER_FEED_CONFIRM_INTERVAL_MS = 3 * 60 * 60 * 1000;
 // An unknown address asks the feed again only this long after the last answer.
 // A new article is reachable by its address at the latest after this time.
 const SORO_MISS_REFRESH_MIN_INTERVAL_MS = 60 * 1000;
+// Workers KV may itself answer with a copy up to a minute old, so a visitor's
+// page may use the copy this Worker read within the last minute.
+const SORO_BACKUP_REUSE_MS = 60 * 1000;
 const SORO_BLOG_HTML_HEADERS = Object.freeze({
   'Cache-Control': 'no-store, max-age=0, must-revalidate',
   'CDN-Cache-Control': 'no-store',
@@ -477,6 +488,8 @@ const LEGACY_APP_LANGUAGE_ALIASES: Readonly<Record<string, LanguageCode>> = {
 };
 const EVENT_CAMPAIGN_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 const EVENT_PAGE_ASSET_PATH = '/events/index.html';
+// Listed in public/robots.txt.
+const SORO_BLOG_SITEMAP_PATH = '/blog/sitemap.xml';
 const SORO_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const SORO_IMAGE_FETCH_TIMEOUT_MS = 5000;
 const SORO_IMAGE_ROUTE_PREFIX = '/soro-images/';
@@ -630,7 +643,7 @@ const ADMIN_METRIC_EVENTS = [
   { key: 'guest_auth_timeout', label: 'Password timeouts' },
   { key: 'guest_auth_rate_limited', label: 'Password lockouts' },
   { key: 'guest_reconnect_denied', label: 'Guest reconnect denials' },
-  { key: 'guest_reconnect_conflict', label: 'Guest reconnect conflicts' },
+  { key: 'guest_reconnect_state_invalid', label: 'Guest entries with unreadable reconnect data' },
   { key: 'guest_room_full', label: 'Room-full rejections' },
   { key: 'guest_pending_capacity', label: 'Pending guest handshake rejections' },
   { key: 'guest_identity_capacity', label: 'Guest identity limit rejections' },
@@ -651,6 +664,30 @@ const ADMIN_METRIC_EVENTS = [
   // so they never reach the lifetime totals or the /about room count.
   { key: 'status_probe_room_opened', label: 'Status check rooms (not counted)' },
   { key: 'status_probe_guest_joined', label: 'Status check guest joins (not counted)' },
+  { key: 'pro_member_joined', label: 'PRO room connections' },
+  { key: 'pro_room_full', label: 'PRO room-full rejections' },
+  { key: 'pro_room_state_unavailable', label: 'PRO rejections without room state' },
+  { key: 'pro_presence_state_unavailable', label: 'PRO rejections without presence state' },
+  { key: 'pro_ticket_stale_presence', label: 'PRO tickets of an earlier presence' },
+  { key: 'pro_ticket_stale_sequence', label: 'PRO tickets older than the last one used' },
+  { key: 'pro_ticket_replayed', label: 'PRO tickets used twice' },
+  { key: 'pro_ticket_state_unavailable', label: 'PRO rejections without ticket state' },
+  { key: 'pro_realtime_authority_denied', label: 'PRO permission checks refused' },
+  { key: 'pro_realtime_authority_failed', label: 'PRO permission checks failed' },
+  { key: 'pro_realtime_authority_invalid_response', label: 'PRO permission checks unreadable' },
+  { key: 'pro_realtime_authority_timeout', label: 'PRO permission checks timed out' },
+  { key: 'pro_realtime_authority_unavailable', label: 'PRO permission checks not possible' },
+  { key: 'pro_realtime_oversized', label: 'Oversized PRO realtime messages' },
+  { key: 'pro_realtime_rate_limited', label: 'Rate-limited PRO realtime messages' },
+  { key: 'pro_realtime_maintenance_closed', label: 'PRO connections closed for maintenance' },
+  {
+    key: 'pro_realtime_maintenance_closed_stale',
+    label: 'PRO connections closed on a stale maintenance state',
+  },
+  {
+    key: 'pro_realtime_maintenance_closed_unavailable',
+    label: 'PRO connections closed without a maintenance state',
+  },
 ];
 // App build floor (forced update; resource record RO-50). The client read is
 // edge-cached under this synthetic key; the setters and the cron report write
@@ -686,6 +723,7 @@ const APP_BUILD_FLOOR_OPS_POLICY: GitHubActionsOidcPolicy = Object.freeze({
 
 let soroBackgroundRefreshPromise: Promise<void> | null = null;
 let soroBackgroundRefreshStartedAt = 0;
+const soroRememberedBackups = new WeakMap<AppKvNamespace, SoroFeedData & { readAt: number }>();
 let soroLastLiveAnswer: { at: number; articles: Pick<SoroArticle, 'slug' | 'image'>[] } | null =
   null;
 
@@ -877,7 +915,8 @@ async function preflightRegisteredProBotRoom(env: AppEnv, roomCode: string) {
     if (row?.status !== 'registered') return 'BOT_ROOM_ONLY';
     const roomGeneration = Number(row.room_generation);
     return isProRoomGeneration(roomGeneration) ? { roomGeneration } : 'BOT_UNAVAILABLE';
-  } catch {
+  } catch (error) {
+    warnOncePerMinute('[BOT] Room registry read failed', { errorClass: logErrorClass(error) });
     return 'BOT_UNAVAILABLE';
   }
 }
@@ -1231,6 +1270,10 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
         }
       }
     } catch (error) {
+      console.warn('[AccountAuth] PRO assertion unavailable', {
+        accountRequired,
+        errorClass: logErrorClass(error),
+      });
       if (isProRoomGeneration(recordedRoomGeneration)) {
         await repairUnforwardedAccountProRoomLink(env, roomCode, recordedRoomGeneration);
       }
@@ -1242,7 +1285,6 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
       }
       // PIN sessions keep optional account linking. An identity-store outage
       // must not turn an otherwise valid PIN into a playback outage.
-      console.warn('[AccountAuth] PRO assertion unavailable', error);
     }
     if (accountRequired && !accountAssertionContext) {
       return json({ error: 'PRO_ROOM_ACCOUNT_ASSERTION_UNAVAILABLE' }, 503);
@@ -1665,13 +1707,14 @@ async function checkPaidRateLimitPair(
   limit: number,
   windowSec: number,
   secondary: { identity: string; limit: number; cost?: number } | null,
+  identity = getClientIp(request),
 ) {
   // Local/unit runtimes intentionally omit the production binding. Preserve
   // the same primary-before-secondary semantics there with the Cache helper;
   // production always uses one strongly ordered Durable Object request.
   if (!env?.MUSIXQUARE_SERVICE_CONTROL) {
     if (getAppDefaultCache()) return { status: 'unavailable' };
-    const primaryAllowed = await checkRateLimit(request, endpoint, limit, windowSec);
+    const primaryAllowed = await checkRateLimit(request, endpoint, limit, windowSec, identity);
     if (!primaryAllowed) {
       return { status: 'ok', allowed: false, deniedBy: 'primary', retryAfterSeconds: 0 };
     }
@@ -1693,7 +1736,6 @@ async function checkPaidRateLimitPair(
     };
   }
 
-  const identity = getClientIp(request);
   const secret = getCapabilitySecret(env);
   const digest = secret
     ? await hmacSha256(secret, `paid-rate:${identity}`)
@@ -1717,6 +1759,8 @@ function rateLimitResponse(headers: HeadersInit = {}, retryAfterSeconds: number 
 }
 
 function rateLimitUnavailableResponse(headers: HeadersInit = {}) {
+  // Every paid route stops here together while the limiter does not answer.
+  warnOncePerMinute('[Rate limit] limiter unavailable');
   return json({ error: 'RATE_LIMIT_UNAVAILABLE' }, 503, headers);
 }
 
@@ -2010,6 +2054,22 @@ async function consumeCapabilityPowPressure(
       difficulty: baselineDifficulty,
     };
   }
+}
+
+/**
+ * The admission counter and pressure binding for one scope set. What a device
+ * needs to enter a room gets the room-sized allowance. A device on the Standard
+ * signaling fallback also mints the ordinary room bundle, so its two mints
+ * count on separate keys and neither halves the other's allowance.
+ */
+function capabilityAdmission(scopes: readonly string[]) {
+  if (scopes.includes('realtime') || scopes.includes('turn')) {
+    return { keySuffix: '-room', limit: ROOM_BURST_CAPABILITY_LIMIT, roomBurst: true };
+  }
+  if (scopes.includes('standard-signaling')) {
+    return { keySuffix: '-signaling', limit: ROOM_BURST_CAPABILITY_LIMIT, roomBurst: true };
+  }
+  return { keySuffix: '', limit: GENERAL_CAPABILITY_LIMIT, roomBurst: false };
 }
 
 async function createCapabilityPowChallenge(
@@ -2369,8 +2429,13 @@ function getAdminSessionSecret(env: AppEnv) {
   return String(env.MXQR_ADMIN_SESSION_SECRET || env.ADMIN_SESSION_SECRET || '');
 }
 
+// Password guesses count per address block: a client can move freely inside
+// its IPv6 /64, and each new address would start another ten attempts.
 async function adminLoginRateIdentity(request: Request, env: AppEnv) {
-  return hmacSha256(getAdminSessionSecret(env), `admin-login-rate:${getClientIp(request)}`);
+  return hmacSha256(
+    getAdminSessionSecret(env),
+    `admin-login-rate:${clientAddressPrefix(getClientIp(request))}`,
+  );
 }
 
 function validAdminPassword(password: string) {
@@ -2616,23 +2681,6 @@ function observeAdminRegistryDb(db: D1Database, observation: AdminRegistryObserv
   };
 }
 
-type AdminRegistryErrorClass =
-  'cross_request' | 'd1_network' | 'd1_overloaded' | 'd1_other' | 'other';
-
-// Logs carry only this fixed class, never the message: D1 and SQLite text can
-// echo SQL, table names or bound values.
-function adminRegistryErrorClass(error: unknown): AdminRegistryErrorClass {
-  const rawMessage = isJsonObject(error) ? error.message : error;
-  const message = typeof rawMessage === 'string' ? rawMessage : '';
-  // workerd's rejection of a promise awaited in another request after the
-  // request that created it ended (handle_cross_request_promise_resolution).
-  if (message.includes('can never settle')) return 'cross_request';
-  if (message.includes('Network connection lost')) return 'd1_network';
-  if (message.includes('overloaded')) return 'd1_overloaded';
-  if (message.startsWith('D1_ERROR')) return 'd1_other';
-  return 'other';
-}
-
 function getProRoomAdminNamespace(env: AppEnv) {
   const namespace = env.PRO_ROOM_ADMIN_ROOMS;
   return namespace &&
@@ -2659,7 +2707,7 @@ async function ensureAdminProRoomRegistry(db: D1Database) {
       }
       console.warn('[PRO registry] shared schema check rejected', {
         event: 'admin_pro_room_registry_shared_check_rejected',
-        errorClass: adminRegistryErrorClass(error) === 'cross_request' ? 'cross_request' : 'other',
+        errorClass: d1ErrorClass(error) === 'cross_request' ? 'cross_request' : 'other',
       });
     }
   }
@@ -2669,7 +2717,10 @@ async function ensureAdminProRoomRegistry(db: D1Database) {
     statementCount: 0,
     statementKinds: { read: 0, write: 0, ddl: 0, other: 0 },
   };
-  const observeCompletion = (outcome: 'ready' | 'error', errorClass?: AdminRegistryErrorClass) => {
+  const observeCompletion = (
+    outcome: 'ready' | 'error',
+    errorClass?: ReturnType<typeof d1ErrorClass>,
+  ) => {
     console.info('[PRO registry] schema ensure', {
       event: 'admin_pro_room_registry_schema_ensure',
       outcome,
@@ -3373,7 +3424,7 @@ async function ensureAdminProRoomRegistry(db: D1Database) {
       return value;
     },
     (error) => {
-      observeCompletion('error', adminRegistryErrorClass(error));
+      observeCompletion('error', d1ErrorClass(error));
       throw error;
     },
   );
@@ -3407,6 +3458,7 @@ interface AdminProRoomRecord {
 type AdminProRoomWithOwnerState = AdminProRoomRecord & {
   ownerAccountLinked?: boolean | null;
   ownerTransferPrepared?: boolean | null;
+  ownerHasAnotherRoom?: boolean;
 };
 
 function normalizeAdminProRoomRow(row: Record<string, unknown> | null): AdminProRoomRecord | null {
@@ -3570,6 +3622,9 @@ async function attachCanonicalAdminProRoomOwnerState(env: AppEnv, rooms: AdminPr
   const activeIndexes = enriched
     .map((room, index) => (needsOwnerState(room) ? index : -1))
     .filter((index) => index >= 0);
+  const ownerAccountIds = new Map<number, string>();
+  // The rooms that the legacy owner detach accepts as the one to keep.
+  const retainableIndexes = new Map<string, number[]>();
 
   for (
     let offset = 0;
@@ -3602,6 +3657,16 @@ async function attachCanonicalAdminProRoomOwnerState(env: AppEnv, rooms: AdminPr
           typeof payload.ownerAccountId === 'string' &&
           ACCOUNT_ID_RE.test(payload.ownerAccountId)
         ) {
+          ownerAccountIds.set(index, payload.ownerAccountId);
+          if (
+            room.status === 'registered' &&
+            legacyOwnerDetachRetainedOwnerMatches(payload, room, payload.ownerAccountId)
+          ) {
+            retainableIndexes.set(payload.ownerAccountId, [
+              ...(retainableIndexes.get(payload.ownerAccountId) ?? []),
+              index,
+            ]);
+          }
           const backfilled = await upsertProRoomOwnerEntitlement(env, {
             accountId: payload.ownerAccountId,
             roomCode: room.roomCode,
@@ -3653,6 +3718,16 @@ async function attachCanonicalAdminProRoomOwnerState(env: AppEnv, rooms: AdminPr
         }
       }),
     );
+  }
+  for (const [index, ownerAccountId] of ownerAccountIds) {
+    const room = enriched[index];
+    if (!room) continue;
+    enriched[index] = {
+      ...room,
+      ownerHasAnotherRoom: (retainableIndexes.get(ownerAccountId) ?? []).some(
+        (other) => other !== index,
+      ),
+    };
   }
   return enriched;
 }
@@ -4631,6 +4706,7 @@ async function callProRoomAdminObject(
   pathname: string,
   method: string = 'POST',
   body: JsonObject | undefined = undefined,
+  maxResponseBytes: number = PRO_ROOM_SERVICE_CONTROL_RESPONSE_MAX_BYTES,
 ): Promise<{ response: Response | null; payload: unknown }> {
   const namespace = getProRoomAdminNamespace(env);
   if (!namespace || !isProRoomGeneration(roomGeneration)) {
@@ -4651,7 +4727,7 @@ async function callProRoomAdminObject(
         },
         ...(wireBody === undefined ? {} : { body: JSON.stringify(wireBody) }),
       }),
-      PRO_ROOM_SERVICE_CONTROL_RESPONSE_MAX_BYTES,
+      maxResponseBytes,
     );
   } catch {
     return { response: null, payload: null };
@@ -4972,6 +5048,15 @@ function isProRoomAuthorityPurgePayload(
   return true;
 }
 
+/** Every stop of the purge below reads the same to its caller; the log says which one. */
+function accountAuthorityPurgeStopped(
+  step: string,
+  cause: { status?: number | null; errorClass?: string } = {},
+): false {
+  warnOncePerMinute('[PRO account authority] purge stopped', { step, ...cause });
+  return false;
+}
+
 async function purgeProRoomAccountAuthority(
   {
     accountId,
@@ -4989,7 +5074,7 @@ async function purgeProRoomAccountAuthority(
   // cleanup may finish that removal and transfer the room while this request
   // is awaiting D1; its newer fence must not be overwritten by this old writer.
   const developerDb = getDeveloperApiAdminDb(env);
-  if (!developerDb?.prepare) return false;
+  if (!developerDb?.prepare) return accountAuthorityPurgeStopped('developer_db_missing');
   let expectedFenceDigest: string | null;
   try {
     const existingFence = await developerDb
@@ -5004,11 +5089,13 @@ async function purgeProRoomAccountAuthority(
       (typeof existingFence.fence_digest !== 'string' ||
         !FENCE_DIGEST_RE.test(existingFence.fence_digest))
     ) {
-      return false;
+      return accountAuthorityPurgeStopped('developer_fence_invalid');
     }
     expectedFenceDigest = existingFence ? (existingFence.fence_digest as string) : null;
-  } catch {
-    return false;
+  } catch (error) {
+    return accountAuthorityPurgeStopped('developer_fence_read', {
+      errorClass: logErrorClass(error),
+    });
   }
   // The PRO Durable Object is the only authority that may decide whether this
   // account is still the owner. Purge there first, in the same serialized
@@ -5029,14 +5116,15 @@ async function purgeProRoomAccountAuthority(
     result.response?.ok !== true ||
     !isProRoomAuthorityPurgePayload(payload, roomCode, roomGeneration)
   ) {
-    return false;
+    return accountAuthorityPurgeStopped('room_purge', { status: result.response?.status ?? null });
   }
   if (!payload.ownerAuthorityRemoved) {
     return (
-      payload.removalId === null &&
-      payload.removedOwnerAuthorityEpoch === null &&
-      payload.fencedCoordinatorEpoch === null &&
-      payload.projectionAcked === true
+      (payload.removalId === null &&
+        payload.removedOwnerAuthorityEpoch === null &&
+        payload.fencedCoordinatorEpoch === null &&
+        payload.projectionAcked === true) ||
+      accountAuthorityPurgeStopped('room_purge_result')
     );
   }
   if (
@@ -5050,7 +5138,7 @@ async function purgeProRoomAccountAuthority(
     !Number.isSafeInteger(payload.fencedCoordinatorEpoch) ||
     payload.fencedCoordinatorEpoch < 1
   ) {
-    return false;
+    return accountAuthorityPurgeStopped('room_purge_result');
   }
   // Only an exact owner-removal result may fence signaling. Participant
   // deletion and a stale retry after a completed transfer remain no-ops. If
@@ -5072,23 +5160,23 @@ async function purgeProRoomAccountAuthority(
       env,
     ))
   ) {
-    return false;
+    return accountAuthorityPurgeStopped('signaling_fence');
   }
 
   const adminDb = getAdminDb(env);
-  if (!adminDb?.prepare) return false;
+  if (!adminDb?.prepare) return accountAuthorityPurgeStopped('registry_missing');
   let room;
   try {
     room = await readAdminProRoom(adminDb, roomCode);
-  } catch {
-    return false;
+  } catch (error) {
+    return accountAuthorityPurgeStopped('registry_read', { errorClass: logErrorClass(error) });
   }
   if (
     !room ||
     room.roomGeneration !== roomGeneration ||
     ['decommissioning', 'decommissioned'].includes(room.status)
   ) {
-    return false;
+    return accountAuthorityPurgeStopped('registry_room');
   }
 
   try {
@@ -5116,22 +5204,27 @@ async function purgeProRoomAccountAuthority(
     );
     const ackPayload = acknowledged.payload;
     return (
-      acknowledged.response?.ok === true &&
-      proRoomAdminResponseIdentityMatches(ackPayload, roomCode, roomGeneration) &&
-      ackPayload.ok === true &&
-      ackPayload.status === 'suspended' &&
-      ackPayload.suspensionReason === 'owner_account_deleted' &&
-      ackPayload.ownerAuthorityRemoved === true &&
-      ackPayload.removalId === removalId &&
-      ackPayload.removedOwnerAuthorityEpoch === removedOwnerAuthorityEpoch &&
-      ackPayload.fencedCoordinatorEpoch === fencedCoordinatorEpoch &&
-      ackPayload.projectionAcked === true &&
-      typeof ackPayload.changed === 'boolean'
+      (acknowledged.response?.ok === true &&
+        proRoomAdminResponseIdentityMatches(ackPayload, roomCode, roomGeneration) &&
+        ackPayload.ok === true &&
+        ackPayload.status === 'suspended' &&
+        ackPayload.suspensionReason === 'owner_account_deleted' &&
+        ackPayload.ownerAuthorityRemoved === true &&
+        ackPayload.removalId === removalId &&
+        ackPayload.removedOwnerAuthorityEpoch === removedOwnerAuthorityEpoch &&
+        ackPayload.fencedCoordinatorEpoch === fencedCoordinatorEpoch &&
+        ackPayload.projectionAcked === true &&
+        typeof ackPayload.changed === 'boolean') ||
+      accountAuthorityPurgeStopped('room_purge_ack', {
+        status: acknowledged.response?.status ?? null,
+      })
     );
-  } catch {
+  } catch (error) {
     // Account deletion remains fenced and is retried by the minute cleanup
     // job. The DO is already suspended, so failure cannot restore authority.
-    return false;
+    return accountAuthorityPurgeStopped('developer_fence_write', {
+      errorClass: logErrorClass(error),
+    });
   }
 }
 
@@ -6175,7 +6268,7 @@ async function revokeDeveloperApiKeysForAuthorityChange(
 ) {
   const db = getDeveloperApiAdminDb(env);
   if (!db?.prepare || typeof db.batch !== 'function') {
-    throw new Error('Developer API admin database unavailable');
+    throw new Error('DEVELOPER_API_ADMIN_DB_MISSING');
   }
   const { fenceDigest, reason: suspensionReason } = write;
   const writer = Object.hasOwn(AUTHORITY_FENCE_WRITERS, write.source)
@@ -6186,7 +6279,7 @@ async function revokeDeveloperApiKeysForAuthorityChange(
     !['owner_account_deleted', 'ownership_transfer_pending'].includes(suspensionReason) ||
     !FENCE_DIGEST_RE.test(fenceDigest)
   ) {
-    throw new Error('Invalid Developer API authority fence');
+    throw new Error('INVALID_DEVELOPER_API_AUTHORITY_FENCE');
   }
   const { actorId, auditResult: result } = writer;
   const compareAndSwap = write.expected !== 'any';
@@ -6256,7 +6349,7 @@ async function revokeDeveloperApiKeysForAuthorityChange(
   ];
   const results = await db.batch(statements);
   if (!Array.isArray(results) || results.length !== statements.length) {
-    throw new Error('Developer API authority revocation was not confirmed');
+    throw new Error('DEVELOPER_API_AUTHORITY_REVOCATION_NOT_CONFIRMED');
   }
 
   const fenceStatement = db
@@ -6277,7 +6370,7 @@ async function revokeDeveloperApiKeysForAuthorityChange(
     typeof fence.status !== 'string' ||
     !['active', 'cleared'].includes(fence.status)
   ) {
-    throw new Error('Developer API authority fence was not confirmed');
+    throw new Error('DEVELOPER_API_AUTHORITY_FENCE_NOT_CONFIRMED');
   }
   const remaining = await db
     .prepare(
@@ -6293,7 +6386,7 @@ async function revokeDeveloperApiKeysForAuthorityChange(
     .bind(roomCode, roomGeneration, fenceDigest)
     .all();
   if ((remaining?.results || []).length > 0) {
-    throw new Error('Developer API authority revocation is incomplete');
+    throw new Error('DEVELOPER_API_AUTHORITY_REVOCATION_INCOMPLETE');
   }
   return {
     revokedAtMs,
@@ -6305,7 +6398,7 @@ async function revokeDeveloperApiKeysForAuthorityChange(
 
 async function developerApiAuthorityFenceDigest(env: AppEnv, purpose: string, material: string) {
   const secret = String(env.MXQR_PRO_ROOM_ACCOUNT_ASSERTION_SECRET || '');
-  if (secret.length < 32) throw new Error('PRO account assertion secret unavailable');
+  if (secret.length < 32) throw new Error('PRO_ACCOUNT_ASSERTION_SECRET_MISSING');
   return hmacSha256(secret, `${developerAdminPurpose.fence}\u0000${purpose}\u0000${material}`);
 }
 
@@ -6465,7 +6558,10 @@ function ownerTransferClaimSelector(bytes: Uint8Array | null): OwnerTransferClai
 }
 
 class OwnerTransferIntentAdmissionError extends Error {
-  constructor(readonly code: 'OWNER_TRANSFER_CLAIM_INVALID' | 'RATE_LIMITED') {
+  constructor(
+    readonly code:
+      'OWNER_TRANSFER_CLAIM_INVALID' | 'OWNER_TRANSFER_TARGET_ACCOUNT_MISMATCH' | 'RATE_LIMITED',
+  ) {
     super(code);
   }
 }
@@ -6619,7 +6715,7 @@ async function createOwnerTransferRevocationReceipt(
   revokedAtMs: number,
 ) {
   const secret = String(env.MXQR_PRO_ROOM_ACCOUNT_ASSERTION_SECRET || '');
-  if (secret.length < 32) throw new Error('PRO account assertion secret unavailable');
+  if (secret.length < 32) throw new Error('PRO_ACCOUNT_ASSERTION_SECRET_MISSING');
   return issueProRoomOwnerTransferRevocationReceipt(
     {
       roomCode: prepared.roomCode,
@@ -6907,13 +7003,35 @@ async function recordOwnerTransferIntent(
       ? existing
       : null;
   }
-  if (
-    !selector ||
-    selector.roomCode !== roomCode ||
-    selector.roomGeneration !== roomGeneration ||
-    selector.targetAccountId !== targetAccountId
-  ) {
+  if (!selector || selector.roomCode !== roomCode || selector.roomGeneration !== roomGeneration) {
     throw new OwnerTransferIntentAdmissionError('OWNER_TRANSFER_CLAIM_INVALID');
+  }
+  const isIssuedTo = async (accountId: string) =>
+    Boolean(
+      await db
+        .prepare(
+          `SELECT 1 AS issued FROM ${ADMIN_PRO_ROOM_OWNER_TRANSFER_ISSUANCE_TABLE}
+        WHERE room_code = ?1 AND room_generation = ?2 AND claim_generation = ?3
+          AND target_account_id = ?4 AND state = 'issued' AND expires_at = ?5 AND expires_at > ?6`,
+        )
+        .bind(
+          roomCode,
+          roomGeneration,
+          selector.claimGeneration,
+          accountId,
+          selector.expiresAtMs,
+          nowMs,
+        )
+        .first(),
+    );
+  if (selector.targetAccountId !== targetAccountId) {
+    // Only a selector that names an open issuance exactly, target account
+    // included, learns that another account is meant. A guess stays invalid.
+    throw new OwnerTransferIntentAdmissionError(
+      (await isIssuedTo(selector.targetAccountId))
+        ? 'OWNER_TRANSFER_TARGET_ACCOUNT_MISMATCH'
+        : 'OWNER_TRANSFER_CLAIM_INVALID',
+    );
   }
   // Allocate before PREPARE so a lost response remains recoverable. A single
   // SQLite statement enforces the issuance-bound durable allocation ceiling;
@@ -6951,23 +7069,8 @@ async function recordOwnerTransferIntent(
     .bind(roomCode, roomGeneration, requestId, targetAccountId)
     .first();
   if (Number(admission?.claim_generation) !== selector.claimGeneration || !admission) {
-    const issued = await db
-      .prepare(
-        `SELECT 1 AS issued FROM ${ADMIN_PRO_ROOM_OWNER_TRANSFER_ISSUANCE_TABLE}
-        WHERE room_code = ?1 AND room_generation = ?2 AND claim_generation = ?3
-          AND target_account_id = ?4 AND state = 'issued' AND expires_at = ?5 AND expires_at > ?6`,
-      )
-      .bind(
-        roomCode,
-        roomGeneration,
-        selector.claimGeneration,
-        targetAccountId,
-        selector.expiresAtMs,
-        nowMs,
-      )
-      .first();
     throw new OwnerTransferIntentAdmissionError(
-      issued ? 'RATE_LIMITED' : 'OWNER_TRANSFER_CLAIM_INVALID',
+      (await isIssuedTo(targetAccountId)) ? 'RATE_LIMITED' : 'OWNER_TRANSFER_CLAIM_INVALID',
     );
   }
   const expiresAtMs = nowMs + ADMIN_PRO_ROOM_OWNER_TRANSFER_INTENT_TTL_MS;
@@ -7716,6 +7819,15 @@ function ownerTransferReconciliationMatchesIntent(
   );
 }
 
+/**
+ * The room keeps the record of its last transfer until the next PREPARE. One
+ * from before this intent says nothing about it: its own PREPARE may be on the
+ * way, and ending the intent now would leave that transfer without an executor.
+ */
+function ownerTransferReconciliationPredatesIntent(meta: unknown, intent: OwnerTransferSaga) {
+  return isOwnerTransferReconciliationMeta(meta) && meta.preparedAtMs < intent.intentAtMs;
+}
+
 async function adoptOwnerTransferIntent(
   env: AppEnv,
   db: D1Database,
@@ -8138,10 +8250,6 @@ async function reconcileOneOwnerTransferSaga(
   saga: OwnerTransferSaga,
   nowMs: number = Date.now(),
 ) {
-  const abortPendingEntitlement = () =>
-    abortProRoomOwnershipTransferEntitlement(env, ownerTransferEntitlementInput(saga, nowMs)).catch(
-      () => false,
-    );
   const status = await callProRoomAdminObject(
     env,
     saga.roomCode,
@@ -8159,6 +8267,12 @@ async function reconcileOneOwnerTransferSaga(
     return reconcileDecommissionedOwnerTransferSaga(env, db, saga, status.payload, nowMs);
   }
   if (status.payload?.provisioned !== true) return false;
+  // Before PREPARE the previous owner still has the room; after it nobody has.
+  const roomHasNoOwner = status.payload.ownerAccountLinked === false;
+  const abortPendingEntitlement = () =>
+    abortProRoomOwnershipTransferEntitlement(env, ownerTransferEntitlementInput(saga, nowMs), {
+      roomHasNoOwner,
+    }).catch(() => false);
   let meta = status.payload.ownerTransferReconciliation;
   if (saga.state === 'intent') {
     if (ownerTransferReconciliationMatchesIntent(meta, saga)) {
@@ -8169,7 +8283,11 @@ async function reconcileOneOwnerTransferSaga(
       } catch {
         return false;
       }
-    } else if (meta && typeof meta === 'object') {
+    } else if (
+      meta &&
+      typeof meta === 'object' &&
+      !ownerTransferReconciliationPredatesIntent(meta, saga)
+    ) {
       if (!(await abortPendingEntitlement())) return false;
       return advanceOwnerTransferSagaState(db, saga, 'superseded', nowMs);
     } else if (saga.expiresAtMs <= nowMs) {
@@ -8219,6 +8337,13 @@ async function reconcileOneOwnerTransferSaga(
     }
     return false;
   }
+  // Expiry comes before the reservation: a target that deleted the account
+  // cannot hold one any more, and the room must still be released.
+  if (meta.phase === 'pending' && saga.expiresAtMs <= nowMs) {
+    await markOwnerTransferIssuanceState(db, saga, 'expired', nowMs);
+    if (!(await abortPendingEntitlement())) return false;
+    return advanceOwnerTransferSagaState(db, saga, 'expired', nowMs);
+  }
   if (
     !(await reserveProRoomOwnershipTransferEntitlement(
       env,
@@ -8228,11 +8353,6 @@ async function reconcileOneOwnerTransferSaga(
     return false;
   }
   if (meta.phase === 'pending') {
-    if (saga.expiresAtMs <= nowMs) {
-      await markOwnerTransferIssuanceState(db, saga, 'expired', nowMs);
-      if (!(await abortPendingEntitlement())) return false;
-      return advanceOwnerTransferSagaState(db, saga, 'expired', nowMs);
-    }
     if (!(await commitAdoptedOwnerTransferSaga(env, saga, nowMs))) return false;
     if (!(await advanceOwnerTransferSagaState(db, saga, 'committed', nowMs))) return false;
     const refreshed = await callProRoomAdminObject(
@@ -8506,10 +8626,13 @@ async function handleProRoomOwnershipTransferSaga({
     });
   } catch (error) {
     if (error instanceof OwnerTransferIntentAdmissionError) {
-      const auditError = await failAudit(
-        error.code === 'RATE_LIMITED' ? 'intent_capacity' : 'denied_invalid',
-      );
-      return auditError || json({ error: error.code }, error.code === 'RATE_LIMITED' ? 429 : 401);
+      const [auditResult, status] = {
+        RATE_LIMITED: ['intent_capacity', 429] as const,
+        OWNER_TRANSFER_TARGET_ACCOUNT_MISMATCH: ['denied_target_mismatch', 409] as const,
+        OWNER_TRANSFER_CLAIM_INVALID: ['denied_invalid', 401] as const,
+      }[error.code];
+      const auditError = await failAudit(auditResult);
+      return auditError || json({ error: error.code }, status);
     }
     const auditError = await failAudit('intent_unavailable');
     return auditError || json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
@@ -8659,9 +8782,11 @@ async function handleProRoomOwnershipTransferSaga({
     return json({ error: 'ACCOUNT_STORE_UNAVAILABLE' }, 503);
   }
   if (!currentTarget) {
+    // PREPARE already took the room from its previous owner.
     await abortProRoomOwnershipTransferEntitlement(
       env,
       ownerTransferEntitlementInput(transferSaga),
+      { roomHasNoOwner: true },
     ).catch(() => false);
     try {
       await auditSystemOwnerTransfer(
@@ -8715,7 +8840,8 @@ async function handleProRoomOwnershipTransferSaga({
   // The commit's snapshot is this link's answer. Like every PRO snapshot, it
   // carries `passwordRequired` (false since the 2026-10-23 owner decision) and
   // `playlistSlots` without any opt-in header, so the new owner's settings
-  // show the real state.
+  // show the real state. It holds the whole playlist, so this one answer gets
+  // the size limit of the public PRO routes.
   const committed = await callProRoomAdminObject(
     env,
     roomCode,
@@ -8729,6 +8855,7 @@ async function handleProRoomOwnershipTransferSaga({
       requestId,
       revocationReceipt,
     },
+    PRO_ROOM_SERVICE_RESPONSE_MAX_BYTES,
   );
   if (!committed.response?.ok) {
     try {
@@ -8818,25 +8945,28 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
   }
 
   const nowMs = Date.now();
-  try {
-    await cleanupExpiredAdminDeveloperApiKeys(developerDb, roomCode, room.roomGeneration, nowMs);
-  } catch {
-    return json({ error: 'DEVELOPER_API_ADMIN_UNAVAILABLE' }, 503);
+  // HEAD is a non-mutating availability probe, as for the room list.
+  if (request.method !== 'HEAD') {
+    try {
+      await cleanupExpiredAdminDeveloperApiKeys(developerDb, roomCode, room.roomGeneration, nowMs);
+    } catch {
+      return json({ error: 'DEVELOPER_API_ADMIN_UNAVAILABLE' }, 503);
+    }
   }
 
   if (!keyId && (request.method === 'GET' || request.method === 'HEAD')) {
     try {
-      if (request.method === 'HEAD') {
-        return withSecurityHeaders(new Response(null, { status: 200 }), {
-          'Cache-Control': 'no-store, max-age=0',
-        });
-      }
       const keys = await listAdminDeveloperApiKeys(
         developerDb,
         roomCode,
         room.roomGeneration,
         nowMs,
       );
+      if (request.method === 'HEAD') {
+        return withSecurityHeaders(new Response(null, { status: 200 }), {
+          'Cache-Control': 'no-store, max-age=0',
+        });
+      }
       return json(adminDeveloperApiKeyListPayload(roomCode, room.roomGeneration, keys));
     } catch {
       return json({ error: 'DEVELOPER_API_ADMIN_UNAVAILABLE' }, 503);
@@ -8852,7 +8982,7 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
     const issue = parseAdminDeveloperApiKeyIssueBody(parsedBody.value, roomCode);
     if (!issue) return json({ error: 'INVALID_REQUEST' }, 400);
     if (issue.roomGeneration !== room.roomGeneration) {
-      return json({ error: 'PRO_ROOM_GENERATION_CONFLICT' }, 409);
+      return json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409);
     }
 
     const { keyId: newKeyId, secret } = await deriveAdminDeveloperApiKeyMaterial(
@@ -9167,7 +9297,7 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
     return json({ error: 'INVALID_REQUEST' }, 400);
   }
   if (parsedDeleteBody.value.roomGeneration !== room.roomGeneration) {
-    return json({ error: 'PRO_ROOM_GENERATION_CONFLICT' }, 409);
+    return json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409);
   }
 
   let existing;
@@ -9272,7 +9402,10 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
     try {
       if (request.method === 'GET') {
         await reconcileOwnerTransferSagas(env, db).catch((error) => {
-          console.warn('[PRO owner transfer] admin-list reconciliation failed', error);
+          console.warn(
+            '[PRO owner transfer] admin-list reconciliation failed',
+            logErrorClass(error),
+          );
         });
       }
       let rooms = await listAdminProRooms(db);
@@ -9442,7 +9575,10 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
         roomGeneration,
       );
       if (auditError) return auditError;
-      return json({ room }, registered.created ? 201 : 200);
+      // The status of the row tells a new or recovered room apart. D1 also
+      // counts the rows its triggers write, so `created` can miss a new one.
+      const alreadyRegistered = previousStatus !== 'provisioning';
+      return json({ room, alreadyRegistered }, registered.created ? 201 : 200);
     } catch {
       return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
     }
@@ -9526,7 +9662,7 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
       room.roomGeneration,
     );
     if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_NOT_FOUND' }, 404);
+    return json({ error: 'PRO_ROOM_SUSPENDED' }, 409);
   }
   if (await hasReservedProGrantAllocation(env, activationClaimRoomCode, room.roomGeneration)) {
     return json({ error: 'PRO_GRANT_ALLOCATION_RESERVED' }, 409);
@@ -10252,7 +10388,7 @@ async function handleAdminProRoomLegacyOwnerDetach(
     !isProRoomAdminStatusPayload(target, roomCode, room.roomGeneration) ||
     target.provisioned !== true
   ) {
-    return json({ error: 'PRO_ROOM_ADMIN_UNAVAILABLE' }, 503);
+    return json({ error: 'PRO_ROOM_ADMIN_UNAVAILABLE' }, 502);
   }
 
   const targetRemoval = normalizeOwnerAuthorityRemoval(target.ownerAuthorityRemoval);
@@ -10353,7 +10489,7 @@ async function handleAdminProRoomLegacyOwnerDetach(
         previousOwnerAccountId,
       );
       if (previousIntentState === 'unavailable') {
-        return json({ error: 'PRO_ROOM_ADMIN_UNAVAILABLE' }, 503);
+        return json({ error: 'PRO_ROOM_ADMIN_UNAVAILABLE' }, 502);
       }
       if (previousIntentState !== 'stale') {
         return json({ error: 'PRO_ROOM_LEGACY_OWNER_DETACH_INTENT_MISMATCH' }, 409);
@@ -11060,14 +11196,14 @@ async function handleAdminProRoomDelete(request: Request, env: AppEnv, pathname:
     { roomCode, roomGeneration: room.roomGeneration, requestId: body.requestId },
   );
   const payload = decommissioned.payload;
+  if (!decommissioned.response?.ok) return proRoomObjectError(decommissioned);
   if (
-    !decommissioned.response?.ok ||
     !proRoomAdminResponseIdentityMatches(payload, roomCode, room.roomGeneration) ||
     payload.ok !== true ||
     typeof payload.status !== 'string' ||
     !['decommissioning', 'decommissioned'].includes(payload.status)
   ) {
-    return proRoomObjectError(decommissioned);
+    return json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502);
   }
 
   try {
@@ -11220,10 +11356,7 @@ async function cleanupExpiredAdminMetrics(env: AppEnv, nowMs: number = Date.now(
   } catch (error) {
     // Retention is maintenance, not a prerequisite for serving the dashboard
     // or refreshing Soro. Keep the scheduled task best-effort and observable.
-    console.warn(
-      '[AdminMetrics] retention cleanup failed:',
-      error instanceof Error ? error.message : error,
-    );
+    console.warn('[AdminMetrics] retention cleanup failed:', logErrorClass(error));
     return 'failed';
   }
 }
@@ -11317,7 +11450,8 @@ async function readAdminLifetimeMetrics(
     });
   }
   return {
-    startedAt: points[0]?.start || null,
+    // Without any counted day the only point is today, not a first event.
+    startedAt: (days.length > 0 && points[0]?.start) || null,
     totals: {
       roomsOpened: totals.room_opened,
       guestJoins: totals.guest_joined,
@@ -11408,10 +11542,7 @@ async function cleanupExpiredProRoomAdminAudit(env: AppEnv, nowMs: number = Date
       .run();
     return 'cleaned';
   } catch (error) {
-    console.warn(
-      '[PRO Admin Audit] retention cleanup failed:',
-      error instanceof Error ? error.message : error,
-    );
+    console.warn('[PRO Admin Audit] retention cleanup failed:', logErrorClass(error));
     return 'failed';
   }
 }
@@ -11816,11 +11947,15 @@ async function handleAdminServiceStatus(
     return json({ error: 'INVALID_REQUEST' }, 400);
   }
 
-  const result = await updateServiceMaintenance(env, {
+  const update = updateServiceMaintenance(env, {
     enabled: body.enabled,
     expectedRevision: body.expectedRevision,
     requestId: body.requestId,
   });
+  // Closing the admin page cancels its request. The change still has to finish
+  // and settle this isolate's view of the maintenance state.
+  context?.waitUntil(update);
+  const result = await update;
   if (result.status === 'unavailable') {
     return json({ error: 'SERVICE_CONTROL_UNAVAILABLE' }, 503);
   }
@@ -11828,6 +11963,7 @@ async function handleAdminServiceStatus(
     return json(
       {
         error: 'SERVICE_STATUS_CONFLICT',
+        generatedAt: new Date().toISOString(),
         serviceStatus: serviceStatusAdminPayload(result.state),
       },
       409,
@@ -12020,15 +12156,19 @@ async function readCanonicalAdminAnnouncementState(
 }
 
 /**
- * When the text now shown was posted. Every save is a new record with a new
- * updatedAt, so a changed expiry alone must not look like a new posting: the
- * history (newest first) is followed back while the same text stayed up.
+ * When the text now shown was posted. Every save has a new updatedAt, so a
+ * changed expiry alone must not look like a new posting: the history (newest
+ * first) is followed back while the same text stayed up.
  */
 function announcementPostedAt(announcement: AnnouncementRecord, history: unknown): string {
   let posted = announcement;
   for (const value of Array.isArray(history) ? history : []) {
     const entry = normalizeAnnouncementRecord(value);
-    if (entry.id === posted.id) continue;
+    // A live notice saved again with the same text keeps its id.
+    if (entry.id === posted.id) {
+      posted = entry;
+      continue;
+    }
     if (
       !entry.enabled ||
       entry.message !== announcement.message ||
@@ -12129,7 +12269,7 @@ async function handleAdminAnnouncement(
   if (!current.state) {
     return json({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' }, 503);
   }
-  const updated = await updateAdminAnnouncementControl(env, {
+  const update = updateAdminAnnouncementControl(env, {
     message,
     enabled,
     expiresAt: canonicalExpiresAt,
@@ -12137,6 +12277,9 @@ async function handleAdminAnnouncement(
     requestId: body.requestId,
     baseHistory: current.status === 'legacy' ? legacyAnnouncementBaseHistory(current.state) : [],
   });
+  // As in handleAdminServiceStatus: finish even when the admin page closes.
+  context?.waitUntil(update);
+  const updated = await update;
   const state = normalizeAnnouncementControlState(updated.payload);
   if (updated.status === 'conflict' && state) {
     return json(
@@ -12286,12 +12429,15 @@ async function readPublicStatusNote(env: AppEnv): Promise<StatusNoteRead> {
   if (!state) return { status: 'unavailable' };
   const note = state.announcement;
   if (!isAnnouncementActive(note)) return { status: 'ok', note: null };
+  // A live note saved again with the same text keeps its id, so it was posted
+  // at the oldest save with that id. The history is newest first.
+  const firstSave = state.history.filter((entry) => entry.id === note.id).at(-1);
   return {
     status: 'ok',
     note: {
       id: note.id,
       message: note.message,
-      postedAt: note.updatedAt,
+      postedAt: firstSave?.updatedAt ?? note.updatedAt,
       expiresAt: note.expiresAt,
     },
   };
@@ -12838,6 +12984,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
           </button>
         </div>
         <p class="status" data-login-status></p>
+        <button class="login-logout-retry" type="button" data-logout-retry hidden>Log out again</button>
       </form>
     </section>
 
@@ -12879,8 +13026,8 @@ function renderAdminPage(request: Request, env: AppEnv) {
             <div id="service-status-confirmation" class="service-status-confirmation" aria-labelledby="service-status-confirmation-title" data-service-status-confirmation hidden>
               <p id="service-status-confirmation-title" data-service-status-confirmation-copy></p>
               <div class="service-status-actions">
-                <button type="button" data-service-status-confirm disabled>Confirm</button>
                 <button type="button" data-service-status-cancel>Cancel</button>
+                <button type="button" data-service-status-confirm disabled>Confirm</button>
               </div>
             </div>
             <p role="alert" data-service-status-error hidden></p>
@@ -12915,7 +13062,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
             </label>
             <label class="announcement-field announcement-expires">
               <span>Expires (optional)</span>
-              <input type="text" name="expiresAt" inputmode="numeric" autocomplete="off" placeholder="YYYY-MM-DD HH:MM" data-status-note-expires>
+              <input type="text" name="expiresAt" autocomplete="off" placeholder="YYYY-MM-DD HH:MM" data-status-note-expires>
             </label>
             <div class="announcement-actions">
               <button type="submit" data-status-note-publish>Publish</button>
@@ -12935,7 +13082,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
         </section>
         <section class="panel service-history-panel" aria-labelledby="maintenance-history-title">
           <div class="panel-head">
-            <h2 id="maintenance-history-title">History</h2>
+            <h2 id="maintenance-history-title">Maintenance history</h2>
             <button type="button" data-service-history-refresh>Refresh</button>
           </div>
           <p role="status" data-service-history-status></p>
@@ -12947,7 +13094,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
             <button type="button" data-app-build-floor-refresh>Refresh</button>
           </div>
           <p class="app-build-floor-state" data-app-build-floor-state>Checking the floor</p>
-          <p class="app-build-floor-summary" data-app-build-floor-summary>New room entries from App builds below the enforced floor are refused and asked to update; open sessions continue. The enforced floor never exceeds the App build that is live. The release workflow raises it; here you can only lower it.</p>
+          <p class="app-build-floor-summary" data-app-build-floor-summary>New room entries from App builds below the enforced floor are refused and asked to update; open sessions continue. The enforced floor never exceeds the App build that is live. The release workflow raises it; here you can only lower it, and 0 turns it off.</p>
           <dl class="app-build-floor-facts" data-app-build-floor-facts></dl>
           <form class="app-build-floor-form" data-app-build-floor-form>
             <label class="pro-room-field">
@@ -12983,12 +13130,14 @@ function renderAdminPage(request: Request, env: AppEnv) {
         <section class="panel">
           <div class="panel-head">
             <h2>Seven day trend</h2>
+            <span>Days start at 00:00 UTC (09:00 in Korea)</span>
           </div>
           <div class="trend-list" data-daily-list></div>
         </section>
         <section class="panel">
           <div class="panel-head">
             <h2>Thirty day trend</h2>
+            <span>Days start at 00:00 UTC (09:00 in Korea)</span>
           </div>
           <div class="spectrum-chart" data-monthly-chart></div>
         </section>
@@ -13002,7 +13151,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
           <div class="panel-head lifetime-panel-head">
             <div>
               <h2 id="admin-lifetime-title">Cumulative usage</h2>
-              <p>Measured from the first analytics event on June 18, 2026.</p>
+              <p data-lifetime-since>Measured from the first analytics event.</p>
             </div>
             <div class="lifetime-legend" aria-label="Chart legend">
               <span class="is-rooms">Rooms opened</span>
@@ -13021,7 +13170,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
                 <h2>Register a PRO room</h2>
                 <p>Register an available room number. Reusing a deleted number creates a new, isolated room.</p>
               </div>
-              <span>1 GiB per room</span>
+              <span>1 GB per room</span>
             </div>
             <form class="pro-room-form" data-pro-room-form>
               <label class="pro-room-field pro-room-code-field">
@@ -13077,7 +13226,12 @@ function renderAdminPage(request: Request, env: AppEnv) {
                 <option value="pending">Pending</option><option value="approved">Approved</option>
                 <option value="rejected">Rejected</option><option value="all">All</option>
               </select></label>
-              <label>Language <input data-translation-locale-filter placeholder="All languages" maxlength="16"></label>
+              <label>Language <select data-translation-locale-filter>
+                <option value="">All languages</option>${LANGUAGE_OPTIONS.map(
+                  ({ code, nativeName, englishName }) =>
+                    `<option value="${esc(code)}">${esc(code)} · ${esc(nativeName)}${code === 'en' ? '' : ` · ${esc(englishName)}`}</option>`,
+                ).join('')}
+              </select></label>
               <button type="button" data-translation-filter>Filter</button>
               <button type="button" data-translation-export>Export approved</button>
             </div>
@@ -13113,8 +13267,8 @@ function renderAdminPage(request: Request, env: AppEnv) {
               <textarea name="message" rows="4" maxlength="280" placeholder="Write an announcement" data-announcement-message></textarea>
             </label>
             <label class="announcement-field announcement-expires">
-              <span>Expires</span>
-              <input type="text" name="expiresAt" inputmode="numeric" autocomplete="off" placeholder="YYYY-MM-DD HH:MM" data-announcement-expires>
+              <span>Expires (optional)</span>
+              <input type="text" name="expiresAt" autocomplete="off" placeholder="YYYY-MM-DD HH:MM" data-announcement-expires>
             </label>
             <div class="announcement-actions">
               <button type="submit" data-announcement-save>Save</button>
@@ -13193,6 +13347,8 @@ interface SensitiveRequestTrust {
 interface SensitiveRequestOptions {
   authenticatedRateLimit?: number;
   combinePerCapabilityRateLimit?: boolean;
+  // Count one IPv6 /64 as one address. Only for limits sized for a whole venue.
+  limitByAddressBlock?: boolean;
   perCapabilityLimit?: number;
 }
 
@@ -13205,6 +13361,9 @@ async function guardSensitiveRequest(
   rateLimit: number = 60,
   options: SensitiveRequestOptions = {},
 ) {
+  const clientIp = getClientIp(request);
+  const addressIdentity =
+    options.limitByAddressBlock === true ? clientAddressPrefix(clientIp) : clientIp;
   if (hasInvalidCapabilitySecret(env)) {
     return json({ error: 'CAPABILITY_SECRET_INVALID' }, 503, trust.headers);
   }
@@ -13213,7 +13372,14 @@ async function guardSensitiveRequest(
     if (!allowUnguardedPaidApis(env)) {
       return json({ error: 'CAPABILITY_NOT_CONFIGURED' }, 503, trust.headers);
     }
-    const rate = await checkPaidRateLimit(request, env, rateLimitKey, rateLimit, 60);
+    const rate = await checkPaidRateLimit(
+      request,
+      env,
+      rateLimitKey,
+      rateLimit,
+      60,
+      addressIdentity,
+    );
     if (rate.status !== 'ok') return rateLimitUnavailableResponse(trust.headers);
     if (!rate.allowed) return rateLimitResponse(trust.headers, rate.retryAfterSeconds);
     return null;
@@ -13250,13 +13416,21 @@ async function guardSensitiveRequest(
       authenticatedRateLimit,
       60,
       { identity: tokenIdentity, limit: perCapabilityLimit, cost: 1 },
+      addressIdentity,
     );
     if (rate.status !== 'ok') return rateLimitUnavailableResponse(trust.headers);
     if (!rate.allowed) return rateLimitResponse(trust.headers, rate.retryAfterSeconds);
     return null;
   }
 
-  const rate = await checkPaidRateLimit(request, env, rateLimitKey, authenticatedRateLimit, 60);
+  const rate = await checkPaidRateLimit(
+    request,
+    env,
+    rateLimitKey,
+    authenticatedRateLimit,
+    60,
+    addressIdentity,
+  );
   if (rate.status !== 'ok') return rateLimitUnavailableResponse(trust.headers);
   if (!rate.allowed) return rateLimitResponse(trust.headers, rate.retryAfterSeconds);
 
@@ -13347,10 +13521,8 @@ async function handleCapabilityChallenge(request: Request, env: AppEnv) {
   const body = isJsonObject(parsedBody.value) ? parsedBody.value : null;
   const scopes = parseRequestedScopes(body?.scopes);
   if (scopes.length === 0) return json({ error: 'Invalid scopes' }, 400, headers);
-  const roomBurst = scopes.includes('realtime') || scopes.includes('turn');
-  const challengeRateLimit = roomBurst ? ROOM_BURST_CAPABILITY_LIMIT : 30;
-  const challengeRateKey = roomBurst ? 'capability-challenge-room' : 'capability-challenge';
-  if (!(await checkRateLimit(request, challengeRateKey, challengeRateLimit, 60))) {
+  const { keySuffix, limit, roomBurst } = capabilityAdmission(scopes);
+  if (!(await checkRateLimit(request, `capability-challenge${keySuffix}`, limit, 60))) {
     return rateLimitResponse(headers);
   }
   const baselineDifficulty = parseCapabilityPowDifficulty(env);
@@ -13383,15 +13555,8 @@ async function handleCapabilityToken(request: Request, env: AppEnv) {
   const body = isJsonObject(parsedBody.value) ? parsedBody.value : null;
   const scopes = parseRequestedScopes(body?.scopes);
   if (scopes.length === 0) return json({ error: 'Invalid scopes' }, 400, headers);
-  const roomBurst = scopes.includes('realtime') || scopes.includes('turn');
-  if (
-    !(await checkRateLimit(
-      request,
-      roomBurst ? 'capability-token-room' : 'capability-token',
-      roomBurst ? ROOM_BURST_CAPABILITY_LIMIT : 30,
-      60,
-    ))
-  ) {
+  const { keySuffix, limit, roomBurst } = capabilityAdmission(scopes);
+  if (!(await checkRateLimit(request, `capability-token${keySuffix}`, limit, 60))) {
     return rateLimitResponse(headers);
   }
 
@@ -13549,14 +13714,24 @@ function getClientStatusForUpstreamError(status: number, reason: string) {
     'rateLimitExceeded',
     'userRateLimitExceeded',
   ]);
-  if (quotaReasons.has(reason)) {
-    // Everyone shares the one allowance, and only this line tells the operator
-    // that it is spent.
-    console.warn('[YouTube] Shared Data API allowance refused a request', { reason });
-    return 429;
-  }
+  if (quotaReasons.has(reason)) return 429;
   if (status === 400 || status === 401 || status === 403) return 403;
   return 502;
+}
+
+/**
+ * Everyone shares the one key and its daily allowance, and only this line tells
+ * the operator that YouTube refuses them. A playlist that is private or gone is
+ * the request's own fault and stays out.
+ */
+function reportYoutubeRefusal(operation: 'search' | 'playlist', status: number, payload: unknown) {
+  const reason = googleApiErrorReason(payload);
+  if (status === 404 || reason === 'playlistItemsNotAccessible') return;
+  warnOncePerMinute('[YouTube] Data API refused a request', { operation, status, reason });
+}
+
+function reportYoutubeFailure(operation: 'search' | 'playlist', failure: UpstreamFailure) {
+  warnOncePerMinute('[YouTube] Data API request failed', { operation, ...failure });
 }
 
 async function handleYoutubeSearch(request: Request, env: AppEnv) {
@@ -13568,7 +13743,10 @@ async function handleYoutubeSearch(request: Request, env: AppEnv) {
   if (guard) return guard;
 
   const apiKey = env.YOUTUBE_API_KEY || env.YOUTUBE_DATA_API_KEY || '';
-  if (!apiKey) return json({ error: 'YOUTUBE_SEARCH_UNAVAILABLE' }, 503, headers);
+  if (!apiKey) {
+    reportYoutubeFailure('search', { reason: 'not_configured' });
+    return json({ error: 'YOUTUBE_SEARCH_UNAVAILABLE' }, 503, headers);
+  }
 
   const url = new URL(request.url);
   const query = String(url.searchParams.get('q') || '')
@@ -13614,6 +13792,7 @@ async function handleYoutubeSearch(request: Request, env: AppEnv) {
     );
     if (!response.ok) {
       const upstreamError = normalizeUpstreamError(payload);
+      reportYoutubeRefusal('search', response.status, payload);
       return json(
         {
           error: 'YOUTUBE_SEARCH_FAILED',
@@ -13636,6 +13815,7 @@ async function handleYoutubeSearch(request: Request, env: AppEnv) {
       .catch(() => undefined);
     return json({ query, results }, 200, headers);
   } catch (error) {
+    reportYoutubeFailure('search', upstreamFailure(error));
     return json(
       {
         error: 'YOUTUBE_SEARCH_PROXY_FAILED',
@@ -13663,7 +13843,10 @@ async function handleYoutubePlaylistManifest(request: Request, env: AppEnv) {
   if (guard) return guard;
 
   const apiKey = env.YOUTUBE_API_KEY || env.YOUTUBE_DATA_API_KEY || '';
-  if (!apiKey) return json({ error: 'YOUTUBE_PLAYLIST_RESOLUTION_UNAVAILABLE' }, 503, headers);
+  if (!apiKey) {
+    reportYoutubeFailure('playlist', { reason: 'not_configured' });
+    return json({ error: 'YOUTUBE_PLAYLIST_RESOLUTION_UNAVAILABLE' }, 503, headers);
+  }
 
   const url = new URL(request.url);
   const keys = [...url.searchParams.keys()];
@@ -13712,6 +13895,7 @@ async function handleYoutubePlaylistManifest(request: Request, env: AppEnv) {
       );
       if (!response.ok) {
         const upstreamError = normalizeUpstreamError(payload);
+        reportYoutubeRefusal('playlist', response.status, payload);
         return json(
           {
             error: 'YOUTUBE_PLAYLIST_RESOLUTION_FAILED',
@@ -13776,7 +13960,8 @@ async function handleYoutubePlaylistManifest(request: Request, env: AppEnv) {
       200,
       headers,
     );
-  } catch {
+  } catch (error) {
+    reportYoutubeFailure('playlist', upstreamFailure(error));
     return json({ error: 'YOUTUBE_PLAYLIST_RESOLUTION_PROXY_FAILED' }, 502, headers);
   }
 }
@@ -13850,13 +14035,13 @@ async function getCloudflareIceServers(env: AppEnv) {
     },
     body: JSON.stringify({ ttl: parseTurnTtl(env) }),
   });
-  if (!response.ok) throw new Error(`Cloudflare TURN HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`CLOUDFLARE_TURN_HTTP_${response.status}`);
 
   const iceServers = normalizeIceServers(isJsonObject(payload) ? payload.iceServers : undefined);
   const hasTurn = iceServers.some((server) =>
     normalizeUrls(server.urls).some((url) => /^turns?:/i.test(url)),
   );
-  if (!hasTurn) throw new Error('Cloudflare TURN returned no usable TURN servers');
+  if (!hasTurn) throw new Error('CLOUDFLARE_TURN_SERVERS_MISSING');
   return { provider: 'cloudflare', ttl: parseTurnTtl(env), iceServers };
 }
 
@@ -13872,17 +14057,16 @@ async function handleTurnConfig(request: Request, env: AppEnv) {
     // turning the shared Private Relay egress IP into the per-user authority.
     perCapabilityLimit: 8,
     combinePerCapabilityRateLimit: true,
+    limitByAddressBlock: true,
   });
   if (guard) return guard;
 
   try {
     const cloudflareConfig = await getCloudflareIceServers(env);
     if (cloudflareConfig) return json(cloudflareConfig, 200, headers);
+    warnOncePerMinute('[TURN] Cloudflare config failed', { reason: 'not_configured' });
   } catch (error) {
-    console.warn(
-      '[TURN] Cloudflare config failed:',
-      error instanceof Error ? error.message : error,
-    );
+    warnOncePerMinute('[TURN] Cloudflare config failed', upstreamFailure(error));
   }
   return json({ error: 'TURN_CONFIG_UNAVAILABLE' }, 503, headers);
 }
@@ -14485,12 +14669,14 @@ async function handleRealtime(request: Request, env: AppEnv) {
       perCapabilityLimit: isNewSession
         ? REALTIME_NEW_SESSION_PER_CAPABILITY_LIMIT
         : REALTIME_MUTATION_PER_CAPABILITY_LIMIT,
+      limitByAddressBlock: true,
     },
   );
   if (guard) return guard;
 
   const { appId, appSecret } = getRealtimeEnv(env);
   if (!appId || appSecret.length < HMAC_SECRET_MIN_LENGTH) {
+    warnOncePerMinute('[Realtime] Cloudflare relay failed', { reason: 'not_configured' });
     return json({ error: 'REALTIME_SFU_UNAVAILABLE' }, 503, headers);
   }
 
@@ -14550,6 +14736,12 @@ async function handleRealtime(request: Request, env: AppEnv) {
         bytes: await readResponseBodyLimited(response, UPSTREAM_JSON_RESPONSE_MAX_BYTES, signal),
       }),
     );
+    if (!cfResponse.ok) {
+      warnOncePerMinute('[Realtime] Cloudflare relay refused a request', {
+        action,
+        status: cfResponse.status,
+      });
+    }
     const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes);
     let responseBody: unknown;
     try {
@@ -14570,6 +14762,10 @@ async function handleRealtime(request: Request, env: AppEnv) {
     }
     return json(responseBody, cfResponse.status, headers);
   } catch (error) {
+    warnOncePerMinute('[Realtime] Cloudflare relay failed', {
+      action,
+      reason: logErrorClass(error),
+    });
     return json(
       {
         error: 'CLOUDFLARE_REALTIME_PROXY_FAILED',
@@ -14842,6 +15038,7 @@ export async function fetchAndConsumeWithTimeout<T>(
 ): Promise<T> {
   const controller = new AbortController();
   const timeoutError = new Error('Upstream response timed out');
+  timeoutError.name = 'TimeoutError';
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
   let timedOut = false;
   let activeResponse: Response | null = null;
@@ -14972,13 +15169,31 @@ async function fetchJsonWithTimeout(
   maxBytes: number = UPSTREAM_JSON_RESPONSE_MAX_BYTES,
 ): Promise<{ response: Response; payload: unknown }> {
   return fetchAndConsumeWithTimeout(resource, options, timeoutMs, async (response, signal) => {
-    const bytes = await readResponseBodyLimited(response, maxBytes, signal);
-    if (bytes.byteLength === 0) return { response, payload: {} };
-    const payload: unknown = JSON.parse(
-      new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes),
-    );
-    return { response, payload };
+    try {
+      const bytes = await readResponseBodyLimited(response, maxBytes, signal);
+      if (bytes.byteLength === 0) return { response, payload: {} };
+      const payload: unknown = JSON.parse(
+        new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes),
+      );
+      return { response, payload };
+    } catch (error) {
+      // A gateway in front of a service that is down answers with an HTML page.
+      if (error instanceof Error) Object.assign(error, { upstreamStatus: response.status });
+      throw error;
+    }
   });
+}
+
+type UpstreamFailure = { status?: number; reason: string };
+
+/** The log fields of a failed fetchJsonWithTimeout, with the status of an unreadable answer. */
+function upstreamFailure(error: unknown): UpstreamFailure {
+  const reason = logErrorClass(error);
+  return error instanceof Error &&
+    'upstreamStatus' in error &&
+    typeof error.upstreamStatus === 'number'
+    ? { status: error.upstreamStatus, reason }
+    : { reason };
 }
 
 export async function readResponseBodyLimitedForTests(response: Response, maxBytes: number) {
@@ -15015,7 +15230,8 @@ interface SoroImageMirrorOptions {
 }
 
 interface SoroFeedLoadOptions {
-  mirrorImages?: boolean;
+  /** 'new' leaves out the pictures the stored feed already lists. */
+  mirrorImages?: 'all' | 'new';
 }
 
 type SoroImageFetchResult =
@@ -15292,7 +15508,7 @@ function renderSoroBlogListHtml(articles: SoroArticle[], origin: string, source:
         ? `<time class="soro-blog-card-date" datetime="${esc(isoDate)}">${esc(displayDate)}</time>`
         : '';
       return `<a class="soro-blog-card" href="${esc(href)}">
-        <img class="soro-blog-card-image" src="${esc(image)}" alt="${esc(article.title)}" loading="lazy" decoding="async">
+        <img class="soro-blog-card-image" src="${esc(image)}" alt="" loading="lazy" decoding="async">
         <div class="soro-blog-card-content">
           <h3 class="soro-blog-card-title">${esc(article.title)}</h3>
           <p class="soro-blog-card-excerpt">${esc(soroArticleExcerpt(article))}</p>
@@ -15706,11 +15922,35 @@ function isLikelyValidSoroFeed(xml: unknown, articles: unknown) {
   );
 }
 
-async function readSoroBackup(env: AppEnv) {
-  if (!env.SORO_RSS_BACKUP) return { text: '', articles: [] as SoroArticle[] };
-  const text = (await env.SORO_RSS_BACKUP.get(SORO_RSS_BACKUP_KEY)) || '';
-  const articles = text ? parseSoroRss(text) : [];
-  return { text, articles };
+function rememberSoroBackup(store: AppKvNamespace, { text, articles }: SoroFeedData) {
+  soroRememberedBackups.set(store, {
+    readAt: Date.now(),
+    text,
+    // Callers write image paths into their articles, so they get copies.
+    articles: articles.map((article) => ({ ...article })),
+  });
+}
+
+async function readSoroBackup(env: AppEnv): Promise<SoroFeedData> {
+  const store = env.SORO_RSS_BACKUP;
+  if (!store) return { text: '', articles: [] };
+  const text = (await store.get(SORO_RSS_BACKUP_KEY)) || '';
+  const remembered = soroRememberedBackups.get(store);
+  const articles = remembered?.text === text ? remembered.articles : parseSoroRss(text);
+  rememberSoroBackup(store, { text, articles });
+  return { text, articles: articles.map((article) => ({ ...article })) };
+}
+
+/** The stored feed for a visitor's page, read again at most once a minute. */
+async function readSoroBackupForPublic(env: AppEnv): Promise<SoroFeedData> {
+  const remembered = env.SORO_RSS_BACKUP && soroRememberedBackups.get(env.SORO_RSS_BACKUP);
+  if (!remembered?.text || Date.now() - remembered.readAt >= SORO_BACKUP_REUSE_MS) {
+    return readSoroBackup(env);
+  }
+  return {
+    text: remembered.text,
+    articles: remembered.articles.map((article) => ({ ...article })),
+  };
 }
 
 class SoroVisibilityUnavailableError extends Error {}
@@ -15823,10 +16063,7 @@ async function confirmSmallerSoroFeed(
     );
   } catch (error) {
     // The next answer counts instead; the live answer itself stays usable.
-    console.warn(
-      '[SoroBlog] smaller feed not counted:',
-      error instanceof Error ? error.message : error,
-    );
+    console.warn('[SoroBlog] smaller feed not counted:', logErrorClass(error));
   }
   return false;
 }
@@ -15867,6 +16104,7 @@ async function writeSoroBackup(
     env.SORO_RSS_BACKUP.put(SORO_RSS_BACKUP_META_KEY, JSON.stringify(metadata)),
   ]);
   await write;
+  rememberSoroBackup(env.SORO_RSS_BACKUP, { text, articles });
   return 'written';
 }
 
@@ -15883,18 +16121,18 @@ async function fetchLiveSoroRss(env: AppEnv) {
     async (response, signal) => {
       if (!response.ok) {
         cancelResponseBody(response, 'SORO_RSS_HTTP_ERROR');
-        throw new Error(`Soro RSS HTTP ${response.status}`);
+        throw new Error(`SORO_RSS_HTTP_${response.status}`);
       }
       let bytes: Uint8Array;
       try {
         bytes = await readResponseBodyLimited(response, SORO_RSS_MAX_BYTES, signal);
       } catch (error) {
-        if (error instanceof ResponseBodyTooLargeError) throw new Error('Soro RSS too large');
+        if (error instanceof ResponseBodyTooLargeError) throw new Error('SORO_RSS_TOO_LARGE');
         throw error;
       }
       const text = new TextDecoder().decode(bytes);
       const articles = parseSoroRss(text);
-      if (!isLikelyValidSoroFeed(text, articles)) throw new Error('Soro RSS invalid');
+      if (!isLikelyValidSoroFeed(text, articles)) throw new Error('SORO_RSS_INVALID');
       return { text, articles };
     },
   );
@@ -15947,8 +16185,15 @@ async function loadSoroFeeds(env: AppEnv, options: SoroFeedLoadOptions = {}): Pr
       backup.text,
       backup.articles,
     );
+    const storedImages = new Map(backup.articles.map(({ slug, image }) => [slug, image]));
     const imageStatus = options.mirrorImages
-      ? await mirrorSoroImages(env, live.articles, { fetchMissing: true })
+      ? await mirrorSoroImages(
+          env,
+          options.mirrorImages === 'all'
+            ? live.articles
+            : live.articles.filter(({ slug, image }) => storedImages.get(slug) !== image),
+          { fetchMissing: true },
+        )
       : 'skipped';
     return {
       live,
@@ -15959,13 +16204,11 @@ async function loadSoroFeeds(env: AppEnv, options: SoroFeedLoadOptions = {}): Pr
     };
   } catch (error) {
     noteSoroLiveAnswer(soroLastLiveAnswer?.articles ?? []);
-    console.warn(
-      '[SoroBlog] live RSS unavailable:',
-      error instanceof Error ? error.message : error,
-    );
-    const imageStatus = options.mirrorImages
-      ? await mirrorSoroImages(env, backup.articles, { fetchMissing: false })
-      : 'skipped';
+    console.warn('[SoroBlog] live RSS unavailable:', logErrorClass(error));
+    const imageStatus =
+      options.mirrorImages === 'all'
+        ? await mirrorSoroImages(env, backup.articles, { fetchMissing: false })
+        : 'skipped';
     return {
       live: { text: '', articles: [] as SoroArticle[] },
       backup,
@@ -15989,13 +16232,12 @@ function queueSoroBackgroundRefresh(env: AppEnv, ctx: AppExecutionContext | unde
   if (now - soroBackgroundRefreshStartedAt < SORO_BACKGROUND_REFRESH_MIN_INTERVAL_MS) return;
 
   soroBackgroundRefreshStartedAt = now;
-  const refresh = loadSoroFeeds(env, { mirrorImages: true }).then(
+  // The scheduled refresh checks every picture again, and a missing one is
+  // also mirrored when somebody opens it.
+  const refresh = loadSoroFeeds(env, { mirrorImages: 'new' }).then(
     () => undefined,
     (error: unknown) => {
-      console.warn(
-        '[SoroBlog] background refresh unavailable:',
-        error instanceof Error ? error.message : error,
-      );
+      console.warn('[SoroBlog] background refresh unavailable:', logErrorClass(error));
     },
   );
   const tracked = refresh.finally(() => {
@@ -16008,9 +16250,8 @@ function queueSoroBackgroundRefresh(env: AppEnv, ctx: AppExecutionContext | unde
 async function loadSoroFeedsForPublic(
   env: AppEnv,
   ctx: AppExecutionContext | undefined,
-  options: SoroFeedLoadOptions = {},
 ): Promise<SoroFeeds> {
-  const backup = await readSoroBackup(env);
+  const backup = await readSoroBackupForPublic(env);
   if (backup.articles.length > 0) {
     queueSoroBackgroundRefresh(env, ctx);
     return {
@@ -16021,7 +16262,7 @@ async function loadSoroFeedsForPublic(
     };
   }
 
-  return loadSoroFeeds(env, { mirrorImages: Boolean(options.mirrorImages) });
+  return loadSoroFeeds(env);
 }
 
 function findSoroArticle(feeds: SoroFeeds, slug: string) {
@@ -16062,7 +16303,7 @@ function renderSoroArticleBodyHtml(
         <h1 class="soro-blog-article-title">${esc(article.title)}</h1>
         ${published ? `<time class="soro-blog-article-date" datetime="${esc(published)}">${esc(soroArticleDisplayDate(article.pubDate))}</time>` : ''}
       </header>
-      <img class="soro-blog-article-image" src="${esc(image)}" alt="${esc(article.title)}">
+      <img class="soro-blog-article-image" src="${esc(image)}" alt="">
       <div class="soro-blog-article-content">${safeContent}</div>
     </article>
   </div>`;
@@ -16127,13 +16368,15 @@ function renderSoroArticleInBlogShell(
   const articleHtml = renderSoroArticleBodyHtml(article, image, published, blogUrl, safeContent);
 
   let html = templateHtml
+    // The page starts at the article; the list's own introduction and heading stay out.
+    .replace(/<section class="hero blog-hero\b[\s\S]*?<\/section>\s*/, '')
+    .replace(/<div class="section-head">\s*<h2>Latest articles<\/h2>\s*<\/div>\s*/, '')
     .replace('<div id="soro-blog"></div>', () => `<div id="soro-blog">${articleHtml}</div>`)
     .replace(
       /<body\b([^>]*)>/i,
       (_match: string, attributes: string) =>
         `<body${attributes} data-soro-source="${esc(source)}" data-soro-view="article">`,
-    )
-    .replace('<h2>Latest articles</h2>', '<h2>Article</h2>');
+    );
 
   html = replaceHtmlTag(html, /<title>[\s\S]*?<\/title>/i, `<title>${esc(title)}</title>`);
   html = replaceHtmlTag(
@@ -16311,7 +16554,7 @@ function renderSoroArticleHtml(
       <h1 class="soro-article-title">${esc(article.title)}</h1>
       ${published ? `<time class="soro-article-meta" datetime="${esc(published)}">${esc(soroArticleDisplayDate(article.pubDate))}</time>` : ''}
     </header>
-    <img class="soro-article-image" src="${esc(image)}" alt="${esc(article.title)}">
+    <img class="soro-article-image" src="${esc(image)}" alt="">
     <div class="soro-article-content">${safeContent}</div>
   </article>
 </main>
@@ -16347,6 +16590,11 @@ async function serveSoroArticlePage(
   let feeds = initialFeeds;
   if (hiddenSlugs.has(slug)) return null;
   let { article, source } = findSoroArticle(feeds, slug);
+  if (!article && feeds.source === 'backup') {
+    // The stored copy may have gained the article since this Worker read it.
+    feeds = { ...feeds, backup: await readSoroBackup(env) };
+    ({ article, source } = findSoroArticle(feeds, slug));
+  }
   if (
     !article &&
     feeds.source === 'backup' &&
@@ -16419,6 +16667,41 @@ async function findSoroImageArticleForKey(env: AppEnv, key: string) {
   }
 }
 
+/** The articles a visitor may see, newest first. */
+function listSoroArticlesForPublic(feeds: SoroFeeds, hiddenSlugs: Set<string>) {
+  return sortedSoroArticles(
+    filterVisibleSoroArticles(
+      feeds.source === 'live' ? feeds.live.articles : feeds.backup.articles,
+      hiddenSlugs,
+    ),
+  );
+}
+
+/** The addresses of the articles for search engines, next to the static sitemap. */
+async function serveSoroBlogSitemap(
+  request: Request,
+  env: AppEnv,
+  ctx: AppExecutionContext | undefined,
+) {
+  const [feeds, hiddenSlugs] = await Promise.all([
+    loadSoroFeedsForPublic(env, ctx),
+    readSoroHiddenSlugs(env),
+  ]);
+  const origin = new URL(request.url).origin;
+  const slugs = new Set(listSoroArticlesForPublic(feeds, hiddenSlugs).map(({ slug }) => slug));
+  const entries = [...slugs].map(
+    (slug) => `  <url>\n    <loc>${esc(origin + soroArticlePath(slug))}</loc>\n  </url>\n`,
+  );
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries.join('')}</urlset>
+`;
+  return withSecurityHeaders(new Response(request.method === 'HEAD' ? null : xml), {
+    'Content-Type': 'application/xml; charset=utf-8',
+    ...APP_SHELL_FRESH_CACHE_HEADERS,
+  });
+}
+
 async function serveSoroBlogIndex(
   request: Request,
   env: AppEnv,
@@ -16433,12 +16716,7 @@ async function serveSoroBlogIndex(
     readSoroHiddenSlugs(env),
   ]);
   const source = feeds.source === 'live' ? 'live' : 'backup';
-  const articles = sortedSoroArticles(
-    filterVisibleSoroArticles(
-      source === 'live' ? feeds.live.articles : feeds.backup.articles,
-      hiddenSlugs,
-    ),
-  );
+  const articles = listSoroArticlesForPublic(feeds, hiddenSlugs);
   const imageStatus = await mapSoroListImagePaths(articles);
   const headers: Record<string, string> = {
     'Content-Type': 'text/html; charset=utf-8',
@@ -16863,6 +17141,19 @@ function cacheHeadersForPath(pathname: string, assetPathname = pathname): Record
   return {};
 }
 
+/**
+ * The path's cache headers are the file's. A server still on the other release
+ * answers 404 for a new file while a deploy spreads, and with the file's
+ * one-year lifetime a browser would never ask for it again. `no-cache`, not
+ * `no-store`: the service worker drops its own copy of a URL on `no-store`.
+ */
+function assetCacheHeaders(response: Response, pathname: string, assetPathname: string) {
+  const headers = cacheHeadersForPath(pathname, assetPathname);
+  return response.status >= 400 && headers['Cache-Control']?.startsWith('public')
+    ? { ...headers, 'Cache-Control': 'no-cache' }
+    : headers;
+}
+
 function isLocalHttpHost(hostname: string) {
   const normalized = String(hostname)
     .toLowerCase()
@@ -17074,6 +17365,8 @@ async function serveStatic(request: Request, env: AppEnv, ctx: AppExecutionConte
       return serveSoroBlogIndex(request, env, ctx);
     }
 
+    if (url.pathname === SORO_BLOG_SITEMAP_PATH) return serveSoroBlogSitemap(request, env, ctx);
+
     const soroBlogSlug = isPotentialSoroBlogArticlePath(url.pathname);
     if (soroBlogSlug) {
       const canonicalPath = soroArticlePath(soroBlogSlug);
@@ -17099,9 +17392,10 @@ async function serveStatic(request: Request, env: AppEnv, ctx: AppExecutionConte
     if (assetPathname) {
       if (assetPathname === '/about.html') return serveAboutPage(request, env, ctx);
       const response = await fetchAsset(env, request, assetPathname);
-      return withSecurityHeaders(response, {
-        ...cacheHeadersForPath(url.pathname, assetPathname),
-      });
+      return withSecurityHeaders(
+        response,
+        assetCacheHeaders(response, url.pathname, assetPathname),
+      );
     }
 
     const soroSlug = isPotentialSoroArticlePath(url.pathname);
@@ -17120,9 +17414,10 @@ async function serveStatic(request: Request, env: AppEnv, ctx: AppExecutionConte
   const customNotFound = await customNotFoundResponse(request, env, response);
   if (customNotFound) return withSecurityHeaders(customNotFound, CUSTOM_NOT_FOUND_HEADERS);
 
-  return withSecurityHeaders(response, {
-    ...cacheHeadersForPath(url.pathname, assetPathname || url.pathname),
-  });
+  return withSecurityHeaders(
+    response,
+    assetCacheHeaders(response, url.pathname, assetPathname || url.pathname),
+  );
 }
 
 function accountDeletionDependencies(env: AppEnv) {
@@ -17131,6 +17426,28 @@ function accountDeletionDependencies(env: AppEnv) {
       purgeProRoomAccountAuthority(input, env),
     orphanAccountProGrants: (accountId: string) => orphanAccountProGrants(env, accountId),
   };
+}
+
+/**
+ * Continues the queued account deletions and logs how much is left, as counts
+ * only. A job that fails is retried about ten minutes later, so one stuck
+ * account does not log every minute.
+ */
+async function continueAccountDeletions(env: AppEnv, options: { accountId?: string } = {}) {
+  try {
+    const { purgedEdges, failedEdges, pendingAccounts, overdueAccounts } =
+      await cleanupPendingAccountDeletions(env, accountDeletionDependencies(env), options);
+    if (failedEdges > 0 || pendingAccounts > 0) {
+      console.warn('[Account deletion] jobs remain unfinished', {
+        pendingAccounts,
+        overdueAccounts,
+        failedEdges,
+        purgedEdges,
+      });
+    }
+  } catch (error) {
+    console.warn('[Account deletion] cleanup failed', logErrorClass(error));
+  }
 }
 
 export default {
@@ -17176,7 +17493,7 @@ export default {
     if (serviceStatus.enabled) return;
 
     if (cron === null || cron === '0 */6 * * *') {
-      ctx.waitUntil(loadSoroFeeds(env, { mirrorImages: true }));
+      ctx.waitUntil(loadSoroFeeds(env, { mirrorImages: 'all' }));
       ctx.waitUntil(cleanupExpiredAdminMetrics(env));
       ctx.waitUntil(cleanupExpiredProRoomAdminAudit(env));
       if (env.MUSIXQUARE_AUTH_DB) ctx.waitUntil(cleanupExpiredAccountSessions(env));
@@ -17197,14 +17514,17 @@ export default {
               const rooms = await listAdminProRooms(adminDb);
               await reconcileStaleAdminProRoomActivations(env, adminDb, rooms);
             } catch (error) {
-              console.warn('[PRO registry] activation-state reconciliation failed', error);
+              console.warn(
+                '[PRO registry] activation-state reconciliation failed',
+                logErrorClass(error),
+              );
             }
           })(),
         );
       }
     }
     if (env.MUSIXQUARE_AUTH_DB && (cron === null || cron === '* * * * *')) {
-      ctx.waitUntil(cleanupPendingAccountDeletions(env, accountDeletionDependencies(env)));
+      ctx.waitUntil(continueAccountDeletions(env));
       if (getAdminDb(env)) {
         ctx.waitUntil(
           retireDecommissionedAccountProRoomEdges(env, {
@@ -17224,13 +17544,16 @@ export default {
           try {
             await reconcileOwnerTransferSagas(env, reconciliationDb);
           } catch (error) {
-            console.warn('[PRO owner transfer] scheduled reconciliation failed', error);
+            console.warn(
+              '[PRO owner transfer] scheduled reconciliation failed',
+              logErrorClass(error),
+            );
           }
         })(),
       );
       ctx.waitUntil(
         reconcileProGrantLifecycle(env, proGrantDependencies(env)).catch((error) => {
-          console.warn('[PRO grants] scheduled reconciliation failed', error);
+          console.warn('[PRO grants] scheduled reconciliation failed', logErrorClass(error));
         }),
       );
     }
@@ -17271,6 +17594,8 @@ export default {
               url.pathname.startsWith('/api/') && !isAccountSignInPagePath(url.pathname)
                 ? 'json'
                 : 'html',
+            language: localizedStaticRoute(legacyLocalePathRedirect(url.pathname) ?? url.pathname)
+              ?.language,
           }),
         );
       }
@@ -17329,11 +17654,7 @@ export default {
           ? {
               deferAccountSessionTouch: (task: Promise<unknown>) => ctx.waitUntil(task),
               deferAccountDeletion: (accountId: string) =>
-                ctx.waitUntil(
-                  cleanupPendingAccountDeletions(env, accountDeletionDependencies(env), {
-                    accountId,
-                  }),
-                ),
+                ctx.waitUntil(continueAccountDeletions(env, { accountId })),
             }
           : {}),
       });
@@ -17350,9 +17671,7 @@ export default {
           60,
         ))
       ) {
-        return withSecurityHeaders(
-          json({ error: 'TRANSLATION_RATE_LIMITED' }, 429, { 'Retry-After': '60' }),
-        );
+        return withSecurityHeaders(json({ error: 'RATE_LIMITED' }, 429, { 'Retry-After': '60' }));
       }
       const response = await handleTranslationCommunityRequest(request, env, url);
       return withSecurityHeaders(response || json({ error: 'NOT_FOUND' }, 404));

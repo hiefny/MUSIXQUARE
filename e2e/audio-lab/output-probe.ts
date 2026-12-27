@@ -87,7 +87,7 @@ export interface LabSnapshot {
   readonly suspendHeld: number;
 }
 
-async function instrument(page: Page, uiSounds: boolean): Promise<void> {
+export async function instrument(page: Page, uiSounds: boolean): Promise<void> {
   await injectPeerServer(page);
   await useAnonymousAccountSession(page);
   await page.addInitScript((enableUiSounds) => {
@@ -234,7 +234,7 @@ async function instrument(page: Page, uiSounds: boolean): Promise<void> {
   }, uiSounds);
 }
 
-async function recordBus(page: Page): Promise<void> {
+export async function recordBus(page: Page): Promise<void> {
   await page.evaluate(() => {
     const lab = (window as unknown as LabWindow).__audioLab;
     const bus = (window as unknown as Record<string, unknown>).__MUSIXQUARE_BUS__ as {

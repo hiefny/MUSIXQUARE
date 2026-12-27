@@ -226,6 +226,8 @@ async function refusingServer(): Promise<{ url: string; asked: string[]; close()
 /** The installed command, started through npm's link in the consumer project. */
 interface Installed {
   readonly name: string;
+  /** What the tool tells a person to type. */
+  readonly run: string;
   readonly version: string;
   start(
     args: string,
@@ -273,6 +275,7 @@ async function installPackage(
   const clean = cleanEnvironment(browsers);
   return {
     name,
+    run: `npx ${name}@${version}`,
     version,
     start: (args, { env, stub, ...rest } = {}) => {
       const NODE_OPTIONS = preload(guard, ...(stub ? [stub] : []));
@@ -284,7 +287,7 @@ async function installPackage(
   };
 }
 
-async function checkTexts({ name, version, start }: Installed): Promise<void> {
+async function checkTexts({ run, version, start }: Installed): Promise<void> {
   const shown = await start('--version');
   const line = `MUSIXQUARE ${version} · control API v${CONTROL_API_VERSION}\n`;
   check(shown.code === 0 && shown.stdout === line, '--version is wrong.', shown);
@@ -299,7 +302,7 @@ async function checkTexts({ name, version, start }: Installed): Promise<void> {
     'mcp [--browser] [--allow=room.create,playback.play]',
     '--version',
   ])
-    check(help.stdout.includes(`\n  ${name} ${usage}\n`), `--help lacks "${usage}".`, help);
+    check(help.stdout.includes(`\n  ${run} ${usage}\n`), `--help lacks "${usage}".`, help);
   check(!help.stdout.includes('scripts/mx.mts'), '--help names the checkout.', help);
 
   const bare = await start('');
@@ -312,10 +315,10 @@ async function checkTexts({ name, version, start }: Installed): Promise<void> {
 }
 
 /** Each refused start says one fixed text on standard error and leaves standard output empty. */
-async function checkRefusals({ name, start }: Installed): Promise<void> {
+async function checkRefusals({ run, start }: Installed): Promise<void> {
   const keyless = (target: string) =>
     'Set MXQR_ROOM to a six-digit PRO room code.\n' +
-    `Without a PRO key, run "${name} ${target}" instead.\n`;
+    `Without a PRO key, run "${run} ${target}" instead.\n`;
   for (const [args, said] of [
     ['playback get', keyless('browser')],
     ['mcp', keyless('mcp --browser')],
@@ -482,7 +485,7 @@ async function smoke(root: string, options: SmokeOptions): Promise<void> {
   try {
     await checkNetworkGuard(work);
     const installed = await installPackage(root, work, networkGuard(attempts), options);
-    const { name, version } = installed;
+    const { name, version, run } = installed;
     await checkTexts(installed);
     await checkRefusals(installed);
     await checkPro(installed);
@@ -491,12 +494,12 @@ async function smoke(root: string, options: SmokeOptions): Promise<void> {
     await checkMissingBrowser(
       installed,
       address,
-      `Chromium for this version is not installed. Run "${name} install-browser" once and try again.`,
+      `Chromium for this version is not installed. Run "${run} install-browser" once and try again.`,
     );
     await checkMissingBrowser(
       installed,
       `${address} --headed`,
-      `The Chromium build with a window is not installed. Run "${name} install-browser --headed" once, or add --channel=chrome or --channel=msedge to use an installed browser.`,
+      `The Chromium build with a window is not installed. Run "${run} install-browser --headed" once, or add --channel=chrome or --channel=msedge to use an installed browser.`,
     );
     check(server.asked.length === 0, 'A missing browser must stop before any request.');
     await checkInstaller(installed, server, false);

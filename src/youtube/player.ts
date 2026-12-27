@@ -19,7 +19,9 @@ import { getState, setState } from '../core/state.ts';
 import {
   getPlaylistSubItems,
   getPlaylistSubItemsKey,
+  getPlaylistVideoTitle,
   playlistInfoMessages,
+  showsPlaylistName,
 } from './queue-manifest.ts';
 import { MSG } from '../core/constants.ts';
 import { OrderedCommitLane } from '../core/ordered-commit-lane.ts';
@@ -43,11 +45,17 @@ import {
   setPlaybackTrackMeta,
   updatePlaybackTrackTitle,
 } from '../player/ownership.ts';
+import { keepAutomaticLoad } from '../player/_state.ts';
 import { getAdjacentPlaylistVideoIndex } from '../player/playlist-video-order.ts';
 import { schedulePreload } from '../storage/preload.ts';
 import { broadcast, safeSend, sendToHost } from '../network/peer.ts';
 import { getClockOffset, getHostNow, isClockCalibrated } from '../network/shared-clock.ts';
-import { getRoomContext, hasRoomCapability, verifyPeerCapability } from '../rooms/authority.ts';
+import {
+  getRoomContext,
+  hasRoomCapability,
+  roomCapabilityStatus,
+  verifyPeerCapability,
+} from '../rooms/authority.ts';
 import { showRoomCapabilityRequired } from '../rooms/permission-feedback.ts';
 import {
   broadcastTracksAdded,
@@ -85,6 +93,7 @@ import {
   IMMEDIATE_ACTION_COOLDOWN_MS,
   SCRIPT_LOAD_TIMEOUT_MS,
   YOUTUBE_PRIME_VIDEO_ID,
+  STANDARD_AUTO_REALIGN_DRIFT_THRESHOLD_MS,
   YOUTUBE_FRESH_START_MAX_SEC,
   YOUTUBE_RELEASE_CATCH_UP_TOLERANCE_SEC,
 } from './constants.ts';
@@ -425,7 +434,8 @@ import {
   cancelSubTitleFetch,
 } from './search.ts';
 import type { YouTubePlaylistManifest } from './search.ts';
-import { fetchOEmbedTitle } from './oembed.ts';
+import { fetchOEmbedTitle, getCachedOEmbedMetadata } from './oembed.ts';
+import { shareYouTubePlaylistInfo } from './playlist-info.ts';
 import { getPlaylistAddFailureKey, getPlaylistLookupFailureKey } from './lookup-failure.ts';
 import {
   getAddablePlaylistId,
@@ -435,7 +445,7 @@ import {
 } from './playlist-source.ts';
 import type {
   DataConnection,
-  NextTrackOptions,
+  PreviousTrackOptions,
   PlaylistItem,
   QueueItemId,
   YouTubeZeroStartPlatform,
@@ -1460,6 +1470,58 @@ function scheduleProYouTubeLeadCalibration(input: {
 }
 
 /**
+ * Where the iframe holds this video of the queue in this player state, or null.
+ * PRO media endpoint: `readRunningPosition` there.
+ */
+export function readProYouTubePosition(
+  media: Readonly<
+    Pick<ProPlaybackCommitRequest, 'queueItemId' | 'youtubeVideoId' | 'youtubeSubIndex'>
+  >,
+  state: ProPlaybackCommitRequest['state'],
+): { positionSeconds: number; durationSeconds: number } | null {
+  const player = getYouTubePlayer();
+  if (
+    !player ||
+    getState('room.context').kind !== 'pro' ||
+    getCurrentQueueItemId() !== media.queueItemId ||
+    getState('playback.activity') !== state ||
+    !isPlaybackModeYouTube() ||
+    isYtLoadInProgress() ||
+    (getState('youtube.currentSubIndex') ?? 0) !== (media.youtubeSubIndex ?? 0)
+  ) {
+    return null;
+  }
+  try {
+    if (
+      (player.getVideoData?.()?.video_id || '') !== media.youtubeVideoId ||
+      player.getPlayerState?.() !== (state === 'playing' ? 1 : 2)
+    )
+      return null;
+    return {
+      positionSeconds: readCanonicalYouTubeTime(player),
+      durationSeconds: getYouTubeDuration(player),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether the iframe already runs, or rests, at this checkpoint. A seek and play
+ * would leave it behind the room by the seek's latency, so a video that kept
+ * going is left alone and any other one is prepared for a planned start.
+ */
+function isYouTubeAtCheckpoint(request: Readonly<ProPlaybackCommitRequest>): boolean {
+  if (request.scheduleDelayMs > 0 || request.isCurrent?.() === false) return false;
+  const local = readProYouTubePosition(request, request.state);
+  return (
+    local !== null &&
+    Math.abs(local.positionSeconds - request.positionSeconds) * 1_000 <
+      STANDARD_AUTO_REALIGN_DRIFT_THRESHOLD_MS
+  );
+}
+
+/**
  * Apply a canonical PRO commit to this participant's already-prepared iframe.
  * The server/runtime owns barrier membership and revision checks; this endpoint
  * only schedules one local media action and never creates a browser cohort.
@@ -1472,6 +1534,7 @@ export async function applyProPlaybackYouTubeCommit(
     return false;
   }
   if (!request.queueItemId) return false;
+  if (request.keepsResidentMedia) return isYouTubeAtCheckpoint(request);
   const generation = ++proAuthorityYouTubeCommitGeneration;
   cancelProYouTubeCommitWait?.();
   const localPauseGeneration = proYouTubeLocalPauseGeneration;
@@ -2084,7 +2147,7 @@ export function stopYouTubeMode(opts?: { silent?: boolean }): void {
 function navigateSubVideo(
   direction: 1 | -1,
   callback: (success: boolean) => void,
-  options: NextTrackOptions = {},
+  options: PreviousTrackOptions = {},
 ): void {
   if (isStandardHostManualOffsetTransactionPending()) {
     callback(false);
@@ -2108,10 +2171,13 @@ function navigateSubVideo(
       // then re-enter the whole navigation once complete so its true boundary
       // (including leaving this playlist) is evaluated exactly once.
       callback(true);
-      void prepareStandardPlaylistSelection(currentTrack.queueItemId, () => {
-        if (direction === 1) bus.emit('playlist:next-track', options);
-        else bus.emit('playlist:prev-track');
-      }).catch((error) => {
+      void prepareStandardPlaylistSelection(
+        currentTrack.queueItemId,
+        keepAutomaticLoad(() => {
+          if (direction === 1) bus.emit('playlist:next-track', options);
+          else bus.emit('playlist:prev-track');
+        }),
+      ).catch((error) => {
         log.warn('[YouTube] Playlist navigation failed:', error);
       });
       return;
@@ -3201,7 +3267,9 @@ export function initYouTube(): void {
     const playlistItem = getQueueItemById(queueItemId);
     if (!playlistItem || playlistItem.type !== 'youtube') return;
     if (!selectQueueItemById(queueItemId)) return;
-    setPlaybackTrackMeta(getPlaybackSelectionTrackMeta(playlistItem));
+    setPlaybackTrackMeta(
+      getPlaybackSelectionTrackMeta(playlistItem, getPlaylistVideoTitle(playlistItem, subIndex)),
+    );
 
     const autoplay = payload.autoplay ?? true;
     const positionSeconds =
@@ -3224,7 +3292,7 @@ export function initYouTube(): void {
     });
 
     if (playlistId && hostIds && hostIds.length > 0) {
-      broadcast(playlistInfoMessages(playlistId, hostIds, titles)[0]);
+      shareYouTubePlaylistInfo(playlistId, hostIds, titles, isPlaybackModeYouTube());
     }
 
     if (getState('player.isFirstTrackLoad')) setState('player.isFirstTrackLoad', false);
@@ -3610,7 +3678,7 @@ export function initYouTube(): void {
     navigateSubVideo(1, callback, options);
   });
 
-  bus.on('youtube:try-prev-internal', (callback) => {
+  bus.on('youtube:try-prev-internal', (callback, options = {}) => {
     if (typeof callback !== 'function') return;
     const player = getYouTubePlayer();
     if (!player) {
@@ -3620,8 +3688,9 @@ export function initYouTube(): void {
 
     // Special "restart" case: if we've played past the threshold, prev
     // restarts the current track instead of jumping to the previous sub-video.
+    const { passesFailure, ...step } = options;
     try {
-      if (readCanonicalYouTubeTime(player) > PREV_TRACK_RESTART_THRESHOLD_SEC) {
+      if (!passesFailure && readCanonicalYouTubeTime(player) > PREV_TRACK_RESTART_THRESHOLD_SEC) {
         scheduleYtAutoSync(0, { freshStart: true });
         callback(true);
         return;
@@ -3630,15 +3699,16 @@ export function initYouTube(): void {
       log.debug('[YouTube] try-prev time read error:', e);
     }
 
-    navigateSubVideo(-1, callback);
+    navigateSubVideo(-1, callback, step);
   });
 
   // Broadcast throttle: prevents spam if the event is ever emitted rapidly.
   // The heartbeat loop already self-throttles at HEARTBEAT_INTERVAL_MS (3s),
-  // but this floor defends against manual/programmatic emits.
-  let _lastBroadcastSyncAt = 0;
+  // but this floor defends against manual/programmatic emits. It counts elapsed
+  // time, so a device clock set back cannot hold the heartbeat.
+  let _lastBroadcastSyncAt = -Infinity;
   bus.on('youtube:broadcast-sync', () => {
-    const now = Date.now();
+    const now = performance.now();
     if (now - _lastBroadcastSyncAt < BROADCAST_SYNC_MIN_INTERVAL_MS) {
       log.debug('[YouTube] broadcast-sync throttled');
       return;
@@ -3772,8 +3842,12 @@ export function initYouTube(): void {
           item.videoId === expectedVideoId &&
           item.playlistId === expectedPlaylistId &&
           (item.queueItemId === queueItemId || item.name === addedName);
+        // A row that was added with all of these details stays as it is.
         const withTitle = (item: PlaylistItem): PlaylistItem =>
-          isAwaitingTitle(item)
+          isAwaitingTitle(item) &&
+          (item.name !== fetchedTitle ||
+            item.title !== fetchedTitle ||
+            (fetchedAuthor !== '' && item.artist !== fetchedAuthor))
             ? {
                 ...item,
                 name: fetchedTitle,
@@ -3784,17 +3858,23 @@ export function initYouTube(): void {
         updateInactivePlaylistItems(withTitle);
 
         const currentPlaylist = getState('playlist.items') || [];
-        if (currentPlaylist.some(isAwaitingTitle)) {
-          const updated = currentPlaylist.map(withTitle);
+        const updated = currentPlaylist.map(withTitle);
+        if (updated.some((item, index) => item !== currentPlaylist[index])) {
           const titleSnapshot = commitPlaylistItems(updated);
           // Demo/system-audio can retain the selected queue row while owning
           // the player. A background title refresh may update that row, but
           // must not replace the active source's now-playing metadata.
           const currentIndex = findQueueItemIndex(getCurrentQueueItemId(), updated);
           const current = updated[currentIndex];
-          if (isPlaybackModeYouTube() && current && current !== currentPlaylist[currentIndex]) {
+          const previous = currentPlaylist[currentIndex];
+          if (isPlaybackModeYouTube() && current && current !== previous) {
             const currentTrackMeta = getState('player.currentTrackMeta');
-            if (!current.playlistId || currentTrackMeta?.queueItemId !== current.queueItemId) {
+            // The title of the playing video stays; the playlist's name follows its row.
+            if (
+              !current.playlistId ||
+              currentTrackMeta?.queueItemId !== current.queueItemId ||
+              showsPlaylistName(currentTrackMeta, previous)
+            ) {
               setPlaybackTrackMeta(getPlaybackSelectionTrackMeta(current));
             }
           }
@@ -3839,11 +3919,11 @@ export function initYouTube(): void {
       .then(() => lookup)
       .then((title) => {
         hideLoader();
-        if (
-          !isProRoomMediaHookSessionCurrent(session) ||
-          getRoomContext().kind !== 'pro' ||
-          !hasRoomCapability('media.add')
-        ) {
+        if (!isProRoomMediaHookSessionCurrent(session) || getRoomContext().kind !== 'pro') {
+          return;
+        }
+        if (!hasRoomCapability('media.add')) {
+          showRoomCapabilityRequired('media.add');
           return;
         }
         // Without an answer the track still goes in, under the name it has.
@@ -3914,9 +3994,12 @@ export function initYouTube(): void {
     // to choose from.
     const subMapForExpand = getState('youtube.subItemsMap') || {};
     const hasIndexedSubItems = !!playlistId && (subMapForExpand[playlistId]?.ids?.length || 0) > 1;
-    const playlistWasEmpty = playlist.length === 0;
-    const isIdle = isCompatIdle() && playlistWasEmpty;
+    // The rule of an added file: it starts when nothing plays and no track is
+    // selected. A file that is loaded but was not played yet is selected.
+    const isIdle = isCompatIdle() && getCurrentQueueItemId() === null;
     const queueItemId = createQueueItemId();
+    // The sheet's preview or a chat card may have looked this link up already.
+    const known = getCachedOEmbedMetadata(getYouTubeSourceUrl(videoId, playlistId));
     // The first link starts by itself, like a pressed row.
     if (isIdle && operatorName === undefined) notePressedRow(queueItemId);
     const newTrack: PlaylistItem = {
@@ -3924,6 +4007,7 @@ export function initYouTube(): void {
       type: 'youtube',
       name: title,
       title: title,
+      ...(known?.title === title && known.authorName ? { artist: known.authorName } : {}),
       videoId,
       // The row keeps its playlistId so the playlist UI can show the sub-item
       // list. The iframe, here and on every guest, gets the one video alone.
@@ -4022,14 +4106,11 @@ export function initYouTube(): void {
     });
     bus.emit('playlist:items-added', [queueItemId]);
 
-    // Auto-play only when this YouTube entry really IS the first track —
-    // i.e. the playlist was empty before this add. The previous idle-only
-    // condition misfired when the user had already loaded local tracks but
-    // hadn't pressed play yet, so
-    // adding a YouTube link jumped playback to it instead of queuing.
     if (isIdle) {
       setState('player.isFirstTrackLoad', false);
-      setPlaybackTrackMeta(getPlaybackSelectionTrackMeta(newTrack));
+      setPlaybackTrackMeta(
+        getPlaybackSelectionTrackMeta(newTrack, getPlaylistVideoTitle(newTrack, initialSubIndex)),
+      );
       setYouTubeSubIndex(initialSubIndex); // Initialize only a newly active track.
 
       // Load YouTube with autoplay=FALSE for sync coordination.
@@ -4047,6 +4128,7 @@ export function initYouTube(): void {
         skipSeek: true,
       });
       selectQueueItemById(queueItemId);
+      schedulePreload();
     } else if (operatorName === undefined && !addedNotice) {
       // The first YouTube track also opens the keep-open window.
       showToast(t('youtube.added_to_playlist'), { afterWindow: () => true });
@@ -4248,11 +4330,16 @@ export function initYouTube(): void {
       if (
         currentContext.kind !== 'pro' ||
         currentContext.roomId !== attempt.roomId ||
-        currentContext.epoch !== attempt.roomEpoch ||
-        !hasRoomCapability('media.add')
+        currentContext.epoch !== attempt.roomEpoch
       ) {
         abortAttempt();
+        return;
       }
+      const status = roomCapabilityStatus('media.add');
+      if (status === 'granted') return;
+      abortAttempt();
+      // An account that is still being confirmed has not lost the right.
+      if (status === 'denied') showRoomCapabilityRequired('media.add');
     });
 
     void resolveYouTubePlaylistManifest(playlistId, abort.signal)
@@ -4542,6 +4629,19 @@ export function initYouTube(): void {
     // playTrack also keeps the choice while a manual offset edit settles.
     bus.emit('playlist:play-track', queueItemId, subIdx);
   });
+
+  // A video title that arrives after its video was selected replaces the
+  // playlist's name. A title that the player or the host has given stays. The
+  // position itself comes later on a device whose player is still loading.
+  const showArrivedVideoTitle = (): void => {
+    const item = getQueueItemById(getCurrentQueueItemId());
+    const currentTrackMeta = getState('player.currentTrackMeta');
+    if (!currentTrackMeta || !showsPlaylistName(currentTrackMeta, item)) return;
+    const title = getPlaylistVideoTitle(item, getState('youtube.currentSubIndex') ?? -1);
+    if (title) updatePlaybackTrackTitle(title);
+  };
+  bus.on('state:youtube.subItemsMap', showArrivedVideoTitle);
+  bus.on('state:youtube.currentSubIndex', showArrivedVideoTitle);
 
   const resolvingStandardSubItems = new Map<QueueItemId, SessionScope>();
   // Populate sub-items when expanding a YouTube playlist entry

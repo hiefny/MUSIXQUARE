@@ -18,10 +18,10 @@
  * instants relative to t0 (the iframe handshake), the frames sent (type,
  * recipient, order), youtube:sync-loading for the 'zero-start' owner with its
  * instants, and the zero-start phase with the four public predicates
- * (owned = isYouTubeZeroStartSyncOwned, inFlight = isYouTubeZeroStartInFlight,
+ * (owned = isYouTubeStartSyncOwned, inFlight = isYouTubeZeroStartInFlight,
  * protocol = isYouTubeZeroStartProtocolActive, fallback =
- * isYouTubeZeroStartExternalFallbackActiveFromIframe), sampled every 10 ms and
- * listed where they change. No managed-timer name or module-private flag is
+ * isYouTubeStartRecoveryActive), sampled every 10 ms and listed where they
+ * change. No managed-timer name or module-private flag is
  * read.
  *
  * A row marked "Looks like a defect" pins today's behaviour, not claimed

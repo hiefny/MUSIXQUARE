@@ -6,6 +6,9 @@
  *
  * - classifyStatusPreflight: the checks run only when GET /api/status answers
  *   schema 1, and report maintenance while it is on.
+ * - readSettledStatusPreflight and outageAlreadyReported: when that route gives
+ *   no answer or a server error twice, /status is down as well, so the run
+ *   fails and GitHub writes to the owner, once per outage.
  * - compareServedAppBuild and resultForServedBuild: while production serves
  *   another App build than this checkout's, a failed check is reported as
  *   skipped, since the checks may expect what the served build lacks.
@@ -39,6 +42,8 @@ import {
   STATUS_BROWSER_REPORT_ATTEMPTS,
   STATUS_BROWSER_STEP_TIMEOUT_MS,
   STATUS_CLAIM_PATH,
+  STATUS_MONITOR_BRANCH,
+  STATUS_MONITOR_WORKFLOW_FILE,
   STATUS_PUBLIC_PATH,
   STATUS_REPORT_PATH,
   STATUS_SCHEMA_VERSION,
@@ -52,6 +57,19 @@ export const STATUS_MONITOR_APP_ORIGIN = 'https://musixquare.com';
 /** One status read, OIDC mint or report attempt; a claim has its own contract timeout. */
 export const STATUS_MONITOR_REQUEST_TIMEOUT_MS = 10_000;
 
+/** Pause before the second look at a status route that gave no usable answer. */
+export const STATUS_MONITOR_SECOND_LOOK_DELAY_MS = 30_000;
+
+/** How many earlier runs a run reads to learn whether this outage was reported. */
+export const STATUS_MONITOR_EARLIER_RUNS = 5;
+
+/**
+ * Two step names of the workflow. A run whose outage step ran found production
+ * without an answer; the next run reads that back (outageAlreadyReported).
+ */
+export const STATUS_MONITOR_CHECK_STEP = 'Run status browser checks';
+export const STATUS_MONITOR_OUTAGE_STEP = 'Note that production gave no answer';
+
 /** Pause before the next report attempt after a 429, a 5xx or no answer. */
 export const STATUS_MONITOR_REPORT_RETRY_DELAY_MS = 2_000;
 
@@ -59,7 +77,7 @@ export const STATUS_MONITOR_REPORT_RETRY_DELAY_MS = 2_000;
  * Whole connection check, from the host's first click to the second chat
  * message (a passing one takes about 20 seconds). Its steps each wait up to
  * the contract's step timeout; this bound keeps the slowest run inside the
- * workflow's 4-minute run step with time to report.
+ * workflow's 5-minute run step with time to report.
  */
 export const STATUS_MONITOR_CONNECTION_BUDGET_MS = 75_000;
 
@@ -95,6 +113,8 @@ export const LIVE_CHECK_ANALYTICS_SCRIPT = 'https://static.cloudflareinsights.co
 export const LIVE_CHECK_ANALYTICS_REPORT = /\/cdn-cgi\/rum(?:[/?#]|$)/u;
 
 const RESPONSE_MAX_BYTES = 64 * 1024;
+/** GitHub's workflow run list carries the whole repository object in every run. */
+const GITHUB_RESPONSE_MAX_BYTES = 1024 * 1024;
 // The report and claim routes refuse a bearer token above 8 KiB.
 const OIDC_TOKEN_MAX_BYTES = 8 * 1024;
 const OIDC_TOKEN_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/u;
@@ -229,11 +249,15 @@ export interface StatusMonitorDeps {
   readonly write: (line: string) => void;
   readonly now: () => number;
   readonly sleep: (milliseconds: number) => Promise<void>;
+  /** Sets one output of the workflow step. */
+  readonly setOutput: (name: string, value: string) => void;
 }
 
 export interface JsonAnswer {
   readonly status: number;
   readonly body: unknown;
+  /** Present when Cloudflare answered with a challenge page instead of the App. */
+  readonly challenge?: true;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -252,6 +276,7 @@ async function requestJson(
   init: RequestInit,
   timeoutMs: number,
   signal?: AbortSignal,
+  maxBytes = RESPONSE_MAX_BYTES,
 ): Promise<JsonAnswer | null> {
   const controller = new AbortController();
   const abort = (): void => controller.abort();
@@ -266,14 +291,22 @@ async function requestJson(
     });
     const bytes = new Uint8Array(await response.arrayBuffer());
     let body: unknown = null;
-    if (bytes.byteLength <= RESPONSE_MAX_BYTES) {
+    if (bytes.byteLength <= maxBytes) {
       try {
         body = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
       } catch {
         body = null;
       }
     }
-    return { status: response.status, body };
+    const document = classifyDocumentResponse(
+      response.status,
+      response.headers.get('cf-mitigated'),
+    );
+    return {
+      status: response.status,
+      body,
+      ...(document.kind === 'challenge' ? { challenge: true as const } : {}),
+    };
   } catch {
     return null;
   } finally {
@@ -295,16 +328,27 @@ export function describeAnswer(answer: JsonAnswer | null): string {
 // ── Preflight ────────────────────────────────────────────────────────────
 
 /**
- * `not-deployed`: GET /api/status did not answer 200 with schema 1 (production
- * before this train, a rollback without the routes, or no answer), so the job
- * opens no browser and ends successfully. `maintenance`: report both rows as
- * maintenance and open nothing. `run`: run the checks.
+ * `unreachable`: GET /api/status got no answer or a server error. The same
+ * Worker serves /status, so nothing else would show the outage.
+ * `not-deployed`: it answered something else than 200 with schema 1 (production
+ * before this train, a rollback without the routes, planned maintenance's 503
+ * or a Cloudflare challenge), so the job opens no browser and ends
+ * successfully. `maintenance`: report both rows as maintenance and open
+ * nothing. `run`: run the checks.
  */
-export type StatusPreflight = 'not-deployed' | 'maintenance' | 'run';
+export type StatusPreflight = 'unreachable' | 'not-deployed' | 'maintenance' | 'run';
 
 export function classifyStatusPreflight(answer: JsonAnswer | null): StatusPreflight {
+  if (answer === null) return 'unreachable';
   if (
-    answer?.status !== 200 ||
+    answer.status >= 500 &&
+    !answer.challenge &&
+    errorCode(answer.body) !== 'SERVICE_MAINTENANCE'
+  ) {
+    return 'unreachable';
+  }
+  if (
+    answer.status !== 200 ||
     !isRecord(answer.body) ||
     answer.body.schemaVersion !== STATUS_SCHEMA_VERSION
   ) {
@@ -314,18 +358,20 @@ export function classifyStatusPreflight(answer: JsonAnswer | null): StatusPrefli
   return isRecord(maintenance) && maintenance.active === true ? 'maintenance' : 'run';
 }
 
+export interface StatusPreflightRead {
+  readonly preflight: StatusPreflight;
+  readonly answer: JsonAnswer | null;
+  /** The App build production serves, or null when it cannot be read. */
+  readonly servedAppBuild: number | null;
+}
+
 /**
  * GET /api/status, and beside it the build the live App serves (the cache
  * epoch of its /service-worker.js, as the App Worker reads its own). Both
  * requests go out at once, so the build read adds no time to the run; its
  * bound is no longer than the status read's (status-monitor-workflow.test.ts).
  */
-export async function readStatusPreflight(deps: StatusMonitorDeps): Promise<{
-  readonly preflight: StatusPreflight;
-  readonly answer: JsonAnswer | null;
-  /** The App build production serves, or null when it cannot be read. */
-  readonly servedAppBuild: number | null;
-}> {
+export async function readStatusPreflight(deps: StatusMonitorDeps): Promise<StatusPreflightRead> {
   const [answer, servedAppBuild] = await Promise.all([
     requestJson(
       deps,
@@ -336,6 +382,74 @@ export async function readStatusPreflight(deps: StatusMonitorDeps): Promise<{
     readServiceWorkerAppBuild((url, init) => deps.fetch(url, init ?? {})),
   ]);
   return { preflight: classifyStatusPreflight(answer), answer, servedAppBuild };
+}
+
+/** The preflight, read a second time after a pause when the first got no usable answer. */
+export async function readSettledStatusPreflight(
+  deps: StatusMonitorDeps,
+): Promise<StatusPreflightRead> {
+  const first = await readStatusPreflight(deps);
+  if (first.preflight !== 'unreachable') return first;
+  await deps.sleep(STATUS_MONITOR_SECOND_LOOK_DELAY_MS);
+  return readStatusPreflight(deps);
+}
+
+/** One read of this public repository's workflow runs, with the job's own token. */
+async function readGitHub(deps: StatusMonitorDeps, path: string): Promise<unknown> {
+  const { GITHUB_REPOSITORY: repository, GITHUB_TOKEN: token } = deps.env;
+  if (!repository) return null;
+  const answer = await requestJson(
+    deps,
+    `https://api.github.com/repos/${repository}/actions/${path}`,
+    {
+      method: 'GET',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'MUSIXQUARE-status-monitor',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    },
+    STATUS_MONITOR_REQUEST_TIMEOUT_MS,
+    undefined,
+    GITHUB_RESPONSE_MAX_BYTES,
+  );
+  return answer?.status === 200 ? answer.body : null;
+}
+
+function recordsIn(body: unknown, key: string): Record<string, unknown>[] {
+  const list = isRecord(body) ? body[key] : null;
+  return Array.isArray(list) ? list.filter(isRecord) : [];
+}
+
+/**
+ * Whether the last run that looked at production already found no answer. Each
+ * such run executes the workflow's outage step, so the steps of the earlier
+ * runs say it, whatever those runs ended with: the first run of an outage
+ * fails, and every later one ends successfully until production answered once.
+ * A run that never reached its checks (cancelled, or a failed install) says
+ * nothing. When GitHub does not tell, the outage counts as not reported: one
+ * more mail is better than none.
+ */
+export async function outageAlreadyReported(deps: StatusMonitorDeps): Promise<boolean> {
+  const runs = recordsIn(
+    await readGitHub(
+      deps,
+      `workflows/${STATUS_MONITOR_WORKFLOW_FILE}/runs?branch=${STATUS_MONITOR_BRANCH}` +
+        `&status=completed&per_page=${STATUS_MONITOR_EARLIER_RUNS}`,
+    ),
+    'workflow_runs',
+  );
+  for (const { id } of runs) {
+    if (!Number.isSafeInteger(id) || String(id) === deps.env.GITHUB_RUN_ID) continue;
+    const jobs = recordsIn(await readGitHub(deps, `runs/${String(id)}/jobs`), 'jobs');
+    const steps = jobs.flatMap((job) => recordsIn(job, 'steps'));
+    const conclusionOf = (name: string): unknown =>
+      steps.find((step) => step.name === name)?.conclusion;
+    const checked = conclusionOf(STATUS_MONITOR_CHECK_STEP);
+    if (checked !== 'success' && checked !== 'failure') continue;
+    return conclusionOf(STATUS_MONITOR_OUTAGE_STEP) === 'success';
+  }
+  return false;
 }
 
 /** How the build production serves compares with this checkout's build. */
@@ -1155,6 +1269,12 @@ export function describeDelivered(answer: JsonAnswer | null): string {
 export type StatusMonitorRun =
   | { readonly preflight: 'not-deployed' }
   | {
+      readonly preflight: 'unreachable';
+      readonly answer: JsonAnswer | null;
+      /** An earlier run already failed for this outage. */
+      readonly reported: boolean;
+    }
+  | {
       readonly preflight: 'maintenance' | 'run';
       /** Why GitHub's token service gave no token at the start; no check ran. */
       readonly tokensUnavailable: string;
@@ -1180,6 +1300,17 @@ export interface MonitorAnnotation {
  */
 export function statusMonitorEndAnnotations(run: StatusMonitorRun): MonitorAnnotation[] {
   if (run.preflight === 'not-deployed') return [];
+  if (run.preflight === 'unreachable') {
+    return [
+      {
+        kind: run.reported ? 'warning' : 'error',
+        message:
+          `Production is not answering: GET /api/status failed twice, last with ${describeAnswer(run.answer)}. ` +
+          'The website and /status are probably down. No checks ran.' +
+          (run.reported ? ' An earlier run already failed for this outage.' : ''),
+      },
+    ];
+  }
   if ('tokensUnavailable' in run) {
     return [
       {
@@ -1223,6 +1354,8 @@ export function statusMonitorEndAnnotations(run: StatusMonitorRun): MonitorAnnot
 }
 
 /**
+ * 1 for the first run that finds production without an answer, and 0 for the
+ * later runs of the same outage. Otherwise:
  * 0 when production has no status API yet, when the report was delivered
  * (failed checks included), and when it was not delivered after every attempt
  * because of a 429, a 5xx or no answer, which includes GitHub's token service
@@ -1233,6 +1366,7 @@ export function statusMonitorEndAnnotations(run: StatusMonitorRun): MonitorAnnot
  */
 export function statusMonitorExitCode(run: StatusMonitorRun): 0 | 1 {
   if (run.preflight === 'not-deployed') return 0;
+  if (run.preflight === 'unreachable') return run.reported ? 0 : 1;
   if ('tokensUnavailable' in run) return 0;
   if (run.claims?.authRefused || run.claims?.contractMismatch) return 1;
   const { verdict } = run.delivery;

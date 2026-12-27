@@ -187,6 +187,17 @@ reached nobody before:
   off, which shows the play button's loading spinner and reports the Media
   Session as paused on every listener until the idle state. `'superseded'`
   and a non-live `'fallback'` close the route only, as before.
+- The listener's own Pause (`systemAudio.isLocallyPaused`), from the Media
+  Session or a headset button. The share is live and belongs to the device that
+  shares, so Pause only silences this device: `setSystemAudioLocallyPaused`
+  (`src/player/ownership.ts`) writes the flag while the placeholder is up, and
+  the slot disables the received tracks (`applySystemAudioLocalPause`). Mode,
+  activity, the source, the primer and the deadlines stay as they are; the Media
+  Session reports paused and the app's Play button, locked for the rest of a
+  share, resumes. An attach and a resume apply the flag again, so a handoff or
+  a retry stays paused. A start and an end of the reception clear it, and only
+  a receiving slot enables tracks, so an end lets nothing of a source that
+  outlives it through.
 - The PRO SFU subscriber's own budget expiry (gap 12). Every PRO SFU
   descriptor carries the share's live budget (`liveExpiresAt`, two hours,
   or the promotion's fresh budget after a direct-to-SFU promotion), and the
@@ -194,11 +205,14 @@ reached nobody before:
   instant (its alarm) and the publisher's capture stops then, but the
   listener's timer needs no network hop, so it usually comes first: this is
   the normal end of every PRO SFU share that reaches its two-hour limit,
-  promoted or not. It also comes earlier when the listener's clock runs
-  ahead of the server's, and long before a late idle state (a lost
-  invalidation, up to a 15 s heartbeat); when the idle state comes first,
+  promoted or not. The timer measures the PRO room server's clock
+  (`src/pro-room/server-deadline.ts`), so a wrong device clock neither ends
+  a share early nor refuses one; while that clock is unknown the listener
+  connects and the server ends the share. It comes long before a late idle
+  state (a lost invalidation, up to a 15 s heartbeat); when the idle state
+  comes first,
   the coordinator's cleanup stops the subscriber and nothing below runs.
-  Its `'stopped'` event carries the expired descriptor of the live remote
+  Its `'stopped'` event is marked `expired` for the live remote
   publication; the coordinator then clears the disconnect grace, detaches
   its route and interrupts with `deadline: 'route'`, with no notice,
   keeping the placeholder and the key. The idle state then ends the
@@ -209,15 +223,13 @@ reached nobody before:
   the play icon off, the Media Session reporting paused) from its budget
   until the idle state, usually about a second; before 5B-G6 it showed the
   share playing in silence for that window. An interrupt, not an end: the
-  stop is the listener's own clock reading the budget, not a publisher or
+  stop is the listener's own timer reading the budget, not a publisher or
   server signal, so the view still holds the share live, and an end would
   need the 5B-G2 ended mark for an unchanged expired live state so that a
   late heartbeat would not show `connection_unstable` over an idle slot,
   which would change that pinned retry path. The coordinator's own
-  subscriber stops carry an unexpired descriptor or another publication, or
-  come after its cleanup cleared the key or its route end marked the
-  publication ended, so they change nothing; a retry's cleanup of an
-  expired subscription detaches and interrupts the same way itself. The
+  subscriber stops are not marked `expired`, so they change nothing here;
+  each does its slot work itself. The
   device sheet has no two-hour share, so this is unit evidence only.
 
 The `'system-audio'` owner is also the sharer's own claim
@@ -379,7 +391,7 @@ and transport is
 | 5   | Fixed in 5B-G2: when another owner replaced the placeholder, a PRO SFU track was dropped at the trust boundary in silence, and its subscription stayed open with nothing attached until the publication changed. A refused SFU track (the boundary or the fence) now closes its subscription and marks the publication ended, with no notice.                                                                                                                                                                                                                                                               | PRO "trusted boundary, 5B-G2: …" and "S9 (SFU), fixed in 5B-G1: …"; transport "5B-G2 (SFU): a successor owner between the exposed track and the completed subscription …"                                                                                                                                                                                                                                                                                                                                              |
 | 6   | Fixed in 5B-G4: when this device started sharing while it received, the receiving flag stayed set with no source and the restore point stayed held for a later end to replay over the sharing title. On its own publication the coordinator cleanup now ends the slot while the slot still holds a reception, and the end leaves the sharer's claim alone; a start never takes the sharer's title as its restore point. The same rule keeps a sharer's claim through its SFU publisher recovery (before, the release's idle view released it and left playback idle with no title while the share went on). | PRO "S11, fixed in 5B-G4: …", "begin re-entrancy: …", "5B-G4: a remote share that begins over an idle stale sharing title …", "5B-G4: a sharer whose view passes through idle while its capture still runs …" and the two "5B-G4 guard" rows; `system-audio-service.test.ts` "ends the reception in the coordinator cleanup while this device publishes only when the slot still holds one …" and "publisher recovery reaches the slot end through the release's idle view …"; `system-audio-guest.test.ts` 5B-G4 rows |
 | 7   | Fixed in 5B-G5: a start that ran through a nested force-stop had its restore point emptied, so its STOP or share end left no title, and a trust-boundary wait opened after that nested end joined a generation no start commits. The nested end now keeps the start's claim, generation and restore point. Kept: on LAN-direct the direct receive deadline, armed after that start, survives the nested force-stop (one notice at 30 s, a late track still attaches).                                                                                                                                       | `system-audio-guest.test.ts` "keeps the start's restore point through a cleanup nested in the start, …", "answers a wait opened after a cleanup nested in the start with that start (5B-G5)" and "5B-G5 guard: an end inside the start once its placeholder is up ends that start"; PRO "begin re-entrancy: …" (the nested force-stop; since 5B-G4 its start takes no restore point over the sharer's title, so its result is unchanged); transport "begin re-entrancy (LAN-direct): …" (the deadline, kept)           |
-| 8   | Notices differ per route: a Standard SFU live failure, a Standard direct call that closes while receiving and losing the host connection while receiving over the SFU all go idle with no notice; the Standard slot deadline shows `receive_failed`; PRO shows `connection_unstable`.                                                                                                                                                                                                                                                                                                                       | Standard "a live subscriber connection failure …"; lifecycle "expected today: the transport closing the direct call …" and "expected today: losing the host connection …"                                                                                                                                                                                                                                                                                                                                              |
+| 8   | Notices differ per route. A Standard SFU live failure shows `receive_failed`, unless another owner already plays. A Standard direct call that closes while receiving goes idle with no notice, because the host answers the close with a handoff to the SFU; when no route is left, the host's STOP carries `undelivered` and the guest shows `receive_failed`. Losing the host connection while receiving over the SFU goes idle with no notice. The Standard slot deadline shows `receive_failed`; PRO shows `connection_unstable`.                                                                                                                                                                                                                                                                                                                       | Standard "a live subscriber connection failure …"; lifecycle "expected today: the transport closing the direct call …" and "expected today: losing the host connection …"                                                                                                                                                                                                                                                                                                                                              |
 | 9   | A PRO direct-to-SFU promotion runs the start again (pending, idle, pending, with `stopAllMedia` twice); the audible gap is not measured.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | PRO "S7: a direct-to-SFU promotion moves the source without overlap and keeps the restore point"                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | 10  | Fixed in 5B-C4-13, outside the slot (RO-21): a share that ended while the page was hidden, after a failed first restore, prepared the same revision twice when the page was shown (the post-share restore, then the foreground repair queued behind it). A restore that applies while the page is shown, with no hide since it began, now marks that return reconciled, and the foreground repair settles without a second prepare. Kept: the opposite order (the restore fails after the show, the foreground repair applies, the restore retry arms again).                                               | `src/pro-room/__tests__/runtime-system-audio-join.test.ts` "F3, fixed in 5B-C4-13: …", "5B-C4-13: a post-share restore still running when the page is shown, …", the 5B-C4-13 guard rows and "5B-C4-13 residual, expected today: …"                                                                                                                                                                                                                                                                                    |
 | 11  | Fixed in 5B-G6: a LAN publisher's 'stopped' close closed the route without telling the slot, so receiving and the source stayed until the server's idle state arrived. The transport now reports it and the coordinator ends the reception at once with the previous title (no notice; the publication key and the post-share restore on the idle state stay). 'superseded' still closes the route only.                                                                                                                                                                                                    | Transport "gap 11, fixed in 5B-G6: …", "5B-G6: a publisher close 'stopped' before any track …" and "5B-G6 guard: a publisher close 'superseded' …"; PRO "5B-G6: a publisher's 'stopped' close ends the reception …"; `pro-system-audio-direct.test.ts` "reports only a publisher's 'stopped' close of the current receiver route …"; `system-audio-service.test.ts` "clears the direct receive deadline on the live publisher's 'stopped' close …"                                                                     |

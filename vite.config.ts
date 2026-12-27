@@ -568,6 +568,9 @@ const REVIEWED_DEFERRED_APP_SHELL_ROOTS = [
   // so that the largest group of visitors keeps its language offline.
   '/src/i18n/ko.ts',
   '/src/network/room-session-feature-runtime.ts',
+  // Needed the moment a page returns from the background, when the network is
+  // often not back yet.
+  '/src/player/background-return-sync.ts',
   '/src/player/media-session.ts',
   '/src/ui/announcement.ts',
   '/src/ui/connect-session-runtime.ts',
@@ -575,6 +578,7 @@ const REVIEWED_DEFERRED_APP_SHELL_ROOTS = [
   '/src/ui/playlist-removal.ts',
   '/src/ui/playlist-reorder.ts',
   '/src/ui/playlist-selection-morph.ts',
+  '/src/ui/playlist-slots-dialog.ts',
   '/src/ui/visualizer-spectrum.ts',
   '/src/youtube/standard-host-manual-offset-runtime.ts',
 ] as const;
@@ -582,6 +586,9 @@ const REVIEWED_DEFERRED_APP_SHELL_ROOTS = [
 const DEFERRED_ENTRY_MODULES = [
   ...REVIEWED_DEFERRED_APP_SHELL_ROOTS,
   '/src/network/transport/cloudflare-signaling.ts',
+  '/src/account/activity-stats.ts',
+  '/src/audio/system-capture.ts',
+  '/src/network/operator-file-uplink.ts',
   '/src/network/system-audio-host.ts',
   '/src/network/system-audio-guest.ts',
   '/src/network/system-audio-sfu.ts',
@@ -592,6 +599,7 @@ const DEFERRED_ENTRY_MODULES = [
   '/src/player/media-session.ts',
   '/src/player/local-output-rejoin.ts',
   '/src/ui/connect.ts',
+  '/src/ui/control-runtime.ts',
   '/src/ui/playlist-motion.ts',
   '/src/demo/playback-timing.ts',
   '/src/network/opus-stereo-sdp.ts',
@@ -657,6 +665,58 @@ const guardInitialAppBundleGraph = (): Plugin => ({
           .join('\n')}`,
       );
     }
+  },
+});
+
+const PRO_ROOM_RUNTIME_URLS_TOKEN = '__MXQR_PRO_ROOM_RUNTIME_URLS__';
+
+interface RuntimeGraphChunk {
+  fileName: string;
+  isEntry: boolean;
+  imports: readonly string[];
+  modules: Record<string, unknown>;
+}
+
+/** The static closure of the PRO runtime without what the app entry loads. */
+export function collectProRoomRuntimeUrls(chunks: Record<string, RuntimeGraphChunk>): string[] {
+  const chunkOf = (suffix: string, isEntry: boolean) =>
+    Object.values(chunks).find(
+      (chunk) =>
+        chunk.isEntry === isEntry &&
+        Object.keys(chunk.modules).some((id) => id.replace(/\\/gu, '/').endsWith(suffix)),
+    );
+  const closure = (root: RuntimeGraphChunk | undefined): Set<string> => {
+    const files = new Set<string>();
+    const pending = root ? [root.fileName] : [];
+    while (pending.length > 0) {
+      const fileName = pending.pop();
+      if (!fileName || files.has(fileName)) continue;
+      files.add(fileName);
+      pending.push(...(chunks[fileName]?.imports ?? []));
+    }
+    return files;
+  };
+  const loaded = closure(chunkOf('/src/app.ts', true));
+  const urls = [...closure(chunkOf('/src/pro-room/runtime.ts', false))]
+    .filter((fileName) => !loaded.has(fileName))
+    .map((fileName) => `/${fileName}`)
+    .sort();
+  if (loaded.size === 0 || urls.length === 0) {
+    throw new Error('Could not locate the PRO runtime files.');
+  }
+  return urls;
+}
+
+/** Give src/pro-room/runtime-prefetch.ts the hashed file names of this build. */
+const proRoomRuntimeUrls = (): Plugin => ({
+  name: 'musixquare-pro-room-runtime-urls',
+  apply: 'build',
+  renderChunk(code, _chunk, _options, meta) {
+    if (!code.includes(PRO_ROOM_RUNTIME_URLS_TOKEN)) return null;
+    return code.replaceAll(
+      PRO_ROOM_RUNTIME_URLS_TOKEN,
+      JSON.stringify(collectProRoomRuntimeUrls(meta.chunks)),
+    );
   },
 });
 
@@ -893,6 +953,7 @@ export function createViteConfig(env: DevEnvironment = {}): UserConfig {
       devStatusFixtures(String(env[DEV_STATUS_FIXTURES_FLAG] || '').trim() === 'true'),
       failClosedDevApi(proxyProductionApi),
       prioritizeStylesheetsInHtml(),
+      proRoomRuntimeUrls(),
       localeModulePreloads(),
       guardInitialAppBundleGraph(),
       guardSecondaryJavaScriptChunkSizes(),

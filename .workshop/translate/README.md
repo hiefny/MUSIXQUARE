@@ -103,9 +103,13 @@ and current translation references and cannot be edited after publication.
 
 The App Worker owns `/api/translations/suggestions`. It checks the deployed
 catalog, wording constraints, account session scope, same-origin CSRF headers,
-and account-based rate limits. Public responses expose display names and total
-recommendations, never account IDs, emails, or voter identities. Lists are
+account-based rate limits, and the 200 suggestions one account may have waiting
+for review. Public responses expose display names and total
+recommendations, never account IDs, emails, or voter identities. A suggestion
+marked Outdated or Applied takes no new recommendation, keeps those it has, and
+comes after the others under Most recommended. Lists are
 paginated and `no-store`; rejected/withdrawn proposals are not publicly listed.
+A signed-in author still sees their own rejected suggestions, marked Declined.
 
 The protected `/admin` Translations tab provides recommendation-ordered review,
 revision-checked approval/rejection, and approved JSON export. One proposal per

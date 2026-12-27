@@ -7,14 +7,15 @@
  * the left leaves without switching. A guest who may not switch sees the
  * same list to read, under the reason, with OK alone to close it. The move dialog
  * lists the other playlists with the playlist's minus/check multi-select and
- * copies or moves the selected tracks there. Loaded on first use.
+ * copies or moves the selected tracks there. Loaded once the room has
+ * playlists, or at the press when that load is not done yet.
  */
 
 import { setPressedState } from '../core/aria-state.ts';
 import { bus } from '../core/events.ts';
 import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
 import { getState } from '../core/state.ts';
-import { getDisplayedLanguage, t } from '../i18n/index.ts';
+import { getDisplayedLanguage, t, type LanguageCode } from '../i18n/index.ts';
 import { switchPlaylist, transferTracks } from '../player/playlist.ts';
 import { getQueueItemById } from '../player/queue-model.ts';
 import { hasRoomCapability } from '../rooms/authority.ts';
@@ -52,20 +53,36 @@ let _onTransferred: (() => void) | null = null;
 let _previousFocus: HTMLElement | null = null;
 let _bound = false;
 
-/** "12.3 MiB" with the reader's decimal mark and the digits of the count beside it. */
+const BYTE_UNITS = ['B', 'KB', 'MB', 'GB'];
+const CYRILLIC_BYTE_UNITS = ['Б', 'КБ', 'МБ', 'ГБ'];
+/** Languages whose limit messages write the units in letters of their own. */
+const LOCAL_BYTE_UNITS: Partial<Record<LanguageCode, readonly string[]>> = {
+  fr: ['o', 'ko', 'Mo', 'Go'],
+  ru: CYRILLIC_BYTE_UNITS,
+  uk: CYRILLIC_BYTE_UNITS,
+};
+/** Languages whose limit messages write "200MB" without a space. */
+const UNSPACED_BYTE_LANGUAGES: ReadonlySet<LanguageCode> = new Set(['ko', 'ja']);
+
+/**
+ * "12.3 MB" with the reader's decimal mark and the digits of the count beside
+ * it, spelled as in the limit messages of that language. As there, 1 GB is
+ * 1024 MB, so the 1 GB limit of a room stays a round number.
+ */
 function formatPlaylistBytes(bytes: number): string {
-  const units = ['B', 'KiB', 'MiB', 'GiB'];
+  const language = getDisplayedLanguage();
+  const units = LOCAL_BYTE_UNITS[language] ?? BYTE_UNITS;
   let value = bytes;
   let unit = 0;
   while (value >= 1024 && unit < units.length - 1) {
     value /= 1024;
     unit += 1;
   }
-  const number = new Intl.NumberFormat(getDisplayedLanguage(), {
+  const number = new Intl.NumberFormat(language, {
     numberingSystem: 'latn',
     maximumFractionDigits: unit === 0 || value >= 100 ? 0 : 1,
   }).format(value);
-  return `${number} ${units[unit]}`;
+  return `${number}${UNSPACED_BYTE_LANGUAGES.has(language) ? '' : ' '}${units[unit]}`;
 }
 
 /** Figures with units read left to right in a right-to-left line too. */
@@ -205,7 +222,10 @@ function renderSlots(): void {
   }
   const cancel = getUiElement('btn-playlist-slots-cancel');
   if (cancel) cancel.hidden = !canSwitch;
+  renderStorageUsage();
+}
 
+function renderStorageUsage(): void {
   const usage = getUiElement('playlist-storage-usage');
   const storage = getState('playlist.storageUsage');
   if (usage) {
@@ -361,11 +381,14 @@ function bindDialogs(): void {
   bus.on('state:playlist.items', () => {
     if (getUiElement(TRANSFER_OVERLAY_ID)?.classList.contains('show')) dropDeletedTransferTracks();
   });
-  // Storage use, and the right to switch, can change as well.
+  // The room publishes its storage use after the playlists; only the line follows it.
+  bus.on('state:playlist.storageUsage', () => {
+    if (getUiElement(SLOTS_OVERLAY_ID)?.classList.contains('show')) renderStorageUsage();
+  });
+  // The right to switch can change as well.
   const refreshSlots = (): void => {
     if (getUiElement(SLOTS_OVERLAY_ID)?.classList.contains('show')) renderSlots();
   };
-  bus.on('state:playlist.storageUsage', refreshSlots);
   bus.on('state:room.context', refreshSlots);
   bus.on('state:network.isOperator', refreshSlots);
   bus.on('state:network.standardRoomCapabilities', refreshSlots);

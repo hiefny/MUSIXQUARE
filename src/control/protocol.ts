@@ -3,7 +3,17 @@ export const CONTROL_API_VERSION = 2;
 
 export type ControlResult<T = unknown> =
   | { ok: true; command: string; data: T }
-  | { ok: false; error: { code: string; message: string; retryable: boolean; requestId?: string } };
+  | {
+      ok: false;
+      error: {
+        code: string;
+        message: string;
+        retryable: boolean;
+        requestId?: string;
+        /** How long the room API asks to wait before the next request. */
+        retryAfterSeconds?: number;
+      };
+    };
 
 export function failure(code: string, message: string): ControlResult<never> {
   return { ok: false, error: { code, message, retryable: false } };

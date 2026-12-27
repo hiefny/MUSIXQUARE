@@ -151,11 +151,12 @@ describe('guest receive deadlines', () => {
   });
 
   it.each([
-    ['local', 12_000],
-    ['remote', 60_000],
+    ['local', 12_000, 0],
+    ['remote', 60_000, 0],
+    ['local', 12_000, -300_000],
   ] as const)(
-    'requests recovery at the first watchdog check after %s chunks stall for %i ms',
-    async (connectionType, deadlineMs) => {
+    'requests recovery at the first watchdog check after %s chunks stall for %i ms, with the device clock set by %i ms meanwhile',
+    async (connectionType, deadlineMs, clockStepMs) => {
       enterRoute(connectionType, 7);
       await handleFilePrepare(prepareMsg(7), conn);
       handleFileStart(
@@ -172,6 +173,7 @@ describe('guest receive deadlines', () => {
       );
       expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DOWNLOADING);
 
+      vi.setSystemTime(Date.now() + clockStepMs);
       // The watchdog checks once a second and fires once the gap exceeds the deadline.
       await vi.advanceTimersByTimeAsync(deadlineMs + 999);
       expect(recoveryRequested).not.toHaveBeenCalled();

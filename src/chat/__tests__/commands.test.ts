@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
+import { isLazyFeatureLoadError } from '../../core/lazy-feature-failure.ts';
 import { MSG } from '../../core/constants.ts';
 import { t } from '../../i18n/index.ts';
 import type { TransportDataConnection } from '../../network/transport/types.ts';
 import { initRoomControl } from '../../network/room-control.ts';
+import { standardRoomAuthorityKey } from '../../network/standard-room-authority.ts';
 import { handleData } from '../../network/protocol.ts';
 import type { ConnectedPeer } from '../../types/index.ts';
 
@@ -31,6 +33,7 @@ const mocks = vi.hoisted(() => ({
   beginLocalBotChatRequest: vi.fn(() => true),
   expireBotChatRequest: vi.fn(),
   publishBotChatResult: vi.fn(() => true),
+  sendWhisperToPerson: vi.fn(() => true),
 }));
 
 vi.mock('../../ui/chat-render.ts', () => ({
@@ -48,6 +51,7 @@ vi.mock('../protocol.ts', async (importOriginal) => ({
   beginLocalBotChatRequest: mocks.beginLocalBotChatRequest,
   expireBotChatRequest: mocks.expireBotChatRequest,
   publishBotChatResult: mocks.publishBotChatResult,
+  sendWhisperToPerson: mocks.sendWhisperToPerson,
 }));
 vi.mock('../../pro-room/realtime-sender.ts', () => ({
   sendProRoomRealtime: mocks.sendProRoomRealtime,
@@ -238,15 +242,15 @@ describe.each([
         if (availability === 'retired')
           activeConnections.set(listener.peer, hostConnection(listener.peer));
         setState('network.activeHostConnByPeerId', activeConnections);
-        setState('network.mutedPeers', command === 'unmute' ? new Set([listener.peer]) : new Set());
+        const listenerKey = standardRoomAuthorityKey(peers[1]!);
+        setState('network.mutedPeers', command === 'unmute' ? new Set([listenerKey]) : new Set());
         initRoomControl(() => null);
         await handleData(frame, sibling);
 
         const applied = availability === 'live';
-        expect(getState('network.mutedPeers').has(listener.peer)).toBe(
-          applied ? command === 'mute' : command === 'unmute',
+        expect([...getState('network.mutedPeers')]).toEqual(
+          (applied ? command === 'mute' : command === 'unmute') ? [listenerKey] : [],
         );
-        expect(getState('network.mutedPeers').has(sibling.peer)).toBe(false);
         if (!applied) {
           // Only the device that asked hears why nothing happened.
           expect(sibling.send).toHaveBeenCalledExactlyOnceWith(
@@ -377,6 +381,30 @@ describe('executeCommand permission gating', () => {
       expect(mocks.cmdDebug).toHaveBeenCalledWith(['contrast', 'on']);
     });
     expect(mocks.sendToHost).not.toHaveBeenCalled();
+  });
+
+  it('asks for a refresh when /debug cannot be loaded, and tries again on the next one', async () => {
+    setState('network.hostConn', hostConnection());
+    const failures: unknown[][] = [];
+    bus.on('app:lazy-feature-load-failed', (...failure) => failures.push(failure));
+    let failed = false;
+    vi.doMock('../debug-console.ts', () => {
+      if (!failed) {
+        failed = true;
+        throw new TypeError('Failed to fetch dynamically imported module');
+      }
+      return { cmdDebug: mocks.cmdDebug };
+    });
+
+    executeCommand({ name: 'debug', args: ['screen'], rawArgs: 'screen' });
+    await vi.waitFor(() => expect(failures).toHaveLength(1));
+    expect(failures[0]?.[0]).toBe('debug-console');
+    expect(isLazyFeatureLoadError(failures[0]?.[1])).toBe(true);
+    expect(mocks.cmdDebug).not.toHaveBeenCalled();
+
+    executeCommand({ name: 'debug', args: ['screen'], rawArgs: 'screen' });
+    await vi.waitFor(() => expect(mocks.cmdDebug).toHaveBeenCalledWith(['screen']));
+    expect(failures).toHaveLength(1);
   });
 
   it('reports an unknown command', () => {
@@ -875,6 +903,26 @@ describe('commands aimed at oneself', () => {
     expect(getState('network.mutedPeers').size).toBe(0);
     expect(mocks.addWhisperMessage).not.toHaveBeenCalled();
     expect(mocks.sendToHost).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('says when a whisper of the host reached nobody: %s', (delivered) => {
+    enterRoom('standard host');
+    const roomSend = vi.fn();
+    bus.on('network:broadcast', roomSend);
+    bus.on('network:broadcast-except', roomSend);
+    const other = hostConnection('other-listener');
+    setState('network.activeHostConnByPeerId', new Map([['other-listener', other]]));
+    mocks.sendWhisperToPerson.mockReturnValueOnce(delivered);
+    executeCommand(parseCommand('/w listener hello')!);
+    expect(mocks.sendWhisperToPerson).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: MSG.CHAT_WHISPER, targetId: 'listener', text: 'hello' }),
+    );
+    expect(roomSend).not.toHaveBeenCalled();
+    expect(other.send).not.toHaveBeenCalled();
+    expect(mocks.addWhisperMessage).toHaveBeenCalledExactlyOnceWith('Listener', 'hello', true);
+    expect(mocks.addSystemChatMessage.mock.calls).toEqual(
+      delivered ? [] : [[t('chat.whisper_not_delivered')]],
+    );
   });
 
   it.each([

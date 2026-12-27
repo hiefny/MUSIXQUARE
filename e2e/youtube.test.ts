@@ -31,15 +31,16 @@ function trackUnexpectedExternalRequests(page: Page, requests: string[]): void {
     const url = new URL(rawUrl);
     if (!['http:', 'https:', 'ws:', 'wss:'].includes(url.protocol)) return;
     if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') return;
-    // These two YouTube URLs are fully intercepted by this spec's fixture
-    // routes; seeing any other remote URL means the suite regained an
-    // accidental production-network dependency.
+    // These YouTube URLs are fully intercepted by this spec's fixture routes;
+    // seeing any other remote URL means the suite regained an accidental
+    // production-network dependency.
     if (
       url.hostname === 'www.youtube.com' &&
       (url.pathname === '/oembed' || url.pathname === '/iframe_api')
     ) {
       return;
     }
+    if (url.hostname === 'i.ytimg.com' && url.pathname.endsWith('/hqdefault.jpg')) return;
     requests.push(url.href);
   };
   page.on('request', (request) => track(request.url()));

@@ -16,6 +16,7 @@ import { getState } from '../core/state.ts';
 import { getPlaylistSubItems } from './queue-manifest.ts';
 import { clearManagedTimer, getManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { safeSend } from '../network/peer.ts';
+import { loadBackgroundReturnSync } from '../player/background-return-sync-loader.ts';
 import { getCurrentQueueItemId, getQueueItemById } from '../player/queue-model.ts';
 import { isPlaybackActivityValue } from '../player/ownership.ts';
 import { routeProPlaybackCommand } from '../pro-room/playback-authority-hooks.ts';
@@ -147,9 +148,9 @@ function handBrowserStopToReturn(): void {
   returnStopHanded = true;
   setLocalYouTubePaused(false);
   const generation = browserStopGeneration;
-  void import('../player/background-return-sync.ts')
-    .then(({ runBackgroundStopSync }) => {
-      if (generation !== browserStopGeneration) return;
+  loadBackgroundReturnSync(() => generation === browserStopGeneration)
+    .then((step) => {
+      if (!step) return;
       // Hidden again before the chain loaded: the stop belongs to the next
       // return, and until then the bit keeps heartbeats off the iframe again.
       if (document.visibilityState === 'hidden') {
@@ -157,7 +158,7 @@ function handBrowserStopToReturn(): void {
         hiddenBrowserStop = true;
         return;
       }
-      runBackgroundStopSync();
+      step.runBackgroundStopSync();
     })
     .catch((error: unknown) => {
       log.warn('[YouTube Native Control] Browser-stop return Sync failed to start', error);
@@ -531,7 +532,7 @@ function readCanonicalPosition(player: YouTubePlayerInstance): number {
 }
 
 function rememberNativeAction(action: NativeYouTubeMediaAction, queueItemId: QueueItemId): void {
-  recentNativeAction = { action, queueItemId, handledAt: Date.now() };
+  recentNativeAction = { action, queueItemId, handledAt: performance.now() };
 }
 
 function flushPendingLocalRejoin(): void {
@@ -760,7 +761,7 @@ export function shouldIgnoreRecentNativeYouTubeMediaAction(
   const recent = recentNativeAction;
   if (!recent) return false;
   if (
-    Date.now() - recent.handledAt > RECENT_NATIVE_ACTION_MS ||
+    performance.now() - recent.handledAt > RECENT_NATIVE_ACTION_MS ||
     recent.queueItemId !== getCurrentQueueItemId()
   ) {
     recentNativeAction = null;

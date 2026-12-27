@@ -1,4 +1,11 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Page,
+  type Request,
+} from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { setupGuest, setupHostAndStart } from '../helpers/setup-flow.ts';
@@ -76,12 +83,33 @@ function observeHostR2(context: BrowserContext, successfulR2Puts: Set<string>): 
   });
 }
 
+/** An upload that never gets its PUT answer must still name the step that failed. */
+function logHostUploadFaults(page: Page): void {
+  const report = (request: Request, outcome: string): void => {
+    const { hostname, pathname } = new URL(request.url());
+    if (hostname !== REMOTE_SHARE_HOST && !hostname.endsWith(R2_HOST_SUFFIX)) return;
+    console.log(`[production-live] host ${request.method()} ${outcome} ${pathname}`);
+  };
+  page.on('requestfailed', (request) =>
+    report(request, `failed (${request.failure()?.errorText ?? 'no reason'})`),
+  );
+  page.on('response', (response) => {
+    if (!isSuccessful(response.status())) report(response.request(), String(response.status()));
+  });
+  page.on('console', (message) => {
+    if (message.text().includes('[RemoteShare]')) {
+      console.log(`[production-live] host console ${message.type()}: ${message.text()}`);
+    }
+  });
+}
+
 async function createLiveRoom(browser: Browser): Promise<LiveRoom> {
   const hostContext = await browser.newContext();
   await instrumentPeerConnections(hostContext);
   const successfulR2Puts = new Set<string>();
   observeHostR2(hostContext, successfulR2Puts);
   const hostPage = await hostContext.newPage();
+  logHostUploadFaults(hostPage);
 
   const guestContexts: BrowserContext[] = [];
   const guestPages: Page[] = [];

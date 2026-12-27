@@ -474,6 +474,24 @@ describe('Standard P2P receive: successor owners and force-stop', () => {
   });
 });
 
+describe('the title after a share', () => {
+  const TRACK_ID = '10000000-0000-4000-8000-000000000001';
+
+  it.each([
+    { label: 'is still selected', selected: TRACK_ID, restored: true },
+    { label: 'left the selection', selected: null, restored: false },
+  ])('returns only when its track $label', async ({ selected, restored }) => {
+    setState('playlist.currentQueueItemId', TRACK_ID);
+    await start();
+    setState('playlist.currentQueueItemId', selected);
+    await stop();
+
+    expect(slot()).toMatchObject({ mode: null, activity: 'idle', placeholder: false });
+    if (restored) expect(getState('player.currentTrackMeta')?.title).toBe(previousTitle);
+    else expect(getState('player.currentTrackMeta')).toBeNull();
+  });
+});
+
 describe('Standard SFU guest receive', () => {
   it('S3: a READY subscribes, the remote track attaches once, and STOP closes the subscription', async () => {
     await start();
@@ -650,7 +668,7 @@ describe('Standard SFU guest receive', () => {
     expect(seen.counts.receiveTimeouts).toBe(0);
   });
 
-  it('a live subscriber connection failure ends reception idle with no notice and leaves the route frozen', async () => {
+  it('a live subscriber connection failure ends reception idle with receive_failed and leaves the route frozen', async () => {
     await start();
     await ready('rt_host_session_1');
     await advance(1_000);
@@ -675,14 +693,49 @@ describe('Standard SFU guest receive', () => {
     expect(realtime.count('tracks-close')).toBe(1);
     expect(getGuestSystemAudioShareRoute()).toBe('sfu-remote');
 
-    // Nothing is left to time out: no deadline and no notice afterwards. The
-    // silent end differs from the deadline's receive_failed and from PRO's
-    // connection_unstable, a notice parity the C4 design leaves to the owner.
+    // The share goes on without this listener, so the failure is told at once,
+    // and nothing is left to time out afterwards.
+    expect(seen.toasts).toEqual(['system_audio.receive_failed']);
     await advance(60_000);
-    expect(seen.toasts).toEqual([]);
+    expect(seen.toasts).toEqual(['system_audio.receive_failed']);
     expect(seen.counts.receiveTimeouts).toBe(0);
     expect(slot()).toMatchObject({ receiving: false, activity: 'idle', title: previousTitle });
     expect(getGuestSystemAudioShareRoute()).toBe('sfu-remote');
+  });
+
+  it('a live subscriber connection failure after another owner took playback over says nothing', async () => {
+    await start();
+    await ready('rt_host_session_1');
+    await advance(1_000);
+    claimPlaybackOwner('file', { currentTrackMeta: createFileTrackMeta('successor.mp3') });
+
+    FakeRTCPeerConnection.instances[0].setConnectionState('failed');
+    await advance(60_000);
+    expect(seen.toasts).toEqual([]);
+  });
+
+  it('a STOP that no route could deliver tells a waiting or playing listener once, and a plain STOP nobody', async () => {
+    const undelivered = () => hostFrame({ type: MSG.SYSTEM_AUDIO_STOP, undelivered: true });
+    await start();
+    await stop();
+    expect(seen.toasts).toEqual([]);
+
+    await start();
+    await undelivered();
+    expect(slot()).toMatchObject({ activity: 'idle', title: previousTitle, placeholder: false });
+    expect(seen.toasts).toEqual(['system_audio.receive_failed']);
+    // The listener is not waiting any more, so a repeated answer is no news.
+    await undelivered();
+    await advance(60_000);
+    expect(seen.toasts).toEqual(['system_audio.receive_failed']);
+
+    await start();
+    await ready('rt_host_session_1');
+    await advance(1_000);
+    expect(slot()).toMatchObject({ receiving: true });
+    await undelivered();
+    expect(slot()).toMatchObject({ receiving: false, title: previousTitle });
+    expect(seen.toasts).toEqual(['system_audio.receive_failed', 'system_audio.receive_failed']);
   });
 
   it('S9 (SFU), fixed in 5B-G1: a successor that claims playback while the SFU attach waits in initAudio keeps playing; the subscription closes', async () => {

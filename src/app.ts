@@ -45,10 +45,8 @@ import {
   setSessionResetWindowLayer,
 } from './core/session-reset.ts';
 import { createReloadRecoveryLatch } from './core/reload-recovery-latch.ts';
-import {
-  createLazyFeatureLoadError,
-  wasOfflineLazyFeatureFailure,
-} from './core/lazy-feature-failure.ts';
+import { createLatchedFeatureLoader } from './core/lazy-feature-failure.ts';
+import type { LazyFeatureName } from './types/index.ts';
 import { UPDATE_COMPLETION_KEY } from './core/navigation-contract.ts';
 
 // ── Audio ──
@@ -83,8 +81,6 @@ import { initStandardQueueMutationAuthority } from './network/queue-mutation-aut
 import { initPeerHandlers, leaveSession, recoverPeerAfterBackground } from './network/peer.ts';
 import { initSync } from './network/sync.ts';
 import { initOrchestrator } from './network/orchestrator.ts';
-import { registerSystemCaptureListeners } from './audio/system-capture.ts';
-import { initStandardOperatorFileUplink } from './network/operator-file-uplink.ts';
 import {
   getRoomContext,
   isStandardRoomMember,
@@ -111,6 +107,7 @@ import { initPlaylist } from './player/playlist.ts';
 import { initDecodeHandlers } from './player/decode.ts';
 import { isFilePipelineBusyForPlay, recoverStalePlayLock } from './player/transport.ts';
 import { getPlayerNode, isLocalFilePaused } from './player/_state.ts';
+import { syncRoomOnBackgroundReturn } from './player/background-return-sync-loader.ts';
 import {
   captureLocalFileOutputIdentity,
   isLocalFileOutputIdentityCurrent,
@@ -136,6 +133,7 @@ import {
 import { initEmailCopyLinks } from './ui/copy-email.ts';
 import { initToast } from './ui/toast.ts';
 import { showDialog } from './ui/dialog.ts';
+import { getFeatureRefreshMessage } from './ui/feature-refresh-message.ts';
 import { confirmLeaveSession } from './ui/leave-session-confirmation.ts';
 import { createLongBackgroundWarning } from './ui/long-background-warning.ts';
 import { initTabs } from './ui/tabs.ts';
@@ -143,7 +141,6 @@ import { initI18n } from './i18n/index.ts';
 import { t } from './i18n/index.ts';
 import { restoreAccountLoginReturnPath } from './account/login-return.ts';
 import { initAccount } from './ui/account.ts';
-import { initAccountActivityStats } from './account/activity-stats.ts';
 import { initAccountRoomIdentity } from './account/room-identity.ts';
 import { initVisualizer } from './ui/visualizer.ts';
 import { initChat } from './ui/chat.ts';
@@ -161,6 +158,7 @@ import { initSetup } from './ui/setup.ts';
 import { failOpenSetupBootGuard } from './ui/setup-boot-guard.ts';
 import { initDemoModeLoader } from './demo/loader.ts';
 import { initProRoomBranding } from './pro-room/branding.ts';
+import { initClaimLinkInOpenPage } from './pro-room/claim-link-in-open-page.ts';
 import { initUiSounds } from './audio/ui-sounds.ts';
 import { initContrastPreference } from './core/contrast.ts';
 
@@ -285,8 +283,13 @@ function captureAudioRecoveryIdentity(
   };
 }
 
+/** A share that plays here. One paused on this device alone has no output to restore. */
 function isReceivingSystemAudioShare(): boolean {
-  return isPlaybackPlayingSystemAudio() && getState('systemAudio.isReceiving');
+  return (
+    isPlaybackPlayingSystemAudio() &&
+    getState('systemAudio.isReceiving') &&
+    !getState('systemAudio.isLocallyPaused')
+  );
 }
 
 function isSameAudioRecoveryOutput(
@@ -814,6 +817,7 @@ async function resumeAudioForBackgroundRecovery(request?: LocalOutputCheck): Pro
 async function recoverLongBackgroundResume(hiddenMs: number): Promise<void> {
   // This return already inspects local output, including a picker dismissal
   // delivered just before visibilitychange. Never start a second sampler.
+  reloadingPickerCheck = null;
   pendingOutputCheck = null;
   log.warn(`[App] Background resume (${Math.round(hiddenMs / 1000)}s): attempting recovery`);
 
@@ -831,12 +835,11 @@ async function recoverLongBackgroundResume(hiddenMs: number): Promise<void> {
     // Every return then performs the Sync button's room alignment. A recovery
     // dialog that is still open (for example from an earlier failed PLAY)
     // owns the file output as much as one this return opened.
-    // The step only runs after a return, so it stays out of the initial bundle.
-    syncRoom: async ({ peer, audio }) => {
-      const fileOutputOwned = audio === true || audioRecoveryPrompt !== null;
-      const { runBackgroundReturnSync } = await import('./player/background-return-sync.ts');
-      runBackgroundReturnSync({ peerRecovery: peer, fileOutputOwned });
-    },
+    syncRoom: ({ peer, audio }) =>
+      syncRoomOnBackgroundReturn(() => ({
+        peerRecovery: peer,
+        fileOutputOwned: audio === true || audioRecoveryPrompt !== null,
+      })),
   });
 }
 
@@ -847,6 +850,16 @@ interface LocalOutputCheck {
 }
 
 let pendingOutputCheck: LocalOutputCheck | null = null;
+
+/**
+ * A picker check whose PRO recovery loads the file again. The load retires the
+ * old buffer and source, so only the track is kept until the new source starts.
+ */
+let reloadingPickerCheck: {
+  readonly queueItemId: string;
+  readonly roomEpoch: number;
+  closed: boolean;
+} | null = null;
 
 function initAudioOutputRecovery(): void {
   // The forced update dialog takes a return's one dialog slot (RO-51): it
@@ -878,6 +891,23 @@ function initAudioOutputRecovery(): void {
   bus.on('state:playback.activity', abortSupersededRecovery);
   bus.on('state:playback.mode', abortSupersededRecovery);
   bus.on('state:systemAudio.isReceiving', abortSupersededRecovery);
+  bus.on('state:systemAudio.isLocallyPaused', () => {
+    abortSupersededRecovery();
+    // The output can have broken during the pause, when nobody asked for a tap.
+    if (!isReceivingSystemAudioShare() || !isAudioOutputStillBroken()) return;
+    observeAudioRecoveryOperation(
+      runAudioRecoveryRequest({
+        reason: 'context-not-running',
+        source: 'background-resume',
+        identity: {
+          intent: 'restore-playing-output',
+          playback: null,
+          restoresOutputOnly: true,
+        },
+      }),
+      'share played again here',
+    );
+  });
   bus.on('state:playlist.currentQueueItemId', abortSupersededRecovery);
   bus.on('state:files.current', abortSupersededRecovery);
   bus.on('state:demo.active', abortSupersededRecovery);
@@ -887,6 +917,20 @@ function initAudioOutputRecovery(): void {
   bus.on('state:setup.sessionStarted', abortSupersededRecovery);
   bus.on('playback:local-output-rejoin', ({ reason }) => {
     if (reason !== 'audio-context-recovered') return;
+    const check = pendingOutputCheck;
+    const room = getRoomContext();
+    if (
+      room.kind === 'pro' &&
+      check?.playback.kind === 'queue-file' &&
+      check.source === getPlayerNode() &&
+      (check.phase === 'picker' || check.phase === 'picker-ready')
+    ) {
+      reloadingPickerCheck = {
+        queueItemId: check.playback.queueItemId,
+        roomEpoch: room.epoch,
+        closed: check.phase === 'picker-ready',
+      };
+    }
     // WebKit can grant the original resume after the deadline, before the
     // user taps. Withdraw only a prompt the verified attempt no longer owns.
     if (!activeAudioRecovery?.tapped) withdrawSettledDialog();
@@ -899,6 +943,28 @@ function initAudioOutputRecovery(): void {
     // Quick Look can interrupt, briefly recover and then freeze the new source
     // before the picker closes. Follow only this committed replacement, never
     // an intervening seek, Play or change of track.
+    if (!previous) {
+      const reloading = reloadingPickerCheck;
+      reloadingPickerCheck = null;
+      const playback = captureLocalFileOutputIdentity();
+      if (
+        reloading &&
+        playback?.kind === 'queue-file' &&
+        playback.queueItemId === reloading.queueItemId &&
+        playback.roomEpoch === reloading.roomEpoch &&
+        getPlayerNode() === current &&
+        isPlaybackPlayingFile() &&
+        !isLocalFilePaused()
+      ) {
+        pendingOutputCheck = {
+          playback,
+          source: current,
+          phase: reloading.closed ? 'picker-ready' : 'picker',
+        };
+        inspectReadyOutput();
+      }
+      return;
+    }
     const check = pendingOutputCheck;
     if (
       (check?.phase === 'picker' || check?.phase === 'picker-ready') &&
@@ -936,6 +1002,7 @@ function initAudioOutputRecovery(): void {
     // The existing PLAY already resumes the context and replaces the source.
     // Unlock iOS synchronously, then verify only after PLAY actually starts.
     primeIosAudioFromGesture();
+    reloadingPickerCheck = null;
     pendingOutputCheck = { playback, source: null, phase: 'play' };
   });
   bus.on('ui:loop-start', () => {
@@ -949,15 +1016,19 @@ function initAudioOutputRecovery(): void {
   });
   bus.on('app:file-picker', (phase) => {
     if (phase === 'open') {
+      reloadingPickerCheck = null;
       const playback = captureLocalFileOutputIdentity();
       const source = getPlayerNode();
       pendingOutputCheck =
         playback?.kind === 'queue-file' && source && isPlaybackPlayingFile() && !isLocalFilePaused()
           ? { playback, source, phase: 'picker' }
           : null;
-    } else if (pendingOutputCheck?.phase === 'picker') {
-      pendingOutputCheck.phase = 'picker-ready';
-      inspectReadyOutput();
+    } else {
+      if (reloadingPickerCheck) reloadingPickerCheck.closed = true;
+      if (pendingOutputCheck?.phase === 'picker') {
+        pendingOutputCheck.phase = 'picker-ready';
+        inspectReadyOutput();
+      }
     }
   });
   bus.on('audio:output-recovery-needed', (event) => {
@@ -1185,8 +1256,7 @@ function recordCachedNavigationFallback(): void {
 }
 
 type LazyFeatureFailure = {
-  feature:
-    'announcement' | 'connect' | 'pro-room' | 'qr-scanner' | 'room-session' | 'visualizer-spectrum';
+  feature: LazyFeatureName;
   error: unknown;
 };
 
@@ -1196,16 +1266,13 @@ const runLazyFeatureRecovery = createReloadRecoveryLatch<LazyFeatureFailure>({
     // open in a room and says the app was updated and needs a refresh to keep
     // working. Owner decision 2026-10-11. Close on the left (owner decision
     // 2026-10-28, reversing decision 7) declines like Back: only the feature
-    // that failed stays unopened, and the room stays as it is. Offline room
-    // guidance: a feature that failed while the browser reported no network
-    // was not removed by an update, so the body names the network instead,
-    // with the same title and actions. The record is the one of the moment
-    // the feature failed (core/lazy-feature-failure.ts).
+    // that failed stays unopened, and the room stays as it is. The body names
+    // the network for a feature that failed offline, and in a room it says
+    // what the refresh costs, which can change while the dialog is open.
     const result = await showDialog({
       title: t('dialog.feature_refresh_title'),
-      message: t(
-        wasOfflineLazyFeatureFailure(error) ? 'error.network_issue' : 'dialog.feature_refresh_msg',
-      ),
+      message: () => getFeatureRefreshMessage(error),
+      refreshOn: subscribeRoomAuthorityLifecycle,
       buttonText: t('common.refresh'),
       secondaryText: t('common.close'),
       defaultFocus: 'primary',
@@ -1236,10 +1303,7 @@ const runLazyFeatureRecovery = createReloadRecoveryLatch<LazyFeatureFailure>({
   },
 });
 
-function reportLazyFeatureLoadFailure(
-  feature: LazyFeatureFailure['feature'],
-  error: unknown,
-): void {
+function reportLazyFeatureLoadFailure(feature: LazyFeatureName, error: unknown): void {
   log.error(`[App] ${feature} feature load failed; reload required:`, error);
   runLazyFeatureRecovery({ feature, error });
 }
@@ -1290,7 +1354,6 @@ async function bootstrap(): Promise<void> {
     log.error('[App] I18n init failed:', e),
   );
   safeInit('Account', initAccount);
-  safeInit('Account activity stats', initAccountActivityStats);
   safeInit('Account room identity', initAccountRoomIdentity);
 
   // 3. Player & Media
@@ -1310,8 +1373,6 @@ async function bootstrap(): Promise<void> {
   safeInit('HostPresence', initHostPresence);
   safeInit('Sync', initSync);
   safeInit('Orchestrator', initOrchestrator);
-  safeInit('SystemAudioCapture', registerSystemCaptureListeners);
-  safeInit('StandardOperatorFileUplink', initStandardOperatorFileUplink);
   // 6. Workers & Storage
   setSyncWorkerFailureObserver(recordSyncWorkerFallback);
   try {
@@ -1356,32 +1417,14 @@ async function bootstrap(): Promise<void> {
   safeInit('Settings', initSettings);
   safeInit('Connect', () => {
     bus.on('app:lazy-feature-load-failed', reportLazyFeatureLoadFailure);
-    let loading: Promise<void> | null = null;
-    let loadFailure: unknown;
-    let loadFailed = false;
-    const load = (): void => {
-      if (loadFailed) {
-        bus.emit('app:lazy-feature-load-failed', 'connect', loadFailure);
-        return;
-      }
-      loading ??= (async () => {
-        const { connectSessionRuntimeReady } = await import('./ui/connect-session-runtime.ts');
-        await connectSessionRuntimeReady;
-      })().catch((error) => {
-        // A failed ESM evaluation may remain cached for this document. Keep
-        // this boundary terminal and offer a real reload instead of a fake
-        // same-specifier retry. The wrapper records whether the browser
-        // reported a network at this moment, and every later report carries
-        // that same record.
-        loadFailure = createLazyFeatureLoadError('connect', error);
-        loadFailed = true;
-        bus.emit('app:lazy-feature-load-failed', 'connect', loadFailure);
-      });
-    };
+    const load = createLatchedFeatureLoader('connect', async () => {
+      const { connectSessionRuntimeReady } = await import('./ui/connect-session-runtime.ts');
+      await connectSessionRuntimeReady;
+    });
     bus.on('state:network.appRole', (role) => {
       if (role === 'host' || role === 'guest') load();
     });
-    bus.on('ui:connect-tab-opened', load);
+    bus.on('ui:connect-tab-opened', () => load(true));
     const role = getState('network.appRole');
     if (role === 'host' || role === 'guest') load();
   });
@@ -1399,25 +1442,10 @@ async function bootstrap(): Promise<void> {
   });
   safeInit('DemoMode', initDemoModeLoader);
   safeInit('AnnouncementPolling', () => {
-    let loading: Promise<void> | null = null;
-    let loadFailure: unknown;
-    let loadFailed = false;
-    const load = (): void => {
-      if (loadFailed) {
-        bus.emit('app:lazy-feature-load-failed', 'announcement', loadFailure);
-        return;
-      }
-      loading ??= (async () => {
-        const { initAnnouncementPolling } = await import('./ui/announcement.ts');
-        initAnnouncementPolling();
-      })().catch((error) => {
-        // Latched like the Connect runtime, with the network record of the
-        // moment it failed.
-        loadFailure = createLazyFeatureLoadError('announcement', error);
-        loadFailed = true;
-        bus.emit('app:lazy-feature-load-failed', 'announcement', loadFailure);
-      });
-    };
+    const load = createLatchedFeatureLoader('announcement', async () => {
+      const { initAnnouncementPolling } = await import('./ui/announcement.ts');
+      initAnnouncementPolling();
+    });
     const loadIfActive = (): void => {
       // Standard rooms keep their role in the legacy transport projection;
       // room.context.role only becomes active for PRO rooms.
@@ -1482,6 +1510,12 @@ async function bootstrap(): Promise<void> {
     });
   });
   safeInit('BackButtonGuard', initBackButtonGuard);
+  safeInit('ClaimLinkInOpenPage', () =>
+    initClaimLinkInOpenPage({
+      isInRoom: isRoomGuarded,
+      confirmLeave: () => confirmLeaveSession('history'),
+    }),
+  );
 
   // 12. System compatibility check (deferred to not block bootstrap)
   setManagedTimer('sys-compat-check', checkSystemCompatibility, 100);

@@ -487,6 +487,15 @@ describe('Standard-room wrong-PIN address blocks', () => {
     );
   });
 
+  it('keeps the PRO wrong-PIN limit and window equal to the Standard-room values', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const pro = await readFile('cloudflare/pro-room-worker.ts', 'utf8');
+    const value = (name: string) =>
+      Number(new RegExp(`^const ${name} = ([\\d_]+);$`, 'm').exec(pro)?.[1]?.replaceAll('_', ''));
+    expect(value('PRO_ROOM_PIN_FAILURE_LIMIT')).toBe(STANDARD_ROOM_PIN_FAILURE_LIMIT);
+    expect(value('PRO_ROOM_PIN_FAILURE_WINDOW_MS')).toBe(STANDARD_ROOM_PIN_FAILURE_WINDOW_MS);
+  });
+
   it('derives domain-separated attempt keys without raw addresses', async () => {
     const pepper = 'standard-room-pin-pepper-test-secret-at-least-32-bytes';
     const first = await standardRoomPinAttemptKey(pepper, '123456', '2001:db8:1:2::1');

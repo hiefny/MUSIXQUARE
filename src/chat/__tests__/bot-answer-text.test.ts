@@ -56,6 +56,10 @@ describe('BOT answers in the language of the device', () => {
       expect(localizeBotAnswer(text)).toBe(text);
     }
 
+    expect(localizeBotAnswer('Playback control permission required.')).toBe(
+      '再生操作権限が必要です',
+    );
+
     await useLanguage('en');
     const english = botAnswer('play', 'playing_track_in_playlist', 34, 2);
     expect(localizeBotAnswer(english)).toBe(english);

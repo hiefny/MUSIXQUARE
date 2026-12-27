@@ -35,6 +35,8 @@ const BOOTSTRAP_CACHE_KEY = `./bootstrap.js?cache=${CACHE_VERSION}`;
 // iOS can resume a standalone app with a half-open radio path where fetch()
 // neither succeeds nor rejects for a long time. A navigation must reach the
 // active cached shell instead of leaving WebKit on its blank provisional page.
+// The page's reset screen outlasts this wait (NAVIGATION_COMMIT_TIMEOUT_MS in
+// src/core/navigation-contract.ts; navigation-contract.test.ts pins it).
 const NAVIGATION_NETWORK_TIMEOUT_MS = 3_000;
 // Cached stable assets can paint immediately, but their background fetch
 // still owns the incumbent worker's fetch event and can delay an approved
@@ -203,7 +205,12 @@ serviceWorker.addEventListener('install', (event) => {
       // survives the origin's no-store HTTP policy for index.html so an
       // installed generation can boot offline; dynamic responses still honor
       // no-store below before entering CacheStorage.
-      await cache.addAll(APP_SHELL);
+      try {
+        await cache.addAll(APP_SHELL);
+      } catch (error) {
+        if (!(await reloadStoredMisses())) throw error;
+        await cache.addAll(APP_SHELL);
+      }
 
       // No font is staged here. The app's font sheets and files are hashed
       // assets that its font owner (src/i18n/locale-fonts.ts) requests
@@ -211,6 +218,37 @@ serviceWorker.addEventListener('install', (event) => {
     })(),
   );
 });
+
+// Static Assets sends `/assets/*` with a one-year immutable lifetime whatever
+// the status (cloudflare/app-static-assets/_headers). A file asked for while a
+// deploy still spreads can answer 404, and the browser's own cache then repeats
+// that 404 after the file is there. The two helpers below load such a file past
+// that cache; only a 404 costs a second request.
+
+/** Load every app shell file again whose stored answer is a 404. */
+async function reloadStoredMisses(): Promise<boolean> {
+  const reloads = await Promise.all(
+    APP_SHELL.map(async (asset) => {
+      try {
+        const stored = await fetch(asset, { cache: 'only-if-cached', mode: 'same-origin' });
+        if (stored.status !== 404) return false;
+        // Read to the end, so that the browser's cache keeps the new file.
+        await (await fetch(asset, { cache: 'reload' })).arrayBuffer();
+        return true;
+      } catch (_) {
+        // Not in the browser's cache, or the network is gone.
+        return false;
+      }
+    }),
+  );
+  return reloads.some(Boolean);
+}
+
+async function fetchPastStoredMiss(request: Request): Promise<Response> {
+  const response = await fetch(request);
+  if (response.status !== 404) return response;
+  return fetch(request, { cache: 'reload' }).catch(() => response);
+}
 
 /** Honor an origin's explicit prohibition before writing into CacheStorage. */
 function responseAllowsCacheStorage(response: Response): boolean {
@@ -1334,7 +1372,7 @@ serviceWorker.addEventListener('fetch', (event) => {
     })();
     const networkResponse = cachedResponse.then((cached) => {
       if (cached) return null;
-      return fetch(request).catch(() => null);
+      return fetchPastStoredMiss(request).catch(() => null);
     });
     const cacheUpdate = scheduleNetworkCacheUpdate(STATIC_CACHE, request, networkResponse);
     event.waitUntil(cacheUpdate);

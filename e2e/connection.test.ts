@@ -19,7 +19,7 @@ import {
   setupGuest,
   connectHostAndGuest,
 } from './helpers/setup-flow.ts';
-import { waitForDeviceCount } from './helpers/wait.ts';
+import { readState, waitForDeviceCount } from './helpers/wait.ts';
 
 let pair: HostGuestPair;
 
@@ -108,13 +108,17 @@ test.describe('Host-Guest Connection', () => {
       disabled: true,
     });
 
-    // A negative assertion needs a bounded observation window because there is
-    // no DOM event for an overlay that correctly remains open.
-    await pair.guestPage.waitForTimeout(2_000);
-    const overlayStillActive = await pair.guestPage.evaluate(() =>
-      document.getElementById('setup-overlay')?.classList.contains('active'),
+    const error = pair.guestPage.locator('#setup-guest-error');
+    await expect(error).toBeVisible();
+    await expect(error).toHaveText("Couldn't find the session\nPlease check the code again", {
+      useInnerText: true,
+    });
+    await expect(pair.guestPage.locator('#setup-join-code')).toHaveAttribute(
+      'aria-invalid',
+      'true',
     );
-    expect(overlayStillActive).toBe(true);
+    await expect(pair.guestPage.locator('#setup-overlay')).toHaveClass(/active/);
+    await expect(pair.guestPage.locator('#btn-setup-confirm')).toBeEnabled();
   });
 
   test('guest selects different channel modes', async () => {
@@ -132,5 +136,7 @@ test.describe('Host-Guest Connection', () => {
     ]);
     expect(hostOverlay).toBe(false);
     expect(guestOverlay).toBe(false);
+    expect(await readState(pair.hostPage, 'audio.channelMode')).toBe(0);
+    expect(await readState(pair.guestPage, 'audio.channelMode')).toBe(-1);
   });
 });

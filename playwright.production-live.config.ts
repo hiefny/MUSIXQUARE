@@ -10,7 +10,9 @@ export default defineConfig({
   timeout: 300_000,
   expect: { timeout: 60_000 },
   forbidOnly: Boolean(process.env.CI),
-  retries: 0,
+  // A passing network fault or a deployment in progress must not fail the weekly
+  // run by itself. The workflow step has room for exactly this one retry.
+  retries: 1,
   workers: 1,
   use: {
     baseURL: 'https://musixquare.com',

@@ -367,4 +367,43 @@ test('a join with a PIN returns control while setup is waiting for the user', as
     ok: false,
     error: { code: 'FORBIDDEN' },
   });
+  // Nobody has to answer the prompt: the first screen returns, ready for another room.
+  expect(await page.evaluate(() => window.mx!.room.leave())).toMatchObject({ ok: true });
+  await expect(page.locator('#btn-setup-host')).toBeVisible();
+  await expect(page.locator('#dialog-overlay[aria-hidden=\"false\"]')).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => window.mx?.getCapabilities()))
+    .toMatchObject({ data: { commands: expect.arrayContaining(['room.create', 'room.join']) } });
+});
+
+test('a host leaves its room by command only with a confirmation', async ({ page, browser }) => {
+  const guest = await browser.newPage();
+  try {
+    await Promise.all([open(page), open(guest)]);
+    const created = await page.evaluate(() => window.mx!.room.create());
+    if (!created.ok || !created.data.roomCode) throw Error('Room not created');
+    await guest.evaluate((code) => window.mx!.room.join(code), created.data.roomCode);
+    await expect
+      .poll(() => guest.evaluate(() => window.mx!.room.get()))
+      .toMatchObject({ data: { status: 'connected' } });
+    expect(await page.evaluate(() => window.mx!.room.leave())).toMatchObject({
+      ok: false,
+      error: { code: 'CONFIRMATION_REQUIRED' },
+    });
+    // The guest ends nothing for anybody else.
+    expect(await guest.evaluate(() => window.mx!.room.leave())).toMatchObject({ ok: true });
+    await expect(guest.locator('#btn-setup-host')).toBeVisible();
+    expect(await page.evaluate(() => window.mx!.room.get())).toMatchObject({
+      data: { status: 'connected' },
+    });
+    expect(await page.evaluate(() => window.mx!.room.leave({ confirm: true }))).toMatchObject({
+      ok: true,
+      data: { status: 'accepted' },
+    });
+    await expect(page.locator('#btn-setup-host')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.mx?.version)).toBe(2);
+    expect(await page.evaluate(() => window.mx!.room.create())).toMatchObject({ ok: true });
+  } finally {
+    await guest.close();
+  }
 });

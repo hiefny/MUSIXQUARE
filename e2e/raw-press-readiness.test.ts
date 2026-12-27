@@ -1,5 +1,11 @@
 import { errors, expect, test, type Page } from '@playwright/test';
-import { navigateToTab, waitForViewTransitionEnd, waitUntilPressReaches } from './helpers/wait.ts';
+import {
+  clickPlayButton,
+  clickShownButton,
+  navigateToTab,
+  waitForViewTransitionEnd,
+  waitUntilPressReaches,
+} from './helpers/wait.ts';
 
 // The app switches tabs inside document.startViewTransition (src/ui/tabs.ts,
 // src/ui/dom.ts animateTransition): the new panel gets `.active` in the update
@@ -172,6 +178,37 @@ test('the wait passes an error that is not its timeout through unchanged', async
   expect(error).not.toBeInstanceOf(errors.TimeoutError);
   expect((error as Error).message).toContain('has been closed');
   expect((error as Error).message).not.toContain('timed out');
+});
+
+test('the play button helper fails on a button that stays covered and waits out a passing layer', async ({
+  page,
+}) => {
+  await page.setContent(`<!doctype html>
+<html>
+  <body>
+    <button id="play-btn" type="button">Play</button>
+    <button id="hidden-tab" type="button" style="display:none">Tab</button>
+    <div id="cover" style="position:fixed;inset:0"></div>
+    <script>
+      window.__clicks = [];
+      document.addEventListener('click', (event) => window.__clicks.push(event.target.id));
+    </script>
+  </body>
+</html>`);
+  const clicks = () => page.evaluate(() => (window as unknown as { __clicks: string[] }).__clicks);
+
+  await expect(clickPlayButton(page)).rejects.toThrow('intercepts pointer events');
+  expect(await clicks()).toEqual([]);
+
+  await page.evaluate(() => {
+    setTimeout(() => document.getElementById('cover')!.remove(), 1_000);
+  });
+  await clickPlayButton(page);
+  expect(await clicks()).toEqual(['play-btn']);
+
+  // A button that the layout does not show has no place to press.
+  await clickShownButton(page.locator('#hidden-tab'));
+  expect(await clicks()).toEqual(['play-btn', 'hidden-tab']);
 });
 
 test('waitUntilPressReaches fails at once on a covering layer and waits out only a transition', async ({

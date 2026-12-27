@@ -66,6 +66,7 @@ vi.mock('../search.ts', () => ({
 // player.ts imports the oEmbed fetcher from the oembed.ts leaf (not search.ts).
 vi.mock('../oembed.ts', () => ({
   fetchOEmbedTitle: vi.fn(async () => 'Test Title'),
+  getCachedOEmbedMetadata: vi.fn(() => null),
 }));
 
 vi.mock('../../ui/toast.ts', () => ({

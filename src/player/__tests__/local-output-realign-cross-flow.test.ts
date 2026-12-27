@@ -561,6 +561,60 @@ describe('P4-D7 guard: a Standard guest keeps the 9.0.1 rule', () => {
   });
 });
 
+describe('one media-key PLAY before the first host heartbeat of a new start', () => {
+  /** The key, plus a stand-in for youtube/player.ts's local pause branch. */
+  function pressPause(player: GuestIframe): void {
+    mediaHandlers.get('pause')?.({ action: 'pause' });
+    setLocalYouTubePaused(true);
+    player.pauseVideo();
+  }
+
+  function pressPauseThenPlay(player: GuestIframe): void {
+    hostTimelineOrigin = Date.now();
+    pressPause(player);
+    mediaHandlers.get('play')?.({ action: 'play' });
+  }
+
+  it('waits for the heartbeat and then plays in step with the room', async () => {
+    const player = installStandardGuest({ iframeState: 1, locallyPaused: false });
+    pressPauseThenPlay(player);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(rendezvousStartedAt).toEqual([]);
+    expect(isLocalYouTubePaused()).toBe(true);
+
+    heartbeat();
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS);
+    expect(rendezvousStartedAt).toHaveLength(1);
+    expect(isLocalYouTubePaused()).toBe(false);
+    expect(player.getPlayerState()).toBe(1);
+  });
+
+  it('stays paused after a newer PAUSE', async () => {
+    const player = installStandardGuest({ iframeState: 1, locallyPaused: false });
+    pressPauseThenPlay(player);
+    await vi.advanceTimersByTimeAsync(100);
+    pressPause(player);
+
+    heartbeat();
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS);
+    expect(rendezvousStartedAt).toEqual([]);
+    expect(isLocalYouTubePaused()).toBe(true);
+  });
+
+  it('aligns only once when something else has ended the pause meanwhile', async () => {
+    const player = installStandardGuest({ iframeState: 1, locallyPaused: false });
+    pressPauseThenPlay(player);
+    await vi.advanceTimersByTimeAsync(100);
+    // The room's own PLAY, for example, lifts the pause and plays this iframe.
+    setLocalYouTubePaused(false);
+
+    heartbeat();
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS);
+    expect(rendezvousStartedAt).toEqual([]);
+    expect(getManagedTimer(REJOIN_RETRY_TIMER)).toBeNull();
+  });
+});
+
 describe('P4-D8 (a): lock-screen PLAY, then unlock within 3 s', () => {
   it.each([
     { unlockAfterMs: 500, alignments: [0], gaveUp: true },

@@ -62,6 +62,8 @@ type Data = {
     queueItemId: string | null;
     positionSeconds: number;
     observedAtMs: number;
+    /** Present while participants hear shared system audio instead of the item. */
+    systemAudioShared?: true;
     item: Item | null;
     youtubeVideoId?: string;
     youtubeSubIndex?: number;

@@ -287,9 +287,11 @@ describe('admin status page note', () => {
       maintenance,
     });
     await signIn();
-    expect(counts.reads).toBe(0);
-
-    openMaintenance();
+    // Signing in during maintenance opens the tab by itself.
+    if (!maintenance) {
+      expect(counts.reads).toBe(0);
+      openMaintenance();
+    }
 
     await vi.waitFor(() => expect(message().value).toBe('Checks are delayed'));
     expect(counts.reads).toBe(1);
@@ -404,8 +406,22 @@ describe('admin status page note', () => {
     await vi.waitFor(() => expect(message().value).toBe('Checks are delayed'));
     expect(expires().value).not.toBe('');
 
-    // Remove ignores an unsaved edit: it removes what the status page shows.
+    const confirm = vi.fn((_message?: string) => false);
+    vi.stubGlobal('confirm', confirm);
+    removeButton().click();
+    expect(confirm).toHaveBeenLastCalledWith(
+      'Remove the status page note?\n\nIt will no longer be shown to anyone.',
+    );
     message().value = 'An unsaved edit';
+    removeButton().click();
+    expect(confirm).toHaveBeenLastCalledWith(
+      'Remove the status page note?\n\nIt will no longer be shown to anyone. Your unsaved changes will be discarded.',
+    );
+    expect(writes).toEqual([]);
+    expect(message().value).toBe('An unsaved edit');
+
+    // Remove ignores an unsaved edit: it removes what the status page shows.
+    confirm.mockReturnValue(true);
     removeButton().click();
     await vi.waitFor(() => expect(status()).toMatch(/^No note - updated /u));
     expect(writes).toEqual([
@@ -457,7 +473,7 @@ describe('admin status page note', () => {
     [
       'a lost connection',
       () => Promise.reject(new TypeError('Failed to fetch')),
-      /^Failed to fetch$/u,
+      /^No answer from the server\. The change may have completed; refresh before retrying\.$/u,
     ],
   ])('retries a change after %s with the same requestId', async (_name, failure, text) => {
     installDom();
@@ -653,6 +669,41 @@ describe('admin status page note', () => {
     expect(message().value).toBe('A follow-up draft');
   });
 
+  it.each([
+    ['ahead', 3 * 3_600_000],
+    ['behind', -3 * 3_600_000],
+  ])('follows the clock of the server when this computer is %s', async (_name, skewMs) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW + skewMs);
+    installDom();
+    const server = noteServer('Checks are delayed', new Date(NOW + 7_200_000).toISOString());
+    let serverNow = NOW;
+    installFetch({
+      server,
+      read: () =>
+        Response.json({
+          ...notePayload(server),
+          generatedAt: new Date(serverNow).toISOString(),
+          active: serverNow < NOW + 7_200_000,
+        }),
+    });
+    await signIn();
+    openMaintenance();
+    await vi.waitFor(() => expect(status()).toMatch(/^Shown on the status page - expires /u));
+    expect(preview().hidden).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(7_000_000);
+    expect(status()).toMatch(/^Shown on the status page - expires /u);
+    await vi.advanceTimersByTimeAsync(201_000);
+    expect(status()).toMatch(/^Expired - expired /u);
+    expect(preview().hidden).toBe(true);
+
+    serverNow = NOW + 7_201_000;
+    openMaintenance();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.waitFor(() => expect(status()).toMatch(/^Expired - expired /u));
+  });
+
   it('clears the note at logout and ignores a late read', async () => {
     installDom();
     const server = noteServer('Checks are delayed', FAR_EXPIRY);
@@ -676,6 +727,105 @@ describe('admin status page note', () => {
     lateRead.resolve(Response.json(notePayload(server)));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expectCleared();
+  });
+
+  it.each([
+    ['unchanged', false],
+    ['changed in another session', true],
+  ])(
+    'keeps a draft and its fence through an ended session, with the note %s',
+    async (_name, changed) => {
+      installDom();
+      const server = noteServer('Saved note');
+      const { counts, writes } = installFetch({
+        server,
+        write: (_body, count) =>
+          count === 1 ? Response.json({ error: 'UNAUTHORIZED' }, { status: 401 }) : undefined,
+      });
+      await signIn();
+      openMaintenance();
+      await vi.waitFor(() => expect(message().value).toBe('Saved note'));
+      message().value = 'Unsaved draft';
+      expires().value = '2099-05-06 07:08';
+      form().requestSubmit();
+      const dashboard = query<HTMLElement>('[data-dashboard]');
+      await vi.waitFor(() => expect(dashboard.hidden).toBe(true));
+      expect(query<HTMLElement>('[data-login-status]').textContent).toBe(
+        'Admin session expired. Your unsaved text is kept.',
+      );
+      expect(historyList().childElementCount).toBe(0);
+
+      if (changed) storeNote(server, 'Changed in another session', null);
+      query<HTMLFormElement>('[data-login-form]').requestSubmit();
+      await vi.waitFor(() => expect(dashboard.hidden).toBe(false));
+      openMaintenance();
+      // The current note is read around the draft, once.
+      await vi.waitFor(() => expect(historyStatus()).toBe(changed ? '2 records' : '1 record'));
+      expect(preview().querySelector('p')?.textContent).toBe(
+        changed ? 'Changed in another session' : 'Saved note',
+      );
+      expect(message().value).toBe('Unsaved draft');
+      expect(expires().value).toBe('2099-05-06 07:08');
+      openMaintenance();
+      expect(counts.reads).toBe(2);
+
+      form().requestSubmit();
+      await vi.waitFor(() => expect(writes).toHaveLength(2));
+      expect(writes[1]).toMatchObject({ message: 'Unsaved draft', expectedRevision: 1 });
+      if (changed) {
+        await vi.waitFor(() =>
+          expect(errorEl().textContent).toMatch(/changed in another session/u),
+        );
+        expect(server.note.message).toBe('Changed in another session');
+      } else {
+        await vi.waitFor(() => expect(historyStatus()).toBe('2 records'));
+        expect(server.note.message).toBe('Unsaved draft');
+      }
+    },
+  );
+
+  it('forgets a draft that outlived a session at the next deliberate logout', async () => {
+    installDom();
+    const server = noteServer('Saved note');
+    let expired = false;
+    installFetch({
+      server,
+      read: () => (expired ? Response.json({ error: 'UNAUTHORIZED' }, { status: 401 }) : undefined),
+      write: () => Response.json({ error: 'UNAUTHORIZED' }, { status: 401 }),
+    });
+    await signIn();
+    openMaintenance();
+    await vi.waitFor(() => expect(message().value).toBe('Saved note'));
+    const dashboard = query<HTMLElement>('[data-dashboard]');
+    const loginStatus = query<HTMLElement>('[data-login-status]');
+    const logIn = async () => {
+      query<HTMLFormElement>('[data-login-form]').requestSubmit();
+      await vi.waitFor(() => expect(dashboard.hidden).toBe(false));
+      openMaintenance();
+    };
+
+    // Without a draft the login screen promises nothing and the note is read again.
+    expired = true;
+    openMaintenance();
+    await vi.waitFor(() => expect(dashboard.hidden).toBe(true));
+    expect(loginStatus.textContent).toBe('Admin session expired.');
+    expectCleared();
+    expired = false;
+    await logIn();
+    await vi.waitFor(() => expect(message().value).toBe('Saved note'));
+
+    message().value = 'Unsaved draft';
+    form().requestSubmit();
+    await vi.waitFor(() => expect(dashboard.hidden).toBe(true));
+    await logIn();
+    await vi.waitFor(() => expect(historyStatus()).toBe('1 record'));
+    expect(message().value).toBe('Unsaved draft');
+
+    query<HTMLButtonElement>('[data-logout]').click();
+    await vi.waitFor(() => expect(loginStatus.textContent).toBe(''));
+    expectCleared();
+    await logIn();
+    await vi.waitFor(() => expect(message().value).toBe('Saved note'));
   });
 
   it('stays idle with an older admin shell that has no note panel', async () => {

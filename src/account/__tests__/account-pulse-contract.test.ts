@@ -16,7 +16,7 @@
  *
  * Boundary: every copy runs for real in its own document on one fake origin.
  * The Vitest document ("app-a") runs session.ts and ui/account.ts with only the
- * toast and activity-stats modules mocked (as in ui/__tests__/account.test.ts);
+ * toast and activity-stats-port modules mocked (as in ui/__tests__/account.test.ts);
  * "app-b" runs a bundle of session.ts; the events page and the completion page
  * run their compiled classic runtimes. Observations: the transport log, session
  * reads per document, the account UI's toasts.
@@ -44,7 +44,7 @@ import {
 import type { FakeDocumentOptions } from './__helpers__/fake-broadcast-channel.ts';
 
 vi.mock('../../ui/toast.ts', () => ({ showToast: vi.fn() }));
-vi.mock('../activity-stats.ts', () => ({
+vi.mock('../activity-stats-port.ts', () => ({
   flushAccountActivityStatsForRead: vi.fn().mockResolvedValue({ status: 'idle' }),
 }));
 

@@ -46,6 +46,7 @@ import type {
 } from '../types/index.ts';
 import { safeSend } from './peer-state.ts';
 import { getHostPresence, refuseHostCommand } from './host-presence.ts';
+import { registerOperatorFileUplink } from './operator-file-uplink-port.ts';
 import {
   isArrayBufferLike,
   isOperatorUploadMime as isValidMime,
@@ -129,6 +130,8 @@ interface OutgoingBatch {
   readonly files: OutgoingFile[];
   /** The host knows the batch: it keeps its playlist and names its files in one line. */
   summaryNegotiated: boolean;
+  /** The playlist that was open when the host was told; null before that. */
+  targetSlot: number | null;
   cancelled: boolean;
   cancelCode: UplinkTerminalCode | null;
 }
@@ -205,7 +208,7 @@ const uploadedOriginals = new Map<string, File>();
  * download it again. Null when it cannot be read any more, for example because
  * it was moved.
  */
-export function readUploadedOriginal(
+function readUploadedOriginal(
   queueItemId: string,
   name: string,
   size: number,
@@ -1074,13 +1077,14 @@ function openBatches(): OutgoingBatch[] {
 
 function publishUploadRows(): void {
   publishOperatorUploadRows(
-    openBatches().flatMap(({ requestId, files }) =>
+    openBatches().flatMap(({ requestId, files, targetSlot }) =>
       files.map(({ id, file, phase }) => ({
         id,
         batchId: requestId,
         name: file.name,
         size: file.size,
         phase,
+        targetSlot,
       })),
     ),
     cancelOutgoingFile,
@@ -1158,7 +1162,7 @@ function createPseudoPeer(conn: DataConnection): ConnectedPeer {
     isDataTarget: true,
     joinOrder: 0,
     connectionType: getState('network.connectionType'),
-    lastHeartbeat: Date.now(),
+    lastHeartbeat: performance.now(),
   };
 }
 
@@ -1311,12 +1315,13 @@ async function uploadOne(
  * per-file failure is reported and cleaned up; authority loss/session teardown
  * cancels the active file and every not-yet started file.
  */
-export async function uploadStandardOperatorFiles(files: readonly File[]): Promise<void> {
+async function uploadStandardOperatorFiles(files: readonly File[]): Promise<void> {
   if (files.length === 0) return;
   const batch: OutgoingBatch = {
     requestId: createId(),
     files: files.map((file) => ({ id: createId(), file, phase: 'waiting' })),
     summaryNegotiated: false,
+    targetSlot: null,
     cancelled: false,
     cancelCode: null,
   };
@@ -1355,6 +1360,9 @@ function announceBatch(batch: OutgoingBatch, conn: DataConnection): void {
       requestId,
       fileCount: files.length,
     });
+  if (batch.summaryNegotiated) {
+    batch.targetSlot = getState('playlist.slots')?.activeSlot ?? null;
+  }
 }
 
 async function uploadBatch(batch: OutgoingBatch): Promise<void> {
@@ -1426,10 +1434,11 @@ async function uploadBatch(batch: OutgoingBatch): Promise<void> {
   }
 }
 
-/** Register protocol and lifecycle listeners once at application bootstrap. */
+/** Register protocol and lifecycle listeners once, before the first room transport. */
 export function initStandardOperatorFileUplink(): void {
   if (initialized) return;
   initialized = true;
+  registerOperatorFileUplink({ readUploadedOriginal, uploadStandardOperatorFiles });
 
   registerInboundRateLimitExemptionGuard(
     MSG.OPERATOR_FILE_UPLOAD_CHUNK,

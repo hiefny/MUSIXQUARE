@@ -22,9 +22,12 @@ import type { LargeAudioTrack } from '../file-playback-resource.ts';
 import type { PcmIterator } from './bounded-playback.ts';
 import { BoundedAudioTrack, PRIME_SECONDS } from './bounded-track.ts';
 import { readMp3GaplessTrim } from './mp3-gapless.ts';
+import { withoutLongInnerMp3Tags } from './mp3-inner-tags.ts';
 import { registerIncrementalAudioDecoders } from './wasm-decoders.ts';
 import { IncrementalAacDecoder } from './aac-decoder.ts';
 import { readAacContainerTiming } from './aac-container-timing.ts';
+import { LargeAudioFormatError } from './format-error.ts';
+import { withOneFreshDecoder } from './worker-call.ts';
 import { guardPcmChunkBoundaries, PCM_INTERPOLATION_GUARD_FRAMES } from './pcm-chunk-guards.ts';
 
 const ENCODED_READ_CACHE_BYTES = 2 * 1024 * 1024;
@@ -42,16 +45,26 @@ function aborted(): DOMException {
   return new DOMException('Large audio preparation superseded', 'AbortError');
 }
 
+/** Safari plays AIFF and CAF natively; no demuxer here reads them. */
+async function isAppleContainer(blob: Blob): Promise<boolean> {
+  const bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  const magic = String.fromCharCode(...bytes);
+  return /^(?:FORM[^]{4}AIF[FC]|caff)/.test(magic);
+}
+
 /** Open encoded bytes without allocating a complete-track AudioBuffer. */
 export async function openLargeAudioTrack(
   blob: Blob,
   options: { isCurrent?: () => boolean } = {},
 ): Promise<LargeAudioTrack> {
   registerIncrementalAudioDecoders();
-  const input = new Input({
-    formats: LOCAL_AUDIO_INPUT_FORMATS,
-    source: new BlobSource(blob, { maxCacheSize: ENCODED_READ_CACHE_BYTES }),
+  const source = new BlobSource(blob, { maxCacheSize: ENCODED_READ_CACHE_BYTES });
+  // One read can hold any part of the file, so only its start tells how far the scan got.
+  let lastRead = { start: 0, end: 0 };
+  source.on('read', (range) => {
+    if (range.end > lastRead.end) lastRead = range;
   });
+  const input = new Input({ formats: LOCAL_AUDIO_INPUT_FORMATS, source });
   const timerName = `large-audio-open-${++openSequence}`;
   const assertCurrent = (): void => {
     if (options.isCurrent?.() === false) throw aborted();
@@ -67,6 +80,10 @@ export async function openLargeAudioTrack(
     );
   }
   try {
+    assertCurrent();
+    if (await isAppleContainer(blob)) {
+      throw new LargeAudioFormatError('Unsupported large audio container');
+    }
     assertCurrent();
     const track = await input.getPrimaryAudioTrack();
     assertCurrent();
@@ -84,16 +101,22 @@ export async function openLargeAudioTrack(
       codec !== 'aac' &&
       !(PCM_AUDIO_CODECS as readonly (string | null)[]).includes(codec)
     ) {
-      throw new Error(`Unsupported large audio codec: ${codec ?? 'unknown'}`);
+      // A codec that was not recognized can also be a damaged header.
+      const name = codec ?? (await track.getInternalCodecId());
+      const message = `Unsupported large audio codec: ${String(name ?? 'unknown')}`;
+      throw codec !== null || name === 'alac'
+        ? new LargeAudioFormatError(message)
+        : new Error(message);
     }
     const aacConfig = codec === 'aac' ? await track.getDecoderConfig() : null;
     if (codec === 'aac' && !IncrementalAacDecoder.supports(codec, aacConfig)) {
-      throw new Error('Unsupported large AAC profile');
+      const message = 'Unsupported large AAC profile';
+      throw aacConfig ? new LargeAudioFormatError(message) : new Error(message);
     }
     if (codec === 'aac') {
       const format = await input.getFormat();
       if (!(format instanceof Mp4InputFormat) && !(format instanceof AdtsInputFormat)) {
-        throw new Error('Unsupported large AAC container');
+        throw new LargeAudioFormatError('Unsupported large AAC container');
       }
     }
     if (!(await track.canDecode())) {
@@ -108,6 +131,14 @@ export async function openLargeAudioTrack(
       track.getNumberOfChannels(),
     ]);
     assertCurrent();
+    if (codec === 'mp3' && (await input.getFormat()) instanceof Mp3InputFormat) {
+      const joined = await withoutLongInnerMp3Tags(blob, lastRead.start, assertCurrent);
+      assertCurrent();
+      if (joined) {
+        input.dispose();
+        return await openLargeAudioTrack(joined, options);
+      }
+    }
     const sink = new AudioBufferSink(track);
     let sampleRate = encodedSampleRate;
     let numberOfChannels = encodedNumberOfChannels;
@@ -115,16 +146,18 @@ export async function openLargeAudioTrack(
       // ADTS and implicit HE-AAC metadata describe the AAC core, which may
       // decode to twice the sample rate and (with PS) two output channels.
       // Inspect one actual output buffer rather than guessing those properties.
-      const probe = sink.buffers(firstTimestamp);
-      try {
-        const first = await probe.next();
-        assertCurrent();
-        if (first.done) throw new Error('Large AAC track contains no decoded audio');
-        sampleRate = first.value.buffer.sampleRate;
-        numberOfChannels = first.value.buffer.numberOfChannels;
-      } finally {
-        await probe.return();
-      }
+      await withOneFreshDecoder(async () => {
+        const probe = sink.buffers(firstTimestamp);
+        try {
+          const first = await probe.next();
+          assertCurrent();
+          if (first.done) throw new Error('Large AAC track contains no decoded audio');
+          sampleRate = first.value.buffer.sampleRate;
+          numberOfChannels = first.value.buffer.numberOfChannels;
+        } finally {
+          await probe.return();
+        }
+      });
     }
     const trim =
       codec === 'mp3' ? await readMp3GaplessTrim(blob) : { startSamples: 0, endSamples: 0 };

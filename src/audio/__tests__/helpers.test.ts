@@ -86,11 +86,23 @@ describe('generateReverbIR', () => {
   it('holds only the decay, so pre-delay cannot change its normalization', () => {
     vi.spyOn(Math, 'random').mockReturnValue(1);
 
-    const buffer = generateReverbIR(0.5);
+    const buffer = generateReverbIR(1.5);
 
-    expect(buffer.length).toBe(24_000);
+    expect(buffer.length).toBe(72_000);
     expect(buffer.getChannelData(0)[0]).toBeGreaterThan(0);
     expect(buffer.getChannelData(1)[0]).toBeGreaterThan(0);
+  });
+
+  it('pads a decay below one second with silence, which holds its normalized wet level', () => {
+    // Normalization divides the impulse by its RMS over the whole buffer, so
+    // steady sound comes out as loud as the buffer is long.
+    expect([0.1, 0.5, 1, 5].map((decay) => generateReverbIR(decay).length)).toEqual([
+      48_000, 48_000, 48_000, 240_000,
+    ]);
+
+    const short = generateReverbIR(0.1).getChannelData(0);
+    expect(short.subarray(0, 4_800).some((sample) => sample !== 0)).toBe(true);
+    expect(short.subarray(4_800).every((sample) => sample === 0)).toBe(true);
   });
 });
 

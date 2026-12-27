@@ -1,13 +1,14 @@
 /**
  * E2E: Playback Synchronization Tests
  *
- * Tests synchronized playback between host and guest:
- * - Host play button changes playback projection
- * - Pause/resume behavior
- * - Play state reflects on host after file load
+ * Tests the first steps of a shared playback:
+ * - A host upload selects the uploaded track
+ * - The host's play button starts it
+ * - The guest's playlist follows the upload
  *
- * Audio decode of synthetic MP3 files may fail in headless Chromium.
- * These tests verify the transport/state layer rather than actual audio output.
+ * Pausing, resuming and moving on to the next track are in
+ * playback-advanced.test.ts. These tests read the transport and state layer,
+ * not the audio output.
  */
 import { test, expect } from '@playwright/test';
 import {
@@ -18,7 +19,7 @@ import {
 import { connectHostAndGuest } from './helpers/setup-flow.ts';
 import { uploadFixture } from './helpers/file-upload.ts';
 import { readCurrentQueueIndex, waitForCurrentQueueIndex } from './helpers/queue-state.ts';
-import { readPlaybackProjection, waitForPlaylistCount } from './helpers/wait.ts';
+import { waitForPlaybackProjection, waitForPlaylistCount } from './helpers/wait.ts';
 
 let pair: HostGuestPair;
 
@@ -61,17 +62,7 @@ test.describe('Playback Sync', () => {
 
     await pair.hostPage.click('#play-btn');
 
-    await pair.hostPage.waitForFunction(
-      () => {
-        const projected = (window as any).__MUSIXQUARE_GET_PLAYBACK_PROJECTION__;
-        return typeof projected === 'function' && projected() !== 'IDLE';
-      },
-      undefined,
-      { timeout: 10_000 },
-    );
-
-    const hostState = await readPlaybackProjection(pair.hostPage);
-    expect(hostState).not.toBe('IDLE');
+    await waitForPlaybackProjection(pair.hostPage, 'PLAYING_AUDIO');
   });
 
   test('guest playlist syncs with host after file upload', async () => {
@@ -88,55 +79,5 @@ test.describe('Playback Sync', () => {
       return get('playlist.items') as unknown[];
     });
     expect(guestPlaylist).toHaveLength(1);
-  });
-
-  test('host pause changes state to PAUSED', async () => {
-    await connectHostAndGuest(pair.hostPage, pair.guestPage);
-
-    await uploadFixture(pair.hostPage, 'test01');
-    await waitForPlaylistCount(pair.hostPage, 1);
-
-    await pair.hostPage.waitForFunction(
-      () => {
-        const get = (window as unknown as Record<string, unknown>).__MUSIXQUARE_GET_STATE__ as
-          ((p: string) => unknown) | undefined;
-        return get && get('files.current') !== null;
-      },
-      undefined,
-      { timeout: 15_000 },
-    );
-
-    await pair.hostPage.click('#play-btn');
-
-    await pair.hostPage.waitForFunction(
-      () => {
-        const projected = (window as any).__MUSIXQUARE_GET_PLAYBACK_PROJECTION__;
-        return typeof projected === 'function' && projected() !== 'IDLE';
-      },
-      undefined,
-      { timeout: 10_000 },
-    );
-
-    const stateAfterPlay = await readPlaybackProjection(pair.hostPage);
-
-    // Synthetic MP3 decode can fail in headless Chromium, so pause assertions
-    // apply only when transport reached an active state.
-    if (stateAfterPlay !== 'IDLE') {
-      await pair.hostPage.click('#play-btn');
-
-      await pair.hostPage.waitForFunction(
-        () => {
-          const projected = (window as any).__MUSIXQUARE_GET_PLAYBACK_PROJECTION__;
-          if (typeof projected !== 'function') return false;
-          const state = projected();
-          return state === 'PAUSED' || state === 'IDLE';
-        },
-        undefined,
-        { timeout: 10_000 },
-      );
-
-      const stateAfterPause = await readPlaybackProjection(pair.hostPage);
-      expect(['PAUSED', 'IDLE']).toContain(stateAfterPause);
-    }
   });
 });

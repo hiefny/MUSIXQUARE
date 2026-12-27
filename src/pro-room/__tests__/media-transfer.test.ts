@@ -350,7 +350,8 @@ describe('PRO room direct R2 upload orchestration', () => {
       undefined,
     );
     expect(progress).toEqual([0.5, 1]);
-    expect(transfer.cache.get(source(), 'orchestra.flac')).not.toBeNull();
+    const cached = transfer.cache.get(source(), 'orchestra.flac');
+    expect(cached && transfer.cache.isUploadedOriginal(cached)).toBe(true);
   });
 
   it('uploads to the exact HTTP origin of an explicit loopback API endpoint', async () => {

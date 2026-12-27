@@ -5,3 +5,7 @@
 // retry then replays the stored answer or re-verifies.
 export const PRO_ROOM_MEDIA_COPY_TIMEOUT_MS = 8_000;
 export const PRO_ROOM_MEDIA_COMPLETE_TIMEOUT_MS = PRO_ROOM_MEDIA_COPY_TIMEOUT_MS + 2_000;
+
+// The public Developer API Worker waits for its facade, which waits for the room
+// (RO-52), so the outer budget is the longer one.
+export const DEVELOPER_API_MEDIA_COMPLETE_TIMEOUT_MS = PRO_ROOM_MEDIA_COMPLETE_TIMEOUT_MS + 2_000;

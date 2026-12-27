@@ -27,6 +27,7 @@ function makeSnapshot(overrides: Partial<Snapshot> = {}): Snapshot {
     positionSeconds: overrides.positionSeconds ?? 0,
     currentTrackMeta: null,
     queueItemId: null,
+    selectedDuringShare: null,
     subIndex: 0,
     ...rest,
     claimedSystemAudioTrackMeta: claimedSystemAudioTrackMetaOverride ?? null,

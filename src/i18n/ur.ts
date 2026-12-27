@@ -151,6 +151,7 @@ const ur: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'پلے بیک کنٹرول کی اجازت درکار',
   'player.media_management_required_tip': 'میڈیا کے انتظام کی اجازت درکار',
   'player.not_ready_tip': 'ابھی تیار نہیں',
+  'player.track_unplayable_tip': 'یہ ٹریک نہیں چلایا جا سکتا',
   'player.volume_locked_tip': 'صرف اس آلے کو بدلنے کے لیے ترتیبات کا سنک آف کریں',
   'player.playback_control_checking_tip': 'پلے بیک کنٹرول کی اجازت کی جانچ ہو رہی ہے',
   'player.media_management_checking_tip': 'میڈیا کے انتظام کی اجازت کی جانچ ہو رہی ہے',
@@ -352,6 +353,7 @@ const ur: Record<I18nKey, string> = {
   'connect.room_password_invalid': '8 ہندسے درج کریں',
   'connect.room_password_disabled': 'شرکا کو اب کمرے کا پاس ورڈ درکار نہیں',
   'connect.room_password_apply_pending': 'کنکشن بحال ہونے پر نیا پاس ورڈ لاگو ہو جائے گا',
+  'connect.change_not_saved': 'کمرے کی ترتیبات بدل گئیں، اس لیے کچھ محفوظ نہیں ہوا',
   'connect.pin_enabled_removed_message':
     'میزبان نے کمرے کا پاس ورڈ مقرر کیا ہے۔ دوبارہ شامل ہونے کے لیے اسے درج کریں۔',
   'connect.pin_changed_removed_message':
@@ -410,6 +412,7 @@ const ur: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'فوراً شروع کریں اور دوسروں کے ساتھ چلائیں۔',
   'demo.track_list_label': 'ڈیمو ٹریک لسٹ',
   'demo.host_only_exit': 'صرف میزبان یہ دبا سکتا ہے',
+  'demo.host_only_tip': 'صرف میزبان کے لیے',
   'demo.host_ended': 'میزبان نے جائزہ ختم کر دیا',
   'demo.external_playback_stopped': 'جائزے نے موجودہ YouTube یا سسٹم آڈیو پلے بیک روک دیا',
   'setup.how_to_connect': 'کنیکٹ کرنے کا طریقہ',
@@ -502,8 +505,7 @@ const ur: Record<I18nKey, string> = {
   'chat.bot_added_and_playing': '‏BOT کے شامل کردہ ٹریک: {{count}}۔ پلے بیک شروع ہو گیا',
   'chat.bot_rate_limited':
     '‏BOT کی درخواستوں کی حد پوری ہو گئی۔ {{duration}} انتظار کر کے دوبارہ کوشش کریں',
-  'chat.decode_skip_system_message':
-    'ٹریک چھوڑا جا رہا ہے: کچھ آلات پر یہ فارمیٹ تعاون یافتہ نہیں۔',
+  'chat.decode_skip_system_message': 'یہ ٹریک نہیں چلایا جا سکتا، اگلا ٹریک چلایا جا رہا ہے۔',
   'chat.large_track_playback_system_message':
     'یہ ٹریک بہت بڑا ہے، اس لیے اسے استعمال کرتے وقت تاخیر ہو سکتی ہے۔',
   'chat.large_local_track_system_message':
@@ -514,9 +516,9 @@ const ur: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'سسٹم آڈیو شیئر ہونا بند ہو گیا ہے۔ شیئر کرنے والے کمپیوٹر کی آواز دوبارہ بڑھائیں تاکہ وہ پھر اسپیکر بن سکے۔',
   'chat.remote_upload_limited_system_message':
-    'فائل اپ لوڈ کی حد پوری ہو گئی\nدور کے شرکا کچھ دیر بعد دوبارہ کوشش کریں',
+    'فائل اپ لوڈ کی حد پوری ہو گئی\nمیزبان کے زیادہ سے زیادہ ایک گھنٹہ انتظار کر کے دوبارہ کوشش کرنے پر دور کے شرکا سن سکیں گے',
   'chat.remote_storage_quota_system_message':
-    'دور سے شیئر کرنے کی اسٹوریج حد پوری ہو گئی۔\nمقامی فائل شیئرنگ اب بھی دستیاب ہے۔',
+    'دور سے شیئر کرنے کی اسٹوریج حد پوری ہو گئی۔\nمیزبان کے زیادہ سے زیادہ ایک گھنٹہ انتظار کر کے دوبارہ کوشش کرنے پر دور کے شرکا سن سکیں گے۔',
   'chat.remote_upload_failed_system_message':
     'دور سے شیئر کرنے کے لیے فائل اپ لوڈ ناکام ہوا\nمیزبان کے اسے دوبارہ چلانے پر دور کے شرکا سن سکیں گے',
   'chat.remote_file_too_large_system_message':
@@ -536,6 +538,8 @@ const ur: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'نجی · {{name}} کو',
   'chat.cmd_target_not_found': 'شریک نہیں ملا: {{target}}',
   'chat.cmd_no_permission': 'آپ کے پاس اجازت نہیں',
+  'chat.not_applied': 'آپ نے ابھی جو بھیجا وہ کمرے تک نہیں پہنچا\nکچھ دیر بعد دوبارہ کوشش کریں',
+  'chat.whisper_not_delivered': 'دوسرے شخص کا رابطہ منقطع ہے، اس لیے نجی پیغام نہیں پہنچا',
   'chat.cmd_self_refused': 'آپ یہ کمانڈ خود پر استعمال نہیں کر سکتے',
   'chat.cmd_kick_protected': 'میزبان اور منتظمین کو نکالا نہیں جا سکتا',
   'chat.cmd_kick_protected_pro': 'کمرے کے مالک اور منتظمین کو نکالا نہیں جا سکتا',
@@ -586,8 +590,8 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'شریک کو نکالیں',
   'chat.cmd_d_op': 'منتظم کی اجازت دیں',
   'chat.cmd_d_deop': 'منتظم کی اجازت واپس لیں',
-  'chat.cmd_d_mute': 'آلے کی چیٹ محدود کریں',
-  'chat.cmd_d_unmute': 'آلے کو دوبارہ چیٹ کی اجازت دیں',
+  'chat.cmd_d_mute': 'شریک کی چیٹ محدود کریں',
+  'chat.cmd_d_unmute': 'شریک کو دوبارہ چیٹ کی اجازت دیں',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'سسٹم ڈیبگ کی معلومات',
   'chat.debug_copied': 'ڈیبگ معلومات کاپی ہو گئیں\nاگر خرابی ملی ہے تو انہیں ڈویلپر کو بھیجیں',
@@ -644,6 +648,7 @@ const ur: Record<I18nKey, string> = {
     'اس کمرے میں میزبان سمیت زیادہ سے زیادہ 100 آلات پہلے ہی منسلک ہیں۔',
   'network.op_granted': 'منتظم کی اجازت دے دی گئی',
   'network.op_revoked': 'منتظم کی اجازت واپس لے لی گئی',
+  'network.op_ended_by_login': 'سائن ان کرنے کے بعد {{name}} کے پاس اب منتظم کی اجازت نہیں ہے',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube چلنے کے دوران اسکرین سیور دستیاب نہیں ہے',
@@ -654,8 +659,7 @@ const ur: Record<I18nKey, string> = {
   'toast.physical_device_kicked': '{{name}} کو نکال دیا گیا',
   'toast.already_left_room': '{{name}} پہلے ہی کمرے سے نکل چکے ہیں',
   'toast.administrator_already_revoked': 'منتظم کی اجازت پہلے ہی واپس لے لی گئی ہے',
-  'toast.remote_decode_device_wait':
-    'ایک آلہ یہ ٹریک ڈی کوڈ نہیں کر سکا\nباقی سب کے لیے پلے بیک جاری ہے',
+  'toast.remote_decode_device_wait': 'ایک آلہ یہ ٹریک نہیں چلا سکا\nباقی سب کے لیے پلے بیک جاری ہے',
   'toast.added_tracks': '{{count}} ٹریک شامل ہوئے',
   'toast.deleted_tracks': '{{count}} ٹریک حذف ہوئے',
   'toast.copied_tracks': '{{count}} ٹریک کاپی ہوئے',
@@ -717,19 +721,24 @@ const ur: Record<I18nKey, string> = {
   'toast.cant_select_file': 'فائل منتخب نہیں ہو سکتی',
   'toast.unsupported_files_excluded': 'غیر تعاون یافتہ فائلیں چھوڑ دی گئیں: {{count}}',
   'toast.no_supported_audio_files': 'شامل کرنے کے لیے کوئی تعاون یافتہ آڈیو فائل نہیں',
+  'toast.folders_not_added': 'فولڈر شامل نہیں کیے جا سکتے\nفولڈر کے اندر موجود فائلیں منتخب کریں',
   'dialog.large_room_file.title': 'بڑے کمرے میں فائل شیئرنگ',
   'dialog.large_room_file.message':
-    'ایک ہی نیٹ ورک پر شرکا کے 8 سے زیادہ آلات ہیں، اس لیے فائلیں انٹرنیٹ سرور کے ذریعے بھیجی جاتی ہیں۔ اس میں زیادہ وقت لگ سکتا ہے اور ‎200 MB سے بڑی فائلیں نہیں بھیجی جا سکتیں۔\n\nجاری رکھیں؟',
+    'ایک ہی نیٹ ورک پر شرکا کے 8 سے زیادہ آلات ہیں، اس لیے فائلیں انٹرنیٹ سرور کے ذریعے بھیجی جاتی ہیں۔ اس میں زیادہ وقت لگ سکتا ہے۔\n\nجاری رکھیں؟',
   'dialog.continue': 'جاری رکھیں',
-  'toast.sync_reset': 'سنک آفسیٹ ری سیٹ ہو گیا',
+  'toast.sync_reset': 'دستی سنک 0 پر ری سیٹ ہو گیا',
   'toast.stop_sent': 'روکنے کی درخواست بھیج دی گئی',
   'toast.hprecision_sync': 'آڈیو تیار ہو رہی ہے…',
   'toast.file_ready': 'آپ کی فائل تیار ہے!\nچلانے کا بٹن دبائیں',
   'toast.file_ready_too_large_for_some':
     'آپ کی فائل تیار ہے!\n‎200 MB سے بڑی ہونے کی وجہ سے کچھ شرکا اسے وصول نہیں کر سکتے',
+  'toast.many_local_participants':
+    'ایک ہی نیٹ ورک پر شرکا کے 8 سے زیادہ آلات ہیں\nاگلی فائل سے ان تک پہنچنے میں زیادہ وقت لگ سکتا ہے',
   'toast.sync_not_in_system_audio': 'سسٹم آڈیو شیئرنگ موڈ میں سنک دستیاب نہیں',
   'toast.sync_not_ready': 'ابھی تیار نہیں\nکچھ دیر بعد دوبارہ کوشش کریں',
   'toast.sync_no_media': 'سنک کرنے کے لیے کوئی میڈیا نہیں\nپہلے چلانے کے لیے کچھ منتخب کریں',
+  'toast.track_unplayable_here':
+    'یہ آلہ موجودہ ٹریک نہیں چلا سکتا\nدوبارہ کوشش کرنے کے لیے کمرے میں دوبارہ شامل ہوں',
   'toast.host_ad': 'لگتا ہے میزبان اشتہار دیکھ رہا ہے',
   'toast.yt_sync_start': 'سنک ہو رہا ہے...',
   'toast.yt_rendezvous_start': 'میزبان سے پوزیشن ملائی جا رہی ہے...',
@@ -742,7 +751,7 @@ const ur: Record<I18nKey, string> = {
   'toast.playlist_ended': 'آخری میڈیا آئٹم ختم ہو گیا',
   'toast.connection_closing': 'کنکشن ختم ہو گیا، ترتیب سنک نہیں ہوئی',
   'toast.host_changed_setting': 'کمرے کی آواز یا آڈیو ایفیکٹس بدل دیے گئے ہیں',
-  'toast.session_mismatch': 'سیشن مختلف ہے\nفائل منتقلی دوبارہ آزمائی جائے گی',
+  'toast.session_mismatch': 'فائل منتقلی دوبارہ آزمائی جائے گی',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'سرور سے ڈیمو ٹریک لوڈ ہو رہا ہے...',
@@ -752,42 +761,46 @@ const ur: Record<I18nKey, string> = {
   'transfer.file_requesting': 'فائل کی درخواست ہو رہی ہے...',
   'transfer.file_sending': 'فائل بھیجی جا رہی ہے…',
   'transfer.file_wait': 'فائل کا انتظار ہے...\nبراہ کرم رکیں',
-  'transfer.preload_done': 'پہلے سے لوڈ فائل استعمال ہو رہی ہے!',
-  'transfer.preload_waiting': 'پری لوڈ مکمل ہونے کا انتظار ہے...',
   'share.remote.uploading': 'فائل اپ لوڈ ہو رہی ہے...',
   'share.remote.upload_ready': 'دور سے شیئر تیار ہے',
   'share.remote.waiting': 'دور کی فائل کا انتظار ہے...',
   'share.remote.downloading': 'دور کی فائل ڈاؤن لوڈ ہو رہی ہے...',
   'share.remote.upload_failed': 'دور سے شیئر کی جانے والی فائل اپ لوڈ نہیں ہو سکی: {{msg}}',
   'share.remote.retry_message': 'دور کے شرکا یہ ٹریک نہیں سن سکتے۔ دوبارہ کوشش کریں؟',
-  'share.remote.download_failed': 'دور کی فائل ڈاؤن لوڈ نہیں ہو سکی: {{msg}}',
   'share.remote.timeout': 'دور سے فائل شیئر کرنے کا وقت ختم ہو گیا',
   'share.remote.too_large': 'فائل بہت بڑی ہے (زیادہ سے زیادہ ‎200 MB)',
   'share.remote.network_error': 'دور سے شیئر کرتے وقت نیٹ ورک کی خرابی',
+  'share.remote.download_network_error':
+    'فائل ڈاؤن لوڈ کرتے وقت نیٹ ورک کی خرابی\nدوبارہ کوشش کرنے کے لیے کمرے میں دوبارہ شامل ہوں',
   'share.remote.rate_limited':
     'دور سے شیئر کرنے کے بہت زیادہ اپ لوڈ ہوئے ہیں\nکچھ دیر بعد دوبارہ کوشش کریں',
-  'share.remote.quota_reached': 'دور سے شیئر کرنے کی اسٹوریج حد پوری ہو گئی',
-  'share.remote.auth_failed':
-    'دور سے شیئر کرنے کی اجازت کی تصدیق ناکام ہوئی\nWorker کی ترتیبات چیک کریں',
-  'share.remote.expired': 'دور کی فائل کا لنک ختم ہو گیا\nدوبارہ شیئر کریں',
+  'share.remote.upload_limited':
+    'فائل اپ لوڈ کی حد پوری ہو گئی\nزیادہ سے زیادہ ایک گھنٹہ انتظار کریں، پھر دوبارہ کوشش کریں',
+  'share.remote.quota_reached':
+    'دور سے شیئر کرنے کی اسٹوریج حد پوری ہو گئی\nزیادہ سے زیادہ ایک گھنٹہ انتظار کریں، پھر دوبارہ کوشش کریں',
+  'share.remote.expired':
+    'دور کی فائل کا لنک ختم ہو گیا\nدوبارہ کوشش کرنے کے لیے کمرے میں دوبارہ شامل ہوں',
   'share.remote.unavailable': 'دور سے شیئرنگ ناکام ہوئی\nکچھ دیر بعد دوبارہ کوشش کریں',
-  'transfer.preload_fail': 'پری لوڈ پلے بیک ناکام ہوا، دوبارہ لوڈ ہو رہا ہے',
+  'transfer.preload_fail': 'ٹریک لوڈ نہیں ہو سکا\nفائل منتقلی دوبارہ آزمائی جائے گی',
   'transfer.download_finishing': 'ڈاؤن لوڈ مکمل کیا جا رہا ہے...',
   'transfer.preparing_next': 'اگلا ٹریک تیار ہو رہا ہے...',
-  'transfer.preparation_delayed': 'تیاری میں تاخیر...\nمیزبان سے بحالی کی درخواست ہو رہی ہے',
+  'transfer.preparation_delayed': 'تیاری میں تاخیر...\nمیزبان سے فائل دوبارہ مانگی جا رہی ہے',
   'transfer.receiving': 'موصول ہو رہا ہے...',
-  'transfer.check_conn_type': 'کنکشن کی قسم چیک ہو رہی ہے...',
+  'transfer.check_conn_type': 'کنکشن چیک ہو رہا ہے...',
   'transfer.preload_pending': 'پری لوڈ کا انتظار: {{name}}',
-  'transfer.waiting_recovery': 'بحالی کا انتظار: {{name}}',
   'transfer.preparing_name': 'تیار ہو رہا ہے: {{name}}',
-  'transfer.recovery_failed': 'فائل بحال نہیں ہو سکی\nدوبارہ کوشش کریں',
+  'transfer.recovery_failed':
+    'فائل ڈاؤن لوڈ نہیں ہو سکی\nدوبارہ کوشش کرنے کے لیے کمرے میں دوبارہ شامل ہوں',
+  'transfer.source_unreadable': 'شرکا کو بھیجنے والی فائل پڑھی نہیں جا سکتی\nٹریک دوبارہ شامل کریں',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS درکار ہے: صرف محفوظ کنکشن پر کام کرتا ہے',
   'error.browser_update': 'اپنے براؤزر کو نئے ورژن پر اپ ڈیٹ کریں۔',
   'error.load_failed': 'لوڈ ناکام ہوا: {{msg}}',
-  'error.audio_decode_fail': 'آڈیو ڈی کوڈ نہیں ہو سکی!',
-  'error.audio_memory': 'آڈیو میموری میں لوڈ ہو رہی ہے...',
+  'error.track_unplayable': 'یہ ٹریک نہیں چلایا جا سکتا',
+  'error.long_file_format':
+    'یہ آلہ اس فارمیٹ کی لمبی فائلیں نہیں چلا سکتا\nMP3، FLAC، WAV اور AAC فائلیں چلائی جا سکتی ہیں',
+  'error.audio_decode_fail': 'ٹریک نہیں چل سکا',
   'error.all_tracks_failed': 'پلے لسٹ میں چلنے کے قابل کوئی ٹریک نہیں',
   'error.audio_engine_prepare': 'آڈیو انجن تیار نہیں ہو سکا',
   'error.session_create_fail': 'سیشن نہیں بن سکا',
@@ -822,6 +835,7 @@ const ur: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'مقامی فائلیں شامل کریں',
   'dialog.file_drop.message': '{{count}} فائلیں شامل کریں؟',
   'dialog.file_drop.unsupported_notice': '{{count}} غیر تعاون یافتہ فائلیں شامل نہیں کی جائیں گی۔',
+  'dialog.file_drop.folder_notice': 'فولڈر شامل نہیں کیے جائیں گے۔',
   'dialog.return_home_title': 'سیشن چھوڑیں',
   'dialog.return_home_msg': 'ابتدائی اسکرین پر واپس جائیں؟',
   'dialog.return_home_detail': 'موجودہ سیشن سے آپ کا کنکشن منقطع ہو جائے گا۔',
@@ -865,6 +879,9 @@ const ur: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'ریفریش کرنا ضروری ہے',
   'dialog.feature_refresh_msg':
     'اب MUSIXQUARE اپ ڈیٹ ہو چکا ہے۔\nمعمول کے مطابق استعمال جاری رکھنے کے لیے ریفریش کریں۔',
+  'dialog.feature_refresh_offline_msg': 'نیٹ ورک میں مسئلہ ہے۔\nاپنا انٹرنیٹ کنکشن چیک کریں۔',
+  'dialog.feature_refresh_room_host_note': 'ریفریش کرنے پر کمرہ دوبارہ کھولنا ہوگا۔',
+  'dialog.feature_refresh_room_guest_note': 'ریفریش کرنے پر کمرے میں دوبارہ شامل ہونا ہوگا۔',
   'dialog.reconnect_ask': 'دوبارہ منسلک ہونا چاہتے ہیں؟',
   'dialog.host_lost_msg': 'میزبان کمرہ چھوڑ گئے یا انٹرنیٹ کنکشن منقطع ہو گیا۔',
   'dialog.last_message_unconfirmed': 'ممکن ہے آپ کا آخری پیغام نہ پہنچا ہو',
@@ -912,27 +929,29 @@ const ur: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'یہ لنک ایسے MUSIXQUARE اکاؤنٹ سے منسلک ہے جس کا عرفی نام پہلے ہی موجود ہے۔ اس لنک کے لیے مخصوص Google اکاؤنٹ منتخب کریں۔',
   'pro.claim_choose_account_button': 'دوسرا اکاؤنٹ',
-  'pro.claim_account_conflict_title': 'یہ اکاؤنٹ اس کمرے کو استعمال نہیں کر سکتا',
-  'pro.claim_account_conflict_message':
-    'یہ کمرہ دوسرے اکاؤنٹ سے منسلک ہے۔ اگر اسے بدلنا ہو تو کسی منتظم سے ملکیت منتقل کرنے کو کہیں۔',
   'pro.claim_account_capacity_title': 'یہ اکاؤنٹ مزید کمرہ منسلک نہیں کر سکتا',
   'pro.claim_account_capacity_message':
-    'یہ اکاؤنٹ PRO کمروں کی حد تک پہنچ چکا ہے۔ کسی ایک کمرے کو اس اکاؤنٹ سے الگ کریں، پھر نیا لنک طلب کریں۔',
+    'ہر اکاؤنٹ سے صرف ایک PRO کمرہ جوڑا جا سکتا ہے۔ یہ لنک کسی ایسے دوسرے اکاؤنٹ سے دوبارہ کھولیں جس کے پاس PRO کمرہ نہ ہو۔',
+  'pro.claim_account_capacity_contact_message':
+    'ہر اکاؤنٹ سے صرف ایک PRO کمرہ جوڑا جا سکتا ہے۔ مدد چاہیے تو contact@musixquare.com پر رابطہ کریں۔',
   'pro.claim_failed_title': 'یہ درخواست مکمل نہیں ہو سکی',
   'pro.claim_failed_message':
-    'حفاظت کی خاطر اس لنک کو دوبارہ نہیں آزمایا گیا۔ کمرے کے منتظم سے نیا لنک مانگیں۔',
+    'حفاظت کی خاطر اس لنک کو دوبارہ نہیں آزمایا گیا۔ نیا لنک چاہیے تو contact@musixquare.com پر رابطہ کریں۔',
   'pro.new_link_message':
-    'لنک ختم ہو چکا ہے یا پہلے ہی استعمال ہوا ہے۔ ضرورت ہو تو منتظم سے نیا لنک مانگیں۔',
+    'لنک ختم ہو چکا ہے یا پہلے ہی استعمال ہوا ہے۔ نیا لنک چاہیے تو contact@musixquare.com پر رابطہ کریں۔',
   'pro.not_ready_title': 'یہ PRO کمرہ ابھی تیار نہیں',
   'pro.not_ready_message': 'کمرے کے مالک کو پہلے اسے فعال کرنا ہوگا۔',
   'pro.suspended_title': 'یہ PRO کمرہ دستیاب نہیں',
-  'pro.suspended_message': 'کمرے کے مالک سے مدد مانگیں۔',
+  'pro.suspended_message':
+    'کمرے کے مالک سے مدد مانگیں۔ اگر آپ کمرے کے مالک ہیں تو contact@musixquare.com پر رابطہ کریں۔',
   'pro.loading': 'PRO کمرہ لوڈ ہو رہا ہے...',
   'pro.reconnecting': 'دوبارہ منسلک ہو رہا ہے...',
   'pro.connecting_server': 'سرور سے منسلک ہو رہا ہے...',
   'pro.pin_title': 'کمرے کا پاس ورڈ درج کریں',
   'pro.pin_message': 'اس PRO کمرے کا 8 ہندسوں کا پاس ورڈ درج کریں۔',
   'pro.pin_retry_message': 'پاس ورڈ درست نہیں',
+  'pro.pin_owner_login': 'کمرے کے مالک کے طور پر سائن ان کریں',
+  'pro.pin_owner_login_other_account': 'اس اکاؤنٹ سے پاس ورڈ کے بغیر شامل نہیں ہو سکتے',
   'pro.pin_change_title': 'کمرے کا پاس ورڈ بدلیں',
   'pro.pin_change_message': '8 ہندسوں کا نیا پاس ورڈ مقرر کریں۔',
   'pro.pin_changed': 'کمرے کا پاس ورڈ بدل گیا',
@@ -944,19 +963,25 @@ const ur: Record<I18nKey, string> = {
     'صرف دوبارہ یا پہلی بار شامل ہونے والے آلات کو پاس ورڈ درج کرنا ہوگا۔',
   'pro.pin_members_reenter': 'سب دوبارہ شامل ہوں',
   'pro.pin_members_reenter_detail':
-    'سب کو دوبارہ شامل ہونا ہوگا۔ ناواقف لوگوں کو ایک ساتھ نکالنے کے لیے ہم یہ طریقہ تجویز کرتے ہیں۔',
+    'آپ کے دوسرے آلات سمیت سب کو دوبارہ شامل ہونا ہوگا۔ ناواقف لوگوں کو ایک ساتھ نکالنے کے لیے ہم یہ طریقہ تجویز کرتے ہیں۔',
   'pro.pin_enabled_removed_title': 'کمرے کا پاس ورڈ مقرر کر دیا گیا',
   'pro.pin_enabled_removed_message':
     'کمرے کے مالک نے اس کمرے کا پاس ورڈ مقرر کیا ہے۔ دوبارہ شامل ہونے کے لیے اسے درج کریں۔',
   'pro.pin_changed_removed_title': 'کمرے کا پاس ورڈ بدل دیا گیا',
   'pro.pin_changed_removed_message':
     'کمرے کے مالک نے کمرے کا پاس ورڈ بدل دیا ہے۔ دوبارہ شامل ہونے کے لیے نیا پاس ورڈ درج کریں۔',
+  'pro.pin_owner_removed_message':
+    'آپ کے کسی دوسرے آلے سے کمرے کا نیا پاس ورڈ مقرر کیا گیا، اس لیے یہ آلہ بھی کمرے سے نکل گیا ہے۔ کمرے کے مالک کے طور پر آپ پاس ورڈ کے بغیر دوبارہ شامل ہو سکتے ہیں۔',
   'pro.removed_title': 'آپ کو کمرے سے نکال دیا گیا',
   'pro.removed_message': 'کمرے کے مالک یا کسی منتظم نے آپ کو اس کمرے سے نکال دیا ہے۔',
   'pro.device_removed_message':
     'آپ کے اکاؤنٹ میں سائن ان کسی دوسرے آلے نے اس آلے کو کمرے سے منقطع کر دیا ہے۔',
   'pro.owner_only': 'صرف کمرے کا مالک یہ کر سکتا ہے',
+  'pro.transfer_done_title': 'اب آپ اس کمرے کے مالک ہیں',
+  'pro.transfer_done_message':
+    'کمرے کا پاس ورڈ بند ہے، اس لیے دعوتی کوڈ رکھنے والا کوئی بھی شامل ہو سکتا ہے۔ ضرورت ہو تو کنیکٹ ٹیب میں کمرے کا پاس ورڈ سیٹ کریں۔',
   'pro.connect_failed': 'PRO کمرے سے منسلک نہیں ہو سکا',
+  'pro.maintenance_notice': 'سروس کی دیکھ بھال جاری ہے',
   'pro.track_load_failed': 'ٹریک لوڈ نہیں ہو سکا',
   'pro.room_full': 'یہ PRO کمرہ بھر گیا ہے',
   'pro.room_full_detail':
@@ -966,25 +991,27 @@ const ur: Record<I18nKey, string> = {
   'pro.join_rate_limited_later':
     'شامل ہونے کی بہت زیادہ کوششیں ہوئی ہیں\nتھوڑی دیر بعد دوبارہ کوشش کریں',
   'pro.active_tab_title': 'پچھلا کنکشن باقی ہے',
-  'pro.active_tab_message': 'یہاں جاری رکھنے سے پچھلا کنکشن منقطع ہو جائے گا۔',
+  'pro.active_tab_message':
+    'یہاں جاری رکھنے سے پچھلا کنکشن منقطع ہو جائے گا۔ وہاں جاری اپ لوڈ اور سسٹم آڈیو شیئرنگ بھی ختم ہو جائیں گے۔',
   'pro.active_tab_replaced': 'یہ PRO کمرہ پہلے ہی دوسرے ٹیب میں کھلا ہے',
   'pro.use_this_tab': 'یہیں جاری رکھیں',
   'pro.upload.retry_unavailable': 'اپ لوڈ اب مکمل نہیں کیا جا سکتا۔ نیا اپ لوڈ شروع کریں۔',
   'pro.upload.failed_retryable': 'اپ لوڈ مکمل نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔',
+  'pro.upload.maintenance': 'سروس کی دیکھ بھال جاری ہے۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔',
   'pro.upload.empty_file': 'خالی فائل اپ لوڈ نہیں کی جا سکتی۔',
   'pro.upload.file_too_large': 'فی فائل ‎200 MB کی حد سے تجاوز ہو گیا ہے۔',
   'pro.upload.quota_exceeded':
-    'اس PRO کمرے میں کافی جگہ نہیں ہے۔ کچھ ٹریک حذف کریں، پھر دوبارہ اپ لوڈ کریں۔',
-  'pro.upload.playlist_full': 'پلے لسٹ بھر گئی ہے۔ کچھ ٹریک حذف کریں، پھر دوبارہ اپ لوڈ کریں۔',
-  'pro.upload.room_capacity': 'اس PRO کمرے میں مزید ٹریک شامل نہیں کیے جا سکتے۔',
+    'اس PRO کمرے میں کافی جگہ نہیں ہے۔ کچھ ٹریک حذف کریں، پھر دوبارہ کوشش کریں۔',
+  'pro.upload.playlist_full': 'پلے لسٹ بھر گئی ہے۔ کچھ ٹریک حذف کریں، پھر دوبارہ کوشش کریں۔',
+  'pro.upload.room_capacity':
+    'اس PRO کمرے میں مزید ٹریک شامل نہیں کیے جا سکتے۔ کچھ ٹریک حذف کریں، پھر دوبارہ کوشش کریں۔',
   'pro.upload.room_state_limit':
-    'اس PRO کمرے میں ابھی مزید تبدیلیاں نہیں کی جا سکتیں۔ تھوڑی دیر بعد نیا اپ لوڈ شروع کریں۔',
+    'اس PRO کمرے میں ابھی مزید تبدیلیاں نہیں کی جا سکتیں۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔',
   'pro.upload.pending_limit':
     'اس PRO کمرے میں نامکمل اپ لوڈ بہت زیادہ ہیں۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔',
   'pro.upload.playlist_switched':
     'اپ لوڈ مکمل ہونے سے پہلے دوسری پلے لسٹ فعال ہو گئی۔ نیا اپ لوڈ شروع کریں۔',
   'pro.upload.permission_required': 'میڈیا کے انتظام کی اجازت درکار ہے۔',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'اپ لوڈ مکمل ہو رہا ہے {{current}}/{{total}}',
   'pro.upload.batch_progress': 'ٹریک اپ لوڈ ہو رہے ہیں {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'کچھ ٹریک اپ لوڈ نہیں ہو سکے',
@@ -1041,6 +1068,7 @@ const ur: Record<I18nKey, string> = {
   // ─── System Audio Sharing ───────────────────────────────────────
   'system_audio.button': 'سسٹم آڈیو',
   'system_audio.button_preparing': 'شیئر کرنے کی تیاری...',
+  'system_audio.host_tab_only_tip': 'صرف اسی ٹیب سے جس نے کمرہ کھولا تھا',
   'system_audio.sharing': 'سسٹم آڈیو شیئر ہو رہی ہے',
   'system_audio.receiving': 'سسٹم آڈیو موصول ہو رہی ہے',
   'system_audio.owner_active': '{{name}} سسٹم آڈیو شیئر کر رہے ہیں',
@@ -1061,6 +1089,7 @@ const ur: Record<I18nKey, string> = {
   'system_audio.started':
     'سسٹم آڈیو میں معمولی تاخیر ہو سکتی ہے\nاس کمپیوٹر کی آواز جتنا ممکن ہو کم کریں',
   'system_audio.stopped': 'سسٹم آڈیو شیئرنگ ختم ہو گئی\nپلے لسٹ دوبارہ چل رہی ہے',
+  'system_audio.ended': 'سسٹم آڈیو شیئرنگ ختم ہو گئی',
   'system_audio.host_channel_locked': 'سسٹم آڈیو شیئر ہوتے وقت کردار نہیں بدلے جا سکتے',
   'system_audio.effects_guest_only':
     'سسٹم آڈیو فعال ہے\nآڈیو ایفیکٹس صرف شرکا کے آلات پر لاگو ہوتے ہیں',
@@ -1072,12 +1101,19 @@ const ur: Record<I18nKey, string> = {
     'صرف Chromium پر مبنی براؤزر استعمال کرنے والے کمپیوٹرز پر دستیاب ہے',
   'system_audio.receive_failed':
     'سسٹم آڈیو موصول نہیں ہو سکی\nمیزبان سے دوبارہ شیئرنگ شروع کرنے کو کہیں',
+  'system_audio.listener_unreached':
+    'کچھ آلات کو سسٹم آڈیو موصول نہیں ہو رہی\nشیئرنگ روک کر دوبارہ شروع کریں',
   'system_audio.remote_receive_limit':
     'سسٹم آڈیو کی وصولی 2 گھنٹے بعد ختم ہو گئی\nسننا جاری رکھنے کے لیے کمرے میں دوبارہ شامل ہوں',
   'system_audio.device_limit':
     'سسٹم آڈیو زیادہ سے زیادہ {{count}} آلات کے ساتھ استعمال ہو سکتی ہے\nاس تعداد میں یہ آلہ بھی شامل ہے',
   'system_audio.device_limit_stopped': 'سسٹم آڈیو شیئرنگ رک گئی\n{{count}} سے زیادہ آلات منسلک ہیں',
   'system_audio.duration_limit_stopped': 'سسٹم آڈیو شیئرنگ 2 گھنٹے بعد\nخودکار طور پر ختم ہو گئی',
+  'system_audio.duration_limit_soon': 'سسٹم آڈیو شیئرنگ 5 منٹ بعد\nخودکار طور پر ختم ہو جائے گی',
+  'system_audio.connection_lost_stopped':
+    'کنکشن ٹوٹنے سے سسٹم آڈیو شیئرنگ ختم ہو گئی\nجاری رکھنے کے لیے شیئرنگ دوبارہ شروع کریں',
+  'system_audio.owner_only_stopped':
+    'سسٹم آڈیو شیئرنگ ختم ہو گئی\nصرف کمرے کا مالک اسے شیئر کر سکتا ہے',
 
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'سروس سے متعلق معلومات',

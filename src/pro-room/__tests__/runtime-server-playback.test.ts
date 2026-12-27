@@ -32,6 +32,7 @@ import { requestProRoomLeave } from '../lifecycle-hook.ts';
 import { handleProRoomTrackReorder } from '../media-hooks.ts';
 import { ServerProRoomNetworkBridge } from '../network-bridge.ts';
 import * as serverClock from '../network-bridge.ts';
+import * as systemAudioBridge from '../system-audio-bridge.ts';
 import { installProClockSnapshotMocks } from './__helpers__/pro-clock-fixture.ts';
 import {
   isProPlaybackTrackSelectionPending,
@@ -758,6 +759,134 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
       expect.any(AbortSignal),
     );
   });
+
+  async function addSecondTrackToSilentRoom(): Promise<void> {
+    const current = {
+      ...snapshot(),
+      revision: 2,
+      playlistRevision: 2,
+      playlist: [
+        ...snapshot().playlist,
+        {
+          queueItemId: ADDED_QUEUE_ITEM_ID,
+          name: 'Added track',
+          source: { kind: 'youtube' as const, videoId: ADDED_VIDEO_ID },
+        },
+      ],
+    };
+    vi.mocked(ProRoomApiClient.prototype.heartbeat).mockResolvedValue(
+      proHeartbeat(recountProPlaylist(current)),
+    );
+    acceptProRoomRealtimeFrameForTests(serverFrame({ type: 'pro-room-invalidated' }));
+    await vi.waitFor(() => expect(getState('playlist.items')).toHaveLength(2));
+    executeCommand.mockClear();
+  }
+  const startAddedTrack = () =>
+    requestFirstAppendSelectionForTests({
+      roomCode: ROOM_CODE,
+      queueItemId: ADDED_QUEUE_ITEM_ID,
+      coordinatorEpoch: ROOM_EPOCH,
+      basePlaybackRevision: 0,
+      youtubeVideoId: ADDED_VIDEO_ID,
+      youtubeSubIndex: 0,
+    });
+
+  it('starts an added track that is not the first of the list', async () => {
+    await addSecondTrackToSilentRoom();
+    await startAddedTrack();
+    expect(executeCommand).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        command: expect.objectContaining({ type: 'select', queueItemId: ADDED_QUEUE_ITEM_ID }),
+      }),
+      expect.any(AbortSignal),
+    );
+  });
+
+  it('does not start an added track over a start that the room prepares', async () => {
+    await addSecondTrackToSilentRoom();
+    acceptProRoomRealtimeFrameForTests(
+      serverFrame(prepareEvent(TRANSITION_READY) as unknown as Record<string, unknown>),
+    );
+    await startAddedTrack();
+    expect(executeCommand).not.toHaveBeenCalled();
+  });
+
+  it('sends the start again when its own PREPARE arrives before a lost answer', async () => {
+    await addSecondTrackToSilentRoom();
+    executeCommand.mockImplementationOnce(async () => {
+      const event = prepareEvent(TRANSITION_READY);
+      acceptProRoomRealtimeFrameForTests(
+        serverFrame({
+          ...event,
+          target: {
+            ...event.target,
+            queueItemId: ADDED_QUEUE_ITEM_ID,
+            youtubeVideoId: ADDED_VIDEO_ID,
+          },
+        }),
+      );
+      throw new ProRoomApiError('NETWORK_ERROR');
+    });
+    await expect(startAddedTrack()).resolves.toBeUndefined();
+    expect(executeCommand).toHaveBeenCalledTimes(2);
+    expect(executeCommand.mock.calls[1]?.[0].idempotencyKey).toBe(
+      executeCommand.mock.calls[0]?.[0].idempotencyKey,
+    );
+  });
+
+  it.each(['preparing', 'live'] as const)(
+    'does not start an added track while system audio is %s',
+    async (status) => {
+      await addSecondTrackToSilentRoom();
+      vi.mocked(ProRoomApiClient.prototype.getSystemAudioState).mockResolvedValue({
+        generation: 1,
+        ownerParticipantId: PARTICIPANT_ID,
+        ...(status === 'live'
+          ? {
+              status,
+              claimExpiresAt: null,
+              liveExpiresAt: Date.now() + 60_000,
+              publication: {
+                publicationId: 'publication_00001',
+                sessionId: 'session_000000001',
+                track: { trackName: 'audio-stereo', mid: '0' },
+              },
+            }
+          : {
+              status,
+              claimExpiresAt: Date.now() + 60_000,
+              liveExpiresAt: null,
+              publication: null,
+            }),
+      });
+      await refreshProSystemAudioState();
+      await startAddedTrack();
+      expect(executeCommand).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['preparing', 'live'] as const)(
+    'only adds the first track while a system audio share is %s',
+    async (phase) => {
+      restoreSpies.push(
+        vi.spyOn(systemAudioBridge, 'getProSystemAudioViewState').mockReturnValue({
+          ...systemAudioBridge.getProSystemAudioViewState(),
+          phase,
+        }),
+      );
+
+      await requestFirstAppendSelectionForTests({
+        roomCode: ROOM_CODE,
+        queueItemId: QUEUE_ITEM_ID,
+        coordinatorEpoch: ROOM_EPOCH,
+        basePlaybackRevision: 0,
+        youtubeVideoId: VIDEO_ID,
+        youtubeSubIndex: 0,
+      });
+
+      expect(executeCommand).not.toHaveBeenCalled();
+    },
+  );
 
   it('replays one lost playback response with the same idempotency key', async () => {
     executeCommand
@@ -2082,7 +2211,8 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
 
       expect(update).toHaveBeenCalledOnce();
       expect(getSettingsSync).toHaveBeenCalledTimes(readsBefore);
-      expect(getState('audio.masterVolume')).toBe(0.4);
+      // The device follows the room again instead of keeping the revoked edit.
+      expect(getState('audio.masterVolume')).toBe(1);
       expect(getState('audio.reverbMix')).toBe(0);
 
       // Regrant itself does not resurrect the retired edit, but a fresh edit
@@ -3099,9 +3229,13 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
     await expect(operation).rejects.toBe(failure);
   });
 
-  it.each([false, true])(
-    'answers a failed chat kick only in the room it was typed in (left=%s)',
-    async (left) => {
+  it.each([
+    [false, 'REQUEST_FAILED', 'error.network_generic'],
+    [false, 'SERVICE_MAINTENANCE', 'error.service_maintenance'],
+    [true, 'REQUEST_FAILED', null],
+  ] as const)(
+    'answers a failed chat kick only in the room it was typed in (left=%s, %s)',
+    async (left, code, answer) => {
       requestProRoomLeave();
       await vi.waitFor(() => expect(getState('room.context').kind).toBe('standard'));
       const withTarget = snapshot();
@@ -3135,10 +3269,10 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
         await vi.waitFor(() => expect(getState('room.context').kind).toBe('standard'));
       }
 
-      rejectKick(new ProRoomApiError('REQUEST_FAILED', 500));
+      rejectKick(new ProRoomApiError(code, 503));
       await new Promise((resolve) => setTimeout(resolve, 20));
 
-      expect(lines).toEqual(left ? [] : [t('error.network_generic')]);
+      expect(lines).toEqual(answer ? [t(answer)] : []);
       off();
     },
   );

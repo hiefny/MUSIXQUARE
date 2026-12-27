@@ -268,6 +268,12 @@ describe('PRO playlist feedback when the room receipt ledger is full', () => {
     expect(toasts).not.toContain(t('playlist.mutation_retry'));
   });
 
+  it.each(PATHS)('says that maintenance is on when it refuses to $name', async (path) => {
+    expect(await toastsAfter(path, new ProRoomApiError('SERVICE_MAINTENANCE', 503))).toEqual([
+      t('error.service_maintenance'),
+    ]);
+  });
+
   it('keeps the other playlist failure messages', async () => {
     expect(
       await toastsAfter(PATHS[1]!, new ProRoomApiError('PLAYLIST_CAPACITY_EXCEEDED', 409)),

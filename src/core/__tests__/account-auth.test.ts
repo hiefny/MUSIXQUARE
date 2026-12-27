@@ -2817,6 +2817,186 @@ describe('account session mutations', () => {
     expect(deletionSetCookie).not.toContain('Max-Age=');
   });
 
+  it('logs every device of the account out at once, and nobody else', async () => {
+    const db = new FakeAuthDb();
+    const env = authEnv(db);
+    const phone = await completeLogin(env);
+    const laptop = await completeLogin(env);
+    const other = await completeLogin(env, '/', { claimOverrides: { sub: 'another-account' } });
+    vi.unstubAllGlobals();
+    expect(db.accounts.size).toBe(2);
+    expect(db.sessions.size).toBe(3);
+
+    const logoutAll = await handleAccountAuthRequest(
+      new Request('https://musixquare.com/api/auth/logout-all', {
+        method: 'POST',
+        headers: mutationHeaders(phone.sessionCookie!),
+        body: '{}',
+      }),
+      env,
+    );
+    expect(logoutAll?.status).toBe(200);
+    for (const [login, authenticated] of [
+      [phone, false],
+      [laptop, false],
+      [other, true],
+    ] as const) {
+      const session = await handleAccountAuthRequest(
+        new Request('https://musixquare.com/api/auth/session', {
+          headers: { Cookie: login.sessionCookie! },
+        }),
+        env,
+      );
+      await expect(session?.json()).resolves.toMatchObject({ authenticated });
+    }
+    expect(db.sessions.size).toBe(1);
+  });
+
+  it.each([
+    { path: 'profile', method: 'PATCH', body: { nickname: 'Changed' } },
+    {
+      path: 'stats',
+      method: 'PATCH',
+      body: { sessionCountDelta: 1, listeningSecondsDelta: 60, trackCountDelta: 1 },
+    },
+    { path: 'logout', method: 'POST', body: {} },
+    { path: 'logout-all', method: 'POST', body: {} },
+    { path: 'account', method: 'DELETE', body: { confirm: true } },
+    {
+      path: 'room-assertion',
+      method: 'POST',
+      body: { roomCode: '123456', peerId: 'guest-1', role: 'guest' },
+    },
+  ])('refuses $method $path from another site', async ({ path, method, body }) => {
+    const db = new FakeAuthDb();
+    const env = authEnv(db);
+    const login = await completeLogin(env);
+    const statsScope = await statsScopeFor(env, login.sessionCookie!);
+    vi.unstubAllGlobals();
+    const accounts = structuredClone([...db.accounts.entries()]);
+    const send = async (changes: Record<string, string | null>) => {
+      const headers = new Headers(statsMutationHeaders(login.sessionCookie!, statsScope));
+      for (const [name, value] of Object.entries(changes)) {
+        if (value === null) headers.delete(name);
+        else headers.set(name, value);
+      }
+      const response = await handleAccountAuthRequest(
+        new Request(`https://musixquare.com/api/auth/${path}`, {
+          method,
+          headers,
+          body: JSON.stringify(body),
+        }),
+        env,
+      );
+      return { status: response?.status, body: await response?.json() };
+    };
+
+    const writes = vi.spyOn(db, 'run');
+    const foreignRequests: Record<string, string | null>[] = [
+      { 'X-MXQR-Account-CSRF': null },
+      { Origin: null },
+      { Origin: 'https://attacker.example' },
+      { Origin: 'https://www.musixquare.com' },
+      { 'Sec-Fetch-Site': 'cross-site' },
+      { 'Sec-Fetch-Site': 'same-site' },
+    ];
+    for (const changes of foreignRequests) {
+      expect(await send(changes), JSON.stringify(changes)).toEqual({
+        status: 403,
+        body: { error: 'CSRF_FAILED' },
+      });
+    }
+    expect(writes).not.toHaveBeenCalled();
+    expect([...db.accounts.entries()]).toEqual(accounts);
+    expect(db.sessions.size).toBe(1);
+    // The same request from the app itself is taken.
+    expect((await send({ 'Sec-Fetch-Site': 'same-origin' })).status).toBe(200);
+  });
+
+  it.each([
+    { path: 'profile', method: 'PATCH', body: { nickname: 'Changed' } },
+    { path: 'stats', method: 'GET', body: undefined },
+    { path: 'logout-all', method: 'POST', body: {} },
+    { path: 'account', method: 'DELETE', body: { confirm: true } },
+  ])('refuses $method $path with a login whose time is over', async ({ path, method, body }) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const db = new FakeAuthDb();
+    const env = authEnv(db);
+    const login = await completeLogin(env);
+    vi.unstubAllGlobals();
+    const headers = mutationHeaders(login.sessionCookie!);
+    const [session] = db.sessions.values();
+    vi.setSystemTime(session.expires_at - 1);
+    await expect(
+      resolveAccountSession(
+        new Request('https://musixquare.com/', { headers: { Cookie: login.sessionCookie! } }),
+        env,
+      ),
+    ).resolves.toMatchObject({ profileComplete: false });
+
+    vi.setSystemTime(session.expires_at);
+    const response = await handleAccountAuthRequest(
+      new Request(`https://musixquare.com/api/auth/${path}`, {
+        method,
+        headers,
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      }),
+      env,
+    );
+    expect(response?.status).toBe(401);
+    await expect(response?.json()).resolves.toEqual({ error: 'AUTH_REQUIRED' });
+    expect(optionalAccountCookiePair(response!)).toBeNull();
+    expect(db.sessions.size).toBe(0);
+    expect([...db.accounts.values()]).toMatchObject([{ status: 'active', nickname: null }]);
+  });
+
+  it('gives a login whose time is over no account, neither in the app nor in a room', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const db = new FakeAuthDb();
+    const env = authEnv(db);
+    const login = await completeLogin(env);
+    vi.unstubAllGlobals();
+    const [accountId] = db.accounts.keys();
+    Object.assign(db.accounts.get(accountId)!, { nickname: 'Minsu', profile_complete: 1 });
+    const [stored] = [...db.sessions.values()];
+    const cookie = { Cookie: login.sessionCookie! };
+    const ask = async (path: string, init: RequestInit) =>
+      (await handleAccountAuthRequest(
+        new Request(`https://musixquare.com/api/auth/${path}`, init),
+        env,
+      ))!.json();
+    const roomAssertion = {
+      method: 'POST',
+      headers: mutationHeaders(login.sessionCookie!),
+      body: JSON.stringify({ roomCode: '123456', peerId: 'guest-1', role: 'guest' }),
+    };
+    await expect(ask('room-assertion', roomAssertion)).resolves.toMatchObject({
+      assertion: expect.any(String),
+    });
+
+    vi.setSystemTime(stored.expires_at);
+    for (const check of [
+      async () =>
+        expect(await ask('session', { headers: cookie })).toMatchObject({ authenticated: false }),
+      async () =>
+        expect(await ask('room-assertion', roomAssertion)).toEqual({
+          assertion: null,
+          deletionAssertion: null,
+        }),
+      async () =>
+        expect(
+          await resolveAccountSession(
+            new Request('https://musixquare.com/', { headers: cookie }),
+            env,
+          ),
+        ).toBeNull(),
+    ]) {
+      db.sessions.set(stored.session_hash, { ...stored });
+      await check();
+      expect(db.sessions.size).toBe(0);
+    }
+  });
+
   it('keeps ordinary logout independent from account-deletion jobs and PRO authority', async () => {
     const db = new FakeAuthDb();
     const env = authEnv(db);
@@ -3456,6 +3636,60 @@ describe('account session mutations', () => {
     expect(db.sessions.size).toBe(0);
     expect(db.accountDeletions.has(accountId)).toBe(false);
     expect(db.proRoomLinks.size).toBe(0);
+  });
+
+  it('leaves an account alone that another request is deleting or has disabled', async () => {
+    const db = new FakeAuthDb();
+    const env = authEnv(db);
+    const login = await completeLogin(env);
+    vi.unstubAllGlobals();
+    const [accountId] = db.accounts.keys();
+    db.proRoomLinks.set(`${accountId}:000001`, {
+      account_id: accountId,
+      room_code: '000001',
+      first_linked_at: 1,
+      last_seen_at: 1,
+    });
+    const purgeProRoomAccountAuthority = vi.fn(async () => true);
+    const orphanAccountProGrants = vi.fn(async () => true);
+    const deferAccountDeletion = vi.fn();
+    const remove = async () => {
+      const response = await handleAccountAuthRequest(
+        new Request('https://musixquare.com/api/auth/account', {
+          method: 'DELETE',
+          headers: mutationHeaders(login.sessionCookie!),
+          body: JSON.stringify({ confirm: true }),
+        }),
+        env,
+        undefined,
+        { purgeProRoomAccountAuthority, orphanAccountProGrants, deferAccountDeletion },
+      );
+      return [response?.status, await response?.json()];
+    };
+
+    const startedAt = Date.now();
+    db.accountDeletions.set(accountId, startedAt);
+    expect(await remove()).toEqual([409, { error: 'ACCOUNT_DELETE_IN_PROGRESS' }]);
+    expect(db.accountDeletions.get(accountId)).toBe(startedAt);
+    expect(db.accounts.get(accountId)?.status).toBe('active');
+    expect(db.sessions.size).toBe(1);
+
+    // The account is disabled between the login check and the deletion itself.
+    db.accountDeletions.clear();
+    const readAll = db.all.bind(db);
+    vi.spyOn(db, 'all').mockImplementation(async (sql, values) => {
+      const rows = await readAll(sql, values);
+      if (sql.includes('mxqr_account_pro_room_generations')) {
+        db.accounts.get(accountId)!.status = 'disabled';
+      }
+      return rows;
+    });
+    expect(await remove()).toEqual([202, { ok: true, pending: true }]);
+    expect(deferAccountDeletion).toHaveBeenCalledExactlyOnceWith(accountId);
+    expect(db.accountDeletions.has(accountId)).toBe(true);
+    expect(purgeProRoomAccountAuthority).not.toHaveBeenCalled();
+    expect(orphanAccountProGrants).not.toHaveBeenCalled();
+    expect(db.accounts.size).toBe(1);
   });
 
   it('does not let an older failed deletion remove a newer takeover fence', async () => {

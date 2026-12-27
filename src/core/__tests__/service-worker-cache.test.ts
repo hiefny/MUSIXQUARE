@@ -340,10 +340,38 @@ describe('service worker cache policy', () => {
   it('does not activate a partial core shell', async () => {
     cacheAddAll.mockRejectedValueOnce(new Error('missing core asset'));
 
+    fetchMock.mockResolvedValue(new Response('stored', { status: 200 }));
+
     await expect(dispatchExtendable(installListener)).rejects.toThrow('missing core asset');
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    // It only looks into the browser's own cache for a stored 404: no download.
+    expect(fetchMock.mock.calls.every(([, init]) => init?.cache === 'only-if-cached')).toBe(true);
+    expect(cacheAddAll).toHaveBeenCalledOnce();
     expect(cachePut).not.toHaveBeenCalled();
+  });
+
+  it('installs after a deploy whose first answer for a file was a stored 404', async () => {
+    // The browser's own cache keeps that 404 for a year (the asset rule's
+    // lifetime), so without a load past it every later install fails too.
+    const missing = './icons/youtube/grey-12.svg';
+    const reloaded: unknown[] = [];
+    fetchMock.mockImplementation(async (asset, init) => {
+      if (init?.cache === 'reload') {
+        reloaded.push(asset);
+        return new Response('file', { status: 200 });
+      }
+      expect(init).toEqual({ cache: 'only-if-cached', mode: 'same-origin' });
+      if (String(asset) === missing) return new Response('not found', { status: 404 });
+      if (String(asset) === './noscript.css') throw new TypeError('not in the cache');
+      return new Response('stored', { status: 200 });
+    });
+    cacheAddAll.mockRejectedValueOnce(new TypeError('Request failed'));
+
+    await dispatchExtendable(installListener);
+
+    expect(reloaded).toEqual([missing]);
+    expect(cacheAddAll).toHaveBeenCalledTimes(2);
+    expect(cacheAddAll.mock.calls[1]).toEqual(cacheAddAll.mock.calls[0]);
   });
 
   it('returns but never caches a failed navigation response', async () => {
@@ -1608,6 +1636,34 @@ describe('service worker cache policy', () => {
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(cacheOpen).toHaveBeenCalledWith(`musixquare-static-${ACTIVE_CACHE_VERSION}`);
     expect(cachePut).toHaveBeenCalledOnce();
+  });
+
+  it('loads a hashed asset past a stored 404 and stores the file', async () => {
+    fetchMock.mockImplementation(async (_request, init) =>
+      init?.cache === 'reload'
+        ? new Response('the file', { status: 200 })
+        : new Response('not found', { status: 404 }),
+    );
+
+    const response = await dispatch(new Request('https://musixquare.com/assets/chat-BGnE1MXw.js'));
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('the file');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(cachePut).toHaveBeenCalledOnce();
+  });
+
+  it('answers the 404 of a hashed asset when the file is really gone or cannot be asked for again', async () => {
+    const url = 'https://musixquare.com/assets/chat-BGnE1MXw.js';
+    fetchMock.mockResolvedValue(new Response(null, { status: 404 }));
+    expect((await dispatch(new Request(url))).status).toBe(404);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }));
+    fetchMock.mockRejectedValueOnce(new TypeError('offline'));
+    expect((await dispatch(new Request(url))).status).toBe(404);
+    expect(cachePut).not.toHaveBeenCalled();
   });
 
   it('does not duplicate the installed SPA shell under each room URL', async () => {

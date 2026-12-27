@@ -115,7 +115,7 @@ describe('host heartbeat monitor', () => {
       controlState: 'open',
     });
     Object.assign(conn, { iceRecoveryDeadline: Date.now() + 15_000 });
-    installPeers([makePeer(conn.peer, conn, Date.now() - 90_000)]);
+    installPeers([makePeer(conn.peer, conn, performance.now() - 90_000)]);
     setState('setup.sessionStarted', true);
     const { initHeartbeatMonitor } = await import('../heartbeat-monitor.ts');
     initHeartbeatMonitor();
@@ -140,7 +140,7 @@ describe('host heartbeat monitor', () => {
     expect(conn.open).toBe(true);
     pc.state('failed');
     expect(conn.iceRecoveryDeadline).toBe(Date.now() + 15_000);
-    installPeers([makePeer(conn.peer, conn, Date.now() - 90_000)]);
+    installPeers([makePeer(conn.peer, conn, performance.now() - 90_000)]);
     setState('setup.sessionStarted', true);
     const { initHeartbeatMonitor } = await import('../heartbeat-monitor.ts');
     initHeartbeatMonitor();
@@ -160,6 +160,36 @@ describe('host heartbeat monitor', () => {
     expect(mocks.detachHostPeerConnection).toHaveBeenCalledExactlyOnceWith(conn.peer, conn);
   });
 
+  it.each([
+    ['ahead', 120_000],
+    ['back', -120_000],
+  ])(
+    'keeps an answering guest and still finds real silence while the device clock is set %s',
+    async (_direction, stepMs) => {
+      const conn = makeConnection('guest', {
+        connectionState: 'connected',
+        dataState: 'open',
+        controlState: 'open',
+      });
+      installPeers([makePeer(conn.peer, conn, performance.now())]);
+      setState('setup.sessionStarted', true);
+      const { initHeartbeatMonitor, recordPeerHeartbeat } = await import('../heartbeat-monitor.ts');
+      initHeartbeatMonitor();
+
+      // The step falls between the guest's last answer and the next check.
+      await vi.advanceTimersByTimeAsync(4_500);
+      recordPeerHeartbeat(conn);
+      vi.setSystemTime(Date.now() + stepMs);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(mocks.detachHostPeerConnection).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(85_000);
+      expect(mocks.detachHostPeerConnection).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(mocks.detachHostPeerConnection).toHaveBeenCalledExactlyOnceWith(conn.peer, conn);
+    },
+  );
+
   it('ignores a recovery lease longer than one transport grace and detaches at the ordinary threshold', async () => {
     const failedWithChannels = (peer: string) =>
       makeConnection(peer, { connectionState: 'failed', dataState: 'open', controlState: 'open' });
@@ -169,8 +199,8 @@ describe('host heartbeat monitor', () => {
     Object.assign(bounded, { iceRecoveryDeadline: Date.now() + 10_000 + 15_000 });
     Object.assign(overlong, { iceRecoveryDeadline: Date.now() + 10_000 + 15_001 });
     installPeers([
-      makePeer(bounded.peer, bounded, Date.now()),
-      makePeer(overlong.peer, overlong, Date.now(), { joinOrder: 2, slot: 2 }),
+      makePeer(bounded.peer, bounded, performance.now()),
+      makePeer(overlong.peer, overlong, performance.now(), { joinOrder: 2, slot: 2 }),
     ]);
     setState('setup.sessionStarted', true);
     const { initHeartbeatMonitor } = await import('../heartbeat-monitor.ts');
@@ -226,7 +256,7 @@ describe('host heartbeat monitor', () => {
 
   it('starts from an already-started setup snapshot and stops when the session ends', async () => {
     const conn = makeConnection('guest');
-    installPeers([makePeer(conn.peer, conn, Date.now())]);
+    installPeers([makePeer(conn.peer, conn, performance.now())]);
     setState('setup.sessionStarted', true);
     const { initHeartbeatMonitor } = await import('../heartbeat-monitor.ts');
 
@@ -249,7 +279,7 @@ describe('host heartbeat monitor', () => {
     expect(getManagedTimer('heartbeat-monitor')).toBeNull();
 
     const conn = makeConnection('guest');
-    const guest = makePeer(conn.peer, conn, Date.now(), { status: 'connecting' });
+    const guest = makePeer(conn.peer, conn, performance.now(), { status: 'connecting' });
     installPeers([guest]);
     expect(getManagedTimer('heartbeat-monitor')).toBeNull();
 
@@ -262,7 +292,7 @@ describe('host heartbeat monitor', () => {
 
   it('keeps its cadence while ping replies republish the peer list', async () => {
     const conn = makeConnection('guest', { open: false });
-    const guest = makePeer(conn.peer, conn, Date.now() - 4_000);
+    const guest = makePeer(conn.peer, conn, performance.now() - 4_000);
     installPeers([guest]);
     setState('setup.sessionStarted', true);
     const { initHeartbeatMonitor } = await import('../heartbeat-monitor.ts');
@@ -368,7 +398,7 @@ describe('host heartbeat monitor', () => {
     },
   ])('uses the exact $threshold ms grace for a $name', async ({ threshold, connection }) => {
     const conn = connection();
-    installPeers([makePeer(conn.peer, conn, Date.now() - (threshold - 5_000))]);
+    installPeers([makePeer(conn.peer, conn, performance.now() - (threshold - 5_000))]);
     setState('setup.sessionStarted', true);
     const { initHeartbeatMonitor } = await import('../heartbeat-monitor.ts');
     initHeartbeatMonitor();
@@ -407,7 +437,7 @@ describe('host heartbeat monitor', () => {
         controlState,
       });
       Object.assign(conn, { iceRecoveryDeadline: Date.now() + 15_000 });
-      installPeers([makePeer(conn.peer, conn, Date.now() - 3_000)]);
+      installPeers([makePeer(conn.peer, conn, performance.now() - 3_000)]);
       setState('setup.sessionStarted', true);
       const { initHeartbeatMonitor } = await import('../heartbeat-monitor.ts');
       initHeartbeatMonitor();
@@ -426,8 +456,8 @@ describe('host heartbeat monitor', () => {
     const exactConn = makeConnection('exact-peer');
     const replacedConn = makeConnection('reused-peer');
     installPeers([
-      makePeer(replacedConn.peer, replacedConn, Date.now() - 9_000),
-      makePeer(exactConn.peer, exactConn, Date.now() - 9_000, { joinOrder: 2, slot: 2 }),
+      makePeer(replacedConn.peer, replacedConn, performance.now() - 9_000),
+      makePeer(exactConn.peer, exactConn, performance.now() - 9_000, { joinOrder: 2, slot: 2 }),
     ]);
     setState('setup.sessionStarted', true);
     const { initHeartbeatMonitor, recordPeerHeartbeat } = await import('../heartbeat-monitor.ts');
@@ -444,7 +474,7 @@ describe('host heartbeat monitor', () => {
 
   it('rejects a heartbeat observed while the peer is disconnected', async () => {
     const conn = makeConnection('disconnected-peer');
-    const disconnectedPeer = makePeer(conn.peer, conn, Date.now() - 9_000, {
+    const disconnectedPeer = makePeer(conn.peer, conn, performance.now() - 9_000, {
       status: 'disconnected',
     });
     installPeers([disconnectedPeer]);
@@ -461,7 +491,7 @@ describe('host heartbeat monitor', () => {
 
   it('stops monitoring when a host connection appears', async () => {
     const peerConn = makeConnection('guest');
-    installPeers([makePeer(peerConn.peer, peerConn, Date.now() - 100_000)]);
+    installPeers([makePeer(peerConn.peer, peerConn, performance.now() - 100_000)]);
     setState('setup.sessionStarted', true);
     const { initHeartbeatMonitor } = await import('../heartbeat-monitor.ts');
     initHeartbeatMonitor();
@@ -493,8 +523,8 @@ describe('host heartbeat monitor', () => {
       }),
     });
     installPeers([
-      makePeer(firstConn.peer, firstConn, Date.now() - 9_000),
-      makePeer(secondConn.peer, secondConn, Date.now() - 9_000, {
+      makePeer(firstConn.peer, firstConn, performance.now() - 9_000),
+      makePeer(secondConn.peer, secondConn, performance.now() - 9_000, {
         joinOrder: 2,
         slot: 2,
       }),
@@ -530,7 +560,7 @@ describe('host heartbeat monitor', () => {
 
   it('names heartbeat-stale as the cause when it closes a stale connection', async () => {
     const conn = makeConnection('stale', { open: false });
-    installPeers([makePeer(conn.peer, conn, Date.now() - 9_000)]);
+    installPeers([makePeer(conn.peer, conn, performance.now() - 9_000)]);
     setState('setup.sessionStarted', true);
     const { initHeartbeatMonitor } = await import('../heartbeat-monitor.ts');
     initHeartbeatMonitor();

@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { resetState, setState } from '../../core/state.ts';
+import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { PLAYBACK_STATE } from '../../core/constants.ts';
 import {
@@ -12,6 +12,7 @@ import {
   setPlaybackIdle,
   setPlaybackYouTubePaused,
   setPlaybackYouTubePlaying,
+  updatePlaybackTrackDetails,
 } from '../ownership.ts';
 import { registerYouTubeStartClaim } from '../../youtube/start-ownership.ts';
 
@@ -19,9 +20,12 @@ import { registerYouTubeStartClaim } from '../../youtube/start-ownership.ts';
 vi.mock('../transport.ts', () => ({
   togglePlay: vi.fn(),
   stopPlayback: vi.fn(),
+  seekTo: vi.fn(() => true),
   skipTime: vi.fn(),
   play: vi.fn(),
   pause: vi.fn(),
+  holdUpcomingFileStart: vi.fn(),
+  peekTrackPosition: vi.fn(() => 12),
 }));
 
 const reapplying = vi.hoisted(() => ({ on: false }));
@@ -80,9 +84,17 @@ globalThis.MediaMetadata = class MediaMetadata {
 } as unknown as typeof MediaMetadata;
 
 import { updateMediaSessionMetadata, initMediaSession } from '../media-session.ts';
-import { isLocalFilePaused, setLocalFilePaused } from '../_state.ts';
+import { isLocalFilePaused, setCurrentAudioBuffer, setLocalFilePaused } from '../_state.ts';
+import { expectOperatorSeek, forgetOperatorSeek } from '../operator-seek.ts';
 import { setLocalYouTubePaused } from '../../youtube/_state.ts';
-import { togglePlay, stopPlayback, skipTime, pause } from '../transport.ts';
+import {
+  holdUpcomingFileStart,
+  togglePlay,
+  stopPlayback,
+  seekTo,
+  skipTime,
+  pause,
+} from '../transport.ts';
 import { bindAudioContextInterruptionRecovery } from '../../audio/context-recovery.ts';
 import { getResolvedLanguage, setLanguageMode, t } from '../../i18n/index.ts';
 
@@ -171,6 +183,108 @@ describe('updateMediaSessionMetadata', () => {
     expect(navigator.mediaSession.metadata!.artist).toBe('YouTube');
     expect(navigator.mediaSession.metadata!.artwork[0].src).toBe('https://example.com/thumb.jpg');
   });
+
+  it('numbers a playlist video only while the playlist name stands in for its title', () => {
+    const row = {
+      queueItemId: CURRENT_QUEUE_ITEM_ID,
+      type: 'youtube' as const,
+      name: 'Playlist name',
+      title: 'Playlist name',
+      playlistId: 'PL-test',
+    };
+    setState('playlist.items', [row] as never);
+    setState('youtube.subItemsMap', { 'PL-test': { ids: ['firstVideo1'], titles: [''] } });
+    setState('youtube.currentSubIndex', 0);
+    initMediaSession();
+
+    setState('player.currentTrackMeta', row as never);
+    expect(navigator.mediaSession.metadata!.title).toBe('Playlist name (1)');
+
+    // The player names the video before the list titles are fetched.
+    setState('player.currentTrackMeta', { ...row, title: 'Video title' } as never);
+    expect(navigator.mediaSession.metadata!.title).toBe('Video title');
+  });
+
+  it('names the channel of a YouTube video and the artist of a file once they are known', () => {
+    initMediaSession();
+    const video = {
+      type: 'youtube' as const,
+      name: 'Video',
+      title: 'Video',
+      videoId: 'video000001',
+    };
+    const publishedArtist = () => navigator.mediaSession.metadata!.artist;
+
+    setState('player.currentTrackMeta', video as never);
+    expect(publishedArtist()).toBe('YouTube');
+    updatePlaybackTrackDetails({ artist: 'Channel name' });
+    expect(publishedArtist()).toBe('Channel name');
+    // The next video of a playlist clears the channel until its own is known.
+    updatePlaybackTrackDetails({ artist: null });
+    expect(publishedArtist()).toBe('YouTube');
+
+    setState('player.currentTrackMeta', { type: 'file', name: 'a.mp3', artist: 'Artist' } as never);
+    expect(publishedArtist()).toBe('Artist');
+    setState('player.currentTrackMeta', { type: 'file', name: 'b.mp3' } as never);
+    expect(publishedArtist()).toBe('MUSIXQUARE');
+    setState('player.currentTrackMeta', createSystemAudioTrackMeta('receiving'));
+    expect(publishedArtist()).toBe('MUSIXQUARE');
+  });
+
+  it('shows the picture of the playing YouTube video, and the app icon while it is unknown', () => {
+    const picture = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+    const publishedPicture = () => navigator.mediaSession.metadata!.artwork[0].src;
+    initMediaSession();
+    setPlaybackYouTubePlaying();
+
+    setState('player.currentTrackMeta', {
+      type: 'youtube',
+      name: 'Video',
+      videoId: 'video000001',
+    } as never);
+    expect(publishedPicture()).toBe(picture('video000001'));
+
+    const row = {
+      queueItemId: CURRENT_QUEUE_ITEM_ID,
+      type: 'youtube' as const,
+      name: 'Playlist',
+      title: 'Playlist',
+      videoId: 'video000001',
+      playlistId: 'PL-test',
+      thumbnail: 'https://example.com/playlist.jpg',
+    };
+    setState('playlist.items', [row] as never);
+    setState('youtube.subItemsMap', {
+      'PL-test': { ids: ['video000001', 'video000002'], titles: ['First', 'Second'] },
+    });
+    setState('player.currentTrackMeta', row as never);
+    setState('youtube.currentSubIndex', 1);
+    expect(publishedPicture()).toBe(picture('video000002'));
+    setState('youtube.currentSubIndex', 0);
+    expect(publishedPicture()).toBe(picture('video000001'));
+
+    setState('player.currentTrackMeta', { type: 'youtube', name: 'Link' } as never);
+    expect(publishedPicture()).toMatch(/^\/favicon\.svg/u);
+  });
+
+  it.each(['http://', 'not an address'])(
+    'shows the new title without a picture when the picture address is %s',
+    (thumbnail) => {
+      // The browser refuses the whole metadata object for an address it cannot parse.
+      vi.spyOn(globalThis, 'MediaMetadata').mockImplementation(function (init) {
+        for (const { src } of init?.artwork ?? []) new URL(src, 'https://musixquare.com/');
+        return init as MediaMetadata;
+      });
+      try {
+        updateMediaSessionMetadata({ name: 'Previous Song', type: 'audio' } as never);
+        updateMediaSessionMetadata({ name: 'Next Video', type: 'youtube', thumbnail } as never);
+      } finally {
+        vi.mocked(globalThis.MediaMetadata).mockRestore();
+      }
+      expect(navigator.mediaSession.metadata!.title).toBe('Next Video');
+      expect(navigator.mediaSession.metadata!.artwork[0].src).toMatch(/^\/favicon\.svg/u);
+    },
+  );
 
   it('clears previously published metadata for a null item', () => {
     updateMediaSessionMetadata({ name: 'Previous Song', type: 'audio' } as never);
@@ -351,6 +465,8 @@ describe('demo native media controls', () => {
     _handlers['nexttrack']();
     _handlers['seekbackward']({ seekOffset: 30 });
     _handlers['seekforward']({ seekOffset: 30 });
+    _handlers['seekto']({ seekTime: 30 });
+    expect(seekTo).not.toHaveBeenCalled();
     expect(previous).not.toHaveBeenCalled();
     expect(next).not.toHaveBeenCalled();
     expect(skipTime).not.toHaveBeenCalled();
@@ -391,7 +507,7 @@ describe('initMediaSession with partial browser support', () => {
 
     try {
       expect(() => initMediaSession()).not.toThrow();
-      expect(navigator.mediaSession.setActionHandler).toHaveBeenCalledTimes(7);
+      expect(navigator.mediaSession.setActionHandler).toHaveBeenCalledTimes(8);
     } finally {
       Object.defineProperty(navigator, 'audioSession', {
         configurable: true,
@@ -439,7 +555,7 @@ describe('initMediaSession with partial browser support', () => {
     });
 
     expect(() => initMediaSession()).not.toThrow();
-    expect(navigator.mediaSession.setActionHandler).toHaveBeenCalledTimes(7);
+    expect(navigator.mediaSession.setActionHandler).toHaveBeenCalledTimes(8);
 
     setState('player.currentTrackMeta', {
       type: 'file',
@@ -457,8 +573,8 @@ describe('initMediaSession', () => {
     initMediaSession();
   });
 
-  it('registers all 7 action handlers', () => {
-    expect(navigator.mediaSession.setActionHandler).toHaveBeenCalledTimes(7);
+  it('registers all 8 action handlers', () => {
+    expect(navigator.mediaSession.setActionHandler).toHaveBeenCalledTimes(8);
     const actions = (
       navigator.mediaSession.setActionHandler as ReturnType<typeof vi.fn>
     ).mock.calls.map((c: unknown[]) => c[0]);
@@ -468,6 +584,7 @@ describe('initMediaSession', () => {
     expect(actions).toContain('nexttrack');
     expect(actions).toContain('seekbackward');
     expect(actions).toContain('seekforward');
+    expect(actions).toContain('seekto');
     expect(actions).toContain('stop');
   });
 
@@ -505,6 +622,103 @@ describe('initMediaSession', () => {
       explicitPlaybackIntent: true,
     });
   });
+
+  it.each([
+    { who: 'the host', guest: false, capabilities: [], moves: true },
+    { who: 'an administrator', guest: true, capabilities: ['playback.control'], moves: true },
+    { who: 'a participant', guest: true, capabilities: [], moves: false },
+  ] as const)(
+    'moves the room from the progress bar of $who: $moves',
+    ({ guest, capabilities, moves }) => {
+      const setPositionState = vi.fn();
+      Object.assign(navigator.mediaSession, { setPositionState });
+      try {
+        setState('network.appRole', guest ? 'guest' : 'host');
+        if (guest) setState('network.hostConn', { open: true } as never);
+        setState('network.isOperator', capabilities.length > 0);
+        setState('network.standardRoomCapabilities', [...capabilities]);
+        setState('playlist.currentQueueItemId', CURRENT_QUEUE_ITEM_ID);
+        setState('files.current', { queueItemId: CURRENT_QUEUE_ITEM_ID } as never);
+        setCurrentAudioBuffer({ duration: 60 } as AudioBuffer);
+        setPlaybackFilePlaying();
+
+        _handlers['seekto']({ seekTime: 20, fastSeek: true });
+        expect(seekTo).not.toHaveBeenCalled();
+        _handlers['seekto']({ seekTime: 21 });
+
+        expect(vi.mocked(seekTo).mock.calls).toEqual(moves ? [[21]] : []);
+        // A refused move puts the bar back where the room is.
+        const back = [[{ duration: 60, playbackRate: 1, position: 12 }]];
+        expect(setPositionState.mock.calls).toEqual(moves ? [] : back);
+
+        setPositionState.mockClear();
+        vi.mocked(seekTo).mockReturnValueOnce(false);
+        _handlers['seekto']({ seekTime: 22 });
+        expect(setPositionState.mock.calls).toEqual(back);
+      } finally {
+        setCurrentAudioBuffer(null);
+        Reflect.deleteProperty(navigator.mediaSession, 'setPositionState');
+      }
+    },
+  );
+
+  it("shows an administrator's own move until the host answers it", async () => {
+    const setPositionState = vi.fn();
+    Object.assign(navigator.mediaSession, { setPositionState });
+    const at = (position: number) => [{ duration: 60, playbackRate: 1, position }];
+    try {
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', { open: true } as never);
+      setState('network.standardRoomCapabilities', ['playback.control']);
+      setState('playlist.currentQueueItemId', CURRENT_QUEUE_ITEM_ID);
+      setState('files.current', { queueItemId: CURRENT_QUEUE_ITEM_ID } as never);
+      setCurrentAudioBuffer({ duration: 60 } as AudioBuffer);
+      setPlaybackFilePlaying();
+
+      expectOperatorSeek(40);
+      await Promise.resolve();
+      expect(setPositionState.mock.lastCall).toEqual(at(40));
+
+      // The host refused it, or did not answer in time.
+      forgetOperatorSeek();
+      await Promise.resolve();
+      expect(setPositionState.mock.lastCall).toEqual(at(12));
+    } finally {
+      forgetOperatorSeek();
+      setCurrentAudioBuffer(null);
+      Reflect.deleteProperty(navigator.mediaSession, 'setPositionState');
+    }
+  });
+
+  it.each([
+    { who: 'the host', guest: false, capabilities: [], plays: true },
+    { who: 'an administrator', guest: true, capabilities: ['playback.control'], plays: true },
+    { who: 'a participant', guest: true, capabilities: [], plays: false },
+  ] as const)(
+    'with no track selected after the end of the playlist, Play by $who starts it over: $plays',
+    ({ guest, capabilities, plays }) => {
+      setPlaybackIdle();
+      setState('network.appRole', guest ? 'guest' : 'host');
+      if (guest) setState('network.hostConn', { open: true } as never);
+      setState('network.isOperator', capabilities.length > 0);
+      setState('network.standardRoomCapabilities', [...capabilities]);
+
+      _handlers['play']();
+      expect(togglePlay).not.toHaveBeenCalled();
+
+      setState('playlist.items', [
+        {
+          queueItemId: CURRENT_QUEUE_ITEM_ID,
+          type: 'file',
+          name: 'a.wav',
+          videoId: null,
+          playlistId: null,
+        },
+      ]);
+      _handlers['play']();
+      expect(vi.mocked(togglePlay).mock.calls).toEqual(plays ? [[{ desiredPlaying: true }]] : []);
+    },
+  );
 
   it('asks for Play without selecting the track again on an idle operator guest', () => {
     // The room may be playing while only this device is silent. Selecting the
@@ -1204,6 +1418,13 @@ describe('initMediaSession', () => {
     expect(togglePlay).toHaveBeenCalled();
   });
 
+  it('pause handler holds a coming start when nothing plays', () => {
+    setPlaybackFilePaused();
+    _handlers['pause']();
+    expect(holdUpcomingFileStart).toHaveBeenCalledOnce();
+    expect(togglePlay).not.toHaveBeenCalled();
+  });
+
   it('pause handler pauses local file playback for non-operator guests', () => {
     setState('network.hostConn', { fake: true } as never);
     setState('network.appRole', 'guest');
@@ -1333,6 +1554,54 @@ describe('initMediaSession', () => {
     bus.on('playlist:next-track', fn);
     _handlers['nexttrack']();
     expect(fn).toHaveBeenCalled();
+  });
+
+  it.each(['system-audio', 'system-audio-receiving'])(
+    'ignores the skip keys while a share holds the player (%s)',
+    (name) => {
+      setState('player.currentTrackMeta', { type: 'file', name, systemAudioPlaceholder: true });
+      setState('playback.mode', 'system-audio');
+      setState('playback.activity', 'playing');
+      const step = vi.fn();
+      bus.on('playlist:prev-track', step);
+      bus.on('playlist:next-track', step);
+
+      _handlers['previoustrack']();
+      _handlers['nexttrack']();
+
+      expect(step).not.toHaveBeenCalled();
+    },
+  );
+
+  it('pauses and plays a received share on this device only', () => {
+    const roomCommands = vi.fn();
+    bus.on('system-audio:force-stop', roomCommands);
+    setState('network.appRole', 'guest');
+    setState('player.currentTrackMeta', createSystemAudioTrackMeta('receiving'));
+    setState('playback.mode', 'system-audio');
+    setState('playback.activity', 'playing');
+
+    _handlers['pause']();
+    expect(getState('systemAudio.isLocallyPaused')).toBe(true);
+    expect(navigator.mediaSession.playbackState).toBe('paused');
+
+    _handlers['play']();
+    expect(getState('systemAudio.isLocallyPaused')).toBe(false);
+    expect(navigator.mediaSession.playbackState).toBe('playing');
+    expect(togglePlay).not.toHaveBeenCalled();
+    expect(roomCommands).not.toHaveBeenCalled();
+  });
+
+  it('does not silence the share that this device sends', () => {
+    setState('network.appRole', 'host');
+    setState('player.currentTrackMeta', createSystemAudioTrackMeta('sharing'));
+    setState('playback.mode', 'system-audio');
+    setState('playback.activity', 'playing');
+
+    _handlers['pause']();
+
+    expect(getState('systemAudio.isLocallyPaused')).toBe(false);
+    expect(navigator.mediaSession.playbackState).toBe('playing');
   });
 
   it('seekbackward calls skipTime with negative offset', () => {

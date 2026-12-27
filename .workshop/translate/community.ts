@@ -264,7 +264,8 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
     if (suggestion.reason) item.append(text('p', suggestion.reason, 'translation-note'));
     const comparison = root.createElement('details');
     comparison.className = 'translation-text-preview';
-    comparison.append(text('summary', 'Compare'));
+    const compare = text('summary', 'Compare');
+    comparison.append(compare);
     for (const [label, value, lang] of [
       ['Source (English)', suggestion.sourceEn, 'en'],
       ['Current translation', suggestion.current, suggestion.locale],
@@ -301,9 +302,10 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
       update(next) {
         shown = next;
         author.textContent = next.author || 'Contributor';
+        // Declined stays the result after a later release changed the references.
         status.textContent = next.applied
           ? 'Applied'
-          : next.outdated
+          : next.outdated && next.status !== 'rejected'
             ? 'Outdated'
             : {
                 pending: 'Pending review',
@@ -315,7 +317,10 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
         vote.setAttribute('aria-pressed', String(next.voted));
         const open = ['pending', 'approved'].includes(next.status);
         const signedIn = !!session?.authenticated && !sessionLoading;
-        vote.disabled = !signedIn || !open;
+        // Nothing can be approved any more, so only an own recommendation can be taken back.
+        const votable = open && (next.voted || !(next.outdated || next.applied));
+        if (!votable && root.activeElement === vote) compare.focus({ preventScroll: true });
+        vote.disabled = !signedIn || !votable;
         withdraw.disabled = !signedIn;
         // Natively disabling the pressed button would drop the keyboard focus.
         for (const action of [vote, withdraw]) {

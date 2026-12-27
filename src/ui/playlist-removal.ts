@@ -295,13 +295,22 @@ export function createPlaylistRemovalController(
   // Selection blocks morph as whole pills once this loads after the list
   // mounts (docs/design/initial-bundle-loading-policy.md); until then, and
   // with reduced motion or forced colors, each row's fill changes in place.
+  // The next pick tries a failed load again.
   let morph: PlaylistSelectionMorph | null = null;
-  void import('./playlist-selection-morph.ts').then(
-    ({ createPlaylistSelectionMorph }) => {
-      if (!destroyed) morph = createPlaylistSelectionMorph(list);
-    },
-    () => {},
-  );
+  let morphRequested = false;
+  function loadMorph(): void {
+    if (morphRequested) return;
+    morphRequested = true;
+    void import('./playlist-selection-morph.ts').then(
+      ({ createPlaylistSelectionMorph }) => {
+        if (!destroyed) morph = createPlaylistSelectionMorph(list);
+      },
+      () => {
+        morphRequested = false;
+      },
+    );
+  }
+  loadMorph();
 
   /** Note the drawn blocks before a selection change; false if none can morph. */
   function captureMorph(): boolean {
@@ -923,6 +932,8 @@ export function createPlaylistRemovalController(
   function toggle(queueItemId: QueueItemId): void {
     if (!options.canRemove()) return;
     if (!visibleItems().some((item) => item.queueItemId === queueItemId)) return;
+    loadMorph();
+    loadGestures();
     const wasActive = selectedQueueItemIds.size > 0;
     lastTriggerQueueItemId = queueItemId;
     captureMorph();
@@ -1403,20 +1414,29 @@ export function createPlaylistRemovalController(
   syncDom();
 
   // Drag selection is an accelerator over the check circles, which already
-  // work by tap, click and keyboard, so it loads off the critical path.
+  // work by tap, click and keyboard, so it loads off the critical path. The
+  // next pick tries a failed load again.
   let removeGestures: (() => void) | null = null;
-  void import('./playlist-selection-gestures.ts').then(
-    ({ installPlaylistSelectionGestures }) => {
-      if (destroyed) return;
-      removeGestures = installPlaylistSelectionGestures({
-        list,
-        canSelect: options.canRemove,
-        isSelected: (queueItemId) => selectedQueueItemIds.has(queueItemId),
-        toggle,
-      });
-    },
-    () => {},
-  );
+  let gesturesRequested = false;
+  function loadGestures(): void {
+    if (gesturesRequested) return;
+    gesturesRequested = true;
+    void import('./playlist-selection-gestures.ts').then(
+      ({ installPlaylistSelectionGestures }) => {
+        if (destroyed) return;
+        removeGestures = installPlaylistSelectionGestures({
+          list,
+          canSelect: options.canRemove,
+          isSelected: (queueItemId) => selectedQueueItemIds.has(queueItemId),
+          toggle,
+        });
+      },
+      () => {
+        gesturesRequested = false;
+      },
+    );
+  }
+  loadGestures();
 
   return {
     get isActive() {

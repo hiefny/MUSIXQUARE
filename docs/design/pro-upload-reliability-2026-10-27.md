@@ -208,7 +208,9 @@ Node 24.20.0, npm 12.0.2, Vitest 5.0.3, 로컬 실행만. 실제 R2와 자격 �
 - **대화상자 문장만 쓴다.** 실패 목록이 토스트 문구(마침표 없음, 문장마다 줄바꿈)와
   대화상자 문장을 섞어 썼다. 파일마다 한 줄, 이유는 대화상자 문장 하나다
   (그 뒤 바꿈: 이유가 같은 파일이 둘 이상이면 이유를 한 번만 적고 그 아래에 파일 이름을 나열한다.
-  그래서 이유 문장은 "이 파일"처럼 파일 하나만 가리키지 않는다). 새 키 6개
+  그래서 이유 문장은 "이 파일"처럼 파일 하나만 가리키지 않는다. 다시 바꿈: 파일이 하나뿐인 이유도
+  같은 모양으로 이유를 먼저, 이름을 그 아래 줄에 적는다. 묶음은 첫 파일의 순서대로 놓고 빈 줄로
+  나누며, 줄 형식 키 `pro.upload.failed_file`은 지웠다). 새 키 6개
   (`pro.upload.file_too_large`·`quota_exceeded`·`playlist_full`·`playlist_changed`·
   `playlist_switched`·`permission_required`)와 줄 형식 `pro.upload.failed_file`을
   42개 언어에 더했다(`playlist_changed`는 6차에서 지웠다). 일본어·중국어는 전각
@@ -270,7 +272,11 @@ Node 24.20.0, npm 12.0.2, Vitest 5.0.3, 로컬 실행만. 실제 R2와 자격 �
 - **방 용량 실패를 정확히 안내한다.** `ASSET_CAPACITY_EXCEEDED`(방의 파일 1,024개, 정리를
   기다리는 지운 파일 포함)는 "PRO 방에 트랙을 더 담을 수 없어요."(`pro.upload.room_capacity`)로
   안내하고 다시 시도를 내지 않는다. 트랙을 지워도 서버 정리가 돌기 전에는 자리가 나지 않기
-  때문이다. 6차는 `ROOM_STATE_CAPACITY_EXCEEDED`도 방 저장 상태가 한도에 가까운 것으로 보고
+  때문이다(그 뒤 바꿈: 트랙을 삭제하라는 문장을 더하고 다시 시도를 낸다. 앱에서 트랙을
+  지우면 앱이 파일도 바로 지워 자리가 즉시 난다. 올린 지 약 한 시간이 안 된 파일은 그
+  시간이 지나야 자리가 나고, BOT이나 Developer API로 지운 트랙의 파일과 앱의 삭제 요청이
+  닿지 못한 파일은 약 15분 뒤 서버 정리가 돌아야 저장 공간과 자리를 내놓는다. 방의 저장 공간, 가득 찬 재생목록, `ROOM_STATE_CAPACITY_EXCEEDED`에도 다시
+  시도를 낸다). 6차는 `ROOM_STATE_CAPACITY_EXCEEDED`도 방 저장 상태가 한도에 가까운 것으로 보고
   같은 문장에 묶었다. 그러나 업로드에서 이 코드는 대개 방의 영수증 원장이 가득 찬 경우라
   그 문장이 틀렸고, 라운드 9에서 따로 안내하도록 고쳤다. 완료 단계에서 이 실패가 나면
   예약은 기존처럼 만료(15분)까지 용량에 남는다.
@@ -433,7 +439,8 @@ Windows, Node 24.20.0, npm 12.0.2, Vitest 5.0.3, 로컬 Chromium, 로컬 실행�
   "PRO 방에 트랙을 더 담을 수 없어요."로 안내했는데, 트랙 자리 문제가 아니므로 틀린 안내였다.
   이제 새 문장 `pro.upload.room_state_limit`("지금은 PRO 방에 변경 사항을 더 반영할 수
   없어요. 잠시 후 파일을 다시 선택해 주세요.")으로 안내한다. 다시 시도는 여전히 내지
-  않는다. 24시간 영수증은 대화상자가 열려 있는 동안 풀리지 않기 때문이다.
+  않는다. 24시간 영수증은 대화상자가 열려 있는 동안 풀리지 않기 때문이다(그 뒤 바꿈: 영수증이
+  몇 분 안에 풀리게 되어 다시 시도를 내고, 문장은 "잠시 후 다시 시도해 주세요"로 끝난다).
   `pro.upload.room_capacity`는 이제 `ASSET_CAPACITY_EXCEEDED`만 쓴다(파일 수 한도라 YouTube
   트랙과는 상관없다). 새 문장은 42개 언어에 더했고, 각 언어의 기존 PRO 방, 변경
   (`playlist.mutation_retry`, `toast.host_changed_setting`), 파일 다시 선택
@@ -679,7 +686,9 @@ can still fail or exceed its bounded deadline; completion then falls back to the
 completion retry safely recovers a final object whose response was lost.
 Deterministic Worker and browser
 tests exercise those contracts locally. Copy completion remains serialized in
-the existing room mutation owner, so concurrent control requests may still wait;
+the existing room mutation owner, so concurrent control requests may still wait,
+except the permission check of the signaling Worker, which is answered beside a
+running copy from the saved room state (`duringMediaCopy`);
 this PR does not claim to eliminate every heartbeat timeout. In particular,
 post-merge production validation must use the final released SHA. Existing
 playback behavior is covered by regression tests, not by a new multi-device

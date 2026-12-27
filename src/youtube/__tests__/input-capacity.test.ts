@@ -35,10 +35,8 @@ vi.mock('../../network/protocol.ts', () => ({
 vi.mock('../../audio/engine.ts', () => ({ initAudio: vi.fn(async () => {}) }));
 vi.mock('../../audio/effects.ts', () => ({
   applySettings: vi.fn(async () => {}),
-  setEngineMode: vi.fn(),
 }));
 vi.mock('../../ui/player-controls.ts', () => ({
-  fmtTime: vi.fn(),
   showPlacementToastForChannel: vi.fn(),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),

@@ -17,6 +17,9 @@ import { describe, expect, it } from 'vitest';
  */
 const HELPER = 'src/ui/control-hint.ts';
 
+// The clear button of the event and administrator pages, which do not load src.
+const CLEAR_BUTTON_COPY = 'browser/classic-runtime/clearable-editors.ts';
+
 const CONTENT_TITLES: ReadonlyArray<{ file: string; count: number; reason: string }> = [
   {
     file: 'src/ui/toast.ts',
@@ -63,7 +66,16 @@ const TITLE_WRITES: readonly RegExp[] = [
 function appSources(): string[] {
   return execFileSync(
     'git',
-    ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'src'],
+    [
+      'ls-files',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '-z',
+      '--',
+      'src',
+      CLEAR_BUTTON_COPY,
+    ],
     { encoding: 'utf8' },
   )
     .split('\0')

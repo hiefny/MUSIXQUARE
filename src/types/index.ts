@@ -345,6 +345,7 @@ export interface ConnectedPeer {
   devicePlatform?: DevicePlatform;
   /** Random key of the guest tab's visit (network/room-visit.ts). Never sent on. */
   visitKey?: string;
+  /** performance.now() when the connection was made or completed its join. */
   lastHeartbeat: number;
   /** Server-verified standard-room person identity, independent of peerId. */
   memberId?: StandardRoomMemberIdentity['memberId'];
@@ -385,6 +386,9 @@ export interface ProtocolMap {
     chatFrozen?: boolean;
     slowmodeSeconds?: number;
     filterEnabled?: boolean;
+    /** This host takes single settings changes and answers each one by its id. */
+    settingsEdits?: true;
+    chatMuted?: boolean;
   };
   /** Guests translate i18nKey, or show their own room-full copy without one. */
   'session-full': { i18nKey?: string };
@@ -418,11 +422,22 @@ export interface ProtocolMap {
     sequence: number;
     settings: RoomSettingsSyncState;
     _bootstrap?: true;
+    /** Answers the administrator's publish that carried this id. */
+    editId?: number;
   };
   /** Any follower may ask the coordinator to replay the canonical snapshot. */
   'request-settings-sync-snapshot': { version: 1 };
-  /** Only an effects controller may replace the canonical snapshot. */
-  'publish-settings-sync-snapshot': { version: 1; settings: RoomSettingsSyncState };
+  /**
+   * Only an effects controller may change the canonical snapshot: the named
+   * fields of it, or all of it without names. A host that has not announced
+   * `settingsEdits` in WELCOME refuses a frame with an id or names.
+   */
+  'publish-settings-sync-snapshot': {
+    version: 1;
+    settings: RoomSettingsSyncState;
+    editId?: number;
+    fields?: string[];
+  };
 
   // ── Playback ─────────────────────────────────────────────────────
   play: {
@@ -436,6 +451,8 @@ export interface ProtocolMap {
     time: number;
     queueItemId: QueueItemId | null;
     endOfPlaylist?: boolean;
+    /** With endOfPlaylist: the playback stopped because no file could be played. */
+    nothingPlayable?: true;
     reason: 'pause' | 'stop' | 'seek' | 'transition' | 'end-of-playlist';
   };
   'play-preloaded': { queueItemId: QueueItemId; name: string; mime?: string };
@@ -471,8 +488,9 @@ export interface ProtocolMap {
   };
   // _bootstrap marks a re-baseline frame (join bootstrap / OPERATOR_REVOKE
   // resync) — the receiving handler applies the value but skips the toast.
-  'repeat-mode': { value: number; _bootstrap?: boolean };
-  'shuffle-mode': { value: boolean; _bootstrap?: boolean };
+  // requestId answers the administrator whose request-setting carried it.
+  'repeat-mode': { value: number; _bootstrap?: boolean; requestId?: number };
+  'shuffle-mode': { value: boolean; _bootstrap?: boolean; requestId?: number };
 
   // ── File Transfer ────────────────────────────────────────────────
   'file-start': {
@@ -595,8 +613,9 @@ export interface ProtocolMap {
   'request-pause': { queueItemId: QueueItemId };
   'request-seek': { time: number; queueItemId: QueueItemId };
   'request-skip-time': { sec: number; queueItemId: QueueItemId };
-  'request-next-track': { queueItemId: QueueItemId | null };
-  'request-prev-track': { queueItemId: QueueItemId | null };
+  /** `stepId` counts one administrator's Next and Previous presses together. */
+  'request-next-track': { queueItemId: QueueItemId | null; stepId?: number };
+  'request-prev-track': { queueItemId: QueueItemId | null; stepId?: number };
   'request-track-change': { queueItemId: QueueItemId };
   /** Standard-room operator request; the host remains the sole queue writer. */
   'request-playlist-add-youtube': {
@@ -658,10 +677,12 @@ export interface ProtocolMap {
       | 'resolution-failed'
       | 'playlist-refused'
       | 'playlist-too-long'
+      | 'system-audio'
       | 'internal-error';
   };
-  'request-setting':
-    { settingType: 'repeat-mode'; value: number } | { settingType: 'shuffle-mode'; value: boolean };
+  'request-setting': { requestId?: number } & (
+    { settingType: 'repeat-mode'; value: number } | { settingType: 'shuffle-mode'; value: boolean }
+  );
   'request-current-file': {
     requestId: FileRequestId;
     queueItemId: QueueItemId;
@@ -827,8 +848,9 @@ export interface ProtocolMap {
   };
 
   // ── Chat Commands ─────────────────────────────────────────────
-  'chat-mute': { targetId: string; targetLabel: string };
-  'chat-unmute': { targetId: string; targetLabel: string };
+  /** `silent` changes the target's own device only, without a line in its chat. */
+  'chat-mute': { targetId: string; targetLabel: string; silent?: boolean };
+  'chat-unmute': { targetId: string; targetLabel: string; silent?: boolean };
   'chat-freeze': NoPayload;
   'chat-unfreeze': NoPayload;
   'chat-clear': NoPayload;
@@ -878,7 +900,8 @@ export interface ProtocolMap {
       mid?: string;
     };
   };
-  'system-audio-stop': NoPayload;
+  /** `undelivered`: the share goes on, but no route reached this listener. */
+  'system-audio-stop': { undelivered?: true };
 }
 
 /** Full protocol message = { type: T } & payload */
@@ -947,6 +970,8 @@ export interface StateTree {
     pausedAt: number;
     isSeeking: boolean;
     isFirstTrackLoad: boolean;
+    /** Something has already played in this room, the demo aside. */
+    hasPlayed: boolean;
     currentTrackMeta: TrackMeta | null;
     decodeFailureQueueItemId: QueueItemId | null;
     decodeFailureCount: number;
@@ -1001,6 +1026,8 @@ export interface StateTree {
   };
   demo: {
     active: boolean;
+    /** This guest's host is in the demo, also while the guest itself is out of it. */
+    hostActive: boolean;
     loading: boolean;
     currentTrackIndex: number;
     reverbOn: boolean;
@@ -1048,13 +1075,18 @@ export interface StateTree {
     /** Canonical standard-room grants; `isOp` is only its legacy projection. */
     standardRoomAdministrators: Map<string, StandardRoomAdministrator>;
     connectionType: 'local' | 'remote' | 'unknown';
+    /** Host only: `standardRoomAuthorityKey` of every person who may not chat. */
     mutedPeers: Set<string>;
     /** Authoritative moderation projection for this participant's outbound chat. */
     chatMuted: boolean;
     chatFrozen: boolean;
     slowmodeSeconds: number;
     filterEnabled: boolean;
+    /** The host of this Standard room announced `settingsEdits` in WELCOME. */
+    hostTakesSettingsEdits: boolean;
     signalingHealth: SignalingHealthState;
+    /** The last presence request of this PRO room was refused for maintenance (RO-29). */
+    proRoomMaintenance: boolean;
   };
   playlist: {
     items: PlaylistItem[];
@@ -1110,7 +1142,11 @@ export interface StateTree {
      * { queueItemId, indexHint, name } object instead of split pending fields.
      */
   };
-  systemAudio: { isReceiving: boolean };
+  systemAudio: {
+    isReceiving: boolean;
+    /** This listener paused the received share for itself; the share goes on. */
+    isLocallyPaused: boolean;
+  };
   /**
    * Guest-side track playback lifecycle. Orthogonal to playback mode/activity.
    * Every transition MUST go through `src/player/lifecycle.ts::transition()`;
@@ -1154,6 +1190,13 @@ export interface StateTree {
      * Mutations follow the immutable-update rule: setState('playback.failedTrackKeys', new Set([...prev, key])).
      */
     failedTrackKeys: Set<string>;
+    /**
+     * Failed rows whose one later try on this device is used up: a guest or a
+     * PRO participant tries such a row again once the room has moved on from it.
+     */
+    retriedTrackKeys: Set<string>;
+    /** Rows whose format the engine for long files refused on this device. */
+    refusedFormatKeys: Set<string>;
   };
 }
 
@@ -1222,7 +1265,8 @@ type StateEvents = {
 // 3.0: EventMap = BaseEventMap & StateEvents (no escape hatch)
 export type EventMap = BaseEventMap & StateEvents;
 
-export type SystemAudioStopReason = 'device-limit' | 'duration-limit';
+export type SystemAudioStopReason =
+  'device-limit' | 'duration-limit' | 'owner-lost' | 'connection-lost';
 
 /**
  * Stable, UI-facing projection of the authenticated PRO system-audio lease.
@@ -1282,6 +1326,12 @@ export interface SystemChatMessageOptions {
   repeatKey?: string;
 }
 
+/** The track that somebody left with Previous; the video too when it is in a YouTube playlist. */
+export interface PlaybackOrigin {
+  queueItemId: QueueItemId;
+  subIndex?: number;
+}
+
 /** What a step to the next track or video hands on to the track it starts. */
 export interface NextTrackOptions {
   /** The room is paused: the track is loaded for everyone and waits at its start. */
@@ -1289,6 +1339,26 @@ export interface NextTrackOptions {
   /** The administrator whose request started this track; its notices go there too. */
   requestedBy?: DataConnection;
 }
+
+/** What a step to the previous track or video hands on to the track it starts. */
+export interface PreviousTrackOptions extends NextTrackOptions {
+  /** Where Previous was pressed, or null when nothing was selected. */
+  previousFrom?: PlaybackOrigin | null;
+}
+
+/** A feature whose own file is loaded when it is needed. */
+export type LazyFeatureName =
+  | 'announcement'
+  | 'connect'
+  | 'debug-console'
+  | 'large-audio'
+  | 'playlist-dialog'
+  | 'playlist-edit'
+  | 'pro-room'
+  | 'qr-scanner'
+  | 'room-session'
+  | 'screensaver'
+  | 'visualizer-spectrum';
 
 interface BaseEventMap {
   'account:open': [reason?: 'nickname'];
@@ -1329,7 +1399,8 @@ interface BaseEventMap {
       retry?: () => Promise<boolean>;
     }>,
   ];
-  'settings-sync:publish-local': [];
+  /** `complete`: every setting of this device, not only those changed since the room's last ones. */
+  'settings-sync:publish-local': [complete?: boolean];
   'settings-sync:changed': [enabled: boolean];
   'settings-sync:authority-revoked': [];
   // Host → effects.ts: resend the effect-settings snapshot to one peer
@@ -1350,6 +1421,8 @@ interface BaseEventMap {
 
   // ── Player ────────────────────────────────────────────────────────
   'player:ended': [];
+  /** A start after the natural end of a file began to wait, was cancelled or has run. */
+  'player:ended-advance-changed': [];
   'player:toggle-play': [trusted?: boolean];
   'player:stop-all-media': [
     options?: { silent?: boolean; cancelInFlight?: boolean; clearBuffer?: boolean },
@@ -1359,7 +1432,11 @@ interface BaseEventMap {
   'playback:refresh-current-position': [
     reason?: BaseEventMap['playback:local-output-rejoin'][0]['reason'],
   ];
-  'player:recovered-output-replaced': [previous: FilePlaybackSource, current: FilePlaybackSource];
+  /** `previous` is null when a PRO reconciliation loaded the file again before the start. */
+  'player:recovered-output-replaced': [
+    previous: FilePlaybackSource | null,
+    current: FilePlaybackSource,
+  ];
   /**
    * Rejoin only this browser's output to the authoritative room timeline.
    * This must never manufacture a room-wide play/seek command.
@@ -1370,7 +1447,8 @@ interface BaseEventMap {
         | 'media-session-play'
         | 'audio-context-recovered'
         | 'audio-recovery-gesture'
-        | 'background-resume';
+        | 'background-resume'
+        | 'output-behind-room';
       /** 'system-audio' (a received share) is live: it has no position to rejoin. */
       mode: 'file' | 'youtube' | 'system-audio';
       isCurrent?: () => boolean;
@@ -1393,6 +1471,11 @@ interface BaseEventMap {
   // ── Playlist ──────────────────────────────────────────────────────
   'playlist:prev-track': [];
   'playlist:next-track': [options?: NextTrackOptions];
+  /** Go on backwards from a track that cannot play; the callback gets false without a way back. */
+  'playlist:pass-failed-previous': [
+    callback: (passed: boolean) => void,
+    options?: NextTrackOptions,
+  ];
   'playlist:nothing-playable': [];
   'playlist:toggle-repeat': [];
   'playlist:toggle-shuffle': [];
@@ -1400,11 +1483,14 @@ interface BaseEventMap {
   'playlist:play-track': [
     queueItemId: QueueItemId,
     subIndex?: number,
-    options?: NextTrackOptions & {
+    options?: PreviousTrackOptions & {
       explicitPlaybackIntent?: boolean;
       continuesVideoOrder?: boolean;
     },
   ];
+
+  /** The file position this administrator waits for the host to apply, or null once nothing waits. */
+  'player:operator-seek-changed': [targetSeconds: number | null];
 
   // ── UI ────────────────────────────────────────────────────────────
   'ui:sync-reverb-preset': [type: string];
@@ -1425,6 +1511,8 @@ interface BaseEventMap {
   'host-presence:changed': [next: HostPresence, previous: HostPresence, cause: 'host' | 'reset'];
   /** The host has been silent long enough to offer leaving the room. */
   'host-presence:long-unresponsive': [];
+  /** A hidden host refused this guest's command. */
+  'host-presence:command-rejected': [command: string];
   /**
    * Reveal and emphasize the main player media-source action. It also takes
    * focus unless `focus` is false, for a hint nobody asked for.
@@ -1567,7 +1655,11 @@ interface BaseEventMap {
   'youtube:skip-time': [seconds: number];
   'youtube:seek-to': [seconds: number];
   'youtube:try-next-internal': [callback: (success: boolean) => void, options?: NextTrackOptions];
-  'youtube:try-prev-internal': [callback: (success: boolean) => void];
+  'youtube:try-prev-internal': [
+    callback: (success: boolean) => void,
+    /** `passesFailure`: the video cannot play, so it does not start again. */
+    options?: PreviousTrackOptions & { passesFailure?: boolean },
+  ];
   /**
    * Emitted by iframe.ts from onYouTubePlayerReady. The URL-input path waits
    * for this event before starting rendezvous sync on a fresh player.
@@ -1653,6 +1745,11 @@ interface BaseEventMap {
   /** Verified signaling proof that an account was deleted from this room generation. */
   'network:standard-room-account-deleted': [detail: { memberId: string }];
   'network:role-badge-update': [];
+  /**
+   * This device is no administrator any more and its notice is on screen. Not
+   * sent for an account whose check only ran out, because it can come back.
+   */
+  'network:administrator-rights-ended': [];
   'network:session-full': [msg: unknown];
   'network:kicked-from-session': [];
   'network:kick-device': [peerId: string];
@@ -1669,6 +1766,8 @@ interface BaseEventMap {
    */
   'network:room-pin-revoke-present': [reason: StandardRoomPinKickReason];
   'chat:clear-all': [];
+  /** This person wrote that long ago, on whatever device: the slow mode counts from there. */
+  'chat:own-message-elapsed': [elapsedMs: number];
 
   // ── Playlist ────────────────────────────────────────────────────
   'playlist:remove-tracks': [queueItemIds: QueueItemId[]];
@@ -1713,6 +1812,7 @@ interface BaseEventMap {
       | 'resolution-failed'
       | 'playlist-refused'
       | 'playlist-too-long'
+      | 'system-audio'
       | 'internal-error',
   ];
 
@@ -1753,7 +1853,8 @@ interface BaseEventMap {
   'sync:arm-initial': [];
   'sync:close-manual': [];
   'sync:request-immediate-ping': [];
-  'sync:force-resync': [options?: { preserveClock?: boolean }];
+  /** `afterAudioRecovery`: the resulting start replaces an output that a verified recovery restored. */
+  'sync:force-resync': [options?: { preserveClock?: boolean; afterAudioRecovery?: boolean }];
   'sync:latency-update': [ms: number];
   /** Local-only inputs for the bounded, RAM-only sync flight recorder. */
   'sync:diagnostic-worker-tick': [id: string];
@@ -1815,16 +1916,7 @@ interface BaseEventMap {
   // ── App ───────────────────────────────────────────────────────────
   'app:file-picker': [phase: 'open' | 'close'];
   'app:files-selected': [files: FileList | readonly File[] | null];
-  'app:lazy-feature-load-failed': [
-    feature:
-      | 'announcement'
-      | 'connect'
-      | 'pro-room'
-      | 'qr-scanner'
-      | 'room-session'
-      | 'visualizer-spectrum',
-    error: unknown,
-  ];
+  'app:lazy-feature-load-failed': [feature: LazyFeatureName, error: unknown];
 
   // ── System Audio Sharing ────────────────────────────────────────
   'system-audio:start': [];
@@ -1860,7 +1952,12 @@ interface BaseEventMap {
   'system-audio:host-stopped': [];
   'pro-system-audio:state-changed': [state: ProSystemAudioUiState, ownerDisplayName: string | null];
   'pro-system-audio:lease-lost': [
-    reason: 'authoritative-revocation' | 'session-changed' | 'reset' | 'publisher-failed',
+    reason:
+      | 'authoritative-revocation'
+      | SystemAudioStopReason
+      | 'session-changed'
+      | 'reset'
+      | 'publisher-failed',
   ];
 
   // ── Visualizer ────────────────────────────────────────────────────

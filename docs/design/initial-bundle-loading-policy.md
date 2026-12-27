@@ -46,7 +46,9 @@ resting line, mode controls and accessibility stay eager. A first uncached
 spectrum selection can wait on this small chunk before its live curve appears;
 later selections reuse the evaluated module. Loading completion rechecks the
 current playback source, visibility and mode, and cannot revive a cancelled
-render loop. A terminal load failure uses the existing explicit reload recovery.
+render loop. When the load fails, the app shows the circle and the demo keeps
+the resting line. The person's next pick of the spectrum loads it again, and a
+pick that fails uses the existing explicit reload recovery.
 
 The renderer is a reviewed deferred app-shell root, preserving both the static
 graph exclusion and the installed service worker's offline closure. This is
@@ -96,7 +98,8 @@ it from the listener runtime, while guided-demo entry starts it directly because
 demo playback creates no signaling transport. Late initialization seeds the OS
 metadata and playback state from canonical app state, so neither route loses a
 track update during the import race. Failure remains an isolated enhancement
-failure and never blocks playback.
+failure and never blocks playback. A failed load is tried again when playback
+starts, the track changes or the network returns.
 
 The Connect boundary contains the panel, which loads after a host/guest
 role is selected or when the Connect tab is explicitly opened.
@@ -408,7 +411,9 @@ same boundary as the reorder controller. Selection starts only from a tap on a
 row's minus or a held press, never in the first frame, so `playlist-view.ts`
 imports the controller after the list mounts and drops a stale load when the
 view is initialized again. A minus tapped before the chunk arrives is replayed
-once it does, so the control never goes dead. Only the type import stays static,
+once it does, so the control never goes dead. After a failed load any press on
+the list loads this controller or the reorder one again, and a pick or a handle
+press that still finds none asks for a refresh. Only the type import stays static,
 and the root is in `REVIEWED_DEFERRED_APP_SHELL_ROOTS` for the offline install
 manifest and the static-graph guard.
 
@@ -565,6 +570,50 @@ The bytes moved. JavaScript fetched up to a Standard room's connection (gzip, em
 speed (Chromium, middle of three runs) the start screen showed after 7.8 s instead of 8.3 s, and the
 connection started 2.9 s instead of 3.2 s after an immediate press, 1.3 s in both builds after a
 press 3 s later. Limits and the 5% reserve are unchanged.
+
+### 2026-12-26 background-return and playlist window addendum
+
+Two more reviewed roots join the app shell that the service worker installs: the Sync step of a
+return from the background (`src/player/background-return-sync.ts`) and the playlist switcher with
+the track move window (`src/ui/playlist-slots-dialog.ts`). Both were fetched at their first use, so
+they failed without a network and, once a newer version was out, in every tab that kept running the
+older one. They stay outside the initial graph. Their two chunks add 8,992 B raw to an installation
+or update. The screensaver and the diagnostics console stay on demand.
+
+A page without an installed copy fetches the playlist windows once the room announces its playlists,
+so the first press rarely waits. A press that does wait shows the header's loader after 300 ms, and
+the window stays closed when the person went to another tab, window or text field meanwhile, or ended
+the selection (`src/ui/on-demand-wait.ts`). The screensaver waits by the same rule for tabs and
+windows.
+
+### 2026-12-27 room-only parts addendum
+
+The fixes of App 9.0.887 brought the largest page (Greek) 10,562 B over the enforced ceiling. Three
+parts that do nothing before a room exists left the entry graph:
+
+- the listening counters (`src/account/activity-stats.ts`). They count only in a room and keep
+  nothing between visits. The account window asks for what is still unsent through
+  `src/account/activity-stats-port.ts`, which has nothing to send before the first room.
+- the file uplink of a Standard room's administrator (`src/network/operator-file-uplink.ts`). The
+  playlist and the remote share reach it through `src/network/operator-file-uplink-port.ts`.
+- the system audio capture (`src/audio/system-capture.ts`). Decoding asks
+  `src/audio/system-audio-policy.ts` whether a share runs, as the rest of the player already did.
+
+`src/network/room-session-feature-runtime.ts` starts all three. Every room entry awaits it before it
+creates a transport, so the uplink's message handlers are bound before the first frame, the share
+button finds the capture loaded in the same user gesture, and a refresh in a room is still counted
+as the same session: its reconnect mark stays until the join succeeds. The counters start among the
+optional parts, so an exception there cannot keep a room from opening. `DEFERRED_ENTRY_MODULES` lists
+the three modules, and their code is in the service worker's app shell with the room-session root.
+
+| Metric                | Before (`9eb46dd65`) |     After | Unchanged 95% ceiling |
+| --------------------- | -------------------: | --------: | --------------------: |
+| Eager JavaScript gzip |              510,590 |   496,457 |               516,146 |
+| Eager total gzip      |              609,660 |   595,549 |               599,098 |
+| Eager total raw       |            2,238,019 | 2,192,437 |             2,263,901 |
+
+The bytes moved: a room entry now fetches them with the room features. Limits and the 5% reserve are
+unchanged. These are local build measurements before the train's version bump.
 
 ## Consequences
 

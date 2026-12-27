@@ -1,9 +1,14 @@
-import type { proSessionSchema } from '../../cloudflare/pro-room-session-contract.ts';
+import type {
+  proSessionSchema,
+  SystemAudioEndReason,
+} from '../../cloudflare/pro-room-session-contract.ts';
 import type { DevicePlatform, PlaylistSlotsSummary, QueueItemId } from '../types/index.ts';
 
 export const PRO_ROOM_QUOTA_BYTES = 1024 * 1024 * 1024;
 export const PRO_ROOM_MAX_ASSET_BYTES = 200 * 1024 * 1024;
 export const PRO_ROOM_MAX_PLAYLIST_ITEMS = 1000;
+/** What one playlist may take as JSON in the room's storage. */
+export const PRO_ROOM_MAX_PLAYLIST_BYTES = 3 * 1024 * 1024;
 export const PRO_ROOM_MAX_YOUTUBE_MANIFEST_ITEMS = 5000;
 /** At most 100 equal connected participants. */
 export const PRO_ROOM_MAX_PRESENCE_ITEMS = 100;
@@ -240,6 +245,8 @@ interface ProRoomSystemAudioIdleState extends ProRoomSystemAudioStateBase {
   claimExpiresAt: null;
   liveExpiresAt: null;
   publication: null;
+  /** Why the room itself ended the share before this state, when it says so. */
+  endReason?: SystemAudioEndReason;
 }
 
 interface ProRoomSystemAudioPreparingState extends ProRoomSystemAudioStateBase {
@@ -296,7 +303,8 @@ export interface ProRoomSnapshot {
 
 /**
  * One presence heartbeat reply. A compact "not modified" reply resolves to
- * the caller's installed snapshot. Both forms carry the same system-audio
+ * the caller's installed snapshot, and a reply without the playlist keeps the
+ * caller's, which is still the room's. Every form carries the same system-audio
  * payload as GET `/system-audio`, so the 15-second heartbeat replaces a
  * separate periodic read as the backstop for a lost invalidation.
  */

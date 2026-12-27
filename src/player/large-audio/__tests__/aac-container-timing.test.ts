@@ -227,6 +227,30 @@ describe('bounded AAC container timing', () => {
     });
   });
 
+  it.each(['text', 'vide'])(
+    'applies the gapless tag to the only audio trak beside a %s chapter trak',
+    async (type) => {
+      const chapter = track(2, undefined, { handler: type });
+      for (const traks of [
+        [track(1), chapter],
+        [chapter, track(1)],
+      ]) {
+        const blob = new Blob([box('moov', movieHeader(), ...traks, itunes())]);
+        const timing = await readAacContainerTiming(blob, 1, 1, CONFIG);
+        expect(timing.origin).toBeCloseTo(2048 / 44100, 12);
+        expect(timing.end! - timing.origin!).toBeCloseTo(0x35d54 / 44100, 9);
+      }
+    },
+  );
+
+  it.each([0, 1])(
+    'leaves the end to the decoded track when a version %s edit states no duration',
+    async (version) => {
+      const blob = new Blob([box('moov', movieHeader(), track(1, [[0, 1024]], { version }))]);
+      expect(await readAacContainerTiming(blob, 1, 1, CONFIG)).toEqual({ origin: null, end: null });
+    },
+  );
+
   it('refuses ambiguous multi-track gapless tags and non-unit edit rates', async () => {
     const multi = new Blob([box('moov', movieHeader(), track(1), track(2), itunes())]);
     await expect(readAacContainerTiming(multi, 1, 2, CONFIG)).rejects.toThrow(

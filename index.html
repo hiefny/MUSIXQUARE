@@ -69,7 +69,8 @@
         /* Last resort: when neither fouc-cleanup.js nor the app stylesheet
            ever arrives, nothing else can lift the splash. Step aside 5 s
            after the 15 s boot-failure fallbacks (same variable) so the
-           page's own Retry form shows; any earlier release replaces this. */
+           page's own Retry form shows; any earlier release replaces this.
+           fouc-cleanup.js raises the variable to its own last limit. */
         animation: boot-splash-fail-open 0s linear calc(var(--setup-boot-failure-delay, 15s) + 5s)
           forwards;
       }
@@ -1170,7 +1171,7 @@
          stylesheet. It runs after the boot splash so the splash never waits
          for it. The main SPA deliberately does not load third-party
          analytics. Source: browser/classic-runtime/bootstrap.ts -->
-    <script src="/bootstrap.js?cache=v886"></script>
+    <script src="/bootstrap.js?cache=v887"></script>
 
     <!-- Reveal body (toggles body.fouc-loaded) once style.css has parsed.
          Source: browser/classic-runtime/fouc-cleanup.ts -->
@@ -3219,6 +3220,9 @@
             aria-live="polite"
             aria-atomic="true"
           ></span>
+          <span id="chat-mute-reason" data-i18n="chat.muted_placeholder" hidden
+            >Your chat is restricted</span
+          >
           <button
             class="chat-send-btn"
             id="btn-chat-send"

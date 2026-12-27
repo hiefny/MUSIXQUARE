@@ -555,6 +555,14 @@ export async function installFakeYt(page: Page, options: FakeYtOptions = {}): Pr
       ? route.fulfill({ contentType: 'application/javascript', body: '' })
       : route.abort(),
   );
+  // The lock screen shows the picture of the playing video, which the browser
+  // loads from YouTube.
+  await page.route('https://i.ytimg.com/vi/*/hqdefault.jpg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"/>',
+    }),
+  );
 }
 
 /** Release an explicitly held API/player boundary without a synthetic click. */

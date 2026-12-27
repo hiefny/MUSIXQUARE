@@ -49,8 +49,8 @@ function create(config: Partial<AudioDecoderConfig> = {}) {
   return { decoder, onSample, onError };
 }
 
-function packet(timestamp: number): EncodedPacket {
-  return { timestamp, data: new Uint8Array([1, 2, 3]) } as EncodedPacket;
+function packet(timestamp: number, duration = 1): EncodedPacket {
+  return { timestamp, duration, data: new Uint8Array([1, 2, 3]) } as EncodedPacket;
 }
 
 function pcm(channels: number, sampleRate = 48000) {
@@ -67,7 +67,7 @@ function pcm(channels: number, sampleRate = 48000) {
 beforeEach(() => vi.clearAllMocks());
 
 describe('incremental AAC decoder', () => {
-  it('marks worker bootstrap failures retryable without marking corrupt frames', async () => {
+  it('marks worker bootstrap failures retryable without marking a corrupt track', async () => {
     mocks.ready.mockRejectedValueOnce(new Error('worker bootstrap interrupted'));
     const first = create();
     await expect(first.decoder.init()).resolves.toBeUndefined();
@@ -83,7 +83,7 @@ describe('incremental AAC decoder', () => {
     const retry = create();
     await retry.decoder.init();
     mocks.decode.mockResolvedValueOnce({ ...pcm(2), errors: [{ message: 'corrupt AAC frame' }] });
-    await expect(retry.decoder.decode(packet(0))).resolves.toBeUndefined();
+    await expect(retry.decoder.decode(packet(0, 4))).resolves.toBeUndefined();
     expect(retry.onError).toHaveBeenCalledOnce();
     const corrupt: unknown = retry.onError.mock.calls[0][0];
     expect(corrupt).toBeInstanceOf(Error);
@@ -180,18 +180,46 @@ describe('incremental AAC decoder', () => {
     expect(mocks.free).toHaveBeenCalledOnce();
   });
 
-  it('reports corrupt frames and retires the decoder before further packets', async () => {
+  it('plays a corrupt frame and the priming after it as silence at their own time', async () => {
     const { decoder, onSample, onError } = create();
     await decoder.init();
+    mocks.decode.mockResolvedValueOnce(pcm(2));
+    await decoder.decode(packet(0));
     mocks.decode.mockResolvedValueOnce({ ...pcm(2), errors: [{ message: 'corrupt AAC frame' }] });
-    await expect(decoder.decode(packet(0))).resolves.toBeUndefined();
+    await decoder.decode(packet(1));
+    expect(mocks.reset).toHaveBeenCalledOnce();
+    mocks.decode.mockResolvedValueOnce({ ...pcm(2), samplesDecoded: 0, channelData: [] });
+    await decoder.decode(packet(2));
+    expect(onSample).toHaveBeenCalledOnce();
+    mocks.decode.mockResolvedValueOnce(pcm(2));
+    await decoder.decode(packet(3));
+    expect(
+      onSample.mock.calls.map(([sample]) => [sample.timestamp, ...(sample.data as Float32Array)]),
+    ).toEqual([
+      [0, 1, 1, 2, 2],
+      [1, 0, 0, 0, 0],
+      [2, 0, 0, 0, 0],
+      [3, 1, 1, 2, 2],
+    ]);
+    expect(onError).not.toHaveBeenCalled();
+    expect(mocks.free).not.toHaveBeenCalled();
+  });
+
+  it('reports lasting corruption and retires the decoder before further packets', async () => {
+    const { decoder, onSample, onError } = create();
+    await decoder.init();
+    mocks.decode.mockResolvedValue({ ...pcm(2), errors: [{ message: 'corrupt AAC frame' }] });
+    for (let second = 0; second < 6; second++) {
+      await expect(decoder.decode(packet(second))).resolves.toBeUndefined();
+    }
+    mocks.decode.mockReset();
     expect(onError).toHaveBeenCalledExactlyOnceWith(new Error('corrupt AAC frame'));
     expect(mocks.free).toHaveBeenCalledOnce();
-    await decoder.decode(packet(1));
+    // Three seconds are held as possible silence, the fourth packet ends the track.
+    expect(mocks.reset).toHaveBeenCalledTimes(3);
     await decoder.flush();
     await decoder.close();
-    expect(mocks.decode).toHaveBeenCalledOnce();
-    expect(mocks.reset).not.toHaveBeenCalled();
+    expect(mocks.reset).toHaveBeenCalledTimes(3);
     expect(mocks.free).toHaveBeenCalledOnce();
     expect(onSample).not.toHaveBeenCalled();
   });

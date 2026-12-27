@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CommunityApiError,
+  communityErrorMessage,
   listSuggestions,
   recommendSuggestion,
   submitSuggestion,
@@ -105,9 +106,11 @@ describe('translation community HTTP client', () => {
       status: 409,
     });
     fetchMock.mockResolvedValueOnce(Response.json({ error: 'RATE_LIMITED' }, { status: 429 }));
-    await expect(recommendSuggestion(suggestion.id, true, scope)).rejects.toBeInstanceOf(
-      CommunityApiError,
+    const limited: unknown = await recommendSuggestion(suggestion.id, true, scope).catch(
+      (error: unknown) => error,
     );
+    expect(limited).toBeInstanceOf(CommunityApiError);
+    expect(communityErrorMessage(limited)).toBe('Too many requests. Try again shortly.');
   });
 
   it('rejects malformed or mixed-locale lists and a mismatched submission response', async () => {

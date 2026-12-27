@@ -219,7 +219,7 @@ describe('FILE_WAIT after standard-room host loss', () => {
       vi.mocked(showToast).mockClear();
       vi.mocked(showLoader).mockClear();
       await vi.advanceTimersByTimeAsync(10_000);
-      expect(showToast).not.toHaveBeenCalledWith('share.remote.unavailable');
+      expect(showToast).not.toHaveBeenCalledWith('transfer.recovery_failed');
       expect(showLoader).not.toHaveBeenCalled();
       expect(getState('player.currentTrackMeta')).toBe(stoppedMeta);
     },
@@ -228,7 +228,7 @@ describe('FILE_WAIT after standard-room host loss', () => {
   it('retains the ordinary remote fallback on its live connection', async () => {
     await joinAndWaitForFile();
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(showToast).toHaveBeenCalledWith('share.remote.unavailable');
+    expect(showToast).toHaveBeenCalledWith('transfer.recovery_failed');
     expect(showLoader).toHaveBeenCalledWith(false);
   });
 
@@ -241,7 +241,7 @@ describe('FILE_WAIT after standard-room host loss', () => {
     expect(getState('network.hostConn')).toBe(conn);
     expect(getState('network.connectionType')).toBe('remote');
     await vi.advanceTimersByTimeAsync(9_000);
-    expect(showToast).toHaveBeenCalledWith('share.remote.unavailable');
+    expect(showToast).toHaveBeenCalledWith('transfer.recovery_failed');
   });
 
   it.each(['superseded', 'reset'])(
@@ -251,7 +251,7 @@ describe('FILE_WAIT after standard-room host loss', () => {
       if (action === 'superseded') beginFileRequest(conn, Q, 8);
       else resetRecoveryAuthority();
       await vi.advanceTimersByTimeAsync(10_000);
-      expect(showToast).not.toHaveBeenCalledWith('share.remote.unavailable');
+      expect(showToast).not.toHaveBeenCalledWith('transfer.recovery_failed');
       expect(showLoader).not.toHaveBeenCalled();
     },
   );

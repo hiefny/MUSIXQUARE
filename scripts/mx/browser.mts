@@ -3,9 +3,15 @@ import type { Browser, Page } from '@playwright/test';
 import type { Invoke } from '../../src/control/client.ts';
 import { CONTROL_API_VERSION, failure, type ControlResult } from '../../src/control/protocol.ts';
 import { StartupError, startupSentences } from './startup.mts';
-import { blockPlayer, windowNotice, windowlessNotice, withoutPlayer } from './youtube.mts';
+import {
+  blockPlayer,
+  windowNotice,
+  windowlessNotice,
+  withoutFiles,
+  withoutPlayer,
+} from './youtube.mts';
 
-type ControlledPage = { mx?: { version: number; invoke: Invoke } };
+type ControlledPage = { mx?: { version: number; invoke: Invoke }; mxLeft?: boolean };
 export type BrowserSession = { invoke: Invoke; close: () => Promise<void> };
 /** A browser the person already has, in place of the downloaded Chromium. */
 export type BrowserChannel = 'chrome' | 'msedge';
@@ -25,7 +31,7 @@ export function appAddress(address = 'https://musixquare.com/'): URL {
     url.password ||
     url.search ||
     url.hash ||
-    !/^\/(?:[a-z]{2}(?:-[a-z]+)?\/)?$/i.test(url.pathname)
+    !/^\/(?:(?:[a-z]{2}(?:-[a-z]+)?|fil)\/)?$/i.test(url.pathname)
   )
     throw new StartupError('Use the MUSIXQUARE app or a loopback preview.');
   return url;
@@ -144,7 +150,7 @@ function pageInvoke(page: Page, { origin }: URL): Invoke {
       return failure('NOT_READY', 'The browser session is no longer available.');
     try {
       // Never evaluate arbitrary client text or expose the browser context as an agent tool.
-      return await page.evaluate(
+      const result = await page.evaluate(
         async ({ name, params, origin, version }): Promise<ControlResult> => {
           const app = globalThis as ControlledPage & { location: { origin: string } };
           if (app.location.origin !== origin || app.mx?.version !== version) {
@@ -153,10 +159,19 @@ function pageInvoke(page: Page, { origin }: URL): Invoke {
               error: { code: 'NOT_READY', message: 'App unavailable.', retryable: false },
             };
           }
-          return app.mx.invoke(name, params);
+          const result = await app.mx.invoke(name, params);
+          if (name === 'room.leave') app.mxLeft = result.ok;
+          return result;
         },
         { name, params, origin, version: CONTROL_API_VERSION },
       );
+      // The app leaves by loading its page again, and the next command needs the new one.
+      if (name === 'room.leave' && result.ok)
+        await page.waitForFunction((version) => {
+          const app = globalThis as ControlledPage;
+          return !app.mxLeft && app.mx?.version === version;
+        }, CONTROL_API_VERSION);
+      return result;
     } catch {
       return failure('NOT_READY', 'Check the browser session before repeating the operation.');
     }
@@ -194,7 +209,7 @@ export async function openBrowserSession(
     const page = await openApp(browser, url, headed);
     if (headed) unwatch = watchWindow(page);
     console.error(headed ? windowNotice : windowlessNotice);
-    const invoke = pageInvoke(page, url);
+    const invoke = withoutFiles(pageInvoke(page, url));
     return { invoke: headed ? invoke : withoutPlayer(invoke), close };
   } catch (error) {
     await close();

@@ -126,9 +126,16 @@ Also verify:
 
 - The tracks visited in step 2 (forward) match the tracks visited in step 4
   in the same order. Round-trip prev/next returns to the same track.
+- With repeat-all and shuffle off, a YouTube playlist added by the link of a
+  later video starts at that video once. Every later round plays it from its
+  first video, until someone chooses a track. PRO rooms behave alike.
 - Next until the end plays every track once. After the end, Play starts at the
   front of the shuffled order and plays every track again. With repeat-all each
   pass keeps the same order. Host, administrator, and PRO rooms behave alike.
+- With a YouTube playlist among the tracks, with or without shuffle, Previous
+  from the track after it goes back to the video that played last in it, and
+  Next leaves the playlist again. Previous on its first video, with no track
+  before the playlist, starts that video again.
 
 **Fail symptoms** (the pre-`fb5d5f0` bug):
 
@@ -149,6 +156,8 @@ Also verify:
 **Expected:**
 
 - Track 0 (first track) starts playing (NOT silent no-op)
+- With repeat-all and nothing selected, as after a switch to another playlist,
+  the last track starts instead. PRO rooms behave alike.
 
 **Fail symptoms** (the pre-`fb5d5f0` bug):
 
@@ -180,6 +189,9 @@ pathological-bitrate file), `small2.mp3`. Host + guest.
 - Console shows `[Lifecycle] DECODING → FAILED` then a new `DOWNLOADING`
   from the host's advance
 - Guest follows
+- Previous from track 2 to the broken track goes on to track 0, and back to
+  track 2 when no track before it can play. A YouTube video that cannot play
+  behaves alike.
 
 **Fail symptoms:**
 

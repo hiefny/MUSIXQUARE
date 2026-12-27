@@ -1,10 +1,12 @@
 /**
  * @vitest-environment jsdom
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { fetchWithCapability, isCapabilityChallengeCancelled } from '../../core/capability.ts';
 import { log } from '../../core/log.ts';
 import * as proSfu from '../pro-system-audio-sfu.ts';
+import { SYSTEM_AUDIO_SHARE_LIMIT_MS } from '../../core/constants.ts';
+import { bindProRoomServerClock } from '../../pro-room/server-deadline.ts';
 
 vi.mock('../../core/log.ts', () => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -193,6 +195,8 @@ function publication(generation = 1) {
 }
 
 beforeEach(() => {
+  // A measured server clock that the clock of this device matches.
+  bindProRoomServerClock(() => Date.now());
   realtimeRequests = [];
   peerConnections = [];
   nextSessionNumber = 0;
@@ -392,6 +396,100 @@ describe('PRO system-audio SFU publisher', () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(peerConnections[0].close).toHaveBeenCalledOnce();
   });
+});
+
+describe('PRO system-audio SFU deadline with a wrong device clock', () => {
+  const SERVER_START = 1_900_000_000_000;
+  const HOUR_MS = 3_600_000;
+  const DEADLINE = SERVER_START + SYSTEM_AUDIO_SHARE_LIMIT_MS;
+
+  /** A device clock `skewMs` off; the server's clock counts the elapsed time. */
+  function useSkewedClock(skewMs: number, isKnown = () => true): void {
+    vi.useFakeTimers({ now: SERVER_START + skewMs });
+    const startedAt = performance.now();
+    bindProRoomServerClock(() =>
+      isKnown() ? SERVER_START + (performance.now() - startedAt) : null,
+    );
+  }
+
+  function watchStops(): Array<{ expired: boolean }> {
+    const stops: Array<{ expired: boolean }> = [];
+    const unsubscribe = proSfu.onProSystemAudioSfuEvent((event) => {
+      if (event.type === 'subscriber-state' && event.state === 'stopped') {
+        stops.push({ expired: event.expired === true });
+      }
+    });
+    onTestFinished(unsubscribe);
+    return stops;
+  }
+
+  it.each([3 * HOUR_MS, 10 * 60_000, -3 * HOUR_MS])(
+    'lets a listener hear the share until the server ends it (%ims off)',
+    async (skewMs) => {
+      useSkewedClock(skewMs);
+      const stops = watchStops();
+      const shared = { ...publication(3), expiresAt: DEADLINE };
+      await proSfu.subscribeProSystemAudioSfu(shared);
+      await vi.advanceTimersByTimeAsync(SYSTEM_AUDIO_SHARE_LIMIT_MS - 1);
+      expect(peerConnections[0].close).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(peerConnections[0].close).toHaveBeenCalledOnce();
+      expect(stops).toEqual([{ expired: true }]);
+      expect(() => proSfu.subscribeProSystemAudioSfu(shared)).toThrow(/expired/);
+    },
+  );
+
+  it('connects while the server clock is unknown and takes its deadline once it is known', async () => {
+    let known = false;
+    useSkewedClock(3 * HOUR_MS, () => known);
+    const shared = { ...publication(3), expiresAt: SERVER_START + HOUR_MS };
+    await proSfu.subscribeProSystemAudioSfu(shared);
+    await vi.advanceTimersByTimeAsync(60_000);
+    known = true;
+    // A heartbeat of the room repeats the unchanged share.
+    await proSfu.subscribeProSystemAudioSfu(shared);
+    await vi.advanceTimersByTimeAsync(HOUR_MS - 60_001);
+    expect(peerConnections[0].close).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(peerConnections[0].close).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a running share when the device clock jumps before the server clock is measured again', async () => {
+    vi.useFakeTimers({ now: SERVER_START });
+    // The measured difference is stale after the jump.
+    bindProRoomServerClock(() => Date.now());
+    const shared = { ...publication(3), expiresAt: DEADLINE };
+    await proSfu.subscribeProSystemAudioSfu(shared);
+    await proSfu.publishProSystemAudioSfu({
+      track: audioTrack('stereo'),
+      generation: 3,
+      expiresAt: Date.now() + SYSTEM_AUDIO_SHARE_LIMIT_MS,
+    });
+    proSfu.updateProSystemAudioSfuPublisherExpiry(DEADLINE);
+    vi.setSystemTime(SERVER_START + 3 * HOUR_MS);
+    await proSfu.subscribeProSystemAudioSfu(shared);
+    proSfu.updateProSystemAudioSfuPublisherExpiry(DEADLINE);
+    await vi.advanceTimersByTimeAsync(HOUR_MS);
+    expect(peerConnections.map(({ close }) => close.mock.calls.length)).toEqual([0, 0]);
+  });
+
+  it.each([3 * HOUR_MS, -3 * HOUR_MS])(
+    'lets the sharer share for the whole time (%ims off)',
+    async (skewMs) => {
+      useSkewedClock(skewMs);
+      await proSfu.publishProSystemAudioSfu({
+        track: audioTrack('stereo'),
+        generation: 3,
+        expiresAt: Date.now() + SYSTEM_AUDIO_SHARE_LIMIT_MS,
+      });
+      await vi.advanceTimersByTimeAsync(5_000);
+      proSfu.updateProSystemAudioSfuPublisherExpiry(DEADLINE + 5_000);
+      await vi.advanceTimersByTimeAsync(SYSTEM_AUDIO_SHARE_LIMIT_MS - 1);
+      expect(peerConnections[0].close).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(peerConnections[0].close).toHaveBeenCalledOnce();
+    },
+  );
 });
 
 // 9.0.28 (owner decision 2026-10-31): the share's one SFU attempt starts beside
@@ -1193,6 +1291,56 @@ describe('PRO system-audio SFU subscriber', () => {
 // The listener's diagnostic for the 9.0.26 field case (about 5.4 s from the
 // share notice to the SFU track): one info line per subscription, with the
 // stage times read at the steps the subscription already awaits.
+describe('PRO system-audio SFU session beside the TURN configuration', () => {
+  /** Holds the TURN answer back; everything else is answered at once. */
+  function holdTurnConfig(): (value: Response) => void {
+    let release!: (value: Response) => void;
+    const turn = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    const routed = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url, scope, init) =>
+      String(url).includes('get-turn-config') ? turn : routed(url, scope, init),
+    );
+    return release;
+  }
+  const actions = () => realtimeRequests.map((request) => request.action);
+  const publish = (holdMedia = false) =>
+    proSfu.publishProSystemAudioSfu({
+      track: audioTrack('capture-stereo'),
+      generation: 4,
+      expiresAt: Date.now() + 60_000,
+      holdMedia,
+    });
+
+  it.each(['listener', 'sharer'] as const)(
+    'asks for the session of a %s while the configuration is still on its way',
+    async (side) => {
+      const releaseTurn = holdTurnConfig();
+      const attempt =
+        side === 'listener' ? proSfu.subscribeProSystemAudioSfu(publication(4)) : publish();
+      await vi.waitFor(() => expect(actions()).toEqual(['new-session']));
+      expect(peerConnections).toHaveLength(0);
+
+      releaseTurn(response({}, false, 404));
+      await attempt;
+      expect(actions().filter((action) => action === 'new-session')).toHaveLength(1);
+      expect(peerConnections).toHaveLength(1);
+    },
+  );
+
+  it('asks for the session of a held fallback only after its configuration arrived', async () => {
+    const releaseTurn = holdTurnConfig();
+    const attempt = publish(true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(actions()).toEqual([]);
+
+    releaseTurn(response({}, false, 404));
+    await attempt;
+    expect(actions()[0]).toBe('new-session');
+  });
+});
+
 describe('PRO system-audio SFU subscription stage line', () => {
   const STAGES =
     /^\[ProSysAudioSFU\] Subscription to generation 3 ready 15\d\d ms after the share notice \(start 15\d\d, config 15\d\d, session 15\d\d, tracks 15\d\d, offer 15\d\d, track 15\d\d, answer 15\d\d, subscribed 15\d\d\)$/;

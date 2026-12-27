@@ -1,5 +1,5 @@
-import type { Invoke } from '../../src/control/client.ts';
 import type { BrowserSession } from './browser.mts';
+import type { ToolInvoke } from './mcp.mts';
 import { StartupError, startupMessage, startupSentences } from './startup.mts';
 
 /**
@@ -59,7 +59,6 @@ export function deferSession(
 ) {
   const stop = new AbortController();
   const { run, inputEnded } = limitAfterEnd(warn);
-  let settled = false;
   let session: Promise<BrowserSession | StartupError> | undefined;
   const attempt = async (): Promise<BrowserSession | StartupError> => {
     try {
@@ -75,13 +74,14 @@ export function deferSession(
     }
     return new StartupError('The input closed before the browser was ready.');
   };
-  const start = () => (session ??= attempt().finally(() => (settled = true)));
+  const start = () => (session ??= attempt());
   let last: Promise<unknown> | undefined;
-  const invoke: Invoke = (name, params) => {
+  const invoke: ToolInvoke = (name, params, options) => {
     const opening = start();
     const result = (last ?? opening).then(async () => {
       const opened = await opening;
       if (opened instanceof StartupError) throw opened;
+      options?.signal?.throwIfAborted();
       return run(() => opened.invoke(name, params));
     });
     last = result.catch(() => {});
@@ -93,8 +93,6 @@ export function deferSession(
     start: (): void => {
       start().catch(() => {});
     },
-    /** Also true before the start, because the message read next can be the one that starts. */
-    opening: () => !settled,
     inputEnded,
     /** Runs the commands already taken first. An opening that none of them needs ends early. */
     close: async () => {

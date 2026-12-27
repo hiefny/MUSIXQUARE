@@ -8,6 +8,16 @@ import {
   type QueueMode,
 } from './client.ts';
 
+export type SetupFailureReason =
+  | 'room-not-found'
+  | 'room-full'
+  | 'rate-limited'
+  | 'host-unreachable'
+  | 'network-unavailable'
+  | 'server-unavailable'
+  | 'reload-required'
+  | 'update-required'
+  | 'unknown';
 type RoomSnapshot = {
   status:
     | 'connected'
@@ -20,14 +30,23 @@ type RoomSnapshot = {
     | 'setup';
   kind: string | null;
   roomCode: string | null;
-  role: string;
+  /** Null while a PRO room checks the account. */
+  role: 'host' | 'guest' | 'owner' | 'administrator' | 'member' | 'idle' | null;
   participantCount: number;
+  /** This device's own link to the server that admits participants. Null outside a room. */
+  roomServer: 'connected' | 'reconnecting' | 'unavailable' | 'expired' | null;
+  /** Why the last join or creation failed, while the setup screen still shows it. */
+  failureReason: SetupFailureReason | null;
 };
 type PlaybackSnapshot = {
   mode: PlaybackModeValue;
   state: PlaybackActivityValue;
   queueItemId: string | null;
   title: string | null;
+  /** The video of a YouTube row that plays now. Left out until the device knows it. */
+  youtubeVideoId?: string;
+  /** Its zero-based place in the row's playlist. */
+  youtubeSubIndex?: number;
   positionSeconds: number;
   audioReady: boolean;
   controlReady: boolean;
@@ -86,7 +105,8 @@ export type BrowserData = {
   | 'queue.add'
   | 'queue.addFiles'
   | 'queue.remove'
-  | 'queue.setMode',
+  | 'queue.setMode'
+  | 'room.leave',
   Acknowledgement
 >;
 
@@ -100,6 +120,7 @@ export function browserControls(send: Invoke) {
       ...shared.room,
       create: () => invoke('room.create'),
       join: (code: string) => invoke('room.join', { code }),
+      leave: (confirmation?: { confirm: true }) => invoke('room.leave', confirmation),
     }),
     playback: Object.freeze({ ...shared.playback, previous: () => invoke('playback.previous') }),
     queue: Object.freeze({

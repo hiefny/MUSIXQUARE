@@ -3,7 +3,8 @@
   "files": [
     "types/remote-share.generated.d.ts",
     "remote-share-upload-assertion.ts",
-    "service-maintenance.ts"
+    "service-maintenance.ts",
+    "worker-log.ts"
   ],
   "include": ["remote-share-worker.ts", "remote-share-worker.contract.ts"]
 }

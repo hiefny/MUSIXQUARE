@@ -86,7 +86,7 @@ export function sendRecoveryRequest(forceChunk: number | null = null): void {
     }
     setPlaybackTransferState(TRANSFER_STATE.IDLE);
     showLoader(false);
-    showToast(t('share.remote.unavailable'));
+    showToast(t('transfer.recovery_failed'));
     const name = getState('playback.pendingRecoveryTarget')?.name || '';
     setPlaybackTrackMeta(createFileTrackMeta(name));
     return;
@@ -277,11 +277,12 @@ async function handleRequestCurrentFile(
     return;
   }
   if (isRemoteShareConfigured() && fileToSend instanceof File) {
-    shareRemoteFileIfNeeded(fileToSend, sid, conn, { queueItemId: match.queueItemId }).catch(
-      (error: unknown) => {
-        log.warn('[Recovery] Remote-share recovery publication rejected unexpectedly', error);
-      },
-    );
+    shareRemoteFileIfNeeded(fileToSend, sid, conn, {
+      queueItemId: match.queueItemId,
+      requested: true,
+    }).catch((error: unknown) => {
+      log.warn('[Recovery] Remote-share recovery publication rejected unexpectedly', error);
+    });
     return;
   }
   // Share unconfigured: tell the guest to wait so its FILE_WAIT timeout path
@@ -359,11 +360,12 @@ async function handleRequestDataRecovery(
       return;
     }
     if (isRemoteShareConfigured() && fileToSend instanceof File) {
-      shareRemoteFileIfNeeded(fileToSend, sid, conn, { queueItemId: match.queueItemId }).catch(
-        (error: unknown) => {
-          log.warn('[Recovery] Remote-share recovery publication rejected unexpectedly', error);
-        },
-      );
+      shareRemoteFileIfNeeded(fileToSend, sid, conn, {
+        queueItemId: match.queueItemId,
+        requested: true,
+      }).catch((error: unknown) => {
+        log.warn('[Recovery] Remote-share recovery publication rejected unexpectedly', error);
+      });
       return;
     }
     sendFileWait(conn, data, 'Host cannot serve this peer directly');

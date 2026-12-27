@@ -17,6 +17,7 @@ import {
   type ProRoomSystemAudioPublication,
   type ProRoomSystemAudioState,
 } from '../contracts.ts';
+import { ProRoomApiError } from '../api-error.ts';
 import { proSnapshot } from './__helpers__/pro-snapshot.ts';
 
 type ProSystemAudioDirectActivation = Parameters<typeof activateProSystemAudioDirectPublication>[0];
@@ -186,6 +187,7 @@ vi.mock('../../core/state.ts', () => ({
 
 import {
   acceptProSystemAudioHeartbeatState,
+  announceProSystemAudioShareEnd,
   acquireLocalProSystemAudioLease,
   bindProSystemAudioSession,
   configureProSystemAudioService,
@@ -195,7 +197,7 @@ import {
   releaseLocalProSystemAudioLease,
   registerProSystemAudioServiceListeners,
   resetProSystemAudioService,
-  resetProSystemAudioSubscriberRetry,
+  resetProSystemAudioRetries,
   resumeHiddenProSystemAudioPlaybackRestore,
 } from '../system-audio-service.ts';
 import {
@@ -826,6 +828,122 @@ describe('PRO system-audio service orchestration', () => {
     ]);
   });
 
+  describe('the lines about this share in the room chat', () => {
+    const START = ['chat.system_audio_started_system_message'];
+    const END = ['chat.system_audio_stopped_system_message'];
+    const chatLines = () => mocks.broadcastSystemMessage.mock.calls;
+
+    beforeEach(() => {
+      // Capture answers a lost lease with its own stop, which releases.
+      bus.on('pro-system-audio:lease-lost', () => {
+        void releaseLocalProSystemAudioLease().catch(() => undefined);
+      });
+    });
+
+    async function failThePublisher(): Promise<void> {
+      vi.useFakeTimers();
+      mocks.sfuListener?.({ type: 'publisher-state', state: 'failed' });
+      await vi.advanceTimersByTimeAsync(2_500);
+    }
+
+    it('writes the end once when the room ends the share', async () => {
+      await startLocalShare();
+      await observeState(idle(1));
+      await observeState(idle(1));
+      await releaseLocalProSystemAudioLease();
+
+      expect(chatLines()).toEqual([START, END]);
+    });
+
+    it('writes no second start when the publisher recovers, and one end after it', async () => {
+      await startLocalShare();
+      api.releaseSystemAudioLease.mockResolvedValueOnce(idle(1)).mockResolvedValueOnce(idle(2));
+      api.acquireSystemAudioLease.mockResolvedValueOnce({
+        systemAudio: preparing(2),
+        leaseId: 'N'.repeat(43),
+      });
+      api.commitSystemAudioPublication.mockResolvedValueOnce(localLive(2));
+      await failThePublisher();
+      expect(getProSystemAudioViewState()).toMatchObject({ phase: 'live', generation: 2 });
+      expect(chatLines()).toEqual([START]);
+
+      await releaseLocalProSystemAudioLease();
+      expect(chatLines()).toEqual([START, END]);
+    });
+
+    it.each(['the new lease', 'the new publication'] as const)(
+      'writes the end once when a recovery fails at %s',
+      async (step) => {
+        await startLocalShare();
+        api.releaseSystemAudioLease.mockResolvedValue(idle(2)).mockResolvedValueOnce(idle(1));
+        if (step === 'the new lease') {
+          api.acquireSystemAudioLease.mockRejectedValueOnce(new Error('offline'));
+        } else {
+          api.acquireSystemAudioLease.mockResolvedValueOnce({
+            systemAudio: preparing(2),
+            leaseId: 'N'.repeat(43),
+          });
+          mocks.publish.mockRejectedValue(new Error('SFU unavailable'));
+        }
+        await failThePublisher();
+        await vi.advanceTimersByTimeAsync(10_000);
+
+        expect(chatLines()).toEqual([START, END]);
+      },
+    );
+
+    it('writes the end when a stop whose release failed is confirmed by the room later', async () => {
+      await startLocalShare();
+      bus.clear('pro-system-audio:lease-lost');
+      api.releaseSystemAudioLease.mockRejectedValueOnce(new Error('offline'));
+      api.getSystemAudioState.mockRejectedValueOnce(new Error('offline'));
+      await expect(releaseLocalProSystemAudioLease()).rejects.toThrow('offline');
+      expect(chatLines()).toEqual([START]);
+
+      await observeState(idle(1));
+      expect(chatLines()).toEqual([START, END]);
+    });
+
+    it("leaves the end out when another device's share is already on", async () => {
+      await startLocalShare();
+      await observeState(live(2));
+
+      expect(chatLines()).toEqual([START]);
+    });
+
+    it('starts over with the next share', async () => {
+      await startLocalShare();
+      await observeState(idle(1));
+      api.acquireSystemAudioLease.mockResolvedValueOnce({
+        systemAudio: preparing(2),
+        leaseId: LEASE_ID,
+      });
+      api.commitSystemAudioPublication.mockResolvedValueOnce(localLive(2));
+      await acquireLocalProSystemAudioLease();
+      await publishLocalProSystemAudio({} as MediaStreamTrack);
+
+      expect(chatLines()).toEqual([START, END, START]);
+    });
+
+    it('stays silent when the room is left, unless the same room is entered again', async () => {
+      await startLocalShare();
+      resetProSystemAudioService();
+      bindProSystemAudioSession(snapshot('presence_local_02'));
+      announceProSystemAudioShareEnd();
+      expect(chatLines()).toEqual([START]);
+
+      await startLocalShare();
+      const announcedRoom = resetProSystemAudioService();
+      expect(announcedRoom).toBe('000001');
+      bindProSystemAudioSession(snapshot('presence_local_03'));
+      // Capture's own stop ends here, before the room's channel is back.
+      await releaseLocalProSystemAudioLease();
+      expect(chatLines()).toEqual([START, START]);
+      announceProSystemAudioShareEnd(announcedRoom);
+      expect(chatLines()).toEqual([START, START, END]);
+    });
+  });
+
   it('keeps a successor publish flight and heartbeat intact when a shared-grant predecessor releases', async () => {
     const acquireGrant = deferred<{
       systemAudio: ProRoomSystemAudioState;
@@ -1237,6 +1355,34 @@ describe('PRO system-audio service orchestration', () => {
     expect(mocks.reconcileDirect).not.toHaveBeenCalled();
   });
 
+  it.each(['sharer', 'listener'] as const)(
+    'names the share being prepared and the devices present when a room change reaches the %s',
+    async (side) => {
+      const ownerParticipantId = side === 'sharer' ? LOCAL_ID : REMOTE_ID;
+      api.getSystemAudioState.mockResolvedValueOnce({ ...preparing(3), ownerParticipantId });
+      await refreshProSystemAudioState();
+      mocks.resetDirect.mockClear();
+
+      bindProSystemAudioSession(snapshotWithLateParticipant());
+
+      expect(mocks.resetDirect.mock.calls).toEqual([
+        [
+          {
+            notifyPeers: false,
+            roomState: {
+              generation: 3,
+              preparingOwnerParticipantId: ownerParticipantId,
+              targets: [
+                { participantId: REMOTE_ID, routeToken: 'joined-at:2' },
+                { participantId: 'participant_late_0001', routeToken: 'joined-at:3' },
+              ],
+            },
+          },
+        ],
+      ]);
+    },
+  );
+
   it.each(['returns null', 'rejects'] as const)(
     'a failed LAN-direct (the probe %s) releases the held publication and commits its descriptor with no second publish',
     async (failure) => {
@@ -1481,6 +1627,48 @@ describe('PRO system-audio service orchestration', () => {
       expect(getProSystemAudioViewState().publication).toEqual(committedPublication),
     );
     expect(mocks.resetDirect).toHaveBeenCalledWith({ notifyPeers: false });
+  });
+
+  it('backs failed SFU promotions off to 30 seconds, whatever asks in between, and restarts them on reconnect', async () => {
+    let direct: ProRoomSystemAudioState | null = null;
+    mocks.attemptDirect.mockImplementation(async (options) => directDescriptor(options));
+    api.getSystemAudioState.mockResolvedValueOnce(idle());
+    api.acquireSystemAudioLease.mockResolvedValueOnce({
+      systemAudio: preparing(),
+      leaseId: LEASE_ID,
+    });
+    api.commitSystemAudioPublication.mockImplementation(
+      async (request) => (direct = localLiveWithPublication(request.publication)),
+    );
+    api.heartbeatSystemAudioLease.mockImplementation(async () => direct);
+    await refreshProSystemAudioState();
+    await acquireLocalProSystemAudioLease();
+    vi.useFakeTimers();
+    await publishLocalProSystemAudio({ id: 'capture-stereo' } as MediaStreamTrack);
+    await vi.advanceTimersByTimeAsync(0);
+
+    mocks.publish.mockRejectedValue(new Error('SFU unavailable'));
+    // The lost route stays lost, so every heartbeat asks for the promotion too.
+    mocks.reconcileDirect.mockResolvedValue(false);
+    const attemptsAt: number[] = [];
+    const startedAt = Date.now();
+    bindProSystemAudioSession(snapshotWithLateParticipant());
+    for (let elapsed = 0; elapsed <= 100_000; elapsed += 500) {
+      while (attemptsAt.length < unheldPublishes().length) attemptsAt.push(elapsed);
+      if (elapsed % 5_000 === 0) bindProSystemAudioSession(snapshotWithLateParticipant());
+      await vi.advanceTimersByTimeAsync(500);
+    }
+    expect(api.heartbeatSystemAudioLease.mock.calls.length).toBeGreaterThan(5);
+    expect(attemptsAt.slice(1)).toEqual([2_500, 7_500, 17_500, 37_500, 67_500, 97_500]);
+    expect(Date.now() - startedAt).toBe(100_500);
+
+    // The control channel is back at 100.5 s: the next attempt comes 2.5 s later.
+    const before = unheldPublishes().length;
+    resetProSystemAudioRetries();
+    await vi.advanceTimersByTimeAsync(2_499);
+    expect(unheldPublishes()).toHaveLength(before);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(unheldPublishes()).toHaveLength(before + 1);
   });
 
   it('does not revive retained direct routes or retry an SFU promotion after session reset', async () => {
@@ -1862,7 +2050,14 @@ describe('PRO system-audio service orchestration', () => {
     mocks.cleanupReception.mockClear();
 
     await refreshProSystemAudioState();
-    await vi.waitFor(() => expect(mocks.resetDirect).toHaveBeenCalledWith({ notifyPeers: false }));
+    await vi.waitFor(() =>
+      expect(mocks.resetDirect).toHaveBeenCalledWith(
+        expect.objectContaining({
+          notifyPeers: false,
+          roomState: expect.objectContaining({ preparingOwnerParticipantId: null }),
+        }),
+      ),
+    );
 
     expect(graph.sources[0]?.disconnect).toHaveBeenCalledTimes(1);
     expect(mocks.cleanupReception).toHaveBeenCalledTimes(1);
@@ -1916,7 +2111,10 @@ describe('PRO system-audio service orchestration', () => {
     await refreshProSystemAudioState();
     await vi.waitFor(() => expect(mocks.subscribe).toHaveBeenCalledTimes(1));
 
-    expect(mocks.resetDirect).toHaveBeenCalledWith({ notifyPeers: false });
+    expect(mocks.resetDirect).toHaveBeenCalledWith({
+      notifyPeers: false,
+      roomState: { generation: 1, preparingOwnerParticipantId: null },
+    });
     expect(graph.sources[0]?.disconnect).toHaveBeenCalledTimes(1);
     expect(mocks.cleanupReception).toHaveBeenCalledTimes(1);
     expect(graph.sources).toHaveLength(1);
@@ -2105,7 +2303,7 @@ describe('PRO system-audio service orchestration', () => {
 
     // The room's control channel reconnected: start over at 2.5 seconds.
     const attempts = mocks.subscribe.mock.calls.length;
-    resetProSystemAudioSubscriberRetry();
+    resetProSystemAudioRetries();
     await vi.advanceTimersByTimeAsync(2_500);
     expect(mocks.subscribe).toHaveBeenCalledTimes(attempts + 1);
     await vi.advanceTimersByTimeAsync(4_999);
@@ -2486,7 +2684,12 @@ describe('PRO system-audio service orchestration', () => {
     await expect(forcedRefresh).resolves.toEqual(idle(1));
 
     expect(api.getSystemAudioState).toHaveBeenCalledTimes(2);
-    await vi.waitFor(() => expect(mocks.resetDirect).toHaveBeenCalledWith({ notifyPeers: false }));
+    await vi.waitFor(() =>
+      expect(mocks.resetDirect).toHaveBeenCalledWith({
+        notifyPeers: false,
+        roomState: expect.objectContaining({ generation: 1, preparingOwnerParticipantId: null }),
+      }),
+    );
     expect(getProSystemAudioViewState().phase).toBe('idle');
   });
 
@@ -3290,6 +3493,87 @@ describe('PRO system-audio service orchestration', () => {
     expect(api.heartbeatSystemAudioLease).toHaveBeenCalledTimes(1);
   });
 
+  describe('when this account may no longer share', () => {
+    const REFUSED = () => new ProRoomApiError('CAPABILITY_REQUIRED', 403);
+
+    function signedOut(): ProRoomSnapshot {
+      const next = snapshot();
+      if (next.viewer) next.viewer.capabilities = ['queue.mutate'];
+      return next;
+    }
+
+    async function shareLive(route: 'direct' | 'sfu'): Promise<{
+      reasons: string[];
+      toasts: unknown[];
+    }> {
+      vi.useFakeTimers();
+      const reasons: string[] = [];
+      const toasts: unknown[] = [];
+      bus.on('pro-system-audio:lease-lost', (reason) => reasons.push(reason));
+      bus.on('ui:show-toast', (message) => toasts.push(message));
+      if (route === 'direct') {
+        mocks.attemptDirect.mockImplementation(async (options) => directDescriptor(options));
+      }
+      api.getSystemAudioState.mockResolvedValueOnce(idle());
+      api.acquireSystemAudioLease.mockResolvedValueOnce({
+        systemAudio: preparing(),
+        leaseId: LEASE_ID,
+      });
+      let committed: ProRoomSystemAudioState = idle();
+      api.commitSystemAudioPublication.mockImplementationOnce(async (request) => {
+        committed = localLiveWithPublication(request.publication);
+        return committed;
+      });
+      await refreshProSystemAudioState();
+      await acquireLocalProSystemAudioLease();
+      await publishLocalProSystemAudio({} as MediaStreamTrack);
+      // The room still holds the share for this device.
+      api.getSystemAudioState.mockImplementation(async () => committed);
+      toasts.length = 0;
+      return { reasons, toasts };
+    }
+
+    it.each(['direct', 'sfu'] as const)(
+      'ends the %s share after two refusals in a row, without calling the connection unstable',
+      async (route) => {
+        const { reasons, toasts } = await shareLive(route);
+        api.heartbeatSystemAudioLease.mockRejectedValue(REFUSED());
+
+        bindProSystemAudioSession(signedOut());
+        await vi.advanceTimersByTimeAsync(1_000);
+        // A further snapshot does not push the question back.
+        bindProSystemAudioSession(signedOut());
+        await vi.advanceTimersByTimeAsync(1_500);
+        expect(api.heartbeatSystemAudioLease).toHaveBeenCalledTimes(1);
+        expect(reasons).toEqual([]);
+
+        await vi.advanceTimersByTimeAsync(2_500);
+        expect(reasons).toEqual(['owner-lost']);
+        expect(toasts).toEqual([]);
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(api.heartbeatSystemAudioLease).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it('keeps the share through the moment an account check holds the right back', async () => {
+      const { reasons, toasts } = await shareLive('sfu');
+      api.heartbeatSystemAudioLease
+        .mockRejectedValueOnce(REFUSED())
+        .mockImplementation(() => api.getSystemAudioState());
+
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(api.heartbeatSystemAudioLease).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(2_500);
+      expect(api.heartbeatSystemAudioLease).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(12_500);
+      expect(api.heartbeatSystemAudioLease).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(2_500);
+      expect(api.heartbeatSystemAudioLease).toHaveBeenCalledTimes(3);
+      expect(reasons).toEqual([]);
+      expect(toasts).toEqual([]);
+    });
+  });
+
   it('bounds an unmetered direct publisher when Cloudflare authority heartbeats stay unreachable', async () => {
     vi.useFakeTimers();
     const reasons: string[] = [];
@@ -3321,7 +3605,7 @@ describe('PRO system-audio service orchestration', () => {
     expect(reasons).toEqual([]);
     await vi.advanceTimersByTimeAsync(60_000);
 
-    expect(reasons).toEqual(['authoritative-revocation']);
+    expect(reasons).toEqual(['connection-lost']);
     expect(mocks.resetDirect).toHaveBeenCalledWith({
       notifyPeers: true,
       reason: 'superseded',

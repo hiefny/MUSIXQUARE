@@ -13,7 +13,10 @@ import { MANUAL_SYNC_OFFSET_LIMIT_SEC, MSG, PLAYBACK_STATE } from '../core/const
 import { clearManagedTimer, delay, getManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { IS_WINDOWS } from '../core/platform.ts';
 import { getFilePlaybackDestination, initAudio } from '../audio/engine.ts';
-import { isSystemAudioCaptureActive } from '../audio/system-audio-policy.ts';
+import {
+  isSystemAudioCaptureActive,
+  isSystemAudioHoldingPlayer,
+} from '../audio/system-audio-policy.ts';
 import {
   getPlaybackOwnership,
   getPlaybackModeActivity,
@@ -26,14 +29,16 @@ import {
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
   setPlaybackIdle,
+  isPlaybackModeFile,
   isPlaybackPlayingFile,
   isPlaybackPlayingSystemAudio,
 } from './ownership.ts';
 import { broadcast, sendToHost } from '../network/peer.ts';
 import { notifyRequester, refuseHostCommand } from '../network/host-presence.ts';
 import { isGuestBlocked } from '../network/guards.ts';
-import { getCurrentQueueItemId } from './queue-model.ts';
-import { LOCAL_FILE_START_LEAD_MS } from './file-play-timing.ts';
+import { getCurrentQueueItemId, getQueueItemById } from './queue-model.ts';
+import { expectOperatorSeek, forgetOperatorSeek, getPendingOperatorSeek } from './operator-seek.ts';
+import { FILE_RESIDENT_TOLERANCE_SEC, LOCAL_FILE_START_LEAD_MS } from './file-play-timing.ts';
 import {
   captureLocalFileOutputIdentity,
   isLocalFileOutputIdentityCurrent,
@@ -53,6 +58,7 @@ import {
   getRoomContext,
   hasRoomCapability,
   isActiveStandardRoomCoordinator,
+  isCoordinator,
   isStandardRoomRole,
 } from '../rooms/authority.ts';
 import { loadPlaylistModule } from './playlist-loader.ts';
@@ -65,6 +71,13 @@ import {
 } from './file-playback-resource.ts';
 import { createLargeFileSource, isLargeFileDecoderStartError } from './large-file-source.ts';
 import { markDeviceTrackUnavailable, markFailedAndAdvance } from './device-track-failure.ts';
+import { endPreviousWalk } from './previous-walk.ts';
+import {
+  advanceEndedTrackNow,
+  cancelEndedAdvance,
+  isEndedAdvanceWaiting,
+} from './ended-advance.ts';
+import { isGuestFileStoppedByHost } from './guest-file-pause.ts';
 import { isAudioDecoderStartupError } from './large-audio/startup-error.ts';
 import { isLargeAudioOutputError } from './large-audio/output-error.ts';
 
@@ -81,6 +94,10 @@ const STANDARD_FILE_CANONICAL_END_TIMER = 'standard-file-canonical-end';
 const CANONICAL_END_EPSILON_SEC = 0.005;
 const STANDARD_HOST_PHYSICAL_REBASE_TOLERANCE_SEC = 0.25;
 const WALL_CLOCK_STEP_TOLERANCE_MS = STANDARD_HOST_PHYSICAL_REBASE_TOLERANCE_SEC * 1_000;
+/** How long a visible host's audio clock must run again before its late output is rebuilt. */
+const STANDARD_HOST_OUTPUT_LAG_CONFIRM_MS = 1_000;
+/** How far the audio clock may differ from the elapsed time of that window. */
+const STANDARD_HOST_OUTPUT_LAG_CLOCK_TOLERANCE_SEC = 0.1;
 const PLAY_LOCK_WATCHDOG_MS = 15_000;
 const PLAY_LOCK_STALE_MS = 5_000;
 const naturallyEndedFileSources = new WeakSet<FilePlaybackSource>();
@@ -123,6 +140,8 @@ interface StandardHostCanonicalTimelineAnchor {
   lastReadMonotonicMs: number;
   sawHidden: boolean;
   startPending: boolean;
+  /** The first read of the current window in which the output is behind the room. */
+  outputLag: { readonly monotonicMs: number; readonly physicalPosition: number } | null;
 }
 
 let standardHostCanonicalTimeline: StandardHostCanonicalTimelineAnchor | null = null;
@@ -201,12 +220,55 @@ function armStandardHostCanonicalTimeline(
     lastReadMonotonicMs: monotonicNowMs,
     sawHidden: typeof document !== 'undefined' && document.visibilityState === 'hidden',
     startPending: scheduleDelaySeconds > 0,
+    outputLag: null,
   };
+}
+
+/**
+ * After a visible stall of the audio clock the room has moved on and nothing
+ * else rebuilds this output: the page was never hidden and the context never
+ * left `running`. Once the clock has run normally for one window and the
+ * output is still behind, ask the local rejoin router (RO-10) for one rebuild
+ * at the room position. A clock that stands still or stutters starts a new
+ * window, and a start in progress owns the output.
+ */
+function observeStandardHostOutputLag(
+  anchor: StandardHostCanonicalTimelineAnchor,
+  behind: boolean,
+  physicalPosition: number,
+  monotonicMs: number,
+): void {
+  if (!behind || isPlayLocked()) {
+    anchor.outputLag = null;
+    return;
+  }
+  const since = anchor.outputLag;
+  const elapsedMs = since ? monotonicMs - since.monotonicMs : 0;
+  if (since && elapsedMs < STANDARD_HOST_OUTPUT_LAG_CONFIRM_MS) return;
+  anchor.outputLag = { monotonicMs, physicalPosition };
+  if (
+    !since ||
+    Math.abs(physicalPosition - since.physicalPosition - elapsedMs / 1_000) >
+      STANDARD_HOST_OUTPUT_LAG_CLOCK_TOLERANCE_SEC
+  ) {
+    return;
+  }
+  const isCurrent = (): boolean => standardHostCanonicalTimeline === anchor && !isPlayLocked();
+  queueMicrotask(() => {
+    if (!isCurrent()) return;
+    log.info('[Sync] Host output is behind the room; rebuilding it at the room position');
+    bus.emit('playback:local-output-rejoin', {
+      reason: 'output-behind-room',
+      mode: 'file',
+      isCurrent,
+    });
+  });
 }
 
 function readStandardHostCanonicalPosition(
   buffer: FilePlaybackResource,
   physicalPosition: number,
+  observeLag: boolean,
 ): number | null {
   const anchor = standardHostCanonicalTimeline;
   const room = getRoomContext();
@@ -230,6 +292,15 @@ function readStandardHostCanonicalPosition(
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
     anchor.sawHidden = true;
   }
+  const wallDeltaMs = wallNowMs - anchor.lastReadWallMs;
+  const monotonicDeltaMs = monotonicNowMs - anchor.lastReadMonotonicMs;
+  if (monotonicDeltaMs - wallDeltaMs > WALL_CLOCK_STEP_TOLERANCE_MS) {
+    // The monotonic clock may stop while the device sleeps but never runs
+    // ahead, so the wall clock was set back. The anchor moves with it, also
+    // while hidden, where the output cannot take over. A wall clock that runs
+    // ahead looks the same as such a sleep and still counts as elapsed time.
+    anchor.startsAtWallMs += wallDeltaMs - monotonicDeltaMs;
+  }
   const elapsedSeconds = Math.max(0, (wallNowMs - anchor.startsAtWallMs) / 1_000);
   let position = anchor.positionSeconds + elapsedSeconds;
   const duration = Number.isFinite(buffer.duration) ? buffer.duration : 0;
@@ -238,8 +309,6 @@ function readStandardHostCanonicalPosition(
   // a user/NTP wall-clock correction must never rewind an active room.
   position = Math.max(anchor.lastPositionSeconds, position);
 
-  const wallDeltaMs = wallNowMs - anchor.lastReadWallMs;
-  const monotonicDeltaMs = monotonicNowMs - anchor.lastReadMonotonicMs;
   const visible = typeof document === 'undefined' || document.visibilityState === 'visible';
   const scheduledStartReached =
     !anchor.startPending ||
@@ -270,6 +339,16 @@ function readStandardHostCanonicalPosition(
     anchor.positionSeconds = position;
     anchor.startsAtWallMs = wallNowMs;
     anchor.sawHidden = false;
+  }
+  if (observeLag) {
+    observeStandardHostOutputLag(
+      anchor,
+      visible &&
+        scheduledStartReached &&
+        position - physicalPosition > STANDARD_HOST_PHYSICAL_REBASE_TOLERANCE_SEC,
+      physicalPosition,
+      monotonicNowMs,
+    );
   }
 
   anchor.lastReadWallMs = wallNowMs;
@@ -344,6 +423,8 @@ interface PlayRecoveryOptions {
   readonly onRecoveredStarted?: () => void | Promise<void>;
   /** This start is still wanted, but the device's output needs a tap here first. */
   readonly onRecoveryNeeded?: () => void;
+  /** This start waited behind the play lock and then ended without sound. */
+  readonly onQueuedStartEnded?: () => void;
   /**
    * A local output refresh yields to pending transport and may retain healthy
    * audio if replacement preparation fails.
@@ -502,7 +583,8 @@ export function isFilePlayStarting(): boolean {
 
 /**
  * Move a file that is not audible. Paused, it stays paused there; while a PLAY
- * is still preparing it, that PLAY starts again from the new position.
+ * is still preparing it, that PLAY starts again from the new position. In the
+ * gap after its natural end it plays on from there.
  */
 export function movePausedHostFile(
   time: number,
@@ -511,7 +593,11 @@ export function movePausedHostFile(
   shouldApply?: () => boolean,
   requestedBy?: DataConnection,
 ): void {
-  const starting = isFilePlayStarting();
+  // A file that failed has no position, and moving in it is no PAUSE for the next one.
+  if (getManagedTimer('decode-fail-advance')) return;
+  // A track that just ended plays on from the new position, as it would have
+  // a moment before its end.
+  const starting = cancelEndedAdvance() || isFilePlayStarting();
   invalidatePendingFilePlayIntent();
   setState('player.pausedAt', time);
   broadcast({ type: MSG.PAUSE, time, queueItemId, reason: 'seek' });
@@ -554,14 +640,22 @@ import {
   isCurrentLoadEpoch,
   newLoadEpoch,
   incrementLoadSessionId,
+  isLocalFilePaused,
+  setLocalFilePaused,
   isPlayLocked,
   setPlayLocked,
   setPendingPlayTime,
   setPlayPreloadedInProgress,
   setCurrentAudioBuffer,
+  markPausedFileLoad,
 } from './_state.ts';
 
-import { ensureRunning, getAudioContext, getCurrentTime } from '../audio/context.ts';
+import {
+  ensureRunning,
+  getAudioContext,
+  getCurrentTime,
+  getExistingAudioContext,
+} from '../audio/context.ts';
 import {
   checkForegroundClockBeforeFileStart,
   confirmPlayRequestAttemptHealth,
@@ -645,7 +739,9 @@ export async function startHostFileAndBroadcastPlay({
   // short handoff window where its UI intent and connection state can differ.
   if (hostConn || startedAsStandardGuest) return false;
 
+  let stoppedForSeek = false;
   if (isLargeAudioTrack(buffer) && isFilePlaybackPlaying()) {
+    stoppedForSeek = true;
     // A seek can now await indexed decoding. Retire the previous end deadline
     // immediately so the old near-end output cannot advance the playlist while
     // this newer seek is preparing. Keep the playing intent for subsequent seeks.
@@ -658,10 +754,9 @@ export async function startHostFileAndBroadcastPlay({
     }
   }
 
-  const occurrenceStillCurrent = (): boolean => {
+  const playbackStillCurrent = (): boolean => {
     const currentRoom = getRoomContext();
     return (
-      shouldApply?.() !== false &&
       getState('network.hostConn') === hostConn &&
       isStandardRoomRole('host') === startedAsStandardHost &&
       isStandardRoomRole('guest') === startedAsStandardGuest &&
@@ -674,6 +769,28 @@ export async function startHostFileAndBroadcastPlay({
       getState('files.current') === residentFile &&
       getCurrentAudioBuffer() === buffer
     );
+  };
+  const occurrenceStillCurrent = (): boolean => shouldApply?.() !== false && playbackStillCurrent();
+  // The requester lost control after the move had already stopped the source.
+  // Nobody else starts it again, so the room is paused where the move led.
+  const pauseAfterRevokedSeek = (): void => {
+    if (
+      !stoppedForSeek ||
+      shouldApply?.() !== false ||
+      !playbackStillCurrent() ||
+      !isFilePlaybackPlaying() ||
+      getPlayerNode() !== null ||
+      isPlayLocked() ||
+      pendingPlayIntent !== null ||
+      isFilePipelineBusyForPlay()
+    ) {
+      return;
+    }
+    const position = getState('player.pausedAt') || 0;
+    pause(position, { holdVisualizer: true });
+    if (ownsCanonicalTimeline) {
+      broadcast({ type: MSG.PAUSE, time: position, queueItemId, reason: 'pause' });
+    }
   };
   const publishStartedPlay = (): void => {
     if (
@@ -725,6 +842,7 @@ export async function startHostFileAndBroadcastPlay({
       timing: 'canonical-rebase',
       onRecoveredStarted: commitStarted,
       onRecoveryNeeded: () => notifyRequester(requestedBy, 'toast.host_audio_stopped'),
+      onQueuedStartEnded: pauseAfterRevokedSeek,
       // A Standard room keeps playing with its host's screen off (App 9.0.851,
       // owner request 2026-12-02): while this primitive owns the canonical
       // timeline, its start (the natural advance, repeat-one, a seek, a toggle,
@@ -735,6 +853,7 @@ export async function startHostFileAndBroadcastPlay({
       ...(ownsCanonicalTimeline ? { hiddenStart: 'continuous-clock' as const } : {}),
     });
     if (started) commitStarted();
+    else pauseAfterRevokedSeek();
     return started;
   } catch (error) {
     log.warn(`[Transport] Failed to start ${context}:`, error);
@@ -817,7 +936,7 @@ export function getLocalFilePendingStartDeadlineMs(): number | undefined {
   return remainingSeconds > 0 ? performance.now() + remainingSeconds * 1_000 : undefined;
 }
 
-function readTrackPosition(repairOutOfRangeOffset: boolean): number {
+function readTrackPosition(mayRepair: boolean): number {
   const ownership = getPlaybackOwnership();
   const pausedAt = getState('player.pausedAt') || 0;
 
@@ -856,7 +975,7 @@ function readTrackPosition(repairOutOfRangeOffset: boolean): number {
     // not write state during a read.
     // _offsetResetQueued prevents duplicate microtasks when getTrackPosition()
     // is called multiple times in the same frame (seek bar, sync, broadcast).
-    if (repairOutOfRangeOffset && Math.abs(manualOffset) > 30 && !_offsetResetQueued) {
+    if (mayRepair && Math.abs(manualOffset) > 30 && !_offsetResetQueued) {
       _offsetResetQueued = true;
       log.warn(`[Sync] Offset divergence detected: local=${manualOffset.toFixed(3)}s. Resetting`);
       queueMicrotask(() => {
@@ -881,7 +1000,7 @@ function readTrackPosition(repairOutOfRangeOffset: boolean): number {
   if (duration > 0 && pos > duration) pos = duration;
 
   const standardHostCanonicalPosition = _currentAudioBuffer
-    ? readStandardHostCanonicalPosition(_currentAudioBuffer, pos)
+    ? readStandardHostCanonicalPosition(_currentAudioBuffer, pos, mayRepair)
     : null;
   if (standardHostCanonicalPosition !== null) return standardHostCanonicalPosition;
 
@@ -894,7 +1013,7 @@ export function getTrackPosition(): number {
 
 /**
  * Read the current logical position without scheduling the transport's
- * out-of-range offset repair. Diagnostics use this so observation cannot
+ * out-of-range offset repair or its rebuild of a late host output. Diagnostics use this so observation cannot
  * mutate or mask the state that caused a sync incident.
  */
 export function peekTrackPosition(): number {
@@ -1042,8 +1161,7 @@ function stopAllMediaLegacy(opts: StopMediaOptions = {}): void {
 
   // Clear pending triggers.
   clearManagedTimer('preloadScheduleTimer');
-  clearManagedTimer('ended-advance-retry');
-  clearManagedTimer('ended-advance-next');
+  cancelEndedAdvance();
   // Reset the play lock, watchdog, deferred play, and preload-activation flag
   // as one teardown unit. _internalPlay and preload activation finishers are
   // idempotent if they later observe this reset.
@@ -1133,6 +1251,17 @@ export function getCurrentTrackLength(): number {
   return Number.isFinite(length) && length > 0 ? length : 0;
 }
 
+/** Whether the selected row's file is loaded here, so that Play starts it at once. */
+export function isSelectedFileReady(): boolean {
+  const queueItemId = getCurrentQueueItemId();
+  return (
+    queueItemId !== null &&
+    getState('files.current')?.queueItemId === queueItemId &&
+    getCurrentAudioBuffer() !== null &&
+    !isFilePipelineBusyForPlay()
+  );
+}
+
 /** Same limit as the host gives an administrator's request. The exact end stays allowed. */
 function limitToTrackLength(time: number): number {
   const player = isYouTubeOwner() ? getYouTubePlayer() : null;
@@ -1157,10 +1286,11 @@ function refuseSeekDuringTrackSelection(): boolean {
 }
 
 /**
- * Unified seek handler for every role and supported playback mode.
+ * Unified seek handler for every role and supported playback mode. Returns
+ * false when nothing was moved and nobody was asked to.
  */
-export function seekTo(requestedTime: number): void {
-  if (isGuestBlocked() || refuseSeekDuringTrackSelection()) return;
+export function seekTo(requestedTime: number): boolean {
+  if (isGuestBlocked() || refuseSeekDuringTrackSelection()) return false;
   const time = limitToTrackLength(requestedTime);
   const hostConn = getState('network.hostConn');
   const canControlPlayback = hasRoomCapability('playback.control');
@@ -1179,34 +1309,35 @@ export function seekTo(requestedTime: number): void {
       },
     )
   ) {
-    return;
+    return true;
   }
 
   // OP guest: request host to seek
   if (hostConn && canControlPlayback) {
-    if (queueItemId) sendToHost({ type: MSG.REQUEST_SEEK, time, queueItemId });
-    return;
+    if (!queueItemId || !sendToHost({ type: MSG.REQUEST_SEEK, time, queueItemId })) return false;
+    if (getState('playback.mode') === 'file') expectOperatorSeek(time);
+    return true;
   }
 
   // YouTube mode
   if (isYouTubeOwner()) {
     bus.emit('youtube:seek-to', time);
-    return;
+    return true;
   }
 
   // System audio: no seek (live stream)
-  if (isSystemAudioOwner()) return;
+  if (isSystemAudioOwner()) return false;
 
   // A busy file pipeline still holds the previous track's buffer. Ignore seek;
   // decode completion owns playback for the newly selected track.
   if (isFilePipelineBusyForPlay()) {
     log.debug('[Seek] Ignoring seek while file pipeline is preparing');
-    return;
+    return false;
   }
 
   // Host: playing → seek + broadcast
   if (isFilePlaybackPlaying()) {
-    if (!queueItemId) return;
+    if (!queueItemId) return false;
     startHostFileAndBroadcastPlay({
       time,
       queueItemId,
@@ -1217,6 +1348,7 @@ export function seekTo(requestedTime: number): void {
   } else {
     movePausedHostFile(time, queueItemId, 'host seek');
   }
+  return true;
 }
 
 // ─── Play ──────────────────────────────────────────────────────────
@@ -1350,6 +1482,7 @@ export async function play(
           if (!pendingIntent) return;
           if (pendingIntent.shouldApply?.() === false) {
             log.debug('[Play] Dropping superseded queued play request');
+            pendingIntent.recoveryOptions?.onQueuedStartEnded?.();
             return;
           }
           log.debug(`[Play] Consuming queued play request: ${pendingIntent.offset.toFixed(2)}s`);
@@ -1364,7 +1497,10 @@ export async function play(
             },
           )
             .then(async (started) => {
-              if (!started) return;
+              if (!started) {
+                pendingIntent.recoveryOptions?.onQueuedStartEnded?.();
+                return;
+              }
               try {
                 await pendingIntent.recoveryOptions?.onRecoveredStarted?.();
               } catch (error) {
@@ -1402,11 +1538,12 @@ async function prepareLargeFileStart(
   } catch (error) {
     if (!abort.signal.aborted && isCurrent()) {
       log.warn('[LargeFile] Could not prepare requested position', error);
+      // First, so that a terminal failure can say more.
+      showToast(t('error.audio_decode_fail'));
       if (!preserveCurrentOutput()) {
         pause(getTrackPosition());
         onTerminalFailure(error);
       }
-      showToast(t('error.audio_decode_fail'));
     }
     return false;
   } finally {
@@ -1460,6 +1597,9 @@ async function _internalPlay(
     if (getState('network.hostConn') || getState('room.context').kind === 'pro') {
       markDeviceTrackUnavailable(recoveryQueueItemId);
     } else {
+      // The load of this file is over. A PAUSE from here on is for the next track.
+      const mayAutoStart = captureFilePlayIntentGuard();
+      markPausedFileLoad(getCurrentLoadEpoch(), () => !mayAutoStart());
       markFailedAndAdvance(recoveryQueueItemId, stopAllMedia);
     }
   };
@@ -1923,14 +2063,8 @@ async function _internalPlay(
     );
   }
 
-  if (!getState('network.hostConn')) {
-    transition({
-      type: 'PLAY',
-      time: safeOffset,
-      queueItemId: getCurrentQueueItemId(),
-      sameTrack: true,
-    });
-  }
+  transition({ type: 'PLAY_STARTED' });
+  endPreviousWalk();
 
   bus.emit('visualizer:start');
   bus.emit('ui:loop-start');
@@ -1975,9 +2109,55 @@ export function pause(forcedTime?: number, opts?: { holdVisualizer?: boolean }):
   }
 }
 
+/**
+ * Pause while no file plays in a Standard room: hold the start that is still
+ * on its way, of the next track after a natural end or of a file whose Play is
+ * being prepared. Null when there is none, false when the host was not asked.
+ */
+export function holdUpcomingFileStart(): boolean | null {
+  if (getRoomContext().kind !== 'standard') return null;
+  if (isCoordinator()) {
+    const starting = isFilePlayStarting();
+    const advancing = cancelEndedAdvance();
+    if (starting || isPlaybackModeFile()) invalidatePendingFilePlayIntent();
+    return starting || advancing || null;
+  }
+  // Only the host knows whether a next track is waiting.
+  const queueItemId = getCurrentQueueItemId();
+  if (!queueItemId || !hasRoomCapability('playback.control') || !isGuestFileStoppedByHost()) {
+    return null;
+  }
+  return sendToHost({ type: MSG.REQUEST_PAUSE, queueItemId });
+}
+
 // ─── Handle Track Ended ────────────────────────────────────────────
 
 let proAuthorityFileCommitGeneration = 0;
+
+/** PRO media endpoint: where this file runs here, see `readRunningPosition` there. */
+export function readRunningProFilePosition(
+  queueItemId: QueueItemId,
+): { positionSeconds: number; durationSeconds: number } | null {
+  const resource = getCurrentAudioBuffer();
+  if (
+    !resource ||
+    getState('demo.active') ||
+    !isFilePlaybackPlaying() ||
+    isLocalFilePaused() ||
+    getCurrentQueueItemId() !== queueItemId ||
+    getState('files.current')?.queueItemId !== queueItemId ||
+    isPlayLocked() ||
+    pendingPlayIntent !== null ||
+    isFilePipelineBusyForPlay() ||
+    isLocalFileStartPending() ||
+    getExistingAudioContext()?.state !== 'running'
+  )
+    return null;
+  return {
+    positionSeconds: peekTrackPosition(),
+    durationSeconds: Number.isFinite(resource.duration) ? resource.duration : 0,
+  };
+}
 
 /** Apply a revision-validated PRO commit to the resident AudioBuffer. */
 export async function applyProPlaybackFileCommit(
@@ -2006,6 +2186,14 @@ export async function applyProPlaybackFileCommit(
     : 0;
 
   if (request.state === 'playing') {
+    if (request.keepsResidentMedia && delayMs === 0 && isCurrentAuthority()) {
+      const running = readRunningProFilePosition(request.queueItemId);
+      if (
+        running &&
+        Math.abs(running.positionSeconds - positionSeconds) < FILE_RESIDENT_TOLERANCE_SEC
+      )
+        return true;
+    }
     const scheduleDeadlineMs = performance.now() + delayMs;
     // Every server-committed PRO start reaches the file here: a PLAY or a
     // seek, a reconcile, a Sync and the restart after a re-entry. A phone
@@ -2018,12 +2206,15 @@ export async function applyProPlaybackFileCommit(
       isCurrentAuthority,
       { hiddenStart: 'continuous-clock' },
     );
-    return (
+    const playsHere =
       started &&
       isCurrentAuthority() &&
       getCurrentQueueItemId() === request.queueItemId &&
-      getState('playback.activity') === 'playing'
-    );
+      getState('playback.activity') === 'playing';
+    // The room's start ends a pause made on this device alone, as the host's
+    // PLAY does in a Standard room.
+    if (playsHere) setLocalFilePaused(false);
+    return playsHere;
   }
 
   // The scheduled pause may intentionally wait for its rendezvous instant,
@@ -2039,6 +2230,8 @@ export async function applyProPlaybackFileCommit(
   ) {
     return false;
   }
+  // A share took the player during the wait and stopped this file itself.
+  if (isSystemAudioHoldingPlayer()) return true;
 
   stopPlayerNode();
   setState('player.pausedAt', positionSeconds);
@@ -2292,15 +2485,7 @@ export function togglePlay(
   // on a short managed timer. On slower devices a file can be appended and play
   // tapped while the selected queue ID and resident AudioBuffer still belong
   // to the ended occurrence. Honor the tap as "advance now" instead of replaying it.
-  if (!hostConn && !isActuallyPlaying && getManagedTimer('ended-advance-next')) {
-    void loadPlaylistModule()
-      .then((mod) => mod.playNextTrack())
-      .catch((error) => {
-        log.warn('[Play] Failed to advance the playlist after track end:', error);
-        showToast(t('error.network_generic'));
-      });
-    return;
-  }
+  if (!hostConn && !isActuallyPlaying && advanceEndedTrackNow()) return;
 
   // This device could not open the room's video, or stopped it. The host starts
   // a stopped room; while the room plays it only sends the video here again.
@@ -2321,8 +2506,7 @@ export function togglePlay(
     return;
   }
 
-  clearManagedTimer('ended-advance-retry');
-  clearManagedTimer('ended-advance-next');
+  cancelEndedAdvance();
 
   if (isActuallyPlaying) {
     if (!hostConn) {
@@ -2350,7 +2534,9 @@ export function togglePlay(
       });
     } else if (canControlPlayback) {
       if (currentQueueItemId) {
-        sendToHost({ type: MSG.REQUEST_PLAY, time: pausedAt, queueItemId: currentQueueItemId });
+        // The host may not have answered the seek that this Play follows.
+        const time = getPendingOperatorSeek()?.targetSeconds ?? pausedAt;
+        sendToHost({ type: MSG.REQUEST_PLAY, time, queueItemId: currentQueueItemId });
       }
     }
   }
@@ -2365,9 +2551,19 @@ export function stopPlayback(): void {
   const canControlPlayback = hasRoomCapability('playback.control');
   if (hostConn && canControlPlayback) {
     const queueItemId = getCurrentQueueItemId();
-    if (!queueItemId) return;
+    // A share ends only at its host.
+    if (!queueItemId || isSystemAudioOwner()) return;
+    if (getQueueItemById(queueItemId)?.type === 'youtube') {
+      // Only the pause: right after it the host's iframe still reports PLAYING,
+      // and a move to the start would play the video again.
+      if (sendToHost({ type: MSG.REQUEST_YOUTUBE_PAUSE, queueItemId })) {
+        showToast(t('toast.stop_sent'));
+      }
+      return;
+    }
     // Stop is a pause and a seek; hold both while the host is not answering.
     if (refuseHostCommand(hostConn, { type: MSG.REQUEST_PAUSE })) return;
+    forgetOperatorSeek();
     // Pause first: the seek then lands on paused audio, which a hidden host can
     // still apply, and a visible host never restarts the track just to stop it.
     try {
@@ -2403,10 +2599,9 @@ export function stopPlayback(): void {
   }
 
   if (wasCompatIdle) {
-    // Natural completion is already idle while the playlist's next/repeat
-    // timer is pending. An explicit STOP must still cancel that future play.
-    clearManagedTimer('ended-advance-retry');
-    clearManagedTimer('ended-advance-next');
+    // After its last track the playlist is already idle while the timer of its
+    // end is pending. An explicit STOP must still cancel it.
+    cancelEndedAdvance();
     return;
   }
 
@@ -2422,13 +2617,14 @@ export function stopPlayback(): void {
     setPlaybackIdle();
     bus.emit('youtube:stop-playback');
     bus.emit('youtube:stop-mode');
-    clearManagedTimer('ended-advance-retry');
-    clearManagedTimer('ended-advance-next');
+    cancelEndedAdvance();
     setState('player.pausedAt', 0);
     return;
   }
 
   stopAllMedia({ cancelInFlight: true });
+  // The file waits at its start, as on the participants' devices.
+  if (isSelectedFileReady()) setPlaybackFilePaused();
   bus.emit('ui:seek-reset');
 
   if (!hostConn) {
@@ -2454,7 +2650,8 @@ export function skipTime(
     return;
   }
 
-  if (isCompatIdle()) return;
+  // A skip counts from the position of the track, and the ended one has none left.
+  if (isCompatIdle() || isEndedAdvanceWaiting()) return;
   if (isSystemAudioOwner()) return; // No skip on live stream
   if (refuseSeekDuringTrackSelection()) return;
   // A PRO room that is still moving there counts a second press from its target.
@@ -2573,8 +2770,10 @@ export function adjustSync(val: number): void {
     () => {
       // Re-check playback state at fire time — user may have paused during the burst.
       if (isFileTransportInactive()) return;
-      const pendingStartDeadlineMs = getLocalFilePendingStartDeadlineMs();
-      void play(getTrackPosition(), 0, pendingStartDeadlineMs, undefined, {
+      // The position is the one of this instant: play() may still wait for a
+      // clock check, and an absolute deadline makes the replay catch up on it.
+      const deadlineMs = getLocalFilePendingStartDeadlineMs() ?? performance.now();
+      void play(getTrackPosition(), 0, deadlineMs, undefined, {
         outputOnly: true,
       }).catch((error) => log.warn('[Sync] Failed to apply the local file nudge:', error));
     },

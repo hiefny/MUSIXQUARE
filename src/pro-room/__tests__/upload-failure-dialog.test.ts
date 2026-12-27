@@ -8,26 +8,28 @@ import {
   resolveProRoomUploadFailureDialog,
 } from '../upload-failure-dialog.ts';
 
-/** Each failure's reason key, read through the line format. */
+/** A file name as a dialog line shows it: apart from the direction of the UI's text. */
+const line = (name: string) => `\u2068${name}\u2069`;
+
+/** Each failure's reason key, which stands above the file name. */
 function reasonKey(code: string | null, size: number, retryable: boolean): string {
-  const [line] = describeProRoomUploadFailures(
+  const [reason, ...names] = describeProRoomUploadFailures(
     [{ name: 'track.wav', size, code, retryable }],
-    (key, params) => (key === 'pro.upload.failed_file' ? `${params?.name}|${params?.reason}` : key),
+    (key) => key,
   );
-  const [name, reason] = (line ?? '').split('|');
-  expect(name).toBe('track.wav');
+  expect(names).toEqual([line('track.wav')]);
   return reason ?? '';
 }
 
 const REASONS = [
   ['PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID', PRO_ROOM_MAX_ASSET_BYTES + 1, false, 'file_too_large'],
   ['PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID', 0, false, 'empty_file'],
-  ['ROOM_QUOTA_EXCEEDED', 4, false, 'quota_exceeded'],
-  ['PRO_ROOM_PLAYLIST_LIMIT_REACHED', 4, false, 'playlist_full'],
-  ['PLAYLIST_CAPACITY_EXCEEDED', 4, false, 'playlist_full'],
-  ['REQUEST_TOO_LARGE', 4, false, 'playlist_full'],
-  ['ROOM_STATE_CAPACITY_EXCEEDED', 4, false, 'room_state_limit'],
-  ['ASSET_CAPACITY_EXCEEDED', 4, false, 'room_capacity'],
+  ['ROOM_QUOTA_EXCEEDED', 4, true, 'quota_exceeded'],
+  ['PRO_ROOM_PLAYLIST_LIMIT_REACHED', 4, true, 'playlist_full'],
+  ['PLAYLIST_CAPACITY_EXCEEDED', 4, true, 'playlist_full'],
+  ['REQUEST_TOO_LARGE', 4, true, 'playlist_full'],
+  ['ROOM_STATE_CAPACITY_EXCEEDED', 4, true, 'room_state_limit'],
+  ['ASSET_CAPACITY_EXCEEDED', 4, true, 'room_capacity'],
   ['RESERVATION_CAPACITY_EXCEEDED', 4, true, 'pending_limit'],
   ['PRO_ROOM_PLAYLIST_SWITCHED', 4, false, 'playlist_switched'],
   ['PERMISSION_REQUIRED', 4, false, 'permission_required'],
@@ -39,6 +41,7 @@ const REASONS = [
   ['UPLOAD_MISMATCH', 4, false, 'retry_unavailable'],
   ['UPLOAD_INCOMPLETE', 4, false, 'retry_unavailable'],
   ['PRO_ROOM_MEDIA_COMPLETE_MISMATCH', 4, false, 'retry_unavailable'],
+  ['SERVICE_MAINTENANCE', 4, true, 'maintenance'],
   ['PRO_ROOM_MEDIA_UPLOAD_NETWORK', 4, true, 'failed_retryable'],
   [null, 4, true, 'failed_retryable'],
 ] as const;
@@ -54,19 +57,32 @@ describe('PRO upload failure file names', () => {
     for (const name of ['밤의 드라이브.mp3', 'Fête.mp3']) {
       const decomposed = name.normalize('NFD');
       expect(decomposed).not.toBe(name);
-      const [line] = describeProRoomUploadFailures(
+      const lines = describeProRoomUploadFailures(
         [{ name: decomposed, size: 4, code: null, retryable: true }],
-        (key, params) =>
-          key === 'pro.upload.failed_file' ? `${params?.name}|${params?.reason}` : key,
+        (key) => key,
       );
-      expect((line ?? '').split('|')[0]).toBe(name);
+      expect(lines.at(-1)).toBe(line(name));
     }
+  });
+
+  it('keeps the order inside a name that starts with a number or a bracket in a right-to-left UI', () => {
+    const names = ['01 - Song.mp3', '01. My Song (live).mp3', '(Remix) Song.mp3'];
+    expect(
+      describeProRoomUploadFailures(
+        names.map((name) => ({ name, size: 4, code: null, retryable: true })),
+        (key) => key,
+      ),
+    ).toEqual([
+      'pro.upload.failed_retryable',
+      '\u206801 - Song.mp3\u2069',
+      '\u206801. My Song (live).mp3\u2069',
+      '\u2068(Remix) Song.mp3\u2069',
+    ]);
   });
 });
 
 describe('PRO upload failure lines', () => {
-  const translate = (key: string, params?: Readonly<Record<string, string>>) =>
-    key === 'pro.upload.failed_file' ? `${params?.name}: ${params?.reason}` : key;
+  const translate = (key: string) => key;
   const failure = (name: string, code: string | null) => ({
     name,
     size: 4,
@@ -87,37 +103,45 @@ describe('PRO upload failure lines', () => {
           failure('4.wav', 'ROOM_QUOTA_EXCEEDED'),
         ],
         translate,
-        ['4 of 9'],
+        ['6 of 9'],
       ),
     ).toEqual([
-      '4 of 9',
-      // The odd one out is not left below a long list.
-      '2.wav: pro.upload.failed_retryable',
+      '6 of 9',
       '',
       'pro.upload.quota_exceeded',
-      '1.wav',
-      '4.wav',
-      '4.wav',
+      line('1.wav'),
+      line('4.wav'),
+      line('4.wav'),
+      '',
+      // One file has the form of several, in the place of its turn.
+      'pro.upload.failed_retryable',
+      line('2.wav'),
       '',
       'pro.upload.playlist_full',
-      '3.wav',
-      '5.wav',
+      line('3.wav'),
+      line('5.wav'),
     ]);
   });
 
-  it('keeps one line per file while every reason differs', () => {
+  it('puts the reason above the name while every reason differs', () => {
     expect(
       describeProRoomUploadFailures(
         [failure('1.wav', 'ROOM_QUOTA_EXCEEDED'), failure('2.wav', null)],
         translate,
       ),
-    ).toEqual(['1.wav: pro.upload.quota_exceeded', '2.wav: pro.upload.failed_retryable']);
+    ).toEqual([
+      'pro.upload.quota_exceeded',
+      line('1.wav'),
+      '',
+      'pro.upload.failed_retryable',
+      line('2.wav'),
+    ]);
   });
 
   it('starts with the reason when nothing stands above it', () => {
     expect(
       describeProRoomUploadFailures([failure('1.wav', null), failure('2.wav', null)], translate),
-    ).toEqual(['pro.upload.failed_retryable', '1.wav', '2.wav']);
+    ).toEqual(['pro.upload.failed_retryable', line('1.wav'), line('2.wav')]);
   });
 });
 
@@ -144,6 +168,7 @@ describe('PRO upload failure reasons', () => {
     );
     const producers = [
       'cloudflare/pro-room-worker.ts',
+      'cloudflare/service-maintenance.ts',
       'src/pro-room/api.ts',
       'src/pro-room/media-transfer.ts',
       'src/pro-room/playlist-state-manager.ts',
@@ -153,9 +178,10 @@ describe('PRO upload failure reasons', () => {
       .join('\n');
     const unproduced = codes.filter(
       (code) =>
-        !new RegExp(`(?:Error|errorResponse)\\(\\s*'${code}'|\\berror: '${code}'`, 'u').test(
-          producers,
-        ),
+        !new RegExp(
+          `(?:Error|errorResponse)\\(\\s*'${code}'|\\berror: '${code}'|\\? '[A-Z_]+'\\s*: '${code}'`,
+          'u',
+        ).test(producers),
     );
     expect(unproduced).toEqual([]);
   });
@@ -176,17 +202,6 @@ describe('PRO upload failure reasons', () => {
         if (SENTENCE_END_RE.test(text) !== ends) {
           violations.push(`${language}.${key}: final punctuation`);
         }
-      }
-      const line = byKey['pro.upload.failed_file'] ?? '';
-      if (!line.includes('{{name}}') || !line.includes('{{reason}}')) {
-        violations.push(`${language}.pro.upload.failed_file: placeholders`);
-      }
-      // Chinese and Japanese copy uses the full-width colon.
-      if (
-        /^(?:ja|zh-hans|zh-hant)$/u.test(language) &&
-        !/^\{\{name\}\}：\{\{reason\}\}$/u.test(line)
-      ) {
-        violations.push(`${language}.pro.upload.failed_file: ${line}`);
       }
     }
     expect(violations).toEqual([]);
@@ -214,28 +229,6 @@ describe('PRO upload failure reasons', () => {
     }
     expect(violations).toEqual([]);
   });
-
-  it('formats a failure line from the locale dictionary', () => {
-    const translate =
-      (dictionary: TranslationDictionary) =>
-      (key: string, params?: Readonly<Record<string, string>>) =>
-        (dictionary[key] ?? key).replace(
-          /\{\{(\w+)\}\}/gu,
-          (slot, name: string) => params?.[name] ?? slot,
-        );
-    const failure = {
-      name: 'track.wav',
-      size: 4,
-      code: 'PRO_ROOM_PLAYLIST_SWITCHED',
-      retryable: false,
-    };
-    expect(describeProRoomUploadFailures([failure], translate(APP_DICTIONARIES.en))).toEqual([
-      `track.wav: ${APP_DICTIONARIES.en['pro.upload.playlist_switched']}`,
-    ]);
-    expect(describeProRoomUploadFailures([failure], translate(APP_DICTIONARIES.ja))).toEqual([
-      `track.wav：${APP_DICTIONARIES.ja['pro.upload.playlist_switched']}`,
-    ]);
-  });
 });
 
 function createQueue() {
@@ -254,6 +247,7 @@ describe('PRO upload failure dialog ownership', () => {
       canRetry: false,
       show: async () => ({ action: 'ok' }),
       isCurrent: () => true,
+      explainDropped: vi.fn(),
       reportPresentationFailure: vi.fn(),
     });
     expect(queue.retryFailedBatch).not.toHaveBeenCalled();
@@ -270,6 +264,7 @@ describe('PRO upload failure dialog ownership', () => {
         batchId: 'batch-1',
         show: async () => ({ action }),
         isCurrent: () => true,
+        explainDropped: vi.fn(),
         reportPresentationFailure: vi.fn(),
       });
 
@@ -288,6 +283,7 @@ describe('PRO upload failure dialog ownership', () => {
       batchId: 'batch-1',
       show: async () => Promise.reject(error),
       isCurrent: () => true,
+      explainDropped: vi.fn(),
       reportPresentationFailure,
     });
 
@@ -305,6 +301,7 @@ describe('PRO upload failure dialog ownership', () => {
         batchId: 'batch-1',
         show: async () => Promise.reject(new Error('dialog host unavailable')),
         isCurrent: () => true,
+        explainDropped: vi.fn(),
         reportPresentationFailure: () => {
           throw new Error('logger unavailable');
         },
@@ -325,6 +322,7 @@ describe('PRO upload failure dialog ownership', () => {
         batchId: 'batch-1',
         show: async () => ({ action }),
         isCurrent: () => true,
+        explainDropped: vi.fn(),
         reportPresentationFailure: vi.fn(),
       });
 
@@ -333,7 +331,8 @@ describe('PRO upload failure dialog ownership', () => {
     },
   );
 
-  it('retries only while the originating playlist lease remains current', async () => {
+  it('retries only while the room keeps the files, and explains a Retry that comes too late', async () => {
+    const explainDropped = vi.fn();
     const currentQueue = createQueue();
     const staleQueue = createQueue();
 
@@ -342,15 +341,19 @@ describe('PRO upload failure dialog ownership', () => {
       batchId: 'batch-current',
       show: async () => ({ action: 'ok' }),
       isCurrent: () => true,
+      explainDropped,
       reportPresentationFailure: vi.fn(),
     });
+    expect(explainDropped).not.toHaveBeenCalled();
     await resolveProRoomUploadFailureDialog({
       queue: staleQueue,
       batchId: 'batch-stale',
       show: async () => ({ action: 'ok' }),
       isCurrent: () => false,
+      explainDropped,
       reportPresentationFailure: vi.fn(),
     });
+    expect(explainDropped).toHaveBeenCalledOnce();
 
     expect(currentQueue.retryFailedBatch).toHaveBeenCalledWith('batch-current');
     expect(currentQueue.dismissFailedBatch).not.toHaveBeenCalled();

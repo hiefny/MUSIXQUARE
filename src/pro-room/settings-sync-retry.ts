@@ -1,8 +1,9 @@
 import { ProRoomApiError } from './api.ts';
 
-// There is deliberately no attempt cap: giving up would strand the room's
-// effects edit. Back off to a minute instead; the runtime also retries a
-// waiting save at once on reconnect and when the page is shown again.
+// There is deliberately no attempt cap: giving up would strand an effects or
+// a repeat and shuffle edit on this device. Back off to a minute instead; the
+// runtime also retries a waiting save at once on reconnect and when the page
+// is shown again.
 const SETTINGS_SYNC_RETRY_DELAYS_MS = [1_000, 3_000, 10_000, 30_000, 60_000] as const;
 const SETTINGS_SYNC_RETRY_MAX_DELAY_MS = 5 * 60_000;
 
@@ -10,6 +11,13 @@ export interface SettingsSyncCheckpointToken {
   generation: number;
   revision: number;
   fullPublishIntent: number;
+}
+
+/** The wait before the next save attempt, after `failedAttempts` failed retries. */
+export function settingsSyncRetryDelayMs(failedAttempts: number, minimumDelayMs = 0): number {
+  const index = Math.min(failedAttempts, SETTINGS_SYNC_RETRY_DELAYS_MS.length - 1);
+  const backoff = SETTINGS_SYNC_RETRY_DELAYS_MS[index] ?? 60_000;
+  return Math.min(SETTINGS_SYNC_RETRY_MAX_DELAY_MS, Math.max(backoff, minimumDelayMs));
 }
 
 /** Retry only failures that may succeed without changing room authority. */
@@ -73,13 +81,9 @@ export class SettingsSyncCheckpointState {
 
   nextRetryDelay(token: SettingsSyncCheckpointToken, minimumDelayMs = 0): number | null {
     if (!this.#dirty || token.revision !== this.#revision) return null;
-    const index = Math.min(this.#retryAttempt, SETTINGS_SYNC_RETRY_DELAYS_MS.length - 1);
-    const backoff = SETTINGS_SYNC_RETRY_DELAYS_MS[index] ?? 60_000;
+    const delayMs = settingsSyncRetryDelayMs(this.#retryAttempt, minimumDelayMs);
     this.#retryAttempt = Math.min(this.#retryAttempt + 1, SETTINGS_SYNC_RETRY_DELAYS_MS.length);
-    return Math.min(
-      SETTINGS_SYNC_RETRY_MAX_DELAY_MS,
-      Math.max(backoff, Math.max(0, minimumDelayMs)),
-    );
+    return delayMs;
   }
 
   succeed(token: SettingsSyncCheckpointToken): void {

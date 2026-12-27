@@ -9,11 +9,28 @@
 import { bus } from '../core/events.ts';
 import { getState, setState } from '../core/state.ts';
 import { MSG } from '../core/constants.ts';
-import { broadcast } from '../network/peer-state.ts';
+import { chatMuteFrame, setPersonChatMuted } from '../network/chat-mutes.ts';
+import { broadcast, safeSend } from '../network/peer-state.ts';
 import { playAnnouncementSound } from '../audio/ui-sounds.ts';
 import { isolateBidi } from '../i18n/bidi.ts';
 import { t } from '../i18n/index.ts';
+import type { DataConnection, ProtocolMsg } from '../types/index.ts';
 import { rememberPinnedNotice } from './protocol.ts';
+
+/**
+ * WELCOME brings the rules of the chat, and broadcasts leave a device out until
+ * it has entered. Tell it what changed in between, as everybody else heard it.
+ */
+export function catchUpRoomChatRules(conn: DataConnection, welcomed: ProtocolMsg<'welcome'>): void {
+  const frozen = getState('network.chatFrozen');
+  const seconds = getState('network.slowmodeSeconds');
+  const on = getState('network.filterEnabled');
+  if (frozen !== welcomed.chatFrozen) {
+    safeSend(conn, { type: frozen ? MSG.CHAT_FREEZE : MSG.CHAT_UNFREEZE });
+  }
+  if (seconds !== welcomed.slowmodeSeconds) safeSend(conn, { type: MSG.CHAT_SLOWMODE, seconds });
+  if (on !== welcomed.filterEnabled) safeSend(conn, { type: MSG.CHAT_FILTER, on });
+}
 
 export function freezeRoomChat(on: boolean): void {
   setState('network.chatFrozen', on);
@@ -21,16 +38,10 @@ export function freezeRoomChat(on: boolean): void {
   bus.emit('chat:system-message', on ? t('chat.cmd_frozen') : t('chat.cmd_unfrozen'));
 }
 
+/** `target` is any device of the person. All of them are muted or unmuted. */
 export function muteRoomPeer(target: { peerId: string; label: string }, on: boolean): void {
-  const muted = new Set(getState('network.mutedPeers'));
-  if (on) muted.add(target.peerId);
-  else muted.delete(target.peerId);
-  setState('network.mutedPeers', muted);
-  broadcast({
-    type: on ? MSG.CHAT_MUTE : MSG.CHAT_UNMUTE,
-    targetId: target.peerId,
-    targetLabel: target.label,
-  });
+  setPersonChatMuted(target.peerId, on);
+  broadcast(chatMuteFrame(target.peerId, target.label, on));
   bus.emit(
     'chat:system-message',
     t(on ? 'chat.cmd_muted' : 'chat.cmd_unmuted', { name: isolateBidi(target.label) }),

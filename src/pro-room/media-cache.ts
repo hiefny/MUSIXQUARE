@@ -30,6 +30,8 @@ function copyWithName(file: File, name: string, mime: string): File {
  */
 export class ProRoomAssetCache {
   readonly #entries = new Map<string, CacheEntry>();
+  /** Files that still read from the uploader's disk, where they can disappear. */
+  readonly #uploadedOriginals = new WeakSet<File>();
   readonly #maxTotalBytes: number;
   #totalBytes = 0;
 
@@ -68,7 +70,27 @@ export class ProRoomAssetCache {
     this.#entries.delete(key);
     this.#entries.set(key, entry);
     const requestedName = name ?? entry.file.name;
-    return copyWithName(entry.file, requestedName, effectiveMime(requestedName, source.mime));
+    const file = copyWithName(entry.file, requestedName, effectiveMime(requestedName, source.mime));
+    if (this.#uploadedOriginals.has(entry.file)) this.#uploadedOriginals.add(file);
+    return file;
+  }
+
+  /** Keep the file this device just uploaded instead of downloading it again. */
+  putUploadedOriginal(source: ProRoomR2Source, file: File): void {
+    this.put(source, file);
+    const entry = this.#entries.get(proRoomAssetCacheKey(source));
+    if (entry) this.#uploadedOriginals.add(entry.file);
+  }
+
+  isUploadedOriginal(file: File): boolean {
+    return this.#uploadedOriginals.has(file);
+  }
+
+  /** Forget the uploader's own file of this asset, but never a downloaded copy. */
+  deleteUploadedOriginal(source: ProRoomR2Source): void {
+    const key = proRoomAssetCacheKey(source);
+    const entry = this.#entries.get(key);
+    if (entry && this.#uploadedOriginals.has(entry.file)) this.#deleteKey(key);
   }
 
   put(source: ProRoomR2Source, file: File): void {

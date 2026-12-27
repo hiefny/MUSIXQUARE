@@ -3,18 +3,28 @@
  */
 import { readFile } from 'node:fs/promises';
 import { parse as parseCss, type AtRule, type Node as CssNode, type Rule } from 'postcss';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { playUiTouchSoundForPress } from '../../audio/ui-sounds.ts';
+import { isLazyFeatureLoadError } from '../../core/lazy-feature-failure.ts';
 import { bus } from '../../core/events.ts';
 import { DESKTOP_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
-import { MSG } from '../../core/constants.ts';
+import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
-import type { DataConnection, PlaylistItem } from '../../types/index.ts';
+import { setPlaybackLifecycleState } from '../../player/ownership.ts';
+import type { DataConnection, PlaylistItem, RoomCapability } from '../../types/index.ts';
 import { setLanguageMode, t } from '../../i18n/index.ts';
+import { syncOverlayState } from '../dom.ts';
 import { initPlaylistView, updatePlaylistUI } from '../playlist-view.ts';
 import { MATERIAL_ELASTIC_SPINNER_PARTS } from '../material-elastic-spinner.ts';
 import { safeSend } from '../../network/peer.ts';
+import { handleData } from '../../network/protocol.ts';
+import {
+  initStandardQueueMutationAuthority,
+  sendStandardQueueMutationRequest,
+  standardQueueMutationTimingForTests,
+} from '../../network/queue-mutation-authority.ts';
+import { markStandardRoomAuthorityConfirmed, setRoomContext } from '../../rooms/authority.ts';
 import {
   noteServerAnsweredTitles,
   noteTitleRefused,
@@ -269,6 +279,43 @@ function configurePlaylistFollowLayout(): ReturnType<typeof vi.fn> {
   return scrollTo;
 }
 
+describe('playlist dialogs that cannot be loaded', () => {
+  it('asks for a refresh on every press after the first one found the playlist switcher missing', async () => {
+    vi.doMock('../playlist-slots-dialog.ts', () => {
+      throw new TypeError('Failed to fetch dynamically imported module');
+    });
+    setState('playlist.slots', {
+      activeSlot: 0,
+      slots: [0, 1, 2].map(() => ({ count: 0, bytes: null })),
+    });
+    const button = document.createElement('button');
+    button.id = 'btn-playlist-switch';
+    const label = document.createElement('span');
+    label.id = 'playlist-switch-label';
+    document.body.append(button, label);
+    const toasts: string[] = [];
+    bus.on('ui:show-toast', (message) => toasts.push(message));
+    const refreshNeeded = vi.fn();
+    bus.on('app:lazy-feature-load-failed', refreshNeeded);
+    try {
+      initPlaylistView();
+      button.click();
+      await vi.waitFor(() => expect(toasts).toEqual([t('toast.sync_not_ready')]));
+      expect(refreshNeeded).not.toHaveBeenCalled();
+
+      for (const presses of [1, 2]) {
+        button.click();
+        await vi.waitFor(() => expect(refreshNeeded).toHaveBeenCalledTimes(presses));
+      }
+      expect(refreshNeeded.mock.lastCall?.[0]).toBe('playlist-dialog');
+      expect(isLazyFeatureLoadError(refreshNeeded.mock.lastCall?.[1])).toBe(true);
+      expect(toasts).toHaveLength(1);
+    } finally {
+      vi.doUnmock('../playlist-slots-dialog.ts');
+    }
+  });
+});
+
 describe('playlist empty state i18n', () => {
   it('keeps the empty-state row translatable after playlist rerenders', () => {
     updatePlaylistUI();
@@ -459,7 +506,7 @@ describe('PRO upload rows', () => {
     proRoomUploadQueue.enqueueFiles([new File(['a'], decomposed)]);
     await nextAnimationFrame();
 
-    expect(document.querySelector('.pro-upload-name')?.textContent).toBe('각.flac');
+    expect(document.querySelector('.pro-upload-name')?.textContent).toBe('각');
   });
 
   it("shows and cancels an administrator's uploads to a Standard room's host", async () => {
@@ -469,8 +516,22 @@ describe('PRO upload rows', () => {
 
     publishOperatorUploadRows(
       [
-        { id: FILE_A, batchId: 'batch', name: 'one.flac', size: 1, phase: 'confirming' },
-        { id: YT_B, batchId: 'batch', name: 'two.flac', size: 1, phase: 'waiting' },
+        {
+          id: FILE_A,
+          batchId: 'batch',
+          name: 'one.flac',
+          size: 1,
+          phase: 'confirming',
+          targetSlot: null,
+        },
+        {
+          id: YT_B,
+          batchId: 'batch',
+          name: 'two.flac',
+          size: 1,
+          phase: 'waiting',
+          targetSlot: null,
+        },
       ],
       cancel,
     );
@@ -490,8 +551,15 @@ describe('PRO upload rows', () => {
     await vi.dynamicImportSettled();
     publishOperatorUploadRows(
       [
-        { id: FILE_A, batchId: 'batch', name: 'a.mp3', size: 1, phase: 'confirming' },
-        { id: YT_B, batchId: 'batch', name: 'b.mp3', size: 1, phase: 'waiting' },
+        {
+          id: FILE_A,
+          batchId: 'batch',
+          name: 'a.mp3',
+          size: 1,
+          phase: 'confirming',
+          targetSlot: null,
+        },
+        { id: YT_B, batchId: 'batch', name: 'b.mp3', size: 1, phase: 'waiting', targetSlot: null },
       ],
       vi.fn(() => true),
     );
@@ -512,8 +580,22 @@ describe('PRO upload rows', () => {
     // The next file's step is drawn beside the rows that stay.
     publishOperatorUploadRows(
       [
-        { id: FILE_A, batchId: 'batch', name: 'a.mp3', size: 1, phase: 'confirming' },
-        { id: YT_B, batchId: 'batch', name: 'b.mp3', size: 1, phase: 'uploading' },
+        {
+          id: FILE_A,
+          batchId: 'batch',
+          name: 'a.mp3',
+          size: 1,
+          phase: 'confirming',
+          targetSlot: null,
+        },
+        {
+          id: YT_B,
+          batchId: 'batch',
+          name: 'b.mp3',
+          size: 1,
+          phase: 'uploading',
+          targetSlot: null,
+        },
       ],
       vi.fn(() => true),
     );
@@ -522,6 +604,43 @@ describe('PRO upload rows', () => {
     expect(later.map((entry) => entry.dataset.proUploadId)).toEqual([YT_B]);
     expect(later[0]!.classList).toContain('is-uploading');
     publishOperatorUploadRows([], () => false);
+  });
+
+  it('says so when the playlist switcher could not be loaded, and opens it on the next press', async () => {
+    const open = vi.fn();
+    // The load ahead of the first press fails, then the one of that press.
+    let loads = 0;
+    vi.doMock('../playlist-slots-dialog.ts', () => {
+      if (++loads <= 2) throw new TypeError('Failed to fetch dynamically imported module');
+      return { openPlaylistSlotsDialog: open };
+    });
+    try {
+      setState('playlist.slots', {
+        activeSlot: 0,
+        slots: [0, 1, 2].map(() => ({ count: 0, bytes: null })),
+      });
+      const button = document.createElement('button');
+      button.id = 'btn-playlist-switch';
+      const label = document.createElement('span');
+      label.id = 'playlist-switch-label';
+      document.body.append(button, label);
+      const toasts: string[] = [];
+      bus.on('ui:show-toast', (message) => toasts.push(message));
+      initPlaylistView();
+      await vi.waitFor(() => expect(loads).toBe(1));
+      await vi.dynamicImportSettled();
+      expect(toasts).toEqual([]);
+
+      button.click();
+      await vi.waitFor(() => expect(toasts).toEqual([t('toast.sync_not_ready')]));
+      expect(open).not.toHaveBeenCalled();
+
+      button.click();
+      await vi.waitFor(() => expect(open).toHaveBeenCalledOnce());
+      expect(toasts).toHaveLength(1);
+    } finally {
+      vi.doUnmock('../playlist-slots-dialog.ts');
+    }
   });
 
   it('renders active uploads as compact file rows with icon-only cancel controls', async () => {
@@ -549,7 +668,7 @@ describe('PRO upload rows', () => {
     expect(document.querySelector('.list-empty-state')).toBeNull();
     expect(entries[0]?.dataset.queueItemId).toBeUndefined();
     expect(entries[0]?.dataset.proUploadId).toBe(FILE_A);
-    expect(entries[0]?.querySelector('.pro-upload-name')?.textContent).toBe('one.flac');
+    expect(entries[0]?.querySelector('.pro-upload-name')?.textContent).toBe('one');
     expect(entries[0]?.classList).toContain('is-uploading');
     expect(entries[1]?.classList).toContain('is-waiting');
     // Owner decision 2026-10-31 (option B): the number column holds a
@@ -601,9 +720,7 @@ describe('PRO upload rows', () => {
     expect(cancel?.textContent).toBe('');
     expect(cancel?.disabled).toBe(false);
     expect(cancel?.hasAttribute('aria-disabled')).toBe(false);
-    expect(cancel?.getAttribute('aria-label')).toBe(
-      t('pro.upload.cancel_file', { name: 'one.flac' }),
-    );
+    expect(cancel?.getAttribute('aria-label')).toBe(t('pro.upload.cancel_file', { name: 'one' }));
     // The name is the tooltip-free state; only the confirming lock has a hint.
     expect(cancel?.hasAttribute('title')).toBe(false);
     cancel?.focus();
@@ -636,9 +753,9 @@ describe('PRO upload rows', () => {
     expect(confirmingCancel?.getAttribute('aria-disabled')).toBe('true');
     // The control keeps its name; why it cannot be used is its hint.
     expect(confirmingCancel?.getAttribute('aria-label')).toBe(
-      t('pro.upload.cancel_file', { name: 'one.flac' }),
+      t('pro.upload.cancel_file', { name: 'one' }),
     );
-    expect(confirmingCancel?.title).toBe(t('pro.upload.confirming_file', { name: 'one.flac' }));
+    expect(confirmingCancel?.title).toBe(t('pro.upload.confirming_file', { name: 'one' }));
     const confirmingRow = confirming?.querySelector<HTMLElement>('.track-item');
     expect(confirmingRow).not.toBeNull();
     expect(confirmingRow?.lastElementChild).toBe(confirmingCancel);
@@ -831,9 +948,9 @@ describe('PRO upload rows', () => {
       ),
     ).toEqual(['1', '2', '3', '4', '5']);
     expect(uploadRows()).toEqual([
-      ['landing.flac', '3', 'going up'],
-      ['retried.flac', '4', 'waiting'],
-      ['last.flac', '5', 'waiting'],
+      ['landing', '3', 'going up'],
+      ['retried', '4', 'waiting'],
+      ['last', '5', 'waiting'],
     ]);
 
     // The file lands as the 3 it showed, and no other number moves.
@@ -843,8 +960,8 @@ describe('PRO upload rows', () => {
     ]);
     await vi.waitFor(() =>
       expect(uploadRows()).toEqual([
-        ['retried.flac', '4', 'going up'],
-        ['last.flac', '5', 'waiting'],
+        ['retried', '4', 'going up'],
+        ['last', '5', 'waiting'],
       ]),
     );
     expect(renderedQueueIds()).toEqual([FILE_A, YT_B, LANDING]);
@@ -854,6 +971,71 @@ describe('PRO upload rows', () => {
         ?.textContent?.trim(),
     ).toBe('3');
   });
+
+  it.each([
+    { name: 'tracks', other: 'tracks' },
+    { name: 'nothing', other: 'nothing' },
+  ])(
+    'gives no number to an upload for another playlist, when the open one holds $name',
+    async ({ other }) => {
+      const started: string[] = [];
+      let sequence = 0;
+      proRoomUploadQueue = new ProRoomUploadQueue({
+        createId: () => `00000000-0000-4000-8000-0000000000b${++sequence}`,
+        run: async (input, context) => {
+          started.push(input.file.name);
+          // The upload picks the active playlist as it starts.
+          input.retryState.target = {
+            owner: {},
+            slot: getState('playlist.slots')!.activeSlot,
+            queueItemId: input.id,
+            file: input.file,
+          };
+          await new Promise<void>((_resolve, reject) => {
+            context.signal.addEventListener('abort', () => reject(context.signal.reason), {
+              once: true,
+            });
+          });
+        },
+      });
+      const slots = Array.from({ length: 3 }, () => ({ count: 0, bytes: 0 }));
+      const open = (activeSlot: number) => {
+        setState('playlist.slots', { activeSlot, slots });
+        // Two empty playlists look the same to the track list.
+        if (other === 'tracks') setState('playlist.items', sampleItems());
+      };
+      setActiveProRoomUploadQueue(proRoomUploadQueue);
+      open(0);
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      proRoomUploadQueue.enqueueFiles([new File(['a'], 'big.flac'), new File(['b'], 'next.flac')]);
+      await nextAnimationFrame();
+      const rows = () =>
+        Array.from(document.querySelectorAll('#playlist-ui > .pro-upload-entry'), (entry) => [
+          entry.querySelector('.pro-upload-name')?.textContent,
+          entry.querySelector('.track-leading .track-idx')?.textContent,
+        ]);
+      const last = other === 'tracks' ? sampleItems().length : 0;
+      const numbered = [
+        ['big', String(last + 1)],
+        ['next', String(last + 2)],
+      ];
+      expect(rows()).toEqual(numbered);
+
+      open(1);
+      await nextAnimationFrame();
+      // The waiting file will go into the playlist that is open now.
+      expect(rows()).toEqual([
+        ['big', ''],
+        ['next', String(last + 1)],
+      ]);
+      expect(started).toEqual(['big.flac']);
+
+      open(0);
+      await nextAnimationFrame();
+      expect(rows()).toEqual(numbered);
+    },
+  );
 
   it('hides failed uploads and restores the empty state for batch-level failure handling', async () => {
     let attempts = 0;
@@ -1445,7 +1627,12 @@ describe('playlist queue identity rendering and actions', () => {
     await vi.dynamicImportSettled();
     await nextAnimationFrame();
     const list = document.getElementById('playlist-ui')!;
-    const markup = () => list.innerHTML.replace(/\s+/gu, ' ').replace(/ (?=")/gu, '');
+    // A mark set later stands behind the attributes the full render wrote last.
+    const markup = () =>
+      list.innerHTML
+        .replace(/\s+/gu, ' ')
+        .replace(/ (?=")/gu, '')
+        .replace(/( aria-disabled="[^"]*")( aria-current="[^"]*")/gu, '$2$1');
     const select = (queueItemId: string, subIndex: number) => {
       setState('playlist.currentQueueItemId', queueItemId);
       setState('youtube.currentSubIndex', subIndex);
@@ -1663,6 +1850,23 @@ describe('playlist queue identity rendering and actions', () => {
     expect(stylesheet).not.toContain('@keyframes pro-system-audio-spin');
     expect(parsed.querySelector('#header-progress-bg')).not.toBeNull();
     expect(parsed.querySelector('#seek-slider')).not.toBeNull();
+  });
+
+  it('shows a loaded file as paused before its first Play, but not while it loads', () => {
+    setState('playlist.items', sampleItems());
+    setState('playlist.currentQueueItemId', FILE_A);
+    initPlaylistView();
+    const leading = () => document.querySelector<HTMLElement>('.playlist-current-leading')!;
+
+    setPlaybackLifecycleState(PLAYBACK_STATE.DECODING);
+    expect(leading().classList).not.toContain('is-current-paused');
+
+    setPlaybackLifecycleState(PLAYBACK_STATE.READY);
+    expect(getState('playback.activity')).toBe('pending');
+    expect(leading().classList).toContain('is-current-paused');
+
+    setPlaybackLifecycleState(PLAYBACK_STATE.DOWNLOADING);
+    expect(leading().classList).not.toContain('is-current-paused');
   });
 
   it('patches the current ordinal from YouTube play-state events without rebuilding rows', () => {
@@ -2726,6 +2930,138 @@ describe('playlist queue identity rendering and actions', () => {
     expect(document.querySelectorAll('.playlist-reorder-handle')).toHaveLength(0);
     expect(document.querySelectorAll('.btn-playlist-select')).toHaveLength(0);
     expect(selectionBarVisible()).toBe(false);
+  });
+
+  describe('tracks that this device may not play', () => {
+    const titles = () => [
+      ...document.querySelectorAll<HTMLElement>(
+        '#playlist-ui .track-name[data-action="play"], #playlist-ui .sub-track-item[data-sub-index]',
+      ),
+    ];
+    const states = () => [
+      ...new Set(titles().map((title) => `${title.getAttribute('aria-disabled')}:${title.title}`)),
+    ];
+    const locked = () => [`true:${t('player.playback_control_required_tip')}`];
+    const ready = ['false:'];
+    const proContext = (capabilities: RoomCapability[], snapshotRevision = 1) => ({
+      kind: 'pro' as const,
+      roomId: '000001',
+      role: 'member' as const,
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision,
+      capabilities,
+    });
+
+    beforeEach(() => {
+      const items = sampleItems().map((item) => ({ ...item, isExpanded: true }));
+      setState('playlist.items', items);
+      setState('playlist.currentQueueItemId', FILE_A);
+      const ids = Array.from({ length: 180 }, (_, index) => `video-${index}`);
+      setState('youtube.subItemsMap', { PL_TEST: { ids, titles: ids } });
+    });
+
+    afterEach(() => {
+      setState('network.appRole', 'idle');
+    });
+
+    it('says so on every title of a Standard participant and keeps the press', async () => {
+      const hostConn = { open: true, peer: 'host' } as DataConnection;
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', hostConn);
+      markStandardRoomAuthorityConfirmed(hostConn);
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      updatePlaylistUI();
+      // Later batches of a long YouTube playlist too.
+      for (let batch = 0; batch < 5; batch++) await nextAnimationFrame();
+      expect(titles()).toHaveLength(182);
+      expect(states()).toEqual(locked());
+      expect(titles()[0]!.getAttribute('aria-current')).toBe('true');
+
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<div id="toast"><span id="toast-msg"></span></div>',
+      );
+      titles()[0]!.click();
+      expect(safeSend).not.toHaveBeenCalled();
+      expect(document.getElementById('toast-msg')!.innerText).toBe(
+        t('toast.playback_control_required'),
+      );
+
+      setState('network.standardRoomCapabilities', ['effects.control', 'playback.control']);
+      setState('network.isOperator', true);
+      await nextAnimationFrame();
+      expect(states()).toEqual(ready);
+    });
+
+    it('is absent for the host', async () => {
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      updatePlaylistUI();
+      expect(states()).toEqual(ready);
+      expect(document.querySelector('.is-play-unavailable')).toBeNull();
+    });
+
+    it('follows a PRO room that changes only the playback permission', async () => {
+      setState('room.context', proContext(['queue.mutate', 'playback.control']));
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      updatePlaylistUI();
+      expect(states()).toEqual(ready);
+
+      setState('room.context', proContext(['queue.mutate'], 2));
+      expect(states()).toEqual(locked());
+      expect(document.querySelector('.is-play-unavailable')).not.toBeNull();
+
+      setState('room.context', proContext(['queue.mutate', 'playback.control'], 3));
+      expect(states()).toEqual(ready);
+      expect(document.querySelector('.is-play-unavailable')).toBeNull();
+    });
+
+    it('names the check while the account of a PRO room is being checked', async () => {
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      updatePlaylistUI();
+      setRoomContext(proContext([]), 'pending');
+      expect(states()).toEqual([`true:${t('player.playback_control_checking_tip')}`]);
+      setRoomContext(proContext([], 2));
+      expect(states()).toEqual(locked());
+    });
+
+    it('steps back while tracks are picked, because a press then picks the row', async () => {
+      setState('room.context', proContext(['queue.mutate']));
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      updatePlaylistUI();
+      expect(states()).toEqual(locked());
+
+      document.querySelector<HTMLButtonElement>('.btn-playlist-select')!.click();
+      expect(states()).toEqual(ready);
+
+      setState('room.context', proContext([], 2));
+      expect(states()).toEqual(locked());
+    });
+
+    it('keeps the titles readable in Windows forced colours', async () => {
+      const root = parseCss(await readFile('css/style.css', 'utf8'));
+      const selectors: string[] = [];
+      root.walkRules((rule) => {
+        const parent = rule.parent as AtRule | undefined;
+        if (parent?.params !== '(forced-colors: active)') return;
+        rule.walkDecls('color', (decl) => {
+          if (decl.value === 'GrayText') selectors.push(rule.selector);
+        });
+      });
+      document.body.innerHTML =
+        '<button class="track-name" aria-disabled="true"></button>' +
+        '<li class="sub-track-item" role="button" aria-disabled="true"></li>' +
+        '<button class="other" aria-disabled="true"></button>';
+      const greyed = [...document.body.children].filter((element) =>
+        selectors.some((selector) => element.matches(selector)),
+      );
+      expect(greyed.map((element) => element.className)).toEqual(['other']);
+    });
   });
 
   it('arms an immediate play-control wait after a PRO member requests a row', () => {
@@ -4373,6 +4709,137 @@ describe('playlist interaction gate (RO-27)', () => {
     expect(reorder).not.toHaveBeenCalled();
   });
 
+  describe('a move that an administrator asks the Standard host for', () => {
+    const REQUESTS = [1, 2].map((n) => `70000000-0000-4000-8000-00000000000${n}`);
+    const dropped = [FILE_B, FILE_C, FILE_A];
+    let conn: DataConnection;
+    let shown: string[][];
+
+    /** Drop the first row at the end, and note every order the list shows. */
+    async function dropFirstRowAtEnd(): Promise<void> {
+      joinStandardRoomAsOperator();
+      conn = { open: true, peer: 'host', send: vi.fn() } as unknown as DataConnection;
+      setState('network.hostConn', conn);
+      initStandardQueueMutationAuthority();
+      const list = await mount();
+      let sent = 0;
+      bus.on('playlist:reorder-track', (queueItemId, beforeQueueItemId, baseRevision) => {
+        sendStandardQueueMutationRequest({
+          type: MSG.REQUEST_PLAYLIST_REORDER,
+          requestId: REQUESTS[sent++]!,
+          baseRevision,
+          queueItemId,
+          beforeQueueItemId,
+        });
+      });
+      move(FILE_A, 20, 160);
+      shown = [];
+      const render = list.replaceChildren.bind(list);
+      vi.spyOn(list, 'replaceChildren').mockImplementation((...nodes) => {
+        render(...nodes);
+        queueMicrotask(() => shown.push(renderedQueueIds()));
+      });
+      vi.advanceTimersByTime(DROP_SETTLE_MS);
+      await Promise.resolve();
+      expect(renderedQueueIds()).toEqual(dropped);
+      expect(getState('playlist.items').map((item) => item.queueItemId)).not.toEqual(dropped);
+    }
+
+    function move(queueItemId: string, from: number, to: number): void {
+      const handle = document.querySelector<HTMLElement>(
+        `.track-item[data-queue-item-id="${queueItemId}"] .playlist-reorder-handle`,
+      )!;
+      pointer(handle, 'pointerdown', from);
+      pointer(handle, 'pointermove', to);
+      pointer(handle, 'pointerup', to);
+    }
+
+    const hostApplies = (order: string[], revision: number) => {
+      const byId = new Map(getState('playlist.items').map((item) => [item.queueItemId, item]));
+      setState(
+        'playlist.items',
+        order.map((queueItemId) => byId.get(queueItemId)!),
+      );
+      setState('playlist.revision', revision);
+    };
+
+    const answer = async (
+      requestId: string,
+      phase: 'accepted' | 'settled',
+      outcome: 'applied' | 'rejected' | null,
+    ) => {
+      await handleData(
+        {
+          type: MSG.OPERATOR_QUEUE_MUTATION_RESULT,
+          requestId,
+          phase,
+          outcome,
+          revision: 1,
+          code: outcome === 'rejected' ? 'invalid-target' : null,
+        },
+        conn,
+      );
+      vi.advanceTimersByTime(FRAME_MS * 4);
+    };
+
+    it('shows the dropped order until the host has it', async () => {
+      await dropFirstRowAtEnd();
+      await answer(REQUESTS[0]!, 'accepted', null);
+      hostApplies(dropped, 1);
+      await answer(REQUESTS[0]!, 'settled', 'applied');
+      expect(renderedQueueIds()).toEqual(dropped);
+      expect(shown.every((order) => order.join() === dropped.join())).toBe(true);
+    });
+
+    it('keeps a second move over the host order of the first one', async () => {
+      await dropFirstRowAtEnd();
+      layoutRows();
+      move(FILE_B, 20, 160);
+      vi.advanceTimersByTime(DROP_SETTLE_MS);
+      const both = [FILE_C, FILE_A, FILE_B];
+      expect(renderedQueueIds()).toEqual(both);
+      hostApplies(dropped, 1);
+      await answer(REQUESTS[0]!, 'settled', 'applied');
+      expect(renderedQueueIds()).toEqual(both);
+    });
+
+    it('puts a change of the host under the move', async () => {
+      await dropFirstRowAtEnd();
+      hostApplies([FILE_A, FILE_C, FILE_B], 1);
+      vi.advanceTimersByTime(FRAME_MS * 4);
+      expect(renderedQueueIds()).toEqual([FILE_C, FILE_B, FILE_A]);
+    });
+
+    it.each([
+      ['refuses it', () => answer(REQUESTS[0]!, 'settled', 'rejected')],
+      [
+        'does not answer in time',
+        () =>
+          void vi.advanceTimersByTime(
+            standardQueueMutationTimingForTests.acceptTimeoutMs + FRAME_MS * 4,
+          ),
+      ],
+      [
+        'is reached over a new connection',
+        () => {
+          setState('network.hostConn', { open: true, peer: 'host-2' } as DataConnection);
+          vi.advanceTimersByTime(FRAME_MS * 4);
+        },
+      ],
+      [
+        'takes the rights away',
+        () => {
+          setState('network.isOperator', false);
+          vi.advanceTimersByTime(FRAME_MS * 4);
+        },
+      ],
+    ])('returns to the order of the host when the host %s', async (_name, end) => {
+      await dropFirstRowAtEnd();
+      await end();
+      expect(renderedQueueIds()).toEqual([FILE_A, FILE_B, FILE_C]);
+    });
+  });
+
   it('cancels a handle drag outside edit mode on a switch to system audio', async () => {
     const list = await mount();
     const reorder = vi.fn();
@@ -4635,4 +5102,246 @@ describe('playlist interaction gate (RO-27)', () => {
       expect(renderedQueueIds()).toEqual(rendered);
     },
   );
+});
+
+describe('a playlist window whose file is still on its way', () => {
+  const openSlots = vi.fn();
+  const openTransfer = vi.fn();
+  let arrive: () => void;
+  let load: Mock<() => Promise<Record<string, unknown>>>;
+
+  beforeEach(async () => {
+    openSlots.mockReset();
+    openTransfer.mockReset();
+    const file = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    load = vi.fn(async () => {
+      await file;
+      return { openPlaylistSlotsDialog: openSlots, openPlaylistTransferDialog: openTransfer };
+    });
+    vi.doMock('../playlist-slots-dialog.ts', load);
+    document.body.insertAdjacentHTML(
+      'afterbegin',
+      '<header id="main-header"><div id="header-loading-text"><span class="header-loading-text-content"></span></div></header>' +
+        '<button id="btn-playlist-switch"></button><span id="playlist-switch-label"></span>' +
+        '<div id="youtube-url-overlay"><input id="youtube-url"></div><div id="chat-input" contenteditable="true" tabindex="0"></div>',
+    );
+    setState('playlist.items', sampleItems());
+    setState('playlist.slots', {
+      activeSlot: 0,
+      slots: [0, 1, 2].map(() => ({ count: 0, bytes: null })),
+    });
+    initPlaylistView();
+    await vi.waitFor(() =>
+      expect(document.querySelector('.playlist-selection-bar')).not.toBeNull(),
+    );
+  });
+
+  afterEach(() => {
+    arrive();
+    vi.doUnmock('../playlist-slots-dialog.ts');
+  });
+
+  function pressSwitcher(): void {
+    document.querySelector<HTMLButtonElement>('#btn-playlist-switch')!.click();
+  }
+
+  function pressMove(): void {
+    document.querySelector<HTMLButtonElement>('.playlist-selection-move')!.click();
+  }
+
+  function headerNotice(): string | null {
+    const header = document.getElementById('main-header')!;
+    return header.classList.contains('loading') ? header.textContent!.trim() : null;
+  }
+
+  async function settleArrival(): Promise<void> {
+    arrive();
+    await vi.dynamicImportSettled();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+
+  it('fetches the file before the first press', async () => {
+    await vi.waitFor(() => expect(load).toHaveBeenCalled());
+    await settleArrival();
+    expect(openSlots).not.toHaveBeenCalled();
+  });
+
+  it('says in the header that the window is coming, then opens it', async () => {
+    pressSwitcher();
+    expect(headerNotice()).toBeNull();
+    await vi.waitFor(() => expect(headerNotice()).toBe(t('common.wait')));
+    await settleArrival();
+    expect(openSlots).toHaveBeenCalledOnce();
+    expect(headerNotice()).toBeNull();
+  });
+
+  it.each<[string, () => void]>([
+    ['another tab', () => bus.emit('ui:tab-changed', 'settings')],
+    [
+      'another window that was closed again',
+      () => {
+        const overlay = document.getElementById('youtube-url-overlay')!;
+        overlay.classList.add('active');
+        syncOverlayState();
+        overlay.classList.remove('active');
+        syncOverlayState();
+      },
+    ],
+    ['a text field', () => document.getElementById('chat-input')!.focus()],
+    ['a selection', () => clickSelect(FILE_A)],
+    ['the start screen', () => setState('playlist.slots', null)],
+  ])('keeps the switcher closed after %s', async (_name, goElsewhere) => {
+    pressSwitcher();
+    goElsewhere();
+    await settleArrival();
+    expect(openSlots).not.toHaveBeenCalled();
+    expect(headerNotice()).toBeNull();
+  });
+
+  it('opens the switcher when the playlist tab is pressed again meanwhile', async () => {
+    pressSwitcher();
+    bus.emit('ui:tab-changed', 'playlist');
+    await settleArrival();
+    expect(openSlots).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the move window closed after the selection was cancelled', async () => {
+    clickSelect(FILE_A);
+    pressMove();
+    document.querySelector<HTMLButtonElement>('[data-selection-action="cancel"]')!.click();
+    clickSelect(YT_B);
+    await settleArrival();
+    expect(openTransfer).not.toHaveBeenCalled();
+  });
+
+  it('moves the tracks that are selected when the window opens', async () => {
+    clickSelect(YT_B);
+    pressMove();
+    clickSelect(FILE_A);
+    await settleArrival();
+    expect(openTransfer).toHaveBeenCalledOnce();
+    expect(openTransfer.mock.calls[0]![0]).toEqual([FILE_A, YT_B]);
+  });
+});
+
+// Last in the file: a file that was mocked once is evaluated again at each later
+// import, which tests with a faked timer cannot wait for.
+describe('after the edit controllers could not be loaded', () => {
+  const files = { removal: '../playlist-removal.ts', reorder: '../playlist-reorder.ts' };
+  let failures: unknown[][];
+
+  /** Fails the first `count` loads of one controller file, then gives the real one. */
+  function failLoads(file: keyof typeof files, count: number) {
+    const load = vi.fn(() => {
+      if (load.mock.calls.length <= count)
+        throw new TypeError('Failed to fetch dynamically imported module');
+      return vi.importActual(files[file]);
+    });
+    vi.doMock(files[file], load);
+    return load;
+  }
+
+  async function mountWithFailedLoad(): Promise<HTMLElement> {
+    setState('playlist.items', sampleItems());
+    initPlaylistView();
+    await vi.dynamicImportSettled();
+    failures = [];
+    bus.on('app:lazy-feature-load-failed', (...failure) => failures.push(failure));
+    return document.getElementById('playlist-ui')!;
+  }
+
+  function handle(): HTMLButtonElement {
+    return document.querySelector<HTMLButtonElement>('.playlist-reorder-handle')!;
+  }
+
+  function pressed(): boolean {
+    return !!document.querySelector('.btn-playlist-select[aria-pressed="true"]');
+  }
+
+  afterEach(() => {
+    for (const file of Object.values(files)) vi.doUnmock(file);
+  });
+
+  it('loads the selection again for a minus and selects the track', async () => {
+    const load = failLoads('removal', 1);
+    await mountWithFailedLoad();
+    expect(load).toHaveBeenCalledTimes(1);
+    clickSelect(FILE_A);
+    await vi.waitFor(() => expect(pressed()).toBe(true));
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(failures).toHaveLength(0);
+    clickSelect(YT_B);
+    expect(selectionTitle()).toBe(t('playlist.selected_count', { count: 2 }));
+  });
+
+  it('asks for a refresh when the selection still cannot be loaded, once for each minus', async () => {
+    const load = failLoads('removal', Infinity);
+    await mountWithFailedLoad();
+    for (const press of [1, 2]) {
+      clickSelect(FILE_A);
+      await vi.waitFor(() => expect(failures).toHaveLength(press));
+      expect(failures[press - 1]![0]).toBe('playlist-edit');
+      expect(load).toHaveBeenCalledTimes(1 + press);
+    }
+  });
+
+  it('tries once more for a minus tapped while the first load is failing', async () => {
+    const load = failLoads('removal', 1);
+    setState('playlist.items', sampleItems());
+    initPlaylistView();
+    clickSelect(FILE_A);
+    await vi.waitFor(() => expect(pressed()).toBe(true));
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('forgets a minus whose playlist was left before the load ended', async () => {
+    failLoads('removal', 1);
+    await mountWithFailedLoad();
+    clickSelect(FILE_A);
+    bus.emit('ui:tab-changed', 'settings');
+    await vi.dynamicImportSettled();
+    await nextAnimationFrame();
+    expect(pressed()).toBe(false);
+    expect(failures).toHaveLength(0);
+  });
+
+  it('brings both controllers back at any press on the list, without a word', async () => {
+    const removal = failLoads('removal', 1);
+    const reorder = failLoads('reorder', 1);
+    const list = await mountWithFailedLoad();
+    list.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    list.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await vi.dynamicImportSettled();
+    list.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await vi.dynamicImportSettled();
+    expect(removal).toHaveBeenCalledTimes(2);
+    expect(reorder).toHaveBeenCalledTimes(2);
+    expect(document.querySelectorAll('.playlist-selection-bar')).toHaveLength(1);
+    expect(failures).toHaveLength(0);
+
+    handle().dispatchEvent(
+      new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }),
+    );
+    expect(list.classList).toContain('is-keyboard-reordering');
+  });
+
+  it.each([
+    ['a click', () => handle().click()],
+    [
+      'a key',
+      () =>
+        handle().dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+        ),
+    ],
+  ])('asks for a refresh after %s on a handle that still cannot move', async (_name, press) => {
+    const load = failLoads('reorder', Infinity);
+    await mountWithFailedLoad();
+    press();
+    await vi.waitFor(() => expect(failures).toHaveLength(1));
+    expect(failures[0]![0]).toBe('playlist-edit');
+    expect(load).toHaveBeenCalledTimes(2);
+  });
 });

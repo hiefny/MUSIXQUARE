@@ -29,8 +29,9 @@ solve the missing server responsibility and would weaken the permission boundary
   publishing and retain a retryable alarm.
 - Repeat-one, repeat-all, shuffle and exact YouTube playlist occurrences use the
   same queue traversal as authorized controls. Duplicate video IDs retain their
-  distinct subindices. A legacy playlist without a traversal manifest settles
-  as paused rather than issuing an endless end-alarm loop.
+  distinct subindices. A playlist row without a traversal manifest counts as
+  its one known video: its end goes on to the next row, or ends the playback
+  when nothing follows.
 - A playback-authorized browser may attach its decoded **file** length to the
   exact transition READY. The server independently checks permission, pending
   target and source identity. YouTube iframe `getDuration()` and ordinary member

@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { resetState, getState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { CHUNK_SIZE, MSG, TRANSFER_STATE } from '../../core/constants.ts';
@@ -947,6 +947,129 @@ describe('host active-file lane arbitration', () => {
       healthySent.filter((msg) => msg.type === MSG.FILE_CHUNK && msg.chunkIndex === 1),
     ).toHaveLength(1);
     expect(healthySent.filter((msg) => msg.type === MSG.FILE_END)).toHaveLength(1);
+  });
+});
+
+describe('a current file that this host cannot read any more', () => {
+  function installPeer(): DataConnection {
+    const conn = {
+      open: true,
+      peer: 'waiting',
+      send: vi.fn(),
+      peerConnection: { connectionState: 'connected' },
+      dataChannel: { readyState: 'open', bufferedAmount: 0 },
+    } as unknown as DataConnection;
+    setState('network.connectedPeers', [connectedPeer('waiting', conn)]);
+    setState('network.activeHostConnByPeerId', new Map([['waiting', conn]]));
+    return conn;
+  }
+
+  /** Every read stays open until the returned function lets it fail. */
+  function lostFile(): { file: File; fail: () => void } {
+    const file = new File(['bytes'], 'a.mp3', { type: 'audio/mpeg' });
+    const pending: Array<(reason: unknown) => void> = [];
+    vi.spyOn(file, 'slice').mockImplementation(
+      () =>
+        ({
+          arrayBuffer: () => new Promise((_resolve, reject) => pending.push(reject)),
+        }) as unknown as Blob,
+    );
+    return {
+      file,
+      fail: () => {
+        for (const reject of pending.splice(0)) reject(new DOMException('', 'NotReadableError'));
+      },
+    };
+  }
+
+  let toast: ReturnType<typeof vi.spyOn>;
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    toast = vi.spyOn(await import('../../ui/toast.ts'), 'showToast').mockReturnValue(0);
+  });
+  afterEach(async () => {
+    const { cancelOutgoingFileTransfers } = await import('../transfer.ts');
+    cancelOutgoingFileTransfers();
+    clearAllManagedTimers();
+    toast.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('is told to the host once, however many sends fail', async () => {
+    const { broadcastFile, unicastFile } = await import('../transfer.ts');
+    const { t } = await import('../../i18n/index.ts');
+    const conn = installPeer();
+    const { file, fail } = lostFile();
+    publishHostFile(file, Q0, 1);
+
+    const broadcast = broadcastFile(file, Q0, 1);
+    const rejected = expect(broadcast).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(toast).not.toHaveBeenCalled();
+    fail();
+    await rejected;
+    expect(toast).toHaveBeenCalledExactlyOnceWith(t('transfer.source_unreadable'));
+
+    for (let retry = 0; retry < 3; retry += 1) {
+      const sending = unicastFile(conn, file, 0, 1, { queueItemId: Q0 });
+      await vi.advanceTimersByTimeAsync(200);
+      fail();
+      await sending;
+    }
+    expect(toast).toHaveBeenCalledOnce();
+  });
+
+  it('is told when only a late guest asks for it', async () => {
+    const { unicastFile } = await import('../transfer.ts');
+    const { t } = await import('../../i18n/index.ts');
+    const conn = installPeer();
+    const { file, fail } = lostFile();
+    publishHostFile(file, Q0, 1);
+    const sending = unicastFile(conn, file, 0, 1, { queueItemId: Q0, purpose: 'bootstrap' });
+    await vi.advanceTimersByTimeAsync(200);
+    fail();
+    await sending;
+    expect(toast).toHaveBeenCalledExactlyOnceWith(t('transfer.source_unreadable'));
+  });
+
+  it.each([
+    ['another track was selected', () => publishHostFile(new File(['b'], 'b.mp3'), Q1, 2)],
+    [
+      'the send was cancelled',
+      async () => (await import('../transfer.ts')).cancelOutgoingFileTransfers(),
+    ],
+  ])('is not told after %s', async (_name, supersede) => {
+    const { broadcastFile, unicastFile } = await import('../transfer.ts');
+    const conn = installPeer();
+    const { file, fail } = lostFile();
+    publishHostFile(file, Q0, 1);
+    const broadcast = broadcastFile(file, Q0, 1).catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(200);
+    await supersede();
+    fail();
+    await broadcast;
+
+    publishHostFile(file, Q0, 3);
+    const sending = unicastFile(conn, file, 0, 3, { queueItemId: Q0 });
+    await vi.advanceTimersByTimeAsync(200);
+    await supersede();
+    fail();
+    await sending;
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('is not told for a failed send to a guest that has left', async () => {
+    const { unicastFile } = await import('../transfer.ts');
+    const conn = installPeer();
+    vi.mocked(conn.send).mockImplementation(() => {
+      throw new Error('closed');
+    });
+    const file = new File(['bytes'], 'a.mp3', { type: 'audio/mpeg' });
+    publishHostFile(file, Q0, 1);
+    const sending = unicastFile(conn, file, 0, 1, { queueItemId: Q0 });
+    await vi.advanceTimersByTimeAsync(200);
+    await sending;
+    expect(toast).not.toHaveBeenCalled();
   });
 });
 

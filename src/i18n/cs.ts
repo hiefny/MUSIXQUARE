@@ -152,6 +152,7 @@ const cs: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Vyžadováno oprávnění k ovládání přehrávání',
   'player.media_management_required_tip': 'Vyžadováno oprávnění ke správě médií',
   'player.not_ready_tip': 'Ještě není připraveno',
+  'player.track_unplayable_tip': 'Tuto skladbu nelze přehrát',
   'player.volume_locked_tip': 'Pro změnu jen na tomto zařízení vypněte synchronizaci nastavení',
   'player.playback_control_checking_tip': 'Ověřování oprávnění k ovládání přehrávání',
   'player.media_management_checking_tip': 'Ověřování oprávnění ke správě médií',
@@ -356,6 +357,7 @@ const cs: Record<I18nKey, string> = {
   'connect.room_password_invalid': 'Zadejte 8 číslic',
   'connect.room_password_disabled': 'Účastníci už heslo místnosti nepotřebují',
   'connect.room_password_apply_pending': 'Nové heslo začne platit, jakmile se obnoví připojení',
+  'connect.change_not_saved': 'Nastavení místnosti se změnilo, proto se nic neuložilo',
   'connect.pin_enabled_removed_message':
     'Hostitel nastavil heslo místnosti. Zadejte ho a připojte se znovu.',
   'connect.pin_changed_removed_message':
@@ -416,6 +418,7 @@ const cs: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Pusťte se do toho a začněte přehrávat společně.',
   'demo.track_list_label': 'Seznam ukázkových skladeb',
   'demo.host_only_exit': 'Toto může stisknout pouze hostitel',
+  'demo.host_only_tip': 'Pouze pro hostitele',
   'demo.host_ended': 'Hostitel ukončil prohlídku',
   'demo.external_playback_stopped':
     'Prohlídka zastavila aktuální přehrávání z YouTube nebo systémového zvuku',
@@ -510,8 +513,7 @@ const cs: Record<I18nKey, string> = {
   'chat.bot_added_and_playing': 'BOT přidal skladby: {{count}}. Přehrávání bylo spuštěno',
   'chat.bot_rate_limited':
     'Byl dosažen limit požadavků BOT. Počkejte {{duration}} a zkuste to znovu',
-  'chat.decode_skip_system_message':
-    'Skladba se přeskakuje: některá zařízení tento formát nepodporují.',
+  'chat.decode_skip_system_message': 'Tuto skladbu nelze přehrát, přechází se na další skladbu.',
   'chat.large_track_playback_system_message':
     'Tato skladba je velmi velká, takže při jejím používání může docházet ke zpoždění.',
   'chat.large_local_track_system_message':
@@ -522,9 +524,9 @@ const cs: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'Sdílení systémového zvuku skončilo. Znovu zvyšte hlasitost počítače, který sdílel, aby mohl opět fungovat jako reproduktor.',
   'chat.remote_upload_limited_system_message':
-    'Byl dosažen limit nahrávání souborů\nVzdálení účastníci by to měli zkusit později',
+    'Byl dosažen limit nahrávání souborů\nVzdálení účastníci skladbu uslyší, až hostitel počká nejvýše hodinu a zkusí to znovu',
   'chat.remote_storage_quota_system_message':
-    'Byl dosažen limit vzdáleného sdílení.\nSdílení místních souborů je stále dostupné.',
+    'Byl dosažen limit vzdáleného sdílení.\nVzdálení účastníci skladbu uslyší, až hostitel počká nejvýše hodinu a zkusí to znovu.',
   'chat.remote_upload_failed_system_message':
     'Nahrání vzdáleného souboru se nezdařilo\nVzdálení účastníci ho uslyší, až ho hostitel znovu pustí',
   'chat.remote_file_too_large_system_message':
@@ -545,6 +547,9 @@ const cs: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Soukr. pro {{name}}',
   'chat.cmd_target_not_found': 'Účastník nebyl nalezen: {{target}}',
   'chat.cmd_no_permission': 'Nemáte oprávnění',
+  'chat.not_applied':
+    'To, co jste právě odeslali, se do místnosti nedostalo\nZkuste to za chvíli znovu',
+  'chat.whisper_not_delivered': 'Druhý účastník je odpojen, soukromá zpráva proto nebyla doručena',
   'chat.cmd_self_refused': 'Tento příkaz nelze použít na sebe',
   'chat.cmd_kick_protected': 'Hostitele a správce nelze odebrat',
   'chat.cmd_kick_protected_pro': 'Vlastníka místnosti a správce nelze odebrat',
@@ -595,8 +600,8 @@ const cs: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'Odebrat účastníka',
   'chat.cmd_d_op': 'Udělit oprávnění správce',
   'chat.cmd_d_deop': 'Odebrat oprávnění správce',
-  'chat.cmd_d_mute': 'Omezit chat zařízení',
-  'chat.cmd_d_unmute': 'Obnovit chat zařízení',
+  'chat.cmd_d_mute': 'Omezit chat účastníka',
+  'chat.cmd_d_unmute': 'Obnovit chat účastníka',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Ladicí informace systému',
   'chat.debug_copied':
@@ -656,6 +661,7 @@ const cs: Record<I18nKey, string> = {
     'V této místnosti už je připojen maximální počet 100 zařízení včetně hostitele.',
   'network.op_granted': 'Oprávnění správce bylo uděleno',
   'network.op_revoked': 'Oprávnění správce bylo odebráno',
+  'network.op_ended_by_login': 'Po přihlášení už {{name}} nemá oprávnění správce',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Spořič obrazovky není během přehrávání YouTube dostupný',
@@ -667,7 +673,7 @@ const cs: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} už není v místnosti',
   'toast.administrator_already_revoked': 'Oprávnění správce už bylo odebráno',
   'toast.remote_decode_device_wait':
-    'Jednomu zařízení se nepodařilo tuto skladbu dekódovat\nNa ostatních zařízeních přehrávání pokračuje',
+    'Jednomu zařízení se nepodařilo tuto skladbu přehrát\nNa ostatních zařízeních přehrávání pokračuje',
   'toast.added_tracks': 'Přidáno skladeb: {{count}}',
   'toast.deleted_tracks': 'Smazáno skladeb: {{count}}',
   'toast.copied_tracks': 'Zkopírováno skladeb: {{count}}',
@@ -728,20 +734,25 @@ const cs: Record<I18nKey, string> = {
   'toast.cant_select_file': 'Soubor nelze vybrat',
   'toast.unsupported_files_excluded': 'Přeskočeno nepodporovaných souborů: {{count}}',
   'toast.no_supported_audio_files': 'Žádné podporované zvukové soubory k přidání',
+  'toast.folders_not_added': 'Složky nelze přidat\nVyberte soubory uvnitř složky',
   'dialog.large_room_file.title': 'Sdílení souborů ve velké místnosti',
   'dialog.large_room_file.message':
-    'Ve stejné síti je více než 8 zařízení účastníků, a proto se soubory posílají přes internetový server. Může to trvat déle a soubory větší než 200 MB nelze poslat.\n\nPokračovat?',
+    'Ve stejné síti je více než 8 zařízení účastníků, a proto se soubory posílají přes internetový server. Může to trvat déle.\n\nPokračovat?',
   'dialog.continue': 'Pokračovat',
-  'toast.sync_reset': 'Posun synchronizace byl vynulován',
+  'toast.sync_reset': 'Ruční synchronizace byla vrácena na 0',
   'toast.stop_sent': 'Požadavek na zastavení byl odeslán',
   'toast.hprecision_sync': 'Připravuje se zvuk…',
   'toast.file_ready': 'Soubor je připraven!\nStiskněte Přehrát',
   'toast.file_ready_too_large_for_some':
     'Soubor je připraven!\nNěkteří účastníci ho nemohou přijmout, protože má více než 200 MB',
+  'toast.many_local_participants':
+    'Ve stejné síti je více než 8 zařízení účastníků\nOd dalšího souboru k nim mohou soubory docházet později',
   'toast.sync_not_in_system_audio': 'Synchronizace není při sdílení systémového zvuku dostupná',
   'toast.sync_not_ready': 'Ještě není připraveno\nZkuste to za chvíli',
   'toast.sync_no_media':
     'Nejsou k dispozici média k synchronizaci\nNejprve vyberte obsah k přehrání',
+  'toast.track_unplayable_here':
+    'Toto zařízení nemůže přehrát aktuální skladbu\nChcete-li to zkusit znovu, připojte se k místnosti znovu',
   'toast.host_ad': 'Hostitel pravděpodobně sleduje reklamu',
   'toast.yt_sync_start': 'Synchronizace...',
   'toast.yt_rendezvous_start': 'Synchronizace s hostitelem...',
@@ -756,7 +767,7 @@ const cs: Record<I18nKey, string> = {
   'toast.playlist_ended': 'Poslední položka médií skončila',
   'toast.connection_closing': 'Připojení bylo ztraceno, nastavení se nesynchronizovalo',
   'toast.host_changed_setting': 'Hlasitost nebo zvukové efekty místnosti se změnily',
-  'toast.session_mismatch': 'Relace se neshodují\nPřenos souboru se zopakuje',
+  'toast.session_mismatch': 'Přenos souboru se zopakuje',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Načítá se ukázková skladba ze serveru...',
@@ -766,8 +777,6 @@ const cs: Record<I18nKey, string> = {
   'transfer.file_requesting': 'Odesílá se žádost o soubor...',
   'transfer.file_sending': 'Odesílá se soubor…',
   'transfer.file_wait': 'Čeká se na soubor...\nVydržte prosím',
-  'transfer.preload_done': 'Používá se předem načtený soubor!',
-  'transfer.preload_waiting': 'Čeká se na dokončení předběžného načítání...',
   // Remote file sharing (R2-backed transfer)
   'share.remote.uploading': 'Nahrává se soubor...',
   'share.remote.upload_ready': 'Vzdálené sdílení je připraveno',
@@ -775,34 +784,39 @@ const cs: Record<I18nKey, string> = {
   'share.remote.downloading': 'Stahuje se vzdálený soubor...',
   'share.remote.upload_failed': 'Vzdálené sdílení souboru se nezdařilo: {{msg}}',
   'share.remote.retry_message': 'Vzdálení účastníci tuto skladbu neslyší. Zkusit to znovu?',
-  'share.remote.download_failed': 'Stažení vzdáleného souboru se nezdařilo: {{msg}}',
   'share.remote.timeout': 'Vypršel časový limit vzdáleného sdílení souboru',
   'share.remote.too_large': 'Soubor je příliš velký (max. 200 MB)',
   'share.remote.network_error': 'Chyba sítě při vzdáleném sdílení',
+  'share.remote.download_network_error':
+    'Chyba sítě při stahování souboru\nChcete-li to zkusit znovu, připojte se k místnosti znovu',
   'share.remote.rate_limited': 'Příliš mnoho nahrávání pro vzdálené sdílení\nZkuste to za chvíli',
-  'share.remote.quota_reached': 'Byl dosažen limit úložiště vzdáleného sdílení',
-  'share.remote.auth_failed':
-    'Autorizace vzdáleného sdílení se nezdařila\nZkontrolujte nastavení Worker',
-  'share.remote.expired': 'Odkaz na vzdálený soubor vypršel\nSdílejte soubor znovu',
+  'share.remote.upload_limited':
+    'Byl dosažen limit nahrávání souborů\nPočkejte nejvýše hodinu a zkuste to znovu',
+  'share.remote.quota_reached':
+    'Byl dosažen limit úložiště vzdáleného sdílení\nPočkejte nejvýše hodinu a zkuste to znovu',
+  'share.remote.expired':
+    'Odkaz na vzdálený soubor vypršel\nChcete-li to zkusit znovu, připojte se k místnosti znovu',
   'share.remote.unavailable': 'Vzdálené sdílení se nezdařilo\nZkuste to za chvíli',
-  'transfer.preload_fail': 'Předem načtený soubor nelze přehrát, načítá se znovu',
+  'transfer.preload_fail': 'Skladbu se nepodařilo načíst\nPřenos souboru se zopakuje',
   'transfer.download_finishing': 'Dokončuje se stahování...',
   'transfer.preparing_next': 'Připravuje se další skladba...',
-  'transfer.preparation_delayed':
-    'Příprava se zpozdila...\nHostiteli byl odeslán požadavek na obnovení',
+  'transfer.preparation_delayed': 'Příprava se zpozdila...\nSoubor se od hostitele vyžádá znovu',
   'transfer.receiving': 'Příjem...',
-  'transfer.check_conn_type': 'Kontroluje se typ připojení...',
+  'transfer.check_conn_type': 'Kontroluje se připojení...',
   'transfer.preload_pending': 'Čeká se na předběžné načtení: {{name}}',
-  'transfer.waiting_recovery': 'Čeká se na obnovení: {{name}}',
   'transfer.preparing_name': 'Připravuje se: {{name}}',
-  'transfer.recovery_failed': 'Obnovení souboru se nezdařilo\nZkuste to znovu',
+  'transfer.recovery_failed':
+    'Stažení souboru se nezdařilo\nChcete-li to zkusit znovu, připojte se k místnosti znovu',
+  'transfer.source_unreadable': 'Soubor pro účastníky nelze přečíst\nPřidejte skladbu znovu',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'Je vyžadováno HTTPS: funguje pouze přes zabezpečené připojení',
   'error.browser_update': 'Aktualizujte prohlížeč na novější verzi.',
   'error.load_failed': 'Načtení se nezdařilo: {{msg}}',
-  'error.audio_decode_fail': 'Dekódování zvuku se nezdařilo!',
-  'error.audio_memory': 'Načítá se zvuk do paměti...',
+  'error.track_unplayable': 'Tuto skladbu nelze přehrát',
+  'error.long_file_format':
+    'Toto zařízení nemůže přehrávat dlouhé soubory v tomto formátu\nSoubory MP3, FLAC, WAV a AAC přehrát lze',
+  'error.audio_decode_fail': 'Skladbu se nepodařilo přehrát',
   'error.all_tracks_failed': 'Seznam skladeb neobsahuje žádné přehratelné skladby',
   'error.audio_engine_prepare': 'Zvukový modul se nepodařilo připravit',
   'error.session_create_fail': 'Místnost se nepodařilo vytvořit',
@@ -838,6 +852,7 @@ const cs: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Přidat místní soubory',
   'dialog.file_drop.message': 'Přidat soubory: {{count}}?',
   'dialog.file_drop.unsupported_notice': 'Nepodporované soubory nebudou přidány. Počet: {{count}}.',
+  'dialog.file_drop.folder_notice': 'Složky nebudou přidány.',
   'dialog.return_home_title': 'Opustit místnost',
   'dialog.return_home_msg': 'Vrátit se na úvodní obrazovku?',
   'dialog.return_home_detail': 'Budete odpojeni od aktuální místnosti.',
@@ -881,6 +896,11 @@ const cs: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'Je potřeba načíst stránku znovu',
   'dialog.feature_refresh_msg':
     'MUSIXQUARE byl aktualizován.\nChcete-li ho dál normálně používat, načtěte stránku znovu.',
+  'dialog.feature_refresh_offline_msg':
+    'Došlo k problému se sítí.\nZkontrolujte připojení k internetu.',
+  'dialog.feature_refresh_room_host_note': 'Po novém načtení je potřeba místnost znovu otevřít.',
+  'dialog.feature_refresh_room_guest_note':
+    'Po novém načtení je potřeba se k místnosti znovu připojit.',
   'dialog.reconnect_ask': 'Chcete se znovu připojit?',
   'dialog.host_lost_msg': 'Hostitel opustil místnost, nebo vypadlo připojení k internetu.',
   'dialog.last_message_unconfirmed': 'Vaše poslední zpráva možná nebyla doručena',
@@ -926,27 +946,29 @@ const cs: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'Tento odkaz je svázán s účtem MUSIXQUARE, který už má přezdívku. Zvolte účet Google určený pro tento odkaz.',
   'pro.claim_choose_account_button': 'Jiný účet',
-  'pro.claim_account_conflict_title': 'Tento účet nemůže místnost použít',
-  'pro.claim_account_conflict_message':
-    'Tato místnost je propojena s jiným účtem. Pokud potřebujete účet změnit, požádejte správce o převod vlastnictví.',
   'pro.claim_account_capacity_title': 'Tento účet nemůže propojit další místnost',
   'pro.claim_account_capacity_message':
-    'Účet dosáhl limitu propojených místností PRO. Odeberte z účtu některou propojenou místnost a poté si vyžádejte nový odkaz.',
+    'K jednomu účtu lze propojit jen jednu místnost PRO. Otevřete tento odkaz znovu s jiným účtem, který nemá místnost PRO.',
+  'pro.claim_account_capacity_contact_message':
+    'K jednomu účtu lze propojit jen jednu místnost PRO. Pokud potřebujete pomoc, napište na contact@musixquare.com.',
   'pro.claim_failed_title': 'Požadavek se nepodařilo dokončit',
   'pro.claim_failed_message':
-    'Z bezpečnostních důvodů nebyl odkaz použit znovu. Požádejte správce místnosti o nový odkaz.',
+    'Z bezpečnostních důvodů nebyl odkaz použit znovu. Pokud potřebujete nový odkaz, napište na contact@musixquare.com.',
   'pro.new_link_message':
-    'Odkaz vypršel nebo už byl použit. V případě potřeby požádejte správce o nový odkaz.',
+    'Odkaz vypršel nebo už byl použit. Pokud potřebujete nový odkaz, napište na contact@musixquare.com.',
   'pro.not_ready_title': 'Tato místnost PRO zatím není připravena',
   'pro.not_ready_message': 'Nejprve ji musí aktivovat vlastník místnosti.',
   'pro.suspended_title': 'Tato místnost PRO není dostupná',
-  'pro.suspended_message': 'Požádejte o pomoc vlastníka místnosti.',
+  'pro.suspended_message':
+    'Požádejte o pomoc vlastníka místnosti. Pokud místnost vlastníte, napište na contact@musixquare.com.',
   'pro.loading': 'Načítá se místnost PRO...',
   'pro.reconnecting': 'Opětovné připojování...',
   'pro.connecting_server': 'Připojování k serveru...',
   'pro.pin_title': 'Zadejte heslo místnosti',
   'pro.pin_message': 'Zadejte osmimístné heslo této místnosti PRO.',
   'pro.pin_retry_message': 'Heslo není správné',
+  'pro.pin_owner_login': 'Přihlásit se jako vlastník místnosti',
+  'pro.pin_owner_login_other_account': 'S tímto účtem nelze vstoupit bez hesla',
   'pro.pin_change_title': 'Změnit heslo místnosti',
   'pro.pin_change_message': 'Nastavte nové osmimístné heslo.',
   'pro.pin_changed': 'Heslo místnosti bylo změněno',
@@ -958,19 +980,25 @@ const cs: Record<I18nKey, string> = {
     'Heslo budou muset zadat jen zařízení, která se připojí znovu nebo poprvé.',
   'pro.pin_members_reenter': 'Všichni se připojí znovu',
   'pro.pin_members_reenter_detail':
-    'Všichni se budou muset připojit znovu. Doporučujeme, pokud chcete najednou odebrat lidi, které neznáte.',
+    'Všichni se budou muset připojit znovu, včetně vašich dalších zařízení. Doporučujeme, pokud chcete najednou odebrat lidi, které neznáte.',
   'pro.pin_enabled_removed_title': 'Místnost má teď heslo',
   'pro.pin_enabled_removed_message':
     'Vlastník místnosti nastavil pro tuto místnost heslo. Zadejte ho a připojte se znovu.',
   'pro.pin_changed_removed_title': 'Heslo místnosti se změnilo',
   'pro.pin_changed_removed_message':
     'Vlastník místnosti změnil heslo místnosti. Zadejte nové heslo a připojte se znovu.',
+  'pro.pin_owner_removed_message':
+    'Na jiném vašem zařízení bylo nastaveno nové heslo místnosti, proto místnost opustilo i toto zařízení. Jako vlastník místnosti se můžete připojit znovu bez hesla.',
   'pro.removed_title': 'Odebrání z místnosti',
   'pro.removed_message': 'Vlastník místnosti nebo správce vás odebral z této místnosti.',
   'pro.device_removed_message':
     'Jiné zařízení přihlášené k vašemu účtu odpojilo toto zařízení od místnosti.',
   'pro.owner_only': 'Tuto akci může provést pouze vlastník místnosti',
+  'pro.transfer_done_title': 'Nyní jste vlastníkem této místnosti',
+  'pro.transfer_done_message':
+    'Heslo místnosti je vypnuté, takže se může připojit každý, kdo zná zvací kód. V případě potřeby nastavte heslo místnosti na kartě Připojení.',
   'pro.connect_failed': 'K místnosti PRO se nepodařilo připojit',
+  'pro.maintenance_notice': 'Právě probíhá údržba služby',
   'pro.track_load_failed': 'Skladbu se nepodařilo načíst',
   'pro.room_full': 'Tato místnost PRO je plná',
   'pro.room_full_detail':
@@ -978,26 +1006,28 @@ const cs: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Příliš mnoho pokusů o připojení\nZkuste to znovu za {{count}} min',
   'pro.join_rate_limited_later': 'Příliš mnoho pokusů o připojení\nZkuste to znovu za chvíli',
   'pro.active_tab_title': 'Předchozí připojení stále existuje',
-  'pro.active_tab_message': 'Pokračováním zde ukončíte předchozí připojení.',
+  'pro.active_tab_message':
+    'Pokračováním zde ukončíte předchozí připojení. Skončí tím i tamní nahrávání a sdílení systémového zvuku.',
   'pro.active_tab_replaced': 'Tato místnost PRO už je otevřená na jiné kartě',
   'pro.use_this_tab': 'Pokračovat zde',
   'pro.upload.retry_unavailable': 'Nahrávání již nelze dokončit. Spusťte nové nahrávání.',
   'pro.upload.failed_retryable': 'Nahrávání se nepodařilo dokončit. Zkuste to znovu.',
+  'pro.upload.maintenance': 'Právě probíhá údržba služby. Zkuste to znovu za chvíli.',
   'pro.upload.empty_file': 'Prázdný soubor nelze nahrát.',
   'pro.upload.file_too_large': 'Limit 200 MB na soubor je překročen.',
   'pro.upload.quota_exceeded':
-    'V této místnosti PRO není dost místa. Odstraňte několik skladeb a nahrávání zopakujte.',
+    'V této místnosti PRO není dost místa. Odstraňte několik skladeb a zkuste to znovu.',
   'pro.upload.playlist_full':
-    'Seznam skladeb je plný. Odstraňte několik skladeb a nahrávání zopakujte.',
-  'pro.upload.room_capacity': 'Tato místnost PRO už nepojme další skladby.',
+    'Seznam skladeb je plný. Odstraňte několik skladeb a zkuste to znovu.',
+  'pro.upload.room_capacity':
+    'Tato místnost PRO už nepojme další skladby. Odstraňte několik skladeb a zkuste to znovu.',
   'pro.upload.room_state_limit':
-    'Tato místnost PRO teď nemůže přijmout další změny. Za chvíli spusťte nové nahrávání.',
+    'Tato místnost PRO teď nemůže přijmout další změny. Zkuste to znovu za chvíli.',
   'pro.upload.pending_limit':
     'V této místnosti PRO je příliš mnoho nedokončených nahrávání. Zkuste to znovu za chvíli.',
   'pro.upload.playlist_switched':
     'Než se nahrávání dokončilo, aktivoval se jiný seznam skladeb. Spusťte nové nahrávání.',
   'pro.upload.permission_required': 'Je vyžadováno oprávnění ke správě médií.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Dokončuje se nahrávání {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Nahrávání skladeb {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Některé skladby se nepodařilo nahrát',
@@ -1054,6 +1084,7 @@ const cs: Record<I18nKey, string> = {
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Systémový zvuk',
   'system_audio.button_preparing': 'Připravuje se sdílení...',
+  'system_audio.host_tab_only_tip': 'Pouze z karty, která místnost otevřela',
   'system_audio.sharing': 'Sdílení systémového zvuku',
   'system_audio.receiving': 'Příjem systémového zvuku',
   'system_audio.owner_active': '{{name}} sdílí systémový zvuk',
@@ -1075,6 +1106,7 @@ const cs: Record<I18nKey, string> = {
     'Systémový zvuk může mít mírné zpoždění\nCo nejvíce snižte hlasitost tohoto počítače',
   'system_audio.stopped':
     'Sdílení systémového zvuku skončilo\nObnovuje se přehrávání seznamu skladeb',
+  'system_audio.ended': 'Sdílení systémového zvuku skončilo',
   'system_audio.host_channel_locked': 'Během sdílení systémového zvuku nelze měnit role',
   'system_audio.effects_guest_only':
     'Systémový zvuk je aktivní\nZvukové efekty se projeví pouze na zařízeních účastníků',
@@ -1086,6 +1118,8 @@ const cs: Record<I18nKey, string> = {
     'Dostupné pouze na počítačích s prohlížečem založeným na platformě Chromium',
   'system_audio.receive_failed':
     'Systémový zvuk se nepodařilo přijmout\nPožádejte hostitele, aby sdílení spustil znovu',
+  'system_audio.listener_unreached':
+    'Některá zařízení nepřijímají systémový zvuk\nUkončete sdílení a spusťte ho znovu',
   'system_audio.remote_receive_limit':
     'Příjem systémového zvuku skončil po 2 hodinách\nChcete-li pokračovat v poslechu, připojte se k místnosti znovu',
   'system_audio.device_limit':
@@ -1094,6 +1128,11 @@ const cs: Record<I18nKey, string> = {
     'Sdílení systémového zvuku bylo zastaveno\nJe připojeno více než {{count}} zařízení',
   'system_audio.duration_limit_stopped':
     'Sdílení systémového zvuku bylo automaticky ukončeno\npo 2 hodinách',
+  'system_audio.duration_limit_soon': 'Sdílení systémového zvuku se automaticky ukončí\nza 5 minut',
+  'system_audio.connection_lost_stopped':
+    'Připojení se přerušilo a sdílení systémového zvuku skončilo\nChcete-li pokračovat, spusťte sdílení znovu',
+  'system_audio.owner_only_stopped':
+    'Sdílení systémového zvuku skončilo\nSdílet ho může pouze vlastník místnosti',
 
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Informace o službě',

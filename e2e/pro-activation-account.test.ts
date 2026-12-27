@@ -38,7 +38,7 @@ async function json(route: Route, body: unknown, status = 200): Promise<void> {
 async function openClaim(
   page: Page,
   locale: keyof typeof COPY,
-  options: { anonymous?: boolean; incomplete?: boolean } = {},
+  options: { anonymous?: boolean; incomplete?: boolean; afterOpeningTheRoom?: boolean } = {},
 ) {
   let nickname: string | null = options.anonymous ? null : options.incomplete ? '' : 'Minsu';
   let profileComplete = options.incomplete !== true;
@@ -93,6 +93,11 @@ async function openClaim(
       });
       return;
     }
+    if (url.pathname === '/api/auth/logout') {
+      nickname = null;
+      await json(route, { ok: true });
+      return;
+    }
     if (url.pathname.endsWith(`/v1/rooms/${ROOM_CODE}/bootstrap`)) {
       await json(route, {
         roomCode: ROOM_CODE,
@@ -121,7 +126,20 @@ async function openClaim(
     }
     await route.continue();
   });
-  await page.goto(`/${ROOM_CODE}#pro-claim=${CLAIM}`);
+  if (options.afterOpeningTheRoom) {
+    await page.goto(`/${ROOM_CODE}`);
+    await page.locator('#btn-setup-confirm:not([disabled])').click();
+    await expect(page.locator('#dialog-overlay.show')).toBeVisible();
+    // The address bar only changes the fragment, so the document stays.
+    const reloaded = page.waitForEvent('load');
+    await page.evaluate((claim) => {
+      window.location.hash = `pro-claim=${claim}`;
+    }, CLAIM);
+    await reloaded;
+    await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('');
+  } else {
+    await page.goto(`/${ROOM_CODE}#pro-claim=${CLAIM}`);
+  }
   await page.locator('#btn-setup-confirm:not([disabled])').click();
   // Let the pending cookie-session read arrive after entry starts. The account
   // UI and PRO flow must share one nickname prompt when both discover it.
@@ -301,6 +319,23 @@ test.describe('PRO activation account confirmation', () => {
     await expect(page.locator('.dialog-input-segment')).toHaveCount(0);
   });
 
+  test('signing out in the nickname window asks which account to use for the room', async ({
+    page,
+  }) => {
+    const state = await openClaim(page, 'en', { incomplete: true });
+    await expect(page.locator('#btn-dialog-link')).toHaveText('Sign out');
+    await page.locator('#btn-dialog-link').click();
+    await expect(page.locator('#dialog-title')).toHaveText(COPY.en.title);
+    await expect(page.locator('.dialog-input')).toHaveCount(0);
+    await assertAccountActions(page, 'en', false);
+    const popupPromise = page.waitForEvent('popup');
+    // The key: a click this soon in the same place would count as a double press.
+    await page.locator('#btn-dialog-ok').press('Enter');
+    await expect(await popupPromise).toHaveTitle('Local sign-in fixture');
+    expect(state.profileUpdates).toEqual([]);
+    expect(state.mutations).toEqual([]);
+  });
+
   test('the account link opens a popup from Enter and requires fresh confirmation', async ({
     page,
   }) => {
@@ -339,4 +374,12 @@ test.describe('PRO activation account confirmation', () => {
     expect(state.mutations[1]!.body).toEqual({ claimToken: CLAIM, ownerName: expect.any(String) });
     await expect(page.locator('.dialog-input-segment')).toHaveCount(0);
   });
+});
+test('a link opened in the tab that already shows its room starts like in a new tab', async ({
+  page,
+}) => {
+  const fixture = await openClaim(page, 'en', { afterOpeningTheRoom: true });
+  await page.locator('#btn-dialog-ok').click();
+  await expect.poll(() => fixture.mutations.length).toBe(1);
+  expect(fixture.unexpected).toEqual([]);
 });

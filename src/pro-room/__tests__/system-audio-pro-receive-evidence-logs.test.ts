@@ -107,11 +107,11 @@ const ROOM_CODE = '000001';
 const LOCAL_ID = 'participant_00001';
 const REMOTE_ID = 'participant_00002';
 const PUBLICATION_ID = 'publication_00001';
-// The real PRO subscriber reads TURN, then new-session and tracks-new, each at
-// the Realtime fake's 100 ms: the subscriber offer exposes the track at
-// 300 ms, and renegotiate completes the subscription at 400 ms.
-const PRO_TRACK_AT_MS = 300;
-const PRO_SUBSCRIBED_AT_MS = 400;
+// The real PRO subscriber reads TURN beside new-session, then tracks-new, each
+// at the Realtime fake's 100 ms: the subscriber offer exposes the track at
+// 200 ms, and renegotiate completes the subscription at 300 ms.
+const PRO_TRACK_AT_MS = 200;
+const PRO_SUBSCRIBED_AT_MS = 300;
 const LIVE_EXPIRES_AT = 1_900_007_200_000;
 const GENERATION = 3;
 
@@ -121,8 +121,8 @@ const SUBSCRIBED = `[ProSysAudioSFU] Subscribed to generation ${GENERATION}`;
 // at the Realtime fake's 100 ms steps; the track arrives with the offer.
 const SUBSCRIPTION_READY =
   `[ProSysAudioSFU] Subscription to generation ${GENERATION} ready ${PRO_SUBSCRIBED_AT_MS} ms ` +
-  'after the share notice (start 0, config 100, session 200, tracks 300, offer 300, track 300, ' +
-  'answer 300, subscribed 400)';
+  'after the share notice (start 0, config 100, session 100, tracks 200, offer 200, track 200, ' +
+  'answer 200, subscribed 300)';
 const SUBSCRIPTION_LINE = /\[ProSysAudioSFU\] Subscription to generation/u;
 const PRIMED = '[ProSysAudio] WebRTC audio decoder primed (stereo)';
 const PRIMER_BLOCKED = '[ProSysAudio] WebRTC audio decoder primer blocked:';
@@ -151,7 +151,11 @@ function snapshot(): ProRoomSnapshot {
   return {
     roomCode: ROOM_CODE,
     status: 'active',
-    viewer: { participantId: LOCAL_ID, presenceIncarnationId: 'presence_0000000001' },
+    viewer: {
+      participantId: LOCAL_ID,
+      presenceIncarnationId: 'presence_0000000001',
+      capabilities: [],
+    },
     presence: {
       coordinatorEpoch: 1,
       participants: [
@@ -159,7 +163,7 @@ function snapshot(): ProRoomSnapshot {
         { participantId: REMOTE_ID, displayName: 'Sharer' },
       ],
     },
-  } as ProRoomSnapshot;
+  } as unknown as ProRoomSnapshot;
 }
 
 const sfuPublication = (): ProRoomSystemAudioPublication => ({

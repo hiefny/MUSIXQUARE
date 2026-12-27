@@ -12,20 +12,40 @@
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { getState, setState } from '../core/state.ts';
-import {
-  getMasterGain,
-  getToneMerge,
-  getGainL,
-  getGainR,
-  getGlobalLowPass,
-  initAudio,
-  safeDisconnect,
-} from './engine.ts';
+import { getMasterGain, getRoleGains, getGlobalLowPass, initAudio } from './engine.ts';
 import { applySettingsAsync } from './effects.ts';
 import { getFullRangeFrequency, rampParam } from './helpers.ts';
 import { RAMP_TIME_FAST } from './constants.ts';
 
 // ─── Channel Mode ──────────────────────────────────────────────────
+
+/** Path gains in the order L→L, L→R, R→L, R→R. */
+type RoleRoute = readonly [number, number, number, number];
+
+const STEREO_ROUTE: RoleRoute = [1, 0, 0, 1];
+const LEFT_ROUTE: RoleRoute = [1, 1, 0, 0];
+const RIGHT_ROUTE: RoleRoute = [0, 0, 1, 1];
+const SUB_ROUTE: RoleRoute = [0.5, 0.5, 0.5, 0.5];
+
+/**
+ * Crossfade to a route. A quick second change starts from the gains the first
+ * one has reached, so no path stays open or low.
+ */
+function rampRoleRoute(route: RoleRoute): void {
+  const gains = getRoleGains();
+  if (!gains) return;
+  rampParam(gains.leftToLeft.gain, route[0], RAMP_TIME_FAST);
+  rampParam(gains.leftToRight.gain, route[1], RAMP_TIME_FAST);
+  rampParam(gains.rightToLeft.gain, route[2], RAMP_TIME_FAST);
+  rampParam(gains.rightToRight.gain, route[3], RAMP_TIME_FAST);
+}
+
+function getRoleRoute(mode: number): RoleRoute {
+  if (mode === -1) return LEFT_ROUTE;
+  if (mode === 1) return RIGHT_ROUTE;
+  if (mode === 2) return SUB_ROUTE;
+  return STEREO_ROUTE;
+}
 
 /**
  * Set the audio channel routing mode.
@@ -34,13 +54,7 @@ import { RAMP_TIME_FAST } from './constants.ts';
 export function setChannelMode(mode: number): void {
   setState('audio.channelMode', mode);
 
-  const mg = getMasterGain();
-  if (!mg) return;
-
-  const gL = getGainL();
-  const gR = getGainR();
-  const merge = getToneMerge();
-  if (!gL || !gR || !merge) return;
+  if (!getMasterGain()) return;
 
   const lowPass = getGlobalLowPass();
   const subFreq = getState('audio.subFreq');
@@ -52,44 +66,8 @@ export function setChannelMode(mode: number): void {
     rampParam(lowPass.frequency, getFullRangeFrequency(lowPass.context.sampleRate), RAMP_TIME_FAST);
   }
 
-  // Reset routing
-  safeDisconnect(gL);
-  safeDisconnect(gR);
-
-  // Reset gains with a short ramp to prevent audible clicks.
-  // Skip for Sub mode (mode=2) — immediate .value=0.5 override avoids transient spike
-  if (mode !== 2) {
-    rampParam(gL.gain, 1, RAMP_TIME_FAST);
-    rampParam(gR.gain, 1, RAMP_TIME_FAST);
-  }
-
-  if (mode === 0) {
-    // Stereo: L→0, R→1
-    gL.connect(merge, 0, 0);
-    gR.connect(merge, 0, 1);
-  } else if (mode === -1) {
-    // Left Only: L→both speakers
-    gL.connect(merge, 0, 0);
-    gL.connect(merge, 0, 1);
-  } else if (mode === 1) {
-    // Right Only: R→both speakers
-    gR.connect(merge, 0, 0);
-    gR.connect(merge, 0, 1);
-  } else if (mode === 2) {
-    // Sub: L+R summed to both, with lowpass
-    // Cancel earlier role ramps before connecting the immediate summing gain.
-    rampParam(gL.gain, 0.5, 0);
-    rampParam(gR.gain, 0.5, 0);
-    if (lowPass) rampParam(lowPass.frequency, subFreq, RAMP_TIME_FAST);
-    gL.connect(merge, 0, 0);
-    gL.connect(merge, 0, 1);
-    gR.connect(merge, 0, 0);
-    gR.connect(merge, 0, 1);
-  } else {
-    // Fallback: stereo
-    gL.connect(merge, 0, 0);
-    gR.connect(merge, 0, 1);
-  }
+  rampRoleRoute(getRoleRoute(mode));
+  if (lowPass && mode === 2) rampParam(lowPass.frequency, subFreq, RAMP_TIME_FAST);
 
   applySettingsAsync();
 }
@@ -143,10 +121,7 @@ export function setSurroundChannel(idx: number): void {
   const isSurround = getState('audio.isSurroundMode');
   if (!isSurround) return;
 
-  const gL = getGainL();
-  const gR = getGainR();
-  const merge = getToneMerge();
-  if (!gL || !gR || !merge) return;
+  if (!getMasterGain()) return;
 
   const lowPass = getGlobalLowPass();
   const subFreq = getState('audio.subFreq');
@@ -159,12 +134,7 @@ export function setSurroundChannel(idx: number): void {
     }
 
     // Force output to Dual Mono
-    safeDisconnect(gL);
-    safeDisconnect(gR);
-    gL.connect(merge, 0, 0);
-    gR.connect(merge, 0, 1);
-    rampParam(gL.gain, 1, RAMP_TIME_FAST);
-    rampParam(gR.gain, 1, RAMP_TIME_FAST);
+    rampRoleRoute(STEREO_ROUTE);
 
     const names = [
       'Front Left (L)',
@@ -190,13 +160,12 @@ export function setSurroundChannel(idx: number): void {
  *
  * Persist the selected role before audio init so synchronous join/session
  * metadata reads see the user's choice even while the graph is still waking.
+ * The audio:ready handler below routes it, also when this start fails and a
+ * later one succeeds.
  */
 async function setChannel(mode: number): Promise<void> {
   setChannelMode(mode);
-  if (!getMasterGain()) {
-    await initAudio();
-    setChannelMode(getState('audio.channelMode'));
-  }
+  if (!getMasterGain()) await initAudio();
 }
 
 // ─── Bus Event Handlers ─────────────────────────────────────────
@@ -204,4 +173,13 @@ async function setChannel(mode: number): Promise<void> {
 bus.on('audio:set-channel-mode', (mode: number) => {
   if (Number.isFinite(mode))
     setChannel(mode).catch((e) => log.warn('[Channel] setChannel failed:', e));
+});
+
+// A new graph starts in stereo. The state holds the role in use, which during a
+// demo is the demo's own; surround mode keeps the stereo output route. The
+// effects handler of the same event sets the role's low-pass.
+bus.on('audio:ready', () => {
+  if (!getState('audio.isSurroundMode')) {
+    rampRoleRoute(getRoleRoute(getState('audio.channelMode')));
+  }
 });

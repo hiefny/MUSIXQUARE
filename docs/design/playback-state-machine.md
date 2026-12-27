@@ -251,7 +251,15 @@ per Open Question #5 decision below.
 | user manual track click                                | IDLE → DOWNLOADING/AWAITING_PRELOAD | via FILE_PREPARE                               |
 
 Guest's FAILED state is **passive**. We never auto-request recovery from it.
-Host drives the next track; we transition when it arrives.
+Host drives the next track; we transition when it arrives. A Pause on the host
+between the failed load and that advance loads the next track without starting it.
+
+A guest or a PRO participant that gave a row up ignores its frames while the row
+stays selected. When the room returns to it after another row, the device tries it
+once more, with one transfer and one decode. A second failure stays until the
+device leaves the room.
+The uploader of a PRO track plays its own file from disk. When that file can no
+longer be read, the load is no failure: the device downloads the room's copy.
 
 ### 4.9 Timer ownership by state
 

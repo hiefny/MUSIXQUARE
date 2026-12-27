@@ -151,6 +151,7 @@ const fa: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'نیاز به مجوز کنترل پخش',
   'player.media_management_required_tip': 'نیاز به مجوز مدیریت رسانه',
   'player.not_ready_tip': 'هنوز آماده نیست',
+  'player.track_unplayable_tip': 'این قطعه قابل پخش نیست',
   'player.volume_locked_tip': 'برای تغییر فقط این دستگاه، همگام‌سازی تنظیمات را خاموش کنید',
   'player.playback_control_checking_tip': 'در حال بررسی مجوز کنترل پخش',
   'player.media_management_checking_tip': 'در حال بررسی مجوز مدیریت رسانه',
@@ -350,6 +351,7 @@ const fa: Record<I18nKey, string> = {
   'connect.room_password_invalid': '8 رقم وارد کنید',
   'connect.room_password_disabled': 'شرکت‌کنندگان دیگر به گذرواژهٔ اتاق نیاز ندارند',
   'connect.room_password_apply_pending': 'گذرواژهٔ جدید پس از برقراری دوبارهٔ اتصال اعمال می‌شود',
+  'connect.change_not_saved': 'تنظیمات اتاق تغییر کرد، بنابراین چیزی ذخیره نشد',
   'connect.pin_enabled_removed_message':
     'میزبان برای اتاق گذرواژه تنظیم کرد. برای پیوستن دوباره، آن را وارد کنید.',
   'connect.pin_changed_removed_message':
@@ -409,6 +411,7 @@ const fa: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'همین حالا شروع کنید و با هم پخش کنید.',
   'demo.track_list_label': 'فهرست قطعه‌های دمو',
   'demo.host_only_exit': 'فقط میزبان می‌تواند این دکمه را بزند',
+  'demo.host_only_tip': 'فقط برای میزبان',
   'demo.host_ended': 'میزبان دمو را پایان داد',
   'demo.external_playback_stopped': 'دمو پخش فعلی YouTube یا صدای سیستم را متوقف کرد',
   'setup.how_to_connect': 'روش اتصال',
@@ -500,8 +503,7 @@ const fa: Record<I18nKey, string> = {
   'chat.bot_added_tracks': 'قطعه‌های افزوده‌شده توسط BOT: {{count}}',
   'chat.bot_added_and_playing': 'قطعه‌های افزوده‌شده توسط BOT: {{count}}. پخش آغاز شد',
   'chat.bot_rate_limited': 'به سقف درخواست BOT رسیده‌اید. {{duration}} صبر کنید و دوباره تلاش کنید',
-  'chat.decode_skip_system_message':
-    'این قطعه رد می‌شود: قالب آن در برخی دستگاه‌ها پشتیبانی نمی‌شود.',
+  'chat.decode_skip_system_message': 'این قطعه قابل پخش نیست؛ قطعهٔ بعدی پخش می‌شود.',
   'chat.large_track_playback_system_message':
     'این قطعه بسیار حجیم است، بنابراین ممکن است هنگام استفاده از آن با تأخیر مواجه شوید.',
   'chat.large_local_track_system_message':
@@ -512,9 +514,9 @@ const fa: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'اشتراک‌گذاری صدای سیستم پایان یافت. صدای رایانه‌ای را که صدا را به اشتراک می‌گذاشت دوباره زیاد کنید تا باز هم به‌عنوان بلندگو کار کند.',
   'chat.remote_upload_limited_system_message':
-    'سقف بارگذاری فایل پر شده است\nشرکت‌کنندگان راه دور کمی بعد دوباره تلاش کنند',
+    'سقف بارگذاری فایل پر شده است\nپس از اینکه میزبان حداکثر یک ساعت صبر کند و دوباره تلاش کند، شرکت‌کنندگان راه دور می‌توانند گوش دهند',
   'chat.remote_storage_quota_system_message':
-    'فضای اشتراک‌گذاری راه دور پر شده است.\nاشتراک‌گذاری محلی فایل همچنان در دسترس است.',
+    'فضای اشتراک‌گذاری راه دور پر شده است.\nپس از اینکه میزبان حداکثر یک ساعت صبر کند و دوباره تلاش کند، شرکت‌کنندگان راه دور می‌توانند گوش دهند.',
   'chat.remote_upload_failed_system_message':
     'بارگذاری فایل برای اشتراک‌گذاری راه دور انجام نشد\nشرکت‌کنندگان راه دور پس از پخش دوبارهٔ آن توسط میزبان می‌توانند گوش دهند',
   'chat.remote_file_too_large_system_message': 'این فایل بزرگ‌تر از ‎200 MB است و قابل دریافت نیست',
@@ -532,6 +534,8 @@ const fa: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'خصوصی به {{name}}',
   'chat.cmd_target_not_found': 'شرکت‌کنندهٔ موردنظر پیدا نشد: {{target}}',
   'chat.cmd_no_permission': 'مجوز لازم را ندارید',
+  'chat.not_applied': 'آنچه الان فرستادید به اتاق نرسید\nکمی بعد دوباره تلاش کنید',
+  'chat.whisper_not_delivered': 'اتصال طرف مقابل قطع شده است، برای همین پیام خصوصی نرسید',
   'chat.cmd_self_refused': 'نمی‌توانید این فرمان را برای خودتان به کار ببرید',
   'chat.cmd_kick_protected': 'میزبان و مدیران را نمی‌توان حذف کرد',
   'chat.cmd_kick_protected_pro': 'مالک اتاق و مدیران را نمی‌توان حذف کرد',
@@ -582,8 +586,8 @@ const fa: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'حذف شرکت‌کننده',
   'chat.cmd_d_op': 'اعطای مدیریت',
   'chat.cmd_d_deop': 'لغو مدیریت',
-  'chat.cmd_d_mute': 'محدود کردن گفت‌وگوی دستگاه',
-  'chat.cmd_d_unmute': 'برداشتن محدودیت گفت‌وگوی دستگاه',
+  'chat.cmd_d_mute': 'محدود کردن گفت‌وگوی شرکت‌کننده',
+  'chat.cmd_d_unmute': 'برداشتن محدودیت گفت‌وگوی شرکت‌کننده',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'اطلاعات اشکال‌زدایی سیستم',
   'chat.debug_copied':
@@ -643,6 +647,7 @@ const fa: Record<I18nKey, string> = {
     'این اتاق هم‌اکنون به سقف 100 دستگاه متصل، با احتساب میزبان، رسیده است.',
   'network.op_granted': 'مجوز مدیریت اعطا شد',
   'network.op_revoked': 'مجوز مدیریت لغو شد',
+  'network.op_ended_by_login': '{{name}} وارد حساب شد و دیگر مجوز مدیریت ندارد',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'هنگام پخش YouTube نمی‌توان از محافظ صفحه استفاده کرد',
@@ -654,7 +659,7 @@ const fa: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} پیش از این از اتاق خارج شده است',
   'toast.administrator_already_revoked': 'مجوز مدیریت از قبل لغو شده است',
   'toast.remote_decode_device_wait':
-    'یکی از دستگاه‌ها نتوانست این قطعه را رمزگشایی کند\nپخش برای بقیه ادامه دارد',
+    'یکی از دستگاه‌ها نتوانست این قطعه را پخش کند\nپخش برای بقیه ادامه دارد',
   'toast.added_tracks': '{{count}} قطعه اضافه شد',
   'toast.deleted_tracks': '{{count}} قطعه حذف شد',
   'toast.copied_tracks': '{{count}} قطعه کپی شد',
@@ -711,19 +716,24 @@ const fa: Record<I18nKey, string> = {
   'toast.cant_select_file': 'نمی‌توان فایل انتخاب کرد',
   'toast.unsupported_files_excluded': 'فایل‌های پشتیبانی‌نشده رد شدند: {{count}}',
   'toast.no_supported_audio_files': 'فایل صوتی پشتیبانی‌شده‌ای برای افزودن نیست',
+  'toast.folders_not_added': 'پوشه را نمی‌توان اضافه کرد\nفایل‌های داخل پوشه را انتخاب کنید',
   'dialog.large_room_file.title': 'اشتراک‌گذاری فایل در اتاق بزرگ',
   'dialog.large_room_file.message':
-    'بیش از 8 دستگاه شرکت‌کننده در یک شبکه هستند، بنابراین فایل‌ها از طریق یک سرور اینترنتی ارسال می‌شوند. ممکن است بیشتر طول بکشد و فایل‌های بزرگ‌تر از ‎200 MB قابل ارسال نیستند.\n\nادامه می‌دهید؟',
+    'بیش از 8 دستگاه شرکت‌کننده در یک شبکه هستند، بنابراین فایل‌ها از طریق یک سرور اینترنتی ارسال می‌شوند. ممکن است بیشتر طول بکشد.\n\nادامه می‌دهید؟',
   'dialog.continue': 'ادامه',
-  'toast.sync_reset': 'اختلاف همگام‌سازی بازنشانی شد',
+  'toast.sync_reset': 'همگام‌سازی دستی به 0 بازنشانی شد',
   'toast.stop_sent': 'درخواست توقف فرستاده شد',
   'toast.hprecision_sync': 'صدا در حال آماده‌سازی است…',
   'toast.file_ready': 'فایل آماده است!\nپخش را بزنید',
   'toast.file_ready_too_large_for_some':
     'فایل آماده است!\nبرخی شرکت‌کنندگان نمی‌توانند آن را دریافت کنند، چون بزرگ‌تر از ‎200 MB است',
+  'toast.many_local_participants':
+    'بیش از 8 دستگاه شرکت‌کننده در یک شبکه هستند\nاز فایل بعدی، ممکن است فایل‌ها دیرتر به آن‌ها برسند',
   'toast.sync_not_in_system_audio': 'همگام‌سازی در حالت اشتراک‌گذاری صدای سیستم در دسترس نیست',
   'toast.sync_not_ready': 'هنوز آماده نیست\nکمی بعد دوباره تلاش کنید',
   'toast.sync_no_media': 'رسانه‌ای برای همگام‌سازی نیست\nابتدا چیزی برای پخش انتخاب کنید',
+  'toast.track_unplayable_here':
+    'این دستگاه نمی‌تواند قطعهٔ فعلی را پخش کند\nبرای تلاش دوباره، دوباره به اتاق بپیوندید',
   'toast.host_ad': 'به نظر می‌رسد میزبان در حال دیدن تبلیغ است',
   'toast.yt_sync_start': 'در حال همگام‌سازی...',
   'toast.yt_rendezvous_start': 'در حال هماهنگی با میزبان...',
@@ -736,7 +746,7 @@ const fa: Record<I18nKey, string> = {
   'toast.playlist_ended': 'آخرین رسانه پایان یافت',
   'toast.connection_closing': 'اتصال از دست رفت؛ تنظیم همگام نشد',
   'toast.host_changed_setting': 'میزان صدا یا جلوه‌های صوتی اتاق تغییر کرد',
-  'toast.session_mismatch': 'جلسه همخوانی ندارد\nانتقال فایل دوباره امتحان می‌شود',
+  'toast.session_mismatch': 'انتقال فایل دوباره امتحان می‌شود',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'قطعهٔ دمو از سرور بارگیری می‌شود...',
@@ -746,8 +756,6 @@ const fa: Record<I18nKey, string> = {
   'transfer.file_requesting': 'در حال درخواست فایل...',
   'transfer.file_sending': 'فایل در حال ارسال است…',
   'transfer.file_wait': 'در انتظار فایل...\nلطفاً صبر کنید',
-  'transfer.preload_done': 'فایل ازپیش‌بارگیری‌شده استفاده می‌شود!',
-  'transfer.preload_waiting': 'در انتظار پایان پیش‌بارگیری...',
   'share.remote.uploading': 'فایل در حال بارگذاری است...',
   'share.remote.upload_ready': 'اشتراک‌گذاری راه دور آماده است',
   'share.remote.waiting': 'در انتظار فایل راه دور...',
@@ -755,34 +763,41 @@ const fa: Record<I18nKey, string> = {
   'share.remote.upload_failed': 'بارگذاری فایل برای اشتراک‌گذاری راه دور انجام نشد: {{msg}}',
   'share.remote.retry_message':
     'شرکت‌کنندگان راه دور نمی‌توانند این قطعه را بشنوند. دوباره تلاش شود؟',
-  'share.remote.download_failed': 'دریافت فایل راه دور انجام نشد: {{msg}}',
   'share.remote.timeout': 'مهلت اشتراک‌گذاری فایل راه دور تمام شد',
   'share.remote.too_large': 'فایل بیش‌ازحد بزرگ است (حداکثر ‎200 MB)',
   'share.remote.network_error': 'خطای شبکه هنگام اشتراک‌گذاری راه دور',
+  'share.remote.download_network_error':
+    'خطای شبکه هنگام دریافت فایل\nبرای تلاش دوباره، دوباره به اتاق بپیوندید',
   'share.remote.rate_limited':
     'بارگذاری‌های اشتراک‌گذاری راه دور بیش‌ازحد زیاد است\nکمی بعد دوباره تلاش کنید',
-  'share.remote.quota_reached': 'فضای ذخیره‌سازی اشتراک‌گذاری راه دور پر شده است',
-  'share.remote.auth_failed': 'مجوز اشتراک‌گذاری راه دور تأیید نشد\nتنظیمات Worker را بررسی کنید',
-  'share.remote.expired': 'مهلت پیوند فایل راه دور تمام شد\nدوباره آن را به اشتراک بگذارید',
+  'share.remote.upload_limited':
+    'سقف بارگذاری فایل پر شده است\nحداکثر یک ساعت صبر کنید و سپس دوباره تلاش کنید',
+  'share.remote.quota_reached':
+    'فضای ذخیره‌سازی اشتراک‌گذاری راه دور پر شده است\nحداکثر یک ساعت صبر کنید و سپس دوباره تلاش کنید',
+  'share.remote.expired':
+    'مهلت پیوند فایل راه دور تمام شد\nبرای تلاش دوباره، دوباره به اتاق بپیوندید',
   'share.remote.unavailable': 'اشتراک‌گذاری راه دور انجام نشد\nکمی بعد دوباره تلاش کنید',
-  'transfer.preload_fail': 'پخش ازپیش‌بارگیری‌شده انجام نشد؛ دوباره بارگیری می‌شود',
+  'transfer.preload_fail': 'قطعه بارگیری نشد\nانتقال فایل دوباره امتحان می‌شود',
   'transfer.download_finishing': 'در حال تکمیل دریافت...',
   'transfer.preparing_next': 'قطعهٔ بعدی در حال آماده‌سازی است...',
   'transfer.preparation_delayed':
-    'آماده‌سازی به تأخیر افتاده است...\nدرخواست بازیابی برای میزبان فرستاده می‌شود',
+    'آماده‌سازی به تأخیر افتاده است...\nفایل دوباره از میزبان درخواست می‌شود',
   'transfer.receiving': 'در حال دریافت...',
-  'transfer.check_conn_type': 'نوع اتصال بررسی می‌شود...',
+  'transfer.check_conn_type': 'اتصال بررسی می‌شود...',
   'transfer.preload_pending': 'در انتظار پیش‌بارگیری: {{name}}',
-  'transfer.waiting_recovery': 'در انتظار بازیابی: {{name}}',
   'transfer.preparing_name': 'در حال آماده‌سازی: {{name}}',
-  'transfer.recovery_failed': 'بازیابی فایل انجام نشد\nدوباره تلاش کنید',
+  'transfer.recovery_failed': 'دریافت فایل انجام نشد\nبرای تلاش دوباره، دوباره به اتاق بپیوندید',
+  'transfer.source_unreadable':
+    'فایل برای ارسال به شرکت‌کنندگان خوانده نمی‌شود\nقطعه را دوباره اضافه کنید',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS لازم است: فقط با اتصال امن کار می‌کند',
   'error.browser_update': 'مرورگر را به نسخه‌ای جدید به‌روزرسانی کنید.',
   'error.load_failed': 'بارگیری انجام نشد: {{msg}}',
-  'error.audio_decode_fail': 'رمزگشایی صدا انجام نشد!',
-  'error.audio_memory': 'صدا در حافظه بارگیری می‌شود...',
+  'error.track_unplayable': 'این قطعه قابل پخش نیست',
+  'error.long_file_format':
+    'این دستگاه نمی‌تواند فایل‌های طولانی با این قالب را پخش کند\nفایل‌های MP3، FLAC، WAV و AAC قابل پخش هستند',
+  'error.audio_decode_fail': 'قطعه پخش نشد',
   'error.all_tracks_failed': 'قطعهٔ قابل پخشی در فهرست پخش نیست',
   'error.audio_engine_prepare': 'موتور صدا آماده نشد',
   'error.session_create_fail': 'جلسه ساخته نشد',
@@ -817,6 +832,7 @@ const fa: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'افزودن فایل‌های محلی',
   'dialog.file_drop.message': '{{count}} فایل اضافه شود؟',
   'dialog.file_drop.unsupported_notice': '{{count}} فایل پشتیبانی‌نشده اضافه نمی‌شود.',
+  'dialog.file_drop.folder_notice': 'پوشه‌ها اضافه نمی‌شوند.',
   'dialog.return_home_title': 'خروج از جلسه',
   'dialog.return_home_msg': 'می‌خواهید به صفحهٔ شروع برگردید؟',
   'dialog.return_home_detail': 'اتصال شما به جلسهٔ فعلی قطع می‌شود.',
@@ -860,6 +876,9 @@ const fa: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'تازه‌سازی صفحه لازم است',
   'dialog.feature_refresh_msg':
     'برنامهٔ MUSIXQUARE به‌روزرسانی شده است.\nبرای ادامهٔ استفادهٔ عادی از آن، صفحه را تازه‌سازی کنید.',
+  'dialog.feature_refresh_offline_msg': 'مشکلی در شبکه وجود دارد.\nاتصال اینترنت را بررسی کنید.',
+  'dialog.feature_refresh_room_host_note': 'پس از تازه‌سازی باید اتاق را دوباره باز کنید.',
+  'dialog.feature_refresh_room_guest_note': 'پس از تازه‌سازی باید دوباره به اتاق بپیوندید.',
   'dialog.reconnect_ask': 'دوباره متصل می‌شوید؟',
   'dialog.host_lost_msg': 'میزبان از اتاق خارج شده یا اتصال اینترنت قطع شده است.',
   'dialog.last_message_unconfirmed': 'شاید آخرین پیام شما نرسیده باشد',
@@ -904,27 +923,29 @@ const fa: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'این پیوند به حساب MUSIXQUARE دارای نام مستعار متصل است. حساب Google مشخص‌شده برای این پیوند را انتخاب کنید.',
   'pro.claim_choose_account_button': 'حساب دیگر',
-  'pro.claim_account_conflict_title': 'این حساب نمی‌تواند از اتاق استفاده کند',
-  'pro.claim_account_conflict_message':
-    'این اتاق به حساب دیگری متصل است. اگر می‌خواهید آن را تغییر دهید، از مدیر بخواهید مالکیت را منتقل کند.',
   'pro.claim_account_capacity_title': 'این حساب نمی‌تواند اتاق دیگری متصل کند',
   'pro.claim_account_capacity_message':
-    'این حساب به سقف اتصال اتاق‌های PRO رسیده است. اتصال یکی از اتاق‌های موجود را حذف کنید و سپس پیوند جدیدی درخواست کنید.',
+    'به هر حساب فقط یک اتاق PRO می‌توان متصل کرد. این پیوند را دوباره با حساب دیگری باز کنید که اتاق PRO ندارد.',
+  'pro.claim_account_capacity_contact_message':
+    'به هر حساب فقط یک اتاق PRO می‌توان متصل کرد. اگر به کمک نیاز دارید، به contact@musixquare.com ایمیل بزنید.',
   'pro.claim_failed_title': 'این درخواست انجام نشد',
   'pro.claim_failed_message':
-    'برای حفظ امنیت، این پیوند دوباره امتحان نشد. از مدیر اتاق یک پیوند جدید بخواهید.',
+    'برای حفظ امنیت، این پیوند دوباره امتحان نشد. اگر پیوند جدیدی لازم دارید، به contact@musixquare.com ایمیل بزنید.',
   'pro.new_link_message':
-    'مهلت پیوند تمام شده یا پیوند قبلاً استفاده شده است. در صورت نیاز از مدیر پیوند جدیدی بخواهید.',
+    'مهلت پیوند تمام شده یا پیوند قبلاً استفاده شده است. اگر پیوند جدیدی لازم دارید، به contact@musixquare.com ایمیل بزنید.',
   'pro.not_ready_title': 'این اتاق PRO هنوز آماده نیست',
   'pro.not_ready_message': 'مالک اتاق باید ابتدا آن را فعال کند.',
   'pro.suspended_title': 'این اتاق PRO در دسترس نیست',
-  'pro.suspended_message': 'از مالک اتاق کمک بخواهید.',
+  'pro.suspended_message':
+    'از مالک اتاق کمک بخواهید. اگر مالک اتاق هستید، به contact@musixquare.com ایمیل بزنید.',
   'pro.loading': 'اتاق PRO در حال بارگیری است...',
   'pro.reconnecting': 'در حال اتصال دوباره...',
   'pro.connecting_server': 'در حال اتصال به سرور...',
   'pro.pin_title': 'گذرواژهٔ اتاق را وارد کنید',
   'pro.pin_message': 'گذرواژهٔ 8 رقمی این اتاق PRO را وارد کنید.',
   'pro.pin_retry_message': 'گذرواژه درست نیست',
+  'pro.pin_owner_login': 'ورود به‌عنوان مالک اتاق',
+  'pro.pin_owner_login_other_account': 'با این حساب نمی‌توان بدون گذرواژه وارد شد',
   'pro.pin_change_title': 'تغییر گذرواژهٔ اتاق',
   'pro.pin_change_message': 'یک گذرواژهٔ 8 رقمی جدید تنظیم کنید.',
   'pro.pin_changed': 'گذرواژهٔ اتاق تغییر کرد',
@@ -936,19 +957,25 @@ const fa: Record<I18nKey, string> = {
     'فقط دستگاه‌هایی که دوباره یا برای اولین بار می‌پیوندند باید گذرواژه را وارد کنند.',
   'pro.pin_members_reenter': 'همه دوباره بپیوندند',
   'pro.pin_members_reenter_detail':
-    'همه باید دوباره بپیوندند. برای بیرون کردن یکجای افراد ناشناس، این روش را توصیه می‌کنیم.',
+    'همه، از جمله دستگاه‌های دیگر شما، باید دوباره بپیوندند. برای بیرون کردن یکجای افراد ناشناس، این روش را توصیه می‌کنیم.',
   'pro.pin_enabled_removed_title': 'برای اتاق گذرواژه تنظیم شد',
   'pro.pin_enabled_removed_message':
     'مالک اتاق برای این اتاق گذرواژه تنظیم کرد. برای پیوستن دوباره، آن را وارد کنید.',
   'pro.pin_changed_removed_title': 'گذرواژهٔ اتاق عوض شد',
   'pro.pin_changed_removed_message':
     'مالک اتاق گذرواژهٔ اتاق را تغییر داد. برای پیوستن دوباره، گذرواژهٔ جدید را وارد کنید.',
+  'pro.pin_owner_removed_message':
+    'از دستگاه دیگر شما گذرواژهٔ جدیدی برای اتاق تنظیم شد، بنابراین این دستگاه هم از اتاق خارج شد. به‌عنوان مالک اتاق می‌توانید بدون گذرواژه دوباره بپیوندید.',
   'pro.removed_title': 'از اتاق حذف شدید',
   'pro.removed_message': 'مالک اتاق یا یک مدیر شما را از این اتاق حذف کرد.',
   'pro.device_removed_message':
     'دستگاه دیگری که با حساب شما وارد شده است، اتصال این دستگاه را از اتاق قطع کرد.',
   'pro.owner_only': 'فقط مالک اتاق می‌تواند این کار را انجام دهد',
+  'pro.transfer_done_title': 'اکنون شما مالک این اتاق هستید',
+  'pro.transfer_done_message':
+    'گذرواژهٔ اتاق خاموش است، بنابراین هر کسی که کد دعوت را داشته باشد می‌تواند بپیوندد. در صورت نیاز، از زبانهٔ اتصال برای اتاق گذرواژه تنظیم کنید.',
   'pro.connect_failed': 'اتصال به اتاق PRO انجام نشد',
+  'pro.maintenance_notice': 'سرویس در حال تعمیر و نگهداری است',
   'pro.track_load_failed': 'قطعه بارگیری نشد',
   'pro.room_full': 'این اتاق PRO پر است',
   'pro.room_full_detail':
@@ -958,25 +985,27 @@ const fa: Record<I18nKey, string> = {
   'pro.join_rate_limited_later':
     'تعداد تلاش‌ها برای پیوستن بیش از حد است\nکمی بعد دوباره تلاش کنید',
   'pro.active_tab_title': 'اتصال قبلی باقی مانده است',
-  'pro.active_tab_message': 'ادامه در اینجا، اتصال قبلی را قطع می‌کند.',
+  'pro.active_tab_message':
+    'ادامه در اینجا، اتصال قبلی را قطع می‌کند. بارگذاری‌ها و اشتراک‌گذاری صدای سیستم در آنجا هم پایان می‌یابد.',
   'pro.active_tab_replaced': 'این اتاق PRO از قبل در زبانهٔ دیگری باز است',
   'pro.use_this_tab': 'ادامه در اینجا',
   'pro.upload.retry_unavailable': 'بارگذاری دیگر قابل تکمیل نیست. بارگذاری تازه‌ای شروع کنید.',
   'pro.upload.failed_retryable': 'بارگذاری کامل نشد. لطفاً دوباره تلاش کنید.',
+  'pro.upload.maintenance': 'سرویس در حال تعمیر و نگهداری است. کمی بعد دوباره تلاش کنید.',
   'pro.upload.empty_file': 'فایل خالی را نمی‌توان بارگذاری کرد.',
   'pro.upload.file_too_large': 'حجم از سقف ‎200 MB برای هر فایل بیشتر است.',
   'pro.upload.quota_exceeded':
-    'این اتاق PRO فضای کافی ندارد. چند قطعه را حذف کنید و سپس دوباره بارگذاری کنید.',
-  'pro.upload.playlist_full': 'فهرست پخش پر است. چند قطعه را حذف کنید و سپس دوباره بارگذاری کنید.',
-  'pro.upload.room_capacity': 'این اتاق PRO گنجایش قطعهٔ بیشتری ندارد.',
+    'این اتاق PRO فضای کافی ندارد. چند قطعه را حذف کنید و سپس دوباره تلاش کنید.',
+  'pro.upload.playlist_full': 'فهرست پخش پر است. چند قطعه را حذف کنید و سپس دوباره تلاش کنید.',
+  'pro.upload.room_capacity':
+    'این اتاق PRO گنجایش قطعهٔ بیشتری ندارد. چند قطعه را حذف کنید و سپس دوباره تلاش کنید.',
   'pro.upload.room_state_limit':
-    'این اتاق PRO فعلاً تغییرات بیشتری نمی‌پذیرد. کمی بعد بارگذاری تازه‌ای شروع کنید.',
+    'این اتاق PRO فعلاً تغییرات بیشتری نمی‌پذیرد. کمی بعد دوباره تلاش کنید.',
   'pro.upload.pending_limit':
     'این اتاق PRO بارگذاری‌های ناتمام زیادی دارد. کمی بعد دوباره تلاش کنید.',
   'pro.upload.playlist_switched':
     'پیش از پایان بارگذاری، فهرست پخش دیگری فعال شد. بارگذاری تازه‌ای شروع کنید.',
   'pro.upload.permission_required': 'مجوز مدیریت رسانه لازم است.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'در حال پایان بارگذاری {{current}}/{{total}}',
   'pro.upload.batch_progress': 'در حال بارگذاری قطعه‌ها {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'برخی قطعه‌ها بارگذاری نشدند',
@@ -1031,6 +1060,7 @@ const fa: Record<I18nKey, string> = {
   // ─── System Audio Sharing ───────────────────────────────────────
   'system_audio.button': 'صدای سیستم',
   'system_audio.button_preparing': 'در حال آماده‌سازی اشتراک‌گذاری...',
+  'system_audio.host_tab_only_tip': 'فقط از زبانه‌ای که اتاق را باز کرده است',
   'system_audio.sharing': 'صدای سیستم در حال اشتراک‌گذاری است',
   'system_audio.receiving': 'صدای سیستم در حال دریافت است',
   'system_audio.owner_active': '{{name}} صدای سیستم را به اشتراک گذاشته است',
@@ -1052,6 +1082,7 @@ const fa: Record<I18nKey, string> = {
   'system_audio.started':
     'ممکن است صدای سیستم کمی تأخیر داشته باشد\nصدای این رایانه را تا حد ممکن کم کنید',
   'system_audio.stopped': 'اشتراک‌گذاری صدای سیستم پایان یافت\nپخش فهرست ادامه می‌یابد',
+  'system_audio.ended': 'اشتراک‌گذاری صدای سیستم پایان یافت',
   'system_audio.host_channel_locked': 'هنگام اشتراک‌گذاری صدای سیستم نمی‌توان نقش‌ها را تغییر داد',
   'system_audio.effects_guest_only':
     'صدای سیستم فعال است\nجلوه‌های صوتی فقط روی دستگاه‌های شرکت‌کنندگان اعمال می‌شوند',
@@ -1062,6 +1093,8 @@ const fa: Record<I18nKey, string> = {
   'system_audio.desktop_only_tip': 'فقط در رایانه‌هایی با مرورگر مبتنی بر Chromium',
   'system_audio.receive_failed':
     'صدای سیستم دریافت نشد\nاز میزبان بخواهید اشتراک‌گذاری را دوباره آغاز کند',
+  'system_audio.listener_unreached':
+    'برخی دستگاه‌ها صدای سیستم را دریافت نمی‌کنند\nاشتراک‌گذاری را متوقف کنید و دوباره آغاز کنید',
   'system_audio.remote_receive_limit':
     'دریافت صدای سیستم پس از 2 ساعت پایان یافت\nبرای ادامهٔ شنیدن دوباره به اتاق بپیوندید',
   'system_audio.device_limit':
@@ -1070,6 +1103,12 @@ const fa: Record<I18nKey, string> = {
     'اشتراک‌گذاری صدای سیستم متوقف شد\nبیش از {{count}} دستگاه متصل است',
   'system_audio.duration_limit_stopped':
     'اشتراک‌گذاری صدای سیستم پس از 2 ساعت\nبه‌طور خودکار پایان یافت',
+  'system_audio.duration_limit_soon':
+    'اشتراک‌گذاری صدای سیستم تا 5 دقیقه دیگر\nبه‌طور خودکار پایان می‌یابد',
+  'system_audio.connection_lost_stopped':
+    'اتصال قطع شد و اشتراک‌گذاری صدای سیستم پایان یافت\nبرای ادامه، اشتراک‌گذاری را دوباره آغاز کنید',
+  'system_audio.owner_only_stopped':
+    'اشتراک‌گذاری صدای سیستم پایان یافت\nفقط مالک اتاق می‌تواند آن را به اشتراک بگذارد',
 
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'نکات سرویس',

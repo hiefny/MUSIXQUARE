@@ -7,6 +7,7 @@
  */
 
 import { bus } from '../core/events.ts';
+import { createLazyFeatureLoadError } from '../core/lazy-feature-failure.ts';
 import { log } from '../core/log.ts';
 import { getState, setState } from '../core/state.ts';
 import { isBrowserReportedOffline } from '../core/browser-offline.ts';
@@ -39,6 +40,7 @@ import {
   noteChatSentToHost,
   publishBotChatResult,
   rememberPinnedNotice,
+  sendWhisperToPerson,
   type BotChatResult,
 } from './protocol.ts';
 import {
@@ -294,7 +296,9 @@ function cmdDeop(args: string[]): CommandResult {
 
 function sendProChatCommand(payload: Parameters<typeof sendProRoomRealtime>[1]): boolean {
   if (sendProRoomRealtime('chat', payload)) return true;
-  addSystemChatMessage(t('pro.connect_failed'));
+  addSystemChatMessage(
+    t(getState('network.proRoomMaintenance') ? 'error.service_maintenance' : 'pro.connect_failed'),
+  );
   return false;
 }
 
@@ -518,6 +522,7 @@ function cmdWhisper(args: string[], rawArgs: string): CommandResult {
     joinOrder: myJoinOrder,
   };
 
+  let delivered = true;
   if (getRoomContext().kind === 'pro') {
     if (
       !sendProChatCommand({
@@ -528,10 +533,7 @@ function cmdWhisper(args: string[], rawArgs: string): CommandResult {
     )
       return false;
   } else if (isPhysicalStandardHost()) {
-    // Host sends directly to target
-    const connMap = getState('network.activeHostConnByPeerId');
-    const conn = connMap.get(target.peerId);
-    if (conn) conn.send(payload);
+    delivered = sendWhisperToPerson(payload);
   } else {
     // Guest sends to host, host forwards to target. Its rate limit counts
     // whispers and messages together and drops without an answer.
@@ -550,6 +552,7 @@ function cmdWhisper(args: string[], rawArgs: string): CommandResult {
 
   // Show locally as "whisper to X"
   addWhisperMessage(target.label, msg, true);
+  if (!delivered) addSystemChatMessage(t('chat.whisper_not_delivered'));
 }
 
 function cmdHelp(): void {
@@ -730,12 +733,20 @@ async function cmdDebugLazy(args: string[], _rawArgs: string): Promise<void> {
   // The diagnostics console is a manual-only surface. Keep its DOM renderer
   // and snapshot formatters out of the startup graph, while preserving the
   // synchronous command dispatcher contract for every ordinary command.
+  let debugConsole: typeof import('./debug-console.ts');
   try {
-    const debugConsole = await import('./debug-console.ts');
-    debugConsole.cmdDebug(args);
+    debugConsole = await import('./debug-console.ts');
   } catch (error) {
-    log.error('[Chat] Failed to load the debug console', error);
+    // Not installed with the app, so a tab older than the current version
+    // cannot fetch it any more. The next command tries again.
+    bus.emit(
+      'app:lazy-feature-load-failed',
+      'debug-console',
+      createLazyFeatureLoadError('debug-console', error),
+    );
+    return;
   }
+  debugConsole.cmdDebug(args);
 }
 
 function cmdScreensaver(): CommandResult {
@@ -955,6 +966,11 @@ export function shouldBroadcastCommand(cmd: ParsedCommand): boolean {
 /** Whisper aliases share ordinary chat's mute policy without hiding local commands. */
 export function isWhisperCommand(cmd: ParsedCommand): boolean {
   return _resolveCommand(cmd.name)?.execute === cmdWhisper;
+}
+
+/** A notice puts what the person wrote before everybody, as a message does. */
+export function isNoticeCommand(cmd: ParsedCommand): boolean {
+  return _resolveCommand(cmd.name)?.execute === cmdNotice;
 }
 
 export function executeCommand(

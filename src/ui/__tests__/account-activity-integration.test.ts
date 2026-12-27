@@ -2,9 +2,9 @@
 
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { flushAccountActivityStatsForRead } from '../../account/activity-stats-port.ts';
 import {
   disposeAccountActivityStats,
-  flushAccountActivityStatsForRead,
   initAccountActivityStats,
 } from '../../account/activity-stats.ts';
 import { __resetAccountSessionForTests } from '../../account/session.ts';

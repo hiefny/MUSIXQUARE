@@ -7,6 +7,7 @@ import {
   type PcmIterator,
 } from './bounded-playback.ts';
 import { beginLargeAudioResource } from './diagnostics.ts';
+import { withOneFreshDecoder } from './worker-call.ts';
 
 export const PRIME_SECONDS = 1;
 const PRIME_BYTES = 2 * 1024 * 1024;
@@ -161,7 +162,9 @@ export class BoundedAudioTrack implements LargeAudioTrack {
     };
     this.prepared = entry;
     signal?.addEventListener('abort', entry.cancel, { once: true });
-    try {
+    const prime = async (): Promise<void> => {
+      entry.iterator?.return().catch(() => undefined);
+      entry.chunks = [];
       // AsyncGenerator.return cannot interrupt a pending decoder frame. Await
       // retired readers before opening the newest seek, rather than accumulating
       // a Worker per superseded request or paused playback. Waiting intents are
@@ -192,6 +195,9 @@ export class BoundedAudioTrack implements LargeAudioTrack {
             break;
         }
       }
+    };
+    try {
+      await withOneFreshDecoder(prime);
       entry.ready = true;
     } catch (error) {
       entry.cancel();

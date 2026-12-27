@@ -1249,76 +1249,112 @@ describe('Visualizer', () => {
       expect(h.pending.size).toBe(1);
     });
 
-    it('reports terminal import failure and never retries the same module in this document', async () => {
-      const deferred = deferredSpectrum();
-      const h = await visibilityHarness('spectrum', { deferLoad: true });
-      vi.mocked(h.bus.emit).mockClear();
-      const failure = new Error('Spectrum chunk unavailable');
-      deferred.reject(failure);
-      await deferred.finished;
-      await vi.dynamicImportSettled();
-      const reported = spectrumFailures(h.bus);
-      expect(reported).toHaveLength(1);
-      // The import's own error stays the root of the report, whatever wraps it.
-      expect(causeChain(reported[0])).toContain(failure);
-      expect(h.pending.size).toBe(0);
-      h.mod.startVisualizer();
-      await vi.dynamicImportSettled();
-      expect(deferred.load).toHaveBeenCalledTimes(1);
-      expect(h.pending.size).toBe(0);
+    /** Fails the first `failures` loads of the renderer, then gives the real one. */
+    async function failingSpectrum(failures: number) {
+      const { bus } = await import('../../core/events.ts');
+      vi.mocked(bus.emit).mockClear();
+      const load = vi.fn(() => {
+        if (load.mock.calls.length <= failures)
+          throw new TypeError('Failed to fetch dynamically imported module');
+        return vi.importActual<typeof import('../visualizer-spectrum.ts')>(
+          '../visualizer-spectrum.ts',
+        );
+      });
+      vi.doMock('../visualizer-spectrum.ts', load);
+      return load;
+    }
+
+    it('shows the circle when the remembered spectrum cannot be loaded, and asks for nothing at later starts', async () => {
+      const load = await failingSpectrum(Infinity);
+      const h = await visibilityHarness('spectrum');
+      await vi.waitFor(() =>
+        expect(h.canvas.getAttribute('data-visualizer-mode')).toBe('circular'),
+      );
+      expect(document.body.classList.contains('viz-circular')).toBe(true);
+      expect(h.pending.size).toBe(1);
+      h.step();
+      expect(h.ctx.arc).toHaveBeenCalled();
+
+      for (let start = 0; start < 3; start++) {
+        h.setActivity('paused');
+        h.setActivity('playing');
+        h.bus.emit('visualizer:start');
+        h.mod.startVisualizer();
+        h.bus.emit('visualizer:refresh-presentation');
+        await vi.dynamicImportSettled();
+      }
+      expect(h.canvas.getAttribute('data-visualizer-mode')).toBe('circular');
+      expect(spectrumFailures(h.bus)).toHaveLength(0);
+      expect(load).toHaveBeenCalledTimes(1);
+      // The next visit tries the remembered spectrum again.
+      expect(localStorage.getItem('musixquare-viz-mode')).toBe('spectrum');
     });
 
-    // Offline room guidance: the latched failure keeps the network state of the
-    // moment the import failed, so the recovery dialog keeps one body for it
-    // in this document whatever the network does later.
-    describe('the network state of a failed renderer', () => {
-      afterEach(() => {
-        Reflect.deleteProperty(navigator, 'onLine');
-      });
+    it('loads the spectrum again when the person picks it after a failure', async () => {
+      const load = await failingSpectrum(1);
+      const h = await visibilityHarness('spectrum');
+      await vi.waitFor(() =>
+        expect(h.canvas.getAttribute('data-visualizer-mode')).toBe('circular'),
+      );
 
-      function setOnline(online: boolean): void {
-        Object.defineProperty(navigator, 'onLine', { configurable: true, value: online });
+      h.canvas.click();
+      expect(h.canvas.getAttribute('data-visualizer-mode')).toBe('spectrum');
+      await vi.waitFor(() => {
+        h.step();
+        expect(h.ctx.quadraticCurveTo).toHaveBeenCalled();
+      });
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(spectrumFailures(h.bus)).toHaveLength(0);
+    });
+
+    it('reports a picked spectrum that cannot be loaded once for each pick', async () => {
+      const load = await failingSpectrum(Infinity);
+      const h = await visibilityHarness('circular');
+      for (const pick of [1, 2]) {
+        h.canvas.click();
+        await vi.waitFor(() => expect(spectrumFailures(h.bus)).toHaveLength(pick));
+        expect(h.canvas.getAttribute('data-visualizer-mode')).toBe('circular');
+        h.mod.startVisualizer();
+        await vi.dynamicImportSettled();
+        expect(spectrumFailures(h.bus)).toHaveLength(pick);
+        expect(load).toHaveBeenCalledTimes(pick);
       }
+      // The import's own error stays the root of the report, whatever wraps it.
+      expect(
+        causeChain(spectrumFailures(h.bus)[0]).some((cause) => cause instanceof TypeError),
+      ).toBe(true);
+    });
 
-      it('keeps no network for a renderer that failed offline, after the network returns', async () => {
-        const deferred = deferredSpectrum();
-        const h = await visibilityHarness('spectrum', { deferLoad: true });
-        vi.mocked(h.bus.emit).mockClear();
-        setOnline(false);
-        deferred.reject(new TypeError('Failed to fetch dynamically imported module'));
-        await deferred.finished;
-        await vi.dynamicImportSettled();
-        setOnline(true);
+    it('keeps the resting line in the demo and loads the spectrum at the next track', async () => {
+      const load = await failingSpectrum(1);
+      document.body.classList.add('mode-demo');
+      const h = await visibilityHarness('circular');
+      await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+      await vi.dynamicImportSettled();
+      expect(h.canvas.getAttribute('data-visualizer-mode')).toBe('spectrum');
+      expect(h.ctx.arc).not.toHaveBeenCalled();
 
-        // Spectrum again, now online: the latched failure is reported again.
-        h.canvas.click();
-        h.canvas.click();
-
-        const reported = spectrumFailures(h.bus);
-        expect(reported).toHaveLength(2);
-        expect(reported[1]).toBe(reported[0]);
-        expect(reported[1]).toMatchObject({ whileOffline: true });
-        expect(deferred.load).toHaveBeenCalledTimes(1);
+      h.mod.startVisualizer();
+      await vi.waitFor(() => {
+        h.step();
+        expect(h.ctx.quadraticCurveTo).toHaveBeenCalled();
       });
+      expect(spectrumFailures(h.bus)).toHaveLength(0);
+    });
 
-      it('keeps a renderer that failed online as an update when it is asked for again offline', async () => {
-        const deferred = deferredSpectrum();
-        const h = await visibilityHarness('spectrum', { deferLoad: true });
-        vi.mocked(h.bus.emit).mockClear();
-        deferred.reject(new TypeError('Failed to fetch dynamically imported module'));
-        await deferred.finished;
-        await vi.dynamicImportSettled();
-        setOnline(false);
-
-        h.canvas.click();
-        h.canvas.click();
-
-        const reported = spectrumFailures(h.bus);
-        expect(reported).toHaveLength(2);
-        expect(reported[1]).toBe(reported[0]);
-        expect(reported[1]).not.toMatchObject({ whileOffline: true });
-        expect(deferred.load).toHaveBeenCalledTimes(1);
-      });
+    it('names the network when a picked spectrum fails offline, and an update when it fails online', async () => {
+      await failingSpectrum(Infinity);
+      const h = await visibilityHarness('circular');
+      try {
+        for (const [index, online] of [false, true].entries()) {
+          Object.defineProperty(navigator, 'onLine', { configurable: true, value: online });
+          h.canvas.click();
+          await vi.waitFor(() => expect(spectrumFailures(h.bus)).toHaveLength(index + 1));
+          expect(spectrumFailures(h.bus)[index]).toMatchObject({ whileOffline: !online });
+        }
+      } finally {
+        Reflect.deleteProperty(navigator, 'onLine');
+      }
     });
   });
 });

@@ -889,6 +889,32 @@ describe('Dialog System', () => {
       },
     );
 
+    it.each(['btn-dialog-ok', 'btn-dialog-link'])(
+      'does not press what lies behind %s when its work ends between the two presses',
+      async (id) => {
+        const { showDialog } = await import('../dialog.ts');
+        const behind = document.createElement('button');
+        const pressed = vi.fn();
+        behind.addEventListener('click', pressed);
+        document.body.append(behind);
+        const promise = showDialog({
+          secondaryText: 'Later',
+          linkText: 'Sign out',
+          linkSubmit: async () => true,
+          inputField: { defaultValue: 'Studio3', submit: async () => null },
+        });
+
+        press(document.getElementById(id)!, 1_000, 200, 400);
+        await promise;
+
+        press(behind, 1_180, 210, 412, 2);
+        expect(pressed).not.toHaveBeenCalled();
+        press(behind, 1_400, 200, 400);
+        expect(pressed).toHaveBeenCalledOnce();
+        vi.advanceTimersByTime(10);
+      },
+    );
+
     it('is over once a press lands elsewhere', async () => {
       const { showDialog } = await import('../dialog.ts');
       const behind = document.createElement('button');
@@ -2450,6 +2476,208 @@ describe('link action under the pair', () => {
     });
     link().click();
     await expect(promise).resolves.toEqual({ action: 'link' });
+  });
+
+  describe('with work of its own', () => {
+    const ok = () => document.getElementById('btn-dialog-ok') as HTMLButtonElement;
+    const hint = () => document.getElementById('dialog-input-hint')!;
+    const field = () => document.querySelector<HTMLElement>('.dialog-input')!;
+    const locked = () => [ok().disabled, secondary().disabled, link().disabled];
+
+    /** A dialog with a field whose link signs out, as for an account without a nickname. */
+    async function open(
+      linkSubmit: () => Promise<boolean>,
+      submit: (value: string) => Promise<string | null> = async () => null,
+      signal?: AbortSignal,
+    ) {
+      const { __resetModalStackForTests } = await import('../dom.ts');
+      const { showDialog } = await import('../dialog.ts');
+      __resetModalStackForTests();
+      const promise = showDialog({
+        title: 'Nickname',
+        secondaryText: 'Later',
+        linkText: 'Sign out',
+        linkSubmit,
+        inputField: {
+          defaultValue: 'Studio3',
+          hint: 'Use up to 12 characters',
+          validator: () => null,
+          submit,
+        },
+        signal,
+      });
+      vi.advanceTimersByTime(10);
+      // jsdom does not focus an editable element by itself.
+      field().tabIndex = 0;
+      return promise;
+    }
+
+    it('stays open and locked while it runs, and unlocks for another try', async () => {
+      const { offerBackToTopWindow } = await import('../dom.ts');
+      const answers: ((finished: boolean) => void)[] = [];
+      const linkSubmit = vi.fn(() => new Promise<boolean>((resolve) => answers.push(resolve)));
+      const submit = vi.fn(async () => null);
+      const closed = vi.fn();
+      const promise = open(linkSubmit, submit);
+      promise.then(closed, closed);
+      await vi.advanceTimersByTimeAsync(0);
+
+      link().focus();
+      link().click();
+      expect(hint().textContent).toBe('common.wait');
+      expect(locked()).toEqual([true, true, true]);
+      expect(link().getAttribute('aria-busy')).toBe('true');
+      expect(ok().hasAttribute('aria-busy')).toBe(false);
+      // Nothing saves the name, repeats the work or closes the dialog now. A
+      // browser can leave the focus on the button it just disabled.
+      link().click();
+      press(link(), 'Enter');
+      ok().click();
+      secondary().click();
+      field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      expect(offerBackToTopWindow().handled).toBe(true);
+      expect(linkSubmit).toHaveBeenCalledOnce();
+      expect(submit).not.toHaveBeenCalled();
+
+      answers[0]!(false);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(closed).not.toHaveBeenCalled();
+      expect(locked()).toEqual([false, false, false]);
+      expect(link().hasAttribute('aria-busy')).toBe(false);
+      expect(hint().textContent).toBe('Use up to 12 characters');
+      expect(hint().classList.contains('error')).toBe(false);
+      expect(field().textContent).toBe('Studio3');
+      expect(document.activeElement).toBe(link());
+
+      link().click();
+      answers[1]!(true);
+      await expect(promise).resolves.toEqual({ action: 'link', inputValue: 'Studio3' });
+      expect(overlay().classList.contains('show')).toBe(false);
+      expect(locked()).toEqual([false, false, false]);
+    });
+
+    it('leaves the caret in the field that still has the focus', async () => {
+      const { closeDialog } = await import('../dialog.ts');
+      const promise = open(async () => false);
+      await vi.advanceTimersByTimeAsync(0);
+      field().focus();
+      link().click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(link().disabled).toBe(false);
+      expect(document.activeElement).toBe(field());
+      closeDialog('close');
+      await promise;
+    });
+
+    it('leaves the caret in the field that got the focus while it ran', async () => {
+      const { closeDialog } = await import('../dialog.ts');
+      let answer!: (finished: boolean) => void;
+      const linkSubmit = vi.fn(() => new Promise<boolean>((resolve) => (answer = resolve)));
+      const promise = open(linkSubmit);
+      await vi.advanceTimersByTimeAsync(0);
+      link().focus();
+      link().click();
+      field().focus();
+      answer(false);
+      await vi.advanceTimersByTimeAsync(0);
+      // The next Enter is for the name, not for a second sign-out.
+      expect(document.activeElement).toBe(field());
+      expect(linkSubmit).toHaveBeenCalledOnce();
+      closeDialog('close');
+      await promise;
+    });
+
+    it('takes back a refusal the field showed before', async () => {
+      const { closeDialog } = await import('../dialog.ts');
+      const promise = open(
+        async () => false,
+        async () => 'That nickname is already in use',
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      ok().click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(hint().classList.contains('error')).toBe(true);
+      link().click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(hint().textContent).toBe('Use up to 12 characters');
+      expect(hint().classList.contains('error')).toBe(false);
+      expect(field().getAttribute('aria-invalid')).toBe('false');
+      closeDialog('close');
+      await promise;
+    });
+
+    it('cannot be pressed while the typed value is saved', async () => {
+      let answer!: (refusal: string | null) => void;
+      const linkSubmit = vi.fn(async () => true);
+      const promise = open(linkSubmit, () => new Promise((resolve) => (answer = resolve)));
+      await vi.advanceTimersByTimeAsync(0);
+      ok().click();
+      expect(locked()).toEqual([true, true, true]);
+      link().click();
+      link().focus();
+      press(link(), 'Enter');
+      expect(linkSubmit).not.toHaveBeenCalled();
+      expect(overlay().classList.contains('show')).toBe(true);
+      answer(null);
+      await expect(promise).resolves.toMatchObject({ action: 'ok' });
+      expect(locked()).toEqual([false, false, false]);
+    });
+
+    it('closes once when its own work aborts the signal, and leaves the next dialog alone', async () => {
+      const { showDialog, closeDialog } = await import('../dialog.ts');
+      const controller = new AbortController();
+      let answer!: (finished: boolean) => void;
+      const first = open(
+        () => {
+          controller.abort();
+          return new Promise((resolve) => (answer = resolve));
+        },
+        async () => null,
+        controller.signal,
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      link().click();
+      await expect(first).resolves.toMatchObject({ action: 'superseded' });
+
+      const next = showDialog({ message: 'Next', secondaryText: 'Cancel' });
+      vi.advanceTimersByTime(10);
+      expect(locked()).toEqual([false, false, false]);
+      answer(true);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(overlay().classList.contains('show')).toBe(true);
+      closeDialog('close');
+      await expect(next).resolves.toEqual({ action: 'close' });
+    });
+
+    it('works in a dialog without a field and leaves the next one usable', async () => {
+      const { showDialog, closeDialog } = await import('../dialog.ts');
+      const promise = showDialog({
+        secondaryText: 'Cancel',
+        linkText: 'Sign out',
+        linkSubmit: async () => true,
+      });
+      vi.advanceTimersByTime(10);
+      link().click();
+      expect(locked()).toEqual([true, true, true]);
+      await expect(promise).resolves.toEqual({ action: 'link' });
+
+      const next = showDialog({ secondaryText: 'Cancel', linkText: 'Another account' });
+      vi.advanceTimersByTime(10);
+      expect(locked()).toEqual([false, false, false]);
+      expect(link().hasAttribute('aria-busy')).toBe(false);
+      closeDialog('close');
+      await next;
+    });
+
+    it('closes rather than keeping a person in a locked dialog when it breaks', async () => {
+      const promise = open(async () => {
+        throw new Error('Unexpected');
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      link().click();
+      await expect(promise).resolves.toMatchObject({ action: 'close' });
+      expect(locked()).toEqual([false, false, false]);
+    });
   });
 
   it('cycles Tab from the link back to the exit and Shift+Tab from the exit to the link', async () => {

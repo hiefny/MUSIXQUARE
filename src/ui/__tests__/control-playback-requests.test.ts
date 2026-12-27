@@ -327,6 +327,36 @@ describe('a command that this device does not pass on', () => {
   });
 });
 
+describe('audio files that a browser calls a video', () => {
+  // A segment of unknown length with one audio track.
+  const bytes = new Uint8Array([
+    ...[0x1a, 0x45, 0xdf, 0xa3, 0x84, 0x42, 0x82, 0x81, 0x77],
+    ...[0x18, 0x53, 0x80, 0x67, 0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff],
+    ...[0x16, 0x54, 0xae, 0x6b, 0x88, 0xae, 0x86, 0xd7, 0x81, 0x01, 0x83, 0x81, 0x02],
+  ]);
+  const webm = new File([bytes], 'song.webm', { type: 'video/webm' });
+  const ogg = new File(['a'], 'song.ogg', { type: 'video/ogg' });
+
+  it.each([
+    ['song.webm', webm],
+    ['song.ogg', ogg],
+  ])('are accepted, as the playlist adds them (%s)', async (name, file) => {
+    expect(await run('queue.addFiles', { files: [file] })).toMatchObject(accepted);
+    expect(getState('playlist.items').map((item) => item.name)).toEqual(['one.wav', 'two', name]);
+  });
+
+  it('count towards a full playlist', async () => {
+    const almostFull = Array.from({ length: MAX_QUEUE_ITEMS - 1 }, (_, index) => ({
+      ...items[0]!,
+      queueItemId: `33000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+    }));
+    setState('playlist.items', almostFull);
+    const files = [new File(['a'], 'a.wav', { type: 'audio/wav' }), webm];
+    expect(await run('queue.addFiles', { files })).toMatchObject(notReady);
+    expect(getState('playlist.items')).toHaveLength(almostFull.length);
+  });
+});
+
 describe('Play and Pause in a PRO room', () => {
   it('brings a silent device back in without pausing the room', async () => {
     const { intents } = proRoom();

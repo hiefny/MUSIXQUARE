@@ -8,7 +8,13 @@ describe('PRO setup runtime import boundary', () => {
     expect(setupSource.match(/import\('\.\/runtime\.ts'\)/gu)).toHaveLength(2);
     // One occurrence is type-only; exactly one executable import owns the
     // document-scoped flight used by ordinary and one-time-claim entries.
-    expect(setupSource.match(/proRoomRuntimeFlight \?\?= import/gu)).toHaveLength(1);
+    expect(setupSource.match(/proRoomRuntimeFlight \?\?= importProRoomRuntime\(\)/gu)).toHaveLength(
+      1,
+    );
+    // The files that the early download did not find are loaded first.
+    expect(setupSource).toMatch(
+      /await reloadMissedProRoomRuntime\(\);\s+return import\('\.\/runtime\.ts'\);/u,
+    );
     expect(setupSource).toContain(
       "bus.emit('app:lazy-feature-load-failed', 'pro-room', terminalError)",
     );
@@ -21,7 +27,7 @@ describe('PRO setup runtime import boundary', () => {
 
   it('reads the API error from its leaf so the API client stays in the lazy runtime', () => {
     expect(setupSource).toContain(
-      "import { isProRoomUnreachable, ProRoomApiError } from './api-error.ts';",
+      "import { isProRoomTransportFailure, isProRoomUnreachable, ProRoomApiError } from './api-error.ts';",
     );
     expect(setupSource).not.toMatch(/from '\.\/api\.ts'/u);
   });

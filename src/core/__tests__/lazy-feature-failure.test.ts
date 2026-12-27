@@ -1,7 +1,9 @@
 /** @vitest-environment jsdom */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bus } from '../events.ts';
 import {
+  createLatchedFeatureLoader,
   createLazyFeatureLoadError,
   isLazyFeatureLoadError,
   wasOfflineLazyFeatureFailure,
@@ -19,6 +21,7 @@ function chunkFailure(): TypeError {
 
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'onLine');
+  bus.clear();
 });
 
 // Offline room guidance: a chunk that could not load while the browser
@@ -75,5 +78,50 @@ describe('the network state of a lazy feature failure', () => {
     expect(wasOfflineLazyFeatureFailure(looped)).toBe(true);
     setOnline(true);
     expect(wasOfflineLazyFeatureFailure(looped)).toBe(false);
+  });
+});
+
+describe('a feature that rooms load by themselves', () => {
+  function collectReports(): unknown[][] {
+    const reports: unknown[][] = [];
+    bus.on('app:lazy-feature-load-failed', (...report) => reports.push(report));
+    return reports;
+  }
+
+  it('reports a failure once for the room and again only when the person opens the feature', async () => {
+    const reports = collectReports();
+    const importFeature = vi.fn(() => Promise.reject(chunkFailure()));
+    const load = createLatchedFeatureLoader('connect', importFeature);
+
+    setOnline(false);
+    load();
+    load();
+    await vi.waitFor(() => expect(reports).toHaveLength(1));
+    setOnline(true);
+
+    // Every accepted change of a PRO room triggers it again.
+    load();
+    load();
+    expect(reports).toHaveLength(1);
+
+    load(true);
+    expect(reports).toHaveLength(2);
+    expect(importFeature).toHaveBeenCalledOnce();
+    // Both reports carry the failure with the network state of its moment.
+    expect(reports[1]).toEqual(reports[0]);
+    expect(reports[1]?.[1]).toBe(reports[0]?.[1]);
+    expect(wasOfflineLazyFeatureFailure(reports[1]?.[1])).toBe(true);
+  });
+
+  it('loads a feature once and reports nothing when it arrives', async () => {
+    const reports = collectReports();
+    const importFeature = vi.fn(() => Promise.resolve());
+    const load = createLatchedFeatureLoader('announcement', importFeature);
+    load();
+    await Promise.resolve();
+    load();
+    load(true);
+    expect(importFeature).toHaveBeenCalledOnce();
+    expect(reports).toEqual([]);
   });
 });

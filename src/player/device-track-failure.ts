@@ -1,13 +1,18 @@
 /** Terminal decoder rejection is device-local for guests and PRO participants. */
 import { announceSystemMessageLocally, broadcastSystemMessage } from '../chat/protocol.ts';
 import { MSG } from '../core/constants.ts';
+import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import { setManagedTimer } from '../core/timers.ts';
 import { t } from '../i18n/index.ts';
+import { cancelPreloadTransfer } from '../storage/preload.ts';
+import { cancelOutgoingFileTransfers } from '../storage/transfer.ts';
 import { showToast } from '../ui/toast.ts';
 import { transition } from './lifecycle.ts';
 import { setPlaybackIdle, setPlaybackTrackMeta } from './ownership.ts';
 import { loadPlaylistModule } from './playlist-loader.ts';
+import { endLaterRounds } from './playlist-video-order.ts';
+import { getPreviousWalkOrigin } from './previous-walk.ts';
 import { getState, setState } from '../core/state.ts';
 import { broadcast, sendToHost } from '../network/peer.ts';
 import { routeProPlaybackCommand } from '../pro-room/playback-authority-hooks.ts';
@@ -17,9 +22,13 @@ import {
   getCurrentLoadEpoch,
   isCurrentLoadEpoch,
   isPausedFileLoad,
+  runAutomaticLoad,
   clearFailedTracks,
+  forgetFailedTracksOnce,
   setCurrentAudioBuffer,
   isTrackFailed,
+  isTrackFormatRefused,
+  isTrackRetried,
   markTrackFailed,
   setPendingPlayTime,
   setPendingRecoveryTarget,
@@ -41,6 +50,9 @@ export function markDeviceTrackUnavailable(queueItemId: QueueItemId): void {
   if (isTrackFailed(key)) return;
   markTrackFailed(key);
   announceSystemMessageLocally('chat.device_track_unavailable_system_message');
+  // The later try failed too, so only a new visit to the room tries it again.
+  if (isTrackFormatRefused(key)) showToast(t('error.long_file_format'));
+  else if (isTrackRetried(key)) showToast(t('toast.track_unplayable_here'));
   if (getState('room.context').kind !== 'pro') {
     sendToHost({ type: MSG.GUEST_DECODE_FAILED, queueItemId });
     return;
@@ -56,6 +68,43 @@ export function markDeviceTrackUnavailable(queueItemId: QueueItemId): void {
   });
 }
 
+/**
+ * A failure can be the device's and not the file's: a guest or a PRO participant
+ * tries a row once more when the room returns to it. While the row stays
+ * selected, seeks, resumes and heartbeats must not fetch or decode it again. A
+ * Standard host keeps its marks, which its own advance reads.
+ */
+export function initFailedTrackRetry(): void {
+  bus.on('state:playlist.currentQueueItemId', () => {
+    if (!getState('network.hostConn') && getState('room.context').kind !== 'pro') return;
+    forgetFailedTracksOnce(getTrackKeyFromItem(getQueueItemById(getCurrentQueueItemId())));
+  });
+}
+
+/** Select nothing and stop everyone, like the end of the playlist, without its notice. */
+function stopWithoutPlayableTrack(stopAllMedia: () => void, nothingPlayable = false): void {
+  endLaterRounds();
+  stopAllMedia();
+  // This device can fail while participants still receive the file.
+  cancelOutgoingFileTransfers();
+  cancelPreloadTransfer();
+  setCurrentAudioBuffer(null);
+  setPlaybackTrackMeta(null);
+  selectQueueItemById(null);
+  setState('files.current', null);
+  setState('player.pausedAt', 0);
+  setPlaybackIdle();
+  transition({ type: 'PAUSE', time: 0, queueItemId: null, endOfPlaylist: true });
+  broadcast({
+    type: MSG.PAUSE,
+    time: 0,
+    queueItemId: null,
+    endOfPlaylist: true,
+    ...(nothingPlayable ? { nothingPlayable } : {}),
+    reason: 'end-of-playlist',
+  });
+}
+
 /** Keep the established local-authority next-track policy shared across decoders. */
 export function markFailedAndAdvance(
   failedQueueItemId: QueueItemId,
@@ -64,8 +113,8 @@ export function markFailedAndAdvance(
   const failedItem = getQueueItemById(failedQueueItemId);
   if (!failedItem || getCurrentQueueItemId() !== failedQueueItemId) return;
 
-  broadcastSystemMessage('chat.decode_skip_system_message');
-  markTrackFailed(getTrackKeyFromItem(failedItem));
+  const failedKey = getTrackKeyFromItem(failedItem);
+  markTrackFailed(failedKey);
 
   const playlist = getState('playlist.items') || [];
   const playableCount = playlist.reduce(
@@ -73,23 +122,10 @@ export function markFailedAndAdvance(
     0,
   );
   if (playableCount === 0) {
-    showToast(t('error.all_tracks_failed'));
+    // The reason for a refused format says what to do; it stays on screen.
+    if (!isTrackFormatRefused(failedKey)) showToast(t('error.all_tracks_failed'));
     clearFailedTracks();
-    stopAllMedia();
-    setCurrentAudioBuffer(null);
-    setPlaybackTrackMeta(null);
-    selectQueueItemById(null);
-    setState('files.current', null);
-    setState('player.pausedAt', 0);
-    setPlaybackIdle();
-    transition({ type: 'PAUSE', time: 0, queueItemId: null, endOfPlaylist: true });
-    broadcast({
-      type: MSG.PAUSE,
-      time: 0,
-      queueItemId: null,
-      endOfPlaylist: true,
-      reason: 'end-of-playlist',
-    });
+    stopWithoutPlayableTrack(stopAllMedia, true);
     return;
   }
 
@@ -107,10 +143,18 @@ export function markFailedAndAdvance(
       }
 
       void loadPlaylistModule()
-        .then(({ getShuffleNextPlayableQueueItemId, playNextTrack, playTrack }) => {
+        .then(({ getShuffleNextPlayableQueueItemId, playPreviousPastFailure, playTrack }) => {
           const livePlaylist = getState('playlist.items') || [];
           const failedIndex = findQueueItemIndex(failedQueueItemId, livePlaylist);
           if (failedIndex < 0 || getCurrentQueueItemId() !== failedQueueItemId) return;
+
+          const startPaused = isPausedFileLoad(advanceEpoch);
+          if (
+            getPreviousWalkOrigin(failedQueueItemId) !== undefined &&
+            runAutomaticLoad(() => playPreviousPastFailure({ startPaused }))
+          ) {
+            return;
+          }
 
           const isGoodCandidate = (queueItemId: QueueItemId): boolean => {
             const item = getQueueItemById(queueItemId, livePlaylist);
@@ -121,19 +165,15 @@ export function markFailedAndAdvance(
             );
           };
 
+          // The order decides, as for Next. The preload passes over YouTube rows,
+          // so its choice can lie behind the next track; playTrack() uses the
+          // prepared file when this row is the one it was prepared for.
           let targetQueueItemId: QueueItemId | null = null;
-          const preloadedQueueItemId = getState('preload.nextQueueItemId');
-          if (preloadedQueueItemId && isGoodCandidate(preloadedQueueItemId)) {
-            targetQueueItemId = preloadedQueueItemId;
-          }
-
-          if (!targetQueueItemId && getState('playlist.isShuffle')) {
+          if (getState('playlist.isShuffle')) {
             targetQueueItemId = getShuffleNextPlayableQueueItemId((queueItemId) =>
               isGoodCandidate(queueItemId),
             );
-          }
-
-          if (!targetQueueItemId && !getState('playlist.isShuffle')) {
+          } else {
             const repeatMode = getState('playlist.repeatMode');
             const maxProbe =
               repeatMode === 1 ? livePlaylist.length : livePlaylist.length - 1 - failedIndex;
@@ -147,12 +187,16 @@ export function markFailedAndAdvance(
           }
 
           if (targetQueueItemId) {
-            return isPausedFileLoad(advanceEpoch)
-              ? playTrack(targetQueueItemId, undefined, { startPaused: true })
-              : playTrack(targetQueueItemId);
-          } else {
-            playNextTrack();
+            broadcastSystemMessage('chat.decode_skip_system_message');
+            return runAutomaticLoad(() =>
+              playTrack(targetQueueItemId, undefined, { queueStep: 'next', startPaused }),
+            );
           }
+          // The reason the track did not play stays on screen: the rows after it
+          // are broken too, or there are none.
+          log.debug('[Decode] No playable track follows the failed one');
+          stopWithoutPlayableTrack(stopAllMedia);
+          return undefined;
         })
         .catch((error) => {
           log.warn('[Decode] Failed to load the playlist for decode-failure recovery:', error);

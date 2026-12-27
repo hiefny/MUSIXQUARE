@@ -545,7 +545,7 @@ describe('a request that is no longer current at navigate (isCurrent)', () => {
     scheduleSessionReset('Successor', () => navigateToAppHome())?.onRecovered(successorRecovered);
     expect(isSessionResetPending()).toBe(true);
 
-    // A deadline of the stale request would fall 2 s after it; the
+    // A deadline of the stale request would fall one commit window after it; the
     // successor's falls one paint later.
     await advance(COMMIT_DEADLINE_MS + 1);
     expect(isSessionResetPending()).toBe(true);
@@ -1566,8 +1566,9 @@ describe('(f) the logo hard reset inside the commit deadline', () => {
     await advance(PAINT_MS + 600);
     expect(sw.waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
 
-    // Past the old deadline the page is still held, preparing.
-    await advance(COMMIT_DEADLINE_MS - 600);
+    // 2 s after the action, where that deadline fired, the page is still held,
+    // preparing.
+    await advance(2_000 - 600);
     expect(isSessionResetPending()).toBe(true);
     expect(overlay().hidden).toBe(false);
     expect(s.sinks.count('replace')).toBe(0);

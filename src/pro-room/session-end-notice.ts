@@ -66,9 +66,23 @@ export function showProRoomRemovalNotice(
   });
 }
 
-/** The room owner enabled or changed the PIN and chose "make everyone rejoin". */
+/** The room was suspended or deleted while this device was in it. */
+export function showProRoomClosedNotice(signal?: AbortSignal): ReturnType<typeof showDialog> {
+  return showDialog({
+    title: () => t('pro.suspended_title'),
+    message: () => t('pro.suspended_message'),
+    buttonText: () => t('common.ok'),
+    ...(signal ? { signal } : {}),
+  });
+}
+
+/**
+ * The room owner enabled or changed the PIN and chose "make everyone rejoin".
+ * Another device of the owner leaves as well, and returns without the PIN.
+ */
 export function showProRoomPinRemovalNotice(
   reason: ProRoomPinRemovalReason,
+  isOwnerDevice: boolean,
   signal?: AbortSignal,
 ): ReturnType<typeof showDialog> {
   return showDialog({
@@ -80,9 +94,7 @@ export function showProRoomPinRemovalNotice(
       ),
     message: () =>
       t(
-        reason === 'PIN_ENABLED'
-          ? 'pro.pin_enabled_removed_message'
-          : 'pro.pin_changed_removed_message',
+        isOwnerDevice ? 'pro.pin_owner_removed_message' : proRoomPinRemovalPromptMessageKey(reason),
       ),
     buttonText: () => t('common.ok'),
     ...(signal ? { signal } : {}),

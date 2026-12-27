@@ -85,11 +85,13 @@ silently consume future authenticated admission capacity.
 ### 2. Optional Google login
 
 The App Worker is the only public account identity provider. It uses the Google
-OpenID Connect authorization-code flow with PKCE, `state`, and `nonce`. A normal
-browser opens the flow in a small same-origin completion popup so logging in
-does not tear down an active room; installed/PWA contexts use a same-tab return,
-which is more reliable under iOS standalone-window restrictions. Both paths
-return only to allowlisted local routes.
+OpenID Connect authorization-code flow with PKCE, `state`, and `nonce`. Every
+context, an installed app included, opens the flow in a small same-origin
+completion popup so logging in does not tear down an active room. When the popup
+cannot open, the account dialog falls back to a same-tab return only while no
+room is active; in a room it stays where it is and reports that the sign-in
+failed. The PRO room entry and owner setup use the popup alone. Both paths return
+only to allowlisted local routes.
 
 - The requested Google scope is limited to `openid email`.
 - A verified Google `sub` is HMAC-pseudonymized before storage. Email is used
@@ -194,6 +196,27 @@ A transient WebSocket close is not a presence end. Anonymous grants survive the
 existing reconnect grace and disappear only when the authoritative presence
 lease expires or is explicitly closed.
 
+A PRO room refuses every request while service maintenance is on, so that time is
+not silence of a device. The presence lease and the PRO identity lease below are
+counted again from the end of the maintenance. The presence lease then also has
+room for the heartbeats that the gates can still refuse right after it.
+
+A device that loses an anonymous grant, also by signing in, tells its user that
+the administrator rights ended. The end of an account identity (sign-out or an
+expired check) stays silent, because a renewed identity restores the rights. The
+Standard host and the PRO owner see a notice when a sign-in ended an anonymous
+grant, because they can give the account the rights again. In a PRO room the App
+compares its own confirmed identity in the room snapshots for this, and for the
+grants and revocations of the owner. The media picker and the YouTube window
+close together with the notice that the rights ended, and with a reason when an
+edit took only the media permission. They stay open while the link is away or an
+account is being checked.
+
+A Standard host decides from its own copy of the identities. The Signaling
+Worker sends it each change once, and sends the current identity of every
+connected guest again when the host connects. A guest whose sign-in state is
+not known yet is left out, so that a returning administrator keeps its rights.
+
 An authenticated physical standard-room socket has a separate 60-second,
 server-owned identity lease. Optional account I/O may delay initial guest
 admission by at most two seconds; admission then continues anonymously if no
@@ -232,8 +255,11 @@ owner account. Recovery always requires a current verified account assertion;
 the claim alone can never create an anonymous owner session. A missing, invalid,
 conflicting, or capacity-blocked account leaves the claim unconsumed and the
 existing owner unchanged. After that link, another device with the same verified
-account can recover owner authority. The room PIN remains an independent
-admission secret and is not bypassed by login.
+account can recover owner authority. A PRO room PIN is optional and remains an
+admission secret of its own: only the verified account of the current owner
+enters a protected room without it (since 2026-10-10, see
+[PRO optional entry password](pro-optional-entry-password-2026-10-10.md)). A
+signed-in member or delegated administrator still needs the PIN.
 
 ### 6. Capabilities and product baselines
 
@@ -295,8 +321,9 @@ deleting or clearing items, reordering, and repeat/shuffle queue policy. Live
 system-audio publishing remains an owner/physical ordinary-host operation.
 Changing room-wide effects requires `effects.control`, which every delegated
 room administrator/controller receives without a separate toggle. BOT commands
-inherit the caller and must pass the same media-management permission for
-generated queue mutations and repeat/shuffle changes.
+inherit the caller: they must pass the same media-management permission for
+generated queue mutations and repeat/shuffle changes, and `effects.control` for
+virtual treble.
 
 Ordinary guests retain their current no-control baseline. A second verified
 device of the physical ordinary-room host's account shares the owner's
@@ -378,7 +405,13 @@ room's normal retention policy.
 
 An account-service failure falls back to anonymous identity. It must not
 terminate an established ordinary room or make a PRO room inaccessible to a
-valid PIN holder. A rollback uses a release that understands the current
+valid PIN holder. While a PRO room object cannot read its owner's account row
+(a failed read, or one of 2 seconds), requests without owner authority go on:
+entry, heartbeats, reads, signaling tickets, and the controls an administrator
+was given. Requests of the owner, ownership links, the Developer API, BOT, and
+the signaling Worker's authority check answer 503
+`ACCOUNT_AUTHORITY_UNAVAILABLE` until the row can be read again. A confirmed
+deletion suspends the room as before. A rollback uses a release that understands the current
 forward-only schemas; deleting D1 or rotating the subject pepper is not an
 application rollback.
 

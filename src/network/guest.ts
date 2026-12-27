@@ -825,6 +825,19 @@ export function joinSession(
 
 // ─── Guest Protocol Handlers ──────────────────────────────────────
 
+/**
+ * The host link of a returning administrator without an account, until the
+ * host answers whether it still is one.
+ */
+let returningAnonymousAdministrator: DataConnection | null = null;
+
+/** Whether the last device list of the host names this device without an account. */
+function isAnonymousForHost(): boolean {
+  const myId = getState('network.myId');
+  const own = getState('network.lastKnownDeviceList')?.find((device) => device.id === myId);
+  return own !== undefined && own.isAuthenticated !== true;
+}
+
 function handleWelcome(data: Record<string, unknown>, conn?: DataConnection): void {
   // Drop frames not arriving via hostConn. WELCOME is host-to-guest only; a
   // guest must not trust raw setup frames from any other peer.
@@ -835,7 +848,9 @@ function handleWelcome(data: Record<string, unknown>, conn?: DataConnection): vo
     setState('network.myDeviceLabel', String(data.label));
   }
   // Standard WELCOME starts a guest with isOp=false.
-  if (getState('network.isOperator')) setState('network.isOperator', false);
+  const wasOperator = getState('network.isOperator');
+  returningAnonymousAdministrator = wasOperator && isAnonymousForHost() ? hostConn : null;
+  if (wasOperator) setState('network.isOperator', false);
   // Sync chat moderation state from host (always set, even when false/0)
   setState('network.chatFrozen', !!data.chatFrozen);
   setState(
@@ -843,6 +858,8 @@ function handleWelcome(data: Record<string, unknown>, conn?: DataConnection): vo
     typeof data.slowmodeSeconds === 'number' ? data.slowmodeSeconds : 0,
   );
   setState('network.filterEnabled', !!data.filterEnabled);
+  setState('network.hostTakesSettingsEdits', data.settingsEdits === true);
+  setState('network.chatMuted', data.chatMuted === true);
   bus.emit('network:role-badge-update');
 }
 
@@ -969,6 +986,7 @@ function handleOperatorGrant(data: Record<string, unknown>, conn?: DataConnectio
   const wasOperator = getState('network.isOperator');
   const capabilities = normalizeStandardGrantCapabilities(data.capabilities);
   const isOwnerProjection = capabilities.includes('room.configure');
+  returningAnonymousAdministrator = null;
   setState('network.standardRoomCapabilities', capabilities);
   setState('network.isOperator', true);
   // `silent` was added compatibly: older hosts omit it, so transition
@@ -998,6 +1016,12 @@ function handleOperatorRevoke(data: Record<string, unknown>, conn?: DataConnecti
   // proof is still pending. Silent bootstrap/identity projections keep waiting.
   if (data.silent !== true) resetStandardRoomAccountAuthorityCheck();
   const wasOperator = getState('network.isOperator');
+  // The right of a device without an account ends for good when it signs in or
+  // comes back after its connection was gone, and the host answers both
+  // silently. Every other silent end belongs to the check of an account.
+  const lostAnonymousRight =
+    (wasOperator && isAnonymousForHost()) || returningAnonymousAdministrator === hostConn;
+  returningAnonymousAdministrator = null;
   const wasOwnerProjection =
     getState('network.standardRoomCapabilities')?.includes('room.configure') === true;
   setState('network.standardRoomCapabilities', null);
@@ -1006,8 +1030,9 @@ function handleOperatorRevoke(data: Record<string, unknown>, conn?: DataConnecti
   // Always fail closed first. The toast belongs only to a real administrator
   // transition, not an ordinary guest's repeated projection or a transient
   // identity lease expiry that the refresh loop can restore.
-  if (wasOperator && data.silent !== true && !wasOwnerProjection) {
-    showToast(t('network.op_revoked'));
+  if (!wasOwnerProjection && (lostAnonymousRight || (wasOperator && data.silent !== true))) {
+    showToast(t('network.op_revoked'), { keepReadable: true });
+    bus.emit('network:administrator-rights-ended');
   }
   bus.emit('ui:play-btn-state', false);
   bus.emit('network:role-badge-update');

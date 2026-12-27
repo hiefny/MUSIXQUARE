@@ -4,6 +4,7 @@ import {
 } from './standard-room-account-assertion.ts';
 import { accountNicknameKey, normalizeNewAccountNickname } from './account-nickname.ts';
 import { isProRoomGeneration } from './pro-room-generation.ts';
+import { logErrorClass } from './worker-log.ts';
 
 export interface ResolvedAccountSession {
   accountId: string;
@@ -35,6 +36,8 @@ export interface AccountDeletionCleanupResult {
   failedEdges: number;
   completedAccounts: number;
   pendingAccounts: number;
+  /** Accounts disabled a day ago or longer whose job is still queued; null when unread. */
+  overdueAccounts: number | null;
 }
 
 interface JsonObject {
@@ -229,6 +232,7 @@ const ACCOUNT_DELETE_JOB_EDGE_LIMIT = 128;
 const ACCOUNT_DELETE_JOB_MAX_ACCOUNTS = 2;
 const ACCOUNT_DELETE_JOB_CONCURRENCY = 16;
 const ACCOUNT_DELETION_FENCE_TTL_MS = 10 * 60 * 1000;
+const ACCOUNT_DELETION_OVERDUE_MS = 24 * 60 * 60 * 1000;
 const AUTH_JSON_BODY_MAX_BYTES = 8 * 1024;
 const AUTH_JSON_BODY_TIMEOUT_MS = 10_000;
 const GOOGLE_TOKEN_RESPONSE_MAX_BYTES = 64 * 1024;
@@ -2841,6 +2845,7 @@ export async function cleanupPendingAccountDeletions(
       failedEdges: 0,
       completedAccounts: 0,
       pendingAccounts: 0,
+      overdueAccounts: 0,
     };
   }
   const requestedAccountId =
@@ -2873,13 +2878,14 @@ export async function cleanupPendingAccountDeletions(
           LIMIT ?2`,
         [nowMs - ACCOUNT_DELETION_FENCE_TTL_MS, ACCOUNT_DELETE_JOB_MAX_ACCOUNTS],
       );
-  const result = {
+  const result: AccountDeletionCleanupResult = {
     configured: true,
     processedAccounts: 0,
     purgedEdges: 0,
     failedEdges: 0,
     completedAccounts: 0,
     pendingAccounts: 0,
+    overdueAccounts: 0,
   };
   for (const job of jobs) {
     const accountId = typeof job?.account_id === 'string' ? job.account_id : '';
@@ -2947,7 +2953,30 @@ export async function cleanupPendingAccountDeletions(
       }
     }
   }
+  if (result.pendingAccounts > 0) {
+    result.overdueAccounts = await countOverdueAccountDeletions(db, nowMs);
+  }
   return result;
+}
+
+/**
+ * `started_at` moves with every retry, so the age of a job is read from the
+ * account, which nothing updates after the deletion disabled it.
+ */
+async function countOverdueAccountDeletions(db: object, nowMs: number): Promise<number | null> {
+  try {
+    const row = await d1First(
+      db,
+      `SELECT COUNT(*) AS overdue
+         FROM ${ACCOUNT_DELETION_TABLE} d
+         JOIN ${ACCOUNT_TABLE} a ON a.account_id = d.account_id
+        WHERE a.status = 'disabled' AND a.updated_at <= ?1`,
+      [nowMs - ACCOUNT_DELETION_OVERDUE_MS],
+    );
+    return isSafeInteger(row?.overdue) ? row.overdue : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function cleanupExpiredAccountSessions(
@@ -2973,7 +3002,7 @@ export async function cleanupExpiredAccountSessions(
     ]);
     return { configured: true, deleted: true };
   } catch (error) {
-    console.warn('[AccountAuth] expired-session cleanup failed', error);
+    console.warn('[AccountAuth] expired-session cleanup failed', logErrorClass(error));
     return { configured: true, deleted: false };
   }
 }
@@ -2994,7 +3023,7 @@ export async function cleanupDeletedAccountSessions(
       nowMs + DELETED_SESSION_SWEEP_INTERVAL_MS,
     ]);
   } catch (error) {
-    console.warn('[AccountAuth] deleted-session cleanup failed', error);
+    console.warn('[AccountAuth] deleted-session cleanup failed', logErrorClass(error));
   }
 }
 

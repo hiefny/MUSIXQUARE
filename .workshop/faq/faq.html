@@ -61,7 +61,7 @@
     <main class="policy-shell">
       <section class="policy-hero">
         <h1>Frequently Asked Questions</h1>
-        <p class="policy-date">Last updated: December 26, 2026</p>
+        <p class="policy-date">Last updated: December 27, 2026</p>
       </section>
 
       <article class="policy-doc">
@@ -272,10 +272,10 @@
               <dd>
                 You can add common audio files such as MP3, WAV, FLAC, M4A, AAC, OGG, Opus, and
                 AIFF. Whether a file plays depends on each device's browser. In a standard room, a
-                file larger than 200 MiB cannot be sent to devices on another network, or when nine
-                or more devices besides the host are on the same network. Files added by an
-                administrator have the same limit. The host can share larger files with up to eight
-                devices on the same network. PRO rooms accept up to 200 MiB per file.
+                file larger than 200 MB cannot be sent to devices on another network. The host can
+                send larger files directly to devices on the same network, up to eight at a time.
+                Files added by an administrator can be up to 200 MB. PRO rooms accept up to 200 MB
+                per file.
               </dd>
             </div>
             <div>
@@ -290,6 +290,18 @@
               </dd>
             </div>
             <div>
+              <dt>Is there a limit on sending files to other networks?</dt>
+              <dd>
+                Yes, in a standard room. Files that go through temporary storage, because a
+                participant is on another network or nine or more devices besides the host are on
+                the same network, are limited to 1 GB per room within an hour. A room can upload
+                120 files and one network can upload 60 files per hour. Only sending is limited:
+                devices that have the file keep playing it. When a limit is reached, the host can
+                wait up to an hour and then play the track again to send it. Files that are sent
+                directly on the same network do not count.
+              </dd>
+            </div>
+            <div>
               <dt>Are shared files stored on a server?</dt>
               <dd>
                 Standard-room files are usually transferred directly on the same network. For remote
@@ -297,8 +309,8 @@
                 files are temporarily kept in private Cloudflare R2 storage and made available only
                 to room participants with temporary download authorization. Those objects are
                 automatically deleted within an intended maximum of 24 hours. PRO media is
-                different: authorized uploads persist in private R2, with a 1 GiB room quota and 200
-                MiB per-asset limit, until the last playlist reference is removed and cleanup
+                different: authorized uploads persist in private R2, with a 1 GB room quota and 200
+                MB per-asset limit, until the last playlist reference is removed and cleanup
                 succeeds or MUSIXQUARE deletes the room data. MUSIXQUARE does not access, analyze,
                 or retain session content outside what is necessary to provide features, operate the
                 service, and maintain security.
@@ -400,11 +412,11 @@
                 is not about the playlist. This includes the names, titles, and artists of up to 100
                 tracks in the active playlist or the one the command names, which track is selected,
                 with its name, title, and artist even when it comes after the first 100, the number
-                of tracks in each playlist, the playback, repeat, and shuffle state, and the room's
-                effect settings. Track names can be the names of uploaded files. A short search
-                summary is sent only when search is needed. It does not automatically attach
-                media bytes or stored media URLs, the room's full chat history, room passwords or
-                API keys, or participant lists. Anything you type directly into the command,
+                of tracks in each playlist, the playback, repeat, and shuffle state, whether system
+                audio is being shared, and the room's effect settings. Track names can be the names
+                of uploaded files. A short search summary is sent only when search is needed. It
+                does not automatically attach media bytes or stored media URLs, the room's full chat
+                history, room passwords or API keys, or participant lists. Anything you type directly into the command,
                 including a URL, is part of the command text sent to Gemini, so do not enter secrets
                 or other sensitive information.
               </dd>
@@ -414,13 +426,13 @@
               <dd>
                 It can answer questions, add up to 3 YouTube tracks per request, play a track in
                 the playlist, play, pause or skip to the next track, change repeat and shuffle,
-                remove up to 20 tracks per request, and clear the playlist. The room owner can also
-                ask it to turn virtual treble on or off. An administrator also needs the permission
-                for the requested action, such as Manage media or Playback control. Gemini creates a
-                one-shot plan, and MUSIXQUARE executes only actions that pass its fixed server-side
-                allowlist and validation. This is an experimental feature, so a request may be
-                misunderstood, rejected, temporarily unavailable, or rate-limited. Review the result
-                and try again later when needed.
+                remove up to 20 tracks per request, clear the playlist, and turn virtual treble on
+                or off. For changes to playback or the playlist, an administrator also needs the
+                permission for the requested action, Playback control or Manage media. Gemini
+                creates a one-shot plan, and MUSIXQUARE executes only actions that pass its fixed
+                server-side allowlist and validation. This is an experimental feature, so a request
+                may be misunderstood, rejected, temporarily unavailable, or rate-limited. Review the
+                result and try again later when needed.
               </dd>
             </div>
           </dl>

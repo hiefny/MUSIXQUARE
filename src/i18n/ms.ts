@@ -155,6 +155,7 @@ const ms: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Kebenaran mengawal main balik diperlukan',
   'player.media_management_required_tip': 'Kebenaran mengurus media diperlukan',
   'player.not_ready_tip': 'Belum sedia',
+  'player.track_unplayable_tip': 'Trek ini tidak dapat dimainkan',
   'player.volume_locked_tip': 'Matikan penyegerakan tetapan untuk menukar peranti ini sahaja',
   'player.playback_control_checking_tip': 'Menyemak kebenaran mengawal main balik',
   'player.media_management_checking_tip': 'Menyemak kebenaran mengurus media',
@@ -362,6 +363,7 @@ const ms: Record<I18nKey, string> = {
   'connect.room_password_disabled': 'Peserta tidak lagi memerlukan kata laluan bilik',
   'connect.room_password_apply_pending':
     'Kata laluan baharu akan berkuat kuasa sebaik sahaja sambungan pulih',
+  'connect.change_not_saved': 'Tetapan bilik telah berubah, jadi tiada apa-apa disimpan',
   'connect.pin_enabled_removed_message':
     'Hos telah menetapkan kata laluan bilik. Masukkan kata laluan untuk menyertai semula.',
   'connect.pin_changed_removed_message':
@@ -423,6 +425,7 @@ const ms: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Teruskan dan mula memainkan audio bersama-sama.',
   'demo.track_list_label': 'Senarai trek demo',
   'demo.host_only_exit': 'Hanya hos boleh menekan butang ini',
+  'demo.host_only_tip': 'Untuk hos sahaja',
   'demo.host_ended': 'Hos telah menamatkan jelajah',
   'demo.external_playback_stopped':
     'Jelajah menghentikan main balik YouTube atau audio sistem semasa',
@@ -518,7 +521,7 @@ const ms: Record<I18nKey, string> = {
   'chat.bot_added_and_playing': 'Trek ditambah oleh BOT: {{count}}. Main balik dimulakan',
   'chat.bot_rate_limited': 'Had permintaan BOT dicapai. Tunggu {{duration}} dan cuba lagi',
   'chat.decode_skip_system_message':
-    'Melangkau trek: format tidak disokong pada sesetengah peranti.',
+    'Trek ini tidak dapat dimainkan, melangkau ke trek seterusnya.',
   'chat.large_track_playback_system_message':
     'Trek ini sangat besar, jadi kelewatan mungkin berlaku semasa menggunakannya.',
   'chat.large_local_track_system_message':
@@ -529,9 +532,9 @@ const ms: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'Perkongsian audio sistem telah tamat. Naikkan semula kelantangan komputer yang berkongsi tadi supaya berfungsi sebagai pembesar suara semula.',
   'chat.remote_upload_limited_system_message':
-    'Had muat naik fail dicapai\nPeserta jarak jauh perlu cuba lagi kemudian',
+    'Had muat naik fail dicapai\nPeserta jarak jauh boleh mendengar selepas hos menunggu paling lama satu jam dan mencuba lagi',
   'chat.remote_storage_quota_system_message':
-    'Had perkongsian jarak jauh dicapai.\nPerkongsian fail setempat masih tersedia.',
+    'Had perkongsian jarak jauh dicapai.\nPeserta jarak jauh boleh mendengar selepas hos menunggu paling lama satu jam dan mencuba lagi.',
   'chat.remote_upload_failed_system_message':
     'Muat naik fail jarak jauh gagal\nPeserta jarak jauh boleh mendengar selepas hos memainkannya semula',
   'chat.remote_file_too_large_system_message':
@@ -552,6 +555,9 @@ const ms: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Bisikan kpd {{name}}',
   'chat.cmd_target_not_found': 'Peserta tidak ditemui: {{target}}',
   'chat.cmd_no_permission': 'Anda tidak mempunyai kebenaran',
+  'chat.not_applied':
+    'Apa yang baru anda hantar tidak sampai ke bilik\nSila cuba lagi sebentar nanti',
+  'chat.whisper_not_delivered': 'Penerima telah terputus, jadi bisikan anda tidak dihantar',
   'chat.cmd_self_refused': 'Anda tidak boleh menggunakan perintah ini pada diri sendiri',
   'chat.cmd_kick_protected': 'Hos dan pentadbir tidak boleh dikeluarkan',
   'chat.cmd_kick_protected_pro': 'Pemilik bilik dan pentadbir tidak boleh dikeluarkan',
@@ -603,8 +609,8 @@ const ms: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'Keluarkan peserta',
   'chat.cmd_d_op': 'Berikan status pentadbir',
   'chat.cmd_d_deop': 'Tarik balik status pentadbir',
-  'chat.cmd_d_mute': 'Sekat sembang peranti',
-  'chat.cmd_d_unmute': 'Pulihkan sembang peranti',
+  'chat.cmd_d_mute': 'Sekat sembang peserta',
+  'chat.cmd_d_unmute': 'Pulihkan sembang peserta',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Maklumat nyahpepijat sistem',
   'chat.debug_copied':
@@ -664,6 +670,8 @@ const ms: Record<I18nKey, string> = {
     'Bilik ini sudah mencapai had maksimum 100 peranti yang disambungkan, termasuk hos.',
   'network.op_granted': 'Kebenaran pentadbir diberikan',
   'network.op_revoked': 'Kebenaran pentadbir ditarik balik',
+  'network.op_ended_by_login':
+    '{{name}} telah log masuk dan tidak lagi mempunyai kebenaran pentadbir',
 
   // ─── Pemberitahuan dinamik ───────────────────────────────────────
   'toast.screensaver_youtube': 'Penyelamat skrin tidak tersedia semasa YouTube dimainkan',
@@ -675,7 +683,7 @@ const ms: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} sudah keluar dari bilik',
   'toast.administrator_already_revoked': 'Kebenaran pentadbir sudah ditarik balik',
   'toast.remote_decode_device_wait':
-    'Sebuah peranti gagal menyahkod trek ini\nMain balik diteruskan untuk peranti lain',
+    'Sebuah peranti gagal memainkan trek ini\nMain balik diteruskan untuk peranti lain',
   'toast.added_tracks': '{{count}} trek ditambah',
   'toast.deleted_tracks': '{{count}} trek dipadam',
   'toast.copied_tracks': '{{count}} trek disalin',
@@ -738,21 +746,26 @@ const ms: Record<I18nKey, string> = {
   'toast.cant_select_file': 'Tidak dapat memilih fail',
   'toast.unsupported_files_excluded': 'Fail yang tidak disokong dilangkau: {{count}}',
   'toast.no_supported_audio_files': 'Tiada fail audio yang disokong untuk ditambah',
+  'toast.folders_not_added': 'Folder tidak boleh ditambah\nPilih fail di dalam folder',
   'dialog.large_room_file.title': 'Perkongsian fail dalam bilik besar',
   'dialog.large_room_file.message':
-    'Terdapat lebih daripada 8 peranti peserta pada rangkaian yang sama, jadi fail dihantar melalui pelayan internet. Ini mungkin mengambil masa lebih lama, dan fail melebihi 200 MB tidak dapat dihantar.\n\nTeruskan?',
+    'Terdapat lebih daripada 8 peranti peserta pada rangkaian yang sama, jadi fail dihantar melalui pelayan internet. Ini mungkin mengambil masa lebih lama.\n\nTeruskan?',
   'dialog.continue': 'Teruskan',
-  'toast.sync_reset': 'Ofset penyegerakan ditetapkan semula',
+  'toast.sync_reset': 'Penyegerakan manual ditetapkan semula kepada 0',
   'toast.stop_sent': 'Permintaan berhenti dihantar',
   'toast.hprecision_sync': 'Menyediakan audio…',
   'toast.file_ready': 'Fail anda sudah sedia!\nTekan Main',
   'toast.file_ready_too_large_for_some':
     'Fail anda sudah sedia!\nSesetengah peserta tidak dapat menerimanya kerana melebihi 200 MB',
+  'toast.many_local_participants':
+    'Terdapat lebih daripada 8 peranti peserta pada rangkaian yang sama\nMulai fail seterusnya, fail mungkin lambat sampai kepada mereka',
   'toast.sync_not_in_system_audio':
     'Penyegerakan tidak tersedia dalam mod perkongsian audio sistem',
   'toast.sync_not_ready': 'Belum sedia\nCuba lagi sebentar nanti',
   'toast.sync_no_media':
     'Tiada media untuk disegerakkan\nPilih sesuatu untuk dimainkan terlebih dahulu',
+  'toast.track_unplayable_here':
+    'Peranti ini tidak dapat memainkan trek semasa\nSertai semula bilik untuk mencuba lagi',
   'toast.host_ad': 'Hos nampaknya sedang menonton iklan',
   'toast.yt_sync_start': 'Menyegerak...',
   'toast.yt_rendezvous_start': 'Menyelaraskan dengan hos...',
@@ -765,7 +778,7 @@ const ms: Record<I18nKey, string> = {
   'toast.playlist_ended': 'Item media terakhir telah tamat',
   'toast.connection_closing': 'Sambungan terputus, tetapan tidak disegerakkan',
   'toast.host_changed_setting': 'Kelantangan atau kesan audio bilik telah diubah',
-  'toast.session_mismatch': 'Sesi tidak sepadan\nPemindahan fail akan dicuba semula',
+  'toast.session_mismatch': 'Pemindahan fail akan dicuba semula',
 
   // ─── Pemindahan ──────────────────────────────────────────────────
   'transfer.demo_loading': 'Memuatkan trek demo daripada pelayan...',
@@ -775,8 +788,6 @@ const ms: Record<I18nKey, string> = {
   'transfer.file_requesting': 'Meminta fail...',
   'transfer.file_sending': 'Menghantar fail…',
   'transfer.file_wait': 'Menunggu fail...\nSila tunggu',
-  'transfer.preload_done': 'Menggunakan fail pramuat!',
-  'transfer.preload_waiting': 'Menunggu pramuat selesai...',
   // Perkongsian fail jarak jauh (pemindahan melalui R2)
   'share.remote.uploading': 'Memuat naik fail...',
   'share.remote.upload_ready': 'Perkongsian jarak jauh sudah sedia',
@@ -784,34 +795,40 @@ const ms: Record<I18nKey, string> = {
   'share.remote.downloading': 'Memuat turun fail jarak jauh...',
   'share.remote.upload_failed': 'Perkongsian fail jarak jauh gagal: {{msg}}',
   'share.remote.retry_message': 'Peserta jarak jauh tidak dapat mendengar trek ini. Cuba lagi?',
-  'share.remote.download_failed': 'Muat turun fail jarak jauh gagal: {{msg}}',
   'share.remote.timeout': 'Perkongsian fail jarak jauh tamat masa',
   'share.remote.too_large': 'Fail terlalu besar (maksimum 200 MB)',
   'share.remote.network_error': 'Ralat rangkaian semasa perkongsian jarak jauh',
+  'share.remote.download_network_error':
+    'Ralat rangkaian semasa memuat turun fail\nSertai semula bilik untuk mencuba lagi',
   'share.remote.rate_limited':
     'Terlalu banyak muat naik perkongsian jarak jauh\nSila cuba lagi sebentar nanti',
-  'share.remote.quota_reached': 'Had storan perkongsian jarak jauh dicapai',
-  'share.remote.auth_failed':
-    'Pengesahan perkongsian jarak jauh gagal\nSila periksa tetapan Worker',
-  'share.remote.expired': 'Pautan fail jarak jauh telah tamat tempoh\nSila kongsi semula',
+  'share.remote.upload_limited':
+    'Had muat naik fail dicapai\nTunggu paling lama satu jam, kemudian cuba lagi',
+  'share.remote.quota_reached':
+    'Had storan perkongsian jarak jauh dicapai\nTunggu paling lama satu jam, kemudian cuba lagi',
+  'share.remote.expired':
+    'Pautan fail jarak jauh telah tamat tempoh\nSertai semula bilik untuk mencuba lagi',
   'share.remote.unavailable': 'Perkongsian jarak jauh gagal\nSila cuba lagi sebentar nanti',
-  'transfer.preload_fail': 'Main balik pramuat gagal, memuatkan semula',
+  'transfer.preload_fail': 'Tidak dapat memuatkan trek\nPemindahan fail akan dicuba semula',
   'transfer.download_finishing': 'Menyelesaikan muat turun...',
   'transfer.preparing_next': 'Menyediakan trek seterusnya...',
-  'transfer.preparation_delayed': 'Penyediaan tertangguh...\nMeminta pemulihan daripada hos',
+  'transfer.preparation_delayed': 'Penyediaan tertangguh...\nMeminta fail sekali lagi daripada hos',
   'transfer.receiving': 'Menerima...',
-  'transfer.check_conn_type': 'Memeriksa jenis sambungan...',
+  'transfer.check_conn_type': 'Memeriksa sambungan...',
   'transfer.preload_pending': 'Menunggu pramuat: {{name}}',
-  'transfer.waiting_recovery': 'Menunggu pemulihan: {{name}}',
   'transfer.preparing_name': 'Menyediakan: {{name}}',
-  'transfer.recovery_failed': 'Pemulihan fail gagal\nSila cuba lagi',
+  'transfer.recovery_failed': 'Muat turun fail gagal\nSertai semula bilik untuk mencuba lagi',
+  'transfer.source_unreadable':
+    'Fail untuk dihantar kepada peserta tidak dapat dibaca\nSila tambah trek semula',
 
   // ─── Ralat ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS diperlukan: hanya berfungsi pada sambungan selamat',
   'error.browser_update': 'Sila kemas kini pelayar anda kepada versi terkini.',
   'error.load_failed': 'Gagal Dimuatkan: {{msg}}',
-  'error.audio_decode_fail': 'Gagal menyahkod audio!',
-  'error.audio_memory': 'Memuatkan audio ke dalam memori...',
+  'error.track_unplayable': 'Trek ini tidak dapat dimainkan',
+  'error.long_file_format':
+    'Peranti ini tidak dapat memainkan fail panjang dalam format ini\nFail MP3, FLAC, WAV dan AAC boleh dimainkan',
+  'error.audio_decode_fail': 'Gagal memainkan trek',
   'error.all_tracks_failed': 'Tiada trek yang boleh dimainkan dalam senarai main',
   'error.audio_engine_prepare': 'Tidak dapat menyediakan enjin audio',
   'error.session_create_fail': 'Tidak dapat mencipta sesi',
@@ -847,6 +864,7 @@ const ms: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Tambah fail setempat',
   'dialog.file_drop.message': 'Tambah {{count}} fail?',
   'dialog.file_drop.unsupported_notice': '{{count}} fail yang tidak disokong tidak akan ditambah.',
+  'dialog.file_drop.folder_notice': 'Folder tidak akan ditambah.',
   'dialog.return_home_title': 'Tinggalkan Sesi',
   'dialog.return_home_msg': 'Kembali ke skrin permulaan?',
   'dialog.return_home_detail': 'Sambungan anda dengan sesi semasa akan diputuskan.',
@@ -892,6 +910,12 @@ const ms: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'Perlu dimuat semula',
   'dialog.feature_refresh_msg':
     'MUSIXQUARE telah dikemas kini.\nMuat semula untuk terus menggunakannya seperti biasa.',
+  'dialog.feature_refresh_offline_msg':
+    'Terdapat masalah rangkaian.\nSila periksa sambungan internet anda.',
+  'dialog.feature_refresh_room_host_note':
+    'Jika anda memuat semula, anda perlu membuka bilik semula.',
+  'dialog.feature_refresh_room_guest_note':
+    'Jika anda memuat semula, anda perlu menyertai bilik semula.',
   'dialog.reconnect_ask': 'Adakah anda mahu menyambung semula?',
   'dialog.host_lost_msg': 'Hos telah meninggalkan bilik atau sambungan internet terputus.',
   'dialog.last_message_unconfirmed': 'Mesej terakhir anda mungkin tidak sampai',
@@ -939,27 +963,29 @@ const ms: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'Pautan ini terikat pada akaun MUSIXQUARE yang sudah mempunyai nama panggilan. Pilih akaun Google yang ditetapkan untuk pautan ini.',
   'pro.claim_choose_account_button': 'Akaun lain',
-  'pro.claim_account_conflict_title': 'Akaun ini tidak boleh menggunakan bilik ini',
-  'pro.claim_account_conflict_message':
-    'Bilik ini dipautkan kepada akaun lain. Minta pentadbir memindahkan pemilikan jika anda perlu mengubahnya.',
   'pro.claim_account_capacity_title': 'Akaun ini tidak boleh memautkan bilik lain',
   'pro.claim_account_capacity_message':
-    'Akaun ini telah mencapai had bilik PRO yang disambungkan. Alih keluar sambungan sebuah bilik daripada akaun ini, kemudian minta pautan baharu.',
+    'Setiap akaun hanya boleh disambungkan kepada satu bilik PRO. Buka pautan ini sekali lagi dengan akaun lain yang tiada bilik PRO.',
+  'pro.claim_account_capacity_contact_message':
+    'Setiap akaun hanya boleh disambungkan kepada satu bilik PRO. Jika anda perlukan bantuan, hubungi contact@musixquare.com.',
   'pro.claim_failed_title': 'Permintaan ini tidak dapat diselesaikan',
   'pro.claim_failed_message':
-    'Demi keselamatan, pautan ini tidak dicuba semula. Minta pautan baharu daripada pentadbir bilik.',
+    'Demi keselamatan, pautan ini tidak dicuba semula. Jika anda perlukan pautan baharu, hubungi contact@musixquare.com.',
   'pro.new_link_message':
-    'Pautan telah tamat tempoh atau sudah digunakan. Minta pautan baharu daripada pentadbir jika diperlukan.',
+    'Pautan telah tamat tempoh atau sudah digunakan. Jika anda perlukan pautan baharu, hubungi contact@musixquare.com.',
   'pro.not_ready_title': 'Bilik PRO ini belum sedia',
   'pro.not_ready_message': 'Pemilik bilik perlu mengaktifkannya terlebih dahulu.',
   'pro.suspended_title': 'Bilik PRO ini tidak tersedia',
-  'pro.suspended_message': 'Minta bantuan daripada pemilik bilik.',
+  'pro.suspended_message':
+    'Minta bantuan daripada pemilik bilik. Jika anda pemilik bilik, hubungi contact@musixquare.com.',
   'pro.loading': 'Memuatkan bilik PRO...',
   'pro.reconnecting': 'Menyambung semula...',
   'pro.connecting_server': 'Menyambung ke pelayan...',
   'pro.pin_title': 'Masukkan kata laluan bilik',
   'pro.pin_message': 'Masukkan kata laluan 8 digit untuk bilik PRO ini.',
   'pro.pin_retry_message': 'Kata laluan itu tidak betul',
+  'pro.pin_owner_login': 'Log masuk sebagai pemilik bilik',
+  'pro.pin_owner_login_other_account': 'Akaun ini tidak boleh menyertai tanpa kata laluan',
   'pro.pin_change_title': 'Tukar kata laluan bilik',
   'pro.pin_change_message': 'Tetapkan kata laluan 8 digit baharu.',
   'pro.pin_changed': 'Kata laluan bilik ditukar',
@@ -971,19 +997,25 @@ const ms: Record<I18nKey, string> = {
     'Hanya peranti yang menyertai semula atau menyertai buat kali pertama perlu memasukkan kata laluan.',
   'pro.pin_members_reenter': 'Semua menyertai semula',
   'pro.pin_members_reenter_detail':
-    'Semua orang perlu menyertai semula. Disyorkan untuk mengeluarkan orang yang tidak anda kenali sekali gus.',
+    'Semua orang perlu menyertai semula, termasuk peranti anda yang lain. Disyorkan untuk mengeluarkan orang yang tidak anda kenali sekali gus.',
   'pro.pin_enabled_removed_title': 'Bilik kini mempunyai kata laluan',
   'pro.pin_enabled_removed_message':
     'Pemilik bilik telah menetapkan kata laluan untuk bilik ini. Masukkan kata laluan untuk menyertai semula.',
   'pro.pin_changed_removed_title': 'Kata laluan bilik telah berubah',
   'pro.pin_changed_removed_message':
     'Pemilik bilik telah menukar kata laluan bilik. Masukkan kata laluan baharu untuk menyertai semula.',
+  'pro.pin_owner_removed_message':
+    'Kata laluan baharu untuk bilik telah ditetapkan daripada peranti anda yang lain, jadi peranti ini juga keluar daripada bilik. Sebagai pemilik bilik, anda boleh menyertai semula tanpa kata laluan.',
   'pro.removed_title': 'Anda dikeluarkan daripada bilik ini',
   'pro.removed_message': 'Pemilik bilik atau pentadbir telah mengeluarkan anda daripada bilik ini.',
   'pro.device_removed_message':
     'Peranti lain yang log masuk ke akaun anda telah memutuskan sambungan peranti ini daripada bilik.',
   'pro.owner_only': 'Hanya pemilik bilik boleh melakukan tindakan itu',
+  'pro.transfer_done_title': 'Anda kini pemilik bilik ini',
+  'pro.transfer_done_message':
+    'Kata laluan bilik dimatikan, jadi sesiapa yang mempunyai kod jemputan boleh menyertai. Jika perlu, tetapkan kata laluan bilik di tab Sambung.',
   'pro.connect_failed': 'Tidak dapat menyambung ke bilik PRO',
+  'pro.maintenance_notice': 'Perkhidmatan sedang diselenggara',
   'pro.track_load_failed': 'Tidak dapat memuatkan trek',
   'pro.room_full': 'Bilik PRO ini sudah penuh',
   'pro.room_full_detail':
@@ -993,27 +1025,28 @@ const ms: Record<I18nKey, string> = {
   'pro.join_rate_limited_later':
     'Terlalu banyak percubaan untuk menyertai\nCuba lagi sebentar nanti',
   'pro.active_tab_title': 'Sambungan sebelumnya masih ada',
-  'pro.active_tab_message': 'Jika anda meneruskan di sini, sambungan sebelumnya akan diputuskan.',
+  'pro.active_tab_message':
+    'Jika anda meneruskan di sini, sambungan sebelumnya akan diputuskan. Muat naik dan perkongsian audio sistem di sana juga akan tamat.',
   'pro.active_tab_replaced': 'Bilik PRO ini sudah dibuka dalam tab lain',
   'pro.use_this_tab': 'Terus di sini',
   'pro.upload.retry_unavailable':
     'Muat naik tidak lagi dapat diselesaikan. Mulakan muat naik baharu.',
   'pro.upload.failed_retryable': 'Muat naik tidak dapat diselesaikan. Sila cuba lagi.',
+  'pro.upload.maintenance': 'Perkhidmatan sedang diselenggara. Cuba lagi sebentar nanti.',
   'pro.upload.empty_file': 'Fail kosong tidak boleh dimuat naik.',
   'pro.upload.file_too_large': 'Melebihi had 200 MB bagi setiap fail.',
   'pro.upload.quota_exceeded':
-    'Bilik PRO ini tidak mempunyai ruang yang cukup. Padam beberapa trek, kemudian muat naik sekali lagi.',
-  'pro.upload.playlist_full':
-    'Senarai main sudah penuh. Padam beberapa trek, kemudian muat naik sekali lagi.',
-  'pro.upload.room_capacity': 'Bilik PRO ini tidak dapat menampung trek lagi.',
+    'Bilik PRO ini tidak mempunyai ruang yang cukup. Padam beberapa trek, kemudian cuba lagi.',
+  'pro.upload.playlist_full': 'Senarai main sudah penuh. Padam beberapa trek, kemudian cuba lagi.',
+  'pro.upload.room_capacity':
+    'Bilik PRO ini tidak dapat menampung trek lagi. Padam beberapa trek, kemudian cuba lagi.',
   'pro.upload.room_state_limit':
-    'Bilik PRO ini tidak dapat menerima perubahan lagi buat masa ini. Mulakan muat naik baharu sebentar nanti.',
+    'Bilik PRO ini tidak dapat menerima perubahan lagi buat masa ini. Cuba lagi sebentar nanti.',
   'pro.upload.pending_limit':
     'Terlalu banyak muat naik yang belum selesai dalam bilik PRO ini. Cuba lagi sebentar nanti.',
   'pro.upload.playlist_switched':
     'Senarai main lain menjadi aktif sebelum muat naik selesai. Mulakan muat naik baharu.',
   'pro.upload.permission_required': 'Kebenaran mengurus media diperlukan.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Menyelesaikan muat naik {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Memuat naik trek {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Sesetengah trek tidak dapat dimuat naik',
@@ -1070,6 +1103,7 @@ const ms: Record<I18nKey, string> = {
   // ─── Perkongsian Audio Sistem ────────────────────────────────────
   'system_audio.button': 'Audio Sistem',
   'system_audio.button_preparing': 'Menyediakan perkongsian...',
+  'system_audio.host_tab_only_tip': 'Hanya daripada tab yang membuka bilik',
   'system_audio.sharing': 'Berkongsi Audio Sistem',
   'system_audio.receiving': 'Menerima Audio Sistem',
   'system_audio.owner_active': '{{name}} sedang berkongsi audio sistem',
@@ -1091,6 +1125,7 @@ const ms: Record<I18nKey, string> = {
   'system_audio.started':
     'Audio sistem mungkin mengalami sedikit kependaman\nKecilkan kelantangan komputer ini seboleh mungkin',
   'system_audio.stopped': 'Perkongsian audio sistem telah tamat\nMenyambung semula senarai main',
+  'system_audio.ended': 'Perkongsian audio sistem telah tamat',
   'system_audio.host_channel_locked': 'Peranan tidak boleh ditukar semasa audio sistem dikongsi',
   'system_audio.effects_guest_only':
     'Audio sistem aktif\nKesan audio hanya digunakan pada peranti peserta',
@@ -1102,6 +1137,8 @@ const ms: Record<I18nKey, string> = {
     'Hanya tersedia pada komputer yang menggunakan pelayar berasaskan Chromium',
   'system_audio.receive_failed':
     'Tidak dapat menerima audio sistem\nMinta hos memulakan perkongsian semula',
+  'system_audio.listener_unreached':
+    'Sesetengah peranti tidak menerima audio sistem\nHentikan perkongsian dan mulakan semula',
   'system_audio.remote_receive_limit':
     'Penerimaan audio sistem tamat selepas 2 jam\nSertai semula bilik untuk terus mendengar',
   'system_audio.device_limit':
@@ -1110,6 +1147,12 @@ const ms: Record<I18nKey, string> = {
     'Perkongsian audio sistem dihentikan\nLebih daripada {{count}} peranti disambungkan',
   'system_audio.duration_limit_stopped':
     'Perkongsian audio sistem tamat secara automatik\nselepas 2 jam',
+  'system_audio.duration_limit_soon':
+    'Perkongsian audio sistem akan tamat secara automatik\ndalam 5 minit',
+  'system_audio.connection_lost_stopped':
+    'Sambungan terputus, jadi perkongsian audio sistem telah tamat\nMulakan perkongsian semula untuk meneruskan',
+  'system_audio.owner_only_stopped':
+    'Perkongsian audio sistem telah tamat\nHanya pemilik bilik boleh berkongsi audio ini',
 
   // ─── Perundangan ─────────────────────────────────────────────────
   'legal.title': 'Catatan perkhidmatan',

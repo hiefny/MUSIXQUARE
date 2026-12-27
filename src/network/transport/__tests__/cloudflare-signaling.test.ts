@@ -511,7 +511,7 @@ function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
 
 interface HttpBridgeHarness {
   readonly requests: Array<{ url: string; body: Record<string, unknown> | null }>;
-  failNextOpen: boolean;
+  failingOpens: number;
   readonly sendStatuses: number[];
   nextAuthorityFrame: Record<string, unknown> | null;
   nextTerminal: { code: number; reason: string } | null;
@@ -535,7 +535,7 @@ function installHttpBridgeHarness(options: { admit?: boolean } = {}): HttpBridge
   let sessionSequence = 0;
   const harness: HttpBridgeHarness = {
     requests,
-    failNextOpen: false,
+    failingOpens: 0,
     sendStatuses: [],
     nextAuthorityFrame: null,
     nextTerminal: null,
@@ -591,8 +591,8 @@ function installHttpBridgeHarness(options: { admit?: boolean } = {}): HttpBridge
       return Promise.resolve(Response.json({ capabilityRequired: false }));
     }
     if (url.endsWith('/bridge/open')) {
-      if (harness.failNextOpen) {
-        harness.failNextOpen = false;
+      if (harness.failingOpens > 0) {
+        harness.failingOpens -= 1;
         return Promise.reject(new TypeError('HTTP bridge route unavailable'));
       }
       const token = `session.${String(++sessionSequence).padStart(48, 'a')}`;
@@ -2559,6 +2559,67 @@ describe('standard-room account identity refresh', () => {
     peer.destroy();
   });
 
+  it('clears its identity once more after a sign-out while its signaling was away', async () => {
+    installFakeWebSocket();
+    installFakeRTCPeerConnection();
+    let signedIn = true;
+    const peer = new CloudflareSignalingPeer(null, {
+      provider: 'cloudflare',
+      signalingUrl: 'wss://signal.example.test/api/rooms',
+      config: { iceServers: [] },
+      standardRoomAssertionProvider: async () => ({
+        accountAssertion: signedIn ? 'guest-assertion' : null,
+        deletionAssertion: null,
+      }),
+    });
+    await Promise.resolve();
+    const conn = peer.connect('123456');
+    const admitLatestSocket = async (): Promise<FakeWebSocket> => {
+      const socket = FakeWebSocket.instances.at(-1)!;
+      socket.dispatch('open');
+      await flushAsync();
+      socket.dispatch(
+        'message',
+        JSON.stringify({
+          type: 'peer-open',
+          peerId: 'mx-guest',
+          roomId: '123456',
+          ...(signedIn
+            ? {
+                memberIdentity: {
+                  memberId: 'member_abcdefghijklmnopqrstuv',
+                  memberDisplayNumber: 1,
+                  nickname: 'Listener',
+                  isAuthenticated: true,
+                },
+              }
+            : {}),
+        }),
+      );
+      await flushAsync();
+      return socket;
+    };
+    const first = await admitLatestSocket();
+    expect(conn.open).toBe(true);
+
+    first.close();
+    peer.reconnect();
+    const unchanged = await admitLatestSocket();
+    expect(unchanged).not.toBe(first);
+    expect(sentOfType(unchanged, 'account-identity-refresh')).toEqual([]);
+
+    unchanged.close();
+    signedIn = false;
+    await peer.refreshStandardRoomIdentity();
+    peer.reconnect();
+    const signedOut = await admitLatestSocket();
+    expect(signedOut).not.toBe(unchanged);
+    expect(sentOfType(signedOut, 'account-identity-clear')).toEqual([
+      { type: 'account-identity-clear' },
+    ]);
+    peer.destroy();
+  });
+
   it('gathers every target in a multi-room refresh before projecting any result', async () => {
     installFakeWebSocket();
     installFakeRTCPeerConnection();
@@ -4243,7 +4304,7 @@ describe('Standard HTTPS route preference circuit breaker', () => {
   it('clears a failed preferred HTTP route and tries primary then alternate without HTTP re-entry', async () => {
     installFakeWebSocket();
     const bridge = installHttpBridgeHarness();
-    bridge.failNextOpen = true;
+    bridge.failingOpens = 2;
     __cloudflareSignalingForTests.promoteStandardHttpPreference();
     const prepare = vi.fn(async () => null);
     const peer = new CloudflareSignalingPeer(null, fallbackOptions(prepare));
@@ -4264,7 +4325,8 @@ describe('Standard HTTPS route preference circuit breaker', () => {
     await flushAsync();
     expect(onError).toHaveBeenCalledOnce();
     expect(FakeWebSocket.instances).toHaveLength(2);
-    expect(bridge.requestCount('/bridge/open')).toBe(1);
+    // The one repeat of the same open, and no return to it afterwards.
+    expect(bridge.requestCount('/bridge/open')).toBe(2);
     peer.destroy();
   });
 
@@ -4281,7 +4343,11 @@ describe('Standard HTTPS route preference circuit breaker', () => {
     { label: '400 invalid request', statuses: [400], recoversWithWss: false },
     { label: '401 invalid bearer', statuses: [401], recoversWithWss: false },
     { label: '403 denied bearer', statuses: [403], recoversWithWss: false },
-    { label: '429 rate limit', statuses: [429], recoversWithWss: false },
+    {
+      label: 'a 429 rate limit that outlasts every wait',
+      statuses: [429, 429, 429, 429],
+      recoversWithWss: false,
+    },
   ] as const)('classifies preferred HTTP $label', async ({ statuses, recoversWithWss }) => {
     installFakeWebSocket();
     const bridge = installHttpBridgeHarness();
@@ -4297,7 +4363,8 @@ describe('Standard HTTPS route preference circuit breaker', () => {
       await vi.waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
       expect(prepare).toHaveBeenCalledOnce();
     } else {
-      await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce());
+      // Three waits of the one second that stands in for a missing Retry-After.
+      await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce(), { timeout: 6_000 });
       expect(FakeWebSocket.instances).toHaveLength(0);
       expect(prepare).not.toHaveBeenCalled();
     }

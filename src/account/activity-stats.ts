@@ -13,6 +13,10 @@
  */
 
 import { accountStorage } from './account-storage.ts';
+import {
+  setAccountActivityStatsFlush,
+  type AccountActivityStatsFlushResult,
+} from './activity-stats-port.ts';
 import { addAccountStats, type AccountStats, type AccountStatsDelta } from './api.ts';
 import {
   getAccountSnapshot,
@@ -89,9 +93,6 @@ interface AccountActivityStatsDependencies {
   storage: AccountActivityStorage | null;
   hasReconnectMarker: () => boolean;
 }
-
-type AccountActivityStatsFlushResult =
-  { status: 'updated'; stats: AccountStats } | { status: 'idle' } | { status: 'uncertain' };
 
 function observeActivityStatsFlush(operation: Promise<void>, source: string): void {
   operation.catch((error) => {
@@ -1113,7 +1114,9 @@ let _initUnsubscribers: Array<() => void> = [];
 
 export function initAccountActivityStats(): void {
   if (_tracker) return;
-  _tracker = createAccountActivityStatsTracker(createProductionDependencies());
+  const tracker = createAccountActivityStatsTracker(createProductionDependencies());
+  _tracker = tracker;
+  setAccountActivityStatsFlush(() => tracker.flushForRead());
 
   // A reconnect target is removed before sessionStarted becomes true, while a
   // failed/cancelled join never opens a participation. Clear only our boolean
@@ -1124,13 +1127,10 @@ export function initAccountActivityStats(): void {
   ];
 }
 
-export function flushAccountActivityStatsForRead(): Promise<AccountActivityStatsFlushResult> {
-  return _tracker?.flushForRead() ?? Promise.resolve({ status: 'idle' });
-}
-
 export async function disposeAccountActivityStats(flushPending = true): Promise<void> {
   const tracker = _tracker;
   _tracker = null;
+  setAccountActivityStatsFlush(null);
   for (const unsubscribe of _initUnsubscribers.splice(0)) unsubscribe();
   await tracker?.dispose(flushPending);
 }

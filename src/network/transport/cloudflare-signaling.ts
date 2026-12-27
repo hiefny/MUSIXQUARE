@@ -23,6 +23,7 @@ import { TinyEmitter } from './emitter.ts';
 import { BulkFlowControl, creditedFileChunkBytes } from './bulk-flow-control.ts';
 import { LinkLiveness, type LinkCloseCause } from './link-liveness.ts';
 import { ControlIsolation, type IsolatedControlLease } from './control-isolation.ts';
+import { ControlPartReader, splitControlText } from './control-parts.ts';
 import {
   isStandardHttpSignalingSocket,
   StandardHttpSignalingSocket,
@@ -974,6 +975,7 @@ export class CloudflareDataConnection extends TinyEmitter implements TransportDa
   readonly controlIsolation?: ControlIsolation;
   readonly bulkFlowControl = this.createBulkFlowPort();
   private controlReceiveTail: Promise<void> = Promise.resolve();
+  private readonly controlParts = new ControlPartReader();
   private closed = false;
   /** The provider's cause while its error listeners may close without one. */
   private errorCloseCause: TransportCloseReason | null = null;
@@ -1096,11 +1098,13 @@ export class CloudflareDataConnection extends TinyEmitter implements TransportDa
     // overtake async decoding/application dispatch before the old-route fence.
     this.controlReceiveTail = this.controlReceiveTail
       .then(async () => {
-        const payload = await decodePayload(data);
+        const frame = await decodePayload(data);
         if (this.closed || channel !== this.controlChannel) return;
-        if (original && this.controlIsolation?.handleOriginal(payload, true)) return;
+        if (original && this.controlIsolation?.handleOriginal(frame, true)) return;
         if (original && this.controlIsolation && !this.controlIsolation.acceptOriginalApplication())
           return;
+        const payload = this.controlParts.read(frame);
+        if (payload === null) return;
         if (this.bulkCredit.handleControl(payload, true)) return;
         this.liveness.inbound(payload);
         this.emit('data', payload);
@@ -1194,8 +1198,9 @@ export class CloudflareDataConnection extends TinyEmitter implements TransportDa
     if (creditedBytes > 0 && !this.bulkFlowControl.hasCapacity(creditedBytes)) {
       throw createTransportError('webrtc', 'BULK_FLOW_CAPACITY_EXCEEDED');
     }
-    if (!bulk && typeof encoded === 'string') this.sendControl(encoded);
-    else if (typeof encoded === 'string') channel.send(encoded);
+    if (!bulk && typeof encoded === 'string') {
+      for (const text of splitControlText(encoded)) this.sendControl(text);
+    } else if (typeof encoded === 'string') channel.send(encoded);
     else channel.send(encoded);
     this.bulkCredit.noteSent(creditedBytes);
   }
@@ -1637,6 +1642,9 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     }
   >();
 
+  /** The identity this device had last in its room, kept after it signed out. */
+  private lastStandardRoomIdentity: StandardRoomMemberIdentity | null = null;
+
   private readonly signalingLiveness = new SignalingSocketLivenessMonitor((socket) => {
     log.warn(
       '[Transport] Host signaling liveness probe failed; retiring signaling socket only',
@@ -1683,6 +1691,22 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     this.peerIdentityProjections.delete(peerId);
   }
 
+  /**
+   * Whether the Worker admitted this established guest under another identity
+   * than the last one it told the host. A guest that signs in or out while its
+   * signaling is away needs one more refresh, because an admission alone does
+   * not reach the host.
+   */
+  private admittedUnderAnotherIdentity(
+    conn: CloudflareDataConnection,
+    value: StandardRoomMemberIdentity | undefined,
+  ): boolean {
+    if (this.proSignalingAccess || !this.isDataConnectionAlive(conn)) return false;
+    const known = this.lastStandardRoomIdentity;
+    const admitted = normalizeStandardRoomMemberIdentity(value);
+    return known?.memberId !== admitted?.memberId || known?.nickname !== admitted?.nickname;
+  }
+
   private standardRoomIdentityProofKey(roomCode: string, role: 'host' | 'guest'): string {
     return `${role}:${roomCode}`;
   }
@@ -1708,6 +1732,7 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     if (identity === null && clearReason === 'deleted') {
       this.standardRoomIdentityRefreshGeneration += 1;
     }
+    if (identity) this.lastStandardRoomIdentity = identity;
     this.emit('room-identity', identity, clearReason);
     // A same-account sibling projection can update this identity without
     // extending this socket's independent server lease. Keep the earlier
@@ -3978,8 +4003,9 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
         admittedRecord.routeRetryController?.abort(new Error('GUEST_SIGNALING_ADMITTED'));
         admittedRecord.routeRetryController = null;
       }
+      const queuedRefresh = this.standardRoomIdentityRefreshAfterGuestAdmission.delete(socket);
       const refreshAfterAdmission =
-        this.standardRoomIdentityRefreshAfterGuestAdmission.delete(socket);
+        this.admittedUnderAnotherIdentity(conn, message.memberIdentity) || queuedRefresh;
       if (message.memberIdentity) this.applyStandardRoomIdentity(message.memberIdentity);
       this.sendPendingStandardRoomDeletion(roomId, 'guest', socket);
       const readmitted = this.disconnected;

@@ -8,7 +8,7 @@
  *
  * Boundary: the Vitest document is app tab "app-a" on the fake origin of
  * src/account/__tests__/__helpers__/fake-broadcast-channel.ts, running the real
- * session.ts and ui/account.ts with only the toast and activity-stats modules
+ * session.ts and ui/account.ts with only the toast and activity-stats-port modules
  * mocked (as in account.test.ts). The OAuth completion page is the compiled
  * classic runtime in its own document, opened through the popup handle that
  * ui/account.ts receives from window.open. Observations: session reads, the
@@ -39,7 +39,7 @@ import { __resetAccountUiForTests, initAccount, openAccountDialog } from '../acc
 import { showToast } from '../toast.ts';
 
 vi.mock('../toast.ts', () => ({ showToast: vi.fn() }));
-vi.mock('../../account/activity-stats.ts', () => ({
+vi.mock('../../account/activity-stats-port.ts', () => ({
   flushAccountActivityStatsForRead: vi.fn().mockResolvedValue({ status: 'idle' }),
 }));
 

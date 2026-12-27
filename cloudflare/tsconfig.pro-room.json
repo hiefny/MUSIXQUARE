@@ -20,7 +20,8 @@
     "pro-room-queue-mode.ts",
     "pro-room-validation.ts",
     "service-control-object.ts",
-    "service-maintenance.ts"
+    "service-maintenance.ts",
+    "worker-log.ts"
   ],
   "include": ["pro-room-worker.ts", "pro-room-worker.contract.ts"]
 }

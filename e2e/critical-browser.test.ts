@@ -3,9 +3,18 @@ import { E2E_APP_ORIGIN } from './config.ts';
 import { readInkBox, snapToDevicePixels } from './helpers/ink.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import { setupGuest, setupHostAndStart } from './helpers/setup-flow.ts';
-import { openChatDrawer, sendChat, waitForAppFonts, waitForState } from './helpers/wait.ts';
+import { makeWav } from './helpers/test-wave.ts';
+import {
+  openChatDrawer,
+  sendChat,
+  waitForAppFonts,
+  waitForPlaybackProjection,
+  waitForPlayState,
+  waitForState,
+} from './helpers/wait.ts';
 
 import {
+  answerProClock,
   PRO_ROOM_CODE,
   OWNER_RECOVERY_CLAIM,
   PRESENCE_INCARNATION_ID,
@@ -14,6 +23,7 @@ import {
   proCorsHeaders,
   fulfillProJson,
   heartbeatReply,
+  setProPlaylist,
 } from './helpers/pro-room-fixture.ts';
 
 test.describe('Critical browser release gate', () => {
@@ -288,16 +298,7 @@ test.describe('Critical browser release gate', () => {
         socket.onMessage((raw) => {
           if (typeof raw !== 'string') return;
           const frame = JSON.parse(raw) as Record<string, unknown>;
-          if (frame.type !== 'pro-clock') return;
-          socket.send(
-            JSON.stringify({
-              type: 'pro-clock',
-              version: 1,
-              requestId: frame.requestId,
-              clientSentAtMs: frame.clientSentAtMs,
-              serverTimeMs: Date.now(),
-            }),
-          );
+          answerProClock(socket, frame);
         });
       },
     );
@@ -420,6 +421,179 @@ test.describe('Critical browser release gate', () => {
     expect(announcementRequests).toBe(1);
   });
 
+  test('PRO plays a stored file from the Play button on the calibrated server clock', async ({
+    page,
+  }) => {
+    const queueItemId = '22222222-2222-4222-8222-222222222222';
+    const transitionId = `transition_${'e'.repeat(22)}`;
+    const file = makeWav(30);
+    const asset = {
+      kind: 'pro-r2',
+      assetId: 'asset_playback_0001',
+      version: 1,
+      byteLength: file.byteLength,
+      mime: 'audio/wav',
+    };
+    // The server's wall clock runs ahead of this device's. A start planned on
+    // the device's own clock would miss the server's instant by this much.
+    const serverAheadMs = 60_000;
+    const serverNowMs = () => Date.now() + serverAheadMs;
+    const snapshot = ownerSnapshot();
+    setProPlaylist(snapshot, [{ queueItemId, name: 'Stored track.wav', source: asset }]);
+    snapshot.playlistRevision = 1;
+    // The room rests paused at the start of its track.
+    snapshot.currentQueueItemId = queueItemId;
+    snapshot.playback = {
+      ...(snapshot.playback as Record<string, unknown>),
+      revision: 1,
+      state: 'paused',
+      queueItemId,
+    };
+    const commands: Array<Record<string, unknown>> = [];
+    const readiness: Array<Record<string, unknown>> = [];
+    let executeAtMs = 0;
+    let target: Record<string, unknown> | undefined;
+    let sendEvent: ((event: object) => void) | undefined;
+
+    await injectPeerServer(page);
+    await page.addInitScript((signalingUrl) => {
+      (window as unknown as Record<string, unknown>).__MUSIXQUARE_TRANSPORT__ = {
+        provider: 'cloudflare',
+        signalingUrl,
+      };
+    }, `${PRO_SIGNALING_ORIGIN}/api/rooms`);
+    await page.routeWebSocket(
+      (url) => url.pathname.includes('/api/pro-rooms/'),
+      (socket) => {
+        sendEvent = (event) =>
+          socket.send(
+            JSON.stringify({
+              type: 'pro-server-event',
+              version: 1,
+              roomCode: PRO_ROOM_CODE,
+              coordinatorEpoch: 2,
+              event,
+            }),
+          );
+        socket.onMessage((raw) => {
+          if (typeof raw !== 'string') return;
+          answerProClock(socket, JSON.parse(raw) as Record<string, unknown>, serverNowMs);
+        });
+      },
+    );
+    // Under /api/ the service worker leaves the request alone. Elsewhere it would
+    // fetch the file itself once it controls the page, past this route.
+    await page.route('**/api/test-stored-track', (route) =>
+      route.fulfill({ status: 200, contentType: 'audio/wav', body: file }),
+    );
+    await page.route('**/api/pro-room/**', async (route) => {
+      const request = route.request();
+      const pathname = new URL(request.url()).pathname;
+      if (pathname.endsWith('/bootstrap')) {
+        await fulfillProJson(page, route, {
+          roomCode: PRO_ROOM_CODE,
+          status: 'pin_required',
+          passwordRequired: true,
+        });
+      } else if (pathname.endsWith('/owner-recovery') || pathname.endsWith('/snapshot')) {
+        await fulfillProJson(page, route, { snapshot });
+      } else if (pathname.endsWith('/signaling-tickets')) {
+        await fulfillProJson(page, route, {
+          ticket: `${'c'.repeat(32)}.${'D'.repeat(43)}`,
+          expiresAtMs: serverNowMs() + 60_000,
+          role: 'member',
+          coordinatorEpoch: 2,
+          presenceIncarnationId: PRESENCE_INCARNATION_ID,
+          ticketSequence: 1,
+          pendingPlaybackTransition: null,
+        });
+      } else if (pathname.endsWith('/presence/heartbeat')) {
+        await fulfillProJson(page, route, heartbeatReply(snapshot));
+      } else if (pathname.endsWith(`/media/${asset.assetId}/download`)) {
+        await fulfillProJson(page, route, {
+          asset,
+          download: {
+            url: `${E2E_APP_ORIGIN}/api/test-stored-track`,
+            expiresAtMs: serverNowMs() + 600_000,
+          },
+        });
+      } else if (pathname.endsWith('/playback/commands')) {
+        commands.push(request.postDataJSON() as Record<string, unknown>);
+        const nowMs = serverNowMs();
+        target = {
+          ...(snapshot.playback as Record<string, unknown>),
+          revision: 2,
+          state: 'playing',
+          positionSeconds: 0,
+          updatedAtMs: nowMs,
+        };
+        const transition = {
+          type: 'pro-playback-prepare',
+          transitionId,
+          serverTimeMs: nowMs,
+          deadlineAtMs: nowMs + 3_000,
+          basePlaybackRevision: 1,
+          target,
+          timingMode: 'zero-start',
+        };
+        await fulfillProJson(page, route, {
+          schemaVersion: 1,
+          roomCode: PRO_ROOM_CODE,
+          status: 'preparing',
+          playback: snapshot.playback,
+          serverTimeMs: nowMs,
+          transition,
+        });
+      } else if (pathname.endsWith(`/playback/transitions/${transitionId}/ready`)) {
+        readiness.push(request.postDataJSON() as Record<string, unknown>);
+        // The room's only device is ready, so the server commits.
+        const nowMs = serverNowMs();
+        executeAtMs = nowMs + 700;
+        snapshot.playback = { ...target, updatedAtMs: executeAtMs };
+        snapshot.revision = Number(snapshot.revision) + 1;
+        await fulfillProJson(page, route, {
+          ok: true,
+          transitionId,
+          status: 'committed',
+          playbackRevision: 2,
+        });
+        sendEvent?.({
+          type: 'pro-playback-commit',
+          transitionId,
+          serverTimeMs: nowMs,
+          executeAtMs,
+          playback: snapshot.playback,
+          timingMode: 'zero-start',
+        });
+      } else {
+        await fulfillProJson(page, route, { error: 'TEST_ADJUNCT_UNAVAILABLE' }, 503);
+      }
+    });
+
+    await page.goto(`/${PRO_ROOM_CODE}#pro-recovery=${OWNER_RECOVERY_CLAIM}`);
+    await page.locator('#btn-setup-confirm:not([disabled])').click();
+    await expect(page.locator('#setup-overlay')).not.toHaveClass(/active/);
+    await expect(page.locator('#play-btn')).toBeEnabled();
+    await page.locator('#play-btn').click();
+
+    await waitForPlaybackProjection(page, 'PLAYING_AUDIO', 20_000);
+    await waitForPlayState(page, true);
+    // Play goes to the server, and the start waits for this device's file.
+    expect(commands).toEqual([{ type: 'play', baseRevision: 1 }]);
+    expect(readiness).toEqual([
+      expect.objectContaining({ basePlaybackRevision: 1, status: 'ready' }),
+    ]);
+    // The file started at the server's instant: its position is the server time
+    // that has passed since.
+    await expect
+      .poll(async () => {
+        const position = Number(await page.locator('#seek-slider').inputValue());
+        if (position < 1) return Number.POSITIVE_INFINITY;
+        return Math.abs(position - (serverNowMs() - executeAtMs) / 1_000);
+      })
+      .toBeLessThan(1);
+  });
+
   test('PRO owner slowmode preserves an unsent draft and allows retry when disabled', async ({
     page,
   }) => {
@@ -463,17 +637,7 @@ test.describe('Critical browser release gate', () => {
         socket.onMessage((raw) => {
           if (typeof raw !== 'string') return;
           const frame = JSON.parse(raw) as Record<string, unknown>;
-          if (frame.type === 'pro-clock') {
-            socket.send(
-              JSON.stringify({
-                type: 'pro-clock',
-                version: 1,
-                requestId: frame.requestId,
-                clientSentAtMs: frame.clientSentAtMs,
-                serverTimeMs: Date.now(),
-              }),
-            );
-          }
+          answerProClock(socket, frame);
           const payload = frame.payload as { kind?: string; text?: string } | undefined;
           if (
             frame.type === 'pro-realtime' &&
@@ -544,7 +708,7 @@ test.describe('Critical browser release gate', () => {
     await sendChat(page, 'Second PRO message remains a draft');
     await expect(page.locator('#chat-input')).toHaveText('Second PRO message remains a draft');
     await expect(page.locator('.chat-bubble.mine')).toHaveCount(1);
-    await expect(page.locator('#chat-messages')).toContainText(
+    await expect(page.locator('#toast-msg')).toContainText(
       /seconds before sending|초 후에 메시지/u,
     );
     expect(messages).toEqual(['First accepted PRO message']);
@@ -592,16 +756,7 @@ test.describe('Critical browser release gate', () => {
           socket.onMessage((raw) => {
             if (typeof raw !== 'string') return;
             const frame = JSON.parse(raw) as Record<string, unknown>;
-            if (frame.type === 'pro-clock')
-              socket.send(
-                JSON.stringify({
-                  type: 'pro-clock',
-                  version: 1,
-                  requestId: frame.requestId,
-                  clientSentAtMs: frame.clientSentAtMs,
-                  serverTimeMs: Date.now(),
-                }),
-              );
+            answerProClock(socket, frame);
             if (frame.type === 'pro-realtime' && frame.channel === 'chat') {
               frames.push(frame.payload as Record<string, unknown>);
             }

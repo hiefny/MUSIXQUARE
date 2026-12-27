@@ -1,6 +1,6 @@
 import type { BrowserContext } from '@playwright/test';
-import type { Invoke } from '../../src/control/client.ts';
-import { failure } from '../../src/control/protocol.ts';
+import type { Capabilities, Invoke } from '../../src/control/client.ts';
+import { failure, type ControlResult } from '../../src/control/protocol.ts';
 import { StartupError } from './startup.mts';
 
 /**
@@ -42,21 +42,38 @@ export async function blockPlayer(context: BrowserContext): Promise<void> {
   }
 }
 
+/** The answer of getCapabilities without a command that this session always refuses. */
+function withoutCommand(result: ControlResult, command: string): ControlResult {
+  if (!result.ok) return result;
+  const data = result.data as Capabilities;
+  return { ...result, data: { ...data, commands: data.commands.filter((n) => n !== command) } };
+}
+
+/** The page takes the files a person selected. A line of text cannot carry one. */
+export function withoutFiles(invoke: Invoke): Invoke {
+  return async (name, params) => {
+    const result = await invoke(name, params);
+    return name === 'getCapabilities' ? withoutCommand(result, 'queue.addFiles') : result;
+  };
+}
+
 /**
  * The player of a Standard host is the clock of its room, so without one no device can play the
  * video. Anywhere else the command acts on the room and the other devices show their own player.
  */
 export function withoutPlayer(invoke: Invoke): Invoke {
   return async (name, params) => {
-    if (name === 'queue.add') {
+    if (name === 'queue.add' || name === 'getCapabilities') {
       const room = await invoke('room.get');
       if (!room.ok) return room;
       const { role, kind } = room.data as { role?: unknown; kind?: unknown };
       if (role === 'host' && kind === 'standard')
-        return failure(
-          'WINDOW_REQUIRED',
-          'YouTube needs a browser window on the device that hosts the room. Start this tool again with --headed and create a new room.',
-        );
+        return name === 'getCapabilities'
+          ? withoutCommand(await invoke(name, params), 'queue.add')
+          : failure(
+              'WINDOW_REQUIRED',
+              'YouTube needs a browser window on the device that hosts the room. Start this tool again with --headed and create a new room.',
+            );
     }
     const result = await invoke(name, params);
     if (name === 'room.create' && result.ok)

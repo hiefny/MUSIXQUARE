@@ -12,6 +12,7 @@
     "pro-bot-answers.ts",
     "pro-bot-control-words.ts",
     "service-maintenance.ts",
+    "worker-log.ts",
     "github-actions-oidc.ts",
     "status-contract.ts",
     "status-store.ts",

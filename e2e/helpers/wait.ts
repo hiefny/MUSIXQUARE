@@ -4,10 +4,8 @@
  */
 import { errors, expect, type Locator, type Page } from '@playwright/test';
 
-/** E2E-only playback labels derived from the current playback state.
- *  Used by chaos/recovery tests that want to assert "app is in some
- *  legitimate state" without pinning the exact mode/activity/lifecycle. */
-export const VALID_PLAYBACK_PROJECTIONS = [
+/** E2E-only playback labels derived from the current playback state. */
+const PLAYBACK_PROJECTIONS = [
   'IDLE',
   'PAUSED',
   'PLAYING_AUDIO',
@@ -15,7 +13,7 @@ export const VALID_PLAYBACK_PROJECTIONS = [
   'PLAYING_SYSTEM_AUDIO',
 ] as const;
 
-type PlaybackProjection = (typeof VALID_PLAYBACK_PROJECTIONS)[number];
+type PlaybackProjection = (typeof PLAYBACK_PROJECTIONS)[number];
 
 interface PlaybackSnapshot {
   mode: unknown;
@@ -105,7 +103,7 @@ export async function readPlaybackProjection(page: Page): Promise<PlaybackProjec
     return typeof hook === 'function' ? hook() : undefined;
   });
 
-  if (VALID_PLAYBACK_PROJECTIONS.includes(hookProjection as PlaybackProjection)) {
+  if (PLAYBACK_PROJECTIONS.includes(hookProjection as PlaybackProjection)) {
     return hookProjection as PlaybackProjection;
   }
 
@@ -165,20 +163,15 @@ export async function waitForPlaybackProjectionIn(
   );
 }
 
-export async function waitForPlaybackProjectionReady(page: Page, timeout = 10_000): Promise<void> {
-  await page.waitForFunction(
-    () => {
-      const hook = (window as unknown as Record<string, unknown>)
-        .__MUSIXQUARE_GET_PLAYBACK_PROJECTION__ as (() => unknown) | undefined;
-      if (typeof hook === 'function') return hook() !== undefined;
-
-      const get = (window as unknown as Record<string, unknown>).__MUSIXQUARE_GET_STATE__ as
-        ((p: string) => unknown) | undefined;
-      return typeof get === 'function';
-    },
-    undefined,
-    { timeout },
-  );
+/**
+ * Wait until every page of a room shows the same expected playback projection.
+ */
+export async function waitForRoomPlayback(
+  pages: readonly Page[],
+  expected: PlaybackProjection,
+  timeout = 20_000,
+): Promise<void> {
+  await Promise.all(pages.map((page) => waitForPlaybackProjection(page, expected, timeout)));
 }
 
 /**
@@ -219,47 +212,82 @@ export async function waitForOverlayDismissed(page: Page, timeout = 20_000): Pro
 }
 
 /**
- * Wait for the playlist UI to have at least N items.
+ * The playlist's track rows. The list also holds the empty-list hint, and an
+ * upload to a PRO room shows a row of its own, so its children are no count.
+ */
+export function playlistTrackRows(page: Page): Locator {
+  return page.locator('#playlist-ui > .playlist-entry[data-queue-item-id]');
+}
+
+/**
+ * Wait for the playlist UI to show exactly N tracks.
  */
 export async function waitForPlaylistCount(
   page: Page,
-  minCount: number,
+  count: number,
   timeout = 15_000,
 ): Promise<void> {
   await page.waitForFunction(
-    (min) => {
-      const list = document.getElementById('playlist-ui');
-      if (!list) return false;
-      return list.children.length >= min;
-    },
-    minCount,
+    (expected) =>
+      document.querySelectorAll('#playlist-ui > .playlist-entry[data-queue-item-id]').length ===
+      expected,
+    count,
     { timeout },
   );
 }
 
 /**
- * Wait for the device list to contain at least N device rows.
+ * The time a host may take to drop a guest whose browser closed without a
+ * goodbye. The lost connection shows after about 15 seconds; the rest is room
+ * for a busy machine.
+ */
+export const LOST_GUEST_TIMEOUT_MS = 45_000;
+
+/**
+ * Wait until the host counts exactly N connected guests.
+ */
+export async function waitForPeerCount(
+  page: Page,
+  count: number,
+  timeout = LOST_GUEST_TIMEOUT_MS,
+): Promise<void> {
+  await page.waitForFunction(
+    (expected) => {
+      const get = (window as unknown as Record<string, unknown>).__MUSIXQUARE_GET_STATE__ as
+        ((p: string) => unknown) | undefined;
+      const peers = get?.('network.connectedPeers');
+      return Array.isArray(peers) && peers.length === expected;
+    },
+    count,
+    { timeout },
+  );
+}
+
+/**
+ * Wait for the device list to contain exactly N device rows. The host has a
+ * row of its own. Pass LOST_GUEST_TIMEOUT_MS after a guest's browser closed.
  */
 export async function waitForDeviceCount(
   page: Page,
-  minCount: number,
+  count: number,
   timeout = 15_000,
 ): Promise<void> {
   await page.waitForFunction(
-    (min) => {
+    (expected) => {
       const mobile = document.getElementById('connect-device-list');
       const desktop = document.getElementById('desktop-device-list');
       const list = mobile || desktop;
       if (!list) return false;
-      return list.querySelectorAll('.device-row').length >= min;
+      return list.querySelectorAll('.device-row').length === expected;
     },
-    minCount,
+    count,
     { timeout },
   );
 }
 
 /**
- * Wait for the play button to have a specific state.
+ * Wait until the play button offers Pause (playing) or Play (not playing). Its
+ * name key says so in every language.
  */
 export async function waitForPlayState(
   page: Page,
@@ -267,14 +295,9 @@ export async function waitForPlayState(
   timeout = 15_000,
 ): Promise<void> {
   await page.waitForFunction(
-    (isPlaying) => {
-      const btn = document.getElementById('play-btn');
-      if (!btn) return false;
-      return isPlaying
-        ? btn.classList.contains('playing') || btn.getAttribute('aria-label')?.includes('Pause')
-        : !btn.classList.contains('playing') || btn.getAttribute('aria-label')?.includes('Play');
-    },
-    playing,
+    (nameKey) =>
+      document.getElementById('play-btn')?.getAttribute('data-i18n-aria-label') === nameKey,
+    playing ? 'common.pause' : 'player.play_aria',
     { timeout },
   );
 }
@@ -322,17 +345,34 @@ async function waitForPlayButtonReady(page: Page, timeout = 15_000): Promise<voi
   );
 }
 
+/** How long a visible button may stay covered, for example by a toast on its way out. */
+const COVERED_BUTTON_TIMEOUT_MS = 10_000;
+
 /**
- * Click the play button after readiness checks, with a DOM click fallback for
- * transient layout wrappers that can intercept Playwright's pointer action.
+ * Click `button` the way a person does. A visible button has to take the real
+ * click: Playwright repeats it while a passing layer covers the button, and
+ * fails with the name of a layer that stays. Only a button that the layout does
+ * not show (a tab of the other layout) gets a click from script.
  */
+export async function clickShownButton(
+  button: Locator,
+  timeout = COVERED_BUTTON_TIMEOUT_MS,
+): Promise<void> {
+  const shown = await button.waitFor({ state: 'visible', timeout: 3_000 }).then(
+    () => true,
+    (error: unknown) => {
+      if (!(error instanceof errors.TimeoutError)) throw error;
+      return false;
+    },
+  );
+  if (shown) await button.click({ timeout });
+  else await button.evaluate((element: HTMLElement) => element.click(), undefined, { timeout });
+}
+
+/** Click the play button once it is ready to take a press. */
 export async function clickPlayButton(page: Page, timeout = 15_000): Promise<void> {
   await waitForPlayButtonReady(page, timeout);
-  try {
-    await page.locator('#play-btn').click({ timeout: 3_000 });
-  } catch {
-    await page.evaluate(() => document.getElementById('play-btn')?.click());
-  }
+  await clickShownButton(page.locator('#play-btn'));
 }
 
 /**
@@ -583,18 +623,7 @@ export async function navigateToTab(page: Page, tabName: string, timeout = 10_00
     undefined,
     { timeout },
   );
-  const nav = page.locator(`.nav-item[data-tab="${tabName}"]`);
-  // Nav may be in a bottom bar or hidden by CSS layout — use force if not visible
-  try {
-    await nav.waitFor({ state: 'visible', timeout: 3_000 });
-    await nav.click();
-  } catch {
-    // Fallback: click via JS if element exists but isn't visible (e.g. mobile layout)
-    await page.evaluate(
-      (tab) => (document.querySelector(`.nav-item[data-tab="${tab}"]`) as HTMLElement)?.click(),
-      tabName,
-    );
-  }
+  await clickShownButton(page.locator(`.nav-item[data-tab="${tabName}"]`));
   // Wait for the tab panel to gain the 'active' class (which sets display:flex).
   // Using waitForFunction instead of locator.waitFor because the View Transition
   // API defers DOM changes via microtask, causing visibility checks to race.
@@ -668,19 +697,7 @@ export async function openChatDrawer(page: Page, timeout = 5_000): Promise<void>
   if (await page.locator('#chat-drawer').evaluate((drawer) => drawer.classList.contains('open'))) {
     return;
   }
-  const chatBtn = page.locator('#chat-preview-btn, .nav-item[data-tab="chat"]').first();
-  try {
-    await chatBtn.waitFor({ state: 'visible', timeout: 3_000 });
-    await chatBtn.click();
-  } catch {
-    // Fallback: click via JS if element exists but isn't visible
-    await page.evaluate(() => {
-      const btn =
-        document.getElementById('chat-preview-btn') ||
-        document.querySelector('.nav-item[data-tab="chat"]');
-      (btn as HTMLElement)?.click();
-    });
-  }
+  await clickShownButton(page.locator('#chat-preview-btn'));
   await page.waitForFunction(
     () => document.getElementById('chat-drawer')?.classList.contains('open') ?? false,
     undefined,
@@ -694,6 +711,42 @@ export async function openChatDrawer(page: Page, timeout = 5_000): Promise<void>
 export async function sendChat(page: Page, text: string): Promise<void> {
   await page.locator('#chat-input').fill(text);
   await page.click('#btn-chat-send');
+}
+
+/**
+ * The room still works: a chat line of the host reaches the host's own list and
+ * every guest. It opens the host's chat drawer, so call it at the end of a test.
+ */
+export async function expectRoomAlive(
+  hostPage: Page,
+  guestPages: readonly Page[] = [],
+): Promise<void> {
+  const text = `room-alive-${Date.now()}`;
+  await openChatDrawer(hostPage);
+  await sendChat(hostPage, text);
+  for (const page of [hostPage, ...guestPages]) {
+    await expect(page.locator('#chat-messages')).toContainText(text, { timeout: 15_000 });
+  }
+}
+
+/**
+ * After a burst of play button presses: the file player rests playing or
+ * paused, every guest is in the same state, and one more press takes the room
+ * to the other state.
+ */
+export async function expectPlayButtonWorks(
+  hostPage: Page,
+  guestPages: readonly Page[] = [],
+): Promise<void> {
+  await hostPage.waitForTimeout(1_000); // the last press of the burst settles
+  const before = await readPlaybackProjection(hostPage);
+  expect(['PLAYING_AUDIO', 'PAUSED']).toContain(before);
+  await waitForRoomPlayback([hostPage, ...guestPages], before);
+  await clickPlayButton(hostPage);
+  await waitForRoomPlayback(
+    [hostPage, ...guestPages],
+    before === 'PAUSED' ? 'PLAYING_AUDIO' : 'PAUSED',
+  );
 }
 
 /**

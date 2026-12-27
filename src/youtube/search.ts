@@ -37,7 +37,7 @@ import {
   OEMBED_PREVIEW_DEBOUNCE_MS,
   YOUTUBE_PLAYLIST_MANIFEST_TIMEOUT_MS,
 } from './constants.ts';
-import { fetchWithTimeout, normalizeExternalTitle } from './oembed.ts';
+import { fetchWithTimeout, normalizeExternalTitle, rememberOEmbedMetadata } from './oembed.ts';
 import { isYouTubeUnreachable } from './lookup-failure.ts';
 import {
   extractYouTubePlaylistId,
@@ -883,10 +883,13 @@ async function fetchPreviewMetadata(
       ? new YouTubePreviewRefusedError(message)
       : new Error(message);
   }
-  return (await readBoundedJsonResponse(response, YOUTUBE_OEMBED_RESPONSE_MAX_BYTES)) as Record<
-    string,
-    unknown
-  >;
+  const data = (await readBoundedJsonResponse(
+    response,
+    YOUTUBE_OEMBED_RESPONSE_MAX_BYTES,
+  )) as Record<string, unknown>;
+  // The add that follows this preview asks for the same address.
+  rememberOEmbedMetadata(sourceUrl, data);
+  return data;
 }
 
 function renderPreviewCard(data: Record<string, unknown>): void {

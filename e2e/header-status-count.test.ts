@@ -4,6 +4,7 @@ import { E2E_APP_ORIGIN } from './config.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import { installLocalYouTube } from './helpers/youtube-source.ts';
 import {
+  answerProClock,
   PRO_ROOM_CODE,
   OWNER_RECOVERY_CLAIM,
   PRESENCE_INCARNATION_ID,
@@ -96,9 +97,7 @@ async function openRoom(
       socket.onMessage((raw) => {
         if (typeof raw !== 'string') return;
         const frame = JSON.parse(raw) as Record<string, unknown>;
-        if (frame.type === 'pro-clock') {
-          socket.send(JSON.stringify({ ...frame, serverTimeMs: Date.now() }));
-        }
+        answerProClock(socket, frame);
       });
     },
   );

@@ -10,12 +10,14 @@ import {
   cleanupContexts,
   type HostGuestPair,
 } from './helpers/context-factory.ts';
-import { connectHostAndGuest } from './helpers/setup-flow.ts';
+import { injectPeerServer } from './helpers/peer-server.ts';
+import { connectHostAndGuest, setupGuest } from './helpers/setup-flow.ts';
 import {
   openChatDrawer,
   readState,
   sendChat,
   waitForChatMessage,
+  waitForDeviceCount,
   waitForOverlayDismissed,
   waitForState,
 } from './helpers/wait.ts';
@@ -354,22 +356,31 @@ test.describe('Chat Commands', () => {
 
   // ── /w (whisper) ───────────────────────────────────────────────
 
-  test('/w sends private message only to target', async () => {
-    await connectHostAndGuest(pair.hostPage, pair.guestPage);
+  test('/w sends private message only to target', async ({ browser }) => {
+    const code = await connectHostAndGuest(pair.hostPage, pair.guestPage);
     await openChatDrawer(pair.hostPage);
     await openChatDrawer(pair.guestPage);
+    const otherContext = await browser.newContext();
+    try {
+      const otherPage = await otherContext.newPage();
+      await injectPeerServer(otherPage);
+      await setupGuest(otherPage, code);
+      await waitForDeviceCount(pair.hostPage, 3);
+      await openChatDrawer(otherPage);
 
-    // Host whispers to guest #1
-    await sendChat(pair.hostPage, '/w #1 Secret message');
-    await waitForChatMessage(pair.guestPage, 'Secret message');
+      // Host whispers to guest #1
+      await sendChat(pair.hostPage, '/w #1 Secret message');
+      await waitForChatMessage(pair.guestPage, 'Secret message');
+      // Host should also see it (sent confirmation)
+      expect(await getChatText(pair.hostPage)).toContain('Secret message');
 
-    // Guest should see the whisper
-    const guestText = await getChatText(pair.guestPage);
-    expect(guestText).toContain('Secret message');
-
-    // Host should also see it (sent confirmation)
-    const hostText = await getChatText(pair.hostPage);
-    expect(hostText).toContain('Secret message');
+      // A later message to the room proves that a leaked whisper had arrived.
+      await sendChat(pair.hostPage, 'Hello everyone');
+      await waitForChatMessage(otherPage, 'Hello everyone');
+      expect(await getChatText(otherPage)).not.toContain('Secret message');
+    } finally {
+      await otherContext.close().catch(() => {});
+    }
   });
 
   // ── /slowmode ──────────────────────────────────────────────────
@@ -399,12 +410,13 @@ test.describe('Chat Commands', () => {
 
     // Guest tries second message immediately (should be blocked)
     await sendChat(pair.guestPage, 'Too fast');
+    await expect(pair.guestPage.locator('#toast-msg')).toContainText('before sending');
     // Brief wait to check it was blocked
     await pair.guestPage.waitForTimeout(1000);
 
     const guestText = await getChatText(pair.guestPage);
     expect(await getChatText(pair.hostPage)).not.toContain('Too fast');
-    expect(guestText).toContain('seconds before sending');
+    expect(guestText).not.toContain('before sending');
     expect(guestText).toContain('First msg');
 
     // Disable slowmode

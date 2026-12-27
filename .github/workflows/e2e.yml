@@ -5,7 +5,8 @@ name: Full E2E
 # on demand.
 # The Chromium suite runs serially because its tests share a signaling server.
 # A production-live large-room smoke runs in the same weekly/manual workflow but
-# is explicitly non-blocking because it depends on deployed signaling and R2.
+# blocks no other job, pull request or release because it depends on deployed
+# signaling and R2. When its one retry fails too, the run ends as failed.
 
 on:
   schedule:
@@ -141,10 +142,10 @@ jobs:
       options: --user 1001 --ipc=host
     env:
       TZ: Etc/UTC
-    # This is real production monitoring, not a release/PR gate. Keep failures
-    # visible in the job while allowing the weekly/manual workflow to continue.
-    continue-on-error: true
-    timeout-minutes: 25
+    # This is real production monitoring, not a release/PR gate: no job depends
+    # on it. The 36-minute step budget leaves six minutes for runner transitions
+    # and cancellation cleanup.
+    timeout-minutes: 42
 
     steps:
       - name: Checkout
@@ -167,7 +168,8 @@ jobs:
         run: npx playwright install chromium
 
       - name: Run production 9-local-guest R2 smoke
-        timeout-minutes: 5
+        timeout-minutes: 11
+        # Room for the first attempt and its one retry, five minutes each.
         run: npx playwright test --config=playwright.production-live.config.ts --reporter=line,html
 
       - name: Upload production-live failure artifacts

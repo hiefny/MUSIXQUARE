@@ -1147,6 +1147,14 @@ export function onOverlayStackChange(listener: () => void): () => void {
   };
 }
 
+/** Run `listener` when a window opens that is not open now. Returns an unsubscribe. */
+export function onNextWindowOpen(listener: () => void): () => void {
+  const openNow = new Set(_modalStack);
+  return onOverlayStackChange(() => {
+    if (_modalStack.some((id) => !openNow.has(id))) listener();
+  });
+}
+
 // ─── Closing windows ─────────────────────────────────────────────
 // A dialog overlay enters with CSS keyframes when its shown class goes on and
 // is display: none without it. Its exit plays that entrance in reverse under

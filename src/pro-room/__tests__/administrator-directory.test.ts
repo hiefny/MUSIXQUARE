@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  administratorEndedByLogin,
   cloneProRoomAdministrators,
+  ownAdministratorChange,
   reconcileProRoomAdministratorDirectory,
 } from '../administrator-directory.ts';
-import type { ProRoomAdministrator } from '../contracts.ts';
+import type { ProRoomAdministrator, ProRoomPresenceParticipant } from '../contracts.ts';
 
 function administrator(overrides: Partial<ProRoomAdministrator> = {}): ProRoomAdministrator {
   return {
@@ -23,6 +25,85 @@ function administrator(overrides: Partial<ProRoomAdministrator> = {}): ProRoomAd
     ...overrides,
   };
 }
+
+describe('the own administrator rights of a PRO device', () => {
+  const anonymous = { memberId: 'anonymous_1', isAuthenticated: false } as const;
+  const account = { memberId: 'member_1', isAuthenticated: true } as const;
+
+  it.each([
+    ['the owner makes this person an administrator', account, account, 'granted'],
+    ['the owner makes this device an administrator', anonymous, anonymous, 'granted'],
+    ['an account brings its rights at a sign-in', anonymous, account, null],
+  ] as const)('%s', (_label, before, after, expected) => {
+    expect(
+      ownAdministratorChange({ ...before, role: 'member' }, { ...after, role: 'controller' }),
+    ).toBe(expected);
+  });
+
+  it.each([
+    ['the owner ends the rights of this person', account, account, 'revoked'],
+    ['a device without an account signs in', anonymous, account, 'revoked'],
+    [
+      'the presence of a device without an account ran out',
+      anonymous,
+      { ...anonymous, memberId: 'anonymous_2' },
+      'revoked',
+    ],
+    ['an account signs out or its check runs out', account, anonymous, null],
+  ] as const)('%s', (_label, before, after, expected) => {
+    expect(
+      ownAdministratorChange({ ...before, role: 'controller' }, { ...after, role: 'member' }),
+    ).toBe(expected);
+  });
+
+  it('says nothing about the owner', () => {
+    const owner = { ...account, role: 'owner' } as const;
+    expect(ownAdministratorChange({ ...anonymous, role: 'controller' }, owner)).toBeNull();
+    expect(ownAdministratorChange(owner, { ...anonymous, role: 'member' })).toBeNull();
+  });
+});
+
+describe('an administrator without an account that signs in', () => {
+  const device = (
+    participantId: string,
+    role: 'controller' | 'member',
+    isAuthenticated: boolean,
+    displayName = 'Peer 1',
+  ): ProRoomPresenceParticipant => ({
+    participantId,
+    memberId: isAuthenticated ? 'member_1' : `anonymous_${participantId}`,
+    memberDisplayNumber: 1,
+    isAuthenticated,
+    displayName,
+    devicePlatform: 'other',
+    role,
+    capabilities: [],
+    joinedAtMs: 1,
+  });
+
+  it('is named to the owner when the sign-in ended its rights', () => {
+    expect(
+      administratorEndedByLogin(
+        [device('a', 'member', false), device('b', 'controller', false)],
+        [device('a', 'member', false), device('b', 'member', true, 'Minsu')],
+      ),
+    ).toBe('Minsu');
+  });
+
+  it.each([
+    ['the account is an administrator', device('b', 'controller', true, 'Minsu')],
+    ['the owner ended the rights', device('b', 'member', false)],
+    ['another device takes its place', device('c', 'member', true, 'Minsu')],
+  ])('is not named when %s', (_label, next) => {
+    expect(administratorEndedByLogin([device('b', 'controller', false)], [next])).toBeNull();
+  });
+
+  it('is not named when an account check only ran out', () => {
+    expect(
+      administratorEndedByLogin([device('b', 'controller', true)], [device('b', 'member', false)]),
+    ).toBeNull();
+  });
+});
 
 describe('PRO administrator directory policy', () => {
   it('deep-clones mutable permission projections', () => {

@@ -29,7 +29,7 @@ type LeaveSessionBody = 'start-screen' | 'history';
  * Uploads that leaving cancels. A failed row is already lost, and a row being
  * confirmed may still be saved, so neither is counted.
  */
-function countCancelableUploads(): number {
+export function countCancelableUploads(): number {
   return getProRoomUploadRows().filter(({ phase }) => phase === 'waiting' || phase === 'uploading')
     .length;
 }

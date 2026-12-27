@@ -208,6 +208,21 @@ function _oEmbedCacheSet(key: string, metadata: YouTubeOEmbedMetadata): void {
   _oEmbedMetadataCache.set(key, { metadata, ts: Date.now() });
 }
 
+/** Keep an answer that another lookup of this address got, such as the preview's. */
+export function rememberOEmbedMetadata(url: string, data: Record<string, unknown>): void {
+  const title = normalizeExternalTitle(data.title);
+  if (title) _oEmbedCacheSet(url, { title, authorName: normalizeExternalTitle(data.author_name) });
+}
+
+/** What `fetchOEmbedTitle` would answer for this address without a request. */
+export function getCachedOEmbedMetadata(url: string): YouTubeOEmbedMetadata | null {
+  const playlistId = getAddablePlaylistId(
+    extractYouTubeVideoId(url),
+    extractYouTubePlaylistId(url),
+  );
+  return _oEmbedCacheGet(playlistId ? getYouTubeSourceUrl(null, playlistId) : url);
+}
+
 /** The title of what adding this address adds. */
 export async function fetchOEmbedTitle(
   url: string,

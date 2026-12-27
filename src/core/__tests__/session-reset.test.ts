@@ -7,6 +7,7 @@ import { MATERIAL_ELASTIC_SPINNER_PARTS } from '../../ui/material-elastic-spinne
 import {
   BOOT_SPLASH_CONTINUITY_BOX_KEY,
   BOOT_SPLASH_CONTINUITY_KEY,
+  NAVIGATION_COMMIT_TIMEOUT_MS,
   RESET_FIRST_FRAME_LIMIT_MS,
   RESET_PAINT_FALLBACK_MS,
 } from '../navigation-contract.ts';
@@ -618,7 +619,7 @@ describe('session reset coordinator', () => {
     scheduleSessionReset('Maybe leaving', vi.fn());
     vi.advanceTimersByTime(120);
     window.dispatchEvent(new Event('beforeunload'));
-    vi.advanceTimersByTime(2_000);
+    vi.advanceTimersByTime(NAVIGATION_COMMIT_TIMEOUT_MS);
 
     expect(isSessionResetPending()).toBe(false);
     expect(unloadPrompts()).toBe(true);
@@ -640,7 +641,7 @@ describe('session reset coordinator', () => {
     vi.advanceTimersByTime(120);
     expect(isSessionResetPending()).toBe(true);
 
-    vi.advanceTimersByTime(1_999);
+    vi.advanceTimersByTime(NAVIGATION_COMMIT_TIMEOUT_MS - 1);
     expect(isSessionResetPending()).toBe(true);
     vi.advanceTimersByTime(1);
 
@@ -1370,7 +1371,11 @@ describe('session reset coordinator', () => {
     });
 
     it.each([
-      ['the commit deadline', true, () => vi.advanceTimersByTime(120 + 2_000)],
+      [
+        'the commit deadline',
+        true,
+        () => vi.advanceTimersByTime(120 + NAVIGATION_COMMIT_TIMEOUT_MS),
+      ],
       [
         'a return after pagehide',
         true,
@@ -1417,8 +1422,8 @@ describe('session reset coordinator', () => {
       vi.advanceTimersByTime(120);
       const successor = vi.fn();
       scheduleSessionReset('Successor', vi.fn())?.onSettled(successor);
-      // The stale request's would-be deadline (2 s after it) passes first.
-      vi.advanceTimersByTime(2_000);
+      // The stale request's would-be deadline passes first.
+      vi.advanceTimersByTime(NAVIGATION_COMMIT_TIMEOUT_MS);
 
       expect(navigate).not.toHaveBeenCalled();
       expect(events).toEqual(['isCurrent: pending=true', 'settled recovered']);
@@ -1429,7 +1434,7 @@ describe('session reset coordinator', () => {
     });
 
     // Every order of the owner's inputs: animation frames, the 120 ms paint
-    // fallback, the 2 s commit deadline, pagehide and pageshow (persisted or
+    // fallback, the 5 s commit deadline, pagehide and pageshow (persisted or
     // not) and visibility. initPageNavigation is not called, so the owner's
     // bfcache reload stays out; the harness pins that path. The model writes out today's
     // rule: two frames run the action once, and so does the first-frame limit
@@ -1476,7 +1481,8 @@ describe('session reset coordinator', () => {
         model.actions += 1;
         model.actionAt = Math.max(model.now, model.paintDue);
       }
-      if (model.phase === 'navigating' && target >= model.actionAt + 2_000) model.phase = 'idle';
+      if (model.phase === 'navigating' && target >= model.actionAt + NAVIGATION_COMMIT_TIMEOUT_MS)
+        model.phase = 'idle';
       model.now = target;
     }
 
@@ -1491,7 +1497,7 @@ describe('session reset coordinator', () => {
           model.actionAt = model.now;
         }
       } else if (step === 'fallback') advanceModel(model, 120);
-      else if (step === 'deadline') advanceModel(model, 2_000);
+      else if (step === 'deadline') advanceModel(model, NAVIGATION_COMMIT_TIMEOUT_MS);
       else if (step.startsWith('pagehide')) {
         if (model.phase === 'painting' || model.phase === 'navigating') model.phase = 'left';
       } else if (step !== 'hidden' && model.phase === 'left') model.phase = 'idle';
@@ -1555,7 +1561,7 @@ describe('session reset coordinator', () => {
               frames.clear();
               for (const callback of due) callback(0);
             } else if (step === 'fallback') vi.advanceTimersByTime(120);
-            else if (step === 'deadline') vi.advanceTimersByTime(2_000);
+            else if (step === 'deadline') vi.advanceTimersByTime(NAVIGATION_COMMIT_TIMEOUT_MS);
             else if (step === 'visible' || step === 'hidden') setVisibility(step);
             else {
               const [type = '', persisted] = step.split('-');
@@ -1590,12 +1596,12 @@ describe('session reset coordinator', () => {
 
   // C6-8 (owner decision 2, 2026-10-23): an optional prepare step runs after
   // the paint and before the final navigation call, bounded by
-  // NAVIGATION_PREPARE_TIMEOUT_MS; the 2 s commit deadline starts only when
+  // NAVIGATION_PREPARE_TIMEOUT_MS; the 5 s commit deadline starts only when
   // the owner navigates.
   describe('prepare/navigate requests (C6-8)', () => {
     const PAINT = 120;
     const PREPARE_DEADLINE = 2_500;
-    const COMMIT_DEADLINE = 2_000;
+    const COMMIT_DEADLINE = NAVIGATION_COMMIT_TIMEOUT_MS;
 
     beforeEach(() => {
       Object.defineProperty(window, 'requestAnimationFrame', {
@@ -1791,7 +1797,7 @@ describe('session reset coordinator', () => {
       scheduleSessionReset('Leaving', vi.fn())?.onSettled(() => events.push('settled'));
       expect(events).toEqual(['pending-change: pending=true']);
 
-      vi.advanceTimersByTime(120 + 2_000);
+      vi.advanceTimersByTime(120 + NAVIGATION_COMMIT_TIMEOUT_MS);
       expect(events).toEqual([
         'pending-change: pending=true',
         'settled',
@@ -1817,12 +1823,12 @@ describe('session reset coordinator', () => {
         scheduleSessionReset('Retry', vi.fn()),
       );
       scheduleDocumentReload('Queued');
-      vi.advanceTimersByTime(120 + 2_000);
+      vi.advanceTimersByTime(120 + NAVIGATION_COMMIT_TIMEOUT_MS);
       // The queued reload took the page inside settle; the retry was refused.
       expect(isSessionResetPending()).toBe(true);
       expect(states).toEqual([true]);
 
-      vi.advanceTimersByTime(120 + 2_000);
+      vi.advanceTimersByTime(120 + NAVIGATION_COMMIT_TIMEOUT_MS);
       expect(isSessionResetPending()).toBe(false);
       expect(states).toEqual([true, false]);
     });
@@ -1841,7 +1847,7 @@ describe('session reset coordinator', () => {
       });
 
       scheduleSessionReset('Leaving', vi.fn());
-      vi.advanceTimersByTime(120 + 2_000);
+      vi.advanceTimersByTime(120 + NAVIGATION_COMMIT_TIMEOUT_MS);
 
       expect(isSessionResetPending()).toBe(true);
       expect(states).toEqual([true, false, true]);
@@ -1897,7 +1903,7 @@ describe('session reset coordinator', () => {
       expect(app.hasAttribute('aria-hidden')).toBe(false);
       expect(dialog.getAttribute('aria-hidden')).toBe('true');
 
-      vi.advanceTimersByTime(120 + 2_000);
+      vi.advanceTimersByTime(120 + NAVIGATION_COMMIT_TIMEOUT_MS);
       expect(app.inert).toBe(false);
       expect(dialog.inert).toBe(false);
       expect(app.hasAttribute('aria-hidden')).toBe(false);
@@ -1916,7 +1922,7 @@ describe('session reset coordinator', () => {
         expect(app.inert).toBe(true);
 
         // The navigation never commits, so the coordinator recovers the page.
-        vi.advanceTimersByTime(120 + 2_000);
+        vi.advanceTimersByTime(120 + NAVIGATION_COMMIT_TIMEOUT_MS);
         expect(isSessionResetPending()).toBe(false);
         // The still-open dialog keeps its own lock on the shell.
         expect(app.inert).toBe(true);
@@ -1949,7 +1955,7 @@ describe('session reset coordinator', () => {
         // Closing the dialog must not re-enable the page behind the reset.
         expect(app.inert).toBe(true);
 
-        vi.advanceTimersByTime(120 + 2_000);
+        vi.advanceTimersByTime(120 + NAVIGATION_COMMIT_TIMEOUT_MS);
         expect(isSessionResetPending()).toBe(false);
         expect(app.inert).toBe(false);
         expect(app.hasAttribute('inert')).toBe(false);
@@ -1978,7 +1984,7 @@ describe('session reset coordinator', () => {
         scheduleSessionReset('No-op', vi.fn());
         openDialog(dom, dialog);
 
-        vi.advanceTimersByTime(120 + 2_000);
+        vi.advanceTimersByTime(120 + NAVIGATION_COMMIT_TIMEOUT_MS);
         expect(isSessionResetPending()).toBe(false);
         // The dialog is on top: exposed, interactive and holding focus.
         expect(dialog.inert).toBe(false);
@@ -2007,7 +2013,7 @@ describe('session reset coordinator', () => {
         // Browsers drop focus from an element that becomes inert.
         (document.activeElement as HTMLElement | null)?.blur();
 
-        vi.advanceTimersByTime(120 + 2_000);
+        vi.advanceTimersByTime(120 + NAVIGATION_COMMIT_TIMEOUT_MS);
         expect(dialog.getAttribute('aria-hidden')).toBe('false');
         expect(document.activeElement?.id).toBe('dialog-ok');
       } finally {
@@ -2027,7 +2033,7 @@ describe('session reset coordinator', () => {
         scheduleSessionReset('No-op', vi.fn());
         const overlay = document.getElementById('session-reset-overlay') as HTMLElement;
 
-        vi.advanceTimersByTime(120 + 2_000);
+        vi.advanceTimersByTime(120 + NAVIGATION_COMMIT_TIMEOUT_MS);
         expect(isSessionResetPending()).toBe(false);
         expect(overlay.hasAttribute('inert')).toBe(false);
 

@@ -8,6 +8,7 @@ import { registerProPlaybackMediaEndpoint } from '../../pro-room/playback-author
 import { t } from '../../i18n/index.ts';
 import { showToast } from '../../ui/toast.ts';
 import { isStandardHostManualOffsetTransactionPending } from '../../youtube/standard-host-manual-offset-gate.ts';
+import { claimPlaybackOwner } from '../ownership.ts';
 import { initPlaylist, switchPlaylist, transferTracks } from '../playlist.ts';
 
 vi.mock('../../ui/toast.ts', () => ({ showLoader: vi.fn(), showToast: vi.fn() }));
@@ -85,6 +86,20 @@ describe('standard host playlists', () => {
     });
     expect(switchPlaylist(1)).toBe(true);
     expect(getState('playlist.items')).toEqual([]);
+  });
+
+  it('says why the list stays while system audio is shared', () => {
+    const items = populate(2);
+    claimPlaybackOwner('system-audio');
+
+    expect(switchPlaylist(1)).toBe(false);
+    expect(showToast).toHaveBeenLastCalledWith(t('system_audio.sharing'));
+    vi.mocked(showToast).mockClear();
+    expect(transferTracks([items[0]!.queueItemId], [1], 'copy')).toBe(false);
+
+    expect(showToast).toHaveBeenLastCalledWith(t('system_audio.sharing'));
+    expect(getState('playlist.items')).toBe(items);
+    expect(getState('playlist.currentQueueItemId')).toBe(items[0]!.queueItemId);
   });
 
   it('publishes the summary after any active-playlist commit, such as a YouTube add', async () => {

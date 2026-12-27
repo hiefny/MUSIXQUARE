@@ -63,10 +63,8 @@ function nativeContextFixture() {
     linearRampToValueAtTime: vi.fn(),
   });
   const createNode = () => {
-    const inputs = new Set<number>();
     return {
       context,
-      inputs,
       gain: param(),
       frequency: param(),
       Q: param(),
@@ -75,10 +73,8 @@ function nativeContextFixture() {
       knee: param(),
       attack: param(),
       release: param(),
-      connect: vi.fn((_destination: AudioNode, _output?: number, input?: number) => {
-        if (input !== undefined) inputs.add(input);
-      }),
-      disconnect: vi.fn(() => inputs.clear()),
+      connect: vi.fn(),
+      disconnect: vi.fn(),
     };
   };
   const context = Object.assign(new EventTarget(), {
@@ -172,16 +168,16 @@ describe('demo channel selection while the native audio graph initializes', () =
       expect(engine.getMasterGain()).toBeNull();
 
       const routing = () =>
-        [engine.getGainL(), engine.getGainR()].map((node) => [
-          ...(node as unknown as { inputs: Set<number> }).inputs,
-        ]);
+        Object.values(engine.getRoleGains()!).map(
+          (node) => vi.mocked(node.gain.linearRampToValueAtTime).mock.lastCall?.[0],
+        );
       if (resumeOrder === 'before') {
         native.finishResume();
         await engine.initAudio();
         await vi.advanceTimersByTimeAsync(1);
         expect(ready).toHaveBeenCalledOnce();
         expect(getState('audio.channelMode')).toBe(1);
-        expect(routing()).toEqual([[], [0, 1]]);
+        expect(routing()).toEqual([0, 0, 1, 1]);
       }
 
       PendingXHR.pending[0]!.onerror?.();
@@ -197,7 +193,7 @@ describe('demo channel selection while the native audio graph initializes', () =
       expect(ready).toHaveBeenCalledOnce();
       expect(engine.getMasterGain()).not.toBeNull();
       expect.soft(getState('audio.channelMode')).toBe(-1);
-      expect.soft(routing()).toEqual([[0, 1], []]);
+      expect.soft(routing()).toEqual([1, 1, 0, 0]);
     },
   );
 });

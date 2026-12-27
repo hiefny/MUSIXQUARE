@@ -19,6 +19,9 @@ import {
 import { registerHandlers, verifyOperator } from '../network/protocol.ts';
 import { broadcast } from '../network/peer.ts';
 import { broadcastExcept } from '../network/peer-state.ts';
+import { HOST_SILENCE_MS } from '../network/host-presence.ts';
+import { rebaseRoomSettings } from '../pro-room/effects-reconciliation.ts';
+import { RoomSettingsEdits, type ChosenRoomSettings } from './room-settings-edits.ts';
 import type { DataConnection, AnyProtocolMsg, RoomSettingsSyncState } from '../types/index.ts';
 import {
   applyMasterVolume,
@@ -57,10 +60,18 @@ import {
   STEREO_NARROW_BASE,
   STEREO_NARROW_SCALE,
   STEREO_WIDE_FLOOR,
+  STEREO_WIDE_MIDDLE_WIDTH,
   EXCITER_MIX_GAIN,
 } from './constants.ts';
 
 // ─── Apply All Settings ────────────────────────────────────────────
+
+/** Preamp gain that levels a stereo width; the neutral width 1 needs none. */
+function getStereoWidthCompensation(width: number): number {
+  const slope = STEREO_NARROW_BASE + STEREO_NARROW_SCALE * width;
+  if (width < 1) return slope;
+  return width > 1 ? Math.max(STEREO_WIDE_FLOOR, 1 / slope) : 1;
+}
 
 /** Apply settings without exposing a rejected promise to synchronous callers. */
 export function applySettingsAsync(deferReverbImpulse = false): void {
@@ -116,9 +127,9 @@ export async function applySettings(deferReverbImpulse = false): Promise<void> {
       if (!node?.gain) return;
       const raw = eqValues[i] ?? 0;
       const clamped = Math.max(-12, Math.min(12, raw));
-      if (node.gain.value !== clamped) {
-        rampParam(node.gain, clamped, RAMP_TIME);
-      }
+      // Its value may equal the target now while an earlier ramp still leads
+      // elsewhere, so every apply schedules the band anew.
+      rampParam(node.gain, clamped, RAMP_TIME);
     });
   }
 
@@ -126,15 +137,12 @@ export async function applySettings(deferReverbImpulse = false): Promise<void> {
   let compensation = 1.0;
   const wid = getWidener();
   if (wid) {
-    wid.setWidth(stereoWidth * 0.5, RAMP_TIME);
-    if (stereoWidth < 1.0) {
-      compensation = STEREO_NARROW_BASE + STEREO_NARROW_SCALE * stereoWidth;
-    } else if (stereoWidth > 1.0) {
-      compensation = Math.max(
-        STEREO_WIDE_FLOOR,
-        1.0 / (STEREO_NARROW_BASE + STEREO_NARROW_SCALE * stereoWidth),
-      );
-    }
+    compensation = getStereoWidthCompensation(stereoWidth);
+    // A mono track and the Bass role are middle only, so a very large width
+    // must not take the middle away. The preamp lowers it too: divide by that.
+    const wideMiddle =
+      (1 - STEREO_WIDE_MIDDLE_WIDTH * 0.5) * getStereoWidthCompensation(STEREO_WIDE_MIDDLE_WIDTH);
+    wid.setWidth(stereoWidth * 0.5, RAMP_TIME, wideMiddle / compensation);
   }
 
   // Preamp
@@ -320,7 +328,7 @@ export function setEQPreset(bands: readonly number[]): boolean {
     if (eqNodes?.[band]) rampParam(eqNodes[band].gain, value, RAMP_TIME);
     bus.emit('ui:sync-eq-band', band, value);
   });
-  publishRoomEffectsEdit();
+  publishRoomEffectsEdit(['equalizer']);
   return true;
 }
 
@@ -444,6 +452,40 @@ interface PendingStandardSettingsPublish {
   settings: RoomSettingsSyncState;
 }
 
+const settingsEdits = new RoomSettingsEdits();
+const SETTINGS_EDIT_ANSWER_TIMER = 'settings-edit-answer';
+
+/** Send an administrator's change to the host of this Standard room. */
+function sendSettingsEdit(
+  hostConn: DataConnection,
+  settings: RoomSettingsSyncState,
+  chosen: ChosenRoomSettings,
+): void {
+  const frame = { type: MSG.PUBLISH_SETTINGS_SYNC_SNAPSHOT, version: 1 as const, settings };
+  if (!getState('network.hostTakesSettingsEdits')) {
+    hostConn.send(frame);
+    settingsEdits.follow(settings);
+    return;
+  }
+  const edit = settingsEdits.send(settings, chosen);
+  // A change the host dropped is never answered: show what the room has.
+  setManagedTimer(
+    SETTINGS_EDIT_ANSWER_TIMER,
+    () => {
+      settingsEdits.forgetUnanswered();
+      applySettingsSyncState(ensureSettingsAuthorityCache().settings, { keepOwnEdits: true });
+    },
+    HOST_SILENCE_MS,
+  );
+  hostConn.send({ ...frame, ...edit });
+}
+
+/** The next settings of the room replace every change of this device. */
+function forgetSettingsEdits(): void {
+  clearManagedTimer(SETTINGS_EDIT_ANSWER_TIMER);
+  settingsEdits.follow(captureRoomSettingsSyncState());
+}
+
 let pendingStandardSettingsPublish: PendingStandardSettingsPublish | null = null;
 let pendingStandardSettingsRequestRoomKey: string | null = null;
 let standardSettingsNotificationReady = false;
@@ -455,6 +497,7 @@ export function resetSettingsSyncAuthorityForTests(): void {
   appliedRoomEffectsAuthority = null;
   pendingStandardSettingsPublish = null;
   pendingStandardSettingsRequestRoomKey = null;
+  settingsEdits.follow(captureRoomSettingsSyncState());
 }
 
 function currentSettingsRoomKey(): string {
@@ -578,11 +621,7 @@ function flushPendingStandardSettingsPublish(): boolean {
     return false;
   }
   try {
-    hostConn.send({
-      type: MSG.PUBLISH_SETTINGS_SYNC_SNAPSHOT,
-      version: 1,
-      settings: pending.settings,
-    });
+    sendSettingsEdit(hostConn, pending.settings, 'all');
     clearPendingStandardSettingsPublish();
     return true;
   } catch {
@@ -674,9 +713,17 @@ export function isSynchronizedVolumeLocked(): boolean {
   );
 }
 
-function applySettingsSyncState(value: RoomSettingsSyncState, notifyRemoteChange = false): boolean {
-  const settings = parseSettingsSyncState(value);
-  if (!settings) return false;
+function applySettingsSyncState(
+  value: RoomSettingsSyncState,
+  options: { notifyRemoteChange?: boolean; keepOwnEdits?: boolean } = {},
+): boolean {
+  const { notifyRemoteChange = false } = options;
+  const roomSettings = parseSettingsSyncState(value);
+  if (!roomSettings) return false;
+  let settings = roomSettings;
+  if (options.keepOwnEdits && canPublishSynchronizedSettings()) {
+    settings = settingsEdits.rebase(captureRoomSettingsSyncState(), roomSettings);
+  } else settingsEdits.follow(roomSettings);
   const before = notifyRemoteChange ? JSON.stringify(captureRoomSettingsSyncState()) : null;
   bus.emit('audio:set-volume', settings.masterVolume);
   // The audio engine normally commits this state in its event handler. Keep
@@ -686,7 +733,7 @@ function applySettingsSyncState(value: RoomSettingsSyncState, notifyRemoteChange
     setState('audio.masterVolume', settings.masterVolume);
   }
   const applied = applyRoomEffectsState(settings.effects);
-  if (applied) rememberAppliedRoomEffectsAuthority(settings.effects);
+  if (applied) rememberAppliedRoomEffectsAuthority(roomSettings.effects);
   if (applied && notifyRemoteChange && before !== JSON.stringify(captureRoomSettingsSyncState())) {
     notifyRemoteSettingsChange();
   }
@@ -720,7 +767,7 @@ export function acceptCanonicalRoomSettings(
     ...cached,
     settings,
   };
-  return !isSettingsSyncEnabled() || applySettingsSyncState(settings, options.notifyRemoteChange);
+  return !isSettingsSyncEnabled() || applySettingsSyncState(settings, options);
 }
 
 function sendAuthoritySnapshot(conn: DataConnection, bootstrap = false): void {
@@ -740,6 +787,7 @@ function commitCoordinatorSettingsAuthority(
   settingsValue: RoomSettingsSyncState,
   applyLocally: boolean,
   sourceConnection?: DataConnection,
+  editId?: number,
 ): boolean {
   const settings = parseSettingsSyncState(settingsValue);
   if (!settings) return false;
@@ -753,11 +801,20 @@ function commitCoordinatorSettingsAuthority(
     sequence,
     settings,
   };
-  if (applyLocally && !applySettingsSyncState(settings, !!sourceConnection)) return false;
+  if (
+    applyLocally &&
+    !applySettingsSyncState(settings, {
+      notifyRemoteChange: !!sourceConnection,
+      keepOwnEdits: true,
+    })
+  ) {
+    return false;
+  }
   // The coordinator's own publish already applied the local edit before
   // committing authority. It owns rollback just like an accepted remote edit.
   if (!applyLocally && isSettingsSyncEnabled()) {
     rememberAppliedRoomEffectsAuthority(settings.effects);
+    settingsEdits.follow(settings);
   }
   const snapshot: AnyProtocolMsg = {
     type: MSG.SETTINGS_SYNC_SNAPSHOT,
@@ -770,9 +827,16 @@ function commitCoordinatorSettingsAuthority(
     broadcastExcept(sourceConnection.peer, snapshot);
     // The controller still needs its sequenced acknowledgement. Reuse the
     // existing silent-frame flag so even an older local edit echoed after a
-    // newer edit cannot be mistaken for someone else's change. No wire change.
+    // newer edit cannot be mistaken for someone else's change. Its edit id
+    // keeps that older answer off the newer edit.
     try {
-      if (sourceConnection.open) sourceConnection.send({ ...snapshot, _bootstrap: true });
+      if (sourceConnection.open) {
+        sourceConnection.send({
+          ...snapshot,
+          _bootstrap: true,
+          ...(editId === undefined ? {} : { editId }),
+        });
+      }
     } catch (error) {
       log.warn('[Effects] Settings acknowledgement send failed:', error);
     }
@@ -780,8 +844,13 @@ function commitCoordinatorSettingsAuthority(
   return true;
 }
 
-/** Publish this controller's complete local state, never a partial update. */
-function publishLocalSettingsAuthority(): boolean {
+/**
+ * Publish this controller's settings. The host's own local state is complete;
+ * an administrator's frame also names the fields that it changed or chose, so
+ * the host keeps what somebody else changed meanwhile. An opt-in takes over
+ * them all.
+ */
+function publishLocalSettingsAuthority(chosen: ChosenRoomSettings = []): boolean {
   if (!isSettingsSyncEnabled()) return false;
   // PRO rooms use the Durable Object settings-sync resource exclusively.
   // The runtime observes this same local mutation and performs the CAS PUT.
@@ -814,7 +883,7 @@ function publishLocalSettingsAuthority(): boolean {
       return false;
     }
     try {
-      hostConn.send({ type: MSG.PUBLISH_SETTINGS_SYNC_SNAPSHOT, version: 1, settings });
+      sendSettingsEdit(hostConn, settings, chosen);
       clearPendingStandardSettingsPublish();
       return true;
     } catch {
@@ -868,17 +937,18 @@ export function setSettingsSyncEnabled(enabled: boolean): void {
     resetSettingsChangeFeedback();
     clearPendingStandardSettingsPublish();
     clearPendingStandardSettingsRequest();
+    forgetSettingsEdits();
     return;
   }
   if (!changed) return;
-  if (canPublishSynchronizedSettings()) bus.emit('settings-sync:publish-local');
+  if (canPublishSynchronizedSettings()) bus.emit('settings-sync:publish-local', true);
   else if (hasRetainedStandardSettingsAuthority()) {
     rememberPendingStandardSettingsPublish(captureRoomSettingsSyncState());
   } else requestCanonicalSettingsAuthority();
 }
 
-function handleSettingsSyncPublishLocal(): void {
-  publishLocalSettingsAuthority();
+function handleSettingsSyncPublishLocal(complete = false): void {
+  publishLocalSettingsAuthority(complete ? 'all' : []);
 }
 
 function handleSetVirtualEffects(state: {
@@ -928,9 +998,11 @@ function handleSettingsSyncSessionStarted(started: unknown): void {
     appliedRoomEffectsAuthority = null;
     clearPendingStandardSettingsPublish();
     clearPendingStandardSettingsRequest();
+    forgetSettingsEdits();
     return;
   }
   if (!settingsAuthorityCache) seedSettingsAuthorityForSession();
+  settingsEdits.follow(captureRoomSettingsSyncState());
 }
 
 function handleSettingsSyncRoomContextChanged(): void {
@@ -952,6 +1024,7 @@ function handleSettingsSyncRoomContextChanged(): void {
     settingsAuthorityCache?.roomKey !== currentSettingsRoomKey()
   ) {
     seedSettingsAuthorityForSession();
+    settingsEdits.follow(captureRoomSettingsSyncState());
   }
 }
 
@@ -987,7 +1060,14 @@ export function commitRoomEffectsPatch(patch: Record<string, unknown>): boolean 
   }
   const state = parseRoomEffectsState(update);
   if (!state || !applyRoomEffectsState(state)) return false;
-  publishRoomEffectsEdit();
+  // Reverb is the only effect that a patch can name in part.
+  publishRoomEffectsEdit(
+    Object.keys(patch).flatMap((effect) =>
+      effect === 'reverb'
+        ? Object.keys(patch.reverb as object).map((param) => `reverb.${param}`)
+        : [effect],
+    ),
+  );
   return true;
 }
 
@@ -1054,9 +1134,9 @@ function rejectSynchronizedRoomEffectsControl(): void {
 }
 
 /** Commit a finished room-effect edit as one complete settings snapshot. */
-function publishRoomEffectsEdit(): void {
+function publishRoomEffectsEdit(chosen?: ChosenRoomSettings): void {
   if (!isSettingsSyncEnabled()) return;
-  if (!publishLocalSettingsAuthority() && canControlRoomEffects()) {
+  if (!publishLocalSettingsAuthority(chosen) && canControlRoomEffects()) {
     const hostConn = getState('network.hostConn');
     if (hostConn && !hostConn.open) showToast(t('toast.connection_closing'));
   }
@@ -1132,7 +1212,7 @@ bus.on('audio:reverb-type-change', (type: string) => {
     return;
   }
   applyReverbType(type);
-  publishRoomEffectsEdit();
+  publishRoomEffectsEdit(['reverb']);
 });
 
 bus.on('audio:reset-eq', () => {
@@ -1141,7 +1221,7 @@ bus.on('audio:reset-eq', () => {
     return;
   }
   resetEQ();
-  if (isSettingsSyncEnabled()) publishLocalSettingsAuthority();
+  if (isSettingsSyncEnabled()) publishLocalSettingsAuthority(['equalizer']);
 });
 
 bus.on('audio:ready', () => {
@@ -1192,6 +1272,7 @@ function handleSettingsSyncAuthorityProjectionChanged(): void {
 
 function handleSettingsSyncAuthorityRevoked(): void {
   clearPendingStandardSettingsPublish();
+  forgetSettingsEdits();
 }
 
 // Re-baseline a demoted operator after any optimistic local changes that the
@@ -1213,6 +1294,7 @@ function registerSettingsSyncBusHandlers(): void {
   bus.on('network:peer-connected', handleSettingsSyncPeerConnected);
   bus.on('effects:resync-peer', handleSettingsSyncPeerResync);
   bus.on('state:network.hostConn', resetSettingsChangeFeedback);
+  bus.on('state:network.hostConn', forgetSettingsEdits);
   bus.on('state:network.hostConn', handleSettingsSyncAuthorityProjectionChanged);
   bus.on('state:network.isConnecting', handleSettingsSyncConnecting);
   bus.on('state:network.standardRoomCapabilities', handleSettingsSyncAuthorityProjectionChanged);
@@ -1280,11 +1362,17 @@ function handleSettingsSyncSnapshot(data: Record<string, unknown>, conn?: DataCo
   if (pendingStandardSettingsRequestRoomKey === currentSettingsRoomKey()) {
     clearPendingStandardSettingsRequest();
   }
+  const { editId } = data;
+  if (typeof editId === 'number' && settingsEdits.answer(editId)) {
+    clearManagedTimer(SETTINGS_EDIT_ANSWER_TIMER);
+  }
   // A disconnected administrator that explicitly opted back in owns a frozen
   // local takeover intent. Cache bootstrap authority for later, but do not
   // overwrite that local surface before it can be published on reconnect.
   if (hasPendingStandardSettingsIntent()) return;
-  if (isSettingsSyncEnabled()) applySettingsSyncState(settings, notifyRemoteChange);
+  if (isSettingsSyncEnabled()) {
+    applySettingsSyncState(settings, { notifyRemoteChange, keepOwnEdits: true });
+  }
 }
 
 function handleRequestSettingsSyncSnapshot(
@@ -1306,11 +1394,23 @@ function handlePublishSettingsSyncSnapshot(
     log.warn(`[Effects] Rejected settings authority publish from non-controller: ${conn?.peer}`);
     return;
   }
-  const settings = parseSettingsSyncState(data.settings);
-  if (!settings) return;
+  const published = parseSettingsSyncState(data.settings);
+  if (!published) return;
+  const settings = Array.isArray(data.fields)
+    ? rebaseRoomSettings(
+        published,
+        ensureSettingsAuthorityCache().settings,
+        new Set<string>(data.fields),
+      )
+    : published;
   // A coordinator that opted out remains locally divergent while still
   // sequencing and relaying the newest authorized admin snapshot.
-  commitCoordinatorSettingsAuthority(settings, isSettingsSyncEnabled(), conn);
+  commitCoordinatorSettingsAuthority(
+    settings,
+    isSettingsSyncEnabled(),
+    conn,
+    typeof data.editId === 'number' ? data.editId : undefined,
+  );
 }
 
 // ─── Init Effects Protocol Handlers ──────────────────────────────

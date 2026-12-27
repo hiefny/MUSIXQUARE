@@ -188,14 +188,18 @@ export async function readAacContainerTiming(
     if (timescale <= 0) throw new Error('Invalid large AAC movie timescale');
     const duration = selected.edits.reduce((sum, edit) => sum + edit.duration, 0);
     if (!Number.isSafeInteger(duration)) throw new Error('Invalid large AAC edit duration');
+    // A fragmented file states 0 because the length is unknown when its header
+    // is written: the edit then runs to the end of the decoded track.
     return {
       origin: null,
-      end: duration / timescale,
+      end: duration > 0 ? duration / timescale : null,
     };
   }
   const tag = gapless as { delay: number; samples: number } | null;
   if (tag) {
-    if (tracks.length !== 1) throw new Error('Ambiguous large AAC gapless metadata');
+    // The file-level tag describes the only audio track. Chapter titles and
+    // pictures are traks of their own and do not make it ambiguous.
+    if (audioTracks.length !== 1) throw new Error('Ambiguous large AAC gapless metadata');
     const rate = coreSampleRate(config);
     if (Number.isFinite(rate) && rate > 0) {
       return { origin: tag.delay / rate, end: (tag.delay + tag.samples) / rate };

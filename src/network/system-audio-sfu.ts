@@ -16,6 +16,7 @@ import { MSG, SYSTEM_AUDIO_SHARE_LIMIT_MS } from '../core/constants.ts';
 import { t } from '../i18n/index.ts';
 import { initAudio } from '../audio/engine.ts';
 import { getCapturedAudioStream, isSystemAudioActive } from '../audio/system-capture.ts';
+import { isSystemAudioPlaceholderMeta } from '../player/ownership.ts';
 import { registerHandler } from './protocol.ts';
 import { safeSend } from './peer-state.ts';
 import {
@@ -26,6 +27,7 @@ import {
   getFrozenSystemAudioSfuAudience,
   getGuestSystemAudioShareRoute,
   getSystemAudioShareDeliverySnapshot,
+  notifyUnreachedSystemAudioListener,
   releaseSystemAudioPeerDelivery,
   resolveSystemAudioPeerDelivery,
   resetGuestSystemAudioShareRoute,
@@ -41,6 +43,7 @@ import {
   primeSystemAudioDecoder,
   registerSystemAudioReceiveRoute,
 } from './system-audio-receive-slot.ts';
+import { createSystemAudioUndeliveredStopFrame } from './system-audio-start.ts';
 import { getAudioTrackStreamKey } from './webrtc-audio-decoder-primer.ts';
 import type { DataConnection, ProtocolMsg } from '../types/index.ts';
 import { getRoomContext, isStandardRoomRole } from '../rooms/authority.ts';
@@ -404,9 +407,12 @@ function broadcastSfuReady(publication: HostPublication, localOnly = false): voi
   }
 }
 
-function stopPendingSfuPeers(): void {
+/** No route is left for the listeners waiting on the SFU, or for one of them. */
+function stopPendingSfuPeers(peerId?: string): void {
   for (const peer of getSfuHostPeers()) {
-    safeSend(peer.conn, { type: MSG.SYSTEM_AUDIO_STOP });
+    if (peerId !== undefined && peer.id !== peerId) continue;
+    safeSend(peer.conn, createSystemAudioUndeliveredStopFrame());
+    notifyUnreachedSystemAudioListener();
   }
 }
 
@@ -889,7 +895,12 @@ function failGuestSfuSubscription(): void {
     handOffGuestSfuReception();
     return;
   }
+  const wasPlaying =
+    isGuestSfuAttached() && isSystemAudioPlaceholderMeta(getState('player.currentTrackMeta'));
   cleanupGuestSfu();
+  // The share goes on without this listener. A share end, a handoff and a
+  // successor owner never reach here with the placeholder still up.
+  if (wasPlaying) bus.emit('ui:show-toast', t('system_audio.receive_failed'));
 }
 
 /**
@@ -1271,6 +1282,16 @@ export function registerSystemAudioSfuListeners(): void {
     if (!isStandardRoomRole('host')) return;
     directFailureHandoffPeerIds.add(peerId);
     log.warn(`[SysAudioSFU] Direct route failed; handing ${peerId.slice(0, 8)} to SFU: ${reason}`);
+    // The SFU already failed for this share, and only LAN participants get its
+    // one retry, so this remote participant has no route left to wait for.
+    if (
+      hostSfuUnavailable &&
+      !hostRetryPending &&
+      getFrozenSystemAudioSfuAudience(peerId) === 'remote'
+    ) {
+      stopPendingSfuPeers(peerId);
+      return;
+    }
     publishToEligiblePeer(peerId);
   });
 

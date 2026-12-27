@@ -7,9 +7,11 @@ const mocks = vi.hoisted(() => ({
   animateTransition: vi.fn((apply: () => void) => apply()),
   busEmit: vi.fn(),
   describeProRoomJoinFailure: vi.fn((_error: unknown) => 'pro.connect_failed'),
+  isUnknownProRoomCode: vi.fn((_error: unknown) => false),
   enterProRoomFromSetup: vi.fn(),
   isProRoomCode: vi.fn(() => false),
   joinSession: vi.fn(),
+  prefetchProRoomRuntime: vi.fn(),
   prepareFromGesture: vi.fn<() => Promise<boolean> | null>(() => null),
   primeReady: true,
   waitForPrimeReady: vi.fn<() => Promise<void>>(() => Promise.resolve()),
@@ -114,8 +116,13 @@ vi.mock('../../pro-room/room-code.ts', () => ({
   isProRoomCode: mocks.isProRoomCode,
 }));
 
+vi.mock('../../pro-room/runtime-prefetch.ts', () => ({
+  prefetchProRoomRuntime: mocks.prefetchProRoomRuntime,
+}));
+
 vi.mock('../../pro-room/setup-flow.ts', () => ({
   describeProRoomJoinFailure: mocks.describeProRoomJoinFailure,
+  isUnknownProRoomCode: mocks.isUnknownProRoomCode,
   enterProRoomFromSetup: mocks.enterProRoomFromSetup,
 }));
 
@@ -182,6 +189,7 @@ beforeEach(() => {
   mocks.busEmit.mockReset();
   mocks.enterProRoomFromSetup.mockReset();
   mocks.describeProRoomJoinFailure.mockReset().mockReturnValue('pro.connect_failed');
+  mocks.isUnknownProRoomCode.mockReset().mockReturnValue(false);
   mocks.isProRoomCode.mockReset();
   mocks.isProRoomCode.mockReturnValue(false);
   mocks.actions = [];
@@ -234,6 +242,14 @@ describe('guest setup recovery', () => {
     expect(ids()).toEqual(['btn-setup-back', 'btn-setup-confirm']);
     // The start gate binds to the new button once it exists.
     expect(document.getElementById('btn-setup-confirm')?.textContent).toBe('common.start');
+  });
+
+  it('hands an invite code to the PRO runtime prefetch before Start', () => {
+    startGuestFlow();
+    expect(mocks.prefetchProRoomRuntime).not.toHaveBeenCalled();
+    mocks.pendingAutoCode = '000001';
+    startGuestFlow();
+    expect(mocks.prefetchProRoomRuntime).toHaveBeenCalledExactlyOnceWith('000001');
   });
 
   it.each([false, true])(
@@ -668,6 +684,7 @@ describe('guest setup recovery', () => {
     expect(mocks.busEmit).toHaveBeenCalledWith('setup:guest-join-failure', {
       error: failure,
       userMessage: 'pro.connect_failed',
+      invalidCode: false,
     });
     expect(mocks.setupSetGuestJoinError).toHaveBeenLastCalledWith(
       'pro.connect_failed',
@@ -704,26 +721,72 @@ describe('guest setup recovery', () => {
     expect(goBack).not.toHaveBeenCalled();
   });
 
+  it('does not ask to check the code of a PRO invite link whose room is gone', async () => {
+    const failure = new ProRoomApiError('ROOM_NOT_FOUND', 404);
+    mocks.pendingAutoCode = '000001';
+    mocks.isProRoomCode.mockReturnValue(true);
+    mocks.enterProRoomFromSetup.mockRejectedValue(failure);
+    mocks.describeProRoomJoinFailure.mockReturnValue('error.peer_unavailable');
+    mocks.isUnknownProRoomCode.mockReturnValue(true);
+    mocks.busEmit.mockImplementation((event: string, payload?: unknown) => {
+      if (event !== 'setup:guest-join-failure') return;
+      const shown = payload as { userMessage?: string; invalidCode?: boolean } | undefined;
+      restoreGuestJoinControlsAfterFailure(shown?.userMessage ?? null, false, shown?.invalidCode);
+    });
+
+    startGuestFlow();
+    // Start, then Retry on the same link.
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      await (mocks.actions[1]?.onClick as (() => Promise<void>) | undefined)?.();
+      expect(mocks.enterProRoomFromSetup).toHaveBeenCalledTimes(attempt);
+      expect(mocks.busEmit).toHaveBeenLastCalledWith('setup:guest-join-failure', {
+        error: failure,
+        userMessage: 'pro.connect_failed',
+        invalidCode: false,
+      });
+      expect(mocks.setupSetGuestJoinError).toHaveBeenLastCalledWith(
+        'pro.connect_failed',
+        true,
+        false,
+      );
+    }
+    expect(document.getElementById('setup-auto-join-error')?.textContent).toBe(
+      'pro.connect_failed',
+    );
+  });
+
   it.each([
-    ['a full room', new ProRoomApiError('ROOM_FULL', 409), 'pro.room_full\npro.room_full_detail'],
+    [
+      'a full room',
+      new ProRoomApiError('ROOM_FULL', 409),
+      'pro.room_full\npro.room_full_detail',
+      false,
+    ],
     [
       'a join throttle',
       new ProRoomApiError('RATE_LIMITED', 429, 120),
       'pro.join_rate_limited:{"count":2}',
+      false,
+    ],
+    [
+      'a code no room has',
+      new ProRoomApiError('ROOM_NOT_FOUND', 404),
+      'error.peer_unavailable',
+      true,
     ],
   ])(
     'shows the specific PRO refusal for %s and keeps the same-code retry',
-    async (_label, failure, copy) => {
+    async (_label, failure, copy, wrongCode) => {
       const input = document.getElementById('setup-join-code') as HTMLInputElement;
       input.value = '000001';
       mocks.isProRoomCode.mockReturnValue(true);
       mocks.enterProRoomFromSetup.mockRejectedValue(failure);
       mocks.describeProRoomJoinFailure.mockReturnValue(copy);
+      mocks.isUnknownProRoomCode.mockReturnValue(wrongCode);
       mocks.busEmit.mockImplementation((event: string, payload?: unknown) => {
         if (event !== 'setup:guest-join-failure') return;
-        restoreGuestJoinControlsAfterFailure(
-          (payload as { userMessage?: string } | undefined)?.userMessage ?? null,
-        );
+        const shown = payload as { userMessage?: string; invalidCode?: boolean } | undefined;
+        restoreGuestJoinControlsAfterFailure(shown?.userMessage ?? null, false, shown?.invalidCode);
       });
 
       await handleSetupJoinWithRole(0);
@@ -732,9 +795,10 @@ describe('guest setup recovery', () => {
       expect(mocks.busEmit).toHaveBeenCalledWith('setup:guest-join-failure', {
         error: failure,
         userMessage: copy,
+        invalidCode: wrongCode,
       });
-      expect(mocks.setupSetGuestJoinError).toHaveBeenLastCalledWith(copy, false, false);
-      expect(input.hasAttribute('aria-invalid')).toBe(false);
+      expect(mocks.setupSetGuestJoinError).toHaveBeenLastCalledWith(copy, false, wrongCode);
+      expect(input.getAttribute('aria-invalid')).toBe(wrongCode ? 'true' : null);
       const guestError = document.getElementById('setup-guest-error') as HTMLElement;
       expect(guestError.textContent).toBe(copy);
       expect(guestError.hidden).toBe(false);

@@ -10,10 +10,13 @@ import { log } from '../core/log.ts';
 import { isDesktopLayout } from '../core/layout-breakpoints.ts';
 import { playUiTouchSoundForPress } from '../audio/ui-sounds.ts';
 import { bus, createBusScope } from '../core/events.ts';
+import { createLazyFeatureLoadError } from '../core/lazy-feature-failure.ts';
 import { getState } from '../core/state.ts';
 import type { PlaylistItem, QueueItemId } from '../types/index.ts';
+import { isPlaybackStandingFile } from '../player/ownership.ts';
 import { findQueueItemIndex, getQueueItemById } from '../player/queue-model.ts';
-import { escapeHtml } from './dom.ts';
+import { escapeHtml, hasOpenWindow } from './dom.ts';
+import { beginOnDemandWait } from './on-demand-wait.ts';
 import { t } from '../i18n/index.ts';
 import { playQueueItem, seekSubItem } from '../player/queue-selection.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
@@ -39,6 +42,8 @@ import {
 import { findPlaylistEntry } from './playlist-row.ts';
 import { capturePlaylistScrollAnchor } from './playlist-scroll-anchor.ts';
 import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
+import { roomCapabilityFeedbackTip } from '../rooms/permission-feedback.ts';
+import { orderWithRequestedMoves } from '../network/queue-mutation-authority.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { setControlHint, setControlUnavailable } from './control-hint.ts';
 import {
@@ -49,7 +54,7 @@ import {
 import { renderPlaylistSlotName } from './playlist-slot-names.ts';
 import { createRevealPanel, openInsertedRevealPanel, setRevealPanelOpen } from './reveal-panel.ts';
 import { SELECTION_TOGGLE_PATHS } from './selection-mark.ts';
-import { getFileDisplayName, getTrackDisplayTitle } from '../player/track-display.ts';
+import { getTrackDisplayTitle } from '../player/track-display.ts';
 import {
   acknowledgeCommittedProRoomUploads,
   cancelProRoomUpload,
@@ -102,9 +107,20 @@ let _pendingProgressiveFocus: {
 let _domAbort: AbortController | null = null;
 let _reorderController: PlaylistReorderController | null = null;
 let _reorderLoad = 0;
+let _reorderLoadFailed = false;
+/** A press on a row's handle waits for the reorder controller. */
+let _reorderAsked = false;
 let _removalController: PlaylistRemovalController | null = null;
 let _removalLoad = 0;
+let _removalLoadFailed = false;
 let _pendingRemovalToggle: QueueItemId | null = null;
+let _playlistWindowsRequested = false;
+/** The last press on a playlist window could not load its file. */
+let _playlistWindowMissing = false;
+/** Gives up the playlist window whose file is still on its way. */
+let _cancelPlaylistWindow: (() => void) | null = null;
+/** The same for the move window alone, which ends with its selection. */
+let _cancelTransferWindow: (() => void) | null = null;
 let _followController: PlaylistFollowController | null = null;
 let _currentJumpController: PlaylistCurrentJumpController | null = null;
 let _followList: HTMLElement | null = null;
@@ -165,8 +181,15 @@ function interactionPolicy(interaction: PlaylistInteraction = playlistInteractio
 
 /** End every queue edit in progress: a drag or drop settle, and the selection. */
 function cancelQueueInteractions(): void {
+  dropWaitingEdits();
   _reorderController?.cancel();
   _removalController?.cancel();
+}
+
+/** Forget a pick or a handle press that still waits for its controller. */
+function dropWaitingEdits(): void {
+  _pendingRemovalToggle = null;
+  _reorderAsked = false;
 }
 
 /**
@@ -390,7 +413,7 @@ function currentPlaybackIndicatorState(
 
   const activity = getState('playback.activity');
   if (activity === 'playing') return 'playing';
-  if (activity === 'paused') return 'paused';
+  if (activity === 'paused' || isPlaybackStandingFile()) return 'paused';
   return null;
 }
 
@@ -473,6 +496,33 @@ function cancelSubPlaylistProgressiveRenders(): void {
   _subPlaylistRenderGeneration += 1;
   for (const frame of _subPlaylistRenderFrames) cancelAnimationFrame(frame);
   _subPlaylistRenderFrames.clear();
+}
+
+const PLAY_CONTROLS = '.track-name[data-action="play"], .sub-track-item[data-sub-index]';
+
+/**
+ * Why a press on a track cannot play it. While tracks are being picked, a press
+ * picks the row instead, which the permission to play does not touch.
+ */
+function playUnavailableReason(): string | null {
+  return playlistInteraction().selection || hasRoomCapability('playback.control')
+    ? null
+    : roomCapabilityFeedbackTip('playback.control');
+}
+
+/** The tracks stay clickable, because a press explains the refusal. */
+function markPlayControls(rows: ParentNode, reason: string | null): void {
+  for (const control of rows.querySelectorAll(PLAY_CONTROLS)) {
+    setControlUnavailable(control, reason);
+  }
+}
+
+function syncPlayAvailability(): void {
+  const list = document.getElementById('playlist-ui');
+  if (!list) return;
+  const reason = playUnavailableReason();
+  list.classList.toggle('is-play-unavailable', reason !== null);
+  markPlayControls(list, reason);
 }
 
 /** A video that nobody can name is called by its place in the list. */
@@ -599,6 +649,7 @@ function scheduleSubPlaylistBatch(
         ),
       );
     }
+    markPlayControls(fragment, playUnavailableReason());
     const batchTitles = Array.from(fragment.querySelectorAll<HTMLElement>('.sub-name'));
     subUl.appendChild(fragment);
     syncSubPlaylistTabStop(subUl);
@@ -1009,7 +1060,7 @@ function restoreProgressiveFocus(): void {
   }
 }
 
-function createProRoomUploadCancel(row: ProRoomUploadRow): HTMLButtonElement {
+function createProRoomUploadCancel(row: ProRoomUploadRow, name: string): HTMLButtonElement {
   const button = document.createElement('button');
   const isConfirming = row.phase === 'confirming';
   button.type = 'button';
@@ -1017,11 +1068,11 @@ function createProRoomUploadCancel(row: ProRoomUploadRow): HTMLButtonElement {
   button.dataset.proUploadAction = 'cancel';
   button.dataset.proUploadId = row.id;
   button.disabled = isConfirming;
-  button.setAttribute('aria-label', t('pro.upload.cancel_file', { name: row.name }));
+  button.setAttribute('aria-label', t('pro.upload.cancel_file', { name }));
   if (isConfirming) {
     button.tabIndex = -1;
     // The cancel keeps its name; the finishing upload is why it cannot be used.
-    setControlUnavailable(button, t('pro.upload.confirming_file', { name: row.name }));
+    setControlUnavailable(button, t('pro.upload.confirming_file', { name }));
   }
   button.innerHTML =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12Z"/></svg>';
@@ -1074,10 +1125,11 @@ function proRoomUploadRowsInDisplayOrder(committedIds: ReadonlySet<string>): Pro
  * (the playlist position it is expected to take on this device) in a static
  * number cell, hidden from assistive technology like every row number, and its
  * ring in the source icon's cell, so its title starts where every title does.
+ * A file bound for a playlist that is not open has no number: it lands there.
  */
 function createProRoomUploadEntry(
   upload: ProRoomUploadRow,
-  provisionalNumber: number,
+  provisionalNumber: number | null,
 ): HTMLLIElement {
   const entry = document.createElement('li');
   entry.className = `playlist-entry pro-upload-entry is-${upload.phase}`;
@@ -1095,7 +1147,7 @@ function createProRoomUploadEntry(
   leading.setAttribute('aria-hidden', 'true');
   const number = document.createElement('span');
   number.className = 'track-idx';
-  number.textContent = String(provisionalNumber);
+  if (provisionalNumber !== null) number.textContent = String(provisionalNumber);
   leading.appendChild(number);
 
   const track = document.createElement('span');
@@ -1106,12 +1158,16 @@ function createProRoomUploadEntry(
   const name = document.createElement('span');
   name.className = 'track-name-text pro-upload-name';
   name.dir = 'auto';
-  const displayName = getFileDisplayName(upload.name);
+  // The name its track row will have, so the title keeps its text as it lands.
+  const displayName = getTrackDisplayTitle(
+    { type: 'file', name: upload.name },
+    t('common.unknown'),
+  );
   name.textContent = displayName;
   applyUserTextFontFallback(name, displayName);
   track.append(slot, name);
 
-  const cancel = createProRoomUploadCancel(upload);
+  const cancel = createProRoomUploadCancel(upload, displayName);
 
   row.append(leading, track, cancel);
   entry.appendChild(row);
@@ -1119,8 +1175,20 @@ function createProRoomUploadEntry(
   return entry;
 }
 
-function proRoomUploadEntryKey(upload: ProRoomUploadRow, provisionalNumber: number): string {
+function proRoomUploadEntryKey(upload: ProRoomUploadRow, provisionalNumber: number | null): string {
   return JSON.stringify([upload.id, upload.phase, upload.name, provisionalNumber]);
+}
+
+/** Counts on from the open playlist's rows; a file bound for another one has no number. */
+function provisionalUploadNumbers(
+  uploads: readonly ProRoomUploadRow[],
+  trackCount: number,
+): (number | null)[] {
+  const activeSlot = getState('playlist.slots')?.activeSlot ?? null;
+  let last = trackCount;
+  return uploads.map(({ targetSlot }) =>
+    activeSlot === null || targetSlot === null || targetSlot === activeSlot ? ++last : null,
+  );
 }
 
 /** Everything a queue entry shows apart from being the current one. */
@@ -1142,10 +1210,10 @@ function syncProRoomUploadEntries(
   uploads: readonly ProRoomUploadRow[],
   trackCount: number,
 ): void {
+  const numbers = provisionalUploadNumbers(uploads, trackCount);
   const isCurrentEntry = (entry: Element | undefined, index: number): boolean =>
     !!entry &&
-    _renderedEntryKeys.get(entry) ===
-      proRoomUploadEntryKey(uploads[index]!, trackCount + index + 1);
+    _renderedEntryKeys.get(entry) === proRoomUploadEntryKey(uploads[index]!, numbers[index]!);
   if (
     rendered.length === uploads.length &&
     uploads.every((_, index) => isCurrentEntry(rendered[index], index))
@@ -1156,7 +1224,7 @@ function syncProRoomUploadEntries(
   uploads.forEach((upload, index) => {
     const previous = rendered[index];
     if (isCurrentEntry(previous, index)) return;
-    const entry = createProRoomUploadEntry(upload, trackCount + index + 1);
+    const entry = createProRoomUploadEntry(upload, numbers[index]!);
     if (previous) previous.replaceWith(entry);
     else list.appendChild(entry);
   });
@@ -1388,9 +1456,11 @@ export function updatePlaylistUI(): void {
     list.appendChild(entry);
   });
   // Provisional numbers go on from the rows this list shows.
+  const numbers = provisionalUploadNumbers(uploads, playlist.length);
   uploads.forEach((upload, index) =>
-    list.appendChild(createProRoomUploadEntry(upload, playlist.length + index + 1)),
+    list.appendChild(createProRoomUploadEntry(upload, numbers[index]!)),
   );
+  syncPlayAvailability();
   syncPlaylistPlaybackIndicator(list);
   if (playlistIsVisible()) {
     const restored = restorePlaylistFocus(list, focusSnapshot);
@@ -1421,9 +1491,10 @@ export function updatePlaylistUI(): void {
 }
 
 function visiblePlaylistItems(items: readonly PlaylistItem[]): readonly PlaylistItem[] {
+  const ordered = orderWithRequestedMoves(items);
   const controller = _removalController;
-  if (!controller) return items;
-  return items.filter((item) => !controller.isHidden(item.queueItemId));
+  if (!controller) return ordered;
+  return ordered.filter((item) => !controller.isHidden(item.queueItemId));
 }
 
 function queueItemIdFromElement(element: Element | null): QueueItemId | null {
@@ -1436,11 +1507,16 @@ function installDomDelegation(list: HTMLElement): void {
   _domAbort = new AbortController();
   const { signal } = _domAbort;
 
+  list.addEventListener('pointerdown', () => reloadFailedControllers(list), { signal });
   list.addEventListener(
     'click',
     (event) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (!target || target.closest('.playlist-reorder-handle')) return;
+      if (!target) return;
+      if (target.closest('.playlist-reorder-handle')) {
+        askForReorder(list);
+        return;
+      }
 
       const uploadAction = target.closest<HTMLElement>('[data-pro-upload-action]');
       if (uploadAction) {
@@ -1479,13 +1555,10 @@ function installDomDelegation(list: HTMLElement): void {
         event.preventDefault();
         event.stopPropagation();
         const id = queueItemIdFromElement(select ?? null);
-        if (id) playUiTouchSoundForPress(event);
-        if (id && _removalController) {
-          // A pick made before the controller loaded goes first.
-          replayPendingRemovalToggle();
-          if (event.shiftKey) _removalController.selectThrough(id);
-          else _removalController.toggle(id);
-        } else if (id) _pendingRemovalToggle = id;
+        if (id) {
+          playUiTouchSoundForPress(event);
+          pickTrack(list, id, event.shiftKey);
+        }
         return;
       }
       const retry = target.closest<HTMLElement>('[data-action="retry-sub-items"]');
@@ -1516,8 +1589,11 @@ function installDomDelegation(list: HTMLElement): void {
   list.addEventListener(
     'keydown',
     (event) => {
-      if (event.defaultPrevented) return;
       const target = event.target instanceof Element ? event.target : null;
+      if (REORDER_KEYS.has(event.key) && target?.closest('.playlist-reorder-handle')) {
+        askForReorder(list);
+      }
+      if (event.defaultPrevented) return;
       const subItem = target?.closest<HTMLElement>('.sub-track-item[data-sub-index]');
       if (subItem && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
         // Past either end the key goes on to scroll, or to leave the list on a TV.
@@ -1564,6 +1640,9 @@ function installDomDelegation(list: HTMLElement): void {
   );
 }
 
+/** The keys a handle announces (renderLeadingSlot) that start or make a move. */
+const REORDER_KEYS = new Set([' ', 'Enter', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
+
 function canRemoveRows(): boolean {
   return canEditQueueStructure() && getState('playback.mode') !== 'system-audio';
 }
@@ -1575,14 +1654,52 @@ function canRemoveRows(): boolean {
 // Selection, deletion and their motion start from a tap on a row's minus or a
 // held press, so this controller also loads after the list mounts. A minus
 // tapped before it arrives is replayed once it does.
+//
+// A load can fail when the connection drops on a first visit. Any press on the
+// list then loads the controller again, so the next one finds it. A pick or a
+// handle press whose own load fails too asks for a refresh.
+function reportPlaylistEditLoadFailure(error: unknown): void {
+  bus.emit(
+    'app:lazy-feature-load-failed',
+    'playlist-edit',
+    createLazyFeatureLoadError('playlist-edit', error),
+  );
+}
+
+function reloadFailedControllers(list: HTMLElement): void {
+  if (_reorderLoadFailed) loadReorderController(list);
+  if (_removalLoadFailed) loadRemovalController(list);
+}
+
+function askForReorder(list: HTMLElement): void {
+  if (_reorderController) return;
+  _reorderAsked = true;
+  if (_reorderLoadFailed) loadReorderController(list, true);
+}
+
+/** `through`: a press with Shift picks every row up to this one. */
+function pickTrack(list: HTMLElement, queueItemId: QueueItemId, through = false): void {
+  if (_removalController) {
+    // A pick made before the controller loaded goes first.
+    replayPendingRemovalToggle();
+    if (through) _removalController.selectThrough(queueItemId);
+    else _removalController.toggle(queueItemId);
+    return;
+  }
+  _pendingRemovalToggle = queueItemId;
+  if (_removalLoadFailed) loadRemovalController(list, true);
+}
+
 function replayPendingRemovalToggle(): void {
   const pending = _pendingRemovalToggle;
   _pendingRemovalToggle = null;
   if (pending) _removalController?.toggle(pending);
 }
 
-function loadRemovalController(list: HTMLElement): void {
+/** `forPress`: a pick started this load, so its failure is the answer to it. */
+function loadRemovalController(list: HTMLElement, forPress = false): void {
   const load = ++_removalLoad;
+  _removalLoadFailed = false;
   void import('./playlist-removal.ts').then(
     ({ createPlaylistRemovalController }) => {
       if (load !== _removalLoad) return;
@@ -1590,7 +1707,7 @@ function loadRemovalController(list: HTMLElement): void {
         list,
         canRemove: canRemoveRows,
         isPlaylistVisible: playlistIsVisible,
-        getItems: () => getState('playlist.items'),
+        getItems: () => orderWithRequestedMoves(getState('playlist.items')),
         getPlaylistSlot: () => getState('playlist.slots')?.activeSlot ?? 0,
         onDelete: (queueItemIds) => bus.emit('playlist:remove-tracks', queueItemIds),
         // Only the deleting device hears this; nothing is broadcast.
@@ -1600,13 +1717,17 @@ function loadRemovalController(list: HTMLElement): void {
         // guests wait for the authoritative snapshot.
         isRemovalLocal: () => getRoomContext().kind !== 'pro' && !getState('network.hostConn'),
         onSelectionStart: () => {
+          _cancelPlaylistWindow?.();
           _reorderController?.cancel();
+          syncPlayAvailability();
           _currentJumpController?.refresh();
         },
         // Selection mode blocks follow without discarding its pending request.
         // Resume only that request: forcing the current row here would recenter
         // an unchanged playlist and fight deletion's survivor-focus restore.
         onSelectionEnd: () => {
+          syncPlayAvailability();
+          _cancelTransferWindow?.();
           _followController?.afterRender();
           _currentJumpController?.refresh();
         },
@@ -1624,19 +1745,44 @@ function loadRemovalController(list: HTMLElement): void {
         });
       }
     },
-    () => {},
+    (error: unknown) => {
+      if (load !== _removalLoad) return;
+      log.warn('[Playlist] Could not load the track selection', error);
+      if (_pendingRemovalToggle && !forPress) {
+        loadRemovalController(list, true);
+        return;
+      }
+      _removalLoadFailed = true;
+      if (!_pendingRemovalToggle) return;
+      _pendingRemovalToggle = null;
+      reportPlaylistEditLoadFailure(error);
+    },
   );
 }
 
-function loadReorderController(list: HTMLElement): void {
+/** `forPress`: a handle press started this load, so its failure is the answer to it. */
+function loadReorderController(list: HTMLElement, forPress = false): void {
   const load = ++_reorderLoad;
+  _reorderLoadFailed = false;
   void import('./playlist-reorder.ts').then(
     ({ createPlaylistReorderController }) => {
       if (load !== _reorderLoad) return;
+      _reorderAsked = false;
       _reorderController = createReorderController(createPlaylistReorderController, list);
       _reorderController.afterRender();
     },
-    () => {},
+    (error: unknown) => {
+      if (load !== _reorderLoad) return;
+      log.warn('[Playlist] Could not load the track reordering', error);
+      if (_reorderAsked && !forPress) {
+        loadReorderController(list, true);
+        return;
+      }
+      _reorderLoadFailed = true;
+      if (!_reorderAsked) return;
+      _reorderAsked = false;
+      reportPlaylistEditLoadFailure(error);
+    },
   );
 }
 
@@ -1662,8 +1808,8 @@ function createReorderController(
     canUseHandle: () => interactionPolicy().handleUsable,
     canTakeLongPress: () => interactionPolicy().longPressStartsSelection,
     onLongPress: (queueItemId) => {
-      if (!_removalController || !interactionPolicy().longPressStartsSelection) return false;
-      _removalController.toggle(queueItemId as QueueItemId);
+      if (!interactionPolicy().longPressStartsSelection) return false;
+      pickTrack(list, queueItemId as QueueItemId);
       return true;
     },
     isPlaylistVisible: playlistIsVisible,
@@ -1762,21 +1908,92 @@ function syncPlaylistSwitchButton(): void {
   // A button is not a heading, so a screen-reader one takes the title's place.
   const heading = document.getElementById('playlist-switch-heading');
   if (heading) heading.hidden = !slots;
-  if (slots) renderPlaylistSlotName(label, slots.activeSlot);
+  if (!slots) return;
+  renderPlaylistSlotName(label, slots.activeSlot);
+  // Fetch the playlist windows before their first press. A press fetches a
+  // failed file again.
+  if (_playlistWindowsRequested) return;
+  _playlistWindowsRequested = true;
+  import('./playlist-slots-dialog.ts').catch((error: unknown) => {
+    log.warn('[Playlist] Could not load the playlist windows ahead', error);
+  });
 }
 
-function openPlaylistSlotsDialogLazily(): void {
+/** The person is writing, and a window would take the rest of the text. */
+function isTextFieldFocused(): boolean {
+  return !!document.activeElement?.matches('input, textarea, [contenteditable="true"]');
+}
+
+/**
+ * Open a playlist window once its file is there, unless the person went
+ * elsewhere meanwhile: another tab, another window, a text field, a selection
+ * that began or ended, another room. Returns the cancel of the wait.
+ */
+function openPlaylistWindow(
+  isWanted: () => boolean,
+  open: (windows: typeof import('./playlist-slots-dialog.ts')) => void,
+): () => void {
+  _cancelPlaylistWindow?.();
+  let cancelled = false;
+  const cancel = (): void => {
+    cancelled = true;
+    endWait();
+  };
+  const endWait = beginOnDemandWait('playlist-window', cancel);
+  _cancelPlaylistWindow = cancel;
+  const settle = (): boolean => {
+    endWait();
+    return !cancelled && !hasOpenWindow() && !isTextFieldFocused() && isWanted();
+  };
   void import('./playlist-slots-dialog.ts').then(
-    ({ openPlaylistSlotsDialog }) => openPlaylistSlotsDialog(),
-    (error: unknown) => log.warn('[Playlist] Could not open the playlist switcher', error),
+    (windows) => {
+      _playlistWindowMissing = false;
+      if (settle()) open(windows);
+    },
+    (error: unknown) => {
+      log.warn('[Playlist] Could not load the playlist windows', error);
+      // Their file is installed with the app, so only a page without its copy
+      // meets this. The next press loads it again, and a file that still does
+      // not come then asks for a refresh.
+      if (!settle()) return;
+      if (_playlistWindowMissing) reportPlaylistDialogLoadFailure(error);
+      else bus.emit('ui:show-toast', t('toast.sync_not_ready'));
+      _playlistWindowMissing = true;
+    },
+  );
+  return cancel;
+}
+
+/** The dialogs load on first use, so a removed or unreachable file shows only now. */
+function reportPlaylistDialogLoadFailure(error: unknown): void {
+  bus.emit(
+    'app:lazy-feature-load-failed',
+    'playlist-dialog',
+    createLazyFeatureLoadError('playlist-dialog', error),
   );
 }
 
-function openPlaylistTransferDialogLazily(queueItemIds: readonly QueueItemId[]): void {
-  void import('./playlist-slots-dialog.ts').then(
+function openPlaylistSlotsDialogLazily(): void {
+  openPlaylistWindow(
+    () => getState('playlist.slots') !== null,
+    ({ openPlaylistSlotsDialog }) => openPlaylistSlotsDialog(),
+  );
+}
+
+/** The picked tracks, in playlist order. */
+function selectedQueueItemIds(): QueueItemId[] {
+  return visiblePlaylistItems(getState('playlist.items'))
+    .map((item) => item.queueItemId)
+    .filter((queueItemId) => _removalController?.isSelected(queueItemId));
+}
+
+function openPlaylistTransferDialogLazily(): void {
+  // The selection can change during the wait, so the window takes the one of
+  // its opening.
+  _cancelTransferWindow = openPlaylistWindow(
+    () => getState('playlist.slots') !== null && selectedQueueItemIds().length > 0,
     ({ openPlaylistTransferDialog }) =>
-      openPlaylistTransferDialog(queueItemIds, () => _removalController?.cancel()),
-    (error: unknown) => log.warn('[Playlist] Could not open the track move dialog', error),
+      openPlaylistTransferDialog(selectedQueueItemIds(), () => _removalController?.cancel()),
   );
 }
 
@@ -1790,7 +2007,10 @@ export function initPlaylistView(): void {
   _removalController?.destroy();
   _removalController = null;
   _removalLoad += 1;
-  _pendingRemovalToggle = null;
+  dropWaitingEdits();
+  _playlistWindowsRequested = false;
+  _playlistWindowMissing = false;
+  _cancelPlaylistWindow?.();
   _followController?.destroy();
   _followController = null;
   _currentJumpController?.destroy();
@@ -1822,9 +2042,16 @@ export function initPlaylistView(): void {
     switchButton.addEventListener('click', openPlaylistSlotsDialogLazily);
   }
   syncPlaylistSwitchButton();
+  let shownSlot = getState('playlist.slots')?.activeSlot;
   _busScope.on('state:playlist.slots', () => {
     syncPlaylistSwitchButton();
     _removalController?.afterRender();
+    // Upload rows are numbered for the open playlist, and two playlists can
+    // hold the same (empty) list.
+    const activeSlot = getState('playlist.slots')?.activeSlot;
+    if (activeSlot === shownSlot) return;
+    shownSlot = activeSlot;
+    schedulePlaylistUpdate();
   });
 
   const initialRoomContext = getRoomContext();
@@ -1882,11 +2109,15 @@ export function initPlaylistView(): void {
     // in-progress queue interaction. Invalidate it only when its room changes
     // or the user actually loses structural-edit authority.
     if (roomChanged || editAuthorityLost) cancelQueueInteractions();
+    if (roomChanged) _cancelPlaylistWindow?.();
     if (roomChanged || queueEditBoundary.canEdit !== nextBoundary.canEdit) {
       schedulePlaylistUpdate();
     }
     queueEditBoundary = nextBoundary;
+    syncPlayAvailability();
   });
+  // The first answer of the host can change only a pending reason.
+  _busScope.on('network:role-badge-update', syncPlayAvailability);
   let renderedPlaybackMode = getState('playback.mode');
   _busScope.on('state:playback.mode', () => {
     const mode = getState('playback.mode');
@@ -1904,6 +2135,8 @@ export function initPlaylistView(): void {
     }
   });
   _busScope.on('state:playback.activity', () => syncPlaylistPlaybackIndicator());
+  // A file that finished loading waits for its first Play in the same activity.
+  _busScope.on('state:playback.lifecycle', () => syncPlaylistPlaybackIndicator());
   _busScope.on('ui:play-loading-state', (loading) => {
     _playButtonLoading = loading;
     syncPlaylistPlaybackIndicator();
@@ -1932,6 +2165,7 @@ export function initPlaylistView(): void {
   });
   _busScope.on('ui:tab-changed', (tabId) => {
     if (tabId !== 'playlist') {
+      dropWaitingEdits();
       _reorderController?.notifyPlaylistHidden();
       if (!playlistIsVisible()) {
         // Narrow layouts park the playlist off-screen, so focus follows the

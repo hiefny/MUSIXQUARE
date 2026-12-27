@@ -77,6 +77,7 @@ interface ContractCutoverOptions {
   readonly queryOptions?: QueryCurrentOptions;
   readonly requireCheckpointInventory?: boolean;
   readonly requiredMarkerContent?: string;
+  readonly recordDirectory?: string | undefined;
 }
 
 interface CompatibilityOptions {
@@ -191,6 +192,9 @@ interface RollbackOptions extends QueryInjectionOptions {
   readonly skipTargets?: Set<string> | string;
   readonly rollbackRetry?: RetryOptions | undefined;
   readonly verifyRetry?: RetryOptions | undefined;
+  readonly visibilityRetry?: RetryOptions | undefined;
+  /** Where the deploy steps recorded what they deployed; the rollback directory by default. */
+  readonly recordDirectory?: string | undefined;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -213,7 +217,8 @@ const VERIFY_RETRY = Object.freeze({ maxAttempts: 6, baseDelayMs: 500, maxDelayM
 // finished; Release 38426762796 (App 8.10.9) stopped the same way. Reads that
 // wait for this release's own deployment to become visible reuse VERIFY_RETRY's
 // backoff with enough attempts that its sleeps alone (0.5 + 1 + 2 + 4 x 14 =
-// 59.5 s) cover that window.
+// 59.5 s) cover that window. A rollback that knows of a newer deployment reuses
+// the same budget, one for all its Workers.
 const VISIBILITY_RETRY = Object.freeze({ ...VERIFY_RETRY, maxAttempts: 18 });
 const D1_MIGRATION_MANIFEST = loadD1MigrationManifest();
 
@@ -348,6 +353,7 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'cloudflare/remote-share-upload-assertion.ts',
     'cloudflare/remote-share-worker.ts',
     'cloudflare/remote-share-contract.ts',
+    'cloudflare/worker-log.ts',
     'cloudflare/service-maintenance.ts',
     'cloudflare/app-build-floor-contract.ts',
     'cloudflare/r2-cors.remote-share.json',
@@ -384,6 +390,7 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'cloudflare/signaling-transport.ts',
     'cloudflare/room-service-routes.ts',
     'cloudflare/pro-room-storage.ts',
+    'cloudflare/worker-log.ts',
     'cloudflare/pro-room-session-contract.ts',
     'cloudflare/developer-api-internal.ts',
     'cloudflare/pro-room-diagnostics.ts',
@@ -420,9 +427,11 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
   'developer-api-facade': [
     'cloudflare/developer-api-facade-worker.ts',
     'cloudflare/developer-api-internal.ts',
+    'cloudflare/pro-room-media-timing.ts',
     'cloudflare/service-maintenance.ts',
     'cloudflare/app-build-floor-contract.ts',
     'cloudflare/pro-room-generation.ts',
+    'cloudflare/worker-log.ts',
     'cloudflare/wrangler.developer-api-facade.toml',
   ],
   'developer-api': [
@@ -430,11 +439,13 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'cloudflare/developer-api-credential.ts',
     'cloudflare/room-service-routes.ts',
     'cloudflare/developer-api-internal.ts',
+    'cloudflare/pro-room-media-timing.ts',
     'cloudflare/developer-api-catalog.ts',
     'src/control/protocol.ts',
     'cloudflare/service-maintenance.ts',
     'cloudflare/app-build-floor-contract.ts',
     'cloudflare/pro-room-generation.ts',
+    'cloudflare/worker-log.ts',
     ...DEVELOPER_API_D1_PATHS,
     'cloudflare/wrangler.developer-api.toml',
   ],
@@ -450,8 +461,6 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     ':(exclude)src/**/*.test.ts',
     ':(exclude)src/**/*.test.tsx',
     'browser',
-    // Local promo studies are not hosted App assets.
-    ':(exclude)browser/auxiliary-runtime/promo/**',
     'public',
     'css',
     'fonts/noto',
@@ -473,10 +482,12 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'tsconfig.service-worker.json',
     'cloudflare/app-static-assets/_headers',
     // vite.config.ts helpers whose values reach the emitted App: browser
-    // targets, the locale recovery assets and the computed button colours.
+    // targets, the locale recovery assets, the computed button colours and the
+    // screensaver page with its script.
     'scripts/browser-target.ts',
     'scripts/locale-recovery-assets.ts',
     'scripts/button-colors.mts',
+    'scripts/auxiliary-browser-assets.ts',
     'scripts/classic-runtime-assets.ts',
     'scripts/translation-catalog.ts',
     'scripts/translation-catalog-assets.ts',
@@ -489,6 +500,7 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'scripts/localized-html-lib.mts',
     'scripts/locale-seo-metadata.mts',
     'cloudflare/app-worker.ts',
+    'cloudflare/worker-log.ts',
     'cloudflare/developer-api-credential.ts',
     'cloudflare/app-capability-contract.ts',
     'cloudflare/signaling-transport.ts',
@@ -683,7 +695,9 @@ function contractCutoverRequiresForwardRepair(
     // its captured baseline. That flag alone does not prove the marker-changing
     // candidate ever became live. Resolve the exact Cloudflare version before
     // withholding rollback: a still-live captured baseline is safe, while a
-    // candidate, external drift, or unreadable identity fails closed.
+    // candidate, external drift, or unreadable identity fails closed. So does an
+    // answer older than the deployment this release recorded: the candidate is
+    // live behind it, and the rollback, which waits for it, must know this floor.
     if (
       state.schemaVersion !== SCHEMA_VERSION ||
       state.target !== target ||
@@ -702,6 +716,11 @@ function contractCutoverRequiresForwardRepair(
         resolve(directory, `${target}-cutover-floor-current.json`),
         options.queryOptions,
       );
+      const recorded = recordedReleaseDeployment(
+        state,
+        options.recordDirectory ?? deploymentRecordDirectory(directory),
+      );
+      if (recorded && mayBeStaleAnswer(state, current, recorded.createdOn)) return true;
       if (current.versionId === state.beforeVersionId) continue;
       return true;
     } catch {
@@ -2118,6 +2137,98 @@ function rollbackDisposition(state: Record<string, unknown>, current: Deployment
   return isRecordedDeployment || isReleaseMessageMatch ? 'rollback' : 'conflict';
 }
 
+function deploymentRecordDirectory(directory: string): string {
+  return process.env.MXQR_DEPLOYMENT_RECORDS?.trim() || directory;
+}
+
+// The recovery checkpoint is written before the first deploy, so it cannot say
+// what was deployed after it. The deploy steps keep that in their own state
+// files; this returns the deployment such a file records as this release's own.
+// It only ever makes recovery read again: what may be rolled back is still
+// decided from the checkpoint and the live answer.
+function recordedReleaseDeployment(
+  state: Record<string, unknown>,
+  recordDirectory: string,
+): DeploymentVersion | null {
+  if (typeof state.target !== 'string') return null;
+  const path = pathsFor(state.target, recordDirectory).state;
+  if (!existsSync(path)) return null;
+  let recorded: Record<string, unknown>;
+  try {
+    recorded = readJson(path);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    console.warn(`The ${state.target} deployment record could not be read: ${detail}`);
+    return null;
+  }
+  if (
+    recorded.schemaVersion !== SCHEMA_VERSION ||
+    recorded.target !== state.target ||
+    recorded.releaseMessage !== state.releaseMessage ||
+    recorded.ownedByRelease !== true ||
+    typeof recorded.afterVersionId !== 'string' ||
+    !recorded.afterVersionId ||
+    recorded.afterVersionId === state.beforeVersionId
+  ) {
+    return null;
+  }
+  return {
+    deploymentId: stringOrNull(recorded.afterDeploymentId),
+    versionId: recorded.afterVersionId,
+    message: stringOrNull(recorded.afterMessage),
+    createdOn: stringOrNull(recorded.afterCreatedOn),
+  };
+}
+
+// Reads production for a rollback. Once a deployment of this release is known,
+// from its record or because an earlier read showed it, an answer that is not
+// newer than it comes from a lagging list, also when it shows the captured
+// baseline: a baseline that was really restored is a new deployment. Such
+// answers are read again within one budget that all Workers of the rollback
+// share. When it runs out the read fails, because "already restored" would be
+// untrue. Without a known deployment the first answer counts.
+function rollbackQuery(
+  query: QueryCurrentFunction,
+  retry: RetryOptions | undefined,
+): (state: AttemptedReleaseState, deployed: DeploymentVersion | null) => QueryCurrentFunction {
+  const budget = { ...VISIBILITY_RETRY, ...retry };
+  const sleep = retry?.sleep || sleepSync;
+  let waitsLeft = budget.maxAttempts - 1;
+  return (state, deployed) => {
+    let newest = deployed;
+    return (target, config, outputPath, options) => {
+      const evidence: VisibilityEvidence = { reads: 0, staleReads: [] };
+      const { current, exhausted } = waitForVisibleDeployment(
+        `${target} rollback state`,
+        () => query(target, config, outputPath, options),
+        (answer) => {
+          if (rollbackDisposition(state, answer) === 'rollback') {
+            newest = answer;
+            return false;
+          }
+          return newest !== null && mayBeStaleAnswer(state, answer, newest.createdOn);
+        },
+        evidence,
+        {
+          ...budget,
+          maxAttempts: waitsLeft + 1,
+          sleep: (delayMs) => {
+            waitsLeft -= 1;
+            sleep(delayMs);
+          },
+        },
+      );
+      if (exhausted) {
+        throw new DeploymentNotYetVisibleError(
+          `${target} deployments list still answered ${describeDeployment(current)}, although ` +
+            'this release deployed a newer version; whether that version is live is unknown.',
+        );
+      }
+      return current;
+    };
+  };
+}
+
 function rollbackDependencyBlock(
   target: string,
   states: ReadonlyArray<Record<string, unknown>>,
@@ -2205,7 +2316,8 @@ function rollback(directory: string, options: RollbackOptions = {}): OperationRe
   };
   let failed = false;
   let forwardBoundary = false;
-  const query = options.queryCurrent || queryCurrent;
+  const queryFor = rollbackQuery(options.queryCurrent || queryCurrent, options.visibilityRetry);
+  const recordDirectory = options.recordDirectory ?? deploymentRecordDirectory(directory);
   const rollbackRunner = options.runRollbackWithRetry || runRollbackWithRetry;
   const verifyVersion = options.verifyProductionVersion || verifyProductionVersion;
 
@@ -2246,6 +2358,7 @@ function rollback(directory: string, options: RollbackOptions = {}): OperationRe
       // Resolve the live identity before applying either a floor or a dependent
       // Worker hold so persisted pre-mutation checkpoints remain idempotent in
       // the independent recovery job.
+      const query = queryFor(state, recordedReleaseDeployment(state, recordDirectory));
       const current = query(
         state.target,
         state.config,

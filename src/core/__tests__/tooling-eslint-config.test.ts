@@ -70,6 +70,7 @@ describe('tooling ESLint and runtime TypeScript profiles', () => {
     ['.workshop/promo/render.ts', './tsconfig.tooling.json', 2],
     ['.workshop/translate/dev/catalog.ts', './tsconfig.tooling.json', 2],
     ['.workshop/landing/main.ts', './tsconfig.workshop-landing.json', 2],
+    ['.workshop/sitemap/main.ts', './tsconfig.workshop-landing.json', 2],
     ['.workshop/translate/main.ts', './tsconfig.workshop-landing.json', 2],
     ['vite.config.ts', './tsconfig.tooling.json', 2],
     ['vitest.ci-shard.config.ts', './tsconfig.tooling.json', 2],

@@ -72,6 +72,11 @@ conflate it with these:
 | `_preloadGeneration`                                    | `storage/preload.ts` | send-scheduling supersession for `schedulePreload`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `_demoLoadToken`                                        | `demo/mode.ts`       | demo-mode-local fetch supersession (distinct from M1, which demo entry ALSO bumps)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
+A load that the queue starts by itself (natural end, repeat one, unplayable track)
+allocates its M1 epoch inside `runAutomaticLoad`. It supersedes older loads like any
+other. Only the system audio start reads the mark, through `isLatestLoadChoice`: a
+capture being started gives way to a choice, not to the queue moving on.
+
 ## 3. Cross-mechanism interaction contracts
 
 Each rule exists because resetting one mechanism without its partners re-opens
@@ -229,8 +234,9 @@ a documented bug. Pin letters refer to `concurrency-invariants.test.ts`.
     `invalidatePendingFilePlayIntent` (:462: `pause`, a paused seek or skip, a
     paused operator seek, a PRO paused commit). A seek or skip while a PLAY is
     still preparing takes the same step and then starts a newer PLAY from the
-    new position (`movePausedHostFile`), so the room does not stay paused; a
-    failed PLAY that only waits for its tap is not preparing. So the router's refresh, a
+    new position (`movePausedHostFile`), so the room does not stay paused, and a
+    seek in the gap after a natural end replaces the waiting start
+    (`ended-advance.ts`) in the same way; a failed PLAY that only waits for its tap is not preparing. So the router's refresh, a
     guest's SYNC_PONG start and a PRO playing commit retire an outstanding
     retry, and with it the room PLAY of its continuation, once they reach :1164
     (a busy pipeline defers only after that increment, :1169). A `play()` that

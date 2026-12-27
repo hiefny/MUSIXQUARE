@@ -97,7 +97,11 @@ import {
   hasTransferCapacity,
   waitForTransferCapacity,
 } from './transfer-backpressure.ts';
-import { armPreloadAdmissionWatchdog } from './preload-watchdog.ts';
+import {
+  armPreloadAdmissionWatchdog,
+  endPreloadReceiveLoader,
+  PRELOAD_RECEIVE_LOADER_ID,
+} from './preload-watchdog.ts';
 import { getFileDisplayName } from '../player/track-display.ts';
 
 /**
@@ -106,7 +110,6 @@ import { getFileDisplayName } from '../player/track-display.ts';
  * shed either workload without disabling LAN preload.
  */
 const PRO_ROOM_FILE_PRELOAD_ENABLED = true;
-const PRELOAD_RECEIVE_LOADER_ID = 'preload-receive';
 
 function canShowBackgroundPreload(): boolean {
   const state = getState('transfer.state');
@@ -872,8 +875,7 @@ function cancelPreloadLanes(isKept: (lane: PreloadTuple) => boolean): void {
 export function resetPreloadReceiveAuthority(): void {
   _preloadGeneration++;
   clearManagedTimer('preloadScheduleTimer');
-  clearManagedTimer('preloadUiWatchdog');
-  showLoader(false, undefined, PRELOAD_RECEIVE_LOADER_ID);
+  endPreloadReceiveLoader();
   _awaitedPreloadIdentity = null;
   _activePlayPreloadedQueueItemId = undefined;
   _missingPreloadTarget = null;
@@ -1089,8 +1091,8 @@ function findNextFileIndex(
     return hinted !== currentIndex && playlist[hinted]?.type !== 'youtube' ? hinted : -1;
   }
 
-  // Scan-forward through consecutive YouTube entries to find the next
-  // preloadable local file. Without this, hybrid playlists like
+  // Scan-forward through consecutive YouTube entries, and files this device is
+  // known not to play, to find the next preloadable local file. Without this, hybrid playlists like
   // local→YT→local→YT got zero preload benefit: every next index that landed
   // on a YouTube track aborted, even though a local file was just one
   // slot further. Repeat-all wraps to 0 and ends before the current track, so
@@ -1098,7 +1100,10 @@ function findNextFileIndex(
   for (let step = 1; step < playlist.length; step++) {
     const index = currentIndex + step;
     if (index >= playlist.length && repeatMode !== 1) return -1;
-    if (playlist[index % playlist.length].type !== 'youtube') return index % playlist.length;
+    const candidate = playlist[index % playlist.length];
+    if (candidate.type !== 'youtube' && !isTrackFailed(getTrackKeyFromItem(candidate))) {
+      return index % playlist.length;
+    }
   }
   return -1;
 }
@@ -1872,8 +1877,12 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
   }
   latestPreloadSessionId = sid;
 
-  // Skip if this preload was already marked as skipped by host
-  if (data.skipped) {
+  // Skip if this preload was already marked as skipped by host. A file this
+  // device gave up is refused when its turn comes, so its bytes are not kept.
+  const knownUnplayable = isTrackFailed(
+    getTrackKeyFromItem(getState('playlist.items')[incomingIndexHint]),
+  );
+  if (data.skipped || knownUnplayable) {
     log.debug(`[Preload] Skipping session ${sid}`);
     const skipSessionState = new Map(getState('preload.sessionState'));
     skipSessionState.set(sid, {
@@ -1890,6 +1899,8 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
     });
     setState('preload.sessionState', skipSessionState);
     preloadReorderBuffer.delete(sid);
+    // The host has moved on from what it announced before.
+    if (!data.skipped) clearPreloadCacheState();
     return;
   }
 
@@ -1929,7 +1940,7 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
     clearPreloadCacheState();
     _awaitedPreloadIdentity = null;
     showLoader(false, undefined, PRELOAD_RECEIVE_LOADER_ID);
-    showToast(t('error.load_failed', { msg: message }));
+    showToast(t('pro.track_load_failed'));
     return;
   }
 
@@ -2094,10 +2105,12 @@ function drainPreloadReorderBuffer(sessionId: number): void {
 
   // The selected tuple updates the foreground holder acquired on promotion.
   // Speculative progress stays behind it, including another SID for the same track.
-  const awaited = isExactAwaitedPreload({ sessionId, queueItemId: updatedSession.queueItemId });
+  // The late pieces of a preload that another selection dropped show nothing.
+  const identity = { sessionId, queueItemId: updatedSession.queueItemId };
+  const awaited = isExactAwaitedPreload(identity);
   if (
     updatedSession.total > 0 &&
-    (awaited || (sessionId === latestPreloadSessionId && canShowBackgroundPreload()))
+    (awaited || (isCurrentPreloadSnapshot(identity) && canShowBackgroundPreload()))
   ) {
     const pct = Math.round((updatedSession.progress / updatedSession.total) * 100);
     if (lastPreloadUiSessionId !== sessionId || lastPreloadUiPercent !== pct) {
@@ -2512,7 +2525,7 @@ function waitForRemotePlayPreloaded(queueItemId: string, name: string): void {
     return;
   }
   showLoader(false);
-  showToast(t('share.remote.unavailable'));
+  showToast(t('transfer.recovery_failed'));
   log.info('[Guest] Remote guest: remote share unavailable (play-preloaded)');
 }
 

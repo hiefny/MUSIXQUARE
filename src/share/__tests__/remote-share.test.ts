@@ -33,7 +33,7 @@ vi.mock('../r2-client.ts', () => ({
   isRemoteShareConfigured: vi.fn(() => true),
 }));
 
-vi.mock('../../network/operator-file-uplink.ts', () => ({
+vi.mock('../../network/operator-file-uplink-port.ts', () => ({
   readUploadedOriginal: mocks.readUploadedOriginal,
 }));
 
@@ -390,10 +390,54 @@ describe('remote file share policy', () => {
     });
   });
 
+  it('starts the wait for a new track at its beginning, not at the place of the last one', async () => {
+    const { prepareRemoteShareWait } = await import('../remote-share.ts');
+    const { getPendingPlayTime, setPendingPlayTime } = await import('../../player/_state.ts');
+    setState('playback.lifecycle', PLAYBACK_STATE.PLAYING);
+    setState('player.pausedAt', 42);
+    setPendingPlayTime(3);
+
+    prepareRemoteShareWait(Q1, 'song.mp3', 8);
+
+    expect(getState('playlist.currentQueueItemId')).toBe(Q1);
+    expect(getState('player.pausedAt')).toBe(0);
+    expect(getPendingPlayTime()).toBe(3);
+  });
+
+  it('keeps the position the host has paused the awaited track at', async () => {
+    const { prepareRemoteShareWait } = await import('../remote-share.ts');
+    const { rememberGuestFilePause } = await import('../../player/guest-file-pause.ts');
+    setState('player.pausedAt', 42);
+    rememberGuestFilePause(Q0, 42);
+
+    prepareRemoteShareWait(Q0, 'song.mp3', 7);
+    expect(getState('player.pausedAt')).toBe(42);
+
+    prepareRemoteShareWait(Q1, 'song.mp3', 8);
+    expect(getState('player.pausedAt')).toBe(0);
+  });
+
+  it('shows a prepared track from its beginning when its descriptor arrives', async () => {
+    const { handleData } = await import('../../network/protocol.ts');
+    await handleData(
+      { type: MSG.REMOTE_FILE_SHARE, ...descriptor({ queueItemId: Q1, preload: true }) },
+      conn,
+    );
+    setState('player.pausedAt', 42);
+
+    await handleData(
+      { type: MSG.REMOTE_FILE_SHARE, ...descriptor({ queueItemId: Q1, sessionId: 8 }) },
+      conn,
+    );
+
+    expect(getState('playlist.currentQueueItemId')).toBe(Q1);
+    expect(getState('player.pausedAt')).toBe(0);
+  });
+
   it('carries background download progress into foreground promotion', async () => {
     const { handleData } = await import('../../network/protocol.ts');
     const { promoteRemotePreloadWait } = await import('../remote-share.ts');
-    const { updateLoader } = await import('../../ui/toast.ts');
+    const { showLoader, updateLoader } = await import('../../ui/toast.ts');
     let resolveDownload!: (file: File) => void;
     let reportProgress!: (fraction: number) => void;
     mocks.downloadRemoteFile.mockImplementationOnce(
@@ -416,7 +460,9 @@ describe('remote file share policy', () => {
     vi.mocked(updateLoader).mockClear();
 
     expect(promoteRemotePreloadWait(Q1, 'song.mp3')).toBe(true);
-    expect(updateLoader).toHaveBeenLastCalledWith(37);
+    expect(showLoader).toHaveBeenLastCalledWith(true, expect.any(Function), undefined, {
+      transferPercent: 37,
+    });
     expect(getState('share.remote').download.progress).toBe(0.37);
 
     reportProgress(0.6);
@@ -471,58 +517,73 @@ describe('remote file share policy', () => {
     await preload;
   });
 
-  it('queues a speculative descriptor until the active current-file download releases', async () => {
-    const { handleData } = await import('../../network/protocol.ts');
-    const { getRemotePreloadOwnershipForTests } = await import('../remote-share.ts');
-    let resolveCurrent!: (file: File) => void;
-    mocks.downloadRemoteFile.mockImplementationOnce(
-      () =>
-        new Promise<File>((resolve) => {
-          resolveCurrent = resolve;
+  it.each([
+    ['right', 300_000],
+    ['more than an hour fast', -300_000],
+  ])(
+    'queues a speculative descriptor until the active current-file download releases, with a device clock that is %s',
+    async (_clock, expiresInMs) => {
+      const { handleData } = await import('../../network/protocol.ts');
+      const { getRemotePreloadOwnershipForTests } = await import('../remote-share.ts');
+      let resolveCurrent!: (file: File) => void;
+      mocks.downloadRemoteFile.mockImplementationOnce(
+        () =>
+          new Promise<File>((resolve) => {
+            resolveCurrent = resolve;
+          }),
+      );
+
+      const current = handleData(
+        { type: MSG.REMOTE_FILE_SHARE, ...descriptor({ queueItemId: Q0 }) },
+        conn,
+      );
+      await vi.waitFor(() => expect(mocks.downloadRemoteFile).toHaveBeenCalledOnce());
+
+      await handleData(
+        {
+          type: MSG.REMOTE_FILE_SHARE,
+          ...descriptor({
+            objectId: OBJECT_2,
+            queueItemId: Q1,
+            sessionId: 8,
+            preload: true,
+            expiresAt: Date.now() + expiresInMs,
+          }),
+        },
+        conn,
+      );
+      expect(mocks.downloadRemoteFile).toHaveBeenCalledOnce();
+      expect(getState('preload.activeTarget')).toMatchObject({
+        queueItemId: Q0,
+        objectId: OBJECT_1,
+      });
+      expect(getRemotePreloadOwnershipForTests()).toMatchObject({
+        foregroundQueueItemId: Q0,
+        deferredQueueItemId: Q1,
+      });
+
+      resolveCurrent(new File(['data'], 'song.mp3', { type: 'audio/mpeg' }));
+      await current;
+      expect(mocks.downloadRemoteFile).toHaveBeenCalledOnce();
+      const currentReady = getState('preload.ready');
+      expect(currentReady).toMatchObject({ queueItemId: Q0, objectId: OBJECT_1 });
+      if (!currentReady) throw new Error('expected completed current resident');
+      setState('files.current', currentReady);
+      setState('preload.ready', null);
+      setState('preload.activeTarget', null);
+      setState('preload.nextQueueItemId', null);
+      setState('playback.pendingRecoveryTarget', null);
+      setState('playback.lifecycle', PLAYBACK_STATE.READY);
+      await vi.waitFor(() => expect(mocks.downloadRemoteFile).toHaveBeenCalledTimes(2));
+      await vi.waitFor(() =>
+        expect(getState('preload.ready')).toMatchObject({
+          queueItemId: Q1,
+          sessionId: 8,
+          objectId: OBJECT_2,
         }),
-    );
-
-    const current = handleData(
-      { type: MSG.REMOTE_FILE_SHARE, ...descriptor({ queueItemId: Q0 }) },
-      conn,
-    );
-    await vi.waitFor(() => expect(mocks.downloadRemoteFile).toHaveBeenCalledOnce());
-
-    await handleData(
-      {
-        type: MSG.REMOTE_FILE_SHARE,
-        ...descriptor({ objectId: OBJECT_2, queueItemId: Q1, sessionId: 8, preload: true }),
-      },
-      conn,
-    );
-    expect(mocks.downloadRemoteFile).toHaveBeenCalledOnce();
-    expect(getState('preload.activeTarget')).toMatchObject({ queueItemId: Q0, objectId: OBJECT_1 });
-    expect(getRemotePreloadOwnershipForTests()).toMatchObject({
-      foregroundQueueItemId: Q0,
-      deferredQueueItemId: Q1,
-    });
-
-    resolveCurrent(new File(['data'], 'song.mp3', { type: 'audio/mpeg' }));
-    await current;
-    expect(mocks.downloadRemoteFile).toHaveBeenCalledOnce();
-    const currentReady = getState('preload.ready');
-    expect(currentReady).toMatchObject({ queueItemId: Q0, objectId: OBJECT_1 });
-    if (!currentReady) throw new Error('expected completed current resident');
-    setState('files.current', currentReady);
-    setState('preload.ready', null);
-    setState('preload.activeTarget', null);
-    setState('preload.nextQueueItemId', null);
-    setState('playback.pendingRecoveryTarget', null);
-    setState('playback.lifecycle', PLAYBACK_STATE.READY);
-    await vi.waitFor(() => expect(mocks.downloadRemoteFile).toHaveBeenCalledTimes(2));
-    await vi.waitFor(() =>
-      expect(getState('preload.ready')).toMatchObject({
-        queueItemId: Q1,
-        sessionId: 8,
-        objectId: OBJECT_2,
-      }),
-    );
-  });
+      );
+    },
+  );
 
   it('queues the next descriptor while FILE_PREPARE is waiting for the current descriptor', async () => {
     const { handleData } = await import('../../network/protocol.ts');
@@ -1893,7 +1954,11 @@ describe('remote file share policy', () => {
       .mockRejectedValueOnce(new Error('REMOTE_SHARE_DOWNLOAD_STALLED'))
       .mockResolvedValueOnce(new File(['data'], 'song.mp3', { type: 'audio/mpeg' }));
 
-    await handleData({ type: MSG.REMOTE_FILE_SHARE, ...descriptor() }, conn);
+    // The file looks expired to a device whose clock is fast.
+    await handleData(
+      { type: MSG.REMOTE_FILE_SHARE, ...descriptor({ expiresAt: Date.now() - 300_000 }) },
+      conn,
+    );
 
     expect(mocks.downloadRemoteFile).toHaveBeenCalledTimes(2);
     expect(getState('preload.activeTarget')).toMatchObject({ objectId: OBJECT_1, sessionId: 7 });
@@ -2103,7 +2168,7 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
         expect.objectContaining({ type: MSG.REMOTE_FILE_SHARE, sessionId: 7 }),
       ],
     ]);
-    expect(showToast).toHaveBeenLastCalledWith('share.remote.upload_ready');
+    expect(showToast).toHaveBeenLastCalledWith('share.remote.upload_ready', { givesWay: true });
   });
 
   it.each([
@@ -2136,8 +2201,81 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
     );
   });
 
+  it('starts the wait after a refusal by the server only when the next upload moves', async () => {
+    const { shareRemoteFileIfNeeded } = await import('../remote-share.ts');
+    const { safeSend } = await import('../../network/peer.ts');
+    const file = new File(['aaaa'], 'track-a.mp3', { type: 'audio/mpeg' });
+    setState('playlist.items', [fileItem(file, Q0)]);
+    setHostFile(file, Q0, 7);
+    const announced = () =>
+      vi.mocked(safeSend).mock.calls.filter(([, message]) => message.type === MSG.FILE_PREPARE);
+    mocks.uploadRemoteFile.mockRejectedValueOnce(new Error('REMOTE_SHARE_SESSION_HTTP_409'));
+    await shareRemoteFileIfNeeded(file, 7, undefined, { queueItemId: Q0 });
+    // A room that is still full refuses again, which must not show as a new wait.
+    mocks.uploadRemoteFile.mockRejectedValueOnce(new Error('REMOTE_SHARE_SESSION_HTTP_409'));
+    await shareRemoteFileIfNeeded(file, 7, undefined, { queueItemId: Q0 });
+    expect(announced()).toEqual([]);
+
+    // A try that starts over after a passing fault has not moved anything either.
+    for (const tryTakesMs of [0, 60_000]) {
+      for (const reason of ['REMOTE_SHARE_SESSION_NETWORK', 'REMOTE_SHARE_SESSION_HTTP_409']) {
+        mocks.uploadRemoteFile.mockImplementationOnce(async (...[, , , options]) => {
+          options.onUploadProgress(0);
+          await new Promise((resolve) => setTimeout(resolve, tryTakesMs));
+          throw new Error(reason);
+        });
+      }
+      const refused = shareRemoteFileIfNeeded(file, 7, undefined, { queueItemId: Q0 });
+      await vi.advanceTimersByTimeAsync(2 * tryTakesMs + 3_000);
+      await refused;
+      expect(announced()).toEqual([]);
+    }
+    expect(mocks.uploadRemoteFile).toHaveBeenCalledTimes(6);
+
+    const share = shareRemoteFileIfNeeded(file, 7, undefined, { queueItemId: Q0 });
+    expect(announced()).toEqual([]);
+    const { onUploadProgress } = mocks.uploadRemoteFile.mock.lastCall![3];
+    onUploadProgress(0.01);
+    onUploadProgress(0.02);
+    expect(announced()).toEqual([
+      [
+        expect.objectContaining({ peer: 'guest-remote-1' }),
+        expect.objectContaining({ sessionId: 7, uploading: true }),
+      ],
+    ]);
+    resolveUpload(descriptor());
+    await share;
+  });
+
+  it('tells a guest that gave up nothing during the demo, and of the upload once the demo is over', async () => {
+    const { shareRemoteFileIfNeeded } = await import('../remote-share.ts');
+    const { safeSend } = await import('../../network/peer.ts');
+    const file = new File(['aaaa'], 'track-a.mp3', { type: 'audio/mpeg' });
+    setState('playlist.items', [fileItem(file, Q0)]);
+    setHostFile(file, Q0, 7);
+    mocks.uploadRemoteFile.mockRejectedValueOnce(new Error('REMOTE_SHARE_SESSION_HTTP_409'));
+    await shareRemoteFileIfNeeded(file, 7, undefined, { queueItemId: Q0 });
+    vi.mocked(safeSend).mockClear();
+
+    const share = shareRemoteFileIfNeeded(file, 7, undefined, { queueItemId: Q0 });
+    const { onUploadProgress } = mocks.uploadRemoteFile.mock.lastCall![3];
+    setState('demo.active', true);
+    onUploadProgress(0.1);
+    expect(safeSend).not.toHaveBeenCalled();
+    setState('demo.active', false);
+    onUploadProgress(0.2);
+    expect(safeSend).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ peer: 'guest-remote-1' }),
+      expect.objectContaining({ type: MSG.FILE_PREPARE, sessionId: 7, uploading: true }),
+    );
+    resolveUpload(descriptor());
+    await share;
+  });
+
   describe('the retry dialog of a failed upload', () => {
-    async function failCurrentUpload() {
+    async function failCurrentUpload(
+      file = new File(['aaaa'], 'track-a.mp3', { type: 'audio/mpeg' }),
+    ) {
       const { shareRemoteFileIfNeeded } = await import('../remote-share.ts');
       const { safeSend } = await import('../../network/peer.ts');
       const { showDialog } = await import('../../ui/dialog.ts');
@@ -2147,7 +2285,6 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
       vi.mocked(showDialog).mockImplementation(
         () => new Promise((resolve) => (answer = (action) => resolve({ action }))),
       );
-      const file = new File(['aaaa'], 'track-a.mp3', { type: 'audio/mpeg' });
       setState('playlist.items', [fileItem(file, Q0)]);
       setHostFile(file, Q0, 7);
       const fail = async () => {
@@ -2170,7 +2307,7 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
     it('uploads again for the guests that got nothing when the host asks for it', async () => {
       const { showDialog, showToast, safeSend, answer } = await failCurrentUpload();
       expect(showDialog).toHaveBeenCalledOnce();
-      expect(showToast).not.toHaveBeenCalledWith('share.remote.upload_failed');
+      expect(showToast).not.toHaveBeenCalledWith('share.remote.network_error');
       // The layout for long notices breaks Korean inside a word.
       expect(showDialog.mock.calls[0]![0]).not.toHaveProperty('contentLayout');
       const served = { ...remotePeer(), id: 'served', conn: dataConnection('served') };
@@ -2183,9 +2320,84 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
       mocks.uploadRemoteFile.mockResolvedValue(descriptor());
       await answer('ok');
       expect(mocks.uploadRemoteFile).toHaveBeenCalledOnce();
+      const guest = expect.objectContaining({ peer: 'guest-remote-1' });
+      expect(safeSend.mock.calls).toEqual([
+        [guest, expect.objectContaining({ type: MSG.FILE_PREPARE, uploading: true })],
+        [guest, expect.objectContaining({ type: MSG.REMOTE_FILE_SHARE, sessionId: 7 })],
+      ]);
+    });
+
+    it('tells every guest that gave up at once, and only once, that the upload began again', async () => {
+      const second = { ...remotePeer(), id: 'second', conn: dataConnection('second') };
+      setState('network.connectedPeers', [remotePeer(), second]);
+      const { safeSend, answer } = await failCurrentUpload();
+      const [first] = getState('network.connectedPeers') as ConnectedPeer[];
+      const announced = () =>
+        safeSend.mock.calls.filter(([, message]) => message.type === MSG.FILE_PREPARE);
+      // Neither the first try nor the ones that the app repeats by itself say so.
+      expect(announced()).toEqual([]);
+
+      mocks.uploadRemoteFile.mockReset();
+      mocks.uploadRemoteFile.mockReturnValue(new Promise(() => undefined));
+      safeSend.mockClear();
+      await answer('ok');
+      const prepare = {
+        type: MSG.FILE_PREPARE,
+        name: 'track-a.mp3',
+        queueItemId: Q0,
+        sessionId: 7,
+        mime: 'audio/mpeg',
+        size: 4,
+        delivery: 'r2',
+        uploading: true,
+      };
+      expect(safeSend.mock.calls).toEqual([
+        [first!.conn, prepare],
+        [second.conn, prepare],
+      ]);
+
+      const { onUploadProgress } = mocks.uploadRemoteFile.mock.lastCall![3];
+      bus.emit('orchestrator:peer-evaluated', 'second');
+      await vi.advanceTimersByTimeAsync(59_000);
+      onUploadProgress(0.1);
+      expect(announced()).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(1_000);
+      onUploadProgress(0.2);
+      expect(announced()).toHaveLength(4);
+      expect(mocks.uploadRemoteFile).toHaveBeenCalledOnce();
+    });
+
+    it('leaves the guests alone that hold the file while it uploads again for another', async () => {
+      const { shareRemoteFileIfNeeded } = await import('../remote-share.ts');
+      const { completeHeldFileTransfer } = await import('../../storage/transfer-send.ts');
+      const { safeSend } = await import('../../network/peer.ts');
+      vi.mocked(safeSend).mockReturnValue(true);
+      const file = new File(['aaaa'], 'track-a.mp3', { type: 'audio/mpeg' });
+      const described = remotePeer();
+      setState('network.connectedPeers', [described]);
+      setState('playlist.items', [fileItem(file, Q0)]);
+      setHostFile(file, Q0, 7);
+      mocks.uploadRemoteFile.mockResolvedValueOnce({
+        ...descriptor(),
+        expiresAt: Date.now() + 60_000,
+      });
+      await shareRemoteFileIfNeeded(file, 7, undefined, { queueItemId: Q0 });
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      const holding = { ...remotePeer(), id: 'holding', conn: dataConnection('holding') };
+      const waiting = { ...remotePeer(), id: 'waiting', conn: dataConnection('waiting') };
+      setState('network.connectedPeers', [described, holding, waiting]);
+      setState('transfer.currentSessionId', 7);
+      completeHeldFileTransfer(holding.conn, Q0, 7);
+      const { answer } = await failCurrentUpload(file);
+      vi.mocked(safeSend).mockClear();
+      mocks.uploadRemoteFile.mockReset();
+      mocks.uploadRemoteFile.mockReturnValue(new Promise(() => undefined));
+      await answer('ok');
+
       expect(safeSend).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ peer: 'guest-remote-1' }),
-        expect.objectContaining({ type: MSG.REMOTE_FILE_SHARE, sessionId: 7 }),
+        waiting.conn,
+        expect.objectContaining({ type: MSG.FILE_PREPARE, uploading: true }),
       );
     });
 
@@ -2197,7 +2409,7 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
       await answer('close');
       await fail();
       expect(showDialog).toHaveBeenCalledTimes(2);
-      expect(showToast).toHaveBeenLastCalledWith('share.remote.upload_failed');
+      expect(showToast).toHaveBeenLastCalledWith('share.remote.network_error');
     });
 
     it('goes away with the track it is about', async () => {
@@ -2267,14 +2479,106 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
     expect(safeSend).not.toHaveBeenCalled();
   });
 
-  it('leaves a failed next-track upload alone until that track is current', async () => {
-    const { shareRemoteFileIfNeeded } = await import('../remote-share.ts');
-    const file = new File(['aaaa'], 'track-a.mp3', { type: 'audio/mpeg' });
-    setState('playlist.items', [fileItem(file, Q0)]);
-    mocks.uploadRemoteFile.mockRejectedValueOnce(new Error('REMOTE_SHARE_UPLOAD_NETWORK'));
-    await shareRemoteFileIfNeeded(file, 7, undefined, { queueItemId: Q0, preload: true });
-    await vi.advanceTimersByTimeAsync(60_000);
+  /** A playing track, and the next one whose upload the preload plan asks for. */
+  function setCurrentAndNextFile(): File {
+    const current = new File(['aaaa'], 'current.mp3', { type: 'audio/mpeg' });
+    const next = new File(['bbbb'], 'next.mp3', { type: 'audio/mpeg' });
+    setState('playlist.items', [fileItem(current, Q0), fileItem(next, Q1)]);
+    setHostFile(current, Q0, 6);
+    const meta = {
+      queueItemId: Q1,
+      indexHint: 1,
+      name: next.name,
+      mime: next.type,
+      size: next.size,
+      sessionId: 7,
+    };
+    setState('preload.activeTarget', meta);
+    setState('preload.ready', { ...meta, blob: next });
+    return next;
+  }
+
+  it.each([
+    'REMOTE_SHARE_PROTOCOL_UNAVAILABLE',
+    'REMOTE_SHARE_UPLOAD_ASSERTION_TIMEOUT',
+    'REMOTE_SHARE_UPLOAD_ASSERTION_SOCKET_CLOSED',
+    'REMOTE_SHARE_SESSION_HTTP_503',
+    'REMOTE_SHARE_SESSION_TIMEOUT',
+    'REMOTE_SHARE_UPLOAD_NETWORK',
+  ])('uploads the next track again without a word after %s', async (failure) => {
+    const { preloadRemoteFileIfNeeded } = await import('../remote-share.ts');
+    const { safeSend } = await import('../../network/peer.ts');
+    const { showLoader, showToast } = await import('../../ui/toast.ts');
+    const next = setCurrentAndNextFile();
+    mocks.uploadRemoteFile
+      .mockRejectedValueOnce(new Error(failure))
+      .mockResolvedValueOnce(descriptor({ name: next.name, queueItemId: Q1, sessionId: 7 }));
+
+    const preload = preloadRemoteFileIfNeeded(next, 7, Q1);
+    await vi.advanceTimersByTimeAsync(1_999);
     expect(mocks.uploadRemoteFile).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1);
+    await preload;
+
+    expect(mocks.uploadRemoteFile).toHaveBeenCalledTimes(2);
+    expect(safeSend).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ peer: 'guest-remote-1' }),
+      expect.objectContaining({ type: MSG.REMOTE_FILE_SHARE, queueItemId: Q1, preload: true }),
+    );
+    expect(showLoader).not.toHaveBeenCalled();
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the limit was reached', 'REMOTE_SHARE_SESSION_HTTP_429', () => undefined],
+    ['another track is next', 'REMOTE_SHARE_UPLOAD_NETWORK', () => setState('preload.ready', null)],
+    [
+      'no guest is left that needs it',
+      'REMOTE_SHARE_UPLOAD_NETWORK',
+      () => setState('network.connectedPeers', []),
+    ],
+  ])('gives the next track up when %s', async (_name, failure, change) => {
+    const { preloadRemoteFileIfNeeded } = await import('../remote-share.ts');
+    const next = setCurrentAndNextFile();
+    mocks.uploadRemoteFile.mockRejectedValueOnce(new Error(failure));
+
+    const preload = preloadRemoteFileIfNeeded(next, 7, Q1);
+    await vi.advanceTimersByTimeAsync(1_000);
+    change();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await preload;
+
+    expect(mocks.uploadRemoteFile).toHaveBeenCalledOnce();
+  });
+
+  it('goes on at once when the host selects the track during the pause of its next try', async () => {
+    const { preloadRemoteFileIfNeeded, shareRemoteFileIfNeeded } =
+      await import('../remote-share.ts');
+    const { showToast } = await import('../../ui/toast.ts');
+    const next = setCurrentAndNextFile();
+    mocks.uploadRemoteFile
+      .mockRejectedValueOnce(new Error('REMOTE_SHARE_UPLOAD_NETWORK'))
+      .mockRejectedValueOnce(new Error('REMOTE_SHARE_UPLOAD_NETWORK'))
+      .mockRejectedValueOnce(new Error('REMOTE_SHARE_UPLOAD_NETWORK'));
+
+    const preload = preloadRemoteFileIfNeeded(next, 7, Q1);
+    // The third try failed after 7 s; the pause before the fourth lasts 15 s.
+    await vi.advanceTimersByTimeAsync(7_500);
+    expect(mocks.uploadRemoteFile).toHaveBeenCalledTimes(3);
+    setHostFile(next, Q1, 7);
+    const selected = shareRemoteFileIfNeeded(next, 7, undefined, { queueItemId: Q1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mocks.uploadRemoteFile).toHaveBeenCalledTimes(4);
+
+    resolveUpload(descriptor({ name: next.name, queueItemId: Q1, sessionId: 7 }));
+    await selected;
+    await preload;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(mocks.uploadRemoteFile).toHaveBeenCalledTimes(4);
+    // The room waited for this try from the change on, so its end is announced.
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('share.remote.upload_ready', {
+      givesWay: true,
+    });
   });
 
   it('announces the file again only while a long upload moves forward for a waiting guest', async () => {
@@ -2450,7 +2754,7 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
       expect(failures.map(([recipient]) => recipient)).toEqual(
         expect.arrayContaining([existing.conn, newcomer.conn]),
       );
-      expect(showToast).toHaveBeenCalledExactlyOnceWith('share.remote.upload_failed');
+      expect(showToast).toHaveBeenCalledExactlyOnceWith('share.remote.unavailable');
       expect(getState('share.remote').upload.status).toBe('error');
     },
   );
@@ -2481,10 +2785,20 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
   it.each([
     ['REMOTE_SHARE_UPLOAD_ASSERTION_UNAVAILABLE', 'share.remote.network_error'],
     ['REMOTE_SHARE_UPLOAD_ASSERTION_TIMEOUT', 'share.remote.network_error'],
-    ['REMOTE_SHARE_UPLOAD_ASSERTION_INVALID', 'share.remote.auth_failed'],
+    ['REMOTE_SHARE_UPLOAD_ASSERTION_INVALID', 'share.remote.unavailable'],
     ['REMOTE_SHARE_UPLOAD_ASSERTION_RATE_LIMITED', 'share.remote.rate_limited'],
-    ['REMOTE_SHARE_SESSION_HTTP_401', 'share.remote.auth_failed'],
+    ['REMOTE_SHARE_SESSION_HTTP_400', 'share.remote.unavailable'],
+    ['REMOTE_SHARE_SESSION_HTTP_401', 'share.remote.unavailable'],
+    ['REMOTE_SHARE_SESSION_HTTP_500', 'share.remote.unavailable'],
+    ['REMOTE_SHARE_SESSION_HTTP_504', 'share.remote.network_error'],
+    ['REMOTE_SHARE_COMPLETE_HTTP_502', 'share.remote.network_error'],
+    ['REMOTE_SHARE_COMPLETE_HTTP_500', 'share.remote.unavailable'],
+    ['REMOTE_SHARE_DIRECT_UPLOAD_HTTP_413', 'share.remote.too_large'],
+    ['REMOTE_SHARE_ENDPOINT_MISSING', 'share.remote.unavailable'],
+    ['A sentence of the browser', 'share.remote.unavailable'],
     ['REMOTE_SHARE_SESSION_HTTP_409', 'share.remote.quota_reached'],
+    ['REMOTE_SHARE_SESSION_HTTP_429', 'share.remote.upload_limited'],
+    ['REMOTE_SHARE_DIRECT_UPLOAD_HTTP_429', 'share.remote.rate_limited'],
     ['REMOTE_SHARE_SESSION_CONFLICT', 'share.remote.network_error'],
     ['REMOTE_SHARE_SESSION_TIMEOUT', 'share.remote.network_error'],
     ['REMOTE_SHARE_COMPLETE_TIMEOUT', 'share.remote.network_error'],
@@ -2492,6 +2806,7 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
     ['REMOTE_SHARE_DIRECT_UPLOAD_HTTP_502', 'share.remote.network_error'],
   ] as const)('maps upload failure %s to a user-facing message', async (code, expected) => {
     const { shareRemoteFileIfNeeded } = await import('../remote-share.ts');
+    const { showToast } = await import('../../ui/toast.ts');
     const file = new File(['aaaa'], 'track-a.mp3', { type: 'audio/mpeg' });
     setState('playlist.items', [fileItem(file, Q0)]);
     setHostFile(file, Q0, 7);
@@ -2502,6 +2817,34 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
     expect(mocks.uploadRemoteFile).toHaveBeenCalledTimes(passing ? 4 : 1);
 
     expect(getState('share.remote').upload.error).toBe(expected);
+    // A passing failure asks in a dialog. Only the size, a bare reason, is told behind a beginning.
+    if (passing) return;
+    expect(showToast).toHaveBeenLastCalledWith(
+      expected === 'share.remote.too_large' ? 'share.remote.upload_failed' : expected,
+    );
+  });
+
+  it('names a file that is gone from this device instead of asking for another try', async () => {
+    const { shareRemoteFileIfNeeded } = await import('../remote-share.ts');
+    const { showDialog } = await import('../../ui/dialog.ts');
+    const { showToast } = await import('../../ui/toast.ts');
+    const file = new File(['aaaa'], 'track-a.mp3', { type: 'audio/mpeg' });
+    vi.spyOn(file, 'slice').mockReturnValue({
+      arrayBuffer: () => Promise.reject(new DOMException('', 'NotReadableError')),
+    } as unknown as Blob);
+    setState('playlist.items', [fileItem(file, Q0)]);
+    setHostFile(file, Q0, 7);
+    mocks.uploadRemoteFile.mockRejectedValue(new Error('REMOTE_SHARE_UPLOAD_NETWORK'));
+
+    await settleRetries(shareRemoteFileIfNeeded(file, 7, undefined, { queueItemId: Q0 }));
+
+    expect(mocks.uploadRemoteFile).toHaveBeenCalledOnce();
+    expect(showDialog).not.toHaveBeenCalled();
+    expect(getState('share.remote').upload.error).toBe('transfer.source_unreadable');
+    const notices = vi
+      .mocked(showToast)
+      .mock.calls.filter(([text]) => text === 'transfer.source_unreadable');
+    expect(notices).toHaveLength(1);
   });
 
   it('keeps the newer foreground upload UI when an older upload reports progress and completes', async () => {
@@ -2532,6 +2875,9 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
     const optionsB = mocks.uploadRemoteFile.mock.calls[1]?.[3];
     expect(optionsB).toMatchObject({ publishState: false });
     optionsB?.onUploadProgress?.(0.2);
+    expect(showLoader).toHaveBeenLastCalledWith(true, expect.any(Function), 'remote-share-upload', {
+      transferPercent: 20,
+    });
     expect(getState('share.remote').upload).toMatchObject({
       status: 'uploading',
       progress: 0.2,
@@ -2547,6 +2893,7 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
       progress: 0.2,
       objectId: null,
     });
+    expect(showLoader).not.toHaveBeenCalled();
     expect(updateLoader).not.toHaveBeenCalled();
 
     uploadResolvers[0]?.(
@@ -2793,6 +3140,42 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
       expect.objectContaining({ peer: 'guest-remote-1' }),
       expect.not.objectContaining({ preload: true }),
     );
+    // Nothing was uploaded for this change, so no finished upload is announced.
+    expect(showToast).not.toHaveBeenCalled();
+    expect(getState('share.remote').upload).toMatchObject({ status: 'done', progress: 1 });
+  });
+
+  it('announces the end of a preload upload that the host waited for', async () => {
+    const { preloadRemoteFileIfNeeded, shareRemoteFileIfNeeded } =
+      await import('../remote-share.ts');
+    const { showLoader, showToast } = await import('../../ui/toast.ts');
+    const next = new File(['bbbb'], 'next.mp3', { type: 'audio/mpeg' });
+    const target = {
+      queueItemId: Q1,
+      indexHint: 0,
+      name: next.name,
+      mime: next.type,
+      size: next.size,
+      sessionId: 7,
+    };
+    setState('playlist.items', [fileItem(next, Q1)]);
+    setState('preload.activeTarget', target);
+    setState('preload.ready', { ...target, blob: next });
+
+    const preload = preloadRemoteFileIfNeeded(next, 7, Q1);
+    await vi.waitFor(() => expect(mocks.uploadRemoteFile).toHaveBeenCalledOnce());
+    setHostFile(next, Q1, 7);
+    const share = shareRemoteFileIfNeeded(next, 7, undefined, { queueItemId: Q1 });
+    const [shown, message, loader] = vi.mocked(showLoader).mock.lastCall!;
+    expect([shown, loader]).toEqual([true, 'remote-share-upload']);
+    expect(typeof message === 'function' ? message() : message).toBe('share.remote.uploading');
+    resolveUpload(descriptor({ name: next.name, queueItemId: Q1, sessionId: 7 }));
+    await Promise.all([preload, share]);
+
+    expect(mocks.uploadRemoteFile).toHaveBeenCalledOnce();
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('share.remote.upload_ready', {
+      givesWay: true,
+    });
   });
 
   it('uploads no expired file again for a guest that already has its descriptor', async () => {
@@ -2829,6 +3212,36 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
     bus.emit('orchestrator:peer-evaluated', 'guest-remote-1');
     await vi.waitFor(() => expect(sent()).toBe(3));
     expect(mocks.uploadRemoteFile).toHaveBeenCalledTimes(2);
+  });
+
+  it('hands out an uploaded file again although the clock of the host is hours fast', async () => {
+    const { safeSend } = await import('../../network/peer.ts');
+    const { showToast } = await import('../../ui/toast.ts');
+    const { shareRemoteFileIfNeeded } = await import('../remote-share.ts');
+    const { noteRemoteShareServerTime } = await import('../server-clock.ts');
+    vi.mocked(safeSend).mockReturnValue(true);
+    const file = new File(['aaaa'], 'long-mix.mp3', { type: 'audio/mpeg' });
+    setState('playlist.items', [fileItem(file, Q0)]);
+    setHostFile(file, Q0, 7);
+    const serverNow = Date.now() - 3 * 3_600_000;
+    mocks.uploadRemoteFile.mockImplementation(async () => {
+      noteRemoteShareServerTime(serverNow);
+      return descriptor({ name: file.name, expiresAt: serverNow + 3_600_000 });
+    });
+    try {
+      await shareRemoteFileIfNeeded(file, 7, undefined, { queueItemId: Q0 });
+      await shareRemoteFileIfNeeded(file, 9, undefined, { queueItemId: Q0 });
+      expect(mocks.uploadRemoteFile).toHaveBeenCalledOnce();
+      expect(
+        vi.mocked(safeSend).mock.calls.filter(([, m]) => m.type === MSG.REMOTE_FILE_SHARE),
+      ).toHaveLength(2);
+      // Only the upload was waited for, not the second hand-out.
+      expect(
+        vi.mocked(showToast).mock.calls.filter(([key]) => key === 'share.remote.upload_ready'),
+      ).toHaveLength(1);
+    } finally {
+      noteRemoteShareServerTime(Date.now());
+    }
   });
 
   describe('while the current track is still uploading', () => {

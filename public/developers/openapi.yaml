@@ -9,10 +9,20 @@ info:
     multiple values return HTTP 400 UNSUPPORTED_API_VERSION. The health endpoint is independent.
     The API can read and control persistent room-wide audio effects as well as playback and the playlist.
     A room has three playlists, numbered 1 to 3; playlist 1 is the default one. Exactly one is active, and every
-    request that does not name a playlist acts on the active playlist exactly as in the app.
+    request that does not name a playlist acts on the active playlist exactly as in the app. An upload keeps the
+    playlist that was active when it was reserved.
     Successful room calls return ok, command and data. API errors return ok set to false and an error object.
+    New commands and optional response fields can appear within a version, so ignore response fields you do not
+    recognize. Request bodies accept only the fields listed here.
     A service maintenance response (HTTP 503) has maintenance set to true, a string error and no ok field.
     Honor Retry-After before checking service availability again.
+    Per minute, a key can make 60 reads (including command polling), 30 playback, effect, playlist-selection or
+    queue-mode commands, and 10 queue edits. All keys of a room together can make 180, 90 and 30. Per hour, a key can
+    make 10 new upload reservations and 30 completion requests, and all keys of a room together 30 and 90. All
+    requests from one IP address together are limited to 120 a minute.
+    Successful responses, including 304, carry RateLimit-Limit, RateLimit-Remaining and RateLimit-Reset in seconds
+    for the key's own limit. A 429 response carries them for the limit that was reached and adds Retry-After.
+    Other errors do not carry the RateLimit headers.
     Use a dotted command name in the URL and send its arguments as JSON. Commands with no arguments require {}.
     Playback and effect commands are authorized and applied by the PRO room server even when the room sleeps.
     HTTP 202 returns a command receipt. Read commands.get for its result. An applied selection may still be
@@ -45,7 +55,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, service]
                 properties:
                   ok: { const: true }
@@ -71,7 +80,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -104,7 +112,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -123,7 +130,9 @@ paths:
       operationId: getPlayback
       x-command: playback.get
       description: |
-        Requires playback:read. Returns the canonical selection and room timeline.
+        Requires playback:read. Returns the canonical selection and room timeline. The response contains
+        observedAtMs, the time of the read, so its ETag changes on every read. A conditional request with an
+        earlier ETag returns the full response even while playback is paused.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
         - $ref: '#/components/parameters/ApiVersion'
@@ -138,7 +147,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -172,7 +180,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -208,7 +215,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -242,7 +248,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -277,7 +282,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -313,7 +317,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -346,7 +349,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -383,7 +385,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -420,7 +421,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -439,6 +439,7 @@ paths:
       x-command: playback.next
       description: |
         Requires playback:control. Advance inside a YouTube aggregate first, then advance to the next top-level item under the current repeat and shuffle settings.
+        When the room does not have the aggregate's video list, it advances to the next top-level item directly.
         While shuffle is enabled, the videos inside an aggregate also follow a shuffled order: it starts at the selected video, and every other video follows once.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
@@ -458,7 +459,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -495,7 +495,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -534,7 +533,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -553,6 +551,7 @@ paths:
       x-command: playlists.select
       description: |
         Requires playback:control. Switching playlists stops playback and clears the selection.
+        Selecting the playlist that is already active changes nothing and ends as already_applied.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
         - $ref: '#/components/parameters/ApiVersion'
@@ -571,7 +570,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -608,7 +606,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -650,7 +647,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -668,10 +664,11 @@ paths:
       operationId: addYouTubeQueueItem
       x-command: queue.add
       description: |
-        Adds one canonical YouTube item to the end of the playlist without starting playback. Without playlistId,
-        the item is an independent top-level video. With playlistId, the item is one top-level playlist aggregate
+        Adds one canonical YouTube item to the end of the active playlist without starting playback. Without
+        playlistId, the item is an independent top-level video. With playlistId, the item is one top-level playlist aggregate
         keyed by that ID and videoId is the aggregate's entry video. A complete ordered videoIds manifest may be
         supplied for deterministic server-side navigation; it must contain videoId, which may be a non-first entry.
+        Send it to play the whole playlist: without it the room knows only videoId and goes on to the next top-level item.
         Requires queue:write.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
@@ -691,7 +688,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -709,9 +705,9 @@ paths:
       operationId: addYouTubeQueueItemsBatch
       x-command: queue.addBatch
       description: |
-        Atomically appends between 1 and 100 canonical YouTube items in the supplied order without starting
-        playback. Each distinct playlistId creates exactly one top-level playlist aggregate. When a playlistId
-        repeats, its first occurrence supplies the aggregate's position, entry videoId, and display metadata; later
+        Atomically appends between 1 and 100 canonical YouTube items to the active playlist in the supplied order
+        without starting playback. Each distinct playlistId creates exactly one top-level playlist aggregate. When a
+        playlistId repeats, its first occurrence supplies the aggregate's position, entry videoId, and display metadata; later
         occurrences with that same ID do not create extra top-level items and their metadata is ignored. Repeated
         manifest-less entries form one manifest from their videoIds in request order. Repeated entries carrying an
         identical full videoIds manifest preserve that manifest once. Mixing manifest and manifest-less entries, or
@@ -740,7 +736,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -781,7 +776,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -819,7 +813,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -837,7 +830,8 @@ paths:
       operationId: deleteQueueItemsOwnedByCurrentApiKey
       x-command: queue.clearOwned
       description: |
-        Atomically removes only queue items added by the Developer API credential making this request. The
+        Atomically removes only queue items added by the Developer API credential making this request from the
+        active playlist. Its items in the other playlists stay; remove those with queue.remove and playlist. The
         operation needs confirm set to true, requires queue:write and a unique Idempotency-Key, and succeeds as a
         no-op when there are no matching items. Current playback stops and the selection clears only when the
         selected item belongs to this credential. Released media references become eligible for later R2
@@ -860,7 +854,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -879,7 +872,7 @@ paths:
       x-command: queue.clear
       description: |
         Atomically stops current playback, clears the current selection, and removes every item from the
-        persistent playlist. This operation requires confirm set to true and returns one updated sanitized
+        active playlist. This operation requires confirm set to true and returns one updated sanitized
         queue snapshot with currentQueueItemId set to null and items set to an empty array. Media references
         released by the clear become eligible for later cleanup. Warning: this includes items added directly
         by participants and items added through every Developer API credential.
@@ -902,7 +895,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -942,7 +934,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -960,7 +951,8 @@ paths:
       operationId: completeMediaUpload
       x-command: media.completeUpload
       description: |
-        Verifies and finalizes the object, then appends one paused, non-autoplaying queue item.
+        Verifies and finalizes the object, then appends one paused, non-autoplaying queue item to the playlist
+        that was active when the upload was reserved, even if another playlist is active by then.
         Requires media:upload and queue:write.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
@@ -982,7 +974,6 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
                 required: [ok, command, data]
                 properties:
                   ok: { const: true }
@@ -1026,6 +1017,8 @@ components:
       name: If-None-Match
       in: header
       required: false
+      description: |
+        A value longer than 128 bytes is not compared. The read then returns HTTP 200 with the full representation.
       schema: { type: string, maxLength: 128 }
     IdempotencyKey:
       name: Idempotency-Key
@@ -1035,8 +1028,10 @@ components:
         Reuse the same value only when retrying the same mutation. Each accepted queue change,
         mode update or upload completion uses one slot for a 24-hour replay receipt. All API keys
         and AI BOT share 256 slots per room, including unexpired upload reservations. Use queue.addBatch
-        to add up to 100 YouTube items in a single slot. When full, new mutations fail with HTTP 409
-        ROOM_STATE_CAPACITY_EXCEEDED. Existing receipts remain replayable. Wait for a receipt to expire.
+        to add up to 100 YouTube items in a single slot. A replayed queue change returns the current items of the
+        playlist that the request changed, even if another playlist is active by then. When full, new
+        mutations fail with HTTP 409 ROOM_STATE_CAPACITY_EXCEEDED. Existing receipts remain replayable. Wait for a
+        receipt to expire.
       schema:
         type: string
         minLength: 16
@@ -1054,7 +1049,8 @@ components:
         returns that command by its commandId. After the window, neither the key nor the commandId is
         guaranteed to be remembered, and a resend can be accepted as a new command. If a room exhausts that
         bounded window, a new command fails without being applied with COMMAND_CAPACITY_EXCEEDED until its
-        oldest receipt expires, at most 10 minutes later.
+        oldest receipt expires, at most 10 minutes later. Part of the window is kept for keys with few recent
+        commands and for AI BOT, so a busy key can be refused while they are still accepted.
       schema:
         type: string
         minLength: 16
@@ -1068,7 +1064,8 @@ components:
         Reuse the same value only when retrying the same reservation. MUSIXQUARE keeps this replay receipt
         only until the signed PUT URL expires at the reservation's uploadExpiresAtMs, 10 minutes after the
         reservation by default and never more than 60 minutes, so a retry never returns an expired URL.
-        Inside that window, a retry with the same key and body returns the same reservation. After it, the
+        Inside that window, a retry with the same key and body returns the same reservation. After
+        UPLOAD_MISMATCH the reservation is gone, and the same key creates a new one. After the window, the
         key is no longer remembered and a resend creates a new reservation that holds its own room capacity;
         an abandoned earlier reservation is released when it expires. All API keys and AI BOT share
         256 slots per room for reservations, queue changes, mode updates and upload completions.
@@ -1092,7 +1089,6 @@ components:
   schemas:
     Capabilities:
       type: object
-      additionalProperties: false
       required: [apiVersion, commands]
       properties:
         apiVersion: { const: 2 }
@@ -1176,7 +1172,6 @@ components:
       description: One-based playlist number; playlist 1 is the default one.
     PlaylistSummary:
       type: object
-      additionalProperties: false
       required: [playlist, active, itemCount, byteLength]
       properties:
         playlist: { $ref: '#/components/schemas/PlaylistNumber' }
@@ -1187,7 +1182,6 @@ components:
           description: Total size of the playlist's uploaded audio files, or null when it has none.
     PlaylistsState:
       type: object
-      additionalProperties: false
       required: [view, roomCode, playlistRevision, activePlaylist, playlists]
       properties:
         view: { const: playlists }
@@ -1202,7 +1196,6 @@ components:
           items: { $ref: '#/components/schemas/PlaylistSummary' }
     PlaylistQueueState:
       type: object
-      additionalProperties: false
       required:
         [
           view,
@@ -1282,7 +1275,6 @@ components:
         enabled: { type: boolean }
     EffectsState:
       type: object
-      additionalProperties: false
       required: [view, roomCode, revision, updatedAtMs, effects]
       properties:
         view: { const: effects }
@@ -1292,7 +1284,6 @@ components:
         effects: { $ref: '#/components/schemas/RoomEffects' }
     QueueModeState:
       type: object
-      additionalProperties: false
       required:
         [
           view,
@@ -1321,7 +1312,6 @@ components:
         shuffleEnabled: { type: boolean }
     RoomEffects:
       type: object
-      additionalProperties: false
       required: [reverb, equalizer, virtualBass, virtualSurround, virtualTreble]
       properties:
         reverb: { $ref: '#/components/schemas/ReverbEffects' }
@@ -1331,7 +1321,6 @@ components:
         virtualTreble: { $ref: '#/components/schemas/VirtualTrebleEffects' }
     ReverbEffects:
       type: object
-      additionalProperties: false
       required: [mixPercent, decaySeconds, preDelaySeconds, lowCutPercent, highCutPercent]
       properties:
         mixPercent: { type: number, minimum: 0, maximum: 100 }
@@ -1341,7 +1330,6 @@ components:
         highCutPercent: { type: number, minimum: 0, maximum: 100 }
     EqualizerEffects:
       type: object
-      additionalProperties: false
       required: [bandsDb]
       properties:
         bandsDb:
@@ -1351,32 +1339,35 @@ components:
           items: { type: number, minimum: -12, maximum: 12 }
     VirtualBassEffects:
       type: object
-      additionalProperties: false
       required: [strengthPercent]
       properties:
         strengthPercent: { type: number, minimum: 0, maximum: 100 }
     VirtualSurroundEffects:
       type: object
-      additionalProperties: false
       required: [widthPercent]
       properties:
         widthPercent: { type: number, minimum: 0, maximum: 200 }
     VirtualTrebleEffects:
       type: object
-      additionalProperties: false
       required: [enabled]
       properties:
         enabled: { type: boolean }
     CommandStatus:
       type: object
-      additionalProperties: false
       required: [roomCode, commandId, status, createdAtMs, expiresAtMs]
       properties:
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         commandId: { type: string, pattern: '^cmd_[A-Za-z0-9_-]{22}$' }
-        status: { enum: [pending, dispatched, applied, rejected, expired] }
+        status:
+          enum: [pending, dispatched, applied, rejected, expired]
+          description: dispatched is a reserved value; current rooms do not send it.
         createdAtMs: { type: integer, minimum: 0 }
-        expiresAtMs: { type: integer, minimum: 0 }
+        expiresAtMs:
+          type: integer
+          minimum: 0
+          description: |
+            Deadline for the command to finish, 30 seconds after it was accepted. A command that is still pending then
+            becomes expired. The receipt itself can be read for 10 minutes from when the command was accepted.
         completedAtMs: { type: integer, minimum: 0 }
         resultCode: { $ref: '#/components/schemas/CommandResultCode' }
     CommandResultCode:
@@ -1384,9 +1375,13 @@ components:
       description: |
         Terminal result for a command that was already accepted with HTTP 202. These lowercase values are not
         immediate HTTP error codes. applied and already_applied are successful; all other values require the client
-        to read canonical playback and queue state before deciding whether to submit a new intent. The three
-        coordinator_* values remain reserved for older room records. current server-authoritative PRO rooms do not
-        elect a browser coordinator.
+        to read canonical playback and queue state before deciding whether to submit a new intent.
+        already_applied also answers a command that asks for the start the room is already preparing.
+        no_media means that there was nothing to play, pause, seek or skip to. unsupported_mode means that a system
+        audio share was playing instead of the queue, so playback.pause could not stop the sound; starting a queue
+        item ends the share. stale_queue is reserved; current rooms do not emit it. The three coordinator_* values
+        remain reserved for older room records. current server-authoritative PRO rooms do not elect a browser
+        coordinator.
       enum:
         - applied
         - already_applied
@@ -1399,7 +1394,13 @@ components:
         - coordinator_changed
         - coordinator_incompatible
         - coordinator_unavailable
-      x-legacy-values: [coordinator_changed, coordinator_incompatible, coordinator_unavailable]
+      x-legacy-values:
+        [
+          stale_queue,
+          coordinator_changed,
+          coordinator_incompatible,
+          coordinator_unavailable,
+        ]
       x-result-catalog:
         applied: { terminalStatus: applied, successful: true }
         already_applied: { terminalStatus: applied, successful: true }
@@ -1427,7 +1428,6 @@ components:
     QueueItem:
       oneOf:
         - type: object
-          additionalProperties: false
           required: [queueItemId, kind, name, addedBy]
           properties:
             queueItemId: { $ref: '#/components/schemas/QueueItemId' }
@@ -1448,7 +1448,6 @@ components:
               maximum: 4999
               description: Zero-based canonical entry item used when playback.playItem omits youtubeSubIndex.
         - type: object
-          additionalProperties: false
           required: [queueItemId, kind, name, byteLength, addedBy]
           properties:
             queueItemId: { $ref: '#/components/schemas/QueueItemId' }
@@ -1461,7 +1460,6 @@ components:
             addedBy: { $ref: '#/components/schemas/QueueItemAddedBy' }
     Room:
       type: object
-      additionalProperties: false
       required:
         [
           view,
@@ -1476,18 +1474,23 @@ components:
       properties:
         view: { const: room }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
-        status: { enum: [unactivated, active, suspended] }
+        status:
+          enum: [unactivated, active, suspended]
+          description: |
+            Always active. unactivated and suspended are reserved values; a room in one of these states returns
+            404 NOT_FOUND instead.
         runtime: { enum: [awake, sleeping] }
         revision: { type: integer, minimum: 0 }
         participantCount: { type: integer, minimum: 0 }
         controlAvailable:
           type: boolean
-          description: True for an active PRO room, independent of whether its participant runtime is awake or sleeping.
+          description: |
+            Always true, independent of whether the participant runtime is awake or sleeping. A room that is not active
+            returns 404 NOT_FOUND instead.
         quota:
           $ref: '#/components/schemas/Quota'
     Playback:
       type: object
-      additionalProperties: false
       required:
         [
           view,
@@ -1518,10 +1521,14 @@ components:
           maximum: 100000
           description: Present with youtubeVideoId; zero-based within the selected YouTube aggregate.
         observedAtMs: { type: integer, minimum: 0 }
+        systemAudioShared:
+          const: true
+          description: |
+            Present only while a participant shares system audio. Participants then hear the shared audio
+            instead of the selected item. The other fields describe that item and its silent timeline.
         item: { oneOf: [{ $ref: '#/components/schemas/QueueItem' }, { type: 'null' }] }
     Queue:
       type: object
-      additionalProperties: false
       required: [view, roomCode, playlistRevision, currentQueueItemId, items]
       properties:
         view: { const: queue }
@@ -1535,7 +1542,6 @@ components:
           items: { $ref: '#/components/schemas/QueueItem' }
     Quota:
       type: object
-      additionalProperties: false
       required: [limitBytes, perAssetLimitBytes, usedBytes, reservedBytes]
       properties:
         limitBytes: { type: integer, minimum: 0 }
@@ -1568,12 +1574,20 @@ components:
           items: { type: string, pattern: '^[A-Za-z0-9_-]{11}$' }
           description: |
             Optional complete ordered manifest for playlistId. Duplicates are significant and preserved. The array
-            must contain videoId, which identifies the requested entry point and need not be first. This field is
-            invalid when playlistId is omitted.
+            must contain videoId, which identifies the requested entry point and need not be first. Without this
+            field the room knows only videoId and goes on to the next top-level item after it. This field is invalid
+            when playlistId is omitted.
         name: { type: string, minLength: 1, maxLength: 512 }
         title: { type: string, minLength: 1, maxLength: 512 }
         artist: { type: string, minLength: 1, maxLength: 512 }
-        thumbnail: { type: string, minLength: 1, maxLength: 512 }
+        thumbnail:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: |
+            Address of the picture that lock screens and system media controls show. The app can load pictures only
+            from https://i.ytimg.com and https://img.youtube.com. Any other value is accepted and returned by queue
+            reads, but no picture is shown.
     YouTubeQueueItemBatchCreate:
       type: object
       additionalProperties: false
@@ -1602,19 +1616,31 @@ components:
           items: { $ref: '#/components/schemas/QueueItemId' }
     MediaUploadCreate:
       type: object
+      description: name, title, artist and thumbnail cannot consist of spaces only.
       additionalProperties: false
       required: [name, byteLength, mime]
       properties:
         name: { type: string, minLength: 1, maxLength: 512 }
         byteLength: { type: integer, minimum: 1, maximum: 209715200 }
-        mime: { type: string, minLength: 1, maxLength: 255 }
+        mime:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: |
+            Any audio/ type or application/ogg, in upper or lower case and without parameters such as ;codecs=opus.
+            Send WebM audio as audio/webm, not video/webm. application/octet-stream is accepted only when name ends in
+            .mp3, .wav, .flac, .m4a, .aac, .ogg, .oga, .opus, .webm, .aif, .aiff or .caf.
+            Any other value returns 400 INVALID_REQUEST.
         sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
         title: { type: string, minLength: 1, maxLength: 512 }
         artist: { type: string, minLength: 1, maxLength: 512 }
-        thumbnail: { type: string, minLength: 1, maxLength: 512 }
+        thumbnail:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: Returned by queue reads. The app shows its own picture for uploaded audio.
     MediaUploadReservation:
       type: object
-      additionalProperties: false
       required:
         [
           roomCode,
@@ -1641,7 +1667,6 @@ components:
           description: Completion may be requested through this timestamp after an in-time upload begins.
         upload:
           type: object
-          additionalProperties: false
           required: [method, url, headers]
           properties:
             method: { const: PUT }
@@ -1652,7 +1677,6 @@ components:
         quota: { $ref: '#/components/schemas/Quota' }
     ProAsset:
       type: object
-      additionalProperties: false
       required: [kind, assetId, byteLength, mime]
       properties:
         kind: { const: pro-r2 }
@@ -1666,7 +1690,6 @@ components:
             - { pattern: '^[A-Za-z0-9_-]{43}$' }
     MediaUploadCompleted:
       type: object
-      additionalProperties: false
       required: [roomCode, asset, queueItem, playlistRevision, quota]
       properties:
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
@@ -1679,11 +1702,17 @@ components:
       description: |
         Stable code returned inside error.code for an immediate non-2xx HTTP response. The associated HTTP status
         and retryable flag are part of the public contract below. Honor Retry-After for RATE_LIMITED and
-        UPLOAD_INCOMPLETE. COORDINATOR_INCOMPATIBLE and ROOM_SLEEPING are reserved compatibility
+        UPLOAD_INCOMPLETE. COORDINATOR_INCOMPATIBLE, NO_MEDIA and ROOM_SLEEPING are reserved compatibility
         values; current server-authoritative PRO rooms do not require a browser coordinator and accept canonical
-        playback/effect commands while sleeping. DEVELOPER_API_AUTHORITY_STALE means the room authority advanced
-        beyond this key's issuance epoch; ask the operator to issue a new key for the current room authority.
-        Repeating the request with the stale key cannot restore authority. Full remediation guidance is published at
+        playback/effect commands while sleeping. A command is accepted with HTTP 202 even when there is nothing
+        to play, pause, seek or skip to; read the command, which ends as rejected with the result code no_media.
+        DEVELOPER_API_AUTHORITY_STALE means the room authority advanced beyond this key's issuance epoch; request
+        a new key from contact@musixquare.com. Repeating the request with the stale key cannot
+        restore authority. IDEMPOTENCY_KEY_REQUIRED means the
+        Idempotency-Key header is missing or empty. A key in the wrong format returns INVALID_REQUEST.
+        HTTPS_REQUIRED means an http address was used, so the key was sent without encryption. Change the
+        address to https and request the key's revocation and a new key.
+        Full remediation guidance is published at
         https://musixquare.com/developers#errors.
       enum:
         - API_DISABLED
@@ -1695,6 +1724,7 @@ components:
         - COORDINATOR_INCOMPATIBLE
         - DEVELOPER_API_AUTHORITY_STALE
         - FORBIDDEN
+        - HTTPS_REQUIRED
         - IDEMPOTENCY_CONFLICT
         - IDEMPOTENCY_KEY_REQUIRED
         - INTERNAL_RESPONSE_INVALID
@@ -1713,7 +1743,7 @@ components:
         - UNSUPPORTED_API_VERSION
         - UPLOAD_INCOMPLETE
         - UPLOAD_MISMATCH
-      x-legacy-values: [COORDINATOR_INCOMPATIBLE, ROOM_SLEEPING]
+      x-legacy-values: [COORDINATOR_INCOMPATIBLE, NO_MEDIA, ROOM_SLEEPING]
       x-error-catalog:
         API_DISABLED: { httpStatus: 503, retryable: true }
         API_NOT_CONFIGURED: { httpStatus: 503, retryable: true }
@@ -1724,6 +1754,7 @@ components:
         COORDINATOR_INCOMPATIBLE: { httpStatus: 409, retryable: false }
         DEVELOPER_API_AUTHORITY_STALE: { httpStatus: 409, retryable: false }
         FORBIDDEN: { httpStatus: 403, retryable: false }
+        HTTPS_REQUIRED: { httpStatus: 403, retryable: false }
         IDEMPOTENCY_CONFLICT: { httpStatus: 409, retryable: false }
         IDEMPOTENCY_KEY_REQUIRED: { httpStatus: 400, retryable: false }
         INTERNAL_RESPONSE_INVALID: { httpStatus: 503, retryable: true }
@@ -1744,7 +1775,6 @@ components:
         UPLOAD_MISMATCH: { httpStatus: 409, retryable: false }
     ServiceMaintenance:
       type: object
-      additionalProperties: false
       required: [error, maintenance, revision, activatedAt, settlesAt]
       properties:
         error:
@@ -1756,13 +1786,11 @@ components:
         settlesAt: { type: [integer, 'null'], description: Propagation estimate in Unix milliseconds when known. }
     Error:
       type: object
-      additionalProperties: false
       required: [ok, error]
       properties:
         ok: { const: false }
         error:
           type: object
-          additionalProperties: false
           required: [code, message, requestId, retryable]
           properties:
             code: { $ref: '#/components/schemas/ApiErrorCode' }
@@ -1782,17 +1810,20 @@ components:
       description: Unknown, malformed, expired, or revoked key.
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     Forbidden:
-      description: Key lacks the required scope or the request came from a browser origin.
+      description: Key lacks the required scope, or the request came from a browser origin or over HTTP instead of HTTPS.
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     Conflict:
       description: Idempotency conflict, stale room authority or queue revision, quota conflict, or incompatible room state.
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     NotFound:
-      description: Route, room, item, or upload is unavailable to this key.
+      description: Route, room, item, or upload is unavailable to this key, or the room is suspended or not activated yet.
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     RateLimited:
       description: Per-key, per-room, or ingress limit exceeded.
       headers:
+        RateLimit-Limit: { schema: { type: integer, minimum: 1 } }
+        RateLimit-Remaining: { schema: { type: integer, minimum: 0 } }
+        RateLimit-Reset: { schema: { type: integer, minimum: 0 } }
         Retry-After: { schema: { type: integer, minimum: 1 } }
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     Unavailable:

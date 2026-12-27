@@ -636,6 +636,12 @@ async function solveCapabilityProofOfWork(
   throw new Error('Capability proof-of-work solution unavailable');
 }
 
+/** The server's time as it answered; null where the Date header is not readable. */
+function serverNowSecondsOf(response: Response): number | null {
+  const serverDateMs = Date.parse(response.headers.get('Date') || '');
+  return Number.isFinite(serverDateMs) ? serverDateMs / 1000 : null;
+}
+
 async function getCapabilityProofOfWork(
   apiBase: string,
   scopes: CapabilityScope[],
@@ -658,16 +664,12 @@ async function getCapabilityProofOfWork(
         await cancelResponseBody(response);
         throw new Error(`capability challenge HTTP ${response.status}`);
       }
-      const serverDateMs = Date.parse(response.headers.get('Date') || '');
       const payload = (await readBoundedJsonResponse(
         response,
         CAPABILITY_RESPONSE_MAX_BYTES,
         requestSignal,
       )) as ProofOfWorkChallengeResponse;
-      return {
-        payload,
-        serverNowSeconds: Number.isFinite(serverDateMs) ? serverDateMs / 1000 : null,
-      };
+      return { payload, serverNowSeconds: serverNowSecondsOf(response) };
     },
     {
       signal,
@@ -778,7 +780,7 @@ async function requestCapabilityToken(
       : null;
 
   throwIfAborted(signal);
-  const payload = await withRequestDeadline(
+  const { payload, serverNowSeconds } = await withRequestDeadline(
     async (requestSignal) => {
       const response = await fetch(`${apiBase}/api/capability-token`, {
         method: 'POST',
@@ -794,11 +796,12 @@ async function requestCapabilityToken(
         await cancelResponseBody(response);
         throw new Error(`capability token HTTP ${response.status}`);
       }
-      return (await readBoundedJsonResponse(
+      const payload = (await readBoundedJsonResponse(
         response,
         CAPABILITY_RESPONSE_MAX_BYTES,
         requestSignal,
       )) as CapabilityTokenResponse;
+      return { payload, serverNowSeconds: serverNowSecondsOf(response) };
     },
     {
       signal,
@@ -811,7 +814,13 @@ async function requestCapabilityToken(
   }
 
   const cacheKey = tokenCacheKey(apiBase, scopes);
-  tokenCache.set(cacheKey, { token: payload.token, expiresAt: payload.expiresAt });
+  // Kept in the time of this device, whose clock may differ from the server's by
+  // more than the life of a token. A token the server ended earlier costs one 401.
+  const clockAheadSeconds = serverNowSeconds === null ? 0 : Date.now() / 1000 - serverNowSeconds;
+  tokenCache.set(cacheKey, {
+    token: payload.token,
+    expiresAt: payload.expiresAt + clockAheadSeconds,
+  });
   return payload.token;
 }
 

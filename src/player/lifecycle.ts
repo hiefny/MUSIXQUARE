@@ -81,6 +81,7 @@ export type PlaybackEvent =
   | { type: 'PRELOAD_FILE_READY'; queueItemId: QueueItemId } // assembled blob available
   // ── Playback control ──
   | { type: 'PLAY'; time: number; queueItemId: QueueItemId | null; sameTrack: boolean }
+  | { type: 'PLAY_STARTED' } // this device's source really started, whoever asked for it
   | { type: 'PAUSE'; time: number; queueItemId: QueueItemId | null; endOfPlaylist: boolean }
   | { type: 'TRACK_ENDED' } // natural end of current audio buffer
   // ── Decode outcomes ──
@@ -120,6 +121,19 @@ function resolve(from: PlaybackStateValue, ev: Event): TransitionResult {
   // PAUSE with endOfPlaylist flag wipes us back to IDLE regardless of where we were.
   if (ev.type === 'PAUSE' && ev.endOfPlaylist) {
     return { next: PLAYBACK_STATE.IDLE, loadSource: null };
+  }
+
+  // PLAY asks for a start and may wait for a file, so IDLE keeps it. A started
+  // source is playing from any settled state: a replay after the track's end
+  // starts from IDLE, and a guest that started on its own decode from READY. A
+  // newer file already in the pipeline keeps its loading state.
+  if (ev.type === 'PLAY_STARTED') {
+    return from === PLAYBACK_STATE.PLAYING ||
+      from === PLAYBACK_STATE.DOWNLOADING ||
+      from === PLAYBACK_STATE.AWAITING_PRELOAD ||
+      from === PLAYBACK_STATE.DECODING
+      ? { stay: true }
+      : { next: PLAYBACK_STATE.PLAYING };
   }
 
   // ── From IDLE ──

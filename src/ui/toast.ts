@@ -4,10 +4,10 @@ import { fitToMessageLength } from '../chat/message-length.ts';
 import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { log } from '../core/log.ts';
 import { createBusScope } from '../core/events.ts';
+import { getState } from '../core/state.ts';
 import { viewportLengthToBodyCssPixels } from '../core/platform.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
 import { t } from '../i18n/index.ts';
-import { hasRoomCapability } from '../rooms/authority.ts';
 import { isHostSilentFor } from '../network/host-presence.ts';
 import type { StandardOperatorFileUplinkProgress } from '../types/index.ts';
 import { isCenteredWindowOpen, isScreensaverOpen, onOverlayStackChange } from './dom.ts';
@@ -1016,8 +1016,9 @@ interface ToastOptions {
    */
   above?: Pick<Element, 'getBoundingClientRect'> | null;
   /**
-   * For the reason why something stopped or was passed over: the ordinary
-   * notices of what comes next (`givesWay`) are left out while it shows.
+   * For a notice that has to be read, such as the reason why something stopped
+   * or was passed over: the notices of normal work and of what comes next
+   * (`givesWay`) are left out while it shows.
    */
   keepReadable?: boolean;
   /** Leaves the toast out while one that has to stay readable is showing. */
@@ -1257,6 +1258,7 @@ function standardQueueMutationErrorMessage(reason: string, code: string | null):
   if (code === 'resolution-failed') return t('youtube.fetch_failed');
   if (code === 'unauthorized') return t('toast.media_management_required');
   if (code === 'demo-active') return t('toast.host_demo_blocked');
+  if (code === 'system-audio') return t('system_audio.sharing');
   if (reason === 'settle-timeout' || code === 'conflict' || code === 'invalid-target') {
     return t('playlist.mutation_retry');
   }
@@ -1297,10 +1299,14 @@ function handleOperatorFileUplinkProgress(progress: StandardOperatorFileUplinkPr
 
   closeOperatorUplinkLoader(loaderId);
   // Explicit cancellation is user intent, not an error. Authority loss and
-  // transport failures remain actionable and get one terminal toast.
+  // transport failures remain actionable and get one terminal toast. The end of
+  // all administrator rights has its own notice and leaves no capability list;
+  // a permission edit leaves one, also when it is empty. Someone who left the
+  // room or was removed from it lost no network, and a removal has its window.
   if (
     progress.code === 'cancelled' ||
-    (progress.code === 'operator-revoked' && !hasRoomCapability('asset.upload'))
+    (progress.code === 'connection-lost' && getState('network.isIntentionalDisconnect')) ||
+    (progress.code === 'operator-revoked' && getState('network.standardRoomCapabilities') === null)
   ) {
     return;
   }

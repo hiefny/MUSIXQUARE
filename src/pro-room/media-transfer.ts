@@ -65,7 +65,7 @@ export interface ProRoomMediaUploadRetryState {
     readonly expectedSource: ProRoomR2Source;
     result?: ProRoomMediaUploadResult;
   };
-  /** The failed attempt's reservation, until the room confirms its release. */
+  /** The failed attempt's reservation or asset, until the room confirms its release. */
   unreleasedAssetId?: string;
 }
 
@@ -611,7 +611,7 @@ export class ProRoomMediaTransfer {
     }
     checkpoint.result = completed;
     if (checkpoint.file.size <= this.#cache.maxTotalBytes) {
-      this.#cache.put(completed.asset, checkpoint.file);
+      this.#cache.putUploadedOriginal(completed.asset, checkpoint.file);
     }
     return completed;
   }

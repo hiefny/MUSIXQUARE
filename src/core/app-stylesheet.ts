@@ -11,10 +11,10 @@
  * the boot splash's screen to the app. So the bootstrap waits for the sheet
  * itself, as Chromium would have.
  *
- * It adds no deadline of its own. style.css's 15 s reveal of the failure
- * surface lives in the very sheet that is late, so a sheet that never settles
- * leaves the boot to fouc-cleanup.js, which fails it open at 15 s, and to the
- * boot splash's last-resort fade at 20 s (index.html). The end is not
+ * It adds no deadline of its own. style.css's reveal of the failure surface
+ * lives in the very sheet that is late, so a sheet that never settles leaves
+ * the boot to fouc-cleanup.js, which fails it open 15 s after the last file
+ * arrived (60 s into the page at the latest) and so releases the boot splash. The end is not
  * Chromium's: WebKit has parsed the page and shows it unstyled, with the
  * failure surface's Retry; Chromium's parser waits on the sheet, so the
  * surface does not exist yet and the page stays blank. A sheet that arrives

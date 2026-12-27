@@ -368,7 +368,7 @@ function resolveIOSStandaloneLandscapeHeight(options: {
 
 function resetKeyboardViewportTransitionState(): void {
   if (!IS_IOS && !IS_ANDROID) return;
-  _kbDetectionLockedUntil = Date.now() + KB_DETECTION_LOCK_MS;
+  _kbDetectionLockedUntil = performance.now() + KB_DETECTION_LOCK_MS;
   _keyboardFreezeUntil = 0;
   _stableViewportHeight = 0;
   const root = document.documentElement;
@@ -550,7 +550,7 @@ function updateAppHeightNow(): void {
   // immediately after the orientationchange handler clears it, the
   // shouldFreezeAppHeight gate re-engages, and --app-height gets stuck at
   // the previous orientation's value on iOS.
-  if ((IS_IOS || IS_ANDROID) && vv && Date.now() >= _kbDetectionLockedUntil) {
+  if ((IS_IOS || IS_ANDROID) && vv && performance.now() >= _kbDetectionLockedUntil) {
     const kbVvH = Math.round(vv.height);
     const wasKbOpen = root.classList.contains('keyboard-open');
 
@@ -580,7 +580,7 @@ function updateAppHeightNow(): void {
       // keyboard-open keeps the compact side navigation hidden indefinitely.
       root.classList.remove('keyboard-open');
       // Brief freeze during close animation to prevent jitter
-      _keyboardFreezeUntil = Date.now() + 350;
+      _keyboardFreezeUntil = performance.now() + 350;
       setManagedTimer('kb-height-settle-close', scheduleAppHeightUpdate, 400);
       _stableViewportHeight = Math.max(kbVvH, Math.round(window.innerHeight));
       log.debug('[Platform] Keyboard closed');
@@ -605,7 +605,7 @@ function updateAppHeightNow(): void {
   const shouldFreezeAppHeight =
     (IS_IOS || IS_ANDROID) &&
     (root.classList.contains('keyboard-open') ||
-      (_keyboardFreezeUntil > 0 && Date.now() < _keyboardFreezeUntil));
+      (_keyboardFreezeUntil > 0 && performance.now() < _keyboardFreezeUntil));
 
   // iOS PWA signals have different safe-area behaviour by orientation.
   // Portrait falls back to the screen's height while the window fills it.

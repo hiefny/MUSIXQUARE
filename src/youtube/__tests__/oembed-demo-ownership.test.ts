@@ -10,7 +10,11 @@ import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { setCurrentAudioBuffer } from '../../player/_state.ts';
-import { setPlaybackFilePlaying, setPlaybackIdle } from '../../player/ownership.ts';
+import {
+  setPlaybackFilePlaying,
+  setPlaybackIdle,
+  updatePlaybackTrackDetails,
+} from '../../player/ownership.ts';
 import { createDemoTrackMeta, DEMO_TRACKS } from '../../demo/tracks.ts';
 import { makeFakeYtPlayer, type FakeYtPlayer } from './__helpers__/fake-yt-player.ts';
 
@@ -65,7 +69,6 @@ vi.mock('../../player/media-session-loader.ts', () => ({
   prepareMediaSession: vi.fn(async () => {}),
 }));
 vi.mock('../../ui/player-controls.ts', () => ({
-  fmtTime: (seconds: number) => String(seconds),
   showPlacementToastForChannel: vi.fn(),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
@@ -242,6 +245,39 @@ describe('background YouTube title ownership across demo entry', () => {
       title: 'Delayed YouTube title',
       artist: 'YouTube author',
     });
+  });
+
+  it.each([
+    ['takes the new name of a playlist while no video title is known', undefined],
+    ['keeps the title of the playing video when its playlist is named', 'Playing video'],
+  ])('%s', async (_name, playingTitle) => {
+    const body = delayedMetadataBody();
+    // The lookup keeps its answers, so each case names a list of its own.
+    const playlistId = playingTitle ? 'PLqa_named_later_0002' : 'PLqa_named_later_0001';
+    // Only the playlist's own name arrives; the titles of its videos stay out.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        String(url).includes(playlistId) ? body.response : new Response('', { status: 404 }),
+      ),
+    );
+    const ids = ['qa16named01', 'qa16named02'];
+    setState('youtube.subItemsMap', {
+      [playlistId]: { ids, titles: ['', ''], manifestComplete: true },
+    });
+
+    bus.emit('youtube:load-from-chat', `https://www.youtube.com/playlist?list=${playlistId}`);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(getState('player.currentTrackMeta')).toMatchObject({ title: playlistId, playlistId });
+    if (playingTitle) updatePlaybackTrackDetails({ title: playingTitle });
+
+    body.finish();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(getState('playlist.items')[0].title).toBe('Delayed YouTube title');
+    expect(getState('player.currentTrackMeta')?.title).toBe(
+      playingTitle ?? 'Delayed YouTube title',
+    );
   });
 
   it('applies a late title to the video that comes back, paused, after the demo', async () => {

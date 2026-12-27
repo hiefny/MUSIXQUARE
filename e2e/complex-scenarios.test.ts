@@ -16,7 +16,7 @@
  * - State consistency after complex flows
  */
 import { test, expect } from '@playwright/test';
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import {
   createHostGuestContexts,
   cleanupContexts,
@@ -31,20 +31,36 @@ import {
   waitForYouTubePlayback,
 } from './helpers/youtube-source.ts';
 import { uploadFixture } from './helpers/file-upload.ts';
-import { readCurrentQueueIndex, waitForCurrentQueueIndex } from './helpers/queue-state.ts';
 import {
+  readCurrentQueueIndex,
+  readCurrentQueueItemId,
+  readQueueSnapshot,
+  waitForCurrentQueueIndex,
+  waitForCurrentQueueItemId,
+} from './helpers/queue-state.ts';
+import {
+  chooseChannel,
+  expectAppliedAudio,
+  moveSlider,
+  openAudioSliders,
+  recordAudioGraph,
+} from './helpers/applied-audio.ts';
+import {
+  LOST_GUEST_TIMEOUT_MS,
   clickPlayButton,
+  expectRoomAlive,
   navigateToSubtab,
   navigateToTab,
   openChatDrawer,
-  readPlaybackProjection,
+  playlistTrackRows,
   readState,
-  VALID_PLAYBACK_PROJECTIONS,
   waitForChatMessage,
   waitForDeviceCount,
+  waitForFilePlaybackReady,
   waitForPlaybackProjection,
   waitForPlaylistCount,
   waitForPlayState,
+  waitForRoomPlayback,
   waitForState,
 } from './helpers/wait.ts';
 
@@ -126,11 +142,10 @@ test.describe('Mode Switching Chains', () => {
     await clickPlayButton(pair.hostPage);
     await waitForPlayState(pair.hostPage, false);
 
-    const finalState = (await readPlaybackProjection(pair.hostPage)) as string;
-    expect(['IDLE', 'PAUSED', 'PLAYING_AUDIO']).toContain(finalState);
+    await waitForRoomPlayback([pair.hostPage, pair.guestPage], 'PAUSED');
 
     const playlist = (await readState(pair.hostPage, 'playlist.items')) as unknown[];
-    expect(playlist.length).toBeGreaterThanOrEqual(1);
+    expect(playlist).toHaveLength(1);
   });
 });
 
@@ -166,6 +181,8 @@ test.describe('Playlist Manipulation During Playback', () => {
 
     await navigateToTab(pair.hostPage, 'playlist');
     const currentIndex = await readCurrentQueueIndex(pair.hostPage);
+    expect(currentIndex).toBe(0);
+    const nextId = (await readQueueSnapshot(pair.hostPage)).items[1].queueItemId;
 
     const removeBtns = pair.hostPage.locator('#playlist-ui .btn-playlist-select');
     const btnForCurrent = removeBtns.nth(currentIndex);
@@ -174,8 +191,9 @@ test.describe('Playlist Manipulation During Playback', () => {
     await pair.hostPage.locator('.playlist-selection-delete').click();
     await waitForPlaylistCount(pair.hostPage, 1);
 
-    const state = (await readPlaybackProjection(pair.hostPage)) as string;
-    expect(['IDLE', 'PAUSED', 'PLAYING_AUDIO']).toContain(state);
+    // The room moves on to the track that is left.
+    await waitForCurrentQueueItemId(pair.hostPage, nextId);
+    await waitForRoomPlayback([pair.hostPage, pair.guestPage], 'PLAYING_AUDIO');
   });
 
   test('uploading file while another file is still processing', async () => {
@@ -186,11 +204,7 @@ test.describe('Playlist Manipulation During Playback', () => {
     await uploadFixture(pair.hostPage, 'test03');
 
     await waitForPlaylistCount(pair.hostPage, 3, 30_000);
-
-    const count = await pair.hostPage.evaluate(
-      () => document.getElementById('playlist-ui')?.children.length ?? 0,
-    );
-    expect(count).toBe(3);
+    await waitForPlaylistCount(pair.guestPage, 3, 30_000);
   });
 
   test('next/prev rapidly during file decode does not crash', async () => {
@@ -250,10 +264,6 @@ test.describe('Concurrent Host+Guest Operations', () => {
     await Promise.all([uploadPromise, chatPromise]);
 
     await waitForPlaylistCount(pair.hostPage, 1);
-    const count = await pair.hostPage.evaluate(
-      () => document.getElementById('playlist-ui')?.children.length ?? 0,
-    );
-    expect(count).toBeGreaterThanOrEqual(1);
 
     await openChatDrawer(pair.hostPage);
     await waitForChatMessage(pair.hostPage, 'Concurrent chat during upload');
@@ -332,10 +342,7 @@ test.describe('Concurrent Host+Guest Operations', () => {
 
     await Promise.all([guestTabSwitch, hostThemeChange]);
 
-    const hostState = await readPlaybackProjection(pair.hostPage);
-    const guestState = await readPlaybackProjection(pair.guestPage);
-    expect(VALID_PLAYBACK_PROJECTIONS).toContain(hostState);
-    expect(VALID_PLAYBACK_PROJECTIONS).toContain(guestState);
+    await expectRoomAlive(pair.hostPage, [pair.guestPage]);
   });
 });
 
@@ -347,135 +354,83 @@ test.describe('Settings Changes During Playback', () => {
     await cleanupContexts(pair);
   });
 
-  test('changing EQ while audio is playing does not crash', async () => {
+  async function playInConnectedRoom(): Promise<Page[]> {
+    await recordAudioGraph(pair.hostPage);
+    await recordAudioGraph(pair.guestPage);
     await connectHostAndGuest(pair.hostPage, pair.guestPage);
-
     await uploadFixture(pair.hostPage, 'test01');
     await waitForPlaylistCount(pair.hostPage, 1);
-
-    await pair.hostPage.waitForFunction(
-      () => (window as any).__MUSIXQUARE_GET_STATE__?.('files.current') !== null,
-      undefined,
-      { timeout: 15_000 },
-    );
-
+    await waitForFilePlaybackReady(pair.hostPage);
     await clickPlayButton(pair.hostPage);
-    await waitForPlaybackProjection(pair.hostPage, 'PLAYING_AUDIO');
+    const room = [pair.hostPage, pair.guestPage];
+    await waitForRoomPlayback(room, 'PLAYING_AUDIO');
+    return room;
+  }
 
-    await pair.hostPage.evaluate(() => {
-      const set = (window as any).__MUSIXQUARE_SET_STATE__;
-      if (set) {
-        const eq = [6, -3, 0, 4, -2];
-        set('audio.eqValues', eq);
-      }
-    });
+  test('changing EQ during playback changes the sound of the room', async () => {
+    const room = await playInConnectedRoom();
+    await openAudioSliders(pair.hostPage);
 
-    await pair.hostPage.waitForFunction(
-      () => {
-        const get = (window as any).__MUSIXQUARE_GET_STATE__;
-        return get && (get('audio.eqValues') as number[])?.[0] === 6;
-      },
-      undefined,
-      { timeout: 5_000 },
-    );
+    await pair.hostPage.locator('#grid-eq [data-eq-type="warm"]').click();
+    for (const page of room) await expectAppliedAudio(page, { eq: [5, 3, 0, -2, -3] });
 
-    const state = await readPlaybackProjection(pair.hostPage);
-    expect(['PLAYING_AUDIO', 'PAUSED']).toContain(state);
+    await pair.hostPage.locator('#grid-eq [data-eq-type="advanced"]').click();
+    await moveSlider(pair.hostPage, '#eq-slider-0', -6);
+    for (const page of room) await expectAppliedAudio(page, { eq: [-6, 3, 0, -2, -3] });
 
-    const eqValues = (await readState(pair.hostPage, 'audio.eqValues')) as number[];
-    expect(eqValues[0]).toBe(6);
+    await waitForRoomPlayback(room, 'PLAYING_AUDIO');
   });
 
   test('changing volume to 0 and back during playback', async () => {
-    await connectHostAndGuest(pair.hostPage, pair.guestPage);
+    const room = await playInConnectedRoom();
 
-    await uploadFixture(pair.hostPage, 'test01');
-    await waitForPlaylistCount(pair.hostPage, 1);
+    for (const percent of [0, 100]) {
+      await moveSlider(pair.hostPage, '#volume-slider', percent);
+      for (const page of room) {
+        await expectAppliedAudio(page, { volume: percent / 100 });
+        await expect(page.locator('#volume-slider')).toHaveValue(String(percent));
+      }
+    }
 
-    await pair.hostPage.waitForFunction(
-      () => (window as any).__MUSIXQUARE_GET_STATE__?.('files.current') !== null,
-      undefined,
-      { timeout: 15_000 },
-    );
-
-    await clickPlayButton(pair.hostPage);
-    await waitForPlaybackProjection(pair.hostPage, 'PLAYING_AUDIO');
-
-    await pair.hostPage.evaluate(() => {
-      const set = (window as any).__MUSIXQUARE_SET_STATE__;
-      if (set) set('audio.masterVolume', 0);
-    });
-    await waitForState(pair.hostPage, 'audio.masterVolume', 0);
-
-    await pair.hostPage.evaluate(() => {
-      const set = (window as any).__MUSIXQUARE_SET_STATE__;
-      if (set) set('audio.masterVolume', 1);
-    });
-    await waitForState(pair.hostPage, 'audio.masterVolume', 1);
-
-    const state = await readPlaybackProjection(pair.hostPage);
-    expect(['PLAYING_AUDIO', 'PAUSED']).toContain(state);
+    await waitForRoomPlayback(room, 'PLAYING_AUDIO');
   });
 
   test('toggling reverb on/off during playback', async () => {
-    await connectHostAndGuest(pair.hostPage, pair.guestPage);
+    const room = await playInConnectedRoom();
+    await openAudioSliders(pair.hostPage);
 
-    await uploadFixture(pair.hostPage, 'test01');
-    await waitForPlaylistCount(pair.hostPage, 1);
+    await moveSlider(pair.hostPage, '#reverb-slider', 100);
+    for (const page of room) await expectAppliedAudio(page, { reverb: 1 });
 
-    await pair.hostPage.waitForFunction(
-      () => (window as any).__MUSIXQUARE_GET_STATE__?.('files.current') !== null,
-      undefined,
-      { timeout: 15_000 },
-    );
+    await pair.hostPage.locator('#grid-reverb [data-rvb-type="off"]').click();
+    for (const page of room) await expectAppliedAudio(page, { reverb: 0 });
 
-    await clickPlayButton(pair.hostPage);
-    await waitForPlaybackProjection(pair.hostPage, 'PLAYING_AUDIO');
-
-    await pair.hostPage.evaluate(() => {
-      const set = (window as any).__MUSIXQUARE_SET_STATE__;
-      if (set) {
-        set('audio.reverbMix', 0.7);
-        set('audio.reverbDecay', 3);
-      }
-    });
-    await waitForState(pair.hostPage, 'audio.reverbMix', 0.7);
-
-    await pair.hostPage.evaluate(() => {
-      const set = (window as any).__MUSIXQUARE_SET_STATE__;
-      if (set) set('audio.reverbMix', 0);
-    });
-    await waitForState(pair.hostPage, 'audio.reverbMix', 0);
-
-    const state = await readPlaybackProjection(pair.hostPage);
-    expect(['PLAYING_AUDIO', 'PAUSED']).toContain(state);
+    await waitForRoomPlayback(room, 'PLAYING_AUDIO');
   });
 
   test('switching audio channel mode during playback', async () => {
-    await connectHostAndGuest(pair.hostPage, pair.guestPage);
+    const room = await playInConnectedRoom();
+    await openAudioSliders(pair.hostPage);
 
-    await uploadFixture(pair.hostPage, 'test01');
-    await waitForPlaylistCount(pair.hostPage, 1);
-
-    await pair.hostPage.waitForFunction(
-      () => (window as any).__MUSIXQUARE_GET_STATE__?.('files.current') !== null,
-      undefined,
-      { timeout: 15_000 },
-    );
-
-    await clickPlayButton(pair.hostPage);
-    await waitForPlaybackProjection(pair.hostPage, 'PLAYING_AUDIO');
-
-    for (const mode of [1, -1, 2, 0]) {
-      await pair.hostPage.evaluate((m) => {
-        const set = (window as any).__MUSIXQUARE_SET_STATE__;
-        if (set) set('audio.channelMode', m);
-      }, mode);
-      await waitForState(pair.hostPage, 'audio.channelMode', mode);
+    for (const [mode, speakers] of [
+      [1, [[1], [1]]],
+      [-1, [[0], [0]]],
+      [
+        2,
+        [
+          [0, 1],
+          [0, 1],
+        ],
+      ],
+      [0, [[0], [1]]],
+    ] as const) {
+      await chooseChannel(pair.hostPage, mode);
+      await expectAppliedAudio(pair.hostPage, { speakers, lowPass: mode === 2 });
     }
+    // The speaker role belongs to one device.
+    await expectAppliedAudio(pair.guestPage, { speakers: [[0], [1]], lowPass: false });
 
-    const state = await readPlaybackProjection(pair.hostPage);
-    expect(['PLAYING_AUDIO', 'PAUSED']).toContain(state);
+    await waitForRoomPlayback(room, 'PLAYING_AUDIO');
   });
 });
 
@@ -513,8 +468,7 @@ test.describe('Repeat & Shuffle Edge Cases', () => {
       }
     }
 
-    const state = (await readPlaybackProjection(pair.hostPage)) as string;
-    expect(['IDLE', 'PAUSED', 'PLAYING_AUDIO']).toContain(state);
+    await waitForRoomPlayback([pair.hostPage, pair.guestPage], 'PAUSED');
   });
 
   test('shuffle with 2 tracks -- next always plays the other track', async () => {
@@ -543,33 +497,23 @@ test.describe('Repeat & Shuffle Edge Cases', () => {
       { timeout: 15_000 },
     );
 
-    const indices = new Set<number>();
+    const queueItemIds = (await readQueueSnapshot(pair.hostPage)).items.map(
+      (item) => item.queueItemId,
+    );
     for (let i = 0; i < 6; i++) {
-      const idx = await readCurrentQueueIndex(pair.hostPage);
-      indices.add(idx);
+      const current = await readCurrentQueueItemId(pair.hostPage);
+      const other = queueItemIds.find((id) => id !== current)!;
       await pair.hostPage.click('#btn-next');
-      await pair.hostPage
-        .waitForFunction(
-          (prevIdx) => {
-            const get = (window as any).__MUSIXQUARE_GET_STATE__;
-            if (!get) return false;
-            const items = get('playlist.items');
-            const currentQueueItemId = get('playlist.currentQueueItemId');
-            const current = Array.isArray(items)
-              ? items.findIndex(
-                  (item: { queueItemId?: string }) => item.queueItemId === currentQueueItemId,
-                )
-              : -1;
-            // Either the occurrence changed, or its resident file is ready again.
-            return current !== prevIdx || get('files.current') !== null;
-          },
-          idx,
-          { timeout: 10_000 },
-        )
-        .catch(() => {});
+      await waitForCurrentQueueItemId(pair.hostPage, other);
+      await expect
+        .poll(async () => {
+          const resident = (await readState(pair.hostPage, 'files.current')) as {
+            queueItemId?: string;
+          } | null;
+          return resident?.queueItemId;
+        })
+        .toBe(other);
     }
-
-    expect(indices.size).toBe(2);
   });
 
   test('changing repeat mode mid-playlist does not skip tracks', async () => {
@@ -656,8 +600,7 @@ test.describe('Operator Privilege Scenarios', () => {
     const isOp = await readState(pair.guestPage, 'network.isOperator');
     expect(isOp).toBe(false);
 
-    const guestState = await readPlaybackProjection(pair.guestPage);
-    expect(VALID_PLAYBACK_PROJECTIONS).toContain(guestState);
+    await waitForRoomPlayback([pair.hostPage, pair.guestPage], 'PLAYING_AUDIO');
   });
 });
 
@@ -675,9 +618,6 @@ test.describe('Guest Disconnect During Transfer', () => {
 
       await waitForPlaylistCount(pair.hostPage, 1, 15_000);
 
-      const state = await readPlaybackProjection(pair.hostPage);
-      expect(['IDLE', 'PAUSED', 'PLAYING_AUDIO']).toContain(state);
-
       await pair.hostPage.waitForFunction(
         () => (window as any).__MUSIXQUARE_GET_STATE__?.('files.current') !== null,
         undefined,
@@ -686,8 +626,7 @@ test.describe('Guest Disconnect During Transfer', () => {
       await clickPlayButton(pair.hostPage);
       await waitForPlayState(pair.hostPage, true);
 
-      const playState = await readPlaybackProjection(pair.hostPage);
-      expect(['PLAYING_AUDIO', 'PAUSED']).toContain(playState);
+      await waitForPlaybackProjection(pair.hostPage, 'PLAYING_AUDIO');
     } finally {
       await pair.hostContext.close().catch(() => {});
       await pair.guestContext.close().catch(() => {});
@@ -708,7 +647,7 @@ test.describe('Guest Disconnect During Transfer', () => {
       await waitForPlaylistCount(pair.hostPage, 2);
 
       await pair.guestContext.close();
-      await waitForDeviceCount(pair.hostPage, 1).catch(() => {});
+      await waitForDeviceCount(pair.hostPage, 1, LOST_GUEST_TIMEOUT_MS);
 
       newGuestContext = await browser.newContext({
         permissions: ['clipboard-read', 'clipboard-write'],
@@ -781,9 +720,7 @@ test.describe('Dialog & UI Overlap Edge Cases', () => {
     await expect(pair.hostPage.locator('.playlist-selection-bar')).toBeHidden();
     await expect(removeBtn).toHaveAttribute('aria-pressed', 'false');
 
-    const count = await pair.hostPage.evaluate(
-      () => document.getElementById('playlist-ui')?.children.length ?? 0,
-    );
+    const count = await playlistTrackRows(pair.hostPage).count();
     expect(count).toBe(1);
   });
 });
@@ -847,11 +784,9 @@ test.describe('State Consistency After Complex Flows', () => {
     await uploadFixture(pair.hostPage, 'test01');
     await waitForPlaylistCount(pair.hostPage, 3);
 
-    const state = (await readPlaybackProjection(pair.hostPage)) as string;
-    expect(['IDLE', 'PAUSED', 'PLAYING_AUDIO']).toContain(state);
-
-    const idx = await readCurrentQueueIndex(pair.hostPage);
-    expect(idx).toBeGreaterThanOrEqual(0);
+    // Neither the removal of another track nor the upload stops the first one.
+    await waitForRoomPlayback([pair.hostPage, pair.guestPage], 'PLAYING_AUDIO');
+    expect(await readCurrentQueueIndex(pair.hostPage)).toBe(0);
 
     const role = await readState(pair.hostPage, 'network.appRole');
     expect(role).toBe('host');
@@ -888,8 +823,7 @@ test.describe('State Consistency After Complex Flows', () => {
     });
     expect(guestPlaylist).toBe(2);
 
-    const guestState = (await readPlaybackProjection(pair.guestPage)) as string;
-    expect(['IDLE', 'PAUSED', 'PLAYING_AUDIO']).toContain(guestState);
+    await waitForRoomPlayback([pair.hostPage, pair.guestPage], 'PAUSED');
   });
 
   test('multi-guest: all guests consistent after host performs many operations', async ({
@@ -941,10 +875,7 @@ test.describe('State Consistency After Complex Flows', () => {
       await waitForPlaylistCount(g1Page, 2, 30_000);
       await waitForPlaylistCount(g2Page, 2, 30_000);
 
-      for (const page of [hostPage, g1Page, g2Page]) {
-        const state = await readPlaybackProjection(page);
-        expect(['IDLE', 'PAUSED', 'PLAYING_AUDIO']).toContain(state);
-      }
+      await waitForRoomPlayback([hostPage, g1Page, g2Page], 'PAUSED');
 
       const g1Count = await g1Page.evaluate(() => {
         const get = (window as any).__MUSIXQUARE_GET_STATE__;

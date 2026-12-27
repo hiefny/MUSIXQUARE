@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyAccountSession, setAccountAnonymous } from '../../account/state.ts';
+import { setForcedAppUpdateHandler } from '../../core/app-build.ts';
 import { bus } from '../../core/events.ts';
 import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { getState, resetState } from '../../core/state.ts';
@@ -317,6 +318,56 @@ describe('PRO runtime session-end reasons', { concurrent: false }, () => {
     expect(mockedShowDialog).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['a suspended room', 'owner', new ProRoomApiError('ROOM_SUSPENDED', 423)],
+    ['a deleted room', 'member', new ProRoomApiError('ROOM_CLOSED', 410)],
+  ] as const)(
+    'stops the media and says that %s is closed, then goes home',
+    async (_label, role, error) => {
+      await join(role);
+      const order: string[] = [];
+      const offMedia = bus.on('player:stop-all-media', () => {
+        order.push('media');
+      });
+      mockedShowDialog.mockImplementationOnce(async () => {
+        order.push('dialog');
+        return { action: 'ok' };
+      });
+      try {
+        await endSession(error);
+      } finally {
+        offMedia();
+      }
+      expect(order).toEqual(['media', 'dialog']);
+      expect(renderedText(lastDialog().title)).toBe(t('pro.suspended_title'));
+      expect(renderedText(lastDialog().message)).toBe(t('pro.suspended_message'));
+      expect(window.location.pathname).toBe('/');
+      expect(sessionReset.scheduleSessionReset).toHaveBeenCalledOnce();
+      expect(sessionReset.scheduleDocumentReload).not.toHaveBeenCalled();
+      // Nobody was removed: the room opens as ever once it is available again.
+      expect(sessionStorage.getItem(ACK_KEY)).toBeNull();
+    },
+  );
+
+  it('says that the room is closed when an expired presence finds it so', async () => {
+    await join('member');
+    vi.mocked(ProRoomApiClient.prototype.enterPresence).mockRejectedValue(
+      new ProRoomApiError('ROOM_CLOSED', 410),
+    );
+    await endSession(new ProRoomApiError('PRESENCE_EXPIRED', 409));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(ProRoomApiClient.prototype.enterPresence).toHaveBeenCalledOnce();
+    expect(renderedText(lastDialog().title)).toBe(t('pro.suspended_title'));
+    expect(sessionReset.scheduleSessionReset).toHaveBeenCalledOnce();
+  });
+
+  it('stays in the room when the server only says that it knows no such code', async () => {
+    await join('member');
+    await endSession(new ProRoomApiError('ROOM_NOT_FOUND', 404));
+    expect(getState('room.context').kind).toBe('pro');
+    expect(mockedShowDialog).not.toHaveBeenCalled();
+  });
+
   it('explains a device disconnect to an owner device too', async () => {
     await join('owner');
     await endSession(sessionEnded('DEVICE_REMOVED'));
@@ -326,12 +377,14 @@ describe('PRO runtime session-end reasons', { concurrent: false }, () => {
   });
 
   it.each([
-    ['PIN_ENABLED', 'pro.pin_enabled_removed_title', 'pro.pin_enabled_removed_message'],
-    ['PIN_CHANGED', 'pro.pin_changed_removed_title', 'pro.pin_changed_removed_message'],
+    ['PIN_ENABLED', 'member', 'pro.pin_enabled_removed_title', 'pro.pin_enabled_removed_message'],
+    ['PIN_CHANGED', 'member', 'pro.pin_changed_removed_title', 'pro.pin_changed_removed_message'],
+    ['PIN_ENABLED', 'owner', 'pro.pin_enabled_removed_title', 'pro.pin_owner_removed_message'],
+    ['PIN_CHANGED', 'owner', 'pro.pin_changed_removed_title', 'pro.pin_owner_removed_message'],
   ] as const)(
-    'explains a %s removal to a member before the ordinary refresh',
-    async (reason, titleKey, messageKey) => {
-      await join('member');
+    'explains a %s removal to a device of a %s before the ordinary refresh',
+    async (reason, role, titleKey, messageKey) => {
+      await join(role);
       const answer = deferred<DialogResult>();
       mockedShowDialog.mockReturnValueOnce(answer.promise);
       await endSession(sessionEnded(reason));
@@ -351,7 +404,7 @@ describe('PRO runtime session-end reasons', { concurrent: false }, () => {
   );
 
   it.each([
-    ['an owner after a PIN change', 'owner', 'PIN_CHANGED'],
+    ['an owner without a reason', 'owner', null],
     ['any viewer without a reason', 'member', null],
   ] as const)('keeps the plain refresh for %s', async (_label, role, reason) => {
     await join(role);
@@ -391,6 +444,41 @@ describe('PRO runtime session-end reasons', { concurrent: false }, () => {
     expect(renderedText(lastDialog().title)).toBe(t('pro.removed_title'));
     expect(sessionReset.scheduleSessionReset).toHaveBeenCalledOnce();
     expect(sessionReset.scheduleDocumentReload).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['opens the update window, after the media stopped', true],
+    ['refreshes the page when the update window declines', false],
+  ])('%s, for an expired presence that needs a newer App', async (_label, taken) => {
+    await join('member');
+    const order: string[] = [];
+    const request = vi.fn(() => {
+      order.push(`update in ${getState('room.context').kind}`);
+      return taken;
+    });
+    setForcedAppUpdateHandler({ request, isPending: () => false });
+    const offMedia = bus.on('player:stop-all-media', () => {
+      order.push('media');
+    });
+    vi.mocked(ProRoomApiClient.prototype.enterPresence).mockRejectedValue(
+      new ProRoomApiError('APP_UPDATE_REQUIRED', 426, null, null, 900),
+    );
+    try {
+      await endSession(new ProRoomApiError('PRESENCE_EXPIRED', 409));
+      await vi.advanceTimersByTimeAsync(60_000);
+    } finally {
+      offMedia();
+      setForcedAppUpdateHandler({ request: () => false, isPending: () => false });
+    }
+    expect(ProRoomApiClient.prototype.enterPresence).toHaveBeenCalledOnce();
+    expect(order).toEqual(['media', 'update in standard']);
+    expect(request).toHaveBeenCalledExactlyOnceWith({
+      minAppBuild: 900,
+      admitted: true,
+      returnCode: ROOM_CODE,
+    });
+    expect(sessionReset.scheduleDocumentReload).toHaveBeenCalledTimes(taken ? 0 : 1);
+    expect(sessionReset.scheduleSessionReset).not.toHaveBeenCalled();
   });
 
   it('surfaces a refused keep choice as the server error and never falls back', async () => {

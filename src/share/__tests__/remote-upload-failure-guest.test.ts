@@ -3,10 +3,11 @@
 // playback handlers: the wait must end instead of running into its timeout, and
 // start again only when the host really uploads the file once more.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
+import { CHUNK_SIZE, MSG, PLAYBACK_STATE, TRANSFER_STATE } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
+import { t } from '../../i18n/index.ts';
 import { handleData, resetInboundRateLimit } from '../../network/protocol.ts';
 import { initPlayback } from '../../player/playback.ts';
 import { initPreload } from '../../storage/preload.ts';
@@ -90,6 +91,30 @@ async function renewalFromUploadingHost(): Promise<AnyProtocolMsg> {
   return guestConn.send.mock.lastCall![0];
 }
 
+/** Everything a host sends from its failed upload to the start of the next one. */
+async function messagesOfRetryingHost(): Promise<AnyProtocolMsg[]> {
+  resetState();
+  const file = new File([new Uint8Array(100)], 'next.wav', { type: 'audio/wav' });
+  const guestConn = { open: true, peer: 'guest-1', send: vi.fn() };
+  const guest = { id: 'guest-1', conn: guestConn, status: 'connected', connectionType: 'remote' };
+  setState('network.connectedPeers', [guest as unknown as ConnectedPeer]);
+  setState('playlist.items', [{ ...item(NEXT, file.name), file }]);
+  setState('playlist.currentQueueItemId', NEXT);
+  mocks.uploadRemoteFile.mockRejectedValue(new Error('REMOTE_SHARE_UPLOAD_NETWORK'));
+  const failed = shareRemoteFileIfNeeded(file, SESSION, undefined, { queueItemId: NEXT });
+  await vi.advanceTimersByTimeAsync(22_000);
+  await failed;
+  let endUpload!: (reason: Error) => void;
+  mocks.uploadRemoteFile.mockReturnValue(new Promise((_, reject) => (endUpload = reject)));
+  const again = shareRemoteFileIfNeeded(file, SESSION, undefined, { queueItemId: NEXT });
+  const sent = guestConn.send.mock.calls
+    .map(([message]) => message as AnyProtocolMsg)
+    .filter(({ type }) => type === MSG.FILE_PREPARE || type === MSG.REMOTE_FILE_UNAVAILABLE);
+  endUpload(new Error('REMOTE_SHARE_ABORTED'));
+  await again;
+  return sent;
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   Object.defineProperty(window, '__MUSIXQUARE_REMOTE_SHARE_ENDPOINT__', {
@@ -157,6 +182,25 @@ it('waits again when the host says that its upload of the failed transfer moves 
   expect(lifecycle()).toBe(PLAYBACK_STATE.FAILED);
 });
 
+it('waits again as soon as the host uploads a failed track once more', async () => {
+  const fromHost = await messagesOfRetryingHost();
+  joinAsGuest();
+  await handleData(PREPARE, conn);
+  const [refusal, announcement, ...rest] = fromHost;
+  expect(rest).toEqual([]);
+  await handleData(refusal!, conn);
+  expect(lifecycle()).toBe(PLAYBACK_STATE.FAILED);
+  expect(getState('share.remote').download.status).toBe('error');
+
+  await handleData(announcement!, conn);
+  expect(lifecycle()).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
+  expect(getState('playlist.currentQueueItemId')).toBe(NEXT);
+
+  // The new upload can fail as well.
+  await handleData(refusal!, conn);
+  expect(lifecycle()).toBe(PLAYBACK_STATE.FAILED);
+});
+
 it('waits for a new transfer of the same track after a failed one', async () => {
   await handleData(PREPARE, conn);
   await handleData(UNAVAILABLE, conn);
@@ -166,4 +210,34 @@ it('waits for a new transfer of the same track after a failed one', async () => 
   // The late failure of the first transfer does not end the second wait.
   await handleData(UNAVAILABLE, conn);
   expect(lifecycle()).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
+});
+
+it.each([
+  ['while it still waits', false],
+  ['after it heard of the failure', true],
+])('takes the file from the host itself %s', async (_label, heardOfFailure) => {
+  await handleData(PREPARE, conn);
+  await handleData({ ...PLAY, time: 3 } as AnyProtocolMsg, conn);
+  if (heardOfFailure) await handleData(UNAVAILABLE, conn);
+  expect(getState('playback.pendingPlayTime')).toBe(3);
+
+  // The guest is in the line first, then its turn comes.
+  await handleData({ ...PREPARE, uploading: true } as AnyProtocolMsg, conn);
+  expect(lifecycle()).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
+  // Two chunks, so that the first one does not start the decoder.
+  const file = { ...PREPARE, size: CHUNK_SIZE + 100 } as AnyProtocolMsg & { delivery?: string };
+  const { delivery: _delivery, ...direct } = file;
+  await handleData(direct as AnyProtocolMsg, conn);
+  await handleData({ ...direct, type: MSG.FILE_START, total: 2 } as AnyProtocolMsg, conn);
+  expect(lifecycle()).toBe(PLAYBACK_STATE.DOWNLOADING);
+  expect(getState('transfer.state')).toBe(TRANSFER_STATE.RECEIVING);
+  expect(getState('playback.pendingPlayTime')).toBe(3);
+
+  const chunk = { ...direct, type: MSG.FILE_CHUNK, total: 2, chunkIndex: 0 };
+  await handleData({ ...chunk, chunk: new Uint8Array(CHUNK_SIZE) } as AnyProtocolMsg, conn);
+  expect(getState('transfer.receivedCount')).toBe(1);
+
+  // The wait for the upload is over and does not end in its timeout notice.
+  await vi.advanceTimersByTimeAsync(6 * 60_000);
+  expect(getState('share.remote').download.error).not.toBe(t('share.remote.timeout'));
 });

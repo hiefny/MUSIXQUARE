@@ -67,7 +67,6 @@ vi.mock('../../share/remote-share.ts', () => ({ cancelRemoteShareWait: vi.fn() }
 vi.mock('../../player/ownership.ts', () => ({
   getPlaybackSelectionTrackMeta: vi.fn((meta) => meta),
   isPlaybackModeYouTube: vi.fn(() => true),
-  isSystemAudioOwner: vi.fn(() => false),
   setPlaybackTrackMeta: vi.fn(),
   updatePlaybackTrackDetails: vi.fn(),
 }));
@@ -94,12 +93,9 @@ import {
   handleRequestYouTubeSubSeek,
   handleRequestYouTubeToggle,
 } from '../handlers.ts';
+import { safeSend } from '../../network/peer.ts';
 import { adoptResidentYouTubeOccurrence, loadYouTubeVideo } from '../iframe.ts';
-import {
-  isPlaybackModeYouTube,
-  isSystemAudioOwner,
-  updatePlaybackTrackDetails,
-} from '../../player/ownership.ts';
+import { isPlaybackModeYouTube, updatePlaybackTrackDetails } from '../../player/ownership.ts';
 
 const operatorConnection = { peer: 'operator-peer', open: true } as never;
 const request = { queueItemId: QUEUE_ITEM_ID };
@@ -153,14 +149,37 @@ describe('YouTube operator requests while the room already plays', () => {
     expect(sendRoomPlaybackTo).not.toHaveBeenCalled();
   });
 
-  it('keeps the host system audio share when an operator device asks for the video', () => {
-    vi.mocked(isPlaybackModeYouTube).mockReturnValueOnce(false);
-    vi.mocked(isSystemAudioOwner).mockReturnValueOnce(true);
+  it.each([
+    [
+      'the video',
+      () => handleRequestYouTubePlay({ ...request, needsVideo: true }, operatorConnection),
+    ],
+    [
+      'a sub-video',
+      () => handleRequestYouTubeSubSeek({ ...request, subIdx: 1 }, operatorConnection),
+    ],
+    ['a pause', () => handleRequestYouTubePause(request, operatorConnection)],
+  ])('keeps the host share and says why when an operator asks for %s', (_label, ask) => {
+    setState('playback.mode', 'system-audio');
+    setState('youtube.subItemsMap', { PL: { ids: [VIDEO_ID, 'next-video-id'], titles: [] } });
+    queueItemFacade.playlistId = 'PL';
+    vi.mocked(isPlaybackModeYouTube).mockReturnValue(false);
     const play = vi.fn();
     bus.on('playlist:play-track', play);
-    handleRequestYouTubePlay({ ...request, needsVideo: true }, operatorConnection);
+    try {
+      ask();
+    } finally {
+      vi.mocked(isPlaybackModeYouTube).mockReturnValue(true);
+      queueItemFacade.playlistId = null;
+    }
     expect(play).not.toHaveBeenCalled();
     expect(sendRoomPlaybackTo).not.toHaveBeenCalled();
+    expect(applyToPendingYouTubeStart).not.toHaveBeenCalled();
+    expect(scheduleYtAutoSync).not.toHaveBeenCalled();
+    expect(safeSend).toHaveBeenCalledExactlyOnceWith(operatorConnection, {
+      type: 'operator-toast',
+      i18nKey: 'system_audio.sharing',
+    });
   });
 });
 

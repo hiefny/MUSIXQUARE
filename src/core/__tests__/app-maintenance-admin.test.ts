@@ -4,6 +4,7 @@ import appWorker from '../../../cloudflare/app-worker.ts';
 import {
   ABUSE_RATE_CONSUME_PATH,
   ABUSE_RATE_IDEMPOTENT_CONSUME_PATH,
+  ADMIN_ANNOUNCEMENT_STATE_PATH,
   ADMIN_ANNOUNCEMENT_STATUS_PATH,
   SERVICE_CONTROL_HISTORY_PATH,
   SERVICE_CONTROL_STATE_PATH,
@@ -22,6 +23,7 @@ import {
   STATUS_REPORT_PATH,
 } from '../../../cloudflare/status-contract.ts';
 import { STATUS_NOTE_MESSAGE_MAX_LENGTH } from '../../../cloudflare/status-note-text.ts';
+import { LANGUAGE_OPTIONS } from '../../i18n/locales.ts';
 import { createAtomicRateControlBinding } from './service-control-rate-limit-fixture.ts';
 
 interface ControlState {
@@ -302,6 +304,78 @@ describe('app maintenance administration', () => {
     expect(context.waitUntil).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    [
+      '/api/admin/service-status',
+      SERVICE_CONTROL_STATE_PATH,
+      { enabled: false, expectedRevision: 1, requestId: '123e4567-e89b-42d3-a456-426614174101' },
+    ],
+    [
+      '/api/admin/announcement',
+      ADMIN_ANNOUNCEMENT_STATE_PATH,
+      {
+        enabled: true,
+        message: 'Shared public notice',
+        expiresAt: null,
+        expectedRevision: 0,
+        requestId: '123e4567-e89b-42d3-a456-426614174102',
+      },
+    ],
+  ])('finishes a change of %s after the admin page closed', async (path, statePath, body) => {
+    const control = createServiceControl(path === '/api/admin/service-status');
+    const env = {
+      MXQR_ADMIN_PASSWORD: 'admin-password-strong',
+      MXQR_ADMIN_SESSION_SECRET: 'test-admin-session-secret-at-least-32',
+      MUSIXQUARE_SERVICE_CONTROL: control.binding,
+    };
+    const cookie = await login(env);
+    const originalFetch = control.fetch.getMockImplementation()!;
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const change = vi.fn();
+    control.fetch.mockImplementation(async (request: Request) => {
+      const { pathname } = new URL(request.url);
+      if (pathname === ADMIN_ANNOUNCEMENT_STATUS_PATH) {
+        return Response.json({
+          announcementState: {
+            revision: 0,
+            announcement: { id: '', message: '', enabled: false, expiresAt: null, updatedAt: '' },
+            history: [],
+          },
+        });
+      }
+      if (pathname !== statePath) return originalFetch(request);
+      change();
+      await released;
+      return originalFetch(request);
+    });
+    const waits: Promise<unknown>[] = [];
+    const context = { waitUntil: vi.fn((promise: Promise<unknown>) => waits.push(promise)) };
+    const response = appWorker.fetch(
+      new Request(`https://musixquare.com${path}`, {
+        method: 'POST',
+        headers: adminMutationHeaders({ Cookie: cookie }),
+        body: JSON.stringify(body),
+      }),
+      env,
+      context,
+    );
+    await vi.waitFor(() => expect(change).toHaveBeenCalledOnce());
+    // The newest background task is the change itself: it ends only with it.
+    const settled = vi.fn();
+    Promise.all(waits)
+      .then(settled)
+      .catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(waits.length).toBeGreaterThan(0);
+    expect(settled).not.toHaveBeenCalled();
+    release();
+    await vi.waitFor(() => expect(settled).toHaveBeenCalledOnce());
+    await response;
+  });
+
   it('requires an admin session for read-only history, keeps it available during maintenance, and returns no-store records', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-09-08T12:00:00Z'));
@@ -441,6 +515,45 @@ describe('app maintenance administration', () => {
     expect(assetFetch).toHaveBeenCalledOnce();
   });
 
+  it('writes the maintenance page in the language of the address before the browser language', async () => {
+    const control = createServiceControl(true);
+    const env = {
+      MXQR_ADMIN_PASSWORD: 'admin-password-strong',
+      MXQR_ADMIN_SESSION_SECRET: 'test-admin-session-secret-at-least-32',
+      MUSIXQUARE_SERVICE_CONTROL: control.binding,
+    };
+    const cookie = await login(env);
+    await appWorker.fetch(
+      new Request('https://musixquare.com/api/admin/service-status', {
+        headers: { Cookie: cookie },
+      }),
+      env,
+    );
+    const pageLanguage = async (path: string) => {
+      const response = await appWorker.fetch(
+        new Request(`https://musixquare.com${path}`, {
+          headers: { Accept: 'text/html', 'Accept-Language': 'de-DE, en;q=0.8' },
+        }),
+        env,
+      );
+      expect(response.status).toBe(503);
+      expect(response.headers.get('Vary')).toContain('Accept-Language');
+      const language = response.headers.get('Content-Language');
+      expect(await response.text()).toContain(`<html lang="${language}" `);
+      return language;
+    };
+
+    for (const { code } of LANGUAGE_OPTIONS) {
+      await expect(pageLanguage(`/${code}/`)).resolves.toBe(code);
+      await expect(pageLanguage(`/${code}/about`)).resolves.toBe(code);
+    }
+    await expect(pageLanguage('/JA')).resolves.toBe('ja');
+    await expect(pageLanguage('/iw/')).resolves.toBe('he');
+    for (const path of ['/', '/about', '/012345', '/123456', '/xx/', '/privacy']) {
+      await expect(pageLanguage(path)).resolves.toBe('de');
+    }
+  });
+
   it.each(['start', 'callback?state=synthetic'])(
     'shows the maintenance page to a person whose sign-in opens google/%s',
     async (step) => {
@@ -573,6 +686,26 @@ describe('app maintenance administration', () => {
       settlesAt: '2026-08-02T12:00:02.000Z',
     });
 
+    const conflict = await appWorker.fetch(
+      new Request('https://musixquare.com/api/admin/service-status', {
+        method: 'POST',
+        headers: adminMutationHeaders({ Cookie: cookie }),
+        body: JSON.stringify({
+          enabled: true,
+          expectedRevision: 0,
+          requestId: '123e4567-e89b-42d3-a456-426614174002',
+        }),
+      }),
+      env,
+    );
+    expect(conflict.status).toBe(409);
+    // The dashboard measures the settling time from the server time of the answer.
+    await expect(conflict.json()).resolves.toMatchObject({
+      error: 'SERVICE_STATUS_CONFLICT',
+      generatedAt: '2026-08-02T12:00:00.000Z',
+      serviceStatus: { enabled: true, revision: 1, settlesAt: '2026-08-02T12:00:02.000Z' },
+    });
+
     const page = await appWorker.fetch(
       new Request('https://musixquare.com/000002', {
         headers: { Accept: 'text/html', 'Accept-Language': 'ko-KR, en;q=0.8' },
@@ -614,6 +747,10 @@ describe('app maintenance administration', () => {
     expect(adminBody).toContain('data-admin-view="maintenance"');
     expect(adminBody).toContain('data-service-history-list');
     expect(adminBody).not.toContain('data-service-status-dialog');
+    // The way out comes first, as in every other confirmation of this page.
+    expect(adminBody).toMatch(
+      /data-service-status-cancel>Cancel<\/button>\s*<button type="button" data-service-status-confirm\b/u,
+    );
     expect(adminBody).toContain('data-service-status-preview');
     expect(adminBody).not.toContain('Global service status');
     expect(adminBody).toContain('data-admin-tab="operations">Analytics');
@@ -631,6 +768,8 @@ describe('app maintenance administration', () => {
     expect(maintenanceView.indexOf('data-status-note-panel')).toBeLessThan(
       maintenanceView.indexOf('service-history-panel'),
     );
+    // The note above it has a history of its own, so this title says whose it is.
+    expect(maintenanceView).toContain('id="maintenance-history-title">Maintenance history</h2>');
     for (const hook of [
       'data-status-note-form',
       'data-status-note-message',
@@ -646,6 +785,22 @@ describe('app maintenance administration', () => {
       expect(maintenanceView, hook).toContain(hook);
     }
     expect(maintenanceView).toContain(`maxlength="${STATUS_NOTE_MESSAGE_MAX_LENGTH}"`);
+    // A numeric keypad has no "-" or ":" on iPhone, which this format needs.
+    const expiryInputs = adminBody.match(
+      /<input\b[^>]*\bdata-(?:announcement|status-note)-expires\b[^>]*>/gu,
+    );
+    expect(expiryInputs).toHaveLength(2);
+    for (const input of expiryInputs ?? []) {
+      expect(input).toContain('placeholder="YYYY-MM-DD HH:MM"');
+      expect(input).not.toContain('inputmode');
+    }
+    expect(adminBody.match(/<span>Expires \(optional\)<\/span>\s*<input\b/gu)).toHaveLength(2);
+    expect(
+      adminBody.match(
+        /day trend<\/h2>\s*<span>Days start at 00:00 UTC \(09:00 in Korea\)<\/span>/gu,
+      ),
+    ).toHaveLength(2);
+    expect(adminBody).toContain('data-lifetime-since>Measured from the first analytics event.</p>');
     expect(maintenanceView).toContain('Write it in English.');
     expect(maintenanceView).toContain(
       'The status page keeps recording maintenance while maintenance mode is on.',

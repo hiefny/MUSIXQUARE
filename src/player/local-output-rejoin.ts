@@ -6,6 +6,7 @@
  * alignment primitive. None of these branches publishes a room command.
  */
 
+import { markClock, msSinceMark, type ClockMark } from '../core/clock-mark.ts';
 import { MSG } from '../core/constants.ts';
 import { bus, createBusScope, type BusScope } from '../core/events.ts';
 import { log } from '../core/log.ts';
@@ -15,7 +16,7 @@ import { getRoomContext, isActiveStandardRoomCoordinator } from '../rooms/author
 import { LOCAL_OUTPUT_REALIGN_RETRY_MS, MANUAL_RENDEZVOUS_RETRY_MS } from '../youtube/constants.ts';
 import { guestRendezvousSync } from '../youtube/sync.ts';
 import { isLocalYouTubePaused, setLocalYouTubePaused } from '../youtube/_state.ts';
-import { isLocalFilePaused, setLocalFilePaused } from './_state.ts';
+import { getPlayerNode, isLocalFilePaused, setLocalFilePaused } from './_state.ts';
 import {
   captureLocalFileOutputIdentity,
   isLocalFileOutputIdentityCurrent,
@@ -31,7 +32,8 @@ interface RejoinRequestPayload {
     | 'media-session-play'
     | 'audio-context-recovered'
     | 'audio-recovery-gesture'
-    | 'background-resume';
+    | 'background-resume'
+    | 'output-behind-room';
   mode: 'file' | 'youtube';
   isCurrent?: () => boolean;
 }
@@ -48,6 +50,8 @@ interface RejoinIdentity {
 interface RejoinRequest extends RejoinRequestPayload {
   identity: RejoinIdentity;
   retryAttempt: number;
+  /** This PLAY waits with the local pause still set. */
+  heldPause: boolean;
 }
 
 interface RejoinResult {
@@ -55,6 +59,8 @@ interface RejoinResult {
   retryAfterMs?: number;
   /** Retry on the host's next heartbeat or state message instead of a timer. */
   retryOnHostSnapshot?: boolean;
+  /** The local pause is back until that retry. */
+  heldPause?: boolean;
 }
 
 let scope: BusScope | null = null;
@@ -62,7 +68,7 @@ let rejoinInFlight: Promise<boolean> | null = null;
 let pendingRejoinRequest: RejoinRequest | null = null;
 let scheduledRetryRequest: RejoinRequest | null = null;
 let stopAwaitingHostSnapshot: (() => void) | null = null;
-let lastSuccessfulRejoinAt = 0;
+let lastSuccessfulRejoinAt: ClockMark | null = null;
 let lastSuccessfulRejoinIdentity: (RejoinIdentity & { mode: 'file' | 'youtube' }) | null = null;
 let rejoinGeneration = 0;
 
@@ -88,6 +94,7 @@ function captureRequest(payload: RejoinRequestPayload): RejoinRequest {
   return {
     ...payload,
     retryAttempt: 0,
+    heldPause: false,
     identity: {
       generation: rejoinGeneration,
       roomKind: room.kind,
@@ -140,6 +147,7 @@ function hasLocalRejoinIntent(request: RejoinRequest): boolean {
       return true;
     case 'audio-recovery-gesture':
     case 'background-resume':
+    case 'output-behind-room':
     case 'audio-context-recovered':
       return (
         getState('playback.activity') === 'playing' &&
@@ -188,6 +196,17 @@ async function performLocalOutputRejoin(request: RejoinRequest): Promise<RejoinR
       });
       if (!requestStillOwnsReleasedOutput(request)) return { rejoined: false };
       if (!reconciled && wasLocallyPaused) setLocalPause(mode, true);
+      const restarted = getPlayerNode();
+      if (
+        reconciled &&
+        mode === 'file' &&
+        request.reason === 'audio-context-recovered' &&
+        restarted
+      ) {
+        // The reconciliation loaded the file again, so no earlier source is
+        // left for the picker check in app.ts to compare.
+        bus.emit('player:recovered-output-replaced', null, restarted);
+      }
       return {
         rejoined: reconciled,
         ...(!reconciled && request.retryAttempt < LOCAL_OUTPUT_REALIGN_RETRY_MS.length
@@ -219,7 +238,11 @@ async function performLocalOutputRejoin(request: RejoinRequest): Promise<RejoinR
 
   setLocalPause(mode, false);
   if (mode === 'file') {
-    bus.emit('sync:force-resync');
+    if (request.reason === 'audio-context-recovered') {
+      bus.emit('sync:force-resync', { afterAudioRecovery: true });
+    } else {
+      bus.emit('sync:force-resync');
+    }
     return { rejoined: true };
   }
 
@@ -248,8 +271,13 @@ async function performLocalOutputRejoin(request: RejoinRequest): Promise<RejoinR
       ? { rejoined: false, retryOnHostSnapshot: true }
       : { rejoined: false, retryAfterMs: result.retryAfterMs ?? MANUAL_RENDEZVOUS_RETRY_MS };
   }
-  if (wasLocallyPaused) setLocalPause(mode, true);
-  return { rejoined: false };
+  if (!wasLocallyPaused) return { rejoined: false };
+  setLocalPause(mode, true);
+  // A new start leaves this device without the host's position until the next
+  // heartbeat. The PLAY waits for it, and a newer PAUSE still ends the wait.
+  return result.status === 'no-data'
+    ? { rejoined: false, retryOnHostSnapshot: true, heldPause: true }
+    : { rejoined: false };
 }
 
 function preferRequest(current: RejoinRequest | null, incoming: RejoinRequest): RejoinRequest {
@@ -275,13 +303,17 @@ function cancelScheduledRetry(): void {
 function runScheduledRetry(): Promise<boolean> | undefined {
   const retry = scheduledRetryRequest;
   cancelScheduledRetry();
-  if (retry && requestStillCurrent(retry)) return requestLocalOutputRejoin(retry);
+  if (!retry || !requestStillCurrent(retry)) return;
+  // The room's own PLAY or a pressed Sync ended the pause meanwhile, and this
+  // device plays along without another alignment.
+  if (retry.heldPause && !isLocalYouTubePaused()) return;
+  return requestLocalOutputRejoin({ ...retry, heldPause: false });
 }
 
 /** Retry after `delayMs`, or with none on the host's next heartbeat/state message. */
-function scheduleRetry(request: RejoinRequest, delayMs?: number): void {
+function scheduleRetry(request: RejoinRequest, delayMs?: number, heldPause = false): void {
   if (!requestStillCurrent(request)) return;
-  const retryRequest = { ...request, retryAttempt: request.retryAttempt + 1 };
+  const retryRequest = { ...request, retryAttempt: request.retryAttempt + 1, heldPause };
   const retry = preferRequest(scheduledRetryRequest, retryRequest);
   cancelScheduledRetry();
   scheduledRetryRequest = retry;
@@ -323,7 +355,8 @@ function requestLocalOutputRejoin(request: RejoinRequest): Promise<boolean> {
   if (
     request.reason !== 'media-session-play' &&
     matchesLastSuccessfulRejoin(request) &&
-    Date.now() - lastSuccessfulRejoinAt < SUCCESS_COOLDOWN_MS
+    lastSuccessfulRejoinAt !== null &&
+    msSinceMark(lastSuccessfulRejoinAt) < SUCCESS_COOLDOWN_MS
   ) {
     return Promise.resolve(false);
   }
@@ -332,10 +365,10 @@ function requestLocalOutputRejoin(request: RejoinRequest): Promise<boolean> {
     .then((result) => {
       if (!requestStillCurrent(request)) return false;
       if (result.rejoined) {
-        lastSuccessfulRejoinAt = Date.now();
+        lastSuccessfulRejoinAt = markClock();
         lastSuccessfulRejoinIdentity = { ...request.identity, mode: request.mode };
       } else if (result.retryAfterMs !== undefined || result.retryOnHostSnapshot) {
-        scheduleRetry(request, result.retryAfterMs);
+        scheduleRetry(request, result.retryAfterMs, result.heldPause);
       }
       return result.rejoined;
     })
@@ -375,7 +408,7 @@ function resetLocalOutputRejoinState(): void {
   rejoinInFlight = null;
   pendingRejoinRequest = null;
   cancelScheduledRetry();
-  lastSuccessfulRejoinAt = 0;
+  lastSuccessfulRejoinAt = null;
   lastSuccessfulRejoinIdentity = null;
 }
 

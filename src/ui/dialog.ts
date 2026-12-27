@@ -26,6 +26,7 @@ import {
   wrapFocusWithin,
 } from './dom.ts';
 import { keepDigitsInField, toAsciiDigits } from './code-digits.ts';
+import { isFocusLost } from './focus-target.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { isKeyboardNavigation } from './hover-pointer.ts';
 import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
@@ -77,6 +78,13 @@ interface DialogOptions {
   linkText?: DialogText;
   /** Runs synchronously inside the link's click/Enter gesture. */
   onLinkActivation?: () => void;
+  /**
+   * Does the link's work, such as a sign-out, while the dialog stays open,
+   * locked and asking to wait as it is for `inputField.submit`. It resolves
+   * with true to close the dialog as `link`, or with false, once it has said
+   * why, to unlock the dialog for another try.
+   */
+  linkSubmit?: () => Promise<boolean>;
   /** Cancels a queued or active dialog without disturbing another dialog. */
   signal?: AbortSignal;
   /**
@@ -301,7 +309,7 @@ const STEP_SWAP_ACTION_GUARD_MS = 400;
 /** How far apart the two presses of a double tap can land. */
 const SECOND_PRESS_RADIUS_PX = 40;
 
-/** The click or tap on a dialog action that closed the last dialog. */
+/** The click or tap on a dialog action that closed the last dialog, or started its work. */
 let _closingPress: MouseEvent | null = null;
 
 /**
@@ -1019,17 +1027,27 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
     }
   };
 
-  const setSubmitting = (value: boolean) => {
+  /** Locks the whole dialog while `action`, the pressed button, is at work. */
+  const setSubmitting = (value: boolean, action: HTMLButtonElement = okBtn) => {
     submitting = value;
     okBtn.disabled = value;
     if (secondaryBtn) secondaryBtn.disabled = value;
+    if (linkBtn) linkBtn.disabled = value;
     if (value) {
-      okBtn.setAttribute('aria-busy', 'true');
+      action.setAttribute('aria-busy', 'true');
       _dialogInput?.setAttribute('aria-readonly', 'true');
     } else {
       okBtn.removeAttribute('aria-busy');
+      linkBtn?.removeAttribute('aria-busy');
       _dialogInput?.removeAttribute('aria-readonly');
     }
+  };
+
+  /** Writes the line under the field, where the dialog has one. */
+  const writeHint = (text: string) => {
+    if (!_dialogHint) return;
+    _dialogHint.textContent = text;
+    applyUserTextFontFallback(_dialogHint, text);
   };
 
   const submitInput = async (submit: (value: string) => Promise<DialogText | null>) => {
@@ -1037,10 +1055,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
     const typing = !!_dialogInput?.contains(document.activeElement);
     clearInputError();
     setSubmitting(true);
-    if (_dialogHint) {
-      _dialogHint.textContent = t('common.wait');
-      applyUserTextFontFallback(_dialogHint, _dialogHint.textContent);
-    }
+    writeHint(t('common.wait'));
     const refusal = await submit(_dialogPreserveWhitespace ? rawValue : rawValue.trim());
     // An abort can have closed this dialog, and another can be open by now.
     if (_dialogActive?.resolve !== resolve) return;
@@ -1053,6 +1068,26 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
     showInputError(dialogText(refusal));
     // The locked button lost the focus. A field that still has it keeps its caret.
     if (!typing) focusInputField();
+  };
+
+  const submitLink = async (button: HTMLButtonElement, submit: () => Promise<boolean>) => {
+    clearInputError();
+    setSubmitting(true, button);
+    writeHint(t('common.wait'));
+    const finished = await submit();
+    // The work itself can close the dialog through its signal, and another can
+    // be open by now.
+    if (_dialogActive?.resolve !== resolve) return;
+    if (finished) {
+      closeDialog('link');
+      return;
+    }
+    // The locked link lost the focus. Someone who went to the field meanwhile
+    // stays there: the next Enter is for the name.
+    const focusLost = isFocusLost();
+    setSubmitting(false);
+    writeHint(_dialogHintDefault);
+    if (focusLost) button.focus({ preventScroll: true });
   };
 
   const activatePrimary = () => {
@@ -1102,7 +1137,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
       if (submitting) e.preventDefault();
     });
   }
-  if (inputCfg?.submit) {
+  if (inputCfg?.submit || o.linkSubmit) {
     // The closing panel keeps the locked look until its exit settles.
     afterExit.push(() => setSubmitting(false));
   }
@@ -1122,10 +1157,19 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
     done('secondary');
   };
   const activateLink = () => {
+    if (submitting) return;
     try {
       o.onLinkActivation?.();
     } catch (error) {
       log.debug('[Dialog] Link activation hook failed:', error);
+    }
+    if (o.linkSubmit && linkBtn) {
+      submitLink(linkBtn, o.linkSubmit).catch((error) => {
+        // Never keep a person in a locked dialog.
+        log.warn('[Dialog] The link action failed:', error);
+        if (_dialogActive?.resolve === resolve) closeDialog('close');
+      });
+      return;
     }
     done('link');
   };
@@ -1157,8 +1201,9 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
   }
   const press = (activate: () => void) => (e: Event) => {
     activate();
-    const closed = _dialogActive?.resolve !== resolve;
-    if (closed && (e as MouseEvent).detail > 0) guardPageFromSecondPress(e as MouseEvent);
+    // Work the press started can close the dialog before the second press comes.
+    const closing = submitting || _dialogActive?.resolve !== resolve;
+    if (closing && (e as MouseEvent).detail > 0) guardPageFromSecondPress(e as MouseEvent);
   };
   on(okBtn, 'click', press(activatePrimary));
   if ((hasSecondary || choice) && secondaryBtn) {

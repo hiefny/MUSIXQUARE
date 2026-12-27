@@ -1768,6 +1768,23 @@ describe('inbound per-peer rate limit', () => {
     for (let i = 0; i < 100; i++) await handleData({ type: MSG.CHAT, text: 'flood' }, conn);
     expect(chat).toHaveBeenCalledTimes(60);
   });
+
+  it('keeps refilling after the clock of the host was set back', async () => {
+    vi.useFakeTimers();
+    const chat = vi.fn();
+    registerHandler(MSG.CHAT, chat);
+    const conn = makeConnection('guest-clock-step');
+    setState('network.appRole', 'host');
+    setState('network.activeHostConnByPeerId', new Map([[conn.peer, conn]]));
+
+    await handleData({ type: MSG.CHAT, text: 'first' }, conn);
+    vi.setSystemTime(Date.now() - 300_000);
+    for (let i = 0; i < 120; i++) {
+      vi.advanceTimersByTime(1_000);
+      await handleData({ type: MSG.CHAT, text: `message ${i}` }, conn);
+    }
+    expect(chat).toHaveBeenCalledTimes(121);
+  });
 });
 
 describe('handler exception containment', () => {

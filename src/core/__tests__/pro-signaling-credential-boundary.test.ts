@@ -52,6 +52,12 @@ describe('PRO signaling credential boundary guard', () => {
     "const KEY = 'tick' + 'et'; url.searchParams.get(KEY);",
     "const { searchParams: params } = url; params.has('ticket');",
     'url.searchParams.get(runtimeSelectedKey);',
+    "import { KEY } from './keys.ts'; const params = url.searchParams; params.get(KEY);",
+    "import { KEY } from './keys.ts'; const { searchParams } = url; searchParams.get(KEY);",
+    "import { KEY } from './keys.ts'; const { searchParams: params } = url; params.has(KEY);",
+    "import { KEY } from './keys.ts'; const { ['searchParams']: params } = url; params.get(KEY);",
+    "import { KEY } from './keys.ts'; let query; query = url.searchParams; const params = query; params.getAll(KEY);",
+    "import { KEY } from './keys.ts'; function read({ searchParams }) { return searchParams.get(KEY); }",
   ])('rejects a URL ticket reader: %s', (reader) => {
     expect(validate(`${SUBPROTOCOL_ONLY_WORKER}\n${reader}`)).toContain(
       'PRO signaling must never read a ticket credential from URL search parameters',
@@ -60,6 +66,15 @@ describe('PRO signaling credential boundary guard', () => {
 
   it('does not confuse standard-room routing parameters with credentials', () => {
     expect(validate(`${SUBPROTOCOL_ONLY_WORKER}\nurl.searchParams.get('role');`)).toEqual([]);
+    expect(
+      validate(`${SUBPROTOCOL_ONLY_WORKER}\nconst params = url.searchParams; params.get('role');`),
+    ).toEqual([]);
+  });
+
+  it('leaves reads with an imported name alone when they are not URL parameters', () => {
+    const reads =
+      "import { NAME } from './names.ts'; const headers = request.headers; headers.get(NAME); rooms.get(NAME);";
+    expect(validate(`${SUBPROTOCOL_ONLY_WORKER}\n${reads}`)).toEqual([]);
   });
 
   it('requires the exact two-token subprotocol parser and blanket query rejection', () => {

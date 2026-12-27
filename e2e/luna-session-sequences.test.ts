@@ -7,6 +7,7 @@ import { setupGuest, setupHostAndStart } from './helpers/setup-flow.ts';
 import { uploadFixtures } from './helpers/file-upload.ts';
 import { readCurrentQueueItemId, readQueueSnapshot } from './helpers/queue-state.ts';
 import {
+  LOST_GUEST_TIMEOUT_MS,
   navigateToSubtab,
   navigateToTab,
   readPlaybackProjection,
@@ -546,7 +547,7 @@ async function performLifecycle(
     history.push('leave-rejoin -> confirmed leave, then joined same room again');
   } else {
     await current.context.close();
-    await waitForDeviceCount(host, guests.length);
+    await waitForDeviceCount(host, guests.length, LOST_GUEST_TIMEOUT_MS);
     guests.splice(guests.indexOf(current.page), 1);
     const replacement = await newGuest(browser, code, retainGuest);
     history.push('reconnect -> transport lost, fresh guest context rejoined');

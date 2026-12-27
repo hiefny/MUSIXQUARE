@@ -704,6 +704,11 @@ function adminAnnouncementAction(announcement: AdminAnnouncement): AdminAnnounce
   return 'cleared';
 }
 
+function isAdminAnnouncementLive(announcement: AdminAnnouncement, now: number): boolean {
+  if (!announcement.enabled || !announcement.message) return false;
+  return announcement.expiresAt === null || new Date(announcement.expiresAt).getTime() > now;
+}
+
 function adminAnnouncementHistoryMatches(
   announcement: AdminAnnouncement,
   historyEntry: AdminAnnouncementHistoryEntry | undefined,
@@ -1618,8 +1623,13 @@ export class MusixquareServiceControl {
       }
 
       const now = Date.now();
+      // Readers tell a new notice by its id. A live notice saved again with the
+      // same text keeps it, so a changed expiry does not alert them again.
+      const current = this.announcementState.announcement;
+      const continuesLiveNotice =
+        body.enabled && current.message === message && isAdminAnnouncementLive(current, now);
       const announcement = {
-        id: createAdminAnnouncementId(now),
+        id: continuesLiveNotice ? current.id : createAdminAnnouncementId(now),
         message,
         enabled: body.enabled && Boolean(message),
         expiresAt,
@@ -1825,9 +1835,7 @@ export class MusixquareServiceControl {
       if (stored === undefined || stored === null) {
         if (this.abuseRatePairOnly) this.abuseRatePairState = null;
         else this.abuseRateState = null;
-        const deleteAlarm = optionalStorageMethod(this.storage, 'deleteAlarm');
-        if (deleteAlarm) await deleteAlarm();
-        this.abuseRateAlarmAt = null;
+        await this.clearAbuseRateStorage(stateKey);
         return;
       }
       const pairState = this.abuseRatePairOnly ? normalizeAbuseRatePairState(stored) : null;
@@ -1850,12 +1858,23 @@ export class MusixquareServiceControl {
         }
         return;
       }
-      await storageDelete(this.storage, stateKey);
+      await this.clearAbuseRateStorage(stateKey);
       if (this.abuseRatePairOnly) this.abuseRatePairState = null;
       else this.abuseRateState = null;
+    });
+  }
+
+  private async clearAbuseRateStorage(stateKey: string): Promise<void> {
+    if (this.abuseRateOnly) {
+      // Only an object without any stored data stops existing. deleteAll also
+      // removes the alarm; a deleteAlarm after it would write a new record.
+      await storageMethod(this.storage, 'deleteAll')();
+    } else {
+      // The other objects of this class hold durable state beside the window.
+      await storageDelete(this.storage, stateKey);
       const deleteAlarm = optionalStorageMethod(this.storage, 'deleteAlarm');
       if (deleteAlarm) await deleteAlarm();
-      this.abuseRateAlarmAt = null;
-    });
+    }
+    this.abuseRateAlarmAt = null;
   }
 }

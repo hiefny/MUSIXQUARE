@@ -189,12 +189,15 @@ describe('sendRecoveryRequest', () => {
 
   it('gives up when max retries exceeded', async () => {
     const { abandonMainReceive } = await import('../transfer.ts');
+    const { showToast } = await import('../../ui/toast.ts');
     const sendRecoveryRequest = await getSendRecoveryRequest();
 
     setState('recovery.retryCount', 3); // MAX_RECOVERY_RETRIES = 3
+    vi.mocked(showToast).mockClear();
     sendRecoveryRequest();
     expect(getState('recovery.retryCount')).toBe(0);
     expect(abandonMainReceive).toHaveBeenCalledOnce();
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('transfer.recovery_failed');
   });
 
   it('does nothing without a healthy connection', async () => {
@@ -818,7 +821,7 @@ describe('host cached-blob recovery identity', () => {
       expect.objectContaining({ name: 'remote.mp3' }),
       9,
       conn,
-      { queueItemId: Q2 },
+      { queueItemId: Q2, requested: true },
     );
   });
 
@@ -853,7 +856,7 @@ describe('host cached-blob recovery identity', () => {
       expect.objectContaining({ name: 'large-room.mp3' }),
       11,
       conn,
-      { queueItemId: Q2 },
+      { queueItemId: Q2, requested: true },
     );
   });
 
@@ -893,7 +896,7 @@ describe('host cached-blob recovery identity', () => {
       expect.objectContaining({ name: 'ninth-local.mp3' }),
       12,
       conn,
-      { queueItemId: Q2 },
+      { queueItemId: Q2, requested: true },
     );
   });
 
@@ -943,7 +946,7 @@ describe('host cached-blob recovery identity', () => {
       expect.objectContaining({ name: DEMO_TRACK.fileName }),
       10,
       conn,
-      { queueItemId: Q2 },
+      { queueItemId: Q2, requested: true },
     );
   });
 

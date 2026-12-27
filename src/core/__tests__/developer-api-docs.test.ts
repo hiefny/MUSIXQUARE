@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { actions, reads } from '../../../cloudflare/developer-api-catalog.ts';
+import { DeveloperApiRateLimiter } from '../../../cloudflare/developer-api-worker.ts';
+import { PLAYLIST_MAX_ITEMS } from '../../../cloudflare/pro-room-queue-mode.ts';
 
 const endpoints = [
   ...Object.entries(reads).map(([name, { path }]) => ({
@@ -30,6 +32,7 @@ const PUBLIC_ERROR_CONTRACT = [
   ['COORDINATOR_INCOMPATIBLE', 409, false],
   ['DEVELOPER_API_AUTHORITY_STALE', 409, false],
   ['FORBIDDEN', 403, false],
+  ['HTTPS_REQUIRED', 403, false],
   ['IDEMPOTENCY_CONFLICT', 409, false],
   ['IDEMPOTENCY_KEY_REQUIRED', 400, false],
   ['INTERNAL_RESPONSE_INVALID', 503, true],
@@ -56,6 +59,30 @@ function extractDeclarationBlock(source: string, start: string, end: string): st
   expect(startIndex).toBeGreaterThanOrEqual(0);
   expect(endIndex).toBeGreaterThan(startIndex);
   return source.slice(startIndex + start.length, endIndex);
+}
+
+/** Counts how many requests one operation lets through in one window. */
+async function allowedRequests(operation: string, key: (index: number) => string | null) {
+  let buckets: unknown;
+  const limiter = new DeveloperApiRateLimiter({
+    storage: {
+      get: async (name: string) => (name === 'buckets' ? structuredClone(buckets) : undefined),
+      put: async (name: string, value: unknown) => {
+        if (name === 'buckets') buckets = structuredClone(value);
+      },
+    },
+  } as never);
+  for (let count = 0; ; count += 1) {
+    const keyId = key(count);
+    const response = await limiter.fetch(
+      new Request('https://developer-api-rate.internal/check', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ operation, ...(keyId ? { keyId, roomGeneration: 0 } : {}) }),
+      }),
+    );
+    if (!((await response.json()) as { allowed: boolean }).allowed) return count;
+  }
 }
 
 describe('Developer API public documentation', () => {
@@ -102,6 +129,16 @@ describe('Developer API public documentation', () => {
     expect(html).toContain('directly to a short-lived signed R2 URL');
   });
 
+  it('says where a key comes from before how to send it', async () => {
+    const html = await readFile(DOC_PATH, 'utf8');
+    const section = html.split('id="authentication"')[1]?.split('</details>')[0] ?? '';
+    const request = section.indexOf('href="mailto:contact@musixquare.com"');
+
+    expect(request).toBeGreaterThan(-1);
+    expect(section.indexOf('Authorization: Bearer')).toBeGreaterThan(request);
+    expect(section).toContain('Never include an existing key in an email.');
+  });
+
   it('contains placeholders rather than a deployable Developer API credential', async () => {
     const html = await readFile(DOC_PATH, 'utf8');
     const liveKeyPattern = /mxqr_live_[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{43}/;
@@ -109,6 +146,16 @@ describe('Developer API public documentation', () => {
     expect(html).not.toMatch(liveKeyPattern);
     expect(html).toContain('mxqr_live_&lt;key-id&gt;.&lt;secret&gt;');
     expect(html).not.toContain("const roomCode = '000001'");
+  });
+
+  it('says that selecting the active playlist changes nothing', async () => {
+    const [html, spec] = await Promise.all([
+      readFile(DOC_PATH, 'utf8'),
+      readFile(OPENAPI_PATH, 'utf8'),
+    ]);
+    const sentence = 'Selecting the playlist that is already active changes nothing and ends as ';
+    expect(html).toContain(sentence + '<code>already_applied</code>.');
+    expect(spec).toContain(sentence + 'already_applied.');
   });
 
   it('publishes an OpenAPI 3.1 contract for the same route surface', async () => {
@@ -156,6 +203,106 @@ describe('Developer API public documentation', () => {
     expect(spec).toContain('queueItemIds');
     expect(spec).toContain('sha256:');
     expect(spec).not.toContain('/internal/');
+  });
+
+  it('closes the request schemas and leaves every response open to new fields', async () => {
+    const [html, spec] = await Promise.all([
+      readFile(DOC_PATH, 'utf8'),
+      readFile(OPENAPI_PATH, 'utf8'),
+    ]);
+    const schemas = new Map(
+      [
+        ...spec
+          .slice(spec.indexOf('\n  schemas:\n'), spec.indexOf('\n  responses:\n'))
+          .matchAll(/^ {4}(\w+):\n((?: {5,}.*\n)+)/gm),
+      ].map((match) => [match[1] ?? '', match[2] ?? '']),
+    );
+    const requests = new Set<string>();
+    const collect = (source: string): void => {
+      for (const [, name = ''] of source.matchAll(/#\/components\/schemas\/(\w+)/g)) {
+        if (requests.has(name)) continue;
+        requests.add(name);
+        collect(schemas.get(name) ?? '');
+      }
+    };
+    const bodies = [...spec.matchAll(/^ {6}requestBody:\n(?: {7,}.*\n)+/gm)].map(([body]) => body);
+    expect(bodies).toHaveLength(Object.keys(actions).length);
+    bodies.forEach(collect);
+
+    const closed = 'additionalProperties: false\n';
+    let closedInRequests = 0;
+    for (const name of requests) {
+      const schema = schemas.get(name) ?? '';
+      const objects = schema.match(/type: object\n/g)?.length ?? 0;
+      const strict = schema.split(closed).length - 1;
+      if (name === 'EmptyArguments') expect(schema).toContain('maxProperties: 0');
+      else expect(strict, name).toBe(objects);
+      closedInRequests += strict;
+    }
+    // Nothing else in the file may refuse a field that a later release adds.
+    expect(closedInRequests).toBeGreaterThan(0);
+    expect(spec.split(closed)).toHaveLength(closedInRequests + 1);
+
+    expect(html).toContain('Ignore new optional response fields you do not recognize.');
+    expect(spec).toMatch(/ignore response fields you do not\s+recognize/);
+  });
+
+  it('states the limits that the rate limiter and the room apply', async () => {
+    const [html, spec] = await Promise.all([
+      readFile(DOC_PATH, 'utf8'),
+      readFile(OPENAPI_PATH, 'utf8'),
+    ]);
+    const onPage = extractDeclarationBlock(
+      html,
+      '<details class="policy-accordion" id="limits-and-supported-media">',
+      '</details>',
+    );
+    const inSpec = extractDeclarationBlock(spec, '  description: |\n', '  contact:\n');
+    vi.useFakeTimers({ now: new Date('2026-12-01T00:00:00.000Z'), toFake: ['Date'] });
+    try {
+      const perKey = (operation: string) => allowedRequests(operation, () => 'k'.repeat(16));
+      const perRoom = (operation: string) =>
+        allowedRequests(operation, (index) => String(index).padStart(16, '0'));
+      const minute = [
+        'authenticated-read',
+        'authenticated-command',
+        'authenticated-queue-write',
+      ] as const;
+      const hour = [
+        'authenticated-media-upload-create',
+        'authenticated-media-upload-complete',
+      ] as const;
+      const [reads, commands, edits] = await Promise.all(minute.map(perKey));
+      const [roomReads, roomCommands, roomEdits] = await Promise.all(minute.map(perRoom));
+      const [uploads, completions] = await Promise.all(hour.map(perKey));
+      const [roomUploads, roomCompletions] = await Promise.all(hour.map(perRoom));
+      const ingress = await allowedRequests('ingress-read', () => null);
+      for (const source of [onPage, inSpec].map((text) => text.replace(/\s+/g, ' '))) {
+        expect(source).toContain(
+          `Per minute, a key can make ${reads} reads (including command polling), ${commands} playback, effect, playlist-selection or queue-mode commands, and ${edits} queue edits.`,
+        );
+        expect(source).toContain(
+          `All keys of a room together can make ${roomReads}, ${roomCommands} and ${roomEdits}.`,
+        );
+        expect(source).toMatch(
+          new RegExp(
+            `${uploads} new (?:upload )?reservations and ${completions} completion requests`,
+          ),
+        );
+        expect(source).toMatch(
+          new RegExp(`of a room together (?:can make )?${roomUploads} and ${roomCompletions}\\.`),
+        );
+        expect(source).toContain(`one IP address together are limited to ${ingress} a minute`);
+        for (const header of ['RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset']) {
+          expect(source).toContain(header);
+        }
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+    const items = PLAYLIST_MAX_ITEMS.toLocaleString('en-US');
+    expect(onPage).toContain(`Up to ${items} items in each of the three`);
+    expect(html).toContain(`A playlist cannot hold more than ${items} items.`);
   });
 
   it('keeps the internal authority design aligned with the public API principal', async () => {
@@ -207,7 +354,30 @@ describe('Developer API public documentation', () => {
       '    MediaUploadReservation:\n',
     );
     expect(outputs.match(/thumbnail: .*maxLength: 2048 /g)).toHaveLength(2);
-    expect(inputs.match(/thumbnail: .*maxLength: 512 /g)).toHaveLength(2);
+    expect(
+      inputs.match(/thumbnail:\n +type: string\n +minLength: 1\n +maxLength: 512\n/g),
+    ).toHaveLength(2);
+  });
+
+  it('names only picture hosts that the app may load', async () => {
+    const [html, spec, appWorker] = await Promise.all([
+      readFile(DOC_PATH, 'utf8'),
+      readFile(OPENAPI_PATH, 'utf8'),
+      readFile('cloudflare/app-worker.ts', 'utf8'),
+    ]);
+    const appPolicy = appWorker.split('\n').find((line) => line.includes('https://i.ytimg.com'));
+    const pictureSources = /img-src ([^;]+);/.exec(appPolicy ?? '')?.[1]?.split(' ');
+    const onPage = extractDeclarationBlock(html, 'The optional <code>thumbnail</code>', '</dd>');
+    const inSpec = extractDeclarationBlock(
+      spec,
+      'Address of the picture that lock screens',
+      '    YouTubeQueueItemBatchCreate:\n',
+    );
+    for (const source of [onPage, inSpec]) {
+      const hosts = source.match(/https:\/\/[a-z.]+[a-z]/g);
+      expect(hosts).toEqual(['https://i.ytimg.com', 'https://img.youtube.com']);
+      expect(pictureSources).toEqual(expect.arrayContaining(hosts ?? []));
+    }
   });
 
   it('documents persistent room-wide effects, scopes, ranges, and partial commands', async () => {
@@ -426,15 +596,7 @@ describe('Developer API public documentation', () => {
       'const ERROR_MESSAGES = Object.freeze({',
       '\n});',
     );
-    const additionalErrorCodes = extractDeclarationBlock(
-      worker,
-      'type DeveloperApiErrorCode = ',
-      ';',
-    );
-    const runtimeErrorCodes = [
-      ...errorMessages.matchAll(/^\s{2}([A-Z][A-Z0-9_]+):/gm),
-      ...additionalErrorCodes.matchAll(/'([A-Z][A-Z0-9_]+)'/g),
-    ]
+    const runtimeErrorCodes = [...errorMessages.matchAll(/^\s{2}([A-Z][A-Z0-9_]+):/gm)]
       .map((match) => match[1])
       .sort();
     expect(runtimeErrorCodes).toEqual(PUBLIC_ERROR_CONTRACT.map(([code]) => code).sort());
@@ -466,6 +628,34 @@ describe('Developer API public documentation', () => {
     expect(html).toContain('inspect its lowercase <code>resultCode</code>');
     expect(spec).toContain("code: { $ref: '#/components/schemas/ApiErrorCode' }");
     expect(spec).toContain("resultCode: { $ref: '#/components/schemas/CommandResultCode' }");
+  });
+
+  it('marks every code that current rooms do not send as reserved', async () => {
+    const [html, spec] = await Promise.all([
+      readFile(DOC_PATH, 'utf8'),
+      readFile(OPENAPI_PATH, 'utf8'),
+    ]);
+    const markedInSpec = [...spec.matchAll(/^ +x-legacy-values:\s*\[([^\]]+)\]$/gm)]
+      .flatMap((match) => (match[1] ?? '').match(/\w+/g) ?? [])
+      .sort();
+    const reservedOnPage = [
+      ...html.matchAll(
+        /data-(?:api-error|command-result)-code="(\w+)">\s*<dt>.*<\/dt>\s*<dd>Reserved value/g,
+      ),
+    ]
+      .map((match) => match[1])
+      .sort();
+
+    expect(reservedOnPage).toEqual([
+      'COORDINATOR_INCOMPATIBLE',
+      'NO_MEDIA',
+      'ROOM_SLEEPING',
+      'coordinator_changed',
+      'coordinator_incompatible',
+      'coordinator_unavailable',
+      'stale_queue',
+    ]);
+    expect(markedInSpec).toEqual(reservedOnPage);
   });
 
   it('documents the replay receipt window the PRO room Worker keeps for each request kind', async () => {
@@ -595,15 +785,127 @@ describe('Developer API public documentation', () => {
     );
     expect(uploadSection).toContain(`never more than ${uploadMaxMinutes} minutes`);
     expect(uploadSection).toContain(`remembered for ${mutationHours} hours`);
+    for (const source of [uploadKey, uploadSection]) {
+      expect(source.replace(/<\/?code>/g, '').replace(/\s+/g, ' ')).toContain(
+        'After UPLOAD_MISMATCH the reservation is gone, and the same key creates a new one.',
+      );
+    }
     expect(commandCapacity).toContain(`${commandMinutes}-minute command replay window is full`);
+    for (const source of [commandKey, commandCapacity]) {
+      expect(source.replace(/\s+/g, ' ')).toContain(
+        'Part of the window is kept for keys with few recent commands and for AI BOT',
+      );
+    }
+    // The deadline in a receipt is not the end of that window.
+    const deadlineSeconds = valueOf('DEVELOPER_COMMAND_TTL_MS') / 1000;
+    const receipt = extractDeclarationBlock(
+      spec,
+      '    CommandStatus:\n',
+      '    CommandResultCode:\n',
+    );
+    expect(playbackSection).toContain(`${deadlineSeconds} seconds after it was accepted`);
+    expect(receipt).toContain(`${deadlineSeconds} seconds after it was accepted`);
+    expect(receipt).toContain(`can be read for ${commandMinutes} minutes`);
     expect(commandCapacity).toContain(`for up to ${commandMinutes} minutes`);
   });
 
-  it('documents authority-fence conflicts on every authenticated read', async () => {
+  it('names every audio type that both Workers accept for an upload', async () => {
+    const [html, spec, ...workers] = await Promise.all(
+      [DOC_PATH, OPENAPI_PATH, WORKER_PATH, PRO_ROOM_WORKER_PATH].map((path) =>
+        readFile(path, 'utf8'),
+      ),
+    );
+    const onPage = extractDeclarationBlock(html ?? '', 'id="upload-audio">', '<dl>');
+    const inSpec = extractDeclarationBlock(
+      spec ?? '',
+      '    MediaUploadCreate:\n',
+      '    MediaUploadReservation:\n',
+    );
+    const extensions = (text: string) =>
+      [...text.matchAll(/[ >]\.([a-z0-9]+)\b/g)].map((match) => match[1]);
+
+    for (const worker of workers) {
+      const accepted = [
+        ...extractDeclarationBlock(
+          worker,
+          'const DEVELOPER_AUDIO_EXTENSIONS = new Set([',
+          ']);',
+        ).matchAll(/'([a-z0-9]+)'/g),
+      ].map((match) => match[1]);
+      expect(accepted).not.toHaveLength(0);
+      expect(extensions(onPage)).toEqual(accepted);
+      expect(extensions(inSpec)).toEqual(accepted);
+    }
+    for (const source of [onPage, inSpec]) {
+      for (const text of [
+        'audio/',
+        'application/ogg',
+        'application/octet-stream',
+        ';codecs=opus',
+        'audio/webm',
+        'cannot consist of spaces only',
+      ]) {
+        expect(source).toContain(text);
+      }
+    }
+  });
+
+  it('says which playlist adding, uploading and clearing act on', async () => {
     const [html, spec] = await Promise.all([
       readFile(DOC_PATH, 'utf8'),
       readFile(OPENAPI_PATH, 'utf8'),
     ]);
+    for (const [command, onPage, inSpec] of [
+      ['queue.add', 'the end of the active playlist', 'the end of the active playlist'],
+      ['queue.addBatch', 'the end of the active playlist', 'to the active playlist'],
+      ['queue.clear', 'from the active playlist', 'from the active playlist'],
+      ['queue.clearOwned', 'from the active playlist', 'from the active playlist'],
+      [
+        'media.completeUpload',
+        'to the playlist that was active when you reserved it',
+        'to the playlist that was active when the upload was reserved',
+      ],
+    ] as const) {
+      const route = `/rooms/{roomCode}/commands/${command}`;
+      const entry = extractDeclarationBlock(
+        html,
+        `<span class="api-path">${route}</span>`,
+        '</dd>',
+      );
+      const operation = extractDeclarationBlock(spec, `  ${route}:\n`, 'parameters:');
+      expect(entry.replace(/\s+/g, ' '), command).toContain(onPage);
+      expect(operation.replace(/\s+/g, ' '), command).toContain(inSpec);
+    }
+    // The room answers a queue change sent again from the playlist it changed.
+    for (const source of [html, spec]) {
+      expect(source.replace(/\s+/g, ' ')).toContain(
+        'playlist that the request changed, even if another playlist is active by then',
+      );
+    }
+    expect(html).toContain('Its items in the other playlists stay.');
+    expect(spec).toContain('Its items in the other playlists stay;');
+  });
+
+  it('says that only an active room answers and which states are reserved', async () => {
+    const [html, spec] = await Promise.all([
+      readFile(DOC_PATH, 'utf8'),
+      readFile(OPENAPI_PATH, 'utf8'),
+    ]);
+    const room = extractDeclarationBlock(spec, '    Room:\n', '    Playback:\n');
+    expect(room).toContain('unactivated and suspended are reserved values');
+    expect(room.match(/404 NOT_FOUND instead/g)).toHaveLength(2);
+    expect(spec).toContain('dispatched is a reserved value');
+    const entry = extractDeclarationBlock(
+      html,
+      '<span class="api-path">/rooms/{roomCode}</span>',
+      '</dd>',
+    );
+    expect(entry).toContain('suspended or not activated yet');
+    expect(entry).toContain('<code>404 NOT_FOUND</code>');
+  });
+
+  it('documents authority-fence conflicts on every authenticated read', async () => {
+    const spec = await readFile(OPENAPI_PATH, 'utf8');
     const authenticatedReads = [
       ...spec.matchAll(/^ {4}get:\n([\s\S]*?)(?=^ {2}\/|^ {4}(?:put|post|delete):|^components:)/gm),
     ]
@@ -613,8 +915,28 @@ describe('Developer API public documentation', () => {
     for (const operation of authenticatedReads) {
       expect(operation).toContain("'409': { $ref: '#/components/responses/Conflict' }");
     }
-    expect(html).toContain('issue a new key for the current room authority');
-    expect(spec).toContain('issue a new key for the current room authority');
+  });
+
+  it('sends a key from before a change of authority to the address that issues keys', async () => {
+    const [html, spec] = await Promise.all([
+      readFile(DOC_PATH, 'utf8'),
+      readFile(OPENAPI_PATH, 'utf8'),
+    ]);
+    const entry = extractDeclarationBlock(
+      html,
+      '<div data-api-error-code="DEVELOPER_API_AUTHORITY_STALE">',
+      '</div>',
+    );
+    const explanation = extractDeclarationBlock(
+      spec,
+      'DEVELOPER_API_AUTHORITY_STALE means',
+      'IDEMPOTENCY_KEY_REQUIRED means',
+    );
+    expect(entry).toContain('Request a new key from <a href="mailto:contact@musixquare.com">');
+    expect(explanation.replace(/\s+/g, ' ')).toContain(
+      'request a new key from contact@musixquare.com.',
+    );
+    for (const text of [entry, explanation]) expect(text).not.toMatch(/\boperator\b/i);
   });
 
   it('links to the Developer API page from each shared document footer', async () => {

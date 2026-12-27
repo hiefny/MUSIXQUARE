@@ -13,6 +13,8 @@ interface GuestFilePause {
   readonly loadEpoch: number;
   readonly time: number;
   readonly sessionId: number | undefined;
+  /** The host's playback stopped, at the end of the track or by Stop. */
+  readonly stopped: boolean;
 }
 
 let latestPause: GuestFilePause | null = null;
@@ -22,7 +24,11 @@ export function clearGuestFilePause(): void {
 }
 
 /** Called only after the host PAUSE and its selected occurrence are validated. */
-export function rememberGuestFilePause(queueItemId: QueueItemId, time: number): void {
+export function rememberGuestFilePause(
+  queueItemId: QueueItemId,
+  time: number,
+  stopped = false,
+): void {
   const connection = getState('network.hostConn');
   const room = getState('room.context');
   if (!connection || room.kind !== 'standard') return;
@@ -44,6 +50,7 @@ export function rememberGuestFilePause(queueItemId: QueueItemId, time: number): 
     time,
     sessionId:
       Number.isSafeInteger(sessionId) && Number(sessionId) > 0 ? Number(sessionId) : undefined,
+    stopped,
   };
 }
 
@@ -62,6 +69,14 @@ function isCurrentPause(pause: GuestFilePause): boolean {
     getCurrentLoadEpoch() === pause.loadEpoch &&
     !isExternalOwner()
   );
+}
+
+/**
+ * Whether the host's last word on the selected track was a stop. After the end
+ * of a track its next start may still be waiting there.
+ */
+export function isGuestFileStoppedByHost(): boolean {
+  return latestPause !== null && latestPause.stopped && isCurrentPause(latestPause);
 }
 
 /** The host's paused position for this occurrence, while it is still the latest word. */

@@ -11,7 +11,7 @@ history projections for its room lifecycle.
 
 The checked-in database identity, schema and binding consumers were last
 reconciled with the current Worker sources on 2026-08-17. The event inventory
-is the 24 events in the table below (`ADMIN_METRIC_EVENTS` in the App Worker).
+is the 42 events in the table below (`ADMIN_METRIC_EVENTS` in the App Worker).
 App 8.10.0 added `guest_auth_rate_limited`, which the Operations view shows as
 "Password lockouts" in its Signals panel. App 9.0.5 adds the three
 `guest_host_unavailable_*` state details and `standard_room_expired`; the
@@ -21,7 +21,8 @@ view does not show either. App 9.0.845 adds `status_probe_room_opened` and
 `status_probe_guest_joined`, which signaling records for the status checks'
 own test rooms in place of `room_opened` and `guest_joined` (see
 [Status page](#status-page)); the Operations view does not show them, and they
-never reach the lifetime totals or the public /about count. Read them from the
+never reach the lifetime totals or the public /about count. The `pro_*` events
+and `guest_reconnect_state_invalid` are not shown either. Read them from the
 `summary` object of the `/api/admin/metrics` JSON (`last24`, `previous24`,
 `last7`, `hourly`, `daily`, `daily30`) or from `mxqr_metric_buckets` rows in
 D1.
@@ -79,7 +80,9 @@ an interrupted intent write. Existing exact saga retries preserve their prior
 state rules even after issuance expiry; terminal expired/superseded/deleted
 target sagas are not reopened. `RATE_LIMITED` (429) reports exhausted new-ID
 capacity; an invalid or unissued selector returns `OWNER_TRANSFER_CLAIM_INVALID`
-(401). A new operator-issued claim provides a new allocation budget. Normal
+(401). A selector that names an open issuance exactly, but is sent by another
+account than its target, returns `OWNER_TRANSFER_TARGET_ACCOUNT_MISMATCH` (409),
+so the App can offer the account chooser instead of calling the link used. A new operator-issued claim provides a new allocation budget. Normal
 same-operation retries keep their original request ID.
 
 Malformed, invalid, rate-denied and other public PREPARE failures retain only
@@ -118,7 +121,9 @@ generation, rejects provisioning or terminal incarnations, and records only the
 pseudonymous actor, action/result, code, generation, and timestamp in the audit
 table. Old and new label text are deliberately excluded from audit records.
 Changing a label never changes ownership, activation, credentials, Durable
-Object identity, or storage paths.
+Object identity, or storage paths. Registering a number that already has a room
+does not change its label either: the dashboard says so and keeps the typed
+values.
 
 The audit stores a session-scoped HMAC actor pseudonym, action/result, PRO room
 code, immutable room generation, and timestamp only. It must never store a PIN,
@@ -127,32 +132,50 @@ identifier, or Access token.
 
 Events:
 
-| Event                                      | Meaning                                                                                                                               |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `room_opened`                              | A host created a fresh room.                                                                                                          |
-| `host_reconnected`                         | A host reclaimed or refreshed an existing room.                                                                                       |
-| `guest_joined`                             | A guest successfully joined.                                                                                                          |
-| `guest_host_unavailable`                   | A new guest connection was rejected at admission because no admitted host socket was available; this does not identify why.           |
-| `guest_host_unavailable_reclaim_grace`     | The host-missing attempt arrived while the room retained its host secret and its host-reclaim deadline was still in the future.       |
-| `guest_host_unavailable_host_auth_pending` | No reclaim grace remained, but a live host socket was still within its authentication deadline; it need not be the room's owner.      |
-| `guest_host_unavailable_no_active_host`    | Neither of the above states applied. An unused code, an expired room and other missing-host states are not distinguished.             |
-| `standard_room_expired`                    | The existing host-reclaim deadline elapsed without a host and the room epoch reset completed. Counts epochs, not guests or people.    |
-| `guest_auth_pending`                       | A password-protected guest reached the password prompt.                                                                               |
-| `guest_auth_failed`                        | A guest submitted a missing or invalid room password.                                                                                 |
-| `guest_auth_timeout`                       | A guest password prompt timed out.                                                                                                    |
-| `guest_auth_rate_limited`                  | A guest was refused before the PIN check: its own address block hit 20 wrong PINs in 10 minutes.                                      |
-| `guest_reconnect_denied`                   | A same-identity reconnect used the wrong or missing reconnect secret.                                                                 |
-| `guest_reconnect_conflict`                 | A reconnect collided with another pending or live owner of that identity.                                                             |
-| `guest_room_full`                          | A new guest was rejected because the room reached its active-guest limit.                                                             |
-| `guest_pending_capacity`                   | A connection was rejected because every bounded pending slot was already authenticating.                                              |
-| `guest_identity_capacity`                  | A new identity was rejected because the reconnect-binding limit was reached.                                                          |
-| `remote_share_upload_assertion_verified`   | A new Remote Share reservation was issued with a valid signaling-issued current-host assertion; exact v3 replay does not count again. |
-| `remote_share_upload_assertion_rejected`   | A required or presented assertion was missing or invalid; writes are capped at 10 per IP-derived limiter key per normal rate window.  |
-| `ws_message_oversized`                     | A WebSocket frame or validated signaling payload exceeded its size limit.                                                             |
-| `ws_message_rate_limited`                  | A guest exceeded the per-connection signaling message rate.                                                                           |
-| `app_update_required`                      | A host or guest entry was refused before admission because its App build was below the effective App build floor.                     |
-| `status_probe_room_opened`                 | A status check opened its own test room on a claimed code. Admin-only: never in Rooms opened, the lifetime totals or /about.          |
-| `status_probe_guest_joined`                | The status check's test guest joined that test room. Admin-only: never in Guest joins or the lifetime totals.                         |
+| Event                                         | Meaning                                                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `room_opened`                                 | A host created a fresh room.                                                                                                          |
+| `host_reconnected`                            | A host reclaimed or refreshed an existing room.                                                                                       |
+| `guest_joined`                                | A guest successfully joined.                                                                                                          |
+| `guest_host_unavailable`                      | A new guest connection was rejected at admission because no admitted host socket was available; this does not identify why.           |
+| `guest_host_unavailable_reclaim_grace`        | The host-missing attempt arrived while the room retained its host secret and its host-reclaim deadline was still in the future.       |
+| `guest_host_unavailable_host_auth_pending`    | No reclaim grace remained, but a live host socket was still within its authentication deadline; it need not be the room's owner.      |
+| `guest_host_unavailable_no_active_host`       | Neither of the above states applied. An unused code, an expired room and other missing-host states are not distinguished.             |
+| `standard_room_expired`                       | The existing host-reclaim deadline elapsed without a host and the room epoch reset completed. Counts epochs, not guests or people.    |
+| `guest_auth_pending`                          | A password-protected guest reached the password prompt.                                                                               |
+| `guest_auth_failed`                           | A guest submitted a missing or invalid room password.                                                                                 |
+| `guest_auth_timeout`                          | A guest password prompt timed out.                                                                                                    |
+| `guest_auth_rate_limited`                     | A guest was refused before the PIN check: its own address block hit 20 wrong PINs in 10 minutes.                                      |
+| `guest_reconnect_denied`                      | A same-identity reconnect used the wrong or missing reconnect secret.                                                                 |
+| `guest_reconnect_state_invalid`               | A guest entry was refused because the stored reconnect data of the room could not be read.                                            |
+| `guest_room_full`                             | A new guest was rejected because the room reached its active-guest limit.                                                             |
+| `guest_pending_capacity`                      | A connection was rejected because every bounded pending slot was already authenticating.                                              |
+| `guest_identity_capacity`                     | A new identity was rejected because the reconnect-binding limit was reached.                                                          |
+| `remote_share_upload_assertion_verified`      | A new Remote Share reservation was issued with a valid signaling-issued current-host assertion; exact v3 replay does not count again. |
+| `remote_share_upload_assertion_rejected`      | A required or presented assertion was missing or invalid; writes are capped at 10 per IP-derived limiter key per normal rate window.  |
+| `ws_message_oversized`                        | A WebSocket frame or validated signaling payload exceeded its size limit.                                                             |
+| `ws_message_rate_limited`                     | A guest exceeded the per-connection signaling message rate.                                                                           |
+| `app_update_required`                         | A host or guest entry was refused before admission because its App build was below the effective App build floor.                     |
+| `status_probe_room_opened`                    | A status check opened its own test room on a claimed code. Admin-only: never in Rooms opened, the lifetime totals or /about.          |
+| `status_probe_guest_joined`                   | The status check's test guest joined that test room. Admin-only: never in Guest joins or the lifetime totals.                         |
+| `pro_member_joined`                           | A PRO room connection was admitted. Reconnecting or returning counts again, so this is not a number of people.                        |
+| `pro_room_full`                               | Signaling refused a connection because the room had its maximum of connections. An entry the PRO room itself refuses is not here.     |
+| `pro_room_state_unavailable`                  | A PRO connection was refused because the stored room state could not be read.                                                         |
+| `pro_presence_state_unavailable`              | A PRO connection was refused because its presence could not be checked.                                                               |
+| `pro_ticket_stale_presence`                   | A PRO connection ticket named a presence that is no longer current.                                                                   |
+| `pro_ticket_stale_sequence`                   | A PRO connection ticket was older than the last one the same participant used.                                                        |
+| `pro_ticket_replayed`                         | A PRO connection ticket was presented a second time.                                                                                  |
+| `pro_ticket_state_unavailable`                | A PRO connection was refused because the used tickets could not be read or written.                                                   |
+| `pro_realtime_authority_denied`               | The PRO room answered a permission check with a status other than 200, such as a 403 refusal.                                         |
+| `pro_realtime_authority_failed`               | A permission check failed before its time limit, or its answer could not be read.                                                     |
+| `pro_realtime_authority_invalid_response`     | The PRO room answered a permission check with 200, but the answer did not match the question.                                         |
+| `pro_realtime_authority_timeout`              | A permission check got no answer within its time limit.                                                                               |
+| `pro_realtime_authority_unavailable`          | Signaling had no way to ask the PRO room, for example without its binding.                                                            |
+| `pro_realtime_oversized`                      | A PRO connection was closed because a frame exceeded its size limit.                                                                  |
+| `pro_realtime_rate_limited`                   | A PRO connection was closed because it exceeded its message rate or had too many messages waiting.                                    |
+| `pro_realtime_maintenance_closed`             | A PRO connection was closed for maintenance. The only counter that also counts while maintenance is on.                               |
+| `pro_realtime_maintenance_closed_stale`       | The part of that total closed on the last known maintenance state after its newest refresh failed.                                    |
+| `pro_realtime_maintenance_closed_unavailable` | The part of that total closed without a usable maintenance state.                                                                     |
 
 Metric writes are deferred with the Worker execution context, so D1 latency is
 not part of the room admission path. They are operational counters rather than
@@ -162,6 +185,11 @@ an authentication or billing source of truth.
 Share has no assertion-free reservation path and no longer writes it, and the
 event is no longer in the current inventory, so the dashboard summary ignores
 its older rows while the raw retention data remains available for audit.
+
+`guest_reconnect_conflict` is retired as well. Its only case, a connected guest
+without a stored reconnect secret, ended with the beta compatibility paths on
+2026-08-02, so signaling no longer writes it and the dashboard summary ignores
+its older rows.
 
 Each new `guest_host_unavailable` increment and exactly one of its three state
 details share one atomic D1 upsert. Reclaim grace takes precedence over pending
@@ -250,8 +278,8 @@ and a report at most five minutes old (0 otherwise). Open sessions continue.
 The Maintenance view's "App build floor" panel shows the stored and enforced
 floor, the revision and update time, the build this App serves, the reported
 build with its age, and the change history with each reason. Its only control
-lowers the floor, including to 0 (off); the server refuses a raise from the
-dashboard. Raises go through GitHub Actions (the release workflow or the floor
+lowers the floor, including to 0 (off), after one confirmation that names the
+current and the new build; the server refuses a raise from the dashboard. Raises go through GitHub Actions (the release workflow or the floor
 workflow, see the [hotfix procedure](../docs/hotfix-procedure.md#app-build-floor)),
 which share the release concurrency group. The panel and its
 `/api/admin/app-build-floor` route stay available during maintenance.
@@ -411,7 +439,11 @@ Troubleshooting:
   or claim route answers 401 or 403 (it refused the job's identity) or any
   other 4xx outside the route's contract (a contract mismatch), when the job
   has no OIDC permission or the token service refuses it with a 4xx, or when
-  the script crashes.
+  the script crashes. It also fails, once per outage, when `/api/status` gave
+  no answer or a server error twice, 30 seconds apart ("Production is not
+  answering"): then check the App Worker itself, since `/status` is down too.
+  The later runs of the same outage succeed with a warning. The App Worker
+  starts the runs, so this failure can come hours after the outage began.
 - The run log shows `skipped (app_build_mismatch)` for `website` or
   `connection`: production served another App build than the monitor's
   checkout of main (the log names both builds), between merging an App train
@@ -486,6 +518,13 @@ login fail-closed as `ADMIN_NOT_CONFIGURED`; do not use a human phrase merely to
 satisfy the byte floor. `MXQR_ADMIN_SESSION_SECRET` must be a separate randomly
 generated string of at least 32 characters. It signs the domain-separated,
 exactly 12-hour HttpOnly admin session cookie.
+
+A new `MXQR_ADMIN_PASSWORD` does not end admin sessions that were already
+issued, and signing out only clears the cookie of that browser: a session stays
+valid until its 12 hours are over. After a suspected leak, change
+`MXQR_ADMIN_SESSION_SECRET` as well; that ends every admin session at once.
+When a session ends by itself, an unsaved announcement or status page note
+stays in that open page through the next login; Logout discards it.
 
 Both values are consumed exactly as stored: leading and trailing whitespace is
 part of the password or signing secret. When entering them through a shell or
@@ -574,9 +613,11 @@ transport attempts fail, inspect the Admin key list before starting a new issue
 operation; an unobserved successful issuance may already occupy an active slot.
 
 `list` and `revoke` retain their existing explicit Wrangler/D1 operator path and
-do not require or reveal the key secret. The shared CLI HTTP adapter also serves
-the campaign CLI; its Access/admin authentication is unchanged, with explicit
-no-store requests and bounded JSON response bytes and read time.
+do not require or reveal the key secret. `revoke` leaves the same `key.revoke`
+audit row as the dashboard, with `operator:cli` as its actor. The shared CLI HTTP
+adapter also serves the campaign CLI; its Access/admin authentication is
+unchanged, with explicit no-store requests and bounded JSON response bytes and
+read time.
 
 ## Manual Re-registration of a Decommissioned Code
 
@@ -636,6 +677,11 @@ https://musixquare.com/admin
 - The same scheduled event independently retains 365 days of PRO admin audit
   metadata. Audit cleanup failure does not cancel metrics cleanup or Soro
   refresh and never weakens claim issuance auditing.
+- The Developer API Worker's six-hour scheduled task keeps its command audit
+  (`mxqr_developer_api_audit`) for 90 days and the audit of issued, revoked and
+  expired keys (`mxqr_developer_api_admin_audit`) for 365 days. It deletes up
+  to 50 batches of 1,000 rows per table in one run and leaves the rest to the
+  next. The rows of a permanently deleted room still go with the room.
 - Historical event names that are no longer in the current event inventory are
   ignored by current dashboard summaries. Keep them only while their audit
   value is useful.

@@ -287,7 +287,7 @@ export type StatusProbeClaimOutcome =
 export interface StatusPublicNote {
   readonly id: string;
   readonly message: string;
-  /** ISO time of the note's publication: the note record's updatedAt. */
+  /** ISO time of the note's publication: its first save, not a later change of its expiry. */
   readonly postedAt: string;
   /** ISO expiry, or null for a note without one. */
   readonly expiresAt: string | null;

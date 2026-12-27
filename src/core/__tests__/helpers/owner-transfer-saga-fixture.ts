@@ -345,6 +345,16 @@ export async function transferFixture() {
     stubAdminRoom(roomCode: string, fetch: (request: Request) => Promise<Response>) {
       stubbedRooms.set(`${roomCode}:generation:${ROOM_GENERATION}`, fetch);
     },
+    /** Fills the room's playlist with `count` YouTube tracks, as its owner left it. */
+    fillPlaylist(count: number) {
+      const state = rooms.get(`${ROOM_CODE}:generation:${ROOM_GENERATION}`)?.room;
+      if (!state) throw new Error('the room has no state yet');
+      state.playlist = Array.from({ length: count }, (_, index) => ({
+        queueItemId: `queue_${String(index).padStart(24, '0')}`,
+        name: `Track ${index}`,
+        source: { kind: 'youtube', videoId: 'dQw4w9WgXcQ' },
+      }));
+    },
     async settle() {
       for (let round = 0; round < 40; round += 1) {
         await new Promise((resolve) => setImmediate(resolve));

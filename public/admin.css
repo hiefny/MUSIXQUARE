@@ -205,6 +205,10 @@ p {
   color: var(--fail);
 }
 
+.login-logout-retry {
+  margin-top: 12px;
+}
+
 .dashboard {
   display: grid;
   gap: 24px;
@@ -248,7 +252,8 @@ p {
   justify-content: flex-end;
 }
 
-.header-actions button {
+.header-actions button,
+.login-logout-retry {
   min-height: 36px;
   padding: 7px 14px;
   border-radius: var(--radius-pill);
@@ -262,17 +267,20 @@ p {
     background 0.2s;
 }
 
-:where(html[data-hover-pointer]) .header-actions button:hover {
+:where(html[data-hover-pointer]) .header-actions button:hover,
+:where(html[data-hover-pointer]) .login-logout-retry:hover {
   background: var(--surface-2);
   color: var(--text-main);
 }
 
-.header-actions button:active {
+.header-actions button:active,
+.login-logout-retry:active {
   background: var(--surface-2);
   color: var(--text-main);
 }
 
-.header-actions button:focus-visible {
+.header-actions button:focus-visible,
+.login-logout-retry:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
@@ -952,7 +960,6 @@ p {
 .pro-room-api-field input,
 .pro-room-api-field select,
 .pro-room-api-secret-row input,
-.translation-review-filters input,
 .translation-review-filters select {
   width: 100%;
   height: 42px;
@@ -977,7 +984,6 @@ p {
 .pro-room-api-field input:focus,
 .pro-room-api-field select:focus,
 .pro-room-api-secret-row input:focus,
-.translation-review-filters input:focus,
 .translation-review-filters select:focus {
   box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.5);
 }
@@ -989,10 +995,10 @@ p {
 
 .pro-room-register,
 .pro-room-claim-row button,
-.pro-room-label-form button,
+.pro-room-label-form > button,
 .pro-room-actions a,
 .pro-room-actions button,
-.pro-room-api-form button,
+.pro-room-api-form > button,
 .pro-room-api-key-actions button,
 .pro-room-api-secret-row button,
 .translation-review-filters > button,
@@ -1018,9 +1024,9 @@ p {
 
 .pro-room-register:disabled,
 .pro-room-claim-row button:disabled,
-.pro-room-label-form button:disabled,
+.pro-room-label-form > button:disabled,
 .pro-room-actions button:disabled,
-.pro-room-api-form button:disabled,
+.pro-room-api-form > button:disabled,
 .pro-room-api-key-actions button:disabled,
 .pro-room-api-secret-row button:disabled,
 .translation-review-filters > button:disabled,
@@ -1039,6 +1045,18 @@ p {
 
 .pro-room-status.is-error {
   color: var(--fail);
+}
+
+.pro-room-controls .pro-room-status,
+.pro-grant-campaign-form .pro-room-status {
+  min-height: 0;
+  margin-top: 0;
+}
+
+/* Out of the grid while empty, so it takes no gap and stays a live region. */
+.pro-room-controls .pro-room-status:empty,
+.pro-grant-campaign-form .pro-room-status:empty {
+  position: absolute;
 }
 
 .pro-room-claim {
@@ -1307,7 +1325,7 @@ p {
   font-weight: 700;
 }
 
-.pro-room-label-form button {
+.pro-room-label-form > button {
   height: 42px;
 }
 
@@ -1617,7 +1635,7 @@ p {
   color: var(--text-main);
   outline: none;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .pro-room-transfer-field input:focus,
@@ -1732,7 +1750,7 @@ p {
   padding: 0 11px;
 }
 
-.pro-room-api-form button {
+.pro-room-api-form > button {
   height: 38px;
 }
 
@@ -2189,6 +2207,7 @@ p {
 }
 
 .service-status-actions button:disabled,
+.announcement-actions button:disabled,
 [data-service-history-refresh]:disabled,
 [data-app-build-floor-refresh]:disabled {
   cursor: not-allowed;
@@ -2518,6 +2537,13 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
+.dashboard-header p.is-error,
+.pro-room-list-head p.is-error,
+.article-status.is-error,
+.announcement-status.is-error {
+  color: var(--fail);
+}
+
 .announcement-preview {
   display: grid;
   gap: 8px;
@@ -2537,6 +2563,7 @@ p {
   color: var(--text-main);
   font-size: 14px;
   line-height: 1.55;
+  white-space: pre-wrap;
 }
 
 .announcement-history {
@@ -2944,7 +2971,7 @@ p {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .pro-room-api-form button {
+  .pro-room-api-form > button {
     width: fit-content;
   }
 
@@ -3179,7 +3206,7 @@ p {
     min-height: 44px;
   }
 
-  .pro-room-api-form button,
+  .pro-room-api-form > button,
   .pro-room-api-skeleton-button,
   .pro-room-api-key-actions button,
   .pro-room-api-secret-row button {
@@ -3267,16 +3294,10 @@ p {
   font-weight: 700;
 }
 
-.translation-review-filters input,
 .translation-review-filters select {
   min-width: 0;
   font-size: 14px;
   font-weight: 400;
-}
-
-.translation-review-filters input::placeholder {
-  color: var(--text-muted);
-  opacity: 1;
 }
 
 .translation-review-filters > button,
@@ -3547,10 +3568,14 @@ p {
     padding: 14px;
   }
 
-  .translation-review-filters input,
   .translation-review-filters select,
   [data-translation-export-json] {
     font-size: 16px;
+  }
+
+  /* A language has a code and two names: in half a row its end is cut. */
+  .translation-review-filters > label {
+    grid-column: 1 / -1;
   }
 
   .translation-review-comparison {

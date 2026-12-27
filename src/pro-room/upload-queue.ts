@@ -9,6 +9,8 @@ export interface ProRoomUploadRow {
   readonly name: string;
   readonly size: number;
   readonly phase: ProRoomUploadPhase;
+  /** The playlist the file goes into; null until its upload has picked one. */
+  readonly targetSlot: number | null;
 }
 
 interface ProRoomUploadTask {
@@ -48,6 +50,7 @@ interface ProRoomUploadBatch {
 interface ProRoomUploadRunContext {
   readonly signal: AbortSignal;
   readonly batchId: string;
+  /** The place of this file and the number of files, without cancelled ones. */
   readonly current: number;
   readonly total: number;
   readonly round: number;
@@ -61,7 +64,7 @@ interface ProRoomUploadRunInput {
   readonly retryState: ProRoomLocalFileRetryState;
 }
 
-interface ProRoomUploadBatchSettledResult {
+export interface ProRoomUploadBatchSettledResult {
   readonly batchId: string;
   readonly round: number;
   readonly requestedCount: number;
@@ -131,6 +134,7 @@ function publicRow(task: ProRoomUploadTask): ProRoomUploadRow {
     name: task.name,
     size: task.size,
     phase: task.phase,
+    targetSlot: task.retryState.target?.slot ?? null,
   };
 }
 
@@ -144,28 +148,23 @@ function uploadFailure(task: ProRoomUploadTask, error: unknown): ProRoomUploadFa
     name: task.name,
     size: task.size,
     code,
-    // A retained retry stays pinned to the playlist slot its upload started
-    // in, so a playlist switch fails the same way on every retry. A room or a
-    // playlist that is full needs tracks removed first, which nobody can do
-    // behind the dialog, and a missing permission has to be given first. A full receipt ledger frees within
-    // minutes (RO-53), but the same code also reports a full room core, so
-    // the dialog asks for the file again later instead of offering Retry.
+    // Retry is offered for what can end while the dialog stays open: a passing
+    // fault, a full room or playlist from which another administrator deletes
+    // tracks, and a full receipt ledger, which frees within minutes (RO-53). A
+    // retained retry stays pinned to the playlist slot its upload started in,
+    // so a playlist switch fails the same way on every retry. A wrong size, a
+    // missing permission and a continuation the server no longer knows stay
+    // as they are too.
     retryable:
       code !== UPLOAD_SIZE_INVALID &&
       code !== 'PRO_ROOM_MEDIA_UPLOAD_RETRY_MISMATCH' &&
       code !== 'PRO_ROOM_MEDIA_COMPLETE_MISMATCH' &&
       code !== 'PRO_ROOM_PLAYLIST_QUEUE_ITEM_COLLISION' &&
       code !== 'PRO_ROOM_PLAYLIST_SWITCHED' &&
-      code !== 'ROOM_QUOTA_EXCEEDED' &&
-      code !== 'PRO_ROOM_PLAYLIST_LIMIT_REACHED' &&
-      code !== 'PLAYLIST_CAPACITY_EXCEEDED' &&
-      code !== 'REQUEST_TOO_LARGE' &&
       code !== 'PERMISSION_REQUIRED' &&
       code !== 'CAPABILITY_REQUIRED' &&
       code !== 'ADMINISTRATOR_REQUIRED' &&
       code !== 'RESERVATION_OWNER_REQUIRED' &&
-      code !== 'ROOM_STATE_CAPACITY_EXCEEDED' &&
-      code !== 'ASSET_CAPACITY_EXCEEDED' &&
       code !== 'ASSET_NOT_FOUND' &&
       code !== 'ASSET_NOT_READY' &&
       code !== 'UPLOAD_MISMATCH' &&
@@ -209,6 +208,13 @@ export class ProRoomUploadQueue {
 
   get rows(): readonly ProRoomUploadRow[] {
     return this.#tasks.map(publicRow);
+  }
+
+  /** Whether any file still waits, goes up, or could be tried again. */
+  get hasUnfinishedFiles(): boolean {
+    return this.#tasks.some(
+      (task) => task.phase !== 'completed' && (task.phase !== 'failed' || task.failure?.retryable),
+    );
   }
 
   subscribe(listener: UploadQueueListener): () => void {
@@ -424,8 +430,7 @@ export class ProRoomUploadQueue {
         continue;
       }
       const round = batch.round;
-      const current = batch.roundTaskIds.indexOf(task.id) + 1;
-      const total = batch.requestedCount;
+      const keptIds = () => batch.roundTaskIds.filter((id) => !batch.cancelledIds.has(id));
 
       const abortFromLifetime = () =>
         controller.abort(this.#lifetimeSignal?.reason ?? new DOMException('Aborted', 'AbortError'));
@@ -439,8 +444,12 @@ export class ProRoomUploadQueue {
           {
             signal: controller.signal,
             batchId: batch.id,
-            current,
-            total,
+            get current() {
+              return keptIds().indexOf(task.id) + 1;
+            },
+            get total() {
+              return keptIds().length;
+            },
             round,
             isRetry: round > 1 || attempt > 1,
             onProgress: (fraction) => {

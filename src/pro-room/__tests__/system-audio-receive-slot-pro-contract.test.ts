@@ -169,7 +169,7 @@ function snapshot(presenceIncarnationId = 'presence_0000000001'): ProRoomSnapsho
   return {
     roomCode: ROOM_CODE,
     status: 'active',
-    viewer: { participantId: LOCAL_ID, presenceIncarnationId },
+    viewer: { participantId: LOCAL_ID, presenceIncarnationId, capabilities: [] },
     presence: {
       coordinatorEpoch: 1,
       participants: [
@@ -177,7 +177,7 @@ function snapshot(presenceIncarnationId = 'presence_0000000001'): ProRoomSnapsho
         { participantId: REMOTE_ID, displayName: 'Sharer' },
       ],
     },
-  } as ProRoomSnapshot;
+  } as unknown as ProRoomSnapshot;
 }
 
 const sfuPublication = (): ProRoomSystemAudioPublication => ({

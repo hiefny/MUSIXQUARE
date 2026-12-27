@@ -153,6 +153,41 @@ describe('PRO activation account confirmation', () => {
     expect(mocks.dialog).not.toHaveBeenCalled();
   });
 
+  it('stops activation when the nickname of an account signed in here is deferred', async () => {
+    session = ANONYMOUS;
+    mocks.login.mockImplementation(async () => {
+      session = { ...A, account: { nickname: '', profileComplete: false } };
+      applyAccountSession(session);
+      return 'cancelled';
+    });
+    mocks.dialog.mockImplementationOnce(async (options) => {
+      options.onPrimaryActivation();
+      return { action: 'ok' };
+    });
+    await expect(confirmProRoomActivationAccount()).resolves.toBeNull();
+    // Later was pressed once, and the same window does not come back.
+    expect(mocks.login).toHaveBeenCalledOnce();
+    expect(mocks.dialog).toHaveBeenCalledOnce();
+  });
+
+  it('asks which account to sign in with after the nickname window signed out', async () => {
+    session = { ...A, account: { nickname: '', profileComplete: false } };
+    mocks.login.mockImplementationOnce(async () => {
+      session = ANONYMOUS;
+      setAccountAnonymous();
+      return 'cancelled';
+    });
+    mocks.dialog.mockResolvedValue({ action: 'secondary' });
+    await expect(confirmProRoomActivationAccount()).resolves.toBeNull();
+    expect(mocks.dialog).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        message: 'pro.activation_account_login_message',
+        buttonText: 'pro.claim_login_button',
+      }),
+    );
+    expect(mocks.login).toHaveBeenCalledOnce();
+  });
+
   it('offers a retry after nickname setup fails without accepting the incomplete account', async () => {
     session = { ...A, account: { nickname: '', profileComplete: false } };
     mocks.login.mockResolvedValue('error');

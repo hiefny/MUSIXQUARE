@@ -30,12 +30,8 @@ describe('desktop density viewport contracts', () => {
     expect(stylesheet).toContain('calc((var(--desktop-viewport-height) - 400px) * 16 / 9)');
     expect(stylesheet).not.toContain('calc((var(--desktop-viewport-height) - 320px) * 16 / 9)');
 
-    // A 5120x1080 strip remains below the 1280px density threshold. At
-    // 5120x1300, the 1.2x tier has a 1083px logical viewport: its 683px video,
-    // header (60), title rail including margins (68), and control stack (268)
-    // still retain a small deterministic gap.
-    expect(1080).toBeLessThan(1280);
-    const logicalHeight = 1300 / 1.2;
-    expect(60 + (logicalHeight - 400) + 68 + 268).toBeLessThanOrEqual(logicalHeight);
+    // The 400px reserve holds the header (60), the title rail with its margins
+    // (68) and the control stack (268), with a small gap left. The density
+    // threshold above keeps a 5120x1080 strip at 1:1.
   });
 });

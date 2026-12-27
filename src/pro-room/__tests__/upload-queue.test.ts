@@ -155,15 +155,14 @@ describe('ProRoomUploadQueue', () => {
   );
 
   it.each([
-    // The room cannot hold more tracks: neither its stored state nor its
-    // asset count shrinks before the user removes tracks and cleanup runs.
-    ['ROOM_STATE_CAPACITY_EXCEEDED', false],
-    ['ASSET_CAPACITY_EXCEEDED', false],
-    // The dialog covers the playlist, so nothing can be removed behind it.
-    ['ROOM_QUOTA_EXCEEDED', false],
-    ['PRO_ROOM_PLAYLIST_LIMIT_REACHED', false],
-    ['PLAYLIST_CAPACITY_EXCEEDED', false],
-    ['REQUEST_TOO_LARGE', false],
+    // Another administrator can delete tracks while the dialog stays open.
+    ['ROOM_QUOTA_EXCEEDED', true],
+    ['PRO_ROOM_PLAYLIST_LIMIT_REACHED', true],
+    ['PLAYLIST_CAPACITY_EXCEEDED', true],
+    ['REQUEST_TOO_LARGE', true],
+    ['ASSET_CAPACITY_EXCEEDED', true],
+    // The room's receipts expire within minutes.
+    ['ROOM_STATE_CAPACITY_EXCEEDED', true],
     // Somebody else has to give the permission first.
     ['PERMISSION_REQUIRED', false],
     ['CAPABILITY_REQUIRED', false],
@@ -537,32 +536,43 @@ describe('ProRoomUploadQueue', () => {
     expect(onBatchSettled).toHaveBeenCalledOnce();
   });
 
-  it('counts a failed file as gone up when the playlist shows it before the batch ends', async () => {
-    let finishSecond!: () => void;
-    const onBatchSettled = vi.fn();
-    const queue = new ProRoomUploadQueue({
-      createId: vi.fn().mockReturnValueOnce(A).mockReturnValueOnce(B),
-      run: async ({ id }) => {
-        if (id === A) throw new Error('append response and immediate snapshot were both lost');
-        await new Promise<void>((resolve) => {
-          finishSecond = resolve;
-        });
-      },
-      onBatchSettled,
-    });
+  it.each([
+    { name: 'every other file arrives', secondFails: false },
+    { name: 'another file really fails', secondFails: true },
+  ])(
+    'does not count a file that a snapshot confirmed while the batch still ran, when $name',
+    async ({ secondFails }) => {
+      const second = deferred();
+      const onBatchSettled = vi.fn();
+      const queue = new ProRoomUploadQueue({
+        createId: vi.fn().mockReturnValueOnce(A).mockReturnValueOnce(B),
+        run: async ({ id }) => {
+          if (id === A) throw new Error('append response and its check were both lost');
+          await second.promise;
+        },
+        onBatchSettled,
+      });
+      queue.enqueueFiles([new File(['a'], 'one.flac'), new File(['b'], 'two.flac')]);
+      await vi.waitFor(() =>
+        expect(queue.rows.map((row) => row.phase)).toEqual(['failed', 'uploading']),
+      );
 
-    queue.enqueueFiles([new File(['a'], 'one.flac'), new File(['b'], 'two.flac')]);
-    await vi.waitFor(() => expect(finishSecond).toBeTypeOf('function'));
-    expect(queue.acknowledgeCommitted(new Set([A]))).toBe(true);
-    finishSecond();
-    await queue.whenIdle();
-    await Promise.resolve();
+      expect(queue.acknowledgeCommitted(new Set([A]))).toBe(true);
+      expect(onBatchSettled).not.toHaveBeenCalled();
+      expect(queue.rows.map((row) => row.id)).toEqual([B]);
 
-    expect(onBatchSettled).toHaveBeenCalledOnce();
-    expect(onBatchSettled).toHaveBeenCalledWith(
-      expect.objectContaining({ requestedCount: 2, failedCount: 0, failedIds: [], failures: [] }),
-    );
-  });
+      if (secondFails) second.reject(new Error('offline'));
+      else second.resolve();
+      await queue.whenIdle();
+      expect(onBatchSettled).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          requestedCount: 2,
+          failedCount: secondFails ? 1 : 0,
+          failedIds: secondFails ? [B] : [],
+        }),
+      );
+    },
+  );
 
   it('aborts an active upload, removes its temporary row, and continues the queue', async () => {
     const aborted = vi.fn();
@@ -607,6 +617,48 @@ describe('ProRoomUploadQueue', () => {
       failures: [],
       retryableCount: 0,
     });
+  });
+
+  it('leaves cancelled files out of the place and the total of the others', async () => {
+    const places: Array<{ name: string; current: number; total: number }> = [];
+    let active!: { current: number; total: number };
+    const uploads = new Map<string, () => void>();
+    const onBatchSettled = vi.fn();
+    let sequence = 0;
+    const queue = new ProRoomUploadQueue({
+      createId: () => `file-${++sequence}`,
+      run: ({ file }, context) => {
+        active = context;
+        places.push({ name: file.name, current: context.current, total: context.total });
+        return new Promise((resolve, reject) => {
+          uploads.set(file.name, resolve);
+          context.signal.addEventListener('abort', () => reject(context.signal.reason));
+        });
+      },
+      onBatchSettled,
+    });
+    queue.enqueueFiles(['1', '2', '3', '4', '5'].map((name) => new File([name], name)));
+
+    // Waiting files go while the first one uploads: its own numbers follow.
+    expect(active).toMatchObject({ current: 1, total: 5 });
+    queue.cancel('file-3');
+    queue.cancel('file-4');
+    expect(active).toMatchObject({ current: 1, total: 3 });
+    uploads.get('1')!();
+    await vi.waitFor(() => expect(places).toHaveLength(2));
+    // The file that was going up goes as well.
+    queue.cancel('file-2');
+    await vi.waitFor(() => expect(places).toHaveLength(3));
+    expect(places).toEqual([
+      { name: '1', current: 1, total: 5 },
+      { name: '2', current: 2, total: 3 },
+      { name: '5', current: 2, total: 2 },
+    ]);
+    uploads.get('5')!();
+    await queue.whenIdle();
+    expect(onBatchSettled).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ requestedCount: 5, cancelledCount: 3, failedCount: 0 }),
+    );
   });
 
   it('discards active batch metadata on reset without publishing a settled event', async () => {

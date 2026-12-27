@@ -404,6 +404,24 @@ export function setSystemAudioReceiving(isReceiving: boolean): PlaybackOwnership
   return syncPlaybackModeActivityFromOwnership();
 }
 
+/** This device listens to another device's share, or waits for its sound. */
+export function isSystemAudioListener(): boolean {
+  return isSystemAudioPlaceholderMeta(getState('player.currentTrackMeta'));
+}
+
+/**
+ * A share is live, so a listener's Pause only silences this device: mode and
+ * activity stay as they are, and the receive slot applies the flag.
+ */
+export function setSystemAudioLocallyPaused(paused: boolean): void {
+  if (paused && !isSystemAudioListener()) return;
+  setState('systemAudio.isLocallyPaused', paused);
+}
+
+export function isSystemAudioLocallyPaused(): boolean {
+  return getState('systemAudio.isLocallyPaused') && isSystemAudioListener();
+}
+
 // Domain source events keep mode/activity fresh when setup/test paths write
 // lifecycle or metadata directly.
 for (const event of [
@@ -479,6 +497,21 @@ export function isPlaybackPausedOrPendingFile(
   );
 }
 
+/**
+ * A file that stands still at its position with nothing left to load: paused, or
+ * loaded and waiting for its first Play. `pending` alone also covers a file
+ * that is still on its way.
+ */
+export function isPlaybackStandingFile(
+  playback: PlaybackModeActivity = getPlaybackModeActivitySnapshot(),
+): boolean {
+  if (playback.mode !== 'file') return false;
+  return (
+    playback.activity === 'paused' ||
+    (playback.activity === 'pending' && getState('playback.lifecycle') === PLAYBACK_STATE.READY)
+  );
+}
+
 export function isPlaybackNonIdleFile(
   playback: PlaybackModeActivity = getPlaybackModeActivitySnapshot(),
 ): boolean {
@@ -523,13 +556,18 @@ export function isYouTubeSelected(): boolean {
 
 // Write: track metadata
 
-export function getPlaybackSelectionTrackMeta(trackMeta: TrackMeta): TrackMeta {
-  if (trackMeta.type !== 'youtube' || !trackMeta.playlistId || !trackMeta.artist) return trackMeta;
+export function getPlaybackSelectionTrackMeta(
+  trackMeta: TrackMeta,
+  /** The selected video's own title, when it is already known for a playlist row. */
+  videoTitle?: string,
+): TrackMeta {
+  if (trackMeta.type !== 'youtube' || !trackMeta.playlistId) return trackMeta;
+  if (!trackMeta.artist && !videoTitle) return trackMeta;
 
   // A playlist can cross channels. Queue metadata describes the playlist's
   // source, not necessarily the selected sub-video, so let the iframe publish
   // the exact author once that concrete video becomes available.
-  const selectionTrackMeta = { ...trackMeta };
+  const selectionTrackMeta = { ...trackMeta, ...(videoTitle ? { title: videoTitle } : {}) };
   delete selectionTrackMeta.artist;
   return selectionTrackMeta;
 }

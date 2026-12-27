@@ -26,6 +26,15 @@
  */
 import { test, expect } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
+import {
+  chooseChannel,
+  eqStep,
+  expectAppliedAudio,
+  flingSliders,
+  moveSlider,
+  openAudioSliders,
+  recordAudioGraph,
+} from './helpers/applied-audio.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import { trackPageErrors, getPageErrors } from './helpers/context-factory.ts';
 import { setupHostAndStart, setupGuest } from './helpers/setup-flow.ts';
@@ -41,17 +50,21 @@ import {
   waitForCurrentQueueItemId,
 } from './helpers/queue-state.ts';
 import {
-  navigateToTab,
+  expectPlayButtonWorks,
+  expectRoomAlive,
   navigateToSubtab,
+  navigateToTab,
   openChatDrawer,
+  playlistTrackRows,
   readPlaybackProjection,
   readState,
   sendChat,
-  VALID_PLAYBACK_PROJECTIONS,
   waitForDeviceCount,
   waitForFilePlaybackReady,
+  waitForPeerCount,
   waitForPlaybackProjection,
   waitForPlaylistCount,
+  waitForRoomPlayback,
   waitForState,
 } from './helpers/wait.ts';
 
@@ -177,68 +190,6 @@ async function removeFirstTrack(page: Page, remaining: number): Promise<void> {
   await waitForPlaylistCount(page, remaining);
 }
 
-/** Give hard-disconnect cleanup a brief chance, then continue with behavior checks. */
-async function waitForPeerCount(page: Page, count: number, timeout = 20_000): Promise<void> {
-  try {
-    await page.waitForFunction(
-      (expected) => {
-        const get = (window as any).__MUSIXQUARE_GET_STATE__;
-        if (!get) return false;
-        const peers = get('network.connectedPeers') as unknown[];
-        return peers && peers.length === expected;
-      },
-      count,
-      { timeout: Math.min(timeout, 2_000) },
-    );
-  } catch {
-    await assertPlaybackProjectionValid(page);
-  }
-}
-
-/** Give hard-disconnect cleanup a brief chance, then continue with behavior checks. */
-async function waitForPeerCountAtMost(page: Page, count: number, timeout = 20_000): Promise<void> {
-  try {
-    await page.waitForFunction(
-      (max) => {
-        const get = (window as any).__MUSIXQUARE_GET_STATE__;
-        if (!get) return false;
-        const peers = get('network.connectedPeers') as unknown[];
-        return peers && peers.length <= max;
-      },
-      count,
-      { timeout: Math.min(timeout, 2_000) },
-    );
-  } catch {
-    await assertPlaybackProjectionValid(page);
-  }
-}
-
-async function waitForPlaybackProjectionIn(
-  page: Page,
-  allowedStates: readonly string[],
-  timeout = 15_000,
-): Promise<void> {
-  await page.waitForFunction(
-    (allowed) => {
-      const projected = (window as any).__MUSIXQUARE_GET_PLAYBACK_PROJECTION__;
-      return typeof projected === 'function' && allowed.includes(projected());
-    },
-    [...allowedStates],
-    { timeout },
-  );
-}
-
-async function waitForPlaybackProjectionReady(page: Page, timeout = 10_000): Promise<void> {
-  await page.waitForFunction(
-    () => {
-      const projected = (window as any).__MUSIXQUARE_GET_PLAYBACK_PROJECTION__;
-      return typeof projected === 'function' && projected() !== undefined;
-    },
-    undefined,
-    { timeout },
-  );
-}
-
 /** Start playback on host after ensuring blob is loaded */
 async function startPlayback(hostPage: Page): Promise<void> {
   await hostPage.waitForFunction(
@@ -247,8 +198,7 @@ async function startPlayback(hostPage: Page): Promise<void> {
     { timeout: 20_000 },
   );
   await hostPage.click('#play-btn');
-  // Headless audio may not fully start, so active or paused is valid.
-  await waitForPlaybackProjectionIn(hostPage, ['PLAYING_AUDIO', 'PAUSED']);
+  await waitForPlaybackProjection(hostPage, 'PLAYING_AUDIO');
 }
 
 async function dragFirstPlaylistItemToEnd(hostPage: Page): Promise<string[]> {
@@ -307,15 +257,6 @@ async function dragFirstPlaylistItemToEnd(hostPage: Page): Promise<string[]> {
   return expected;
 }
 
-/** Assert a page's playback projection is a valid enum value (not undefined / null / typo). */
-async function assertPlaybackProjectionValid(page: Page): Promise<void> {
-  const state = await readPlaybackProjection(page);
-  expect(VALID_PLAYBACK_PROJECTIONS).toContain(state);
-}
-
-/** Assert host is still functional (not crashed) */
-const assertHostAlive = assertPlaybackProjectionValid;
-
 const YT_VIDEO = 'https://youtu.be/bnh70V0yu2s';
 const YT_VIDEO_2 = 'https://youtu.be/dQw4w9WgXcQ';
 
@@ -337,22 +278,12 @@ test.describe('Host Page Refresh', () => {
 
       await setup.hostPage.reload();
       await setup.hostPage.waitForLoadState('domcontentloaded');
-      await setup.hostPage.waitForFunction(
-        () => document.getElementById('setup-overlay') !== null,
-        undefined,
-        { timeout: 10_000 },
-      );
-
-      const overlayActive = await setup.hostPage.evaluate(
-        () => document.getElementById('setup-overlay')?.classList.contains('active') ?? false,
-      );
-      // Either a setup overlay or a recovered app is a valid post-refresh state.
-      expect(typeof overlayActive).toBe('boolean');
-
-      // WebRTC disconnection detection is asynchronous.
+      // The refresh ends the host's room: it starts over at setup, and every
+      // guest learns that the host is gone.
+      await expect(setup.hostPage.locator('#setup-overlay')).toHaveClass(/active/);
       for (const gp of setup.guestPages) {
-        const guestAlive = await gp.evaluate(() => !!document).catch(() => false);
-        expect(guestAlive).toBeTruthy();
+        await waitForState(gp, 'network.hostConn', null, 20_000);
+        await expect(gp.locator('#dialog-overlay')).toHaveClass(/show/);
       }
     } finally {
       await cleanupChaosSetup(setup);
@@ -401,7 +332,8 @@ test.describe('Host Page Refresh', () => {
       await waitForPlaylistCount(hostPage, 1);
       await waitForPlaylistCount(g2.guestPage, 1, 30_000);
 
-      await assertHostAlive(hostPage);
+      await waitForRoomPlayback([hostPage, g2.guestPage], 'PAUSED');
+      await expectRoomAlive(hostPage, [g2.guestPage]);
     } finally {
       for (const g of lateGuests) await g.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -436,9 +368,19 @@ test.describe('Seek Position Chaos', () => {
 
       await waitForPlaylistCount(lateGuest.guestPage, 1, 30_000);
 
-      await assertHostAlive(hostPage);
-      const guestState = await readPlaybackProjection(lateGuest.guestPage);
-      expect(VALID_PLAYBACK_PROJECTIONS).toContain(guestState);
+      await waitForRoomPlayback([hostPage, lateGuest.guestPage], 'PLAYING_AUDIO');
+      // Both devices play the same place of the track.
+      const positions = [hostPage, lateGuest.guestPage].map((page) => page.locator('#seek-slider'));
+      await expect
+        .poll(
+          async () => {
+            const [host, guest] = await Promise.all(positions.map((slider) => slider.inputValue()));
+            return Math.abs(Number(host) - Number(guest));
+          },
+          { timeout: 20_000 },
+        )
+        .toBeLessThan(1);
+      await expectRoomAlive(hostPage, [lateGuest.guestPage]);
     } finally {
       if (lateGuest) await lateGuest.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -463,9 +405,8 @@ test.describe('Seek Position Chaos', () => {
         await setup.hostPage.waitForTimeout(200); // intentional rapid-fire delay
       }
 
-      await assertHostAlive(setup.hostPage);
-      const guestState = await readPlaybackProjection(setup.guestPages[0]);
-      expect(['PLAYING_AUDIO', 'PAUSED', 'IDLE']).toContain(guestState);
+      await waitForRoomPlayback([setup.hostPage, setup.guestPages[0]], 'PLAYING_AUDIO');
+      await expectRoomAlive(setup.hostPage, [setup.guestPages[0]]);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -490,12 +431,11 @@ test.describe('Total Guest Wipeout', () => {
 
       await Promise.all(setup.guestContexts.map((ctx) => ctx.close()));
 
-      await waitForPeerCount(setup.hostPage, 0, 30_000);
+      await waitForPeerCount(setup.hostPage, 0);
 
-      await assertHostAlive(setup.hostPage);
-
+      expect(await readPlaybackProjection(setup.hostPage)).toBe('PLAYING_AUDIO');
       await setup.hostPage.click('#play-btn');
-      await waitForPlaybackProjectionIn(setup.hostPage, ['PAUSED', 'IDLE'], 10_000);
+      await waitForPlaybackProjection(setup.hostPage, 'PAUSED');
 
       await uploadFixture(setup.hostPage, 'test02');
       await waitForPlaylistCount(setup.hostPage, 2);
@@ -522,16 +462,14 @@ test.describe('Staggered Disconnect Cascade', () => {
       await startPlayback(setup.hostPage);
 
       await setup.guestContexts[0].close();
-      await waitForPeerCountAtMost(setup.hostPage, 2);
+      await setup.hostPage.waitForTimeout(2_000); // intentional gap between the disconnects
       await setup.guestContexts[1].close();
-      await waitForPeerCountAtMost(setup.hostPage, 1);
+      await setup.hostPage.waitForTimeout(2_000); // intentional gap between the disconnects
       await setup.guestContexts[2].close();
 
-      await waitForPeerCount(setup.hostPage, 0, 30_000);
+      await waitForPeerCount(setup.hostPage, 0);
 
-      await assertHostAlive(setup.hostPage);
-      const state = await readPlaybackProjection(setup.hostPage);
-      expect(['PLAYING_AUDIO', 'PAUSED', 'IDLE']).toContain(state);
+      expect(await readPlaybackProjection(setup.hostPage)).toBe('PLAYING_AUDIO');
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -557,11 +495,7 @@ test.describe('Rapid Play/Pause Cycling', () => {
         await setup.hostPage.waitForTimeout(150); // intentional rapid-fire delay
       }
 
-      await waitForPlaybackProjectionReady(setup.hostPage, 10_000);
-
-      await assertHostAlive(setup.hostPage);
-      const guestState = await readPlaybackProjection(setup.guestPages[0]);
-      expect(VALID_PLAYBACK_PROJECTIONS).toContain(guestState);
+      await expectPlayButtonWorks(setup.hostPage, setup.guestPages);
 
       const peers = await setup.hostPage.evaluate(() => {
         const get = (window as any).__MUSIXQUARE_GET_STATE__;
@@ -598,7 +532,7 @@ test.describe('Rapid Track Navigation', () => {
       await setup.hostPage.waitForTimeout(300); // intentional rapid-fire delay
       await setup.hostPage.click('#btn-next');
       await setup.hostPage.waitForTimeout(300); // intentional rapid-fire delay
-      await setup.hostPage.click('#btn-next'); // wraps around
+      await setup.hostPage.click('#btn-next'); // past the last track: repeat is off, so the playlist ends
       await setup.hostPage.waitForTimeout(300); // intentional rapid-fire delay
       await setup.hostPage.click('#btn-prev');
       await setup.hostPage.waitForTimeout(300); // intentional rapid-fire delay
@@ -645,7 +579,8 @@ test.describe('Rapid Track Navigation', () => {
 
       await waitForPlaylistCount(setup.guestPages[0], 3, 30_000);
 
-      await assertHostAlive(setup.hostPage);
+      await waitForRoomPlayback([setup.hostPage, ...setup.guestPages], 'PLAYING_AUDIO');
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -658,6 +593,8 @@ test.describe('Audio Settings Cascade + Disconnect', () => {
 
     const setup = await createChaosSetup(browser, 2);
     try {
+      await recordAudioGraph(setup.hostPage);
+      for (const page of setup.guestPages) await recordAudioGraph(page);
       const code = await setupHostAndStart(setup.hostPage);
       for (const gp of setup.guestPages) {
         await setupGuest(gp, code);
@@ -668,37 +605,25 @@ test.describe('Audio Settings Cascade + Disconnect', () => {
       await waitForPlaylistCount(setup.hostPage, 1);
       await startPlayback(setup.hostPage);
 
-      const settingsFlood = setup.hostPage.evaluate(() => {
-        const set = (window as any).__MUSIXQUARE_SET_STATE__;
-        if (!set) return;
-        for (let i = 0; i < 50; i++) {
-          const v = Math.random();
-          set('audio.masterVolume', v);
-          set('audio.eqValues', [
-            Math.floor(Math.random() * 12) - 6,
-            Math.floor(Math.random() * 12) - 6,
-            Math.floor(Math.random() * 12) - 6,
-            Math.floor(Math.random() * 12) - 6,
-            Math.floor(Math.random() * 12) - 6,
-          ]);
-        }
-        set('audio.masterVolume', 0.5);
-        set('audio.eqValues', [0, 0, 0, 0, 0]);
-      });
+      await openAudioSliders(setup.hostPage);
+
+      const random = (from: number, to: number) => from + Math.floor(Math.random() * (to - from));
+      const settingsFlood = flingSliders(setup.hostPage, [
+        ...Array.from({ length: 50 }, () => ({
+          ...eqStep(Array.from({ length: 5 }, () => random(-6, 6))),
+          'volume-slider': random(0, 100),
+        })),
+        { ...eqStep([3, -3, 0, 3, -3]), 'volume-slider': 50 },
+      ]);
 
       const disconnectPromise = setup.guestContexts[0].close();
       await Promise.all([settingsFlood, disconnectPromise]);
 
-      // Settings propagation and WebRTC disconnect detection complete
-      // asynchronously.
-      await waitForState(setup.hostPage, 'audio.masterVolume', 0.5);
+      for (const page of [setup.hostPage, setup.guestPages[1]]) {
+        await expectAppliedAudio(page, { eq: [3, -3, 0, 3, -3], volume: 0.5 });
+      }
 
-      await assertHostAlive(setup.hostPage);
-      const g2State = await readPlaybackProjection(setup.guestPages[1]);
-      expect(VALID_PLAYBACK_PROJECTIONS).toContain(g2State);
-
-      const vol = await readState(setup.hostPage, 'audio.masterVolume');
-      expect(vol).toBe(0.5);
+      await waitForRoomPlayback([setup.hostPage, setup.guestPages[1]], 'PLAYING_AUDIO');
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -735,14 +660,13 @@ test.describe('Shuffle Repeat + Late Join', () => {
       lateGuest = await joinAsLateGuest(browser, code);
       await waitForPlaylistCount(lateGuest.guestPage, 3, 30_000);
 
-      const guestItems = await lateGuest.guestPage.evaluate(
-        () => document.getElementById('playlist-ui')?.children.length ?? 0,
-      );
+      const guestItems = await playlistTrackRows(lateGuest.guestPage).count();
       expect(guestItems).toBe(3);
       await waitForState(lateGuest.guestPage, 'playlist.isShuffle', true);
       await waitForState(lateGuest.guestPage, 'playlist.repeatMode', 1);
 
-      await assertHostAlive(hostPage);
+      await waitForRoomPlayback([hostPage, lateGuest.guestPage], 'PLAYING_AUDIO');
+      await expectRoomAlive(hostPage, [lateGuest.guestPage]);
     } finally {
       if (lateGuest) await lateGuest.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -774,9 +698,8 @@ test.describe('Shuffle Repeat + Late Join', () => {
       await waitForPlaylistCount(lateGuest.guestPage, 1, 30_000);
       await waitForState(lateGuest.guestPage, 'playlist.repeatMode', 2);
 
-      await assertHostAlive(hostPage);
-      const guestState = await readPlaybackProjection(lateGuest.guestPage);
-      expect(VALID_PLAYBACK_PROJECTIONS).toContain(guestState);
+      await waitForRoomPlayback([hostPage, lateGuest.guestPage], 'PAUSED');
+      await expectRoomAlive(hostPage, [lateGuest.guestPage]);
     } finally {
       if (lateGuest) await lateGuest.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -826,9 +749,7 @@ test.describe('Interleaved Join Upload', () => {
       }
 
       for (const g of guests) {
-        const count = await g.guestPage.evaluate(
-          () => document.getElementById('playlist-ui')?.children.length ?? 0,
-        );
+        const count = await playlistTrackRows(g.guestPage).count();
         expect(count).toBe(3);
       }
     } finally {
@@ -866,7 +787,7 @@ test.describe('Concurrent Chat Flood', () => {
         }
       }
 
-      await assertHostAlive(setup.hostPage);
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -893,7 +814,7 @@ test.describe('Concurrent Chat Flood', () => {
 
       await expect(setup.guestPages[0].locator('#chat-messages')).toContainText('rapid-0');
       await expect(setup.hostPage.locator('#chat-messages')).toContainText('guest-concurrent');
-      await assertHostAlive(setup.hostPage);
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -921,19 +842,19 @@ test.describe('Connection Flapping', () => {
         allGuests.push(g);
         await waitForPlaylistCount(g.guestPage, 1, 30_000);
 
+        // The next guest joins while the host still counts this one.
         await g.guestContext.close();
-
-        await waitForPeerCount(hostPage, 0, 20_000);
       }
 
       const finalGuest = await joinAsLateGuest(browser, code);
       allGuests.push(finalGuest);
       await waitForPlaylistCount(finalGuest.guestPage, 1, 30_000);
 
-      // Give stale hard-disconnect entries a short cleanup window after the final join.
+      // Only the guest that stayed is left once the closed ones are noticed.
       await waitForPeerCount(hostPage, 1);
 
-      await assertHostAlive(hostPage);
+      await waitForRoomPlayback([hostPage, finalGuest.guestPage], 'PAUSED');
+      await expectRoomAlive(hostPage, [finalGuest.guestPage]);
     } finally {
       for (const g of allGuests) await g.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -970,7 +891,7 @@ test.describe('Triple Combo Operations', () => {
 
       await waitForState(setup.hostPage, 'audio.masterVolume', 0.3);
 
-      await assertHostAlive(setup.hostPage);
+      await waitForRoomPlayback([setup.hostPage, ...setup.guestPages], 'PLAYING_AUDIO');
       const vol = await readState(setup.hostPage, 'audio.masterVolume');
       expect(vol).toBe(0.3);
 
@@ -1001,13 +922,13 @@ test.describe('Guest Reload During Transfer', () => {
       await setup.guestPages[0].waitForLoadState('domcontentloaded');
 
       // Reloading the guest tears down its PeerJS connection.
-      await waitForPeerCountAtMost(setup.hostPage, 0);
+      await waitForPeerCount(setup.hostPage, 0);
 
-      await assertHostAlive(setup.hostPage);
       await waitForPlaylistCount(setup.hostPage, 1);
 
       await uploadFixture(setup.hostPage, 'test02');
       await waitForPlaylistCount(setup.hostPage, 2);
+      await waitForPlaybackProjection(setup.hostPage, 'PAUSED');
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1020,6 +941,8 @@ test.describe('Settings Reset Mid-Session', () => {
 
     const setup = await createChaosSetup(browser, 1);
     try {
+      await recordAudioGraph(setup.hostPage);
+      for (const page of setup.guestPages) await recordAudioGraph(page);
       const code = await setupHostAndStart(setup.hostPage);
       await setupGuest(setup.guestPages[0], code);
       await waitForDeviceCount(setup.hostPage, 2);
@@ -1028,33 +951,28 @@ test.describe('Settings Reset Mid-Session', () => {
       await waitForPlaylistCount(setup.hostPage, 1);
       await startPlayback(setup.hostPage);
 
-      await setup.hostPage.evaluate(() => {
-        const set = (window as any).__MUSIXQUARE_SET_STATE__;
-        if (!set) return;
-        set('audio.eqValues', [6, 4, 2, -2, -4]);
-        set('audio.masterVolume', 0.3);
-        set('audio.reverbMix', 0.7);
-        set('audio.reverbDecay', 3.0);
-      });
+      const room = [setup.hostPage, setup.guestPages[0]];
+      await openAudioSliders(setup.hostPage);
+      await flingSliders(setup.hostPage, [
+        { ...eqStep([6, 4, 2, -2, -4]), 'volume-slider': 30, 'reverb-slider': 100 },
+      ]);
+      await chooseChannel(setup.hostPage, 1);
+      for (const page of room) {
+        await expectAppliedAudio(page, { eq: [6, 4, 2, -2, -4], volume: 0.3, reverb: 1 });
+      }
 
-      await waitForState(setup.hostPage, 'audio.masterVolume', 0.3);
-
-      await setup.hostPage.evaluate(() => {
-        const set = (window as any).__MUSIXQUARE_SET_STATE__;
-        if (!set) return;
-        set('audio.eqValues', [0, 0, 0, 0, 0]);
-        set('audio.masterVolume', 1.0);
-        set('audio.reverbMix', 0.0);
-        set('audio.reverbDecay', 1.5);
-        set('audio.channelMode', 0);
-      });
-
-      await waitForState(setup.hostPage, 'audio.masterVolume', 1.0);
-
-      const eq = await readState(setup.hostPage, 'audio.eqValues');
-      expect(eq).toEqual([0, 0, 0, 0, 0]);
-      const vol = await readState(setup.hostPage, 'audio.masterVolume');
-      expect(vol).toBe(1.0);
+      await setup.hostPage.locator('#grid-eq [data-eq-type="off"]').click();
+      await setup.hostPage.locator('#grid-reverb [data-rvb-type="off"]').click();
+      await moveSlider(setup.hostPage, '#volume-slider', 100);
+      await chooseChannel(setup.hostPage, 0);
+      for (const page of room) {
+        await expectAppliedAudio(page, {
+          eq: [0, 0, 0, 0, 0],
+          volume: 1,
+          reverb: 0,
+          speakers: [[0], [1]],
+        });
+      }
 
       const peers = await setup.hostPage.evaluate(() => {
         const get = (window as any).__MUSIXQUARE_GET_STATE__;
@@ -1062,7 +980,8 @@ test.describe('Settings Reset Mid-Session', () => {
       });
       expect(peers).toBe(1);
 
-      await assertHostAlive(setup.hostPage);
+      await waitForRoomPlayback([setup.hostPage, ...setup.guestPages], 'PLAYING_AUDIO');
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1093,15 +1012,11 @@ test.describe('Mode Toggle Storm', () => {
         await localTrack.click();
         for (const page of [setup.hostPage, ...setup.guestPages]) {
           await waitForState(page, 'playback.mode', 'file');
-          await waitForPlaybackProjectionIn(page, ['PLAYING_AUDIO', 'PAUSED']);
+          await waitForPlaybackProjection(page, 'PLAYING_AUDIO');
         }
       }
 
-      await waitForPlaybackProjectionReady(setup.hostPage, 10_000);
-
-      await assertHostAlive(setup.hostPage);
-      const guestState = await readPlaybackProjection(setup.guestPages[0]);
-      expect(VALID_PLAYBACK_PROJECTIONS).toContain(guestState);
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1122,11 +1037,8 @@ test.describe('YouTube URL Switch', () => {
       await loadYouTube(setup, YT_VIDEO);
       await loadYouTube(setup, YT_VIDEO_2);
 
-      await waitForPlaybackProjectionReady(setup.hostPage, 10_000);
-
-      await assertHostAlive(setup.hostPage);
-      const guestState = await readPlaybackProjection(setup.guestPages[0]);
-      expect(VALID_PLAYBACK_PROJECTIONS).toContain(guestState);
+      await waitForRoomPlayback([setup.hostPage, ...setup.guestPages], 'PLAYING_YOUTUBE');
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1156,9 +1068,10 @@ test.describe('Sequential Sessions', () => {
         await uploadFixture(hostPage, fixture);
         await waitForPlaylistCount(hostPage, 1);
         await waitForPlaylistCount(g.guestPage, 1, 30_000);
+        await waitForRoomPlayback([hostPage, g.guestPage], 'PAUSED');
 
         await g.guestContext.close();
-        await waitForPeerCount(hostPage, 0, 20_000);
+        await waitForPeerCount(hostPage, 0);
 
         if (session < 2) {
           await hostPage.reload();
@@ -1173,8 +1086,6 @@ test.describe('Sequential Sessions', () => {
           await injectPeerServer(hostPage);
         }
       }
-
-      await assertHostAlive(hostPage);
     } finally {
       for (const g of allGuests) await g.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -1222,9 +1133,7 @@ test.describe('Late Join Chain', () => {
       await waitForPlaylistCount(g2.guestPage, 3, 30_000);
 
       for (const g of guests) {
-        const count = await g.guestPage.evaluate(
-          () => document.getElementById('playlist-ui')?.children.length ?? 0,
-        );
+        const count = await playlistTrackRows(g.guestPage).count();
         expect(count).toBe(3);
       }
     } finally {
@@ -1258,7 +1167,8 @@ test.describe('Playlist Clear + Join', () => {
       await waitForPlaylistCount(lateGuest.guestPage, 0, 30_000);
       expect((await readQueueSnapshot(lateGuest.guestPage)).items).toEqual([]);
 
-      await assertHostAlive(hostPage);
+      await waitForRoomPlayback([hostPage, lateGuest.guestPage], 'IDLE');
+      await expectRoomAlive(hostPage, [lateGuest.guestPage]);
     } finally {
       if (lateGuest) await lateGuest.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -1280,22 +1190,12 @@ test.describe('Duplicate Upload Chaos', () => {
       await waitForPlaylistCount(setup.hostPage, 1);
       await uploadFixture(setup.hostPage, 'test01');
 
-      await setup.hostPage.waitForFunction(
-        () => {
-          const list = document.getElementById('playlist-ui');
-          return list?.children.length === 2;
-        },
-        undefined,
-        { timeout: 10_000 },
-      );
-      const hostCount = await setup.hostPage.evaluate(
-        () => document.getElementById('playlist-ui')?.children.length ?? 0,
-      );
-      expect(hostCount).toBe(2);
+      await waitForPlaylistCount(setup.hostPage, 2);
 
       await waitForPlaylistCount(setup.guestPages[0], 2, 30_000);
 
-      await assertHostAlive(setup.hostPage);
+      await waitForRoomPlayback([setup.hostPage, ...setup.guestPages], 'PAUSED');
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1331,7 +1231,8 @@ test.describe('Chat Upload Settings Triple', () => {
       const vol = await readState(setup.hostPage, 'audio.masterVolume');
       expect(vol).toBe(0.6);
 
-      await assertHostAlive(setup.hostPage);
+      await waitForRoomPlayback([setup.hostPage, ...setup.guestPages], 'PAUSED');
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1356,9 +1257,9 @@ test.describe('Disconnect During Chat', () => {
         })(),
       ]).catch(() => {});
 
-      await waitForPeerCount(setup.hostPage, 0, 20_000);
+      await waitForPeerCount(setup.hostPage, 0);
 
-      await assertHostAlive(setup.hostPage);
+      await expectRoomAlive(setup.hostPage);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1371,6 +1272,8 @@ test.describe('EQ Extreme Values', () => {
 
     const setup = await createChaosSetup(browser, 1);
     try {
+      await recordAudioGraph(setup.hostPage);
+      for (const page of setup.guestPages) await recordAudioGraph(page);
       const code = await setupHostAndStart(setup.hostPage);
       await setupGuest(setup.guestPages[0], code);
       await waitForDeviceCount(setup.hostPage, 2);
@@ -1379,35 +1282,22 @@ test.describe('EQ Extreme Values', () => {
       await waitForPlaylistCount(setup.hostPage, 1);
       await startPlayback(setup.hostPage);
 
-      await setup.hostPage.evaluate(() => {
-        const set = (window as any).__MUSIXQUARE_SET_STATE__;
-        if (!set) return;
-        set('audio.eqValues', [12, 12, 12, 12, 12]); // Max
-        set('audio.masterVolume', 0.01); // Near zero
-      });
-      await waitForState(setup.hostPage, 'audio.masterVolume', 0.01);
+      await openAudioSliders(setup.hostPage);
+      for (const { eq, volume, reverb } of [
+        { eq: [12, 12, 12, 12, 12], volume: 1, reverb: 0 }, // near silence
+        { eq: [-12, -12, -12, -12, -12], volume: 100, reverb: 0 },
+        { eq: [12, -12, 12, -12, 12], volume: 100, reverb: 100 },
+      ]) {
+        await flingSliders(setup.hostPage, [
+          { ...eqStep(eq), 'volume-slider': volume, 'reverb-slider': reverb },
+        ]);
+        for (const page of [setup.hostPage, setup.guestPages[0]]) {
+          await expectAppliedAudio(page, { eq, volume: volume / 100, reverb: reverb / 100 });
+        }
+      }
 
-      await setup.hostPage.evaluate(() => {
-        const set = (window as any).__MUSIXQUARE_SET_STATE__;
-        if (!set) return;
-        set('audio.eqValues', [-12, -12, -12, -12, -12]); // Min
-        set('audio.masterVolume', 1.0); // Max
-      });
-      await waitForState(setup.hostPage, 'audio.masterVolume', 1.0);
-
-      await setup.hostPage.evaluate(() => {
-        const set = (window as any).__MUSIXQUARE_SET_STATE__;
-        if (!set) return;
-        set('audio.eqValues', [12, -12, 12, -12, 12]); // Alternating
-        set('audio.reverbMix', 1.0); // Full wet
-        set('audio.reverbDecay', 10.0); // Very long decay
-      });
-
-      await waitForState(setup.hostPage, 'audio.reverbMix', 1.0);
-
-      await assertHostAlive(setup.hostPage);
-      const guestState = await readPlaybackProjection(setup.guestPages[0]);
-      expect(['PLAYING_AUDIO', 'PAUSED', 'IDLE']).toContain(guestState);
+      await waitForRoomPlayback([setup.hostPage, ...setup.guestPages], 'PLAYING_AUDIO');
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1420,6 +1310,7 @@ test.describe('Channel Mode Switching', () => {
 
     const setup = await createChaosSetup(browser, 1);
     try {
+      await recordAudioGraph(setup.hostPage);
       const code = await setupHostAndStart(setup.hostPage);
       await setupGuest(setup.guestPages[0], code);
       await waitForDeviceCount(setup.hostPage, 2);
@@ -1428,19 +1319,16 @@ test.describe('Channel Mode Switching', () => {
       await waitForPlaylistCount(setup.hostPage, 1);
       await startPlayback(setup.hostPage);
 
-      for (const mode of [0, 1, -1, 0, 1, -1]) {
-        await setup.hostPage.evaluate((m) => {
-          const set = (window as any).__MUSIXQUARE_SET_STATE__;
-          if (set) set('audio.channelMode', m);
-        }, mode);
+      await openAudioSliders(setup.hostPage);
+      for (const mode of [0, 1, -1, 2, 0, 1, -1]) {
+        await chooseChannel(setup.hostPage, mode);
         await setup.hostPage.waitForTimeout(300); // intentional rapid-fire delay
       }
 
-      await waitForState(setup.hostPage, 'audio.channelMode', -1);
+      await expectAppliedAudio(setup.hostPage, { speakers: [[0], [0]], lowPass: false });
 
-      await assertHostAlive(setup.hostPage);
-      const guestState = await readPlaybackProjection(setup.guestPages[0]);
-      expect(VALID_PLAYBACK_PROJECTIONS).toContain(guestState);
+      await waitForRoomPlayback([setup.hostPage, ...setup.guestPages], 'PLAYING_AUDIO');
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1474,7 +1362,11 @@ test.describe('Upload During Playback + Disconnect', () => {
       lateGuest = await joinAsLateGuest(browser, code);
       await waitForPlaylistCount(lateGuest.guestPage, 2, 30_000);
 
-      await assertHostAlive(setup.hostPage);
+      await waitForRoomPlayback(
+        [setup.hostPage, setup.guestPages[1], lateGuest.guestPage],
+        'PLAYING_AUDIO',
+      );
+      await expectRoomAlive(setup.hostPage, [setup.guestPages[1], lateGuest.guestPage]);
     } finally {
       if (lateGuest) await lateGuest.guestContext.close().catch(() => {});
       await cleanupChaosSetup(setup);
@@ -1506,10 +1398,8 @@ test.describe('Pause During Transfer', () => {
 
       await waitForPlaylistCount(setup.guestPages[0], 2, 30_000);
 
-      const state = await readPlaybackProjection(setup.hostPage);
-      expect(['PAUSED', 'IDLE']).toContain(state);
-
-      await assertHostAlive(setup.hostPage);
+      await waitForRoomPlayback([setup.hostPage, ...setup.guestPages], 'PAUSED');
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1541,7 +1431,8 @@ test.describe('Channel Mismatch', () => {
       await waitForPlaylistCount(hostPage, 1);
       await waitForPlaylistCount(guestPage, 1, 30_000);
 
-      await assertHostAlive(hostPage);
+      await waitForRoomPlayback([hostPage, guestPage], 'PAUSED');
+      await expectRoomAlive(hostPage, [guestPage]);
     } finally {
       await guestCtx.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -1578,9 +1469,9 @@ test.describe('Late Join During Track Removal', () => {
       ]);
       lateGuest = joined;
 
-      // The upload helper waits for a minimum count, so the old three-item
-      // snapshot also satisfies two. Wait for the exact removal revision and
-      // survivors before checking the asynchronously updated guest rendering.
+      // Two rows alone do not say which track went. Wait for the exact removal
+      // revision and survivors before checking the asynchronously updated guest
+      // rendering.
       for (const page of [hostPage, lateGuest.guestPage]) {
         await expect
           .poll(async () => {
@@ -1603,7 +1494,7 @@ test.describe('Late Join During Track Removal', () => {
         (await readQueueSnapshot(lateGuest.guestPage)).items.map((item) => item.queueItemId),
       ).not.toContain(removedId);
 
-      await assertHostAlive(hostPage);
+      await expectRoomAlive(hostPage, [lateGuest.guestPage]);
     } finally {
       if (lateGuest) await lateGuest.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -1638,11 +1529,9 @@ test.describe('Playlist Reorder + Disconnect', () => {
       ]);
 
       // WebRTC disconnect detection and state propagation are asynchronous.
-      await waitForPeerCountAtMost(setup.hostPage, 1);
+      await waitForPeerCount(setup.hostPage, 1);
 
-      const hostCount = await setup.hostPage.evaluate(
-        () => document.getElementById('playlist-ui')?.children.length ?? 0,
-      );
+      const hostCount = await playlistTrackRows(setup.hostPage).count();
       expect(hostCount).toBe(3);
 
       lateGuest = await joinAsLateGuest(browser, code);
@@ -1652,7 +1541,11 @@ test.describe('Playlist Reorder + Disconnect', () => {
       );
       expect(lateGuestOrder).toEqual(expectedOrder);
 
-      await assertHostAlive(setup.hostPage);
+      await waitForRoomPlayback(
+        [setup.hostPage, setup.guestPages[1], lateGuest.guestPage],
+        'PAUSED',
+      );
+      await expectRoomAlive(setup.hostPage, [setup.guestPages[1], lateGuest.guestPage]);
     } finally {
       if (lateGuest) await lateGuest.guestContext.close().catch(() => {});
       await cleanupChaosSetup(setup);
@@ -1685,7 +1578,8 @@ test.describe('Generated Peer Identity Collision', () => {
         await waitForPlaylistCount(gp, 1, 30_000);
       }
 
-      await assertHostAlive(setup.hostPage);
+      await waitForRoomPlayback([setup.hostPage, ...setup.guestPages], 'PAUSED');
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1706,16 +1600,13 @@ test.describe('Upload During YouTube Mode', () => {
       await loadYouTube(setup, YT_VIDEO);
 
       await uploadFixture(setup.hostPage, 'test01');
-      await waitForPlaybackProjectionReady(setup.hostPage, 10_000);
 
       for (const page of [setup.hostPage, ...setup.guestPages]) {
         await waitForPlaylistCount(page, 2, 30_000);
         await expect(page.locator('#playlist-ui')).toContainText('test-01');
         await waitForPlaybackProjection(page, 'PLAYING_YOUTUBE');
       }
-      await assertHostAlive(setup.hostPage);
-      const guestState = await readPlaybackProjection(setup.guestPages[0]);
-      expect(VALID_PLAYBACK_PROJECTIONS).toContain(guestState);
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1754,17 +1645,12 @@ test.describe('Rapid Operator Toggle', () => {
         await waitForState(setup.guestPages[0], 'network.isOperator', grant);
       }
 
-      await waitForPlaybackProjectionReady(setup.hostPage, 10_000);
-
-      await assertHostAlive(setup.hostPage);
-      const guestState = await readPlaybackProjection(setup.guestPages[0]);
-      expect(VALID_PLAYBACK_PROJECTIONS).toContain(guestState);
-
       const peers = await setup.hostPage.evaluate(() => {
         const get = (window as any).__MUSIXQUARE_GET_STATE__;
         return get ? ((get('network.connectedPeers') as unknown[])?.length ?? 0) : 0;
       });
       expect(peers).toBe(1);
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1790,17 +1676,18 @@ test.describe('Late Join During Pause + Seek', () => {
 
       await waitForPlaybackProjection(hostPage, 'PLAYING_AUDIO');
       await hostPage.click('#play-btn');
-      await waitForPlaybackProjectionIn(hostPage, ['PAUSED', 'IDLE'], 10_000);
+      await waitForPlaybackProjection(hostPage, 'PAUSED');
 
-      await seekFile(hostPage, 3.5);
+      const seekedTo = await seekFile(hostPage, 3.5);
 
       lateGuest = await joinAsLateGuest(browser, code);
       await waitForPlaylistCount(lateGuest.guestPage, 1, 30_000);
 
-      const guestState = await readPlaybackProjection(lateGuest.guestPage);
-      expect(['PAUSED', 'IDLE']).toContain(guestState);
-
-      await assertHostAlive(hostPage);
+      await waitForRoomPlayback([hostPage, lateGuest.guestPage], 'PAUSED');
+      await expect
+        .poll(() => readState(lateGuest!.guestPage, 'player.pausedAt'), { timeout: 15_000 })
+        .toBeCloseTo(seekedTo, 1);
+      await expectRoomAlive(hostPage, [lateGuest.guestPage]);
     } finally {
       if (lateGuest) await lateGuest.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -1841,7 +1728,8 @@ test.describe('State Mutation Burst', () => {
       });
       expect(peers).toBe(1);
 
-      await assertHostAlive(setup.hostPage);
+      await waitForRoomPlayback([setup.hostPage, ...setup.guestPages], 'PAUSED');
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1866,15 +1754,14 @@ test.describe('Play Stop Chat Race', () => {
         await Promise.all([
           setup.hostPage.click('#play-btn'),
           sendChatMessage(setup.guestPages[0], `race-msg-${i}`),
-        ]).catch(() => {});
+        ]);
         await setup.hostPage.waitForTimeout(300); // intentional rapid-fire delay
       }
 
-      await waitForPlaybackProjectionReady(setup.hostPage, 10_000);
-
-      await assertHostAlive(setup.hostPage);
-      const guestState = await readPlaybackProjection(setup.guestPages[0]);
-      expect(VALID_PLAYBACK_PROJECTIONS).toContain(guestState);
+      await expectPlayButtonWorks(setup.hostPage, setup.guestPages);
+      for (let i = 0; i < 5; i++) {
+        await expect(setup.hostPage.locator('#chat-messages')).toContainText(`race-msg-${i}`);
+      }
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1918,7 +1805,8 @@ test.describe('Double Late Join', () => {
       await waitForPlaylistCount(g1.guestPage, 1, 30_000);
       await waitForPlaylistCount(g2.guestPage, 1, 30_000);
 
-      await assertHostAlive(hostPage);
+      await waitForRoomPlayback([hostPage, g1.guestPage, g2.guestPage], 'PLAYING_AUDIO');
+      await expectRoomAlive(hostPage, [g1.guestPage, g2.guestPage]);
     } finally {
       for (const g of guests) await g.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -1942,7 +1830,8 @@ test.describe('Batch Upload Stress', () => {
 
       await waitForPlaylistCount(setup.guestPages[0], 3, 45_000);
 
-      await assertHostAlive(setup.hostPage);
+      await waitForRoomPlayback([setup.hostPage, ...setup.guestPages], 'PAUSED');
+      await expectRoomAlive(setup.hostPage, setup.guestPages);
     } finally {
       await cleanupChaosSetup(setup);
     }
@@ -1972,7 +1861,8 @@ test.describe('Idle Session + Late Join', () => {
 
       await waitForDeviceCount(hostPage, 2);
 
-      await assertHostAlive(hostPage);
+      await waitForRoomPlayback([hostPage, lateGuest.guestPage], 'PAUSED');
+      await expectRoomAlive(hostPage, [lateGuest.guestPage]);
     } finally {
       if (lateGuest) await lateGuest.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -1999,8 +1889,7 @@ test.describe('Host Solo Stress', () => {
       await uploadFixture(hostPage, 'test03');
       await waitForPlaylistCount(hostPage, 3);
 
-      // Headless audio may fail to start, so this play attempt is best-effort.
-      await startPlayback(hostPage).catch(() => {});
+      await startPlayback(hostPage);
 
       // DOM fallbacks cover controls hidden by responsive CSS.
       await hostPage.evaluate(() => (document.getElementById('btn-next') as HTMLElement)?.click());
@@ -2029,23 +1918,14 @@ test.describe('Host Solo Stress', () => {
         (document.getElementById('btn-repeat') as HTMLElement)?.click(),
       );
 
+      await waitForPlaybackProjection(hostPage, 'PLAYING_AUDIO');
       await hostPage.evaluate(() => (document.getElementById('play-btn') as HTMLElement)?.click());
-      await waitForPlaybackProjectionIn(hostPage, ['PAUSED', 'IDLE'], 15_000).catch(() => {});
+      await waitForPlaybackProjection(hostPage, 'PAUSED');
       await seekFile(hostPage, 1.0);
       await hostPage.evaluate(() => (document.getElementById('play-btn') as HTMLElement)?.click());
-      // Headless audio may not resume after the control burst; any non-error
-      // state is valid.
-      await waitForPlaybackProjectionIn(
-        hostPage,
-        ['PLAYING_AUDIO', 'PAUSED', 'IDLE'],
-        15_000,
-      ).catch(() => {});
+      await waitForPlaybackProjection(hostPage, 'PLAYING_AUDIO');
 
-      await assertHostAlive(hostPage);
-
-      const count = await hostPage.evaluate(
-        () => document.getElementById('playlist-ui')?.children.length ?? 0,
-      );
+      const count = await playlistTrackRows(hostPage).count();
       expect(count).toBe(3);
     } finally {
       await hostCtx.close().catch(() => {});
@@ -2107,7 +1987,7 @@ test.describe('Nuclear Meltdown v2', () => {
       );
 
       await g1.guestContext.close();
-      await waitForPeerCountAtMost(hostPage, 1);
+      await waitForPeerCount(hostPage, 1);
 
       const g3 = await joinAsLateGuest(browser, code);
       allGuests.push(g3);
@@ -2122,10 +2002,7 @@ test.describe('Nuclear Meltdown v2', () => {
         set('audio.masterVolume', 0.8);
       });
 
-      await Promise.all([
-        sendChatMessage(g2.guestPage, 'nuclear-chat-2'),
-        g3.guestContext.close(),
-      ]).catch(() => {});
+      await Promise.all([sendChatMessage(g2.guestPage, 'nuclear-chat-2'), g3.guestContext.close()]);
 
       await waitForState(hostPage, 'audio.masterVolume', 0.8);
 
@@ -2135,23 +2012,19 @@ test.describe('Nuclear Meltdown v2', () => {
       await hostPage.click('#btn-next');
       await hostPage.waitForTimeout(500); // intentional rapid-fire delay
       await hostPage.click('#play-btn');
-      await waitForPlaybackProjectionIn(hostPage, ['PAUSED', 'IDLE'], 10_000);
+      await waitForPlaybackProjection(hostPage, 'PAUSED');
 
       const g4 = await joinAsLateGuest(browser, code);
       allGuests.push(g4);
       await waitForPlaylistCount(g4.guestPage, 4, 90_000);
 
       await g2.guestContext.close();
-      await waitForPeerCountAtMost(hostPage, 1);
+      await waitForPeerCount(hostPage, 1);
 
       await hostPage.click('#play-btn');
-      await waitForPlaybackProjection(hostPage, 'PLAYING_AUDIO');
+      await waitForRoomPlayback([hostPage, g4.guestPage], 'PLAYING_AUDIO');
 
-      await assertHostAlive(hostPage);
-
-      const g4Count = await g4.guestPage.evaluate(
-        () => document.getElementById('playlist-ui')?.children.length ?? 0,
-      );
+      const g4Count = await playlistTrackRows(g4.guestPage).count();
       expect(g4Count).toBe(4);
 
       const vol = await readState(hostPage, 'audio.masterVolume');
@@ -2161,8 +2034,7 @@ test.describe('Nuclear Meltdown v2', () => {
       const g4QueueItemId = await readCurrentQueueItemId(g4.guestPage);
       expect(g4QueueItemId).toBe(hostQueueItemId);
 
-      const state = await readPlaybackProjection(hostPage);
-      expect(['PLAYING_AUDIO', 'PAUSED', 'IDLE']).toContain(state);
+      await expectRoomAlive(hostPage, [g4.guestPage]);
     } finally {
       for (const g of allGuests) await g.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -2172,7 +2044,7 @@ test.describe('Nuclear Meltdown v2', () => {
 
 test.describe('Session Code Stability', () => {
   test('session code remains valid after multiple guest joins and leaves', async ({ browser }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
 
     const hostCtx = await browser.newContext({
       permissions: ['clipboard-read', 'clipboard-write'],
@@ -2188,14 +2060,14 @@ test.describe('Session Code Stability', () => {
         allGuests.push(g);
         await waitForDeviceCount(hostPage, 2);
         await g.guestContext.close();
-        await waitForPeerCount(hostPage, 0, 20_000);
+        await waitForPeerCount(hostPage, 0);
       }
 
       const finalGuest = await joinAsLateGuest(browser, code);
       allGuests.push(finalGuest);
       await waitForDeviceCount(hostPage, 2);
 
-      await assertHostAlive(hostPage);
+      await expectRoomAlive(hostPage, [finalGuest.guestPage]);
     } finally {
       for (const g of allGuests) await g.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -2223,15 +2095,13 @@ test.describe('Playback End + Late Join', () => {
       // Seeking near the end keeps the test duration bounded.
       await seekFile(hostPage, 999.0, false);
 
-      await waitForPlaybackProjectionIn(hostPage, ['IDLE', 'PAUSED'], 30_000).catch(() => {}); // May stay PLAYING if looping
-
-      const state = await readPlaybackProjection(hostPage);
-      expect(['IDLE', 'PAUSED', 'PLAYING_AUDIO']).toContain(state);
+      await waitForPlaybackProjection(hostPage, 'IDLE', 30_000);
 
       lateGuest = await joinAsLateGuest(browser, code);
       await waitForPlaylistCount(lateGuest.guestPage, 1, 45_000);
 
-      await assertHostAlive(hostPage);
+      await waitForRoomPlayback([hostPage, lateGuest.guestPage], 'IDLE');
+      await expectRoomAlive(hostPage, [lateGuest.guestPage]);
     } finally {
       if (lateGuest) await lateGuest.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});
@@ -2272,10 +2142,9 @@ test.describe('Full Cycle Stress', () => {
       for (const g of allGuests) {
         await g.guestContext.close().catch(() => {});
       }
-      await waitForPeerCount(hostPage, 0, 30_000);
+      await waitForPeerCount(hostPage, 0);
 
-      const midState = await readPlaybackProjection(hostPage);
-      expect(['PLAYING_AUDIO', 'PAUSED', 'IDLE']).toContain(midState);
+      expect(await readPlaybackProjection(hostPage)).toBe('PLAYING_AUDIO');
 
       const newGuests: LateGuest[] = [];
       for (let i = 0; i < 3; i++) {
@@ -2294,7 +2163,9 @@ test.describe('Full Cycle Stress', () => {
         expect(guestQueueItemId).toBe(hostQueueItemId);
       }
 
-      await assertHostAlive(hostPage);
+      const newPages = newGuests.map((g) => g.guestPage);
+      await waitForRoomPlayback([hostPage, ...newPages], 'PLAYING_AUDIO');
+      await expectRoomAlive(hostPage, newPages);
     } finally {
       for (const g of allGuests) await g.guestContext.close().catch(() => {});
       await hostCtx.close().catch(() => {});

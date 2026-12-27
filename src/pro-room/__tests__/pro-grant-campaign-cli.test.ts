@@ -61,6 +61,22 @@ describe('PRO grant campaign operator CLI', () => {
     expect(() => expandProGrantRoomSelection('000100,000100')).toThrow(ProGrantCampaignCliError);
   });
 
+  it.each(['0', '2', '10', 'two'])('refuses a per-account limit of %s', (limit) => {
+    expect(() =>
+      parseProGrantCampaignCommand([
+        'create',
+        '--slug',
+        'asamo-0',
+        '--title',
+        'ASAMO event',
+        '--rooms',
+        '000100-000149',
+        '--per-account-limit',
+        limit,
+      ]),
+    ).toThrow('--per-account-limit must be 1: an account can hold only one PRO room.');
+  });
+
   it('generates a human-readable 100-bit Crockford code from 13 CSPRNG bytes', () => {
     const randomBytes = vi.fn((size: number) => Buffer.from([...Array(size).keys()]));
     const code = generateProGrantVoucherCode(randomBytes);
@@ -155,7 +171,19 @@ describe('PRO grant campaign operator CLI', () => {
     let issuedCode = '';
     let artifactPath = '';
     let randomCall = 0;
-    const provisionedRooms = new Map<string, any>();
+    // Registered earlier by hand. Registering it again keeps its label.
+    const provisionedRooms = new Map<string, any>([
+      [
+        '000101',
+        {
+          roomCode: '000101',
+          roomGeneration: 3,
+          label: 'PRO Room 000101',
+          status: 'registered',
+          activationState: 'unactivated',
+        },
+      ],
+    ]);
     const client = {
       request: vi.fn(async (path: string, options?: any) => {
         if (!artifactPath) {
@@ -173,6 +201,8 @@ describe('PRO grant campaign operator CLI', () => {
         }
         if (path === '/api/admin/pro-rooms' && options?.body) {
           const { roomCode, label } = options.body;
+          const existing = provisionedRooms.get(roomCode);
+          if (existing) return { room: existing };
           const room = {
             roomCode,
             roomGeneration: 0,
@@ -244,6 +274,47 @@ describe('PRO grant campaign operator CLI', () => {
         ([path, options]: any[]) => path === '/api/admin/pro-rooms' && options?.method === 'POST',
       ),
     ).toHaveLength(2);
+  });
+
+  it('registers no further rooms after one failed and says how many were added', async () => {
+    const rooms: any[] = [];
+    const sent: string[] = [];
+    const client = {
+      request: vi.fn(async (path: string, options?: any) => {
+        if (path !== '/api/admin/pro-rooms') throw new Error(`unexpected request ${path}`);
+        if (!options?.body) return { rooms: [...rooms] };
+        const { roomCode, label } = options.body;
+        sent.push(roomCode);
+        if (roomCode === '000100') {
+          throw new ProGrantCampaignCliError('PRO grant admin request failed (503)');
+        }
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        const room = {
+          roomCode,
+          roomGeneration: 0,
+          label,
+          status: 'registered',
+          activationState: 'unactivated',
+        };
+        rooms.push(room);
+        return { room };
+      }),
+    };
+    await expect(
+      runProGrantCampaignCli({
+        argv: [
+          ...['create', '--slug', 'asamo-0', '--title', 'Event'],
+          ...['--rooms', '000100-000111', '--apply'],
+        ],
+        root: temporaryRoot(),
+        client,
+        stdout: { write: () => {} },
+      }),
+    ).rejects.toThrow(
+      'PRO grant admin request failed (503); registration stopped, new rooms added: 3',
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(sent).toEqual(['000100', '000101', '000102', '000103']);
   });
 
   it('replays the exact persisted operation without minting replacement codes', async () => {

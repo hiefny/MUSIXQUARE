@@ -135,10 +135,11 @@ What remains accepted:
   presences takes about 94 KiB with anonymous members, or about 153 KiB with
   account-linked members and their account member records (the 100-member
   limit counts accounts, and one account can hold several sessions), kept
-  while the sessions exist. The 512 rate-limit records each last about an
-  hour. Owner-recovery and owner-transfer attempts write one before their
-  claim is checked, and a wrong PIN writes one too; each is keyed by the exact
-  client address rather than a /64. That is roughly 300 KiB in all with
+  while the sessions exist. The 512 rate-limit records come from
+  owner-recovery and owner-transfer attempts, which write one before their
+  claim is checked (about an hour, keyed by the exact client address), and
+  from wrong PINs (10 minutes, keyed by the IPv4 address or IPv6 /64, at most
+  20 wrong PINs each, as in a Standard room). That is roughly 300 KiB in all with
   anonymous members and 355 KiB with account-linked ones. In a room whose
   legitimate core is already within that distance of the budget, owner
   admission and owner writes, including media reservations, can fail closed

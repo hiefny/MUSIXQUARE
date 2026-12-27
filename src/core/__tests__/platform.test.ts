@@ -652,6 +652,24 @@ describe('Platform Detection', () => {
       },
     );
 
+    it('takes a keyboard again on time when the device clock is set back after a start', async () => {
+      vi.useFakeTimers();
+      const visualViewport = installIOSStandaloneViewport({ innerWidth: 390, innerHeight: 844 });
+      const field = document.createElement('input');
+      document.body.append(field);
+      const { initPlatform, platformViewportForTests } = await import('../platform.ts');
+      initPlatform();
+      vi.setSystemTime(Date.now() - 300_000);
+      vi.advanceTimersByTime(1_400);
+      platformViewportForTests.updateNow();
+      field.focus();
+      visualViewport.height = 500;
+      platformViewportForTests.updateNow();
+      expect(document.documentElement.classList.contains('keyboard-open')).toBe(true);
+      vi.clearAllTimers();
+      platformViewportForTests.reset();
+    });
+
     it('publishes the part of the fixed layout a keyboard leaves visible', async () => {
       const visualViewport = installIOSStandaloneViewport({ innerWidth: 390, innerHeight: 844 });
       const field = document.createElement('input');

@@ -82,7 +82,6 @@ vi.mock('../../audio/engine.ts', () => ({
 
 vi.mock('../../audio/effects.ts', () => ({
   applySettings: vi.fn(async () => {}),
-  setEngineMode: vi.fn(),
 }));
 
 vi.mock('../../pro-room/network-bridge.ts', () => ({
@@ -110,9 +109,6 @@ vi.mock('../../pro-room/network-bridge.ts', () => ({
 }));
 
 vi.mock('../../ui/player-controls.ts', () => ({
-  fmtTime: vi.fn(
-    (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`,
-  ),
   showPlacementToastForChannel: vi.fn(),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
@@ -129,11 +125,6 @@ vi.mock('../search.ts', () => ({
   getPrefetchedYouTubePlaylistManifest: vi.fn(() => null),
   getSelectedYouTubeSearchResult: vi.fn(() => null),
   searchYouTubeFromInput: vi.fn(),
-  resolveYouTubePlaylistEntry: vi.fn(async (playlistId: string, _signal?: AbortSignal) => ({
-    playlistId,
-    videoId: 'RESOLVED001',
-    title: 'Resolved first video',
-  })),
   resolveYouTubePlaylistManifest: vi.fn(async (playlistId: string) => ({
     playlistId,
     videoId: 'RESOLVED001',
@@ -149,6 +140,7 @@ vi.mock('../search.ts', () => ({
 // player.ts imports the oEmbed fetcher from the oembed.ts leaf (not search.ts).
 vi.mock('../oembed.ts', () => ({
   fetchOEmbedTitle: vi.fn(async () => 'Test Title'),
+  getCachedOEmbedMetadata: vi.fn(() => null),
 }));
 
 vi.mock('../../ui/toast.ts', () => ({

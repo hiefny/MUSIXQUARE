@@ -246,6 +246,7 @@ const ja: Record<I18nKey, string> = {
   'player.playback_control_required_tip': '再生操作権限が必要',
   'player.media_management_required_tip': 'メディア管理権限が必要',
   'player.not_ready_tip': 'まだ準備中',
+  'player.track_unplayable_tip': 'このトラックは再生不可',
   'player.volume_locked_tip': '設定の同期をオフにすると、このデバイスだけ変更可能',
   'player.playback_control_checking_tip': '再生操作権限を確認中',
   'player.media_management_checking_tip': 'メディア管理権限を確認中',
@@ -357,6 +358,7 @@ const ja: Record<I18nKey, string> = {
   'connect.room_password_invalid': '8桁の数字を入力してください',
   'connect.room_password_disabled': '参加者はルームパスワードなしで参加できます',
   'connect.room_password_apply_pending': '接続が回復すると、新しいパスワードが適用されます',
+  'connect.change_not_saved': 'ルームの設定が変わったため、保存しませんでした',
   'connect.pin_enabled_removed_message':
     'ホストがルームのパスワードを設定しました。パスワードを入力すると、もう一度参加できます。',
   'connect.pin_changed_removed_message':
@@ -417,6 +419,7 @@ const ja: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'さっそくアプリに戻って、みんなで一緒に再生しましょう！',
   'demo.track_list_label': 'デモトラック一覧',
   'demo.host_only_exit': 'ホストだけが押せます',
+  'demo.host_only_tip': 'ホスト専用',
   'demo.host_ended': 'ホストが体験を終了しました',
   'demo.external_playback_stopped':
     'アプリの体験を始めたため、YouTubeまたはシステムオーディオの再生を停止しました',
@@ -506,6 +509,7 @@ const ja: Record<I18nKey, string> = {
     'このルームには、ホストを含め最大100台のデバイスがすでに接続されています。',
   'network.op_granted': '管理者権限が付与されました',
   'network.op_revoked': '管理者権限が解除されました',
+  'network.op_ended_by_login': '{{name}}がログインしたため、管理者権限が解除されました',
 
   // Transfer
   'transfer.demo_loading': 'サーバーからデモトラックを読み込み中...',
@@ -515,38 +519,44 @@ const ja: Record<I18nKey, string> = {
   'transfer.file_requesting': 'ファイルをリクエスト中...',
   'transfer.file_sending': 'ファイルを送信中...',
   'transfer.file_wait': 'ファイル待機中...\nしばらくお待ちください',
-  'transfer.preload_done': 'プリロード済みファイルを使用します！',
-  'transfer.preload_waiting': 'プリロード完了を待っています...',
   'share.remote.uploading': 'ファイルをアップロード中...',
   'share.remote.upload_ready': 'リモート共有の準備ができました',
   'share.remote.waiting': 'リモートファイルを待っています...',
   'share.remote.downloading': 'リモートファイルをダウンロード中...',
   'share.remote.upload_failed': 'リモートファイル共有に失敗しました：{{msg}}',
   'share.remote.retry_message': 'リモート参加者がこのトラックを聴けません。もう一度試しますか？',
-  'share.remote.download_failed': 'リモートファイルのダウンロードに失敗しました：{{msg}}',
   'share.remote.timeout': 'リモートファイル共有がタイムアウトしました',
   'share.remote.too_large': 'ファイルが大きすぎます（最大200MB）',
   'share.remote.network_error': 'リモート共有中にネットワークエラーが発生しました',
+  'share.remote.download_network_error':
+    'ファイルのダウンロード中にネットワークエラーが発生しました\nもう一度試すにはルームに再参加してください',
   'share.remote.rate_limited':
     'リモート共有のアップロードが多すぎます\nしばらくしてからお試しください',
-  'share.remote.quota_reached': 'リモート共有のストレージ上限に達しました',
-  'share.remote.auth_failed': 'リモート共有の認証に失敗しました\nWorker設定を確認してください',
-  'share.remote.expired': 'リモートファイルリンクの有効期限が切れました\n再共有してください',
+  'share.remote.upload_limited':
+    'ファイルアップロード制限に達しました\n最長1時間待ってから、もう一度お試しください',
+  'share.remote.quota_reached':
+    'リモート共有のストレージ上限に達しました\n最長1時間待ってから、もう一度お試しください',
+  'share.remote.expired':
+    'リモートファイルリンクの有効期限が切れました\nもう一度試すにはルームに再参加してください',
   'share.remote.unavailable': 'リモート共有に失敗しました\nしばらくしてからお試しください',
-  'transfer.preload_fail': 'プリロード再生に失敗したため、再読み込みします',
+  'transfer.preload_fail': 'トラックを読み込めませんでした\nファイル転送を再試行します',
   'transfer.download_finishing': 'ダウンロードの完了処理中...',
   'transfer.preparing_next': '次のトラックを準備中...',
-  'transfer.preparation_delayed': '準備が遅れています...\nホストに復旧をリクエスト中',
+  'transfer.preparation_delayed':
+    '準備が遅れています...\nホストにファイルをもう一度リクエストしています',
   'transfer.receiving': '受信中...',
-  'transfer.check_conn_type': '接続タイプを確認中...',
+  'transfer.check_conn_type': '接続を確認しています...',
   'transfer.preload_pending': 'プリロード待機中: {{name}}',
-  'transfer.waiting_recovery': '復旧待機中: {{name}}',
   'transfer.preparing_name': '準備中: {{name}}',
-  'transfer.recovery_failed': 'ファイルの復旧に失敗しました\nもう一度お試しください',
+  'transfer.recovery_failed':
+    'ファイルのダウンロードに失敗しました\nもう一度試すにはルームに再参加してください',
+  'transfer.source_unreadable':
+    '参加者に送るファイルを読み込めません\nトラックをもう一度追加してください',
 
   // System Audio Sharing
   'system_audio.button': 'システムオーディオ',
   'system_audio.button_preparing': '共有を準備中...',
+  'system_audio.host_tab_only_tip': 'ルームを直接開いたタブ専用',
   'system_audio.sharing': 'システムオーディオ共有中',
   'system_audio.receiving': 'システムオーディオ受信中',
   'system_audio.owner_active': '{{name}}がシステムオーディオを共有しています',
@@ -568,6 +578,7 @@ const ja: Record<I18nKey, string> = {
   'system_audio.started':
     'システムオーディオには少し遅延が出る場合があります\nこのパソコンの音量をできるだけ下げてください',
   'system_audio.stopped': 'システムオーディオ共有を終了しました\n再生リストを再開します',
+  'system_audio.ended': 'システムオーディオ共有を終了しました',
   'system_audio.host_channel_locked': 'システムオーディオ共有中は役割を変更できません',
   'system_audio.effects_guest_only':
     'システムオーディオ共有中です\nオーディオ効果は参加者側にのみ適用されます',
@@ -578,6 +589,8 @@ const ja: Record<I18nKey, string> = {
   'system_audio.desktop_only_tip': 'パソコン上のChromium系ブラウザ専用',
   'system_audio.receive_failed':
     'システムオーディオを受信できませんでした\nホストに共有の再開を依頼してください',
+  'system_audio.listener_unreached':
+    'システムオーディオを受信できていないデバイスがあります\n共有を停止してから、もう一度開始してください',
   'system_audio.remote_receive_limit':
     'システムオーディオ受信は2時間で停止しました\n引き続き聴くにはルームに再参加してください',
   'system_audio.device_limit':
@@ -585,6 +598,11 @@ const ja: Record<I18nKey, string> = {
   'system_audio.device_limit_stopped':
     '接続デバイスが{{count}}台を超えたため、\nシステムオーディオ共有を終了しました',
   'system_audio.duration_limit_stopped': 'システムオーディオ共有は2時間後に\n自動終了しました',
+  'system_audio.duration_limit_soon': 'システムオーディオ共有は5分後に\n自動終了します',
+  'system_audio.connection_lost_stopped':
+    '接続が切れたため、システムオーディオ共有を終了しました\n続けるには、もう一度共有を開始してください',
+  'system_audio.owner_only_stopped':
+    'システムオーディオ共有を終了しました\n共有できるのはルームのオーナーだけです',
 
   // Toast
   'toast.screensaver_youtube': 'YouTubeの再生中はスクリーンセーバーを使用できません',
@@ -596,7 +614,7 @@ const ja: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}}はすでにルームから退出しています',
   'toast.administrator_already_revoked': '管理者権限はすでに解除されています',
   'toast.remote_decode_device_wait':
-    'このトラックをデコードできないデバイスがあります\n他のデバイスでは再生を続けます',
+    'このトラックを再生できないデバイスがあります\n他のデバイスでは再生を続けます',
   'toast.added_tracks': 'トラックを{{count}}件追加しました',
   'toast.deleted_tracks': 'トラックを{{count}}件削除しました',
   'toast.copied_tracks': 'トラックを{{count}}件コピーしました',
@@ -658,15 +676,20 @@ const ja: Record<I18nKey, string> = {
   'toast.cant_select_file': 'ファイルを選択できません',
   'toast.unsupported_files_excluded': '未対応のファイル{{count}}個は除外されます',
   'toast.no_supported_audio_files': '追加できるオーディオファイルがありません',
-  'toast.sync_reset': '同期オフセットをリセットしました',
+  'toast.folders_not_added': 'フォルダは追加できません\nフォルダ内のファイルを選択してください',
+  'toast.sync_reset': '手動同期を0に戻しました',
   'toast.stop_sent': '停止リクエストを送信しました',
   'toast.hprecision_sync': 'オーディオを準備しています...',
   'toast.file_ready': 'ファイルの準備ができました！\n再生ボタンを押してください',
   'toast.file_ready_too_large_for_some':
     'ファイルの準備ができました！\n200MBを超えているため、受け取れない参加者がいます',
+  'toast.many_local_participants':
+    '同じネットワークの参加者のデバイスが8台を超えました\n次のファイルから、参加者に届くまで時間がかかる場合があります',
   'toast.sync_not_in_system_audio': 'システムオーディオ共有モードでは同期を利用できません',
   'toast.sync_not_ready': 'まだ準備中です\nしばらくしてからもう一度お試しください',
   'toast.sync_no_media': '同期するメディアがありません\n先に再生するメディアを選択してください',
+  'toast.track_unplayable_here':
+    'このデバイスでは現在のトラックを再生できません\nもう一度試すにはルームに再参加してください',
   'toast.host_ad': 'ホストが広告を見ているようです',
   'toast.yt_sync_start': '同期中...',
   'toast.yt_rendezvous_start': 'ホストに合わせています...',
@@ -680,14 +703,16 @@ const ja: Record<I18nKey, string> = {
   'toast.playlist_ended': '最後のメディアが終了しました',
   'toast.connection_closing': '接続が失われたため、設定は同期されません',
   'toast.host_changed_setting': 'ルームの音量またはオーディオ効果が変更されました',
-  'toast.session_mismatch': 'セッションの不一致を検出しました\nファイル転送を再試行します',
+  'toast.session_mismatch': 'ファイル転送を再試行します',
 
   // Error
   'error.https_required': 'HTTPSが必要です：安全な接続でのみ動作します',
   'error.browser_update': 'ブラウザを最新バージョンに更新してください。',
   'error.load_failed': '読み込みに失敗しました：{{msg}}',
-  'error.audio_decode_fail': 'オーディオのデコードに失敗しました！',
-  'error.audio_memory': 'オーディオをメモリに読み込み中...',
+  'error.track_unplayable': 'このトラックは再生できません',
+  'error.long_file_format':
+    'このデバイスではこの形式の長いファイルを再生できません\nMP3、FLAC、WAV、AACのファイルは再生できます',
+  'error.audio_decode_fail': 'トラックを再生できませんでした',
   'error.all_tracks_failed': '再生リストに再生可能なトラックがありません',
   'error.audio_engine_prepare': 'オーディオエンジンを準備できませんでした',
   'error.session_create_fail': 'ルームを作成できませんでした',
@@ -724,11 +749,12 @@ const ja: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': '大人数ルームでのファイル共有',
   'dialog.large_room_file.message':
-    '同じネットワークに参加者のデバイスが8台を超えて接続されているため、ファイルはインターネット上のサーバーを経由して送信されます。時間がかかる場合があり、200MBを超えるファイルは送信できません。\n\n続行しますか？',
+    '同じネットワークに参加者のデバイスが8台を超えて接続されているため、ファイルはインターネット上のサーバーを経由して送信されます。時間がかかる場合があります。\n\n続行しますか？',
   'dialog.continue': '続行',
   'dialog.file_drop.title': 'ローカルファイルを追加',
   'dialog.file_drop.message': '{{count}}個のファイルを追加しますか？',
   'dialog.file_drop.unsupported_notice': '未対応のファイル{{count}}個は追加されません。',
+  'dialog.file_drop.folder_notice': 'フォルダは追加されません。',
   'dialog.return_home_title': 'ルームから退出',
   'dialog.return_home_msg': '開始画面に戻りますか？',
   'dialog.return_home_detail': '現在のルームから切断されます。',
@@ -774,6 +800,10 @@ const ja: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': '再読み込みが必要です',
   'dialog.feature_refresh_msg':
     'MUSIXQUAREがアップデートされました。\n引き続き正常に利用するには、ページを再読み込みしてください。',
+  'dialog.feature_refresh_offline_msg':
+    'ネットワークに問題があります。\nインターネット接続を確認してください。',
+  'dialog.feature_refresh_room_host_note': '再読み込みすると、ルームを開き直す必要があります。',
+  'dialog.feature_refresh_room_guest_note': '再読み込みすると、ルームに参加し直す必要があります。',
   'dialog.reconnect_ask': '再接続しますか？',
   'dialog.host_lost_msg': 'ホストがルームを退出したか、インターネット接続が切れました。',
   'dialog.last_message_unconfirmed': '最後に送ったメッセージは届いていない可能性があります',
@@ -819,27 +849,29 @@ const ja: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'このリンクは、ニックネーム設定済みのMUSIXQUAREアカウントに紐づいています。このリンクに指定されたGoogleアカウントを選択してください。',
   'pro.claim_choose_account_button': '別のアカウントを選択',
-  'pro.claim_account_conflict_title': 'このアカウントではルームを使用できません',
-  'pro.claim_account_conflict_message':
-    'このルームは別のアカウントに連携されています。変更する場合は、管理者に所有権の移行を依頼してください。',
   'pro.claim_account_capacity_title': 'このアカウントには別のルームを連携できません',
   'pro.claim_account_capacity_message':
-    '連携できるPROルームの上限に達しました。既存の連携を解除してから、新しいリンクを依頼してください。',
+    '1つのアカウントで連携できるPROルームは1つだけです。PROルームのない別のアカウントで、このリンクをもう一度開いてください。',
+  'pro.claim_account_capacity_contact_message':
+    '1つのアカウントで連携できるPROルームは1つだけです。お困りの場合はcontact@musixquare.comまでお問い合わせください。',
   'pro.claim_failed_title': 'リクエストを完了できませんでした',
   'pro.claim_failed_message':
-    '安全のため、このリンクでの再試行は行われませんでした。ルーム管理者に新しいリンクを依頼してください。',
+    '安全のため、このリンクでの再試行は行われませんでした。新しいリンクが必要な場合はcontact@musixquare.comまでお問い合わせください。',
   'pro.new_link_message':
-    'リンクの有効期限が切れているか、すでに使用されています。必要な場合は管理者に新しいリンクを依頼してください。',
+    'リンクの有効期限が切れているか、すでに使用されています。新しいリンクが必要な場合はcontact@musixquare.comまでお問い合わせください。',
   'pro.not_ready_title': 'まだ準備中のPROルームです',
   'pro.not_ready_message': 'ルームのオーナーが先に有効化する必要があります。',
   'pro.suspended_title': 'このPROルームは現在利用できません',
-  'pro.suspended_message': 'ルームのオーナーにお問い合わせください。',
+  'pro.suspended_message':
+    'ルームのオーナーにお問い合わせください。ご自身がオーナーの場合はcontact@musixquare.comまでお問い合わせください。',
   'pro.loading': 'PROルームを読み込み中...',
   'pro.reconnecting': '再接続中...',
   'pro.connecting_server': 'サーバーに接続中...',
   'pro.pin_title': 'ルームのパスワードを入力',
   'pro.pin_message': 'このPROルームの8桁のパスワードを入力してください。',
   'pro.pin_retry_message': 'パスワードが正しくありません',
+  'pro.pin_owner_login': 'ルームのオーナーとしてログイン',
+  'pro.pin_owner_login_other_account': 'このアカウントではパスワードなしで入室できません',
   'pro.pin_change_title': 'ルームのパスワードを変更',
   'pro.pin_change_message': '新しい8桁のパスワードを設定してください。',
   'pro.pin_changed': 'ルームのパスワードを変更しました',
@@ -851,19 +883,25 @@ const ja: Record<I18nKey, string> = {
     '再入室するデバイスと新しく参加するデバイスだけ、パスワードの入力が必要です。',
   'pro.pin_members_reenter': '全員再入室',
   'pro.pin_members_reenter_detail':
-    '全員が入り直す必要があります。知らない人をまとめて退出させたいときにおすすめです。',
+    '自分のほかのデバイスも含め、全員が入り直す必要があります。知らない人をまとめて退出させたいときにおすすめです。',
   'pro.pin_enabled_removed_title': 'ルームのパスワードが設定されました',
   'pro.pin_enabled_removed_message':
     'ルームのオーナーがこのルームにパスワードを設定しました。パスワードを入力すると再入室できます。',
   'pro.pin_changed_removed_title': 'ルームのパスワードが変更されました',
   'pro.pin_changed_removed_message':
     'ルームのオーナーがルームのパスワードを変更しました。新しいパスワードを入力すると再入室できます。',
+  'pro.pin_owner_removed_message':
+    'あなたの別のデバイスでルームのパスワードが新しく設定されたため、このデバイスもルームから退出しました。ルームのオーナーはパスワードなしで再入室できます。',
   'pro.removed_title': 'ルームから退出させられました',
   'pro.removed_message': 'ルームのオーナーまたは管理者が、このルームからあなたを退出させました。',
   'pro.device_removed_message':
     'あなたのアカウントでログインしている別のデバイスが、このデバイスをルームから切断しました。',
   'pro.owner_only': 'この操作はルームのオーナーのみ行えます',
+  'pro.transfer_done_title': 'あなたがこのルームのオーナーになりました',
+  'pro.transfer_done_message':
+    'ルームパスワードがオフのため、招待コードを知っている人は誰でも参加できます。必要な場合は「接続」タブでルームパスワードを設定してください。',
   'pro.connect_failed': 'PROルームに接続できませんでした',
+  'pro.maintenance_notice': 'サービスは現在メンテナンス中です',
   'pro.track_load_failed': 'トラックを読み込めませんでした',
   'pro.room_full': 'このPROルームは満員です',
   'pro.room_full_detail':
@@ -872,27 +910,30 @@ const ja: Record<I18nKey, string> = {
   'pro.join_rate_limited_later':
     '参加の試行回数が多すぎます\nしばらくしてからもう一度お試しください',
   'pro.active_tab_title': '前の接続が残っています',
-  'pro.active_tab_message': 'ここで続けると、前の接続が切断されます。',
+  'pro.active_tab_message':
+    'ここで続けると、前の接続が切断されます。そこで行っているアップロードとシステムオーディオ共有も終了します。',
   'pro.active_tab_replaced': 'このPROルームは別のタブで開いています',
   'pro.use_this_tab': 'ここで続ける',
   'pro.upload.retry_unavailable':
     'アップロードは完了できなくなりました。ファイルをもう一度選択してください。',
   'pro.upload.failed_retryable': 'アップロードを完了できませんでした。もう一度お試しください。',
+  'pro.upload.maintenance':
+    'サービスは現在メンテナンス中です。しばらくしてからもう一度お試しください。',
   'pro.upload.empty_file': '空のファイルはアップロードできません。',
   'pro.upload.file_too_large': '1ファイルあたり200MBの上限を超えています。',
   'pro.upload.quota_exceeded':
-    'このPROルームの空き容量が足りません。トラックを削除してから、ファイルをもう一度選択してください。',
+    'このPROルームの空き容量が足りません。トラックを削除してから、もう一度お試しください。',
   'pro.upload.playlist_full':
-    '再生リストがいっぱいです。トラックを削除してから、ファイルをもう一度選択してください。',
-  'pro.upload.room_capacity': 'このPROルームにはこれ以上トラックを追加できません。',
+    '再生リストがいっぱいです。トラックを削除してから、もう一度お試しください。',
+  'pro.upload.room_capacity':
+    'このPROルームにはこれ以上トラックを追加できません。トラックを削除してから、もう一度お試しください。',
   'pro.upload.room_state_limit':
-    'このPROルームは現在これ以上の変更を受け付けられません。しばらくしてからファイルをもう一度選択してください。',
+    'このPROルームは現在これ以上の変更を受け付けられません。しばらくしてからもう一度お試しください。',
   'pro.upload.pending_limit':
     'このPROルームには完了していないアップロードが多すぎます。しばらくしてからもう一度お試しください。',
   'pro.upload.playlist_switched':
     'トラックを追加する前に、別の再生リストに切り替えられました。ファイルをもう一度選択してください。',
   'pro.upload.permission_required': 'メディア管理権限が必要です。',
-  'pro.upload.failed_file': '{{name}}：{{reason}}',
   'pro.upload.confirming': 'アップロードを完了しています：{{current}}/{{total}}',
   'pro.upload.batch_progress': 'トラックをアップロード中：{{current}}/{{total}}',
   'pro.upload.batch_failed_title': '一部のトラックをアップロードできませんでした',
@@ -960,8 +1001,7 @@ const ja: Record<I18nKey, string> = {
   'chat.bot_added_and_playing': 'BOTがトラックを{{count}}件追加して再生を開始しました',
   'chat.bot_rate_limited':
     'BOTのリクエスト上限に達しました。{{duration}}後にもう一度お試しください',
-  'chat.decode_skip_system_message':
-    '一部のデバイスで再生できないため、次のトラックへスキップします。',
+  'chat.decode_skip_system_message': 'このトラックは再生できないため、次のトラックへ進みます。',
   'chat.large_track_playback_system_message':
     'このトラックは非常に大きいため、使用中に遅延が発生することがあります。',
   'chat.large_local_track_system_message':
@@ -973,9 +1013,9 @@ const ja: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'システムオーディオの共有を終了しました。共有していたパソコンの音量を戻して、スピーカーとして再生してください。',
   'chat.remote_upload_limited_system_message':
-    'ファイルアップロード制限に達しました\nリモート参加者は後でもう一度お試しください',
+    'ファイルアップロード制限に達しました\nホストが最長1時間待ってからもう一度試すと、リモート参加者も聴けます',
   'chat.remote_storage_quota_system_message':
-    'リモート共有の上限に達しました。\nローカルファイルの共有は引き続き利用できます。',
+    'リモート共有の上限に達しました。\nホストが最長1時間待ってからもう一度試すと、リモート参加者も聴けます。',
   'chat.remote_upload_failed_system_message':
     'リモートファイルのアップロードに失敗しました\nホストがもう一度再生すると、リモート参加者も聴けます',
   'chat.remote_file_too_large_system_message': 'このファイルは200MBを超えているため受け取れません',
@@ -995,6 +1035,9 @@ const ja: Record<I18nKey, string> = {
   'chat.preview_whisper_to': '個別 · {{name}}へ',
   'chat.cmd_target_not_found': '参加者が見つかりません: {{target}}',
   'chat.cmd_no_permission': 'このコマンドを実行する権限がありません',
+  'chat.not_applied':
+    '今送信した内容はルームに届きませんでした\nしばらくしてからもう一度お試しください',
+  'chat.whisper_not_delivered': '相手の接続が切れているため、個別メッセージを送れませんでした',
   'chat.cmd_self_refused': 'このコマンドは自分自身には使えません',
   'chat.cmd_kick_protected': 'ホストと管理者は退出させられません',
   'chat.cmd_kick_protected_pro': 'ルームのオーナーと管理者は退出させられません',
@@ -1043,7 +1086,7 @@ const ja: Record<I18nKey, string> = {
   'chat.cmd_d_kick': '参加者を退出させる',
   'chat.cmd_d_op': '管理者権限を付与',
   'chat.cmd_d_deop': '管理者権限を解除',
-  'chat.cmd_d_mute': 'デバイスのチャットを制限',
+  'chat.cmd_d_mute': '参加者のチャットを制限',
   'chat.cmd_d_unmute': 'チャット制限を解除',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'システムデバッグ情報',

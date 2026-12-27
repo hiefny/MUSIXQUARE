@@ -135,3 +135,22 @@ it.each([0, -60000, 60000])(
     );
   },
 );
+
+it.each([-20_000, 20_000])(
+  'aligns to no heartbeat from before the clock of the host moved by %ims',
+  async (step) => {
+    heartbeat(40);
+    await advance(3_500);
+    // The next answers carry the host's new time; its next heartbeat is due.
+    for (let id = 10; id < 14; id++) await sample(id, Date.now() + step);
+    expect(getClockOffset()).toBeCloseTo(step, 3);
+    const start = player.__log.length;
+    expect(guestRendezvousSync({ deferMissingHostSnapshot: true }).status).toBe(
+      'awaiting-snapshot',
+    );
+    expect(player.__log.slice(start).some((x) => x.op === 'seekTo')).toBe(false);
+
+    heartbeat(44);
+    expect(guestRendezvousSync().status).toBe('started');
+  },
+);

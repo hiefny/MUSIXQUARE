@@ -113,7 +113,9 @@ describe('Standard chat transport admission', () => {
   });
 
   it('holds messages and whispers the host would drop for speed, and keeps the draft', () => {
-    vi.useFakeTimers({ now: Date.now() + 60_000 });
+    vi.useFakeTimers();
+    // Past every message of the tests before this one.
+    vi.advanceTimersByTime(600_000);
     try {
       const sent = () => vi.mocked(host.send).mock.calls.length;
       const send = (text: string) => {

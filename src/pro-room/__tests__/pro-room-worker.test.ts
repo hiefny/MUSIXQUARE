@@ -17,6 +17,7 @@ import {
   ACCOUNT_ASSERTION_HEADER,
   createAccountAssertion,
 } from '../../../cloudflare/account-assertion.ts';
+import { PREV_TRACK_RESTART_THRESHOLD_SEC } from '../../youtube/constants.ts';
 import appWorker from '../../../cloudflare/app-worker.ts';
 import { handleProBotRequest } from '../../../cloudflare/pro-bot.ts';
 import { normalizeStoredEffects } from '../../../cloudflare/pro-room-effects.ts';
@@ -28,6 +29,11 @@ import {
   PRO_ROOM_REQUEST_RECEIPT_TTL_MS,
 } from '../../../cloudflare/pro-room-receipt-timing.ts';
 import {
+  PRO_ROOM_ENTRY_TICKET_HEADER,
+  PRO_ROOM_PLAYING_CHECKPOINT_HEADER,
+  encodeProRoomPlayingCheckpoint,
+} from '../../../cloudflare/pro-room-session-contract.ts';
+import {
   issueProRoomActivationClaim,
   issueProRoomOwnerRecoveryClaim,
   issueProRoomOwnerTransferClaim,
@@ -36,6 +42,16 @@ import {
   MusixquareProRoom,
   default as proRoomWorker,
 } from '../../../cloudflare/pro-room-worker.ts';
+import {
+  readCachedServiceMaintenance,
+  readFailStaticServiceMaintenance,
+  readServiceMaintenance,
+  SERVICE_CONTROL_STATUS_ACTIVATED_AT_HEADER,
+  SERVICE_CONTROL_STATUS_ENABLED_HEADER,
+  SERVICE_CONTROL_STATUS_REVISION_HEADER,
+  SERVICE_CONTROL_STATUS_UPDATED_AT_HEADER,
+  SERVICE_CONTROL_STATUS_VERSION_HEADER,
+} from '../../../cloudflare/service-maintenance.ts';
 import { createProClient } from '../../../scripts/mx/pro.mts';
 import developerApiFacadeWorker from '../../../cloudflare/developer-api-facade-worker.ts';
 import developerApiWorker, {
@@ -60,7 +76,7 @@ import {
   type ProRoomPlaylistMediaTransferForTests,
   type ProRoomPlaylistStateApiForTests,
 } from '../playlist-state-manager.ts';
-import { parseProRoomSnapshot } from '../snapshot.ts';
+import { parseProRoomPlaylistItem, parseProRoomSnapshot } from '../snapshot.ts';
 import { createAtomicRateControlBinding } from '../../core/__tests__/service-control-rate-limit-fixture.ts';
 import { requireStoredEntryPin } from './__helpers__/pro-room-entry-pin.ts';
 import { signalingBroadcastContract } from './__helpers__/signaling-broadcast-contract.ts';
@@ -1925,6 +1941,56 @@ describe('PRO room server-authoritative playback', () => {
     expect(payload).not.toHaveProperty('developerControlVersion');
   });
 
+  it('adds the signaling ticket to an entry that asks for it', async () => {
+    const context = await activatedRoom();
+    const requestId = 'entry-ticket-request-0001';
+    const enter = async (path: string, body: unknown, cookie?: string, ask = true) => {
+      const incoming = jsonRequest(path, 'POST', body, cookie);
+      if (ask) incoming.headers.set(PRO_ROOM_ENTRY_TICKET_HEADER, '1');
+      const response = await context.worker.fetch(incoming);
+      expect(response.status).toBe(200);
+      return { response, body: await responseJson(response) };
+    };
+    const claims = (body: Record<string, any>) => {
+      const viewer = body.snapshot.viewer;
+      const ticket = JSON.parse(
+        Buffer.from(String(body.signaling.ticket).split('.')[0]!, 'base64url').toString('utf8'),
+      );
+      expect(ticket).toMatchObject({
+        participantId: viewer.participantId,
+        presenceIncarnationId: viewer.presenceIncarnationId,
+        ticketSequence: body.signaling.ticketSequence,
+      });
+      expect(body.signaling).toMatchObject({
+        role: 'member',
+        coordinatorEpoch: body.snapshot.presence.coordinatorEpoch,
+        presenceIncarnationId: viewer.presenceIncarnationId,
+        pendingPlaybackTransition: null,
+      });
+      return body.signaling.ticketSequence;
+    };
+
+    const admitted = await enter('/sessions', { pin: '12345678', requestId });
+    const cookie = cookieFrom(admitted.response);
+    expect(claims(admitted.body)).toBe(1);
+    // A replay of the admission, a takeover and the ordinary request each get
+    // the next ticket of the same session.
+    expect(claims((await enter('/sessions', { pin: '12345678', requestId })).body)).toBe(2);
+    const takenOver = await enter('/presence/enter', { takeover: true }, cookie);
+    expect(claims(takenOver.body)).toBe(3);
+    bindCookiePresence(cookie, takenOver.body);
+    const separate = await context.worker.fetch(
+      request('/signaling-tickets', { method: 'POST' }, cookie),
+    );
+    expect(await responseJson(separate)).toMatchObject({ ticketSequence: 4 });
+
+    // An App that does not ask refuses a field it does not know.
+    const silent = await enter('/presence/enter', { takeover: true }, cookie, false);
+    expect(Object.keys(silent.body)).toEqual(['snapshot']);
+    const fresh = await enter('/sessions', { pin: '12345678' }, undefined, false);
+    expect(Object.keys(fresh.body)).toEqual(['snapshot', 'session']);
+  });
+
   it('persists and publicly restores the bounded ordered YouTube manifest in a v2 row', async () => {
     const context = await activatedRoom();
     const response = await replacePlaylist(context, playlistManifest, 'manifest-persistence');
@@ -2183,6 +2249,33 @@ describe('PRO room server-authoritative playback', () => {
       ),
     );
     expect(unavailable.status).toBe(202);
+    // Previous led here, so the one before is next.
+    expect(internal.room.pendingPlaybackTransition.target).toMatchObject({
+      queueItemId: firstQueueItemId,
+      youtubeVideoId: '9bZkp7q19f0',
+      youtubeSubIndex: 0,
+    });
+    await commitCurrentTransition(context);
+
+    const nothingBefore = await context.worker.fetch(
+      jsonRequest(
+        '/playback/commands',
+        'POST',
+        {
+          type: 'unavailable',
+          baseRevision: internal.room.playback.revision,
+          queueItemId: firstQueueItemId,
+          mediaKind: 'youtube',
+          observedPositionSeconds: 0,
+          durationSeconds: null,
+          youtubeVideoId: '9bZkp7q19f0',
+          youtubeSubIndex: 0,
+        },
+        context.ownerCookie,
+        'manifest-inner-unavailable-0004',
+      ),
+    );
+    expect(nothingBefore.status).toBe(202);
     expect(internal.room.pendingPlaybackTransition.target).toMatchObject({
       queueItemId: firstQueueItemId,
       youtubeVideoId: 'M7lc1UVf-VE',
@@ -2413,6 +2506,33 @@ describe('PRO room server-authoritative playback', () => {
       expect(roomOf(context).playback).toMatchObject({ state: 'idle', queueItemId: null });
     });
 
+    it('goes backwards after Previous once every controller reported the video, for one pass', async () => {
+      const context = await activatedRoom();
+      expect((await replacePlaylist(context, duplicateVideoPlaylist, 'walk-devices')).status).toBe(
+        200,
+      );
+      const friend = await addController(context);
+      const cookies = [context.ownerCookie, friend.cookie];
+      roomOf(context).queueMode.repeatMode = 1;
+      await playFirst(context, cookies);
+      expect((await sendPlaybackCommand(context, { type: 'previous' })).status).toBe(202);
+      await commitForEveryone(context, cookies);
+      expect(roomOf(context).playback.queueItemId).toBe(secondQueueItemId);
+      const walk = structuredClone(roomOf(context).previousWalk);
+      expect(walk).toMatchObject({ origin: { queueItemId: firstQueueItemId } });
+
+      expect((await report(context)).body.status).toBe('unchanged');
+      expect(roomOf(context).previousWalk).toEqual(walk);
+      expect((await report(context, friend.cookie)).body.status).toBe('preparing');
+      expect(roomOf(context).pendingPlaybackTransition.target.queueItemId).toBe(firstQueueItemId);
+      await commitForEveryone(context, cookies);
+
+      expect((await report(context)).body.status).toBe('unchanged');
+      expect((await report(context, friend.cookie)).body.status).toBe('committed');
+      expect(roomOf(context).playback).toMatchObject({ state: 'idle', queueItemId: null });
+      expect(roomOf(context)).not.toHaveProperty('previousWalk');
+    });
+
     it('passes over a file only once nobody in the room can open it', async () => {
       const context = await activatedRoom();
       expect((await replacePlaylist(context, duplicateVideoPlaylist, 'broken-file')).status).toBe(
@@ -2478,7 +2598,7 @@ describe('PRO room server-authoritative playback', () => {
     });
   });
 
-  it('rejects forged or out-of-range manifest selects and requires a manifest for traversal', async () => {
+  it('rejects forged or out-of-range manifest selects', async () => {
     const context = await activatedRoom();
     expect((await replacePlaylist(context, playlistManifest, 'manifest-select-guard')).status).toBe(
       200,
@@ -2508,52 +2628,105 @@ describe('PRO room server-authoritative playback', () => {
       expect(response.status).toBe(400);
       await expect(response.json()).resolves.toEqual({ error: 'INVALID_PLAYBACK_TARGET' });
     }
+  });
 
-    const legacyContext = await activatedRoom();
-    const legacyPlaylist = structuredClone(playlistManifest);
-    delete legacyPlaylist[0]!.source.videoIds;
-    expect(
-      (await replacePlaylist(legacyContext, legacyPlaylist, 'manifest-missing-seed')).status,
-    ).toBe(200);
-    await selectAndCommit(legacyContext, firstQueueItemId, {
-      key: 'manifest-missing-select-0003',
+  describe('a playlist row without its video list', () => {
+    const observed = {
+      queueItemId: firstQueueItemId,
+      mediaKind: 'youtube',
+      youtubeVideoId: 'dQw4w9WgXcQ',
+      youtubeSubIndex: 0,
+    };
+    const ended = {
+      ...observed,
+      type: 'ended',
+      observedPositionSeconds: 0.1,
+      durationSeconds: 0.1,
+    };
+
+    async function playingRow() {
+      const context = await activatedRoom();
+      const { internal } = installRealtimeRecorder(context);
+      const rows = structuredClone(playlistManifest);
+      delete rows[0]!.source.videoIds;
+      expect((await replacePlaylist(context, rows, 'manifest-missing-seed')).status).toBe(200);
+      await selectAndCommit(context, firstQueueItemId, { key: 'manifest-missing-select-0001' });
+      return { context, internal };
+    }
+
+    it.each([
+      [{ type: 'next' }, secondQueueItemId],
+      [{ type: 'previous' }, firstQueueItemId],
+      [ended, secondQueueItemId],
+      [
+        { ...observed, type: 'unavailable', observedPositionSeconds: 0, durationSeconds: null },
+        secondQueueItemId,
+      ],
+    ])('is one video for $type', async (command, queueItemId) => {
+      const { context, internal } = await playingRow();
+      await expect(sendPlaybackCommand(context, command)).resolves.toMatchObject({ status: 202 });
+      expect(internal.room.pendingPlaybackTransition.target).toMatchObject({
+        queueItemId,
+        state: 'playing',
+        positionSeconds: 0,
+      });
     });
-    const internal = legacyContext.worker as unknown as { room: Record<string, any> };
-    const commands = [
-      { type: 'next' },
-      { type: 'previous' },
-      {
-        type: 'ended',
-        queueItemId: firstQueueItemId,
-        mediaKind: 'youtube',
-        observedPositionSeconds: 0.1,
-        durationSeconds: 0.1,
-        youtubeVideoId: 'dQw4w9WgXcQ',
-        youtubeSubIndex: 0,
-      },
-      {
-        type: 'unavailable',
-        queueItemId: firstQueueItemId,
-        mediaKind: 'youtube',
-        observedPositionSeconds: 0,
-        durationSeconds: null,
-        youtubeVideoId: 'dQw4w9WgXcQ',
-        youtubeSubIndex: 0,
-      },
-    ];
-    for (const [index, command] of commands.entries()) {
-      const response = await legacyContext.worker.fetch(
-        jsonRequest(
-          '/playback/commands',
-          'POST',
-          { ...command, baseRevision: internal.room.playback.revision },
-          legacyContext.ownerCookie,
-          `manifest-required-command-000${index}`,
+
+    it('goes on to the next row for the Developer API and at its natural end', async () => {
+      const { context, internal } = await playingRow();
+      const next = await responseJson(
+        await createInternalDeveloperCommand(
+          context.worker,
+          DEVELOPER_KEY_ID,
+          'manifest-missing-api-next-0001',
+          { type: 'next' },
         ),
       );
-      expect(response.status).toBe(409);
-      await expect(response.json()).resolves.toEqual({ error: 'PLAYLIST_MANIFEST_REQUIRED' });
-    }
+      expect(next.status).toBe('pending');
+      await commitCurrentTransition(context);
+      expect(internal.room.developerCommands[next.commandId]).toMatchObject({ status: 'applied' });
+      expect(internal.room.playback.queueItemId).toBe(secondQueueItemId);
+
+      await selectAndCommit(context, firstQueueItemId, { key: 'manifest-missing-select-0002' });
+      context.worker.storePlaybackDurationEvidence(
+        context.worker.playbackDurationIdentity()!,
+        600,
+        'server',
+      );
+      const endAtMs = context.worker.naturalPlaybackEndAtMs()!;
+      context.worker.advanceCompletedPlayback(endAtMs);
+      expect(internal.room.pendingPlaybackTransition.target).toMatchObject({
+        queueItemId: secondQueueItemId,
+        state: 'playing',
+      });
+    });
+
+    it('repeats, ends the queue, and leaves for the next row when it is moved past its end', async () => {
+      const { context, internal } = await playingRow();
+      context.worker.storePlaybackDurationEvidence(
+        context.worker.playbackDurationIdentity()!,
+        600,
+        'server',
+      );
+      await sendPlaybackCommand(context, { type: 'seek', positionSeconds: 602 });
+      expect(internal.room.pendingPlaybackTransition.target.queueItemId).toBe(secondQueueItemId);
+      internal.room.pendingPlaybackTransition = null;
+
+      internal.room.queueMode.repeatMode = 2;
+      await sendPlaybackCommand(context, ended);
+      expect(internal.room.pendingPlaybackTransition.target).toMatchObject({
+        queueItemId: firstQueueItemId,
+        positionSeconds: 0,
+      });
+      internal.room.pendingPlaybackTransition = null;
+
+      internal.room.queueMode.repeatMode = 0;
+      internal.room.playlist = [internal.room.playlist[0]];
+      await expect(sendPlaybackCommand(context, { type: 'next' })).resolves.toMatchObject({
+        status: 200,
+        body: { playback: { state: 'idle', queueItemId: null } },
+      });
+    });
   });
 
   it.each([
@@ -2757,6 +2930,27 @@ describe('PRO room server-authoritative playback', () => {
     expect(internal.room.pendingPlaybackTransition).toBeNull();
   });
 
+  it.each(['next', 'previous'])(
+    'answers %s with NO_MEDIA in an idle room without tracks',
+    async (type) => {
+      const context = await activatedRoom();
+      const { internal } = installRealtimeRecorder(context);
+      const before = structuredClone(internal.room.playback);
+      await expect(sendPlaybackCommand(context, { type })).resolves.toMatchObject({
+        status: 409,
+        body: { error: 'NO_MEDIA' },
+      });
+      expect(internal.room.playback).toEqual(before);
+      // Tracks that wait in an idle room can still be started this way.
+      expect((await replacePlaylist(context, duplicateVideoPlaylist, 'idle-step')).status).toBe(
+        200,
+      );
+      await expect(sendPlaybackCommand(context, { type })).resolves.toMatchObject({
+        body: { status: 'preparing', transition: { target: { queueItemId: firstQueueItemId } } },
+      });
+    },
+  );
+
   it('cancels the first start of an idle room when Pause arrives while it is prepared', async () => {
     const context = await activatedRoom();
     const { internal } = installRealtimeRecorder(context);
@@ -2860,6 +3054,93 @@ describe('PRO room server-authoritative playback', () => {
     });
   });
 
+  it.each([false, true])(
+    'answers a repeated API or BOT command with success while its start is prepared (shuffle: %s)',
+    async (shuffleEnabled) => {
+      const context = await activatedRoom();
+      const { internal } = installRealtimeRecorder(context);
+      expect((await replacePlaylist(context, duplicateVideoPlaylist, 'api-repeated')).status).toBe(
+        200,
+      );
+      await selectAndCommit(context, firstQueueItemId);
+      const mode = await updateInternalDeveloperQueueMode(
+        context.worker,
+        DEVELOPER_KEY_ID,
+        'api-repeated-mode-0001',
+        {
+          baseRevision: internal.room.queueMode.revision,
+          repeatMode: 'off',
+          shuffleEnabled,
+        },
+      );
+      expect(mode.status).toBe(200);
+      let sequence = 0;
+      const send = async (command: Record<string, unknown>) =>
+        responseJson(
+          await createInternalDeveloperCommand(
+            context.worker,
+            DEVELOPER_KEY_ID,
+            `api-repeated-command-000${(sequence += 1)}`,
+            command,
+          ),
+        );
+      const playItem = { type: 'play_item', queueItemId: secondQueueItemId };
+
+      // A person started the track in the App.
+      const pressed = await sendPlaybackCommand(context, {
+        type: 'select',
+        queueItemId: secondQueueItemId,
+      });
+      expect(pressed.status).toBe(202);
+      const { transitionId } = internal.room.pendingPlaybackTransition;
+      await expect(send(playItem)).resolves.toMatchObject({
+        status: 'applied',
+        resultCode: 'already_applied',
+      });
+      const requestId = 'bot-repeated-command-0001';
+      const botContext = await internalBotRequest(
+        context.worker,
+        'context',
+        { roomCode: ROOM_CODE, requestId, prompt: 'play the second track' },
+        context.ownerCookie,
+      );
+      const { leaseToken } = await responseJson(botContext);
+      const botPlay = await internalBotRequest(
+        context.worker,
+        'execute',
+        {
+          roomCode: ROOM_CODE,
+          requestId,
+          leaseToken,
+          plan: { intent: 'play_existing', queueItemId: secondQueueItemId },
+          tracks: [],
+        },
+        context.ownerCookie,
+      );
+      expect(botPlay.status).toBe(200);
+      await expect(botPlay.json()).resolves.toMatchObject({ ok: true, playbackChanged: true });
+      expect(internal.room.pendingPlaybackTransition.transitionId).toBe(transitionId);
+
+      // Another command moved the same start.
+      const moved = await send({ type: 'seek', positionSeconds: 30 });
+      expect(moved.status).toBe('pending');
+      await expect(send({ type: 'seek', positionSeconds: 30 })).resolves.toMatchObject({
+        status: 'applied',
+        resultCode: 'already_applied',
+      });
+      await commitCurrentTransition(context, 'scheduled-control');
+      expect(internal.room.developerCommands[moved.commandId]).toMatchObject({
+        status: 'applied',
+        resultCode: 'applied',
+      });
+      expect(internal.room.playback).toMatchObject({
+        state: 'playing',
+        queueItemId: secondQueueItemId,
+        positionSeconds: 30,
+      });
+    },
+  );
+
   it('completes a Developer API start of a live that the App moves to its live edge', async () => {
     const context = await activatedRoom();
     const { internal } = installRealtimeRecorder(context);
@@ -2937,12 +3218,12 @@ describe('PRO room server-authoritative playback', () => {
     ).resolves.toEqual({ status: 409, body: { error: 'PLAYBACK_REVISION_CONFLICT' } });
     await expect(press('next')).resolves.toEqual([firstQueueItemId, 3]);
     await expect(press('next')).resolves.toEqual([secondQueueItemId, 0]);
-    await expect(press('previous')).resolves.toEqual([firstQueueItemId, 1]);
-    await expect(press('previous')).resolves.toEqual([firstQueueItemId, 0]);
+    await expect(press('previous')).resolves.toEqual([firstQueueItemId, 3]);
+    await expect(press('previous')).resolves.toEqual([firstQueueItemId, 2]);
     await commitCurrentTransition(context);
     expect(internal.room.playback).toMatchObject({
       queueItemId: firstQueueItemId,
-      youtubeSubIndex: 0,
+      youtubeSubIndex: 2,
     });
     // Presses made without seeing a start, also by an older App, share one step.
     const first = await sendPlaybackCommand(context, { type: 'next' });
@@ -3385,6 +3666,176 @@ describe('PRO room server-authoritative playback', () => {
     await expect(accepted.json()).resolves.toMatchObject({
       status: 'preparing',
       transition: { target: { queueItemId: secondQueueItemId } },
+    });
+  });
+
+  it.each(['ended', 'unavailable'] as const)(
+    'takes a report "%s" only from the video of the list that plays',
+    async (type) => {
+      const context = await activatedRoom();
+      const repeated = structuredClone(playlistManifest);
+      // The video that plays is in the list twice, so only its place tells which one ended.
+      repeated[0]!.source.videoIds = ['9bZkp7q19f0', 'dQw4w9WgXcQ', '9bZkp7q19f0', 'jNQXAC9IVRw'];
+      expect((await replacePlaylist(context, repeated, `authority-${type}-sub`)).status).toBe(200);
+      await selectAndCommit(context, firstQueueItemId, {
+        youtubeVideoId: '9bZkp7q19f0',
+        youtubeSubIndex: 2,
+        key: `authority-${type}-sub-select-0001`,
+      });
+      const internal = context.worker as unknown as { room: Record<string, any> };
+      internal.room.playback.positionSeconds = 299.9;
+      internal.room.playback.updatedAtMs = Date.now();
+      const report = (youtubeVideoId: string, youtubeSubIndex: number) =>
+        context.worker.fetch(
+          jsonRequest(
+            '/playback/commands',
+            'POST',
+            {
+              type,
+              baseRevision: internal.room.playback.revision,
+              queueItemId: firstQueueItemId,
+              mediaKind: 'youtube',
+              observedPositionSeconds: 299.9,
+              durationSeconds: 300,
+              youtubeVideoId,
+              youtubeSubIndex,
+            },
+            context.ownerCookie,
+            `authority-${type}-sub-${youtubeVideoId}-${youtubeSubIndex}`,
+          ),
+        );
+      const playback = structuredClone(internal.room.playback);
+      for (const [videoId, subIndex] of [
+        ['dQw4w9WgXcQ', 1],
+        ['dQw4w9WgXcQ', 2],
+        ['9bZkp7q19f0', 0],
+      ] as const) {
+        const late = await report(videoId, subIndex);
+        expect(late.status).toBe(409);
+        await expect(late.json()).resolves.toEqual({ error: 'PLAYBACK_OBSERVATION_STALE' });
+      }
+      expect(internal.room.playback).toEqual(playback);
+      expect(internal.room.pendingPlaybackTransition).toBeNull();
+
+      const accepted = await report('9bZkp7q19f0', 2);
+      expect(accepted.status).toBe(202);
+      await expect(accepted.json()).resolves.toMatchObject({
+        transition: {
+          target: {
+            queueItemId: firstQueueItemId,
+            youtubeVideoId: 'jNQXAC9IVRw',
+            youtubeSubIndex: 3,
+          },
+        },
+      });
+    },
+  );
+
+  it('does not end a track for a device that is not at its end, or that just started it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const context = await activatedRoom();
+    expect(
+      (await replacePlaylist(context, duplicateVideoPlaylist, 'authority-ended-device')).status,
+    ).toBe(200);
+    await selectAndCommit(context, firstQueueItemId, {
+      key: 'authority-ended-device-select-0001',
+    });
+    const internal = context.worker as unknown as { room: Record<string, any> };
+    let attempt = 0;
+    const ended = async (
+      playing: { fromSeconds: number; forMs: number },
+      observedPositionSeconds: number,
+      durationSeconds: number | null,
+    ) => {
+      internal.room.playback.positionSeconds = playing.fromSeconds;
+      internal.room.playback.updatedAtMs = Date.now() - playing.forMs;
+      const before = structuredClone(internal.room.playback);
+      const response = await context.worker.fetch(
+        jsonRequest(
+          '/playback/commands',
+          'POST',
+          {
+            type: 'ended',
+            baseRevision: before.revision,
+            queueItemId: firstQueueItemId,
+            mediaKind: 'youtube',
+            observedPositionSeconds,
+            durationSeconds,
+            youtubeVideoId: 'dQw4w9WgXcQ',
+            youtubeSubIndex: 0,
+          },
+          context.ownerCookie,
+          `authority-ended-device-${(attempt += 1)}`,
+        ),
+      );
+      if (response.status !== 202) expect(internal.room.playback).toEqual(before);
+      return { status: response.status, body: await responseJson(response) };
+    };
+    const notAtEnd = { status: 409, body: { error: 'PLAYBACK_OBSERVATION_NOT_AT_END' } };
+    // The room is at the end of the track, the device is not.
+    expect(await ended({ fromSeconds: 299.9, forMs: 0 }, 290, 300)).toEqual(notAtEnd);
+    // Without a known length: it has only just started, or the device is somewhere else.
+    expect(await ended({ fromSeconds: 40, forMs: 749 }, 40.7, null)).toEqual(notAtEnd);
+    expect(await ended({ fromSeconds: 40, forMs: 1_000 }, 51.5, null)).toEqual(notAtEnd);
+    expect(await ended({ fromSeconds: 40, forMs: 1_000 }, 30.5, null)).toEqual(notAtEnd);
+    expect(internal.room.pendingPlaybackTransition).toBeNull();
+    expect(await ended({ fromSeconds: 40, forMs: 750 }, 40.7, null)).toMatchObject({
+      status: 202,
+      body: { transition: { target: { queueItemId: secondQueueItemId } } },
+    });
+  });
+
+  it.each([
+    ['ready', 'failed'],
+    ['failed', 'ready'],
+  ])('keeps the report "%s" of a device when it says "%s" later', async (first, second) => {
+    const context = await activatedRoom();
+    const realtime = installRealtimeRecorder(context);
+    const friend = await addMember(context);
+    expect(
+      (await replacePlaylist(context, duplicateVideoPlaylist, `authority-${first}-final`)).status,
+    ).toBe(200);
+    const selected = await responseJson(
+      await context.worker.fetch(
+        jsonRequest(
+          '/playback/commands',
+          'POST',
+          {
+            type: 'select',
+            baseRevision: realtime.internal.room.playback.revision,
+            queueItemId: firstQueueItemId,
+          },
+          context.ownerCookie,
+          `authority-${first}-final-select-0001`,
+        ),
+      ),
+    );
+    const report = async (status: string, cookie: string) => {
+      const response = await context.worker.fetch(
+        jsonRequest(
+          `/playback/transitions/${selected.transition.transitionId}/ready`,
+          'POST',
+          { basePlaybackRevision: selected.transition.basePlaybackRevision, status },
+          cookie,
+        ),
+      );
+      return { status: response.status, body: await responseJson(response) };
+    };
+    const waiting = { status: 200, body: { status: 'waiting' } };
+    expect(await report(first, context.ownerCookie)).toMatchObject(waiting);
+    const pending = structuredClone(realtime.internal.room.pendingPlaybackTransition);
+    expect(Object.values(pending.ready)).toEqual([first]);
+
+    expect(await report(second, context.ownerCookie)).toEqual({
+      status: 409,
+      body: { error: 'PLAYBACK_READY_CONFLICT' },
+    });
+    expect(realtime.internal.room.pendingPlaybackTransition).toEqual(pending);
+    // The same report again, after a lost answer, is no contradiction.
+    expect(await report(first, context.ownerCookie)).toMatchObject(waiting);
+    expect(await report('ready', friend.cookie)).toMatchObject({
+      status: 200,
+      body: { status: 'committed' },
     });
   });
 
@@ -4122,6 +4573,315 @@ describe('PRO room server-authoritative playback', () => {
       .find((message) => message.event?.transitionId === pending.transitionId)?.event;
     expect(wakeCommit.executeAtMs - wakeCommit.serverTimeMs).toBe(700);
   });
+
+  describe('a device that played on while its room fell asleep', () => {
+    /** The owner alone in a playing room whose network drops at 15 s + 9.3 s. */
+    async function lapsedRoom() {
+      vi.useFakeTimers();
+      const startedAtMs = Date.parse('2026-07-20T03:00:00.000Z');
+      vi.setSystemTime(startedAtMs);
+      const context = await activatedRoom();
+      const realtime = installRealtimeRecorder(context);
+      await replacePlaylist(context, duplicateVideoPlaylist, 'authority-played-on');
+      await selectAndCommit(context, firstQueueItemId, {
+        positionSeconds: 15,
+        key: 'authority-played-on-select-0001',
+      });
+      vi.setSystemTime(startedAtMs + 10_000);
+      const { snapshot } = await responseJson(
+        await context.worker.fetch(request('/snapshot', {}, context.ownerCookie)),
+      );
+      const playing = {
+        queueItemId: firstQueueItemId,
+        playbackRevision: snapshot.playback.revision as number,
+        roomEpoch: snapshot.presence.coordinatorEpoch as number,
+      };
+      const enter = (positionSeconds: number, cookie = context.ownerCookie, change = {}) =>
+        context.worker.fetch(
+          request(
+            '/presence/enter',
+            {
+              method: 'POST',
+              headers: {
+                [PRO_ROOM_PLAYING_CHECKPOINT_HEADER]: encodeProRoomPlayingCheckpoint({
+                  ...playing,
+                  positionSeconds,
+                  ...change,
+                }),
+              },
+            },
+            cookie,
+          ),
+        );
+      /** The room asleep since 56 s after the start, at 24.3 s + 46 s, and 40 s later. */
+      const sleep = async () => {
+        vi.setSystemTime(startedAtMs + 56_000);
+        await context.worker.alarm();
+        expect(realtime.internal.room.runtime).toBe('sleeping');
+        expect(realtime.internal.room.playback.positionSeconds).toBeCloseTo(70.3, 5);
+        vi.setSystemTime(startedAtMs + 96_000);
+      };
+      return { ...realtime, context, enter, sleep, startedAtMs };
+    }
+
+    it.each([
+      ['on the timeline of an awake room', 109.9, 110.3],
+      ['behind it, where a stall left the device', 90, 90],
+      ['no further than an awake room would be', 5_000, 110.3],
+    ])('goes on %s', async (_label, claimed, expected) => {
+      const { internal, enter, sleep, startedAtMs } = await lapsedRoom();
+      await sleep();
+      const { snapshot } = await responseJson(await enter(claimed));
+      expect(internal.room.pendingPlaybackTransition).toBeNull();
+      expect(snapshot.runtime).toBe('awake');
+      expect(snapshot.playback).toMatchObject({
+        state: 'playing',
+        queueItemId: firstQueueItemId,
+        updatedAtMs: startedAtMs + 96_000,
+        coordinatorEpoch: snapshot.presence.coordinatorEpoch,
+      });
+      expect(snapshot.playback.positionSeconds).toBeCloseTo(expected, 5);
+    });
+
+    it('goes on when the entry itself finds that the presence lapsed', async () => {
+      const { internal, enter, startedAtMs } = await lapsedRoom();
+      vi.setSystemTime(startedAtMs + 96_000);
+      const { snapshot } = await responseJson(await enter(110.2));
+      expect(internal.room.pendingPlaybackTransition).toBeNull();
+      expect(snapshot.playback.positionSeconds).toBeCloseTo(110.3, 5);
+    });
+
+    it.each([
+      ['has stopped behind the frozen position', 60, {}],
+      ['played another item', 110, { queueItemId: secondQueueItemId }],
+      ['knew an older playback state', 110, { playbackRevision: 1 }],
+      ['knew an older room', 110, { roomEpoch: 0 }],
+      ['sends something else', Number.NaN, {}],
+    ])(
+      'wakes from the frozen position when the device %s',
+      async (_label, claimed, change: Record<string, unknown>) => {
+        const { internal, context, enter, sleep } = await lapsedRoom();
+        await sleep();
+        expect((await enter(claimed, context.ownerCookie, change)).status).toBe(200);
+        expect(internal.room.pendingPlaybackTransition).toMatchObject({ resumeFromSleep: true });
+        expect(internal.room.playback.positionSeconds).toBeCloseTo(70.3, 5);
+      },
+    );
+
+    it('wakes from the frozen position for a member without playback control', async () => {
+      const { internal, context, enter, sleep } = await lapsedRoom();
+      const member = await addMember(context);
+      await sleep();
+      expect((await enter(110, member.cookie)).status).toBe(200);
+      expect(internal.room.pendingPlaybackTransition).toMatchObject({ resumeFromSleep: true });
+      expect(internal.room.playback.positionSeconds).toBeCloseTo(70.3, 5);
+    });
+
+    it('leaves the room to whoever entered it meanwhile', async () => {
+      const { internal, context, enter, sleep, startedAtMs } = await lapsedRoom();
+      await sleep();
+      const visitor = await addMember(context);
+      // Still there: the room is awake and keeps its own timeline.
+      const beside = await enter(110);
+      expect(beside.status).toBe(200);
+      bindCookiePresence(context.ownerCookie, await responseJson(beside));
+      expect(internal.room.playback.positionSeconds).toBeCloseTo(70.3, 5);
+      for (const cookie of [visitor.cookie, context.ownerCookie]) {
+        await context.worker.fetch(request('/presence/current', { method: 'DELETE' }, cookie));
+      }
+      // Gone again: the room fell asleep under somebody else.
+      vi.setSystemTime(startedAtMs + 106_000);
+      const frozen = internal.room.playback.positionSeconds as number;
+      expect((await enter(110)).status).toBe(200);
+      expect(internal.room.pendingPlaybackTransition).toMatchObject({ resumeFromSleep: true });
+      expect(internal.room.playback.positionSeconds).toBe(frozen);
+    });
+  });
+
+  describe('the last device leaves while a start is being prepared', () => {
+    /** The owner alone, 9.3 s into the first item from 15 s, after one more command. */
+    async function preparingRoom(command: Record<string, unknown>) {
+      vi.useFakeTimers();
+      const startedAtMs = Date.parse('2026-07-20T03:00:00.000Z');
+      vi.setSystemTime(startedAtMs);
+      const context = await activatedRoom();
+      const realtime = installRealtimeRecorder(context);
+      await replacePlaylist(context, duplicateVideoPlaylist, 'authority-last-leaves');
+      await selectAndCommit(context, firstQueueItemId, {
+        positionSeconds: 15,
+        key: 'authority-last-leaves-select-0001',
+      });
+      vi.setSystemTime(startedAtMs + 10_000);
+      const send = (body: Record<string, unknown>, key: string) =>
+        context.worker.fetch(
+          jsonRequest(
+            '/playback/commands',
+            'POST',
+            { baseRevision: realtime.internal.room.playback.revision, ...body },
+            context.ownerCookie,
+            key,
+          ),
+        );
+      if (command.type === 'play') {
+        expect((await send({ type: 'pause' }, 'authority-last-leaves-pause-0001')).status).toBe(
+          200,
+        );
+      }
+      expect((await send(command, 'authority-last-leaves-command-0001')).status).toBe(202);
+      vi.setSystemTime(startedAtMs + 11_000);
+      return { ...realtime, context, startedAtMs };
+    }
+
+    it.each([
+      ['another track', { type: 'select', queueItemId: secondQueueItemId }, secondQueueItemId, 0],
+      [
+        'another track, paused',
+        { type: 'select', queueItemId: secondQueueItemId, state: 'paused', positionSeconds: 7 },
+        secondQueueItemId,
+        7,
+      ],
+      ['the next track', { type: 'next' }, secondQueueItemId, 0],
+      ['another position', { type: 'seek', positionSeconds: 90 }, firstQueueItemId, 90],
+      ['a resume', { type: 'play' }, firstQueueItemId, 25],
+    ])(
+      'goes on with %s',
+      async (_label, command: Record<string, unknown>, queueItemId, position) => {
+        const { internal, messages, context, startedAtMs } = await preparingRoom(command);
+        const state = command.state ?? 'playing';
+        messages.length = 0;
+        const left = await context.worker.fetch(
+          request('/presence/current', { method: 'DELETE' }, context.ownerCookie),
+        );
+        expect(left.status).toBe(200);
+        expect(internal.room).toMatchObject({
+          runtime: 'sleeping',
+          pendingPlaybackTransition: null,
+          currentQueueItemId: queueItemId,
+          playback: { state, queueItemId },
+        });
+        expect(internal.room.playback.positionSeconds).toBeCloseTo(position, 5);
+        // Nobody is left to start anything.
+        expect(messages.filter(({ event }) => event?.type === 'pro-playback-commit')).toEqual([]);
+
+        vi.setSystemTime(startedAtMs + 60_000);
+        const returned = await context.worker.fetch(
+          request('/presence/enter', { method: 'POST' }, context.ownerCookie),
+        );
+        expect(returned.status).toBe(200);
+        expect(internal.room.playback).toMatchObject({ state, queueItemId });
+        expect(internal.room.playback.positionSeconds).toBeCloseTo(position, 5);
+        if (state === 'playing') {
+          expect(internal.room.pendingPlaybackTransition).toMatchObject({
+            resumeFromSleep: true,
+            target: { queueItemId, positionSeconds: internal.room.playback.positionSeconds },
+          });
+        } else expect(internal.room.pendingPlaybackTransition).toBeNull();
+      },
+    );
+
+    it('stays on the committed track when the prepared one was removed', async () => {
+      const { internal, context } = await preparingRoom({
+        type: 'select',
+        queueItemId: secondQueueItemId,
+      });
+      const { snapshot } = await responseJson(
+        await context.worker.fetch(request('/snapshot', {}, context.ownerCookie)),
+      );
+      const removed = await context.worker.fetch(
+        jsonRequest(
+          '/snapshot/compact',
+          'POST',
+          {
+            baseRevision: snapshot.revision,
+            playlistOrder: [firstQueueItemId],
+            upserts: [],
+            currentQueueItemId: firstQueueItemId,
+            playback: snapshot.playback,
+          },
+          context.ownerCookie,
+          'authority-last-leaves-removed-0001',
+        ),
+      );
+      expect(removed.status).toBe(200);
+      expect(internal.room.pendingPlaybackTransition).toBeNull();
+      await context.worker.fetch(
+        request('/presence/current', { method: 'DELETE' }, context.ownerCookie),
+      );
+      expect(internal.room.playback).toMatchObject({
+        state: 'playing',
+        queueItemId: firstQueueItemId,
+      });
+      expect(internal.room.playback.positionSeconds).toBeCloseTo(25.3, 5);
+    });
+  });
+
+  it.each(['suspend', 'transfer', 'account purge'] as const)(
+    'keeps the frozen position of a sleeping room across a later %s',
+    async (action) => {
+      vi.useFakeTimers();
+      const startedAtMs = Date.parse('2026-07-20T03:00:00.000Z');
+      vi.setSystemTime(startedAtMs);
+      const context = await activatedRoom();
+      const { internal } = installRealtimeRecorder(context);
+      await replacePlaylist(context, duplicateVideoPlaylist, 'authority-asleep-fence');
+      await selectAndCommit(context, firstQueueItemId, {
+        positionSeconds: 15,
+        key: 'authority-asleep-fence-select-0001',
+      });
+      vi.setSystemTime(startedAtMs + 10_000);
+      await context.worker.fetch(
+        request('/presence/current', { method: 'DELETE' }, context.ownerCookie),
+      );
+      expect(internal.room.playback.positionSeconds).toBeCloseTo(24.3, 5);
+
+      vi.setSystemTime(startedAtMs + 5 * 60 * 60 * 1_000);
+      const admin = (path: string, body?: unknown) =>
+        context.worker.fetch(
+          new Request(`https://pro-room.internal/internal/admin/${path}`, {
+            method: 'POST',
+            headers: {
+              ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+              'x-mxqr-pro-room-code': ROOM_CODE,
+              'x-mxqr-pro-room-generation': '0',
+            },
+            ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+          }),
+        );
+      if (action === 'suspend') {
+        expect((await admin('suspend')).status).toBe(200);
+      } else if (action === 'account purge') {
+        const accountId = internal.room.ownerAccountId;
+        expect((await admin('account-authority/purge', { accountId })).status).toBe(200);
+      } else {
+        const targetAccountId = 'acct_abcdefghijkl0123456789';
+        const claimToken = await issueProRoomOwnerTransferClaim(ROOM_CODE, ACTIVATION_SECRET, {
+          targetAccountId,
+          roomGeneration: 0,
+          claimGeneration: internal.room.ownershipTransferClaimGeneration as number,
+          ownerAuthorityEpoch: internal.room.ownerAuthorityEpoch as number,
+          nonce: 'owner-transfer-asleep-nonce',
+        });
+        const prepared = await context.worker.fetch(
+          await withAccountAssertion(
+            jsonRequest('/owner-transfer/prepare', 'POST', {
+              claimToken,
+              requestId: 'owner_transfer_asleep_0001',
+            }),
+            targetAccountId,
+            'Next owner',
+          ),
+        );
+        expect(prepared.status).toBe(200);
+      }
+      expect(internal.room.status).toBe('suspended');
+      expect(internal.room.playback).toMatchObject({
+        state: 'playing',
+        queueItemId: firstQueueItemId,
+        coordinatorEpoch: internal.room.presence.coordinatorEpoch,
+      });
+      expect(internal.room.playback.positionSeconds).toBeCloseTo(24.3, 5);
+    },
+  );
 
   it('keeps paused wake paused and does not create a playback transition', async () => {
     vi.useFakeTimers();
@@ -6258,7 +7018,7 @@ describe('PRO first-append client/Worker integration', () => {
     });
   });
 
-  it('lets only the canonical first append request selection during a two-actor CAS race', async () => {
+  it('ends a two-actor append race with one start', async () => {
     const context = await activatedRoom();
     const memberResponse = await context.worker.fetch(
       jsonRequest('/sessions', 'POST', { pin: '12345678' }),
@@ -6314,7 +7074,9 @@ describe('PRO first-append client/Worker integration', () => {
         [context.ownerCookie, memberCookie],
       );
     });
-    const secondSelect = vi.fn(async () => undefined);
+    const secondSelect = vi.fn(
+      async (_selection: ProRoomFirstAppendSelectionRequest): Promise<void> => undefined,
+    );
     const firstManager = new ProRoomPlaylistStateManager({
       code: ROOM_CODE,
       api: realWorkerPlaylistApi(context, context.ownerCookie),
@@ -6349,10 +7111,27 @@ describe('PRO first-append client/Worker integration', () => {
       videoId: '9bZkp7q19f0',
     });
     expect(secondAppend.playlist.map((item) => item.queueItemId)).toEqual([firstId, secondId]);
-    expect(secondSelect).not.toHaveBeenCalled();
+    expect(secondSelect).toHaveBeenCalledOnce();
 
     releaseFirstSelection();
     await firstAppend;
+    // The second request was made for the silent room, and that room is gone.
+    const late = await context.worker.fetch(
+      jsonRequest(
+        '/playback/commands',
+        'POST',
+        {
+          type: 'select',
+          baseRevision: secondSelect.mock.calls[0]![0].basePlaybackRevision,
+          queueItemId: secondId,
+          state: 'playing',
+          positionSeconds: 0,
+        },
+        memberCookie,
+        `${IDEMPOTENCY_KEY}-concurrent-second-select`,
+      ),
+    );
+    expect(late.status).toBe(409);
     const canonical = await responseJson(
       await context.worker.fetch(request('/snapshot', {}, context.ownerCookie)),
     );
@@ -6729,7 +7508,7 @@ describe('PRO room server BOT boundary', () => {
   it('names what a BOT playback command found when no track plays after it', async () => {
     const { worker, ownerCookie, internal, queueItemId } = await preparedDeveloperCommandRoom();
     let count = 0;
-    const run = async (playbackCommand: string, answer: string) => {
+    const run = async (playbackCommand: string, answer: string, status = 200) => {
       count += 1;
       const requestId = `bot-playback-outcome-000${count}`;
       internal.room.botRateLimits = {};
@@ -6752,7 +7531,7 @@ describe('PRO room server BOT boundary', () => {
         },
         ownerCookie,
       );
-      expect(response.status).toBe(200);
+      expect(response.status).toBe(status);
       return responseJson(response);
     };
     const [first] = internal.room.playlist;
@@ -6802,6 +7581,16 @@ describe('PRO room server BOT boundary', () => {
       summary: 'Playback paused.',
       addedCount: 0,
       playbackChanged: true,
+    });
+    expect(internal.room.pendingPlaybackTransition).toBeNull();
+
+    // Everyone hears shared system audio, so "nothing plays" would be wrong.
+    const acquired = await worker.fetch(
+      jsonRequest('/system-audio/acquire', 'POST', {}, ownerCookie),
+    );
+    expect(acquired.status).toBe(200);
+    await expect(run('pause', 'Playback paused.', 409)).resolves.toEqual({
+      error: 'BOT_ACTION_FAILED',
     });
     expect(internal.room.pendingPlaybackTransition).toBeNull();
     expect(internal.room.playback.state).toBe('idle');
@@ -6875,14 +7664,77 @@ describe('PRO room server BOT boundary', () => {
     };
     await expect(pause()).resolves.toEqual(refused);
 
-    // A video keeps its timeline during a share, and that one can be paused.
+    // A video keeps its timeline during a share. Pausing that silences nobody either.
     internal.room.currentQueueItemId = held.queueItemId;
     internal.room.playback = { ...held, state: 'playing', updatedAtMs: Date.now() };
-    await expect(pause()).resolves.toMatchObject({ status: 200, summary: 'Playback paused.' });
-    expect(internal.room.playback.state).toBe('paused');
+    await expect(pause()).resolves.toEqual(refused);
+    expect(internal.room.playback.state).toBe('playing');
 
     internal.room.systemAudio = { ...internal.room.systemAudio, status: 'idle', publication: null };
     await expect(pause()).resolves.toMatchObject({ status: 200, summary: 'Playback paused.' });
+    expect(internal.room.playback.state).toBe('paused');
+  });
+
+  it('tells the Developer API and BOT that shared system audio is heard instead of the track', async () => {
+    const { worker, ownerCookie, queueItemId } = await preparedDeveloperCommandRoom();
+    const internal = worker as unknown as { room: Record<string, any> };
+    internal.room.currentQueueItemId = queueItemId;
+    internal.room.playback = {
+      ...internal.room.playback,
+      state: 'playing',
+      queueItemId,
+      youtubeVideoId: 'dQw4w9WgXcQ',
+      youtubeSubIndex: 0,
+      updatedAtMs: Date.now(),
+    };
+    let turn = 0;
+    const read = async () => {
+      const playback = await responseJson(await internalDeveloperRead(worker, 'playback'));
+      expect(playback).toMatchObject({ state: 'playing', queueItemId });
+      turn += 1;
+      const context = await responseJson(
+        await internalBotRequest(
+          worker,
+          'context',
+          { roomCode: ROOM_CODE, requestId: `bot-context-share-000${turn}`, prompt: 'test' },
+          ownerCookie,
+        ),
+      );
+      return [playback.systemAudioShared, context.room.systemAudioShared];
+    };
+    await expect(read()).resolves.toEqual([undefined, false]);
+
+    const acquired = await responseJson(
+      await worker.fetch(jsonRequest('/system-audio/acquire', 'POST', {}, ownerCookie)),
+    );
+    const lease = { generation: acquired.systemAudio.generation, leaseId: acquired.leaseId };
+    // Nothing is sent before the share is live.
+    await expect(read()).resolves.toEqual([undefined, false]);
+    const committed = await worker.fetch(
+      jsonRequest(
+        '/system-audio/commit',
+        'POST',
+        {
+          ...lease,
+          publication: {
+            publicationId: 'publication_018f977e5df57c8f',
+            transport: 'lan-direct',
+            protocolVersion: 2,
+          },
+        },
+        ownerCookie,
+      ),
+    );
+    expect(committed.status).toBe(200);
+    await expect(read()).resolves.toEqual([true, true]);
+
+    const released = await worker.fetch(
+      jsonRequest('/system-audio/release', 'POST', lease, ownerCookie),
+    );
+    expect(released.status).toBe(200);
+    expect(await responseJson(await internalDeveloperRead(worker, 'playback'))).not.toHaveProperty(
+      'systemAudioShared',
+    );
   });
 
   it('requires the current active presence before exposing bounded context', async () => {
@@ -9385,6 +10237,38 @@ describe('PRO room private Developer API projections', () => {
     expect(await responseJson(forged)).toEqual({ error: 'INVALID_PLAYLIST' });
   });
 
+  it('refuses a track name the App cannot read and still loads a stored one', async () => {
+    const context = await activatedRoom();
+    const item = (name: string) => ({
+      queueItemId: '64444444-4444-4444-8444-444444444444',
+      name,
+      source: { kind: 'youtube', videoId: 'dQw4w9WgXcQ' },
+    });
+    const spacedName = `a${' '.repeat(2048)}`;
+    const refused = await replacePlaylist(context, [item(spacedName)], 'spaced-name-refused');
+    expect(refused.status).toBe(400);
+    expect(await responseJson(refused)).toEqual({ error: 'INVALID_PLAYLIST' });
+    const accepted = await replacePlaylist(
+      context,
+      [item(spacedName.slice(0, 2048))],
+      'spaced-name-accepted',
+    );
+    expect(accepted.status).toBe(200);
+
+    const storageKey = 'pro-room:v2:playlist:64444444-4444-4444-8444-444444444444';
+    expect(context.state.storage.data.get(storageKey)).toBeDefined();
+    context.state.storage.data.set(storageKey, item(`${' '.repeat(2048)}${spacedName}`));
+    const restarted = new MusixquareProRoom(
+      context.state as never,
+      environment(context.bucket) as never,
+    );
+    const reloaded = await responseJson(
+      await restarted.fetch(request('/snapshot', {}, context.ownerCookie)),
+    );
+    expect(reloaded.snapshot.playlist).toEqual([item('a')]);
+    expect(parseProRoomPlaylistItem(reloaded.snapshot.playlist[0])).not.toBeNull();
+  });
+
   it('atomically removes one bounded item set and ends the removed playback with one revision step', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-17T03:00:00.000Z'));
@@ -10187,6 +11071,78 @@ describe('PRO room private Developer API projections', () => {
     expect(asset.gcAfterMs).toBeGreaterThan(Date.now());
   });
 
+  it.each([
+    ['\u{1f469}\u200d\u{1f4bb} Automation', '\u{1f469}\u200d\u{1f4bb} Automation'],
+    ['Party\u200dbot', 'API'],
+    ['Party\u2003bot', 'API'],
+  ])(
+    'accepts additions by a key named %j and calls it %j in the notice',
+    async (label, shownName) => {
+      const { worker, bucket } = await activatedRoom();
+      const internal = worker as unknown as {
+        env: Record<string, any>;
+        room: Record<string, any>;
+      };
+      const additions: Array<Record<string, any>> = [];
+      internal.env.PRO_SIGNALING_ROOMS = {
+        idFromName: vi.fn((value: string) => value),
+        get: vi.fn(() => ({
+          fetch: signalingBroadcasts.wrap(
+            vi.fn(async (incoming: Request) => {
+              const { event } = (await incoming.json()) as Record<string, any>;
+              if (event.addition) additions.push(event.addition);
+              return Response.json({ dispatched: true });
+            }),
+          ),
+        })),
+      };
+      const keyId = 'L'.repeat(16);
+      const add = (mutation: Record<string, unknown>, sequence: number, name = label) =>
+        mutateInternalDeveloperQueue(
+          worker,
+          keyId,
+          `developer-label-add-000${sequence}`,
+          mutation,
+          name,
+        );
+      const track = { videoId: 'dQw4w9WgXcQ', name: 'Track' };
+      expect((await add({ type: 'add_youtube', ...track }, 1)).status).toBe(201);
+      expect((await add({ type: 'add_youtube_batch', items: [track] }, 2)).status).toBe(201);
+
+      const reserved = await responseJson(
+        await createInternalDeveloperUpload(worker, keyId, 'developer-label-reserve-01', {
+          name: 'Label.wav',
+          byteLength: 44,
+          mime: 'audio/wav',
+        }),
+      );
+      const asset = internal.room.assets[reserved.assetId];
+      bucket.objects.set(asset.stagingObjectKey, {
+        size: asset.byteLength,
+        httpMetadata: { contentType: asset.mime },
+        customMetadata: {
+          'mxqr-room': ROOM_CODE,
+          'mxqr-generation': '0',
+          'mxqr-asset': asset.assetId,
+          'mxqr-version': String(asset.version),
+          'mxqr-bytes': String(asset.byteLength),
+        },
+      });
+      const completed = await completeInternalDeveloperUpload(
+        worker,
+        keyId,
+        'developer-label-complete-01',
+        reserved.assetId,
+        label,
+      );
+      expect(completed.status).toBe(201);
+      await vi.waitFor(() => expect(additions).toHaveLength(3));
+      expect(additions.map(({ actorName }) => actorName)).toEqual(Array(3).fill(shownName));
+
+      expect((await add({ type: 'add_youtube', ...track }, 3, 'L'.repeat(65))).status).toBe(400);
+    },
+  );
+
   it('broadcasts committed queue and upload invalidations to every active member', async () => {
     const { worker, state, bucket, ownerCookie } = await activatedRoom();
     const internal = worker as unknown as {
@@ -10430,74 +11386,176 @@ describe('PRO room private Developer API projections', () => {
     expect(reloaded).toEqual(mode);
   });
 
-  it('retries a Developer upload in the same object after its final state transaction fails', async () => {
-    const { worker, state, bucket } = await activatedRoom();
-    const keyId = 'W'.repeat(16);
-    const reserved = await responseJson(
-      await createInternalDeveloperUpload(worker, keyId, 'upload-commit-failure-reserve', {
-        name: 'Retry.wav',
-        byteLength: 44,
-        mime: 'audio/wav',
-      }),
-    );
-    const asset = structuredClone(worker.room!.assets[reserved.assetId]!);
-    bucket.objects.set(asset.stagingObjectKey!, {
-      size: asset.byteLength,
-      httpMetadata: { contentType: asset.mime },
-      customMetadata: {
-        'mxqr-room': ROOM_CODE,
-        'mxqr-generation': '0',
-        'mxqr-asset': asset.assetId,
-        'mxqr-version': String(asset.version),
-        'mxqr-bytes': String(asset.byteLength),
-      },
-    });
-    const put = state.storage.put.bind(state.storage);
-    let failed = false;
-    const putSpy = vi.spyOn(state.storage, 'put').mockImplementation(async (key, value) => {
-      if (
-        key === 'pro-room:v2:core' &&
-        !failed &&
-        worker.room!.assets[asset.assetId]!.status === 'ready'
-      ) {
-        failed = true;
-        throw new Error('developer completion transaction failed');
-      }
-      return put(key, value);
-    });
-    await expect(
-      completeInternalDeveloperUpload(
-        worker,
-        keyId,
-        'upload-commit-failure-complete',
-        asset.assetId,
-      ),
-    ).rejects.toThrow('developer completion transaction failed');
-    putSpy.mockRestore();
-    expect(bucket.objects.has(asset.objectKey)).toBe(true);
-    expect(worker.room!.assets[asset.assetId]!.status).toBe('reserved');
-    expect(storedCanonicalRoom(state).assets[asset.assetId]!.status).toBe('reserved');
-    const recovered = await completeInternalDeveloperUpload(
-      worker,
-      keyId,
-      'upload-commit-failure-complete',
-      asset.assetId,
-    );
-    expect(recovered.status).toBe(201);
-    expect(storedCanonicalRoom(state).assets[asset.assetId]!.status).toBe('ready');
-    expect(storedCanonicalRoom(state).playlist).toHaveLength(1);
-    expect(storedCanonicalRoom(state).quota).toMatchObject({ reservedBytes: 0, usedBytes: 44 });
-    expect(
-      (
-        await completeInternalDeveloperUpload(
+  it.each([
+    { upload: 'the same upload', replacedEtag: null, copies: 0 },
+    { upload: 'an upload sent again', replacedEtag: 'replaced-upload', copies: 1 },
+  ])(
+    'retries a Developer upload in the same object after its final state transaction fails, with $upload',
+    async ({ replacedEtag, copies }) => {
+      const { worker, state, bucket } = await activatedRoom();
+      const keyId = 'W'.repeat(16);
+      const reserved = await responseJson(
+        await createInternalDeveloperUpload(worker, keyId, 'upload-commit-failure-reserve', {
+          name: 'Retry.wav',
+          byteLength: 44,
+          mime: 'audio/wav',
+        }),
+      );
+      const asset = structuredClone(worker.room!.assets[reserved.assetId]!);
+      bucket.objects.set(asset.stagingObjectKey!, {
+        size: asset.byteLength,
+        httpMetadata: { contentType: asset.mime },
+        customMetadata: {
+          'mxqr-room': ROOM_CODE,
+          'mxqr-generation': '0',
+          'mxqr-asset': asset.assetId,
+          'mxqr-version': String(asset.version),
+          'mxqr-bytes': String(asset.byteLength),
+        },
+      });
+      const put = state.storage.put.bind(state.storage);
+      let failed = false;
+      const putSpy = vi.spyOn(state.storage, 'put').mockImplementation(async (key, value) => {
+        if (
+          key === 'pro-room:v2:core' &&
+          !failed &&
+          worker.room!.assets[asset.assetId]!.status === 'ready'
+        ) {
+          failed = true;
+          throw new Error('developer completion transaction failed');
+        }
+        return put(key, value);
+      });
+      await expect(
+        completeInternalDeveloperUpload(
           worker,
           keyId,
           'upload-commit-failure-complete',
           asset.assetId,
-        )
-      ).status,
-    ).toBe(201);
-    expect(storedCanonicalRoom(state).playlist).toHaveLength(1);
+        ),
+      ).rejects.toThrow('developer completion transaction failed');
+      putSpy.mockRestore();
+      expect(bucket.objects.has(asset.objectKey)).toBe(true);
+      expect(worker.room!.assets[asset.assetId]!.status).toBe('reserved');
+      expect(storedCanonicalRoom(state).assets[asset.assetId]!.status).toBe('reserved');
+      if (replacedEtag) {
+        Object.assign(bucket.objects.get(asset.stagingObjectKey!), { etag: replacedEtag });
+      }
+      const readUpload = vi.spyOn(bucket, 'get');
+      const recovered = await completeInternalDeveloperUpload(
+        worker,
+        keyId,
+        'upload-commit-failure-complete',
+        asset.assetId,
+      );
+      expect(recovered.status).toBe(201);
+      expect(readUpload.mock.calls.filter(([key]) => key === asset.stagingObjectKey)).toHaveLength(
+        copies,
+      );
+      readUpload.mockRestore();
+      expect(storedCanonicalRoom(state).assets[asset.assetId]!.status).toBe('ready');
+      expect(storedCanonicalRoom(state).playlist).toHaveLength(1);
+      expect(storedCanonicalRoom(state).quota).toMatchObject({ reservedBytes: 0, usedBytes: 44 });
+      expect(
+        (
+          await completeInternalDeveloperUpload(
+            worker,
+            keyId,
+            'upload-commit-failure-complete',
+            asset.assetId,
+          )
+        ).status,
+      ).toBe(201);
+      expect(storedCanonicalRoom(state).playlist).toHaveLength(1);
+    },
+  );
+
+  describe('a Developer reservation sent again with its key', () => {
+    const keyId = 'W'.repeat(16);
+    const media = { name: 'Again.wav', byteLength: 44, mime: 'audio/wav' };
+
+    async function reserve(worker: MusixquareProRoom, idempotencyKey: string) {
+      const response = await createInternalDeveloperUpload(worker, keyId, idempotencyKey, media);
+      expect(response.status).toBe(201);
+      return responseJson(response);
+    }
+
+    function upload(
+      worker: MusixquareProRoom,
+      bucket: FakeR2Bucket,
+      assetId: string,
+      size = media.byteLength,
+    ) {
+      const asset = worker.room!.assets[assetId]!;
+      bucket.objects.set(asset.stagingObjectKey!, {
+        size,
+        httpMetadata: { contentType: asset.mime },
+        customMetadata: {
+          'mxqr-room': ROOM_CODE,
+          'mxqr-generation': '0',
+          'mxqr-asset': asset.assetId,
+          'mxqr-version': String(asset.version),
+          'mxqr-bytes': String(asset.byteLength),
+        },
+      });
+    }
+
+    it('makes a new one after a mismatched upload removed the first', async () => {
+      const { worker, bucket } = await activatedRoom();
+      const other = await reserve(worker, 'upload-again-other-reserve');
+      const first = await reserve(worker, 'upload-again-reserve');
+      upload(worker, bucket, first.assetId, media.byteLength + 1);
+      const refused = await completeInternalDeveloperUpload(
+        worker,
+        keyId,
+        'upload-again-complete-1',
+        first.assetId,
+      );
+      expect(refused.status).toBe(409);
+      await expect(refused.json()).resolves.toEqual({ error: 'UPLOAD_MISMATCH' });
+
+      const second = await reserve(worker, 'upload-again-reserve');
+      expect(second.assetId).not.toBe(first.assetId);
+      upload(worker, bucket, second.assetId);
+      const completed = await completeInternalDeveloperUpload(
+        worker,
+        keyId,
+        'upload-again-complete-2',
+        second.assetId,
+      );
+      expect(completed.status).toBe(201);
+      // The receipts of the live reservation and of the finished upload stay.
+      expect(await reserve(worker, 'upload-again-other-reserve')).toEqual(other);
+      expect(await reserve(worker, 'upload-again-reserve')).toEqual(second);
+      expect(worker.room!.playlist).toHaveLength(1);
+      expect(worker.room!.quota).toMatchObject({ reservedBytes: 44, usedBytes: 44 });
+    });
+
+    it('makes a new one after a mismatched upload whose storage delete failed expired', async () => {
+      const { worker, bucket } = await activatedRoom();
+      const first = await reserve(worker, 'upload-expired-reserve');
+      upload(worker, bucket, first.assetId, media.byteLength + 1);
+      const remove = vi.spyOn(bucket, 'delete').mockRejectedValueOnce(new Error('unavailable'));
+      const unavailable = await completeInternalDeveloperUpload(
+        worker,
+        keyId,
+        'upload-expired-complete',
+        first.assetId,
+      );
+      expect(unavailable.status).toBe(503);
+      remove.mockRestore();
+      expect(await reserve(worker, 'upload-expired-reserve')).toEqual(first);
+
+      vi.useFakeTimers({ toFake: ['Date'] });
+      try {
+        vi.setSystemTime(Date.now() + 61_000);
+        await worker.alarm();
+        expect(worker.room!.assets[first.assetId]).toBeUndefined();
+        expect((await reserve(worker, 'upload-expired-reserve')).assetId).not.toBe(first.assetId);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it('recovers a Developer API completion when the final object exists but staging cleanup already ran', async () => {
@@ -10731,6 +11789,108 @@ describe('PRO room private Developer API projections', () => {
         playback: { revision: 5, state: 'idle', queueItemId: null },
       },
     });
+
+    internal.room.playlist = [];
+    const refused = await createInternalDeveloperCommand(
+      worker,
+      DEVELOPER_KEY_ID,
+      'developer-next-command-v2-0002',
+      { type: 'next' },
+    );
+    expect(refused.status).toBe(202);
+    expect(await responseJson(refused)).toMatchObject({
+      status: 'rejected',
+      resultCode: 'no_media',
+    });
+    expect(internal.room.playback).toMatchObject({ revision: 5, state: 'idle' });
+    expect(dispatchFetch).toHaveBeenCalledOnce();
+  });
+
+  describe('the command receipts that all keys and BOT share', () => {
+    const mute = { type: 'set_effects', effects: { reverb: { mixPercent: 0 } } };
+
+    /** Live receipts of `count` commands that `keyId` sent in the last ten minutes. */
+    function fillCommandReceipts(room: Record<string, any>, keyId: string, count: number) {
+      for (let index = 0; index < count; index += 1) {
+        const suffix = String(index).padStart(3, '0');
+        const idempotencyKey = `busy-automation-${suffix}`;
+        const commandId = `cmd_${keyId.slice(0, 1).repeat(19)}${suffix}`;
+        room.developerCommandIdempotency[`developer:${keyId}:playback:${idempotencyKey}`] = {
+          idempotencyKey,
+          fingerprint: 'f'.repeat(43),
+          commandId,
+          body: { commandId, status: 'applied', resultCode: 'applied' },
+          status: 202,
+          expiresAtMs: Date.now() + 5 * 60 * 1000,
+        };
+      }
+    }
+
+    it('refuse the busy keys but not a quiet key or BOT', async () => {
+      const { worker, internal } = await preparedDeveloperCommandRoom();
+      const busy = ['A'.repeat(16), 'B'.repeat(16)];
+      for (const keyId of busy) fillCommandReceipts(internal.room, keyId, 174);
+      for (const keyId of busy) {
+        const refused = await createInternalDeveloperCommand(
+          worker,
+          keyId,
+          'busy-automation-next',
+          mute,
+        );
+        expect(refused.status).toBe(409);
+        await expect(refused.json()).resolves.toEqual({ error: 'COMMAND_CAPACITY_EXCEEDED' });
+      }
+      const quiet = await createInternalDeveloperCommand(
+        worker,
+        'C'.repeat(16),
+        'quiet-automation-001',
+        mute,
+      );
+      expect(quiet.status).toBe(202);
+      const bot = worker as unknown as {
+        runBotDeveloperCommand(
+          requestId: string,
+          command: Record<string, unknown>,
+        ): Promise<boolean>;
+      };
+      await expect(bot.runBotDeveloperCommand('quiet-bot-request-01', mute)).resolves.toBe(true);
+      // A request that is already recorded still gets its answer.
+      expect(
+        (await createInternalDeveloperCommand(worker, 'C'.repeat(16), 'quiet-automation-001', mute))
+          .status,
+      ).toBe(202);
+      expect(Object.keys(internal.room.developerCommandIdempotency)).toHaveLength(350);
+
+      // Receipts that ran out make room for the busy keys again.
+      for (const record of Object.values(internal.room.developerCommandIdempotency) as Array<
+        Record<string, any>
+      >) {
+        if (record.idempotencyKey === 'busy-automation-000') record.expiresAtMs = Date.now() - 1;
+      }
+      expect(
+        (await createInternalDeveloperCommand(worker, busy[0]!, 'busy-automation-next', mute))
+          .status,
+      ).toBe(202);
+    });
+
+    it('hold every command one key may send at its own rate, also beside others', async () => {
+      const { worker, internal } = await preparedDeveloperCommandRoom();
+      const busy = 'A'.repeat(16);
+      // Ten minutes of 30 a minute can touch eleven one-minute windows of the rate limiter.
+      fillCommandReceipts(internal.room, busy, 11 * 30 - 1);
+      for (const keyId of ['B'.repeat(16), 'C'.repeat(16), 'MxqrGeminiBot001']) {
+        fillCommandReceipts(internal.room, keyId, 17);
+      }
+      expect(
+        (await createInternalDeveloperCommand(worker, busy, 'busy-automation-last', mute)).status,
+      ).toBe(202);
+      for (const [index, keyId] of ['B'.repeat(16), 'C'.repeat(16)].entries()) {
+        expect(
+          (await createInternalDeveloperCommand(worker, keyId, `quiet-automation-10${index}`, mute))
+            .status,
+        ).toBe(202);
+      }
+    });
   });
 
   it('keeps command idempotency isolated from a saturated browser ledger and exact after terminal eviction', async () => {
@@ -10844,6 +12004,195 @@ describe('PRO room private Developer API projections', () => {
     });
     const otherKeyStatus = await retainedStatusRequest('B'.repeat(16));
     expect(otherKeyStatus.status).toBe(404);
+  });
+
+  it('shows a command that still runs to its own key only', async () => {
+    const { worker } = await preparedDeveloperCommandRoom();
+    const created = await responseJson(
+      await createInternalDeveloperCommand(worker, DEVELOPER_KEY_ID, 'developer-own-command-0001', {
+        type: 'play',
+      }),
+    );
+    expect(created.status).toBe('pending');
+    const statusFor = async (keyId: string) => {
+      const response = await worker.fetch(
+        new Request('https://pro-room.internal/internal/developer/v1/commands/status', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-mxqr-pro-room-code': ROOM_CODE,
+            'x-mxqr-pro-room-generation': '0',
+          },
+          body: JSON.stringify({
+            roomCode: ROOM_CODE,
+            keyId,
+            developerAuthorityEpoch: 0,
+            commandId: created.commandId,
+          }),
+        }),
+      );
+      return { status: response.status, body: await responseJson(response) };
+    };
+    expect(await statusFor('B'.repeat(16))).toEqual({
+      status: 404,
+      body: { error: 'COMMAND_NOT_FOUND' },
+    });
+    expect(await statusFor(DEVELOPER_KEY_ID)).toEqual({ status: 200, body: created });
+  });
+
+  describe('a key that is revoked after the public Worker let it in', () => {
+    const REFUSED = { status: 401, body: { error: 'UNAUTHORIZED' } };
+    const MEDIA = { name: 'Synthetic.wav', byteLength: 44, mime: 'audio/wav' };
+
+    /** The key is active for this many further reads of its record. */
+    function keyActiveFor(worker: MusixquareProRoom, reads: number): void {
+      let left = reads;
+      (worker as unknown as { env: Record<string, unknown> }).env.DEVELOPER_API_DB = {
+        prepare: () => ({
+          bind: (keyId: string) => ({
+            first: async () => {
+              const active = left > 0;
+              left -= 1;
+              return {
+                key_id: keyId,
+                room_code: ROOM_CODE,
+                room_generation: 0,
+                authority_epoch: 0,
+                status: active ? 'active' : 'revoked',
+                revoked_at: active ? null : Date.now(),
+                expires_at: Number.MAX_SAFE_INTEGER,
+                scope_mask: 255,
+              };
+            },
+          }),
+        }),
+      };
+    }
+
+    async function answer(response: Promise<Response>) {
+      const settled = await response;
+      return { status: settled.status, body: await responseJson(settled) };
+    }
+
+    /** A reserved upload whose bytes have arrived. */
+    async function arrivedUpload(
+      context: Awaited<ReturnType<typeof preparedDeveloperCommandRoom>>,
+    ) {
+      const reservation = await responseJson(
+        await createInternalDeveloperUpload(
+          context.worker,
+          DEVELOPER_KEY_ID,
+          'revoked-key-arrived-upload',
+          MEDIA,
+        ),
+      );
+      const asset = context.internal.room.assets[reservation.assetId];
+      context.bucket.objects.set(asset.stagingObjectKey, {
+        size: asset.byteLength,
+        httpMetadata: { contentType: asset.mime },
+        customMetadata: {
+          'mxqr-room': ROOM_CODE,
+          'mxqr-generation': '0',
+          'mxqr-asset': asset.assetId,
+          'mxqr-version': String(asset.version),
+          'mxqr-bytes': String(asset.byteLength),
+        },
+      });
+      return asset as { assetId: string; objectKey: string };
+    }
+
+    it.each([
+      ['a command', 202, () => ({ type: 'pause' }), createInternalDeveloperCommand],
+      [
+        'a change of the list',
+        201,
+        () => ({ type: 'add_youtube', videoId: 'dEmO12aBc34', name: 'Synthetic video' }),
+        mutateInternalDeveloperQueue,
+      ],
+      [
+        'repeat and shuffle',
+        200,
+        (room: Record<string, any>) => ({
+          baseRevision: room.queueMode.revision,
+          repeatMode: 'all',
+          shuffleEnabled: false,
+        }),
+        updateInternalDeveloperQueueMode,
+      ],
+      ['the start of an upload', 201, () => MEDIA, createInternalDeveloperUpload],
+    ] as const)('sends %s no more', async (_name, accepted, payload, send) => {
+      const { worker, internal } = await preparedDeveloperCommandRoom();
+      const body = payload(internal.room);
+      const refusedBefore = structuredClone(internal.room);
+      keyActiveFor(worker, 0);
+      expect(await answer(send(worker, DEVELOPER_KEY_ID, 'revoked-key-0001', body))).toEqual(
+        REFUSED,
+      );
+      expect(internal.room).toEqual(refusedBefore);
+
+      keyActiveFor(worker, Infinity);
+      expect((await send(worker, DEVELOPER_KEY_ID, 'revoked-key-0002', body)).status).toBe(
+        accepted,
+      );
+      // It is not told the kept answer of an earlier request either.
+      const acceptedBefore = structuredClone(internal.room);
+      keyActiveFor(worker, 0);
+      expect(await answer(send(worker, DEVELOPER_KEY_ID, 'revoked-key-0002', body))).toEqual(
+        REFUSED,
+      );
+      expect(internal.room).toEqual(acceptedBefore);
+    });
+
+    it('gets no address for an upload when it is revoked while the address is made', async () => {
+      const { worker, internal } = await preparedDeveloperCommandRoom();
+      const before = structuredClone(internal.room);
+      keyActiveFor(worker, 1);
+      expect(
+        await answer(
+          createInternalDeveloperUpload(worker, DEVELOPER_KEY_ID, 'revoked-key-0003', MEDIA),
+        ),
+      ).toEqual(REFUSED);
+      expect(internal.room).toEqual(before);
+    });
+
+    it.each([0, 1, 2, 3])(
+      'puts no upload into the list when it is revoked after %i checks of the completion',
+      async (reads) => {
+        const context = await preparedDeveloperCommandRoom();
+        const { worker, internal, bucket } = context;
+        const asset = await arrivedUpload(context);
+        const before = structuredClone(internal.room);
+        keyActiveFor(worker, reads);
+        expect(
+          await answer(
+            completeInternalDeveloperUpload(
+              worker,
+              DEVELOPER_KEY_ID,
+              'revoked-key-0004',
+              asset.assetId,
+            ),
+          ),
+        ).toEqual(REFUSED);
+        expect(internal.room).toEqual(before);
+        // Only the last check comes after the copy.
+        expect(bucket.objects.has(asset.objectKey)).toBe(reads === 3);
+      },
+    );
+
+    it('is not told the kept answer of a completed upload', async () => {
+      const context = await preparedDeveloperCommandRoom();
+      const asset = await arrivedUpload(context);
+      const complete = () =>
+        completeInternalDeveloperUpload(
+          context.worker,
+          DEVELOPER_KEY_ID,
+          'revoked-key-0005',
+          asset.assetId,
+        );
+      expect((await complete()).status).toBe(201);
+      keyActiveFor(context.worker, 0);
+      expect(await answer(complete())).toEqual(REFUSED);
+    });
   });
 
   it('bounds a stalled realtime broadcast without rolling back server-applied control', async () => {
@@ -12248,7 +13597,7 @@ describe('PRO admission capacity and throttle', () => {
   it('refuses a revoked admission replay that carries the PIN a rotation replaced', async () => {
     const context = await activatedRoom();
     const { worker } = context;
-    const pinFailureKey = 'pin-failure:hashed-client-address';
+    const pinFailureKey = 'pin-failure:rotation-nat';
     const requestId = nextRequestId();
     const joined = await worker.fetch(
       admission({ key: 'rotation-nat', requestId, pin: '12345678' }),
@@ -12549,8 +13898,8 @@ describe('PRO admission capacity and throttle', () => {
 
   it('throttles protected-room admission before PIN verification without spending the PIN budget', async () => {
     const { worker } = await activatedRoom();
-    const pinFailureKey = 'pin-failure:hashed-client-address';
-    const pinFailure = { count: 3, resetAtMs: Date.now() + 60 * 60 * 1000 };
+    const pinFailureKey = 'pin-failure:protected-nat';
+    const pinFailure = { count: 3, resetAtMs: Date.now() + 10 * 60 * 1000 };
     worker.room!.rateLimits[pinFailureKey] = { ...pinFailure };
     seedAdmissions(worker, 'protected-nat', 200);
     for (const pin of ['12345678', '00000000']) {
@@ -12796,6 +14145,38 @@ describe('PRO admission capacity and throttle', () => {
     expect(Number(limited.headers.get('retry-after'))).toBeGreaterThanOrEqual(1);
     expect(Number(limited.headers.get('retry-after'))).toBeLessThanOrEqual(600);
     expect((await join('2001:db8:9:2::99')).status).toBe(200);
+  });
+
+  it('counts wrong PINs per IPv6 /64 through the public front door', async () => {
+    const context = await activatedRoom();
+    const env = {
+      ...environment(context.bucket),
+      PRO_ROOM_RATE_LIMIT_SECRET: 'rate-limit-secret-'.padEnd(48, 'r'),
+      PRO_ROOMS: {
+        idFromName: (value: string) => value,
+        get: () => ({ fetch: (incoming: Request) => context.worker.fetch(incoming) }),
+      },
+    };
+    const join = (address: string, pin: string) =>
+      proRoomWorker.fetch(
+        new Request(`${BASE_URL}/sessions`, {
+          method: 'POST',
+          headers: {
+            origin: 'https://musixquare.com',
+            'content-type': 'application/json',
+            'cf-connecting-ip': address,
+            'x-mxqr-pro-entry-policy': 'optional-v1',
+          },
+          body: JSON.stringify({ requestId: nextRequestId(), pin }),
+        }),
+        env as never,
+      );
+    for (let index = 0; index < 20; index += 1) {
+      const wrong = await join(`2001:db8:9:1::${(index + 1).toString(16)}`, '00000000');
+      expect(await responseJson(wrong)).toEqual({ error: 'PIN_INVALID' });
+    }
+    expect((await join('2001:db8:9:1:bbbb::30', '12345678')).status).toBe(429);
+    expect((await join('2001:db8:9:2::1', '12345678')).status).toBe(200);
   });
 });
 
@@ -13187,8 +14568,9 @@ describe('PRO PIN membership choice and removal reasons', () => {
         'PIN_ENABLED',
       );
     }
-    // The owner's dormant device re-enters through the verified owner account.
-    await expectSessionRequired(enter(worker, ownerDevice.cookie));
+    // The owner's dormant device re-enters through the verified owner account
+    // and hears why it has to.
+    await expectSessionRequired(enter(worker, ownerDevice.cookie), 'PIN_ENABLED');
     const ownerBack = await join(worker, {
       accountId: ACTIVATION_OWNER_ACCOUNT_ID,
       nickname: 'Owner',
@@ -13259,7 +14641,7 @@ describe('PRO PIN membership choice and removal reasons', () => {
     expect(worker.room!.presence.coordinatorEpoch).toBe(coordinatorEpochBefore);
     expect((await worker.fetch(request('/snapshot', {}, present.cookie))).status).toBe(200);
     await expectSessionRequired(enter(worker, dormant.cookie), 'PIN_CHANGED');
-    await expectSessionRequired(enter(worker, ownerDevice.cookie));
+    await expectSessionRequired(enter(worker, ownerDevice.cookie), 'PIN_CHANGED');
     expect(await responseJson(await admit(worker, { pin: '12345678' }))).toEqual({
       error: 'PIN_INVALID',
     });
@@ -13993,9 +15375,11 @@ describe('persistent PRO room bootstrap and activation', () => {
       status: 'suspended',
       passwordRequired: true,
     });
-    expect((await context.worker.fetch(request('/snapshot', {}, context.ownerCookie))).status).toBe(
-      401,
-    );
+    // A device that was in the room hears why its session ended.
+    const revoked = await context.worker.fetch(request('/snapshot', {}, context.ownerCookie));
+    expect(revoked.status).toBe(423);
+    expect(await responseJson(revoked)).toEqual({ error: 'ROOM_SUSPENDED' });
+    expect((await context.worker.fetch(request('/snapshot'))).status).toBe(401);
     expect(
       (await context.worker.fetch(jsonRequest('/sessions', 'POST', { pin: '12345678' }))).status,
     ).toBe(423);
@@ -14193,6 +15577,126 @@ describe('persistent PRO room bootstrap and activation', () => {
       requestId: '018f977e-5df5-4c8f-bb80-55d847ddec9a',
       retryAtMs: expect.any(Number),
     });
+  });
+
+  it.each([
+    'the signaling server',
+    'the API database',
+    'an API fence written during the clean-up',
+    'the API limits',
+    'the media storage',
+    'the room list',
+  ])('does not call a room deleted while %s stands in the way', async (blocker) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-28T00:00:00.000Z'));
+    const context = await activatedRoom();
+    const internal = context.worker as unknown as {
+      env: Record<string, any>;
+      room: Record<string, any>;
+      alarm(): Promise<void>;
+    };
+    let blocked = false;
+    const cleaned: string[] = [];
+    const cleanUp = (part: string) => {
+      cleaned.push(part);
+      return blocked && blocker === part;
+    };
+    const ok = { ok: true, roomCode: ROOM_CODE, roomGeneration: 0, status: 'decommissioned' };
+    const service = (part: string) => ({
+      idFromName: (name: string) => name,
+      get: () => ({
+        fetch: async () =>
+          cleanUp(part)
+            ? Response.json({ error: 'UNAVAILABLE' }, { status: 503 })
+            : Response.json(ok),
+      }),
+    });
+    const list = context.bucket.list.bind(context.bucket);
+    let registryStatus = 'decommissioning';
+    Object.assign(internal.env, {
+      DECOMMISSION_FINAL_EMPTY_WINDOW_SECONDS: 60,
+      PRO_SIGNALING_ROOMS: service('the signaling server'),
+      DEVELOPER_API_LIMITERS: service('the API limits'),
+      DEVELOPER_API_DB: {
+        prepare: (sql: string) => ({
+          bind: () => ({
+            run: async () => {
+              if (sql.includes('mxqr_developer_api_audit') && cleanUp('the API database')) {
+                throw new Error('D1_ERROR: transient network failure');
+              }
+              return { meta: { changes: 1 } };
+            },
+            all: async () => ({
+              results: cleanUp('an API fence written during the clean-up') ? [{ present: 1 }] : [],
+            }),
+          }),
+        }),
+      },
+      MUSIXQUARE_ADMIN_DB: {
+        prepare: (sql: string) => ({
+          bind: () => ({
+            run: async () => {
+              if (sql.includes('UPDATE mxqr_pro_room_registry')) {
+                if (cleanUp('the room list'))
+                  throw new Error('D1_ERROR: transient network failure');
+                registryStatus = 'decommissioned';
+              }
+              return { meta: { changes: 1 } };
+            },
+            first: async () => ({ status: registryStatus, room_generation: 0 }),
+          }),
+        }),
+      },
+    });
+    context.bucket.list = (async (options: never) => {
+      if (cleanUp('the media storage')) throw new Error('storage unavailable');
+      return list(options);
+    }) as never;
+    const deletion = await context.worker.fetch(
+      new Request('https://pro-room.internal/internal/admin/decommission', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-mxqr-pro-room-code': ROOM_CODE,
+          'x-mxqr-pro-room-generation': '0',
+        },
+        body: JSON.stringify({
+          roomCode: ROOM_CODE,
+          roomGeneration: 0,
+          requestId: '018f977e-5df5-4c8f-bb80-55d847ddec9a',
+        }),
+      }),
+    );
+    expect(deletion.status).toBe(202);
+    vi.setSystemTime(internal.room.decommission.purgeAfterMs);
+    await internal.alarm();
+    // Everything was cleaned twice, and this pass would be the last one.
+    const lastPassMs = Date.now() + 60_000;
+    expect(internal.room.decommission.finalEmptySinceMs).toBe(Date.now());
+    vi.setSystemTime(lastPassMs);
+    blocked = true;
+    cleaned.length = 0;
+
+    await internal.alarm();
+    expect(cleaned).toContain(blocker);
+    expect(internal.room.status).toBe('decommissioning');
+    expect(registryStatus).toBe('decommissioning');
+    expect(context.state.storage.alarm).toBe(lastPassMs + 60_000);
+    if (blocker !== 'the room list') {
+      // The room list says "deleted" last, and the quiet time starts again.
+      expect(cleaned).not.toContain('the room list');
+      expect(internal.room.decommission.finalEmptySinceMs).toBeNull();
+    }
+
+    blocked = false;
+    cleaned.length = 0;
+    vi.setSystemTime(lastPassMs + 60_000);
+    await internal.alarm();
+    vi.setSystemTime(lastPassMs + 120_000);
+    await internal.alarm();
+    expect(new Set(cleaned).size).toBe(6);
+    expect(internal.room.status).toBe('decommissioned');
+    expect(registryStatus).toBe('decommissioned');
   });
 
   it('restores the active room when the initial decommission tombstone commit fails', async () => {
@@ -14461,6 +15965,16 @@ describe('persistent PRO room bootstrap and activation', () => {
     expect(limiterIdFromName).toHaveBeenCalledWith(`room:${ROOM_CODE}:generation:0`);
     expect(limiterFetch).toHaveBeenCalledTimes(1);
     expect(registryStatus).toBe('decommissioning');
+    // A device that was in the room hears that it is closed for good; nobody
+    // else learns more than that no room has this code.
+    const insider = await context.worker.fetch(request('/snapshot', {}, context.ownerCookie));
+    expect(insider.status).toBe(410);
+    expect(await responseJson(insider)).toEqual({ error: 'ROOM_CLOSED' });
+    for (const outsider of [request('/snapshot'), request('/bootstrap', {}, context.ownerCookie)]) {
+      const response = await context.worker.fetch(outsider);
+      expect(response.status).toBe(404);
+      expect(await responseJson(response)).toEqual({ error: 'ROOM_NOT_FOUND' });
+    }
 
     const assertLateAccountPurgeIsInert = async () => {
       const persistedBefore = structuredClone(context.state.storage.data);
@@ -14948,6 +16462,55 @@ describe('persistent PRO room bootstrap and activation', () => {
     expect(owner.status).toBe(200);
   });
 
+  it('stays unactivated for an account that already has another PRO room', async () => {
+    const roomCode = '000002';
+    const env = environment();
+    const worker = new MusixquareProRoom(new FakeState() as never, env as never);
+    const provisioned = await worker.fetch(
+      new Request('https://pro-room.internal/internal/admin/provision', {
+        method: 'POST',
+        headers: { 'x-mxqr-pro-room-code': roomCode, 'x-mxqr-pro-room-generation': '0' },
+      }),
+    );
+    expect(provisioned.status).toBe(200);
+    const claimToken = await issueProRoomActivationClaim(roomCode, ACTIVATION_SECRET, {
+      nowMs: Date.now() - 1_000,
+      expiresAtMs: Date.now() + 60_000,
+      nonce: 'second-room-nonce',
+    });
+    const activate = async (accountId: string) =>
+      worker.fetch(
+        await withAccountAssertion(
+          jsonRequestForRoom(roomCode, '/activation', 'POST', { claimToken, ownerName: 'Owner' }),
+          accountId,
+          'Owner',
+          roomCode,
+        ),
+      );
+    // The App checks this too, but another room can be taken in between.
+    await env.MUSIXQUARE_ADMIN_DB.prepare(
+      `INSERT INTO mxqr_pro_account_entitlements
+       (account_id, room_code, room_generation, source_kind, source_ref, status, created_at, updated_at)
+       VALUES (?1, '000003', 0, 'legacy_activation', 'other-room', 'active', 1, 1)`,
+    )
+      .bind(ACTIVATION_OWNER_ACCOUNT_ID)
+      .run();
+    const before = structuredClone(worker.room);
+
+    const refused = await activate(ACTIVATION_OWNER_ACCOUNT_ID);
+    expect(refused.status).toBe(409);
+    expect(await responseJson(refused)).toEqual({ error: 'ACCOUNT_PRO_ROOM_LIMIT_REACHED' });
+    expect(refused.headers.getSetCookie()).toEqual([]);
+    // Nothing but the count of tries changed.
+    expect(worker.room).toEqual({ ...before, rateLimits: worker.room!.rateLimits });
+    expect(worker.room).toMatchObject({ status: 'unactivated', ownerAccountId: null });
+
+    // The link was not used up: an account without a room opens it.
+    const otherAccountId = `acct_${'B'.repeat(22)}`;
+    expect((await activate(otherAccountId)).status).toBe(200);
+    expect(worker.room).toMatchObject({ status: 'active', ownerAccountId: otherAccountId });
+  });
+
   it('issues a short-lived owner recovery link only for an active room', async () => {
     const { worker } = await activatedRoom();
     const issuedAt = Date.now();
@@ -15203,6 +16766,108 @@ describe('persistent PRO room bootstrap and activation', () => {
     expect((await publicBootstrap('000010')).status).toBe(200);
     expect(registryReads).toBe(1);
     expect(forwardedCodes).toEqual(['000010:generation:0', '000010:generation:0']);
+  });
+
+  it('answers 503 instead of an unknown room while the registry cannot be read', async () => {
+    let readable = false;
+    const env = {
+      ...environment(),
+      MUSIXQUARE_ADMIN_DB: {
+        prepare: () => ({
+          bind: () => ({
+            all: async () => {
+              if (!readable) throw new Error('simulated registry outage');
+              return {
+                results: [{ room_code: '000010', room_generation: 0, status: 'registered' }],
+              };
+            },
+          }),
+        }),
+      },
+      PRO_ROOM_RATE_LIMIT_SECRET: 'rate-limit-secret-'.padEnd(48, 'r'),
+      PRO_ROOMS: {
+        idFromName: (value: string) => value,
+        get: () => ({ fetch: async () => Response.json({ status: 'pin_required' }) }),
+      },
+    };
+    const bootstrap = async (roomCode: string) => {
+      const response = await proRoomWorker.fetch(
+        new Request(`https://pro.musixquare.com/v1/rooms/${roomCode}/bootstrap`, {
+          headers: { origin: 'https://musixquare.com', 'cf-connecting-ip': '192.0.2.47' },
+        }),
+        env as never,
+      );
+      return { status: response.status, body: await responseJson(response) };
+    };
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-11T01:00:00.000Z'));
+    const unavailable = { status: 503, body: { error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' } };
+    expect(await bootstrap('000010')).toEqual(unavailable);
+    readable = true;
+    // The same answer for as long as the failed read counts.
+    expect(await bootstrap('000010')).toEqual(unavailable);
+    vi.setSystemTime(Date.now() + 5_000);
+    expect((await bootstrap('000010')).status).toBe(200);
+    expect(await bootstrap('000999')).toEqual({ status: 404, body: { error: 'ROOM_NOT_FOUND' } });
+    vi.useRealTimers();
+  });
+
+  it('tells a browser that was in a room how the room closed, and nobody else', async () => {
+    const forwarded: string[] = [];
+    const rows = [
+      { room_code: '000010', room_generation: 3, status: 'suspended' },
+      { room_code: '000014', room_generation: 0, status: 'registered' },
+    ];
+    const env = {
+      ...environment(),
+      MUSIXQUARE_ADMIN_DB: {
+        prepare: () => ({ bind: () => ({ all: async () => ({ results: rows }) }) }),
+      },
+      PRO_ROOM_RATE_LIMIT_SECRET: 'rate-limit-secret-'.padEnd(48, 'r'),
+      PRO_ROOMS: {
+        idFromName: (value: string) => value,
+        get: (value: string) => ({
+          fetch: async (forwardedRequest: Request) => {
+            forwarded.push(`${value} ${new URL(forwardedRequest.url).pathname}`);
+            return Response.json({ error: 'ROOM_SUSPENDED' }, { status: 423 });
+          },
+        }),
+      },
+    };
+    const answer = async (roomCode: string, path: string, cookie = '') => {
+      const response = await proRoomWorker.fetch(
+        new Request(`https://pro.musixquare.com/v1/rooms/${roomCode}${path}`, {
+          headers: {
+            origin: 'https://musixquare.com',
+            'cf-connecting-ip': '192.0.2.48',
+            ...(cookie ? { cookie } : {}),
+          },
+        }),
+        env as never,
+      );
+      return [response.status, (await responseJson(response)).error];
+    };
+    const sessionOf = (roomCode: string) => `__Host-mxqr_pro_session_${roomCode}=${'s'.repeat(43)}`;
+
+    // The room object knows why it is suspended.
+    expect(await answer('000010', '/snapshot', sessionOf('000010'))).toEqual([
+      423,
+      'ROOM_SUSPENDED',
+    ]);
+    expect(forwarded).toEqual(['000010:generation:3 /v1/rooms/000010/snapshot']);
+    // A deleted room is no longer in the list.
+    expect(await answer('000011', '/snapshot', sessionOf('000011'))).toEqual([410, 'ROOM_CLOSED']);
+    // Another room's session proves nothing here, and an entry stays an entry.
+    expect(await answer('000010', '/snapshot', sessionOf('000011'))).toEqual([
+      404,
+      'ROOM_NOT_FOUND',
+    ]);
+    expect(await answer('000011', '/snapshot')).toEqual([404, 'ROOM_NOT_FOUND']);
+    expect(await answer('000011', '/bootstrap', sessionOf('000011'))).toEqual([
+      404,
+      'ROOM_NOT_FOUND',
+    ]);
+    expect(forwarded).toHaveLength(1);
   });
 
   it('does not turn a one-room deletion projection into a fresh global registry cache', async () => {
@@ -15471,6 +17136,7 @@ describe('persistent PRO room bootstrap and activation', () => {
     expect(allowed.headers.get('access-control-allow-origin')).toBe('https://musixquare.com');
     expect(allowed.headers.get('access-control-allow-credentials')).toBe('true');
     expect(allowed.headers.get('vary')).toBe('origin');
+    expect(allowed.headers.get('access-control-expose-headers')).toBe('X-MXQR-System-Audio-End');
     const preflight = await proRoomWorker.fetch(
       new Request(`${BASE_URL}/snapshot`, {
         method: 'OPTIONS',
@@ -15488,7 +17154,7 @@ describe('persistent PRO room bootstrap and activation', () => {
     // entry-policy nor the playlist opt-in, and nothing sends the retired
     // effects-only version header.
     expect(preflight.headers.get('access-control-allow-headers')).toBe(
-      'content-type,idempotency-key,authorization,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-app-build,x-mxqr-device-platform',
+      'content-type,idempotency-key,authorization,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-pro-playing-checkpoint,x-mxqr-pro-entry-ticket,x-mxqr-pro-known-playlist,x-mxqr-app-build,x-mxqr-device-platform',
     );
 
     for (const previewOrigin of ['http://localhost:4173', 'http://127.0.0.1:4173']) {
@@ -17035,6 +18701,82 @@ describe('persistent PRO room authentication, presence, and state', () => {
     await expect(immutableOwner.json()).resolves.toEqual({ error: 'OWNER_AUTHORITY_IMMUTABLE' });
   });
 
+  it('lets every administrator control virtual treble through BOT, whatever the toggles', async () => {
+    const context = await activatedRoom();
+    const internal = context.worker as unknown as {
+      env: Record<string, any>;
+      room: Record<string, any>;
+    };
+    internal.env.PRO_SIGNALING_ROOMS = {
+      idFromName: vi.fn((value: string) => value),
+      get: vi.fn(() => ({
+        fetch: signalingBroadcasts.wrap(
+          vi.fn(async () => Response.json({ broadcast: true, eligible: 2, sent: 2 })),
+        ),
+      })),
+    };
+    const friend = await addAuthorityMember(context);
+    const ask = async (requestId: string, enabled: boolean) => {
+      const read = await internalBotRequest(
+        context.worker,
+        'context',
+        { roomCode: ROOM_CODE, requestId, prompt: 'turn virtual treble on' },
+        friend.cookie,
+      );
+      if (read.status !== 200) return read;
+      const { leaseToken } = await responseJson(read);
+      return internalBotRequest(
+        context.worker,
+        'execute',
+        {
+          roomCode: ROOM_CODE,
+          requestId,
+          leaseToken,
+          plan: {
+            intent: 'virtual_treble',
+            virtualTrebleEnabled: enabled,
+            answer: enabled ? 'Virtual treble is on.' : 'Virtual treble is off.',
+          },
+          tracks: [],
+        },
+        friend.cookie,
+      );
+    };
+
+    const member = await ask('bot-treble-member-0001', true);
+    expect(member.status).toBe(403);
+    await expect(member.json()).resolves.toEqual({ error: 'ADMINISTRATOR_REQUIRED' });
+    expect(internal.room.effects.effects.virtualTreble).toEqual({ enabled: false });
+
+    const granted = await context.worker.fetch(
+      jsonRequest(
+        `/administrators/${friend.envelope.snapshot.viewer.memberId}`,
+        'PUT',
+        {
+          permissions: {
+            'media.add': false,
+            'playback.control': false,
+            'members.kick': false,
+            'chat.notice': false,
+          },
+        },
+        context.ownerCookie,
+      ),
+    );
+    expect(granted.status).toBe(200);
+    for (const [requestId, enabled] of [
+      ['bot-treble-administrator-01', true],
+      ['bot-treble-administrator-02', false],
+    ] as const) {
+      const changed = await ask(requestId, enabled);
+      expect(changed.status).toBe(200);
+      await expect(changed.json()).resolves.toMatchObject({
+        summary: enabled ? 'Virtual treble is on.' : 'Virtual treble is off.',
+      });
+      expect(internal.room.effects.effects.virtualTreble).toEqual({ enabled });
+    }
+  });
+
   it('does not let BOT widen a delegated administrator playback permission', async () => {
     const context = await activatedRoom();
     const friend = await addAuthorityMember(context);
@@ -17093,49 +18835,321 @@ describe('persistent PRO room authentication, presence, and state', () => {
           intent: 'add_youtube',
           trackQueries: ['Permission fixture official audio'],
           playAddedIndex: 0,
+          answer: '트랙을 추가했어요.',
         },
         tracks: [track],
       },
       friend.cookie,
     );
-    expect(deniedAddAndPlay.status).toBe(403);
-    await expect(deniedAddAndPlay.json()).resolves.toEqual({ error: 'PERMISSION_REQUIRED' });
+    const internal = context.worker as unknown as { room: Record<string, any> };
+    const refusal = (summary: string) => ({
+      ok: true,
+      summary,
+      addedCount: 0,
+      playbackChanged: false,
+    });
+    expect(deniedAddAndPlay.status).toBe(200);
+    await expect(deniedAddAndPlay.json()).resolves.toEqual(refusal('재생 제어 권한이 필요해요.'));
+    expect(internal.room.playlist).toEqual([]);
 
-    // The same valid context may still perform the separately delegated media
-    // addition when it does not also request playback.
-    const allowedAddOnly = await internalBotRequest(
-      context.worker,
-      'execute',
+    // The separately delegated media addition still runs when it does not also
+    // request playback.
+    internal.room.botRateLimits = {};
+    const allowedAddOnly = await execute(
+      'bot-playback-disabled-add-0004',
       {
-        roomCode: ROOM_CODE,
-        requestId: addRequestId,
-        leaseToken: addContextBody.leaseToken,
-        plan: {
-          intent: 'add_youtube',
-          trackQueries: ['Permission fixture official audio'],
-          playAddedIndex: -1,
-        },
-        tracks: [track],
+        intent: 'add_youtube',
+        trackQueries: ['Permission fixture official audio'],
+        playAddedIndex: -1,
       },
-      friend.cookie,
+      [track],
     );
     expect(allowedAddOnly.status).toBe(200);
-    const internal = context.worker as unknown as { room: Record<string, any> };
+    await expect(allowedAddOnly.json()).resolves.toMatchObject({ addedCount: 1 });
+    const playbackBefore = structuredClone(internal.room.playback);
     const queueItemId = internal.room.playlist[0].queueItemId as string;
 
     const deniedPlayback = await execute('bot-playback-disabled-command-0002', {
       intent: 'playback',
       playbackCommand: 'play',
     });
-    expect(deniedPlayback.status).toBe(403);
-    await expect(deniedPlayback.json()).resolves.toEqual({ error: 'PERMISSION_REQUIRED' });
+    expect(deniedPlayback.status).toBe(200);
+    await expect(deniedPlayback.json()).resolves.toEqual(
+      refusal('Playback control permission required.'),
+    );
 
     const deniedSelection = await execute('bot-playback-disabled-select-0003', {
       intent: 'play_existing',
       queueItemId,
     });
-    expect(deniedSelection.status).toBe(403);
-    await expect(deniedSelection.json()).resolves.toEqual({ error: 'PERMISSION_REQUIRED' });
+    expect(deniedSelection.status).toBe(200);
+    await expect(deniedSelection.json()).resolves.toEqual(
+      refusal('Playback control permission required.'),
+    );
+    expect(internal.room.playback).toEqual(playbackBefore);
+    expect(internal.room.pendingPlaybackTransition).toBeNull();
+
+    // The room keeps the refusal like any other answer, so the requester's
+    // device can relay it to the others and a repeated request gets it again.
+    const { participantId, presenceIncarnationId } = friend.envelope.snapshot.viewer;
+    const relayed = await context.worker.fetch(
+      new Request('https://pro-room.internal/internal/authority/check', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-mxqr-pro-room-code': ROOM_CODE,
+          'x-mxqr-pro-room-generation': '0',
+        },
+        body: JSON.stringify({
+          roomGeneration: 0,
+          participantId,
+          presenceIncarnationId,
+          permission: 'bot.result',
+          requestId: 'bot-playback-disabled-command-0002',
+          result: { kind: 'answer', text: 'Playback control permission required.' },
+        }),
+      }),
+    );
+    expect(relayed.status).toBe(200);
+    const repeated = await internalBotRequest(
+      context.worker,
+      'context',
+      {
+        roomCode: ROOM_CODE,
+        requestId: 'bot-playback-disabled-command-0002',
+        prompt: 'permission boundary',
+      },
+      friend.cookie,
+    );
+    await expect(repeated.json()).resolves.toEqual({
+      replay: refusal('Playback control permission required.'),
+    });
+  });
+
+  const noDelegatedPermissions = {
+    'media.add': false,
+    'playback.control': false,
+    'members.kick': false,
+    'chat.notice': false,
+  };
+
+  /** The owner makes this person an administrator with exactly these permissions. */
+  async function delegate(
+    context: Awaited<ReturnType<typeof activatedRoom>>,
+    person: Awaited<ReturnType<typeof addAuthorityMember>>,
+    permissions: Partial<typeof fullDelegatedPermissions>,
+  ) {
+    const response = await context.worker.fetch(
+      jsonRequest(
+        `/administrators/${person.envelope.snapshot.viewer.memberId}`,
+        'PUT',
+        { permissions: { ...noDelegatedPermissions, ...permissions } },
+        context.ownerCookie,
+      ),
+    );
+    expect(response.status).toBe(200);
+  }
+
+  it.each(['switch the playlist', 'copy a track', 'move a track', 'delete a file'] as const)(
+    'needs media management to %s',
+    async (action) => {
+      const context = await activatedRoom();
+      const { assetId } = await completeReadyAsset(context, 'needs-media-management');
+      const queueItemId = '64444444-4444-4444-8444-444444444444';
+      const track = {
+        queueItemId,
+        name: 'Guarded track',
+        source: { kind: 'youtube', videoId: 'dQw4w9WgXcQ' },
+      };
+      expect((await replacePlaylist(context, [track], 'needs-media')).status).toBe(200);
+      const person = await addAuthorityMember(context);
+      const room = context.worker.room!;
+      const send = (key: string) => {
+        const idempotencyKey = `${IDEMPOTENCY_KEY}-${key}`;
+        const baseRevision = room.revision;
+        if (action === 'delete a file') {
+          return context.worker.fetch(
+            request(
+              `/media/${assetId}`,
+              { method: 'DELETE', headers: { 'idempotency-key': idempotencyKey } },
+              person.cookie,
+            ),
+          );
+        }
+        const [path, body] =
+          action === 'switch the playlist'
+            ? ['/playlists/switch', { baseRevision, slot: 1 }]
+            : [
+                '/playlists/transfer',
+                {
+                  baseRevision,
+                  queueItemIds: [queueItemId],
+                  targetSlots: [1],
+                  mode: action === 'copy a track' ? 'copy' : 'move',
+                },
+              ];
+        return context.worker.fetch(
+          jsonRequest(path as string, 'POST', body, person.cookie, idempotencyKey),
+        );
+      };
+      const media = () =>
+        structuredClone({
+          playlist: room.playlist,
+          playlistSlots: room.playlistSlots,
+          assets: room.assets,
+          usedBytes: room.quota.usedBytes,
+          objects: [...context.bucket.objects.keys()],
+        });
+      const before = media();
+
+      const asMember = await send('as-member');
+      expect(asMember.status).toBe(403);
+      expect(await responseJson(asMember)).toEqual({ error: 'CAPABILITY_REQUIRED' });
+      expect(media()).toEqual(before);
+
+      await delegate(context, person, { ...fullDelegatedPermissions, 'media.add': false });
+      const withoutMedia = await send('without-media');
+      expect(withoutMedia.status).toBe(403);
+      expect(await responseJson(withoutMedia)).toEqual({ error: 'CAPABILITY_REQUIRED' });
+      expect(media()).toEqual(before);
+
+      await delegate(context, person, { 'media.add': true });
+      expect((await send('with-media')).status).toBe(200);
+      expect(media()).not.toEqual(before);
+    },
+  );
+
+  it('lets nobody but the owner dismiss an administrator', async () => {
+    const context = await activatedRoom();
+    const administrator = await addAuthorityMember(context);
+    const other = await addAuthorityMember(context);
+    const member = await addAuthorityMember(context);
+    await delegate(context, administrator, fullDelegatedPermissions);
+    await delegate(context, other, fullDelegatedPermissions);
+    const dismiss = (cookie: string) =>
+      context.worker.fetch(
+        request(
+          `/administrators/${administrator.envelope.snapshot.viewer.memberId}`,
+          { method: 'DELETE' },
+          cookie,
+        ),
+      );
+    const roleOf = async () =>
+      (
+        await responseJson(
+          await context.worker.fetch(request('/snapshot', {}, administrator.cookie)),
+        )
+      ).snapshot.viewer.role;
+
+    for (const cookie of [member.cookie, other.cookie, administrator.cookie]) {
+      const refused = await dismiss(cookie);
+      expect(refused.status).toBe(403);
+      expect(await responseJson(refused)).toEqual({ error: 'OWNER_REQUIRED' });
+      expect(await roleOf()).toBe('controller');
+    }
+    expect((await dismiss(context.ownerCookie)).status).toBe(200);
+    expect(await roleOf()).toBe('member');
+  });
+
+  it('lets nobody but the owner remove an administrator from the room', async () => {
+    const context = await activatedRoom();
+    const administrator = await addAuthorityMember(context);
+    const other = await addAuthorityMember(context);
+    await delegate(context, administrator, fullDelegatedPermissions);
+    await delegate(context, other, fullDelegatedPermissions);
+    const remove = (cookie: string) =>
+      context.worker.fetch(
+        jsonRequest(
+          '/presence/kick',
+          'POST',
+          { targetMemberId: administrator.envelope.snapshot.viewer.memberId },
+          cookie,
+        ),
+      );
+    const read = () => context.worker.fetch(request('/snapshot', {}, administrator.cookie));
+
+    const refused = await remove(other.cookie);
+    expect(refused.status).toBe(403);
+    expect(await responseJson(refused)).toEqual({ error: 'ADMINISTRATOR_TARGET_FORBIDDEN' });
+    const still = await read();
+    expect(still.status).toBe(200);
+    expect((await responseJson(still)).snapshot.viewer.role).toBe('controller');
+
+    expect((await remove(context.ownerCookie)).status).toBe(200);
+    await expectSessionRequired(read(), 'REMOVED');
+  });
+
+  it('leaves chat controls to administrators and playback messages to whoever controls playback', async () => {
+    const context = await activatedRoom();
+    const person = await addAuthorityMember(context);
+    const check = async (viewer: Record<string, any>, details: Record<string, unknown>) =>
+      (
+        await context.worker.fetch(
+          new Request('https://pro-room.internal/internal/authority/check', {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-mxqr-pro-room-code': ROOM_CODE,
+              'x-mxqr-pro-room-generation': '0',
+            },
+            body: JSON.stringify({
+              roomGeneration: 0,
+              participantId: viewer.participantId,
+              presenceIncarnationId: viewer.presenceIncarnationId,
+              ...details,
+            }),
+          }),
+        )
+      ).status;
+    // Freeze, mute and slow mode all ask for this one.
+    const chatControls = { permission: 'chat.manage' };
+    const playbackMessage = {
+      permission: 'system.broadcast',
+      i18nKey: 'chat.decode_skip_system_message',
+    };
+    const answers = async (viewer: Record<string, any>) => [
+      await check(viewer, chatControls),
+      await check(viewer, playbackMessage),
+    ];
+    const viewer = person.envelope.snapshot.viewer;
+
+    expect(await answers(viewer)).toEqual([403, 403]);
+    await delegate(context, person, { ...fullDelegatedPermissions, 'playback.control': false });
+    expect(await answers(viewer)).toEqual([200, 403]);
+    await delegate(context, person, { 'playback.control': true });
+    expect(await answers(viewer)).toEqual([200, 200]);
+    expect(await answers(context.activationEnvelope.snapshot.viewer)).toEqual([200, 200]);
+    expect(await check(viewer, { ...playbackMessage, i18nKey: 'chat.unknown_message' })).toBe(403);
+  });
+
+  it('takes nothing but the owner cookie itself for the owner of a room without an account', async () => {
+    const context = await activatedRoom();
+    const room = context.worker.room!;
+    room.ownerAccountId = null;
+    room.accountMembers = {};
+    for (const session of Object.values(room.sessions)) delete session.accountId;
+    const member = await addAuthorityMember(context);
+    const enterWith = async (ownerToken: string) => {
+      const response = await context.worker.fetch(
+        jsonRequest(
+          '/sessions',
+          'POST',
+          { pin: '12345678' },
+          `__Host-mxqr_pro_owner_${ROOM_CODE}=${ownerToken}`,
+        ),
+      );
+      expect(response.status).toBe(200);
+      return (await responseJson(response)).snapshot.viewer.role;
+    };
+    const tokenOf = (cookie: string) => cookie.slice(cookie.indexOf('=') + 1);
+    const ownerToken = tokenOf(context.ownerRecoveryCookie);
+
+    // Every session cookie carries a token with a valid signature of the room.
+    expect(await enterWith(tokenOf(member.cookie))).toBe('member');
+    expect(
+      await enterWith(`${ownerToken.slice(0, -1)}${ownerToken.endsWith('A') ? 'Q' : 'A'}`),
+    ).toBe('member');
+    expect(await enterWith(ownerToken)).toBe('owner');
   });
 
   it('authorizes privileged realtime chat from canonical server-side facts', async () => {
@@ -17364,8 +19378,11 @@ describe('persistent PRO room authentication, presence, and state', () => {
       },
       friend.cookie,
     );
-    expect(deniedBotAddition.status).toBe(403);
-    await expect(deniedBotAddition.json()).resolves.toEqual({ error: 'PERMISSION_REQUIRED' });
+    expect(deniedBotAddition.status).toBe(200);
+    await expect(deniedBotAddition.json()).resolves.toMatchObject({
+      summary: 'Media management permission required.',
+      addedCount: 0,
+    });
 
     const queueModeRequestId = 'bot-admin-queue-mode-denied-without-media-0001';
     const queueModeContext = await internalBotRequest(
@@ -17388,10 +19405,18 @@ describe('persistent PRO room authentication, presence, and state', () => {
       },
       friend.cookie,
     );
-    expect(deniedBotQueueMode.status).toBe(403);
-    await expect(deniedBotQueueMode.json()).resolves.toEqual({
-      error: 'PERMISSION_REQUIRED',
+    expect(deniedBotQueueMode.status).toBe(200);
+    await expect(deniedBotQueueMode.json()).resolves.toMatchObject({
+      summary: 'Media management permission required.',
+      playbackChanged: false,
     });
+    const afterRefusals = await responseJson(
+      await context.worker.fetch(request('/snapshot', {}, friend.cookie)),
+    );
+    expect(afterRefusals.snapshot.playlist).toEqual(before.snapshot.playlist);
+    await expect(
+      (await context.worker.fetch(request('/queue-mode', {}, friend.cookie))).json(),
+    ).resolves.toMatchObject({ revision: queueModeBeforeGrant.revision, shuffleEnabled: false });
 
     const reordered = await context.worker.fetch(
       jsonRequest(
@@ -18652,6 +20677,17 @@ describe('persistent PRO room authentication, presence, and state', () => {
       queueItemId: item.queueItemId,
       source: structuredClone(item.source),
     }));
+    expect(
+      (
+        await updateInternalDeveloperQueueMode(
+          context.worker,
+          DEVELOPER_KEY_ID,
+          'owner-delete-developer-mode',
+          { baseRevision: 0, repeatMode: 'all', shuffleEnabled: false },
+        )
+      ).status,
+    ).toBe(200);
+    expect(Object.keys(internal.room.developerMutationIdempotency)).toHaveLength(1);
     const ownerAuthorityEpochBefore = internal.room.ownerAuthorityEpoch as number;
     const developerAuthorityEpochBefore = internal.room.developerAuthorityEpoch as number;
     const registryWrites: Array<{ sql: string; values: unknown[] }> = [];
@@ -18692,6 +20728,7 @@ describe('persistent PRO room authentication, presence, and state', () => {
       developerCommands: {},
       developerCommandIdempotency: {},
     });
+    expect(internal.room.developerMutationIdempotency).toEqual({});
     expect(internal.room.presence.participants).toEqual({});
     expect(internal.room.ownerAuthorityEpoch).toBe(ownerAuthorityEpochBefore + 1);
     expect(internal.room.developerAuthorityEpoch).toBe(developerAuthorityEpochBefore + 1);
@@ -18716,7 +20753,7 @@ describe('persistent PRO room authentication, presence, and state', () => {
     expect(registryWrites[0]?.values.slice(0, 2)).toEqual([ROOM_CODE, 0]);
 
     const oldOwner = await context.worker.fetch(request('/snapshot', {}, context.ownerCookie));
-    expect(oldOwner.status).toBe(401);
+    expect(oldOwner.status).toBe(423);
     const newPinAdmission = await context.worker.fetch(
       jsonRequest('/sessions', 'POST', { pin: '12345678' }),
     );
@@ -18943,6 +20980,101 @@ describe('persistent PRO room authentication, presence, and state', () => {
       503,
     );
     expect(internal.room).toMatchObject(before);
+  });
+
+  it('keeps PIN guests in the room while the account database cannot be read', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-11T01:00:00.000Z'));
+    const context = await activatedRoom();
+    const { worker } = context;
+    const guest = await addAuthorityMember(context);
+    let readVerdict = async (): Promise<Record<string, unknown> | null> => {
+      throw new Error('simulated Auth D1 outage');
+    };
+    installOwnerAccountDeletionVerdict(context, () => readVerdict());
+    const statusOf = async (incoming: Request) => (await worker.fetch(incoming)).status;
+    const internalRequest = (path: string, body: unknown) =>
+      new Request(`https://pro-room.internal${path}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-mxqr-pro-room-code': ROOM_CODE,
+          'x-mxqr-pro-room-generation': '0',
+        },
+        body: JSON.stringify(body),
+      });
+
+    expect(await statusOf(request('/bootstrap'))).toBe(200);
+    await addAuthorityMember(context);
+    for (let elapsedMs = 0; elapsedMs < 90_000; elapsedMs += 15_000) {
+      vi.setSystemTime(Date.now() + 15_000);
+      await worker.alarm();
+      expect(await statusOf(request('/presence/heartbeat', { method: 'POST' }, guest.cookie))).toBe(
+        200,
+      );
+    }
+    const kept = await responseJson(await worker.fetch(request('/snapshot', {}, guest.cookie)));
+    expect(kept.snapshot.runtime).toBe('awake');
+    expect(kept.snapshot.viewer.participantId).toBe(guest.envelope.snapshot.viewer.participantId);
+    expect(await statusOf(request('/signaling-tickets', { method: 'POST' }, guest.cookie))).toBe(
+      200,
+    );
+
+    // Nothing that needs the owner account goes on without that proof.
+    const ownerJoin = await withAccountAssertion(
+      jsonRequest('/sessions', 'POST', { pin: '12345678' }),
+      ACTIVATION_OWNER_ACCOUNT_ID,
+      'Owner',
+    );
+    for (const closed of [
+      request('/snapshot', {}, context.ownerCookie),
+      jsonRequest('/pin', 'POST', { pin: '87654321' }, context.ownerCookie),
+      ownerJoin,
+      jsonRequest('/owner-recovery', 'POST', {}),
+      internalRequest('/internal/developer/v1/read', {}),
+      internalRequest('/internal/bot/context', {}),
+      internalRequest('/internal/authority/check', {}),
+    ]) {
+      const response = await worker.fetch(closed);
+      expect([new URL(closed.url).pathname, response.status]).toEqual([
+        new URL(closed.url).pathname,
+        503,
+      ]);
+      expect(await responseJson(response)).toEqual({ error: 'ACCOUNT_AUTHORITY_UNAVAILABLE' });
+    }
+
+    readVerdict = async () => ({ account_status: 'disabled', deletion_pending: 1 });
+    expect(await statusOf(request('/snapshot', {}, guest.cookie))).toBe(423);
+    expect(worker.room!.status).toBe('suspended');
+  });
+
+  it('waits once for a stalled account database instead of once for every guest request', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-11T01:00:00.000Z'));
+    const context = await activatedRoom();
+    const guest = await addAuthorityMember(context);
+    let stalled = true;
+    const read = installOwnerAccountDeletionVerdict(context, () =>
+      stalled
+        ? new Promise(() => undefined)
+        : Promise.resolve({ account_status: null, deletion_pending: 0 }),
+    );
+    const snapshot = () => context.worker.fetch(request('/snapshot', {}, guest.cookie));
+    const waiting = Promise.all([snapshot(), snapshot(), snapshot()]);
+    await vi.waitFor(() => expect(read).toHaveBeenCalledOnce());
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect((await waiting).map((response) => response.status)).toEqual([200, 200, 200]);
+    expect(read).toHaveBeenCalledOnce();
+
+    // The owner always asks again, and guests do after the pause.
+    const owner = context.worker.fetch(request('/snapshot', {}, context.ownerCookie));
+    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect((await owner).status).toBe(503);
+    stalled = false;
+    expect((await snapshot()).status).toBe(200);
+    vi.setSystemTime(Date.now() + 10_000);
+    expect((await snapshot()).status).toBe(423);
   });
 
   it('never reports an active bootstrap/status when the terminal self-purge cannot commit', async () => {
@@ -19268,10 +21400,11 @@ describe('persistent PRO room authentication, presence, and state', () => {
       projectionAcked: false,
       removedSessions: 2,
     });
+    // The deletion suspended the room: its old sessions hear that it is closed.
     expect((await context.worker.fetch(request('/snapshot', {}, context.ownerCookie))).status).toBe(
-      401,
+      423,
     );
-    expect((await context.worker.fetch(request('/snapshot', {}, secondCookie))).status).toBe(401);
+    expect((await context.worker.fetch(request('/snapshot', {}, secondCookie))).status).toBe(423);
     expect(internal.room.ownerAccountId).toBeNull();
     expect(internal.room.developerAuthorityEpoch).toBe(developerEpochBeforeDelete + 1);
     expect(internal.room.ownerMemberId).toBe(ownerMemberId);
@@ -19697,8 +21830,14 @@ describe('persistent PRO room authentication, presence, and state', () => {
     (context.worker as unknown as { room: Record<string, any> }).room.completedOwnershipTransfer =
       null;
 
+    const events = vi.spyOn(context.worker, 'scheduleServerEvent');
     const detached = await context.worker.fetch(detachRequest());
     expect(detached.status).toBe(200);
+    // The chat rules of the owner who goes end with this event.
+    expect(events.mock.calls.map(([event]) => event)).toContainEqual(
+      expect.objectContaining({ type: 'pro-presence-snapshot', ownerless: true }),
+    );
+    events.mockRestore();
     const detachedPayload = await responseJson(detached);
     expect(detachedPayload).toEqual({
       ok: true,
@@ -22167,26 +24306,35 @@ describe('persistent PRO room authentication, presence, and state', () => {
   });
 
   it('charges the IP limiter only for failed PIN verification', async () => {
+    vi.useFakeTimers();
+    const startedAtMs = new Date('2026-10-11T01:00:00.000Z').getTime();
+    vi.setSystemTime(startedAtMs);
     const { worker } = await activatedRoom();
-    for (let index = 0; index < 10; index += 1) {
+    for (let index = 0; index < 20; index += 1) {
       const failedRequest = jsonRequest('/sessions', 'POST', {
         pin: '99999999',
       });
       failedRequest.headers.set('x-mxqr-pro-ip-hash', 'failed-pin-address');
       expect((await worker.fetch(failedRequest)).status).toBe(401);
     }
-    const blockedRequest = jsonRequest('/sessions', 'POST', {
-      pin: '99999999',
-    });
-    blockedRequest.headers.set('x-mxqr-pro-ip-hash', 'failed-pin-address');
-    const blocked = await worker.fetch(blockedRequest);
+    const correctRequest = () => {
+      const incoming = jsonRequest('/sessions', 'POST', { pin: '12345678' });
+      incoming.headers.set('x-mxqr-pro-ip-hash', 'failed-pin-address');
+      return incoming;
+    };
+    const blocked = await worker.fetch(correctRequest());
     expect(blocked.status).toBe(429);
-    expect(blocked.headers.get('retry-after')).toMatch(/^\d+$/);
+    expect(blocked.headers.get('retry-after')).toBe('600');
 
     const validOtherAddress = await worker.fetch(
       jsonRequest('/sessions', 'POST', { pin: '12345678' }),
     );
     expect(validOtherAddress.status).toBe(200);
+
+    vi.setSystemTime(startedAtMs + 10 * 60 * 1000 - 1);
+    expect((await worker.fetch(correctRequest())).status).toBe(429);
+    vi.setSystemTime(startedAtMs + 10 * 60 * 1000);
+    expect((await worker.fetch(correctRequest())).status).toBe(200);
   });
 
   it('freezes an empty room, wakes on return, and scopes member tickets to the room epoch', async () => {
@@ -22271,6 +24419,65 @@ describe('persistent PRO room authentication, presence, and state', () => {
     });
     expect(decoded.memberId).toMatch(/^(?:member|owner)_[A-Za-z0-9_-]{16,128}$/);
     expect((decoded.exp as number) - (decoded.iat as number)).toBe(90);
+  });
+
+  it('leaves the playlist out of a changed snapshot only for a device that has it and says so', async () => {
+    const context = await activatedRoom();
+    const row = (queueItemId: string, videoId: string) => ({
+      queueItemId,
+      name: 'Video',
+      source: { kind: 'youtube', videoId },
+    });
+    const first = row('11111111-1111-4111-8111-111111111111', 'dQw4w9WgXcQ');
+    const second = row('22222222-2222-4222-8222-222222222222', 'aqz-KE-bpKQ');
+    expect((await replacePlaylist(context, [first], 'known-list-1')).status).toBe(200);
+    const read = async () =>
+      (
+        await responseJson(
+          await context.worker.fetch(request('/snapshot', {}, context.ownerCookie)),
+        )
+      ).snapshot;
+    const known = await read();
+    const heartbeat = async (header: string | null, body: Record<string, unknown> = {}) => {
+      const beat = jsonRequest(
+        '/presence/heartbeat',
+        'POST',
+        {
+          revision: known.revision,
+          playlistRevision: known.playlistRevision,
+          presenceRevision: known.presence.revision,
+          playbackRevision: known.playback.revision,
+          coordinatorEpoch: known.presence.coordinatorEpoch,
+          ...body,
+        },
+        context.ownerCookie,
+      );
+      if (header !== null) beat.headers.set('X-MXQR-Pro-Known-Playlist', header);
+      const { systemAudio: _systemAudio, ...reply } = await responseJson(
+        await context.worker.fetch(beat),
+      );
+      return reply;
+    };
+
+    // Another device enters: the room changes, its playlist does not.
+    const joined = await context.worker.fetch(
+      jsonRequest('/sessions', 'POST', { pin: '12345678' }),
+    );
+    expect(joined.status).toBe(200);
+    const changed = await read();
+    expect(changed.revision).toBeGreaterThan(known.revision);
+    expect(changed.playlistRevision).toBe(known.playlistRevision);
+    const { playlist, ...snapshotWithoutPlaylist } = changed;
+    expect(playlist).toHaveLength(1);
+    expect(await heartbeat('1')).toEqual({ snapshotWithoutPlaylist });
+    // The App before this header, and a playlist the room does not have.
+    expect(await heartbeat(null)).toEqual({ snapshot: changed });
+    expect(await heartbeat('1', { playlistRevision: known.playlistRevision - 1 })).toEqual({
+      snapshot: changed,
+    });
+
+    expect((await replacePlaylist(context, [first, second], 'known-list-2')).status).toBe(200);
+    expect(await heartbeat('1')).toEqual({ snapshot: await read() });
   });
 
   it('returns compact heartbeats and rejects client-authored identity fields', async () => {
@@ -23099,6 +25306,55 @@ describe('persistent PRO room authentication, presence, and state', () => {
     });
   });
 
+  it('removes a finished API command and its receipt at their time, and not before', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-09T00:00:00.000Z'));
+    const context = await activatedRoom();
+    const internal = context.worker as unknown as {
+      room: Record<string, any>;
+      alarm(): Promise<void>;
+    };
+    const added = await mutateInternalDeveloperQueue(
+      context.worker,
+      DEVELOPER_KEY_ID,
+      'finished-command-queue-01',
+      { type: 'add_youtube_batch', items: [{ videoId: 'dQw4w9WgXcQ', name: 'One' }] },
+    );
+    const queueItemId = (await responseJson(added)).items[0].queueItemId as string;
+    await context.worker.fetch(
+      request('/presence/current', { method: 'DELETE' }, context.ownerCookie),
+    );
+    const created = await createInternalDeveloperCommand(
+      context.worker,
+      DEVELOPER_KEY_ID,
+      'finished-command-play-01',
+      { type: 'play_item', queueItemId },
+    );
+    const { commandId, status } = await responseJson(created);
+    expect(status).toBe('applied');
+    const finishedAtMs = Date.now();
+    const kept = () => {
+      const stored = storedCanonicalRoom(context.state);
+      return {
+        commands: Object.keys(stored.developerCommands),
+        receipts: Object.values(stored.developerCommandIdempotency as Record<string, any>).map(
+          (receipt) => receipt.commandId,
+        ),
+      };
+    };
+
+    vi.setSystemTime(finishedAtMs + 10 * 60 * 1000 - 1);
+    await internal.alarm();
+    expect(kept()).toEqual({ commands: [commandId], receipts: [commandId] });
+    expect(context.state.storage.alarm).toBe(finishedAtMs + 10 * 60 * 1000);
+
+    vi.setSystemTime(finishedAtMs + 10 * 60 * 1000);
+    await internal.alarm();
+    expect(kept()).toEqual({ commands: [], receipts: [] });
+    expect(internal.room.developerCommands).toEqual({});
+    expect(internal.room.developerCommandIdempotency).toEqual({});
+  });
+
   it('keeps failed deferred durability retryable by the next heartbeat and alarm', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-19T06:00:00.000Z'));
@@ -23494,6 +25750,46 @@ describe('persistent PRO room authentication, presence, and state', () => {
     expect(refreshed.snapshot.viewer.presenceIncarnationId).toBe(
       entered.snapshot.viewer.presenceIncarnationId,
     );
+  });
+
+  it('gives a repeated entry the presence its lost answer made, and nobody else', async () => {
+    const { worker, ownerCookie } = await activatedRoom();
+    const left = await worker.fetch(
+      request('/presence/current', { method: 'DELETE' }, ownerCookie),
+    );
+    expect(left.status).toBe(200);
+    const enter = (key?: string) =>
+      worker.fetch(
+        request(
+          '/presence/enter',
+          { method: 'POST', ...(key ? { headers: { 'Idempotency-Key': key } } : {}) },
+          ownerCookie,
+        ),
+      );
+
+    const first = await responseJson(await enter('reentry-000000001'));
+    const incarnation = first.snapshot.viewer.presenceIncarnationId as string;
+    // The answer above never reached the tab, which tries the same entry again.
+    const second = await enter('reentry-000000001');
+    expect(second.status).toBe(200);
+    const again = await responseJson(second);
+    expect(again.snapshot.viewer.presenceIncarnationId).toBe(incarnation);
+    expect(again.snapshot.presence).toEqual(first.snapshot.presence);
+
+    // Another tab of the same browser is still told that the room is open.
+    for (const key of ['reentry-000000002', undefined]) {
+      const other = await enter(key);
+      expect(other.status).toBe(409);
+      expect(await responseJson(other)).toEqual({ error: 'PRESENCE_ACTIVE_ELSEWHERE' });
+    }
+
+    // A confirmed takeover moves the room, and the old entry no longer counts.
+    const taken = await worker.fetch(
+      jsonRequest('/presence/enter', 'POST', { takeover: true }, ownerCookie),
+    );
+    expect(taken.status).toBe(200);
+    expect((await responseJson(taken)).snapshot.viewer.presenceIncarnationId).not.toBe(incarnation);
+    expect((await enter('reentry-000000001')).status).toBe(409);
   });
 
   it('requires confirmation to move a member tab without advancing the room epoch', async () => {
@@ -24715,6 +27011,78 @@ describe('PRO owner transfer and the room entry password', () => {
     return new MusixquareProRoom(context.state as never, environment(context.bucket) as never);
   }
 
+  it('hands over a Developer receipt ledger without the requests of the previous owner', async () => {
+    const context = await activatedRoom();
+    const room = roomState(context.worker);
+    const mutation = { type: 'add_youtube', videoId: 'dQw4w9WgXcQ', name: 'Before the transfer' };
+    const formerKey = 'transfer-former-owner-add';
+    expect(
+      (await mutateInternalDeveloperQueue(context.worker, 'P'.repeat(16), formerKey, mutation))
+        .status,
+    ).toBe(201);
+    for (let index = 1; index < 256; index += 1) {
+      room.developerMutationIdempotency[
+        `developer:${'P'.repeat(16)}:queue:add_youtube:filler-${String(index).padStart(3, '0')}`
+      ] = {
+        fingerprint: 'f'.repeat(43),
+        kind: 'developer-queue',
+        status: 201,
+        expiresAtMs: Date.now() + 23 * 60 * 60 * 1000,
+      };
+    }
+    const claimToken = await issueTransferClaim(context.worker);
+    const requestId = 'owner_transfer_receipts_0001';
+    const formerAuthorityEpoch = room.developerAuthorityEpoch as number;
+    const prepared = await responseJson(
+      await prepareTransfer(context.worker, { claimToken, requestId }),
+    );
+    expect((await commitTransfer(context.worker, prepared, requestId)).status).toBe(200);
+
+    // A late retry of the previous owner is refused, so it cannot add its track again.
+    const lateRetry = await mutateInternalDeveloperQueue(
+      context.worker,
+      'P'.repeat(16),
+      formerKey,
+      mutation,
+      undefined,
+      formerAuthorityEpoch,
+    );
+    expect(lateRetry.status).toBe(409);
+    await expect(lateRetry.json()).resolves.toEqual({ error: 'DEVELOPER_API_AUTHORITY_STALE' });
+    const newKeyId = 'N'.repeat(16);
+    const newAuthorityEpoch = room.developerAuthorityEpoch as number;
+    (context.worker as unknown as { env: Record<string, unknown> }).env.DEVELOPER_API_DB = {
+      prepare: () => ({
+        bind: () => ({
+          first: async () => ({
+            key_id: newKeyId,
+            room_code: ROOM_CODE,
+            room_generation: 0,
+            authority_epoch: newAuthorityEpoch,
+            status: 'active',
+            revoked_at: null,
+            expires_at: Date.now() + 60_000,
+            scope_mask: 255,
+          }),
+        }),
+      }),
+    };
+    const first = await mutateInternalDeveloperQueue(
+      context.worker,
+      newKeyId,
+      'transfer-new-owner-add',
+      { ...mutation, name: 'After the transfer' },
+      undefined,
+      newAuthorityEpoch,
+    );
+    expect(first.status).toBe(201);
+    expect(room.playlist.map((item: Record<string, unknown>) => item.name)).toEqual([
+      'Before the transfer',
+      'After the transfer',
+    ]);
+    expect(Object.keys(room.developerMutationIdempotency)).toHaveLength(1);
+  });
+
   it('turns a protected room open and asks the new owner for nothing', async () => {
     const context = await activatedRoom();
     const room = roomState(context.worker);
@@ -25061,6 +27429,104 @@ describe('persistent PRO room private media accounting', () => {
     expect(context.worker.room!.quota).toMatchObject({
       usedBytes: context.asset.byteLength,
       reservedBytes: 0,
+    });
+  });
+
+  describe('permission checks while the file is copied', () => {
+    async function duringCopy() {
+      const context = await copyFixture();
+      const guest = await responseJson(
+        await context.worker.fetch(jsonRequest('/sessions', 'POST', { pin: '12345678' })),
+      );
+      let endCopy = () => {};
+      vi.mocked(fetch).mockImplementation(async (resource) => {
+        await new Promise<void>((resolve) => {
+          endCopy = resolve;
+        });
+        return fakeCopyObject(resource as Request);
+      });
+      let copied = false;
+      const completion = context.worker.fetch(context.completion()).then((response) => {
+        copied = true;
+        return response;
+      });
+      await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+      const check = (
+        snapshot: { viewer: { participantId: string; presenceIncarnationId: string } },
+        permission: string,
+        details: Record<string, string> = {},
+      ) =>
+        context.worker.fetch(
+          new Request('https://pro-room.internal/internal/authority/check', {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-mxqr-pro-room-code': ROOM_CODE,
+              'x-mxqr-pro-room-generation': '0',
+            },
+            body: JSON.stringify({
+              roomGeneration: 0,
+              participantId: snapshot.viewer.participantId,
+              presenceIncarnationId: snapshot.viewer.presenceIncarnationId,
+              permission,
+              ...details,
+            }),
+          }),
+        );
+      const finish = async () => {
+        endCopy();
+        expect((await completion).status).toBe(200);
+      };
+      return {
+        ...context,
+        guest,
+        owner: context.activationEnvelope,
+        check,
+        finish,
+        hasCopied: () => copied,
+      };
+    }
+
+    it('names the member of a listed device to the owner only', async () => {
+      const { owner, guest, check, finish } = await duringCopy();
+      const targetParticipantId = guest.snapshot.viewer.participantId;
+      const askedByOwner = (target: string) =>
+        check(owner.snapshot, 'room.configure', { targetParticipantId: target });
+      const named = await responseJson(await askedByOwner(targetParticipantId));
+      expect(named.targetMemberId).toBe(guest.snapshot.viewer.memberId);
+      const unknown = await askedByOwner('participant_not_in_this_room');
+      expect(unknown.status).toBe(200);
+      expect(await unknown.json()).not.toHaveProperty('targetMemberId');
+      expect((await check(guest.snapshot, 'room.configure', { targetParticipantId })).status).toBe(
+        403,
+      );
+      expect((await check(owner.snapshot, 'chat.manage', { targetParticipantId })).status).toBe(
+        400,
+      );
+      await finish();
+    });
+
+    it('answers them at once, with the saved permissions', async () => {
+      const { owner, guest, check, finish, hasCopied } = await duringCopy();
+      expect((await check(owner.snapshot, 'room.configure')).status).toBe(200);
+      expect((await check(guest.snapshot, 'room.configure')).status).toBe(403);
+      expect(hasCopied()).toBe(false);
+      await finish();
+      expect((await check(owner.snapshot, 'room.configure')).status).toBe(200);
+    });
+
+    it('leaves a person whose presence has run out to the queue', async () => {
+      const { worker, owner, check, finish } = await duringCopy();
+      worker.room!.presence.participants[owner.snapshot.viewer.participantId]!.lastSeenAtMs = 0;
+      let answered = false;
+      const waiting = check(owner.snapshot, 'room.configure').then((response) => {
+        answered = true;
+        return response;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(answered).toBe(false);
+      await finish();
+      expect((await waiting).status).toBe(403);
     });
   });
 
@@ -26562,6 +29028,53 @@ describe('persistent PRO room private media accounting', () => {
     expect(await responseJson(results[5]!)).toEqual({ error: 'ROOM_QUOTA_EXCEEDED' });
   });
 
+  it('takes a new file again once a stored one was deleted from a room at its file limit', async () => {
+    const context = await activatedRoom();
+    const { worker, ownerCookie } = context;
+    const { assetId: recentId, asset: recent } = await completeReadyAsset(context, 'recent-file');
+    const room = worker.room!;
+    const { stagingObjectKey: _key, stagingCleanupAfterMs: _after, ...settled } = recent;
+    const storedId = (index: number) => `asset_stored_file_${String(index).padStart(6, '0')}`;
+    for (let index = 0; Object.keys(room.assets).length < 1024; index += 1) {
+      const assetId = storedId(index);
+      room.assets[assetId] = { ...settled, assetId, objectKey: `stored/${assetId}`, byteLength: 1 };
+      room.quota.usedBytes += 1;
+    }
+    const reserve = async (label: string) =>
+      responseJson(
+        await worker.fetch(
+          jsonRequest(
+            '/media/reservations',
+            'POST',
+            { byteLength: 4, name: 'next.wav', mime: 'audio/wav' },
+            ownerCookie,
+            `${IDEMPOTENCY_KEY}-${label}`,
+          ),
+        ),
+      );
+    // An asset id may end with "-" or "_", which a key may not.
+    const remove = (assetId: string) =>
+      worker.fetch(
+        request(
+          `/media/${assetId}`,
+          {
+            method: 'DELETE',
+            headers: { 'idempotency-key': `${IDEMPOTENCY_KEY}-${assetId}-delete` },
+          },
+          ownerCookie,
+        ),
+      );
+    expect(await reserve('full')).toEqual({ error: 'ASSET_CAPACITY_EXCEEDED' });
+
+    // A file that arrived within about the last hour keeps its place until its
+    // upload URL can write nothing any more.
+    expect((await remove(recentId)).status).toBe(200);
+    expect(await reserve('recent')).toEqual({ error: 'ASSET_CAPACITY_EXCEEDED' });
+
+    expect((await remove(storedId(0))).status).toBe(200);
+    expect(await reserve('stored')).toHaveProperty('reservation.assetId');
+  });
+
   it('cancels a staged reservation only after its R2 object is safely deleted', async () => {
     const { worker, state, bucket, ownerCookie } = await activatedRoom();
     const reservation = await responseJson(
@@ -26658,6 +29171,13 @@ describe('persistent PRO room private media accounting', () => {
 
     // Model a malicious reuse of the still-valid presigned PUT after abort.
     bucket.objects.set(stagingObjectKey, { staged: 'recreated' });
+    // While the URL is valid, no clean-up counts: it would start the quiet time too early.
+    const waiting = structuredClone(internal.room.stagingTombstones[assetId]!);
+    expect(waiting.cleanupAfterMs).toBeGreaterThan(Date.now());
+    await internal.alarm();
+    expect(internal.room.stagingTombstones[assetId]).toEqual(waiting);
+    expect(bucket.objects.has(stagingObjectKey)).toBe(true);
+
     internal.room.stagingTombstones[assetId]!.cleanupAfterMs = Date.now() - 1;
     await internal.alarm();
     expect(bucket.objects.has(stagingObjectKey)).toBe(false);
@@ -26724,6 +29244,42 @@ describe('persistent PRO room private media accounting', () => {
     asset.stagingCleanupAfterMs = Date.now() - 1;
     await internal.alarm();
     expect(asset.stagingObjectKey).toBeUndefined();
+  });
+
+  it('watches the staging key of a finished upload for an hour with few checks', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse('2026-12-27T05:00:00.000Z'));
+    const context = await activatedRoom();
+    const { asset } = await completeReadyAsset(context, 'staging-watch');
+    // A file that no playlist names would be deleted within the hour.
+    const track = playlistItem('11111111-1111-4111-8111-111111111111', asset);
+    expect((await replacePlaylist(context, [track], 'staging-watch')).status).toBe(200);
+    const stagingObjectKey = asset.stagingObjectKey;
+    const watched = asset as { stagingCleanupAfterMs?: number };
+    const head = vi.spyOn(context.bucket, 'head');
+    const runNextCheck = async () => {
+      vi.setSystemTime(watched.stagingCleanupAfterMs!);
+      await context.worker.alarm();
+    };
+
+    // A failing store is asked again after a minute.
+    head.mockRejectedValueOnce(new Error('R2 unavailable'));
+    await runNextCheck();
+    expect(watched.stagingCleanupAfterMs).toBe(Date.now() + 60_000);
+
+    await runNextCheck();
+    await runNextCheck();
+    // A PUT that finishes between two checks is still there at the next one,
+    // which deletes it and starts the hour again.
+    context.bucket.objects.set(stagingObjectKey, { size: 31 });
+    await runNextCheck();
+    expect(context.bucket.objects.has(stagingObjectKey)).toBe(false);
+    const lateObjectDeletedAtMs = Date.now();
+
+    for (let i = 0; i < 100 && asset.stagingObjectKey; i += 1) await runNextCheck();
+    expect(asset.stagingObjectKey).toBeUndefined();
+    expect(Date.now() - lateObjectDeletedAtMs).toBe(60 * 60 * 1000);
+    expect(head.mock.calls.filter(([key]) => key === stagingObjectKey)).toHaveLength(10);
   });
 
   it('keeps staged quota reserved when R2 deletion fails so cleanup can be retried', async () => {
@@ -26928,6 +29484,132 @@ describe('PRO room system-audio ownership lease', () => {
     expect(compact.systemAudio).toEqual(state.systemAudio);
     expect(compact.systemAudio).not.toHaveProperty('leaseId');
     expect(compact.systemAudio).not.toHaveProperty('ownerPresenceIncarnationId');
+  });
+
+  it('refuses an API pause while a share is live, and pauses the start that ends it', async () => {
+    const { worker, internal, ownerCookie } = await preparedDeveloperCommandRoom();
+    const acquired = await acquireSystemAudio(worker, ownerCookie);
+    const live = await worker.fetch(
+      jsonRequest(
+        '/system-audio/commit',
+        'POST',
+        {
+          generation: acquired.systemAudio.generation,
+          leaseId: acquired.leaseId,
+          publication: {
+            publicationId: publication.publicationId,
+            transport: 'lan-direct',
+            protocolVersion: 2,
+          },
+        },
+        ownerCookie,
+      ),
+    );
+    expect(live.status).toBe(200);
+    const command = async (idempotencyKey: string, type: string) =>
+      responseJson(
+        await createInternalDeveloperCommand(worker, 'ApiKeyId12345678', idempotencyKey, { type }),
+      );
+    const before = structuredClone(internal.room.playback);
+
+    await expect(command('pause-live-share-0001', 'pause')).resolves.toMatchObject({
+      status: 'rejected',
+      resultCode: 'unsupported_mode',
+    });
+    expect(internal.room.playback).toEqual(before);
+    expect(internal.room.systemAudio.status).toBe('live');
+
+    await expect(command('play-over-share-00001', 'play')).resolves.toMatchObject({
+      status: 'pending',
+    });
+    expect((await command('pause-new-start-0001', 'pause')).status).not.toBe('rejected');
+  });
+
+  it('goes on with a share when an empty room has nothing to skip to, and says that it is heard', async () => {
+    const { worker, internal, ownerCookie } = await preparedDeveloperCommandRoom();
+    internal.room.playlist = [];
+    internal.room.currentQueueItemId = null;
+    internal.room.playback = {
+      ...internal.room.playback,
+      state: 'idle',
+      queueItemId: null,
+      positionSeconds: 0,
+      youtubeVideoId: null,
+      youtubeSubIndex: null,
+    };
+    const acquired = await acquireSystemAudio(worker, ownerCookie);
+    const live = await worker.fetch(
+      jsonRequest(
+        '/system-audio/commit',
+        'POST',
+        {
+          generation: acquired.systemAudio.generation,
+          leaseId: acquired.leaseId,
+          publication: {
+            publicationId: publication.publicationId,
+            transport: 'lan-direct',
+            protocolVersion: 2,
+          },
+        },
+        ownerCookie,
+      ),
+    );
+    expect(live.status).toBe(200);
+    const before = structuredClone(internal.room.playback);
+    const { systemAudio } = internal.room;
+
+    for (const type of ['next', 'play']) {
+      const refused = await createInternalDeveloperCommand(
+        worker,
+        DEVELOPER_KEY_ID,
+        `empty-room-with-share-${type}`,
+        { type },
+      );
+      expect(await responseJson(refused), type).toMatchObject({
+        status: 'rejected',
+        resultCode: 'no_media',
+      });
+    }
+
+    const requestId = 'bot-next-empty-share-0001';
+    const context = await responseJson(
+      await internalBotRequest(
+        worker,
+        'context',
+        { roomCode: ROOM_CODE, requestId, prompt: 'next song' },
+        ownerCookie,
+      ),
+    );
+    expect(context.room).toMatchObject({ playbackState: 'idle', systemAudioShared: true });
+    const answer = await internalBotRequest(
+      worker,
+      'execute',
+      {
+        roomCode: ROOM_CODE,
+        requestId,
+        leaseToken: context.leaseToken,
+        plan: {
+          intent: 'playback',
+          playbackCommand: 'next',
+          answer: 'Skipping to the next track.',
+        },
+        tracks: [],
+      },
+      ownerCookie,
+    );
+    expect(await responseJson(answer)).toMatchObject({
+      summary: 'No tracks to play.',
+      playbackChanged: false,
+    });
+
+    // A newer playback would end the share on the device that sends it.
+    expect(internal.room.playback).toEqual(before);
+    expect(internal.room.systemAudio).toEqual(systemAudio);
+    expect(await responseJson(await internalDeveloperRead(worker, 'playback'))).toMatchObject({
+      state: 'idle',
+      item: null,
+      systemAudioShared: true,
+    });
   });
 
   it('commits an exact LAN-direct publication and permits only its one-way SFU promotion', async () => {
@@ -27540,6 +30222,8 @@ describe('PRO room system-audio ownership lease', () => {
       status: 'idle',
     });
     expect(state.storage.alarm).not.toBe(liveExpiresAt);
+    const ended = await worker.fetch(request('/system-audio', {}, ownerCookie));
+    expect(ended.headers.get('X-MXQR-System-Audio-End')).toBe('duration-limit');
   });
 
   it('expires an abandoned preparing claim and lets the owner acquire again', async () => {
@@ -27557,6 +30241,9 @@ describe('PRO room system-audio ownership lease', () => {
       generation: acquired.systemAudio.generation + 1,
       status: 'idle',
     });
+    // Nothing was shared yet, so no limit ended a share.
+    const expired = await worker.fetch(request('/system-audio', {}, ownerCookie));
+    expect(expired.headers.has('X-MXQR-System-Audio-End')).toBe(false);
 
     const next = await acquireSystemAudio(worker, ownerCookie);
     expect(next.systemAudio).toMatchObject({
@@ -27626,10 +30313,18 @@ describe('PRO room system-audio ownership lease', () => {
       ).toBe(true),
     );
 
-    const afterJoin = await responseJson(
-      await worker.fetch(request('/system-audio', {}, ownerCookie)),
+    const ended = await worker.fetch(request('/system-audio', {}, ownerCookie));
+    // The state keeps its exact keys; the reason travels beside it.
+    expect(ended.headers.get('X-MXQR-System-Audio-End')).toBe('device-limit');
+    const heartbeat = await worker.fetch(
+      jsonRequest('/presence/heartbeat', 'POST', undefined, ownerCookie),
     );
-    expect(afterJoin.systemAudio).toMatchObject({
+    expect(heartbeat.status).toBe(200);
+    expect(heartbeat.headers.get('X-MXQR-System-Audio-End')).toBe('device-limit');
+    const afterJoin = await responseJson(ended);
+    expect(afterJoin.systemAudio).toEqual({
+      claimExpiresAt: null,
+      liveExpiresAt: null,
       generation: acquired.systemAudio.generation + 1,
       status: 'idle',
       ownerParticipantId: null,
@@ -27730,6 +30425,37 @@ describe('persistent PRO room orphan asset garbage collection', () => {
     expect(internal.room.assets[assetId]).toBeUndefined();
     expect(internal.room.quota).toMatchObject({ usedBytes: 0, reservedBytes: 0 });
     expect(internal.room.revision).toBe(revisionBeforeGc + 1);
+  });
+
+  it('keeps the storage of a track that the Developer API removed until the grace period ends', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-17T04:00:00.000Z'));
+    const context = await activatedRoom();
+    const internal = context.worker as unknown as { room: StoredRoom; alarm(): Promise<void> };
+    const byteLength = 200 * 1024 * 1024;
+    const queueItemId = '11111111-1111-4111-8111-111111111111';
+    const { assetId, asset } = await completeReadyAsset(context, 'gc-api-removal', byteLength);
+    expect(
+      (await replacePlaylist(context, [playlistItem(queueItemId, asset)], 'gc-api-removal')).status,
+    ).toBe(200);
+    const removed = await mutateInternalDeveloperQueue(
+      context.worker,
+      'G'.repeat(16),
+      'developer-remove-gc-0001',
+      { type: 'remove_many', queueItemIds: [queueItemId] },
+    );
+    expect(removed.status).toBe(200);
+    expect(internal.room.playlist).toEqual([]);
+
+    vi.advanceTimersByTime(15 * 60 * 1000 - 1);
+    await internal.alarm();
+    expect(internal.room.assets[assetId]).toBeDefined();
+    expect(internal.room.quota).toMatchObject({ usedBytes: byteLength });
+
+    vi.advanceTimersByTime(1);
+    await internal.alarm();
+    expect(internal.room.assets[assetId]).toBeUndefined();
+    expect(internal.room.quota).toMatchObject({ usedBytes: 0 });
   });
 
   it('deletes many orphaned files over several alarms so that requests run in between', async () => {
@@ -28442,6 +31168,24 @@ describe('persistent PRO room audio effects', () => {
       revision: 3,
       effects: { virtualTreble: { enabled: true } },
     });
+
+    // The room already has this value: a success of its own, and no device is told.
+    const roomRevision = internal.room.revision;
+    expect(dispatchFetch).toHaveBeenCalledTimes(3);
+    const repeated = await createInternalDeveloperCommand(
+      context.worker,
+      DEVELOPER_KEY_ID,
+      'developer-effects-command-0004',
+      { type: 'set_effects', effects: { virtualTreble: { enabled: true } } },
+    );
+    expect(repeated.status).toBe(202);
+    await expect(repeated.json()).resolves.toMatchObject({
+      status: 'applied',
+      resultCode: 'already_applied',
+    });
+    expect(internal.room.effects.revision).toBe(3);
+    expect(internal.room.revision).toBe(roomRevision);
+    expect(dispatchFetch).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -28553,6 +31297,40 @@ describe('persistent PRO room repeat and shuffle mode', () => {
     expect([...again].sort()).toEqual(ids);
   });
 
+  it.each([
+    ['off', false, 0],
+    ['all', false, 2],
+    ['all', true, 2],
+  ] as const)(
+    'goes back from no selection as a Standard room does (repeat=%s, shuffle=%s)',
+    async (repeatMode, shuffleEnabled, position) => {
+      const context = await activatedRoom();
+      const videos = videoItems(3);
+      expect((await replacePlaylist(context, videos, 'idle-previous')).status).toBe(200);
+      expect(
+        (
+          await updateInternalDeveloperQueueMode(
+            context.worker,
+            DEVELOPER_KEY_ID,
+            'idle-previous-mode-1',
+            {
+              baseRevision: roomOf(context).queueMode.revision,
+              repeatMode,
+              shuffleEnabled,
+            },
+          )
+        ).status,
+      ).toBe(200);
+      expect(roomOf(context).currentQueueItemId).toBeNull();
+      const order: string[] = shuffleEnabled
+        ? roomOf(context).queueMode.shuffleOrder
+        : videos.map((item) => item.queueItemId);
+      expect(await play(context, { type: 'previous' }, 'idle-previous-press-1')).toBe(
+        order[position],
+      );
+    },
+  );
+
   it('plays every track once when each Next is pressed on the start being prepared', async () => {
     const context = await activatedRoom();
     const videos = videoItems(6);
@@ -28649,6 +31427,237 @@ describe('persistent PRO room repeat and shuffle mode', () => {
     expect(after.slice(0, 3)).toEqual(before.slice(0, 3));
     expect(after.filter((queueItemId) => ids.includes(queueItemId))).toEqual(before);
     expect(after.filter((queueItemId) => addedIds.includes(queueItemId))).not.toEqual(addedIds);
+  });
+
+  describe('a video that cannot play after Previous led to it', () => {
+    const videos = videoItems(4);
+    const idOf = (index: number) => videos[index]!.queueItemId;
+    const rowOf = (context: RoomContext) =>
+      videos.findIndex((item) => item.queueItemId === roomOf(context).currentQueueItemId);
+
+    async function openAt(key: string, index: number, repeatMode: 'off' | 'all' = 'off') {
+      const context = await activatedRoom();
+      expect((await replacePlaylist(context, videos, `${key}-rows`)).status).toBe(200);
+      expect(
+        (
+          await updateInternalDeveloperQueueMode(
+            context.worker,
+            DEVELOPER_KEY_ID,
+            `${key}-mode-0001`,
+            { baseRevision: roomOf(context).queueMode.revision, repeatMode, shuffleEnabled: false },
+          )
+        ).status,
+      ).toBe(200);
+      await choose(context, index, `${key}-select-01`);
+      return context;
+    }
+    const choose = (context: RoomContext, index: number, key: string) =>
+      play(
+        context,
+        { type: 'select', queueItemId: idOf(index), state: 'playing', positionSeconds: 0 },
+        key,
+      );
+    async function fail(context: RoomContext, key: string) {
+      const { queueItemId, youtubeVideoId, youtubeSubIndex } = roomOf(context).playback;
+      await play(
+        context,
+        {
+          type: 'unavailable',
+          queueItemId,
+          mediaKind: 'youtube',
+          youtubeVideoId,
+          youtubeSubIndex,
+          observedPositionSeconds: 0,
+          durationSeconds: null,
+        },
+        key,
+      );
+      return rowOf(context);
+    }
+
+    it('goes on backwards and then returns to where Previous was pressed', async () => {
+      const context = await openAt('walk-back', 2);
+      await play(context, { type: 'previous' }, 'walk-back-press-001');
+      expect(rowOf(context)).toBe(1);
+      expect(await fail(context, 'walk-back-fail-0001')).toBe(0);
+      expect(await fail(context, 'walk-back-fail-0002')).toBe(2);
+      expect(roomOf(context)).not.toHaveProperty('previousWalk');
+      expect(await fail(context, 'walk-back-fail-0003')).toBe(3);
+    });
+
+    it('goes over the front under repeat-all and stops where it began', async () => {
+      const context = await openAt('walk-round', 1, 'all');
+      await play(context, { type: 'previous' }, 'walk-round-press-001');
+      const heard = [rowOf(context)];
+      while (heard.length < 4) heard.push(await fail(context, `walk-round-fail-${heard.length}-x`));
+      expect(heard).toEqual([0, 3, 2, 1]);
+    });
+
+    it('keeps the first start through a quick second press', async () => {
+      const context = await openAt('walk-twice', 3);
+      await command(context, { type: 'previous' }, 'walk-twice-press-01');
+      await command(context, onPrepared(context, { type: 'previous' }), 'walk-twice-press-02');
+      await commitPrepared(context);
+      await play(context, { type: 'previous' }, 'walk-twice-press-03');
+      expect(rowOf(context)).toBe(0);
+      expect(await fail(context, 'walk-twice-fail-001')).toBe(3);
+    });
+
+    it.each(['next', 'select', 'pause'])('goes on forwards after %s', async (press) => {
+      const key = `walk-over-${press}`;
+      const context = await openAt(key, 2);
+      await play(context, { type: 'previous' }, `${key}-press-001`);
+      if (press === 'next') await play(context, { type: 'next' }, `${key}-press-002`);
+      else if (press === 'select') await choose(context, 1, `${key}-press-002`);
+      else {
+        await play(context, { type: 'pause' }, `${key}-press-002`);
+        await play(context, { type: 'play' }, `${key}-press-003`);
+      }
+      const from = rowOf(context);
+      expect(await fail(context, `${key}-fail-0001`)).toBe(from + 1);
+    });
+
+    it('stays paused when the room was paused on the video that Previous led to', async () => {
+      const context = await openAt('walk-paused', 2);
+      await play(context, { type: 'previous' }, 'walk-paused-press-01');
+      await play(context, { type: 'pause' }, 'walk-paused-press-02');
+      expect(rowOf(context)).toBe(1);
+      expect(await fail(context, 'walk-paused-fail-001')).toBe(2);
+      expect(roomOf(context).playback).toMatchObject({ state: 'paused', positionSeconds: 0 });
+    });
+
+    it('does not start the first video over and over when nothing comes before it', async () => {
+      const context = await openAt('walk-front', 0);
+      await play(context, { type: 'previous' }, 'walk-front-press-01');
+      expect(rowOf(context)).toBe(0);
+      expect(await fail(context, 'walk-front-fail-001')).toBe(1);
+    });
+
+    it('goes on forwards when the row where it began was removed', async () => {
+      const context = await openAt('walk-gone', 1);
+      await play(context, { type: 'previous' }, 'walk-gone-press-001');
+      const room = roomOf(context);
+      room.playlist = room.playlist.filter(
+        (item: { queueItemId: string }) => item.queueItemId !== idOf(1),
+      );
+      expect(await fail(context, 'walk-gone-fail-0001')).toBe(2);
+    });
+
+    it('counts each skip of the server, so that a blocked playlist still ends', async () => {
+      const context = await openAt('walk-server', 1, 'all');
+      await play(context, { type: 'previous' }, 'walk-server-press-1');
+      const heard = [rowOf(context)];
+      while (roomOf(context).currentQueueItemId && heard.length < 10) {
+        context.worker.storePlaybackDurationEvidence(
+          context.worker.playbackDurationIdentity()!,
+          null,
+          'server',
+        );
+        context.worker.advanceCompletedPlayback(Date.now() + 5_000);
+        if (roomOf(context).pendingPlaybackTransition) await commitPrepared(context);
+        heard.push(rowOf(context));
+      }
+      expect(heard).toEqual([0, 3, 2, 1, -1]);
+    });
+
+    it.each([
+      ['a walk', { revision: 1, origin: null }, true],
+      ['no revision', { origin: null }, false],
+      ['half an origin', { revision: 1, origin: { queueItemId: firstQueueItemId } }, false],
+      ['a text', 'broken', false],
+    ])('reads a stored room with %s', async (_name, stored, kept) => {
+      const context = await activatedRoom();
+      const internal = context.worker as unknown as {
+        room: Record<string, any>;
+        normalizeLoadedQueueMode(): void;
+      };
+      internal.room.previousWalk = stored;
+      internal.normalizeLoadedQueueMode();
+      expect(internal.room.previousWalk).toEqual(kept ? stored : undefined);
+    });
+  });
+
+  describe('Previous on a track that has played for a while', () => {
+    /** The second row plays, and the first one is a file or a video too. */
+    async function openSecond(key: string, kind: 'a file' | 'a video' | 'a live') {
+      const context = await activatedRoom();
+      const second =
+        kind === 'a file'
+          ? playlistItem(secondQueueItemId, (await completeReadyAsset(context, key)).asset)
+          : items[1]!;
+      expect((await replacePlaylist(context, [items[0], second], `${key}-rows`)).status).toBe(200);
+      await play(context, { type: 'next' }, `${key}-next-first`);
+      await play(context, { type: 'next' }, `${key}-next-second`);
+      expect(roomOf(context).currentQueueItemId).toBe(secondQueueItemId);
+      if (kind === 'a video') {
+        context.worker.storePlaybackDurationEvidence(
+          context.worker.playbackDurationIdentity()!,
+          200,
+          'server',
+        );
+      }
+      return context;
+    }
+
+    /** Pause exactly here, so that the time that passes does not count. */
+    async function moveTo(context: RoomContext, positionSeconds: number, key: string) {
+      await play(context, { type: 'pause' }, `${key}-pause-0001`);
+      await play(context, { type: 'seek', positionSeconds }, `${key}-seek-00001`);
+      expect(roomOf(context).playback.positionSeconds).toBe(positionSeconds);
+    }
+
+    it.each([
+      ['a file', 0, firstQueueItemId],
+      ['a file', PREV_TRACK_RESTART_THRESHOLD_SEC, firstQueueItemId],
+      ['a file', PREV_TRACK_RESTART_THRESHOLD_SEC + 0.01, secondQueueItemId],
+      ['a video', PREV_TRACK_RESTART_THRESHOLD_SEC, firstQueueItemId],
+      ['a video', PREV_TRACK_RESTART_THRESHOLD_SEC + 0.01, secondQueueItemId],
+      ['a live', 90, firstQueueItemId],
+    ] as const)('leads from %s at %s s to %s', async (kind, position, expected) => {
+      const key = `late-${kind.slice(2)}-${String(position).replace('.', '-')}`;
+      const context = await openSecond(key, kind);
+      await moveTo(context, position, key);
+      await play(context, { type: 'previous' }, `${key}-previous-1`);
+      expect(roomOf(context).playback).toMatchObject({
+        state: 'playing',
+        queueItemId: expected,
+        positionSeconds: 0,
+      });
+    });
+
+    it('goes on to the previous track with a second press on the prepared restart', async () => {
+      const context = await openSecond('late-twice', 'a video');
+      await moveTo(context, 60, 'late-twice');
+      const restart = await command(context, { type: 'previous' }, 'late-twice-press-01');
+      expect(restart.target).toMatchObject({ queueItemId: secondQueueItemId, positionSeconds: 0 });
+      // Another person pressed at the same moment: both share one restart.
+      const shared = await command(context, { type: 'previous' }, 'late-twice-press-02');
+      expect(shared.transitionId).toBe(restart.transitionId);
+      const second = await command(
+        context,
+        onPrepared(context, { type: 'previous' }),
+        'late-twice-press-03',
+      );
+      expect(second.target).toMatchObject({ queueItemId: firstQueueItemId, positionSeconds: 0 });
+      await commitPrepared(context);
+      expect(roomOf(context).currentQueueItemId).toBe(firstQueueItemId);
+    });
+
+    it('starts a track again that is prepared at a later position', async () => {
+      const context = await openSecond('late-moved', 'a video');
+      const moved = await command(
+        context,
+        { type: 'seek', positionSeconds: 60 },
+        'late-moved-seek-0001',
+      );
+      expect(moved.target.positionSeconds).toBe(60);
+      const again = await command(
+        context,
+        onPrepared(context, { type: 'previous' }),
+        'late-moved-press-01',
+      );
+      expect(again.target).toMatchObject({ queueItemId: secondQueueItemId, positionSeconds: 0 });
+    });
   });
 
   describe('inside a YouTube playlist row', () => {
@@ -28850,6 +31859,230 @@ describe('persistent PRO room repeat and shuffle mode', () => {
       },
     );
 
+    it.each([false, true])(
+      'goes back from the next row to the last video and forward again (shuffle=%s)',
+      async (shuffle) => {
+        const context = await openRow('inner-return');
+        if (shuffle) {
+          expect((await enableShuffle(context, 'inner-return-mode-001')).status).toBe(200);
+        }
+        const heard = await walkRow(context, 'inner-return-1');
+        expect(roomOf(context).currentQueueItemId).toBe(secondQueueItemId);
+
+        await play(context, { type: 'previous' }, 'inner-return-prev-01');
+        expect(roomOf(context).playback).toMatchObject({
+          queueItemId: firstQueueItemId,
+          youtubeSubIndex: heard.at(-1),
+          youtubeVideoId: videoIds[heard.at(-1)!],
+        });
+        await play(context, { type: 'next' }, 'inner-return-next-01');
+        expect(roomOf(context).currentQueueItemId).toBe(secondQueueItemId);
+      },
+    );
+
+    describe('in the rounds of repeat-all', () => {
+      const linkedLate = { ...rows[0]!, source: { ...rows[0]!.source, videoId: videoIds[5] } };
+
+      async function openRounds(key: string, playlist: { queueItemId: string }[]) {
+        const context = await activatedRoom();
+        expect((await replacePlaylist(context, playlist, `${key}-rows`)).status).toBe(200);
+        expect(
+          (
+            await updateInternalDeveloperQueueMode(
+              context.worker,
+              DEVELOPER_KEY_ID,
+              `${key}-mode-0001`,
+              {
+                baseRevision: roomOf(context).queueMode.revision,
+                repeatMode: 'all',
+                shuffleEnabled: false,
+              },
+            )
+          ).status,
+        ).toBe(200);
+        await play(
+          context,
+          { type: 'select', queueItemId: firstQueueItemId },
+          `${key}-select-first`,
+        );
+        return context;
+      }
+
+      async function listen(context: RoomContext, key: string, steps: number) {
+        const heard: (number | string)[] = [];
+        for (let step = 0; step <= steps; step += 1) {
+          const inRow = roomOf(context).currentQueueItemId === firstQueueItemId;
+          heard.push(inRow ? videoOf(context) : 'single');
+          if (step < steps) await play(context, { type: 'next' }, `${key}-next-${step}-step`);
+        }
+        return heard;
+      }
+
+      it.each([
+        ['the only row', 'round-only', [linkedLate], []],
+        ['the first row', 'round-first', [linkedLate, rows[1]!], ['single']],
+        ['a later row', 'round-later', [rows[1]!, linkedLate], ['single']],
+      ])(
+        'starts at the link once and then at the first video when the list is %s',
+        async (_place, key, playlist, between) => {
+          const context = await openRounds(key, playlist);
+          const round = [...between, ...everyVideo];
+          expect(await listen(context, key, 3 + 2 * round.length - 1)).toEqual([
+            5,
+            6,
+            7,
+            ...round,
+            ...round,
+          ]);
+        },
+      );
+
+      it('keeps the round through a restart and starts at the link after a choice', async () => {
+        const context = await openRounds('round-kept', [linkedLate, rows[1]!]);
+        await listen(context, 'round-kept-1', 3);
+        expect(roomOf(context).currentQueueItemId).toBe(secondQueueItemId);
+        await play(context, { type: 'next' }, 'round-kept-wrap-0001');
+        await listen(context, 'round-kept-2', 8);
+        const restarted = new MusixquareProRoom(
+          context.state as never,
+          environment(context.bucket) as never,
+        );
+        expect((await restarted.fetch(request('/snapshot', {}, context.ownerCookie))).status).toBe(
+          200,
+        );
+        const later = { ...context, worker: restarted } as RoomContext;
+        expect(roomOf(later).currentQueueItemId).toBe(secondQueueItemId);
+        await play(later, { type: 'next' }, 'round-kept-wrap-0002');
+        expect(videoOf(later)).toBe(0);
+
+        await play(
+          later,
+          { type: 'select', queueItemId: firstQueueItemId },
+          'round-kept-choice-01',
+        );
+        expect(videoOf(later)).toBe(5);
+        expect(roomOf(later)).not.toHaveProperty('laterRoundRows');
+      });
+
+      it('enters the row at its first video when a removal leads to it in a later round', async () => {
+        const context = await openRounds('round-removal', [rows[1]!, linkedLate]);
+        await listen(context, 'round-removal', 4);
+        expect(roomOf(context).currentQueueItemId).toBe(firstQueueItemId);
+        await play(context, { type: 'previous' }, 'round-removal-prev-1');
+        expect(roomOf(context).currentQueueItemId).toBe(secondQueueItemId);
+        expect((await replacePlaylist(context, [linkedLate], 'round-removal-edit-1')).status).toBe(
+          200,
+        );
+        expect(roomOf(context).pendingPlaybackTransition.target).toMatchObject({
+          queueItemId: firstQueueItemId,
+          youtubeSubIndex: 0,
+        });
+      });
+
+      it('drops a stored round that is not a list of rows', async () => {
+        const context = await openRounds('round-broken', [linkedLate]);
+        const internal = context.worker as unknown as {
+          room: Record<string, any>;
+          normalizeLoadedQueueMode(): void;
+        };
+        internal.room.laterRoundRows = { broken: true };
+        internal.normalizeLoadedQueueMode();
+        expect(internal.room).not.toHaveProperty('laterRoundRows');
+      });
+    });
+
+    it.each([
+      ['off', [rows[0]!, rows[1]!], 1],
+      ['all', [rows[0]!], 1],
+      ['all', [rows[1]!, rows[0]!], 7],
+    ] as const)(
+      'enters a playlist with Previous when nothing is selected (repeat=%s, rows=%j)',
+      async (repeatMode, playlist, video) => {
+        const context = await activatedRoom();
+        const key = `inner-idle-${repeatMode}-${playlist.length}`;
+        expect((await replacePlaylist(context, [...playlist], `${key}-rows`)).status).toBe(200);
+        expect(
+          (
+            await updateInternalDeveloperQueueMode(
+              context.worker,
+              DEVELOPER_KEY_ID,
+              `${key}-mode-0001`,
+              {
+                baseRevision: roomOf(context).queueMode.revision,
+                repeatMode,
+                shuffleEnabled: false,
+              },
+            )
+          ).status,
+        ).toBe(200);
+        await play(context, { type: 'previous' }, `${key}-prev-0001`);
+        expect(roomOf(context).currentQueueItemId).toBe(firstQueueItemId);
+        expect(videoOf(context)).toBe(video);
+      },
+    );
+
+    it.each([false, true])(
+      'goes back past videos that cannot play and returns to the exact video (shuffle=%s)',
+      async (shuffle) => {
+        const context = await openRow('inner-walk', [rows[1]!, rows[0]!]);
+        if (shuffle) {
+          expect((await enableShuffle(context, 'inner-walk-mode-0001')).status).toBe(200);
+          roomOf(context).queueMode.shuffleOrder = [secondQueueItemId, firstQueueItemId];
+        }
+        await play(context, { type: 'next' }, 'inner-walk-next-0001');
+        await play(context, { type: 'next' }, 'inner-walk-next-0002');
+        const start = videoOf(context);
+        const pass = [start];
+        await play(context, { type: 'previous' }, 'inner-walk-press-001');
+        while (roomOf(context).currentQueueItemId === firstQueueItemId && pass.length < 12) {
+          pass.push(videoOf(context));
+          await play(context, reportOf(context, unavailable), `inner-walk-fail-${pass.length}-x`);
+        }
+        expect(new Set(pass).size).toBe(pass.length);
+        expect(pass).toHaveLength(shuffle ? 3 : 6);
+        expect(roomOf(context).currentQueueItemId).toBe(secondQueueItemId);
+
+        await play(context, reportOf(context, unavailable), 'inner-walk-fail-outer');
+        expect(roomOf(context).currentQueueItemId).toBe(firstQueueItemId);
+        expect(videoOf(context)).toBe(start);
+        const rest = await walkRow(context, 'inner-walk-rest');
+        expect(rest).toHaveLength(shuffle ? 6 : 3);
+      },
+    );
+
+    it('starts a video of the playlist again after three seconds and stays in its pass', async () => {
+      const { context, heard } = await openShuffledRow('inner-late');
+      context.worker.storePlaybackDurationEvidence(
+        context.worker.playbackDurationIdentity()!,
+        200,
+        'server',
+      );
+      await play(context, { type: 'seek', positionSeconds: 60 }, 'inner-late-seek-0001');
+      await play(context, { type: 'previous' }, 'inner-late-press-001');
+      expect(videoOf(context)).toBe(heard[2]);
+      expect(roomOf(context).playback.positionSeconds).toBe(0);
+      await play(context, { type: 'previous' }, 'inner-late-press-002');
+      expect(videoOf(context)).toBe(heard[1]);
+    });
+
+    it.each([
+      ['the only row', 'inner-start-a', [rows[0]]],
+      ['the first row', 'inner-start-b', rows],
+    ])(
+      'restarts the first video with Previous in %s while shuffle is off',
+      async (_place, key, playlist) => {
+        const context = await openRow(key, playlist);
+        await play(context, selectVideo(0), `${key}-select-0002`);
+        await play(context, { type: 'previous' }, `${key}-prev-0001`);
+        expect(roomOf(context).playback).toMatchObject({
+          state: 'playing',
+          queueItemId: firstQueueItemId,
+          youtubeVideoId: videoIds[0],
+          youtubeSubIndex: 0,
+        });
+      },
+    );
+
     it.each(['stepped back to', 'chosen by hand'])(
       'stays at the first video of a pass when Previous is pressed on it while it is %s',
       async (how) => {
@@ -28989,7 +32222,7 @@ describe('persistent PRO room repeat and shuffle mode', () => {
       expect(roomOf(context)).not.toHaveProperty('playlistVideoShuffle');
       const current = videoOf(context);
       await play(context, { type: 'next' }, 'inner-rounds-next-99');
-      expect(videoOf(context)).toBe(current === 7 ? 1 : current + 1);
+      expect(videoOf(context)).toBe(current === 7 ? 0 : current + 1);
     });
 
     it('gives a room stored without the order one on first use and ignores a broken one', async () => {
@@ -29019,11 +32252,13 @@ describe('persistent PRO room repeat and shuffle mode', () => {
           secondQueueItemId,
         );
 
-        // Previous enters the playlist again at its linked video, in a new pass.
+        // Previous goes back to the last video of the same pass.
         await command(context, onPrepared(context, { type: 'previous' }), 'inner-ahead-previous-1');
         const again = await walkAhead(context, 'inner-ahead-second', presser);
-        expect(again[0]).toBe(1);
-        expect([...again].sort()).toEqual(everyVideo);
+        expect(again).toEqual(seen.slice(-1));
+        expect(roomOf(context).pendingPlaybackTransition.target.queueItemId).toBe(
+          secondQueueItemId,
+        );
         expect(videoOf(context)).toBe(heard.at(-1));
       },
     );
@@ -31210,6 +34445,36 @@ describe('PRO room multiple playlists', () => {
     expect(internal.room.revision).toBe(revision);
   });
 
+  it('refuses to switch the playlist over a change that another administrator just made', async () => {
+    const context = await activatedRoom();
+    const internal = context.worker as unknown as Internal;
+    const [first, second] = await seedYouTube(context, 'playlist-slots-late-01', ['One', 'Two']);
+    const staleRevision = internal.room.revision;
+    expect((await switchAsAnotherAdministrator(context, 2, 'playlist-slots-late-02')).status).toBe(
+      200,
+    );
+    const switched = structuredClone(internal.room.playlistSlots);
+    expect(switched.activeSlot).toBe(2);
+
+    const late = await switchTo(
+      context,
+      { baseRevision: staleRevision, slot: 1 },
+      'playlist-slots-late-03',
+    );
+    expect(late.status).toBe(409);
+    expect(await responseJson(late)).toEqual({ error: 'REVISION_CONFLICT' });
+    expect(internal.room.playlistSlots).toEqual(switched);
+
+    // With the change seen, the same person may go back.
+    const back = await switchTo(
+      context,
+      { baseRevision: internal.room.revision, slot: 0 },
+      'playlist-slots-late-04',
+    );
+    expect(back.status).toBe(200);
+    expect(internal.room.playlist.map((item: any) => item.queueItemId)).toEqual([first, second]);
+  });
+
   it.each(['copy', 'move'] as const)(
     'reports a stale %s as a revision conflict after its target became active',
     async (mode) => {
@@ -31284,6 +34549,225 @@ describe('PRO room multiple playlists', () => {
       ]);
     },
   );
+
+  it.each([
+    [
+      'add_youtube',
+      (_ids: string[]) => ({ type: 'add_youtube', videoId: VIDEO_IDS[2], name: 'Three' }),
+      ['One', 'Two', 'Three'],
+    ],
+    ['remove', (ids: string[]) => ({ type: 'remove', queueItemId: ids[0] }), ['Two']],
+    ['clear', (_ids: string[]) => ({ type: 'clear' }), []],
+  ])(
+    'answers a Developer %s sent again with the playlist it changed, after a switch',
+    async (_type, mutationFor, names) => {
+      const context = await activatedRoom();
+      const internal = context.worker as unknown as Internal;
+      const ids = await seedYouTube(context, 'playlist-slots-replay-01', ['One', 'Two']);
+      expect(
+        (
+          await transfer(
+            context,
+            {
+              baseRevision: internal.room.revision,
+              queueItemIds: [ids[1]],
+              targetSlots: [1],
+              mode: 'copy',
+            },
+            'playlist-slots-replay-copy',
+          )
+        ).status,
+      ).toBe(200);
+      const send = () =>
+        mutateInternalDeveloperQueue(
+          context.worker,
+          DEVELOPER_KEY_ID,
+          'playlist-slots-replay-02',
+          mutationFor(ids),
+        );
+      const firstResponse = await send();
+      const first = await responseJson(firstResponse);
+      expect(first.items.map((item: any) => item.name)).toEqual(names);
+      expect(
+        (
+          await switchTo(
+            context,
+            { baseRevision: internal.room.revision, slot: 1 },
+            'playlist-slots-replay-switch',
+          )
+        ).status,
+      ).toBe(200);
+
+      const replay = await send();
+      expect(replay.status).toBe(firstResponse.status);
+      // The fields stay those of the first answer; the content is current.
+      expect(await responseJson(replay)).toEqual({
+        ...first,
+        playlistRevision: internal.room.playlistRevision,
+        currentQueueItemId: null,
+      });
+      expect(internal.room.playlist.map((item: any) => item.name)).toEqual(['Two']);
+    },
+  );
+
+  describe('a Developer upload during which the playlist is switched', () => {
+    /** Reserve in playlist 1, whose rows are One and Two, then switch to playlist 2 with a copy of Two. */
+    async function uploadedAcrossSwitch() {
+      const context = await activatedRoom();
+      const internal = context.worker as unknown as Internal;
+      const [, second] = await seedYouTube(context, 'playlist-slots-upload-01', ['One', 'Two']);
+      expect(
+        (
+          await transfer(
+            context,
+            {
+              baseRevision: internal.room.revision,
+              queueItemIds: [second],
+              targetSlots: [1],
+              mode: 'copy',
+            },
+            'playlist-slots-upload-copy',
+          )
+        ).status,
+      ).toBe(200);
+      const reserved = await responseJson(
+        await createInternalDeveloperUpload(
+          context.worker,
+          DEVELOPER_KEY_ID,
+          'playlist-slots-upload-reserve',
+          { name: 'Upload.wav', byteLength: 44, mime: 'audio/wav' },
+        ),
+      );
+      expect(
+        (
+          await switchTo(
+            context,
+            { baseRevision: internal.room.revision, slot: 1 },
+            'playlist-slots-upload-switch',
+          )
+        ).status,
+      ).toBe(200);
+      const asset = internal.room.assets[reserved.assetId];
+      context.bucket.objects.set(asset.stagingObjectKey, {
+        size: asset.byteLength,
+        httpMetadata: { contentType: asset.mime },
+        customMetadata: {
+          'mxqr-room': ROOM_CODE,
+          'mxqr-generation': '0',
+          'mxqr-asset': asset.assetId,
+          'mxqr-version': String(asset.version),
+          'mxqr-bytes': String(asset.byteLength),
+        },
+      });
+      return { context, internal, reserved, asset };
+    }
+
+    function complete(context: RoomContext, assetId: string, key = 'playlist-slots-upload-done') {
+      return completeInternalDeveloperUpload(context.worker, DEVELOPER_KEY_ID, key, assetId, 'Bot');
+    }
+
+    it('adds the track to the playlist of the reservation and leaves the active one alone', async () => {
+      const { context, internal, reserved } = await uploadedAcrossSwitch();
+      const events: Array<Record<string, any>> = [];
+      (context.worker as unknown as { env: Record<string, unknown> }).env.PRO_SIGNALING_ROOMS = {
+        idFromName: (value: string) => value,
+        get: () => ({
+          fetch: signalingBroadcasts.wrap(
+            vi.fn(async (incoming: Request) => {
+              events.push(((await incoming.json()) as Record<string, any>).event);
+              return Response.json({ dispatched: true });
+            }),
+          ),
+        }),
+      };
+      const mode = await responseJson(
+        await updateInternalDeveloperQueueMode(
+          context.worker,
+          DEVELOPER_KEY_ID,
+          'playlist-slots-upload-mode',
+          {
+            baseRevision: internal.room.queueMode.revision,
+            repeatMode: 'off',
+            shuffleEnabled: true,
+          },
+        ),
+      );
+      const before = structuredClone({
+        playlist: internal.room.playlist,
+        queueMode: internal.room.queueMode,
+        playback: internal.room.playback,
+      });
+      const playlistRevision = internal.room.playlistRevision;
+
+      const completed = await complete(context, reserved.assetId);
+      expect(completed.status).toBe(201);
+      const body = await responseJson(completed);
+      expect(body).toMatchObject({
+        queueItem: { queueItemId: reserved.queueItemId, name: 'Upload.wav' },
+        playlistRevision: playlistRevision + 1,
+        quota: { reservedBytes: 0, usedBytes: 44 },
+      });
+      expect(internal.room.playlistSlots.inactive[0].map((item: any) => item.name)).toEqual([
+        'One',
+        'Two',
+        'Upload.wav',
+      ]);
+      expect(internal.room).toMatchObject(before);
+      expect(internal.room.queueMode.revision).toBe(mode.revision);
+      // The playlist keeps its file, and the notice about additions to the shown playlist stays away.
+      expect(internal.room.assets[reserved.assetId].gcAfterMs).toBeUndefined();
+      await vi.waitFor(() =>
+        expect(events.some((event) => event.playlistRevision === playlistRevision + 1)).toBe(true),
+      );
+      expect(events.filter((event) => event.addition)).toEqual([]);
+
+      expect(await responseJson(await complete(context, reserved.assetId))).toEqual(body);
+      const reloaded = new MusixquareProRoom(
+        context.state as never,
+        environment(context.bucket) as never,
+      );
+      const snapshot = await slotSnapshot(context, reloaded);
+      expect(snapshot.snapshot.playlistSlots.slots.map((slot: any) => slot.count)).toEqual([
+        3, 1, 0,
+      ]);
+    });
+
+    it('refuses while the playlist of the reservation is full and completes once it has room', async () => {
+      const { context, internal, reserved } = await uploadedAcrossSwitch();
+      const rows = internal.room.playlistSlots.inactive[0] as Array<Record<string, any>>;
+      while (rows.length < 1000) {
+        rows.push({ ...structuredClone(rows[0]), queueItemId: crypto.randomUUID() });
+      }
+      const refused = await complete(context, reserved.assetId);
+      expect(refused.status).toBe(409);
+      await expect(refused.json()).resolves.toEqual({ error: 'PLAYLIST_CAPACITY_EXCEEDED' });
+      expect(internal.room.assets[reserved.assetId].status).toBe('reserved');
+      internal.room.playlistSlots.inactive[0].pop();
+      expect((await complete(context, reserved.assetId)).status).toBe(201);
+      expect(internal.room.playlistSlots.inactive[0]).toHaveLength(1000);
+    });
+
+    it('adds a track whose reservation was stored without its playlist to the active one', async () => {
+      const { context, internal, reserved, asset } = await uploadedAcrossSwitch();
+      delete asset.developerPlaylistSlot;
+      expect((await complete(context, reserved.assetId)).status).toBe(201);
+      expect(internal.room.playlist.map((item: any) => item.name)).toEqual(['Two', 'Upload.wav']);
+      expect(internal.room.playlistSlots.inactive[0]).toHaveLength(2);
+    });
+  });
+
+  it('answers from a Developer queue receipt that was stored without its playlist', async () => {
+    const context = await activatedRoom();
+    const internal = context.worker as unknown as Internal;
+    await seedYouTube(context, 'playlist-slots-unnumbered', ['One', 'Two']);
+    const [receipt] = Object.values(internal.room.developerMutationIdempotency) as Array<
+      Record<string, unknown>
+    >;
+    delete receipt!.playlistSlot;
+    const replayed = await seedYouTube(context, 'playlist-slots-unnumbered', ['One', 'Two']);
+    expect(replayed).toEqual(internal.room.playlist.map((item: any) => item.queueItemId));
+    expect(replayed).toHaveLength(2);
+  });
 
   it('serves playlist projections, playlist-scoped removal and switching to the Developer API', async () => {
     const context = await activatedRoom();
@@ -31386,6 +34870,19 @@ describe('PRO room multiple playlists', () => {
       internal.room.pendingPlaybackTransition?.target.queueItemId,
       internal.room.playback.queueItemId,
     ]).toContain(target);
+
+    const before = structuredClone(internal.room);
+    const selectedAgain = await responseJson(
+      await createInternalDeveloperCommand(
+        context.worker,
+        DEVELOPER_KEY_ID,
+        'playlist-slots-dev-active',
+        { type: 'switch_playlist', playlist: 2 },
+      ),
+    );
+    expect(selectedAgain).toMatchObject({ status: 'applied', resultCode: 'already_applied' });
+    expect(internal.room.playback).toEqual(before.playback);
+    expect(internal.room.pendingPlaybackTransition).toEqual(before.pendingPlaybackTransition);
 
     const switchedBack = await responseJson(
       await createInternalDeveloperCommand(
@@ -31684,8 +35181,11 @@ describe('PRO room multiple playlists', () => {
       replay.leaseToken,
       playPlan,
     );
-    expect(refused.status).toBe(403);
-    expect(await responseJson(refused)).toEqual({ error: 'PERMISSION_REQUIRED' });
+    expect(refused.status).toBe(200);
+    expect(await responseJson(refused)).toMatchObject({
+      summary: 'Media management permission required.',
+      playbackChanged: false,
+    });
     expect(internal.room.playlistSlots.activeSlot).toBe(1);
   });
 
@@ -32875,6 +36375,156 @@ describe('PRO browser receipt retention', () => {
     expect((await runBot(context, requestId)).status).toBe(200);
     expect(room.playlist).toHaveLength(1);
     expect(room.playlistRevision).toBe(playlistRevision);
+  });
+});
+
+describe('PRO room limits of uploads, tracks and commands', () => {
+  type RoomContext = Awaited<ReturnType<typeof activatedRoom>>;
+  const MIB = 1024 * 1024;
+  const surfaces = ['the app', 'the Developer API'] as const;
+  let sequence = 0;
+
+  async function upload(
+    context: RoomContext,
+    surface: (typeof surfaces)[number],
+    byteLength = 4,
+    keyId = DEVELOPER_KEY_ID,
+  ) {
+    const key = `upload-limit-${String((sequence += 1)).padStart(6, '0')}`;
+    const media = { name: 'limit.wav', byteLength, mime: 'audio/wav' };
+    const response =
+      surface === 'the app'
+        ? await context.worker.fetch(
+            jsonRequest('/media/reservations', 'POST', media, context.ownerCookie, key),
+          )
+        : await createInternalDeveloperUpload(context.worker, keyId, key, media);
+    const { error } = await responseJson(response);
+    return response.ok ? 'taken' : `${response.status} ${error}`;
+  }
+
+  /** Copies the only file of the room, with its bytes counted, until `count` are there. */
+  function fillFiles(context: RoomContext, count: number, changes: Record<string, unknown>) {
+    const room = context.worker.room!;
+    const [first] = Object.values(room.assets);
+    for (let index = 1; index < count; index += 1) {
+      const assetId = `asset_limit_file_${String(index).padStart(6, '0')}`;
+      room.assets[assetId] = { ...first!, assetId, ...changes };
+      if (room.assets[assetId].status === 'reserved') room.quota.reservedBytes += first!.byteLength;
+      else room.quota.usedBytes += first!.byteLength;
+    }
+  }
+
+  it.each(surfaces)('takes a file of 200 MiB and none that is larger from %s', async (surface) => {
+    const context = await activatedRoom();
+    expect(await upload(context, surface, 200 * MIB + 1)).toBe('400 INVALID_MEDIA');
+    expect(context.worker.room!.quota).toMatchObject({ usedBytes: 0, reservedBytes: 0 });
+    expect(await upload(context, surface, 200 * MIB)).toBe('taken');
+    expect(context.worker.room!.quota.reservedBytes).toBe(200 * MIB);
+  });
+
+  it.each(surfaces)('keeps the files of a room within 1 GiB for %s', async (surface) => {
+    const context = await activatedRoom();
+    const { quota } = context.worker.room!;
+    quota.usedBytes = 1000 * MIB;
+    quota.reservedBytes = 24 * MIB - 4;
+    expect(await upload(context, surface, 5)).toBe('409 ROOM_QUOTA_EXCEEDED');
+    expect(quota.reservedBytes).toBe(24 * MIB - 4);
+    expect(await upload(context, surface, 4)).toBe('taken');
+  });
+
+  it.each(surfaces)('keeps a room at 1,024 files for %s', async (surface) => {
+    const context = await activatedRoom();
+    expect(await upload(context, surface)).toBe('taken');
+    fillFiles(context, 1_023, { status: 'ready' });
+    expect(await upload(context, surface)).toBe('taken');
+    expect(await upload(context, surface)).toBe('409 ASSET_CAPACITY_EXCEEDED');
+    expect(Object.keys(context.worker.room!.assets)).toHaveLength(1_024);
+  });
+
+  it.each(surfaces)('keeps 32 uploads open in a room for %s', async (surface) => {
+    const context = await activatedRoom();
+    // Another sender every time, so nobody meets a limit of their own.
+    const next = (key: string) => upload(context, surface, 4, key.repeat(16));
+    expect(await next('E')).toBe('taken');
+    fillFiles(context, 31, { reservedByParticipantId: 'participant_others_01' });
+    expect(await next('F')).toBe('taken');
+    expect(await next('G')).toBe('409 RESERVATION_CAPACITY_EXCEEDED');
+    expect(Object.keys(context.worker.room!.assets)).toHaveLength(32);
+  });
+
+  it('keeps eight uploads open for one person and two for one key', async () => {
+    const context = await activatedRoom();
+    for (let index = 0; index < 8; index += 1) {
+      expect(await upload(context, 'the app')).toBe('taken');
+    }
+    expect(await upload(context, 'the app')).toBe('409 RESERVATION_CAPACITY_EXCEEDED');
+    for (const keyId of [DEVELOPER_KEY_ID, 'E'.repeat(16)]) {
+      const send = () => upload(context, 'the Developer API', 4, keyId);
+      expect([await send(), await send(), await send()]).toEqual([
+        'taken',
+        'taken',
+        '409 RESERVATION_CAPACITY_EXCEEDED',
+      ]);
+    }
+  });
+
+  it('takes the thousandth track from the Developer API and no further one', async () => {
+    const context = await activatedRoom();
+    const room = context.worker.room!;
+    room.playlist = Array.from({ length: 999 }, (_, index) => ({
+      queueItemId: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+      name: `Track ${index}`,
+      source: { kind: 'youtube', videoId: 'dQw4w9WgXcQ' },
+    }));
+    const add = async (key: string) =>
+      (
+        await mutateInternalDeveloperQueue(context.worker, DEVELOPER_KEY_ID, key, {
+          type: 'add_youtube',
+          videoId: 'M7lc1UVf-VE',
+          name: 'One more',
+        })
+      ).status;
+    expect(await add('track-limit-thousandth')).toBe(201);
+    expect(await add('track-limit-one-more')).toBe(409);
+    expect(await upload(context, 'the Developer API')).toBe('409 PLAYLIST_CAPACITY_EXCEEDED');
+    expect(room.playlist).toHaveLength(1_000);
+  });
+
+  it('takes a command while seven wait and refuses the next one', async () => {
+    const { worker, internal } = await preparedDeveloperCommandRoom();
+    const send = async () => {
+      const key = `command-limit-${String((sequence += 1)).padStart(6, '0')}`;
+      const response = await createInternalDeveloperCommand(worker, DEVELOPER_KEY_ID, key, {
+        type: 'seek',
+        positionSeconds: 30,
+      });
+      const { error } = await responseJson(response);
+      return response.ok ? 'taken' : `${response.status} ${error}`;
+    };
+    expect(await send()).toBe('taken');
+    const commands = internal.room.developerCommands as Record<string, Record<string, unknown>>;
+    const {
+      resultCode: _resultCode,
+      completedAtMs: _completedAtMs,
+      ...command
+    } = Object.values(commands)[0]!;
+    const wait = (count: number) => {
+      for (const id of Object.keys(commands)) delete commands[id];
+      for (let index = 0; index < count; index += 1) {
+        const commandId = `cmd_${String(index).padStart(22, 'w')}`;
+        commands[commandId] = {
+          ...command,
+          commandId,
+          idempotencyKey: `command-limit-waiting-${index}`,
+          status: index % 2 ? 'dispatched' : 'pending',
+        };
+      }
+    };
+    wait(8);
+    expect(await send()).toBe('409 COMMAND_CAPACITY_EXCEEDED');
+    expect(Object.keys(commands)).toHaveLength(8);
+    wait(7);
+    expect(await send()).toBe('taken');
   });
 });
 
@@ -34287,5 +37937,233 @@ describe('PRO browser parsers on the actual Worker answers', () => {
       expect(typeof wire.passwordRequired).toBe('boolean');
       expect(parsed).toStrictEqual(wire);
     }
+  });
+});
+
+describe('PRO room presence across a maintenance window', () => {
+  afterEach(() => vi.useRealTimers());
+
+  const fullPermissions = {
+    'media.add': true,
+    'playback.control': true,
+    'members.kick': true,
+    'chat.notice': true,
+  };
+
+  function maintenanceSwitch() {
+    let state = { enabled: false, revision: 0, updatedAt: null as number | null };
+    const fetch = vi.fn(
+      async () =>
+        new Response(null, {
+          headers: {
+            [SERVICE_CONTROL_STATUS_VERSION_HEADER]: '1',
+            [SERVICE_CONTROL_STATUS_ENABLED_HEADER]: state.enabled ? '1' : '0',
+            [SERVICE_CONTROL_STATUS_REVISION_HEADER]: String(state.revision),
+            [SERVICE_CONTROL_STATUS_UPDATED_AT_HEADER]: String(state.updatedAt),
+            [SERVICE_CONTROL_STATUS_ACTIVATED_AT_HEADER]: String(
+              state.enabled ? state.updatedAt : null,
+            ),
+          },
+        }),
+    );
+    // Every binding object has a cache of its own, as every isolate has.
+    const isolateBinding = () => ({ idFromName: (name: string) => name, get: () => ({ fetch }) });
+    return {
+      binding: isolateBinding(),
+      isolateBinding,
+      set(enabled: boolean) {
+        state = { enabled, revision: state.revision + 1, updatedAt: Date.now() };
+      },
+    };
+  }
+
+  async function roomWithControl() {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const context = await activatedRoom();
+    const control = maintenanceSwitch();
+    Object.assign(context.worker.env, { MUSIXQUARE_SERVICE_CONTROL: control.binding });
+    const join = async () => {
+      const response = await context.worker.fetch(
+        jsonRequest('/sessions', 'POST', { pin: '12345678' }),
+      );
+      expect(response.status).toBe(200);
+      const envelope = await responseJson(response);
+      const cookie = cookieFrom(response);
+      bindCookiePresence(cookie, envelope);
+      return { cookie, viewer: envelope.snapshot.viewer as Record<string, string> };
+    };
+    const heartbeat = (cookie: string) =>
+      context.worker.fetch(request('/presence/heartbeat', { method: 'POST' }, cookie));
+    const alarm = () => (context.worker as unknown as { alarm(): Promise<void> }).alarm();
+    // A device repeats a refused heartbeat: the first request after a change
+    // of the state may still be answered from the state before it.
+    const heartbeatUntilAnswered = async (cookie: string) => {
+      let response = await heartbeat(cookie);
+      if (response.status === 503) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        response = await heartbeat(cookie);
+      }
+      return response;
+    };
+    return { ...context, control, join, heartbeat, heartbeatUntilAnswered, alarm };
+  }
+
+  it('keeps everyone, the roles and the room awake after ten minutes of maintenance', async () => {
+    const { worker, control, join, heartbeatUntilAnswered, alarm, ownerCookie, state } =
+      await roomWithControl();
+    const administrator = await join();
+    expect(
+      (
+        await worker.fetch(
+          jsonRequest(
+            `/administrators/${administrator.viewer.memberId}`,
+            'PUT',
+            { permissions: fullPermissions },
+            ownerCookie,
+          ),
+        )
+      ).status,
+    ).toBe(200);
+    const before = structuredClone(worker.room!);
+    const startedAtMs = Date.now();
+
+    vi.setSystemTime(startedAtMs + 5_000);
+    control.set(true);
+    vi.setSystemTime(startedAtMs + 45_000);
+    await alarm();
+    expect(state.storage.alarm).toBe(startedAtMs + 105_000);
+    vi.setSystemTime(startedAtMs + 600_000);
+    control.set(false);
+
+    vi.setSystemTime(startedAtMs + 615_000);
+    expect((await heartbeatUntilAnswered(ownerCookie)).status).toBe(200);
+    vi.setSystemTime(startedAtMs + 630_000);
+    expect((await heartbeatUntilAnswered(administrator.cookie)).status).toBe(200);
+
+    const after = worker.room!;
+    const people = (room: typeof after) =>
+      Object.values(room.presence.participants).map(
+        ({ participantId, memberId, presenceIncarnationId, displayName, role }) => ({
+          participantId,
+          memberId,
+          presenceIncarnationId,
+          displayName,
+          role,
+        }),
+      );
+    expect(people(after)).toEqual(people(before));
+    expect(after.anonymousAdministrators).toEqual(before.anonymousAdministrators);
+    expect(Object.keys(after.anonymousAdministrators)).toEqual([administrator.viewer.memberId]);
+    expect(after.ownerAccountId).toBe(ACTIVATION_OWNER_ACCOUNT_ID);
+    expect(after.runtime).toBe('awake');
+    expect(after.presence.coordinatorEpoch).toBe(before.presence.coordinatorEpoch);
+    expect(after.playback).toEqual(before.playback);
+  });
+
+  it('keeps the roles when a second maintenance starts before the leases are renewed', async () => {
+    const { worker, control, heartbeat, heartbeatUntilAnswered, alarm, ownerCookie } =
+      await roomWithControl();
+    const people = () =>
+      Object.values(worker.room!.presence.participants).map(({ role, displayName }) => ({
+        role,
+        displayName,
+      }));
+    const before = people();
+    expect(before).toEqual([expect.objectContaining({ role: 'owner' })]);
+    const startedAtMs = Date.now();
+
+    control.set(true);
+    vi.setSystemTime(startedAtMs + 45_000);
+    await alarm();
+    vi.setSystemTime(startedAtMs + 600_000);
+    control.set(false);
+    vi.setSystemTime(startedAtMs + 615_000);
+    expect((await heartbeatUntilAnswered(ownerCookie)).status).toBe(200);
+
+    vi.setSystemTime(startedAtMs + 640_000);
+    control.set(true);
+    // The room still lets this one in by the state it knew, and learns the new one meanwhile.
+    vi.setSystemTime(startedAtMs + 645_000);
+    expect((await heartbeat(ownerCookie)).status).toBe(200);
+    expect(people()).toEqual(before);
+  });
+
+  it('keeps the only device when every gate on its way refuses one more heartbeat', async () => {
+    const { worker, control, heartbeat, alarm, ownerCookie, state } = await roomWithControl();
+    const appEnv = { MUSIXQUARE_SERVICE_CONTROL: control.isolateBinding() };
+    const frontEnv = { MUSIXQUARE_SERVICE_CONTROL: control.isolateBinding() };
+    const context = { waitUntil: () => undefined };
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    // The gates of the App and of the front door, then the room itself.
+    const refusedBy = async () => {
+      const app = readCachedServiceMaintenance(appEnv);
+      const refresh = app.refreshNeeded ? readServiceMaintenance(appEnv, { context }) : null;
+      let gate: string | null = null;
+      if (app.state?.enabled) gate = 'app';
+      else if ((await readFailStaticServiceMaintenance(frontEnv, { context })).state.enabled)
+        gate = 'front';
+      else if ((await heartbeat(ownerCookie)).status !== 200) gate = 'room';
+      await Promise.all([refresh, settle()]);
+      return gate;
+    };
+    const before = structuredClone(worker.room!);
+    const startedAtMs = Date.now();
+    control.set(true);
+    await readServiceMaintenance(appEnv);
+    await readServiceMaintenance(frontEnv);
+    for (let atMs = 45_000; atMs <= 585_000; atMs += 60_000) {
+      vi.setSystemTime(startedAtMs + atMs);
+      await alarm();
+    }
+    expect(state.storage.alarm).toBe(startedAtMs + 645_000);
+
+    const endedAtMs = startedAtMs + 586_000;
+    vi.setSystemTime(endedAtMs);
+    control.set(false);
+    const refusals: (string | null)[] = [];
+    for (const afterMs of [15_000, 30_000, 45_000]) {
+      vi.setSystemTime(endedAtMs + afterMs);
+      refusals.push(await refusedBy());
+    }
+    vi.setSystemTime(startedAtMs + 645_000);
+    await alarm();
+    vi.setSystemTime(endedAtMs + 60_000);
+    refusals.push(await refusedBy());
+
+    expect(refusals).toEqual(['app', 'front', 'room', null]);
+    const after = worker.room!;
+    expect(Object.keys(after.presence.participants)).toEqual(
+      Object.keys(before.presence.participants),
+    );
+    expect(after.runtime).toBe('awake');
+    expect(after.presence.coordinatorEpoch).toBe(before.presence.coordinatorEpoch);
+    expect(after.playback).toEqual(before.playback);
+  });
+
+  it('lets a device that left during maintenance lapse 90 s after it ended', async () => {
+    const { worker, control, join, heartbeatUntilAnswered, alarm, ownerCookie, state } =
+      await roomWithControl();
+    const gone = await join();
+    const startedAtMs = Date.now();
+    control.set(true);
+    vi.setSystemTime(startedAtMs + 45_000);
+    await alarm();
+    vi.setSystemTime(startedAtMs + 60_000);
+    control.set(false);
+
+    vi.setSystemTime(startedAtMs + 140_000);
+    expect((await heartbeatUntilAnswered(ownerCookie)).status).toBe(200);
+    expect(worker.room!.presence.participants[gone.viewer.participantId!]).toBeDefined();
+    await alarm();
+    expect(state.storage.alarm).toBe(startedAtMs + 150_000);
+    vi.setSystemTime(startedAtMs + 150_000);
+    await alarm();
+    expect(worker.room!.presence.participants[gone.viewer.participantId!]).toBeUndefined();
+    // A maintenance that is over long since changes nothing for later silence.
+    expect(Object.keys(worker.room!.presence.participants)).toHaveLength(1);
+    vi.setSystemTime(startedAtMs + 185_000);
+    await alarm();
+    expect(worker.room!.presence.participants).toEqual({});
+    expect(worker.room!.runtime).toBe('sleeping');
   });
 });

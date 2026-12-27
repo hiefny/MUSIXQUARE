@@ -677,7 +677,7 @@ describe('host heartbeat cleanup ordering', () => {
       isDataTarget: true,
       joinOrder: 1,
       connectionType: 'local',
-      lastHeartbeat: Date.now() - 9000,
+      lastHeartbeat: performance.now() - 9000,
     } as ConnectedPeer;
     const slots = [...getState('network.peerSlots')];
     slots[1] = peer.id;
@@ -722,7 +722,7 @@ describe('host heartbeat cleanup ordering', () => {
       isDataTarget: true,
       joinOrder: 1,
       connectionType: 'local',
-      lastHeartbeat: Date.now() - 9000,
+      lastHeartbeat: performance.now() - 9000,
     } as ConnectedPeer;
     const slots = [...getState('network.peerSlots')];
     slots[1] = peer.id;
@@ -767,7 +767,7 @@ describe('host heartbeat cleanup ordering', () => {
       isDataTarget: true,
       joinOrder: 1,
       connectionType: 'local',
-      lastHeartbeat: Date.now() - 9000,
+      lastHeartbeat: performance.now() - 9000,
     } as ConnectedPeer;
     const authenticatedPeer = {
       ...anonymousPeer,
@@ -1250,14 +1250,16 @@ describe('local-file sync correction', () => {
     await deliverPlayingFilePong(hostConn, 203, 3000, 0.04);
     expect(transportMocks.play).toHaveBeenCalledTimes(1);
 
-    await deliverPlayingFilePong(hostConn, 204, 4000, 0.04);
-    await deliverPlayingFilePong(hostConn, 205, 5000, 0.04);
-    await deliverPlayingFilePong(hostConn, 206, 6000, 0.04);
+    // Elapsed time ends the cooldown, not a device clock that was set ahead.
+    await deliverPlayingFilePong(hostConn, 204, 14_000, 0.04);
+    await deliverPlayingFilePong(hostConn, 205, 15_000, 0.04);
+    await deliverPlayingFilePong(hostConn, 206, 16_000, 0.04);
     expect(transportMocks.play).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(10_000);
 
-    await deliverPlayingFilePong(hostConn, 207, 14_000, 0.04);
-    await deliverPlayingFilePong(hostConn, 208, 15_000, 0.04);
-    await deliverPlayingFilePong(hostConn, 209, 16_000, 0.04);
+    await deliverPlayingFilePong(hostConn, 207, 27_000, 0.04);
+    await deliverPlayingFilePong(hostConn, 208, 28_000, 0.04);
+    await deliverPlayingFilePong(hostConn, 209, 29_000, 0.04);
     expect(transportMocks.play).toHaveBeenCalledTimes(2);
   });
 
@@ -1297,6 +1299,34 @@ describe('local-file sync correction', () => {
       expect(decisions.filter((decision) => decision.decision === 'initial')).toHaveLength(1);
     },
   );
+
+  it('keeps the recovery mark of a forced resync until its start commits', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1000);
+    initSync();
+    const hostConn = mockDataConnection('host-1');
+    setState('network.hostConn', hostConn);
+    setPlaybackFilePlaying();
+    setPlaybackLifecycleState(PLAYBACK_STATE.PLAYING);
+    setCurrentAudioBuffer({ duration: 300 } as AudioBuffer);
+    const marks = () =>
+      transportMocks.play.mock.calls.map(
+        (call) => (call as unknown[])[4] as { refreshAfterAudioRecovery?: boolean },
+      );
+    transportMocks.play.mockResolvedValueOnce(false).mockResolvedValue(true);
+
+    bus.emit('sync:force-resync', { afterAudioRecovery: true });
+    await deliverPlayingFilePong(hostConn, 411, 3000, 1);
+    await deliverPlayingFilePong(hostConn, 412, 4000, 1);
+    bus.emit('sync:force-resync');
+    await deliverPlayingFilePong(hostConn, 413, 5000, 1);
+
+    expect(marks().map((options) => options.refreshAfterAudioRecovery)).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
 
   it('retries a failed soft correction without consuming its samples or cooldown', async () => {
     vi.useFakeTimers();

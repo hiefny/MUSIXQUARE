@@ -69,3 +69,44 @@ describe('workshop output assets', () => {
     expect(outputNames.some((fileName) => fileName.startsWith('.workshop/'))).toBe(false);
   });
 });
+
+describe('initial app bundle graph', () => {
+  const runGuard = (controlRuntimeImport: 'static' | 'dynamic'): string[] => {
+    const guard = createViteConfig({}).plugins?.find(
+      (plugin): plugin is Plugin =>
+        plugin !== null &&
+        typeof plugin === 'object' &&
+        'name' in plugin &&
+        plugin.name === 'guard-initial-app-bundle-graph',
+    );
+    const generateBundle = guard?.generateBundle;
+    if (typeof generateBundle !== 'function') throw new Error('Bundle graph guard is missing.');
+    const chunk = (fileName: string, moduleId: string, isEntry: boolean, imports: string[]) => ({
+      type: 'chunk',
+      fileName,
+      isEntry,
+      imports,
+      modules: { [moduleId]: {} },
+    });
+    const errors: string[] = [];
+    Reflect.apply(generateBundle, { error: (message: string) => errors.push(message) }, [
+      {},
+      {
+        'app.js': chunk(
+          'app.js',
+          'C:\\app\\src\\app.ts',
+          true,
+          controlRuntimeImport === 'static' ? ['control.js'] : [],
+        ),
+        'control.js': chunk('control.js', '/app/src/ui/control-runtime.ts', false, []),
+      },
+      true,
+    ]);
+    return errors;
+  };
+
+  it('fails the build when the browser control runtime joins the first load', () => {
+    expect(runGuard('dynamic')).toEqual([]);
+    expect(runGuard('static')).toEqual([expect.stringContaining('/app/src/ui/control-runtime.ts')]);
+  });
+});

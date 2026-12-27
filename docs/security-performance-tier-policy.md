@@ -80,6 +80,13 @@ helpers already exist.
 - PRO ownership, D1 mutations, R2 allocation, remote-share quotas, and admin
   actions protect durable authority or direct cost. Exact fail-closed decisions
   remain appropriate there even when they are slower.
+- A client can move freely inside its IPv6 /64. The PRO room admission limit,
+  the wrong-password limits of Standard and PRO rooms, the admin login limit, and
+  the TURN and Realtime limits therefore count one IPv4 address or one IPv6 /64.
+  The TURN and Realtime limits already leave room for a whole venue behind one
+  address. Every other per-address limit counts the exact address: moving one to
+  the /64 makes all devices of one IPv6 network share it, and YouTube search with
+  30 requests a minute, for example, does not fit a venue.
 - Proof of work is friction, not human authentication. Its baseline and
   adaptive envelope must remain bounded and covered by automated compatibility
   tests. The production adaptive flag stays off until its higher difficulty is
@@ -104,9 +111,17 @@ The official browser client mints the bundled scope set `realtime`,
 Cache admission limit remains 300 challenges/minute and the separate room
 pressure binding allows 150 events/minute before returning difficulty 16. One
 bundled challenge per browser keeps the documented 100-browser same-NAT venue
-below the adaptive threshold. The general path is only for bespoke clients that
-request neither `turn` nor `realtime`; it retains Cache admission at 30/minute
-and uses a distinct Rate Limiting namespace with a 15/minute pressure allowance.
+below the adaptive threshold.
+
+A browser that falls back to the Standard HTTPS signaling bridge mints a second
+capability with only `standard-signaling`. It gets the same 300/minute Cache
+admission limit on a counter of its own, so the two mints of one device do not
+halve each other's allowance, and it shares the room pressure binding: a whole
+venue on the fallback can pass 150 events/minute, and then only the proof of
+work gets harder. The general path is for bespoke clients that request neither
+`turn`, `realtime` nor `standard-signaling`; it retains Cache admission at
+30/minute and uses a distinct Rate Limiting namespace with a 15/minute pressure
+allowance.
 
 An attempted invalid proof consumes one additional event from the appropriate
 pressure binding; an absent proof and a successful mint do not. The Cache API

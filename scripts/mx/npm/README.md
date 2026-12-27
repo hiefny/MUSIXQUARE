@@ -26,13 +26,13 @@ audio volume 30
 exit
 ```
 
-Each command prints one line of JSON. `accepted` means that the app took the request, so read the state again to see the result. A refused command prints `"ok":false` with a reason, and the tool keeps running. The first video in an empty queue starts by itself. `playback play` works once `playback get` shows `"controlReady":true`. Keep the window visible while YouTube plays. A room you create ends when the tool exits.
+Each command prints one line of JSON. `accepted` means that the app took the request, so read the state again to see the result. A refused command prints `"ok":false` with a reason, and the tool keeps running. The first video in an empty queue starts by itself. `playback play` works once `playback get` shows `"controlReady":true`. Keep the window visible while YouTube plays. A room you create ends when the tool exits. To end it earlier and go on, type `room leave {"confirm":true}`. `room leave` alone leaves the room of another host, or gives up a join that waits for a password.
 
 You can also pipe the lines in. When the input ends, the commands already sent still run. From then on a command without an answer for 60 seconds ends the session with exit code 1. That command may have taken effect. Ctrl+C ends the tool and its browser at any time, and so do the signals SIGTERM and SIGHUP.
 
 To use Google Chrome or Microsoft Edge from your computer, skip `install-browser` and add `--channel=chrome` or `--channel=msedge` to `browser`. The profile is still a fresh one.
 
-If a message tells you to run `install-browser`, use the `npx` form above with the version you started.
+If a message tells you to run `install-browser`, run the command as it is shown. It names the version you started.
 
 ## Work in the browser window too
 
@@ -81,6 +81,12 @@ This target needs no browser. PRO keys are issued by hand. Ask at [contact@musix
 ```sh
 npx musixquare@0.1.0 getCapabilities
 npx musixquare@0.1.0 playback get
+```
+
+A video that you add to a PRO room is listed under its video ID unless you pass its title as `name`. This form is for macOS and Linux, and other shells quote JSON differently.
+
+```sh
+npx musixquare@0.1.0 queue.add '{"url":"https://youtu.be/dEmO12aBc34","name":"Sample video"}'
 ```
 
 For an MCP server that controls the PRO room, leave out `--browser` and give the server both variables.

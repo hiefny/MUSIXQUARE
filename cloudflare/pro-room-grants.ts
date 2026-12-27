@@ -1,4 +1,5 @@
 import { isProRoomGeneration } from './pro-room-generation.ts';
+import { logErrorClass, warnOncePerMinute } from './worker-log.ts';
 
 export interface ProGrantActivationIdentity {
   accountId: string;
@@ -970,6 +971,36 @@ export async function canOrphanProRoomOwnerEntitlement(
 }
 
 /**
+ * A grant-backed entitlement that became `orphaned` in the same batch takes
+ * its grant, allocation and redemption along. A room incarnation has at most
+ * one current or orphaned row, so the room names it.
+ */
+function orphanedGrantLineageStatements(
+  db: D1DatabasePort,
+  input: { roomCode: string; roomGeneration: number },
+  nowMs: number,
+): D1StatementPort[] {
+  const orphanedGrant = `SELECT source_ref FROM ${ENTITLEMENT_TABLE}
+                   WHERE room_code = ?1 AND room_generation = ?2
+                     AND source_kind = 'grant' AND status = 'orphaned'`;
+  return [
+    `UPDATE ${GRANT_TABLE}
+        SET status = 'orphaned', updated_at = ?3
+      WHERE grant_id IN (${orphanedGrant})
+        AND status IN ('pending_activation', 'active', 'suspended')`,
+    `UPDATE ${ALLOCATION_TABLE}
+        SET status = 'orphaned', updated_at = ?3
+      WHERE room_code = ?1 AND room_generation = ?2
+        AND grant_id IN (${orphanedGrant})
+        AND status IN ('reserved', 'active', 'suspended')`,
+    `UPDATE ${REDEMPTION_TABLE}
+        SET status = 'orphaned', updated_at = ?3
+      WHERE grant_id IN (${orphanedGrant})
+        AND status IN ('redeemed', 'fulfilled')`,
+  ].map((sql) => db.prepare(sql).bind(input.roomCode, input.roomGeneration, nowMs));
+}
+
+/**
  * Release exactly one canonical owner while retaining the room incarnation.
  * `orphaned` is non-current for the account index but remains reserved by the
  * room index, and is already a supported source for a later ownership
@@ -1006,44 +1037,7 @@ export async function orphanProRoomOwnerEntitlement(
                   )`,
         )
         .bind(input.accountId, input.roomCode, input.roomGeneration, nowMs),
-      db
-        .prepare(
-          `UPDATE ${GRANT_TABLE}
-              SET status = 'orphaned', updated_at = ?4
-            WHERE grant_id IN (
-                  SELECT source_ref FROM ${ENTITLEMENT_TABLE}
-                   WHERE account_id = ?1 AND room_code = ?2 AND room_generation = ?3
-                     AND source_kind = 'grant' AND status = 'orphaned'
-                )
-              AND status IN ('pending_activation', 'active', 'suspended')`,
-        )
-        .bind(input.accountId, input.roomCode, input.roomGeneration, nowMs),
-      db
-        .prepare(
-          `UPDATE ${ALLOCATION_TABLE}
-              SET status = 'orphaned', updated_at = ?4
-            WHERE room_code = ?2 AND room_generation = ?3
-              AND grant_id IN (
-                  SELECT source_ref FROM ${ENTITLEMENT_TABLE}
-                   WHERE account_id = ?1 AND room_code = ?2 AND room_generation = ?3
-                     AND source_kind = 'grant' AND status = 'orphaned'
-                )
-              AND status IN ('reserved', 'active', 'suspended')`,
-        )
-        .bind(input.accountId, input.roomCode, input.roomGeneration, nowMs),
-      db
-        .prepare(
-          `UPDATE ${REDEMPTION_TABLE}
-              SET status = 'orphaned', updated_at = ?4
-            WHERE account_id = ?1
-              AND grant_id IN (
-                  SELECT source_ref FROM ${ENTITLEMENT_TABLE}
-                   WHERE account_id = ?1 AND room_code = ?2 AND room_generation = ?3
-                     AND source_kind = 'grant' AND status = 'orphaned'
-                )
-              AND status IN ('redeemed', 'fulfilled')`,
-        )
-        .bind(input.accountId, input.roomCode, input.roomGeneration, nowMs),
+      ...orphanedGrantLineageStatements(db, input, nowMs),
     ]);
 
     const exact = await readExactEntitlement(db, input);
@@ -1145,6 +1139,8 @@ export async function reserveProRoomOwnershipTransferEntitlement(
     await executeBatch(db, [
       // The non-current target row lets a source entitlement on this room
       // remain inside its unique indexes until all target-side guards pass.
+      // An orphaned source may be the target's own: a room without an owner
+      // can go back to the account that had it.
       db
         .prepare(
           `INSERT INTO ${ENTITLEMENT_TABLE}
@@ -1169,12 +1165,6 @@ export async function reserveProRoomOwnershipTransferEntitlement(
                     SELECT 1 FROM ${ENTITLEMENT_TABLE}
                      WHERE account_id = ?1
                        AND status IN (${ENTITLEMENT_ACCOUNT_CURRENT_SQL})
-                  )
-              AND NOT EXISTS (
-                    SELECT 1 FROM ${ENTITLEMENT_TABLE}
-                     WHERE account_id = ?1
-                       AND room_code = ?2 AND room_generation = ?3
-                       AND status IN (${ENTITLEMENT_ROOM_RESERVED_SQL})
                   )
               AND NOT EXISTS (
                     SELECT 1 FROM ${ENTITLEMENT_TABLE}
@@ -1211,7 +1201,7 @@ export async function reserveProRoomOwnershipTransferEntitlement(
                   transfer_request_id = ?4,
                   updated_at = ?5
             WHERE room_code = ?2 AND room_generation = ?3
-              AND account_id <> ?1
+              AND (account_id <> ?1 OR status = 'orphaned')
               AND status IN ('reserved', 'active', 'suspended', 'orphaned')
               AND (
                     source_kind IN ('grant', 'legacy_activation')
@@ -1410,9 +1400,16 @@ export async function finalizeProRoomOwnershipTransferEntitlement(
   }
 }
 
+/**
+ * Ends a transfer reservation. The source entitlement returns to what it was,
+ * unless the room has no owner any more (`roomHasNoOwner`): PREPARE already
+ * took it from the previous owner, so that entitlement is orphaned instead and
+ * the account is free, also to get this room back.
+ */
 export async function abortProRoomOwnershipTransferEntitlement(
   env: unknown,
   input: ProRoomOwnershipTransferEntitlementIdentity,
+  { roomHasNoOwner = false }: { roomHasNoOwner?: boolean } = {},
 ): Promise<boolean> {
   const db = proEntitlementDb(env);
   if (
@@ -1424,6 +1421,14 @@ export async function abortProRoomOwnershipTransferEntitlement(
     return false;
   }
   const nowMs = entitlementNow(input);
+  const releasedSourceStatus = roomHasNoOwner
+    ? "'orphaned'"
+    : `CASE status
+                    WHEN 'transfer_source_reserved' THEN 'reserved'
+                    WHEN 'transfer_source_active' THEN 'active'
+                    WHEN 'transfer_source_suspended' THEN 'suspended'
+                    ELSE 'orphaned'
+                  END`;
   try {
     await executeBatch(db, [
       db
@@ -1438,12 +1443,7 @@ export async function abortProRoomOwnershipTransferEntitlement(
       db
         .prepare(
           `UPDATE ${ENTITLEMENT_TABLE}
-              SET status = CASE status
-                    WHEN 'transfer_source_reserved' THEN 'reserved'
-                    WHEN 'transfer_source_active' THEN 'active'
-                    WHEN 'transfer_source_suspended' THEN 'suspended'
-                    ELSE 'orphaned'
-                  END,
+              SET status = ${releasedSourceStatus},
                   transfer_request_id = CASE
                     WHEN source_kind = 'owner_transfer' THEN source_ref
                     ELSE NULL
@@ -1463,6 +1463,7 @@ export async function abortProRoomOwnershipTransferEntitlement(
                   )`,
         )
         .bind(input.targetAccountId, input.roomCode, input.roomGeneration, input.requestId, nowMs),
+      ...(roomHasNoOwner ? orphanedGrantLineageStatements(db, input, nowMs) : []),
     ]);
     const target = await readOwnershipTransferTarget(db, input);
     // An intent is durably recorded before the PRO room validates its bearer
@@ -1626,7 +1627,10 @@ export async function orphanAccountProGrants(
         .bind(accountId, nowMs),
     ]);
     return true;
-  } catch {
+  } catch (error) {
+    warnOncePerMinute('[PRO grants] account orphaning failed', {
+      errorClass: logErrorClass(error),
+    });
     return false;
   }
 }
@@ -2678,6 +2682,9 @@ export async function handleProGrantAdminRequest(
           })
         : responseJson({ error: 'CAMPAIGN_CONFLICT' }, 409);
     }
+    // An account can hold only one PRO room, so a higher limit would never take
+    // effect. Above, a campaign stored with one still answers its own replay.
+    if (perAccountLimit !== 1) return responseJson({ error: 'INVALID_REQUEST' }, 400);
     const campaign = {
       campaignId: randomId('campaign_'),
       slug: newSlug,

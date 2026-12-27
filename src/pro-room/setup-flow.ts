@@ -1,5 +1,6 @@
 import { getState } from '../core/state.ts';
 import { bus } from '../core/events.ts';
+import { log } from '../core/log.ts';
 import {
   createLazyFeatureLoadError,
   isLazyFeatureLoadError,
@@ -11,7 +12,7 @@ import { navigateHome } from '../core/navigation.ts';
 import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { t } from '../i18n/index.ts';
 import { showDialog } from '../ui/dialog.ts';
-import { isProRoomUnreachable, ProRoomApiError } from './api-error.ts';
+import { isProRoomTransportFailure, isProRoomUnreachable, ProRoomApiError } from './api-error.ts';
 import { takeProRoomClaimsFromFragment } from './claim-fragment.ts';
 import { createProRoomIdempotencyKey } from './idempotency.ts';
 import {
@@ -19,6 +20,7 @@ import {
   confirmProRoomActivationAccount,
 } from './activation-account.ts';
 import { isProRoomCode, normalizeProRoomPin } from './room-code.ts';
+import { reloadMissedProRoomRuntime } from './runtime-prefetch.ts';
 import { announceProRoomTabTakeover } from './tab-handoff.ts';
 import {
   acknowledgeProRoomRemoval,
@@ -30,6 +32,7 @@ import {
   showProRoomRemovalNotice,
 } from './session-end-notice.ts';
 import { consumeAccountLoginReturnForRoom } from '../account/login-return.ts';
+import { getAccountSnapshot } from '../account/state.ts';
 import {
   requestAccountLoginPopup,
   type AccountLoginPopupOutcome,
@@ -55,8 +58,8 @@ const PRO_ROOM_SERVICE_RESPONSE_TIMEOUT_MS = 5_000;
  * How much of the deadline a read retry must still have left to start, so the
  * deadline never cuts the read it starts: one request, answered within the
  * App's wait. A cookie resume or an admission is never retried. Its whole
- * entry is the entry request and the ticket request, each answered within the
- * App's wait, then the signaling socket's open, which the bridge allows up to
+ * entry is the entry request and, when its answer brought no ticket, the
+ * ticket request, each answered within the App's wait, then the signaling socket's open, which the bridge allows up to
  * its SOCKET_OPEN_TIMEOUT_MS (15 s): 25 s in the worst case, more than the
  * 20 s deadline. A retry that the deadline cut after its presence entry
  * committed would send the fenced close and revoke the cookie session (the
@@ -101,11 +104,16 @@ let proRoomRuntimeFlight: Promise<ProRoomRuntimeModule> | null = null;
 let proRoomRuntimeFailure: Error | null = null;
 let proRoomRuntimeFailed = false;
 
+async function importProRoomRuntime(): Promise<ProRoomRuntimeModule> {
+  await reloadMissedProRoomRuntime();
+  return import('./runtime.ts');
+}
+
 function loadProRoomRuntime(): Promise<ProRoomRuntimeModule> {
   if (proRoomRuntimeFailed) {
     bus.emit('app:lazy-feature-load-failed', 'pro-room', proRoomRuntimeFailure);
   }
-  proRoomRuntimeFlight ??= import('./runtime.ts').catch((error: unknown) => {
+  proRoomRuntimeFlight ??= importProRoomRuntime().catch((error: unknown) => {
     // A failed ESM evaluation may remain cached for this document. Latch the
     // real failure and let the app offer reload instead of treating a TypeError
     // as a retryable claim/network operation.
@@ -189,34 +197,19 @@ function isDefinitiveSessionAdmissionError(error: unknown): boolean {
   );
 }
 
-/**
- * A PRO entry failure that no server answered: a request with no response
- * (api.ts raises NETWORK_ERROR with status 0 for a failed fetch and for its
- * own request deadline), this entry's own deadline, and a signaling socket
- * that could not start or did not open in time. Every HTTP answer keeps its
- * code or status. The signaling Worker's refusal of the socket upgrade also
- * ends as PRO_SIGNALING_START_FAILED, because a refused WebSocket handshake
- * reaches the page without its HTTP status, so with a stale offline report
- * that refusal reads as no network too.
- */
-function isProRoomTransportFailure(error: unknown): boolean {
-  if (error instanceof ProRoomApiError) {
-    return (
-      (error.code === 'NETWORK_ERROR' && error.status === 0) ||
-      error.code === 'PRO_ROOM_ENTRY_TIMEOUT'
-    );
-  }
+/** The PRO room Worker answered that no room has this code. */
+export function isUnknownProRoomCode(error: unknown): boolean {
   return (
-    error instanceof Error &&
-    (error.message === 'PRO_SIGNALING_START_FAILED' || error.message === 'PRO_ROOM_CONNECT_TIMEOUT')
+    error instanceof ProRoomApiError && error.status === 404 && error.code === 'ROOM_NOT_FOUND'
   );
 }
 
 /**
- * Describe a failed PRO join or cookie resume for the setup screen. A full
- * room (the owner always keeps one of the 100 places) and the server's join
- * throttle each have their own guidance; every other failure keeps the generic
- * connection message. The wait is shown in whole minutes, rounded up, so the
+ * Describe a failed PRO join or cookie resume for the setup screen. A code no
+ * room has gets the Standard-room sentence for it. A full room (the owner
+ * always keeps one of the 100 places), the server's join throttle and a
+ * maintenance window each have their own guidance; every other failure keeps
+ * the generic connection message. The wait is shown in whole minutes, rounded up, so the
  * user never retries before the server's Retry-After has passed. Offline room
  * guidance: a failure that no server answered names the network when the
  * browser reports none as the failure is described, which is when the entry
@@ -226,6 +219,7 @@ export function describeProRoomJoinFailure(error: unknown): string {
   if (isBrowserReportedOffline() && isProRoomTransportFailure(error)) {
     return t('error.network_issue');
   }
+  if (isUnknownProRoomCode(error)) return t('error.peer_unavailable');
   if (error instanceof ProRoomApiError) {
     if (error.code === 'ROOM_FULL') {
       return `${t('pro.room_full')}\n${t('pro.room_full_detail')}`;
@@ -249,9 +243,10 @@ export function clearPendingSessionRequestIdsForTests(): void {
 /**
  * An entry failure that the network or a server may clear in a moment: a room
  * that could not be reached, or a PRO room Worker that could not read the
- * maintenance state or the room owner's account in time. Every answer about this entry itself (a PIN or
- * password, a full room, another open tab, an update requirement, a throttle,
- * a maintenance window) is final for this attempt.
+ * maintenance state, the room owner's account or the room registry in time.
+ * Every answer about this entry itself (a PIN or password, a full room, another
+ * open tab, an update requirement, a throttle, a maintenance window) is final
+ * for this attempt.
  */
 function isTransientEntryFailure(error: unknown): boolean {
   if (!(error instanceof ProRoomApiError)) return false;
@@ -259,7 +254,8 @@ function isTransientEntryFailure(error: unknown): boolean {
   return (
     error.status === 503 &&
     (error.code === 'SERVICE_MAINTENANCE_STATUS_UNAVAILABLE' ||
-      error.code === 'ACCOUNT_AUTHORITY_UNAVAILABLE')
+      error.code === 'ACCOUNT_AUTHORITY_UNAVAILABLE' ||
+      error.code === 'PRO_ROOM_REGISTRY_UNAVAILABLE')
   );
 }
 
@@ -345,6 +341,18 @@ async function runEntryOperation<T>(
   }
 }
 
+/**
+ * A transfer turns the room password off, so the new owner hears that anyone
+ * with the code can enter. It holds up nothing: the room opens behind it.
+ */
+function showTransferDone(): void {
+  void showDialog({
+    title: () => t('pro.transfer_done_title'),
+    message: () => t('pro.transfer_done_message'),
+    buttonText: () => t('common.ok'),
+  }).catch((error) => log.warn('[PRO] The transfer notice failed', error));
+}
+
 async function showUnavailable(title: string, message: string): Promise<void> {
   await showDialog({ title, message, buttonText: t('common.ok') });
 }
@@ -361,6 +369,13 @@ function isTerminalClaimFailure(error: unknown): boolean {
   );
 }
 
+function isSpentRecoveryRefusal(error: unknown): boolean {
+  return (
+    error instanceof ProRoomApiError &&
+    (error.code === 'RECOVERY_INVALID' || error.code === 'RECOVERY_CLAIM_USED')
+  );
+}
+
 function isClaimAccountRequired(error: unknown): boolean {
   return error instanceof ProRoomApiError && error.code === 'ACCOUNT_SESSION_REQUIRED';
 }
@@ -369,7 +384,7 @@ function isClaimAccountConflict(error: unknown): boolean {
   return error instanceof ProRoomApiError && CLAIM_ACCOUNT_CONFLICT_ERROR_CODES.has(error.code);
 }
 
-function isClaimAccountCapacityFailure(error: unknown): boolean {
+function isClaimAccountCapacityFailure(error: unknown): error is ProRoomApiError {
   return error instanceof ProRoomApiError && CLAIM_ACCOUNT_CAPACITY_ERROR_CODES.has(error.code);
 }
 
@@ -383,7 +398,7 @@ function isTransientClaimFailure(error: unknown): boolean {
   );
 }
 
-async function showNewClaimLinkGuidance(): Promise<void> {
+export async function showNewClaimLinkGuidance(): Promise<void> {
   await showDialog({
     title: t('pro.claim_unavailable_title'),
     message: t('pro.new_link_message'),
@@ -391,35 +406,34 @@ async function showNewClaimLinkGuidance(): Promise<void> {
   });
 }
 
-async function showClaimAccountConflict(): Promise<void> {
-  await showDialog({
-    title: t('pro.claim_account_conflict_title'),
-    message: t('pro.claim_account_conflict_message'),
-    buttonText: t('common.ok'),
-  });
-}
-
-async function showClaimAccountCapacityFailure(): Promise<void> {
+async function showClaimAccountCapacityFailure(anotherAccountFits: boolean): Promise<void> {
   await showDialog({
     title: t('pro.claim_account_capacity_title'),
-    message: t('pro.claim_account_capacity_message'),
+    message: t(
+      anotherAccountFits
+        ? 'pro.claim_account_capacity_message'
+        : 'pro.claim_account_capacity_contact_message',
+    ),
     buttonText: t('common.ok'),
   });
 }
 
-async function showClaimRequestRejected(): Promise<void> {
+async function showClaimRequestRejected(message = t('pro.claim_failed_message')): Promise<void> {
   await showDialog({
     title: t('pro.claim_failed_title'),
-    message: t('pro.claim_failed_message'),
+    message,
     buttonText: t('common.ok'),
   });
 }
 
 async function requestClaimAccountLogin(options: {
   requiresExistingAccount: boolean;
+  /** This browser is signed in, but not with the account of the link. */
+  chooseAnotherAccount?: boolean;
 }): Promise<boolean> {
   let popupWasBlocked = false;
-  let chooseAnotherAccount = false;
+  let chooseAnotherAccount = options.chooseAnotherAccount === true;
+  let failedLogin: 'account.login_cancelled' | 'account.login_failed' | null = null;
   while (true) {
     const loginAttempt: {
       current: Promise<AccountLoginPopupOutcome> | null;
@@ -431,19 +445,20 @@ async function requestClaimAccountLogin(options: {
         }
       : {};
     const showingExistingAccountGuidance = options.requiresExistingAccount && !popupWasBlocked;
+    const message = t(
+      popupWasBlocked
+        ? 'pro.claim_popup_blocked_message'
+        : showingExistingAccountGuidance
+          ? 'pro.claim_existing_account_message'
+          : 'pro.claim_login_message',
+    );
     const result = await showDialog({
       title: t(
         showingExistingAccountGuidance
           ? 'pro.claim_existing_account_title'
           : 'pro.claim_login_title',
       ),
-      message: t(
-        popupWasBlocked
-          ? 'pro.claim_popup_blocked_message'
-          : showingExistingAccountGuidance
-            ? 'pro.claim_existing_account_message'
-            : 'pro.claim_login_message',
-      ),
+      message: failedLogin ? `${message}\n\n${t(failedLogin)}` : message,
       buttonText: t(
         popupWasBlocked
           ? 'common.retry'
@@ -475,29 +490,38 @@ async function requestClaimAccountLogin(options: {
       // the user reopen the account chooser without creating a nickname.
       chooseAnotherAccount = true;
       popupWasBlocked = false;
+      failedLogin = null;
       continue;
     }
-    if (outcome === 'blocked') {
-      popupWasBlocked = true;
-      continue;
-    }
-    await showUnavailable(
-      t('pro.claim_login_title'),
-      t(outcome === 'cancelled' ? 'account.login_cancelled' : 'account.login_failed'),
-    );
-    return false;
+    // The link is still good after a closed or failed login window, so the same
+    // prompt comes back and says what happened. Only its Cancel ends the flow.
+    popupWasBlocked = outcome === 'blocked';
+    failedLogin =
+      outcome === 'blocked'
+        ? null
+        : outcome === 'cancelled'
+          ? 'account.login_cancelled'
+          : 'account.login_failed';
   }
 }
 
 async function runClaimProtectedOperation<T>(
   operation: () => Promise<T>,
-  options: { requiresExistingAccount?: boolean; confirmedActivationAccount?: boolean } = {},
+  options: {
+    requiresExistingAccount?: boolean;
+    confirmedActivationAccount?: boolean;
+    /** Whether the claim has done its part, so that no claim dialog applies any more. */
+    isClaimSpent?: () => boolean;
+  } = {},
 ): Promise<{ ok: true; value: T } | { ok: false }> {
   let accountLoginCompleted = false;
   while (true) {
     try {
       return { ok: true, value: await operation() };
     } catch (error) {
+      // The room already belongs to this account. Only its connection failed,
+      // so the setup screen says that and enters the ordinary way on a retry.
+      if (options.isClaimSpent?.()) throw error;
       if (
         options.confirmedActivationAccount &&
         error instanceof ProRoomApiError &&
@@ -539,12 +563,38 @@ async function runClaimProtectedOperation<T>(
       }
 
       if (isClaimAccountConflict(error)) {
-        await showClaimAccountConflict();
+        // The link is good, only the account is another one. An activation
+        // confirms the chosen account anew, because its intent no longer holds.
+        if (
+          await requestClaimAccountLogin({
+            requiresExistingAccount: true,
+            chooseAnotherAccount: true,
+          })
+        ) {
+          continue;
+        }
         return { ok: false };
       }
 
       if (isClaimAccountCapacityFailure(error)) {
-        await showClaimAccountCapacityFailure();
+        // An activation link works with any account that has no PRO room yet.
+        // Recovery and transfer links are bound to one account, and a full
+        // member list belongs to the room, so another account does not help.
+        await showClaimAccountCapacityFailure(
+          !options.requiresExistingAccount && error.code === 'ACCOUNT_PRO_ROOM_LIMIT_REACHED',
+        );
+        return { ok: false };
+      }
+
+      if (
+        !options.requiresExistingAccount &&
+        error instanceof ProRoomApiError &&
+        error.code === 'RATE_LIMITED'
+      ) {
+        // An activation link lives for a day and the throttle for an hour, so
+        // the same link works again after the wait. A recovery or transfer
+        // link has expired by then: those keep the message below.
+        await showClaimRequestRejected(describeProRoomJoinFailure(error));
         return { ok: false };
       }
 
@@ -574,13 +624,17 @@ async function runClaimProtectedOperation<T>(
 
 async function promptPin(options: {
   title: string;
-  message: string;
+  message: string | (() => string);
   autocomplete: string;
   signal?: AbortSignal;
   buttonText?: string;
   /** The server's refusal of the last PIN, as the red line under the boxes. */
   initialError?: string;
-}): Promise<string | null> {
+  /** Opens the login popup inside the tap; the prompt then ends with `link`. */
+  onOwnerLogin?: () => void;
+  /** Re-reads the message while the prompt is open. */
+  refreshOn?: (refresh: () => void) => () => void;
+}): Promise<{ action: string; pin: string | null }> {
   const result = await showDialog({
     title: options.title,
     message: options.message,
@@ -600,8 +654,15 @@ async function promptPin(options: {
     secondaryText: t('common.cancel'),
     defaultFocus: 'primary',
     signal: options.signal,
+    refreshOn: options.refreshOn,
+    ...(options.onOwnerLogin
+      ? { linkText: t('pro.pin_owner_login'), onLinkActivation: options.onOwnerLogin }
+      : {}),
   });
-  return result.action === 'ok' ? normalizeProRoomPin(result.inputValue) : null;
+  return {
+    action: result.action,
+    pin: result.action === 'ok' ? normalizeProRoomPin(result.inputValue) : null,
+  };
 }
 
 function isMissingCookieSession(error: unknown): boolean {
@@ -612,6 +673,10 @@ function isMissingCookieSession(error: unknown): boolean {
 
 function isActiveInAnotherTab(error: unknown): boolean {
   return error instanceof ProRoomApiError && error.code === 'PRESENCE_ACTIVE_ELSEWHERE';
+}
+
+function isRoomFull(error: unknown): boolean {
+  return error instanceof ProRoomApiError && error.code === 'ROOM_FULL';
 }
 
 function waitForActiveTabRelease(): Promise<void> {
@@ -643,6 +708,7 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
     Number(ownerTransferClaimPresent);
   const claimReloadGuard = claimPurposeCount > 0 ? capturePendingClaimReloadGuard() : null;
   let retainClaimForReload = false;
+  let claimSpent = false;
 
   try {
     // Reject damaged, duplicated, or mixed one-time credentials locally. They
@@ -664,6 +730,11 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
       requiresExistingAccount: ownerTransferClaimPresent || ownerRecoveryClaimPresent,
     } as const;
     const hasClaimCredential = claimPurposeCount === 1;
+    const isClaimSpent = () => claimSpent;
+    const spendClaim = () => {
+      claimSpent = true;
+      clearPendingSessionRequestId(code);
+    };
     // Lazy-load the runtime after the setup/guest module graph has initialized;
     // the runtime bridges back into peer.ts and would otherwise form an eager
     // guest -> runtime -> peer -> guest evaluation cycle at app startup.
@@ -682,6 +753,32 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
       clearPendingSessionRequestId(code);
       clearProRoomRemovalAcknowledgement(code);
       return result;
+    };
+    const admit = async (pin: string | undefined): Promise<void> => {
+      const enter = () => {
+        const requestId = getOrCreatePendingSessionRequestId(code, pin !== undefined);
+        return runEntryOperation((signal) =>
+          runtime.joinProRoom({ code, ...(pin === undefined ? {} : { pin }), requestId }, signal),
+        );
+      };
+      try {
+        await enter();
+      } catch (error) {
+        // The room no longer has the session that this ID created. That is so
+        // after an entry whose connection failed, because the App then closes
+        // the session itself. Nothing is left to replay, so the same entry
+        // goes on as a new admission.
+        if (
+          !(error instanceof ProRoomApiError) ||
+          error.code !== 'SESSION_REPLAY_UNAVAILABLE' ||
+          error.status !== 409
+        )
+          throw error;
+        clearPendingSessionRequestId(code);
+        await enter();
+      }
+      clearPendingSessionRequestId(code);
+      clearProRoomRemovalAcknowledgement(code);
     };
     // Consume this one-time route hint before any network turn. Only a marker
     // retained by this exact browsing context may silently reclaim its
@@ -711,21 +808,34 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
       // The App facade and room object replay this exact request id after an
       // uncertain prepare/commit response. Retrying a different operation first
       // could strand a completed transfer before its final cookies are released.
-      const transfer = await runClaimProtectedOperation(async () => {
-        await claimReloadGuard?.fenceOutcomeUnknownMutation();
-        return runEntryOperation((signal) =>
-          runtime.transferProRoomOwner(
-            {
-              code,
-              claimToken: ownerTransferClaimToken,
-              requestId: ownerTransferRequestId,
-            },
-            signal,
-          ),
+      let passwordOff = false;
+      try {
+        const transfer = await runClaimProtectedOperation(
+          async () => {
+            await claimReloadGuard?.fenceOutcomeUnknownMutation();
+            return runEntryOperation((signal) =>
+              runtime.transferProRoomOwner(
+                {
+                  code,
+                  claimToken: ownerTransferClaimToken,
+                  requestId: ownerTransferRequestId,
+                },
+                signal,
+                (snapshot) => {
+                  spendClaim();
+                  passwordOff = snapshot.passwordRequired === false;
+                },
+              ),
+            );
+          },
+          { ...existingOwnerLoginPolicy, isClaimSpent },
         );
-      }, existingOwnerLoginPolicy);
-      if (transfer.ok) clearPendingSessionRequestId(code);
-      return transfer.ok;
+        return transfer.ok;
+      } finally {
+        // Also when only the connection failed: the retry is an ordinary entry
+        // that no longer knows about the transfer.
+        if (passwordOff) showTransferDone();
+      }
     }
 
     if (ownerRecoveryClaimPresent) {
@@ -738,36 +848,50 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
       }
       const ownerRecoveryClaimToken = fragmentClaims.ownerRecoveryClaimToken!;
       let recoveryMayHaveCommitted = false;
-      const recovery = await runClaimProtectedOperation(async () => {
-        if (recoveryMayHaveCommitted) {
-          try {
-            return await resumeExistingSession();
-          } catch (error) {
-            if (!isMissingCookieSession(error)) throw error;
-            recoveryMayHaveCommitted = false;
+      let recoveryAnswerWasLost = false;
+      const recovery = await runClaimProtectedOperation(
+        async () => {
+          if (recoveryMayHaveCommitted) {
+            try {
+              return await resumeExistingSession();
+            } catch (error) {
+              if (!isMissingCookieSession(error)) {
+                // The room was reached with a session and only the entry
+                // failed. That asks for another try, not for a new link.
+                if (!isTransientClaimFailure(error)) spendClaim();
+                throw error;
+              }
+              recoveryMayHaveCommitted = false;
+            }
           }
-        }
-        try {
-          await claimReloadGuard?.fenceOutcomeUnknownMutation();
-          return await runEntryOperation((signal) =>
-            runtime.recoverProRoomOwner(
-              {
-                code,
-                claimToken: ownerRecoveryClaimToken,
-              },
-              signal,
-            ),
-          );
-        } catch (error) {
-          // Only an uncertain transport/service result may have committed while
-          // losing its response. ACCOUNT_SESSION_REQUIRED must retry the actual
-          // claim after login so an unrelated stale owner cookie cannot bypass
-          // the account-link conflict check.
-          recoveryMayHaveCommitted = isTransientClaimFailure(error);
-          throw error;
-        }
-      }, existingOwnerLoginPolicy);
-      if (recovery.ok) clearPendingSessionRequestId(code);
+          try {
+            await claimReloadGuard?.fenceOutcomeUnknownMutation();
+            return await runEntryOperation((signal) =>
+              runtime.recoverProRoomOwner(
+                {
+                  code,
+                  claimToken: ownerRecoveryClaimToken,
+                },
+                signal,
+                spendClaim,
+              ),
+            );
+          } catch (error) {
+            // Only an uncertain transport/service result may have committed while
+            // losing its response. ACCOUNT_SESSION_REQUIRED must retry the actual
+            // claim after login so an unrelated stale owner cookie cannot bypass
+            // the account-link conflict check.
+            recoveryMayHaveCommitted = isTransientClaimFailure(error);
+            // Such a claim that is refused as used or outdated now has most
+            // likely recovered the room. The linked owner account enters by
+            // itself either way, so no new link is needed.
+            if (recoveryAnswerWasLost && isSpentRecoveryRefusal(error)) spendClaim();
+            recoveryAnswerWasLost ||= recoveryMayHaveCommitted;
+            throw error;
+          }
+        },
+        { ...existingOwnerLoginPolicy, isClaimSpent },
+      );
       return recovery.ok;
     }
 
@@ -804,14 +928,12 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
               if (activationAttempts > 0) {
                 const freshBootstrap = await readBootstrap();
                 if (freshBootstrap.status === 'pin_required' || freshBootstrap.status === 'open') {
-                  try {
-                    return await resumeExistingSession();
-                  } catch (error) {
-                    if (isMissingCookieSession(error)) {
-                      throw new ProRoomApiError('ACTIVATION_UNAVAILABLE', 409);
-                    }
-                    throw error;
-                  }
+                  // The room was activated although the answer was lost. The
+                  // claim cannot be used again, but the account behind it
+                  // enters by itself, so a resume that fails here (no session
+                  // in this browser, no connection) needs no new link.
+                  spendClaim();
+                  return await resumeExistingSession();
                 }
               }
               activationAttempts += 1;
@@ -827,15 +949,16 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
                     ownerName: getState('network.myDeviceLabel') || 'Owner',
                   },
                   signal,
+                  spendClaim,
                 ),
               );
             },
-            { confirmedActivationAccount: true },
+            { confirmedActivationAccount: true, isClaimSpent },
           );
-          if (activation.ok) clearPendingSessionRequestId(code);
           return activation.ok;
         } catch (error) {
           if (
+            !claimSpent &&
             error instanceof ProRoomApiError &&
             (error.code === 'ACCOUNT_SESSION_CHANGED' || error.code === 'ACCOUNT_SESSION_REQUIRED')
           )
@@ -857,21 +980,36 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
       resumeError = error;
     }
 
-    if (isActiveInAnotherTab(resumeError)) {
-      if (returningFromSameTabLogin) {
-        await resumeExistingSession({ takeover: true });
-        announceProRoomTabTakeover(code);
-        return true;
-      }
-
-      // A refresh/update can race the previous document's unload keepalive.
-      // Retry once without takeover so a real sibling tab remains protected.
-      await waitForActiveTabRelease();
+    // The other tab can leave the room, or be removed from it, before this one
+    // takes over. That ends the session both share, so a failed takeover goes
+    // on below like any other failed resume.
+    const takeOverActiveTab = async (): Promise<boolean> => {
       try {
-        await resumeExistingSession();
-        return true;
+        await resumeExistingSession({ takeover: true });
       } catch (error) {
         resumeError = error;
+        return false;
+      }
+      // The server is the source of truth. Broadcast only after it commits the
+      // new incarnation so the previous tab can stop immediately instead of
+      // waiting for its next signaling/heartbeat failure.
+      announceProRoomTabTakeover(code);
+      return true;
+    };
+
+    if (isActiveInAnotherTab(resumeError)) {
+      if (returningFromSameTabLogin) {
+        if (await takeOverActiveTab()) return true;
+      } else {
+        // A refresh/update can race the previous document's unload keepalive.
+        // Retry once without takeover so a real sibling tab remains protected.
+        await waitForActiveTabRelease();
+        try {
+          await resumeExistingSession();
+          return true;
+        } catch (error) {
+          resumeError = error;
+        }
       }
     }
 
@@ -884,12 +1022,21 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
         defaultFocus: 'secondary',
       });
       if (result.action !== 'ok') return false;
-      await resumeExistingSession({ takeover: true });
-      // The server is the source of truth. Broadcast only after it commits the
-      // new incarnation so the previous tab can stop immediately instead of
-      // waiting for its next signaling/heartbeat failure.
-      announceProRoomTabTakeover(code);
-      return true;
+      if (await takeOverActiveTab()) return true;
+    }
+    if (isRoomFull(resumeError) && getAccountSnapshot().status !== 'anonymous') {
+      // A session kept from an earlier visit is a participant's until the
+      // account behind it is proven again, so even the owner's is refused here
+      // while the owner's place is free. An admission proves the account.
+      // Everyone else is refused there too and still reads that the room is full.
+      if (hasPendingPinAdmission(code)) clearPendingSessionRequestId(code);
+      try {
+        await admit(undefined);
+        return true;
+      } catch (error) {
+        if (!isDefinitiveSessionAdmissionError(error)) throw error;
+        clearPendingSessionRequestId(code);
+      }
     }
     if (!isMissingCookieSession(resumeError)) throw resumeError;
 
@@ -916,6 +1063,39 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
     // is still loading. Never replace an outcome-unknown PIN admission with
     // a different no-PIN request: retain its mode alongside its replay ID.
     let attemptWithoutPin = !hasPendingPinAdmission(code);
+    // The room owner enters without the PIN, so the prompt offers the login.
+    // What came of the last one is said above the boxes. The login window can
+    // stay open for as long as the person likes (a phone opens it as a tab), so
+    // nothing waits for it: the prompt comes back at once, and only a finished
+    // login ends it. A PIN or Cancel in the meantime wins.
+    let ownerLoginNotice: Parameters<typeof t>[0] | null = null;
+    let ownerLoginDone = new AbortController();
+    let refreshPinPrompt: (() => void) | null = null;
+    let enteringAfterOwnerLogin = false;
+    const openOwnerLogin = () => {
+      const done = ownerLoginDone;
+      const settle = (outcome: AccountLoginPopupOutcome) => {
+        if (outcome === 'authenticated' || outcome === 'profile-incomplete') {
+          done.abort();
+          return;
+        }
+        ownerLoginNotice =
+          outcome === 'blocked'
+            ? 'pro.claim_popup_blocked_message'
+            : outcome === 'cancelled'
+              ? 'account.login_cancelled'
+              : 'account.login_failed';
+        refreshPinPrompt?.();
+      };
+      ownerLoginNotice = null;
+      // This browser may hold another account, so Google always asks which. The
+      // room judges an account without a nickname too, so that no nickname
+      // dialog waits behind the prompt.
+      requestAccountLoginPopup({
+        forceGoogleAccountChooser: true,
+        acceptIncompleteProfile: true,
+      }).then(settle, () => settle('error'));
+    };
     // Keep one logical admission ID across an uncertain App/DO response. The
     // value is not a credential and sessionStorage is deliberately tab-scoped;
     // it survives a reload without letting another tab silently inherit the
@@ -929,32 +1109,44 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
         // A refused PIN is a wrong value: the prompt keeps its own sentence
         // and the refusal is the red line under the boxes (owner decision
         // 2026-11-03).
-        pin = await promptPin({
+        const messageKey = firstPinMessageKey;
+        const prompt = await promptPin({
           title: t('pro.pin_title'),
-          message: t(firstPinMessageKey),
+          message: () =>
+            ownerLoginNotice ? `${t(messageKey)}\n\n${t(ownerLoginNotice)}` : t(messageKey),
           initialError: retry ? t('pro.pin_retry_message') : undefined,
           autocomplete: 'current-password',
+          signal: ownerLoginDone.signal,
+          onOwnerLogin: openOwnerLogin,
+          refreshOn: (refresh) => {
+            refreshPinPrompt = refresh;
+            return () => {
+              refreshPinPrompt = null;
+            };
+          },
         });
+        if (prompt.action === 'link') {
+          retry = false;
+          continue;
+        }
         firstPinMessageKey = 'pro.pin_message';
+        ownerLoginNotice = null;
+        if (prompt.action === 'superseded') {
+          // A request without a PIN must not reuse the ID of a PIN admission.
+          clearPendingSessionRequestId(code);
+          ownerLoginDone = new AbortController();
+          attemptWithoutPin = true;
+          enteringAfterOwnerLogin = true;
+          continue;
+        }
+        pin = prompt.pin;
       }
       if (pin === null) {
         clearPendingSessionRequestId(code);
         return false;
       }
-      const requestId = getOrCreatePendingSessionRequestId(code, pin !== undefined);
       try {
-        await runEntryOperation((signal) =>
-          runtime.joinProRoom(
-            {
-              code,
-              ...(pin === undefined ? {} : { pin }),
-              requestId,
-            },
-            signal,
-          ),
-        );
-        clearPendingSessionRequestId(code);
-        clearProRoomRemovalAcknowledgement(code);
+        await admit(pin);
         return true;
       } catch (error) {
         if (
@@ -964,6 +1156,8 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
           attemptWithoutPin = false;
           clearPendingSessionRequestId(code);
           retry = error.code === 'PIN_INVALID';
+          if (enteringAfterOwnerLogin) ownerLoginNotice = 'pro.pin_owner_login_other_account';
+          enteringAfterOwnerLogin = false;
           continue;
         }
         // A canonical 4xx proves that this logical admission did not produce a
@@ -988,10 +1182,10 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
       requestForcedAppUpdate({
         minAppBuild: error.minAppBuild,
         admitted: false,
-        returnCode: claimReloadGuard ? null : code,
+        returnCode: claimReloadGuard && !claimSpent ? null : code,
       });
     if (isLazyFeatureLoadError(error) || forcedUpdate) {
-      if (claimReloadGuard) {
+      if (claimReloadGuard && !claimSpent) {
         retainClaimForReload = true;
         claimReloadGuard.restoreAfterLazyFeatureFailure();
       }

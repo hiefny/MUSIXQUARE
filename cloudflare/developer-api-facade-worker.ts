@@ -19,7 +19,9 @@ import {
   proRoomGenerationHeaderValue,
   proRoomObjectName,
 } from './pro-room-generation.ts';
+import { PRO_ROOM_MEDIA_COMPLETE_TIMEOUT_MS } from './pro-room-media-timing.ts';
 import { gateServiceMaintenance } from './service-maintenance.ts';
+import { logErrorClass, warnOncePerMinute } from './worker-log.ts';
 
 type JsonRecord = Record<string, unknown>;
 type BodyReader = ReadableStreamDefaultReader<Uint8Array>;
@@ -551,6 +553,7 @@ function sanitizeProjection(value: unknown, projection: Projection, roomCode: st
       !isFiniteNonNegative(value.positionSeconds) ||
       !isSafeNonNegativeInteger(value.observedAtMs) ||
       (value.item !== null && item === null) ||
+      (value.systemAudioShared !== undefined && value.systemAudioShared !== true) ||
       (item === null) !== (value.queueItemId === null) ||
       (item && item.queueItemId !== value.queueItemId) ||
       (value.state === 'idle' &&
@@ -576,6 +579,7 @@ function sanitizeProjection(value: unknown, projection: Projection, roomCode: st
       queueItemId: value.queueItemId,
       positionSeconds: value.positionSeconds,
       observedAtMs: value.observedAtMs,
+      ...(value.systemAudioShared === true ? { systemAudioShared: true } : {}),
       item,
       ...(youtubeIdentityIsPresent
         ? {
@@ -1391,6 +1395,10 @@ function developerAuthorityWireFields(developerAuthorityEpoch: number | undefine
   return developerAuthorityEpoch === undefined ? {} : { developerAuthorityEpoch };
 }
 
+function reportRoomFailure(path: string, reason: string, status: number | null = null): void {
+  warnOncePerMinute('[Developer API facade] Room call failed', { path, status, reason });
+}
+
 async function callRoom(
   namespace: DurableObjectNamespacePort,
   roomCode: string,
@@ -1398,6 +1406,7 @@ async function callRoom(
   path: string,
   body: unknown,
   maxResponseBytes: number,
+  timeoutMs = ROOM_RESPONSE_TIMEOUT_MS,
 ): Promise<RoomCallResult> {
   let activeReader: BodyReader | null = null;
   let timedOut = false;
@@ -1427,16 +1436,29 @@ async function callRoom(
         const value = await readJsonResponse(response, maxResponseBytes, (reader) => {
           activeReader = reader;
         });
-        return timedOut ? { backendError: true as const } : { response, value };
+        if (timedOut) return { backendError: true as const };
+        if (response.status >= 500) {
+          const code = isRecord(value) ? String(value.error) : '';
+          reportRoomFailure(
+            path,
+            Object.hasOwn(BACKEND_ERROR_MAP, code) ? code : 'unknown',
+            response.status,
+          );
+        }
+        return { response, value };
       },
-      () => ({ backendError: true as const }),
+      (error) => {
+        if (!timedOut) reportRoomFailure(path, logErrorClass(error));
+        return { backendError: true as const };
+      },
     );
   const timeout = new Promise<RoomCallResult>((resolve) => {
     timeoutId = setTimeout(() => {
       timedOut = true;
+      reportRoomFailure(path, 'timeout');
       cancelBodyReader(activeReader, 'ROOM_RESPONSE_TIMEOUT');
       resolve({ backendError: true });
-    }, ROOM_RESPONSE_TIMEOUT_MS);
+    }, timeoutMs);
   });
   try {
     return await Promise.race([operation, timeout]);
@@ -1445,7 +1467,7 @@ async function callRoom(
   }
 }
 
-const developerApiFacadeWorker = {
+const facadeRequestHandler = {
   async fetch(
     request: Request,
     env: DeveloperApiFacadeEnvPort,
@@ -1791,6 +1813,7 @@ const developerApiFacadeWorker = {
           assetId: body.assetId,
         },
         MUTATION_RESPONSE_MAX_BYTES,
+        PRO_ROOM_MEDIA_COMPLETE_TIMEOUT_MS,
       );
       if (!called.response) return jsonResponse({ error: 'BACKEND_UNAVAILABLE' }, 503);
       const value = called.value;
@@ -1849,6 +1872,30 @@ const developerApiFacadeWorker = {
     return sanitized
       ? jsonResponse(sanitized)
       : jsonResponse({ error: 'INVALID_BACKEND_RESPONSE' }, 503);
+  },
+} satisfies FacadeFetchHandler;
+
+const FAILURE_CODES = new Set(['BACKEND_UNAVAILABLE', 'INVALID_BACKEND_RESPONSE']);
+
+const developerApiFacadeWorker = {
+  async fetch(
+    request: Request,
+    env: DeveloperApiFacadeEnvPort,
+    context?: { waitUntil(promise: Promise<unknown>): void },
+  ): Promise<Response> {
+    const response = await facadeRequestHandler.fetch(request, env, context);
+    if (response.status === 503) {
+      const body: unknown = await response.clone().json();
+      const code = isRecord(body) ? String(body.error) : '';
+      // A 503 of the service maintenance is intended and stays out of the log.
+      if (FAILURE_CODES.has(code)) {
+        warnOncePerMinute('[Developer API facade] Request failed', {
+          operation: new URL(request.url).pathname,
+          code,
+        });
+      }
+    }
+    return response;
   },
 } satisfies FacadeFetchHandler;
 

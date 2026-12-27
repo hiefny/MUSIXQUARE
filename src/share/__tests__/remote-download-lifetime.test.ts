@@ -400,7 +400,7 @@ describe('remote download ownership across selection', () => {
     expect(DownloadXhr.instances).toHaveLength(2);
     expect(DownloadXhr.instances.every((xhr) => xhr.aborted)).toBe(true);
     expect(getState('share.remote').download.status).toBe('error');
-    expect(showToast).toHaveBeenCalledWith('share.remote.download_failed');
+    expect(showToast).toHaveBeenCalledWith('share.remote.download_network_error');
     expect(showToast).not.toHaveBeenCalledWith('share.remote.timeout');
   });
 
@@ -430,7 +430,9 @@ describe('remote download ownership across selection', () => {
     expect(DownloadXhr.instances).toHaveLength(4);
     DownloadXhr.instances.at(-1)!.onerror?.();
     await offline;
-    expect(getState('share.remote').download.error).toBe('share.remote.network_error');
+    expect(getState('share.remote').download.error).toBe('share.remote.download_network_error');
+    // The sentence stands alone and says that receiving failed, not sharing.
+    expect(showToast).toHaveBeenLastCalledWith('share.remote.download_network_error');
 
     await prepare(Q1, 8);
     const expired = handleData({ type: MSG.REMOTE_FILE_SHARE, ...descriptor(8) }, conn);
@@ -438,6 +440,28 @@ describe('remote download ownership across selection', () => {
     await expired;
     expect(DownloadXhr.instances).toHaveLength(5);
     expect(getState('share.remote').download.error).toBe('share.remote.expired');
+
+    // The Worker answers a download token whose time is over with 401. A clock
+    // that is hours fast here says nothing about it: only the answer does.
+    for (const [sessionId, status, error, expiresInMs] of [
+      [9, 401, 'share.remote.expired', 3_600_000],
+      [10, 401, 'share.remote.expired', -3 * 3_600_000],
+      [11, 400, 'transfer.recovery_failed', -3 * 3_600_000],
+    ] as const) {
+      await prepare(Q1, sessionId);
+      const refused = handleData(
+        {
+          type: MSG.REMOTE_FILE_SHARE,
+          ...descriptor(sessionId),
+          expiresAt: Date.now() + expiresInMs,
+        },
+        conn,
+      );
+      DownloadXhr.instances.at(-1)!.refuse(status);
+      await refused;
+      expect(getState('share.remote').download.error).toBe(error);
+      expect(showToast).toHaveBeenLastCalledWith(error);
+    }
   });
 
   it('repeats a next-track GET the same way and drops its wait when the host changes', async () => {

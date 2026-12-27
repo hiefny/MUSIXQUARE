@@ -24,6 +24,12 @@ vi.mock('../../ui/toast.ts', () => ({
   showToast: mocks.showToast,
 }));
 
+// This suite has no document to render a chat row into.
+vi.mock('../../ui/chat-render.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../ui/chat-render.ts')>()),
+  addChatMessage: vi.fn(),
+}));
+
 vi.mock('../../core/log.ts', () => ({
   log: {
     warn: mocks.warn,
@@ -34,6 +40,9 @@ vi.mock('../../core/log.ts', () => ({
 }));
 
 import { handleHostIncomingConnection } from '../host.ts';
+import { handleData } from '../protocol.ts';
+import { registerChatProtocolHandlers } from '../../chat/protocol.ts';
+import { muteRoomPeer, slowRoomChat } from '../../chat/moderation.ts';
 import { broadcastDeviceList } from '../peer-state.ts';
 
 function makeConn(send: ReturnType<typeof vi.fn>): DataConnection {
@@ -199,6 +208,285 @@ function sentDeviceLists(send: Mock<(data: unknown) => void>): string[][] {
     .map((frame) => (frame.list ?? []).map((device) => device.id));
 }
 
+describe('chat mutes by person', () => {
+  const MINSU = 'member_abcdefghijklmnopqrstuv';
+  const JISU = 'member_zyxwvutsrqponmlkjihgfe';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setState('network.myId', `host-${crypto.randomUUID()}`);
+    setState('network.appRole', 'host');
+    registerChatProtocolHandlers();
+  });
+
+  afterEach(() => {
+    clearAllManagedTimers();
+    vi.useRealTimers();
+  });
+
+  function join(peerId: string, memberId?: string): FiringConn {
+    const conn = memberId
+      ? makeVerifiedIncomingConn(peerId, verifiedIdentity(memberId, memberId.slice(-4)))
+      : makeIncomingConn(peerId);
+    handleHostIncomingConnection(conn);
+    completeStandardJoin(conn);
+    return conn;
+  }
+
+  let messageTime = 0;
+  /** Whether what this device says in the chat reaches the others. */
+  async function canChat(conn: FiringConn): Promise<boolean> {
+    const relay = vi.fn();
+    const stop = bus.on('network:broadcast-except', relay);
+    messageTime += 1;
+    await handleData({ type: MSG.CHAT, text: 'hi', ts: messageTime }, conn);
+    stop();
+    return relay.mock.calls.length > 0;
+  }
+
+  /** What the last frame about its own mute told a device. */
+  function lastMuteState(conn: FiringConn): boolean | null {
+    const states = conn.send.mock.calls
+      .map(([frame]) => frame as { type: string; targetId?: string; chatMuted?: boolean })
+      .filter((frame) => frame.type === MSG.WELCOME || frame.targetId === conn.peer)
+      .map((frame) =>
+        frame.type === MSG.WELCOME ? !!frame.chatMuted : frame.type === MSG.CHAT_MUTE,
+      );
+    return states.at(-1) ?? null;
+  }
+
+  function mute(peerId: string, on = true): void {
+    muteRoomPeer({ peerId, label: 'Minsu' }, on);
+  }
+
+  it('mutes and unmutes every device of the account and nobody else', async () => {
+    const phone = join('minsu-phone', MINSU);
+    const laptop = join('minsu-laptop', MINSU);
+    const jisu = join('jisu', JISU);
+
+    mute('minsu-phone');
+    expect([await canChat(phone), await canChat(laptop), await canChat(jisu)]).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect([phone, laptop, jisu].map(lastMuteState)).toEqual([true, true, false]);
+
+    // Either device stands for the person.
+    mute('minsu-laptop', false);
+    expect([await canChat(phone), await canChat(laptop)]).toEqual([true, true]);
+    expect([phone, laptop].map(lastMuteState)).toEqual([false, false]);
+  });
+
+  it('says the mute once in each chat', () => {
+    const phone = join('minsu-phone', MINSU);
+    const laptop = join('minsu-laptop', MINSU);
+
+    mute('minsu-phone');
+
+    for (const conn of [phone, laptop]) {
+      const lines = conn.send.mock.calls
+        .map(([frame]) => frame as { type: string; silent?: boolean })
+        .filter((frame) => frame.type === MSG.CHAT_MUTE && !frame.silent);
+      expect(lines).toHaveLength(1);
+    }
+  });
+
+  it('reaches every device when the nickname is long emoji', async () => {
+    const nickname = '\u{1f3b5}'.repeat(20);
+    const phone = makeVerifiedIncomingConn('minsu-phone', verifiedIdentity(MINSU, nickname));
+    const laptop = makeVerifiedIncomingConn('minsu-laptop', verifiedIdentity(MINSU, nickname));
+    for (const conn of [phone, laptop]) {
+      handleHostIncomingConnection(conn);
+      completeStandardJoin(conn);
+    }
+    const jisu = join('jisu', JISU);
+
+    for (const on of [true, false]) {
+      muteRoomPeer({ peerId: 'minsu-phone', label: nickname }, on);
+      expect([await canChat(phone), await canChat(laptop)]).toEqual([!on, !on]);
+    }
+
+    const frames = [phone, laptop, jisu].flatMap((conn) =>
+      conn.send.mock.calls
+        .map(([frame]) => frame as Record<string, unknown>)
+        .filter((frame) => frame.type === MSG.CHAT_MUTE || frame.type === MSG.CHAT_UNMUTE),
+    );
+    // On and off: a line for each of the three devices, and a silent frame for the laptop.
+    expect(frames).toHaveLength(8);
+    for (const frame of frames) {
+      expect(frame.targetLabel).toBe('\u{1f3b5}'.repeat(15));
+    }
+  });
+
+  it('keeps the mute of an account that leaves and comes back, and of a new device of it', async () => {
+    join('minsu-phone', MINSU).fire('close');
+    const phone = join('minsu-phone-2', MINSU);
+    mute('minsu-phone-2');
+    phone.fire('close');
+
+    const back = join('minsu-phone-3', MINSU);
+    const laptop = join('minsu-laptop', MINSU);
+
+    expect([await canChat(back), await canChat(laptop)]).toEqual([false, false]);
+    expect([back, laptop].map(lastMuteState)).toEqual([true, true]);
+  });
+
+  it('keeps the mute of a device without an account while it reconnects', async () => {
+    join('guest-a').fire('close');
+    const other = join('guest-b');
+    const guest = join('guest-a');
+    mute('guest-a');
+    guest.fire('close');
+
+    const back = join('guest-a');
+    expect([await canChat(back), await canChat(other)]).toEqual([false, true]);
+    expect(lastMuteState(back)).toBe(true);
+  });
+
+  it('tells a device whose account becomes known after it is in', async () => {
+    const phone = join('minsu-phone', MINSU);
+    mute('minsu-phone');
+    const laptop = join('laptop');
+    expect(await canChat(laptop)).toBe(true);
+
+    laptop.fire('identity', verifiedIdentity(MINSU));
+
+    expect(await canChat(laptop)).toBe(false);
+    expect([phone, laptop].map(lastMuteState)).toEqual([true, true]);
+  });
+
+  it('does not lift a mute when the person signs in or out', async () => {
+    const guest = join('guest-a');
+    mute('guest-a');
+    guest.fire('identity', verifiedIdentity(MINSU));
+    expect(await canChat(guest)).toBe(false);
+    guest.fire('identity', null, 'explicit');
+    expect(await canChat(guest)).toBe(false);
+
+    guest.fire('identity', verifiedIdentity(MINSU));
+    mute('guest-a', false);
+    guest.fire('identity', null, 'explicit');
+    expect(await canChat(guest)).toBe(true);
+    expect(lastMuteState(guest)).toBe(false);
+  });
+
+  it('brings a whisper to every device of the person', async () => {
+    const phone = join('minsu-phone', MINSU);
+    const laptop = join('minsu-laptop', MINSU);
+    const jisu = join('jisu', JISU);
+    const whispers = (conn: FiringConn): unknown[] =>
+      conn.send.mock.calls
+        .map(([frame]) => frame as { type: string; text?: string })
+        .filter((frame) => frame.type === MSG.CHAT_WHISPER)
+        .map((frame) => frame.text);
+
+    await handleData(
+      {
+        type: MSG.CHAT_WHISPER,
+        senderId: 'jisu',
+        senderLabel: 'Jisu',
+        targetId: 'minsu-phone',
+        text: 'psst',
+        ts: 1,
+        joinOrder: 3,
+      },
+      jisu,
+    );
+
+    expect([phone, laptop, jisu].map(whispers)).toEqual([['psst'], ['psst'], []]);
+  });
+});
+
+describe('slow mode on the host', () => {
+  const MINSU = 'member_abcdefghijklmnopqrstuv';
+  let text = 0;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setState('network.myId', `host-${crypto.randomUUID()}`);
+    setState('network.appRole', 'host');
+    registerChatProtocolHandlers();
+  });
+
+  afterEach(() => {
+    clearAllManagedTimers();
+    vi.useRealTimers();
+  });
+
+  function enter(peerId: string, memberId?: string): FiringConn {
+    const conn = memberId
+      ? makeVerifiedIncomingConn(peerId, verifiedIdentity(memberId))
+      : makeIncomingConn(peerId);
+    handleHostIncomingConnection(conn);
+    completeStandardJoin(conn);
+    return conn;
+  }
+
+  async function say(conn: FiringConn): Promise<boolean> {
+    const relay = vi.fn();
+    const stop = bus.on('network:broadcast-except', relay);
+    text += 1;
+    await handleData({ type: MSG.CHAT, text: `line ${text}`, ts: text }, conn);
+    stop();
+    return relay.mock.calls.length > 0;
+  }
+
+  function waits(conn: FiringConn): unknown[] {
+    return conn.send.mock.calls
+      .map(([frame]) => frame as { i18nKey?: string; i18nParams?: { sec: number } })
+      .filter((frame) => frame.i18nKey === 'chat.cmd_slowmode_wait')
+      .map((frame) => frame.i18nParams?.sec);
+  }
+
+  it('holds an account to it after a reload and on another device, and nobody else', async () => {
+    slowRoomChat(30);
+    const phone = enter('slow-phone', MINSU);
+    expect(await say(phone)).toBe(true);
+    phone.fire('close');
+
+    vi.advanceTimersByTime(10_000);
+    const reloaded = enter('slow-phone-2', MINSU);
+    const laptop = enter('slow-laptop', MINSU);
+    const other = enter('slow-other');
+    expect([await say(reloaded), await say(laptop), await say(other)]).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect([reloaded, laptop, other].map(waits)).toEqual([[20], [20], []]);
+
+    // A refused message does not start the wait over.
+    vi.advanceTimersByTime(20_000);
+    expect(await say(laptop)).toBe(true);
+    expect(await say(reloaded)).toBe(false);
+  });
+
+  it('takes a message that comes a moment early because the one before it was late', async () => {
+    slowRoomChat(10);
+    const guest = enter('slow-guest');
+    expect(await say(guest)).toBe(true);
+    vi.advanceTimersByTime(9_000);
+    expect(await say(guest)).toBe(true);
+    expect(waits(guest)).toEqual([]);
+
+    slowRoomChat(1);
+    vi.advanceTimersByTime(400);
+    expect(await say(guest)).toBe(false);
+  });
+
+  it('leaves administrators out, and everybody once it is off', async () => {
+    slowRoomChat(30);
+    const guest = enter('slow-guest-2');
+    bus.emit('network:toggle-operator', 'slow-guest-2');
+    expect([await say(guest), await say(guest)]).toEqual([true, true]);
+    bus.emit('network:toggle-operator', 'slow-guest-2');
+    expect(await say(guest)).toBe(false);
+    slowRoomChat(0);
+    expect(await say(guest)).toBe(true);
+  });
+});
+
 describe('departure toasts', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -272,6 +560,12 @@ describe('device list publication', () => {
     completeStandardJoin(conn);
     return conn;
   }
+
+  it('dates a joined device on the clock the heartbeat monitor reads', () => {
+    vi.advanceTimersByTime(3_000);
+    joinMember('guest-member');
+    expect(getState('network.connectedPeers')[0]?.lastHeartbeat).toBe(performance.now());
+  });
 
   it('tells the room once about several joins and each new device at once about itself', () => {
     const member = joinMember('guest-member');
@@ -367,6 +661,20 @@ describe('device list publication', () => {
     expect(sentDeviceLists(member.send)).toHaveLength(1);
     signedIn.fire('identity', null, 'expired');
     expect(sentDeviceLists(member.send)).toHaveLength(2);
+  });
+
+  it('answers a repeated sign-in with the list for that device alone', () => {
+    const member = joinMember('guest-member');
+    const signedIn = joinMember('guest-signed-in');
+    signedIn.fire('identity', verifiedIdentity());
+    vi.advanceTimersByTime(1_000);
+    member.send.mockClear();
+    signedIn.send.mockClear();
+
+    signedIn.fire('identity', verifiedIdentity());
+
+    expect(sentDeviceLists(signedIn.send)).toEqual([['host-1', 'guest-member', 'guest-signed-in']]);
+    expect(sentDeviceLists(member.send)).toEqual([]);
   });
 
   it('drops a waiting list when its room is gone', () => {
@@ -1096,6 +1404,8 @@ describe('ordered host bootstrap phases', () => {
       chatFrozen: false,
       slowmodeSeconds: 0,
       filterEnabled: false,
+      settingsEdits: true,
+      chatMuted: false,
     });
   });
 
@@ -1561,6 +1871,38 @@ describe('standard-room account authority', () => {
   afterEach(() => {
     clearAllManagedTimers();
     vi.useRealTimers();
+  });
+
+  it('tells the host once when a sign-in ends the rights of an administrator', () => {
+    const conn = makeIncomingConn('guest-1');
+    handleHostIncomingConnection(conn);
+    completeStandardJoin(conn);
+    bus.emit('network:toggle-operator', conn.peer);
+    expect(getState('network.connectedPeers')[0].isOp).toBe(true);
+    mocks.showToast.mockClear();
+
+    conn.fire('identity', verifiedIdentity());
+    expect(getState('network.connectedPeers')[0].isOp).toBe(false);
+    conn.fire('identity', verifiedIdentity());
+    expect(mocks.showToast.mock.calls).toEqual([
+      [t('network.op_ended_by_login', { name: 'Minsu' })],
+    ]);
+  });
+
+  it('says nothing to the host when an account check ends and comes back', () => {
+    const conn = makeIncomingConn('guest-1');
+    handleHostIncomingConnection(conn);
+    completeStandardJoin(conn);
+    const identity = verifiedIdentity();
+    conn.fire('identity', identity);
+    bus.emit('network:grant-standard-room-administrator', { memberId: identity.memberId });
+    expect(getState('network.connectedPeers')[0].isOp).toBe(true);
+    mocks.showToast.mockClear();
+
+    conn.fire('identity', null, 'expired');
+    conn.fire('identity', identity);
+    expect(getState('network.connectedPeers')[0].isOp).toBe(true);
+    expect(mocks.showToast).not.toHaveBeenCalled();
   });
 
   it.each(['grant', 'revoke'] as const)(
@@ -2413,10 +2755,43 @@ describe('removal notices', () => {
 
     const types = conn.send.mock.calls.map(([message]) => (message as { type: string }).type);
     expect(conn.send).toHaveBeenCalledWith({ type: MSG.OPERATOR_REVOKE, silent: true });
-    expect(types.indexOf(MSG.OPERATOR_REVOKE)).toBeLessThan(types.indexOf(MSG.KICK_DEVICE));
+    // A removed device reads nothing after the kick.
+    expect(types.indexOf(MSG.KICK_DEVICE)).toBeLessThan(types.indexOf(MSG.OPERATOR_REVOKE));
     expect(types.filter((type) => type === MSG.OPERATOR_REVOKE)).toHaveLength(1);
     // Requests in the moment before the close are refused.
     expect(getState('network.connectedPeers')[0]).toMatchObject({ isOp: false });
+  });
+
+  it.each([
+    ['without an account', null],
+    ['with an account', verifiedIdentity()],
+  ])('shows a removed administrator %s nothing beside the removal', async (_label, identity) => {
+    const { initGuestProtocolHandlers } = await import('../guest.ts');
+    const conn = makeIncomingConn('removed-device');
+    conn.roomIdentity = identity;
+    handleHostIncomingConnection(conn);
+    completeStandardJoin(conn);
+    const memberId = identity?.memberId ?? 'peer:removed-device';
+    bus.emit('network:grant-standard-room-administrator', { memberId });
+    bus.emit('network:request-kick-standard-room-member', { memberId });
+    const frames = conn.send.mock.calls.map(([frame]) => frame);
+
+    // The same frames on the device of the removed person.
+    clearAllManagedTimers();
+    resetState();
+    mocks.showToast.mockClear();
+    initGuestProtocolHandlers();
+    const hostConn = makeIncomingConn('host-1');
+    setState('network.appRole', 'guest');
+    setState('network.myId', 'removed-device');
+    setState('network.hostConn', hostConn);
+    const removed = vi.fn();
+    const stopListening = bus.on('network:kicked-explicitly', removed);
+    for (const frame of frames) await handleData(frame, hostConn);
+    stopListening();
+
+    expect(removed).toHaveBeenCalledOnce();
+    expect(mocks.showToast.mock.calls).toEqual([[t('network.op_granted')]]);
   });
 
   it.each(['network:kick-device', 'network:kick-physical-device'] as const)(

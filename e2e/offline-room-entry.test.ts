@@ -30,6 +30,7 @@ import {
 } from './helpers/bootstrap.ts';
 import { installFakeYt } from './helpers/fake-yt.ts';
 import {
+  answerProClock,
   heartbeatReply,
   ownerSnapshot,
   PRESENCE_INCARNATION_ID,
@@ -63,6 +64,7 @@ const KO = {
   proConnectFailed: 'PRO 방에 연결하지 못했어요',
   featureRefreshTitle: '새로고침이 필요해요',
   featureRefreshMessage: 'MUSIXQUARE가 업데이트됐어요.\n정상적으로 사용하려면 새로고침이 필요해요.',
+  featureRefreshOffline: '네트워크 연결에 문제가 있어요.\n인터넷 연결을 확인해 주세요.',
   updateLine: '새 버전이 준비됐어요\n새로고침하면 업데이트가 적용돼요',
   cameraUnavailable: '카메라를 시작할 수 없어요',
   retry: '다시 시도',
@@ -84,6 +86,8 @@ interface RowNetwork {
   bridgeOpenStatus: number | null;
   /** A room chunk this build no longer serves (the stale-chunk control). */
   missingChunk: RegExp | null;
+  /** A room chunk whose download the network loses, so this device never has it. */
+  lostChunk: RegExp | null;
   /** Local paths the page requested while online (offline, nothing is downloaded). */
   requested: string[];
 }
@@ -181,6 +185,7 @@ async function routeNetwork(page: Page, network: RowNetwork): Promise<void> {
     if (url.pathname.startsWith('/api/')) return route.abort('internetdisconnected');
     if (network.missingChunk?.test(url.pathname))
       return route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' });
+    if (network.lostChunk?.test(url.pathname)) return route.abort('internetdisconnected');
     return route.continue();
   });
 }
@@ -237,6 +242,7 @@ async function openApp(
     pro: 'unreachable',
     bridgeOpenStatus: null,
     missingChunk: null,
+    lostChunk: null,
     requested: [],
     ...setup,
   };
@@ -538,18 +544,20 @@ test.describe('Offline room entry', () => {
         theme === 'dark' && testInfo.project.name !== 'webkit-iphone',
         'The dark pictures are taken on the iPhone lane',
       );
-      const network = await openApp(page, testInfo, `/${PRO_ROOM_CODE}`, theme);
+      const network = await openApp(page, testInfo, `/${PRO_ROOM_CODE}`, theme, {
+        lostChunk: PRO_RUNTIME_CHUNK,
+      });
       await expect(page.locator('#btn-setup-confirm')).toHaveText(KO.start);
       await expect(page.locator('#btn-setup-confirm')).toBeEnabled();
+      // The invite asks for the PRO runtime early; the network drops before it arrives.
+      await expect.poll(() => requested(network, PRO_RUNTIME_CHUNK)).toBe(true);
       await goOffline(page, network);
       await page.locator('#btn-setup-confirm').click();
 
       await expectFeatureDialog(page);
       const modal = await capture(page, testInfo, 'F4-modal', theme);
       expect(modal.onLine).toBe(false);
-      await expect.soft(page.locator('#dialog-message')).toHaveText(KO.networkIssue, COPY);
-      // This device never downloaded the PRO runtime.
-      expect(requested(network, PRO_RUNTIME_CHUNK)).toBe(false);
+      await expect.soft(page.locator('#dialog-message')).toHaveText(KO.featureRefreshOffline, COPY);
 
       await closeFeatureDialog(page);
       await expectActions(page, KO.refresh);
@@ -568,16 +576,7 @@ test.describe('Offline room entry', () => {
         socket.onMessage((raw) => {
           if (typeof raw !== 'string') return;
           const frame = JSON.parse(raw) as Record<string, unknown>;
-          if (frame.type !== 'pro-clock') return;
-          socket.send(
-            JSON.stringify({
-              type: 'pro-clock',
-              version: 1,
-              requestId: frame.requestId,
-              clientSentAtMs: frame.clientSentAtMs,
-              serverTimeMs: Date.now(),
-            }),
-          );
+          answerProClock(socket, frame);
         });
       },
     );
@@ -653,7 +652,7 @@ test.describe('Offline room entry', () => {
     await expectLine(page, '#setup-host-error', KO.refresh);
     const modal = await capture(page, testInfo, 'F7-modal', 'light');
     expect(modal.onLine).toBe(false);
-    await expect.soft(page.locator('#dialog-message')).toHaveText(KO.networkIssue, COPY);
+    await expect.soft(page.locator('#dialog-message')).toHaveText(KO.featureRefreshOffline, COPY);
     expect(requested(network, CONNECT_CHUNK)).toBe(false);
     expect(requested(network, ROOM_SESSION_CHUNK)).toBe(false);
 
@@ -751,7 +750,8 @@ test.describe('Offline room entry in an installed app', () => {
     // serves them from the install precache, but the local preview adds
     // Vary: Origin to /assets (production sends none: dist/_headers), so here a
     // precached chunk that no module request fetched misses the worker's cache.
-    await page.goto(`/${PRO_ROOM_CODE}`);
+    // A PRO invite would download the PRO runtime too, so this is a Standard one.
+    await page.goto(`/${STANDARD_ROOM_CODE}`);
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await waitForBootstrapReady(page);
     for (const chunk of ['connect', 'announcement']) {
@@ -783,10 +783,14 @@ test.describe('Offline room entry in an installed app', () => {
       await expectFeatureDialog(page);
       const modal = await capture(page, testInfo, 'F4sw-modal', 'light');
       expect(modal.onLine).toBe(false);
-      await expect.soft(page.locator('#dialog-message')).toHaveText(KO.networkIssue, COPY);
-      // The worker itself answered the PRO runtime it never cached.
+      await expect.soft(page.locator('#dialog-message')).toHaveText(KO.featureRefreshOffline, COPY);
+      // The worker itself answered the PRO runtime it never cached, both to the
+      // invite's early download and to Start.
       expect(answered('online', 'pro')).toEqual([]);
-      expect(answered('offline', 'pro')).toEqual([{ status: 503, worker: true }]);
+      expect(answered('offline', 'pro').length).toBeGreaterThan(0);
+      for (const answer of answered('offline', 'pro')) {
+        expect(answer).toEqual({ status: 503, worker: true });
+      }
       expect(outside).toEqual([]);
     } finally {
       await context.setOffline(false);

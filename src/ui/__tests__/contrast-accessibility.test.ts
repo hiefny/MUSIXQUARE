@@ -411,16 +411,33 @@ describe('OS contrast accessibility styles', () => {
     }
   });
 
-  it('keeps authored palette contrasts above their required ratios', () => {
-    expect(contrastRatio('#8ab4ff', '#1f1f1f')).toBeGreaterThanOrEqual(4.5);
-    expect('#8ab4ff').not.toBe('#0047a8');
-    expect(contrastRatio('#000000', '#f2f2f2')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#0047a8', '#ffffff')).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio('#f59e0b', '#1f1f1f')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#6b4100', '#ffffff')).toBeGreaterThanOrEqual(4.5);
-
-    for (const filledSurface of ['#0047a8', '#006b3c', '#a4001d', '#6b4100']) {
-      expect(contrastRatio('#ffffff', filledSurface)).toBeGreaterThanOrEqual(4.5);
+  it('keeps the more-contrast palettes above their required ratios', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const root = firstRuleDeclarations(css, ':root', '--bg');
+    const light = firstRuleDeclarations(css, "html[data-theme='light']", '--bg');
+    for (const [more, lightMore] of [
+      ["html[data-contrast='more']", "html[data-theme='light'][data-contrast='more']"],
+      [
+        "html:not([data-contrast='normal'])",
+        "html[data-theme='light']:not([data-contrast='normal'])",
+      ],
+    ] as const) {
+      const dark = { ...root, ...firstRuleDeclarations(css, more, '--bg') };
+      const bright = { ...dark, ...light, ...firstRuleDeclarations(css, more, '--bg') };
+      Object.assign(bright, firstRuleDeclarations(css, lightMore, '--bg'));
+      for (const palette of [dark, bright]) {
+        const ratio = (foreground: string, background: string): number =>
+          contrastRatio(palette[foreground]!, palette[background]!);
+        const name = `${more} ${palette === dark ? 'dark' : 'light'}`;
+        expect(ratio('--text-main', '--bg'), name).toBeGreaterThanOrEqual(4.5);
+        expect(ratio('--primary', '--surface-2'), name).toBeGreaterThanOrEqual(4.5);
+        expect(ratio('--warning-foreground', '--surface-2'), name).toBeGreaterThanOrEqual(4.5);
+        // The fills carry white text.
+        for (const role of ['primary', 'success', 'danger', 'warning', 'youtube']) {
+          const fill = palette[`--${role}-filled`]!;
+          expect(contrastRatio('#ffffff', fill), `${name} ${role}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
     }
   });
 

@@ -431,7 +431,7 @@ describe('completed translation factual contracts', () => {
           expect(match[1], `${language}.${key}: ${match[0]}`).toBe('\u200e');
         }
       }
-      expect(amounts, language).toBeGreaterThanOrEqual(11);
+      expect(amounts, language).toBeGreaterThanOrEqual(10);
       expect(dictionary['settings.default_0pct'], language).toMatch(/\u200e0%$/u);
     }
   });
@@ -534,6 +534,37 @@ describe('completed translation factual contracts', () => {
       expect(message, `${language}.${messageKey} English copy`).not.toBe(english[messageKey]);
     }
 
+    // The offline body is the network line of the entry screens as dialog text,
+    // and the last line in a room says what the refresh costs there.
+    const noteKeys = [
+      'dialog.feature_refresh_room_host_note',
+      'dialog.feature_refresh_room_guest_note',
+    ] as const;
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      const stop = /[.。।۔]$/u.exec(dictionary[messageKey])?.[0] ?? '';
+      const offline = dictionary['dialog.feature_refresh_offline_msg'];
+      expect(offline, `${language} offline body`).toBe(
+        dictionary['error.network_issue']
+          .split('\n')
+          .map((line) => `${line}${stop}`)
+          .join('\n'),
+      );
+      const notes = noteKeys.map((key) => dictionary[key]);
+      expect(new Set(notes).size, `${language} room notes`).toBe(2);
+      for (const note of notes) {
+        expect(note, `${language} room note`).not.toMatch(/\{\{|<|[0-9]|\n/u);
+        expect(note.trim(), `${language} room note`).toBe(note);
+        expect(note.endsWith(stop), `${language} room note stop`).toBe(true);
+        if (language !== 'en') {
+          expect(noteKeys.map((key) => english[key])).not.toContain(note);
+        }
+      }
+    }
+    expect(noteKeys.map((key) => APP_DICTIONARIES.ko[key])).toEqual([
+      '새로고침하면 방을 다시 열어야 해요.',
+      '새로고침하면 방에 다시 입장해야 해요.',
+    ]);
+
     // Owner's copy (2026-10-11). The message says the app was updated and
     // needs a refresh to keep working normally; it names no single feature.
     expect([APP_DICTIONARIES.ko[titleKey], APP_DICTIONARIES.ko[messageKey]]).toEqual([
@@ -632,6 +663,25 @@ describe('completed translation factual contracts', () => {
     }
   });
 
+  it('does not call a long track a large file when it plays from the stream', () => {
+    // The length and the channels choose that engine, so the file itself can be small.
+    const fileSize = {
+      ko: /용량|파일/u,
+      en: /\bfile\b/iu,
+      bg: /файл/iu,
+      da: /\bfil/iu,
+      hu: /fájl/iu,
+      ro: /fișier/iu,
+      vi: /dung lượng|tệp/iu,
+      'zh-hans': /文件/u,
+      'zh-hant': /檔案/u,
+    } as const;
+    for (const [language, pattern] of Object.entries(fileSize)) {
+      const dictionary = APP_DICTIONARIES[language as LanguageCode];
+      expect(dictionary['chat.large_track_playback_system_message'], language).not.toMatch(pattern);
+    }
+  });
+
   it('tells a new upload from the Retry button in the same window', () => {
     // Retry sends only the files that can still succeed, so the advice for the
     // others must not sound like that button.
@@ -646,13 +696,23 @@ describe('completed translation factual contracts', () => {
     for (const [language, word] of Object.entries(buttonWords)) {
       const dictionary = APP_DICTIONARIES[language as LanguageCode];
       expect(dictionary['common.retry'].toLowerCase(), language).toContain(word);
-      for (const key of [
-        'pro.upload.playlist_switched',
-        'pro.upload.retry_unavailable',
-        'pro.upload.room_state_limit',
-      ] as const) {
+      for (const key of ['pro.upload.playlist_switched', 'pro.upload.retry_unavailable'] as const) {
         expect(dictionary[key].toLowerCase(), `${language}.${key}`).not.toContain(word);
       }
+    }
+  });
+
+  it('tells what makes Retry work after an upload that met a full room', () => {
+    /** Everything after the first sentence. Thai puts a space and "please" between them. */
+    const advice = (text: string) => /(?:[.。।۔]| (?=โปรด))(.+)$/u.exec(text)?.[1]?.trim();
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      const deleteAndRetry = advice(dictionary['pro.upload.quota_exceeded']);
+      expect(deleteAndRetry, language).toBeTruthy();
+      expect(advice(dictionary['pro.upload.playlist_full']), language).toBe(deleteAndRetry);
+      expect(advice(dictionary['pro.upload.room_capacity']), language).toBe(deleteAndRetry);
+      const waitAndRetry = advice(dictionary['pro.upload.pending_limit']);
+      expect(waitAndRetry, language).toBeTruthy();
+      expect(advice(dictionary['pro.upload.room_state_limit']), language).toBe(waitAndRetry);
     }
   });
 

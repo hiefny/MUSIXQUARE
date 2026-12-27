@@ -75,6 +75,7 @@ import type {
   ProRoomSystemAudioState,
 } from '../contracts.ts';
 import { bindProRoomRealtimeSender } from '../realtime-sender.ts';
+import { bindProRoomServerClock } from '../server-deadline.ts';
 import {
   acceptProSystemAudioHeartbeatState,
   bindProSystemAudioSession,
@@ -82,7 +83,7 @@ import {
   refreshProSystemAudioState,
   registerProSystemAudioServiceListeners,
   resetProSystemAudioService,
-  resetProSystemAudioSubscriberRetry,
+  resetProSystemAudioRetries,
 } from '../system-audio-service.ts';
 import {
   ProTransportPeerConnection,
@@ -150,11 +151,11 @@ const ROOM_CODE = '000001';
 const LOCAL_ID = 'participant_00001';
 const REMOTE_ID = 'participant_00002';
 const PUBLICATION_ID = 'publication_00001';
-// The real PRO subscriber reads TURN, then new-session and tracks-new, each at
-// the Realtime fake's 100 ms: the subscriber offer exposes the track at
-// 300 ms, and renegotiate completes the subscription at 400 ms.
-const PRO_TRACK_AT_MS = 300;
-const PRO_SUBSCRIBED_AT_MS = 400;
+// The real PRO subscriber reads TURN beside new-session, then tracks-new, each
+// at the Realtime fake's 100 ms: the subscriber offer exposes the track at
+// 200 ms, and renegotiate completes the subscription at 300 ms.
+const PRO_TRACK_AT_MS = 200;
+const PRO_SUBSCRIBED_AT_MS = 300;
 // The coordinator's first SFU re-subscribe delay (service RECOVERY_DELAY_MS).
 const RETRY_MS = 2_500;
 // A fixed live budget well past the fake clock.
@@ -172,7 +173,11 @@ function snapshot(): ProRoomSnapshot {
   return {
     roomCode: ROOM_CODE,
     status: 'active',
-    viewer: { participantId: LOCAL_ID, presenceIncarnationId: 'presence_0000000001' },
+    viewer: {
+      participantId: LOCAL_ID,
+      presenceIncarnationId: 'presence_0000000001',
+      capabilities: [],
+    },
     presence: {
       coordinatorEpoch: 1,
       participants: [
@@ -180,7 +185,7 @@ function snapshot(): ProRoomSnapshot {
         { participantId: REMOTE_ID, displayName: 'Sharer' },
       ],
     },
-  } as ProRoomSnapshot;
+  } as unknown as ProRoomSnapshot;
 }
 
 const sfuPublication = (
@@ -337,6 +342,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  bindProRoomServerClock(() => Date.now());
   vi.useFakeTimers();
   installNativeGlobals();
   vi.stubGlobal('RTCPeerConnection', ProTransportPeerConnection);
@@ -394,10 +400,10 @@ describe('PRO SFU reception through the real subscriber', () => {
     ]);
     expect(seen.counts.visualizerStarts).toBe(1);
     await advance(PRO_SUBSCRIBED_AT_MS - PRO_TRACK_AT_MS);
-    // One TURN read (no action), then the three subscription calls.
+    // The three subscription calls, the first beside one TURN read (no action).
     expect(realtime.requests.map((request) => request.action)).toEqual([
-      undefined,
       'new-session',
+      undefined,
       'tracks-new',
       'renegotiate',
     ]);
@@ -591,7 +597,7 @@ describe('PRO SFU reception through the real subscriber', () => {
 
     // cleanupCoordinatorGraph, the retry cleanup and the 5B-G2 route end stop
     // the subscriber this way and do their own slot work around it; only the
-    // subscriber's own budget expiry (an expired descriptor) reaches the slot.
+    // subscriber's own budget expiry (marked `expired`) reaches the slot.
     const stopped: unknown[] = [];
     const unsubscribe = onProSystemAudioSfuEvent((event) => {
       if (event.type === 'subscriber-state' && event.state === 'stopped') {
@@ -619,7 +625,7 @@ describe('PRO SFU reception through the real subscriber', () => {
   });
 
   it('deadlines: the re-subscribe backoff doubles from 2.5 s to 30 s under one notice and one placeholder, and a control-channel reconnect restarts it at 2.5 s', async () => {
-    // Six attempts fail at new-session (100 ms after their TURN read).
+    // Six attempts fail at new-session (100 ms, beside their TURN read).
     for (let attempt = 0; attempt < 6; attempt += 1) realtime.injectFault('new-session', 'fail');
     const t0 = Date.now();
     const sessionsAt = async (offset: number) => {
@@ -628,41 +634,40 @@ describe('PRO SFU reception through the real subscriber', () => {
     };
     await applyState(live(sfuPublication()));
 
-    // Each failure (200 ms into its attempt) schedules the next attempt
+    // Each failure (100 ms into its attempt) schedules the next attempt
     // 2.5, 5, 10, 20 and then 30 s later; the PRO coordinator keeps this
     // backoff in the C4 design.
     const schedule: Array<[number, number]> = [];
     for (const offset of [
-      99, 100, 2_799, 2_800, 7_999, 8_000, 18_199, 18_200, 38_399, 38_400, 68_599, 68_600,
+      0, 2_599, 2_600, 7_699, 7_700, 17_799, 17_800, 37_899, 37_900, 67_999, 68_000,
     ]) {
       schedule.push([offset, await sessionsAt(offset)]);
     }
     expect(schedule).toEqual([
-      [99, 0],
-      [100, 1],
-      [2_799, 1],
-      [2_800, 2],
-      [7_999, 2],
-      [8_000, 3],
-      [18_199, 3],
-      [18_200, 4],
-      [38_399, 4],
-      [38_400, 5],
-      [68_599, 5],
-      [68_600, 6],
+      [0, 1],
+      [2_599, 1],
+      [2_600, 2],
+      [7_699, 2],
+      [7_700, 3],
+      [17_799, 3],
+      [17_800, 4],
+      [37_899, 4],
+      [37_900, 5],
+      [67_999, 5],
+      [68_000, 6],
     ]);
     expect(seen.toasts).toEqual(['system_audio.connection_unstable']);
     expect(slot()).toMatchObject({ receiving: false, activity: 'pending', placeholder: true });
     expect(media.stopAllMedia).toHaveBeenCalledTimes(1);
     expect(seen.counts.receiveTimeouts).toBe(0);
 
-    // The seventh attempt waits until 98.7 s. The room's control channel
-    // reconnects at 80 s (runtime: resetProSystemAudioSubscriberRetry), which
+    // The seventh attempt waits until 98.1 s. The room's control channel
+    // reconnects at 80 s (runtime: resetProSystemAudioRetries), which
     // restarts the backoff, so it runs 2.5 s later and attaches.
     await advance(t0 + 80_000 - Date.now());
-    resetProSystemAudioSubscriberRetry();
-    expect(await sessionsAt(82_599)).toBe(6);
-    expect(await sessionsAt(82_600)).toBe(7);
+    resetProSystemAudioRetries();
+    expect(await sessionsAt(82_499)).toBe(6);
+    expect(await sessionsAt(82_500)).toBe(7);
     await advance(t0 + 82_500 + PRO_TRACK_AT_MS - Date.now());
     expect(slot()).toMatchObject({
       receiving: true,
@@ -1243,8 +1248,8 @@ describe('S8b: a slot end while the attach waits in initAudio (real PRO transpor
       await advance(PRO_TRACK_AT_MS + 50);
       expect(slot()).toMatchObject({ receiving: false, activity: 'pending', sources: [] });
       expect(realtime.requests.map((request) => request.action)).toEqual([
-        undefined,
         'new-session',
+        undefined,
         'tracks-new',
         'renegotiate',
       ]);
@@ -1347,12 +1352,11 @@ describe('attach fences: the same publication retires its route while the attach
 
     // The retry still runs 2.5 s after the ICE failure. A rejection that
     // retried again would restart the backoff at its second step (5 s).
-    // The retry reads TURN first, so its new-session goes out 100 ms later.
-    await advance(failedAt + RETRY_MS + 99 - Date.now());
+    await advance(failedAt + RETRY_MS - 1 - Date.now());
     expect(realtime.count('new-session')).toBe(1);
     await advance(1);
     expect(realtime.count('new-session')).toBe(2);
-    await advance(PRO_TRACK_AT_MS - 100);
+    await advance(PRO_TRACK_AT_MS);
     expect(slot()).toMatchObject({ receiving: true, sources: ['sfu-audio-2'] });
     expect(webAudio.sources).toHaveLength(1);
     expect(seen.toasts).toEqual(['system_audio.connection_unstable']);

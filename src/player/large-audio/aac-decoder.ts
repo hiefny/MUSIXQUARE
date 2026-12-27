@@ -1,8 +1,9 @@
 import { AudioSample, CustomAudioDecoder, type AudioCodec, type EncodedPacket } from 'mediabunny';
 import type { AACDecoderWebWorker } from '@wasm-audio-decoders/aac';
 import { decoderWorkerCall } from './worker-call.ts';
-import { withAudioDecoderStartup } from './startup-error.ts';
+import { loadAudioDecoderModule, withAudioDecoderStartup } from './startup-error.ts';
 import { runDecoderOperation } from './decoder-operation.ts';
+import { DamagedPackets } from './damaged-packets.ts';
 
 const CHANNEL_ORDER: Readonly<Record<number, readonly number[]>> = {
   3: [0, 2, 1],
@@ -17,7 +18,8 @@ const CHANNEL_ORDER: Readonly<Record<number, readonly number[]>> = {
 export class IncrementalAacDecoder extends CustomAudioDecoder {
   private decoder: AACDecoderWebWorker | null = null;
   private closed = false;
-  private outputFormat: { channels: number; sampleRate: number } | null = null;
+  private outputFormat: { channels: number; sampleRate: number; frames: number } | null = null;
+  private readonly damaged = new DamagedPackets();
 
   static supports(codec: AudioCodec, config: AudioDecoderConfig | null): boolean {
     // LC, HE-AAC (SBR), and HE-AAC v2 (SBR + PS). In-band SBR may be
@@ -34,7 +36,9 @@ export class IncrementalAacDecoder extends CustomAudioDecoder {
           : new Uint8Array(description)
         : undefined;
       await withAudioDecoderStartup(async () => {
-        const { AACDecoderWebWorker } = await import('@wasm-audio-decoders/aac');
+        const { AACDecoderWebWorker } = await loadAudioDecoderModule(
+          () => import('@wasm-audio-decoders/aac'),
+        );
         if (this.closed) return;
         this.decoder = new AACDecoderWebWorker({ audioSpecificConfig });
         await decoderWorkerCall(this.decoder, this.decoder.ready);
@@ -48,10 +52,18 @@ export class IncrementalAacDecoder extends CustomAudioDecoder {
       if (this.closed || !decoder) return;
       const decoded = await decoderWorkerCall(decoder, decoder.decodeFrames([packet.data]));
       if (this.closed) return;
-      if (decoded.errors.length > 0) throw new Error(decoded.errors[0].message);
+      if (decoded.errors.length > 0) {
+        this.damaged.hold(packet, new Error(decoded.errors[0].message));
+        // Damage can leave the decoder unable to read the intact packets after it.
+        await decoderWorkerCall(decoder, decoder.reset());
+        return;
+      }
       // FAAD2 consumes the first access unit to prime its filterbank. Its next
       // output belongs to the next packet, not to the priming packet's timestamp.
-      if (decoded.samplesDecoded === 0) return;
+      if (decoded.samplesDecoded === 0) {
+        if (this.damaged.pending) this.damaged.hold(packet);
+        return;
+      }
       const channels = decoded.channelData.length;
       if (
         !Number.isSafeInteger(decoded.samplesDecoded) ||
@@ -74,7 +86,12 @@ export class IncrementalAacDecoder extends CustomAudioDecoder {
         // the sample clock after the demuxer established its packet timeline.
         throw new Error('Incremental AAC output format changed within the track');
       }
-      this.outputFormat ??= { channels, sampleRate: decoded.sampleRate };
+      this.outputFormat ??= {
+        channels,
+        sampleRate: decoded.sampleRate,
+        frames: decoded.samplesDecoded,
+      };
+      this.emitDamagedAsSilence();
       // FAAD's wrapper returns L/C/R/.../LFE. Web Audio (and decodeAudioData)
       // uses L/R/C/LFE/... for surround buffers.
       const order = CHANNEL_ORDER[channels];
@@ -85,16 +102,34 @@ export class IncrementalAacDecoder extends CustomAudioDecoder {
           channel * decoded.samplesDecoded,
         );
       }
-      this.onSample(
-        new AudioSample({
-          format: 'f32-planar',
-          data,
-          sampleRate: decoded.sampleRate,
-          numberOfChannels: channels,
-          timestamp: packet.timestamp,
-        }),
-      );
+      this.emitPcm(data, this.outputFormat, packet.timestamp);
     });
+  }
+
+  private emitPcm(
+    data: Float32Array<ArrayBuffer>,
+    format: { channels: number; sampleRate: number },
+    timestamp: number,
+  ): void {
+    this.onSample(
+      new AudioSample({
+        format: 'f32-planar',
+        data,
+        sampleRate: format.sampleRate,
+        numberOfChannels: format.channels,
+        timestamp,
+      }),
+    );
+  }
+
+  private emitDamagedAsSilence(): void {
+    const packets = this.damaged.take();
+    const format = this.outputFormat;
+    if (this.closed || !format) return;
+    // Every access unit of a track decodes to the same number of frames.
+    for (const packet of packets) {
+      this.emitPcm(new Float32Array(format.frames * format.channels), format, packet.timestamp);
+    }
   }
 
   async flush(): Promise<void> {
@@ -102,6 +137,7 @@ export class IncrementalAacDecoder extends CustomAudioDecoder {
       // decodeFrames consumes one complete access unit per call; there is no
       // transport parser tail to flush. Reset the filterbank for a later seek.
       const decoder = this.decoder;
+      this.emitDamagedAsSilence();
       if (!this.closed && decoder) await decoderWorkerCall(decoder, decoder.reset());
     });
   }

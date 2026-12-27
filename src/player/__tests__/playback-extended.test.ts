@@ -23,6 +23,7 @@ import {
 } from '../_state.ts';
 import { initPlayback } from '../playback.ts';
 import {
+  holdUpcomingFileStart,
   pause,
   setLocalManualSyncOffset,
   stopPlayerNode,
@@ -35,6 +36,7 @@ import {
   isSystemAudioOwner,
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
+  setPlaybackIdle,
   setPlaybackSystemAudioPlaying,
   setPlaybackYouTubePlaying,
 } from '../ownership.ts';
@@ -501,6 +503,44 @@ describe('pause', () => {
   });
 });
 
+describe('holdUpcomingFileStart on an administrator device', () => {
+  it('asks the host to hold its next start only after the host stopped the track', async () => {
+    const conn = dataConnection('host-1');
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', conn);
+    setState('network.isOperator', true);
+    setState('network.standardRoomCapabilities', ['playback.control']);
+    setState('playlist.currentQueueItemId', QID_OLD);
+    setState('playlist.items', [playlistItem(QID_OLD, 'song.mp3', 'Song')]);
+    initPlayback();
+    markQueueAuthorityReady(conn);
+    const hostPauses = (reason: 'pause' | 'seek' | 'stop' | 'transition') =>
+      handleData({ type: MSG.PAUSE, time: 0, queueItemId: QID_OLD, reason }, conn);
+
+    for (const reason of ['pause', 'seek', 'transition'] as const) {
+      await hostPauses(reason);
+      expect(holdUpcomingFileStart()).toBeNull();
+    }
+    expect(sendToHost).not.toHaveBeenCalled();
+
+    await hostPauses('stop');
+    vi.mocked(sendToHost).mockReturnValueOnce(true);
+    expect(holdUpcomingFileStart()).toBe(true);
+    expect(sendToHost).toHaveBeenCalledExactlyOnceWith({
+      type: MSG.REQUEST_PAUSE,
+      queueItemId: QID_OLD,
+    });
+    // A host that answers nothing is not asked.
+    vi.mocked(sendToHost).mockReturnValueOnce(false);
+    expect(holdUpcomingFileStart()).toBe(false);
+    vi.mocked(sendToHost).mockClear();
+
+    setState('network.standardRoomCapabilities', []);
+    expect(holdUpcomingFileStart()).toBeNull();
+    expect(sendToHost).not.toHaveBeenCalled();
+  });
+});
+
 // ─── togglePlay end-of-track race ────────────────────────────────────
 
 describe('togglePlay end-of-track race', () => {
@@ -834,6 +874,28 @@ describe('handleRequestPlay file pipeline guard', () => {
     );
   });
 
+  it('tells the operator to try again when the demo keeps the host from loading the file', async () => {
+    setState('network.appRole', 'host');
+    setState('demo.active', true);
+    setState('playlist.items', [playlistItem(QID_OLD, 'first.mp3', 'First')]);
+    setState('playlist.currentQueueItemId', QID_OLD);
+    const send = vi.fn();
+    const opConn = dataConnection('op-1', send);
+    setState('network.activeHostConnByPeerId', new Map([[opConn.peer, opConn]]));
+    setState('network.connectedPeers', [
+      { ...connectedPeer(1), id: 'op-1', label: 'OP', isOp: true, conn: opConn },
+    ]);
+
+    initPlayback();
+    await handleData({ type: MSG.REQUEST_PLAY, time: 0, queueItemId: QID_OLD }, opConn);
+
+    expect(send).toHaveBeenCalledExactlyOnceWith({
+      type: MSG.OPERATOR_TOAST,
+      i18nKey: 'toast.sync_not_ready',
+    });
+    expect(lazyPlaylistMocks.loadPlaylistModule).not.toHaveBeenCalled();
+  });
+
   it('drops OP REQUEST_PLAY while the next file is decoding', async () => {
     setState('playlist.items', [
       playlistItem(QID_OLD, 'old.mp3', 'Old'),
@@ -861,6 +923,7 @@ describe('operator seek canonicalization', () => {
   function arrangePausedHost(duration: number): DataConnection {
     setState('playlist.items', [playlistItem(QID_OLD, 'song.mp3', 'Song')]);
     setState('playlist.currentQueueItemId', QID_OLD);
+    setResidentFile(QID_OLD, 0, 'song.mp3');
     setCurrentAudioBuffer({ duration } as AudioBuffer);
     setPlaybackFilePaused();
 
@@ -901,6 +964,23 @@ describe('operator seek canonicalization', () => {
       );
     },
   );
+
+  it('answers the administrator alone when the selected file was never loaded', async () => {
+    const opConn = arrangePausedHost(120);
+    // The host pressed Stop while this row was still loading.
+    setState('files.current', null);
+    setCurrentAudioBuffer(null);
+    setPlaybackIdle();
+
+    await handleData({ type: MSG.REQUEST_SEEK, time: 30, queueItemId: QID_OLD }, opConn);
+
+    expect(broadcast).not.toHaveBeenCalled();
+    expect(getState('player.pausedAt')).toBe(0);
+    expect(opConn.send).toHaveBeenCalledExactlyOnceWith({
+      type: MSG.OPERATOR_TOAST,
+      i18nKey: 'player.no_media',
+    });
+  });
 });
 
 // ─── handlePlayMsg lifecycle gate (DOWNLOADING/DECODING defer) ──────
@@ -1058,6 +1138,36 @@ describe('handlePlayMsg orphaned-pipeline recovery', () => {
       expect.objectContaining({ type: MSG.REQUEST_CURRENT_FILE }),
     );
   });
+
+  it.each([
+    // The ordinary end gives way to a notice that has to be read. A failure does not.
+    [undefined, 'toast.playlist_ended', true],
+    [true, 'error.all_tracks_failed', false],
+  ] as const)(
+    'says why the host stopped (nothingPlayable=%s)',
+    async (nothingPlayable, notice, givesWay) => {
+      const hostConn = dataConnection('host-1', vi.fn());
+      setState('network.hostConn', hostConn);
+      setState('playlist.items', [playlistItem(QID_NEW, 'broken.mp3', 'Broken')]);
+      setState('playlist.currentQueueItemId', QID_NEW);
+
+      initPlayback();
+      await handleData(
+        {
+          type: MSG.PAUSE,
+          time: 0,
+          queueItemId: null,
+          endOfPlaylist: true,
+          nothingPlayable,
+          reason: 'end-of-playlist',
+        },
+        hostConn,
+      );
+
+      expect(getState('playlist.currentQueueItemId')).toBeNull();
+      expect(vi.mocked(showToast).mock.calls).toEqual([[t(notice), { givesWay }]]);
+    },
+  );
 
   it('does not reopen an occurrence this device already failed to decode', async () => {
     const exactHostSend = vi.fn();

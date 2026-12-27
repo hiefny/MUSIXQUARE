@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   APP_BUILD_FLOOR_CHECK_MIN_INTERVAL_MS,
   APP_BUILD_FLOOR_READ_TIMEOUT_MS,
+  UPDATE_CHECK_INTERVAL_MS,
   createAppBuildFloorCheckGate,
   createServiceWorkerGenerationResolver,
   createServiceWorkerUpdateLedger,
@@ -89,7 +90,33 @@ describe('service-worker update coordination', () => {
 
     expect(first.claimUpdateCheck(now)).toBe(true);
     expect(second.claimUpdateCheck(now + 1)).toBe(false);
+    expect(second.claimUpdateCheck(now + 58 * 60 * 1000)).toBe(false);
     expect(second.claimUpdateCheck(now + 60 * 60 * 1000)).toBe(true);
+  });
+
+  it('lets every hourly tick check when one ran later than the next', () => {
+    const ledger = createServiceWorkerUpdateLedger();
+    const now = 6_000_000;
+
+    expect(ledger.claimUpdateCheck(now + UPDATE_CHECK_INTERVAL_MS + 1_500)).toBe(true);
+    expect(ledger.claimUpdateCheck(now + 2 * UPDATE_CHECK_INTERVAL_MS + 2)).toBe(true);
+    expect(ledger.claimUpdateCheck(now + 3 * UPDATE_CHECK_INTERVAL_MS + 1)).toBe(true);
+  });
+
+  it('ignores a lease from a clock that has since been set back', () => {
+    const ahead = createServiceWorkerUpdateLedger();
+    const corrected = createServiceWorkerUpdateLedger();
+    const now = 5_000_000;
+    const aheadNow = now + 3 * 24 * 60 * 60 * 1000;
+
+    expect(ahead.claimUpdateCheck(aheadNow)).toBe(true);
+    expect(corrected.claimUpdateCheck(now)).toBe(true);
+    // The record holds the corrected time again and is shared as before.
+    expect(ahead.claimUpdateCheck(now + 1)).toBe(false);
+
+    expect(ahead.claimPrompt(generation('v494'), aheadNow)).toBe(true);
+    expect(corrected.claimPrompt(generation('v494'), now)).toBe(true);
+    expect(ahead.claimPrompt(generation('v494'), now + 1)).toBe(false);
   });
 
   it('holds one native prompt lock across documents even when storage is unavailable', async () => {
@@ -121,6 +148,43 @@ describe('service-worker update coordination', () => {
     await Promise.resolve();
     expect(await second.acquirePrompt(current, vi.fn())).toBe(true);
     second.releasePrompt(current);
+  });
+
+  it('takes the prompt over from a page that closed with its dialog open', async () => {
+    const key = 'mxqr-sw-update-prompt-lease-v1';
+    const current = generation('v494');
+    const closedPage = JSON.stringify({
+      identity: 'v494',
+      owner: 'client:closed-page',
+      updatedAt: Date.now(),
+      expiresAt: Date.now() + 300000,
+    });
+    localStorage.setItem(key, closedPage);
+
+    // Without Web Locks only the stored record tells pages apart, so it decides.
+    vi.stubGlobal('navigator', {});
+    expect(await createServiceWorkerUpdateLedger().acquirePrompt(current, vi.fn())).toBe(false);
+    expect(localStorage.getItem(key)).toBe(closedPage);
+
+    // The native lock is free, so the page that wrote the record is gone.
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: async (
+          _name: string,
+          _options: unknown,
+          callback: (lock: object | null) => Promise<void> | void,
+        ) => callback({}),
+      },
+    });
+    const ledger = createServiceWorkerUpdateLedger();
+    const lost = vi.fn();
+    expect(await ledger.acquirePrompt(current, lost)).toBe(true);
+    // The record is this page's now, so no late storage event retracts its dialog.
+    window.dispatchEvent(new StorageEvent('storage', { key }));
+    expect(lost).not.toHaveBeenCalled();
+    expect(localStorage.getItem(key)).not.toBe(closedPage);
+    ledger.releasePrompt(current);
+    expect(localStorage.getItem(key)).toBeNull();
   });
 
   it('keeps updates available if Web Locks rejects and storage writes are denied', async () => {

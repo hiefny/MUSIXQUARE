@@ -37,7 +37,9 @@ import {
   proRoomGenerationHeaderValue,
   proRoomObjectName,
 } from './pro-room-generation.ts';
+import { DEVELOPER_API_MEDIA_COMPLETE_TIMEOUT_MS } from './pro-room-media-timing.ts';
 import { gateServiceMaintenance, readServiceMaintenance } from './service-maintenance.ts';
+import { logErrorClass, warnOncePerMinute } from './worker-log.ts';
 
 type JsonRecord = Record<string, unknown>;
 type HeaderRecord = Record<string, string>;
@@ -230,6 +232,12 @@ const KEY_QUEUE_WRITE_LIMIT_PER_MINUTE = 10;
 const ROOM_QUEUE_WRITE_LIMIT_PER_MINUTE = 30;
 const KEY_MEDIA_UPLOAD_LIMIT_PER_HOUR = 10;
 const ROOM_MEDIA_UPLOAD_LIMIT_PER_HOUR = 30;
+const COMMAND_AUDIT_RETENTION_MS = 90 * 24 * 60 * 60 * 1_000;
+const KEY_AUDIT_RETENTION_MS = 365 * 24 * 60 * 60 * 1_000;
+// One statement deletes few enough rows to stay well inside the D1 limits. The
+// four runs a day together remove more than one busy room can write in a day.
+const AUDIT_CLEANUP_BATCH_ROWS = 1_000;
+const AUDIT_CLEANUP_MAX_BATCHES = 50;
 const SCOPE_ROOM_READ = 1;
 const SCOPE_PLAYBACK_READ = 2;
 const SCOPE_PLAYBACK_CONTROL = 4;
@@ -255,6 +263,7 @@ const SECURITY_HEADERS = Object.freeze({
   'x-content-type-options': 'nosniff',
   'x-frame-options': 'DENY',
 });
+const LOOPBACK_HOSTNAMES: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
 const DEVELOPER_API_VERSION_HEADER = 'x-mxqr-developer-api-version';
 const DEVELOPER_API_FACADE_VERSION_HEADER = 'x-mxqr-developer-api-facade-version';
 const ERROR_MESSAGES = Object.freeze({
@@ -262,7 +271,11 @@ const ERROR_MESSAGES = Object.freeze({
   API_NOT_CONFIGURED: 'The Developer API is temporarily unavailable.',
   BACKEND_UNAVAILABLE: 'The Developer API backend is temporarily unavailable.',
   BROWSER_ORIGIN_FORBIDDEN: 'Browser-origin requests are not accepted.',
+  DEVELOPER_API_AUTHORITY_STALE:
+    'The room authority changed after this key was issued. Request a new key from contact@musixquare.com.',
   FORBIDDEN: 'This API key does not have the required scope.',
+  HTTPS_REQUIRED:
+    'Use an https:// address. A key sent over HTTP may be exposed. Ask for its revocation and a new key.',
   IDEMPOTENCY_CONFLICT: 'This idempotency key was already used for another command.',
   IDEMPOTENCY_KEY_REQUIRED: 'A valid Idempotency-Key header is required.',
   INTERNAL_RESPONSE_INVALID: 'The Developer API backend returned an invalid response.',
@@ -274,10 +287,10 @@ const ERROR_MESSAGES = Object.freeze({
   ASSET_CAPACITY_EXCEEDED: 'The room cannot accept another media asset right now.',
   PLAYLIST_CAPACITY_EXCEEDED: 'The room playlist is full.',
   PLAYLIST_REVISION_CONFLICT:
-    'The playlist changed. Read it again and retry with the new revision.',
+    'The playlist changed, or queueItemIds does not list exactly its current items. Read the queue again and send its revision with the complete order.',
   QUEUE_MODE_REVISION_CONFLICT:
     'The repeat or shuffle state changed. Read it again and retry with the new revision.',
-  RESERVATION_CAPACITY_EXCEEDED: 'This API key has too many unfinished uploads.',
+  RESERVATION_CAPACITY_EXCEEDED: 'This API key or the room has too many unfinished uploads.',
   ROOM_QUOTA_EXCEEDED: 'The PRO room storage quota would be exceeded.',
   ROOM_STATE_CAPACITY_EXCEEDED: 'The room state cannot accept this change right now.',
   UPLOAD_INCOMPLETE: 'The direct upload has not finished yet.',
@@ -449,7 +462,7 @@ function emptyResponse(
   });
 }
 
-type DeveloperApiErrorCode = keyof typeof ERROR_MESSAGES | 'DEVELOPER_API_AUTHORITY_STALE';
+type DeveloperApiErrorCode = keyof typeof ERROR_MESSAGES;
 
 // These hints depend only on the request syntax, never on a room or credential lookup.
 const migrationHints = {
@@ -468,16 +481,12 @@ function errorResponse(
     migration?: keyof typeof migrationHints;
   } = {},
 ): Response {
-  const message =
-    code === 'DEVELOPER_API_AUTHORITY_STALE'
-      ? 'The request could not be completed.'
-      : ERROR_MESSAGES[code];
   return jsonResponse(
     {
       ok: false,
       error: {
         code,
-        message: options.migration ? migrationHints[options.migration] : message,
+        message: options.migration ? migrationHints[options.migration] : ERROR_MESSAGES[code],
         requestId,
         retryable: options.retryable === true,
       },
@@ -591,9 +600,20 @@ function normalizeKeyRow(value: unknown): DeveloperApiPrincipal | null {
   };
 }
 
+type Dependency = 'key_database' | 'key_check' | 'rate_limiter' | 'facade';
+
+/** The answer names no cause, so the log does: fixed names and the HTTP status only. */
+function reportDependencyFailure(
+  dependency: Dependency,
+  reason: string,
+  status: number | null = null,
+): void {
+  warnOncePerMinute('[Developer API] Dependency failed', { dependency, status, reason });
+}
+
 async function lookupKey(env: DeveloperApiEnvPort, keyId: string): Promise<unknown> {
   const database = developerApiDatabase(env);
-  if (!database) throw new Error('Developer API D1 binding unavailable');
+  if (!database) throw new Error('DEVELOPER_API_DB_MISSING');
   return database
     .prepare(
       `SELECT key_id, room_code, room_generation, authority_epoch, label, secret_digest, digest_version, scope_mask,
@@ -623,7 +643,7 @@ function updateLastUsedBestEffort(
     )
     .bind(keyId, hour)
     .run()
-    .catch(() => {});
+    .catch((error) => reportDependencyFailure('key_database', logErrorClass(error)));
   context.waitUntil(update);
 }
 
@@ -636,7 +656,7 @@ export async function expireDeveloperApiKeys(
   }
   const database = developerApiDatabase(env);
   if (!database) {
-    throw new Error('Developer API D1 binding unavailable');
+    throw new Error('DEVELOPER_API_DB_MISSING');
   }
   return database
     .prepare(
@@ -648,6 +668,52 @@ export async function expireDeveloperApiKeys(
     )
     .bind(nowMs)
     .run();
+}
+
+async function deleteAuditRowsBefore(
+  database: D1DatabasePort,
+  table: 'mxqr_developer_api_audit' | 'mxqr_developer_api_admin_audit',
+  cutoffMs: number,
+): Promise<void> {
+  const statement = database.prepare(
+    `DELETE FROM ${table}
+     WHERE id IN (
+       SELECT id FROM ${table} WHERE created_at < ?1 ORDER BY created_at LIMIT ?2
+     )`,
+  );
+  for (let batch = 0; batch < AUDIT_CLEANUP_MAX_BATCHES; batch += 1) {
+    const result = await statement.bind(cutoffMs, AUDIT_CLEANUP_BATCH_ROWS).run();
+    const changes = isRecord(result) && isRecord(result.meta) ? Number(result.meta.changes) : 0;
+    if (!(changes >= AUDIT_CLEANUP_BATCH_ROWS)) return;
+  }
+}
+
+/**
+ * Deletes command records after 90 days and records of issued, revoked and
+ * expired keys after 365 days. A deleted key record does not come back: every
+ * writer stamps the current time or the expiry that it records, and a revoked
+ * key is never revoked or expired again.
+ */
+export async function cleanupDeveloperApiAudit(
+  env: DeveloperApiEnvPort,
+  nowMs = Date.now(),
+): Promise<void> {
+  const database = developerApiDatabase(env);
+  if (!database) return;
+  for (const [table, retentionMs] of [
+    ['mxqr_developer_api_audit', COMMAND_AUDIT_RETENTION_MS],
+    ['mxqr_developer_api_admin_audit', KEY_AUDIT_RETENTION_MS],
+  ] as const) {
+    try {
+      await deleteAuditRowsBefore(database, table, nowMs - retentionMs);
+    } catch (error) {
+      // The next run continues here. One table must not keep the other from its cleanup.
+      console.warn('[Developer API] Audit cleanup failed', {
+        table,
+        errorClass: logErrorClass(error),
+      });
+    }
+  }
 }
 
 interface AuthenticationResult {
@@ -664,7 +730,10 @@ async function authenticate(
   nowMs: number,
 ): Promise<AuthenticationResult> {
   const pepper = String(env.MXQR_DEVELOPER_API_KEY_PEPPER || '');
-  if (pepper.length < 32) return { configurationError: true };
+  if (pepper.length < 32) {
+    reportDependencyFailure('key_check', 'not_configured');
+    return { configurationError: true };
+  }
   const parsed = readBearer(request);
   if (!parsed) {
     await hmacBase64Url(pepper, developerKeyDigestInput('invalid', 'invalid'));
@@ -673,7 +742,8 @@ async function authenticate(
   let rawRow;
   try {
     rawRow = await lookupKey(env, parsed.keyId);
-  } catch {
+  } catch (error) {
+    reportDependencyFailure('key_database', logErrorClass(error));
     return { backendError: true };
   }
   const row = normalizeKeyRow(rawRow);
@@ -762,6 +832,7 @@ interface LimitedJsonResponse {
 }
 
 async function fetchJsonLimited(
+  dependency: Dependency,
   fetcher: () => Response | Promise<Response>,
   maxBytes: number,
   timeoutMs = DEPENDENCY_RESPONSE_TIMEOUT_MS,
@@ -782,11 +853,15 @@ async function fetchJsonLimited(
         });
         return timedOut ? null : { response, value };
       },
-      () => null,
+      (error) => {
+        if (!timedOut) reportDependencyFailure(dependency, logErrorClass(error));
+        return null;
+      },
     );
   const timeout = new Promise<null>((resolve) => {
     timeoutId = setTimeout(() => {
       timedOut = true;
+      reportDependencyFailure(dependency, 'timeout');
       cancelBodyReader(activeReader, 'DEPENDENCY_RESPONSE_TIMEOUT');
       resolve(null);
     }, timeoutMs);
@@ -1448,8 +1523,9 @@ function validateFacadePayload(
           'observedAtMs',
           'item',
         ],
-        ['youtubeVideoId', 'youtubeSubIndex'],
+        ['youtubeVideoId', 'youtubeSubIndex', 'systemAudioShared'],
       ) ||
+      (value.systemAudioShared !== undefined && value.systemAudioShared !== true) ||
       !isSafeNonNegativeInteger(value.revision) ||
       !isSafeNonNegativeInteger(value.playlistRevision) ||
       (value.state !== 'idle' && value.state !== 'playing' && value.state !== 'paused') ||
@@ -1856,11 +1932,15 @@ async function callLimiter(
   roomGeneration: number | null = null,
 ): Promise<RateLimitResult | null> {
   const namespace = env.DEVELOPER_API_LIMITERS;
-  if (!isDurableObjectNamespace(namespace)) return null;
+  if (!isDurableObjectNamespace(namespace)) {
+    reportDependencyFailure('rate_limiter', 'not_configured');
+    return null;
+  }
   try {
     const stub = namespace.get(namespace.idFromName(objectName));
     if (!isFetcher(stub)) return null;
     const outcome = await fetchJsonLimited(
+      'rate_limiter',
       () =>
         stub.fetch('https://developer-api-rate.internal/check', {
           method: 'POST',
@@ -1884,6 +1964,7 @@ async function callLimiter(
       !isSafeInteger(value.resetAtMs) ||
       !isSafeInteger(value.retryAfterSeconds)
     ) {
+      reportDependencyFailure('rate_limiter', 'unexpected_answer', response.status);
       return null;
     }
     return {
@@ -1893,7 +1974,8 @@ async function callLimiter(
       resetAtMs: value.resetAtMs,
       retryAfterSeconds: value.retryAfterSeconds,
     };
-  } catch {
+  } catch (error) {
+    reportDependencyFailure('rate_limiter', logErrorClass(error));
     return null;
   }
 }
@@ -1911,7 +1993,10 @@ async function ingressLimit(
   env: DeveloperApiEnvPort,
 ): Promise<RateLimitResult | null> {
   const secret = String(env.MXQR_DEVELOPER_API_RATE_SECRET || '');
-  if (secret.length < 32) return null;
+  if (secret.length < 32) {
+    reportDependencyFailure('rate_limiter', 'not_configured');
+    return null;
+  }
   const ip = request.headers.get('cf-connecting-ip') || 'unknown';
   const ipHash = await hmacBase64Url(secret, `${INGRESS_PURPOSE}\u0000${ip}`);
   return callLimiter(env, `ingress:${ipHash}`, 'ingress-read');
@@ -2016,9 +2101,13 @@ async function facadeRead(
   principal: DeveloperApiPrincipal,
 ): Promise<FacadeCallResult> {
   const facade = env.DEVELOPER_API_FACADE;
-  if (!isFetcher(facade)) return { configurationError: true };
+  if (!isFetcher(facade)) {
+    reportDependencyFailure('facade', 'not_configured');
+    return { configurationError: true };
+  }
   try {
     const outcome = await fetchJsonLimited(
+      'facade',
       () =>
         facade.fetch('https://developer-api-facade.internal' + facadeRoutes.read, {
           method: 'POST',
@@ -2046,13 +2135,15 @@ async function facadeRead(
       ) {
         return { errorCode: value.error, status: response.status };
       }
+      reportDependencyFailure('facade', 'unexpected_answer', response.status);
       return { backendError: true };
     }
     const payload = validateFacadePayload(value, route.view, route.roomCode);
     return payload && (route.playlist === undefined || payload.playlist === route.playlist)
       ? { payload, facadeWorkerVersionId }
       : { invalidResponse: true };
-  } catch {
+  } catch (error) {
+    reportDependencyFailure('facade', logErrorClass(error));
     return { backendError: true };
   }
 }
@@ -2096,9 +2187,13 @@ async function facadeCommand(
   developerAuthorityEpoch: number,
 ): Promise<FacadeCallResult> {
   const facade = env.DEVELOPER_API_FACADE;
-  if (!isFetcher(facade)) return { configurationError: true };
+  if (!isFetcher(facade)) {
+    reportDependencyFailure('facade', 'not_configured');
+    return { configurationError: true };
+  }
   try {
     const outcome = await fetchJsonLimited(
+      'facade',
       () =>
         facade.fetch(`https://developer-api-facade.internal${path}`, {
           method: 'POST',
@@ -2120,11 +2215,13 @@ async function facadeCommand(
       ) {
         return { errorCode: value.error, status: response.status };
       }
+      reportDependencyFailure('facade', 'unexpected_answer', response.status);
       return { backendError: true };
     }
     const payload = validateCommandPayload(value, roomCode);
     return payload ? { payload, status: response.status } : { invalidResponse: true };
-  } catch {
+  } catch (error) {
+    reportDependencyFailure('facade', logErrorClass(error));
     return { backendError: true };
   }
 }
@@ -2140,9 +2237,13 @@ async function facadeMutation(
   validator: (value: unknown, roomCode: string) => JsonRecord | null,
 ): Promise<FacadeCallResult> {
   const facade = env.DEVELOPER_API_FACADE;
-  if (!isFetcher(facade)) return { configurationError: true };
+  if (!isFetcher(facade)) {
+    reportDependencyFailure('facade', 'not_configured');
+    return { configurationError: true };
+  }
   try {
     const outcome = await fetchJsonLimited(
+      'facade',
       () =>
         facade.fetch(`https://developer-api-facade.internal${path}`, {
           method: 'POST',
@@ -2153,6 +2254,9 @@ async function facadeMutation(
           }),
         }),
       MUTATION_RESPONSE_MAX_BYTES,
+      path === facadeRoutes.media.complete
+        ? DEVELOPER_API_MEDIA_COMPLETE_TIMEOUT_MS
+        : DEPENDENCY_RESPONSE_TIMEOUT_MS,
     );
     if (!outcome) return { backendError: true };
     const { response, value } = outcome;
@@ -2164,13 +2268,15 @@ async function facadeMutation(
       ) {
         return { errorCode: value.error, status: response.status };
       }
+      reportDependencyFailure('facade', 'unexpected_answer', response.status);
       return { backendError: true };
     }
     const payload = validator(value, roomCode);
     return payload && response.status === expectedStatus
       ? { payload, status: response.status }
       : { invalidResponse: true };
-  } catch {
+  } catch (error) {
+    reportDependencyFailure('facade', logErrorClass(error));
     return { backendError: true };
   }
 }
@@ -2226,7 +2332,7 @@ function auditWriteBestEffort(
       nowMs,
     )
     .run()
-    .catch(() => {});
+    .catch((error) => reportDependencyFailure('key_database', logErrorClass(error)));
   context.waitUntil(audit);
 }
 
@@ -2300,12 +2406,16 @@ async function handleApiRequest(
   context: WaitUntilContextPort,
   requestId: string,
 ): Promise<Response> {
+  const url = new URL(request.url);
+  // A redirect would keep the wrong address working and the key readable on the way.
+  if (url.protocol === 'http:' && !LOOPBACK_HOSTNAMES.has(url.hostname)) {
+    return errorResponse('HTTPS_REQUIRED', 403, requestId);
+  }
   const mode = configuredMode(env);
   if (mode === 'off') return errorResponse('API_DISABLED', 503, requestId, { retryable: true });
   if (request.headers.has('origin')) {
     return errorResponse('BROWSER_ORIGIN_FORBIDDEN', 403, requestId);
   }
-  const url = new URL(request.url);
   if (encoder.encode(request.url).byteLength > URL_MAX_BYTES || url.search || url.hash) {
     return errorResponse('NOT_FOUND', 404, requestId);
   }
@@ -2781,11 +2891,13 @@ async function handleApiRequest(
   const payload = success(facade.payload);
   const etag = await etagFor(route.view, payload);
   const ifNoneMatch = request.headers.get('if-none-match');
-  if (ifNoneMatch !== null && encoder.encode(ifNoneMatch).byteLength > ETAG_HEADER_MAX_BYTES) {
-    return errorResponse('NOT_FOUND', 404, requestId);
-  }
   const versionHeaders = dataPlaneVersionHeaders(env, facade.facadeWorkerVersionId);
-  if (ifNoneMatch !== null && ifNoneMatchMatches(ifNoneMatch, etag)) {
+  // A longer condition is not compared: the full representation is always a correct answer.
+  if (
+    ifNoneMatch !== null &&
+    encoder.encode(ifNoneMatch).byteLength <= ETAG_HEADER_MAX_BYTES &&
+    ifNoneMatchMatches(ifNoneMatch, etag)
+  ) {
     return emptyResponse(304, requestId, {
       ...successHeaders,
       ...versionHeaders,
@@ -2799,6 +2911,26 @@ async function handleApiRequest(
     { ...successHeaders, ...versionHeaders, etag },
     'private, no-cache',
   );
+}
+
+/**
+ * Every 503 carries the request number that the caller sees, so a report can be
+ * matched to the log. The dependency lines name the cause.
+ */
+async function reportFailedRequest(
+  request: Request,
+  response: Response,
+  requestId: string,
+): Promise<void> {
+  if (response.status !== 503) return;
+  const body: unknown = await response.clone().json();
+  const code = isRecord(body) && isRecord(body.error) ? String(body.error.code) : 'unknown';
+  if (code === 'API_DISABLED') return;
+  console.warn('[Developer API] Request failed', {
+    requestId,
+    operation: parseRoute(request.method, new URL(request.url))?.command ?? 'unknown',
+    code,
+  });
 }
 
 const developerApiWorker = {
@@ -2827,11 +2959,18 @@ const developerApiWorker = {
       context: context.waitUntil ? { waitUntil: context.waitUntil.bind(context) } : undefined,
     });
     if (maintenanceResponse) return maintenanceResponse;
+    let response: Response;
     try {
-      return await handleApiRequest(request, env, context, requestId);
-    } catch {
-      return errorResponse('BACKEND_UNAVAILABLE', 503, requestId, { retryable: true });
+      response = await handleApiRequest(request, env, context, requestId);
+    } catch (error) {
+      console.warn('[Developer API] Request stopped', {
+        requestId,
+        errorClass: logErrorClass(error),
+      });
+      response = errorResponse('BACKEND_UNAVAILABLE', 503, requestId, { retryable: true });
     }
+    await reportFailedRequest(request, response, requestId);
+    return response;
   },
 
   scheduled(
@@ -2844,7 +2983,14 @@ const developerApiWorker = {
     context.waitUntil(
       (async () => {
         if ((await readServiceMaintenance(env, { context })).enabled) return;
-        await expireDeveloperApiKeys(env, nowMs);
+        try {
+          await expireDeveloperApiKeys(env, nowMs);
+        } catch (error) {
+          console.warn('[Developer API] Key expiry failed', { errorClass: logErrorClass(error) });
+          throw error;
+        } finally {
+          await cleanupDeveloperApiAudit(env, nowMs);
+        }
       })(),
     );
   },
@@ -3203,11 +3349,11 @@ export class DeveloperApiRateLimiter {
       const roomIdentity = await this.storage.get('roomIdentity');
       if (roomIdentity && typeof this.storage.delete === 'function') {
         await this.storage.delete('buckets');
+        if (typeof this.storage.deleteAlarm === 'function') await this.storage.deleteAlarm();
       } else if (typeof this.storage.deleteAll === 'function') {
+        // Only an object without any stored data stops existing. deleteAll also
+        // removes the alarm; a deleteAlarm after it would write a new record.
         await this.storage.deleteAll();
-      }
-      if (typeof this.storage.deleteAlarm === 'function') {
-        await this.storage.deleteAlarm();
       }
       return;
     }

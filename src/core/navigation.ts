@@ -95,6 +95,8 @@ interface RoomStartReturn {
   readonly reconnect: boolean;
   /** Runs instead of any navigation when the code is not a six-digit room code. */
   readonly fallback: () => void;
+  /** A bounded step before the navigation (core/session-reset.ts). */
+  readonly prepare?: ((signal: AbortSignal) => Promise<void>) | undefined;
   /**
    * Runs once if this document stays: the return never committed, or another
    * navigation already held the page. Not called after the fallback runs.
@@ -128,9 +130,12 @@ export function returnToRoomStart(code: unknown, options: RoomStartReturn): bool
       // Storage can be denied in private or embedded contexts; return anyway.
     }
   }
-  const handle = scheduleSessionReset(options.message, () => {
-    carryVisitLanguage();
-    window.location.href = `/${code}`;
+  const handle = scheduleSessionReset(options.message, {
+    prepare: options.prepare,
+    navigate: () => {
+      carryVisitLanguage();
+      window.location.href = `/${code}`;
+    },
   });
   const { onRecovered } = options;
   if (onRecovered) {

@@ -299,7 +299,25 @@ interface ReceiverRoute {
   gatheringEndedWithoutLanCandidate: boolean;
 }
 
-interface PreOfferCandidateBucket {
+/** The share a listener's negotiation belongs to. */
+interface NegotiationShare {
+  ownerParticipantId: string;
+  generation: number;
+}
+
+/**
+ * The room's system-audio state, for a reset that must not end the share the
+ * room is still preparing.
+ */
+interface ProSystemAudioDirectRoomState {
+  generation: number;
+  /** Who prepares this generation's share; null when it ended or is live. */
+  preparingOwnerParticipantId: string | null;
+  /** The devices in the room now: this device's own probe drops the ones that left. */
+  targets?: readonly ProSystemAudioDirectTarget[];
+}
+
+interface PreOfferCandidateBucket extends NegotiationShare {
   expiresAt: number;
   candidates: RTCIceCandidateInit[];
 }
@@ -310,7 +328,7 @@ let publisherSession: PublisherSession | null = null;
 let receiverRoute: ReceiverRoute | null = null;
 let activePublication: ActivePublication | null = null;
 let lifecycleEpoch = 0;
-const seenReceiverNegotiations = new Set<string>();
+const seenReceiverNegotiations = new Map<string, NegotiationShare>();
 const preOfferCandidates = new Map<string, PreOfferCandidateBucket>();
 let preOfferCandidateCount = 0;
 
@@ -565,14 +583,14 @@ function receiverNegotiationKey(
   return `${ownerParticipantId}:${generation}:${publicationId}:${negotiationId}`;
 }
 
-function rememberReceiverNegotiation(key: string): boolean {
+function rememberReceiverNegotiation(key: string, share: NegotiationShare): boolean {
   if (
     seenReceiverNegotiations.has(key) ||
     seenReceiverNegotiations.size >= MAX_SEEN_RECEIVER_NEGOTIATIONS
   ) {
     return false;
   }
-  seenReceiverNegotiations.add(key);
+  seenReceiverNegotiations.set(key, share);
   return true;
 }
 
@@ -603,7 +621,12 @@ function queuePreOfferCandidate(ownerParticipantId: string, signal: DirectCandid
   }
   let bucket = preOfferCandidates.get(key);
   if (!bucket) {
-    bucket = { expiresAt: Date.now() + PRE_OFFER_CANDIDATE_TTL_MS, candidates: [] };
+    bucket = {
+      ownerParticipantId,
+      generation: signal.generation,
+      expiresAt: Date.now() + PRE_OFFER_CANDIDATE_TTL_MS,
+      candidates: [],
+    };
     preOfferCandidates.set(key, bucket);
   }
   if (bucket.candidates.length >= MAX_PRE_OFFER_CANDIDATES_PER_KEY) return;
@@ -631,9 +654,12 @@ function takePreOfferCandidates(
   return bucket.candidates;
 }
 
-function clearPreOfferCandidates(): void {
-  preOfferCandidates.clear();
-  preOfferCandidateCount = 0;
+function clearPreOfferCandidates(keeps: (share: NegotiationShare) => boolean): void {
+  for (const [key, bucket] of preOfferCandidates) {
+    if (keeps(bucket)) continue;
+    preOfferCandidateCount -= bucket.candidates.length;
+    preOfferCandidates.delete(key);
+  }
 }
 
 function pcConnected(pc: RTCPeerConnection): boolean {
@@ -1419,6 +1445,21 @@ function closePublisherSession(
   for (const route of session.routes.values()) closePublisherRoute(route, reason, notifyPeers);
   session.routes.clear();
   session.targets.clear();
+}
+
+/** Ends the routes to devices that left, or came back as another presence. */
+function dropDepartedPublisherTargets(
+  session: PublisherSession,
+  present: ReadonlyMap<string, string>,
+): void {
+  for (const [participantId, routeToken] of [...session.targets]) {
+    if (present.get(participantId) === routeToken) continue;
+    session.targets.delete(participantId);
+    const route = session.routes.get(participantId);
+    if (!route) continue;
+    session.routes.delete(participantId);
+    closePublisherRoute(route, 'superseded', true);
+  }
 }
 
 function closeReceiverRoute(
@@ -2308,7 +2349,14 @@ async function acceptOffer(signal: DirectOfferSignal, ownerParticipantId: string
   ) {
     return;
   }
-  if (!rememberReceiverNegotiation(negotiationKey)) return;
+  if (
+    !rememberReceiverNegotiation(negotiationKey, {
+      ownerParticipantId,
+      generation: signal.generation,
+    })
+  ) {
+    return;
+  }
   const earlyCandidates = takePreOfferCandidates(ownerParticipantId, signal);
   if (previous) {
     receiverRoute = null;
@@ -2600,10 +2648,13 @@ export async function attemptProSystemAudioDirectPublication(
   const results = await Promise.all(
     [...targets].map(async ([participantId, routeToken]) => {
       const proven = await negotiatePublisherRoute(session, participantId, routeToken, timeoutMs);
+      if (proven || publisherSession !== session) return proven;
+      // A device that left while it was probed no longer needs a route.
+      if (!session.closed && session.targets.get(participantId) !== routeToken) return true;
       // The publication needs every route, so the first failure ends the
       // attempt: a remote listener need not wait for a slow LAN route.
-      if (!proven && publisherSession === session) closePublisherSession(session, 'fallback', true);
-      return proven;
+      closePublisherSession(session, 'fallback', true);
+      return false;
     }),
   );
   if (
@@ -2624,6 +2675,12 @@ export async function attemptProSystemAudioDirectPublication(
   };
 }
 
+/**
+ * Makes a committed publication live. On the publisher it commits the routes
+ * the attempt proved to the devices still in `targets`. A device that came
+ * while the share was prepared has none yet: the caller's
+ * reconcileProSystemAudioDirectTargets negotiates it as any late join.
+ */
 export async function activateProSystemAudioDirectPublication(
   publication: ProSystemAudioDirectActivation,
 ): Promise<boolean> {
@@ -2677,9 +2734,15 @@ export async function activateProSystemAudioDirectPublication(
     ) {
       return false;
     }
+    // An overlapping activation already finished, and a presence reconcile
+    // has owned the targets since.
+    if (session.reconcileDesiredTargets) return !session.fallbackSent;
     if (publication.targets) {
       try {
-        session.targets = normalizedTargets(publication.targets, localParticipantId);
+        dropDepartedPublisherTargets(
+          session,
+          normalizedTargets(publication.targets, localParticipantId),
+        );
       } catch {
         return false;
       }
@@ -2697,34 +2760,23 @@ export async function activateProSystemAudioDirectPublication(
       return false;
     }
     const routes = [...session.routes.values()];
-    const reproved = await Promise.all(
-      routes.map((route) => provePublisherRouteCurrent(session, route)),
+    await Promise.all(routes.map((route) => provePublisherRouteCurrent(session, route)));
+    if (publisherSession !== session || session.closed) return false;
+    // Only the routes read above count: a reconcile an overlapping activation
+    // let start may have closed one that left, or be negotiating a new one.
+    const wantedTargets = session.reconcileDesiredTargets ?? session.targets;
+    const wantedRoutes = routes.filter(
+      (route) => wantedTargets.get(route.participantId) === route.routeToken,
     );
-    if (
-      publisherSession !== session ||
-      session.closed ||
-      reproved.some((proven) => !proven) ||
-      !publisherSessionHasExactCoverage(session)
-    ) {
-      const invalidRoute = routes.find(
-        (route) =>
-          !publisherRouteIsCurrent(session, route) ||
-          !route.provenLocal ||
-          pcDisconnected(route.pc),
-      );
-      if (publisherSession === session && !session.closed) {
-        if (invalidRoute) notifyPublisherFallback(invalidRoute, 'activation-locality-unproven');
-        else {
-          notifyPublisherSessionFallback(
-            session,
-            [...session.targets.keys()][0] ?? localParticipantId,
-            'activation-route-unavailable',
-          );
-        }
-      }
+    const invalidRoute = wantedRoutes.find(
+      (route) =>
+        !publisherRouteIsCurrent(session, route) || !route.provenLocal || pcDisconnected(route.pc),
+    );
+    if (invalidRoute) {
+      notifyPublisherFallback(invalidRoute, 'activation-locality-unproven');
       return false;
     }
-    for (const route of routes) {
+    for (const route of wantedRoutes) {
       route.committed = true;
       scheduleLivePublisherRouteReproof(session, route);
     }
@@ -2837,19 +2889,56 @@ export async function reconcileProSystemAudioDirectTargets(
   }
 }
 
+/**
+ * Ends every route. With `roomState` the share the room is preparing keeps the
+ * routes it negotiates, and so does a newer share whose offer came before its
+ * state; what that state ended or replaced still closes.
+ */
 export function resetProSystemAudioDirectTransport(
-  options: { notifyPeers?: boolean; reason?: DirectCloseReason } = {},
+  options: {
+    notifyPeers?: boolean;
+    reason?: DirectCloseReason;
+    roomState?: ProSystemAudioDirectRoomState;
+  } = {},
 ): void {
-  lifecycleEpoch += 1;
   const notifyPeers = options.notifyPeers ?? true;
   const reason = options.reason ?? 'stopped';
+  const { roomState } = options;
+  const localParticipantId = callbacks?.getLocalIdentity()?.participantId ?? null;
+  const keeps = (share: NegotiationShare): boolean =>
+    roomState !== undefined &&
+    (share.generation > roomState.generation ||
+      (share.generation === roomState.generation &&
+        share.ownerParticipantId === roomState.preparingOwnerParticipantId));
   const publisher = publisherSession;
   const receiver = receiverRoute;
-  publisherSession = null;
-  receiverRoute = null;
   activePublication = null;
-  seenReceiverNegotiations.clear();
-  clearPreOfferCandidates();
-  if (publisher) closePublisherSession(publisher, reason, notifyPeers);
-  if (receiver) closeReceiverRoute(receiver, reason, notifyPeers);
+  for (const [key, share] of seenReceiverNegotiations) {
+    if (!keeps(share)) seenReceiverNegotiations.delete(key);
+  }
+  clearPreOfferCandidates(keeps);
+  if (
+    publisher &&
+    localParticipantId !== null &&
+    keeps({ ownerParticipantId: localParticipantId, generation: publisher.generation })
+  ) {
+    if (roomState?.targets && publisher.phase === 'probing') {
+      try {
+        dropDepartedPublisherTargets(
+          publisher,
+          normalizedTargets(roomState.targets, localParticipantId),
+        );
+      } catch {
+        // More devices than a share allows: the room ends the share itself.
+      }
+    }
+  } else {
+    lifecycleEpoch += 1;
+    publisherSession = null;
+    if (publisher) closePublisherSession(publisher, reason, notifyPeers);
+  }
+  if (receiver && !keeps(receiver)) {
+    receiverRoute = null;
+    closeReceiverRoute(receiver, reason, notifyPeers);
+  }
 }

@@ -2,13 +2,13 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { bus } from '../../core/events.ts';
 import { resetState, getState } from '../../core/state.ts';
+import { createFakeAudioContext } from './__helpers__/fake-audio-context.ts';
 
 const engineMocks = vi.hoisted(() => ({
   getMasterGain: vi.fn(() => null as GainNode | null),
-  getGainL: vi.fn(() => null as GainNode | null),
-  getGainR: vi.fn(() => null as GainNode | null),
-  getToneMerge: vi.fn(() => null as ChannelMergerNode | null),
+  getRoleGains: vi.fn(() => null as ReturnType<typeof import('../engine.ts').getRoleGains> | null),
   getGlobalLowPass: vi.fn(() => null as BiquadFilterNode | null),
 }));
 
@@ -35,57 +35,67 @@ import { setChannelMode, toggleSurroundMode, setSurroundChannel } from '../chann
 beforeEach(() => {
   vi.clearAllMocks();
   engineMocks.getMasterGain.mockReturnValue(null);
-  engineMocks.getGainL.mockReturnValue(null);
-  engineMocks.getGainR.mockReturnValue(null);
-  engineMocks.getToneMerge.mockReturnValue(null);
+  engineMocks.getRoleGains.mockReturnValue(null);
   engineMocks.getGlobalLowPass.mockReturnValue(null);
   resetState();
 });
 
+/** Role path gains in the order L→L, L→R, R→L, R→R, as a new graph leaves them. */
+function installRoleGains() {
+  const context = createFakeAudioContext();
+  const nodes = [1, 0, 0, 1].map((value) => {
+    const node = (context.createGain as () => GainNode)();
+    node.gain.value = value;
+    return node;
+  });
+  const [leftToLeft, leftToRight, rightToLeft, rightToRight] = nodes as [
+    GainNode,
+    GainNode,
+    GainNode,
+    GainNode,
+  ];
+  engineMocks.getMasterGain.mockReturnValue({} as GainNode);
+  engineMocks.getRoleGains.mockReturnValue({ leftToLeft, leftToRight, rightToLeft, rightToRight });
+  return { context, gains: () => nodes.map((node) => Number(node.gain.value.toFixed(4))) };
+}
+
 describe('setChannelMode', () => {
-  it('cancels prior role gain ramps before installing the Sub summing gain', async () => {
+  it('crossfades between roles and takes a quick second change from where the first one is', async () => {
+    const { context, gains } = installRoleGains();
     const contextModule = await import('../context.ts');
-    const context = vi
+    const native = vi
       .spyOn(contextModule, 'getAudioContext')
-      .mockReturnValue({ currentTime: 0 } as AudioContext);
+      .mockReturnValue(context as unknown as AudioContext);
     const effects = await import('../effects.ts');
     const apply = vi.spyOn(effects, 'applySettingsAsync').mockImplementation(() => undefined);
     const helpers = await vi.importActual<typeof import('../helpers.ts')>('../helpers.ts');
     helperMocks.rampParam.mockImplementation(helpers.rampParam);
-    const createGain = () => {
-      const futureRamps: number[] = [];
-      const gain = {
-        value: 1,
-        cancelScheduledValues: vi.fn(() => {
-          futureRamps.length = 0;
-        }),
-        setValueAtTime: vi.fn(),
-        linearRampToValueAtTime: vi.fn((value: number) => {
-          futureRamps.push(value);
-        }),
-      };
-      return { gain, futureRamps, connect: vi.fn(), disconnect: vi.fn() };
-    };
-    const left = createGain();
-    const right = createGain();
-    engineMocks.getMasterGain.mockReturnValue({} as GainNode);
-    engineMocks.getGainL.mockReturnValue(left as unknown as GainNode);
-    engineMocks.getGainR.mockReturnValue(right as unknown as GainNode);
-    engineMocks.getToneMerge.mockReturnValue({} as ChannelMergerNode);
     try {
-      setChannelMode(0);
-      expect(left.futureRamps).toEqual([1]);
-      expect(right.futureRamps).toEqual([1]);
+      context.currentTime = 1;
+      setChannelMode(-1);
+      expect(gains()).toEqual([1, 0, 0, 1]);
+      context.currentTime = 1.01;
+      expect(gains()).toEqual([1, 0.5, 0, 0.5]);
+
       setChannelMode(2);
-      for (const node of [left, right]) {
-        expect(node.gain.value).toBe(0.5);
-        expect(node.futureRamps).toEqual([]);
-      }
+      expect(gains()).toEqual([1, 0.5, 0, 0.5]);
+      context.currentTime = 1.02;
+      expect(gains()).toEqual([0.75, 0.5, 0.25, 0.5]);
+      context.currentTime = 2;
+      expect(gains()).toEqual([0.5, 0.5, 0.5, 0.5]);
+
+      setChannelMode(0);
       setChannelMode(1);
-      expect(left.futureRamps).toEqual([1]);
-      expect(right.futureRamps).toEqual([1]);
+      expect(gains()).toEqual([0.5, 0.5, 0.5, 0.5]);
+      context.currentTime = 3;
+      expect(gains()).toEqual([0, 0, 1, 1]);
+
+      setChannelMode(0);
+      context.currentTime = 4;
+      expect(gains()).toEqual([1, 0, 0, 1]);
+      expect(context.trace.some(({ op }) => op === 'connect' || op === 'disconnect')).toBe(false);
     } finally {
-      context.mockRestore();
+      native.mockRestore();
       apply.mockRestore();
       helperMocks.rampParam.mockReset();
     }
@@ -127,6 +137,42 @@ describe('setChannelMode', () => {
   });
 });
 
+describe('a graph that becomes ready after the role was chosen', () => {
+  const targets = () => helperMocks.rampParam.mock.calls.map(([, target]) => target);
+
+  it.each([
+    ['Left', -1, [1, 1, 0, 0]],
+    ['Right', 1, [0, 0, 1, 1]],
+    ['Subwoofer', 2, [0.5, 0.5, 0.5, 0.5]],
+    ['Center', 0, [1, 0, 0, 1]],
+  ])('routes %s although the first start failed', async (_name, mode, route) => {
+    const contextModule = await import('../context.ts');
+    const native = vi.spyOn(contextModule, 'getAudioContext').mockImplementation(() => {
+      throw new Error('audio is not available yet');
+    });
+    try {
+      bus.emit('audio:set-channel-mode', mode);
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(targets()).toEqual([]);
+
+      installRoleGains();
+      bus.emit('audio:ready');
+      expect(targets().slice(0, 4)).toEqual(route);
+      expect(getState('audio.channelMode')).toBe(mode);
+    } finally {
+      native.mockRestore();
+    }
+  });
+
+  it('leaves the output route alone in surround mode', () => {
+    setChannelMode(-1);
+    toggleSurroundMode(true);
+    installRoleGains();
+    bus.emit('audio:ready');
+    expect(targets()).toEqual([]);
+  });
+});
+
 describe('toggleSurroundMode', () => {
   it('enabling surround sets audio.isSurroundMode to true', () => {
     toggleSurroundMode(true);
@@ -162,25 +208,12 @@ describe('toggleSurroundMode', () => {
   });
 
   it('retains the LFE low-pass and output-role policy outside route ownership', () => {
-    const gainL = {
-      gain: {},
-      connect: vi.fn(),
-      disconnect: vi.fn(),
-    } as unknown as GainNode;
-    const gainR = {
-      gain: {},
-      connect: vi.fn(),
-      disconnect: vi.fn(),
-    } as unknown as GainNode;
-    const merge = {} as ChannelMergerNode;
+    installRoleGains();
     const frequency = {} as AudioParam;
     const lowPass = {
       context: { sampleRate: 48_000 },
       frequency,
     } as unknown as BiquadFilterNode;
-    engineMocks.getGainL.mockReturnValue(gainL);
-    engineMocks.getGainR.mockReturnValue(gainR);
-    engineMocks.getToneMerge.mockReturnValue(merge);
     engineMocks.getGlobalLowPass.mockReturnValue(lowPass);
 
     toggleSurroundMode(true);
@@ -192,8 +225,9 @@ describe('toggleSurroundMode', () => {
       getState('audio.subFreq'),
       expect.any(Number),
     );
-    expect(gainL.connect).toHaveBeenCalledWith(merge, 0, 0);
-    expect(gainR.connect).toHaveBeenCalledWith(merge, 0, 1);
+    expect(helperMocks.rampParam.mock.calls.slice(1, 5).map(([, target]) => target)).toEqual([
+      1, 0, 0, 1,
+    ]);
   });
 });
 

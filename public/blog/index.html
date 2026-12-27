@@ -85,6 +85,12 @@
       padding-top: 96px;
     }
 
+    /* An article page has no introduction, so the article clears the fixed header itself. */
+    body[data-soro-view="article"] .blog-page .section {
+      padding-top: calc(var(--header-h) + 72px);
+      border-top: 0;
+    }
+
     #soro-blog {
       min-height: 360px;
     }
@@ -460,6 +466,10 @@
     }
 
     @media (max-width: 720px) {
+      body[data-soro-view="article"] .blog-page .section {
+        padding-top: calc(var(--header-h) + 40px);
+      }
+
       .blog-hero-index {
         width: 100%;
         gap: 24px;

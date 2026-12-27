@@ -12,6 +12,9 @@ function cloneRoomEffects(effects: RoomEffectsState): RoomEffectsState {
   };
 }
 
+/** Names of settings fields, as settingsFieldValues writes them. */
+type SettingsFields = Pick<ReadonlySet<string>, 'has'>;
+
 /**
  * Reapply only fields still owned by a pending gesture. Retained device values
  * need not match canonical after cancellation, but are no longer room intent.
@@ -19,7 +22,7 @@ function cloneRoomEffects(effects: RoomEffectsState): RoomEffectsState {
 function rebaseRoomEffectsIntent(
   desired: RoomEffectsState,
   canonical: RoomEffectsState,
-  fields: ReadonlyMap<string, number>,
+  fields: SettingsFields,
 ): RoomEffectsState {
   const rebased = cloneRoomEffects(canonical);
   for (const key of Object.keys(desired.reverb) as (keyof RoomEffectsState['reverb'])[]) {
@@ -42,12 +45,24 @@ function rebaseRoomEffectsIntent(
   return rebased;
 }
 
-interface RoomSettingsIntent {
+export interface RoomSettingsIntent {
   masterVolume: number;
   effects: RoomEffectsState;
 }
 
-function settingsFieldValues(settings: RoomSettingsIntent): Map<string, number | boolean> {
+/** Put the named fields of `edited` over `canonical`. */
+export function rebaseRoomSettings(
+  edited: RoomSettingsIntent,
+  canonical: RoomSettingsIntent,
+  fields: SettingsFields,
+): RoomSettingsIntent {
+  return {
+    masterVolume: fields.has('masterVolume') ? edited.masterVolume : canonical.masterVolume,
+    effects: rebaseRoomEffectsIntent(edited.effects, canonical.effects, fields),
+  };
+}
+
+export function settingsFieldValues(settings: RoomSettingsIntent): Map<string, number | boolean> {
   return new Map<string, number | boolean>([
     ['masterVolume', settings.masterVolume],
     ...Object.entries(settings.effects.reverb).map(
@@ -98,11 +113,6 @@ export class RoomSettingsIntentTracker {
     if (forceFull) {
       return { masterVolume: local.masterVolume, effects: cloneRoomEffects(local.effects) };
     }
-    return {
-      masterVolume: this.#revisions.has('masterVolume')
-        ? local.masterVolume
-        : canonical.masterVolume,
-      effects: rebaseRoomEffectsIntent(local.effects, canonical.effects, this.#revisions),
-    };
+    return rebaseRoomSettings(local, canonical, this.#revisions);
   }
 }

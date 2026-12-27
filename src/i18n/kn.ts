@@ -152,6 +152,7 @@ const kn: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'ಪ್ಲೇಬ್ಯಾಕ್ ನಿಯಂತ್ರಣದ ಅನುಮತಿ ಅಗತ್ಯ',
   'player.media_management_required_tip': 'ಮೀಡಿಯಾ ನಿರ್ವಹಣೆಯ ಅನುಮತಿ ಅಗತ್ಯ',
   'player.not_ready_tip': 'ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ',
+  'player.track_unplayable_tip': 'ಈ ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಪ್ಲೇ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ',
   'player.volume_locked_tip': 'ಈ ಸಾಧನವನ್ನು ಮಾತ್ರ ಬದಲಿಸಲು ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್ ಆಫ್ ಮಾಡಿ',
   'player.playback_control_checking_tip': 'ಪ್ಲೇಬ್ಯಾಕ್ ನಿಯಂತ್ರಣದ ಅನುಮತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ',
   'player.media_management_checking_tip': 'ಮೀಡಿಯಾ ನಿರ್ವಹಣೆಯ ಅನುಮತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ',
@@ -349,6 +350,7 @@ const kn: Record<I18nKey, string> = {
   'connect.room_password_invalid': '8 ಅಂಕಿಗಳನ್ನು ನಮೂದಿಸಿ',
   'connect.room_password_disabled': 'ಭಾಗವಹಿಸುವವರಿಗೆ ಇನ್ನು ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಅಗತ್ಯವಿಲ್ಲ',
   'connect.room_password_apply_pending': 'ಸಂಪರ್ಕ ಮರಳಿದಾಗ ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಅನ್ವಯವಾಗುತ್ತದೆ',
+  'connect.change_not_saved': 'ರೂಮ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಬದಲಾದ ಕಾರಣ ಏನನ್ನೂ ಉಳಿಸಲಾಗಿಲ್ಲ',
   'connect.pin_enabled_removed_message': 'ಹೋಸ್ಟ್ ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿದ್ದಾರೆ. ಮತ್ತೆ ಸೇರಲು ಅದನ್ನು ನಮೂದಿಸಿ.',
   'connect.pin_changed_removed_message':
     'ಹೋಸ್ಟ್ ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಿದ್ದಾರೆ. ಮತ್ತೆ ಸೇರಲು ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.',
@@ -406,6 +408,7 @@ const kn: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'ಈಗಲೇ ಪ್ರಾರಂಭಿಸಿ ಮತ್ತು ಒಟ್ಟಿಗೆ ಪ್ಲೇ ಮಾಡಿ.',
   'demo.track_list_label': 'ಡೆಮೊ ಟ್ರ್ಯಾಕ್ ಪಟ್ಟಿ',
   'demo.host_only_exit': 'ಇದನ್ನು ಹೋಸ್ಟ್ ಮಾತ್ರ ಒತ್ತಬಹುದು',
+  'demo.host_only_tip': 'ಹೋಸ್ಟ್‌ಗೆ ಮಾತ್ರ',
   'demo.host_ended': 'ಹೋಸ್ಟ್ ಪರಿಚಯವನ್ನು ಮುಗಿಸಿದ್ದಾರೆ',
   'demo.external_playback_stopped': 'ಪರಿಚಯವು ಪ್ರಸ್ತುತ YouTube ಅಥವಾ ಸಿಸ್ಟಮ್-ಆಡಿಯೊ ಪ್ಲೇಬ್ಯಾಕ್ ಅನ್ನು ನಿಲ್ಲಿಸಿದೆ',
   'setup.how_to_connect': 'ಸಂಪರ್ಕಿಸುವುದು ಹೇಗೆ',
@@ -496,8 +499,7 @@ const kn: Record<I18nKey, string> = {
   'chat.bot_added_tracks': 'BOT ಸೇರಿಸಿದ ಟ್ರ್ಯಾಕ್‌ಗಳು: {{count}}',
   'chat.bot_added_and_playing': 'BOT ಸೇರಿಸಿದ ಟ್ರ್ಯಾಕ್‌ಗಳು: {{count}}. ಪ್ಲೇಬ್ಯಾಕ್ ಪ್ರಾರಂಭವಾಗಿದೆ',
   'chat.bot_rate_limited': 'BOT ವಿನಂತಿಯ ಮಿತಿ ತಲುಪಿದೆ. {{duration}} ನಿರೀಕ್ಷಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
-  'chat.decode_skip_system_message':
-    'ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗುತ್ತಿದೆ: ಕೆಲವು ಸಾಧನಗಳಲ್ಲಿ ಈ ಫಾರ್ಮ್ಯಾಟ್ ಬೆಂಬಲಿತವಾಗಿಲ್ಲ.',
+  'chat.decode_skip_system_message': 'ಈ ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಪ್ಲೇ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ; ಮುಂದಿನ ಟ್ರ್ಯಾಕ್‌ಗೆ ಹೋಗಲಾಗುತ್ತಿದೆ.',
   'chat.large_track_playback_system_message':
     'ಈ ಟ್ರ್ಯಾಕ್ ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ, ಆದ್ದರಿಂದ ಇದನ್ನು ಬಳಸುವಾಗ ವಿಳಂಬವಾಗಬಹುದು.',
   'chat.large_local_track_system_message':
@@ -508,8 +510,9 @@ const kn: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ ಮುಗಿದಿದೆ. ಹಂಚಿಕೊಳ್ಳುತ್ತಿದ್ದ ಕಂಪ್ಯೂಟರ್ ಮತ್ತೆ ಸ್ಪೀಕರ್ ಆಗಿ ಕಾರ್ಯನಿರ್ವಹಿಸಲು ಅದರ ಧ್ವನಿಮಟ್ಟವನ್ನು ಪುನಃ ಹೆಚ್ಚಿಸಿ.',
   'chat.remote_upload_limited_system_message':
-    'ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಿತಿ ತಲುಪಿದೆ\nದೂರಸ್ಥ ಭಾಗವಹಿಸುವವರು ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬೇಕು',
-  'chat.remote_storage_quota_system_message': 'ದೂರಸ್ಥ ಹಂಚಿಕೆ ಮಿತಿ ತಲುಪಿದೆ.\nಸ್ಥಳೀಯ ಫೈಲ್ ಹಂಚಿಕೆ ಇನ್ನೂ ಲಭ್ಯವಿದೆ.',
+    'ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಿತಿ ತಲುಪಿದೆ\nಹೋಸ್ಟ್ ಗರಿಷ್ಠ ಒಂದು ಗಂಟೆ ಕಾದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿದರೆ ದೂರಸ್ಥ ಭಾಗವಹಿಸುವವರು ಕೇಳಬಹುದು',
+  'chat.remote_storage_quota_system_message':
+    'ದೂರಸ್ಥ ಹಂಚಿಕೆ ಮಿತಿ ತಲುಪಿದೆ.\nಹೋಸ್ಟ್ ಗರಿಷ್ಠ ಒಂದು ಗಂಟೆ ಕಾದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿದರೆ ದೂರಸ್ಥ ಭಾಗವಹಿಸುವವರು ಕೇಳಬಹುದು.',
   'chat.remote_upload_failed_system_message':
     'ದೂರಸ್ಥ ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ವಿಫಲವಾಗಿದೆ\nಹೋಸ್ಟ್ ಅದನ್ನು ಮತ್ತೆ ಪ್ಲೇ ಮಾಡಿದರೆ ದೂರಸ್ಥ ಭಾಗವಹಿಸುವವರು ಕೇಳಬಹುದು',
   'chat.remote_file_too_large_system_message':
@@ -527,6 +530,8 @@ const kn: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'ಖಾಸಗಿ · {{name}} ಗೆ',
   'chat.cmd_target_not_found': 'ಭಾಗವಹಿಸುವವರು ಕಂಡುಬಂದಿಲ್ಲ: {{target}}',
   'chat.cmd_no_permission': 'ನಿಮಗೆ ಅನುಮತಿ ಇಲ್ಲ',
+  'chat.not_applied': 'ನೀವು ಈಗಷ್ಟೇ ಕಳುಹಿಸಿದ್ದು ರೂಮ್‌ಗೆ ತಲುಪಲಿಲ್ಲ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
+  'chat.whisper_not_delivered': 'ಎದುರಿನ ವ್ಯಕ್ತಿಯ ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ, ಆದ್ದರಿಂದ ಖಾಸಗಿ ಸಂದೇಶ ತಲುಪಲಿಲ್ಲ',
   'chat.cmd_self_refused': 'ಈ ಕಮಾಂಡ್ ಅನ್ನು ನಿಮ್ಮ ಮೇಲೆಯೇ ಬಳಸಲಾಗುವುದಿಲ್ಲ',
   'chat.cmd_kick_protected': 'ಹೋಸ್ಟ್ ಮತ್ತು ನಿರ್ವಾಹಕರನ್ನು ಹೊರಹಾಕಲಾಗುವುದಿಲ್ಲ',
   'chat.cmd_kick_protected_pro': 'ರೂಮ್ ಮಾಲೀಕರನ್ನು ಮತ್ತು ನಿರ್ವಾಹಕರನ್ನು ಹೊರಹಾಕಲಾಗುವುದಿಲ್ಲ',
@@ -575,8 +580,8 @@ const kn: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'ಭಾಗವಹಿಸುವವರನ್ನು ಹೊರಹಾಕಿ',
   'chat.cmd_d_op': 'ನಿರ್ವಾಹಕ ಅನುಮತಿ ನೀಡಿ',
   'chat.cmd_d_deop': 'ನಿರ್ವಾಹಕ ಅನುಮತಿ ಹಿಂಪಡೆಯಿರಿ',
-  'chat.cmd_d_mute': 'ಸಾಧನದ ಚಾಟ್ ನಿರ್ಬಂಧಿಸಿ',
-  'chat.cmd_d_unmute': 'ಸಾಧನದ ಚಾಟ್ ಮರುಸ್ಥಾಪಿಸಿ',
+  'chat.cmd_d_mute': 'ಭಾಗವಹಿಸುವವರ ಚಾಟ್ ನಿರ್ಬಂಧಿಸಿ',
+  'chat.cmd_d_unmute': 'ಭಾಗವಹಿಸುವವರ ಚಾಟ್ ಮರುಸ್ಥಾಪಿಸಿ',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'ಸಿಸ್ಟಮ್ ಡೀಬಗ್ ಮಾಹಿತಿ',
   'chat.debug_copied': 'ಡೀಬಗ್ ಮಾಹಿತಿ ನಕಲಿಸಲಾಗಿದೆ\nದೋಷ ಕಂಡುಬಂದರೆ ಅದನ್ನು ಡೆವಲಪರ್‌ಗೆ ಕಳುಹಿಸಿ',
@@ -631,6 +636,7 @@ const kn: Record<I18nKey, string> = {
   'network.session_full_detail': 'ಈ ರೂಮ್‌ನಲ್ಲಿ ಹೋಸ್ಟ್ ಸೇರಿ ಗರಿಷ್ಠ 100 ಸಾಧನಗಳು ಈಗಾಗಲೇ ಸಂಪರ್ಕಗೊಂಡಿವೆ.',
   'network.op_granted': 'ನಿರ್ವಾಹಕ ಅನುಮತಿ ನೀಡಲಾಗಿದೆ',
   'network.op_revoked': 'ನಿರ್ವಾಹಕ ಅನುಮತಿ ಹಿಂಪಡೆಯಲಾಗಿದೆ',
+  'network.op_ended_by_login': 'ಸೈನ್ ಇನ್ ಮಾಡಿದ ನಂತರ {{name}} ಅವರಿಗೆ ಈಗ ನಿರ್ವಾಹಕ ಅನುಮತಿ ಇಲ್ಲ',
 
   // ─── Toasts ──────────────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube ಪ್ಲೇ ಆಗುತ್ತಿರುವಾಗ ಸ್ಕ್ರೀನ್‌ಸೇವರ್ ಲಭ್ಯವಿಲ್ಲ',
@@ -642,7 +648,7 @@ const kn: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} ಈಗಾಗಲೇ ರೂಮ್‌ನಿಂದ ಹೊರಟಿದ್ದಾರೆ',
   'toast.administrator_already_revoked': 'ನಿರ್ವಾಹಕ ಅನುಮತಿಯನ್ನು ಈಗಾಗಲೇ ಹಿಂಪಡೆಯಲಾಗಿದೆ',
   'toast.remote_decode_device_wait':
-    'ಒಂದು ಸಾಧನವು ಈ ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಡಿಕೋಡ್ ಮಾಡಲು ವಿಫಲವಾಗಿದೆ\nಉಳಿದ ಎಲ್ಲರಿಗೂ ಪ್ಲೇಬ್ಯಾಕ್ ಮುಂದುವರಿಯುತ್ತಿದೆ',
+    'ಒಂದು ಸಾಧನವು ಈ ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಪ್ಲೇ ಮಾಡಲು ವಿಫಲವಾಗಿದೆ\nಉಳಿದ ಎಲ್ಲರಿಗೂ ಪ್ಲೇಬ್ಯಾಕ್ ಮುಂದುವರಿಯುತ್ತಿದೆ',
   'toast.added_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ',
   'toast.deleted_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಳಿಸಲಾಗಿದೆ',
   'toast.copied_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ನಕಲಿಸಲಾಗಿದೆ',
@@ -697,19 +703,24 @@ const kn: Record<I18nKey, string> = {
   'toast.cant_select_file': 'ಫೈಲ್ ಆರಿಸಲಾಗುವುದಿಲ್ಲ',
   'toast.unsupported_files_excluded': 'ಬೆಂಬಲಿಸದ ಫೈಲ್‌ಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ: {{count}}',
   'toast.no_supported_audio_files': 'ಸೇರಿಸಲು ಬೆಂಬಲಿತ ಆಡಿಯೊ ಫೈಲ್‌ಗಳಿಲ್ಲ',
+  'toast.folders_not_added': 'ಫೋಲ್ಡರ್‌ಗಳನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ\nಫೋಲ್ಡರ್ ಒಳಗಿನ ಫೈಲ್‌ಗಳನ್ನು ಆರಿಸಿ',
   'dialog.large_room_file.title': 'ದೊಡ್ಡ ರೂಮ್‌ನಲ್ಲಿ ಫೈಲ್ ಹಂಚಿಕೆ',
   'dialog.large_room_file.message':
-    'ಒಂದೇ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ಭಾಗವಹಿಸುವವರ 8ಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಾಧನಗಳಿವೆ, ಆದ್ದರಿಂದ ಫೈಲ್‌ಗಳನ್ನು ಇಂಟರ್ನೆಟ್ ಸರ್ವರ್ ಮೂಲಕ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಇದಕ್ಕೆ ಹೆಚ್ಚು ಸಮಯ ಬೇಕಾಗಬಹುದು ಮತ್ತು 200 MB ಗಿಂತ ದೊಡ್ಡ ಫೈಲ್‌ಗಳನ್ನು ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ.\n\nಮುಂದುವರಿಸಬೇಕೆ?',
+    'ಒಂದೇ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ಭಾಗವಹಿಸುವವರ 8ಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಾಧನಗಳಿವೆ, ಆದ್ದರಿಂದ ಫೈಲ್‌ಗಳನ್ನು ಇಂಟರ್ನೆಟ್ ಸರ್ವರ್ ಮೂಲಕ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಇದಕ್ಕೆ ಹೆಚ್ಚು ಸಮಯ ಬೇಕಾಗಬಹುದು.\n\nಮುಂದುವರಿಸಬೇಕೆ?',
   'dialog.continue': 'ಮುಂದುವರಿಸಿ',
-  'toast.sync_reset': 'ಸಿಂಕ್ ಆಫ್‌ಸೆಟ್ ಮರುಹೊಂದಿಸಲಾಗಿದೆ',
+  'toast.sync_reset': 'ಹಸ್ತಚಾಲಿತ ಸಿಂಕ್ ಅನ್ನು 0 ಗೆ ಮರುಹೊಂದಿಸಲಾಗಿದೆ',
   'toast.stop_sent': 'ನಿಲ್ಲಿಸುವ ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ',
   'toast.hprecision_sync': 'ಆಡಿಯೊ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…',
   'toast.file_ready': 'ನಿಮ್ಮ ಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ!\nಪ್ಲೇ ಬಟನ್ ಒತ್ತಿರಿ',
   'toast.file_ready_too_large_for_some':
     'ನಿಮ್ಮ ಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ!\n200 MB ಮೀರಿರುವುದರಿಂದ ಕೆಲವು ಭಾಗವಹಿಸುವವರಿಗೆ ಅದು ಸಿಗುವುದಿಲ್ಲ',
+  'toast.many_local_participants':
+    'ಒಂದೇ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ಭಾಗವಹಿಸುವವರ 8ಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಾಧನಗಳಿವೆ\nಮುಂದಿನ ಫೈಲ್‌ನಿಂದ ಅವರಿಗೆ ತಲುಪಲು ಹೆಚ್ಚು ಸಮಯ ಬೇಕಾಗಬಹುದು',
   'toast.sync_not_in_system_audio': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ ಮೋಡ್‌ನಲ್ಲಿ ಸಿಂಕ್ ಲಭ್ಯವಿಲ್ಲ',
   'toast.sync_not_ready': 'ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'toast.sync_no_media': 'ಸಿಂಕ್ ಮಾಡಲು ಯಾವುದೇ ಮೀಡಿಯಾ ಇಲ್ಲ\nಮೊದಲು ಪ್ಲೇ ಮಾಡಲು ಏನಾದರೂ ಆರಿಸಿ',
+  'toast.track_unplayable_here':
+    'ಈ ಸಾಧನದಲ್ಲಿ ಪ್ರಸ್ತುತ ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಪ್ಲೇ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ\nಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ರೂಮ್‌ಗೆ ಮತ್ತೆ ಸೇರಿ',
   'toast.host_ad': 'ಹೋಸ್ಟ್ ಜಾಹೀರಾತು ನೋಡುತ್ತಿರುವಂತೆ ತೋರುತ್ತಿದೆ',
   'toast.yt_sync_start': 'ಸಿಂಕ್ ಆಗುತ್ತಿದೆ...',
   'toast.yt_rendezvous_start': 'ಹೋಸ್ಟ್‌ಗೆ ಹೊಂದಿಸಲಾಗುತ್ತಿದೆ...',
@@ -721,7 +732,7 @@ const kn: Record<I18nKey, string> = {
   'toast.playlist_ended': 'ಪ್ಲೇಲಿಸ್ಟ್‌ನ ಕೊನೆಯ ಮೀಡಿಯಾ ಐಟಂ ಮುಗಿದಿದೆ',
   'toast.connection_closing': 'ಸಂಪರ್ಕ ಕಳೆದುಹೋಗಿದೆ; ಸೆಟ್ಟಿಂಗ್ ಸಿಂಕ್ ಆಗಿಲ್ಲ',
   'toast.host_changed_setting': 'ರೂಮ್‌ನ ಧ್ವನಿಮಟ್ಟ ಅಥವಾ ಆಡಿಯೊ ಪರಿಣಾಮಗಳು ಬದಲಾಗಿವೆ',
-  'toast.session_mismatch': 'ಸೆಷನ್ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ\nಫೈಲ್ ವರ್ಗಾವಣೆಯನ್ನು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತದೆ',
+  'toast.session_mismatch': 'ಫೈಲ್ ವರ್ಗಾವಣೆಯನ್ನು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತದೆ',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'ಸರ್ವರ್‌ನಿಂದ ಡೆಮೊ ಟ್ರ್ಯಾಕ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
@@ -731,8 +742,6 @@ const kn: Record<I18nKey, string> = {
   'transfer.file_requesting': 'ಫೈಲ್ ವಿನಂತಿಸಲಾಗುತ್ತಿದೆ...',
   'transfer.file_sending': 'ಫೈಲ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…',
   'transfer.file_wait': 'ಫೈಲ್‌ಗಾಗಿ ನಿರೀಕ್ಷಿಸಲಾಗುತ್ತಿದೆ...\nದಯವಿಟ್ಟು ಕಾಯಿರಿ',
-  'transfer.preload_done': 'ಮೊದಲೇ ಲೋಡ್ ಮಾಡಿದ ಫೈಲ್ ಬಳಸಲಾಗುತ್ತಿದೆ!',
-  'transfer.preload_waiting': 'ಪೂರ್ವಲೋಡ್ ಪೂರ್ಣಗೊಳ್ಳಲು ನಿರೀಕ್ಷಿಸಲಾಗುತ್ತಿದೆ...',
 
   // ─── Remote file sharing ─────────────────────────────────────────
   'share.remote.uploading': 'ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
@@ -741,32 +750,34 @@ const kn: Record<I18nKey, string> = {
   'share.remote.downloading': 'ದೂರಸ್ಥ ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'share.remote.upload_failed': 'ದೂರಸ್ಥ ಫೈಲ್ ಹಂಚಿಕೆ ವಿಫಲವಾಗಿದೆ: {{msg}}',
   'share.remote.retry_message': 'ದೂರಸ್ಥ ಭಾಗವಹಿಸುವವರಿಗೆ ಈ ಟ್ರ್ಯಾಕ್ ಕೇಳಿಸುತ್ತಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬೇಕೇ?',
-  'share.remote.download_failed': 'ದೂರಸ್ಥ ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ವಿಫಲವಾಗಿದೆ: {{msg}}',
   'share.remote.timeout': 'ದೂರಸ್ಥ ಫೈಲ್ ಹಂಚಿಕೆಯ ಸಮಯ ಮೀರಿದೆ',
   'share.remote.too_large': 'ಫೈಲ್ ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ (ಗರಿಷ್ಠ 200 MB)',
   'share.remote.network_error': 'ದೂರಸ್ಥ ಹಂಚಿಕೆಯ ವೇಳೆ ನೆಟ್‌ವರ್ಕ್ ದೋಷ',
+  'share.remote.download_network_error': 'ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ವೇಳೆ ನೆಟ್‌ವರ್ಕ್ ದೋಷ\nಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ರೂಮ್‌ಗೆ ಮತ್ತೆ ಸೇರಿ',
   'share.remote.rate_limited': 'ಹಲವಾರು ದೂರಸ್ಥ ಹಂಚಿಕೆ ಅಪ್‌ಲೋಡ್‌ಗಳಾಗಿವೆ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
-  'share.remote.quota_reached': 'ದೂರಸ್ಥ ಹಂಚಿಕೆಯ ಸಂಗ್ರಹ ಮಿತಿ ತಲುಪಿದೆ',
-  'share.remote.auth_failed': 'ದೂರಸ್ಥ ಹಂಚಿಕೆಯ ಅನುಮತಿ ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ\nWorker ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ',
-  'share.remote.expired': 'ದೂರಸ್ಥ ಫೈಲ್ ಲಿಂಕ್ ಅವಧಿ ಮುಗಿದಿದೆ\nದಯವಿಟ್ಟು ಮತ್ತೆ ಹಂಚಿಕೊಳ್ಳಿ',
+  'share.remote.upload_limited': 'ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಿತಿ ತಲುಪಿದೆ\nಗರಿಷ್ಠ ಒಂದು ಗಂಟೆ ಕಾಯಿರಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
+  'share.remote.quota_reached': 'ದೂರಸ್ಥ ಹಂಚಿಕೆಯ ಸಂಗ್ರಹ ಮಿತಿ ತಲುಪಿದೆ\nಗರಿಷ್ಠ ಒಂದು ಗಂಟೆ ಕಾಯಿರಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
+  'share.remote.expired': 'ದೂರಸ್ಥ ಫೈಲ್ ಲಿಂಕ್ ಅವಧಿ ಮುಗಿದಿದೆ\nಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ರೂಮ್‌ಗೆ ಮತ್ತೆ ಸೇರಿ',
   'share.remote.unavailable': 'ದೂರಸ್ಥ ಹಂಚಿಕೆ ವಿಫಲವಾಗಿದೆ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
-  'transfer.preload_fail': 'ಪೂರ್ವಲೋಡ್ ಪ್ಲೇಬ್ಯಾಕ್ ವಿಫಲವಾಗಿದೆ; ಮತ್ತೆ ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ',
+  'transfer.preload_fail': 'ಟ್ರ್ಯಾಕ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ\nಫೈಲ್ ವರ್ಗಾವಣೆಯನ್ನು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತದೆ',
   'transfer.download_finishing': 'ಡೌನ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಳಿಸಲಾಗುತ್ತಿದೆ...',
   'transfer.preparing_next': 'ಮುಂದಿನ ಟ್ರ್ಯಾಕ್ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ...',
-  'transfer.preparation_delayed': 'ಸಿದ್ಧತೆಗೆ ವಿಳಂಬವಾಗಿದೆ...\nಹೋಸ್ಟ್‌ನಿಂದ ಮರುಪಡೆಯುವಿಕೆ ವಿನಂತಿಸಲಾಗುತ್ತಿದೆ',
+  'transfer.preparation_delayed': 'ಸಿದ್ಧತೆಗೆ ವಿಳಂಬವಾಗಿದೆ...\nಹೋಸ್ಟ್‌ನಿಂದ ಫೈಲ್ ಅನ್ನು ಮತ್ತೆ ಕೇಳಲಾಗುತ್ತಿದೆ',
   'transfer.receiving': 'ಸ್ವೀಕರಿಸಲಾಗುತ್ತಿದೆ...',
-  'transfer.check_conn_type': 'ಸಂಪರ್ಕದ ಪ್ರಕಾರ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...',
+  'transfer.check_conn_type': 'ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...',
   'transfer.preload_pending': 'ಪೂರ್ವಲೋಡ್‌ಗಾಗಿ ನಿರೀಕ್ಷೆ: {{name}}',
-  'transfer.waiting_recovery': 'ಮರುಪಡೆಯುವಿಕೆ ಬಾಕಿಯಿದೆ: {{name}}',
   'transfer.preparing_name': 'ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ: {{name}}',
-  'transfer.recovery_failed': 'ಫೈಲ್ ಮರುಪಡೆಯುವಿಕೆ ವಿಫಲವಾಗಿದೆ\nಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
+  'transfer.recovery_failed': 'ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ವಿಫಲವಾಗಿದೆ\nಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ರೂಮ್‌ಗೆ ಮತ್ತೆ ಸೇರಿ',
+  'transfer.source_unreadable': 'ಭಾಗವಹಿಸುವವರಿಗೆ ಕಳುಹಿಸಬೇಕಾದ ಫೈಲ್ ಅನ್ನು ಓದಲು ಸಾಧ್ಯವಿಲ್ಲ\nಟ್ರ್ಯಾಕ್ ಅನ್ನು ಮತ್ತೆ ಸೇರಿಸಿ',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS ಅಗತ್ಯವಿದೆ: ಸುರಕ್ಷಿತ ಸಂಪರ್ಕದಲ್ಲಿ ಮಾತ್ರ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ',
   'error.browser_update': 'ನಿಮ್ಮ ಬ್ರೌಸರ್ ಅನ್ನು ಇತ್ತೀಚಿನ ಆವೃತ್ತಿಗೆ ನವೀಕರಿಸಿ.',
   'error.load_failed': 'ಲೋಡ್ ವಿಫಲವಾಗಿದೆ: {{msg}}',
-  'error.audio_decode_fail': 'ಆಡಿಯೊ ಡಿಕೋಡ್ ವಿಫಲವಾಗಿದೆ!',
-  'error.audio_memory': 'ಆಡಿಯೊವನ್ನು ಮೆಮೊರಿಗೆ ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...',
+  'error.track_unplayable': 'ಈ ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಪ್ಲೇ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ',
+  'error.long_file_format':
+    'ಈ ಸಾಧನದಲ್ಲಿ ಈ ಸ್ವರೂಪದ ದೀರ್ಘ ಫೈಲ್‌ಗಳನ್ನು ಪ್ಲೇ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ\nMP3, FLAC, WAV ಮತ್ತು AAC ಫೈಲ್‌ಗಳನ್ನು ಪ್ಲೇ ಮಾಡಬಹುದು',
+  'error.audio_decode_fail': 'ಟ್ರ್ಯಾಕ್ ಪ್ಲೇ ಮಾಡಲಾಗಲಿಲ್ಲ',
   'error.all_tracks_failed': 'ಪ್ಲೇಲಿಸ್ಟ್‌ನಲ್ಲಿ ಪ್ಲೇ ಮಾಡಬಹುದಾದ ಟ್ರ್ಯಾಕ್‌ಗಳಿಲ್ಲ',
   'error.audio_engine_prepare': 'ಆಡಿಯೊ ಎಂಜಿನ್ ಸಿದ್ಧಪಡಿಸಲಾಗಲಿಲ್ಲ',
   'error.session_create_fail': 'ಸೆಷನ್ ರಚಿಸಲಾಗಲಿಲ್ಲ',
@@ -800,6 +811,7 @@ const kn: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'ಸ್ಥಳೀಯ ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಿ',
   'dialog.file_drop.message': '{{count}} ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಬೇಕೆ?',
   'dialog.file_drop.unsupported_notice': 'ಬೆಂಬಲಿಸದ {{count}} ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.',
+  'dialog.file_drop.folder_notice': 'ಫೋಲ್ಡರ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.',
   'dialog.return_home_title': 'ಸೆಷನ್‌ನಿಂದ ಹೊರಡಿ',
   'dialog.return_home_msg': 'ಪ್ರಾರಂಭದ ಪರದೆಗೆ ಹಿಂತಿರುಗಬೇಕೆ?',
   'dialog.return_home_detail': 'ಪ್ರಸ್ತುತ ಸೆಷನ್‌ನಿಂದ ನಿಮ್ಮ ಸಂಪರ್ಕ ಕಡಿತಗೊಳ್ಳುತ್ತದೆ.',
@@ -840,6 +852,9 @@ const kn: Record<I18nKey, string> = {
   'dialog.sw_update_room_guest_msg': 'ಹೊಸ ಆವೃತ್ತಿ ಸಿದ್ಧವಾಗಿದೆ.\nಅನ್ವಯಿಸಲು ರೂಮ್‌ಗೆ ಮತ್ತೆ ಸೇರಬೇಕು.',
   'dialog.feature_refresh_title': 'ರಿಫ್ರೆಶ್ ಮಾಡಬೇಕಾಗಿದೆ',
   'dialog.feature_refresh_msg': 'MUSIXQUARE ನವೀಕರಿಸಲಾಗಿದೆ.\nಎಂದಿನಂತೆ ಬಳಸುವುದನ್ನು ಮುಂದುವರಿಸಲು ರಿಫ್ರೆಶ್ ಮಾಡಿ.',
+  'dialog.feature_refresh_offline_msg': 'ನೆಟ್‌ವರ್ಕ್ ಸಮಸ್ಯೆ ಇದೆ.\nನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.',
+  'dialog.feature_refresh_room_host_note': 'ರಿಫ್ರೆಶ್ ಮಾಡಿದರೆ ರೂಮ್ ಅನ್ನು ಮತ್ತೆ ತೆರೆಯಬೇಕು.',
+  'dialog.feature_refresh_room_guest_note': 'ರಿಫ್ರೆಶ್ ಮಾಡಿದರೆ ರೂಮ್‌ಗೆ ಮತ್ತೆ ಸೇರಬೇಕು.',
   'dialog.reconnect_ask': 'ಮರುಸಂಪರ್ಕಿಸಬೇಕೆ?',
   'dialog.host_lost_msg': 'ಹೋಸ್ಟ್ ರೂಮ್‌ನಿಂದ ಹೊರಟಿದ್ದಾರೆ ಅಥವಾ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ.',
   'dialog.last_message_unconfirmed': 'ನಿಮ್ಮ ಕೊನೆಯ ಸಂದೇಶ ತಲುಪದೇ ಇರಬಹುದು',
@@ -884,25 +899,29 @@ const kn: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'ಈ ಲಿಂಕ್ ಈಗಾಗಲೇ ಅಡ್ಡಹೆಸರು ಹೊಂದಿರುವ MUSIXQUARE ಖಾತೆಗೆ ಬದ್ಧವಾಗಿದೆ. ಈ ಲಿಂಕ್‌ಗಾಗಿ ಸೂಚಿಸಿರುವ Google ಖಾತೆಯನ್ನು ಆರಿಸಿ.',
   'pro.claim_choose_account_button': 'ಮತ್ತೊಂದು ಖಾತೆಯನ್ನು ಆರಿಸಿ',
-  'pro.claim_account_conflict_title': 'ಈ ಖಾತೆಯಿಂದ ಈ ರೂಮ್ ಬಳಸಲಾಗುವುದಿಲ್ಲ',
-  'pro.claim_account_conflict_message':
-    'ಈ ರೂಮ್ ಮತ್ತೊಂದು ಖಾತೆಗೆ ಸಂಬಂಧಿಸಿದೆ. ಬದಲಿಸಬೇಕಾದರೆ ಮಾಲೀಕತ್ವ ವರ್ಗಾಯಿಸಲು ನಿರ್ವಾಹಕರನ್ನು ಕೇಳಿ.',
   'pro.claim_account_capacity_title': 'ಈ ಖಾತೆಗೆ ಮತ್ತೊಂದು ರೂಮ್ ಲಿಂಕ್ ಮಾಡಲಾಗುವುದಿಲ್ಲ',
   'pro.claim_account_capacity_message':
-    'ಈ ಖಾತೆಯು ಜೋಡಿಸಬಹುದಾದ PRO ರೂಮ್‌ಗಳ ಮಿತಿಯನ್ನು ತಲುಪಿದೆ. ಈ ಖಾತೆಯಿಂದ ಜೋಡಿಸಿದ ಒಂದು ರೂಮ್ ಅನ್ನು ತೆಗೆದುಹಾಕಿ, ನಂತರ ಹೊಸ ಲಿಂಕ್ ಅನ್ನು ವಿನಂತಿಸಿ.',
+    'ಪ್ರತಿ ಖಾತೆಗೆ ಒಂದು PRO ರೂಮ್ ಅನ್ನು ಮಾತ್ರ ಜೋಡಿಸಬಹುದು. PRO ರೂಮ್ ಇಲ್ಲದ ಬೇರೊಂದು ಖಾತೆಯಿಂದ ಈ ಲಿಂಕ್ ಅನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ.',
+  'pro.claim_account_capacity_contact_message':
+    'ಪ್ರತಿ ಖಾತೆಗೆ ಒಂದು PRO ರೂಮ್ ಅನ್ನು ಮಾತ್ರ ಜೋಡಿಸಬಹುದು. ಸಹಾಯ ಬೇಕಿದ್ದರೆ contact@musixquare.com ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.',
   'pro.claim_failed_title': 'ಈ ವಿನಂತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ',
-  'pro.claim_failed_message': 'ಸುರಕ್ಷತೆಗಾಗಿ ಈ ಲಿಂಕ್ ಅನ್ನು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗಿಲ್ಲ. ರೂಮ್ ನಿರ್ವಾಹಕರಿಂದ ಹೊಸ ಲಿಂಕ್ ಕೇಳಿ.',
-  'pro.new_link_message': 'ಲಿಂಕ್ ಅವಧಿ ಮುಗಿದಿದೆ ಅಥವಾ ಈಗಾಗಲೇ ಬಳಕೆಯಾಗಿದೆ. ಅಗತ್ಯವಿದ್ದರೆ ನಿರ್ವಾಹಕರಿಂದ ಹೊಸ ಲಿಂಕ್ ಕೇಳಿ.',
+  'pro.claim_failed_message':
+    'ಸುರಕ್ಷತೆಗಾಗಿ ಈ ಲಿಂಕ್ ಅನ್ನು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗಿಲ್ಲ. ಹೊಸ ಲಿಂಕ್ ಬೇಕಿದ್ದರೆ contact@musixquare.com ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+  'pro.new_link_message':
+    'ಲಿಂಕ್ ಅವಧಿ ಮುಗಿದಿದೆ ಅಥವಾ ಈಗಾಗಲೇ ಬಳಕೆಯಾಗಿದೆ. ಹೊಸ ಲಿಂಕ್ ಬೇಕಿದ್ದರೆ contact@musixquare.com ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.',
   'pro.not_ready_title': 'ಈ PRO ರೂಮ್ ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ',
   'pro.not_ready_message': 'ರೂಮ್ ಮಾಲೀಕರು ಮೊದಲು ಇದನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಬೇಕು.',
   'pro.suspended_title': 'ಈ PRO ರೂಮ್ ಲಭ್ಯವಿಲ್ಲ',
-  'pro.suspended_message': 'ಸಹಾಯಕ್ಕಾಗಿ ರೂಮ್ ಮಾಲೀಕರನ್ನು ಕೇಳಿ.',
+  'pro.suspended_message':
+    'ಸಹಾಯಕ್ಕಾಗಿ ರೂಮ್ ಮಾಲೀಕರನ್ನು ಕೇಳಿ. ನೀವು ರೂಮ್ ಮಾಲೀಕರಾಗಿದ್ದರೆ contact@musixquare.com ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.',
   'pro.loading': 'PRO ರೂಮ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'pro.reconnecting': 'ಮರುಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...',
   'pro.connecting_server': 'ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...',
   'pro.pin_title': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ',
   'pro.pin_message': 'ಈ PRO ರೂಮ್‌ನ 8-ಅಂಕಿಯ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.',
   'pro.pin_retry_message': 'ಆ ಪಾಸ್‌ವರ್ಡ್ ಸರಿಯಾಗಿಲ್ಲ',
+  'pro.pin_owner_login': 'ರೂಮ್ ಮಾಲೀಕರಾಗಿ ಸೈನ್ ಇನ್ ಮಾಡಿ',
+  'pro.pin_owner_login_other_account': 'ಈ ಖಾತೆಯಿಂದ ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ಸೇರಲು ಸಾಧ್ಯವಿಲ್ಲ',
   'pro.pin_change_title': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಿಸಿ',
   'pro.pin_change_message': 'ಹೊಸ 8-ಅಂಕಿಯ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ.',
   'pro.pin_changed': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಗಿದೆ',
@@ -913,19 +932,25 @@ const kn: Record<I18nKey, string> = {
   'pro.pin_members_keep_detail': 'ಮತ್ತೆ ಸೇರುವ ಅಥವಾ ಹೊಸದಾಗಿ ಸೇರುವ ಸಾಧನಗಳು ಮಾತ್ರ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಬೇಕು.',
   'pro.pin_members_reenter': 'ಎಲ್ಲರೂ ಮತ್ತೆ ಸೇರಲಿ',
   'pro.pin_members_reenter_detail':
-    'ಎಲ್ಲರೂ ಮತ್ತೆ ಸೇರಬೇಕಾಗುತ್ತದೆ. ಅಪರಿಚಿತರನ್ನು ಒಮ್ಮೆಗೇ ತೆಗೆದುಹಾಕಲು ಈ ವಿಧಾನವನ್ನು ಶಿಫಾರಸು ಮಾಡುತ್ತೇವೆ.',
+    'ನಿಮ್ಮ ಇತರ ಸಾಧನಗಳೂ ಸೇರಿದಂತೆ ಎಲ್ಲರೂ ಮತ್ತೆ ಸೇರಬೇಕಾಗುತ್ತದೆ. ಅಪರಿಚಿತರನ್ನು ಒಮ್ಮೆಗೇ ತೆಗೆದುಹಾಕಲು ಈ ವಿಧಾನವನ್ನು ಶಿಫಾರಸು ಮಾಡುತ್ತೇವೆ.',
   'pro.pin_enabled_removed_title': 'ರೂಮ್‌ಗೆ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಲಾಗಿದೆ',
   'pro.pin_enabled_removed_message':
     'ರೂಮ್ ಮಾಲೀಕರು ಈ ರೂಮ್‌ಗೆ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿದ್ದಾರೆ. ಮತ್ತೆ ಸೇರಲು ಅದನ್ನು ನಮೂದಿಸಿ.',
   'pro.pin_changed_removed_title': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಲಾಗಿದೆ',
   'pro.pin_changed_removed_message':
     'ರೂಮ್ ಮಾಲೀಕರು ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಿದ್ದಾರೆ. ಮತ್ತೆ ಸೇರಲು ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.',
+  'pro.pin_owner_removed_message':
+    'ನಿಮ್ಮ ಇನ್ನೊಂದು ಸಾಧನದಿಂದ ಹೊಸ ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಲಾಗಿದೆ, ಆದ್ದರಿಂದ ಈ ಸಾಧನವೂ ರೂಮ್‌ನಿಂದ ಹೊರಬಂದಿದೆ. ರೂಮ್ ಮಾಲೀಕರಾಗಿ ನೀವು ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ಮತ್ತೆ ಸೇರಬಹುದು.',
   'pro.removed_title': 'ನಿಮ್ಮನ್ನು ರೂಮ್‌ನಿಂದ ತೆಗೆದುಹಾಕಲಾಗಿದೆ',
   'pro.removed_message': 'ರೂಮ್ ಮಾಲೀಕರು ಅಥವಾ ನಿರ್ವಾಹಕರು ನಿಮ್ಮನ್ನು ಈ ರೂಮ್‌ನಿಂದ ತೆಗೆದುಹಾಕಿದ್ದಾರೆ.',
   'pro.device_removed_message':
     'ನಿಮ್ಮ ಖಾತೆಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿದ ಇನ್ನೊಂದು ಸಾಧನವು ಈ ಸಾಧನದ ರೂಮ್ ಸಂಪರ್ಕವನ್ನು ಕಡಿತಗೊಳಿಸಿದೆ.',
   'pro.owner_only': 'ಇದನ್ನು ರೂಮ್ ಮಾಲೀಕರು ಮಾತ್ರ ಮಾಡಬಹುದು',
+  'pro.transfer_done_title': 'ಈಗ ನೀವು ಈ ರೂಮ್‌ನ ಮಾಲೀಕರು',
+  'pro.transfer_done_message':
+    'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಆಫ್ ಆಗಿದೆ, ಆದ್ದರಿಂದ ಆಮಂತ್ರಣ ಕೋಡ್ ತಿಳಿದಿರುವ ಯಾರಾದರೂ ಸೇರಬಹುದು. ಅಗತ್ಯವಿದ್ದರೆ ಸಂಪರ್ಕ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ.',
   'pro.connect_failed': 'PRO ರೂಮ್‌ಗೆ ಸಂಪರ್ಕಿಸಲಾಗಲಿಲ್ಲ',
+  'pro.maintenance_notice': 'ಈಗ ಸೇವೆಯ ನಿರ್ವಹಣೆ ನಡೆಯುತ್ತಿದೆ',
   'pro.track_load_failed': 'ಟ್ರ್ಯಾಕ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ',
   'pro.room_full': 'ಈ PRO ರೂಮ್ ತುಂಬಿದೆ',
   'pro.room_full_detail':
@@ -933,25 +958,27 @@ const kn: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'ಸೇರುವ ಪ್ರಯತ್ನಗಳು ತುಂಬಾ ಹೆಚ್ಚಾಗಿವೆ\n{{count}} ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'pro.join_rate_limited_later': 'ಸೇರುವ ಪ್ರಯತ್ನಗಳು ತುಂಬಾ ಹೆಚ್ಚಾಗಿವೆ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'pro.active_tab_title': 'ಹಿಂದಿನ ಸಂಪರ್ಕ ಉಳಿದಿದೆ',
-  'pro.active_tab_message': 'ಇಲ್ಲಿ ಮುಂದುವರಿದರೆ ಹಿಂದಿನ ಸಂಪರ್ಕ ಕಡಿತಗೊಳ್ಳುತ್ತದೆ.',
+  'pro.active_tab_message':
+    'ಇಲ್ಲಿ ಮುಂದುವರಿದರೆ ಹಿಂದಿನ ಸಂಪರ್ಕ ಕಡಿತಗೊಳ್ಳುತ್ತದೆ. ಅಲ್ಲಿ ನಡೆಯುತ್ತಿರುವ ಅಪ್‌ಲೋಡ್‌ಗಳು ಮತ್ತು ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆಯೂ ಮುಗಿಯುತ್ತವೆ.',
   'pro.active_tab_replaced': 'ಈ PRO ರೂಮ್ ಈಗಾಗಲೇ ಮತ್ತೊಂದು ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆದಿದೆ',
   'pro.use_this_tab': 'ಇಲ್ಲಿ ಮುಂದುವರಿಸಿ',
   'pro.upload.retry_unavailable': 'ಅಪ್‌ಲೋಡ್ ಅನ್ನು ಇನ್ನು ಪೂರ್ಣಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಹೊಸ ಅಪ್‌ಲೋಡ್ ಪ್ರಾರಂಭಿಸಿ.',
   'pro.upload.failed_retryable': 'ಅಪ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  'pro.upload.maintenance': 'ಈಗ ಸೇವೆಯ ನಿರ್ವಹಣೆ ನಡೆಯುತ್ತಿದೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   'pro.upload.empty_file': 'ಖಾಲಿ ಫೈಲ್ ಅನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.',
   'pro.upload.file_too_large': 'ಪ್ರತಿ ಫೈಲ್‌ಗೆ ಇರುವ 200 MB ಮಿತಿ ಮೀರಿದೆ.',
   'pro.upload.quota_exceeded':
-    'ಈ PRO ರೂಮ್‌ನಲ್ಲಿ ಸಾಕಷ್ಟು ಸ್ಥಳವಿಲ್ಲ. ಕೆಲವು ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಳಿಸಿ, ನಂತರ ಮತ್ತೆ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.',
-  'pro.upload.playlist_full': 'ಪ್ಲೇಲಿಸ್ಟ್ ತುಂಬಿದೆ. ಕೆಲವು ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಳಿಸಿ, ನಂತರ ಮತ್ತೆ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.',
-  'pro.upload.room_capacity': 'ಈ PRO ರೂಮ್‌ಗೆ ಇನ್ನಷ್ಟು ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+    'ಈ PRO ರೂಮ್‌ನಲ್ಲಿ ಸಾಕಷ್ಟು ಸ್ಥಳವಿಲ್ಲ. ಕೆಲವು ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಳಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  'pro.upload.playlist_full': 'ಪ್ಲೇಲಿಸ್ಟ್ ತುಂಬಿದೆ. ಕೆಲವು ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಳಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  'pro.upload.room_capacity':
+    'ಈ PRO ರೂಮ್‌ಗೆ ಇನ್ನಷ್ಟು ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಕೆಲವು ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಳಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   'pro.upload.room_state_limit':
-    'ಈ PRO ರೂಮ್‌ನಲ್ಲಿ ಈಗ ಇನ್ನಷ್ಟು ಬದಲಾವಣೆಗಳನ್ನು ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಹೊಸ ಅಪ್‌ಲೋಡ್ ಪ್ರಾರಂಭಿಸಿ.',
+    'ಈ PRO ರೂಮ್‌ನಲ್ಲಿ ಈಗ ಇನ್ನಷ್ಟು ಬದಲಾವಣೆಗಳನ್ನು ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   'pro.upload.pending_limit':
     'ಈ PRO ರೂಮ್‌ನಲ್ಲಿ ಪೂರ್ಣಗೊಳ್ಳದ ಅಪ್‌ಲೋಡ್‌ಗಳು ತುಂಬಾ ಹೆಚ್ಚಾಗಿವೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   'pro.upload.playlist_switched':
     'ಅಪ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಳ್ಳುವ ಮೊದಲೇ ಬೇರೆ ಪ್ಲೇಲಿಸ್ಟ್ ಸಕ್ರಿಯವಾಯಿತು. ಹೊಸ ಅಪ್‌ಲೋಡ್ ಪ್ರಾರಂಭಿಸಿ.',
   'pro.upload.permission_required': 'ಮೀಡಿಯಾ ನಿರ್ವಹಣೆಯ ಅನುಮತಿ ಅಗತ್ಯವಿದೆ.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'ಅಪ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಳಿಸಲಾಗುತ್ತಿದೆ {{current}}/{{total}}',
   'pro.upload.batch_progress': 'ಟ್ರ್ಯಾಕ್‌ಗಳು ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿವೆ {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'ಕೆಲವು ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ',
@@ -1008,6 +1035,7 @@ const kn: Record<I18nKey, string> = {
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ',
   'system_audio.button_preparing': 'ಹಂಚಲು ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ...',
+  'system_audio.host_tab_only_tip': 'ರೂಮ್ ತೆರೆದ ಟ್ಯಾಬ್‌ನಿಂದ ಮಾತ್ರ',
   'system_audio.sharing': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಲಾಗುತ್ತಿದೆ',
   'system_audio.receiving': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಸ್ವೀಕರಿಸಲಾಗುತ್ತಿದೆ',
   'system_audio.owner_active': '{{name}} ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚುತ್ತಿದ್ದಾರೆ',
@@ -1026,6 +1054,7 @@ const kn: Record<I18nKey, string> = {
   'system_audio.started':
     'ಸಿಸ್ಟಮ್ ಆಡಿಯೊದಲ್ಲಿ ಸ್ವಲ್ಪ ವಿಳಂಬ ಇರಬಹುದು\nಈ ಕಂಪ್ಯೂಟರ್‌ನ ಧ್ವನಿಮಟ್ಟವನ್ನು ಸಾಧ್ಯವಾದಷ್ಟು ಕಡಿಮೆ ಮಾಡಿ',
   'system_audio.stopped': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ ಮುಗಿದಿದೆ\nಪ್ಲೇಲಿಸ್ಟ್ ಪುನರಾರಂಭವಾಗುತ್ತಿದೆ',
+  'system_audio.ended': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ ಮುಗಿದಿದೆ',
   'system_audio.host_channel_locked': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚುತ್ತಿರುವಾಗ ಪಾತ್ರಗಳನ್ನು ಬದಲಿಸಲಾಗುವುದಿಲ್ಲ',
   'system_audio.effects_guest_only':
     'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಸಕ್ರಿಯವಾಗಿದೆ\nಆಡಿಯೊ ಪರಿಣಾಮಗಳು ಭಾಗವಹಿಸುವವರ ಸಾಧನಗಳಿಗೆ ಮಾತ್ರ ಅನ್ವಯಿಸುತ್ತವೆ',
@@ -1035,12 +1064,17 @@ const kn: Record<I18nKey, string> = {
     'Chromium-ಆಧಾರಿತ ಬ್ರೌಸರ್ (Chrome, Edge ಮುಂತಾದವು) ಬಳಸುವ ಕಂಪ್ಯೂಟರ್‌ಗಳಲ್ಲಿ ಮಾತ್ರ ಲಭ್ಯವಿದೆ',
   'system_audio.desktop_only_tip': 'Chromium-ಆಧಾರಿತ ಬ್ರೌಸರ್ ಬಳಸುವ ಕಂಪ್ಯೂಟರ್‌ಗಳಲ್ಲಿ ಮಾತ್ರ ಲಭ್ಯವಿದೆ',
   'system_audio.receive_failed': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಸ್ವೀಕರಿಸಲಾಗಲಿಲ್ಲ\nಮತ್ತೆ ಹಂಚಿಕೆ ಪ್ರಾರಂಭಿಸಲು ಹೋಸ್ಟ್‌ಗೆ ತಿಳಿಸಿ',
+  'system_audio.listener_unreached': 'ಕೆಲವು ಸಾಧನಗಳಿಗೆ ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ತಲುಪುತ್ತಿಲ್ಲ\nಹಂಚಿಕೆ ನಿಲ್ಲಿಸಿ ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ',
   'system_audio.remote_receive_limit':
     '2 ಗಂಟೆಗಳ ನಂತರ ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಸ್ವೀಕಾರ ಮುಗಿದಿದೆ\nಆಲಿಸುವುದನ್ನು ಮುಂದುವರಿಸಲು ರೂಮ್‌ಗೆ ಮತ್ತೆ ಸೇರಿ',
   'system_audio.device_limit': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಗರಿಷ್ಠ {{count}} ಸಾಧನಗಳನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ\nಇದರಲ್ಲಿ ಈ ಸಾಧನವೂ ಸೇರಿದೆ',
   'system_audio.device_limit_stopped':
     'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ ನಿಂತಿದೆ\n{{count}} ಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಾಧನಗಳು ಸಂಪರ್ಕಗೊಂಡಿವೆ',
   'system_audio.duration_limit_stopped': '2 ಗಂಟೆಗಳ ನಂತರ ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ\nಸ್ವಯಂಚಾಲಿತವಾಗಿ ಮುಗಿದಿದೆ',
+  'system_audio.duration_limit_soon': '5 ನಿಮಿಷಗಳ ನಂತರ ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ\nಸ್ವಯಂಚಾಲಿತವಾಗಿ ಮುಗಿಯುತ್ತದೆ',
+  'system_audio.connection_lost_stopped':
+    'ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದ್ದರಿಂದ ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ ಮುಗಿದಿದೆ\nಮುಂದುವರಿಸಲು ಮತ್ತೆ ಹಂಚಿಕೆ ಪ್ರಾರಂಭಿಸಿ',
+  'system_audio.owner_only_stopped': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ ಮುಗಿದಿದೆ\nಇದನ್ನು ರೂಮ್ ಮಾಲೀಕರು ಮಾತ್ರ ಹಂಚಬಹುದು',
 
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'ಸೇವೆಯ ಕುರಿತು ಸೂಚನೆಗಳು',

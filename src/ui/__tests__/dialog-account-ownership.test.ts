@@ -13,7 +13,7 @@ import { __resetModalStackForTests, initOverlayObservers } from '../dom.ts';
 
 vi.mock('../toast.ts', () => ({ showToast: vi.fn() }));
 vi.mock('../user-text-font.ts', () => ({ applyUserTextFontFallback: vi.fn() }));
-vi.mock('../../account/activity-stats.ts', () => ({
+vi.mock('../../account/activity-stats-port.ts', () => ({
   flushAccountActivityStatsForRead: vi.fn().mockResolvedValue({ status: 'idle' }),
 }));
 

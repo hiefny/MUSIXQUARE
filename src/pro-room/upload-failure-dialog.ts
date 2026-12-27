@@ -12,12 +12,12 @@ interface ProRoomUploadFailureDescription {
   readonly retryable: boolean;
 }
 
-type Translate = (key: I18nKey, params?: Readonly<Record<string, string>>) => string;
+type Translate = (key: I18nKey) => string;
 
 /**
  * Dialog sentences for the codes the PRO client and Worker produce. Toast
  * copy is not reused here: the dialog gives one sentence per reason. It stands
- * beside one file name or above several, so it never speaks of "this file".
+ * above one file name or several, so it never speaks of "this file".
  */
 function failureReasonKey(failure: ProRoomUploadFailureDescription): I18nKey {
   switch (failure.code) {
@@ -52,15 +52,18 @@ function failureReasonKey(failure: ProRoomUploadFailureDescription): I18nKey {
     case 'UPLOAD_MISMATCH':
     case 'UPLOAD_INCOMPLETE':
       return 'pro.upload.retry_unavailable';
+    case 'SERVICE_MAINTENANCE':
+      return 'pro.upload.maintenance';
     default:
       return failure.retryable ? 'pro.upload.failed_retryable' : 'pro.upload.retry_unavailable';
   }
 }
 
 /**
- * The dialog lines below `intro`. A file whose reason nobody shares gets one
- * line with its name and reason. Files with the same reason follow as a block:
- * the reason once, then every name. A name is composed (NFC) for display.
+ * The dialog lines below `intro`: a block for each reason, in the order of its
+ * first file, with the reason once and then every name on its own line. A name
+ * is composed (NFC) for display and stands in a bidi isolate: without it, a
+ * right-to-left UI moves the number or bracket that a name starts with.
  */
 export function describeProRoomUploadFailures(
   failures: readonly ProRoomUploadFailureDescription[],
@@ -71,16 +74,11 @@ export function describeProRoomUploadFailures(
   for (const failure of failures) {
     const reason = failureReasonKey(failure);
     const names = namesByReason.get(reason) ?? [];
-    names.push(getFileDisplayName(failure.name));
+    names.push(`\u2068${getFileDisplayName(failure.name)}\u2069`);
     namesByReason.set(reason, names);
   }
   const lines = [...intro];
   for (const [reason, names] of namesByReason) {
-    if (names.length > 1) continue;
-    lines.push(translate('pro.upload.failed_file', { name: names[0]!, reason: translate(reason) }));
-  }
-  for (const [reason, names] of namesByReason) {
-    if (names.length === 1) continue;
     if (lines.length > 0) lines.push('');
     lines.push(translate(reason), ...names);
   }
@@ -92,6 +90,8 @@ interface ProRoomUploadFailureDialogOptions {
   batchId: string;
   show(): Promise<{ action: string }>;
   isCurrent(): boolean;
+  /** Retry was pressed after the room dropped the files. */
+  explainDropped(): void;
   canRetry?: boolean;
   reportPresentationFailure(error: unknown): void;
 }
@@ -122,7 +122,10 @@ export async function resolveProRoomUploadFailureDialog(
       if (!options.queue.retryFailedBatch(options.batchId)) {
         options.queue.dismissFailedBatch(options.batchId);
       }
-    } else options.queue.dismissFailedBatch(options.batchId);
+    } else {
+      options.queue.dismissFailedBatch(options.batchId);
+      options.explainDropped();
+    }
     return;
   }
   options.queue.dismissFailedBatch(options.batchId);

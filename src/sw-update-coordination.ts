@@ -17,6 +17,11 @@ const PRESENTATION_FAILURE_COOLDOWN_MS = 5 * 60 * 1000;
 const UPDATE_PROMPT_LEASE_MS = 5 * 60 * 1000;
 /** How often one app client checks for an update, across tabs (the check lease). */
 export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+/**
+ * A minute shorter than the interval: a tick that runs a little less late than
+ * the one before it still finds that check over and does not wait another hour.
+ */
+const UPDATE_CHECK_LEASE_MS = UPDATE_CHECK_INTERVAL_MS - 60 * 1000;
 const WORKER_GENERATION_TIMEOUT_MS = 750;
 /**
  * The start and resume floor check's read window (forced update, RO-22): per
@@ -123,6 +128,11 @@ function removeStoredRecord(storage: Storage, key: string): void {
   } catch {
     // Storage cleanup is advisory; update activation must keep working.
   }
+}
+
+/** Not one that ends later than any lease can: the clock was set back after it was written. */
+function isRunningPromptLease(lease: StoredLease, now: number): boolean {
+  return lease.expiresAt > now && lease.expiresAt - now <= UPDATE_PROMPT_LEASE_MS;
 }
 
 function ownerId(): string {
@@ -271,7 +281,7 @@ export function createServiceWorkerUpdateLedger(): ServiceWorkerUpdateLedger {
         current &&
         current.identity === generation.promptIdentity &&
         current.owner !== owner &&
-        current.expiresAt > now
+        isRunningPromptLease(current, now)
       ) {
         return false;
       }
@@ -287,6 +297,9 @@ export function createServiceWorkerUpdateLedger(): ServiceWorkerUpdateLedger {
     async acquirePrompt(generation, onOwnershipLost) {
       const unlock = await acquireServiceWorkerPromptLock(generation.promptIdentity);
       if (unlock === false) return false;
+      // The native lock ends with the page that held it, so a record still
+      // stored now is left over from a page that closed with its dialog open.
+      if (unlock && storage) removeStoredRecord(storage, UPDATE_PROMPT_LEASE_KEY);
       if (isDismissed(generation) || !ledger.claimPrompt(generation)) {
         unlock?.();
         return false;
@@ -302,7 +315,7 @@ export function createServiceWorkerUpdateLedger(): ServiceWorkerUpdateLedger {
           current.owner === owner ||
           typeof current.owner !== 'string' ||
           typeof current.expiresAt !== 'number' ||
-          current.expiresAt <= Date.now()
+          !isRunningPromptLease(current, Date.now())
         );
       };
       const onStorage = (event: StorageEvent) => {
@@ -339,11 +352,13 @@ export function createServiceWorkerUpdateLedger(): ServiceWorkerUpdateLedger {
     claimUpdateCheck(now = Date.now()) {
       if (!storage) return true;
       const current = readStoredRecord<StoredLease>(storage, UPDATE_CHECK_LEASE_KEY);
-      if (current && current.updatedAt > now - UPDATE_CHECK_INTERVAL_MS) return false;
+      // A time that has not come yet is no check: the clock was set back.
+      const age = current ? now - current.updatedAt : Number.NaN;
+      if (age >= 0 && age < UPDATE_CHECK_LEASE_MS) return false;
       const claimed = writeStoredRecord(storage, UPDATE_CHECK_LEASE_KEY, {
         owner,
         updatedAt: now,
-        expiresAt: now + UPDATE_CHECK_INTERVAL_MS,
+        expiresAt: now + UPDATE_CHECK_LEASE_MS,
       });
       if (!claimed) return true;
       return readStoredRecord<StoredLease>(storage, UPDATE_CHECK_LEASE_KEY)?.owner === owner;

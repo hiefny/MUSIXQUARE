@@ -1,8 +1,14 @@
 import {
   DEVICE_PLATFORM_HEADER,
+  encodeProRoomPlayingCheckpoint,
   proSessionSchema,
   PRO_ROOM_FACADE_PREFIX,
+  PRO_ROOM_ENTRY_TICKET_HEADER,
+  PRO_ROOM_KNOWN_PLAYLIST_HEADER,
+  PRO_ROOM_PLAYING_CHECKPOINT_HEADER,
   proRoomPath,
+  SYSTEM_AUDIO_END_REASON_HEADER,
+  type ProRoomPlayingCheckpoint,
 } from '../../cloudflare/pro-room-session-contract.ts';
 import { getDevicePlatform } from '../core/platform.ts';
 import {
@@ -36,6 +42,7 @@ import {
   parseProRoomPlaybackCheckpoint,
   parseProRoomSnapshot,
   parseProRoomSystemAudioPublication,
+  isSystemAudioEndReason,
   parseProRoomSystemAudioState,
 } from './snapshot.ts';
 import {
@@ -306,6 +313,14 @@ export interface UpdateProRoomSystemAudioLeaseInput {
 export interface EnterProRoomPresenceOptions {
   signal?: AbortSignal;
   takeover?: boolean;
+  /**
+   * Names one entry across its retries: when the answer of an earlier try was
+   * lost, the room gives back the presence that try made instead of refusing
+   * it as active elsewhere.
+   */
+  idempotencyKey?: string;
+  /** What this device still plays, so an empty room that fell asleep goes on from there. */
+  playingCheckpoint?: ProRoomPlayingCheckpoint | null;
 }
 
 export interface ActivateProRoomInput {
@@ -457,7 +472,7 @@ function parseSessionEndReason(
 class BodyLimitError extends Error {}
 
 type JsonRecord = Record<string, unknown>;
-type JsonParser<T> = (value: unknown) => T | null;
+type JsonParser<T> = (value: unknown, headers: Headers) => T | null;
 
 function isRecord(value: unknown): value is JsonRecord {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -881,13 +896,40 @@ function validateAdministratorPermissions(value: ProRoomPermissionSet): ProRoomP
   };
 }
 
+/**
+ * The snapshot of a room that changed while its playlist did not: the reply
+ * leaves the playlist out, and the one this device named completes it.
+ */
+function parseSnapshotWithKnownPlaylist(
+  value: JsonRecord,
+  expectedCode: string,
+  knownSnapshot: ProRoomSnapshot,
+): ProRoomSnapshot | null {
+  const partial = value.snapshotWithoutPlaylist;
+  if (
+    !hasExactKeys(value, ['snapshotWithoutPlaylist']) ||
+    !isRecord(partial) ||
+    'playlist' in partial ||
+    knownSnapshot.roomCode !== expectedCode ||
+    partial.playlistRevision !== knownSnapshot.playlistRevision
+  ) {
+    return null;
+  }
+  return parseSnapshotEnvelope(
+    { snapshot: { ...partial, playlist: knownSnapshot.playlist } },
+    expectedCode,
+  );
+}
+
 /** The snapshot a heartbeat reply resolves to, once its system-audio state is removed. */
 function parseHeartbeatSnapshot(
   value: JsonRecord,
   expectedCode: string,
   knownSnapshot: ProRoomSnapshot | null,
 ): ProRoomSnapshot | null {
-  const snapshot = parseSnapshotEnvelope(value, expectedCode);
+  const snapshot =
+    parseSnapshotEnvelope(value, expectedCode) ??
+    (knownSnapshot && parseSnapshotWithKnownPlaylist(value, expectedCode, knownSnapshot));
   if (snapshot) return snapshot;
   if (
     knownSnapshot === null ||
@@ -918,27 +960,40 @@ function parseHeartbeatSnapshot(
     : null;
 }
 
+/** The room's system-audio state, with the reason its reply names for an ended share. */
+function parseSystemAudioReply(value: unknown, headers: Headers): ProRoomSystemAudioState | null {
+  const state = parseProRoomSystemAudioState(value);
+  const endReason = headers.get(SYSTEM_AUDIO_END_REASON_HEADER);
+  return state?.status === 'idle' && isSystemAudioEndReason(endReason)
+    ? { ...state, endReason }
+    : state;
+}
+
 /**
- * Both heartbeat replies, the full snapshot envelope and the compact "not
- * modified" receipt, carry exactly one more key in 9.0.0: the room's
+ * Every heartbeat reply, the snapshot envelope with or without its playlist and
+ * the compact "not modified" receipt, carries exactly one more key: the room's
  * system-audio state. A reply without it, or with any other key, is invalid.
  */
 function parseHeartbeatEnvelope(
   value: unknown,
+  headers: Headers,
   expectedCode: string,
   knownSnapshot: ProRoomSnapshot | null,
 ): ProRoomHeartbeat | null {
   if (!isRecord(value)) return null;
   const { systemAudio: rawSystemAudio, ...reply } = value;
-  const systemAudio = parseProRoomSystemAudioState(rawSystemAudio);
+  const systemAudio = parseSystemAudioReply(rawSystemAudio, headers);
   if (!systemAudio) return null;
   const snapshot = parseHeartbeatSnapshot(reply, expectedCode, knownSnapshot);
   return snapshot ? { snapshot, systemAudio } : null;
 }
 
-function parseSystemAudioEnvelope(value: unknown): ProRoomSystemAudioState | null {
+function parseSystemAudioEnvelope(
+  value: unknown,
+  headers: Headers,
+): ProRoomSystemAudioState | null {
   if (!isRecord(value) || !hasExactKeys(value, ['systemAudio'])) return null;
-  return parseProRoomSystemAudioState(value.systemAudio);
+  return parseSystemAudioReply(value.systemAudio, headers);
 }
 
 function parseSystemAudioLeaseGrant(value: unknown): ProRoomSystemAudioLeaseGrant | null {
@@ -1132,8 +1187,22 @@ function parseBootstrap(value: unknown, expectedCode: string): ProRoomBootstrap 
   return { roomCode: expectedCode, status: value.status, passwordRequired: value.passwordRequired };
 }
 
-function parseSessionEnvelope(value: unknown, expectedCode: string): ProRoomSnapshot | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['snapshot', 'session'])) return null;
+/** The snapshot of an entry, and the signaling ticket when the room added it. */
+interface EntryEnvelope {
+  readonly snapshot: ProRoomSnapshot;
+  readonly signaling: ProRoomSignalingAccess | null;
+}
+
+function parsePresenceEnvelope(value: unknown, expectedCode: string): EntryEnvelope | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['snapshot'], ['signaling'])) return null;
+  const snapshot = parseProRoomSnapshot(value.snapshot);
+  return snapshot?.roomCode === expectedCode
+    ? { snapshot, signaling: parseSignalingAccess(value.signaling) }
+    : null;
+}
+
+function parseSessionEnvelope(value: unknown, expectedCode: string): EntryEnvelope | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['snapshot', 'session'], ['signaling'])) return null;
   if (
     !isRecord(value.session) ||
     !hasExactKeys(value.session, ['expiresAtMs']) ||
@@ -1141,8 +1210,54 @@ function parseSessionEnvelope(value: unknown, expectedCode: string): ProRoomSnap
   ) {
     return null;
   }
-  const snapshot = parseProRoomSnapshot(value.snapshot);
-  return snapshot?.roomCode === expectedCode ? snapshot : null;
+  const { session: _session, ...entry } = value;
+  return parsePresenceEnvelope(entry, expectedCode);
+}
+
+function parseSignalingAccess(value: unknown): ProRoomSignalingAccess | null {
+  if (
+    !isRecord(value) ||
+    !hasExactKeys(value, [
+      'ticket',
+      'expiresAtMs',
+      'role',
+      'coordinatorEpoch',
+      'presenceIncarnationId',
+      'ticketSequence',
+      'pendingPlaybackTransition',
+    ])
+  ) {
+    return null;
+  }
+  const ticket = parseProRoomSignalingTicket(value.ticket);
+  if (
+    !ticket ||
+    !isSafeNonNegativeInteger(value.expiresAtMs) ||
+    value.role !== 'member' ||
+    !isSafeNonNegativeInteger(value.coordinatorEpoch) ||
+    typeof value.presenceIncarnationId !== 'string' ||
+    !OPAQUE_ID_RE.test(value.presenceIncarnationId) ||
+    !Number.isSafeInteger(value.ticketSequence) ||
+    (value.ticketSequence as number) < 1
+  ) {
+    return null;
+  }
+  const pendingPlaybackTransition =
+    value.pendingPlaybackTransition === null
+      ? null
+      : parseProRoomPlaybackPrepareEvent(value.pendingPlaybackTransition);
+  if (value.pendingPlaybackTransition !== null && pendingPlaybackTransition === null) {
+    return null;
+  }
+  return {
+    ticket,
+    expiresAtMs: value.expiresAtMs,
+    role: value.role,
+    coordinatorEpoch: value.coordinatorEpoch,
+    presenceIncarnationId: value.presenceIncarnationId,
+    ticketSequence: value.ticketSequence as number,
+    pendingPlaybackTransition,
+  };
 }
 
 /**
@@ -1371,6 +1486,9 @@ export class ProRoomApiClient {
   readonly endpoint: string;
   readonly #fetch: typeof fetch;
   readonly #presenceIdentities = new Map<string, ProRoomPresenceIdentity>();
+  readonly #entrySignalingAccess = new WeakMap<ProRoomSnapshot, ProRoomSignalingAccess>();
+  /** A heartbeat reply did not fit the known snapshot, so the next one asks for a whole one. */
+  #needsWholeSnapshot = false;
 
   constructor(options: { endpoint?: unknown; fetch?: typeof fetch } = {}) {
     this.endpoint = resolveProRoomEndpoint(options.endpoint);
@@ -1436,7 +1554,7 @@ export class ProRoomApiClient {
             options.maxResponseBytes ?? MAX_RESPONSE_JSON_BYTES,
             requestSignal,
           );
-          const parsed = options.parser(value);
+          const parsed = options.parser(value, response.headers);
           if (parsed === null) throw new ProRoomApiError('INVALID_RESPONSE', response.status);
           return parsed;
         },
@@ -1467,6 +1585,19 @@ export class ProRoomApiClient {
       presenceIncarnationId: viewer.presenceIncarnationId,
     });
     return snapshot;
+  }
+
+  #acceptEntry(code: string, entry: EntryEnvelope): ProRoomSnapshot {
+    const snapshot = this.#bindPresenceIdentity(code, entry.snapshot);
+    if (entry.signaling) this.#entrySignalingAccess.set(snapshot, entry.signaling);
+    return snapshot;
+  }
+
+  /** The one-use ticket that came with this entry, once. Null when the room sent none. */
+  takeEntrySignalingAccess(snapshot: ProRoomSnapshot): ProRoomSignalingAccess | null {
+    const access = this.#entrySignalingAccess.get(snapshot) ?? null;
+    this.#entrySignalingAccess.delete(snapshot);
+    return access;
   }
 
   /**
@@ -1569,9 +1700,10 @@ export class ProRoomApiClient {
     return this.#request(`${path}/sessions`, {
       method: 'POST',
       body: { ...(input.pin === undefined ? {} : { pin: validatePin(input.pin) }), requestId },
+      headers: { [PRO_ROOM_ENTRY_TICKET_HEADER]: '1' },
       signal,
       parser: (value) => parseSessionEnvelope(value, input.code),
-    }).then((snapshot) => this.#bindPresenceIdentity(input.code, snapshot));
+    }).then((entry) => this.#acceptEntry(input.code, entry));
   }
 
   getSnapshot(code: string, signal?: AbortSignal): Promise<ProRoomSnapshot> {
@@ -1588,13 +1720,24 @@ export class ProRoomApiClient {
     options: EnterProRoomPresenceOptions = {},
   ): Promise<ProRoomSnapshot> {
     const path = roomPath(code);
-    const snapshot = await this.#request(`${path}/presence/enter`, {
+    const entry = await this.#request(`${path}/presence/enter`, {
       method: 'POST',
       ...(options.takeover === true ? { body: { takeover: true } } : {}),
+      idempotencyKey: options.idempotencyKey,
+      headers: {
+        [PRO_ROOM_ENTRY_TICKET_HEADER]: '1',
+        ...(options.playingCheckpoint
+          ? {
+              [PRO_ROOM_PLAYING_CHECKPOINT_HEADER]: encodeProRoomPlayingCheckpoint(
+                options.playingCheckpoint,
+              ),
+            }
+          : {}),
+      },
       signal: options.signal,
-      parser: (value) => parseSnapshotEnvelope(value, code),
+      parser: (value) => parsePresenceEnvelope(value, code),
     });
-    return this.#bindPresenceIdentity(code, snapshot);
+    return this.#acceptEntry(code, entry);
   }
 
   async attachCurrentAccount(code: string, signal?: AbortSignal): Promise<ProRoomSnapshot> {
@@ -1866,6 +2009,9 @@ export class ProRoomApiClient {
     const path = roomPath(code);
     return this.#request(`${path}/presence/heartbeat`, {
       method: 'POST',
+      ...(knownSnapshot === undefined || this.#needsWholeSnapshot
+        ? {}
+        : { headers: { [PRO_ROOM_KNOWN_PLAYLIST_HEADER]: '1' } }),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       ...(knownSnapshot === undefined
         ? {}
@@ -1880,7 +2026,11 @@ export class ProRoomApiClient {
           }),
       signal,
       activeRoomCode: code,
-      parser: (value) => parseHeartbeatEnvelope(value, code, knownSnapshot ?? null),
+      parser: (value, headers) => {
+        const heartbeat = parseHeartbeatEnvelope(value, headers, code, knownSnapshot ?? null);
+        this.#needsWholeSnapshot = heartbeat === null;
+        return heartbeat;
+      },
     });
   }
 
@@ -2080,57 +2230,12 @@ export class ProRoomApiClient {
 
   async createSignalingTicket(code: string, signal?: AbortSignal): Promise<ProRoomSignalingAccess> {
     const path = roomPath(code);
-    const parser = (value: unknown): ProRoomSignalingAccess | null => {
-      if (
-        !isRecord(value) ||
-        !hasExactKeys(value, [
-          'ticket',
-          'expiresAtMs',
-          'role',
-          'coordinatorEpoch',
-          'presenceIncarnationId',
-          'ticketSequence',
-          'pendingPlaybackTransition',
-        ])
-      ) {
-        return null;
-      }
-      const ticket = parseProRoomSignalingTicket(value.ticket);
-      if (
-        !ticket ||
-        !isSafeNonNegativeInteger(value.expiresAtMs) ||
-        value.role !== 'member' ||
-        !isSafeNonNegativeInteger(value.coordinatorEpoch) ||
-        typeof value.presenceIncarnationId !== 'string' ||
-        !OPAQUE_ID_RE.test(value.presenceIncarnationId) ||
-        !Number.isSafeInteger(value.ticketSequence) ||
-        (value.ticketSequence as number) < 1
-      ) {
-        return null;
-      }
-      const pendingPlaybackTransition =
-        value.pendingPlaybackTransition === null
-          ? null
-          : parseProRoomPlaybackPrepareEvent(value.pendingPlaybackTransition);
-      if (value.pendingPlaybackTransition !== null && pendingPlaybackTransition === null) {
-        return null;
-      }
-      return {
-        ticket,
-        expiresAtMs: value.expiresAtMs,
-        role: value.role,
-        coordinatorEpoch: value.coordinatorEpoch,
-        presenceIncarnationId: value.presenceIncarnationId,
-        ticketSequence: value.ticketSequence as number,
-        pendingPlaybackTransition,
-      };
-    };
     return this.#request(`${path}/signaling-tickets`, {
       method: 'POST',
       signal,
       activeRoomCode: code,
       maxResponseBytes: MAX_BOOTSTRAP_JSON_BYTES,
-      parser,
+      parser: parseSignalingAccess,
     });
   }
 

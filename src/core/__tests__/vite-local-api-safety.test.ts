@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   PRODUCTION_API_PROXY_PATHS,
+  collectProRoomRuntimeUrls,
   collectStaticAppEntryAssets,
   createViteConfig,
   injectBuildEntryAssets,
@@ -713,6 +714,20 @@ describe('service-worker build entry manifest', () => {
         imports: ['assets/vendor.js'],
         modules: { 'C:/repo/src/ui/playlist-selection-morph.ts': {} },
       },
+      'assets/playlist-slots-dialog.js': {
+        type: 'chunk',
+        fileName: 'assets/playlist-slots-dialog.js',
+        isEntry: false,
+        imports: ['assets/vendor.js'],
+        modules: { 'C:/repo/src/ui/playlist-slots-dialog.ts': {} },
+      },
+      'assets/background-return-sync.js': {
+        type: 'chunk',
+        fileName: 'assets/background-return-sync.js',
+        isEntry: false,
+        imports: ['assets/vendor.js'],
+        modules: { 'C:/repo/src/player/background-return-sync.ts': {} },
+      },
       'assets/visualizer-spectrum.js': {
         type: 'chunk',
         fileName: 'assets/visualizer-spectrum.js',
@@ -781,6 +796,7 @@ describe('service-worker build entry manifest', () => {
       './assets/announcement.js',
       './assets/app.css',
       './assets/app.js',
+      './assets/background-return-sync.js',
       './assets/connect.js',
       './assets/demo-mode.js',
       './assets/diagnostic-helper.js',
@@ -792,6 +808,7 @@ describe('service-worker build entry manifest', () => {
       './assets/playlist-removal.js',
       './assets/playlist-reorder.js',
       './assets/playlist-selection-morph.js',
+      './assets/playlist-slots-dialog.js',
       './assets/room-audio.js',
       './assets/room-features.js',
       './assets/standard-host-manual-offset.js',
@@ -813,6 +830,31 @@ describe('service-worker build entry manifest', () => {
     const { 'assets/sync-flight-recorder.js': _recorder, ...withoutRecorder } = bundle;
     expect(() => collectStaticAppEntryAssets(withoutRecorder)).toThrow(
       'Could not locate reviewed deferred app-shell root /src/diagnostics/sync-flight-recorder.ts.',
+    );
+  });
+
+  it('names the PRO runtime files that the app entry does not load', () => {
+    const chunk = (fileName: string, module: string, imports: string[] = [], isEntry = false) => ({
+      fileName,
+      isEntry,
+      imports,
+      modules: { [`C:\\repo\\src\\${module.replaceAll('/', '\\')}`]: {} },
+    });
+    const chunks = {
+      'assets/main.js': chunk('assets/main.js', 'app.ts', ['assets/shared.js'], true),
+      'assets/shared.js': chunk('assets/shared.js', 'core/state.ts'),
+      'assets/bridge.js': chunk('assets/bridge.js', 'pro-room/network-bridge.ts'),
+      'assets/demo.js': chunk('assets/demo.js', 'demo/mode.ts'),
+      'assets/runtime.js': chunk('assets/runtime.js', 'pro-room/runtime.ts', [
+        'assets/main.js',
+        'assets/shared.js',
+        'assets/bridge.js',
+      ]),
+    };
+    expect(collectProRoomRuntimeUrls(chunks)).toEqual(['/assets/bridge.js', '/assets/runtime.js']);
+    const { 'assets/runtime.js': _runtime, ...withoutRuntime } = chunks;
+    expect(() => collectProRoomRuntimeUrls(withoutRuntime)).toThrow(
+      'Could not locate the PRO runtime files.',
     );
   });
 

@@ -21,7 +21,7 @@ import {
   setCurrentQueueItemByIndex,
   waitForCurrentQueueIndex,
 } from './helpers/queue-state.ts';
-import { navigateToTab, waitForPlaylistCount } from './helpers/wait.ts';
+import { navigateToTab, playlistTrackRows, waitForPlaylistCount } from './helpers/wait.ts';
 
 let pair: HostGuestPair;
 
@@ -378,8 +378,8 @@ test.describe('Playlist Management', () => {
     await waitForPlaylistCount(pair.guestPage, 2, 25_000);
 
     const [hostCount, guestCount] = await Promise.all([
-      pair.hostPage.evaluate(() => document.getElementById('playlist-ui')?.children.length ?? 0),
-      pair.guestPage.evaluate(() => document.getElementById('playlist-ui')?.children.length ?? 0),
+      playlistTrackRows(pair.hostPage).count(),
+      playlistTrackRows(pair.guestPage).count(),
     ]);
     expect(hostCount).toBe(guestCount);
   });

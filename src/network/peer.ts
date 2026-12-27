@@ -71,7 +71,7 @@ import {
   generateSessionCode,
   broadcast,
   broadcastExcept,
-  broadcastDeviceList,
+  broadcastHostIdentity,
   cancelConnectionTypeWaiters,
 } from './peer-state.ts';
 
@@ -986,7 +986,7 @@ function setupPeerEvents(peer: PeerInstance): void {
           : {}),
     });
     acceptStandardRoomAccountAuthorityIdentity(identity?.memberId ?? null, clearReason);
-    if (getState('network.appRole') === 'host') broadcastDeviceList();
+    if (getState('network.appRole') === 'host') broadcastHostIdentity();
   });
 
   peer.on('room-member-deleted', (memberId) => {
@@ -1367,6 +1367,7 @@ export function leaveSession(options: { preserveAccountLoginReturn?: boolean } =
     'network.chatFrozen': false,
     'network.slowmodeSeconds': 0,
     'network.filterEnabled': false,
+    'network.hostTakesSettingsEdits': false,
     'network.signalingHealth': {
       status: 'healthy',
       attempt: 0,
@@ -1408,6 +1409,8 @@ export function leaveSession(options: { preserveAccountLoginReturn?: boolean } =
     'playback.pendingPlayTimeMonotonicSetAt': null,
     'playback.pendingRecoveryTarget': null,
     'playback.failedTrackKeys': new Set<string>(),
+    'playback.retriedTrackKeys': new Set<string>(),
+    'playback.refusedFormatKeys': new Set<string>(),
     // Sync
     'sync.localOffset': 0,
     'sync.youtubeLocalOffset': 0,
@@ -1420,6 +1423,7 @@ export function leaveSession(options: { preserveAccountLoginReturn?: boolean } =
     'player.pausedAt': 0,
     'player.isSeeking': false,
     'player.isFirstTrackLoad': true,
+    'player.hasPlayed': false,
     'player.decodeFailureCount': 0,
     'player.decodeFailureQueueItemId': null,
     // YouTube
@@ -1427,6 +1431,7 @@ export function leaveSession(options: { preserveAccountLoginReturn?: boolean } =
     'youtube.subItemsMap': {},
     // System audio
     'systemAudio.isReceiving': false,
+    'systemAudio.isLocallyPaused': false,
   });
 
   // ── 8. Reset UI ──

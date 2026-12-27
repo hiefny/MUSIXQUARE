@@ -98,6 +98,8 @@ class FakeOutboundSocket {
 class FakeStorage {
   readonly data = new Map<string, unknown>();
   alarmTime: number | null = null;
+  /** Whether the object still has a store: any write makes one, also deleteAlarm. */
+  exists = false;
   deleteBarrier: Promise<void> | null = null;
   deleteError: Error | null = null;
 
@@ -107,12 +109,21 @@ class FakeStorage {
 
   async put(key: string, value: unknown): Promise<void> {
     this.data.set(key, structuredClone(value));
+    this.exists = true;
   }
 
   async delete(key: string): Promise<boolean> {
     if (this.deleteBarrier) await this.deleteBarrier;
     if (this.deleteError) throw this.deleteError;
     return this.data.delete(key);
+  }
+
+  async deleteAll(): Promise<void> {
+    if (this.deleteBarrier) await this.deleteBarrier;
+    if (this.deleteError) throw this.deleteError;
+    this.data.clear();
+    this.alarmTime = null;
+    this.exists = false;
   }
 
   async list(): Promise<Map<string, unknown>> {
@@ -125,10 +136,12 @@ class FakeStorage {
 
   async setAlarm(value: number): Promise<void> {
     this.alarmTime = value;
+    this.exists = true;
   }
 
   async deleteAlarm(): Promise<void> {
     this.alarmTime = null;
+    this.exists = true;
   }
 }
 
@@ -407,6 +420,40 @@ describe('Cloudflare Standard HTTP signaling bridge', () => {
     expect(socket?.sent).toHaveLength(2);
   });
 
+  it('relays the ordered frames of one send as one sequence step', async () => {
+    const { namespace, room } = createBridge();
+    await openBridge(room);
+    const socket = namespace.sockets[0]!;
+    const send = (request: Record<string, unknown>) =>
+      room.fetch(bridgeRequest('send', envelope({ v: 1, ...request })));
+
+    expect((await send({ cseq: 1, frame: 'auth' })).status).toBe(200);
+    const batch = await send({ cseq: 2, frames: ['answer', 'candidate-1', 'candidate-2'] });
+    expect(batch.status).toBe(200);
+    expect(responseJson(batch)).toEqual({ v: 1, ack: 2 });
+    expect((await send({ cseq: 2, frames: ['answer', 'candidate-1', 'candidate-2'] })).status).toBe(
+      200,
+    );
+    expect(socket.sent).toEqual(['auth', 'answer', 'candidate-1', 'candidate-2']);
+
+    const mismatch = await send({ cseq: 2, frames: ['answer', 'candidate-1'] });
+    expect(responseJson(mismatch).error).toBe('STANDARD_HTTP_BRIDGE_SEQUENCE_REPLAY_MISMATCH');
+
+    for (const invalid of [
+      { cseq: 3, frames: [] },
+      { cseq: 3, frames: Array.from({ length: 65 }, () => 'x') },
+      { cseq: 3, frames: ['one', 2] },
+      { cseq: 3, frames: ['x'.repeat(64 * 1024 + 1)] },
+      { cseq: 3, frame: 'one', frames: ['one'] },
+      { cseq: 3, frames: 'one' },
+    ]) {
+      expect((await send(invalid)).status).toBe(400);
+    }
+    expect((await send({ cseq: 3, frames: ['next'] })).status).toBe(200);
+    expect(socket.sent.at(-1)).toBe('next');
+    expect(socket.sent).toHaveLength(5);
+  });
+
   it('orders server events with sseq and releases only explicitly acknowledged frames', async () => {
     const { state, namespace, room } = createBridge();
     await openBridge(room);
@@ -506,7 +553,7 @@ describe('Cloudflare Standard HTTP signaling bridge', () => {
     const { state, namespace, room } = createBridge();
     await openBridge(room);
     const socket = namespace.sockets[0];
-    for (let index = 0; index < 257; index += 1) {
+    for (let index = 0; index < 1_025; index += 1) {
       socket?.emitMessage(JSON.stringify({ type: 'candidate', index }));
     }
     await state.flushWaitUntil();
@@ -520,7 +567,7 @@ describe('Cloudflare Standard HTTP signaling bridge', () => {
     expect(firstPayload.events).toHaveLength(128);
     expect(firstPayload.terminal).toBeUndefined();
     const secondPoll = await room.fetch(
-      bridgeRequest('poll', envelope({ v: 1, requestEpoch: 2, ack: 128, waitMs: 0 })),
+      bridgeRequest('poll', envelope({ v: 1, requestEpoch: 2, ack: 896, waitMs: 0 })),
     );
     expect(responseJson(secondPoll).terminal).toEqual({
       code: 1013,
@@ -542,6 +589,18 @@ describe('Cloudflare Standard HTTP signaling bridge', () => {
     });
     expect(state.storage.data.has(META_KEY)).toBe(false);
     expect(state.storage.alarmTime).toBeNull();
+    expect(state.storage.exists).toBe(false);
+  });
+
+  it('leaves no storage behind after a close and works again after a re-open', async () => {
+    const { state, room } = createBridge();
+    await openBridge(room);
+    expect((await room.fetch(bridgeRequest('close', envelope()))).status).toBe(200);
+    expect(state.storage.exists).toBe(false);
+
+    await openBridge(room);
+    expect(state.storage.data.has(META_KEY)).toBe(true);
+    expect(state.storage.alarmTime).not.toBeNull();
   });
 
   it('revokes and closes the exact socket before delayed or failed storage cleanup', async () => {
@@ -596,7 +655,30 @@ describe('Cloudflare Standard HTTP signaling bridge', () => {
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/private|123456|bridge-peer|SSSS|GGGG/);
   });
 
-  it('records a handled outbound-message storage failure without exposing its frame', async () => {
+  it('hands room frames to the client without a storage write or a longer lease', async () => {
+    const { room, state, namespace } = createBridge();
+    await openBridge(room);
+    const alarmTime = state.storage.alarmTime;
+    const put = vi.spyOn(state.storage, 'put');
+    const setAlarm = vi.spyOn(state.storage, 'setAlarm');
+    for (let index = 0; index < 20; index += 1) {
+      namespace.sockets[0]?.emitMessage(JSON.stringify({ type: 'candidate', index }));
+    }
+    await state.flushWaitUntil();
+    expect(put).not.toHaveBeenCalled();
+    expect(setAlarm).not.toHaveBeenCalled();
+    expect(state.storage.alarmTime).toBe(alarmTime);
+
+    // The poll that takes them is what keeps the bridge alive.
+    const poll = await room.fetch(
+      bridgeRequest('poll', envelope({ v: 1, requestEpoch: 1, ack: 0, waitMs: 0 })),
+    );
+    expect(responseJson(poll).events).toHaveLength(20);
+    expect(put).toHaveBeenCalledOnce();
+    expect(setAlarm).toHaveBeenCalledOnce();
+  });
+
+  it('records a handled outbound-close storage failure without exposing its frame', async () => {
     const { room, state, namespace } = createBridge();
     await openBridge(room);
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -604,12 +686,13 @@ describe('Cloudflare Standard HTTP signaling bridge', () => {
     namespace.sockets[0]?.emitMessage(
       JSON.stringify({ type: 'secret-frame', token: 'private-token' }),
     );
+    namespace.sockets[0]?.emitClose(1012, 'private-reason');
     await expect(state.flushWaitUntil()).resolves.toBeUndefined();
     expect(log).toHaveBeenCalledExactlyOnceWith(
       '[SignalingDiagnostic]',
       expect.objectContaining({
         objectKind: 'http_bridge',
-        operation: 'bridge_message',
+        operation: 'bridge_close',
         disposition: 'handled',
       }),
     );

@@ -336,3 +336,71 @@ it.each([0, 250, 251, 400, 1500, 2000, 2200, -1500])(
     expect(getTrackPosition()).toBeCloseTo(32, 3);
   },
 );
+
+/** A Standard host whose file has played for one second with one guest. */
+async function playingHost(): Promise<void> {
+  setState('network.appRole', 'host');
+  setState('network.hostConn', null);
+  setState('room.context', {
+    ...getState('room.context'),
+    role: 'coordinator',
+    capabilities: ['playback.control'],
+  });
+  setState('network.activeHostConnByPeerId', new Map([[host.peer, host]]));
+  await startHostFileAndBroadcastPlay({ time: 30, queueItemId: Q, context: 'hidden clock step' });
+  await advance(1000);
+  expect(getTrackPosition()).toBeCloseTo(31, 3);
+}
+async function answeredPosition(pingId: number): Promise<number> {
+  await handleData({ type: MSG.SYNC_PING, pingId }, host);
+  return (vi.mocked(host.send).mock.calls.at(-1)?.[0] as { position: number }).position;
+}
+
+it.each([-20_000, -300_000])(
+  'keeps the room at the healthy output of a hidden host after a wall step %ims',
+  async (step) => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    await playingHost();
+    visibility.mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await advance(1000);
+    expect(await answeredPosition(1)).toBeCloseTo(32, 3);
+    vi.setSystemTime(Date.now() + step);
+    for (let second = 1; second <= 5; second++) {
+      await advance(1000);
+      expect(await answeredPosition(1 + second)).toBeCloseTo(32 + second, 3);
+      expect(outputPosition()! - platform).toBeCloseTo(32 + second, 3);
+    }
+    visibility.mockReturnValue('visible');
+    await advance(1000);
+    expect(getTrackPosition()).toBeCloseTo(38, 3);
+    expect(outputPosition()! - platform).toBeCloseTo(38, 3);
+  },
+);
+
+it.each([
+  ['a frozen output', true],
+  ['a device sleep that also stops the monotonic clock', false],
+])('keeps the room going through %s of a hidden host', async (_case, monotonicRuns) => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+  await playingHost();
+  visibility.mockReturnValue('hidden');
+  document.dispatchEvent(new Event('visibilitychange'));
+  if (monotonicRuns) m.mono += 20_000;
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(await answeredPosition(1)).toBeCloseTo(51, 3);
+});
+
+it('ends the track of a hidden host with its output after the clock was set back', async () => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+  await playingHost();
+  visibility.mockReturnValue('hidden');
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(await answeredPosition(1)).toBeCloseTo(31, 3);
+  vi.setSystemTime(Date.now() - 20_000);
+  await advance(88_000);
+  expect(await answeredPosition(2)).toBeCloseTo(119, 3);
+  await advance(1_100);
+  // The only track of the room ended, so the player stands at the start again.
+  expect(getTrackPosition()).toBe(0);
+});

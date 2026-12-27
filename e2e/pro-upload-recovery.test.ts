@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { E2E_APP_ORIGIN } from './config.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import {
+  answerProClock,
   PRO_ROOM_CODE,
   OWNER_RECOVERY_CLAIM,
   PRESENCE_INCARNATION_ID,
@@ -55,9 +56,7 @@ async function uploadFixture(page: Page, completionError = 'PRO_ROOM_API_UNAVAIL
       socket.onMessage((raw) => {
         if (typeof raw !== 'string') return;
         const frame = JSON.parse(raw) as Record<string, unknown>;
-        if (frame.type === 'pro-clock') {
-          socket.send(JSON.stringify({ ...frame, serverTimeMs: Date.now() }));
-        }
+        answerProClock(socket, frame);
       });
     },
   );
@@ -82,6 +81,7 @@ async function uploadFixture(page: Page, completionError = 'PRO_ROOM_API_UNAVAIL
     complete: [] as Array<{ key: string | undefined; body: string | null }>,
     appends: 0,
   };
+  const room = { full: false, refusals: 0 };
   let releaseCompletion!: () => void;
   const completionGate = new Promise<void>((resolve) => {
     releaseCompletion = resolve;
@@ -117,6 +117,13 @@ async function uploadFixture(page: Page, completionError = 'PRO_ROOM_API_UNAVAIL
       calls.reservations += 1;
       const body = request.postDataJSON() as { byteLength: number };
       expect(body.byteLength).toBe(4);
+      if (room.full) {
+        // The window that was answered is gone before the next one comes.
+        await expect(page.locator('#dialog-overlay.show')).not.toBeVisible();
+        room.refusals += 1;
+        await fulfillProJson(page, route, { error: 'ROOM_QUOTA_EXCEEDED' }, 409);
+        return;
+      }
       await fulfillProJson(page, route, {
         reservation: {
           assetId: asset.assetId,
@@ -165,7 +172,7 @@ async function uploadFixture(page: Page, completionError = 'PRO_ROOM_API_UNAVAIL
   if (await playlistTab.isVisible()) await playlistTab.click();
   await expect(page.locator('#playlist-ui')).toBeVisible();
   await expect(page.locator('#playlist-ui')).toContainText('Existing track');
-  return { calls, releaseCompletion };
+  return { calls, releaseCompletion, room };
 }
 
 test('PRO mixed upload explains size rejection and retries completion without sending the file again', async ({
@@ -216,6 +223,53 @@ test('PRO mixed upload explains size rejection and retries completion without se
   } finally {
     await rm(folder, { recursive: true, force: true });
   }
+});
+
+test('PRO upload into a full room waits in its window for a deletion and then succeeds', async ({
+  page,
+}, testInfo) => {
+  const { calls, releaseCompletion, room } = await uploadFixture(page);
+  room.full = true;
+  await page.locator('#file-input').setInputFiles({
+    name: 'waiting.wav',
+    mimeType: 'audio/wav',
+    buffer: Buffer.from([1, 2, 3, 4]),
+  });
+  const message = page.locator('#dialog-message');
+  // The reason stands above the file name.
+  const reasonAndName =
+    /^(?:This PRO room does not have enough space\. Delete some tracks, then try again\.|PRO 방에 저장 공간이 부족해요\. 트랙을 삭제한 뒤 다시 시도해 주세요\.)\n\u2068waiting\.wav\u2069$/u;
+  await expect.poll(() => message.innerText()).toMatch(reasonAndName);
+  await expect(page.locator('#btn-dialog-ok')).toHaveText(/Retry|다시 시도/);
+  await expect(page.locator('#btn-dialog-secondary')).toHaveText(/Close|닫기/);
+  await expectDialogInsideOverlay(page);
+  await page.screenshot({
+    path: testInfo.outputPath('full-room-reason.png'),
+    fullPage: true,
+    animations: 'disabled',
+  });
+
+  await page.locator('#btn-dialog-ok').click();
+  await expect.poll(() => room.refusals).toBe(2);
+  await expect(page.locator('#dialog-overlay.show')).toBeVisible();
+  expect(await message.innerText()).toMatch(reasonAndName);
+  expect(calls.reservations).toBe(2);
+  expect(calls.puts).toBe(0);
+
+  // Another administrator deletes tracks while the window stays open.
+  room.full = false;
+  await page.locator('#btn-dialog-ok').click();
+  await expect.poll(() => calls.puts).toBe(1);
+  await expect(page.locator('#dialog-overlay.show')).not.toBeVisible();
+  // The fixture breaks off the first completion of every file.
+  releaseCompletion();
+  await expect(page.locator('#dialog-overlay.show')).toBeVisible();
+  await page.locator('#btn-dialog-ok').click();
+  // The row of the running upload already shows the name.
+  await expect.poll(() => calls.appends).toBe(1);
+  await expect(page.locator('#playlist-ui')).toContainText('waiting');
+  expect(calls.reservations).toBe(3);
+  expect(calls.puts).toBe(1);
 });
 
 test('PRO empty upload shows its reason and cannot be retried', async ({ page }, testInfo) => {
@@ -370,9 +424,9 @@ test('PRO upload rows number on from the playlist and keep their ring in the ico
     });
     expect(rows.map((row) => [row.upload, row.title, row.number])).toEqual([
       [false, 'Existing track', '1'],
-      [true, 'first.wav', '2'],
-      [true, 'second.wav', '3'],
-      [true, 'third.wav', '4'],
+      [true, 'first', '2'],
+      [true, 'second', '3'],
+      [true, 'third', '4'],
     ]);
     const [committed, ...uploadRows] = rows;
     for (const row of uploadRows) {

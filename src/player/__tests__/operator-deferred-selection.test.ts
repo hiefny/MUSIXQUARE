@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { Mock } from 'vitest';
+import { configureSystemAudioCaptureActivityProbe } from '../../audio/system-audio-policy.ts';
 import { MSG } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
@@ -18,8 +19,9 @@ import {
   resetStandardHostManualOffsetTransaction,
 } from '../../youtube/standard-host-manual-offset-gate.ts';
 import { loadAndBroadcastFile } from '../decode.ts';
-import { setPlaybackYouTubePaused } from '../ownership.ts';
-import { initPlaylist, playTrack } from '../playlist.ts';
+import { claimPlaybackOwner, setPlaybackYouTubePaused } from '../ownership.ts';
+import { initPlayback } from '../playback.ts';
+import { initPlaylist, playNextTrack, playPrevTrack, playTrack } from '../playlist.ts';
 
 vi.mock('../../core/log.ts', () => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -44,10 +46,10 @@ type FiringConn = DataConnection & {
   fire: (event: string, ...args: unknown[]) => void;
 };
 
-function connectOperator(): FiringConn {
+function connectOperator(peer = 'operator-device'): FiringConn {
   const handlers = new Map<string, Array<(...args: unknown[]) => void>>();
   const conn = {
-    peer: 'operator-device',
+    peer,
     open: true,
     send: vi.fn<(data: unknown) => void>(),
     close: vi.fn(() => {
@@ -70,7 +72,7 @@ function connectOperator(): FiringConn {
   expect(getState('network.connectedPeers').find((peer) => peer.conn === conn)?.status).toBe(
     'connected',
   );
-  bus.emit('network:grant-standard-room-administrator', { memberId: MEMBER_ID });
+  bus.emit('network:grant-standard-room-administrator', { memberId: `peer:${peer}` });
   expect(verifyPeerCapability(conn, 'playback.control')).toBe(true);
   return conn;
 }
@@ -113,6 +115,7 @@ function beginPhysicalSeek() {
 beforeAll(async () => {
   await prepareStandardHostManualOffsetRuntimeForTests();
   initPlaylist();
+  initPlayback();
   initYouTube();
 });
 
@@ -242,6 +245,103 @@ describe.each(requests)('operator $label during the host iframe seek', (request)
   });
 });
 
+describe('operator requests while the host shares system audio', () => {
+  const requestId = '44444444-4444-4444-8444-444444444444';
+  const rows = () => getState('playlist.items').map((item) => item.queueItemId);
+  const sent = (conn: FiringConn) => conn.send.mock.calls.map(([frame]) => frame);
+  let endShare: ReturnType<typeof vi.fn<() => void>>;
+
+  beforeEach(() => {
+    claimPlaybackOwner('system-audio');
+    endShare = vi.fn<() => void>();
+    bus.on('system-audio:force-stop', endShare);
+    onTestFinished(configureSystemAudioCaptureActivityProbe(() => true));
+    onTestFinished(() => bus.off('system-audio:force-stop', endShare));
+  });
+
+  function expectShareKept(): void {
+    expect(endShare).not.toHaveBeenCalled();
+    expect(loadAndBroadcastFile).not.toHaveBeenCalled();
+    expect(getState('playlist.currentQueueItemId')).toBe(CURRENT_ID);
+    expect(rows()).toEqual([PREVIOUS_ID, CURRENT_ID, NEXT_ID]);
+  }
+
+  it.each([
+    { type: MSG.REQUEST_TRACK_CHANGE, queueItemId: NEXT_ID },
+    { type: MSG.REQUEST_NEXT_TRACK, queueItemId: CURRENT_ID },
+    { type: MSG.REQUEST_PREV_TRACK, queueItemId: CURRENT_ID },
+    { type: MSG.REQUEST_PLAY, queueItemId: CURRENT_ID },
+    { type: MSG.REQUEST_YOUTUBE_PLAY, queueItemId: CURRENT_ID },
+    { type: MSG.REQUEST_YOUTUBE_SUB_SEEK, queueItemId: CURRENT_ID, subIdx: 0 },
+  ])('keeps the share and tells the operator for $type', async (request) => {
+    const conn = connectOperator();
+
+    await handleData(request, conn);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expectShareKept();
+    expect(sent(conn)).toContainEqual({
+      type: MSG.OPERATOR_TOAST,
+      i18nKey: 'system_audio.sharing',
+    });
+  });
+
+  it('does not start the first row for an operator while nothing is selected', async () => {
+    setState('playlist.currentQueueItemId', null);
+    const conn = connectOperator();
+
+    await handleData({ type: MSG.REQUEST_PLAY, queueItemId: PREVIOUS_ID }, conn);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(endShare).not.toHaveBeenCalled();
+    expect(getState('playlist.currentQueueItemId')).toBeNull();
+    expect(sent(conn)).toContainEqual({
+      type: MSG.OPERATOR_TOAST,
+      i18nKey: 'system_audio.sharing',
+    });
+  });
+
+  it.each([
+    { type: MSG.REQUEST_PLAYLIST_REMOVE, queueItemIds: [CURRENT_ID] },
+    { type: MSG.REQUEST_PLAYLIST_REORDER, queueItemId: NEXT_ID, beforeQueueItemId: PREVIOUS_ID },
+    { type: MSG.REQUEST_PLAYLIST_SWITCH, slot: 1 },
+    {
+      type: MSG.REQUEST_PLAYLIST_TRANSFER,
+      queueItemIds: [CURRENT_ID],
+      targetSlots: [1],
+      mode: 'move' as const,
+    },
+  ])('refuses $type and gives the reason', async (request) => {
+    const conn = connectOperator();
+
+    await handleData({ ...request, requestId, baseRevision: getState('playlist.revision') }, conn);
+
+    expectShareKept();
+    const settled = sent(conn).filter(
+      (frame) =>
+        (frame as { type?: string }).type === MSG.OPERATOR_QUEUE_MUTATION_RESULT &&
+        (frame as { phase?: string }).phase === 'settled',
+    );
+    expect(settled).toEqual([
+      expect.objectContaining({ requestId, outcome: 'rejected', code: 'system-audio' }),
+    ]);
+  });
+
+  it('refuses a selection kept behind the iframe seek when the share started meanwhile', async () => {
+    setPlaybackYouTubePaused();
+    const probe = vi.fn(() => false);
+    onTestFinished(configureSystemAudioCaptureActivityProbe(probe));
+    const conn = connectOperator();
+    const seek = beginPhysicalSeek();
+    await handleData({ type: MSG.REQUEST_TRACK_CHANGE, queueItemId: NEXT_ID }, conn);
+
+    probe.mockReturnValue(true);
+    await seek.finish();
+
+    expectShareKept();
+  });
+});
+
 it('retains only the latest authorized navigation during the real iframe wait', async () => {
   const conn = connectOperator();
   const seek = beginPhysicalSeek();
@@ -267,4 +367,86 @@ it('keeps a later host-local selection when the earlier requester loses authorit
   expect(getState('playlist.currentQueueItemId')).toBe(NEXT_ID);
   expect(loadAndBroadcastFile).toHaveBeenCalledOnce();
   expect(vi.mocked(loadAndBroadcastFile).mock.calls[0]?.[1]).toBe(NEXT_ID);
+});
+
+describe('quick presses of Next and Previous over a slow link', () => {
+  const FIRST_ID = '55555555-5555-4555-8555-555555555555';
+  const LAST_ID = '66666666-6666-4666-8666-666666666666';
+  const selected = () => getState('playlist.currentQueueItemId');
+  let operator: FiringConn;
+  /** One press on a device that still shows `shown`. */
+  const press = (type: string, shown: string | null, stepId?: number, conn = operator) =>
+    handleData({ type, queueItemId: shown, ...(stepId === undefined ? {} : { stepId }) }, conn);
+
+  beforeEach(() => {
+    const file = (queueItemId: string) => ({
+      queueItemId,
+      type: 'file' as const,
+      name: `${queueItemId}.wav`,
+      file: new File([new Uint8Array([1])], `${queueItemId}.wav`, { type: 'audio/wav' }),
+      videoId: null,
+      playlistId: null,
+    });
+    setState('playlist.items', [FIRST_ID, PREVIOUS_ID, CURRENT_ID, NEXT_ID, LAST_ID].map(file));
+    setState('playlist.currentQueueItemId', FIRST_ID);
+    setState('playback.mode', 'file');
+    operator = connectOperator();
+  });
+
+  it('moves one track for each press of the same administrator', async () => {
+    await press(MSG.REQUEST_NEXT_TRACK, FIRST_ID, 1);
+    await press(MSG.REQUEST_NEXT_TRACK, FIRST_ID, 2);
+    await press(MSG.REQUEST_NEXT_TRACK, FIRST_ID, 3);
+    expect(selected()).toBe(NEXT_ID);
+    // The first answer has arrived there, the other two are on their way.
+    await press(MSG.REQUEST_PREV_TRACK, PREVIOUS_ID, 4);
+    expect(selected()).toBe(CURRENT_ID);
+  });
+
+  it('moves one track when two administrators press at the same moment', async () => {
+    const other = connectOperator('other-device');
+    await press(MSG.REQUEST_NEXT_TRACK, FIRST_ID, 1);
+    await press(MSG.REQUEST_NEXT_TRACK, FIRST_ID, 1, other);
+    await press(MSG.REQUEST_NEXT_TRACK, FIRST_ID, 2, other);
+    expect(selected()).toBe(PREVIOUS_ID);
+    await press(MSG.REQUEST_NEXT_TRACK, FIRST_ID, 2);
+    expect(selected()).toBe(CURRENT_ID);
+  });
+
+  it('drops the rest of the presses once somebody else has chosen a track', async () => {
+    await press(MSG.REQUEST_NEXT_TRACK, FIRST_ID, 1);
+    await playTrack(LAST_ID);
+    await press(MSG.REQUEST_PREV_TRACK, FIRST_ID, 2);
+    await press(MSG.REQUEST_PREV_TRACK, FIRST_ID, 3);
+    expect(selected()).toBe(LAST_ID);
+    await press(MSG.REQUEST_PREV_TRACK, LAST_ID, 4);
+    expect(selected()).toBe(NEXT_ID);
+  });
+
+  it('ignores a late press that names no step', async () => {
+    await press(MSG.REQUEST_NEXT_TRACK, FIRST_ID);
+    await press(MSG.REQUEST_NEXT_TRACK, FIRST_ID);
+    expect(selected()).toBe(PREVIOUS_ID);
+  });
+});
+
+it('numbers the presses of an administrator', () => {
+  const conn = { peer: 'host-device', open: true, send: vi.fn() } as unknown as FiringConn;
+  setState('network.appRole', 'guest');
+  setState('network.hostConn', conn);
+  setState('network.isOperator', true);
+  setState('network.standardRoomCapabilities', ['playback.control']);
+  playNextTrack();
+  playPrevTrack();
+  playNextTrack();
+  const steps = conn.send.mock.calls
+    .map(([frame]) => frame as { type: string; stepId: number })
+    .filter(({ type }) => type === MSG.REQUEST_NEXT_TRACK || type === MSG.REQUEST_PREV_TRACK);
+  expect(steps.map(({ type }) => type)).toEqual([
+    MSG.REQUEST_NEXT_TRACK,
+    MSG.REQUEST_PREV_TRACK,
+    MSG.REQUEST_NEXT_TRACK,
+  ]);
+  const first = steps[0]!.stepId;
+  expect(steps.map(({ stepId }) => stepId)).toEqual([first, first + 1, first + 2]);
 });

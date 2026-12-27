@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchOEmbedTitle } from '../oembed.ts';
+import { fetchOEmbedTitle, getCachedOEmbedMetadata, rememberOEmbedMetadata } from '../oembed.ts';
 
 vi.mock('../../core/log.ts', () => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -57,5 +57,27 @@ describe('fetchOEmbedTitle', () => {
     const link = 'https://www.youtube.com/watch?v=CCCCCCCCCCC&list=RDCCCCCCCCCCC';
     await expect(fetchOEmbedTitle(link)).resolves.toBe('Video name');
     expect(asked).toEqual([link]);
+  });
+});
+
+describe('getCachedOEmbedMetadata', () => {
+  it('knows a link with a list by the answer for the list', () => {
+    const link = 'https://www.youtube.com/watch?v=AAAAAAAAAAA&list=PL_REMEMBERED';
+    rememberOEmbedMetadata(link, { title: 'Video name', author_name: 'Video channel' });
+    expect(getCachedOEmbedMetadata(link)).toBeNull();
+    rememberOEmbedMetadata('https://www.youtube.com/playlist?list=PL_REMEMBERED', {
+      title: 'List name',
+      author_name: 'List channel',
+    });
+    expect(getCachedOEmbedMetadata(link)).toEqual({
+      title: 'List name',
+      authorName: 'List channel',
+    });
+  });
+
+  it('keeps no answer without a title', () => {
+    const link = 'https://www.youtube.com/watch?v=noTitleHere';
+    rememberOEmbedMetadata(link, { author_name: 'Channel' });
+    expect(getCachedOEmbedMetadata(link)).toBeNull();
   });
 });

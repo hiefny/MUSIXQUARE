@@ -1031,6 +1031,73 @@ describe('strict TypeScript classic browser runtimes', () => {
     }
   });
 
+  it('leaves the reading position of an article to the browser', async () => {
+    const { code } = await compiledAsset('editorial-pages.js');
+    const dom = new JSDOM(
+      '<body data-soro-view="article"><main><section id="articles" data-animate></section></main></body>',
+      {
+        runScripts: 'outside-only',
+        pretendToBeVisual: true,
+        url: 'https://musixquare.com/blog/article',
+      },
+    );
+    try {
+      dom.window.scrollTo = vi.fn();
+      dom.window.eval(code);
+      dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(dom.window.document.getElementById('articles')?.classList).toContain('is-visible');
+      expect(dom.window.scrollTo).not.toHaveBeenCalled();
+    } finally {
+      dom.window.close();
+    }
+  });
+
+  it('keeps the blog page number in the address without adding a way back', async () => {
+    const { code } = await compiledAsset('blog-pagination.js');
+    const list = Array.from({ length: 31 }, () => '<a class="soro-blog-card"></a>').join('');
+    const open = async (url: string) => {
+      const dom = new JSDOM(
+        `<div id="soro-blog"><div class="soro-blog-list">${list}</div></div><section id="articles"></section>`,
+        { runScripts: 'outside-only', pretendToBeVisual: true, url },
+      );
+      dom.window.HTMLElement.prototype.scrollIntoView = vi.fn();
+      dom.window.eval(code);
+      dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+      const status = () =>
+        dom.window.document.querySelector('.soro-blog-page-status')?.textContent ?? '';
+      await vi.waitFor(() => expect(status()).not.toBe(''));
+      const go = (label: string) =>
+        dom.window.document.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!.click();
+      return { dom, status, go };
+    };
+
+    const first = await open('https://musixquare.com/blog?lang=ko');
+    expect(first.status()).toBe('Articles 1-10 of 31');
+    expect(first.dom.window.location.href).toBe('https://musixquare.com/blog?lang=ko');
+    first.go('Next page');
+    first.go('Next page');
+    // A query would keep the analytics loader from counting the opened article.
+    expect(first.dom.window.location.href).toBe('https://musixquare.com/blog?lang=ko#page=3');
+    expect(first.dom.window.history.length).toBe(1);
+
+    const again = await open(first.dom.window.location.href);
+    expect(again.status()).toBe('Articles 21-30 of 31');
+    expect(again.dom.window.HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
+    again.go('Previous page');
+    again.go('Previous page');
+    expect(again.dom.window.location.href).toBe('https://musixquare.com/blog?lang=ko');
+
+    // Another page's address opened over this one changes only the fragment.
+    again.dom.window.location.hash = '#page=2';
+    await vi.waitFor(() => expect(again.status()).toBe('Articles 11-20 of 31'));
+
+    expect((await open('https://musixquare.com/blog#page=99')).status()).toBe(
+      'Articles 31-31 of 31',
+    );
+    expect((await open('https://musixquare.com/blog#page=0')).status()).toBe('Articles 1-10 of 31');
+  });
+
   it('preserves keyboard pagination focus across rebuilt blog controls', async () => {
     const { code } = await compiledAsset('blog-pagination.js');
     const dom = new JSDOM(

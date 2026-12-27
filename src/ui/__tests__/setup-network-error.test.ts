@@ -101,10 +101,7 @@ vi.mock('../setup-shared.ts', () => ({
     (_buttons: unknown, _layout?: unknown, onRendered?: () => void) => onRendered?.(),
   ),
   initObCarousel: vi.fn(),
-  notifyObCarouselGreetingReady: vi.fn(),
   updateObSlider: vi.fn(),
-  nextObSlide: vi.fn(),
-  prevObSlide: vi.fn(),
   handleSetupRolePreview: vi.fn(),
   setCurrentObSlide: vi.fn(),
   setPendingGuestRoleMode: vi.fn(),
@@ -749,15 +746,13 @@ describe('terminal host loss: Reconnect or Go back', () => {
     expect(sessionStorage.getItem('mxqr_reconnect_target')).toBe('123456');
     expect(scheduleSessionReset).toHaveBeenCalledExactlyOnceWith(
       'dialog.refreshing_session',
-      expect.any(Function),
+      expect.objectContaining({ navigate: expect.any(Function) }),
     );
-    // setup passes a plain action (returnToRoomStart).
-    const navigate = vi.mocked(scheduleSessionReset).mock.calls[0]?.[1] as unknown as
-      (() => void) | undefined;
+    const plan = vi.mocked(scheduleSessionReset).mock.calls[0]?.[1];
     const location = { href: '' };
     vi.stubGlobal('location', location);
     try {
-      navigate?.();
+      plan?.navigate();
     } finally {
       vi.unstubAllGlobals();
     }
@@ -977,13 +972,11 @@ describe('Standard-room PIN removal and wrong-PIN limit', () => {
       await flush();
       expect(scheduleSessionReset).toHaveBeenCalledOnce();
       expect(scheduleDocumentReload).not.toHaveBeenCalled();
-      // setup passes a plain action (returnToRoomStart).
-      const navigate = vi.mocked(scheduleSessionReset).mock.calls[0]?.[1] as unknown as
-        (() => void) | undefined;
+      const plan = vi.mocked(scheduleSessionReset).mock.calls[0]?.[1];
       const location = { href: '' };
       vi.stubGlobal('location', location);
       try {
-        navigate?.();
+        plan?.navigate();
       } finally {
         vi.unstubAllGlobals();
       }

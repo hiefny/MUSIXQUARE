@@ -559,6 +559,94 @@ describe('App Worker status note admin route', () => {
     });
   });
 
+  it('keeps the posting time of a live note when only its expiry changes', async () => {
+    useDateClock(NOW);
+    const control = createControl();
+    const env = adminEnv(control);
+    const cookie = await login(env);
+    let revision = 0;
+    const save = async (at: string, message: string, expiresAt: string | null) => {
+      vi.setSystemTime(new Date(at));
+      const response = await postNote(env, cookie, {
+        message,
+        expiresAt,
+        expectedRevision: revision,
+        requestId: requestId(60 + revision),
+      });
+      expect(response.status).toBe(200);
+      revision += 1;
+      return (await publicStatus(env)).announcement;
+    };
+    const message = 'The PRO check is being fixed.';
+
+    const first = await save(NOW, message, '2026-11-26T09:00:00.000Z');
+    expect(first).toMatchObject({ postedAt: NOW });
+    expect(await save('2026-11-26T08:30:00.000Z', message, '2026-11-26T10:00:00.000Z')).toEqual({
+      ...(first as object),
+      expiresAt: '2026-11-26T10:00:00.000Z',
+    });
+    // The administrator still sees when each save happened.
+    await expect((await readNote(env, cookie)).json()).resolves.toMatchObject({
+      note: { updatedAt: '2026-11-26T08:30:00.000Z' },
+      history: [{ updatedAt: '2026-11-26T08:30:00.000Z' }, { updatedAt: NOW }],
+    });
+
+    // A note that had already expired is posted again.
+    expect(await save('2026-11-26T10:00:00.000Z', message, null)).toMatchObject({
+      postedAt: '2026-11-26T10:00:00.000Z',
+    });
+    // So is a new text.
+    expect(await save('2026-11-26T10:05:00.000Z', 'The PRO check works.', null)).toMatchObject({
+      postedAt: '2026-11-26T10:05:00.000Z',
+    });
+  });
+
+  it('gives the in-room announcement a new id only when it must alert again', async () => {
+    useDateClock(NOW);
+    const env = adminEnv(createControl());
+    const cookie = await login(env);
+    let revision = 0;
+    const save = async (message: string, enabled: boolean, expiresAt: string | null) => {
+      const response = await appWorker.fetch(
+        new Request(`${ORIGIN}/api/admin/announcement`, {
+          method: 'POST',
+          headers: adminHeaders(cookie),
+          body: JSON.stringify({
+            message,
+            enabled,
+            expiresAt,
+            expectedRevision: revision,
+            requestId: requestId(70 + revision),
+          }),
+        }),
+        env,
+      );
+      expect(response.status).toBe(200);
+      revision += 1;
+      const current = await appWorker.fetch(new Request(`${ORIGIN}/api/announcement/current`), env);
+      return (await current.json()) as { id?: string; enabled: boolean; expiresAt?: string | null };
+    };
+
+    const first = await save('Maintenance tonight', true, '2026-11-26T09:00:00.000Z');
+    const extended = await save('Maintenance tonight', true, '2026-11-26T10:00:00.000Z');
+    expect(extended).toEqual({
+      ...first,
+      revision: 2,
+      expiresAt: '2026-11-26T10:00:00.000Z',
+    });
+
+    const edited = await save('Maintenance at nine', true, '2026-11-26T10:00:00.000Z');
+    expect(edited.id).not.toBe(first.id);
+
+    expect(await save('Maintenance at nine', false, null)).toMatchObject({ enabled: false });
+    const enabledAgain = await save('Maintenance at nine', true, '2026-11-26T10:00:00.000Z');
+    expect(enabledAgain.id).not.toBe(edited.id);
+
+    vi.setSystemTime(new Date('2026-11-26T10:00:00.000Z'));
+    const afterExpiry = await save('Maintenance at nine', true, null);
+    expect(afterExpiry.id).not.toBe(enabledAgain.id);
+  });
+
   it('answers 503 when the note object cannot be read, while /api/status shows no note', async () => {
     useDateClock(NOW);
     const control = createControl((name) => name === STATUS_NOTE_CONTROL_OBJECT_NAME);

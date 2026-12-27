@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHUNK_SIZE, MSG } from '../../../core/constants.ts';
 import { waitForTransferCapacity } from '../../../storage/transfer-backpressure.ts';
+import { createQueueItemId, parsePlaylistSnapshot } from '../../../player/queue-model.ts';
 import type { DataConnection } from '../../../types/index.ts';
 import { CloudflareDataConnection } from '../cloudflare-signaling.ts';
 
@@ -20,6 +21,9 @@ class Channel extends EventTarget {
   }
   send(data: string | ArrayBuffer): void {
     if (this.failSend || this.readyState !== 'open') throw new Error('native-send-failed');
+    // The maximum that Chromium and Safari state for one message.
+    const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+    if (bytes.byteLength > 262_144) throw new TypeError('message-too-large');
     this.sent.push(data);
   }
   receive(data: unknown): void {
@@ -175,6 +179,80 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   for (const connection of connections.splice(0)) connection.close();
   vi.useRealTimers();
+});
+
+describe('a playlist longer than one data-channel message', () => {
+  const playlist = (count: number, name: string) => ({
+    type: MSG.PLAYLIST_UPDATE,
+    list: Array.from({ length: count }, (_, index) => ({
+      queueItemId: createQueueItemId(),
+      type: 'file',
+      name: `${index} ${name}`,
+      videoId: null,
+      playlistId: null,
+    })),
+    revision: 7,
+    currentQueueItemId: null,
+    bootstrap: true,
+  });
+  const textsOf = (channel: Channel) =>
+    channel.sent.filter((value): value is string => typeof value === 'string');
+
+  it.each([
+    ['800 tracks with Korean names', 800, '가'.repeat(80)],
+    ['a full playlist with long names and tags', 1_000, '긴 "이름" \\ 🎵 '.repeat(60)],
+  ])('arrives whole and in order: %s', async (_label, count, name) => {
+    const p = await pair();
+    const received: unknown[] = [];
+    p.b.conn.on('data', (value) => received.push(value));
+    const update = playlist(count, name);
+    p.a.conn.send(update);
+    p.a.conn.send({ type: MSG.REPEAT_MODE, value: 0, _bootstrap: true });
+    await p.pump();
+
+    expect(p.a.conn.open).toBe(true);
+    expect(received).toEqual([update, { type: MSG.REPEAT_MODE, value: 0, _bootstrap: true }]);
+    expect(parsePlaylistSnapshot(received[0])?.list).toHaveLength(count);
+  });
+
+  it('keeps its place when the control route changes while it is sent', async () => {
+    const p = await pair();
+    const received: unknown[] = [];
+    p.b.conn.on('data', (value) => received.push(value));
+    const updates = [1, 2, 3].map((n) => ({ ...playlist(800, '가'.repeat(80)), revision: n }));
+    p.a.conn.send(updates[0]);
+    await p.negotiate();
+    p.a.conn.send(updates[1]);
+    p.a.sidePc.channel!.open();
+    p.b.sidePc.channel!.open();
+    await p.pump();
+    expect(p.a.conn.controlIsolation?.phase).toBe('active');
+    p.a.conn.send(updates[2]);
+    await p.pump();
+    expect(received).toEqual(updates);
+  });
+
+  it('sends a message that fits as one message', async () => {
+    const p = await pair();
+    const before = textsOf(p.a.control).length;
+    const update = playlist(700, '가'.repeat(35));
+    p.a.conn.send(update);
+    expect(textsOf(p.a.control).slice(before)).toEqual([JSON.stringify(update)]);
+  });
+
+  it('reads the next playlist after one that broke off', async () => {
+    const p = await pair();
+    const received: unknown[] = [];
+    p.b.conn.on('data', (value) => received.push(value));
+    const before = p.a.control.sent.length;
+    p.a.conn.send(playlist(800, '가'.repeat(80)));
+    expect(p.a.control.sent.length - before).toBeGreaterThan(1);
+    p.a.control.sent.pop();
+    const update = playlist(900, '나'.repeat(80));
+    p.a.conn.send(update);
+    await p.pump();
+    expect(received).toEqual([update]);
+  });
 });
 
 describe('Cloudflare file boundary routing', () => {

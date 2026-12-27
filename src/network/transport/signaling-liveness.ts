@@ -1,3 +1,4 @@
+import { markClock, msSinceMark, type ClockMark } from '../../core/clock-mark.ts';
 import { clearManagedTimer, setManagedTimer } from '../../core/timers.ts';
 
 const SIGNALING_LIVENESS_PING = '{"type":"signaling-liveness-ping","version":1}';
@@ -9,8 +10,8 @@ const SIGNALING_LIVENESS_SUSPENSION_GAP_MS = 30_000;
 interface SignalingProbe {
   readonly idleTimerKey: string;
   readonly timeoutTimerKey: string;
-  lastServerActivityAt: number;
-  awaitingSince: number | null;
+  lastServerActivityAt: ClockMark;
+  awaitingSince: ClockMark | null;
   /** The unanswered probe before this one ran out in a throttled or suspended page. */
   previousTimedOutLate: boolean;
 }
@@ -41,7 +42,7 @@ export class SignalingSocketLivenessMonitor {
     const probe: SignalingProbe = {
       idleTimerKey: `signaling-liveness-idle-${this.monitorId}-${socketId}`,
       timeoutTimerKey: `signaling-liveness-timeout-${this.monitorId}-${socketId}`,
-      lastServerActivityAt: Date.now(),
+      lastServerActivityAt: markClock(),
       awaitingSince: null,
       previousTimedOutLate: false,
     };
@@ -55,7 +56,7 @@ export class SignalingSocketLivenessMonitor {
     const probe = this.probes.get(socket);
     if (!probe) return isPong;
 
-    probe.lastServerActivityAt = Date.now();
+    probe.lastServerActivityAt = markClock();
     probe.awaitingSince = null;
     probe.previousTimedOutLate = false;
     clearManagedTimer(probe.timeoutTimerKey);
@@ -88,14 +89,13 @@ export class SignalingSocketLivenessMonitor {
 
   private sendProbe(socket: WebSocket, probe: SignalingProbe): void {
     if (this.probes.get(socket) !== probe) return;
-    const now = Date.now();
 
     if (socket.readyState !== WebSocket.OPEN) {
       this.fail(socket, probe);
       return;
     }
 
-    const idleFor = now - probe.lastServerActivityAt;
+    const idleFor = msSinceMark(probe.lastServerActivityAt);
     if (idleFor < SIGNALING_LIVENESS_INTERVAL_MS) {
       this.armIdleProbe(socket, probe, SIGNALING_LIVENESS_INTERVAL_MS - idleFor);
       return;
@@ -103,7 +103,7 @@ export class SignalingSocketLivenessMonitor {
 
     try {
       socket.send(SIGNALING_LIVENESS_PING);
-      probe.awaitingSince = now;
+      probe.awaitingSince = markClock();
       setManagedTimer(
         probe.timeoutTimerKey,
         () => this.handleProbeTimeout(socket, probe),
@@ -116,8 +116,7 @@ export class SignalingSocketLivenessMonitor {
 
   private handleProbeTimeout(socket: WebSocket, probe: SignalingProbe): void {
     if (this.probes.get(socket) !== probe || probe.awaitingSince === null) return;
-    const now = Date.now();
-    const elapsed = now - probe.awaitingSince;
+    const elapsed = msSinceMark(probe.awaitingSince);
 
     // A background-throttled callback can arrive long after its deadline. That
     // delay is not evidence that the server was unreachable at the deadline, so

@@ -152,6 +152,7 @@ const en: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Playback control permission required',
   'player.media_management_required_tip': 'Media management permission required',
   'player.not_ready_tip': 'Not ready yet',
+  'player.track_unplayable_tip': "Can't play this track",
   'player.volume_locked_tip': 'Turn off settings sync to change only this device',
   'player.playback_control_checking_tip': 'Checking playback control permission',
   'player.media_management_checking_tip': 'Checking media management permission',
@@ -354,6 +355,7 @@ const en: Record<I18nKey, string> = {
   'connect.room_password_invalid': 'Enter 8 digits',
   'connect.room_password_disabled': 'Participants no longer need the room password',
   'connect.room_password_apply_pending': 'The new password will apply once the connection recovers',
+  'connect.change_not_saved': 'Room settings changed, so nothing was saved',
   'connect.pin_enabled_removed_message': 'The host set a room password. Enter it to join again.',
   'connect.pin_changed_removed_message':
     'The host changed the room password. Enter the new password to join again.',
@@ -412,6 +414,7 @@ const en: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Head back to the app and start playing together.',
   'demo.track_list_label': 'Demo track list',
   'demo.host_only_exit': 'Only the host can press this',
+  'demo.host_only_tip': 'Host only',
   'demo.host_ended': 'The host ended the tour',
   'demo.external_playback_stopped': 'The tour stopped the current YouTube or system-audio playback',
   'setup.how_to_connect': 'How to connect',
@@ -505,9 +508,9 @@ const en: Record<I18nKey, string> = {
   'chat.bot_added_tracks': 'Tracks added by BOT: {{count}}',
   'chat.bot_added_and_playing': 'Tracks added by BOT: {{count}}. Playback started',
   'chat.bot_rate_limited': 'BOT request limit reached. Wait {{duration}} and try again',
-  'chat.decode_skip_system_message': 'Skipping track: unsupported format on some devices.',
+  'chat.decode_skip_system_message': "This track can't be played. Skipping to the next one.",
   'chat.large_track_playback_system_message':
-    'This track has a very large file size, so you may experience delays while using it.',
+    'This track is very large, so you may experience delays while using it.',
   'chat.large_local_track_system_message':
     'This track has a very large file size and may not play on some devices.',
   'chat.device_track_unavailable_system_message': "This device can't play the current track.",
@@ -516,9 +519,9 @@ const en: Record<I18nKey, string> = {
   'chat.system_audio_stopped_system_message':
     'System audio sharing has ended. Turn the volume of the computer that was sharing back up so it can act as a speaker again.',
   'chat.remote_upload_limited_system_message':
-    'File upload limit reached\nRemote participants should try again later',
+    'File upload limit reached\nRemote participants can listen once the host waits up to an hour and tries again',
   'chat.remote_storage_quota_system_message':
-    'Remote sharing limit reached.\nLocal file sharing is still available.',
+    'Remote sharing limit reached.\nRemote participants can listen once the host waits up to an hour and tries again.',
   'chat.remote_upload_failed_system_message':
     'Remote file upload failed\nRemote participants can listen once the host plays it again',
   'chat.remote_file_too_large_system_message': 'This file is over 200 MB, so it can’t be received',
@@ -537,6 +540,9 @@ const en: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Whisper to {{name}}',
   'chat.cmd_target_not_found': 'Participant not found: {{target}}',
   'chat.cmd_no_permission': 'You do not have permission',
+  'chat.not_applied': 'What you just sent did not reach the room\nPlease try again in a moment',
+  'chat.whisper_not_delivered':
+    'The other person is disconnected, so your whisper was not delivered',
   'chat.cmd_self_refused': 'You cannot use this command on yourself',
   'chat.cmd_kick_protected': 'The host and administrators cannot be kicked',
   'chat.cmd_kick_protected_pro': 'The room owner and administrators cannot be kicked',
@@ -587,8 +593,8 @@ const en: Record<I18nKey, string> = {
   'chat.cmd_d_kick': 'Kick participant',
   'chat.cmd_d_op': 'Grant administrator',
   'chat.cmd_d_deop': 'Revoke administrator',
-  'chat.cmd_d_mute': 'Restrict device chat',
-  'chat.cmd_d_unmute': 'Restore device chat',
+  'chat.cmd_d_mute': 'Restrict participant chat',
+  'chat.cmd_d_unmute': 'Restore participant chat',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'System debug info',
   'chat.debug_copied': 'Debug info copied\nSend it to the developer if you found a bug',
@@ -644,6 +650,7 @@ const en: Record<I18nKey, string> = {
     'This room already has the maximum of 100 connected devices, including the host.',
   'network.op_granted': 'Administrator permissions granted',
   'network.op_revoked': 'Administrator permissions revoked',
+  'network.op_ended_by_login': '{{name}} signed in and is no longer an administrator',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'No screensaver during YouTube playback',
@@ -655,7 +662,7 @@ const en: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} has already left the room',
   'toast.administrator_already_revoked': 'Administrator permissions were already revoked',
   'toast.remote_decode_device_wait':
-    'A device failed to decode this track\nPlayback is continuing for everyone else',
+    "A device couldn't play this track\nPlayback is continuing for everyone else",
   'toast.added_tracks': '{{count}} tracks added',
   'toast.deleted_tracks': 'Deleted {{count}} tracks',
   'toast.copied_tracks': 'Copied {{count}} tracks',
@@ -716,19 +723,24 @@ const en: Record<I18nKey, string> = {
   'toast.cant_select_file': "Can't select a file",
   'toast.unsupported_files_excluded': 'Unsupported files skipped: {{count}}',
   'toast.no_supported_audio_files': 'No supported audio files to add',
+  'toast.folders_not_added': "Folders can't be added\nSelect the files inside the folder",
   'dialog.large_room_file.title': 'File sharing in a large room',
   'dialog.large_room_file.message':
-    "More than 8 participant devices are on this network, so files are sent through an internet server. This can take longer, and files over 200 MB can't be sent.\n\nContinue?",
+    'More than 8 participant devices are on this network, so files are sent through an internet server. This can take longer.\n\nContinue?',
   'dialog.continue': 'Continue',
-  'toast.sync_reset': 'Sync offset reset',
+  'toast.sync_reset': 'Manual sync reset to 0',
   'toast.stop_sent': 'Stop request sent',
   'toast.hprecision_sync': 'Preparing audio\u2026',
   'toast.file_ready': 'Your file is ready!\nPress Play',
   'toast.file_ready_too_large_for_some':
     'Your file is ready!\nSome participants can’t receive it because it’s over 200 MB',
+  'toast.many_local_participants':
+    'More than 8 participant devices are on the same network\nFrom the next file on, it may take longer to reach them',
   'toast.sync_not_in_system_audio': 'Sync is unavailable in system audio sharing mode',
   'toast.sync_not_ready': 'Not ready yet\nTry again in a moment',
   'toast.sync_no_media': "There's no media to sync\nSelect something to play first",
+  'toast.track_unplayable_here':
+    "This device can't play the current track\nRejoin the room to try again",
   'toast.host_ad': 'The host seems to be watching an ad',
   'toast.yt_sync_start': 'Syncing...',
   'toast.yt_rendezvous_start': 'Aligning to host...',
@@ -741,7 +753,7 @@ const en: Record<I18nKey, string> = {
   'toast.playlist_ended': 'The last media item has ended',
   'toast.connection_closing': 'Connection lost, setting not synced',
   'toast.host_changed_setting': 'Room volume or audio effects changed',
-  'toast.session_mismatch': 'Session mismatch\nFile transfer will retry',
+  'toast.session_mismatch': 'Getting the file again',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Loading demo track from server...',
@@ -751,8 +763,6 @@ const en: Record<I18nKey, string> = {
   'transfer.file_requesting': 'Requesting file...',
   'transfer.file_sending': 'Sending file\u2026',
   'transfer.file_wait': 'Waiting for file...\nPlease hold on',
-  'transfer.preload_done': 'Using preloaded file!',
-  'transfer.preload_waiting': 'Waiting for preload to complete...',
   // Remote file sharing (R2-backed transfer)
   'share.remote.uploading': 'Uploading file...',
   'share.remote.upload_ready': 'Remote share ready',
@@ -760,32 +770,37 @@ const en: Record<I18nKey, string> = {
   'share.remote.downloading': 'Downloading remote file...',
   'share.remote.upload_failed': 'Remote file share failed: {{msg}}',
   'share.remote.retry_message': 'Remote participants can’t hear this track. Try again?',
-  'share.remote.download_failed': 'Remote file download failed: {{msg}}',
   'share.remote.timeout': 'Remote file share timed out',
   'share.remote.too_large': 'File too large (200 MB max)',
   'share.remote.network_error': 'Network error during remote share',
+  'share.remote.download_network_error':
+    'Network error while getting the file\nRejoin the room to try again',
   'share.remote.rate_limited': 'Too many remote share uploads\nPlease try again in a moment',
-  'share.remote.quota_reached': 'Remote sharing storage limit reached',
-  'share.remote.auth_failed': 'Remote share authorization failed\nPlease check the Worker settings',
-  'share.remote.expired': 'Remote file link expired\nPlease re-share',
+  'share.remote.upload_limited': 'File upload limit reached\nWait up to an hour, then try again',
+  'share.remote.quota_reached':
+    'Remote sharing storage limit reached\nWait up to an hour, then try again',
+  'share.remote.expired': 'Remote file link expired\nRejoin the room to try again',
   'share.remote.unavailable': 'Remote sharing failed\nPlease try again in a moment',
-  'transfer.preload_fail': 'Preload playback failed, reloading',
+  'transfer.preload_fail': "Couldn't load the track\nGetting the file again",
   'transfer.download_finishing': 'Finishing download...',
   'transfer.preparing_next': 'Preparing next track...',
-  'transfer.preparation_delayed': 'Preparation delayed...\nRequesting recovery from the host',
+  'transfer.preparation_delayed': 'Preparation delayed...\nAsking the host for the file again',
   'transfer.receiving': 'Receiving...',
-  'transfer.check_conn_type': 'Checking connection type...',
+  'transfer.check_conn_type': 'Checking the connection...',
   'transfer.preload_pending': 'Waiting for preload: {{name}}',
-  'transfer.waiting_recovery': 'Recovery pending: {{name}}',
   'transfer.preparing_name': 'Preparing: {{name}}',
-  'transfer.recovery_failed': 'File recovery failed\nPlease try again',
+  'transfer.recovery_failed': "Couldn't get the file\nRejoin the room to try again",
+  'transfer.source_unreadable':
+    "Can't read the file to send to participants\nPlease add the track again",
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS required: works only on a secure connection',
   'error.browser_update': 'Please update your browser to a recent version.',
   'error.load_failed': 'Load failed: {{msg}}',
-  'error.audio_decode_fail': 'Audio decode failed!',
-  'error.audio_memory': 'Loading audio into memory...',
+  'error.track_unplayable': "Can't play this track",
+  'error.long_file_format':
+    "This device can't play long files in this format\nMP3, FLAC, WAV, and AAC files can be played",
+  'error.audio_decode_fail': "Couldn't play this track",
   'error.all_tracks_failed': 'No playable tracks in the playlist',
   'error.audio_engine_prepare': "Couldn't prepare the audio engine",
   'error.session_create_fail': "Couldn't create session",
@@ -820,6 +835,7 @@ const en: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Add local files',
   'dialog.file_drop.message': 'Add {{count}} files?',
   'dialog.file_drop.unsupported_notice': "{{count}} unsupported files won't be added.",
+  'dialog.file_drop.folder_notice': "Folders won't be added.",
   'dialog.return_home_title': 'Leave session',
   'dialog.return_home_msg': 'Return to the start screen?',
   'dialog.return_home_detail': 'You will be disconnected from the current session.',
@@ -862,6 +878,10 @@ const en: Record<I18nKey, string> = {
     'A new version is ready.\nTo apply it, you need to join the room again.',
   'dialog.feature_refresh_title': 'Refresh needed',
   'dialog.feature_refresh_msg': 'MUSIXQUARE has been updated.\nRefresh to keep using it normally.',
+  'dialog.feature_refresh_offline_msg':
+    'There is a network issue.\nPlease check your internet connection.',
+  'dialog.feature_refresh_room_host_note': 'If you refresh, you need to reopen the room.',
+  'dialog.feature_refresh_room_guest_note': 'If you refresh, you need to join the room again.',
   'dialog.reconnect_ask': 'Would you like to reconnect?',
   'dialog.host_lost_msg': 'The host left the room, or an internet connection dropped.',
   'dialog.last_message_unconfirmed': 'Your last message may not have been delivered',
@@ -908,27 +928,29 @@ const en: Record<I18nKey, string> = {
   'pro.claim_existing_account_message':
     'This link is bound to a MUSIXQUARE account that already has a nickname. Choose the Google account specified for this link.',
   'pro.claim_choose_account_button': 'Another account',
-  'pro.claim_account_conflict_title': "This account can't use this room",
-  'pro.claim_account_conflict_message':
-    'This room is linked to another account. Ask an administrator to transfer ownership if you need to change it.',
   'pro.claim_account_capacity_title': 'This account cannot link another room',
   'pro.claim_account_capacity_message':
-    'This account has reached its PRO room connection limit. Remove a room connection from this account, then request a new link.',
+    'An account can have only one PRO room. Open this link again with another account that has no PRO room.',
+  'pro.claim_account_capacity_contact_message':
+    'An account can have only one PRO room. If you need help, email contact@musixquare.com.',
   'pro.claim_failed_title': "This request couldn't be completed",
   'pro.claim_failed_message':
-    'For safety, this link was not retried. Ask the room administrator for a new link.',
+    'For safety, this link was not retried. If you need a new link, email contact@musixquare.com.',
   'pro.new_link_message':
-    'The link has expired or has already been used. Ask an administrator for a new link if needed.',
+    'The link has expired or has already been used. If you need a new link, email contact@musixquare.com.',
   'pro.not_ready_title': 'This PRO room is not ready yet',
   'pro.not_ready_message': 'The room owner needs to activate it first.',
   'pro.suspended_title': 'This PRO room is unavailable',
-  'pro.suspended_message': 'Ask the room owner for help.',
+  'pro.suspended_message':
+    'Ask the room owner for help. If you are the room owner, email contact@musixquare.com.',
   'pro.loading': 'Loading PRO room...',
   'pro.reconnecting': 'Reconnecting...',
   'pro.connecting_server': 'Connecting to the server...',
   'pro.pin_title': 'Enter room password',
   'pro.pin_message': 'Enter the 8-digit password for this PRO room.',
   'pro.pin_retry_message': 'That password did not match',
+  'pro.pin_owner_login': 'Sign in as the room owner',
+  'pro.pin_owner_login_other_account': 'This account cannot join without the password',
   'pro.pin_change_title': 'Change room password',
   'pro.pin_change_message': 'Set a new 8-digit password.',
   'pro.pin_changed': 'Room password changed',
@@ -940,44 +962,52 @@ const en: Record<I18nKey, string> = {
     'Only devices that rejoin or join for the first time need to enter the password.',
   'pro.pin_members_reenter': 'Everyone rejoins',
   'pro.pin_members_reenter_detail':
-    "Everyone has to join again. Recommended for removing people you don't know all at once.",
+    "Everyone has to join again, including your other devices. Recommended for removing people you don't know all at once.",
   'pro.pin_enabled_removed_title': 'Room password set',
   'pro.pin_enabled_removed_message':
     'The room owner set a password for this room. Enter it to rejoin.',
   'pro.pin_changed_removed_title': 'Room password changed',
   'pro.pin_changed_removed_message':
     'The room owner changed the room password. Enter the new password to rejoin.',
+  'pro.pin_owner_removed_message':
+    'A new room password was set on another of your devices, so this device left the room too. As the room owner, you can rejoin without the password.',
   'pro.removed_title': 'Removed from this room',
   'pro.removed_message': 'The room owner or an administrator removed you from this room.',
   'pro.device_removed_message':
     'Another device signed in to your account disconnected this device from the room.',
   'pro.owner_only': 'Only the room owner can do that',
+  'pro.transfer_done_title': 'You are now the owner of this room',
+  'pro.transfer_done_message':
+    'The room password is off, so anyone with the invite code can join. If you need one, set a room password in the Connect tab.',
   'pro.connect_failed': "Couldn't connect to the PRO room",
+  'pro.maintenance_notice': 'The service is under maintenance',
   'pro.track_load_failed': "Couldn't load the track",
   'pro.room_full': 'This PRO room is full',
   'pro.room_full_detail': 'Up to 100 devices, owner included\nThe owner always keeps one spot',
   'pro.join_rate_limited': 'Too many join attempts\nTry again in {{count}} minutes',
   'pro.join_rate_limited_later': 'Too many join attempts\nTry again in a little while',
   'pro.active_tab_title': 'A previous connection remains',
-  'pro.active_tab_message': 'Continuing here will disconnect the previous connection.',
+  'pro.active_tab_message':
+    'Continuing here will disconnect the previous connection. Any uploads and system audio sharing there will end too.',
   'pro.active_tab_replaced': 'This PRO room is already open in another tab',
   'pro.use_this_tab': 'Continue here',
   'pro.upload.retry_unavailable': 'The upload can no longer be completed. Start a new upload.',
   'pro.upload.failed_retryable': "The upload couldn't be completed. Please try again.",
+  'pro.upload.maintenance': 'The service is under maintenance. Try again in a little while.',
   'pro.upload.empty_file': 'An empty file cannot be uploaded.',
   'pro.upload.file_too_large': 'The 200 MB per-file limit is exceeded.',
   'pro.upload.quota_exceeded':
-    'This PRO room does not have enough space. Delete some tracks, then upload again.',
-  'pro.upload.playlist_full': 'The playlist is full. Delete some tracks, then upload again.',
-  'pro.upload.room_capacity': 'This PRO room cannot hold any more tracks.',
+    'This PRO room does not have enough space. Delete some tracks, then try again.',
+  'pro.upload.playlist_full': 'The playlist is full. Delete some tracks, then try again.',
+  'pro.upload.room_capacity':
+    'This PRO room cannot hold any more tracks. Delete some tracks, then try again.',
   'pro.upload.room_state_limit':
-    'This PRO room cannot accept more changes right now. Start a new upload in a little while.',
+    'This PRO room cannot accept more changes right now. Please try again in a little while.',
   'pro.upload.pending_limit':
     'This PRO room has too many unfinished uploads. Please try again in a little while.',
   'pro.upload.playlist_switched':
     'Another playlist became active before the upload finished. Start a new upload.',
   'pro.upload.permission_required': 'Media management permission is required.',
-  'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Finishing upload {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Uploading tracks {{current}}/{{total}}',
   'pro.upload.batch_failed_title': "Some tracks couldn't be uploaded",
@@ -1034,6 +1064,7 @@ const en: Record<I18nKey, string> = {
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'System audio',
   'system_audio.button_preparing': 'Preparing to share...',
+  'system_audio.host_tab_only_tip': 'Only from the tab that opened the room',
   'system_audio.sharing': 'Sharing system audio',
   'system_audio.receiving': 'Receiving system audio',
   'system_audio.owner_active': '{{name}} is sharing system audio',
@@ -1053,6 +1084,7 @@ const en: Record<I18nKey, string> = {
   'system_audio.started':
     "System audio may have slight latency\nLower this computer's volume as much as possible",
   'system_audio.stopped': 'System audio sharing ended\nResuming playlist',
+  'system_audio.ended': 'System audio sharing ended',
   'system_audio.host_channel_locked': 'Cannot change roles during system audio sharing',
   'system_audio.effects_guest_only':
     'System audio active\nAudio effects apply to participant devices only',
@@ -1063,6 +1095,8 @@ const en: Record<I18nKey, string> = {
   'system_audio.desktop_only_tip': 'Only available on computers using a Chromium-based browser',
   'system_audio.receive_failed':
     "Couldn't receive system audio\nAsk the host to start sharing again",
+  'system_audio.listener_unreached':
+    'Some devices are not receiving system audio\nStop sharing and start again',
   'system_audio.remote_receive_limit':
     'System audio reception ended after 2 hours\nRejoin the room to continue listening',
   'system_audio.device_limit':
@@ -1070,6 +1104,10 @@ const en: Record<I18nKey, string> = {
   'system_audio.device_limit_stopped':
     'System audio sharing stopped\nMore than {{count}} devices are connected',
   'system_audio.duration_limit_stopped': 'System audio sharing ended automatically\nafter 2 hours',
+  'system_audio.duration_limit_soon': 'System audio sharing will end automatically\nin 5 minutes',
+  'system_audio.connection_lost_stopped':
+    'The connection was lost, so system audio sharing ended\nStart sharing again to continue',
+  'system_audio.owner_only_stopped': 'System audio sharing ended\nOnly the room owner can share it',
 
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Service notes',

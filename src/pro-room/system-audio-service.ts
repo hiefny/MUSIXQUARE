@@ -4,7 +4,7 @@ import { MAX_SYSTEM_AUDIO_DEVICES, SYSTEM_AUDIO_SHARE_LIMIT_MS } from '../core/c
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import { getState } from '../core/state.ts';
-import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
+import { clearManagedTimer, getManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { t } from '../i18n/index.ts';
 import {
   beginProSystemAudioSfuPublisherPreflight,
@@ -54,6 +54,7 @@ import {
 import { getAudioTrackStreamKey } from '../network/webrtc-audio-decoder-primer.ts';
 import { isSystemAudioPlaceholderMeta } from '../player/ownership.ts';
 import type { ProRoomApiClient } from './api.ts';
+import { ProRoomApiError } from './api-error.ts';
 import type { ProRoomPlaybackReconciliationLiveness } from './playback-controller.ts';
 import type {
   ProRoomSnapshot,
@@ -101,8 +102,9 @@ const LEASE_CLAIM_RENEW_AGE_MS = 25_000;
 // heartbeat intervals allow brief edge/API recovery while remaining bounded.
 const DIRECT_AUTHORITY_LOSS_GRACE_MS = LEASE_HEARTBEAT_MS * 4;
 const RECOVERY_DELAY_MS = 2_500;
-// Each SFU re-subscribe fetches TURN credentials and opens a new Realtime
-// session, so its retry doubles from RECOVERY_DELAY_MS up to this delay.
+// Each SFU re-subscribe and each promotion of a LAN-direct share to the SFU
+// fetches TURN credentials and opens a new Realtime session, so its retry
+// doubles from RECOVERY_DELAY_MS up to this delay.
 const SUBSCRIBER_RETRY_MAX_DELAY_MS = 30_000;
 const MAX_DIRECT_TARGETS = MAX_SYSTEM_AUDIO_DEVICES - 1;
 
@@ -117,6 +119,11 @@ let serviceSessionEpoch = 0;
 const expectedLeaseTransitions = new Map<number, number>();
 let localTrack: MediaStreamTrack | null = null;
 let localPublicationId: string | null = null;
+/**
+ * The room whose chat was told that this device's share started, until it is
+ * told that the share ended. A recovery publishes the same share again.
+ */
+let announcedShareRoom: string | null = null;
 let localPublishFlight: {
   epoch: number;
   token: symbol;
@@ -128,6 +135,12 @@ let publisherRecoveryFlight: PublisherRecoveryFlight | null = null;
 let boundSessionKey: string | null = null;
 let leaseHeartbeatFailureNotified = false;
 let directAuthorityHeartbeatFailureStartedAt: number | null = null;
+/**
+ * Doubt whether this account may still share: the snapshot shows it may not, or
+ * the room has refused one lease heartbeat for it. An account check looks the
+ * same for about a second, so only a second refusal in a row ends the share.
+ */
+let shareRightDoubt: 'snapshot' | 'refused' | null = null;
 let subscriberFailureGeneration: number | null = null;
 let subscriberRetryAttempt = 0;
 /** Publication whose re-subscribe backoff `subscriberRetryAttempt` counts. */
@@ -136,6 +149,9 @@ let subscriberRetryKey: string | null = null;
 let pendingSubscriberRetry: CoordinatorPublicationIdentity | null = null;
 let localLeaseAttemptOwner: LocalLeaseAttemptOwner | null = null;
 let directPromotionFlight: Promise<void> | null = null;
+/** Failed promotions in a row of `directPromotionRetryPublicationId`. */
+let directPromotionRetryAttempt = 0;
+let directPromotionRetryPublicationId: string | null = null;
 let activeLocalDirectPublicationKey: string | null = null;
 let oversizedDirectRefreshFlight: Promise<ProRoomSystemAudioState | void> | null = null;
 let ambiguousDirectPromotionPublicationId: string | null = null;
@@ -364,6 +380,10 @@ function directPublicationKey(
 interface DirectTransportReset {
   notifyPeers?: boolean;
   reason?: 'stopped' | 'fallback' | 'superseded';
+  /** The room's state, whose share in preparation keeps the routes it negotiates. */
+  roomState?: NonNullable<
+    Parameters<typeof resetProSystemAudioDirectTransportInternal>[0]
+  >['roomState'];
 }
 
 function resetProSystemAudioDirectTransport(options: DirectTransportReset = {}): void {
@@ -540,8 +560,9 @@ function retireLocalMedia(directReset: DirectTransportReset, kept?: LocalMediaKe
   failedSfuPublisherSessionId = null;
 }
 
-/** Clears the heartbeat-failure toast latch and the LAN-direct authority-loss window. */
+/** Clears the heartbeat-failure toast latch, the LAN-direct authority-loss window and the share-right doubt. */
 function resetPublicationHealth(): void {
+  shareRightDoubt = null;
   leaseHeartbeatFailureNotified = false;
   directAuthorityHeartbeatFailureStartedAt = null;
 }
@@ -876,6 +897,7 @@ function acceptPromotedSfuPublication(
   // pending. Only authenticated SFU authority may retire those incumbents.
   resetProSystemAudioDirectTransport({ notifyPeers: false });
   clearManagedTimer(DIRECT_PROMOTION_RETRY_TIMER);
+  directPromotionRetryPublicationId = null;
   resetPublicationHealth();
   notifyMutation(state);
   log.info(
@@ -885,12 +907,22 @@ function acceptPromotedSfuPublication(
   );
 }
 
-function scheduleDirectPromotionRetry(reason: string): void {
-  clearManagedTimer(DIRECT_PROMOTION_RETRY_TIMER);
+function sfuRetryDelay(attempt: number): number {
+  return Math.min(RECOVERY_DELAY_MS * 2 ** attempt, SUBSCRIBER_RETRY_MAX_DELAY_MS);
+}
+
+/** Tries the promotion again, later after every failure of the same publication. */
+function scheduleDirectPromotionRetry(publicationId: string): void {
+  if (directPromotionRetryPublicationId !== publicationId) {
+    directPromotionRetryPublicationId = publicationId;
+    directPromotionRetryAttempt = 0;
+  }
+  const delay = sfuRetryDelay(directPromotionRetryAttempt);
+  directPromotionRetryAttempt += 1;
   setManagedTimer(
     DIRECT_PROMOTION_RETRY_TIMER,
-    () => requestDirectPromotion(reason),
-    RECOVERY_DELAY_MS,
+    () => requestDirectPromotion('promotion-retry'),
+    delay,
   );
 }
 
@@ -934,7 +966,7 @@ async function reconcileAmbiguousDirectPromotion(
   ambiguousDirectPromotionPublicationId = null;
   stopProSystemAudioSfuPublisher();
   if (isDirectPromotionSourceCurrent(context)) {
-    scheduleDirectPromotionRetry('promotion-retry');
+    scheduleDirectPromotionRetry(publicationId);
   }
 }
 
@@ -1018,7 +1050,11 @@ async function ensureCoordinatorSubscription(
     subscriberRetryAttempt = 0;
     return;
   }
-  resetProSystemAudioDirectTransport({ notifyPeers: false });
+  // A newer share's offer can come before the state that starts it.
+  resetProSystemAudioDirectTransport({
+    notifyPeers: false,
+    roomState: { generation: state.generation, preparingOwnerParticipantId: null },
+  });
   if (coordinatorSubscriptionKey !== key) {
     cleanupCoordinatorGraph();
     coordinatorSubscriptionKey = key;
@@ -1046,8 +1082,8 @@ async function ensureCoordinatorSubscription(
         coordinatorShareNoticeAt === null ? {} : { noticeAt: coordinatorShareNoticeAt },
       );
     } catch (error) {
-      // A descriptor rejected before the attempt starts (for example one the
-      // local clock already sees as expired) reports no `failed` event. Take
+      // A descriptor rejected before the attempt starts (for example one that
+      // expired by the server's clock) reports no `failed` event. Take
       // the same backed-off retry path, or nothing would end the placeholder.
       retryCoordinatorSubscription(identity);
       throw error;
@@ -1121,10 +1157,7 @@ function scheduleCoordinatorSubscriptionRetry(identity: CoordinatorPublicationId
     subscriberRetryKey = key;
     subscriberRetryAttempt = 0;
   }
-  const delay = Math.min(
-    RECOVERY_DELAY_MS * 2 ** subscriberRetryAttempt,
-    SUBSCRIBER_RETRY_MAX_DELAY_MS,
-  );
+  const delay = sfuRetryDelay(subscriberRetryAttempt);
   subscriberRetryAttempt += 1;
   pendingSubscriberRetry = identity;
   setManagedTimer(
@@ -1147,14 +1180,22 @@ function scheduleCoordinatorSubscriptionRetry(identity: CoordinatorPublicationId
 
 /**
  * The room's control channel is connected again, so the network is likely
- * back. Restart the re-subscribe backoff and retry a waiting subscription
+ * back. Restart the SFU backoffs and retry a waiting subscription or promotion
  * after the first, shortest delay.
  */
-export function resetProSystemAudioSubscriberRetry(): void {
+export function resetProSystemAudioRetries(): void {
   subscriberRetryAttempt = 0;
   const identity = pendingSubscriberRetry;
   if (identity && coordinatorPublicationMatches(identity)) {
     scheduleCoordinatorSubscriptionRetry(identity);
+  }
+  directPromotionRetryAttempt = 0;
+  if (
+    directPromotionRetryPublicationId &&
+    !ambiguousDirectPromotionPublicationId &&
+    getManagedTimer(DIRECT_PROMOTION_RETRY_TIMER) !== null
+  ) {
+    scheduleDirectPromotionRetry(directPromotionRetryPublicationId);
   }
 }
 
@@ -1316,7 +1357,7 @@ function promoteLocalDirectPublicationToSfu(reason: string): Promise<void> {
           isProRoomSystemAudioDirectPublication(current.publication) &&
           current.publication.publicationId === publicationId
         ) {
-          scheduleDirectPromotionRetry('promotion-retry');
+          scheduleDirectPromotionRetry(publicationId);
         }
       }
     } finally {
@@ -1328,6 +1369,9 @@ function promoteLocalDirectPublicationToSfu(reason: string): Promise<void> {
 }
 
 function requestDirectPromotion(reason: string): void {
+  // A lost route stays lost, so every heartbeat and room change asks again.
+  // They must not run ahead of a retry that is already waiting.
+  if (getManagedTimer(DIRECT_PROMOTION_RETRY_TIMER) !== null) return;
   observeSystemAudioTask(
     promoteLocalDirectPublicationToSfu(reason),
     `LAN-direct to SFU promotion (${reason})`,
@@ -1360,7 +1404,17 @@ function reconcileCoordinatorState(state: ProRoomSystemAudioState): void {
     });
   } else {
     cleanupCoordinatorGraph();
-    resetProSystemAudioDirectTransport({ notifyPeers: false });
+    // Every new room snapshot comes through here, so the share being prepared
+    // keeps its LAN-direct negotiation: without it the share would go through
+    // Cloudflare, with its two-hour limit, for no reason.
+    resetProSystemAudioDirectTransport({
+      notifyPeers: false,
+      roomState: {
+        generation: state.generation,
+        preparingOwnerParticipantId: state.ownerParticipantId,
+        targets: currentDirectTargets(),
+      },
+    });
     subscriberFailureGeneration = null;
   }
 }
@@ -1515,6 +1569,27 @@ function resumePlaybackAfterShare(
   });
 }
 
+function announceShareStart(): void {
+  const roomCode = latestSnapshot?.roomCode ?? null;
+  if (roomCode === null || announcedShareRoom === roomCode) return;
+  announcedShareRoom = roomCode;
+  broadcastSystemMessage('chat.system_audio_started_system_message');
+}
+
+/**
+ * Tells the room once that this device's announced share is over, whoever
+ * ended it. A room re-entered after a lost presence passes what
+ * resetProSystemAudioService() returned.
+ */
+export function announceProSystemAudioShareEnd(roomCode = announcedShareRoom): void {
+  announcedShareRoom = null;
+  if (roomCode === null || roomCode !== latestSnapshot?.roomCode) return;
+  // Another device's share is on by now: this line would read as its end.
+  const state = controller?.getCurrentState();
+  if (state?.status === 'live' && state.ownerParticipantId !== localParticipantId()) return;
+  broadcastSystemMessage('chat.system_audio_stopped_system_message');
+}
+
 function onControllerState(view: ProRoomSystemAudioViewState): void {
   latestView = view;
   if (view.phase === 'live' && view.generation !== null) {
@@ -1587,6 +1662,10 @@ function onLocalLeaseLost(reason: ProRoomSystemAudioLeaseLossReason): void {
   localTrack = null;
   resetPublicationHealth();
   bus.emit('pro-system-audio:lease-lost', reason);
+  // Capture's stop releases what is left of the lease and announces the end.
+  // A capture that had already stopped, with its release still being retried,
+  // hears nothing of this loss.
+  if (!controller?.getCurrentLease()?.hasCredential) announceProSystemAudioShareEnd();
 }
 
 function onLocalLeaseAuthorityConfirmed(): void {
@@ -1676,11 +1755,31 @@ export function bindProSystemAudioSession(snapshot: ProRoomSnapshot): void {
   latestSnapshot = snapshot;
   remoteOwnerDisplayName = null;
   controller?.bindSession(snapshot);
+  checkShareRight(snapshot);
   const state = controller?.getCurrentState();
   if (state) reconcileCoordinatorState(state);
 }
 
-export function resetProSystemAudioService(): void {
+/** Asks the room soon, once, when a snapshot shows that this device's live share lost its right. */
+function checkShareRight(snapshot: ProRoomSnapshot): void {
+  if (snapshot.viewer?.capabilities.includes('playback.control')) {
+    if (shareRightDoubt === 'snapshot') shareRightDoubt = null;
+    return;
+  }
+  const lease = controller?.getCurrentLease();
+  if (shareRightDoubt || !lease?.hasCredential || lease.status !== 'live') return;
+  shareRightDoubt = 'snapshot';
+  scheduleLeaseHeartbeat(RECOVERY_DELAY_MS);
+}
+
+/**
+ * Leaving the room ends the share without a line in its chat: the channel is
+ * closed. Returns the room whose chat still waits for that line, for a lost
+ * presence that enters the same room again.
+ */
+export function resetProSystemAudioService(): string | null {
+  const announcedRoom = announcedShareRoom;
+  announcedShareRoom = null;
   const hadLocalActivity = Boolean(localTrack || localPublishFlight || publisherRecoveryFlight);
   const controllerWillNotifyLeaseLoss = Boolean(controller?.getCurrentLease());
   serviceSessionEpoch += 1;
@@ -1712,6 +1811,7 @@ export function resetProSystemAudioService(): void {
   boundSessionKey = null;
   resetPublicationHealth();
   subscriberFailureGeneration = null;
+  return announcedRoom;
 }
 
 export function getProSystemAudioViewState(): ProRoomSystemAudioViewState {
@@ -1936,6 +2036,16 @@ function scheduleLeaseHeartbeat(delayMs = LEASE_HEARTBEAT_MS): void {
         .catch((error) => {
           if (!isLocalLeaseCurrent(identity)) return;
           log.warn('[PRO SystemAudio] Lease heartbeat failed', error);
+          if (error instanceof ProRoomApiError && error.code === 'CAPABILITY_REQUIRED') {
+            // The room's own answer, so the connection is fine.
+            if (shareRightDoubt === 'refused') {
+              onLocalLeaseLost('owner-lost');
+              return;
+            }
+            shareRightDoubt = 'refused';
+            scheduleLeaseHeartbeat(RECOVERY_DELAY_MS);
+            return;
+          }
           const current = activeController.getCurrentState();
           const currentIsDirect = Boolean(
             current?.status === 'live' &&
@@ -1952,7 +2062,7 @@ function scheduleLeaseHeartbeat(delayMs = LEASE_HEARTBEAT_MS): void {
               log.warn(
                 '[PRO SystemAudio] LAN-direct authority heartbeat grace elapsed; stopping publication',
               );
-              onLocalLeaseLost('authoritative-revocation');
+              onLocalLeaseLost('connection-lost');
               return;
             }
           } else {
@@ -2213,13 +2323,13 @@ export async function publishLocalProSystemAudio(
       }
     }
     notifyMutation(state);
-    if (state.status === 'live') {
-      broadcastSystemMessage('chat.system_audio_started_system_message');
-    }
-    if (state.status !== 'live' || !isProRoomSystemAudioSfuPublication(state.publication)) {
+    if (state.status === 'live') announceShareStart();
+    // A LAN-direct share's promotion retry may already wait: it stays.
+    if (state.status === 'live' && isProRoomSystemAudioSfuPublication(state.publication)) {
+      clearManagedTimer(DIRECT_PROMOTION_RETRY_TIMER);
+    } else {
       clearManagedTimer(PUBLISHER_RETRY_TIMER);
     }
-    clearManagedTimer(DIRECT_PROMOTION_RETRY_TIMER);
     resetPublicationHealth();
     scheduleLeaseHeartbeat();
     return state;
@@ -2285,21 +2395,23 @@ async function releaseLocalProSystemAudioLeaseInternal(
   retireLocalMedia({ notifyPeers: true, reason: 'stopped' });
   localTrack = null;
   localPublicationId = null;
-  if (!identity) return controller?.getCurrentState() ?? null;
-  const wasLive = controller?.getCurrentState()?.status === 'live';
+  if (!identity) {
+    // The room ended the share before this device did.
+    announceProSystemAudioShareEnd();
+    return controller?.getCurrentState() ?? null;
+  }
   beginExpectedLeaseTransition(epoch);
   try {
     const state = await controller!.releaseProSystemAudioLease();
     notifyMutation(state);
-    if (wasLive && state.status === 'idle') {
-      broadcastSystemMessage('chat.system_audio_stopped_system_message');
-    }
+    if (isServiceSessionCurrent(epoch)) announceProSystemAudioShareEnd();
     return state;
   } catch (error) {
     if (!isLocalLeaseCurrent(identity)) {
       // The request belonged to a room/tab incarnation that has already been
       // superseded. Its private credential was fenced by the controller; never
       // turn that stale failure into a retry against the new incarnation.
+      if (isServiceSessionCurrent(epoch)) announceProSystemAudioShareEnd();
       return controller?.getCurrentState() ?? null;
     }
     // The publication is already closed locally, but a dropped release
@@ -2546,25 +2658,24 @@ export function registerProSystemAudioServiceListeners(): void {
       // share's two-hour limit, promoted or not. The server ends the share at
       // that instant and the publisher's capture stops then, but this timer
       // needs no network hop, so a listener usually gets here first at the
-      // normal end of every PRO SFU share that reaches its limit (and earlier
-      // still when its clock runs ahead, or longer before a late idle state).
+      // normal end of every PRO SFU share that reaches its limit (and longer
+      // before a late idle state). It measures the server's clock, so the
+      // clock of this device cannot end a share early.
       // Since 5B-G6 (gap 12) the slot hears it: drop the source and interrupt
       // under the coordinator's own deadlines, with no notice, keeping the
       // placeholder and the publication key, so listeners show the pending
       // state until the idle state ends the reception (or the next
       // heartbeat's refused subscribe shows its notice). An interrupt, not an
-      // end: this device's clock read the budget, no stop signal came, and
+      // end: only the timer read the budget, no stop signal came, and
       // the view still holds the share live; an end would need the 5B-G2
       // ended mark so a late heartbeat would not notify over an idle slot.
-      // The coordinator's own stops carry an unexpired descriptor or another
-      // publication, or come after its cleanup cleared the key or its 5B-G2
-      // route end marked the publication ended; a retry's cleanup of an
-      // expired subscription detaches and interrupts the same way itself.
+      // The coordinator's own stops are no expiry; each does its slot work
+      // itself.
       const state = controller?.getCurrentState();
       if (
         state?.status !== 'live' ||
         !event.descriptor ||
-        event.descriptor.expiresAt > Date.now() ||
+        event.expired !== true ||
         !descriptorMatchesPublication(event.descriptor, state) ||
         state.ownerParticipantId === localParticipantId()
       ) {
@@ -2629,3 +2740,6 @@ export function registerProSystemAudioServiceListeners(): void {
     }
   });
 }
+
+/** @internal The share hold tests take their waiting time from this. */
+export { PLAYBACK_RESTORE_DELAYS_MS as playbackRestoreDelaysMsForTests };

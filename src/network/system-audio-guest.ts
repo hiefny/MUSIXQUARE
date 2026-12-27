@@ -16,7 +16,7 @@ import { t } from '../i18n/index.ts';
 import { initAudio } from '../audio/engine.ts';
 import { isSystemAudioPlaceholderMeta } from '../player/ownership.ts';
 import { registerHandler } from './protocol.ts';
-import { readSystemAudioStartSurface } from './system-audio-start.ts';
+import { isSystemAudioUndeliveredStop, readSystemAudioStartSurface } from './system-audio-start.ts';
 import { claimGuestDirectSystemAudioRoute } from './system-audio-delivery.ts';
 import type { DataConnection, MediaConnection, TrackMeta } from '../types/index.ts';
 
@@ -26,6 +26,7 @@ import {
   SYSTEM_AUDIO_RECEIVE_TIMEOUT_MS,
 } from './system-audio-media.ts';
 import {
+  applySystemAudioLocalPause,
   attachSystemAudioSource,
   awaitTrustedSystemAudioReceptionBoundary,
   beginTrustedSystemAudioReception,
@@ -492,16 +493,17 @@ export function registerSystemAudioGuestListeners(): void {
     },
   );
 
-  registerHandler(
-    MSG.SYSTEM_AUDIO_STOP,
-    (_data: Record<string, unknown>, conn?: DataConnection) => {
-      if (!isHostBroadcast(conn)) return;
-      log.info('[SysAudioGuest] Host stopped system audio sharing');
-      _debugLastStopAt = Date.now();
-      endTrustedSystemAudioReception();
-      bus.emit('system-audio:host-stopped');
-    },
-  );
+  registerHandler(MSG.SYSTEM_AUDIO_STOP, (data: Record<string, unknown>, conn?: DataConnection) => {
+    if (!isHostBroadcast(conn)) return;
+    log.info('[SysAudioGuest] Host stopped system audio sharing');
+    _debugLastStopAt = Date.now();
+    // The share goes on, but no route reached this listener. A reception that
+    // already ended (its deadline reported it) has nothing more to say.
+    const undelivered = isSystemAudioUndeliveredStop(data) && isSystemAudioPlaceholder();
+    endTrustedSystemAudioReception();
+    bus.emit('system-audio:host-stopped');
+    if (undelivered) bus.emit('ui:show-toast', t('system_audio.receive_failed'));
+  });
 
   bus.on('system-audio:incoming-call', (mediaConn: unknown) => {
     if (!claimGuestDirectSystemAudioRoute()) {
@@ -521,6 +523,8 @@ export function registerSystemAudioGuestListeners(): void {
   bus.on('state:systemAudio.isReceiving', (value) => {
     if (value === true) clearSystemAudioReceiveWatchdog();
   });
+
+  bus.on('state:systemAudio.isLocallyPaused', applySystemAudioLocalPause);
 
   bus.on('system-audio:force-stop', () => {
     endTrustedSystemAudioReception();

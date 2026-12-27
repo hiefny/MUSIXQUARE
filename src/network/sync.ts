@@ -30,6 +30,11 @@ import {
   getStandardHostPendingFileStartAt,
   getLocalFilePendingStartDeadlineMs,
 } from '../player/transport.ts';
+import {
+  FILE_SOFT_RESYNC_COOLDOWN_MS,
+  FILE_SOFT_RESYNC_DRIFT_SEC,
+  FILE_SYNC_END_FENCE_SEC,
+} from '../player/file-play-timing.ts';
 import { getPendingDemoHostStartAt } from '../demo/host-start-anchor.ts';
 import {
   getCurrentAudioBuffer,
@@ -71,6 +76,8 @@ import { syncPongHostPresence } from './host-presence.ts';
 
 let _syncPingCounter = 0;
 let _needsInitialSync = false;
+/** The next committed start from a ping reply belongs to a verified audio recovery (RO-10). */
+let _syncStartFollowsAudioRecovery = false;
 let _wasPlaying = false;
 let _softFileDriftDirection: -1 | 0 | 1 = 0;
 let _softFileDriftSamples = 0;
@@ -78,11 +85,8 @@ let _lastSoftFileResyncAt = Number.NEGATIVE_INFINITY;
 let _fileSyncAttemptGeneration = 0;
 
 const YOUTUBE_NUDGE_APPLY_DEBOUNCE_MS = 1000;
-const FILE_SYNC_END_FENCE_SEC = 0.1;
 const FILE_HARD_RESYNC_DRIFT_SEC = 2;
-const FILE_SOFT_RESYNC_DRIFT_SEC = 0.05;
 const FILE_SOFT_RESYNC_REQUIRED_SAMPLES = 3;
-const FILE_SOFT_RESYNC_COOLDOWN_MS = 10_000;
 
 interface SyncPongPlaybackState {
   mode: PlaybackModeValue;
@@ -101,6 +105,7 @@ function resetSyncClockRuntime(): void {
   resetClockState();
   _syncPingCounter = 0;
   _needsInitialSync = false;
+  _syncStartFollowsAudioRecovery = false;
   resetSoftFileResyncState();
   _lastSoftFileResyncAt = Number.NEGATIVE_INFINITY;
   // Drop any lingering local lock-screen pause so a fresh/reconnected guest is
@@ -227,7 +232,10 @@ function setManualSyncOffsetMs(ms: number): void {
   // A committed absolute value is one completed edit, not a click burst: a
   // playing local file should rebuild its AudioBufferSourceNode immediately.
   if (previousOffset === nextOffset || !isPlaybackPlayingFile()) return;
-  void play(getTrackPosition(), 0, getLocalFilePendingStartDeadlineMs(), undefined, {
+  // The deadline is the instant of the position, so a wait inside play() (a
+  // clock check after a return) does not leave this output behind.
+  const deadlineMs = getLocalFilePendingStartDeadlineMs() ?? performance.now();
+  void play(getTrackPosition(), 0, deadlineMs, undefined, {
     outputOnly: true,
   }).catch((error) => log.warn('[Sync] Failed to apply the entered local file offset:', error));
 }
@@ -277,7 +285,8 @@ export function handleAutoSync(): void {
   // changes the displayed value while the audio remains desynced, and
   // the only recovery is a host seek or pause+play.
   if (!isPlaybackPlayingFile()) return;
-  void play(getTrackPosition(), 0, getLocalFilePendingStartDeadlineMs(), undefined, {
+  const deadlineMs = getLocalFilePendingStartDeadlineMs() ?? performance.now();
+  void play(getTrackPosition(), 0, deadlineMs, undefined, {
     outputOnly: true,
   }).catch((error) => log.warn('[Sync] Failed to restart file playback after sync reset:', error));
 }
@@ -445,6 +454,7 @@ async function startFileSyncAttempt(
   const commitStarted = (): void => {
     if (committed || !occurrenceStillCurrent()) return;
     committed = true;
+    _syncStartFollowsAudioRecovery = false;
     onStarted();
   };
 
@@ -454,7 +464,8 @@ async function startFileSyncAttempt(
     const started = await play(
       syncPosition,
       remainingMs / 1000,
-      hostStartAt === undefined ? undefined : performance.now() + remainingMs,
+      // Also for a running host: play() may wait before the source starts.
+      performance.now() + remainingMs,
       occurrenceStillCurrent,
       {
         timing: 'catch-up',
@@ -464,6 +475,7 @@ async function startFileSyncAttempt(
         // clock that kept running. A refused one is tried again by a later
         // reply (RO-01, App 9.0.851).
         hiddenStart: 'continuous-clock',
+        refreshAfterAudioRecovery: _syncStartFollowsAudioRecovery,
         onRecoveredStarted: commitStarted,
       },
     );
@@ -522,8 +534,7 @@ async function maybeSoftResyncFile(
     return 'not-needed';
   }
 
-  const now = Date.now();
-  if (now - _lastSoftFileResyncAt < FILE_SOFT_RESYNC_COOLDOWN_MS) {
+  if (performance.now() - _lastSoftFileResyncAt < FILE_SOFT_RESYNC_COOLDOWN_MS) {
     resetSoftFileResyncState();
     return 'not-needed';
   }
@@ -561,7 +572,7 @@ async function maybeSoftResyncFile(
       log.info(
         `[Sync] Soft file resync: drift=${Math.round(signedDrift * 1000)}ms, samples=${_softFileDriftSamples}`,
       );
-      _lastSoftFileResyncAt = Date.now();
+      _lastSoftFileResyncAt = performance.now();
       resetSoftFileResyncState();
       bus.emit('sync:diagnostic-standard-decision', {
         decision: 'soft',
@@ -1012,6 +1023,7 @@ export function initSync(): void {
     if (!hostConn?.open) return;
     if (options?.preserveClock !== true) resetClockSamples();
     _needsInitialSync = true;
+    if (options?.afterAudioRecovery === true) _syncStartFollowsAudioRecovery = true;
     bus.emit('sync:request-immediate-ping');
   });
 

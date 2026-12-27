@@ -28,6 +28,20 @@ describe('page navigation timing contract (RO-23, RO-30)', () => {
     expect(LEAVE_FALLBACK_MS).toBeLessThan(NAVIGATION_COMMIT_TIMEOUT_MS);
   });
 
+  it('keeps the reset screen up while the service worker waits for a slow home page', () => {
+    // The worker answers a navigation with the installed page only once its
+    // network wait is over, so a shorter commit window would show the page the
+    // person is leaving again just before it goes. A Back leave without an
+    // entry behind the app starts that navigation LEAVE_FALLBACK_MS later.
+    const source = readFileSync('browser/service-worker.ts', 'utf8');
+    const match = /const NAVIGATION_NETWORK_TIMEOUT_MS = ([\d_]+);/u.exec(source);
+    expect(match).not.toBeNull();
+    const networkWaitMs = Number(match![1]!.replaceAll('_', ''));
+    expect(
+      NAVIGATION_COMMIT_TIMEOUT_MS - (LEAVE_FALLBACK_MS + networkWaitMs),
+    ).toBeGreaterThanOrEqual(1_000);
+  });
+
   it('runs the reset action well inside the commit window when frames are suspended', () => {
     // Without frames the reset waits RESET_PAINT_FALLBACK_MS beyond its
     // screen's fade-in, whose length lives in css/style.css (session-reset.ts

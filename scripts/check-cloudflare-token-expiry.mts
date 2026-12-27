@@ -11,7 +11,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-/** One line about the token's own expiry. It never throws and never contains the token. */
+/**
+ * One line about the token's own expiry. It never throws and never contains the token. The release
+ * log is public, so the line names the date only when someone has to act on it.
+ */
 export async function describeTokenExpiry({
   accountId,
   token,
@@ -50,7 +53,7 @@ export async function describeTokenExpiry({
   const date = new Date(expiresAt).toISOString().slice(0, 10);
   return days <= WARNING_DAYS
     ? `::warning::CLOUDFLARE_API_TOKEN expires on ${date}, in ${days} days. Create a new token and replace the production environment secret before then, or releases stop.`
-    : `CLOUDFLARE_API_TOKEN expires on ${date}, in ${days} days.`;
+    : `CLOUDFLARE_API_TOKEN stays valid for more than ${WARNING_DAYS} days.`;
 }
 
 const entryPath = process.argv[1];

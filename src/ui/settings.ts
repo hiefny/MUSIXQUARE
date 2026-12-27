@@ -84,6 +84,8 @@ interface VirtualEffectsToggleState {
   bass: boolean;
   treble: boolean;
   surround: boolean;
+  /** Narrower than normal. No button does that, but a connected service can. */
+  narrowed: boolean;
 }
 
 const VIRTUAL_EFFECT_TOAST_KEYS: Record<
@@ -120,6 +122,7 @@ function readVirtualEffectsToggleState(): VirtualEffectsToggleState {
     bass: getState('audio.virtualBass') > 0.001,
     treble: !!getState('audio.exciter'),
     surround: getState('audio.stereoWidth') > 1.001,
+    narrowed: getState('audio.stereoWidth') < 0.999,
   };
 }
 
@@ -130,7 +133,7 @@ function syncVirtualEffectsControls(state = readVirtualEffectsToggleState()): vo
       const effect = button.dataset.virtualEffect;
       const active =
         effect === 'off'
-          ? !state.bass && !state.treble && !state.surround
+          ? !state.bass && !state.treble && !state.surround && !state.narrowed
           : effect === 'bass' || effect === 'treble' || effect === 'surround'
             ? state[effect]
             : false;
@@ -863,8 +866,8 @@ function toggleVirtualEffect(effect: VirtualEffect): void {
 }
 
 function disableAllVirtualEffects(): void {
-  const offState: VirtualEffectsToggleState = { bass: false, treble: false, surround: false };
-  syncVirtualEffectsControls(offState);
+  const offState = { bass: false, treble: false, surround: false };
+  syncVirtualEffectsControls({ ...offState, narrowed: false });
   bus.emit('audio:set-virtual-effects', offState);
   showVirtualEffectActionToast(t('toast.virtual_effects_off'));
 }

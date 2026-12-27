@@ -5,6 +5,7 @@ import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { MSG } from '../../core/constants.ts';
+import { initGuestProtocolHandlers } from '../../network/guest.ts';
 import { handleData } from '../../network/protocol.ts';
 import { sendToHost } from '../../network/peer.ts';
 import { receiveProRoomRealtimeChat } from '../../chat/protocol.ts';
@@ -199,6 +200,35 @@ describe('authoritative chat mute at submission', () => {
     expect(input.textContent).toBe('');
   });
 
+  it.each(['standard', 'pro-snapshot'] as const)(
+    'preserves the notice draft of a muted %s administrator and sends it after unmute',
+    async (path) => {
+      enterRoom(path);
+      if (path === 'standard') {
+        setState('network.isOperator', true);
+        setState('network.standardRoomCapabilities', ['chat.notice']);
+      } else {
+        setState('room.context', {
+          ...getState('room.context'),
+          capabilities: ['chat.notice'],
+        });
+      }
+      const draft = `/notice notice draft ${path}`;
+      input.textContent = draft;
+      await receiveMute(path, true);
+      send('keyboard');
+      expect(sendToHost).not.toHaveBeenCalled();
+      expect(pro.send).not.toHaveBeenCalled();
+      expect(input.textContent).toBe(draft);
+      expect(showToast).toHaveBeenCalledWith(t('chat.muted_placeholder'));
+
+      await receiveMute(path, false);
+      send('keyboard');
+      expect(path === 'standard' ? sendToHost : pro.send).toHaveBeenCalledOnce();
+      expect(input.textContent).toBe('');
+    },
+  );
+
   it('blocks a visible BOT request while muted before starting the BOT operation', async () => {
     enterRoom('pro-snapshot');
     setState('network.lastKnownDeviceList', [
@@ -242,5 +272,131 @@ describe('authoritative chat mute at submission', () => {
     await receiveMute('pro-snapshot', false);
     expect(getState('network.chatMuted')).toBe(false);
     expect(input.contentEditable).toBe('true');
+  });
+});
+
+describe('what a muted composer tells beforehand', () => {
+  const sendButton = () => document.getElementById('btn-chat-send')!;
+  const description = (element: Element) =>
+    (element.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .filter(Boolean)
+      .map((id) => document.getElementById(id)?.textContent?.trim());
+
+  it.each(['standard', 'pro-snapshot', 'pro-event'] as const)(
+    'says in a %s room that a draft cannot be sent, until the mute ends',
+    async (path) => {
+      enterRoom(path);
+      input.textContent = 'a draft';
+      expect(input.getAttribute('aria-disabled')).toBe('false');
+
+      await receiveMute(path, true);
+      for (const control of [input, sendButton()]) {
+        expect(control.getAttribute('aria-disabled')).toBe('true');
+        expect(description(control)).toEqual([t('chat.muted_placeholder')]);
+      }
+
+      await receiveMute(path, false);
+      expect(input.getAttribute('aria-disabled')).toBe('false');
+      expect(input.getAttribute('aria-describedby')).toBe('chat-limit-count');
+      expect(sendButton().getAttribute('aria-disabled')).toBe('false');
+      expect(sendButton().hasAttribute('aria-describedby')).toBe(false);
+    },
+  );
+
+  it('leaves Send available for a local command until it is sent', async () => {
+    enterRoom('standard');
+    input.textContent = '/help';
+    await receiveMute('standard', true);
+    expect(input.getAttribute('aria-disabled')).toBe('true');
+    expect(sendButton().getAttribute('aria-disabled')).toBe('false');
+
+    send('keyboard');
+
+    expect(input.textContent).toBe('');
+    expect(sendButton().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('closes an open command list', async () => {
+    enterRoom('standard');
+    input.textContent = '/he';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const list = document.getElementById('chat-command-suggestions')!;
+    expect(list.hidden).toBe(false);
+
+    await receiveMute('standard', true);
+
+    expect(list.hidden).toBe(true);
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(input.hasAttribute('aria-activedescendant')).toBe(false);
+    expect(input.textContent).toBe('/he');
+  });
+});
+
+describe('the composer of a frozen chat', () => {
+  beforeEach(initGuestProtocolHandlers);
+
+  type HintKey = 'chat.placeholder' | 'chat.cmd_frozen_blocked' | 'chat.muted_placeholder';
+  function expectHint(key: HintKey): void {
+    expect(input.getAttribute('data-placeholder')).toBe(t(key));
+    // A language change reads the text of this key again.
+    expect(input.getAttribute('data-i18n-data-placeholder')).toBe(key);
+  }
+
+  it('says so to a participant who enters later and stays usable for commands', async () => {
+    enterRoom('standard');
+    expectHint('chat.placeholder');
+    await handleData(
+      {
+        type: MSG.WELCOME,
+        label: 'Guest',
+        chatFrozen: true,
+        slowmodeSeconds: 0,
+        filterEnabled: false,
+        chatMuted: false,
+      },
+      host,
+    );
+    expectHint('chat.cmd_frozen_blocked');
+    expect(input.contentEditable).toBe('true');
+    expect(input.dataset.disabled).toBe('false');
+
+    await handleData({ type: MSG.CHAT_UNFREEZE }, host);
+    expectHint('chat.placeholder');
+  });
+
+  it('follows the role of a Standard room, and a mute comes first', async () => {
+    enterRoom('standard');
+    await handleData({ type: MSG.CHAT_FREEZE }, host);
+    expectHint('chat.cmd_frozen_blocked');
+    await handleData({ type: MSG.OPERATOR_GRANT, capabilities: [], silent: true }, host);
+    expectHint('chat.placeholder');
+    await handleData({ type: MSG.OPERATOR_REVOKE, silent: true }, host);
+    expectHint('chat.cmd_frozen_blocked');
+
+    await receiveMute('standard', true);
+    expectHint('chat.muted_placeholder');
+    await receiveMute('standard', false);
+    expectHint('chat.cmd_frozen_blocked');
+  });
+
+  it('never says so to the host', () => {
+    setState('network.appRole', 'host');
+    setState('network.myId', 'host');
+    setState('network.chatFrozen', true);
+    expectHint('chat.placeholder');
+  });
+
+  it.each([
+    ['owner', 'chat.placeholder'],
+    ['controller', 'chat.placeholder'],
+    ['member', 'chat.cmd_frozen_blocked'],
+  ] as const)('tells a PRO %s what holds for that role', (role, key) => {
+    enterRoom('pro-snapshot');
+    setState('network.chatFrozen', true);
+    setState('network.lastKnownDeviceList', [
+      { id: 'muted-guest', label: 'Me', isOp: false, isHost: false, status: 'connected', role },
+    ]);
+    expectHint(key);
   });
 });

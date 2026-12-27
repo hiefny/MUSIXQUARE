@@ -54,6 +54,11 @@ export interface ProRoomMediaHooks {
   cancelPreload?(queueItemId?: QueueItemId): void;
   handlesPersistentFile?(queueItemId: QueueItemId): boolean;
   cancelFileResolution?(): void;
+  /**
+   * Drop this row's file when it is the uploader's own file and can no longer
+   * be read. True means the next resolveFile() downloads the room's copy.
+   */
+  releaseUnreadableFile?(queueItemId: QueueItemId, file: File): Promise<boolean>;
 }
 
 const proRoomMediaHookSessionBrand: unique symbol = Symbol('pro-room-media-hook-session');
@@ -274,6 +279,13 @@ export function cancelProRoomPlaylistFilePreload(queueItemId?: QueueItemId): voi
  */
 export function isProRoomPersistentPlaylistFile(queueItemId: QueueItemId): boolean {
   return registeredMediaHooks?.handlesPersistentFile?.(queueItemId) ?? false;
+}
+
+export async function releaseUnreadableProRoomPlaylistFile(
+  queueItemId: QueueItemId,
+  file: File,
+): Promise<boolean> {
+  return (await registeredMediaHooks?.releaseUnreadableFile?.(queueItemId, file)) ?? false;
 }
 
 export function cancelProRoomPlaylistFileResolution(): void {

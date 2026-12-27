@@ -55,6 +55,7 @@ import {
   setLocalManualSyncOffset,
   stopAllMedia,
 } from '../transport.ts';
+import type { QueueItemId } from '../../types/index.ts';
 
 beforeEach(() => {
   resetState();
@@ -69,6 +70,16 @@ afterEach(() => {
   clearAllManagedTimers();
   vi.restoreAllMocks();
   vi.useRealTimers();
+});
+
+it('forgets where Previous was pressed once the track plays', async () => {
+  const previousWalk = await import('../previous-walk.ts');
+  const queueItemId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' as QueueItemId;
+  previousWalk.setPreviousWalk(queueItemId, null);
+  setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
+  await play(0, 0);
+  expect(mocks.start).toHaveBeenCalledOnce();
+  expect(previousWalk.getPreviousWalkOrigin(queueItemId)).toBeUndefined();
 });
 
 describe('transport position', () => {

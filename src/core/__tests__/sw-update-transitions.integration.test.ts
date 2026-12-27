@@ -799,7 +799,7 @@ async function recoverWithPromptOpen(tab: Tab): Promise<void> {
   await at(2 * PROMPT_MS);
   expect(mocks.dialogs).toHaveLength(2);
   dialog(0).answer('ok');
-  await at(3_000);
+  await at(6_000);
   expect(tab.navigations()).toEqual(['doc1 reload']);
 }
 
@@ -1066,7 +1066,7 @@ const ROWS: readonly Row[] = [
     id: 'S5e',
     from: 'passive',
     event:
-      'as S5a, but the navigation home does not commit within its 2 s deadline: the aligned reload then runs (on main the one queued behind it, since C6-10 the decision put off until the page was released)',
+      'as S5a, but the navigation home does not commit within its 5 s deadline: the aligned reload then runs (on main the one queued behind it, since C6-10 the decision put off until the page was released)',
     then: 'reload-scheduled',
     label:
       '[keeps: C6-9] [keeps navigations: C6-10, owner decision P3-8 A: outside a room, an aligned reload; the markers carry the moment the decision ran]',
@@ -1087,8 +1087,8 @@ const ROWS: readonly Row[] = [
       dialogs: [`doc1 ${MSG_APPLY}`],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+3300',
-        'sw-controller-confirmed-at': 't+3300',
+        'sw-updated-at': 't+6300',
+        'sw-controller-confirmed-at': 't+6300',
         'mxqr-swu': 'Update applied',
       },
     },
@@ -1133,7 +1133,7 @@ const ROWS: readonly Row[] = [
     id: 'S5f',
     from: 'passive',
     event:
-      'as S5b, but the navigation home does not commit within its 2 s deadline: once the page is released, the room asks once',
+      'as S5b, but the navigation home does not commit within its deadline: once the page is released, the room asks once',
     then: 'passive',
     label:
       '[keeps dialogs: C6-9] [C6-10, owner decision P3-8 A: the room is asked when the page stays, not under the reset screen]',
@@ -1192,33 +1192,33 @@ const ROWS: readonly Row[] = [
   },
   {
     id: 'S5d',
-    from: 'awaiting-local-controller',
+    from: 'reload-scheduled',
     event:
-      'the logo reset during a stalled Apply: it waits for that activation and sends no second SKIP_WAITING (on main it sent one); the worker activates inside the wait',
-    then: 'awaiting-local-controller',
-    label: '[keeps: C6-9] [flips: C6-10, owner decision P3-8 A]',
+      "the logo reset during a stalled Apply: the Apply's own reset screen already holds the page, so the logo changes nothing; the worker activates and the update reload leaves",
+    then: 'reload-scheduled',
+    label: '[flips: C6-10, owner decision P3-8 A] [flips: Apply shows its screen at once]',
     async run(tab) {
       const page = await tab.open({ app: OUTSIDE });
       tab.install('v494');
       await at(PROMPT_MS);
       dialog(0).answer('ok');
-      await at(3_000);
+      await at(1_000);
       page.logoReset();
-      await at(3_300);
+      await at(1_300);
+      expect(tab.navigations()).toEqual([]);
       tab.activate();
-      await at(3_400);
+      await at(1_400);
       page.pagehide();
       await at(10_000);
     },
     effects: {
       skipWaiting: ['doc1 → v494'],
-      navigations: ['doc1 replace /'],
+      navigations: ['doc1 reload'],
       dialogs: [`doc1 ${MSG_APPLY}`],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+3300',
-        'sw-controller-confirmed-at': 't+3300',
-        'mxqr-swu': 'Update applied',
+        'sw-updated-at': 't+1300',
+        'sw-controller-confirmed-at': 't+1300',
       },
     },
   },
@@ -1378,14 +1378,14 @@ const ROWS: readonly Row[] = [
     id: 'X1',
     from: 'reload-scheduled',
     event:
-      'no pagehide within the 2 s commit deadline (a no-op reload); later another update activates',
+      'no pagehide within the 5 s commit deadline (a no-op reload); later another update activates',
     then: 'passive',
     label: '[keeps: C6-9]',
     async run(tab) {
       await scheduleOutsideReload(tab);
-      await at(3_000);
+      await at(6_000);
       tab.replaceController('v495');
-      await at(3_000 + PAINT_MS);
+      await at(6_000 + PAINT_MS);
     },
     effects: {
       skipWaiting: [],
@@ -1393,8 +1393,8 @@ const ROWS: readonly Row[] = [
       dialogs: [],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+3000',
-        'sw-controller-confirmed-at': 't+3000',
+        'sw-updated-at': 't+6000',
+        'sw-controller-confirmed-at': 't+6000',
       },
     },
   },
@@ -1510,7 +1510,7 @@ const ROWS: readonly Row[] = [
       page.pageshow(true);
       await at(500 + PAINT_MS + COMMIT_DEADLINE_MS + 100);
       tab.replaceController('v495');
-      await at(3_000 + PAINT_MS);
+      await at(6_000 + PAINT_MS);
     },
     effects: {
       skipWaiting: [],
@@ -1518,8 +1518,8 @@ const ROWS: readonly Row[] = [
       dialogs: [],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+2700',
-        'sw-controller-confirmed-at': 't+2700',
+        'sw-updated-at': 't+5700',
+        'sw-controller-confirmed-at': 't+5700',
       },
     },
   },
@@ -1536,7 +1536,7 @@ const ROWS: readonly Row[] = [
       tab.replaceController('v495');
       await at(1_000);
       expect(tab.navigations()).toEqual(['doc1 reload']);
-      await at(2_500);
+      await at(5_500);
     },
     // The successor's reload is reserved inside the recovery, at the deadline.
     effects: {
@@ -1545,8 +1545,8 @@ const ROWS: readonly Row[] = [
       dialogs: [],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+2032',
-        'sw-controller-confirmed-at': 't+2032',
+        'sw-updated-at': 't+5032',
+        'sw-controller-confirmed-at': 't+5032',
       },
     },
   },
@@ -1561,10 +1561,10 @@ const ROWS: readonly Row[] = [
       await scheduleOutsideReload(tab);
       await at(500);
       tab.replaceController('v494');
-      await at(3_000);
+      await at(6_000);
       expect(tab.navigations()).toEqual(['doc1 reload']);
       tab.replaceController('v495');
-      await at(3_000 + PAINT_MS);
+      await at(6_000 + PAINT_MS);
     },
     effects: {
       skipWaiting: [],
@@ -1572,8 +1572,8 @@ const ROWS: readonly Row[] = [
       dialogs: [],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+3000',
-        'sw-controller-confirmed-at': 't+3000',
+        'sw-updated-at': 't+6000',
+        'sw-controller-confirmed-at': 't+6000',
       },
     },
   },
@@ -1590,10 +1590,10 @@ const ROWS: readonly Row[] = [
       tab.replaceController('v495');
       await at(600);
       tab.dropController();
-      await at(3_000);
+      await at(6_000);
       expect(tab.navigations()).toEqual(['doc1 reload']);
       tab.replaceController('v496');
-      await at(3_000 + PAINT_MS);
+      await at(6_000 + PAINT_MS);
     },
     effects: {
       skipWaiting: [],
@@ -1601,8 +1601,8 @@ const ROWS: readonly Row[] = [
       dialogs: [],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+3000',
-        'sw-controller-confirmed-at': 't+3000',
+        'sw-updated-at': 't+6000',
+        'sw-controller-confirmed-at': 't+6000',
       },
     },
   },
@@ -1610,7 +1610,7 @@ const ROWS: readonly Row[] = [
     id: 'X9',
     from: 'awaiting-local-controller',
     event:
-      "a room guest's Apply activates while another navigation holds the page; that navigation then recovers: the Apply's /CODE return runs then (on main it was refused at once and lost); it recovers too; later another update activates",
+      "a room guest's Apply is answered and activates while another navigation holds the page; that navigation then recovers: the Apply's /CODE return runs then (on main it was refused at once and lost); it recovers too; later another update activates",
     then: 'passive',
     label:
       '[flips: C6-10, owner decision P3-8 A: a decision put off while a navigation holds the page runs when the page is released]',
@@ -1618,18 +1618,18 @@ const ROWS: readonly Row[] = [
       const page = await tab.open({ app: ROOM_GUEST });
       tab.install('v494');
       await at(PROMPT_MS);
-      dialog(0).answer('ok');
       await at(1_000);
       page.leave();
+      dialog(0).answer('ok');
       await at(1_050);
       tab.activate();
       expect(page.owner.isSessionResetPending()).toBe(true);
       await at(1_050 + PAINT_MS + COMMIT_DEADLINE_MS + 100);
       expect(tab.navigations()).toEqual(['doc1 replace /', `doc1 href /${ROOM_CODE}`]);
-      await at(6_000);
+      await at(12_000);
       expect(page.owner.isSessionResetPending()).toBe(false);
       tab.replaceController('v495');
-      await at(7_000);
+      await at(13_000);
     },
     effects: {
       skipWaiting: ['doc1 → v494'],
@@ -1637,8 +1637,8 @@ const ROWS: readonly Row[] = [
       dialogs: [`doc1 ${MSG_GUEST}`, `doc1 ${MSG_GUEST}`],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+3024',
-        'sw-controller-confirmed-at': 't+3024',
+        'sw-updated-at': 't+6024',
+        'sw-controller-confirmed-at': 't+6024',
         mxqr_reconnect_target: ROOM_CODE,
       },
     },
@@ -1659,13 +1659,13 @@ const ROWS: readonly Row[] = [
       await at(50 + PAINT_MS + COMMIT_DEADLINE_MS + 50);
       expect(tab.navigations()).toEqual(['doc1 replace /', 'doc1 reload']);
       tab.replaceController('v495');
-      await at(3_000);
+      await at(6_000);
     },
     effects: {
       skipWaiting: [],
       navigations: ['doc1 replace /', 'doc1 reload'],
       dialogs: [],
-      markers: { ...NO_MARKERS, 'sw-updated-at': 't+2032', 'sw-controller-confirmed-at': 't+2032' },
+      markers: { ...NO_MARKERS, 'sw-updated-at': 't+5032', 'sw-controller-confirmed-at': 't+5032' },
     },
   },
   {
@@ -1712,7 +1712,7 @@ const ROWS: readonly Row[] = [
       page.pageshow(true);
       await at(500 + PAINT_MS + COMMIT_DEADLINE_MS + 100);
       tab.replaceController('v495');
-      await at(3_000 + PAINT_MS);
+      await at(6_000 + PAINT_MS);
     },
     effects: {
       skipWaiting: [],
@@ -1720,8 +1720,8 @@ const ROWS: readonly Row[] = [
       dialogs: [],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+2700',
-        'sw-controller-confirmed-at': 't+2700',
+        'sw-updated-at': 't+5700',
+        'sw-controller-confirmed-at': 't+5700',
       },
     },
   },
@@ -1803,9 +1803,9 @@ const ROWS: readonly Row[] = [
       dialog(1).answer('ok');
       await at(2 * PROMPT_MS + 100);
       expect(readMarkers()['sw-controller-confirmed-at']).toBeNull();
-      await at(3_000);
+      await at(6_000);
       tab.activate();
-      await at(3_000 + PAINT_MS);
+      await at(6_000 + PAINT_MS);
     },
     // After the recovery the page is awaiting the newer worker, so its
     // activation reloads a hosted room without asking.
@@ -1815,8 +1815,8 @@ const ROWS: readonly Row[] = [
       dialogs: [`doc1 ${MSG_HOST}`, `doc1 ${MSG_HOST}`],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+3000',
-        'sw-controller-confirmed-at': 't+3000',
+        'sw-updated-at': 't+6000',
+        'sw-controller-confirmed-at': 't+6000',
       },
     },
   },
@@ -1836,9 +1836,9 @@ const ROWS: readonly Row[] = [
       dialog(0).answer('ok');
       await at(2 * PROMPT_MS + 50);
       dialog(1).answer('ok');
-      await at(3_000);
+      await at(6_000);
       tab.replaceController('v496');
-      await at(3_000 + PAINT_MS);
+      await at(6_000 + PAINT_MS);
     },
     // The Apply is dropped: no SKIP_WAITING, and the prompted worker stays
     // waiting, not asked about again in this page.
@@ -1852,7 +1852,7 @@ const ROWS: readonly Row[] = [
   // ── Events while the update reload is still latched ─────────────────
   // X12 to X14 leave a latched state but end before anything that behaves
   // differently with or without the latch. These rows send the next event
-  // before the reload's commit-deadline recovery (t+2224): a newer controller
+  // before the reload's commit-deadline recovery (t+5224): a newer controller
   // waits for that recovery, which then reloads for it without asking (X12b,
   // X12c, X13b, X14b, X18, X19); a second approved reload is refused (X16); a
   // prompt that lets go while the reload is pending still takes up a newer
@@ -1879,7 +1879,7 @@ const ROWS: readonly Row[] = [
       tab.install('v496');
       await at(1_400);
       tab.activate();
-      await at(5_000);
+      await at(8_000);
     },
     effects: {
       skipWaiting: ['doc1 → v496'],
@@ -1887,8 +1887,8 @@ const ROWS: readonly Row[] = [
       dialogs: [`doc1 ${MSG_HOST}`, `doc1 ${MSG_HOST}`],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+2224',
-        'sw-controller-confirmed-at': 't+2224',
+        'sw-updated-at': 't+5224',
+        'sw-controller-confirmed-at': 't+5224',
       },
     },
   },
@@ -1917,7 +1917,7 @@ const ROWS: readonly Row[] = [
         dialog(2).answer('ok');
         await at(600);
         tab.activate();
-        await at(5_000);
+        await at(8_000);
       } finally {
         restoreSessionStorage();
       }
@@ -1981,7 +1981,7 @@ const ROWS: readonly Row[] = [
       tab.install('v496');
       await at(1_400);
       tab.activate();
-      await at(5_000);
+      await at(8_000);
     },
     effects: {
       skipWaiting: ['doc1 → v496'],
@@ -1989,8 +1989,8 @@ const ROWS: readonly Row[] = [
       dialogs: [`doc1 ${MSG_HOST}`, `doc1 ${MSG_HOST}`],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+2224',
-        'sw-controller-confirmed-at': 't+2224',
+        'sw-updated-at': 't+5224',
+        'sw-controller-confirmed-at': 't+5224',
       },
     },
   },
@@ -2012,7 +2012,7 @@ const ROWS: readonly Row[] = [
       dialog(1).answer('ok');
       await at(2 * PROMPT_MS + 100);
       tab.activate();
-      await at(5_000);
+      await at(8_000);
     },
     effects: {
       skipWaiting: ['doc1 → v496'],
@@ -2020,8 +2020,8 @@ const ROWS: readonly Row[] = [
       dialogs: [`doc1 ${MSG_HOST}`, `doc1 ${MSG_HOST}`],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+2224',
-        'sw-controller-confirmed-at': 't+2224',
+        'sw-updated-at': 't+5224',
+        'sw-controller-confirmed-at': 't+5224',
       },
     },
   },
@@ -2042,7 +2042,7 @@ const ROWS: readonly Row[] = [
       dialog(0).answer('ok');
       await at(2 * PROMPT_MS + 20);
       dialog(1).answer('ok');
-      await at(5_000);
+      await at(8_000);
     },
     effects: {
       skipWaiting: [],
@@ -2074,7 +2074,7 @@ const ROWS: readonly Row[] = [
       dialog(0).answer('ok');
       await at(2 * PROMPT_MS + 100);
       foreignPromptLease('v495');
-      await at(5_000);
+      await at(8_000);
     },
     effects: {
       skipWaiting: [],
@@ -2105,7 +2105,7 @@ const ROWS: readonly Row[] = [
       tab.replaceController('v495');
       await at(2 * PROMPT_MS + 100);
       dialog(1).answer('secondary');
-      await at(5_000);
+      await at(8_000);
     },
     effects: {
       skipWaiting: [],
@@ -2113,8 +2113,8 @@ const ROWS: readonly Row[] = [
       dialogs: [`doc1 ${MSG_HOST}`, `doc1 ${MSG_HOST}`],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+2224',
-        'sw-controller-confirmed-at': 't+2224',
+        'sw-updated-at': 't+5224',
+        'sw-controller-confirmed-at': 't+5224',
       },
     },
   },
@@ -2133,7 +2133,7 @@ const ROWS: readonly Row[] = [
       tab.replaceController('v495', { silent: true });
       await at(2 * PROMPT_MS);
       dialog(0).answer('ok');
-      await at(5_000);
+      await at(8_000);
     },
     effects: {
       skipWaiting: [],
@@ -2141,8 +2141,8 @@ const ROWS: readonly Row[] = [
       dialogs: [`doc1 ${MSG_HOST}`],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+2224',
-        'sw-controller-confirmed-at': 't+2224',
+        'sw-updated-at': 't+5224',
+        'sw-controller-confirmed-at': 't+5224',
       },
     },
   },
@@ -2161,9 +2161,9 @@ const ROWS: readonly Row[] = [
     async run(tab) {
       await recoverWithPromptOpen(tab);
       dialog(1).answer('secondary');
-      await at(3_500);
+      await at(6_500);
       tab.replaceController('v496');
-      await at(4_000);
+      await at(7_000);
     },
     effects: {
       skipWaiting: [],
@@ -2186,9 +2186,9 @@ const ROWS: readonly Row[] = [
     async run(tab) {
       await recoverWithPromptOpen(tab);
       dialog(1).answer('ok');
-      await at(3_500);
+      await at(6_500);
       tab.activate();
-      await at(4_000);
+      await at(7_000);
     },
     effects: {
       skipWaiting: [],
@@ -2196,8 +2196,8 @@ const ROWS: readonly Row[] = [
       dialogs: [`doc1 ${MSG_HOST}`, `doc1 ${MSG_HOST}`],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+3000',
-        'sw-controller-confirmed-at': 't+3000',
+        'sw-updated-at': 't+6000',
+        'sw-controller-confirmed-at': 't+6000',
       },
     },
   },
@@ -2211,11 +2211,11 @@ const ROWS: readonly Row[] = [
     async run(tab) {
       await recoverWithPromptOpen(tab);
       tab.install('v496');
-      await at(3_200);
+      await at(6_200);
       dialog(1).answer('ok');
-      await at(3_500);
+      await at(6_500);
       tab.activate();
-      await at(4_000);
+      await at(7_000);
     },
     effects: {
       skipWaiting: ['doc1 → v496'],
@@ -2223,8 +2223,8 @@ const ROWS: readonly Row[] = [
       dialogs: [`doc1 ${MSG_HOST}`, `doc1 ${MSG_HOST}`],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+3500',
-        'sw-controller-confirmed-at': 't+3500',
+        'sw-updated-at': 't+6500',
+        'sw-controller-confirmed-at': 't+6500',
       },
     },
   },
@@ -2246,10 +2246,10 @@ const ROWS: readonly Row[] = [
       expect(tab.navigations()).toEqual([`doc1 href /${ROOM_CODE}`]);
       // The same generation does not bring the dialog back.
       tab.replaceController('v494');
-      await at(3_500);
+      await at(6_500);
       expect(mocks.dialogs).toHaveLength(1);
       tab.replaceController('v495');
-      await at(4_000);
+      await at(7_000);
     },
     effects: {
       skipWaiting: ['doc1 → v494'],
@@ -2325,76 +2325,129 @@ describe('update machine transition table on the real navigation owner (C6-9 inc
  * same document also promotes a still-waiting worker of that generation
  * quietly after the 30 s cooldown instead of asking again.
  */
-describe('a stalled Apply, then the logo reset (C6-9 input, flipped by C6-10 / P3-10 A)', () => {
-  /** Apply in an idle page, a stalled activation, then the logo reset home, which commits. */
-  async function stallApplyThenLogoHome(): Promise<Tab> {
+describe('Apply while the old worker still finishes a download', () => {
+  it('shows the reset screen at once and leaves as soon as the new worker takes control', async () => {
+    tab = createTab('v493');
+    const page = await tab.open({ app: ROOM_HOST });
+    tab.install('v494');
+    await at(PROMPT_MS);
+    dialog(0).answer('ok');
+    await at(PROMPT_MS + 1);
+    expect(page.owner.isSessionResetPending()).toBe(true);
+    await at(PROMPT_MS + PAINT_MS + 1_000);
+    expect(tab.navigations()).toEqual([]);
+    tab.activate();
+    await at(PROMPT_MS + PAINT_MS + 1_001);
+    expect(tab.navigations()).toEqual(['doc1 reload']);
+  });
+
+  it('leaves at the end of the prepare window without it, and does not confirm an activation that lands after', async () => {
+    tab = createTab('v493');
+    await tab.open({ app: ROOM_GUEST });
+    tab.install('v494');
+    await at(PROMPT_MS);
+    dialog(0).answer('ok');
+    await at(PROMPT_MS + PAINT_MS + NAVIGATION_PREPARE_TIMEOUT_MS);
+    expect(tab.navigations()).toEqual([`doc1 href /${ROOM_CODE}`]);
+    await at(4_000);
+    tab.activate();
+    await at(4_100);
+    expect(observe(tab)).toEqual({
+      skipWaiting: ['doc1 → v494'],
+      navigations: [`doc1 href /${ROOM_CODE}`],
+      dialogs: [`doc1 ${MSG_GUEST}`],
+      markers: {
+        ...NO_MARKERS,
+        'sw-updated-at': `t+${PROMPT_MS}`,
+        mxqr_reconnect_target: ROOM_CODE,
+      },
+    });
+  });
+
+  it('gives the room back when that reload does not take the page away, and asks again when the activation lands', async () => {
+    tab = createTab('v493');
+    const page = await tab.open({ app: ROOM_HOST });
+    tab.install('v494');
+    await at(PROMPT_MS);
+    dialog(0).answer('ok');
+    await at(12_000);
+    expect(page.owner.isSessionResetPending()).toBe(false);
+    expect(tab.navigations()).toEqual(['doc1 reload']);
+    tab.activate();
+    await at(12_000 + PAINT_MS);
+    expect(tab.navigations()).toEqual(['doc1 reload']);
+    expect(mocks.dialogs.map(({ message }) => message)).toEqual([MSG_HOST, MSG_HOST]);
+  });
+});
+
+describe('a stalled Apply and the document after it (C6-9 input, flipped by C6-10 / P3-10 A)', () => {
+  /** Apply in an idle page and a stalled activation: its reload leaves without it. */
+  async function stallApplyUntilItsReload(): Promise<Tab> {
     const stalled = createTab('v493');
     tab = stalled;
     const page = await stalled.open({ app: OUTSIDE });
     stalled.install('v494');
     await at(PROMPT_MS);
     dialog(0).answer('ok');
-    await at(3_000);
-    page.logoReset();
-    await at(3_000 + PAINT_MS + 1_500);
-    // The logo waits for the Apply's activation, sending nothing (P3-8 A)...
+    await at(PROMPT_MS + 1_500);
+    // The Apply's reload waits for its activation...
     expect(stalled.navigations()).toEqual([]);
     expect(stalled.skipWaiting).toEqual(['doc1 → v494']);
-    // ...until its prepare window closes, then goes home.
-    await at(3_000 + PAINT_MS + NAVIGATION_PREPARE_TIMEOUT_MS);
-    expect(stalled.navigations()).toEqual(['doc1 replace /']);
+    // ...until its prepare window closes, then leaves.
+    await at(PROMPT_MS + PAINT_MS + NAVIGATION_PREPARE_TIMEOUT_MS);
+    expect(stalled.navigations()).toEqual(['doc1 reload']);
     expect(stalled.skipWaiting).toEqual(['doc1 → v494']);
     page.pagehide();
     return stalled;
   }
 
   it('within the 30 s cooldown, the new document absorbs the late activation of the generation it runs: no reload, no dialog [flipped: C6-10, owner decision P3-10 A]', async () => {
-    const stalled = await stallApplyThenLogoHome();
-    await stalled.open({ app: OUTSIDE, navigation: 'navigate', build: 'v494' });
-    await at(6_000);
+    const stalled = await stallApplyUntilItsReload();
+    await stalled.open({ app: OUTSIDE, navigation: 'reload', build: 'v494' });
+    await at(3_500);
     stalled.activate();
-    await at(9_000);
+    await at(6_000);
     // The absorbing document is aligned with its new controller, as after the
     // aligned reload: the new worker may retire the old caches now.
     expect(stalled.requestCacheStatus()).toMatchObject({ cacheVersion: 'v494', ready: true });
 
     // Until C6-10: three SKIP_WAITING sends for one Apply, and the new home
-    // document reloaded once more (navigations doc1 replace /, doc2 reload).
+    // document reloaded once more (on the logo path of that time).
     expect(observe(stalled)).toEqual({
       skipWaiting: ['doc1 → v494'],
-      navigations: ['doc1 replace /'],
+      navigations: ['doc1 reload'],
       dialogs: [`doc1 ${MSG_APPLY}`],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+6000',
-        'sw-controller-confirmed-at': 't+6000',
+        'sw-updated-at': 't+3500',
+        'sw-controller-confirmed-at': 't+3500',
       },
     });
   });
 
   it('a new document that runs the older code (a cache fallback) is not absorbed: it reloads for the late activation [added: C6-10, owner decision P3-10 A]', async () => {
-    const stalled = await stallApplyThenLogoHome();
-    await stalled.open({ app: OUTSIDE, navigation: 'navigate', build: 'v493' });
-    await at(6_000);
+    const stalled = await stallApplyUntilItsReload();
+    await stalled.open({ app: OUTSIDE, navigation: 'reload', build: 'v493' });
+    await at(3_500);
     stalled.activate();
-    await at(6_000 + PAINT_MS);
+    await at(3_500 + PAINT_MS);
 
     expect(observe(stalled)).toEqual({
       skipWaiting: ['doc1 → v494'],
-      navigations: ['doc1 replace /', 'doc2 reload'],
+      navigations: ['doc1 reload', 'doc2 reload'],
       dialogs: [`doc1 ${MSG_APPLY}`],
       markers: {
         ...NO_MARKERS,
-        'sw-updated-at': 't+6000',
-        'sw-controller-confirmed-at': 't+6000',
+        'sw-updated-at': 't+3500',
+        'sw-controller-confirmed-at': 't+3500',
       },
     });
   });
 
   it('after the cooldown, the new document promotes the waiting worker of the generation it runs once its loads are quiet, without asking again; the activation is absorbed with no reload [flipped: C6-10, owner decision P3-10 A] [flipped: forced update Inc 5, P3-10 A extended to a late install]', async () => {
-    const stalled = await stallApplyThenLogoHome();
+    const stalled = await stallApplyUntilItsReload();
     await at(40_000);
-    await stalled.open({ app: OUTSIDE, navigation: 'navigate', build: 'v494' });
+    await stalled.open({ app: OUTSIDE, navigation: 'reload', build: 'v494' });
     // The quiet promotion waits for the page's loads to go quiet (1 s).
     await at(40_000 + 1_000 + PROMPT_MS);
     expect(mocks.dialogs).toHaveLength(1);
@@ -2405,12 +2458,12 @@ describe('a stalled Apply, then the logo reset (C6-9 input, flipped by C6-10 / P
     await at(42_000 + PAINT_MS);
 
     // Until C6-10 the activation waited for the dialog, and its Apply then
-    // reloaded the new document (navigations doc1 replace /, doc2 reload).
+    // reloaded the new document (on the logo path of that time).
     // From C6-10 until forced update Inc 5 the new document asked again (a
     // second update dialog) and the late activation withdrew it.
     expect(observe(stalled)).toEqual({
       skipWaiting: ['doc1 → v494', 'doc2 → v494'],
-      navigations: ['doc1 replace /'],
+      navigations: ['doc1 reload'],
       dialogs: [`doc1 ${MSG_APPLY}`],
       markers: {
         ...NO_MARKERS,

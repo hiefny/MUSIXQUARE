@@ -60,7 +60,8 @@ describe('coverage shard artifact contract', () => {
     expect(shardConfig.test?.coverage?.include).toEqual(broadConfig.test?.coverage?.include);
     expect(shardConfig.test?.coverage?.exclude).toEqual(broadConfig.test?.coverage?.exclude);
     expect(shardConfig.test?.coverage?.thresholds).toBeUndefined();
-    expect(broadConfig.test?.coverage?.thresholds).toEqual({
+    // Single large modules may keep floors of their own beside these.
+    expect(broadConfig.test?.coverage?.thresholds).toMatchObject({
       lines: 81,
       functions: 85,
       branches: 71,

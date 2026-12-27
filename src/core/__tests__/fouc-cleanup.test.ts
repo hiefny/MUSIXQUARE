@@ -35,8 +35,10 @@ describe('FOUC cleanup fallback', () => {
             remove: rootRemove,
             contains: (name: string) => name === 'setup-boot-block',
           },
+          style: { setProperty: vi.fn() },
         },
         getElementById: vi.fn(() => null),
+        querySelectorAll: () => [],
         addEventListener: vi.fn(),
       },
       window: {
@@ -107,7 +109,7 @@ describe('FOUC cleanup fallback', () => {
         readyState: 'loading',
         hidden: true,
         body: { classList: { add } },
-        documentElement: {},
+        documentElement: { style: { setProperty: vi.fn() } },
         addEventListener: vi.fn(),
       },
       window: { addEventListener: vi.fn() },
@@ -151,6 +153,7 @@ describe('FOUC cleanup fallback', () => {
             remove: rootRemove,
             contains: (name: string) => name === 'setup-boot-block',
           },
+          style: { setProperty: vi.fn() },
         },
         getElementById: vi.fn(() => null),
         addEventListener: vi.fn(),
@@ -170,6 +173,200 @@ describe('FOUC cleanup fallback', () => {
     expect(rootRemove).toHaveBeenCalledWith('setup-boot-block');
   });
 
+  describe('while the app files of a slow load still arrive', () => {
+    /** The boot guard on a fake clock; `arrive` finishes a file at the clock's time. */
+    async function bootOnAClock() {
+      const source = await foucCleanupRuntime();
+      const timers: Array<{ at: number; run: () => void }> = [];
+      const files: Array<{ name: string; responseEnd: number }> = [];
+      const classes = new Set(['setup-boot-block']);
+      const properties = new Map<string, string>();
+      let now = 0;
+      vm.runInNewContext(source, {
+        performance: { now: () => now, getEntriesByType: () => files },
+        document: {
+          readyState: 'loading',
+          hidden: false,
+          body: { classList: { add: vi.fn() } },
+          documentElement: {
+            classList: {
+              add: (name: string) => classes.add(name),
+              remove: (name: string) => classes.delete(name),
+              contains: (name: string) => classes.has(name),
+            },
+            style: {
+              setProperty: (name: string, value: string) => properties.set(name, value),
+            },
+          },
+          getElementById: vi.fn(() => null),
+          addEventListener: vi.fn(),
+        },
+        window: { addEventListener: vi.fn() },
+        getComputedStyle: vi.fn(() => ({ getPropertyValue: () => '' })),
+        requestAnimationFrame: vi.fn(() => 1),
+        setTimeout: (run: () => void, delay: number) => timers.push({ at: now + delay, run }),
+      });
+      return {
+        properties,
+        failed: () => classes.has('setup-boot-failed'),
+        arrive: (name: string) => files.push({ name, responseEnd: now }),
+        advanceTo(time: number) {
+          for (;;) {
+            timers.sort((a, b) => a.at - b.at);
+            if (!timers[0] || timers[0].at > time) break;
+            const timer = timers.shift()!;
+            now = timer.at;
+            timer.run();
+          }
+          now = time;
+        },
+      };
+    }
+
+    it('keeps the loading screen until no file has arrived for 15 s', async () => {
+      const page = await bootOnAClock();
+      page.advanceTo(9_000);
+      page.arrive('https://musixquare.com/assets/_state-11111111.js');
+      page.advanceTo(18_000);
+      expect(page.failed()).toBe(false);
+      page.arrive('https://musixquare.com/assets/main-22222222.css');
+      page.advanceTo(32_999);
+      expect(page.failed()).toBe(false);
+      page.advanceTo(33_001);
+      expect(page.failed()).toBe(true);
+    });
+
+    it('offers Retry after 60 s even when files keep arriving', async () => {
+      const page = await bootOnAClock();
+      for (let time = 5_000; time < 60_000; time += 5_000) {
+        page.advanceTo(time);
+        page.arrive(`https://musixquare.com/assets/part-${time}.js`);
+      }
+      page.advanceTo(59_999);
+      expect(page.failed()).toBe(false);
+      page.advanceTo(60_001);
+      expect(page.failed()).toBe(true);
+    });
+
+    it('still fails a start that hangs at 15 s: other requests are not app files', async () => {
+      const page = await bootOnAClock();
+      page.advanceTo(14_000);
+      page.arrive('https://musixquare.com/api/status');
+      page.advanceTo(15_001);
+      expect(page.failed()).toBe(true);
+    });
+
+    it("moves the stylesheet's own reveal of Retry out of the way", async () => {
+      // style.css and the boot splash count from this variable without a
+      // script; left at 15 s they would show Retry over a load still running.
+      const page = await bootOnAClock();
+      expect(page.properties.get('--setup-boot-failure-delay')).toBe('60s');
+    });
+  });
+
+  describe('app files whose 404 the browser stored while a deploy was spreading', () => {
+    const MAIN = '/assets/main-deadbeef.js';
+    const PART = '/assets/_state-deadbeef.js';
+
+    /** The boot guard over a page with two app files, of which `stored` answers from the cache. */
+    async function bootWithStored(stored: Record<string, number>) {
+      const source = await foucCleanupRuntime();
+      const listeners = new Map<string, (event: unknown) => void>();
+      const timers: Array<() => void> = [];
+      const reloaded: string[] = [];
+      const fetchFile = vi.fn(async (url: string, init: RequestInit) => {
+        if (init.cache === 'reload') {
+          reloaded.push(url);
+          return new Response('the file');
+        }
+        expect(init).toEqual({ cache: 'only-if-cached', mode: 'same-origin' });
+        if (!stored[url]) throw new TypeError('not in the cache');
+        return new Response(null, { status: stored[url] });
+      });
+      const addListener = (type: string, listener: (event: unknown) => void) => {
+        listeners.set(type, listener);
+      };
+      vm.runInNewContext(source, {
+        fetch: fetchFile,
+        document: {
+          readyState: 'loading',
+          hidden: false,
+          body: { classList: { add: vi.fn() } },
+          documentElement: {
+            classList: {
+              add: vi.fn(),
+              remove: vi.fn(),
+              contains: (name: string) => name === 'setup-boot-block',
+            },
+            style: { setProperty: vi.fn() },
+          },
+          getElementById: vi.fn(() => null),
+          querySelectorAll: () =>
+            [MAIN, PART].map((url) => ({
+              getAttribute: (name: string) =>
+                name === (url === MAIN ? 'src' : 'href') ? url : null,
+            })),
+          addEventListener: addListener,
+        },
+        window: { addEventListener: addListener },
+        getComputedStyle: vi.fn(() => ({ getPropertyValue: () => '' })),
+        requestAnimationFrame: vi.fn(() => 1),
+        setTimeout: (run: () => void) => timers.push(run),
+      });
+      return { listeners, reloaded, fetchFile, timers };
+    }
+
+    const pressRetry = (listeners: Map<string, (event: unknown) => void>) => {
+      const form = { querySelector: () => ({ id: 'bootstrap-retry' }), submit: vi.fn() };
+      const preventDefault = vi.fn();
+      listeners.get('submit')?.({ target: form, preventDefault });
+      return { form, preventDefault };
+    };
+
+    it('loads them again past that copy once the app module cannot start', async () => {
+      const page = await bootWithStored({ [MAIN]: 200, [PART]: 404 });
+      page.listeners.get('error')?.({
+        target: { tagName: 'SCRIPT', src: `https://musixquare.com${MAIN}` },
+      });
+      await vi.waitFor(() => expect(page.reloaded).toEqual([PART]));
+    });
+
+    it('loads a missing app stylesheet again too', async () => {
+      const page = await bootWithStored({ [PART]: 404 });
+      page.listeners.get('error')?.({
+        target: {
+          tagName: 'LINK',
+          rel: 'stylesheet',
+          href: 'https://musixquare.com/assets/main-deadbeef.css',
+        },
+      });
+      await vi.waitFor(() => expect(page.reloaded).toEqual([PART]));
+    });
+
+    it('does it at Retry before the page opens again', async () => {
+      const page = await bootWithStored({ [PART]: 404 });
+      const { form, preventDefault } = pressRetry(page.listeners);
+      expect(preventDefault).toHaveBeenCalledOnce();
+      expect(form.submit).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(form.submit).toHaveBeenCalledOnce());
+      expect(page.reloaded).toEqual([PART]);
+    });
+
+    it('opens the page again when that takes too long or cannot be asked', async () => {
+      const page = await bootWithStored({ [PART]: 404 });
+      page.fetchFile.mockImplementation(() => new Promise(() => undefined));
+      const slow = pressRetry(page.listeners);
+      page.timers.at(-1)?.();
+      await vi.waitFor(() => expect(slow.form.submit).toHaveBeenCalledOnce());
+
+      page.fetchFile.mockImplementation(() => {
+        throw new TypeError('no fetch');
+      });
+      const refused = pressRetry(page.listeners);
+      await vi.waitFor(() => expect(refused.form.submit).toHaveBeenCalledOnce());
+    });
+  });
+
   it('reveals a cold-restored hidden document at DOMContentLoaded without waiting for a frame', async () => {
     const documentListeners = new Map<string, () => void>();
     const add = vi.fn();
@@ -180,7 +377,7 @@ describe('FOUC cleanup fallback', () => {
         readyState: 'loading',
         hidden: true,
         body: { classList: { add } },
-        documentElement: {},
+        documentElement: { style: { setProperty: vi.fn() } },
         addEventListener: (type: string, callback: () => void) => {
           documentListeners.set(type, callback);
         },
@@ -206,7 +403,7 @@ describe('FOUC cleanup fallback', () => {
         readyState: 'complete',
         hidden: false,
         body: { classList: { add } },
-        documentElement: {},
+        documentElement: { style: { setProperty: vi.fn() } },
         addEventListener: vi.fn(),
       },
       window: {

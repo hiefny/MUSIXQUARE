@@ -711,6 +711,28 @@ describe('lifecycle: from FAILED', () => {
 
 // ─── Integration: transition() drives state tree correctly ─────────
 
+// ─── A SOURCE THAT REALLY STARTED ──────────────────────────────────
+
+describe('lifecycle: PLAY_STARTED', () => {
+  it.each([
+    PLAYBACK_STATE.IDLE,
+    PLAYBACK_STATE.READY,
+    PLAYBACK_STATE.PAUSED,
+    PLAYBACK_STATE.FAILED,
+  ])('%s → PLAYING', (from) => {
+    expect(step(from, { type: 'PLAY_STARTED' })).toEqual({ next: PLAYBACK_STATE.PLAYING });
+  });
+
+  it.each([
+    PLAYBACK_STATE.PLAYING,
+    PLAYBACK_STATE.DOWNLOADING,
+    PLAYBACK_STATE.AWAITING_PRELOAD,
+    PLAYBACK_STATE.DECODING,
+  ])('%s → stay', (from) => {
+    expect(step(from, { type: 'PLAY_STARTED' })).toEqual({ stay: true });
+  });
+});
+
 describe('transition() state tree integration', () => {
   it('moves playback.lifecycle on a valid transition', () => {
     forceState(PLAYBACK_STATE.IDLE);

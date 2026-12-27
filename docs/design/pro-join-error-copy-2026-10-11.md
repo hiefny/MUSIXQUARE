@@ -34,6 +34,8 @@ action and renders line breaks (`white-space: pre-line`).
 | Failure (`ProRoomApiError.code`) | Message |
 | -------------------------------- | ------- |
 | `ROOM_FULL` from a fresh admission, a PIN admission, a cookie resume, or a takeover resume | `pro.room_full`, a line break, then `pro.room_full_detail` |
+| `ROOM_NOT_FOUND` 404 (added later) | `error.peer_unavailable`, and the code is marked invalid, for a typed code; `pro.connect_failed` for the room of an invite link, whose screen has no code to check |
+| `SERVICE_MAINTENANCE` 503 (added later) | `error.service_maintenance` |
 | `RATE_LIMITED` with `retryAfterSeconds` above 0 | `pro.join_rate_limited` with `count` = `ceil(seconds / 60)` |
 | `RATE_LIMITED` without `Retry-After`, or with 0 | `pro.join_rate_limited_later` |
 | Anything else: timeouts, 5xx, transport errors, other 4xx, an uncoded `HTTP_429`, untyped errors | `pro.connect_failed` (unchanged) |

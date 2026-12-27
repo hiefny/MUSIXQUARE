@@ -3079,6 +3079,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     user-select: none;
   }
 
+  /* Only the pointer and the hint tell a person who may not play: the titles
+     stay readable, and a press explains it. */
+  .is-play-unavailable .track-item:not(.pro-upload-row),
+  .is-play-unavailable .track-name:not(.pro-upload-track),
+  .is-play-unavailable .sub-track-item[data-sub-index] {
+    cursor: not-allowed;
+  }
+
   /* Edit mode restyles every row at once, so the browser may skip the ones
      far outside the view. A skipped row keeps the 28px its content takes
      (44px controls, 8px of margin back on each side), so nothing below it
@@ -7723,9 +7731,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* A small text action under the [exit | primary] pair, like the language
      dialog's translate link (owner decision 2026-10-28): the PRO account
-     choice's "another account". Its text sits 16px under the pair and keeps
-     the dialog's 30px bottom inset, which moves here from the action row;
-     the padding makes a 30px tap target around the 12px text. */
+     choice's "another account" and the first nickname's Sign out. Its text
+     sits 16px under the pair and keeps the dialog's 30px bottom inset, which
+     moves here from the action row; the padding makes a 30px tap target
+     around the 12px text. */
   #dialog-overlay.dialog-with-link .dialog-actions {
     padding-bottom: 0;
   }
@@ -8061,9 +8070,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* A playlist a guest may not switch to, Copy and Move until a playlist is
      picked, the sign-in Retry while it reads, and a dialog's actions while its
-     value is saved, look like the app's other controls that cannot be used
-     yet. */
+     value is saved or its link works, look like the app's other controls that
+     cannot be used yet. */
   #dialog-overlay .dialog-actions button:disabled,
+  #dialog-overlay .dialog-link-action:disabled,
   .account-dialog:not([aria-busy='true']) #btn-account-login-retry:disabled,
   .playlist-slot-option[aria-disabled='true'],
   .playlist-transfer-actions .dialog-primary:disabled {
@@ -10158,6 +10168,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      not an out-of-flow sibling. */
   .chat-input:not(:empty) ~ .chat-send-btn {
     color: var(--primary);
+  }
+
+  /* A mute stops this message: the arrow stays grey. */
+  .chat-input ~ .chat-send-btn[aria-disabled='true'] {
+    color: var(--surface-3);
+    cursor: not-allowed;
   }
 
   .chat-send-btn:active {
@@ -12917,7 +12933,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   #btn-media-source[aria-disabled='true'],
   #btn-add-media[aria-disabled='true'],
   #btn-repeat[aria-disabled='true'],
-  #btn-shuffle[aria-disabled='true'] {
+  #btn-shuffle[aria-disabled='true'],
+  #btn-demo-media[aria-disabled='true'],
+  #btn-demo-media-mobile[aria-disabled='true'] {
+    opacity: var(--unavailable-opacity);
+    cursor: not-allowed;
+  }
+
+  /* As dim as the option of a device that cannot capture (.unsupported).
+     While a share prepares, the busy look applies instead. */
+  #btn-system-audio[aria-disabled='true']:not([aria-busy='true']) {
     opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
@@ -12936,7 +12961,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   :where(html:not([data-keyboard-navigation='off']))
     #btn-repeat[aria-disabled='true']:focus-visible,
   :where(html:not([data-keyboard-navigation='off']))
-    #btn-shuffle[aria-disabled='true']:focus-visible {
+    #btn-shuffle[aria-disabled='true']:focus-visible,
+  :where(html:not([data-keyboard-navigation='off']))
+    #btn-demo-media[aria-disabled='true']:focus-visible,
+  :where(html:not([data-keyboard-navigation='off']))
+    #btn-demo-media-mobile[aria-disabled='true']:focus-visible,
+  :where(html:not([data-keyboard-navigation='off']))
+    #btn-system-audio[aria-disabled='true']:not([aria-busy='true']):focus-visible {
     opacity: 1;
   }
 
@@ -16140,6 +16171,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
+  /* A link under the buttons needs room of its own, so its dialog gives that
+     space up a little sooner: the link's text still shows whole. */
+  @media (max-height: 640px) {
+    html.keyboard-open #dialog-overlay.dialog-with-link .dialog-header {
+      padding-top: 18px;
+    }
+
+    html.keyboard-open #dialog-overlay.dialog-with-link .dialog-message {
+      padding-bottom: 12px;
+    }
+
+    html.keyboard-open #dialog-overlay .dialog-link-action {
+      margin-block: 4px 12px;
+    }
+  }
+
   @media (max-height: 480px) {
     html.keyboard-open #youtube-url-overlay .setup-header-text {
       display: none;
@@ -16874,7 +16921,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-offset: -1px;
   }
 
-  :is(button, [role='button'], [role='switch'], [role='tab']):is(:disabled, [aria-disabled='true']),
+  :is(button, [role='button'], [role='switch'], [role='tab']):where(
+      :not(.track-name):not(.sub-track-item)
+    ):is(:disabled, [aria-disabled='true']),
   :is(input, textarea, select):disabled {
     border-color: GrayText !important;
     outline-color: GrayText;
@@ -17098,7 +17147,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: none;
   }
 
-  body.mode-system-audio :is(#btn-prev, #btn-next, #play-btn, #seek-slider) {
+  body.mode-system-audio :is(#btn-prev, #btn-next, #play-btn:disabled, #seek-slider) {
     color: GrayText !important;
   }
 

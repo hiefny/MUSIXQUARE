@@ -8,10 +8,18 @@ import type { ProRoomPlaybackPrepareEvent } from './api.ts';
 import type { ProRoomSnapshot } from './contracts.ts';
 import type { ProRoomTransportBridge } from './session-controller.ts';
 import { bindProRoomRealtimeSender } from './realtime-sender.ts';
+import { bindProRoomServerClock } from './server-deadline.ts';
 
 const SOCKET_OPEN_TIMEOUT_MS = 15_000;
 const MAX_SERVER_FRAME_BYTES = 256 * 1024;
 const CLOCK_REFRESH_MS = 30_000;
+// A socket can die without a close event (a router that reconnects). The server
+// answers every clock request at once, so this many scheduled requests in a row
+// with no frame from it since mean that the channel is gone.
+const CLOCK_UNANSWERED_LIMIT = 2;
+// A refresh this late ran on a page that was frozen or asleep. Answers to the
+// requests before it may still wait to be read, so it judges none of them.
+const CLOCK_REFRESH_LATE_MS = 5_000;
 const CLOCK_BURST_DELAYS_MS = [0, 120, 300, 700, 1_500] as const;
 const CLOCK_READY_BURST_DELAYS_MS = [0, 80, 180] as const;
 const CLOCK_READY_MIN_RESPONSES = 2;
@@ -40,8 +48,12 @@ export const PRO_ROOM_CLOCK_WAIT_MAX_MS = 10_000;
 const CLOCK_CANDIDATE_MAX_AGE_MS = 60_000;
 const CLOCK_CANDIDATE_LIMIT = 16;
 const CLOCK_LATE_RESPONSE_MAX_AGE_MS = 5_000;
-// A diagnostic margin for timer precision; it never changes clock selection or lease validity.
-const CLOCK_COMPARISON_TOLERANCE_MS = 5;
+/**
+ * The margin for timer precision, in diagnostics and in the error bound of a
+ * running file's drift (playback-controller.ts). It never changes clock
+ * selection or lease validity.
+ */
+export const CLOCK_COMPARISON_TOLERANCE_MS = 5;
 // How far the wall clock (Date.now) may move against the monotonic clock
 // (performance.now) during one ping, or since a sample's send or receipt,
 // before the ping is refused or the sample is dropped. It never revokes an
@@ -362,6 +374,8 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
   #lastClockSelectionId: number | null = null;
   #lastClockCandidateId: number | null = null;
   #clockReadyCalibratedAtMs = 0;
+  // Scheduled requests since the server's last frame. The connect burst counts as one.
+  #clockUnansweredRequests = 0;
   #clockWaiters = new Set<ClockCalibrationWaiter>();
   #pendingPlaybackTransition: ProRoomPlaybackPrepareEvent | null = null;
   #timers = new Set<ReturnType<typeof setTimeout>>();
@@ -820,13 +834,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     });
     socket.addEventListener('close', () => {
       if (!this.#ownsSocket(socket, generation)) return;
-      this.#socket = null;
-      this.#latestChatControlSnapshotRevision = -1;
-      this.#clearTimers();
-      this.#settleClockWaiters(null);
-      this.#clockPending.clear();
-      this.#clockCalibrationRound = null;
-      this.#publishConnected(false);
+      this.#loseChannel();
       if (!this.#intentionalClose) {
         log.warn('[PRO] Server control channel disconnected; recovery requested');
       }
@@ -845,7 +853,32 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     this.#scheduleClockBurst(generation);
   }
 
+  /** The open channel is gone: tell the runtime, whose recovery opens the next one (RO-29). */
+  #loseChannel(): void {
+    this.#socket = null;
+    this.#latestChatControlSnapshotRevision = -1;
+    this.#clearTimers();
+    this.#settleClockWaiters(null);
+    this.#clockPending.clear();
+    this.#clockCalibrationRound = null;
+    this.#publishConnected(false);
+  }
+
+  /** Give up an open socket that stopped answering: its close event may never come. */
+  #dropUnansweredChannel(): void {
+    const socket = this.#socket;
+    if (!socket) return;
+    log.warn('[PRO] Server control channel stopped answering; recovery requested');
+    this.#loseChannel();
+    try {
+      socket.close(1000, 'PRO_CHANNEL_UNANSWERED');
+    } catch {
+      /* best effort */
+    }
+  }
+
   #handleMessage(raw: unknown): void {
+    this.#clockUnansweredRequests = 0;
     if (typeof raw !== 'string' || raw.length > MAX_SERVER_FRAME_BYTES) return;
     let value: unknown;
     try {
@@ -1183,6 +1216,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     for (const delay of CLOCK_BURST_DELAYS_MS) {
       this.#schedule(() => this.#requestClockSample(), delay, generation);
     }
+    this.#clockUnansweredRequests = 1;
     this.#scheduleClockRefresh(generation);
   }
 
@@ -1501,9 +1535,16 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
   }
 
   #scheduleClockRefresh(generation: number): void {
+    const dueAtMs = Date.now() + CLOCK_REFRESH_MS;
     this.#schedule(
       () => {
+        if (Date.now() - dueAtMs > CLOCK_REFRESH_LATE_MS) this.#clockUnansweredRequests = 0;
+        if (this.#clockUnansweredRequests >= CLOCK_UNANSWERED_LIMIT) {
+          this.#dropUnansweredChannel();
+          return;
+        }
         this.#requestClockSample(null, 'refresh');
+        this.#clockUnansweredRequests += 1;
         this.#scheduleClockRefresh(generation);
       },
       CLOCK_REFRESH_MS,
@@ -1681,6 +1722,9 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
 
 export const proRoomServerBridge = new ServerProRoomNetworkBridge();
 bindProRoomRealtimeSender((channel, payload) => proRoomServerBridge.send(channel, payload));
+bindProRoomServerClock(() =>
+  proRoomServerBridge.clockCalibrated ? proRoomServerBridge.serverNowMs : null,
+);
 
 export function getProRoomServerNow(): number {
   return proRoomServerBridge.serverNowMs;

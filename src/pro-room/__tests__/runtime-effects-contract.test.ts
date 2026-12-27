@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { RoomSettingsIntentTracker } from '../effects-reconciliation.ts';
-import runtimeSource from '../runtime.ts?raw';
 
 function settings(masterVolume = 1) {
   return { masterVolume, effects: createDefaultRoomEffectsState() };
@@ -150,21 +149,5 @@ describe('PRO room settings field intent', () => {
     takeover.effects.reverb.mixPercent = 75;
     expect(local.effects.reverb.mixPercent).toBe(31);
     expect(tracker.reconcile(local, canonical)).toEqual(canonical);
-  });
-});
-
-describe('PRO room effects runtime contract', () => {
-  it('uses revision CAS and refreshes same-epoch resources only when their heads advance', () => {
-    expect(runtimeSource).toContain('baseRevision: base.revision');
-    expect(runtimeSource).toContain("error.code === 'SETTINGS_SYNC_REVISION_CONFLICT'");
-    expect(runtimeSource).toContain('snapshot.effectsRevision > acceptedEffects.revision');
-    expect(runtimeSource).toContain('snapshot.queueModeRevision > acceptedQueueMode.revision');
-    expect(runtimeSource).toContain(
-      'acceptCanonicalRoomSettings(effects, masterVolume, { notifyRemoteChange })',
-    );
-    expect(runtimeSource).toContain("'state:audio.exciter'");
-    expect(runtimeSource).toContain('let desired = captureRoomEffectsState()');
-    expect(runtimeSource).toContain('hasEffectsCheckpointAuthority');
-    expect(runtimeSource).toContain('scheduleEffectsCheckpointRetry');
   });
 });

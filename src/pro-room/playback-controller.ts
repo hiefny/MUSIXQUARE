@@ -2,12 +2,18 @@ import {
   PRO_ROOM_PLAYBACK_COMMAND_ATTEMPTS,
   PRO_ROOM_PLAYBACK_COMMAND_REQUEST_TIMEOUT_MS,
 } from '../../cloudflare/pro-room-receipt-timing.ts';
+import type { ProRoomPlayingCheckpoint } from '../../cloudflare/pro-room-session-contract.ts';
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { t } from '../i18n/index.ts';
 import { recordProStartObservation } from '../diagnostics/pro-start-observations.ts';
+import {
+  FILE_SOFT_RESYNC_COOLDOWN_MS,
+  FILE_SOFT_RESYNC_DRIFT_SEC,
+  FILE_SYNC_END_FENCE_SEC,
+} from '../player/file-play-timing.ts';
 import type { QueueItemId } from '../types/index.ts';
 import {
   YOUTUBE_FRESH_START_MAX_SEC,
@@ -21,10 +27,11 @@ import {
   type ProRoomPlaybackCommitEvent,
   type ProRoomPlaybackPrepareEvent,
 } from './api.ts';
-import { isProRoomUnreachable } from './api-error.ts';
+import { isProRoomClosed, isProRoomUnreachable, isServiceMaintenance } from './api-error.ts';
 import type { ProRoomPlaybackCheckpoint, ProRoomSnapshot } from './contracts.ts';
 import { createProRoomIdempotencyKey } from './idempotency.ts';
 import {
+  CLOCK_COMPARISON_TOLERANCE_MS,
   PRO_ROOM_CLOCK_WAIT_MAX_MS,
   acquireProRoomServerClock,
   captureProRoomServerClockSnapshot,
@@ -44,6 +51,7 @@ import {
   isProPlaybackTrackSelectionPending,
   prepareCurrentProPlaybackRendezvousAuthority,
   prepareProPlaybackAuthority,
+  readProPlaybackRunningPosition,
   reconcileCurrentProPlaybackAuthority,
   recordProPlaybackCheckpointReplacedByShare,
   recoverCancelledProPlaybackCheckpoint,
@@ -131,12 +139,15 @@ interface ProRoomPlaybackControllerPorts {
   recoverTerminalSession(error: ProRoomApiError): Promise<void>;
   reportPlaybackCommandLimit?(): void;
   reportPlaybackCommandUnreachable?(): void;
+  reportPlaybackCommandMaintenance?(): void;
   /**
    * RO-21's hold for this device's own system-audio share (runtime.ts): while
    * it holds, no recovery of the applied checkpoint starts, and no catch-up of
    * a revision this device knew at the press (holdCatchUpForLocalShare).
    */
   holdsCheckpointReapply?(): boolean;
+  /** Rows in the order that Next and Previous walk through them. */
+  getQueueOrder?(): readonly QueueItemId[];
 }
 
 interface ActiveServerPlaybackTransition {
@@ -220,7 +231,7 @@ interface ProRoomPlaybackControllerState {
   commandGeneration: number;
   highestKnownRevision: number;
   lastAppliedRevision: number;
-  lastAppliedQueueItemId: QueueItemId | null;
+  lastAppliedCheckpoint: ProRoomPlaybackCheckpoint | null;
   activeTransition: ActiveServerPlaybackTransition | null;
   transitionUiIds: Set<string>;
   commitInFlight: Map<number, PlaybackCommitFlight>;
@@ -251,7 +262,7 @@ function createInitialState(): ProRoomPlaybackControllerState {
     commandGeneration: 0,
     highestKnownRevision: -1,
     lastAppliedRevision: -1,
-    lastAppliedQueueItemId: null,
+    lastAppliedCheckpoint: null,
     activeTransition: null,
     transitionUiIds: new Set(),
     commitInFlight: new Map(),
@@ -303,7 +314,8 @@ interface ProRoomPlaybackImplementation {
   settleCheckpointReplacedByShare(): void;
   startLifecycle(): void;
   stopLifecycle(): void;
-  resetPlaylistRuntime(): void;
+  capturePlayingCheckpoint(): () => ProRoomPlayingCheckpoint | null;
+  resetPlaylistRuntime(keepsResidentMedia?: boolean): void;
   beginControlChannelRecovery(): number;
   completeControlChannelRecovery(generation: number): void;
 }
@@ -358,6 +370,13 @@ function createImplementation(
   let clockRecoveryTimer: string | null = null;
   let clockRecoveryRevision = -1;
   let restoreClockWait: object | null = null;
+  // One check of the running file against the room at a time (realignDriftedFile).
+  let fileDriftCheck: object | null = null;
+  let lastFileRealignAtMs = Number.NEGATIVE_INFINITY;
+  // The same room was entered again with this device's media still running, and
+  // the COMMITs that offer that media the room's first checkpoint.
+  let residentMediaKept = false;
+  const residentMediaCommits = new WeakSet<ProRoomPlaybackCommitEvent>();
   // Recent participant-local YouTube preparation durations. They only size the
   // planned rejoin lead; media timing itself is never learned from them.
   const localYouTubePreparationSamples: number[] = [];
@@ -729,6 +748,14 @@ function createImplementation(
     invalidateSnapshotPlaybackOwner();
   }
 
+  function isSystemAudioShared(): boolean {
+    return (
+      snapshotPlaybackBlocked ||
+      getProSystemAudioViewState().phase !== 'idle' ||
+      ports.holdsCheckpointReapply?.() === true
+    );
+  }
+
   function rememberCommandPlayback(roomId: string, playback: ProRoomPlaybackCheckpoint): void {
     const previous = commandPlayback;
     if (
@@ -813,6 +840,22 @@ function createImplementation(
     });
   }
 
+  /** After Previous the room passes over a video backwards, and no next track follows. */
+  function leadsToNextTrack(
+    failed: Extract<ProPlaybackUserIntent, { kind: 'unavailable' | 'ended' }>,
+    target: ProRoomPlaybackCheckpoint,
+  ): boolean {
+    if (target.queueItemId !== failed.queueItemId) {
+      const order = ports.getQueueOrder?.() ?? [];
+      return target.queueItemId === (order[order.indexOf(failed.queueItemId) + 1] ?? order[0]);
+    }
+    // Only the server knows the order of the videos of a row while shuffle is on.
+    return (
+      getState('playlist.isShuffle') ||
+      (target.youtubeSubIndex ?? 0) > (failed.youtubeSubIndex ?? 0)
+    );
+  }
+
   function getCommandPlayback(): ProRoomPlaybackCheckpoint | null {
     const snapshot = ports.getCanonicalSnapshot();
     if (snapshot) rememberCommandPlayback(snapshot.roomCode, snapshot.playback);
@@ -857,6 +900,24 @@ function createImplementation(
       left.youtubeVideoId === right.youtubeVideoId
     );
   }
+
+  /**
+   * The room ended its epoch while this device stayed (a password change that
+   * makes everyone else rejoin): the checkpoint it applied last has a new
+   * number and nothing else.
+   */
+  function isAppliedCheckpointInNewEpoch(playback: ProRoomPlaybackCheckpoint): boolean {
+    const applied = state.lastAppliedCheckpoint;
+    return (
+      applied !== null &&
+      applied.revision === state.lastAppliedRevision &&
+      applied.coordinatorEpoch !== playback.coordinatorEpoch &&
+      applied.state === playback.state &&
+      applied.positionSeconds === playback.positionSeconds &&
+      applied.updatedAtMs === playback.updatedAtMs &&
+      samePlaybackMedia(applied, playback)
+    );
+  }
   const canonicalPlaybackCommitOwner: PlaybackCommitOwner = () => true;
   const defaultPlaybackReconciliationIdentity = {};
   const defaultPlaybackReconciliationOwner: ProRoomPlaybackReconciliationLiveness = {
@@ -869,8 +930,7 @@ function createImplementation(
       error instanceof ProRoomApiError &&
       (error.code === 'SESSION_REQUIRED' ||
         error.code === 'PRESENCE_SUPERSEDED' ||
-        error.status === 423 ||
-        error.code === 'ROOM_SUSPENDED')
+        isProRoomClosed(error))
     );
   }
 
@@ -1506,7 +1566,7 @@ function createImplementation(
   }
 
   function recordAppliedPlaybackCheckpoint(playback: ProRoomPlaybackCheckpoint): void {
-    state.lastAppliedQueueItemId = playback.queueItemId;
+    state.lastAppliedCheckpoint = playback;
     if (playback.state === 'playing') unplayableMedia = null;
     bus.emit('sync:diagnostic-pro-checkpoint', {
       trackKey: playback.queueItemId,
@@ -1949,6 +2009,7 @@ function createImplementation(
           timingMode: preparedFromMatchingTransition ? timing.timingMode : 'scheduled-control',
           youtubeSubIndex: playback.youtubeSubIndex,
           youtubeVideoId: playback.youtubeVideoId,
+          ...(residentMediaCommits.has(event) ? { keepsResidentMedia: true } : {}),
           isCurrent: currentWithClock,
         });
       } catch (error) {
@@ -1972,16 +2033,29 @@ function createImplementation(
       playback.queueItemId
     ) {
       if (activeTransition) clearServerPlaybackTransition(activeTransition);
-      result =
-        (await catchUpExactPlaybackCheckpoint(
-          event,
-          receivedAtMs,
-          generation,
-          context.roomId,
-          context.epoch,
-          isRequestCurrent,
-          clock,
-        )) ?? result;
+      // A resident offer started without the loading state. Its preparation
+      // shows it, as the preparation of any running snapshot restore does.
+      const loadingId =
+        residentMediaCommits.has(event) &&
+        playback.state === 'playing' &&
+        playback.youtubeVideoId !== null
+          ? `snapshot_${playback.revision}`
+          : null;
+      if (loadingId) beginPlaybackTransitionUi(loadingId);
+      try {
+        result =
+          (await catchUpExactPlaybackCheckpoint(
+            event,
+            receivedAtMs,
+            generation,
+            context.roomId,
+            context.epoch,
+            isRequestCurrent,
+            clock,
+          )) ?? result;
+      } finally {
+        if (loadingId) settlePlaybackTransitionUi(loadingId);
+      }
     }
 
     if (!playbackCommitStillCurrent(event, generation, isRequestCurrent)) return;
@@ -2000,7 +2074,8 @@ function createImplementation(
       return;
     }
     const { roomId, epoch } = context;
-    const stoppedQueueItemId = playback.state === 'idle' ? state.lastAppliedQueueItemId : null;
+    const stoppedQueueItemId =
+      playback.state === 'idle' ? (state.lastAppliedCheckpoint?.queueItemId ?? null) : null;
     state.lastAppliedRevision = playback.revision;
     state.lastAppliedUiCheckpoint = {
       roomCode: context.roomId,
@@ -2491,7 +2566,12 @@ function createImplementation(
         );
         acceptPlaybackPrepare(result.transition);
         if (intent.kind === 'unavailable' && intent.mediaKind === 'youtube') {
-          bus.emit('ui:show-toast', t('youtube.video_unavailable'), { keepReadable: true });
+          const next = leadsToNextTrack(intent, result.transition.target);
+          bus.emit(
+            'ui:show-toast',
+            t(next ? 'youtube.video_unavailable' : 'youtube.video_unplayable'),
+            { keepReadable: true },
+          );
         }
       } else if (intent.kind === 'unavailable' && result.status === 'unchanged') {
         // Another device still plays it, so the room goes on. This device keeps
@@ -2603,6 +2683,8 @@ function createImplementation(
       } else if (userCommand === state.userCommandSequence && isProRoomUnreachable(error)) {
         // Neither attempt reached the room, so the pressed control did nothing.
         ports.reportPlaybackCommandUnreachable?.();
+      } else if (userCommand === state.userCommandSequence && isServiceMaintenance(error)) {
+        ports.reportPlaybackCommandMaintenance?.();
       }
       // Both attempts used the same idempotency key, so a lost first response was
       // already recovered without executing twice. Reconcile any canonical room
@@ -2620,9 +2702,17 @@ function createImplementation(
   ): Promise<void> {
     const commandGeneration = state.commandGeneration;
     const authorityGeneration = commandAuthorityGeneration;
-    const canSubmit = () =>
-      authorityGeneration === commandAuthorityGeneration &&
-      getState('room.context').capabilities.includes('playback.control');
+    // Another start on its way and shared system audio both keep an added track
+    // silent. The revision fence passes them: the room is still idle under them.
+    const canSubmit = () => {
+      const pending = getPendingServerTransition();
+      return (
+        authorityGeneration === commandAuthorityGeneration &&
+        getState('room.context').capabilities.includes('playback.control') &&
+        (pending === null || pending.target.queueItemId === request.queueItemId) &&
+        !isSystemAudioShared()
+      );
+    };
     const submit = async () => {
       if (commandGeneration !== state.commandGeneration || !canSubmit()) return;
       const context = getState('room.context');
@@ -2638,7 +2728,6 @@ function createImplementation(
         context.roomId !== request.roomCode ||
         context.epoch !== request.coordinatorEpoch ||
         snapshot?.roomCode !== request.roomCode ||
-        snapshot.playlist[0]?.queueItemId !== request.queueItemId ||
         snapshot.currentQueueItemId !== null ||
         snapshot.playback.state !== 'idle' ||
         snapshot.playback.queueItemId !== null ||
@@ -2665,8 +2754,8 @@ function createImplementation(
         canSubmit,
       );
     };
-    // A preceding user command failure must not starve a newly committed first
-    // row; the exact playback revision fence still prevents selection theft.
+    // A preceding user command failure must not starve a newly committed row;
+    // the exact playback revision fence still prevents selection theft.
     const operation = state.commandTail.then(submit, submit);
     state.commandTail = operation.catch(() => undefined);
     return operation;
@@ -2809,20 +2898,29 @@ function createImplementation(
     // brought its checkpoint: a snapshot that lands the prepared checkpoint
     // before its COMMIT frame commits with the kind its PREPARE named.
     const timingMode = preparedTransition?.event.timingMode;
-    acceptPlaybackCommit(
-      {
-        type: 'pro-playback-commit',
-        transitionId: preparedTransition?.event.transitionId ?? `snapshot_${playback.revision}`,
-        serverTimeMs: playback.state === 'playing' ? observedServerTimeMs : 0,
-        // Paused/idle snapshots restore immediately, including when the clock
-        // becomes calibrated while local media preparation is still pending.
-        executeAtMs: playback.state === 'playing' ? playback.updatedAtMs : 0,
-        playback,
-        ...(timingMode === undefined ? {} : { timingMode }),
-      },
-      isRequestCurrent,
-      clock,
-    );
+    // After an in-room re-entry, or a new room epoch that this device outlived,
+    // the media usually still runs here. A direct commit only aligns it;
+    // preparing it would stop the sound and decode or load it again. Media that
+    // does not fit fails that commit untouched and is prepared by the exact
+    // catch-up, as any restore is.
+    const offersResidentMedia =
+      preparedTransition === null &&
+      ((residentMediaKept && state.lastAppliedRevision < 0) ||
+        isAppliedCheckpointInNewEpoch(playback));
+    const event: ProRoomPlaybackCommitEvent = {
+      type: 'pro-playback-commit',
+      transitionId: offersResidentMedia
+        ? null
+        : (preparedTransition?.event.transitionId ?? `snapshot_${playback.revision}`),
+      serverTimeMs: playback.state === 'playing' ? observedServerTimeMs : 0,
+      // Paused/idle snapshots restore immediately, including when the clock
+      // becomes calibrated while local media preparation is still pending.
+      executeAtMs: playback.state === 'playing' ? playback.updatedAtMs : 0,
+      playback,
+      ...(timingMode === undefined ? {} : { timingMode }),
+    };
+    if (offersResidentMedia) residentMediaCommits.add(event);
+    acceptPlaybackCommit(event, isRequestCurrent, clock);
   }
 
   async function restorePersistedPlayback(
@@ -2879,7 +2977,7 @@ function createImplementation(
     }
     if (!restoreIsCurrent() || !ports.isPlaylistLeaseCurrent(lease)) return;
     if (snapshot.playback.revision === state.lastAppliedRevision) {
-      await recoverCancelledAppliedPlaybackCheckpoint(
+      const recovered = await recoverCancelledAppliedPlaybackCheckpoint(
         snapshot.playback,
         snapshot.roomCode,
         snapshot.presence.coordinatorEpoch,
@@ -2887,6 +2985,15 @@ function createImplementation(
         true,
         clock,
       );
+      if (recovered === null) {
+        await realignDriftedFile(
+          snapshot.playback,
+          snapshot.roomCode,
+          snapshot.presence.coordinatorEpoch,
+          restoreIsCurrent,
+          clock,
+        );
+      }
       return;
     }
     await restorePlaybackCheckpoint(
@@ -2897,6 +3004,126 @@ function createImplementation(
       clock ? Date.now() + clock.offsetMs : 0,
       clock,
     );
+  }
+
+  /**
+   * Called before the lifecycle of a lapsed presence stops: a reader of what
+   * this device still plays of the checkpoint it applied last, for each try to
+   * enter the room again.
+   */
+  function capturePlayingCheckpoint(): () => ProRoomPlayingCheckpoint | null {
+    const snapshot = ports.getCanonicalSnapshot();
+    const playback = snapshot?.playback;
+    if (
+      !playback?.queueItemId ||
+      playback.state !== 'playing' ||
+      playback.revision !== state.lastAppliedRevision ||
+      playback.revision !== state.highestKnownRevision
+    )
+      return () => null;
+    const queueItemId = playback.queueItemId;
+    const roomEpoch = snapshot!.presence.coordinatorEpoch;
+    return () => {
+      const local = readProPlaybackRunningPosition(playback);
+      return (
+        local && {
+          queueItemId,
+          playbackRevision: playback.revision,
+          roomEpoch,
+          positionSeconds: local.positionSeconds,
+        }
+      );
+    };
+  }
+
+  /**
+   * Whether the file running here is behind (1) or ahead of (-1) the room by
+   * more than a listener should hear, or 0. With a clock error of at most half
+   * the round trip, only a drift above twice that is sure to get smaller.
+   */
+  function fileDriftDirection(
+    playback: ProRoomPlaybackCheckpoint,
+    clock: ProRoomClockSnapshot,
+  ): -1 | 0 | 1 {
+    const local = readProPlaybackRunningPosition(playback);
+    if (!local) return 0;
+    const expected = positionAtServerTime(playback, Date.now() + clock.offsetMs);
+    if (local.durationSeconds > 0 && expected >= local.durationSeconds - FILE_SYNC_END_FENCE_SEC)
+      return 0;
+    const drift = expected - local.positionSeconds;
+    const uncertaintySeconds = (clock.rttMs / 2 + CLOCK_COMPARISON_TOLERANCE_MS) / 1_000;
+    if (Math.abs(drift) < FILE_SOFT_RESYNC_DRIFT_SEC || Math.abs(drift) <= 2 * uncertaintySeconds)
+      return 0;
+    return drift > 0 ? 1 : -1;
+  }
+
+  /**
+   * A stalled output or a slightly different audio clock leaves the file here
+   * behind or ahead of the room, and no later revision may come for an hour. A
+   * snapshot of the applied revision compares the two with the clock at hand,
+   * which costs no request. A drift is confirmed against a new clock round,
+   * and then the exact checkpoint is applied again on this device alone.
+   */
+  async function realignDriftedFile(
+    playback: ProRoomPlaybackCheckpoint,
+    roomCode: string,
+    roomEpoch: number,
+    isRequestCurrent: PlaybackCommitOwner,
+    clock: ProRoomClockSnapshot | null,
+  ): Promise<void> {
+    if (
+      fileDriftCheck !== null ||
+      !clock ||
+      playback.state !== 'playing' ||
+      playback.youtubeVideoId !== null ||
+      performance.now() - lastFileRealignAtMs < FILE_SOFT_RESYNC_COOLDOWN_MS
+    )
+      return;
+    const generation = state.commitGeneration;
+    const isCurrent = () =>
+      isRequestCurrent() &&
+      // An RO-21 pass aligns this file itself, and its hold covers this too.
+      state.reconciliationInFlight === null &&
+      ports.holdsCheckpointReapply?.() !== true &&
+      state.pendingLocalUiControls.size === 0 &&
+      playbackReconciliationStillCurrent(playback, roomCode, roomEpoch, generation) &&
+      canonicalCheckpointMatches(playback, roomCode, roomEpoch);
+    if (!isCurrent()) return;
+    const direction = fileDriftDirection(playback, clock);
+    if (direction === 0) return;
+    const check = {};
+    fileDriftCheck = check;
+    try {
+      const confirmed = await acquirePlaybackClock({
+        revision: playback.revision,
+        purpose: 'reconcile',
+        isCurrent,
+        timeoutMs: PLAYBACK_RECONCILIATION_CLOCK_WAIT_MS,
+        fresh: true,
+      });
+      // The same sample again is no second opinion: the next snapshot looks again.
+      if (
+        !confirmed ||
+        confirmed.sampleId === clock.sampleId ||
+        !isCurrent() ||
+        fileDriftDirection(playback, confirmed) !== direction
+      )
+        return;
+      lastFileRealignAtMs = performance.now();
+      const realigned = await reapplyCurrentPlaybackCheckpoint(
+        playback,
+        roomCode,
+        roomEpoch,
+        Date.now() + confirmed.offsetMs,
+        false,
+        isCurrent,
+        false,
+        confirmed,
+      );
+      log.info(`[PRO Playback] File drift correction: ${realigned ? 'applied' : 'not applied'}`);
+    } finally {
+      if (fileDriftCheck === check) fileDriftCheck = null;
+    }
   }
 
   function playbackReconciliationStillCurrent(
@@ -3491,7 +3718,9 @@ function createImplementation(
     });
   }
 
-  function resetPlaylistRuntime(): void {
+  /** `keepsResidentMedia`: the same room is entered again and its media goes on here. */
+  function resetPlaylistRuntime(keepsResidentMedia = false): void {
+    residentMediaKept = keepsResidentMedia;
     cancelClockRequests();
     clockRecoveryRevision = -1;
     localYouTubePreparationSamples.length = 0;
@@ -3519,7 +3748,7 @@ function createImplementation(
     state.commandTail = Promise.resolve();
     state.highestKnownRevision = -1;
     state.lastAppliedRevision = -1;
-    state.lastAppliedQueueItemId = null;
+    state.lastAppliedCheckpoint = null;
     clearLocalPlaybackUiControls();
     resetProPlaybackAuthorityHooks();
   }
@@ -3680,6 +3909,7 @@ function createImplementation(
     settleCheckpointReplacedByShare,
     startLifecycle,
     stopLifecycle,
+    capturePlayingCheckpoint,
     resetPlaylistRuntime,
     beginControlChannelRecovery,
     completeControlChannelRecovery,
@@ -3777,8 +4007,12 @@ export class ProRoomPlaybackController {
     this.implementation.stopLifecycle();
   }
 
-  resetPlaylistRuntime(): void {
-    this.implementation.resetPlaylistRuntime();
+  capturePlayingCheckpoint(): () => ProRoomPlayingCheckpoint | null {
+    return this.implementation.capturePlayingCheckpoint();
+  }
+
+  resetPlaylistRuntime(keepsResidentMedia = false): void {
+    this.implementation.resetPlaylistRuntime(keepsResidentMedia);
   }
 
   beginControlChannelRecovery(): number {

@@ -435,6 +435,39 @@ describe('demo runtime loader', () => {
     expect(demoRuntime.handleProtocolMessage.mock.calls).toEqual([[enter, conn]]);
   });
 
+  it.each([
+    ['exit', 'loaded'],
+    ['connection', 'loaded'],
+    ['disconnect', 'loaded'],
+    ['authority', 'loaded'],
+    ['exit', 'failed'],
+    ['connection', 'failed'],
+  ] as const)(
+    "tells the tour buttons that the host's demo goes on until %s (runtime %s)",
+    async (end, runtime) => {
+      vi.useFakeTimers();
+      if (runtime === 'failed') {
+        demoRuntime.init.mockImplementation(() => {
+          throw new Error('persistent runtime failure');
+        });
+      }
+      const { bus, getState, setState, send } = await guestLoader();
+      expect(getState('demo.hostActive')).toBe(false);
+      await send(enterMessage(0));
+      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.dynamicImportSettled();
+      await send({ type: MSG.DEMO_PAUSE, time: 70 });
+      expect(getState('demo.hostActive')).toBe(true);
+
+      if (end === 'exit') await send({ type: MSG.DEMO_EXIT });
+      if (end === 'connection')
+        setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+      if (end === 'disconnect') setState('network.hostConn', null);
+      if (end === 'authority') bus.emit('demo:authority-reset');
+      expect(getState('demo.hostActive')).toBe(false);
+    },
+  );
+
   it("keeps the host's demo when a guest presses the tour button while it loads", async () => {
     const { bus, conn, send } = await guestLoader();
     const enter = enterMessage(1);
@@ -442,5 +475,20 @@ describe('demo runtime loader', () => {
     bus.emit('demo:enter');
     await entry;
     expect(demoRuntime.handleProtocolMessage.mock.calls).toEqual([[enter, conn]]);
+  });
+
+  it("counts only an entry or a start on the present connection as the host's demo", async () => {
+    const { getState, setState, conn, send } = await guestLoader();
+    const play = { type: MSG.DEMO_PLAY, index: 0, time: 0, hostStartAt: 1_000 };
+    // After a pause alone a press opens nothing.
+    await send({ type: MSG.DEMO_PAUSE, time: 3 });
+    expect(getState('demo.hostActive')).toBe(false);
+    await send(play);
+    expect(getState('demo.hostActive')).toBe(true);
+
+    setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+    await send(play);
+    expect(conn.open).toBe(true);
+    expect(getState('demo.hostActive')).toBe(false);
   });
 });

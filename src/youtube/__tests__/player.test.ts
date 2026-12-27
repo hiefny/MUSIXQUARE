@@ -5,7 +5,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { MSG } from '../../core/constants.ts';
-import { setPlaybackFilePlaying, setPlaybackYouTubePlaying } from '../../player/ownership.ts';
+import {
+  setPlaybackFilePlaying,
+  setPlaybackSystemAudioPlaying,
+  setPlaybackYouTubePlaying,
+} from '../../player/ownership.ts';
 import type { DataConnection, PlaylistItem, TrackMeta } from '../../types/index.ts';
 import type { YouTubePlayerInstance } from '../_state.ts';
 import { makeFakeYtPlayer, type FakeYtPlayer } from './__helpers__/fake-yt-player.ts';
@@ -80,13 +84,9 @@ vi.mock('../../audio/engine.ts', () => ({
 
 vi.mock('../../audio/effects.ts', () => ({
   applySettings: vi.fn(async () => {}),
-  setEngineMode: vi.fn(),
 }));
 
 vi.mock('../../ui/player-controls.ts', () => ({
-  fmtTime: vi.fn(
-    (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`,
-  ),
   showPlacementToastForChannel: vi.fn(),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
@@ -119,6 +119,7 @@ vi.mock('../search.ts', () => ({
 // player.ts imports the oEmbed fetcher from the oembed.ts leaf (not search.ts).
 vi.mock('../oembed.ts', () => ({
   fetchOEmbedTitle: vi.fn(async () => 'Test Title'),
+  getCachedOEmbedMetadata: vi.fn(() => null),
 }));
 
 vi.mock('../sync.ts', () => ({
@@ -3298,6 +3299,71 @@ describe('YouTube Player', () => {
     });
 
     it.each([
+      { lookup: 'known', artist: 'Channel', updates: 1 },
+      { lookup: 'unknown', artist: undefined, updates: 2 },
+    ])(
+      'sends the queue $updates time(s) for a video whose details are $lookup when it is added',
+      async ({ lookup, artist, updates }) => {
+        const { initYouTube } = await import('../player.ts');
+        const oembed = await import('../oembed.ts');
+        const { broadcast } = await import('../../network/peer.ts');
+        const details = { title: 'Known title', authorName: 'Channel' };
+        if (lookup === 'known') {
+          vi.mocked(oembed.getCachedOEmbedMetadata).mockReturnValueOnce(details);
+        }
+        vi.mocked(oembed.fetchOEmbedTitle).mockImplementationOnce(async (_url, onMetadata) => {
+          onMetadata?.(details);
+          return details.title;
+        });
+        initYouTube();
+        const link = 'https://www.youtube.com/watch?v=VIDEO_ID_01';
+        bus.emit('youtube:load-from-chat', link, details.title);
+        expect(getState('playlist.items')[0]?.artist).toBe(artist);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(getState('playlist.items')[0]).toMatchObject({
+          name: 'Known title',
+          title: 'Known title',
+          artist: 'Channel',
+        });
+        expect(
+          vi.mocked(broadcast).mock.calls.filter(([frame]) => frame.type === MSG.PLAYLIST_UPDATE),
+        ).toHaveLength(updates);
+      },
+    );
+
+    it('names the video of a playlist whose own name and owner are known when it is added', async () => {
+      const { initYouTube } = await import('../player.ts');
+      const { updateSubItemTitlesBulk } = await import('../_state.ts');
+      const oembed = await import('../oembed.ts');
+      const { broadcast } = await import('../../network/peer.ts');
+      const details = { title: 'Playlist name', authorName: 'Playlist owner' };
+      vi.mocked(searchFixture.extractYouTubePlaylistId).mockReturnValue('PL_KNOWN');
+      vi.mocked(oembed.getCachedOEmbedMetadata).mockReturnValueOnce(details);
+      vi.mocked(oembed.fetchOEmbedTitle).mockImplementationOnce(async (_url, onMetadata) => {
+        onMetadata?.(details);
+        return details.title;
+      });
+      initYouTube();
+      const link = 'https://www.youtube.com/playlist?list=PL_KNOWN';
+      bus.emit('youtube:load-from-chat', link, details.title);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(getState('playlist.items')).toMatchObject([
+        { title: 'Playlist name', artist: 'Playlist owner', playlistId: 'PL_KNOWN' },
+      ]);
+      // The owner of the playlist is not the channel of the video that plays.
+      expect(getState('player.currentTrackMeta')?.title).toBe('Playlist name');
+      expect(getState('player.currentTrackMeta')?.artist).toBeUndefined();
+
+      updateSubItemTitlesBulk('PL_KNOWN', [{ index: 0, title: 'First video' }]);
+      expect(getState('player.currentTrackMeta')?.title).toBe('First video');
+      expect(getState('player.currentTrackMeta')?.artist).toBeUndefined();
+      expect(
+        vi.mocked(broadcast).mock.calls.filter(([frame]) => frame.type === MSG.PLAYLIST_UPDATE),
+      ).toHaveLength(1);
+    });
+
+    it.each([
       { showing: 'Play', displayedPlaying: false, type: MSG.REQUEST_YOUTUBE_PLAY },
       { showing: 'Pause', displayedPlaying: true, type: MSG.REQUEST_YOUTUBE_PAUSE },
     ])(
@@ -3384,6 +3450,37 @@ describe('YouTube Player', () => {
       });
     });
 
+    it.each([
+      ['the last track ended', true],
+      ['shared system audio plays', false],
+    ] as const)(
+      'adds a video to a list with tracks while nothing is selected and %s',
+      async (_case, starts) => {
+        const { initYouTube } = await import('../player.ts');
+        const ended: PlaylistItem = {
+          queueItemId: '11111111-1111-4111-8111-111111111111',
+          type: 'file',
+          name: 'ended.mp3',
+          videoId: null,
+          playlistId: null,
+        };
+        setState('playlist.items', [ended]);
+        setState('playlist.currentQueueItemId', null);
+        initYouTube();
+        if (!starts) setPlaybackSystemAudioPlaying();
+
+        bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=VIDEO_ID_01');
+        const added = getState('playlist.items')[1]!.queueItemId;
+        expect(getState('playlist.currentQueueItemId')).toBe(starts ? added : null);
+        expect(getState('playback.mode')).toBe(starts ? 'youtube' : 'system-audio');
+
+        // The next one waits for its turn.
+        bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=VIDEO_ID_02');
+        expect(getState('playlist.items')).toHaveLength(3);
+        expect(getState('playlist.currentQueueItemId')).toBe(starts ? added : null);
+      },
+    );
+
     it('delegates a stable queue occurrence and title patch for a PRO room owner', async () => {
       const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
       const updateTrackMetadata = vi.fn(() => true);
@@ -3438,6 +3535,7 @@ describe('YouTube Player', () => {
         snapshotRevision: 1,
         capabilities: ['media.add', 'queue.mutate'],
       });
+      setState('playlist.slots', { activeSlot: 1, slots: [] });
       const oembed = await import('../oembed.ts');
       let resolveFirst!: () => void;
       vi.mocked(oembed.fetchOEmbedTitle)
@@ -5142,6 +5240,52 @@ describe('YouTube Player', () => {
       expect(showLoader).toHaveBeenCalledWith(false, undefined, loaderB);
     });
 
+    it.each(['playlist', 'video'] as const)(
+      'says why a PRO %s link is not added when the permission goes during its lookup',
+      async (kind) => {
+        const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
+        registerProRoomMediaHooks(proMediaHooks({ addYouTube }));
+        const context = {
+          kind: 'pro' as const,
+          roomId: '000001',
+          role: 'member' as const,
+          coordinatorId: null,
+          epoch: 1,
+          snapshotRevision: 1,
+        };
+        setState('room.context', { ...context, capabilities: ['media.add', 'queue.mutate'] });
+        const search = await import('../search.ts');
+        const oembed = await import('../oembed.ts');
+        let answer!: () => void;
+        const lookup = new Promise<null>((resolve) => {
+          answer = () => resolve(null);
+        });
+        if (kind === 'video') vi.mocked(oembed.fetchOEmbedTitle).mockReturnValueOnce(lookup);
+        else {
+          vi.mocked(search.extractYouTubePlaylistId).mockReturnValue('PL_PERSISTENT');
+          vi.mocked(search.resolveYouTubePlaylistManifest).mockReturnValueOnce(
+            new Promise(() => {}),
+          );
+        }
+        const { showToast } = await import('../../ui/toast.ts');
+        const { initYouTube } = await import('../player.ts');
+        initYouTube();
+        bus.emit(
+          'youtube:load-from-chat',
+          kind === 'video'
+            ? 'https://www.youtube.com/watch?v=VIDEO_ID_01'
+            : 'https://www.youtube.com/playlist?list=PL_PERSISTENT',
+        );
+        vi.mocked(showToast).mockClear();
+
+        setState('room.context', { ...context, capabilities: [] });
+        answer();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(addYouTube).not.toHaveBeenCalled();
+        expect(vi.mocked(showToast).mock.calls).toEqual([['toast.media_management_required']]);
+      },
+    );
+
     it('reports a playlist-only PRO resolution failure without mutating the queue', async () => {
       const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
       registerProRoomMediaHooks(proMediaHooks({ addYouTube }));
@@ -5218,7 +5362,8 @@ describe('YouTube Player', () => {
         expect.any(Function),
         expect.any(String),
       );
-      const loaderId = vi.mocked(showLoader).mock.calls[0]![2];
+      const [, label, loaderId] = vi.mocked(showLoader).mock.calls[0]!;
+      expect((label as () => string)()).toBe('youtube.fetching_info');
       // Leaving, a lost connection or permission drops the request without an answer.
       setState('network.isOperator', false);
       expect(showLoader).toHaveBeenLastCalledWith(false, undefined, loaderId);
@@ -5272,6 +5417,8 @@ describe('YouTube Player', () => {
       expect(showToast).toHaveBeenCalledExactlyOnceWith('youtube.added_to_playlist', {
         afterWindow: expect.any(Function),
       });
+      // The window of the add may still be open, so the notice waits for it.
+      expect(vi.mocked(showToast).mock.calls[0]![1]!.afterWindow!()).toBe(true);
     });
 
     it('lets the exact live standard operator append over a stale revision', async () => {
@@ -6404,6 +6551,60 @@ describe('YouTube Player', () => {
       expect(markYtPlayerReady(readyPlayer)).toBe(true);
       expect(consumePendingAutoSyncOnReady()).toEqual(
         expect.objectContaining({ targetTime: 37.5, skipSeek: false, state: 1 }),
+      );
+    });
+
+    it('reads the rest of a playlist before it restores the playlist for the room', async () => {
+      const { initYouTube } = await import('../player.ts');
+      const { broadcast } = await import('../../network/peer.ts');
+
+      setState('playlist.items', [
+        {
+          queueItemId: QUEUE_ITEM_ID,
+          type: 'youtube',
+          videoId: 'firstVideo',
+          playlistId: 'playlist-1',
+          name: 'Playlist Track',
+          title: 'Playlist Track',
+        },
+      ] satisfies PlaylistItem[]);
+      setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+      setState('youtube.subItemsMap', { 'playlist-1': { ids: ['firstVideo'], titles: ['First'] } });
+      vi.mocked(searchFixture.resolveYouTubePlaylistManifest).mockResolvedValueOnce({
+        playlistId: 'playlist-1',
+        videoId: 'firstVideo',
+        videoIds: ['firstVideo', 'secondVideo'],
+        title: 'Playlist Track',
+      });
+
+      const loadSpy = vi.fn();
+      initYouTube();
+      bus.on('youtube:load', loadSpy);
+
+      bus.emit('youtube:restore-room-playback', {
+        videoId: 'firstVideo',
+        playlistId: 'playlist-1',
+        name: 'Playlist Track',
+        queueItemId: QUEUE_ITEM_ID,
+        autoplay: true,
+        subIndex: 1,
+        positionSeconds: 37.5,
+      });
+      // The second video is not known yet, so nothing starts with the wrong one.
+      expect(loadSpy).not.toHaveBeenCalled();
+
+      await vi.waitFor(() =>
+        expect(loadSpy).toHaveBeenCalledExactlyOnceWith(
+          'secondVideo',
+          'playlist-1',
+          QUEUE_ITEM_ID,
+          false,
+          1,
+          true,
+        ),
+      );
+      expect(broadcast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: MSG.YOUTUBE_PLAY, videoId: 'secondVideo', subIndex: 1 }),
       );
     });
   });

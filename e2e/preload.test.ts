@@ -14,6 +14,7 @@ import {
 } from './helpers/context-factory.ts';
 import { connectHostAndGuest } from './helpers/setup-flow.ts';
 import { uploadFixture, uploadFixtures } from './helpers/file-upload.ts';
+import { readQueueSnapshot } from './helpers/queue-state.ts';
 import {
   clickPlayButton,
   navigateToTab,
@@ -45,7 +46,7 @@ test.describe('Preload System', () => {
     expect(isPreloading).toBe(false);
   });
 
-  test('host playlist with multiple files sets preload meta', async () => {
+  test('the host prepares the next file of the playlist', async () => {
     await connectHostAndGuest(pair.hostPage, pair.guestPage);
 
     await uploadFixture(pair.hostPage, 'test01');
@@ -54,24 +55,16 @@ test.describe('Preload System', () => {
     await uploadFixture(pair.hostPage, 'test02');
     await waitForPlaylistCount(pair.hostPage, 2);
 
-    await pair.hostPage.waitForFunction(
-      () => {
-        const get = (window as any).__MUSIXQUARE_GET_STATE__;
-        if (!get) return false;
-        const items = get('playlist.items') as unknown[];
-        return items && items.length === 2;
-      },
-      undefined,
-      { timeout: 10_000 },
-    );
-
-    const playlist = await pair.hostPage.evaluate(() => {
-      const get = (window as unknown as Record<string, unknown>).__MUSIXQUARE_GET_STATE__ as
-        ((p: string) => unknown) | undefined;
-      if (!get) return [];
-      return get('playlist.items') as unknown[];
-    });
-    expect(playlist).toHaveLength(2);
+    const { items, currentQueueItemId } = await readQueueSnapshot(pair.hostPage);
+    expect(currentQueueItemId).toBe(items[0]?.queueItemId);
+    await expect
+      .poll(async () => {
+        const ready = (await readState(pair.hostPage, 'preload.ready')) as {
+          queueItemId?: string;
+        } | null;
+        return ready?.queueItemId;
+      })
+      .toBe(items[1]!.queueItemId);
   });
 
   test('backward navigation clears preload state', async () => {

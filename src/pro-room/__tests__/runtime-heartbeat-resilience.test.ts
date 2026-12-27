@@ -39,14 +39,27 @@ import {
   type ProRoomSnapshot,
 } from '../contracts.ts';
 import { requestProRoomLeave } from '../lifecycle-hook.ts';
+import * as serverClock from '../network-bridge.ts';
 import { ServerProRoomNetworkBridge } from '../network-bridge.ts';
-import { acceptProRoomRealtimeFrameForTests, joinProRoom } from '../runtime.ts';
+import {
+  registerProPlaybackMediaEndpoint,
+  type ProPlaybackMediaEndpoint,
+} from '../playback-authority-hooks.ts';
+import {
+  acceptProRoomRealtimeFrameForTests,
+  joinProRoom,
+  requestActiveProRoomPlaybackReconciliation,
+} from '../runtime.ts';
 import {
   requestProRoomTransportRecovery,
   restartProRoomTransportRecovery,
 } from '../transport-recovery.ts';
+import { installProClockSnapshotMocks } from './__helpers__/pro-clock-fixture.ts';
 import { proHeartbeat } from './__helpers__/pro-heartbeat.ts';
 import { proSnapshot } from './__helpers__/pro-snapshot.ts';
+
+// The listening counters start with the room and send their first sum half a minute later.
+vi.mock('../../account/activity-stats.ts', () => ({ initAccountActivityStats: vi.fn() }));
 
 const ROOM_CODE = '000001';
 const PARTICIPANT_ID = 'participant_beat_1';
@@ -62,6 +75,7 @@ const PRESENCE_TTL_MS = 45_000;
 /** The PRO front's refusal when it could not read the maintenance state in time. */
 const MAINTENANCE_UNREADABLE = () =>
   new ProRoomApiError('SERVICE_MAINTENANCE_STATUS_UNAVAILABLE', 503);
+const MAINTENANCE = () => new ProRoomApiError('SERVICE_MAINTENANCE', 503);
 const NO_ANSWER = () => new ProRoomApiError('NETWORK_ERROR');
 /** The App giving up on the PRO room Worker. */
 const APP_GAVE_UP = () => new ProRoomApiError('PRO_ROOM_API_UNAVAILABLE', 502);
@@ -331,6 +345,44 @@ describe('PRO presence heartbeat resilience (RO-29)', { concurrent: false }, () 
     setAccountAnonymous();
     vi.restoreAllMocks();
     vi.useRealTimers();
+  });
+
+  describe('service maintenance', () => {
+    it('is published while presence requests are refused for it and ends with the first answer', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      await join();
+      heartbeat().mockRejectedValueOnce(MAINTENANCE_UNREADABLE());
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(getState('network.proRoomMaintenance')).toBe(false);
+
+      heartbeat().mockRejectedValue(MAINTENANCE());
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(getState('network.proRoomMaintenance')).toBe(true);
+      expect(getState('room.context').kind).toBe('pro');
+
+      heartbeat().mockResolvedValue(proHeartbeat(snapshot()));
+      await vi.advanceTimersByTimeAsync(6_500);
+      expect(getState('network.proRoomMaintenance')).toBe(false);
+    });
+
+    it('is not published any more once a request gets no answer at all, or the room is left', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      await join();
+      heartbeat().mockRejectedValueOnce(MAINTENANCE());
+      heartbeat().mockRejectedValueOnce(NO_ANSWER());
+      heartbeat().mockRejectedValueOnce(MAINTENANCE());
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(getState('network.proRoomMaintenance')).toBe(true);
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(getState('network.proRoomMaintenance')).toBe(false);
+      await vi.advanceTimersByTimeAsync(6_500);
+      expect(getState('network.proRoomMaintenance')).toBe(true);
+
+      requestProRoomLeave();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(getState('room.context').kind).toBe('standard');
+      expect(getState('network.proRoomMaintenance')).toBe(false);
+    });
   });
 
   describe('failure margin', () => {
@@ -742,6 +794,75 @@ describe('PRO presence heartbeat resilience (RO-29)', { concurrent: false }, () 
       expect(heartbeat()).toHaveBeenCalledTimes(heartbeats + 1);
     });
 
+    it('starts the track the room moved to as soon as the rebuilt channel is open', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      installProClockSnapshotMocks(serverClock);
+      vi.spyOn(serverClock, 'isProRoomServerClockCalibrated').mockImplementation(() => socketOpen);
+      vi.spyOn(
+        ServerProRoomNetworkBridge.prototype,
+        'waitForFreshClockCalibration',
+      ).mockImplementation(async () => socketOpen);
+      const commit = vi.fn<ProPlaybackMediaEndpoint['commit']>(async (request) => ({
+        status: 'applied',
+        authority: request.authority,
+      }));
+      registerProPlaybackMediaEndpoint({
+        prepare: async (request) => ({
+          status: 'ready',
+          authority: request.authority,
+          queueItemId: request.queueItemId,
+          mediaKind: 'youtube',
+          durationSeconds: 240,
+          youtubeSubIndex: request.youtubeSubIndex ?? null,
+          youtubeVideoId: request.youtubeVideoId ?? null,
+        }),
+        commit,
+      });
+      try {
+        await join();
+        await loseControlChannelUntilExhausted(undefined, 2);
+        heartbeat().mockClear();
+        // The room started the video while this device was away.
+        const moved = snapshotWithOneVideo();
+        heartbeat().mockResolvedValue(
+          proHeartbeat({
+            ...moved,
+            currentQueueItemId: QUEUE_ITEM_ID,
+            playback: {
+              ...moved.playback,
+              revision: 1,
+              state: 'playing',
+              queueItemId: QUEUE_ITEM_ID,
+              youtubeVideoId: 'dQw4w9WgXcQ',
+              youtubeSubIndex: 0,
+              updatedAtMs: Date.now() - 5_000,
+            },
+          }),
+        );
+        // The presence request is one round trip, the channel is several.
+        ticket().mockResolvedValue(signalingAccess());
+        reconfigure().mockImplementation(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          socketOpen = true;
+        });
+
+        window.dispatchEvent(new Event('online'));
+        await vi.advanceTimersByTimeAsync(400);
+        expect(heartbeat()).toHaveBeenCalledOnce();
+        expect(commit).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(200);
+        expect(commit).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ committedPlaybackRevision: 1, state: 'playing' }),
+        );
+        // No presence request asked for it; the applied COMMIT sends its usual one.
+        expect(commit.mock.invocationCallOrder[0]).toBeLessThan(
+          heartbeat().mock.invocationCallOrder[1] ?? Number.POSITIVE_INFINITY,
+        );
+      } finally {
+        registerProPlaybackMediaEndpoint(null);
+      }
+    });
+
     it('restarts the full recovery budget on Reconnect and stops the slow rebuild', async () => {
       await join();
       await loseControlChannelUntilExhausted();
@@ -972,6 +1093,139 @@ describe('PRO presence heartbeat resilience (RO-29)', { concurrent: false }, () 
     });
   });
 
+  describe('an in-room re-entry whose entry gets no answer', () => {
+    beforeEach(() => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+    });
+
+    /** The next loop heartbeat hears the lapse, and the entry then fails each time. */
+    async function lapseWithFailingEntry(failure: ProRoomApiError): Promise<void> {
+      await join();
+      vi.mocked(ProRoomApiClient.prototype.attachCurrentAccount).mockResolvedValue(
+        reenteredSnapshot(),
+      );
+      heartbeat().mockRejectedValueOnce(EXPIRED());
+      heartbeat().mockResolvedValue(proHeartbeat(reenteredSnapshot()));
+      ticket().mockResolvedValue(signalingAccess(PRESENCE_REENTERED));
+      connect().mockImplementation(async () => {
+        socketOpen = true;
+      });
+      enter().mockRejectedValue(failure);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(enter()).toHaveBeenCalledTimes(1);
+    }
+
+    function expectRoomKept(): void {
+      expect(getState('room.context')).toMatchObject({ kind: 'pro', roomId: ROOM_CODE });
+      expect(sessionReset.scheduleDocumentReload).not.toHaveBeenCalled();
+      expect(sessionReset.scheduleSessionReset).not.toHaveBeenCalled();
+      expect(fencedClose()).not.toHaveBeenCalled();
+    }
+
+    it.each([
+      ['no answer', NO_ANSWER()],
+      ['the App gave up', APP_GAVE_UP()],
+      ['maintenance unreadable', MAINTENANCE_UNREADABLE()],
+    ])('keeps the room and tries again (%s)', async (_label, failure) => {
+      await lapseWithFailingEntry(failure);
+      expectRoomKept();
+      expect(getState('network.signalingHealth').status).toBe('reconnecting');
+
+      enter().mockResolvedValue(reenteredSnapshot());
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(enter()).toHaveBeenCalledTimes(2);
+      expectRoomKept();
+      expect(getState('network.signalingHealth').status).toBe('recovered');
+      expect(getState('room.context').capabilities).toContain('playback.control');
+      // Every try names the same entry, and none asks for a takeover.
+      const [first, second] = enter().mock.calls.map((call) => call[1]);
+      expect(first?.idempotencyKey).toEqual(expect.any(String));
+      expect(second?.idempotencyKey).toBe(first?.idempotencyKey);
+      expect(second).not.toHaveProperty('takeover');
+
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(lastHeartbeatPresence()).toBe(PRESENCE_REENTERED);
+    });
+
+    it('publishes maintenance that refuses the re-entry until the room is entered again', async () => {
+      await lapseWithFailingEntry(MAINTENANCE());
+      expectRoomKept();
+      expect(getState('network.proRoomMaintenance')).toBe(true);
+      enter().mockResolvedValue(reenteredSnapshot());
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(enter()).toHaveBeenCalledTimes(2);
+      expect(getState('network.proRoomMaintenance')).toBe(false);
+    });
+
+    it('backs off to 15 s and goes on trying, with Reconnect at hand', async () => {
+      await lapseWithFailingEntry(NO_ANSWER());
+      for (const wait of [1_000, 2_000, 4_000, 8_000]) await vi.advanceTimersByTimeAsync(wait);
+      expect(enter()).toHaveBeenCalledTimes(5);
+      expect(getState('network.signalingHealth').status).toBe('exhausted');
+      await vi.advanceTimersByTimeAsync(14_999);
+      expect(enter()).toHaveBeenCalledTimes(5);
+      await vi.advanceTimersByTimeAsync(1 + 5 * 15_000);
+      expect(enter()).toHaveBeenCalledTimes(11);
+      expectRoomKept();
+
+      enter().mockResolvedValue(reenteredSnapshot());
+      expect(restartProRoomTransportRecovery()).toBe(true);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(enter()).toHaveBeenCalledTimes(12);
+      expect(getState('network.signalingHealth').status).toBe('recovered');
+      expectRoomKept();
+    });
+
+    it.each([
+      ['online', () => window.dispatchEvent(new Event('online'))],
+      ['a visible return', () => setVisibility('visible')],
+    ])('tries at once on %s', async (_label, happen) => {
+      await lapseWithFailingEntry(NO_ANSWER());
+      for (const wait of [1_000, 2_000, 4_000, 8_000]) await vi.advanceTimersByTimeAsync(wait);
+      enter().mockResolvedValue(reenteredSnapshot());
+      happen();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(enter()).toHaveBeenCalledTimes(6);
+      expect(getState('network.signalingHealth').status).toBe('recovered');
+      expectRoomKept();
+    });
+
+    it.each([
+      ['the session ended', new ProRoomApiError('SESSION_REQUIRED', 401)],
+      ['the room is full', new ProRoomApiError('ROOM_FULL', 409)],
+      ['the App is too old', new ProRoomApiError('APP_UPDATE_REQUIRED', 426)],
+    ])('ends the room when an answer says so: %s', async (_label, answer) => {
+      await lapseWithFailingEntry(NO_ANSWER());
+      enter().mockRejectedValue(answer);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(enter()).toHaveBeenCalledTimes(2);
+      expect(sessionReset.scheduleDocumentReload).toHaveBeenCalledOnce();
+      expect(getState('room.context').kind).toBe('standard');
+      expect(getManagedTimer(HEARTBEAT_TIMER)).toBeNull();
+    });
+
+    it('yields to another tab that has the room', async () => {
+      await lapseWithFailingEntry(NO_ANSWER());
+      enter().mockRejectedValue(new ProRoomApiError('PRESENCE_ACTIVE_ELSEWHERE', 409));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(enter()).toHaveBeenCalledTimes(2);
+      expect(sessionReset.scheduleSessionReset).toHaveBeenCalledOnce();
+      expect(sessionReset.scheduleDocumentReload).not.toHaveBeenCalled();
+    });
+
+    it('stops trying when the room is left', async () => {
+      await lapseWithFailingEntry(NO_ANSWER());
+      requestProRoomLeave();
+      await vi.advanceTimersByTimeAsync(0);
+      window.dispatchEvent(new Event('online'));
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(enter()).toHaveBeenCalledTimes(1);
+      expect(getState('room.context').kind).toBe('standard');
+      expect(getState('network.signalingHealth').status).toBe('healthy');
+      expect(sessionReset.scheduleDocumentReload).not.toHaveBeenCalled();
+    });
+  });
+
   describe('control channel recovery schedule', () => {
     it('adds up to 15 percent to each recovery wait', async () => {
       vi.spyOn(Math, 'random').mockReturnValue(0.999_999);
@@ -1029,6 +1283,68 @@ describe('PRO presence heartbeat resilience (RO-29)', { concurrent: false }, () 
       await vi.advanceTimersByTimeAsync(1);
       expect(heartbeat()).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('keeps the presence on a visible return while a Sync still prepares its file', async () => {
+    installProClockSnapshotMocks(serverClock);
+    vi.spyOn(serverClock, 'isProRoomServerClockCalibrated').mockReturnValue(true);
+    vi.spyOn(
+      ServerProRoomNetworkBridge.prototype,
+      'waitForFreshClockCalibration',
+    ).mockResolvedValue(true);
+    let preparations = 0;
+    registerProPlaybackMediaEndpoint({
+      // The Sync's own preparation never settles: its download is still running.
+      prepare: (request) =>
+        ++preparations > 1
+          ? new Promise(() => {})
+          : Promise.resolve({
+              status: 'ready',
+              authority: request.authority,
+              queueItemId: request.queueItemId,
+              mediaKind: 'youtube',
+              durationSeconds: 240,
+              youtubeSubIndex: request.youtubeSubIndex ?? null,
+              youtubeVideoId: request.youtubeVideoId ?? null,
+            }),
+      commit: async (request) => ({ status: 'applied', authority: request.authority }),
+    });
+    try {
+      await join();
+      const room = snapshotWithOneVideo();
+      heartbeat().mockResolvedValue(
+        proHeartbeat({
+          ...room,
+          currentQueueItemId: QUEUE_ITEM_ID,
+          playback: {
+            ...room.playback,
+            revision: 1,
+            state: 'playing',
+            queueItemId: QUEUE_ITEM_ID,
+            youtubeVideoId: 'dQw4w9WgXcQ',
+            youtubeSubIndex: 0,
+            updatedAtMs: Date.now() - 5_000,
+          },
+        }),
+      );
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(preparations).toBe(1);
+      requestActiveProRoomPlaybackReconciliation().catch(() => undefined);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(preparations).toBe(2);
+      heartbeat().mockClear();
+
+      setVisibility('hidden');
+      setVisibility('visible');
+      await vi.advanceTimersByTimeAsync(0);
+      // The return's repair waits behind the Sync; one heartbeat does not.
+      expect(heartbeat()).toHaveBeenCalledOnce();
+      await vi.advanceTimersByTimeAsync(PRESENCE_TTL_MS);
+      expect(heartbeat()).toHaveBeenCalledTimes(4);
+      expect(preparations).toBe(2);
+    } finally {
+      registerProPlaybackMediaEndpoint(null);
+    }
   });
 
   describe('heartbeats that answer a realtime invalidation', () => {

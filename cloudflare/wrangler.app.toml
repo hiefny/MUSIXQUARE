@@ -101,7 +101,8 @@ service = "musixquare-pro-room"
 # Adaptive PoW pressure is an edge-local, eventually consistent friction
 # signal, not an authorization or paid-resource quota. Keep these namespaces
 # distinct: bundled browser capabilities include TURN/realtime and use the room
-# allowance, while bespoke non-room scope clients use the general allowance.
+# allowance, as does the Standard signaling fallback's own capability, while
+# bespoke non-room scope clients use the general allowance.
 [[ratelimits]]
 name = "MXQR_CAPABILITY_POW_ROOM_PRESSURE"
 namespace_id = "831501601"

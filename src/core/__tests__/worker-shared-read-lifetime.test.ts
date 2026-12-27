@@ -358,7 +358,11 @@ describe('request lifetime of shared Worker reads (workerd)', () => {
       await pause(50);
       const second = test.read();
       expect((await first).status).toBe(502);
-      expect(await second).toMatchObject({ status: 404, body: { error: 'ROOM_NOT_FOUND' } });
+      // Closed, but not as an unknown room: the code may well be right.
+      expect(await second).toMatchObject({
+        status: 503,
+        body: { error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' },
+      });
       await test.configure({ status: 'suspended', delay: 0 });
       if (kind === 'list') await test.expire();
       expect((await test.read()).status).toBe(404);
@@ -408,7 +412,8 @@ describe('request lifetime of shared Worker reads (workerd)', () => {
     await pause(100);
     await test.configure({ delay: 450, status: 'decommissioned' });
     const newer = test.read();
-    expect((await older).status).toBe(404);
+    // The overtaken read stays closed, and does not call the room unknown.
+    expect((await older).status).toBe(503);
     expect((await newer).status).toBe(404);
     expect((await test.read()).status).toBe(404);
   });

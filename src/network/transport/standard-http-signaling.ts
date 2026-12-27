@@ -13,19 +13,40 @@ const HTTP_CLOSED = 3;
 const OPEN_DEADLINE_MS = 8_000;
 const SEND_DEADLINE_MS = 8_000;
 const CLOSE_DEADLINE_MS = 5_000;
+// Pause before the one repeat of a failed open or send, so a short server
+// fault can pass.
+const REQUEST_RETRY_DELAY_MS = 500;
 const POLL_WAIT_MS = 15_000;
 const POLL_DEADLINE_MS = 20_000;
 const POLL_RETRY_DELAY_MS = 250;
 const QUICK_EMPTY_POLL_FLOOR_MS = 500;
 const CONTROL_RESPONSE_MAX_BYTES = 96 * 1024;
 const SIGNALING_FRAME_MAX_BYTES = 64 * 1024;
-// A mobile interface hand-off can release a burst of trickled ICE candidates
-// while one HTTPS uplink is still in flight. The byte budget remains the hard
-// memory bound; this count prevents ordinary multi-interface ICE from being
-// mistaken for queue abuse.
-const PENDING_FRAME_MAX_COUNT = 64;
-const PENDING_FRAME_MAX_BYTES = 96 * 1024;
+// A host answers everyone who joins at once, each with an answer and about ten
+// trickled ICE candidates, while one HTTPS uplink is still in flight. The byte
+// budget remains the hard memory bound; this count has room for a full venue.
+const PENDING_FRAME_MAX_COUNT = 2_048;
+const PENDING_FRAME_MAX_BYTES = 1024 * 1024;
 const SEND_BODY_MAX_BYTES = 96 * 1024;
+// Frames that waited for the same uplink travel in one request. The signaling
+// Worker accepts at most this many; the byte bound leaves room for the envelope
+// that the App Worker adds.
+const SEND_BATCH_MAX_FRAMES = 64;
+const SEND_BATCH_MAX_BYTES = 64 * 1024;
+// The App Worker counts every send and poll of one session against one limit a
+// minute (240). One request per round trip would pass it while a group joins,
+// so after a short burst the requests of both lanes are spaced: at most 211
+// start in any minute, and what gathers in between travels together.
+const REQUEST_BURST = 60;
+const REQUEST_INTERVAL_MS = 400;
+const RATE_LIMIT_WAIT_DEFAULT_MS = 1_000;
+const RATE_LIMIT_MAX_WAITS = 3;
+// The signaling Worker closes the room socket this long after the last request
+// it accepted (STANDARD_HTTP_BRIDGE_LEASE_MS). A 429 that asks for a longer
+// wait ends the connection at once, so the owner can open a new one. The margin
+// is for the request that follows the wait.
+const BRIDGE_LEASE_MS = 45_000;
+const BRIDGE_LEASE_MARGIN_MS = 5_000;
 const POLL_EVENT_LIMIT = 128;
 const SESSION_TOKEN_RE = /^[A-Za-z0-9._~-]{32,4096}$/;
 const REFRESH_POLL_ROUTE = new Error('HTTP_SIGNALING_REFRESH_POLL_ROUTE');
@@ -36,6 +57,18 @@ type HttpSignalingPhase = 'open' | 'send' | 'poll' | 'close';
 interface QueuedFrame {
   readonly data: string;
   readonly bytes: number;
+  readonly encodedBytes: number;
+}
+
+class HttpSignalingRateLimitError extends Error {
+  readonly retryAfterMs: number;
+
+  constructor(phase: 'send' | 'poll', response: Response) {
+    super(`HTTP_SIGNALING_${phase.toUpperCase()}_${response.status}`);
+    const seconds = Number(response.headers.get('Retry-After') || Number.NaN);
+    this.retryAfterMs =
+      Number.isFinite(seconds) && seconds > 0 ? seconds * 1_000 : RATE_LIMIT_WAIT_DEFAULT_MS;
+  }
 }
 
 interface BridgeEvent {
@@ -194,8 +227,10 @@ async function isMaintenanceAnswer(response: Response, signal: AbortSignal): Pro
  *
  * Uplink sequencing and downlink polling deliberately use separate lanes. A
  * route refresh may abort an ambiguous long poll, while an accepted signaling
- * frame is retried only with its exact cseq and body. The RAM-only bearer is
- * sent in an Authorization header and never placed in a URL or storage.
+ * frame is retried only with its exact cseq and body. Both lanes take their
+ * turn from one request budget, and a 429 pauses both while the bridge lease
+ * allows it. The RAM-only bearer is sent in an Authorization header and never
+ * placed in a URL or storage.
  */
 export class StandardHttpSignalingSocket extends EventTarget {
   readonly url: string;
@@ -215,6 +250,9 @@ export class StandardHttpSignalingSocket extends EventTarget {
   private pollRequestEpoch = 0;
   readonly #pendingFrames: QueuedFrame[] = [];
   #pendingFrameBytes = 0;
+  private nextRequestDueAt = 0;
+  // Start of the newest request that the bridge accepted; its lease is not older.
+  private leaseRenewedAt = 0;
   private sendLoopRunning = false;
   private pollLoopStarted = false;
   private closeDispatched = false;
@@ -266,7 +304,7 @@ export class StandardHttpSignalingSocket extends EventTarget {
     ) {
       throw new DOMException('HTTP signaling queue is full', 'QuotaExceededError');
     }
-    this.#pendingFrames.push({ data, bytes });
+    this.#pendingFrames.push({ data, bytes, encodedBytes: utf8ByteLength(JSON.stringify(data)) });
     this.#pendingFrameBytes += bytes;
     this.startSendLoop();
   }
@@ -305,31 +343,52 @@ export class StandardHttpSignalingSocket extends EventTarget {
     });
     let responseStatus: number | null = null;
     let value: unknown;
+    const requestOpen = async (signal: AbortSignal): Promise<unknown> => {
+      responseStatus = null;
+      this.leaseRenewedAt = globalThis.performance.now();
+      const response = await fetchWithCapability(this.url, 'standard-signaling', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        redirect: 'error',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body,
+        signal,
+      });
+      responseStatus = response.status;
+      this.diagnostic = { phase: 'open', status: response.status };
+      if (!response.ok) {
+        if (response.status === 503 && (await isMaintenanceAnswer(response, signal))) {
+          throw new Error('SERVICE_MAINTENANCE');
+        }
+        await cancelResponseBody(response);
+        throw new Error(`HTTP_SIGNALING_OPEN_${response.status}`);
+      }
+      return readBoundedJsonResponse(response, CONTROL_RESPONSE_MAX_BYTES, signal);
+    };
     try {
+      // This is the last route, so a server error or a request that got no
+      // answer is repeated once. Both tries share the one deadline. A repeat is
+      // safe: an open that did reach the room waits there unauthenticated and
+      // expires.
       value = await withRequestDeadline(
         async (signal) => {
-          const response = await fetchWithCapability(this.url, 'standard-signaling', {
-            method: 'POST',
-            credentials: 'same-origin',
-            cache: 'no-store',
-            redirect: 'error',
-            headers: {
-              Accept: 'application/json',
-              'Content-Type': 'application/json',
-            },
-            body,
-            signal,
-          });
-          responseStatus = response.status;
-          this.diagnostic = { phase: 'open', status: response.status };
-          if (!response.ok) {
-            if (response.status === 503 && (await isMaintenanceAnswer(response, signal))) {
-              throw new Error('SERVICE_MAINTENANCE');
-            }
-            await cancelResponseBody(response);
-            throw new Error(`HTTP_SIGNALING_OPEN_${response.status}`);
+          try {
+            return await requestOpen(signal);
+          } catch (error) {
+            // Maintenance is an answer; the repeat is for a fault that passes.
+            const retryable =
+              responseStatus === null
+                ? error instanceof TypeError
+                : responseStatus >= 500 &&
+                  !(error instanceof Error && error.message === 'SERVICE_MAINTENANCE');
+            if (signal.aborted || !retryable) throw error;
+            await abortableDelay(REQUEST_RETRY_DELAY_MS, signal);
+            return requestOpen(signal);
           }
-          return readBoundedJsonResponse(response, CONTROL_RESPONSE_MAX_BYTES, signal);
         },
         {
           signal: this.lifetimeController.signal,
@@ -363,6 +422,47 @@ export class StandardHttpSignalingSocket extends EventTarget {
     }
   }
 
+  /** Reserves the next request of either lane and waits for its turn. */
+  private async takeRequestTurn(signal: AbortSignal): Promise<void> {
+    const now = globalThis.performance.now();
+    const dueAt = Math.max(this.nextRequestDueAt, now);
+    this.nextRequestDueAt = dueAt + REQUEST_INTERVAL_MS;
+    const waitMs = dueAt - now - REQUEST_BURST * REQUEST_INTERVAL_MS;
+    if (waitMs > 0) await abortableDelay(waitMs, signal);
+  }
+
+  /** Pauses both lanes, or returns false when the bridge lease would end first. */
+  private pauseRequests(waitMs: number): boolean {
+    const resumeAt = globalThis.performance.now() + waitMs;
+    if (resumeAt > this.leaseRenewedAt + BRIDGE_LEASE_MS - BRIDGE_LEASE_MARGIN_MS) return false;
+    this.nextRequestDueAt = Math.max(
+      this.nextRequestDueAt,
+      resumeAt + REQUEST_BURST * REQUEST_INTERVAL_MS,
+    );
+    return true;
+  }
+
+  private noteLeaseRenewal(requestStartedAt: number): void {
+    this.leaseRenewedAt = Math.max(this.leaseRenewedAt, requestStartedAt);
+  }
+
+  /** The frames that fit one request, oldest first. A frame too large to share goes alone. */
+  private nextSendBatch(): QueuedFrame[] {
+    const batch: QueuedFrame[] = [];
+    let bytes = 0;
+    for (const queued of this.#pendingFrames) {
+      bytes += queued.encodedBytes + 1;
+      if (
+        batch.length > 0 &&
+        (batch.length >= SEND_BATCH_MAX_FRAMES || bytes > SEND_BATCH_MAX_BYTES)
+      ) {
+        break;
+      }
+      batch.push(queued);
+    }
+    return batch;
+  }
+
   private startSendLoop(): void {
     if (
       this.sendLoopRunning ||
@@ -387,22 +487,31 @@ export class StandardHttpSignalingSocket extends EventTarget {
         this.#sessionToken &&
         this.#pendingFrames.length > 0
       ) {
-        const queued = this.#pendingFrames[0];
-        if (!queued) return;
+        // The turn comes first, so frames that arrive while waiting join this batch.
+        await this.takeRequestTurn(this.lifetimeController.signal);
+        if (this.readyState !== HTTP_OPEN || !this.#sessionToken) return;
+        const batch = this.nextSendBatch();
+        const first = batch[0];
+        if (!first) return;
         const cseq = this.lastClientAck + 1;
         if (!Number.isSafeInteger(cseq))
           throw new Error('HTTP_SIGNALING_CLIENT_SEQUENCE_EXHAUSTED');
-        const body = JSON.stringify({ v: 1, cseq, frame: queued.data });
+        const body = JSON.stringify(
+          batch.length === 1
+            ? { v: 1, cseq, frame: first.data }
+            : { v: 1, cseq, frames: batch.map((queued) => queued.data) },
+        );
         if (utf8ByteLength(body) > SEND_BODY_MAX_BYTES) {
           throw new Error('HTTP_SIGNALING_SEND_BODY_TOO_LARGE');
         }
         await this.sendFrame(cseq, body);
         if (this.readyState !== HTTP_OPEN || !this.#sessionToken) return;
-        if (this.#pendingFrames[0] !== queued) {
+        if (this.#pendingFrames[0] !== first) {
           throw new Error('HTTP_SIGNALING_SEND_QUEUE_AUTHORITY_LOST');
         }
-        this.#pendingFrames.shift();
-        this.#pendingFrameBytes = Math.max(0, this.#pendingFrameBytes - queued.bytes);
+        for (const sent of this.#pendingFrames.splice(0, batch.length)) {
+          this.#pendingFrameBytes = Math.max(0, this.#pendingFrameBytes - sent.bytes);
+        }
         this.lastClientAck = cseq;
       }
     } catch (error) {
@@ -420,9 +529,12 @@ export class StandardHttpSignalingSocket extends EventTarget {
   private async sendFrame(cseq: number, body: string): Promise<void> {
     const token = this.#sessionToken;
     if (!token) throw new Error('HTTP_SIGNALING_SESSION_UNAVAILABLE');
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    let failures = 0;
+    let rateLimitWaits = 0;
+    for (;;) {
       let retryAllowed = true;
       let value: unknown;
+      const startedAt = globalThis.performance.now();
       try {
         value = await withRequestDeadline(
           async (signal) => {
@@ -443,6 +555,7 @@ export class StandardHttpSignalingSocket extends EventTarget {
             if (!response.ok) {
               retryAllowed = response.status >= 500;
               await cancelResponseBody(response);
+              if (response.status === 429) throw new HttpSignalingRateLimitError('send', response);
               throw new Error(`HTTP_SIGNALING_SEND_${response.status}`);
             }
             return readBoundedJsonResponse(response, CONTROL_RESPONSE_MAX_BYTES, signal);
@@ -454,29 +567,43 @@ export class StandardHttpSignalingSocket extends EventTarget {
           },
         );
       } catch (error) {
-        if (this.lifetimeController.signal.aborted || attempt === 1 || !retryAllowed) throw error;
+        if (this.lifetimeController.signal.aborted) throw error;
+        if (error instanceof HttpSignalingRateLimitError) {
+          rateLimitWaits += 1;
+          if (rateLimitWaits > RATE_LIMIT_MAX_WAITS || !this.pauseRequests(error.retryAfterMs)) {
+            throw error;
+          }
+        } else {
+          failures += 1;
+          if (failures > 1 || !retryAllowed) throw error;
+          await abortableDelay(REQUEST_RETRY_DELAY_MS, this.lifetimeController.signal);
+        }
+        await this.takeRequestTurn(this.lifetimeController.signal);
         continue;
       }
       if (!parseSendResponse(value, cseq)) {
         throw new Error('INVALID_HTTP_SIGNALING_SEND_RESPONSE');
       }
+      this.noteLeaseRenewal(startedAt);
       return;
     }
-    throw new Error('HTTP_SIGNALING_SEND_FAILED');
   }
 
   private async runPollLoop(): Promise<void> {
     let consecutiveFailures = 0;
+    let rateLimitWaits = 0;
     while (this.readyState === HTTP_OPEN && this.#sessionToken) {
       const controller = new AbortController();
       this.pollController = controller;
       const onLifetimeAbort = () => controller.abort(this.lifetimeController.signal.reason);
       this.lifetimeController.signal.addEventListener('abort', onLifetimeAbort, { once: true });
-      const startedAt = Date.now();
       try {
+        await this.takeRequestTurn(controller.signal);
+        const startedAt = Date.now();
         const response = await this.pollOnce(controller.signal);
         if (this.readyState !== HTTP_OPEN || !this.#sessionToken) return;
         consecutiveFailures = 0;
+        rateLimitWaits = 0;
         if (!(await this.applyPollResponse(response))) return;
         const elapsedMs = Date.now() - startedAt;
         if (
@@ -495,6 +622,14 @@ export class StandardHttpSignalingSocket extends EventTarget {
           continue;
         }
         if (this.lifetimeController.signal.aborted || this.readyState !== HTTP_OPEN) return;
+        if (error instanceof HttpSignalingRateLimitError) {
+          rateLimitWaits += 1;
+          if (rateLimitWaits <= RATE_LIMIT_MAX_WAITS && this.pauseRequests(error.retryAfterMs)) {
+            continue;
+          }
+          this.fail('poll', this.diagnostic?.status ?? null, error);
+          return;
+        }
         consecutiveFailures += 1;
         if (consecutiveFailures <= 1) {
           try {
@@ -526,6 +661,7 @@ export class StandardHttpSignalingSocket extends EventTarget {
       ack: this.lastServerSequence,
       waitMs: POLL_WAIT_MS,
     });
+    const startedAt = globalThis.performance.now();
     return withRequestDeadline(
       async (requestSignal) => {
         const response = await fetch(`${this.#endpoint}/poll`, {
@@ -544,6 +680,7 @@ export class StandardHttpSignalingSocket extends EventTarget {
         this.diagnostic = { phase: 'poll', status: response.status };
         if (!response.ok) {
           await cancelResponseBody(response);
+          if (response.status === 429) throw new HttpSignalingRateLimitError('poll', response);
           throw new Error(`HTTP_SIGNALING_POLL_${response.status}`);
         }
         const value = await readBoundedJsonResponse(
@@ -553,6 +690,7 @@ export class StandardHttpSignalingSocket extends EventTarget {
         );
         const parsed = parsePollResponse(value);
         if (!parsed) throw new Error('INVALID_HTTP_SIGNALING_POLL_RESPONSE');
+        this.noteLeaseRenewal(startedAt);
         return parsed;
       },
       {

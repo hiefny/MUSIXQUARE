@@ -14,6 +14,7 @@ import { bus, createBusScope } from '../core/events.ts';
 import { getState } from '../core/state.ts';
 import { MSG, PEER_NAME_PREFIX, MAX_MSG_LENGTH } from '../core/constants.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
+import { markClock, msSinceMark, type ClockMark } from '../core/clock-mark.ts';
 import { setElementInertForOwner } from '../core/inert-ownership.ts';
 import { sendToHost } from '../network/peer.ts';
 import { refuseHostCommand } from '../network/host-presence.ts';
@@ -22,6 +23,7 @@ import {
   parseCommand,
   executeCommand,
   shouldBroadcastCommand,
+  isNoticeCommand,
   isWhisperCommand,
   getAvailableCommands,
   getCommandArgHint,
@@ -71,6 +73,7 @@ import {
   onWindowBack,
   refuseTextFormatting,
 } from './dom.ts';
+import { setControlUnavailable } from './control-hint.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { setTextInPlace } from './text-in-place.ts';
 import {
@@ -1372,7 +1375,42 @@ function initChatTouchContainment(): void {
 
 // ─── Send & Receive ──────────────────────────────────────────────
 
-let _lastSentTime = 0;
+/** Kept in this tab, so that a reload does not end the wait of the slow mode. */
+const LAST_CHAT_SENT_KEY = 'mxqr-last-chat-sent';
+
+/** The room of the last own message and its moment, long ago when unknown. */
+function readLastSent(): { room: string; at: ClockMark } {
+  try {
+    // Stored as "123456:1700000000000".
+    const stored = globalThis.sessionStorage?.getItem(LAST_CHAT_SENT_KEY) ?? '';
+    const [room = '', time] = stored.split(':');
+    const sentAtMs = Number(time);
+    if (sentAtMs <= Date.now()) return { room, at: markClock(Date.now() - sentAtMs) };
+  } catch {
+    // Refused storage: nothing is known.
+  }
+  return { room: '', at: markClock(Infinity) };
+}
+
+function noteLastSent(agoMs = 0): void {
+  _lastSent = { room: String(getState('network.sessionCode')), at: markClock(agoMs) };
+  try {
+    globalThis.sessionStorage?.setItem(
+      LAST_CHAT_SENT_KEY,
+      `${_lastSent.room}:${_lastSent.at.wallMs}`,
+    );
+  } catch {
+    // Refused storage: the wait lasts until a reload.
+  }
+}
+
+/** How long ago this device wrote in the room it is in; forever when it did not. */
+function msSinceLastSentHere(): number {
+  const isHere = _lastSent.room === String(getState('network.sessionCode'));
+  return isHere ? msSinceMark(_lastSent.at) : Infinity;
+}
+
+let _lastSent = readLastSent();
 
 let _lastSentText = '';
 let _lastSentTs = 0;
@@ -1473,6 +1511,58 @@ function resetChatEditable(input: HTMLDivElement, asEdit = true): void {
   if (input.textContent) input.replaceChildren();
   void input.offsetHeight; // Force reflow
   input.contentEditable = getState('network.chatMuted') ? 'false' : 'true';
+  syncMutedChatControls();
+}
+
+/** A muted person can still run a command that nobody else sees. */
+function isBlockedByMute(command: ReturnType<typeof parseCommand>): boolean {
+  return (
+    getState('network.chatMuted') &&
+    (!command ||
+      shouldBroadcastCommand(command) ||
+      isWhisperCommand(command) ||
+      isNoticeCommand(command))
+  );
+}
+
+/**
+ * Tells a screen reader that a muted composer and its Send cannot be used, and
+ * why. A press on Send still shows the notice, and Send stays available for a
+ * draft that a mute does not stop.
+ */
+function syncMutedChatControls(): void {
+  const input = getUiElement('chat-input');
+  if (!input) return;
+  const muted = getState('network.chatMuted');
+  setControlUnavailable(input, muted ? '' : null);
+  // The count of the characters left means nothing to a person who cannot type.
+  input.setAttribute('aria-describedby', muted ? 'chat-mute-reason' : 'chat-limit-count');
+  const send = getUiElement('btn-chat-send');
+  if (!send) return;
+  const blocked = isBlockedByMute(parseCommand(readComposerText(input).trim()));
+  setControlUnavailable(send, blocked ? '' : null);
+  if (blocked) send.setAttribute('aria-describedby', 'chat-mute-reason');
+  else send.removeAttribute('aria-describedby');
+}
+
+/** What this device is in the chat. */
+function readOwnChatRole() {
+  const hostConn = getState('network.hostConn');
+  const isProRoom = getRoomContext().kind === 'pro';
+  const isHost = !isProRoom && (!hostConn || hasRoomCapability('room.configure'));
+  const myId = getState('network.myId') || '';
+  const ownProParticipant = isProRoom
+    ? (getState('network.lastKnownDeviceList') || []).find((participant) => participant.id === myId)
+    : undefined;
+  const isOp = isProRoom
+    ? ownProParticipant?.role === 'owner' || ownProParticipant?.role === 'controller'
+    : getState('network.isOperator') || false;
+  return { hostConn, isProRoom, isHost, myId, ownProParticipant, isOp };
+}
+
+/** The host and administrators keep talking in a frozen chat. */
+function isFrozenOut({ isHost, isOp }: { isHost: boolean; isOp: boolean }): boolean {
+  return getState('network.chatFrozen') && !isHost && !isOp;
 }
 
 export function sendChatMessage(): void {
@@ -1489,7 +1579,7 @@ export function sendChatMessage(): void {
 
   // Dedup: block identical message within 500ms (guards against double-fire from
   // duplicate event handlers, network reconnection glitches, or platform-specific quirks)
-  const now = Date.now();
+  const now = performance.now();
   if (text === _lastSentText && now - _lastSentTs < 500) return;
 
   // ── Command intercept ──
@@ -1498,10 +1588,7 @@ export function sendChatMessage(): void {
   // A mute can arrive after a draft was typed. Reject chat-bearing submissions
   // before echoing, clearing, or recording an accepted-send stamp so the same
   // draft remains available immediately after an authoritative unmute.
-  if (
-    getState('network.chatMuted') &&
-    (!initialCommand || isVisibleBotCommand || isWhisperCommand(initialCommand))
-  ) {
+  if (isBlockedByMute(initialCommand)) {
     showToast(t('chat.muted_placeholder'));
     return;
   }
@@ -1525,20 +1612,10 @@ export function sendChatMessage(): void {
   }
 
   // ── Freeze check ──
-  const chatFrozen = getState('network.chatFrozen');
-  const hostConn = getState('network.hostConn');
-  const isProRoom = getRoomContext().kind === 'pro';
-  const isHost = !isProRoom && (!hostConn || hasRoomCapability('room.configure'));
-  const myId = getState('network.myId') || '';
-  const ownProParticipant = isProRoom
-    ? (getState('network.lastKnownDeviceList') || []).find((participant) => participant.id === myId)
-    : undefined;
-  const isOp = isProRoom
-    ? ownProParticipant?.role === 'owner' || ownProParticipant?.role === 'controller'
-    : getState('network.isOperator') || false;
-  if (chatFrozen && !isHost && !isOp) {
-    showNewestChatMessages();
-    addSystemChatMessage(t('chat.cmd_frozen_blocked'));
+  const role = readOwnChatRole();
+  const { hostConn, isProRoom, isHost, myId, ownProParticipant, isOp } = role;
+  if (isFrozenOut(role)) {
+    showToast(t('chat.cmd_frozen_blocked'));
     return;
   }
 
@@ -1547,10 +1624,9 @@ export function sendChatMessage(): void {
   // PRO signaling rate-limits ordinary messages from every role. Keep the
   // standard-room moderator exemption without falsely echoing a dropped PRO send.
   if (slowmode > 0 && (isProRoom || (!isHost && !isOp))) {
-    const elapsed = (Date.now() - _lastSentTime) / 1000;
+    const elapsed = msSinceLastSentHere() / 1000;
     if (elapsed < slowmode) {
-      showNewestChatMessages();
-      addSystemChatMessage(t('chat.cmd_slowmode_wait', { sec: Math.ceil(slowmode - elapsed) }));
+      showToast(t('chat.cmd_slowmode_wait', { sec: Math.ceil(slowmode - elapsed) }));
       return;
     }
   }
@@ -1585,12 +1661,16 @@ export function sendChatMessage(): void {
     !sendProRoomRealtime('chat', {
       kind: 'message',
       text,
-      clientTs: now,
+      clientTs: Date.now(),
       ...(botRequestId ? { botRequestId } : {}),
     })
   ) {
     showNewestChatMessages();
-    addSystemChatMessage(t('pro.connect_failed'));
+    addSystemChatMessage(
+      t(
+        getState('network.proRoomMaintenance') ? 'error.service_maintenance' : 'pro.connect_failed',
+      ),
+    );
     return;
   }
 
@@ -1645,7 +1725,7 @@ export function sendChatMessage(): void {
   // must leave the draft, dedup/slowmode stamps and BOT request available.
   _lastSentText = submissionText;
   _lastSentTs = now;
-  _lastSentTime = now;
+  noteLastSent();
   addChatMessage(displayName, text, true, localBadge, myJoinOrder, senderKey);
 
   if (botRequestId && visibleBotCommand) {
@@ -3061,7 +3141,7 @@ export function initChat(): void {
     if (isChatDrawerOpen()) toggleChatDrawer();
   });
 
-  bindScreensaverOpener(_busScope, uiSignal);
+  bindScreensaverOpener(_busScope, uiSignal, isChatDrawerOpen);
 
   // System messages from loader (avoids circular import with toast.ts)
   _busScope.on('chat:system-message', (text, options) => {
@@ -3095,29 +3175,47 @@ export function initChat(): void {
     dropRoomNotice();
   });
 
+  // The empty composer says why a message would not go out. A frozen one stays
+  // usable: commands and whispers still work.
+  const syncChatPlaceholder = () => {
+    const chatInput = getUiElement('chat-input');
+    if (!chatInput) return;
+    const key = getState('network.chatMuted')
+      ? 'chat.muted_placeholder'
+      : isFrozenOut(readOwnChatRole())
+        ? 'chat.cmd_frozen_blocked'
+        : 'chat.placeholder';
+    chatInput.setAttribute('data-placeholder', t(key));
+    // Swap the i18n retranslation key in lockstep — otherwise a language
+    // switch while muted rewrites data-placeholder back to the normal copy
+    // (same pattern as the media button in player-controls.ts).
+    chatInput.setAttribute('data-i18n-data-placeholder', key);
+  };
+  _busScope.on('state:network.chatFrozen', syncChatPlaceholder);
+  _busScope.on('state:network.hostConn', syncChatPlaceholder);
+  _busScope.on('state:network.lastKnownDeviceList', syncChatPlaceholder);
+  _busScope.on('state:room.context', syncChatPlaceholder);
+  _busScope.on('network:role-badge-update', syncChatPlaceholder);
+
   // The protocol owns mute state; editor presentation also catches up when
   // moderation arrived before binding, or session cleanup clears that state.
   const syncChatMuteState = () => {
+    syncChatPlaceholder();
     const isMuted = getState('network.chatMuted');
     const chatInput = getUiElement('chat-input') as HTMLDivElement | null;
     if (chatInput) {
-      chatInput.setAttribute(
-        'data-placeholder',
-        isMuted ? t('chat.muted_placeholder') : t('chat.placeholder'),
-      );
-      // Swap the i18n retranslation key in lockstep — otherwise a language
-      // switch while muted rewrites data-placeholder back to the normal copy
-      // (same pattern as the media button in player-controls.ts).
-      chatInput.setAttribute(
-        'data-i18n-data-placeholder',
-        isMuted ? 'chat.muted_placeholder' : 'chat.placeholder',
-      );
       chatInput.contentEditable = isMuted ? 'false' : 'true';
       chatInput.dataset.disabled = isMuted ? 'true' : 'false';
     }
+    syncMutedChatControls();
+    if (isMuted) _closeCommandList();
   };
   _busScope.on('state:network.chatMuted', syncChatMuteState);
   syncChatMuteState();
+
+  _busScope.on('chat:own-message-elapsed', (elapsedMs) => {
+    noteLastSent(elapsedMs);
+  });
 
   // Clear all chat messages
   _busScope.on('chat:clear-all', () => {

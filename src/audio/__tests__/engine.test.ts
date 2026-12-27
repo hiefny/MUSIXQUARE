@@ -7,9 +7,7 @@ import {
   isAudioReady,
   getMasterGain,
   getAnalyser,
-  getToneMerge,
-  getGainL,
-  getGainR,
+  getRoleGains,
   getPreamp,
   getWidener,
   getFilePlaybackDestination,
@@ -73,16 +71,8 @@ describe('all getter functions return null before initAudio', () => {
     expect(getAnalyser()).toBeNull();
   });
 
-  it('getToneMerge returns null', () => {
-    expect(getToneMerge()).toBeNull();
-  });
-
-  it('getGainL returns null', () => {
-    expect(getGainL()).toBeNull();
-  });
-
-  it('getGainR returns null', () => {
-    expect(getGainR()).toBeNull();
+  it('getRoleGains returns null', () => {
+    expect(getRoleGains()).toBeNull();
   });
 
   it('getPreamp returns null', () => {

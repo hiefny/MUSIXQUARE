@@ -11,10 +11,12 @@ import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import { getState } from '../core/state.ts';
 import { t } from '../i18n/index.ts';
-import { partitionAudioFileCandidates } from '../media/audio-file.ts';
+import { partitionAudioFileCandidates, resolveContainerLabels } from '../media/audio-file.ts';
 import { hasRoomCapability } from '../rooms/authority.ts';
+import { showRoomCapabilityRequired } from '../rooms/permission-feedback.ts';
 import { showDialog } from './dialog.ts';
 import { isAnyOverlayShown } from './dom.ts';
+import { showToast } from './toast.ts';
 
 type DirectoryAwareItem = DataTransferItem & {
   webkitGetAsEntry?: () => { isDirectory?: boolean; name?: string } | null;
@@ -74,18 +76,20 @@ function fileSignature(file: File): string {
   return `${file.name}\u0000${file.size}\u0000${file.type}\u0000${file.lastModified}`;
 }
 
-function snapshotDroppedFiles(dataTransfer: DataTransfer): File[] {
+function snapshotDroppedFiles(dataTransfer: DataTransfer): { files: File[]; hasFolder: boolean } {
   const fallbackFiles = Array.from(dataTransfer.files);
   const fileItems = transferItems(dataTransfer).filter((item) => item.kind === 'file');
-  if (fileItems.length === 0) return fallbackFiles;
+  if (fileItems.length === 0) return { files: fallbackFiles, hasFolder: false };
 
   const itemFiles: File[] = [];
   const directorySignatures = new Set<string>();
   const directoryNames = new Set<string>();
+  let hasFolder = false;
   for (const item of fileItems) {
     const entry = (item as DirectoryAwareItem).webkitGetAsEntry?.();
     const file = item.getAsFile();
     if (entry?.isDirectory) {
+      hasFolder = true;
       if (file) directorySignatures.add(fileSignature(file));
       if (entry.name) directoryNames.add(entry.name);
       continue;
@@ -120,7 +124,7 @@ function snapshotDroppedFiles(dataTransfer: DataTransfer): File[] {
     }
     files.push(file);
   }
-  return files;
+  return { files, hasFolder };
 }
 
 function canAcceptDroppedFiles(): boolean {
@@ -177,11 +181,29 @@ function handleFileDragLeave(event: DragEvent): void {
   if (event.relatedTarget === null) deactivateFileDragShield();
 }
 
-async function confirmDroppedFiles(files: readonly File[], rejectedCount: number): Promise<void> {
+async function confirmDroppedFiles(dropped: readonly File[], hasFolder: boolean): Promise<void> {
   try {
+    const resolved = resolveContainerLabels(dropped);
+    const files = resolved instanceof Promise ? await resolved : resolved;
+    if (!canAcceptDroppedFiles()) return;
+    const { accepted, rejected } = partitionAudioFileCandidates(files);
+
+    // Keep the playlist handler as the final authority for picker overrides and
+    // future emitters. Routing the all-rejected case through it also centralizes
+    // the user-facing rejection toast without opening a meaningless dialog.
+    // A browser hands over a folder without its files, so only a sentence helps.
+    if (accepted.length === 0) {
+      if (hasFolder) showToast(t('toast.folders_not_added'));
+      else bus.emit('app:files-selected', files);
+      return;
+    }
+
     const message = [
-      t('dialog.file_drop.message', { count: files.length }),
-      rejectedCount > 0 ? t('dialog.file_drop.unsupported_notice', { count: rejectedCount }) : '',
+      t('dialog.file_drop.message', { count: accepted.length }),
+      rejected.length > 0
+        ? t('dialog.file_drop.unsupported_notice', { count: rejected.length })
+        : '',
+      hasFolder ? t('dialog.file_drop.folder_notice') : '',
     ]
       .filter(Boolean)
       .join('\n');
@@ -195,8 +217,11 @@ async function confirmDroppedFiles(files: readonly File[], rejectedCount: number
 
     // The host can leave, become a guest, enter demo mode, or open another
     // overlay while the confirmation is visible. Re-check before mutating.
-    if (result.action === 'ok' && canAcceptDroppedFiles()) {
-      bus.emit('app:files-selected', files);
+    if (result.action !== 'ok') return;
+    if (canAcceptDroppedFiles()) {
+      bus.emit('app:files-selected', accepted);
+    } else if (getState('setup.sessionStarted') === true && !hasRoomCapability('asset.upload')) {
+      showRoomCapabilityRequired('asset.upload');
     }
   } finally {
     _dropConfirmationInFlight = false;
@@ -214,21 +239,11 @@ function handleFileDrop(event: DragEvent): void {
 
   // DataTransfer may be cleared as soon as this event returns. Snapshot every
   // File before awaiting the confirmation dialog.
-  const files = snapshotDroppedFiles(event.dataTransfer);
-  if (files.length === 0) return;
-
-  const { accepted, rejected } = partitionAudioFileCandidates(files);
-
-  // Keep the playlist handler as the final authority for picker overrides and
-  // future emitters. Routing the all-rejected case through it also centralizes
-  // the user-facing rejection toast without opening a meaningless dialog.
-  if (accepted.length === 0) {
-    bus.emit('app:files-selected', files);
-    return;
-  }
+  const { files, hasFolder } = snapshotDroppedFiles(event.dataTransfer);
+  if (files.length === 0 && !hasFolder) return;
 
   _dropConfirmationInFlight = true;
-  confirmDroppedFiles(accepted, rejected.length).catch((error) => {
+  confirmDroppedFiles(files, hasFolder).catch((error) => {
     log.warn('[FileDrop] Confirmation flow failed', error);
   });
 }

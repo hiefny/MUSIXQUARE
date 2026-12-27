@@ -11,7 +11,10 @@ import developerApiWorker, {
   isDeveloperApiRequestId,
   parseDeveloperApiKey,
 } from '../../../cloudflare/developer-api-worker.ts';
+import { actions, reads } from '../../../cloudflare/developer-api-catalog.ts';
+import { resetWorkerLogForTests } from '../../../cloudflare/worker-log.ts';
 import developerApiFacadeWorker from '../../../cloudflare/developer-api-facade-worker.ts';
+import { PRO_ROOM_MEDIA_COMPLETE_TIMEOUT_MS } from '../../../cloudflare/pro-room-media-timing.ts';
 
 const ROOM_CODE = '000001';
 const KEY_ID = 'A'.repeat(16);
@@ -514,12 +517,13 @@ describe('Developer API key expiry maintenance', () => {
       ),
     );
     expect(bind).toHaveBeenCalledWith(OBSERVED_AT_MS);
-    expect(run).toHaveBeenCalledOnce();
+    // One expiry transition, then one delete for each of the two audit tables.
+    expect(run).toHaveBeenCalledTimes(3);
   });
 
   it('fails the maintenance job closed for invalid timestamps or a missing D1 binding', async () => {
     await expect(expireDeveloperApiKeys({}, OBSERVED_AT_MS)).rejects.toThrow(
-      'Developer API D1 binding unavailable',
+      'DEVELOPER_API_DB_MISSING',
     );
     await expect(
       expireDeveloperApiKeys({ DEVELOPER_API_DB: { prepare: vi.fn() } }, Number.NaN),
@@ -748,6 +752,21 @@ describe('Developer API read-only public Worker', () => {
     });
   });
 
+  it('says that system audio is shared and refuses any other value of that field', async () => {
+    const read = async (systemAudioShared: unknown) => {
+      const { env } = await createEnvironment({
+        facadePayload: { ...playbackPayload(), systemAudioShared },
+      });
+      return developerApiWorker.fetch(apiRequest(`/rooms/${ROOM_CODE}/playback`), env);
+    };
+    const shared = await read(true);
+    expect(shared.status).toBe(200);
+    await expect(shared.json()).resolves.toMatchObject({
+      data: { state: 'playing', systemAudioShared: true },
+    });
+    expect((await read(false)).status).toBe(503);
+  });
+
   it('returns a strictly bounded effects v2 projection through effects:read', async () => {
     const setup = await createEnvironment({ scopeMask: developerApiScopes['effects:read'] });
     const response = await developerApiWorker.fetch(
@@ -951,6 +970,41 @@ describe('Developer API read-only public Worker', () => {
     }
   });
 
+  it('sends the documented rate limit headers with successes and 429 only', async () => {
+    const names = ['ratelimit-limit', 'ratelimit-remaining', 'ratelimit-reset', 'retry-after'];
+    const headersOf = (response: Response) => names.map((name) => response.headers.get(name));
+    vi.useFakeTimers({ toFake: ['Date'] });
+
+    const setup = await createEnvironment();
+    const read = await developerApiWorker.fetch(apiRequest(), setup.env);
+    expect(read.status).toBe(200);
+    expect(headersOf(read)).toEqual(['60', '59', '60', null]);
+    const unchanged = await developerApiWorker.fetch(
+      apiRequest(undefined, { headers: { 'if-none-match': read.headers.get('etag') ?? '' } }),
+      setup.env,
+    );
+    expect(unchanged.status).toBe(304);
+    expect(headersOf(unchanged)).toEqual(['60', '59', '60', null]);
+
+    const limited = await developerApiWorker.fetch(
+      apiRequest(),
+      (
+        await createEnvironment({
+          limiter: limiterNamespace({ block: (name) => name.startsWith('room:') }),
+        })
+      ).env,
+    );
+    expect(limited.status).toBe(429);
+    expect(headersOf(limited)).toEqual(['60', '0', '60', '60']);
+
+    const forbidden = await developerApiWorker.fetch(
+      apiRequest(),
+      (await createEnvironment({ scopeMask: developerApiScopes['queue:read'] })).env,
+    );
+    expect(forbidden.status).toBe(403);
+    expect(headersOf(forbidden)).toEqual([null, null, null, null]);
+  });
+
   it('returns 304 for the current projection ETag without a body', async () => {
     const { env, facadeFetch } = await createEnvironment();
     const initial = await developerApiWorker.fetch(apiRequest(), env);
@@ -1000,6 +1054,24 @@ describe('Developer API read-only public Worker', () => {
 
     expect(malformed.status).toBe(200);
     expect(stale.status).toBe(200);
+  });
+
+  it('answers a read whose If-None-Match is too long as if it had none', async () => {
+    const { env } = await createEnvironment();
+    const initial = await developerApiWorker.fetch(apiRequest(), env);
+    const etag = initial.headers.get('etag');
+    if (!etag) throw new Error('missing ETag');
+
+    const response = await developerApiWorker.fetch(
+      apiRequest(undefined, {
+        headers: { 'if-none-match': [etag, etag, etag].join(', ') },
+      }),
+      env,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('etag')).toBe(etag);
+    await expect(response.json()).resolves.toMatchObject({ ok: true, command: 'room.get' });
   });
 
   it('changes ETags whenever a response representation changes without a revision bump', async () => {
@@ -1105,6 +1177,110 @@ describe('Developer API read-only public Worker', () => {
     expect(facadeFetch).not.toHaveBeenCalled();
   });
 
+  describe('logs of a failed request', () => {
+    async function warningsOf(env: object, request = apiRequest()) {
+      resetWorkerLogForTests();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      warn.mockClear();
+      const waiting: Promise<unknown>[] = [];
+      try {
+        const response = await developerApiWorker.fetch(request, env, {
+          waitUntil: (task) => waiting.push(task),
+        });
+        await Promise.all(waiting);
+        const calls = warn.mock.calls.map((call) => [...call]);
+        const text = JSON.stringify(calls);
+        for (const secret of [API_KEY, KEY_ID, ROOM_CODE, '203.0.113.10', 'private']) {
+          expect(text).not.toContain(secret);
+        }
+        return { calls, response, requestId: response.headers.get('x-request-id') };
+      } finally {
+        warn.mockRestore();
+      }
+    }
+
+    it('names a failing key database and the request number that the caller sees', async () => {
+      const { env } = await createEnvironment({ dbFail: true });
+      const { calls, response, requestId } = await warningsOf(env);
+      expect(response.status).toBe(503);
+      const answer = (await response.json()) as { error: { requestId: string } };
+      expect(requestId).toBe(answer.error.requestId);
+      expect(calls).toEqual([
+        [
+          '[Developer API] Dependency failed',
+          { dependency: 'key_database', status: null, reason: 'Error' },
+        ],
+        [
+          '[Developer API] Request failed',
+          { requestId, operation: 'room.get', code: 'BACKEND_UNAVAILABLE' },
+        ],
+      ]);
+    });
+
+    it('names a facade that fails, answers wrongly or does not exist', async () => {
+      const operation = 'room.get';
+      const failing = (facade: unknown) =>
+        createEnvironment().then(({ env }) => warningsOf({ ...env, DEVELOPER_API_FACADE: facade }));
+      const lost = await failing({
+        fetch: async () => {
+          throw new Error('Network connection lost.');
+        },
+      });
+      expect(lost.calls).toEqual([
+        [
+          '[Developer API] Dependency failed',
+          { dependency: 'facade', status: null, reason: 'network_lost' },
+        ],
+        [
+          '[Developer API] Request failed',
+          { requestId: lost.requestId, operation, code: 'BACKEND_UNAVAILABLE' },
+        ],
+      ]);
+      const refused = await failing({
+        fetch: async () => jsonResponse({ error: 'private text' }, 500),
+      });
+      expect(refused.calls[0]).toEqual([
+        '[Developer API] Dependency failed',
+        { dependency: 'facade', status: 500, reason: 'unexpected_answer' },
+      ]);
+      const invalid = await failing({ fetch: async () => jsonResponse({ private: true }) });
+      expect(invalid.calls).toEqual([
+        [
+          '[Developer API] Request failed',
+          { requestId: invalid.requestId, operation, code: 'INTERNAL_RESPONSE_INVALID' },
+        ],
+      ]);
+      const missing = await failing(undefined);
+      expect(missing.calls[0]).toEqual([
+        '[Developer API] Dependency failed',
+        { dependency: 'facade', status: null, reason: 'not_configured' },
+      ]);
+    });
+
+    it('names a limiter that does not answer', async () => {
+      const { env } = await createEnvironment();
+      const { calls } = await warningsOf({
+        ...env,
+        DEVELOPER_API_LIMITERS: {
+          idFromName: (name: string) => name,
+          get: () => ({ fetch: async () => jsonResponse({ error: 'private' }, 503) }),
+        },
+      });
+      expect(calls.map(([, fields]) => fields)).toEqual([
+        { dependency: 'rate_limiter', status: 503, reason: 'unexpected_answer' },
+        expect.objectContaining({ code: 'API_NOT_CONFIGURED' }),
+      ]);
+    });
+
+    it('logs nothing for an answer that is no failure or a mode that is off', async () => {
+      const { env } = await createEnvironment();
+      expect((await warningsOf(env)).calls).toEqual([]);
+      const unauthorized = apiRequest(undefined, { headers: { authorization: 'Bearer nothing' } });
+      expect((await warningsOf(env, unauthorized)).calls).toEqual([]);
+      expect((await warningsOf({ ...env, DEVELOPER_API_MODE: 'off' })).calls).toEqual([]);
+    });
+  });
+
   it('fails closed on malformed scope, expiry, and revocation rows', async () => {
     const now = Date.now();
     const base = (await createEnvironment()).database.first.mock.results;
@@ -1145,7 +1321,13 @@ describe('Developer API read-only public Worker', () => {
     const readResponse = await developerApiWorker.fetch(apiRequest(), read.env);
 
     expect(readResponse.status).toBe(409);
-    expect(await errorCode(readResponse)).toBe('DEVELOPER_API_AUTHORITY_STALE');
+    await expect(readResponse.json()).resolves.toMatchObject({
+      error: {
+        code: 'DEVELOPER_API_AUTHORITY_STALE',
+        message:
+          'The room authority changed after this key was issued. Request a new key from contact@musixquare.com.',
+      },
+    });
     expect(JSON.parse(String(read.facadeFetch.mock.calls[0]?.[1]?.body))).toMatchObject({
       roomCode: ROOM_CODE,
       roomGeneration: 0,
@@ -1179,6 +1361,35 @@ describe('Developer API read-only public Worker', () => {
       roomGeneration: 0,
       developerAuthorityEpoch: 7,
       keyId: KEY_ID,
+    });
+  });
+
+  it('tells a refused reorder that its list may be wrong and not only outdated', async () => {
+    const setup = await createEnvironment({
+      scopeMask: developerApiScopes['queue:write'],
+      facadePayload: { error: 'PLAYLIST_REVISION_CONFLICT' },
+      facadeStatus: 409,
+      mode: 'enabled',
+    });
+    const response = await developerApiWorker.fetch(
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.reorder`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'idempotency-key': 'request.queue-reorder-0002',
+        },
+        body: JSON.stringify({ basePlaylistRevision: 4, queueItemIds: [QUEUE_ITEM_ID] }),
+      }),
+      setup.env,
+    );
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({
+      error: {
+        code: 'PLAYLIST_REVISION_CONFLICT',
+        message:
+          'The playlist changed, or queueItemIds does not list exactly its current items. Read the queue again and send its revision with the complete order.',
+        retryable: false,
+      },
     });
   });
 
@@ -2171,6 +2382,41 @@ describe('Developer API read-only public Worker', () => {
     expect(media.facadeFetch).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['media.completeUpload', { assetId: ASSET_ID }, uploadCompletionPayload(), 201],
+    ['queue.add', { videoId: 'dQw4w9WgXcQ', name: 'Track' }, queuePayload(), 503],
+  ])(
+    'outlasts its facade only while an upload is completed: %s',
+    async (command, body, answer, status) => {
+      vi.useFakeTimers();
+      const setup = await createEnvironment({
+        scopeMask: developerApiScopes['media:upload'] | developerApiScopes['queue:write'],
+      });
+      let answerFacade!: (response: Response) => void;
+      let markCalled!: () => void;
+      const called = new Promise<void>((resolve) => (markCalled = resolve));
+      setup.facadeFetch.mockImplementation(() => {
+        markCalled();
+        return new Promise<Response>((resolve) => (answerFacade = resolve));
+      });
+      const pending = developerApiWorker.fetch(
+        apiRequest(`/rooms/${ROOM_CODE}/commands/${command}`, {
+          method: 'POST',
+          body: JSON.stringify(body),
+          headers: {
+            'content-type': 'application/json',
+            'idempotency-key': 'request.slow-mutation-0001',
+          },
+        }),
+        setup.env,
+      );
+      await called;
+      await vi.advanceTimersByTimeAsync(PRO_ROOM_MEDIA_COMPLETE_TIMEOUT_MS + 1);
+      answerFacade(jsonResponse(answer, 201));
+      expect((await pending).status).toBe(status);
+    },
+  );
+
   it('marks an incomplete direct upload as retryable with a short retry hint', async () => {
     const setup = await createEnvironment({
       scopeMask: developerApiScopes['media:upload'] | developerApiScopes['queue:write'],
@@ -2192,6 +2438,33 @@ describe('Developer API read-only public Worker', () => {
     expect(response.headers.get('retry-after')).toBe('1');
     await expect(response.json()).resolves.toMatchObject({
       error: { code: 'UPLOAD_INCOMPLETE', retryable: true },
+    });
+  });
+
+  it('names the key and the room when the limit of unfinished uploads is reached', async () => {
+    const setup = await createEnvironment({
+      scopeMask: developerApiScopes['media:upload'] | developerApiScopes['queue:write'],
+      facadePayload: { error: 'RESERVATION_CAPACITY_EXCEEDED' },
+      facadeStatus: 409,
+    });
+    const response = await developerApiWorker.fetch(
+      apiRequest(`/rooms/${ROOM_CODE}/commands/media.beginUpload`, {
+        method: 'POST',
+        body: JSON.stringify({ name: 'Orchestra.flac', byteLength: 4_096, mime: 'audio/flac' }),
+        headers: {
+          'content-type': 'application/json',
+          'idempotency-key': 'request.upload-limit',
+        },
+      }),
+      setup.env,
+    );
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({
+      error: {
+        code: 'RESERVATION_CAPACITY_EXCEEDED',
+        message: 'This API key or the room has too many unfinished uploads.',
+        retryable: false,
+      },
     });
   });
 
@@ -2733,6 +3006,62 @@ describe('Developer API read-only public Worker', () => {
     }
   });
 
+  it.each([
+    ['read', {}, {}],
+    [
+      'write',
+      { path: `/rooms/${ROOM_CODE}/commands/playback.pause` },
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'idempotency-key': 'request.plain-http-0001',
+        },
+        body: '{}',
+      },
+    ],
+    ['read while the API is off', { mode: 'off' }, {}],
+  ] as Array<[string, { path?: string; mode?: string }, RequestInit]>)(
+    'refuses a %s over HTTP before it looks at the key',
+    async (_name, { path, mode }, options) => {
+      const setup = await createEnvironment({
+        scopeMask: developerApiScopes['room:read'] | developerApiScopes['playback:control'],
+        ...(mode ? { mode } : {}),
+      });
+      const { headers } = apiRequest(path, options);
+      const response = await developerApiWorker.fetch(
+        new Request(`http://api.musixquare.com${path ?? `/rooms/${ROOM_CODE}`}`, {
+          ...options,
+          headers,
+        }),
+        setup.env,
+      );
+
+      expect(response.status).toBe(403);
+      expect(response.headers.has('location')).toBe(false);
+      await expect(response.json()).resolves.toMatchObject({
+        ok: false,
+        error: { code: 'HTTPS_REQUIRED', retryable: false },
+      });
+      expect(setup.limiter.calls).toEqual([]);
+      expect(setup.database.first).not.toHaveBeenCalled();
+      expect(setup.facadeFetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['localhost:8787', '127.0.0.1:8787', '[::1]:8787'])(
+    'answers a local Worker over HTTP at %s',
+    async (host) => {
+      const { env } = await createEnvironment();
+      const { headers } = apiRequest();
+      const response = await developerApiWorker.fetch(
+        new Request(`http://${host}/rooms/${ROOM_CODE}`, { headers }),
+        env,
+      );
+      expect(response.status).toBe(200);
+    },
+  );
+
   it('applies the HMAC ingress limiter before D1 and returns Retry-After', async () => {
     const limiter = limiterNamespace({ block: (name) => name.startsWith('ingress:') });
     const { env, database } = await createEnvironment({ limiter });
@@ -2947,6 +3276,8 @@ describe('Developer API authority epoch facade contract', () => {
 class FakeStorage {
   readonly values = new Map<string, unknown>();
   alarmAt: number | null = null;
+  /** Whether the object still has a store: any write makes one, also deleteAlarm. */
+  exists = false;
   deleteAllCalls = 0;
 
   async get(key: string): Promise<unknown> {
@@ -2955,19 +3286,24 @@ class FakeStorage {
 
   async put(key: string, value: unknown): Promise<void> {
     this.values.set(key, structuredClone(value));
+    this.exists = true;
   }
 
   async setAlarm(timestamp: number): Promise<void> {
     this.alarmAt = timestamp;
+    this.exists = true;
   }
 
   async deleteAlarm(): Promise<void> {
     this.alarmAt = null;
+    this.exists = true;
   }
 
   async deleteAll(): Promise<void> {
     this.deleteAllCalls += 1;
     this.values.clear();
+    this.alarmAt = null;
+    this.exists = false;
   }
 
   async delete(key: string): Promise<void> {
@@ -3008,6 +3344,29 @@ describe('Developer API atomic room limiter', () => {
     const next = await following;
     expect(next.status).toBe(200);
     await expect(next.json()).resolves.toMatchObject({ allowed: true });
+  });
+
+  it('reports the own limit of the key until the room limit is the one that is reached', async () => {
+    const limiter = new DeveloperApiRateLimiter({ storage: new FakeStorage() } as never);
+    const read = async (index: number) => {
+      const response = await limiter.fetch(
+        new Request('https://developer-api-rate.internal/check', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            operation: 'authenticated-read',
+            keyId: String(index).padStart(16, '0'),
+            roomGeneration: 0,
+          }),
+        }),
+      );
+      return response.json();
+    };
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-17T00:00:00.000Z'));
+    for (let index = 0; index < 179; index += 1) await read(index);
+    expect(await read(179)).toMatchObject({ allowed: true, limit: 60, remaining: 59 });
+    expect(await read(180)).toMatchObject({ allowed: false, limit: 180, remaining: 0 });
   });
 
   it('does not partially charge the room bucket when the key bucket is blocked', async () => {
@@ -3153,6 +3512,83 @@ describe('Developer API atomic room limiter', () => {
     }
   });
 
+  it.each([
+    ['authenticated-read', 3, 60, 180, 60_000],
+    ['authenticated-command', 3, 30, 90, 60_000],
+    ['authenticated-queue-write', 3, 10, 30, 60_000],
+    ['authenticated-media-upload-create', 3, 10, 30, 3_600_000],
+    ['authenticated-media-upload-complete', 3, 30, 90, 3_600_000],
+  ])(
+    'counts %s of all keys of a room together',
+    async (operation, keys, keyLimit, roomLimit, windowMs) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-07-17T00:00:00.000Z'));
+      const limiter = new DeveloperApiRateLimiter({ storage: new FakeStorage() } as never);
+      const check = async (keyId: string) =>
+        (
+          await limiter.fetch(
+            new Request('https://developer-api-rate.internal/check', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ operation, keyId, roomGeneration: 0 }),
+            }),
+          )
+        ).json();
+      // No key reaches more than its own limit, but together they reach that of the room.
+      expect(keys * keyLimit).toBe(roomLimit);
+      for (let key = 0; key < keys; key += 1) {
+        for (let index = 0; index < keyLimit; index += 1) {
+          expect(await check(String(key).repeat(16))).toMatchObject({ allowed: true });
+        }
+      }
+      const refused = {
+        allowed: false,
+        limit: roomLimit,
+        remaining: 0,
+        retryAfterSeconds: windowMs / 1_000,
+      };
+      expect(await check('9'.repeat(16))).toMatchObject(refused);
+      vi.advanceTimersByTime(windowMs - 1);
+      expect(await check('9'.repeat(16))).toMatchObject({ ...refused, retryAfterSeconds: 1 });
+      vi.advanceTimersByTime(1);
+      expect(await check('9'.repeat(16))).toMatchObject({ allowed: true });
+    },
+  );
+
+  it('counts up to 256 callers at once and refuses the next one without a charge', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-17T00:00:00.000Z'));
+    const check = async (callers: number) => {
+      const storage = new FakeStorage();
+      const windowStartMs = Date.now();
+      const bucket = { limit: 60, count: 1, windowStartMs, resetAtMs: windowStartMs + 60_000 };
+      storage.values.set(
+        'buckets',
+        Object.fromEntries(Array.from({ length: callers }, (_, i) => [`key:${i}:read`, bucket])),
+      );
+      const response = await new DeveloperApiRateLimiter({ storage } as never).fetch(
+        new Request('https://developer-api-rate.internal/check', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            operation: 'authenticated-read',
+            keyId: KEY_ID,
+            roomGeneration: 0,
+          }),
+        }),
+      );
+      const stored = Object.keys(storage.values.get('buckets') as object).length;
+      return { status: response.status, stored, body: await response.json() };
+    };
+    // One request adds the count of its key and the count of its room.
+    expect(await check(254)).toMatchObject({ status: 200, stored: 256, body: { allowed: true } });
+    expect(await check(255)).toEqual({
+      status: 503,
+      stored: 255,
+      body: { error: 'RATE_STATE_CAPACITY_EXCEEDED' },
+    });
+  });
+
   it('deletes expired per-IP limiter storage on its alarm', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-17T00:00:00.000Z'));
@@ -3172,6 +3608,7 @@ describe('Developer API atomic room limiter', () => {
     expect(storage.values.size).toBe(0);
     expect(storage.deleteAllCalls).toBe(1);
     expect(storage.alarmAt).toBeNull();
+    expect(storage.exists).toBe(false);
   });
 
   it('removes all rate buckets and the pending alarm when a PRO room is decommissioned', async () => {
@@ -3237,6 +3674,50 @@ describe('Developer API atomic room limiter', () => {
     await limiter.alarm();
     expect([...storage.values.keys()]).toEqual(['decommissioned']);
     expect(storage.alarmAt).toBeNull();
+  });
+
+  it('serves one incarnation of a room and leaves its counts alone for every other', async () => {
+    const storage = new FakeStorage();
+    const limiter = new DeveloperApiRateLimiter({ storage } as never);
+    const read = async (roomGeneration: number) => {
+      const response = await limiter.fetch(
+        new Request('https://developer-api-rate.internal/check', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ operation: 'authenticated-read', keyId: KEY_ID, roomGeneration }),
+        }),
+      );
+      return { status: response.status, body: await response.json() };
+    };
+    const decommission = async (roomGeneration: number) => {
+      const response = await limiter.fetch(
+        new Request('https://developer-api-rate.internal/internal/admin/v1/decommission', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-mxqr-pro-room-code': ROOM_CODE,
+            'x-mxqr-pro-room-generation': String(roomGeneration),
+          },
+          body: JSON.stringify({
+            roomCode: ROOM_CODE,
+            roomGeneration,
+            requestId: '12345678-1234-4123-8123-123456789abc',
+          }),
+        }),
+      );
+      return { status: response.status, body: await response.json() };
+    };
+    expect(await read(7)).toMatchObject({ status: 200, body: { allowed: true } });
+    const stored = structuredClone([...storage.values]);
+    const mismatch = { status: 410, body: { error: 'PRO_ROOM_GENERATION_MISMATCH' } };
+    for (const other of [6, 8]) {
+      expect(await read(other)).toEqual(mismatch);
+      expect(await decommission(other)).toEqual(mismatch);
+    }
+    expect([...storage.values]).toEqual(stored);
+    expect(storage.alarmAt).not.toBeNull();
+    expect(await read(7)).toMatchObject({ status: 200, body: { allowed: true } });
+    expect((await decommission(7)).status).toBe(200);
   });
 
   it('preserves a committed deletion fence when a repeated decommission write fails', async () => {
@@ -3796,6 +4277,92 @@ describe('V2 public control contract', () => {
       (await developerApiWorker.fetch(apiRequest('/rooms/000000/capabilities'), env)).status,
     ).toBe(404);
   });
+  it('asks every command for the scopes that the reference names and refuses a key that lacks one', async () => {
+    const required: Record<string, (keyof typeof developerApiScopes)[]> = {
+      getCapabilities: [],
+      'commands.get': [],
+      'room.get': ['room:read'],
+      'playback.get': ['playback:read'],
+      'audio.getEffects': ['effects:read'],
+      'queue.getMode': ['playback:read'],
+      'queue.get': ['queue:read'],
+      'playlists.get': ['queue:read'],
+      'playlists.getQueue': ['queue:read'],
+      'playback.play': ['playback:control'],
+      'playback.pause': ['playback:control'],
+      'playback.next': ['playback:control'],
+      'playback.seek': ['playback:control'],
+      'playback.playItem': ['playback:control'],
+      'playlists.select': ['playback:control'],
+      'audio.setEffects': ['effects:control'],
+      'queue.setMode': ['playback:control'],
+      'queue.add': ['queue:write'],
+      'queue.addBatch': ['queue:write'],
+      'queue.remove': ['queue:write'],
+      'queue.reorder': ['queue:write'],
+      'queue.clearOwned': ['queue:write'],
+      'queue.clear': ['queue:write'],
+      'media.beginUpload': ['media:upload', 'queue:write'],
+      'media.completeUpload': ['media:upload', 'queue:write'],
+    };
+    const paths = Object.fromEntries(
+      Object.entries(reads).map(([command, { path }]) => [
+        command,
+        path.replace('{playlist}', '1').replace('{commandId}', COMMAND_ID),
+      ]),
+    );
+    expect({
+      ...Object.fromEntries(
+        Object.entries(reads).map(([command, { scopes }]) => [command, scopes]),
+      ),
+      ...actions,
+    }).toEqual(required);
+
+    const everyScope = Object.values(developerApiScopes).reduce((mask, scope) => mask | scope, 0);
+    for (const [command, scopes] of Object.entries(required)) {
+      for (const scope of scopes) {
+        const { env, facadeFetch } = await createEnvironment({
+          scopeMask: everyScope & ~developerApiScopes[scope],
+        });
+        const response = await developerApiWorker.fetch(
+          command in paths
+            ? apiRequest('/rooms/' + ROOM_CODE + paths[command])
+            : apiRequest('/rooms/' + ROOM_CODE + '/commands/' + command, { method: 'POST' }),
+          env,
+        );
+        expect(response.status, command + ' without ' + scope).toBe(403);
+        expect(await errorCode(response)).toBe('FORBIDDEN');
+        expect(facadeFetch).not.toHaveBeenCalled();
+      }
+    }
+  });
+  it('answers every read and command of another room with NOT_FOUND, whatever the key may do', async () => {
+    const otherRoom = '000002';
+    const everyScope = Object.values(developerApiScopes).reduce((mask, scope) => mask | scope, 0);
+    for (const mode of ['enabled', 'canary']) {
+      for (const command of [...Object.keys(reads), ...Object.keys(actions)]) {
+        const { env, facadeFetch } = await createEnvironment({ mode, scopeMask: everyScope });
+        env.DEVELOPER_API_CANARY_ROOMS = ROOM_CODE + ',' + otherRoom;
+        const requestIn = (room: string) =>
+          command in reads
+            ? apiRequest(
+                '/rooms/' +
+                  room +
+                  reads[command as keyof typeof reads].path
+                    .replace('{playlist}', '1')
+                    .replace('{commandId}', COMMAND_ID),
+              )
+            : apiRequest('/rooms/' + room + '/commands/' + command, { method: 'POST' });
+        const response = await developerApiWorker.fetch(requestIn(otherRoom), env);
+        expect(response.status, command + ' of another room in mode ' + mode).toBe(404);
+        expect(await errorCode(response)).toBe('NOT_FOUND');
+        expect(facadeFetch).not.toHaveBeenCalled();
+        // The same request is not refused this way in the room of the key.
+        expect((await developerApiWorker.fetch(requestIn(ROOM_CODE), env)).status).not.toBe(404);
+      }
+    }
+  });
+
   it('does not advertise writes in read-only mode or uploads with only one of the two scopes', async () => {
     for (const mode of ['read-only', 'enabled']) {
       const { env } = await createEnvironment({

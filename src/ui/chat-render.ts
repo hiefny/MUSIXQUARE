@@ -195,14 +195,14 @@ function renderParsedChatContent(target: HTMLElement, text: string): void {
  * rendered text back is lossy because an oEmbed title can replace a YouTube
  * URL after render. The delegated copy gesture therefore consumes this inert
  * dataset value and never includes the sender, timestamp, or accessibility
- * hint.
+ * hint. A BOT bubble keeps its own role: `status` announces the answer.
  */
-function makeUserChatBubbleCopyable(bubble: HTMLElement, text: string): void {
+function makeChatBubbleCopyable(bubble: HTMLElement, text: string): void {
   bubble.dataset.chatCopyText = text;
   // One bubble of the log takes Tab (syncChatBubbleTabStop).
   bubble.tabIndex = -1;
   bubble.setAttribute('aria-keyshortcuts', 'Enter ArrowUp ArrowDown Home End');
-  bubble.setAttribute('role', 'group');
+  if (!bubble.hasAttribute('role')) bubble.setAttribute('role', 'group');
   bubble.setAttribute('aria-describedby', 'chat-copy-hint');
 }
 
@@ -369,7 +369,7 @@ function appendUserChatRowContents(
   chatTextDiv.className = 'chat-text';
   renderParsedChatContent(chatTextDiv, text);
   bubble.appendChild(chatTextDiv);
-  makeUserChatBubbleCopyable(bubble, text);
+  makeChatBubbleCopyable(bubble, text);
   try {
     if (bubble.querySelector('.chat-youtube-btn')) bubble.classList.add('has-youtube');
   } catch {
@@ -821,7 +821,10 @@ export function upsertBotChatMessage(
       bubble.setAttribute('aria-busy', 'false');
       bubble.removeAttribute('aria-label');
       group.dataset.botState = 'complete';
-      if (state === 'complete') bus.emit('chat:message-rendered', 'BOT', text, false);
+      if (state === 'complete') {
+        makeChatBubbleCopyable(bubble, text);
+        bus.emit('chat:message-rendered', 'BOT', text, false);
+      }
     }
   }
 

@@ -56,6 +56,7 @@ import {
   isSystemAudioPlaceholderMeta,
   releasePlaybackOwner,
   setPlaybackIdle,
+  setSystemAudioLocallyPaused,
   setSystemAudioReceiving,
   setPlaybackTrackMeta,
 } from '../player/ownership.ts';
@@ -65,7 +66,7 @@ import {
   primeWebRtcAudioDecoder,
   type WebRtcAudioDecoderPrimer,
 } from './webrtc-audio-decoder-primer.ts';
-import type { TrackMeta } from '../types/index.ts';
+import type { QueueItemId, TrackMeta } from '../types/index.ts';
 
 // ─── Tuning ───────────────────────────────────────────────────────
 
@@ -97,12 +98,14 @@ type ReceiveSlot =
       readonly phase: 'claiming';
       readonly generation: number;
       readonly restoreMeta: TrackMeta | null;
+      readonly restoreQueueItemId: QueueItemId | null;
     }
   /** A committed start's restore point, kept until the reception ends. */
   | {
       readonly phase: 'held';
       readonly generation: number;
       readonly restoreMeta: TrackMeta | null;
+      readonly restoreQueueItemId: QueueItemId | null;
     };
 
 /**
@@ -145,12 +148,13 @@ interface ReceiveRoutePort {
 type ReceiveDeadline = 'slot' | 'route';
 
 /**
- * What one route attached: its source on widener.input and its decoder
- * primer. Kept per route, because a route's attach swaps and its detach drops
+ * What one route attached: its source on widener.input, the tracks that feed
+ * it and its decoder primer. Kept per route, because a route's attach swaps and its detach drops
  * only its own; another route's source is never touched.
  */
 interface RouteMedia {
   source: MediaStreamAudioSourceNode | null;
+  tracks: readonly MediaStreamTrack[];
   primer: WebRtcAudioDecoderPrimer | null;
 }
 
@@ -238,7 +242,7 @@ export function adoptSystemAudioReceiveRoute(route: ReceiveRoute): void {
 function mediaOf(route: ReceiveRoute): RouteMedia {
   let media = routeMedia.get(route);
   if (!media) {
-    media = { source: null, primer: null };
+    media = { source: null, tracks: [], primer: null };
     routeMedia.set(route, media);
   }
   return media;
@@ -385,6 +389,7 @@ export function attachSystemAudioSource(
   media.source = ctx.createMediaStreamSource(
     'stream' in received ? received.stream : new MediaStream([received.track]),
   );
+  media.tracks = 'stream' in received ? received.stream.getAudioTracks() : [received.track];
   media.source.connect(widener.input);
   request.onConnected?.();
 
@@ -401,7 +406,23 @@ export function attachSystemAudioSource(
     markSystemAudioReceiving();
     if (request.connectedLog) log.info(request.connectedLog);
   }
+  applySystemAudioLocalPause();
   return 'attached';
+}
+
+/**
+ * A listener's own Pause (systemAudio.isLocallyPaused) disables the received
+ * tracks: they play silence, stay consumed, and are live again at once. Every
+ * attach and resume applies it, so a retry or another route stays paused. A
+ * start and an end of the reception clear it; a source that outlives the end
+ * stays silent, because only a reception that plays enables its tracks.
+ */
+export function applySystemAudioLocalPause(): void {
+  const enabled = !getState('systemAudio.isLocallyPaused');
+  if (enabled && !getState('systemAudio.isReceiving')) return;
+  for (const { tracks } of routeMedia.values()) {
+    for (const track of tracks) track.enabled = enabled;
+  }
 }
 
 /**
@@ -427,6 +448,7 @@ export function resumeSystemAudioRoute(route: ReceiveRoute): void {
   if (!routeMedia.get(route)?.source) return;
   if (!admitsRoute(route, 'resume')) return;
   markSystemAudioReceiving();
+  applySystemAudioLocalPause();
 }
 
 /** Drops what the route attached: its source and its decoder primer. */
@@ -440,6 +462,7 @@ export function detachSystemAudioRoute(route: ReceiveRoute): void {
     }
     media.source = null;
   }
+  media.tracks = [];
   cleanupWebRtcAudioDecoderPrimer(media.primer);
   media.primer = null;
 }
@@ -615,7 +638,13 @@ export function endTrustedSystemAudioReception(): void {
   // Consume the restore point before closing the routes. Synchronous close
   // callbacks and repeated room-leave cleanup must never replay an earlier
   // snapshot. A nested end leaves the start's restore point to the start.
-  const restoreMeta = slot.phase === 'idle' || nestedInStart ? null : slot.restoreMeta;
+  // A title whose track left the selection during the share has nothing behind it.
+  const restoreMeta =
+    slot.phase === 'idle' ||
+    nestedInStart ||
+    slot.restoreQueueItemId !== getState('playlist.currentQueueItemId')
+      ? null
+      : slot.restoreMeta;
   if (!nestedInStart) slot = { phase: 'idle', generation: slot.generation + 1 };
   cancelAllTrustedReceptionWaiters();
   debug.lastCleanupAt = Date.now();
@@ -628,6 +657,7 @@ export function endTrustedSystemAudioReception(): void {
   for (const port of routes.values()) port.endReception?.();
 
   setSystemAudioReceiving(false);
+  setSystemAudioLocallyPaused(false);
   if (!wasSystemAudioPlaceholder && !wasSlotClaim) {
     // A newer playback owner already replaced this receive slot, the
     // 'system-audio' owner is the sharer's own claim, or the end is nested
@@ -673,6 +703,7 @@ export function beginTrustedSystemAudioReception(
     phase: 'claiming',
     generation,
     restoreMeta: previous.phase === 'idle' ? null : previous.restoreMeta,
+    restoreQueueItemId: previous.phase === 'idle' ? null : previous.restoreQueueItemId,
   };
   const committed = commitTrustedSystemAudioReception(generation, surface, options.deadline);
   // A reception end nested in the commit before the placeholder claim (a
@@ -682,7 +713,7 @@ export function beginTrustedSystemAudioReception(
   if (slot.phase === 'claiming' && slot.generation === generation) {
     slot =
       committed || previous.phase === 'held'
-        ? { phase: 'held', generation, restoreMeta: slot.restoreMeta }
+        ? { ...slot, phase: 'held' }
         : { phase: 'idle', generation };
   }
   settleTrustedReceptionWaiters(generation, committed);
@@ -706,12 +737,13 @@ function commitTrustedSystemAudioReception(
     phase: 'claiming',
     generation,
     restoreMeta: isSharerMeta(currentMeta) ? null : currentMeta,
+    restoreQueueItemId: getState('playlist.currentQueueItemId'),
   };
   stopAllMedia({ silent: true, cancelInFlight: true });
   cancelIncomingFileTransfer('system-audio-start');
   cancelRemoteShareWait('system-audio-start');
   clearManagedTimer('preloadRecoveryWatchdog');
-  clearManagedTimer('preloadUiWatchdog');
+  setSystemAudioLocallyPaused(false);
   claimPlaybackOwner('system-audio', {
     pending: true,
     currentTrackMeta: createSystemAudioTrackMeta('receiving', undefined, surface),

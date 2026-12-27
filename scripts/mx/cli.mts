@@ -14,7 +14,7 @@ import { commandGroups, controlTools } from './tools.mts';
 const help = `MUSIXQUARE control · V${CONTROL_API_VERSION}
 
   ${program} browser [--url=http://localhost:3000/] [--channel=chrome|msedge] [--headed|--headless]
-      Keep an isolated browser open. Enter one command per line, exit with Ctrl+D or exit.
+      Keep an isolated browser open. Enter one command per line, end with exit or Ctrl+C.
       room join 123456 | playback play | playback seek 30 | audio volume 40
       YouTube plays only with a window. In a terminal the tool asks whether to open one.
       --headed opens it without asking, and --headless runs without one.
@@ -41,12 +41,15 @@ const help = `MUSIXQUARE control · V${CONTROL_API_VERSION}
 
   ${program} --version
 
-  All commands and arguments: https://musixquare.com/developers/
+  All commands and arguments: https://github.com/hiefny/MUSIXQUARE/blob/main/docs/control-api.md
 `;
 
 function record(value: unknown): value is Parameters {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
+
+/** What is wrong with a line, in a sentence of this tool that repeats nothing from the line. */
+class LineError extends Error {}
 
 function parseCommand(
   line: string,
@@ -61,7 +64,7 @@ function parseCommand(
     ) {
       return { command: parsed.command, params: parsed.params ?? {} };
     }
-    throw new Error('Expected command and params.');
+    throw new LineError('Expected command and params.');
   }
   const [word = '', second = '', ...tail] = line.split(/\s+/);
   const grouped = commandGroups.includes(word);
@@ -77,30 +80,37 @@ function parseCommand(
   if (!raw) return { command, params: {} };
   if (raw.startsWith('{')) {
     const body: unknown = JSON.parse(line.slice(line.indexOf('{')));
-    if (!record(body)) throw new Error('Expected a JSON object.');
+    if (!record(body)) throw new LineError('Expected a JSON object.');
     return { command, params: body };
   }
-  const short = new Map([
-    ['room.join', 'code'],
-    ['queue.add', 'url'],
-    ['playback.seek', 'positionSeconds'],
-    ['playback.playItem', 'queueItemId'],
-    ['queue.remove', 'queueItemId'],
-    ['commands.get', 'commandId'],
-    ['playlists.select', 'playlist'],
-    ['playlists.getQueue', 'playlist'],
-    ['audio.volume', 'percent'],
-    ['audio.channel', 'channel'],
-    ['audio.eq', 'preset'],
-    ['settings.theme', 'mode'],
+  // The argument that a bare value fills, and a value for the example. An ID has no example.
+  const short = new Map<string, [key: string, sample?: string]>([
+    ['room.join', ['code', '123456']],
+    ['queue.add', ['url', 'https://youtu.be/dEmO12aBc34']],
+    ['playback.seek', ['positionSeconds', '90']],
+    ['playback.playItem', ['queueItemId']],
+    ['queue.remove', ['queueItemId']],
+    ['commands.get', ['commandId']],
+    ['playlists.select', ['playlist', '2']],
+    ['playlists.getQueue', ['playlist', '2']],
+    ['audio.volume', ['percent', '40']],
+    ['audio.channel', ['channel', 'left']],
+    ['audio.eq', ['preset', 'warm']],
+    ['settings.theme', ['mode', 'dark']],
   ]);
-  const key = short.get(command);
+  const [key, sample] = short.get(command) ?? [];
+  if (!key) throw new LineError('Supply named arguments as a JSON object.');
+  const example = sample ? ` Example: ${command.replace('.', ' ')} ${sample}` : '';
+  if (['positionSeconds', 'playlist', 'percent'].includes(key)) {
+    const value = Number(raw);
+    if (!Number.isFinite(value))
+      throw new LineError('Expected a number and nothing else.' + example);
+    return { command, params: { [key]: value } };
+  }
   // cmd.exe keeps single quotes, so quoted JSON arrives as one word that starts with a quote.
-  if (!key || /^['"]|\s/.test(raw)) throw new Error('Supply named arguments as a JSON object.');
-  const value = ['positionSeconds', 'playlist', 'percent'].includes(key) ? Number(raw) : raw;
-  if (typeof value === 'number' && !Number.isFinite(value))
-    throw new Error('Expected a finite number.');
-  return { command, params: { [key]: value } };
+  if (/^['"]|\s/.test(raw))
+    throw new LineError('Expected one value without spaces or quotes, or a JSON object.' + example);
+  return { command, params: { [key]: raw } };
 }
 
 export async function runLine(line: string, target: 'browser' | 'pro', invoke: Invoke) {
@@ -110,7 +120,12 @@ export async function runLine(line: string, target: 'browser' | 'pro', invoke: I
   } catch (error) {
     // The session refused the command. Nothing was wrong with the line.
     if (error instanceof StartupError) return failure('NOT_READY', error.message);
-    return failure('INVALID_REQUEST', 'Expected a command followed by named JSON arguments.');
+    return failure(
+      'INVALID_REQUEST',
+      error instanceof LineError
+        ? error.message
+        : 'Expected a command followed by named JSON arguments.',
+    );
   }
 }
 
@@ -159,18 +174,28 @@ function readAhead(input: AsyncIterable<string | Uint8Array>, ended: () => void)
   });
 }
 
-/** One line per reply for any line reader: JSON leaves these three separators raw. */
+/**
+ * A person is done: the word, or the end key alone on a line. A Windows console passes Ctrl+D and
+ * Ctrl+Z on as characters, where other terminals end the input.
+ */
+const isEnd = (line: string) => ['exit', '\u0004', '\u001a'].includes(line.trim());
+
+/**
+ * One line per reply for any line reader, and nothing that moves or hides text in a terminal:
+ * JSON leaves these separators, control characters and direction marks raw, and a title in the
+ * room can carry them. A JSON reader gets the same value.
+ */
 const replyLine = (reply: unknown) =>
   JSON.stringify(reply).replace(
-    /[\u0085\u2028\u2029]/g,
-    (separator) => '\\u' + separator.charCodeAt(0).toString(16).padStart(4, '0'),
+    /[\u007f-\u009f\u2028\u2029]|\p{Bidi_Control}/gu,
+    (character) => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0'),
   );
 
 /**
  * One reply per line: a typed command, or a JSON-RPC message when a handler is given.
- * Each reply is written before the next line is read. While `opening` holds, a tool call
- * waits for the browser, so reading goes on: the messages after it get their replies, and
- * the end of the input is seen at once.
+ * The reply to a typed command is written before the next line is read. A tool call can wait
+ * for the browser or for the room, so there reading goes on: the messages after it get their
+ * replies, and the end of the input is seen at once.
  */
 export async function serveLines(
   input: AsyncIterable<string | Uint8Array>,
@@ -178,11 +203,11 @@ export async function serveLines(
   invoke: Invoke,
   handle: ReturnType<typeof createMcpHandler> | null,
   write: (reply: unknown) => void,
-  opening: () => boolean = () => false,
 ) {
+  const unfinished = new Set<Promise<void>>();
   for await (const line of readLines(input)) {
     if (!handle) {
-      if (line.trim() === 'exit') break;
+      if (isEnd(line)) break;
       if (line.trim()) write(await runLine(line, target, invoke));
       continue;
     }
@@ -193,12 +218,13 @@ export async function serveLines(
       write({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
       continue;
     }
-    const waits = opening();
-    const answered = handle(message).then((reply) => {
+    const answered: Promise<void> = handle(message).then((reply) => {
+      unfinished.delete(answered);
       if (reply !== undefined) write(reply);
     });
-    if (!waits) await answered;
+    unfinished.add(answered);
   }
+  await Promise.all(unfinished);
 }
 
 const channels: readonly string[] = ['chrome', 'msedge'] satisfies BrowserChannel[];
@@ -283,7 +309,7 @@ function proInvoke(key: string | undefined): ToolInvoke {
     pro.invoke(name, params, options ?? (key !== undefined ? { idempotencyKey: key } : {}));
 }
 
-/** Asks until one line answers. The end of the input is no answer. */
+/** Asks until one line answers. The end of the input is no answer, and neither is exit. */
 async function askForWindow(lines: AsyncIterator<string>): Promise<boolean | undefined> {
   const release = endOnSignal();
   try {
@@ -292,7 +318,7 @@ async function askForWindow(lines: AsyncIterator<string>): Promise<boolean | und
         'Open a browser window too? YouTube plays only in a window that you can see. [Y/n] ',
       );
       const { done, value } = await lines.next();
-      if (done) return undefined;
+      if (done || isEnd(value)) return undefined;
       const answer = value.trim().toLowerCase();
       if (['', 'y', 'yes'].includes(answer)) return true;
       if (['n', 'no'].includes(answer)) return false;
@@ -347,7 +373,7 @@ async function serve(
       console.error('MUSIXQUARE · try getCapabilities, room create, status or exit');
     const write = (reply: unknown) => console.log(replyLine(reply));
     const input = browser ? readAhead(source, browser.inputEnded) : source;
-    await serveLines(input, target, invoke, handle, write, browser?.opening);
+    await serveLines(input, target, invoke, handle, write);
   } finally {
     await browser?.close();
   }

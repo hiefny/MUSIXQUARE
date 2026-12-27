@@ -58,7 +58,9 @@ bypass the app's existing password login after Access is enabled.
 The inner login reads `MXQR_ADMIN_PASSWORD` and
 `MXQR_ADMIN_SESSION_SECRET` exactly as stored. Leading or trailing whitespace
 is part of either secret; when rotating them, use a secret-entry method that
-does not silently add a newline or trim/quote the value.
+does not silently add a newline or trim/quote the value. Changing only the
+password leaves sessions that were already issued valid for up to 12 hours;
+changing `MXQR_ADMIN_SESSION_SECRET` ends every admin session at once.
 
 ## Activation Safety
 

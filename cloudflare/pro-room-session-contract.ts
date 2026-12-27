@@ -12,6 +12,82 @@ export const PRO_ROOMS_PATH = '/v1/rooms';
 export const DEVICE_PLATFORM_HEADER = 'X-MXQR-Device-Platform';
 export const PRO_ENTRY_POLICY_HEADERS = Object.freeze({ 'X-MXQR-Pro-Entry-Policy': 'optional-v1' });
 
+/**
+ * Why the room itself ended a share, beside the idle system-audio state it
+ * answers with. A header, because the App refuses an unknown key in that state.
+ */
+export const SYSTEM_AUDIO_END_REASON_HEADER = 'X-MXQR-System-Audio-End';
+export type SystemAudioEndReason = 'device-limit' | 'duration-limit';
+
+/**
+ * Request header of a presence entry whose device still plays what the room
+ * played before it fell asleep. A header, so a room that does not know it
+ * ignores it. The room reads it as in `continuedPositionSeconds` of the Worker.
+ */
+export const PRO_ROOM_PLAYING_CHECKPOINT_HEADER = 'X-MXQR-Pro-Playing-Checkpoint';
+
+/**
+ * Request header, with the value 1, of a heartbeat whose device keeps the
+ * playlist of the `playlistRevision` it names. When the room still has that
+ * revision, a changed room answers `snapshotWithoutPlaylist` in place of
+ * `snapshot`. A header, so a room that does not know it answers in full.
+ */
+export const PRO_ROOM_KNOWN_PLAYLIST_HEADER = 'X-MXQR-Pro-Known-Playlist';
+
+/** What the entering device plays, and the room state it last had for that. */
+export interface ProRoomPlayingCheckpoint {
+  readonly queueItemId: string;
+  readonly playbackRevision: number;
+  readonly roomEpoch: number;
+  readonly positionSeconds: number;
+}
+
+export function encodeProRoomPlayingCheckpoint(value: ProRoomPlayingCheckpoint): string {
+  return JSON.stringify([
+    value.queueItemId,
+    value.playbackRevision,
+    value.roomEpoch,
+    value.positionSeconds,
+  ]);
+}
+
+/** Null for anything else: the entry then goes on as one without the header. */
+export function parseProRoomPlayingCheckpoint(
+  header: string | null,
+): ProRoomPlayingCheckpoint | null {
+  if (!header || header.length > 256) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(header);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(value) || value.length !== 4) return null;
+  const [queueItemId, playbackRevision, roomEpoch, positionSeconds] = value as unknown[];
+  if (
+    typeof queueItemId !== 'string' ||
+    !Number.isSafeInteger(playbackRevision) ||
+    !Number.isSafeInteger(roomEpoch) ||
+    typeof positionSeconds !== 'number' ||
+    !Number.isFinite(positionSeconds)
+  )
+    return null;
+  return {
+    queueItemId,
+    playbackRevision: playbackRevision as number,
+    roomEpoch: roomEpoch as number,
+    positionSeconds,
+  };
+}
+
+/**
+ * Request header of an entry (a new session or a presence entry) that wants its
+ * signaling ticket in the same answer, as `signaling` beside the snapshot. A
+ * header, so a room that does not know it answers as before, and an App that
+ * does not send it never gets a field it would refuse.
+ */
+export const PRO_ROOM_ENTRY_TICKET_HEADER = 'X-MXQR-Pro-Entry-Ticket';
+
 export function proRoomPath(code: string): string {
   return `${PRO_ROOMS_PATH}/${code}`;
 }

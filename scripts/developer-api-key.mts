@@ -400,7 +400,13 @@ export async function runDeveloperApiKeyCli({
     const revoked = execute(
       `UPDATE mxqr_developer_api_keys SET status = 'revoked', revoked_at = ${revokedAt}, ` +
         `updated_at = ${revokedAt} WHERE key_id = ${sqlString(command.keyId)} AND status = 'active' ` +
-        `RETURNING key_id;`,
+        `RETURNING key_id; ` +
+        // The same record that the dashboard writes. D1 runs both statements as one batch.
+        `INSERT OR IGNORE INTO mxqr_developer_api_admin_audit ` +
+        `(actor_id, action, result, key_id, room_code, room_generation, created_at) ` +
+        `SELECT 'operator:cli', 'key.revoke', 'revoked', key_id, room_code, room_generation, revoked_at ` +
+        `FROM mxqr_developer_api_keys WHERE key_id = ${sqlString(command.keyId)} ` +
+        `AND status = 'revoked' AND revoked_at = ${revokedAt};`,
     );
     if (!revoked.some((row) => row?.key_id === command.keyId)) {
       throw new DeveloperApiKeyCliError('Developer API key is missing or already revoked');

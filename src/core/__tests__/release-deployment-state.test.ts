@@ -2971,6 +2971,80 @@ describe('release deployment rollback state', () => {
     }
   });
 
+  it('knows a finished deploy whose version its own step never saw', () => {
+    // The deploy command succeeded, but the step's reads showed only the
+    // baseline until they ran out or failed. Recovery runs right after it.
+    const { baseline, candidate } = rollbackAnswers('app');
+    const older = deployment('app-older', BASELINE_RELEASE_MESSAGE, OLDER_CREATED_ON);
+    const readsRanOut = sequencedDeploymentQuery([baseline]).query;
+    const readsFailed = (() => {
+      let reads = 0;
+      return () => {
+        reads += 1;
+        if (reads > 1) throw new Error('Cloudflare API 503');
+        return deploymentRead(baseline);
+      };
+    })();
+    for (const [stepReads, stepError, shown, status, commands] of [
+      [readsRanOut, 'never became visible', candidate, 'restored', 1],
+      [readsRanOut, 'never became visible', baseline, 'failed', 0],
+      [readsFailed, 'Cloudflare API 503', candidate, 'restored', 1],
+    ] as const) {
+      const { checkpoint, recordDirectory } = prepareRollback(['app']);
+      // Until its reads, the step knows no more than the checkpoint does.
+      writeFileSync(
+        resolve(recordDirectory, 'app-state.json'),
+        readFileSync(resolve(checkpoint, 'app-state.json')),
+      );
+      expect(() =>
+        recordCurrentDeployment('app', recordDirectory, {
+          queryCurrent: stepReads,
+          visibilityRetry: recordingRetry(3).retry,
+        }),
+      ).toThrow(stepError);
+      const runner = vi.fn();
+
+      expect(
+        rollback(checkpoint, {
+          recordDirectory,
+          // A lagging list may also answer what was live before the baseline.
+          queryCurrent: sequencedDeploymentQuery([baseline, older, shown]).query,
+          visibilityRetry: recordingRetry(4).retry,
+          runner,
+          verifyProductionVersion: () => deploymentRead(baseline),
+        }).results,
+        stepError,
+      ).toMatchObject([{ target: 'app', status }]);
+      expect(runner, stepError).toHaveBeenCalledTimes(commands);
+    }
+  });
+
+  it('does not wait for a deploy command that failed', () => {
+    const { checkpoint, recordDirectory } = prepareRollback(['app']);
+    const { baseline } = rollbackAnswers('app');
+    writeFileSync(
+      resolve(recordDirectory, 'app-state.json'),
+      readFileSync(resolve(checkpoint, 'app-state.json')),
+    );
+    expect(() =>
+      recordCurrentDeployment('app', recordDirectory, {
+        queryCurrent: sequencedDeploymentQuery([baseline]).query,
+        waitForVisibility: false,
+      }),
+    ).toThrow('did not create a new 100% production version');
+    const { query, reads } = sequencedDeploymentQuery([baseline]);
+
+    expect(
+      rollback(checkpoint, {
+        recordDirectory,
+        queryCurrent: query,
+        visibilityRetry: recordingRetry(4).retry,
+        runner: vi.fn(),
+      }).results,
+    ).toMatchObject([{ status: 'already-restored' }]);
+    expect(reads).toHaveLength(1);
+  });
+
   it('never calls a Worker restored when the list hides its recorded deployment to the end', () => {
     const { checkpoint, recordDirectory } = prepareRollback(['app', 'pro-room', 'remote-share']);
     const reads: string[] = [];
@@ -3022,6 +3096,17 @@ describe('release deployment rollback state', () => {
     expect(requiresForwardRepair('candidate', recordDirectory)).toBe(true);
     expect(requiresForwardRepair('restored', recordDirectory)).toBe(false);
     expect(requiresForwardRepair('baseline')).toBe(false);
+
+    // So does a deploy that succeeded and that its own step never saw.
+    writeFileSync(
+      resolve(recordDirectory, 'app-state.json'),
+      JSON.stringify({
+        ...readState(checkpoint, 'app'),
+        deployCommandSucceeded: true,
+      }),
+    );
+    expect(requiresForwardRepair('baseline', recordDirectory)).toBe(true);
+    expect(requiresForwardRepair('restored', recordDirectory)).toBe(false);
   });
 
   it('hands both automatic recoveries what the deploy steps recorded', () => {

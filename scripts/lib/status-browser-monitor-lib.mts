@@ -7,8 +7,8 @@
  * - classifyStatusPreflight: the checks run only when GET /api/status answers
  *   schema 1, and report maintenance while it is on.
  * - readSettledStatusPreflight and outageAlreadyReported: when that route gives
- *   no answer or a server error twice, /status is down as well, so the run
- *   fails and GitHub writes to the owner, once per outage.
+ *   no answer, a 429 or a server error twice, /status is down as well, so the
+ *   run fails and GitHub writes to the owner, once per outage.
  * - compareServedAppBuild and resultForServedBuild: while production serves
  *   another App build than this checkout's, a failed check is reported as
  *   skipped, since the checks may expect what the served build lacks.
@@ -328,8 +328,10 @@ export function describeAnswer(answer: JsonAnswer | null): string {
 // ── Preflight ────────────────────────────────────────────────────────────
 
 /**
- * `unreachable`: GET /api/status got no answer or a server error. The same
- * Worker serves /status, so nothing else would show the outage.
+ * `unreachable`: GET /api/status got no answer, a 429 or a server error. The
+ * same Worker serves /status, so nothing else would show the outage. The route
+ * has no limit of its own, so a 429 comes from Cloudflare in the App's place,
+ * for example once the Workers plan's daily requests are used up.
  * `not-deployed`: it answered something else than 200 with schema 1 (production
  * before this train, a rollback without the routes, planned maintenance's 503
  * or a Cloudflare challenge), so the job opens no browser and ends
@@ -341,7 +343,7 @@ export type StatusPreflight = 'unreachable' | 'not-deployed' | 'maintenance' | '
 export function classifyStatusPreflight(answer: JsonAnswer | null): StatusPreflight {
   if (answer === null) return 'unreachable';
   if (
-    answer.status >= 500 &&
+    (answer.status === 429 || answer.status >= 500) &&
     !answer.challenge &&
     errorCode(answer.body) !== 'SERVICE_MAINTENANCE'
   ) {

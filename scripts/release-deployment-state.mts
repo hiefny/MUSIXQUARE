@@ -1291,6 +1291,10 @@ function recordCurrentDeployment(
   // an earlier deployment of this same commit made after it can still pass as
   // this release's own, because ownership is judged by the message.
   let visibility: { readonly current: DeploymentVersion; readonly exhausted: boolean };
+  // The deploy command succeeded, whatever the reads below show. Written before
+  // them, so that a rollback knows it also when they never show the new version,
+  // fail, or are cut off (recordedReleaseDeployment).
+  if (wait) updateState(target, directory, { deployCommandSucceeded: true });
   try {
     visibility = waitForVisibleDeployment(
       `${target} new deployment visibility`,
@@ -2137,19 +2141,25 @@ function rollbackDisposition(state: Record<string, unknown>, current: Deployment
   return isRecordedDeployment || isReleaseMessageMatch ? 'rollback' : 'conflict';
 }
 
+/** All that recovery needs of a deployment this release made: answers up to then are stale. */
+type KnownDeployment = Pick<DeploymentVersion, 'createdOn'>;
+
 function deploymentRecordDirectory(directory: string): string {
   return process.env.MXQR_DEPLOYMENT_RECORDS?.trim() || directory;
 }
 
 // The recovery checkpoint is written before the first deploy, so it cannot say
 // what was deployed after it. The deploy steps keep that in their own state
-// files; this returns the deployment such a file records as this release's own.
-// It only ever makes recovery read again: what may be rolled back is still
-// decided from the checkpoint and the live answer.
+// files; this returns when the deployment that such a file records as this
+// release's own was created. When the deploy command succeeded, but no read of
+// its step showed the new version, all that is known is that this version is
+// newer than the captured baseline. The result only ever makes recovery read
+// again: what may be rolled back is still decided from the checkpoint and the
+// live answer.
 function recordedReleaseDeployment(
   state: Record<string, unknown>,
   recordDirectory: string,
-): DeploymentVersion | null {
+): KnownDeployment | null {
   if (typeof state.target !== 'string') return null;
   const path = pathsFor(state.target, recordDirectory).state;
   if (!existsSync(path)) return null;
@@ -2164,20 +2174,21 @@ function recordedReleaseDeployment(
   if (
     recorded.schemaVersion !== SCHEMA_VERSION ||
     recorded.target !== state.target ||
-    recorded.releaseMessage !== state.releaseMessage ||
-    recorded.ownedByRelease !== true ||
-    typeof recorded.afterVersionId !== 'string' ||
-    !recorded.afterVersionId ||
-    recorded.afterVersionId === state.beforeVersionId
+    recorded.releaseMessage !== state.releaseMessage
   ) {
     return null;
   }
-  return {
-    deploymentId: stringOrNull(recorded.afterDeploymentId),
-    versionId: recorded.afterVersionId,
-    message: stringOrNull(recorded.afterMessage),
-    createdOn: stringOrNull(recorded.afterCreatedOn),
-  };
+  if (
+    recorded.ownedByRelease === true &&
+    typeof recorded.afterVersionId === 'string' &&
+    recorded.afterVersionId &&
+    recorded.afterVersionId !== state.beforeVersionId
+  ) {
+    return { createdOn: stringOrNull(recorded.afterCreatedOn) };
+  }
+  return recorded.deployCommandSucceeded === true
+    ? { createdOn: stringOrNull(state.beforeCreatedOn) }
+    : null;
 }
 
 // Reads production for a rollback. Once a deployment of this release is known,
@@ -2190,7 +2201,7 @@ function recordedReleaseDeployment(
 function rollbackQuery(
   query: QueryCurrentFunction,
   retry: RetryOptions | undefined,
-): (state: AttemptedReleaseState, deployed: DeploymentVersion | null) => QueryCurrentFunction {
+): (state: AttemptedReleaseState, deployed: KnownDeployment | null) => QueryCurrentFunction {
   const budget = { ...VISIBILITY_RETRY, ...retry };
   const sleep = retry?.sleep || sleepSync;
   let waitsLeft = budget.maxAttempts - 1;

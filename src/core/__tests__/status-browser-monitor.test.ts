@@ -377,9 +377,10 @@ describe('status browser monitor preflight', () => {
     expect(classifyStatusPreflight({ status: 200, body: { schemaVersion: 1 } })).toBe('run');
   });
 
-  it('calls production unreachable only for no answer or a server error of its own', () => {
+  it('calls production unreachable only for no answer or an answer given in its place', () => {
     expect(classifyStatusPreflight(null)).toBe('unreachable');
-    for (const status of [500, 502, 503, 522, 530]) {
+    // 429: Cloudflare, once the daily requests of the Workers plan are used up.
+    for (const status of [429, 500, 502, 503, 522, 530]) {
       expect(classifyStatusPreflight({ status, body: null }), String(status)).toBe('unreachable');
     }
     // Planned maintenance, a Cloudflare challenge and a refused request are no outage.
@@ -387,7 +388,8 @@ describe('status browser monitor preflight', () => {
       { status: 503, body: { error: 'SERVICE_MAINTENANCE' } },
       { status: 503, body: null, challenge: true },
       { status: 403, body: null, challenge: true },
-      { status: 429, body: null },
+      { status: 429, body: null, challenge: true },
+      { status: 403, body: null },
     ] as const) {
       expect(classifyStatusPreflight(quiet)).toBe('not-deployed');
     }

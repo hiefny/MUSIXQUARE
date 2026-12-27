@@ -10,11 +10,11 @@
  * credential is a GitHub Actions OIDC token; the job's GITHUB_TOKEN only reads
  * this workflow's own earlier runs:
  *
- * 1. GET /api/status. No answer or a server error is looked at again after
- *    STATUS_MONITOR_SECOND_LOOK_DELAY_MS; if it stays, production is down, and
- *    the first run that finds it so fails (outageAlreadyReported). Any other
- *    answer without schema 1 (production before this train, or after a
- *    rollback) ends the run successfully with no browser. Beside it, the run
+ * 1. GET /api/status. No answer, a 429 or a server error is looked at again
+ *    after STATUS_MONITOR_SECOND_LOOK_DELAY_MS; if it stays, production is
+ *    down, and the first run that finds it so fails (outageAlreadyReported).
+ *    Any other answer without schema 1 (production before this train, or after
+ *    a rollback) ends the run successfully with no browser. Beside it, the run
  *    reads the App build production serves from its /service-worker.js.
  * 2. It mints the report and claim tokens, each masked in the log. A job
  *    without OIDC, or a token service that refuses it with a 4xx, fails the

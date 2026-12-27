@@ -860,8 +860,11 @@ describe('admin PRO room claim lifecycle', () => {
       expect(value).not.toBeUndefined();
       return value!;
     });
-    expect(issueButton.title).toContain('same account already linked as owner');
-    expect(issueButton.title).toContain('use ownership transfer');
+    // Visible, because a phone shows no hover title.
+    const reason = document.getElementById(issueButton.getAttribute('aria-describedby')!)!;
+    expect(reason.textContent).toContain('same account already linked as owner');
+    expect(reason.textContent).toContain('use ownership transfer');
+    expect(issueButton.title).toBe('');
     issueButton.click();
 
     await vi.waitFor(() => {
@@ -1521,7 +1524,7 @@ describe('admin PRO room operations dashboard', () => {
         expect(line('000001').textContent).toBe('The PRO room service is unavailable.'),
       );
       expect(line('000001').classList.contains('is-error')).toBe(true);
-      expect(line('000001').previousElementSibling?.className).toBe('pro-room-actions');
+      expect(line('000001').previousElementSibling?.className).toBe('admin-button-reason');
       expect(topLine()).toBe('');
 
       // A failed link request rebuilds the list.
@@ -1755,6 +1758,43 @@ describe('admin PRO room operations dashboard', () => {
       expect(sent).toEqual([method]);
       expect(line('000001').textContent).toContain('now refers to a different room');
       expect(line('000001').classList.contains('is-error')).toBe(true);
+    });
+
+    it('says why no further API key can be issued', async () => {
+      const key = (index: number) => ({
+        keyId: `ActiveKeyId0000${index}`,
+        label: `Key ${index}`,
+        scopes: ['room:read'],
+        status: 'active',
+        expiresAt: Date.now() + 86_400_000,
+      });
+      const issue = () =>
+        row('000001').querySelector<HTMLButtonElement>('.pro-room-api-form button')!;
+      let count = 3;
+      await openRooms({ current: [roomRecord('000001')] }, () =>
+        Response.json({
+          roomCode: '000001',
+          roomGeneration: 3,
+          maxActiveKeys: 3,
+          keys: Array.from({ length: count }, (_, index) => key(index)),
+        }),
+      );
+      const reason = () => document.getElementById('pro-room-000001-key-reason')?.textContent;
+      row('000001').open = true;
+      row('000001').dispatchEvent(new Event('toggle'));
+      await vi.waitFor(() =>
+        expect(reason()).toBe('3 of 3 keys are active. Revoke one to issue another.'),
+      );
+      expect(issue().disabled).toBe(true);
+      expect(issue().getAttribute('aria-describedby')).toBe('pro-room-000001-key-reason');
+
+      count = 2;
+      row('000001').open = false;
+      row('000001').dispatchEvent(new Event('toggle'));
+      row('000001').open = true;
+      row('000001').dispatchEvent(new Event('toggle'));
+      await vi.waitFor(() => expect(reason()).toBeUndefined());
+      expect(issue().disabled).toBe(false);
     });
 
     it('explains an activation link refused for a room that was suspended meanwhile', async () => {
@@ -3163,6 +3203,9 @@ describe('admin PRO room operations dashboard', () => {
 
     newEventButton.click();
     const createForm = panel.querySelector<HTMLFormElement>('[data-pro-grant-create-form]')!;
+    expect((createForm.elements.namedItem('startsAt') as HTMLInputElement).value).toBe(
+      '2026-07-01T09:30',
+    );
     const fill = (name: string, value: string) => {
       const input = createForm.elements.namedItem(name) as HTMLInputElement;
       input.value = value;
@@ -3182,10 +3225,12 @@ describe('admin PRO room operations dashboard', () => {
     panel.querySelector<HTMLButtonElement>('[data-pro-grant-form-cancel]')?.click();
     newEventButton.click();
     expect(formStatus.textContent).toBe('');
-    expect((createForm.elements.namedItem('title') as HTMLInputElement).value).toBe('');
-    expect((createForm.elements.namedItem('roomCount') as HTMLInputElement).value).toBe('50');
+    expect((createForm.elements.namedItem('title') as HTMLInputElement).value).toBe(
+      '겹치는 이벤트',
+    );
+    expect((createForm.elements.namedItem('roomCount') as HTMLInputElement).value).toBe('2');
     expect((createForm.elements.namedItem('startsAt') as HTMLInputElement).value).toBe(
-      '2026-07-01T09:30',
+      '2026-08-10T10:00',
     );
     expect(adminStyles).toContain('.pro-grant-campaign-layout');
     expect(adminStyles).toMatch(
@@ -3380,8 +3425,7 @@ describe('admin PRO room operations dashboard', () => {
     expect(unload.defaultPrevented).toBe(true);
 
     const newEventButton = panel.querySelector<HTMLButtonElement>('[data-pro-grant-new]')!;
-    expect(newEventButton.disabled).toBe(true);
-    newEventButton.disabled = false;
+    expect(newEventButton.disabled).toBe(false);
     newEventButton.click();
     expect(createForm.hidden).toBe(true);
     expect(panel.querySelector('[data-pro-grant-status]')?.textContent).toContain(
@@ -3865,6 +3909,292 @@ describe('PRO event list that is not known yet', () => {
     document.querySelector<HTMLButtonElement>('[data-admin-tab="pro-rooms"]')!.click();
     await vi.waitFor(() => expect(answers).toHaveLength(2));
     expect(find('list').textContent).toBe('Loading events...');
+  });
+});
+
+describe('PRO event form and code file', () => {
+  /** Opens PRO Rooms with an in-memory event service. */
+  async function openEvents() {
+    installAdminDom();
+    document
+      .querySelector('[data-pro-room-form]')!
+      .insertAdjacentHTML('beforebegin', '<section class="pro-room-register-panel"></section>');
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: () => 'blob:code' });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: () => {} });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const rooms = new Map<string, Record<string, unknown>>();
+    const campaigns = new Map<string, any>();
+    const vouchers: any[] = [];
+    const addRoom = (roomCode: string, activationState = 'unactivated', label = 'PRO Room') => {
+      const room = { roomCode, roomGeneration: 0, label, status: 'registered', activationState };
+      rooms.set(roomCode, room);
+      return room;
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const { pathname } = new URL(String(input), location.origin);
+        const isPost = init?.method === 'POST';
+        const body = JSON.parse(String(init?.body || '{}'));
+        if (pathname === '/api/admin/session') {
+          return Response.json({ authenticated: true, configured: true });
+        }
+        if (pathname === '/api/admin/pro-rooms') {
+          if (!isPost) return Response.json({ rooms: [...rooms.values()] });
+          return Response.json({
+            room: rooms.get(body.roomCode) ?? addRoom(body.roomCode, 'unactivated', body.label),
+          });
+        }
+        if (pathname === '/api/admin/pro-grants/campaigns') {
+          if (!isPost) {
+            return Response.json({
+              campaigns: [...campaigns.values()].map((campaign) => ({ campaign, counts: {} })),
+            });
+          }
+          const { dryRun, ...campaign } = body;
+          if (!dryRun) campaigns.set(body.slug, { ...campaign, status: 'draft' });
+          return Response.json({ campaign });
+        }
+        const slug = pathname.split('/')[5] ?? '';
+        if (pathname.endsWith('/vouchers')) {
+          if (!campaigns.has(slug)) {
+            return Response.json({ error: 'CAMPAIGN_NOT_FOUND' }, { status: 404 });
+          }
+          vouchers.push(body);
+          return Response.json({
+            requestId: body.requestId,
+            campaign: { slug },
+            count: body.vouchers.length,
+            mappings: body.vouchers.map((voucher: any, index: number) => ({
+              voucherId: `voucher_${String(index).padStart(22, 'A')}`,
+              roomCode: voucher.roomCode,
+              roomGeneration: 0,
+              status: 'available',
+            })),
+          });
+        }
+        if (pathname.endsWith('/status')) campaigns.get(slug).status = body.status;
+        return Response.json({ cards: [], summary: {}, articles: [] });
+      }),
+    );
+    window.eval(adminScript);
+    await vi.waitFor(() =>
+      expect(document.querySelector<HTMLElement>('[data-dashboard]')?.hidden).toBe(false),
+    );
+    document.querySelector<HTMLButtonElement>('[data-admin-tab="pro-rooms"]')!.click();
+    const find = <T extends HTMLElement = HTMLButtonElement>(name: string) =>
+      document.querySelector<T>(`[data-pro-grant-${name}]`)!;
+    await vi.waitFor(() => expect(find('new').disabled).toBe(false));
+    const form = find<HTMLFormElement>('create-form');
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+    const fill = (values: Record<string, string>) => {
+      for (const [name, value] of Object.entries(values)) {
+        field(name).value = value;
+        field(name).dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    };
+    const review = () =>
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    const status = () => find('status').textContent;
+    const importFile = (file: unknown) => {
+      const json = JSON.stringify(file);
+      Object.defineProperty(find('import-input'), 'files', {
+        configurable: true,
+        value: [{ size: json.length, text: async () => json }],
+      });
+      find('import-input').dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    return {
+      ...{ addRoom, campaigns, field, fill, find, form, importFile, review, rooms, status },
+      vouchers,
+    };
+  }
+
+  const event = {
+    title: 'Summer event',
+    slug: 'summer-1',
+    roomStartCode: '000200',
+    roomCount: '2',
+    startsAt: '2026-08-10T10:00',
+    endsAt: '2026-08-11T10:00',
+  };
+
+  it('locks step 2 again when a second check finds a room in use', async () => {
+    const { addRoom, fill, find, review, status } = await openEvents();
+    find('new').click();
+    fill(event);
+    review();
+    find('verify').click();
+    await vi.waitFor(() => expect(find('create').disabled).toBe(false));
+
+    addRoom('000201', 'active');
+    find('verify').click();
+    await vi.waitFor(() => expect(status()).toContain('rooms are unavailable. 000201 state'));
+    await vi.waitFor(() => expect(find('verify').disabled).toBe(false));
+    expect(find('create').disabled).toBe(true);
+    expect(find('apply').disabled).toBe(true);
+  });
+
+  it('creates no event without codes when a room came into use after the code file', async () => {
+    const { addRoom, campaigns, fill, find, review, status, vouchers } = await openEvents();
+    find('new').click();
+    fill(event);
+    review();
+    find('verify').click();
+    await vi.waitFor(() => expect(find('create').disabled).toBe(false));
+    find('create').click();
+    addRoom('000201', 'active');
+    find('apply').click();
+    await vi.waitFor(() => expect(status()).toContain('rooms are unavailable. 000201 state'));
+    expect(status()).toContain('The same batch remains in memory');
+    expect(campaigns.size).toBe(0);
+    expect(vouchers).toHaveLength(0);
+  });
+
+  it('shows an error under the range only for a finished wrong value', async () => {
+    const { fill, find } = await openEvents();
+    find('new').click();
+    const preview = find('range-preview');
+    const expectHint = () => {
+      expect(preview.textContent).toBe('Enter a first room code and room count.');
+      expect(preview.classList.contains('is-error')).toBe(false);
+    };
+    expectHint();
+    fill({ roomStartCode: '00020' });
+    expectHint();
+    fill({ roomStartCode: '100200' });
+    expect(preview.textContent).toBe('Check the first room code and room count (max 100).');
+    expect(preview.classList.contains('is-error')).toBe(true);
+    fill({ roomStartCode: '000200', roomCount: '' });
+    expectHint();
+    fill({ roomCount: '2' });
+    expect(preview.textContent).toBe('000200–000201 · 2 rooms · 1 per account');
+  });
+
+  it('keeps what was typed and reopens a reviewed event with its values', async () => {
+    const { field, fill, find, form, review, status } = await openEvents();
+    const values = () => Object.keys(event).map((name) => field(name).value);
+    find('new').click();
+    expect(find('edit').hidden).toBe(true);
+    fill(event);
+    find('new').click();
+    expect(values()).toEqual(Object.values(event));
+    find('form-cancel').click();
+    expect(form.hidden).toBe(true);
+    find('new').click();
+    expect(values()).toEqual(Object.values(event));
+
+    review();
+    expect(form.hidden).toBe(true);
+    find('verify').click();
+    await vi.waitFor(() => expect(find('create').disabled).toBe(false));
+    find('new').click();
+    expect(field('title').value).toBe('');
+    find('edit').click();
+    expect(form.hidden).toBe(false);
+    expect(values()).toEqual(Object.values(event));
+    expect(find('range-preview').textContent).toContain('000200–000201');
+    // The check was for the details that change now.
+    expect(find('create').disabled).toBe(true);
+
+    fill({ slug: 'summer-2', roomStartCode: '000300' });
+    find('form-cancel').click();
+    expect(document.activeElement).toBe(find('edit'));
+    find('edit').click();
+    expect(field('slug').value).toBe('summer-2');
+    review();
+    expect(find('list').querySelectorAll('button')).toHaveLength(1);
+    expect(find('meta').textContent).toContain('summer-2 · 000300–000301');
+
+    // A code file fixes the details, so it also stops a form that is open.
+    find('verify').click();
+    await vi.waitFor(() => expect(find('create').disabled).toBe(false));
+    find('edit').click();
+    find('verify').click();
+    await vi.waitFor(() => expect(find('create').disabled).toBe(false));
+    find('create').click();
+    expect(find('edit').hidden).toBe(true);
+    fill({ roomStartCode: '000400' });
+    review();
+    expect(find('form-status').textContent).toContain('is waiting to be applied');
+    expect(find('meta').textContent).toContain('000300–000301');
+
+    find('apply').click();
+    await vi.waitFor(() => expect(status()).toContain('2 codes were applied'));
+    await vi.waitFor(() => expect(find('new').disabled).toBe(false));
+    expect(find('edit').hidden).toBe(true);
+    find('new').click();
+    expect(field('title').value).toBe('');
+    expect(field('roomCount').value).toBe('50');
+  });
+
+  it('says why no other event or file can be opened while a code file waits', async () => {
+    const { fill, find, form, review, status } = await openEvents();
+    find('new').click();
+    fill(event);
+    review();
+    find('verify').click();
+    await vi.waitFor(() => expect(find('create').disabled).toBe(false));
+    find('create').click();
+    const openPicker = vi.spyOn(find('import-input'), 'click');
+    for (const name of ['new', 'import']) {
+      find('download').click();
+      find('status').textContent = '';
+      expect(find(name).disabled).toBe(false);
+      find(name).click();
+      expect(status()).toBe(
+        'A code file for “Summer event” is waiting to be applied. Start that event first, or leave the page to discard it.',
+      );
+    }
+    expect(form.hidden).toBe(true);
+    expect(openPicker).not.toHaveBeenCalled();
+  });
+
+  it('continues a command-line file with separate rooms and its own label', async () => {
+    const { campaigns, find, importFile, rooms, status, vouchers } = await openEvents();
+    const file = {
+      format: 'mxqr-pro-grant-vouchers-v1',
+      warning: 'PLAINTEXT VOUCHER CODES. Store and distribute securely. This file is not tracked.',
+      exportedAt: '2026-08-09T00:00:00.000Z',
+      requestId: `batch_${'Z'.repeat(22)}`,
+      campaign: {
+        slug: `summer--${'a'.repeat(56)}`,
+        title: 'Summer event',
+        startsAt: 1,
+        endsAt: null,
+        perAccountLimit: 2,
+      },
+      roomLabelPrefix: 'Summer rooms',
+      vouchers: [
+        { roomCode: '000205', code: 'MXQ-AAAAA-BBBBB-CCCCC-DDDDD' },
+        { roomCode: '000200', code: 'MXQ-EEEEE-FFFFF-GGGGG-HHHHH' },
+        { roomCode: '000201', code: 'MXQ-JJJJJ-KKKKK-MMMMM-NNNNN' },
+      ],
+    };
+    importFile({ ...file, campaign: { ...file.campaign, perAccountLimit: 11 } });
+    await vi.waitFor(() => expect(status()).toContain('event details in the code file'));
+    importFile(file);
+    await vi.waitFor(() => expect(status()).toContain('Loaded 3 codes'));
+    expect(find('meta').textContent).toContain('000200–000205 · 3 rooms · 2 per account');
+    await vi.waitFor(() => expect(find('apply').disabled).toBe(false));
+    find('apply').click();
+    await vi.waitFor(() => expect(status()).toContain('3 codes were applied'));
+    expect(vouchers[0].vouchers).toEqual(file.vouchers);
+    expect(campaigns.get(file.campaign.slug)).toMatchObject({ perAccountLimit: 2 });
+    expect([...rooms.values()].map((room) => room.label).sort()).toEqual([
+      'Summer rooms · 000200',
+      'Summer rooms · 000201',
+      'Summer rooms · 000205',
+    ]);
+  });
+
+  it('shows a state in the same words and color in the list and the detail', () => {
+    const chip = /\.pro-grant-campaign-state \{[^}]*\}/u.exec(adminStyles)?.[0];
+    expect(chip).toBeDefined();
+    expect(chip).not.toContain('text-transform');
+    expect(adminStyles).toMatch(
+      /\.pro-grant-campaign-state\[data-state='scheduled'\] \{[^}]*color: var\(--warn\);/u,
+    );
   });
 });
 

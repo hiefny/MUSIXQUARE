@@ -617,6 +617,8 @@ p {
 .pro-grant-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* A hint under one field must not push down the field beside it. */
+  align-items: start;
   gap: 12px;
 }
 
@@ -791,7 +793,6 @@ p {
   color: var(--text-sub);
   font-size: 11px;
   font-weight: 700;
-  text-transform: capitalize;
 }
 
 .pro-grant-campaign-state[data-state='active'] {
@@ -799,7 +800,8 @@ p {
   color: var(--pass);
 }
 
-.pro-grant-campaign-state[data-state='paused'] {
+.pro-grant-campaign-state[data-state='paused'],
+.pro-grant-campaign-state[data-state='scheduled'] {
   background: rgba(250, 204, 21, 0.12);
   color: var(--warn);
 }
@@ -889,6 +891,12 @@ p {
 .pro-grant-campaign-export p {
   color: var(--text-muted);
   font-size: 12px;
+}
+
+/* The card has the color of the panel's secondary button. */
+.pro-grant-campaign-export button.is-secondary {
+  background: var(--surface-3);
+  color: var(--text-main);
 }
 
 .pro-grant-campaign-export > strong {
@@ -1294,7 +1302,8 @@ p {
   color: var(--text-muted);
 }
 
-.pro-room-terminal-copy {
+.pro-room-terminal-copy,
+.admin-button-reason {
   color: var(--text-muted);
   font-size: 12px;
 }

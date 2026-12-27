@@ -66,7 +66,7 @@ interface ProGrantVoucherBatch {
   applied?: boolean;
   readonly campaign: {
     readonly endsAt: number | null;
-    readonly perAccountLimit: 1;
+    readonly perAccountLimit: number;
     readonly slug: string;
     readonly startsAt: number;
     readonly title: string;
@@ -605,6 +605,9 @@ let proGrantCampaignState: NormalizedProGrantCampaignEntry | null = null;
 let proGrantCampaigns: NormalizedProGrantCampaignEntry[] = [];
 let selectedProGrantCampaignSlug: string | null = null;
 let proGrantCampaignDraft: NormalizedProGrantCampaignEntry | null = null;
+// What the form was opened for. Its fields are kept until it opens for something
+// else, or until this is null.
+let proGrantCampaignFormEvent: NormalizedProGrantCampaignEntry | 'new' | null = null;
 let verifiedProGrantPool: VerifiedProGrantPool | null = null;
 let proGrantCampaignBusy = false;
 let proGrantCampaignLoadErrorShown = false;
@@ -624,6 +627,7 @@ let proGrantCampaignImportInput: HTMLInputElement | null = null;
 let proGrantCampaignFormEl: HTMLFormElement | null = null;
 let proGrantCampaignFormStatusEl: HTMLElement | null = null;
 let proGrantCampaignFormCancelBtn: HTMLButtonElement | null = null;
+let proGrantCampaignEditBtn: HTMLButtonElement | null = null;
 let proGrantCampaignVerifyBtn: HTMLButtonElement | null = null;
 let proGrantCampaignCreateBtn: HTMLButtonElement | null = null;
 let proGrantCampaignApplyBtn: HTMLButtonElement | null = null;
@@ -665,6 +669,12 @@ const PRO_GRANT_BATCH_REQUEST_ID_RE = /^batch_[A-Za-z0-9_-]{22}$/;
 const PRO_GRANT_VOUCHER_FILE_FORMAT = 'mxqr-pro-grant-vouchers-v1';
 const PRO_GRANT_VOUCHER_FILE_MAX_BYTES = 256 * 1024;
 const PRO_GRANT_ROOM_PROVISION_CONCURRENCY = 4;
+// The rules for a saved code file are the ones of scripts/pro-grant-campaign.mts,
+// so that a file from either tool can be finished with the other. A classic
+// script cannot import them.
+const PRO_GRANT_VOUCHER_FILE_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/u;
+const PRO_GRANT_VOUCHER_FILE_MAX_PER_ACCOUNT = 10;
+const PRO_GRANT_RANGE_HINT = 'Enter a first room code and room count.';
 const developerApiScopeLabels: Readonly<Record<string, string>> = Object.freeze({
   'room:read': 'Room',
   'playback:read': 'Playback read',
@@ -921,7 +931,7 @@ function createProGrantVoucherExport(
       title: config.campaign.title,
       startsAt: config.campaign.startsAt,
       endsAt: config.campaign.endsAt,
-      perAccountLimit: 1,
+      perAccountLimit: config.campaign.perAccountLimit,
     },
     pool: {
       firstRoomCode,
@@ -976,8 +986,7 @@ function parseProGrantVoucherExport(value: unknown): ProGrantVoucherBatch {
   if (
     !objectHasOnlyKeys(campaign, ['slug', 'title', 'startsAt', 'endsAt', 'perAccountLimit']) ||
     typeof campaign.slug !== 'string' ||
-    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(campaign.slug || '') ||
-    campaign.slug.length > 63 ||
+    !PRO_GRANT_VOUCHER_FILE_SLUG_RE.test(campaign.slug) ||
     typeof campaign.title !== 'string' ||
     campaign.title.trim() !== campaign.title ||
     campaign.title.length < 1 ||
@@ -989,7 +998,10 @@ function parseProGrantVoucherExport(value: unknown): ProGrantVoucherBatch {
       (typeof campaign.endsAt !== 'number' ||
         !Number.isSafeInteger(campaign.endsAt) ||
         campaign.endsAt <= campaign.startsAt)) ||
-    campaign.perAccountLimit !== 1
+    typeof campaign.perAccountLimit !== 'number' ||
+    !Number.isSafeInteger(campaign.perAccountLimit) ||
+    campaign.perAccountLimit < 1 ||
+    campaign.perAccountLimit > PRO_GRANT_VOUCHER_FILE_MAX_PER_ACCOUNT
   ) {
     throw new Error('The event details in the code file are invalid.');
   }
@@ -1018,18 +1030,17 @@ function parseProGrantVoucherExport(value: unknown): ProGrantVoucherBatch {
     seenCodes.add(voucher.code);
     return { roomCode: voucher.roomCode, code: voucher.code };
   });
-  const firstVoucher = vouchers[0];
-  if (!firstVoucher) throw new Error('Voucher file contains no vouchers.');
-  const roomCodes = campaignRoomCodesFromRange(firstVoucher.roomCode, vouchers.length);
-  if (vouchers.some((voucher, index) => voucher.roomCode !== roomCodes[index])) {
-    throw new Error('Room codes in the file must form a contiguous ascending range.');
-  }
+  // The rooms may have gaps and may be in any order.
+  const roomCodes = vouchers.map((voucher) => voucher.roomCode).sort();
+  const firstRoomCode = roomCodes[0];
+  const lastRoomCode = roomCodes.at(-1);
+  if (!firstRoomCode || !lastRoomCode) throw new Error('Voucher file contains no vouchers.');
   if (value.pool !== undefined) {
     const pool = value.pool;
     if (
       !objectHasOnlyKeys(pool, ['firstRoomCode', 'lastRoomCode', 'roomCount']) ||
-      pool.firstRoomCode !== roomCodes[0] ||
-      pool.lastRoomCode !== roomCodes.at(-1) ||
+      pool.firstRoomCode !== firstRoomCode ||
+      pool.lastRoomCode !== lastRoomCode ||
       pool.roomCount !== roomCodes.length
     ) {
       throw new Error('The room ranges in the code file do not match.');
@@ -1057,8 +1068,8 @@ function parseProGrantVoucherExport(value: unknown): ProGrantVoucherBatch {
       perAccountLimit: campaign.perAccountLimit,
     },
     pool: {
-      firstRoomCode: firstVoucher.roomCode,
-      lastRoomCode: vouchers.at(-1)?.roomCode ?? firstVoucher.roomCode,
+      firstRoomCode,
+      lastRoomCode,
       roomCount: roomCodes.length,
     },
     roomLabelPrefix,
@@ -1124,11 +1135,12 @@ async function importProGrantVoucherExport(file: File | null | undefined): Promi
     if (!sameImportedCampaign(existing, batch.campaign)) {
       throw new Error('The event details stored on the server do not match the code file.');
     }
+    const roomCodes = batch.vouchers.map((voucher) => voucher.roomCode).sort();
     const existingRoomCodes = proGrantCampaignRoomCodes(existing);
     if (
       existingRoomCodes.length > 0 &&
-      (existingRoomCodes.length !== batch.vouchers.length ||
-        existingRoomCodes.some((roomCode, index) => roomCode !== batch.vouchers[index]?.roomCode))
+      (existingRoomCodes.length !== roomCodes.length ||
+        existingRoomCodes.some((roomCode, index) => roomCode !== roomCodes[index]))
     ) {
       throw new Error('The room range stored on the server does not match the code file.');
     }
@@ -1142,7 +1154,7 @@ async function importProGrantVoucherExport(file: File | null | undefined): Promi
       },
       counts: existing?.counts || {},
       pool: { ...batch.pool },
-      roomCodes: batch.vouchers.map((voucher) => voucher.roomCode),
+      roomCodes,
       roomLabelPrefix: batch.roomLabelPrefix,
       isDraft: true,
     };
@@ -1402,7 +1414,7 @@ function mountProGrantCampaignPanel(): void {
           <input name="endsAt" type="datetime-local">
         </label>
       </div>
-      <p class="pro-grant-range-preview" data-pro-grant-range-preview>Enter a first room code and room count.</p>
+      <p class="pro-grant-range-preview" data-pro-grant-range-preview>${PRO_GRANT_RANGE_HINT}</p>
       <p class="pro-room-status" role="status" aria-live="polite" data-pro-grant-form-status></p>
       <button type="submit">Review event</button>
     </form>
@@ -1430,6 +1442,7 @@ function mountProGrantCampaignPanel(): void {
           <button class="is-secondary" type="button" data-pro-grant-verify>1. Verify room codes</button>
           <button type="button" data-pro-grant-create disabled>2. Create code file</button>
           <button type="button" data-pro-grant-apply disabled>3. Start event</button>
+          <button class="is-secondary" type="button" data-pro-grant-edit hidden>Edit details</button>
         </div>
         <div class="pro-grant-campaign-export" data-pro-grant-export hidden>
           <strong>Plaintext codes are held in this browser's memory.</strong>
@@ -1476,6 +1489,7 @@ function mountProGrantCampaignPanel(): void {
   proGrantCampaignFormCancelBtn = panel.querySelector<HTMLButtonElement>(
     '[data-pro-grant-form-cancel]',
   );
+  proGrantCampaignEditBtn = panel.querySelector<HTMLButtonElement>('[data-pro-grant-edit]');
   proGrantCampaignVerifyBtn = panel.querySelector<HTMLButtonElement>('[data-pro-grant-verify]');
   proGrantCampaignCreateBtn = panel.querySelector<HTMLButtonElement>('[data-pro-grant-create]');
   proGrantCampaignApplyBtn = panel.querySelector<HTMLButtonElement>('[data-pro-grant-apply]');
@@ -1754,6 +1768,10 @@ function showLogin(
   proGrantCampaignDraft = null;
   verifiedProGrantPool = null;
   pendingProGrantVoucherExport = null;
+  if (discardDrafts && proGrantCampaignFormEl) {
+    proGrantCampaignFormEvent = null;
+    proGrantCampaignFormEl.hidden = true;
+  }
   renderProGrantCampaignState(null);
   articlesLoaded = false;
   translationsRequested = false;
@@ -4144,6 +4162,20 @@ function renderProRoomApiShell(roomCode: string, panel: HTMLElement): void {
   panel.append(head, form, status, list);
 }
 
+// A hover title does not show on a phone, so the reason stands below the button.
+function renderButtonReason(
+  button: HTMLButtonElement,
+  id: string,
+  text: string,
+): HTMLParagraphElement {
+  const reason = document.createElement('p');
+  reason.className = 'admin-button-reason';
+  reason.id = id;
+  reason.textContent = text;
+  button.setAttribute('aria-describedby', id);
+  return reason;
+}
+
 function renderProRoomApiPanel(
   roomCode: string,
   roomGeneration: number | null,
@@ -4243,11 +4275,13 @@ function renderProRoomApiPanel(
   issue.type = 'submit';
   issue.textContent = 'Issue API key';
   issue.disabled = !validRoomGeneration || activeCount >= maxActiveKeys || roomStatus !== 'active';
-  if (!validRoomGeneration) {
-    issue.title = 'Refresh the room list before issuing a key.';
-  } else if (roomStatus !== 'active') {
-    issue.title = 'Activate or resume this room before issuing a key.';
-  }
+  const issueReason = !validRoomGeneration
+    ? 'Refresh the room list before issuing a key.'
+    : roomStatus !== 'active'
+      ? 'Activate or resume this room before issuing a key.'
+      : activeCount >= maxActiveKeys
+        ? `${activeCount} of ${maxActiveKeys} keys are active. Revoke one to issue another.`
+        : '';
   form.append(labelField, accessField, expiryField, issue);
   addAsyncAdminEventListener(form, 'submit', async (event) => {
     event.preventDefault();
@@ -4379,7 +4413,11 @@ function renderProRoomApiPanel(
     list.append(empty);
   }
 
-  panel.append(head, renderProRoomApiSecret(roomCode, roomGeneration), form, status, list);
+  panel.append(head, renderProRoomApiSecret(roomCode, roomGeneration), form);
+  if (issueReason) {
+    panel.append(renderButtonReason(issue, `pro-room-${roomCode}-key-reason`, issueReason));
+  }
+  panel.append(status, list);
 }
 
 async function loadProRoomApiKeys(
@@ -4584,6 +4622,7 @@ function renderProRoomActions(
 
   const activation = document.createElement('button');
   activation.type = 'button';
+  let activationReason = '';
   if (rawStatus === 'provisioning') {
     activation.textContent = 'Retry provisioning';
     addAsyncAdminEventListener(activation, 'click', async () => {
@@ -4609,7 +4648,7 @@ function renderProRoomActions(
     activation.textContent = issuedOwnerRecoveryLinks.has(incarnationKey)
       ? 'Issue another owner recovery link'
       : 'Issue owner recovery link';
-    activation.title =
+    activationReason =
       'Recovery works only for the same account already linked as owner. To assign a different or previously unlinked account, use ownership transfer.';
     addAsyncAdminEventListener(activation, 'click', async () => {
       activation.disabled = true;
@@ -4646,7 +4685,7 @@ function renderProRoomActions(
     );
   } else if (rawStatus === 'active') {
     activation.textContent = 'Owner status unavailable';
-    activation.title = 'Refresh the room list before issuing an owner-authority link.';
+    activationReason = 'Refresh the room list before issuing an owner-authority link.';
     activation.disabled = true;
   } else if (
     rawStatus === 'suspended' &&
@@ -4664,7 +4703,7 @@ function renderProRoomActions(
       ? 'Reissue activation link'
       : 'Issue activation link';
     activation.disabled = rawStatus === 'suspended';
-    if (rawStatus === 'suspended') activation.title = 'Resume the room before issuing a link.';
+    if (rawStatus === 'suspended') activationReason = 'Resume the room before issuing a link.';
     addAsyncAdminEventListener(activation, 'click', async () => {
       activation.disabled = true;
       activation.textContent = 'Issuing...';
@@ -4750,6 +4789,11 @@ function renderProRoomActions(
   section.append(heading);
   if (labelEditor) section.append(labelEditor);
   section.append(actions);
+  if (activationReason) {
+    section.append(
+      renderButtonReason(activation, `pro-room-${roomCode}-link-reason`, activationReason),
+    );
+  }
   return section;
 }
 
@@ -5183,6 +5227,7 @@ function setProGrantCampaignBusy(busy: boolean): void {
   for (const button of [
     proGrantCampaignNewBtn,
     proGrantCampaignImportBtn,
+    proGrantCampaignEditBtn,
     proGrantCampaignVerifyBtn,
     proGrantCampaignCreateBtn,
     proGrantCampaignApplyBtn,
@@ -5271,7 +5316,7 @@ function renderProGrantCampaignState(payload: NormalizedProGrantCampaignEntry | 
           : 'Room range unavailable';
       const starts = normalizeCampaignTimestamp(campaign.startsAt);
       const ends = normalizeCampaignTimestamp(campaign.endsAt);
-      proGrantCampaignMetaEl.textContent = `${campaign.slug} · ${roomRange} · 1 per account · ${
+      proGrantCampaignMetaEl.textContent = `${campaign.slug} · ${roomRange} · ${config?.campaign.perAccountLimit ?? 1} per account · ${
         starts ? formatAdminDateTime(starts) : 'Start time unset'
       }${ends ? `–${formatAdminDateTime(ends)}` : '–Manual end'}`;
     }
@@ -5345,11 +5390,19 @@ function renderProGrantCampaignState(payload: NormalizedProGrantCampaignEntry | 
   if (proGrantCampaignExportEl) proGrantCampaignExportEl.hidden = !hasExactPendingBatch;
   if (proGrantCampaignDownloadBtn) proGrantCampaignDownloadBtn.disabled = proGrantCampaignBusy;
   if (proGrantCampaignCopyBtn) proGrantCampaignCopyBtn.disabled = proGrantCampaignBusy;
+  // Both stay on while a code file waits, and say so when pressed.
   if (proGrantCampaignNewBtn) {
-    proGrantCampaignNewBtn.disabled = proGrantCampaignBusy || hasUnappliedBatch || !campaignsKnown;
+    proGrantCampaignNewBtn.disabled = proGrantCampaignBusy || !campaignsKnown;
   }
-  if (proGrantCampaignImportBtn) {
-    proGrantCampaignImportBtn.disabled = proGrantCampaignBusy || hasUnappliedBatch;
+  if (proGrantCampaignImportBtn) proGrantCampaignImportBtn.disabled = proGrantCampaignBusy;
+  if (proGrantCampaignEditBtn) {
+    // A code file fixes the address, times, and rooms of its event.
+    proGrantCampaignEditBtn.hidden =
+      !entry ||
+      entry !== proGrantCampaignDraft ||
+      hasUnappliedBatch ||
+      proGrantCampaigns.some((saved) => (saved.campaign || saved).slug === campaign?.slug);
+    proGrantCampaignEditBtn.disabled = proGrantCampaignBusy;
   }
   renderProGrantCampaignList();
 }
@@ -5445,7 +5498,7 @@ function campaignMutationBody(config: ProGrantConfig, dryRun: boolean) {
     title: config.campaign.title,
     startsAt: config.campaign.startsAt,
     endsAt: config.campaign.endsAt,
-    perAccountLimit: 1,
+    perAccountLimit: config.campaign.perAccountLimit,
     dryRun,
   };
 }
@@ -5460,6 +5513,12 @@ function findProGrantCampaignOverlap(config: ProGrantConfig | null) {
     if (overlap) return { roomCode: overlap, campaign };
   }
   return null;
+}
+
+function describeUnavailableProGrantRooms(inventory: ProGrantInventory): string {
+  const first = inventory.unavailable[0];
+  if (!first) throw new Error('PRO room inventory is invalid.');
+  return `${formatter.format(inventory.unavailable.length)} rooms are unavailable. ${first.roomCode} state: ${first.status}/${first.activationState}.`;
 }
 
 async function verifyProGrantCampaignPool(): Promise<void> {
@@ -5490,12 +5549,8 @@ async function verifyProGrantCampaignPool(): Promise<void> {
     });
     const inventory = await loadProGrantRoomInventory(config.roomCodes);
     if (inventory.unavailable.length > 0) {
-      const first = inventory.unavailable[0];
-      if (!first) throw new Error('PRO room inventory is invalid.');
-      setProGrantCampaignMessage(
-        `${formatter.format(inventory.unavailable.length)} rooms are unavailable. ${first.roomCode} state: ${first.status}/${first.activationState}.`,
-        true,
-      );
+      verifiedProGrantPool = null;
+      setProGrantCampaignMessage(describeUnavailableProGrantRooms(inventory), true);
       return;
     }
     verifiedProGrantPool = {
@@ -5594,10 +5649,14 @@ async function applyPendingProGrantVoucherBatch(): Promise<void> {
       );
     }
     const provisioning = await provisionProGrantRoomPool(config);
-    await fetchJson('/api/admin/pro-grants/campaigns', {
-      method: 'POST',
-      body: JSON.stringify(campaignMutationBody(config, false)),
-    });
+    // Rooms in use allow only the replay of a batch the server already has. Its
+    // event exists, so a missing one must not be created without codes.
+    if (!provisioning.replayOnly) {
+      await fetchJson('/api/admin/pro-grants/campaigns', {
+        method: 'POST',
+        body: JSON.stringify(campaignMutationBody(config, false)),
+      });
+    }
     const confirmation = await fetchJson(
       `/api/admin/pro-grants/campaigns/${encodeURIComponent(batch.campaign.slug)}/vouchers`,
       {
@@ -5608,7 +5667,16 @@ async function applyPendingProGrantVoucherBatch(): Promise<void> {
           vouchers: batch.vouchers,
         }),
       },
-    );
+    ).catch((error: unknown) => {
+      const code = error instanceof Error ? error.message : '';
+      if (
+        provisioning.replayOnly &&
+        ['CAMPAIGN_NOT_FOUND', 'PRO_GRANT_ROOM_UNAVAILABLE'].includes(code)
+      ) {
+        throw new Error(describeUnavailableProGrantRooms(provisioning.inventory), { cause: error });
+      }
+      throw error;
+    });
     assertSecretFreeProGrantConfirmation(confirmation, batch, provisioning.inventory);
     if (provisioning.replayOnly && confirmation.replayed !== true) {
       throw new Error('Unavailable rooms may only be accepted for an exact existing batch replay.');
@@ -5626,6 +5694,7 @@ async function applyPendingProGrantVoucherBatch(): Promise<void> {
     );
     batch.applied = true;
     proGrantCampaignDraft = null;
+    proGrantCampaignFormEvent = null;
     await reloadProGrantCampaignsAfterChange(
       confirmation.replayed
         ? 'The existing batch is an exact match. No new codes were created.'
@@ -5765,11 +5834,15 @@ function updateProGrantCampaignFormPreview(): void {
     setPreviewText(slugPreview, slug ? proGrantCampaignPublicPath(slug).slice(8, -1) : 'event');
   const rangePreview = proGrantCampaignFormEl.querySelector('[data-pro-grant-range-preview]');
   if (!rangePreview) return;
+  const startCode = formControlValue(proGrantCampaignFormEl, 'roomStartCode');
+  const roomCount = formControlValue(proGrantCampaignFormEl, 'roomCount');
+  if (startCode.replace(/\D/gu, '').length < 6 || !roomCount) {
+    setPreviewText(rangePreview, PRO_GRANT_RANGE_HINT);
+    rangePreview.classList.remove('is-error');
+    return;
+  }
   try {
-    const roomCodes = campaignRoomCodesFromRange(
-      formControlValue(proGrantCampaignFormEl, 'roomStartCode'),
-      Number(formControlValue(proGrantCampaignFormEl, 'roomCount')),
-    );
+    const roomCodes = campaignRoomCodesFromRange(startCode, Number(roomCount));
     setPreviewText(
       rangePreview,
       `${roomCodes[0]}–${roomCodes.at(-1)} · ${formatter.format(roomCodes.length)} rooms · 1 per account`,
@@ -5781,38 +5854,72 @@ function updateProGrantCampaignFormPreview(): void {
   }
 }
 
-function openProGrantCampaignForm(): void {
-  if (!proGrantCampaignFormEl) return;
-  if (pendingProGrantVoucherExport && pendingProGrantVoucherExport.applied !== true) {
-    selectedProGrantCampaignSlug = pendingProGrantVoucherExport.campaign.slug;
-    proGrantCampaignState = selectedProGrantCampaign();
-    renderProGrantCampaignState(proGrantCampaignState);
-    setProGrantCampaignMessage(
-      `A code file for “${proGrantCampaignDisplayTitle(pendingProGrantVoucherExport.campaign)}” is waiting to be applied. Start that event first, or leave the page to discard it.`,
-      true,
-    );
-    return;
+function waitingProGrantCodeFileMessage(batch: ProGrantVoucherBatch): string {
+  return `A code file for “${proGrantCampaignDisplayTitle(batch.campaign)}” is waiting to be applied. Start that event first, or leave the page to discard it.`;
+}
+
+/** Shows the event of a code file that waits, because no other may start before it. */
+function showWaitingProGrantCodeFile(): boolean {
+  const batch = pendingProGrantVoucherExport;
+  if (!batch || batch.applied === true) return false;
+  selectedProGrantCampaignSlug = batch.campaign.slug;
+  proGrantCampaignState = selectedProGrantCampaign();
+  renderProGrantCampaignState(proGrantCampaignState);
+  setProGrantCampaignMessage(waitingProGrantCodeFileMessage(batch), true);
+  proGrantCampaignStatusEl?.scrollIntoView?.({ block: 'nearest' });
+  return true;
+}
+
+function fillProGrantCampaignForm(
+  form: HTMLFormElement,
+  event: NormalizedProGrantCampaignEntry | 'new',
+): void {
+  form.reset();
+  const values: Record<string, string> =
+    event === 'new'
+      ? { startsAt: formatCampaignLocalDateTime(Date.now()) }
+      : {
+          title: event.campaign.title,
+          slug: event.campaign.slug,
+          roomStartCode: event.campaign.roomStartCode ?? '',
+          roomCount: String(event.campaign.roomCount ?? ''),
+          startsAt: formatCampaignLocalDateTime(event.campaign.startsAt),
+          endsAt: formatCampaignLocalDateTime(event.campaign.endsAt),
+        };
+  for (const [name, value] of Object.entries(values)) {
+    const control = form.elements.namedItem(name);
+    if (control && 'value' in control) control.value = value;
   }
+}
+
+function openProGrantCampaignForm(event: NormalizedProGrantCampaignEntry | 'new'): void {
+  if (!proGrantCampaignFormEl || showWaitingProGrantCodeFile()) return;
   if (pendingProGrantVoucherExport?.applied === true) {
     pendingProGrantVoucherExport = null;
     renderProGrantCampaignState(proGrantCampaignState);
   }
-  proGrantCampaignFormEl.reset();
+  if (event !== 'new') {
+    verifiedProGrantPool = null;
+    renderProGrantCampaignState(proGrantCampaignState);
+  }
+  if (proGrantCampaignFormEvent !== event) {
+    fillProGrantCampaignForm(proGrantCampaignFormEl, event);
+    proGrantCampaignFormEvent = event;
+  }
   setProGrantCampaignFormError('');
   proGrantCampaignFormEl.hidden = false;
-  const startsAt = proGrantCampaignFormEl.elements.namedItem('startsAt');
-  if (startsAt && 'value' in startsAt && !startsAt.value) {
-    startsAt.value = formatCampaignLocalDateTime(Date.now());
-  }
   updateProGrantCampaignFormPreview();
   focusFormControl(proGrantCampaignFormEl, 'input[name="title"]');
 }
 
+// The fields keep their values for the next opening.
 function closeProGrantCampaignForm(): void {
   if (!proGrantCampaignFormEl) return;
   proGrantCampaignFormEl.hidden = true;
   setProGrantCampaignFormError('');
-  proGrantCampaignNewBtn?.focus();
+  const isEdit = proGrantCampaignFormEvent !== null && proGrantCampaignFormEvent !== 'new';
+  const opener = isEdit && !proGrantCampaignEditBtn?.hidden ? proGrantCampaignEditBtn : null;
+  (opener ?? proGrantCampaignNewBtn)?.focus();
 }
 
 function stageProGrantCampaignFromForm(): void {
@@ -5826,14 +5933,8 @@ function stageProGrantCampaignFromForm(): void {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(slug) || slug.length > 48) {
     throw new Error('The URL slug may contain lowercase letters, numbers, and hyphens only.');
   }
-  if (
-    pendingProGrantVoucherExport &&
-    pendingProGrantVoucherExport.applied !== true &&
-    pendingProGrantVoucherExport?.campaign?.slug !== slug
-  ) {
-    throw new Error(
-      `A code file for “${proGrantCampaignDisplayTitle(pendingProGrantVoucherExport.campaign)}” is waiting to be applied. Start that event first, or leave the page to discard it.`,
-    );
+  if (pendingProGrantVoucherExport && pendingProGrantVoucherExport.applied !== true) {
+    throw new Error(waitingProGrantCodeFileMessage(pendingProGrantVoucherExport));
   }
   if (proGrantCampaigns.some((entry) => (entry.campaign || entry).slug === slug)) {
     throw new Error('Another event already uses this URL slug.');
@@ -5877,6 +5978,7 @@ function stageProGrantCampaignFromForm(): void {
   proGrantCampaignState = draft;
   verifiedProGrantPool = null;
   closeProGrantCampaignForm();
+  proGrantCampaignFormEvent = null;
   renderProGrantCampaignState(draft);
   setProGrantCampaignMessage('Event details reviewed. Verify the room codes in step 1.');
 }
@@ -6574,6 +6676,7 @@ function renderTranslationReview(item: AdminTranslationSuggestion): HTMLElement 
   }
   const actions = document.createElement('div');
   actions.className = 'translation-review-actions';
+  const approveReason: HTMLElement[] = [];
   for (const [status, label] of [
     ['approved', 'Approve'],
     ['rejected', 'Reject'],
@@ -6620,8 +6723,19 @@ function renderTranslationReview(item: AdminTranslationSuggestion): HTMLElement 
       }
     });
     actions.append(button);
+    if (button.disabled) {
+      const reason = renderButtonReason(
+        button,
+        `translation-${item.id}-approve-reason`,
+        item.status === 'pending'
+          ? 'The source text changed, so this suggestion can only be rejected.'
+          : 'The source text changed, so this suggestion cannot be approved.',
+      );
+      reason.classList.add('translation-review-meta');
+      approveReason.push(reason);
+    }
   }
-  row.append(head, meta, comparison, references, actions);
+  row.append(head, meta, comparison, references, actions, ...approveReason);
   return row;
 }
 
@@ -7797,9 +7911,12 @@ function bindProGrantCampaignEvents(): void {
   mountProGrantCampaignPanel();
   renderProGrantCampaignState(null);
 
-  proGrantCampaignNewBtn?.addEventListener('click', openProGrantCampaignForm);
+  proGrantCampaignNewBtn?.addEventListener('click', () => openProGrantCampaignForm('new'));
+  proGrantCampaignEditBtn?.addEventListener('click', () => {
+    if (proGrantCampaignDraft) openProGrantCampaignForm(proGrantCampaignDraft);
+  });
   proGrantCampaignImportBtn?.addEventListener('click', () => {
-    if (!proGrantCampaignImportInput) return;
+    if (!proGrantCampaignImportInput || showWaitingProGrantCodeFile()) return;
     proGrantCampaignImportInput.value = '';
     proGrantCampaignImportInput.click();
   });

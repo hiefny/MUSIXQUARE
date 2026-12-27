@@ -96,6 +96,14 @@ function mp4AudioEntry(channels: number, type = 'mp4a'): Uint8Array {
   return entry;
 }
 
+/** An AC-3 or E-AC-3 entry, whose own channel field says 2 for every layout. */
+function dolbyEntry(type: 'ac-3' | 'ec-3', payload: number[]): Uint8Array {
+  const box = mp4Box(type === 'ac-3' ? 'dac3' : 'dec3', new Uint8Array(payload));
+  const entry = concat(mp4AudioEntry(2, type), box);
+  new DataView(entry.buffer).setUint32(0, entry.length, false);
+  return entry;
+}
+
 function quickTimeV2AudioEntry(channels: number): Uint8Array {
   const entry = new Uint8Array(72);
   const view = new DataView(entry.buffer);
@@ -214,13 +222,17 @@ describe('bounded audio header channel probe', () => {
     ['Ogg Opus', opus(2), 2],
     ['Ogg Vorbis with fake OpusHead comment', vorbisWithFakeOpusComment(8), 8],
     ['MP3', new Blob([blobPart(new Uint8Array([0xff, 0xfb, 0x90, 0xc0]))]), 2],
-    ['AAC ADTS', new Blob([blobPart(new Uint8Array([0xff, 0xf1, 0x50, 0x80]))]), 8],
+    ['stereo AAC ADTS', new Blob([blobPart(new Uint8Array([0xff, 0xf1, 0x50, 0x80]))]), 2],
+    // Parametric stereo is not in the header, so a mono one can decode to stereo.
+    ['mono AAC ADTS', new Blob([blobPart(new Uint8Array([0xff, 0xf1, 0x50, 0x40]))]), 2],
+    ['5.1 AAC ADTS', new Blob([blobPart(new Uint8Array([0xff, 0xf1, 0x51, 0x80]))]), 6],
+    ['7.1 AAC ADTS', new Blob([blobPart(new Uint8Array([0xff, 0xf1, 0x51, 0xc0]))]), 8],
     [
       'large-ID3 MP3',
       id3TaggedAudio(300 * 1024, new Uint8Array([0xff, 0xfb, 0x90, 0xc0, 0xff, 0xf1, 0x50, 0x80])),
       2,
     ],
-    ['large-ID3 AAC', id3TaggedAudio(300 * 1024, new Uint8Array([0xff, 0xf1, 0x50, 0x80])), 8],
+    ['large-ID3 AAC', id3TaggedAudio(300 * 1024, new Uint8Array([0xff, 0xf1, 0x50, 0x80])), 2],
     [
       'ID3 audio header straddles the first probe boundary',
       id3TaggedAudio(256 * 1024 - 12, new Uint8Array([0xff, 0xfb, 0x90, 0xc0])),
@@ -232,6 +244,16 @@ describe('bounded audio header channel probe', () => {
     ['QuickTime v2 MP4', mp4FromEntries([quickTimeV2AudioEntry(8)]), 8],
     ['AC-3 MP4', mp4FromEntries([mp4AudioEntry(2, 'ac-3')]), 6],
     ['E-AC-3 MP4', mp4FromEntries([mp4AudioEntry(2, 'ec-3')]), 16],
+    ['stereo AC-3 MP4', mp4FromEntries([dolbyEntry('ac-3', [0x10, 0x08, 0])]), 2],
+    ['5.1 AC-3 MP4', mp4FromEntries([dolbyEntry('ac-3', [0x10, 0x3c, 0])]), 6],
+    ['3.0 AC-3 MP4', mp4FromEntries([dolbyEntry('ac-3', [0x10, 0x18, 0])]), 3],
+    ['stereo E-AC-3 MP4', mp4FromEntries([dolbyEntry('ec-3', [0, 0, 0x20, 0x04, 0])]), 2],
+    ['5.1 E-AC-3 MP4', mp4FromEntries([dolbyEntry('ec-3', [0, 0, 0x20, 0x0f, 0])]), 6],
+    [
+      'E-AC-3 MP4 with a dependent substream',
+      mp4FromEntries([dolbyEntry('ec-3', [0, 0, 0x20, 0x0f, 0x02, 0])]),
+      16,
+    ],
     [
       'unknown audio entry beside stereo entry',
       mp4FromEntries([mp4AudioEntry(2), mp4AudioEntry(2, 'zzzz')]),
@@ -258,6 +280,11 @@ describe('bounded audio header channel probe', () => {
     const mislabeled = new Blob([await source.arrayBuffer()], { type: 'audio/mp4' });
 
     await expect(probeAudioChannelCount(mislabeled)).resolves.toBe(2);
+  });
+
+  it('leaves an ADTS layout that only the frame itself states unknown', async () => {
+    const adts = new Blob([new Uint8Array([0xff, 0xf1, 0x50, 0x00])]);
+    await expect(probeAudioChannelCount(adts)).resolves.toBeNull();
   });
 
   it('returns null for malformed or unknown bytes', async () => {

@@ -4806,6 +4806,53 @@ describe('admin tabs', () => {
     expect(header()).toBe(`Analytics updated ${time(metricsAt)}`);
   });
 
+  it.each(['logout', 'an expired session'])(
+    'loads no stored tab when %s ends the first service status check',
+    async (end) => {
+      sessionStorage.setItem('mxqr-admin-tab', 'pro-rooms');
+      installAdminDom();
+      document
+        .querySelector('[data-dashboard]')!
+        .insertAdjacentHTML(
+          'beforeend',
+          '<button data-service-status-trigger type="button">Service</button>',
+        );
+      const paths: string[] = [];
+      let answerStatus!: (response: Response) => void;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const path = new URL(String(input), location.origin).pathname;
+          paths.push(path);
+          if (path === '/api/admin/session') return Response.json({ authenticated: true });
+          if (path === '/api/admin/service-status') {
+            return new Promise<Response>((resolve, reject) => {
+              answerStatus = resolve;
+              init?.signal?.addEventListener('abort', () =>
+                reject(new DOMException('aborted', 'AbortError')),
+              );
+            });
+          }
+          return Response.json({ generatedAt: roomsAt, revision: 0, rooms: [] });
+        }),
+      );
+      window.eval(adminScript);
+      await vi.waitFor(() => expect(paths).toContain('/api/admin/service-status'));
+
+      if (end === 'logout') document.querySelector<HTMLButtonElement>('[data-logout]')!.click();
+      else answerStatus(Response.json({ error: 'ADMIN_AUTH_REQUIRED' }, { status: 401 }));
+      await vi.waitFor(() =>
+        expect(document.querySelector<HTMLElement>('[data-login-panel]')!.hidden).toBe(false),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(paths).toEqual([
+        '/api/admin/session',
+        '/api/admin/service-status',
+        ...(end === 'logout' ? ['/api/admin/logout'] : []),
+      ]);
+    },
+  );
+
   it('starts with the analytics when the stored tab does not exist', async () => {
     sessionStorage.setItem('mxqr-admin-tab', 'gone');
     open();

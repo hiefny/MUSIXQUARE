@@ -7843,6 +7843,7 @@ async function loadAuthenticatedDashboard(): Promise<ServiceStatusState | null> 
   }
   setAdminLine(updatedAtEl, 'Checking service status...');
 
+  const sessionEpoch = adminSessionEpoch;
   let status = null;
   try {
     status = await loadServiceStatus({ updateTimestamp: false });
@@ -7850,6 +7851,8 @@ async function loadAuthenticatedDashboard(): Promise<ServiceStatusState | null> 
     // Keep the dashboard usable if the control plane is temporarily
     // unavailable. Mutations remain disabled until a verified status loads.
   }
+  // A session that ended during the check has no tab to load.
+  if (sessionEpoch !== adminSessionEpoch || dashboard?.hidden) return null;
   if (!status) {
     setAdminLine(updatedAtEl, 'Service status unavailable', true);
     if (activeAdminTab === startTab) loadAdminTabData(startTab);

@@ -53,6 +53,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   document.body.replaceChildren();
+  sessionStorage.clear();
 });
 
 describe('admin PRO room claim lifecycle', () => {
@@ -1301,7 +1302,7 @@ describe('admin PRO room claim lifecycle', () => {
     expect(storedWrites).not.toContain(targetAccountId);
     expect(storedWrites).not.toContain(transferUrl);
     expect(localStorage.length).toBe(0);
-    expect(sessionStorage.length).toBe(0);
+    expect({ ...sessionStorage }).toEqual({ 'mxqr-admin-tab': 'pro-rooms' });
 
     document.querySelector<HTMLButtonElement>('[data-pro-room-claim-dismiss]')?.click();
     expect(document.querySelector<HTMLElement>('[data-pro-room-claim]')?.hidden).toBe(true);
@@ -1720,8 +1721,18 @@ describe('admin PRO room operations dashboard', () => {
     it.each([
       [
         'a code without a sentence of its own',
-        () => Response.json({ error: 'PRO_ROOM_DECOMMISSION_IN_PROGRESS' }, { status: 409 }),
-        'Room status update failed. (PRO_ROOM_DECOMMISSION_IN_PROGRESS)',
+        () => Response.json({ error: 'PRO_ROOM_GENERATION_EXHAUSTED' }, { status: 409 }),
+        'Room status update failed. (PRO_ROOM_GENERATION_EXHAUSTED)',
+      ],
+      [
+        'a refusal of the room itself',
+        () => Response.json({ error: 'ROOM_NOT_ACTIVE' }, { status: 409 }),
+        'Only an active room can be suspended.',
+      ],
+      [
+        'a room list that does not answer',
+        () => Response.json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, { status: 503 }),
+        'The PRO room list is temporarily unavailable. Refresh to check the room before trying again.',
       ],
       [
         'a lost connection',
@@ -1766,6 +1777,74 @@ describe('admin PRO room operations dashboard', () => {
       await vi.waitFor(() => expect(row('000001').dataset.proRoomGeneration).toBe('4'));
       expect(line('000001').textContent).toContain('now refers to a different room');
       expect(topLine()).toBe('');
+    });
+
+    it('keeps a typed label and key settings until they are saved or the room is a new one', async () => {
+      const rooms = { current: [roomRecord('000001')] };
+      let issuing: 'fails' | 'works' = 'fails';
+      await openRooms(rooms, (path, _signal, method) => {
+        const room = { roomCode: '000001', roomGeneration: rooms.current[0]!.roomGeneration };
+        if (path.endsWith('/label')) {
+          return Response.json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, { status: 409 });
+        }
+        if (method !== 'POST') return Response.json({ ...room, keys: [], maxActiveKeys: 3 });
+        return issuing === 'fails'
+          ? Response.json({ error: 'DEVELOPER_API_ADMIN_UNAVAILABLE' }, { status: 503 })
+          : Response.json({ ...room, apiKey: 'mxqr_live_example', key: { keyId: 'Key001' } });
+      });
+      const find = <T extends HTMLElement>(selector: string) =>
+        row('000001').querySelector<T>(selector)!;
+      const label = () => find<HTMLInputElement>('[data-pro-room-label-form] input');
+      const save = () => find<HTMLButtonElement>('[data-pro-room-label-form] button');
+      const keySettings = () =>
+        ['input', 'select[name="preset"]', 'select[name="days"]'].map(
+          (field) => find<HTMLInputElement>(`[data-pro-room-api-form] ${field}`).value,
+        );
+      const type = (field: HTMLInputElement, value: string) => {
+        field.value = value;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      const submit = (form: string) =>
+        find(form).dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+      const redraw = async () => {
+        const before = row('000001');
+        document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+        await vi.waitFor(() => expect(row('000001')).not.toBe(before));
+        await vi.waitFor(() => expect(find('[data-pro-room-api-form]')).not.toBeNull());
+      };
+      row('000001').open = true;
+      await vi.waitFor(() => expect(find('[data-pro-room-api-form]')).not.toBeNull());
+
+      type(label(), 'Late night room');
+      type(find('[data-pro-room-api-form] input'), 'Lobby screen');
+      type(find('[data-pro-room-api-form] select[name="preset"]'), 'full');
+      type(find('[data-pro-room-api-form] select[name="days"]'), '365');
+      await redraw();
+      expect(label().value).toBe('Late night room');
+      expect(save().disabled).toBe(false);
+      expect(keySettings()).toEqual(['Lobby screen', 'full', '365']);
+
+      submit('[data-pro-room-api-form]');
+      await vi.waitFor(() =>
+        expect(find('[data-pro-room-api-status]').textContent).toBe(
+          'API key management is temporarily unavailable. Try again.',
+        ),
+      );
+      expect(keySettings()).toEqual(['Lobby screen', 'full', '365']);
+
+      issuing = 'works';
+      submit('[data-pro-room-api-form]');
+      await vi.waitFor(() =>
+        expect(find('[data-pro-room-api-status]').textContent).toBe('API key issued. Copy it now.'),
+      );
+      expect(keySettings()).toEqual(['', 'read', '90']);
+
+      // The number was deleted and registered again meanwhile.
+      rooms.current = [roomRecord('000001', { roomGeneration: 4, label: 'New room' })];
+      submit('[data-pro-room-label-form]');
+      await vi.waitFor(() => expect(label().value).toBe('New room'));
+      expect(save().disabled).toBe(true);
+      expect(line('000001').textContent).toContain('now refers to a different room');
     });
 
     it.each([
@@ -4551,7 +4630,7 @@ describe('admin status lines', () => {
     refresh();
     expect([header.textContent, rooms.textContent]).toEqual(['Refreshing...', 'Refreshing...']);
     for (const line of [header, rooms]) expect(line.classList.contains('is-error')).toBe(false);
-    await vi.waitFor(() => expect(header.textContent).toMatch(/^Updated /));
+    await vi.waitFor(() => expect(header.textContent).toMatch(/ updated /));
     expect(rooms.textContent).toBe('0 rooms');
     for (const line of [header, rooms]) expect(line.classList.contains('is-error')).toBe(false);
 
@@ -4610,14 +4689,14 @@ describe('admin status lines', () => {
     await vi.waitFor(() =>
       expect(document.querySelector<HTMLElement>('[data-dashboard]')?.hidden).toBe(false),
     );
-    await vi.waitFor(() => expect(header.textContent).toMatch(/^Updated /));
+    await vi.waitFor(() => expect(header.textContent).toMatch(/ updated /));
 
     down = true;
     refresh();
     await vi.waitFor(() => expect(texts()).toEqual(failures));
     for (const line of lines) expect(line.classList.contains('is-error')).toBe(true);
     await vi.waitFor(() =>
-      expect(header.textContent).toMatch(/^Updated .+, some sections failed$/),
+      expect(header.textContent).toMatch(/ updated .+, some sections failed$/),
     );
 
     // The list that is read again behind another failure says so too.
@@ -4639,9 +4718,99 @@ describe('admin status lines', () => {
     expect(texts()).toEqual(['Refreshing...', 'Refreshing...', 'Refreshing...']);
     expect(header.textContent).toBe('Refreshing...');
     release();
-    await vi.waitFor(() => expect(header.textContent).toMatch(/^Updated [^s]+$/));
+    await vi.waitFor(() => expect(header.textContent).toMatch(/ updated [^,]+, \d{4}, [\d:]+$/));
     expect(texts()).not.toContain('Refreshing...');
     for (const line of lines) expect(line.classList.contains('is-error')).toBe(false);
+  });
+});
+
+describe('admin tabs', () => {
+  const metricsAt = '2026-12-25T00:02:00.000Z';
+  const roomsAt = '2026-12-25T09:30:00.000Z';
+  let failing = false;
+  function open(): void {
+    installAdminDom();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const path = new URL(String(input), location.origin).pathname;
+        if (path === '/api/admin/session') return Response.json({ authenticated: true });
+        if (path === '/api/admin/metrics') {
+          return failing
+            ? Response.json({ error: 'ADMIN_METRICS_QUERY_FAILED' }, { status: 500 })
+            : Response.json({ generatedAt: metricsAt, cards: [], summary: {} });
+        }
+        return Response.json({ generatedAt: roomsAt, revision: 0, rooms: [] });
+      }),
+    );
+    window.eval(adminScript);
+  }
+  const header = () => document.querySelector<HTMLElement>('[data-updated-at]')!.textContent;
+  const rooms = () => document.querySelector('[data-pro-room-list-status]')!.textContent;
+  const press = (tab: string) =>
+    document.querySelector<HTMLButtonElement>(`[data-admin-tab="${tab}"]`)!.click();
+  const time = (value: string) =>
+    new Intl.DateTimeFormat('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).format(new Date(value));
+
+  afterEach(() => {
+    failing = false;
+  });
+
+  it('shows when the data of the open tab was read', async () => {
+    open();
+    await vi.waitFor(() => expect(header()).toBe(`Analytics updated ${time(metricsAt)}`));
+    press('pro-rooms');
+    await vi.waitFor(() => expect(header()).toBe(`PRO Rooms updated ${time(roomsAt)}`));
+    press('operations');
+    expect(header()).toBe(`Analytics updated ${time(metricsAt)}`);
+    press('pro-rooms');
+    expect(header()).toBe(`PRO Rooms updated ${time(roomsAt)}`);
+  });
+
+  it('keeps a failed refresh in the header when another tab opens', async () => {
+    open();
+    await vi.waitFor(() => expect(header()).toContain('Analytics updated'));
+    failing = true;
+    document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+    const failure = 'Analytics refresh failed. (ADMIN_METRICS_QUERY_FAILED)';
+    await vi.waitFor(() => expect(header()).toBe(failure));
+    press('pro-rooms');
+    expect(header()).toBe(failure);
+    press('operations');
+    expect(header()).toBe(failure);
+  });
+
+  it('opens the tab that was open before a reload, with its data', async () => {
+    open();
+    await vi.waitFor(() => expect(header()).toContain('Analytics updated'));
+    press('pro-rooms');
+    await vi.waitFor(() => expect(rooms()).toBe('0 rooms'));
+
+    window.dispatchEvent(new Event('pagehide'));
+    open();
+    await vi.waitFor(() => expect(rooms()).toBe('0 rooms'));
+    expect(document.querySelector('[data-dashboard-title]')!.textContent).toBe('PRO Rooms');
+    expect(document.querySelector<HTMLElement>('[data-admin-view="operations"]')!.hidden).toBe(
+      true,
+    );
+    await vi.waitFor(() => expect(header()).toBe(`PRO Rooms updated ${time(roomsAt)}`));
+    press('operations');
+    expect(header()).toBe(`Analytics updated ${time(metricsAt)}`);
+  });
+
+  it('starts with the analytics when the stored tab does not exist', async () => {
+    sessionStorage.setItem('mxqr-admin-tab', 'gone');
+    open();
+    await vi.waitFor(() => expect(header()).toContain('Analytics updated'));
+    expect(document.querySelector('[data-dashboard-title]')!.textContent).toBe('Analytics');
   });
 });
 

@@ -149,6 +149,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+  sessionStorage.clear();
 });
 
 describe('admin App build floor panel', () => {
@@ -174,6 +175,21 @@ describe('admin App build floor panel', () => {
     expect(rows[0]?.textContent).toContain('Release 9.0.12 verified');
     // Text stays at or below the dashboard's 700 weight; no inline weights.
     expect(panel.innerHTML).not.toMatch(/font-weight/u);
+  });
+
+  it.each([
+    [119 * 60, '119 min ago'],
+    [25 * 3_600, '25 h ago'],
+    [72 * 3_600, 'Oct 2\\d, 2026, .+'],
+  ])('names a report from %i seconds ago as a time a person can read', async (seconds, age) => {
+    installDom();
+    installFetch({ current: () => floor({ reportedAt: T0 - seconds * 1_000 }) });
+    await openMaintenance();
+    await vi.waitFor(() =>
+      expect(text('[data-app-build-floor-facts]')).toMatch(
+        new RegExp(`Reported App build785 \\(${age}\\)$`, 'u'),
+      ),
+    );
   });
 
   it('enables Lower only for a whole number below the stored floor and sends a guarded lower', async () => {

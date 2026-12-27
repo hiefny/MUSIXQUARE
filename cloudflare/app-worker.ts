@@ -13160,6 +13160,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
         <section class="panel compact">
           <div class="panel-head">
             <h2>Signals</h2>
+            <span>Last 24 hours</span>
           </div>
           <div class="signal-grid" data-signal-grid></div>
         </section>

@@ -48,6 +48,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+  sessionStorage.clear();
 });
 
 describe('admin reads crossing a mutation', () => {
@@ -99,7 +100,7 @@ describe('admin reads crossing a mutation', () => {
       message.value = 'An unsaved draft worth keeping';
       document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
       await vi.waitFor(() =>
-        expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/^Updated /),
+        expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/updated /i),
       );
       expect(confirm).toHaveBeenCalledOnce();
       expect(confirm).toHaveBeenCalledWith(
@@ -170,7 +171,7 @@ describe('admin reads crossing a mutation', () => {
               }
               if (body.expectedRevision !== status.revision) {
                 return Response.json(
-                  { error: 'SERVICE_STATUS_REVISION_MISMATCH', serviceStatus: status },
+                  { error: 'SERVICE_STATUS_CONFLICT', serviceStatus: status },
                   { status: 409 },
                 );
               }
@@ -299,7 +300,7 @@ describe('admin reads crossing a mutation', () => {
     const lines = ['pro-room-list', 'announcement', 'translation'].map((name) =>
       document.querySelector<HTMLElement>(`[data-${name}-status]`)!,
     );
-    await vi.waitFor(() => expect(header.textContent).toMatch(/^Updated /));
+    await vi.waitFor(() => expect(header.textContent).toMatch(/ updated /));
     document.querySelector<HTMLButtonElement>('[data-admin-tab="translations"]')!.click();
     await vi.waitFor(() => expect(lines[2]!.textContent).toBe('No suggestions.'));
 
@@ -367,7 +368,7 @@ describe('admin reads crossing a mutation', () => {
     message.value = 'New edits after that consent';
     held!.finish();
     await vi.waitFor(() =>
-      expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/^Updated /),
+      expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/ updated /),
     );
     expect(announcementReads).toBe(1);
     expect(message.value).toBe('New edits after that consent');
@@ -416,7 +417,7 @@ describe('admin reads crossing a mutation', () => {
       expect(button.getAttribute('aria-pressed')).toBe('true');
       held!.finish();
       await vi.waitFor(() =>
-        expect(document.querySelector('[data-updated-at]')!.textContent).toMatch(/^Updated /),
+        expect(document.querySelector('[data-updated-at]')!.textContent).toMatch(/ updated /),
       );
       expect(button.getAttribute('aria-pressed')).toBe('true');
       expect(document.querySelector<HTMLElement>(`[data-admin-view="${target}"]`)!.hidden).toBe(
@@ -492,7 +493,7 @@ describe('admin reads crossing a mutation', () => {
       held!.finish();
       await vi.waitFor(() =>
         expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(
-          /^(Updated |Maintenance active|Service status unavailable)/,
+          /( updated |Maintenance active|Service status unavailable)/,
         ),
       );
       expect(selected.getAttribute('aria-pressed')).toBe('true');

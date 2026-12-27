@@ -952,7 +952,7 @@ p {
 .pro-room-form {
   display: grid;
   grid-template-columns: minmax(170px, 0.55fr) minmax(260px, 1.45fr) auto;
-  align-items: end;
+  align-items: start;
   gap: 12px;
 }
 
@@ -1032,8 +1032,10 @@ p {
   white-space: nowrap;
 }
 
+/* As far down as the label above each field, so the button is level with them. */
 .pro-room-register {
   height: 42px;
+  margin-top: calc(12px * 1.45 + 7px);
 }
 
 .pro-room-register:disabled,
@@ -1678,6 +1680,11 @@ p {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.pro-room-transfer-actions button {
+  background: var(--primary);
+  color: #fff;
 }
 
 .pro-room-transfer-actions button.is-secondary,
@@ -2973,6 +2980,7 @@ p {
 
   .pro-room-register {
     width: fit-content;
+    margin-top: 0;
   }
 
   .pro-grant-campaign-layout {

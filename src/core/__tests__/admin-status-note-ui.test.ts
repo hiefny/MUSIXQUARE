@@ -274,6 +274,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+  sessionStorage.clear();
 });
 
 describe('admin status page note', () => {
@@ -579,7 +580,7 @@ describe('admin status page note', () => {
     expect(confirm).toHaveBeenCalledWith(
       'Discard your unsaved status page note and load the current note?',
     );
-    await vi.waitFor(() => expect(updatedAt()).toMatch(/^Updated /u));
+    await vi.waitFor(() => expect(updatedAt()).toMatch(/ updated /u));
     expect(message().value).toBe('Unsaved draft');
     expect(expires().value).toBe('2099-05-06 07:08');
     expect(counts.reads).toBe(1);
@@ -834,7 +835,7 @@ describe('admin status page note', () => {
     await signIn();
     openMaintenance();
     query<HTMLButtonElement>('[data-refresh]').click();
-    await vi.waitFor(() => expect(updatedAt()).toMatch(/^Updated /u));
+    await vi.waitFor(() => expect(updatedAt()).toMatch(/ updated /u));
     expect(counts.reads).toBe(0);
   });
 });

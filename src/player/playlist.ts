@@ -2652,7 +2652,7 @@ function isQueueItemIdInUse(queueItemId: QueueItemId): boolean {
  * its confirmation on the administrator's device, both once per batch.
  */
 function appendStandardHostFiles(
-  selected: readonly File[],
+  files: readonly File[],
   rejectedCount = 0,
   actorName = localQueueActorName(),
   targetSlot = getActivePlaylistSlot(),
@@ -2660,7 +2660,7 @@ function appendStandardHostFiles(
   uploadId?: string,
 ): boolean {
   if (
-    selected.length === 0 ||
+    files.length === 0 ||
     getState('network.appRole') !== 'host' ||
     getState('network.hostConn') ||
     getRoomContext().kind !== 'standard'
@@ -2668,14 +2668,14 @@ function appendStandardHostFiles(
     return false;
   }
 
-  const files = selected.slice(0, playlistSlotRoom(targetSlot));
-  if (files.length === 0) {
+  const fitting = files.slice(0, playlistSlotRoom(targetSlot));
+  if (fitting.length === 0) {
     showToast(t('playlist.queue_full'));
     return false;
   }
-  const overflowCount = selected.length - files.length;
+  const overflowCount = files.length - fitting.length;
 
-  const addedItems = files.map((file, index): PlaylistItem => ({
+  const addedItems = fitting.map((file, index): PlaylistItem => ({
     // The upload names its queue item: the sender then knows its own file in it.
     queueItemId:
       index === 0 && isQueueItemId(uploadId) && !isQueueItemIdInUse(uploadId)

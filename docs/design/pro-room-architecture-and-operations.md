@@ -1313,9 +1313,10 @@ textual six-digit code, then issue its activation link. The claim is returned
 only in a `Cache-Control: no-store` response, is never written to D1 or a log,
 expires 24 hours after issuance, and becomes stale immediately if an operator
 issues another link. Copy it directly to the intended owner. An activation that
-stopped halfway can leave the room reserved for the account that tried it;
-issuing another link gives that reservation up, so any eligible account can use
-the new link. A room won with a voucher stays reserved for its account.
+stopped halfway can leave the room reserved for the account that tried it, even
+after that account was deleted; issuing another link gives that reservation up,
+so any eligible account can use the new link. A room won with a voucher stays
+reserved for its account.
 
 Once the owner backfill is recorded as complete, issuing an activation or
 transfer link checks only the owner record of that room. The admin room list

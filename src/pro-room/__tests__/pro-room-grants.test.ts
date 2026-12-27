@@ -3316,8 +3316,25 @@ describe('PRO room reservations when the store fails or a try stops', () => {
     expect(await canAccountReceiveProRoomEntitlement(env, { accountId: ACCOUNT_B })).toBe(true);
   });
 
+  it('lets another account activate a room after the account that tried it was deleted', async () => {
+    const { env, reservations } = await store();
+    const reserve = (accountId: string, nowMs: number) =>
+      reserveProRoomActivationEntitlement(env, { ...ROOM, accountId, nowMs });
+    expect(await reserve(ACCOUNT_A, 2)).toBe(true);
+    expect(await orphanAccountProGrants(env, ACCOUNT_A, 3)).toBe(true);
+    expect(await reserve(ACCOUNT_B, 4)).toBe(false);
+
+    expect(await releaseProRoomActivationReservation(env, { ...ROOM, nowMs: 5 })).toBe(true);
+    expect(await reserve(ACCOUNT_B, 6)).toBe(true);
+    expect(reservations()).toEqual([
+      { account_id: ACCOUNT_A, source_kind: 'legacy_activation', status: 'revoked' },
+      { account_id: ACCOUNT_B, source_kind: 'legacy_activation', status: 'reserved' },
+    ]);
+  });
+
   it.each([
     ['a room won in an event', 'grant', 'reserved'],
+    ['an event room whose winner was deleted', 'grant', 'orphaned'],
     ['an activated room', 'legacy_activation', 'active'],
   ] as const)('does not release %s', async (_label, sourceKind, status) => {
     const { db, env, reservations } = await store();

@@ -795,9 +795,10 @@ export async function reserveProRoomActivationEntitlement(
 }
 
 /**
- * Give up a reservation that an unfinished first activation left behind. Only
- * the room object may call this, after it confirmed under its mutation lock
- * that the room is still not activated. A voucher grant keeps its room.
+ * Give up a reservation that an unfinished first activation left behind, also
+ * when its account was deleted since. Only the room object may call this, after
+ * it confirmed under its mutation lock that the room is still not activated. A
+ * voucher grant keeps its room.
  */
 export async function releaseProRoomActivationReservation(
   env: unknown,
@@ -817,7 +818,7 @@ export async function releaseProRoomActivationReservation(
         `UPDATE ${ENTITLEMENT_TABLE}
             SET status = 'revoked', updated_at = ?3
           WHERE room_code = ?1 AND room_generation = ?2
-            AND source_kind = 'legacy_activation' AND status = 'reserved'`,
+            AND source_kind = 'legacy_activation' AND status IN ('reserved', 'orphaned')`,
       )
       .bind(input.roomCode, input.roomGeneration, entitlementNow(input))
       .run();

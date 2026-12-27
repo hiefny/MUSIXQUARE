@@ -2335,7 +2335,7 @@ function goBackPastUnavailableVideo(options: NextTrackOptions): boolean {
 function passOverUnavailableVideo(startPaused = false): void {
   const queueItemId = getCurrentQueueItemId();
   if (queueItemId) noteRefusedVideo(queueItemId, getState('youtube.currentSubIndex') ?? 0);
-  // Repeating one track goes around as well: shuffle gives a lone track again.
+  // Repeating one track ends there too, but as a list in which nothing can play.
   if (getState('playlist.repeatMode') !== 0 && isEveryTrackRefused()) {
     forgetRefusedVideos();
     broadcastSystemMessage('youtube.video_unplayable');

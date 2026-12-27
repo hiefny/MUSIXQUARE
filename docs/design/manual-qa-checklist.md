@@ -108,6 +108,7 @@ Also verify:
 - Host clicks **Prev** on track 2 → back to track 1, still in repeat-one
 - Natural end of track 2 → repeats track 2 (repeat-one on natural end
   preserved)
+- Host clicks **Next** on the last track → that track starts again from 0
 
 ---
 

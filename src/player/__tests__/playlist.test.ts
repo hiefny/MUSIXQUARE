@@ -1,7 +1,16 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  onTestFinished,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { resetState, getState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { configureSystemAudioCaptureActivityProbe } from '../../audio/system-audio-policy.ts';
@@ -68,6 +77,7 @@ import {
   isLatestLoadChoice,
   newLoadEpoch,
   markTrackFailed,
+  runAutomaticLoad,
   setCurrentAudioBuffer,
 } from '../_state.ts';
 import { initDecodeHandlers } from '../decode.ts';
@@ -2798,6 +2808,85 @@ describe('both ends of the list without shuffle', () => {
   });
 
   it.each([
+    [3, false],
+    [3, true],
+    [1, false],
+    [1, true],
+  ])(
+    'plays the last of %s tracks again with Next while it repeats (shuffle=%s)',
+    (count, shuffle) => {
+      const start = vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+      const { items, send } = threeFiles(2, 2, 50);
+      if (count === 1) setState('playlist.items', [items[2]]);
+      if (shuffle) {
+        const order = getState('playlist.items').map((item) => item.queueItemId);
+        setShuffle(true, false, order);
+      }
+      playNextTrack();
+      expect(getState('playlist.currentQueueItemId')).toBe(items[2].queueItemId);
+      expect(start).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ time: 0, queueItemId: items[2].queueItemId }),
+      );
+      expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ endOfPlaylist: true }));
+    },
+  );
+
+  it.each([
+    [3, false],
+    [3, true],
+    [1, false],
+    [1, true],
+  ])(
+    'never repeats the last of %s tracks when nobody pressed Next (shuffle=%s)',
+    (count, shuffle) => {
+      const room = threeFiles(2, 2, 50);
+      if (count === 1) setState('playlist.items', [room.items[2]]);
+      if (shuffle) {
+        const order = getState('playlist.items').map((item) => item.queueItemId);
+        setShuffle(true, false, order);
+      }
+      runAutomaticLoad(() => bus.emit('playlist:next-track', {}));
+      expectEndOfPlaylist(room);
+    },
+  );
+
+  it('starts once with Next in the gap before a repeated track starts again', () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const start = vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+    threeFiles(2, 2);
+    bus.emit('player:ended');
+    playNextTrack();
+    vi.advanceTimersByTime(1_000);
+    expect(start).toHaveBeenCalledOnce();
+  });
+
+  it.each([0, 1, 2] as const)(
+    'starts a lone track with Next when nothing is selected under shuffle (repeat=%s)',
+    async (repeatMode) => {
+      const { items, send } = threeFiles(0, repeatMode);
+      setState('playlist.items', [items[0]]);
+      setShuffle(true, false);
+      setState('playlist.currentQueueItemId', null);
+      setState('files.current', null);
+      setCurrentAudioBuffer(null);
+      setPlaybackIdle();
+      playNextTrack();
+      expect(getState('playlist.currentQueueItemId')).toBe(items[0].queueItemId);
+      await vi.waitFor(() => expect(decodeMocks.loadAndBroadcastFile).toHaveBeenCalledOnce());
+      expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ endOfPlaylist: true }));
+    },
+  );
+
+  it('ends with Next on a lone selected track under shuffle while repeat is off', () => {
+    const room = threeFiles(0, 0);
+    setState('playlist.items', [room.items[0]]);
+    setShuffle(true, false);
+    playNextTrack();
+    expectEndOfPlaylist(room);
+  });
+
+  it.each([
     [2.9, 0],
     [3.1, 1],
   ])('goes back a track with Previous until three seconds have played (%s s)', (at, expected) => {
@@ -3316,6 +3405,35 @@ describe('shuffle inside a YouTube playlist', () => {
       expect(video()).toBe(0);
     },
   );
+
+  it.each([false, true])(
+    'plays the last video again with Next while it repeats (shuffle=%s)',
+    (shuffle) => {
+      setupList(({ list }) => [list]);
+      setRepeatMode(2, false);
+      setShuffle(shuffle, false);
+      const heard = [video()];
+      while (heard.length < 8) {
+        playNextTrack();
+        heard.push(video());
+      }
+      const last = shuffle ? heard[5] : 5;
+      expect(inList()).toBe(true);
+      expect(heard.slice(-3)).toEqual([last, last, last]);
+
+      runAutomaticLoad(() => playNextTrack());
+      expect(getState('playlist.currentQueueItemId')).toBeNull();
+    },
+  );
+
+  it('starts the selected video again with Previous after playback was stopped', () => {
+    setupList();
+    setPlaybackIdle();
+    setState('youtube.currentSubIndex', 4);
+    playPrevTrack();
+    expect(inList()).toBe(true);
+    expect(video()).toBe(4);
+  });
 
   it('keeps the order of the playlist while shuffle is off', () => {
     setupList();

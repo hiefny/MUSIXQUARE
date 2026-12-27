@@ -252,6 +252,11 @@ export function keepAutomaticLoad<T>(action: () => T): () => T {
   return () => runMarkedLoad(automatic, action);
 }
 
+/** Whether the queue goes on by itself in this call, and not because someone pressed. */
+export function isAutomaticLoad(): boolean {
+  return _automaticLoad;
+}
+
 function runMarkedLoad<T>(automatic: boolean, action: () => T): T {
   const outer = _automaticLoad;
   _automaticLoad = automatic;

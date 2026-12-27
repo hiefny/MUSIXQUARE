@@ -614,8 +614,8 @@ export interface ProtocolMap {
   'request-seek': { time: number; queueItemId: QueueItemId };
   'request-skip-time': { sec: number; queueItemId: QueueItemId };
   /** `stepId` counts one administrator's Next and Previous presses together. */
-  'request-next-track': { queueItemId: QueueItemId | null; stepId?: number };
-  'request-prev-track': { queueItemId: QueueItemId | null; stepId?: number };
+  'request-next-track': { queueItemId: QueueItemId | null; subIndex?: number; stepId?: number };
+  'request-prev-track': { queueItemId: QueueItemId | null; subIndex?: number; stepId?: number };
   'request-track-change': { queueItemId: QueueItemId };
   /** Standard-room operator request; the host remains the sole queue writer. */
   'request-playlist-add-youtube': {

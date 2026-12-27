@@ -31705,6 +31705,85 @@ describe('persistent PRO room repeat and shuffle mode', () => {
     });
   });
 
+  describe('Next without a next track while one track repeats', () => {
+    it.each([
+      [false, 'last'],
+      [true, 'last'],
+      [false, 'only'],
+      [true, 'only'],
+    ])('plays it again (shuffle=%s, the %s row)', async (shuffle, place) => {
+      const context = await activatedRoom();
+      const rows = place === 'only' ? [items[1]] : [items[0], items[1]];
+      expect((await replacePlaylist(context, rows, 'repeat-again-rows')).status).toBe(200);
+      await play(
+        context,
+        {
+          type: 'select',
+          queueItemId: secondQueueItemId,
+          state: 'playing',
+          positionSeconds: 0,
+        },
+        'repeat-again-select-01',
+      );
+      Object.assign(roomOf(context).queueMode, {
+        repeatMode: 2,
+        shuffleEnabled: shuffle,
+        shuffleOrder: shuffle ? rows.map((row) => row!.queueItemId) : [],
+      });
+      const { revision } = roomOf(context).playback;
+      await play(context, { type: 'next' }, 'repeat-again-next-001');
+      expect(roomOf(context).playback).toMatchObject({
+        state: 'playing',
+        queueItemId: secondQueueItemId,
+        positionSeconds: 0,
+        revision: revision + 1,
+      });
+
+      // Nobody pressed for these: a step of the App and a video that cannot play.
+      const { playback } = roomOf(context);
+      const report = {
+        type: 'unavailable',
+        queueItemId: secondQueueItemId,
+        mediaKind: 'youtube',
+        observedPositionSeconds: 0,
+        durationSeconds: null,
+        youtubeVideoId: playback.youtubeVideoId,
+        youtubeSubIndex: playback.youtubeSubIndex,
+      };
+      const step = shuffle ? { type: 'next', automatic: true } : report;
+      await play(context, step, 'repeat-again-auto-001');
+      expect(roomOf(context).playback).toMatchObject({ state: 'idle', queueItemId: null });
+    });
+
+    it('stays at the last video of a playlist and not at the linked one', async () => {
+      const context = await activatedRoom();
+      const videoIds = ['REPEAT_0000', 'REPEAT_0001', 'REPEAT_0002'];
+      const list = {
+        queueItemId: firstQueueItemId,
+        name: 'Playlist',
+        source: { kind: 'youtube', videoId: videoIds[0], playlistId: 'PL_REPEAT_ROW', videoIds },
+      };
+      expect((await replacePlaylist(context, [list], 'repeat-list-rows')).status).toBe(200);
+      await play(
+        context,
+        {
+          type: 'select',
+          queueItemId: firstQueueItemId,
+          state: 'playing',
+          positionSeconds: 0,
+          youtubeVideoId: videoIds[1],
+          youtubeSubIndex: 1,
+        },
+        'repeat-list-select-01',
+      );
+      roomOf(context).queueMode.repeatMode = 2;
+      for (const press of [1, 2]) {
+        await play(context, { type: 'next' }, `repeat-list-next-00${press}`);
+        expect(roomOf(context).playback).toMatchObject({ state: 'playing', youtubeSubIndex: 2 });
+      }
+    });
+  });
+
   describe('Previous on a track that has played for a while', () => {
     /** The second row plays, and the first one is a file or a video too. */
     async function openSecond(key: string, kind: 'a file' | 'a video' | 'a live') {

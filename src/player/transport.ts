@@ -36,6 +36,7 @@ import {
 import { broadcast, sendToHost } from '../network/peer.ts';
 import { notifyRequester, refuseHostCommand } from '../network/host-presence.ts';
 import { isGuestBlocked } from '../network/guards.ts';
+import { getSelectedPlaylistVideoIndex } from './playlist-video-order.ts';
 import { getCurrentQueueItemId, getQueueItemById } from './queue-model.ts';
 import { expectOperatorSeek, forgetOperatorSeek, getPendingOperatorSeek } from './operator-seek.ts';
 import { FILE_RESIDENT_TOLERANCE_SEC, LOCAL_FILE_START_LEAD_MS } from './file-play-timing.ts';
@@ -2469,9 +2470,13 @@ export function togglePlay(
         getState('playback.mode') === null &&
         !getState('demo.active'))
     ) {
+      const subIndex = getSelectedPlaylistVideoIndex();
       void loadPlaylistModule()
         .then((mod) =>
-          mod.playTrack(currentQueueItemId, undefined, { explicitPlaybackIntent: true }),
+          mod.playTrack(currentQueueItemId, subIndex, {
+            explicitPlaybackIntent: true,
+            ...(subIndex === undefined ? {} : { continuesVideoOrder: true }),
+          }),
         )
         .catch((error) => {
           log.warn('[Play] Failed to retry the selected playlist item:', error);

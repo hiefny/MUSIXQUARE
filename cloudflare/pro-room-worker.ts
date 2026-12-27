@@ -15041,6 +15041,18 @@ export class MusixquareProRoom {
       } else {
         const error = stepForward();
         if (error) return error;
+        // Someone who repeats one track and presses Next at the end of the list
+        // hears it again. A step that nobody pressed for ends there.
+        if (
+          queueItemId === null &&
+          command.type === 'next' &&
+          !command.automatic &&
+          this.activeRoom.queueMode.repeatMode === 2
+        ) {
+          queueItemId = source.queueItemId;
+          mediaIdentity = playbackMediaIdentity(source);
+          startsRow = false;
+        }
       }
       // An idle room whose list is empty has nothing to move to. A playing room
       // still goes idle here when its last track ends.

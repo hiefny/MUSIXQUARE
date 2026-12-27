@@ -40,6 +40,7 @@ import {
   getCurrentAudioBuffer,
   getCurrentLoadEpoch,
   getTrackKeyFromItem,
+  isAutomaticLoad,
   isPausedFileLoad,
   isTrackFailed,
   clearFailedTracks,
@@ -56,6 +57,7 @@ import {
   beginLaterRound,
   endLaterRounds,
   getLastPlaylistVideoIndex,
+  getSelectedPlaylistVideoIndex,
   isLaterRoundRow,
   resetPlaylistVideoOrder,
   startPlaylistVideoPass,
@@ -1776,16 +1778,30 @@ let _trackStepId = 0;
 let _lastTrackStep: { conn: DataConnection; stepId: number } | null = null;
 
 function requestTrackStep(type: TrackStepRequest): void {
-  sendToHost({ type, queueItemId: getCurrentQueueItemId(), stepId: ++_trackStepId });
+  // A device whose own video failed no longer learns which one the room plays.
+  const subIndex = isYouTubeOwner() ? getSelectedPlaylistVideoIndex() : undefined;
+  sendToHost({
+    type,
+    queueItemId: getCurrentQueueItemId(),
+    ...(subIndex === undefined ? {} : { subIndex }),
+    stepId: ++_trackStepId,
+  });
 }
 
 /**
- * A press names the track its device shows, so a late one skips no track that
- * somebody else has just chosen. The next press of one administrator can be
- * sent before the result of the one before is shown there; it goes on from it.
+ * A press names the track its device shows, and the video of a playlist, so a
+ * late one skips nothing that somebody else has just chosen. The next press of
+ * one administrator can be sent before the result of the one before is shown
+ * there; it goes on from it.
  */
 function isTrackStepCurrent(data: Record<string, unknown>, conn: DataConnection): boolean {
-  if (data.queueItemId === getCurrentQueueItemId()) return true;
+  const subIndex = getSelectedPlaylistVideoIndex();
+  if (
+    data.queueItemId === getCurrentQueueItemId() &&
+    (data.subIndex === undefined || subIndex === undefined || data.subIndex === subIndex)
+  ) {
+    return true;
+  }
   return _lastTrackStep?.conn === conn && data.stepId === _lastTrackStep.stepId + 1;
 }
 
@@ -1851,6 +1867,7 @@ export function playNextTrack(options: NextTrackOptions = {}): void {
   //   (a) a manual Next button / media-session skip, or
   //   (b) a YouTube error-recovery bus emit on an unavailable video.
   // In both cases the command must advance rather than replay the same track.
+  // Only a press that finds no next track plays the repeated one again.
 
   if (isYouTubeOwner()) {
     let handled = false;
@@ -1876,30 +1893,19 @@ export function playNextTrack(options: NextTrackOptions = {}): void {
 
   if (isShuffle) {
     if (playlist.length === 1) {
-      // Single-track + shuffle + repeat OFF → stop (same as sequential behavior)
-      if (repeatMode === 0) {
-        handleEndOfPlaylist('single-track-shuffle');
-        return;
-      }
-      nextQueueItemId = playlist[0]?.queueItemId ?? null;
+      // The same as without shuffle: a lone track follows only itself under
+      // repeat-all, or starts while nothing is selected.
+      if (currentIndex < 0 || repeatMode === 1) nextQueueItemId = playlist[0]?.queueItemId ?? null;
     } else {
       nextQueueItemId = advanceToShuffleNextQueueItemId(mayPlay);
       // Under repeat-all the current track follows itself when no other can play.
       if (!nextQueueItemId && repeatMode === 1) nextQueueItemId = getCurrentQueueItemId();
-      if (!nextQueueItemId) {
-        handleEndOfPlaylist('shuffle-end');
-        return;
-      }
     }
   } else {
     const maxProbe = repeatMode === 1 ? playlist.length : playlist.length - 1 - currentIndex;
     for (let probe = 1; probe <= maxProbe && !nextQueueItemId; probe++) {
       const candidate = playlist[(currentIndex + probe) % playlist.length];
       if (candidate && mayPlay(candidate.queueItemId)) nextQueueItemId = candidate.queueItemId;
-    }
-    if (!nextQueueItemId) {
-      handleEndOfPlaylist('sequential-end');
-      return;
     }
   }
 
@@ -1908,7 +1914,22 @@ export function playNextTrack(options: NextTrackOptions = {}): void {
       playTrack(nextQueueItemId, undefined, { ...options, queueStep: 'next' }),
       'play the next track',
     );
+    return;
   }
+
+  // Next is also the way out of a track that cannot play, so that one ends.
+  const currentQueueItemId = getCurrentQueueItemId();
+  if (
+    repeatMode === 2 &&
+    !isAutomaticLoad() &&
+    currentQueueItemId &&
+    !isKnownUnplayable(currentQueueItemId)
+  ) {
+    cancelEndedAdvance();
+    playCurrentTrackAgain(options.requestedBy);
+    return;
+  }
+  handleEndOfPlaylist(isShuffle ? 'shuffle-end' : 'sequential-end');
 }
 
 // ─── Play Previous Track ───────────────────────────────────────────
@@ -1936,6 +1957,30 @@ function restartCurrentTrackFromStart(
     context: 'current-track restart',
   });
   // SharedClock handles sync
+}
+
+/** Start the selected track or video again, or the first row when nothing is selected. */
+function playCurrentTrackAgain(requestedBy?: DataConnection): void {
+  const currentQueueItemId = getCurrentQueueItemId();
+  // In IDLE state (after track ended + stopAllMedia), play(0) silently fails
+  // because no media source is available, but broadcast still fires → host-guest
+  // desync. Use playTrack to reload the file instead.
+  if (!isYouTubeOwner() && !isQueueIdle()) {
+    if (currentQueueItemId) restartCurrentTrackFromStart(currentQueueItemId, requestedBy);
+    return;
+  }
+  const current =
+    getQueueItemById(currentQueueItemId) ?? getQueueItemById(getQueueOrder()[0] ?? null);
+  if (!current) return;
+  const subIndex =
+    current.queueItemId === currentQueueItemId ? getSelectedPlaylistVideoIndex() : undefined;
+  observePlayTrack(
+    playTrack(current.queueItemId, subIndex, {
+      requestedBy,
+      continuesVideoOrder: subIndex !== undefined,
+    }),
+    'restart the current track',
+  );
 }
 
 export function playPrevTrack(requestedBy?: DataConnection): void {
@@ -1998,30 +2043,8 @@ export function playPrevTrack(requestedBy?: DataConnection): void {
     return;
   }
 
-  // Nothing comes before the current track, so it starts again. In IDLE state
-  // (after track ended + stopAllMedia), play(0) silently fails because no media
-  // source is available, but broadcast still fires → host-guest desync. Use
-  // playTrack to reload the file instead.
-  if (!isYouTube && !isQueueIdle()) {
-    if (currentQueueItemId) restartCurrentTrackFromStart(currentQueueItemId, requestedBy);
-    return;
-  }
-  const current =
-    getQueueItemById(currentQueueItemId) ?? getQueueItemById(getQueueOrder()[0] ?? null);
-  if (!current) return;
-  // A YouTube playlist row stays at the video that plays; without its index it
-  // would start again at the video the link names.
-  const subIndex =
-    isYouTube && current.playlistId && current.queueItemId === currentQueueItemId
-      ? getState('youtube.currentSubIndex')
-      : undefined;
-  observePlayTrack(
-    playTrack(current.queueItemId, subIndex, {
-      requestedBy,
-      continuesVideoOrder: subIndex !== undefined,
-    }),
-    'restart the current track',
-  );
+  // Nothing comes before the current track.
+  playCurrentTrackAgain(requestedBy);
 }
 
 function getPlaybackOrigin(): PlaybackOrigin | null {
@@ -3520,8 +3543,12 @@ export function initPlaylist(): void {
   // A new connection starts from the host's own bootstrap.
   forgetUnansweredQueueModes();
   bus.on('state:network.hostConn', forgetUnansweredQueueModes);
-  bus.on('state:playlist.currentQueueItemId', () => {
+  const forgetTrackStep = (): void => {
     _lastTrackStep = null;
+  };
+  bus.on('state:playlist.currentQueueItemId', forgetTrackStep);
+  bus.on('state:youtube.currentSubIndex', () => {
+    if (getSelectedPlaylistVideoIndex() !== undefined) forgetTrackStep();
   });
   registerHandlers({
     [MSG.REPEAT_MODE]: handleRepeatMode,

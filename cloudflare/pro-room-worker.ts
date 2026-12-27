@@ -162,6 +162,7 @@ import { resolveProYouTubeDuration } from './pro-youtube-duration.ts';
 import { logErrorClass } from './worker-log.ts';
 import {
   finalizeProRoomActivationEntitlement,
+  releaseProRoomActivationReservation,
   reserveProRoomActivationEntitlement,
   reserveProRoomOwnershipTransferEntitlement,
 } from './pro-room-grants.ts';
@@ -10801,6 +10802,18 @@ export class MusixquareProRoom {
       }
       targetAccountId = parsed.value.targetAccountId;
     }
+    // Nobody has activated this room, and none can while this mutation runs. A
+    // reservation left by a first try that failed would keep the room for that
+    // one account.
+    if (
+      !(await releaseProRoomActivationReservation(this.env, {
+        roomCode: this.activeRoom.roomCode,
+        roomGeneration: this.activeRoom.roomGeneration,
+        nowMs,
+      }))
+    ) {
+      return errorResponse('PRO_ROOM_REGISTRY_UNAVAILABLE', 503);
+    }
     this.activeRoom.activationClaimGeneration += 1;
     // Persist the new generation before returning the credential. A lost
     // response may require the operator to issue again, but can never leave a
@@ -12360,9 +12373,17 @@ export class MusixquareProRoom {
       removedSessions += 1;
     }
     if (member) delete this.activeRoom.accountMembers[accountId];
+    // An unfinished transfer keeps its record until the next one, which needs
+    // the previous owner in it. The name of a deleted target has no use there:
+    // the tombstone refuses the commit until the claim ends.
+    const pendingTransfer = this.activeRoom.pendingOwnershipTransfer;
+    const pendingNameCleared =
+      pendingTransfer?.targetAccountId === accountId &&
+      pendingTransfer.targetDisplayName !== 'Owner';
+    if (pendingNameCleared) pendingTransfer.targetDisplayName = 'Owner';
     const authorityChanged = !!member || removedSessions > 0;
     return {
-      changed: tombstoneChanged || authorityChanged,
+      changed: tombstoneChanged || authorityChanged || pendingNameCleared,
       authorityChanged,
       ownerAuthorityRemoved: replayedOwnerRemoval,
       removal: replayedOwnerRemoval ? this.activeRoom.ownerAuthorityRemoval : null,
@@ -15316,6 +15337,7 @@ export class MusixquareProRoom {
           `UPDATE mxqr_pro_room_registry
            SET label = 'Decommissioned PRO room',
                status = 'decommissioned',
+               suspension_reason = NULL,
                activation_state = 'unactivated',
                updated_at = ?3
            WHERE room_code = ?1 AND room_generation = ?2`,
@@ -16064,17 +16086,19 @@ export class MusixquareProRoom {
     if (preservedOwnerMemberId === null) {
       return errorResponse('OWNER_TRANSFER_OWNER_IDENTITY_INVALID', 409);
     }
-    if (
-      !(await reserveProRoomOwnershipTransferEntitlement(this.env, {
+    let reserved: boolean;
+    try {
+      reserved = await reserveProRoomOwnershipTransferEntitlement(this.env, {
         targetAccountId: asserted.account.accountId,
         roomCode: this.activeRoom.roomCode,
         roomGeneration: this.activeRoom.roomGeneration,
         requestId,
         nowMs,
-      }))
-    ) {
-      return errorResponse('ACCOUNT_PRO_ROOM_LIMIT_REACHED', 409);
+      });
+    } catch {
+      return errorResponse('PRO_ROOM_REGISTRY_UNAVAILABLE', 503);
     }
+    if (!reserved) return errorResponse('ACCOUNT_PRO_ROOM_LIMIT_REACHED', 409);
     // An unfinished transfer without a previous owner was a return to that
     // owner, or it began in a room without one. Its target then holds the room
     // link that this transfer has to retire.
@@ -16507,16 +16531,18 @@ export class MusixquareProRoom {
     ) {
       return errorResponse('OWNER_ACCOUNT_LINK_CONFLICT', 409);
     }
-    if (
-      !(await reserveProRoomActivationEntitlement(this.env, {
+    let reserved: boolean;
+    try {
+      reserved = await reserveProRoomActivationEntitlement(this.env, {
         accountId: asserted.account.accountId,
         roomCode: this.activeRoom.roomCode,
         roomGeneration: this.activeRoom.roomGeneration,
         nowMs,
-      }))
-    ) {
-      return errorResponse('ACCOUNT_PRO_ROOM_LIMIT_REACHED', 409);
+      });
+    } catch {
+      return errorResponse('PRO_ROOM_REGISTRY_UNAVAILABLE', 503);
     }
+    if (!reserved) return errorResponse('ACCOUNT_PRO_ROOM_LIMIT_REACHED', 409);
     this.activeRoom.status = 'active';
     this.activeRoom.suspensionReason = null;
     this.activeRoom.authEpoch = 1;

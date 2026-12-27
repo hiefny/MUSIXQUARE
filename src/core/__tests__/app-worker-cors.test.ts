@@ -1225,6 +1225,21 @@ describe('PRO activation account confirmation', () => {
     ).toEqual([]);
   });
 
+  it('answers with a passing failure when the PRO records cannot be read, and keeps the link', async () => {
+    const setup = fixture();
+    const expectedScope = await setup.scopeFor();
+    setup.adminDatabase.exec(
+      'ALTER TABLE mxqr_pro_account_entitlements RENAME TO entitlements_unavailable',
+    );
+    const response = await setup.activate(expectedScope);
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({
+      error: 'PRO_ROOM_ACCOUNT_ASSERTION_UNAVAILABLE',
+    });
+    expect(setup.upstreamFetch).not.toHaveBeenCalled();
+  });
+
   it('forwards a matching confirmation with only server-verified account authority', async () => {
     const setup = fixture();
     const expectedScope = await setup.scopeFor();
@@ -9050,18 +9065,6 @@ describe('Cloudflare app worker admin dashboard', () => {
         authorization: '',
       },
       {
-        roomCode: '000002:generation:0',
-        roomGeneration: '0',
-        url: '/internal/admin/status',
-        authorization: '',
-      },
-      {
-        roomCode: '000006:generation:0',
-        roomGeneration: '0',
-        url: '/internal/admin/status',
-        authorization: '',
-      },
-      {
         roomCode: '000004:generation:0',
         roomGeneration: '0',
         url: '/internal/admin/activation-claim',
@@ -11534,7 +11537,9 @@ describe('Cloudflare app worker PRO room facade', () => {
   it('detaches only the exact duplicate legacy owner and safely reconciles a signaling failure', async () => {
     const targetRoomCode = '098108';
     const retainedRoomCode = '020924';
-    const roomGeneration = 0;
+    // Three digits make the text of a completed detach longer than the 50
+    // bytes D1 allows in a LIKE pattern.
+    const roomGeneration = 120;
     const ownerAccountId = 'acct_0123456789abcdefghijkl';
     const concurrentOwnerAccountId = 'acct_abcdefghijkl0123456789';
     const removalId = 'removal_abcdefghijklmnopqrstuv';
@@ -11558,6 +11563,7 @@ describe('Cloudflare app worker PRO room facade', () => {
     });
 
     const registryDatabase = new sqlite.DatabaseSync(':memory:');
+    registryDatabase.limits.likePatternLength = 50;
     const authDatabase = new sqlite.DatabaseSync(':memory:');
     const developerDatabase = new sqlite.DatabaseSync(':memory:');
     centralEntitlementDatabases.add(registryDatabase);

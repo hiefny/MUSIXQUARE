@@ -355,6 +355,11 @@ export async function transferFixture() {
         source: { kind: 'youtube', videoId: 'dQw4w9WgXcQ' },
       }));
     },
+    /** The transfer that the room keeps until it commits or another one replaces it. */
+    pendingTransfer() {
+      const state = rooms.get(`${ROOM_CODE}:generation:${ROOM_GENERATION}`)?.room;
+      return state?.pendingOwnershipTransfer ?? null;
+    },
     async settle() {
       for (let round = 0; round < 40; round += 1) {
         await new Promise((resolve) => setImmediate(resolve));

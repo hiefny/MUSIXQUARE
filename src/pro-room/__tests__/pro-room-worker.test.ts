@@ -53,6 +53,7 @@ import {
   SERVICE_CONTROL_STATUS_VERSION_HEADER,
 } from '../../../cloudflare/service-maintenance.ts';
 import { createProClient } from '../../../scripts/mx/pro.mts';
+import { SqliteD1, trackedSql } from '../../core/__tests__/helpers/worker-test-bindings.ts';
 import developerApiFacadeWorker from '../../../cloudflare/developer-api-facade-worker.ts';
 import developerApiWorker, {
   deriveDeveloperApiKeyDigest,
@@ -15507,6 +15508,35 @@ describe('persistent PRO room bootstrap and activation', () => {
     expect(internal.room.status).toBe('active');
   });
 
+  it('records the deletion of a suspended room in the registry', async () => {
+    const context = await activatedRoom();
+    const admin = new SqliteD1('admin', trackedSql('admin-metrics.schema.sql'));
+    entitlementDatabases.add(admin.database);
+    admin.database
+      .prepare(
+        `INSERT INTO mxqr_pro_room_registry
+           (room_code, label, status, suspension_reason, activation_state, room_generation,
+            created_at, updated_at)
+         VALUES (?, 'Suspended room', 'suspended', 'operator_suspended', 'active', 0, 1, 1)`,
+      )
+      .run(ROOM_CODE);
+    const internal = context.worker as unknown as {
+      env: Record<string, any>;
+      room: Record<string, any>;
+      markRegistryDecommissioned(nowMs: number): Promise<boolean>;
+    };
+    internal.env.MUSIXQUARE_ADMIN_DB = admin;
+    internal.room.status = 'decommissioning';
+    internal.room.decommission = { requestId: '018f977e-5df5-4c8f-bb80-55d847ddec9e' };
+
+    expect(await internal.markRegistryDecommissioned(2_000)).toBe(true);
+    expect(admin.rows('SELECT status, suspension_reason FROM mxqr_pro_room_registry')).toEqual([
+      { status: 'decommissioned', suspension_reason: null },
+    ]);
+    // A later try of the same deletion finds it done.
+    expect(await internal.markRegistryDecommissioned(3_000)).toBe(true);
+  });
+
   it('bounds an uncooperative signaling decommission call and aborts its request', async () => {
     vi.useFakeTimers();
     const context = await activatedRoom();
@@ -16509,6 +16539,70 @@ describe('persistent PRO room bootstrap and activation', () => {
     const otherAccountId = `acct_${'B'.repeat(22)}`;
     expect((await activate(otherAccountId)).status).toBe(200);
     expect(worker.room).toMatchObject({ status: 'active', ownerAccountId: otherAccountId });
+  });
+
+  it('gives an unfinished first activation up when the admin issues a new link', async () => {
+    const roomCode = '000002';
+    const env = environment();
+    const worker = new MusixquareProRoom(new FakeState() as never, env as never);
+    const admin = (path: string) =>
+      worker.fetch(
+        new Request(`https://pro-room.internal/internal/admin/${path}`, {
+          method: 'POST',
+          headers: { 'x-mxqr-pro-room-code': roomCode, 'x-mxqr-pro-room-generation': '0' },
+        }),
+      );
+    expect((await admin('provision')).status).toBe(200);
+    const issue = async () => {
+      const issued = await admin('activation-claim');
+      expect(issued.status).toBe(200);
+      const { activationUrl } = await responseJson(issued);
+      return decodeURIComponent(new URL(activationUrl).hash.replace(/^#pro-claim=/, ''));
+    };
+    const activate = async (claimToken: string, accountId: string) =>
+      worker.fetch(
+        await withAccountAssertion(
+          jsonRequestForRoom(roomCode, '/activation', 'POST', { claimToken, ownerName: 'Owner' }),
+          accountId,
+          'Owner',
+          roomCode,
+        ),
+      );
+    const otherAccountId = `acct_${'B'.repeat(22)}`;
+
+    // The records cannot be written: nothing is known about the account.
+    const firstClaim = await issue();
+    const batch = vi
+      .spyOn(env.MUSIXQUARE_ADMIN_DB, 'batch')
+      .mockRejectedValueOnce(new Error('store unavailable'));
+    const unavailable = await activate(firstClaim, ACTIVATION_OWNER_ACCOUNT_ID);
+    batch.mockRestore();
+    expect(unavailable.status).toBe(503);
+    expect(await responseJson(unavailable)).toEqual({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' });
+    expect(worker.room).toMatchObject({ status: 'unactivated', ownerAccountId: null });
+
+    // A try that reserved the room for one account and then stopped.
+    await env.MUSIXQUARE_ADMIN_DB.prepare(
+      `INSERT INTO mxqr_pro_account_entitlements
+       (account_id, room_code, room_generation, source_kind, source_ref, status, created_at, updated_at)
+       VALUES (?1, ?2, 0, 'legacy_activation', 'stopped-try', 'reserved', 1, 1)`,
+    )
+      .bind(ACTIVATION_OWNER_ACCOUNT_ID, roomCode)
+      .run();
+    expect((await activate(firstClaim, otherAccountId)).status).toBe(409);
+
+    expect((await activate(await issue(), otherAccountId)).status).toBe(200);
+    expect(worker.room).toMatchObject({ status: 'active', ownerAccountId: otherAccountId });
+
+    // An active room takes no new activation link, so its record stays.
+    expect((await admin('activation-claim')).status).toBe(409);
+    expect(
+      await env.MUSIXQUARE_ADMIN_DB.prepare(
+        `SELECT status FROM mxqr_pro_account_entitlements WHERE account_id = ?1`,
+      )
+        .bind(otherAccountId)
+        .first(),
+    ).toEqual({ status: 'active' });
   });
 
   it('issues a short-lived owner recovery link only for an active room', async () => {

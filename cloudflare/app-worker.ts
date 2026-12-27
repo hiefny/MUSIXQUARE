@@ -153,6 +153,7 @@ import {
   handleProGrantAdminRequest,
   handleProGrantPublicRequest,
   hasReservedProGrantAllocation,
+  isProRoomOwnerEntitlementBackfillComplete,
   markProRoomOwnerEntitlementBackfillComplete,
   canOrphanProRoomOwnerEntitlement,
   orphanProRoomOwnerEntitlement,
@@ -968,6 +969,10 @@ async function preflightOwnershipTransferAccountLink(env: AppEnv, roomCode: stri
             room_generation: number | string;
           }>()
         ).results[0] || null;
+  // Suspending the room ended every link issued before, so a retry cannot help.
+  if (row?.status === 'suspended' && row.suspension_reason === 'operator_suspended') {
+    return 'ROOM_SUSPENDED';
+  }
   const allowed =
     row?.status === 'registered' ||
     (row?.status === 'suspended' &&
@@ -1205,6 +1210,7 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
         const roomLink = ownershipTransferPath
           ? await preflightOwnershipTransferAccountLink(env, roomCode)
           : await preflightRegisteredProRoomAccountLink(env, roomCode);
+        if (roomLink === 'ROOM_SUSPENDED') return json({ error: roomLink }, 423);
         if (roomLink) {
           if (activationPath) {
             const grantAuthorized = await authorizeProGrantActivation(env, {
@@ -1231,7 +1237,10 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
             const confirmedRoomLink = ownershipTransferPath
               ? await preflightOwnershipTransferAccountLink(env, roomCode)
               : await preflightRegisteredProRoomAccountLink(env, roomCode);
-            if (confirmedRoomLink?.roomGeneration !== roomLink.roomGeneration) {
+            if (
+              confirmedRoomLink === 'ROOM_SUSPENDED' ||
+              confirmedRoomLink?.roomGeneration !== roomLink.roomGeneration
+            ) {
               throw new Error('PRO_ACCOUNT_LINK_CHANGED');
             }
             if (!ownershipTransferPath) {
@@ -3732,17 +3741,60 @@ async function attachCanonicalAdminProRoomOwnerState(env: AppEnv, rooms: AdminPr
   return enriched;
 }
 
-async function verifyCanonicalOwnerEntitlementBackfill(env: AppEnv, db: D1Database | null) {
-  if (!db?.prepare) return false;
+/** Asks one room for its owner and repairs that owner's entitlement record. */
+async function verifyCanonicalRoomOwnerEntitlement(env: AppEnv, room: AdminProRoomRecord) {
+  const status = await callProRoomAdminObject(
+    env,
+    room.roomCode,
+    room.roomGeneration,
+    '/internal/admin/status',
+    'GET',
+  );
+  const payload = status.payload;
+  if (
+    status.response?.ok !== true ||
+    !isProRoomAdminStatusPayload(payload, room.roomCode, room.roomGeneration) ||
+    payload.provisioned !== true ||
+    (payload.status !== 'active' && payload.status !== 'suspended') ||
+    typeof payload.ownerAccountLinked !== 'boolean'
+  ) {
+    return false;
+  }
+  if (!payload.ownerAccountLinked) return true;
+  if (typeof payload.ownerAccountId !== 'string' || !ACCOUNT_ID_RE.test(payload.ownerAccountId)) {
+    return false;
+  }
+  return upsertProRoomOwnerEntitlement(env, {
+    accountId: payload.ownerAccountId,
+    roomCode: room.roomCode,
+    roomGeneration: room.roomGeneration,
+    status: payload.status,
+    sourceRef: `legacy-backfill:${room.roomCode}:${room.roomGeneration}`,
+    nowMs: Date.now(),
+  });
+}
+
+/**
+ * With `linkRoomCode`, the check before a link of that room: once the backfill
+ * is recorded as finished, only that room is asked, so another room that does
+ * not answer cannot hold up the link. The admin room list repairs the rest.
+ */
+async function verifyCanonicalOwnerEntitlementBackfill(
+  env: AppEnv,
+  db: D1Database | null,
+  linkRoomCode: string | null = null,
+) {
   if (!db?.prepare || !getProRoomAdminNamespace(env)) return false;
+  const linkRoomOnly =
+    linkRoomCode !== null && (await isProRoomOwnerEntitlementBackfillComplete(env));
   let rooms;
   try {
-    rooms = await listAdminProRooms(db);
+    rooms = linkRoomOnly ? [await readAdminProRoom(db, linkRoomCode)] : await listAdminProRooms(db);
   } catch {
     return false;
   }
   const candidates = rooms.filter(
-    (room) =>
+    (room): room is AdminProRoomRecord =>
       room?.activationState === 'active' &&
       (room.status === 'registered' || room.status === 'suspended'),
   );
@@ -3753,44 +3805,11 @@ async function verifyCanonicalOwnerEntitlementBackfill(env: AppEnv, db: D1Databa
   ) {
     const batch = candidates.slice(offset, offset + ADMIN_PRO_ROOM_OWNER_STATE_BATCH_SIZE);
     const results = await Promise.all(
-      batch.map(async (room) => {
-        const status = await callProRoomAdminObject(
-          env,
-          room.roomCode,
-          room.roomGeneration,
-          '/internal/admin/status',
-          'GET',
-        );
-        const payload = status.payload;
-        if (
-          status.response?.ok !== true ||
-          !isProRoomAdminStatusPayload(payload, room.roomCode, room.roomGeneration) ||
-          payload.provisioned !== true ||
-          (payload.status !== 'active' && payload.status !== 'suspended') ||
-          typeof payload.ownerAccountLinked !== 'boolean'
-        ) {
-          return false;
-        }
-        if (!payload.ownerAccountLinked) return true;
-        if (
-          typeof payload.ownerAccountId !== 'string' ||
-          !ACCOUNT_ID_RE.test(payload.ownerAccountId)
-        ) {
-          return false;
-        }
-        return upsertProRoomOwnerEntitlement(env, {
-          accountId: payload.ownerAccountId,
-          roomCode: room.roomCode,
-          roomGeneration: room.roomGeneration,
-          status: payload.status,
-          sourceRef: `legacy-backfill:${room.roomCode}:${room.roomGeneration}`,
-          nowMs: Date.now(),
-        });
-      }),
+      batch.map((room) => verifyCanonicalRoomOwnerEntitlement(env, room)),
     );
     if (results.some((result) => result !== true)) return false;
   }
-  return markProRoomOwnerEntitlementBackfillComplete(env, Date.now());
+  return linkRoomOnly || markProRoomOwnerEntitlementBackfillComplete(env, Date.now());
 }
 
 async function registerAdminProRoom(
@@ -4567,7 +4586,9 @@ async function completeLegacyOwnerDetachAudit(
     throw new Error('Invalid legacy-owner detach completion intent');
   }
   const completionResult = `${intentResult}:${result}`;
-  const completionPattern = `${intentResult}:%`;
+  // An exact prefix, not LIKE: D1 refuses a pattern over 50 bytes, and the
+  // intent text alone can be longer than that.
+  const completionPrefix = `${intentResult}:`;
   await db
     .prepare(
       `INSERT INTO ${ADMIN_PRO_ROOM_AUDIT_TABLE}
@@ -4588,7 +4609,7 @@ async function completeLegacyOwnerDetachAudit(
           AND NOT EXISTS (
             SELECT 1 FROM ${ADMIN_PRO_ROOM_AUDIT_TABLE}
              WHERE action = ?2 AND room_code = ?4 AND room_generation = ?5
-               AND result LIKE ?9
+               AND substr(result, 1, length(?9)) = ?9
           )`,
     )
     .bind(
@@ -4600,7 +4621,7 @@ async function completeLegacyOwnerDetachAudit(
       Date.now(),
       intent.auditAction,
       intentResult,
-      completionPattern,
+      completionPrefix,
       intent.auditId,
       ADMIN_LEGACY_OWNER_DETACH_INTENT_ACTION,
       ADMIN_LEGACY_OWNER_DETACH_INTENT_BOOTSTRAP_ACTION,
@@ -4612,10 +4633,10 @@ async function completeLegacyOwnerDetachAudit(
     .prepare(
       `SELECT 1 AS completed FROM ${ADMIN_PRO_ROOM_AUDIT_TABLE}
         WHERE action = ?1 AND room_code = ?2 AND room_generation = ?3
-          AND result LIKE ?4
+          AND substr(result, 1, length(?4)) = ?4
         LIMIT 1`,
     )
-    .bind(ADMIN_LEGACY_OWNER_DETACH_COMPLETE_ACTION, roomCode, roomGeneration, completionPattern);
+    .bind(ADMIN_LEGACY_OWNER_DETACH_COMPLETE_ACTION, roomCode, roomGeneration, completionPrefix);
   const row =
     typeof statement.first === 'function'
       ? await statement.first()
@@ -9433,7 +9454,10 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
   if (parsedBody.error) return jsonBodyError(parsedBody);
   const body = parsedBody.value;
 
-  if (activationClaimRoomCode && !(await verifyCanonicalOwnerEntitlementBackfill(env, db))) {
+  if (
+    activationClaimRoomCode &&
+    !(await verifyCanonicalOwnerEntitlementBackfill(env, db, activationClaimRoomCode))
+  ) {
     return json({ error: 'PRO_GRANT_OWNER_BACKFILL_REQUIRED' }, 503);
   }
 
@@ -9664,7 +9688,27 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
     if (auditError) return auditError;
     return json({ error: 'PRO_ROOM_SUSPENDED' }, 409);
   }
-  if (await hasReservedProGrantAllocation(env, activationClaimRoomCode, room.roomGeneration)) {
+  let grantAllocationReserved;
+  try {
+    grantAllocationReserved = await hasReservedProGrantAllocation(
+      env,
+      activationClaimRoomCode,
+      room.roomGeneration,
+    );
+  } catch {
+    const auditError = await writeAdminProRoomAuditOrFail(
+      db,
+      request,
+      env,
+      'activation_claim.issue',
+      'registry_unavailable',
+      activationClaimRoomCode,
+      room.roomGeneration,
+    );
+    if (auditError) return auditError;
+    return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
+  }
+  if (grantAllocationReserved) {
     return json({ error: 'PRO_GRANT_ALLOCATION_RESERVED' }, 409);
   }
 
@@ -9950,7 +9994,7 @@ async function handleAdminProRoomOwnerTransferClaim(
     if (auditError) return auditError;
     return json({ error: 'INVALID_REQUEST' }, 400);
   }
-  if (!(await verifyCanonicalOwnerEntitlementBackfill(env, db))) {
+  if (!(await verifyCanonicalOwnerEntitlementBackfill(env, db, roomCode))) {
     return json({ error: 'PRO_GRANT_OWNER_BACKFILL_REQUIRED' }, 503);
   }
 
@@ -10066,9 +10110,24 @@ async function handleAdminProRoomOwnerTransferClaim(
   // authority. Auth-D1 room links are conservative account-deletion cleanup
   // edges and include ordinary signed-in guests, so they must never be used
   // as evidence that the account owns a PRO room.
-  const targetGrantAuthorized = await canAccountReceiveProRoomEntitlement(env, {
-    accountId: target.accountId,
-  });
+  let targetGrantAuthorized;
+  try {
+    targetGrantAuthorized = await canAccountReceiveProRoomEntitlement(env, {
+      accountId: target.accountId,
+    });
+  } catch {
+    const auditError = await writeAdminProRoomAuditOrFail(
+      db,
+      request,
+      env,
+      'owner_transfer_claim.issue',
+      'registry_unavailable',
+      roomCode,
+      room.roomGeneration,
+    );
+    if (auditError) return auditError;
+    return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
+  }
   if (!targetGrantAuthorized) {
     const auditError = await writeAdminProRoomAuditOrFail(
       db,

@@ -2721,6 +2721,9 @@ function adminErrorMessage(error: unknown, fallback: string): string {
   if (message === 'PRO_ROOM_ADMIN_NOT_CONFIGURED')
     return 'PRO room administration is not configured.';
   if (message === 'PRO_ROOM_ADMIN_UNAVAILABLE') return 'The PRO room service is unavailable.';
+  if (message === 'PRO_ROOM_REGISTRY_UNAVAILABLE') {
+    return 'The PRO room records could not be read. Try again in a moment.';
+  }
   if (message === 'PRO_GRANT_UNAVAILABLE') return 'PRO events are temporarily unavailable.';
   if (message === 'PRO_ROOM_AUDIT_UNAVAILABLE') {
     return 'The action was withheld because the audit log is unavailable.';

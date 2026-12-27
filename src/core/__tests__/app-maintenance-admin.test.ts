@@ -433,6 +433,66 @@ describe('app maintenance administration', () => {
     expect(await unavailable.json()).toEqual({ error: 'SERVICE_CONTROL_HISTORY_UNAVAILABLE' });
   });
 
+  it('compares all four numbers with the day before, and has no percentage without one', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const now = Date.parse('2026-09-08T12:00:00Z');
+    vi.setSystemTime(now);
+    const hoursAgo = (hours: number) => Math.floor((now - hours * 3_600_000) / 60_000);
+    let results: unknown[] = [];
+    const env = {
+      MXQR_ADMIN_PASSWORD: 'admin-password-strong',
+      MXQR_ADMIN_SESSION_SECRET: 'test-admin-session-secret-at-least-32',
+      MUSIXQUARE_SERVICE_CONTROL: createServiceControl().binding,
+      MUSIXQUARE_ADMIN_DB: {
+        prepare: () => {
+          const statement = {
+            bind: () => statement,
+            all: async () => ({ results }),
+            first: async () => null,
+            run: async () => ({}),
+          };
+          return statement;
+        },
+      },
+    };
+    const cookie = await login(env);
+    const deltas = async () => {
+      const response = await appWorker.fetch(
+        new Request('https://musixquare.com/api/admin/metrics', { headers: { Cookie: cookie } }),
+        env,
+      );
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as { cards: { key: string; delta: unknown }[] };
+      return Object.fromEntries(body.cards.map((card) => [card.key, card.delta]));
+    };
+    const today = [
+      { bucket_minute: hoursAgo(1), event: 'room_opened', count: 4 },
+      { bucket_minute: hoursAgo(1), event: 'guest_joined', count: 6 },
+      { bucket_minute: hoursAgo(1), event: 'guest_auth_failed', count: 3 },
+    ];
+
+    results = today;
+    expect(await deltas()).toEqual({
+      room_opened: null,
+      guest_joined: null,
+      guest_per_room: null,
+      auth_issues: null,
+    });
+
+    results = [
+      { bucket_minute: hoursAgo(30), event: 'room_opened', count: 2 },
+      { bucket_minute: hoursAgo(30), event: 'guest_joined', count: 6 },
+      { bucket_minute: hoursAgo(30), event: 'guest_auth_timeout', count: 2 },
+      ...today,
+    ];
+    expect(await deltas()).toEqual({
+      room_opened: 100,
+      guest_joined: 0,
+      guest_per_room: -50,
+      auth_issues: 50,
+    });
+  });
+
   it('never waits for a cold maintenance refresh before serving public traffic', async () => {
     vi.useFakeTimers();
     const statusFetch = vi.fn((_request: Request) => new Promise<Response>(() => {}));
@@ -797,9 +857,23 @@ describe('app maintenance administration', () => {
     expect(adminBody.match(/<span>Expires \(optional\)<\/span>\s*<input\b/gu)).toHaveLength(2);
     expect(
       adminBody.match(
-        /day trend<\/h2>\s*<span>Days start at 00:00 UTC \(09:00 in Korea\)<\/span>/gu,
+        /day trend<\/h2>\s*<(?:span|p)>Days start at 00:00 UTC \(09:00 in Korea\)</gu,
       ),
     ).toHaveLength(2);
+    // Every chart with blue and green parts says which is which.
+    for (const title of ['Last 24 hours', 'Thirty day trend', 'Cumulative usage']) {
+      const head = adminBody.slice(adminBody.indexOf(`>${title}</h2>`)).split('</section>')[0];
+      expect(head, title).toContain('<span class="is-rooms">Rooms opened</span>');
+      expect(head, title).toContain('<span class="is-guests">Guest joins</span>');
+    }
+    // The result of a button is read out where it appears.
+    for (const line of ['login', 'article', 'announcement', 'status-note', 'pro-room']) {
+      expect(adminBody, line).toMatch(
+        new RegExp(`<p [^>]*role="status"[^>]* data-${line}-status>`),
+      );
+    }
+    // One button closes the activation, transfer, and recovery links.
+    expect(adminBody).toContain('aria-label="Dismiss link" data-pro-room-claim-dismiss');
     expect(adminBody).toContain('data-lifetime-since>Measured from the first analytics event.</p>');
     expect(maintenanceView).toContain('Write it in English.');
     expect(maintenanceView).toContain(

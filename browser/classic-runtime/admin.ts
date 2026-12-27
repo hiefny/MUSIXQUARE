@@ -252,7 +252,7 @@ interface AdminTranslationSuggestion {
 }
 
 interface AdminMetricCard {
-  readonly delta?: number;
+  readonly delta?: number | null;
   readonly label?: string;
   readonly value?: number | string;
 }
@@ -391,6 +391,7 @@ const accountMetricsEl = document.querySelector<HTMLElement>('[data-account-metr
 const hourlyEl = document.querySelector<HTMLElement>('[data-hourly-chart]');
 const dailyEl = document.querySelector<HTMLElement>('[data-daily-list]');
 const monthlyEl = document.querySelector<HTMLElement>('[data-monthly-chart]');
+const monthlyDayEl = document.querySelector<HTMLElement>('[data-monthly-day]');
 const signalEl = document.querySelector<HTMLElement>('[data-signal-grid]');
 const lifetimeSinceEl = document.querySelector<HTMLElement>('[data-lifetime-since]');
 const lifetimeMetricsEl = document.querySelector<HTMLElement>('[data-lifetime-metrics]');
@@ -540,6 +541,9 @@ const logoutBtn = document.querySelector<HTMLButtonElement>('[data-logout]');
 const logoutRetryBtn = document.querySelector<HTMLButtonElement>('[data-logout-retry]');
 
 const formatter = new Intl.NumberFormat();
+// "1 room", "2 rooms"
+const formatCount = (count: number, noun: string): string =>
+  `${formatter.format(count)} ${noun}${count === 1 ? '' : 's'}`;
 const ADMIN_REQUEST_TIMEOUT_MS = 20_000;
 const ADMIN_RESPONSE_MAX_BYTES = 1_048_576;
 let proRoomsLoaded = false;
@@ -1170,7 +1174,7 @@ async function importProGrantVoucherExport(file: File | null | undefined): Promi
     closeProGrantCampaignForm();
     renderProGrantCampaignState(proGrantCampaignDraft);
     setProGrantCampaignMessage(
-      `Loaded ${formatter.format(batch.vouchers.length)} codes for “${proGrantCampaignDisplayTitle(batch.campaign)}” into memory. You can safely continue the same batch at step 3.`,
+      `Loaded ${formatCount(batch.vouchers.length, 'code')} for “${proGrantCampaignDisplayTitle(batch.campaign)}” into memory. You can safely continue the same batch at step 3.`,
     );
   } finally {
     setProGrantCampaignBusy(false);
@@ -1907,7 +1911,7 @@ function scheduleServiceStatusSettlement(status: ServiceStatusState): void {
       }
     } else if (!dashboard?.hidden) {
       refreshAllDashboardData().catch((error) => {
-        showAdminLineError(updatedAtEl, error, 'Refresh failed.');
+        showAdminLineError(updatedAtEl, error, 'Analytics refresh failed.');
       });
     }
   };
@@ -2609,6 +2613,7 @@ async function saveServiceStatus(): Promise<ServiceStatusState | undefined> {
 }
 
 function formatDelta(value: unknown): string {
+  if (value === null) return 'New, none in previous 24h';
   if (typeof value !== 'number' || !Number.isFinite(value)) return '';
   if (value === 0) return 'same as previous 24h';
   return `${value > 0 ? '+' : ''}${value}% vs previous 24h`;
@@ -2638,6 +2643,22 @@ function formatAdminDateTime(value: AdminTimestamp): string {
     second: '2-digit',
     hour12: false,
   }).format(date);
+}
+
+// For a time that is stored by the hour: "Dec 25, 2026, 12:00–13:00".
+function formatAdminHour(value: AdminTimestamp): string {
+  if (!value) return '';
+  const start = new Date(value);
+  if (Number.isNaN(start.getTime())) return '';
+  const time = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
+  const from = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+    ...time,
+  }).format(start);
+  const end = new Date(start.getTime() + 3_600_000);
+  return `${from}–${new Intl.DateTimeFormat('en-US', time).format(end)}`;
 }
 
 function toDatetimeLocalValue(value: AdminTimestamp): string {
@@ -2854,10 +2875,11 @@ async function didAdminReloadFail(reload: Promise<unknown>): Promise<boolean> {
   }
 }
 
-// A load that a newer request replaced did not fail.
+// A load that a newer request replaced did not fail, and the line is about the
+// newer one by then.
 function showAdminLineError(line: HTMLElement | null, error: unknown, fallback: string): void {
-  const cancelled = isAdminRequestFailure(error) && error.code === 'ADMIN_REQUEST_CANCELLED';
-  setAdminLine(line, adminErrorMessage(error, fallback), !cancelled);
+  if (isAdminRequestFailure(error) && error.code === 'ADMIN_REQUEST_CANCELLED') return;
+  setAdminLine(line, adminErrorMessage(error, fallback), true);
 }
 
 function formatAnnouncementAction(action: unknown): string {
@@ -4047,7 +4069,7 @@ function renderProRoomApiKey(
       ? `Expires ${expiresAt}`
       : 'Expiry unavailable';
   const lastUsed = document.createElement('small');
-  const lastUsedAt = formatAdminDateTime(key?.lastUsedAt ?? key?.lastUsedHour);
+  const lastUsedAt = formatAdminHour(key?.lastUsedAt ?? key?.lastUsedHour);
   lastUsed.textContent = lastUsedAt ? `Last used ${lastUsedAt}` : 'Not used yet';
   metadata.append(state, expiry, lastUsed);
 
@@ -4704,12 +4726,13 @@ function renderProRoomActions(
     activation.addEventListener('click', () =>
       openProRoomTransferDialog(roomCode, roomGeneration, activation),
     );
+  } else if (rawStatus === 'suspended') {
+    // Only an activated room can be suspended, so it needs no activation link.
+    activation.hidden = true;
   } else {
     activation.textContent = issuedActivationLinks.has(incarnationKey)
       ? 'Reissue activation link'
       : 'Issue activation link';
-    activation.disabled = rawStatus === 'suspended';
-    if (rawStatus === 'suspended') activationReason = 'Resume the room before issuing a link.';
     addAsyncAdminEventListener(activation, 'click', async () => {
       activation.disabled = true;
       activation.textContent = 'Issuing...';
@@ -4973,6 +4996,7 @@ function renderProRoomRow(room: ProRoomRecord): HTMLDetailsElement | null {
   expanded.append(controls, ownerRepair, apiPanel, dangerZone);
   item.append(summary, expanded);
   showProRoomActionResult(item, roomCode);
+  // Also runs for a row that is created open, which is when its keys load.
   item.addEventListener('toggle', () => {
     if (item.open) {
       expandedProRooms.add(roomCode);
@@ -5039,30 +5063,13 @@ function renderProRooms(payload: AdminApiPayload): void {
   setAdminLine(
     proRoomListStatusEl,
     query
-      ? `${formatter.format(rooms.length)} of ${formatter.format(allRooms.length)} rooms`
-      : `${formatter.format(allRooms.length)} rooms`,
+      ? `${formatter.format(rooms.length)} of ${formatCount(allRooms.length, 'room')}`
+      : formatCount(allRooms.length, 'room'),
   );
   if (!proRoomListEl) return;
   const rows = rooms.map(renderProRoomRow).filter((row): row is HTMLDetailsElement => row !== null);
   if (rows.length) {
     proRoomListEl.replaceChildren(...rows);
-    for (const row of rows) {
-      if (!row.open) continue;
-      const roomCode = row.dataset.proRoomItem;
-      const room = rooms.find((candidate) => candidate?.roomCode === roomCode);
-      const panel = row.querySelector<HTMLElement>('[data-pro-room-api-panel]');
-      const rawStatus = proRoomRawStatus(room);
-      const roomGeneration = normalizeProRoomGeneration(room?.roomGeneration);
-      if (
-        roomCode &&
-        roomGeneration !== null &&
-        panel &&
-        rawStatus !== 'decommissioning' &&
-        rawStatus !== 'decommissioned'
-      ) {
-        loadProRoomApiKeys(roomCode, roomGeneration, rawStatus, panel).catch(() => {});
-      }
-    }
     return;
   }
   const empty = document.createElement('p');
@@ -5094,6 +5101,13 @@ async function reloadProGrantCampaignsAfterChange(done: string): Promise<void> {
   );
   // The next load that works clears the message.
   proGrantCampaignLoadErrorShown = true;
+}
+
+// Starting an event before its start time only schedules it.
+function isProGrantCampaignStartAhead(
+  campaign: { readonly startsAt?: AdminTimestamp } | null | undefined,
+): boolean {
+  return (normalizeCampaignTimestamp(campaign?.startsAt) ?? 0) > Date.now();
 }
 
 // Events from an earlier answer stay in the list when a later load fails.
@@ -5318,7 +5332,7 @@ function renderProGrantCampaignState(payload: NormalizedProGrantCampaignEntry | 
       const rooms = config?.roomCodes || [];
       const roomRange =
         rooms.length > 0
-          ? `${rooms[0]}–${rooms.at(-1)} · ${formatter.format(rooms.length)} rooms`
+          ? `${rooms[0]}–${rooms.at(-1)} · ${formatCount(rooms.length, 'room')}`
           : 'Room range unavailable';
       const starts = normalizeCampaignTimestamp(campaign.startsAt);
       const ends = normalizeCampaignTimestamp(campaign.endsAt);
@@ -5366,7 +5380,11 @@ function renderProGrantCampaignState(payload: NormalizedProGrantCampaignEntry | 
   if (proGrantCampaignApplyBtn) {
     proGrantCampaignApplyBtn.disabled =
       proGrantCampaignBusy || !hasExactPendingBatch || pendingApplied;
-    proGrantCampaignApplyBtn.textContent = pendingApplied ? '3. Event started' : '3. Start event';
+    proGrantCampaignApplyBtn.textContent = !pendingApplied
+      ? '3. Start event'
+      : isProGrantCampaignStartAhead(campaign)
+        ? '3. Event scheduled'
+        : '3. Event started';
   }
   if (proGrantCampaignVerifyBtn) {
     proGrantCampaignVerifyBtn.disabled = proGrantCampaignBusy || !campaign || issuanceClosed;
@@ -5524,7 +5542,7 @@ function findProGrantCampaignOverlap(config: ProGrantConfig | null) {
 function describeUnavailableProGrantRooms(inventory: ProGrantInventory): string {
   const first = inventory.unavailable[0];
   if (!first) throw new Error('PRO room inventory is invalid.');
-  return `${formatter.format(inventory.unavailable.length)} rooms are unavailable. ${first.roomCode} state: ${first.status}/${first.activationState}.`;
+  return `${formatCount(inventory.unavailable.length, 'room')} ${inventory.unavailable.length === 1 ? 'is' : 'are'} unavailable. ${first.roomCode} state: ${first.status}/${first.activationState}.`;
 }
 
 async function verifyProGrantCampaignPool(): Promise<void> {
@@ -5566,8 +5584,10 @@ async function verifyProGrantCampaignPool(): Promise<void> {
     };
     setProGrantCampaignMessage(
       inventory.needsProvisioning.length > 0
-        ? `${formatter.format(inventory.needsProvisioning.length)} rooms will be provisioned during the apply step. Save the code file first.`
-        : `All ${formatter.format(config.roomCodes.length)} rooms are prepared and inactive.`,
+        ? `${formatCount(inventory.needsProvisioning.length, 'room')} will be provisioned during the apply step. Save the code file first.`
+        : config.roomCodes.length === 1
+          ? 'The room is prepared and inactive.'
+          : `All ${formatter.format(config.roomCodes.length)} rooms are prepared and inactive.`,
     );
   } catch (error) {
     verifiedProGrantPool = null;
@@ -5703,7 +5723,7 @@ async function applyPendingProGrantVoucherBatch(): Promise<void> {
     await reloadProGrantCampaignsAfterChange(
       confirmation.replayed
         ? 'The existing batch is an exact match. No new codes were created.'
-        : `${formatter.format(batch.vouchers.length)} codes were applied. Keep the downloaded file secure.`,
+        : `${formatCount(batch.vouchers.length, 'code')} ${batch.vouchers.length === 1 ? 'was' : 'were'} applied. Keep the downloaded file secure.`,
     );
   } catch (error) {
     setProGrantCampaignMessage(
@@ -5759,13 +5779,16 @@ async function setProGrantCampaignOperationalStatus(
     );
     if (!confirmed) return;
   }
+  const starting = campaign.status === 'draft';
   setProGrantCampaignBusy(true);
   setProGrantCampaignMessage(
     status === 'paused'
       ? 'Pausing the event...'
       : status === 'ended'
         ? 'Ending the event...'
-        : 'Resuming the event...',
+        : starting
+          ? 'Starting the event...'
+          : 'Resuming the event...',
   );
   try {
     await fetchJson(`/api/admin/pro-grants/campaigns/${encodeURIComponent(campaign.slug)}/status`, {
@@ -5777,7 +5800,11 @@ async function setProGrantCampaignOperationalStatus(
         ? 'The event is paused.'
         : status === 'ended'
           ? 'The event has ended. Unused codes are preserved.'
-          : 'The event has resumed.',
+          : !starting
+            ? 'The event has resumed.'
+            : isProGrantCampaignStartAhead(campaign)
+              ? 'The event is scheduled.'
+              : 'The event has started.',
     );
   } finally {
     setProGrantCampaignBusy(false);
@@ -5793,7 +5820,7 @@ async function revokeProGrantCampaign(): Promise<void> {
   // Revoking also ends an event that is still open.
   const endsEvent = campaign.status !== 'ended';
   const confirmed = window.confirm(
-    `Permanently revoke ${formatter.format(available)} unused codes for “${proGrantCampaignDisplayTitle(campaign)}”?\n\nThis cannot be undone. ${endsEvent ? 'The event also ends, and an ended event cannot be restarted. ' : ''}Redeemed codes and granted PRO rooms are unchanged.`,
+    `Permanently revoke ${formatCount(available, 'unused code')} for “${proGrantCampaignDisplayTitle(campaign)}”?\n\nThis cannot be undone. ${endsEvent ? 'The event also ends, and an ended event cannot be restarted. ' : ''}Redeemed codes and granted PRO rooms are unchanged.`,
   );
   if (!confirmed) return;
   setProGrantCampaignBusy(true);
@@ -5850,7 +5877,7 @@ function updateProGrantCampaignFormPreview(): void {
     const roomCodes = campaignRoomCodesFromRange(startCode, Number(roomCount));
     setPreviewText(
       rangePreview,
-      `${roomCodes[0]}–${roomCodes.at(-1)} · ${formatter.format(roomCodes.length)} rooms · 1 per account`,
+      `${roomCodes[0]}–${roomCodes.at(-1)} · ${formatCount(roomCodes.length, 'room')} · 1 per account`,
     );
     rangePreview.classList.remove('is-error');
   } catch (error) {
@@ -6031,6 +6058,9 @@ async function loadProRooms(
       );
     }
     return payload;
+  } catch (error) {
+    showAdminLineError(proRoomListStatusEl, error, 'PRO rooms refresh failed.');
+    throw error;
   } finally {
     finishLatestAdminLoad(load);
   }
@@ -6278,7 +6308,7 @@ function renderLifetimeMetrics(lifetime: AdminLifetimeMetrics | null | undefined
   lifetimeChartEl.setAttribute('role', 'img');
   lifetimeChartEl.setAttribute(
     'aria-label',
-    `Cumulative usage: ${formatter.format(totalRooms)} Standard rooms opened and ${formatter.format(totalGuests)} successful Standard-room guest joins, repeat connections included.`,
+    `Cumulative usage: ${formatCount(totalRooms, 'Standard room')} opened and ${formatCount(totalGuests, 'successful Standard-room guest join')}, repeat connections included.`,
   );
   lifetimeChartEl.replaceChildren(svg, axis);
 }
@@ -6364,8 +6394,8 @@ function renderDailyList(daily: readonly AdminMetricBucket[]): void {
       item.innerHTML = `
         <div>
           <span>${dayLabel(bucket.start)}</span>
-          <strong>${formatter.format(rooms)} rooms</strong>
-          <small>${formatter.format(guests)} guest joins</small>
+          <strong>${formatCount(rooms, 'room')}</strong>
+          <small>${formatCount(guests, 'guest join')}</small>
         </div>
         <div class="trend-bar" aria-hidden="true">
           <span style="width:${((rooms + guests) / max) * 100}%"></span>
@@ -6401,13 +6431,12 @@ function renderMonthlyChart(daily30: readonly AdminMetricBucket[]): void {
     const guests = bucket.events.guest_joined || 0;
     const total = rooms + guests;
     const label = compactDayLabel(bucket.start);
+    const parts = `${formatCount(rooms, 'room')}, ${formatCount(guests, 'guest join')}`;
     const bar = document.createElement('div');
     bar.className = 'spectrum-bar';
     bar.setAttribute('role', 'listitem');
-    bar.setAttribute(
-      'aria-label',
-      `${label}: ${formatter.format(total)} total activity, ${formatter.format(rooms)} rooms, ${formatter.format(guests)} guest joins`,
-    );
+    bar.setAttribute('aria-label', `${label}: ${formatter.format(total)} total activity, ${parts}`);
+    bar.dataset.day = `${label}: ${parts}`;
     bar.innerHTML = `
       <span class="spectrum-column" style="height:${Math.max(3, (total / max) * 100)}%">
         <span class="spectrum-fill rooms" style="height:${total ? (rooms / total) * 100 : 0}%"></span>
@@ -6419,7 +6448,15 @@ function renderMonthlyChart(daily30: readonly AdminMetricBucket[]): void {
   });
 
   monthlyEl.replaceChildren(axis, bars);
+  if (monthlyDayEl) monthlyDayEl.textContent = '';
 }
+
+// A mouse over a column or a tap on it.
+monthlyEl?.addEventListener('pointerover', (event) => {
+  const bar =
+    event.target instanceof Element ? event.target.closest<HTMLElement>('.spectrum-bar') : null;
+  if (bar && monthlyDayEl) monthlyDayEl.textContent = ` · ${bar.dataset.day}`;
+});
 
 function renderSignals(summary: AdminMetricsSummary): void {
   if (!signalEl) return;
@@ -6578,6 +6615,9 @@ async function loadArticles(
       setAdminLine(updatedAtEl, `Updated ${formatAdminDateTime(payload.generatedAt)}`);
     }
     return payload;
+  } catch (error) {
+    showAdminLineError(articleStatusEl, error, 'Articles refresh failed.');
+    throw error;
   } finally {
     finishLatestAdminLoad(load);
   }
@@ -6633,7 +6673,7 @@ function renderTranslationReview(item: AdminTranslationSuggestion): HTMLElement 
   const author = document.createElement('bdi');
   author.textContent = item.author;
   meta.append(
-    `${item.votes} recommendations · `,
+    `${formatCount(item.votes, 'recommendation')} · `,
     author,
     ` · ${formatAdminDateTime(item.createdAt)}`,
   );
@@ -6857,7 +6897,7 @@ async function exportApprovedTranslations(): Promise<void> {
     }
     if (translationStatusEl) {
       translationStatusEl.dataset.state = 'ready';
-      translationStatusEl.textContent = `${payload.drafts.length} approved suggestions exported. Review and apply the file in the repository before release.`;
+      translationStatusEl.textContent = `${formatCount(payload.drafts.length, 'approved suggestion')} exported. Review and apply the file in the repository before release.`;
     }
   } catch (error) {
     reportTranslationAdminError(error);
@@ -7001,7 +7041,7 @@ function renderAnnouncementHistory(payload: AdminApiPayload): void {
   const history = Array.isArray(payload.history) ? payload.history : [];
   if (announcementHistoryStatusEl) {
     announcementHistoryStatusEl.textContent = history.length
-      ? `${formatter.format(history.length)} records`
+      ? formatCount(history.length, 'record')
       : 'No records';
   }
   if (!announcementHistoryListEl) return;
@@ -7103,6 +7143,9 @@ async function loadAnnouncement(
       setAdminLine(updatedAtEl, `Updated ${formatAdminDateTime(payload.generatedAt)}`);
     }
     return payload;
+  } catch (error) {
+    showAdminLineError(announcementStatusEl, error, 'Announcement refresh failed.');
+    throw error;
   } finally {
     finishLatestAdminLoad(load);
   }
@@ -7651,10 +7694,7 @@ async function loadAuthenticatedDashboard({
   }
   if (dashboard?.hidden) return status;
   if (!announcementLoaded && !adminLatestLoads.has('announcement'))
-    await loadAnnouncement({ updateTimestamp: false }).catch((error) => {
-      if (isAdminRequestFailure(error) && error.code === 'ADMIN_REQUEST_CANCELLED') return;
-      showAdminLineError(announcementStatusEl, error, 'Announcement refresh failed.');
-    });
+    await loadAnnouncement({ updateTimestamp: false }).catch(() => {});
   return status;
 }
 
@@ -7666,6 +7706,8 @@ async function refreshAllDashboardData({
   readonly replaceStatusNoteDraft?: string | undefined;
 } = {}): Promise<void> {
   const refreshEpoch = adminSessionEpoch;
+  // Only the newest refresh writes its result into the header.
+  const refresh = beginLatestAdminLoad('dashboard');
   if (isMaintenanceViewVisible()) {
     // Like the announcement, consent covers only the draft shown at the click.
     loadMaintenancePanels({
@@ -7704,23 +7746,42 @@ async function refreshAllDashboardData({
     }
   }
   setAdminLine(updatedAtEl, 'Refreshing...');
-  await Promise.all([
+  // Each section reports its own failure. The analytics have no line of their
+  // own, so theirs is the header's.
+  const [, ...sectionsFailed] = await Promise.all([
     loadMetrics({ updateTimestamp: false }),
-    loadProRooms({ updateTimestamp: false }).catch((error) => {
-      showAdminLineError(proRoomListStatusEl, error, 'PRO rooms refresh failed.');
-    }),
-    loadProGrantCampaignStatus().catch(reportProGrantCampaignLoadError),
-    loadArticles({ updateTimestamp: false }),
-    loadAnnouncement({
-      updateTimestamp: false,
-      // Consent applies to the draft that was shown when Refresh was clicked.
-      // Edits made while service-status checks were pending remain untouched.
-      replaceDraft: replaceAnnouncementDraft === announcementDraftSignature(),
-    }),
-    ...(translationsRequested ? [loadTranslations().catch(reportTranslationAdminError)] : []),
+    didAdminReloadFail(loadProRooms({ updateTimestamp: false })),
+    didAdminReloadFail(
+      loadProGrantCampaignStatus().catch((error) => {
+        reportProGrantCampaignLoadError(error);
+        throw error;
+      }),
+    ),
+    didAdminReloadFail(loadArticles({ updateTimestamp: false })),
+    didAdminReloadFail(
+      loadAnnouncement({
+        updateTimestamp: false,
+        // Consent applies to the draft that was shown when Refresh was clicked.
+        // Edits made while service-status checks were pending remain untouched.
+        replaceDraft: replaceAnnouncementDraft === announcementDraftSignature(),
+      }),
+    ),
+    ...(translationsRequested
+      ? [
+          didAdminReloadFail(
+            loadTranslations().catch((error) => {
+              reportTranslationAdminError(error);
+              throw error;
+            }),
+          ),
+        ]
+      : []),
   ]);
-  if (refreshEpoch !== adminSessionEpoch || dashboard?.hidden) return;
-  setAdminLine(updatedAtEl, `Updated ${formatAdminDateTime(Date.now())}`);
+  if (!isLatestAdminLoad(refresh) || dashboard?.hidden) return;
+  const updated = `Updated ${formatAdminDateTime(Date.now())}`;
+  if (sectionsFailed.includes(true)) {
+    setAdminLine(updatedAtEl, `${updated}, some sections failed`, true);
+  } else setAdminLine(updatedAtEl, updated);
 }
 
 async function init(): Promise<void> {
@@ -7824,7 +7885,7 @@ refreshBtn?.addEventListener('click', () => {
       ? statusNoteDraft
       : undefined;
   refreshAllDashboardData({ replaceAnnouncementDraft, replaceStatusNoteDraft }).catch((error) => {
-    showAdminLineError(updatedAtEl, error, 'Refresh failed.');
+    showAdminLineError(updatedAtEl, error, 'Analytics refresh failed.');
   });
 });
 
@@ -7839,29 +7900,23 @@ adminTabs.forEach((button) => {
     // Maintenance may have ended in another session since the notice was shown.
     if (tab === 'operations' && metricsMaintenanceNotice()) {
       refreshAllDashboardData().catch((error) => {
-        showAdminLineError(updatedAtEl, error, 'Refresh failed.');
+        showAdminLineError(updatedAtEl, error, 'Analytics refresh failed.');
       });
     }
     if (tab === 'pro-rooms' && !proRoomsLoaded) {
-      loadProRooms().catch((error) => {
-        showAdminLineError(proRoomListStatusEl, error, 'Refresh failed.');
-      });
+      loadProRooms().catch(() => {});
     }
     if (tab === 'pro-rooms' && proGrantCampaignListState !== 'known') {
       loadProGrantCampaignStatus().catch(reportProGrantCampaignLoadError);
     }
     if (tab === 'articles' && !articlesLoaded) {
-      loadArticles().catch((error) => {
-        showAdminLineError(articleStatusEl, error, 'Refresh failed.');
-      });
+      loadArticles().catch(() => {});
     }
     if (tab === 'translations' && !translationsLoaded) {
       loadTranslations().catch(reportTranslationAdminError);
     }
     if (tab === 'announcements' && !announcementLoaded) {
-      loadAnnouncement().catch((error) => {
-        showAdminLineError(announcementStatusEl, error, 'Refresh failed.');
-      });
+      loadAnnouncement().catch(() => {});
     }
   });
 });
@@ -8080,7 +8135,7 @@ window.addEventListener('pagehide', () => {
 window.addEventListener('pageshow', (event) => {
   if (!event.persisted || dashboard?.hidden) return;
   refreshAllDashboardData().catch((error) => {
-    showAdminLineError(updatedAtEl, error, 'Refresh failed.');
+    showAdminLineError(updatedAtEl, error, 'Analytics refresh failed.');
   });
 });
 window.addEventListener('beforeunload', (event) => {

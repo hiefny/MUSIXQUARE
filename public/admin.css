@@ -66,6 +66,12 @@ button {
   opacity: 0.8;
 }
 
+/* Safari paints an example text almost as bright as typed text. */
+::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
 .admin-shell {
   width: min(1100px, calc(100vw - 48px));
   margin: 0 auto;
@@ -2738,6 +2744,8 @@ p {
 }
 
 .spectrum-chart {
+  /* The row of dates below the columns. */
+  --spectrum-date-row: 24px;
   display: grid;
   grid-template-columns: 42px 1fr;
   gap: 12px;
@@ -2748,7 +2756,7 @@ p {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 2px 0 24px;
+  padding: 2px 0 var(--spectrum-date-row);
   color: var(--text-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -2764,8 +2772,11 @@ p {
   min-height: 206px;
   padding: 2px 0 0;
   background:
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 2px / 100% 50%,
-    linear-gradient(to top, var(--divider), var(--divider)) 0 calc(100% - 24px) / 100% 1px no-repeat;
+    linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.04)) 0 2px / 100% 1px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.04)) 0
+      calc(50% - (var(--spectrum-date-row) - 2px) / 2) / 100% 1px no-repeat,
+    linear-gradient(to top, var(--divider), var(--divider)) 0
+      calc(100% - var(--spectrum-date-row)) / 100% 1px no-repeat;
 }
 
 .spectrum-bar {
@@ -3239,12 +3250,12 @@ p {
   }
 
   .spectrum-chart {
+    --spectrum-date-row: 18px;
     grid-template-columns: 32px 1fr;
     min-height: 190px;
   }
 
   .spectrum-axis {
-    padding-bottom: 20px;
     font-size: 10px;
   }
 

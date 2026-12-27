@@ -1712,7 +1712,9 @@ export async function playTrack(
       if (!staysPaused) {
         const tooLarge = isTooLargeForSomeGuest(queueItemId);
         const notice = tooLarge ? 'toast.file_ready_too_large_for_some' : 'toast.file_ready';
-        showToast([options.leftOutNotice, t(notice)].filter(Boolean).join('\n'));
+        showToast([options.leftOutNotice, t(notice)].filter(Boolean).join('\n'), {
+          keepReadable: !!options.leftOutNotice,
+        });
         // The administrator who added the file is still receiving it, so that
         // device cannot start it yet and gets no call to press Play.
         if (tooLarge) notifyRequester(options.requestedBy, notice);

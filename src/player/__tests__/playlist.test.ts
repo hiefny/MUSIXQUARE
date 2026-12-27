@@ -95,6 +95,7 @@ import type {
 } from '../../types/index.ts';
 import { MAX_QUEUE_ITEMS, findQueueItemIndex, selectQueueItemById } from '../queue-model.ts';
 import { t } from '../../i18n/index.ts';
+import { showToast } from '../../ui/toast.ts';
 import * as transport from '../transport.ts';
 import { endPreviousWalk, setPreviousWalk } from '../previous-walk.ts';
 import * as standardPlaylist from '../../youtube/standard-playlist.ts';
@@ -4325,6 +4326,9 @@ describe('a file added to a room where nothing plays', () => {
     await vi.waitFor(() =>
       expect(toastMessage.innerText).toBe(`${excluded}\n${t('toast.file_ready')}`),
     );
+    // The upload to a remote guest can end right after it.
+    showToast(t('share.remote.upload_ready'), { givesWay: true });
+    expect(toastMessage.innerText).toBe(`${excluded}\n${t('toast.file_ready')}`);
 
     bus.emit('playlist:remove-tracks', [getState('playlist.items')[0]!.queueItemId]);
     bus.emit(

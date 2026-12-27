@@ -13,6 +13,7 @@ import {
   AdtsInputFormat,
   AudioBufferSink,
   BlobSource,
+  FlacInputFormat,
   Input,
   Mp3InputFormat,
   Mp4InputFormat,
@@ -26,6 +27,7 @@ import { withoutLongInnerMp3Tags } from './mp3-inner-tags.ts';
 import { registerIncrementalAudioDecoders } from './wasm-decoders.ts';
 import { IncrementalAacDecoder } from './aac-decoder.ts';
 import { readAacContainerTiming } from './aac-container-timing.ts';
+import { withDamagedFlacHeadersReplaced } from './flac-damaged-headers.ts';
 import { LargeAudioFormatError } from './format-error.ts';
 import { withOneFreshDecoder } from './worker-call.ts';
 import { guardPcmChunkBoundaries, PCM_INTERPOLATION_GUARD_FRAMES } from './pcm-chunk-guards.ts';
@@ -137,6 +139,26 @@ export async function openLargeAudioTrack(
       if (joined) {
         input.dispose();
         return await openLargeAudioTrack(joined, options);
+      }
+    }
+    if (codec === 'flac' && (await input.getFormat()) instanceof FlacInputFormat) {
+      const description = (await track.getDecoderConfig())?.description;
+      const repaired =
+        description instanceof Uint8Array &&
+        (await withDamagedFlacHeadersReplaced(
+          blob,
+          description,
+          {
+            samples: Math.round(rawDuration * encodedSampleRate),
+            sampleRate: encodedSampleRate,
+            lastReadStart: lastRead.start,
+          },
+          assertCurrent,
+        ));
+      assertCurrent();
+      if (repaired) {
+        input.dispose();
+        return await openLargeAudioTrack(repaired, options);
       }
     }
     const sink = new AudioBufferSink(track);

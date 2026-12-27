@@ -371,6 +371,76 @@ describe('real Mediabunny and decoder timing of large files', () => {
     expect(maxDifference(outside(played.pcm), outside(intact.pcm))).toBeLessThan(0.01);
   });
 
+  describe('a FLAC whose frame headers are damaged', () => {
+    const FLAC_FILE = 'e2e/fixtures/large-audio-chirp.flac';
+    const BLOCK = 4608;
+    /** Where frame `number`, below 128, starts: its header carries the number as it is. */
+    const frameOffset = (bytes: Buffer, number: number): number => {
+      const offset = bytes.indexOf(Buffer.from([0xff, 0xf8, 0x59, 0x88, number]));
+      expect(offset).toBeGreaterThan(0);
+      return offset;
+    };
+    const withDamagedHeaders = (original: Buffer, numbers: number[]): Buffer => {
+      const bytes = Buffer.from(original);
+      for (const number of numbers) bytes[frameOffset(original, number) + 3] ^= 0x10;
+      return bytes;
+    };
+
+    it.each([
+      { damaged: [20], silent: [[19, 20]] },
+      { damaged: [1], silent: [[0, 1]] },
+      {
+        damaged: [12, 13, 30],
+        silent: [
+          [11, 13],
+          [29, 30],
+        ],
+      },
+    ])('plays on behind frames $damaged at the same time', async ({ damaged, silent }) => {
+      const original = await readFile(FLAC_FILE);
+      const intact = await openAndRender(original);
+      const played = await openAndRender(withDamagedHeaders(original, damaged));
+      expect(played.duration).toBe(intact.duration);
+      const expected = intact.pcm.map((channel) => {
+        const copy = channel.slice();
+        for (const [first, last] of silent) copy.fill(0, first * BLOCK, (last + 1) * BLOCK);
+        return copy;
+      });
+      expect(maxDifference(played.pcm, expected)).toBe(0);
+    });
+
+    it('starts behind the damage at the same place', async () => {
+      const original = await readFile(FLAC_FILE);
+      const intact = await openAndRender(original, 3);
+      const played = await openAndRender(withDamagedHeaders(original, [20]), 3);
+      expect(maxDifference(played.pcm, intact.pcm)).toBe(0);
+    });
+
+    it('still ends where it ended when nothing says that more follows', async () => {
+      const original = await readFile(FLAC_FILE);
+      const durationOf = async (bytes: Uint8Array): Promise<number> => {
+        const track = await openLargeAudioTrack(new Blob([new Uint8Array(bytes)]));
+        track.dispose();
+        return track.duration;
+      };
+      const seconds = (frames: number): number => (frames * BLOCK) / SOURCE_RATE;
+      const damaged = withDamagedHeaders(original, [20]);
+      // A total of 0 means unknown.
+      const unknownTotal = Buffer.from(damaged);
+      unknownTotal[8 + 13] &= 0xf0;
+      unknownTotal.fill(0, 8 + 14, 8 + 18);
+      await expect(durationOf(unknownTotal)).resolves.toBeCloseTo(seconds(20), 6);
+
+      const cutShort = original.subarray(0, frameOffset(original, 20));
+      await expect(durationOf(cutShort)).resolves.toBeCloseTo(seconds(20), 6);
+      await expect(durationOf(Buffer.concat([cutShort, original]))).resolves.toBeCloseTo(
+        seconds(20),
+        6,
+      );
+      await expect(durationOf(Buffer.concat([original, original]))).resolves.toBeCloseTo(5, 6);
+    });
+  });
+
   it.each(['lc-itunes', 'he-itunes'])(
     'keeps %s iTunes gapless timing when the audio tkhd track ID is not its position',
     async (name) => {

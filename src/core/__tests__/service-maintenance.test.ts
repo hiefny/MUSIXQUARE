@@ -2234,7 +2234,11 @@ describe('shared service-maintenance control', () => {
     await vi.advanceTimersByTimeAsync(SERVICE_CONTROL_READ_TIMEOUT_MS - 1);
     expect(settled).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
-    await expect(read).resolves.toEqual({ status: 'unavailable', payload: null });
+    await expect(read).resolves.toEqual({
+      status: 'unavailable',
+      payload: null,
+      failure: 'timeout',
+    });
 
     rejectControl(new Error('late announcement control failure'));
     await Promise.resolve();
@@ -2263,7 +2267,11 @@ describe('shared service-maintenance control', () => {
     const read = readAdminAnnouncementControl(control.env, { fresh: true });
 
     await vi.advanceTimersByTimeAsync(SERVICE_CONTROL_READ_TIMEOUT_MS);
-    await expect(read).resolves.toEqual({ status: 'unavailable', payload: null });
+    await expect(read).resolves.toEqual({
+      status: 'unavailable',
+      payload: null,
+      failure: 'timeout',
+    });
     expect(bodyCancelled).toBe(true);
     expect(control.fetch).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
@@ -2281,7 +2289,11 @@ describe('shared service-maintenance control', () => {
     );
     const read = readAdminAnnouncementControl(control.env, { fresh: true });
     await vi.advanceTimersByTimeAsync(SERVICE_CONTROL_READ_TIMEOUT_MS);
-    await expect(read).resolves.toEqual({ status: 'unavailable', payload: null });
+    await expect(read).resolves.toEqual({
+      status: 'unavailable',
+      payload: null,
+      failure: 'timeout',
+    });
 
     resolveControl(
       new Response(

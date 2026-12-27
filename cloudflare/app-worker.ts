@@ -79,6 +79,7 @@ import {
   readCachedServiceMaintenance,
   readServiceMaintenance,
   readServiceMaintenanceHistory,
+  lastServiceMaintenanceReadFailure,
   readStatusNoteControl,
   reportLiveAppBuild,
   serviceMaintenancePreviewResponse,
@@ -12484,8 +12485,14 @@ async function handleAdminStatusNote(request: Request, env: AppEnv) {
  * after a failed read.
  */
 async function readPublicStatusNote(env: AppEnv): Promise<StatusNoteRead> {
-  const state = await readStatusNoteState(env);
-  if (!state) return { status: 'unavailable' };
+  const current = await readStatusNoteControl(env);
+  const state = current.status === 'ok' ? normalizeAnnouncementControlState(current.payload) : null;
+  if (!state) {
+    return {
+      status: 'unavailable',
+      reason: current.failure ?? (current.status === 'ok' ? 'invalid' : current.status),
+    };
+  }
   const note = state.announcement;
   if (!isAnnouncementActive(note)) return { status: 'ok', note: null };
   // A live note saved again with the same text keeps its id, so it was posted
@@ -14487,7 +14494,12 @@ function statusApiDeps(env: AppEnv, ctx: AppExecutionContext | undefined): Statu
     methodAllowed: adminApiMethodAllowed,
     adminDb: () => getAdminDb(env),
     // The route is on the maintenance bypass, which skips the gate's refresh.
-    readMaintenance: () => readServiceMaintenance(env, { context: ctx }),
+    readMaintenance: async () => {
+      const state = await readServiceMaintenance(env, { context: ctx });
+      return state.controlUnavailable === true
+        ? { ...state, failure: lastServiceMaintenanceReadFailure(env) }
+        : state;
+    },
     readStatusNote: () => readPublicStatusNote(env),
     edgeCache: getAppDefaultCache,
     waitUntil: ctx ? (promise) => ctx.waitUntil(promise) : undefined,

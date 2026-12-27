@@ -804,6 +804,22 @@ describe('App Worker /api/status', () => {
       `public, max-age=${STATUS_EDGE_CACHE_DEGRADED_TTL_S}`,
     );
   });
+
+  it('logs why the maintenance state and the note could not be read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { env } = statusEnv();
+    const control = {
+      idFromName: (name: string) => name,
+      get: () => ({ fetch: async () => Promise.reject(new Error('private control text')) }),
+    };
+    const { response } = await statusApi({ ...env, MUSIXQUARE_SERVICE_CONTROL: control });
+    expect(response.status).toBe(200);
+    const failed = warn.mock.calls.filter(([message]) => message === '[Status page] Read failed');
+    expect(failed).toHaveLength(2);
+    for (const read of ['maintenance', 'note']) {
+      expect(failed.map(([, fields]) => fields)).toContainEqual({ read, reason: 'error' });
+    }
+  });
 });
 
 describe('App Worker status cron', () => {

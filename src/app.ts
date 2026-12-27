@@ -283,8 +283,13 @@ function captureAudioRecoveryIdentity(
   };
 }
 
+/** A share that plays here. One paused on this device alone has no output to restore. */
 function isReceivingSystemAudioShare(): boolean {
-  return isPlaybackPlayingSystemAudio() && getState('systemAudio.isReceiving');
+  return (
+    isPlaybackPlayingSystemAudio() &&
+    getState('systemAudio.isReceiving') &&
+    !getState('systemAudio.isLocallyPaused')
+  );
 }
 
 function isSameAudioRecoveryOutput(
@@ -886,6 +891,19 @@ function initAudioOutputRecovery(): void {
   bus.on('state:playback.activity', abortSupersededRecovery);
   bus.on('state:playback.mode', abortSupersededRecovery);
   bus.on('state:systemAudio.isReceiving', abortSupersededRecovery);
+  bus.on('state:systemAudio.isLocallyPaused', () => {
+    abortSupersededRecovery();
+    // The output can have broken during the pause, when nobody asked for a tap.
+    if (!isReceivingSystemAudioShare() || !isAudioOutputStillBroken()) return;
+    observeAudioRecoveryOperation(
+      runAudioRecoveryRequest({
+        reason: 'context-not-running',
+        source: 'background-resume',
+        identity: { intent: 'restore-playing-output', playback: null },
+      }),
+      'share played again here',
+    );
+  });
   bus.on('state:playlist.currentQueueItemId', abortSupersededRecovery);
   bus.on('state:files.current', abortSupersededRecovery);
   bus.on('state:demo.active', abortSupersededRecovery);

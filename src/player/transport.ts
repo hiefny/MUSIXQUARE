@@ -641,6 +641,7 @@ import {
   newLoadEpoch,
   incrementLoadSessionId,
   isLocalFilePaused,
+  setLocalFilePaused,
   isPlayLocked,
   setPlayLocked,
   setPendingPlayTime,
@@ -2205,12 +2206,15 @@ export async function applyProPlaybackFileCommit(
       isCurrentAuthority,
       { hiddenStart: 'continuous-clock' },
     );
-    return (
+    const playsHere =
       started &&
       isCurrentAuthority() &&
       getCurrentQueueItemId() === request.queueItemId &&
-      getState('playback.activity') === 'playing'
-    );
+      getState('playback.activity') === 'playing';
+    // The room's start ends a pause made on this device alone, as the host's
+    // PLAY does in a Standard room.
+    if (playsHere) setLocalFilePaused(false);
+    return playsHere;
   }
 
   // The scheduled pause may intentionally wait for its rendezvous instant,

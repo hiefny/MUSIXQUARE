@@ -33,6 +33,7 @@ import {
   unicastFile,
 } from '../storage/transfer.ts';
 import { unicastPreload } from '../storage/preload.ts';
+import { resetRecoveryAuthority } from '../storage/recovery.ts';
 import { broadcast, isRemoteGuest, safeSend, waitForGuestConnectionType } from '../network/peer.ts';
 import {
   cancelRemoteShareWait,
@@ -804,6 +805,8 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
   ) {
     stopAllMedia({ cancelInFlight: true });
     cancelIncomingFileTransfer('host-stopped');
+    // After 15 seconds of waiting this device began to ask for the file.
+    resetRecoveryAuthority();
     return;
   }
 
@@ -1035,6 +1038,10 @@ async function handleRequestSeek(
       requestedBy: conn,
       context: 'operator seek request',
     });
+  } else if (currentQueueItemId && getState('files.current')?.queueItemId !== currentQueueItemId) {
+    // A Stop during its load leaves a row selected without its file. A move in
+    // it would send every participant to ask for one.
+    notifyRequester(conn, 'player.no_media');
   } else {
     movePausedHostFile(
       time,

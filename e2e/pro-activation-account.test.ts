@@ -93,6 +93,11 @@ async function openClaim(
       });
       return;
     }
+    if (url.pathname === '/api/auth/logout') {
+      nickname = null;
+      await json(route, { ok: true });
+      return;
+    }
     if (url.pathname.endsWith(`/v1/rooms/${ROOM_CODE}/bootstrap`)) {
       await json(route, {
         roomCode: ROOM_CODE,
@@ -312,6 +317,23 @@ test.describe('PRO activation account confirmation', () => {
     await expect.poll(() => state.mutations.length).toBe(1);
     expect(state.mutations[0]!.body).toEqual({ claimToken: CLAIM, ownerName: expect.any(String) });
     await expect(page.locator('.dialog-input-segment')).toHaveCount(0);
+  });
+
+  test('signing out in the nickname window asks which account to use for the room', async ({
+    page,
+  }) => {
+    const state = await openClaim(page, 'en', { incomplete: true });
+    await expect(page.locator('#btn-dialog-link')).toHaveText('Sign out');
+    await page.locator('#btn-dialog-link').click();
+    await expect(page.locator('#dialog-title')).toHaveText(COPY.en.title);
+    await expect(page.locator('.dialog-input')).toHaveCount(0);
+    await assertAccountActions(page, 'en', false);
+    const popupPromise = page.waitForEvent('popup');
+    // The key: a click this soon in the same place would count as a double press.
+    await page.locator('#btn-dialog-ok').press('Enter');
+    await expect(await popupPromise).toHaveTitle('Local sign-in fixture');
+    expect(state.profileUpdates).toEqual([]);
+    expect(state.mutations).toEqual([]);
   });
 
   test('the account link opens a popup from Enter and requires fresh confirmation', async ({

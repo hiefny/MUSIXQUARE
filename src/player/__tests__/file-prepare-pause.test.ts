@@ -18,6 +18,7 @@ import {
   schedulePreload,
   unicastPreload,
 } from '../../storage/preload.ts';
+import { initRecovery } from '../../storage/recovery.ts';
 import { resetAllStoredFiles } from '../../storage/storage.ts';
 
 const CURRENT = '30000000-0000-4000-8000-000000000001';
@@ -940,26 +941,32 @@ describe('a press of the host after a track was announced', () => {
     document.body.innerHTML = '';
   });
 
-  it('Stop ends the wait for a track that the host was still loading', async () => {
-    const wire = await setupDirectWire();
-    wire.receiver.control.deliver(wire.prepare);
-    await pump();
-    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DOWNLOADING);
-    expect(getState('transfer.state')).toBe(TRANSFER_STATE.IDLE);
-    expect(headerIsLoading()).toBe(true);
-    const sentBefore = wire.receiver.control.sent.length;
+  // After 15 seconds of waiting the device begins to ask the host for the file.
+  it.each([1_000, 16_500, 40_000])(
+    'Stop ends the wait of %i ms for a track that the host was still loading',
+    async (waited) => {
+      initRecovery();
+      const wire = await setupDirectWire();
+      wire.receiver.control.deliver(wire.prepare);
+      await pump();
+      await vi.advanceTimersByTimeAsync(waited);
+      expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DOWNLOADING);
+      expect(getState('transfer.state')).toBe(TRANSFER_STATE.IDLE);
+      expect(headerIsLoading()).toBe(true);
+      const sentBefore = wire.receiver.control.sent.length;
 
-    await press(wire.receiver.conn, 'stop');
+      await press(wire.receiver.conn, 'stop');
 
-    expect.soft(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.IDLE);
-    expect.soft(getState('playback.activity')).toBe('idle');
-    expect.soft(getState('playlist.currentQueueItemId')).toBe(NEXT);
-    expect.soft(headerIsLoading()).toBe(false);
-    // The host has nothing to send, so this device asks for nothing.
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect.soft(wire.receiver.control.sent).toHaveLength(sentBefore);
-    expect.soft(headerIsLoading()).toBe(false);
-  });
+      expect.soft(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.IDLE);
+      expect.soft(getState('playback.activity')).toBe('idle');
+      expect.soft(getState('playlist.currentQueueItemId')).toBe(NEXT);
+      expect.soft(headerIsLoading()).toBe(false);
+      // The host has nothing to send, so this device asks for nothing.
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect.soft(wire.receiver.control.sent).toHaveLength(sentBefore);
+      expect.soft(headerIsLoading()).toBe(false);
+    },
+  );
 
   it('Stop leaves a file that arrives after all ready at its start', async () => {
     const wire = await setupDirectWire();
@@ -999,14 +1006,18 @@ describe('a press of the host after a track was announced', () => {
   );
 
   it('Pause goes on waiting, because the host goes on loading', async () => {
+    initRecovery();
     const wire = await setupDirectWire();
     wire.receiver.control.deliver(wire.prepare);
     await pump();
+    const sentBefore = wire.receiver.control.sent.length;
 
     await press(wire.receiver.conn, 'pause');
 
     expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DOWNLOADING);
     expect(headerIsLoading()).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(wire.receiver.control.sent.length).toBeGreaterThan(sentBefore);
   });
 });
 

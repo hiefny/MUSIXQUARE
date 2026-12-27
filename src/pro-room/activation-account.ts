@@ -71,7 +71,12 @@ export async function confirmProRoomActivationAccount(): Promise<string | null> 
       // nickname flow instead of asking Google to authenticate it again.
       const outcome = await requestAccountLoginPopup().catch(() => 'error');
       if (outcome === 'authenticated') continue;
-      if (outcome === 'cancelled') return null;
+      if (outcome === 'cancelled') {
+        // The nickname window can also sign out, as from an account opened by
+        // mistake. The room then asks which account to sign in with.
+        if (getAccountSnapshot().status === 'anonymous') continue;
+        return null;
+      }
       const retry = await showDialog({
         title: t('pro.activation_account_title'),
         message: t('pro.activation_account_unavailable'),
@@ -121,6 +126,11 @@ export async function confirmProRoomActivationAccount(): Promise<string | null> 
       popupMessage = null;
       // Sign-in never constitutes consent to register: show the chosen account.
       continue;
+    }
+    if (outcome === 'cancelled' && getAccountSnapshot().account?.profileComplete === false) {
+      // The sign-in went through, and its nickname was put off. That stops
+      // here as for an account signed in before, not with the same question.
+      return null;
     }
     popupMessage = t(
       outcome === 'blocked'

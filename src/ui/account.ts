@@ -1230,6 +1230,18 @@ export function requestAccountNicknameChange(): Promise<AccountNicknameChangeOut
   return operation;
 }
 
+/** Signs out, or says that it could not: the window that asked stays for another try. */
+async function signOutOrTell(): Promise<boolean> {
+  try {
+    await signOutAccount();
+    return true;
+  } catch (error) {
+    log.warn('[Account] Sign-out failed', error);
+    showToast(t('account.logout_failed'));
+    return false;
+  }
+}
+
 async function runAccountNicknameChange(
   intent: ReturnType<typeof captureAccountMutationIntent>,
 ): Promise<AccountNicknameChangeOutcome> {
@@ -1282,6 +1294,12 @@ async function runAccountNicknameChange(
       },
       buttonText: () => t('common.ok'),
       secondaryText: () => (account?.profileComplete ? t('common.cancel') : t('common.later')),
+      // The account window, with its Sign out, opens only for an account that
+      // has a nickname. Without one, this window signs out (owner decision
+      // 2026-12-27).
+      ...(account?.profileComplete
+        ? {}
+        : { linkText: () => t('account.logout'), linkSubmit: signOutOrTell }),
       defaultFocus: 'primary',
       signal: intent.signal,
     });
@@ -1400,17 +1418,11 @@ function bindAccountDialog(): void {
       if (_accountActionPending) return;
       setPending(true);
       _accountViewLeaving = true;
-      try {
-        await signOutAccount();
-        setPending(false);
-        closeAccountDialog();
-      } catch (error) {
-        log.warn('[Account] Sign-out failed', error);
-        _accountViewLeaving = false;
-        setPending(false);
-        focusWithoutScroll(byId<HTMLButtonElement>('btn-account-logout'));
-        showToast(t('account.logout_failed'));
-      }
+      const signedOut = await signOutOrTell();
+      if (!signedOut) _accountViewLeaving = false;
+      setPending(false);
+      if (signedOut) closeAccountDialog();
+      else focusWithoutScroll(byId<HTMLButtonElement>('btn-account-logout'));
     };
     signOut().catch(reportUnhandledAccountDialogAction);
   });

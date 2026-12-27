@@ -15,6 +15,7 @@ import type { DataConnection } from '../../types/index.ts';
 import {
   getCurrentAudioBuffer,
   getPlayerNode,
+  isLocalFilePaused,
   setLocalFilePaused,
   setCurrentAudioBuffer,
   setPlayerNode,
@@ -615,6 +616,29 @@ describe.each(backends)('the running position of a PRO file, %s engine', (backen
     expect(await keep(20)).toBe(true);
     await advance(1_000);
     expect(readRunningProFilePosition(QUEUE_ITEM_ID)?.positionSeconds).toBeCloseTo(21);
+  });
+
+  it('counts as running again once the room starts it after a pause on this device alone', async () => {
+    setup('pro', backend);
+    expect(await start('pro', 10)).toBe(true);
+    await advance(1_000);
+    // The headset key silenced this device; the room went on.
+    setLocalFilePaused(true);
+    pause(11);
+
+    expect(await start('pro', 20)).toBe(true);
+    await advance(1_000);
+    expect(isLocalFilePaused()).toBe(false);
+    expect(readRunningProFilePosition(QUEUE_ITEM_ID)?.positionSeconds).toBeCloseTo(21);
+  });
+
+  it('keeps a pause on this device alone when the start of the room does not reach it', async () => {
+    setup('pro', backend);
+    setLocalFilePaused(true);
+    const starting = start('pro', 10);
+    pause(10);
+    expect(await starting).toBe(false);
+    expect(isLocalFilePaused()).toBe(true);
   });
 
   it('is unknown while the file does not run freely on this device', async () => {

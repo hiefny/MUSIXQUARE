@@ -7731,9 +7731,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* A small text action under the [exit | primary] pair, like the language
      dialog's translate link (owner decision 2026-10-28): the PRO account
-     choice's "another account". Its text sits 16px under the pair and keeps
-     the dialog's 30px bottom inset, which moves here from the action row;
-     the padding makes a 30px tap target around the 12px text. */
+     choice's "another account" and the first nickname's Sign out. Its text
+     sits 16px under the pair and keeps the dialog's 30px bottom inset, which
+     moves here from the action row; the padding makes a 30px tap target
+     around the 12px text. */
   #dialog-overlay.dialog-with-link .dialog-actions {
     padding-bottom: 0;
   }
@@ -8069,9 +8070,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* A playlist a guest may not switch to, Copy and Move until a playlist is
      picked, the sign-in Retry while it reads, and a dialog's actions while its
-     value is saved, look like the app's other controls that cannot be used
-     yet. */
+     value is saved or its link works, look like the app's other controls that
+     cannot be used yet. */
   #dialog-overlay .dialog-actions button:disabled,
+  #dialog-overlay .dialog-link-action:disabled,
   .account-dialog:not([aria-busy='true']) #btn-account-login-retry:disabled,
   .playlist-slot-option[aria-disabled='true'],
   .playlist-transfer-actions .dialog-primary:disabled {
@@ -16166,6 +16168,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     html.keyboard-open #dialog-overlay:not(.dialog-with-link) .dialog-actions {
       padding-bottom: 18px;
+    }
+  }
+
+  /* A link under the buttons needs room of its own, so its dialog gives that
+     space up a little sooner: the link's text still shows whole. */
+  @media (max-height: 640px) {
+    html.keyboard-open #dialog-overlay.dialog-with-link .dialog-header {
+      padding-top: 18px;
+    }
+
+    html.keyboard-open #dialog-overlay.dialog-with-link .dialog-message {
+      padding-bottom: 12px;
+    }
+
+    html.keyboard-open #dialog-overlay .dialog-link-action {
+      margin-block: 4px 12px;
     }
   }
 

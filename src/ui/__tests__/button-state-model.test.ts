@@ -1396,6 +1396,10 @@ describe('controls that cannot be used', () => {
       '<div id="dialog-overlay"><div class="dialog-actions"><button class="dialog-primary" disabled data-target>',
     ],
     [
+      'dialog link',
+      '<div id="dialog-overlay"><button class="dialog-link-action" disabled data-target>',
+    ],
+    [
       'playlist a guest cannot open',
       '<button class="playlist-slot-option" aria-disabled="true" data-target>',
     ],

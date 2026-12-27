@@ -36,6 +36,7 @@ import {
   isSystemAudioOwner,
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
+  setPlaybackIdle,
   setPlaybackSystemAudioPlaying,
   setPlaybackYouTubePlaying,
 } from '../ownership.ts';
@@ -922,6 +923,7 @@ describe('operator seek canonicalization', () => {
   function arrangePausedHost(duration: number): DataConnection {
     setState('playlist.items', [playlistItem(QID_OLD, 'song.mp3', 'Song')]);
     setState('playlist.currentQueueItemId', QID_OLD);
+    setResidentFile(QID_OLD, 0, 'song.mp3');
     setCurrentAudioBuffer({ duration } as AudioBuffer);
     setPlaybackFilePaused();
 
@@ -962,6 +964,23 @@ describe('operator seek canonicalization', () => {
       );
     },
   );
+
+  it('answers the administrator alone when the selected file was never loaded', async () => {
+    const opConn = arrangePausedHost(120);
+    // The host pressed Stop while this row was still loading.
+    setState('files.current', null);
+    setCurrentAudioBuffer(null);
+    setPlaybackIdle();
+
+    await handleData({ type: MSG.REQUEST_SEEK, time: 30, queueItemId: QID_OLD }, opConn);
+
+    expect(broadcast).not.toHaveBeenCalled();
+    expect(getState('player.pausedAt')).toBe(0);
+    expect(opConn.send).toHaveBeenCalledExactlyOnceWith({
+      type: MSG.OPERATOR_TOAST,
+      i18nKey: 'player.no_media',
+    });
+  });
 });
 
 // ─── handlePlayMsg lifecycle gate (DOWNLOADING/DECODING defer) ──────

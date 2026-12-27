@@ -2999,6 +2999,85 @@ describe('optional account UI', () => {
     expect(showToast).not.toHaveBeenCalled();
   });
 
+  /** The nickname window as the mocked dialog received it. */
+  function nicknameWindow() {
+    const options = vi.mocked(showDialog).mock.calls.at(-1)?.[0];
+    if (typeof options !== 'object') throw new Error('Expected dialog options');
+    return options;
+  }
+
+  it('signs out from the nickname window of an account that has no nickname', async () => {
+    applyAccountSession({
+      configured: true,
+      authenticated: true,
+      account: { nickname: '', profileComplete: false },
+      statsScope: STATS_SCOPE,
+    });
+    let answer!: (result: { action: string }) => void;
+    vi.mocked(showDialog).mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonResponse({ error: 'AUTH_TEMPORARILY_UNAVAILABLE' }, 503))
+      .mockResolvedValueOnce(jsonResponse({ ok: true }));
+    const operation = requestAccountNicknameChange();
+    const { linkText, linkSubmit, secondaryText, signal } = nicknameWindow();
+    expect([linkText, secondaryText].map((text) => (text as () => string)())).toEqual([
+      'Sign out',
+      'Later',
+    ]);
+
+    // A failed try says so and leaves the window for the next one.
+    await expect(linkSubmit!()).resolves.toBe(false);
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('Could not sign out\nPlease try again');
+    expect(getAccountSnapshot().status).toBe('authenticated');
+    expect(signal!.aborted).toBe(false);
+
+    await expect(linkSubmit!()).resolves.toBe(true);
+    expect(getAccountSnapshot().status).toBe('anonymous');
+    // The session behind the window is gone, so its signal closes it.
+    expect(signal!.aborted).toBe(true);
+    answer({ action: 'superseded' });
+    await expect(operation).resolves.toBe('cancelled');
+    expect(showToast).toHaveBeenCalledOnce();
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toEqual([
+      '/api/auth/logout',
+      '/api/auth/logout',
+    ]);
+  });
+
+  it('offers no sign-out in the window that changes a nickname', async () => {
+    applyAccountSession({
+      configured: true,
+      authenticated: true,
+      account: { nickname: 'Minsu', profileComplete: true },
+      statsScope: STATS_SCOPE,
+    });
+    vi.mocked(showDialog).mockResolvedValueOnce({ action: 'secondary' });
+    await expect(requestAccountNicknameChange()).resolves.toBe('cancelled');
+    expect(nicknameWindow()).not.toHaveProperty('linkText');
+    expect(nicknameWindow()).not.toHaveProperty('linkSubmit');
+  });
+
+  it('ends a sign-in for a PRO room when the nickname window signs out', async () => {
+    applyAccountSession({
+      configured: true,
+      authenticated: true,
+      account: { nickname: '', profileComplete: false },
+      statsScope: STATS_SCOPE,
+    });
+    vi.mocked(showDialog).mockImplementationOnce(async (options) => {
+      if (typeof options !== 'object') throw new Error('Expected dialog options');
+      await options.linkSubmit!();
+      return { action: 'superseded' };
+    });
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ ok: true }));
+    await expect(requestAccountLoginPopup()).resolves.toBe('cancelled');
+    expect(getAccountSnapshot().status).toBe('anonymous');
+    expect(showDialog).toHaveBeenCalledOnce();
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
   it.each(['completed', 'cancelled', 'error'] as const)(
     'joins an automatic nickname prompt without OAuth and returns its %s result',
     async (outcome) => {

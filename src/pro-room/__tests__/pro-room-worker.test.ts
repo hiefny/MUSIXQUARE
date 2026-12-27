@@ -29052,11 +29052,15 @@ describe('persistent PRO room private media accounting', () => {
           ),
         ),
       );
+    // An asset id may end with "-" or "_", which a key may not.
     const remove = (assetId: string) =>
       worker.fetch(
         request(
           `/media/${assetId}`,
-          { method: 'DELETE', headers: { 'idempotency-key': `${IDEMPOTENCY_KEY}-${assetId}` } },
+          {
+            method: 'DELETE',
+            headers: { 'idempotency-key': `${IDEMPOTENCY_KEY}-${assetId}-delete` },
+          },
           ownerCookie,
         ),
       );

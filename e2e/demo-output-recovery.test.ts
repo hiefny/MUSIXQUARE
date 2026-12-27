@@ -621,4 +621,71 @@ test.describe('Received system audio output recovery', () => {
       await cleanupContexts(pair);
     }
   });
+
+  test('a guest that paused the share on its own device gets no dialog until it plays the share again', async ({
+    browser,
+  }) => {
+    const pair = await createHostGuestContexts(browser);
+    const { hostPage: host, guestPage: guest } = pair;
+    const outputState = () =>
+      guest.evaluate(() => (window as unknown as ProbeWindow).__demoOutputProbe.context?.state);
+    const rejectedResumes = () =>
+      guest.evaluate(() => (window as unknown as ProbeWindow).__demoOutputProbe.rejectedResumes);
+    const pressPauseKey = () =>
+      guest.evaluate(() => {
+        const keys = (window as unknown as { __mediaKeys: Record<string, () => void> }).__mediaKeys;
+        keys.pause!();
+      });
+    try {
+      await guest.addInitScript(() => {
+        const keys: Record<string, MediaSessionActionHandler | null> = {};
+        (window as unknown as { __mediaKeys: typeof keys }).__mediaKeys = keys;
+        const original = navigator.mediaSession.setActionHandler;
+        navigator.mediaSession.setActionHandler = function (action, handler) {
+          keys[action] = handler;
+          original.call(this, action, handler);
+        };
+      });
+      await Promise.all([installSyntheticSystemAudio(host), installSyntheticSystemAudio(guest)]);
+      await instrumentNativeOutput(guest);
+      await useAnonymousAccountSession(host, guest);
+      await connectHostAndGuest(host, guest);
+      await navigateToTab(host, 'play');
+      await navigateToTab(guest, 'play');
+      await host.locator('#btn-media-source').click();
+      await host.locator('#btn-system-audio').click();
+      await expect.poll(() => readState(guest, 'systemAudio.isReceiving')).toBe(true);
+      await expect.poll(outputState).toBe('running');
+      await recordDialogChanges(guest);
+
+      // The headset key silences this device alone, and a call then stops its output.
+      await pressPauseKey();
+      expect(await readState(guest, 'systemAudio.isLocallyPaused')).toBe(true);
+      await suspendAndRejectResume(guest);
+      const refused = await rejectedResumes();
+      await foregroundPage(guest);
+      await expect.poll(rejectedResumes).toBeGreaterThan(refused);
+      await guest.waitForTimeout(2_000);
+      expect(await readDialogChanges(guest)).toEqual([]);
+
+      // Play asks for the tap that the browser needs before it gives sound again.
+      await guest.locator('#play-btn').click();
+      await expectRecoveryPrompt(guest);
+      expect(await readState(guest, 'systemAudio.isLocallyPaused')).toBe(false);
+      await allowNativeResume(guest);
+      await guest.locator('#btn-dialog-ok').click();
+      await expect.poll(outputState).toBe('running');
+      await expect(guest.locator('#dialog-overlay.show')).toHaveCount(0);
+
+      // The same key also puts away a dialog that is already open.
+      await suspendAndRejectResume(guest);
+      await expectRecoveryPrompt(guest);
+      await pressPauseKey();
+      await expect(guest.locator('#dialog-overlay.show')).toHaveCount(0);
+      expect(await readState(guest, 'systemAudio.isReceiving')).toBe(true);
+      expect(await readDialogChanges(guest)).toEqual(['open', 'close', 'open', 'close']);
+    } finally {
+      await cleanupContexts(pair);
+    }
+  });
 });

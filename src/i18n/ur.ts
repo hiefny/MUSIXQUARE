@@ -661,6 +661,7 @@ const ur: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'منتظم کی اجازت پہلے ہی واپس لے لی گئی ہے',
   'toast.remote_decode_device_wait': 'ایک آلہ یہ ٹریک نہیں چلا سکا\nباقی سب کے لیے پلے بیک جاری ہے',
   'toast.added_tracks': '{{count}} ٹریک شامل ہوئے',
+  'toast.tracks_left_out_full': 'پلے لسٹ بھر جانے کی وجہ سے شامل نہیں ہوئے: {{count}}',
   'toast.deleted_tracks': '{{count}} ٹریک حذف ہوئے',
   'toast.copied_tracks': '{{count}} ٹریک کاپی ہوئے',
   'toast.moved_tracks': '{{count}} ٹریک منتقل ہوئے',
@@ -720,7 +721,8 @@ const ur: Record<I18nKey, string> = {
   'toast.no_invite_code': 'ابھی دعوتی کوڈ نہیں',
   'toast.cant_select_file': 'فائل منتخب نہیں ہو سکتی',
   'toast.unsupported_files_excluded': 'غیر تعاون یافتہ فائلیں چھوڑ دی گئیں: {{count}}',
-  'toast.no_supported_audio_files': 'شامل کرنے کے لیے کوئی تعاون یافتہ آڈیو فائل نہیں',
+  'toast.no_supported_audio_files':
+    'شامل کرنے کے لیے کوئی تعاون یافتہ آڈیو فائل نہیں\nmp3، m4a یا wav جیسی فائل منتخب کریں',
   'toast.folders_not_added': 'فولڈر شامل نہیں کیے جا سکتے\nفولڈر کے اندر موجود فائلیں منتخب کریں',
   'dialog.large_room_file.title': 'بڑے کمرے میں فائل شیئرنگ',
   'dialog.large_room_file.message':

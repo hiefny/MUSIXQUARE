@@ -675,6 +675,7 @@ const fi: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Yksi laite ei pystynyt toistamaan kappaletta\nToisto jatkuu muilla laitteilla',
   'toast.added_tracks': 'Lisättiin {{count}} kappaletta',
+  'toast.tracks_left_out_full': 'Jätettiin pois, koska soittolista on täynnä: {{count}}',
   'toast.deleted_tracks': 'Poistettiin {{count}} kappaletta',
   'toast.copied_tracks': 'Kopioitiin {{count}} kappaletta',
   'toast.moved_tracks': 'Siirrettiin {{count}} kappaletta',
@@ -735,7 +736,8 @@ const fi: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Kutsukoodia ei ole vielä',
   'toast.cant_select_file': 'Tiedostoa ei voi valita',
   'toast.unsupported_files_excluded': 'Ohitettiin tiedostoja, joita ei tueta: {{count}}',
-  'toast.no_supported_audio_files': 'Lisättäviä tuettuja äänitiedostoja ei ole',
+  'toast.no_supported_audio_files':
+    'Lisättäviä tuettuja äänitiedostoja ei ole\nValitse esimerkiksi mp3-, m4a- tai wav-tiedosto',
   'toast.folders_not_added': 'Kansioita ei voi lisätä\nValitse kansion sisällä olevat tiedostot',
   'dialog.large_room_file.title': 'Tiedostojen jakaminen suuressa huoneessa',
   'dialog.large_room_file.message':

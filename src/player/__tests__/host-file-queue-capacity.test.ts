@@ -50,32 +50,48 @@ afterEach(() => {
 });
 
 describe('standard host file selection at the queue capacity boundary', () => {
-  it.each([
-    { size: MAX_QUEUE_ITEMS, added: 1 },
-    { size: MAX_QUEUE_ITEMS - 1, added: 2 },
-  ])(
-    'reports queue full without throwing or partially appending $added files to $size rows',
-    async ({ size, added }) => {
-      const original = populate(size);
-      const additions = vi.fn();
-      bus.on('playlist:items-added', additions);
+  it('reports a full queue without throwing or appending anything', async () => {
+    const original = populate(MAX_QUEUE_ITEMS);
+    const additions = vi.fn();
+    bus.on('playlist:items-added', additions);
 
-      bus.emit(
-        'app:files-selected',
-        Array.from({ length: added }, (_, i) => file(`${i}-new.mp3`)),
-      );
-      // Observe the EventBus rejection handler as well as the synchronous queue
-      // mutation. The picker/drop consumer is an async handler even without I/O.
-      await new Promise((resolve) => setTimeout(resolve, 0));
+    bus.emit('app:files-selected', [file()]);
+    // Observe the EventBus rejection handler as well as the synchronous queue
+    // mutation. The picker/drop consumer is an async handler even without I/O.
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
-      expect(showToast).toHaveBeenCalledExactlyOnceWith(t('playlist.queue_full'));
-      expect(log.error).not.toHaveBeenCalled();
-      expect(getState('playlist.items')).toBe(original);
-      expect(getState('playlist.revision')).toBe(10);
-      expect(getState('playlist.currentQueueItemId')).toBe(original[0]!.queueItemId);
-      expect(additions).not.toHaveBeenCalled();
-    },
-  );
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('playlist.queue_full'));
+    expect(log.error).not.toHaveBeenCalled();
+    expect(getState('playlist.items')).toBe(original);
+    expect(getState('playlist.revision')).toBe(10);
+    expect(getState('playlist.currentQueueItemId')).toBe(original[0]!.queueItemId);
+    expect(additions).not.toHaveBeenCalled();
+  });
+
+  it('adds the first files that fit and says once how many were left out', () => {
+    populate(MAX_QUEUE_ITEMS - 2);
+    const files = Array.from({ length: 5 }, (_, i) => file(`${i}-new.mp3`));
+
+    bus.emit('app:files-selected', [
+      ...files,
+      new File(['image'], 'cover.png', { type: 'image/png' }),
+    ]);
+
+    expect(getState('playlist.items')).toHaveLength(MAX_QUEUE_ITEMS);
+    expect(
+      getState('playlist.items')
+        .slice(-2)
+        .map((item) => item.file),
+    ).toEqual(files.slice(0, 2));
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(
+      [
+        t('toast.added_tracks', { count: 2 }),
+        t('toast.tracks_left_out_full', { count: 3 }),
+        t('toast.unsupported_files_excluded', { count: 1 }),
+      ].join('\n'),
+      { keepReadable: true },
+    );
+  });
 
   it('counts accepted audio files only and permits a batch that exactly fills the queue', () => {
     const original = populate(MAX_QUEUE_ITEMS - 2);
@@ -97,6 +113,7 @@ describe('standard host file selection at the queue capacity boundary', () => {
     expect(getState('playlist.revision')).toBe(11);
     expect(showToast).toHaveBeenCalledExactlyOnceWith(
       `${t('toast.added_tracks', { count: 2 })}\n${t('toast.unsupported_files_excluded', { count: 1 })}`,
+      { keepReadable: true },
     );
   });
 

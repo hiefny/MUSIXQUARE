@@ -685,6 +685,7 @@ const pl: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Odtworzenie materiału nie powiodło się na jednym z urządzeń\nOdtwarzanie jest kontynuowane na pozostałych',
   'toast.added_tracks': 'Dodane materiały: {{count}}',
+  'toast.tracks_left_out_full': 'Nie dodano, bo playlista jest pełna: {{count}}',
   'toast.deleted_tracks': 'Usunięte materiały: {{count}}',
   'toast.copied_tracks': 'Skopiowane materiały: {{count}}',
   'toast.moved_tracks': 'Przeniesione materiały: {{count}}',
@@ -745,7 +746,8 @@ const pl: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Kod zaproszenia nie został jeszcze wygenerowany',
   'toast.cant_select_file': 'Nie można wybrać pliku',
   'toast.unsupported_files_excluded': 'Pominięte nieobsługiwane pliki: {{count}}',
-  'toast.no_supported_audio_files': 'Brak obsługiwanych plików dźwiękowych do dodania',
+  'toast.no_supported_audio_files':
+    'Brak obsługiwanych plików dźwiękowych do dodania\nWybierz plik, na przykład mp3, m4a lub wav',
   'toast.folders_not_added': 'Nie można dodawać folderów\nWybierz pliki znajdujące się w folderze',
   'dialog.large_room_file.title': 'Udostępnianie plików w dużym pokoju',
   'dialog.large_room_file.message':

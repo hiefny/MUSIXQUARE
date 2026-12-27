@@ -645,6 +645,7 @@ const gu: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'સંચાલક પરવાનગી પહેલેથી રદ કરવામાં આવી છે',
   'toast.remote_decode_device_wait': 'એક ડિવાઇસ આ ટ્રૅકને ચલાવી શક્યું નથી\nબાકીના બધા માટે પ્લેબૅક ચાલુ છે',
   'toast.added_tracks': '{{count}} ટ્રૅક ઉમેર્યા',
+  'toast.tracks_left_out_full': 'પ્લેલિસ્ટ ભરાઈ ગઈ હોવાથી ઉમેર્યા નહીં: {{count}}',
   'toast.deleted_tracks': '{{count}} ટ્રૅક કાઢી નાખ્યા',
   'toast.copied_tracks': '{{count}} ટ્રૅક કૉપિ કર્યા',
   'toast.moved_tracks': '{{count}} ટ્રૅક ખસેડ્યા',
@@ -696,7 +697,8 @@ const gu: Record<I18nKey, string> = {
   'toast.no_invite_code': 'હજી આમંત્રણ કોડ નથી',
   'toast.cant_select_file': 'ફાઇલ પસંદ કરી શકાતી નથી',
   'toast.unsupported_files_excluded': 'અસમર્થિત ફાઇલો છોડી: {{count}}',
-  'toast.no_supported_audio_files': 'ઉમેરવા માટે કોઈ સમર્થિત ઑડિયો ફાઇલ નથી',
+  'toast.no_supported_audio_files':
+    'ઉમેરવા માટે કોઈ સમર્થિત ઑડિયો ફાઇલ નથી\nmp3, m4a કે wav જેવી ફાઇલ પસંદ કરો',
   'toast.folders_not_added': 'ફોલ્ડર ઉમેરી શકાતાં નથી\nફોલ્ડરની અંદરની ફાઇલો પસંદ કરો',
   'dialog.large_room_file.title': 'મોટા રૂમમાં ફાઇલ શેરિંગ',
   'dialog.large_room_file.message':

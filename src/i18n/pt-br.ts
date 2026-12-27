@@ -636,6 +636,7 @@ const ptBr: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Um dispositivo não conseguiu reproduzir esta faixa\nA reprodução continua para os outros',
   'toast.added_tracks': '{{count}} faixas adicionadas',
+  'toast.tracks_left_out_full': 'Não adicionadas porque a playlist está cheia: {{count}}',
   'toast.deleted_tracks': '{{count}} faixas excluídas',
   'toast.copied_tracks': '{{count}} faixas copiadas',
   'toast.moved_tracks': '{{count}} faixas movidas',
@@ -697,7 +698,8 @@ const ptBr: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Ainda não há código de convite',
   'toast.cant_select_file': 'Não é possível selecionar um arquivo',
   'toast.unsupported_files_excluded': '{{count}} arquivos não compatíveis ignorados',
-  'toast.no_supported_audio_files': 'Não há arquivos de áudio compatíveis para adicionar',
+  'toast.no_supported_audio_files':
+    'Não há arquivos de áudio compatíveis para adicionar\nSelecione um arquivo como mp3, m4a ou wav',
   'toast.folders_not_added':
     'Não é possível adicionar pastas\nSelecione os arquivos dentro da pasta',
   'toast.sync_reset': 'Sincronização manual redefinida para 0',

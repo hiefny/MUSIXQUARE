@@ -93,7 +93,7 @@ import type {
   QueueItemId,
   ResidentFile,
 } from '../../types/index.ts';
-import { findQueueItemIndex, selectQueueItemById } from '../queue-model.ts';
+import { MAX_QUEUE_ITEMS, findQueueItemIndex, selectQueueItemById } from '../queue-model.ts';
 import { t } from '../../i18n/index.ts';
 import * as transport from '../transport.ts';
 import { endPreviousWalk, setPreviousWalk } from '../previous-walk.ts';
@@ -4316,6 +4316,42 @@ describe('a file added to a room where nothing plays', () => {
       await vi.waitFor(() => expect(startSpy).toHaveBeenCalledOnce());
     },
   );
+
+  it('says in the ready notice what was left out, and only for the files it came with', async () => {
+    const toastMessage = mountToastMessage();
+    const image = new File(['i'], 'cover.png', { type: 'image/png' });
+    const excluded = t('toast.unsupported_files_excluded', { count: 1 });
+    bus.emit('app:files-selected', [new File(['a'], 'first.mp3', { type: 'audio/mpeg' }), image]);
+    await vi.waitFor(() =>
+      expect(toastMessage.innerText).toBe(`${excluded}\n${t('toast.file_ready')}`),
+    );
+
+    bus.emit('playlist:remove-tracks', [getState('playlist.items')[0]!.queueItemId]);
+    bus.emit(
+      'app:files-selected',
+      Array.from(
+        { length: MAX_QUEUE_ITEMS + 2 },
+        (_, index) => new File(['a'], `${index}.mp3`, { type: 'audio/mpeg' }),
+      ),
+    );
+    expect(getState('playlist.items')).toHaveLength(MAX_QUEUE_ITEMS);
+    await vi.waitFor(() =>
+      expect(toastMessage.innerText).toBe(
+        [
+          t('toast.added_tracks', { count: MAX_QUEUE_ITEMS }),
+          t('toast.tracks_left_out_full', { count: 2 }),
+          t('toast.file_ready'),
+        ].join('\n'),
+      ),
+    );
+
+    bus.emit(
+      'playlist:remove-tracks',
+      getState('playlist.items').map((item) => item.queueItemId),
+    );
+    await addFile('last.mp3');
+    expect(toastMessage.innerText).toBe(t('toast.file_ready'));
+  });
 
   it.each([
     { played: 'something', demo: false, starts: 1 },

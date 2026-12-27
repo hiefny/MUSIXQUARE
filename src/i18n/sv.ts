@@ -680,6 +680,7 @@ const sv: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'En enhet kunde inte spela upp spåret\nUppspelningen fortsätter för alla andra',
   'toast.added_tracks': '{{count}} spår har lagts till',
+  'toast.tracks_left_out_full': 'Lades inte till eftersom spellistan är full: {{count}}',
   'toast.deleted_tracks': '{{count}} spår har raderats',
   'toast.copied_tracks': '{{count}} spår har kopierats',
   'toast.moved_tracks': '{{count}} spår har flyttats',
@@ -739,7 +740,8 @@ const sv: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Det finns ingen inbjudningskod ännu',
   'toast.cant_select_file': 'Det går inte att välja en fil',
   'toast.unsupported_files_excluded': 'Filer som inte stöds hoppades över: {{count}}',
-  'toast.no_supported_audio_files': 'Det finns inga ljudfiler som stöds att lägga till',
+  'toast.no_supported_audio_files':
+    'Det finns inga ljudfiler som stöds att lägga till\nVälj en fil som mp3, m4a eller wav',
   'toast.folders_not_added': 'Mappar kan inte läggas till\nVälj filerna i mappen',
   'dialog.large_room_file.title': 'Fildelning i ett stort rum',
   'dialog.large_room_file.message':

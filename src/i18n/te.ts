@@ -644,6 +644,7 @@ const te: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'అడ్మిన్ అనుమతి ఇప్పటికే ఉపసంహరించబడింది',
   'toast.remote_decode_device_wait': 'ఒక పరికరం ఈ ట్రాక్‌ను ప్లే చేయలేకపోయింది\nమిగతావారికి ప్లేబ్యాక్ కొనసాగుతోంది',
   'toast.added_tracks': '{{count}} ట్రాక్‌లు జోడించబడ్డాయి',
+  'toast.tracks_left_out_full': 'ప్లేలిస్ట్ నిండినందున జోడించబడలేదు: {{count}}',
   'toast.deleted_tracks': '{{count}} ట్రాక్‌లు తొలగించబడ్డాయి',
   'toast.copied_tracks': '{{count}} ట్రాక్‌లు కాపీ చేయబడ్డాయి',
   'toast.moved_tracks': '{{count}} ట్రాక్‌లు తరలించబడ్డాయి',
@@ -693,7 +694,8 @@ const te: Record<I18nKey, string> = {
   'toast.no_invite_code': 'ఇంకా ఆహ్వాన కోడ్ లేదు',
   'toast.cant_select_file': 'ఫైల్‌ను ఎంచుకోలేరు',
   'toast.unsupported_files_excluded': 'మద్దతు లేని ఫైల్‌లు దాటవేయబడ్డాయి: {{count}}',
-  'toast.no_supported_audio_files': 'జోడించడానికి మద్దతు ఉన్న ఆడియో ఫైల్‌లు లేవు',
+  'toast.no_supported_audio_files':
+    'జోడించడానికి మద్దతు ఉన్న ఆడియో ఫైల్‌లు లేవు\nmp3, m4a లేదా wav వంటి ఫైల్‌ను ఎంచుకోండి',
   'toast.folders_not_added': 'ఫోల్డర్‌లను జోడించడం సాధ్యం కాదు\nఫోల్డర్‌లోని ఫైల్‌లను ఎంచుకోండి',
   'dialog.large_room_file.title': 'పెద్ద గదిలో ఫైల్ షేరింగ్',
   'dialog.large_room_file.message':

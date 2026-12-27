@@ -679,6 +679,7 @@ const uk: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Один із пристроїв не зміг відтворити цей трек\nНа інших пристроях відтворення триває',
   'toast.added_tracks': 'Додано треків: {{count}}',
+  'toast.tracks_left_out_full': 'Не додано, бо плейліст заповнений: {{count}}',
   'toast.deleted_tracks': 'Видалено треків: {{count}}',
   'toast.copied_tracks': 'Скопійовано треків: {{count}}',
   'toast.moved_tracks': 'Переміщено треків: {{count}}',
@@ -736,7 +737,8 @@ const uk: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Коду запрошення ще немає',
   'toast.cant_select_file': 'Не вдалося вибрати файл',
   'toast.unsupported_files_excluded': 'Непідтримувані файли пропущено: {{count}}',
-  'toast.no_supported_audio_files': 'Немає підтримуваних аудіофайлів для додавання',
+  'toast.no_supported_audio_files':
+    'Немає підтримуваних аудіофайлів для додавання\nВиберіть файл, наприклад mp3, m4a або wav',
   'toast.folders_not_added': 'Папки не можна додати\nВиберіть файли всередині папки',
   'dialog.large_room_file.title': 'Обмін файлами у великій кімнаті',
   'dialog.large_room_file.message':

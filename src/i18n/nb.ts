@@ -675,6 +675,7 @@ const nb: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'En enhet kunne ikke spille av dette sporet\nAvspillingen fortsetter for alle andre',
   'toast.added_tracks': '{{count}} spor ble lagt til',
+  'toast.tracks_left_out_full': 'Ikke lagt til fordi spillelisten er full: {{count}}',
   'toast.deleted_tracks': '{{count}} spor ble slettet',
   'toast.copied_tracks': '{{count}} spor ble kopiert',
   'toast.moved_tracks': '{{count}} spor ble flyttet',
@@ -731,7 +732,8 @@ const nb: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Det finnes ingen invitasjonskode ennå',
   'toast.cant_select_file': 'Kan ikke velge en fil',
   'toast.unsupported_files_excluded': 'Filer som ikke støttes, ble hoppet over: {{count}}',
-  'toast.no_supported_audio_files': 'Det finnes ingen støttede lydfiler å legge til',
+  'toast.no_supported_audio_files':
+    'Det finnes ingen støttede lydfiler å legge til\nVelg en fil som mp3, m4a eller wav',
   'toast.folders_not_added': 'Mapper kan ikke legges til\nVelg filene i mappen',
   'dialog.large_room_file.title': 'Fildeling i et stort rom',
   'dialog.large_room_file.message':

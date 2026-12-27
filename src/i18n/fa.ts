@@ -661,6 +661,7 @@ const fa: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'یکی از دستگاه‌ها نتوانست این قطعه را پخش کند\nپخش برای بقیه ادامه دارد',
   'toast.added_tracks': '{{count}} قطعه اضافه شد',
+  'toast.tracks_left_out_full': 'به‌دلیل پر بودن فهرست پخش اضافه نشد: {{count}}',
   'toast.deleted_tracks': '{{count}} قطعه حذف شد',
   'toast.copied_tracks': '{{count}} قطعه کپی شد',
   'toast.moved_tracks': '{{count}} قطعه جابه‌جا شد',
@@ -715,7 +716,8 @@ const fa: Record<I18nKey, string> = {
   'toast.no_invite_code': 'هنوز کد دعوتی وجود ندارد',
   'toast.cant_select_file': 'نمی‌توان فایل انتخاب کرد',
   'toast.unsupported_files_excluded': 'فایل‌های پشتیبانی‌نشده رد شدند: {{count}}',
-  'toast.no_supported_audio_files': 'فایل صوتی پشتیبانی‌شده‌ای برای افزودن نیست',
+  'toast.no_supported_audio_files':
+    'فایل صوتی پشتیبانی‌شده‌ای برای افزودن نیست\nفایلی مانند mp3، m4a یا wav انتخاب کنید',
   'toast.folders_not_added': 'پوشه را نمی‌توان اضافه کرد\nفایل‌های داخل پوشه را انتخاب کنید',
   'dialog.large_room_file.title': 'اشتراک‌گذاری فایل در اتاق بزرگ',
   'dialog.large_room_file.message':

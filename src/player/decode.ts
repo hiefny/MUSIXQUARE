@@ -560,7 +560,9 @@ export async function loadAndBroadcastFile(
     // guests retain any receive/decode work they already own for this session.
     const connectedPeers = getState('network.connectedPeers') || [];
     if (connectedPeers.length > 0) {
-      if (!isFileHeldByEveryPeer(queueItemId, sessionId)) showToast(t('transfer.file_sending'));
+      if (!isFileHeldByEveryPeer(queueItemId, sessionId)) {
+        showToast(t('transfer.file_sending'), { givesWay: true });
+      }
       broadcastFileDebounced(file, queueItemId, sessionId, prepareMsg);
       // Queue files are user media regardless of filename. Bundled demo audio
       // has its own DEMO_* protocol and never enters this queue pipeline.

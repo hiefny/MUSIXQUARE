@@ -687,6 +687,7 @@ const bg: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Едно устройство не успя да възпроизведе песента\nВъзпроизвеждането продължава за останалите',
   'toast.added_tracks': 'Добавени песни: {{count}}',
+  'toast.tracks_left_out_full': 'Недобавени, защото плейлистът е пълен: {{count}}',
   'toast.deleted_tracks': 'Изтрити песни: {{count}}',
   'toast.copied_tracks': 'Копирани песни: {{count}}',
   'toast.moved_tracks': 'Преместени песни: {{count}}',
@@ -746,7 +747,8 @@ const bg: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Все още няма код за покана',
   'toast.cant_select_file': 'Файлът не може да бъде избран',
   'toast.unsupported_files_excluded': 'Пропуснати неподдържани файлове: {{count}}',
-  'toast.no_supported_audio_files': 'Няма поддържани аудиофайлове за добавяне',
+  'toast.no_supported_audio_files':
+    'Няма поддържани аудиофайлове за добавяне\nИзбери файл като mp3, m4a или wav',
   'toast.folders_not_added': 'Папките не могат да се добавят\nИзбери файловете в папката',
   'dialog.large_room_file.title': 'Споделяне на файлове в голяма стая',
   'dialog.large_room_file.message':

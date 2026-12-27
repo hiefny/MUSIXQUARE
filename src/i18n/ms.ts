@@ -685,6 +685,7 @@ const ms: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Sebuah peranti gagal memainkan trek ini\nMain balik diteruskan untuk peranti lain',
   'toast.added_tracks': '{{count}} trek ditambah',
+  'toast.tracks_left_out_full': 'Tidak ditambah kerana senarai main sudah penuh: {{count}}',
   'toast.deleted_tracks': '{{count}} trek dipadam',
   'toast.copied_tracks': '{{count}} trek disalin',
   'toast.moved_tracks': '{{count}} trek dialihkan',
@@ -745,7 +746,8 @@ const ms: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Belum ada kod jemputan',
   'toast.cant_select_file': 'Tidak dapat memilih fail',
   'toast.unsupported_files_excluded': 'Fail yang tidak disokong dilangkau: {{count}}',
-  'toast.no_supported_audio_files': 'Tiada fail audio yang disokong untuk ditambah',
+  'toast.no_supported_audio_files':
+    'Tiada fail audio yang disokong untuk ditambah\nPilih fail seperti mp3, m4a atau wav',
   'toast.folders_not_added': 'Folder tidak boleh ditambah\nPilih fail di dalam folder',
   'dialog.large_room_file.title': 'Perkongsian fail dalam bilik besar',
   'dialog.large_room_file.message':

@@ -680,6 +680,7 @@ const ru: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Не удалось воспроизвести материал на одном из устройств\nВоспроизведение на остальных продолжается',
   'toast.added_tracks': 'Добавлено материалов: {{count}}',
+  'toast.tracks_left_out_full': 'Не добавлено, так как плейлист заполнен: {{count}}',
   'toast.deleted_tracks': 'Удалено материалов: {{count}}',
   'toast.copied_tracks': 'Скопировано материалов: {{count}}',
   'toast.moved_tracks': 'Перемещено материалов: {{count}}',
@@ -738,7 +739,8 @@ const ru: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Код приглашения ещё не создан',
   'toast.cant_select_file': 'Не удаётся выбрать файл',
   'toast.unsupported_files_excluded': 'Пропущено неподдерживаемых файлов: {{count}}',
-  'toast.no_supported_audio_files': 'Нет поддерживаемых аудиофайлов для добавления',
+  'toast.no_supported_audio_files':
+    'Нет поддерживаемых аудиофайлов для добавления\nВыберите файл, например mp3, m4a или wav',
   'toast.folders_not_added': 'Папки нельзя добавить\nВыберите файлы внутри папки',
   'dialog.large_room_file.title': 'Обмен файлами в большой комнате',
   'dialog.large_room_file.message':

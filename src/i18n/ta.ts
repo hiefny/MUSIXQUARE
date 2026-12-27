@@ -659,6 +659,7 @@ const ta: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'ஒரு சாதனத்தால் இந்த டிராக்கை இயக்க முடியவில்லை\nமற்றவர்களுக்கு பிளேபேக் தொடர்கிறது',
   'toast.added_tracks': '{{count}} டிராக்குகள் சேர்க்கப்பட்டன',
+  'toast.tracks_left_out_full': 'பிளேலிஸ்ட் நிரம்பியதால் சேர்க்கப்படவில்லை: {{count}}',
   'toast.deleted_tracks': '{{count}} டிராக்குகள் நீக்கப்பட்டன',
   'toast.copied_tracks': '{{count}} டிராக்குகள் நகலெடுக்கப்பட்டன',
   'toast.moved_tracks': '{{count}} டிராக்குகள் நகர்த்தப்பட்டன',
@@ -718,7 +719,8 @@ const ta: Record<I18nKey, string> = {
   'toast.no_invite_code': 'இன்னும் அழைப்புக் குறியீடு இல்லை',
   'toast.cant_select_file': 'கோப்பைத் தேர்வுசெய்ய முடியவில்லை',
   'toast.unsupported_files_excluded': 'ஆதரிக்கப்படாத கோப்புகள் தவிர்க்கப்பட்டன: {{count}}',
-  'toast.no_supported_audio_files': 'சேர்க்க ஆதரிக்கப்படும் ஆடியோ கோப்புகள் இல்லை',
+  'toast.no_supported_audio_files':
+    'சேர்க்க ஆதரிக்கப்படும் ஆடியோ கோப்புகள் இல்லை\nmp3, m4a அல்லது wav போன்ற கோப்பைத் தேர்ந்தெடுக்கவும்',
   'toast.folders_not_added':
     'கோப்புறைகளைச் சேர்க்க முடியாது\nகோப்புறையின் உள்ளே உள்ள கோப்புகளைத் தேர்ந்தெடுக்கவும்',
   'dialog.large_room_file.title': 'பெரிய அறையில் கோப்புப் பகிர்வு',

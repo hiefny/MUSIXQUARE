@@ -654,6 +654,7 @@ const ko = {
   'toast.remote_decode_device_wait':
     '이 트랙을 재생하지 못하는 기기가 있어요\n다른 기기에서는 재생할 수 있어요',
   'toast.added_tracks': '트랙 {{count}}개를 추가했어요',
+  'toast.tracks_left_out_full': '재생목록이 가득 차서 트랙 {{count}}개는 추가하지 못했어요',
   'toast.deleted_tracks': '트랙 {{count}}개를 삭제했어요',
   'toast.copied_tracks': '트랙 {{count}}개를 복사했어요',
   'toast.moved_tracks': '트랙 {{count}}개를 옮겼어요',
@@ -708,7 +709,8 @@ const ko = {
   'toast.no_invite_code': '초대 코드가 아직 없어요',
   'toast.cant_select_file': '파일을 선택할 수 없어요',
   'toast.unsupported_files_excluded': '지원하지 않는 파일 {{count}}개는 제외돼요',
-  'toast.no_supported_audio_files': '추가할 수 있는 오디오 파일이 없어요',
+  'toast.no_supported_audio_files':
+    '추가할 수 있는 오디오 파일이 없어요\nmp3, m4a, wav 같은 파일을 골라 주세요',
   'toast.folders_not_added': '폴더는 추가할 수 없어요\n폴더 안의 파일을 선택해 주세요',
   'dialog.large_room_file.title': '대규모 모임에서 파일 공유',
   'dialog.large_room_file.message':

@@ -1,5 +1,5 @@
 interface OperatorFileUplink {
-  uploadStandardOperatorFiles(files: readonly File[]): Promise<void>;
+  uploadStandardOperatorFiles(files: readonly File[], rejectedCount?: number): Promise<void>;
   readUploadedOriginal(
     queueItemId: string,
     name: string,
@@ -17,9 +17,10 @@ export function registerOperatorFileUplink(loaded: OperatorFileUplink): void {
 /** Queue the files that a Standard room's administrator selected to the host. */
 export const uploadStandardOperatorFiles: OperatorFileUplink['uploadStandardOperatorFiles'] = (
   files,
+  rejectedCount,
 ) =>
   uplink
-    ? uplink.uploadStandardOperatorFiles(files)
+    ? uplink.uploadStandardOperatorFiles(files, rejectedCount)
     : Promise.reject(new Error('OPERATOR_FILE_UPLINK_NOT_LOADED'));
 
 /** This device's own File for a queue item, or null for one that it did not upload. */

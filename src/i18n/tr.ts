@@ -658,6 +658,7 @@ const tr: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Bir cihaz medyayı oynatamadı\nDiğer cihazlarda oynatma devam ediyor',
   'toast.added_tracks': '{{count}} medya öğesi eklendi',
+  'toast.tracks_left_out_full': 'Çalma listesi dolu olduğu için eklenmedi: {{count}}',
   'toast.deleted_tracks': '{{count}} medya öğesi silindi',
   'toast.copied_tracks': '{{count}} medya öğesi kopyalandı',
   'toast.moved_tracks': '{{count}} medya öğesi taşındı',
@@ -712,7 +713,8 @@ const tr: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Davet kodu henüz oluşturulmadı',
   'toast.cant_select_file': 'Dosya seçilemiyor',
   'toast.unsupported_files_excluded': 'Desteklenmeyen {{count}} dosya atlanacak',
-  'toast.no_supported_audio_files': 'Eklenebilecek ses dosyası yok',
+  'toast.no_supported_audio_files':
+    'Eklenebilecek ses dosyası yok\nmp3, m4a veya wav gibi bir dosya seç',
   'toast.folders_not_added': 'Klasörler eklenemez\nKlasörün içindeki dosyaları seç',
   'dialog.large_room_file.title': 'Kalabalık odada dosya paylaşımı',
   'dialog.large_room_file.message':

@@ -640,6 +640,7 @@ const pa: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'ਪ੍ਰਬੰਧਕ ਇਜਾਜ਼ਤ ਪਹਿਲਾਂ ਹੀ ਵਾਪਸ ਲਈ ਜਾ ਚੁੱਕੀ ਹੈ',
   'toast.remote_decode_device_wait': 'ਇੱਕ ਡਿਵਾਈਸ ਇਸ ਟਰੈਕ ਨੂੰ ਚਲਾ ਨਹੀਂ ਸਕੀ\nਬਾਕੀ ਸਾਰਿਆਂ ਲਈ ਪਲੇਬੈਕ ਜਾਰੀ ਹੈ',
   'toast.added_tracks': '{{count}} ਟਰੈਕ ਜੋੜੇ ਗਏ',
+  'toast.tracks_left_out_full': 'ਪਲੇਲਿਸਟ ਭਰ ਜਾਣ ਕਰਕੇ ਨਹੀਂ ਜੋੜੇ ਗਏ: {{count}}',
   'toast.deleted_tracks': '{{count}} ਟਰੈਕ ਮਿਟਾਏ ਗਏ',
   'toast.copied_tracks': '{{count}} ਟਰੈਕ ਕਾਪੀ ਕੀਤੇ ਗਏ',
   'toast.moved_tracks': '{{count}} ਟਰੈਕ ਲਿਜਾਏ ਗਏ',
@@ -692,7 +693,8 @@ const pa: Record<I18nKey, string> = {
   'toast.no_invite_code': 'ਹਾਲੇ ਸੱਦਾ ਕੋਡ ਨਹੀਂ ਹੈ',
   'toast.cant_select_file': 'ਫ਼ਾਈਲ ਨਹੀਂ ਚੁਣੀ ਜਾ ਸਕਦੀ',
   'toast.unsupported_files_excluded': 'ਨਾ-ਚੱਲਣ ਵਾਲੀਆਂ ਫ਼ਾਈਲਾਂ ਛੱਡੀਆਂ ਗਈਆਂ: {{count}}',
-  'toast.no_supported_audio_files': 'ਜੋੜਨ ਲਈ ਕੋਈ ਚੱਲਣ ਯੋਗ ਆਡੀਓ ਫ਼ਾਈਲ ਨਹੀਂ ਹੈ',
+  'toast.no_supported_audio_files':
+    'ਜੋੜਨ ਲਈ ਕੋਈ ਚੱਲਣ ਯੋਗ ਆਡੀਓ ਫ਼ਾਈਲ ਨਹੀਂ ਹੈ\nmp3, m4a ਜਾਂ wav ਵਰਗੀ ਫ਼ਾਈਲ ਚੁਣੋ',
   'toast.folders_not_added': 'ਫੋਲਡਰ ਨਹੀਂ ਜੋੜੇ ਜਾ ਸਕਦੇ\nਫੋਲਡਰ ਦੇ ਅੰਦਰਲੀਆਂ ਫ਼ਾਈਲਾਂ ਚੁਣੋ',
   'dialog.large_room_file.title': 'ਵੱਡੇ ਰੂਮ ਵਿੱਚ ਫ਼ਾਈਲ ਸਾਂਝੀ ਕਰਨਾ',
   'dialog.large_room_file.message':

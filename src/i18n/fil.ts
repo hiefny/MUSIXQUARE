@@ -697,6 +697,7 @@ const fil: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Hindi na-play ng isang device ang track na ito\nNagpapatuloy ang pag-play sa lahat ng iba pang device',
   'toast.added_tracks': '{{count}} track ang idinagdag',
+  'toast.tracks_left_out_full': 'Hindi naidagdag dahil puno na ang playlist: {{count}}',
   'toast.deleted_tracks': '{{count}} track ang na-delete',
   'toast.copied_tracks': '{{count}} track ang nakopya',
   'toast.moved_tracks': '{{count}} track ang nailipat',
@@ -756,7 +757,8 @@ const fil: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Wala pang code ng imbitasyon',
   'toast.cant_select_file': 'Hindi makapili ng file',
   'toast.unsupported_files_excluded': 'Nilaktawan ang mga file na hindi sinusuportahan: {{count}}',
-  'toast.no_supported_audio_files': 'Walang sinusuportahang audio file na maidaragdag',
+  'toast.no_supported_audio_files':
+    'Walang sinusuportahang audio file na maidaragdag\nPumili ng file na gaya ng mp3, m4a o wav',
   'toast.folders_not_added':
     'Hindi maidaragdag ang mga folder\nPiliin ang mga file sa loob ng folder',
   'dialog.large_room_file.title': 'Pagbabahagi ng file sa malaking kuwarto',

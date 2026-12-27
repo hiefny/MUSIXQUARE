@@ -34,6 +34,7 @@ import {
 } from '../media/audio-file.ts';
 import { t } from '../i18n/index.ts';
 import { canAppendToPlaylistSlot, getActivePlaylistSlot } from '../player/playlist-slots.ts';
+import { MAX_QUEUE_ITEMS } from '../player/queue-model.ts';
 import { publishOperatorUploadRows } from '../pro-room/active-upload-queue.ts';
 import { getRoomContext, hasRoomCapability, verifyPeerCapability } from '../rooms/authority.ts';
 import { pumpChunksToPeers } from '../storage/chunk-pump.ts';
@@ -78,7 +79,6 @@ const PROGRESS_REPORT_INTERVAL_MS = 1_000;
 type UplinkTerminalCode =
   | 'cancelled'
   | 'connection-lost'
-  | 'file-too-large'
   | 'host-busy'
   | 'invalid-file'
   | 'operator-revoked'
@@ -132,6 +132,10 @@ interface OutgoingBatch {
   summaryNegotiated: boolean;
   /** The playlist that was open when the host was told; null before that. */
   targetSlot: number | null;
+  /** Files of the selection that are not sent, because no playlist has room for them. */
+  overflowCount: number;
+  /** What else was left out of the selection. The notice at the end says it again. */
+  readonly leftOutNotice: string;
   cancelled: boolean;
   cancelCode: UplinkTerminalCode | null;
 }
@@ -1200,9 +1204,6 @@ async function uploadOne(
   emitSendProgress(upload, 'waiting', 0);
 
   try {
-    if (file.size > MAX_FILE_BYTES) {
-      throw new UplinkError('file-too-large');
-    }
     if (
       !isValidFileName(file.name) ||
       !isValidMime(mime) ||
@@ -1309,19 +1310,41 @@ async function uploadOne(
   }
 }
 
+/** The host takes no name that starts or ends with a space, as "01 track .mp3 " can. */
+function withTrimmedName(file: File): File {
+  const name = file.name.trim();
+  if (!name || name === file.name) return file;
+  return new File([file], name, { type: file.type, lastModified: file.lastModified });
+}
+
 /**
  * Queue a standard-room administrator's selected files to the host. Files are
- * sent strictly one at a time, and a selection made meanwhile follows them. A
- * per-file failure is reported and cleaned up; authority loss/session teardown
- * cancels the active file and every not-yet started file.
+ * sent strictly one at a time, and a selection made meanwhile follows them. One
+ * notice says what is left out of the selection. A later per-file failure is
+ * reported and cleaned up; authority loss/session teardown cancels the active
+ * file and every not-yet started file.
  */
-async function uploadStandardOperatorFiles(files: readonly File[]): Promise<void> {
-  if (files.length === 0) return;
+async function uploadStandardOperatorFiles(
+  selected: readonly File[],
+  rejectedCount = 0,
+): Promise<void> {
+  const sendable = selected.filter((file) => file.size <= MAX_FILE_BYTES);
+  const leftOutNotice = [
+    rejectedCount > 0 && t('toast.unsupported_files_excluded', { count: rejectedCount }),
+    sendable.length < selected.length && t('share.remote.too_large'),
+  ]
+    .filter(Boolean)
+    .join('\n');
+  if (leftOutNotice) bus.emit('ui:show-toast', leftOutNotice, { keepReadable: true });
+  if (sendable.length === 0) return;
+  const files = sendable.slice(0, MAX_QUEUE_ITEMS).map(withTrimmedName);
   const batch: OutgoingBatch = {
     requestId: createId(),
     files: files.map((file) => ({ id: createId(), file, phase: 'waiting' })),
     summaryNegotiated: false,
     targetSlot: null,
+    overflowCount: sendable.length - files.length,
+    leftOutNotice,
     cancelled: false,
     cancelCode: null,
   };
@@ -1345,16 +1368,11 @@ function announceBatch(batch: OutgoingBatch, conn: DataConnection): void {
   const hasUploadCandidate = files.some(({ file }) => {
     const mime = resolveAudioMime(file.name, file.type);
     return (
-      file.size > 0 &&
-      file.size <= MAX_FILE_BYTES &&
-      isValidFileName(file.name) &&
-      isValidMime(mime) &&
-      isValidAudioFile(file)
+      file.size > 0 && isValidFileName(file.name) && isValidMime(mime) && isValidAudioFile(file)
     );
   });
   batch.summaryNegotiated =
     hasUploadCandidate &&
-    files.length <= 1000 &&
     safeSend(conn, {
       type: MSG.OPERATOR_FILE_UPLOAD_BATCH_START,
       requestId,
@@ -1401,6 +1419,7 @@ async function uploadBatch(batch: OutgoingBatch): Promise<void> {
         ) {
           batch.cancelled = true;
           batch.cancelCode = code;
+          if (code === 'queue-full') batch.overflowCount += 1 + files.length;
           // A full playlist does not say that the playlist of a later batch is full.
           if (outgoingBatch === batch && code !== 'queue-full') waitingBatches.length = 0;
         }
@@ -1413,9 +1432,16 @@ async function uploadBatch(batch: OutgoingBatch): Promise<void> {
         requestId: batch.requestId,
         committedCount,
       });
-      // The notice why the last file failed is still on screen; leave it there.
-      if (!lastFileFailed) {
-        bus.emit('ui:show-toast', t('toast.added_tracks', { count: committedCount }));
+      // The notice why the last file failed is still on screen; leave it there,
+      // unless the playlist filled up: the counts say that and more.
+      if (!lastFileFailed || batch.cancelCode === 'queue-full') {
+        const { overflowCount } = batch;
+        const notice = [
+          t('toast.added_tracks', { count: committedCount }),
+          overflowCount > 0 && t('toast.tracks_left_out_full', { count: overflowCount }),
+          batch.leftOutNotice,
+        ];
+        bus.emit('ui:show-toast', notice.filter(Boolean).join('\n'));
       }
     }
     if (outgoingUpload?.batch === batch) outgoingUpload = null;

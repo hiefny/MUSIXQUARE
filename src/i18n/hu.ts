@@ -747,6 +747,7 @@ const hu: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Még nincs meghívókód',
   'toast.cant_select_file': 'Nem választható ki fájl',
   'toast.unsupported_files_excluded': '{{count}} nem támogatott fájl kihagyva',
+  'toast.oversized_files_excluded': '{{count}} db 200 MB-nál nagyobb fájl kihagyva',
   'toast.no_supported_audio_files':
     'Nincs hozzáadható támogatott hangfájl\nVálassz például mp3-, m4a- vagy wav-fájlt',
   'toast.folders_not_added': 'Mappák nem adhatók hozzá\nVálaszd ki a mappában lévő fájlokat',

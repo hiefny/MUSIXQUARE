@@ -710,6 +710,7 @@ const bn: Record<I18nKey, string> = {
   'toast.no_invite_code': 'এখনো কোনো আমন্ত্রণ কোড নেই',
   'toast.cant_select_file': 'ফাইল বেছে নেওয়া যাচ্ছে না',
   'toast.unsupported_files_excluded': 'অসমর্থিত ফাইল বাদ দেওয়া হয়েছে: {{count}}',
+  'toast.oversized_files_excluded': '200 MB-এর চেয়ে বড় ফাইল বাদ দেওয়া হয়েছে: {{count}}',
   'toast.no_supported_audio_files':
     'যোগ করার মতো কোনো সমর্থিত অডিও ফাইল নেই\nmp3, m4a বা wav-এর মতো ফাইল বেছে নিন',
   'toast.folders_not_added': 'ফোল্ডার যোগ করা যায় না\nফোল্ডারের ভেতরের ফাইলগুলো বেছে নিন',

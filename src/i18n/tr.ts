@@ -713,6 +713,7 @@ const tr: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Davet kodu henüz oluşturulmadı',
   'toast.cant_select_file': 'Dosya seçilemiyor',
   'toast.unsupported_files_excluded': 'Desteklenmeyen {{count}} dosya atlanacak',
+  'toast.oversized_files_excluded': '200 MB üzerindeki {{count}} dosya atlanacak',
   'toast.no_supported_audio_files':
     'Eklenebilecek ses dosyası yok\nmp3, m4a veya wav gibi bir dosya seç',
   'toast.folders_not_added': 'Klasörler eklenemez\nKlasörün içindeki dosyaları seç',

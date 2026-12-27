@@ -703,6 +703,7 @@ const ar: Record<I18nKey, string> = {
   'toast.no_invite_code': 'لا يوجد رمز دعوة بعد',
   'toast.cant_select_file': 'تعذّر اختيار ملف',
   'toast.unsupported_files_excluded': 'تم تخطي الملفات غير المدعومة: {{count}}',
+  'toast.oversized_files_excluded': 'تم تخطي الملفات الأكبر من ‎200 MB: {{count}}',
   'toast.no_supported_audio_files':
     'لا توجد ملفات صوتية مدعومة لإضافتها\nاختر ملفًا مثل mp3 أو m4a أو wav',
   'toast.folders_not_added': 'لا يمكن إضافة المجلدات\nاختر الملفات الموجودة داخل المجلد',

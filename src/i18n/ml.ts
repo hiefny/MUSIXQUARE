@@ -709,6 +709,7 @@ const ml: Record<I18nKey, string> = {
   'toast.no_invite_code': 'ക്ഷണ കോഡ് ഇതുവരെ ലഭ്യമല്ല',
   'toast.cant_select_file': 'ഫയൽ തിരഞ്ഞെടുക്കാനാകില്ല',
   'toast.unsupported_files_excluded': 'പിന്തുണയ്ക്കാത്ത ഫയലുകൾ ഒഴിവാക്കി: {{count}}',
+  'toast.oversized_files_excluded': '200 MB-യിൽ കൂടുതലുള്ള ഫയലുകൾ ഒഴിവാക്കി: {{count}}',
   'toast.no_supported_audio_files':
     'ചേർക്കാൻ പിന്തുണയ്ക്കുന്ന ഓഡിയോ ഫയലുകളില്ല\nmp3, m4a, wav പോലുള്ള ഫയൽ തിരഞ്ഞെടുക്കുക',
   'toast.folders_not_added': 'ഫോൾഡറുകൾ ചേർക്കാനാകില്ല\nഫോൾഡറിനുള്ളിലെ ഫയലുകൾ തിരഞ്ഞെടുക്കുക',

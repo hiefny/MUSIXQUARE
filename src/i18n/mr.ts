@@ -698,6 +698,7 @@ const mr: Record<I18nKey, string> = {
   'toast.no_invite_code': 'अद्याप आमंत्रण कोड नाही',
   'toast.cant_select_file': 'फाइल निवडता येत नाही',
   'toast.unsupported_files_excluded': 'असमर्थित फाइल्स वगळल्या: {{count}}',
+  'toast.oversized_files_excluded': '200 MB पेक्षा मोठ्या फाइल वगळल्या: {{count}}',
   'toast.no_supported_audio_files':
     'जोडण्यासाठी कोणत्याही समर्थित ऑडिओ फाइल नाहीत\nmp3, m4a किंवा wav सारखी फाइल निवडा',
   'toast.folders_not_added': 'फोल्डर जोडता येत नाहीत\nफोल्डरमधील फाइल्स निवडा',

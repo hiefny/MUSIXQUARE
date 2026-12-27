@@ -612,6 +612,7 @@ const zhHant: Record<I18nKey, string> = {
   'toast.no_invite_code': '還沒有邀請碼',
   'toast.cant_select_file': '無法選擇檔案',
   'toast.unsupported_files_excluded': '將略過 {{count}} 個不支援的檔案',
+  'toast.oversized_files_excluded': '將略過 {{count}} 個超過 200 MB 的檔案',
   'toast.no_supported_audio_files': '沒有可加入的音訊檔案\n請選擇 mp3、m4a、wav 等檔案',
   'toast.folders_not_added': '無法加入資料夾\n請選擇資料夾中的檔案',
   'toast.sync_reset': '手動同步已重設為 0',

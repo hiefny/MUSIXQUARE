@@ -716,6 +716,7 @@ const fa: Record<I18nKey, string> = {
   'toast.no_invite_code': 'هنوز کد دعوتی وجود ندارد',
   'toast.cant_select_file': 'نمی‌توان فایل انتخاب کرد',
   'toast.unsupported_files_excluded': 'فایل‌های پشتیبانی‌نشده رد شدند: {{count}}',
+  'toast.oversized_files_excluded': 'فایل‌های بزرگ‌تر از ‎200 MB رد شدند: {{count}}',
   'toast.no_supported_audio_files':
     'فایل صوتی پشتیبانی‌شده‌ای برای افزودن نیست\nفایلی مانند mp3، m4a یا wav انتخاب کنید',
   'toast.folders_not_added': 'پوشه را نمی‌توان اضافه کرد\nفایل‌های داخل پوشه را انتخاب کنید',

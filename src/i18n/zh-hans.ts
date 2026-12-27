@@ -613,6 +613,7 @@ const zhHans: Record<I18nKey, string> = {
   'toast.no_invite_code': '还没有邀请码',
   'toast.cant_select_file': '无法选择文件',
   'toast.unsupported_files_excluded': '将跳过 {{count}} 个不支持的文件',
+  'toast.oversized_files_excluded': '将跳过 {{count}} 个超过 200 MB 的文件',
   'toast.no_supported_audio_files': '没有可添加的兼容音频文件\n请选择 mp3、m4a、wav 等文件',
   'toast.folders_not_added': '无法添加文件夹\n请选择文件夹中的文件',
   'toast.sync_reset': '手动同步已重置为 0',

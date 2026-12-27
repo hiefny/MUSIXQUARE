@@ -734,6 +734,7 @@ const cs: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Zvací kód zatím není k dispozici',
   'toast.cant_select_file': 'Soubor nelze vybrat',
   'toast.unsupported_files_excluded': 'Přeskočeno nepodporovaných souborů: {{count}}',
+  'toast.oversized_files_excluded': 'Přeskočeno souborů větších než 200 MB: {{count}}',
   'toast.no_supported_audio_files':
     'Žádné podporované zvukové soubory k přidání\nVyberte soubor typu mp3, m4a nebo wav',
   'toast.folders_not_added': 'Složky nelze přidat\nVyberte soubory uvnitř složky',

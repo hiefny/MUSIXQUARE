@@ -681,6 +681,7 @@ const th: Record<I18nKey, string> = {
   'toast.no_invite_code': 'ยังไม่มีรหัสเชิญ',
   'toast.cant_select_file': 'เลือกไฟล์ไม่ได้',
   'toast.unsupported_files_excluded': 'จะข้ามไฟล์ที่ไม่รองรับ {{count}} ไฟล์',
+  'toast.oversized_files_excluded': 'จะข้ามไฟล์ที่ใหญ่กว่า 200 MB จำนวน {{count}} ไฟล์',
   'toast.no_supported_audio_files': 'ไม่มีไฟล์เสียงที่เพิ่มได้\nเลือกไฟล์ เช่น mp3, m4a หรือ wav',
   'toast.folders_not_added': 'เพิ่มโฟลเดอร์ไม่ได้\nเลือกไฟล์ที่อยู่ในโฟลเดอร์',
   'dialog.large_room_file.title': 'แชร์ไฟล์ในห้องขนาดใหญ่',

@@ -697,6 +697,7 @@ const gu: Record<I18nKey, string> = {
   'toast.no_invite_code': 'હજી આમંત્રણ કોડ નથી',
   'toast.cant_select_file': 'ફાઇલ પસંદ કરી શકાતી નથી',
   'toast.unsupported_files_excluded': 'અસમર્થિત ફાઇલો છોડી: {{count}}',
+  'toast.oversized_files_excluded': '200 MB થી મોટી ફાઇલો છોડી: {{count}}',
   'toast.no_supported_audio_files':
     'ઉમેરવા માટે કોઈ સમર્થિત ઑડિયો ફાઇલ નથી\nmp3, m4a કે wav જેવી ફાઇલ પસંદ કરો',
   'toast.folders_not_added': 'ફોલ્ડર ઉમેરી શકાતાં નથી\nફોલ્ડરની અંદરની ફાઇલો પસંદ કરો',

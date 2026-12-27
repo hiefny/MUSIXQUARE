@@ -700,6 +700,7 @@ const es: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Aún no hay código de invitación',
   'toast.cant_select_file': 'No se puede seleccionar un archivo',
   'toast.unsupported_files_excluded': 'Archivos no compatibles omitidos: {{count}}',
+  'toast.oversized_files_excluded': 'Archivos de más de 200 MB omitidos: {{count}}',
   'toast.no_supported_audio_files':
     'No hay archivos de audio compatibles para añadir\nSelecciona un archivo como mp3, m4a o wav',
   'toast.folders_not_added': 'No se pueden añadir carpetas\nSelecciona los archivos de la carpeta',

@@ -738,6 +738,7 @@ const da: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Der er endnu ingen invitationskode',
   'toast.cant_select_file': 'Kan ikke vælge en fil',
   'toast.unsupported_files_excluded': 'Ikke-understøttede filer sprunget over: {{count}}',
+  'toast.oversized_files_excluded': 'Filer over 200 MB sprunget over: {{count}}',
   'toast.no_supported_audio_files':
     'Der er ingen understøttede lydfiler at tilføje\nVælg en fil som mp3, m4a eller wav',
   'toast.folders_not_added': 'Mapper kan ikke tilføjes\nVælg filerne i mappen',

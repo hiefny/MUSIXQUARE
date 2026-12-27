@@ -737,6 +737,7 @@ const uk: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Коду запрошення ще немає',
   'toast.cant_select_file': 'Не вдалося вибрати файл',
   'toast.unsupported_files_excluded': 'Непідтримувані файли пропущено: {{count}}',
+  'toast.oversized_files_excluded': 'Пропущено файлів, більших за 200 МБ: {{count}}',
   'toast.no_supported_audio_files':
     'Немає підтримуваних аудіофайлів для додавання\nВиберіть файл, наприклад mp3, m4a або wav',
   'toast.folders_not_added': 'Папки не можна додати\nВиберіть файли всередині папки',

@@ -736,6 +736,7 @@ const fi: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Kutsukoodia ei ole vielä',
   'toast.cant_select_file': 'Tiedostoa ei voi valita',
   'toast.unsupported_files_excluded': 'Ohitettiin tiedostoja, joita ei tueta: {{count}}',
+  'toast.oversized_files_excluded': 'Ohitettiin yli 200 MB:n tiedostoja: {{count}}',
   'toast.no_supported_audio_files':
     'Lisättäviä tuettuja äänitiedostoja ei ole\nValitse esimerkiksi mp3-, m4a- tai wav-tiedosto',
   'toast.folders_not_added': 'Kansioita ei voi lisätä\nValitse kansion sisällä olevat tiedostot',

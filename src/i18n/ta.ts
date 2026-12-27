@@ -719,6 +719,7 @@ const ta: Record<I18nKey, string> = {
   'toast.no_invite_code': 'இன்னும் அழைப்புக் குறியீடு இல்லை',
   'toast.cant_select_file': 'கோப்பைத் தேர்வுசெய்ய முடியவில்லை',
   'toast.unsupported_files_excluded': 'ஆதரிக்கப்படாத கோப்புகள் தவிர்க்கப்பட்டன: {{count}}',
+  'toast.oversized_files_excluded': '200 MB-ஐ விடப் பெரிய கோப்புகள் தவிர்க்கப்பட்டன: {{count}}',
   'toast.no_supported_audio_files':
     'சேர்க்க ஆதரிக்கப்படும் ஆடியோ கோப்புகள் இல்லை\nmp3, m4a அல்லது wav போன்ற கோப்பைத் தேர்ந்தெடுக்கவும்',
   'toast.folders_not_added':

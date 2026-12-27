@@ -694,6 +694,7 @@ const te: Record<I18nKey, string> = {
   'toast.no_invite_code': 'ఇంకా ఆహ్వాన కోడ్ లేదు',
   'toast.cant_select_file': 'ఫైల్‌ను ఎంచుకోలేరు',
   'toast.unsupported_files_excluded': 'మద్దతు లేని ఫైల్‌లు దాటవేయబడ్డాయి: {{count}}',
+  'toast.oversized_files_excluded': '200 MB కంటే పెద్ద ఫైళ్లు దాటవేయబడ్డాయి: {{count}}',
   'toast.no_supported_audio_files':
     'జోడించడానికి మద్దతు ఉన్న ఆడియో ఫైల్‌లు లేవు\nmp3, m4a లేదా wav వంటి ఫైల్‌ను ఎంచుకోండి',
   'toast.folders_not_added': 'ఫోల్డర్‌లను జోడించడం సాధ్యం కాదు\nఫోల్డర్‌లోని ఫైల్‌లను ఎంచుకోండి',

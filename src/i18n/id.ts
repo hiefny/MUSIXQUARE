@@ -674,6 +674,7 @@ const id: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Belum ada kode undangan',
   'toast.cant_select_file': 'Tidak dapat memilih file',
   'toast.unsupported_files_excluded': '{{count}} file yang tidak didukung dilewati',
+  'toast.oversized_files_excluded': '{{count}} file di atas 200 MB dilewati',
   'toast.no_supported_audio_files':
     'Tidak ada file audio yang dapat ditambahkan\nPilih file seperti mp3, m4a, atau wav',
   'toast.folders_not_added': 'Folder tidak dapat ditambahkan\nPilih file di dalam folder',

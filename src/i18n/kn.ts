@@ -703,6 +703,7 @@ const kn: Record<I18nKey, string> = {
   'toast.no_invite_code': 'ಇನ್ನೂ ಆಮಂತ್ರಣ ಕೋಡ್ ಇಲ್ಲ',
   'toast.cant_select_file': 'ಫೈಲ್ ಆರಿಸಲಾಗುವುದಿಲ್ಲ',
   'toast.unsupported_files_excluded': 'ಬೆಂಬಲಿಸದ ಫೈಲ್‌ಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ: {{count}}',
+  'toast.oversized_files_excluded': '200 MB ಗಿಂತ ದೊಡ್ಡ ಫೈಲ್‌ಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ: {{count}}',
   'toast.no_supported_audio_files': 'ಸೇರಿಸಲು ಬೆಂಬಲಿತ ಆಡಿಯೊ ಫೈಲ್‌ಗಳಿಲ್ಲ\nmp3, m4a ಅಥವಾ wav ನಂತಹ ಫೈಲ್ ಆರಿಸಿ',
   'toast.folders_not_added': 'ಫೋಲ್ಡರ್‌ಗಳನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ\nಫೋಲ್ಡರ್ ಒಳಗಿನ ಫೈಲ್‌ಗಳನ್ನು ಆರಿಸಿ',
   'dialog.large_room_file.title': 'ದೊಡ್ಡ ರೂಮ್‌ನಲ್ಲಿ ಫೈಲ್ ಹಂಚಿಕೆ',

@@ -709,6 +709,7 @@ const ko = {
   'toast.no_invite_code': '초대 코드가 아직 없어요',
   'toast.cant_select_file': '파일을 선택할 수 없어요',
   'toast.unsupported_files_excluded': '지원하지 않는 파일 {{count}}개는 제외돼요',
+  'toast.oversized_files_excluded': '200MB가 넘는 파일 {{count}}개는 제외돼요',
   'toast.no_supported_audio_files':
     '추가할 수 있는 오디오 파일이 없어요\nmp3, m4a, wav 같은 파일을 골라 주세요',
   'toast.folders_not_added': '폴더는 추가할 수 없어요\n폴더 안의 파일을 선택해 주세요',

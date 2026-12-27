@@ -1082,7 +1082,7 @@ describe('standard operator file uplink sender', () => {
     const audio = (name: string) => new File([new Uint8Array([1])], name, { type: 'audio/mpeg' });
     const toasts: unknown[] = [];
     const offToast = bus.on('ui:show-toast', (...toast) => toasts.push(toast));
-    const leftOut = `${t('toast.unsupported_files_excluded', { count: 2 })}\n${t('share.remote.too_large')}`;
+    const leftOut = `${t('toast.unsupported_files_excluded', { count: 2 })}\n${t('toast.oversized_files_excluded', { count: 1 })}`;
 
     await uploadStandardOperatorFiles([oversized, audio('one.mp3'), audio('two.mp3')], 2);
     await uploadStandardOperatorFiles([audio('three.mp3')]);

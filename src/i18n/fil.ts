@@ -757,6 +757,7 @@ const fil: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Wala pang code ng imbitasyon',
   'toast.cant_select_file': 'Hindi makapili ng file',
   'toast.unsupported_files_excluded': 'Nilaktawan ang mga file na hindi sinusuportahan: {{count}}',
+  'toast.oversized_files_excluded': 'Nilaktawan ang mga file na lampas sa 200 MB: {{count}}',
   'toast.no_supported_audio_files':
     'Walang sinusuportahang audio file na maidaragdag\nPumili ng file na gaya ng mp3, m4a o wav',
   'toast.folders_not_added':

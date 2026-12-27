@@ -753,6 +753,7 @@ const ro: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Nu există încă un cod de invitație',
   'toast.cant_select_file': 'Fișierul nu poate fi selectat',
   'toast.unsupported_files_excluded': 'Fișiere neacceptate omise: {{count}}',
+  'toast.oversized_files_excluded': 'Fișiere de peste 200 MB omise: {{count}}',
   'toast.no_supported_audio_files':
     'Nu există fișiere audio compatibile de adăugat\nSelectează un fișier precum mp3, m4a sau wav',
   'toast.folders_not_added': 'Folderele nu pot fi adăugate\nSelectează fișierele din folder',

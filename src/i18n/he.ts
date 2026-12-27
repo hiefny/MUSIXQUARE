@@ -701,6 +701,7 @@ const he: Record<I18nKey, string> = {
   'toast.no_invite_code': 'אין עדיין קוד הזמנה',
   'toast.cant_select_file': 'אי אפשר לבחור קובץ',
   'toast.unsupported_files_excluded': 'קבצים שאינם נתמכים דולגו: {{count}}',
+  'toast.oversized_files_excluded': 'קבצים מעל ‎200 MB דולגו: {{count}}',
   'toast.no_supported_audio_files':
     'אין קובצי שמע נתמכים להוספה\nיש לבחור קובץ כמו mp3, m4a או wav',
   'toast.folders_not_added': 'אי אפשר להוסיף תיקיות\nיש לבחור את הקבצים שבתוך התיקייה',

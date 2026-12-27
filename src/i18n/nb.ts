@@ -732,6 +732,7 @@ const nb: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Det finnes ingen invitasjonskode ennå',
   'toast.cant_select_file': 'Kan ikke velge en fil',
   'toast.unsupported_files_excluded': 'Filer som ikke støttes, ble hoppet over: {{count}}',
+  'toast.oversized_files_excluded': 'Filer over 200 MB ble hoppet over: {{count}}',
   'toast.no_supported_audio_files':
     'Det finnes ingen støttede lydfiler å legge til\nVelg en fil som mp3, m4a eller wav',
   'toast.folders_not_added': 'Mapper kan ikke legges til\nVelg filene i mappen',

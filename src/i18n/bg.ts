@@ -747,6 +747,7 @@ const bg: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Все още няма код за покана',
   'toast.cant_select_file': 'Файлът не може да бъде избран',
   'toast.unsupported_files_excluded': 'Пропуснати неподдържани файлове: {{count}}',
+  'toast.oversized_files_excluded': 'Пропуснати файлове над 200 MB: {{count}}',
   'toast.no_supported_audio_files':
     'Няма поддържани аудиофайлове за добавяне\nИзбери файл като mp3, m4a или wav',
   'toast.folders_not_added': 'Папките не могат да се добавят\nИзбери файловете в папката',

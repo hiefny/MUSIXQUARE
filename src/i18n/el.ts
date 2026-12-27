@@ -765,6 +765,7 @@ const el: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Δεν υπάρχει ακόμα κωδικός πρόσκλησης',
   'toast.cant_select_file': 'Δεν είναι δυνατή η επιλογή αρχείου',
   'toast.unsupported_files_excluded': 'Μη υποστηριζόμενα αρχεία που παραλείφθηκαν: {{count}}',
+  'toast.oversized_files_excluded': 'Αρχεία άνω των 200 MB που παραλείφθηκαν: {{count}}',
   'toast.no_supported_audio_files':
     'Δεν υπάρχουν υποστηριζόμενα αρχεία ήχου για προσθήκη\nΕπιλέξτε ένα αρχείο όπως mp3, m4a ή wav',
   'toast.folders_not_added':

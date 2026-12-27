@@ -760,6 +760,7 @@ const nl: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Nog geen uitnodigingscode',
   'toast.cant_select_file': 'Kan geen bestand kiezen',
   'toast.unsupported_files_excluded': 'Niet-ondersteunde bestanden overgeslagen: {{count}}',
+  'toast.oversized_files_excluded': 'Bestanden groter dan 200 MB overgeslagen: {{count}}',
   'toast.no_supported_audio_files':
     'Geen ondersteunde audiobestanden gevonden\nKies een bestand zoals mp3, m4a of wav',
   'toast.folders_not_added': 'Mappen kunnen niet worden toegevoegd\nKies de bestanden in de map',

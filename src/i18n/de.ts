@@ -701,6 +701,7 @@ const de: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Noch kein Einladungscode',
   'toast.cant_select_file': 'Datei kann nicht ausgewählt werden',
   'toast.unsupported_files_excluded': 'Nicht unterstützte Dateien übersprungen: {{count}}',
+  'toast.oversized_files_excluded': 'Übersprungene Dateien über 200 MB: {{count}}',
   'toast.no_supported_audio_files':
     'Keine unterstützten Audiodateien gefunden\nWähle zum Beispiel eine mp3-, m4a- oder wav-Datei aus',
   'toast.folders_not_added':

@@ -693,6 +693,7 @@ const pa: Record<I18nKey, string> = {
   'toast.no_invite_code': 'ਹਾਲੇ ਸੱਦਾ ਕੋਡ ਨਹੀਂ ਹੈ',
   'toast.cant_select_file': 'ਫ਼ਾਈਲ ਨਹੀਂ ਚੁਣੀ ਜਾ ਸਕਦੀ',
   'toast.unsupported_files_excluded': 'ਨਾ-ਚੱਲਣ ਵਾਲੀਆਂ ਫ਼ਾਈਲਾਂ ਛੱਡੀਆਂ ਗਈਆਂ: {{count}}',
+  'toast.oversized_files_excluded': '200 MB ਤੋਂ ਵੱਡੀਆਂ ਫ਼ਾਈਲਾਂ ਛੱਡੀਆਂ ਗਈਆਂ: {{count}}',
   'toast.no_supported_audio_files':
     'ਜੋੜਨ ਲਈ ਕੋਈ ਚੱਲਣ ਯੋਗ ਆਡੀਓ ਫ਼ਾਈਲ ਨਹੀਂ ਹੈ\nmp3, m4a ਜਾਂ wav ਵਰਗੀ ਫ਼ਾਈਲ ਚੁਣੋ',
   'toast.folders_not_added': 'ਫੋਲਡਰ ਨਹੀਂ ਜੋੜੇ ਜਾ ਸਕਦੇ\nਫੋਲਡਰ ਦੇ ਅੰਦਰਲੀਆਂ ਫ਼ਾਈਲਾਂ ਚੁਣੋ',

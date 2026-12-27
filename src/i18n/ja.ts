@@ -676,6 +676,7 @@ const ja: Record<I18nKey, string> = {
   'toast.no_invite_code': '招待コードはまだありません',
   'toast.cant_select_file': 'ファイルを選択できません',
   'toast.unsupported_files_excluded': '未対応のファイル{{count}}個は除外されます',
+  'toast.oversized_files_excluded': '200MBを超えるファイル{{count}}個は除外されます',
   'toast.no_supported_audio_files':
     '追加できるオーディオファイルがありません\nmp3、m4a、wavなどのファイルを選択してください',
   'toast.folders_not_added': 'フォルダは追加できません\nフォルダ内のファイルを選択してください',

@@ -721,6 +721,7 @@ const ur: Record<I18nKey, string> = {
   'toast.no_invite_code': 'ابھی دعوتی کوڈ نہیں',
   'toast.cant_select_file': 'فائل منتخب نہیں ہو سکتی',
   'toast.unsupported_files_excluded': 'غیر تعاون یافتہ فائلیں چھوڑ دی گئیں: {{count}}',
+  'toast.oversized_files_excluded': '‎200 MB سے بڑی فائلیں چھوڑ دی گئیں: {{count}}',
   'toast.no_supported_audio_files':
     'شامل کرنے کے لیے کوئی تعاون یافتہ آڈیو فائل نہیں\nmp3، m4a یا wav جیسی فائل منتخب کریں',
   'toast.folders_not_added': 'فولڈر شامل نہیں کیے جا سکتے\nفولڈر کے اندر موجود فائلیں منتخب کریں',

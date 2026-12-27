@@ -746,6 +746,7 @@ const ms: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Belum ada kod jemputan',
   'toast.cant_select_file': 'Tidak dapat memilih fail',
   'toast.unsupported_files_excluded': 'Fail yang tidak disokong dilangkau: {{count}}',
+  'toast.oversized_files_excluded': 'Fail melebihi 200 MB dilangkau: {{count}}',
   'toast.no_supported_audio_files':
     'Tiada fail audio yang disokong untuk ditambah\nPilih fail seperti mp3, m4a atau wav',
   'toast.folders_not_added': 'Folder tidak boleh ditambah\nPilih fail di dalam folder',

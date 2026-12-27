@@ -1329,9 +1329,13 @@ async function uploadStandardOperatorFiles(
   rejectedCount = 0,
 ): Promise<void> {
   const sendable = selected.filter((file) => file.size <= MAX_FILE_BYTES);
+  const tooLargeCount = selected.length - sendable.length;
   const leftOutNotice = [
     rejectedCount > 0 && t('toast.unsupported_files_excluded', { count: rejectedCount }),
-    sendable.length < selected.length && t('share.remote.too_large'),
+    tooLargeCount > 0 &&
+      (sendable.length > 0
+        ? t('toast.oversized_files_excluded', { count: tooLargeCount })
+        : t('share.remote.too_large')),
   ]
     .filter(Boolean)
     .join('\n');

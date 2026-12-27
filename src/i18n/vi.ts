@@ -657,6 +657,7 @@ const vi: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Chưa có mã mời',
   'toast.cant_select_file': 'Không thể chọn tệp',
   'toast.unsupported_files_excluded': 'Đã bỏ qua {{count}} tệp không được hỗ trợ',
+  'toast.oversized_files_excluded': 'Đã bỏ qua {{count}} tệp lớn hơn 200 MB',
   'toast.no_supported_audio_files':
     'Không có tệp âm thanh được hỗ trợ để thêm\nHãy chọn tệp như mp3, m4a hoặc wav',
   'toast.folders_not_added': 'Không thể thêm thư mục\nHãy chọn các tệp trong thư mục',

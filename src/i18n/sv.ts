@@ -740,6 +740,7 @@ const sv: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Det finns ingen inbjudningskod ännu',
   'toast.cant_select_file': 'Det går inte att välja en fil',
   'toast.unsupported_files_excluded': 'Filer som inte stöds hoppades över: {{count}}',
+  'toast.oversized_files_excluded': 'Filer över 200 MB hoppades över: {{count}}',
   'toast.no_supported_audio_files':
     'Det finns inga ljudfiler som stöds att lägga till\nVälj en fil som mp3, m4a eller wav',
   'toast.folders_not_added': 'Mappar kan inte läggas till\nVälj filerna i mappen',

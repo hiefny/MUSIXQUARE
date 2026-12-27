@@ -899,7 +899,11 @@ function initAudioOutputRecovery(): void {
       runAudioRecoveryRequest({
         reason: 'context-not-running',
         source: 'background-resume',
-        identity: { intent: 'restore-playing-output', playback: null },
+        identity: {
+          intent: 'restore-playing-output',
+          playback: null,
+          restoresOutputOnly: true,
+        },
       }),
       'share played again here',
     );

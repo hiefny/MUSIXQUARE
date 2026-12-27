@@ -80,6 +80,24 @@ describe('PRO runtime prefetch', () => {
     ]);
   });
 
+  it('loads a missing file again while the answer for another one still hangs', async () => {
+    fetchFile.mockResolvedValueOnce({ ok: false, status: 404, arrayBuffer });
+    fetchFile.mockImplementationOnce(() => new Promise(() => {}));
+    prefetchProRoomRuntime('000001');
+    vi.useFakeTimers();
+    try {
+      const start = reloadMissedProRoomRuntime();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fetchFile.mock.calls.slice(2)).toEqual([
+        ['/assets/bridge.js', { cache: 'reload', signal: expect.any(AbortSignal) }],
+      ]);
+      await vi.advanceTimersByTimeAsync(5_000);
+      await start;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each(['early answer', 'second download'] as const)(
     'lets Start go on after 5 seconds when the %s hangs',
     async (hanging) => {

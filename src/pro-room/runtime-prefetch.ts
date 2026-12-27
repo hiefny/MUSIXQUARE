@@ -5,8 +5,8 @@ import { isProRoomCode } from './room-code.ts';
 const MISSED_FILES_LIMIT_MS = 5_000;
 
 let requested = false;
-/** The files that the server said it does not have, once it answered for all of them. */
-let missedUrls: Promise<string[]> = Promise.resolve([]);
+/** Each file, and whether the server answered that it does not have it. */
+let earlyAnswers: { url: string; missed: Promise<boolean> }[] = [];
 
 /**
  * Download the PRO runtime as soon as the start screen holds a PRO code, so
@@ -19,15 +19,16 @@ export function prefetchProRoomRuntime(code: string): void {
     typeof __MXQR_PRO_ROOM_RUNTIME_URLS__ === 'undefined' ? [] : __MXQR_PRO_ROOM_RUNTIME_URLS__;
   if (requested || !isProRoomCode(code)) return;
   requested = true;
-  const answers = urls.map((url) => fetch(url));
-  missedUrls = Promise.allSettled(answers).then((settled) =>
-    urls.filter((_url, index) => {
-      const answer = settled[index];
-      return answer?.status === 'fulfilled' && !answer.value.ok;
-    }),
-  );
+  const downloads = urls.map((url) => ({ url, answer: fetch(url) }));
+  earlyAnswers = downloads.map(({ url, answer }) => ({
+    url,
+    missed: answer.then(
+      (response) => !response.ok,
+      () => false,
+    ),
+  }));
   Promise.all(
-    answers.map(async (answer) => {
+    downloads.map(async ({ answer }) => {
       const response = await answer;
       // The cache keeps a file only once its whole body was read.
       await response.arrayBuffer();
@@ -46,24 +47,20 @@ export function prefetchProRoomRuntime(code: string): void {
  * early download, so its answers can still be on their way here.
  */
 export async function reloadMissedProRoomRuntime(): Promise<void> {
+  const files = earlyAnswers;
+  earlyAnswers = [];
   const limit = createLinkedAbortScope(undefined, MISSED_FILES_LIMIT_MS);
-  try {
-    const urls = await raceWithAbortSignal(missedUrls, limit.signal);
-    missedUrls = Promise.resolve([]);
-    await Promise.allSettled(
-      urls.map(async (url) => {
-        const response = await fetch(url, { cache: 'reload', signal: limit.signal });
-        await response.arrayBuffer();
-      }),
-    );
-  } catch {
-    // No answer in time: the module loads as it would without the early download.
-  } finally {
-    limit.cleanup();
-  }
+  await Promise.allSettled(
+    files.map(async ({ url, missed }) => {
+      if (!(await raceWithAbortSignal(missed, limit.signal))) return;
+      const response = await fetch(url, { cache: 'reload', signal: limit.signal });
+      await response.arrayBuffer();
+    }),
+  );
+  limit.cleanup();
 }
 
 export function resetProRoomRuntimePrefetchForTests(): void {
   requested = false;
-  missedUrls = Promise.resolve([]);
+  earlyAnswers = [];
 }

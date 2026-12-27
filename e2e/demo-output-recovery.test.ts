@@ -672,18 +672,33 @@ test.describe('Received system audio output recovery', () => {
       await guest.locator('#play-btn').click();
       await expectRecoveryPrompt(guest);
       expect(await readState(guest, 'systemAudio.isLocallyPaused')).toBe(false);
+      // Sound that returns without that tap puts the question away.
       await allowNativeResume(guest);
-      await guest.locator('#btn-dialog-ok').click();
-      await expect.poll(outputState).toBe('running');
+      await guest.evaluate(() =>
+        (window as unknown as ProbeWindow).__demoOutputProbe.context!.resume(),
+      );
       await expect(guest.locator('#dialog-overlay.show')).toHaveCount(0);
 
-      // The same key also puts away a dialog that is already open.
+      // The key also puts away a dialog that is already open, and Play asks again.
       await suspendAndRejectResume(guest);
       await expectRecoveryPrompt(guest);
       await pressPauseKey();
       await expect(guest.locator('#dialog-overlay.show')).toHaveCount(0);
+      await guest.locator('#play-btn').click();
+      await expectRecoveryPrompt(guest);
+      await allowNativeResume(guest);
+      await guest.locator('#btn-dialog-ok').click();
+      await expect.poll(outputState).toBe('running');
+      await expect(guest.locator('#dialog-overlay.show')).toHaveCount(0);
       expect(await readState(guest, 'systemAudio.isReceiving')).toBe(true);
-      expect(await readDialogChanges(guest)).toEqual(['open', 'close', 'open', 'close']);
+      expect(await readDialogChanges(guest)).toEqual([
+        'open',
+        'close',
+        'open',
+        'close',
+        'open',
+        'close',
+      ]);
     } finally {
       await cleanupContexts(pair);
     }

@@ -4668,7 +4668,7 @@ export function initYouTube(): void {
 
   // A video title that arrives after its video was selected replaces the
   // playlist's name. A title that the player or the host has given stays. The
-  // position itself comes later on a device whose player is still loading.
+  // position itself comes with the load, after the track was selected.
   const showArrivedVideoTitle = (): void => {
     const item = getQueueItemById(getCurrentQueueItemId());
     const currentTrackMeta = getState('player.currentTrackMeta');

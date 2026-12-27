@@ -581,6 +581,29 @@ describe('QA3 R17 actual registered lifecycle probes', () => {
     expect(ytState.getYouTubePlayer()).toBe(player);
     expect(ytState.isYtLoadInProgress()).toBe(true);
   });
+  it.each(['script never arrives', 'script fails', 'player cannot be built'] as const)(
+    'names the chosen video of a playlist from the load on, also when the %s',
+    (failure) => {
+      if (failure === 'player cannot be built') {
+        installYtNamespace(createMockYtPlayer());
+        vi.mocked(window.YT!.Player).mockImplementationOnce(function () {
+          throw new Error('controlled constructor failure');
+        });
+      }
+      choose(QUEUE_ITEM_ID, 'vidA000000A');
+      bus.emit('youtube:load', 'vidE000000E', null, QUEUE_ITEM_ID, true, 4);
+      // Another press can come before the script does, and it counts from this video.
+      expect(getState('youtube.currentSubIndex')).toBe(4);
+      if (failure === 'script never arrives') vi.advanceTimersByTime(SCRIPT_LOAD_TIMEOUT_MS + 1);
+      if (failure === 'script fails') {
+        document
+          .querySelector('script[src*="youtube.com/iframe_api"]')!
+          .dispatchEvent(new Event('error'));
+      }
+      expect(getState('playback.mode')).toBeNull();
+      expect(getState('youtube.currentSubIndex')).toBe(4);
+    },
+  );
   it('healthy onReady activates runtime and keeps its current player across the deadline', () => {
     const player = createMockYtPlayer();
     const handle = installYtNamespace(player);

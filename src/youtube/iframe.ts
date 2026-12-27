@@ -1935,6 +1935,10 @@ export function loadYouTubeVideo(
     SCRIPT_LOAD_TIMEOUT_MS,
   );
 
+  // This load can still wait for the script or a parked player, and it can fail
+  // there. Play and the next press need to know the chosen video by then.
+  if (!isYouTubeToYouTube) setYouTubeSubIndex(subIndex);
+
   if (!retainedHandoffDeferred && !window.YT?.Player) {
     runWhenYouTubeApiReady(
       () => {

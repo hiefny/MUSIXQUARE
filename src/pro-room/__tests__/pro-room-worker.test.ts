@@ -7620,6 +7620,134 @@ describe('PRO room server BOT boundary', () => {
     }
   });
 
+  describe('a BOT next track that arrives after the room moved on', () => {
+    const next = 'Skipping to the next track.';
+    const videoIds = ['BOT_VIDEO_0', 'BOT_VIDEO_1', 'BOT_VIDEO_2'];
+    const rowIds = [
+      '51515151-5151-4151-8151-515151515151',
+      '52525252-5252-4252-8252-525252525252',
+      '53535353-5353-4353-8353-535353535353',
+    ];
+
+    async function openRoom() {
+      const context = await activatedRoom();
+      const { worker, ownerCookie } = context;
+      const internal = worker as unknown as { room: Record<string, any> };
+      const rows = rowIds.map((queueItemId, index) => ({
+        queueItemId,
+        name: `Row ${index + 1}`,
+        source:
+          index === 0
+            ? { kind: 'youtube', videoId: videoIds[0], playlistId: 'PL_BOT_ROW', videoIds }
+            : { kind: 'youtube', videoId: ['dQw4w9WgXcQ', '9bZkp7q19f0'][index - 1] },
+      }));
+      expect((await replacePlaylist(context, rows, 'bot-moved-on-rows')).status).toBe(200);
+      const playing = (queueItemId: string, youtubeVideoId: string, youtubeSubIndex: number) => {
+        internal.room.pendingPlaybackTransition = null;
+        internal.room.currentQueueItemId = queueItemId;
+        internal.room.playback = {
+          ...internal.room.playback,
+          revision: internal.room.playback.revision + 1,
+          state: 'playing',
+          queueItemId,
+          positionSeconds: 0,
+          updatedAtMs: Date.now(),
+          youtubeVideoId,
+          youtubeSubIndex,
+        };
+      };
+      playing(rowIds[0]!, videoIds[0]!, 0);
+      const askNext = async (whileThinking: () => void) => {
+        const requestId = 'bot-next-moved-on-0001';
+        const context = await internalBotRequest(
+          worker,
+          'context',
+          { roomCode: ROOM_CODE, requestId, prompt: 'next track' },
+          ownerCookie,
+        );
+        const { leaseToken } = await responseJson(context);
+        whileThinking();
+        const response = await internalBotRequest(
+          worker,
+          'execute',
+          {
+            roomCode: ROOM_CODE,
+            requestId,
+            leaseToken,
+            plan: { intent: 'playback', playbackCommand: 'next', answer: next },
+            tracks: [],
+          },
+          ownerCookie,
+        );
+        expect(response.status).toBe(200);
+        return responseJson(response);
+      };
+      return { internal, playing, askNext };
+    }
+
+    it('keeps the new track and names it', async () => {
+      const { internal, playing, askNext } = await openRoom();
+      const answer = await askNext(() => playing(rowIds[1]!, 'dQw4w9WgXcQ', 0));
+      expect(answer).toMatchObject({ summary: 'Playing track 2.', playbackChanged: false });
+      expect(internal.room.playback.queueItemId).toBe(rowIds[1]);
+      expect(internal.room.pendingPlaybackTransition).toBeNull();
+    });
+
+    it('keeps the new video of the same playlist and names it', async () => {
+      const { internal, playing, askNext } = await openRoom();
+      const answer = await askNext(() => playing(rowIds[0]!, videoIds[1]!, 1));
+      expect(answer).toMatchObject({
+        summary: 'Playing item 2 in the playlist.',
+        playbackChanged: false,
+      });
+      expect(internal.room.pendingPlaybackTransition).toBeNull();
+    });
+
+    it('claims no playback when the new track is paused', async () => {
+      const { internal, playing, askNext } = await openRoom();
+      const answer = await askNext(() => {
+        playing(rowIds[1]!, 'dQw4w9WgXcQ', 0);
+        internal.room.playback.state = 'paused';
+      });
+      expect(answer.summary).toMatch(/^I did not run that action/u);
+      expect(internal.room.pendingPlaybackTransition).toBeNull();
+    });
+
+    it('says that the last track ended', async () => {
+      const { internal, askNext } = await openRoom();
+      const answer = await askNext(() => {
+        internal.room.currentQueueItemId = null;
+        internal.room.playback = {
+          ...internal.room.playback,
+          revision: internal.room.playback.revision + 1,
+          state: 'idle',
+          queueItemId: null,
+          youtubeVideoId: null,
+          youtubeSubIndex: null,
+        };
+      });
+      expect(answer).toMatchObject({
+        summary: 'The last media item has ended.',
+        playbackChanged: false,
+      });
+      expect(internal.room.pendingPlaybackTransition).toBeNull();
+    });
+
+    it('goes on after a pause, a move or a repeat of the same video', async () => {
+      const { internal, askNext } = await openRoom();
+      const answer = await askNext(() => {
+        internal.room.playback = {
+          ...internal.room.playback,
+          revision: internal.room.playback.revision + 3,
+          state: 'paused',
+          positionSeconds: 42,
+        };
+      });
+      expect(answer).toMatchObject({ summary: next, playbackChanged: true });
+      expect(internal.room.pendingPlaybackTransition.target.youtubeSubIndex).toBe(1);
+    });
+  });
+
   it('claims no pause while everyone still hears a system audio share', async () => {
     const { worker, ownerCookie, internal, activationEnvelope } =
       await preparedDeveloperCommandRoom();
@@ -11155,6 +11283,19 @@ describe('PRO room private Developer API projections', () => {
       expect((await add({ type: 'add_youtube', ...track }, 3, 'L'.repeat(65))).status).toBe(400);
     },
   );
+
+  it('reserves no Developer API upload in an audio type that no browser plays', async () => {
+    const { worker } = await activatedRoom();
+    const reserve = (mime: string, sequence: number) =>
+      createInternalDeveloperUpload(worker, 'L'.repeat(16), `developer-type-reserve-0${sequence}`, {
+        name: 'Synthetic',
+        byteLength: 44,
+        mime,
+      });
+    expect((await reserve('audio/x-ms-wma', 1)).status).toBe(400);
+    expect((await reserve('Audio/X-MPEGURL', 2)).status).toBe(400);
+    expect((await reserve('audio/x-unfamiliar', 3)).status).toBe(201);
+  });
 
   it('broadcasts committed queue and upload invalidations to every active member', async () => {
     const { worker, state, bucket, ownerCookie } = await activatedRoom();
@@ -31812,6 +31953,85 @@ describe('persistent PRO room repeat and shuffle mode', () => {
       internal.room.previousWalk = stored;
       internal.normalizeLoadedQueueMode();
       expect(internal.room.previousWalk).toEqual(kept ? stored : undefined);
+    });
+  });
+
+  describe('Next without a next track while one track repeats', () => {
+    it.each([
+      [false, 'last'],
+      [true, 'last'],
+      [false, 'only'],
+      [true, 'only'],
+    ])('plays it again (shuffle=%s, the %s row)', async (shuffle, place) => {
+      const context = await activatedRoom();
+      const rows = place === 'only' ? [items[1]] : [items[0], items[1]];
+      expect((await replacePlaylist(context, rows, 'repeat-again-rows')).status).toBe(200);
+      await play(
+        context,
+        {
+          type: 'select',
+          queueItemId: secondQueueItemId,
+          state: 'playing',
+          positionSeconds: 0,
+        },
+        'repeat-again-select-01',
+      );
+      Object.assign(roomOf(context).queueMode, {
+        repeatMode: 2,
+        shuffleEnabled: shuffle,
+        shuffleOrder: shuffle ? rows.map((row) => row!.queueItemId) : [],
+      });
+      const { revision } = roomOf(context).playback;
+      await play(context, { type: 'next' }, 'repeat-again-next-001');
+      expect(roomOf(context).playback).toMatchObject({
+        state: 'playing',
+        queueItemId: secondQueueItemId,
+        positionSeconds: 0,
+        revision: revision + 1,
+      });
+
+      // Nobody pressed for these: a step of the App and a video that cannot play.
+      const { playback } = roomOf(context);
+      const report = {
+        type: 'unavailable',
+        queueItemId: secondQueueItemId,
+        mediaKind: 'youtube',
+        observedPositionSeconds: 0,
+        durationSeconds: null,
+        youtubeVideoId: playback.youtubeVideoId,
+        youtubeSubIndex: playback.youtubeSubIndex,
+      };
+      const step = shuffle ? { type: 'next', automatic: true } : report;
+      await play(context, step, 'repeat-again-auto-001');
+      expect(roomOf(context).playback).toMatchObject({ state: 'idle', queueItemId: null });
+    });
+
+    it('stays at the last video of a playlist and not at the linked one', async () => {
+      const context = await activatedRoom();
+      const videoIds = ['REPEAT_0000', 'REPEAT_0001', 'REPEAT_0002'];
+      const list = {
+        queueItemId: firstQueueItemId,
+        name: 'Playlist',
+        source: { kind: 'youtube', videoId: videoIds[0], playlistId: 'PL_REPEAT_ROW', videoIds },
+      };
+      expect((await replacePlaylist(context, [list], 'repeat-list-rows')).status).toBe(200);
+      await play(
+        context,
+        {
+          type: 'select',
+          queueItemId: firstQueueItemId,
+          state: 'playing',
+          positionSeconds: 0,
+          youtubeVideoId: videoIds[1],
+          youtubeSubIndex: 1,
+        },
+        'repeat-list-select-01',
+      );
+      roomOf(context).queueMode.repeatMode = 2;
+      for (const press of [1, 2]) {
+        await play(context, { type: 'next' }, `repeat-list-next-00${press}`);
+        expect(roomOf(context).playback).toMatchObject({ state: 'playing', youtubeSubIndex: 2 });
+      }
     });
   });
 

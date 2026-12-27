@@ -619,6 +619,7 @@ const id: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Sebuah perangkat gagal memutar media ini\nPemutaran berlanjut untuk perangkat lain',
   'toast.added_tracks': '{{count}} media ditambahkan',
+  'toast.tracks_left_out_full': 'Tidak ditambahkan karena daftar putar sudah penuh: {{count}}',
   'toast.deleted_tracks': '{{count}} media dihapus',
   'toast.copied_tracks': '{{count}} media disalin',
   'toast.moved_tracks': '{{count}} media dipindahkan',
@@ -673,7 +674,8 @@ const id: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Belum ada kode undangan',
   'toast.cant_select_file': 'Tidak dapat memilih file',
   'toast.unsupported_files_excluded': '{{count}} file yang tidak didukung dilewati',
-  'toast.no_supported_audio_files': 'Tidak ada file audio yang dapat ditambahkan',
+  'toast.no_supported_audio_files':
+    'Tidak ada file audio yang dapat ditambahkan\nPilih file seperti mp3, m4a, atau wav',
   'toast.folders_not_added': 'Folder tidak dapat ditambahkan\nPilih file di dalam folder',
   'toast.sync_reset': 'Sinkronisasi manual diatur ulang ke 0',
   'toast.stop_sent': 'Permintaan menghentikan pemutaran dikirim',

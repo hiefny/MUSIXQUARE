@@ -7,7 +7,7 @@
  * established legacy rendezvous behavior.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 
@@ -147,6 +147,21 @@ describe('YouTube operator requests while the room already plays', () => {
       explicitPlaybackIntent: true,
     });
     expect(sendRoomPlaybackTo).not.toHaveBeenCalled();
+  });
+
+  it('starts a stopped playlist at the video that was selected', () => {
+    isStandardHostRoomPlaying.mockReturnValue(false);
+    vi.mocked(isPlaybackModeYouTube).mockReturnValueOnce(false);
+    setState('youtube.currentSubIndex', 4);
+    queueItemFacade.playlistId = 'PL';
+    onTestFinished(() => void (queueItemFacade.playlistId = null));
+    const play = vi.fn();
+    bus.on('playlist:play-track', play);
+    handleRequestYouTubePlay({ ...request, needsVideo: true }, operatorConnection);
+    expect(play).toHaveBeenCalledExactlyOnceWith(QUEUE_ITEM_ID, 4, {
+      explicitPlaybackIntent: true,
+      continuesVideoOrder: true,
+    });
   });
 
   it.each([

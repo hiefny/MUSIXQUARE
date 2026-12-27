@@ -675,6 +675,7 @@ const cs: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Jednomu zařízení se nepodařilo tuto skladbu přehrát\nNa ostatních zařízeních přehrávání pokračuje',
   'toast.added_tracks': 'Přidáno skladeb: {{count}}',
+  'toast.tracks_left_out_full': 'Nepřidáno, protože je seznam skladeb plný: {{count}}',
   'toast.deleted_tracks': 'Smazáno skladeb: {{count}}',
   'toast.copied_tracks': 'Zkopírováno skladeb: {{count}}',
   'toast.moved_tracks': 'Přesunuto skladeb: {{count}}',
@@ -733,7 +734,8 @@ const cs: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Zvací kód zatím není k dispozici',
   'toast.cant_select_file': 'Soubor nelze vybrat',
   'toast.unsupported_files_excluded': 'Přeskočeno nepodporovaných souborů: {{count}}',
-  'toast.no_supported_audio_files': 'Žádné podporované zvukové soubory k přidání',
+  'toast.no_supported_audio_files':
+    'Žádné podporované zvukové soubory k přidání\nVyberte soubor typu mp3, m4a nebo wav',
   'toast.folders_not_added': 'Složky nelze přidat\nVyberte soubory uvnitř složky',
   'dialog.large_room_file.title': 'Sdílení souborů ve velké místnosti',
   'dialog.large_room_file.message':

@@ -616,6 +616,7 @@ const ja: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'このトラックを再生できないデバイスがあります\n他のデバイスでは再生を続けます',
   'toast.added_tracks': 'トラックを{{count}}件追加しました',
+  'toast.tracks_left_out_full': '再生リストがいっぱいのため、{{count}}件は追加できませんでした',
   'toast.deleted_tracks': 'トラックを{{count}}件削除しました',
   'toast.copied_tracks': 'トラックを{{count}}件コピーしました',
   'toast.moved_tracks': 'トラックを{{count}}件移動しました',
@@ -675,7 +676,8 @@ const ja: Record<I18nKey, string> = {
   'toast.no_invite_code': '招待コードはまだありません',
   'toast.cant_select_file': 'ファイルを選択できません',
   'toast.unsupported_files_excluded': '未対応のファイル{{count}}個は除外されます',
-  'toast.no_supported_audio_files': '追加できるオーディオファイルがありません',
+  'toast.no_supported_audio_files':
+    '追加できるオーディオファイルがありません\nmp3、m4a、wavなどのファイルを選択してください',
   'toast.folders_not_added': 'フォルダは追加できません\nフォルダ内のファイルを選択してください',
   'toast.sync_reset': '手動同期を0に戻しました',
   'toast.stop_sent': '停止リクエストを送信しました',

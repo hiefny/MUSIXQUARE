@@ -32,6 +32,7 @@ import {
   type Scope,
 } from './developer-api-catalog.ts';
 import { CONTROL_API_VERSION, singleVideoId } from '../src/control/protocol.ts';
+import { isUnplayableAudioType } from '../src/media/unplayable-audio.ts';
 import {
   isProRoomGeneration,
   proRoomGenerationHeaderValue,
@@ -1297,6 +1298,7 @@ const DEVELOPER_AUDIO_EXTENSIONS = new Set([
 ]);
 
 function isAudioCandidate(name: string, mime: string): boolean {
+  if (isUnplayableAudioType(mime.toLowerCase())) return false;
   if (/^audio\//i.test(mime) || mime.toLowerCase() === 'application/ogg') return true;
   if (mime.toLowerCase() !== 'application/octet-stream') return false;
   const extension = name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || '';

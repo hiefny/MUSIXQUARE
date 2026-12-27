@@ -389,8 +389,14 @@ export function initMediaSession(): void {
       // Only this device may be silent. Ask for Play, which leaves a playing
       // room where it is; selecting the row again would restart it for everyone.
       // A device that owns the playback itself starts the current row, or goes
-      // on to the next one when the current one has just ended.
-      if (isStandardRoomMember() || getRoomContext().kind === 'pro' || isNextTrackWaiting()) {
+      // on to the next one when the current one has just ended. Play also knows
+      // which video of a playlist was stopped, while a selection starts the row.
+      if (
+        isStandardRoomMember() ||
+        getRoomContext().kind === 'pro' ||
+        isNextTrackWaiting() ||
+        getQueueItemById(currentQueueItemId)?.type === 'youtube'
+      ) {
         togglePlay({ desiredPlaying: true });
       } else playQueueItem(currentQueueItemId);
       return;

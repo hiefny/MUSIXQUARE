@@ -1074,27 +1074,69 @@ describe('standard operator file uplink sender', () => {
     },
   );
 
+  it('says what it leaves out of a selection and repeats it once the rest is added', async () => {
+    const { conn, messages, inboundDeliveries } = makeAcknowledgingUploadHost('host-left-out');
+    enterOperatorGuest(conn);
+    const oversized = new File([new Uint8Array([1])], 'too-large.flac', { type: 'audio/flac' });
+    Object.defineProperty(oversized, 'size', { value: 200 * 1024 * 1024 + 1 });
+    const audio = (name: string) => new File([new Uint8Array([1])], name, { type: 'audio/mpeg' });
+    const toasts: unknown[] = [];
+    const offToast = bus.on('ui:show-toast', (...toast) => toasts.push(toast));
+    const leftOut = `${t('toast.unsupported_files_excluded', { count: 2 })}\n${t('share.remote.too_large')}`;
+
+    await uploadStandardOperatorFiles([oversized, audio('one.mp3'), audio('two.mp3')], 2);
+    await uploadStandardOperatorFiles([audio('three.mp3')]);
+    await uploadStandardOperatorFiles([oversized]);
+    await Promise.all(inboundDeliveries);
+    offToast();
+
+    expect(
+      messages
+        .filter((message) => message.type === MSG.OPERATOR_FILE_UPLOAD_START)
+        .map((message) => message.name),
+    ).toEqual(['one.mp3', 'two.mp3', 'three.mp3']);
+    expect(toasts).toEqual([
+      [leftOut, { keepReadable: true }],
+      [`${t('toast.added_tracks', { count: 2 })}\n${leftOut}`],
+      [t('toast.added_tracks', { count: 1 })],
+      [t('share.remote.too_large'), { keepReadable: true }],
+    ]);
+  });
+
+  it('sends a file whose name starts or ends with a space under the name without it', async () => {
+    const { conn, messages, inboundDeliveries } = makeAcknowledgingUploadHost('host-spaces');
+    enterOperatorGuest(conn);
+
+    await uploadStandardOperatorFiles([
+      new File([new Uint8Array([1])], ' 01 Intro.mp3 ', { type: 'audio/mpeg' }),
+    ]);
+    await Promise.all(inboundDeliveries);
+
+    expect(
+      messages.find((message) => message.type === MSG.OPERATOR_FILE_UPLOAD_START),
+    ).toMatchObject({ name: '01 Intro.mp3', size: 1, mime: 'audio/mpeg' });
+    expect(
+      messages.find((message) => message.type === MSG.OPERATOR_FILE_UPLOAD_BATCH_COMPLETE),
+    ).toMatchObject({ committedCount: 1 });
+  });
+
   it('reports sender-side validation failures instead of silently dropping the file', async () => {
     const { conn, send } = makeConnection('host-invalid');
     enterOperatorGuest(conn);
-    const oversized = new File([new Uint8Array([1])], 'too-large.flac', {
-      type: 'audio/flac',
-    });
-    Object.defineProperty(oversized, 'size', { value: 200 * 1024 * 1024 + 1 });
+    const empty = new File([], 'empty.flac', { type: 'audio/flac' });
     const progress: StandardOperatorFileUplinkProgress[] = [];
     const off = bus.on('standard-room:operator-file-uplink-progress', (value) => {
       if (value.direction === 'send') progress.push(value);
     });
 
-    await uploadStandardOperatorFiles([oversized]);
+    await uploadStandardOperatorFiles([empty]);
 
     expect(send).not.toHaveBeenCalled();
     expect(progress.at(-1)).toMatchObject({
       phase: 'error',
-      fileName: 'too-large.flac',
+      fileName: 'empty.flac',
       loaded: 0,
-      total: 200 * 1024 * 1024 + 1,
-      code: 'file-too-large',
+      code: 'invalid-file',
     });
     off();
   });
@@ -1476,6 +1518,57 @@ describe('standard operator file uplink sender', () => {
     }
   });
 
+  it.each([
+    { code: 'upload-failed', sent: 3, added: 2, leftOut: null },
+    { code: 'queue-full', sent: 2, added: 1, leftOut: 2 },
+  ])(
+    'ends a selection whose second file fails with $code',
+    async ({ code, sent, added, leftOut }) => {
+      let finished = 0;
+      const { conn, messages, inboundDeliveries } = makeAcknowledgingUploadHost(
+        'host-second-refused',
+        (finish) => {
+          if (++finished !== 2) return true;
+          queueInboundData(
+            {
+              type: MSG.OPERATOR_FILE_UPLOAD_STATUS,
+              requestId: finish.requestId,
+              sessionId: finish.sessionId,
+              status: 'rejected',
+              loaded: 0,
+              total: 1,
+              code,
+            },
+            conn,
+            inboundDeliveries,
+          );
+          return false;
+        },
+      );
+      enterOperatorGuest(conn);
+      const toasts: string[] = [];
+      const offToast = bus.on('ui:show-toast', (text) => toasts.push(text));
+      await uploadStandardOperatorFiles(
+        ['one.mp3', 'two.mp3', 'three.mp3'].map(
+          (name) => new File([new Uint8Array([1])], name, { type: 'audio/mpeg' }),
+        ),
+      );
+      await Promise.all(inboundDeliveries);
+      offToast();
+      expect(
+        messages.filter((message) => message.type === MSG.OPERATOR_FILE_UPLOAD_START),
+      ).toHaveLength(sent);
+      expect(toasts).toEqual([
+        [
+          t('toast.added_tracks', { count: added }),
+          leftOut && t('toast.tracks_left_out_full', { count: leftOut }),
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      ]);
+    },
+  );
+
   it('leaves the notice why the last file failed on screen', async () => {
     let finished = 0;
     const { conn, messages, inboundDeliveries } = makeAcknowledgingUploadHost(
@@ -1490,7 +1583,7 @@ describe('standard operator file uplink sender', () => {
             status: 'rejected',
             loaded: 0,
             total: 1,
-            code: 'queue-full',
+            code: 'upload-failed',
           },
           conn,
           inboundDeliveries,

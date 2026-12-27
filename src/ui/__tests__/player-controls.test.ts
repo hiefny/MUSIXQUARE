@@ -2141,6 +2141,32 @@ describe('PRO room media-source capabilities', () => {
     },
   );
 
+  it('closes the media picker when files are dropped on it, and opens nothing when it is closed', async () => {
+    document.body.innerHTML = `
+      <button id="btn-media-source"></button>
+      <div id="media-source-overlay" role="dialog" aria-modal="true" tabindex="-1">
+        <button id="btn-local-file"></button>
+      </div>
+    `;
+    setState('network.appRole', 'host');
+    setState('network.standardRoomCapabilities', ['media.add', 'asset.upload']);
+    initPlayerControls();
+    const trigger = document.getElementById('btn-media-source') as HTMLButtonElement;
+    const overlay = document.getElementById('media-source-overlay')!;
+    trigger.focus();
+    trigger.click();
+    expect(overlay.classList.contains('active')).toBe(true);
+
+    bus.emit('ui:close-media-source');
+    await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
+    expect(overlay.classList.contains('active')).toBe(false);
+
+    trigger.blur();
+    bus.emit('ui:close-media-source');
+    await Promise.resolve();
+    expect(document.activeElement).not.toBe(trigger);
+  });
+
   it('updates the Han order while typing a YouTube search query', () => {
     document.body.innerHTML = `<div id="youtube-url-input" contenteditable="true"></div>`;
     const input = document.getElementById('youtube-url-input') as HTMLDivElement;

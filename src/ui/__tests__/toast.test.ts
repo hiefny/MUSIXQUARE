@@ -477,15 +477,9 @@ describe('standard operator file uplink feedback', () => {
       phase: 'error',
       code: 'invalid-file',
     });
-    expect(document.getElementById('toast-msg')!.innerText).toBe('No supported audio files to add');
-
-    const tooLarge = uplinkProgress();
-    bus.emit('standard-room:operator-file-uplink-progress', {
-      ...tooLarge,
-      phase: 'error',
-      code: 'file-too-large',
-    });
-    expect(document.getElementById('toast-msg')!.innerText).toBe('File too large (200 MB max)');
+    expect(document.getElementById('toast-msg')!.innerText).toBe(
+      'No supported audio files to add\nSelect a file such as mp3, m4a or wav',
+    );
 
     const busy = uplinkProgress();
     bus.emit('standard-room:operator-file-uplink-progress', {

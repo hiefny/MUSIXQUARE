@@ -117,6 +117,7 @@ const isNonNegFiniteSafeNumber = (v: unknown): v is number =>
 
 const isTrackStepRequest = (d: Record<string, unknown>): boolean =>
   (d.queueItemId === null || isQueueItemId(d.queueItemId)) &&
+  (d.subIndex === undefined || isNonNegSafeInt(d.subIndex)) &&
   (d.stepId === undefined || isPositiveSafeInt(d.stepId));
 
 export function isSafeOperatorUploadFileName(value: unknown): value is string {

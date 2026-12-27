@@ -656,6 +656,7 @@ const bn: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'একটি ডিভাইস এই ট্র্যাকটি চালাতে পারেনি\nঅন্য সবার জন্য প্লেব্যাক চলতে থাকবে',
   'toast.added_tracks': '{{count}}টি ট্র্যাক যোগ করা হয়েছে',
+  'toast.tracks_left_out_full': 'প্লেলিস্ট পূর্ণ হওয়ায় যোগ করা যায়নি: {{count}}',
   'toast.deleted_tracks': '{{count}}টি ট্র্যাক মুছে ফেলা হয়েছে',
   'toast.copied_tracks': '{{count}}টি ট্র্যাক কপি করা হয়েছে',
   'toast.moved_tracks': '{{count}}টি ট্র্যাক অন্য প্লেলিস্টে সরানো হয়েছে',
@@ -709,7 +710,8 @@ const bn: Record<I18nKey, string> = {
   'toast.no_invite_code': 'এখনো কোনো আমন্ত্রণ কোড নেই',
   'toast.cant_select_file': 'ফাইল বেছে নেওয়া যাচ্ছে না',
   'toast.unsupported_files_excluded': 'অসমর্থিত ফাইল বাদ দেওয়া হয়েছে: {{count}}',
-  'toast.no_supported_audio_files': 'যোগ করার মতো কোনো সমর্থিত অডিও ফাইল নেই',
+  'toast.no_supported_audio_files':
+    'যোগ করার মতো কোনো সমর্থিত অডিও ফাইল নেই\nmp3, m4a বা wav-এর মতো ফাইল বেছে নিন',
   'toast.folders_not_added': 'ফোল্ডার যোগ করা যায় না\nফোল্ডারের ভেতরের ফাইলগুলো বেছে নিন',
   'dialog.large_room_file.title': 'বড় রুমে ফাইল শেয়ারিং',
   'dialog.large_room_file.message':

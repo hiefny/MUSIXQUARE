@@ -406,6 +406,10 @@ export const DURATION_CACHE_EPSILON = 0.05;
  *  player UX: "back" means "restart" if > 3s into the track). */
 export const PREV_TRACK_RESTART_THRESHOLD_SEC = 3;
 
+/** For so long after such a restart another "back" goes to the previous one
+ *  when the video did not return to its start. A live, for one, cannot. */
+export const PREV_TRACK_RESTART_RETRY_SEC = 10;
+
 // ─── Complete Playlist Acquisition ────────────────────────────────────
 
 /** Includes capability acquisition and the complete paginated manifest body.

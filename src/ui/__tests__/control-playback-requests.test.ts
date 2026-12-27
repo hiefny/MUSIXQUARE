@@ -345,15 +345,17 @@ describe('audio files that a browser calls a video', () => {
     expect(getState('playlist.items').map((item) => item.name)).toEqual(['one.wav', 'two', name]);
   });
 
-  it('count towards a full playlist', async () => {
+  it('are added as far as the playlist has room', async () => {
     const almostFull = Array.from({ length: MAX_QUEUE_ITEMS - 1 }, (_, index) => ({
       ...items[0]!,
       queueItemId: `33000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
     }));
     setState('playlist.items', almostFull);
     const files = [new File(['a'], 'a.wav', { type: 'audio/wav' }), webm];
-    expect(await run('queue.addFiles', { files })).toMatchObject(notReady);
-    expect(getState('playlist.items')).toHaveLength(almostFull.length);
+    expect(await run('queue.addFiles', { files })).toMatchObject(accepted);
+    expect(getState('playlist.items')).toHaveLength(MAX_QUEUE_ITEMS);
+    expect(getState('playlist.items').at(-1)?.name).toBe('a.wav');
+    expect(await run('queue.addFiles', { files: [webm] })).toMatchObject(notReady);
   });
 });
 

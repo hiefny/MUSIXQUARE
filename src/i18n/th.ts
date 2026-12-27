@@ -631,6 +631,7 @@ const th: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'ถอนสิทธิ์ผู้ดูแลไปแล้ว',
   'toast.remote_decode_device_wait': 'มีอุปกรณ์ที่เล่นรายการนี้ไม่ได้\nการเล่นจะดำเนินต่อสำหรับอุปกรณ์อื่น',
   'toast.added_tracks': 'เพิ่ม {{count}} รายการแล้ว',
+  'toast.tracks_left_out_full': 'เพลย์ลิสต์เต็มแล้ว จึงไม่ได้เพิ่ม {{count}} รายการ',
   'toast.deleted_tracks': 'ลบ {{count}} รายการแล้ว',
   'toast.copied_tracks': 'คัดลอก {{count}} รายการแล้ว',
   'toast.moved_tracks': 'ย้าย {{count}} รายการแล้ว',
@@ -680,7 +681,7 @@ const th: Record<I18nKey, string> = {
   'toast.no_invite_code': 'ยังไม่มีรหัสเชิญ',
   'toast.cant_select_file': 'เลือกไฟล์ไม่ได้',
   'toast.unsupported_files_excluded': 'จะข้ามไฟล์ที่ไม่รองรับ {{count}} ไฟล์',
-  'toast.no_supported_audio_files': 'ไม่มีไฟล์เสียงที่เพิ่มได้',
+  'toast.no_supported_audio_files': 'ไม่มีไฟล์เสียงที่เพิ่มได้\nเลือกไฟล์ เช่น mp3, m4a หรือ wav',
   'toast.folders_not_added': 'เพิ่มโฟลเดอร์ไม่ได้\nเลือกไฟล์ที่อยู่ในโฟลเดอร์',
   'dialog.large_room_file.title': 'แชร์ไฟล์ในห้องขนาดใหญ่',
   'dialog.large_room_file.message':

@@ -699,6 +699,7 @@ const nl: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Een apparaat kon deze track niet afspelen\nAfspelen gaat door voor de anderen',
   'toast.added_tracks': '{{count}} tracks toegevoegd',
+  'toast.tracks_left_out_full': 'Niet toegevoegd omdat de afspeellijst vol is: {{count}}',
   'toast.deleted_tracks': '{{count}} tracks verwijderd',
   'toast.copied_tracks': '{{count}} tracks gekopieerd',
   'toast.moved_tracks': '{{count}} tracks verplaatst',
@@ -759,7 +760,8 @@ const nl: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Nog geen uitnodigingscode',
   'toast.cant_select_file': 'Kan geen bestand kiezen',
   'toast.unsupported_files_excluded': 'Niet-ondersteunde bestanden overgeslagen: {{count}}',
-  'toast.no_supported_audio_files': 'Geen ondersteunde audiobestanden gevonden',
+  'toast.no_supported_audio_files':
+    'Geen ondersteunde audiobestanden gevonden\nKies een bestand zoals mp3, m4a of wav',
   'toast.folders_not_added': 'Mappen kunnen niet worden toegevoegd\nKies de bestanden in de map',
   'toast.sync_reset': 'Handmatige synchronisatie teruggezet op 0',
   'toast.stop_sent': 'Stopverzoek verzonden',

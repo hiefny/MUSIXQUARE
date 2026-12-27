@@ -244,12 +244,11 @@ for (const container of ['mp3', 'm4a', 'aac'] as const) {
         page.on('console', (message) => logs.push(`${name}: ${message.text()}`));
       }
       try {
-        // The admission probe conservatively reserves eight channels for ADTS
-        // (whose later frames can change layout), and two for the other fixtures.
-        // Both produce ~275 MiB estimates: each constrained participant selects
-        // bounded PCM, while an 8 GiB participant stays native. Exercise both
-        // directions because a bounded host must publish the same timeline too.
-        const duration = container === 'aac' ? 150 : 600;
+        // Ten minutes of stereo produce a ~275 MiB estimate: each constrained
+        // participant selects bounded PCM, while an 8 GiB participant stays
+        // native. Exercise both directions because a bounded host must publish
+        // the same timeline too.
+        const duration = 600;
         const mimeType =
           container === 'mp3' ? 'audio/mpeg' : container === 'm4a' ? 'audio/mp4' : 'audio/aac';
         const small = await audioFile(container, 30);

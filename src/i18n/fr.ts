@@ -632,6 +632,7 @@ const fr: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Un appareil n’a pas pu lire cette piste\nLa lecture continue pour les autres',
   'toast.added_tracks': '{{count}} pistes ajoutées',
+  'toast.tracks_left_out_full': 'Non ajoutées car la playlist est pleine : {{count}}',
   'toast.deleted_tracks': '{{count}} pistes supprimées',
   'toast.copied_tracks': '{{count}} pistes copiées',
   'toast.moved_tracks': '{{count}} pistes déplacées',
@@ -692,7 +693,8 @@ const fr: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Aucun code d’invitation pour l’instant',
   'toast.cant_select_file': 'Impossible de sélectionner un fichier',
   'toast.unsupported_files_excluded': 'Fichiers non pris en charge ignorés : {{count}}',
-  'toast.no_supported_audio_files': 'Aucun fichier audio compatible à ajouter',
+  'toast.no_supported_audio_files':
+    'Aucun fichier audio compatible à ajouter\nSélectionnez par exemple un fichier mp3, m4a ou wav',
   'toast.folders_not_added':
     'Impossible d’ajouter des dossiers\nSélectionnez les fichiers du dossier',
   'toast.sync_reset': 'Synchronisation manuelle réinitialisée à 0',

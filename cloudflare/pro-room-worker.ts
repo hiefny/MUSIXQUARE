@@ -135,6 +135,7 @@ import {
   proRoomMediaPrefix,
   proRoomObjectName,
 } from './pro-room-generation.ts';
+import { isUnplayableAudioType } from '../src/media/unplayable-audio.ts';
 import { cancelReadableBody, readBodyBytesLimited } from './pro-room-body.ts';
 import {
   checkDeveloperMutationCredential,
@@ -3318,6 +3319,7 @@ function botDestructiveResult(
 
 function isDeveloperAudioCandidate(name: string, mime: string) {
   if (typeof name !== 'string' || typeof mime !== 'string') return false;
+  if (isUnplayableAudioType(mime.toLowerCase())) return false;
   if (/^audio\//i.test(mime) || mime.toLowerCase() === 'application/ogg') return true;
   if (mime.toLowerCase() !== 'application/octet-stream') return false;
   const extension = name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || '';
@@ -8911,12 +8913,40 @@ export class MusixquareProRoom {
           leaseToken,
           leaseExpiresAtMs: nowMs + PRO_ROOM_BOT_REQUEST_LEASE_MS,
           playlistRevision: this.activeRoom.playlistRevision,
+          playing: playbackOrigin(this.upcomingPlayback()),
         },
         200,
       );
       await this.persist();
     }
     return jsonResponse({ leaseToken, ...this.publicBotContext(auth) });
+  }
+
+  /** What the room plays, or the start that it is preparing, which BOT's Next steps on from. */
+  upcomingPlayback(): PlaybackState {
+    return this.activeRoom.pendingPlaybackTransition?.target ?? this.activeRoom.playback;
+  }
+
+  /**
+   * What BOT says when the room went on to another track or video while it was
+   * thinking, or null when the media is still the one that somebody asked to
+   * skip. A pause, a seek and a repeat keep it.
+   */
+  botAnswerForMovedOnRoom(receipt: JsonRecord | null | undefined, answer: string): string | null {
+    // A receipt that an older version stored does not name the media.
+    if (receipt?.playing === undefined) return null;
+    const upcoming = this.upcomingPlayback();
+    const before = isRecord(receipt.playing) ? receipt.playing : null;
+    const sameRow = (before?.queueItemId ?? null) === upcoming.queueItemId;
+    if (sameRow && (before?.youtubeSubIndex ?? null) === upcoming.youtubeSubIndex) return null;
+    if (this.activeRoom.playlist.length === 0) return botAnswer(answer, 'no_tracks');
+    if (upcoming.queueItemId === null) return botAnswer(answer, 'list_ended');
+    if (upcoming.state !== 'playing') return botAnswer(answer, 'not_run');
+    if (sameRow) return botAnswer(answer, 'playing_item', (upcoming.youtubeSubIndex ?? 0) + 1);
+    const index = this.activeRoom.playlist.findIndex(
+      (item) => item.queueItemId === upcoming.queueItemId,
+    );
+    return botAnswer(answer, 'playing_track', index + 1);
   }
 
   /** Whether the command runs, or 'no_media' when nothing is there to play or pause. */
@@ -9109,6 +9139,11 @@ export class MusixquareProRoom {
     let playbackChanged = false;
     // What the room found instead of the planned outcome, when it can say it.
     let outcome: BotAnswerCode | null = null;
+    // The track that somebody asked to skip is over. Next would skip the new one.
+    const movedOn =
+      plan.intent === 'playback' && plan.playbackCommand === 'next'
+        ? this.botAnswerForMovedOnRoom(contextReceipt.body, plan.answer || '')
+        : null;
     let destructiveResponseBody: JsonRecord | null = null;
     if (plan.intent === 'add_youtube') {
       const queueIdempotencyKey = await botDerivedIdempotencyKey(parsed.value.requestId, 'queue');
@@ -9238,7 +9273,7 @@ export class MusixquareProRoom {
       destructiveResponseBody =
         this.activeRoom.idempotency[`${scope}:${parsed.value.requestId}`]?.body || null;
       if (!destructiveResponseBody) return errorResponse('BOT_ACTION_FAILED', 409);
-    } else if (plan.intent === 'playback') {
+    } else if (plan.intent === 'playback' && movedOn === null) {
       const playbackRevision = this.activeRoom.playback.revision;
       const controlled = await this.runBotDeveloperCommand(parsed.value.requestId, {
         type: plan.playbackCommand,
@@ -9320,11 +9355,13 @@ export class MusixquareProRoom {
           : 'Done.';
     const responseBody = {
       ok: true,
-      summary: outcome
-        ? botAnswer(plan.answer || '', outcome)
-        : addedCount > 0
-          ? fallbackSummary
-          : plan.answer || fallbackSummary,
+      summary:
+        movedOn ??
+        (outcome
+          ? botAnswer(plan.answer || '', outcome)
+          : addedCount > 0
+            ? fallbackSummary
+            : plan.answer || fallbackSummary),
       addedCount,
       playbackChanged,
     };
@@ -15043,6 +15080,18 @@ export class MusixquareProRoom {
       } else {
         const error = stepForward();
         if (error) return error;
+        // Someone who repeats one track and presses Next at the end of the list
+        // hears it again. A step that nobody pressed for ends there.
+        if (
+          queueItemId === null &&
+          command.type === 'next' &&
+          !command.automatic &&
+          this.activeRoom.queueMode.repeatMode === 2
+        ) {
+          queueItemId = source.queueItemId;
+          mediaIdentity = playbackMediaIdentity(source);
+          startsRow = false;
+        }
       }
       // An idle room whose list is empty has nothing to move to. A playing room
       // still goes idle here when its last track ends.

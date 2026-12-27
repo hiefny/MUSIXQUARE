@@ -648,6 +648,7 @@ const he: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'אחד המכשירים לא הצליח להפעיל את הרצועה\nההפעלה נמשכת בשאר המכשירים',
   'toast.added_tracks': 'נוספו {{count}} רצועות',
+  'toast.tracks_left_out_full': 'לא נוספו כי רשימת ההשמעה מלאה: {{count}}',
   'toast.deleted_tracks': 'נמחקו {{count}} רצועות',
   'toast.copied_tracks': 'הועתקו {{count}} רצועות',
   'toast.moved_tracks': 'הועברו {{count}} רצועות',
@@ -700,7 +701,8 @@ const he: Record<I18nKey, string> = {
   'toast.no_invite_code': 'אין עדיין קוד הזמנה',
   'toast.cant_select_file': 'אי אפשר לבחור קובץ',
   'toast.unsupported_files_excluded': 'קבצים שאינם נתמכים דולגו: {{count}}',
-  'toast.no_supported_audio_files': 'אין קובצי שמע נתמכים להוספה',
+  'toast.no_supported_audio_files':
+    'אין קובצי שמע נתמכים להוספה\nיש לבחור קובץ כמו mp3, m4a או wav',
   'toast.folders_not_added': 'אי אפשר להוסיף תיקיות\nיש לבחור את הקבצים שבתוך התיקייה',
   'dialog.large_room_file.title': 'שיתוף קבצים בחדר גדול',
   'dialog.large_room_file.message':

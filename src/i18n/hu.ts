@@ -683,6 +683,7 @@ const hu: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Egy eszköz nem tudta lejátszani ezt a számot\nA többi eszközön folytatódik a lejátszás',
   'toast.added_tracks': '{{count}} szám hozzáadva',
+  'toast.tracks_left_out_full': 'Nem lett hozzáadva, mert a lejátszási lista megtelt: {{count}}',
   'toast.deleted_tracks': '{{count}} szám törölve',
   'toast.copied_tracks': '{{count}} szám másolva',
   'toast.moved_tracks': '{{count}} szám áthelyezve',
@@ -746,7 +747,8 @@ const hu: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Még nincs meghívókód',
   'toast.cant_select_file': 'Nem választható ki fájl',
   'toast.unsupported_files_excluded': '{{count}} nem támogatott fájl kihagyva',
-  'toast.no_supported_audio_files': 'Nincs hozzáadható támogatott hangfájl',
+  'toast.no_supported_audio_files':
+    'Nincs hozzáadható támogatott hangfájl\nVálassz például mp3-, m4a- vagy wav-fájlt',
   'toast.folders_not_added': 'Mappák nem adhatók hozzá\nVálaszd ki a mappában lévő fájlokat',
   'dialog.large_room_file.title': 'Fájlmegosztás nagy szobában',
   'dialog.large_room_file.message':

@@ -594,8 +594,9 @@ const updatedQueueMode = await submit('queue.setMode', {
           <code>sha256</code> hint. The name, title, artist and thumbnail cannot consist of spaces only.
         </p>
         <p>
-          <code>mime</code> is any <code>audio/</code> type or <code>application/ogg</code>. Leave out parameters
-          such as <code>;codecs=opus</code>, and send WebM audio as <code>audio/webm</code>, not
+          <code>mime</code> is any <code>audio/</code> type or <code>application/ogg</code>. Playlist, MIDI, Windows
+          Media and RealAudio types are refused, because no supported browser plays them. Leave out parameters such as
+          <code>;codecs=opus</code>, and send WebM audio as <code>audio/webm</code>, not
           <code>video/webm</code>. <code>application/octet-stream</code> is accepted only when <code>name</code> ends
           in <code>.mp3</code>, <code>.wav</code>, <code>.flac</code>, <code>.m4a</code>, <code>.aac</code>,
           <code>.ogg</code>, <code>.oga</code>, <code>.opus</code>, <code>.webm</code>, <code>.aif</code>,

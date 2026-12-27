@@ -326,8 +326,8 @@ function isHeldForHost(type: MsgType): boolean {
 }
 
 /** Only a Standard host knows at once that nothing more fits. Every other room answers later. */
-function isQueueFull(count: number): boolean {
-  return isActiveStandardRoomCoordinator() && !canAppendPlaylistItems(count);
+function isQueueFull(): boolean {
+  return isActiveStandardRoomCoordinator() && !canAppendPlaylistItems();
 }
 
 function transport(command: BrowserCommand, params: Parameters): ControlResult {
@@ -493,7 +493,7 @@ async function dispatch(command: BrowserCommand, params: Parameters): Promise<Co
       if (has(params, 'videoId') && id !== params.videoId) return invalid();
       if (!id) return invalid();
       if (isHeldForHost(MSG.REQUEST_PLAYLIST_ADD_YOUTUBE)) return busy();
-      const full = isQueueFull(1);
+      const full = isQueueFull();
       // Only the ID: the list of an address is left out on purpose.
       bus.emit('youtube:queue-video', id);
       return full ? busy() : accepted(command);
@@ -512,7 +512,7 @@ async function dispatch(command: BrowserCommand, params: Parameters): Promise<Co
       const resolved = resolveContainerLabels(files);
       const labelled = resolved instanceof Promise ? await resolved : resolved;
       const playable = partitionAudioFileCandidates(labelled).accepted.length;
-      const full = isQueueFull(playable);
+      const full = isQueueFull();
       bus.emit('app:files-selected', labelled);
       if (!playable) return invalid();
       return full ? busy() : accepted(command);

@@ -700,6 +700,8 @@ const el: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Μια συσκευή δεν μπόρεσε να αναπαραγάγει αυτό το κομμάτι\nΗ αναπαραγωγή συνεχίζεται στις υπόλοιπες',
   'toast.added_tracks': 'Κομμάτια που προστέθηκαν: {{count}}',
+  'toast.tracks_left_out_full':
+    'Δεν προστέθηκαν επειδή η λίστα αναπαραγωγής είναι πλήρης: {{count}}',
   'toast.deleted_tracks': 'Κομμάτια που διαγράφηκαν: {{count}}',
   'toast.copied_tracks': 'Κομμάτια που αντιγράφηκαν: {{count}}',
   'toast.moved_tracks': 'Κομμάτια που μετακινήθηκαν: {{count}}',
@@ -763,7 +765,8 @@ const el: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Δεν υπάρχει ακόμα κωδικός πρόσκλησης',
   'toast.cant_select_file': 'Δεν είναι δυνατή η επιλογή αρχείου',
   'toast.unsupported_files_excluded': 'Μη υποστηριζόμενα αρχεία που παραλείφθηκαν: {{count}}',
-  'toast.no_supported_audio_files': 'Δεν υπάρχουν υποστηριζόμενα αρχεία ήχου για προσθήκη',
+  'toast.no_supported_audio_files':
+    'Δεν υπάρχουν υποστηριζόμενα αρχεία ήχου για προσθήκη\nΕπιλέξτε ένα αρχείο όπως mp3, m4a ή wav',
   'toast.folders_not_added':
     'Δεν είναι δυνατή η προσθήκη φακέλων\nΕπιλέξτε τα αρχεία μέσα στον φάκελο',
   'dialog.large_room_file.title': 'Κοινοποίηση αρχείων σε μεγάλο δωμάτιο',

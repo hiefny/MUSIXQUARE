@@ -639,6 +639,7 @@ const es: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Un dispositivo no pudo reproducir esta pista\nLa reproducción continúa para los demás',
   'toast.added_tracks': '{{count}} pistas añadidas',
+  'toast.tracks_left_out_full': 'No añadidas porque la lista de reproducción está llena: {{count}}',
   'toast.deleted_tracks': '{{count}} pistas eliminadas',
   'toast.copied_tracks': '{{count}} pistas copiadas',
   'toast.moved_tracks': '{{count}} pistas movidas',
@@ -699,7 +700,8 @@ const es: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Aún no hay código de invitación',
   'toast.cant_select_file': 'No se puede seleccionar un archivo',
   'toast.unsupported_files_excluded': 'Archivos no compatibles omitidos: {{count}}',
-  'toast.no_supported_audio_files': 'No hay archivos de audio compatibles para añadir',
+  'toast.no_supported_audio_files':
+    'No hay archivos de audio compatibles para añadir\nSelecciona un archivo como mp3, m4a o wav',
   'toast.folders_not_added': 'No se pueden añadir carpetas\nSelecciona los archivos de la carpeta',
   'toast.sync_reset': 'Sincronización manual restablecida a 0',
   'toast.stop_sent': 'Solicitud de detención enviada',

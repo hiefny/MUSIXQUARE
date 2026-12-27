@@ -1,5 +1,6 @@
 import { getState } from '../core/state.ts';
 import type { QueueItemId } from '../types/index.ts';
+import { getCurrentQueueItemId, getQueueItemById } from './queue-model.ts';
 
 // Order of the videos inside a YouTube playlist row in a Standard room. Only
 // the host uses it and names the exact video to every participant. A PRO room's
@@ -28,6 +29,15 @@ export function endLaterRounds(): void {
 
 export function isLaterRoundRow(queueItemId: QueueItemId): boolean {
   return _laterRoundRows.has(queueItemId);
+}
+
+/**
+ * The selected video of the selected playlist row, for a start of that same
+ * video again. Without it the row starts at the video that its link names.
+ */
+export function getSelectedPlaylistVideoIndex(): number | undefined {
+  const index = getState('youtube.currentSubIndex') ?? -1;
+  return index >= 0 && getQueueItemById(getCurrentQueueItemId())?.playlistId ? index : undefined;
 }
 
 export function resetPlaylistVideoOrder(): void {

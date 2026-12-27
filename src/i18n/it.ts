@@ -696,6 +696,7 @@ const it: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Un dispositivo non è riuscito a riprodurre questa traccia\nLa riproduzione continua sugli altri',
   'toast.added_tracks': '{{count}} tracce aggiunte',
+  'toast.tracks_left_out_full': 'Non aggiunte perché la playlist è piena: {{count}}',
   'toast.deleted_tracks': '{{count}} tracce eliminate',
   'toast.copied_tracks': '{{count}} tracce copiate',
   'toast.moved_tracks': '{{count}} tracce spostate',
@@ -757,7 +758,8 @@ const it: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Codice d’invito non ancora generato',
   'toast.cant_select_file': 'Impossibile selezionare il file',
   'toast.unsupported_files_excluded': 'File non supportati esclusi: {{count}}',
-  'toast.no_supported_audio_files': 'Nessun file audio supportato da aggiungere',
+  'toast.no_supported_audio_files':
+    'Nessun file audio supportato da aggiungere\nSeleziona un file come mp3, m4a o wav',
   'toast.folders_not_added':
     'Non è possibile aggiungere cartelle\nSeleziona i file all’interno della cartella',
   'dialog.large_room_file.title': 'Condivisione di file in una stanza grande',

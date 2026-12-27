@@ -5252,6 +5252,50 @@ describe('YouTube Sync — Regression Integration', () => {
       expect(stage1).toMatchObject({ state: 1, time: 0 });
     });
 
+    describe('a second prev soon after a restart', () => {
+      async function pressTwice(waitMs: number, positions: [number, number], between?: () => void) {
+        const player = installPlayer({ __state: 1, __currentTime: positions[0], __duration: 200 });
+        const { initYouTube } = await importPlayer();
+        initYouTube();
+        seedPlaylistTrack(['vidA', 'vidB']);
+        setState('youtube.currentSubIndex', 0);
+        // A move ends what an earlier test left.
+        bus.emit('youtube:seek-to', positions[0]);
+        const answers: boolean[] = [];
+        bus.emit('youtube:try-prev-internal', (handled) => answers.push(handled));
+        vi.advanceTimersByTime(waitMs);
+        between?.();
+        player.getCurrentTime = () => positions[1];
+        bus.emit('youtube:try-prev-internal', (handled) => answers.push(handled));
+        return answers;
+      }
+
+      it.each([
+        ['cannot be rewound', 1_500, 50_001],
+        ['goes back only a part', 4_000, 46_404],
+      ])('goes on to the queue when a live %s', async (_name, waitMs, position) => {
+        expect(await pressTwice(waitMs, [50_000, position])).toEqual([true, false]);
+      });
+
+      it('restarts a video that went back and has played for a while again', async () => {
+        expect(await pressTwice(5_000, [60, 4.5])).toEqual([true, true]);
+      });
+
+      it('restarts when the first press is long ago', async () => {
+        expect(await pressTwice(60_000, [60, 120])).toEqual([true, true]);
+      });
+
+      it('restarts after somebody moved the video in between', async () => {
+        const seek = () => bus.emit('youtube:seek-to', 100);
+        expect(await pressTwice(2_000, [60, 100], seek)).toEqual([true, true]);
+      });
+
+      it('restarts another video of the playlist', async () => {
+        const move = () => setState('youtube.currentSubIndex', 1);
+        expect(await pressTwice(2_000, [60, 100], move)).toEqual([true, true]);
+      });
+    });
+
     it('prev on the first sub-video within 3s reports failure so queue-level navigation takes over', async () => {
       const player = installPlayer({ __state: 1, __currentTime: 1, __duration: 200 });
       const { initYouTube } = await importPlayer();

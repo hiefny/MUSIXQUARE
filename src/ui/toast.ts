@@ -1234,7 +1234,6 @@ function hostSilentMessage(): string {
 
 function operatorUplinkErrorMessage(code: string | undefined): string {
   if (code === 'operator-revoked') return t('toast.media_management_required');
-  if (code === 'file-too-large') return t('share.remote.too_large');
   if (code === 'invalid-file') return t('toast.no_supported_audio_files');
   if (code === 'host-busy') return t('transfer.host_busy');
   if (code === 'queue-full') return t('playlist.queue_full');

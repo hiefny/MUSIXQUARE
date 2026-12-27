@@ -2441,6 +2441,32 @@ describe('Developer API read-only public Worker', () => {
     });
   });
 
+  it('refuses an upload in an audio type that no browser plays', async () => {
+    const setup = await createEnvironment({
+      scopeMask: developerApiScopes['media:upload'] | developerApiScopes['queue:write'],
+      facadePayload: uploadPayload(),
+      facadeStatus: 201,
+    });
+    for (const [mime, isRefused] of [
+      ['audio/x-ms-wma', true],
+      ['Audio/MIDI', true],
+      ['audio/x-unfamiliar', false],
+    ] as const) {
+      const response = await developerApiWorker.fetch(
+        apiRequest(`/rooms/${ROOM_CODE}/commands/media.beginUpload`, {
+          method: 'POST',
+          body: JSON.stringify({ name: 'Orchestra', byteLength: 4_096, mime }),
+          headers: {
+            'content-type': 'application/json',
+            'idempotency-key': 'request.upload-type-check',
+          },
+        }),
+        setup.env,
+      );
+      expect(response.status === 400, mime).toBe(isRefused);
+    }
+  });
+
   it('names the key and the room when the limit of unfinished uploads is reached', async () => {
     const setup = await createEnvironment({
       scopeMask: developerApiScopes['media:upload'] | developerApiScopes['queue:write'],

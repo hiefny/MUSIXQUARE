@@ -692,6 +692,7 @@ const ro: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Un dispozitiv nu a putut reda această pistă\nRedarea continuă pe celelalte dispozitive',
   'toast.added_tracks': '{{count}} piste adăugate',
+  'toast.tracks_left_out_full': 'Nu s-au adăugat deoarece lista de redare este plină: {{count}}',
   'toast.deleted_tracks': '{{count}} piste șterse',
   'toast.copied_tracks': '{{count}} piste copiate',
   'toast.moved_tracks': '{{count}} piste mutate',
@@ -752,7 +753,8 @@ const ro: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Nu există încă un cod de invitație',
   'toast.cant_select_file': 'Fișierul nu poate fi selectat',
   'toast.unsupported_files_excluded': 'Fișiere neacceptate omise: {{count}}',
-  'toast.no_supported_audio_files': 'Nu există fișiere audio compatibile de adăugat',
+  'toast.no_supported_audio_files':
+    'Nu există fișiere audio compatibile de adăugat\nSelectează un fișier precum mp3, m4a sau wav',
   'toast.folders_not_added': 'Folderele nu pot fi adăugate\nSelectează fișierele din folder',
   'dialog.large_room_file.title': 'Partajarea fișierelor într-o cameră mare',
   'dialog.large_room_file.message':

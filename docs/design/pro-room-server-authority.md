@@ -680,7 +680,9 @@ File registration and legacy backfill are covered in the
 
 Queue traversal, shuffle, repeat-one, repeat-all, and YouTube playlist
 sub-index selection are server reducer operations. UI controls, ENDED reports,
-BOT requests, and Developer API requests all invoke that same reducer. Previous
+BOT requests, and Developer API requests all invoke that same reducer. With
+repeat-one, a pressed Next that finds no next track starts the current media
+again; an automatic step or an unavailable video ends there. Previous
 starts the current track again once it has played for more than three seconds, as
 in a Standard room. A YouTube video without a known length, such as a live, goes
 to the previous track at any time. When Previous leads to a video that turns out

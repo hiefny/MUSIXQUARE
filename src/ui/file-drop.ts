@@ -127,13 +127,14 @@ function snapshotDroppedFiles(dataTransfer: DataTransfer): { files: File[]; hasF
   return { files, hasFolder };
 }
 
+/** The media window is where files are added, so a drop on it counts too. */
 function canAcceptDroppedFiles(): boolean {
   return (
     getState('setup.sessionStarted') === true &&
     hasRoomCapability('asset.upload') &&
     !getState('demo.active') &&
     !getState('demo.loading') &&
-    !isAnyOverlayShown()
+    !isAnyOverlayShown('media-source-overlay')
   );
 }
 
@@ -243,6 +244,7 @@ function handleFileDrop(event: DragEvent): void {
   if (files.length === 0 && !hasFolder) return;
 
   _dropConfirmationInFlight = true;
+  bus.emit('ui:close-media-source');
   confirmDroppedFiles(files, hasFolder).catch((error) => {
     log.warn('[FileDrop] Confirmation flow failed', error);
   });

@@ -603,6 +603,7 @@ const vi: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Một thiết bị không thể phát mục này\nCác thiết bị khác vẫn tiếp tục phát',
   'toast.added_tracks': 'Đã thêm {{count}} mục',
+  'toast.tracks_left_out_full': 'Chưa thêm {{count}} mục vì danh sách phát đã đầy',
   'toast.deleted_tracks': 'Đã xóa {{count}} mục',
   'toast.copied_tracks': 'Đã sao chép {{count}} mục',
   'toast.moved_tracks': 'Đã di chuyển {{count}} mục',
@@ -656,7 +657,8 @@ const vi: Record<I18nKey, string> = {
   'toast.no_invite_code': 'Chưa có mã mời',
   'toast.cant_select_file': 'Không thể chọn tệp',
   'toast.unsupported_files_excluded': 'Đã bỏ qua {{count}} tệp không được hỗ trợ',
-  'toast.no_supported_audio_files': 'Không có tệp âm thanh được hỗ trợ để thêm',
+  'toast.no_supported_audio_files':
+    'Không có tệp âm thanh được hỗ trợ để thêm\nHãy chọn tệp như mp3, m4a hoặc wav',
   'toast.folders_not_added': 'Không thể thêm thư mục\nHãy chọn các tệp trong thư mục',
   'toast.sync_reset': 'Đã đặt lại đồng bộ thủ công về 0',
   'toast.stop_sent': 'Đã gửi yêu cầu dừng',

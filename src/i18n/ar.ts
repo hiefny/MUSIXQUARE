@@ -646,6 +646,7 @@ const ar: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'تعذّر على أحد الأجهزة تشغيل هذا المقطع\nيستمر التشغيل على بقية الأجهزة',
   'toast.added_tracks': 'تمت إضافة {{count}} من المقاطع',
+  'toast.tracks_left_out_full': 'لم تُضف لأن قائمة التشغيل ممتلئة: {{count}}',
   'toast.deleted_tracks': 'تم حذف {{count}} من المقاطع',
   'toast.copied_tracks': 'تم نسخ {{count}} من المقاطع',
   'toast.moved_tracks': 'تم نقل {{count}} من المقاطع',
@@ -702,7 +703,8 @@ const ar: Record<I18nKey, string> = {
   'toast.no_invite_code': 'لا يوجد رمز دعوة بعد',
   'toast.cant_select_file': 'تعذّر اختيار ملف',
   'toast.unsupported_files_excluded': 'تم تخطي الملفات غير المدعومة: {{count}}',
-  'toast.no_supported_audio_files': 'لا توجد ملفات صوتية مدعومة لإضافتها',
+  'toast.no_supported_audio_files':
+    'لا توجد ملفات صوتية مدعومة لإضافتها\nاختر ملفًا مثل mp3 أو m4a أو wav',
   'toast.folders_not_added': 'لا يمكن إضافة المجلدات\nاختر الملفات الموجودة داخل المجلد',
   'dialog.large_room_file.title': 'مشاركة الملفات في غرفة كبيرة',
   'dialog.large_room_file.message':

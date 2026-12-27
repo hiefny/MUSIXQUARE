@@ -1935,6 +1935,10 @@ export function loadYouTubeVideo(
     SCRIPT_LOAD_TIMEOUT_MS,
   );
 
+  // This load can still wait for the script or a parked player, and it can fail
+  // there. Play and the next press need to know the chosen video by then.
+  if (!isYouTubeToYouTube) setYouTubeSubIndex(subIndex);
+
   if (!retainedHandoffDeferred && !window.YT?.Player) {
     runWhenYouTubeApiReady(
       () => {
@@ -2335,7 +2339,7 @@ function goBackPastUnavailableVideo(options: NextTrackOptions): boolean {
 function passOverUnavailableVideo(startPaused = false): void {
   const queueItemId = getCurrentQueueItemId();
   if (queueItemId) noteRefusedVideo(queueItemId, getState('youtube.currentSubIndex') ?? 0);
-  // Repeating one track goes around as well: shuffle gives a lone track again.
+  // Repeating one track ends there too, but as a list in which nothing can play.
   if (getState('playlist.repeatMode') !== 0 && isEveryTrackRefused()) {
     forgetRefusedVideos();
     broadcastSystemMessage('youtube.video_unplayable');

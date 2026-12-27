@@ -646,6 +646,7 @@ const mr: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'प्रशासकीय परवानगी आधीच रद्द केली आहे',
   'toast.remote_decode_device_wait': 'एका डिव्हाइसवर हा ट्रॅक प्ले झाला नाही\nइतर सर्वांसाठी प्लेबॅक सुरू आहे',
   'toast.added_tracks': '{{count}} ट्रॅक जोडले',
+  'toast.tracks_left_out_full': 'प्लेलिस्ट भरल्यामुळे जोडले नाहीत: {{count}}',
   'toast.deleted_tracks': '{{count}} ट्रॅक हटवले',
   'toast.copied_tracks': '{{count}} ट्रॅक कॉपी केले',
   'toast.moved_tracks': '{{count}} ट्रॅक हलवले',
@@ -697,7 +698,8 @@ const mr: Record<I18nKey, string> = {
   'toast.no_invite_code': 'अद्याप आमंत्रण कोड नाही',
   'toast.cant_select_file': 'फाइल निवडता येत नाही',
   'toast.unsupported_files_excluded': 'असमर्थित फाइल्स वगळल्या: {{count}}',
-  'toast.no_supported_audio_files': 'जोडण्यासाठी कोणत्याही समर्थित ऑडिओ फाइल नाहीत',
+  'toast.no_supported_audio_files':
+    'जोडण्यासाठी कोणत्याही समर्थित ऑडिओ फाइल नाहीत\nmp3, m4a किंवा wav सारखी फाइल निवडा',
   'toast.folders_not_added': 'फोल्डर जोडता येत नाहीत\nफोल्डरमधील फाइल्स निवडा',
   'dialog.large_room_file.title': 'मोठ्या रूममध्ये फाइल शेअरिंग',
   'dialog.large_room_file.message':

@@ -75,6 +75,13 @@ export function swapActivePlaylist(
   return incoming;
 }
 
+/** How many more tracks `slot`, active or not, has room for. */
+export function playlistSlotRoom(slot: number): number {
+  if (!isPlaylistSlot(slot)) return 0;
+  const { length } = slot === _activeSlot ? getState('playlist.items') : _inactive[slot];
+  return Math.max(0, MAX_QUEUE_ITEMS - length);
+}
+
 /** Whether `slot`, active or not, has room for `count` more tracks. */
 export function canAppendToPlaylistSlot(slot: number, count = 1): boolean {
   if (slot === _activeSlot) return canAppendPlaylistItems(count);

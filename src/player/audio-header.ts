@@ -3,8 +3,10 @@
  *
  * Only bounded header windows at validated random-access offsets are read. The
  * probe never decodes audio, never persists bytes, and returns null on malformed
- * or unfamiliar input. Production playback uses the result for advisory decode
- * memory warnings; admission remains independent and unbounded.
+ * or unfamiliar input. Production playback estimates the decoded size of a
+ * track with the result and chooses its engine by that size
+ * (large-file-policy.ts), so a count above the real one sends an ordinary track
+ * to the engine for long files.
  */
 
 const HEADER_WINDOW_BYTES = 256 * 1024;
@@ -202,6 +204,27 @@ function mp4Type(bytes: Uint8Array, offset: number): string {
   );
 }
 
+/**
+ * AC-3 and E-AC-3 state their layout in a box behind the sample entry. Its own
+ * channel field says 2 for every layout. Null where the box leaves it open.
+ */
+function parseDolbyChannels(bytes: Uint8Array, type: 'ac-3' | 'ec-3'): number | null {
+  // A version 0 entry is 36 bytes long; the box header takes the next 8.
+  if (!matches(bytes, 40, type === 'ac-3' ? 'dac3' : 'dec3')) return null;
+  if (bytes.length < (type === 'ac-3' ? 47 : 49)) return null;
+  let layout: number;
+  if (type === 'ac-3') {
+    layout = bytes[45] >> 2;
+  } else {
+    // Several independent substreams, or a dependent one that adds channels.
+    if ((bytes[45] & 0x07) !== 0 || (bytes[48] & 0x1e) !== 0) return null;
+    layout = bytes[47];
+  }
+  // Three bits of coding mode, then the low-frequency channel. Dual mono is 0.
+  const fullRange = [2, 2, 2, 3, 3, 4, 4, 5][(layout >> 1) & 0x07];
+  return fullRange + (layout & 0x01);
+}
+
 function parseMp4AudioEntry(
   bytes: Uint8Array,
   type: string,
@@ -213,13 +236,11 @@ function parseMp4AudioEntry(
   if (headerBytes !== 8 || declaredSize < 26 || bytes.length < 26) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (type === 'ac-3') {
-    // AC-3 fixes the legacy SoundDescription channelcount at 2; the bitstream
-    // layout may be 5.1. Reserve the format maximum.
-    return AC3_MAX_CHANNELS;
+    return parseDolbyChannels(bytes, type) ?? AC3_MAX_CHANNELS;
   }
   if (type === 'ec-3') {
     // E-AC-3 dependent substreams can extend the layout to 15.1.
-    return EAC3_MAX_CHANNELS;
+    return parseDolbyChannels(bytes, type) ?? EAC3_MAX_CHANNELS;
   }
   const soundDescriptionVersion = view.getUint16(16, false);
   if (soundDescriptionVersion === 2) {
@@ -285,9 +306,10 @@ function parseAdtsHeader(bytes: Uint8Array, offset: number): number | null {
   if (bytes[offset] !== 0xff || (bytes[offset + 1] & 0xf6) !== 0xf0) return null;
   const sampleRateIndex = (bytes[offset + 2] >> 2) & 0x0f;
   const channelConfig = ((bytes[offset + 2] & 0x01) << 2) | ((bytes[offset + 3] & 0xc0) >> 6);
-  // ADTS configuration 7 represents 7.1 (eight channels), not seven. Raw AAC
-  // frames can change configuration, so reserve the format maximum.
-  return sampleRateIndex < 15 && channelConfig > 0 && channelConfig <= 7 ? 8 : null;
+  if (sampleRateIndex === 15 || channelConfig === 0) return null;
+  // Configuration 7 is 7.1, eight channels. A mono header can carry parametric
+  // stereo, which only the decoder finds, so reserve two channels for it.
+  return channelConfig === 7 ? 8 : Math.max(2, channelConfig);
 }
 
 function parseAdts(bytes: Uint8Array): number | null {

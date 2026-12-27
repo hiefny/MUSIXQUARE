@@ -704,6 +704,30 @@ describe('togglePlay file pipeline guard', () => {
       expect(showToast).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['the video that was selected', 4, 4],
+      ['the linked video when none was', -1, undefined],
+    ])('starts a playlist row at %s', async (_name, subIndex, expected) => {
+      setState('playlist.items', [
+        {
+          ...playlistItem(QID_OLD, 'List'),
+          type: 'youtube',
+          videoId: 'FAKEVID0001',
+          playlistId: 'PL_STOPPED',
+        },
+      ]);
+      setState('youtube.currentSubIndex', subIndex);
+
+      togglePlay();
+
+      await vi.waitFor(() =>
+        expect(playTrack).toHaveBeenCalledWith(QID_OLD, expected, {
+          explicitPlaybackIntent: true,
+          ...(expected === undefined ? {} : { continuesVideoOrder: true }),
+        }),
+      );
+    });
+
     it('loads nothing on a guest with playback control', async () => {
       const send = vi.fn();
       setState('network.appRole', 'guest');

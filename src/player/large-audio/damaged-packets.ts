@@ -1,7 +1,7 @@
 import type { EncodedPacket } from 'mediabunny';
 
 /** Longest damaged stretch that plays as silence. More than this is no isolated damage. */
-const MAX_DAMAGED_SECONDS = 3;
+export const MAX_DAMAGED_SECONDS = 3;
 
 /**
  * Packets the decoder could not read, held until the next readable one. The

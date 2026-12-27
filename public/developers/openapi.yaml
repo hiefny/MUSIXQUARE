@@ -1628,6 +1628,7 @@ components:
           maxLength: 255
           description: |
             Any audio/ type or application/ogg, in upper or lower case and without parameters such as ;codecs=opus.
+            Playlist, MIDI, Windows Media and RealAudio types are refused, because no supported browser plays them.
             Send WebM audio as audio/webm, not video/webm. application/octet-stream is accepted only when name ends in
             .mp3, .wav, .flac, .m4a, .aac, .ogg, .oga, .opus, .webm, .aif, .aiff or .caf.
             Any other value returns 400 INVALID_REQUEST.

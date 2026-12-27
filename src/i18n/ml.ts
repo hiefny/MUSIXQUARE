@@ -653,6 +653,7 @@ const ml: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'ഒരു ഡിവൈസിന് ഈ ട്രാക്ക് പ്ലേ ചെയ്യാനായില്ല\nമറ്റെല്ലാവർക്കും പ്ലേബാക്ക് തുടരുന്നു',
   'toast.added_tracks': '{{count}} ട്രാക്കുകൾ ചേർത്തു',
+  'toast.tracks_left_out_full': 'പ്ലേലിസ്റ്റ് നിറഞ്ഞതിനാൽ ചേർത്തില്ല: {{count}}',
   'toast.deleted_tracks': '{{count}} ട്രാക്കുകൾ ഇല്ലാതാക്കി',
   'toast.copied_tracks': '{{count}} ട്രാക്കുകൾ പകർത്തി',
   'toast.moved_tracks': '{{count}} ട്രാക്കുകൾ നീക്കി',
@@ -708,7 +709,8 @@ const ml: Record<I18nKey, string> = {
   'toast.no_invite_code': 'ക്ഷണ കോഡ് ഇതുവരെ ലഭ്യമല്ല',
   'toast.cant_select_file': 'ഫയൽ തിരഞ്ഞെടുക്കാനാകില്ല',
   'toast.unsupported_files_excluded': 'പിന്തുണയ്ക്കാത്ത ഫയലുകൾ ഒഴിവാക്കി: {{count}}',
-  'toast.no_supported_audio_files': 'ചേർക്കാൻ പിന്തുണയ്ക്കുന്ന ഓഡിയോ ഫയലുകളില്ല',
+  'toast.no_supported_audio_files':
+    'ചേർക്കാൻ പിന്തുണയ്ക്കുന്ന ഓഡിയോ ഫയലുകളില്ല\nmp3, m4a, wav പോലുള്ള ഫയൽ തിരഞ്ഞെടുക്കുക',
   'toast.folders_not_added': 'ഫോൾഡറുകൾ ചേർക്കാനാകില്ല\nഫോൾഡറിനുള്ളിലെ ഫയലുകൾ തിരഞ്ഞെടുക്കുക',
   'dialog.large_room_file.title': 'വലിയ റൂമിലെ ഫയൽ പങ്കിടൽ',
   'dialog.large_room_file.message':

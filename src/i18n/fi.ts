@@ -964,6 +964,8 @@ const fi: Record<I18nKey, string> = {
   'pro.suspended_title': 'Tämä PRO-huone ei ole käytettävissä',
   'pro.suspended_message':
     'Pyydä apua huoneen omistajalta. Jos omistat huoneen, kirjoita osoitteeseen contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Tätä linkkiä ei voi enää käyttää. Jos tarvitset uuden linkin, kirjoita osoitteeseen contact@musixquare.com.',
   'pro.loading': 'Ladataan PRO-huonetta…',
   'pro.reconnecting': 'Yhdistetään uudelleen…',
   'pro.connecting_server': 'Yhdistetään palvelimeen…',

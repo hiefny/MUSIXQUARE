@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import {
   STATUS_API_READ_TIMEOUT_MS,
@@ -16,6 +16,7 @@ import {
   type StatusMaintenanceRead,
   type StatusNoteRead,
 } from '../../../cloudflare/status-api.ts';
+import { resetWorkerLogForTests } from '../../../cloudflare/worker-log.ts';
 import type { StatusPayload } from '../../../cloudflare/status-payload.ts';
 import type { StatusD1Database, StatusD1Value } from '../../../cloudflare/status-store.ts';
 
@@ -181,14 +182,23 @@ async function expectDegradedBodyServedFromCache(test: Harness, payload: StatusP
   expect(test.cache.put).toHaveBeenCalledTimes(1);
 }
 
+let warn: MockInstance<typeof console.warn>;
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(T0);
+  resetWorkerLogForTests();
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  warn.mockRestore();
 });
+
+function expectReadWarnings(...reads: Array<{ read: string; reason: string }>) {
+  expect(warn.mock.calls).toEqual(reads.map((fields) => ['[Status page] Read failed', fields]));
+}
 
 describe('GET /api/status', () => {
   it('answers 405 with Allow for every other method, before any read', async () => {
@@ -325,7 +335,7 @@ describe('GET /api/status', () => {
 
   it('gives announcement null when the note cannot be read, and caches it only briefly', async () => {
     for (const test of [
-      harness({ note: async () => ({ status: 'unavailable' }) }),
+      harness({ note: async () => ({ status: 'unavailable', reason: 'timeout' }) }),
       harness({ note: async () => Promise.reject(new Error('control down')) }),
     ]) {
       const payload = await body(await handleStatusApi(get(), test.deps));
@@ -405,6 +415,52 @@ describe('GET /api/status', () => {
     const answer = await body(await handleStatusApi(get(), failed.deps));
     expect(answer.maintenance).toEqual({ active: false, since: null });
     await expectDegradedBodyServedFromCache(failed, answer);
+  });
+});
+
+describe('GET /api/status failed read warnings', () => {
+  it.each([
+    [{ db: false }, { read: 'ledger', reason: 'not_configured' }],
+    [
+      { rows: async () => Promise.reject(new Error('D1_ERROR: private query text')) },
+      { read: 'ledger', reason: 'd1_other' },
+    ],
+    [
+      { note: async () => ({ status: 'unavailable', reason: 'timeout' }) as const },
+      { read: 'note', reason: 'timeout' },
+    ],
+    [
+      { note: async () => Promise.reject(new TypeError('private note text')) },
+      { read: 'note', reason: 'TypeError' },
+    ],
+    [
+      {
+        maintenance: async () => ({
+          enabled: true,
+          controlUnavailable: true,
+          activatedAt: null,
+          failure: 'timeout',
+        }),
+      },
+      { read: 'maintenance', reason: 'timeout' },
+    ],
+    [
+      { maintenance: async () => Promise.reject(new Error('private control text')) },
+      { read: 'maintenance', reason: 'Error' },
+    ],
+  ])('names the read and the reason once a minute (%#)', async (options, expected) => {
+    for (let request = 0; request < 2; request += 1) {
+      const test = harness({ ...options, cache: false });
+      expect((await handleStatusApi(get(), test.deps)).status).toBe(200);
+    }
+    expectReadWarnings(expected);
+  });
+
+  it('stays silent while every read answers, maintenance included', async () => {
+    await handleStatusApi(get(), harness().deps);
+    const maintenance = async () => ({ enabled: true, activatedAt: T0 });
+    await handleStatusApi(get(), harness({ maintenance }).deps);
+    expectReadWarnings();
   });
 });
 
@@ -500,6 +556,7 @@ describe('GET /api/status ledger read bound', () => {
       await vi.advanceTimersByTimeAsync(1_000);
       expect(vi.getTimerCount()).toBe(0);
       await expectDegradedBodyServedFromCache(test, payload);
+      expectReadWarnings({ read: 'ledger', reason: 'timeout' });
     },
   );
 

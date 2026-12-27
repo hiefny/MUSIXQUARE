@@ -162,6 +162,7 @@ import { resolveProYouTubeDuration } from './pro-youtube-duration.ts';
 import { logErrorClass } from './worker-log.ts';
 import {
   finalizeProRoomActivationEntitlement,
+  releaseProRoomActivationReservation,
   reserveProRoomActivationEntitlement,
   reserveProRoomOwnershipTransferEntitlement,
 } from './pro-room-grants.ts';
@@ -8017,6 +8018,7 @@ export class MusixquareProRoom {
     const pendingCheckpoint = this.captureInMemoryState();
     const bucket = this.env.PRO_MEDIA_BUCKET;
     if (!bucket) {
+      this.recordDiagnostic('media_storage', { operation: 'media_delete', reason: 'delete' });
       pending.retryAtMs = nowMs + ASSET_GC_RETRY_SECONDS * 1000;
       try {
         await this.persist({ retainEarlierAlarm: true });
@@ -8034,6 +8036,7 @@ export class MusixquareProRoom {
       // fails, the durable marker and full quota charge remain for a retry.
       for (const objectKey of objectKeys) await bucket.delete(objectKey);
     } catch {
+      this.recordDiagnostic('media_storage', { operation: 'media_delete', reason: 'delete' });
       pending.retryAtMs = nowMs + ASSET_GC_RETRY_SECONDS * 1000;
       try {
         await this.persist({ retainEarlierAlarm: true });
@@ -8086,10 +8089,18 @@ export class MusixquareProRoom {
     const bucket = this.env.PRO_MEDIA_BUCKET;
     if (!bucket) throw new Error('PRO_ROOM_MEDIA_BUCKET_NOT_CONFIGURED');
     let foundObject = false;
-    for (const key of new Set(Array.isArray(objectKey) ? objectKey : [objectKey])) {
-      if (!(await bucket.head(key))) continue;
-      foundObject = true;
-      await bucket.delete(key);
+    let storageStep: 'check' | 'delete' = 'check';
+    try {
+      for (const key of new Set(Array.isArray(objectKey) ? objectKey : [objectKey])) {
+        storageStep = 'check';
+        if (!(await bucket.head(key))) continue;
+        foundObject = true;
+        storageStep = 'delete';
+        await bucket.delete(key);
+      }
+    } catch (error) {
+      this.recordDiagnostic('media_storage', { operation: 'media_cleanup', reason: storageStep });
+      throw error;
     }
     if (foundObject) {
       // A late completion resets the continuous-empty proof even when this
@@ -10462,6 +10473,7 @@ export class MusixquareProRoom {
         bucket.head(asset.objectKey),
       ]);
     } catch {
+      this.recordDiagnostic('media_storage', { operation: 'developer', reason: 'check' });
       return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
     }
     const preparedCredentialError = await this.developerMutationCredentialError(
@@ -10481,6 +10493,7 @@ export class MusixquareProRoom {
       try {
         await bucket.delete(stagingObjectKey);
       } catch {
+        this.recordDiagnostic('media_storage', { operation: 'developer', reason: 'delete' });
         asset.expiresAtMs = Date.now() + 60_000;
         await this.persist();
         return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
@@ -10501,6 +10514,7 @@ export class MusixquareProRoom {
         isCopySourceEtag(stagingObject.etag) &&
         finalObject?.customMetadata?.['mxqr-copy-source-etag'] === stagingObject.etag);
     if (!finalObjectIsCurrent) {
+      let storageStep: 'copy' | 'check' = 'copy';
       try {
         const staged = await bucket.get(stagingObjectKey);
         if (!staged?.body) return errorResponse('UPLOAD_INCOMPLETE', 409);
@@ -10522,12 +10536,15 @@ export class MusixquareProRoom {
             },
           }),
         );
+        storageStep = 'check';
         finalObject = await bucket.head(asset.objectKey);
         if (!objectMatchesReservation(finalObject)) {
+          this.recordDiagnostic('media_storage', { operation: 'developer', reason: storageStep });
           await bucket.delete(asset.objectKey).catch(() => {});
           return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
         }
       } catch {
+        this.recordDiagnostic('media_storage', { operation: 'developer', reason: storageStep });
         await bucket.delete(asset.objectKey).catch(() => {});
         return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
       }
@@ -10800,6 +10817,18 @@ export class MusixquareProRoom {
         return errorResponse('INVALID_REQUEST', 400);
       }
       targetAccountId = parsed.value.targetAccountId;
+    }
+    // Nobody has activated this room, and none can while this mutation runs. A
+    // reservation left by a first try that failed would keep the room for that
+    // one account.
+    if (
+      !(await releaseProRoomActivationReservation(this.env, {
+        roomCode: this.activeRoom.roomCode,
+        roomGeneration: this.activeRoom.roomGeneration,
+        nowMs,
+      }))
+    ) {
+      return errorResponse('PRO_ROOM_REGISTRY_UNAVAILABLE', 503);
     }
     this.activeRoom.activationClaimGeneration += 1;
     // Persist the new generation before returning the credential. A lost
@@ -12360,9 +12389,17 @@ export class MusixquareProRoom {
       removedSessions += 1;
     }
     if (member) delete this.activeRoom.accountMembers[accountId];
+    // An unfinished transfer keeps its record until the next one, which needs
+    // the previous owner in it. The name of a deleted target has no use there:
+    // the tombstone refuses the commit until the claim ends.
+    const pendingTransfer = this.activeRoom.pendingOwnershipTransfer;
+    const pendingNameCleared =
+      pendingTransfer?.targetAccountId === accountId &&
+      pendingTransfer.targetDisplayName !== 'Owner';
+    if (pendingNameCleared) pendingTransfer.targetDisplayName = 'Owner';
     const authorityChanged = !!member || removedSessions > 0;
     return {
-      changed: tombstoneChanged || authorityChanged,
+      changed: tombstoneChanged || authorityChanged || pendingNameCleared,
       authorityChanged,
       ownerAuthorityRemoved: replayedOwnerRemoval,
       removal: replayedOwnerRemoval ? this.activeRoom.ownerAuthorityRemoval : null,
@@ -15139,10 +15176,19 @@ export class MusixquareProRoom {
     );
   }
 
+  /** Every failed cleanup below is only retried; the log says which one. */
+  private decommissionStepFailed(
+    step: ProRoomDiagnosticEventReason<'decommission_failure'>,
+  ): false {
+    this.recordDiagnostic('decommission_failure', { reason: step });
+    return false;
+  }
+
   async purgeDecommissionedMediaPrefix() {
     if ((await readServiceMaintenance(this.env)).enabled) return { ok: false, deletedAny: false };
     const bucket = this.env.PRO_MEDIA_BUCKET;
     if (!bucket || typeof bucket.list !== 'function' || typeof bucket.delete !== 'function') {
+      this.decommissionStepFailed('media');
       return { ok: false, deletedAny: false };
     }
     const prefix = `${proRoomMediaPrefix(this.activeRoom.roomCode, this.activeRoom.roomGeneration)}/`;
@@ -15160,8 +15206,10 @@ export class MusixquareProRoom {
         deletedAny = true;
         await bucket.delete(keys);
       }
+      // Every round deleted a batch, so this is progress: the retry continues.
       return { ok: false, deletedAny };
     } catch {
+      this.decommissionStepFailed('media');
       return { ok: false, deletedAny };
     }
   }
@@ -15169,7 +15217,8 @@ export class MusixquareProRoom {
   async decommissionSignaling(requestId: string) {
     if ((await readServiceMaintenance(this.env)).enabled) return false;
     const namespace = this.env.PRO_SIGNALING_ROOMS;
-    if (!namespace || typeof namespace.idFromName !== 'function') return false;
+    if (!namespace || typeof namespace.idFromName !== 'function')
+      return this.decommissionStepFailed('signaling');
     try {
       const stub = namespace.get(
         namespace.idFromName(
@@ -15194,22 +15243,24 @@ export class MusixquareProRoom {
         INTERNAL_SERVICE_RESPONSE_TIMEOUT_MS,
       );
       const payload = parseInternalJsonResponse(bytes);
+      if (response.status === 503 && payload?.error === 'SERVICE_MAINTENANCE') return false;
       return (
-        response.ok &&
-        payload?.ok === true &&
-        payload.roomCode === this.activeRoom.roomCode &&
-        responseRoomGenerationMatches(payload, this.activeRoom.roomGeneration) &&
-        payload.status === 'decommissioned'
+        (response.ok &&
+          payload?.ok === true &&
+          payload.roomCode === this.activeRoom.roomCode &&
+          responseRoomGenerationMatches(payload, this.activeRoom.roomGeneration) &&
+          payload.status === 'decommissioned') ||
+        this.decommissionStepFailed('signaling')
       );
     } catch {
-      return false;
+      return this.decommissionStepFailed('signaling');
     }
   }
 
   async deleteDeveloperRoomData(requestId: string, nowMs = Date.now()) {
     if ((await readServiceMaintenance(this.env)).enabled) return false;
     const db = this.env.DEVELOPER_API_DB;
-    if (!db?.prepare) return false;
+    if (!db?.prepare) return this.decommissionStepFailed('developer_data');
     try {
       // Generation-scoped authorization fences allow a public room number to
       // be reused without ever reviving credentials from this incarnation.
@@ -15250,17 +15301,19 @@ export class MusixquareProRoom {
         )
         .bind(this.activeRoom.roomCode, this.activeRoom.roomGeneration)
         .all();
-      if ((remainingFence?.results || []).length > 0) return false;
+      if ((remainingFence?.results || []).length > 0)
+        return this.decommissionStepFailed('developer_data');
       return true;
     } catch {
-      return false;
+      return this.decommissionStepFailed('developer_data');
     }
   }
 
   async clearDeveloperRoomLimiter(requestId: string) {
     if ((await readServiceMaintenance(this.env)).enabled) return false;
     const namespace = this.env.DEVELOPER_API_LIMITERS;
-    if (!namespace || typeof namespace.idFromName !== 'function') return false;
+    if (!namespace || typeof namespace.idFromName !== 'function')
+      return this.decommissionStepFailed('developer_limiter');
     try {
       const limiterName = `room:${proRoomObjectName(this.activeRoom.roomCode, this.activeRoom.roomGeneration)}`;
       const stub = namespace.get(namespace.idFromName(limiterName));
@@ -15282,21 +15335,23 @@ export class MusixquareProRoom {
         INTERNAL_SERVICE_RESPONSE_TIMEOUT_MS,
       );
       const payload = parseInternalJsonResponse(bytes);
+      if (response.status === 503 && payload?.error === 'SERVICE_MAINTENANCE') return false;
       return (
-        response.ok &&
-        payload?.ok === true &&
-        payload.roomCode === this.activeRoom.roomCode &&
-        responseRoomGenerationMatches(payload, this.activeRoom.roomGeneration)
+        (response.ok &&
+          payload?.ok === true &&
+          payload.roomCode === this.activeRoom.roomCode &&
+          responseRoomGenerationMatches(payload, this.activeRoom.roomGeneration)) ||
+        this.decommissionStepFailed('developer_limiter')
       );
     } catch {
-      return false;
+      return this.decommissionStepFailed('developer_limiter');
     }
   }
 
   async markRegistryDecommissioned(nowMs: number) {
     if ((await readServiceMaintenance(this.env)).enabled) return false;
     const db = this.env.MUSIXQUARE_ADMIN_DB || this.env.ADMIN_METRICS_DB || null;
-    if (!db?.prepare) return false;
+    if (!db?.prepare) return this.decommissionStepFailed('registry');
     try {
       await db
         .prepare(
@@ -15316,6 +15371,7 @@ export class MusixquareProRoom {
           `UPDATE mxqr_pro_room_registry
            SET label = 'Decommissioned PRO room',
                status = 'decommissioned',
+               suspension_reason = NULL,
                activation_state = 'unactivated',
                updated_at = ?3
            WHERE room_code = ?1 AND room_generation = ?2`,
@@ -15337,10 +15393,11 @@ export class MusixquareProRoom {
         (currentGeneration === this.activeRoom.roomGeneration &&
           row?.status === 'decommissioned') ||
         (isProRoomGeneration(currentGeneration) &&
-          currentGeneration > this.activeRoom.roomGeneration)
+          currentGeneration > this.activeRoom.roomGeneration) ||
+        this.decommissionStepFailed('registry')
       );
     } catch {
-      return false;
+      return this.decommissionStepFailed('registry');
     }
   }
 
@@ -15349,7 +15406,7 @@ export class MusixquareProRoom {
     const db = this.env.MUSIXQUARE_AUTH_DB;
     // Decommission admission requires this production binding. Keep the guard
     // here as a fail-closed defense for rolling or malformed deployments.
-    if (!db?.prepare) return false;
+    if (!db?.prepare) return this.decommissionStepFailed('account_link');
     const roomCode = this.activeRoom.roomCode;
     const roomGeneration = this.activeRoom.roomGeneration;
     try {
@@ -15362,7 +15419,7 @@ export class MusixquareProRoom {
         .run();
       return true;
     } catch {
-      return false;
+      return this.decommissionStepFailed('account_link');
     }
   }
 
@@ -16064,17 +16121,19 @@ export class MusixquareProRoom {
     if (preservedOwnerMemberId === null) {
       return errorResponse('OWNER_TRANSFER_OWNER_IDENTITY_INVALID', 409);
     }
-    if (
-      !(await reserveProRoomOwnershipTransferEntitlement(this.env, {
+    let reserved: boolean;
+    try {
+      reserved = await reserveProRoomOwnershipTransferEntitlement(this.env, {
         targetAccountId: asserted.account.accountId,
         roomCode: this.activeRoom.roomCode,
         roomGeneration: this.activeRoom.roomGeneration,
         requestId,
         nowMs,
-      }))
-    ) {
-      return errorResponse('ACCOUNT_PRO_ROOM_LIMIT_REACHED', 409);
+      });
+    } catch {
+      return errorResponse('PRO_ROOM_REGISTRY_UNAVAILABLE', 503);
     }
+    if (!reserved) return errorResponse('ACCOUNT_PRO_ROOM_LIMIT_REACHED', 409);
     // An unfinished transfer without a previous owner was a return to that
     // owner, or it began in a room without one. Its target then holds the room
     // link that this transfer has to retire.
@@ -16507,16 +16566,18 @@ export class MusixquareProRoom {
     ) {
       return errorResponse('OWNER_ACCOUNT_LINK_CONFLICT', 409);
     }
-    if (
-      !(await reserveProRoomActivationEntitlement(this.env, {
+    let reserved: boolean;
+    try {
+      reserved = await reserveProRoomActivationEntitlement(this.env, {
         accountId: asserted.account.accountId,
         roomCode: this.activeRoom.roomCode,
         roomGeneration: this.activeRoom.roomGeneration,
         nowMs,
-      }))
-    ) {
-      return errorResponse('ACCOUNT_PRO_ROOM_LIMIT_REACHED', 409);
+      });
+    } catch {
+      return errorResponse('PRO_ROOM_REGISTRY_UNAVAILABLE', 503);
     }
+    if (!reserved) return errorResponse('ACCOUNT_PRO_ROOM_LIMIT_REACHED', 409);
     this.activeRoom.status = 'active';
     this.activeRoom.suspensionReason = null;
     this.activeRoom.authEpoch = 1;
@@ -19215,6 +19276,7 @@ export class MusixquareProRoom {
         this.env.PRO_MEDIA_BUCKET.head(asset.objectKey),
       ]);
     } catch {
+      this.recordDiagnostic('media_storage', { operation: 'media_complete', reason: 'check' });
       return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
     }
 
@@ -19228,6 +19290,7 @@ export class MusixquareProRoom {
       try {
         await this.env.PRO_MEDIA_BUCKET.delete(stagingObjectKey);
       } catch {
+        this.recordDiagnostic('media_storage', { operation: 'media_complete', reason: 'delete' });
         asset.expiresAtMs = Date.now() + 60_000;
         await this.persist();
         return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
@@ -19242,6 +19305,7 @@ export class MusixquareProRoom {
 
     if (!finalObjectMatchesReservation(finalObject)) {
       if (!isCopySourceEtag(stagingObject?.etag)) {
+        this.recordDiagnostic('media_storage', { operation: 'media_complete', reason: 'check' });
         return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
       }
       if (
@@ -19351,6 +19415,7 @@ export class MusixquareProRoom {
       );
     } catch (error) {
       if (!(error instanceof RoomStateStorageCommitError)) throw error;
+      this.recordDiagnostic('media_storage', { operation: 'media_complete', reason: 'commit' });
       return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
     }
     if (!committed.ok) return committed;

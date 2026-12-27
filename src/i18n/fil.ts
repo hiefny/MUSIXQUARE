@@ -991,6 +991,8 @@ const fil: Record<I18nKey, string> = {
   'pro.suspended_title': 'Hindi available ang PRO room na ito',
   'pro.suspended_message':
     'Humingi ng tulong sa may-ari ng kuwarto. Kung ikaw ang may-ari ng kuwarto, sumulat sa contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Hindi na magagamit ang link na ito. Kung kailangan mo ng bagong link, sumulat sa contact@musixquare.com.',
   'pro.loading': 'Nilo-load ang PRO room...',
   'pro.reconnecting': 'Muling kumokonekta...',
   'pro.connecting_server': 'Kumokonekta sa server...',

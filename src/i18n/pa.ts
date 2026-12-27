@@ -908,6 +908,8 @@ const pa: Record<I18nKey, string> = {
   'pro.suspended_title': 'ਇਹ PRO ਰੂਮ ਉਪਲਬਧ ਨਹੀਂ ਹੈ',
   'pro.suspended_message':
     'ਮਦਦ ਲਈ ਰੂਮ ਦੇ ਮਾਲਕ ਨੂੰ ਪੁੱਛੋ। ਜੇ ਤੁਸੀਂ ਰੂਮ ਦੇ ਮਾਲਕ ਹੋ, ਤਾਂ contact@musixquare.com ਉੱਤੇ ਸੰਪਰਕ ਕਰੋ।',
+  'pro.suspended_link_message':
+    'ਇਹ ਲਿੰਕ ਹੁਣ ਵਰਤਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ। ਨਵਾਂ ਲਿੰਕ ਚਾਹੀਦਾ ਹੋਵੇ ਤਾਂ contact@musixquare.com ਉੱਤੇ ਸੰਪਰਕ ਕਰੋ।',
   'pro.loading': 'PRO ਰੂਮ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
   'pro.reconnecting': 'ਮੁੜ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ...',
   'pro.connecting_server': 'ਸਰਵਰ ਨਾਲ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ...',

@@ -891,6 +891,8 @@ const ptBr: Record<I18nKey, string> = {
   'pro.suspended_title': 'Esta sala PRO está indisponível',
   'pro.suspended_message':
     'Peça ajuda ao proprietário. Se a sala for sua, escreva para contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Este link não pode mais ser usado. Se precisar de um novo link, escreva para contact@musixquare.com.',
   'pro.loading': 'Carregando sala PRO...',
   'pro.reconnecting': 'Reconectando...',
   'pro.connecting_server': 'Conectando ao servidor...',

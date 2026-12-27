@@ -1005,6 +1005,8 @@ const el: Record<I18nKey, string> = {
   'pro.suspended_title': 'Αυτό το δωμάτιο PRO δεν είναι διαθέσιμο',
   'pro.suspended_message':
     'Ζητήστε βοήθεια από τον κάτοχο του δωματίου. Αν το δωμάτιο είναι δικό σας, γράψτε στο contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Αυτός ο σύνδεσμος δεν μπορεί πλέον να χρησιμοποιηθεί. Αν χρειάζεστε νέο σύνδεσμο, γράψτε στο contact@musixquare.com.',
   'pro.loading': 'Φόρτωση δωματίου PRO...',
   'pro.reconnecting': 'Επανασύνδεση...',
   'pro.connecting_server': 'Σύνδεση με τον διακομιστή...',

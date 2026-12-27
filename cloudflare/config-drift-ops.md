@@ -158,8 +158,10 @@ credential-free custom event schema and the release/health summaries.
 `[SignalingDiagnostic]` schema 1 records only failures: the fixed operation and
 object family (`worker`, `room`, `http_bridge`, `rate_limit`), disposition
 (`propagated`, `handled`, `background_registration`), validated Worker version
-UUID, allowlisted error type/code, provider boolean flags, and at most five
-known module/line/column coordinates. It never emits the raw error, stack,
+UUID, allowlisted error type/code, provider boolean flags, at most five
+known module/line/column coordinates, and, for a refusal that throws no error,
+the numeric status another object refused with (`upstreamStatus`).
+It never emits the raw error, stack,
 cause, URL, request/message body, socket attachment, close reason, room code,
 peer ID, or account ID. Up to two aggregate members use the same bounded
 summary. Existing raw-error warnings use this schema too.

@@ -895,6 +895,8 @@ const de: Record<I18nKey, string> = {
   'pro.suspended_title': 'Dieser PRO-Raum ist derzeit nicht verfügbar',
   'pro.suspended_message':
     'Bitte wende dich an den Raumbesitzer. Wenn dir der Raum gehört, schreib an contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Dieser Link kann nicht mehr verwendet werden. Wenn du einen neuen Link brauchst, schreib an contact@musixquare.com.',
   'pro.loading': 'PRO-Raum wird geladen...',
   'pro.reconnecting': 'Verbindung wird wiederhergestellt...',
   'pro.connecting_server': 'Verbindung zum Server wird hergestellt...',

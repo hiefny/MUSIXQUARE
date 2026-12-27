@@ -1687,6 +1687,48 @@ describe('PRO room setup flow', () => {
       );
       expect(mocks.transferOwner).toHaveBeenCalledOnce();
     });
+
+    it('ends with one Cancel after the browser blocked the login window', async () => {
+      mocks.takeClaims.mockReturnValue({
+        ownerTransferClaimToken: CLAIM,
+        ownerTransferClaimPresent: true,
+      });
+      mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'suspended' });
+      mocks.transferOwner.mockRejectedValue(new ProRoomApiError('ACCOUNT_SESSION_REQUIRED', 401));
+      mocks.loginPopup.mockResolvedValue('blocked');
+      mocks.showDialog
+        .mockImplementationOnce(async (options: { onPrimaryActivation: () => void }) => {
+          options.onPrimaryActivation();
+          return { action: 'ok' };
+        })
+        .mockResolvedValueOnce({ action: 'secondary' });
+
+      await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(false);
+
+      expect(mocks.showDialog).toHaveBeenCalledTimes(2);
+      expect(mocks.showDialog).not.toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'account.login_cancelled' }),
+      );
+    });
+  });
+
+  it('says that the room is suspended instead of offering a retry of its link', async () => {
+    mocks.takeClaims.mockReturnValue({
+      ownerTransferClaimToken: CLAIM,
+      ownerTransferClaimPresent: true,
+    });
+    mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'suspended' });
+    mocks.transferOwner.mockRejectedValue(new ProRoomApiError('ROOM_SUSPENDED', 423));
+    mocks.showDialog.mockResolvedValueOnce({ action: 'ok' });
+
+    await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(false);
+
+    expect(mocks.transferOwner).toHaveBeenCalledOnce();
+    expect(mocks.showDialog).toHaveBeenCalledExactlyOnceWith({
+      title: 'pro.suspended_title',
+      message: 'pro.suspended_link_message',
+      buttonText: 'common.ok',
+    });
   });
 
   it('does not retry a transfer link rejected by an unknown 4xx or rate limit', async () => {

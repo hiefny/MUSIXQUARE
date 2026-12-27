@@ -969,6 +969,8 @@ const sv: Record<I18nKey, string> = {
   'pro.suspended_title': 'PRO-rummet är inte tillgängligt',
   'pro.suspended_message':
     'Be rumsägaren om hjälp. Skriv till contact@musixquare.com om du själv äger rummet.',
+  'pro.suspended_link_message':
+    'Länken kan inte längre användas. Skriv till contact@musixquare.com om du behöver en ny länk.',
   'pro.loading': 'Läser in PRO-rummet…',
   'pro.reconnecting': 'Ansluter igen…',
   'pro.connecting_server': 'Ansluter till servern…',

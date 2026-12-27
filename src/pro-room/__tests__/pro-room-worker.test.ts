@@ -7,6 +7,7 @@ import {
   describe,
   expect,
   it,
+  onTestFinished,
   vi,
   type Mock,
   type MockInstance,
@@ -53,6 +54,7 @@ import {
   SERVICE_CONTROL_STATUS_VERSION_HEADER,
 } from '../../../cloudflare/service-maintenance.ts';
 import { createProClient } from '../../../scripts/mx/pro.mts';
+import { SqliteD1, trackedSql } from '../../core/__tests__/helpers/worker-test-bindings.ts';
 import developerApiFacadeWorker from '../../../cloudflare/developer-api-facade-worker.ts';
 import developerApiWorker, {
   deriveDeveloperApiKeyDigest,
@@ -7292,6 +7294,17 @@ function mutateInternalDeveloperQueue(
   );
 }
 
+/** The failures of one kind that the room logged since this call. */
+function recordedFailures(event: 'decommission_failure' | 'media_storage') {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+  onTestFinished(() => log.mockRestore());
+  return () =>
+    log.mock.calls
+      .map(([record]) => record as Record<string, unknown>)
+      .filter((record) => record?.diagnostic === 'pro_room' && record.event === event)
+      .map(({ operation, reason }) => ({ operation, reason }));
+}
+
 function createInternalDeveloperUpload(
   worker: MusixquareProRoom,
   keyId: string,
@@ -11601,6 +11614,67 @@ describe('PRO room private Developer API projections', () => {
     expect(internal.room.playlist).toHaveLength(1);
   });
 
+  it.each([
+    [
+      'the check',
+      'check',
+      (bucket: FakeR2Bucket) =>
+        vi.spyOn(bucket, 'head').mockRejectedValue(new Error('private check')),
+    ],
+    [
+      'the deletion of a mismatched file',
+      'delete',
+      (bucket: FakeR2Bucket, stagingObjectKey: string) => {
+        bucket.objects.get(stagingObjectKey)!.size += 1;
+        bucket.deleteError = new Error('private delete');
+      },
+    ],
+    [
+      'the copy',
+      'copy',
+      (bucket: FakeR2Bucket) => vi.spyOn(bucket, 'put').mockRejectedValue(new Error('private put')),
+    ],
+    [
+      'the check of the copy',
+      'check',
+      (bucket: FakeR2Bucket) => vi.spyOn(bucket, 'put').mockResolvedValue(undefined),
+    ],
+  ])('records %s at which a Developer API upload stopped', async (_name, reason, arrange) => {
+    const { worker, bucket } = await activatedRoom();
+    const keyId = 'S'.repeat(16);
+    const media = { name: 'Stopped.wav', byteLength: 44, mime: 'audio/wav' };
+    const reserved = await responseJson(
+      await createInternalDeveloperUpload(worker, keyId, 'upload-stopped-reserve', media),
+    );
+    const asset = worker.room!.assets[reserved.assetId]!;
+    bucket.objects.set(asset.stagingObjectKey!, {
+      size: asset.byteLength,
+      httpMetadata: { contentType: asset.mime },
+      customMetadata: {
+        'mxqr-room': ROOM_CODE,
+        'mxqr-generation': String(asset.roomGeneration ?? 0),
+        'mxqr-asset': asset.assetId,
+        'mxqr-version': String(asset.version),
+        'mxqr-bytes': String(asset.byteLength),
+      },
+    });
+    arrange(bucket, asset.stagingObjectKey!);
+    const failures = recordedFailures('media_storage');
+
+    const response = await completeInternalDeveloperUpload(
+      worker,
+      keyId,
+      'upload-stopped-complete',
+      reserved.assetId,
+    );
+    expect(response.status).toBe(503);
+    expect(await responseJson(response)).toEqual({ error: 'MEDIA_STORAGE_UNAVAILABLE' });
+    expect(failures()).toEqual([{ operation: 'developer', reason }]);
+    expect(JSON.stringify(vi.mocked(console.log).mock.calls)).not.toMatch(
+      /private|staging_|object_|Stopped/,
+    );
+  });
+
   it('keeps every root internal path unreachable on the public PRO hostname', async () => {
     const response = await proRoomWorker.fetch(
       new Request('https://pro.musixquare.com/internal/developer/v1/read', {
@@ -15507,6 +15581,35 @@ describe('persistent PRO room bootstrap and activation', () => {
     expect(internal.room.status).toBe('active');
   });
 
+  it('records the deletion of a suspended room in the registry', async () => {
+    const context = await activatedRoom();
+    const admin = new SqliteD1('admin', trackedSql('admin-metrics.schema.sql'));
+    entitlementDatabases.add(admin.database);
+    admin.database
+      .prepare(
+        `INSERT INTO mxqr_pro_room_registry
+           (room_code, label, status, suspension_reason, activation_state, room_generation,
+            created_at, updated_at)
+         VALUES (?, 'Suspended room', 'suspended', 'operator_suspended', 'active', 0, 1, 1)`,
+      )
+      .run(ROOM_CODE);
+    const internal = context.worker as unknown as {
+      env: Record<string, any>;
+      room: Record<string, any>;
+      markRegistryDecommissioned(nowMs: number): Promise<boolean>;
+    };
+    internal.env.MUSIXQUARE_ADMIN_DB = admin;
+    internal.room.status = 'decommissioning';
+    internal.room.decommission = { requestId: '018f977e-5df5-4c8f-bb80-55d847ddec9e' };
+
+    expect(await internal.markRegistryDecommissioned(2_000)).toBe(true);
+    expect(admin.rows('SELECT status, suspension_reason FROM mxqr_pro_room_registry')).toEqual([
+      { status: 'decommissioned', suspension_reason: null },
+    ]);
+    // A later try of the same deletion finds it done.
+    expect(await internal.markRegistryDecommissioned(3_000)).toBe(true);
+  });
+
   it('bounds an uncooperative signaling decommission call and aborts its request', async () => {
     vi.useFakeTimers();
     const context = await activatedRoom();
@@ -15580,13 +15683,14 @@ describe('persistent PRO room bootstrap and activation', () => {
   });
 
   it.each([
-    'the signaling server',
-    'the API database',
-    'an API fence written during the clean-up',
-    'the API limits',
-    'the media storage',
-    'the room list',
-  ])('does not call a room deleted while %s stands in the way', async (blocker) => {
+    ['the signaling server', 'signaling'],
+    ['the API database', 'developer_data'],
+    ['an API fence written during the clean-up', 'developer_data'],
+    ['the API limits', 'developer_limiter'],
+    ['the media storage', 'media'],
+    ['the room list', 'registry'],
+  ])('does not call a room deleted while %s stands in the way', async (blocker, step) => {
+    const failedSteps = recordedFailures('decommission_failure');
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-28T00:00:00.000Z'));
     const context = await activatedRoom();
@@ -15676,9 +15780,12 @@ describe('persistent PRO room bootstrap and activation', () => {
     vi.setSystemTime(lastPassMs);
     blocked = true;
     cleaned.length = 0;
+    // Waiting for old upload links and for the empty hour is no failure.
+    expect(failedSteps()).toEqual([]);
 
     await internal.alarm();
     expect(cleaned).toContain(blocker);
+    expect(failedSteps()).toEqual([{ operation: null, reason: step }]);
     expect(internal.room.status).toBe('decommissioning');
     expect(registryStatus).toBe('decommissioning');
     expect(context.state.storage.alarm).toBe(lastPassMs + 60_000);
@@ -15697,6 +15804,35 @@ describe('persistent PRO room bootstrap and activation', () => {
     expect(new Set(cleaned).size).toBe(6);
     expect(internal.room.status).toBe('decommissioned');
     expect(registryStatus).toBe('decommissioned');
+    expect(failedSteps()).toHaveLength(1);
+  });
+
+  it('writes no deletion failure while the signaling server or the API is under maintenance', async () => {
+    const failedSteps = recordedFailures('decommission_failure');
+    const context = await activatedRoom();
+    const internal = context.worker as unknown as {
+      env: Record<string, any>;
+      decommissionSignaling(requestId: string): Promise<boolean>;
+      clearDeveloperRoomLimiter(requestId: string): Promise<boolean>;
+    };
+    const answering = (body: unknown) => ({
+      idFromName: (name: string) => name,
+      get: () => ({ fetch: async () => Response.json(body, { status: 503 }) }),
+    });
+    const requestId = '018f977e-5df5-4c8f-bb80-55d847ddec9a';
+    const maintenance = answering({ error: 'SERVICE_MAINTENANCE', maintenance: true });
+    internal.env.PRO_SIGNALING_ROOMS = maintenance;
+    internal.env.DEVELOPER_API_LIMITERS = maintenance;
+    expect(await internal.decommissionSignaling(requestId)).toBe(false);
+    expect(await internal.clearDeveloperRoomLimiter(requestId)).toBe(false);
+    expect(failedSteps()).toEqual([]);
+
+    const broken = answering({ error: 'PRO_SIGNALING_ROOM_STATE_UNAVAILABLE' });
+    internal.env.PRO_SIGNALING_ROOMS = broken;
+    internal.env.DEVELOPER_API_LIMITERS = broken;
+    expect(await internal.decommissionSignaling(requestId)).toBe(false);
+    expect(await internal.clearDeveloperRoomLimiter(requestId)).toBe(false);
+    expect(failedSteps().map(({ reason }) => reason)).toEqual(['signaling', 'developer_limiter']);
   });
 
   it('restores the active room when the initial decommission tombstone commit fails', async () => {
@@ -16509,6 +16645,70 @@ describe('persistent PRO room bootstrap and activation', () => {
     const otherAccountId = `acct_${'B'.repeat(22)}`;
     expect((await activate(otherAccountId)).status).toBe(200);
     expect(worker.room).toMatchObject({ status: 'active', ownerAccountId: otherAccountId });
+  });
+
+  it('gives an unfinished first activation up when the admin issues a new link', async () => {
+    const roomCode = '000002';
+    const env = environment();
+    const worker = new MusixquareProRoom(new FakeState() as never, env as never);
+    const admin = (path: string) =>
+      worker.fetch(
+        new Request(`https://pro-room.internal/internal/admin/${path}`, {
+          method: 'POST',
+          headers: { 'x-mxqr-pro-room-code': roomCode, 'x-mxqr-pro-room-generation': '0' },
+        }),
+      );
+    expect((await admin('provision')).status).toBe(200);
+    const issue = async () => {
+      const issued = await admin('activation-claim');
+      expect(issued.status).toBe(200);
+      const { activationUrl } = await responseJson(issued);
+      return decodeURIComponent(new URL(activationUrl).hash.replace(/^#pro-claim=/, ''));
+    };
+    const activate = async (claimToken: string, accountId: string) =>
+      worker.fetch(
+        await withAccountAssertion(
+          jsonRequestForRoom(roomCode, '/activation', 'POST', { claimToken, ownerName: 'Owner' }),
+          accountId,
+          'Owner',
+          roomCode,
+        ),
+      );
+    const otherAccountId = `acct_${'B'.repeat(22)}`;
+
+    // The records cannot be written: nothing is known about the account.
+    const firstClaim = await issue();
+    const batch = vi
+      .spyOn(env.MUSIXQUARE_ADMIN_DB, 'batch')
+      .mockRejectedValueOnce(new Error('store unavailable'));
+    const unavailable = await activate(firstClaim, ACTIVATION_OWNER_ACCOUNT_ID);
+    batch.mockRestore();
+    expect(unavailable.status).toBe(503);
+    expect(await responseJson(unavailable)).toEqual({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' });
+    expect(worker.room).toMatchObject({ status: 'unactivated', ownerAccountId: null });
+
+    // A try that reserved the room for one account and then stopped.
+    await env.MUSIXQUARE_ADMIN_DB.prepare(
+      `INSERT INTO mxqr_pro_account_entitlements
+       (account_id, room_code, room_generation, source_kind, source_ref, status, created_at, updated_at)
+       VALUES (?1, ?2, 0, 'legacy_activation', 'stopped-try', 'reserved', 1, 1)`,
+    )
+      .bind(ACTIVATION_OWNER_ACCOUNT_ID, roomCode)
+      .run();
+    expect((await activate(firstClaim, otherAccountId)).status).toBe(409);
+
+    expect((await activate(await issue(), otherAccountId)).status).toBe(200);
+    expect(worker.room).toMatchObject({ status: 'active', ownerAccountId: otherAccountId });
+
+    // An active room takes no new activation link, so its record stays.
+    expect((await admin('activation-claim')).status).toBe(409);
+    expect(
+      await env.MUSIXQUARE_ADMIN_DB.prepare(
+        `SELECT status FROM mxqr_pro_account_entitlements WHERE account_id = ?1`,
+      )
+        .bind(otherAccountId)
+        .first(),
+    ).toEqual({ status: 'active' });
   });
 
   it('issues a short-lived owner recovery link only for an active room', async () => {
@@ -27530,6 +27730,40 @@ describe('persistent PRO room private media accounting', () => {
     });
   });
 
+  it.each([
+    [
+      'check',
+      (context: Awaited<ReturnType<typeof copyFixture>>) =>
+        vi.spyOn(context.bucket, 'head').mockRejectedValue(new Error('private check')),
+    ],
+    [
+      'delete',
+      (context: Awaited<ReturnType<typeof copyFixture>>) => {
+        context.bucket.objects.get(context.asset.stagingObjectKey!)!.size += 1;
+        context.bucket.deleteError = new Error('private delete');
+      },
+    ],
+    [
+      'commit',
+      (context: Awaited<ReturnType<typeof copyFixture>>) => {
+        const put = context.state.storage.put.bind(context.state.storage);
+        context.state.storage.put = async (key, value) => {
+          const core = (value as { core?: StoredRoom }).core;
+          if (core?.assets[context.assetId]?.status === 'ready') throw new Error('private commit');
+          return put(key, value);
+        };
+      },
+    ],
+  ] as const)('records the %s at which a browser upload stopped', async (reason, arrange) => {
+    const context = await copyFixture();
+    arrange(context);
+    const failures = recordedFailures('media_storage');
+    const response = await context.worker.fetch(context.completion());
+    expect(response.status).toBe(503);
+    expect(await responseJson(response)).toEqual({ error: 'MEDIA_STORAGE_UNAVAILABLE' });
+    expect(failures()).toEqual([{ operation: 'media_complete', reason }]);
+  });
+
   // The presigned CopyObject has not run against production R2 before 9.0.17.
   // Any outcome short of a verified final object falls back to the binding
   // get/put that browser completion used through 9.0.16, under the same pinned
@@ -29263,9 +29497,11 @@ describe('persistent PRO room private media accounting', () => {
     };
 
     // A failing store is asked again after a minute.
+    const failures = recordedFailures('media_storage');
     head.mockRejectedValueOnce(new Error('R2 unavailable'));
     await runNextCheck();
     expect(watched.stagingCleanupAfterMs).toBe(Date.now() + 60_000);
+    expect(failures()).toEqual([{ operation: 'media_cleanup', reason: 'check' }]);
 
     await runNextCheck();
     await runNextCheck();
@@ -29299,6 +29535,7 @@ describe('persistent PRO room private media accounting', () => {
     const asset = storedCanonicalRoom(state).assets[assetId]!;
     bucket.objects.set(asset.stagingObjectKey, { staged: true });
     bucket.deleteError = new Error('temporary R2 failure');
+    const failures = recordedFailures('media_storage');
 
     const failed = await worker.fetch(
       request(
@@ -29309,6 +29546,7 @@ describe('persistent PRO room private media accounting', () => {
     );
     expect(failed.status).toBe(503);
     expect(await responseJson(failed)).toEqual({ error: 'MEDIA_STORAGE_UNAVAILABLE' });
+    expect(failures()).toEqual([{ operation: 'media_delete', reason: 'delete' }]);
     let stored = storedCanonicalRoom(state) as StoredRoom & {
       quota: { usedBytes: number; reservedBytes: number };
     };

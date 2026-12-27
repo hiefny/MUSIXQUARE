@@ -989,6 +989,8 @@ const it: Record<I18nKey, string> = {
   'pro.suspended_title': 'Questa stanza PRO non è disponibile',
   'pro.suspended_message':
     'Chiedi aiuto al proprietario della stanza. Se la stanza è tua, scrivi a contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Questo link non può più essere utilizzato. Se ti serve un nuovo link, scrivi a contact@musixquare.com.',
   'pro.loading': 'Caricamento stanza PRO...',
   'pro.reconnecting': 'Riconnessione...',
   'pro.connecting_server': 'Connessione al server...',

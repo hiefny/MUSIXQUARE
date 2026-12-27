@@ -977,6 +977,8 @@ const pl: Record<I18nKey, string> = {
   'pro.suspended_title': 'Ten pokój PRO jest obecnie niedostępny',
   'pro.suspended_message':
     'Skontaktuj się z właścicielem pokoju. Jeśli to Twój pokój, napisz na contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Tego linku nie można już użyć. Jeśli potrzebujesz nowego linku, napisz na contact@musixquare.com.',
   'pro.loading': 'Ładowanie pokoju PRO…',
   'pro.reconnecting': 'Ponowne łączenie…',
   'pro.connecting_server': 'Łączenie z serwerem…',

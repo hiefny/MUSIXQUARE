@@ -864,6 +864,8 @@ const ja: Record<I18nKey, string> = {
   'pro.suspended_title': 'このPROルームは現在利用できません',
   'pro.suspended_message':
     'ルームのオーナーにお問い合わせください。ご自身がオーナーの場合はcontact@musixquare.comまでお問い合わせください。',
+  'pro.suspended_link_message':
+    'このリンクはもう使用できません。新しいリンクが必要な場合はcontact@musixquare.comまでお問い合わせください。',
   'pro.loading': 'PROルームを読み込み中...',
   'pro.reconnecting': '再接続中...',
   'pro.connecting_server': 'サーバーに接続中...',

@@ -10,7 +10,8 @@
  * failed read never turns into a 5xx: without the ledger every row reads
  * results_unavailable, and without the note there is no announcement.
  * generatedAt is stamped with the serve time on every answer, cached bodies
- * included, and query strings are ignored.
+ * included, and query strings are ignored. Each failed read leaves one warning
+ * per isolate and minute that names the read and why it failed.
  *
  * The ledger read is raced against STATUS_API_READ_TIMEOUT_MS, and a read
  * still running at that bound counts as failed. The maintenance and note
@@ -35,18 +36,21 @@ import {
 } from './status-contract.ts';
 import { buildStatusPayload, type StatusMaintenanceInput } from './status-payload.ts';
 import { readStatusChecks, type StatusD1Database } from './status-store.ts';
+import { logErrorClass, warnOncePerMinute } from './worker-log.ts';
 
 /** The fields of the App's maintenance read that /api/status uses. */
 export interface StatusMaintenanceRead {
   readonly enabled: boolean;
   readonly controlUnavailable?: boolean | undefined;
+  /** Why the control object gave no usable answer, when controlUnavailable. */
+  readonly failure?: string | null | undefined;
   readonly activatedAt: number | null;
 }
 
 /** The App's read of the status note: the published note (or none), or a failed read. */
 export type StatusNoteRead =
   | { readonly status: 'ok'; readonly note: StatusPublicNote | null }
-  | { readonly status: 'unavailable' };
+  | { readonly status: 'unavailable'; readonly reason: string };
 
 /** The part of the Workers default cache that /api/status uses. */
 export interface StatusEdgeCache {
@@ -109,6 +113,10 @@ async function readCachedBody(cache: StatusEdgeCache, key: Request): Promise<obj
   }
 }
 
+function warnReadFailed(read: 'ledger' | 'maintenance' | 'note', reason: string): void {
+  warnOncePerMinute('[Status page] Read failed', { read, reason });
+}
+
 /** The ledger when it was not read: no database, a failed read or one past its bound. */
 const LEDGER_UNREAD: StatusRead<StatusCheckRow[] | null> = Object.freeze({
   read: false,
@@ -127,20 +135,33 @@ async function readRows(
   let db: StatusD1Database | null;
   try {
     db = deps.adminDb();
-  } catch {
+  } catch (error) {
+    warnReadFailed('ledger', logErrorClass(error));
     return LEDGER_UNREAD;
   }
-  if (!db) return LEDGER_UNREAD;
+  if (!db) {
+    warnReadFailed('ledger', 'not_configured');
+    return LEDGER_UNREAD;
+  }
   const sinceMs = nowMs - STATUS_RESULT_RETENTION_MS;
+  let timedOut = false;
   const answer = Promise.resolve(db)
     .then((ledger) => readStatusChecks(ledger, sinceMs))
     .then(
       (rows): StatusRead<StatusCheckRow[] | null> => ({ read: true, value: rows }),
-      () => LEDGER_UNREAD,
+      (error: unknown) => {
+        // Past its bound the read is already reported as a timeout.
+        if (!timedOut) warnReadFailed('ledger', logErrorClass(error));
+        return LEDGER_UNREAD;
+      },
     );
   let timer: ReturnType<typeof setTimeout> | null = null;
   const deadline = new Promise<StatusRead<StatusCheckRow[] | null>>((resolve) => {
-    timer = setTimeout(() => resolve(LEDGER_UNREAD), STATUS_API_READ_TIMEOUT_MS);
+    timer = setTimeout(() => {
+      timedOut = true;
+      warnReadFailed('ledger', 'timeout');
+      resolve(LEDGER_UNREAD);
+    }, STATUS_API_READ_TIMEOUT_MS);
   });
   try {
     return await Promise.race([answer, deadline]);
@@ -155,9 +176,13 @@ async function readMaintenance(
   try {
     const state = await deps.readMaintenance();
     // A control-plane outage reads as enabled but unavailable; it is not maintenance.
+    if (state.controlUnavailable === true) {
+      warnReadFailed('maintenance', state.failure ?? 'unavailable');
+    }
     const active = state.enabled === true && state.controlUnavailable !== true;
     return { read: true, value: { active, sinceMs: active ? state.activatedAt : null } };
-  } catch {
+  } catch (error) {
+    warnReadFailed('maintenance', logErrorClass(error));
     return { read: false, value: { active: false, sinceMs: null } };
   }
 }
@@ -165,10 +190,11 @@ async function readMaintenance(
 async function readNote(deps: StatusApiDependencies): Promise<StatusRead<StatusPublicNote | null>> {
   try {
     const answer = await deps.readStatusNote();
-    return answer.status === 'ok'
-      ? { read: true, value: answer.note }
-      : { read: false, value: null };
-  } catch {
+    if (answer.status === 'ok') return { read: true, value: answer.note };
+    warnReadFailed('note', answer.reason);
+    return { read: false, value: null };
+  } catch (error) {
+    warnReadFailed('note', logErrorClass(error));
     return { read: false, value: null };
   }
 }

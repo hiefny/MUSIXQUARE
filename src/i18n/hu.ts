@@ -977,6 +977,8 @@ const hu: Record<I18nKey, string> = {
   'pro.suspended_title': 'Ez a PRO-szoba nem érhető el',
   'pro.suspended_message':
     'Kérj segítséget a szobatulajdonostól. Ha te vagy a szoba tulajdonosa, írj a contact@musixquare.com címre.',
+  'pro.suspended_link_message':
+    'Ez a hivatkozás már nem használható. Ha új hivatkozásra van szükséged, írj a contact@musixquare.com címre.',
   'pro.loading': 'PRO-szoba betöltése...',
   'pro.reconnecting': 'Újracsatlakozás...',
   'pro.connecting_server': 'Csatlakozás a kiszolgálóhoz...',

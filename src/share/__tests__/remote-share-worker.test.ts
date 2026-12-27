@@ -2034,7 +2034,10 @@ describe('remote-share Worker capability gate', () => {
     const body = await response.text();
     expect(JSON.parse(body)).toEqual({ error: 'internal server error' });
     expect(body).not.toContain(internalDetail);
-    expect(errorLog).toHaveBeenCalledWith('remote share request failed', 'Error');
+    expect(errorLog).toHaveBeenCalledWith('remote share request failed', {
+      operation: 'security_config',
+      errorClass: 'Error',
+    });
   });
 
   it('converts asynchronous route failures into the stable JSON and CORS boundary', async () => {
@@ -2076,7 +2079,10 @@ describe('remote-share Worker capability gate', () => {
     expect(response.status).toBe(500);
     expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
     await expect(response.json()).resolves.toEqual({ error: 'internal server error' });
-    expect(errorLog).toHaveBeenCalledWith('remote share request failed', 'Error');
+    expect(errorLog).toHaveBeenCalledExactlyOnceWith('remote share request failed', {
+      operation: 'complete',
+      errorClass: 'Error',
+    });
     errorLog.mockRestore();
   });
 

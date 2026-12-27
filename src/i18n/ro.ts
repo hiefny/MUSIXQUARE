@@ -986,6 +986,8 @@ const ro: Record<I18nKey, string> = {
   'pro.suspended_title': 'Această cameră PRO nu este disponibilă',
   'pro.suspended_message':
     'Cere ajutorul proprietarului camerei. Dacă ești proprietarul camerei, scrie la contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Acest link nu mai poate fi folosit. Dacă ai nevoie de un link nou, scrie la contact@musixquare.com.',
   'pro.loading': 'Se încarcă camera PRO...',
   'pro.reconnecting': 'Se reconectează...',
   'pro.connecting_server': 'Se conectează la server...',

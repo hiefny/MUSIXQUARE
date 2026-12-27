@@ -877,6 +877,7 @@ const th: Record<I18nKey, string> = {
   'pro.not_ready_message': 'เจ้าของห้องต้องเปิดใช้งานก่อน',
   'pro.suspended_title': 'ห้อง PRO นี้ไม่พร้อมใช้งาน',
   'pro.suspended_message': 'โปรดติดต่อเจ้าของห้อง หากคุณเป็นเจ้าของห้อง โปรดติดต่อ contact@musixquare.com',
+  'pro.suspended_link_message': 'ลิงก์นี้ใช้ไม่ได้อีกต่อไป หากต้องการลิงก์ใหม่ โปรดติดต่อ contact@musixquare.com',
   'pro.loading': 'กำลังโหลดห้อง PRO...',
   'pro.reconnecting': 'กำลังเชื่อมต่อใหม่...',
   'pro.connecting_server': 'กำลังเชื่อมต่อเซิร์ฟเวอร์...',

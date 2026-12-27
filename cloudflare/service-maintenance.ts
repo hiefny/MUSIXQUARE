@@ -162,6 +162,8 @@ export interface AdminAnnouncementControlResult {
   status: 'ok' | 'conflict' | 'rejected' | 'unavailable' | 'unbound';
   payload: unknown;
   responseStatus?: number;
+  /** Why the control object gave no usable answer, for a log line. */
+  failure?: ServiceMaintenanceReadFailure;
 }
 
 export interface AbuseRateCounterResult {
@@ -1796,6 +1798,14 @@ export async function readServiceMaintenance(
   }
 }
 
+/** Why this isolate's newest settled maintenance read failed, or null. */
+export function lastServiceMaintenanceReadFailure(
+  env: ServiceMaintenanceEnvironment,
+): ServiceMaintenanceReadFailure | null {
+  const binding = serviceControlBinding(env);
+  return binding ? (serviceStatusCacheByBinding.get(binding)?.lastReadFailure ?? null) : null;
+}
+
 function startServiceStatusRead(
   binding: ServiceControlBinding,
   cache: ServiceStatusCache,
@@ -2124,7 +2134,9 @@ async function callAdminAnnouncementControl(
       stub,
       new Request(`${SERVICE_CONTROL_ORIGIN}${path}`, init),
     );
-    if (outcome.kind !== 'response') return { status: 'unavailable', payload: null };
+    if (outcome.kind !== 'response') {
+      return { status: 'unavailable', payload: null, failure: outcome.reason };
+    }
     const { response, payload } = outcome;
     const canonicalRevision = canonicalAdminAnnouncementRevision(payload);
     if (response.ok && canonicalRevision !== null) return { status: 'ok', payload };

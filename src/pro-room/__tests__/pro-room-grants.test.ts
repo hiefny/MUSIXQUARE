@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   abortProRoomOwnershipTransferEntitlement,
   authorizeProGrantActivation,
+  canAccountReceiveProRoomEntitlement,
   canOrphanProRoomOwnerEntitlement,
   finalizeProGrantActivation,
   finalizeProRoomOwnershipTransferEntitlement,
@@ -14,7 +15,9 @@ import {
   markProRoomOwnerEntitlementBackfillComplete,
   orphanAccountProGrants,
   orphanProRoomOwnerEntitlement,
+  ProEntitlementUnavailableError,
   reconcileProGrantLifecycle,
+  releaseProRoomActivationReservation,
   reserveProRoomActivationEntitlement,
   reserveProRoomOwnershipTransferEntitlement,
   revokeProRoomEntitlement,
@@ -3210,5 +3213,123 @@ describe('generic PRO grant redemption', () => {
         )
         .get(),
     ).toMatchObject({ status: 'orphaned' });
+  });
+});
+
+describe('PRO room reservations when the store fails or a try stops', () => {
+  const ROOM = { roomCode: '000100', roomGeneration: 0 };
+  const databases: D1[] = [];
+  afterEach(() => {
+    for (const db of databases.splice(0)) db.close();
+  });
+
+  async function store() {
+    const db = new D1();
+    databases.push(db);
+    const env = { MUSIXQUARE_ADMIN_DB: db };
+    expect(await markProRoomOwnerEntitlementBackfillComplete(env, 1)).toBe(true);
+    const reservations = () =>
+      db.database
+        .prepare(
+          `SELECT account_id, source_kind, status FROM mxqr_pro_account_entitlements
+            ORDER BY entitlement_id`,
+        )
+        .all();
+    return { db, env, reservations };
+  }
+
+  it.each([
+    [
+      'the check of a new owner',
+      (env: unknown) => canAccountReceiveProRoomEntitlement(env, { accountId: ACCOUNT_A }),
+    ],
+    [
+      'the first activation',
+      (env: unknown) =>
+        reserveProRoomActivationEntitlement(env, { ...ROOM, accountId: ACCOUNT_A, nowMs: 2 }),
+    ],
+    [
+      'the transfer to a new owner',
+      (env: unknown) =>
+        reserveProRoomOwnershipTransferEntitlement(env, {
+          ...ROOM,
+          targetAccountId: ACCOUNT_A,
+          requestId: 'transfer_request_0001',
+          nowMs: 2,
+        }),
+    ],
+    [
+      'the check of an event room',
+      (env: unknown) => hasReservedProGrantAllocation(env, '000100', 0),
+    ],
+    [
+      'the check before an activation',
+      (env: unknown) => authorizeProGrantActivation(env, { ...ROOM, accountId: ACCOUNT_A }),
+    ],
+  ])('gives no answer about the account in %s', async (_label, ask) => {
+    const outage = async () => {
+      throw new Error('store unavailable');
+    };
+    const statement = { bind: () => statement, first: outage, all: outage, run: outage };
+    const broken = { MUSIXQUARE_ADMIN_DB: { prepare: () => statement, batch: outage } };
+    await expect(ask(broken)).rejects.toBeInstanceOf(ProEntitlementUnavailableError);
+    await expect(ask({})).rejects.toBeInstanceOf(ProEntitlementUnavailableError);
+  });
+
+  it('accepts a reservation whose answer was lost after it was written', async () => {
+    const { db, reservations } = await store();
+    const env = {
+      MUSIXQUARE_ADMIN_DB: {
+        prepare: (sql: string) => db.prepare(sql),
+        batch: async (statements: Statement[]) => {
+          await db.batch(statements);
+          throw new Error('answer lost');
+        },
+      },
+    };
+    expect(
+      await reserveProRoomActivationEntitlement(env, { ...ROOM, accountId: ACCOUNT_A, nowMs: 2 }),
+    ).toBe(true);
+    expect(reservations()).toEqual([
+      { account_id: ACCOUNT_A, source_kind: 'legacy_activation', status: 'reserved' },
+    ]);
+  });
+
+  it('lets another account, or the same one again, activate a room after a release', async () => {
+    const { env, reservations } = await store();
+    const reserve = (accountId: string, nowMs: number) =>
+      reserveProRoomActivationEntitlement(env, { ...ROOM, accountId, nowMs });
+    expect(await reserve(ACCOUNT_A, 2)).toBe(true);
+    expect(await reserve(ACCOUNT_B, 3)).toBe(false);
+
+    expect(await releaseProRoomActivationReservation(env, { ...ROOM, nowMs: 4 })).toBe(true);
+    expect(await reserve(ACCOUNT_B, 5)).toBe(true);
+    expect(await reserve(ACCOUNT_A, 6)).toBe(false);
+
+    expect(await releaseProRoomActivationReservation(env, { ...ROOM, nowMs: 7 })).toBe(true);
+    expect(await reserve(ACCOUNT_A, 8)).toBe(true);
+    expect(reservations()).toEqual([
+      { account_id: ACCOUNT_A, source_kind: 'legacy_activation', status: 'reserved' },
+      { account_id: ACCOUNT_B, source_kind: 'legacy_activation', status: 'revoked' },
+    ]);
+    // A released account may take another room.
+    expect(await canAccountReceiveProRoomEntitlement(env, { accountId: ACCOUNT_B })).toBe(true);
+  });
+
+  it.each([
+    ['a room won in an event', 'grant', 'reserved'],
+    ['an activated room', 'legacy_activation', 'active'],
+  ] as const)('does not release %s', async (_label, sourceKind, status) => {
+    const { db, env, reservations } = await store();
+    seedEntitlement(db.database, {
+      accountId: ACCOUNT_A,
+      roomCode: ROOM.roomCode,
+      sourceKind,
+      sourceRef: 'kept',
+      status,
+      now: 2,
+    });
+    expect(await releaseProRoomActivationReservation(env, { ...ROOM, nowMs: 3 })).toBe(true);
+    expect(reservations()).toEqual([{ account_id: ACCOUNT_A, source_kind: sourceKind, status }]);
   });
 });

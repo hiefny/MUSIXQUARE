@@ -926,6 +926,8 @@ const ko = {
   'pro.suspended_title': '현재 이용할 수 없는 PRO 방이에요',
   'pro.suspended_message':
     '방 소유자에게 문의해 주세요. 방 소유자라면 contact@musixquare.com으로 문의해 주세요.',
+  'pro.suspended_link_message':
+    '이 링크는 더 이상 사용할 수 없어요. 새 링크가 필요하면 contact@musixquare.com으로 문의해 주세요.',
   'pro.loading': 'PRO 방을 불러오는 중...',
   'pro.reconnecting': '다시 연결 중...',
   'pro.connecting_server': '서버와 연결 중...',

@@ -1660,6 +1660,41 @@ useSagaClock();
   });
 });
 
+/** Signs in to the admin console; the result posts to one of its routes. */
+async function adminConsole(test: TransferFixture) {
+  Object.assign(test.appEnv, {
+    MXQR_ADMIN_PASSWORD: 'admin-password-strong',
+    MXQR_ADMIN_SESSION_SECRET: 'test-admin-session-secret-at-least-32',
+    MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
+  });
+  const post = (path: string, body: Record<string, unknown>, cookie = '') =>
+    appWorker.fetch(
+      new Request(`https://musixquare.com/api/admin/${path}`, {
+        method: 'POST',
+        headers: {
+          Origin: 'https://musixquare.com',
+          'Content-Type': 'application/json',
+          'X-MXQR-Admin-CSRF': '1',
+          'CF-Connecting-IP': '192.0.2.11',
+          Cookie: cookie,
+        },
+        body: JSON.stringify(body),
+      }),
+      test.appEnv as never,
+    );
+  const login = await post('login', { password: 'admin-password-strong' });
+  expect(login.status).toBe(200);
+  const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0];
+  return (path: string, body: Record<string, unknown>) => post(path, body, cookie);
+}
+
+/** The read of the target's own entitlements, by the console and by the room. */
+const TARGET_ENTITLEMENT_READ: Fault = (event) =>
+  event.db === 'admin' &&
+  !/^\s*(?:INSERT|UPDATE|DELETE)/i.test(event.sql) &&
+  /mxqr_pro_account_entitlements/i.test(event.sql) &&
+  event.values.includes(TARGET);
+
 (nodeSqlite ? describe : describe.skip)('owner transfer to an account that has a PRO room', () => {
   /** The target activated another room; the ledger allows one per account. */
   function giveTargetAnotherRoom(test: TransferFixture) {
@@ -1688,34 +1723,12 @@ useSagaClock();
   it('gets no link from the admin console', async () => {
     const test = await transferFixture();
     giveTargetAnotherRoom(test);
-    Object.assign(test.appEnv, {
-      MXQR_ADMIN_PASSWORD: 'admin-password-strong',
-      MXQR_ADMIN_SESSION_SECRET: 'test-admin-session-secret-at-least-32',
-      MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
-    });
-    const post = (path: string, body: Record<string, unknown>, cookie = '') =>
-      appWorker.fetch(
-        new Request(`https://musixquare.com/api/admin/${path}`, {
-          method: 'POST',
-          headers: {
-            Origin: 'https://musixquare.com',
-            'Content-Type': 'application/json',
-            'X-MXQR-Admin-CSRF': '1',
-            'CF-Connecting-IP': '192.0.2.11',
-            Cookie: cookie,
-          },
-          body: JSON.stringify(body),
-        }),
-        test.appEnv as never,
-      );
-    const login = await post('login', { password: 'admin-password-strong' });
-    expect(login.status).toBe(200);
+    const admin = await adminConsole(test);
     const issue = (targetAccount: string) =>
-      post(
-        `pro-rooms/${ROOM_CODE}/owner-transfer-claim`,
-        { roomGeneration: ROOM_GENERATION, targetAccount },
-        (login.headers.get('set-cookie') ?? '').split(';')[0],
-      );
+      admin(`pro-rooms/${ROOM_CODE}/owner-transfer-claim`, {
+        roomGeneration: ROOM_GENERATION,
+        targetAccount,
+      });
 
     const refused = await issue(TARGET);
     expect(refused.status).toBe(409);
@@ -1752,6 +1765,115 @@ useSagaClock();
     expect(test.commitAudits()).toEqual([]);
     expect(test.entitlements()).toEqual({ old: 'active', target: 'active' });
     await expectOldOwnerKeepsRoom(test);
+  });
+});
+
+(nodeSqlite ? describe : describe.skip)('owner transfer link: refusals and their reasons', () => {
+  const issuePath = `pro-rooms/${ROOM_CODE}/owner-transfer-claim`;
+  const issueBody = { roomGeneration: ROOM_GENERATION, targetAccount: TARGET };
+  const issueAudits = (test: TransferFixture) =>
+    test.admin.rows<{ result: string }>(
+      "SELECT result FROM mxqr_pro_room_admin_audit WHERE action = 'owner_transfer_claim.issue'",
+    );
+
+  it('says that the room is suspended when an operator suspended it after the link', async () => {
+    const test = await transferFixture();
+    const claim = await issueClaim(test);
+    const admin = await adminConsole(test);
+    const suspended = await admin(`pro-rooms/${ROOM_CODE}/state`, {
+      roomGeneration: ROOM_GENERATION,
+      status: 'suspended',
+    });
+    expect(suspended.status).toBe(200);
+    expect(test.registry()).toEqual({
+      status: 'suspended',
+      suspension_reason: 'operator_suspended',
+    });
+
+    expect(await requestTransfer(test, claim)).toEqual({
+      status: 423,
+      error: 'ROOM_SUSPENDED',
+      cookies: [],
+    });
+    expect(test.saga()).toBeUndefined();
+    expect(test.links()).toEqual(['old']);
+  });
+
+  it('is issued while another room does not answer, once the owner backfill is finished', async () => {
+    const test = await transferFixture();
+    const admin = await adminConsole(test);
+    test.admin.database
+      .prepare(
+        `INSERT INTO mxqr_pro_room_registry
+           (room_code, label, status, suspension_reason, activation_state, room_generation,
+            created_at, updated_at)
+         VALUES ('000418', 'Broken room', 'registered', NULL, 'active', 0, ?, ?)`,
+      )
+      .run(START, START);
+    const brokenRoom = vi.fn(async () => Response.json({ error: 'INTERNAL' }, { status: 500 }));
+    test.stubAdminRoom('000418', brokenRoom);
+
+    expect((await admin(issuePath, issueBody)).status).toBe(200);
+    expect(brokenRoom).not.toHaveBeenCalled();
+    expect(issueAudits(test)).toEqual([{ result: 'issued' }]);
+
+    // Without the record of a finished backfill every room is asked, as before it.
+    vi.setSystemTime(START + 60_000);
+    test.admin.database.exec(`DROP TRIGGER mxqr_pro_grant_audit_no_delete;
+      DELETE FROM mxqr_pro_grant_audit`);
+    expect((await admin(issuePath, issueBody)).status).toBe(503);
+    expect(brokenRoom).toHaveBeenCalled();
+  });
+
+  it('is refused as unavailable, not as a full account, when the records cannot be read', async () => {
+    const test = await transferFixture();
+    const admin = await adminConsole(test);
+    test.failOnce(TARGET_ENTITLEMENT_READ);
+
+    const refused = await admin(issuePath, issueBody);
+    expect(refused.status).toBe(503);
+    expect(await refused.json()).toEqual({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' });
+    expect(issueAudits(test)).toEqual([{ result: 'registry_unavailable' }]);
+
+    expect((await admin(issuePath, issueBody)).status).toBe(200);
+  });
+
+  it('works again after the room could not record its new owner', async () => {
+    const test = await transferFixture();
+    const claim = await issueClaim(test);
+    test.failOnce(stepIs('entitlement:reserve'));
+    expect(await requestTransfer(test, claim)).toEqual({
+      status: 503,
+      error: 'PRO_ROOM_REGISTRY_UNAVAILABLE',
+      cookies: [],
+    });
+    expect(await test.canonical()).toMatchObject({ status: 'active', owner: 'old' });
+
+    expect((await requestTransfer(test, claim)).status).toBe(200);
+    await expectTransferred(test);
+  });
+
+  it('leaves no name of a deleted account in a transfer that never finished', async () => {
+    const test = await transferFixture();
+    const claim = await issueClaim(test);
+    test.failOnce(stepIs('fence:ownership_transfer_pending'));
+    expect((await requestTransfer(test, claim)).status).toBe(503);
+    const pending = structuredClone(test.pendingTransfer());
+    expect(pending).toMatchObject({ targetAccountId: TARGET, targetDisplayName: 'New owner' });
+
+    test.deleteTarget();
+    expect(await test.purge(TARGET)).toBe(true);
+    // The rest stays: the next transfer needs it to find the previous owner.
+    expect(test.pendingTransfer()).toEqual({ ...pending, targetDisplayName: 'Owner' });
+    await test.canonical();
+
+    // Another account still gets the room after the first link ended.
+    vi.setSystemTime(Date.now() + 11 * 60_000);
+    await test.cron();
+    const next = await issueClaim(test, OLD_OWNER);
+    const again = { accountId: OLD_OWNER, requestId: 'saga_request_0000002' };
+    expect((await requestTransfer(test, next, again)).status).toBe(200);
+    expect(await test.canonical()).toMatchObject({ status: 'active', owner: 'old' });
   });
 });
 

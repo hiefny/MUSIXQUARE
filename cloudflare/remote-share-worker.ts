@@ -3378,6 +3378,10 @@ export default {
       if (maintenanceResponse) return withRemoteShareHeaders(request, env, maintenanceResponse);
     }
 
+    // The log below names the operation, never the path: it holds a room code
+    // and an object id.
+    let operation: 'route' | 'security_config' | 'session' | 'complete' | 'download' | 'delete' =
+      'route';
     try {
       if (requiresAllowedOrigin(path)) {
         const badOrigin = originError(request, env);
@@ -3385,20 +3389,25 @@ export default {
       }
 
       if (request.method === 'GET' && path === '/security-config') {
+        operation = 'security_config';
         return handleSecurityConfig(request, env);
       }
       if (request.method === 'POST' && path === '/session') {
+        operation = 'session';
         return await handleSession(request, env, context);
       }
       if (request.method === 'POST' && path === '/complete') {
+        operation = 'complete';
         return await handleComplete(request, env);
       }
       const download = path.match(/^\/download\/([^/]+)\/([^/]+)$/);
       if (request.method === 'GET' && download?.[1] && download[2]) {
+        operation = 'download';
         return await handleDownload(request, env, download[1], download[2]);
       }
       const object = path.match(/^\/object\/([^/]+)\/([^/]+)$/);
       if (request.method === 'DELETE' && object?.[1] && object[2]) {
+        operation = 'delete';
         return await handleDelete(request, env, object[1], object[2]);
       }
       return json(request, env, { error: 'not found' }, 404);
@@ -3406,10 +3415,10 @@ export default {
       // Public 5xx bodies are a stable protocol surface, not a diagnostic
       // channel. Internal exception text may contain provider/configuration
       // detail and must stay in redacted Worker logs.
-      console.error(
-        'remote share request failed',
-        error instanceof Error ? error.name : 'UnknownError',
-      );
+      console.error('remote share request failed', {
+        operation,
+        errorClass: logErrorClass(error),
+      });
       return json(request, env, { error: 'internal server error' }, 500);
     }
   },

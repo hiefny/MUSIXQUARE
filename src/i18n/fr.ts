@@ -885,6 +885,8 @@ const fr: Record<I18nKey, string> = {
   'pro.suspended_title': 'Ce salon PRO est indisponible',
   'pro.suspended_message':
     'Contactez le propriétaire du salon. Si le salon est à vous, écrivez à contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Ce lien ne peut plus être utilisé. Si vous avez besoin d’un nouveau lien, écrivez à contact@musixquare.com.',
   'pro.loading': 'Chargement du salon PRO…',
   'pro.reconnecting': 'Reconnexion…',
   'pro.connecting_server': 'Connexion au serveur…',

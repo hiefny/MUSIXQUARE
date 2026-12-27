@@ -958,6 +958,8 @@ const nb: Record<I18nKey, string> = {
   'pro.suspended_title': 'Dette PRO-rommet er utilgjengelig',
   'pro.suspended_message':
     'Be rommets eier om hjelp. Skriv til contact@musixquare.com hvis du selv eier rommet.',
+  'pro.suspended_link_message':
+    'Denne lenken kan ikke lenger brukes. Skriv til contact@musixquare.com hvis du trenger en ny lenke.',
   'pro.loading': 'Laster inn PRO-rommet…',
   'pro.reconnecting': 'Kobler til på nytt…',
   'pro.connecting_server': 'Kobler til serveren…',

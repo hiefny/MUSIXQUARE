@@ -600,6 +600,17 @@ async function accountHasCurrentProEntitlement(db: D1DatabasePort, accountId: st
   return Number(row?.current) === 1;
 }
 
+/**
+ * The entitlement store gave no answer. The caller still refuses, but as a
+ * passing failure: nothing is known about the account or the room.
+ */
+export class ProEntitlementUnavailableError extends Error {
+  constructor() {
+    super('PRO_ENTITLEMENT_UNAVAILABLE');
+    this.name = 'ProEntitlementUnavailableError';
+  }
+}
+
 async function hasCompletedOwnerEntitlementBackfill(db: D1DatabasePort) {
   const row = await first(
     db.prepare(
@@ -611,6 +622,17 @@ async function hasCompletedOwnerEntitlementBackfill(db: D1DatabasePort) {
     ),
   );
   return Number(row?.complete) === 1;
+}
+
+/** Whether the owner backfill is recorded as finished; an unreadable record is not. */
+export async function isProRoomOwnerEntitlementBackfillComplete(env: unknown): Promise<boolean> {
+  const db = proEntitlementDb(env);
+  if (!db?.prepare) return false;
+  try {
+    return await hasCompletedOwnerEntitlementBackfill(db);
+  } catch {
+    return false;
+  }
 }
 
 export async function markProRoomOwnerEntitlementBackfillComplete(
@@ -641,12 +663,14 @@ export async function markProRoomOwnerEntitlementBackfillComplete(
   }
 }
 
+/** @throws ProEntitlementUnavailableError */
 export async function canAccountReceiveProRoomEntitlement(
   env: unknown,
   input: Pick<ProGrantActivationIdentity, 'accountId'>,
 ): Promise<boolean> {
   const db = proEntitlementDb(env);
-  if (!db?.prepare || !ACCOUNT_ID_RE.test(input?.accountId || '')) return false;
+  if (!ACCOUNT_ID_RE.test(input?.accountId || '')) return false;
+  if (!db?.prepare) throw new ProEntitlementUnavailableError();
   try {
     const blocker = await first(
       db
@@ -672,7 +696,7 @@ export async function canAccountReceiveProRoomEntitlement(
     );
     return Number(blocker?.blocked || 0) === 0;
   } catch {
-    return false;
+    throw new ProEntitlementUnavailableError();
   }
 }
 
@@ -680,13 +704,15 @@ export async function canAccountReceiveProRoomEntitlement(
  * Called only after the room DO has verified the activation claim and account
  * assertion. The single conditional insert is the cross-D1 serialization
  * point; preflight authorization alone is never treated as a reservation.
+ * @throws ProEntitlementUnavailableError
  */
 export async function reserveProRoomActivationEntitlement(
   env: unknown,
   input: ProGrantActivationIdentity,
 ): Promise<boolean> {
   const db = proEntitlementDb(env);
-  if (!db?.prepare || !db?.batch || !validEntitlementIdentity(input)) return false;
+  if (!validEntitlementIdentity(input)) return false;
+  if (!db?.prepare || !db?.batch) throw new ProEntitlementUnavailableError();
   const nowMs = entitlementNow(input);
   try {
     const existing = await readExactEntitlement(db, input);
@@ -700,14 +726,7 @@ export async function reserveProRoomActivationEntitlement(
     }
 
     const sourceRef = `activation:${input.roomCode}:${input.roomGeneration}:${input.accountId}`;
-    await executeBatch(db, [
-      db
-        .prepare(
-          `INSERT INTO ${ENTITLEMENT_TABLE}
-             (account_id, room_code, room_generation, source_kind, source_ref,
-              transfer_request_id, status, created_at, updated_at)
-           SELECT ?1, ?2, ?3, 'legacy_activation', ?4, NULL, 'reserved', ?5, ?5
-            WHERE EXISTS (
+    const reservable = `EXISTS (
                     SELECT 1 FROM ${AUDIT_TABLE}
                      WHERE actor_id = '${ENTITLEMENT_BACKFILL_ACTOR}'
                        AND action = '${ENTITLEMENT_BACKFILL_ACTION}'
@@ -731,7 +750,26 @@ export async function reserveProRoomActivationEntitlement(
                     SELECT 1 FROM ${VOUCHER_TABLE}
                      WHERE room_code = ?2 AND room_generation = ?3
                        AND status = 'available'
-                  )
+                  )`;
+    await executeBatch(db, [
+      // The row of a released reservation stays, and its source is unique, so
+      // the same account takes that row again.
+      db
+        .prepare(
+          `UPDATE ${ENTITLEMENT_TABLE}
+              SET status = 'reserved', updated_at = ?5
+            WHERE source_kind = 'legacy_activation' AND source_ref = ?4
+              AND status = 'revoked'
+              AND ${reservable}`,
+        )
+        .bind(input.accountId, input.roomCode, input.roomGeneration, sourceRef, nowMs),
+      db
+        .prepare(
+          `INSERT INTO ${ENTITLEMENT_TABLE}
+             (account_id, room_code, room_generation, source_kind, source_ref,
+              transfer_request_id, status, created_at, updated_at)
+           SELECT ?1, ?2, ?3, 'legacy_activation', ?4, NULL, 'reserved', ?5, ?5
+            WHERE ${reservable}
               AND NOT EXISTS (
                     SELECT 1 FROM ${ENTITLEMENT_TABLE}
                      WHERE source_kind = 'legacy_activation' AND source_ref = ?4
@@ -742,16 +780,50 @@ export async function reserveProRoomActivationEntitlement(
     const reserved = await readExactEntitlement(db, input);
     return reserved?.source_kind === 'legacy_activation' && reserved.status === 'reserved';
   } catch {
-    try {
-      const raced = await readExactEntitlement(db, input);
-      return (
-        typeof raced?.source_kind === 'string' &&
-        ['grant', 'legacy_activation'].includes(raced.source_kind) &&
-        raced.status === 'reserved'
-      );
-    } catch {
-      return false;
+    // The write may have committed although its answer was lost. Without the
+    // row, nothing says why there is none.
+    const raced = await readExactEntitlement(db, input).catch(() => null);
+    if (
+      typeof raced?.source_kind === 'string' &&
+      ['grant', 'legacy_activation'].includes(raced.source_kind) &&
+      raced.status === 'reserved'
+    ) {
+      return true;
     }
+    throw new ProEntitlementUnavailableError();
+  }
+}
+
+/**
+ * Give up a reservation that an unfinished first activation left behind. Only
+ * the room object may call this, after it confirmed under its mutation lock
+ * that the room is still not activated. A voucher grant keeps its room.
+ */
+export async function releaseProRoomActivationReservation(
+  env: unknown,
+  input: { roomCode: string; roomGeneration: number; nowMs?: number },
+): Promise<boolean> {
+  const db = proEntitlementDb(env);
+  if (
+    !db?.prepare ||
+    !ROOM_CODE_RE.test(input?.roomCode || '') ||
+    !isProRoomGeneration(input?.roomGeneration)
+  ) {
+    return false;
+  }
+  try {
+    await db
+      .prepare(
+        `UPDATE ${ENTITLEMENT_TABLE}
+            SET status = 'revoked', updated_at = ?3
+          WHERE room_code = ?1 AND room_generation = ?2
+            AND source_kind = 'legacy_activation' AND status = 'reserved'`,
+      )
+      .bind(input.roomCode, input.roomGeneration, entitlementNow(input))
+      .run();
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -1112,19 +1184,19 @@ function ownershipTransferTargetMatches(
   );
 }
 
+/** @throws ProEntitlementUnavailableError */
 export async function reserveProRoomOwnershipTransferEntitlement(
   env: unknown,
   input: ProRoomOwnershipTransferEntitlementIdentity,
 ): Promise<boolean> {
   const db = proEntitlementDb(env);
   if (
-    !db?.prepare ||
-    !db?.batch ||
     !validEntitlementIdentity(input, 'targetAccountId') ||
     !REQUEST_ID_RE.test(input?.requestId || '')
   ) {
     return false;
   }
+  if (!db?.prepare || !db?.batch) throw new ProEntitlementUnavailableError();
   const nowMs = entitlementNow(input);
   try {
     const existing = await readOwnershipTransferTarget(db, input);
@@ -1252,16 +1324,15 @@ export async function reserveProRoomOwnershipTransferEntitlement(
     const reserved = await readOwnershipTransferTarget(db, input);
     return ownershipTransferTargetMatches(reserved, input) && reserved?.status === 'reserved';
   } catch {
-    try {
-      const raced = await readOwnershipTransferTarget(db, input);
-      return (
-        ownershipTransferTargetMatches(raced, input) &&
-        typeof raced?.status === 'string' &&
-        ['reserved', 'active'].includes(raced.status)
-      );
-    } catch {
-      return false;
+    const raced = await readOwnershipTransferTarget(db, input).catch(() => null);
+    if (
+      ownershipTransferTargetMatches(raced, input) &&
+      typeof raced?.status === 'string' &&
+      ['reserved', 'active'].includes(raced.status)
+    ) {
+      return true;
     }
+    throw new ProEntitlementUnavailableError();
   }
 }
 
@@ -1779,15 +1850,15 @@ export async function reconcileProGrantLifecycle(
   return result;
 }
 
+/** @throws ProEntitlementUnavailableError */
 export async function hasReservedProGrantAllocation(
   env: unknown,
   roomCode: string,
   roomGeneration: number,
 ): Promise<boolean> {
   const db = proEntitlementDb(env);
-  if (!db?.prepare || !ROOM_CODE_RE.test(roomCode || '') || !isProRoomGeneration(roomGeneration)) {
-    return true;
-  }
+  if (!ROOM_CODE_RE.test(roomCode || '') || !isProRoomGeneration(roomGeneration)) return true;
+  if (!db?.prepare) throw new ProEntitlementUnavailableError();
   try {
     const row = await first(
       db
@@ -1811,23 +1882,24 @@ export async function hasReservedProGrantAllocation(
   } catch {
     // Missing grant schema during a matched rollout is an unavailable
     // authorization decision, never proof that a reserved room is free.
-    return true;
+    throw new ProEntitlementUnavailableError();
   }
 }
 
+/** @throws ProEntitlementUnavailableError */
 export async function authorizeProGrantActivation(
   env: unknown,
   input: Pick<ProGrantActivationIdentity, 'accountId' | 'roomCode' | 'roomGeneration'>,
 ): Promise<boolean> {
   const db = proEntitlementDb(env);
   if (
-    !db?.prepare ||
     !ACCOUNT_ID_RE.test(input?.accountId || '') ||
     !ROOM_CODE_RE.test(input?.roomCode || '') ||
     !isProRoomGeneration(input?.roomGeneration)
   ) {
     return false;
   }
+  if (!db?.prepare) throw new ProEntitlementUnavailableError();
   try {
     const conflict = await first(
       db
@@ -1878,7 +1950,7 @@ export async function authorizeProGrantActivation(
     );
     return Number(blocker?.blocked || 0) === 0;
   } catch {
-    return false;
+    throw new ProEntitlementUnavailableError();
   }
 }
 

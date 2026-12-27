@@ -978,6 +978,8 @@ const ms: Record<I18nKey, string> = {
   'pro.suspended_title': 'Bilik PRO ini tidak tersedia',
   'pro.suspended_message':
     'Minta bantuan daripada pemilik bilik. Jika anda pemilik bilik, hubungi contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Pautan ini tidak boleh digunakan lagi. Jika anda perlukan pautan baharu, hubungi contact@musixquare.com.',
   'pro.loading': 'Memuatkan bilik PRO...',
   'pro.reconnecting': 'Menyambung semula...',
   'pro.connecting_server': 'Menyambung ke pelayan...',

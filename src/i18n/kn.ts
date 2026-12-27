@@ -914,6 +914,8 @@ const kn: Record<I18nKey, string> = {
   'pro.suspended_title': 'ಈ PRO ರೂಮ್ ಲಭ್ಯವಿಲ್ಲ',
   'pro.suspended_message':
     'ಸಹಾಯಕ್ಕಾಗಿ ರೂಮ್ ಮಾಲೀಕರನ್ನು ಕೇಳಿ. ನೀವು ರೂಮ್ ಮಾಲೀಕರಾಗಿದ್ದರೆ contact@musixquare.com ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+  'pro.suspended_link_message':
+    'ಈ ಲಿಂಕ್ ಅನ್ನು ಇನ್ನು ಬಳಸಲಾಗುವುದಿಲ್ಲ. ಹೊಸ ಲಿಂಕ್ ಬೇಕಿದ್ದರೆ contact@musixquare.com ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.',
   'pro.loading': 'PRO ರೂಮ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'pro.reconnecting': 'ಮರುಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...',
   'pro.connecting_server': 'ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...',

@@ -927,6 +927,8 @@ const bn: Record<I18nKey, string> = {
   'pro.suspended_title': 'এই PRO রুম পাওয়া যাচ্ছে না',
   'pro.suspended_message':
     'সহায়তার জন্য রুমের মালিককে জিজ্ঞাসা করুন। আপনি রুমের মালিক হলে contact@musixquare.com ঠিকানায় যোগাযোগ করুন।',
+  'pro.suspended_link_message':
+    'এই লিংক আর ব্যবহার করা যাবে না। নতুন লিংক লাগলে contact@musixquare.com ঠিকানায় যোগাযোগ করুন।',
   'pro.loading': 'PRO রুম লোড হচ্ছে...',
   'pro.reconnecting': 'আবার সংযুক্ত হচ্ছে...',
   'pro.connecting_server': 'সার্ভারে সংযুক্ত হচ্ছে...',

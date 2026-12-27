@@ -969,6 +969,8 @@ const ru: Record<I18nKey, string> = {
   'pro.suspended_title': 'Эта PRO-комната сейчас недоступна',
   'pro.suspended_message':
     'Обратитесь к владельцу комнаты. Если вы владелец комнаты, напишите на contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Эту ссылку больше нельзя использовать. Если нужна новая ссылка, напишите на contact@musixquare.com.',
   'pro.loading': 'Загрузка PRO-комнаты...',
   'pro.reconnecting': 'Повторное подключение...',
   'pro.connecting_server': 'Подключение к серверу...',

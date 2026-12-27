@@ -772,6 +772,7 @@ const zhHant: Record<I18nKey, string> = {
   'pro.not_ready_message': '房主需要先啟用房間。',
   'pro.suspended_title': '此 PRO 房間目前無法使用',
   'pro.suspended_message': '請聯絡房主。如果你是房主，請聯絡 contact@musixquare.com。',
+  'pro.suspended_link_message': '此連結已無法使用。如需新連結，請聯絡 contact@musixquare.com。',
   'pro.loading': '正在載入 PRO 房間…',
   'pro.reconnecting': '正在重新連線…',
   'pro.connecting_server': '正在連線至伺服器…',

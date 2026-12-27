@@ -474,11 +474,7 @@ async function requestClaimAccountLogin(options: {
         loginAttempt.current = requestAccountLoginPopup(popupOptions);
       },
     });
-    if (result.action !== 'ok') {
-      if (showingExistingAccountGuidance) return false;
-      await showUnavailable(t('pro.claim_login_title'), t('account.login_cancelled'));
-      return false;
-    }
+    if (result.action !== 'ok') return false;
 
     const outcome: AccountLoginPopupOutcome = await (loginAttempt.current ??
       Promise.resolve('error' as const));
@@ -536,6 +532,12 @@ async function runClaimProtectedOperation<T>(
       // is answered by the forced update dialog, not a claim dialog: the
       // claim is kept for its reload.
       if (isLazyFeatureLoadError(error) || isAppUpdateRequired(error)) throw error;
+
+      // Suspending a room ends the links issued before, also after it reopens.
+      if (error instanceof ProRoomApiError && error.code === 'ROOM_SUSPENDED') {
+        await showUnavailable(t('pro.suspended_title'), t('pro.suspended_link_message'));
+        return { ok: false };
+      }
 
       // Expired, used, invalid, and already-consumed claims must never be
       // replayed. Keep their server details collapsed to one safe message.

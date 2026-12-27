@@ -909,6 +909,8 @@ const gu: Record<I18nKey, string> = {
   'pro.suspended_title': 'આ PRO રૂમ ઉપલબ્ધ નથી',
   'pro.suspended_message':
     'મદદ માટે રૂમના માલિકને પૂછો. તમે રૂમના માલિક હો તો contact@musixquare.com પર સંપર્ક કરો.',
+  'pro.suspended_link_message':
+    'આ લિંક હવે વાપરી શકાશે નહીં. નવી લિંક જોઈતી હોય તો contact@musixquare.com પર સંપર્ક કરો.',
   'pro.loading': 'PRO રૂમ લોડ થઈ રહ્યો છે...',
   'pro.reconnecting': 'ફરી જોડાઈ રહ્યું છે...',
   'pro.connecting_server': 'સર્વર સાથે જોડાઈ રહ્યું છે...',

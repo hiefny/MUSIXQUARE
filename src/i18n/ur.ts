@@ -944,6 +944,8 @@ const ur: Record<I18nKey, string> = {
   'pro.suspended_title': 'یہ PRO کمرہ دستیاب نہیں',
   'pro.suspended_message':
     'کمرے کے مالک سے مدد مانگیں۔ اگر آپ کمرے کے مالک ہیں تو contact@musixquare.com پر رابطہ کریں۔',
+  'pro.suspended_link_message':
+    'یہ لنک اب استعمال نہیں ہو سکتا۔ نیا لنک چاہیے تو contact@musixquare.com پر رابطہ کریں۔',
   'pro.loading': 'PRO کمرہ لوڈ ہو رہا ہے...',
   'pro.reconnecting': 'دوبارہ منسلک ہو رہا ہے...',
   'pro.connecting_server': 'سرور سے منسلک ہو رہا ہے...',

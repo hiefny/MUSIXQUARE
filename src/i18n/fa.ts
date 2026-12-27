@@ -938,6 +938,8 @@ const fa: Record<I18nKey, string> = {
   'pro.suspended_title': 'این اتاق PRO در دسترس نیست',
   'pro.suspended_message':
     'از مالک اتاق کمک بخواهید. اگر مالک اتاق هستید، به contact@musixquare.com ایمیل بزنید.',
+  'pro.suspended_link_message':
+    'این پیوند دیگر قابل استفاده نیست. اگر پیوند جدیدی لازم دارید، به contact@musixquare.com ایمیل بزنید.',
   'pro.loading': 'اتاق PRO در حال بارگیری است...',
   'pro.reconnecting': 'در حال اتصال دوباره...',
   'pro.connecting_server': 'در حال اتصال به سرور...',

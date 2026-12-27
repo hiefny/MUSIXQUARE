@@ -902,6 +902,8 @@ const te: Record<I18nKey, string> = {
   'pro.suspended_title': 'ఈ PRO గది అందుబాటులో లేదు',
   'pro.suspended_message':
     'సహాయం కోసం గది యజమానిని అడగండి. మీరు గది యజమాని అయితే contact@musixquare.com ను సంప్రదించండి.',
+  'pro.suspended_link_message':
+    'ఈ లింక్‌ను ఇక ఉపయోగించలేరు. కొత్త లింక్ కావాలంటే contact@musixquare.com ను సంప్రదించండి.',
   'pro.loading': 'PRO గది లోడ్ అవుతోంది...',
   'pro.reconnecting': 'మళ్లీ కనెక్ట్ అవుతోంది...',
   'pro.connecting_server': 'సర్వర్‌కు కనెక్ట్ అవుతోంది...',

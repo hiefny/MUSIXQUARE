@@ -943,6 +943,8 @@ const en: Record<I18nKey, string> = {
   'pro.suspended_title': 'This PRO room is unavailable',
   'pro.suspended_message':
     'Ask the room owner for help. If you are the room owner, email contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'This link can no longer be used. If you need a new link, email contact@musixquare.com.',
   'pro.loading': 'Loading PRO room...',
   'pro.reconnecting': 'Reconnecting...',
   'pro.connecting_server': 'Connecting to the server...',

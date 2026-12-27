@@ -993,6 +993,8 @@ const nl: Record<I18nKey, string> = {
   'pro.suspended_title': 'Deze PRO-kamer is niet beschikbaar',
   'pro.suspended_message':
     'Neem contact op met de kamereigenaar. Mail naar contact@musixquare.com als de kamer van jou is.',
+  'pro.suspended_link_message':
+    'Deze link kan niet meer worden gebruikt. Mail naar contact@musixquare.com als je een nieuwe link nodig hebt.',
   'pro.loading': 'PRO-kamer laden...',
   'pro.reconnecting': 'Opnieuw verbinden...',
   'pro.connecting_server': 'Verbinden met de server...',

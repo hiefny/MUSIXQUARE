@@ -935,6 +935,8 @@ const tr: Record<I18nKey, string> = {
   'pro.suspended_title': 'Bu PRO odası şu anda kullanılamıyor',
   'pro.suspended_message':
     'Oda sahibinden yardım iste. Odanın sahibi sensen contact@musixquare.com adresine yaz.',
+  'pro.suspended_link_message':
+    'Bu bağlantı artık kullanılamaz. Yeni bir bağlantıya ihtiyacın varsa contact@musixquare.com adresine yaz.',
   'pro.loading': 'PRO odası yükleniyor...',
   'pro.reconnecting': 'Yeniden bağlanılıyor...',
   'pro.connecting_server': 'Sunucuya bağlanılıyor...',

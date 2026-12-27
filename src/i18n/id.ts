@@ -859,6 +859,8 @@ const id: Record<I18nKey, string> = {
   'pro.suspended_title': 'Ruang PRO ini sedang tidak tersedia',
   'pro.suspended_message':
     'Hubungi pemilik ruang. Jika Anda pemilik ruang, hubungi contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Tautan ini tidak dapat digunakan lagi. Jika Anda perlu tautan baru, hubungi contact@musixquare.com.',
   'pro.loading': 'Memuat ruang PRO...',
   'pro.reconnecting': 'Menyambungkan kembali...',
   'pro.connecting_server': 'Menghubungkan ke server...',

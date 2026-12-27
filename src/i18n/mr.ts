@@ -916,6 +916,8 @@ const mr: Record<I18nKey, string> = {
   'pro.suspended_title': 'ही PRO रूम उपलब्ध नाही',
   'pro.suspended_message':
     'मदतीसाठी रूमच्या मालकाशी संपर्क साधा. तुम्ही रूमचे मालक असल्यास contact@musixquare.com वर संपर्क साधा.',
+  'pro.suspended_link_message':
+    'ही लिंक यापुढे वापरता येणार नाही. नवीन लिंक हवी असल्यास contact@musixquare.com वर संपर्क साधा.',
   'pro.loading': 'PRO रूम लोड होत आहे...',
   'pro.reconnecting': 'पुन्हा कनेक्ट होत आहे...',
   'pro.connecting_server': 'सर्व्हरशी कनेक्ट होत आहे...',

@@ -967,6 +967,8 @@ const uk: Record<I18nKey, string> = {
   'pro.suspended_title': 'Ця кімната PRO недоступна',
   'pro.suspended_message':
     'Зверніться по допомогу до власника кімнати. Якщо ви власник кімнати, напишіть на contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Це посилання більше не діє. Якщо потрібне нове посилання, напишіть на contact@musixquare.com.',
   'pro.loading': 'Завантаження кімнати PRO...',
   'pro.reconnecting': 'Повторне підключення...',
   'pro.connecting_server': 'Підключення до сервера...',

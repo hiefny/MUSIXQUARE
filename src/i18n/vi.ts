@@ -839,6 +839,8 @@ const vi: Record<I18nKey, string> = {
   'pro.suspended_title': 'Phòng PRO này hiện không khả dụng',
   'pro.suspended_message':
     'Hãy liên hệ với chủ phòng. Nếu bạn là chủ phòng, hãy liên hệ contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Liên kết này không còn sử dụng được. Nếu cần liên kết mới, hãy liên hệ contact@musixquare.com.',
   'pro.loading': 'Đang tải phòng PRO...',
   'pro.reconnecting': 'Đang kết nối lại...',
   'pro.connecting_server': 'Đang kết nối với máy chủ...',

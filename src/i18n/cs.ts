@@ -961,6 +961,8 @@ const cs: Record<I18nKey, string> = {
   'pro.suspended_title': 'Tato místnost PRO není dostupná',
   'pro.suspended_message':
     'Požádejte o pomoc vlastníka místnosti. Pokud místnost vlastníte, napište na contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Tento odkaz už nelze použít. Pokud potřebujete nový odkaz, napište na contact@musixquare.com.',
   'pro.loading': 'Načítá se místnost PRO...',
   'pro.reconnecting': 'Opětovné připojování...',
   'pro.connecting_server': 'Připojování k serveru...',

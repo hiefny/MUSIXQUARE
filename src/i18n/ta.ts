@@ -943,6 +943,8 @@ const ta: Record<I18nKey, string> = {
   'pro.suspended_title': 'இந்த PRO அறை கிடைக்கவில்லை',
   'pro.suspended_message':
     'உதவிக்கு அறை உரிமையாளரைக் கேட்கவும். நீங்கள் அறை உரிமையாளர் என்றால் contact@musixquare.com முகவரியில் தொடர்பு கொள்ளவும்.',
+  'pro.suspended_link_message':
+    'இந்த இணைப்பை இனி பயன்படுத்த முடியாது. புதிய இணைப்பு தேவைப்பட்டால் contact@musixquare.com முகவரியில் தொடர்பு கொள்ளவும்.',
   'pro.loading': 'PRO அறை ஏற்றப்படுகிறது...',
   'pro.reconnecting': 'மீண்டும் இணைக்கிறது...',
   'pro.connecting_server': 'சர்வருடன் இணைக்கிறது...',

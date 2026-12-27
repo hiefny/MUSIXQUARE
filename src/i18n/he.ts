@@ -911,6 +911,8 @@ const he: Record<I18nKey, string> = {
   'pro.suspended_title': 'חדר ה-PRO אינו זמין',
   'pro.suspended_message':
     'יש לפנות לבעל החדר לקבלת עזרה. אם החדר בבעלותך, יש לפנות אל contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'אי אפשר עוד להשתמש בקישור הזה. לקבלת קישור חדש יש לפנות אל contact@musixquare.com.',
   'pro.loading': 'חדר ה-PRO נטען...',
   'pro.reconnecting': 'מתבצע חיבור מחדש...',
   'pro.connecting_server': 'מתבצע חיבור לשרת...',

@@ -977,6 +977,8 @@ const bg: Record<I18nKey, string> = {
   'pro.suspended_title': 'Тази PRO стая не е достъпна',
   'pro.suspended_message':
     'Потърси помощ от собственика на стаята. Ако стаята е твоя, пиши на contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Тази връзка вече не може да се използва. Ако ти трябва нова връзка, пиши на contact@musixquare.com.',
   'pro.loading': 'Зареждане на PRO стаята...',
   'pro.reconnecting': 'Повторно свързване...',
   'pro.connecting_server': 'Свързване със сървъра...',

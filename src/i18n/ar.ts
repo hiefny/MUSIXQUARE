@@ -919,6 +919,8 @@ const ar: Record<I18nKey, string> = {
   'pro.suspended_title': 'غرفة PRO هذه غير متاحة',
   'pro.suspended_message':
     'اطلب المساعدة من مالك الغرفة. إذا كنت مالك الغرفة، فتواصل معنا عبر contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'لم يعد هذا الرابط صالحًا للاستخدام. إذا احتجت إلى رابط جديد، فتواصل معنا عبر contact@musixquare.com.',
   'pro.loading': 'جارٍ تحميل غرفة PRO...',
   'pro.reconnecting': 'جارٍ إعادة الاتصال...',
   'pro.connecting_server': 'جارٍ الاتصال بالخادم...',

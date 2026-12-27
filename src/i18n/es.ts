@@ -892,6 +892,8 @@ const es: Record<I18nKey, string> = {
   'pro.suspended_title': 'Esta sala PRO no está disponible',
   'pro.suspended_message':
     'Pide ayuda al propietario. Si la sala es tuya, escribe a contact@musixquare.com.',
+  'pro.suspended_link_message':
+    'Este enlace ya no se puede usar. Si necesitas un enlace nuevo, escribe a contact@musixquare.com.',
   'pro.loading': 'Cargando sala PRO...',
   'pro.reconnecting': 'Reconectando...',
   'pro.connecting_server': 'Conectando con el servidor...',

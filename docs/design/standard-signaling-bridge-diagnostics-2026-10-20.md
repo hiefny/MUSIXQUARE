@@ -85,8 +85,8 @@ standard_signaling_bridge` 기록을 찾는다. 로컬 wrangler 토큰은 `worke
 | 같음 | `fetch` | 바인딩 호출 자체가 거부됐다. `overloaded`·`retryable`이면 플랫폼 쪽, `remote`이면 시그널링 코드의 예외라 시그널링 Worker의 `[SignalingDiagnostic]` 로그와 맞춰 본다 |
 | 같음 | `body`, `body_timeout`, `invalid_utf8` | 응답은 왔지만 본문을 쓸 수 없었다. `errorType`과 `elapsedMs`를 본다 |
 | `STANDARD_SIGNALING_BRIDGE_INVALID_RESPONSE` | `content_type` | JSON이 아닌 응답이다. `upstreamStatus`·`upstreamContentType`으로 플랫폼 오류 페이지인지 본다 |
-| `STANDARD_HTTP_BRIDGE_UPSTREAM_REJECTED` | `upstream_status` | 방 객체가 WebSocket 연결을 101이 아닌 상태로 거절했다. 그 상태는 브리지 객체가 버리므로 더 좁히려면 시그널링 Worker에 기록을 더하는 별도 릴리스가 필요하다 |
-| `STANDARD_HTTP_BRIDGE_UPSTREAM_UNAVAILABLE` | `upstream_status` | 방 객체 호출이 거부됐거나 소켓 수락·저장에 실패했다. 시그널링 Worker 로그를 본다 |
+| `STANDARD_HTTP_BRIDGE_UPSTREAM_REJECTED` | `upstream_status` | 방 객체가 WebSocket 연결을 101이 아닌 상태로 거절했다. 그 상태 번호는 시그널링 Worker의 `[SignalingDiagnostic]` 로그에 `operation = bridge_open`의 `upstreamStatus`로 남는다 |
+| `STANDARD_HTTP_BRIDGE_UPSTREAM_UNAVAILABLE` | `upstream_status` | 방 객체 호출이 거부됐거나 소켓 수락·저장에 실패했다. 같은 로그의 `bridge_open` 기록에서 오류 종류와 `overloaded`를 본다 |
 | `RATE_LIMIT_UNAVAILABLE`(503) 등 입구 코드 | 기록 없음 | App 입구의 rate-limit·capability·점검 단계다. 이번 App 진단 범위 밖이고 smoke 코드로만 구분된다 |
 | `timeout`, `network-error`, `non-json` | 대개 기록 없음 | App이 답하기 전 구간(GitHub runner, Cloudflare 엣지)이다. `ray`가 있으면 그 요청을 조회한다 |
 

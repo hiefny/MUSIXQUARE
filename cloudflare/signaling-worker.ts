@@ -3269,7 +3269,8 @@ export class MusixquareRoom {
             headers: { Upgrade: 'websocket' },
           }),
         );
-      } catch {
+      } catch (error) {
+        this.reportFailure('bridge_open', 'handled', error);
         return json({ error: 'STANDARD_HTTP_BRIDGE_UPSTREAM_UNAVAILABLE' }, 502);
       }
       const socket = (response as Response & { webSocket?: OutboundWebSocketPort | null })
@@ -3282,6 +3283,7 @@ export class MusixquareRoom {
         typeof socket.close !== 'function' ||
         typeof socket.addEventListener !== 'function'
       ) {
+        this.reportFailure('bridge_open', 'handled', null, response.status);
         return json({ error: 'STANDARD_HTTP_BRIDGE_UPSTREAM_REJECTED' }, 502);
       }
       const now = Date.now();
@@ -3309,7 +3311,8 @@ export class MusixquareRoom {
       try {
         socket.accept();
         await this.persistStandardHttpBridgeMeta();
-      } catch {
+      } catch (error) {
+        this.reportFailure('bridge_open', 'handled', error);
         await this.clearStandardHttpBridgeState(
           1011,
           'HTTP bridge initialization failed',
@@ -3555,10 +3558,16 @@ export class MusixquareRoom {
     operation: SignalingOperation,
     disposition: 'propagated' | 'handled' | 'background_registration',
     error: unknown,
+    upstreamStatus?: number,
   ): void {
     reportSignalingFailure(
       this.env,
-      { objectKind: this.diagnosticObjectKind, operation, disposition },
+      {
+        objectKind: this.diagnosticObjectKind,
+        operation,
+        disposition,
+        ...(upstreamStatus === undefined ? {} : { upstreamStatus }),
+      },
       error,
     );
   }

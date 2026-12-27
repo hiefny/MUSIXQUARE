@@ -11,6 +11,7 @@ export type SignalingOperation =
   | 'metrics_background'
   | 'maintenance_alarm'
   | 'closed_socket_cleanup'
+  | 'bridge_open'
   | 'bridge_message'
   | 'bridge_close'
   | 'bridge_error'
@@ -20,6 +21,8 @@ interface DiagnosticContext {
   readonly objectKind: SignalingObjectKind;
   readonly operation: SignalingOperation;
   readonly disposition: 'propagated' | 'handled' | 'background_registration';
+  /** The status another object refused with; such a refusal throws no error. */
+  readonly upstreamStatus?: number;
 }
 
 const ERROR_TYPES = new Set([

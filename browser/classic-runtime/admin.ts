@@ -2503,8 +2503,21 @@ async function lowerAppBuildFloor(): Promise<void> {
 }
 
 function abortNonStatusDashboardLoads(): void {
-  for (const key of ['metrics', 'pro-rooms', 'articles', 'announcement', 'translations']) {
-    adminLatestLoads.get(key)?.abort();
+  // The refresh that started them must not report the lists as read.
+  for (const key of ['dashboard', 'metrics']) adminLatestLoads.get(key)?.abort();
+  // Refresh does not read these lists again until the maintenance ends.
+  const lists: ReadonlyArray<readonly [string, HTMLElement | null]> = [
+    ['pro-rooms', proRoomListStatusEl],
+    ['articles', articleStatusEl],
+    ['announcement', announcementStatusEl],
+    ['translations', translationStatusEl],
+  ];
+  for (const [key, line] of lists) {
+    const load = adminLatestLoads.get(key);
+    if (!load) continue;
+    load.abort();
+    setAdminLine(line, 'Not refreshed: maintenance started.');
+    if (key === 'translations' && line) line.dataset.state = 'ready';
   }
 }
 

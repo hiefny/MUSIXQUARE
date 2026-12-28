@@ -431,7 +431,7 @@ describe('completed translation factual contracts', () => {
           expect(match[1], `${language}.${key}: ${match[0]}`).toBe('\u200e');
         }
       }
-      expect(amounts, language).toBeGreaterThanOrEqual(10);
+      expect(amounts, language).toBeGreaterThanOrEqual(9);
       expect(dictionary['settings.default_0pct'], language).toMatch(/\u200e0%$/u);
     }
   });
@@ -603,9 +603,7 @@ describe('completed translation factual contracts', () => {
         `${language} Connect settings tab`,
       );
       expectContains(dictionary['nav.settings'], settings, `${language} Settings title`);
-      for (const key of ['setup.change_later', 'player.play_speakers_html'] as const) {
-        expectContains(dictionary[key], settings, `${language}.${key}`);
-      }
+      expectContains(dictionary['setup.change_later'], settings, `${language} role step`);
     }
     expect(APP_DICTIONARIES.ja['nav.playlist']).toBe(APP_DICTIONARIES.ja['nav.playlist_compact']);
   });

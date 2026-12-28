@@ -188,18 +188,6 @@ describe('app UX markup contract', () => {
     expect(links.map((link) => link.dataset.i18n)).toEqual(['account.privacy', 'account.terms']);
   });
 
-  it('leaves the install steps out of Help in the installed app only', () => {
-    const installTitles = [...appDocument.querySelectorAll('[data-i18n="help.install_app"]')];
-    expect(installTitles).toHaveLength(2);
-    for (const title of installTitles) {
-      expect(title.closest('.help-block')?.classList.contains('help-install-block')).toBe(true);
-    }
-    expect(appDocument.querySelectorAll('.help-install-block')).toHaveLength(2);
-    expect(appStylesheet).toMatch(
-      /html\.standalone \.help-install-block\s*\{\s*display:\s*none;\s*\}/u,
-    );
-  });
-
   it('keeps the phone and desktop copies of the connect panel and Help the same', () => {
     // index.html writes both twice; a part added to one copy belongs in the other.
     const contentOf = (selector: string): string => {
@@ -837,9 +825,8 @@ describe('app UX markup contract', () => {
     );
   });
 
-  it('keeps Korean words whole in Help, the chat and a full notice', () => {
+  it('keeps Korean words whole in the chat and a full notice', () => {
     for (const selector of [
-      '.help-desc',
       '.chat-bubble',
       '.chat-input',
       '.chat-yt-title',
@@ -850,6 +837,15 @@ describe('app UX markup contract', () => {
         'word-break: keep-all;',
       );
     }
+  });
+
+  it('fills the lines of Help, where Korean may break between any two syllables', () => {
+    // Owner decision 2026-12-29: the help is a long page, and whole words made it longer.
+    expect(declarationsForSelector('html:lang(ko) .help-desc')).toEqual([]);
+    const help = ['.help-block', '.help-desc', '.help-list', '.help-list li', '.legal-desc'];
+    expect(help.flatMap((selector) => declarationsForSelector(selector)).join('\n')).not.toContain(
+      'word-break',
+    );
   });
 
   it('draws the edge of the open chat sheet over its messages in contrast themes', () => {

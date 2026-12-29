@@ -70,6 +70,8 @@ import {
 import { isValidPeerId } from './signaling-protocol.ts';
 import { clientAddressPrefix } from './standard-room-pin-membership.ts';
 import {
+  ADMIN_ANNOUNCEMENT_HISTORY_LIMIT,
+  ADMIN_ANNOUNCEMENT_ID_RE,
   consumeAbuseRateLimit,
   consumeAbuseRateLimitPair,
   readAdminAnnouncementControl,
@@ -414,8 +416,6 @@ const SORO_RSS_DEFAULT_URL = 'https://app.trysoro.com/api/rss/a07c133f-e3b9-401e
 const SORO_RSS_BACKUP_KEY = 'soro-rss-latest-good.xml';
 const SORO_RSS_BACKUP_META_KEY = 'soro-rss-latest-good.meta.json';
 const SORO_HIDDEN_SLUGS_KEY = 'soro-hidden-slugs.json';
-const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
-const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 const ADMIN_MAINTENANCE_PREVIEW_PATH = '/admin/maintenance-preview';
 const ADMIN_STATUS_NOTE_PATH = '/api/admin/status-note';
 const ADMIN_ASSET_VERSION = '9.0.890';

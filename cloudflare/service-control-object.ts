@@ -9,11 +9,17 @@ import {
   ABUSE_RATE_PAIR_OBJECT_NAME_PREFIX,
   ABUSE_RATE_CONSUME_PATH,
   ABUSE_RATE_IDEMPOTENT_CONSUME_PATH,
+  ABUSE_RATE_OPERATION_HISTORY_LIMIT,
+  ABUSE_RATE_OPERATION_ID_RE,
   ABUSE_RATE_PAIR_CONSUME_PATH,
+  ABUSE_RATE_PAIR_PRIMARY_LIMIT,
   ABUSE_RATE_RESPONSE_PROTOCOL,
   ABUSE_RATE_RESPONSE_PROTOCOL_HEADER,
   ABUSE_RATE_RESPONSE_RESULT_HEADER,
+  ABUSE_RATE_RESPONSE_RESULT_MAX_LENGTH,
   ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME,
+  ADMIN_ANNOUNCEMENT_HISTORY_LIMIT,
+  ADMIN_ANNOUNCEMENT_ID_RE,
   ADMIN_ANNOUNCEMENT_STATE_PATH,
   ADMIN_ANNOUNCEMENT_STATUS_PATH,
   APP_BUILD_FLOOR_HISTORY_PATH,
@@ -48,21 +54,14 @@ const SERVICE_CONTROL_STATE_KEY = 'service-maintenance-state';
 const SERVICE_CONTROL_REQUESTS_KEY = 'service-maintenance-requests';
 const SERVICE_CONTROL_REQUEST_HISTORY_LIMIT = SERVICE_CONTROL_HISTORY_LIMIT;
 const SERVICE_CONTROL_REQUEST_ID_RE = /^[A-Za-z0-9_-]{8,128}$/;
-// Keep these in lockstep with service-maintenance.ts. Named abuse-rate
-// Durable Objects own only their counter state, so loading unrelated global
-// maintenance and announcement records on every cold start is unnecessary.
+// Named abuse-rate Durable Objects own only their counter state, so they load
+// none of the global maintenance and announcement records on a cold start.
 const ABUSE_RATE_STATE_KEY = 'abuse-rate-state-v1';
 const ABUSE_RATE_PAIR_STATE_KEY = 'abuse-rate-pair-state-v1';
 const ABUSE_RATE_REQUEST_MAX_BYTES = 1024;
-const ABUSE_RATE_RESPONSE_RESULT_MAX_LENGTH = 2_048;
-const ABUSE_RATE_OPERATION_ID_RE = /^[A-Za-z0-9._:-]{8,64}$/;
-const ABUSE_RATE_OPERATION_HISTORY_LIMIT = 1024;
-const ABUSE_RATE_PAIR_PRIMARY_LIMIT = 1024;
 const ADMIN_ANNOUNCEMENT_STATE_KEY = 'admin-announcement-state';
 const ADMIN_ANNOUNCEMENT_REQUESTS_KEY = 'admin-announcement-requests';
-const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
 const ADMIN_ANNOUNCEMENT_CONTROL_MAX_BYTES = 256 * 1024;
-const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 // App build floor records live only on the main global object, beside the
 // maintenance records but with their own revision, change journal and history.
 const APP_BUILD_FLOOR_STATE_KEY = 'app-build-floor-state';

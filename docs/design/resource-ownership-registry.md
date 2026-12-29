@@ -6230,8 +6230,8 @@ entry needs the owner's acceptance and is not implied by this registry.
     from the last canonical state, starts a refresh owned by `ctx.waitUntil` and detached from the
     request, and admits in a cold isolate;
   - fail-static, for in-session PRO traffic (owner decision 2026-12-01: when the state cannot be
-    read in time, serve from the last known one), `readFailStaticServiceMaintenance` and
-    `gateFailStaticServiceMaintenance`. With a last known canonical state it never waits and never
+    read in time, serve from the last known one), `readFailStaticServiceMaintenance`.
+    With a last known canonical state it never waits and never
     refuses because a refresh failed: it answers from that state at once and, once the cache has
     expired, starts the shared refresh without waiting for it, so the requests after a refresh that
     sees maintenance are refused. It refuses only when that state says maintenance, while a

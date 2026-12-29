@@ -30,7 +30,6 @@ import {
   clearServiceMaintenanceCacheForTests,
   consumeAbuseRateLimit,
   consumeAbuseRateLimitPair,
-  gateFailStaticServiceMaintenance,
   gateServiceMaintenance,
   inactiveServiceMaintenanceState,
   normalizeServiceMaintenanceState,
@@ -2339,13 +2338,6 @@ describe('fail-static maintenance gate for PRO sessions', () => {
     };
   }
 
-  function gateRequest() {
-    return new Request('https://pro-room.internal/v1/rooms/123456/presence/heartbeat', {
-      method: 'POST',
-      headers: { Accept: 'application/json' },
-    });
-  }
-
   // Lets settled reads apply without moving time past any deadline.
   const settle = () => vi.advanceTimersByTimeAsync(0);
 
@@ -2379,7 +2371,6 @@ describe('fail-static maintenance gate for PRO sessions', () => {
       basis: 'stale',
       failure: 'timeout',
     });
-    await expect(gateFailStaticServiceMaintenance(gateRequest(), control.env)).resolves.toBeNull();
     // A failed refresh is not retried before its short failure cache expires.
     expect(control.fetch).toHaveBeenCalledTimes(2);
   });
@@ -2402,15 +2393,10 @@ describe('fail-static maintenance gate for PRO sessions', () => {
       failure: null,
     });
     await settle();
-    const refused = await gateFailStaticServiceMaintenance(gateRequest(), control.env, {
-      context,
-      format: 'json',
-    });
-    expect(refused?.status).toBe(503);
-    await expect(refused?.json()).resolves.toMatchObject({
-      error: 'SERVICE_MAINTENANCE',
-      maintenance: true,
-      revision: 5,
+    await expect(readFailStaticServiceMaintenance(control.env, { context })).resolves.toEqual({
+      state: maintenanceState,
+      basis: 'stale',
+      failure: 'error',
     });
   });
 
@@ -2441,14 +2427,10 @@ describe('fail-static maintenance gate for PRO sessions', () => {
         failure,
       });
 
-      const refused = await gateFailStaticServiceMaintenance(gateRequest(), control.env, {
-        context,
-        format: 'json',
-      });
-      expect(refused?.status).toBe(503);
-      await expect(refused?.json()).resolves.toMatchObject({
-        error: 'SERVICE_MAINTENANCE_STATUS_UNAVAILABLE',
-      });
+      // The failure answers the next request too, without another read.
+      await expect(
+        readFailStaticServiceMaintenance(control.env, { context }),
+      ).resolves.toMatchObject({ state: { enabled: true, controlUnavailable: true }, failure });
       expect(control.fetch).toHaveBeenCalledTimes(1);
 
       // Once a read succeeds, that state is the last known one.
@@ -2483,10 +2465,6 @@ describe('fail-static maintenance gate for PRO sessions', () => {
       basis: 'known',
       failure: null,
     });
-    const refused = await gateFailStaticServiceMaintenance(gateRequest(), control.env, {
-      format: 'json',
-    });
-    await expect(refused?.json()).resolves.toMatchObject({ error: 'SERVICE_MAINTENANCE' });
     expect(control.fetch).toHaveBeenCalledTimes(2);
   });
 
@@ -2633,11 +2611,6 @@ describe('fail-static maintenance gate for PRO sessions', () => {
       basis: 'known',
       failure: null,
     });
-    const refused = await gateFailStaticServiceMaintenance(gateRequest(), control.env, {
-      context,
-      format: 'json',
-    });
-    await expect(refused?.json()).resolves.toMatchObject({ error: 'SERVICE_MAINTENANCE' });
     expect(control.fetch).toHaveBeenCalledTimes(3);
   });
 
@@ -2711,7 +2684,6 @@ describe('fail-static maintenance gate for PRO sessions', () => {
       basis: 'known',
       failure: null,
     });
-    await expect(gateFailStaticServiceMaintenance(gateRequest(), {})).resolves.toBeNull();
   });
 });
 

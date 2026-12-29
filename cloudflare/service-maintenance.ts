@@ -44,8 +44,8 @@ export const APP_BUILD_FLOOR_STATUS_HEADERS = Object.freeze({
 const SERVICE_CONTROL_CACHE_TTL_MS = 1_000;
 const ADMIN_ANNOUNCEMENT_CACHE_TTL_MS = 30_000;
 const ADMIN_ANNOUNCEMENT_FAILURE_CACHE_TTL_MS = 1_000;
-const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
-const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
+export const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
+export const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 // 100 canonical history rows can legitimately contain 280 JSON-escaped
 // message code units each. Keep this above that worst case while still
 // bounding a corrupted internal response.
@@ -74,10 +74,10 @@ const SERVICE_CONTROL_EDGE_PROPAGATION_MS = 2_000;
 const SERVICE_CONTROL_ORIGIN = 'https://service-control.internal';
 export const ABUSE_RATE_OBJECT_NAME_PREFIX = 'musixquare-abuse-rate-v1:';
 export const ABUSE_RATE_PAIR_OBJECT_NAME_PREFIX = 'musixquare-abuse-rate-pair-v1:';
-const ABUSE_RATE_OPERATION_ID_RE = /^[A-Za-z0-9._:-]{8,64}$/;
-const ABUSE_RATE_OPERATION_HISTORY_LIMIT = 1024;
-const ABUSE_RATE_PAIR_PRIMARY_LIMIT = 1024;
-const ABUSE_RATE_RESPONSE_RESULT_MAX_LENGTH = 2_048;
+export const ABUSE_RATE_OPERATION_ID_RE = /^[A-Za-z0-9._:-]{8,64}$/;
+export const ABUSE_RATE_OPERATION_HISTORY_LIMIT = 1024;
+export const ABUSE_RATE_PAIR_PRIMARY_LIMIT = 1024;
+export const ABUSE_RATE_RESPONSE_RESULT_MAX_LENGTH = 2_048;
 const SERVICE_MAINTENANCE_RETRY_AFTER_SECONDS = 60;
 
 type UnknownRecord = Record<string, unknown>;
@@ -621,18 +621,6 @@ function serviceControlBinding(
   return binding && (typeof binding === 'object' || typeof binding === 'function') ? binding : null;
 }
 
-function serviceControlStub(binding: ServiceControlBinding): unknown {
-  const getByName = Reflect.get(binding, 'getByName');
-  if (typeof getByName === 'function') {
-    return Reflect.apply(getByName, binding, [SERVICE_CONTROL_OBJECT_NAME]);
-  }
-  const idFromName = Reflect.get(binding, 'idFromName');
-  const get = Reflect.get(binding, 'get');
-  if (typeof idFromName !== 'function' || typeof get !== 'function') return null;
-  const id = Reflect.apply(idFromName, binding, [SERVICE_CONTROL_OBJECT_NAME]);
-  return Reflect.apply(get, binding, [id]);
-}
-
 function namedServiceControlStub(binding: ServiceControlBinding, name: string): unknown {
   const getByName = Reflect.get(binding, 'getByName');
   if (typeof getByName === 'function') return Reflect.apply(getByName, binding, [name]);
@@ -1027,31 +1015,8 @@ export async function consumeAbuseRateLimit(
       { readAbuseRateHeaders: true },
     );
     if (outcome.kind !== 'response' || !outcome.response.ok) return { status: 'unavailable' };
-    const value = outcome.payload;
-    const keys = isUnknownRecord(value) ? Object.keys(value).sort() : [];
-    if (
-      !isUnknownRecord(value) ||
-      keys.join(',') !== 'allowed,limit,remaining,resetAtMs,retryAfterSeconds' ||
-      typeof value.allowed !== 'boolean' ||
-      value.limit !== limit ||
-      !isSafeInteger(value.remaining) ||
-      value.remaining < 0 ||
-      value.remaining > limit ||
-      !isSafeInteger(value.resetAtMs) ||
-      value.resetAtMs <= 0 ||
-      !isSafeInteger(value.retryAfterSeconds) ||
-      value.retryAfterSeconds < 0
-    ) {
-      return { status: 'unavailable' };
-    }
-    return {
-      status: 'ok',
-      allowed: value.allowed,
-      limit,
-      remaining: value.remaining,
-      resetAtMs: value.resetAtMs,
-      retryAfterSeconds: value.retryAfterSeconds,
-    };
+    const result = canonicalAbuseRateResult(outcome.payload, limit, cost, windowMs);
+    return result ? { status: 'ok', ...result } : { status: 'unavailable' };
   } catch {
     return { status: 'unavailable' };
   }
@@ -1284,7 +1249,7 @@ function appBuildFloorFromHeaders(
 
 async function fetchAppBuildFloor(binding: ServiceControlBinding): Promise<AppBuildFloorOutcome> {
   try {
-    const stub = serviceControlStub(binding);
+    const stub = namedServiceControlStub(binding, SERVICE_CONTROL_OBJECT_NAME);
     if (!isServiceControlStub(stub)) return { kind: 'unavailable' };
     const outcome = await fetchServiceControlResponse(
       stub,
@@ -1420,7 +1385,7 @@ export async function updateAppBuildFloor(
   const binding = serviceControlBinding(env);
   if (!binding) return { status: 'unavailable' };
   try {
-    const stub = serviceControlStub(binding);
+    const stub = namedServiceControlStub(binding, SERVICE_CONTROL_OBJECT_NAME);
     if (!isServiceControlStub(stub)) return { status: 'unavailable' };
     const outcome = await fetchServiceControlResponse(
       stub,
@@ -1475,7 +1440,7 @@ export async function reportLiveAppBuild(
   const binding = serviceControlBinding(env);
   if (!binding) return false;
   try {
-    const stub = serviceControlStub(binding);
+    const stub = namedServiceControlStub(binding, SERVICE_CONTROL_OBJECT_NAME);
     if (!isServiceControlStub(stub)) return false;
     const outcome = await fetchServiceControlResponse(
       stub,
@@ -1518,7 +1483,7 @@ export async function readAppBuildFloorHistory(
   const binding = serviceControlBinding(env);
   if (!binding) return { status: 'unavailable' };
   try {
-    const stub = serviceControlStub(binding);
+    const stub = namedServiceControlStub(binding, SERVICE_CONTROL_OBJECT_NAME);
     if (!isServiceControlStub(stub)) return { status: 'unavailable' };
     const outcome = await fetchServiceControlResponse(
       stub,
@@ -1568,7 +1533,7 @@ async function fetchServiceMaintenanceState(
   binding: ServiceControlBinding,
 ): Promise<ServiceMaintenanceFetch> {
   try {
-    const stub = serviceControlStub(binding);
+    const stub = namedServiceControlStub(binding, SERVICE_CONTROL_OBJECT_NAME);
     if (!isServiceControlStub(stub)) return failedServiceMaintenanceFetch('error');
     const outcome = await fetchServiceControlResponse(
       stub,
@@ -1593,7 +1558,7 @@ export async function readServiceMaintenanceHistory(
   const binding = serviceControlBinding(env);
   if (!binding) return { status: 'unavailable' };
   try {
-    const stub = serviceControlStub(binding);
+    const stub = namedServiceControlStub(binding, SERVICE_CONTROL_OBJECT_NAME);
     if (!isServiceControlStub(stub)) return { status: 'unavailable' };
     const outcome = await fetchServiceControlResponse(
       stub,
@@ -1913,15 +1878,6 @@ export async function readFailStaticServiceMaintenance(
   );
 }
 
-export async function gateFailStaticServiceMaintenance(
-  request: Request,
-  env: ServiceMaintenanceEnvironment,
-  options: Pick<ServiceMaintenanceReadOptions, 'context'> & ServiceMaintenanceResponseOptions = {},
-): Promise<Response | null> {
-  const { state } = await readFailStaticServiceMaintenance(env, options);
-  return state.enabled ? serviceMaintenanceResponse(request, state, options) : null;
-}
-
 /**
  * The newest settled answer of this isolate's view, without waiting for a read
  * or starting one: an expired answer still counts and a refresh in flight is
@@ -2000,7 +1956,7 @@ export async function updateServiceMaintenance(
   const mutationGeneration = beginServiceStatusMutation(binding, input);
 
   try {
-    const stub = serviceControlStub(binding);
+    const stub = namedServiceControlStub(binding, SERVICE_CONTROL_OBJECT_NAME);
     if (!isServiceControlStub(stub)) {
       const state = unavailableServiceMaintenanceState();
       updateCachedServiceStatus(binding, state, mutationGeneration);

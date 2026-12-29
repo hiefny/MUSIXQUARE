@@ -1,8 +1,8 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { normalizeCorsPolicy, normalizeLifecyclePolicy } from './audit-ops-drift.mts';
+import { readJson, writeJson } from './lib/json.mts';
 import { releaseTargetWorkers, verifyRecoveryBoundary } from './release-deployment-state.mts';
 
 const CLOUDFLARE_API = 'https://api.cloudflare.com/client/v4';
@@ -156,16 +156,6 @@ function isPolicyKind(value: unknown): value is PolicyKind {
 
 function isPolicyBoundary(value: unknown): value is PolicyBoundary {
   return value === 'baseline' || value === 'candidate';
-}
-
-function writeJson(path: string, value: unknown): void {
-  mkdirSync(dirname(resolve(path)), { recursive: true });
-  writeFileSync(resolve(path), `${JSON.stringify(value, null, 2)}\n`, 'utf8');
-}
-
-function readJson(path: string): unknown {
-  const value: unknown = JSON.parse(readFileSync(resolve(path), 'utf8'));
-  return value;
 }
 
 function sameJson(left: unknown, right: unknown): boolean {

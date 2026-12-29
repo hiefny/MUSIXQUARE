@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { stableJson } from './lib/json.mts';
 import { parseTomlStrings, stripTomlComment } from './lib/toml-text.mts';
 
 export const DURABLE_OBJECT_MIGRATION_MANIFEST_PATH =
@@ -57,17 +58,6 @@ function hasExactKeys(value: unknown, keys: readonly string[]): value is Record<
   const actual = Object.keys(value).sort();
   const expected = [...keys].sort();
   return actual.length === expected.length && actual.every((key, index) => key === expected[index]);
-}
-
-function stableJson(value: unknown): string | undefined {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
-  if (isRecord(value)) {
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`)
-      .join(',')}}`;
-  }
-  return JSON.stringify(value);
 }
 
 function assertRepositoryPath(root: string, path: unknown, label: string): asserts path is string {

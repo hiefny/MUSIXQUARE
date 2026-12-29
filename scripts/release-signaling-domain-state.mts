@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { readJson, writeJson } from './lib/json.mts';
 import { isReleaseTarget } from './lib/release-targets.mts';
 import {
   DeploymentNotYetVisibleError,
@@ -127,16 +127,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function signalingSelected(releaseTarget: string): boolean {
   if (!isReleaseTarget(releaseTarget)) throw new Error('Release target is invalid.');
   return releaseTarget === 'all' || releaseTarget === 'signaling';
-}
-
-function writeJson(filePath: string, value: unknown): void {
-  const absolute = resolve(filePath);
-  mkdirSync(dirname(absolute), { recursive: true });
-  writeFileSync(absolute, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
-}
-
-function readJson(filePath: string): unknown {
-  return JSON.parse(readFileSync(resolve(filePath), 'utf8')) as unknown;
 }
 
 function cancelBody(response: Response, reason: string): void {

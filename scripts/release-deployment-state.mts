@@ -8,6 +8,7 @@ import {
   loadD1MigrationManifest,
   trackedD1PathsForDatabase,
 } from './check-d1-migration-contract.mts';
+import { writeJson } from './lib/json.mts';
 import {
   isReleaseTarget,
   isWorkerTarget,
@@ -549,11 +550,6 @@ function readJson(filePath: string): Record<string, unknown> {
     throw new Error(`Expected a JSON object in ${filePath}.`);
   }
   return value;
-}
-
-function writeJson(filePath: string, value: unknown): void {
-  mkdirSync(dirname(filePath), { recursive: true });
-  writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
 }
 
 function targetDefinition(target: string): (typeof TARGETS)[WorkerTarget] {

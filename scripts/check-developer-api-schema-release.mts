@@ -11,6 +11,7 @@ import {
   type D1DatabaseContract,
   type D1MigrationManifest,
 } from './check-d1-migration-contract.mts';
+import { stableJson } from './lib/json.mts';
 
 export interface DeveloperApiDeployment {
   annotations?: Record<string, string | undefined>;
@@ -122,17 +123,6 @@ function changedSchemaPaths(
     .split(/\r?\n/u)
     .map((entry) => entry.trim())
     .filter((entry): entry is string => Boolean(entry));
-}
-
-function stableJson(value: unknown): string | undefined {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
-  if (isRecord(value)) {
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`)
-      .join(',')}}`;
-  }
-  return JSON.stringify(value);
 }
 
 function databaseContract(

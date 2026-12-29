@@ -22,6 +22,9 @@ import { log } from './log.ts';
 export type { StateTree } from '../types/index.ts';
 import type { StateTree, StatePath, StatePathValue, ShallowImmutable } from '../types/index.ts';
 
+/** Written by youtube/sync.ts. The text never changes, or a device loses its learned value. */
+export const YT_PLAY_LATENCY_STORAGE_KEY = 'musixquare-yt-play-latency';
+
 /**
  * Restore persisted YouTube rendezvous play-latency from localStorage.
  *
@@ -34,7 +37,6 @@ import type { StateTree, StatePath, StatePathValue, ShallowImmutable } from '../
  * Clamped to the same [0, 600] range as the calibration floor/ceiling, and
  * falls back to 0 on any read error (no localStorage, corrupt value, etc.).
  */
-const YT_PLAY_LATENCY_STORAGE_KEY = 'musixquare-yt-play-latency';
 function readStoredGuestPlayLatency(): number {
   try {
     if (typeof localStorage === 'undefined') return 0;
@@ -48,8 +50,9 @@ function readStoredGuestPlayLatency(): number {
   }
 }
 
+/** Written by audio/effects.ts. The text never changes, or a device loses its choice. */
+export const SETTINGS_SYNC_STORAGE_KEY = 'musixquare-settings-sync';
 /** Per-device preference; absence intentionally preserves the default-on behavior. */
-const SETTINGS_SYNC_STORAGE_KEY = 'musixquare-settings-sync';
 function readStoredSettingsSyncEnabled(): boolean {
   try {
     if (typeof localStorage === 'undefined') return true;

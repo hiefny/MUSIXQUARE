@@ -8,7 +8,7 @@
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { t } from '../i18n/index.ts';
-import { getState, setState } from '../core/state.ts';
+import { getState, setState, SETTINGS_SYNC_STORAGE_KEY } from '../core/state.ts';
 import { MSG } from '../core/constants.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import {
@@ -405,8 +405,6 @@ export function captureRoomEffectsState(): RoomEffectsState {
   };
   return parseRoomEffectsState(candidate) ?? createDefaultRoomEffectsState();
 }
-
-const SETTINGS_SYNC_STORAGE_KEY = 'musixquare-settings-sync';
 
 interface SettingsAuthorityCache {
   roomKey: string;

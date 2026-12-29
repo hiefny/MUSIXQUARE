@@ -2521,7 +2521,7 @@ function main(): void {
           mode === 'standard-room-pin-forward-floor' ||
           mode === 'soro-article-visibility-forward-floor'
         ? valueArgument || DEFAULT_DIRECTORY
-        : mode === 'checkpoint' || mode === 'emergency-code-only'
+        : mode === 'checkpoint'
           ? valueArgument || DEFAULT_DIRECTORY
           : mode === 'verify-current' ||
               mode === 'verify-recovery' ||
@@ -2534,13 +2534,10 @@ function main(): void {
   if (mode === 'prepare') prepare(target, directory);
   else if (mode === 'preflight') preflight(target, directory);
   else if (mode === 'attempt') markAttempt(target, directory);
-  else if (mode === 'record') record(target, directory);
   else if (mode === 'record-current') recordCurrentForMode(target, value, directory);
   else if (mode === 'version') recordedVersion(target, directory);
   else if (mode === 'checkpoint') {
     captureDeploymentCheckpoint(target, process.env.RELEASE_MESSAGE, directory);
-  } else if (mode === 'emergency-code-only') {
-    verifyEmergencyCodeOnly(target, directory);
   } else if (mode === 'compatibility') {
     verifyPartialReleaseCompatibility(target, value, directory);
   } else if (mode === 'compatibility-recheck') {
@@ -2634,7 +2631,7 @@ function main(): void {
   } else if (mode === 'summary') summary(directory);
   else {
     throw new Error(
-      'Usage: node scripts/release-deployment-state.mts <prepare|preflight|attempt|record|version> <target> [directory] | record-current <target> <wait|once> [directory] | checkpoint <release-target> [directory] | emergency-code-only <git-sha> [directory] | <compatibility|compatibility-recheck> <release-target> <git-sha> [directory] | <service-control-forward-floor|remote-share-forward-floor|pro-system-audio-forward-floor|pro-room-entry-policy-forward-floor|standard-room-pin-forward-floor|soro-article-visibility-forward-floor> <git-sha> [directory] | <verify-current|verify-recovery|rollback|summary> [directory]',
+      'Usage: node scripts/release-deployment-state.mts <prepare|preflight|attempt|version> <target> [directory] | record-current <target> <wait|once> [directory] | checkpoint <release-target> [directory] | <compatibility|compatibility-recheck> <release-target> <git-sha> [directory] | <service-control-forward-floor|remote-share-forward-floor|pro-system-audio-forward-floor|pro-room-entry-policy-forward-floor|standard-room-pin-forward-floor|soro-article-visibility-forward-floor> <git-sha> [directory] | <verify-current|verify-recovery|rollback|summary> [directory]',
     );
   }
 }

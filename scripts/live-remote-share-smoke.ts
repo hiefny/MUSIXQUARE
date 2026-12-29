@@ -82,7 +82,7 @@ interface RoomUploadAssertionRequest {
   bodySha256: string;
 }
 
-type RoomUploadAssertionProvider = (request: RoomUploadAssertionRequest) => Promise<string | null>;
+type RoomUploadAssertionProvider = (request: RoomUploadAssertionRequest) => Promise<string>;
 
 class StaleSignalingVersionError extends Error {}
 
@@ -134,10 +134,6 @@ function parseByteCount(): number {
     throw new Error(`--bytes must be an integer between 1 and ${MAX_SMOKE_BYTES}`);
   }
   return value;
-}
-
-function requireRoomUploadAssertion(): boolean {
-  return process.argv.includes('--require-assertion');
 }
 
 function assertAllowedOrigin(response: Response, label: string): void {
@@ -434,17 +430,13 @@ function waitForSignalingMessage(
 
 async function openRoomUploadAssertionAuthorityAttempt(
   roomId: string,
-  readiness: RemoteShareReadiness,
   expectedSignalingVersion: string,
   hostSecret: string,
   hostAppBuild: number,
 ): Promise<{
-  provider: RoomUploadAssertionProvider | null;
+  provider: RoomUploadAssertionProvider;
   close(): void;
 }> {
-  if (readiness.roomUploadAssertionVersion !== remoteShareFormat.uploadAssertion) {
-    return { provider: null, close: () => {} };
-  }
   const url = new URL(`${SIGNALING_ORIGIN}/${roomId}/ws`);
   url.searchParams.set('role', 'host');
   url.searchParams.set('peerId', roomId);
@@ -623,11 +615,8 @@ async function withSignalingVersionConvergence<T>(
   }
 }
 
-async function openRoomUploadAssertionAuthority(
-  roomId: string,
-  readiness: RemoteShareReadiness,
-): Promise<{
-  provider: RoomUploadAssertionProvider | null;
+async function openRoomUploadAssertionAuthority(roomId: string): Promise<{
+  provider: RoomUploadAssertionProvider;
   close(): void;
 }> {
   const expectedSignalingVersion = process.env.MXQR_EXPECTED_SIGNALING_VERSION?.trim() || '';
@@ -635,13 +624,7 @@ async function openRoomUploadAssertionAuthority(
   // passing after the App build floor is turned on.
   const { build } = resolveLiveSmokeAppBuild();
   return withSignalingVersionConvergence((hostSecret) =>
-    openRoomUploadAssertionAuthorityAttempt(
-      roomId,
-      readiness,
-      expectedSignalingVersion,
-      hostSecret,
-      build,
-    ),
+    openRoomUploadAssertionAuthorityAttempt(roomId, expectedSignalingVersion, hostSecret, build),
   );
 }
 
@@ -653,7 +636,7 @@ async function requestSession(
   sourceFile: File,
   requestId: string,
   actorId: string,
-  assertionProvider?: RoomUploadAssertionProvider | null,
+  assertionProvider: RoomUploadAssertionProvider,
 ): Promise<RemoteShareSession> {
   // A Worker version can become current just before its Durable Object and
   // cross-script bindings have converged at every edge. Reuse the exact v3
@@ -673,23 +656,21 @@ async function requestSession(
   let retryDelayMs = SESSION_RETRY_INITIAL_MS;
 
   for (;;) {
-    const assertion = assertionProvider
-      ? await assertionProvider({
-          actorId,
-          requestId,
-          sessionId,
-          queueItemId,
-          size: sourceFile.size,
-          bodySha256: createHash('sha256').update(requestBody).digest('base64url'),
-        })
-      : null;
+    const assertion = await assertionProvider({
+      actorId,
+      requestId,
+      sessionId,
+      queueItemId,
+      size: sourceFile.size,
+      bodySha256: createHash('sha256').update(requestBody).digest('base64url'),
+    });
     const response = await fetchWithTimeout(`${REMOTE_ORIGIN}/session`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Origin: APP_ORIGIN,
         ...(token ? { 'X-MXQR-Capability': token } : {}),
-        ...(assertion ? { 'X-MXQR-Room-Upload-Assertion': assertion } : {}),
+        'X-MXQR-Room-Upload-Assertion': assertion,
       },
       body: requestBody,
     });
@@ -950,7 +931,7 @@ async function runWholeObjectSmoke(
   token: string,
   roomId: string,
   sourceBytes: Uint8Array<ArrayBuffer>,
-  assertionProvider: RoomUploadAssertionProvider | null,
+  assertionProvider: RoomUploadAssertionProvider,
 ): Promise<Record<string, unknown>> {
   const queueItemId = randomUUID();
   const sessionId = Date.now();
@@ -1106,7 +1087,7 @@ async function runWholeObjectSmoke(
       corsTossOriginsRejected: true,
       exactByteRoundTrip: true,
       bearerHeaderOnly: true,
-      roomUploadAssertion: assertionProvider !== null,
+      roomUploadAssertion: true,
       unauthorizedReadRejected: true,
       rangeRejected: true,
       noStore: true,
@@ -1121,19 +1102,17 @@ async function runWholeObjectSmoke(
 
 async function main(): Promise<void> {
   const byteCount = parseByteCount();
-  // Both modes require the assertion readiness and prove a real assertion and
-  // allocation; the release's strict step still passes --require-assertion,
-  // which the output reports and nothing else checks.
-  const requireAssertion = requireRoomUploadAssertion();
   // Exercise the same namespace the product can actually allocate. The object
   // UUID still makes concurrent smoke objects unique if two runs pick the same
   // six-digit room code.
   const roomId = String(randomInt(100_000, 1_000_000));
   const sourceBytes = new Uint8Array(randomBytes(byteCount));
   const token = await requestCapabilityToken();
+  // Every run requires the assertion readiness here, and then proves a real
+  // assertion and the allocation that it authorizes.
   const readiness = await waitForRemoteShareWorkerReady();
   await assertRemoteShareRejectsTossOrigins();
-  const authority = await openRoomUploadAssertionAuthority(roomId, readiness);
+  const authority = await openRoomUploadAssertionAuthority(roomId);
   let wholeObject: Record<string, unknown>;
   try {
     const anonymousProbeFile = new File([sourceBytes], FILE_NAME, { type: FILE_MIME });
@@ -1148,7 +1127,6 @@ async function main(): Promise<void> {
       ok: true,
       anonymousSessionRejected: true,
       assertionRequiredBySmoke: readiness.roomUploadAssertionRequired,
-      assertionExplicitlyRequested: requireAssertion,
       roomUploadAssertionMode: readiness.roomUploadAssertionMode,
       tossOriginsRejected: true,
       wholeObject,

@@ -2,27 +2,23 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-interface PackageMetadata {
-  version: string;
-}
-
-function isPackageMetadata(value: unknown): value is PackageMetadata {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'version' in value &&
-    typeof value.version === 'string' &&
-    value.version.trim().length > 0
-  );
-}
-
+/** The version of the Wrangler that `npm ci` installed under `repoRoot`. */
 export function readInstalledWranglerVersion(repoRoot: string): string {
   const packagePath = path.join(repoRoot, 'node_modules', 'wrangler', 'package.json');
-  const parsed: unknown = JSON.parse(readFileSync(packagePath, 'utf8'));
-  if (!isPackageMetadata(parsed)) {
-    throw new Error('Installed Wrangler package metadata is missing a valid version.');
+  let packageJson: unknown;
+  try {
+    packageJson = JSON.parse(readFileSync(packagePath, 'utf8'));
+  } catch {
+    throw new Error('Cannot read the installed Wrangler package metadata. Run npm ci.');
   }
-  return parsed.version;
+  const version =
+    typeof packageJson === 'object' && packageJson !== null && 'version' in packageJson
+      ? packageJson.version
+      : undefined;
+  if (typeof version !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(version)) {
+    throw new Error('The installed Wrangler package has an invalid version.');
+  }
+  return version;
 }
 
 const isDirectExecution =

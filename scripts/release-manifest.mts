@@ -2,9 +2,10 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readReleaseIdentity, type ReleaseIdentity } from './release-identity.mts';
 import { executeNpm } from './npm-invocation.mts';
+import { readInstalledWranglerVersion } from './print-wrangler-version.mts';
 
 const SCHEMA_VERSION = 2;
 const REUSABLE_RELEASE_TARGETS = new Set([
@@ -147,18 +148,7 @@ function npmVersion(environment: NodeJS.ProcessEnv): string {
 }
 
 function installedWranglerVersion(): string {
-  const packagePath = new URL('../node_modules/wrangler/package.json', import.meta.url);
-  let packageJson: unknown;
-  try {
-    packageJson = JSON.parse(readFileSync(packagePath, 'utf8'));
-  } catch {
-    throw new Error('Cannot read the installed Wrangler package metadata. Run npm ci.');
-  }
-  const version = isRecord(packageJson) ? packageJson.version : undefined;
-  if (typeof version !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(version)) {
-    throw new Error('The installed Wrangler package has an invalid version.');
-  }
-  return version;
+  return readInstalledWranglerVersion(fileURLToPath(new URL('..', import.meta.url)));
 }
 
 function toPortablePath(filePath: string): string {

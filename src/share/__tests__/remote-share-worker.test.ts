@@ -669,6 +669,7 @@ type LiveSmokeRequestSession = (
   sourceFile: File,
   requestId: string,
   actorId: string,
+  assertionProvider: () => Promise<string>,
 ) => Promise<SessionResponse & { queueItemId: string; sessionId: number }>;
 
 type LiveSmokeWaitForRemoteShareWorkerReady = () => Promise<{
@@ -806,6 +807,7 @@ function callLiveSmokeRequestSession(requestSession: LiveSmokeRequestSession) {
     new File([new Uint8Array([1, 2, 3, 4])], 'smoke.wav', { type: 'audio/wav' }),
     `rs3_${'r'.repeat(43)}`,
     `rsa_${'a'.repeat(43)}`,
+    async () => 'payload.signature',
   );
 }
 
@@ -947,7 +949,8 @@ describe('remote-share Worker capability gate', () => {
     expect(liveSmokeSource).toContain("new TextDecoder('utf-8', { fatal: true })");
     expect(liveSmokeSource).toContain('function cancelResponseBody(');
     expect(liveSmokeSource).not.toContain('await response.body?.cancel');
-    expect(liveSmokeSource).toContain("process.argv.includes('--require-assertion')");
+    // One way to run it: no option may suggest a second, weaker check.
+    expect(liveSmokeSource).not.toContain('--require-assertion');
     expect(liveSmokeSource).toContain(
       'roomUploadAssertionVersion === remoteShareFormat.uploadAssertion',
     );
@@ -961,15 +964,13 @@ describe('remote-share Worker capability gate', () => {
     expect(liveSmokeSource).toContain('MXQR_EXPECTED_SIGNALING_VERSION');
     expect(liveSmokeSource).toContain('actualSignalingVersion !== expectedSignalingVersion');
     // A real assertion and the allocation it authorizes prove the room on a
-    // Signaling Worker with or without the peer-open markers, in both modes:
-    // --require-assertion is reported in the output, not checked.
+    // Signaling Worker with or without the peer-open markers.
     expect(liveSmokeSource).not.toContain('peerOpen.remoteShareUploadAssertion');
     expect(liveSmokeSource).not.toContain('requireKeyringVersion');
-    expect(liveSmokeSource).toContain('openRoomUploadAssertionAuthority(roomId, readiness)');
+    expect(liveSmokeSource).toContain('openRoomUploadAssertionAuthority(roomId)');
     expect(liveSmokeSource).toContain(
       'wholeObject = await runWholeObjectSmoke(token, roomId, sourceBytes, authority.provider);',
     );
-    expect(liveSmokeSource).toContain('assertionExplicitlyRequested: requireAssertion');
     expect(liveSmokeSource).toContain('error instanceof StaleSignalingVersionError');
     expect(liveSmokeSource).toContain('attempt(hostSecret)');
     expect(liveSmokeSource).toContain('Number(response.expiresAt) <= 0');
@@ -1218,7 +1219,7 @@ describe('remote-share Worker capability gate', () => {
 
   it('forces the first incompatible app/Worker contract rollout through target all', () => {
     const guardStep = releaseWorkflowSource.indexOf(
-      '- name: Require a full release for remote-share contract cutovers',
+      '- name: Require a full release for cross-Worker contract cutovers',
     );
     const remoteDeployStep = releaseWorkflowSource.indexOf(
       '- name: Deploy and record remote-share Worker',
@@ -1234,7 +1235,7 @@ describe('remote-share Worker capability gate', () => {
     expect(guardStep).toBeLessThan(remoteDeployStep);
     expect(guardStep).toBeLessThan(appDeployStep);
     expect(releaseWorkflowSource).toContain(
-      "contract_marker='cloudflare/remote-share-contract-version.txt'",
+      "require_full_release 'cloudflare/remote-share-contract-version.txt'",
     );
     expect(releaseWorkflowSource).toContain(
       'git diff --quiet "$parent_sha" "$GITHUB_SHA" -- "$contract_marker"',
@@ -1442,7 +1443,7 @@ describe('remote-share Worker capability gate', () => {
     expect(opsProse).toContain(
       'MXQR_EXPECTED_REMOTE_SHARE_VERSION=<remote-share-version-id> \\ ' +
         'MXQR_EXPECTED_SIGNALING_VERSION=<signaling-version-id> \\ ' +
-        'npm run smoke:live:remote-share -- --require-assertion',
+        'npm run smoke:live:remote-share ',
     );
     const rotationSteps = remoteShareOpsSource
       .slice(
@@ -1465,7 +1466,7 @@ describe('remote-share Worker capability gate', () => {
         'of the assertion request.',
     );
     expect(opsProse).not.toContain('so it passes whether or not signaling advertises');
-    expect(remoteShareOpsSource).toContain('`--require-assertion` checks nothing more');
+    expect(remoteShareOpsSource).not.toContain('--require-assertion');
     expect(remoteShareOpsSource).toContain('A 200 response without the keyring marker is');
     expect(remoteShareOpsSource).toContain('Wait at least 90 seconds');
     expect(remoteShareOpsSource).toContain('at most 10 minutes');

@@ -7,7 +7,7 @@ import {
   expectedEmergencyDeployConfirmation,
   type EmergencyDeployTarget,
 } from './guard-emergency-deploy.mts';
-import { executeNpm, npmInvocation } from './npm-invocation.mts';
+import { executeNpm } from './npm-invocation.mts';
 import {
   captureDeploymentCheckpoint,
   preflight,
@@ -271,5 +271,3 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   }
 }
-
-export { npmInvocation as emergencyNpmInvocation };

@@ -109,7 +109,7 @@ interface HostUpload {
   readonly total: number;
   /** The playlist that was active when the administrator chose the file. */
   readonly targetSlot: number;
-  chunks: ArrayBuffer[];
+  chunks: Blob[];
   expectedChunkIndex: number;
   receivedBytes: number;
   lastReportedBytes: number;
@@ -829,10 +829,10 @@ function handleUploadChunk(
     return;
   }
 
-  // Own the bytes independently of the transport adapter's inbound buffer.
-  const owned = new Uint8Array(source.byteLength);
-  owned.set(source);
-  upload.chunks.push(owned.buffer);
+  // Own the bytes independently of the transport adapter's inbound buffer. A
+  // Blob of each chunk, as in the RAM store, lets the File at the end join
+  // them without a second file-sized copy in page memory.
+  upload.chunks.push(new Blob([source as Uint8Array<ArrayBuffer>]));
   upload.expectedChunkIndex += 1;
   upload.receivedBytes += source.byteLength;
   armHostTimeout(upload);

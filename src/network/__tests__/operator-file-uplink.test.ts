@@ -381,6 +381,65 @@ describe('standard operator file uplink host receiver', () => {
     off();
   });
 
+  it('joins several hundred chunks in order from pieces the browser holds', async () => {
+    const { conn, send } = makeConnection('admin-long');
+    enterHost([{ conn }]);
+    const receipt: { file: File | null } = { file: null };
+    const off = bus.on('standard-room:operator-file-received', (file, acknowledge) => {
+      receipt.file = file;
+      acknowledge(true);
+    });
+    const NativeFile = File;
+    let parts: readonly BlobPart[] = [];
+    vi.stubGlobal(
+      'File',
+      class extends NativeFile {
+        constructor(bits: BlobPart[], name: string, options?: FilePropertyBag) {
+          super(bits, name, options);
+          if (bits.length > 0) parts = [...bits];
+        }
+      },
+    );
+    onTestFinished(() => {
+      vi.stubGlobal('File', NativeFile);
+      off();
+    });
+
+    const total = 400;
+    const size = (total - 1) * CHUNK_SIZE + 123;
+    const byteAt = (index: number, offset: number): number => (index * 7 + offset * 31) % 251;
+    await handleData(startMessage(size), conn);
+    // The transport may use its buffer again as soon as a chunk is handed over.
+    const inbound = new Uint8Array(CHUNK_SIZE);
+    for (let chunkIndex = 0; chunkIndex < total; chunkIndex++) {
+      const length = chunkIndex === total - 1 ? 123 : CHUNK_SIZE;
+      for (let offset = 0; offset < length; offset++) inbound[offset] = byteAt(chunkIndex, offset);
+      await handleData(
+        {
+          type: MSG.OPERATOR_FILE_UPLOAD_CHUNK,
+          requestId: REQUEST_ID,
+          sessionId: SESSION_ID,
+          chunkIndex,
+          chunk: inbound.subarray(0, length),
+        },
+        conn,
+      );
+    }
+    await handleData(
+      { type: MSG.OPERATOR_FILE_UPLOAD_FINISH, requestId: REQUEST_ID, sessionId: SESSION_ID },
+      conn,
+    );
+
+    expect(sentStatuses(send).at(-1)).toMatchObject({ status: 'complete', loaded: size });
+    expect(parts).toHaveLength(total);
+    expect(parts.every((part) => part instanceof Blob)).toBe(true);
+    const bytes = new Uint8Array(await receipt.file!.arrayBuffer());
+    expect(bytes.byteLength).toBe(size);
+    expect(
+      bytes.findIndex((byte, at) => byte !== byteAt(Math.floor(at / CHUNK_SIZE), at % CHUNK_SIZE)),
+    ).toBe(-1);
+  });
+
   it('rejects a FINISH that arrives before the last chunk as a protocol error', async () => {
     // Senders put FINISH on the ordered bulk channel behind every chunk, so a
     // FINISH ahead of the bytes is a broken stream, like an out-of-order chunk.

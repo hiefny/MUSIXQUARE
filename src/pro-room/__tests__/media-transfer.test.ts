@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { proRoomR2HostForTests as PRO_ROOM_R2_HOST, type ProRoomMediaReservation } from '../api.ts';
 import {
@@ -921,6 +921,60 @@ describe('PRO room signed R2 download orchestration', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it('joins several hundred reads of any length in order, a piece at a time', async () => {
+    const byteLength = 9 * 1024 * 1024 + 77;
+    const bytes = Uint8Array.from({ length: byteLength }, (_unused, at) => (at * 31) % 251);
+    // One read is longer than a piece, the others end anywhere inside one.
+    const reads = [bytes.subarray(0, 5 * 1024 * 1024 + 1)];
+    for (let at = reads[0]!.byteLength; at < byteLength; at += 9_973) {
+      reads.push(bytes.subarray(at, at + 9_973));
+    }
+    expect(reads.length).toBeGreaterThan(400);
+    const asset = { ...source(), byteLength };
+    const harness = apiHarness();
+    harness.getMediaDownload.mockResolvedValue({
+      asset,
+      url: presignedUrl(),
+      expiresAtMs: 1_900_000_000_000,
+    });
+    const NativeFile = File;
+    let parts: readonly BlobPart[] = [];
+    vi.stubGlobal(
+      'File',
+      class extends NativeFile {
+        constructor(bits: BlobPart[], name: string, options?: FilePropertyBag) {
+          super(bits, name, options);
+          parts = [...bits];
+        }
+      },
+    );
+    onTestFinished(() => vi.unstubAllGlobals());
+    const progress: number[] = [];
+    const transfer = new ProRoomMediaTransfer({
+      api: harness.api,
+      fetch: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(makeDownloadResponse(reads, String(byteLength))),
+    });
+
+    const file = await transfer.download({
+      code: ROOM_CODE,
+      name: 'long.flac',
+      source: asset,
+      onProgress: (value) => progress.push(value),
+    });
+
+    expect(parts.map((part) => (part instanceof Blob ? part.size : null))).toEqual([
+      4 * 1024 * 1024,
+      4 * 1024 * 1024,
+      1024 * 1024 + 77,
+    ]);
+    const received = new Uint8Array(await file.arrayBuffer());
+    expect(received.byteLength).toBe(byteLength);
+    expect(received.findIndex((byte, at) => byte !== bytes[at])).toBe(-1);
+    expect(progress.at(-1)).toBe(1);
   });
 
   it('does not treat zero-byte stream chunks as download progress', async () => {

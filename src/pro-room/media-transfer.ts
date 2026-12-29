@@ -358,18 +358,27 @@ function parseExpectedContentLength(response: Response, expectedBytes: number): 
   }
 }
 
+/**
+ * Network reads can be tiny, and a Blob for each would slow the download. They
+ * are gathered into pieces of this size, so that page memory holds one piece
+ * and not a second copy of the whole file.
+ */
+const DOWNLOAD_PIECE_BYTES = 4 * 1024 * 1024;
+
 async function readExactBody(
   response: Response,
   expectedBytes: number,
   onProgress?: ProRoomMediaProgress,
   signal?: AbortSignal,
   onProgressBytes?: () => void,
-): Promise<Uint8Array<ArrayBuffer>> {
+): Promise<Blob[]> {
   if (!response.body) {
     throw new ProRoomMediaTransferError('PRO_ROOM_MEDIA_DOWNLOAD_BODY_MISSING');
   }
   const reader = response.body.getReader();
-  const bytes = new Uint8Array(new ArrayBuffer(expectedBytes));
+  const pieces: Blob[] = [];
+  const piece = new Uint8Array(new ArrayBuffer(Math.min(DOWNLOAD_PIECE_BYTES, expectedBytes)));
+  let pieceBytes = 0;
   let offset = 0;
   try {
     while (true) {
@@ -386,7 +395,16 @@ async function readExactBody(
         cancelReaderBestEffort(reader, 'PRO_ROOM_MEDIA_DOWNLOAD_SIZE_MISMATCH');
         throw new ProRoomMediaTransferError('PRO_ROOM_MEDIA_DOWNLOAD_SIZE_MISMATCH');
       }
-      bytes.set(value, offset);
+      for (let taken = 0; taken < value.byteLength;) {
+        const part = value.subarray(taken, taken + piece.byteLength - pieceBytes);
+        piece.set(part, pieceBytes);
+        taken += part.byteLength;
+        pieceBytes += part.byteLength;
+        if (pieceBytes < piece.byteLength) continue;
+        // The Blob takes its own copy, so the buffer is free for the next piece.
+        pieces.push(new Blob([piece]));
+        pieceBytes = 0;
+      }
       offset += value.byteLength;
       onProgressBytes?.();
       reportProgress(onProgress, offset / expectedBytes);
@@ -411,7 +429,8 @@ async function readExactBody(
   if (offset !== expectedBytes) {
     throw new ProRoomMediaTransferError('PRO_ROOM_MEDIA_DOWNLOAD_SIZE_MISMATCH');
   }
-  return bytes;
+  if (pieceBytes > 0) pieces.push(new Blob([piece.subarray(0, pieceBytes)]));
+  return pieces;
 }
 
 export class ProRoomMediaTransfer {
@@ -660,14 +679,14 @@ export class ProRoomMediaTransfer {
         await cancelResponseBody(response);
         throw error;
       }
-      const bytes = await readExactBody(
+      const pieces = await readExactBody(
         response,
         input.source.byteLength,
         report,
         transferScope.signal,
         () => idleWatchdog.touch(),
       );
-      const file = new File([bytes], input.name, {
+      const file = new File(pieces, input.name, {
         type: effectiveMime(input.name, input.source.mime),
       });
       if (file.size <= this.#cache.maxTotalBytes) this.#cache.put(input.source, file);

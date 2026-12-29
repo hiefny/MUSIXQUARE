@@ -38,8 +38,8 @@ export function concatenateFontSheets(sheets: readonly string[]): string {
 }
 
 /** A built asset's name without Vite's content hash: 'font-inter-AbC12_-9.css' -> 'font-inter'. */
-function hashedAssetStem(fileName: string): string {
-  const name = fileName.replace(/\\/gu, '/').split('/').pop() ?? fileName;
+export function builtAssetStem(file: string): string {
+  const name = file.replace(/\\/gu, '/').split('/').pop() ?? file;
   return name.replace(/-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+$/u, '');
 }
 
@@ -115,7 +115,7 @@ export const publicFontSheets = (): Plugin => ({
       const matches = outputs.flatMap((output) =>
         output.type === 'asset' &&
         output.fileName.endsWith('.css') &&
-        hashedAssetStem(output.fileName) === sheet.id
+        builtAssetStem(output.fileName) === sheet.id
           ? [output]
           : [],
       );

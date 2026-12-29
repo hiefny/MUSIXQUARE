@@ -1343,25 +1343,6 @@ export function assertRoomAuthorityBoundaries(
   };
 }
 
-export function collectRoomAuthorityCallsiteFingerprints(
-  sources: ReadonlyMap<string, string>,
-): ReadonlyMap<string, readonly string[]> {
-  const findings: string[] = [];
-  const fingerprints = new Map<string, readonly string[]>();
-  for (const [relPath, source] of sources) {
-    const analysis = analyzeSource(relPath, source, findings);
-    if (analysis.fingerprints.length > 0) fingerprints.set(relPath, analysis.fingerprints);
-  }
-  if (findings.length > 0) {
-    throw new Error(
-      `Cannot collect room-authority fingerprints:\n${findings
-        .map((finding) => `  - ${finding}`)
-        .join('\n')}`,
-    );
-  }
-  return fingerprints;
-}
-
 function main(): void {
   const result = assertRoomAuthorityBoundaries(loadRoomAuthoritySources());
   console.log(

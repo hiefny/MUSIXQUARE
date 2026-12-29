@@ -562,6 +562,7 @@ export class ProRoomPlaylistStateManager {
     });
   }
 
+  /** Test seam: the app adds files one at a time. */
   addLocalFiles(
     inputs: readonly AddProRoomLocalFileInput[],
     options: ProRoomPlaylistMutationOptions = {},
@@ -582,6 +583,7 @@ export class ProRoomPlaylistStateManager {
     return this.#enqueueUpload(() => this.#addLocalFile(input, options));
   }
 
+  /** Test seam: the app removes with `removeMany`. */
   remove(
     queueItemId: QueueItemId,
     options: ProRoomPlaylistMutationOptions = {},
@@ -823,6 +825,7 @@ export class ProRoomPlaylistStateManager {
     });
   }
 
+  /** Test seam: the app moves playback through the playback controller. */
   updatePlayback(
     input: UpdateProRoomPlaybackInput,
     options: ProRoomPlaylistMutationOptions = {},

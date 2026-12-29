@@ -1098,7 +1098,11 @@ export function initSettings(): void {
   languageSelectButton?.addEventListener('pointerdown', prepareLanguagePickerFonts);
   languageSelectButton?.addEventListener('focus', prepareLanguagePickerFonts);
   $on('btn-language-select', 'click', () => openLanguageDialog());
-  $on('btn-language-system', 'click', () => setLanguageMode('system'));
+  $on('btn-language-system', 'click', () => {
+    setLanguageMode('system');
+    // The button answers at once; the words follow when the dictionary has arrived.
+    refreshLanguageControls();
+  });
   $on('btn-language-dialog-done', 'click', () => closeLanguageDialog());
   const languageOverlay = getUiElement('language-dialog-overlay');
   // Back and Escape close the list, as Done does.

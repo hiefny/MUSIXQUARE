@@ -1359,7 +1359,6 @@ export function leaveSession(options: { preserveAccountLoginReturn?: boolean } =
     'sync.localOffset': first.sync.localOffset,
     'sync.youtubeLocalOffset': first.sync.youtubeLocalOffset,
     'sync.youtubeCoordinatorAppliedOffset': first.sync.youtubeCoordinatorAppliedOffset,
-    'sync.lastLatencyMs': first.sync.lastLatencyMs,
     'sync.latencyHistory': first.sync.latencyHistory,
     // Player
     'player.startedAt': first.player.startedAt,

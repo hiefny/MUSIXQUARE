@@ -1289,8 +1289,8 @@ const SESSION_RENEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const ACCOUNT_IDENTITY_LEASE_TTL_MS = 120 * 1000;
 const ACCOUNT_IDENTITY_LEASE_RENEW_THRESHOLD_MS = 60 * 1000;
 const PRESENCE_TTL_SECONDS = 45;
-// Keep this in sync with src/pro-room/runtime.ts. The guard covers one normal
-// client interval, one coalescing window, and one storage-retry interval.
+// A copy of HEARTBEAT_INTERVAL_MS in src/pro-room/runtime.ts (RO-29). The guard covers
+// one normal client interval, one coalescing window, and one storage-retry interval.
 const PRESENCE_HEARTBEAT_EXPECTED_INTERVAL_MS = 15_000;
 const PRESENCE_HEARTBEAT_PERSIST_COALESCE_MS = 1_000;
 const PRESENCE_HEARTBEAT_PERSIST_RETRY_MS = 1_000;

@@ -5216,7 +5216,6 @@ describe('Cloudflare app worker JSON body limits', () => {
     await expect(exactSession.json()).resolves.toEqual({
       authenticated: true,
       configured: true,
-      databaseConfigured: false,
     });
 
     const normalizedSecretSession = await appWorker.fetch(
@@ -5228,7 +5227,6 @@ describe('Cloudflare app worker JSON body limits', () => {
     await expect(normalizedSecretSession.json()).resolves.toEqual({
       authenticated: false,
       configured: true,
-      databaseConfigured: false,
     });
   });
 
@@ -10089,8 +10087,6 @@ describe('Cloudflare app worker admin dashboard', () => {
       roomCode,
       roomGeneration: 0,
       status: 'decommissioning',
-      purgeAfterMs: expect.any(Number),
-      completedAtMs: null,
     });
     expect(registryRows.get(roomCode)).toMatchObject({
       status: 'decommissioning',
@@ -10134,7 +10130,6 @@ describe('Cloudflare app worker admin dashboard', () => {
       roomCode,
       roomGeneration: 0,
       status: 'decommissioned',
-      completedAtMs: expect.any(Number),
     });
     expect(registryRows.get(roomCode)).toMatchObject({
       label: 'Decommissioned PRO room',

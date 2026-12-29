@@ -418,7 +418,6 @@ export interface PlayRequestRestartPreparation {
 
 interface PlayRequestResumeResult {
   readonly running: boolean;
-  readonly requiresClockVerification: boolean;
 }
 
 interface PlayRequestClockRequirement {
@@ -1321,7 +1320,7 @@ function resumePreparedPlayRequestRestartFromGesture(
     !isAudioContextPrepared(attempt.context)
   ) {
     countAudioRecovery(TAPS_REFUSED);
-    return Promise.resolve({ running: false, requiresClockVerification: false });
+    return Promise.resolve({ running: false });
   }
   if (attempt.gestureResume) return attempt.gestureResume;
 
@@ -1345,7 +1344,6 @@ function resumePreparedPlayRequestRestartFromGesture(
     landed: () => reparkSuccessorAfterRetiredResume(attempt),
     result: (outcome) => ({
       running: outcome === 'running',
-      requiresClockVerification: outcome === 'running',
     }),
   });
   attempt.resume = flight;

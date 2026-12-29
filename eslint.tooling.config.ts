@@ -61,7 +61,7 @@ const typeAwarePromiseProjects = defineConfig(
     files: ['browser/auxiliary-runtime/**/*.ts'],
     languageOptions: {
       parserOptions: {
-        project: ['./tsconfig.auxiliary-browser.json', './tsconfig.auxiliary-browser-remote.json'],
+        project: './tsconfig.auxiliary-browser.json',
         tsconfigRootDir: import.meta.dirname,
       },
     },

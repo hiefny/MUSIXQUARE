@@ -1,16 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { resetState } from '../../core/state.ts';
 
-// storage.ts captures INSTANCE_ID at import time, so keep it deterministic.
-vi.mock('../../core/session.ts', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../core/session.ts')>();
-  return {
-    ...actual,
-    INSTANCE_ID: 'test-instance-id',
-    validateSessionId: actual.validateSessionId,
-  };
-});
-
 import { ensureNamedFile, postCommand, readStoredFile, resetAllStoredFiles } from '../storage.ts';
 
 beforeEach(() => {

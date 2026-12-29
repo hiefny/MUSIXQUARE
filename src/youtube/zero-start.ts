@@ -263,9 +263,6 @@ type LocalRun = {
   videoId: string;
   mediaAction: YouTubeZeroStartMediaAction;
   subIndex: number | null;
-  prepareAtHost: number;
-  decisionAtHost: number;
-  startDeadlineAtHost: number;
   hostPlatform: YouTubeZeroStartPlatform;
   startedPrepareAtLocal: number;
   phase: Exclude<YouTubeZeroStartPhase, 'idle'>;
@@ -1072,9 +1069,6 @@ class YouTubeZeroStartController {
       videoId: message.videoId,
       mediaAction,
       subIndex: message.subIndex,
-      prepareAtHost: message.prepareAtHost,
-      decisionAtHost: message.decisionAtHost,
-      startDeadlineAtHost: message.startDeadlineAtHost,
       hostPlatform: message.hostPlatform,
       startedPrepareAtLocal,
       phase: 'muting',
@@ -1166,9 +1160,6 @@ class YouTubeZeroStartController {
       videoId: message.videoId,
       mediaAction,
       subIndex: message.subIndex,
-      prepareAtHost: message.prepareAtHost,
-      decisionAtHost: message.decisionAtHost,
-      startDeadlineAtHost: message.startDeadlineAtHost,
       hostPlatform: message.hostPlatform,
       startedPrepareAtLocal: this.#now(),
       phase: 'error',

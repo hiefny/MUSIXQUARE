@@ -12,7 +12,7 @@ import {
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { t } from '../i18n/index.ts';
-import { getState, setState } from '../core/state.ts';
+import { getState, setState, YT_PLAY_LATENCY_STORAGE_KEY } from '../core/state.ts';
 import { clampManualSyncOffset, MANUAL_SYNC_OFFSET_LIMIT_SEC, MSG } from '../core/constants.ts';
 import { setManagedTimer, clearManagedTimer, getManagedTimer } from '../core/timers.ts';
 import {
@@ -2419,7 +2419,7 @@ function scheduleRendezvousPlay(
               if (next !== current) {
                 setState('youtube.guestPlayLatency', next);
                 try {
-                  localStorage.setItem('musixquare-yt-play-latency', String(next));
+                  localStorage.setItem(YT_PLAY_LATENCY_STORAGE_KEY, String(next));
                 } catch {
                   /* storage unavailable — in-memory only is fine */
                 }

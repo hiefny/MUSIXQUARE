@@ -338,8 +338,6 @@ export function createStereoWidener(initialWidth = 0.5): StereoWidenerGraph {
 export interface CascadedFilter {
   input: BiquadFilterNode; // Connect source here
   output: BiquadFilterNode; // Connect from here
-  setFrequency(value: number, rampTime?: number): void;
-  setQ(value: number): void;
   disconnect(): void;
 }
 
@@ -364,18 +362,6 @@ export function createCascadedFilter(
   return {
     input: filters[0],
     output: filters[filters.length - 1],
-    setFrequency(value: number, rampTime?: number): void {
-      for (const f of filters) {
-        if (rampTime && rampTime > 0) {
-          rampParam(f.frequency, value, rampTime);
-        } else {
-          f.frequency.value = value;
-        }
-      }
-    },
-    setQ(value: number): void {
-      for (const f of filters) f.Q.value = value;
-    },
     disconnect(): void {
       for (const f of filters) safeDisconnect(f);
     },

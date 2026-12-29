@@ -710,11 +710,7 @@ describe('release deployment rollback state', () => {
     const repository = createDirectory();
     const git = (args: string[]): string =>
       execFileSync('git', ['-C', repository, ...args], { encoding: 'utf8', stdio: 'pipe' }).trim();
-    const tooling = [
-      'tsconfig.auxiliary-browser.json',
-      'tsconfig.auxiliary-browser-remote.json',
-      '.workshop/promo/render.ts',
-    ];
+    const tooling = ['tsconfig.auxiliary-browser.json', '.workshop/promo/render.ts'];
     const runtime = [
       'browser/classic-runtime/wordmark-anim.ts',
       'browser/service-worker.ts',
@@ -1820,7 +1816,6 @@ describe('release deployment rollback state', () => {
         expect(paths).toContain('scripts/materialize-app-static-headers.mts');
         expect(paths).toContain('tsconfig.browser-classic.json');
         expect(paths).not.toContain('tsconfig.auxiliary-browser.json');
-        expect(paths).not.toContain('tsconfig.auxiliary-browser-remote.json');
         expect(paths).toContain('tsconfig.workshop-landing.json');
         expect(paths).toContain('tsconfig.service-worker.json');
         expect(paths).not.toContain('package.json');

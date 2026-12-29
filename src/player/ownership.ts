@@ -54,12 +54,8 @@ interface PlaybackOwnership {
   mode: PlaybackMode;
   activity: PlaybackActivity;
   lifecycle: PlaybackStateValue;
-  transferState: TransferStateValue;
-  currentTrackMeta: TrackMeta | null;
   isSystemAudioPlaceholder: boolean;
   isReceivingSystemAudio: boolean;
-  hasFilePipeline: boolean;
-  isExternalOwner: boolean;
 }
 
 interface PlaybackClaimOptions {
@@ -273,12 +269,8 @@ export function getPlaybackOwnership(): PlaybackOwnership {
     mode: modeActivity.mode,
     activity: modeActivity.activity,
     lifecycle,
-    transferState,
-    currentTrackMeta,
     isSystemAudioPlaceholder,
     isReceivingSystemAudio,
-    hasFilePipeline: filePipeline,
-    isExternalOwner: owner === 'youtube' || owner === 'system-audio',
   };
 }
 

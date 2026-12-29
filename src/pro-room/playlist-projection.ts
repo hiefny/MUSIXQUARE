@@ -110,6 +110,7 @@ export class ProRoomPlaylistProjection {
     return projected;
   }
 
+  /** Test seam: the way back, which the app does not take. */
   toWire(items: readonly PlaylistItem[]): ProRoomPlaylistWireItem[] {
     assertUniqueQueueItems(items);
     const nextSources = new Map<QueueItemId, ProRoomMediaSource>();
@@ -131,6 +132,7 @@ export class ProRoomPlaylistProjection {
     return wire;
   }
 
+  /** Test seam, for `toWire`. */
   bindR2Source(queueItemId: QueueItemId, source: ProRoomR2Source): void {
     this.#sources.set(queueItemId, cloneSource(source));
   }
@@ -138,14 +140,6 @@ export class ProRoomPlaylistProjection {
   sourceFor(queueItemId: QueueItemId): ProRoomMediaSource | null {
     const source = this.#sources.get(queueItemId);
     return source ? cloneSource(source) : null;
-  }
-
-  remove(queueItemId: QueueItemId): void {
-    this.#sources.delete(queueItemId);
-  }
-
-  clear(): void {
-    this.#sources.clear();
   }
 
   #requireR2Source(queueItemId: QueueItemId): ProRoomR2Source {

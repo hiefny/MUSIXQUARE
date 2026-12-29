@@ -117,7 +117,7 @@ each record also states the step in words.
 | RO-19 | Guest fetch of the current track                      | Transfer       | owner-in-place     | Done (4, C5-3)                 |
 | RO-20 | PRO system-audio lease and publication                | System audio   | owner-in-place     | None                           |
 | RO-21 | PRO checkpoint re-apply after a disruption            | PRO room       | owner-in-place     | Done (5B, C4-13)               |
-| RO-22 | Waiting service worker activation                     | Page lifecycle | duplicated         | 0d, 3                          |
+| RO-22 | Waiting service worker activation                     | Page lifecycle | owner-in-place     | Done (0d, 3)                   |
 | RO-23 | App-owned page navigation                             | Page lifecycle | duplicated         | 0d, 2                          |
 | RO-24 | `inert` page lock                                     | Page lifecycle | owner-in-place     | Done (2, C6-11)                |
 | RO-25 | Developer API authority fence row                     | Workers        | owner-in-place     | None (D5 open)                 |
@@ -188,7 +188,7 @@ RO-18 duplicated
 RO-19 owner-in-place
 RO-20 owner-in-place
 RO-21 owner-in-place
-RO-22 duplicated
+RO-22 owner-in-place
 RO-23 duplicated
 RO-24 owner-in-place
 RO-25 owner-in-place
@@ -3728,9 +3728,8 @@ watchdog (`preload.ts`, `src/storage/preload-watchdog.ts`), the PLAY_PRELOADED
     event rather than an import: a static import of `sw-register.ts` from the logo or the lazy
     chunk reorders the eager bundle (+0.7 KB gzip measured either way).
   - The hard reset's own promotion stays in `sw-hard-reset.ts` (`promoteWithoutTheUpdateMachine`,
-    P3-12 A): permanently the only path without a machine, and TEMPORARILY also after the
-    machine's own promotion timed out; that use goes in a later Phase 3 release after two clean
-    production update cycles.
+    P3-12 A) as the only path without a machine. After the machine's own promotion timed out the
+    hard reset sends nothing more: the page goes home and the update waits for the next page.
   - A controller change that arrives while a navigation holds the page (the logo's own
     activation, or any other navigation) is decided only if that navigation releases the page in
     this document: no update dialog under the reset screen and no second reload request; a room
@@ -3967,8 +3966,7 @@ watchdog (`preload.ts`, `src/storage/preload-watchdog.ts`), the PLAY_PRELOADED
   lease stays in `src/sw-update-coordination.ts` and `src/sw-prompt-lock.ts`.
 
 - **Target single owner:** the `sw-register.ts` update machine with one activation sink; the hard
-  reset is a client of its port and keeps its own promotion only where there is no machine (and,
-  until two clean production update cycles, after a machine timeout).
+  reset is a client of its port and keeps its own promotion only where there is no machine.
 - **Allowed requesters:** the update dialog (Apply, Later), the logo hard reset through the port,
   other tabs through the prompt lease, and refusals below the App build floor through the
   forced-update port in `src/core/app-build.ts` (the PRO entry from forced update Inc 5, the
@@ -4160,10 +4158,10 @@ watchdog (`preload.ts`, `src/storage/preload-watchdog.ts`), the PLAY_PRELOADED
     latch and controller re-check after the return is not caught, nor only the forced request:
     the worker and phase checks end the offer in the first case, and in the second the return
     read's own forced request latches first and the latch check ends it.
-- **Status:** `duplicated` until the temporary timeout fallback goes. Phase 0d, Phase 3 (one
-  activation owner, done in C6-9; the hard reset asks it, done in C6-10; the timeout fallback is
-  removed in a later Phase 3 release after two clean production update cycles, which leaves the
-  no-machine promotion as a recorded exception). See
+- **Status:** `owner-in-place`. Phase 0d, Phase 3 (one activation owner, done in C6-9; the hard
+  reset asks it, done in C6-10; its temporary fallback after a machine timeout is gone since the
+  App releases after 9.0.829 each reached open tabs through the machine). The no-machine promotion
+  above stays by owner decision P3-12 A. See
   [Update dialog everywhere](update-dialog-everywhere-2026-10-17.md). Exception RO-43.
 
 ### RO-23 App-owned page navigation
@@ -4782,7 +4780,9 @@ watchdog (`preload.ts`, `src/storage/preload-watchdog.ts`), the PLAY_PRELOADED
   `INVALIDATION_HEARTBEAT_MAX_DELAY_MS` (3 s), `CONTROL_CHANNEL_RECOVERY_RETRY_MS`,
   `CONTROL_CHANNEL_RECOVERY_JITTER_RATIO` (15 percent) and `CONTROL_CHANNEL_REBUILD_INTERVAL_MS`
   (60 s), all in `runtime.ts`, and the clock's `CLOCK_REFRESH_MS`, `CLOCK_UNANSWERED_LIMIT` and
-  `CLOCK_REFRESH_LATE_MS` in `network-bridge.ts`. The same
+  `CLOCK_REFRESH_LATE_MS` in `network-bridge.ts`. The PRO room Worker's
+  `PRESENCE_HEARTBEAT_EXPECTED_INTERVAL_MS` and the heartbeat benchmark hold copies of the 15 s
+  interval; `src/pro-room/__tests__/heartbeat-interval-parity.test.ts` pins both. The same
   `[1_000, 2_000, 4_000, 8_000, 15_000]` is the Standard
   signaling reconnect schedule `SIGNALING_RECOVERY_BACKOFF_MS` in `src/network/signaling-health.ts`
   (Phase 4, C5-2; `src/network/peer.ts` reads it and `SIGNALING_RECOVERY_MAX_ATTEMPTS` is its

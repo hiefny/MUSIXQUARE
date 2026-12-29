@@ -1,7 +1,11 @@
 // MUSIXQUARE-authored file: AGPLv3 section 7 terms are in ADDITIONAL_TERMS.md; trademark use is addressed separately in TRADEMARKS.md.
 // Resource owner: RO-09, RO-25 (owner-transfer saga row and Developer API
 // authority fence row; see docs/design/resource-ownership-registry.md).
-import { PRO_CLAIM_MARKER } from './pro-room-crypto.ts';
+import {
+  base64UrlEncode as bytesToBase64Url,
+  constantTimeEqual,
+  PRO_CLAIM_MARKER,
+} from './pro-room-crypto.ts';
 import {
   DEVELOPER_KEY_DIGEST_VERSION,
   developerKeyDigestInput,
@@ -134,6 +138,7 @@ import {
 import { canonicalStatusNoteMessage, STATUS_NOTE_MESSAGE_MAX_LENGTH } from './status-note-text.ts';
 import { accountNicknameKey, normalizeAccountNickname } from './account-nickname.ts';
 import {
+  languageFromAlias,
   LANGUAGE_OPTIONS,
   localizedAboutPath,
   localizedAboutEntryPath,
@@ -451,12 +456,6 @@ const CUSTOM_NOT_FOUND_HEADERS = Object.freeze({
   'X-Robots-Tag': 'noindex, nofollow',
 });
 const APP_LANGUAGE_CODES = new Set<string>(LANGUAGE_OPTIONS.map(({ code }) => code));
-const LEGACY_APP_LANGUAGE_ALIASES: Readonly<Record<string, LanguageCode>> = {
-  in: 'id',
-  iw: 'he',
-  no: 'nb',
-  tl: 'fil',
-};
 const EVENT_CAMPAIGN_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 const EVENT_PAGE_ASSET_PATH = '/events/index.html';
 // Listed in public/robots.txt.
@@ -1874,12 +1873,6 @@ function parseRequestedScopes(value: unknown) {
   return scopes.sort();
 }
 
-function bytesToBase64Url(bytes: Uint8Array) {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
 function stringToBase64Url(value: string) {
   return bytesToBase64Url(new TextEncoder().encode(value));
 }
@@ -1891,16 +1884,6 @@ function base64UrlToString(value: string) {
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   return new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes);
-}
-
-function constantTimeEqual(a: string, b: string) {
-  if (typeof a !== 'string' || typeof b !== 'string') return false;
-  let diff = a.length ^ b.length;
-  const length = Math.max(a.length, b.length);
-  for (let i = 0; i < length; i += 1) {
-    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  }
-  return diff === 0;
 }
 
 async function hmacSha256(secret: string, value: string) {
@@ -2525,16 +2508,9 @@ async function handleAdminLogin(request: Request, env: AppEnv) {
   }
 
   const token = await createAdminSessionToken(env);
-  return json(
-    {
-      ok: true,
-      expiresIn: ADMIN_SESSION_TTL_SECONDS,
-    },
-    200,
-    {
-      'Set-Cookie': adminCookieHeader(token),
-    },
-  );
+  return json({ ok: true }, 200, {
+    'Set-Cookie': adminCookieHeader(token),
+  });
 }
 
 function handleAdminLogout(request: Request) {
@@ -2552,7 +2528,6 @@ async function handleAdminSession(request: Request, env: AppEnv) {
   return json({
     authenticated,
     configured: isAdminConfigured(env),
-    databaseConfigured: !!getAdminDb(env),
   });
 }
 
@@ -10834,8 +10809,6 @@ async function handleAdminProRoomDelete(request: Request, env: AppEnv, pathname:
       roomCode,
       roomGeneration: room.roomGeneration,
       status: payload.status,
-      purgeAfterMs: Number.isSafeInteger(payload.purgeAfterMs) ? payload.purgeAfterMs : null,
-      completedAtMs: Number.isSafeInteger(payload.completedAtMs) ? payload.completedAtMs : null,
     },
     payload.status === 'decommissioned' ? 200 : 202,
   );
@@ -16392,26 +16365,20 @@ function localizedStaticRoute(pathname: string): LocalizedStaticRoute | null {
   };
 }
 
-function legacyAppLanguageAlias(value: string): LanguageCode | null {
-  if (!Object.hasOwn(LEGACY_APP_LANGUAGE_ALIASES, value)) return null;
-  const language = LEGACY_APP_LANGUAGE_ALIASES[value];
-  return typeof language === 'string' && APP_LANGUAGE_CODES.has(language) ? language : null;
-}
-
 function normalizeLegacyAboutLanguage(value: unknown): LanguageCode | null {
   const normalized = String(value ?? '')
     .trim()
     .replace(/_/gu, '-')
     .toLowerCase();
   if (APP_LANGUAGE_CODES.has(normalized)) return normalized as LanguageCode;
-  return legacyAppLanguageAlias(normalized);
+  return languageFromAlias(normalized);
 }
 
 function legacyLocalePathRedirect(pathname: string): string | null {
   const aboutMatch = /^\/([^/]+)\/about(?:\.html)?\/*$/iu.exec(pathname);
   if (aboutMatch) {
     const rawLanguage = String(aboutMatch[1] || '').toLowerCase();
-    const language = legacyAppLanguageAlias(rawLanguage);
+    const language = languageFromAlias(rawLanguage);
     if (language && language !== rawLanguage) return localizedAboutPath(language);
     return null;
   }
@@ -16419,7 +16386,7 @@ function legacyLocalePathRedirect(pathname: string): string | null {
   const appMatch = /^\/([^/]+)(?:\/index\.html)?\/*$/iu.exec(pathname);
   if (!appMatch) return null;
   const rawLanguage = String(appMatch[1] || '').toLowerCase();
-  const language = legacyAppLanguageAlias(rawLanguage);
+  const language = languageFromAlias(rawLanguage);
   return language && language !== rawLanguage ? localizedAppEntryPath(language) : null;
 }
 

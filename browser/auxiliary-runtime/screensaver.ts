@@ -6,15 +6,12 @@ type Curve = number[];
 type Contour = Curve[];
 interface VectorDigit {
   glyph?: string;
-  advance: number;
   bounds: number[];
   contours: Contour[];
 }
 interface MorphPair {
   from: Contour[];
   to: Contour[];
-  fromAdvance: number;
-  toAdvance: number;
 }
 interface ClockDigit {
   char: string;
@@ -742,7 +739,6 @@ const SECONDS_MORPH_MS = 320;
 const SECONDS_DIGITS: Record<string, VectorDigit> = {
   '0': {
     glyph: 'zero',
-    advance: 0.672,
     bounds: [0.049, -0.732, 0.623, 0.016],
     contours: [
       [
@@ -814,7 +810,6 @@ const SECONDS_DIGITS: Record<string, VectorDigit> = {
   },
   '1': {
     glyph: 'one',
-    advance: 0.46,
     bounds: [0.04, -0.716, 0.34, 0],
     contours: [
       [
@@ -830,7 +825,6 @@ const SECONDS_DIGITS: Record<string, VectorDigit> = {
   },
   '2': {
     glyph: 'two',
-    advance: 0.554,
     bounds: [0.045, -0.732, 0.505, 0],
     contours: [
       [
@@ -922,7 +916,6 @@ const SECONDS_DIGITS: Record<string, VectorDigit> = {
   },
   '3': {
     glyph: 'three',
-    advance: 0.578,
     bounds: [0.039, -0.732, 0.524, 0.016],
     contours: [
       [
@@ -1023,7 +1016,6 @@ const SECONDS_DIGITS: Record<string, VectorDigit> = {
   },
   '4': {
     glyph: 'four',
-    advance: 0.624,
     bounds: [0.045, -0.716, 0.576, 0],
     contours: [
       [
@@ -1046,7 +1038,6 @@ const SECONDS_DIGITS: Record<string, VectorDigit> = {
   },
   '5': {
     glyph: 'five',
-    advance: 0.575,
     bounds: [0.045, -0.716, 0.53, 0.016],
     contours: [
       [
@@ -1116,7 +1107,6 @@ const SECONDS_DIGITS: Record<string, VectorDigit> = {
   },
   '6': {
     glyph: 'six',
-    advance: 0.577,
     bounds: [0.045, -0.738, 0.532, 0.016],
     contours: [
       [
@@ -1191,7 +1181,6 @@ const SECONDS_DIGITS: Record<string, VectorDigit> = {
   },
   '7': {
     glyph: 'seven',
-    advance: 0.555,
     bounds: [0.045, -0.716, 0.51, 0.016],
     contours: [
       [
@@ -1225,7 +1214,6 @@ const SECONDS_DIGITS: Record<string, VectorDigit> = {
   },
   '8': {
     glyph: 'eight',
-    advance: 0.604,
     bounds: [0.054, -0.732, 0.55, 0.016],
     contours: [
       [
@@ -1348,7 +1336,6 @@ const SECONDS_DIGITS: Record<string, VectorDigit> = {
   },
   '9': {
     glyph: 'nine',
-    advance: 0.577,
     bounds: [0.045, -0.732, 0.532, 0.02],
     contours: [
       [
@@ -2248,12 +2235,7 @@ const buildSecondsMorphPair = (() => {
       const contours = fromGlyph.contours.map((contour) =>
         contour.map((segment) => segment.slice()),
       );
-      const pair = {
-        from: contours,
-        to: contours,
-        fromAdvance: fromGlyph.advance,
-        toAdvance: toGlyph.advance,
-      };
+      const pair = { from: contours, to: contours };
       cache.set(key, pair);
       return pair;
     }
@@ -2299,7 +2281,7 @@ const buildSecondsMorphPair = (() => {
       from.push(collapsed(hole.contour, collapsePoint(fromGlyph, hole.center)));
       to.push(hole.contour);
     }
-    const pair = { from, to, fromAdvance: fromGlyph.advance, toAdvance: toGlyph.advance };
+    const pair = { from, to };
     cache.set(key, pair);
     return pair;
   };

@@ -88,7 +88,6 @@ interface RealtimeResponse {
   sessionId?: string;
   sessionOwnerToken?: string;
   sessionDescription?: RealtimeSessionDescription;
-  requiresImmediateRenegotiation?: boolean;
   tracks?: RealtimeTrack[];
 }
 

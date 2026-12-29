@@ -101,7 +101,8 @@ class EventBusImpl {
   }
 
   /**
-   * Remove all listeners for a specific event, or all events if none specified.
+   * Test seam: remove all listeners for a specific event, or all events if none
+   * specified. The app unsubscribes through `on` and its scopes.
    */
   clear(event?: EventKey): void {
     if (event) {
@@ -112,7 +113,7 @@ class EventBusImpl {
   }
 
   /**
-   * Debug: list registered events and listener counts.
+   * Test seam: list registered events and listener counts.
    */
   debug(): Record<string, number> {
     const result: Record<string, number> = {};

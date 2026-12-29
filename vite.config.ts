@@ -110,28 +110,11 @@ function legacyCssPlugins() {
   ];
 }
 
+/** The app sheet as the build writes it; the last plugin refuses what older browsers cannot read. */
 export async function transformAppCssForLegacyBrowsers(css: string): Promise<string> {
   const result = await postcss(legacyCssPlugins()).process(css, {
     from: undefined,
   });
-
-  const warnings = result.warnings();
-  if (warnings.length > 0) {
-    throw new Error(
-      `Legacy CSS transform warning(s): ${warnings.map((warning) => warning.toString()).join('; ')}`,
-    );
-  }
-  let hasLayerRule = false;
-  let hasIsSelector = false;
-  result.root.walkAtRules('layer', () => {
-    hasLayerRule = true;
-  });
-  result.root.walkRules((rule) => {
-    if (/:is\(/u.test(rule.selector)) hasIsSelector = true;
-  });
-  if (hasLayerRule || hasIsSelector) {
-    throw new Error('Legacy CSS transform left an unsupported construct in the app bundle.');
-  }
   return result.css;
 }
 
@@ -596,7 +579,6 @@ const DEFERRED_ENTRY_MODULES = [
   '/src/network/system-audio-receive-slot.ts',
   '/src/pro-room/system-audio-service.ts',
   '/src/pro-room/network-bridge.ts',
-  '/src/player/media-session.ts',
   '/src/player/local-output-rejoin.ts',
   '/src/ui/connect.ts',
   '/src/ui/control-runtime.ts',
@@ -933,11 +915,6 @@ export function createViteConfig(env: DevEnvironment = {}): UserConfig {
     define: {
       __MXQR_APP_VERSION__: JSON.stringify(appVersion),
       __MXQR_BUILD_CACHE_VERSION__: JSON.stringify(SERVICE_WORKER_CACHE_VERSION),
-    },
-    resolve: {
-      alias: {
-        '@': resolve(import.meta.dirname, 'src'),
-      },
     },
     plugins: [
       serviceWorkerAsset(),

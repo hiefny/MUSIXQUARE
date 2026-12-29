@@ -1418,7 +1418,6 @@ describe('local-file sync correction', () => {
 
 describe('guest host connection clock reset', () => {
   function calibrateClockSample(): void {
-    setState('sync.lastLatencyMs', 42);
     setState('sync.latencyHistory', [42]);
     registerPing(1);
     vi.setSystemTime(1020);
@@ -1430,7 +1429,6 @@ describe('guest host connection clock reset', () => {
   function expectClockRuntimeReset(): void {
     expect(isClockCalibrated()).toBe(false);
     expect(getClockOffset()).toBe(0);
-    expect(getState('sync.lastLatencyMs')).toBe(0);
     expect(getState('sync.latencyHistory')).toEqual([]);
   }
 

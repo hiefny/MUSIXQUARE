@@ -7,7 +7,6 @@
 
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
-import { syncExclusivePressedState } from '../core/aria-state.ts';
 import en from './en.ts';
 import { EN_PLURAL_MESSAGES } from './plural-en.ts';
 import {
@@ -290,7 +289,6 @@ async function _setLanguageMode(mode: string): Promise<boolean> {
   const normalizedMode = _normalizeLanguageMode(mode);
   const resolved = normalizedMode === 'system' ? _resolveSystem() : normalizedMode;
   _mode = normalizedMode;
-  _updateSelector(normalizedMode);
   setVisitLanguage(null);
 
   try {
@@ -341,7 +339,6 @@ export async function initI18n(): Promise<void> {
     const overridesSaved = visitLanguage !== savedLanguage;
     _mode = overridesSaved ? visitLanguage : savedMode;
     setVisitLanguage(overridesSaved ? visitLanguage : null);
-    _updateSelector(_mode);
     presented = _applyLanguage(visitLanguage);
   } else {
     presented = _setLanguageMode(savedMode);
@@ -619,16 +616,4 @@ async function _applyLanguage(resolved: LanguageCode): Promise<void> {
   }
   _applying = false;
   _renderLanguage();
-}
-
-function _updateSelector(mode: LanguageMode): void {
-  try {
-    const action = mode === 'system' ? 'system' : 'select';
-    syncExclusivePressedState(
-      document.querySelectorAll<HTMLElement>('#grid-lang .ch-opt'),
-      (element) => element.dataset.langAction === action || element.dataset.lang === mode,
-    );
-  } catch {
-    /* ignore */
-  }
 }

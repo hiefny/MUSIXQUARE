@@ -261,9 +261,7 @@ describe('strict TypeScript auxiliary browser assets', () => {
     expect(compiled).toHaveLength(AUXILIARY_BROWSER_ASSETS.length);
     for (const asset of compiled) {
       expect(asset.code, asset.outputPath).not.toMatch(/sourceMappingURL/u);
-      if (asset.scriptType === 'classic') {
-        expect(() => Function(asset.code), asset.outputPath).not.toThrow();
-      }
+      expect(() => Function(asset.code), asset.outputPath).not.toThrow();
     }
   });
 

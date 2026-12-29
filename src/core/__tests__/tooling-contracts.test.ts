@@ -147,7 +147,7 @@ describe('tooling reproducibility contracts', () => {
 
   it('runs the report viewer from the exact lockfile dependency', () => {
     expect(packageManifest.scripts['test:report-viewer']).toBe(
-      'node scripts/materialize-auxiliary-browser-assets.mts && serve . -p 3333 -s',
+      'node scripts/materialize-auxiliary-browser-assets.mts && serve . -p 3333',
     );
     expect(packageManifest.devDependencies.serve).toMatch(/^\d+\.\d+\.\d+$/u);
     expect(packageLock.packages[''].devDependencies?.serve).toBe(

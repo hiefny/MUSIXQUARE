@@ -270,14 +270,9 @@ export class YouTubeAuthorityArmController {
     this.#scheduler = dependencies.scheduler ?? defaultScheduler;
   }
 
+  /** Test seam: the step the current run stands on. */
   get phase(): YouTubeAuthorityArmPhase {
     return this.#run?.phase ?? 'idle';
-  }
-
-  getPreparedRecord(): YouTubeAuthorityArmPreparedRecord | null {
-    const run = this.#run;
-    if (!run || run.phase !== 'prepared') return null;
-    return this.#preparedRecord(run);
   }
 
   /**

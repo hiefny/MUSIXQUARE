@@ -98,15 +98,6 @@ export class SettingsSyncCheckpointState {
     if (token.revision === this.#revision) this.#dirty = false;
   }
 
-  clearFullPublishIntent(token: SettingsSyncCheckpointToken): void {
-    if (
-      token.fullPublishIntent !== 0 &&
-      this.#pendingFullPublishIntent === token.fullPublishIntent
-    ) {
-      this.#pendingFullPublishIntent = 0;
-    }
-  }
-
   cancel(): void {
     this.#dirty = false;
     this.#generation += 1;

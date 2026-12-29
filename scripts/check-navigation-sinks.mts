@@ -101,9 +101,8 @@ const LOCATION_SINK_BASELINE: Baseline = new Map<string, Allowance>([
       count: 1,
       reason:
         'locale navigation, outside the owner by owner decision 7 (2026-10-23): the fail-safe ' +
-        'full-document switch to a localized entry when the History API cannot rewrite the path, ' +
-        'after a cancelable mxqr:locale-navigation-request; it never claims the unload exemption, ' +
-        'so a live session still asks before leaving',
+        'full-document switch to a localized entry when the History API cannot rewrite the path; ' +
+        'it never claims the unload exemption, so a live session still asks before leaving',
     },
   ],
   [
@@ -120,8 +119,7 @@ const SKIP_WAITING_BASELINE: Baseline = new Map<string, Allowance>([
       count: 1,
       reason:
         "the hard reset's own promotion (Phase 3 C6-10 made it ask the update machine first): " +
-        'the only path without a machine (owner decision P3-12 A), and TEMPORARILY after the ' +
-        "machine's promotion timed out, until two clean production update cycles",
+        'the only path without a machine (owner decision P3-12 A)',
     },
   ],
   [

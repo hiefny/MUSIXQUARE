@@ -359,7 +359,6 @@ describe('leaveSession', () => {
     setState('network.roomPasswordRequired', true);
     setState('preload.isPreloading', true);
     setState('preload.sessionId', 7);
-    setState('sync.lastLatencyMs', 18);
     setState('sync.latencyHistory', [12, 18]);
     setState('player.isSeeking', true);
     setState('player.decodeFailureCount', 2);
@@ -375,7 +374,6 @@ describe('leaveSession', () => {
     expect(getState('network.roomPasswordRequired')).toBe(false);
     expect(getState('preload.isPreloading')).toBe(false);
     expect(getState('preload.sessionId')).toBe(0);
-    expect(getState('sync.lastLatencyMs')).toBe(0);
     expect(getState('sync.latencyHistory')).toEqual([]);
     expect(getState('player.isSeeking')).toBe(false);
     expect(getState('player.decodeFailureCount')).toBe(0);

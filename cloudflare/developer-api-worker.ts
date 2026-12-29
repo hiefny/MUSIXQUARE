@@ -66,6 +66,7 @@ import { PRO_ROOM_YOUTUBE_SUB_INDEX_MAX } from './pro-room-session-contract.ts';
 import { hasExactKeys, isRecord, isSafeNonNegativeInteger } from './pro-room-validation.ts';
 import { gateServiceMaintenance, readServiceMaintenance } from './service-maintenance.ts';
 import { logErrorClass, warnOncePerMinute } from './worker-log.ts';
+import { base64UrlEncode, constantTimeEqual } from './pro-room-crypto.ts';
 
 type JsonRecord = Record<string, unknown>;
 type HeaderRecord = Record<string, string>;
@@ -327,12 +328,6 @@ function boundedString(value: unknown, maxLength: number, allowEmpty = false): s
   return value;
 }
 
-function base64UrlEncode(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
 function randomRequestId() {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
@@ -350,16 +345,6 @@ async function hmacBase64Url(secret: string, value: string): Promise<string> {
   return base64UrlEncode(
     new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(value))),
   );
-}
-
-function constantTimeEqual(left: unknown, right: unknown): boolean {
-  if (typeof left !== 'string' || typeof right !== 'string') return false;
-  let difference = left.length ^ right.length;
-  const length = Math.max(left.length, right.length);
-  for (let index = 0; index < length; index += 1) {
-    difference |= (left.charCodeAt(index) || 0) ^ (right.charCodeAt(index) || 0);
-  }
-  return difference === 0;
 }
 
 export function parseDeveloperApiKey(value: unknown): { keyId: string; secret: string } | null {

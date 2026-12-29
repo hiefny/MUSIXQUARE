@@ -53,6 +53,7 @@ import {
   verifyRemoteShareUploadAssertion,
 } from './remote-share-upload-assertion.ts';
 import { logErrorClass } from './worker-log.ts';
+import { base64UrlEncode, constantTimeEqual } from './pro-room-crypto.ts';
 
 type JsonRecord = Record<string, unknown>;
 type HeaderRecord = Record<string, string>;
@@ -709,15 +710,6 @@ function getR2S3Config(env: RemoteShareEnvPort): {
   return { accountId, accessKeyId, secretAccessKey, bucketName };
 }
 
-function base64UrlEncode(value: Uint8Array | ArrayBuffer): string {
-  const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 1) {
-    binary += String.fromCharCode(bytes[i] ?? 0);
-  }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
 function base64UrlDecode(value: string): Uint8Array {
   const padded = value
     .replace(/-/g, '+')
@@ -764,16 +756,6 @@ async function hmacBytes(keyBytes: Uint8Array, data: string | Uint8Array): Promi
 
 async function hmacSha256(secret: string, value: string | Uint8Array): Promise<string> {
   return base64UrlEncode(await hmacBytes(new TextEncoder().encode(secret), value));
-}
-
-function constantTimeEqual(a: unknown, b: unknown): boolean {
-  if (typeof a !== 'string' || typeof b !== 'string') return false;
-  let diff = a.length ^ b.length;
-  const length = Math.max(a.length, b.length);
-  for (let i = 0; i < length; i += 1) {
-    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  }
-  return diff === 0;
 }
 
 function getClientIp(request: Request): string {

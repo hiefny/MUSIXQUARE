@@ -42,6 +42,7 @@ export class ProRoomAssetCache {
     this.#maxTotalBytes = maxTotalBytes;
   }
 
+  /** Test seam, like `totalBytes`: what the cache holds. */
   get size(): number {
     return this.#entries.size;
   }
@@ -138,10 +139,6 @@ export class ProRoomAssetCache {
       if (oldestKey === undefined) break;
       this.#deleteKey(oldestKey);
     }
-  }
-
-  delete(source: Pick<ProRoomR2Source, 'assetId' | 'version'>): boolean {
-    return this.#deleteKey(proRoomAssetCacheKey(source));
   }
 
   deleteAsset(assetId: string): number {

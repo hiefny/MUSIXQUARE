@@ -50,11 +50,9 @@ interface DragState {
   sourceEntry: HTMLElement;
   originalBeforeId: string | null;
   beforeId: string | null;
-  input: DragInput;
   pointerId: number | null;
   touchId: number | null;
   startClientY: number;
-  lastClientX: number;
   lastClientY: number;
   topEdgeArmed: boolean;
   bottomEdgeArmed: boolean;
@@ -92,7 +90,6 @@ interface PointerHoldState {
   sourceId: string;
   startX: number;
   startY: number;
-  lastX: number;
   lastY: number;
   startScrollTop: number;
   timer: number;
@@ -648,7 +645,6 @@ export function createPlaylistReorderController(
 
   function startDrag(
     sourceEntry: HTMLElement,
-    clientX: number,
     clientY: number,
     input: DragInput,
     pointerId: number | null,
@@ -670,11 +666,9 @@ export function createPlaylistReorderController(
       sourceEntry,
       originalBeforeId: originalBeforeId(sourceEntry),
       beforeId: originalBeforeId(sourceEntry),
-      input,
       pointerId,
       touchId,
       startClientY: clientY,
-      lastClientX: clientX,
       lastClientY: clientY,
       topEdgeArmed: false,
       bottomEdgeArmed: false,
@@ -1035,7 +1029,6 @@ export function createPlaylistReorderController(
       sourceId,
       startX: event.clientX,
       startY: event.clientY,
-      lastX: event.clientX,
       lastY: event.clientY,
       startScrollTop: scrollContainer.scrollTop,
       timer: window.setTimeout(() => {
@@ -1053,7 +1046,7 @@ export function createPlaylistReorderController(
         } catch {
           /* Pointer capture is a reliability boost, not a hard dependency. */
         }
-        startDrag(sourceEntry, hold.lastX, hold.lastY, 'long-press', pointerId, null);
+        startDrag(sourceEntry, hold.lastY, 'long-press', pointerId, null);
       }, PLAYLIST_LONG_PRESS_MS),
     };
   }
@@ -1084,14 +1077,13 @@ export function createPlaylistReorderController(
     } catch {
       /* Pointer capture is a reliability boost, not a hard dependency. */
     }
-    startDrag(entry, event.clientX, event.clientY, 'handle', event.pointerId, null);
+    startDrag(entry, event.clientY, 'handle', event.pointerId, null);
     handlePressRefused = !drag;
   }
 
   function onPointerMove(event: PointerEvent): void {
     if (!drag || drag.pointerId === null || event.pointerId !== drag.pointerId) return;
     if (event.cancelable) event.preventDefault();
-    drag.lastClientX = event.clientX;
     drag.lastClientY = event.clientY;
     updateGhostPosition();
     updateDragTarget();
@@ -1151,7 +1143,7 @@ export function createPlaylistReorderController(
           probe.disqualified = true;
           return;
         }
-        startDrag(probe.sourceEntry, probe.lastX, probe.lastY, 'long-press', null, probe.touchId);
+        startDrag(probe.sourceEntry, probe.lastY, 'long-press', null, probe.touchId);
       }, PLAYLIST_LONG_PRESS_MS);
     }
   }
@@ -1167,7 +1159,6 @@ export function createPlaylistReorderController(
       const touch = getTouchById(event.touches, drag.touchId);
       if (!touch) return;
       if (event.cancelable) event.preventDefault();
-      drag.lastClientX = touch.clientX;
       drag.lastClientY = touch.clientY;
       updateGhostPosition();
       updateDragTarget();
@@ -1250,7 +1241,6 @@ export function createPlaylistReorderController(
 
   function onDocumentPointerMove(event: PointerEvent): void {
     if (!pointerHold || event.pointerId !== pointerHold.pointerId) return;
-    pointerHold.lastX = event.clientX;
     pointerHold.lastY = event.clientY;
     const distance = Math.hypot(
       event.clientX - pointerHold.startX,

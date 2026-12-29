@@ -100,7 +100,6 @@ function resetSoftFileResyncState(): void {
 
 function resetSyncClockRuntime(): void {
   _fileSyncAttemptGeneration += 1;
-  setState('sync.lastLatencyMs', 0);
   setState('sync.latencyHistory', []);
   resetClockState();
   _syncPingCounter = 0;
@@ -645,7 +644,6 @@ async function handleSyncPong(data: Record<string, unknown>, conn?: DataConnecti
   const updated = [...latencyHistory, ms];
   if (updated.length > 10) updated.shift();
   setState('sync.latencyHistory', updated);
-  setState('sync.lastLatencyMs', Math.min(...updated));
   bus.emit('sync:latency-update', ms);
 
   // 3. File mode drift correction OR initial-bootstrap kickoff.

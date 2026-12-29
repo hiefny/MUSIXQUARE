@@ -401,8 +401,6 @@ const fr: Record<I18nKey, string> = {
   'setup.change_later': 'Vous pouvez ajuster cela à tout moment dans les Réglages.',
   'setup.welcome_title': 'Bienvenue',
   'setup.join_session_subtitle': 'Vous allez rejoindre le salon {{code}}.',
-  'setup.select_role': 'Veuillez sélectionner un rôle',
-  'setup.select_role_alt': 'Veuillez sélectionner un rôle',
   'setup.greeting': 'Bonjour !',
   'setup.hello_select_role': 'Créez un salon ou rejoignez-en un.',
   'setup.enter_code': 'Saisir le code d’invitation à 6 chiffres',

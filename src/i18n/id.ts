@@ -401,8 +401,6 @@ const id: Record<I18nKey, string> = {
   'setup.change_later': 'Anda bisa mengubahnya nanti di Pengaturan.',
   'setup.welcome_title': 'Selamat datang',
   'setup.join_session_subtitle': 'Anda akan masuk ke ruang {{code}}.',
-  'setup.select_role': 'Silakan pilih peran',
-  'setup.select_role_alt': 'Silakan pilih peran',
   'setup.greeting': 'Halo!',
   'setup.hello_select_role': 'Buat ruang atau gabung ke ruang yang ada.',
   'setup.enter_code': 'Masukkan kode undangan 6 digit',

@@ -393,8 +393,6 @@ const vi: Record<I18nKey, string> = {
   'setup.change_later': 'Bạn có thể đổi sau trong Cài đặt.',
   'setup.welcome_title': 'Chào mừng',
   'setup.join_session_subtitle': 'Bạn sắp vào phòng {{code}}.',
-  'setup.select_role': 'Vui lòng chọn vai trò',
-  'setup.select_role_alt': 'Vui lòng chọn vai trò',
   'setup.greeting': 'Xin chào!',
   'setup.hello_select_role': 'Tạo phòng hoặc tham gia một phòng có sẵn.',
   'setup.enter_code': 'Nhập mã mời gồm 6 chữ số',

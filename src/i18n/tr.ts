@@ -391,8 +391,6 @@ const tr: Record<I18nKey, string> = {
   'setup.change_later': "Bunu istediğin zaman Ayarlar'dan değiştirebilirsin.",
   'setup.welcome_title': 'Hoş geldin',
   'setup.join_session_subtitle': '{{code}} numaralı odaya katılmak üzeresin',
-  'setup.select_role': 'Bir rol seç',
-  'setup.select_role_alt': 'Bir rol seç',
   'setup.greeting': 'Merhaba!',
   'setup.hello_select_role': 'Bir oda oluştur veya mevcut bir odaya katıl.',
   'setup.enter_code': '6 haneli davet kodunu gir',

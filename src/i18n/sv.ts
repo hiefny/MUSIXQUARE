@@ -400,8 +400,6 @@ const sv: Record<I18nKey, string> = {
   'setup.change_later': 'Du kan ändra detta när som helst under Inställningar.',
   'setup.welcome_title': 'Välkommen',
   'setup.join_session_subtitle': 'Du håller på att ansluta till session {{code}}.',
-  'setup.select_role': 'Välj en roll',
-  'setup.select_role_alt': 'Välj en roll',
   'setup.greeting': 'Hej!',
   'setup.hello_select_role': 'Skapa ett rum eller anslut till ett.',
   'setup.enter_code': 'Ange den 6-siffriga inbjudningskoden',

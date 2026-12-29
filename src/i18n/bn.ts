@@ -391,8 +391,6 @@ const bn: Record<I18nKey, string> = {
   'setup.change_later': 'সেটিংস থেকে যেকোনো সময় এটি পরিবর্তন করতে পারবেন।',
   'setup.welcome_title': 'স্বাগতম',
   'setup.join_session_subtitle': 'আপনি {{code}} নম্বর সেশনে যোগ দিতে যাচ্ছেন।',
-  'setup.select_role': 'একটি ভূমিকা বেছে নিন',
-  'setup.select_role_alt': 'একটি ভূমিকা বেছে নিন',
   'setup.greeting': 'হ্যালো!',
   'setup.hello_select_role': 'একটি রুম তৈরি করুন বা কোনো রুমে যোগ দিন।',
   'setup.enter_code': '6 সংখ্যার আমন্ত্রণ কোড লিখুন',

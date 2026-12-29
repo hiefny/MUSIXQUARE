@@ -403,8 +403,6 @@ const es: Record<I18nKey, string> = {
   'setup.change_later': 'Puedes ajustar esto en cualquier momento en Ajustes.',
   'setup.welcome_title': 'Te damos la bienvenida',
   'setup.join_session_subtitle': 'Vas a entrar a la sala {{code}}.',
-  'setup.select_role': 'Selecciona un rol',
-  'setup.select_role_alt': 'Selecciona un rol',
   'setup.greeting': '¡Hola!',
   'setup.hello_select_role': 'Crea una sala o únete a una.',
   'setup.enter_code': 'Ingresa el código de invitación de 6 dígitos',

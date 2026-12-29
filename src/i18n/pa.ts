@@ -386,8 +386,6 @@ const pa: Record<I18nKey, string> = {
   'setup.change_later': 'ਤੁਸੀਂ ਇਸ ਨੂੰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਕਦੇ ਵੀ ਬਦਲ ਸਕਦੇ ਹੋ।',
   'setup.welcome_title': 'ਜੀ ਆਇਆਂ ਨੂੰ',
   'setup.join_session_subtitle': 'ਤੁਸੀਂ ਸੈਸ਼ਨ {{code}} ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਣ ਜਾ ਰਹੇ ਹੋ।',
-  'setup.select_role': 'ਕਿਰਪਾ ਕਰਕੇ ਕੋਈ ਭੂਮਿਕਾ ਚੁਣੋ',
-  'setup.select_role_alt': 'ਕਿਰਪਾ ਕਰਕੇ ਕੋਈ ਭੂਮਿਕਾ ਚੁਣੋ',
   'setup.greeting': 'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ!',
   'setup.hello_select_role': 'ਰੂਮ ਬਣਾਓ ਜਾਂ ਕਿਸੇ ਰੂਮ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੋ।',
   'setup.enter_code': '6-ਅੰਕਾਂ ਵਾਲਾ ਸੱਦਾ ਕੋਡ ਦਾਖਲ ਕਰੋ',

@@ -399,8 +399,6 @@ const da: Record<I18nKey, string> = {
   'setup.change_later': 'Du kan når som helst ændre dette under Indstillinger.',
   'setup.welcome_title': 'Velkommen',
   'setup.join_session_subtitle': 'Du er ved at deltage i session {{code}}.',
-  'setup.select_role': 'Vælg en rolle',
-  'setup.select_role_alt': 'Vælg en rolle',
   'setup.greeting': 'Hej!',
   'setup.hello_select_role': 'Opret et rum, eller deltag i et.',
   'setup.enter_code': 'Indtast den 6-cifrede invitationskode',

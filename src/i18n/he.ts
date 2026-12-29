@@ -384,8 +384,6 @@ const he: Record<I18nKey, string> = {
   'setup.change_later': 'אפשר לשנות זאת בכל זמן בהגדרות.',
   'setup.welcome_title': 'ברוכים הבאים',
   'setup.join_session_subtitle': 'עומדים להצטרף לחדר {{code}}.',
-  'setup.select_role': 'יש לבחור תפקיד',
-  'setup.select_role_alt': 'יש לבחור תפקיד',
   'setup.greeting': 'שלום!',
   'setup.hello_select_role': 'אפשר ליצור חדר או להצטרף לחדר קיים.',
   'setup.enter_code': 'הזנת קוד הזמנה בן 6 ספרות',

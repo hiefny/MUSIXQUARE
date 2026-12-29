@@ -87,7 +87,7 @@ describe('self-hosted locale font assets', () => {
       readFile('public/static-language.css', 'utf8'),
     ]);
 
-    for (const selector of ['#grid-standard', '#setup-role-grid', '.demo-role-segmented']) {
+    for (const selector of ['#grid-standard', '.demo-role-segmented']) {
       expect(rtlCss, selector).toContain(selector);
     }
     expect(rtlCss).toMatch(/#youtube-url-input\s*\{[^}]*unicode-bidi:\s*plaintext;/su);

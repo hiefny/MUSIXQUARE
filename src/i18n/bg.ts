@@ -400,8 +400,6 @@ const bg: Record<I18nKey, string> = {
   'setup.change_later': 'Можеш да промениш това по всяко време в „Настройки“.',
   'setup.welcome_title': 'Здравей',
   'setup.join_session_subtitle': 'На път си да се присъединиш към сесия {{code}}.',
-  'setup.select_role': 'Избери роля',
-  'setup.select_role_alt': 'Избери роля',
   'setup.greeting': 'Здравей!',
   'setup.hello_select_role': 'Създай стая или се присъедини към съществуваща.',
   'setup.enter_code': 'Въведи 6-цифрения код за покана',

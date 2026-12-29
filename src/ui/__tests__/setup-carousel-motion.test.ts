@@ -30,7 +30,6 @@ vi.mock('../toast.ts', () => ({
 vi.mock('../player-controls.ts', () => ({
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
-  showPlacementToastForChannel: vi.fn(),
 }));
 
 vi.mock('../../core/wake-lock.ts', () => ({
@@ -48,7 +47,6 @@ vi.mock('../../i18n/index.ts', () => ({
 import {
   initObCarousel,
   setCurrentObSlide,
-  setupHighlightJoinRole,
   setupRenderActions,
   setupSetAutoJoinCode,
   setupSetGuestJoinBusy,
@@ -1005,7 +1003,6 @@ describe('setup recovery accessibility', () => {
         <svg class="setup-qr-scan-symbol"></svg>
         <span class="material-elastic-spinner setup-qr-join-spinner is-paused" aria-hidden="true"></span>
       </button>
-      <div id="setup-role-grid"></div>
     `;
 
     const input = document.getElementById('setup-join-code') as HTMLInputElement;
@@ -1028,48 +1025,6 @@ describe('setup recovery accessibility', () => {
     Object.defineProperty(visibilityEnd, 'propertyName', { value: 'visibility' });
     spinner.dispatchEvent(visibilityEnd);
     expect(spinner.classList.contains('is-paused')).toBe(true);
-  });
-
-  it('keeps join-role visual and pressed states synchronized through selection and reset', async () => {
-    const markup = await readFile('index.html', 'utf8');
-    const parsed = new DOMParser().parseFromString(markup, 'text/html');
-    const initialOptions = [
-      ...parsed.querySelectorAll<HTMLButtonElement>('#setup-role-grid [data-join-ch]'),
-    ];
-
-    expect(initialOptions).toHaveLength(4);
-    expect(initialOptions.every((option) => option.getAttribute('aria-pressed') === 'false')).toBe(
-      true,
-    );
-
-    document.body.innerHTML = parsed.getElementById('setup-role-grid')?.outerHTML ?? '';
-    const options = () => [
-      ...document.querySelectorAll<HTMLButtonElement>('#setup-role-grid [data-join-ch]'),
-    ];
-
-    setupHighlightJoinRole(-1);
-    expect(
-      options().map((option) => [option.classList.contains('selected'), option.ariaPressed]),
-    ).toEqual([
-      [true, 'true'],
-      [false, 'false'],
-      [false, 'false'],
-      [false, 'false'],
-    ]);
-
-    setupHighlightJoinRole(2);
-    expect(
-      options().map((option) => [option.classList.contains('selected'), option.ariaPressed]),
-    ).toEqual([
-      [false, 'false'],
-      [false, 'false'],
-      [true, 'true'],
-      [false, 'false'],
-    ]);
-
-    setupHighlightJoinRole(null);
-    expect(options().every((option) => !option.classList.contains('selected'))).toBe(true);
-    expect(options().every((option) => option.getAttribute('aria-pressed') === 'false')).toBe(true);
   });
 
   it('links an inline failure state to the code field and labels icon-only Back', () => {

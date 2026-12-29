@@ -24,15 +24,12 @@ import {
   setPendingGuestRoleMode,
   getPendingAutoJoinCode,
   setupSetAutoJoinCode,
-  setOnInviteLinkRoleSelected,
   setupEl,
   setupShowCodeArea,
   setupPlaceCarousel,
   setupShowAutoJoinArea,
   setupShowJoinArea,
   setupShowWelcome,
-  setupShowRoleArea,
-  setupHighlightJoinRole,
   setupSetGuestJoinBusy,
   setupSetGuestJoinError,
   setupRenderActions,
@@ -170,9 +167,6 @@ function restoreGuestSetupRole(): void {
   setState('network.isConnecting', false);
 }
 
-// Register invite-link role-selected callback
-setOnInviteLinkRoleSelected(() => _renderInviteLinkActions());
-
 export function startGuestFlow(): void {
   cancelGuestPreparation();
   stopGuestQrScanner();
@@ -190,15 +184,13 @@ export function startGuestFlow(): void {
   // before the join tap, so a ready player exists for the gesture-bound bounce
   // in the join handlers. No-op off iOS / in C mode.
   precreateYouTubePlayer();
-  // Role selection is not exposed in the current setup, so default guests to
-  // the center speaker while keeping the existing role-area state coherent.
+  // A guest starts as the center speaker; the role is chosen in the room.
   setPendingGuestRoleMode(DEFAULT_SETUP_ROLE);
 
   updateInviteCodeUI();
 
   try {
     selectStandardChannelButton(DEFAULT_SETUP_ROLE);
-    setupHighlightJoinRole(DEFAULT_SETUP_ROLE);
   } catch (e) {
     log.warn('[Setup] set default guest role failed', e);
   }
@@ -213,7 +205,6 @@ export function startGuestFlow(): void {
     setupShowJoinArea(false);
     setupShowAutoJoinArea(false);
     setupShowWelcome(false);
-    setupShowRoleArea(false);
     const sliderArea = setupEl('ob-slider-area');
     if (autoCode) setupPlaceCarousel('invite');
     else if (sliderArea) sliderArea.hidden = true;
@@ -367,7 +358,6 @@ function proceedToGuestCode(mode: number): void {
   const input = setupEl('setup-join-code') as HTMLInputElement | null;
 
   animateTransition(() => {
-    setupShowRoleArea(false);
     setupShowAutoJoinArea(false);
     setupShowJoinArea(true);
   });
@@ -544,10 +534,7 @@ export async function handleSetupJoinWithRole(
   )
     return;
   setupSetGuestJoinError(null);
-  if (mode === null || mode === undefined) {
-    showToast(t('setup.select_role_alt'));
-    return;
-  }
+  if (mode === null) return;
 
   const appRole = getState('network.appRole');
   if (appRole !== 'guest') return;

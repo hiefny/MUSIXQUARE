@@ -402,8 +402,6 @@ const ro: Record<I18nKey, string> = {
   'setup.change_later': 'Poți modifica oricând din Setări.',
   'setup.welcome_title': 'Bun venit',
   'setup.join_session_subtitle': 'Urmează să intri în sesiunea {{code}}.',
-  'setup.select_role': 'Selectează un rol',
-  'setup.select_role_alt': 'Selectează un rol',
   'setup.greeting': 'Salut!',
   'setup.hello_select_role': 'Creează o cameră sau intră într-una.',
   'setup.enter_code': 'Introdu codul de invitație din 6 cifre',

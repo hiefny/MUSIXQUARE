@@ -109,7 +109,6 @@ vi.mock('../../pro-room/network-bridge.ts', () => ({
 }));
 
 vi.mock('../../ui/player-controls.ts', () => ({
-  showPlacementToastForChannel: vi.fn(),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
   getRoleLabelByChannelMode: vi.fn(),

@@ -399,8 +399,6 @@ const hu: Record<I18nKey, string> = {
   'setup.change_later': 'Ezt bármikor módosíthatod a Beállításokban.',
   'setup.welcome_title': 'Üdvözlünk',
   'setup.join_session_subtitle': 'Csatlakozni készülsz ehhez a munkamenethez: {{code}}.',
-  'setup.select_role': 'Válassz szerepet',
-  'setup.select_role_alt': 'Válassz szerepet',
   'setup.greeting': 'Szia!',
   'setup.hello_select_role': 'Hozz létre egy szobát, vagy csatlakozz egyhez.',
   'setup.enter_code': 'Add meg a hatjegyű meghívókódot',

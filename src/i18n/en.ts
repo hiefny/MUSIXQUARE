@@ -393,8 +393,6 @@ const en: Record<I18nKey, string> = {
   'setup.change_later': 'You can adjust this anytime in Settings.',
   'setup.welcome_title': 'Welcome',
   'setup.join_session_subtitle': "You're about to join room {{code}}.",
-  'setup.select_role': 'Please select a role',
-  'setup.select_role_alt': 'Please select a role',
   'setup.greeting': 'Hello!',
   'setup.hello_select_role': 'Create a room or join one.',
   'setup.enter_code': 'Enter 6-digit invitation code',

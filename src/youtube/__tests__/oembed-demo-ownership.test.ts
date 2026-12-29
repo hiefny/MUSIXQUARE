@@ -69,7 +69,6 @@ vi.mock('../../player/media-session-loader.ts', () => ({
   prepareMediaSession: vi.fn(async () => {}),
 }));
 vi.mock('../../ui/player-controls.ts', () => ({
-  showPlacementToastForChannel: vi.fn(),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
   getRoleLabelByChannelMode: vi.fn(),

@@ -385,8 +385,6 @@ const gu: Record<I18nKey, string> = {
   'setup.change_later': 'સેટિંગ્સમાં આ ગમે ત્યારે ગોઠવી શકો છો.',
   'setup.welcome_title': 'સ્વાગત છે',
   'setup.join_session_subtitle': 'તમે સત્ર {{code}} માં જોડાવા જઈ રહ્યા છો.',
-  'setup.select_role': 'કૃપા કરીને ભૂમિકા પસંદ કરો',
-  'setup.select_role_alt': 'કૃપા કરીને ભૂમિકા પસંદ કરો',
   'setup.greeting': 'નમસ્તે!',
   'setup.hello_select_role': 'રૂમ બનાવો અથવા કોઈ રૂમમાં જોડાઓ.',
   'setup.enter_code': '6-અંકનો આમંત્રણ કોડ દાખલ કરો',

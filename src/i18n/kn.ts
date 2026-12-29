@@ -387,8 +387,6 @@ const kn: Record<I18nKey, string> = {
   'setup.change_later': 'ಇದನ್ನು ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಯಾವಾಗ ಬೇಕಾದರೂ ಹೊಂದಿಸಬಹುದು.',
   'setup.welcome_title': 'ಸ್ವಾಗತ',
   'setup.join_session_subtitle': 'ನೀವು {{code}} ಸೆಷನ್‌ಗೆ ಸೇರಲಿದ್ದೀರಿ.',
-  'setup.select_role': 'ದಯವಿಟ್ಟು ಒಂದು ಪಾತ್ರ ಆರಿಸಿ',
-  'setup.select_role_alt': 'ದಯವಿಟ್ಟು ಒಂದು ಪಾತ್ರ ಆರಿಸಿ',
   'setup.greeting': 'ನಮಸ್ಕಾರ!',
   'setup.hello_select_role': 'ರೂಮ್ ರಚಿಸಿ ಅಥವಾ ಒಂದಕ್ಕೆ ಸೇರಿ.',
   'setup.enter_code': '6-ಅಂಕಿಯ ಆಮಂತ್ರಣ ಕೋಡ್ ನಮೂದಿಸಿ',

@@ -378,8 +378,6 @@ const zhHant: Record<I18nKey, string> = {
   'setup.change_later': '你隨時可以在「設定」中進行調整。',
   'setup.welcome_title': '歡迎',
   'setup.join_session_subtitle': '你即將加入房間 {{code}}。',
-  'setup.select_role': '請選擇角色',
-  'setup.select_role_alt': '請選擇角色',
   'setup.greeting': '你好！',
   'setup.hello_select_role': '建立房間或加入現有房間。',
   'setup.enter_code': '輸入 6 位邀請碼',

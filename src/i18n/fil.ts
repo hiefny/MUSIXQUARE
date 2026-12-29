@@ -407,8 +407,6 @@ const fil: Record<I18nKey, string> = {
   'setup.change_later': 'Maaari mo itong ayusin anumang oras sa Mga Setting.',
   'setup.welcome_title': 'Maligayang Pagdating',
   'setup.join_session_subtitle': 'Sasali ka sa session na {{code}}.',
-  'setup.select_role': 'Pumili ng gampanin',
-  'setup.select_role_alt': 'Pumili ng gampanin',
   'setup.greeting': 'Kumusta!',
   'setup.hello_select_role': 'Gumawa ng kuwarto o sumali sa isa.',
   'setup.enter_code': 'Ilagay ang 6-digit na code ng imbitasyon',

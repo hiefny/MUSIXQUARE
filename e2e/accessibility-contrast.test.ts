@@ -296,7 +296,7 @@ test.describe('OS contrast CSS integration', () => {
     });
     const buttonStructure = controlStructure(await controlStyles(page, '#ob-next'));
     const flatControlStructure = controlStructure(
-      await controlStyles(page, '#setup-role-grid .ch-opt:first-child'),
+      await controlStyles(page, '#grid-standard .ch-opt:first-child'),
     );
 
     await page.emulateMedia({ contrast: 'more' });
@@ -313,7 +313,7 @@ test.describe('OS contrast CSS integration', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-contrast');
     expect(controlStructure(await controlStyles(page, '#ob-next'))).toEqual(buttonStructure);
     expect(
-      controlStructure(await controlStyles(page, '#setup-role-grid .ch-opt:first-child')),
+      controlStructure(await controlStyles(page, '#grid-standard .ch-opt:first-child')),
     ).toEqual(flatControlStructure);
 
     // A ring is for keyboard navigation (src/ui/hover-pointer.ts): reach the
@@ -411,12 +411,12 @@ test.describe('OS contrast CSS integration', () => {
 
     const buttonWithOverride = controlStructure(await controlStyles(page, '#ob-next'));
     const flatControlWithOverride = controlStructure(
-      await controlStyles(page, '#setup-role-grid .ch-opt:first-child'),
+      await controlStyles(page, '#grid-standard .ch-opt:first-child'),
     );
     await page.locator('html').evaluate((root) => root.setAttribute('data-contrast', 'normal'));
     expect(controlStructure(await controlStyles(page, '#ob-next'))).toEqual(buttonWithOverride);
     expect(
-      controlStructure(await controlStyles(page, '#setup-role-grid .ch-opt:first-child')),
+      controlStructure(await controlStyles(page, '#grid-standard .ch-opt:first-child')),
     ).toEqual(flatControlWithOverride);
 
     const setupButton = page.locator('#ob-next');

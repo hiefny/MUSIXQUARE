@@ -399,8 +399,6 @@ const nb: Record<I18nKey, string> = {
   'setup.change_later': 'Du kan endre dette når som helst under Innstillinger.',
   'setup.welcome_title': 'Velkommen',
   'setup.join_session_subtitle': 'Du er i ferd med å bli med i økten {{code}}.',
-  'setup.select_role': 'Velg en rolle',
-  'setup.select_role_alt': 'Velg en rolle',
   'setup.greeting': 'Hei!',
   'setup.hello_select_role': 'Opprett et rom, eller bli med i et.',
   'setup.enter_code': 'Skriv inn den 6-sifrede invitasjonskoden',

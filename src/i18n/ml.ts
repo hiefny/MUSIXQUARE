@@ -388,8 +388,6 @@ const ml: Record<I18nKey, string> = {
   'setup.change_later': 'സെറ്റിംഗിൽ എപ്പോൾ വേണമെങ്കിലും ഇത് മാറ്റാം.',
   'setup.welcome_title': 'സ്വാഗതം',
   'setup.join_session_subtitle': 'നിങ്ങൾ {{code}} സെഷനിൽ ചേരാൻ പോകുന്നു.',
-  'setup.select_role': 'ഒരു റോൾ തിരഞ്ഞെടുക്കുക',
-  'setup.select_role_alt': 'ഒരു റോൾ തിരഞ്ഞെടുക്കുക',
   'setup.greeting': 'നമസ്കാരം!',
   'setup.hello_select_role': 'ഒരു റൂം സൃഷ്ടിക്കുക അല്ലെങ്കിൽ ഒന്നിൽ ചേരുക.',
   'setup.enter_code': '6 അക്ക ക്ഷണ കോഡ് നൽകുക',

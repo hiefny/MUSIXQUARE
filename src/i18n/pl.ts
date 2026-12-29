@@ -400,8 +400,6 @@ const pl: Record<I18nKey, string> = {
   'setup.change_later': 'Możesz to zmienić w dowolnym momencie w Ustawieniach.',
   'setup.welcome_title': 'Witaj',
   'setup.join_session_subtitle': 'Za chwilę dołączysz do pokoju {{code}}.',
-  'setup.select_role': 'Wybierz rolę',
-  'setup.select_role_alt': 'Wybierz rolę',
   'setup.greeting': 'Cześć!',
   'setup.hello_select_role': 'Utwórz pokój lub dołącz do istniejącego.',
   'setup.enter_code': 'Wpisz 6-cyfrowy kod zaproszenia',

@@ -308,16 +308,14 @@ export function generateSessionCode(): string {
 /**
  * Broadcast a message to all connected peers.
  */
-export function broadcast(msg: AnyProtocolMsg, isDataOnly = false): void {
+export function broadcast(msg: AnyProtocolMsg): void {
   const connectedPeers = getState('network.connectedPeers');
   connectedPeers.forEach((p) => {
     try {
       if (p.status === 'connected' && p.conn) {
         const conn = p.conn as DataConnection;
         if (conn.open) {
-          if (!isDataOnly || p.isDataTarget === true) {
-            conn.send(msg);
-          }
+          conn.send(msg);
         }
       }
     } catch (e) {
@@ -329,11 +327,7 @@ export function broadcast(msg: AnyProtocolMsg, isDataOnly = false): void {
 /**
  * Broadcast to all peers except one (used for host chat fanout).
  */
-export function broadcastExcept(
-  excludePeerId: string,
-  msg: AnyProtocolMsg,
-  isDataOnly = false,
-): void {
+export function broadcastExcept(excludePeerId: string, msg: AnyProtocolMsg): void {
   const connectedPeers = getState('network.connectedPeers');
   connectedPeers.forEach((p) => {
     try {
@@ -341,9 +335,7 @@ export function broadcastExcept(
         const conn = p.conn as DataConnection;
         if (conn.open) {
           if (excludePeerId && p.id === excludePeerId) return;
-          if (!isDataOnly || p.isDataTarget === true) {
-            conn.send(msg);
-          }
+          conn.send(msg);
         }
       }
     } catch (e) {
@@ -483,10 +475,6 @@ export function sendToHost(msg: AnyProtocolMsg): boolean {
 
 // ─── Transport Guard (Remote File Transfer Blocking) ────────────
 
-/**
- * Wait for a host-side peer's connectionType to resolve from 'unknown'.
- * Returns the resolved type, or 'remote' on timeout (safety default).
- */
 type ResolvedConnectionType = 'local' | 'remote';
 
 interface ConnectionTypeWaiter {
@@ -558,75 +546,22 @@ export function cancelConnectionTypeWaiters(): void {
   for (const waiter of [...connectionTypeWaiters]) waiter.settleRemote();
 }
 
-let _peerConnTypeCounter = 0;
-function waitForPeerConnectionType(
-  peerObj: ConnectedPeer,
-  timeout: number,
-): Promise<ResolvedConnectionType> {
-  const id = ++_peerConnTypeCounter;
-  const peerId = peerObj.id; // Capture ID, not object; immutable state updates replace peer objects.
-
-  return waitForResolvedConnectionType('peerConnType', id, timeout, () => {
-    const peers = getState('network.connectedPeers');
-    const current = peers.find((candidate) => candidate.id === peerId);
-    return current?.connectionType;
-  });
-}
-
 /**
- * Host-side transport guard: can we send file data to this peer?
+ * Host-side transport guard: can we send file data of this session to this peer?
  *
  * New direct assignments are never created for TURN/remote peers. Once a
  * session has frozen an exact direct DataConnection, a later ICE relabel does
  * not switch engines or drop that in-flight recipient mid-file.
  */
-export async function canSendFileTo(conn: DataConnection, sessionId?: number): Promise<boolean> {
+export async function canSendFileTo(conn: DataConnection, sessionId: number): Promise<boolean> {
   if (!conn || !conn.open) return false;
-  const connectedPeers = getState('network.connectedPeers');
-  const peerObj = connectedPeers.find((p) => p.conn === conn);
-  if (!peerObj) return false;
-
-  // A transfer-session assignment is immutable. ICE stats may be relabeled
-  // while the same ordered DataConnection is carrying chunks; use the frozen
-  // route instead of making direct recipients disappear mid-file.
-  if (sessionId !== undefined) return shouldConnectionUseDirect(conn, sessionId);
-
-  // Orchestrator controls isDataTarget: false = no direct file data, true = host-direct
-  if (peerObj.isDataTarget === false) return false;
-
-  const type = peerObj.connectionType as string | undefined;
-
-  // Without a frozen session, only local peers receive file data directly.
-  if (type === 'local') {
-    return true;
-  }
-
-  // Remote peers: blocked — file data must not flow through TURN
-  if (type === 'remote') return false;
-
-  // unknown — wait for ICE detection (up to 3s)
-  const resolved = await waitForPeerConnectionType(peerObj, 3000);
-  if (!conn.open) return false;
-  // The orchestrator treats unresolved connections as remote.
-  return resolved === 'local';
+  if (!getState('network.connectedPeers').some((p) => p.conn === conn)) return false;
+  return shouldConnectionUseDirect(conn, sessionId);
 }
 
-/**
- * Host-side: filter connectedPeers to only those eligible for file data.
- *
- * New transfers without a session still use isDataTarget + local ICE guards.
- * Session-aware callers use the frozen delivery policy instead.
- */
-export function filterEligiblePeers(sessionId?: number): ConnectedPeer[] {
-  if (sessionId !== undefined) return getDirectFilePeers(sessionId);
-  const connectedPeers = getState('network.connectedPeers');
-  return connectedPeers.filter(
-    (p) =>
-      p.status === 'connected' &&
-      (p.conn as DataConnection)?.open &&
-      p.isDataTarget === true &&
-      p.connectionType === 'local',
-  );
+/** Host-side: the peers that the frozen delivery policy serves directly in this session. */
+export function filterEligiblePeers(sessionId: number): ConnectedPeer[] {
+  return getDirectFilePeers(sessionId);
 }
 
 /**

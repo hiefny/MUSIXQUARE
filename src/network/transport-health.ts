@@ -9,7 +9,7 @@
  * keep their own currency check (the connection is still the peer's current
  * one), which reads room state that this module never touches.
  *
- * Every Cloudflare connection (Standard and PRO rooms alike) exposes its
+ * Every Cloudflare connection (Standard rooms only) exposes its
  * link-liveness owner (`linkLiveness`, registry RO-15). Since Phase 4 C5-8
  * the bulk and preload predicates take the original route from that owner's
  * phase instead of the peer connection's connectionState, and the recovery

@@ -388,8 +388,7 @@ async function createEnvironment(
   });
   return {
     env: {
-      DEVELOPER_API_MODE: options.mode ?? 'canary',
-      DEVELOPER_API_CANARY_ROOMS: ROOM_CODE,
+      DEVELOPER_API_MODE: options.mode ?? 'enabled',
       MXQR_DEVELOPER_API_KEY_PEPPER: KEY_PEPPER,
       MXQR_DEVELOPER_API_RATE_SECRET: RATE_SECRET,
       DEVELOPER_API_DB: database,
@@ -3149,14 +3148,8 @@ describe('Developer API read-only public Worker', () => {
     expect(await errorCode(response)).toBe('INTERNAL_RESPONSE_INVALID');
   });
 
-  it('keeps canary keys confined to the configured room and defaults to off', async () => {
-    const canary = await createEnvironment();
-    canary.env.DEVELOPER_API_CANARY_ROOMS = '000000';
-    const hidden = await developerApiWorker.fetch(apiRequest(), canary.env);
-    expect(hidden.status).toBe(404);
-    expect(await errorCode(hidden)).toBe('NOT_FOUND');
-
-    const off = await createEnvironment({ mode: 'off' });
+  it.each(['off', '', 'canary'])('is off in mode "%s"', async (mode) => {
+    const off = await createEnvironment({ mode });
     const disabled = await developerApiWorker.fetch(apiRequest(), off.env);
     expect(disabled.status).toBe(503);
     expect(await errorCode(disabled)).toBe('API_DISABLED');
@@ -4404,27 +4397,24 @@ describe('V2 public control contract', () => {
   it('answers every read and command of another room with NOT_FOUND, whatever the key may do', async () => {
     const otherRoom = '000002';
     const everyScope = Object.values(developerApiScopes).reduce((mask, scope) => mask | scope, 0);
-    for (const mode of ['enabled', 'canary']) {
-      for (const command of [...Object.keys(reads), ...Object.keys(actions)]) {
-        const { env, facadeFetch } = await createEnvironment({ mode, scopeMask: everyScope });
-        env.DEVELOPER_API_CANARY_ROOMS = ROOM_CODE + ',' + otherRoom;
-        const requestIn = (room: string) =>
-          command in reads
-            ? apiRequest(
-                '/rooms/' +
-                  room +
-                  reads[command as keyof typeof reads].path
-                    .replace('{playlist}', '1')
-                    .replace('{commandId}', COMMAND_ID),
-              )
-            : apiRequest('/rooms/' + room + '/commands/' + command, { method: 'POST' });
-        const response = await developerApiWorker.fetch(requestIn(otherRoom), env);
-        expect(response.status, command + ' of another room in mode ' + mode).toBe(404);
-        expect(await errorCode(response)).toBe('NOT_FOUND');
-        expect(facadeFetch).not.toHaveBeenCalled();
-        // The same request is not refused this way in the room of the key.
-        expect((await developerApiWorker.fetch(requestIn(ROOM_CODE), env)).status).not.toBe(404);
-      }
+    for (const command of [...Object.keys(reads), ...Object.keys(actions)]) {
+      const { env, facadeFetch } = await createEnvironment({ scopeMask: everyScope });
+      const requestIn = (room: string) =>
+        command in reads
+          ? apiRequest(
+              '/rooms/' +
+                room +
+                reads[command as keyof typeof reads].path
+                  .replace('{playlist}', '1')
+                  .replace('{commandId}', COMMAND_ID),
+            )
+          : apiRequest('/rooms/' + room + '/commands/' + command, { method: 'POST' });
+      const response = await developerApiWorker.fetch(requestIn(otherRoom), env);
+      expect(response.status, command + ' of another room').toBe(404);
+      expect(await errorCode(response)).toBe('NOT_FOUND');
+      expect(facadeFetch).not.toHaveBeenCalled();
+      // The same request is not refused this way in the room of the key.
+      expect((await developerApiWorker.fetch(requestIn(ROOM_CODE), env)).status).not.toBe(404);
     }
   });
 

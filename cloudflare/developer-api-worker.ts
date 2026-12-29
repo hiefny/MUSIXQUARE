@@ -49,7 +49,6 @@ type CancellableBody = { cancel(reason?: unknown): Promise<void> };
 
 interface DeveloperApiEnvPort {
   readonly CF_VERSION_METADATA?: unknown;
-  readonly DEVELOPER_API_CANARY_ROOMS?: unknown;
   readonly DEVELOPER_API_DB?: unknown;
   readonly DEVELOPER_API_FACADE?: unknown;
   readonly DEVELOPER_API_LIMITERS?: unknown;
@@ -514,20 +513,12 @@ function dataPlaneVersionHeaders(
   return headers;
 }
 
-function configuredMode(env: DeveloperApiEnvPort): 'off' | 'read-only' | 'canary' | 'enabled' {
+/** "off" and "read-only" are the emergency switches. Any unknown value is off. */
+function configuredMode(env: DeveloperApiEnvPort): 'off' | 'read-only' | 'enabled' {
   const mode = String(env.DEVELOPER_API_MODE || 'off')
     .trim()
     .toLowerCase();
-  return mode === 'read-only' || mode === 'canary' || mode === 'enabled' ? mode : 'off';
-}
-
-function configuredCanaryRooms(env: DeveloperApiEnvPort): Set<string> {
-  return new Set(
-    String(env.DEVELOPER_API_CANARY_ROOMS || '')
-      .split(',')
-      .map((value) => value.trim())
-      .filter((value) => ROOM_CODE_RE.test(value)),
-  );
+  return mode === 'read-only' || mode === 'enabled' ? mode : 'off';
 }
 
 function readBearer(request: Request): { keyId: string; secret: string } | null {
@@ -970,7 +961,7 @@ function parseDeveloperCommand(value: unknown): DeveloperCommand | null {
   }
   if (value.type === 'play_item') {
     // `playlist` is optional and 1-based. Without it the command plays an
-    // item of the active playlist exactly as in 1.0.
+    // item of the active playlist.
     return hasExactKeys(value, ['type', 'queueItemId'], ['youtubeSubIndex', 'playlist']) &&
       typeof value.queueItemId === 'string' &&
       QUEUE_ITEM_UUID_RE.test(value.queueItemId) &&
@@ -2440,9 +2431,6 @@ async function handleApiRequest(
     });
   }
   if (principal.roomCode !== route.roomCode) return errorResponse('NOT_FOUND', 404, requestId);
-  if (mode === 'canary' && !configuredCanaryRooms(env).has(route.roomCode)) {
-    return errorResponse('NOT_FOUND', 404, requestId);
-  }
   if ((principal.scopeMask & route.requiredScope) !== route.requiredScope) {
     return errorResponse('FORBIDDEN', 403, requestId);
   }

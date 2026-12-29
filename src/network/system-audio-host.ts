@@ -409,8 +409,8 @@ export function registerSystemAudioHostListeners(): void {
       );
       return;
     }
-    // Nobody is called here: the direct call of every waiting guest just
-    // failed. The next guest who joins makes callGuest try them again.
+    // Nobody is called here: every guest on the SFU is there because its direct
+    // call failed before. The next guest who joins makes callGuest try them again.
     _remoteDirectFallbackEnabled = true;
     log.warn(
       `[SysAudioHost] SFU unavailable; remote guests are called directly again when another guest joins: ${reason}`,

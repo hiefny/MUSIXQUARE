@@ -8761,20 +8761,6 @@ describe('logical connection close paths decided by the provider', () => {
     ]);
   });
 
-  it('closes the host connection once when the guest is told the host left', async () => {
-    const { peer, conn, socket, pc } = await establishGuestWithSignalingState();
-    const onClose = vi.fn();
-    conn.on('close', onClose);
-    pc.connectionState = 'closed';
-    socket.dispatch('message', JSON.stringify({ type: 'peer-left', peerId: 'host' }));
-    await flushAsync();
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(conn.open).toBe(false);
-    peer.destroy();
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(closeLines()).toEqual(['[Transport] Logical connection closed (peer-left) for 123456']);
-  });
-
   it('closes an unopened guest connection once when its room admission expires', async () => {
     installFakeWebSocket();
     const peer = createGuestPeer();

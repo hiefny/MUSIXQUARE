@@ -7420,7 +7420,7 @@ describe('PRO room server BOT boundary', () => {
 
     expect(context.status).toBe(200);
     const contextPayload = await responseJson(context);
-    expect(contextPayload).toMatchObject({ actorName: 'Owner' });
+    expect(Object.keys(contextPayload).sort()).toEqual(['leaseToken', 'room']);
 
     const execute = await internalBotRequest(
       worker,

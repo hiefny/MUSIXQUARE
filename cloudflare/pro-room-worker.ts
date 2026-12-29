@@ -8707,7 +8707,7 @@ export class MusixquareProRoom {
     current.count += 1;
   }
 
-  publicBotContext(auth: AuthenticatedSession) {
+  publicBotContext() {
     // BOT finds a track by its number or "last", so every item is listed. The
     // labels stop after the first 100 to keep the response under its limit.
     const botItems = (items: PlaylistItem[]) =>
@@ -8740,7 +8740,6 @@ export class MusixquareProRoom {
       };
     });
     return {
-      actorName: queueAdditionActorName(auth.session.displayName),
       room: {
         playlistRevision: this.activeRoom.playlistRevision,
         currentQueueItemId: this.activeRoom.currentQueueItemId,
@@ -8846,7 +8845,7 @@ export class MusixquareProRoom {
       );
       await this.persist();
     }
-    return jsonResponse({ leaseToken, ...this.publicBotContext(auth) });
+    return jsonResponse({ leaseToken, ...this.publicBotContext() });
   }
 
   /** What the room plays, or the start that it is preparing, which BOT's Next steps on from. */

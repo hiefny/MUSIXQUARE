@@ -2,6 +2,8 @@ import { mkdtemp, open, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import en from '../src/i18n/en.ts';
+import ko, { type I18nKey } from '../src/i18n/ko.ts';
 import { E2E_APP_ORIGIN } from './config.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import {
@@ -15,6 +17,15 @@ import {
   heartbeatReply,
   setProPlaylist,
 } from './helpers/pro-room-fixture.ts';
+
+/** What the window of files that could not be added says for one file: its reason, then its name. */
+function reasonAndName(reason: I18nKey, name: string): RegExp {
+  const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  return new RegExp(
+    `^(?:${literal(en[reason])}|${literal(ko[reason])})\\n\\u2068${literal(name)}\\u2069$`,
+    'u',
+  );
+}
 
 async function expectDialogInsideOverlay(page: Page): Promise<void> {
   await page.waitForFunction(() => {
@@ -236,10 +247,8 @@ test('PRO upload into a full room waits in its window for a deletion and then su
     buffer: Buffer.from([1, 2, 3, 4]),
   });
   const message = page.locator('#dialog-message');
-  // The reason stands above the file name.
-  const reasonAndName =
-    /^(?:This PRO room does not have enough space\. Delete some tracks, then try again\.|PRO 방에 저장 공간이 부족해요\. 트랙을 삭제한 뒤 다시 시도해 주세요\.)\n\u2068waiting\.wav\u2069$/u;
-  await expect.poll(() => message.innerText()).toMatch(reasonAndName);
+  const storageFull = reasonAndName('dialog.files_not_added.storage_full', 'waiting.wav');
+  await expect.poll(() => message.innerText()).toMatch(storageFull);
   await expect(page.locator('#btn-dialog-ok')).toHaveText(/Retry|다시 시도/);
   await expect(page.locator('#btn-dialog-secondary')).toHaveText(/Close|닫기/);
   await expectDialogInsideOverlay(page);
@@ -252,7 +261,7 @@ test('PRO upload into a full room waits in its window for a deletion and then su
   await page.locator('#btn-dialog-ok').click();
   await expect.poll(() => room.refusals).toBe(2);
   await expect(page.locator('#dialog-overlay.show')).toBeVisible();
-  expect(await message.innerText()).toMatch(reasonAndName);
+  expect(await message.innerText()).toMatch(storageFull);
   expect(calls.reservations).toBe(2);
   expect(calls.puts).toBe(0);
 
@@ -279,8 +288,9 @@ test('PRO empty upload shows its reason and cannot be retried', async ({ page },
     mimeType: 'audio/wav',
     buffer: Buffer.alloc(0),
   });
-  await expect(page.locator('#dialog-message')).toContainText(/empty file|빈 파일/);
-  await expect(page.locator('#dialog-message')).toContainText('empty.wav');
+  await expect
+    .poll(() => page.locator('#dialog-message').innerText())
+    .toMatch(reasonAndName('dialog.files_not_added.empty', 'empty.wav'));
   await expect(page.locator('#btn-dialog-secondary')).not.toBeVisible();
   await expect(page.locator('#btn-dialog-ok')).toHaveText(/Close|닫기/);
   expect(calls.reservations).toBe(0);
@@ -335,9 +345,9 @@ test('PRO expired upload checkpoint asks for file selection instead of retrying 
   });
   await expect.poll(() => calls.complete.length).toBe(1);
   releaseCompletion();
-  await expect(page.locator('#dialog-message')).toContainText(
-    /Start a new upload|파일을 다시 선택/,
-  );
+  await expect
+    .poll(() => page.locator('#dialog-message').innerText())
+    .toMatch(reasonAndName('dialog.files_not_added.interrupted', 'expired.wav'));
   await expect(page.locator('#btn-dialog-secondary')).not.toBeVisible();
   await expect(page.locator('#btn-dialog-ok')).toHaveText(/Close|닫기/);
   await expectDialogInsideOverlay(page);

@@ -46,7 +46,7 @@ device routing, or real WebRTC network transitions work on specific hardware.
 
 1. Install with `corepack npm ci`; do not add production credentials to the checkout.
 2. Start `npm run dev` with the default Vite-relative API proxy disabled. Confirm
-   one of the six explicit proxy paths returns `503 LOCAL_API_PROXY_DISABLED`,
+   one of the five explicit proxy paths returns `503 LOCAL_API_PROXY_DISABLED`,
    not SPA HTML and not a production response. Do not invoke PRO, TURN, or
    Realtime flows unless production fallback is intentional or those endpoints
    are explicitly redirected; see

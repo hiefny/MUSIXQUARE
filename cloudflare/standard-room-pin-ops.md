@@ -185,8 +185,9 @@ the PIN storage-boundary guard pins that neither ever holds PIN material.
   does not advertise `standardRoomPinMembershipVersion` either. A 9.0.14 host
   still reads the advertisement, so with that Worker it also sends the PIN
   alone, with the same "그대로 두기" and "모두 재입장" behaviour while the
-  wrong-PIN limit stays on. The App build floor (789 since train 3) admits that
-  host only while the enforced floor is off or at most 787.
+  wrong-PIN limit stays on. The App build floor (its value is in
+  the [release record](../docs/release-record.md) §1) admits that host only
+  while the enforced floor is off or at most 787.
 - A record survives a rollback untouched. Because it is tied to the room epoch
   and the verifier digest, a stale record is ignored, with one exception: if an
   older Worker changes the PIN X→Y→X within one epoch, the X digest matches

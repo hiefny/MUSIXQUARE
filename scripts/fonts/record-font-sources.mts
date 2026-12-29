@@ -42,7 +42,9 @@
  *
  * Noto Sans KR is shipped as processed copies: run
  * `npm run generate:noto-kr -- --source <the same --noto-kr folder> --record`
- * next, then `npm run generate:font-sheets`.
+ * next, then, after a new full Inter,
+ * `npm run generate:inter-symbol-faces -- --record`, and last
+ * `npm run generate:font-sheets`.
  */
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -56,6 +58,7 @@ import {
   FONT_SOURCES_PATH,
   INTER_AXES,
   INTER_FULL_PATH,
+  NOTO_SANS_KR_DIRECTORY,
   digestOf,
   gitBlobId,
   interBuild,
@@ -70,6 +73,7 @@ import {
   type RecordedFontFace,
   type RecordedSourceFont,
 } from './font-files.mts';
+import { readPreviousRecord } from './generator-inputs.mts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const INTER_CSS_URL =
@@ -84,7 +88,6 @@ const INTER_FULL_URL =
 const INTER_FULL_UPSTREAM = 'github.com/google/fonts ofl/inter/Inter[opsz,wght].ttf';
 const INTER_FULL_PROCESSING =
   "None. The committed file is the downloaded file, under a name without [ ] and a comma, which shells expand. Nothing serves it: scripts/fonts/build-inter-symbol-faces.mts cuts Inter's symbol faces from it.";
-const NOTO_SANS_KR_DIRECTORY = 'fonts/noto/noto-sans-kr';
 const NOTE =
   "Provenance of the self-hosted Inter and Noto Sans KR files, and of the full Inter that Inter's symbol faces are cut from (interFull). source is the downloaded file, shipped is the committed file. Written by scripts/fonts/record-font-sources.mts and scripts/fonts/build-noto-kr-nolocl.mts; checked by scripts/check-app-font.mts. Do not edit by hand.";
 
@@ -182,17 +185,18 @@ async function openSubsets(
 }
 
 async function readPrevious(): Promise<ReturnType<typeof parseFontSourcesDraft> | null> {
-  try {
-    return parseFontSourcesDraft(await readFile(path.join(repoRoot, FONT_SOURCES_PATH), 'utf8'));
-  } catch {
-    return null;
-  }
+  return readPreviousRecord(
+    FONT_SOURCES_PATH,
+    async () =>
+      parseFontSourcesDraft(await readFile(path.join(repoRoot, FONT_SOURCES_PATH), 'utf8')),
+    'delete it to record every download from scratch',
+  );
 }
 
 /** Record the full Inter alone, against the committed subsets, and copy it to INTER_FULL_PATH. */
 async function recordInterFullOnly(file: string): Promise<void> {
   const previous = await readPrevious();
-  if (!previous) throw new Error(`${FONT_SOURCES_PATH} cannot be read; record the subsets first`);
+  if (!previous) throw new Error(`${FONT_SOURCES_PATH} is missing; record the subsets first`);
   const committed: { file: string; bytes: Uint8Array }[] = [];
   for (const face of previous.inter.faces) {
     const where = `${previous.inter.directory}/${face.file}`;

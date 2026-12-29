@@ -48,7 +48,6 @@ interface WaitForArtifactOptions {
   workflow: string;
   event: string;
   prefix: string;
-  outputPrefix: string;
   timeoutMs: number;
 }
 
@@ -329,7 +328,6 @@ export async function waitForArtifact({
   workflow,
   event,
   prefix,
-  outputPrefix,
   timeoutMs,
 }: WaitForArtifactOptions): Promise<void> {
   const { repository, sha, token } = exactCommitEnvironment();
@@ -349,10 +347,10 @@ export async function waitForArtifact({
       });
       if (artifact) {
         appendGithubOutputs(output, {
-          [`${outputPrefix}run_id`]: run.id,
-          [`${outputPrefix}run_attempt`]: artifact.runAttempt,
-          [`${outputPrefix}artifact_name`]: artifact.name,
-          ...(outputPrefix === '' ? { validation_profile: 'main-ci' } : {}),
+          run_id: run.id,
+          run_attempt: artifact.runAttempt,
+          artifact_name: artifact.name,
+          validation_profile: 'main-ci',
         });
         return true;
       }
@@ -409,7 +407,6 @@ async function main(): Promise<void> {
       workflow: 'ci.yml',
       event: 'push',
       prefix: 'production-candidate-',
-      outputPrefix: '',
       timeoutMs: 12 * 60 * 1_000,
     });
     return;

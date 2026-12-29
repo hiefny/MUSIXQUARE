@@ -7,6 +7,12 @@ import {
   compileAuxiliaryBrowserAsset,
 } from '../../../scripts/auxiliary-browser-assets.ts';
 import productionLiveConfig from '../../../playwright.production-live.config.ts';
+import {
+  installedPlaywrightVersion,
+  PINNED_PLAYWRIGHT_IMAGE,
+  playwrightImageHelp,
+  playwrightImageLine,
+} from './helpers/playwright-image.ts';
 
 function expectTimeoutBudget(
   job: string,
@@ -83,6 +89,10 @@ describe('local E2E report contract', () => {
     const fullE2eJob = workflow.slice(workflow.indexOf('\n  e2e:'), webkitStart);
     const webkitJob = workflow.slice(webkitStart, productionLargeRoomStart);
     const productionLargeRoomJob = workflow.slice(productionLargeRoomStart);
+    const candidateBrowserJob = ciWorkflow.slice(
+      ciWorkflow.indexOf('\n  candidate-browser:'),
+      ciWorkflow.indexOf('\n  browser-gate:'),
+    );
     const browserGateJob = ciWorkflow.slice(ciWorkflow.indexOf('\n  browser-gate:'));
 
     expectTimeoutBudget(fullE2eJob, 220, [
@@ -112,13 +122,20 @@ describe('local E2E report contract', () => {
       ['Run production 9-local-guest R2 smoke', 11],
       ['Upload production-live failure artifacts', 4],
     ]);
-    expectTimeoutBudget(browserGateJob, 55, [
+    expectTimeoutBudget(candidateBrowserJob, 43, [
       ['Checkout exact candidate', 3],
       ['Setup Node.js', 3],
       ['Install dependencies with pinned npm', 8],
       ['Install Chromium', 7],
       ['Download exact production candidate', 3],
       ['Run production candidate browser and Service Worker smoke', 6],
+      ['Upload candidate browser failure artifacts', 5],
+    ]);
+    expectTimeoutBudget(browserGateJob, 46, [
+      ['Checkout', 3],
+      ['Setup Node.js', 3],
+      ['Install dependencies with pinned npm', 8],
+      ['Install Chromium', 7],
       ['Run critical browser paths', 12],
       ['Upload critical browser failure artifacts', 5],
     ]);
@@ -139,11 +156,9 @@ describe('local E2E report contract', () => {
   });
 
   it('runs every browser job in the Playwright image for the locked version, without apt', () => {
-    const lock = JSON.parse(readFileSync(resolve('package-lock.json'), 'utf8')) as {
-      packages: Record<string, { version?: string }>;
-    };
-    const lockedVersion = lock.packages['node_modules/@playwright/test']?.version;
-    expect(lockedVersion).toBe(lock.packages['node_modules/playwright-core']?.version);
+    expect(PINNED_PLAYWRIGHT_IMAGE.version, playwrightImageHelp()).toBe(
+      installedPlaywrightVersion(),
+    );
 
     const jobsOf = (path: string): Map<string, string> => {
       const source = readFileSync(resolve(path), 'utf8');
@@ -163,6 +178,7 @@ describe('local E2E report contract', () => {
       .filter(([, job]) => job.includes('npx playwright install'));
 
     expect(browserJobs.map(([name]) => name)).toEqual([
+      'ci.yml candidate-browser',
       'ci.yml browser-gate',
       'e2e.yml e2e',
       'e2e.yml webkit-mobile',
@@ -170,11 +186,9 @@ describe('local E2E report contract', () => {
       'status-monitor.yml probe',
     ]);
     for (const [name, job] of browserJobs) {
-      const image = job.match(
-        /^ {6}image: mcr\.microsoft\.com\/playwright:v(\d+\.\d+\.\d+)-noble$/mu,
-      );
-      // Bump the image tag in the same change that bumps @playwright/test.
-      expect(image?.[1], name).toBe(lockedVersion);
+      // Bump the image tag and digest in the same change that bumps @playwright/test.
+      const images = job.match(/^ +image: .*$/gmu);
+      expect(images, `${name}: ${playwrightImageHelp()}`).toEqual([playwrightImageLine()]);
       expect(job, name).toMatch(/^ {6}options: --user 1001 --ipc=host$/mu);
       expect(job, name).toMatch(/^ {6}TZ: Etc\/UTC$/mu);
       expect(job, name).toMatch(/^ {8}run: npx playwright install (chromium|webkit)$/mu);

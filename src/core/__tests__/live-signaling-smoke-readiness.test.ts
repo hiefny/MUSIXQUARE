@@ -22,7 +22,6 @@ import {
   SIGNALING_SMOKE_ROOM_ROUTES,
   STALE_VERSION_RETRY_DELAYS_MS,
   StaleSignalingVersionError,
-  REJECTED_TOSS_ORIGINS,
   assertPeerOpenVersion,
   createSocketInbox,
   initialHostHandshakeError,
@@ -37,6 +36,7 @@ import {
   verifySignalingOriginBoundary,
   withSignalingReadinessRetry,
 } from '../../../scripts/live-signaling-smoke.mts';
+import { REJECTED_TOSS_ORIGINS } from '../../../scripts/lib/rejected-toss-origins.mts';
 
 const EXPECTED_VERSION = '11111111-1111-4111-8111-111111111111';
 const STALE_VERSION = '22222222-2222-4222-8222-222222222222';

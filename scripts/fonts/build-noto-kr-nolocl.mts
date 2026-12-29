@@ -33,31 +33,35 @@
  *   with no license file beside them.
  * The copy must then equal the recorded shipped digest. --record writes new
  * shipped digests (a first build, or a deliberate toolchain change) together
- * with the tool versions.
+ * with the tool versions. The run writes nothing until every copy has passed;
+ * then it also removes the shards the record no longer lists.
  *
  * --check needs no download: it verifies the shipped files against the record
  * and that none of them carries locl.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as hb from 'harfbuzzjs';
 import subsetFont from 'subset-font';
 
 import {
+  FONT_SOURCES_PATH,
+  NOTO_SANS_KR_DIRECTORY,
   digestOf,
   fontCodePoints,
   fontLayoutFeatures,
   openFontBytes,
   readFontSources,
+  sameDigest,
   verifyShippedFontFiles,
   writeFontSources,
   type RecordedFontFace,
 } from './font-files.mts';
+import { toolVersions } from './generator-inputs.mts';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TOOL_PACKAGES = ['subset-font', 'harfbuzzjs', 'fontverter', 'wawoff2'] as const;
 const WEIGHTS = [400, 700] as const;
 /** The copyright, license description and license URL name records the copy keeps. */
@@ -259,48 +263,43 @@ async function buildCopy(source: Uint8Array): Promise<Buffer> {
   });
 }
 
-async function toolVersions(): Promise<Record<string, string>> {
-  const versions: Record<string, string> = {};
-  for (const name of TOOL_PACKAGES) {
-    const manifest: unknown = JSON.parse(
-      await readFile(path.join(repoRoot, 'node_modules', name, 'package.json'), 'utf8'),
-    );
-    const version =
-      typeof manifest === 'object' && manifest !== null && 'version' in manifest
-        ? manifest.version
-        : undefined;
-    if (typeof version !== 'string') throw new Error(`Cannot read the ${name} version`);
-    versions[name] = version;
-  }
-  return versions;
-}
-
-async function build(sourceFolder: string, record: boolean): Promise<void> {
+/**
+ * Build every recorded shard's copy from the downloads in sourceFolder, then
+ * write the copies and the record. A shard that fails a check, or whose copy
+ * differs from its recorded digest without record, stops the run before
+ * anything is written.
+ */
+export async function buildNotoSansKr(
+  repoRoot: string,
+  sourceFolder: string,
+  record: boolean,
+): Promise<void> {
   const sources = await readFontSources(repoRoot);
   const family = sources.notoSansKr;
-  const directory = path.join(repoRoot, family.directory);
-  await mkdir(directory, { recursive: true });
+  // The run removes what the record does not list from this folder.
+  if (family.directory !== NOTO_SANS_KR_DIRECTORY) {
+    throw new Error(
+      `${FONT_SOURCES_PATH} records the Noto Sans KR shards in ${family.directory}, not ${NOTO_SANS_KR_DIRECTORY}`,
+    );
+  }
+  const directory = path.join(repoRoot, NOTO_SANS_KR_DIRECTORY);
   const faces: RecordedFontFace[] = [];
+  const writes: { readonly file: string; readonly bytes: Uint8Array }[] = [];
   const mismatches: string[] = [];
   for (const face of family.faces) {
     const source = await readFile(path.join(sourceFolder, face.file));
     const sourceDigest = digestOf(source);
-    if (sourceDigest.sha256 !== face.source.sha256 || sourceDigest.bytes !== face.source.bytes) {
+    if (!sameDigest(sourceDigest, face.source)) {
       throw new Error(`${face.file}: the download differs from its recorded source digest`);
     }
     const copy = await buildCopy(source);
     const dropped = await compareCopy(face.file, source, copy);
     const shipped = digestOf(copy);
-    if (
-      face.shipped &&
-      !record &&
-      (face.shipped.sha256 !== shipped.sha256 || face.shipped.bytes !== shipped.bytes)
-    ) {
+    if (face.shipped && !record && !sameDigest(face.shipped, shipped)) {
       mismatches.push(face.file);
-      faces.push(face);
       continue;
     }
-    await writeFile(path.join(directory, face.file), copy);
+    writes.push({ file: face.file, bytes: copy });
     faces.push({ ...face, shipped });
     console.log(
       `#${face.subset.padStart(3)} ${String(face.source.bytes).padStart(6)} B -> ${String(shipped.bytes).padStart(6)} B` +
@@ -310,8 +309,17 @@ async function build(sourceFolder: string, record: boolean): Promise<void> {
   if (mismatches.length) {
     throw new Error(
       `The rebuilt copies differ from their recorded shipped digests: ${mismatches.join(', ')}. ` +
-        'The toolchain changed; check the copies and rerun with --record to accept them.',
+        'Nothing was written. The toolchain changed; to accept the copies after review, run ' +
+        `npm run generate:noto-kr -- --source "${sourceFolder}" --record.`,
     );
+  }
+  await mkdir(directory, { recursive: true });
+  for (const { file, bytes } of writes) await writeFile(path.join(directory, file), bytes);
+  const expected = new Set(faces.map(({ file }) => file));
+  for (const file of await readdir(directory)) {
+    if (expected.has(file)) continue;
+    await rm(path.join(directory, file));
+    console.log(`Removed ${NOTO_SANS_KR_DIRECTORY}/${file}, which the record does not list.`);
   }
   const changed = faces.some(
     (face, index) => face.shipped?.sha256 !== family.faces[index]?.shipped?.sha256,
@@ -319,7 +327,7 @@ async function build(sourceFolder: string, record: boolean): Promise<void> {
   if (record || changed) {
     await writeFontSources(repoRoot, {
       ...sources,
-      tools: await toolVersions(),
+      tools: await toolVersions(repoRoot, TOOL_PACKAGES),
       notoSansKr: { ...family, faces },
     });
   }
@@ -335,6 +343,7 @@ async function main(): Promise<void> {
       check: { type: 'boolean', default: false },
     },
   });
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   if (values.check) {
     const failures = await verifyShippedFontFiles(repoRoot, undefined, ['notoSansKr']);
     if (failures.length) {
@@ -349,10 +358,13 @@ async function main(): Promise<void> {
   }
   if (!values.source)
     throw new Error('Pass --source <folder with the downloaded shards> or --check');
-  await build(path.resolve(values.source), values.record);
+  await buildNotoSansKr(repoRoot, path.resolve(values.source), values.record);
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
-});
+const invokedPath = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';
+if (invokedPath === import.meta.url) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
+}

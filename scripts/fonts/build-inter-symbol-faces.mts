@@ -63,10 +63,9 @@ import { parseArgs } from 'node:util';
 import type * as hb from 'harfbuzzjs';
 import subsetFont from 'subset-font';
 
-import { bakeLineMetrics, sfntTables, unpatchedDifferences } from './app-face-metrics.mts';
+import { bakeLineMetrics, differingTables, unpatchedDifferences } from './app-face-metrics.mts';
 import {
   INTER_FULL_PATH,
-  INTER_INSTANCES,
   decodeFontBytes,
   digestOf,
   drawnGlyph,
@@ -80,8 +79,11 @@ import {
   openFontBytes,
   parseUnicodeRange,
   readFontSources,
+  readOptional,
   type FontSources,
 } from './font-files.mts';
+import { readPreviousRecord, toolVersions } from './generator-inputs.mts';
+import { INTER_INSTANCES } from './inter-instances.mts';
 import {
   INTER_SYMBOL_FACES_DIRECTORY,
   INTER_SYMBOL_FACES_PATH,
@@ -105,6 +107,7 @@ import {
 
 const NOTE =
   "Inter's symbol faces in fonts/app/inter-symbols/: harfbuzz subsets of fonts/inter-full.ttf, the full Inter (SIL OFL 1.1, no Reserved Font Name) of the build Google's Inter subsets were cut from, holding the code points it maps and no Google subset maps, but the excluded ones, one face per group of blocks. Each keeps the opsz and wght axes, the layout features and name records of Google's subsets (Inter's base forms) and the outlines of the full Inter, with the line box of src/i18n/font-metrics.ts baked in as in Google's Inter faces. sha256 and bytes are the digests of the WOFF2 files. Written by scripts/fonts/build-inter-symbol-faces.mts; checked by scripts/check-app-font.mts. Do not edit by hand.";
+const RECORD_COMMAND = 'npm run generate:inter-symbol-faces -- --record';
 
 type Mode = 'write' | 'record' | 'check';
 
@@ -155,27 +158,6 @@ export async function assertSameInterBuild(
   }
 }
 
-/** The tables of two sfnt fonts that differ, or are only in one. */
-function tablesEqual(left: Uint8Array, right: Uint8Array): string[] {
-  const a = sfntTables(left);
-  const b = sfntTables(right);
-  const differing: string[] = [];
-  for (const tag of new Set([...a.keys(), ...b.keys()])) {
-    const x = a.get(tag);
-    const y = b.get(tag);
-    if (
-      !x ||
-      !y ||
-      !Buffer.from(left.subarray(x.offset, x.offset + x.length)).equals(
-        Buffer.from(right.subarray(y.offset, y.offset + y.length)),
-      )
-    ) {
-      differing.push(tag);
-    }
-  }
-  return differing;
-}
-
 /**
  * One symbol face: the WOFF2 bytes of the full Inter's subset to these code
  * points with the line box baked in. Throws unless it passes every check of
@@ -200,7 +182,7 @@ export async function buildInterSymbolFace(
   const baked = bakeLineMetrics(layout, frame.box);
   const woff2 = await encodeWoff2(baked);
   const sfnt = Uint8Array.from(await decodeFontBytes(woff2));
-  const lost = tablesEqual(baked, sfnt);
+  const lost = differingTables(baked, sfnt);
   if (lost.length) throw new Error(`the WOFF2 round trip changed ${lost.join(', ')}`);
   if (!Buffer.from(await encodeWoff2(sfnt)).equals(Buffer.from(woff2))) {
     throw new Error('encoding the decoded face again gives other WOFF2 bytes');
@@ -227,30 +209,6 @@ export async function buildInterSymbolFace(
   return woff2;
 }
 
-async function toolVersions(repoRoot: string): Promise<Record<string, string>> {
-  const versions: Record<string, string> = {};
-  for (const name of INTER_SYMBOL_TOOLS) {
-    const manifest: unknown = JSON.parse(
-      await readFile(path.join(repoRoot, 'node_modules', name, 'package.json'), 'utf8'),
-    );
-    const version =
-      typeof manifest === 'object' && manifest !== null && 'version' in manifest
-        ? manifest.version
-        : undefined;
-    if (typeof version !== 'string') throw new Error(`Cannot read the ${name} version`);
-    versions[name] = version;
-  }
-  return versions;
-}
-
-async function readOptional(file: string): Promise<Buffer | null> {
-  try {
-    return await readFile(file);
-  } catch {
-    return null;
-  }
-}
-
 interface BuildResult {
   readonly record: InterSymbolFaces;
   /** How many faces this run cut. */
@@ -268,8 +226,15 @@ interface BuildResult {
  * files.
  */
 export async function buildInterSymbolFaces(repoRoot: string, mode: Mode): Promise<BuildResult> {
-  const previous = await readInterSymbolFaces(repoRoot).catch(() => null);
-  const tools = await toolVersions(repoRoot);
+  const previous =
+    mode === 'write'
+      ? await readPreviousRecord(
+          INTER_SYMBOL_FACES_PATH,
+          () => readInterSymbolFaces(repoRoot),
+          `run ${RECORD_COMMAND} to cut every face and write a new record after review`,
+        )
+      : await readInterSymbolFaces(repoRoot).catch(() => null);
+  const tools = await toolVersions(repoRoot, INTER_SYMBOL_TOOLS);
   const sameTools =
     previous !== null && INTER_SYMBOL_TOOLS.every((tool) => previous.tools[tool] === tools[tool]);
   const sources = await readFontSources(repoRoot);
@@ -285,7 +250,7 @@ export async function buildInterSymbolFaces(repoRoot: string, mode: Mode): Promi
   if (mode === 'write' && previous !== null && !sameFrame) {
     throw new Error(
       `${INTER_FULL_PATH} or the cut differs from its record in ${INTER_SYMBOL_FACES_PATH} (${differing.join(', ')}). ` +
-        'Nothing was written. Rerun with --record after review to cut every face again.',
+        `Nothing was written. After review, run ${RECORD_COMMAND} to cut every face again.`,
     );
   }
   const selection = interSymbolSelection(
@@ -360,7 +325,7 @@ export async function buildInterSymbolFaces(repoRoot: string, mode: Mode): Promi
       : `with ${INTER_SYMBOL_TOOLS.map((tool) => `${tool} ${tools[tool]}`).join(', ')}, other versions than recorded`;
     throw new Error(
       `Cutting again gave other bytes than recorded for ${mismatches.join(', ')} (${cause}). ` +
-        'Nothing was written. If the change is intended, rerun with --record to accept the new bytes.',
+        `Nothing was written. If the change is intended, run ${RECORD_COMMAND} to accept the new bytes.`,
     );
   }
 

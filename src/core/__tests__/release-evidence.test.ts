@@ -70,7 +70,6 @@ function waitForCandidate(timeoutMs = 1_000): Promise<void> {
     workflow: 'ci.yml',
     event: 'push',
     prefix: 'production-candidate-',
-    outputPrefix: '',
     timeoutMs,
   });
 }
@@ -340,7 +339,6 @@ describe('production candidate selection', () => {
       workflow: 'ci.yml',
       event: 'push',
       prefix: 'production-candidate-',
-      outputPrefix: '',
       timeoutMs: 1_000,
     });
 
@@ -401,7 +399,6 @@ describe('production candidate selection', () => {
       workflow: 'ci.yml',
       event: 'push',
       prefix: 'production-candidate-',
-      outputPrefix: '',
       timeoutMs: 1_000,
     });
 
@@ -428,7 +425,6 @@ describe('production candidate selection', () => {
         workflow: 'ci.yml',
         event: 'push',
         prefix: 'production-candidate-',
-        outputPrefix: '',
         timeoutMs: 1_000,
       }),
     ).rejects.toThrow('unexpired run-scoped artifact');
@@ -445,7 +441,6 @@ describe('production candidate selection', () => {
         workflow: 'ci.yml',
         event: 'push',
         prefix: 'production-candidate-',
-        outputPrefix: '',
         timeoutMs: 1_000,
       }),
     ).rejects.toThrow('GITHUB_REPOSITORY or GITHUB_SHA is malformed');
@@ -458,7 +453,6 @@ describe('production candidate selection', () => {
         workflow: 'ci.yml',
         event: 'push',
         prefix: 'production-candidate-',
-        outputPrefix: '',
         timeoutMs: 1_000,
       }),
     ).rejects.toThrow('GitHub API request failed with HTTP 403');
@@ -571,34 +565,6 @@ describe('production candidate selection', () => {
     expect(existsSync(output)).toBe(false);
   });
 
-  it('writes the outputs under a given prefix, leaving the validation profile to the unprefixed candidate', async () => {
-    const output = configureEvidenceEnvironment();
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn<typeof fetch>()
-        .mockResolvedValueOnce(githubResponse({ workflow_runs: [successfulRun(1)] }))
-        .mockResolvedValueOnce(githubResponse({ total_count: 1, artifacts: [CANDIDATE] })),
-    );
-
-    await waitForArtifact({
-      workflow: 'ci.yml',
-      event: 'push',
-      prefix: 'production-candidate-',
-      outputPrefix: 'candidate_',
-      timeoutMs: 1_000,
-    });
-
-    expect(readFileSync(output, 'utf8')).toBe(
-      [
-        'candidate_run_id=10',
-        'candidate_run_attempt=1',
-        `candidate_artifact_name=production-candidate-${SHA}-10-1`,
-        '',
-      ].join('\n'),
-    );
-  });
-
   it('refuses an output value that would break a GITHUB_OUTPUT line, and writes none of the outputs', async () => {
     const output = configureEvidenceEnvironment();
     // A prefix with a line break would smuggle a second line into GITHUB_OUTPUT.
@@ -621,7 +587,6 @@ describe('production candidate selection', () => {
         workflow: 'ci.yml',
         event: 'push',
         prefix,
-        outputPrefix: '',
         timeoutMs: 1_000,
       }),
     ).rejects.toThrow('Refusing unsafe GitHub output artifact_name.');

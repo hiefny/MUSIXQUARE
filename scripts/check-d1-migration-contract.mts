@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { stableJson } from './lib/json.mts';
 export const D1_MIGRATION_MANIFEST_PATH = 'cloudflare/d1-migrations.manifest.json';
 
 const CONTRACT_VERSION = 1;
@@ -341,17 +342,6 @@ export function assertD1MigrationContract({
     pairedMigrationCount: rollbacks.length,
     forwardOnlyMigrationCount: forwards.length - rollbacks.length,
   };
-}
-
-function stableJson(value: unknown): string | undefined {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
-  if (isRecord(value)) {
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`)
-      .join(',')}}`;
-  }
-  return JSON.stringify(value);
 }
 
 export function assertD1MigrationManifestAppendOnly({

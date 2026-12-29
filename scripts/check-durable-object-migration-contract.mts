@@ -3,6 +3,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { stableJson } from './lib/json.mts';
+import { parseTomlStrings, stripTomlComment } from './lib/toml-text.mts';
+
 export const DURABLE_OBJECT_MIGRATION_MANIFEST_PATH =
   'cloudflare/durable-object-migrations.manifest.json';
 
@@ -57,17 +60,6 @@ function hasExactKeys(value: unknown, keys: readonly string[]): value is Record<
   return actual.length === expected.length && actual.every((key, index) => key === expected[index]);
 }
 
-function stableJson(value: unknown): string | undefined {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
-  if (isRecord(value)) {
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`)
-      .join(',')}}`;
-  }
-  return JSON.stringify(value);
-}
-
 function assertRepositoryPath(root: string, path: unknown, label: string): asserts path is string {
   if (
     typeof path !== 'string' ||
@@ -84,27 +76,6 @@ function assertRepositoryPath(root: string, path: unknown, label: string): asser
     throw new Error(`${label} escapes the repository.`);
   }
   readFileSync(absolute);
-}
-
-function stripTomlComment(line: string): string {
-  let quote: '"' | "'" | null = null;
-  let escaped = false;
-  for (let index = 0; index < line.length; index += 1) {
-    const character = line[index];
-    if (quote === '"') {
-      if (escaped) escaped = false;
-      else if (character === '\\') escaped = true;
-      else if (character === '"') quote = null;
-      continue;
-    }
-    if (quote === "'") {
-      if (character === "'") quote = null;
-      continue;
-    }
-    if (character === '"' || character === "'") quote = character;
-    else if (character === '#') return line.slice(0, index);
-  }
-  return line;
 }
 
 function valueNestingDepth(value: string): number {
@@ -132,7 +103,7 @@ function valueNestingDepth(value: string): number {
 function parseBasicString(value: string, label: string): string {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(value);
+    parsed = parseTomlStrings(value);
   } catch (error) {
     throw new Error(`${label} must use one TOML basic string.`, { cause: error });
   }
@@ -151,7 +122,7 @@ function isDurableObjectClassName(value: unknown): value is string {
 function parseStringArray(value: string, label: string): string[] {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(value.replace(/,\s*\]$/u, ']'));
+    parsed = parseTomlStrings(value);
   } catch (error) {
     throw new Error(
       `${label} must use an array of TOML basic strings; extend the guard before using another migration shape.`,

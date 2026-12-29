@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import WebSocket from 'ws';
 
 import { APP_UPDATE_REQUIRED_CODE } from '../cloudflare/app-build-floor-contract.ts';
+import { REJECTED_TOSS_ORIGINS } from './lib/rejected-toss-origins.mts';
 import {
   classifyHostAdmission,
   invalidHostAuthFrameError,
@@ -39,13 +40,6 @@ export const SIGNALING_SMOKE_ROOM_ROUTES = Object.freeze({
     guestOrigin: ALTERNATE_SIGNALING_ORIGIN,
   }),
 });
-// The Apps-in-Toss build is retired. Its two former app-scoped origins and an
-// unrelated mini-app origin must all be refused.
-export const REJECTED_TOSS_ORIGINS = Object.freeze([
-  'https://musixquare.apps.tossmini.com',
-  'https://musixquare.private-apps.tossmini.com',
-  'https://unrelated.apps.tossmini.com',
-]);
 export const MESSAGE_TIMEOUT_MS = 10_000;
 export const STALE_VERSION_RETRY_DELAYS_MS = Object.freeze([1_000, 2_000, 4_000, 8_000, 8_000]);
 // A newly attached Custom Domain may need longer than an ordinary Worker

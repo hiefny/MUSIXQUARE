@@ -26,10 +26,11 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     # Browsers, fonts and system libraries come from the official Playwright
-    # image (tag = locked @playwright/test version), not from apt on Azure's
-    # Ubuntu mirrors, whose stalls often broke the browser install step.
+    # image (tag = locked @playwright/test version, digest = that tag), not
+    # from apt on Azure's Ubuntu mirrors, whose stalls often broke the browser
+    # install step.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
       options: --user 1001 --ipc=host
     env:
       TZ: Etc/UTC
@@ -81,7 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     # Same Playwright image as the e2e job above.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
       options: --user 1001 --ipc=host
     env:
       TZ: Etc/UTC
@@ -138,7 +139,7 @@ jobs:
     runs-on: ubuntu-latest
     # Same Playwright image as the e2e job above.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
       options: --user 1001 --ipc=host
     env:
       TZ: Etc/UTC

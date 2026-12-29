@@ -1,8 +1,9 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { normalizeCorsPolicy, normalizeLifecyclePolicy } from './audit-ops-drift.mts';
+import { cancelResponseBody, readJsonResponse, waitForResponse } from './lib/bounded-response.mts';
+import { readJson, writeJson } from './lib/json.mts';
 import { releaseTargetWorkers, verifyRecoveryBoundary } from './release-deployment-state.mts';
 
 const CLOUDFLARE_API = 'https://api.cloudflare.com/client/v4';
@@ -158,16 +159,6 @@ function isPolicyBoundary(value: unknown): value is PolicyBoundary {
   return value === 'baseline' || value === 'candidate';
 }
 
-function writeJson(path: string, value: unknown): void {
-  mkdirSync(dirname(resolve(path)), { recursive: true });
-  writeFileSync(resolve(path), `${JSON.stringify(value, null, 2)}\n`, 'utf8');
-}
-
-function readJson(path: string): unknown {
-  const value: unknown = JSON.parse(readFileSync(resolve(path), 'utf8'));
-  return value;
-}
-
 function sameJson(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
@@ -178,143 +169,6 @@ function normalizePolicy(kind: PolicyKind, value: unknown, label: string): unkno
     : normalizeLifecyclePolicy(value, label);
 }
 
-function cancelReader(reader: ReadableStreamDefaultReader<Uint8Array>, reason: unknown): void {
-  try {
-    reader.cancel(reason).catch(() => undefined);
-  } catch {
-    // Cancellation is resource cleanup only. It must never hide or delay the
-    // primary protocol/cap/timeout error.
-  }
-}
-
-async function readChunk(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  signal: AbortSignal,
-  label: string,
-): Promise<ReadableStreamReadResult<Uint8Array>> {
-  if (signal.aborted) throw new Error(`${label} response timed out.`);
-  let rejectOnAbort: (() => void) | undefined;
-  const aborted = new Promise<never>((_resolve, reject) => {
-    rejectOnAbort = () => reject(new Error(`${label} response timed out.`));
-    signal.addEventListener('abort', rejectOnAbort, { once: true });
-  });
-  try {
-    return await Promise.race([reader.read(), aborted]);
-  } finally {
-    if (rejectOnAbort) signal.removeEventListener('abort', rejectOnAbort);
-  }
-}
-
-async function readJsonResponse(
-  response: Response,
-  label: string,
-  signal: AbortSignal,
-): Promise<unknown> {
-  const declaredLength = Number(response.headers.get('content-length'));
-  if (Number.isFinite(declaredLength) && declaredLength > RESPONSE_MAX_BYTES) {
-    cancelResponseBody(response, `${label} exceeded the response ceiling.`);
-    throw new Error(`${label} exceeded the ${RESPONSE_MAX_BYTES}-byte response ceiling.`);
-  }
-
-  const chunks: Uint8Array[] = [];
-  let byteLength = 0;
-  const reader = response.body?.getReader();
-  if (reader) {
-    try {
-      while (true) {
-        const { done, value } = await readChunk(reader, signal, label);
-        if (done) break;
-        byteLength += value.byteLength;
-        if (byteLength > RESPONSE_MAX_BYTES) {
-          cancelReader(reader, `${label} exceeded the response ceiling.`);
-          throw new Error(`${label} exceeded the ${RESPONSE_MAX_BYTES}-byte response ceiling.`);
-        }
-        chunks.push(value);
-      }
-    } catch (error) {
-      cancelReader(reader, `${label} response read stopped.`);
-      throw error;
-    } finally {
-      try {
-        reader.releaseLock();
-      } catch {
-        // A pending read can retain the lock after a timeout. The primary
-        // bounded-read error remains authoritative.
-      }
-    }
-  }
-
-  const bytes = new Uint8Array(byteLength);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-  } catch (error) {
-    throw new Error(`${label} did not return valid UTF-8 JSON.`, { cause: error });
-  }
-}
-
-function cancelResponseBody(response: Response, reason: unknown): void {
-  try {
-    const cancellation = response.body?.cancel(reason);
-    if (cancellation && typeof cancellation.catch === 'function') {
-      void cancellation.catch(() => undefined);
-    }
-  } catch {
-    // Cancellation is resource cleanup only. It must never hide or delay the
-    // primary protocol/cap error.
-  }
-}
-
-function timeoutError(label: string): Error {
-  return new Error(`${label} response timed out.`);
-}
-
-function absorbLateFetch(fetchPromise: Promise<Response>, label: string): void {
-  void fetchPromise.then(
-    (response) => {
-      cancelResponseBody(response, `${label} response arrived after its deadline.`);
-    },
-    () => undefined,
-  );
-}
-
-async function waitForResponse(
-  fetchPromise: Promise<Response>,
-  signal: AbortSignal,
-  label: string,
-): Promise<Response> {
-  if (signal.aborted) {
-    absorbLateFetch(fetchPromise, label);
-    throw timeoutError(label);
-  }
-
-  let rejectOnAbort: (() => void) | undefined;
-  const aborted = new Promise<never>((_resolve, reject) => {
-    rejectOnAbort = () => reject(timeoutError(label));
-    signal.addEventListener('abort', rejectOnAbort, { once: true });
-  });
-  try {
-    const response = await Promise.race([fetchPromise, aborted]);
-    if (signal.aborted) {
-      cancelResponseBody(response, `${label} response arrived after its deadline.`);
-      throw timeoutError(label);
-    }
-    return response;
-  } catch (error) {
-    if (signal.aborted) {
-      absorbLateFetch(fetchPromise, label);
-      throw timeoutError(label);
-    }
-    throw error;
-  } finally {
-    if (rejectOnAbort) signal.removeEventListener('abort', rejectOnAbort);
-  }
-}
-
 async function fetchWithDeadline(
   fetcher: R2Fetcher,
   url: string,
@@ -323,7 +177,7 @@ async function fetchWithDeadline(
   label: string,
 ): Promise<Response> {
   const fetchPromise = Promise.resolve().then(() => fetcher(url, init));
-  return waitForResponse(fetchPromise, signal, label);
+  return waitForResponse(fetchPromise, { signal, label });
 }
 
 function policyUrl(policy: R2PolicyDefinition, accountId: string): string {
@@ -362,7 +216,11 @@ async function readLivePolicy(
     cancelResponseBody(response, `${policy.id} returned a non-success status.`);
     throw new Error(`${policy.id} read returned HTTP ${response.status}.`);
   }
-  const payload = await readJsonResponse(response, policy.id, signal);
+  const payload = await readJsonResponse(response, {
+    signal,
+    label: policy.id,
+    maxBytes: RESPONSE_MAX_BYTES,
+  });
   if (!isRecord(payload) || payload.success !== true || !payload.result) {
     throw new Error(`${policy.id} returned an invalid Cloudflare API envelope.`);
   }
@@ -401,7 +259,11 @@ async function writeLivePolicy(
     cancelResponseBody(response, `${policy.id} restore returned a non-success status.`);
     throw new Error(`${policy.id} restore returned HTTP ${response.status}.`);
   }
-  const payload = await readJsonResponse(response, `${policy.id} restore`, signal);
+  const payload = await readJsonResponse(response, {
+    signal,
+    label: `${policy.id} restore`,
+    maxBytes: RESPONSE_MAX_BYTES,
+  });
   if (!isRecord(payload) || payload.success !== true) {
     throw new Error(`${policy.id} restore returned an invalid Cloudflare API envelope.`);
   }

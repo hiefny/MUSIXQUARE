@@ -8,6 +8,14 @@ import {
   loadD1MigrationManifest,
   trackedD1PathsForDatabase,
 } from './check-d1-migration-contract.mts';
+import { writeJson } from './lib/json.mts';
+import {
+  isReleaseTarget,
+  isWorkerTarget,
+  RELEASE_TARGET_WORKERS,
+  WORKER_CONFIGS,
+  type WorkerTarget,
+} from './lib/release-targets.mts';
 import { executeNpm, npmInvocation } from './npm-invocation.mts';
 
 interface CommandRunnerCallOptions {
@@ -284,64 +292,36 @@ const EMERGENCY_EXTERNAL_STATE_PATHS = Object.freeze([
     'cloudflare/service-control-contract-version.txt',
     'cloudflare/standard-room-pin-storage-contract-version.txt',
     'cloudflare/soro-article-visibility-contract-version.txt',
-    ...Object.values({
-      remoteShare: 'cloudflare/wrangler.remote-share.toml',
-      proRoom: 'cloudflare/wrangler.pro-room.toml',
-      signaling: 'cloudflare/wrangler.signaling.toml',
-      developerApiFacade: 'cloudflare/wrangler.developer-api-facade.toml',
-      developerApi: 'cloudflare/wrangler.developer-api.toml',
-      app: 'cloudflare/wrangler.app.toml',
-    }),
+    ...Object.values(WORKER_CONFIGS),
   ]),
 ]);
 
 const TARGETS = {
   'pro-room': {
-    config: 'cloudflare/wrangler.pro-room.toml',
+    config: WORKER_CONFIGS['pro-room'],
     rollbackOrder: 1,
   },
   'remote-share': {
-    config: 'cloudflare/wrangler.remote-share.toml',
+    config: WORKER_CONFIGS['remote-share'],
     rollbackOrder: 2,
   },
   signaling: {
-    config: 'cloudflare/wrangler.signaling.toml',
+    config: WORKER_CONFIGS.signaling,
     rollbackOrder: 3,
   },
   'developer-api-facade': {
-    config: 'cloudflare/wrangler.developer-api-facade.toml',
+    config: WORKER_CONFIGS['developer-api-facade'],
     rollbackOrder: 4,
   },
   'developer-api': {
-    config: 'cloudflare/wrangler.developer-api.toml',
+    config: WORKER_CONFIGS['developer-api'],
     rollbackOrder: 5,
   },
   app: {
-    config: 'cloudflare/wrangler.app.toml',
+    config: WORKER_CONFIGS.app,
     rollbackOrder: 6,
   },
-} as const;
-
-type WorkerTarget = keyof typeof TARGETS;
-
-function isWorkerTarget(value: string): value is WorkerTarget {
-  return Object.hasOwn(TARGETS, value);
-}
-
-const RELEASE_TARGET_WORKERS = Object.freeze({
-  'remote-share': ['remote-share'],
-  signaling: ['signaling'],
-  'pro-room': ['pro-room'],
-  'developer-api': ['developer-api-facade', 'developer-api'],
-  app: ['app'],
-  all: ['pro-room', 'remote-share', 'signaling', 'developer-api-facade', 'developer-api', 'app'],
-} satisfies Readonly<Record<string, readonly WorkerTarget[]>>);
-
-type ReleaseTarget = keyof typeof RELEASE_TARGET_WORKERS;
-
-function isReleaseTarget(value: string): value is ReleaseTarget {
-  return Object.hasOwn(RELEASE_TARGET_WORKERS, value);
-}
+} as const satisfies Readonly<Record<WorkerTarget, object>>;
 
 // Files that become production code or deployment configuration for each
 // Worker. Shared modules intentionally appear in every Worker that imports
@@ -572,11 +552,6 @@ function readJson(filePath: string): Record<string, unknown> {
     throw new Error(`Expected a JSON object in ${filePath}.`);
   }
   return value;
-}
-
-function writeJson(filePath: string, value: unknown): void {
-  mkdirSync(dirname(filePath), { recursive: true });
-  writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
 }
 
 function targetDefinition(target: string): (typeof TARGETS)[WorkerTarget] {
@@ -2523,7 +2498,7 @@ function main(): void {
           mode === 'standard-room-pin-forward-floor' ||
           mode === 'soro-article-visibility-forward-floor'
         ? valueArgument || DEFAULT_DIRECTORY
-        : mode === 'checkpoint' || mode === 'emergency-code-only'
+        : mode === 'checkpoint'
           ? valueArgument || DEFAULT_DIRECTORY
           : mode === 'verify-current' ||
               mode === 'verify-recovery' ||
@@ -2536,13 +2511,10 @@ function main(): void {
   if (mode === 'prepare') prepare(target, directory);
   else if (mode === 'preflight') preflight(target, directory);
   else if (mode === 'attempt') markAttempt(target, directory);
-  else if (mode === 'record') record(target, directory);
   else if (mode === 'record-current') recordCurrentForMode(target, value, directory);
   else if (mode === 'version') recordedVersion(target, directory);
   else if (mode === 'checkpoint') {
     captureDeploymentCheckpoint(target, process.env.RELEASE_MESSAGE, directory);
-  } else if (mode === 'emergency-code-only') {
-    verifyEmergencyCodeOnly(target, directory);
   } else if (mode === 'compatibility') {
     verifyPartialReleaseCompatibility(target, value, directory);
   } else if (mode === 'compatibility-recheck') {
@@ -2636,7 +2608,7 @@ function main(): void {
   } else if (mode === 'summary') summary(directory);
   else {
     throw new Error(
-      'Usage: node scripts/release-deployment-state.mts <prepare|preflight|attempt|record|version> <target> [directory] | record-current <target> <wait|once> [directory] | checkpoint <release-target> [directory] | emergency-code-only <git-sha> [directory] | <compatibility|compatibility-recheck> <release-target> <git-sha> [directory] | <service-control-forward-floor|remote-share-forward-floor|pro-system-audio-forward-floor|pro-room-entry-policy-forward-floor|standard-room-pin-forward-floor|soro-article-visibility-forward-floor> <git-sha> [directory] | <verify-current|verify-recovery|rollback|summary> [directory]',
+      'Usage: node scripts/release-deployment-state.mts <prepare|preflight|attempt|version> <target> [directory] | record-current <target> <wait|once> [directory] | checkpoint <release-target> [directory] | <compatibility|compatibility-recheck> <release-target> <git-sha> [directory] | <service-control-forward-floor|remote-share-forward-floor|pro-system-audio-forward-floor|pro-room-entry-policy-forward-floor|standard-room-pin-forward-floor|soro-article-visibility-forward-floor> <git-sha> [directory] | <verify-current|verify-recovery|rollback|summary> [directory]',
     );
   }
 }

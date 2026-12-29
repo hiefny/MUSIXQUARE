@@ -11,6 +11,7 @@ import {
   type D1DatabaseContract,
   type D1MigrationManifest,
 } from './check-d1-migration-contract.mts';
+import { stableJson } from './lib/json.mts';
 
 export interface DeveloperApiDeployment {
   annotations?: Record<string, string | undefined>;
@@ -124,17 +125,6 @@ function changedSchemaPaths(
     .filter((entry): entry is string => Boolean(entry));
 }
 
-function stableJson(value: unknown): string | undefined {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
-  if (isRecord(value)) {
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`)
-      .join(',')}}`;
-  }
-  return JSON.stringify(value);
-}
-
 function databaseContract(
   value: D1MigrationManifest,
   databaseName: string,
@@ -145,7 +135,7 @@ function databaseContract(
 function previousMigrationManifest(
   previousCommit: string,
   runner: DeveloperApiSchemaGitRunner,
-): D1MigrationManifest | null {
+): D1MigrationManifest {
   const object = `${previousCommit}:${D1_MIGRATION_MANIFEST_PATH}`;
   try {
     runner('git', ['cat-file', '-e', `${previousCommit}^{commit}`], { encoding: 'utf8' });
@@ -166,9 +156,7 @@ function previousMigrationManifest(
     });
   }
   if (String(manifestPath).trim() !== D1_MIGRATION_MANIFEST_PATH) {
-    // The manifest was introduced after legacy deployments. Its first checked-in
-    // contract is itself the required recovery metadata for that transition.
-    return null;
+    throw new Error(`The deployed commit ${previousCommit} has no D1 migration manifest.`);
   }
 
   let stdout: string | Buffer;
@@ -188,10 +176,9 @@ function previousMigrationManifest(
   }
 }
 
-function assertBaselineContractChangedFromManifest(previousManifest: D1MigrationManifest | null): {
+function assertBaselineContractChangedFromManifest(previousManifest: D1MigrationManifest): {
   adopted: boolean;
 } {
-  if (previousManifest === null) return { adopted: true };
   const previous = databaseContract(previousManifest, DEVELOPER_API_DATABASE);
   const current = databaseContract(manifest, DEVELOPER_API_DATABASE);
   if (previous === null || stableJson(previous) !== stableJson(current)) {
@@ -211,9 +198,7 @@ export function assertBaselineContractChanged({
   runner?: DeveloperApiSchemaGitRunner;
 }): { adopted: boolean } {
   const previousManifest = previousMigrationManifest(previousCommit, runner);
-  if (previousManifest !== null) {
-    assertD1MigrationManifestAppendOnly({ previousManifest, currentManifest: manifest });
-  }
+  assertD1MigrationManifestAppendOnly({ previousManifest, currentManifest: manifest });
   return assertBaselineContractChangedFromManifest(previousManifest);
 }
 
@@ -241,11 +226,9 @@ export function assertDeveloperApiSchemaRelease({
   }
 
   const previousManifest = previousMigrationManifest(previousCommit, runner);
-  if (previousManifest !== null) {
-    assertD1MigrationManifestAppendOnly({ previousManifest, currentManifest: manifest });
-  }
+  assertD1MigrationManifestAppendOnly({ previousManifest, currentManifest: manifest });
   const previousTrackedPaths =
-    previousManifest === null || databaseContract(previousManifest, DEVELOPER_API_DATABASE) === null
+    databaseContract(previousManifest, DEVELOPER_API_DATABASE) === null
       ? []
       : trackedD1PathsForDatabase(previousManifest, DEVELOPER_API_DATABASE);
   const trackedPaths = [...new Set([...TRACKED_SCHEMA_PATHS, ...previousTrackedPaths])].sort();

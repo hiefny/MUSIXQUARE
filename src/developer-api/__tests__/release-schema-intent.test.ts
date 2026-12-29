@@ -26,7 +26,8 @@ describe('Developer API schema release intent', () => {
   it('allows a code-only release when tracked schema files did not change', () => {
     const runner = vi.fn((_command: string, args: string[]) => {
       if (args[0] === 'cat-file') return '';
-      if (args[0] === 'ls-tree') return '';
+      if (args[0] === 'ls-tree') return 'cloudflare/d1-migrations.manifest.json\n';
+      if (args[0] === 'show') return JSON.stringify(loadD1MigrationManifest());
       if (args[0] === 'diff') return '';
       throw new Error(`Unexpected git operation: ${args[0]}`);
     });
@@ -82,7 +83,11 @@ describe('Developer API schema release intent', () => {
         deployment: deployment(`git:${PREVIOUS} run:1`),
         currentCommit: CURRENT,
         applyRequested: false,
-        runner: () => 'cloudflare/developer-api.schema.sql\n',
+        runner: (_command: string, args: string[]) => {
+          if (args[0] === 'ls-tree') return 'cloudflare/d1-migrations.manifest.json\n';
+          if (args[0] === 'show') return JSON.stringify(loadD1MigrationManifest());
+          return 'cloudflare/developer-api.schema.sql\n';
+        },
       }),
     ).toThrow('Enable the D1 migration release option');
   });
@@ -154,18 +159,29 @@ describe('Developer API schema release intent', () => {
     ).toEqual({ previousCommit: PREVIOUS, changed: [] });
   });
 
-  it('accepts the first manifest adoption as the explicit baseline recovery contract', () => {
+  it('refuses a deployed commit without a migration manifest, with or without the D1 option', () => {
     const runner = vi.fn((_command: string, args: string[]) => {
       if (args[0] === 'cat-file') return '';
       if (args[0] === 'ls-tree') return '';
+      if (args[0] === 'diff') return '';
       throw new Error(`Unexpected git operation: ${args[0]}`);
     });
-    expect(assertBaselineContractChanged({ previousCommit: PREVIOUS, runner })).toEqual({
-      adopted: true,
-    });
+    expect(() => assertBaselineContractChanged({ previousCommit: PREVIOUS, runner })).toThrow(
+      `The deployed commit ${PREVIOUS} has no D1 migration manifest`,
+    );
+    for (const applyRequested of [false, true]) {
+      expect(() =>
+        assertDeveloperApiSchemaRelease({
+          deployment: deployment(`git:${PREVIOUS} run:1`),
+          currentCommit: CURRENT,
+          applyRequested,
+          runner,
+        }),
+      ).toThrow('has no D1 migration manifest');
+    }
   });
 
-  it('does not confuse a missing or unreadable deployed commit with first adoption', () => {
+  it('does not confuse a missing or unreadable deployed commit with one without a manifest', () => {
     const missingCommitRunner = vi.fn((_command: string, args: string[]) => {
       if (args[0] === 'cat-file') throw new Error('unknown revision');
       throw new Error(`Unexpected git operation: ${args[0]}`);

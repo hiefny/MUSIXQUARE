@@ -3,6 +3,7 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DEVELOPER_ROOMS_PREFIX, apiVersionHeader } from '../cloudflare/developer-api-catalog.ts';
+import { readServiceHealth } from './lib/service-health.mts';
 
 const API_ORIGIN = 'https://api.musixquare.com';
 // Cloudflare can report a 100% deployment before every custom-domain edge
@@ -272,30 +273,10 @@ async function readHealth(): Promise<DeveloperApiHealth> {
     cache: 'no-store',
     headers: { Accept: 'application/json' },
   });
-  const text = await response.text();
-  if (!response.ok) {
-    throw new Error(`Developer API health HTTP ${response.status}: ${text.slice(0, 300)}`);
-  }
-  let payload: unknown;
-  try {
-    payload = JSON.parse(text);
-  } catch {
-    throw new Error('Developer API health returned invalid JSON');
-  }
-  if (
-    !isJsonObject(payload) ||
-    payload.ok !== true ||
-    payload.service !== 'musixquare-developer-api' ||
-    (payload.workerVersionId !== undefined && typeof payload.workerVersionId !== 'string')
-  ) {
-    throw new Error('Developer API health returned an invalid service envelope');
-  }
-  return {
-    service: payload.service,
-    ...(typeof payload.workerVersionId === 'string'
-      ? { workerVersionId: payload.workerVersionId }
-      : {}),
-  };
+  return readServiceHealth(response, {
+    label: 'Developer API',
+    service: 'musixquare-developer-api',
+  });
 }
 
 async function readJson(response: Response, label: string): Promise<unknown> {

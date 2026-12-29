@@ -64,6 +64,7 @@ const GUARD_SCRIPT_FILES = [
   'scripts/production-security-rollout.mts',
   'scripts/pro-signaling-credential-boundary.mts',
   'scripts/standard-room-pin-storage-boundary.mts',
+  'scripts/lib/guard-ast.mts',
 ] as const;
 const CLEAN_FINDINGS: ProductionSecurityFindings = {
   hits: [],

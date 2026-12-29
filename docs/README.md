@@ -46,6 +46,9 @@ supersede them explicitly when the product boundary changes.
 - [Browser media storage policy](design/browser-media-storage-policy.md)
 - [Playback concurrency invariants](design/playback-concurrency-invariants.md)
 - [Queue item identity and reorder](design/queue-item-identity-and-reorder.md)
+- [Standard local-file and demo common start](design/standard-file-common-start.md)
+- [Standard-host YouTube manual synchronization](design/standard-host-youtube-manual-sync.md)
+- [App and About entry URLs and language](localized-app-entry.md)
 - [Source complexity safety limits](design/source-complexity-ratchet.md)
 - [Mobile application zoom policy](mobile-app-zoom-policy.md)
 - [Security and hot-path performance policy](security-performance-tier-policy.md)
@@ -83,7 +86,7 @@ runbooks. Neither belongs in a general setup document.
 - [MUSIXQUARE control API v2](control-api.md) — browser, Node, CLI, MCP and PRO key migration.
 - [Control tool package README](../scripts/mx/npm/README.md) — the page npm shows. Not published yet; see the
   [npm package procedure](hotfix-procedure.md#npm-package).
-- [Whole-project QA domains](qa-domains.md) — 30 domains and 122
+- [Whole-project QA domains](qa-domains.md) — 30 domains and 123
   detailed scopes with criteria, source/test entry points, verification methods,
   and cross-feature sequences. This is a QA planning guide, not new pass evidence.
 - [Playback state consumption](state-patterns.md)
@@ -96,6 +99,63 @@ runbooks. Neither belongs in a general setup document.
 - [Font assets and verification](../fonts/README.md)
 - [Public design-system guide](../public/designsystem/README.md)
 - [Third-party runtime notices](../THIRD-PARTY-NOTICES.md)
+
+## Historical archive
+
+The following files preserve a dated baseline. Their “current” wording, counts,
+line numbers, proposed phases, and test totals describe that baseline unless a
+clearly labeled maintained addendum says otherwise:
+
+- [Beta release record archive — 2026-10-10](beta-release-readiness-archive-2026-10-10.md) —
+  the full beta-era promotion, QA, and release record (2026-09-27 to 2026-10-10),
+  superseded by the [release record](release-record.md) and
+  [release history](release-history.md)
+- [Documentation truth audit — 2026-08-17](documentation-truth-audit-2026-08-17.md)
+- [Project analysis — 2026-05-24](project-analysis/2026-05-24/00-index.md)
+- [CSS cleanup — 2026-05-30](css-cleanup-2026-05-30.md)
+- [Large source-file split design — 2026-05-30](large-file-split-design-2026-05-30.md)
+- [Performance and memory audit — 2026-05-30](perf-memory-audit-2026-05-30.md)
+- [Type-safety audit — 2026-05-30](type-safety-audit-2026-05-30.md)
+- [Device test — 2026-06-10](device-test-2026-06-10.md)
+- [Domain audit — 2026-06-10](domain-audit-2026-06-10.md)
+- [Scenario audit — 2026-06-10](scenario-audit-2026-06-10.md)
+- [Earlier full-project audit](full-project-audit.md)
+- [Manual QA checklist](design/manual-qa-checklist.md)
+- [Playback state-machine design](design/playback-state-machine.md)
+- [E2E coverage notes — 2026-05-30](../e2e/COVERAGE-NOTES-2026-05-30.md)
+
+Use Git history when an exact old implementation is needed. Do not revive a
+discarded plan merely because its record remains in the repository.
+
+## Repository policy, legal, and public copy
+
+- [Security policy](../SECURITY.md)
+- [Trademark policy](../TRADEMARKS.md), [brand/fork guide](../BRAND_POLICY.md),
+  and [AGPL additional terms](../ADDITIONAL_TERMS.md)
+- [Third-party notices](../THIRD-PARTY-NOTICES.md)
+- Hosted design-system material under
+  [`public/designsystem/`](../public/designsystem/README.md)
+
+Files under `public/**` and hosted `.workshop/**` trees are App artifact inputs,
+even when their content is documentation. Follow the App version/cache/release
+path rather than the repository-only publication path.
+
+## Source of truth and publication
+
+For behavior claims, precedence is: production source/configuration, executable
+tests/guards/manifests, maintained documents above, evidence, then historical
+records. Live provider state requires a live read; never infer it from a green
+source-only check.
+
+Repository-only documentation, example configuration, GitHub workflow, and
+test/guard changes that feed neither an App nor Worker bundle publish with a
+reviewed GitHub `main` merge. They do not require product SemVer, a PWA
+cache-epoch bump, or a Cloudflare Production Release. Hosted public copy and
+runtime inputs follow the separate exact-SHA path in the canonical
+[hotfix procedure](hotfix-procedure.md).
+
+Secret-bearing local operations notes live under ignored `docs/private/` and
+must never be added to Git.
 
 ## Maintained evidence and completed records
 
@@ -5122,60 +5182,3 @@ labeled portion still supports a current guard or operating interpretation:
   design evidence, not a claim that the whole prototype is current.
 - [PRO heartbeat benchmark](performance/pro-room-heartbeat-benchmark.md) —
   reproducible evidence, not an uptime or latency SLO.
-
-## Historical archive
-
-The following files preserve a dated baseline. Their “current” wording, counts,
-line numbers, proposed phases, and test totals describe that baseline unless a
-clearly labeled maintained addendum says otherwise:
-
-- [Beta release record archive — 2026-10-10](beta-release-readiness-archive-2026-10-10.md) —
-  the full beta-era promotion, QA, and release record (2026-09-27 to 2026-10-10),
-  superseded by the [release record](release-record.md) and
-  [release history](release-history.md)
-- [Documentation truth audit — 2026-08-17](documentation-truth-audit-2026-08-17.md)
-- [Project analysis — 2026-05-24](project-analysis/2026-05-24/00-index.md)
-- [CSS cleanup — 2026-05-30](css-cleanup-2026-05-30.md)
-- [Large source-file split design — 2026-05-30](large-file-split-design-2026-05-30.md)
-- [Performance and memory audit — 2026-05-30](perf-memory-audit-2026-05-30.md)
-- [Type-safety audit — 2026-05-30](type-safety-audit-2026-05-30.md)
-- [Device test — 2026-06-10](device-test-2026-06-10.md)
-- [Domain audit — 2026-06-10](domain-audit-2026-06-10.md)
-- [Scenario audit — 2026-06-10](scenario-audit-2026-06-10.md)
-- [Earlier full-project audit](full-project-audit.md)
-- [Manual QA checklist](design/manual-qa-checklist.md)
-- [Playback state-machine design](design/playback-state-machine.md)
-- [E2E coverage notes — 2026-05-30](../e2e/COVERAGE-NOTES-2026-05-30.md)
-
-Use Git history when an exact old implementation is needed. Do not revive a
-discarded plan merely because its record remains in the repository.
-
-## Repository policy, legal, and public copy
-
-- [Security policy](../SECURITY.md)
-- [Trademark policy](../TRADEMARKS.md), [brand/fork guide](../BRAND_POLICY.md),
-  and [AGPL additional terms](../ADDITIONAL_TERMS.md)
-- [Third-party notices](../THIRD-PARTY-NOTICES.md)
-- Hosted design-system material under
-  [`public/designsystem/`](../public/designsystem/README.md)
-
-Files under `public/**` and hosted `.workshop/**` trees are App artifact inputs,
-even when their content is documentation. Follow the App version/cache/release
-path rather than the repository-only publication path.
-
-## Source of truth and publication
-
-For behavior claims, precedence is: production source/configuration, executable
-tests/guards/manifests, maintained documents above, evidence, then historical
-records. Live provider state requires a live read; never infer it from a green
-source-only check.
-
-Repository-only documentation, example configuration, GitHub workflow, and
-test/guard changes that feed neither an App nor Worker bundle publish with a
-reviewed GitHub `main` merge. They do not require product SemVer, a PWA
-cache-epoch bump, or a Cloudflare Production Release. Hosted public copy and
-runtime inputs follow the separate exact-SHA path in the canonical
-[hotfix procedure](hotfix-procedure.md).
-
-Secret-bearing local operations notes live under ignored `docs/private/` and
-must never be added to Git.

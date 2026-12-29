@@ -14,6 +14,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A pull request that changes only documents skips the App build, the browser
+  # jobs and the tool packages, which do not depend on them. The conditions sit
+  # on those jobs, not on the workflow: a check that never starts would block
+  # the merge. A push to main skips this job, so main always runs everything.
+  changes:
+    name: Changed files
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.paths.outputs.docs_only }}
+
+    steps:
+      - name: Checkout the merge commit and its parents
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
+      - name: Look for changes outside the documents
+        id: paths
+        env:
+          PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/detect-docs-only-change.mts
+
   static-types:
     name: Types and source guards
     runs-on: ubuntu-latest
@@ -56,7 +85,7 @@ jobs:
         # Sigstore TUF. A verification failure and every other error are final
         # at once; see the script's header.
         # Called directly: an npm alias would edit package.json, a runtime path
-        # for guard:sw-cache-version, so it joins the next runtime change.
+        # for guard:sw-cache-version.
         run: node scripts/verify-registry-signatures.mts
 
       - name: Worker syntax and policy checks
@@ -88,11 +117,15 @@ jobs:
 
       - name: Resource ownership registry and guarded sinks
         # Called directly: an npm alias would edit package.json, a runtime path
-        # for guard:sw-cache-version, so it joins the next runtime change.
+        # for guard:sw-cache-version.
         run: node scripts/check-resource-ownership.mts
 
       - name: Page navigation sinks and requesters
         run: npm run guard:navigation-sinks
+
+      - name: Brand capitalization
+        # Also part of build:checked, which a documents-only pull request skips.
+        run: npm run guard:brand-capitalization
 
       - name: Storage static invariants
         run: npm run guard:chunk-pump && npm run guard:lifecycle-writes
@@ -271,6 +304,8 @@ jobs:
 
   control-package:
     name: Control tool package
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -298,6 +333,8 @@ jobs:
 
   release-tooling-coverage:
     name: Release tooling coverage
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -322,6 +359,10 @@ jobs:
 
   candidate:
     name: Production release candidate
+    needs: changes
+    # Runs unless the documents-only answer is a clear yes: a failed or skipped
+    # changes job must not skip the build.
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -381,27 +422,91 @@ jobs:
           # reused when only a later failed browser job is rerun.
           retention-days: 30
 
+  candidate-browser:
+    name: Production candidate browser smoke
+    needs: candidate
+    if: ${{ !cancelled() && needs.candidate.result == 'success' }}
+    runs-on: ubuntu-latest
+    # The same Playwright image as browser-gate below.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --user 1001 --ipc=host
+    env:
+      TZ: Etc/UTC
+    # The explicit 35-minute step budget leaves eight minutes for runner
+    # transitions, the image pull and cancellation cleanup.
+    timeout-minutes: 43
+
+    steps:
+      - name: Checkout exact candidate
+        timeout-minutes: 3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        timeout-minutes: 3
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install dependencies with pinned npm
+        timeout-minutes: 8
+        run: corepack npm ci
+
+      - name: Install Chromium
+        timeout-minutes: 7
+        run: npx playwright install chromium
+
+      - name: Download exact production candidate
+        timeout-minutes: 3
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: browser-production-candidate-${{ github.sha }}-${{ github.run_id }}
+          path: dist
+
+      - name: Run production candidate browser and Service Worker smoke
+        timeout-minutes: 6
+        # The serial tests share this six-minute wall-clock budget, including
+        # server startup and teardown. Individual tests retain their 60-second
+        # bounds; failure or cancellation artifacts are uploaded below.
+        run: npm run test:e2e:candidate
+
+      - name: Upload candidate browser failure artifacts
+        timeout-minutes: 5
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-browser-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
   browser-gate:
     name: Critical browser gate
-    needs: candidate
+    # The critical suite builds its own E2E bundle, so it does not wait for the
+    # production candidate; candidate-browser tests that one.
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     # The official Playwright image already carries the browsers, fonts and
     # system libraries that installing Playwright's system dependencies used to
     # fetch from Azure's Ubuntu mirrors, which stalled for over seven minutes
-    # several times on 2026-10-22. Keep its tag equal to the locked @playwright/test version;
-    # e2e-report-contract.test.ts enforces that.
+    # several times on 2026-10-22. Keep its tag equal to the locked
+    # @playwright/test version and its digest that of the tag, here and in
+    # every other browser job; e2e-report-contract.test.ts enforces that and
+    # says how to read the digest.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
       options: --user 1001 --ipc=host
     env:
       # Match the hosted runner's clock zone; the image may set its own.
       TZ: Etc/UTC
-    # The explicit 47-minute step budget leaves eight minutes for runner
+    # The explicit 38-minute step budget leaves eight minutes for runner
     # transitions, the image pull and cancellation cleanup.
-    timeout-minutes: 55
+    timeout-minutes: 46
 
     steps:
-      - name: Checkout exact candidate
+      - name: Checkout
         timeout-minutes: 3
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -422,20 +527,6 @@ jobs:
         # finds it installed. It never touches apt: system dependencies come
         # from the image, and a missing browser downloads from Playwright's CDN.
         run: npx playwright install chromium
-
-      - name: Download exact production candidate
-        timeout-minutes: 3
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: browser-production-candidate-${{ github.sha }}-${{ github.run_id }}
-          path: dist
-
-      - name: Run production candidate browser and Service Worker smoke
-        timeout-minutes: 6
-        # The serial tests share this six-minute wall-clock budget, including
-        # server startup and teardown. Individual tests retain their 60-second
-        # bounds; failure or cancellation artifacts are uploaded below.
-        run: npm run test:e2e:candidate
 
       # This deterministic gate covers PRO owner recovery, OAuth callback
       # scrubbing, an actual browser WebSocket session, the PRO upload queue,

@@ -278,7 +278,7 @@ describe('the default mode of the face generator', () => {
     const result = await buildAppFaces(repository.root, 'write', repository.inputs);
 
     expect(result.baked).toBe(repository.outputs.length);
-    expect(result.changed).toEqual([]);
+    expect(result.changed).toEqual([APP_FACES_PATH]);
     for (const output of repository.outputs) {
       expect(await sameAsCommitted(repository.root, output), output).toBe(true);
     }
@@ -314,7 +314,7 @@ describe('the default mode of the face generator', () => {
     const recorded = await readFile(join(repository.root, APP_FACES_PATH), 'utf8');
 
     await expect(buildAppFaces(repository.root, 'write', repository.inputs)).rejects.toThrow(
-      /other bytes than recorded[\s\S]*--record/u,
+      /other bytes than recorded[\s\S]*Nothing was written\.[\s\S]*npm run generate:app-faces -- --record/u,
     );
     expect((await readFile(join(repository.root, changedCopy))).equals(older)).toBe(true);
     await expect(readFile(join(repository.root, newCopy))).rejects.toThrow(/ENOENT/u);
@@ -322,11 +322,47 @@ describe('the default mode of the face generator', () => {
 
     // --record accepts the new bytes.
     const accepted = await buildAppFaces(repository.root, 'record', repository.inputs);
-    expect([...accepted.changed].sort()).toEqual([changedCopy, newCopy].sort());
+    expect([...accepted.changed].sort()).toEqual([APP_FACES_PATH, changedCopy, newCopy].sort());
     for (const output of repository.outputs) {
       expect(await sameAsCommitted(repository.root, output), output).toBe(true);
     }
     const after = parseAppFaces(await readFile(join(repository.root, APP_FACES_PATH), 'utf8'));
     expect(after.tools).toEqual({ wawoff2: await installedEncoder() });
+  }, 60_000);
+
+  it('writes nothing when the record cannot be read, unless --record writes a new one', async () => {
+    const repository = await smallRepository(await installedEncoder());
+    roots.push(repository.root);
+    const [changedCopy] = repository.outputs;
+    if (!changedCopy) throw new Error('a face needed');
+    const recordPath = join(repository.root, APP_FACES_PATH);
+    const recorded = await readFile(recordPath, 'utf8');
+    // A merge conflict left in the record, and a copy the generator would replace.
+    const conflicted = `<<<<<<< ours\n${recorded}`;
+    await writeFile(recordPath, conflicted);
+    await writeFile(join(repository.root, changedCopy), 'other bytes');
+
+    await expect(buildAppFaces(repository.root, 'write', repository.inputs)).rejects.toThrow(
+      /^fonts\/app-faces\.json cannot be read: .*Nothing was written\..*npm run generate:app-faces -- --record/su,
+    );
+    expect(await readFile(join(repository.root, changedCopy), 'utf8')).toBe('other bytes');
+    expect(await readFile(recordPath, 'utf8')).toBe(conflicted);
+
+    await buildAppFaces(repository.root, 'record', repository.inputs);
+    expect(await sameAsCommitted(repository.root, changedCopy)).toBe(true);
+    expect(parseAppFaces(await readFile(recordPath, 'utf8'))).toEqual(parseAppFaces(recorded));
+  }, 60_000);
+
+  it('writes the first record when there is none', async () => {
+    const repository = await smallRepository(await installedEncoder());
+    roots.push(repository.root);
+    const recordPath = join(repository.root, APP_FACES_PATH);
+    const recorded = parseAppFaces(await readFile(recordPath, 'utf8'));
+    await rm(recordPath);
+
+    const result = await buildAppFaces(repository.root, 'write', repository.inputs);
+
+    expect(result.changed).toEqual([APP_FACES_PATH]);
+    expect(parseAppFaces(await readFile(recordPath, 'utf8'))).toEqual(recorded);
   }, 60_000);
 });

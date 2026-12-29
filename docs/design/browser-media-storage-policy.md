@@ -117,8 +117,8 @@ not discarded for crossing a tier.
 If the selected large-track engine has no supported incremental decoder or
 fails to prepare, it follows the existing playback failure path. It does not
 automatically retry with full-track decode, which would recreate the allocation
-that engine selection was meant to avoid. This is a local beta implementation;
-real iPhone Safari/PWA verification is not yet complete.
+that engine selection was meant to avoid. It has shipped since App 8.7.0
+(2026-10-07); real iPhone Safari/PWA verification is not yet complete.
 
 Standard remote sharing and PRO retain their fixed 200 MiB per-file
 protocol/storage ceiling. P2P also

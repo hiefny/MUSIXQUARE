@@ -45,7 +45,7 @@ export const LINE_METRIC_MVAR_TAGS: readonly string[] = ['hasc', 'hdsc', 'hlgp',
 /** The sfnt versions: TrueType outlines, 'true' and CFF ('OTTO'). */
 const SFNT_VERSIONS = new Set([0x00010000, 0x74727565, 0x4f54544f]);
 const USE_TYPO_METRICS = 0x80;
-const CHECKSUM_MAGIC = 0xb1b0afba;
+export const CHECKSUM_MAGIC = 0xb1b0afba;
 
 interface TableRecord {
   /** Offset of the table's directory record. */
@@ -54,7 +54,7 @@ interface TableRecord {
   readonly length: number;
 }
 
-function viewOf(bytes: Uint8Array): DataView {
+export function viewOf(bytes: Uint8Array): DataView {
   return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 }
 
@@ -92,7 +92,7 @@ function requireTable(
 }
 
 /** The sum of big-endian 32-bit words of a byte range, the last word padded with zeros. */
-function wordSum(view: DataView, offset: number, length: number): number {
+export function wordSum(view: DataView, offset: number, length: number): number {
   let sum = 0;
   const end = offset + length;
   for (let position = offset; position < end; position += 4) {
@@ -209,6 +209,27 @@ export function bakeLineMetrics(sfnt: Uint8Array, box: BakedLineBox): Uint8Array
   const sum = wordSum(view, 0, baked.byteLength);
   view.setUint32(head.offset + 8, (CHECKSUM_MAGIC - sum + 0x100000000) % 0x100000000);
   return baked;
+}
+
+/** The tables of two sfnt fonts that differ, or are only in one. */
+export function differingTables(left: Uint8Array, right: Uint8Array): string[] {
+  const a = sfntTables(left);
+  const b = sfntTables(right);
+  const differing: string[] = [];
+  for (const tag of new Set([...a.keys(), ...b.keys()])) {
+    const x = a.get(tag);
+    const y = b.get(tag);
+    if (
+      !x ||
+      !y ||
+      !Buffer.from(left.subarray(x.offset, x.offset + x.length)).equals(
+        Buffer.from(right.subarray(y.offset, y.offset + y.length)),
+      )
+    ) {
+      differing.push(tag);
+    }
+  }
+  return differing;
 }
 
 /**

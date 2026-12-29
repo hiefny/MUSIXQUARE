@@ -1,5 +1,6 @@
 import * as capabilityContract from '../../../cloudflare/app-capability-contract.ts';
 import * as remoteShareContract from '../../../cloudflare/remote-share-contract.ts';
+import * as rejectedTossOrigins from '../../../scripts/lib/rejected-toss-origins.mts';
 import * as appBuild from '../../../scripts/live-smoke-app-build.mts';
 import * as rateLimitRetry from '../../../scripts/live-smoke-rate-limit-retry.mts';
 
@@ -32,6 +33,12 @@ const LINKED_MODULES = [
     pattern: /import\s*\{([^}]*)\}\s*from\s*'\.\/live-smoke-app-build\.mts';/,
     global: '__mxqrSmokeAppBuild',
     module: appBuild,
+    required: false,
+  },
+  {
+    pattern: /import\s*\{([^}]*)\}\s*from\s*'\.\/lib\/rejected-toss-origins\.mts';/,
+    global: '__mxqrSmokeRejectedOrigins',
+    module: rejectedTossOrigins,
     required: false,
   },
 ] as const;

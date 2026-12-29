@@ -41,6 +41,10 @@ export default defineConfig({
         'scripts/check-durable-object-migration-contract.mts',
         'scripts/emergency-deploy.mts',
         'scripts/guard-emergency-deploy.mts',
+        'scripts/lib/bounded-response.mts',
+        'scripts/lib/json.mts',
+        'scripts/lib/release-targets.mts',
+        'scripts/lib/toml-text.mts',
         'scripts/release-deployment-state.mts',
         'scripts/release-evidence.mts',
         'scripts/release-identity.mts',
@@ -96,6 +100,15 @@ export default defineConfig({
           branches: 57,
           functions: 65,
           lines: 72,
+        },
+        // Node 24 baseline (2026-12-30): statements 89.04, branches 78.57,
+        // functions 81.25, lines 92.18. The deadline and size limit of the
+        // drift audit and the R2 policy recovery live here.
+        'scripts/lib/bounded-response.mts': {
+          statements: 87,
+          branches: 77,
+          functions: 80,
+          lines: 91,
         },
         'scripts/release-deployment-state.mts': {
           statements: 70,

@@ -18,13 +18,15 @@ simulation or a monkey-patched `persist()`.
 From the repository root:
 
 ```powershell
-node scripts/benchmark-pro-room-heartbeats.mts `
-  --json docs/performance/results/pro-room-heartbeat-hybrid-working-tree.json
+npx tsx scripts/benchmark-pro-room-heartbeats.mts `
+  --json test-results/pro-room-heartbeat.json
 ```
 
-The script loads the baseline with `git show`, instruments both modules only in
-memory, and reports whether the working-tree Worker is dirty. The direct
-before/after capture is
+The Worker source needs `tsx`: plain Node cannot run its TypeScript syntax. The
+output path is ignored by Git, so a new run leaves the 2026-07-19 capture as it
+is. The script loads the baseline with `git show`, instruments both modules
+only in memory, and reports whether the working-tree Worker is dirty. The
+direct before/after capture is
 [`pro-room-heartbeat-hybrid-working-tree.json`](./results/pro-room-heartbeat-hybrid-working-tree.json).
 
 ## Workload

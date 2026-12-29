@@ -387,7 +387,7 @@ both expected version variables set to those IDs:
 ```bash
 MXQR_EXPECTED_REMOTE_SHARE_VERSION=<remote-share-version-id> \
 MXQR_EXPECTED_SIGNALING_VERSION=<signaling-version-id> \
-npm run smoke:live:remote-share -- --require-assertion
+npm run smoke:live:remote-share
 ```
 
 Its authenticated host asks signaling for an upload assertion, and Remote Share
@@ -399,14 +399,13 @@ Remote Share variable empty). The smoke does not read signaling's `peer-open`
 markers: it passes on a signaling Worker that holds the assertion secret whether
 or not that Worker advertises them, and one without the secret fails on its own
 refusal of the assertion request.
-`--require-assertion` checks nothing more than a plain run: both modes require
-the assertion and keyring readiness of Remote Share and a real assertion for
-the allocation, and the flag only sets `assertionExplicitlyRequested` in the
-output. A 200 response without the keyring marker is not sufficient: an older
-Remote Share Worker treats the prefixed JSON as one plain HMAC secret and can
-look healthy while rejecting every assertion. If the keyring marker, either
-approved version ID, or the real allocation is missing, do not change either
-secret; finish or repair the two-Worker code rollout first.
+Every run requires the assertion and keyring readiness of Remote Share and a
+real assertion for the allocation. A 200 response without the keyring marker is
+not sufficient: an older Remote Share Worker treats the prefixed JSON as one
+plain HMAC secret and can look healthy while rejecting every assertion. If the
+keyring marker, either approved version ID, or the real allocation is missing,
+do not change either secret; finish or repair the two-Worker code rollout
+first.
 
 Rotate in this order:
 

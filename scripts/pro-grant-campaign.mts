@@ -1011,7 +1011,7 @@ export async function runProGrantCampaignCli({
     );
     writeSummary(stdout, {
       campaign: command.slug,
-      mode: command.apply ? 'apply' : 'dry-run',
+      mode: 'apply',
       ...(isRecord(result) ? result : {}),
     });
     return result;
@@ -1083,9 +1083,8 @@ export async function runProGrantCampaignCli({
     // operationId and digest set without minting another batch.
     artifact.write(artifactPayload);
     const provisioning = await provisionExactProGrantRooms(api, artifactPayload);
-    let campaign = null;
     if (!provisioning.replayOnly) {
-      campaign = assertSecretFreeStatus(
+      assertSecretFreeStatus(
         await api.request('/api/admin/pro-grants/campaigns', {
           method: 'POST',
           body: campaignBody,
@@ -1100,7 +1099,6 @@ export async function runProGrantCampaignCli({
         sensitive: true,
       },
     );
-    void campaign;
     const secretFreeBatch = assertSecretFreeStatus(batch);
     if (provisioning.replayOnly && !responseWasReplayed(secretFreeBatch)) {
       throw new ProGrantCampaignCliError(

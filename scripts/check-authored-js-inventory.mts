@@ -2,9 +2,11 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { extname, relative, resolve } from 'node:path';
+import { extname, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+
+import { normalizeRepositoryPath, previousInventoryText } from './lib/inventory-history.mts';
 
 export const DEFAULT_INVENTORY_PATH =
   'docs/typescript-migration/authored-js-baseline.json' as const;
@@ -44,10 +46,6 @@ export interface AuthoredJavaScriptManifest {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function normalizeRepositoryPath(path: string): string {
-  return path.replaceAll('\\', '/').replace(/^\.\//u, '');
 }
 
 export function isAuthoredJavaScriptPath(path: string): boolean {
@@ -321,43 +319,11 @@ function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, 'utf8')) as unknown;
 }
 
-function optionalGitText(repository: string, args: readonly string[]): string | null {
-  try {
-    return String(
-      execFileSync('git', [...args], {
-        cwd: repository,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }),
-    );
-  } catch {
-    return null;
-  }
-}
-
 function readPreviousManifest(
   repository: string,
   inventoryPath: string,
 ): AuthoredJavaScriptManifest | null {
-  const repositoryPath = normalizeRepositoryPath(relative(repository, inventoryPath));
-  const status = optionalGitText(repository, ['status', '--porcelain', '--', repositoryPath]);
-  let source: string | null;
-
-  if (status?.trim()) {
-    source = optionalGitText(repository, ['show', `HEAD:${repositoryPath}`]);
-  } else {
-    const lastChange = optionalGitText(repository, [
-      'log',
-      '-1',
-      '--format=%H',
-      '--',
-      repositoryPath,
-    ])?.trim();
-    source = lastChange
-      ? optionalGitText(repository, ['show', `${lastChange}^:${repositoryPath}`])
-      : null;
-  }
-
+  const source = previousInventoryText(repository, inventoryPath);
   if (!source) return null;
   const value = JSON.parse(source) as unknown;
   const errors = validateManifest(value);

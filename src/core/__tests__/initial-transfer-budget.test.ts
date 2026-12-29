@@ -168,6 +168,29 @@ describe('initial transfer budget', () => {
     );
   });
 
+  it('lists the largest eager files of the page that is over the budget', async () => {
+    const { directory } = localizedFixture();
+    writeFileSync(
+      join(directory, 'assets', 'runtime.js'),
+      Array.from({ length: 200 }, (_, index) => `export const value${index}=${index};`).join('\n'),
+    );
+    const root = await measureInitialTransfer(directory);
+    const runtime = root.entries.find(({ url }) => url === '/assets/runtime.js')!;
+    const budget = { ...INITIAL_TRANSFER_BUDGET, eagerTotalGzipBytes: 1 };
+
+    const error: unknown = await checkLocalizedInitialTransfers(directory, budget).catch(
+      (reason: unknown) => reason,
+    );
+
+    const lines = (error as Error).message.split('\n');
+    expect(lines[0]).toBe('/ Initial transfer budget exceeded:');
+    expect(lines[2]).toBe('Largest 6 of 6 eager files:');
+    expect(lines[3]).toBe(
+      `  - /assets/runtime.js: gzip ${runtime.gzipBytes} B, raw ${runtime.rawBytes} B`,
+    );
+    expect(lines).toHaveLength(9);
+  });
+
   it('reports a missing localized entry even when the root passes', async () => {
     const { directory } = localizedFixture();
     rmSync(join(directory, 'ko', 'index.html'));

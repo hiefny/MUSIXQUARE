@@ -6,6 +6,10 @@
  *   npm run generate:font-sheets              bake the app faces, then write the sheets and the prefetch table
  *   npm run generate:font-sheets -- --check   fail when a committed output differs
  *
+ * It takes no other option. A face generator it runs stops when a face would
+ * get other bytes than recorded, and names the command that accepts them for
+ * that generator alone.
+ *
  * Inputs: fonts/font-sources.json (Inter and Noto Sans KR files with Google's
  * ranges), Google's sheets css/fonts/noto-{jp,sc,tc,thai}.css (read, never
  * changed; only their numbered CJK shards and the Thai face are in the
@@ -70,6 +74,7 @@ import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 
 import { APP_FONT_SHEETS } from '../../src/i18n/app-font-contract.ts';
 import {
@@ -785,9 +790,18 @@ export async function findStaleFontSheets(repoRoot: string): Promise<string[]> {
   return stale;
 }
 
+/** Whether the arguments ask for --check. Any other argument throws, so a mistyped --check cannot write. */
+export function readCheckOption(args: readonly string[]): boolean {
+  const { values } = parseArgs({
+    args: [...args],
+    options: { check: { type: 'boolean', default: false } },
+  });
+  return values.check;
+}
+
 async function main(): Promise<void> {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-  if (process.argv.includes('--check')) {
+  if (readCheckOption(process.argv.slice(2))) {
     const faces = [
       ...(await verifyHangulFaces(repoRoot)),
       ...(await verifyInterSymbolFaces(repoRoot)),

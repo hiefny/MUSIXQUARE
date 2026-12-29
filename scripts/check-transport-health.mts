@@ -55,11 +55,13 @@
  * Exit code: 0 if clean, 1 if findings remain.
  */
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+
+import { parseSource, visit } from './lib/guard-ast.mts';
+import { readProductionSources } from './lib/guard-source-files.mts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -150,48 +152,12 @@ export interface TransportHealthInput {
   readonly sources: ReadonlyMap<string, string>;
 }
 
-function isProductionSource(relPath: string): boolean {
-  if (!/\.(?:m?ts|tsx)$/u.test(relPath)) return false;
-  if (/\.d\.m?ts$/u.test(relPath)) return false;
-  if (/\.(?:test|spec)\.m?tsx?$/u.test(relPath)) return false;
-  return !relPath.split('/').includes('__tests__');
-}
-
-function walk(directory: string, root: string, out: string[]): void {
-  let entries: string[];
-  try {
-    entries = readdirSync(directory);
-  } catch {
-    return;
-  }
-  for (const entry of entries) {
-    if (entry === 'node_modules') continue;
-    const full = path.join(directory, entry);
-    if (statSync(full).isDirectory()) walk(full, root, out);
-    else out.push(path.relative(root, full).replace(/\\/gu, '/'));
-  }
-}
-
 export function loadTransportHealthInput(root: string = repoRoot): TransportHealthInput {
-  const files: string[] = [];
-  walk(path.join(root, 'src'), root, files);
-  const sources = new Map<string, string>();
-  for (const relPath of files.filter(isProductionSource).sort()) {
-    sources.set(relPath, readFileSync(path.join(root, relPath), 'utf8'));
-  }
+  const sources = readProductionSources(root, ['src'], { allowMissingDirectories: true });
   return { sources };
 }
 
 // ── AST facts ────────────────────────────────────────────────────────────
-
-function visit(node: ts.Node, callback: (node: ts.Node) => void): void {
-  callback(node);
-  node.forEachChild((child) => visit(child, callback));
-}
-
-function parse(relPath: string, text: string): ts.SourceFile {
-  return ts.createSourceFile(relPath, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-}
 
 /**
  * The name a node gives: an identifier, a private name without its `#`, or a
@@ -434,7 +400,7 @@ function analyzeLivenessOwner(input: TransportHealthInput): LivenessOwnerFacts {
   const parsed = new Map<string, ts.SourceFile>();
   const constructions: Array<{ relPath: string; node: ts.NewExpression }> = [];
   for (const [relPath, text] of input.sources) {
-    const source = parse(relPath, text);
+    const source = parseSource(relPath, text);
     parsed.set(relPath, source);
     const uses = [...retiredNameUses(source)].sort(([a], [b]) => a.localeCompare(b));
     for (const [name, count] of uses) {
@@ -491,7 +457,7 @@ export function analyzeTransportHealth(input: TransportHealthInput): TransportHe
   for (const [relPath, text] of input.sources) {
     if (!inGuardedScope(relPath)) continue;
     scopedFiles += 1;
-    const count = countRawStateReads(parse(relPath, text));
+    const count = countRawStateReads(parseSource(relPath, text));
     if (count > 0) measured.set(relPath, count);
   }
 
@@ -526,7 +492,7 @@ export function analyzeTransportHealth(input: TransportHealthInput): TransportHe
       findings.push(`MISSING FILE: ${relPath} not found - its pairing cannot be verified`);
       continue;
     }
-    const imported = healthImports(relPath, parse(relPath, text));
+    const imported = healthImports(relPath, parseSource(relPath, text));
     const missing = required.filter((name) => !imported.has(name));
     if (missing.length > 0) {
       findings.push(

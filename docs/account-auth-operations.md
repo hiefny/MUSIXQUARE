@@ -289,9 +289,8 @@ refresh these deadlines, and delayed responses cannot extend them. More than
 An independently initiated OAuth callback may still complete after sign-out;
 sign-out does not globally cancel pending login attempts.
 
-This cookie transition needs no schema migration, new secret, forced sign-out,
-or waiting period. Publishing it requires an App Worker release; unreleased branch commits
-alone do not change production behavior.
+This cookie transition needed no schema migration, new secret, forced sign-out,
+or waiting period.
 
 An optional one-to-one statistics row keeps only the three nonnegative lifetime
 aggregates described above. Missing rows read as zero. Statistics writes accept
@@ -553,6 +552,5 @@ cleanup continue. Removing one OAuth/session secret makes account routes report
 indexes/tombstones, rotate the subject pepper, or delete PRO Durable Object/R2
 data as part of an application rollback.
 
-Do not use projection `0` as a routine rollback: it expands PIN-admitted PRO
-authority. Put PRO entry into maintenance and forward-fix when the current
+Put PRO entry into maintenance and forward-fix when the current
 least-privilege contract cannot be preserved safely.

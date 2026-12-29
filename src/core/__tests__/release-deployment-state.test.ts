@@ -812,19 +812,82 @@ describe('release deployment rollback state', () => {
     ).toBe(true);
   });
 
+  it('refuses a partial release for every contract marker that the release commit changes', () => {
+    const step = workflowStepSource(
+      readFileSync(resolve('.github/workflows/release.yml'), 'utf8'),
+      'Require a full release for cross-Worker contract cutovers',
+    );
+    const script = step
+      .slice(step.indexOf('        run: |\n') + '        run: |\n'.length)
+      .split('\n')
+      .filter((line) => line === '' || line.startsWith(' '.repeat(10)))
+      .join('\n');
+    const markers = [
+      ['remote-share', 'A remote-share public contract cutover'],
+      ['service-control', 'A service-control contract cutover'],
+      ['pro-system-audio', 'A PRO system-audio contract cutover'],
+      ['pro-room-entry-policy', 'A PRO entry-policy contract cutover'],
+      ['standard-room-pin-storage', 'A Standard room PIN contract cutover'],
+    ].map(([name, message]) => [`cloudflare/${name}-contract-version.txt`, message!] as const);
+    expect(
+      [...script.matchAll(/require_full_release '([^']+)'/gu)].map((match) => match[1]),
+    ).toEqual(markers.map(([marker]) => marker));
+    // Every marker ships in at least two Workers, so a partial release always
+    // leaves one of them for the live compatibility check as well.
+    for (const [marker] of markers) {
+      const workers = ['pro-room', 'remote-share', 'signaling', 'app'].filter((worker) =>
+        runtimePathsForWorker(worker).includes(marker),
+      );
+      expect(workers.length, marker).toBeGreaterThan(1);
+    }
+
+    // git answers for the changed markers only; an unreadable parent stops too.
+    const stubs =
+      'git() {\n' +
+      '  if [[ "$1" == rev-parse ]]; then printf "%s" parent; return "$PARENT_STATUS"; fi\n' +
+      '  [[ "$*" == "diff --quiet parent $GITHUB_SHA -- "* ]] || return 129\n' +
+      '  case " $CHANGED " in *" ${@: -1} "*) return 1 ;; esac\n' +
+      '}\n';
+    const run = (target: string, changed: string[], parentStatus = '0') =>
+      spawnSync(
+        'bash',
+        ['-e', '-o', 'pipefail', '-c', stubs + script.replaceAll('${{ inputs.target }}', target)],
+        {
+          encoding: 'utf8',
+          timeout: 10_000,
+          env: {
+            ...process.env,
+            CHANGED: changed.join(' '),
+            GITHUB_SHA: 'a'.repeat(40),
+            PARENT_STATUS: parentStatus,
+          },
+        },
+      );
+    const all = markers.map(([marker]) => marker);
+    expect(run('app', []).status).toBe(0);
+    expect(run('all', all).status).toBe(0);
+    expect(run('app', [], '128').status).not.toBe(0);
+    for (const [marker, message] of markers) {
+      const refused = run('signaling', [marker]);
+      expect(refused.status, marker).toBe(1);
+      expect(refused.stdout.trim().split('\n'), marker).toEqual([
+        expect.stringContaining(`::error::${message} requires target 'all'`),
+      ]);
+    }
+    expect(run('app', all).stdout.match(/::error::/gu)).toHaveLength(markers.length);
+  });
+
   it('requires a full release when the app-to-service-control contract changes', () => {
     const marker = 'cloudflare/service-control-contract-version.txt';
     expect(runtimePathsForWorker('pro-room')).toContain(marker);
     expect(runtimePathsForWorker('app')).toContain(marker);
 
     const workflow = readFileSync(resolve('.github/workflows/release.yml'), 'utf8');
-    const stepStart = workflow.indexOf(
-      '- name: Require a full release for service-control contract cutovers',
+    const step = workflowStepSource(
+      workflow,
+      'Require a full release for cross-Worker contract cutovers',
     );
-    const stepEnd = workflow.indexOf('\n      - name:', stepStart + 1);
-    const step = workflow.slice(stepStart, stepEnd);
-    expect(stepStart).toBeGreaterThan(-1);
-    expect(step).toContain("contract_marker='cloudflare/service-control-contract-version.txt'");
+    expect(step).toContain(`require_full_release '${marker}'`);
     expect(step).toContain("inputs.target }}\" != 'all'");
 
     const rollbackStepStart = workflow.indexOf(
@@ -854,9 +917,9 @@ describe('release deployment rollback state', () => {
     const workflow = readFileSync(resolve('.github/workflows/release.yml'), 'utf8');
     const cutoverStep = workflowStepSource(
       workflow,
-      'Require a full release for PRO system-audio contract cutovers',
+      'Require a full release for cross-Worker contract cutovers',
     );
-    expect(cutoverStep).toContain(`contract_marker='${marker}'`);
+    expect(cutoverStep).toContain(`require_full_release '${marker}'`);
     expect(cutoverStep).toContain("inputs.target }}\" != 'all'");
     expect(cutoverStep).toContain('the PRO, signaling, and app Workers deploy together');
 
@@ -891,9 +954,9 @@ describe('release deployment rollback state', () => {
     const releaseWorkflow = readFileSync(resolve('.github/workflows/release.yml'), 'utf8');
     const cutoverStep = workflowStepSource(
       releaseWorkflow,
-      'Require a full release for Standard room PIN contract cutovers',
+      'Require a full release for cross-Worker contract cutovers',
     );
-    expect(cutoverStep).toContain(`contract_marker='${marker}'`);
+    expect(cutoverStep).toContain(`require_full_release '${marker}'`);
     expect(cutoverStep).toContain("inputs.target }}\" != 'all'");
     expect(cutoverStep).toContain('signaling and the app deploy together');
 
@@ -931,9 +994,9 @@ describe('release deployment rollback state', () => {
     }
     const cutoverStep = workflowStepSource(
       readFileSync(resolve('.github/workflows/release.yml'), 'utf8'),
-      'Require a full release for PRO entry-policy contract cutovers',
+      'Require a full release for cross-Worker contract cutovers',
     );
-    expect(cutoverStep).toContain(`contract_marker='${marker}'`);
+    expect(cutoverStep).toContain(`require_full_release '${marker}'`);
     expect(cutoverStep).toContain("inputs.target }}\" != 'all'");
     expect(cutoverStep).toContain('the PRO and app Workers deploy together');
     for (const file of [
@@ -1983,8 +2046,9 @@ describe('release deployment rollback state', () => {
       )}\n`,
     );
     expect(runScript(['attempt', 'signaling', directory]).status).toBe(0);
-    writeFileSync(resolve(directory, 'signaling.json'), JSON.stringify(deployment('after')));
-    expect(runScript(['record', 'signaling', directory]).status).toBe(0);
+    recordCurrentDeployment('signaling', directory, {
+      queryCurrent: () => deploymentRead(deployment('after')),
+    });
 
     const state = JSON.parse(
       readFileSync(resolve(directory, 'signaling-state.json'), 'utf8'),
@@ -2366,10 +2430,19 @@ describe('release deployment rollback state', () => {
           .status,
       ).toBe(0);
       expect(runScript(['attempt', 'app', directory]).status).toBe(0);
-      writeFileSync(resolve(directory, 'app.json'), JSON.stringify(after));
 
-      const record = runScript(['record', 'app', directory]);
-      expect(record.status, suffix).not.toBe(0);
+      expect(
+        () =>
+          recordCurrentDeployment('app', directory, {
+            queryCurrent: () => deploymentRead(after),
+            waitForVisibility: false,
+          }),
+        suffix,
+      ).toThrow(
+        suffix === 'unchanged'
+          ? 'app deploy did not create a new 100% production version.'
+          : 'app production deployment is not owned by this release.',
+      );
       const state = JSON.parse(
         readFileSync(resolve(directory, 'app-state.json'), 'utf8'),
       ) as Record<string, unknown>;
@@ -3783,8 +3856,12 @@ describe('release deployment rollback state', () => {
     expect(step).toContain('CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}');
     expect(step).toContain("pragma_table_info('mxqr_pro_room_registry')");
     expect(step).toContain('admin-metrics.suspension-reason.migration.sql');
-    expect(step).toContain('if [[ "$column_count" == \'0\' ]]');
-    expect(step).toContain('elif [[ "$column_count" == \'1\' ]]');
+    // Production has had the column since the beta migration: a database without
+    // it stops the release instead of replaying the one-time ALTER.
+    expect(step).toContain('if [[ "$column_count" == \'1\' ]]');
+    expect(step).not.toContain("== '0'");
+    expect(step).toContain('Unexpected suspension_reason column count');
+    expect(step).not.toContain('--file cloudflare/admin-metrics.suspension-reason.migration.sql');
     expect(step).toContain('DROP TRIGGER IF EXISTS mxqr_pro_room_registry_suspension_reason');
     expect(step).toContain('null_guard_count');
     expect(step).toContain('invalid_suspended_count');
@@ -3976,7 +4053,14 @@ describe('release deployment rollback state', () => {
     expect(step).toContain('trg_mxqr_pro_room_owner_transfer_saga_expiry_audit');
     expect(step).toContain('trigger_count');
     expect(step).toContain('secret_column_count');
-    expect(step).toContain("if: inputs.target == 'all'");
+    expect(step).toContain("if: inputs.target == 'all' || inputs.target == 'app'\n");
+    // One run of the journal SQL serves the admission table, which references it.
+    expect(
+      workflow.match(/--file cloudflare\/admin-metrics\.owner-transfer-saga\.migration\.sql/gu),
+    ).toHaveLength(1);
+    expect(migrationStep).toBeLessThan(
+      workflow.indexOf('Apply and verify owner-transfer intent admission D1 contract'),
+    );
   });
 
   it('migrates and verifies the Developer authority fence before every authority-aware deploy', () => {
@@ -4255,7 +4339,7 @@ describe('release deployment rollback state', () => {
     expect(evidenceTool).toContain('const suffix = artifact.name.slice(prefix.length)');
     expect(evidenceTool).toContain('/^[1-9][0-9]*$/u.test(suffix)');
     expect(evidenceTool).toContain('runAttempt > expected.runAttempt');
-    expect(evidenceTool).toContain('[`${outputPrefix}run_attempt`]: artifact.runAttempt');
+    expect(evidenceTool).toContain('run_attempt: artifact.runAttempt');
     expect(workflow).toContain('RELEASE_SOURCE_RUN_ID');
     expect(workflow).toContain('RELEASE_SOURCE_RUN_ATTEMPT');
     expect(workflow).toContain('run-id: ${{ needs.validate.outputs.candidate_run_id }}');
@@ -4411,7 +4495,7 @@ describe('release deployment rollback state', () => {
     const assertionSmokeEnd = workflow.indexOf('\n      - name:', assertionSmokeStart + 1);
     const assertionSmoke = workflow.slice(assertionSmokeStart, assertionSmokeEnd);
     expect(assertionSmoke).toContain("inputs.target == 'all' || inputs.target == 'signaling'");
-    expect(assertionSmoke).toContain('run: npm run smoke:live:remote-share -- --require-assertion');
+    expect(assertionSmoke).toContain('run: npm run smoke:live:remote-share\n');
     expect(assertionSmoke).toContain(
       'MXQR_EXPECTED_REMOTE_SHARE_VERSION: ${{ steps.remote_share_deployment.outputs.version_id }}',
     );

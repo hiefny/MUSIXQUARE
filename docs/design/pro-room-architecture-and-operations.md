@@ -1555,8 +1555,8 @@ rollback. The release adds no new boundary.
    Developer API, Developer API facade, signaling, remote-share, then PRO.
 3. Keep a signaling version that reserves the full `0xxxxx` namespace. Never
    restore an older version that exposes a future PRO code as an ordinary room.
-4. Re-run health/bootstrap checks and open both seeded invite routes without an
-   activation claim. Existing PRO data should remain dormant and recoverable.
+4. Re-run health/bootstrap checks and open the seeded invite route (`/000000`)
+   without an activation claim. Existing PRO data should remain dormant and recoverable.
 
 Never roll back to a PRO Worker that predates dynamic provisioning. Keep every
 `0xxxxx` code reserved, retain the D1 registry, Durable Objects, and R2 data, and

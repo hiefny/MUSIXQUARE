@@ -6,10 +6,10 @@ import {
   emergencyDeploymentMessage,
   emergencyDeploymentPlan,
   emergencyWorkerForDeploymentCommand,
-  emergencyNpmInvocation,
   parseEmergencyDeploymentArgs,
   runEmergencyDeployment,
 } from '../../../scripts/emergency-deploy.mts';
+import { npmInvocation } from '../../../scripts/npm-invocation.mts';
 const COMMIT = '0123456789abcdef0123456789abcdef01234567';
 
 function deployCommands(plan: string[][]): string[][] {
@@ -255,7 +255,7 @@ describe('emergency deployment orchestrator', () => {
 
   it('uses npm without an argument-bearing shell', () => {
     expect(
-      emergencyNpmInvocation('win32', {
+      npmInvocation('win32', {
         nodeExecutable: 'C:/Node/node.exe',
         environment: {},
         fileExists: (path: string) => path.replaceAll('\\', '/').endsWith('/npm-cli.js'),
@@ -264,7 +264,7 @@ describe('emergency deployment orchestrator', () => {
       executable: 'C:/Node/node.exe',
       prefixArgs: ['C:\\Node\\node_modules\\npm\\bin\\npm-cli.js'],
     });
-    expect(emergencyNpmInvocation('linux')).toEqual({ executable: 'npm', prefixArgs: [] });
+    expect(npmInvocation('linux')).toEqual({ executable: 'npm', prefixArgs: [] });
   });
 });
 

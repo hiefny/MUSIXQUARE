@@ -10,6 +10,7 @@ import {
   isSettingsSyncEnabled,
   isSynchronizedVolumeLocked,
 } from '../audio/effects.ts';
+import { EQ_PRESETS } from '../audio/constants.ts';
 import { isSystemAudioCaptureActive } from '../audio/system-audio-policy.ts';
 import { partitionAudioFileCandidates, resolveContainerLabels } from '../media/audio-file.ts';
 import { refuseHostCommand } from '../network/host-presence.ts';
@@ -45,7 +46,7 @@ import {
   requestControlledPlayback,
 } from './player-controls.ts';
 import { getSeekUnavailableReason } from './seekbar.ts';
-import { EQ_PRESETS, setChannel, setTheme } from './settings.ts';
+import { setChannel, setTheme } from './settings.ts';
 import { countCancelableUploads } from './leave-session-confirmation.ts';
 import {
   canRetryHostCreation,

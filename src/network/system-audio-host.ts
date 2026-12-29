@@ -440,13 +440,13 @@ export function registerSystemAudioHostListeners(): void {
     );
     if (hasLocalSfuTargets) {
       log.warn(
-        `[SysAudioHost] SFU unavailable for a bounded large-room share; refusing direct fanout: ${reason}`,
+        `[SysAudioHost] SFU unavailable while a LAN guest waits for it; no direct call is tried again: ${reason}`,
       );
       return;
     }
     _remoteDirectFallbackEnabled = true;
     log.warn(
-      `[SysAudioHost] SFU unavailable; falling back to direct remote media calls: ${reason}`,
+      `[SysAudioHost] SFU unavailable; remote guests are called directly again when another guest joins: ${reason}`,
     );
     callRemoteGuestsForFallback();
   });

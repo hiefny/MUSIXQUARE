@@ -134,10 +134,8 @@ describe('effect input gating', () => {
 
   it('lets only the bass role cut the high frequencies', () => {
     const lowPass = (engine.getGlobalLowPass() as unknown as FakeNode).frequency;
-    const cutoff = (channelMode: number, isSurroundMode: boolean, surroundChannelIndex: number) => {
+    const cutoff = (channelMode: number) => {
       setState('audio.channelMode', channelMode);
-      setState('audio.isSurroundMode', isSurroundMode);
-      setState('audio.surroundChannelIndex', surroundChannelIndex);
       effects.applySettingsAsync();
       h.ctx.currentTime += 1;
       return lowPass.value;
@@ -145,15 +143,10 @@ describe('effect input gating', () => {
     setState('audio.subFreq', 90);
 
     for (const channelMode of [-1, 0, 1]) {
-      expect(cutoff(channelMode, false, -1)).toBeGreaterThan(20_000);
+      expect(cutoff(channelMode)).toBeGreaterThan(20_000);
     }
-    expect(cutoff(2, false, -1)).toBe(90);
-    for (const channel of [0, 1, 2, 4, 5, 6, 7]) {
-      expect(cutoff(0, true, channel)).toBeGreaterThan(20_000);
-    }
-    expect(cutoff(0, true, 3)).toBe(90);
-    // The number of the bass channel means nothing once surround is off.
-    expect(cutoff(0, false, 3)).toBeGreaterThan(20_000);
+    expect(cutoff(2)).toBe(90);
+    expect(cutoff(0)).toBeGreaterThan(20_000);
   });
 
   it('moves the low-pass once per role change, from where it is to the cutoff of the role', async () => {

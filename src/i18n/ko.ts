@@ -389,8 +389,6 @@ const ko = {
   'setup.change_later': '나중에 설정에서 바꿀 수 있어요.',
   'setup.welcome_title': '환영합니다',
   'setup.join_session_subtitle': '{{code}}번 방에 입장하려고 해요',
-  'setup.select_role': '역할을 선택해 주세요',
-  'setup.select_role_alt': '역할을 선택해 주세요',
   'setup.greeting': '안녕하세요!',
   'setup.hello_select_role': '방을 만들거나 참여해 주세요.',
   'setup.enter_code': '6자리 초대 코드 입력',

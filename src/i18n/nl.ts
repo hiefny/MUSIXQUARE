@@ -402,8 +402,6 @@ const nl: Record<I18nKey, string> = {
   'setup.change_later': 'Je kunt dit later altijd aanpassen in Instellingen.',
   'setup.welcome_title': 'Welkom',
   'setup.join_session_subtitle': 'Je gaat deelnemen aan kamer {{code}}.',
-  'setup.select_role': 'Kies een rol',
-  'setup.select_role_alt': 'Kies een rol',
   'setup.greeting': 'Hallo!',
   'setup.hello_select_role': 'Maak een kamer of neem deel aan een bestaande kamer.',
   'setup.enter_code': 'Voer de 6-cijferige uitnodigingscode in',

@@ -403,8 +403,6 @@ const el: Record<I18nKey, string> = {
   'setup.change_later': 'Μπορείτε να το αλλάξετε οποιαδήποτε στιγμή στις Ρυθμίσεις.',
   'setup.welcome_title': 'Καλώς ήρθατε',
   'setup.join_session_subtitle': 'Πρόκειται να συνδεθείτε στη συνεδρία {{code}}.',
-  'setup.select_role': 'Επιλέξτε ρόλο',
-  'setup.select_role_alt': 'Επιλέξτε ρόλο',
   'setup.greeting': 'Γεια σας!',
   'setup.hello_select_role': 'Δημιουργήστε ένα δωμάτιο ή συνδεθείτε σε κάποιο.',
   'setup.enter_code': 'Εισαγάγετε τον εξαψήφιο κωδικό πρόσκλησης',

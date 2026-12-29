@@ -390,8 +390,6 @@ const ur: Record<I18nKey, string> = {
   'setup.change_later': 'آپ اسے ترتیبات میں کسی بھی وقت بدل سکتے ہیں۔',
   'setup.welcome_title': 'خوش آمدید',
   'setup.join_session_subtitle': 'آپ سیشن {{code}} میں شامل ہونے والے ہیں۔',
-  'setup.select_role': 'کردار منتخب کریں',
-  'setup.select_role_alt': 'کردار منتخب کریں',
   'setup.greeting': 'السلام علیکم!',
   'setup.hello_select_role': 'کمرہ بنائیں یا کسی کمرے میں شامل ہوں۔',
   'setup.enter_code': '6 ہندسوں کا دعوتی کوڈ درج کریں',

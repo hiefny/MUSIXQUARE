@@ -382,8 +382,6 @@ const ar: Record<I18nKey, string> = {
   'setup.change_later': 'يمكنك تعديل هذا في أي وقت من الإعدادات.',
   'setup.welcome_title': 'مرحبًا',
   'setup.join_session_subtitle': 'أنت على وشك الانضمام إلى الجلسة {{code}}.',
-  'setup.select_role': 'يرجى اختيار دور',
-  'setup.select_role_alt': 'يرجى اختيار دور',
   'setup.greeting': 'مرحبًا!',
   'setup.hello_select_role': 'أنشئ غرفة أو انضم إلى واحدة.',
   'setup.enter_code': 'أدخل رمز الدعوة المؤلف من 6 أرقام',

@@ -524,7 +524,6 @@
       --setup-p: clamp(16px, 1.25vw, 18px);
       --setup-p-lh: 1.5;
       --setup-diagram-pad: clamp(16px, 3vh, 40px) clamp(40px, 6vw, 100px);
-      --setup-svg-max: clamp(480px, 60vw, 780px);
       --setup-icon: clamp(72px, 8vw, 100px);
       --setup-icon-svg: clamp(32px, 3.5vw, 44px);
       --setup-slider-w: clamp(320px, 60%, 560px);
@@ -634,14 +633,6 @@
       top: 0;
       left: 0;
       padding: 0;
-    }
-
-    /* Reset narrow-layout offsets on the role diagram. */
-    /* Keep the role diagram within the desktop panel. */
-    #setup-role-area .setup-graphic-container {
-      margin-inline-start: 0;
-      margin-inline-end: 0;
-      width: 100%;
     }
 
     /* Overlay sections retain their intrinsic height. */

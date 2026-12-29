@@ -82,8 +82,6 @@ vi.mock('../setup-shared.ts', () => ({
   setupShowAutoJoinArea: vi.fn(),
   setupShowCodeArea: vi.fn(),
   setupShowWelcome: vi.fn(),
-  setupShowRoleArea: vi.fn(),
-  setupHighlightJoinRole: vi.fn(),
   setupSetHostError: mocks.setupSetHostError,
   setupSetCode: mocks.setupSetCode,
   setupRenderActions: mocks.setupRenderActions,

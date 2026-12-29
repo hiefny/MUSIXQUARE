@@ -378,8 +378,6 @@ const th: Record<I18nKey, string> = {
   'setup.change_later': 'เปลี่ยนได้ทุกเมื่อในการตั้งค่า',
   'setup.welcome_title': 'ยินดีต้อนรับ',
   'setup.join_session_subtitle': 'กำลังจะเข้าร่วมห้อง {{code}}',
-  'setup.select_role': 'เลือกบทบาท',
-  'setup.select_role_alt': 'เลือกบทบาท',
   'setup.greeting': 'สวัสดี!',
   'setup.hello_select_role': 'สร้างห้องหรือเข้าร่วมห้องที่มีอยู่',
   'setup.enter_code': 'ใส่รหัสเชิญ 6 หลัก',

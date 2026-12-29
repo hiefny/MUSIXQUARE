@@ -104,8 +104,6 @@ const proAudio = vi.hoisted(() => ({
     ownerParticipantId: null as string | null,
     isLocalOwner: false,
     localRequestPending: false,
-    canStart: true,
-    canStop: false,
     claimExpiresAt: null as number | null,
     liveExpiresAt: null as number | null,
     publication: null as ProRoomSystemAudioPublication | null,
@@ -385,8 +383,6 @@ beforeEach(() => {
     ownerParticipantId: null,
     isLocalOwner: false,
     localRequestPending: false,
-    canStart: true,
-    canStop: false,
     claimExpiresAt: null,
     liveExpiresAt: null,
     publication: null,
@@ -1805,7 +1801,6 @@ describe('system audio operating-cost limits', () => {
       phase: 'live',
       generation: 7,
       ownerParticipantId: 'member-2',
-      canStart: false,
     });
     proAudio.ownerName = 'Peer 2';
     const getDisplayMedia = stubDisplayMedia();
@@ -1823,7 +1818,7 @@ describe('system audio operating-cost limits', () => {
     'asks to wait, without naming this person, while the room still holds their own %s lease',
     async (phase) => {
       setProRoom();
-      Object.assign(proAudio.view, { phase, isLocalOwner: true, canStart: false });
+      Object.assign(proAudio.view, { phase, isLocalOwner: true });
       proAudio.ownerName = 'Peer 1';
       const getDisplayMedia = stubDisplayMedia();
       const toasts = vi.fn();
@@ -2327,8 +2322,6 @@ describe('system audio operating-cost limits', () => {
       generation: 1,
       ownerParticipantId: 'member-1',
       isLocalOwner: true,
-      canStart: false,
-      canStop: true,
       liveExpiresAt: promotedExpiresAt,
       publication: {
         publicationId: 'publication-promoted-1',
@@ -2346,8 +2339,6 @@ describe('system audio operating-cost limits', () => {
         ownerParticipantId: 'member-1',
         isLocalOwner: true,
         localRequestPending: false,
-        canStart: false,
-        canStop: true,
         claimExpiresAt: null,
         liveExpiresAt: promotedExpiresAt,
       },
@@ -2681,7 +2672,7 @@ describe('capture start pending and settlement', () => {
       setProRoom();
       proAudio.ownerName = 'Peer 1';
       const fail = async (): Promise<never> => {
-        Object.assign(proAudio.view, { phase: 'preparing', isLocalOwner: true, canStart: false });
+        Object.assign(proAudio.view, { phase: 'preparing', isLocalOwner: true });
         throw new Error('network unavailable');
       };
       if (step === 'lease') proAudio.acquire.mockImplementationOnce(fail);

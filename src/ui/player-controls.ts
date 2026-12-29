@@ -434,10 +434,6 @@ export function getStandardRolePreset(mode: number): {
   return STANDARD_ROLE_MAP[String(mode)] || STANDARD_ROLE_MAP['0'];
 }
 
-export function showPlacementToastForChannel(mode: number): void {
-  showToast(t(getStandardRolePreset(mode).placementToastKey));
-}
-
 // ─── Volume ──────────────────────────────────────────────────────
 
 let _preMuteVolume = 0.5;

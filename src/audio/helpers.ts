@@ -240,7 +240,7 @@ export function createStereoWidener(initialWidth = 0.5): StereoWidenerGraph {
   const ctx = getAudioContext();
 
   // Input (stereo). The splitter below is fixed at explicit/discrete, and the
-  // file route stays discrete for surround mode, so this input owns the
+  // input of a played file is discrete too, so this input owns the
   // speaker mix: mono reaches both channels and 5.1 keeps its centre and
   // surrounds instead of keeping only the first two channels.
   const input = createStereoGain();

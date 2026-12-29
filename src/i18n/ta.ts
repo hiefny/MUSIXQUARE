@@ -391,8 +391,6 @@ const ta: Record<I18nKey, string> = {
   'setup.change_later': 'அமைப்புகளில் எப்போது வேண்டுமானாலும் இதை மாற்றலாம்.',
   'setup.welcome_title': 'வரவேற்கிறோம்',
   'setup.join_session_subtitle': '{{code}} அமர்வில் சேரவுள்ளீர்கள்.',
-  'setup.select_role': 'ஒரு பங்கைத் தேர்வுசெய்யுங்கள்',
-  'setup.select_role_alt': 'ஒரு பங்கைத் தேர்வுசெய்யுங்கள்',
   'setup.greeting': 'வணக்கம்!',
   'setup.hello_select_role': 'ஓர் அறையை உருவாக்குங்கள் அல்லது ஓர் அறையில் சேருங்கள்.',
   'setup.enter_code': '6 இலக்க அழைப்புக் குறியீட்டை உள்ளிடவும்',

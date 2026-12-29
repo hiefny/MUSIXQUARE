@@ -379,8 +379,6 @@ const zhHans: Record<I18nKey, string> = {
   'setup.change_later': '你随时可以在“设置”中进行调整。',
   'setup.welcome_title': '欢迎',
   'setup.join_session_subtitle': '你即将加入房间 {{code}}。',
-  'setup.select_role': '请选择角色',
-  'setup.select_role_alt': '请选择角色',
   'setup.greeting': '你好！',
   'setup.hello_select_role': '创建房间或加入现有房间。',
   'setup.enter_code': '输入 6 位邀请码',

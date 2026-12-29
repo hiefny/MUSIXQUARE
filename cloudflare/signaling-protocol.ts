@@ -211,12 +211,6 @@ export type ProSystemAudioSignalPayload =
   | (ProSystemAudioSignalBase & {
       kind: 'offer';
       direction: 'publisher';
-      phase: 'probe';
-      description: { type: 'offer'; sdp: string };
-    })
-  | (ProSystemAudioSignalBase & {
-      kind: 'offer';
-      direction: 'publisher';
       phase: 'media';
       description: { type: 'offer'; sdp: string };
       trackId: string;
@@ -224,7 +218,7 @@ export type ProSystemAudioSignalPayload =
   | (ProSystemAudioSignalBase & {
       kind: 'answer';
       direction: 'subscriber';
-      phase: 'probe' | 'media';
+      phase: 'media';
       description: { type: 'answer'; sdp: string };
     })
   | (ProSystemAudioSignalBase & {
@@ -531,24 +525,12 @@ function normalizeProSystemAudioSignalPayload(value: unknown): ProSystemAudioSig
   if (value.kind === 'offer') {
     if (
       base.direction !== 'publisher' ||
-      (value.phase !== 'probe' && value.phase !== 'media') ||
+      value.phase !== 'media' ||
       !hasExactKeys(value.description, ['type', 'sdp']) ||
       !isValidSdp(value.description, 'offer') ||
       !isCandidateFreeProSystemAudioSdp(value.description.sdp)
     ) {
       return null;
-    }
-    if (value.phase === 'probe') {
-      if (!hasExactKeys(value, [...PRO_SYSTEM_AUDIO_SIGNAL_COMMON_KEYS, 'phase', 'description'])) {
-        return null;
-      }
-      return {
-        ...base,
-        kind: 'offer',
-        direction: 'publisher',
-        phase: 'probe',
-        description: { type: 'offer', sdp: value.description.sdp },
-      };
     }
     if (
       !hasExactKeys(value, [
@@ -576,7 +558,7 @@ function normalizeProSystemAudioSignalPayload(value: unknown): ProSystemAudioSig
     if (
       !hasExactKeys(value, [...PRO_SYSTEM_AUDIO_SIGNAL_COMMON_KEYS, 'phase', 'description']) ||
       base.direction !== 'subscriber' ||
-      (value.phase !== 'probe' && value.phase !== 'media') ||
+      value.phase !== 'media' ||
       !hasExactKeys(value.description, ['type', 'sdp']) ||
       !isValidSdp(value.description, 'answer') ||
       !isCandidateFreeProSystemAudioSdp(value.description.sdp)
@@ -587,7 +569,7 @@ function normalizeProSystemAudioSignalPayload(value: unknown): ProSystemAudioSig
       ...base,
       kind: 'answer',
       direction: 'subscriber',
-      phase: value.phase,
+      phase: 'media',
       description: { type: 'answer', sdp: value.description.sdp },
     };
   }

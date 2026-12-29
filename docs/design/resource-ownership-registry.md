@@ -1790,9 +1790,8 @@ RO-59 accepted-exception
     placeholder until the retry track attaches" (a retry's cleanup).
   - The removal of the host side of the Standard SFU capability negotiation and of the READY
     `'all'` fence (5B-OV2, old-version; survey OV-B05, OV-B06) changes only the sender of the
-    slot's Standard inputs. A host on this build treats every LAN guest as SFU-capable (a LAN
-    guest past the eight direct slots, a late LAN guest of an all-SFU share and a failed LAN
-    direct call go to the SFU with `'all'`; no peer is `'unsupported'`), ignores the guests' SFU
+    slot's Standard inputs. A host on this build treats every LAN guest as SFU-capable (a failed
+    LAN direct call goes to the SFU with `'all'`; no peer is `'unsupported'`), ignores the guests' SFU
     capability marker (no handler is registered; Phase 5.5 train 3, OV-F06, later stopped the
     guest sender and removed the kind, its validator and payload type, so the marker a 9.0.16 to
     9.0.21 guest still sends meets no validator or handler) and sends a failed-direct
@@ -1804,11 +1803,10 @@ RO-59 accepted-exception
     after the host's STOP and START, from `'unselected'` (the marker passes the LAN check even
     for a guest classified local), freezes `'sfu-remote'` with `guestRejectLateDirectRoute`,
     subscribes and refuses a late direct call. The host-side rows that failed before it are in
-    `system-audio-delivery.test.ts`, `system-audio-host.test.ts` (a ninth LAN guest starts on
-    the SFU with no STOP; a failed LAN direct call gets STOP, START and the SFU handoff),
-    `system-audio-sfu.test.ts` (the READY audience, the late LAN retry from the peer event alone)
-    and `system-audio-start.test.ts` (the SFU module's late-LAN START sender went with the
-    capability handler; five START senders remain). Since train 3, `system-audio-start.test.ts`
+    `system-audio-delivery.test.ts`, `system-audio-host.test.ts` (a failed LAN direct call gets
+    STOP, START and the SFU handoff), `system-audio-sfu.test.ts` (the READY audience, the retry
+    for a LAN guest whose direct call fails later) and `system-audio-start.test.ts` (the START
+    senders). Since train 3, `system-audio-start.test.ts`
     "drops the raw SFU capability marker 9.0.16 to 9.0.21 guests still send, ..." passes before
     and after: through the protocol router and the guest's exact live connection, the marker
     changes no frame, call, publication or route.
@@ -1845,8 +1843,8 @@ RO-59 accepted-exception
     direct call before the subscribe in the same function (one SFU reception start). Since Phase 5 prep (T5) it also counts the
     slot's direct writers per file, exactly: `setSystemAudioReceiving` value uses (3: the slot),
     `claimPlaybackOwner` uses that can claim `'system-audio'` (3: the slot 2 and the sharer's own
-    claim in `system-capture.ts`), `widener.input` uses (3: the file playback route's 2 in
-    `engine.ts` and the slot's 1) and raw `'systemAudio.isReceiving'` writes outside
+    claim in `system-capture.ts`), `widener.input` uses (2: the file playback input's 1 in
+    `engine.ts`, one less since the file route has only its stereo path, and the slot's 1) and raw `'systemAudio.isReceiving'` writes outside
     `src/player/ownership.ts` (1: the `leaveSession` batch reset in `peer.ts`). C4-2 moved two of
     the guest's receiving flag writes (the end of reception and the delivery-handoff interrupt)
     and its placeholder claim into the slot (guest 3 to 1 and 2 to 1; totals unchanged), C4-3 the
@@ -6632,7 +6630,7 @@ and unrelated strings never count, and every baseline is an exact count or list 
    call through a renamed import of the setter or the claim
    (`import { setSystemAudioReceiving as … }`). The counts are
    final since Phase 5 C4-8: only the receive slot writes, beside the sharer's own claim, the file
-   playback route's widener input and the `leaveSession` reset; no route adapter has an entry.
+   playback input's connection to the widener and the `leaveSession` reset; no route adapter has an entry.
 10. **System-audio media tuning home, per file** (RO-04, Phase 5 C4-1): in the system-audio route
     files (`src/network/system-audio-*.ts` and `src/network/pro-system-audio-*.ts`), writes of
     `playoutDelayHint` or `maxBitrate` (an assignment or an object-literal key) and string

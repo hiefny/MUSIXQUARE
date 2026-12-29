@@ -397,8 +397,6 @@ const ja: Record<I18nKey, string> = {
   'setup.change_later': 'あとで設定からいつでも変更できます。',
   'setup.welcome_title': 'ようこそ',
   'setup.join_session_subtitle': 'ルーム{{code}}に参加します。',
-  'setup.select_role': '役割を選択してください',
-  'setup.select_role_alt': '役割を選択してください',
   'setup.greeting': 'こんにちは！',
   'setup.hello_select_role': 'ルームを作成するか、既存のルームに参加してください。',
   'setup.enter_code': '6桁の招待コードを入力',

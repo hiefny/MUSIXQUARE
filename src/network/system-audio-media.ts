@@ -29,9 +29,9 @@ export function readMetadataType(metadata: MediaConnection['metadata']): string 
 
 // ─── Receive ──────────────────────────────────────────────────────
 //
-// A 9+ device share can require one bounded SFU publication retry before the
-// guest subscription is ready. Keep the receive deadline finite, but leave
-// enough headroom for a busy venue/NAT so a healthy large-room join is not
+// A guest whose direct call failed can wait for one bounded SFU publication
+// retry before its subscription is ready. Keep the receive deadline finite,
+// but leave enough headroom for a busy venue/NAT so a healthy join is not
 // mistaken for a failed receive. The receive slot's watchdog and boundary
 // wait, the Standard direct call's replacement watchdog and the PRO LAN-direct
 // listener's notice use it (Phase 5 C4-2 moved it here from the guest).

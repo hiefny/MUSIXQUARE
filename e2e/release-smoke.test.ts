@@ -88,7 +88,6 @@ test.describe('Production release smoke', () => {
           code: document.getElementById('setup-code-area')?.style.display,
           join: document.getElementById('setup-join-area')?.style.display,
           autoJoin: document.getElementById('setup-auto-join-area')?.style.display,
-          role: document.getElementById('setup-role-area')?.style.display,
         })),
       ).toEqual({
         blocked: false,
@@ -97,7 +96,6 @@ test.describe('Production release smoke', () => {
         code: 'none',
         join: 'none',
         autoJoin: 'none',
-        role: 'none',
       });
       await expect(page.locator('html')).toHaveAttribute('lang', initialView.language);
       await expect(page).toHaveURL((url) => url.pathname === initialView.path);

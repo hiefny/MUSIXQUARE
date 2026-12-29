@@ -983,8 +983,6 @@ export interface StateTree {
     masterVolume: number;
     settingsSyncEnabled: boolean;
     channelMode: number;
-    isSurroundMode: boolean;
-    surroundChannelIndex: number;
     reverbMix: number;
     reverbDecay: number;
     reverbPreDelay: number;
@@ -1244,8 +1242,6 @@ interface ProSystemAudioUiState {
   ownerParticipantId: string | null;
   isLocalOwner: boolean;
   localRequestPending: boolean;
-  canStart: boolean;
-  canStop: boolean;
   claimExpiresAt: number | null;
   liveExpiresAt: number | null;
 }
@@ -1334,7 +1330,6 @@ interface BaseEventMap {
   'audio:set-volume': [volume: number];
   'audio:volume-changed': [volume: number];
   'audio:apply-youtube-volume': [];
-  'audio:connect-surround': [channelIdx: number];
   'audio:set-channel-mode': [mode: number];
   'audio:update-effect': [type: string, param: string, value: number, isPreview?: boolean];
   /** Turn virtual bass, treble and surround off in one step. */

@@ -403,8 +403,6 @@ const ms: Record<I18nKey, string> = {
   'setup.change_later': 'Anda boleh melaraskannya pada bila-bila masa dalam Tetapan.',
   'setup.welcome_title': 'Selamat Datang',
   'setup.join_session_subtitle': 'Anda akan menyertai sesi {{code}}.',
-  'setup.select_role': 'Sila pilih peranan',
-  'setup.select_role_alt': 'Sila pilih peranan',
   'setup.greeting': 'Helo!',
   'setup.hello_select_role': 'Cipta bilik atau sertai bilik sedia ada.',
   'setup.enter_code': 'Masukkan kod jemputan 6 digit',

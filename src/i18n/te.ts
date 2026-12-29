@@ -386,8 +386,6 @@ const te: Record<I18nKey, string> = {
   'setup.change_later': 'దీన్ని సెట్టింగ్‌లలో ఎప్పుడైనా మార్చవచ్చు.',
   'setup.welcome_title': 'స్వాగతం',
   'setup.join_session_subtitle': 'మీరు {{code}} సెషన్‌లో చేరబోతున్నారు.',
-  'setup.select_role': 'ఒక పాత్రను ఎంచుకోండి',
-  'setup.select_role_alt': 'ఒక పాత్రను ఎంచుకోండి',
   'setup.greeting': 'నమస్కారం!',
   'setup.hello_select_role': 'గదిని సృష్టించండి లేదా ఒక గదిలో చేరండి.',
   'setup.enter_code': '6 అంకెల ఆహ్వాన కోడ్‌ను నమోదు చేయండి',

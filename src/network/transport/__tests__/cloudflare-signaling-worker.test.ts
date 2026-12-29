@@ -1230,16 +1230,12 @@ describe('Cloudflare signaling protocol validation boundaries', () => {
       publicationId: 'system-audio-publication-0001',
       negotiationId: 'system-audio-negotiation-0001',
     };
-    const probeOffer = {
+    const offer = {
       ...common,
       kind: 'offer',
       direction: 'publisher',
-      phase: 'probe',
-      description: { type: 'offer', sdp: 'v=0\r\n' },
-    };
-    const offer = {
-      ...probeOffer,
       phase: 'media',
+      description: { type: 'offer', sdp: 'v=0\r\n' },
       trackId: 'captured-stereo-track',
     };
     const answer = {
@@ -1267,10 +1263,6 @@ describe('Cloudflare signaling protocol validation boundaries', () => {
       reason: 'fallback',
     };
 
-    expect(signalingProtocol.normalizeProRealtimeFrame(frame(probeOffer))).toMatchObject({
-      channel: 'system-audio-signal',
-      payload: probeOffer,
-    });
     expect(signalingProtocol.normalizeProRealtimeFrame(frame(offer))).toMatchObject({
       channel: 'system-audio-signal',
       payload: offer,
@@ -1305,19 +1297,17 @@ describe('Cloudflare signaling protocol validation boundaries', () => {
     const invalidPayloads = [
       { ...offer, direction: 'subscriber' },
       { ...answer, direction: 'publisher' },
-      { ...probeOffer, trackId: 'stereo-track' },
-      { ...offer, phase: 'probe' },
-      { ...probeOffer, phase: 'media' },
       { ...offer, phase: 'unknown' },
       { ...answer, phase: 'unknown' },
       (({ phase: _phase, ...withoutPhase }) => withoutPhase)(offer),
+      (({ trackId: _trackId, ...withoutTrackId }) => withoutTrackId)(offer),
       (({ phase: _phase, ...withoutPhase }) => withoutPhase)(answer),
       { ...offer, trackId: '' },
       { ...offer, trackId: 'x'.repeat(161) },
       { ...offer, trackIds: { L: 'left', R: 'right' } },
       { ...answer, trackId: 'stereo-track' },
       {
-        ...probeOffer,
+        ...offer,
         description: {
           type: 'offer',
           sdp: 'v=0\r\na=candidate:1 1 udp 1 192.168.1.20 5000 typ host\r\n',
@@ -1335,14 +1325,14 @@ describe('Cloudflare signaling protocol validation boundaries', () => {
         description: { type: 'answer', sdp: 'v=0\r\na=end-of-candidates\r\n' },
       },
       {
-        ...probeOffer,
+        ...offer,
         description: { type: 'offer', sdp: 'v=0\r\nc=IN IP4 192.168.1.20\r\n' },
       },
       {
         ...answer,
         description: { type: 'answer', sdp: 'v=0\r\nc=IN IP6 fd00::20\r\n' },
       },
-      { ...candidate, phase: 'probe' },
+      { ...candidate, phase: 'media' },
       {
         ...candidate,
         candidate: {
@@ -4052,9 +4042,10 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       frame('system-audio-order-event-0001', {
         ...common,
         kind: 'offer',
-        phase: 'probe',
+        phase: 'media',
         negotiationId: firstNegotiationId,
         description: { type: 'offer', sdp: 'v=0\r\nc=IN IP4 0.0.0.0\r\n' },
+        trackId: 'captured-stereo-track',
       }),
     );
     await firstEntered;
@@ -4072,9 +4063,10 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       frame('system-audio-order-event-0003', {
         ...common,
         kind: 'offer',
-        phase: 'probe',
+        phase: 'media',
         negotiationId: secondNegotiationId,
         description: { type: 'offer', sdp: 'v=0\r\nc=IN IP4 0.0.0.0\r\n' },
+        trackId: 'captured-stereo-track',
       }),
     );
     await Promise.resolve();
@@ -4155,11 +4147,12 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
             kind: 'offer',
             targetParticipantId: 'system-audio-backlog-subscriber',
             direction: 'publisher',
-            phase: 'probe',
+            phase: 'media',
             generation: 13,
             publicationId: 'system-audio-backlog-publication-0001',
             negotiationId: `system-audio-backlog-negotiation-${String(index).padStart(4, '0')}`,
             description: { type: 'offer', sdp: 'v=0\r\nc=IN IP4 0.0.0.0\r\n' },
+            trackId: 'captured-stereo-track',
           },
         }),
       );
@@ -4208,11 +4201,12 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
             kind: 'offer',
             targetParticipantId: 'system-audio-maintenance-target',
             direction: 'publisher',
-            phase: 'probe',
+            phase: 'media',
             generation: 14,
             publicationId: 'system-audio-maintenance-publication-0001',
             negotiationId: `system-audio-maintenance-negotiation-${String(index).padStart(4, '0')}`,
             description: { type: 'offer', sdp: paddedSdp },
+            trackId: 'captured-stereo-track',
           },
         }),
       );

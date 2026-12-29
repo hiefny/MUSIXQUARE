@@ -14,19 +14,15 @@
  * - player/playback.ts, the late-join bootstrap on peer connect:
  *   playback-extended.test.ts "sends system audio bootstrap without file
  *   playback payloads".
- * - network/system-audio-host.ts (a late peer, the direct-route failure
- *   handoff and the remote fallback after an SFU outage): below, driven
- *   through the real host and Standard SFU modules, the real delivery policy,
- *   protocol router, peer-state, state, bus and managed timers.
+ * - network/system-audio-host.ts (a late peer and the direct-route failure
+ *   handoff): below, driven through the real host and Standard SFU modules,
+ *   the real delivery policy, protocol router, peer-state, state, bus and
+ *   managed timers.
  *
- * Phase 5 5B-OV2 removed a sixth sender, network/system-audio-sfu.ts (a late
- * LAN peer whose SFU capability marker arrived after the peer event): the host
- * no longer reads that marker (old-version survey OV-B05), so a late LAN peer
- * gets the host's late-peer START once and goes to the SFU at once (the row
- * "Standard SFU, late ninth LAN listener" below). Guests stop sending the
- * marker in Phase 5.5 train 3 (OV-F06); the one a 9.0.16 to 9.0.21 guest still
- * sends reaches the host's protocol router over the exact live connection and
- * starts nothing (the row "drops the raw SFU capability marker ..." below).
+ * network/system-audio-sfu.ts sends none. The SFU capability marker a 9.0.16
+ * to 9.0.21 guest still sends reaches the host's protocol router over the
+ * exact live connection and starts nothing (the row "drops the raw SFU
+ * capability marker ..." below).
  *
  * Replaced, as in system-audio-standard-publish-evidence.test.ts, all native
  * seams: RTCPeerConnection and the Cloudflare Realtime API
@@ -260,66 +256,9 @@ describe('every Standard START sender sends the shared normalized frame', () => 
     },
   );
 
-  it.each(SURFACES)(
-    'host, remote fallback after an SFU outage: $stored is sent as $sent',
-    async ({ stored, sent }) => {
-      shareWithSurface(stored);
-      // Nine remote listeners: eight take the direct slots, the ninth the SFU.
-      const listeners = Array.from({ length: 9 }, (_, index) => guest(index + 1, 'remote'));
-      setState('network.connectedPeers', listeners);
-      installTransport();
-      bus.emit('system-audio:streams-ready');
-      await advance(PUBLISH_SETTLE_MS);
-      const sfuListener = listeners[8]!;
-      expect(PublisherPeerConnection.instances).toHaveLength(1);
-
-      // A direct listener leaves, which frees one direct slot, and then the
-      // SFU publication fails at runtime.
-      const [leaving, ...staying] = listeners;
-      setState('network.connectedPeers', staying);
-      bus.emit('network:peer-disconnected', leaving!.id);
-      PublisherPeerConnection.instances[0]!.setConnectionState('failed');
-      await advance(0);
-
-      expect(startFrames()).toEqual([
-        { to: sfuListener.id, frame: { type: MSG.SYSTEM_AUDIO_START, surface: sent } },
-      ]);
-    },
-  );
-
-  it.each(SURFACES)(
-    'Standard SFU, late ninth LAN listener: $stored is sent as $sent, once, by the host (5B-OV2)',
-    async ({ stored, sent }) => {
-      shareWithSurface(stored);
-      // Eight LAN listeners hold every direct slot.
-      const listeners = Array.from({ length: 8 }, (_, index) => guest(index + 1, 'local'));
-      setState('network.connectedPeers', listeners);
-      installTransport();
-      bus.emit('system-audio:streams-ready');
-      await advance(0);
-
-      // A ninth LAN listener joins: the host's late-peer START, then the SFU.
-      const late = guest(9, 'local');
-      setState('network.connectedPeers', [...listeners, late]);
-      bus.emit('orchestrator:peer-joined', late.id);
-      await advance(PUBLISH_SETTLE_MS);
-
-      expect(startFrames()).toEqual([
-        { to: late.id, frame: { type: MSG.SYSTEM_AUDIO_START, surface: sent } },
-      ]);
-      const lateFrames = conns.at(-1)!.send.mock.calls.map(([frame]) => frame as { type?: string });
-      expect(lateFrames.map((frame) => frame.type)).toEqual([
-        MSG.SYSTEM_AUDIO_START,
-        MSG.SYSTEM_AUDIO_SFU_READY,
-      ]);
-      expect(lateFrames[1]).toMatchObject({ audience: 'all' });
-    },
-  );
-
   it('drops the raw SFU capability marker 9.0.16 to 9.0.21 guests still send, with no warning, frame or route change', async () => {
     shareWithSurface('browser');
-    // Nine LAN listeners: the share starts on the SFU with the 'all' audience.
-    const listeners = Array.from({ length: 9 }, (_, index) => guest(index + 1, 'local'));
+    const listeners = [guest(1, 'local'), guest(2, 'local')];
     setState('network.connectedPeers', listeners);
     setState(
       'network.activeHostConnByPeerId',
@@ -327,9 +266,17 @@ describe('every Standard START sender sends the shared normalized frame', () => 
     );
     const calls = installTransport();
     bus.emit('system-audio:streams-ready');
+    await advance(0);
+    // The first listener's direct call fails, so the SFU has a publication.
+    calls.get(listeners[0]!.id)?.close();
     await advance(PUBLISH_SETTLE_MS);
     const delivery = getSystemAudioShareDeliverySnapshot();
-    expect(delivery).toMatchObject({ active: true, mode: 'all-sfu' });
+    expect(delivery).toMatchObject({
+      active: true,
+      directPeerIds: [listeners[1]!.id],
+      sfuPeerIds: [listeners[0]!.id],
+    });
+    const placedCalls = [...calls.values()];
     const realtimeRequests = publisherRealtime.requests.length;
     const publications = PublisherPeerConnection.instances.length;
     for (const conn of conns) conn.send.mockClear();
@@ -348,7 +295,7 @@ describe('every Standard START sender sends the shared normalized frame', () => 
     expect(debugLines().filter((line) => line.includes('stale guest connection'))).toEqual([]);
     expect(log.warn).not.toHaveBeenCalled();
     expect(conns.flatMap((conn) => conn.send.mock.calls)).toEqual([]);
-    expect(calls.size).toBe(0);
+    expect([...calls.values()].every((call, index) => call === placedCalls[index])).toBe(true);
     expect(publisherRealtime.requests).toHaveLength(realtimeRequests);
     expect(PublisherPeerConnection.instances).toHaveLength(publications);
     expect(getSystemAudioShareDeliverySnapshot()).toEqual(delivery);

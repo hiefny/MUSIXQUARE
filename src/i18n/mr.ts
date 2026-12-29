@@ -386,8 +386,6 @@ const mr: Record<I18nKey, string> = {
   'setup.change_later': 'हे सेटिंग्जमध्ये कधीही समायोजित करता येईल.',
   'setup.welcome_title': 'स्वागत आहे',
   'setup.join_session_subtitle': 'तुम्ही सत्र {{code}} मध्ये सामील होणार आहात.',
-  'setup.select_role': 'कृपया भूमिका निवडा',
-  'setup.select_role_alt': 'कृपया भूमिका निवडा',
   'setup.greeting': 'नमस्कार!',
   'setup.hello_select_role': 'रूम तयार करा किंवा एखाद्या रूममध्ये सामील व्हा.',
   'setup.enter_code': '6-अंकी आमंत्रण कोड प्रविष्ट करा',

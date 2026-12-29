@@ -46,7 +46,6 @@ vi.mock('../../audio/engine.ts', () => ({
   initAudio: async () => undefined,
   getFilePlaybackDestination: () => null,
   getWidener: () => null,
-  getSurroundSplitter: () => null,
 }));
 
 vi.mock('../../network/peer.ts', async (importOriginal) => ({

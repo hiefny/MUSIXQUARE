@@ -397,8 +397,6 @@ const fi: Record<I18nKey, string> = {
   'setup.change_later': 'Voit muuttaa tätä milloin tahansa Asetuksissa.',
   'setup.welcome_title': 'Tervetuloa',
   'setup.join_session_subtitle': 'Olet liittymässä istuntoon {{code}}.',
-  'setup.select_role': 'Valitse rooli',
-  'setup.select_role_alt': 'Valitse rooli',
   'setup.greeting': 'Hei!',
   'setup.hello_select_role': 'Luo huone tai liity huoneeseen.',
   'setup.enter_code': 'Anna 6-numeroinen kutsukoodi',

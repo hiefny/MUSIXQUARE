@@ -270,8 +270,6 @@ describe('PRO canonical commits while native preparation is superseded', () => {
         ownerParticipantId: null,
         isLocalOwner: false,
         localRequestPending: false,
-        canStart: true,
-        canStop: false,
         claimExpiresAt: null,
         liveExpiresAt: null,
         publication: null,

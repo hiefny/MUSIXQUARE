@@ -388,8 +388,6 @@ const fa: Record<I18nKey, string> = {
   'setup.change_later': 'هر زمان خواستید می‌توانید این مورد را در تنظیمات تغییر دهید.',
   'setup.welcome_title': 'خوش آمدید',
   'setup.join_session_subtitle': 'در آستانهٔ پیوستن به جلسهٔ {{code}} هستید.',
-  'setup.select_role': 'یک نقش انتخاب کنید',
-  'setup.select_role_alt': 'یک نقش انتخاب کنید',
   'setup.greeting': 'سلام!',
   'setup.hello_select_role': 'یک اتاق بسازید یا به اتاقی بپیوندید.',
   'setup.enter_code': 'کد دعوت 6 رقمی را وارد کنید',

@@ -1766,7 +1766,6 @@ describe('every press shrink', () => {
         '#demo-overlay .ch-opt.demo-choice',
         '#media-source-overlay .file-select-btn',
         '#role-badge',
-        '#setup-role-grid .ch-opt',
         '#tab-settings .ch-opt',
         '#youtube-ios-sync-overlay > .dialog-primary',
         '.accent-action-btn',

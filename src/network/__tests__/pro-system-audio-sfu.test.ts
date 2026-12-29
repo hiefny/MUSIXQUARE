@@ -206,11 +206,13 @@ beforeEach(() => {
   installSuccessfulFetchRouting();
   vi.stubGlobal('RTCPeerConnection', MockRTCPeerConnection);
   vi.stubGlobal('MediaStream', MockMediaStream);
-  proSfu.stopProSystemAudioSfu();
+  proSfu.stopProSystemAudioSfuPublisher();
+  proSfu.stopProSystemAudioSfuSubscriber();
 });
 
 afterEach(() => {
-  proSfu.stopProSystemAudioSfu();
+  proSfu.stopProSystemAudioSfuPublisher();
+  proSfu.stopProSystemAudioSfuSubscriber();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -312,7 +314,6 @@ describe('PRO system-audio SFU publisher', () => {
     expect(JSON.stringify(descriptor)).not.toContain('private-owner-token');
     expect(Object.isFrozen(descriptor)).toBe(true);
     expect(events.map((event) => event.type === 'publisher-state' && event.state)).toEqual([
-      'publishing',
       'published',
     ]);
 
@@ -612,7 +613,7 @@ describe('PRO system-audio SFU held fallback', () => {
     expect(sender.track).toBeNull();
     expect(sender.setParameters).not.toHaveBeenCalled();
     expect(track.applyConstraints).not.toHaveBeenCalled();
-    expect(publisherEvents(events).map((event) => event.state)).toEqual(['publishing']);
+    expect(publisherEvents(events).map((event) => event.state)).toEqual([]);
     expect(heldLines()).toEqual([expect.stringMatching(PREPARED)]);
     expect(sfuLines()).toEqual([]);
     expectPrivateLines();
@@ -636,16 +637,13 @@ describe('PRO system-audio SFU held fallback', () => {
     expect(heldLines()).toEqual([expect.stringMatching(PREPARED), expect.stringMatching(RELEASED)]);
     // Released is not committed: no published line or event yet.
     expect(sfuLines()).toEqual([]);
-    expect(publisherEvents(events).map((event) => event.state)).toEqual(['publishing']);
+    expect(publisherEvents(events).map((event) => event.state)).toEqual([]);
 
     proSfu.reportProSystemAudioSfuPublisherCommitted(descriptor);
     proSfu.reportProSystemAudioSfuPublisherCommitted(descriptor);
 
     expect(sfuLines()).toEqual([PUBLISHED]);
-    expect(publisherEvents(events).map((event) => event.state)).toEqual([
-      'publishing',
-      'published',
-    ]);
+    expect(publisherEvents(events).map((event) => event.state)).toEqual(['published']);
     expect(publisherEvents(events).at(-1)?.descriptor).toBe(descriptor);
     // From here it is an ordinary publication: its stop names it and logs no held line.
     proSfu.stopProSystemAudioSfuPublisher();

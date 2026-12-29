@@ -105,6 +105,7 @@ interface DirectOfferSignal extends DirectSignalBase {
   direction: 'publisher';
   phase: 'media';
   description: { type: 'offer'; sdp: string };
+  /** Nothing reads it, but the signaling server refuses an offer without it. */
   trackId: string;
 }
 
@@ -153,7 +154,6 @@ export interface ProSystemAudioDirectInboundSignalContext {
 export interface ProSystemAudioDirectInboundOfferContext extends ProSystemAudioDirectInboundSignalContext {
   kind: 'offer';
   ownerParticipantId: string;
-  trackId: string;
 }
 
 export interface ProSystemAudioDirectTrackReadyEvent {
@@ -435,8 +435,6 @@ function parseSignal(value: unknown): DirectSignal | null {
     publicationId: value.publicationId,
     negotiationId: value.negotiationId,
   };
-  // The retired two-round-trip protocol's 'probe' offer and answer parse to
-  // null, so a mixed-version pair never builds a route and uses the SFU.
   if (value.kind === 'offer' && value.direction === 'publisher') {
     if (
       value.phase !== 'media' ||
@@ -2568,7 +2566,6 @@ function handleRealtimeFrame(frame: ProServerEventEnvelope | ProRealtimeRelayEnv
         ...context,
         kind: 'offer',
         ownerParticipantId: senderParticipantId,
-        trackId: signal.trackId,
       })
     ) {
       return;

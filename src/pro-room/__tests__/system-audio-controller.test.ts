@@ -226,7 +226,6 @@ describe('ProRoomSystemAudioController', () => {
       phase: 'preparing',
       localRequestPending: true,
       isLocalOwner: false,
-      canStart: false,
     });
 
     pending.resolve({ systemAudio: preparing(), leaseId: LEASE_ID });
@@ -241,7 +240,6 @@ describe('ProRoomSystemAudioController', () => {
       phase: 'preparing',
       localRequestPending: false,
       isLocalOwner: true,
-      canStop: true,
     });
   });
 
@@ -491,7 +489,7 @@ describe('ProRoomSystemAudioController', () => {
     expect(controller.acceptHeartbeatProSystemAudioState(idle(1))).toEqual(idle(1));
     expect(lost).toEqual(['authoritative-revocation']);
     expect(controller.acceptHeartbeatProSystemAudioState(live())).toEqual(idle(1));
-    expect(controller.getViewState()).toMatchObject({ phase: 'idle', canStart: true });
+    expect(controller.getViewState()).toMatchObject({ phase: 'idle', localRequestPending: false });
   });
 
   it('blocks a remote owner but lets a newer generation replace local state', () => {
@@ -504,7 +502,6 @@ describe('ProRoomSystemAudioController', () => {
       phase: 'preparing',
       ownerParticipantId: REMOTE_ID,
       isLocalOwner: false,
-      canStart: false,
     });
     expect(lost).toEqual([]);
   });

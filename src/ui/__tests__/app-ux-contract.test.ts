@@ -152,7 +152,6 @@ describe('app UX markup contract', () => {
       '.playlist-entry.is-removal-selected::before',
       '.dialog-primary',
       '.btn-ob-primary',
-      '#setup-role-grid .ch-opt.selected',
       '.chat-youtube-btn',
     ]) {
       expect(declarationsForSelector(selector).join('\n'), selector).not.toMatch(
@@ -546,9 +545,7 @@ describe('app UX markup contract', () => {
   });
 
   it('keeps decoration and descriptions out of a read-through', () => {
-    const pictures = [
-      ...appDocument.querySelectorAll('.help-title svg, .ob-icon-circle svg, .wordmark-decor svg'),
-    ];
+    const pictures = [...appDocument.querySelectorAll('.help-title svg, .ob-icon-circle svg')];
     expect(pictures.length).toBeGreaterThan(14);
     expect(pictures.every((picture) => picture.closest('svg[aria-hidden], div[aria-hidden]'))).toBe(
       true,

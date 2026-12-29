@@ -1515,7 +1515,7 @@ describe('the same device as publisher (S11) and begin re-entrancy', () => {
     await applyState(live(sfuPublication()));
     await advance(PRO_TRACK_AT_MS);
 
-    // A race the UI does not offer directly (canStart needs an idle share):
+    // A race the UI does not offer directly (it asks for an idle share first):
     // the local sharing claim lands while the remote share is still received.
     claimSharing();
     await applyState(localLive(2));

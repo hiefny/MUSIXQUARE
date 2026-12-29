@@ -65,7 +65,6 @@ vi.mock('../../audio/context.ts', () => ({
 vi.mock('../../audio/engine.ts', () => ({
   initAudio: mocks.initAudio,
   getFilePlaybackDestination: vi.fn(() => null),
-  getSurroundSplitter: vi.fn(() => null),
 }));
 
 vi.mock('../../network/peer.ts', () => ({

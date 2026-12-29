@@ -37,7 +37,6 @@ vi.mock('../../audio/effects.ts', () => ({
   applySettings: vi.fn(async () => {}),
 }));
 vi.mock('../../ui/player-controls.ts', () => ({
-  showPlacementToastForChannel: vi.fn(),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
 }));

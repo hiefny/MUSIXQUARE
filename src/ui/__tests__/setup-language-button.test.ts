@@ -57,7 +57,6 @@ describe('phone start screen language button', () => {
       'setup-code-area',
       'setup-join-area',
       'setup-auto-join-area',
-      'setup-role-area',
     ]);
     const responsive = await stylesheetLayer('responsive');
     const phone = [

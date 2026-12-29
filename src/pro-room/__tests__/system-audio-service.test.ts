@@ -2711,7 +2711,10 @@ describe('PRO system-audio service orchestration', () => {
 
     await vi.advanceTimersByTimeAsync(2_500);
     expect(api.releaseSystemAudioLease).toHaveBeenCalledTimes(2);
-    expect(getProSystemAudioViewState()).toMatchObject({ phase: 'idle', canStart: true });
+    expect(getProSystemAudioViewState()).toMatchObject({
+      phase: 'idle',
+      localRequestPending: false,
+    });
   });
 
   it('does not retry an old-incarnation release against a newly acquired lease', async () => {
@@ -2739,7 +2742,7 @@ describe('PRO system-audio service orchestration', () => {
     expect(getProSystemAudioViewState()).toMatchObject({
       phase: 'preparing',
       generation: 2,
-      canStop: true,
+      isLocalOwner: true,
     });
 
     oldRelease.resolve(idle(1));
@@ -2753,7 +2756,7 @@ describe('PRO system-audio service orchestration', () => {
     expect(getProSystemAudioViewState()).toMatchObject({
       phase: 'preparing',
       generation: 2,
-      canStop: true,
+      isLocalOwner: true,
     });
   });
 
@@ -2798,7 +2801,7 @@ describe('PRO system-audio service orchestration', () => {
     expect(getProSystemAudioViewState()).toMatchObject({
       phase: 'live',
       generation: 2,
-      canStop: true,
+      isLocalOwner: true,
     });
   });
 
@@ -2859,7 +2862,7 @@ describe('PRO system-audio service orchestration', () => {
     expect(getProSystemAudioViewState()).toMatchObject({
       phase: 'live',
       generation: 2,
-      canStop: true,
+      isLocalOwner: true,
     });
   });
 
@@ -2902,7 +2905,10 @@ describe('PRO system-audio service orchestration', () => {
     pendingRelease.resolve(idle(1));
     await expect(release).resolves.toEqual(idle(1));
     expect(api.releaseSystemAudioLease).toHaveBeenCalledTimes(1);
-    expect(getProSystemAudioViewState()).toMatchObject({ phase: 'idle', canStart: true });
+    expect(getProSystemAudioViewState()).toMatchObject({
+      phase: 'idle',
+      localRequestPending: false,
+    });
   });
 
   it('does not attach an old subscriber track after a new room binds at the same generation', async () => {
@@ -3153,7 +3159,7 @@ describe('PRO system-audio service orchestration', () => {
     expect(getProSystemAudioViewState()).toMatchObject({
       phase: 'preparing',
       generation: 2,
-      canStop: true,
+      isLocalOwner: true,
     });
 
     await vi.advanceTimersByTimeAsync(2_500);
@@ -3161,7 +3167,7 @@ describe('PRO system-audio service orchestration', () => {
     expect(getProSystemAudioViewState()).toMatchObject({
       phase: 'idle',
       generation: 2,
-      canStart: true,
+      localRequestPending: false,
     });
   });
 
@@ -3206,7 +3212,7 @@ describe('PRO system-audio service orchestration', () => {
     expect(getProSystemAudioViewState()).toMatchObject({
       phase: 'preparing',
       generation: 2,
-      canStop: true,
+      isLocalOwner: true,
     });
 
     await publishLocalProSystemAudio({} as MediaStreamTrack);
@@ -3487,7 +3493,7 @@ describe('PRO system-audio service orchestration', () => {
     expect(getProSystemAudioViewState()).toMatchObject({
       phase: 'idle',
       isLocalOwner: false,
-      canStart: true,
+      localRequestPending: false,
     });
 
     await vi.advanceTimersByTimeAsync(30_000);
@@ -4124,7 +4130,6 @@ describe('PRO system-audio held SFU fallback beside the LAN-direct attempt', () 
       type: 'publisher-state',
       state: 'failed',
       descriptor: null,
-      message: 'PRO system-audio SFU publisher connection failed',
     });
     mocks.holdReady.mockReturnValue(false);
     mocks.releaseHold.mockRejectedValue(new Error('PRO_SFU_FALLBACK_UNAVAILABLE'));

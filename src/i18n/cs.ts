@@ -396,8 +396,6 @@ const cs: Record<I18nKey, string> = {
   'setup.change_later': 'Můžete to kdykoli změnit v Nastavení.',
   'setup.welcome_title': 'Vítejte',
   'setup.join_session_subtitle': 'Chystáte se připojit k relaci {{code}}.',
-  'setup.select_role': 'Vyberte roli',
-  'setup.select_role_alt': 'Vyberte roli',
   'setup.greeting': 'Dobrý den!',
   'setup.hello_select_role': 'Vytvořte místnost nebo se k některé připojte.',
   'setup.enter_code': 'Zadejte šestimístný zvací kód',

@@ -91,8 +91,6 @@ export async function applySettings(deferReverbImpulse = false): Promise<void> {
   const exciterOn = getState('audio.exciter');
   const eqValues = getState('audio.eqValues');
   const channelMode = getState('audio.channelMode');
-  const isSurroundMode = getState('audio.isSurroundMode');
-  const surroundChannelIndex = getState('audio.surroundChannelIndex');
   const subFreq = getState('audio.subFreq');
 
   // Reverb pre-delay is a DelayNode, so a change applies instantly without
@@ -151,7 +149,7 @@ export async function applySettings(deferReverbImpulse = false): Promise<void> {
 
   // Virtual Bass. A reconnected input starts while the gain is still 0; the
   // ramp waits a few ms so the filters' and compressors' onset stays masked.
-  const isWooferRole = channelMode === 2 || (isSurroundMode && surroundChannelIndex === 3);
+  const isWooferRole = channelMode === 2;
   const vbg = getVbGain();
   if (vbg) {
     const targetGain = isWooferRole ? 0 : virtualBass;

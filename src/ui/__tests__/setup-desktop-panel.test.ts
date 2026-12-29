@@ -28,7 +28,6 @@ vi.mock('../toast.ts', () => ({
 vi.mock('../player-controls.ts', () => ({
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
-  showPlacementToastForChannel: vi.fn(),
 }));
 
 vi.mock('../../core/wake-lock.ts', () => ({
@@ -63,7 +62,6 @@ function renderSetup(): void {
         <div id="setup-welcome-area" style="display: none">
           <div id="setup-welcome-header"></div><div id="ob-slider-area"></div>
         </div>
-        <div id="setup-role-area" style="display: none"></div>
         <div id="setup-join-area" style="display: none">
           <div class="setup-header-text"><h2>Join</h2></div>
           <div id="guest-stage" class="setup-guest-qr-stage"></div>

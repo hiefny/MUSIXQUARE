@@ -398,8 +398,6 @@ const uk: Record<I18nKey, string> = {
   'setup.change_later': 'Це можна будь-коли змінити в налаштуваннях.',
   'setup.welcome_title': 'Вітаємо',
   'setup.join_session_subtitle': 'Ви приєднаєтеся до сеансу {{code}}.',
-  'setup.select_role': 'Виберіть роль',
-  'setup.select_role_alt': 'Виберіть роль',
   'setup.greeting': 'Вітаємо!',
   'setup.hello_select_role': 'Створіть кімнату або приєднайтеся до наявної.',
   'setup.enter_code': 'Введіть 6-значний код запрошення',

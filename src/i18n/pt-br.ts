@@ -401,8 +401,6 @@ const ptBr: Record<I18nKey, string> = {
   'setup.change_later': 'Você pode mudar isso depois nas Configurações.',
   'setup.welcome_title': 'Boas-vindas',
   'setup.join_session_subtitle': 'Você vai entrar na sala {{code}}.',
-  'setup.select_role': 'Selecione uma função',
-  'setup.select_role_alt': 'Selecione uma função',
   'setup.greeting': 'Olá!',
   'setup.hello_select_role': 'Crie uma sala ou entre em uma existente.',
   'setup.enter_code': 'Digite o código de convite de 6 dígitos',

@@ -388,8 +388,6 @@ const hi: Record<I18nKey, string> = {
   'setup.change_later': 'आप इसे सेटिंग्स में कभी भी बदल सकते हैं।',
   'setup.welcome_title': 'स्वागत है',
   'setup.join_session_subtitle': 'आप सेशन {{code}} में शामिल होने वाले हैं।',
-  'setup.select_role': 'कृपया कोई भूमिका चुनें',
-  'setup.select_role_alt': 'कृपया कोई भूमिका चुनें',
   'setup.greeting': 'नमस्ते!',
   'setup.hello_select_role': 'रूम बनाएँ या किसी रूम में शामिल हों।',
   'setup.enter_code': '6 अंकों का आमंत्रण कोड दर्ज करें',

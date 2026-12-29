@@ -400,8 +400,6 @@ const ru: Record<I18nKey, string> = {
   'setup.change_later': 'Вы сможете изменить это позже в Настройках.',
   'setup.welcome_title': 'Добро пожаловать',
   'setup.join_session_subtitle': 'Вы собираетесь войти в комнату {{code}}.',
-  'setup.select_role': 'Пожалуйста, выберите роль',
-  'setup.select_role_alt': 'Пожалуйста, выберите роль',
   'setup.greeting': 'Здравствуйте!',
   'setup.hello_select_role': 'Создайте комнату или войдите в существующую.',
   'setup.enter_code': 'Введите 6-значный код приглашения',

@@ -403,8 +403,6 @@ const de: Record<I18nKey, string> = {
   'setup.change_later': 'Du kannst es später in den Einstellungen ändern.',
   'setup.welcome_title': 'Willkommen',
   'setup.join_session_subtitle': 'Du trittst gleich Raum {{code}} bei.',
-  'setup.select_role': 'Bitte wähle eine Rolle',
-  'setup.select_role_alt': 'Bitte wähle eine Rolle',
   'setup.greeting': 'Hallo!',
   'setup.hello_select_role': 'Erstelle einen Raum oder tritt einem bei.',
   'setup.enter_code': '6-stelligen Einladungscode eingeben',

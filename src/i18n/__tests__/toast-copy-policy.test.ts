@@ -114,7 +114,6 @@ const SHARED_TOAST_KEYS = [
   'setup.camera_permission_denied',
   'setup.camera_stream_stalled',
   'setup.camera_unavailable',
-  'setup.select_role_alt',
   'share.remote.download_network_error',
   'share.remote.expired',
   'share.remote.network_error',

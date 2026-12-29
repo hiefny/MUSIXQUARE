@@ -56,7 +56,6 @@ vi.mock('../dialog.ts', () => ({ showDialog: vi.fn() }));
 vi.mock('../player-controls.ts', () => ({
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
-  showPlacementToastForChannel: vi.fn(),
 }));
 vi.mock('../settings.ts', () => ({
   openLanguageDialog: vi.fn(),
@@ -242,12 +241,7 @@ describe('first setup paint with a deferred native View Transition', () => {
     setup.initSetup();
 
     expect(document.getElementById('setup-welcome-area')?.style.display).toBe('flex');
-    for (const id of [
-      'setup-code-area',
-      'setup-join-area',
-      'setup-auto-join-area',
-      'setup-role-area',
-    ]) {
+    for (const id of ['setup-code-area', 'setup-join-area', 'setup-auto-join-area']) {
       expect(document.getElementById(id)?.style.display).toBe('none');
     }
     expect(document.getElementById('btn-setup-host')?.textContent).toBe(en['setup.host_button']);

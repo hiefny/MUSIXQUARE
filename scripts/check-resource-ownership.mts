@@ -82,8 +82,8 @@
  *     key such as a batchSetState reset) outside src/player/ownership.ts, the
  *     setter's home. Final since Phase 5 C4-8: the receive slot
  *     (src/network/system-audio-receive-slot.ts) is the only receive writer,
- *     beside the sharer's own claim, the file playback route's widener input
- *     and the leaveSession reset; no route adapter has an entry, so a direct
+ *     beside the sharer's own claim, the file playback input's connection to
+ *     the widener and the leaveSession reset; no route adapter has an entry, so a direct
  *     write there is unsanctioned.
  *   CHECK 10 System-audio media tuning home (RO-04, Phase 5 C4-1), per file
  *     in the system-audio route files (src/network/system-audio-*.ts and
@@ -876,7 +876,7 @@ const DEFAULT_LOADER_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
 // the slot's interrupt, so the slot's counts stay as they were. C4-6 and C4-7
 // changed no count. Final since C4-8 (the last receive-slot increment): the
 // slot is the only receive writer. The other entries are not receive routes
-// (the sharer's own capture, the file playback route, the leaveSession
+// (the sharer's own capture, the file playback input, the leaveSession
 // reset), and no route adapter has one, so a route that writes the slot
 // itself is UNSANCTIONED; a new entry needs the RO-04 record update.
 
@@ -920,10 +920,7 @@ const SYSTEM_AUDIO_OWNER_CLAIM_BASELINE: Baseline = new Map<string, Allowance>([
 
 /** RO-04: `.input` reads on a receiver named `widener` (the stereo widener's input). */
 const WIDENER_INPUT_USE_BASELINE: Baseline = new Map<string, Allowance>([
-  [
-    'src/audio/engine.ts',
-    { count: 2, reason: 'the file playback route, at graph build and on reconnect' },
-  ],
+  ['src/audio/engine.ts', { count: 1, reason: 'the file playback input, at graph build' }],
   [
     'src/network/system-audio-receive-slot.ts',
     {
@@ -4663,7 +4660,7 @@ export function analyzeResourceOwnership(input: ResourceOwnershipInput): Resourc
       record: 'RO-04',
       hint:
         'a received source connects to the stereo widener through the receive slot; the file ' +
-        'playback route belongs to src/audio/engine.ts',
+        'playback input belongs to src/audio/engine.ts',
       measured: perFile(facts, (f) => f.widenerInputUses, appOnly),
       baseline: WIDENER_INPUT_USE_BASELINE,
     },

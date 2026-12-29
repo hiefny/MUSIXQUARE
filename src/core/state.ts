@@ -142,8 +142,6 @@ export function createInitialState(): StateTree {
       masterVolume: 1.0,
       settingsSyncEnabled: readStoredSettingsSyncEnabled(),
       channelMode: 0,
-      isSurroundMode: false,
-      surroundChannelIndex: -1,
       reverbMix: 0,
       reverbDecay: REVERB_DEFAULT_DECAY,
       reverbPreDelay: REVERB_DEFAULT_PREDELAY,

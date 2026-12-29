@@ -111,7 +111,6 @@ const READ_ALLOWLIST = new Map<string, ReadAllowance>([
   ['src/ui/setup.ts', { appRole: 1, isOperator: 0, reason: 'compatibility-consumer' }],
   ['src/ui/setup-guest.ts', { appRole: 1, isOperator: 0, reason: 'compatibility-consumer' }],
   ['src/ui/setup-host.ts', { appRole: 2, isOperator: 0, reason: 'compatibility-consumer' }],
-  ['src/ui/setup-shared.ts', { appRole: 1, isOperator: 0, reason: 'compatibility-consumer' }],
   ['src/youtube/player.ts', { appRole: 3, isOperator: 0, reason: 'standard-fenced' }],
 ]);
 
@@ -465,12 +464,6 @@ const CALLSITE_FINGERPRINTS = new Map<string, readonly string[]>([
       "read:appRole @ function:proceedToHostCode :: variable appRole = getState('network.appRole') => consumers [appRole -> if (appRole !== 'host')]",
       "read:appRole @ function:startSessionFromHost :: variable appRole = getState('network.appRole') => consumers [appRole -> if (appRole !== 'host' || getState('setup.sessionStarted'))]",
       "write-direct:appRole @ function:startHostFlow :: setState('network.appRole', 'host')",
-    ],
-  ],
-  [
-    'src/ui/setup-shared.ts',
-    [
-      "read:appRole @ function:handleSetupRolePreview :: variable appRole = getState('network.appRole') => consumers [appRole -> if (appRole !== 'guest' && appRole !== 'host')]",
     ],
   ],
   [

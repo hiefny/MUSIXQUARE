@@ -1492,15 +1492,11 @@ describe('PRO system-audio LAN-direct receiver fencing', () => {
     });
     const validOffer = publisherOffer('negotiation_000000000001');
 
-    // The retired probe offer, a second audio m-section and the old trackIds
-    // shape build no route.
+    // An offer of another phase, a second audio m-section and an offer without
+    // its trackId build no route.
     emitRelay(publisherId, {
       ...validOffer,
-      phase: 'probe',
-      description: {
-        type: 'offer',
-        sdp: 'v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel',
-      },
+      phase: 'unknown',
     });
     emitRelay(publisherId, {
       ...validOffer,

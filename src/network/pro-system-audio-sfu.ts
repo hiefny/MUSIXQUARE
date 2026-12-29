@@ -99,15 +99,13 @@ const publisherPreflights = new WeakMap<
 type ProSystemAudioSfuEvent =
   | {
       type: 'publisher-state';
-      state: 'publishing' | 'published' | 'stopped' | 'failed';
+      state: 'published' | 'stopped' | 'failed';
       descriptor: ProSystemAudioSfuPublicationDescriptor | null;
-      message?: string;
     }
   | {
       type: 'subscriber-state';
-      state: 'subscribing' | 'subscribed' | 'disconnected' | 'stopped' | 'failed';
+      state: 'subscribed' | 'disconnected' | 'stopped' | 'failed';
       descriptor: ProSystemAudioSfuPublicationDescriptor | null;
-      message?: string;
       /** On `stopped`: the subscriber ended itself at its descriptor's deadline. */
       expired?: true;
     }
@@ -427,10 +425,6 @@ function sessionDescriptionFromInit(
   return { type: description.type, sdp: description.sdp };
 }
 
-function publicErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function randomSuffix(): string {
   return typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : String(Date.now());
 }
@@ -691,11 +685,6 @@ export function stopProSystemAudioSfuSubscriber(): void {
   stopSubscriberInternal(true);
 }
 
-export function stopProSystemAudioSfu(): void {
-  stopPublisherInternal(true);
-  stopSubscriberInternal(true);
-}
-
 function ensurePublisherCurrent(epoch: number, pc: RTCPeerConnection): void {
   if (epoch !== publisherEpoch || publisherPc !== pc) {
     throw new ProSystemAudioSfuSupersededError();
@@ -743,7 +732,6 @@ async function performPublish(
       // service. A released one does, as a publish always did between its
       // publish and its commit, so the commit's recheck recovers it.
       descriptor: isHolding(heldFallback) ? null : descriptor,
-      message: 'PRO system-audio SFU publisher connection failed',
     });
     stopPublisherInternal(false);
   });
@@ -879,7 +867,6 @@ export function publishProSystemAudioSfu(
       }
     : null;
   publisherHold = hold;
-  emitEvent({ type: 'publisher-state', state: 'publishing', descriptor: null });
   const promise = performPublish(input, epoch, abortController.signal, hold, preflight)
     .catch((error) => {
       if (epoch === publisherEpoch && !(error instanceof ProSystemAudioSfuSupersededError)) {
@@ -892,7 +879,6 @@ export function publishProSystemAudioSfu(
           type: 'publisher-state',
           state: 'failed',
           descriptor: null,
-          message: publicErrorMessage(error),
         });
         stopPublisherInternal(false);
       }
@@ -984,7 +970,6 @@ export async function releaseProSystemAudioSfuPublisherHold(
       type: 'publisher-state',
       state: 'failed',
       descriptor: null,
-      message: publicErrorMessage(error),
     });
     stopPublisherInternal(false);
     throw error;
@@ -1126,7 +1111,6 @@ async function performSubscribe(
         type: 'subscriber-state',
         state: 'disconnected',
         descriptor: subscriberDescriptor,
-        message: 'PRO system-audio SFU subscriber connection interrupted',
       });
       return;
     }
@@ -1148,7 +1132,6 @@ async function performSubscribe(
       type: 'subscriber-state',
       state: 'failed',
       descriptor: active,
-      message: 'PRO system-audio SFU subscriber connection failed',
     });
     stopSubscriberInternal(false);
   });
@@ -1321,7 +1304,6 @@ export function subscribeProSystemAudioSfu(
   subscriberAbortController = abortController;
   subscriberKey = nextKey;
   subscriberDescriptor = descriptor;
-  emitEvent({ type: 'subscriber-state', state: 'subscribing', descriptor });
   const now = Date.now();
   const noticed =
     typeof timing.noticeAt === 'number' &&
@@ -1343,7 +1325,6 @@ export function subscribeProSystemAudioSfu(
           type: 'subscriber-state',
           state: 'failed',
           descriptor,
-          message: publicErrorMessage(error),
         });
         stopSubscriberInternal(false);
       }

@@ -4129,7 +4129,6 @@ describe('PRO system-audio held SFU fallback beside the LAN-direct attempt', () 
       type: 'publisher-state',
       state: 'failed',
       descriptor: null,
-      message: 'PRO system-audio SFU publisher connection failed',
     });
     mocks.holdReady.mockReturnValue(false);
     mocks.releaseHold.mockRejectedValue(new Error('PRO_SFU_FALLBACK_UNAVAILABLE'));

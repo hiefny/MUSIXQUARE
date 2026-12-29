@@ -494,7 +494,6 @@ class ProSfuFake {
     const outcome = this.outcomes.shift() ?? this.defaultOutcome;
     this.key = key;
     this.descriptor = descriptor;
-    this.emit({ type: 'subscriber-state', state: 'subscribing', descriptor });
     let cancel = (): void => {};
     const promise = new Promise<void>((resolve, reject) => {
       const timer =

@@ -81,6 +81,23 @@ function request(body: unknown, options: RequestInit = {}, path = '/internal/v1/
   });
 }
 
+/** A request whose body starts and never ends. */
+function halfRequest(cancel: (reason: unknown) => void, signal?: AbortSignal): Request {
+  const init: RequestInit & { duplex: 'half' } = {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-mxqr-pro-room-generation': '0' },
+    body: new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"roomCode":'));
+      },
+      cancel,
+    }),
+    duplex: 'half',
+    ...(signal && { signal }),
+  };
+  return new Request('https://developer-api-facade.internal/internal/v1/read', init);
+}
+
 function namespace(responseFactory: (request: Request) => Response | Promise<Response>) {
   const seen: Request[] = [];
   return {
@@ -199,6 +216,37 @@ describe('private Developer API facade', () => {
 
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toEqual({ error: 'BACKEND_UNAVAILABLE' });
+  });
+
+  it('gives up on a request body that stops halfway, and never asks the room', async () => {
+    vi.useFakeTimers();
+    const cancel = vi.fn();
+    const rooms = namespace(() => Response.json({}));
+
+    const pending = facadeWorker.fetch(halfRequest(cancel), { PRO_ROOM_DEVELOPER_ROOMS: rooms });
+    await vi.advanceTimersByTimeAsync(10_001);
+    const response = await pending;
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({ error: 'INVALID_REQUEST' });
+    expect(cancel).toHaveBeenCalledWith('REQUEST_BODY_TIMEOUT');
+    expect(rooms.seen).toHaveLength(0);
+  });
+
+  it('stops reading a request whose caller has gone', async () => {
+    const cancel = vi.fn();
+    const caller = new AbortController();
+    const rooms = namespace(() => Response.json({}));
+
+    const pending = facadeWorker.fetch(halfRequest(cancel, caller.signal), {
+      PRO_ROOM_DEVELOPER_ROOMS: rooms,
+    });
+    caller.abort('caller left');
+    const response = await pending;
+
+    expect(response.status).toBe(400);
+    expect(cancel).toHaveBeenCalledWith('caller left');
+    expect(rooms.seen).toHaveLength(0);
   });
 
   it('routes later generations to a distinct room object and rejects body/header mismatches', async () => {
@@ -750,6 +798,50 @@ describe('private Developer API facade', () => {
       mutation,
     });
     expect(JSON.stringify(payload)).not.toContain('private-key-id');
+  });
+
+  it('forwards an exact queue order and refuses any other before the room boundary', async () => {
+    const second = '223e4567-e89b-42d3-a456-426614174000';
+    const rooms = namespace(() =>
+      Response.json({
+        schemaVersion: 1,
+        view: 'queue',
+        roomCode: ROOM_CODE,
+        playlistRevision: 6,
+        currentQueueItemId: null,
+        items: [],
+      }),
+    );
+    const send = (mutation: unknown) =>
+      facadeWorker.fetch(
+        request(
+          { roomCode: ROOM_CODE, keyId: KEY_ID, idempotencyKey: IDEMPOTENCY_KEY, mutation },
+          {},
+          '/internal/v1/queue/mutate',
+        ),
+        { PRO_ROOM_DEVELOPER_ROOMS: rooms },
+      );
+    const order = {
+      type: 'reorder',
+      basePlaylistRevision: 5,
+      queueItemIds: [second, QUEUE_ITEM_ID],
+    };
+
+    expect((await send(order)).status).toBe(200);
+    expect(rooms.seen).toHaveLength(1);
+    await expect(rooms.seen[0]!.json()).resolves.toMatchObject({ mutation: order });
+
+    for (const wrong of [
+      { ...order, queueItemIds: [second, second] },
+      { ...order, queueItemIds: [second, 'not-a-queue-item'] },
+      { ...order, basePlaylistRevision: -1 },
+      { ...order, playlist: 1 },
+    ]) {
+      const response = await send(wrong);
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toEqual({ error: 'INVALID_REQUEST' });
+    }
+    expect(rooms.seen).toHaveLength(1);
   });
 
   it('forwards one exact bounded YouTube batch and sanitizes its queue response', async () => {

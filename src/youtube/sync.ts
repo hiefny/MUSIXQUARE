@@ -13,7 +13,7 @@ import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { t } from '../i18n/index.ts';
 import { getState, setState } from '../core/state.ts';
-import { MANUAL_SYNC_OFFSET_LIMIT_SEC, MSG } from '../core/constants.ts';
+import { clampManualSyncOffset, MANUAL_SYNC_OFFSET_LIMIT_SEC, MSG } from '../core/constants.ts';
 import { setManagedTimer, clearManagedTimer, getManagedTimer } from '../core/timers.ts';
 import {
   getClockCorrectionQuality,
@@ -300,10 +300,7 @@ function resolveGuestPlayingTarget(time: number, duration: number) {
   const canonicalTime = clampYouTubeTime(time, duration);
   // The manual limit constrains user input, never the independent output
   // correction. Adding it before the manual clamp loses 250ms at the limit.
-  const manual = Math.max(
-    -MANUAL_SYNC_OFFSET_LIMIT_SEC,
-    Math.min(MANUAL_SYNC_OFFSET_LIMIT_SEC, getYouTubeManualOffsetSec()),
-  );
+  const manual = clampManualSyncOffset(getYouTubeManualOffsetSec());
   const manualTarget = canonicalTime + manual;
   const requestedTime = manualTarget + guestAudibleLeadAtTargetMs(manualTarget, duration) / 1000;
   return {
@@ -313,10 +310,7 @@ function resolveGuestPlayingTarget(time: number, duration: number) {
 }
 
 function resolveGuestScheduledTarget(time: number, duration: number, delayMs: number) {
-  const manual = Math.max(
-    -MANUAL_SYNC_OFFSET_LIMIT_SEC,
-    Math.min(MANUAL_SYNC_OFFSET_LIMIT_SEC, getYouTubeManualOffsetSec()),
-  );
+  const manual = clampManualSyncOffset(getYouTubeManualOffsetSec());
   const rawTarget = clampYouTubeTime(time, duration) + manual;
   const plannedWaitMs =
     delayMs + Math.max(0, -rawTarget * 1000) - guestAudibleLeadAtTargetMs(rawTarget, duration);

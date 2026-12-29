@@ -12,8 +12,8 @@ import { t } from '../i18n/index.ts';
 import { getState, setState } from '../core/state.ts';
 import {
   MSG,
+  clampManualSyncOffset,
   MANUAL_SYNC_OFFSET_LIMIT_MS,
-  MANUAL_SYNC_OFFSET_LIMIT_SEC,
   PLAYBACK_STATE,
   type PlaybackActivityValue,
   type PlaybackModeValue,
@@ -124,11 +124,6 @@ export function getTotalSyncOffsetMs(): number {
 
 function getActiveManualOffsetPath(): 'sync.localOffset' | 'sync.youtubeLocalOffset' {
   return isPlaybackModeYouTube() ? 'sync.youtubeLocalOffset' : 'sync.localOffset';
-}
-
-function clampManualSyncOffset(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.max(-MANUAL_SYNC_OFFSET_LIMIT_SEC, Math.min(MANUAL_SYNC_OFFSET_LIMIT_SEC, value));
 }
 
 function hasManualSyncEndpoint(): boolean {

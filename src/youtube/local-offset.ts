@@ -5,7 +5,7 @@
  * PRO server frames and Standard host messages retain the common room time.
  */
 
-import { MANUAL_SYNC_OFFSET_LIMIT_SEC } from '../core/constants.ts';
+import { clampManualSyncOffset } from '../core/constants.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, getManagedTimer } from '../core/timers.ts';
 import { getRoomContext, isActiveStandardRoomCoordinator } from '../rooms/authority.ts';
@@ -149,11 +149,6 @@ function clampTime(time: number, duration: number): number {
     return Math.max(0, Math.min(time, duration));
   }
   return Math.max(0, time);
-}
-
-function clampOffset(offset: number): number {
-  if (!Number.isFinite(offset)) return 0;
-  return Math.max(-MANUAL_SYNC_OFFSET_LIMIT_SEC, Math.min(MANUAL_SYNC_OFFSET_LIMIT_SEC, offset));
 }
 
 export function isProCoordinatorYouTubeEndpoint(): boolean {
@@ -315,7 +310,7 @@ export function resolveProCoordinatorYouTubeTarget(
   duration = 0,
 ): ProCoordinatorYouTubeTarget {
   const canonical = clampTime(canonicalTime, duration);
-  const requested = clampOffset(requestedOffset);
+  const requested = clampManualSyncOffset(requestedOffset);
   const local = clampTime(canonical + requested, duration);
   return {
     canonicalTime: canonical,

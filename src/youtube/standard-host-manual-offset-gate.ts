@@ -9,7 +9,7 @@
 
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
-import { MANUAL_SYNC_OFFSET_LIMIT_SEC } from '../core/constants.ts';
+import { clampManualSyncOffset } from '../core/constants.ts';
 import { getState, setState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { getCurrentQueueItemId, getQueueItemById } from '../player/queue-model.ts';
@@ -225,10 +225,6 @@ function loadRuntime(): Promise<RuntimeModule> {
   return runtimeLoad;
 }
 
-function clampOffset(offset: number): number {
-  return Math.max(-MANUAL_SYNC_OFFSET_LIMIT_SEC, Math.min(MANUAL_SYNC_OFFSET_LIMIT_SEC, offset));
-}
-
 function makeLease(
   reservation: ActiveReservation,
   player: YouTubePlayerInstance,
@@ -347,7 +343,7 @@ export function requestUserStandardHostManualOffsetTransaction(
   const previous = currentPendingUserInput();
   pendingUserInput = {
     identity,
-    requestedOffset: clampOffset(requestedOffsetSeconds),
+    requestedOffset: clampManualSyncOffset(requestedOffsetSeconds),
     dueAt: Date.now() + (inputMode === 'debounced' ? USER_INPUT_DEBOUNCE_MS : 0),
     baselineRequestedOffset:
       previous?.baselineRequestedOffset ??
@@ -374,8 +370,8 @@ function beginReservation(
   userIdentity?: UserInputIdentity,
   settingOffsetSeconds = requestedOffsetSeconds,
 ): void {
-  const requestedOffset = clampOffset(requestedOffsetSeconds);
-  const settingOffset = clampOffset(settingOffsetSeconds);
+  const requestedOffset = clampManualSyncOffset(requestedOffsetSeconds);
+  const settingOffset = clampManualSyncOffset(settingOffsetSeconds);
   const reservation: ActiveReservation = {
     generation: ++generation,
     identity: userIdentity ?? readUserInputIdentity(player),

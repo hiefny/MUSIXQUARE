@@ -1354,14 +1354,12 @@ interface BaseEventMap {
   'audio:volume-changed': [volume: number];
   'audio:apply-youtube-volume': [];
   'audio:connect-surround': [channelIdx: number];
-  'audio:disconnect-surround': [];
   'audio:set-channel-mode': [mode: number];
   'audio:update-effect': [type: string, param: string, value: number, isPreview?: boolean];
   'audio:set-virtual-effects': [state: { bass: boolean; treble: boolean; surround: boolean }];
   'audio:set-eq': [band: number, value: number, isPreview?: boolean];
   'audio:reverb-type-change': [type: string];
   'audio:reset-eq': [];
-  'audio:surround-toggled': [];
   /** Trusted local Play on iOS, before transport can yield to a room command. */
   'audio:file-play-gesture': [];
   /** Local Web Audio output needs a trusted foreground recovery gesture. */

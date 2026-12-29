@@ -473,7 +473,6 @@ const ta: Record<I18nKey, string> = {
     'அனைவருக்கும் அகற்றினால், மற்றவர்களின் திரையிலிருந்தும் அறிவிப்பு மறைந்துவிடும்.',
   'chat.notice_close_here': 'என் திரையில் மட்டும்',
   'chat.notice_close_everyone': 'அனைவருக்கும் அகற்று',
-  'chat.system_sender': 'சிஸ்டம்',
   'chat.bot_unavailable': 'BOT ஆனது PRO அறைகளில் மட்டுமே கிடைக்கும்',
   'chat.bot_processing': 'BOT இதைச் செயலாக்குகிறது...',
   'chat.bot_busy': 'தற்போதைய கோரிக்கை முடிந்த பிறகு மீண்டும் அனுப்பவும்',

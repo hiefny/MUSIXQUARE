@@ -100,30 +100,25 @@ describe('unknown host translation metadata fallback', () => {
     registerChatProtocolHandlers();
   });
 
-  it.each([MSG.CHAT_SYSTEM, MSG.CHAT_NOTICE])(
-    'preserves the wire text for %s with an inherited object-name key',
-    async (type) => {
-      const host = { peer: 'current-host', open: true } as DataConnection;
-      setState('network.hostConn', host);
-      for (const i18nParams of [undefined, { count: 1 }]) {
-        await handleData(
-          {
-            type,
-            text: 'Compatible fallback',
-            i18nKey: 'constructor',
-            i18nParams,
-            ...(type === MSG.CHAT_NOTICE ? { attention: true } : {}),
-          },
-          host,
-        );
-      }
-      const renderer = type === MSG.CHAT_SYSTEM ? addSystemChatMessage : addNoticeChatMessage;
-      expect(renderer).toHaveBeenCalledTimes(2);
-      for (const call of vi.mocked(renderer).mock.calls) {
-        expect(call).toContain('Compatible fallback');
-      }
-    },
-  );
+  it('preserves the wire text of a system message with an inherited object-name key', async () => {
+    const host = { peer: 'current-host', open: true } as DataConnection;
+    setState('network.hostConn', host);
+    for (const i18nParams of [undefined, { count: 1 }]) {
+      await handleData(
+        {
+          type: MSG.CHAT_SYSTEM,
+          text: 'Compatible fallback',
+          i18nKey: 'constructor',
+          i18nParams,
+        },
+        host,
+      );
+    }
+    expect(addSystemChatMessage).toHaveBeenCalledTimes(2);
+    for (const call of vi.mocked(addSystemChatMessage).mock.calls) {
+      expect(call).toContain('Compatible fallback');
+    }
+  });
 });
 
 describe('PRO member-level chat projection', () => {

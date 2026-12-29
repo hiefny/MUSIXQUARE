@@ -458,7 +458,6 @@ const th: Record<I18nKey, string> = {
   'chat.notice_close_message': 'หากนำออกสำหรับทุกคน ประกาศจะหายไปจากหน้าจอของคนอื่นด้วย',
   'chat.notice_close_here': 'เฉพาะบนหน้าจอของฉัน',
   'chat.notice_close_everyone': 'นำออกสำหรับทุกคน',
-  'chat.system_sender': 'ระบบ',
   'chat.bot_unavailable': 'BOT ใช้ได้เฉพาะในห้อง PRO',
   'chat.bot_processing': 'BOT กำลังดำเนินการ...',
   'chat.bot_busy': 'ส่งอีกครั้งหลังจากคำขอปัจจุบันเสร็จสิ้น',

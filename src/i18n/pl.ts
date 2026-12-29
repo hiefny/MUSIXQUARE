@@ -485,7 +485,6 @@ const pl: Record<I18nKey, string> = {
     'Jeśli usuniesz ogłoszenie dla wszystkich, zniknie ono też z ekranów innych osób.',
   'chat.notice_close_here': 'Tylko na moim ekranie',
   'chat.notice_close_everyone': 'Usuń dla wszystkich',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT jest dostępny tylko w pokojach PRO',
   'chat.bot_processing': 'BOT wykonuje polecenie…',
   'chat.bot_busy': 'Wyślij ponownie, gdy bieżące polecenie się zakończy',

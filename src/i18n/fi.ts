@@ -480,7 +480,6 @@ const fi: Record<I18nKey, string> = {
   'chat.notice_close_message': 'Jos poistat ilmoituksen kaikilta, se katoaa myös muiden näytöiltä.',
   'chat.notice_close_here': 'Vain omalta näytöltäni',
   'chat.notice_close_everyone': 'Poista kaikilta',
-  'chat.system_sender': 'JÄRJESTELMÄ',
   'chat.bot_unavailable': 'Botti on käytettävissä vain PRO-huoneissa',
   'chat.bot_processing': 'BOT käsittelee pyyntöä…',
   'chat.bot_busy': 'Lähetä se uudelleen, kun nykyinen pyyntö on valmis',

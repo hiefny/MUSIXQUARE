@@ -466,7 +466,6 @@ const mr: Record<I18nKey, string> = {
   'chat.notice_close_message': 'सर्वांसाठी काढून टाकल्यास सूचना इतरांच्या स्क्रीनवरूनही नाहीशी होईल.',
   'chat.notice_close_here': 'फक्त माझ्या स्क्रीनवर',
   'chat.notice_close_everyone': 'सर्वांसाठी काढून टाका',
-  'chat.system_sender': 'सिस्टम',
   'chat.bot_unavailable': 'BOT फक्त PRO रूममध्ये उपलब्ध आहे',
   'chat.bot_processing': 'BOT तुमच्या विनंतीवर काम करत आहे...',
   'chat.bot_busy': 'सध्याची विनंती पूर्ण झाल्यावर पुन्हा पाठवा',

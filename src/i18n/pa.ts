@@ -466,7 +466,6 @@ const pa: Record<I18nKey, string> = {
   'chat.notice_close_message': 'ਸਾਰਿਆਂ ਲਈ ਹਟਾਉਣ ਨਾਲ ਸੂਚਨਾ ਦੂਜਿਆਂ ਦੀ ਸਕ੍ਰੀਨ ਤੋਂ ਵੀ ਹਟ ਜਾਵੇਗੀ।',
   'chat.notice_close_here': 'ਸਿਰਫ਼ ਮੇਰੀ ਸਕ੍ਰੀਨ ਉੱਤੇ',
   'chat.notice_close_everyone': 'ਸਾਰਿਆਂ ਲਈ ਹਟਾਓ',
-  'chat.system_sender': 'ਸਿਸਟਮ',
   'chat.bot_unavailable': 'BOT ਸਿਰਫ਼ PRO ਰੂਮਾਂ ਵਿੱਚ ਉਪਲਬਧ ਹੈ',
   'chat.bot_processing': 'BOT ਤੁਹਾਡੀ ਬੇਨਤੀ ਉੱਤੇ ਕੰਮ ਕਰ ਰਿਹਾ ਹੈ...',
   'chat.bot_busy': 'ਮੌਜੂਦਾ ਬੇਨਤੀ ਪੂਰੀ ਹੋਣ ਤੋਂ ਬਾਅਦ ਦੁਬਾਰਾ ਭੇਜੋ',

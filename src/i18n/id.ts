@@ -921,7 +921,6 @@ const id: Record<I18nKey, string> = {
     'Jika dihapus untuk semua orang, pengumuman juga akan hilang dari layar orang lain.',
   'chat.notice_close_here': 'Hanya di layar saya',
   'chat.notice_close_everyone': 'Hapus untuk semua orang',
-  'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT hanya tersedia di ruang PRO',
   'chat.bot_processing': 'BOT sedang memproses permintaan...',
   'chat.bot_busy': 'Kirim lagi setelah permintaan saat ini selesai',

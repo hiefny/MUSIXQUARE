@@ -489,7 +489,6 @@ const it: Record<I18nKey, string> = {
     'Se lo rimuovi per tutti, l’avviso scompare anche dagli schermi degli altri.',
   'chat.notice_close_here': 'Solo sul mio schermo',
   'chat.notice_close_everyone': 'Rimuovi per tutti',
-  'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'Il BOT è disponibile solo nelle stanze PRO',
   'chat.bot_processing': 'BOT sta elaborando la richiesta...',
   'chat.bot_busy': 'Invialo di nuovo quando la richiesta in corso è terminata',

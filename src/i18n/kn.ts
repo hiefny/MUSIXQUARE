@@ -467,7 +467,6 @@ const kn: Record<I18nKey, string> = {
   'chat.notice_close_message': 'ಎಲ್ಲರಿಗೂ ತೆಗೆದುಹಾಕಿದರೆ, ಇತರರ ಪರದೆಯಿಂದಲೂ ಸೂಚನೆ ಮರೆಯಾಗುತ್ತದೆ.',
   'chat.notice_close_here': 'ನನ್ನ ಪರದೆಯಲ್ಲಿ ಮಾತ್ರ',
   'chat.notice_close_everyone': 'ಎಲ್ಲರಿಗೂ ತೆಗೆದುಹಾಕಿ',
-  'chat.system_sender': 'ಸಿಸ್ಟಮ್',
   'chat.bot_unavailable': 'BOT ಕೇವಲ PRO ರೂಮ್‌ಗಳಲ್ಲಿ ಲಭ್ಯವಿದೆ',
   'chat.bot_processing': 'BOT ನಿಮ್ಮ ವಿನಂತಿಯನ್ನು ಪ್ರಕ್ರಿಯೆಗೊಳಿಸುತ್ತಿದೆ...',
   'chat.bot_busy': 'ಈಗಿನ ವಿನಂತಿ ಮುಗಿದ ನಂತರ ಮತ್ತೆ ಕಳುಹಿಸಿ',

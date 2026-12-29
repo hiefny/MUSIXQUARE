@@ -924,7 +924,6 @@ const ja: Record<I18nKey, string> = {
     '全員の画面から取り下げると、ほかの人の画面からもお知らせが消えます。',
   'chat.notice_close_here': '自分の画面だけ',
   'chat.notice_close_everyone': '全員の画面から取り下げる',
-  'chat.system_sender': 'システム',
   'chat.bot_unavailable': 'BOTはPROルームでのみ利用できます',
   'chat.bot_processing': 'BOTがリクエストを処理しています…',
   'chat.bot_busy': '前のリクエストが終わってから、もう一度送ってください',

@@ -946,7 +946,6 @@ const ptBr: Record<I18nKey, string> = {
     'Se você remover para todos, o aviso também vai sumir da tela das outras pessoas.',
   'chat.notice_close_here': 'Só na minha tela',
   'chat.notice_close_everyone': 'Remover para todos',
-  'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'O BOT está disponível apenas em salas PRO',
   'chat.bot_processing': 'O BOT está processando a solicitação...',
   'chat.bot_busy': 'Envie de novo quando a solicitação atual terminar',

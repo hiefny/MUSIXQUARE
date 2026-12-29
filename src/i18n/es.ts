@@ -946,7 +946,6 @@ const es: Record<I18nKey, string> = {
     'Si lo quitas para todos, el aviso también desaparecerá de las pantallas de los demás.',
   'chat.notice_close_here': 'Solo en mi pantalla',
   'chat.notice_close_everyone': 'Quitar para todos',
-  'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'El BOT solo está disponible en salas PRO',
   'chat.bot_processing': 'BOT está procesando la solicitud...',
   'chat.bot_busy': 'Envíalo de nuevo cuando termine la solicitud actual',

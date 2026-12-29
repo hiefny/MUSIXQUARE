@@ -481,7 +481,6 @@ const nb: Record<I18nKey, string> = {
     'Hvis du fjerner varselet for alle, forsvinner det også fra skjermene til de andre.',
   'chat.notice_close_here': 'Bare på skjermen min',
   'chat.notice_close_everyone': 'Fjern for alle',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT er bare tilgjengelig i PRO-rom',
   'chat.bot_processing': 'BOT jobber med saken…',
   'chat.bot_busy': 'Send den på nytt når den gjeldende forespørselen er ferdig',

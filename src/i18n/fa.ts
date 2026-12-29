@@ -469,7 +469,6 @@ const fa: Record<I18nKey, string> = {
     'اگر آن را برای همه بردارید، اعلان از صفحه‌نمایش دیگران هم ناپدید می‌شود.',
   'chat.notice_close_here': 'فقط در صفحه‌نمایش من',
   'chat.notice_close_everyone': 'برداشتن برای همه',
-  'chat.system_sender': 'سیستم',
   'chat.bot_unavailable': 'BOT فقط در اتاق‌های PRO در دسترس است',
   'chat.bot_processing': 'BOT در حال رسیدگی است...',
   'chat.bot_busy': 'پس از پایان درخواست فعلی دوباره بفرستید',

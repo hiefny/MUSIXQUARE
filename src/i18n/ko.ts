@@ -470,7 +470,6 @@ const ko = {
   'chat.notice_close_message': '모두에게서 내리면 다른 사람 화면에서도 공지가 사라져요.',
   'chat.notice_close_here': '내 화면에서만',
   'chat.notice_close_everyone': '모두에게서 내리기',
-  'chat.system_sender': '시스템',
   'chat.bot_unavailable': 'BOT은 PRO 방에서만 사용할 수 있어요',
   'chat.bot_processing': 'BOT이 요청을 처리하고 있어요...',
   'chat.bot_busy': '앞 요청이 끝난 뒤 다시 보내 주세요',

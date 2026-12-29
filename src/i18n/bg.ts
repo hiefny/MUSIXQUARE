@@ -485,7 +485,6 @@ const bg: Record<I18nKey, string> = {
     'Ако го премахнеш за всички, известието ще изчезне и от екраните на другите.',
   'chat.notice_close_here': 'Само на моя екран',
   'chat.notice_close_everyone': 'Премахване за всички',
-  'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'Ботът е достъпен само в PRO стаи',
   'chat.bot_processing': 'BOT обработва заявката...',
   'chat.bot_busy': 'Изпрати го отново, след като текущата заявка приключи',

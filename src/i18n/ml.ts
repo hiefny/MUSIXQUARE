@@ -469,7 +469,6 @@ const ml: Record<I18nKey, string> = {
     'എല്ലാവർക്കുമായി നീക്കം ചെയ്താൽ മറ്റുള്ളവരുടെ സ്ക്രീനിൽ നിന്നും അറിയിപ്പ് അപ്രത്യക്ഷമാകും.',
   'chat.notice_close_here': 'എന്റെ സ്ക്രീനിൽ മാത്രം',
   'chat.notice_close_everyone': 'എല്ലാവർക്കുമായി നീക്കം ചെയ്യുക',
-  'chat.system_sender': 'സിസ്റ്റം',
   'chat.bot_unavailable': 'BOT PRO റൂമുകളിൽ മാത്രമേ ലഭ്യമാകൂ',
   'chat.bot_processing': 'BOT ഇത് തയ്യാറാക്കുന്നു...',
   'chat.bot_busy': 'ഇപ്പോഴത്തെ അഭ്യർത്ഥന കഴിഞ്ഞ ശേഷം വീണ്ടും അയയ്ക്കുക',

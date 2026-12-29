@@ -483,7 +483,6 @@ const da: Record<I18nKey, string> = {
     'Hvis du fjerner meddelelsen for alle, forsvinder den også fra de andres skærme.',
   'chat.notice_close_here': 'Kun på min skærm',
   'chat.notice_close_everyone': 'Fjern for alle',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT er kun tilgængelig i PRO-rum',
   'chat.bot_processing': 'BOT arbejder på sagen…',
   'chat.bot_busy': 'Send den igen, når den aktuelle anmodning er færdig',

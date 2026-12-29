@@ -472,7 +472,6 @@ const tr: Record<I18nKey, string> = {
     'Herkes için kaldırırsan duyuru diğer kişilerin ekranından da kaybolur.',
   'chat.notice_close_here': 'Yalnızca benim ekranımda',
   'chat.notice_close_everyone': 'Herkes için kaldır',
-  'chat.system_sender': 'SİSTEM',
   'chat.bot_unavailable': 'BOT yalnızca PRO odalarında kullanılabilir',
   'chat.bot_processing': 'BOT isteği işliyor...',
   'chat.bot_busy': 'Mevcut istek tamamlandıktan sonra yeniden gönder',

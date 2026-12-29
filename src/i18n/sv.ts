@@ -483,7 +483,6 @@ const sv: Record<I18nKey, string> = {
     'Om du tar bort anslaget för alla försvinner det även från de andras skärmar.',
   'chat.notice_close_here': 'Bara på min skärm',
   'chat.notice_close_everyone': 'Ta bort för alla',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT är bara tillgänglig i PRO-rum',
   'chat.bot_processing': 'BOT arbetar med begäran…',
   'chat.bot_busy': 'Skicka den igen när den aktuella begäran är klar',

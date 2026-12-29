@@ -465,7 +465,6 @@ const he: Record<I18nKey, string> = {
   'chat.notice_close_message': 'אם תסירו אותה אצל כולם, ההכרזה תיעלם גם מהמסכים של האחרים.',
   'chat.notice_close_here': 'רק במסך שלי',
   'chat.notice_close_everyone': 'הסרה אצל כולם',
-  'chat.system_sender': 'מערכת',
   'chat.bot_unavailable': 'BOT זמין רק בחדרי PRO',
   'chat.bot_processing': 'BOT מטפל בבקשה...',
   'chat.bot_busy': 'שלחו שוב אחרי שהבקשה הנוכחית תסתיים',

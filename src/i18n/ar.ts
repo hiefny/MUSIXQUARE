@@ -462,7 +462,6 @@ const ar: Record<I18nKey, string> = {
   'chat.notice_close_message': 'عند إزالته لدى الجميع، يختفي الإشعار من شاشات الآخرين أيضًا.',
   'chat.notice_close_here': 'على شاشتي فقط',
   'chat.notice_close_everyone': 'إزالة لدى الجميع',
-  'chat.system_sender': 'النظام',
   'chat.bot_unavailable': 'يتوفر BOT في غرف PRO فقط',
   'chat.bot_processing': 'جارٍ تنفيذ الطلب بواسطة BOT...',
   'chat.bot_busy': 'أرسله مرة أخرى بعد انتهاء الطلب الحالي',

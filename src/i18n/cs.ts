@@ -479,7 +479,6 @@ const cs: Record<I18nKey, string> = {
   'chat.notice_close_message': 'Když oznámení odeberete všem, zmizí i z obrazovek ostatních.',
   'chat.notice_close_here': 'Jen na mé obrazovce',
   'chat.notice_close_everyone': 'Odebrat všem',
-  'chat.system_sender': 'SYSTÉM',
   'chat.bot_unavailable': 'BOT je dostupný pouze v místnostech PRO',
   'chat.bot_processing': 'BOT zpracovává požadavek...',
   'chat.bot_busy': 'Pošlete to znovu, až se dokončí aktuální požadavek',

@@ -486,7 +486,6 @@ const ro: Record<I18nKey, string> = {
     'Dacă îl elimini pentru toți, anunțul dispare și de pe ecranele celorlalți.',
   'chat.notice_close_here': 'Doar pe ecranul meu',
   'chat.notice_close_everyone': 'Elimină pentru toți',
-  'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT este disponibil numai în camerele PRO',
   'chat.bot_processing': 'BOT procesează cererea...',
   'chat.bot_busy': 'Trimite din nou după ce se termină cererea curentă',

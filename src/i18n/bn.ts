@@ -471,7 +471,6 @@ const bn: Record<I18nKey, string> = {
   'chat.notice_close_message': 'সবার জন্য সরালে অন্যদের স্ক্রিন থেকেও নোটিশটি চলে যাবে।',
   'chat.notice_close_here': 'শুধু আমার স্ক্রিনে',
   'chat.notice_close_everyone': 'সবার জন্য সরান',
-  'chat.system_sender': 'সিস্টেম',
   'chat.bot_unavailable': 'BOT শুধু PRO রুমে পাওয়া যায়',
   'chat.bot_processing': 'BOT অনুরোধটি নিয়ে কাজ করছে...',
   'chat.bot_busy': 'চলমান অনুরোধটি শেষ হলে আবার পাঠান',

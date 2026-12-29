@@ -847,7 +847,6 @@ const zhHant: Record<I18nKey, string> = {
   'chat.notice_close_message': '如果為所有人撤下，其他人螢幕上的公告也會消失。',
   'chat.notice_close_here': '僅在我的螢幕上',
   'chat.notice_close_everyone': '為所有人撤下',
-  'chat.system_sender': '系統',
   'chat.bot_unavailable': 'BOT 僅可在 PRO 房間中使用',
   'chat.bot_processing': 'BOT 正在處理請求…',
   'chat.bot_busy': '請在目前的請求完成後重新傳送',

@@ -468,7 +468,6 @@ const hi: Record<I18nKey, string> = {
   'chat.notice_close_message': 'सभी के लिए हटाने पर सूचना दूसरों की स्क्रीन से भी हट जाएगी।',
   'chat.notice_close_here': 'सिर्फ़ मेरी स्क्रीन पर',
   'chat.notice_close_everyone': 'सभी के लिए हटाएँ',
-  'chat.system_sender': 'सिस्टम',
   'chat.bot_unavailable': 'BOT केवल PRO रूम में उपलब्ध है',
   'chat.bot_processing': 'BOT इस पर काम कर रहा है...',
   'chat.bot_busy': 'मौजूदा अनुरोध पूरा होने के बाद फिर से भेजें',

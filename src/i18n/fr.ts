@@ -943,7 +943,6 @@ const fr: Record<I18nKey, string> = {
     'Si vous la retirez pour tout le monde, l’annonce disparaîtra aussi de l’écran des autres.',
   'chat.notice_close_here': 'Sur mon écran seulement',
   'chat.notice_close_everyone': 'Retirer pour tout le monde',
-  'chat.system_sender': 'SYSTÈME',
   'chat.bot_unavailable': 'Le BOT est disponible uniquement dans les salons PRO',
   'chat.bot_processing': 'Le BOT traite la demande…',
   'chat.bot_busy': 'Renvoyez-la une fois la demande en cours terminée',

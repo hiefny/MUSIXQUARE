@@ -476,7 +476,6 @@ const en: Record<I18nKey, string> = {
     "If you remove it for everyone, the notice also disappears from other people's screens.",
   'chat.notice_close_here': 'Only on my screen',
   'chat.notice_close_everyone': 'Remove for everyone',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT is only available in PRO rooms',
   'chat.bot_processing': 'BOT is working on it...',
   'chat.bot_busy': 'Send it again after the current request finishes',

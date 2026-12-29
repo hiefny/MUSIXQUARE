@@ -465,7 +465,6 @@ const gu: Record<I18nKey, string> = {
   'chat.notice_close_message': 'બધા માટે દૂર કરશો તો સૂચના બીજાની સ્ક્રીન પરથી પણ જતી રહેશે.',
   'chat.notice_close_here': 'ફક્ત મારી સ્ક્રીન પર',
   'chat.notice_close_everyone': 'બધા માટે દૂર કરો',
-  'chat.system_sender': 'સિસ્ટમ',
   'chat.bot_unavailable': 'BOT ફક્ત PRO રૂમમાં ઉપલબ્ધ છે',
   'chat.bot_processing': 'BOT તમારી વિનંતી પર કામ કરી રહ્યો છે...',
   'chat.bot_busy': 'હાલની વિનંતી પૂરી થાય પછી ફરી મોકલો',

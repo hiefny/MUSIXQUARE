@@ -847,7 +847,6 @@ const zhHans: Record<I18nKey, string> = {
   'chat.notice_close_message': '如果为所有人撤下，其他人屏幕上的公告也会消失。',
   'chat.notice_close_here': '仅在我的屏幕上',
   'chat.notice_close_everyone': '为所有人撤下',
-  'chat.system_sender': '系统',
   'chat.bot_unavailable': 'BOT 仅可在 PRO 房间中使用',
   'chat.bot_processing': 'BOT 正在处理请求...',
   'chat.bot_busy': '请在当前请求完成后重新发送',

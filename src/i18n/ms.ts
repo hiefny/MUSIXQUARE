@@ -486,7 +486,6 @@ const ms: Record<I18nKey, string> = {
     'Jika dialih keluar untuk semua orang, notis juga akan hilang daripada skrin orang lain.',
   'chat.notice_close_here': 'Hanya pada skrin saya',
   'chat.notice_close_everyone': 'Alih keluar untuk semua orang',
-  'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT hanya tersedia dalam bilik PRO',
   'chat.bot_processing': 'BOT sedang memprosesnya...',
   'chat.bot_busy': 'Hantar semula selepas permintaan semasa selesai',

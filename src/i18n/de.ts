@@ -946,7 +946,6 @@ const de: Record<I18nKey, string> = {
     'Wenn du die Ankündigung für alle entfernst, verschwindet sie auch von den Bildschirmen der anderen.',
   'chat.notice_close_here': 'Nur auf meinem Bildschirm',
   'chat.notice_close_everyone': 'Für alle entfernen',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'Der BOT ist nur in PRO-Räumen verfügbar',
   'chat.bot_processing': 'BOT bearbeitet die Anfrage...',
   'chat.bot_busy': 'Sende es erneut, wenn die aktuelle Anfrage fertig ist',

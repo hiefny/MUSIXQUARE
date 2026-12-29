@@ -735,13 +735,11 @@ describe('Translation key integrity', () => {
 
   it('preserves all-caps status labels in scripts that support letter case', () => {
     const caseBearingLocales = { en, de, es, fr, id, italian, nl, pl, ptBr, ru, tr, vi };
-    const keys = ['youtube.tap_to_play', 'chat.system_sender'] as const;
+    const key = 'youtube.tap_to_play';
     const mismatched: string[] = [];
 
     for (const [locale, dict] of Object.entries(caseBearingLocales)) {
-      for (const key of keys) {
-        if (/\p{Ll}/u.test(dict[key])) mismatched.push(`${locale}.${key}: ${dict[key]}`);
-      }
+      if (/\p{Ll}/u.test(dict[key])) mismatched.push(`${locale}.${key}: ${dict[key]}`);
     }
 
     expect(mismatched).toEqual([]);

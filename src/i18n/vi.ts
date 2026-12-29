@@ -907,7 +907,6 @@ const vi: Record<I18nKey, string> = {
     'Nếu gỡ cho mọi người, thông báo cũng sẽ biến mất khỏi màn hình của người khác.',
   'chat.notice_close_here': 'Chỉ trên màn hình của tôi',
   'chat.notice_close_everyone': 'Gỡ cho mọi người',
-  'chat.system_sender': 'HỆ THỐNG',
   'chat.bot_unavailable': 'BOT chỉ dùng được trong phòng PRO',
   'chat.bot_processing': 'BOT đang xử lý yêu cầu...',
   'chat.bot_busy': 'Hãy gửi lại sau khi yêu cầu hiện tại hoàn tất',

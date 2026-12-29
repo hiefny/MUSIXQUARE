@@ -483,7 +483,6 @@ const hu: Record<I18nKey, string> = {
     'Ha mindenkinél eltávolítod, a közlemény a többiek képernyőjéről is eltűnik.',
   'chat.notice_close_here': 'Csak az én képernyőmön',
   'chat.notice_close_everyone': 'Eltávolítás mindenkinél',
-  'chat.system_sender': 'RENDSZER',
   'chat.bot_unavailable': 'A BOT csak PRO-szobákban érhető el',
   'chat.bot_processing': 'A BOT dolgozik a kérésen...',
   'chat.bot_busy': 'Küldd el újra, ha a jelenlegi kérés befejeződött',

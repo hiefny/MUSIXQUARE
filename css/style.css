@@ -9765,10 +9765,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding: 10px 16px;
   }
 
-  .chat-group.system .chat-time {
-    display: none;
-  }
-
   .chat-text {
     font-size: 14px;
     line-height: 1.5;

@@ -491,7 +491,6 @@ const fil: Record<I18nKey, string> = {
     'Kapag inalis mo ito para sa lahat, mawawala rin ang abiso sa screen ng iba.',
   'chat.notice_close_here': 'Sa screen ko lang',
   'chat.notice_close_everyone': 'Alisin para sa lahat',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'Sa mga PRO room lang available ang BOT',
   'chat.bot_processing': 'Pinoproseso ito ng BOT...',
   'chat.bot_busy': 'Ipadala ulit kapag tapos na ang kasalukuyang hiling',

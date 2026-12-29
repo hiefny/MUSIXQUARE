@@ -307,7 +307,7 @@ describe('uploaded files of one person', () => {
       vi.advanceTimersByTime(3 * 60_000);
     }
     expect(texts()).toEqual(['Hello', 'chat.tracks_added_named 8']);
-    expect(document.querySelectorAll('.chat-group.system .chat-time')).toHaveLength(1);
+    expect(document.querySelectorAll('.chat-group.system')).toHaveLength(1);
   });
 
   it('starts a new row for another person, after a message and after a long pause', () => {
@@ -357,7 +357,7 @@ describe('join and leave notices of a crowd', () => {
       notice('joined', `Late ${index}`);
     }
     expect(texts()).toEqual(['Hello', 'chat.peers_connected 100']);
-    expect(document.querySelectorAll('.chat-group.system .chat-time')).toHaveLength(1);
+    expect(document.querySelectorAll('.chat-group.system')).toHaveLength(1);
   });
 
   it('counts joins and leaves apart although they alternate', () => {

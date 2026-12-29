@@ -481,7 +481,6 @@ const uk: Record<I18nKey, string> = {
     'Якщо прибрати оголошення для всіх, воно зникне й з екранів інших учасників.',
   'chat.notice_close_here': 'Лише на моєму екрані',
   'chat.notice_close_everyone': 'Прибрати для всіх',
-  'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'BOT доступний лише в кімнатах PRO',
   'chat.bot_processing': 'BOT обробляє запит...',
   'chat.bot_busy': 'Надішліть ще раз, коли завершиться поточний запит',

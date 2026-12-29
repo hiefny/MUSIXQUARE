@@ -466,7 +466,6 @@ const te: Record<I18nKey, string> = {
   'chat.notice_close_message': 'అందరికీ తీసివేస్తే, ఇతరుల స్క్రీన్ నుండి కూడా నోటీస్ కనిపించకుండా పోతుంది.',
   'chat.notice_close_here': 'నా స్క్రీన్‌లో మాత్రమే',
   'chat.notice_close_everyone': 'అందరికీ తీసివేయి',
-  'chat.system_sender': 'సిస్టమ్',
   'chat.bot_unavailable': 'BOT కేవలం PRO గదుల్లో మాత్రమే అందుబాటులో ఉంటుంది',
   'chat.bot_processing': 'BOT దీనిపై పని చేస్తోంది...',
   'chat.bot_busy': 'ప్రస్తుత అభ్యర్థన పూర్తయ్యాక మళ్లీ పంపండి',

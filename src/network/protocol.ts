@@ -984,14 +984,12 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
       (typeof d.senderMemberId === 'string' && STANDARD_ROOM_MEMBER_ID_RE.test(d.senderMemberId))),
   [MSG.CHAT_WHISPER]: (d) =>
     typeof d.text === 'string' && d.text.length <= 4000 && typeof d.targetId === 'string',
-  // text is required for back-compat fallback; i18nKey/i18nParams are optional
-  // and let receivers render in their own locale when sender supplies them.
   [MSG.CHAT_NOTICE]: (d) =>
     typeof d.text === 'string' &&
     d.text.length <= 4000 &&
-    (d.attention === undefined || typeof d.attention === 'boolean') &&
-    (d.i18nKey === undefined || (typeof d.i18nKey === 'string' && d.i18nKey.length < 128)) &&
-    (d.i18nParams === undefined || (typeof d.i18nParams === 'object' && d.i18nParams !== null)),
+    (d.attention === undefined || typeof d.attention === 'boolean'),
+  // text is required for back-compat fallback; i18nKey/i18nParams are optional
+  // and let receivers render in their own locale when sender supplies them.
   [MSG.CHAT_SYSTEM]: (d) =>
     typeof d.text === 'string' &&
     d.text.length <= 4000 &&

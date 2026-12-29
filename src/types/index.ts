@@ -852,10 +852,6 @@ export interface ProtocolMap {
     senderLabel: string;
     text: string;
     ts: number;
-    // Optional i18n key retained for protocol compatibility. New pinned
-    // notices are human-authored or operations-authored and normally use text.
-    i18nKey?: string;
-    i18nParams?: Record<string, string | number>;
     /** True only for a live publish; false when hydrating a late joiner. */
     attention?: boolean;
   };

@@ -201,10 +201,7 @@ import {
   proRoomFilesNotAdded,
   resolveProRoomUploadFailureDialog,
 } from './upload-failure-dialog.ts';
-import {
-  findRemovedProRoomQueueItemIds,
-  resolveProRoomRemovalTransition,
-} from './playlist-transition.ts';
+import { findRemovedProRoomQueueItemIds } from './playlist-transition.ts';
 import {
   ProRoomSessionController,
   type ProRoomClaimAccepted,
@@ -815,9 +812,8 @@ async function resolveCanonicalR2Source(
   const current = playlistProjection?.sourceFor(queueItemId) ?? null;
   if (current?.kind === 'pro-r2') return current;
 
-  // A newly connected participant can receive the legacy queue projection a
-  // moment before its own authenticated heartbeat carries the canonical media
-  // source. Refresh once; never accept an asset identity supplied by a peer.
+  // The queue can name a file whose stored source the last accepted snapshot
+  // does not hold yet. Ask the room once; only its snapshot names the asset.
   await runHeartbeat(true, true);
   if (!isDownloadLeaseCurrent(lease)) return null;
   const refreshed = playlistProjection?.sourceFor(queueItemId) ?? null;
@@ -1028,10 +1024,8 @@ function reconcileRemovedProRoomQueueState(removedQueueItemIds: readonly QueueIt
     pendingPreloadDownload.controller.abort();
   }
 
-  // A PRO mutation is projected locally before the legacy-compatible
-  // PLAYLIST_UPDATE relay. That later frame is a duplicate revision, so the
-  // ordinary guest cleanup path cannot be relied upon to release background
-  // bytes owned by a deleted occurrence.
+  // The removal cleanup in playlist.ts serves Standard rooms only, so this one
+  // releases the background bytes that a deleted occurrence still owns.
   const preloadOwnsRemovedItem =
     removedIds.has(getState('preload.nextQueueItemId') ?? '') ||
     removedIds.has(getState('preload.ready')?.queueItemId ?? '') ||
@@ -1042,25 +1036,6 @@ function reconcileRemovedProRoomQueueState(removedQueueItemIds: readonly QueueIt
   if (recoveryTarget?.queueItemId && removedIds.has(recoveryTarget.queueItemId)) {
     setPendingRecoveryTarget(null);
     setState('recovery.pending', false);
-  }
-
-  const connectedPeers = getState('network.connectedPeers');
-  if (
-    connectedPeers.some((peer) =>
-      [...removedIds].some((queueItemId) => peer.preloadedQueueItemIds.has(queueItemId)),
-    )
-  ) {
-    setState(
-      'network.connectedPeers',
-      connectedPeers.map((peer) => {
-        const preloadedQueueItemIds = new Set(peer.preloadedQueueItemIds);
-        let changed = false;
-        for (const queueItemId of removedIds) {
-          changed = preloadedQueueItemIds.delete(queueItemId) || changed;
-        }
-        return changed ? { ...peer, preloadedQueueItemIds } : peer;
-      }),
-    );
   }
 }
 
@@ -1154,9 +1129,8 @@ async function applyProjectedPlaylist(
       projectedCurrent,
       survivingQueueItemIds,
     );
-    const removalTransition = firstProjection
-      ? { removedCurrent: false, successorQueueItemId: null }
-      : resolveProRoomRemovalTransition(previousItems, playlist, previousCurrent, null);
+    const removedCurrent =
+      previousCurrent !== null && removedQueueItemIds.includes(previousCurrent);
     const payload = {
       list: playlist,
       // The room revision, unlike playlistRevision, also advances when the
@@ -1190,20 +1164,15 @@ async function applyProjectedPlaylist(
         return;
       }
       bus.emit('player:stop-all-media', { cancelInFlight: true, clearBuffer: true });
-      // PRO mutations bypass playlist.ts's ordinary removal teardown and
-      // the server's later relay is a duplicate revision. Clear the
-      // invalidated occurrence's presentation and resident metadata here so
-      // a deselected room cannot keep displaying or replaying the old title.
+      // PRO mutations bypass playlist.ts's ordinary removal teardown. Clear
+      // the invalidated occurrence's presentation and resident metadata here
+      // so a deselected room cannot keep displaying or replaying the old title.
       setPlaybackTrackMeta(null);
       setState('files.current', null);
       setState('transfer.meta', null);
       if (playlist.length === 0) bus.emit('ui:play-btn-state', false);
     };
-    if (authoritativeDeselection) {
-      stopProjectedMedia();
-    } else if (removalTransition.removedCurrent) {
-      stopProjectedMedia();
-    }
+    if (authoritativeDeselection || removedCurrent) stopProjectedMedia();
     // Every equal endpoint preloads directly from R2. The cache remains local
     // and byte-bounded; no participant uploads or relays it for another.
     schedulePreload();

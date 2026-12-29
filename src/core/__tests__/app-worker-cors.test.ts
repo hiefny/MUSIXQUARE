@@ -8394,6 +8394,7 @@ describe('Cloudflare app worker admin dashboard', () => {
     };
     const rows = new Map<string, RegistryRow>();
     let failAudit = false;
+    let activationClaim = 'v1.payload.secret-claim';
     let failOwnerStatusProjection = false;
     const audits: Array<{
       actorId: string;
@@ -8608,7 +8609,7 @@ describe('Cloudflare app worker admin dashboard', () => {
           return Response.json({
             roomCode,
             roomGeneration,
-            activationUrl: `https://musixquare.com/${roomCode}#pro-claim=secret-claim`,
+            activationUrl: `https://musixquare.com/${roomCode}#pro-claim=${activationClaim}`,
             expiresAt: Date.now() + 24 * 60 * 60 * 1000,
           });
         }),
@@ -8701,7 +8702,21 @@ describe('Cloudflare app worker admin dashboard', () => {
     );
     const claimPayload = (await claim.json()) as { activationUrl?: string };
     expect(claim.status).toBe(200);
-    expect(claimPayload.activationUrl).toContain('#pro-claim=');
+    expect(claimPayload.activationUrl).toBe(
+      'https://musixquare.com/000002#pro-claim=v1.payload.secret-claim',
+    );
+
+    activationClaim = 'secret-claim';
+    const brokenClaim = await appWorker.fetch(
+      new Request('https://musixquare.com/api/admin/pro-rooms/000002/activation-claim', {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({ roomGeneration: 0 }),
+      }),
+      env,
+    );
+    expect(brokenClaim.status).toBe(502);
+    expect(await brokenClaim.json()).toEqual({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' });
 
     rows.get('000002')!.activation_state = 'active';
     const recoveryClaim = await appWorker.fetch(
@@ -8933,6 +8948,12 @@ describe('Cloudflare app worker admin dashboard', () => {
       {
         roomCode: '000002:generation:0',
         roomGeneration: '0',
+        url: '/internal/admin/activation-claim',
+        authorization: '',
+      },
+      {
+        roomCode: '000002:generation:0',
+        roomGeneration: '0',
         url: '/internal/admin/owner-recovery-claim',
         authorization: '',
       },
@@ -9015,6 +9036,12 @@ describe('Cloudflare app worker admin dashboard', () => {
       {
         action: 'activation_claim.issue',
         result: 'issued',
+        roomCode: '000002',
+        roomGeneration: 0,
+      },
+      {
+        action: 'activation_claim.issue',
+        result: 'invalid_service_response',
         roomCode: '000002',
         roomGeneration: 0,
       },

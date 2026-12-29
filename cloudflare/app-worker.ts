@@ -492,6 +492,13 @@ const ADMIN_PRO_ROOM_DELETE_PATH_RE = /^\/api\/admin\/pro-rooms\/(0\d{5})$/;
 const ADMIN_DEVELOPER_API_KEY_PATH_RE =
   /^\/api\/admin\/pro-rooms\/(0\d{5})\/api-keys(?:\/([A-Za-z0-9_-]{16}))?$/;
 const ADMIN_PRO_ROOM_CODE_RE = /^0\d{5}$/;
+/** Why a suspended room is suspended. This is the only list; every reader asks it. */
+const PRO_ROOM_SUSPENSION_REASONS = Object.freeze([
+  'operator_suspended',
+  'owner_account_deleted',
+  'ownership_transfer_pending',
+] as const);
+type ProRoomSuspensionReason = (typeof PRO_ROOM_SUSPENSION_REASONS)[number];
 const ADMIN_PRO_ROOM_REGISTRY_TABLE = 'mxqr_pro_room_registry';
 const ADMIN_PRO_ROOM_GENERATION_HISTORY_TABLE = 'mxqr_pro_room_generation_history';
 const ADMIN_PRO_ROOM_GENERATION_ALLOCATION_TABLE = 'mxqr_pro_room_generation_allocations';
@@ -921,9 +928,7 @@ async function preflightOwnershipTransferAccountLink(env: AppEnv, roomCode: stri
   }
   const allowed =
     row?.status === 'registered' ||
-    (row?.status === 'suspended' &&
-      typeof row.suspension_reason === 'string' &&
-      ['owner_account_deleted', 'ownership_transfer_pending'].includes(row.suspension_reason));
+    (row?.status === 'suspended' && isOwnerlessSuspensionReason(row.suspension_reason));
   if (!allowed) return null;
   const roomGeneration = Number(row.room_generation);
   return isProRoomGeneration(roomGeneration) ? { roomGeneration } : null;
@@ -3385,6 +3390,15 @@ type AdminProRoomWithOwnerState = AdminProRoomRecord & {
   ownerHasAnotherRoom?: boolean;
 };
 
+function isProRoomSuspensionReason(value: unknown): value is ProRoomSuspensionReason {
+  return PRO_ROOM_SUSPENSION_REASONS.some((reason) => reason === value);
+}
+
+/** The room lost its owner, so a transfer to a new one may start while it is suspended. */
+function isOwnerlessSuspensionReason(value: unknown): boolean {
+  return value === 'owner_account_deleted' || value === 'ownership_transfer_pending';
+}
+
 function normalizeAdminProRoomRow(row: Record<string, unknown> | null): AdminProRoomRecord | null {
   if (!row || typeof row.room_code !== 'string' || !ADMIN_PRO_ROOM_CODE_RE.test(row.room_code)) {
     return null;
@@ -3403,12 +3417,9 @@ function normalizeAdminProRoomRow(row: Record<string, unknown> | null): AdminPro
     return null;
   }
   if (
-    (status === 'suspended' &&
-      (suspensionReason === null ||
-        !['operator_suspended', 'owner_account_deleted', 'ownership_transfer_pending'].includes(
-          suspensionReason,
-        ))) ||
-    (status !== 'suspended' && suspensionReason !== null)
+    status === 'suspended'
+      ? !isProRoomSuspensionReason(suspensionReason)
+      : suspensionReason !== null
   ) {
     return null;
   }
@@ -3605,13 +3616,7 @@ async function attachCanonicalAdminProRoomOwnerState(env: AppEnv, rooms: AdminPr
           };
           return;
         }
-        if (
-          payload.status === 'suspended' &&
-          typeof payload.suspensionReason === 'string' &&
-          ['operator_suspended', 'owner_account_deleted', 'ownership_transfer_pending'].includes(
-            payload.suspensionReason,
-          )
-        ) {
+        if (payload.status === 'suspended' && isProRoomSuspensionReason(payload.suspensionReason)) {
           enriched[index] = {
             ...room,
             status: 'suspended',
@@ -3946,11 +3951,7 @@ async function reconcileAdminProRoomStatus(
     return null;
   }
   const suspensionReason =
-    payload.status === 'suspended' &&
-    typeof payload.suspensionReason === 'string' &&
-    ['operator_suspended', 'owner_account_deleted', 'ownership_transfer_pending'].includes(
-      payload.suspensionReason,
-    )
+    payload.status === 'suspended' && isProRoomSuspensionReason(payload.suspensionReason)
       ? payload.suspensionReason
       : null;
   if (
@@ -4947,10 +4948,7 @@ function isProRoomAuthorityPurgePayload(
       payload.status !== 'active' &&
       payload.status !== 'suspended') ||
     (payload.status === 'suspended'
-      ? typeof payload.suspensionReason !== 'string' ||
-        !['operator_suspended', 'owner_account_deleted', 'ownership_transfer_pending'].includes(
-          payload.suspensionReason,
-        )
+      ? !isProRoomSuspensionReason(payload.suspensionReason)
       : payload.suspensionReason != null)
   ) {
     return false;
@@ -5360,70 +5358,31 @@ interface AdminActivationLink extends JsonObject {
   expiresAt: number;
 }
 
-function isValidAdminActivationLink(
-  payload: unknown,
+/**
+ * Whether a link that the room answered with is one the console may hand out:
+ * this room, this purpose, a whole signed token and a deadline within the
+ * lifetime that its kind may have.
+ */
+function isCurrentAdminClaimLink(
+  link: unknown,
+  expiresAt: unknown,
   roomCode: string,
-  roomGeneration: number,
-): payload is AdminActivationLink & { roomCode: string; roomGeneration: number } {
+  purpose: 'claim' | 'recovery' | 'transfer',
+  maxLifetimeMs: number,
+): boolean {
   const nowMs = Date.now();
   if (
-    !proRoomAdminResponseIdentityMatches(payload, roomCode, roomGeneration) ||
-    typeof payload.activationUrl !== 'string' ||
-    typeof payload.expiresAt !== 'number' ||
-    !Number.isSafeInteger(payload.expiresAt) ||
-    payload.expiresAt <= nowMs ||
-    payload.expiresAt > nowMs + PRO_ROOM_ACTIVATION_CLAIM_MAX_LIFETIME_MS + 5_000
+    typeof link !== 'string' ||
+    typeof expiresAt !== 'number' ||
+    !Number.isSafeInteger(expiresAt) ||
+    expiresAt <= nowMs ||
+    expiresAt > nowMs + maxLifetimeMs + 5_000
   ) {
     return false;
   }
   try {
-    const url = new URL(payload.activationUrl);
-    return (
-      url.protocol === 'https:' &&
-      url.hostname === 'musixquare.com' &&
-      url.port === '' &&
-      url.pathname === `/${roomCode}` &&
-      url.search === '' &&
-      url.hash.startsWith('#pro-claim=') &&
-      url.hash.length > '#pro-claim='.length
-    );
-  } catch {
-    return false;
-  }
-}
-
-interface AdminOwnerRecoveryLink extends JsonObject {
-  recoveryUrl: string;
-  ownerAccountLinked: true;
-  expiresAt: number;
-}
-
-function isProClaimFragment(hash: string, purpose: 'recovery' | 'transfer'): boolean {
-  const prefix = `#pro-${purpose}=${PRO_CLAIM_MARKER}.`;
-  return (
-    hash.startsWith(prefix) && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(hash.slice(prefix.length))
-  );
-}
-
-function isValidAdminOwnerRecoveryLink(
-  payload: unknown,
-  roomCode: string,
-  roomGeneration: number,
-): payload is AdminOwnerRecoveryLink & { roomCode: string; roomGeneration: number } {
-  const nowMs = Date.now();
-  if (
-    !proRoomAdminResponseIdentityMatches(payload, roomCode, roomGeneration) ||
-    typeof payload.recoveryUrl !== 'string' ||
-    payload.ownerAccountLinked !== true ||
-    typeof payload.expiresAt !== 'number' ||
-    !Number.isSafeInteger(payload.expiresAt) ||
-    payload.expiresAt <= nowMs ||
-    payload.expiresAt > nowMs + ADMIN_PRO_ROOM_OWNER_RECOVERY_CLAIM_MAX_TTL_MS + 5_000
-  ) {
-    return false;
-  }
-  try {
-    const url = new URL(payload.recoveryUrl);
+    const url = new URL(link);
+    const prefix = `#pro-${purpose}=${PRO_CLAIM_MARKER}.`;
     return (
       url.protocol === 'https:' &&
       url.username === '' &&
@@ -5432,11 +5391,53 @@ function isValidAdminOwnerRecoveryLink(
       url.port === '' &&
       url.pathname === `/${roomCode}` &&
       url.search === '' &&
-      isProClaimFragment(url.hash, 'recovery')
+      url.hash.startsWith(prefix) &&
+      /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(url.hash.slice(prefix.length))
     );
   } catch {
     return false;
   }
+}
+
+function isValidAdminActivationLink(
+  payload: unknown,
+  roomCode: string,
+  roomGeneration: number,
+): payload is AdminActivationLink & { roomCode: string; roomGeneration: number } {
+  return (
+    proRoomAdminResponseIdentityMatches(payload, roomCode, roomGeneration) &&
+    isCurrentAdminClaimLink(
+      payload.activationUrl,
+      payload.expiresAt,
+      roomCode,
+      'claim',
+      PRO_ROOM_ACTIVATION_CLAIM_MAX_LIFETIME_MS,
+    )
+  );
+}
+
+interface AdminOwnerRecoveryLink extends JsonObject {
+  recoveryUrl: string;
+  ownerAccountLinked: true;
+  expiresAt: number;
+}
+
+function isValidAdminOwnerRecoveryLink(
+  payload: unknown,
+  roomCode: string,
+  roomGeneration: number,
+): payload is AdminOwnerRecoveryLink & { roomCode: string; roomGeneration: number } {
+  return (
+    proRoomAdminResponseIdentityMatches(payload, roomCode, roomGeneration) &&
+    payload.ownerAccountLinked === true &&
+    isCurrentAdminClaimLink(
+      payload.recoveryUrl,
+      payload.expiresAt,
+      roomCode,
+      'recovery',
+      ADMIN_PRO_ROOM_OWNER_RECOVERY_CLAIM_MAX_TTL_MS,
+    )
+  );
 }
 
 function isValidAdminOwnerTransferLink(
@@ -5452,37 +5453,30 @@ function isValidAdminOwnerTransferLink(
   transferUrl: string;
   expiresAt: number;
 } {
-  const nowMs = Date.now();
-  if (
-    !proRoomAdminResponseIdentityMatches(payload, roomCode, roomGeneration) ||
-    payload.targetAccountId !== targetAccountId ||
-    typeof payload.claimGeneration !== 'number' ||
-    !Number.isSafeInteger(payload.claimGeneration) ||
-    payload.claimGeneration < 0 ||
-    typeof payload.transferUrl !== 'string' ||
-    typeof payload.expiresAt !== 'number' ||
-    !Number.isSafeInteger(payload.expiresAt) ||
-    payload.expiresAt <= nowMs ||
-    payload.expiresAt > nowMs + ADMIN_PRO_ROOM_OWNER_TRANSFER_CLAIM_MAX_TTL_MS + 5_000
-  ) {
-    return false;
-  }
-  try {
-    const url = new URL(payload.transferUrl);
-    return (
-      url.protocol === 'https:' &&
-      url.username === '' &&
-      url.password === '' &&
-      url.hostname === 'musixquare.com' &&
-      url.port === '' &&
-      url.pathname === `/${roomCode}` &&
-      url.search === '' &&
-      isProClaimFragment(url.hash, 'transfer')
-    );
-  } catch {
-    return false;
-  }
+  return (
+    proRoomAdminResponseIdentityMatches(payload, roomCode, roomGeneration) &&
+    payload.targetAccountId === targetAccountId &&
+    typeof payload.claimGeneration === 'number' &&
+    Number.isSafeInteger(payload.claimGeneration) &&
+    payload.claimGeneration >= 0 &&
+    isCurrentAdminClaimLink(
+      payload.transferUrl,
+      payload.expiresAt,
+      roomCode,
+      'transfer',
+      ADMIN_PRO_ROOM_OWNER_TRANSFER_CLAIM_MAX_TTL_MS,
+    )
+  );
 }
+
+/** The accounts that may receive a room, for a row named `account`. */
+const OWNER_TRANSFER_TARGET_CONDITIONS = `account.status = 'active'
+          AND account.profile_complete = 1
+          AND account.nickname IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM mxqr_account_deletions AS deletion
+             WHERE deletion.account_id = account.account_id
+          )`;
 
 async function readActiveOwnerTransferTarget(env: AppEnv, targetAccountId: string) {
   if (!ACCOUNT_ID_RE.test(targetAccountId || '')) return null;
@@ -5493,13 +5487,7 @@ async function readActiveOwnerTransferTarget(env: AppEnv, targetAccountId: strin
       `SELECT account.account_id, account.nickname
          FROM mxqr_accounts AS account
         WHERE account.account_id = ?1
-          AND account.status = 'active'
-          AND account.profile_complete = 1
-          AND account.nickname IS NOT NULL
-          AND NOT EXISTS (
-            SELECT 1 FROM mxqr_account_deletions AS deletion
-             WHERE deletion.account_id = account.account_id
-          )
+          AND ${OWNER_TRANSFER_TARGET_CONDITIONS}
         LIMIT 1`,
     )
     .bind(targetAccountId);
@@ -5539,13 +5527,7 @@ async function resolveActiveOwnerTransferTarget(env: AppEnv, targetReference: un
              ORDER BY named.nickname = ?2 DESC
              LIMIT 1
           )
-          AND account.status = 'active'
-          AND account.profile_complete = 1
-          AND account.nickname IS NOT NULL
-          AND NOT EXISTS (
-            SELECT 1 FROM mxqr_account_deletions AS deletion
-             WHERE deletion.account_id = account.account_id
-          )
+          AND ${OWNER_TRANSFER_TARGET_CONDITIONS}
         LIMIT 1`,
     )
     .bind(nicknameKey, normalizedNickname);
@@ -5905,10 +5887,7 @@ async function readActiveProRoomDeveloperAuthority(
     !Number.isSafeInteger(payload.developerAuthorityEpoch) ||
     payload.developerAuthorityEpoch < 0 ||
     (payload.status === 'suspended'
-      ? typeof payload.suspensionReason !== 'string' ||
-        !['operator_suspended', 'owner_account_deleted', 'ownership_transfer_pending'].includes(
-          payload.suspensionReason,
-        )
+      ? !isProRoomSuspensionReason(payload.suspensionReason)
       : payload.suspensionReason !== null)
   ) {
     return { state: 'invalid', epoch: null };
@@ -6144,7 +6123,7 @@ async function revokeDeveloperApiKeysForAuthorityChange(
     : null;
   if (
     !writer ||
-    !['owner_account_deleted', 'ownership_transfer_pending'].includes(suspensionReason) ||
+    !isOwnerlessSuspensionReason(suspensionReason) ||
     !FENCE_DIGEST_RE.test(fenceDigest)
   ) {
     throw new Error('INVALID_DEVELOPER_API_AUTHORITY_FENCE');
@@ -9320,10 +9299,7 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
         typeof provisionPayload.status !== 'string' ||
         !['unactivated', 'active', 'suspended'].includes(provisionPayload.status) ||
         (provisionPayload.status === 'suspended' &&
-          (typeof provisionPayload.suspensionReason !== 'string' ||
-            !['operator_suspended', 'owner_account_deleted', 'ownership_transfer_pending'].includes(
-              provisionPayload.suspensionReason,
-            )))
+          !isProRoomSuspensionReason(provisionPayload.suspensionReason))
       ) {
         const auditError = await writeAdminProRoomAuditOrFail(
           db,
@@ -9830,9 +9806,7 @@ async function handleAdminProRoomOwnerTransferClaim(
   const transferIssuable =
     room.activationState === 'active' &&
     (room.status === 'registered' ||
-      (room.status === 'suspended' &&
-        room.suspensionReason !== null &&
-        ['owner_account_deleted', 'ownership_transfer_pending'].includes(room.suspensionReason)));
+      (room.status === 'suspended' && isOwnerlessSuspensionReason(room.suspensionReason)));
   if (!transferIssuable) {
     const auditError = await writeAdminProRoomAuditOrFail(
       db,
@@ -10007,10 +9981,7 @@ async function handleAdminProRoomOwnerTransferClaim(
     !(
       currentRoom.status === 'registered' ||
       (currentRoom.status === 'suspended' &&
-        currentRoom.suspensionReason !== null &&
-        ['owner_account_deleted', 'ownership_transfer_pending'].includes(
-          currentRoom.suspensionReason,
-        ))
+        isOwnerlessSuspensionReason(currentRoom.suspensionReason))
     ) ||
     !currentTarget
   ) {

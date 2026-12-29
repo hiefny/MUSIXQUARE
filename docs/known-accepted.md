@@ -365,6 +365,20 @@ Only a statement that is factually wrong is corrected, with the fewest words, af
 eight languages without touching a sentence. No line, link or button is added to the help without asking.
 `help-role-names.test.ts` holds the length, lines and links of the texts.
 
+### 22. The App Keeps The Owner's Short Texts
+
+Accepted on 2026-12-29 by the owner (9.0.889 / v889). The owner went through every text and mark that 9.0.881 to
+9.0.887 had added or rewritten. These are not defects: a notice that says only what happened and not what to do next,
+technical words such as `오디오 디코딩 실패!`, `피어 연결` or `싱크 오프셋`, English titles that capitalize every word,
+`Could not` beside `Couldn't`, English command arguments (`[device]`) in the four right-to-left languages, a tab
+whose title is longer than its button, texts that name the settings by that title where the button has another word
+(nine languages; a wide desktop shows no tab bar), BOT answers without an example, no `+` on the YouTube card in the
+chat, no line about `+` and `-` in the manual sync window, and no X on the QR camera (a tap closes it).
+
+An existing text changes only where it is factually wrong, with the fewest words and no longer than before, after the
+owner has seen the sentence. A new line, button, notice or window is asked for before it is built
+([translation guide](i18n-translation-guide.md), rule 13).
+
 ## Retired Risks
 
 These older draft findings and subsequently resolved risks should no longer be

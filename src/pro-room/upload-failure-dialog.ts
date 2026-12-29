@@ -21,10 +21,10 @@ function failureReason(failure: ProRoomUploadFailureDescription): FileNotAddedRe
     case 'PLAYLIST_CAPACITY_EXCEEDED':
     case 'REQUEST_TOO_LARGE':
       return 'playlistFull';
+    // An upload usually meets the reservation limit when the room's shared
+    // receipt ledger (256 receipts, each kept only while its request can be
+    // retried; see RO-53) is full, not when the room is out of track space.
     case 'ROOM_STATE_CAPACITY_EXCEEDED':
-    // An upload usually meets this when the room's shared receipt ledger
-    // (256 receipts, each kept only while its request can be retried; see
-    // RO-53) is full, not when the room is out of track space.
     case 'RESERVATION_CAPACITY_EXCEEDED':
       return 'congestion';
     case 'ASSET_CAPACITY_EXCEEDED':

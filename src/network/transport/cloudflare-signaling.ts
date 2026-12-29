@@ -422,11 +422,9 @@ interface QueuedIceCandidate {
 interface PendingIceBucket {
   candidates: QueuedIceCandidate[];
   bytes: number;
-  updatedAt: number;
 }
 
 interface IceNegotiationOwner {
-  generation: number;
   peerId: string;
   pc: RTCPeerConnection;
   purpose: 'signal' | 'media';
@@ -435,13 +433,11 @@ interface IceNegotiationOwner {
   remoteUfrag: string | null;
   candidates: QueuedIceCandidate[];
   bytes: number;
-  createdAt: number;
   settled: boolean;
   readonly abortController: AbortController;
 }
 
 interface MediaNegotiationOwner {
-  readonly generation: number;
   readonly peerId: string;
   readonly callId: string;
   readonly pc: RTCPeerConnection;
@@ -1509,8 +1505,6 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
       negotiation: IceNegotiationOwner | null;
     }
   >();
-  private iceNegotiationGeneration = 0;
-  private mediaNegotiationGeneration = 0;
   private lastIceQueuePruneAt = 0;
   private readonly roomSockets = new Map<string, StandardSignalingSocket>();
   private readonly guestRooms = new Map<string, GuestRoomRecord>();
@@ -4578,7 +4572,6 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
       throw createTransportError('webrtc', 'MEDIA_NEGOTIATION_BUSY');
     }
     const owner: MediaNegotiationOwner = {
-      generation: ++this.mediaNegotiationGeneration,
       peerId,
       callId: mediaConn.callId,
       pc,
@@ -5160,11 +5153,9 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     const bucket = peerBuckets.get(tokenKey) ?? {
       candidates: [],
       bytes: 0,
-      updatedAt: entry.receivedAt,
     };
     bucket.candidates.push(entry);
     bucket.bytes += entry.bytes;
-    bucket.updatedAt = entry.receivedAt;
     peerBuckets.set(tokenKey, bucket);
     this.pendingCandidates.set(peerId, peerBuckets);
     this.enforceIceMemoryBudget();
@@ -5274,7 +5265,6 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     const negotiationId = remoteNegotiationId ?? randomBase64Url(18);
     const remoteUfrag = remoteDescription ? remoteIceUfrag(remoteDescription) : null;
     const owner: IceNegotiationOwner = {
-      generation: ++this.iceNegotiationGeneration,
       peerId,
       pc,
       purpose,
@@ -5283,7 +5273,6 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
       remoteUfrag,
       candidates: [],
       bytes: 0,
-      createdAt: Date.now(),
       settled: false,
       abortController: new AbortController(),
     };

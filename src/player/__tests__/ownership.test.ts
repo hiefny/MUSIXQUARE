@@ -93,8 +93,6 @@ describe('playback ownership view', () => {
       owner: 'none',
       mode: null,
       activity: 'idle',
-      hasFilePipeline: false,
-      isExternalOwner: false,
     });
     expect(getPlaybackModeActivity()).toEqual({ mode: null, activity: 'idle' });
     expect(getPlaybackModeActivitySnapshot()).toEqual({ mode: null, activity: 'idle' });
@@ -109,7 +107,6 @@ describe('playback ownership view', () => {
       owner: 'youtube',
       mode: 'youtube',
       activity: 'playing',
-      isExternalOwner: true,
     });
     expect(isExternalOwner()).toBe(true);
     expect(isYouTubeOwner()).toBe(true);
@@ -125,7 +122,6 @@ describe('playback ownership view', () => {
       owner: 'youtube',
       mode: 'youtube',
       activity: 'paused',
-      isExternalOwner: true,
     });
     expect(isYouTubeOwner()).toBe(true);
     expect(isPlaybackModeYouTube()).toBe(true);
@@ -140,7 +136,6 @@ describe('playback ownership view', () => {
       owner: 'system-audio',
       mode: 'system-audio',
       activity: 'playing',
-      isExternalOwner: true,
     });
     expect(isSystemAudioOwner()).toBe(true);
     expect(isPlaybackModeSystemAudio()).toBe(true);
@@ -155,13 +150,12 @@ describe('playback ownership view', () => {
       systemAudioPlaceholder: true,
     });
 
-    expect(isSystemAudioPlaceholderMeta(getPlaybackOwnership().currentTrackMeta)).toBe(true);
+    expect(isSystemAudioPlaceholderMeta(getState('player.currentTrackMeta'))).toBe(true);
     expect(getPlaybackOwnership()).toMatchObject({
       owner: 'system-audio',
       mode: 'system-audio',
       activity: 'pending',
       isSystemAudioPlaceholder: true,
-      isExternalOwner: true,
     });
     expect(isSystemAudioOwner()).toBe(true);
     expect(isPlaybackModeSystemAudio()).toBe(true);
@@ -174,8 +168,6 @@ describe('playback ownership view', () => {
       owner: 'file',
       mode: 'file',
       activity: 'pending',
-      hasFilePipeline: true,
-      isExternalOwner: false,
     });
     expectPlaybackModeActivitySlots('file', 'pending');
 
@@ -185,8 +177,6 @@ describe('playback ownership view', () => {
       owner: 'file',
       mode: 'file',
       activity: 'pending',
-      hasFilePipeline: true,
-      isExternalOwner: false,
     });
     expectPlaybackModeActivitySlots('file', 'pending');
   });
@@ -200,11 +190,11 @@ describe('playback ownership view', () => {
       owner: 'system-audio',
       mode: 'system-audio',
       activity: 'playing',
-      currentTrackMeta: {
-        name: 'system-audio',
-        title: 'System Audio Sharing',
-        systemAudioSurface: 'display',
-      },
+    });
+    expect(getState('player.currentTrackMeta')).toMatchObject({
+      name: 'system-audio',
+      title: 'System Audio Sharing',
+      systemAudioSurface: 'display',
     });
     expectPlaybackModeActivitySlots('system-audio', 'playing');
   });
@@ -272,21 +262,21 @@ describe('playback ownership view', () => {
 
     releasePlaybackOwner('system-audio', {
       force: true,
-      currentTrackMeta: null,
     });
+    expect(getState('player.currentTrackMeta')).toBeNull();
     expect(getPlaybackOwnership()).toMatchObject({
       owner: 'none',
       mode: null,
       activity: 'idle',
-      currentTrackMeta: null,
     });
+    expect(getState('player.currentTrackMeta')).toBeNull();
     expectPlaybackModeActivitySlots(null, 'idle');
   });
 
   it('sets track metadata through the ownership write helper', () => {
     setPlaybackTrackMeta({ type: 'file', name: 'track.mp3', title: 'Track' });
 
-    expect(getPlaybackOwnership().currentTrackMeta).toMatchObject({
+    expect(getState('player.currentTrackMeta')).toMatchObject({
       name: 'track.mp3',
       title: 'Track',
     });
@@ -352,7 +342,6 @@ describe('playback ownership view', () => {
     expect(getPlaybackOwnership()).toMatchObject({
       mode: 'file',
       activity: 'playing',
-      hasFilePipeline: true,
     });
 
     setPlaybackIdle();
@@ -361,7 +350,6 @@ describe('playback ownership view', () => {
     expect(getPlaybackOwnership()).toMatchObject({
       mode: null,
       activity: 'idle',
-      hasFilePipeline: false,
     });
     expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.IDLE);
     expect(getState('transfer.state')).toBe(TRANSFER_STATE.IDLE);
@@ -372,7 +360,7 @@ describe('playback ownership view', () => {
 
     updatePlaybackTrackDetails({ artist: 'Artist' });
 
-    expect(getPlaybackOwnership().currentTrackMeta).toMatchObject({
+    expect(getState('player.currentTrackMeta')).toMatchObject({
       name: 'track.mp3',
       artist: 'Artist',
     });
@@ -381,7 +369,7 @@ describe('playback ownership view', () => {
   it('updates track titles with an optional fallback meta', () => {
     updatePlaybackTrackTitle('Fetched Title', createYouTubeTrackMetaForTests({ name: 'Loading' }));
 
-    expect(getPlaybackOwnership().currentTrackMeta).toMatchObject({
+    expect(getState('player.currentTrackMeta')).toMatchObject({
       type: 'youtube',
       name: 'Loading',
       title: 'Fetched Title',
@@ -394,14 +382,14 @@ describe('playback ownership view', () => {
     );
 
     updatePlaybackTrackDetails({ artist: 'Channel One' });
-    expect(getPlaybackOwnership().currentTrackMeta).toMatchObject({
+    expect(getState('player.currentTrackMeta')).toMatchObject({
       title: 'Video',
       artist: 'Channel One',
     });
 
     updatePlaybackTrackDetails({ artist: null });
-    expect(getPlaybackOwnership().currentTrackMeta).toMatchObject({ title: 'Video' });
-    expect(getPlaybackOwnership().currentTrackMeta?.artist).toBeUndefined();
+    expect(getState('player.currentTrackMeta')).toMatchObject({ title: 'Video' });
+    expect(getState('player.currentTrackMeta')?.artist).toBeUndefined();
   });
 
   it('drops a playlist-level artist from concrete YouTube playback metadata', () => {

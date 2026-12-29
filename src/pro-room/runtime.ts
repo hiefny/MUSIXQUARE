@@ -540,7 +540,6 @@ interface DeferredPreloadRequest {
   queueItemId: QueueItemId;
   leaseGeneration: number;
   roomCode: string;
-  generation: number;
   promise: Promise<File | null>;
 }
 let deferredPreloadRequest: DeferredPreloadRequest | null = null;
@@ -1426,7 +1425,6 @@ function deferProRoomFilePreload(
     queueItemId,
     leaseGeneration: lease.generation,
     roomCode: lease.roomCode,
-    generation,
     promise: Promise.resolve(null),
   };
   deferredPreloadRequest = request;
@@ -3120,7 +3118,6 @@ function scheduleQueueModeCheckpoint(field: QueueModeIntentField): void {
 async function refreshPersistedQueueModeUnlocked(
   snapshot: ProRoomSnapshot,
   options: {
-    broadcast?: boolean;
     checkpointGeneration?: number;
     preservePendingIntent?: boolean;
     discardedIntentRevision?: number;
@@ -3190,10 +3187,9 @@ async function refreshPersistedQueueModeUnlocked(
     ) {
       return false;
     }
-    acceptedQueueMode = accepted;
     // The server invalidation reaches every equal endpoint; never fan this
     // state through a browser participant.
-    void options;
+    acceptedQueueMode = accepted;
     return true;
   } finally {
     suppressQueueModeCheckpoint = false;
@@ -3223,14 +3219,8 @@ function newerQueueModeRefreshSnapshot(
   return candidate.revision > current.revision ? candidate : current;
 }
 
-async function refreshPersistedQueueMode(
-  snapshot: ProRoomSnapshot,
-  options: { broadcast?: boolean } = {},
-): Promise<boolean> {
-  // As with effects, only the flight creator's options reach coalesced passes.
-  return queueModeLane.refresh(snapshot, (target) =>
-    refreshPersistedQueueModeUnlocked(target, options),
-  );
+async function refreshPersistedQueueMode(snapshot: ProRoomSnapshot): Promise<boolean> {
+  return queueModeLane.refresh(snapshot, (target) => refreshPersistedQueueModeUnlocked(target));
 }
 
 /** @internal Exact first-append command seam for coordinator-free regressions. */

@@ -1378,7 +1378,6 @@ async function bootstrap(): Promise<void> {
       handleSyncWorkerFailure(ev);
     };
     setSyncWorker(syncW);
-    syncW.postMessage({ command: 'INIT_INSTANCE', instanceId: INSTANCE_ID });
     bootstrapReadiness.recordSuccess('SyncWorker', 'worker');
     log.info('[App] SyncWorker started');
   } catch (e) {

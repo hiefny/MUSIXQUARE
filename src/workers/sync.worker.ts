@@ -70,10 +70,6 @@ self.onmessage = (e: MessageEvent) => {
         stopAllTimers();
         break;
       }
-      case 'INIT_INSTANCE': {
-        // No-op by design
-        break;
-      }
       default:
         break;
     }

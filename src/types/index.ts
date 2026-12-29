@@ -1012,7 +1012,6 @@ export interface StateTree {
     youtubeLocalOffset: number;
     /** Actual offset currently realized by the authoritative PRO YouTube iframe. */
     youtubeCoordinatorAppliedOffset: number;
-    lastLatencyMs: number;
     latencyHistory: number[];
   };
   network: {

@@ -119,7 +119,7 @@ describe('foreground restart and background output inspection ownership', () => 
 
     await expect(
       contextModule.resumePreparedPlayRequestRestartFromGesture(preparation!.attemptToken),
-    ).resolves.toEqual({ running: true, requiresClockVerification: true });
+    ).resolves.toEqual({ running: true });
     expect(context.resume).toHaveBeenCalledOnce();
     expect(context.state).toBe('running');
     expect(contextModule.getPlayRequestClockRequirement()?.attemptToken).toBe(

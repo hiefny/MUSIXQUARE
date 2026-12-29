@@ -300,7 +300,7 @@ describe('AudioContext foreground health', () => {
 
     await expect(
       module.resumePreparedPlayRequestRestartFromGesture(preparation!.attemptToken),
-    ).resolves.toEqual({ running: true, requiresClockVerification: true });
+    ).resolves.toEqual({ running: true });
     const requirement = module.getPlayRequestClockRequirement();
     expect(requirement?.attemptToken).toBe(preparation?.attemptToken);
     expect(requirement?.isCurrent()).toBe(true);
@@ -428,14 +428,14 @@ describe('AudioContext foreground health', () => {
     expect(preparation).toMatchObject({ status: 'preparing' });
     await expect(
       module.resumePreparedPlayRequestRestartFromGesture(preparation!.attemptToken),
-    ).resolves.toEqual({ running: false, requiresClockVerification: false });
+    ).resolves.toEqual({ running: false });
     expect(instance.resume).not.toHaveBeenCalled();
 
     instance.dispatchState('suspended');
     await expect(preparation!.whenPrepared).resolves.toBe(true);
     await expect(
       module.resumePreparedPlayRequestRestartFromGesture(preparation!.attemptToken),
-    ).resolves.toEqual({ running: true, requiresClockVerification: true });
+    ).resolves.toEqual({ running: true });
     finishSuspend?.();
     await Promise.resolve();
     expect(instance.state).toBe('running');
@@ -460,7 +460,6 @@ describe('AudioContext foreground health', () => {
     await vi.advanceTimersByTimeAsync(750);
     await expect(gesture).resolves.toEqual({
       running: false,
-      requiresClockVerification: false,
     });
     expect(module.getPlayRequestClockRequirement()).toBeNull();
 

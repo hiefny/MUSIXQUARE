@@ -1284,7 +1284,6 @@ describe('updateRoleBadge', () => {
     setState('network.hostConn', makeConnection('host-1'));
     setState('network.myDeviceLabel', 'GUEST 1');
     setState('network.connectionType', 'remote');
-    setState('sync.lastLatencyMs', 42);
 
     updateRoleBadge();
 
@@ -1415,7 +1414,6 @@ describe('updateRoleBadge', () => {
     setState('network.hostConn', null);
     setState('network.myDeviceLabel', 'Listening Room');
     setState('network.connectionType', 'remote');
-    setState('sync.lastLatencyMs', 87);
     setState('room.context', {
       kind: 'pro',
       roomId: '000001',

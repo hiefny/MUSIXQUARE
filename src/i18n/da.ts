@@ -915,8 +915,6 @@ const da: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Dette link kan ikke længere bruges',
   'pro.claim_login_title': 'Log ind først',
   'pro.claim_login_button': 'Log ind',
-  'pro.claim_login_message':
-    'Log ind med den konto, der skal eje dette PRO-rum, og færdiggør indstillingen af kaldenavnet. Mens du fortsætter, gemmes linket kun i hukommelsen for denne fane.',
   'pro.claim_popup_blocked_message':
     'Din browser blokerede loginvinduet. Tillad pop op-vinduer for MUSIXQUARE, og prøv igen.',
   'pro.claim_existing_account_title': 'Log ind med den tilknyttede konto',

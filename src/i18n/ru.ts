@@ -925,8 +925,6 @@ const ru: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Эту ссылку больше нельзя использовать',
   'pro.claim_login_title': 'Сначала войдите',
   'pro.claim_login_button': 'Войти',
-  'pro.claim_login_message':
-    'Войдите в аккаунт, который станет владельцем этой PRO-комнаты, и завершите настройку псевдонима. Ссылка хранится только в памяти этой вкладки.',
   'pro.claim_popup_blocked_message':
     'Браузер заблокировал окно входа. Разрешите всплывающие окна для MUSIXQUARE и повторите попытку.',
   'pro.claim_existing_account_title': 'Войдите в связанный аккаунт',

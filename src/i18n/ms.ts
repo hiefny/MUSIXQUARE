@@ -931,8 +931,6 @@ const ms: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Pautan ini tidak boleh digunakan lagi',
   'pro.claim_login_title': 'Log masuk terlebih dahulu',
   'pro.claim_login_button': 'Log masuk',
-  'pro.claim_login_message':
-    'Log masuk dengan akaun yang akan memiliki bilik PRO ini dan selesaikan penetapan nama panggilannya. Pautan hanya disimpan dalam memori tab ini semasa anda meneruskan.',
   'pro.claim_popup_blocked_message':
     'Pelayar anda menyekat tetingkap log masuk. Benarkan tetingkap timbul untuk MUSIXQUARE, kemudian cuba lagi.',
   'pro.claim_existing_account_title': 'Log masuk dengan akaun yang dipautkan',

@@ -929,8 +929,6 @@ const pl: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Tego linku nie można już użyć',
   'pro.claim_login_title': 'Najpierw się zaloguj',
   'pro.claim_login_button': 'Zaloguj się',
-  'pro.claim_login_message':
-    'Zaloguj się na konto, które ma zostać właścicielem tego pokoju PRO, i dokończ ustawianie pseudonimu. Link pozostaje tylko w pamięci tej karty.',
   'pro.claim_popup_blocked_message':
     'Przeglądarka zablokowała okno logowania. Zezwól na wyskakujące okna dla MUSIXQUARE i spróbuj ponownie.',
   'pro.claim_existing_account_title': 'Zaloguj się na powiązane konto',

@@ -914,8 +914,6 @@ const fi: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Tätä linkkiä ei voi enää käyttää',
   'pro.claim_login_title': 'Kirjaudu ensin sisään',
   'pro.claim_login_button': 'Kirjaudu sisään',
-  'pro.claim_login_message':
-    'Kirjaudu tilillä, josta tulee tämän PRO-huoneen omistaja, ja viimeistele nimimerkin asetus. Jatkaessasi linkki säilyy vain tämän välilehden muistissa.',
   'pro.claim_popup_blocked_message':
     'Selain esti kirjautumisikkunan. Salli MUSIXQUAREn ponnahdusikkunat ja yritä uudelleen.',
   'pro.claim_existing_account_title': 'Kirjaudu linkitetyllä tilillä',

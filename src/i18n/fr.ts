@@ -830,8 +830,6 @@ const fr: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Ce lien ne peut plus être utilisé',
   'pro.claim_login_title': 'Connectez-vous d’abord',
   'pro.claim_login_button': 'Se connecter',
-  'pro.claim_login_message':
-    'Connectez-vous avec le compte qui deviendra propriétaire de ce salon PRO et terminez la configuration du pseudo. Le lien reste uniquement dans la mémoire de cet onglet.',
   'pro.claim_popup_blocked_message':
     'Le navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres contextuelles pour MUSIXQUARE, puis réessayez.',
   'pro.claim_existing_account_title': 'Connectez-vous avec le compte lié',

@@ -904,8 +904,6 @@ const en: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'This link can no longer be used',
   'pro.claim_login_title': 'Sign in first',
   'pro.claim_login_button': 'Sign in',
-  'pro.claim_login_message':
-    "Sign in with the account that will own this PRO room and finish setting your nickname. The link is kept only in this tab's memory while you continue.",
   'pro.claim_popup_blocked_message':
     'Your browser blocked the sign-in window. Allow pop-ups for MUSIXQUARE, then try again.',
   'pro.claim_existing_account_title': 'Sign in with the linked account',

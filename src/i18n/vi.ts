@@ -798,8 +798,6 @@ const vi: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Liên kết này không còn sử dụng được',
   'pro.claim_login_title': 'Hãy đăng nhập trước',
   'pro.claim_login_button': 'Đăng nhập',
-  'pro.claim_login_message':
-    'Đăng nhập bằng tài khoản sẽ sở hữu phòng PRO này và hoàn tất thiết lập biệt danh. Liên kết sẽ chỉ được giữ trong bộ nhớ của thẻ này trong quá trình này.',
   'pro.claim_popup_blocked_message':
     'Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên cho MUSIXQUARE rồi thử lại.',
   'pro.claim_existing_account_title': 'Đăng nhập bằng tài khoản đã liên kết',

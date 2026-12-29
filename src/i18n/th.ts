@@ -853,8 +853,6 @@ const th: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'ลิงก์นี้ใช้ไม่ได้อีกต่อไป',
   'pro.claim_login_title': 'เข้าสู่ระบบก่อน',
   'pro.claim_login_button': 'เข้าสู่ระบบ',
-  'pro.claim_login_message':
-    'เข้าสู่ระบบด้วยบัญชีที่จะเป็นเจ้าของห้อง PRO นี้และตั้งชื่อเล่นให้เสร็จ ลิงก์จะถูกเก็บไว้เฉพาะในหน่วยความจำของแท็บนี้',
   'pro.claim_popup_blocked_message':
     'เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ อนุญาตป๊อปอัปสำหรับ MUSIXQUARE แล้วลองอีกครั้ง',
   'pro.claim_existing_account_title': 'เข้าสู่ระบบด้วยบัญชีที่เชื่อมโยง',

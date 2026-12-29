@@ -751,8 +751,6 @@ const zhHant: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': '此連結已無法使用',
   'pro.claim_login_title': '請先登入',
   'pro.claim_login_button': '登入',
-  'pro.claim_login_message':
-    '請使用將擁有此 PRO 房間的帳號登入，並完成暱稱設定。連結只會保留在此分頁的記憶體中。',
   'pro.claim_popup_blocked_message':
     '瀏覽器阻擋了登入視窗。請允許 MUSIXQUARE 彈出式視窗，然後重試。',
   'pro.claim_existing_account_title': '請使用已連結的帳號登入',

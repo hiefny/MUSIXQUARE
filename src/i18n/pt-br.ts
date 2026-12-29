@@ -836,8 +836,6 @@ const ptBr: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Este link não pode mais ser usado',
   'pro.claim_login_title': 'Faça login primeiro',
   'pro.claim_login_button': 'Entrar',
-  'pro.claim_login_message':
-    'Entre com a conta que será proprietária desta sala PRO e conclua a configuração do apelido. O link fica somente na memória desta aba.',
   'pro.claim_popup_blocked_message':
     'O navegador bloqueou a janela de login. Permita pop-ups para o MUSIXQUARE e tente novamente.',
   'pro.claim_existing_account_title': 'Entre com a conta vinculada',

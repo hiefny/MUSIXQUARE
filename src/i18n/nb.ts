@@ -911,8 +911,6 @@ const nb: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Denne lenken kan ikke lenger brukes',
   'pro.claim_login_title': 'Logg inn først',
   'pro.claim_login_button': 'Logg inn',
-  'pro.claim_login_message':
-    'Logg inn med kontoen som skal eie dette PRO-rommet, og fullfør oppsettet av kallenavnet. Mens du fortsetter, lagres lenken bare i minnet til denne fanen.',
   'pro.claim_popup_blocked_message':
     'Nettleseren blokkerte innloggingsvinduet. Tillat popup-vinduer for MUSIXQUARE, og prøv igjen.',
   'pro.claim_existing_account_title': 'Logg inn med den tilknyttede kontoen',

@@ -876,8 +876,6 @@ const he: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'אי אפשר עוד להשתמש בקישור הזה',
   'pro.claim_login_title': 'יש להתחבר קודם',
   'pro.claim_login_button': 'התחברות',
-  'pro.claim_login_message':
-    'יש להתחבר לחשבון שיהיה הבעלים של חדר ה-PRO ולהשלים את הגדרת הכינוי. במהלך הפעולה הקישור נשמר רק בזיכרון של הכרטיסייה הזאת.',
   'pro.claim_popup_blocked_message':
     'הדפדפן חסם את חלון ההתחברות. יש לאפשר חלונות קופצים עבור MUSIXQUARE ולנסות שוב.',
   'pro.claim_existing_account_title': 'התחברות באמצעות החשבון המקושר',

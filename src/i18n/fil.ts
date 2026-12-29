@@ -943,8 +943,6 @@ const fil: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Hindi na magagamit ang link na ito',
   'pro.claim_login_title': 'Mag-sign in muna',
   'pro.claim_login_button': 'Mag-sign in',
-  'pro.claim_login_message':
-    'Mag-sign in gamit ang account na magmamay-ari ng PRO room na ito at tapusin ang pagtatakda ng palayaw ng account. Sa memory lang ng tab na ito mananatili ang link habang nagpapatuloy ka.',
   'pro.claim_popup_blocked_message':
     'Hinarangan ng browser mo ang window sa pag-sign in. Payagan ang mga pop-up para sa MUSIXQUARE, saka subukan muli.',
   'pro.claim_existing_account_title': 'Mag-sign in gamit ang naka-link na account',

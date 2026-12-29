@@ -813,8 +813,6 @@ const ja: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'このリンクはもう使用できません',
   'pro.claim_login_title': '先にログインしてください',
   'pro.claim_login_button': 'ログイン',
-  'pro.claim_login_message':
-    'このPROルームのオーナーになるアカウントでログインし、ニックネーム設定を完了してください。リンクはこのタブのメモリ内だけに保持されます。',
   'pro.claim_popup_blocked_message':
     'ブラウザによってログイン用のポップアップがブロックされました。MUSIXQUAREのポップアップを許可して、もう一度お試しください。',
   'pro.claim_existing_account_title': '連携済みのアカウントでログインしてください',

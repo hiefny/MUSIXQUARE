@@ -889,8 +889,6 @@ const bn: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'এই লিংক আর ব্যবহার করা যাবে না',
   'pro.claim_login_title': 'আগে সাইন ইন করুন',
   'pro.claim_login_button': 'সাইন ইন করুন',
-  'pro.claim_login_message':
-    'যে অ্যাকাউন্ট এই PRO রুমের মালিক হবে সেটি দিয়ে সাইন ইন করুন এবং ডাকনাম ঠিক করা সম্পন্ন করুন। চালিয়ে যাওয়ার সময় লিংকটি শুধু এই ট্যাবের মেমোরিতে রাখা হবে।',
   'pro.claim_popup_blocked_message':
     'আপনার ব্রাউজার সাইন-ইন উইন্ডোটি আটকে দিয়েছে। MUSIXQUARE-এর জন্য পপ-আপের অনুমতি দিয়ে আবার চেষ্টা করুন।',
   'pro.claim_existing_account_title': 'যুক্ত অ্যাকাউন্ট দিয়ে সাইন ইন করুন',

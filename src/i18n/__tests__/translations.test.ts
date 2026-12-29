@@ -156,7 +156,6 @@ describe('Translation key integrity', () => {
       'pro.claim_retry_message',
       'pro.claim_login_title',
       'pro.claim_login_button',
-      'pro.claim_login_message',
       'pro.claim_popup_blocked_message',
       'pro.claim_existing_account_title',
       'pro.claim_existing_account_message',

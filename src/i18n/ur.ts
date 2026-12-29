@@ -902,8 +902,6 @@ const ur: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'یہ لنک اب استعمال نہیں ہو سکتا',
   'pro.claim_login_title': 'پہلے سائن ان کریں',
   'pro.claim_login_button': 'سائن ان',
-  'pro.claim_login_message':
-    'اس اکاؤنٹ سے سائن ان کریں جو اس PRO کمرے کا مالک ہوگا، اور اس کا عرفی نام مقرر کرنا مکمل کریں۔ جاری رکھتے وقت لنک صرف اسی ٹیب کی میموری میں محفوظ رہے گا۔',
   'pro.claim_popup_blocked_message':
     'آپ کے براؤزر نے سائن ان ونڈو روک دی۔ MUSIXQUARE کے لیے پاپ اپ کی اجازت دے کر دوبارہ کوشش کریں۔',
   'pro.claim_existing_account_title': 'منسلک اکاؤنٹ سے سائن ان کریں',

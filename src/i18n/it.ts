@@ -940,8 +940,6 @@ const it: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Questo link non può più essere utilizzato',
   'pro.claim_login_title': 'Accedi prima di continuare',
   'pro.claim_login_button': 'Accedi',
-  'pro.claim_login_message':
-    'Accedi con l’account che sarà proprietario di questa stanza PRO e completa l’impostazione del nickname. Il link resta solo nella memoria di questa scheda.',
   'pro.claim_popup_blocked_message':
     'Il browser ha bloccato la finestra di accesso. Consenti i popup per MUSIXQUARE e riprova.',
   'pro.claim_existing_account_title': 'Accedi con l’account collegato',

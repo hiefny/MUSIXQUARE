@@ -880,8 +880,6 @@ const mr: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'ही लिंक यापुढे वापरता येणार नाही',
   'pro.claim_login_title': 'आधी साइन इन करा',
   'pro.claim_login_button': 'साइन इन करा',
-  'pro.claim_login_message':
-    'या PRO रूमचे मालक होणाऱ्या खात्याने साइन इन करा आणि टोपणनाव सेट करणे पूर्ण करा. पुढे जात असताना लिंक फक्त या टॅबच्या मेमरीमध्ये ठेवली जाते.',
   'pro.claim_popup_blocked_message':
     'तुमच्या ब्राउझरने साइन-इन विंडो ब्लॉक केली. MUSIXQUARE साठी पॉप-अपला परवानगी द्या आणि पुन्हा प्रयत्न करा.',
   'pro.claim_existing_account_title': 'जोडलेल्या खात्याने साइन इन करा',

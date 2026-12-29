@@ -917,8 +917,6 @@ const cs: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Tento odkaz už nelze použít',
   'pro.claim_login_title': 'Nejprve se přihlaste',
   'pro.claim_login_button': 'Přihlásit se',
-  'pro.claim_login_message':
-    'Přihlaste se pomocí účtu, který bude tuto místnost PRO vlastnit, a dokončete nastavení přezdívky. Během tohoto postupu zůstane odkaz pouze v paměti této karty.',
   'pro.claim_popup_blocked_message':
     'Prohlížeč zablokoval přihlašovací okno. Povolte vyskakovací okna pro MUSIXQUARE a zkuste to znovu.',
   'pro.claim_existing_account_title': 'Přihlaste se pomocí propojeného účtu',

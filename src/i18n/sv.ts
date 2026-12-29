@@ -921,8 +921,6 @@ const sv: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Länken kan inte längre användas',
   'pro.claim_login_title': 'Logga in först',
   'pro.claim_login_button': 'Logga in',
-  'pro.claim_login_message':
-    'Logga in med kontot som ska äga PRO-rummet och slutför inställningen av smeknamnet. Medan du fortsätter sparas länken bara i minnet för den här fliken.',
   'pro.claim_popup_blocked_message':
     'Webbläsaren blockerade inloggningsfönstret. Tillåt popup-fönster för MUSIXQUARE och försök igen.',
   'pro.claim_existing_account_title': 'Logga in med det länkade kontot',

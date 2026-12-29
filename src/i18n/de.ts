@@ -835,8 +835,6 @@ const de: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Dieser Link kann nicht mehr verwendet werden',
   'pro.claim_login_title': 'Bitte zuerst anmelden',
   'pro.claim_login_button': 'Anmelden',
-  'pro.claim_login_message':
-    'Melde dich mit dem Konto an, das diesen PRO-Raum besitzen soll, und schließe die Nickname-Einrichtung ab. Der Link bleibt nur im Speicher dieses Tabs.',
   'pro.claim_popup_blocked_message':
     'Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für MUSIXQUARE und versuche es erneut.',
   'pro.claim_existing_account_title': 'Mit dem verknüpften Konto anmelden',

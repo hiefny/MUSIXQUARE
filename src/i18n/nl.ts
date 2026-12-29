@@ -944,8 +944,6 @@ const nl: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Deze link kan niet meer worden gebruikt',
   'pro.claim_login_title': 'Log eerst in',
   'pro.claim_login_button': 'Inloggen',
-  'pro.claim_login_message':
-    'Log in met het account dat eigenaar van deze PRO-kamer wordt en stel de bijnaam in. De link blijft alleen in het geheugen van dit tabblad bewaard.',
   'pro.claim_popup_blocked_message':
     'Je browser heeft het inlogvenster geblokkeerd. Sta pop-ups voor MUSIXQUARE toe en probeer het opnieuw.',
   'pro.claim_existing_account_title': 'Log in met het gekoppelde account',

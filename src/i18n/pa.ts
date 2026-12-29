@@ -873,8 +873,6 @@ const pa: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'ਇਹ ਲਿੰਕ ਹੁਣ ਵਰਤਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ',
   'pro.claim_login_title': 'ਪਹਿਲਾਂ ਸਾਈਨ ਇਨ ਕਰੋ',
   'pro.claim_login_button': 'ਸਾਈਨ ਇਨ ਕਰੋ',
-  'pro.claim_login_message':
-    'ਉਸ ਖਾਤੇ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ ਜੋ ਇਸ PRO ਰੂਮ ਦਾ ਮਾਲਕ ਹੋਵੇਗਾ ਅਤੇ ਉਸ ਦਾ ਉਪਨਾਮ ਸੈੱਟ ਕਰਨਾ ਪੂਰਾ ਕਰੋ। ਜਦੋਂ ਤੁਸੀਂ ਅੱਗੇ ਵਧਦੇ ਹੋ, ਲਿੰਕ ਸਿਰਫ਼ ਇਸ ਟੈਬ ਦੀ ਮੈਮਰੀ ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ।',
   'pro.claim_popup_blocked_message':
     'ਤੁਹਾਡੇ ਬ੍ਰਾਊਜ਼ਰ ਨੇ ਸਾਈਨ-ਇਨ ਵਿੰਡੋ ਰੋਕ ਦਿੱਤੀ। MUSIXQUARE ਲਈ ਪੌਪ-ਅੱਪ ਚਾਲੂ ਕਰੋ ਅਤੇ ਫਿਰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
   'pro.claim_existing_account_title': 'ਜੁੜੇ ਖਾਤੇ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ',

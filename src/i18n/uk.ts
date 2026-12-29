@@ -920,8 +920,6 @@ const uk: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Це посилання більше не діє',
   'pro.claim_login_title': 'Спочатку ввійдіть',
   'pro.claim_login_button': 'Увійти',
-  'pro.claim_login_message':
-    'Увійдіть в обліковий запис, якому належатиме ця кімната PRO, і завершіть налаштування псевдоніма. Поки ви продовжуєте, посилання зберігається лише в пам’яті цієї вкладки.',
   'pro.claim_popup_blocked_message':
     'Браузер заблокував вікно входу. Дозвольте спливні вікна для MUSIXQUARE і повторіть спробу.',
   'pro.claim_existing_account_title': 'Увійдіть у пов’язаний обліковий запис',

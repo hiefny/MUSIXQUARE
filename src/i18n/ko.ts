@@ -884,8 +884,6 @@ const ko = {
   'pro.claim_unavailable_title': '이 링크는 더 이상 사용할 수 없어요',
   'pro.claim_login_title': '먼저 로그인해 주세요',
   'pro.claim_login_button': '로그인',
-  'pro.claim_login_message':
-    '계속하려면 이 PRO 방을 소유할 계정으로 로그인하고 닉네임 설정을 완료해 주세요. 링크는 이 탭의 메모리에만 잠시 유지돼요.',
   'pro.claim_popup_blocked_message':
     '브라우저가 로그인 창을 차단했어요. MUSIXQUARE의 팝업을 허용한 뒤 다시 시도해 주세요.',
   'pro.claim_existing_account_title': '연결된 계정으로 로그인해 주세요',

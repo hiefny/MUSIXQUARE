@@ -750,8 +750,6 @@ const zhHans: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': '此链接已无法使用',
   'pro.claim_login_title': '请先登录',
   'pro.claim_login_button': '登录',
-  'pro.claim_login_message':
-    '请使用将拥有此 PRO 房间的账号登录，并完成昵称设置。链接只会保留在此标签页的内存中。',
   'pro.claim_popup_blocked_message': '浏览器阻止了登录窗口。请允许 MUSIXQUARE 弹出窗口，然后重试。',
   'pro.claim_existing_account_title': '请使用已关联的账号登录',
   'pro.claim_existing_account_message':

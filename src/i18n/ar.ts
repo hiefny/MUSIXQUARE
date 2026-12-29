@@ -883,8 +883,6 @@ const ar: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'لم يعد هذا الرابط صالحًا للاستخدام',
   'pro.claim_login_title': 'سجّل الدخول أولًا',
   'pro.claim_login_button': 'تسجيل الدخول',
-  'pro.claim_login_message':
-    'سجّل الدخول بالحساب الذي سيملك غرفة PRO هذه وأكمل تعيين اسمه المستعار. أثناء المتابعة يُحفظ الرابط في ذاكرة هذا التبويب فقط.',
   'pro.claim_popup_blocked_message':
     'حظر متصفحك نافذة تسجيل الدخول. اسمح بالنوافذ المنبثقة لـ MUSIXQUARE ثم حاول مجددًا.',
   'pro.claim_existing_account_title': 'تسجيل الدخول بالحساب المرتبط',

@@ -936,8 +936,6 @@ const ro: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Acest link nu mai poate fi folosit',
   'pro.claim_login_title': 'Autentifică-te mai întâi',
   'pro.claim_login_button': 'Autentifică-te',
-  'pro.claim_login_message':
-    'Autentifică-te în contul care va deține această cameră PRO și finalizează setarea pseudonimului. Pe parcurs, linkul este păstrat numai în memoria acestei file.',
   'pro.claim_popup_blocked_message':
     'Browserul a blocat fereastra de autentificare. Permite ferestrele pop-up pentru MUSIXQUARE, apoi încearcă din nou.',
   'pro.claim_existing_account_title': 'Autentifică-te în contul asociat',

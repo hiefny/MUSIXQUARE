@@ -873,8 +873,6 @@ const gu: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'આ લિંક હવે વાપરી શકાશે નહીં',
   'pro.claim_login_title': 'પહેલા સાઇન ઇન કરો',
   'pro.claim_login_button': 'સાઇન ઇન કરો',
-  'pro.claim_login_message':
-    'આ PRO રૂમનો માલિક બનનાર ખાતાથી સાઇન ઇન કરો અને ઉપનામ નક્કી કરવાનું પૂરું કરો. આગળ વધતાં લિંક ફક્ત આ ટૅબની મેમરીમાં રહે છે.',
   'pro.claim_popup_blocked_message':
     'તમારા બ્રાઉઝરે સાઇન-ઇન વિન્ડો અવરોધી. MUSIXQUARE માટે પૉપ-અપ મંજૂર કરો અને ફરી પ્રયાસ કરો.',
   'pro.claim_existing_account_title': 'જોડાયેલા ખાતાથી સાઇન ઇન કરો',

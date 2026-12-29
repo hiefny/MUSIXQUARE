@@ -868,8 +868,6 @@ const te: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'ఈ లింక్‌ను ఇక ఉపయోగించలేరు',
   'pro.claim_login_title': 'ముందుగా సైన్ ఇన్ చేయండి',
   'pro.claim_login_button': 'సైన్ ఇన్',
-  'pro.claim_login_message':
-    'ఈ PRO గదికి యజమాని అయ్యే ఖాతాతో సైన్ ఇన్ చేసి, దాని మారుపేరును సెట్ చేయడం పూర్తి చేయండి. మీరు కొనసాగుతున్నప్పుడు లింక్ ఈ ట్యాబ్ మెమరీలో మాత్రమే ఉంటుంది.',
   'pro.claim_popup_blocked_message':
     'మీ బ్రౌజర్ సైన్-ఇన్ విండోను బ్లాక్ చేసింది. MUSIXQUARE కోసం పాప్-అప్‌లను అనుమతించి మళ్లీ ప్రయత్నించండి.',
   'pro.claim_existing_account_title': 'లింక్ చేసిన ఖాతాతో సైన్ ఇన్ చేయండి',

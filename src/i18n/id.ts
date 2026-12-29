@@ -812,8 +812,6 @@ const id: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Tautan ini tidak dapat digunakan lagi',
   'pro.claim_login_title': 'Masuk terlebih dahulu',
   'pro.claim_login_button': 'Masuk',
-  'pro.claim_login_message':
-    'Masuk dengan akun yang akan memiliki ruang PRO ini dan selesaikan pengaturan nama panggilan. Tautan hanya disimpan dalam memori tab ini.',
   'pro.claim_popup_blocked_message':
     'Browser memblokir jendela masuk. Izinkan pop-up untuk MUSIXQUARE, lalu coba lagi.',
   'pro.claim_existing_account_title': 'Masuk dengan akun yang terhubung',

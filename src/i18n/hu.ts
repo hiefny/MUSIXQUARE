@@ -926,8 +926,6 @@ const hu: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Ez a hivatkozás már nem használható',
   'pro.claim_login_title': 'Előbb jelentkezz be',
   'pro.claim_login_button': 'Bejelentkezés',
-  'pro.claim_login_message':
-    'Jelentkezz be azzal a fiókkal, amelyik ezt a PRO-szobát birtokolni fogja, és fejezd be a becenév beállítását. A folytatás során a hivatkozás csak ennek a lapnak a memóriájában marad meg.',
   'pro.claim_popup_blocked_message':
     'A böngésző letiltotta a bejelentkezési ablakot. Engedélyezd a MUSIXQUARE előugró ablakait, majd próbáld újra.',
   'pro.claim_existing_account_title': 'Jelentkezz be a társított fiókkal',

@@ -896,8 +896,6 @@ const tr: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Bu bağlantı artık kullanılamaz',
   'pro.claim_login_title': 'Önce oturum aç',
   'pro.claim_login_button': 'Oturum aç',
-  'pro.claim_login_message':
-    'Bu PRO odasının sahibi olacak hesapla oturum aç ve takma ad ayarını tamamla. Bağlantı yalnızca bu sekmenin belleğinde tutulur.',
   'pro.claim_popup_blocked_message':
     'Tarayıcı oturum açma penceresini engelledi. MUSIXQUARE için açılır pencerelere izin verip tekrar dene.',
   'pro.claim_existing_account_title': 'Bağlı hesapla oturum aç',

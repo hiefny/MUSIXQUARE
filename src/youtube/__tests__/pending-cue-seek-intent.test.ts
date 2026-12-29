@@ -15,7 +15,7 @@ import { clearAllManagedTimers } from '../../core/timers.ts';
 import { SCRIPT_LOAD_TIMEOUT_MS } from '../constants.ts';
 import { makeFakeYtPlayer } from './__helpers__/fake-yt-player.ts';
 import { makeIframeLive } from './__helpers__/live-iframe.ts';
-import { setPlaybackYouTubePaused, setPlaybackSystemAudioPlaying } from '../../player/ownership.ts';
+import { setPlaybackYouTubePaused, claimPlaybackOwner } from '../../player/ownership.ts';
 
 // Only external peers, metadata, audio initialization and incidental UI are mocked.
 
@@ -775,7 +775,7 @@ it.each(['local-pause', 'operator-pause', 'stop', 'system-audio'] as const)(
     } else if (action === 'stop') h.stopPlayback();
     else {
       bus.emit('youtube:stop-mode', { silent: true });
-      setPlaybackSystemAudioPlaying();
+      claimPlaybackOwner('system-audio');
     }
     // An operator's Pause keeps the video at the new position, held paused.
     expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(action === 'operator-pause');

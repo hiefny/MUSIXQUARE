@@ -22,7 +22,7 @@ import {
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
   setPlaybackIdle,
-  setPlaybackSystemAudioPlaying,
+  claimPlaybackOwner,
   setPlaybackYouTubePlaying,
 } from '../ownership.ts';
 
@@ -537,7 +537,7 @@ describe('preload and late-join resident identity', () => {
       },
     ]);
     initPlayback();
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     bus.emit('orchestrator:peer-joined', conn.peer);
     await vi.waitFor(() => expect(mocks.unicastPreload).toHaveBeenCalledOnce());
     expect(mocks.unicastFile).not.toHaveBeenCalled();
@@ -551,7 +551,7 @@ describe('preload and late-join resident identity', () => {
       isSourceCurrent: () => boolean;
     };
     expect(isSourceCurrent()).toBe(true);
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     expect(isSourceCurrent()).toBe(false);
   });
 

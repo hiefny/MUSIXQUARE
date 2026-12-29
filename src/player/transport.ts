@@ -999,12 +999,6 @@ export function peekTrackPosition(): number {
   return readTrackPosition(false);
 }
 
-// ─── Play State UI ─────────────────────────────────────────────────
-
-export function updatePlayState(playing: boolean): void {
-  bus.emit('ui:update-play-state', playing);
-}
-
 // ─── Stop Player Node ──────────────────────────────────────────────
 
 /**

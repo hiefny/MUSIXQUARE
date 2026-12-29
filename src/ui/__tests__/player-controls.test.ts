@@ -25,7 +25,6 @@ import {
   claimPlaybackOwner,
   createSystemAudioTrackMeta,
   setPlaybackIdle,
-  setPlaybackSystemAudioPlaying,
   setPlaybackYouTubePaused,
   setPlaybackYouTubePlaying,
   setSystemAudioLocallyPaused,
@@ -1923,7 +1922,7 @@ describe('PRO room media-source capabilities', () => {
     `;
     setState('network.appRole', 'host');
     setState('network.hostConn', null);
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
 
     initPlayerControls();
     const addMedia = document.getElementById('btn-add-media');
@@ -3321,7 +3320,7 @@ describe('initPlayerControls playback mode rendering', () => {
   it('renders the current playback mode immediately and stays reactive afterward', () => {
     renderPlaybackControls();
     setActiveStandardHost();
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
 
     initPlayerControls();
 
@@ -3384,7 +3383,7 @@ describe('initPlayerControls playback mode rendering', () => {
       snapshotRevision: 1,
       capabilities: ['media.add', 'system-audio.publish'],
     });
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     proSystemAudio.view.phase = 'live';
     proSystemAudio.view.isLocalOwner = true;
 
@@ -3425,7 +3424,7 @@ describe('initPlayerControls playback mode rendering', () => {
     bus.emit('ui:reveal-media-source', { focus: false });
     expect(media.classList.contains('attention-hint')).toBe(true);
 
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
 
     expect(actions?.getAttribute('data-sharing')).toBe('true');
     expect(document.activeElement).toBe(media);
@@ -3448,7 +3447,7 @@ describe('initPlayerControls playback mode rendering', () => {
     renderPlaybackControls();
     setState('network.appRole', 'guest');
     setState('network.hostConn', makeConnection('host-1'));
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     initPlayerControls();
     const actions = document.querySelector('.play-action-buttons');
     const sync = document.getElementById('btn-sync') as HTMLButtonElement;
@@ -3474,7 +3473,7 @@ describe('initPlayerControls playback mode rendering', () => {
     document.body.insertAdjacentHTML('beforeend', '<button id="btn-add-media"></button>');
     setState('network.appRole', 'guest');
     setState('network.hostConn', makeConnection('host-1'));
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     initPlayerControls();
 
     // The share blocks Media for everybody; Add media waits for a permission.
@@ -3566,7 +3565,7 @@ describe('initPlayerControls playback mode rendering', () => {
       bus.on('system-audio:stop', stop);
       sync.focus();
 
-      expect(() => setPlaybackSystemAudioPlaying()).not.toThrow();
+      expect(() => claimPlaybackOwner('system-audio')).not.toThrow();
 
       expectSharingActionState(true);
       expect(document.activeElement).toBe(media);
@@ -3605,7 +3604,7 @@ describe('initPlayerControls playback mode rendering', () => {
       bus.on('system-audio:stop', stop);
       sync.focus();
 
-      expect(() => setPlaybackSystemAudioPlaying()).not.toThrow();
+      expect(() => claimPlaybackOwner('system-audio')).not.toThrow();
 
       expect(update).toHaveBeenCalledWith(true);
       expectSharingActionState(true);
@@ -3640,7 +3639,7 @@ describe('initPlayerControls playback mode rendering', () => {
   it('refreshes the full stop copy without destroying either content layer or restarting the morph', async () => {
     renderPlaybackControls();
     setActiveStandardHost();
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     initPlayerControls();
     const media = document.getElementById('btn-media-source')!;
     const stopLabel = media.querySelector('.play-action-stop-content .play-action-label')!;
@@ -5938,7 +5937,7 @@ describe('initPlayerControls sync button', () => {
       document.getElementById('btn-sync')!.click();
       await settleManualSyncOverlayOpen();
       expect(document.getElementById('manual-sync-overlay')!.classList.contains('show')).toBe(true);
-      setPlaybackSystemAudioPlaying();
+      claimPlaybackOwner('system-audio');
       expect(document.getElementById('manual-sync-overlay')!.classList.contains('show')).toBe(
         false,
       );

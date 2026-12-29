@@ -45,7 +45,6 @@ import {
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
   setPlaybackIdle,
-  setPlaybackSystemAudioPlaying,
   setPlaybackTrackMeta,
   setPlaybackYouTubePaused,
   setPlaybackYouTubePlaying,
@@ -5686,7 +5685,7 @@ describe('immediate same-track replay stable identity (F-2404)', () => {
     setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
     const startSpy = vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
     let sharing = true;
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     const restoreProbe = configureSystemAudioCaptureActivityProbe(() => sharing);
     bus.on('system-audio:force-stop', () => {
       sharing = false;

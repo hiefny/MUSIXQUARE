@@ -11,7 +11,7 @@ import { PLAYBACK_STATE, LOAD_SOURCE, type PlaybackStateValue } from '../../core
 import { getState, setState, resetState } from '../../core/state.ts';
 import {
   setPlaybackFilePlaying,
-  setPlaybackSystemAudioPlaying,
+  claimPlaybackOwner,
   setPlaybackYouTubePlaying,
 } from '../ownership.ts';
 import { transition, peekTransition, __testing, type PlaybackEvent } from '../lifecycle.ts';
@@ -775,7 +775,7 @@ describe('transition() state tree integration', () => {
   });
 
   it('is a no-op when system audio owns playback', () => {
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     forceState(PLAYBACK_STATE.IDLE);
     const result = transition({
       type: 'FILE_PREPARE',

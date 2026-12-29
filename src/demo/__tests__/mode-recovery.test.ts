@@ -34,7 +34,7 @@ import {
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
   setPlaybackIdle,
-  setPlaybackSystemAudioPlaying,
+  claimPlaybackOwner,
   setPlaybackTrackMeta,
   setPlaybackYouTubePlaying,
 } from '../../player/ownership.ts';
@@ -435,7 +435,7 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
 
     it.each([
       ['a YouTube video', () => setPlaybackYouTubePlaying(), true],
-      ['a system audio share', () => setPlaybackSystemAudioPlaying(), true],
+      ['a system audio share', () => claimPlaybackOwner('system-audio'), true],
       ['nothing the toast is about', () => setPlaybackIdle(), false],
     ])('keeps the toast about what stopped after %s', async (_name, start, stopped) => {
       start();

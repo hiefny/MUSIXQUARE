@@ -7,7 +7,7 @@ import { bus } from '../../core/events.ts';
 import { MSG } from '../../core/constants.ts';
 import {
   setPlaybackFilePlaying,
-  setPlaybackSystemAudioPlaying,
+  claimPlaybackOwner,
   setPlaybackYouTubePlaying,
 } from '../../player/ownership.ts';
 import type { DataConnection, PlaylistItem, TrackMeta } from '../../types/index.ts';
@@ -3467,7 +3467,7 @@ describe('YouTube Player', () => {
         setState('playlist.items', [ended]);
         setState('playlist.currentQueueItemId', null);
         initYouTube();
-        if (!starts) setPlaybackSystemAudioPlaying();
+        if (!starts) claimPlaybackOwner('system-audio');
 
         bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=VIDEO_ID_01');
         const added = getState('playlist.items')[1]!.queueItemId;

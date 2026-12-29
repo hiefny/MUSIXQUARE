@@ -31,7 +31,7 @@ import {
   setPlaybackFilePlaying,
   setPlaybackIdle,
   setPlaybackLifecycleState,
-  setPlaybackSystemAudioPlaying,
+  claimPlaybackOwner,
   setPlaybackTrackMeta,
   setPlaybackYouTubePlaying,
 } from '../../player/ownership.ts';
@@ -1554,7 +1554,7 @@ describe('SYNC_PONG playback state (production scenario matrix)', () => {
     },
     {
       label: 'system-audio playing (host sharing or guest receiving)',
-      setup: () => setPlaybackSystemAudioPlaying(),
+      setup: () => claimPlaybackOwner('system-audio'),
       wire: { mode: 'system-audio', activity: 'playing' },
       fileAcceptedByReceiver: false,
     },

@@ -5490,10 +5490,10 @@ entry needs the owner's acceptance and is not implied by this registry.
   expiry. Two other lifecycle machines act on receipts:
   - the asset deletion marker owns the `asset-delete-pending` receipt of an explicit delete
     (`beginAssetDeletion`, `continueAssetDeletion`, load repair in
-    `normalizeLoadedAssetDeletions`). Its expiry is the marker, not wall time, and the cut leaves
-    it alone. The commit that finishes the delete (asset row, quota, staging tombstone and
-    revision together) asks the owner to release that receipt (`releaseIdempotencyRecord`) and
-    stores no final receipt, so a finished delete holds no slot;
+    `normalizeLoadedAssetDeletions`). Its expiry is the marker, not wall time. The commit
+    that finishes the delete (asset row, quota, staging tombstone and revision together) asks the
+    owner to release that receipt (`releaseIdempotencyRecord`) and stores no final receipt, so a
+    finished delete holds no slot;
   - the asset GC reconciliation (`reconcileAssetGarbageCollection`, on every committed playlist
     change, every upload completion and every prune) asks the owner to release the completion
     receipts whose asset a playlist names or that is no longer a ready asset
@@ -5572,9 +5572,9 @@ entry needs the owner's acceptance and is not implied by this registry.
   check in `handleInternalAuthorityCheck` reads. Client senders: `src/pro-room/playlist-state-manager.ts`,
   `src/pro-room/media-transfer.ts` with `src/pro-room/upload-queue.ts`,
   `src/pro-room/playback-controller.ts`, and the chat `/bot` path through `cloudflare/pro-bot.ts`.
-- **Lifecycle operations:** reserve a slot, store, replay, expire, cut to the scope's lifetime,
-  release a settled completion or reserve receipt, release the receipt of a finished delete,
-  fence a pending delete (the marker).
+- **Lifecycle operations:** reserve a slot, store, replay, expire, release a settled
+  completion or reserve receipt, release the receipt of a finished delete, fence a pending delete
+  (the marker).
 - **Deadline owner:** none; receipts are fences, not attempts. Each request's deadline stays with
   its sender (the App's 15 s control deadline, the playback controller's attempt timeout, the App's
   40 s wait for a BOT answer, the BOT pipeline and lease).
@@ -5605,8 +5605,8 @@ entry needs the owner's acceptance and is not implied by this registry.
     ASSET_NOT_FOUND", "releases a completion receipt as soon as a playlist names its asset",
     "replays a reservation while it is reserved and releases its receipt once the asset leaves
     reserved", "leaves no receipt once a delete commits, so a same-key resend answers
-    ASSET_NOT_FOUND", "cuts receipts an earlier Worker kept for 24 hours to their window and
-    persists the cut", "alarms and durably prunes idle idempotency and rate-limit ledgers at their
+    ASSET_NOT_FOUND", "releases the settled upload receipts at a prune and keeps every other
+    receipt as written", "alarms and durably prunes idle idempotency and rate-limit ledgers at their
     deadlines" and, for the marker's receipt, "keeps a pending delete receipt fenced past its old
     TTL and rejects same-key reuse" and "finishes a pending delete on a full ledger and gives its
     slot back (%s)".

@@ -136,6 +136,18 @@ describe('server-only PRO BOT app boundary', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('answers an expired place as the state of the device, not as a server failure', async () => {
+    const namespace = roomNamespace(() =>
+      Response.json({ error: 'PRESENCE_EXPIRED' }, { status: 409 }),
+    );
+    vi.stubGlobal('fetch', vi.fn());
+    const response = await appWorker.fetch(botRequest(), appBotEnvironment(namespace));
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toEqual({ error: 'PRESENCE_EXPIRED' });
+    expect(namespace.requests).toHaveLength(1);
+  });
+
   it('bounds a public BOT request body that stalls after its first chunk', async () => {
     vi.useFakeTimers();
     const body = new ReadableStream<Uint8Array>({

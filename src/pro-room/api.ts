@@ -70,7 +70,10 @@ import type { PlaylistTransferMode } from '../types/index.ts';
 import { MIME_RE, OPAQUE_ID_RE, SHA256_RE } from './asset-rules.ts';
 import { createProRoomIdempotencyKey } from './idempotency.ts';
 import {
+  cancelResponseBody,
   DEFAULT_CONTROL_REQUEST_TIMEOUT_MS,
+  readBoundedResponseBytes,
+  responseAbortReason,
   withRequestDeadline,
 } from '../core/request-lifetime.ts';
 import { PRO_ROOM_BOT_CLIENT_TIMEOUT_MS } from '../../cloudflare/pro-room-receipt-timing.ts';
@@ -467,8 +470,6 @@ function parseSessionEndReason(
     : null;
 }
 
-class BodyLimitError extends Error {}
-
 type JsonRecord = Record<string, unknown>;
 type JsonParser<T> = (value: unknown, headers: Headers) => T | null;
 
@@ -615,110 +616,17 @@ function encodeRequestBody(value: unknown): string {
   return body;
 }
 
-function abortReason(signal: AbortSignal): unknown {
-  return signal.reason ?? new DOMException('Aborted', 'AbortError');
-}
-
-function cancelReaderBestEffort(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  reason?: unknown,
-): void {
-  try {
-    Promise.resolve(reader.cancel(reason)).catch(() => undefined);
-  } catch {
-    // Cancellation is cleanup only; preserve the protocol result.
-  }
-}
-
-function cancelUnreadResponseBody(response: Response): void {
-  try {
-    response.body?.cancel().catch(() => undefined);
-  } catch {
-    // Best-effort resource release; the protocol error below is authoritative.
-  }
-}
-
-function readBodyChunk(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  signal?: AbortSignal,
-): Promise<ReadableStreamReadResult<Uint8Array>> {
-  if (!signal) return reader.read();
-  if (signal.aborted) return Promise.reject(abortReason(signal));
-
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const finish = () => signal.removeEventListener('abort', onAbort);
-    const onAbort = () => {
-      if (settled) return;
-      settled = true;
-      finish();
-      reject(abortReason(signal));
-      cancelReaderBestEffort(reader, signal.reason);
-    };
-    signal.addEventListener('abort', onAbort, { once: true });
-    void reader.read().then(
-      (result) => {
-        if (settled) return;
-        settled = true;
-        finish();
-        resolve(result);
-      },
-      (error) => {
-        if (settled) return;
-        settled = true;
-        finish();
-        reject(error);
-      },
-    );
-  });
-}
-
 async function readBoundedText(
   response: Response,
   maxBytes: number,
   signal?: AbortSignal,
 ): Promise<string> {
-  const declaredLength = response.headers.get('content-length');
-  if (declaredLength !== null) {
-    const parsedLength = Number(declaredLength);
-    if (!Number.isSafeInteger(parsedLength) || parsedLength < 0 || parsedLength > maxBytes) {
-      cancelUnreadResponseBody(response);
-      throw new BodyLimitError();
-    }
-  }
-
-  if (!response.body) return '';
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await readBodyChunk(reader, signal);
-      if (done) break;
-      if (!value) continue;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        cancelReaderBestEffort(reader, 'PRO_ROOM_RESPONSE_TOO_LARGE');
-        throw new BodyLimitError();
-      }
-      chunks.push(value);
-    }
-  } finally {
-    try {
-      reader.releaseLock();
-    } catch {
-      // A deliberately non-cooperative stream may keep its read pending after
-      // abort. The request promise is still released; native fetch streams
-      // settle their pending read when the linked signal aborts.
-    }
-  }
-
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+  const bytes = await readBoundedResponseBytes(
+    response,
+    maxBytes,
+    signal,
+    () => new ProRoomApiError('RESPONSE_TOO_LARGE', response.status),
+  );
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
@@ -737,18 +645,10 @@ async function readJson(
   signal?: AbortSignal,
 ): Promise<unknown> {
   if (!isJsonResponse(response)) {
-    cancelUnreadResponseBody(response);
+    void cancelResponseBody(response);
     throw new ProRoomApiError('INVALID_RESPONSE', response.status);
   }
-  let text: string;
-  try {
-    text = await readBoundedText(response, maxBytes, signal);
-  } catch (error) {
-    if (error instanceof BodyLimitError) {
-      throw new ProRoomApiError('RESPONSE_TOO_LARGE', response.status);
-    }
-    throw error;
-  }
+  const text = await readBoundedText(response, maxBytes, signal);
   if (!text) throw new ProRoomApiError('INVALID_RESPONSE', response.status);
   try {
     return JSON.parse(text) as unknown;
@@ -784,10 +684,10 @@ async function throwResponseError(response: Response, signal?: AbortSignal): Pro
     if (isJsonResponse(response)) {
       payload = await readJson(response, MAX_ERROR_JSON_BYTES, signal);
     } else {
-      cancelUnreadResponseBody(response);
+      void cancelResponseBody(response);
     }
   } catch {
-    if (signal?.aborted) throw abortReason(signal);
+    if (signal?.aborted) throw responseAbortReason(signal);
     payload = null;
   }
   const serverCode = isRecord(payload) && typeof payload.error === 'string' ? payload.error : null;

@@ -22,10 +22,13 @@ import {
 import { createProRoomIdempotencyKey } from './idempotency.ts';
 import { ProRoomAssetCache } from './media-cache.ts';
 import {
+  cancelReaderBestEffort,
   cancelResponseBody,
   createIdleWatchdog,
   createLinkedAbortScope,
+  createProgressReporter,
   raceWithAbortSignal,
+  readResponseChunk,
 } from '../core/request-lifetime.ts';
 
 export type ProRoomMediaProgress = (fraction: number) => void;
@@ -116,56 +119,12 @@ function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) throw new ProRoomMediaTransferError('PRO_ROOM_MEDIA_ABORTED');
 }
 
-function cancelReaderBestEffort<T>(reader: ReadableStreamDefaultReader<T>, reason?: unknown): void {
-  try {
-    void Promise.resolve(reader.cancel(reason)).catch(() => undefined);
-  } catch {
-    // Cleanup must not replace the transfer's authoritative error code.
-  }
-}
-
-function readWithAbort<T>(
-  reader: ReadableStreamDefaultReader<T>,
-  signal?: AbortSignal,
-): Promise<ReadableStreamReadResult<T>> {
-  if (!signal) return reader.read();
-  if (signal.aborted) return Promise.reject(signal.reason);
-  return new Promise((resolve, reject) => {
-    const onAbort = () => {
-      signal.removeEventListener('abort', onAbort);
-      reject(signal.reason);
-    };
-    signal.addEventListener('abort', onAbort, { once: true });
-    reader.read().then(
-      (result) => {
-        signal.removeEventListener('abort', onAbort);
-        resolve(result);
-      },
-      (error) => {
-        signal.removeEventListener('abort', onAbort);
-        reject(error);
-      },
-    );
-  });
-}
-
 function reportProgress(callback: ProRoomMediaProgress | undefined, fraction: number): void {
   try {
     callback?.(Math.max(0, Math.min(1, fraction)));
   } catch {
     // Progress is an observer; it must never decide transfer integrity.
   }
-}
-
-function createProgressReporter(callback?: ProRoomMediaProgress): ProRoomMediaProgress {
-  let previousPercent = -1;
-  return (fraction): void => {
-    const normalized = Math.max(0, Math.min(1, Number.isFinite(fraction) ? fraction : 0));
-    const percent = normalized >= 1 ? 100 : Math.floor(normalized * 100);
-    if (percent === previousPercent) return;
-    previousPercent = percent;
-    reportProgress(callback, percent / 100);
-  };
 }
 
 function validateSource(source: ProRoomR2Source): void {
@@ -380,7 +339,7 @@ async function readExactBody(
   try {
     while (true) {
       throwIfAborted(signal);
-      const { done, value } = await readWithAbort(reader, signal);
+      const { done, value } = await readResponseChunk(reader, signal);
       if (done) break;
       // A zero-length chunk is legal but is not network progress. In
       // particular it must not keep an otherwise stalled response alive.

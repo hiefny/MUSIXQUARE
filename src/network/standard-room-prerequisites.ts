@@ -6,10 +6,13 @@ import {
 import { log } from '../core/log.ts';
 import {
   cancelResponseBody,
+  createAbortError,
   raceWithAbortSignal,
   readBoundedJsonResponse,
+  settleWithAbort,
 } from '../core/request-lifetime.ts';
 import { getState } from '../core/state.ts';
+import { delay } from '../core/timers.ts';
 import { localFirstApiEndpoints } from './api-endpoints.ts';
 import { getRuntimeTransportConfig } from './transport/config.ts';
 
@@ -133,38 +136,6 @@ function credentialLifetimeMs(payload: TurnConfigResponse): number {
       : null;
   if (ttlSeconds === null) return FALLBACK_TURN_CACHE_MS;
   return ttlSeconds * 1_000;
-}
-
-function createAbortError(signal: AbortSignal): Error {
-  if (signal.reason instanceof Error) return signal.reason;
-  const error = new Error(
-    typeof signal.reason === 'string' && signal.reason ? signal.reason : 'Operation aborted',
-  );
-  error.name = 'AbortError';
-  return error;
-}
-
-function settleWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
-  if (!signal) return promise;
-  if (signal.aborted) return Promise.reject(createAbortError(signal));
-
-  return new Promise<T>((resolve, reject) => {
-    let settled = false;
-    const finish = (callback: () => void) => {
-      if (settled) return;
-      settled = true;
-      signal.removeEventListener('abort', onAbort);
-      callback();
-    };
-    const onAbort = () => finish(() => reject(createAbortError(signal)));
-
-    signal.addEventListener('abort', onAbort, { once: true });
-    promise.then(
-      (value) => finish(() => resolve(value)),
-      (error) => finish(() => reject(error)),
-    );
-    if (signal.aborted) onAbort();
-  });
 }
 
 async function requestTurnCredentials(
@@ -330,23 +301,6 @@ function invalidateStandardRoomNetworkRoute(): void {
   removeSignalingPreconnect();
 }
 
-function abortableDelay(delayMs: number, signal: AbortSignal): Promise<void> {
-  if (signal.aborted) return Promise.reject(createAbortError(signal));
-  return new Promise<void>((resolve, reject) => {
-    const timeout = window.setTimeout(() => {
-      signal.removeEventListener('abort', onAbort);
-      resolve();
-    }, delayMs);
-    const onAbort = () => {
-      window.clearTimeout(timeout);
-      signal.removeEventListener('abort', onAbort);
-      reject(createAbortError(signal));
-    };
-    signal.addEventListener('abort', onAbort, { once: true });
-    if (signal.aborted) onAbort();
-  });
-}
-
 async function probeSignalingRoute(
   signal: AbortSignal,
   timeoutMs: number,
@@ -417,7 +371,7 @@ export async function prepareStandardRoomNetworkRouteRetry(
       retryUrl,
     );
     if (routeReady) {
-      await abortableDelay(ROUTE_SETTLE_DELAY_MS, signal);
+      await settleWithAbort(delay(ROUTE_SETTLE_DELAY_MS), signal);
       const remainingMs = deadline - Date.now();
       if (remainingMs <= 0) return null;
 
@@ -453,7 +407,7 @@ export async function prepareStandardRoomNetworkRouteRetry(
     }
 
     const retryDelayMs = Math.min(ROUTE_PROBE_RETRY_DELAY_MS, deadline - Date.now());
-    if (retryDelayMs > 0) await abortableDelay(retryDelayMs, signal);
+    if (retryDelayMs > 0) await settleWithAbort(delay(retryDelayMs), signal);
   }
   if (signal.aborted) throw createAbortError(signal);
   return null;

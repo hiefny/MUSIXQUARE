@@ -8,6 +8,7 @@ import { capturePendingClaimReloadGuard } from '../core/document-reload.ts';
 import { requestForcedAppUpdate } from '../core/app-build.ts';
 import { APP_UPDATE_REQUIRED_CODE } from '../../cloudflare/app-build-floor-contract.ts';
 import { navigateHome } from '../core/navigation.ts';
+import { abortableDelay } from '../core/request-lifetime.ts';
 import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { t } from '../i18n/index.ts';
 import { showDialog } from '../ui/dialog.ts';
@@ -258,18 +259,6 @@ function isTransientEntryFailure(error: unknown): boolean {
   );
 }
 
-function waitForEntryRetry(delayMs: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const finish = () => {
-      globalThis.clearTimeout(timer);
-      signal.removeEventListener('abort', finish);
-      resolve();
-    };
-    const timer = globalThis.setTimeout(finish, delayMs);
-    signal.addEventListener('abort', finish, { once: true });
-  });
-}
-
 /**
  * Bound only one network-facing entry operation. Each prompt gets a fresh
  * deadline so time spent entering a PIN or confirming a takeover never counts
@@ -322,7 +311,8 @@ async function runEntryOperation<T>(
         ) {
           throw error;
         }
-        await waitForEntryRetry(delayMs, abort.signal);
+        // An abort only ends the wait: the failure that led to it is thrown below.
+        await abortableDelay(delayMs, abort.signal).catch(() => undefined);
         if (abort.signal.aborted) throw error;
       }
     }

@@ -18,7 +18,9 @@ import type { QueueItemId } from '../types/index.ts';
 import {
   abortableDelay,
   cancelResponseBody,
+  createProgressReporter,
   raceWithAbortSignal,
+  readBoundedResponseBytes,
   withRequestDeadline,
 } from '../core/request-lifetime.ts';
 import { resolveRemoteShareEndpointPolicy } from './remote-share-endpoint.ts';
@@ -58,22 +60,6 @@ export interface RemoteUploadMeta {
 }
 
 export type ProgressHandler = (progress: number) => void;
-
-/** Keep transport liveness byte-accurate while bounding presentation updates. */
-function createDisplayProgressReporter(callback?: ProgressHandler): ProgressHandler {
-  let previousPercent = -1;
-  return (fraction): void => {
-    const normalized = Math.max(0, Math.min(1, Number.isFinite(fraction) ? fraction : 0));
-    const percent = normalized >= 1 ? 100 : Math.floor(normalized * 100);
-    if (percent === previousPercent) return;
-    previousPercent = percent;
-    try {
-      callback?.(percent / 100);
-    } catch {
-      // Presentation observers cannot decide the authoritative transfer outcome.
-    }
-  };
-}
 
 declare global {
   interface Window {
@@ -157,101 +143,17 @@ let remoteShareSecurityConfigCache: {
 } | null = null;
 let fallbackSessionActorSecret: string | null = null;
 
-function abortReason(signal: AbortSignal): unknown {
-  return signal.reason ?? new DOMException('Aborted', 'AbortError');
-}
-
-function cancelReaderBestEffort(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  reason?: unknown,
-): void {
-  try {
-    void Promise.resolve(reader.cancel(reason)).catch(() => undefined);
-  } catch {
-    // Cleanup must not replace the bounded protocol outcome.
-  }
-}
-
-function readBodyChunk(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  signal?: AbortSignal,
-): Promise<ReadableStreamReadResult<Uint8Array>> {
-  if (!signal) return reader.read();
-  if (signal.aborted) return Promise.reject(abortReason(signal));
-
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const finish = () => signal.removeEventListener('abort', onAbort);
-    const onAbort = () => {
-      if (settled) return;
-      settled = true;
-      finish();
-      reject(abortReason(signal));
-      cancelReaderBestEffort(reader, signal.reason);
-    };
-    signal.addEventListener('abort', onAbort, { once: true });
-    void reader.read().then(
-      (result) => {
-        if (settled) return;
-        settled = true;
-        finish();
-        resolve(result);
-      },
-      (error) => {
-        if (settled) return;
-        settled = true;
-        finish();
-        reject(error);
-      },
-    );
-  });
-}
-
 async function readBoundedJson(
   response: Response,
   maxBytes: number,
   signal?: AbortSignal,
 ): Promise<unknown> {
-  const declared = response.headers.get('content-length');
-  if (declared !== null) {
-    const length = Number(declared);
-    if (!Number.isSafeInteger(length) || length < 0 || length > maxBytes) {
-      cancelResponseBody(response).catch(() => {
-        // Body cancellation is best effort; retain the authoritative size error.
-      });
-      throw new Error('REMOTE_SHARE_CONTROL_RESPONSE_TOO_LARGE');
-    }
-  }
-  if (!response.body) return null;
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await readBodyChunk(reader, signal);
-      if (done) break;
-      if (!value) continue;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        cancelReaderBestEffort(reader, 'REMOTE_SHARE_CONTROL_RESPONSE_TOO_LARGE');
-        throw new Error('REMOTE_SHARE_CONTROL_RESPONSE_TOO_LARGE');
-      }
-      chunks.push(value);
-    }
-  } finally {
-    try {
-      reader.releaseLock();
-    } catch {
-      // Native fetch streams unlock after abort; a non-cooperative test or
-      // custom stream must not keep the public request promise pinned.
-    }
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+  const bytes = await readBoundedResponseBytes(
+    response,
+    maxBytes,
+    signal,
+    () => new Error('REMOTE_SHARE_CONTROL_RESPONSE_TOO_LARGE'),
+  );
   if (bytes.byteLength === 0) return null;
   try {
     return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown;
@@ -1065,7 +967,7 @@ export async function uploadWholeObject(
   }
 
   const session = await requestUploadSession(endpoint, meta, signal);
-  const reportProgress = createDisplayProgressReporter(onProgress);
+  const reportProgress = createProgressReporter(onProgress);
 
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -1178,7 +1080,7 @@ export function downloadWholeObject(
     }
 
     const requestUrl = buildDownloadUrl(roomId, objectId, downloadUrl);
-    const reportProgress = createDisplayProgressReporter(onProgress);
+    const reportProgress = createProgressReporter(onProgress);
     const xhr = new XMLHttpRequest();
     xhr.open('GET', requestUrl, true);
     xhr.setRequestHeader('Authorization', `Bearer ${downloadToken}`);

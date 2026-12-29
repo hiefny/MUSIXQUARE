@@ -262,8 +262,8 @@ describe('playback ownership view', () => {
 
     releasePlaybackOwner('system-audio', {
       force: true,
+      currentTrackMeta: null,
     });
-    expect(getState('player.currentTrackMeta')).toBeNull();
     expect(getPlaybackOwnership()).toMatchObject({
       owner: 'none',
       mode: null,

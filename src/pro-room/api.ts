@@ -1613,6 +1613,7 @@ export class ProRoomApiClient {
     this.#presenceIdentities.delete(code);
   }
 
+  /** Test seam: the presence this tab keeps for a room. */
   presenceIdentity(code: string): Readonly<ProRoomPresenceIdentity> | null {
     const identity = this.#presenceIdentities.get(code);
     return identity ? { ...identity } : null;

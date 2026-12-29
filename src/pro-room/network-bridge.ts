@@ -500,7 +500,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     });
   }
 
-  /** Compatibility API for callers that only need the READY decision. */
+  /** Test seam: `acquireClock` with a fresh round, reduced to whether it succeeded. */
   async waitForFreshClockCalibration(options: {
     serverDeadlineAtMs: number;
     fallbackTimeoutMs: number;

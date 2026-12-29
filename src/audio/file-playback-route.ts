@@ -27,6 +27,7 @@ export class FilePlaybackRoute {
     this.input.channelInterpretation = 'discrete';
   }
 
+  /** Test seam, like `mode`: where the file's sound goes. */
   destination(): AudioNode | null {
     return this.#destination;
   }
@@ -92,13 +93,6 @@ export class FilePlaybackRoute {
     this.input.connect(destination);
     this.#destination = destination;
     this.#mode = mode;
-  }
-
-  disconnect(): void {
-    if (this.#destroyed) return;
-    this.input.disconnect();
-    this.#destination = null;
-    this.#mode = 'disconnected';
   }
 
   destroy(): void {

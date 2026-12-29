@@ -386,6 +386,7 @@ export class ProRoomUploadQueue {
     this.#notify();
   }
 
+  /** Test seam: resolves once no upload is running. */
   async whenIdle(): Promise<void> {
     while (this.#pumpPromise) await this.#pumpPromise;
   }

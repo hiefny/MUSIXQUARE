@@ -25,7 +25,6 @@ interface ProRoomSessionApi {
   enterPresence(code: string, options?: EnterProRoomPresenceOptions): Promise<ProRoomSnapshot>;
   attachCurrentAccount(code: string, signal?: AbortSignal): Promise<ProRoomSnapshot>;
   detachCurrentAccount(code: string, signal?: AbortSignal): Promise<ProRoomAccountDetachResult>;
-  getSnapshot(code: string, signal?: AbortSignal): Promise<ProRoomSnapshot>;
   heartbeat(
     code: string,
     signal?: AbortSignal,
@@ -255,20 +254,6 @@ export class ProRoomSessionController {
       input.code,
       signal,
     );
-  }
-
-  async refresh(signal?: AbortSignal): Promise<ProRoomSnapshot> {
-    const operationEpoch = this.#operationEpoch;
-    const roomCode = this.#requireRoomCode();
-    let incoming: ProRoomSnapshot;
-    try {
-      incoming = await this.api.getSnapshot(roomCode, signal);
-    } catch (error) {
-      this.#assertOperationCurrent(operationEpoch);
-      throw error;
-    }
-    this.#assertOperationCurrent(operationEpoch);
-    return this.#accept(incoming, false, signal, operationEpoch);
   }
 
   async heartbeat(

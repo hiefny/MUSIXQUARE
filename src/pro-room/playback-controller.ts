@@ -3904,6 +3904,7 @@ export class ProRoomPlaybackController {
     this.implementation.acceptCommit(event, isRequestCurrent);
   }
 
+  /** Test seam: a finished intent, where the app starts from what the person pressed. */
   enqueueIntent(intent: Readonly<ProPlaybackUserIntent>): Promise<void> {
     return this.implementation.enqueueIntent(intent);
   }

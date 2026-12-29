@@ -287,6 +287,7 @@ export class ControlIsolation {
   get channel(): RTCDataChannel | undefined {
     return this.sideChannel ?? undefined;
   }
+  /** Test seam: the state of the hand-over in one object. */
   get snapshot() {
     return {
       phase: this.state,

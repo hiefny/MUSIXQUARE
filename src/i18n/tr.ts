@@ -211,7 +211,6 @@ const tr: Record<I18nKey, string> = {
     'Oda sahibinin cihazından yanıt bekleniyor\nİsteğin geç uygulanabilir',
   'playlist.queue_full': 'Çalma listesi dolu',
   'playlist.mutation_retry': 'Çalma listesi değişti\nLütfen tekrar dene',
-  'transfer.host_busy': 'Oda sahibi başka bir dosyayı işliyor\nBiraz sonra tekrar dene',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Cihazı merkeze yerleştir',
@@ -656,7 +655,6 @@ const tr: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Bir cihaz medyayı oynatamadı\nDiğer cihazlarda oynatma devam ediyor',
   'toast.added_tracks': '{{count}} medya öğesi eklendi',
-  'toast.tracks_left_out_full': 'Çalma listesi dolu olduğu için eklenmedi: {{count}}',
   'toast.deleted_tracks': '{{count}} medya öğesi silindi',
   'toast.copied_tracks': '{{count}} medya öğesi kopyalandı',
   'toast.moved_tracks': '{{count}} medya öğesi taşındı',
@@ -710,11 +708,6 @@ const tr: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Oynatmak için medya ekle',
   'toast.no_invite_code': 'Davet kodu henüz oluşturulmadı',
   'toast.cant_select_file': 'Dosya seçilemiyor',
-  'toast.unsupported_files_excluded': 'Desteklenmeyen {{count}} dosya atlanacak',
-  'toast.oversized_files_excluded': '200 MB üzerindeki {{count}} dosya atlanacak',
-  'toast.no_supported_audio_files':
-    'Eklenebilecek ses dosyası yok\nmp3, m4a veya wav gibi bir dosya seç',
-  'toast.folders_not_added': 'Klasörler eklenemez\nKlasörün içindeki dosyaları seç',
   'dialog.large_room_file.title': 'Kalabalık odada dosya paylaşımı',
   'dialog.large_room_file.message':
     'Aynı ağda 8’den fazla katılımcı cihazı var, bu yüzden dosyalar bir internet sunucusu üzerinden gönderilir. Bu daha uzun sürebilir.\n\nDevam etmek istiyor musun?',
@@ -828,8 +821,22 @@ const tr: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Yerel dosyalar ekle',
   'dialog.file_drop.message': '{{count}} dosya eklensin mi?',
-  'dialog.file_drop.unsupported_notice': 'Desteklenmeyen {{count}} dosya eklenmeyecek.',
-  'dialog.file_drop.folder_notice': 'Klasörler eklenmeyecek.',
+  'dialog.files_not_added.title': '{{count}} dosya eklenemedi',
+  'dialog.files_not_added.unsupported': 'Desteklenmeyen biçim',
+  'dialog.files_not_added.playlist_full': 'Çalma listesi dolu',
+  'dialog.files_not_added.too_large': '200 MB’tan büyük',
+  'dialog.files_not_added.empty': 'Boş dosya',
+  'dialog.files_not_added.folder': 'Klasör',
+  'dialog.files_not_added.permission': 'Medya yönetimi izni yok',
+  'dialog.files_not_added.host_busy': 'Oda sahibi başka bir dosyayı işliyor',
+  'dialog.files_not_added.host_silent': 'Oda sahibinin cihazı yanıt vermiyor',
+  'dialog.files_not_added.offline': 'İnternet bağlantısı yok',
+  'dialog.files_not_added.interrupted': 'Yükleme yarıda kesildi',
+  'dialog.files_not_added.storage_full': 'PRO odasında yeterli alan yok',
+  'dialog.files_not_added.track_limit': 'PRO odasının medya sınırı doldu',
+  'dialog.files_not_added.congestion': 'Geçici yoğunluk',
+  'dialog.files_not_added.playlist_switched': 'Başka bir çalma listesine geçildi',
+  'dialog.files_not_added.maintenance': 'Hizmet bakımda',
   'dialog.return_home_title': 'Odadan ayrıl',
   'dialog.return_home_msg': 'Başlangıç ekranına dönmek istiyor musun?',
   'dialog.return_home_detail': 'Bağlantın kesilecek.',
@@ -987,29 +994,9 @@ const tr: Record<I18nKey, string> = {
     'Burada devam edersen önceki bağlantı sonlandırılır. Oradaki yüklemeler ve sistem sesi paylaşımı da sona erer.',
   'pro.active_tab_replaced': 'Bu PRO odası başka bir sekmede zaten açık',
   'pro.use_this_tab': 'Buradan devam',
-  'pro.upload.retry_unavailable': 'Yükleme artık tamamlanamaz. Yeni bir yükleme başlat.',
-  'pro.upload.failed_retryable': 'Yükleme tamamlanamadı. Lütfen tekrar dene.',
   'pro.upload.maintenance': 'Hizmet şu anda bakımda. Biraz sonra tekrar dene.',
-  'pro.upload.empty_file': 'Boş dosya yüklenemez.',
-  'pro.upload.file_too_large': 'Dosya başına 200 MB sınırı aşıldı.',
-  'pro.upload.quota_exceeded':
-    'Bu PRO odasında yeterli alan yok. Birkaç medya öğesini sil, sonra tekrar dene.',
-  'pro.upload.playlist_full': 'Çalma listesi dolu. Birkaç medya öğesini sil, sonra tekrar dene.',
-  'pro.upload.room_capacity':
-    'Bu PRO odasına daha fazla medya öğesi eklenemiyor. Birkaç medya öğesini sil, sonra tekrar dene.',
-  'pro.upload.room_state_limit':
-    'Bu PRO odası şu anda daha fazla değişiklik kabul edemiyor. Biraz sonra tekrar dene.',
-  'pro.upload.pending_limit':
-    'Bu PRO odasında tamamlanmamış çok fazla yükleme var. Biraz sonra tekrar dene.',
-  'pro.upload.playlist_switched':
-    'Yükleme bitmeden önce başka bir çalma listesi etkin oldu. Yeni bir yükleme başlat.',
-  'pro.upload.permission_required': 'Medya yönetimi izni gerekli.',
   'pro.upload.confirming': 'Yükleme tamamlanıyor {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Medya öğeleri yükleniyor {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Bazı medya öğeleri yüklenemedi',
-  'pro.upload.all_failed_title': 'Yükleme başarısız oldu',
-  'pro.upload.batch_failed_message':
-    'İstenen {{total}} medya öğesinin {{failed}} tanesi yüklenemedi.',
   'pro.upload.cancel_file': '{{name}} yüklemesini iptal et',
   'pro.upload.confirming_file': '{{name}} yüklemesi tamamlanıyor',
   'pro.downloading': 'Dosya yükleniyor...',

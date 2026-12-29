@@ -30,7 +30,7 @@ describe('count-sensitive translations', () => {
   });
 
   it('registers every audited count-sensitive message', () => {
-    expect(Object.keys(PLURAL_PARAM_BY_KEY)).toHaveLength(23);
+    expect(Object.keys(PLURAL_PARAM_BY_KEY)).toHaveLength(22);
   });
 
   it('uses natural English singular and plural copy for all count-sensitive messages', async () => {
@@ -77,12 +77,10 @@ describe('count-sensitive translations', () => {
         { name: 'Alex', count: 2, title: 'First' },
         'Alex added 2 tracks, including First',
       ],
-      ['toast.unsupported_files_excluded', { count: 1 }, 'Unsupported file skipped: 1'],
-      ['toast.unsupported_files_excluded', { count: 2 }, 'Unsupported files skipped: 2'],
       ['dialog.file_drop.message', { count: 1 }, 'Add 1 file?'],
       ['dialog.file_drop.message', { count: 2 }, 'Add 2 files?'],
-      ['dialog.file_drop.unsupported_notice', { count: 1 }, "1 unsupported file won't be added."],
-      ['dialog.file_drop.unsupported_notice', { count: 2 }, "2 unsupported files won't be added."],
+      ['dialog.files_not_added.title', { count: 1 }, "1 file couldn't be added"],
+      ['dialog.files_not_added.title', { count: 2 }, "2 files couldn't be added"],
       ['pro.join_rate_limited', { count: 1 }, 'Too many join attempts\nTry again in 1 minute'],
       ['pro.join_rate_limited', { count: 10 }, 'Too many join attempts\nTry again in 10 minutes'],
       [
@@ -154,9 +152,8 @@ describe('count-sensitive translations', () => {
     expect(t('chat.tracks_added', { name: 'Alex', count: 1 })).toBe('Alex: dodano 1 materiał');
     expect(t('chat.tracks_added', { name: 'Alex', count: 2 })).toBe('Alex: dodano 2 materiały');
     expect(t('chat.tracks_added', { name: 'Alex', count: 12 })).toBe('Alex: dodano 12 materiałów');
-    expect(t('dialog.file_drop.unsupported_notice', { count: 21 })).toBe(
-      '21 nieobsługiwanych plików nie zostanie dodanych.',
-    );
+    expect(t('dialog.files_not_added.title', { count: 1 })).toBe('Nie udało się dodać 1 pliku');
+    expect(t('dialog.files_not_added.title', { count: 22 })).toBe('Nie udało się dodać 22 plików');
   });
 
   it('uses Romanian singular, few fallback, and de-bearing other forms at numeric boundaries', async () => {
@@ -185,8 +182,11 @@ describe('count-sensitive translations', () => {
     // The singular has its own form; twenty and up take the "de" plural.
     expect(t('toast.deleted_tracks', { count: 1 })).toBe('1 pistă ștearsă');
     expect(t('toast.deleted_tracks', { count: 20 })).toBe('20 de piste șterse');
-    expect(t('toast.unsupported_files_excluded', { count: 20 })).toBe(
-      'Fișiere neacceptate omise: 20',
+    expect(t('dialog.files_not_added.title', { count: 2 })).toBe(
+      '2 fișiere nu au putut fi adăugate',
+    );
+    expect(t('dialog.files_not_added.title', { count: 20 })).toBe(
+      '20 de fișiere nu au putut fi adăugate',
     );
   });
 
@@ -343,9 +343,8 @@ describe('count-sensitive translations', () => {
         'Alex เพิ่ม 2 รายการ รวมถึง รายการแรก',
       ],
       ['toast.added_tracks', { count: 2 }, 'เพิ่ม 2 รายการแล้ว'],
-      ['toast.unsupported_files_excluded', { count: 2 }, 'จะข้ามไฟล์ที่ไม่รองรับ 2 ไฟล์'],
       ['dialog.file_drop.message', { count: 2 }, 'เพิ่มไฟล์ 2 ไฟล์ไหม?'],
-      ['dialog.file_drop.unsupported_notice', { count: 2 }, 'ไฟล์ที่ไม่รองรับ 2 ไฟล์จะไม่ถูกเพิ่ม'],
+      ['dialog.files_not_added.title', { count: 2 }, 'เพิ่มไฟล์ 2 ไฟล์ไม่สำเร็จ'],
     ] as const;
 
     for (const [key, params, expected] of cases) expect(t(key, params)).toBe(expected);
@@ -372,13 +371,8 @@ describe('count-sensitive translations', () => {
         'Alex menambahkan 2 media, termasuk Pertama',
       ],
       ['toast.added_tracks', { count: 2 }, '2 media ditambahkan'],
-      ['toast.unsupported_files_excluded', { count: 2 }, '2 file yang tidak didukung dilewati'],
       ['dialog.file_drop.message', { count: 2 }, 'Tambahkan 2 file?'],
-      [
-        'dialog.file_drop.unsupported_notice',
-        { count: 2 },
-        '2 file yang tidak didukung tidak akan ditambahkan.',
-      ],
+      ['dialog.files_not_added.title', { count: 2 }, '2 file tidak dapat ditambahkan'],
     ] as const;
 
     for (const [key, params, expected] of cases) expect(t(key, params)).toBe(expected);
@@ -405,9 +399,8 @@ describe('count-sensitive translations', () => {
         'Alex 2 medya öğesi ekledi; bunlardan biri İlk',
       ],
       ['toast.added_tracks', { count: 2 }, '2 medya öğesi eklendi'],
-      ['toast.unsupported_files_excluded', { count: 2 }, 'Desteklenmeyen 2 dosya atlanacak'],
       ['dialog.file_drop.message', { count: 2 }, '2 dosya eklensin mi?'],
-      ['dialog.file_drop.unsupported_notice', { count: 2 }, 'Desteklenmeyen 2 dosya eklenmeyecek.'],
+      ['dialog.files_not_added.title', { count: 2 }, '2 dosya eklenemedi'],
     ] as const;
 
     for (const [key, params, expected] of cases) expect(t(key, params)).toBe(expected);

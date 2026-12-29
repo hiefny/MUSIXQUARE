@@ -219,7 +219,6 @@ const fi: Record<I18nKey, string> = {
     'Odotetaan isäntälaitteen vastausta\nPyyntösi voi toteutua myöhemmin',
   'playlist.queue_full': 'Soittolista on täynnä',
   'playlist.mutation_retry': 'Soittolista muuttui\nYritä uudelleen',
-  'transfer.host_busy': 'Isäntä käsittelee toista tiedostoa\nYritä pian uudelleen',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Sijoita laite keskelle',
@@ -673,7 +672,6 @@ const fi: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Yksi laite ei pystynyt toistamaan kappaletta\nToisto jatkuu muilla laitteilla',
   'toast.added_tracks': 'Lisättiin {{count}} kappaletta',
-  'toast.tracks_left_out_full': 'Jätettiin pois, koska soittolista on täynnä: {{count}}',
   'toast.deleted_tracks': 'Poistettiin {{count}} kappaletta',
   'toast.copied_tracks': 'Kopioitiin {{count}} kappaletta',
   'toast.moved_tracks': 'Siirrettiin {{count}} kappaletta',
@@ -733,11 +731,6 @@ const fi: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Lisää mediaa',
   'toast.no_invite_code': 'Kutsukoodia ei ole vielä',
   'toast.cant_select_file': 'Tiedostoa ei voi valita',
-  'toast.unsupported_files_excluded': 'Ohitettiin tiedostoja, joita ei tueta: {{count}}',
-  'toast.oversized_files_excluded': 'Ohitettiin yli 200 MB:n tiedostoja: {{count}}',
-  'toast.no_supported_audio_files':
-    'Lisättäviä tuettuja äänitiedostoja ei ole\nValitse esimerkiksi mp3-, m4a- tai wav-tiedosto',
-  'toast.folders_not_added': 'Kansioita ei voi lisätä\nValitse kansion sisällä olevat tiedostot',
   'dialog.large_room_file.title': 'Tiedostojen jakaminen suuressa huoneessa',
   'dialog.large_room_file.message':
     'Samassa verkossa on yli 8 osallistujan laitetta, joten tiedostot lähetetään internetpalvelimen kautta. Se voi kestää kauemmin.\n\nJatketaanko?',
@@ -855,9 +848,22 @@ const fi: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Lisää paikallisia tiedostoja',
   'dialog.file_drop.message': 'Lisätäänkö {{count}} tiedostoa?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} tiedostoa, joita ei tueta, jätetään lisäämättä.',
-  'dialog.file_drop.folder_notice': 'Kansioita ei lisätä.',
+  'dialog.files_not_added.title': '{{count}} tiedostoa ei voitu lisätä',
+  'dialog.files_not_added.unsupported': 'Tiedostomuotoa ei tueta',
+  'dialog.files_not_added.playlist_full': 'Soittolista on täynnä',
+  'dialog.files_not_added.too_large': 'Yli 200 MB',
+  'dialog.files_not_added.empty': 'Tyhjä tiedosto',
+  'dialog.files_not_added.folder': 'Kansio',
+  'dialog.files_not_added.permission': 'Median hallintaoikeus puuttuu',
+  'dialog.files_not_added.host_busy': 'Isäntä käsittelee toista tiedostoa',
+  'dialog.files_not_added.host_silent': 'Isäntälaite ei vastaa',
+  'dialog.files_not_added.offline': 'Ei internetyhteyttä',
+  'dialog.files_not_added.interrupted': 'Lähetys keskeytyi',
+  'dialog.files_not_added.storage_full': 'PRO-huoneen tallennustila ei riitä',
+  'dialog.files_not_added.track_limit': 'PRO-huoneen kappaleraja täyttyi',
+  'dialog.files_not_added.congestion': 'Tilapäinen ruuhka',
+  'dialog.files_not_added.playlist_switched': 'Soittolista vaihtui',
+  'dialog.files_not_added.maintenance': 'Palvelua huolletaan',
   'dialog.return_home_title': 'Poistu istunnosta',
   'dialog.return_home_msg': 'Palataanko aloitusnäyttöön?',
   'dialog.return_home_detail': 'Yhteytesi nykyiseen istuntoon katkaistaan.',
@@ -1017,30 +1023,9 @@ const fi: Record<I18nKey, string> = {
     'Jos jatkat tässä, aiempi yhteys katkaistaan. Myös siellä käynnissä olevat lähetykset ja järjestelmän äänen jakaminen päättyvät.',
   'pro.active_tab_replaced': 'Tämä PRO-huone on jo avoinna toisessa välilehdessä',
   'pro.use_this_tab': 'Jatka tässä',
-  'pro.upload.retry_unavailable': 'Lähetystä ei voi enää viimeistellä. Aloita uusi lähetys.',
-  'pro.upload.failed_retryable': 'Lähetystä ei voitu viimeistellä. Yritä uudelleen.',
   'pro.upload.maintenance': 'Palvelua huolletaan parhaillaan. Yritä hetken kuluttua uudelleen.',
-  'pro.upload.empty_file': 'Tyhjää tiedostoa ei voi lähettää.',
-  'pro.upload.file_too_large': 'Tiedostokohtainen 200 MB:n raja ylittyy.',
-  'pro.upload.quota_exceeded':
-    'Tässä PRO-huoneessa ei ole tarpeeksi tilaa. Poista joitakin kappaleita ja yritä uudelleen.',
-  'pro.upload.playlist_full':
-    'Soittolista on täynnä. Poista joitakin kappaleita ja yritä uudelleen.',
-  'pro.upload.room_capacity':
-    'Tähän PRO-huoneeseen ei mahdu enempää kappaleita. Poista joitakin kappaleita ja yritä uudelleen.',
-  'pro.upload.room_state_limit':
-    'Tähän PRO-huoneeseen ei voi juuri nyt tehdä enempää muutoksia. Yritä hetken kuluttua uudelleen.',
-  'pro.upload.pending_limit':
-    'Tässä PRO-huoneessa on liian monta keskeneräistä lähetystä. Yritä hetken kuluttua uudelleen.',
-  'pro.upload.playlist_switched':
-    'Toinen soittolista otettiin käyttöön ennen kuin lähetys valmistui. Aloita uusi lähetys.',
-  'pro.upload.permission_required': 'Median hallintaoikeus vaaditaan.',
   'pro.upload.confirming': 'Viimeistellään lähetystä {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Lähetetään kappaleita {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Joitakin kappaleita ei voitu lähettää',
-  'pro.upload.all_failed_title': 'Lähetys epäonnistui',
-  'pro.upload.batch_failed_message':
-    'Pyytämistäsi {{total}} kappaleesta {{failed}} kappaleen lähetys epäonnistui.',
   'pro.upload.cancel_file': 'Peru tiedoston {{name}} lähetys',
   'pro.upload.confirming_file': 'Viimeistellään tiedoston {{name}} lähetystä',
   'pro.downloading': 'Ladataan tiedostoa…',
@@ -1179,7 +1164,5 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: 'Lisätäänkö {{count}} tiedosto?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} tiedosto, jota ei tueta, jätetään lisäämättä.',
-  },
+  'dialog.files_not_added.title': { one: '{{count}} tiedostoa ei voitu lisätä' },
 } satisfies LocalePluralMessages;

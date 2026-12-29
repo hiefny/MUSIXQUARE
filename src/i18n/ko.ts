@@ -210,7 +210,6 @@ const ko = {
     '방장 기기의 응답을 기다리고 있어요\n요청이 늦게 적용될 수 있어요',
   'playlist.queue_full': '재생목록이 가득 찼어요',
   'playlist.mutation_retry': '재생목록이 변경됐어요\n다시 시도해 주세요',
-  'transfer.host_busy': '방장이 다른 파일을 처리 중이에요\n잠시 후 다시 시도해 주세요',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': '기기를 중앙에 놓아 주세요',
@@ -652,7 +651,6 @@ const ko = {
   'toast.remote_decode_device_wait':
     '이 트랙을 재생하지 못하는 기기가 있어요\n다른 기기에서는 재생할 수 있어요',
   'toast.added_tracks': '트랙 {{count}}개를 추가했어요',
-  'toast.tracks_left_out_full': '재생목록이 가득 차서 트랙 {{count}}개는 추가하지 못했어요',
   'toast.deleted_tracks': '트랙 {{count}}개를 삭제했어요',
   'toast.copied_tracks': '트랙 {{count}}개를 복사했어요',
   'toast.moved_tracks': '트랙 {{count}}개를 옮겼어요',
@@ -706,11 +704,6 @@ const ko = {
   'toast.add_media_to_play': '미디어를 추가해 주세요',
   'toast.no_invite_code': '초대 코드가 아직 없어요',
   'toast.cant_select_file': '파일을 선택할 수 없어요',
-  'toast.unsupported_files_excluded': '지원하지 않는 파일 {{count}}개는 제외돼요',
-  'toast.oversized_files_excluded': '200MB가 넘는 파일 {{count}}개는 제외돼요',
-  'toast.no_supported_audio_files':
-    '추가할 수 있는 오디오 파일이 없어요\nmp3, m4a, wav 같은 파일을 골라 주세요',
-  'toast.folders_not_added': '폴더는 추가할 수 없어요\n폴더 안의 파일을 선택해 주세요',
   'dialog.large_room_file.title': '대규모 모임에서 파일 공유',
   'dialog.large_room_file.message':
     '같은 네트워크에 참여자 기기가 8대보다 많아서 파일을 인터넷 서버를 거쳐 보내요. 시간이 더 걸릴 수 있어요.\n\n계속할까요?',
@@ -822,8 +815,22 @@ const ko = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': '로컬 파일 추가',
   'dialog.file_drop.message': '파일 {{count}}개를 추가할까요?',
-  'dialog.file_drop.unsupported_notice': '지원하지 않는 파일 {{count}}개는 제외돼요.',
-  'dialog.file_drop.folder_notice': '폴더는 제외돼요.',
+  'dialog.files_not_added.title': '파일 {{count}}개를 추가하지 못했어요',
+  'dialog.files_not_added.unsupported': '지원하지 않는 형식',
+  'dialog.files_not_added.playlist_full': '재생목록 가득 참',
+  'dialog.files_not_added.too_large': '200MB 초과',
+  'dialog.files_not_added.empty': '빈 파일',
+  'dialog.files_not_added.folder': '폴더',
+  'dialog.files_not_added.permission': '미디어 관리 권한 없음',
+  'dialog.files_not_added.host_busy': '방장 기기가 다른 파일 처리 중',
+  'dialog.files_not_added.host_silent': '방장 기기 응답 없음',
+  'dialog.files_not_added.offline': '인터넷 연결 끊김',
+  'dialog.files_not_added.interrupted': '업로드 중단',
+  'dialog.files_not_added.storage_full': 'PRO 방 저장 공간 부족',
+  'dialog.files_not_added.track_limit': 'PRO 방 트랙 수 초과',
+  'dialog.files_not_added.congestion': '일시적인 혼잡',
+  'dialog.files_not_added.playlist_switched': '재생목록 전환됨',
+  'dialog.files_not_added.maintenance': '서비스 점검 중',
   'dialog.return_home_title': '세션 나가기',
   'dialog.return_home_msg': '초기 화면으로 돌아갈까요?',
   'dialog.return_home_detail': '현재 세션과 연결이 끊어져요.',
@@ -976,29 +983,9 @@ const ko = {
     '여기서 계속하면 기존 연결이 종료돼요. 그 연결에서 하던 업로드와 시스템 오디오 공유도 함께 끝나요.',
   'pro.active_tab_replaced': '이 PRO 방이 다른 탭에서 열려 있어요',
   'pro.use_this_tab': '여기서 계속',
-  'pro.upload.retry_unavailable': '업로드를 이어서 완료할 수 없어요. 파일을 다시 선택해 주세요.',
-  'pro.upload.failed_retryable': '업로드를 완료하지 못했어요. 다시 시도해 주세요.',
   'pro.upload.maintenance': '지금 서비스 점검 중이에요. 잠시 후 다시 시도해 주세요.',
-  'pro.upload.empty_file': '빈 파일은 업로드할 수 없어요.',
-  'pro.upload.file_too_large': '파일당 200MB 제한을 넘어요.',
-  'pro.upload.quota_exceeded':
-    'PRO 방에 저장 공간이 부족해요. 트랙을 삭제한 뒤 다시 시도해 주세요.',
-  'pro.upload.playlist_full': '재생목록이 가득 찼어요. 트랙을 삭제한 뒤 다시 시도해 주세요.',
-  'pro.upload.room_capacity':
-    'PRO 방에 트랙을 더 담을 수 없어요. 트랙을 삭제한 뒤 다시 시도해 주세요.',
-  'pro.upload.room_state_limit':
-    '지금은 PRO 방에 변경 사항을 더 반영할 수 없어요. 잠시 후 다시 시도해 주세요.',
-  'pro.upload.pending_limit':
-    'PRO 방에 끝나지 않은 업로드가 너무 많아요. 잠시 후 다시 시도해 주세요.',
-  'pro.upload.playlist_switched':
-    '트랙을 추가하기 전에 다른 재생목록으로 전환됐어요. 파일을 다시 선택해 주세요.',
-  'pro.upload.permission_required': '미디어 관리 권한이 필요해요.',
   'pro.upload.confirming': '업로드 마무리 중 {{current}}/{{total}}',
   'pro.upload.batch_progress': '트랙 업로드 중 {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': '일부 트랙을 업로드하지 못했어요',
-  'pro.upload.all_failed_title': '트랙을 업로드하지 못했어요',
-  'pro.upload.batch_failed_message':
-    '요청하신 {{total}}개 트랙 중 {{failed}}개를 업로드하지 못했어요.',
   'pro.upload.cancel_file': '{{name}} 업로드 취소',
   'pro.upload.confirming_file': '{{name}} 업로드 마무리 중',
   'pro.downloading': '파일 불러오는 중...',

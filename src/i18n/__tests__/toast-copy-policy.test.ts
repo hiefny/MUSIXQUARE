@@ -160,7 +160,6 @@ const SHARED_TOAST_KEYS = [
   'transfer.demo_loaded',
   'transfer.file_sending',
   'transfer.file_wait',
-  'transfer.host_busy',
   'transfer.preload_fail',
   'transfer.preparation_delayed',
   'transfer.recovery_failed',
@@ -495,9 +494,6 @@ describe('toast copy policy', () => {
     );
     expect(APP_DICTIONARIES.ja['account.login_failed']).toBe(
       'ログインできませんでした\nもう一度お試しください',
-    );
-    expect(APP_DICTIONARIES.th['transfer.host_busy']).toBe(
-      'เจ้าของห้องกำลังประมวลผลไฟล์อื่น\nลองอีกครั้งในอีกสักครู่',
     );
     // A full PRO room receipt ledger (RO-53): the playlist did not change.
     expect(APP_DICTIONARIES.en['pro.room_state_limit']).toBe(

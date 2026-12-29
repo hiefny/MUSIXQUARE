@@ -311,7 +311,6 @@ const fr: Record<I18nKey, string> = {
     'En attente de réponse de l’appareil de l’hôte\nVotre demande peut s’appliquer plus tard',
   'playlist.queue_full': 'La playlist est pleine',
   'playlist.mutation_retry': 'La playlist a changé\nRéessayez',
-  'transfer.host_busy': 'L’hôte traite un autre fichier\nVeuillez réessayer dans un instant',
 
   // Connect
   'connect.qr_title': 'Inviter par QR ou lien',
@@ -630,7 +629,6 @@ const fr: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Un appareil n’a pas pu lire cette piste\nLa lecture continue pour les autres',
   'toast.added_tracks': '{{count}} pistes ajoutées',
-  'toast.tracks_left_out_full': 'Non ajoutées car la playlist est pleine : {{count}}',
   'toast.deleted_tracks': '{{count}} pistes supprimées',
   'toast.copied_tracks': '{{count}} pistes copiées',
   'toast.moved_tracks': '{{count}} pistes déplacées',
@@ -690,12 +688,6 @@ const fr: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Veuillez ajouter des médias',
   'toast.no_invite_code': 'Aucun code d’invitation pour l’instant',
   'toast.cant_select_file': 'Impossible de sélectionner un fichier',
-  'toast.unsupported_files_excluded': 'Fichiers non pris en charge ignorés : {{count}}',
-  'toast.oversized_files_excluded': 'Fichiers de plus de 200 Mo ignorés : {{count}}',
-  'toast.no_supported_audio_files':
-    'Aucun fichier audio compatible à ajouter\nSélectionnez par exemple un fichier mp3, m4a ou wav',
-  'toast.folders_not_added':
-    'Impossible d’ajouter des dossiers\nSélectionnez les fichiers du dossier',
   'toast.sync_reset': 'Synchronisation manuelle réinitialisée à 0',
   'toast.stop_sent': 'Demande d’arrêt envoyée',
   'toast.hprecision_sync': 'Préparation de l’audio…',
@@ -772,9 +764,22 @@ const fr: Record<I18nKey, string> = {
   'dialog.continue': 'Continuer',
   'dialog.file_drop.title': 'Ajouter des fichiers locaux',
   'dialog.file_drop.message': 'Ajouter {{count}} fichiers ?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} fichiers non pris en charge ne seront pas ajoutés.',
-  'dialog.file_drop.folder_notice': 'Les dossiers ne seront pas ajoutés.',
+  'dialog.files_not_added.title': '{{count}} fichiers n’ont pas pu être ajoutés',
+  'dialog.files_not_added.unsupported': 'Format non pris en charge',
+  'dialog.files_not_added.playlist_full': 'Playlist pleine',
+  'dialog.files_not_added.too_large': 'Plus de 200 Mo',
+  'dialog.files_not_added.empty': 'Fichier vide',
+  'dialog.files_not_added.folder': 'Dossier',
+  'dialog.files_not_added.permission': 'Gestion des médias non autorisée',
+  'dialog.files_not_added.host_busy': 'L’hôte traite un autre fichier',
+  'dialog.files_not_added.host_silent': 'L’appareil de l’hôte ne répond pas',
+  'dialog.files_not_added.offline': 'Aucune connexion Internet',
+  'dialog.files_not_added.interrupted': 'Envoi interrompu',
+  'dialog.files_not_added.storage_full': 'Stockage du salon PRO insuffisant',
+  'dialog.files_not_added.track_limit': 'Trop de pistes dans le salon PRO',
+  'dialog.files_not_added.congestion': 'Surcharge temporaire',
+  'dialog.files_not_added.playlist_switched': 'Changement de playlist',
+  'dialog.files_not_added.maintenance': 'Service en maintenance',
   'dialog.return_home_title': 'Quitter le salon',
   'dialog.return_home_msg': 'Revenir à l’écran de départ ?',
   'dialog.return_home_detail': 'Vous serez déconnecté du salon actuel.',
@@ -940,29 +945,9 @@ const fr: Record<I18nKey, string> = {
     'Continuer ici mettra fin à la connexion précédente. Les envois et le partage de l’audio système en cours là-bas prendront fin aussi.',
   'pro.active_tab_replaced': 'Ce salon PRO est déjà ouvert dans un autre onglet',
   'pro.use_this_tab': 'Continuer ici',
-  'pro.upload.retry_unavailable': 'L’envoi ne peut plus être terminé. Lancez un nouvel envoi.',
-  'pro.upload.failed_retryable': 'L’envoi n’a pas pu être terminé. Réessayez.',
   'pro.upload.maintenance': 'Le service est en maintenance. Réessayez dans quelques instants.',
-  'pro.upload.empty_file': 'Impossible d’envoyer un fichier vide.',
-  'pro.upload.file_too_large': 'La limite de 200 Mo par fichier est dépassée.',
-  'pro.upload.quota_exceeded':
-    'Ce salon PRO n’a pas assez d’espace. Supprimez quelques pistes, puis réessayez.',
-  'pro.upload.playlist_full': 'La playlist est pleine. Supprimez quelques pistes, puis réessayez.',
-  'pro.upload.room_capacity':
-    'Ce salon PRO ne peut plus accueillir d’autres pistes. Supprimez quelques pistes, puis réessayez.',
-  'pro.upload.room_state_limit':
-    'Ce salon PRO ne peut pas accepter d’autres modifications pour le moment. Réessayez dans quelques instants.',
-  'pro.upload.pending_limit':
-    'Ce salon PRO compte trop d’envois inachevés. Réessayez dans quelques instants.',
-  'pro.upload.playlist_switched':
-    'Une autre playlist est devenue active avant la fin de l’envoi. Lancez un nouvel envoi.',
-  'pro.upload.permission_required': 'L’autorisation de gérer les médias est requise.',
   'pro.upload.confirming': 'Finalisation de l’envoi {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Envoi des pistes {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Certaines pistes n’ont pas pu être envoyées',
-  'pro.upload.all_failed_title': 'L’envoi a échoué',
-  'pro.upload.batch_failed_message':
-    'Nous n’avons pas pu envoyer {{failed}} des {{total}} pistes sélectionnées.',
   'pro.upload.cancel_file': 'Annuler l’envoi de {{name}}',
   'pro.upload.confirming_file': 'Finalisation de l’envoi de {{name}}',
   'pro.downloading': 'Chargement du fichier…',
@@ -1185,13 +1170,8 @@ export const pluralMessages = {
   'toast.deleted_tracks': { one: '{{count}} piste supprimée' },
   'toast.copied_tracks': { one: '{{count}} piste copiée' },
   'toast.moved_tracks': { one: '{{count}} piste déplacée' },
-  'toast.unsupported_files_excluded': {
-    one: 'Fichier non pris en charge ignoré : {{count}}',
-  },
   'dialog.file_drop.message': { one: 'Ajouter {{count}} fichier ?' },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} fichier non pris en charge ne sera pas ajouté.',
-  },
+  'dialog.files_not_added.title': { one: '{{count}} fichier n’a pas pu être ajouté' },
   'dialog.return_home_uploads': { one: 'L’envoi de {{count}} piste sera annulé.' },
   'pro.join_rate_limited': {
     one: 'Trop de tentatives pour rejoindre le salon\nRéessayez dans {{count}} minute',

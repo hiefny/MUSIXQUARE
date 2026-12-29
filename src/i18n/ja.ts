@@ -306,8 +306,6 @@ const ja: Record<I18nKey, string> = {
     'ホストデバイスの応答を待っています\nリクエストは遅れて反映されることがあります',
   'playlist.queue_full': '再生リストがいっぱいです',
   'playlist.mutation_retry': '再生リストが変更されました\nもう一度お試しください',
-  'transfer.host_busy':
-    'ホストが別のファイルを処理しています\nしばらくしてからもう一度お試しください',
 
   // Connect
   'connect.qr_title': 'QRまたはリンクで招待',
@@ -614,7 +612,6 @@ const ja: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'このトラックを再生できないデバイスがあります\n他のデバイスでは再生を続けます',
   'toast.added_tracks': 'トラックを{{count}}件追加しました',
-  'toast.tracks_left_out_full': '再生リストがいっぱいのため、{{count}}件は追加できませんでした',
   'toast.deleted_tracks': 'トラックを{{count}}件削除しました',
   'toast.copied_tracks': 'トラックを{{count}}件コピーしました',
   'toast.moved_tracks': 'トラックを{{count}}件移動しました',
@@ -673,11 +670,6 @@ const ja: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'メディアを追加してください',
   'toast.no_invite_code': '招待コードはまだありません',
   'toast.cant_select_file': 'ファイルを選択できません',
-  'toast.unsupported_files_excluded': '未対応のファイル{{count}}個は除外されます',
-  'toast.oversized_files_excluded': '200MBを超えるファイル{{count}}個は除外されます',
-  'toast.no_supported_audio_files':
-    '追加できるオーディオファイルがありません\nmp3、m4a、wavなどのファイルを選択してください',
-  'toast.folders_not_added': 'フォルダは追加できません\nフォルダ内のファイルを選択してください',
   'toast.sync_reset': '手動同期を0に戻しました',
   'toast.stop_sent': '停止リクエストを送信しました',
   'toast.hprecision_sync': 'オーディオを準備しています...',
@@ -754,8 +746,22 @@ const ja: Record<I18nKey, string> = {
   'dialog.continue': '続行',
   'dialog.file_drop.title': 'ローカルファイルを追加',
   'dialog.file_drop.message': '{{count}}個のファイルを追加しますか？',
-  'dialog.file_drop.unsupported_notice': '未対応のファイル{{count}}個は追加されません。',
-  'dialog.file_drop.folder_notice': 'フォルダは追加されません。',
+  'dialog.files_not_added.title': '{{count}}個のファイルを追加できませんでした',
+  'dialog.files_not_added.unsupported': '未対応の形式',
+  'dialog.files_not_added.playlist_full': '再生リストがいっぱい',
+  'dialog.files_not_added.too_large': '200MBを超過',
+  'dialog.files_not_added.empty': '空のファイル',
+  'dialog.files_not_added.folder': 'フォルダ',
+  'dialog.files_not_added.permission': 'メディア管理権限なし',
+  'dialog.files_not_added.host_busy': 'ホストが別のファイルを処理中',
+  'dialog.files_not_added.host_silent': 'ホストデバイスから応答なし',
+  'dialog.files_not_added.offline': 'インターネット接続なし',
+  'dialog.files_not_added.interrupted': 'アップロードが中断',
+  'dialog.files_not_added.storage_full': 'PROルームの空き容量不足',
+  'dialog.files_not_added.track_limit': 'PROルームのトラック数超過',
+  'dialog.files_not_added.congestion': '一時的な混雑',
+  'dialog.files_not_added.playlist_switched': '別の再生リストに切り替え済み',
+  'dialog.files_not_added.maintenance': 'サービスメンテナンス中',
   'dialog.return_home_title': 'ルームから退出',
   'dialog.return_home_msg': '開始画面に戻りますか？',
   'dialog.return_home_detail': '現在のルームから切断されます。',
@@ -917,32 +923,10 @@ const ja: Record<I18nKey, string> = {
     'ここで続けると、前の接続が切断されます。そこで行っているアップロードとシステムオーディオ共有も終了します。',
   'pro.active_tab_replaced': 'このPROルームは別のタブで開いています',
   'pro.use_this_tab': 'ここで続ける',
-  'pro.upload.retry_unavailable':
-    'アップロードは完了できなくなりました。ファイルをもう一度選択してください。',
-  'pro.upload.failed_retryable': 'アップロードを完了できませんでした。もう一度お試しください。',
   'pro.upload.maintenance':
     'サービスは現在メンテナンス中です。しばらくしてからもう一度お試しください。',
-  'pro.upload.empty_file': '空のファイルはアップロードできません。',
-  'pro.upload.file_too_large': '1ファイルあたり200MBの上限を超えています。',
-  'pro.upload.quota_exceeded':
-    'このPROルームの空き容量が足りません。トラックを削除してから、もう一度お試しください。',
-  'pro.upload.playlist_full':
-    '再生リストがいっぱいです。トラックを削除してから、もう一度お試しください。',
-  'pro.upload.room_capacity':
-    'このPROルームにはこれ以上トラックを追加できません。トラックを削除してから、もう一度お試しください。',
-  'pro.upload.room_state_limit':
-    'このPROルームは現在これ以上の変更を受け付けられません。しばらくしてからもう一度お試しください。',
-  'pro.upload.pending_limit':
-    'このPROルームには完了していないアップロードが多すぎます。しばらくしてからもう一度お試しください。',
-  'pro.upload.playlist_switched':
-    'トラックを追加する前に、別の再生リストに切り替えられました。ファイルをもう一度選択してください。',
-  'pro.upload.permission_required': 'メディア管理権限が必要です。',
   'pro.upload.confirming': 'アップロードを完了しています：{{current}}/{{total}}',
   'pro.upload.batch_progress': 'トラックをアップロード中：{{current}}/{{total}}',
-  'pro.upload.batch_failed_title': '一部のトラックをアップロードできませんでした',
-  'pro.upload.all_failed_title': 'アップロードできませんでした',
-  'pro.upload.batch_failed_message':
-    'リクエストされた{{total}}件のトラックのうち{{failed}}件をアップロードできませんでした。',
   'pro.upload.cancel_file': '{{name}}のアップロードをキャンセル',
   'pro.upload.confirming_file': '{{name}}のアップロードを完了しています',
   'pro.downloading': 'ファイルを読み込み中...',

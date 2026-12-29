@@ -16,7 +16,7 @@ import { hasRoomCapability } from '../rooms/authority.ts';
 import { showRoomCapabilityRequired } from '../rooms/permission-feedback.ts';
 import { showDialog } from './dialog.ts';
 import { isAnyOverlayShown } from './dom.ts';
-import { showToast } from './toast.ts';
+import { fileNotAddedSections, filesNotAdded, showFilesNotAdded } from './files-not-added.ts';
 
 type DirectoryAwareItem = DataTransferItem & {
   webkitGetAsEntry?: () => { isDirectory?: boolean; name?: string } | null;
@@ -76,20 +76,26 @@ function fileSignature(file: File): string {
   return `${file.name}\u0000${file.size}\u0000${file.type}\u0000${file.lastModified}`;
 }
 
-function snapshotDroppedFiles(dataTransfer: DataTransfer): { files: File[]; hasFolder: boolean } {
+interface DroppedFiles {
+  readonly files: File[];
+  /** A browser hands over a folder without its files. */
+  readonly folders: readonly { readonly name: string }[];
+}
+
+function snapshotDroppedFiles(dataTransfer: DataTransfer): DroppedFiles {
   const fallbackFiles = Array.from(dataTransfer.files);
   const fileItems = transferItems(dataTransfer).filter((item) => item.kind === 'file');
-  if (fileItems.length === 0) return { files: fallbackFiles, hasFolder: false };
+  if (fileItems.length === 0) return { files: fallbackFiles, folders: [] };
 
   const itemFiles: File[] = [];
   const directorySignatures = new Set<string>();
   const directoryNames = new Set<string>();
-  let hasFolder = false;
+  const folders: { name: string }[] = [];
   for (const item of fileItems) {
     const entry = (item as DirectoryAwareItem).webkitGetAsEntry?.();
     const file = item.getAsFile();
     if (entry?.isDirectory) {
-      hasFolder = true;
+      folders.push({ name: entry.name || file?.name || '' });
       if (file) directorySignatures.add(fileSignature(file));
       if (entry.name) directoryNames.add(entry.name);
       continue;
@@ -124,7 +130,7 @@ function snapshotDroppedFiles(dataTransfer: DataTransfer): { files: File[]; hasF
     }
     files.push(file);
   }
-  return { files, hasFolder };
+  return { files, folders };
 }
 
 /** The media window is where files are added, so a drop on it counts too. */
@@ -182,37 +188,33 @@ function handleFileDragLeave(event: DragEvent): void {
   if (event.relatedTarget === null) deactivateFileDragShield();
 }
 
-async function confirmDroppedFiles(dropped: readonly File[], hasFolder: boolean): Promise<void> {
+async function confirmDroppedFiles({ files: dropped, folders }: DroppedFiles): Promise<void> {
   try {
     const resolved = resolveContainerLabels(dropped);
     const files = resolved instanceof Promise ? await resolved : resolved;
     if (!canAcceptDroppedFiles()) return;
     const { accepted, rejected } = partitionAudioFileCandidates(files);
 
-    // Keep the playlist handler as the final authority for picker overrides and
-    // future emitters. Routing the all-rejected case through it also centralizes
-    // the user-facing rejection toast without opening a meaningless dialog.
-    // A browser hands over a folder without its files, so only a sentence helps.
+    // The playlist handler stays the final authority for picker overrides and
+    // future emitters. What it would leave out is named here, before anything
+    // is added, so a drop never opens a second window for it.
+    const leftOut = [
+      ...filesNotAdded(rejected, 'unsupported'),
+      ...filesNotAdded(folders, 'folder'),
+    ];
     if (accepted.length === 0) {
-      if (hasFolder) showToast(t('toast.folders_not_added'));
-      else bus.emit('app:files-selected', files);
+      await showFilesNotAdded(leftOut);
       return;
     }
 
-    const message = [
-      t('dialog.file_drop.message', { count: accepted.length }),
-      rejected.length > 0
-        ? t('dialog.file_drop.unsupported_notice', { count: rejected.length })
-        : '',
-      hasFolder ? t('dialog.file_drop.folder_notice') : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
     const result = await showDialog({
-      title: t('dialog.file_drop.title'),
-      message,
-      buttonText: t('common.ok'),
-      secondaryText: t('common.cancel'),
+      title: () => t('dialog.file_drop.title'),
+      message: () => t('dialog.file_drop.message', { count: accepted.length }),
+      ...(leftOut.length > 0
+        ? { sections: () => fileNotAddedSections(leftOut), contentLayout: 'reading' as const }
+        : {}),
+      buttonText: () => t('common.ok'),
+      secondaryText: () => t('common.cancel'),
       defaultFocus: 'secondary',
     });
 
@@ -240,12 +242,12 @@ function handleFileDrop(event: DragEvent): void {
 
   // DataTransfer may be cleared as soon as this event returns. Snapshot every
   // File before awaiting the confirmation dialog.
-  const { files, hasFolder } = snapshotDroppedFiles(event.dataTransfer);
-  if (files.length === 0 && !hasFolder) return;
+  const dropped = snapshotDroppedFiles(event.dataTransfer);
+  if (dropped.files.length === 0 && dropped.folders.length === 0) return;
 
   _dropConfirmationInFlight = true;
   bus.emit('ui:close-media-source');
-  confirmDroppedFiles(files, hasFolder).catch((error) => {
+  confirmDroppedFiles(dropped).catch((error) => {
     log.warn('[FileDrop] Confirmation flow failed', error);
   });
 }

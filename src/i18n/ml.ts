@@ -211,7 +211,6 @@ const ml: Record<I18nKey, string> = {
     'ഹോസ്റ്റ് ഡിവൈസിന്റെ പ്രതികരണത്തിനായി കാത്തിരിക്കുന്നു\nനിങ്ങളുടെ അഭ്യർത്ഥന വൈകി നടപ്പായേക്കാം',
   'playlist.queue_full': 'പ്ലേലിസ്റ്റ് നിറഞ്ഞു',
   'playlist.mutation_retry': 'പ്ലേലിസ്റ്റ് മാറി\nവീണ്ടും ശ്രമിക്കുക',
-  'transfer.host_busy': 'ഹോസ്റ്റ് മറ്റൊരു ഫയൽ പ്രോസസ് ചെയ്യുകയാണ്\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'ഡിവൈസ് മധ്യത്തിൽ വയ്ക്കുക',
@@ -652,7 +651,6 @@ const ml: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'ഒരു ഡിവൈസിന് ഈ ട്രാക്ക് പ്ലേ ചെയ്യാനായില്ല\nമറ്റെല്ലാവർക്കും പ്ലേബാക്ക് തുടരുന്നു',
   'toast.added_tracks': '{{count}} ട്രാക്കുകൾ ചേർത്തു',
-  'toast.tracks_left_out_full': 'പ്ലേലിസ്റ്റ് നിറഞ്ഞതിനാൽ ചേർത്തില്ല: {{count}}',
   'toast.deleted_tracks': '{{count}} ട്രാക്കുകൾ ഇല്ലാതാക്കി',
   'toast.copied_tracks': '{{count}} ട്രാക്കുകൾ പകർത്തി',
   'toast.moved_tracks': '{{count}} ട്രാക്കുകൾ നീക്കി',
@@ -707,11 +705,6 @@ const ml: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'മീഡിയ ചേർക്കുക',
   'toast.no_invite_code': 'ക്ഷണ കോഡ് ഇതുവരെ ലഭ്യമല്ല',
   'toast.cant_select_file': 'ഫയൽ തിരഞ്ഞെടുക്കാനാകില്ല',
-  'toast.unsupported_files_excluded': 'പിന്തുണയ്ക്കാത്ത ഫയലുകൾ ഒഴിവാക്കി: {{count}}',
-  'toast.oversized_files_excluded': '200 MB-യിൽ കൂടുതലുള്ള ഫയലുകൾ ഒഴിവാക്കി: {{count}}',
-  'toast.no_supported_audio_files':
-    'ചേർക്കാൻ പിന്തുണയ്ക്കുന്ന ഓഡിയോ ഫയലുകളില്ല\nmp3, m4a, wav പോലുള്ള ഫയൽ തിരഞ്ഞെടുക്കുക',
-  'toast.folders_not_added': 'ഫോൾഡറുകൾ ചേർക്കാനാകില്ല\nഫോൾഡറിനുള്ളിലെ ഫയലുകൾ തിരഞ്ഞെടുക്കുക',
   'dialog.large_room_file.title': 'വലിയ റൂമിലെ ഫയൽ പങ്കിടൽ',
   'dialog.large_room_file.message':
     'ഒരേ നെറ്റ്‌വർക്കിൽ പങ്കാളികളുടെ 8-ൽ കൂടുതൽ ഡിവൈസുകളുണ്ട്, അതിനാൽ ഫയലുകൾ ഒരു ഇന്റർനെറ്റ് സെർവർ വഴിയാണ് അയയ്ക്കുന്നത്. ഇതിന് കൂടുതൽ സമയമെടുത്തേക്കാം.\n\nതുടരണോ?',
@@ -822,8 +815,22 @@ const ml: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'ലോക്കൽ ഫയലുകൾ ചേർക്കുക',
   'dialog.file_drop.message': '{{count}} ഫയലുകൾ ചേർക്കണോ?',
-  'dialog.file_drop.unsupported_notice': 'പിന്തുണയ്ക്കാത്ത {{count}} ഫയലുകൾ ചേർക്കില്ല.',
-  'dialog.file_drop.folder_notice': 'ഫോൾഡറുകൾ ചേർക്കില്ല.',
+  'dialog.files_not_added.title': '{{count}} ഫയലുകൾ ചേർക്കാനായില്ല',
+  'dialog.files_not_added.unsupported': 'പിന്തുണയ്ക്കാത്ത ഫോർമാറ്റ്',
+  'dialog.files_not_added.playlist_full': 'പ്ലേലിസ്റ്റ് നിറഞ്ഞു',
+  'dialog.files_not_added.too_large': '200 MB-യിൽ കൂടുതൽ',
+  'dialog.files_not_added.empty': 'ശൂന്യമായ ഫയൽ',
+  'dialog.files_not_added.folder': 'ഫോൾഡർ',
+  'dialog.files_not_added.permission': 'മീഡിയ കൈകാര്യം ചെയ്യാൻ അനുമതിയില്ല',
+  'dialog.files_not_added.host_busy': 'ഹോസ്റ്റ് മറ്റൊരു ഫയലിന്റെ തിരക്കിൽ',
+  'dialog.files_not_added.host_silent': 'ഹോസ്റ്റ് ഡിവൈസ് പ്രതികരിക്കുന്നില്ല',
+  'dialog.files_not_added.offline': 'ഇന്റർനെറ്റ് ബന്ധമില്ല',
+  'dialog.files_not_added.interrupted': 'അപ്‌ലോഡ് തടസ്സപ്പെട്ടു',
+  'dialog.files_not_added.storage_full': 'PRO റൂമിൽ ആവശ്യത്തിന് ഇടമില്ല',
+  'dialog.files_not_added.track_limit': 'PRO റൂം ട്രാക്ക് പരിധിയിലെത്തി',
+  'dialog.files_not_added.congestion': 'താൽക്കാലിക തിരക്ക്',
+  'dialog.files_not_added.playlist_switched': 'മറ്റൊരു പ്ലേലിസ്റ്റ് സജീവമായി',
+  'dialog.files_not_added.maintenance': 'സേവനം അറ്റകുറ്റപ്പണിയിൽ',
   'dialog.return_home_title': 'സെഷനിൽ നിന്ന് പുറത്തുകടക്കുക',
   'dialog.return_home_msg': 'ആരംഭ സ്ക്രീനിലേക്ക് മടങ്ങണോ?',
   'dialog.return_home_detail': 'നിലവിലെ സെഷനുമായുള്ള നിങ്ങളുടെ ബന്ധം വിച്ഛേദിക്കും.',
@@ -978,29 +985,9 @@ const ml: Record<I18nKey, string> = {
     'ഇവിടെ തുടർന്നാൽ മുമ്പത്തെ കണക്ഷൻ വിച്ഛേദിക്കപ്പെടും. അവിടെ നടക്കുന്ന അപ്‌ലോഡുകളും സിസ്റ്റം ഓഡിയോ പങ്കിടലും അവസാനിക്കും.',
   'pro.active_tab_replaced': 'ഈ PRO റൂം മറ്റൊരു ടാബിൽ ഇതിനകം തുറന്നിരിക്കുന്നു',
   'pro.use_this_tab': 'ഇവിടെ തുടരുക',
-  'pro.upload.retry_unavailable': 'അപ്‌ലോഡ് ഇനി പൂർത്തിയാക്കാനാവില്ല. പുതിയ അപ്‌ലോഡ് തുടങ്ങുക.',
-  'pro.upload.failed_retryable': 'അപ്‌ലോഡ് പൂർത്തിയാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.',
   'pro.upload.maintenance': 'സേവനത്തിന്റെ അറ്റകുറ്റപ്പണി നടക്കുന്നു. കുറച്ചുകഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.',
-  'pro.upload.empty_file': 'ശൂന്യമായ ഫയൽ അപ്‌ലോഡ് ചെയ്യാനാകില്ല.',
-  'pro.upload.file_too_large': 'ഓരോ ഫയലിനുമുള്ള 200 MB പരിധി കവിഞ്ഞു.',
-  'pro.upload.quota_exceeded':
-    'ഈ PRO റൂമിൽ ആവശ്യത്തിന് ഇടമില്ല. ചില ട്രാക്കുകൾ ഇല്ലാതാക്കിയ ശേഷം വീണ്ടും ശ്രമിക്കുക.',
-  'pro.upload.playlist_full': 'പ്ലേലിസ്റ്റ് നിറഞ്ഞു. ചില ട്രാക്കുകൾ ഇല്ലാതാക്കിയ ശേഷം വീണ്ടും ശ്രമിക്കുക.',
-  'pro.upload.room_capacity':
-    'ഈ PRO റൂമിൽ ഇനി കൂടുതൽ ട്രാക്കുകൾ ചേർക്കാനാവില്ല. ചില ട്രാക്കുകൾ ഇല്ലാതാക്കിയ ശേഷം വീണ്ടും ശ്രമിക്കുക.',
-  'pro.upload.room_state_limit':
-    'ഈ PRO റൂമിൽ ഇപ്പോൾ കൂടുതൽ മാറ്റങ്ങൾ വരുത്താനാവില്ല. കുറച്ചുകഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.',
-  'pro.upload.pending_limit':
-    'ഈ PRO റൂമിൽ പൂർത്തിയാകാത്ത അപ്‌ലോഡുകൾ വളരെ കൂടുതലാണ്. കുറച്ചുകഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.',
-  'pro.upload.playlist_switched':
-    'അപ്‌ലോഡ് പൂർത്തിയാകുന്നതിന് മുമ്പ് മറ്റൊരു പ്ലേലിസ്റ്റ് സജീവമായി. പുതിയ അപ്‌ലോഡ് തുടങ്ങുക.',
-  'pro.upload.permission_required': 'മീഡിയ കൈകാര്യം ചെയ്യാനുള്ള അനുമതി ആവശ്യമാണ്.',
   'pro.upload.confirming': 'അപ്‌ലോഡ് പൂർത്തിയാക്കുന്നു {{current}}/{{total}}',
   'pro.upload.batch_progress': 'ട്രാക്കുകൾ അപ്‌ലോഡ് ചെയ്യുന്നു {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'ചില ട്രാക്കുകൾ അപ്‌ലോഡ് ചെയ്യാനായില്ല',
-  'pro.upload.all_failed_title': 'അപ്‌ലോഡ് ചെയ്യാനായില്ല',
-  'pro.upload.batch_failed_message':
-    'നിങ്ങൾ അഭ്യർത്ഥിച്ച {{total}} ട്രാക്കുകളിൽ {{failed}} എണ്ണം അപ്‌ലോഡ് ചെയ്യാനായില്ല.',
   'pro.upload.cancel_file': '{{name}} അപ്‌ലോഡ് ചെയ്യുന്നത് റദ്ദാക്കുക',
   'pro.upload.confirming_file': '{{name}} അപ്‌ലോഡ് പൂർത്തിയാക്കുന്നു',
   'pro.downloading': 'ഫയൽ ലോഡ് ചെയ്യുന്നു...',
@@ -1131,14 +1118,9 @@ export const pluralMessages = {
   'playlist.move_title': { one: '{{count}} ട്രാക്ക് നീക്കുക' },
   'toast.copied_tracks': { one: '{{count}} ട്രാക്ക് പകർത്തി' },
   'toast.moved_tracks': { one: '{{count}} ട്രാക്ക് നീക്കി' },
-  'toast.unsupported_files_excluded': {
-    one: 'പിന്തുണയ്ക്കാത്ത ഫയൽ ഒഴിവാക്കി: {{count}}',
-  },
   'dialog.file_drop.message': {
     one: '{{count}} ഫയൽ ചേർക്കണോ?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: 'പിന്തുണയ്ക്കാത്ത {{count}} ഫയൽ ചേർക്കില്ല.',
-  },
+  'dialog.files_not_added.title': { one: '{{count}} ഫയൽ ചേർക്കാനായില്ല' },
   'dialog.return_home_uploads': { one: 'അപ്‌ലോഡ് ചെയ്യുന്ന {{count}} ട്രാക്ക് റദ്ദാക്കും.' },
 } satisfies LocalePluralMessages;

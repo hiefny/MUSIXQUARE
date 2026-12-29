@@ -17,6 +17,7 @@
  * through remote share, does not download it again.
  */
 
+import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import { getState } from '../core/state.ts';
@@ -45,8 +46,14 @@ import type {
   ProtocolMsg,
   StandardOperatorFileUplinkProgress,
 } from '../types/index.ts';
+import {
+  filesNotAdded,
+  showFilesNotAdded,
+  type FileNotAdded,
+  type FileNotAddedReason,
+} from '../ui/files-not-added.ts';
 import { safeSend } from './peer-state.ts';
-import { getHostPresence, refuseHostCommand } from './host-presence.ts';
+import { getHostPresence, HOST_SILENT_FAILURE_MS, isHostSilentFor } from './host-presence.ts';
 import { registerOperatorFileUplink } from './operator-file-uplink-port.ts';
 import {
   isArrayBufferLike,
@@ -132,10 +139,10 @@ interface OutgoingBatch {
   summaryNegotiated: boolean;
   /** The playlist that was open when the host was told; null before that. */
   targetSlot: number | null;
-  /** Files of the selection that are not sent, because no playlist has room for them. */
-  overflowCount: number;
-  /** What else was left out of the selection. The notice at the end says it again. */
-  readonly leftOutNotice: string;
+  /** Files that did not reach the playlist. One window names them when the batch ends. */
+  readonly notAdded: FileNotAdded[];
+  /** Files of the batches that waited for this one and ended with it: named last. */
+  readonly notAddedBehind: FileNotAdded[];
   cancelled: boolean;
   cancelCode: UplinkTerminalCode | null;
 }
@@ -1142,6 +1149,7 @@ function cancelOutgoing(code: UplinkTerminalCode, notifyHost: boolean): void {
   if (batch) {
     batch.cancelled = true;
     batch.cancelCode = code;
+    leaveOutWaitingBatches(batch, code);
   }
   const upload = outgoingUpload;
   // A pending Blob read cannot be cancelled. Release this cancelled owner's
@@ -1317,38 +1325,80 @@ function withTrimmedName(file: File): File {
   return new File([file], name, { type: file.type, lastModified: file.lastModified });
 }
 
+function silentHostReason(): FileNotAddedReason {
+  return isBrowserReportedOffline() ? 'offline' : 'hostSilent';
+}
+
+/** A failed file's reason in the window. A silent host failed it, not the network between them. */
+function notAddedReason(code: UplinkTerminalCode): FileNotAddedReason {
+  if (code === 'operator-revoked') return 'permission';
+  if (code === 'invalid-file') return 'unsupported';
+  if (code === 'host-busy') return 'hostBusy';
+  if (code === 'queue-full') return 'playlistFull';
+  return isHostSilentFor(HOST_SILENT_FAILURE_MS) ? silentHostReason() : 'interrupted';
+}
+
+/** The files that wait for their turn behind `batch` end with it, for the same reason. */
+function leaveOutWaitingBatches(batch: OutgoingBatch, code: UplinkTerminalCode): void {
+  const names = waitingBatches.flatMap(({ files }) => files.map(({ file }) => file));
+  batch.notAddedBehind.push(...filesNotAdded(names, notAddedReason(code)));
+  waitingBatches.length = 0;
+}
+
+/**
+ * Whoever left the room, or was removed from it, knows why nothing came in, and
+ * a room that is over has a window of its own. So has the end of all
+ * administrator rights, which leaves no capability list. A permission edit
+ * leaves one, also when it is empty.
+ */
+function endsWithoutWindow(code: UplinkTerminalCode | null): boolean {
+  return (
+    code === 'session-reset' ||
+    (code === 'connection-lost' && getState('network.isIntentionalDisconnect')) ||
+    (code === 'operator-revoked' && getState('network.standardRoomCapabilities') === null)
+  );
+}
+
+function nameFilesNotAdded(files: readonly FileNotAdded[]): void {
+  if (files.length === 0) return;
+  showFilesNotAdded(files).catch((error) => {
+    log.warn('[OperatorFileUplink] The window for files that were not added failed', error);
+  });
+}
+
 /**
  * Queue a standard-room administrator's selected files to the host. Files are
  * sent strictly one at a time, and a selection made meanwhile follows them. One
- * notice says what is left out of the selection. A later per-file failure is
- * reported and cleaned up; authority loss/session teardown cancels the active
- * file and every not-yet started file.
+ * window names what is left out of the selection at once, and one at the end
+ * the files that failed on the way; authority loss/session teardown cancels the
+ * active file and every not-yet started file.
  */
 async function uploadStandardOperatorFiles(
   selected: readonly File[],
-  rejectedCount = 0,
+  unsupported: readonly File[] = [],
 ): Promise<void> {
-  const sendable = selected.filter((file) => file.size <= MAX_FILE_BYTES);
-  const tooLargeCount = selected.length - sendable.length;
-  const leftOutNotice = [
-    rejectedCount > 0 && t('toast.unsupported_files_excluded', { count: rejectedCount }),
-    tooLargeCount > 0 &&
-      (sendable.length > 0
-        ? t('toast.oversized_files_excluded', { count: tooLargeCount })
-        : t('share.remote.too_large')),
-  ]
-    .filter(Boolean)
-    .join('\n');
-  if (leftOutNotice) bus.emit('ui:show-toast', leftOutNotice, { keepReadable: true });
-  if (sendable.length === 0) return;
+  const sendable = selected.filter(({ size }) => size > 0 && size <= MAX_FILE_BYTES);
   const files = sendable.slice(0, MAX_QUEUE_ITEMS).map(withTrimmedName);
+  nameFilesNotAdded([
+    ...filesNotAdded(unsupported, 'unsupported'),
+    ...filesNotAdded(
+      selected.filter(({ size }) => size > MAX_FILE_BYTES),
+      'tooLarge',
+    ),
+    ...filesNotAdded(
+      selected.filter(({ size }) => size <= 0),
+      'empty',
+    ),
+    ...filesNotAdded(sendable.slice(files.length), 'playlistFull'),
+  ]);
+  if (files.length === 0) return;
   const batch: OutgoingBatch = {
     requestId: createId(),
     files: files.map((file) => ({ id: createId(), file, phase: 'waiting' })),
     summaryNegotiated: false,
     targetSlot: null,
-    overflowCount: sendable.length - files.length,
-    leftOutNotice,
+    notAdded: [],
+    notAddedBehind: [],
     cancelled: false,
     cancelCode: null,
   };
@@ -1391,14 +1441,23 @@ async function uploadBatch(batch: OutgoingBatch): Promise<void> {
   const conn = getState('network.hostConn');
   if (!conn || !isCurrentOutgoingAuthority(conn)) return;
   // A host that cannot answer would only time each file out; say why now.
-  if (refuseHostCommand(conn, { type: MSG.OPERATOR_FILE_UPLOAD_BATCH_START })) return;
+  if (getHostPresence() === 'unresponsive') {
+    const refused = [batch, ...waitingBatches].flatMap(({ files }) => files);
+    waitingBatches.length = 0;
+    nameFilesNotAdded(
+      filesNotAdded(
+        refused.map(({ file }) => file),
+        silentHostReason(),
+      ),
+    );
+    return;
+  }
   announceBatch(batch, conn);
   const { files } = batch;
   const selected = [...files];
   outgoingBatch = batch;
   publishUploadRows();
   let committedCount = 0;
-  let lastFileFailed = false;
   try {
     for (const [index, entry] of selected.entries()) {
       if (batch.cancelled || outgoingBatch !== batch) break;
@@ -1406,11 +1465,12 @@ async function uploadBatch(batch: OutgoingBatch): Promise<void> {
       try {
         await uploadOne(batch, conn, entry, index, selected.length);
         committedCount += 1;
-        lastFileFailed = false;
       } catch (error) {
         const code = error instanceof UplinkError ? error.code : 'upload-failed';
-        lastFileFailed = code !== 'cancelled';
-        if (code !== 'cancelled') log.warn('[OperatorFileUplink] File upload failed', error);
+        if (code !== 'cancelled') {
+          log.warn('[OperatorFileUplink] File upload failed', error);
+          batch.notAdded.push(...filesNotAdded([entry.file], notAddedReason(code)));
+        }
         // A stale/unsupported authority cannot accept any later file. Other
         // per-file failures release their slot and allow the queue to proceed.
         if (
@@ -1423,9 +1483,12 @@ async function uploadBatch(batch: OutgoingBatch): Promise<void> {
         ) {
           batch.cancelled = true;
           batch.cancelCode = code;
-          if (code === 'queue-full') batch.overflowCount += 1 + files.length;
+          const rest = files.map(({ file }) => file);
+          batch.notAdded.push(...filesNotAdded(rest, notAddedReason(code)));
           // A full playlist does not say that the playlist of a later batch is full.
-          if (outgoingBatch === batch && code !== 'queue-full') waitingBatches.length = 0;
+          if (outgoingBatch === batch && code !== 'queue-full') {
+            leaveOutWaitingBatches(batch, code);
+          }
         }
       }
     }
@@ -1436,17 +1499,10 @@ async function uploadBatch(batch: OutgoingBatch): Promise<void> {
         requestId: batch.requestId,
         committedCount,
       });
-      // The notice why the last file failed is still on screen; leave it there,
-      // unless the playlist filled up: the counts say that and more.
-      if (!lastFileFailed || batch.cancelCode === 'queue-full') {
-        const { overflowCount } = batch;
-        const notice = [
-          t('toast.added_tracks', { count: committedCount }),
-          overflowCount > 0 && t('toast.tracks_left_out_full', { count: overflowCount }),
-          batch.leftOutNotice,
-        ];
-        bus.emit('ui:show-toast', notice.filter(Boolean).join('\n'));
-      }
+      bus.emit('ui:show-toast', t('toast.added_tracks', { count: committedCount }));
+    }
+    if (!endsWithoutWindow(batch.cancelCode)) {
+      nameFilesNotAdded([...batch.notAdded, ...batch.notAddedBehind]);
     }
     if (outgoingUpload?.batch === batch) outgoingUpload = null;
     if (outgoingBatch === batch) outgoingBatch = null;
@@ -1457,7 +1513,7 @@ async function uploadBatch(batch: OutgoingBatch): Promise<void> {
   const next = outgoingBatch ? undefined : waitingBatches.shift();
   if (!next) return;
   await uploadBatch(next);
-  // A host that stopped answering refused it, and would refuse the others too.
+  // Without the right or the host it was refused, and the others would be too.
   if (!outgoingBatch) {
     waitingBatches.length = 0;
     publishUploadRows();

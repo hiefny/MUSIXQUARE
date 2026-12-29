@@ -6,11 +6,16 @@ import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { t } from '../../i18n/index.ts';
 import { registerProPlaybackMediaEndpoint } from '../../pro-room/playback-authority-hooks.ts';
+import { showFilesNotAdded } from '../../ui/files-not-added.ts';
 import { showToast } from '../../ui/toast.ts';
 import { initPlaylist } from '../playlist.ts';
 import { MAX_QUEUE_ITEMS } from '../queue-model.ts';
 
 vi.mock('../../ui/toast.ts', () => ({ showToast: vi.fn() }));
+vi.mock('../../ui/files-not-added.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../ui/files-not-added.ts')>()),
+  showFilesNotAdded: vi.fn(async () => ({ action: 'ok' })),
+}));
 
 function populate(count: number) {
   const items = Array.from({ length: count }, (_, index) => ({
@@ -60,7 +65,10 @@ describe('standard host file selection at the queue capacity boundary', () => {
     // mutation. The picker/drop consumer is an async handler even without I/O.
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('playlist.queue_full'));
+    expect(showFilesNotAdded).toHaveBeenCalledExactlyOnceWith([
+      { name: 'new.mp3', reason: 'playlistFull' },
+    ]);
+    expect(showToast).not.toHaveBeenCalled();
     expect(log.error).not.toHaveBeenCalled();
     expect(getState('playlist.items')).toBe(original);
     expect(getState('playlist.revision')).toBe(10);
@@ -68,7 +76,7 @@ describe('standard host file selection at the queue capacity boundary', () => {
     expect(additions).not.toHaveBeenCalled();
   });
 
-  it('adds the first files that fit and says once how many were left out', () => {
+  it('adds the first files that fit and names the others in one window', () => {
     populate(MAX_QUEUE_ITEMS - 2);
     const files = Array.from({ length: 5 }, (_, i) => file(`${i}-new.mp3`));
 
@@ -83,14 +91,13 @@ describe('standard host file selection at the queue capacity boundary', () => {
         .slice(-2)
         .map((item) => item.file),
     ).toEqual(files.slice(0, 2));
-    expect(showToast).toHaveBeenCalledExactlyOnceWith(
-      [
-        t('toast.added_tracks', { count: 2 }),
-        t('toast.tracks_left_out_full', { count: 3 }),
-        t('toast.unsupported_files_excluded', { count: 1 }),
-      ].join('\n'),
-      { keepReadable: true },
-    );
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.added_tracks', { count: 2 }));
+    expect(showFilesNotAdded).toHaveBeenCalledExactlyOnceWith([
+      { name: '2-new.mp3', reason: 'playlistFull' },
+      { name: '3-new.mp3', reason: 'playlistFull' },
+      { name: '4-new.mp3', reason: 'playlistFull' },
+      { name: 'cover.png', reason: 'unsupported' },
+    ]);
   });
 
   it('counts accepted audio files only and permits a batch that exactly fills the queue', () => {
@@ -111,10 +118,10 @@ describe('standard host file selection at the queue capacity boundary', () => {
     ).toEqual([first, second]);
     expect(getState('playlist.currentQueueItemId')).toBe(original[0]!.queueItemId);
     expect(getState('playlist.revision')).toBe(11);
-    expect(showToast).toHaveBeenCalledExactlyOnceWith(
-      `${t('toast.added_tracks', { count: 2 })}\n${t('toast.unsupported_files_excluded', { count: 1 })}`,
-      { keepReadable: true },
-    );
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.added_tracks', { count: 2 }));
+    expect(showFilesNotAdded).toHaveBeenCalledExactlyOnceWith([
+      { name: 'cover.png', reason: 'unsupported' },
+    ]);
   });
 
   it('accepts a file after removing a row from a full queue', () => {
@@ -128,5 +135,6 @@ describe('standard host file selection at the queue capacity boundary', () => {
     expect(getState('playlist.revision')).toBe(12);
     expect(getState('playlist.currentQueueItemId')).toBe(original[0]!.queueItemId);
     expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.added_tracks', { count: 1 }));
+    expect(showFilesNotAdded).not.toHaveBeenCalled();
   });
 });

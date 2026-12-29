@@ -309,7 +309,6 @@ const id: Record<I18nKey, string> = {
     'Menunggu respons dari perangkat host\nPermintaan Anda mungkin diterapkan nanti',
   'playlist.queue_full': 'Daftar putar sudah penuh',
   'playlist.mutation_retry': 'Daftar putar telah berubah\nSilakan coba lagi',
-  'transfer.host_busy': 'Host sedang memproses file lain\nSilakan coba lagi sebentar lagi',
 
   // Connect
   'connect.qr_title': 'Undang lewat QR atau tautan',
@@ -617,7 +616,6 @@ const id: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Sebuah perangkat gagal memutar media ini\nPemutaran berlanjut untuk perangkat lain',
   'toast.added_tracks': '{{count}} media ditambahkan',
-  'toast.tracks_left_out_full': 'Tidak ditambahkan karena daftar putar sudah penuh: {{count}}',
   'toast.deleted_tracks': '{{count}} media dihapus',
   'toast.copied_tracks': '{{count}} media disalin',
   'toast.moved_tracks': '{{count}} media dipindahkan',
@@ -671,11 +669,6 @@ const id: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Silakan tambahkan media untuk diputar',
   'toast.no_invite_code': 'Belum ada kode undangan',
   'toast.cant_select_file': 'Tidak dapat memilih file',
-  'toast.unsupported_files_excluded': '{{count}} file yang tidak didukung dilewati',
-  'toast.oversized_files_excluded': '{{count}} file di atas 200 MB dilewati',
-  'toast.no_supported_audio_files':
-    'Tidak ada file audio yang dapat ditambahkan\nPilih file seperti mp3, m4a, atau wav',
-  'toast.folders_not_added': 'Folder tidak dapat ditambahkan\nPilih file di dalam folder',
   'toast.sync_reset': 'Sinkronisasi manual diatur ulang ke 0',
   'toast.stop_sent': 'Permintaan menghentikan pemutaran dikirim',
   'toast.hprecision_sync': 'Menyiapkan audio…',
@@ -749,9 +742,22 @@ const id: Record<I18nKey, string> = {
   'dialog.continue': 'Lanjutkan',
   'dialog.file_drop.title': 'Tambahkan file lokal',
   'dialog.file_drop.message': 'Tambahkan {{count}} file?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} file yang tidak didukung tidak akan ditambahkan.',
-  'dialog.file_drop.folder_notice': 'Folder tidak akan ditambahkan.',
+  'dialog.files_not_added.title': '{{count}} file tidak dapat ditambahkan',
+  'dialog.files_not_added.unsupported': 'Format tidak didukung',
+  'dialog.files_not_added.playlist_full': 'Daftar putar penuh',
+  'dialog.files_not_added.too_large': 'Melebihi 200 MB',
+  'dialog.files_not_added.empty': 'File kosong',
+  'dialog.files_not_added.folder': 'Folder',
+  'dialog.files_not_added.permission': 'Tidak ada izin mengelola media',
+  'dialog.files_not_added.host_busy': 'Host sedang memproses file lain',
+  'dialog.files_not_added.host_silent': 'Perangkat host tidak merespons',
+  'dialog.files_not_added.offline': 'Koneksi internet terputus',
+  'dialog.files_not_added.interrupted': 'Unggahan terhenti',
+  'dialog.files_not_added.storage_full': 'Penyimpanan ruang PRO tidak cukup',
+  'dialog.files_not_added.track_limit': 'Batas media ruang PRO tercapai',
+  'dialog.files_not_added.congestion': 'Layanan sedang sibuk',
+  'dialog.files_not_added.playlist_switched': 'Daftar putar lain menjadi aktif',
+  'dialog.files_not_added.maintenance': 'Layanan dalam pemeliharaan',
   'dialog.return_home_title': 'Keluar ruang',
   'dialog.return_home_msg': 'Kembali ke layar awal?',
   'dialog.return_home_detail': 'Anda akan terputus dari ruang saat ini.',
@@ -911,29 +917,9 @@ const id: Record<I18nKey, string> = {
     'Melanjutkan di sini akan memutus koneksi sebelumnya. Unggahan dan berbagi audio sistem di sana juga akan berakhir.',
   'pro.active_tab_replaced': 'Ruang PRO ini sudah terbuka di tab lain',
   'pro.use_this_tab': 'Lanjut di sini',
-  'pro.upload.retry_unavailable': 'Unggahan tidak dapat diselesaikan lagi. Mulai unggahan baru.',
-  'pro.upload.failed_retryable': 'Unggahan tidak dapat diselesaikan. Coba lagi.',
   'pro.upload.maintenance': 'Layanan sedang dalam pemeliharaan. Coba lagi sebentar lagi.',
-  'pro.upload.empty_file': 'File kosong tidak dapat diunggah.',
-  'pro.upload.file_too_large': 'Melebihi batas 200 MB per file.',
-  'pro.upload.quota_exceeded':
-    'Ruang PRO ini tidak memiliki cukup ruang. Hapus beberapa media, lalu coba lagi.',
-  'pro.upload.playlist_full': 'Daftar putar sudah penuh. Hapus beberapa media, lalu coba lagi.',
-  'pro.upload.room_capacity':
-    'Ruang PRO ini tidak dapat menampung media lagi. Hapus beberapa media, lalu coba lagi.',
-  'pro.upload.room_state_limit':
-    'Ruang PRO ini tidak dapat menerima perubahan lagi untuk saat ini. Coba lagi sebentar lagi.',
-  'pro.upload.pending_limit':
-    'Terlalu banyak unggahan yang belum selesai di ruang PRO ini. Coba lagi sebentar lagi.',
-  'pro.upload.playlist_switched':
-    'Daftar putar lain menjadi aktif sebelum unggahan selesai. Mulai unggahan baru.',
-  'pro.upload.permission_required': 'Izin untuk mengelola media diperlukan.',
   'pro.upload.confirming': 'Menyelesaikan unggahan {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Mengunggah media {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Beberapa media tidak dapat diunggah',
-  'pro.upload.all_failed_title': 'Unggahan gagal',
-  'pro.upload.batch_failed_message':
-    '{{failed}} dari {{total}} media yang diminta tidak dapat diunggah.',
   'pro.upload.cancel_file': 'Batalkan unggahan {{name}}',
   'pro.upload.confirming_file': 'Menyelesaikan unggahan {{name}}',
   'pro.downloading': 'Memuat file...',

@@ -216,7 +216,6 @@ const uk: Record<I18nKey, string> = {
     'Очікуємо відповіді пристрою хоста\nЗапит може виконатися пізніше',
   'playlist.queue_full': 'Плейліст заповнений',
   'playlist.mutation_retry': 'Плейліст змінився\nСпробуйте ще раз',
-  'transfer.host_busy': 'Хост обробляє інший файл\nСпробуйте трохи пізніше',
 
   // ─── Роль ────────────────────────────────────────────────────────
   'role.center_placement': 'Розмістіть пристрій по центру',
@@ -677,7 +676,6 @@ const uk: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Один із пристроїв не зміг відтворити цей трек\nНа інших пристроях відтворення триває',
   'toast.added_tracks': 'Додано треків: {{count}}',
-  'toast.tracks_left_out_full': 'Не додано, бо плейліст заповнений: {{count}}',
   'toast.deleted_tracks': 'Видалено треків: {{count}}',
   'toast.copied_tracks': 'Скопійовано треків: {{count}}',
   'toast.moved_tracks': 'Переміщено треків: {{count}}',
@@ -734,11 +732,6 @@ const uk: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Додайте медіа',
   'toast.no_invite_code': 'Коду запрошення ще немає',
   'toast.cant_select_file': 'Не вдалося вибрати файл',
-  'toast.unsupported_files_excluded': 'Непідтримувані файли пропущено: {{count}}',
-  'toast.oversized_files_excluded': 'Пропущено файлів, більших за 200 МБ: {{count}}',
-  'toast.no_supported_audio_files':
-    'Немає підтримуваних аудіофайлів для додавання\nВиберіть файл, наприклад mp3, m4a або wav',
-  'toast.folders_not_added': 'Папки не можна додати\nВиберіть файли всередині папки',
   'dialog.large_room_file.title': 'Обмін файлами у великій кімнаті',
   'dialog.large_room_file.message':
     'В одній мережі більше ніж 8 пристроїв учасників, тому файли надсилаються через інтернет-сервер. Це може тривати довше.\n\nПродовжити?',
@@ -855,8 +848,22 @@ const uk: Record<I18nKey, string> = {
   // ─── Діалогові вікна ─────────────────────────────────────────────
   'dialog.file_drop.title': 'Додати локальні файли',
   'dialog.file_drop.message': 'Додати файли: {{count}}?',
-  'dialog.file_drop.unsupported_notice': 'Непідтримувані файли не буде додано: {{count}}.',
-  'dialog.file_drop.folder_notice': 'Папки не буде додано.',
+  'dialog.files_not_added.title': 'Не вдалося додати файли: {{count}}',
+  'dialog.files_not_added.unsupported': 'Непідтримуваний формат',
+  'dialog.files_not_added.playlist_full': 'Плейліст заповнений',
+  'dialog.files_not_added.too_large': 'Понад 200 МБ',
+  'dialog.files_not_added.empty': 'Порожній файл',
+  'dialog.files_not_added.folder': 'Папка',
+  'dialog.files_not_added.permission': 'Немає дозволу на керування медіа',
+  'dialog.files_not_added.host_busy': 'Хост обробляє інший файл',
+  'dialog.files_not_added.host_silent': 'Пристрій хоста не відповідає',
+  'dialog.files_not_added.offline': 'Немає інтернет-з’єднання',
+  'dialog.files_not_added.interrupted': 'Надсилання перервалося',
+  'dialog.files_not_added.storage_full': 'Недостатньо місця в кімнаті PRO',
+  'dialog.files_not_added.track_limit': 'Забагато треків у кімнаті PRO',
+  'dialog.files_not_added.congestion': 'Тимчасове перевантаження',
+  'dialog.files_not_added.playlist_switched': 'Відкрито інший плейліст',
+  'dialog.files_not_added.maintenance': 'Триває технічне обслуговування',
   'dialog.return_home_title': 'Вийти з кімнати',
   'dialog.return_home_msg': 'Повернутися на початковий екран?',
   'dialog.return_home_detail': 'Підключення до поточної кімнати буде розірвано.',
@@ -1019,30 +1026,10 @@ const uk: Record<I18nKey, string> = {
     'Якщо продовжити тут, попереднє з’єднання буде завершено. Надсилання та трансляція системного аудіо там теж припиняться.',
   'pro.active_tab_replaced': 'Цю кімнату PRO вже відкрито в іншій вкладці',
   'pro.use_this_tab': 'Продовжити тут',
-  'pro.upload.retry_unavailable': 'Надсилання більше неможливо завершити. Почніть нове надсилання.',
-  'pro.upload.failed_retryable': 'Не вдалося завершити надсилання. Спробуйте ще раз.',
   'pro.upload.maintenance':
     'Зараз триває технічне обслуговування сервісу. Спробуйте ще раз трохи згодом.',
-  'pro.upload.empty_file': 'Неможливо надіслати порожній файл.',
-  'pro.upload.file_too_large': 'Перевищено ліміт у 200 МБ на один файл.',
-  'pro.upload.quota_exceeded':
-    'У цій кімнаті PRO недостатньо місця. Видаліть кілька треків і спробуйте ще раз.',
-  'pro.upload.playlist_full': 'Плейліст заповнений. Видаліть кілька треків і спробуйте ще раз.',
-  'pro.upload.room_capacity':
-    'До цієї кімнати PRO більше не можна додати треки. Видаліть кілька треків і спробуйте ще раз.',
-  'pro.upload.room_state_limit':
-    'Ця кімната PRO зараз не може прийняти більше змін. Спробуйте ще раз трохи згодом.',
-  'pro.upload.pending_limit':
-    'У цій кімнаті PRO забагато незавершених надсилань. Спробуйте ще раз трохи згодом.',
-  'pro.upload.playlist_switched':
-    'До завершення надсилання активним став інший плейліст. Почніть нове надсилання.',
-  'pro.upload.permission_required': 'Потрібен дозвіл на керування медіа.',
   'pro.upload.confirming': 'Завершення надсилання: {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Надсилання треків: {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Деякі треки не вдалося надіслати',
-  'pro.upload.all_failed_title': 'Не вдалося надіслати',
-  'pro.upload.batch_failed_message':
-    'Не вдалося надіслати {{failed}} із {{total}} запитаних треків.',
   'pro.upload.cancel_file': 'Скасувати надсилання {{name}}',
   'pro.upload.confirming_file': 'Завершення надсилання {{name}}',
   'pro.downloading': 'Завантаження файла...',

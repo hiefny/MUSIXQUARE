@@ -208,7 +208,6 @@ const ar: Record<I18nKey, string> = {
   'playlist.host_answer_pending': 'بانتظار استجابة جهاز المضيف\nقد يُنفَّذ طلبك متأخرًا',
   'playlist.queue_full': 'قائمة التشغيل ممتلئة',
   'playlist.mutation_retry': 'تغيّرت قائمة التشغيل\nيرجى المحاولة مرة أخرى',
-  'transfer.host_busy': 'يعالج المضيف ملفًا آخر\nحاول مجددًا بعد قليل',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'ضع الجهاز في الوسط',
@@ -644,7 +643,6 @@ const ar: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'تعذّر على أحد الأجهزة تشغيل هذا المقطع\nيستمر التشغيل على بقية الأجهزة',
   'toast.added_tracks': 'تمت إضافة {{count}} من المقاطع',
-  'toast.tracks_left_out_full': 'لم تُضف لأن قائمة التشغيل ممتلئة: {{count}}',
   'toast.deleted_tracks': 'تم حذف {{count}} من المقاطع',
   'toast.copied_tracks': 'تم نسخ {{count}} من المقاطع',
   'toast.moved_tracks': 'تم نقل {{count}} من المقاطع',
@@ -700,11 +698,6 @@ const ar: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'يرجى إضافة وسائط',
   'toast.no_invite_code': 'لا يوجد رمز دعوة بعد',
   'toast.cant_select_file': 'تعذّر اختيار ملف',
-  'toast.unsupported_files_excluded': 'تم تخطي الملفات غير المدعومة: {{count}}',
-  'toast.oversized_files_excluded': 'تم تخطي الملفات الأكبر من ‎200 MB: {{count}}',
-  'toast.no_supported_audio_files':
-    'لا توجد ملفات صوتية مدعومة لإضافتها\nاختر ملفًا مثل mp3 أو m4a أو wav',
-  'toast.folders_not_added': 'لا يمكن إضافة المجلدات\nاختر الملفات الموجودة داخل المجلد',
   'dialog.large_room_file.title': 'مشاركة الملفات في غرفة كبيرة',
   'dialog.large_room_file.message':
     'يوجد أكثر من 8 أجهزة للمشاركين على الشبكة نفسها، لذلك تُرسل الملفات عبر خادم على الإنترنت. قد يستغرق ذلك وقتًا أطول.\n\nهل تريد المتابعة؟',
@@ -815,8 +808,22 @@ const ar: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'إضافة ملفات محلية',
   'dialog.file_drop.message': 'هل تريد إضافة {{count}} من الملفات؟',
-  'dialog.file_drop.unsupported_notice': 'لن تتم إضافة {{count}} من الملفات غير المدعومة.',
-  'dialog.file_drop.folder_notice': 'لن تتم إضافة المجلدات.',
+  'dialog.files_not_added.title': 'تعذّرت إضافة {{count}} من الملفات',
+  'dialog.files_not_added.unsupported': 'تنسيق غير مدعوم',
+  'dialog.files_not_added.playlist_full': 'قائمة التشغيل ممتلئة',
+  'dialog.files_not_added.too_large': 'أكبر من ‎200 MB',
+  'dialog.files_not_added.empty': 'ملف فارغ',
+  'dialog.files_not_added.folder': 'مجلد',
+  'dialog.files_not_added.permission': 'لا يوجد إذن لإدارة الوسائط',
+  'dialog.files_not_added.host_busy': 'جهاز المضيف يعالج ملفًا آخر',
+  'dialog.files_not_added.host_silent': 'جهاز المضيف لا يستجيب',
+  'dialog.files_not_added.offline': 'لا يوجد اتصال بالإنترنت',
+  'dialog.files_not_added.interrupted': 'انقطع الرفع',
+  'dialog.files_not_added.storage_full': 'لا توجد مساحة كافية في غرفة PRO',
+  'dialog.files_not_added.track_limit': 'بلغت غرفة PRO الحد الأقصى للمقاطع',
+  'dialog.files_not_added.congestion': 'ازدحام مؤقت',
+  'dialog.files_not_added.playlist_switched': 'تم التبديل إلى قائمة تشغيل أخرى',
+  'dialog.files_not_added.maintenance': 'الخدمة قيد الصيانة',
   'dialog.return_home_title': 'مغادرة الجلسة',
   'dialog.return_home_msg': 'هل تريد العودة إلى شاشة البداية؟',
   'dialog.return_home_detail': 'سينقطع اتصالك بالجلسة الحالية.',
@@ -970,28 +977,9 @@ const ar: Record<I18nKey, string> = {
     'ستؤدي المتابعة هنا إلى قطع الاتصال السابق. وستنتهي أيضًا أي عمليات رفع أو مشاركة لصوت النظام جارية هناك.',
   'pro.active_tab_replaced': 'غرفة PRO هذه مفتوحة بالفعل في تبويب آخر',
   'pro.use_this_tab': 'المتابعة هنا',
-  'pro.upload.retry_unavailable': 'لم يعد بالإمكان إكمال الرفع. يرجى بدء عملية رفع جديدة.',
-  'pro.upload.failed_retryable': 'تعذّر إكمال الرفع. يرجى المحاولة مرة أخرى.',
   'pro.upload.maintenance': 'الخدمة قيد الصيانة حاليًا. حاول مرة أخرى بعد قليل.',
-  'pro.upload.empty_file': 'لا يمكن رفع ملف فارغ.',
-  'pro.upload.file_too_large': 'تم تجاوز الحد الأقصى لكل ملف، وهو ‎200 MB.',
-  'pro.upload.quota_exceeded':
-    'لا توجد مساحة كافية في غرفة PRO هذه. احذف بعض المقاطع، ثم حاول مرة أخرى.',
-  'pro.upload.playlist_full': 'قائمة التشغيل ممتلئة. احذف بعض المقاطع، ثم حاول مرة أخرى.',
-  'pro.upload.room_capacity':
-    'لا يمكن لغرفة PRO هذه استيعاب المزيد من المقاطع. احذف بعض المقاطع، ثم حاول مرة أخرى.',
-  'pro.upload.room_state_limit':
-    'لا يمكن لغرفة PRO هذه قبول المزيد من التغييرات الآن. حاول مرة أخرى بعد قليل.',
-  'pro.upload.pending_limit':
-    'في غرفة PRO هذه عمليات رفع كثيرة جدًا لم تكتمل بعد. حاول مرة أخرى بعد قليل.',
-  'pro.upload.playlist_switched':
-    'أصبحت قائمة تشغيل أخرى نشطة قبل اكتمال الرفع. يرجى بدء عملية رفع جديدة.',
-  'pro.upload.permission_required': 'يلزم إذن إدارة الوسائط.',
   'pro.upload.confirming': 'جارٍ إنهاء الرفع {{current}}/{{total}}',
   'pro.upload.batch_progress': 'جارٍ رفع المقاطع {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'تعذّر رفع بعض المقاطع',
-  'pro.upload.all_failed_title': 'تعذّر الرفع',
-  'pro.upload.batch_failed_message': 'تعذّر رفع {{failed}} من أصل {{total}} من المقاطع التي طلبتها.',
   'pro.upload.cancel_file': 'إلغاء رفع {{name}}',
   'pro.upload.confirming_file': 'جارٍ إنهاء رفع {{name}}',
   'pro.downloading': 'جارٍ تحميل الملف...',
@@ -1163,11 +1151,11 @@ export const pluralMessages = {
     few: 'هل تريد إضافة {{count}} ملفات؟',
     many: 'هل تريد إضافة {{count}} ملفًا؟',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: 'لن تتم إضافة {{count}} ملف غير مدعوم.',
-    two: 'لن تتم إضافة ملفين غير مدعومين.',
-    few: 'لن تتم إضافة {{count}} ملفات غير مدعومة.',
-    many: 'لن تتم إضافة {{count}} ملفًا غير مدعوم.',
+  'dialog.files_not_added.title': {
+    one: 'تعذّرت إضافة {{count}} ملف',
+    two: 'تعذّرت إضافة ملفين',
+    few: 'تعذّرت إضافة {{count}} ملفات',
+    many: 'تعذّرت إضافة {{count}} ملفًا',
   },
   'dialog.return_home_uploads': {
     one: 'سيتم إلغاء رفع {{count}} مقطع.',

@@ -7152,6 +7152,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     word-break: keep-all;
   }
 
+  /* A reason above the file names that share it (src/ui/files-not-added.ts). */
+  .dialog-message-heading {
+    font-weight: var(--font-weight-label);
+    color: var(--text-main);
+  }
+
   /* A dialog without a field keeps its title and actions in view: where the
      screen is too short for all of it, only the copy gives up height, and the
      custom scrollbar beside it shows that there is more. Its margins are the

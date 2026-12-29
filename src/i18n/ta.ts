@@ -213,7 +213,6 @@ const ta: Record<I18nKey, string> = {
     'ஹோஸ்ட் சாதனத்தின் பதிலுக்காகக் காத்திருக்கிறது\nஉங்கள் கோரிக்கை தாமதமாகச் செயல்படக்கூடும்',
   'playlist.queue_full': 'பிளேலிஸ்ட் நிரம்பியுள்ளது',
   'playlist.mutation_retry': 'பிளேலிஸ்ட் மாறிவிட்டது\nமீண்டும் முயலவும்',
-  'transfer.host_busy': 'ஹோஸ்ட் மற்றொரு கோப்பைச் செயலாக்குகிறார்\nசிறிது நேரத்தில் மீண்டும் முயலவும்',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'சாதனத்தை நடுவில் வைக்கவும்',
@@ -657,7 +656,6 @@ const ta: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'ஒரு சாதனத்தால் இந்த டிராக்கை இயக்க முடியவில்லை\nமற்றவர்களுக்கு பிளேபேக் தொடர்கிறது',
   'toast.added_tracks': '{{count}} டிராக்குகள் சேர்க்கப்பட்டன',
-  'toast.tracks_left_out_full': 'பிளேலிஸ்ட் நிரம்பியதால் சேர்க்கப்படவில்லை: {{count}}',
   'toast.deleted_tracks': '{{count}} டிராக்குகள் நீக்கப்பட்டன',
   'toast.copied_tracks': '{{count}} டிராக்குகள் நகலெடுக்கப்பட்டன',
   'toast.moved_tracks': '{{count}} டிராக்குகள் நகர்த்தப்பட்டன',
@@ -716,12 +714,6 @@ const ta: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'மீடியாவைச் சேர்க்கவும்',
   'toast.no_invite_code': 'இன்னும் அழைப்புக் குறியீடு இல்லை',
   'toast.cant_select_file': 'கோப்பைத் தேர்வுசெய்ய முடியவில்லை',
-  'toast.unsupported_files_excluded': 'ஆதரிக்கப்படாத கோப்புகள் தவிர்க்கப்பட்டன: {{count}}',
-  'toast.oversized_files_excluded': '200 MB-ஐ விடப் பெரிய கோப்புகள் தவிர்க்கப்பட்டன: {{count}}',
-  'toast.no_supported_audio_files':
-    'சேர்க்க ஆதரிக்கப்படும் ஆடியோ கோப்புகள் இல்லை\nmp3, m4a அல்லது wav போன்ற கோப்பைத் தேர்ந்தெடுக்கவும்',
-  'toast.folders_not_added':
-    'கோப்புறைகளைச் சேர்க்க முடியாது\nகோப்புறையின் உள்ளே உள்ள கோப்புகளைத் தேர்ந்தெடுக்கவும்',
   'dialog.large_room_file.title': 'பெரிய அறையில் கோப்புப் பகிர்வு',
   'dialog.large_room_file.message':
     'ஒரே நெட்வொர்க்கில் 8-க்கும் மேற்பட்ட பங்கேற்பாளர் சாதனங்கள் உள்ளன, எனவே கோப்புகள் இணைய சேவையகம் வழியாக அனுப்பப்படுகின்றன. இதற்கு அதிக நேரம் ஆகலாம்.\n\nதொடரவா?',
@@ -834,8 +826,22 @@ const ta: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'உள்ளூர் கோப்புகளைச் சேர்',
   'dialog.file_drop.message': '{{count}} கோப்புகளைச் சேர்க்கவா?',
-  'dialog.file_drop.unsupported_notice': 'ஆதரிக்கப்படாத {{count}} கோப்புகள் சேர்க்கப்படாது.',
-  'dialog.file_drop.folder_notice': 'கோப்புறைகள் சேர்க்கப்படாது.',
+  'dialog.files_not_added.title': '{{count}} கோப்புகளைச் சேர்க்க முடியவில்லை',
+  'dialog.files_not_added.unsupported': 'ஆதரிக்கப்படாத வடிவம்',
+  'dialog.files_not_added.playlist_full': 'பிளேலிஸ்ட் நிரம்பியுள்ளது',
+  'dialog.files_not_added.too_large': '200 MB-க்கு மேல்',
+  'dialog.files_not_added.empty': 'காலியான கோப்பு',
+  'dialog.files_not_added.folder': 'கோப்புறை',
+  'dialog.files_not_added.permission': 'மீடியா நிர்வாக அனுமதி இல்லை',
+  'dialog.files_not_added.host_busy': 'ஹோஸ்ட் வேறு கோப்பில் பிஸி',
+  'dialog.files_not_added.host_silent': 'ஹோஸ்ட் சாதனம் பதில் தரவில்லை',
+  'dialog.files_not_added.offline': 'இணைய இணைப்பு இல்லை',
+  'dialog.files_not_added.interrupted': 'பதிவேற்றம் தடைபட்டது',
+  'dialog.files_not_added.storage_full': 'PRO அறையில் இடம் போதாது',
+  'dialog.files_not_added.track_limit': 'PRO அறை டிராக் வரம்பை எட்டியது',
+  'dialog.files_not_added.congestion': 'தற்காலிக நெரிசல்',
+  'dialog.files_not_added.playlist_switched': 'வேறு பிளேலிஸ்ட் திறக்கப்பட்டது',
+  'dialog.files_not_added.maintenance': 'சேவை பராமரிப்பில் உள்ளது',
   'dialog.return_home_title': 'அமர்விலிருந்து வெளியேறு',
   'dialog.return_home_msg': 'தொடக்கத் திரைக்குத் திரும்பவா?',
   'dialog.return_home_detail': 'தற்போதைய அமர்விலிருந்து உங்கள் இணைப்பு துண்டிக்கப்படும்.',
@@ -996,29 +1002,9 @@ const ta: Record<I18nKey, string> = {
     'இங்கே தொடர்ந்தால் முந்தைய இணைப்பு துண்டிக்கப்படும். அங்கு நடக்கும் பதிவேற்றங்களும் சிஸ்டம் ஆடியோ பகிர்வும் முடிவடையும்.',
   'pro.active_tab_replaced': 'இந்த PRO அறை ஏற்கனவே வேறொரு தாவலில் திறந்துள்ளது',
   'pro.use_this_tab': 'இங்கே தொடர்',
-  'pro.upload.retry_unavailable': 'பதிவேற்றத்தை இனி முடிக்க முடியாது. புதிய பதிவேற்றத்தைத் தொடங்கவும்.',
-  'pro.upload.failed_retryable': 'பதிவேற்றத்தை முடிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
   'pro.upload.maintenance': 'சேவைப் பராமரிப்பு நடைபெறுகிறது. சிறிது நேரம் கழித்து மீண்டும் முயலவும்.',
-  'pro.upload.empty_file': 'காலியான கோப்பைப் பதிவேற்ற முடியாது.',
-  'pro.upload.file_too_large': 'ஒரு கோப்புக்கான 200 MB வரம்பு மீறப்பட்டுள்ளது.',
-  'pro.upload.quota_exceeded':
-    'இந்த PRO அறையில் போதுமான இடம் இல்லை. சில டிராக்குகளை நீக்கிவிட்டு, மீண்டும் முயற்சிக்கவும்.',
-  'pro.upload.playlist_full': 'பிளேலிஸ்ட் நிரம்பியுள்ளது. சில டிராக்குகளை நீக்கிவிட்டு, மீண்டும் முயற்சிக்கவும்.',
-  'pro.upload.room_capacity':
-    'இந்த PRO அறையில் இனி மேலும் டிராக்குகளைச் சேர்க்க முடியாது. சில டிராக்குகளை நீக்கிவிட்டு, மீண்டும் முயற்சிக்கவும்.',
-  'pro.upload.room_state_limit':
-    'இந்த PRO அறையில் இப்போது மேலும் மாற்றங்களைச் செய்ய முடியாது. சிறிது நேரம் கழித்து மீண்டும் முயலவும்.',
-  'pro.upload.pending_limit':
-    'இந்த PRO அறையில் முடிவடையாத பதிவேற்றங்கள் அதிகமாக உள்ளன. சிறிது நேரம் கழித்து மீண்டும் முயலவும்.',
-  'pro.upload.playlist_switched':
-    'பதிவேற்றம் முடிவதற்கு முன்பே வேறொரு பிளேலிஸ்ட் செயலுக்கு வந்தது. புதிய பதிவேற்றத்தைத் தொடங்கவும்.',
-  'pro.upload.permission_required': 'மீடியா நிர்வாக அனுமதி தேவை.',
   'pro.upload.confirming': 'பதிவேற்றம் முடிக்கப்படுகிறது {{current}}/{{total}}',
   'pro.upload.batch_progress': 'டிராக்குகள் பதிவேற்றப்படுகின்றன {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'சில டிராக்குகளைப் பதிவேற்ற முடியவில்லை',
-  'pro.upload.all_failed_title': 'பதிவேற்ற முடியவில்லை',
-  'pro.upload.batch_failed_message':
-    'நீங்கள் கோரிய {{total}} டிராக்குகளில் {{failed}}-ஐப் பதிவேற்ற முடியவில்லை.',
   'pro.upload.cancel_file': '{{name}} பதிவேற்றத்தை ரத்துசெய்',
   'pro.upload.confirming_file': '{{name}} பதிவேற்றம் முடிக்கப்படுகிறது',
   'pro.downloading': 'கோப்பு ஏற்றப்படுகிறது...',
@@ -1158,15 +1144,10 @@ export const pluralMessages = {
   'playlist.move_title': { one: '{{count}} டிராக்கை நகர்த்து' },
   'toast.copied_tracks': { one: '{{count}} டிராக் நகலெடுக்கப்பட்டது' },
   'toast.moved_tracks': { one: '{{count}} டிராக் நகர்த்தப்பட்டது' },
-  'toast.unsupported_files_excluded': {
-    one: 'ஆதரிக்கப்படாத கோப்பு தவிர்க்கப்பட்டது: {{count}}',
-  },
   'dialog.file_drop.message': {
     one: '{{count}} கோப்பைச் சேர்க்கவா?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: 'ஆதரிக்கப்படாத {{count}} கோப்பு சேர்க்கப்படாது.',
-  },
+  'dialog.files_not_added.title': { one: '{{count}} கோப்பைச் சேர்க்க முடியவில்லை' },
   'dialog.return_home_uploads': { one: 'பதிவேற்றப்படும் {{count}} டிராக் ரத்துசெய்யப்படும்.' },
   'pro.join_rate_limited': {
     one: 'சேருவதற்கான முயற்சிகள் அதிகமாகிவிட்டன\n{{count}} நிமிடத்தில் மீண்டும் முயலவும்',

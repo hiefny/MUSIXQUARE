@@ -216,7 +216,6 @@ const nl: Record<I18nKey, string> = {
     'Wachten op antwoord van het hostapparaat\nJe verzoek wordt mogelijk later uitgevoerd',
   'playlist.queue_full': 'De afspeellijst is vol',
   'playlist.mutation_retry': 'De afspeellijst is gewijzigd\nProbeer het opnieuw',
-  'transfer.host_busy': 'De host verwerkt een ander bestand\nProbeer het zo opnieuw',
 
   // Role
   'role.center_placement': 'Plaats dit apparaat in het midden',
@@ -697,7 +696,6 @@ const nl: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Een apparaat kon deze track niet afspelen\nAfspelen gaat door voor de anderen',
   'toast.added_tracks': '{{count}} tracks toegevoegd',
-  'toast.tracks_left_out_full': 'Niet toegevoegd omdat de afspeellijst vol is: {{count}}',
   'toast.deleted_tracks': '{{count}} tracks verwijderd',
   'toast.copied_tracks': '{{count}} tracks gekopieerd',
   'toast.moved_tracks': '{{count}} tracks verplaatst',
@@ -757,11 +755,6 @@ const nl: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Voeg media toe om af te spelen',
   'toast.no_invite_code': 'Nog geen uitnodigingscode',
   'toast.cant_select_file': 'Kan geen bestand kiezen',
-  'toast.unsupported_files_excluded': 'Niet-ondersteunde bestanden overgeslagen: {{count}}',
-  'toast.oversized_files_excluded': 'Bestanden groter dan 200 MB overgeslagen: {{count}}',
-  'toast.no_supported_audio_files':
-    'Geen ondersteunde audiobestanden gevonden\nKies een bestand zoals mp3, m4a of wav',
-  'toast.folders_not_added': 'Mappen kunnen niet worden toegevoegd\nKies de bestanden in de map',
   'toast.sync_reset': 'Handmatige synchronisatie teruggezet op 0',
   'toast.stop_sent': 'Stopverzoek verzonden',
   'toast.hprecision_sync': 'Audio voorbereiden…',
@@ -880,9 +873,22 @@ const nl: Record<I18nKey, string> = {
   'dialog.continue': 'Doorgaan',
   'dialog.file_drop.title': 'Lokale bestanden toevoegen',
   'dialog.file_drop.message': '{{count}} bestanden toevoegen?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} niet-ondersteunde bestanden worden niet toegevoegd.',
-  'dialog.file_drop.folder_notice': 'Mappen worden niet toegevoegd.',
+  'dialog.files_not_added.title': '{{count}} bestanden konden niet worden toegevoegd',
+  'dialog.files_not_added.unsupported': 'Niet-ondersteunde indeling',
+  'dialog.files_not_added.playlist_full': 'Afspeellijst vol',
+  'dialog.files_not_added.too_large': 'Groter dan 200 MB',
+  'dialog.files_not_added.empty': 'Leeg bestand',
+  'dialog.files_not_added.folder': 'Map',
+  'dialog.files_not_added.permission': 'Geen toestemming voor mediabeheer',
+  'dialog.files_not_added.host_busy': 'Host bezig met ander bestand',
+  'dialog.files_not_added.host_silent': 'Geen reactie van het hostapparaat',
+  'dialog.files_not_added.offline': 'Geen internetverbinding',
+  'dialog.files_not_added.interrupted': 'Upload onderbroken',
+  'dialog.files_not_added.storage_full': 'Te weinig ruimte in de PRO-kamer',
+  'dialog.files_not_added.track_limit': 'Te veel tracks in de PRO-kamer',
+  'dialog.files_not_added.congestion': 'Tijdelijk overbelast',
+  'dialog.files_not_added.playlist_switched': 'Van afspeellijst gewisseld',
+  'dialog.files_not_added.maintenance': 'Service in onderhoud',
   'dialog.return_home_title': 'Kamer verlaten',
   'dialog.return_home_msg': 'Terug naar het startscherm?',
   'dialog.return_home_detail': 'De verbinding met de huidige kamer wordt verbroken.',
@@ -1046,31 +1052,9 @@ const nl: Record<I18nKey, string> = {
     'Als je hier doorgaat, wordt de eerdere verbinding verbroken. Uploads en het delen van systeemaudio daar stoppen ook.',
   'pro.active_tab_replaced': 'Deze PRO-kamer is al geopend in een ander tabblad',
   'pro.use_this_tab': 'Hier doorgaan',
-  'pro.upload.retry_unavailable':
-    'De upload kan niet meer worden voltooid. Start een nieuwe upload.',
-  'pro.upload.failed_retryable': 'De upload kon niet worden voltooid. Probeer het opnieuw.',
   'pro.upload.maintenance': 'De service is in onderhoud. Probeer het straks opnieuw.',
-  'pro.upload.empty_file': 'Een leeg bestand kan niet worden geüpload.',
-  'pro.upload.file_too_large': 'De limiet van 200 MB per bestand is overschreden.',
-  'pro.upload.quota_exceeded':
-    'Deze PRO-kamer heeft niet genoeg ruimte. Verwijder een paar tracks en probeer het opnieuw.',
-  'pro.upload.playlist_full':
-    'De afspeellijst is vol. Verwijder een paar tracks en probeer het opnieuw.',
-  'pro.upload.room_capacity':
-    'Deze PRO-kamer kan geen tracks meer bevatten. Verwijder een paar tracks en probeer het opnieuw.',
-  'pro.upload.room_state_limit':
-    'Deze PRO-kamer kan op dit moment geen wijzigingen meer verwerken. Probeer het straks opnieuw.',
-  'pro.upload.pending_limit':
-    'Deze PRO-kamer heeft te veel onvoltooide uploads. Probeer het straks opnieuw.',
-  'pro.upload.playlist_switched':
-    'Er werd een andere afspeellijst actief voordat de upload klaar was. Start een nieuwe upload.',
-  'pro.upload.permission_required': 'Toestemming voor mediabeheer is vereist.',
   'pro.upload.confirming': 'Upload afronden {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Tracks uploaden {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Sommige tracks konden niet worden geüpload',
-  'pro.upload.all_failed_title': 'Uploaden mislukt',
-  'pro.upload.batch_failed_message':
-    '{{failed}} van de {{total}} aangevraagde tracks konden niet worden geüpload.',
   'pro.upload.cancel_file': 'Upload van {{name}} annuleren',
   'pro.upload.confirming_file': 'Upload van {{name}} afronden',
   'pro.downloading': 'Bestand laden...',
@@ -1188,13 +1172,8 @@ export const pluralMessages = {
   'toast.deleted_tracks': { one: '{{count}} track verwijderd' },
   'toast.copied_tracks': { one: '{{count}} track gekopieerd' },
   'toast.moved_tracks': { one: '{{count}} track verplaatst' },
-  'toast.unsupported_files_excluded': {
-    one: 'Niet-ondersteund bestand overgeslagen: {{count}}',
-  },
   'dialog.file_drop.message': { one: '{{count}} bestand toevoegen?' },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} niet-ondersteund bestand wordt niet toegevoegd.',
-  },
+  'dialog.files_not_added.title': { one: '{{count}} bestand kon niet worden toegevoegd' },
   'dialog.return_home_uploads': { one: 'De upload van {{count}} track wordt geannuleerd.' },
   'pro.join_rate_limited': {
     one: 'Te veel pogingen om deel te nemen\nProbeer het over {{count}} minuut opnieuw',

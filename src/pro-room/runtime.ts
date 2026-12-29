@@ -28,7 +28,7 @@ import {
 } from './account-lease-policy.ts';
 import { announceTracksAddedLocally } from '../chat/queue-events.ts';
 import { announceSystemMessageLocally, receiveProRoomRealtimeChat } from '../chat/protocol.ts';
-import { showDialog } from '../ui/dialog.ts';
+import { filesNotAdded, showFilesNotAdded, type FileNotAdded } from '../ui/files-not-added.ts';
 import { showLoader, showToast, updateLoader } from '../ui/toast.ts';
 import {
   acceptCanonicalRoomSettings,
@@ -198,7 +198,7 @@ import {
 } from './upload-queue.ts';
 import { setActiveProRoomUploadQueue } from './active-upload-queue.ts';
 import {
-  describeProRoomUploadFailures,
+  proRoomFilesNotAdded,
   resolveProRoomUploadFailureDialog,
 } from './upload-failure-dialog.ts';
 import {
@@ -1774,21 +1774,20 @@ function createProRoomUploadOwner(
         loaderIds.delete(result.batchId);
         closeTransferLoader(loaderId, result.failedCount === 0 && result.cancelledCount === 0);
       }
-      if (result.failedCount === 0) {
-        // Once per selection, as in a Standard room.
-        const count = result.requestedCount - result.cancelledCount;
-        if (count > 0 && proRoomUploadOwner === owner) {
-          bus.emit('ui:show-toast', t('toast.added_tracks', { count }));
-        }
-        return;
+      // Once per selection, as in a Standard room, and once more per retry. The
+      // window names the files that did not make it.
+      const count = result.requestedCount - result.cancelledCount - result.failedCount;
+      if (count > 0 && proRoomUploadOwner === owner) {
+        bus.emit('ui:show-toast', t('toast.added_tracks', { count }));
       }
+      if (result.failedCount === 0) return;
       const canRetry = result.retryableCount > 0;
       observeProRoomRuntimeTask(
         resolveProRoomUploadFailureDialog({
           queue,
           batchId: result.batchId,
           canRetry,
-          show: () => showProRoomUploadFailures(result.failures, result, canRetry),
+          show: () => showProRoomUploadFailures(proRoomFilesNotAdded(result.failures), canRetry),
           isCurrent: () => proRoomUploadOwner === owner,
           explainDropped: () => explainDroppedProRoomUploads(result),
           reportPresentationFailure: (error) =>
@@ -1820,43 +1819,18 @@ function explainDroppedProRoomUploads(result: ProRoomUploadBatchSettledResult): 
   const code = roomCapabilityStatus('asset.upload') === 'denied' ? 'PERMISSION_REQUIRED' : null;
   const failures = result.failures
     .filter((failure) => failure.retryable)
-    .map((failure) => ({ ...failure, code, retryable: false }));
+    .map((failure) => ({ ...failure, code }));
   observeProRoomRuntimeTask(
-    showProRoomUploadFailures(
-      failures,
-      { requestedCount: failures.length, cancelledCount: 0 },
-      false,
-    ),
+    showProRoomUploadFailures(proRoomFilesNotAdded(failures), false),
     'dropped upload dialog',
   );
 }
 
 function showProRoomUploadFailures(
-  failures: Parameters<typeof describeProRoomUploadFailures>[0],
-  batch: { readonly requestedCount: number; readonly cancelledCount: number },
+  files: readonly FileNotAdded[],
   canRetry: boolean,
-): ReturnType<typeof showDialog> {
-  // The count says something only when other files went up.
-  const allFailed = failures.length >= batch.requestedCount - batch.cancelledCount;
-  return showDialog({
-    title: t(allFailed ? 'pro.upload.all_failed_title' : 'pro.upload.batch_failed_title'),
-    message: describeProRoomUploadFailures(
-      failures,
-      t,
-      allFailed
-        ? []
-        : [
-            t('pro.upload.batch_failed_message', {
-              total: batch.requestedCount,
-              failed: failures.length,
-            }),
-          ],
-    ).join('\n'),
-    buttonText: t(canRetry ? 'common.retry' : 'common.close'),
-    ...(canRetry ? { secondaryText: t('common.close'), defaultFocus: 'secondary' as const } : {}),
-    contentLayout: 'reading',
-    signal: uploadFailureDialogsAbort.signal,
-  });
+): ReturnType<typeof showFilesNotAdded> {
+  return showFilesNotAdded(files, { canRetry, signal: uploadFailureDialogsAbort.signal });
 }
 
 function installMediaHooks(
@@ -1938,22 +1912,19 @@ function installMediaHooks(
     return mutationLifetime?.controller.signal ?? null;
   };
   const hooks: ProRoomMediaHooks = {
-    addFiles(files, rejectedCount) {
+    addFiles(files, unsupported) {
       const owner = captureMutationSignal() ? proRoomUploadOwner : null;
       if (!owner) return true;
       if (files.length === 0) return true;
-      if (rejectedCount > 0) {
-        bus.emit('ui:show-toast', t('toast.unsupported_files_excluded', { count: rejectedCount }));
-      }
       const { allowed, refused } = splitProRoomUploadSizes(files);
       if (allowed.length > 0) owner.queue.enqueueFiles(allowed);
-      if (refused.length > 0) {
+      const leftOut = [
+        ...filesNotAdded(unsupported, 'unsupported'),
+        ...proRoomFilesNotAdded(refused),
+      ];
+      if (leftOut.length > 0) {
         observeProRoomRuntimeTask(
-          showProRoomUploadFailures(
-            refused,
-            { requestedCount: files.length, cancelledCount: 0 },
-            false,
-          ),
+          showProRoomUploadFailures(leftOut, false),
           'refused upload dialog',
         );
       }

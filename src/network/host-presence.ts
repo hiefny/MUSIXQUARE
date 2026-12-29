@@ -112,6 +112,12 @@ export function getHostPresence(): HostPresence {
   return presence;
 }
 
+/**
+ * A request that timed out while the host also stopped answering pings failed
+ * because the host is asleep, not because of the network or its version.
+ */
+export const HOST_SILENT_FAILURE_MS = 2_000;
+
 /** Whether the watched host has sent nothing for at least `ms`. */
 export function isHostSilentFor(ms: number): boolean {
   return watchedConn !== null && armed && performance.now() - lastHostFrameAt >= ms;

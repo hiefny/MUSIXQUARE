@@ -4,11 +4,10 @@ import { fitToMessageLength } from '../chat/message-length.ts';
 import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { log } from '../core/log.ts';
 import { createBusScope } from '../core/events.ts';
-import { getState } from '../core/state.ts';
 import { viewportLengthToBodyCssPixels } from '../core/platform.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
 import { t } from '../i18n/index.ts';
-import { isHostSilentFor } from '../network/host-presence.ts';
+import { HOST_SILENT_FAILURE_MS, isHostSilentFor } from '../network/host-presence.ts';
 import type { StandardOperatorFileUplinkProgress } from '../types/index.ts';
 import { isCenteredWindowOpen, isScreensaverOpen, onOverlayStackChange } from './dom.ts';
 import { prefersReducedMotion } from './scroll-motion.ts';
@@ -1220,27 +1219,6 @@ function operatorUplinkLoaderText(progress: StandardOperatorFileUplinkProgress):
   return `${t('transfer.file_sending')} ${index + 1}/${count} · ${fileName}`;
 }
 
-/**
- * A request that timed out while the host also stopped answering pings failed
- * because the host is asleep, not because of the network or its version.
- */
-const HOST_SILENT_FAILURE_MS = 2_000;
-
-function hostSilentMessage(): string {
-  return t(
-    isBrowserReportedOffline() ? 'toast.offline_blocked' : 'toast.host_unresponsive_blocked',
-  );
-}
-
-function operatorUplinkErrorMessage(code: string | undefined): string {
-  if (code === 'operator-revoked') return t('toast.media_management_required');
-  if (code === 'invalid-file') return t('toast.no_supported_audio_files');
-  if (code === 'host-busy') return t('transfer.host_busy');
-  if (code === 'queue-full') return t('playlist.queue_full');
-  if (isHostSilentFor(HOST_SILENT_FAILURE_MS)) return hostSilentMessage();
-  return t('error.network_generic');
-}
-
 function standardQueueMutationErrorMessage(reason: string, code: string | null): string {
   // The host has the request, or gets it as soon as it can: a phone in a
   // pocket applies it when it wakes. So this is a wait, not a failure.
@@ -1296,20 +1274,9 @@ function handleOperatorFileUplinkProgress(progress: StandardOperatorFileUplinkPr
     return;
   }
 
+  // Why a file did not make it stands in one window at the end of its batch
+  // (network/operator-file-uplink.ts).
   closeOperatorUplinkLoader(loaderId);
-  // Explicit cancellation is user intent, not an error. Authority loss and
-  // transport failures remain actionable and get one terminal toast. The end of
-  // all administrator rights has its own notice and leaves no capability list;
-  // a permission edit leaves one, also when it is empty. Someone who left the
-  // room or was removed from it lost no network, and a removal has its window.
-  if (
-    progress.code === 'cancelled' ||
-    (progress.code === 'connection-lost' && getState('network.isIntentionalDisconnect')) ||
-    (progress.code === 'operator-revoked' && getState('network.standardRoomCapabilities') === null)
-  ) {
-    return;
-  }
-  showToast(operatorUplinkErrorMessage(progress.code));
 }
 
 export function initToast(): void {

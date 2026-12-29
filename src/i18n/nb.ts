@@ -217,7 +217,6 @@ const nb: Record<I18nKey, string> = {
     'Venter på svar fra vertsenheten\nForespørselen din kan tre i kraft senere',
   'playlist.queue_full': 'Spillelisten er full',
   'playlist.mutation_retry': 'Spillelisten er endret\nPrøv igjen',
-  'transfer.host_busy': 'Verten behandler en annen fil\nPrøv igjen snart',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Plasser enheten i midten',
@@ -673,7 +672,6 @@ const nb: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'En enhet kunne ikke spille av dette sporet\nAvspillingen fortsetter for alle andre',
   'toast.added_tracks': '{{count}} spor ble lagt til',
-  'toast.tracks_left_out_full': 'Ikke lagt til fordi spillelisten er full: {{count}}',
   'toast.deleted_tracks': '{{count}} spor ble slettet',
   'toast.copied_tracks': '{{count}} spor ble kopiert',
   'toast.moved_tracks': '{{count}} spor ble flyttet',
@@ -729,11 +727,6 @@ const nb: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Legg til medier',
   'toast.no_invite_code': 'Det finnes ingen invitasjonskode ennå',
   'toast.cant_select_file': 'Kan ikke velge en fil',
-  'toast.unsupported_files_excluded': 'Filer som ikke støttes, ble hoppet over: {{count}}',
-  'toast.oversized_files_excluded': 'Filer over 200 MB ble hoppet over: {{count}}',
-  'toast.no_supported_audio_files':
-    'Det finnes ingen støttede lydfiler å legge til\nVelg en fil som mp3, m4a eller wav',
-  'toast.folders_not_added': 'Mapper kan ikke legges til\nVelg filene i mappen',
   'dialog.large_room_file.title': 'Fildeling i et stort rom',
   'dialog.large_room_file.message':
     'Det er mer enn 8 deltakerenheter på samme nettverk, så filer sendes via en internettserver. Det kan ta lengre tid.\n\nVil du fortsette?',
@@ -849,8 +842,22 @@ const nb: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Legg til lokale filer',
   'dialog.file_drop.message': 'Vil du legge til {{count}} filer?',
-  'dialog.file_drop.unsupported_notice': '{{count}} filer som ikke støttes, blir ikke lagt til.',
-  'dialog.file_drop.folder_notice': 'Mapper blir ikke lagt til.',
+  'dialog.files_not_added.title': '{{count}} filer kunne ikke legges til',
+  'dialog.files_not_added.unsupported': 'Formatet støttes ikke',
+  'dialog.files_not_added.playlist_full': 'Spillelisten er full',
+  'dialog.files_not_added.too_large': 'Over 200 MB',
+  'dialog.files_not_added.empty': 'Tom fil',
+  'dialog.files_not_added.folder': 'Mappe',
+  'dialog.files_not_added.permission': 'Ikke tillatt å administrere medier',
+  'dialog.files_not_added.host_busy': 'Verten behandler en annen fil',
+  'dialog.files_not_added.host_silent': 'Ingen svar fra vertsenheten',
+  'dialog.files_not_added.offline': 'Ingen internettilkobling',
+  'dialog.files_not_added.interrupted': 'Opplastingen stoppet underveis',
+  'dialog.files_not_added.storage_full': 'Ikke nok plass i PRO-rommet',
+  'dialog.files_not_added.track_limit': 'For mange spor i PRO-rommet',
+  'dialog.files_not_added.congestion': 'Midlertidig stor pågang',
+  'dialog.files_not_added.playlist_switched': 'Spillelisten ble byttet',
+  'dialog.files_not_added.maintenance': 'Tjenesten er under vedlikehold',
   'dialog.return_home_title': 'Forlat økten',
   'dialog.return_home_msg': 'Vil du gå tilbake til startskjermen?',
   'dialog.return_home_detail': 'Du blir koblet fra den gjeldende økten.',
@@ -1010,29 +1017,9 @@ const nb: Record<I18nKey, string> = {
     'Hvis du fortsetter her, avsluttes den tidligere tilkoblingen. Opplastinger og deling av systemlyd der avsluttes også.',
   'pro.active_tab_replaced': 'Dette PRO-rommet er allerede åpent i en annen fane',
   'pro.use_this_tab': 'Fortsett her',
-  'pro.upload.retry_unavailable': 'Opplastingen kan ikke lenger fullføres. Start en ny opplasting.',
-  'pro.upload.failed_retryable': 'Opplastingen kunne ikke fullføres. Prøv igjen.',
   'pro.upload.maintenance': 'Tjenesten er under vedlikehold. Prøv igjen om litt.',
-  'pro.upload.empty_file': 'En tom fil kan ikke lastes opp.',
-  'pro.upload.file_too_large': 'Grensen på 200 MB per fil er overskredet.',
-  'pro.upload.quota_exceeded':
-    'Dette PRO-rommet har ikke nok plass. Slett noen spor, og prøv igjen.',
-  'pro.upload.playlist_full': 'Spillelisten er full. Slett noen spor, og prøv igjen.',
-  'pro.upload.room_capacity':
-    'Dette PRO-rommet har ikke plass til flere spor. Slett noen spor, og prøv igjen.',
-  'pro.upload.room_state_limit':
-    'Dette PRO-rommet kan ikke ta imot flere endringer akkurat nå. Prøv igjen om litt.',
-  'pro.upload.pending_limit':
-    'Det er for mange uferdige opplastinger i dette PRO-rommet. Prøv igjen om litt.',
-  'pro.upload.playlist_switched':
-    'En annen spilleliste ble aktiv før opplastingen var ferdig. Start en ny opplasting.',
-  'pro.upload.permission_required': 'Tillatelse til å administrere medier kreves.',
   'pro.upload.confirming': 'Fullfører opplasting {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Laster opp spor {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Enkelte spor kunne ikke lastes opp',
-  'pro.upload.all_failed_title': 'Opplastingen mislyktes',
-  'pro.upload.batch_failed_message':
-    '{{failed}} av de {{total}} valgte sporene kunne ikke lastes opp.',
   'pro.upload.cancel_file': 'Avbryt opplasting av {{name}}',
   'pro.upload.confirming_file': 'Fullfører opplasting av {{name}}',
   'pro.downloading': 'Laster inn filen…',
@@ -1156,9 +1143,7 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: 'Vil du legge til {{count}} fil?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} fil som ikke støttes, blir ikke lagt til.',
-  },
+  'dialog.files_not_added.title': { one: '{{count}} fil kunne ikke legges til' },
   'pro.join_rate_limited': {
     one: 'For mange forsøk på å bli med\nPrøv igjen om {{count}} minutt',
   },

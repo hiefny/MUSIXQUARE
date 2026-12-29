@@ -212,7 +212,6 @@ const hi: Record<I18nKey, string> = {
   'playlist.host_answer_pending': 'होस्ट डिवाइस के जवाब का इंतज़ार है\nआपका अनुरोध देर से लागू हो सकता है',
   'playlist.queue_full': 'प्लेलिस्ट भर चुकी है',
   'playlist.mutation_retry': 'प्लेलिस्ट बदल गई है\nकृपया फिर कोशिश करें',
-  'transfer.host_busy': 'होस्ट किसी दूसरी फ़ाइल पर काम कर रहा है\nथोड़ी देर में फिर कोशिश करें',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'डिवाइस को बीच में रखें',
@@ -646,7 +645,6 @@ const hi: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'एडमिन अनुमति पहले ही वापस ली जा चुकी है',
   'toast.remote_decode_device_wait': 'एक डिवाइस इस ट्रैक को चला नहीं सका\nबाकी सभी के लिए प्लेबैक जारी है',
   'toast.added_tracks': '{{count}} ट्रैक जोड़े गए',
-  'toast.tracks_left_out_full': 'प्लेलिस्ट भर जाने के कारण नहीं जोड़े गए: {{count}}',
   'toast.deleted_tracks': '{{count}} ट्रैक मिटाए गए',
   'toast.copied_tracks': '{{count}} ट्रैक कॉपी किए गए',
   'toast.moved_tracks': '{{count}} ट्रैक ले जाए गए',
@@ -699,11 +697,6 @@ const hi: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'कृपया मीडिया जोड़ें',
   'toast.no_invite_code': 'अभी कोई आमंत्रण कोड नहीं है',
   'toast.cant_select_file': 'फ़ाइल नहीं चुनी जा सकती',
-  'toast.unsupported_files_excluded': 'असमर्थित फ़ाइलें छोड़ दी गईं: {{count}}',
-  'toast.oversized_files_excluded': '200 MB से बड़ी फ़ाइलें छोड़ दी गईं: {{count}}',
-  'toast.no_supported_audio_files':
-    'जोड़ने के लिए कोई समर्थित ऑडियो फ़ाइल नहीं है\nmp3, m4a या wav जैसी फ़ाइल चुनें',
-  'toast.folders_not_added': 'फ़ोल्डर नहीं जोड़े जा सकते\nफ़ोल्डर के अंदर की फ़ाइलें चुनें',
   'dialog.large_room_file.title': 'बड़े रूम में फ़ाइल शेयरिंग',
   'dialog.large_room_file.message':
     'एक ही नेटवर्क पर प्रतिभागियों के 8 से ज़्यादा डिवाइस हैं, इसलिए फ़ाइलें इंटरनेट सर्वर के ज़रिए भेजी जाती हैं। इसमें ज़्यादा समय लग सकता है।\n\nजारी रखें?',
@@ -813,8 +806,22 @@ const hi: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'लोकल फ़ाइलें जोड़ें',
   'dialog.file_drop.message': '{{count}} फ़ाइलें जोड़नी हैं?',
-  'dialog.file_drop.unsupported_notice': '{{count}} असमर्थित फ़ाइलें नहीं जोड़ी जाएँगी।',
-  'dialog.file_drop.folder_notice': 'फ़ोल्डर नहीं जोड़े जाएँगे।',
+  'dialog.files_not_added.title': '{{count}} फ़ाइलें नहीं जोड़ी जा सकीं',
+  'dialog.files_not_added.unsupported': 'असमर्थित फ़ॉर्मैट',
+  'dialog.files_not_added.playlist_full': 'प्लेलिस्ट भर गई',
+  'dialog.files_not_added.too_large': '200 MB से ज़्यादा',
+  'dialog.files_not_added.empty': 'खाली फ़ाइल',
+  'dialog.files_not_added.folder': 'फ़ोल्डर',
+  'dialog.files_not_added.permission': 'मीडिया प्रबंधन की अनुमति नहीं',
+  'dialog.files_not_added.host_busy': 'होस्ट डिवाइस दूसरी फ़ाइल में व्यस्त',
+  'dialog.files_not_added.host_silent': 'होस्ट डिवाइस से कोई जवाब नहीं',
+  'dialog.files_not_added.offline': 'इंटरनेट कनेक्शन नहीं',
+  'dialog.files_not_added.interrupted': 'अपलोड बीच में रुक गया',
+  'dialog.files_not_added.storage_full': 'PRO रूम में पर्याप्त स्टोरेज नहीं',
+  'dialog.files_not_added.track_limit': 'PRO रूम की ट्रैक सीमा पूरी हो गई',
+  'dialog.files_not_added.congestion': 'सर्वर अभी व्यस्त',
+  'dialog.files_not_added.playlist_switched': 'दूसरी प्लेलिस्ट चालू हो गई',
+  'dialog.files_not_added.maintenance': 'सेवा का रखरखाव जारी',
   'dialog.return_home_title': 'सेशन छोड़ें',
   'dialog.return_home_msg': 'शुरुआती स्क्रीन पर वापस जाना है?',
   'dialog.return_home_detail': 'मौजूदा सेशन से आपका कनेक्शन टूट जाएगा।',
@@ -970,26 +977,9 @@ const hi: Record<I18nKey, string> = {
     'यहाँ जारी रखने पर पिछला कनेक्शन बंद हो जाएगा। वहाँ चल रहे अपलोड और सिस्टम ऑडियो शेयरिंग भी समाप्त हो जाएँगे।',
   'pro.active_tab_replaced': 'यह PRO रूम पहले से दूसरे टैब में खुला है',
   'pro.use_this_tab': 'यहाँ जारी रखें',
-  'pro.upload.retry_unavailable': 'अपलोड अब पूरा नहीं किया जा सकता। नया अपलोड शुरू करें।',
-  'pro.upload.failed_retryable': 'अपलोड पूरा नहीं हो सका। कृपया फिर से कोशिश करें।',
   'pro.upload.maintenance': 'सेवा का रखरखाव चल रहा है। थोड़ी देर बाद फिर कोशिश करें।',
-  'pro.upload.empty_file': 'खाली फ़ाइल अपलोड नहीं की जा सकती।',
-  'pro.upload.file_too_large': 'हर फ़ाइल के लिए तय 200 MB की सीमा पार हो गई है।',
-  'pro.upload.quota_exceeded': 'इस PRO रूम में पर्याप्त जगह नहीं है। कुछ ट्रैक मिटाएं, फिर दोबारा कोशिश करें।',
-  'pro.upload.playlist_full': 'प्लेलिस्ट भर चुकी है। कुछ ट्रैक मिटाएं, फिर दोबारा कोशिश करें।',
-  'pro.upload.room_capacity':
-    'इस PRO रूम में अब और ट्रैक नहीं जोड़े जा सकते। कुछ ट्रैक मिटाएं, फिर दोबारा कोशिश करें।',
-  'pro.upload.room_state_limit':
-    'इस PRO रूम में अभी और बदलाव नहीं किए जा सकते। थोड़ी देर बाद फिर कोशिश करें।',
-  'pro.upload.pending_limit': 'इस PRO रूम में अधूरे अपलोड बहुत ज़्यादा हैं। थोड़ी देर बाद फिर कोशिश करें।',
-  'pro.upload.playlist_switched': 'अपलोड पूरा होने से पहले दूसरी प्लेलिस्ट चालू हो गई। नया अपलोड शुरू करें।',
-  'pro.upload.permission_required': 'मीडिया प्रबंधन की अनुमति चाहिए।',
   'pro.upload.confirming': 'अपलोड पूरा किया जा रहा है {{current}}/{{total}}',
   'pro.upload.batch_progress': 'ट्रैक अपलोड हो रहे हैं {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'कुछ ट्रैक अपलोड नहीं हो सके',
-  'pro.upload.all_failed_title': 'अपलोड नहीं हो सका',
-  'pro.upload.batch_failed_message':
-    'आपने जिन {{total}} ट्रैक का अनुरोध किया था, उनमें से {{failed}} अपलोड नहीं हो सके।',
   'pro.upload.cancel_file': '{{name}} का अपलोड रद्द करें',
   'pro.upload.confirming_file': '{{name}} का अपलोड पूरा किया जा रहा है',
   'pro.downloading': 'फ़ाइल लोड हो रही है...',
@@ -1092,7 +1082,6 @@ const hi: Record<I18nKey, string> = {
 export default hi;
 
 export const pluralMessages = {
-  'toast.unsupported_files_excluded': { one: 'असमर्थित फ़ाइल छोड़ दी गई: {{count}}' },
   'playlist.selected_count': {
     one: '{{count}} चुना गया',
   },
@@ -1121,8 +1110,6 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: '{{count}} फ़ाइल जोड़नी है?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} असमर्थित फ़ाइल नहीं जोड़ी जाएगी।',
-  },
+  'dialog.files_not_added.title': { one: '{{count}} फ़ाइल नहीं जोड़ी जा सकी' },
   'dialog.return_home_uploads': { one: 'अपलोड हो रहा {{count}} ट्रैक रद्द हो जाएगा।' },
 } satisfies LocalePluralMessages;

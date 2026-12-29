@@ -215,7 +215,6 @@ const cs: Record<I18nKey, string> = {
     'Čeká se na odpověď zařízení hostitele\nPožadavek se může projevit později',
   'playlist.queue_full': 'Seznam skladeb je plný',
   'playlist.mutation_retry': 'Seznam skladeb se změnil\nZkuste to znovu',
-  'transfer.host_busy': 'Hostitel zpracovává jiný soubor\nZkuste to za chvíli',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Umístěte zařízení doprostřed',
@@ -673,7 +672,6 @@ const cs: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Jednomu zařízení se nepodařilo tuto skladbu přehrát\nNa ostatních zařízeních přehrávání pokračuje',
   'toast.added_tracks': 'Přidáno skladeb: {{count}}',
-  'toast.tracks_left_out_full': 'Nepřidáno, protože je seznam skladeb plný: {{count}}',
   'toast.deleted_tracks': 'Smazáno skladeb: {{count}}',
   'toast.copied_tracks': 'Zkopírováno skladeb: {{count}}',
   'toast.moved_tracks': 'Přesunuto skladeb: {{count}}',
@@ -731,11 +729,6 @@ const cs: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Přidejte média',
   'toast.no_invite_code': 'Zvací kód zatím není k dispozici',
   'toast.cant_select_file': 'Soubor nelze vybrat',
-  'toast.unsupported_files_excluded': 'Přeskočeno nepodporovaných souborů: {{count}}',
-  'toast.oversized_files_excluded': 'Přeskočeno souborů větších než 200 MB: {{count}}',
-  'toast.no_supported_audio_files':
-    'Žádné podporované zvukové soubory k přidání\nVyberte soubor typu mp3, m4a nebo wav',
-  'toast.folders_not_added': 'Složky nelze přidat\nVyberte soubory uvnitř složky',
   'dialog.large_room_file.title': 'Sdílení souborů ve velké místnosti',
   'dialog.large_room_file.message':
     'Ve stejné síti je více než 8 zařízení účastníků, a proto se soubory posílají přes internetový server. Může to trvat déle.\n\nPokračovat?',
@@ -852,8 +845,22 @@ const cs: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Přidat místní soubory',
   'dialog.file_drop.message': 'Přidat soubory: {{count}}?',
-  'dialog.file_drop.unsupported_notice': 'Nepodporované soubory nebudou přidány. Počet: {{count}}.',
-  'dialog.file_drop.folder_notice': 'Složky nebudou přidány.',
+  'dialog.files_not_added.title': 'Nepodařilo se přidat soubory: {{count}}',
+  'dialog.files_not_added.unsupported': 'Nepodporovaný formát',
+  'dialog.files_not_added.playlist_full': 'Seznam skladeb je plný',
+  'dialog.files_not_added.too_large': 'Více než 200 MB',
+  'dialog.files_not_added.empty': 'Prázdný soubor',
+  'dialog.files_not_added.folder': 'Složka',
+  'dialog.files_not_added.permission': 'Chybí oprávnění ke správě médií',
+  'dialog.files_not_added.host_busy': 'Hostitel zpracovává jiný soubor',
+  'dialog.files_not_added.host_silent': 'Zařízení hostitele neodpovídá',
+  'dialog.files_not_added.offline': 'Žádné připojení k internetu',
+  'dialog.files_not_added.interrupted': 'Nahrávání se přerušilo',
+  'dialog.files_not_added.storage_full': 'Nedostatek místa v místnosti PRO',
+  'dialog.files_not_added.track_limit': 'Limit skladeb v místnosti PRO',
+  'dialog.files_not_added.congestion': 'Dočasné přetížení',
+  'dialog.files_not_added.playlist_switched': 'Přepnuto na jiný seznam skladeb',
+  'dialog.files_not_added.maintenance': 'Probíhá údržba služby',
   'dialog.return_home_title': 'Opustit místnost',
   'dialog.return_home_msg': 'Vrátit se na úvodní obrazovku?',
   'dialog.return_home_detail': 'Budete odpojeni od aktuální místnosti.',
@@ -1013,30 +1020,9 @@ const cs: Record<I18nKey, string> = {
     'Pokračováním zde ukončíte předchozí připojení. Skončí tím i tamní nahrávání a sdílení systémového zvuku.',
   'pro.active_tab_replaced': 'Tato místnost PRO už je otevřená na jiné kartě',
   'pro.use_this_tab': 'Pokračovat zde',
-  'pro.upload.retry_unavailable': 'Nahrávání již nelze dokončit. Spusťte nové nahrávání.',
-  'pro.upload.failed_retryable': 'Nahrávání se nepodařilo dokončit. Zkuste to znovu.',
   'pro.upload.maintenance': 'Právě probíhá údržba služby. Zkuste to znovu za chvíli.',
-  'pro.upload.empty_file': 'Prázdný soubor nelze nahrát.',
-  'pro.upload.file_too_large': 'Limit 200 MB na soubor je překročen.',
-  'pro.upload.quota_exceeded':
-    'V této místnosti PRO není dost místa. Odstraňte několik skladeb a zkuste to znovu.',
-  'pro.upload.playlist_full':
-    'Seznam skladeb je plný. Odstraňte několik skladeb a zkuste to znovu.',
-  'pro.upload.room_capacity':
-    'Tato místnost PRO už nepojme další skladby. Odstraňte několik skladeb a zkuste to znovu.',
-  'pro.upload.room_state_limit':
-    'Tato místnost PRO teď nemůže přijmout další změny. Zkuste to znovu za chvíli.',
-  'pro.upload.pending_limit':
-    'V této místnosti PRO je příliš mnoho nedokončených nahrávání. Zkuste to znovu za chvíli.',
-  'pro.upload.playlist_switched':
-    'Než se nahrávání dokončilo, aktivoval se jiný seznam skladeb. Spusťte nové nahrávání.',
-  'pro.upload.permission_required': 'Je vyžadováno oprávnění ke správě médií.',
   'pro.upload.confirming': 'Dokončuje se nahrávání {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Nahrávání skladeb {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Některé skladby se nepodařilo nahrát',
-  'pro.upload.all_failed_title': 'Nahrávání se nezdařilo',
-  'pro.upload.batch_failed_message':
-    'Nepodařilo se nahrát {{failed}} z {{total}} požadovaných skladeb.',
   'pro.upload.cancel_file': 'Zrušit nahrávání souboru {{name}}',
   'pro.upload.confirming_file': 'Dokončuje se nahrávání souboru {{name}}',
   'pro.downloading': 'Načítá se soubor...',

@@ -218,7 +218,6 @@ const fil: Record<I18nKey, string> = {
     'Hinihintay ang tugon ng host device\nMaaaring mahuli ang epekto ng hiling mo',
   'playlist.queue_full': 'Puno na ang playlist',
   'playlist.mutation_retry': 'Nagbago ang playlist\nPakisubukan muli',
-  'transfer.host_busy': 'May ibang file na pinoproseso ang host\nSubukan muli maya-maya',
 
   // ─── Gampanin ────────────────────────────────────────────────────
   'role.center_placement': 'Ilagay ang device sa gitna',
@@ -695,7 +694,6 @@ const fil: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Hindi na-play ng isang device ang track na ito\nNagpapatuloy ang pag-play sa lahat ng iba pang device',
   'toast.added_tracks': '{{count}} track ang idinagdag',
-  'toast.tracks_left_out_full': 'Hindi naidagdag dahil puno na ang playlist: {{count}}',
   'toast.deleted_tracks': '{{count}} track ang na-delete',
   'toast.copied_tracks': '{{count}} track ang nakopya',
   'toast.moved_tracks': '{{count}} track ang nailipat',
@@ -754,12 +752,6 @@ const fil: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Magdagdag ng media',
   'toast.no_invite_code': 'Wala pang code ng imbitasyon',
   'toast.cant_select_file': 'Hindi makapili ng file',
-  'toast.unsupported_files_excluded': 'Nilaktawan ang mga file na hindi sinusuportahan: {{count}}',
-  'toast.oversized_files_excluded': 'Nilaktawan ang mga file na lampas sa 200 MB: {{count}}',
-  'toast.no_supported_audio_files':
-    'Walang sinusuportahang audio file na maidaragdag\nPumili ng file na gaya ng mp3, m4a o wav',
-  'toast.folders_not_added':
-    'Hindi maidaragdag ang mga folder\nPiliin ang mga file sa loob ng folder',
   'dialog.large_room_file.title': 'Pagbabahagi ng file sa malaking kuwarto',
   'dialog.large_room_file.message':
     'Mahigit 8 device ng mga kalahok ang nasa iisang network, kaya dumadaan sa isang internet server ang mga file. Maaari itong magtagal.\n\nMagpatuloy?',
@@ -876,9 +868,22 @@ const fil: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Magdagdag ng mga lokal na file',
   'dialog.file_drop.message': 'Idagdag ang {{count}} file?',
-  'dialog.file_drop.unsupported_notice':
-    'Hindi maidaragdag ang {{count}} file na hindi sinusuportahan.',
-  'dialog.file_drop.folder_notice': 'Hindi idaragdag ang mga folder.',
+  'dialog.files_not_added.title': 'Hindi naidagdag ang {{count}} file',
+  'dialog.files_not_added.unsupported': 'Hindi sinusuportahang format',
+  'dialog.files_not_added.playlist_full': 'Puno na ang playlist',
+  'dialog.files_not_added.too_large': 'Lampas sa 200 MB',
+  'dialog.files_not_added.empty': 'Walang laman na file',
+  'dialog.files_not_added.folder': 'Folder',
+  'dialog.files_not_added.permission': 'Walang pahintulot na mamahala ng media',
+  'dialog.files_not_added.host_busy': 'Abala ang host device sa ibang file',
+  'dialog.files_not_added.host_silent': 'Walang tugon mula sa host device',
+  'dialog.files_not_added.offline': 'Walang koneksyon sa internet',
+  'dialog.files_not_added.interrupted': 'Naputol ang pag-upload',
+  'dialog.files_not_added.storage_full': 'Kulang ang espasyo ng PRO room',
+  'dialog.files_not_added.track_limit': 'Puno na ng track ang PRO room',
+  'dialog.files_not_added.congestion': 'Abala ngayon ang serbisyo',
+  'dialog.files_not_added.playlist_switched': 'Napalitan ang playlist',
+  'dialog.files_not_added.maintenance': 'Nasa maintenance ang serbisyo',
   'dialog.return_home_title': 'Umalis sa Session',
   'dialog.return_home_msg': 'Bumalik sa panimulang screen?',
   'dialog.return_home_detail': 'Madidiskonekta ka sa kasalukuyang session.',
@@ -1045,31 +1050,9 @@ const fil: Record<I18nKey, string> = {
     'Kapag nagpatuloy ka rito, mapuputol ang naunang koneksyon. Matatapos din ang mga pag-upload at pagbabahagi ng system audio doon.',
   'pro.active_tab_replaced': 'Bukas na sa ibang tab ang PRO room na ito',
   'pro.use_this_tab': 'Ituloy rito',
-  'pro.upload.retry_unavailable':
-    'Hindi na makukumpleto ang upload. Magsimula ng bagong pag-upload.',
-  'pro.upload.failed_retryable': 'Hindi makumpleto ang upload. Subukan muli.',
   'pro.upload.maintenance': 'Nasa maintenance ngayon ang serbisyo. Subukan ulit maya-maya.',
-  'pro.upload.empty_file': 'Hindi maaaring mag-upload ng walang laman na file.',
-  'pro.upload.file_too_large': 'Lumampas sa 200 MB na limitasyon bawat file.',
-  'pro.upload.quota_exceeded':
-    'Kulang ang espasyo ng PRO room na ito. Magbura ng ilang track, pagkatapos ay subukan muli.',
-  'pro.upload.playlist_full':
-    'Puno na ang playlist. Magbura ng ilang track, pagkatapos ay subukan muli.',
-  'pro.upload.room_capacity':
-    'Hindi na makakapagdagdag ng iba pang track sa PRO room na ito. Magbura ng ilang track, pagkatapos ay subukan muli.',
-  'pro.upload.room_state_limit':
-    'Hindi muna makakatanggap ng iba pang pagbabago ang PRO room na ito. Subukan ulit maya-maya.',
-  'pro.upload.pending_limit':
-    'Masyadong maraming hindi pa natatapos na upload sa PRO room na ito. Subukan ulit maya-maya.',
-  'pro.upload.playlist_switched':
-    'Naging aktibo ang ibang playlist bago natapos ang upload. Magsimula ng bagong pag-upload.',
-  'pro.upload.permission_required': 'Kailangan ang pahintulot na mamahala ng media.',
   'pro.upload.confirming': 'Tinatapos ang pag-upload {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Ina-upload ang mga track {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Hindi na-upload ang ilang track',
-  'pro.upload.all_failed_title': 'Hindi nakumpleto ang upload',
-  'pro.upload.batch_failed_message':
-    'Hindi namin na-upload ang {{failed}} sa {{total}} track na hiniling mo.',
   'pro.upload.cancel_file': 'Kanselahin ang pag-upload ng {{name}}',
   'pro.upload.confirming_file': 'Tinatapos ang pag-upload ng {{name}}',
   'pro.downloading': 'Nilo-load ang file...',

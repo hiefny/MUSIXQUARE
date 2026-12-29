@@ -218,7 +218,6 @@ const el: Record<I18nKey, string> = {
     'Αναμονή για απόκριση από τη συσκευή του οικοδεσπότη\nΤο αίτημά σας μπορεί να εφαρμοστεί αργότερα',
   'playlist.queue_full': 'Η λίστα αναπαραγωγής είναι πλήρης',
   'playlist.mutation_retry': 'Η λίστα αναπαραγωγής άλλαξε\nΔοκιμάστε ξανά',
-  'transfer.host_busy': 'Ο οικοδεσπότης επεξεργάζεται άλλο αρχείο\nΔοκιμάστε ξανά σε λίγο',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Τοποθετήστε τη συσκευή στο κέντρο',
@@ -698,8 +697,6 @@ const el: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Μια συσκευή δεν μπόρεσε να αναπαραγάγει αυτό το κομμάτι\nΗ αναπαραγωγή συνεχίζεται στις υπόλοιπες',
   'toast.added_tracks': 'Κομμάτια που προστέθηκαν: {{count}}',
-  'toast.tracks_left_out_full':
-    'Δεν προστέθηκαν επειδή η λίστα αναπαραγωγής είναι πλήρης: {{count}}',
   'toast.deleted_tracks': 'Κομμάτια που διαγράφηκαν: {{count}}',
   'toast.copied_tracks': 'Κομμάτια που αντιγράφηκαν: {{count}}',
   'toast.moved_tracks': 'Κομμάτια που μετακινήθηκαν: {{count}}',
@@ -762,12 +759,6 @@ const el: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Προσθέστε πολυμέσα',
   'toast.no_invite_code': 'Δεν υπάρχει ακόμα κωδικός πρόσκλησης',
   'toast.cant_select_file': 'Δεν είναι δυνατή η επιλογή αρχείου',
-  'toast.unsupported_files_excluded': 'Μη υποστηριζόμενα αρχεία που παραλείφθηκαν: {{count}}',
-  'toast.oversized_files_excluded': 'Αρχεία άνω των 200 MB που παραλείφθηκαν: {{count}}',
-  'toast.no_supported_audio_files':
-    'Δεν υπάρχουν υποστηριζόμενα αρχεία ήχου για προσθήκη\nΕπιλέξτε ένα αρχείο όπως mp3, m4a ή wav',
-  'toast.folders_not_added':
-    'Δεν είναι δυνατή η προσθήκη φακέλων\nΕπιλέξτε τα αρχεία μέσα στον φάκελο',
   'dialog.large_room_file.title': 'Κοινοποίηση αρχείων σε μεγάλο δωμάτιο',
   'dialog.large_room_file.message':
     'Στο ίδιο δίκτυο υπάρχουν περισσότερες από 8 συσκευές μελών, γι’ αυτό τα αρχεία στέλνονται μέσω διακομιστή στο διαδίκτυο. Αυτό μπορεί να διαρκέσει περισσότερο.\n\nΣυνέχεια;',
@@ -892,9 +883,22 @@ const el: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Προσθήκη τοπικών αρχείων',
   'dialog.file_drop.message': 'Προσθήκη αρχείων: {{count}};',
-  'dialog.file_drop.unsupported_notice':
-    'Μη υποστηριζόμενα αρχεία που δεν θα προστεθούν: {{count}}.',
-  'dialog.file_drop.folder_notice': 'Οι φάκελοι δεν θα προστεθούν.',
+  'dialog.files_not_added.title': 'Δεν ήταν δυνατή η προσθήκη αρχείων: {{count}}',
+  'dialog.files_not_added.unsupported': 'Μη υποστηριζόμενη μορφή',
+  'dialog.files_not_added.playlist_full': 'Λίστα αναπαραγωγής πλήρης',
+  'dialog.files_not_added.too_large': 'Άνω των 200 MB',
+  'dialog.files_not_added.empty': 'Κενό αρχείο',
+  'dialog.files_not_added.folder': 'Φάκελος',
+  'dialog.files_not_added.permission': 'Χωρίς δικαίωμα διαχείρισης πολυμέσων',
+  'dialog.files_not_added.host_busy': 'Ο οικοδεσπότης επεξεργάζεται άλλο αρχείο',
+  'dialog.files_not_added.host_silent': 'Ο οικοδεσπότης δεν αποκρίνεται',
+  'dialog.files_not_added.offline': 'Χωρίς σύνδεση στο διαδίκτυο',
+  'dialog.files_not_added.interrupted': 'Η αποστολή διακόπηκε',
+  'dialog.files_not_added.storage_full': 'Έλλειψη χώρου στο δωμάτιο PRO',
+  'dialog.files_not_added.track_limit': 'Όριο κομματιών στο δωμάτιο PRO',
+  'dialog.files_not_added.congestion': 'Προσωρινή υπερφόρτωση',
+  'dialog.files_not_added.playlist_switched': 'Η λίστα αναπαραγωγής άλλαξε',
+  'dialog.files_not_added.maintenance': 'Υπηρεσία σε συντήρηση',
   'dialog.return_home_title': 'Αποχώρηση από το δωμάτιο',
   'dialog.return_home_msg': 'Επιστροφή στην οθόνη έναρξης;',
   'dialog.return_home_detail': 'Θα αποσυνδεθείτε από το τρέχον δωμάτιο.',
@@ -1060,31 +1064,9 @@ const el: Record<I18nKey, string> = {
     'Αν συνεχίσετε εδώ, η προηγούμενη σύνδεση θα τερματιστεί. Θα τερματιστούν επίσης οι αποστολές και η κοινοποίηση ήχου συστήματος που γίνονται εκεί.',
   'pro.active_tab_replaced': 'Αυτό το δωμάτιο PRO είναι ήδη ανοιχτό σε άλλη καρτέλα',
   'pro.use_this_tab': 'Συνέχεια εδώ',
-  'pro.upload.retry_unavailable':
-    'Η αποστολή δεν μπορεί πλέον να ολοκληρωθεί. Ξεκινήστε νέα αποστολή.',
-  'pro.upload.failed_retryable': 'Δεν ήταν δυνατή η ολοκλήρωση της αποστολής. Δοκιμάστε ξανά.',
   'pro.upload.maintenance': 'Η υπηρεσία βρίσκεται σε συντήρηση. Δοκιμάστε ξανά σε λίγο.',
-  'pro.upload.empty_file': 'Δεν είναι δυνατή η αποστολή κενού αρχείου.',
-  'pro.upload.file_too_large': 'Έγινε υπέρβαση του ορίου των 200 MB ανά αρχείο.',
-  'pro.upload.quota_exceeded':
-    'Αυτό το δωμάτιο PRO δεν έχει αρκετό χώρο. Διαγράψτε μερικά κομμάτια και δοκιμάστε ξανά.',
-  'pro.upload.playlist_full':
-    'Η λίστα αναπαραγωγής είναι πλήρης. Διαγράψτε μερικά κομμάτια και δοκιμάστε ξανά.',
-  'pro.upload.room_capacity':
-    'Αυτό το δωμάτιο PRO δεν χωράει άλλα κομμάτια. Διαγράψτε μερικά κομμάτια και δοκιμάστε ξανά.',
-  'pro.upload.room_state_limit':
-    'Αυτό το δωμάτιο PRO δεν μπορεί να δεχτεί άλλες αλλαγές αυτή τη στιγμή. Δοκιμάστε ξανά σε λίγο.',
-  'pro.upload.pending_limit':
-    'Σε αυτό το δωμάτιο PRO υπάρχουν πάρα πολλές αποστολές που δεν έχουν ολοκληρωθεί. Δοκιμάστε ξανά σε λίγο.',
-  'pro.upload.playlist_switched':
-    'Άλλη λίστα αναπαραγωγής έγινε ενεργή πριν ολοκληρωθεί η αποστολή. Ξεκινήστε νέα αποστολή.',
-  'pro.upload.permission_required': 'Απαιτείται δικαίωμα διαχείρισης πολυμέσων.',
   'pro.upload.confirming': 'Ολοκλήρωση αποστολής {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Αποστολή κομματιών {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Δεν ήταν δυνατή η αποστολή ορισμένων κομματιών',
-  'pro.upload.all_failed_title': 'Η αποστολή απέτυχε',
-  'pro.upload.batch_failed_message':
-    'Δεν ήταν δυνατή η αποστολή {{failed}} από τα {{total}} κομμάτια που ζητήσατε.',
   'pro.upload.cancel_file': 'Ακύρωση αποστολής του {{name}}',
   'pro.upload.confirming_file': 'Ολοκλήρωση αποστολής του {{name}}',
   'pro.downloading': 'Φόρτωση αρχείου...',

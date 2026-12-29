@@ -311,8 +311,6 @@ const es: Record<I18nKey, string> = {
     'Esperando respuesta del dispositivo del anfitrión\nTu solicitud puede aplicarse más tarde',
   'playlist.queue_full': 'La lista de reproducción está llena',
   'playlist.mutation_retry': 'La lista de reproducción cambió\nInténtalo de nuevo',
-  'transfer.host_busy':
-    'El anfitrión está procesando otro archivo\nInténtalo de nuevo en un momento',
 
   // Connect
   'connect.qr_title': 'Invitar por QR o enlace',
@@ -637,7 +635,6 @@ const es: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Un dispositivo no pudo reproducir esta pista\nLa reproducción continúa para los demás',
   'toast.added_tracks': '{{count}} pistas añadidas',
-  'toast.tracks_left_out_full': 'No añadidas porque la lista de reproducción está llena: {{count}}',
   'toast.deleted_tracks': '{{count}} pistas eliminadas',
   'toast.copied_tracks': '{{count}} pistas copiadas',
   'toast.moved_tracks': '{{count}} pistas movidas',
@@ -697,11 +694,6 @@ const es: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Añade contenido para reproducir',
   'toast.no_invite_code': 'Aún no hay código de invitación',
   'toast.cant_select_file': 'No se puede seleccionar un archivo',
-  'toast.unsupported_files_excluded': 'Archivos no compatibles omitidos: {{count}}',
-  'toast.oversized_files_excluded': 'Archivos de más de 200 MB omitidos: {{count}}',
-  'toast.no_supported_audio_files':
-    'No hay archivos de audio compatibles para añadir\nSelecciona un archivo como mp3, m4a o wav',
-  'toast.folders_not_added': 'No se pueden añadir carpetas\nSelecciona los archivos de la carpeta',
   'toast.sync_reset': 'Sincronización manual restablecida a 0',
   'toast.stop_sent': 'Solicitud de detención enviada',
   'toast.hprecision_sync': 'Preparando el audio...',
@@ -781,8 +773,22 @@ const es: Record<I18nKey, string> = {
   'dialog.continue': 'Continuar',
   'dialog.file_drop.title': 'Añadir archivos locales',
   'dialog.file_drop.message': '¿Añadir {{count}} archivos?',
-  'dialog.file_drop.unsupported_notice': 'No se añadirán {{count}} archivos no compatibles.',
-  'dialog.file_drop.folder_notice': 'No se añadirán carpetas.',
+  'dialog.files_not_added.title': 'No se pudieron añadir {{count}} archivos',
+  'dialog.files_not_added.unsupported': 'Formato no compatible',
+  'dialog.files_not_added.playlist_full': 'Lista de reproducción llena',
+  'dialog.files_not_added.too_large': 'Más de 200 MB',
+  'dialog.files_not_added.empty': 'Archivo vacío',
+  'dialog.files_not_added.folder': 'Carpeta',
+  'dialog.files_not_added.permission': 'Sin permiso para gestionar contenido',
+  'dialog.files_not_added.host_busy': 'Anfitrión ocupado con otro archivo',
+  'dialog.files_not_added.host_silent': 'El dispositivo anfitrión no responde',
+  'dialog.files_not_added.offline': 'Sin conexión a internet',
+  'dialog.files_not_added.interrupted': 'Subida interrumpida',
+  'dialog.files_not_added.storage_full': 'Espacio insuficiente en la sala PRO',
+  'dialog.files_not_added.track_limit': 'Demasiadas pistas en la sala PRO',
+  'dialog.files_not_added.congestion': 'Congestión temporal',
+  'dialog.files_not_added.playlist_switched': 'Cambio de lista de reproducción',
+  'dialog.files_not_added.maintenance': 'Servicio en mantenimiento',
   'dialog.return_home_title': 'Salir de la sala',
   'dialog.return_home_msg': '¿Volver a la pantalla inicial?',
   'dialog.return_home_detail': 'Te desconectarás de la sala actual.',
@@ -945,30 +951,9 @@ const es: Record<I18nKey, string> = {
     'Si continúas aquí, se cerrará la conexión anterior. También terminarán las subidas y el audio del sistema que se comparta allí.',
   'pro.active_tab_replaced': 'Esta sala PRO ya está abierta en otra pestaña',
   'pro.use_this_tab': 'Continuar aquí',
-  'pro.upload.retry_unavailable': 'La subida ya no se puede completar. Inicia una nueva subida.',
-  'pro.upload.failed_retryable': 'No se pudo completar la subida. Inténtalo de nuevo.',
   'pro.upload.maintenance': 'El servicio está en mantenimiento. Vuelve a intentarlo en un rato.',
-  'pro.upload.empty_file': 'No se puede subir un archivo vacío.',
-  'pro.upload.file_too_large': 'Se supera el límite de 200 MB por archivo.',
-  'pro.upload.quota_exceeded':
-    'Esta sala PRO no tiene espacio suficiente. Borra algunas pistas e inténtalo de nuevo.',
-  'pro.upload.playlist_full':
-    'La lista de reproducción está llena. Borra algunas pistas e inténtalo de nuevo.',
-  'pro.upload.room_capacity':
-    'Esta sala PRO no admite más pistas. Borra algunas pistas e inténtalo de nuevo.',
-  'pro.upload.room_state_limit':
-    'Esta sala PRO no admite más cambios en este momento. Vuelve a intentarlo en un rato.',
-  'pro.upload.pending_limit':
-    'Esta sala PRO tiene demasiadas subidas sin terminar. Vuelve a intentarlo en un rato.',
-  'pro.upload.playlist_switched':
-    'Otra lista de reproducción se activó antes de que terminara la subida. Inicia una nueva subida.',
-  'pro.upload.permission_required': 'Se necesita permiso para gestionar contenido.',
   'pro.upload.confirming': 'Finalizando subida {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Subiendo pistas {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'No se pudieron subir algunas pistas',
-  'pro.upload.all_failed_title': 'No se pudo completar la subida',
-  'pro.upload.batch_failed_message':
-    'No se pudieron subir {{failed}} de las {{total}} pistas solicitadas.',
   'pro.upload.cancel_file': 'Cancelar la subida de {{name}}',
   'pro.upload.confirming_file': 'Finalizando la subida de {{name}}',
   'pro.downloading': 'Cargando archivo...',
@@ -1198,13 +1183,8 @@ export const pluralMessages = {
   'toast.deleted_tracks': { one: '{{count}} pista eliminada' },
   'toast.copied_tracks': { one: '{{count}} pista copiada' },
   'toast.moved_tracks': { one: '{{count}} pista movida' },
-  'toast.unsupported_files_excluded': {
-    one: 'Archivo no compatible omitido: {{count}}',
-  },
   'dialog.file_drop.message': { one: '¿Añadir {{count}} archivo?' },
-  'dialog.file_drop.unsupported_notice': {
-    one: 'No se añadirá {{count}} archivo no compatible.',
-  },
+  'dialog.files_not_added.title': { one: 'No se pudo añadir {{count}} archivo' },
   'dialog.return_home_uploads': { one: 'Se cancelará la subida de {{count}} pista.' },
   'pro.join_rate_limited': {
     one: 'Demasiados intentos de entrar\nVuelve a intentarlo en {{count}} minuto',

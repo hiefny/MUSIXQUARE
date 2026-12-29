@@ -95,7 +95,7 @@ import type {
 } from '../../types/index.ts';
 import { MAX_QUEUE_ITEMS, findQueueItemIndex, selectQueueItemById } from '../queue-model.ts';
 import { t } from '../../i18n/index.ts';
-import { showToast } from '../../ui/toast.ts';
+import { showFilesNotAdded } from '../../ui/files-not-added.ts';
 import * as transport from '../transport.ts';
 import { endPreviousWalk, setPreviousWalk } from '../previous-walk.ts';
 import * as standardPlaylist from '../../youtube/standard-playlist.ts';
@@ -141,6 +141,11 @@ vi.mock('../../youtube/standard-host-manual-offset-gate.ts', async (importOrigin
     standardHostManualOffsetFacade.listeners.push(listener);
     return true;
   }),
+}));
+
+vi.mock('../../ui/files-not-added.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../ui/files-not-added.ts')>()),
+  showFilesNotAdded: vi.fn(async () => ({ action: 'ok' })),
 }));
 
 vi.mock('../decode.ts', async (importOriginal) => {
@@ -1985,21 +1990,27 @@ describe('the prepared next file when a YouTube track is selected', () => {
 describe('local file admission', () => {
   it('rejects unsupported files that bypass the native picker hint', async () => {
     initPlaylist();
-    const toastMessage = mountToastMessage();
+    vi.mocked(showFilesNotAdded).mockClear();
 
     bus.emit('app:files-selected', [
       new File(['p'], 'document.pdf', { type: 'application/pdf' }),
       new File(['i'], 'cover.png', { type: 'image/png' }),
     ]);
 
-    await vi.waitFor(() => expect(getState('playlist.items')).toHaveLength(0));
-    expect(toastMessage.innerText).toBe(t('toast.no_supported_audio_files'));
+    await vi.waitFor(() =>
+      expect(showFilesNotAdded).toHaveBeenCalledExactlyOnceWith([
+        { name: 'document.pdf', reason: 'unsupported' },
+        { name: 'cover.png', reason: 'unsupported' },
+      ]),
+    );
+    expect(getState('playlist.items')).toHaveLength(0);
   });
 
   it('adds only audio candidates from a mixed selection', async () => {
     setState('network.appRole', 'host');
     setState('network.myDeviceLabel', 'Studio Host');
     initPlaylist();
+    vi.mocked(showFilesNotAdded).mockClear();
     const toastMessage = mountToastMessage();
     const systemMessages: string[] = [];
     bus.on('chat:system-message', (text) => systemMessages.push(text));
@@ -2020,11 +2031,10 @@ describe('local file admission', () => {
         extensionFallback,
       ]);
     });
-    expect(toastMessage.innerText).toBe(
-      `${t('toast.added_tracks', { count: 2 })}\n${t('toast.unsupported_files_excluded', {
-        count: 1,
-      })}`,
-    );
+    expect(toastMessage.innerText).toBe(t('toast.added_tracks', { count: 2 }));
+    expect(showFilesNotAdded).toHaveBeenCalledExactlyOnceWith([
+      { name: 'document.pdf', reason: 'unsupported' },
+    ]);
     expect(systemMessages).toEqual([
       t('chat.tracks_added_named', {
         name: 'Studio Host',
@@ -2064,9 +2074,10 @@ describe('local file admission', () => {
     initPlaylist();
 
     const audio = new File(['a'], 'track.flac', { type: 'audio/flac' });
-    bus.emit('app:files-selected', [audio, new File(['x'], 'cover.png', { type: 'image/png' })]);
+    const image = new File(['x'], 'cover.png', { type: 'image/png' });
+    bus.emit('app:files-selected', [audio, image]);
 
-    await vi.waitFor(() => expect(addFiles).toHaveBeenCalledWith([audio], 1));
+    await vi.waitFor(() => expect(addFiles).toHaveBeenCalledWith([audio], [image]));
     expect(getState('playlist.items')).toEqual([]);
   });
 
@@ -2098,7 +2109,7 @@ describe('local file admission', () => {
 
     bus.emit('app:files-selected', [audio]);
 
-    await vi.waitFor(() => expect(addFiles).toHaveBeenCalledWith([audio], 0));
+    await vi.waitFor(() => expect(addFiles).toHaveBeenCalledWith([audio], []));
     expect(getState('playlist.items')).toEqual([]);
     expect(toastMessage.innerText).toBe(t('error.network_generic'));
   });
@@ -4318,17 +4329,15 @@ describe('a file added to a room where nothing plays', () => {
     },
   );
 
-  it('says in the ready notice what was left out, and only for the files it came with', async () => {
+  it('names what was left out in a window and leaves the ready notice to the ready file', async () => {
+    vi.mocked(showFilesNotAdded).mockClear();
     const toastMessage = mountToastMessage();
     const image = new File(['i'], 'cover.png', { type: 'image/png' });
-    const excluded = t('toast.unsupported_files_excluded', { count: 1 });
     bus.emit('app:files-selected', [new File(['a'], 'first.mp3', { type: 'audio/mpeg' }), image]);
-    await vi.waitFor(() =>
-      expect(toastMessage.innerText).toBe(`${excluded}\n${t('toast.file_ready')}`),
-    );
-    // The upload to a remote guest can end right after it.
-    showToast(t('share.remote.upload_ready'), { givesWay: true });
-    expect(toastMessage.innerText).toBe(`${excluded}\n${t('toast.file_ready')}`);
+    await vi.waitFor(() => expect(toastMessage.innerText).toBe(t('toast.file_ready')));
+    expect(showFilesNotAdded).toHaveBeenCalledExactlyOnceWith([
+      { name: 'cover.png', reason: 'unsupported' },
+    ]);
 
     bus.emit('playlist:remove-tracks', [getState('playlist.items')[0]!.queueItemId]);
     bus.emit(
@@ -4339,22 +4348,13 @@ describe('a file added to a room where nothing plays', () => {
       ),
     );
     expect(getState('playlist.items')).toHaveLength(MAX_QUEUE_ITEMS);
-    await vi.waitFor(() =>
-      expect(toastMessage.innerText).toBe(
-        [
-          t('toast.added_tracks', { count: MAX_QUEUE_ITEMS }),
-          t('toast.tracks_left_out_full', { count: 2 }),
-          t('toast.file_ready'),
-        ].join('\n'),
-      ),
-    );
-
-    bus.emit(
-      'playlist:remove-tracks',
-      getState('playlist.items').map((item) => item.queueItemId),
-    );
-    await addFile('last.mp3');
-    expect(toastMessage.innerText).toBe(t('toast.file_ready'));
+    expect(toastMessage.innerText).toBe(t('toast.added_tracks', { count: MAX_QUEUE_ITEMS }));
+    expect(showFilesNotAdded).toHaveBeenLastCalledWith([
+      { name: `${MAX_QUEUE_ITEMS}.mp3`, reason: 'playlistFull' },
+      { name: `${MAX_QUEUE_ITEMS + 1}.mp3`, reason: 'playlistFull' },
+    ]);
+    await vi.waitFor(() => expect(toastMessage.innerText).toBe(t('toast.file_ready')));
+    expect(showFilesNotAdded).toHaveBeenCalledTimes(2);
   });
 
   it.each([

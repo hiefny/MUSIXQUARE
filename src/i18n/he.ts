@@ -209,7 +209,6 @@ const he: Record<I18nKey, string> = {
   'playlist.host_answer_pending': 'ממתינים לתגובה ממכשיר המארח\nייתכן שהבקשה תבוצע מאוחר יותר',
   'playlist.queue_full': 'רשימת ההשמעה מלאה',
   'playlist.mutation_retry': 'רשימת ההשמעה השתנתה\nכדאי לנסות שוב',
-  'transfer.host_busy': 'המארח מעבד קובץ אחר\nכדאי לנסות שוב בעוד רגע',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'יש למקם את המכשיר במרכז',
@@ -646,7 +645,6 @@ const he: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'אחד המכשירים לא הצליח להפעיל את הרצועה\nההפעלה נמשכת בשאר המכשירים',
   'toast.added_tracks': 'נוספו {{count}} רצועות',
-  'toast.tracks_left_out_full': 'לא נוספו כי רשימת ההשמעה מלאה: {{count}}',
   'toast.deleted_tracks': 'נמחקו {{count}} רצועות',
   'toast.copied_tracks': 'הועתקו {{count}} רצועות',
   'toast.moved_tracks': 'הועברו {{count}} רצועות',
@@ -698,11 +696,6 @@ const he: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'יש להוסיף מדיה',
   'toast.no_invite_code': 'אין עדיין קוד הזמנה',
   'toast.cant_select_file': 'אי אפשר לבחור קובץ',
-  'toast.unsupported_files_excluded': 'קבצים שאינם נתמכים דולגו: {{count}}',
-  'toast.oversized_files_excluded': 'קבצים מעל ‎200 MB דולגו: {{count}}',
-  'toast.no_supported_audio_files':
-    'אין קובצי שמע נתמכים להוספה\nיש לבחור קובץ כמו mp3, m4a או wav',
-  'toast.folders_not_added': 'אי אפשר להוסיף תיקיות\nיש לבחור את הקבצים שבתוך התיקייה',
   'dialog.large_room_file.title': 'שיתוף קבצים בחדר גדול',
   'dialog.large_room_file.message':
     'יש יותר מ-8 מכשירי משתתפים באותה רשת, ולכן הקבצים נשלחים דרך שרת אינטרנט. זה עשוי לקחת יותר זמן.\n\nלהמשיך?',
@@ -809,8 +802,22 @@ const he: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'הוספת קבצים מקומיים',
   'dialog.file_drop.message': 'להוסיף {{count}} קבצים?',
-  'dialog.file_drop.unsupported_notice': '{{count}} קבצים שאינם נתמכים לא יתווספו.',
-  'dialog.file_drop.folder_notice': 'תיקיות לא יתווספו.',
+  'dialog.files_not_added.title': '{{count}} קבצים לא נוספו',
+  'dialog.files_not_added.unsupported': 'פורמט שאינו נתמך',
+  'dialog.files_not_added.playlist_full': 'רשימת ההשמעה מלאה',
+  'dialog.files_not_added.too_large': 'מעל ‎200 MB',
+  'dialog.files_not_added.empty': 'קובץ ריק',
+  'dialog.files_not_added.folder': 'תיקייה',
+  'dialog.files_not_added.permission': 'אין הרשאה לניהול מדיה',
+  'dialog.files_not_added.host_busy': 'מכשיר המארח מעבד קובץ אחר',
+  'dialog.files_not_added.host_silent': 'אין תגובה ממכשיר המארח',
+  'dialog.files_not_added.offline': 'אין חיבור לאינטרנט',
+  'dialog.files_not_added.interrupted': 'ההעלאה נקטעה',
+  'dialog.files_not_added.storage_full': 'אין מספיק מקום בחדר ה-PRO',
+  'dialog.files_not_added.track_limit': 'חדר ה-PRO הגיע למגבלת הרצועות',
+  'dialog.files_not_added.congestion': 'עומס זמני',
+  'dialog.files_not_added.playlist_switched': 'רשימת ההשמעה הוחלפה',
+  'dialog.files_not_added.maintenance': 'השירות בתחזוקה',
   'dialog.return_home_title': 'יציאה מהחדר',
   'dialog.return_home_msg': 'לחזור למסך הפתיחה?',
   'dialog.return_home_detail': 'החיבור לחדר הנוכחי ינותק.',
@@ -961,27 +968,9 @@ const he: Record<I18nKey, string> = {
     'המשך כאן ינתק את החיבור הקודם. גם ההעלאות ושיתוף שמע המערכת שם יסתיימו.',
   'pro.active_tab_replaced': 'חדר ה-PRO כבר פתוח בכרטיסייה אחרת',
   'pro.use_this_tab': 'להמשיך כאן',
-  'pro.upload.retry_unavailable': 'לא ניתן עוד להשלים את ההעלאה. יש להתחיל העלאה חדשה.',
-  'pro.upload.failed_retryable': 'לא ניתן היה להשלים את ההעלאה. נסו שוב.',
   'pro.upload.maintenance': 'השירות נמצא כרגע בתחזוקה. אפשר לנסות שוב בעוד כמה רגעים.',
-  'pro.upload.empty_file': 'לא ניתן להעלות קובץ ריק.',
-  'pro.upload.file_too_large': 'יש חריגה ממגבלת ‎200 MB לקובץ.',
-  'pro.upload.quota_exceeded': 'אין בחדר ה-PRO מספיק מקום. יש למחוק כמה רצועות ואז לנסות שוב.',
-  'pro.upload.playlist_full': 'רשימת ההשמעה מלאה. יש למחוק כמה רצועות ואז לנסות שוב.',
-  'pro.upload.room_capacity':
-    'חדר ה-PRO לא יכול להכיל רצועות נוספות. יש למחוק כמה רצועות ואז לנסות שוב.',
-  'pro.upload.room_state_limit':
-    'חדר ה-PRO לא יכול לקבל שינויים נוספים כרגע. אפשר לנסות שוב בעוד כמה רגעים.',
-  'pro.upload.pending_limit':
-    'בחדר ה-PRO יש יותר מדי העלאות שלא הושלמו. אפשר לנסות שוב בעוד כמה רגעים.',
-  'pro.upload.playlist_switched':
-    'רשימת השמעה אחרת הופעלה לפני שההעלאה הסתיימה. יש להתחיל העלאה חדשה.',
-  'pro.upload.permission_required': 'נדרשת הרשאה לניהול מדיה.',
   'pro.upload.confirming': 'ההעלאה מסתיימת {{current}}/{{total}}',
   'pro.upload.batch_progress': 'רצועות מועלות {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'חלק מהרצועות לא הועלו',
-  'pro.upload.all_failed_title': 'ההעלאה נכשלה',
-  'pro.upload.batch_failed_message': 'לא הצלחנו להעלות {{failed}} מתוך {{total}} הרצועות שביקשתם.',
   'pro.upload.cancel_file': 'ביטול ההעלאה של {{name}}',
   'pro.upload.confirming_file': 'ההעלאה של {{name}} מסתיימת',
   'pro.downloading': 'הקובץ נטען...',
@@ -1110,9 +1099,7 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: 'להוסיף {{count}} קובץ?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} קובץ שאינו נתמך לא יתווסף.',
-  },
+  'dialog.files_not_added.title': { one: '{{count}} קובץ לא נוסף' },
   'dialog.return_home_uploads': { one: 'ההעלאה של {{count}} רצועה תבוטל.' },
   'pro.join_rate_limited': {
     one: 'יותר מדי ניסיונות הצטרפות\nאפשר לנסות שוב בעוד {{count}} דקה',

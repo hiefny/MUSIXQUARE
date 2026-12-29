@@ -149,6 +149,7 @@ import {
 } from './playlist-slots.ts';
 import { showToast } from '../ui/toast.ts';
 import { showDialog } from '../ui/dialog.ts';
+import { filesNotAdded, showFilesNotAdded } from '../ui/files-not-added.ts';
 import { hasFileShareWarned, markFileShareWarned } from '../ui/large-room-warnings.ts';
 import {
   cancelRemoteShareWait,
@@ -285,8 +286,6 @@ interface PlayTrackOptions extends PreviousTrackOptions {
   explicitPlaybackIntent?: boolean;
   /** Preserve a new same-video occurrence after its previous row was removed. */
   forceNewYouTubeOccurrence?: boolean;
-  /** What was left out of the files that this track came with. The ready notice says it first. */
-  leftOutNotice?: string;
   /** Next or Previous inside a YouTube playlist row, not a new start in it. */
   continuesVideoOrder?: boolean;
   /** The queue led to this row, and nobody chose it. Previous enters a YouTube playlist at its end. */
@@ -1712,9 +1711,7 @@ export async function playTrack(
       if (!staysPaused) {
         const tooLarge = isTooLargeForSomeGuest(queueItemId);
         const notice = tooLarge ? 'toast.file_ready_too_large_for_some' : 'toast.file_ready';
-        showToast([options.leftOutNotice, t(notice)].filter(Boolean).join('\n'), {
-          keepReadable: !!options.leftOutNotice,
-        });
+        showToast(t(notice));
         // The administrator who added the file is still receiving it, so that
         // device cannot start it yet and gets no call to press Play.
         if (tooLarge) notifyRequester(options.requestedBy, notice);
@@ -2650,12 +2647,12 @@ function isQueueItemIdInUse(queueItemId: QueueItemId): boolean {
 
 /**
  * Add files on the host, from the first one as far as the playlist has room,
- * and say in one notice what was left out. An administrator's upload brings its own chat line and
+ * and name what was left out in a window. An administrator's upload brings its own chat line and
  * its confirmation on the administrator's device, both once per batch.
  */
 function appendStandardHostFiles(
   files: readonly File[],
-  rejectedCount = 0,
+  unsupported: readonly File[] = [],
   actorName = localQueueActorName(),
   targetSlot = getActivePlaylistSlot(),
   uploader?: DataConnection,
@@ -2671,11 +2668,21 @@ function appendStandardHostFiles(
   }
 
   const fitting = files.slice(0, playlistSlotRoom(targetSlot));
+  const leftOut = [
+    ...filesNotAdded(files.slice(fitting.length), 'playlistFull'),
+    ...filesNotAdded(unsupported, 'unsupported'),
+  ];
+  const nameLeftOut = (): void => {
+    if (leftOut.length === 0) return;
+    showFilesNotAdded(leftOut).catch((error) => {
+      log.warn('[Playlist] The window for files that were left out failed', error);
+    });
+  };
   if (fitting.length === 0) {
-    showToast(t('playlist.queue_full'));
+    if (uploader) showToast(t('playlist.queue_full'));
+    else nameLeftOut();
     return false;
   }
-  const overflowCount = files.length - fitting.length;
 
   const addedItems = fitting.map((file, index): PlaylistItem => ({
     // The upload names its queue item: the sender then knows its own file in it.
@@ -2690,18 +2697,11 @@ function appendStandardHostFiles(
     videoId: null,
     playlistId: null,
   }));
-  const addedMessage = t('toast.added_tracks', { count: addedItems.length });
-  const leftOutMessage = [
-    overflowCount > 0 && t('toast.tracks_left_out_full', { count: overflowCount }),
-    rejectedCount > 0 && t('toast.unsupported_files_excluded', { count: rejectedCount }),
-  ]
-    .filter(Boolean)
-    .join('\n');
   const announce = (): void => {
     if (uploader) return;
     broadcastTracksAdded(actorName, addedItems.length, addedItems[0]?.title);
-    if (leftOutMessage) showToast(`${addedMessage}\n${leftOutMessage}`, { keepReadable: true });
-    else showToast(addedMessage);
+    showToast(t('toast.added_tracks', { count: addedItems.length }));
+    nameLeftOut();
   };
 
   // The room switched playlists after these files were chosen. They still go
@@ -2732,11 +2732,7 @@ function appendStandardHostFiles(
     // the first one, also when it replaces a first file that was removed.
     if (!getState('player.hasPlayed')) setState('player.isFirstTrackLoad', true);
     observePlayTrack(
-      playTrack(firstAddedQueueItemId, undefined, {
-        requestedBy: uploader,
-        // The first track is ready at once, and its notice replaces the one above.
-        leftOutNotice: overflowCount > 0 ? `${addedMessage}\n${leftOutMessage}` : leftOutMessage,
-      }),
+      playTrack(firstAddedQueueItemId, undefined, { requestedBy: uploader }),
       'autoplay the first added track',
     );
   } else {
@@ -2764,7 +2760,7 @@ async function handleFilesSelected(selected: FileList | readonly File[] | null):
   const { accepted, rejected } = partitionAudioFileCandidates(files);
 
   if (accepted.length === 0) {
-    if (rejected.length > 0) showToast(t('toast.no_supported_audio_files'));
+    if (rejected.length > 0) await showFilesNotAdded(filesNotAdded(rejected, 'unsupported'));
     return;
   }
 
@@ -2772,13 +2768,13 @@ async function handleFilesSelected(selected: FileList | readonly File[] | null):
   // playlist publication. Standard rooms have no registered hook and retain
   // the original in-memory path below.
   if (getRoomContext().kind === 'pro') {
-    if (handleProRoomFiles(accepted, rejected.length)) return;
+    if (handleProRoomFiles(accepted, rejected)) return;
     showToast(t('error.network_generic'));
     return;
   }
 
   if (hostConn && getRoomContext().kind === 'standard') {
-    uploadStandardOperatorFiles(accepted, rejected.length).catch((error) => {
+    uploadStandardOperatorFiles(accepted, rejected).catch((error) => {
       log.warn('[Playlist] Standard-room operator upload failed', error);
     });
     return;
@@ -2810,7 +2806,7 @@ async function handleFilesSelected(selected: FileList | readonly File[] | null):
     if (getState('network.sessionCode') !== sessionCode) targetSlot = getActivePlaylistSlot();
   }
 
-  appendStandardHostFiles(accepted, rejected.length, localQueueActorName(), targetSlot);
+  appendStandardHostFiles(accepted, rejected, localQueueActorName(), targetSlot);
 }
 
 // ─── Init ──────────────────────────────────────────────────────────
@@ -3725,7 +3721,7 @@ export function initPlaylist(): void {
       } else {
         const actorName = queueActorNameForConnection(conn);
         outcome = actorName
-          ? appendStandardHostFiles(accepted, 0, actorName, targetSlot, conn, uploadId)
+          ? appendStandardHostFiles(accepted, [], actorName, targetSlot, conn, uploadId)
           : false;
       }
     } finally {

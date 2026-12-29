@@ -214,7 +214,6 @@ const en: Record<I18nKey, string> = {
     'Waiting for the host device to respond\nYour request may take effect later',
   'playlist.queue_full': 'The playlist is full',
   'playlist.mutation_retry': 'The playlist changed\nPlease try again',
-  'transfer.host_busy': 'Host is processing another file\nTry again soon',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Place the device in the center',
@@ -662,7 +661,6 @@ const en: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     "A device couldn't play this track\nPlayback is continuing for everyone else",
   'toast.added_tracks': '{{count}} tracks added',
-  'toast.tracks_left_out_full': 'Not added because the playlist is full: {{count}}',
   'toast.deleted_tracks': 'Deleted {{count}} tracks',
   'toast.copied_tracks': 'Copied {{count}} tracks',
   'toast.moved_tracks': 'Moved {{count}} tracks',
@@ -720,11 +718,6 @@ const en: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Please add media',
   'toast.no_invite_code': 'No invite code yet',
   'toast.cant_select_file': "Can't select a file",
-  'toast.unsupported_files_excluded': 'Unsupported files skipped: {{count}}',
-  'toast.oversized_files_excluded': 'Files over 200 MB skipped: {{count}}',
-  'toast.no_supported_audio_files':
-    'No supported audio files to add\nSelect a file such as mp3, m4a or wav',
-  'toast.folders_not_added': "Folders can't be added\nSelect the files inside the folder",
   'dialog.large_room_file.title': 'File sharing in a large room',
   'dialog.large_room_file.message':
     'More than 8 participant devices are on this network, so files are sent through an internet server. This can take longer.\n\nContinue?',
@@ -835,8 +828,22 @@ const en: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Add local files',
   'dialog.file_drop.message': 'Add {{count}} files?',
-  'dialog.file_drop.unsupported_notice': "{{count}} unsupported files won't be added.",
-  'dialog.file_drop.folder_notice': "Folders won't be added.",
+  'dialog.files_not_added.title': "{{count}} files couldn't be added",
+  'dialog.files_not_added.unsupported': 'Unsupported format',
+  'dialog.files_not_added.playlist_full': 'Playlist full',
+  'dialog.files_not_added.too_large': 'Over 200 MB',
+  'dialog.files_not_added.empty': 'Empty file',
+  'dialog.files_not_added.folder': 'Folder',
+  'dialog.files_not_added.permission': 'No media management permission',
+  'dialog.files_not_added.host_busy': 'Host device busy with another file',
+  'dialog.files_not_added.host_silent': 'No response from the host device',
+  'dialog.files_not_added.offline': 'No internet connection',
+  'dialog.files_not_added.interrupted': 'Upload interrupted',
+  'dialog.files_not_added.storage_full': 'Not enough PRO room storage',
+  'dialog.files_not_added.track_limit': 'PRO room track limit reached',
+  'dialog.files_not_added.congestion': 'Temporarily busy',
+  'dialog.files_not_added.playlist_switched': 'Playlist switched',
+  'dialog.files_not_added.maintenance': 'Service under maintenance',
   'dialog.return_home_title': 'Leave session',
   'dialog.return_home_msg': 'Return to the start screen?',
   'dialog.return_home_detail': 'You will be disconnected from the current session.',
@@ -994,29 +1001,9 @@ const en: Record<I18nKey, string> = {
     'Continuing here will disconnect the previous connection. Any uploads and system audio sharing there will end too.',
   'pro.active_tab_replaced': 'This PRO room is already open in another tab',
   'pro.use_this_tab': 'Continue here',
-  'pro.upload.retry_unavailable': 'The upload can no longer be completed. Start a new upload.',
-  'pro.upload.failed_retryable': "The upload couldn't be completed. Please try again.",
   'pro.upload.maintenance': 'The service is under maintenance. Try again in a little while.',
-  'pro.upload.empty_file': 'An empty file cannot be uploaded.',
-  'pro.upload.file_too_large': 'The 200 MB per-file limit is exceeded.',
-  'pro.upload.quota_exceeded':
-    'This PRO room does not have enough space. Delete some tracks, then try again.',
-  'pro.upload.playlist_full': 'The playlist is full. Delete some tracks, then try again.',
-  'pro.upload.room_capacity':
-    'This PRO room cannot hold any more tracks. Delete some tracks, then try again.',
-  'pro.upload.room_state_limit':
-    'This PRO room cannot accept more changes right now. Please try again in a little while.',
-  'pro.upload.pending_limit':
-    'This PRO room has too many unfinished uploads. Please try again in a little while.',
-  'pro.upload.playlist_switched':
-    'Another playlist became active before the upload finished. Start a new upload.',
-  'pro.upload.permission_required': 'Media management permission is required.',
   'pro.upload.confirming': 'Finishing upload {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Uploading tracks {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': "Some tracks couldn't be uploaded",
-  'pro.upload.all_failed_title': 'Upload failed',
-  'pro.upload.batch_failed_message':
-    "We couldn't upload {{failed}} of the {{total}} tracks you requested.",
   'pro.upload.cancel_file': 'Cancel upload of {{name}}',
   'pro.upload.confirming_file': 'Finishing upload of {{name}}',
   'pro.downloading': 'Loading file...',

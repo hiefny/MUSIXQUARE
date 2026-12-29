@@ -217,7 +217,6 @@ const sv: Record<I18nKey, string> = {
     'Väntar på svar från värdenheten\nDin begäran kan börja gälla senare',
   'playlist.queue_full': 'Spellistan är full',
   'playlist.mutation_retry': 'Spellistan har ändrats\nFörsök igen',
-  'transfer.host_busy': 'Värden bearbetar en annan fil\nFörsök igen snart',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Placera enheten i mitten',
@@ -678,7 +677,6 @@ const sv: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'En enhet kunde inte spela upp spåret\nUppspelningen fortsätter för alla andra',
   'toast.added_tracks': '{{count}} spår har lagts till',
-  'toast.tracks_left_out_full': 'Lades inte till eftersom spellistan är full: {{count}}',
   'toast.deleted_tracks': '{{count}} spår har raderats',
   'toast.copied_tracks': '{{count}} spår har kopierats',
   'toast.moved_tracks': '{{count}} spår har flyttats',
@@ -737,11 +735,6 @@ const sv: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Lägg till media',
   'toast.no_invite_code': 'Det finns ingen inbjudningskod ännu',
   'toast.cant_select_file': 'Det går inte att välja en fil',
-  'toast.unsupported_files_excluded': 'Filer som inte stöds hoppades över: {{count}}',
-  'toast.oversized_files_excluded': 'Filer över 200 MB hoppades över: {{count}}',
-  'toast.no_supported_audio_files':
-    'Det finns inga ljudfiler som stöds att lägga till\nVälj en fil som mp3, m4a eller wav',
-  'toast.folders_not_added': 'Mappar kan inte läggas till\nVälj filerna i mappen',
   'dialog.large_room_file.title': 'Fildelning i ett stort rum',
   'dialog.large_room_file.message':
     'Det finns fler än 8 deltagarenheter i samma nätverk, så filer skickas via en internetserver. Det kan ta längre tid.\n\nVill du fortsätta?',
@@ -857,9 +850,22 @@ const sv: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Lägg till lokala filer',
   'dialog.file_drop.message': 'Lägg till {{count}} filer?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} filer som inte stöds kommer inte att läggas till.',
-  'dialog.file_drop.folder_notice': 'Mappar läggs inte till.',
+  'dialog.files_not_added.title': '{{count}} filer kunde inte läggas till',
+  'dialog.files_not_added.unsupported': 'Formatet stöds inte',
+  'dialog.files_not_added.playlist_full': 'Spellistan är full',
+  'dialog.files_not_added.too_large': 'Över 200 MB',
+  'dialog.files_not_added.empty': 'Tom fil',
+  'dialog.files_not_added.folder': 'Mapp',
+  'dialog.files_not_added.permission': 'Ingen behörighet att hantera media',
+  'dialog.files_not_added.host_busy': 'Värden bearbetar en annan fil',
+  'dialog.files_not_added.host_silent': 'Inget svar från värdenheten',
+  'dialog.files_not_added.offline': 'Ingen internetanslutning',
+  'dialog.files_not_added.interrupted': 'Uppladdningen bröts',
+  'dialog.files_not_added.storage_full': 'För lite plats i PRO-rummet',
+  'dialog.files_not_added.track_limit': 'För många spår i PRO-rummet',
+  'dialog.files_not_added.congestion': 'Tillfälligt hög belastning',
+  'dialog.files_not_added.playlist_switched': 'Spellistan byttes',
+  'dialog.files_not_added.maintenance': 'Tjänsten genomgår underhåll',
   'dialog.return_home_title': 'Lämna sessionen',
   'dialog.return_home_msg': 'Vill du återgå till startskärmen?',
   'dialog.return_home_detail': 'Du kopplas från den aktuella sessionen.',
@@ -1021,30 +1027,9 @@ const sv: Record<I18nKey, string> = {
     'Om du fortsätter här avslutas den tidigare anslutningen. Uppladdningar och delning av systemljud där avslutas också.',
   'pro.active_tab_replaced': 'PRO-rummet är redan öppet i en annan flik',
   'pro.use_this_tab': 'Fortsätt här',
-  'pro.upload.retry_unavailable':
-    'Uppladdningen kan inte längre slutföras. Starta en ny uppladdning.',
-  'pro.upload.failed_retryable': 'Uppladdningen kunde inte slutföras. Försök igen.',
   'pro.upload.maintenance': 'Tjänsten genomgår underhåll just nu. Försök igen om en liten stund.',
-  'pro.upload.empty_file': 'En tom fil kan inte laddas upp.',
-  'pro.upload.file_too_large': 'Gränsen på 200 MB per fil har överskridits.',
-  'pro.upload.quota_exceeded':
-    'PRO-rummet har inte tillräckligt med plats. Ta bort några spår och försök sedan igen.',
-  'pro.upload.playlist_full': 'Spellistan är full. Ta bort några spår och försök sedan igen.',
-  'pro.upload.room_capacity':
-    'PRO-rummet har inte plats för fler spår. Ta bort några spår och försök sedan igen.',
-  'pro.upload.room_state_limit':
-    'PRO-rummet kan inte ta emot fler ändringar just nu. Försök igen om en liten stund.',
-  'pro.upload.pending_limit':
-    'PRO-rummet har för många ofärdiga uppladdningar. Försök igen om en liten stund.',
-  'pro.upload.playlist_switched':
-    'En annan spellista blev aktiv innan uppladdningen var klar. Starta en ny uppladdning.',
-  'pro.upload.permission_required': 'Behörighet att hantera media krävs.',
   'pro.upload.confirming': 'Slutför uppladdning {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Laddar upp spår {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Vissa spår kunde inte laddas upp',
-  'pro.upload.all_failed_title': 'Uppladdningen misslyckades',
-  'pro.upload.batch_failed_message':
-    '{{failed}} av de {{total}} begärda spåren kunde inte laddas upp.',
   'pro.upload.cancel_file': 'Avbryt uppladdningen av {{name}}',
   'pro.upload.confirming_file': 'Slutför uppladdningen av {{name}}',
   'pro.downloading': 'Läser in filen…',
@@ -1170,9 +1155,7 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: 'Lägg till {{count}} fil?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} fil som inte stöds kommer inte att läggas till.',
-  },
+  'dialog.files_not_added.title': { one: '{{count}} fil kunde inte läggas till' },
   'pro.join_rate_limited': {
     one: 'För många försök att ansluta\nFörsök igen om {{count}} minut',
   },

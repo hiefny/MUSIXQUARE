@@ -215,7 +215,6 @@ const pl: Record<I18nKey, string> = {
     'Oczekiwanie na odpowiedź urządzenia hosta\nPolecenie może zadziałać z opóźnieniem',
   'playlist.queue_full': 'Playlista jest pełna',
   'playlist.mutation_retry': 'Playlista uległa zmianie\nSpróbuj ponownie',
-  'transfer.host_busy': 'Host przetwarza inny plik\nSpróbuj ponownie za chwilę',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Umieść urządzenie na środku',
@@ -683,7 +682,6 @@ const pl: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Odtworzenie materiału nie powiodło się na jednym z urządzeń\nOdtwarzanie jest kontynuowane na pozostałych',
   'toast.added_tracks': 'Dodane materiały: {{count}}',
-  'toast.tracks_left_out_full': 'Nie dodano, bo playlista jest pełna: {{count}}',
   'toast.deleted_tracks': 'Usunięte materiały: {{count}}',
   'toast.copied_tracks': 'Skopiowane materiały: {{count}}',
   'toast.moved_tracks': 'Przeniesione materiały: {{count}}',
@@ -743,11 +741,6 @@ const pl: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Dodaj multimedia do odtworzenia',
   'toast.no_invite_code': 'Kod zaproszenia nie został jeszcze wygenerowany',
   'toast.cant_select_file': 'Nie można wybrać pliku',
-  'toast.unsupported_files_excluded': 'Pominięte nieobsługiwane pliki: {{count}}',
-  'toast.oversized_files_excluded': 'Pominięte pliki większe niż 200 MB: {{count}}',
-  'toast.no_supported_audio_files':
-    'Brak obsługiwanych plików dźwiękowych do dodania\nWybierz plik, na przykład mp3, m4a lub wav',
-  'toast.folders_not_added': 'Nie można dodawać folderów\nWybierz pliki znajdujące się w folderze',
   'dialog.large_room_file.title': 'Udostępnianie plików w dużym pokoju',
   'dialog.large_room_file.message':
     'W tej samej sieci jest więcej niż 8 urządzeń uczestników, dlatego pliki są wysyłane przez serwer internetowy. Może to potrwać dłużej.\n\nCzy chcesz kontynuować?',
@@ -867,8 +860,22 @@ const pl: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Dodaj pliki lokalne',
   'dialog.file_drop.message': 'Dodać wybrane pliki ({{count}})?',
-  'dialog.file_drop.unsupported_notice': 'Nieobsługiwane pliki nie zostaną dodane: {{count}}.',
-  'dialog.file_drop.folder_notice': 'Foldery nie zostaną dodane.',
+  'dialog.files_not_added.title': 'Nie udało się dodać plików: {{count}}',
+  'dialog.files_not_added.unsupported': 'Nieobsługiwany format',
+  'dialog.files_not_added.playlist_full': 'Playlista jest pełna',
+  'dialog.files_not_added.too_large': 'Ponad 200 MB',
+  'dialog.files_not_added.empty': 'Pusty plik',
+  'dialog.files_not_added.folder': 'Folder',
+  'dialog.files_not_added.permission': 'Brak uprawnienia do zarządzania multimediami',
+  'dialog.files_not_added.host_busy': 'Host przetwarza inny plik',
+  'dialog.files_not_added.host_silent': 'Urządzenie hosta nie odpowiada',
+  'dialog.files_not_added.offline': 'Brak połączenia internetowego',
+  'dialog.files_not_added.interrupted': 'Przesyłanie przerwane',
+  'dialog.files_not_added.storage_full': 'Za mało miejsca w pokoju PRO',
+  'dialog.files_not_added.track_limit': 'Za dużo materiałów w pokoju PRO',
+  'dialog.files_not_added.congestion': 'Chwilowe przeciążenie',
+  'dialog.files_not_added.playlist_switched': 'Przełączono na inną playlistę',
+  'dialog.files_not_added.maintenance': 'Trwa konserwacja usługi',
   'dialog.return_home_title': 'Wyjdź z pokoju',
   'dialog.return_home_msg': 'Czy chcesz powrócić do ekranu startowego?',
   'dialog.return_home_detail': 'Połączenie z obecnym pokojem zostanie przerwane.',
@@ -1029,30 +1036,9 @@ const pl: Record<I18nKey, string> = {
     'Kontynuowanie tutaj zakończy poprzednie połączenie. Zakończy też trwające tam przesyłanie i udostępnianie dźwięku systemowego.',
   'pro.active_tab_replaced': 'Ten pokój PRO jest już otwarty w innej karcie',
   'pro.use_this_tab': 'Kontynuuj tu',
-  'pro.upload.retry_unavailable':
-    'Nie można już dokończyć przesyłania. Rozpocznij nowe przesyłanie.',
-  'pro.upload.failed_retryable': 'Nie udało się dokończyć przesyłania. Spróbuj ponownie.',
   'pro.upload.maintenance': 'Trwa konserwacja usługi. Spróbuj ponownie za chwilę.',
-  'pro.upload.empty_file': 'Nie można przesłać pustego pliku.',
-  'pro.upload.file_too_large': 'Przekroczono limit 200 MB na plik.',
-  'pro.upload.quota_exceeded':
-    'W tym pokoju PRO nie ma dość miejsca. Usuń kilka materiałów i spróbuj ponownie.',
-  'pro.upload.playlist_full': 'Playlista jest pełna. Usuń kilka materiałów i spróbuj ponownie.',
-  'pro.upload.room_capacity':
-    'Ten pokój PRO nie pomieści więcej materiałów. Usuń kilka materiałów i spróbuj ponownie.',
-  'pro.upload.room_state_limit':
-    'Ten pokój PRO nie może teraz przyjąć więcej zmian. Spróbuj ponownie za chwilę.',
-  'pro.upload.pending_limit':
-    'W tym pokoju PRO jest zbyt wiele niedokończonych przesyłań. Spróbuj ponownie za chwilę.',
-  'pro.upload.playlist_switched':
-    'Zanim przesyłanie się zakończyło, aktywna stała się inna playlista. Rozpocznij nowe przesyłanie.',
-  'pro.upload.permission_required': 'Wymagane jest uprawnienie do zarządzania multimediami.',
   'pro.upload.confirming': 'Kończenie przesyłania {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Przesyłanie materiałów {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Nie udało się przesłać części materiałów',
-  'pro.upload.all_failed_title': 'Przesyłanie nie powiodło się',
-  'pro.upload.batch_failed_message':
-    'Nie udało się przesłać {{failed}} z {{total}} wybranych materiałów.',
   'pro.upload.cancel_file': 'Anuluj przesyłanie {{name}}',
   'pro.upload.confirming_file': 'Kończenie przesyłania {{name}}',
   'pro.downloading': 'Ładowanie pliku…',
@@ -1247,20 +1233,15 @@ export const pluralMessages = {
     few: 'Przeniesiono {{count}} materiały',
     many: 'Przeniesiono {{count}} materiałów',
   },
-  'toast.unsupported_files_excluded': {
-    one: 'Pominięto {{count}} nieobsługiwany plik',
-    few: 'Pominięto {{count}} nieobsługiwane pliki',
-    many: 'Pominięto {{count}} nieobsługiwanych plików',
-  },
   'dialog.file_drop.message': {
     one: 'Dodać {{count}} plik?',
     few: 'Dodać {{count}} pliki?',
     many: 'Dodać {{count}} plików?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} nieobsługiwany plik nie zostanie dodany.',
-    few: '{{count}} nieobsługiwane pliki nie zostaną dodane.',
-    many: '{{count}} nieobsługiwanych plików nie zostanie dodanych.',
+  'dialog.files_not_added.title': {
+    one: 'Nie udało się dodać {{count}} pliku',
+    few: 'Nie udało się dodać {{count}} plików',
+    many: 'Nie udało się dodać {{count}} plików',
   },
   'dialog.return_home_uploads': {
     one: 'Przesyłanie {{count}} materiału zostanie anulowane.',

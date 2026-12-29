@@ -211,7 +211,6 @@ const kn: Record<I18nKey, string> = {
   'playlist.host_answer_pending': 'ಹೋಸ್ಟ್ ಸಾಧನದ ಪ್ರತಿಕ್ರಿಯೆಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ\nನಿಮ್ಮ ವಿನಂತಿ ತಡವಾಗಿ ಅನ್ವಯವಾಗಬಹುದು',
   'playlist.queue_full': 'ಪ್ಲೇಲಿಸ್ಟ್ ತುಂಬಿದೆ',
   'playlist.mutation_retry': 'ಪ್ಲೇಲಿಸ್ಟ್ ಬದಲಾಗಿದೆ\nಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
-  'transfer.host_busy': 'ಹೋಸ್ಟ್ ಮತ್ತೊಂದು ಫೈಲ್ ಅನ್ನು ಪ್ರಕ್ರಿಯೆಗೊಳಿಸುತ್ತಿದ್ದಾರೆ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'ಸಾಧನವನ್ನು ಮಧ್ಯದಲ್ಲಿ ಇರಿಸಿ',
@@ -649,7 +648,6 @@ const kn: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'ಒಂದು ಸಾಧನವು ಈ ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಪ್ಲೇ ಮಾಡಲು ವಿಫಲವಾಗಿದೆ\nಉಳಿದ ಎಲ್ಲರಿಗೂ ಪ್ಲೇಬ್ಯಾಕ್ ಮುಂದುವರಿಯುತ್ತಿದೆ',
   'toast.added_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ',
-  'toast.tracks_left_out_full': 'ಪ್ಲೇಲಿಸ್ಟ್ ತುಂಬಿರುವುದರಿಂದ ಸೇರಿಸಲಾಗಿಲ್ಲ: {{count}}',
   'toast.deleted_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಳಿಸಲಾಗಿದೆ',
   'toast.copied_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ನಕಲಿಸಲಾಗಿದೆ',
   'toast.moved_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಸರಿಸಲಾಗಿದೆ',
@@ -701,10 +699,6 @@ const kn: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'ದಯವಿಟ್ಟು ಮೀಡಿಯಾ ಸೇರಿಸಿ',
   'toast.no_invite_code': 'ಇನ್ನೂ ಆಮಂತ್ರಣ ಕೋಡ್ ಇಲ್ಲ',
   'toast.cant_select_file': 'ಫೈಲ್ ಆರಿಸಲಾಗುವುದಿಲ್ಲ',
-  'toast.unsupported_files_excluded': 'ಬೆಂಬಲಿಸದ ಫೈಲ್‌ಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ: {{count}}',
-  'toast.oversized_files_excluded': '200 MB ಗಿಂತ ದೊಡ್ಡ ಫೈಲ್‌ಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ: {{count}}',
-  'toast.no_supported_audio_files': 'ಸೇರಿಸಲು ಬೆಂಬಲಿತ ಆಡಿಯೊ ಫೈಲ್‌ಗಳಿಲ್ಲ\nmp3, m4a ಅಥವಾ wav ನಂತಹ ಫೈಲ್ ಆರಿಸಿ',
-  'toast.folders_not_added': 'ಫೋಲ್ಡರ್‌ಗಳನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ\nಫೋಲ್ಡರ್ ಒಳಗಿನ ಫೈಲ್‌ಗಳನ್ನು ಆರಿಸಿ',
   'dialog.large_room_file.title': 'ದೊಡ್ಡ ರೂಮ್‌ನಲ್ಲಿ ಫೈಲ್ ಹಂಚಿಕೆ',
   'dialog.large_room_file.message':
     'ಒಂದೇ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ಭಾಗವಹಿಸುವವರ 8ಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಾಧನಗಳಿವೆ, ಆದ್ದರಿಂದ ಫೈಲ್‌ಗಳನ್ನು ಇಂಟರ್ನೆಟ್ ಸರ್ವರ್ ಮೂಲಕ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಇದಕ್ಕೆ ಹೆಚ್ಚು ಸಮಯ ಬೇಕಾಗಬಹುದು.\n\nಮುಂದುವರಿಸಬೇಕೆ?',
@@ -811,8 +805,22 @@ const kn: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'ಸ್ಥಳೀಯ ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಿ',
   'dialog.file_drop.message': '{{count}} ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಬೇಕೆ?',
-  'dialog.file_drop.unsupported_notice': 'ಬೆಂಬಲಿಸದ {{count}} ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.',
-  'dialog.file_drop.folder_notice': 'ಫೋಲ್ಡರ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.',
+  'dialog.files_not_added.title': '{{count}} ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗಲಿಲ್ಲ',
+  'dialog.files_not_added.unsupported': 'ಬೆಂಬಲಿಸದ ಸ್ವರೂಪ',
+  'dialog.files_not_added.playlist_full': 'ಪ್ಲೇಲಿಸ್ಟ್ ತುಂಬಿದೆ',
+  'dialog.files_not_added.too_large': '200 MB ಗಿಂತ ಹೆಚ್ಚು',
+  'dialog.files_not_added.empty': 'ಖಾಲಿ ಫೈಲ್',
+  'dialog.files_not_added.folder': 'ಫೋಲ್ಡರ್',
+  'dialog.files_not_added.permission': 'ಮೀಡಿಯಾ ನಿರ್ವಹಣೆಯ ಅನುಮತಿ ಇಲ್ಲ',
+  'dialog.files_not_added.host_busy': 'ಹೋಸ್ಟ್ ಸಾಧನ ಬೇರೆ ಫೈಲ್‌ನಲ್ಲಿ ನಿರತ',
+  'dialog.files_not_added.host_silent': 'ಹೋಸ್ಟ್ ಸಾಧನದಿಂದ ಪ್ರತಿಕ್ರಿಯೆ ಇಲ್ಲ',
+  'dialog.files_not_added.offline': 'ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕವಿಲ್ಲ',
+  'dialog.files_not_added.interrupted': 'ಅಪ್‌ಲೋಡ್ ಅರ್ಧಕ್ಕೆ ನಿಂತಿದೆ',
+  'dialog.files_not_added.storage_full': 'PRO ರೂಮ್‌ನಲ್ಲಿ ಸಾಕಷ್ಟು ಸ್ಥಳವಿಲ್ಲ',
+  'dialog.files_not_added.track_limit': 'PRO ರೂಮ್‌ನ ಟ್ರ್ಯಾಕ್ ಮಿತಿ ತಲುಪಿದೆ',
+  'dialog.files_not_added.congestion': 'ತಾತ್ಕಾಲಿಕ ದಟ್ಟಣೆ',
+  'dialog.files_not_added.playlist_switched': 'ಬೇರೆ ಪ್ಲೇಲಿಸ್ಟ್ ಸಕ್ರಿಯವಾಯಿತು',
+  'dialog.files_not_added.maintenance': 'ಸೇವೆಯ ನಿರ್ವಹಣೆ ನಡೆಯುತ್ತಿದೆ',
   'dialog.return_home_title': 'ಸೆಷನ್‌ನಿಂದ ಹೊರಡಿ',
   'dialog.return_home_msg': 'ಪ್ರಾರಂಭದ ಪರದೆಗೆ ಹಿಂತಿರುಗಬೇಕೆ?',
   'dialog.return_home_detail': 'ಪ್ರಸ್ತುತ ಸೆಷನ್‌ನಿಂದ ನಿಮ್ಮ ಸಂಪರ್ಕ ಕಡಿತಗೊಳ್ಳುತ್ತದೆ.',
@@ -965,29 +973,9 @@ const kn: Record<I18nKey, string> = {
     'ಇಲ್ಲಿ ಮುಂದುವರಿದರೆ ಹಿಂದಿನ ಸಂಪರ್ಕ ಕಡಿತಗೊಳ್ಳುತ್ತದೆ. ಅಲ್ಲಿ ನಡೆಯುತ್ತಿರುವ ಅಪ್‌ಲೋಡ್‌ಗಳು ಮತ್ತು ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆಯೂ ಮುಗಿಯುತ್ತವೆ.',
   'pro.active_tab_replaced': 'ಈ PRO ರೂಮ್ ಈಗಾಗಲೇ ಮತ್ತೊಂದು ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆದಿದೆ',
   'pro.use_this_tab': 'ಇಲ್ಲಿ ಮುಂದುವರಿಸಿ',
-  'pro.upload.retry_unavailable': 'ಅಪ್‌ಲೋಡ್ ಅನ್ನು ಇನ್ನು ಪೂರ್ಣಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಹೊಸ ಅಪ್‌ಲೋಡ್ ಪ್ರಾರಂಭಿಸಿ.',
-  'pro.upload.failed_retryable': 'ಅಪ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   'pro.upload.maintenance': 'ಈಗ ಸೇವೆಯ ನಿರ್ವಹಣೆ ನಡೆಯುತ್ತಿದೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-  'pro.upload.empty_file': 'ಖಾಲಿ ಫೈಲ್ ಅನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.',
-  'pro.upload.file_too_large': 'ಪ್ರತಿ ಫೈಲ್‌ಗೆ ಇರುವ 200 MB ಮಿತಿ ಮೀರಿದೆ.',
-  'pro.upload.quota_exceeded':
-    'ಈ PRO ರೂಮ್‌ನಲ್ಲಿ ಸಾಕಷ್ಟು ಸ್ಥಳವಿಲ್ಲ. ಕೆಲವು ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಳಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-  'pro.upload.playlist_full': 'ಪ್ಲೇಲಿಸ್ಟ್ ತುಂಬಿದೆ. ಕೆಲವು ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಳಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-  'pro.upload.room_capacity':
-    'ಈ PRO ರೂಮ್‌ಗೆ ಇನ್ನಷ್ಟು ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಕೆಲವು ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಳಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-  'pro.upload.room_state_limit':
-    'ಈ PRO ರೂಮ್‌ನಲ್ಲಿ ಈಗ ಇನ್ನಷ್ಟು ಬದಲಾವಣೆಗಳನ್ನು ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-  'pro.upload.pending_limit':
-    'ಈ PRO ರೂಮ್‌ನಲ್ಲಿ ಪೂರ್ಣಗೊಳ್ಳದ ಅಪ್‌ಲೋಡ್‌ಗಳು ತುಂಬಾ ಹೆಚ್ಚಾಗಿವೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-  'pro.upload.playlist_switched':
-    'ಅಪ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಳ್ಳುವ ಮೊದಲೇ ಬೇರೆ ಪ್ಲೇಲಿಸ್ಟ್ ಸಕ್ರಿಯವಾಯಿತು. ಹೊಸ ಅಪ್‌ಲೋಡ್ ಪ್ರಾರಂಭಿಸಿ.',
-  'pro.upload.permission_required': 'ಮೀಡಿಯಾ ನಿರ್ವಹಣೆಯ ಅನುಮತಿ ಅಗತ್ಯವಿದೆ.',
   'pro.upload.confirming': 'ಅಪ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಳಿಸಲಾಗುತ್ತಿದೆ {{current}}/{{total}}',
   'pro.upload.batch_progress': 'ಟ್ರ್ಯಾಕ್‌ಗಳು ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿವೆ {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'ಕೆಲವು ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ',
-  'pro.upload.all_failed_title': 'ಅಪ್‌ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ',
-  'pro.upload.batch_failed_message':
-    'ನೀವು ವಿನಂತಿಸಿದ {{total}} ಟ್ರ್ಯಾಕ್‌ಗಳಲ್ಲಿ {{failed}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.',
   'pro.upload.cancel_file': '{{name}} ಅಪ್‌ಲೋಡ್ ರದ್ದುಮಾಡಿ',
   'pro.upload.confirming_file': '{{name}} ಅಪ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಳಿಸಲಾಗುತ್ತಿದೆ',
   'pro.downloading': 'ಫೈಲ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
@@ -1113,15 +1101,10 @@ export const pluralMessages = {
   'playlist.move_title': { one: 'ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಸರಿಸಿ ({{count}})' },
   'toast.copied_tracks': { one: '{{count}} ಟ್ರ್ಯಾಕ್ ನಕಲಿಸಲಾಗಿದೆ' },
   'toast.moved_tracks': { one: '{{count}} ಟ್ರ್ಯಾಕ್ ಸರಿಸಲಾಗಿದೆ' },
-  'toast.unsupported_files_excluded': {
-    one: 'ಬೆಂಬಲಿಸದ ಫೈಲ್ ಅನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ: {{count}}',
-  },
   'dialog.file_drop.message': {
     one: '{{count}} ಫೈಲ್ ಸೇರಿಸಬೇಕೆ?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: 'ಬೆಂಬಲಿಸದ {{count}} ಫೈಲ್ ಅನ್ನು ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.',
-  },
+  'dialog.files_not_added.title': { one: '{{count}} ಫೈಲ್ ಸೇರಿಸಲಾಗಲಿಲ್ಲ' },
   'dialog.return_home_uploads': { one: 'ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿರುವ {{count}} ಟ್ರ್ಯಾಕ್ ರದ್ದಾಗುತ್ತದೆ.' },
   'pro.join_rate_limited': {
     one: 'ಸೇರುವ ಪ್ರಯತ್ನಗಳು ತುಂಬಾ ಹೆಚ್ಚಾಗಿವೆ\n{{count}} ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',

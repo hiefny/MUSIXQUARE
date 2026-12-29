@@ -219,7 +219,6 @@ const bg: Record<I18nKey, string> = {
     'Изчаква се отговор от устройството на хоста\nЗаявката ти може да се изпълни по-късно',
   'playlist.queue_full': 'Плейлистът е пълен',
   'playlist.mutation_retry': 'Плейлистът се промени\nОпитай отново',
-  'transfer.host_busy': 'Хостът обработва друг файл\nОпитай отново след малко',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Постави устройството в центъра',
@@ -685,7 +684,6 @@ const bg: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Едно устройство не успя да възпроизведе песента\nВъзпроизвеждането продължава за останалите',
   'toast.added_tracks': 'Добавени песни: {{count}}',
-  'toast.tracks_left_out_full': 'Недобавени, защото плейлистът е пълен: {{count}}',
   'toast.deleted_tracks': 'Изтрити песни: {{count}}',
   'toast.copied_tracks': 'Копирани песни: {{count}}',
   'toast.moved_tracks': 'Преместени песни: {{count}}',
@@ -744,11 +742,6 @@ const bg: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Добави медия',
   'toast.no_invite_code': 'Все още няма код за покана',
   'toast.cant_select_file': 'Файлът не може да бъде избран',
-  'toast.unsupported_files_excluded': 'Пропуснати неподдържани файлове: {{count}}',
-  'toast.oversized_files_excluded': 'Пропуснати файлове над 200 MB: {{count}}',
-  'toast.no_supported_audio_files':
-    'Няма поддържани аудиофайлове за добавяне\nИзбери файл като mp3, m4a или wav',
-  'toast.folders_not_added': 'Папките не могат да се добавят\nИзбери файловете в папката',
   'dialog.large_room_file.title': 'Споделяне на файлове в голяма стая',
   'dialog.large_room_file.message':
     'В една и съща мрежа има повече от 8 устройства на участници, затова файловете се изпращат през интернет сървър. Това може да отнеме повече време.\n\nДа продължим ли?',
@@ -866,9 +859,22 @@ const bg: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Добавяне на локални файлове',
   'dialog.file_drop.message': 'Да се добавят ли тези файлове? Брой: {{count}}',
-  'dialog.file_drop.unsupported_notice':
-    'Неподдържаните файлове няма да бъдат добавени. Брой: {{count}}',
-  'dialog.file_drop.folder_notice': 'Папките няма да бъдат добавени.',
+  'dialog.files_not_added.title': 'Недобавени файлове: {{count}}',
+  'dialog.files_not_added.unsupported': 'Неподдържан формат',
+  'dialog.files_not_added.playlist_full': 'Плейлистът е пълен',
+  'dialog.files_not_added.too_large': 'Над 200 MB',
+  'dialog.files_not_added.empty': 'Празен файл',
+  'dialog.files_not_added.folder': 'Папка',
+  'dialog.files_not_added.permission': 'Няма разрешение за управление на медията',
+  'dialog.files_not_added.host_busy': 'Хостът обработва друг файл',
+  'dialog.files_not_added.host_silent': 'Устройството на хоста не отговаря',
+  'dialog.files_not_added.offline': 'Няма интернет връзка',
+  'dialog.files_not_added.interrupted': 'Качването прекъсна',
+  'dialog.files_not_added.storage_full': 'Не достига място в PRO стаята',
+  'dialog.files_not_added.track_limit': 'Твърде много песни в PRO стаята',
+  'dialog.files_not_added.congestion': 'Временно претоварване',
+  'dialog.files_not_added.playlist_switched': 'Отворен е друг плейлист',
+  'dialog.files_not_added.maintenance': 'Поддръжка на услугата',
   'dialog.return_home_title': 'Напускане на стаята',
   'dialog.return_home_msg': 'Да се върнем ли към началния екран?',
   'dialog.return_home_detail': 'Връзката с текущата стая ще бъде прекъсната.',
@@ -1029,29 +1035,10 @@ const bg: Record<I18nKey, string> = {
     'Ако продължиш тук, предишната връзка ще бъде прекъсната. Ще приключат и качванията и споделянето на системен звук там.',
   'pro.active_tab_replaced': 'Тази PRO стая вече е отворена в друг раздел',
   'pro.use_this_tab': 'Продължи тук',
-  'pro.upload.retry_unavailable': 'Качването вече не може да бъде завършено. Започни ново качване.',
-  'pro.upload.failed_retryable': 'Качването не можа да бъде завършено. Опитай отново.',
   'pro.upload.maintenance':
     'В момента се извършва поддръжка на услугата. Опитай отново след малко.',
-  'pro.upload.empty_file': 'Празен файл не може да бъде качен.',
-  'pro.upload.file_too_large': 'Лимитът от 200 MB за един файл е надвишен.',
-  'pro.upload.quota_exceeded':
-    'В тази PRO стая няма достатъчно място. Изтрий няколко песни и опитай отново.',
-  'pro.upload.playlist_full': 'Плейлистът е пълен. Изтрий няколко песни и опитай отново.',
-  'pro.upload.room_capacity':
-    'Тази PRO стая не може да побере повече песни. Изтрий няколко песни и опитай отново.',
-  'pro.upload.room_state_limit':
-    'Тази PRO стая не може да приеме повече промени в момента. Опитай отново след малко.',
-  'pro.upload.pending_limit':
-    'В тази PRO стая има твърде много незавършени качвания. Опитай отново след малко.',
-  'pro.upload.playlist_switched':
-    'Друг плейлист стана активен, преди качването да завърши. Започни ново качване.',
-  'pro.upload.permission_required': 'Необходимо е разрешение за управление на медията.',
   'pro.upload.confirming': 'Завършване на качването: {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Качване на песни: {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Някои песни не бяха качени',
-  'pro.upload.all_failed_title': 'Качването е неуспешно',
-  'pro.upload.batch_failed_message': 'Неуспешно качени песни от заявените {{total}}: {{failed}}.',
   'pro.upload.cancel_file': 'Отмяна на качването на {{name}}',
   'pro.upload.confirming_file': 'Завършване на качването на {{name}}',
   'pro.downloading': 'Зареждане на файла...',

@@ -214,7 +214,6 @@ const ru: Record<I18nKey, string> = {
   'playlist.host_answer_pending': 'Ожидаем ответа устройства хоста\nЗапрос может выполниться позже',
   'playlist.queue_full': 'Плейлист заполнен',
   'playlist.mutation_retry': 'Плейлист изменился\nПовторите попытку',
-  'transfer.host_busy': 'Хост обрабатывает другой файл\nПовторите попытку чуть позже',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Разместите устройство в центре',
@@ -678,7 +677,6 @@ const ru: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Не удалось воспроизвести материал на одном из устройств\nВоспроизведение на остальных продолжается',
   'toast.added_tracks': 'Добавлено материалов: {{count}}',
-  'toast.tracks_left_out_full': 'Не добавлено, так как плейлист заполнен: {{count}}',
   'toast.deleted_tracks': 'Удалено материалов: {{count}}',
   'toast.copied_tracks': 'Скопировано материалов: {{count}}',
   'toast.moved_tracks': 'Перемещено материалов: {{count}}',
@@ -736,11 +734,6 @@ const ru: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Добавьте медиа для воспроизведения',
   'toast.no_invite_code': 'Код приглашения ещё не создан',
   'toast.cant_select_file': 'Не удаётся выбрать файл',
-  'toast.unsupported_files_excluded': 'Пропущено неподдерживаемых файлов: {{count}}',
-  'toast.oversized_files_excluded': 'Пропущено файлов больше 200 МБ: {{count}}',
-  'toast.no_supported_audio_files':
-    'Нет поддерживаемых аудиофайлов для добавления\nВыберите файл, например mp3, m4a или wav',
-  'toast.folders_not_added': 'Папки нельзя добавить\nВыберите файлы внутри папки',
   'dialog.large_room_file.title': 'Обмен файлами в большой комнате',
   'dialog.large_room_file.message':
     'В одной сети больше 8 устройств участников, поэтому файлы отправляются через интернет-сервер. Это может занять больше времени.\n\nПродолжить?',
@@ -860,8 +853,22 @@ const ru: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Добавить локальные файлы',
   'dialog.file_drop.message': 'Добавить выбранные файлы ({{count}})?',
-  'dialog.file_drop.unsupported_notice': 'Неподдерживаемые файлы не будут добавлены: {{count}}.',
-  'dialog.file_drop.folder_notice': 'Папки не будут добавлены.',
+  'dialog.files_not_added.title': 'Не удалось добавить файлы: {{count}}',
+  'dialog.files_not_added.unsupported': 'Неподдерживаемый формат',
+  'dialog.files_not_added.playlist_full': 'Плейлист заполнен',
+  'dialog.files_not_added.too_large': 'Больше 200 МБ',
+  'dialog.files_not_added.empty': 'Пустой файл',
+  'dialog.files_not_added.folder': 'Папка',
+  'dialog.files_not_added.permission': 'Нет права на управление медиа',
+  'dialog.files_not_added.host_busy': 'Хост обрабатывает другой файл',
+  'dialog.files_not_added.host_silent': 'Устройство хоста не отвечает',
+  'dialog.files_not_added.offline': 'Нет подключения к интернету',
+  'dialog.files_not_added.interrupted': 'Загрузка прервалась',
+  'dialog.files_not_added.storage_full': 'Не хватает места в PRO-комнате',
+  'dialog.files_not_added.track_limit': 'Лимит материалов PRO-комнаты',
+  'dialog.files_not_added.congestion': 'Временная перегрузка',
+  'dialog.files_not_added.playlist_switched': 'Открыт другой плейлист',
+  'dialog.files_not_added.maintenance': 'Идёт техобслуживание сервиса',
   'dialog.return_home_title': 'Выйти из комнаты',
   'dialog.return_home_msg': 'Вернуться на стартовый экран?',
   'dialog.return_home_detail': 'Соединение с текущей комнатой будет разорвано.',
@@ -1023,30 +1030,9 @@ const ru: Record<I18nKey, string> = {
     'Если продолжить здесь, предыдущее подключение будет завершено. Загрузки и трансляция системного звука там тоже прекратятся.',
   'pro.active_tab_replaced': 'Эта PRO-комната уже открыта в другой вкладке',
   'pro.use_this_tab': 'Продолжить тут',
-  'pro.upload.retry_unavailable': 'Загрузку больше нельзя завершить. Начните новую загрузку.',
-  'pro.upload.failed_retryable': 'Не удалось завершить загрузку. Попробуйте ещё раз.',
   'pro.upload.maintenance': 'Сейчас идёт техобслуживание сервиса. Повторите попытку чуть позже.',
-  'pro.upload.empty_file': 'Нельзя загрузить пустой файл.',
-  'pro.upload.file_too_large': 'Превышен лимит 200 МБ на файл.',
-  'pro.upload.quota_exceeded':
-    'В PRO-комнате недостаточно места. Удалите несколько материалов и попробуйте ещё раз.',
-  'pro.upload.playlist_full':
-    'Плейлист заполнен. Удалите несколько материалов и попробуйте ещё раз.',
-  'pro.upload.room_capacity':
-    'В эту PRO-комнату больше нельзя добавить материалы. Удалите несколько материалов и попробуйте ещё раз.',
-  'pro.upload.room_state_limit':
-    'Эта PRO-комната сейчас не может принять больше изменений. Повторите попытку чуть позже.',
-  'pro.upload.pending_limit':
-    'В этой PRO-комнате слишком много незавершённых загрузок. Повторите попытку чуть позже.',
-  'pro.upload.playlist_switched':
-    'До завершения загрузки активным стал другой плейлист. Начните новую загрузку.',
-  'pro.upload.permission_required': 'Требуется право на управление медиа.',
   'pro.upload.confirming': 'Завершение загрузки {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Загрузка материалов {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Некоторые материалы не удалось загрузить',
-  'pro.upload.all_failed_title': 'Загрузка не удалась',
-  'pro.upload.batch_failed_message':
-    'Не удалось загрузить {{failed}} из {{total}} выбранных материалов.',
   'pro.upload.cancel_file': 'Отменить загрузку {{name}}',
   'pro.upload.confirming_file': 'Завершение загрузки {{name}}',
   'pro.downloading': 'Загрузка файла...',
@@ -1241,20 +1227,15 @@ export const pluralMessages = {
     few: 'Перемещено {{count}} материала',
     many: 'Перемещено {{count}} материалов',
   },
-  'toast.unsupported_files_excluded': {
-    one: 'Пропущен {{count}} неподдерживаемый файл',
-    few: 'Пропущено {{count}} неподдерживаемых файла',
-    many: 'Пропущено {{count}} неподдерживаемых файлов',
-  },
   'dialog.file_drop.message': {
     one: 'Добавить {{count}} файл?',
     few: 'Добавить {{count}} файла?',
     many: 'Добавить {{count}} файлов?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} неподдерживаемый файл не будет добавлен.',
-    few: '{{count}} неподдерживаемых файла не будут добавлены.',
-    many: '{{count}} неподдерживаемых файлов не будут добавлены.',
+  'dialog.files_not_added.title': {
+    one: 'Не удалось добавить {{count}} файл',
+    few: 'Не удалось добавить {{count}} файла',
+    many: 'Не удалось добавить {{count}} файлов',
   },
   'dialog.return_home_uploads': {
     one: 'Загрузка {{count}} материала будет отменена.',

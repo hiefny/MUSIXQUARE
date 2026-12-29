@@ -311,8 +311,6 @@ const de: Record<I18nKey, string> = {
     'Warten auf Antwort vom Host-Gerät\nDeine Anfrage wird eventuell erst später ausgeführt',
   'playlist.queue_full': 'Die Playlist ist voll',
   'playlist.mutation_retry': 'Die Playlist wurde geändert\nBitte versuche es erneut',
-  'transfer.host_busy':
-    'Der Host verarbeitet gerade eine andere Datei\nBitte versuche es gleich noch einmal',
 
   // Connect
   'connect.qr_title': 'Per QR oder Link einladen',
@@ -635,7 +633,6 @@ const de: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Ein Gerät konnte diesen Titel nicht abspielen\nDie Wiedergabe läuft für die anderen weiter',
   'toast.added_tracks': '{{count}} Titel hinzugefügt',
-  'toast.tracks_left_out_full': 'Nicht hinzugefügt, weil die Playlist voll ist: {{count}}',
   'toast.deleted_tracks': '{{count}} Titel gelöscht',
   'toast.copied_tracks': '{{count}} Titel kopiert',
   'toast.moved_tracks': '{{count}} Titel verschoben',
@@ -698,12 +695,6 @@ const de: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Bitte Medien hinzufügen',
   'toast.no_invite_code': 'Noch kein Einladungscode',
   'toast.cant_select_file': 'Datei kann nicht ausgewählt werden',
-  'toast.unsupported_files_excluded': 'Nicht unterstützte Dateien übersprungen: {{count}}',
-  'toast.oversized_files_excluded': 'Übersprungene Dateien über 200 MB: {{count}}',
-  'toast.no_supported_audio_files':
-    'Keine unterstützten Audiodateien gefunden\nWähle zum Beispiel eine mp3-, m4a- oder wav-Datei aus',
-  'toast.folders_not_added':
-    'Ordner können nicht hinzugefügt werden\nWähle die Dateien im Ordner aus',
   'toast.sync_reset': 'Manueller Sync auf 0 zurückgesetzt',
   'toast.stop_sent': 'Stoppanfrage gesendet',
   'toast.hprecision_sync': 'Audio wird vorbereitet…',
@@ -781,9 +772,22 @@ const de: Record<I18nKey, string> = {
   'dialog.continue': 'Fortfahren',
   'dialog.file_drop.title': 'Lokale Dateien hinzufügen',
   'dialog.file_drop.message': '{{count}} Dateien hinzufügen?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} nicht unterstützte Dateien werden nicht hinzugefügt.',
-  'dialog.file_drop.folder_notice': 'Ordner werden nicht hinzugefügt.',
+  'dialog.files_not_added.title': '{{count}} Dateien konnten nicht hinzugefügt werden',
+  'dialog.files_not_added.unsupported': 'Format nicht unterstützt',
+  'dialog.files_not_added.playlist_full': 'Playlist voll',
+  'dialog.files_not_added.too_large': 'Über 200 MB',
+  'dialog.files_not_added.empty': 'Leere Datei',
+  'dialog.files_not_added.folder': 'Ordner',
+  'dialog.files_not_added.permission': 'Medienverwaltung nicht erlaubt',
+  'dialog.files_not_added.host_busy': 'Host verarbeitet andere Datei',
+  'dialog.files_not_added.host_silent': 'Keine Antwort vom Host-Gerät',
+  'dialog.files_not_added.offline': 'Keine Internetverbindung',
+  'dialog.files_not_added.interrupted': 'Upload unterbrochen',
+  'dialog.files_not_added.storage_full': 'Zu wenig Speicher im PRO-Raum',
+  'dialog.files_not_added.track_limit': 'Titellimit im PRO-Raum erreicht',
+  'dialog.files_not_added.congestion': 'Vorübergehend überlastet',
+  'dialog.files_not_added.playlist_switched': 'Playlist gewechselt',
+  'dialog.files_not_added.maintenance': 'Dienst wird gerade gewartet',
   'dialog.return_home_title': 'Raum verlassen',
   'dialog.return_home_msg': 'Zum Startbildschirm zurückkehren?',
   'dialog.return_home_detail': 'Du wirst vom aktuellen Raum getrennt.',
@@ -948,32 +952,9 @@ const de: Record<I18nKey, string> = {
     'Wenn du hier fortfährst, wird die vorherige Verbindung getrennt. Uploads und die Systemaudio-Freigabe dort enden ebenfalls.',
   'pro.active_tab_replaced': 'Dieser PRO-Raum ist bereits in einem anderen Tab geöffnet',
   'pro.use_this_tab': 'Hier weiter',
-  'pro.upload.retry_unavailable':
-    'Der Upload kann nicht mehr abgeschlossen werden. Starte einen neuen Upload.',
-  'pro.upload.failed_retryable':
-    'Der Upload konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
   'pro.upload.maintenance': 'Der Dienst wird gerade gewartet. Versuche es etwas später erneut.',
-  'pro.upload.empty_file': 'Eine leere Datei kann nicht hochgeladen werden.',
-  'pro.upload.file_too_large': 'Das Limit von 200 MB pro Datei ist überschritten.',
-  'pro.upload.quota_exceeded':
-    'Im PRO-Raum ist nicht genug Speicherplatz. Lösche einige Titel und versuche es dann erneut.',
-  'pro.upload.playlist_full':
-    'Die Playlist ist voll. Lösche einige Titel und versuche es dann erneut.',
-  'pro.upload.room_capacity':
-    'Dieser PRO-Raum kann keine weiteren Titel aufnehmen. Lösche einige Titel und versuche es dann erneut.',
-  'pro.upload.room_state_limit':
-    'Dieser PRO-Raum kann gerade keine weiteren Änderungen annehmen. Bitte versuche es etwas später erneut.',
-  'pro.upload.pending_limit':
-    'In diesem PRO-Raum sind zu viele Uploads nicht abgeschlossen. Bitte versuche es etwas später erneut.',
-  'pro.upload.playlist_switched':
-    'Eine andere Playlist wurde aktiv, bevor der Upload fertig war. Starte einen neuen Upload.',
-  'pro.upload.permission_required': 'Die Berechtigung zur Medienverwaltung ist erforderlich.',
   'pro.upload.confirming': 'Upload wird abgeschlossen: {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Titel werden hochgeladen: {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Einige Titel konnten nicht hochgeladen werden',
-  'pro.upload.all_failed_title': 'Upload fehlgeschlagen',
-  'pro.upload.batch_failed_message':
-    '{{failed}} von {{total}} angeforderten Titeln konnten nicht hochgeladen werden.',
   'pro.upload.cancel_file': 'Upload von {{name}} abbrechen',
   'pro.upload.confirming_file': 'Upload von {{name}} wird abgeschlossen',
   'pro.downloading': 'Datei wird geladen...',
@@ -1198,13 +1179,8 @@ export const pluralMessages = {
   'toast.deleted_tracks': { one: '{{count}} Titel gelöscht' },
   'toast.copied_tracks': { one: '{{count}} Titel kopiert' },
   'toast.moved_tracks': { one: '{{count}} Titel verschoben' },
-  'toast.unsupported_files_excluded': {
-    one: '{{count}} nicht unterstützte Datei übersprungen',
-  },
   'dialog.file_drop.message': { one: '{{count}} Datei hinzufügen?' },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} nicht unterstützte Datei wird nicht hinzugefügt.',
-  },
+  'dialog.files_not_added.title': { one: '{{count}} Datei konnte nicht hinzugefügt werden' },
   'dialog.return_home_uploads': { one: 'Der Upload von {{count}} Titel wird abgebrochen.' },
   'pro.join_rate_limited': {
     one: 'Zu viele Beitrittsversuche\nVersuche es in {{count}} Minute erneut',

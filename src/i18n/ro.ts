@@ -220,7 +220,6 @@ const ro: Record<I18nKey, string> = {
     'Se așteaptă răspunsul dispozitivului gazdă\nCererea ta poate fi aplicată mai târziu',
   'playlist.queue_full': 'Lista de redare este plină',
   'playlist.mutation_retry': 'Lista de redare s-a schimbat\nÎncearcă din nou',
-  'transfer.host_busy': 'Gazda procesează alt fișier\nÎncearcă din nou în curând',
 
   // ─── Rol ─────────────────────────────────────────────────────────
   'role.center_placement': 'Așază dispozitivul în centru',
@@ -690,7 +689,6 @@ const ro: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Un dispozitiv nu a putut reda această pistă\nRedarea continuă pe celelalte dispozitive',
   'toast.added_tracks': '{{count}} piste adăugate',
-  'toast.tracks_left_out_full': 'Nu s-au adăugat deoarece lista de redare este plină: {{count}}',
   'toast.deleted_tracks': '{{count}} piste șterse',
   'toast.copied_tracks': '{{count}} piste copiate',
   'toast.moved_tracks': '{{count}} piste mutate',
@@ -750,11 +748,6 @@ const ro: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Adaugă conținut media',
   'toast.no_invite_code': 'Nu există încă un cod de invitație',
   'toast.cant_select_file': 'Fișierul nu poate fi selectat',
-  'toast.unsupported_files_excluded': 'Fișiere neacceptate omise: {{count}}',
-  'toast.oversized_files_excluded': 'Fișiere de peste 200 MB omise: {{count}}',
-  'toast.no_supported_audio_files':
-    'Nu există fișiere audio compatibile de adăugat\nSelectează un fișier precum mp3, m4a sau wav',
-  'toast.folders_not_added': 'Folderele nu pot fi adăugate\nSelectează fișierele din folder',
   'dialog.large_room_file.title': 'Partajarea fișierelor într-o cameră mare',
   'dialog.large_room_file.message':
     'În aceeași rețea sunt mai mult de 8 dispozitive ale participanților, așa că fișierele se trimit printr-un server de pe internet. Poate dura mai mult.\n\nContinui?',
@@ -876,8 +869,22 @@ const ro: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Adaugă fișiere locale',
   'dialog.file_drop.message': 'Adaugi {{count}} fișiere?',
-  'dialog.file_drop.unsupported_notice': '{{count}} fișiere neacceptate nu vor fi adăugate.',
-  'dialog.file_drop.folder_notice': 'Folderele nu vor fi adăugate.',
+  'dialog.files_not_added.title': '{{count}} fișiere nu au putut fi adăugate',
+  'dialog.files_not_added.unsupported': 'Format neacceptat',
+  'dialog.files_not_added.playlist_full': 'Listă de redare plină',
+  'dialog.files_not_added.too_large': 'Peste 200 MB',
+  'dialog.files_not_added.empty': 'Fișier gol',
+  'dialog.files_not_added.folder': 'Folder',
+  'dialog.files_not_added.permission': 'Fără permisiune de gestionare media',
+  'dialog.files_not_added.host_busy': 'Gazda procesează alt fișier',
+  'dialog.files_not_added.host_silent': 'Dispozitivul gazdă nu răspunde',
+  'dialog.files_not_added.offline': 'Fără conexiune la internet',
+  'dialog.files_not_added.interrupted': 'Încărcare întreruptă',
+  'dialog.files_not_added.storage_full': 'Spațiu insuficient în camera PRO',
+  'dialog.files_not_added.track_limit': 'Prea multe piste în camera PRO',
+  'dialog.files_not_added.congestion': 'Suprasolicitare temporară',
+  'dialog.files_not_added.playlist_switched': 'S-a trecut la altă listă de redare',
+  'dialog.files_not_added.maintenance': 'Serviciu în mentenanță',
   'dialog.return_home_title': 'Părăsește camera',
   'dialog.return_home_msg': 'Revii la ecranul de pornire?',
   'dialog.return_home_detail': 'Vei fi deconectat de la camera curentă.',
@@ -1039,29 +1046,9 @@ const ro: Record<I18nKey, string> = {
     'Dacă vei continua aici, conexiunea anterioară va fi închisă. Se vor încheia și încărcările și partajarea sunetului sistemului de acolo.',
   'pro.active_tab_replaced': 'Această cameră PRO este deja deschisă în altă filă',
   'pro.use_this_tab': 'Continuă aici',
-  'pro.upload.retry_unavailable': 'Încărcarea nu mai poate fi finalizată. Începe o încărcare nouă.',
-  'pro.upload.failed_retryable': 'Încărcarea nu a putut fi finalizată. Încearcă din nou.',
   'pro.upload.maintenance': 'Serviciul este în mentenanță. Reîncearcă puțin mai târziu.',
-  'pro.upload.empty_file': 'Nu se poate încărca un fișier gol.',
-  'pro.upload.file_too_large': 'Limita de 200 MB per fișier este depășită.',
-  'pro.upload.quota_exceeded':
-    'Această cameră PRO nu are suficient spațiu. Șterge câteva piste, apoi încearcă din nou.',
-  'pro.upload.playlist_full':
-    'Lista de redare este plină. Șterge câteva piste, apoi încearcă din nou.',
-  'pro.upload.room_capacity':
-    'Această cameră PRO nu mai poate primi alte piste. Șterge câteva piste, apoi încearcă din nou.',
-  'pro.upload.room_state_limit':
-    'Această cameră PRO nu poate primi alte modificări deocamdată. Reîncearcă puțin mai târziu.',
-  'pro.upload.pending_limit':
-    'În această cameră PRO sunt prea multe încărcări nefinalizate. Reîncearcă puțin mai târziu.',
-  'pro.upload.playlist_switched':
-    'O altă listă de redare a devenit activă înainte ca încărcarea să se termine. Începe o încărcare nouă.',
-  'pro.upload.permission_required': 'Este necesară permisiunea de gestionare media.',
   'pro.upload.confirming': 'Se finalizează încărcarea {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Se încarcă pistele {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Unele piste nu au putut fi încărcate',
-  'pro.upload.all_failed_title': 'Încărcarea a eșuat',
-  'pro.upload.batch_failed_message': 'Piste neîncărcate: {{failed}} din {{total}} solicitate.',
   'pro.upload.cancel_file': 'Anulează încărcarea fișierului {{name}}',
   'pro.upload.confirming_file': 'Se finalizează încărcarea fișierului {{name}}',
   'pro.downloading': 'Se încarcă fișierul...',
@@ -1173,7 +1160,6 @@ const ro: Record<I18nKey, string> = {
 export default ro;
 
 export const pluralMessages = {
-  'toast.unsupported_files_excluded': { one: 'Fișier neacceptat omis: {{count}}' },
   'connect.device_list': {
     one: '{{count}} dispozitiv conectat',
     other: '{{count}} de dispozitive conectate',
@@ -1219,9 +1205,9 @@ export const pluralMessages = {
     one: 'Adaugi {{count}} fișier?',
     other: 'Adaugi {{count}} de fișiere?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} fișier neacceptat nu va fi adăugat.',
-    other: '{{count}} de fișiere neacceptate nu vor fi adăugate.',
+  'dialog.files_not_added.title': {
+    one: '{{count}} fișier nu a putut fi adăugat',
+    other: '{{count}} de fișiere nu au putut fi adăugate',
   },
   'dialog.return_home_uploads': {
     one: 'Încărcarea pentru {{count}} pistă va fi anulată.',

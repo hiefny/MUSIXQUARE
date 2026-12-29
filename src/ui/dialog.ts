@@ -37,9 +37,17 @@ import { createSelectionCheckSvg } from './selection-mark.ts';
 /** Literal copy is stable; callbacks opt into refresh on locale changes. */
 type DialogText = string | (() => string);
 
+/** Lines of the message under a heading of their own, as file names under the reason they share. */
+export interface DialogSection {
+  readonly heading: string;
+  readonly lines: readonly string[];
+}
+
 interface DialogOptions {
   title?: DialogText;
   message?: DialogText;
+  /** Follow the message, each after an empty line. */
+  sections?: () => readonly DialogSection[];
   buttonText?: DialogText;
   secondaryText?: DialogText;
   /**
@@ -481,7 +489,6 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
 
   const o = typeof opts === 'object' && opts ? opts : { message: String(opts ?? '') };
   const title = dialogText(o.title) || t('common.info');
-  const message = dialogText(o.message);
   const buttonText = dialogText(o.buttonText) || t('common.ok');
   const secondaryText = dialogText(o.secondaryText).trim();
   const hasSecondary = !!secondaryText;
@@ -499,12 +506,26 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
   secondaryBtn?.removeAttribute('data-i18n');
   titleEl.textContent = title;
   msgEl.hidden = false;
-  msgEl.textContent = message;
   // Keep the message separate so locale refresh never rebuilds the editor.
-  const messageNode = document.createTextNode(message);
-  msgEl.replaceChildren(messageNode);
+  const messageNode = document.createTextNode('');
+  const sectionsEl = o.sections ? document.createElement('span') : null;
+  msgEl.replaceChildren(messageNode, ...(sectionsEl ? [sectionsEl] : []));
+  const renderMessage = () => {
+    messageNode.textContent = dialogText(o.message);
+    sectionsEl?.replaceChildren(
+      ...(o.sections?.() ?? []).flatMap(({ heading, lines }, index) => {
+        const strong = document.createElement('strong');
+        strong.className = 'dialog-message-heading';
+        strong.textContent = heading;
+        const gap = index > 0 || messageNode.textContent ? '\n\n' : '';
+        return [gap, strong, `\n${lines.join('\n')}`];
+      }),
+    );
+    const text = `${messageNode.textContent}${sectionsEl?.textContent ?? ''}`;
+    applyUserTextFontFallback(msgEl, text);
+  };
+  renderMessage();
   applyUserTextFontFallback(titleEl, title);
-  applyUserTextFontFallback(msgEl, message);
 
   // Input field support
   const inputCfg = typeof opts === 'object' && opts ? opts.inputField : undefined;
@@ -893,8 +914,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
   const refreshCopy = () => {
     applyPageCopy();
     const inputTitle = dialogText(o.title) || t('common.info');
-    messageNode.textContent = dialogText(o.message);
-    applyUserTextFontFallback(msgEl, messageNode.textContent || '');
+    renderMessage();
     if (_dialogInput && inputCfg) {
       const currentPlaceholder = dialogText(inputCfg.placeholder);
       _dialogInput.setAttribute('aria-label', currentPlaceholder || inputTitle);

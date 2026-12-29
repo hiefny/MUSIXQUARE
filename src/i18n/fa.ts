@@ -211,7 +211,6 @@ const fa: Record<I18nKey, string> = {
     'در انتظار پاسخ دستگاه میزبان\nممکن است درخواست شما دیرتر اعمال شود',
   'playlist.queue_full': 'فهرست پخش پر است',
   'playlist.mutation_retry': 'فهرست پخش تغییر کرده است\nدوباره تلاش کنید',
-  'transfer.host_busy': 'میزبان در حال پردازش فایل دیگری است\nکمی بعد دوباره تلاش کنید',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'دستگاه را در مرکز بگذارید',
@@ -659,7 +658,6 @@ const fa: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'یکی از دستگاه‌ها نتوانست این قطعه را پخش کند\nپخش برای بقیه ادامه دارد',
   'toast.added_tracks': '{{count}} قطعه اضافه شد',
-  'toast.tracks_left_out_full': 'به‌دلیل پر بودن فهرست پخش اضافه نشد: {{count}}',
   'toast.deleted_tracks': '{{count}} قطعه حذف شد',
   'toast.copied_tracks': '{{count}} قطعه کپی شد',
   'toast.moved_tracks': '{{count}} قطعه جابه‌جا شد',
@@ -713,11 +711,6 @@ const fa: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'رسانه اضافه کنید',
   'toast.no_invite_code': 'هنوز کد دعوتی وجود ندارد',
   'toast.cant_select_file': 'نمی‌توان فایل انتخاب کرد',
-  'toast.unsupported_files_excluded': 'فایل‌های پشتیبانی‌نشده رد شدند: {{count}}',
-  'toast.oversized_files_excluded': 'فایل‌های بزرگ‌تر از ‎200 MB رد شدند: {{count}}',
-  'toast.no_supported_audio_files':
-    'فایل صوتی پشتیبانی‌شده‌ای برای افزودن نیست\nفایلی مانند mp3، m4a یا wav انتخاب کنید',
-  'toast.folders_not_added': 'پوشه را نمی‌توان اضافه کرد\nفایل‌های داخل پوشه را انتخاب کنید',
   'dialog.large_room_file.title': 'اشتراک‌گذاری فایل در اتاق بزرگ',
   'dialog.large_room_file.message':
     'بیش از 8 دستگاه شرکت‌کننده در یک شبکه هستند، بنابراین فایل‌ها از طریق یک سرور اینترنتی ارسال می‌شوند. ممکن است بیشتر طول بکشد.\n\nادامه می‌دهید؟',
@@ -832,8 +825,22 @@ const fa: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'افزودن فایل‌های محلی',
   'dialog.file_drop.message': '{{count}} فایل اضافه شود؟',
-  'dialog.file_drop.unsupported_notice': '{{count}} فایل پشتیبانی‌نشده اضافه نمی‌شود.',
-  'dialog.file_drop.folder_notice': 'پوشه‌ها اضافه نمی‌شوند.',
+  'dialog.files_not_added.title': '{{count}} فایل اضافه نشد',
+  'dialog.files_not_added.unsupported': 'قالب پشتیبانی‌نشده',
+  'dialog.files_not_added.playlist_full': 'فهرست پخش پر است',
+  'dialog.files_not_added.too_large': 'بزرگ‌تر از ‎200 MB',
+  'dialog.files_not_added.empty': 'فایل خالی',
+  'dialog.files_not_added.folder': 'پوشه',
+  'dialog.files_not_added.permission': 'مجوز مدیریت رسانه ندارید',
+  'dialog.files_not_added.host_busy': 'میزبان در حال پردازش فایلی دیگر',
+  'dialog.files_not_added.host_silent': 'دستگاه میزبان پاسخ نمی‌دهد',
+  'dialog.files_not_added.offline': 'اتصال اینترنت قطع است',
+  'dialog.files_not_added.interrupted': 'بارگذاری قطع شد',
+  'dialog.files_not_added.storage_full': 'اتاق PRO فضای کافی ندارد',
+  'dialog.files_not_added.track_limit': 'اتاق PRO گنجایش قطعهٔ بیشتری ندارد',
+  'dialog.files_not_added.congestion': 'شلوغی موقت',
+  'dialog.files_not_added.playlist_switched': 'فهرست پخش دیگری فعال شد',
+  'dialog.files_not_added.maintenance': 'سرویس در حال تعمیر و نگهداری',
   'dialog.return_home_title': 'خروج از جلسه',
   'dialog.return_home_msg': 'می‌خواهید به صفحهٔ شروع برگردید؟',
   'dialog.return_home_detail': 'اتصال شما به جلسهٔ فعلی قطع می‌شود.',
@@ -992,28 +999,9 @@ const fa: Record<I18nKey, string> = {
     'ادامه در اینجا، اتصال قبلی را قطع می‌کند. بارگذاری‌ها و اشتراک‌گذاری صدای سیستم در آنجا هم پایان می‌یابد.',
   'pro.active_tab_replaced': 'این اتاق PRO از قبل در زبانهٔ دیگری باز است',
   'pro.use_this_tab': 'ادامه در اینجا',
-  'pro.upload.retry_unavailable': 'بارگذاری دیگر قابل تکمیل نیست. بارگذاری تازه‌ای شروع کنید.',
-  'pro.upload.failed_retryable': 'بارگذاری کامل نشد. لطفاً دوباره تلاش کنید.',
   'pro.upload.maintenance': 'سرویس در حال تعمیر و نگهداری است. کمی بعد دوباره تلاش کنید.',
-  'pro.upload.empty_file': 'فایل خالی را نمی‌توان بارگذاری کرد.',
-  'pro.upload.file_too_large': 'حجم از سقف ‎200 MB برای هر فایل بیشتر است.',
-  'pro.upload.quota_exceeded':
-    'این اتاق PRO فضای کافی ندارد. چند قطعه را حذف کنید و سپس دوباره تلاش کنید.',
-  'pro.upload.playlist_full': 'فهرست پخش پر است. چند قطعه را حذف کنید و سپس دوباره تلاش کنید.',
-  'pro.upload.room_capacity':
-    'این اتاق PRO گنجایش قطعهٔ بیشتری ندارد. چند قطعه را حذف کنید و سپس دوباره تلاش کنید.',
-  'pro.upload.room_state_limit':
-    'این اتاق PRO فعلاً تغییرات بیشتری نمی‌پذیرد. کمی بعد دوباره تلاش کنید.',
-  'pro.upload.pending_limit':
-    'این اتاق PRO بارگذاری‌های ناتمام زیادی دارد. کمی بعد دوباره تلاش کنید.',
-  'pro.upload.playlist_switched':
-    'پیش از پایان بارگذاری، فهرست پخش دیگری فعال شد. بارگذاری تازه‌ای شروع کنید.',
-  'pro.upload.permission_required': 'مجوز مدیریت رسانه لازم است.',
   'pro.upload.confirming': 'در حال پایان بارگذاری {{current}}/{{total}}',
   'pro.upload.batch_progress': 'در حال بارگذاری قطعه‌ها {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'برخی قطعه‌ها بارگذاری نشدند',
-  'pro.upload.all_failed_title': 'بارگذاری انجام نشد',
-  'pro.upload.batch_failed_message': '{{failed}} مورد از {{total}} قطعهٔ درخواستی بارگذاری نشد.',
   'pro.upload.cancel_file': 'لغو بارگذاری {{name}}',
   'pro.upload.confirming_file': 'در حال پایان بارگذاری {{name}}',
   'pro.downloading': 'فایل در حال بارگیری است...',

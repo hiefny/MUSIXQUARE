@@ -217,7 +217,6 @@ const da: Record<I18nKey, string> = {
     'Venter på svar fra værtens enhed\nDin anmodning kan træde i kraft senere',
   'playlist.queue_full': 'Afspilningslisten er fuld',
   'playlist.mutation_retry': 'Afspilningslisten er ændret\nPrøv igen',
-  'transfer.host_busy': 'Værten behandler en anden fil\nPrøv igen om lidt',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Placer enheden i midten',
@@ -678,7 +677,6 @@ const da: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'En enhed kunne ikke afspille dette nummer\nAfspilningen fortsætter for alle andre',
   'toast.added_tracks': '{{count}} numre blev tilføjet',
-  'toast.tracks_left_out_full': 'Ikke tilføjet, fordi afspilningslisten er fuld: {{count}}',
   'toast.deleted_tracks': '{{count}} numre blev slettet',
   'toast.copied_tracks': '{{count}} numre blev kopieret',
   'toast.moved_tracks': '{{count}} numre blev flyttet',
@@ -735,11 +733,6 @@ const da: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Tilføj et medie',
   'toast.no_invite_code': 'Der er endnu ingen invitationskode',
   'toast.cant_select_file': 'Kan ikke vælge en fil',
-  'toast.unsupported_files_excluded': 'Ikke-understøttede filer sprunget over: {{count}}',
-  'toast.oversized_files_excluded': 'Filer over 200 MB sprunget over: {{count}}',
-  'toast.no_supported_audio_files':
-    'Der er ingen understøttede lydfiler at tilføje\nVælg en fil som mp3, m4a eller wav',
-  'toast.folders_not_added': 'Mapper kan ikke tilføjes\nVælg filerne i mappen',
   'dialog.large_room_file.title': 'Fildeling i et stort rum',
   'dialog.large_room_file.message':
     'Der er mere end 8 deltagerenheder på det samme netværk, så filer sendes via en internetserver. Det kan tage længere tid.\n\nVil du fortsætte?',
@@ -854,9 +847,22 @@ const da: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Tilføj lokale filer',
   'dialog.file_drop.message': 'Tilføj {{count}} filer?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} filer, der ikke understøttes, bliver ikke tilføjet.',
-  'dialog.file_drop.folder_notice': 'Mapper bliver ikke tilføjet.',
+  'dialog.files_not_added.title': '{{count}} filer kunne ikke tilføjes',
+  'dialog.files_not_added.unsupported': 'Formatet understøttes ikke',
+  'dialog.files_not_added.playlist_full': 'Afspilningslisten er fuld',
+  'dialog.files_not_added.too_large': 'Over 200 MB',
+  'dialog.files_not_added.empty': 'Tom fil',
+  'dialog.files_not_added.folder': 'Mappe',
+  'dialog.files_not_added.permission': 'Ikke tilladt at administrere medier',
+  'dialog.files_not_added.host_busy': 'Værten behandler en anden fil',
+  'dialog.files_not_added.host_silent': 'Intet svar fra værtens enhed',
+  'dialog.files_not_added.offline': 'Ingen internetforbindelse',
+  'dialog.files_not_added.interrupted': 'Upload afbrudt',
+  'dialog.files_not_added.storage_full': 'Ikke plads nok i PRO-rummet',
+  'dialog.files_not_added.track_limit': 'For mange numre i PRO-rummet',
+  'dialog.files_not_added.congestion': 'Midlertidig overbelastning',
+  'dialog.files_not_added.playlist_switched': 'Afspilningslisten blev skiftet',
+  'dialog.files_not_added.maintenance': 'Tjeneste under vedligeholdelse',
   'dialog.return_home_title': 'Forlad sessionen',
   'dialog.return_home_msg': 'Vil du gå tilbage til startskærmen?',
   'dialog.return_home_detail': 'Forbindelsen til den aktuelle session bliver afbrudt.',
@@ -1016,29 +1022,9 @@ const da: Record<I18nKey, string> = {
     'Hvis du fortsætter her, afbrydes den tidligere forbindelse. Uploads og deling af systemlyd dér afsluttes også.',
   'pro.active_tab_replaced': 'Dette PRO-rum er allerede åbent i en anden fane',
   'pro.use_this_tab': 'Fortsæt her',
-  'pro.upload.retry_unavailable': 'Uploaden kan ikke længere fuldføres. Start en ny upload.',
-  'pro.upload.failed_retryable': 'Uploaden kunne ikke fuldføres. Prøv igen.',
   'pro.upload.maintenance': 'Tjenesten er under vedligeholdelse. Prøv igen om lidt.',
-  'pro.upload.empty_file': 'En tom fil kan ikke uploades.',
-  'pro.upload.file_too_large': 'Grænsen på 200 MB pr. fil er overskredet.',
-  'pro.upload.quota_exceeded':
-    'Der er ikke plads nok i PRO-rummet. Slet nogle numre, og prøv igen.',
-  'pro.upload.playlist_full': 'Afspilningslisten er fuld. Slet nogle numre, og prøv igen.',
-  'pro.upload.room_capacity':
-    'Dette PRO-rum kan ikke rumme flere numre. Slet nogle numre, og prøv igen.',
-  'pro.upload.room_state_limit':
-    'Dette PRO-rum kan ikke tage imod flere ændringer lige nu. Prøv igen om lidt.',
-  'pro.upload.pending_limit':
-    'Der er for mange ufærdige uploads i dette PRO-rum. Prøv igen om lidt.',
-  'pro.upload.playlist_switched':
-    'En anden afspilningsliste blev aktiv, før uploaden var færdig. Start en ny upload.',
-  'pro.upload.permission_required': 'Der kræves tilladelse til at administrere medier.',
   'pro.upload.confirming': 'Afslutter upload {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Uploader numre {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Nogle numre kunne ikke uploades',
-  'pro.upload.all_failed_title': 'Uploaden mislykkedes',
-  'pro.upload.batch_failed_message':
-    '{{failed}} af de {{total}} ønskede numre kunne ikke uploades.',
   'pro.upload.cancel_file': 'Annuller upload af {{name}}',
   'pro.upload.confirming_file': 'Afslutter upload af {{name}}',
   'pro.downloading': 'Indlæser filen…',
@@ -1177,9 +1163,7 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: 'Tilføj {{count}} fil?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} fil, der ikke understøttes, bliver ikke tilføjet.',
-  },
+  'dialog.files_not_added.title': { one: '{{count}} fil kunne ikke tilføjes' },
   'dialog.return_home_uploads': { one: 'Upload af {{count}} nummer bliver annulleret.' },
   'pro.join_rate_limited': {
     one: 'For mange forsøg på at deltage\nPrøv igen om {{count}} minut',

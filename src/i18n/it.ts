@@ -218,7 +218,6 @@ const it: Record<I18nKey, string> = {
     'In attesa di risposta dal dispositivo dell’host\nLa richiesta potrebbe essere applicata più tardi',
   'playlist.queue_full': 'La playlist è piena',
   'playlist.mutation_retry': 'La playlist è cambiata\nRiprova',
-  'transfer.host_busy': 'L’host sta elaborando un altro file\nRiprova tra poco',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Posiziona il dispositivo al centro',
@@ -694,7 +693,6 @@ const it: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Un dispositivo non è riuscito a riprodurre questa traccia\nLa riproduzione continua sugli altri',
   'toast.added_tracks': '{{count}} tracce aggiunte',
-  'toast.tracks_left_out_full': 'Non aggiunte perché la playlist è piena: {{count}}',
   'toast.deleted_tracks': '{{count}} tracce eliminate',
   'toast.copied_tracks': '{{count}} tracce copiate',
   'toast.moved_tracks': '{{count}} tracce spostate',
@@ -755,12 +753,6 @@ const it: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Aggiungi contenuti da riprodurre',
   'toast.no_invite_code': 'Codice d’invito non ancora generato',
   'toast.cant_select_file': 'Impossibile selezionare il file',
-  'toast.unsupported_files_excluded': 'File non supportati esclusi: {{count}}',
-  'toast.oversized_files_excluded': 'File oltre 200 MB esclusi: {{count}}',
-  'toast.no_supported_audio_files':
-    'Nessun file audio supportato da aggiungere\nSeleziona un file come mp3, m4a o wav',
-  'toast.folders_not_added':
-    'Non è possibile aggiungere cartelle\nSeleziona i file all’interno della cartella',
   'dialog.large_room_file.title': 'Condivisione di file in una stanza grande',
   'dialog.large_room_file.message':
     'Sulla stessa rete ci sono più di 8 dispositivi dei partecipanti, quindi i file vengono inviati tramite un server Internet. Può richiedere più tempo.\n\nVuoi continuare?',
@@ -878,8 +870,22 @@ const it: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Aggiungi file locali',
   'dialog.file_drop.message': 'Vuoi aggiungere {{count}} file?',
-  'dialog.file_drop.unsupported_notice': '{{count}} file non supportati non verranno aggiunti.',
-  'dialog.file_drop.folder_notice': 'Le cartelle non verranno aggiunte.',
+  'dialog.files_not_added.title': 'Impossibile aggiungere {{count}} file',
+  'dialog.files_not_added.unsupported': 'Formato non supportato',
+  'dialog.files_not_added.playlist_full': 'Playlist piena',
+  'dialog.files_not_added.too_large': 'Oltre 200 MB',
+  'dialog.files_not_added.empty': 'File vuoto',
+  'dialog.files_not_added.folder': 'Cartella',
+  'dialog.files_not_added.permission': 'Gestione contenuti non consentita',
+  'dialog.files_not_added.host_busy': 'L’host sta elaborando un altro file',
+  'dialog.files_not_added.host_silent': 'Il dispositivo dell’host non risponde',
+  'dialog.files_not_added.offline': 'Nessuna connessione internet',
+  'dialog.files_not_added.interrupted': 'Caricamento interrotto',
+  'dialog.files_not_added.storage_full': 'Manca spazio nella stanza PRO',
+  'dialog.files_not_added.track_limit': 'Troppe tracce nella stanza PRO',
+  'dialog.files_not_added.congestion': 'Sovraccarico temporaneo',
+  'dialog.files_not_added.playlist_switched': 'Cambio di playlist',
+  'dialog.files_not_added.maintenance': 'Servizio in manutenzione',
   'dialog.return_home_title': 'Esci dalla stanza',
   'dialog.return_home_msg': 'Vuoi tornare alla schermata iniziale?',
   'dialog.return_home_detail': 'La connessione con la stanza corrente verrà interrotta.',
@@ -1042,30 +1048,9 @@ const it: Record<I18nKey, string> = {
     'Continuando qui, la connessione precedente verrà interrotta. Termineranno anche i caricamenti e la condivisione dell’audio di sistema in corso lì.',
   'pro.active_tab_replaced': 'Questa stanza PRO è già aperta in un’altra scheda',
   'pro.use_this_tab': 'Continua qui',
-  'pro.upload.retry_unavailable':
-    'Il caricamento non può più essere completato. Avvia un nuovo caricamento.',
-  'pro.upload.failed_retryable': 'Impossibile completare il caricamento. Riprova.',
   'pro.upload.maintenance': 'Il servizio è in manutenzione. Riprova tra poco.',
-  'pro.upload.empty_file': 'Non è possibile caricare un file vuoto.',
-  'pro.upload.file_too_large': 'È stato superato il limite di 200 MB per file.',
-  'pro.upload.quota_exceeded':
-    'Questa stanza PRO non ha spazio sufficiente. Elimina alcune tracce, poi riprova.',
-  'pro.upload.playlist_full': 'La playlist è piena. Elimina alcune tracce, poi riprova.',
-  'pro.upload.room_capacity':
-    'Questa stanza PRO non può contenere altre tracce. Elimina alcune tracce, poi riprova.',
-  'pro.upload.room_state_limit':
-    'Questa stanza PRO al momento non può accettare altre modifiche. Riprova tra poco.',
-  'pro.upload.pending_limit':
-    'In questa stanza PRO ci sono troppi caricamenti non completati. Riprova tra poco.',
-  'pro.upload.playlist_switched':
-    'Un’altra playlist è diventata attiva prima che il caricamento terminasse. Avvia un nuovo caricamento.',
-  'pro.upload.permission_required': 'È richiesto il permesso per gestire i contenuti.',
   'pro.upload.confirming': 'Completamento del caricamento {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Caricamento tracce {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Impossibile caricare alcune tracce',
-  'pro.upload.all_failed_title': 'Caricamento non riuscito',
-  'pro.upload.batch_failed_message':
-    'Impossibile caricare {{failed}} delle {{total}} tracce richieste.',
   'pro.upload.cancel_file': 'Annulla il caricamento di {{name}}',
   'pro.upload.confirming_file': 'Completamento del caricamento di {{name}}',
   'pro.downloading': 'Caricamento del file...',
@@ -1202,11 +1187,8 @@ export const pluralMessages = {
   'toast.deleted_tracks': { one: '{{count}} traccia eliminata' },
   'toast.copied_tracks': { one: '{{count}} traccia copiata' },
   'toast.moved_tracks': { one: '{{count}} traccia spostata' },
-  'toast.unsupported_files_excluded': { one: '{{count}} file non supportato escluso' },
   'dialog.file_drop.message': { one: 'Vuoi aggiungere {{count}} file?' },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} file non supportato non verrà aggiunto.',
-  },
+  'dialog.files_not_added.title': { one: 'Impossibile aggiungere {{count}} file' },
   'dialog.return_home_uploads': { one: 'Il caricamento di {{count}} traccia verrà annullato.' },
   'pro.join_rate_limited': {
     one: 'Troppi tentativi di accesso\nRiprova tra {{count}} minuto',

@@ -312,7 +312,6 @@ const ptBr: Record<I18nKey, string> = {
     'Aguardando resposta do dispositivo do anfitrião\nSua solicitação pode ser aplicada mais tarde',
   'playlist.queue_full': 'A playlist está cheia',
   'playlist.mutation_retry': 'A playlist mudou\nTente novamente',
-  'transfer.host_busy': 'O anfitrião está processando outro arquivo\nTente novamente em instantes',
 
   // Connect
   'connect.qr_title': 'Convidar por QR ou link',
@@ -634,7 +633,6 @@ const ptBr: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Um dispositivo não conseguiu reproduzir esta faixa\nA reprodução continua para os outros',
   'toast.added_tracks': '{{count}} faixas adicionadas',
-  'toast.tracks_left_out_full': 'Não adicionadas porque a playlist está cheia: {{count}}',
   'toast.deleted_tracks': '{{count}} faixas excluídas',
   'toast.copied_tracks': '{{count}} faixas copiadas',
   'toast.moved_tracks': '{{count}} faixas movidas',
@@ -695,12 +693,6 @@ const ptBr: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Adicione mídia para reproduzir',
   'toast.no_invite_code': 'Ainda não há código de convite',
   'toast.cant_select_file': 'Não é possível selecionar um arquivo',
-  'toast.unsupported_files_excluded': '{{count}} arquivos não compatíveis ignorados',
-  'toast.oversized_files_excluded': 'Arquivos com mais de 200 MB ignorados: {{count}}',
-  'toast.no_supported_audio_files':
-    'Não há arquivos de áudio compatíveis para adicionar\nSelecione um arquivo como mp3, m4a ou wav',
-  'toast.folders_not_added':
-    'Não é possível adicionar pastas\nSelecione os arquivos dentro da pasta',
   'toast.sync_reset': 'Sincronização manual redefinida para 0',
   'toast.stop_sent': 'Solicitação para parar enviada',
   'toast.hprecision_sync': 'Preparando áudio…',
@@ -779,9 +771,22 @@ const ptBr: Record<I18nKey, string> = {
   'dialog.continue': 'Continuar',
   'dialog.file_drop.title': 'Adicionar arquivos locais',
   'dialog.file_drop.message': 'Adicionar {{count}} arquivos?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} arquivos não compatíveis não serão adicionados.',
-  'dialog.file_drop.folder_notice': 'As pastas não serão adicionadas.',
+  'dialog.files_not_added.title': 'Não foi possível adicionar {{count}} arquivos',
+  'dialog.files_not_added.unsupported': 'Formato não compatível',
+  'dialog.files_not_added.playlist_full': 'Playlist cheia',
+  'dialog.files_not_added.too_large': 'Mais de 200 MB',
+  'dialog.files_not_added.empty': 'Arquivo vazio',
+  'dialog.files_not_added.folder': 'Pasta',
+  'dialog.files_not_added.permission': 'Sem permissão para gerenciar mídia',
+  'dialog.files_not_added.host_busy': 'Anfitrião ocupado com outro arquivo',
+  'dialog.files_not_added.host_silent': 'Dispositivo anfitrião não responde',
+  'dialog.files_not_added.offline': 'Sem conexão com a internet',
+  'dialog.files_not_added.interrupted': 'Envio interrompido',
+  'dialog.files_not_added.storage_full': 'Espaço insuficiente na sala PRO',
+  'dialog.files_not_added.track_limit': 'Faixas demais na sala PRO',
+  'dialog.files_not_added.congestion': 'Sobrecarga temporária',
+  'dialog.files_not_added.playlist_switched': 'Troca de playlist',
+  'dialog.files_not_added.maintenance': 'Serviço em manutenção',
   'dialog.return_home_title': 'Sair da sala',
   'dialog.return_home_msg': 'Voltar para a tela inicial?',
   'dialog.return_home_detail': 'Você será desconectado da sala atual.',
@@ -943,29 +948,9 @@ const ptBr: Record<I18nKey, string> = {
     'Continuar aqui encerrará a conexão anterior. Os envios e o compartilhamento de áudio do sistema em andamento lá também serão encerrados.',
   'pro.active_tab_replaced': 'Esta sala PRO já está aberta em outra aba',
   'pro.use_this_tab': 'Continuar aqui',
-  'pro.upload.retry_unavailable': 'O envio não pode mais ser concluído. Inicie um novo envio.',
-  'pro.upload.failed_retryable': 'Não foi possível concluir o envio. Tente novamente.',
   'pro.upload.maintenance': 'O serviço está em manutenção. Tente novamente daqui a pouco.',
-  'pro.upload.empty_file': 'Não é possível enviar um arquivo vazio.',
-  'pro.upload.file_too_large': 'O limite de 200 MB por arquivo foi excedido.',
-  'pro.upload.quota_exceeded':
-    'Esta sala PRO não tem espaço suficiente. Exclua algumas faixas e tente novamente.',
-  'pro.upload.playlist_full': 'A playlist está cheia. Exclua algumas faixas e tente novamente.',
-  'pro.upload.room_capacity':
-    'Esta sala PRO não comporta mais faixas. Exclua algumas faixas e tente novamente.',
-  'pro.upload.room_state_limit':
-    'Esta sala PRO não aceita mais alterações no momento. Tente novamente daqui a pouco.',
-  'pro.upload.pending_limit':
-    'Há muitos envios não concluídos nesta sala PRO. Tente novamente daqui a pouco.',
-  'pro.upload.playlist_switched':
-    'Outra playlist ficou ativa antes de o envio terminar. Inicie um novo envio.',
-  'pro.upload.permission_required': 'É necessária permissão para gerenciar mídia.',
   'pro.upload.confirming': 'Concluindo envio {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Enviando faixas {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Não foi possível enviar algumas faixas',
-  'pro.upload.all_failed_title': 'Falha no envio',
-  'pro.upload.batch_failed_message':
-    'Não foi possível enviar {{failed}} das {{total}} faixas solicitadas.',
   'pro.upload.cancel_file': 'Cancelar o envio de {{name}}',
   'pro.upload.confirming_file': 'Concluindo o envio de {{name}}',
   'pro.downloading': 'Carregando arquivo...',
@@ -1194,13 +1179,8 @@ export const pluralMessages = {
   'toast.deleted_tracks': { one: '{{count}} faixa excluída' },
   'toast.copied_tracks': { one: '{{count}} faixa copiada' },
   'toast.moved_tracks': { one: '{{count}} faixa movida' },
-  'toast.unsupported_files_excluded': {
-    one: '{{count}} arquivo não compatível ignorado',
-  },
   'dialog.file_drop.message': { one: 'Adicionar {{count}} arquivo?' },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} arquivo não compatível não será adicionado.',
-  },
+  'dialog.files_not_added.title': { one: 'Não foi possível adicionar {{count}} arquivo' },
   'dialog.return_home_uploads': { one: 'O envio de {{count}} faixa será cancelado.' },
   'pro.join_rate_limited': {
     one: 'Muitas tentativas de entrar\nTente novamente em {{count}} minuto',

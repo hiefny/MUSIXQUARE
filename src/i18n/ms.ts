@@ -217,7 +217,6 @@ const ms: Record<I18nKey, string> = {
     'Menunggu respons daripada peranti hos\nPermintaan anda mungkin dilaksanakan kemudian',
   'playlist.queue_full': 'Senarai main sudah penuh',
   'playlist.mutation_retry': 'Senarai main telah berubah\nSila cuba lagi',
-  'transfer.host_busy': 'Hos sedang memproses fail lain\nCuba lagi sebentar nanti',
 
   // ─── Peranan ─────────────────────────────────────────────────────
   'role.center_placement': 'Letakkan peranti di tengah',
@@ -683,7 +682,6 @@ const ms: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Sebuah peranti gagal memainkan trek ini\nMain balik diteruskan untuk peranti lain',
   'toast.added_tracks': '{{count}} trek ditambah',
-  'toast.tracks_left_out_full': 'Tidak ditambah kerana senarai main sudah penuh: {{count}}',
   'toast.deleted_tracks': '{{count}} trek dipadam',
   'toast.copied_tracks': '{{count}} trek disalin',
   'toast.moved_tracks': '{{count}} trek dialihkan',
@@ -743,11 +741,6 @@ const ms: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Sila tambah media',
   'toast.no_invite_code': 'Belum ada kod jemputan',
   'toast.cant_select_file': 'Tidak dapat memilih fail',
-  'toast.unsupported_files_excluded': 'Fail yang tidak disokong dilangkau: {{count}}',
-  'toast.oversized_files_excluded': 'Fail melebihi 200 MB dilangkau: {{count}}',
-  'toast.no_supported_audio_files':
-    'Tiada fail audio yang disokong untuk ditambah\nPilih fail seperti mp3, m4a atau wav',
-  'toast.folders_not_added': 'Folder tidak boleh ditambah\nPilih fail di dalam folder',
   'dialog.large_room_file.title': 'Perkongsian fail dalam bilik besar',
   'dialog.large_room_file.message':
     'Terdapat lebih daripada 8 peranti peserta pada rangkaian yang sama, jadi fail dihantar melalui pelayan internet. Ini mungkin mengambil masa lebih lama.\n\nTeruskan?',
@@ -864,8 +857,22 @@ const ms: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Tambah fail setempat',
   'dialog.file_drop.message': 'Tambah {{count}} fail?',
-  'dialog.file_drop.unsupported_notice': '{{count}} fail yang tidak disokong tidak akan ditambah.',
-  'dialog.file_drop.folder_notice': 'Folder tidak akan ditambah.',
+  'dialog.files_not_added.title': '{{count}} fail tidak dapat ditambah',
+  'dialog.files_not_added.unsupported': 'Format tidak disokong',
+  'dialog.files_not_added.playlist_full': 'Senarai main penuh',
+  'dialog.files_not_added.too_large': 'Melebihi 200 MB',
+  'dialog.files_not_added.empty': 'Fail kosong',
+  'dialog.files_not_added.folder': 'Folder',
+  'dialog.files_not_added.permission': 'Tiada kebenaran mengurus media',
+  'dialog.files_not_added.host_busy': 'Hos sedang memproses fail lain',
+  'dialog.files_not_added.host_silent': 'Peranti hos tidak memberi respons',
+  'dialog.files_not_added.offline': 'Sambungan internet terputus',
+  'dialog.files_not_added.interrupted': 'Muat naik terhenti',
+  'dialog.files_not_added.storage_full': 'Storan bilik PRO tidak mencukupi',
+  'dialog.files_not_added.track_limit': 'Had trek bilik PRO dicapai',
+  'dialog.files_not_added.congestion': 'Perkhidmatan sedang sibuk',
+  'dialog.files_not_added.playlist_switched': 'Senarai main ditukar',
+  'dialog.files_not_added.maintenance': 'Penyelenggaraan perkhidmatan',
   'dialog.return_home_title': 'Tinggalkan Sesi',
   'dialog.return_home_msg': 'Kembali ke skrin permulaan?',
   'dialog.return_home_detail': 'Sambungan anda dengan sesi semasa akan diputuskan.',
@@ -1032,30 +1039,9 @@ const ms: Record<I18nKey, string> = {
     'Jika anda meneruskan di sini, sambungan sebelumnya akan diputuskan. Muat naik dan perkongsian audio sistem di sana juga akan tamat.',
   'pro.active_tab_replaced': 'Bilik PRO ini sudah dibuka dalam tab lain',
   'pro.use_this_tab': 'Terus di sini',
-  'pro.upload.retry_unavailable':
-    'Muat naik tidak lagi dapat diselesaikan. Mulakan muat naik baharu.',
-  'pro.upload.failed_retryable': 'Muat naik tidak dapat diselesaikan. Sila cuba lagi.',
   'pro.upload.maintenance': 'Perkhidmatan sedang diselenggara. Cuba lagi sebentar nanti.',
-  'pro.upload.empty_file': 'Fail kosong tidak boleh dimuat naik.',
-  'pro.upload.file_too_large': 'Melebihi had 200 MB bagi setiap fail.',
-  'pro.upload.quota_exceeded':
-    'Bilik PRO ini tidak mempunyai ruang yang cukup. Padam beberapa trek, kemudian cuba lagi.',
-  'pro.upload.playlist_full': 'Senarai main sudah penuh. Padam beberapa trek, kemudian cuba lagi.',
-  'pro.upload.room_capacity':
-    'Bilik PRO ini tidak dapat menampung trek lagi. Padam beberapa trek, kemudian cuba lagi.',
-  'pro.upload.room_state_limit':
-    'Bilik PRO ini tidak dapat menerima perubahan lagi buat masa ini. Cuba lagi sebentar nanti.',
-  'pro.upload.pending_limit':
-    'Terlalu banyak muat naik yang belum selesai dalam bilik PRO ini. Cuba lagi sebentar nanti.',
-  'pro.upload.playlist_switched':
-    'Senarai main lain menjadi aktif sebelum muat naik selesai. Mulakan muat naik baharu.',
-  'pro.upload.permission_required': 'Kebenaran mengurus media diperlukan.',
   'pro.upload.confirming': 'Menyelesaikan muat naik {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Memuat naik trek {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Sesetengah trek tidak dapat dimuat naik',
-  'pro.upload.all_failed_title': 'Muat naik gagal',
-  'pro.upload.batch_failed_message':
-    '{{failed}} daripada {{total}} trek yang anda minta tidak dapat dimuat naik.',
   'pro.upload.cancel_file': 'Batalkan muat naik {{name}}',
   'pro.upload.confirming_file': 'Menyelesaikan muat naik {{name}}',
   'pro.downloading': 'Memuatkan fail...',

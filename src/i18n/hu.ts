@@ -217,7 +217,6 @@ const hu: Record<I18nKey, string> = {
     'Várakozás a házigazda eszközének válaszára\nA kérésed később is érvénybe léphet',
   'playlist.queue_full': 'A lejátszási lista megtelt',
   'playlist.mutation_retry': 'A lejátszási lista megváltozott\nPróbáld újra',
-  'transfer.host_busy': 'A házigazda másik fájlt dolgoz fel\nPróbáld újra hamarosan',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Helyezd az eszközt középre',
@@ -681,7 +680,6 @@ const hu: Record<I18nKey, string> = {
   'toast.remote_decode_device_wait':
     'Egy eszköz nem tudta lejátszani ezt a számot\nA többi eszközön folytatódik a lejátszás',
   'toast.added_tracks': '{{count}} szám hozzáadva',
-  'toast.tracks_left_out_full': 'Nem lett hozzáadva, mert a lejátszási lista megtelt: {{count}}',
   'toast.deleted_tracks': '{{count}} szám törölve',
   'toast.copied_tracks': '{{count}} szám másolva',
   'toast.moved_tracks': '{{count}} szám áthelyezve',
@@ -744,11 +742,6 @@ const hu: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Adj hozzá médiát',
   'toast.no_invite_code': 'Még nincs meghívókód',
   'toast.cant_select_file': 'Nem választható ki fájl',
-  'toast.unsupported_files_excluded': '{{count}} nem támogatott fájl kihagyva',
-  'toast.oversized_files_excluded': '{{count}} db 200 MB-nál nagyobb fájl kihagyva',
-  'toast.no_supported_audio_files':
-    'Nincs hozzáadható támogatott hangfájl\nVálassz például mp3-, m4a- vagy wav-fájlt',
-  'toast.folders_not_added': 'Mappák nem adhatók hozzá\nVálaszd ki a mappában lévő fájlokat',
   'dialog.large_room_file.title': 'Fájlmegosztás nagy szobában',
   'dialog.large_room_file.message':
     'Több mint 8 résztvevői eszköz van ugyanazon a hálózaton, ezért a fájlok internetes szerveren keresztül mennek. Ez tovább tarthat.\n\nFolytatod?',
@@ -866,8 +859,22 @@ const hu: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Helyi fájlok hozzáadása',
   'dialog.file_drop.message': 'Hozzáadsz {{count}} fájlt?',
-  'dialog.file_drop.unsupported_notice': '{{count}} nem támogatott fájl nem lesz hozzáadva.',
-  'dialog.file_drop.folder_notice': 'A mappák nem lesznek hozzáadva.',
+  'dialog.files_not_added.title': '{{count}} fájlt nem sikerült hozzáadni',
+  'dialog.files_not_added.unsupported': 'Nem támogatott formátum',
+  'dialog.files_not_added.playlist_full': 'A lejátszási lista megtelt',
+  'dialog.files_not_added.too_large': '200 MB-nál nagyobb',
+  'dialog.files_not_added.empty': 'Üres fájl',
+  'dialog.files_not_added.folder': 'Mappa',
+  'dialog.files_not_added.permission': 'Nincs médiakezelési jogosultság',
+  'dialog.files_not_added.host_busy': 'A házigazda másik fájlt dolgoz fel',
+  'dialog.files_not_added.host_silent': 'A házigazda eszköze nem válaszol',
+  'dialog.files_not_added.offline': 'Nincs internetkapcsolat',
+  'dialog.files_not_added.interrupted': 'A feltöltés megszakadt',
+  'dialog.files_not_added.storage_full': 'Nincs elég hely a PRO-szobában',
+  'dialog.files_not_added.track_limit': 'Nem fér több szám a PRO-szobába',
+  'dialog.files_not_added.congestion': 'Átmeneti túlterheltség',
+  'dialog.files_not_added.playlist_switched': 'Másik lejátszási lista lett aktív',
+  'dialog.files_not_added.maintenance': 'Karbantartás folyamatban',
   'dialog.return_home_title': 'Kilépés a szobából',
   'dialog.return_home_msg': 'Visszatérsz a kezdőképernyőre?',
   'dialog.return_home_detail': 'Megszakad a kapcsolat a jelenlegi szobával.',
@@ -1029,30 +1036,9 @@ const hu: Record<I18nKey, string> = {
     'Ha itt folytatod, a korábbi kapcsolat megszakad. Az ott futó feltöltések és a rendszerhang megosztása is véget ér.',
   'pro.active_tab_replaced': 'Ez a PRO-szoba már meg van nyitva egy másik lapon',
   'pro.use_this_tab': 'Folytatás itt',
-  'pro.upload.retry_unavailable': 'A feltöltés már nem fejezhető be. Indíts új feltöltést.',
-  'pro.upload.failed_retryable': 'A feltöltést nem sikerült befejezni. Próbáld újra.',
   'pro.upload.maintenance': 'Éppen karbantartást végzünk. Próbáld újra egy kicsit később.',
-  'pro.upload.empty_file': 'Üres fájl nem tölthető fel.',
-  'pro.upload.file_too_large': 'A méret meghaladja a fájlonkénti 200 MB-os korlátot.',
-  'pro.upload.quota_exceeded':
-    'Ebben a PRO-szobában nincs elég hely. Törölj néhány számot, majd próbáld újra.',
-  'pro.upload.playlist_full':
-    'A lejátszási lista megtelt. Törölj néhány számot, majd próbáld újra.',
-  'pro.upload.room_capacity':
-    'Ebbe a PRO-szobába nem fér több szám. Törölj néhány számot, majd próbáld újra.',
-  'pro.upload.room_state_limit':
-    'Ebben a PRO-szobában most nem lehet több módosítást végezni. Próbáld újra egy kicsit később.',
-  'pro.upload.pending_limit':
-    'Ebben a PRO-szobában túl sok a befejezetlen feltöltés. Próbáld újra egy kicsit később.',
-  'pro.upload.playlist_switched':
-    'Egy másik lejátszási lista lett aktív, mielőtt a feltöltés befejeződött volna. Indíts új feltöltést.',
-  'pro.upload.permission_required': 'Médiakezelési jogosultság szükséges.',
   'pro.upload.confirming': 'Feltöltés befejezése: {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Számok feltöltése: {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Néhány szám feltöltése sikertelen',
-  'pro.upload.all_failed_title': 'A feltöltés sikertelen',
-  'pro.upload.batch_failed_message':
-    'A kért {{total}} számból {{failed}} számot nem sikerült feltölteni.',
   'pro.upload.cancel_file': '{{name}} feltöltésének megszakítása',
   'pro.upload.confirming_file': '{{name}} feltöltésének befejezése',
   'pro.downloading': 'Fájl betöltése...',

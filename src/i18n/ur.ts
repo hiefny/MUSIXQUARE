@@ -212,7 +212,6 @@ const ur: Record<I18nKey, string> = {
     'میزبان کے آلے کے جواب کا انتظار ہے\nآپ کی درخواست دیر سے لاگو ہو سکتی ہے',
   'playlist.queue_full': 'پلے لسٹ بھر گئی ہے',
   'playlist.mutation_retry': 'پلے لسٹ تبدیل ہو گئی ہے\nدوبارہ کوشش کریں',
-  'transfer.host_busy': 'میزبان دوسری فائل پر کام کر رہا ہے\nکچھ دیر بعد کوشش کریں',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'آلہ درمیان میں رکھیں',
@@ -659,7 +658,6 @@ const ur: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'منتظم کی اجازت پہلے ہی واپس لے لی گئی ہے',
   'toast.remote_decode_device_wait': 'ایک آلہ یہ ٹریک نہیں چلا سکا\nباقی سب کے لیے پلے بیک جاری ہے',
   'toast.added_tracks': '{{count}} ٹریک شامل ہوئے',
-  'toast.tracks_left_out_full': 'پلے لسٹ بھر جانے کی وجہ سے شامل نہیں ہوئے: {{count}}',
   'toast.deleted_tracks': '{{count}} ٹریک حذف ہوئے',
   'toast.copied_tracks': '{{count}} ٹریک کاپی ہوئے',
   'toast.moved_tracks': '{{count}} ٹریک منتقل ہوئے',
@@ -718,11 +716,6 @@ const ur: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'میڈیا شامل کریں',
   'toast.no_invite_code': 'ابھی دعوتی کوڈ نہیں',
   'toast.cant_select_file': 'فائل منتخب نہیں ہو سکتی',
-  'toast.unsupported_files_excluded': 'غیر تعاون یافتہ فائلیں چھوڑ دی گئیں: {{count}}',
-  'toast.oversized_files_excluded': '‎200 MB سے بڑی فائلیں چھوڑ دی گئیں: {{count}}',
-  'toast.no_supported_audio_files':
-    'شامل کرنے کے لیے کوئی تعاون یافتہ آڈیو فائل نہیں\nmp3، m4a یا wav جیسی فائل منتخب کریں',
-  'toast.folders_not_added': 'فولڈر شامل نہیں کیے جا سکتے\nفولڈر کے اندر موجود فائلیں منتخب کریں',
   'dialog.large_room_file.title': 'بڑے کمرے میں فائل شیئرنگ',
   'dialog.large_room_file.message':
     'ایک ہی نیٹ ورک پر شرکا کے 8 سے زیادہ آلات ہیں، اس لیے فائلیں انٹرنیٹ سرور کے ذریعے بھیجی جاتی ہیں۔ اس میں زیادہ وقت لگ سکتا ہے۔\n\nجاری رکھیں؟',
@@ -835,8 +828,22 @@ const ur: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'مقامی فائلیں شامل کریں',
   'dialog.file_drop.message': '{{count}} فائلیں شامل کریں؟',
-  'dialog.file_drop.unsupported_notice': '{{count}} غیر تعاون یافتہ فائلیں شامل نہیں کی جائیں گی۔',
-  'dialog.file_drop.folder_notice': 'فولڈر شامل نہیں کیے جائیں گے۔',
+  'dialog.files_not_added.title': '{{count}} فائلیں شامل نہیں ہو سکیں',
+  'dialog.files_not_added.unsupported': 'غیر تعاون یافتہ فارمیٹ',
+  'dialog.files_not_added.playlist_full': 'پلے لسٹ بھر گئی',
+  'dialog.files_not_added.too_large': '‎200 MB سے زیادہ',
+  'dialog.files_not_added.empty': 'خالی فائل',
+  'dialog.files_not_added.folder': 'فولڈر',
+  'dialog.files_not_added.permission': 'میڈیا کے انتظام کی اجازت نہیں',
+  'dialog.files_not_added.host_busy': 'میزبان کا آلہ دوسری فائل میں مصروف',
+  'dialog.files_not_added.host_silent': 'میزبان کے آلے سے کوئی جواب نہیں',
+  'dialog.files_not_added.offline': 'انٹرنیٹ کنکشن منقطع',
+  'dialog.files_not_added.interrupted': 'اپ لوڈ درمیان میں رک گیا',
+  'dialog.files_not_added.storage_full': 'PRO کمرے میں کافی اسٹوریج نہیں',
+  'dialog.files_not_added.track_limit': 'PRO کمرے کی ٹریک حد پوری ہو گئی',
+  'dialog.files_not_added.congestion': 'سرور عارضی طور پر مصروف',
+  'dialog.files_not_added.playlist_switched': 'دوسری پلے لسٹ فعال ہو گئی',
+  'dialog.files_not_added.maintenance': 'سروس کی دیکھ بھال جاری',
   'dialog.return_home_title': 'سیشن چھوڑیں',
   'dialog.return_home_msg': 'ابتدائی اسکرین پر واپس جائیں؟',
   'dialog.return_home_detail': 'موجودہ سیشن سے آپ کا کنکشن منقطع ہو جائے گا۔',
@@ -998,29 +1005,9 @@ const ur: Record<I18nKey, string> = {
     'یہاں جاری رکھنے سے پچھلا کنکشن منقطع ہو جائے گا۔ وہاں جاری اپ لوڈ اور سسٹم آڈیو شیئرنگ بھی ختم ہو جائیں گے۔',
   'pro.active_tab_replaced': 'یہ PRO کمرہ پہلے ہی دوسرے ٹیب میں کھلا ہے',
   'pro.use_this_tab': 'یہیں جاری رکھیں',
-  'pro.upload.retry_unavailable': 'اپ لوڈ اب مکمل نہیں کیا جا سکتا۔ نیا اپ لوڈ شروع کریں۔',
-  'pro.upload.failed_retryable': 'اپ لوڈ مکمل نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔',
   'pro.upload.maintenance': 'سروس کی دیکھ بھال جاری ہے۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔',
-  'pro.upload.empty_file': 'خالی فائل اپ لوڈ نہیں کی جا سکتی۔',
-  'pro.upload.file_too_large': 'فی فائل ‎200 MB کی حد سے تجاوز ہو گیا ہے۔',
-  'pro.upload.quota_exceeded':
-    'اس PRO کمرے میں کافی جگہ نہیں ہے۔ کچھ ٹریک حذف کریں، پھر دوبارہ کوشش کریں۔',
-  'pro.upload.playlist_full': 'پلے لسٹ بھر گئی ہے۔ کچھ ٹریک حذف کریں، پھر دوبارہ کوشش کریں۔',
-  'pro.upload.room_capacity':
-    'اس PRO کمرے میں مزید ٹریک شامل نہیں کیے جا سکتے۔ کچھ ٹریک حذف کریں، پھر دوبارہ کوشش کریں۔',
-  'pro.upload.room_state_limit':
-    'اس PRO کمرے میں ابھی مزید تبدیلیاں نہیں کی جا سکتیں۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔',
-  'pro.upload.pending_limit':
-    'اس PRO کمرے میں نامکمل اپ لوڈ بہت زیادہ ہیں۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔',
-  'pro.upload.playlist_switched':
-    'اپ لوڈ مکمل ہونے سے پہلے دوسری پلے لسٹ فعال ہو گئی۔ نیا اپ لوڈ شروع کریں۔',
-  'pro.upload.permission_required': 'میڈیا کے انتظام کی اجازت درکار ہے۔',
   'pro.upload.confirming': 'اپ لوڈ مکمل ہو رہا ہے {{current}}/{{total}}',
   'pro.upload.batch_progress': 'ٹریک اپ لوڈ ہو رہے ہیں {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'کچھ ٹریک اپ لوڈ نہیں ہو سکے',
-  'pro.upload.all_failed_title': 'اپ لوڈ نہیں ہو سکا',
-  'pro.upload.batch_failed_message':
-    'آپ کے منتخب {{total}} ٹریک میں سے {{failed}} اپ لوڈ نہیں ہو سکے۔',
   'pro.upload.cancel_file': '{{name}} کا اپ لوڈ منسوخ کریں',
   'pro.upload.confirming_file': '{{name}} کا اپ لوڈ مکمل ہو رہا ہے',
   'pro.downloading': 'فائل لوڈ ہو رہی ہے...',
@@ -1127,7 +1114,6 @@ const ur: Record<I18nKey, string> = {
 export default ur;
 
 export const pluralMessages = {
-  'toast.unsupported_files_excluded': { one: 'غیر تعاون یافتہ فائل چھوڑ دی گئی: {{count}}' },
   'demo.session_body_connected': {
     one: 'اس وقت {{count}} آلہ منسلک ہے۔\nاس آلے کا کردار مقرر کریں۔',
   },
@@ -1150,8 +1136,6 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: '{{count}} فائل شامل کریں؟',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} غیر تعاون یافتہ فائل شامل نہیں کی جائے گی۔',
-  },
+  'dialog.files_not_added.title': { one: '{{count}} فائل شامل نہیں ہو سکی' },
   'dialog.return_home_uploads': { one: 'اپ لوڈ ہونے والا {{count}} ٹریک منسوخ ہو جائے گا۔' },
 } satisfies LocalePluralMessages;

@@ -527,7 +527,6 @@ function abortPlayLockOwner(
   failedPlayRecoveryGeneration += 1;
   revokeInFlightPlayStart();
   clearManagedTimer('navigator-lock-watchdog');
-  clearManagedTimer('playback-unlock-delay');
   playLockOwner = null;
   setPlayLocked(false);
   clearPendingPlayIntent();
@@ -1141,7 +1140,6 @@ export function stopAllMedia(opts: StopMediaOptions = {}): void {
   invalidatePlayInvocation();
   failedPlayRecoveryGeneration += 1;
   clearManagedTimer('navigator-lock-watchdog');
-  clearManagedTimer('playback-unlock-delay');
   playLockOwner = null;
   setPlayLocked(false);
   clearPendingPlayIntent();
@@ -1387,9 +1385,6 @@ export async function play(
     setPendingPlayTime(offset);
     return false;
   }
-  // A stale unlock callback should already be owner-gated, but clearing it at
-  // claim time also keeps the named timer registry aligned with the lock.
-  clearManagedTimer('playback-unlock-delay');
   const myPlayInvocation = claimPlayInvocation();
   const myPlayStartFence = playStartFence;
   setPlayLocked(true);

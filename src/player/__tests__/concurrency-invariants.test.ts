@@ -2057,10 +2057,8 @@ describe('play invocation owner — stale unlock/watchdog isolation', () => {
     hangA.resolve();
     await playA;
 
-    // A's stale finally used to clear B's named watchdog and arm an unlock
-    // callback that released B ten milliseconds later.
+    // A's late finally must not clear B's named watchdog or release B's lock.
     expect(getManagedTimer('navigator-lock-watchdog')).not.toBeNull();
-    expect(getManagedTimer('playback-unlock-delay')).toBeNull();
     await vi.advanceTimersByTimeAsync(20);
     expect(isPlayLocked()).toBe(true);
 
@@ -2442,17 +2440,15 @@ describe('play invocation owner — stale unlock/watchdog isolation', () => {
     expect(continuation).toHaveBeenCalledOnce();
   });
 
-  it('releases the lock synchronously and never arms the retired 10ms unlock timer', async () => {
+  it('releases the lock synchronously, so a late unlock cannot reach the next play', async () => {
     vi.useFakeTimers();
     setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
 
     await play(1);
     expect(isPlayLocked()).toBe(false);
     expect(getManagedTimer('navigator-lock-watchdog')).toBeNull();
-    expect(getManagedTimer('playback-unlock-delay')).toBeNull();
 
     stopAllMedia({ cancelInFlight: true });
-    expect(getManagedTimer('playback-unlock-delay')).toBeNull();
 
     const hangB = deferred<void>();
     mocks.ensureRunning.mockReturnValueOnce(hangB.promise);

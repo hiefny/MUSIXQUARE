@@ -269,12 +269,10 @@ a documented bug. Pin letters refer to `concurrency-invariants.test.ts`.
     supersede before a person can tap. While any audio
     recovery dialog is open, the background-return Sync leaves the file
     alone (:685-688, `background-return-sync.ts:209`).
-  - Timer keys keep their names. `navigator-lock-watchdog` is M3's 15 s
+  - The timer key keeps its name: `navigator-lock-watchdog` is M3's 15 s
     `PLAY_LOCK_WATCHDOG_MS` (`transport.ts:80`), armed per claim (:1193-1204),
     cleared at :424, :975 and :1219, and read by the stale-lock check
-    (:441-447). `playback-unlock-delay` is the retired 10 ms unlock timer:
-    nothing arms it, and the claim and both teardowns still clear it (:1181,
-    :425, :976).
+    (:441-447).
   - Scope: the local-file source node only. YouTube re-alignment has more
     owners
     ([registry RO-05](resource-ownership-registry.md#ro-05-guest-youtube-re-align-retry-chains)):
@@ -287,7 +285,7 @@ a documented bug. Pin letters refer to `concurrency-invariants.test.ts`.
   _Pin (k), plus the failed-PLAY cases of the play-invocation-owner block in
   `concurrency-invariants.test.ts` (one exact retry and its continuation, a
   newer PLAY, PAUSE, a paused seek, skip and operator seek, a queued
-  continuation, the retired unlock timer) and `transport-large-file.test.ts`
+  continuation, the release of the lock in the same call) and `transport-large-file.test.ts`
   "preserves host seek publication across %s recovery during an actual bounded
   PCM read"._
 

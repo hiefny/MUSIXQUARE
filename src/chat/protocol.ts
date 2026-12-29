@@ -56,8 +56,6 @@ type PinnedNoticePayload = {
   senderLabel: string;
   text: string;
   ts: number;
-  i18nKey?: string;
-  i18nParams?: Record<string, string | number>;
   attention?: boolean;
 };
 
@@ -89,12 +87,6 @@ function normalizePinnedNoticePayload(data: Record<string, unknown>): PinnedNoti
     ts: typeof data.ts === 'number' ? data.ts : Date.now(),
   };
 
-  if (typeof data.i18nKey === 'string' && data.i18nKey.length < 128) {
-    notice.i18nKey = data.i18nKey;
-  }
-  if (isNoticeParams(data.i18nParams)) {
-    notice.i18nParams = data.i18nParams;
-  }
   if (data.attention === true) notice.attention = true;
 
   return notice;
@@ -367,8 +359,9 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
   const localParticipant = devices.find((candidate) => candidate.id === myId);
   const localMemberId = getState('network.myMemberId') || localParticipant?.memberId || '';
   // Prefer the room-service-signed member identity carried by the signaling
-  // relay. Presence remains a rolling-deploy fallback, but can no longer race
-  // the first chat message and split one account's opening bubble by device.
+  // relay. Presence can come after the first chat message and would split one
+  // account's opening bubble by device, so it only stands in for a relay
+  // sender without a member identity.
   const senderMemberId = frame.sender.memberId || participant?.memberId || '';
   const senderKey = senderMemberId || senderId;
   if (senderId === myId) return;
@@ -1002,19 +995,6 @@ function handleChatNotice(data: Record<string, unknown>, conn?: DataConnection):
   let text = (data.text as string) || '';
   if (text.length > MAX_MSG_LENGTH) text = text.substring(0, MAX_MSG_LENGTH);
 
-  // If the host attached an i18n key, render it in this device's locale so
-  // ko/en users each see their own language. Falls back to `text` if t() returns
-  // the key unchanged (key missing in this client's dictionary — older client
-  // or typo). The cast is because the network payload is a runtime string but
-  // t() expects the I18nKey string-literal union; the dict lookup itself
-  // safely returns the key as the rendered string when not found.
-  const i18nKey = data.i18nKey as string | undefined;
-  if (i18nKey) {
-    const i18nParams = data.i18nParams as Record<string, string | number> | undefined;
-    const localized = t(i18nKey as I18nKey, i18nParams);
-    if (localized !== i18nKey) text = localized;
-  }
-
   const timestamp = typeof data.ts === 'number' ? data.ts : Date.now();
   if (data.attention !== true) {
     restoreRoomNotice(senderLabel, text, timestamp);
@@ -1102,6 +1082,8 @@ function handleChatSystem(data: Record<string, unknown>, conn?: DataConnection):
   let text = (data.text as string) || '';
   if (text.length > MAX_MSG_LENGTH) text = text.substring(0, MAX_MSG_LENGTH);
 
+  // Show the line in this device's language. `t` returns the key itself when
+  // this dictionary does not have it; the host's own text stays then.
   const i18nKey = data.i18nKey as string | undefined;
   const i18nParams = isNoticeParams(data.i18nParams) ? data.i18nParams : undefined;
   if (i18nKey) {

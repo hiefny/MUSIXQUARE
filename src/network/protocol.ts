@@ -984,14 +984,12 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
       (typeof d.senderMemberId === 'string' && STANDARD_ROOM_MEMBER_ID_RE.test(d.senderMemberId))),
   [MSG.CHAT_WHISPER]: (d) =>
     typeof d.text === 'string' && d.text.length <= 4000 && typeof d.targetId === 'string',
-  // text is required for back-compat fallback; i18nKey/i18nParams are optional
-  // and let receivers render in their own locale when sender supplies them.
   [MSG.CHAT_NOTICE]: (d) =>
     typeof d.text === 'string' &&
     d.text.length <= 4000 &&
-    (d.attention === undefined || typeof d.attention === 'boolean') &&
-    (d.i18nKey === undefined || (typeof d.i18nKey === 'string' && d.i18nKey.length < 128)) &&
-    (d.i18nParams === undefined || (typeof d.i18nParams === 'object' && d.i18nParams !== null)),
+    (d.attention === undefined || typeof d.attention === 'boolean'),
+  // Receivers render i18nKey in their own locale; text is what they show when
+  // their dictionary does not have the key.
   [MSG.CHAT_SYSTEM]: (d) =>
     typeof d.text === 'string' &&
     d.text.length <= 4000 &&
@@ -1101,8 +1099,7 @@ const INBOUND_BURST = 60;
 const INBOUND_REFILL_MS = 50;
 const _inboundBuckets = new Map<string, { tokens: number; lastRefill: number }>();
 // Host preload chunks without an admitted session (an ignored or skipped
-// START, or an older host's chunks that overtook its control-lane START) keep
-// a bounded budget of their own so they cannot consume the control token
+// START) keep a bounded budget of their own so they cannot consume the control token
 // needed to admit (or recover) a transfer; preload.ts then drops them. Only an
 // exact active transfer qualifies for the exemption below.
 const _earlyPreloadBuckets = new Map<string, { tokens: number; lastRefill: number }>();

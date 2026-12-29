@@ -753,8 +753,8 @@ function getYouTubeZeroStartPlatform(): YouTubeZeroStartPlatform {
 }
 
 function getYouTubeZeroStartRole(): 'host' | 'guest' {
-  const room = getRoomContext();
-  if (room.kind === 'pro') return room.role === 'coordinator' ? 'host' : 'guest';
+  // A PRO room has no leading device, though its devices carry the local role 'host'.
+  if (getRoomContext().kind === 'pro') return 'guest';
   return getState('network.appRole') === 'guest' ? 'guest' : 'host';
 }
 

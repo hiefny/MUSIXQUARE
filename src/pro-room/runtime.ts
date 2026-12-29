@@ -169,7 +169,6 @@ import {
   registerProRoomHardCloseHandler,
   registerProRoomLeaveHandler,
   registerProRoomSignalingEpochAdvanceHandler,
-  registerProRoomSignalingReconnectHandler,
 } from './lifecycle-hook.ts';
 import { ProRoomHeartbeatSingleFlight } from './heartbeat-single-flight.ts';
 import { sameR2Source } from './asset-rules.ts';
@@ -5727,7 +5726,6 @@ bus.on('pro-room:kick-member', (memberIdOrLegacyParticipantId) => {
 
 registerProRoomHardCloseHandler(() => hardCloseActiveProRoom());
 registerProRoomLeaveHandler(() => leaveActiveProRoom());
-registerProRoomSignalingReconnectHandler(() => refreshSignalingCredential());
 registerProRoomSignalingEpochAdvanceHandler(() => beginControlChannelRecovery());
 
 /** @internal The share hold tests take their waiting time from this. */

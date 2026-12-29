@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // The client and the signaling Worker share close reasons only as string
-// literals. The PRO epoch reason was renamed in the Worker on 2026-07-20 while
-// the client kept the old name, so pin the client's diagnostic allow-list and
-// the Standard expiry reason to what the Worker source actually sends.
+// literals, and a reason was once renamed on one side alone. Pin the client's
+// diagnostic allow-list and the Standard expiry reason to what the Worker
+// source actually sends.
 const CLIENT_SOURCE = readFileSync('src/network/transport/cloudflare-signaling.ts', 'utf8');
 const WORKER_SOURCE = readFileSync('cloudflare/signaling-worker.ts', 'utf8');
 
@@ -37,18 +37,11 @@ describe('signaling close reason parity', () => {
     const allowList = clientDiagnosticAllowList();
     const workerReasons = worker1012Reasons();
 
-    expect(allowList).toEqual([
-      'ROOM_EXPIRED',
-      'PRO_ROOM_EPOCH_ADVANCED',
-      'HOST_REPLACED',
-      'GUEST_REPLACED',
-    ]);
+    expect(allowList).toEqual(['ROOM_EXPIRED', 'HOST_REPLACED', 'GUEST_REPLACED']);
     expect(new Set(allowList).size).toBe(allowList.length);
     for (const reason of allowList) {
       expect(workerReasons, `${reason} is not a Worker 1012 close reason`).toContain(reason);
     }
-    // The renamed PRO reason must not come back into the diagnostic list.
-    expect(workerReasons).not.toContain('PRO_COORDINATOR_EPOCH_ADVANCED');
     // Known Standard 1012 reasons left out only for eager-bundle size; they
     // remain valid candidates for the list.
     for (const reason of [

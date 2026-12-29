@@ -2857,8 +2857,8 @@ RO-59 accepted-exception
   Train 4B (owner decisions 2026-10-25) adds three causes that no longer read `intentional`:
   `transport-error` (the host's per-connection error handler, a host that cannot answer a current
   guest offer, the guest join's pre-open error handler), `join-bootstrap-failed` (a join
-  handshake that fails on either side) and `pro-epoch-advanced` (the PRO epoch batch close,
-  reachable only on the legacy close name while the client and Worker epoch close names differ).
+  handshake that fails on either side) and `pro-epoch-advanced` (removed again together with the
+  PRO signaling mode of this transport, which no caller had switched on since 2026-07-20).
   A cause noted by the provider's own emit-then-close (`closeAfterError`) now wins over the
   listener's reason, so a room admission expiry still reads `admission-expired`. A Standard-room
   guest also keeps its page's last close cause and time across its disconnect reload (P4-D5 B,

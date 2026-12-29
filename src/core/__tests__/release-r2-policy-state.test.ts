@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -137,6 +137,29 @@ describe('release R2 policy recovery checkpoint', () => {
     expect(
       JSON.parse(readFileSync(resolve(root, 'r2-policy-checkpoint.json'), 'utf8')),
     ).toMatchObject({ status: 'captured' });
+  });
+
+  it('captures nothing without credentials or from an answer that is not a policy', async () => {
+    const root = directory();
+    const env = { CLOUDFLARE_ACCOUNT_ID: 'account', CLOUDFLARE_API_TOKEN: 'token' };
+    const unused = vi.fn(() => Promise.resolve(response({})));
+    await expect(
+      captureR2PolicyCheckpoint('pro-room', root, { fetcher: unused, env: {} }),
+    ).rejects.toThrow('requires CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN');
+    expect(unused).not.toHaveBeenCalled();
+
+    for (const [answer, message] of [
+      [new Response('denied', { status: 403 }), 'pro-media-cors read returned HTTP 403.'],
+      [Response.json({ success: false }), 'returned an invalid Cloudflare API envelope'],
+    ] as const) {
+      await expect(
+        captureR2PolicyCheckpoint('pro-room', root, {
+          fetcher: () => Promise.resolve(answer),
+          env,
+        }),
+      ).rejects.toThrow(message);
+    }
+    expect(existsSync(resolve(root, 'r2-policy-checkpoint.json'))).toBe(false);
   });
 
   it('requires forward repair and never rewrites a changed candidate or external policy', async () => {

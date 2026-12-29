@@ -28,7 +28,7 @@ import {
   resetProPlaybackAuthorityHooks,
 } from '../playback-authority-hooks.ts';
 import { ProRoomPlaybackController } from '../playback-controller.ts';
-import { resolveProRoomRemovalTransition } from '../playlist-transition.ts';
+import { findRemovedProRoomQueueItemIds } from '../playlist-transition.ts';
 import * as proRoomClock from '../network-bridge.ts';
 import { installProClockSnapshotMocks } from './__helpers__/pro-clock-fixture.ts';
 import { proSnapshot } from './__helpers__/pro-snapshot.ts';
@@ -1116,13 +1116,9 @@ describe('cancelled preparation recovery through runtime entry points', () => {
     // Actual runtime predicate: preparing B selected it locally; removing B
     // stops that resident although the server keeps canonical A unchanged.
     const survivors = [items[0]!, outgoing];
-    const removal = resolveProRoomRemovalTransition(
-      getState('playlist.items'),
-      survivors,
+    expect(findRemovedProRoomQueueItemIds(getState('playlist.items'), survivors)).toContain(
       getState('playlist.currentQueueItemId'),
-      null,
     );
-    expect(removal.removedCurrent).toBe(true);
     expect(
       applyPlaylistSnapshot(
         {
@@ -1192,14 +1188,9 @@ describe('cancelled preparation recovery through runtime entry points', () => {
       const pendingId = h.prepare(checkpoint(READDED, 11), 'second_cancel_same_base');
       await vi.advanceTimersByTimeAsync(0);
       expect(getState('files.current')?.queueItemId).toBe(READDED);
-      expect(
-        resolveProRoomRemovalTransition(
-          getState('playlist.items'),
-          [items[0]!],
-          getState('playlist.currentQueueItemId'),
-          null,
-        ).removedCurrent,
-      ).toBe(true);
+      expect(findRemovedProRoomQueueItemIds(getState('playlist.items'), [items[0]!])).toContain(
+        getState('playlist.currentQueueItemId'),
+      );
       expect(
         applyPlaylistSnapshot(
           {

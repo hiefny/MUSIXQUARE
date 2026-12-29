@@ -3,7 +3,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getState, resetState, setState } from '../../core/state.ts';
-import type { ConnectedPeer, QueueItemId, RoomContext } from '../../types/index.ts';
+import type { QueueItemId, RoomContext } from '../../types/index.ts';
 import {
   reconcileRemovedProRoomQueueStateForTests,
   shouldStopForAuthoritativeDeselectionForTests,
@@ -105,28 +105,5 @@ describe('PRO room accepted removal cleanup', () => {
     expect(getState('preload.activeTarget')).toBeNull();
     expect(getState('playback.pendingRecoveryTarget')).toBeNull();
     expect(getState('recovery.pending')).toBe(false);
-  });
-
-  it('prunes removed IDs from coordinator peer preload caches without dropping survivors', () => {
-    const peer = {
-      id: 'peer-1',
-      slot: 1,
-      label: 'Peer 1',
-      conn: null,
-      isOp: true,
-      preloadedQueueItemIds: new Set([QUEUE_ITEM_ID, REMOVED_PRELOAD_ID, REMOVED_RECOVERY_ID]),
-      status: 'connected',
-      isDataTarget: true,
-      joinOrder: 1,
-      connectionType: 'local',
-      lastHeartbeat: Date.now(),
-    } satisfies ConnectedPeer;
-    setState('network.connectedPeers', [peer]);
-
-    reconcileRemovedProRoomQueueStateForTests([REMOVED_PRELOAD_ID, REMOVED_RECOVERY_ID]);
-
-    expect([...getState('network.connectedPeers')[0]!.preloadedQueueItemIds]).toEqual([
-      QUEUE_ITEM_ID,
-    ]);
   });
 });

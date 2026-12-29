@@ -1018,8 +1018,6 @@ const ro: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Se finalizează încărcarea fișierului {{name}}',
   'pro.downloading': 'Se încarcă fișierul...',
   'pro.playlist_changing': 'Se actualizează lista de redare...',
-  'pro.quota_exceeded': 'Această cameră PRO a atins limita de stocare de 1 GB',
-  'pro.file_too_large': 'Acest fișier depășește limita de 200 MB per fișier',
   'pro.room_state_limit':
     'Această cameră PRO nu poate primi alte modificări deocamdată\nReîncearcă puțin mai târziu',
 

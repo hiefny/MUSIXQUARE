@@ -1023,8 +1023,6 @@ const it: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Completamento del caricamento di {{name}}',
   'pro.downloading': 'Caricamento del file...',
   'pro.playlist_changing': 'Aggiornamento della playlist...',
-  'pro.quota_exceeded': 'Questa stanza PRO ha raggiunto il limite di archiviazione di 1 GB',
-  'pro.file_too_large': 'Questo file supera il limite di 200 MB per file',
   'pro.room_state_limit':
     'Questa stanza PRO al momento non può accettare altre modifiche\nRiprova tra poco',
 

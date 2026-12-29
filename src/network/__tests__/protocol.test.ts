@@ -24,6 +24,7 @@ import { markQueueAuthorityReady } from '../queue-authority.ts';
 import { readSystemAudioStartSurface } from '../system-audio-start.ts';
 import type { MsgType } from '../../core/constants.ts';
 import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
+import { administratorCapabilities } from './__helpers__/administrator-capabilities.ts';
 
 const QUEUE_ITEM_ID = '00000000-0000-4000-8000-000000000001';
 const OTHER_QUEUE_ITEM_ID = '00000000-0000-4000-8000-000000000002';
@@ -50,6 +51,7 @@ function makeConnectedPeer(
     label: id,
     conn,
     isOp,
+    roomCapabilities: isOp ? administratorCapabilities() : [],
     preloadedQueueItemIds: new Set(),
     status: 'connected',
     isDataTarget: true,
@@ -152,62 +154,6 @@ describe('registerHandlers', () => {
   });
 });
 
-describe('BOT chat frame validation', () => {
-  const requestId = `mxqr-pro-${'a'.repeat(48)}`;
-  const conn = makeConnection('guest-bot-1');
-
-  it('accepts ordinary chat with an optional API-safe BOT request id', async () => {
-    const handler = vi.fn();
-    registerHandler(MSG.CHAT, handler);
-
-    await handleData({ type: MSG.CHAT, text: '/bot play jazz', botRequestId: requestId }, conn);
-    await handleData({ type: MSG.CHAT, text: 'ordinary chat' }, conn);
-    for (const botRequestId of ['', 'short', `mxqr-pro-${'!'.repeat(48)}`, 'a'.repeat(129)]) {
-      await handleData({ type: MSG.CHAT, text: '/bot rejected', botRequestId }, conn);
-    }
-
-    expect(handler).toHaveBeenCalledTimes(2);
-  });
-
-  it('accepts only exact, bounded terminal BOT result unions', async () => {
-    const handler = vi.fn();
-    registerHandler(MSG.CHAT_BOT_RESULT, handler);
-    const base = {
-      type: MSG.CHAT_BOT_RESULT,
-      requestId,
-      senderId: 'guest-bot-1',
-    };
-
-    for (const result of [
-      { kind: 'answer', text: 'Done' },
-      { kind: 'added', count: 3, playbackChanged: true },
-      { kind: 'failed' },
-      { kind: 'rate_limited', retryAfterSeconds: 30 },
-      { kind: 'rate_limited', retryAfterSeconds: 3_600 },
-    ]) {
-      await handleData({ ...base, result }, conn);
-    }
-    expect(handler).toHaveBeenCalledTimes(5);
-
-    for (const invalid of [
-      { ...base, result: { kind: 'answer', text: '' } },
-      { ...base, result: { kind: 'answer', text: 'x'.repeat(501) } },
-      { ...base, result: { kind: 'added', count: 4, playbackChanged: false } },
-      { ...base, result: { kind: 'failed', text: 'smuggled' } },
-      { ...base, result: { kind: 'rate_limited', retryAfterSeconds: 0 } },
-      { ...base, result: { kind: 'rate_limited', retryAfterSeconds: 1.5 } },
-      { ...base, result: { kind: 'rate_limited', retryAfterSeconds: 3_601 } },
-      { ...base, result: { kind: 'rate_limited', retryAfterSeconds: 86_400 } },
-      { ...base, senderId: '<spoof>', result: { kind: 'failed' } },
-      { ...base, requestId: 'short', result: { kind: 'failed' } },
-      { ...base, result: { kind: 'failed' }, extra: true },
-    ]) {
-      await handleData(invalid, conn);
-    }
-    expect(handler).toHaveBeenCalledTimes(5);
-  });
-});
-
 describe('verifyOperator', () => {
   beforeEach(() => {
     setState('network.appRole', 'host');
@@ -277,7 +223,9 @@ describe('verifyOperator', () => {
     ]);
 
     expect(verifyOperator(conn)).toBe(true);
-    setState('network.connectedPeers', [makeConnectedPeer(conn.peer, true, conn)]);
+    setState('network.connectedPeers', [
+      { ...makeConnectedPeer(conn.peer, true, conn), roomCapabilities: undefined },
+    ]);
     expect(verifyOperator(conn)).toBe(false);
   });
 });

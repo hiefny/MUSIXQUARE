@@ -170,25 +170,28 @@ describe('playlist storage line', () => {
   });
 
   it.each([
-    ['en', '3.7 MB / 1 GB', '1 GB'],
-    ['ko', '3.7MB / 1GB', '1GB'],
-    ['ja', '3.7MB / 1GB', '1GB'],
-    ['fr', '3,7 Mo / 1 Go', '1 Go'],
-    ['ru', '3,7 МБ / 1 ГБ', '1 ГБ'],
-    ['uk', '3,7 МБ / 1 ГБ', '1 ГБ'],
-  ] as const)('spells the limit in %s as its limit message does', async (language, text, limit) => {
-    const { openPlaylistSlotsDialog } = await import('../playlist-slots-dialog.ts');
-    setLanguageMode(language);
-    try {
-      await vi.waitFor(() => expect(getDisplayedLanguage()).toBe(language));
-      setState('playlist.storageUsage', { usedBytes: 3.7 * MIB, limitBytes: 1024 * MIB });
-      openPlaylistSlotsDialog();
-      expect(usage()).toBe(text);
-      expect(APP_DICTIONARIES[language]['pro.quota_exceeded']).toContain(limit);
-    } finally {
-      setLanguageMode('en');
-    }
-  });
+    ['en', '3.7 MB / 1 GB', '200 MB'],
+    ['ko', '3.7MB / 1GB', '200MB'],
+    ['ja', '3.7MB / 1GB', '200MB'],
+    ['fr', '3,7 Mo / 1 Go', '200 Mo'],
+    ['ru', '3,7 МБ / 1 ГБ', '200 МБ'],
+    ['uk', '3,7 МБ / 1 ГБ', '200 МБ'],
+  ] as const)(
+    'spells the units in %s as the file limit line does',
+    async (language, text, limit) => {
+      const { openPlaylistSlotsDialog } = await import('../playlist-slots-dialog.ts');
+      setLanguageMode(language);
+      try {
+        await vi.waitFor(() => expect(getDisplayedLanguage()).toBe(language));
+        setState('playlist.storageUsage', { usedBytes: 3.7 * MIB, limitBytes: 1024 * MIB });
+        openPlaylistSlotsDialog();
+        expect(usage()).toBe(text);
+        expect(APP_DICTIONARIES[language]['dialog.files_not_added.too_large']).toContain(limit);
+      } finally {
+        setLanguageMode('en');
+      }
+    },
+  );
 
   it('follows an upload from another device while the switcher is open', async () => {
     const { openPlaylistSlotsDialog } = await import('../playlist-slots-dialog.ts');

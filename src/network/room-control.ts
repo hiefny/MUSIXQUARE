@@ -151,13 +151,8 @@ function handleRequestChatCommand(data: Record<string, unknown>, conn: DataConne
   const command = data.command as string;
   const args = (data.args as string[]) || [];
   // The asking device shows nothing by itself, so a refusal has to reach it.
-  if (getRoomContext().kind === 'standard') {
-    const capability = command === 'notice' ? 'chat.notice' : 'room.configure';
-    if (!verifyPeerCapability(conn, capability)) {
-      sendSystemMessage(conn, 'chat.cmd_no_permission');
-      return;
-    }
-  } else if (!peer.isOp) {
+  if (!verifyPeerCapability(conn, command === 'notice' ? 'chat.notice' : 'room.configure')) {
+    sendSystemMessage(conn, 'chat.cmd_no_permission');
     return;
   }
 

@@ -892,8 +892,6 @@ const id: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Menyelesaikan unggahan {{name}}',
   'pro.downloading': 'Memuat file...',
   'pro.playlist_changing': 'Memperbarui daftar putar...',
-  'pro.quota_exceeded': 'Ruang PRO ini telah mencapai batas penyimpanan 1 GB',
-  'pro.file_too_large': 'File ini melebihi batas 200 MB per file',
   'pro.room_state_limit':
     'Ruang PRO ini tidak dapat menerima perubahan lagi untuk saat ini\nCoba lagi sebentar lagi',
 

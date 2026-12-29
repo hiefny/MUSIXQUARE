@@ -35,6 +35,7 @@ import type {
   PlaylistItem,
   QueueItemId,
 } from '../../types/index.ts';
+import { administratorCapabilities } from '../../network/__tests__/__helpers__/administrator-capabilities.ts';
 
 vi.mock('../../ui/toast.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../ui/toast.ts')>()),
@@ -72,6 +73,7 @@ function makePeerWithSpy(
       label: id,
       conn,
       isOp,
+      roomCapabilities: isOp ? administratorCapabilities() : [],
       preloadedQueueItemIds: new Set<QueueItemId>(),
       status: 'connected',
       isDataTarget: true,

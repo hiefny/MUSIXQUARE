@@ -1007,8 +1007,6 @@ const hu: Record<I18nKey, string> = {
   'pro.upload.confirming_file': '{{name}} feltöltésének befejezése',
   'pro.downloading': 'Fájl betöltése...',
   'pro.playlist_changing': 'Lejátszási lista frissítése...',
-  'pro.quota_exceeded': 'A PRO-szoba elérte az 1 GB-os tárhelykorlátot',
-  'pro.file_too_large': 'Ez a fájl meghaladja a fájlonkénti 200 MB-os korlátot',
   'pro.room_state_limit':
     'Ebben a PRO-szobában most nem lehet több módosítást végezni\nPróbáld újra egy kicsit később',
 

@@ -2,10 +2,10 @@
  * @vitest-environment jsdom
  *
  * Host fan-out truncation contract: the host must
- * write the truncated text back onto the relayed payload — renderers cap at
- * MAX_MSG_LENGTH, but without the write-back the wire relayed the original
- * oversized text to N-1 guests (amplification). The 4000-char validator cap
- * is the defense-in-depth behind it.
+ * relay the truncated text, not the text it received. Renderers cap at
+ * MAX_MSG_LENGTH, but the original text would still go out at full size to
+ * N-1 guests (amplification). The 4000-char validator cap is the
+ * defense-in-depth behind it.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { getState, resetState, setState } from '../../core/state.ts';
@@ -1228,6 +1228,22 @@ describe('PRO BOT chat correlation', () => {
     });
   }
 
+  function relayed(
+    participantId: string,
+    payload: ProRealtimeRelayEnvelope['payload'],
+  ): ProRealtimeRelayEnvelope {
+    return {
+      type: 'pro-realtime',
+      version: 1,
+      roomCode: '000002',
+      coordinatorEpoch: 1,
+      eventId: `event-${participantId}`,
+      channel: 'chat',
+      payload,
+      sender: { participantId, presenceIncarnationId: `presence-${participantId}` },
+    };
+  }
+
   beforeEach(() => {
     resetState();
     bus.clear();
@@ -1235,101 +1251,40 @@ describe('PRO BOT chat correlation', () => {
     registerChatProtocolHandlers();
   });
 
-  it('accepts the compact // request and relays its authoritative BOT correlation id', async () => {
-    enterBotRoom('coordinator');
-    setState('network.myId', 'host-bot');
-    const conn = { peer: 'guest-bot-ordinary', open: true } as DataConnection;
-    setState('network.connectedPeers', [
-      {
-        id: conn.peer,
-        label: 'GUEST 1',
-        conn,
-        isOp: true,
-        joinOrder: 1,
-        status: 'connected',
-        isDataTarget: true,
-        slot: 1,
-        connectionType: 'local',
-        lastHeartbeat: 0,
-        preloadedQueueItemIds: new Set(),
-      },
-    ]);
-    const relayed: Array<Record<string, unknown>> = [];
-    bus.on('network:broadcast-except', (_peerId, data) =>
-      relayed.push(data as Record<string, unknown>),
-    );
+  it('shows a typing BOT bubble for a relayed // request beside its ordinary row', () => {
+    enterBotRoom('member');
+    setState('network.myId', 'device-local');
     const id = requestId('a');
 
-    await handleData(
-      {
-        type: MSG.CHAT,
-        senderId: 'spoofed-owner',
-        senderLabel: 'SPOOFED',
-        text: '//셔플재생 켜줘',
-        ts: 20_001,
-        botRequestId: id,
-      },
-      conn,
+    receiveProRoomRealtimeChat(
+      relayed('device-owner', { kind: 'message', text: '//셔플재생 켜줘', botRequestId: id }),
     );
 
-    expect(upsertBotChatMessage).toHaveBeenCalledWith(id, 'typing');
-    expect(addChatMessage).toHaveBeenCalledWith(
-      'GUEST 1',
-      expect.any(String),
-      false,
-      'op',
-      1,
-      conn.peer,
-    );
-    expect(relayed).toHaveLength(1);
-    expect(relayed[0]).toMatchObject({
-      type: MSG.CHAT,
-      senderId: conn.peer,
-      senderLabel: 'GUEST 1',
-      botRequestId: id,
-    });
+    expect(addChatMessage).toHaveBeenCalledOnce();
+    expect(upsertBotChatMessage).toHaveBeenCalledExactlyOnceWith(id, 'typing');
   });
 
-  it('accepts one terminal result only from the participant that created the request', async () => {
-    enterBotRoom('coordinator');
-    setState('network.myId', 'host-bot');
-    const owner = { peer: 'guest-bot-owner', open: true } as DataConnection;
-    const attacker = { peer: 'guest-bot-attacker', open: true } as DataConnection;
+  it('accepts one terminal result only from the participant that created the request', () => {
+    enterBotRoom('member');
+    setState('network.myId', 'device-local');
     const id = requestId('b');
-    const relayed: Array<Record<string, unknown>> = [];
-    bus.on('network:broadcast-except', (_peerId, data) =>
-      relayed.push(data as Record<string, unknown>),
+    receiveProRoomRealtimeChat(
+      relayed('device-owner', { kind: 'message', text: '/bot jazz 재생', botRequestId: id }),
     );
-
-    await handleData(
-      {
-        type: MSG.CHAT,
-        senderId: owner.peer,
-        senderLabel: 'OWNER',
-        text: '/bot jazz 재생',
-        ts: 20_002,
-        botRequestId: id,
-      },
-      owner,
-    );
-    relayed.length = 0;
-
     const terminal = {
-      type: MSG.CHAT_BOT_RESULT,
+      kind: 'bot-result',
       requestId: id,
-      senderId: owner.peer,
       result: { kind: 'answer', text: '재생을 시작했어요' },
-    } as const;
-    await handleData(terminal, attacker);
-    expect(upsertBotChatMessage).toHaveBeenCalledTimes(1);
-    expect(relayed).toHaveLength(0);
+    };
 
-    await handleData(terminal, owner);
-    await handleData(terminal, owner);
+    receiveProRoomRealtimeChat(relayed('device-other', terminal));
+    expect(upsertBotChatMessage).toHaveBeenCalledTimes(1);
+
+    receiveProRoomRealtimeChat(relayed('device-owner', terminal));
+    receiveProRoomRealtimeChat(relayed('device-owner', terminal));
     expect(upsertBotChatMessage).toHaveBeenCalledTimes(2);
     expect(upsertBotChatMessage).toHaveBeenLastCalledWith(id, 'complete', '재생을 시작했어요');
-    expect(relayed).toHaveLength(1);
-    expect(relayed[0]).toMatchObject(terminal);
+    expect(realtimeMocks.send).not.toHaveBeenCalled();
   });
 
   it('words a fixed BOT answer in the app language and relays it as it came', () => {
@@ -1361,74 +1316,6 @@ describe('PRO BOT chat correlation', () => {
       'chat',
       expect.objectContaining({ kind: 'bot-result', result: { kind: 'failed' } }),
     );
-  });
-
-  it('lets a member accept the terminal update only from its current host connection', async () => {
-    enterBotRoom('member');
-    setState('network.myId', 'member-bot');
-    const host = { peer: 'remote-host', open: true } as DataConnection;
-    const rogue = { peer: 'rogue-host', open: true } as DataConnection;
-    setState('network.hostConn', host);
-    const id = requestId('c');
-
-    await handleData(
-      {
-        type: MSG.CHAT,
-        senderId: 'request-owner',
-        senderLabel: 'PEER 2',
-        text: '/bot 다음 곡',
-        ts: 20_003,
-        botRequestId: id,
-      },
-      host,
-    );
-    const terminal = {
-      type: MSG.CHAT_BOT_RESULT,
-      requestId: id,
-      senderId: 'request-owner',
-      result: { kind: 'failed' },
-    } as const;
-
-    await handleData(terminal, rogue);
-    expect(upsertBotChatMessage).toHaveBeenCalledTimes(1);
-    await handleData(terminal, host);
-    expect(upsertBotChatMessage).toHaveBeenCalledTimes(2);
-    expect(upsertBotChatMessage).toHaveBeenLastCalledWith(id, 'complete', expect.any(String));
-  });
-
-  it('keeps request ownership when a member becomes coordinator mid-request', async () => {
-    enterBotRoom('member');
-    setState('network.myId', 'coordinator-successor');
-    const oldHost = { peer: 'old-host', open: true } as DataConnection;
-    setState('network.hostConn', oldHost);
-    const id = requestId('i');
-
-    await handleData(
-      {
-        type: MSG.CHAT,
-        senderId: 'request-owner-handoff',
-        senderLabel: 'PEER 3',
-        text: '/bot 핸드오프 중 요청',
-        ts: 20_007,
-        botRequestId: id,
-      },
-      oldHost,
-    );
-
-    enterBotRoom('coordinator');
-    setState('network.hostConn', null);
-    await handleData(
-      {
-        type: MSG.CHAT_BOT_RESULT,
-        requestId: id,
-        senderId: 'request-owner-handoff',
-        result: { kind: 'answer', text: '이어받았어요' },
-      },
-      { peer: 'request-owner-handoff', open: true } as DataConnection,
-    );
-
-    expect(upsertBotChatMessage).toHaveBeenCalledTimes(2);
-    expect(upsertBotChatMessage).toHaveBeenLastCalledWith(id, 'complete', '이어받았어요');
   });
 
   it('completes and sends a requester-owned local result through the server exactly once', () => {
@@ -1522,48 +1409,30 @@ describe('PRO BOT chat correlation', () => {
     });
   });
 
-  it('fails a bubble quietly when its pending window expires, then drops the late result', async () => {
+  it('fails a bubble quietly when its pending window expires, then drops the late result', () => {
     vi.useFakeTimers({ now: 1_000_000 });
     try {
-      enterBotRoom('coordinator');
-      setState('network.myId', 'host-bot');
-      const owner = { peer: 'guest-bot-stale', open: true } as DataConnection;
+      enterBotRoom('member');
+      setState('network.myId', 'device-local');
       const id = requestId('g');
-      const relayed: unknown[] = [];
-      bus.on('network:broadcast-except', (_peerId, data) => relayed.push(data));
-
-      await handleData(
-        {
-          type: MSG.CHAT,
-          senderId: owner.peer,
-          senderLabel: 'OWNER',
-          text: '/bot 오래된 요청',
-          ts: 20_005,
-          botRequestId: id,
-        },
-        owner,
+      receiveProRoomRealtimeChat(
+        relayed('device-owner', { kind: 'message', text: '/bot 오래된 요청', botRequestId: id }),
       );
       vi.advanceTimersByTime(59_999);
-      expect(upsertBotChatMessage).toHaveBeenCalledTimes(1);
-      expect(upsertBotChatMessage).toHaveBeenCalledWith(id, 'typing');
+      expect(upsertBotChatMessage).toHaveBeenCalledExactlyOnceWith(id, 'typing');
 
       vi.advanceTimersByTime(1);
       expect(upsertBotChatMessage).toHaveBeenCalledTimes(2);
       expect(upsertBotChatMessage).toHaveBeenLastCalledWith(id, 'expired', t('chat.bot_failed'));
 
-      await handleData(
-        {
-          type: MSG.CHAT_BOT_RESULT,
+      receiveProRoomRealtimeChat(
+        relayed('device-owner', {
+          kind: 'bot-result',
           requestId: id,
-          senderId: owner.peer,
           result: { kind: 'answer', text: 'too late' },
-        },
-        owner,
+        }),
       );
-
       expect(upsertBotChatMessage).toHaveBeenCalledTimes(2);
-      // Only the original CHAT row was relayed, never the late result.
-      expect(relayed).toHaveLength(1);
     } finally {
       clearAllManagedTimers();
       vi.useRealTimers();
@@ -1621,33 +1490,23 @@ describe('PRO BOT chat correlation', () => {
     }
   });
 
-  it('strips a BOT request id from ordinary non-command text inside a PRO room', async () => {
-    enterBotRoom('coordinator');
-    setState('network.myId', 'host-bot');
-    const conn = { peer: 'guest-bot-non-command', open: true } as DataConnection;
-    const relayed: Array<Record<string, unknown>> = [];
-    bus.on('network:broadcast-except', (_peerId, data) =>
-      relayed.push(data as Record<string, unknown>),
-    );
+  it('ignores a BOT request id on ordinary text', () => {
+    enterBotRoom('member');
+    setState('network.myId', 'device-local');
 
-    await handleData(
-      {
-        type: MSG.CHAT,
-        senderId: conn.peer,
-        senderLabel: 'GUEST',
+    receiveProRoomRealtimeChat(
+      relayed('device-owner', {
+        kind: 'message',
         text: '이건 일반 메시지예요',
-        ts: 20_006,
         botRequestId: requestId('h'),
-      },
-      conn,
+      }),
     );
 
-    expect(relayed).toHaveLength(1);
-    expect(relayed[0]).not.toHaveProperty('botRequestId');
+    expect(addChatMessage).toHaveBeenCalledOnce();
     expect(upsertBotChatMessage).not.toHaveBeenCalled();
   });
 
-  it('strips BOT metadata outside a PRO room before coordinator fan-out', async () => {
+  it('shows no BOT bubble in a Standard room and relays none of its metadata', async () => {
     setState('network.myId', 'host-standard');
     const conn = { peer: 'guest-standard', open: true } as DataConnection;
     const relayed: Array<Record<string, unknown>> = [];

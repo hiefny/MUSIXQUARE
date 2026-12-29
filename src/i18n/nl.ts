@@ -1027,8 +1027,6 @@ const nl: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Upload van {{name}} afronden',
   'pro.downloading': 'Bestand laden...',
   'pro.playlist_changing': 'Afspeellijst bijwerken...',
-  'pro.quota_exceeded': 'Deze PRO-kamer heeft de opslaglimiet van 1 GB bereikt',
-  'pro.file_too_large': 'Dit bestand overschrijdt de limiet van 200 MB per bestand',
   'pro.room_state_limit':
     'Deze PRO-kamer kan op dit moment geen wijzigingen meer verwerken\nProbeer het straks opnieuw',
 

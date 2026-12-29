@@ -4,7 +4,7 @@ import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { batchSetState, getState, setState } from '../core/state.ts';
 import { clearManagedTimer, getManagedTimer, setManagedTimer } from '../core/timers.ts';
-import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
+import { isPlaylistSlot } from '../core/constants.ts';
 import { scheduleDocumentReload, scheduleSessionReset } from '../core/session-reset.ts';
 import { t, type I18nKey } from '../i18n/index.ts';
 import { navigateToAppHome } from '../core/navigation.ts';
@@ -158,6 +158,8 @@ import {
 import { waitForProRoomPresenceClose } from './hard-close.ts';
 import { createProRoomIdempotencyKey } from './idempotency.ts';
 import {
+  createRoomLinkedAbortController,
+  hasProRoomSessionEnded,
   ProRoomPlaybackController,
   type ProRoomPlaybackPlaylistLease,
   type ProRoomPlaybackReconciliationLiveness,
@@ -170,6 +172,7 @@ import {
   registerProRoomSignalingReconnectHandler,
 } from './lifecycle-hook.ts';
 import { ProRoomHeartbeatSingleFlight } from './heartbeat-single-flight.ts';
+import { sameR2Source } from './asset-rules.ts';
 import { ProRoomMediaTransfer } from './media-transfer.ts';
 import {
   getProRoomServerNow,
@@ -201,10 +204,7 @@ import {
   proRoomFilesNotAdded,
   resolveProRoomUploadFailureDialog,
 } from './upload-failure-dialog.ts';
-import {
-  findRemovedProRoomQueueItemIds,
-  resolveProRoomRemovalTransition,
-} from './playlist-transition.ts';
+import { findRemovedProRoomQueueItemIds } from './playlist-transition.ts';
 import {
   ProRoomSessionController,
   type ProRoomClaimAccepted,
@@ -733,20 +733,6 @@ async function enterFromStartScreen(
   }
 }
 
-function createRoomLinkedAbortController(parent?: AbortSignal): {
-  controller: AbortController;
-  detach: () => void;
-} {
-  const controller = new AbortController();
-  const abort = (): void => controller.abort();
-  if (parent?.aborted) controller.abort();
-  else parent?.addEventListener('abort', abort, { once: true });
-  return {
-    controller,
-    detach: () => parent?.removeEventListener('abort', abort),
-  };
-}
-
 function cancelSupersededFileDownload(queueItemId: QueueItemId | null): void {
   const pending = pendingFileDownload;
   if (!pending || pending.queueItemId === queueItemId) return;
@@ -774,16 +760,6 @@ function isDownloadLeaseCurrent(lease: PlaylistRuntimeLease): boolean {
   const context = getState('room.context');
   return (
     isPlaylistLeaseCurrent(lease) && context.kind === 'pro' && context.roomId === lease.roomCode
-  );
-}
-
-function sameR2Source(left: ProRoomR2Source, right: ProRoomR2Source): boolean {
-  return (
-    left.assetId === right.assetId &&
-    left.version === right.version &&
-    left.byteLength === right.byteLength &&
-    left.mime === right.mime &&
-    left.sha256 === right.sha256
   );
 }
 
@@ -815,9 +791,8 @@ async function resolveCanonicalR2Source(
   const current = playlistProjection?.sourceFor(queueItemId) ?? null;
   if (current?.kind === 'pro-r2') return current;
 
-  // A newly connected participant can receive the legacy queue projection a
-  // moment before its own authenticated heartbeat carries the canonical media
-  // source. Refresh once; never accept an asset identity supplied by a peer.
+  // The queue can name a file whose stored source the last accepted snapshot
+  // does not hold yet. Ask the room once; only its snapshot names the asset.
   await runHeartbeat(true, true);
   if (!isDownloadLeaseCurrent(lease)) return null;
   const refreshed = playlistProjection?.sourceFor(queueItemId) ?? null;
@@ -1028,10 +1003,8 @@ function reconcileRemovedProRoomQueueState(removedQueueItemIds: readonly QueueIt
     pendingPreloadDownload.controller.abort();
   }
 
-  // A PRO mutation is projected locally before the legacy-compatible
-  // PLAYLIST_UPDATE relay. That later frame is a duplicate revision, so the
-  // ordinary guest cleanup path cannot be relied upon to release background
-  // bytes owned by a deleted occurrence.
+  // The removal cleanup in playlist.ts serves Standard rooms only, so this one
+  // releases the background bytes that a deleted occurrence still owns.
   const preloadOwnsRemovedItem =
     removedIds.has(getState('preload.nextQueueItemId') ?? '') ||
     removedIds.has(getState('preload.ready')?.queueItemId ?? '') ||
@@ -1042,25 +1015,6 @@ function reconcileRemovedProRoomQueueState(removedQueueItemIds: readonly QueueIt
   if (recoveryTarget?.queueItemId && removedIds.has(recoveryTarget.queueItemId)) {
     setPendingRecoveryTarget(null);
     setState('recovery.pending', false);
-  }
-
-  const connectedPeers = getState('network.connectedPeers');
-  if (
-    connectedPeers.some((peer) =>
-      [...removedIds].some((queueItemId) => peer.preloadedQueueItemIds.has(queueItemId)),
-    )
-  ) {
-    setState(
-      'network.connectedPeers',
-      connectedPeers.map((peer) => {
-        const preloadedQueueItemIds = new Set(peer.preloadedQueueItemIds);
-        let changed = false;
-        for (const queueItemId of removedIds) {
-          changed = preloadedQueueItemIds.delete(queueItemId) || changed;
-        }
-        return changed ? { ...peer, preloadedQueueItemIds } : peer;
-      }),
-    );
   }
 }
 
@@ -1118,15 +1072,6 @@ function publishProRoomPlaylistSlots(snapshot: ProRoomSnapshot): void {
   }
 }
 
-function isPlaylistSlot(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isSafeInteger(value) &&
-    value >= 0 &&
-    value < PLAYLIST_SLOT_COUNT
-  );
-}
-
 async function applyProjectedPlaylist(
   snapshot: ProRoomSnapshot,
   playlist: PlaylistItem[],
@@ -1154,9 +1099,8 @@ async function applyProjectedPlaylist(
       projectedCurrent,
       survivingQueueItemIds,
     );
-    const removalTransition = firstProjection
-      ? { removedCurrent: false, successorQueueItemId: null }
-      : resolveProRoomRemovalTransition(previousItems, playlist, previousCurrent, null);
+    const removedCurrent =
+      previousCurrent !== null && removedQueueItemIds.includes(previousCurrent);
     const payload = {
       list: playlist,
       // The room revision, unlike playlistRevision, also advances when the
@@ -1190,20 +1134,15 @@ async function applyProjectedPlaylist(
         return;
       }
       bus.emit('player:stop-all-media', { cancelInFlight: true, clearBuffer: true });
-      // PRO mutations bypass playlist.ts's ordinary removal teardown and
-      // the server's later relay is a duplicate revision. Clear the
-      // invalidated occurrence's presentation and resident metadata here so
-      // a deselected room cannot keep displaying or replaying the old title.
+      // PRO mutations bypass playlist.ts's ordinary removal teardown. Clear
+      // the invalidated occurrence's presentation and resident metadata here
+      // so a deselected room cannot keep displaying or replaying the old title.
       setPlaybackTrackMeta(null);
       setState('files.current', null);
       setState('transfer.meta', null);
       if (playlist.length === 0) bus.emit('ui:play-btn-state', false);
     };
-    if (authoritativeDeselection) {
-      stopProjectedMedia();
-    } else if (removalTransition.removedCurrent) {
-      stopProjectedMedia();
-    }
+    if (authoritativeDeselection || removedCurrent) stopProjectedMedia();
     // Every equal endpoint preloads directly from R2. The cache remains local
     // and byte-bounded; no participant uploads or relays it for another.
     schedulePreload();
@@ -1238,10 +1177,6 @@ function playlistErrorCode(error: unknown): unknown {
 
 function playlistErrorKey(code: unknown): I18nKey {
   switch (code) {
-    case 'PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID':
-      return 'pro.file_too_large';
-    case 'ROOM_QUOTA_EXCEEDED':
-      return 'pro.quota_exceeded';
     case 'ROOM_STATE_CAPACITY_EXCEEDED':
       // Usually the room's receipt ledger is full (RO-53). Nothing changed in
       // the playlist, and receipts expire within minutes.
@@ -3812,11 +3747,8 @@ function releaseTerminalRecovery(): void {
 
 function isTerminalSessionError(error: unknown): error is ProRoomApiError {
   return (
-    error instanceof ProRoomApiError &&
-    (error.code === 'SESSION_REQUIRED' ||
-      error.code === 'PRESENCE_EXPIRED' ||
-      error.code === 'PRESENCE_SUPERSEDED' ||
-      isProRoomClosed(error))
+    hasProRoomSessionEnded(error) ||
+    (error instanceof ProRoomApiError && error.code === 'PRESENCE_EXPIRED')
   );
 }
 
@@ -5263,14 +5195,13 @@ export async function revokeActiveProRoomAdministrator(
   return finishAdministratorMutation(code, lease);
 }
 
-export async function kickActiveProRoomMember(
-  memberId: string,
-  signal?: AbortSignal,
+async function kickFromActiveProRoom(
+  kick: (code: string) => Promise<ProRoomSnapshot>,
 ): Promise<void> {
   const { code, lease } = requireActiveProRoomAuthorityLease();
   let snapshot: ProRoomSnapshot;
   try {
-    snapshot = await api.kickMember(code, memberId, signal);
+    snapshot = await kick(code);
   } catch (error) {
     if (!controller.isSessionLeaseCurrent(lease, code)) {
       throw new ProRoomApiError('PRO_ROOM_SESSION_SUPERSEDED');
@@ -5283,25 +5214,16 @@ export async function kickActiveProRoomMember(
   await acceptPlaylistSnapshot(snapshot, true);
 }
 
+export function kickActiveProRoomMember(memberId: string, signal?: AbortSignal): Promise<void> {
+  return kickFromActiveProRoom((code) => api.kickMember(code, memberId, signal));
+}
+
 /** Disconnect exactly one live PRO presence without revoking member authority. */
-export async function kickActiveProRoomPresence(
+export function kickActiveProRoomPresence(
   participantId: string,
   signal?: AbortSignal,
 ): Promise<void> {
-  const { code, lease } = requireActiveProRoomAuthorityLease();
-  let snapshot: ProRoomSnapshot;
-  try {
-    snapshot = await api.kickPresence(code, participantId, signal);
-  } catch (error) {
-    if (!controller.isSessionLeaseCurrent(lease, code)) {
-      throw new ProRoomApiError('PRO_ROOM_SESSION_SUPERSEDED');
-    }
-    throw error;
-  }
-  if (!controller.isSessionLeaseCurrent(lease, code)) {
-    throw new ProRoomApiError('PRO_ROOM_SESSION_SUPERSEDED');
-  }
-  await acceptPlaylistSnapshot(snapshot, true);
+  return kickFromActiveProRoom((code) => api.kickPresence(code, participantId, signal));
 }
 
 async function finalizeOpenedRoom(

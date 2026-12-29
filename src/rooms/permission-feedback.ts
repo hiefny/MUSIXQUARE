@@ -18,13 +18,9 @@ const CAPABILITY_REQUIRED_TOAST = {
   'effects.control': 'toast.settings_sync_admin_required',
   'room.configure': 'toast.room_owner_required',
   'system-audio.publish': 'toast.system_audio_owner_required',
-  'coordinator.eligible': 'toast.room_owner_required',
 } as const satisfies Record<RoomCapability, I18nKey>;
 
-/**
- * Feedback while the host projection or PRO account reconciliation is still
- * pending. Capabilities that can never be pending have no entry.
- */
+/** Feedback while the host projection or PRO account reconciliation is still pending. */
 const CAPABILITY_CHECKING_TOAST = {
   'media.add': 'toast.media_management_checking',
   'queue.mutate': 'toast.media_management_checking',
@@ -35,8 +31,7 @@ const CAPABILITY_CHECKING_TOAST = {
   'effects.control': 'toast.admin_permission_checking',
   'room.configure': 'toast.room_owner_checking',
   'system-audio.publish': 'toast.room_owner_checking',
-  'coordinator.eligible': null,
-} as const satisfies Record<RoomCapability, I18nKey | null>;
+} as const satisfies Record<RoomCapability, I18nKey>;
 
 /** Only a PRO room has an owner. In a Standard room the same person is the host. */
 const STANDARD_ROOM_WORDING: Partial<Record<I18nKey, I18nKey>> = {
@@ -136,9 +131,9 @@ export function roomCapabilityFeedbackDescription(
  * denial. Hints on the control itself use roomCapabilityFeedbackTip instead.
  */
 export function roomCapabilityFeedbackMessage(capability: RoomCapability): string {
-  const checkingKey = CAPABILITY_CHECKING_TOAST[capability];
-  if (checkingKey && roomCapabilityStatus(capability) === 'pending')
-    return roomWording(checkingKey);
+  if (roomCapabilityStatus(capability) === 'pending') {
+    return roomWording(CAPABILITY_CHECKING_TOAST[capability]);
+  }
   return roomCapabilityRequiredMessage(capability);
 }
 

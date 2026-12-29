@@ -1008,8 +1008,6 @@ const ru: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Завершение загрузки {{name}}',
   'pro.downloading': 'Загрузка файла...',
   'pro.playlist_changing': 'Обновление плейлиста...',
-  'pro.quota_exceeded': 'В PRO-комнате исчерпан лимит хранилища 1 ГБ',
-  'pro.file_too_large': 'Этот файл превышает лимит 200 МБ на файл',
   'pro.room_state_limit':
     'Эта PRO-комната сейчас не может принять больше изменений\nПовторите попытку чуть позже',
 

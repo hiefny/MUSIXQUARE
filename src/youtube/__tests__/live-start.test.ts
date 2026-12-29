@@ -37,6 +37,7 @@ import {
   setUpStandardRig,
   type StandardRig,
 } from './__helpers__/standard-start-harness.ts';
+import { administratorCapabilities } from '../../network/__tests__/__helpers__/administrator-capabilities.ts';
 
 vi.mock('../../core/log.ts', () => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -436,7 +437,12 @@ describe('a Standard room starts a live at the broadcast’s current point', () 
       'the host button': () => bus.emit('youtube:toggle-play'),
       'an operator': (current: StandardRig) => {
         setState('network.connectedPeers', [
-          { id: current.remotePeerId, isOp: true, conn: current.conn },
+          {
+            id: current.remotePeerId,
+            isOp: true,
+            roomCapabilities: administratorCapabilities(),
+            conn: current.conn,
+          },
         ] as never);
         current.deliver({
           type: MSG.REQUEST_YOUTUBE_PAUSE,

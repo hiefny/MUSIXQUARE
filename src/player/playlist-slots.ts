@@ -8,7 +8,7 @@
  * PLAYLIST_SLOTS (docs/design/multi-playlist-2026-10-21.md).
  */
 
-import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
+import { isPlaylistSlot, PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
 import { getState } from '../core/state.ts';
 import type { PlaylistItem, PlaylistSlotSummary, PlaylistSlotsSummary } from '../types/index.ts';
 import { MAX_QUEUE_ITEMS, canAppendPlaylistItems, createQueueItemId } from './queue-model.ts';
@@ -18,12 +18,6 @@ let _inactive: PlaylistItem[][] = emptySlots();
 
 function emptySlots(): PlaylistItem[][] {
   return Array.from({ length: PLAYLIST_SLOT_COUNT }, () => []);
-}
-
-export function isPlaylistSlot(value: unknown): value is number {
-  return (
-    Number.isInteger(value) && (value as number) >= 0 && (value as number) < PLAYLIST_SLOT_COUNT
-  );
 }
 
 export function getActivePlaylistSlot(): number {

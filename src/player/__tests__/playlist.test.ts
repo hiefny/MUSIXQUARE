@@ -114,6 +114,7 @@ import {
   registerProPlaybackMediaEndpoint,
   resetProPlaybackAuthorityHooks,
 } from '../../pro-room/playback-authority-hooks.ts';
+import { administratorCapabilities } from '../../network/__tests__/__helpers__/administrator-capabilities.ts';
 
 const decodeMocks = vi.hoisted(() => ({
   loadPreloadedTrack: vi.fn<(queueItemId: QueueItemId, epoch?: number) => Promise<boolean>>(),
@@ -221,6 +222,7 @@ function makeConnectedPeer(id: string, isOp: boolean): ConnectedPeer {
     label: id,
     conn: null,
     isOp,
+    roomCapabilities: isOp ? administratorCapabilities() : [],
     preloadedQueueItemIds: new Set<QueueItemId>(),
     status: 'connected',
     isDataTarget: true,
@@ -6111,8 +6113,12 @@ describe('standard operator queue mutation requests', () => {
     return { conn, send };
   }
 
-  it('rejects legacy administrator removal requests even when the row IDs are valid', async () => {
+  it('rejects a removal by an administrator without permission data even when the row IDs are valid', async () => {
     const { conn, send } = setupOperator();
+    // Its host never recorded what this administrator may do.
+    setState('network.connectedPeers', [
+      { ...getState('network.connectedPeers')[0], roomCapabilities: undefined },
+    ]);
     const a = fileItem('a.mp3');
     const b = fileItem('b.mp3');
     const c = fileItem('c.mp3');
@@ -6146,8 +6152,12 @@ describe('standard operator queue mutation requests', () => {
     );
   });
 
-  it('rejects legacy administrator reorder requests with an explicit result', async () => {
+  it('rejects a reorder by an administrator without permission data with an explicit result', async () => {
     const { conn, send } = setupOperator();
+    // Its host never recorded what this administrator may do.
+    setState('network.connectedPeers', [
+      { ...getState('network.connectedPeers')[0], roomCapabilities: undefined },
+    ]);
     const a = fileItem('a.mp3');
     const b = fileItem('b.mp3');
     const c = fileItem('c.mp3');

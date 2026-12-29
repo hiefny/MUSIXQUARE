@@ -1030,8 +1030,6 @@ const el: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Ολοκλήρωση αποστολής του {{name}}',
   'pro.downloading': 'Φόρτωση αρχείου...',
   'pro.playlist_changing': 'Ενημέρωση λίστας αναπαραγωγής...',
-  'pro.quota_exceeded': 'Αυτό το δωμάτιο PRO έφτασε το όριο αποθήκευσης 1 GB',
-  'pro.file_too_large': 'Αυτό το αρχείο υπερβαίνει το όριο των 200 MB ανά αρχείο',
   'pro.room_state_limit':
     'Αυτό το δωμάτιο PRO δεν μπορεί να δεχτεί άλλες αλλαγές αυτή τη στιγμή\nΔοκιμάστε ξανά σε λίγο',
 

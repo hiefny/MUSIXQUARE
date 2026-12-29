@@ -1,4 +1,3 @@
-import { resolveAudioMime } from '../media/audio-file.ts';
 import type {
   CompleteProRoomMediaInput,
   CreateProRoomMediaReservationInput,
@@ -7,6 +6,14 @@ import type {
   ProRoomMediaReservation,
 } from './api.ts';
 import { parseProRoomMediaTransferUrl } from './api.ts';
+import {
+  effectiveMime,
+  isProRoomUploadSizeAllowed,
+  MIME_RE,
+  OPAQUE_ID_RE,
+  sameR2Source,
+  SHA256_RE,
+} from './asset-rules.ts';
 import {
   PRO_ROOM_MAX_ASSET_BYTES,
   type ProRoomQuotaSnapshot,
@@ -103,10 +110,6 @@ class ProRoomMediaTransferError extends Error {
 type XhrFactory = () => XMLHttpRequest;
 type IdempotencyKeyFactory = () => string;
 type DurationProbe = (file: Blob, signal?: AbortSignal) => Promise<number | null>;
-const OPAQUE_ASSET_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{15,127}$/;
-const PRO_ROOM_MEDIA_MIME_RE =
-  /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$/;
-const PRO_ROOM_MEDIA_SHA256_RE = /^(?:[a-f0-9]{64}|[A-Za-z0-9_-]{43})$/;
 // A transfer may take arbitrarily long while bytes keep moving. Only a fully
 // idle connection is abandoned; there is deliberately no total-size deadline.
 const PRO_ROOM_MEDIA_IDLE_TIMEOUT_MS = 60_000;
@@ -167,21 +170,17 @@ function createProgressReporter(callback?: ProRoomMediaProgress): ProRoomMediaPr
   };
 }
 
-function effectiveMime(name: string, mime?: string): string {
-  return resolveAudioMime(name, mime) || 'application/octet-stream';
-}
-
 function validateSource(source: ProRoomR2Source): void {
   if (
     source.kind !== 'pro-r2' ||
-    !OPAQUE_ASSET_ID_RE.test(source.assetId) ||
+    !OPAQUE_ID_RE.test(source.assetId) ||
     !Number.isSafeInteger(source.byteLength) ||
     source.byteLength <= 0 ||
     source.byteLength > PRO_ROOM_MAX_ASSET_BYTES ||
     !Number.isSafeInteger(source.version) ||
     source.version <= 0 ||
-    !PRO_ROOM_MEDIA_MIME_RE.test(source.mime) ||
-    (source.sha256 !== undefined && !PRO_ROOM_MEDIA_SHA256_RE.test(source.sha256))
+    !MIME_RE.test(source.mime) ||
+    (source.sha256 !== undefined && !SHA256_RE.test(source.sha256))
   ) {
     throw new ProRoomMediaTransferError('PRO_ROOM_MEDIA_INVALID_SOURCE');
   }
@@ -189,7 +188,7 @@ function validateSource(source: ProRoomR2Source): void {
 
 function validateReservation(reservation: ProRoomMediaReservation, expectedBytes: number): void {
   if (
-    !OPAQUE_ASSET_ID_RE.test(reservation.assetId) ||
+    !OPAQUE_ID_RE.test(reservation.assetId) ||
     !Number.isSafeInteger(reservation.version) ||
     reservation.version <= 0 ||
     reservation.byteLength !== expectedBytes ||
@@ -197,18 +196,6 @@ function validateReservation(reservation: ProRoomMediaReservation, expectedBytes
   ) {
     throw new ProRoomMediaTransferError('PRO_ROOM_MEDIA_RESERVATION_MISMATCH');
   }
-}
-
-function sameAsset(left: ProRoomR2Source, right: ProRoomR2Source): boolean {
-  return (
-    left.kind === 'pro-r2' &&
-    right.kind === 'pro-r2' &&
-    left.assetId === right.assetId &&
-    left.version === right.version &&
-    left.byteLength === right.byteLength &&
-    left.mime === right.mime &&
-    left.sha256 === right.sha256
-  );
 }
 
 function assertMediaTransferUrl(rawUrl: string, endpoint?: string): URL {
@@ -457,11 +444,7 @@ export class ProRoomMediaTransfer {
   async upload(input: UploadProRoomMediaInput): Promise<ProRoomMediaUploadResult> {
     throwIfAborted(input.signal);
     const report = createProgressReporter(input.onProgress);
-    if (
-      !Number.isSafeInteger(input.file.size) ||
-      input.file.size <= 0 ||
-      input.file.size > PRO_ROOM_MAX_ASSET_BYTES
-    ) {
+    if (!isProRoomUploadSizeAllowed(input.file.size)) {
       throw new ProRoomMediaTransferError('PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID');
     }
 
@@ -606,7 +589,7 @@ export class ProRoomMediaTransfer {
     // would duplicate bytes, while deleting could destroy a committed asset.
     const completed = await this.#api.completeMedia(checkpoint.input, signal);
     throwIfAborted(signal);
-    if (!sameAsset(completed.asset, checkpoint.expectedSource)) {
+    if (!sameR2Source(completed.asset, checkpoint.expectedSource)) {
       throw new ProRoomMediaTransferError('PRO_ROOM_MEDIA_COMPLETE_MISMATCH');
     }
     checkpoint.result = completed;
@@ -631,7 +614,7 @@ export class ProRoomMediaTransfer {
       input.source.assetId,
       input.signal,
     );
-    if (!sameAsset(descriptor.asset, input.source)) {
+    if (!sameR2Source(descriptor.asset, input.source)) {
       throw new ProRoomMediaTransferError('PRO_ROOM_MEDIA_DOWNLOAD_ASSET_MISMATCH');
     }
     const url = assertMediaTransferUrl(descriptor.url, this.#api.endpoint).toString();

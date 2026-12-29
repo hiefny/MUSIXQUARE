@@ -1015,8 +1015,6 @@ const ms: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Menyelesaikan muat naik {{name}}',
   'pro.downloading': 'Memuatkan fail...',
   'pro.playlist_changing': 'Mengemas kini senarai main...',
-  'pro.quota_exceeded': 'Bilik PRO ini telah mencapai had storan 1 GB',
-  'pro.file_too_large': 'Fail ini melebihi had 200 MB bagi setiap fail',
   'pro.room_state_limit':
     'Bilik PRO ini tidak dapat menerima perubahan lagi buat masa ini\nCuba lagi sebentar nanti',
 

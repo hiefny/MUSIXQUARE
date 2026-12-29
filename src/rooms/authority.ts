@@ -134,14 +134,6 @@ const STANDARD_HOST_CAPABILITIES = new Set<RoomCapability>([
   'members.manage',
   'chat.notice',
   'room.configure',
-  'coordinator.eligible',
-]);
-
-const STANDARD_OPERATOR_CAPABILITIES = new Set<RoomCapability>([
-  'media.add',
-  'playback.control',
-  'effects.control',
-  'asset.upload',
 ]);
 
 function createIdleRoomContext(): RoomContext {
@@ -317,14 +309,12 @@ export function markStandardRoomAuthorityConfirmed(conn: DataConnection): void {
 
 /**
  * Capabilities a standard-room host can ever project to a guest (the owner's
- * other verified device receives all of them). Physical transport roles
- * (system audio, coordinator) stay on the host's own tab, so a guest's answer
- * for them never depends on a pending grant.
+ * other verified device receives all of them). Sharing system audio stays on
+ * the host's own tab, so a guest's answer for it never depends on a pending
+ * grant.
  */
 const STANDARD_GUEST_GRANTABLE_CAPABILITIES = new Set<RoomCapability>(
-  [...STANDARD_HOST_CAPABILITIES].filter(
-    (capability) => capability !== 'system-audio.publish' && capability !== 'coordinator.eligible',
-  ),
+  [...STANDARD_HOST_CAPABILITIES].filter((capability) => capability !== 'system-audio.publish'),
 );
 
 /**
@@ -337,9 +327,7 @@ export function roomCapabilityStatus(capability: RoomCapability): 'granted' | 'd
   if (hasRoomCapability(capability)) return 'granted';
   const context = getRoomContext();
   if (context.kind === 'pro') {
-    return capability !== 'coordinator.eligible' && pendingProAuthorityContexts.has(context)
-      ? 'pending'
-      : 'denied';
+    return pendingProAuthorityContexts.has(context) ? 'pending' : 'denied';
   }
   // The physical standard host owns its own answer.
   if (!isStandardRoomMember()) return 'denied';
@@ -379,10 +367,6 @@ export function verifyPeerCapability(
   );
   if (!peer) return false;
 
-  if (getRoomContext().kind === 'pro') {
-    return peer.roomCapabilities?.includes(capability) === true;
-  }
-  if (!peer.isOp) return false;
-  if (peer.roomCapabilities) return peer.roomCapabilities.includes(capability);
-  return STANDARD_OPERATOR_CAPABILITIES.has(capability);
+  if (getRoomContext().kind !== 'pro' && !peer.isOp) return false;
+  return peer.roomCapabilities?.includes(capability) === true;
 }

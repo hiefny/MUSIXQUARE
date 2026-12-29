@@ -1705,7 +1705,6 @@ export function sendChatMessage(): void {
     text: text,
     ts: Date.now(),
     joinOrder: myJoinOrder,
-    ...(botRequestId ? { botRequestId } : {}),
   };
 
   if (!isProRoom && !hostConn) {

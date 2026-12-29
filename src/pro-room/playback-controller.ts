@@ -100,6 +100,35 @@ const MEDIA_DURATION_REPORT_RETRY_MS = 30_000;
 const MEDIA_DURATION_REPORT_CACHE_SIZE = 128;
 let clockRecoveryTimerSequence = 0;
 
+/** Work of one room: it ends with `parent`, the signal of the room, or on its own. */
+export function createRoomLinkedAbortController(parent?: AbortSignal): {
+  controller: AbortController;
+  detach: () => void;
+} {
+  const controller = new AbortController();
+  const abort = (): void => controller.abort();
+  if (parent?.aborted) controller.abort();
+  else parent?.addEventListener('abort', abort, { once: true });
+  return {
+    controller,
+    detach: () => parent?.removeEventListener('abort', abort),
+  };
+}
+
+/**
+ * The session is over for good. A lapsed presence (PRESENCE_EXPIRED) is not:
+ * the runtime enters the room again for it, and a command that hears of it
+ * leaves that to the heartbeat it asks for.
+ */
+export function hasProRoomSessionEnded(error: unknown): error is ProRoomApiError {
+  return (
+    error instanceof ProRoomApiError &&
+    (error.code === 'SESSION_REQUIRED' ||
+      error.code === 'PRESENCE_SUPERSEDED' ||
+      isProRoomClosed(error))
+  );
+}
+
 export interface ProRoomPlaybackPlaylistLease {
   readonly generation: number;
   readonly roomCode: string;
@@ -884,10 +913,7 @@ function createImplementation(
     if (playback?.queueItemId !== queueItemId) return null;
     if (pending) return playback.positionSeconds;
     if (playback.revision <= state.lastAppliedRevision) return null;
-    if (playback.state !== 'playing') return playback.positionSeconds;
-    return (
-      playback.positionSeconds + Math.max(0, getProRoomServerNow() - playback.updatedAtMs) / 1_000
-    );
+    return positionAtServerTime(playback, getProRoomServerNow());
   }
 
   function samePlaybackMedia(
@@ -924,15 +950,6 @@ function createImplementation(
     identity: defaultPlaybackReconciliationIdentity,
     isCurrent: () => true,
   };
-
-  function isTerminalSessionError(error: unknown): error is ProRoomApiError {
-    return (
-      error instanceof ProRoomApiError &&
-      (error.code === 'SESSION_REQUIRED' ||
-        error.code === 'PRESENCE_SUPERSEDED' ||
-        isProRoomClosed(error))
-    );
-  }
 
   /** Tell the screen only when what it has to show changes. */
   function publishPlaybackTransitionUi(): void {
@@ -1081,20 +1098,6 @@ function createImplementation(
       if (!oldest) break;
       state.cancelledTransitionIds.delete(oldest);
     }
-  }
-
-  function createRoomLinkedAbortController(parent?: AbortSignal): {
-    controller: AbortController;
-    detach: () => void;
-  } {
-    const controller = new AbortController();
-    const abort = (): void => controller.abort();
-    if (parent?.aborted) controller.abort();
-    else parent?.addEventListener('abort', abort, { once: true });
-    return {
-      controller,
-      detach: () => parent?.removeEventListener('abort', abort),
-    };
   }
 
   async function executePlaybackCommandWithRecovery(
@@ -1565,7 +1568,18 @@ function createImplementation(
     };
   }
 
-  function recordAppliedPlaybackCheckpoint(playback: ProRoomPlaybackCheckpoint): void {
+  function recordAppliedPlaybackCheckpoint(
+    roomCode: string,
+    roomEpoch: number,
+    playback: ProRoomPlaybackCheckpoint,
+  ): void {
+    state.lastAppliedRevision = playback.revision;
+    state.lastAppliedUiCheckpoint = {
+      roomCode,
+      roomEpoch,
+      revision: playback.revision,
+      positionSeconds: playback.positionSeconds,
+    };
     state.lastAppliedCheckpoint = playback;
     if (playback.state === 'playing') unplayableMedia = null;
     bus.emit('sync:diagnostic-pro-checkpoint', {
@@ -1575,6 +1589,12 @@ function createImplementation(
       updatedAtMs: playback.updatedAtMs,
       revision: playback.revision,
     });
+    settleLocalPlaybackUiControlsThrough(
+      roomCode,
+      roomEpoch,
+      playback.revision,
+      playback.positionSeconds,
+    );
   }
 
   /**
@@ -1945,20 +1965,7 @@ function createImplementation(
           failLocalPlaybackUiControlsForRevision(context.roomId, context.epoch, playback.revision);
           return;
         }
-        state.lastAppliedRevision = playback.revision;
-        state.lastAppliedUiCheckpoint = {
-          roomCode: context.roomId,
-          roomEpoch: context.epoch,
-          revision: playback.revision,
-          positionSeconds: playback.positionSeconds,
-        };
-        recordAppliedPlaybackCheckpoint(playback);
-        settleLocalPlaybackUiControlsThrough(
-          context.roomId,
-          context.epoch,
-          playback.revision,
-          playback.positionSeconds,
-        );
+        recordAppliedPlaybackCheckpoint(context.roomId, context.epoch, playback);
         ports.runHeartbeat(true).catch((error) => {
           log.warn('[PRO Playback] Post-checkpoint heartbeat failed', error);
         });
@@ -2076,20 +2083,7 @@ function createImplementation(
     const { roomId, epoch } = context;
     const stoppedQueueItemId =
       playback.state === 'idle' ? (state.lastAppliedCheckpoint?.queueItemId ?? null) : null;
-    state.lastAppliedRevision = playback.revision;
-    state.lastAppliedUiCheckpoint = {
-      roomCode: context.roomId,
-      roomEpoch: context.epoch,
-      revision: playback.revision,
-      positionSeconds: playback.positionSeconds,
-    };
-    recordAppliedPlaybackCheckpoint(playback);
-    settleLocalPlaybackUiControlsThrough(
-      context.roomId,
-      context.epoch,
-      playback.revision,
-      playback.positionSeconds,
-    );
+    recordAppliedPlaybackCheckpoint(context.roomId, context.epoch, playback);
     if (
       state.activeTransition?.event.transitionId === event.transitionId ||
       state.activeTransition?.authority === authority
@@ -2232,20 +2226,7 @@ function createImplementation(
     state.highestKnownRevision = Math.max(state.highestKnownRevision, playback.revision);
     state.cancelledCheckpointRecovery = null;
     state.commitGeneration += 1;
-    state.lastAppliedRevision = playback.revision;
-    state.lastAppliedUiCheckpoint = {
-      roomCode: context.roomId,
-      roomEpoch: context.epoch,
-      revision: playback.revision,
-      positionSeconds: playback.positionSeconds,
-    };
-    recordAppliedPlaybackCheckpoint(playback);
-    settleLocalPlaybackUiControlsThrough(
-      context.roomId,
-      context.epoch,
-      playback.revision,
-      playback.positionSeconds,
-    );
+    recordAppliedPlaybackCheckpoint(context.roomId, context.epoch, playback);
   }
 
   function acceptPlaybackCommit(
@@ -2623,7 +2604,7 @@ function createImplementation(
       if (
         intent.kind === 'unavailable' &&
         state.lastAppliedRevision < baseRevision &&
-        !isTerminalSessionError(error)
+        !hasProRoomSessionEnded(error)
       ) {
         // A heartbeat now would start the same media here again and report it
         // again at once. The ordinary one does both at its own pace.
@@ -2666,7 +2647,7 @@ function createImplementation(
         settleLocalPlaybackUiControl(localUiControl, 'superseded');
         return;
       }
-      if (isTerminalSessionError(error)) {
+      if (hasProRoomSessionEnded(error)) {
         settleLocalPlaybackUiControl(localUiControl, 'failed');
         await ports.recoverTerminalSession(error);
         return;
@@ -3212,11 +3193,8 @@ function createImplementation(
       `snapshot_${playback.revision}`,
     );
     const timing = () => ({
-      positionSeconds:
-        playback.state === 'playing'
-          ? playback.positionSeconds +
-            Math.max(0, Date.now() + clock!.offsetMs - playback.updatedAtMs) / 1_000
-          : playback.positionSeconds,
+      // Playing media always has a clock here (isCurrent); paused media needs none.
+      positionSeconds: positionAtServerTime(playback, Date.now() + (clock?.offsetMs ?? 0)),
       scheduleDelayMs: 0,
     });
     flight = {
@@ -3319,10 +3297,7 @@ function createImplementation(
     // uncalibrated local wall clock into this server-timeline calculation: a
     // manually skewed device clock could otherwise seek hours away.
     const serverNow = clock ? Date.now() + clock.offsetMs : observedServerTimeMs;
-    const canonicalPositionNow =
-      playback.state === 'playing'
-        ? playback.positionSeconds + Math.max(0, serverNow - playback.updatedAtMs) / 1_000
-        : playback.positionSeconds;
+    const canonicalPositionNow = positionAtServerTime(playback, serverNow);
     const isCurrent = () =>
       isRequestCurrent() &&
       (playback.state !== 'playing' || (clock !== null && isProRoomClockSnapshotCurrent(clock))) &&
@@ -3718,12 +3693,10 @@ function createImplementation(
     });
   }
 
-  /** `keepsResidentMedia`: the same room is entered again and its media goes on here. */
-  function resetPlaylistRuntime(keepsResidentMedia = false): void {
-    residentMediaKept = keepsResidentMedia;
+  /** Drop everything on its way: clocks, reports, commands and a start being prepared. */
+  function dropPlaybackWork(): void {
     cancelClockRequests();
     clockRecoveryRevision = -1;
-    localYouTubePreparationSamples.length = 0;
     resetDurationReports();
     controlChannelGeneration += 1;
     controlChannelRecovering = false;
@@ -3741,9 +3714,16 @@ function createImplementation(
     }
     state.activeTransition = null;
     resetPlaybackTransitionUi();
-    state.commitInFlight.clear();
     state.commitFollowUps.clear();
     state.commitGeneration += 1;
+  }
+
+  /** `keepsResidentMedia`: the same room is entered again and its media goes on here. */
+  function resetPlaylistRuntime(keepsResidentMedia = false): void {
+    residentMediaKept = keepsResidentMedia;
+    localYouTubePreparationSamples.length = 0;
+    dropPlaybackWork();
+    state.commitInFlight.clear();
     state.commitTail = Promise.resolve();
     state.commandTail = Promise.resolve();
     state.highestKnownRevision = -1;
@@ -3754,41 +3734,21 @@ function createImplementation(
   }
 
   function stopLifecycle(): void {
-    cancelClockRequests();
-    clockRecoveryRevision = -1;
-    resetDurationReports();
-    controlChannelGeneration += 1;
-    controlChannelRecovering = false;
     unregisterSystemAudioState?.();
     unregisterSystemAudioState = null;
     snapshotPlaybackBlocked = false;
-    invalidateSnapshotPlaybackOwner();
-    commandPlayback = null;
-    unplayableMedia = null;
-    commandMediaGeneration += 1;
-    state.cancelledCheckpointRecovery = null;
-    localSharePressRevision = null;
     unregisterLocalTimeline?.();
     unregisterLocalTimeline = null;
     unregisterCommandAuthority?.();
     unregisterCommandAuthority = null;
     commandAuthorityGeneration += 1;
-    state.commandGeneration += 1;
     state.reconciliationSchedulerGeneration += 1;
     state.reconciliationInFlight = null;
     for (const queued of state.queuedReconciliations) queued.resolve(false);
     state.queuedReconciliations = [];
-    state.commitFollowUps.clear();
     state.unregisterCommandHandler?.();
     state.unregisterCommandHandler = null;
-    const transition = state.activeTransition;
-    if (transition) {
-      transition.clockAbort.abort();
-      cancelProPlaybackPreparation(transition.authority);
-    }
-    state.activeTransition = null;
-    resetPlaybackTransitionUi();
-    state.commitGeneration += 1;
+    dropPlaybackWork();
     clearLocalPlaybackUiControls();
     resetProPlaybackAuthorityHooks();
   }

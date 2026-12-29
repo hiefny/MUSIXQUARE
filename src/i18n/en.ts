@@ -984,8 +984,6 @@ const en: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Finishing upload of {{name}}',
   'pro.downloading': 'Loading file...',
   'pro.playlist_changing': 'Updating the playlist...',
-  'pro.quota_exceeded': 'This PRO room has reached its 1 GB storage limit',
-  'pro.file_too_large': 'This file is larger than the 200 MB per-file limit',
   'pro.room_state_limit':
     'This PRO room cannot accept more changes right now\nPlease try again in a little while',
 

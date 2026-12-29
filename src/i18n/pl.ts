@@ -1011,8 +1011,6 @@ const pl: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Kończenie przesyłania {{name}}',
   'pro.downloading': 'Ładowanie pliku…',
   'pro.playlist_changing': 'Aktualizowanie playlisty…',
-  'pro.quota_exceeded': 'Ten pokój PRO osiągnął limit 1 GB miejsca',
-  'pro.file_too_large': 'Ten plik przekracza limit 200 MB na plik',
   'pro.room_state_limit':
     'Ten pokój PRO nie może teraz przyjąć więcej zmian\nSpróbuj ponownie za chwilę',
 

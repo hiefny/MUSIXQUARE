@@ -1004,8 +1004,6 @@ const uk: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Завершення надсилання {{name}}',
   'pro.downloading': 'Завантаження файла...',
   'pro.playlist_changing': 'Оновлення плейліста...',
-  'pro.quota_exceeded': 'Ця кімната PRO досягла ліміту сховища в 1 ГБ',
-  'pro.file_too_large': 'Цей файл перевищує ліміт у 200 МБ на один файл',
   'pro.room_state_limit':
     'Ця кімната PRO зараз не може прийняти більше змін\nСпробуйте ще раз трохи згодом',
 

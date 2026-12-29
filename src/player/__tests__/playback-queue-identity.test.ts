@@ -25,6 +25,7 @@ import {
   claimPlaybackOwner,
   setPlaybackYouTubePlaying,
 } from '../ownership.ts';
+import { administratorCapabilities } from '../../network/__tests__/__helpers__/administrator-capabilities.ts';
 
 const QID_A = '00000000-0000-4000-8000-000000000001';
 const QID_B = '00000000-0000-4000-8000-000000000002';
@@ -211,6 +212,7 @@ describe('operator request queue identity guards', () => {
       label: 'Operator',
       conn: opConn,
       isOp: true,
+      roomCapabilities: administratorCapabilities(),
       preloadedQueueItemIds: new Set(),
       status: 'connected',
       isDataTarget: true,
@@ -251,6 +253,7 @@ describe('operator current-occurrence control boundary', () => {
       label: 'Operator',
       conn: opConn,
       isOp: true,
+      roomCapabilities: administratorCapabilities(),
       preloadedQueueItemIds: new Set(),
       status: 'connected',
       isDataTarget: true,

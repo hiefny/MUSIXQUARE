@@ -394,7 +394,6 @@ describe('room authority compatibility layer', () => {
     expect(hasRoomCapability('effects.control')).toBe(true);
     expect(hasRoomCapability('room.configure')).toBe(true);
     expect(hasRoomCapability('system-audio.publish')).toBe(false);
-    expect(hasRoomCapability('coordinator.eligible')).toBe(false);
     expect(isCoordinator()).toBe(false);
     expect(getAuthorityConnection()).toBe(host);
   });
@@ -414,6 +413,28 @@ describe('room authority compatibility layer', () => {
     expect(verifyPeerCapability(live, 'queue.mutate')).toBe(false);
     expect(verifyPeerCapability(live, 'asset.upload')).toBe(true);
     expect(verifyPeerCapability(stale, 'queue.mutate')).toBe(false);
+  });
+
+  it('grants an administrator without permission data nothing', () => {
+    const live = connection('operator-1');
+    setState('network.appRole', 'host');
+    setState('network.activeHostConnByPeerId', new Map([[live.peer, live]]));
+    setState('network.connectedPeers', [
+      connectedPeer(live, { isOp: true, roomCapabilities: undefined }),
+    ]);
+
+    for (const capability of [
+      'media.add',
+      'queue.mutate',
+      'playback.control',
+      'effects.control',
+      'asset.upload',
+      'members.manage',
+      'chat.notice',
+      'room.configure',
+    ] as const) {
+      expect(verifyPeerCapability(live, capability), capability).toBe(false);
+    }
   });
 
   it('uses only server-projected capabilities in a PRO room', () => {
@@ -558,11 +579,10 @@ describe('room capability status', () => {
     expect(roomCapabilityStatus('media.add')).toBe('denied');
   });
 
-  it('never leaves a guest pending for physical host roles it cannot be granted', () => {
+  it('never leaves a guest pending for system audio, which it cannot be granted', () => {
     joinAsGuest(connection('host'));
 
     expect(roomCapabilityStatus('system-audio.publish')).toBe('denied');
-    expect(roomCapabilityStatus('coordinator.eligible')).toBe('denied');
   });
 
   it('answers a PRO room from its loaded context only', () => {
@@ -593,7 +613,6 @@ describe('room capability status', () => {
     expect(hasRoomCapability('playback.control')).toBe(false);
     expect(roomCapabilityStatus('playback.control')).toBe('pending');
     expect(roomCapabilityStatus('system-audio.publish')).toBe('pending');
-    expect(roomCapabilityStatus('coordinator.eligible')).toBe('denied');
 
     setRoomContext(context);
     expect(roomCapabilityStatus('playback.control')).toBe('granted');

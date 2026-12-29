@@ -998,8 +998,6 @@ const cs: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Dokončuje se nahrávání souboru {{name}}',
   'pro.downloading': 'Načítá se soubor...',
   'pro.playlist_changing': 'Aktualizuje se seznam skladeb...',
-  'pro.quota_exceeded': 'Tato místnost PRO dosáhla limitu úložiště 1 GB',
-  'pro.file_too_large': 'Tento soubor překračuje limit 200 MB na soubor',
   'pro.room_state_limit':
     'Tato místnost PRO teď nemůže přijmout další změny\nZkuste to znovu za chvíli',
 

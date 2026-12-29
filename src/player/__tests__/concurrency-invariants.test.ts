@@ -202,6 +202,7 @@ import {
   setPlaybackYouTubePlaying,
 } from '../ownership.ts';
 import { createProPlaybackAuthorityToken } from '../../pro-room/playback-authority-hooks.ts';
+import { administratorCapabilities } from '../../network/__tests__/__helpers__/administrator-capabilities.ts';
 
 // ─── Helpers ─────────────────────────────────────────────────────────
 
@@ -991,6 +992,7 @@ describe('standard host canonical file end boundary', () => {
           label: 'OP',
           conn: operator,
           isOp: true,
+          roomCapabilities: administratorCapabilities(),
           preloadedQueueItemIds: new Set<QueueItemId>(),
           status: 'connected',
           isDataTarget: true,
@@ -2310,6 +2312,7 @@ describe('play invocation owner — stale unlock/watchdog isolation', () => {
         label: 'OP',
         conn: operator,
         isOp: true,
+        roomCapabilities: administratorCapabilities(),
         preloadedQueueItemIds: new Set<QueueItemId>(),
         status: 'connected',
         isDataTarget: true,
@@ -2353,6 +2356,7 @@ describe('play invocation owner — stale unlock/watchdog isolation', () => {
           label: 'OP',
           conn: operator,
           isOp: true,
+          roomCapabilities: administratorCapabilities(),
           preloadedQueueItemIds: new Set<QueueItemId>(),
           status: 'connected',
           isDataTarget: true,

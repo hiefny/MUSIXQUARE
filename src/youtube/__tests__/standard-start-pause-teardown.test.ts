@@ -68,6 +68,7 @@ import {
   type StandardRig,
   type StandardRigOptions,
 } from './__helpers__/standard-start-harness.ts';
+import { administratorCapabilities } from '../../network/__tests__/__helpers__/administrator-capabilities.ts';
 
 const wakeLock = vi.hoisted(() => ({ deactivateNoSleep: vi.fn() }));
 vi.mock('../../core/wake-lock.ts', () => ({ deactivateNoSleep: wakeLock.deactivateNoSleep }));
@@ -296,7 +297,12 @@ describe('Standard host pausing the next track while its prepared iframe already
     bus.on('ui:update-play-state', icon);
     if (by === 'operator') {
       setState('network.connectedPeers', [
-        { id: current.remotePeerId, isOp: true, conn: current.conn },
+        {
+          id: current.remotePeerId,
+          isOp: true,
+          roomCapabilities: administratorCapabilities(),
+          conn: current.conn,
+        },
       ] as never);
       current.deliver({
         type: MSG.REQUEST_YOUTUBE_PAUSE,
@@ -608,7 +614,12 @@ describe('Standard host pausing while an earlier press still settles', () => {
       else if (by === 'the video') current.iframe().__setState(2);
       else {
         setState('network.connectedPeers', [
-          { id: current.remotePeerId, isOp: true, conn: current.conn },
+          {
+            id: current.remotePeerId,
+            isOp: true,
+            roomCapabilities: administratorCapabilities(),
+            conn: current.conn,
+          },
         ] as never);
         current.deliver({
           type: MSG.REQUEST_YOUTUBE_PAUSE,
@@ -701,7 +712,12 @@ describe('Standard host pausing while an earlier press still settles', () => {
       if (by === 'the button') bus.emit('youtube:toggle-play', false);
       else {
         setState('network.connectedPeers', [
-          { id: current.remotePeerId, isOp: true, conn: current.conn },
+          {
+            id: current.remotePeerId,
+            isOp: true,
+            roomCapabilities: administratorCapabilities(),
+            conn: current.conn,
+          },
         ] as never);
         current.deliver({
           type: MSG.REQUEST_YOUTUBE_PAUSE,
@@ -906,7 +922,12 @@ describe('Standard host pausing while an earlier press still settles', () => {
       if (by === 'the button') bus.emit('youtube:toggle-play', false);
       else {
         setState('network.connectedPeers', [
-          { id: current.remotePeerId, isOp: true, conn: current.conn },
+          {
+            id: current.remotePeerId,
+            isOp: true,
+            roomCapabilities: administratorCapabilities(),
+            conn: current.conn,
+          },
         ] as never);
         current.deliver({ type: MSG.REQUEST_YOUTUBE_PAUSE, queueItemId: IDENTITY.queueItemId });
       }
@@ -1047,7 +1068,12 @@ describe('Standard host pausing while an earlier press still settles', () => {
     'the button': () => bus.emit('youtube:toggle-play', false),
     'a permitted participant': (current: StandardRig) => {
       setState('network.connectedPeers', [
-        { id: current.remotePeerId, isOp: true, conn: current.conn },
+        {
+          id: current.remotePeerId,
+          isOp: true,
+          roomCapabilities: administratorCapabilities(),
+          conn: current.conn,
+        },
       ] as never);
       current.deliver({ type: MSG.REQUEST_YOUTUBE_PAUSE, queueItemId: IDENTITY.queueItemId });
     },

@@ -162,7 +162,7 @@ export const SIGNALING_RECONNECT_ADMISSION_TIMEOUT_MS = 8_000;
 // frames; these cap rendered/relayed payloads).
 export const MAX_MSG_LENGTH = 500;
 export const MAX_SENDER_LABEL_LENGTH = 30;
-/** Maximum BOT retry delay accepted from the Worker and on the chat wire. */
+/** Maximum BOT retry delay accepted from the Worker and in a room's chat. */
 export const BOT_RATE_LIMIT_MAX_RETRY_SECONDS = 60 * 60;
 
 // ─── Message Types (P2P Protocol) ──────────────────────────────────
@@ -273,7 +273,6 @@ export const MSG = {
   CHAT_SLOWMODE: 'chat-slowmode',
   CHAT_FILTER: 'chat-filter',
   CHAT_SYSTEM: 'chat-system',
-  CHAT_BOT_RESULT: 'chat-bot-result',
   REQUEST_CHAT_COMMAND: 'request-chat-command',
 } as const;
 
@@ -311,3 +310,9 @@ export const PRO_GENERATED_PEER_NAME_RE = /^peer(?: \d+)?$/i;
 
 /** A room has this many playlists: "Playlist", "Playlist 2", "Playlist 3". */
 export const PLAYLIST_SLOT_COUNT = 3;
+
+export function isPlaylistSlot(value: unknown): value is number {
+  return (
+    Number.isInteger(value) && (value as number) >= 0 && (value as number) < PLAYLIST_SLOT_COUNT
+  );
+}

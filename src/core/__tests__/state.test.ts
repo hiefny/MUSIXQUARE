@@ -73,9 +73,23 @@ describe('State Store', () => {
       expect(calls).toEqual(['vol', 'start']);
     });
 
-    it('deduplicates events for same path', () => {
+    it('shows a listener every new value, and the value a listener set since', () => {
+      const seen: unknown[] = [];
+      bus.on('state:audio.masterVolume', () => {
+        seen.push(getState('player.startedAt'));
+        setState('player.startedAt', 700);
+      });
+      bus.on('state:player.startedAt', (value) => seen.push(value));
+
+      batchSetState({ 'audio.masterVolume': 0.2, 'player.startedAt': 500 });
+
+      expect(seen).toEqual([500, 700, 700]);
+    });
+
+    it('sends no event for a value that stays the same', () => {
       const fn = vi.fn();
       bus.on('state:player.startedAt', fn);
+      batchSetState({ 'player.startedAt': 1 });
       batchSetState({ 'player.startedAt': 1 });
       expect(fn).toHaveBeenCalledTimes(1);
     });

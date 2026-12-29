@@ -262,8 +262,6 @@ function createInitialState(): StateTree {
 // ─── State Instance ────────────────────────────────────────────────
 
 let _state: StateTree = createInitialState();
-let _isBatching = false;
-let _batchedPaths: string[] = [];
 
 type StateEventName = `state:${StatePath}`;
 
@@ -305,11 +303,8 @@ export function getState<P extends StatePath>(path: P): ShallowImmutable<StatePa
   return current as ShallowImmutable<StatePathValue<P>>;
 }
 
-/**
- * Set a state value by dot-separated path.
- * Emits a `state:<path>` event on change (skipped during batching).
- */
-export function setState<P extends StatePath>(path: P, value: StatePathValue<P>): void {
+/** Write one value without telling anyone. Returns whether it changed. */
+function writeStateValue(path: string, value: unknown): boolean {
   const keys = path.split('.');
   let current = asMutableStateRecord(_state);
 
@@ -318,7 +313,7 @@ export function setState<P extends StatePath>(path: P, value: StatePathValue<P>)
     if (current[key] == null || typeof current[key] !== 'object') {
       if (import.meta.env?.DEV) {
         log.warn(
-          `[State] setState auto-creating intermediate key "${keys.slice(0, i + 1).join('.')}" for path "${path}"`,
+          `[State] auto-creating intermediate key "${keys.slice(0, i + 1).join('.')}" for path "${path}"`,
         );
       }
       current[key] = {};
@@ -327,71 +322,37 @@ export function setState<P extends StatePath>(path: P, value: StatePathValue<P>)
   }
 
   const lastKey = keys[keys.length - 1];
-  const oldValue = current[lastKey];
   // Intentional: skip if same reference (===). For objects/arrays, callers MUST
   // provide a new reference (spread/map) to trigger subscribers. This is by design
   // for performance — avoids deep equality checks on hot paths.
-  if (oldValue === value) return;
+  if (current[lastKey] === value) return false;
 
   current[lastKey] = value;
-
-  if (!_isBatching) {
-    // Safe: P extends StatePath ⊂ keyof StateEvents ⊂ keyof EventMap
-    emitStateChange(path, value);
-  }
+  return true;
 }
 
 /**
- * Batch multiple state updates, emitting events only once per unique path.
- * During the batch, setState applies values but skips event emission.
- * After all mutations, deduplicated events are emitted.
+ * Set a state value by dot-separated path.
+ * Emits a `state:<path>` event on change.
+ */
+export function setState<P extends StatePath>(path: P, value: StatePathValue<P>): void {
+  if (!writeStateValue(path, value)) return;
+  // Safe: P extends StatePath ⊂ keyof StateEvents ⊂ keyof EventMap
+  emitStateChange(path, value);
+}
+
+/**
+ * Set several state values together: every value is written before the first
+ * `state:<path>` event, so a listener that reads a second value sees the new one.
+ * Events follow the order of the updates, one for each path that changed.
  */
 export function batchSetState(updates: Partial<{ [P in StatePath]: StatePathValue<P> }>): void {
-  _isBatching = true;
-  _batchedPaths = [];
-
-  try {
-    for (const [path, value] of Object.entries(updates)) {
-      const keys = path.split('.');
-      let current = asMutableStateRecord(_state);
-
-      for (let i = 0; i < keys.length - 1; i++) {
-        const key = keys[i];
-        if (current[key] == null || typeof current[key] !== 'object') {
-          if (import.meta.env?.DEV) {
-            log.warn(
-              `[State] batchSetState auto-creating intermediate key "${keys.slice(0, i + 1).join('.')}" for path "${path}"`,
-            );
-          }
-          current[key] = {};
-        }
-        current = current[key] as Record<string, unknown>;
-      }
-
-      const lastKey = keys[keys.length - 1];
-      const oldValue = current[lastKey];
-      if (oldValue !== value) {
-        current[lastKey] = value;
-        _batchedPaths.push(path);
-      }
-    }
-  } finally {
-    _isBatching = false;
+  const changedPaths: StatePath[] = [];
+  for (const [path, value] of Object.entries(updates)) {
+    if (writeStateValue(path, value)) changedPaths.push(path as StatePath);
   }
-
-  // Snapshot paths before emitting — re-entrant setState/batchSetState during
-  // emit would overwrite _batchedPaths, losing remaining paths.
-  const pathsToEmit = _batchedPaths;
-  _batchedPaths = [];
-
-  const seen = new Set<string>();
-  for (const path of pathsToEmit) {
-    if (!seen.has(path)) {
-      seen.add(path);
-      // Safe: path is a StatePath string from setState calls
-      emitStateChange(path as StatePath, getState(path as StatePath));
-    }
-  }
+  // Read again: a listener of an earlier event may have set this path since.
+  for (const path of changedPaths) emitStateChange(path, getState(path));
 }
 
 /**

@@ -970,8 +970,6 @@ const bn: Record<I18nKey, string> = {
   'pro.upload.confirming_file': '{{name}}-এর আপলোড শেষ করা হচ্ছে',
   'pro.downloading': 'ফাইল লোড হচ্ছে...',
   'pro.playlist_changing': 'প্লেলিস্ট আপডেট হচ্ছে...',
-  'pro.quota_exceeded': 'এই PRO রুমের 1 GB স্টোরেজ সীমা পূর্ণ হয়েছে',
-  'pro.file_too_large': 'এই ফাইলটি প্রতি ফাইলের 200 MB সীমার চেয়ে বড়',
   'pro.room_state_limit': 'এই PRO রুমে এখন আর কোনো পরিবর্তন করা যাবে না\nকিছুক্ষণ পরে আবার চেষ্টা করুন',
 
   // ─── HTML Blocks (used with data-i18n-html) ──────────────────────

@@ -1198,10 +1198,6 @@ function playlistErrorCode(error: unknown): unknown {
 
 function playlistErrorKey(code: unknown): I18nKey {
   switch (code) {
-    case 'PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID':
-      return 'pro.file_too_large';
-    case 'ROOM_QUOTA_EXCEEDED':
-      return 'pro.quota_exceeded';
     case 'ROOM_STATE_CAPACITY_EXCEEDED':
       // Usually the room's receipt ledger is full (RO-53). Nothing changed in
       // the playlist, and receipts expire within minutes.

@@ -1002,8 +1002,6 @@ const sv: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Slutför uppladdningen av {{name}}',
   'pro.downloading': 'Läser in filen…',
   'pro.playlist_changing': 'Uppdaterar spellistan…',
-  'pro.quota_exceeded': 'PRO-rummet har nått lagringsgränsen på 1 GB',
-  'pro.file_too_large': 'Filen är större än gränsen på 200 MB per fil',
   'pro.room_state_limit':
     'PRO-rummet kan inte ta emot fler ändringar just nu\nFörsök igen om en liten stund',
 

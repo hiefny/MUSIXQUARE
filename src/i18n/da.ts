@@ -997,8 +997,6 @@ const da: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Afslutter upload af {{name}}',
   'pro.downloading': 'Indlæser filen…',
   'pro.playlist_changing': 'Opdaterer afspilningslisten…',
-  'pro.quota_exceeded': 'Dette PRO-rum har nået lagergrænsen på 1 GB',
-  'pro.file_too_large': 'Denne fil er større end grænsen på 200 MB pr. fil',
   'pro.room_state_limit':
     'Dette PRO-rum kan ikke tage imod flere ændringer lige nu\nPrøv igen om lidt',
 

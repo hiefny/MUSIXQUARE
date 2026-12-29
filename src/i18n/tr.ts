@@ -977,8 +977,6 @@ const tr: Record<I18nKey, string> = {
   'pro.upload.confirming_file': '{{name}} yüklemesi tamamlanıyor',
   'pro.downloading': 'Dosya yükleniyor...',
   'pro.playlist_changing': 'Çalma listesi güncelleniyor...',
-  'pro.quota_exceeded': 'Bu PRO odasının 1 GB depolama sınırı doldu',
-  'pro.file_too_large': 'Bu dosya, dosya başına 200 MB sınırını aşıyor',
   'pro.room_state_limit':
     'Bu PRO odası şu anda daha fazla değişiklik kabul edemiyor\nBiraz sonra tekrar dene',
 

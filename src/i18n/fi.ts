@@ -997,8 +997,6 @@ const fi: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Viimeistellään tiedoston {{name}} lähetystä',
   'pro.downloading': 'Ladataan tiedostoa…',
   'pro.playlist_changing': 'Päivitetään soittolistaa…',
-  'pro.quota_exceeded': 'Tämän PRO-huoneen 1 GB:n tallennustila on täynnä',
-  'pro.file_too_large': 'Tiedosto ylittää tiedostokohtaisen 200 MB:n rajan',
   'pro.room_state_limit':
     'Tähän PRO-huoneeseen ei voi juuri nyt tehdä enempää muutoksia\nYritä hetken kuluttua uudelleen',
 

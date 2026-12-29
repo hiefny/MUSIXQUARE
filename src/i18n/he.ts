@@ -954,8 +954,6 @@ const he: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'ההעלאה של {{name}} מסתיימת',
   'pro.downloading': 'הקובץ נטען...',
   'pro.playlist_changing': 'רשימת ההשמעה מתעדכנת...',
-  'pro.quota_exceeded': 'חדר ה-PRO הגיע למגבלת האחסון של ‎1 GB',
-  'pro.file_too_large': 'הקובץ גדול ממגבלת ‎200 MB לקובץ',
   'pro.room_state_limit':
     'חדר ה-PRO לא יכול לקבל שינויים נוספים כרגע\nאפשר לנסות שוב בעוד כמה רגעים',
 

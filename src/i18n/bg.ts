@@ -1014,8 +1014,6 @@ const bg: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Завършване на качването на {{name}}',
   'pro.downloading': 'Зареждане на файла...',
   'pro.playlist_changing': 'Обновяване на плейлиста...',
-  'pro.quota_exceeded': 'Тази PRO стая е достигнала лимита си за съхранение от 1 GB',
-  'pro.file_too_large': 'Файлът надвишава лимита от 200 MB за един файл',
   'pro.room_state_limit':
     'Тази PRO стая не може да приеме повече промени в момента\nОпитай отново след малко',
 

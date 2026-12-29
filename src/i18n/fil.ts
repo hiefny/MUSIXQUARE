@@ -1027,8 +1027,6 @@ const fil: Record<I18nKey, string> = {
   'pro.upload.confirming_file': 'Tinatapos ang pag-upload ng {{name}}',
   'pro.downloading': 'Nilo-load ang file...',
   'pro.playlist_changing': 'Ina-update ang playlist...',
-  'pro.quota_exceeded': 'Naabot na ng PRO room na ito ang 1 GB na limitasyon sa storage',
-  'pro.file_too_large': 'Lumampas ang file na ito sa 200 MB na limitasyon bawat file',
   'pro.room_state_limit':
     'Hindi muna makakatanggap ng iba pang pagbabago ang PRO room na ito\nSubukan ulit maya-maya',
 

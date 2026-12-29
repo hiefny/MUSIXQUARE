@@ -158,6 +158,8 @@ import {
 import { waitForProRoomPresenceClose } from './hard-close.ts';
 import { createProRoomIdempotencyKey } from './idempotency.ts';
 import {
+  createRoomLinkedAbortController,
+  hasProRoomSessionEnded,
   ProRoomPlaybackController,
   type ProRoomPlaybackPlaylistLease,
   type ProRoomPlaybackReconciliationLiveness,
@@ -729,20 +731,6 @@ async function enterFromStartScreen(
     closeEntryConnectingLoader(loader);
     throw error;
   }
-}
-
-function createRoomLinkedAbortController(parent?: AbortSignal): {
-  controller: AbortController;
-  detach: () => void;
-} {
-  const controller = new AbortController();
-  const abort = (): void => controller.abort();
-  if (parent?.aborted) controller.abort();
-  else parent?.addEventListener('abort', abort, { once: true });
-  return {
-    controller,
-    detach: () => parent?.removeEventListener('abort', abort),
-  };
 }
 
 function cancelSupersededFileDownload(queueItemId: QueueItemId | null): void {
@@ -3759,11 +3747,8 @@ function releaseTerminalRecovery(): void {
 
 function isTerminalSessionError(error: unknown): error is ProRoomApiError {
   return (
-    error instanceof ProRoomApiError &&
-    (error.code === 'SESSION_REQUIRED' ||
-      error.code === 'PRESENCE_EXPIRED' ||
-      error.code === 'PRESENCE_SUPERSEDED' ||
-      isProRoomClosed(error))
+    hasProRoomSessionEnded(error) ||
+    (error instanceof ProRoomApiError && error.code === 'PRESENCE_EXPIRED')
   );
 }
 

@@ -948,6 +948,37 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
     expect(recoverTerminalSession).toHaveBeenCalledWith(terminalError);
   });
 
+  it('leaves a presence that lapsed under a command to the next heartbeat', async () => {
+    const recoverTerminalSession = vi.fn().mockResolvedValue(undefined);
+    const runHeartbeat = vi.fn().mockResolvedValue(undefined);
+    const controller = new ProRoomPlaybackController({
+      isActive: () => true,
+      getCanonicalSnapshot: () => snapshot(),
+      getPlaylistSnapshot: () => snapshot(),
+      capturePlaylistLease: () => ({ generation: 1, roomCode: ROOM_CODE }),
+      isPlaylistLeaseCurrent: () => true,
+      getRoomAbortSignal: () => undefined,
+      subscribePlaylistProjection: () => () => undefined,
+      runHeartbeat,
+      reportPlaybackTransitionReady: vi.fn().mockResolvedValue('waiting'),
+      executePlaybackCommand: vi
+        .fn()
+        .mockRejectedValue(new ProRoomApiError('PRESENCE_EXPIRED', 409)),
+      recoverTerminalSession,
+    });
+
+    await controller.enqueueIntent({
+      kind: 'play',
+      roomId: ROOM_CODE,
+      roomEpoch: ROOM_EPOCH,
+      queueItemId: QUEUE_ITEM_ID,
+      positionSeconds: 0,
+    });
+
+    expect(runHeartbeat).toHaveBeenCalledExactlyOnceWith(true);
+    expect(recoverTerminalSession).not.toHaveBeenCalled();
+  });
+
   it.each(['ended', 'unavailable'] as const)(
     'does not rebase a late %s observation from the previous applied revision',
     async (kind) => {

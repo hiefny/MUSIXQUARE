@@ -2,8 +2,10 @@
  * Private service-binding facade for the MUSIXQUARE Developer API.
  *
  * This Worker has no public route. It is the only Developer API component
- * bound to MusixquareProRoom and accepts one fixed read intent. It never
- * forwards caller headers, cookies, API keys, or caller-selected paths.
+ * bound to MusixquareProRoom and accepts only the fixed intents of
+ * `facadeRoutes`: reads of a room, commands and their status, changes to the
+ * queue and its modes, and media uploads. It never forwards caller headers,
+ * cookies, API keys, or caller-selected paths.
  */
 
 import {

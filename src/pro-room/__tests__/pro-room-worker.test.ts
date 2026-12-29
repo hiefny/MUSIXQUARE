@@ -17112,7 +17112,9 @@ describe('persistent PRO room bootstrap and activation', () => {
     const env = {
       ...environment(),
       MUSIXQUARE_ADMIN_DB: {
-        prepare: () => ({ bind: () => ({ all: async () => ({ results: rows }) }) }),
+        prepare: () => ({
+          bind: () => ({ first: async () => rows[0], all: async () => ({ results: rows }) }),
+        }),
       },
       PRO_ROOM_RATE_LIMIT_SECRET: 'rate-limit-secret-'.padEnd(48, 'r'),
       PRO_ROOMS: {
@@ -17248,14 +17250,13 @@ describe('persistent PRO room bootstrap and activation', () => {
     const db = {
       prepare: vi.fn((sql: string) => ({
         bind: () => ({
+          first: async () => {
+            expect(sql).not.toContain('suspension_reason');
+            pointReads += 1;
+            return { room_code: '000012', room_generation: 7, status: registryStatus };
+          },
           all: async () => {
             expect(sql).not.toContain('suspension_reason');
-            if (!sql.includes("status IN ('registered', 'suspended')")) {
-              pointReads += 1;
-              return {
-                results: [{ room_code: '000012', room_generation: 7, status: registryStatus }],
-              };
-            }
             listReads += 1;
             return {
               results: [{ room_code: '000012', room_generation: 7, status: registryStatus }],
@@ -37815,7 +37816,7 @@ describe('PRO snapshot carriers: entry policy and playlist summaries on every pa
       },
     },
     {
-      site: 'handleHeartbeat',
+      site: 'heartbeatResponse',
       route: 'POST /presence/heartbeat (the full answer)',
       passwordRequired: true,
       playlistSlots: SEEDED,

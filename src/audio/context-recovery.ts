@@ -2146,7 +2146,7 @@ export function beginPlaybackScopeRecoveryFromGesture(): Promise<ContextResumeRe
   if (String(recovery.context.state) === 'running') {
     setAttemptPhase(recovery, 'awaiting-clock-verification');
     recovery.clockVerified = false;
-    return Promise.resolve(contextResumeResult(recovery));
+    return Promise.resolve({ running: true, rejoinEmitted: false });
   }
   return resumeContext(recovery, 'gesture');
 }
@@ -2164,7 +2164,6 @@ function confirmPlaybackScopeAttemptHealth(attemptToken: object): ContextResumeR
   ) {
     return { running: false, rejoinEmitted: false };
   }
-  setAttemptPhase(recovery, 'awaiting-clock-verification');
   recovery.clockVerified = true;
   const foregroundCheck = getPendingForegroundAudioContextClockHealthCheck();
   if (foregroundCheck?.context === recovery.context) {
@@ -2338,7 +2337,6 @@ interface AudioOutputGestureCaller {
 /** A tap's resume, as the dialog's 1 s wait answers it. */
 interface GestureFlightResult {
   readonly running: boolean;
-  readonly rejoinEmitted: boolean;
 }
 
 /**
@@ -2382,7 +2380,6 @@ function waitForGestureFlight(
     flight,
     delay(waitMs).then(() => ({
       running: String(getExistingAudioContext()?.state) === 'running',
-      rejoinEmitted: false,
     })),
   );
 }
@@ -2474,7 +2471,7 @@ function recoverPlayRequestFromGesture(
   caller: AudioOutputGestureCaller,
 ): AudioOutputGestureRecovery {
   const flight = resumePreparedPlayRequestRestartFromGesture(attemptToken).then(
-    (result): GestureFlightResult => ({ running: result.running, rejoinEmitted: false }),
+    (result): GestureFlightResult => ({ running: result.running }),
   );
   return {
     finish: async () => {
@@ -2553,7 +2550,6 @@ function recoverPlaybackScopeFromGesture(
 ): AudioOutputGestureRecovery {
   const flight = beginPlaybackScopeRecoveryFromGesture().then((result): GestureFlightResult => ({
     running: result.running,
-    rejoinEmitted: result.rejoinEmitted,
   }));
   return {
     finish: async () => {
@@ -2577,7 +2573,7 @@ function recoverPlaybackScopeFromGesture(
           return waitForLateGestureResume(attemptToken, caller);
         }
         return recovery.kind === 'recovered'
-          ? { kind: 'recovered', rejoinEmitted: resumed.rejoinEmitted || recovery.rejoinEmitted }
+          ? { kind: 'recovered', rejoinEmitted: recovery.rejoinEmitted }
           : GESTURE_STOPPED;
       });
     },
@@ -2617,10 +2613,10 @@ function recoverUnownedContextFromGesture(
   if (pendingAttemptToken) retireAudioContextRecoveryAttempt(pendingAttemptToken);
   countAudioRecovery(RESUME_DIALOG);
   const flight = restartAudioContextFromGesture()
-    .then((): GestureFlightResult => ({ running: true, rejoinEmitted: false }))
+    .then((): GestureFlightResult => ({ running: true }))
     .catch((error): GestureFlightResult => {
       log.warn('[Audio] Gesture recovery failed', error);
-      return { running: false, rejoinEmitted: false };
+      return { running: false };
     });
   let flightSettled = false;
   const markFlightSettled = (): void => {

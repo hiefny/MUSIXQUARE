@@ -103,7 +103,7 @@ export function viewportLengthToBodyCssPixels(viewportPixels: number): number {
   return viewportPixels / getBodyRenderedScale();
 }
 
-/** Compact sidebar layout: 720–1279px wide, or wider but shorter than 540px. */
+/** Compact sidebar layout: 720–1279px wide, or wider but shorter than 720px. */
 export function isCompactLandscape(): boolean {
   return window.matchMedia(COMPACT_LAYOUT_QUERY).matches;
 }
@@ -127,8 +127,6 @@ function isStandaloneDisplayMode(): boolean {
   return false;
 }
 
-// ─── iOS Pinch-Zoom Prevention ─────────────────────────────────────
-
 // ─── Viewport Height Management ────────────────────────────────────
 
 /**
@@ -150,7 +148,7 @@ function preventIOSPinchZoom(): void {
  * Window during which keyboard detection is suppressed after orientationchange.
  * The OS animates rotation over a few hundred ms and visualViewport.resize
  * fires repeatedly through that window with intermediate (shrunken) heights
- * that look identical to a soft keyboard opening. 1s is comfortably longer
+ * that look identical to a soft keyboard opening. 1.2s is comfortably longer
  * than any rotation animation observed across iOS/Android while still feeling
  * instant if the user types right after rotating.
  */
@@ -542,7 +540,7 @@ function updateAppHeightNow(): void {
   // Sets keyboard-open class and the CSS variables that place windows with a
   // text field in the part of the screen the keyboard leaves.
   //
-  // Detection is locked for ~1s right after orientationchange. Without the
+  // Detection is locked for 1.2s right after orientationchange. Without the
   // lock, visualViewport.resize fires repeatedly during the rotation
   // animation with intermediate heights that look like a soft keyboard
   // opening (height shrinks below the previous orientation's stable

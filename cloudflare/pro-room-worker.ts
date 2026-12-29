@@ -17369,6 +17369,7 @@ export class MusixquareProRoom {
     // room-incarnation fence exactly once; no browser gains server authority.
     const ownerParticipant = auth.participant;
     ownerParticipant.lastSeenAtMs = nowMs;
+    const affectedCount = Object.keys(this.activeRoom.presence.participants).length - 1;
     this.activeRoom.presence.participants = {
       [ownerSession.participantId]: ownerParticipant,
     };
@@ -17378,6 +17379,7 @@ export class MusixquareProRoom {
     this.bumpRoomEpoch(nowMs);
     this.activeRoom.revision += 1;
     await this.persist();
+    if (affectedCount > 0) this.recordDiagnostic('presence_pin_revoked', { affectedCount });
     this.scheduleServerEvent(this.presenceEvent());
     return result();
   }
@@ -17764,6 +17766,7 @@ export class MusixquareProRoom {
       ...lapsedSessions,
     ];
     const nowMs = Date.now();
+    const presenceCount = Object.keys(this.activeRoom.presence.participants).length;
     for (const [tokenHash, session] of memberSessions) {
       // Every device of the member, dormant and lapsed ones included, learns why
       // on its next request or entry instead of silently rejoining a public room.
@@ -17772,6 +17775,9 @@ export class MusixquareProRoom {
       this.removeSessionRecord(tokenHash);
     }
     await this.persist();
+    this.recordDiagnostic('presence_kick', {
+      affectedCount: presenceCount - Object.keys(this.activeRoom.presence.participants).length,
+    });
     return jsonResponse({
       snapshot: publicSnapshot(this.activeRoom, auth.session),
     });
@@ -17836,6 +17842,7 @@ export class MusixquareProRoom {
     this.removeSessionRecord(target.sessionHash);
     this.removePresence(target.participantId, nowMs);
     await this.persist();
+    this.recordDiagnostic('presence_kick', { affectedCount: 1 });
     return jsonResponse({
       snapshot: publicSnapshot(this.activeRoom, auth.session),
     });

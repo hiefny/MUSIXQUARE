@@ -243,7 +243,7 @@ describe('bounded PRO server diagnostics', () => {
     const diagnostics = new ProRoomDiagnostics(() => context);
     diagnostics.record('room_full', {
       operation: 'sessions',
-      reason: 'non_owner_presence',
+      reason: 'signaling_connections',
       livePresence: 99,
       nonOwnerPresence: 99,
       storedSessions: 128,
@@ -263,7 +263,7 @@ describe('bounded PRO server diagnostics', () => {
       ...context,
       observedAtMs: 1_000_000,
       event: 'room_full',
-      reason: 'non_owner_presence',
+      reason: 'signaling_connections',
       operation: 'sessions',
       livePresence: 99,
       nonOwnerPresence: 99,
@@ -324,12 +324,12 @@ describe('bounded PRO server diagnostics', () => {
       diagnostics.record('rate_limited', { reason: 'pin', retryAfterSeconds: 3600 });
     }
     diagnostics.record('rate_limited', { reason: 'admission', retryAfterSeconds: 600 });
-    diagnostics.record('room_full', { reason: 'non_owner_presence', livePresence: 99 });
+    diagnostics.record('room_full', { reason: 'signaling_connections', livePresence: 99 });
     diagnostics.record('state_capacity', { reason: 'session_receipt', sessionReceipts: 240 });
     expect(log).toHaveBeenCalledTimes(8);
     expect(log.mock.calls.slice(-3).map(([record]) => [record.event, record.reason])).toEqual([
       ['rate_limited', 'admission'],
-      ['room_full', 'non_owner_presence'],
+      ['room_full', 'signaling_connections'],
       ['state_capacity', 'session_receipt'],
     ]);
 
@@ -339,7 +339,7 @@ describe('bounded PRO server diagnostics', () => {
       counts: {
         'rate_limited:pin': 500,
         'rate_limited:admission': 1,
-        'room_full:non_owner_presence': 1,
+        'room_full:signaling_connections': 1,
         'state_capacity:session_receipt': 1,
       },
       suppressedDetails: 495,
@@ -574,7 +574,7 @@ describe('bounded PRO server diagnostics', () => {
     diagnostics.record('maintenance_stale', { operation: 'maintenance_gate', reason: 'timeout' });
     // Stale answers never spend the repeated-detail budget of real failures.
     for (let i = 0; i < 4; i += 1) {
-      diagnostics.record('room_full', { reason: 'total_presence', status: 409 });
+      diagnostics.record('room_full', { reason: 'signaling_connections', status: 409 });
     }
     // A reason the event does not list never becomes a counter key.
     diagnostics.record('maintenance_stale', {
@@ -588,10 +588,10 @@ describe('bounded PRO server diagnostics', () => {
       ['maintenance_unavailable', 'timeout', 'maintenance_gate', 503],
       ['maintenance_stale', 'error', 'maintenance_gate', null],
       ['maintenance_stale', 'timeout', 'maintenance_gate', null],
-      ['room_full', 'total_presence', null, 409],
-      ['room_full', 'total_presence', null, 409],
-      ['room_full', 'total_presence', null, 409],
-      ['room_full', 'total_presence', null, 409],
+      ['room_full', 'signaling_connections', null, 409],
+      ['room_full', 'signaling_connections', null, 409],
+      ['room_full', 'signaling_connections', null, 409],
+      ['room_full', 'signaling_connections', null, 409],
       ['maintenance_stale', null, null, null],
     ]);
     vi.advanceTimersByTime(60_000);
@@ -603,7 +603,7 @@ describe('bounded PRO server diagnostics', () => {
         'maintenance_stale:error': 50,
         'maintenance_stale:timeout': 1,
         maintenance_stale: 1,
-        'room_full:total_presence': 4,
+        'room_full:signaling_connections': 4,
       },
       suppressedDetails: 0,
     });

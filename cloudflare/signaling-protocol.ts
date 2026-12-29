@@ -2,6 +2,7 @@
 import { isOptionalAppBuild } from './app-build-floor-contract.ts';
 import { hasVisibleTextContent } from './display-name-policy.ts';
 import { isRemoteShareActorId, isRemoteShareRequestId } from './remote-share-contract.ts';
+import { ROOM_FILE_MAX_BYTES } from './room-limits.ts';
 import { validateStandardRoomPasswordSetFrame } from './standard-room-pin-membership.ts';
 export const WS_MESSAGE_MAX_BYTES = 64 * 1024;
 export const PRO_REALTIME_BODY_MAX_BYTES = 8 * 1024;
@@ -44,7 +45,6 @@ const REMOTE_SHARE_UPLOAD_ASSERTION_CORRELATION_ID_RE = /^rsaq_[A-Za-z0-9_-]{32}
 const REMOTE_SHARE_UPLOAD_ASSERTION_BODY_SHA256_RE = /^[A-Za-z0-9_-]{43}$/;
 const REMOTE_SHARE_UPLOAD_ASSERTION_QUEUE_ITEM_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const REMOTE_SHARE_MAX_BYTES = 200 * 1024 * 1024;
 const STANDARD_ROOM_PIN_MUTATION_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -869,7 +869,7 @@ export function validateIncomingMessage(message: unknown, role: string): Incomin
       typeof message.size === 'number' &&
       Number.isSafeInteger(message.size) &&
       message.size > 0 &&
-      message.size <= REMOTE_SHARE_MAX_BYTES &&
+      message.size <= ROOM_FILE_MAX_BYTES &&
       typeof message.bodySha256 === 'string' &&
       REMOTE_SHARE_UPLOAD_ASSERTION_BODY_SHA256_RE.test(message.bodySha256)
       ? 'valid'

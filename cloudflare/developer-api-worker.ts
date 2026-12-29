@@ -11,6 +11,7 @@ import {
   DEVELOPER_KEY_DIGEST_VERSION,
   developerKeyDigestInput,
 } from './developer-api-credential.ts';
+import { ROOM_FILE_MAX_BYTES as ASSET_MAX_BYTES } from './room-limits.ts';
 import { roomServiceRoutes } from './room-service-routes.ts';
 import {
   facadeRoutes,
@@ -213,7 +214,6 @@ const QUEUE_ITEM_ADDED_BY_VALUES: ReadonlySet<unknown> = new Set([
 ]);
 const PLAYLIST_MAX_ITEMS = 1_000;
 const YOUTUBE_BATCH_MAX_ITEMS = 100;
-const ASSET_MAX_BYTES = 200 * 1024 * 1024;
 // Same as pro-room-worker.ts, which says why.
 const PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;
 // The PRO room core remains capped at 1.2 MiB, while its independently stored

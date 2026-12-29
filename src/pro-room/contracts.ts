@@ -5,7 +5,7 @@ import type {
 import type { DevicePlatform, PlaylistSlotsSummary, QueueItemId } from '../types/index.ts';
 
 export const PRO_ROOM_QUOTA_BYTES = 1024 * 1024 * 1024;
-export const PRO_ROOM_MAX_ASSET_BYTES = 200 * 1024 * 1024;
+export { ROOM_FILE_MAX_BYTES as PRO_ROOM_MAX_ASSET_BYTES } from '../../cloudflare/room-limits.ts';
 export const PRO_ROOM_MAX_PLAYLIST_ITEMS = 1000;
 /** What one playlist may take as JSON in the room's storage. */
 export const PRO_ROOM_MAX_PLAYLIST_BYTES = 3 * 1024 * 1024;

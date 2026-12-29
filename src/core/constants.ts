@@ -2,6 +2,8 @@
  * MUSIXQUARE — Constants
  */
 
+import { ROOM_PLAYLIST_COUNT } from '../../cloudflare/room-limits.ts';
+
 export type PlaybackModeValue = 'file' | 'youtube' | 'system-audio' | null;
 export type PlaybackActivityValue = 'idle' | 'paused' | 'playing' | 'pending';
 
@@ -93,7 +95,7 @@ export const PRELOAD_RECEIVE_DEADLINE_MS = {
 export const GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS = 11_000;
 
 /** Maximum authenticated whole-object size for standard-room remote sharing. */
-export const REMOTE_SHARE_MAX_BYTES = 200 * 1024 * 1024;
+export { ROOM_FILE_MAX_BYTES as REMOTE_SHARE_MAX_BYTES } from '../../cloudflare/room-limits.ts';
 
 /**
  * Standard-room fallback when reliable decode-memory metadata is unavailable.
@@ -307,10 +309,10 @@ export const PRO_GENERATED_PEER_NAME_RE = /^peer(?: \d+)?$/i;
 // ─── Misc ──────────────────────────────────────────────────────────
 
 /** A room has this many playlists: "Playlist", "Playlist 2", "Playlist 3". */
-export const PLAYLIST_SLOT_COUNT = 3;
+export { ROOM_PLAYLIST_COUNT as PLAYLIST_SLOT_COUNT } from '../../cloudflare/room-limits.ts';
 
 export function isPlaylistSlot(value: unknown): value is number {
   return (
-    Number.isInteger(value) && (value as number) >= 0 && (value as number) < PLAYLIST_SLOT_COUNT
+    Number.isInteger(value) && (value as number) >= 0 && (value as number) < ROOM_PLAYLIST_COUNT
   );
 }

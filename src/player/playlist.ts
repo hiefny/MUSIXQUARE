@@ -15,7 +15,11 @@ import {
   cancelStandardPlaylistSelection,
   prepareStandardPlaylistSelection,
 } from '../youtube/standard-playlist.ts';
-import { MSG, WARN_WHEN_CONNECTED_LOCAL_GUESTS_AT_LEAST } from '../core/constants.ts';
+import {
+  isPlaylistSlot,
+  MSG,
+  WARN_WHEN_CONNECTED_LOCAL_GUESTS_AT_LEAST,
+} from '../core/constants.ts';
 import { nextSessionId } from '../core/session.ts';
 import { clearManagedTimer, delay, getManagedTimer, setManagedTimer } from '../core/timers.ts';
 import {
@@ -142,7 +146,6 @@ import {
   createPlaylistSlotsSummary,
   getActivePlaylistSlot,
   getInactivePlaylistItems,
-  isPlaylistSlot,
   playlistSlotRoom,
   resetPlaylistSlots,
   swapActivePlaylist,

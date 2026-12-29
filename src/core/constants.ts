@@ -306,3 +306,9 @@ export const PRO_GENERATED_PEER_NAME_RE = /^peer(?: \d+)?$/i;
 
 /** A room has this many playlists: "Playlist", "Playlist 2", "Playlist 3". */
 export const PLAYLIST_SLOT_COUNT = 3;
+
+export function isPlaylistSlot(value: unknown): value is number {
+  return (
+    Number.isInteger(value) && (value as number) >= 0 && (value as number) < PLAYLIST_SLOT_COUNT
+  );
+}

@@ -17,6 +17,7 @@ import {
   MAX_GUEST_SLOTS,
   MAX_SENDER_LABEL_LENGTH,
   PLAYLIST_SLOT_COUNT,
+  isPlaylistSlot,
 } from '../core/constants.ts';
 import type { MsgType } from '../core/constants.ts';
 import { isQueueItemId, parsePlaylistSnapshot } from '../player/queue-model.ts';
@@ -302,8 +303,6 @@ function requiresQueueAuthority(msgType: MsgType, msg: Record<string, unknown>):
 const isBoundedNumber = (v: unknown, min: number, max: number): boolean =>
   isFiniteNumber(v) && v >= min && v <= max;
 const isRepeatMode = (v: unknown): boolean => v === 0 || v === 1 || v === 2;
-const isPlaylistSlot = (v: unknown): v is number =>
-  Number.isInteger(v) && (v as number) >= 0 && (v as number) < PLAYLIST_SLOT_COUNT;
 const hasValidBootstrapFlag = (data: Record<string, unknown>): boolean =>
   data._bootstrap === undefined || typeof data._bootstrap === 'boolean';
 

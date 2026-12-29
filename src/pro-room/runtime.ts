@@ -4,7 +4,7 @@ import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { batchSetState, getState, setState } from '../core/state.ts';
 import { clearManagedTimer, getManagedTimer, setManagedTimer } from '../core/timers.ts';
-import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
+import { isPlaylistSlot } from '../core/constants.ts';
 import { scheduleDocumentReload, scheduleSessionReset } from '../core/session-reset.ts';
 import { t, type I18nKey } from '../i18n/index.ts';
 import { navigateToAppHome } from '../core/navigation.ts';
@@ -1091,15 +1091,6 @@ function publishProRoomPlaylistSlots(snapshot: ProRoomSnapshot): void {
   if (JSON.stringify(getState('playlist.storageUsage')) !== JSON.stringify(usage)) {
     setState('playlist.storageUsage', usage);
   }
-}
-
-function isPlaylistSlot(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isSafeInteger(value) &&
-    value >= 0 &&
-    value < PLAYLIST_SLOT_COUNT
-  );
 }
 
 async function applyProjectedPlaylist(
@@ -5232,14 +5223,13 @@ export async function revokeActiveProRoomAdministrator(
   return finishAdministratorMutation(code, lease);
 }
 
-export async function kickActiveProRoomMember(
-  memberId: string,
-  signal?: AbortSignal,
+async function kickFromActiveProRoom(
+  kick: (code: string) => Promise<ProRoomSnapshot>,
 ): Promise<void> {
   const { code, lease } = requireActiveProRoomAuthorityLease();
   let snapshot: ProRoomSnapshot;
   try {
-    snapshot = await api.kickMember(code, memberId, signal);
+    snapshot = await kick(code);
   } catch (error) {
     if (!controller.isSessionLeaseCurrent(lease, code)) {
       throw new ProRoomApiError('PRO_ROOM_SESSION_SUPERSEDED');
@@ -5252,25 +5242,16 @@ export async function kickActiveProRoomMember(
   await acceptPlaylistSnapshot(snapshot, true);
 }
 
+export function kickActiveProRoomMember(memberId: string, signal?: AbortSignal): Promise<void> {
+  return kickFromActiveProRoom((code) => api.kickMember(code, memberId, signal));
+}
+
 /** Disconnect exactly one live PRO presence without revoking member authority. */
-export async function kickActiveProRoomPresence(
+export function kickActiveProRoomPresence(
   participantId: string,
   signal?: AbortSignal,
 ): Promise<void> {
-  const { code, lease } = requireActiveProRoomAuthorityLease();
-  let snapshot: ProRoomSnapshot;
-  try {
-    snapshot = await api.kickPresence(code, participantId, signal);
-  } catch (error) {
-    if (!controller.isSessionLeaseCurrent(lease, code)) {
-      throw new ProRoomApiError('PRO_ROOM_SESSION_SUPERSEDED');
-    }
-    throw error;
-  }
-  if (!controller.isSessionLeaseCurrent(lease, code)) {
-    throw new ProRoomApiError('PRO_ROOM_SESSION_SUPERSEDED');
-  }
-  await acceptPlaylistSnapshot(snapshot, true);
+  return kickFromActiveProRoom((code) => api.kickPresence(code, participantId, signal));
 }
 
 async function finalizeOpenedRoom(

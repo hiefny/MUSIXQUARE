@@ -56,7 +56,11 @@ import {
   type ProRoomQueueModeSnapshot,
   type ProRoomRepeatMode,
 } from './queue-mode.ts';
-import { BOT_RATE_LIMIT_MAX_RETRY_SECONDS, PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
+import {
+  BOT_RATE_LIMIT_MAX_RETRY_SECONDS,
+  isPlaylistSlot,
+  PLAYLIST_SLOT_COUNT,
+} from '../core/constants.ts';
 import type { PlaylistTransferMode } from '../types/index.ts';
 import { createProRoomIdempotencyKey } from './idempotency.ts';
 import {
@@ -492,10 +496,6 @@ function hasExactKeys(
 
 function isSafeNonNegativeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
-}
-
-function isPlaylistSlot(value: unknown): value is number {
-  return isSafeNonNegativeInteger(value) && value < PLAYLIST_SLOT_COUNT;
 }
 
 function parseBoundedString(value: unknown, maxLength: number): string | null {

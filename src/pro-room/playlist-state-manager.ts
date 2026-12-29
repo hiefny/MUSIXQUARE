@@ -1,4 +1,4 @@
-import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
+import { isPlaylistSlot } from '../core/constants.ts';
 import { delay } from '../core/timers.ts';
 import type { PlaylistTransferMode } from '../types/index.ts';
 import type {
@@ -267,10 +267,6 @@ type SlotRequest = (
 
 /** Null means the intent is already satisfied by (or no longer applies to) `snapshot`. */
 type SlotRequestBuilder = (snapshot: ProRoomSnapshot) => SlotRequest | null;
-
-function isPlaylistSlot(value: unknown): value is number {
-  return isSafeNonNegativeInteger(value) && value < PLAYLIST_SLOT_COUNT;
-}
 
 function cloneSnapshot(snapshot: ProRoomSnapshot): ProRoomSnapshot {
   const cloned = parseProRoomSnapshot(snapshot);

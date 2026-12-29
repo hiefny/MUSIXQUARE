@@ -71,7 +71,7 @@ function request(body: unknown, options: RequestInit = {}, path = '/internal/v1/
   }
   const canonicalBody =
     body && typeof body === 'object' && !Array.isArray(body)
-      ? { roomGeneration: 0, ...body }
+      ? { roomGeneration: 0, developerAuthorityEpoch: 0, ...body }
       : body;
   return new Request(`https://developer-api-facade.internal${path}`, {
     method: 'POST',
@@ -172,7 +172,11 @@ describe('private Developer API facade', () => {
     expect(forwarded.headers.get('x-mxqr-pro-room-code')).toBe(ROOM_CODE);
     expect(forwarded.headers.has('authorization')).toBe(false);
     expect(forwarded.headers.has('cookie')).toBe(false);
-    await expect(forwarded.json()).resolves.toEqual({ keyId: KEY_ID, projection: 'room' });
+    await expect(forwarded.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
+      keyId: KEY_ID,
+      projection: 'room',
+    });
   });
 
   it('bounds a room response whose JSON body stalls after its headers', async () => {
@@ -228,6 +232,7 @@ describe('private Developer API facade', () => {
     expect(rooms.idFromName).toHaveBeenCalledWith(`${ROOM_CODE}:generation:7`);
     expect(rooms.seen[0]?.headers.get('x-mxqr-pro-room-generation')).toBe('7');
     await expect(rooms.seen[0]?.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       keyId: KEY_ID,
       projection: 'room',
     });
@@ -268,7 +273,10 @@ describe('private Developer API facade', () => {
     );
 
     expect(response.status).toBe(200);
-    await expect(rooms.seen[0]!.json()).resolves.toEqual({ projection: 'room' });
+    await expect(rooms.seen[0]!.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
+      projection: 'room',
+    });
   });
 
   it('forwards an explicit effects v2 negotiation and rejects a downgraded backend', async () => {
@@ -285,6 +293,7 @@ describe('private Developer API facade', () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual(effectsPayloadV2());
     await expect(rooms.seen[0]!.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       keyId: KEY_ID,
       projection: 'effects',
       effectsVersion: 2,
@@ -325,6 +334,7 @@ describe('private Developer API facade', () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual(queueModePayload());
     await expect(rooms.seen[0]!.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       keyId: KEY_ID,
       projection: 'queue-mode',
     });
@@ -353,6 +363,7 @@ describe('private Developer API facade', () => {
       'x-mxqr-pro-room-generation',
     ]);
     await expect(forwarded.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       roomCode: ROOM_CODE,
       keyId: KEY_ID,
       idempotencyKey: IDEMPOTENCY_KEY,
@@ -491,6 +502,7 @@ describe('private Developer API facade', () => {
       'x-mxqr-pro-room-generation',
     ]);
     await expect(forwarded.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       roomCode: ROOM_CODE,
       keyId: KEY_ID,
       idempotencyKey: IDEMPOTENCY_KEY,
@@ -526,6 +538,7 @@ describe('private Developer API facade', () => {
     expect(response.status).toBe(202);
     expect(rooms.seen).toHaveLength(1);
     await expect(rooms.seen[0]!.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       ...base,
       command: { type: 'next' },
     });
@@ -583,6 +596,7 @@ describe('private Developer API facade', () => {
 
     expect(response.status).toBe(202);
     await expect(rooms.seen[0]!.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       roomCode: ROOM_CODE,
       keyId: KEY_ID,
       idempotencyKey: IDEMPOTENCY_KEY,
@@ -729,6 +743,7 @@ describe('private Developer API facade', () => {
       'x-mxqr-pro-room-generation',
     ]);
     await expect(forwarded.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       roomCode: ROOM_CODE,
       keyId: KEY_ID,
       idempotencyKey: IDEMPOTENCY_KEY,
@@ -806,6 +821,7 @@ describe('private Developer API facade', () => {
     });
     expect(rooms.seen).toHaveLength(1);
     await expect(rooms.seen[0]!.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       roomCode: ROOM_CODE,
       keyId: KEY_ID,
       actorName: 'Friend integration',
@@ -873,6 +889,7 @@ describe('private Developer API facade', () => {
     expect(response.status).toBe(201);
     expect(rooms.seen).toHaveLength(1);
     await expect(rooms.seen[0]!.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       roomCode: ROOM_CODE,
       keyId: KEY_ID,
       actorName: 'Friend integration',
@@ -1060,7 +1077,7 @@ describe('private Developer API facade', () => {
     });
     expect(response.status).toBe(201);
     expect(rooms.seen).toHaveLength(1);
-    await expect(rooms.seen[0]!.json()).resolves.toEqual(body);
+    await expect(rooms.seen[0]!.json()).resolves.toEqual({ developerAuthorityEpoch: 0, ...body });
   });
 
   it('keeps the 192-KiB envelope allowance scoped to queue mutations only', async () => {
@@ -1146,6 +1163,7 @@ describe('private Developer API facade', () => {
     });
     expect(rooms.seen).toHaveLength(1);
     await expect(rooms.seen[0]!.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       roomCode: ROOM_CODE,
       keyId: KEY_ID,
       idempotencyKey: 'request.queue-clear-0001',
@@ -1210,6 +1228,7 @@ describe('private Developer API facade', () => {
     });
     expect(rooms.seen).toHaveLength(1);
     await expect(rooms.seen[0]!.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       roomCode: ROOM_CODE,
       keyId: KEY_ID,
       idempotencyKey: 'request.queue-clear-owned-0001',
@@ -1616,6 +1635,7 @@ describe('private Developer API facade', () => {
       resultCode: 'already_applied',
     });
     await expect(rooms.seen[0]!.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       roomCode: ROOM_CODE,
       keyId: KEY_ID,
       commandId: COMMAND_ID,
@@ -2135,6 +2155,7 @@ describe('private Developer API facade room playlists', () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual(playlistsPayload());
     await expect(rooms.seen[0]!.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       keyId: KEY_ID,
       projection: 'playlists',
     });
@@ -2149,6 +2170,7 @@ describe('private Developer API facade room playlists', () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual(playlistQueuePayload(2));
     await expect(rooms.seen[0]!.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       keyId: KEY_ID,
       projection: 'playlist-queue',
       playlist: 2,
@@ -2238,6 +2260,7 @@ describe('private Developer API facade room playlists', () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual(playlistQueuePayload(3));
     await expect(rooms.seen[0]!.json()).resolves.toEqual({
+      developerAuthorityEpoch: 0,
       roomCode: ROOM_CODE,
       keyId: KEY_ID,
       idempotencyKey: IDEMPOTENCY_KEY,

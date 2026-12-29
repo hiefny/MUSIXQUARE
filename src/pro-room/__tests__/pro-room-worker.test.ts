@@ -9098,7 +9098,7 @@ describe('PRO room private Developer API projections', () => {
 
   it('rejects non-active rooms and exact-body violations', async () => {
     const { worker } = await activatedRoom();
-    const legacyEpochZeroRead = await worker.fetch(
+    const missingAuthorityEpoch = await worker.fetch(
       new Request('https://pro-room.internal/internal/developer/v1/read', {
         method: 'POST',
         headers: {
@@ -9109,7 +9109,8 @@ describe('PRO room private Developer API projections', () => {
         body: JSON.stringify({ projection: 'room', keyId: DEVELOPER_KEY_ID }),
       }),
     );
-    expect(legacyEpochZeroRead.status).toBe(200);
+    expect(missingAuthorityEpoch.status).toBe(400);
+    await expect(missingAuthorityEpoch.json()).resolves.toEqual({ error: 'INVALID_REQUEST' });
 
     const malformedAuthorityEpoch = await worker.fetch(
       new Request('https://pro-room.internal/internal/developer/v1/read', {
@@ -9152,7 +9153,12 @@ describe('PRO room private Developer API projections', () => {
           'x-mxqr-pro-room-code': ROOM_CODE,
           'x-mxqr-pro-room-generation': '0',
         },
-        body: JSON.stringify({ projection: 'room', keyId: DEVELOPER_KEY_ID, admin: true }),
+        body: JSON.stringify({
+          projection: 'room',
+          keyId: DEVELOPER_KEY_ID,
+          developerAuthorityEpoch: 0,
+          admin: true,
+        }),
       }),
     );
     expect(invalid.status).toBe(400);
@@ -23923,7 +23929,7 @@ describe('persistent PRO room authentication, presence, and state', () => {
       expect(internal.room.assets[ready.assetId]).toMatchObject(preservedAsset);
       expect(internal.room.playlist).toEqual([playlistItem(queueItemId, ready.asset)]);
       expect(context.bucket.objects.has(ready.asset.objectKey)).toBe(true);
-      const missingDeveloperEpochAfterTransfer = await context.worker.fetch(
+      const staleDeveloperReadAfterTransfer = await context.worker.fetch(
         new Request('https://pro-room.internal/internal/developer/v1/read', {
           method: 'POST',
           headers: {
@@ -23935,11 +23941,12 @@ describe('persistent PRO room authentication, presence, and state', () => {
             projection: 'queue',
             keyId: DEVELOPER_KEY_ID,
             roomGeneration: 0,
+            developerAuthorityEpoch: oldDeveloperAuthorityEpoch,
           }),
         }),
       );
-      expect(missingDeveloperEpochAfterTransfer.status).toBe(409);
-      await expect(missingDeveloperEpochAfterTransfer.json()).resolves.toEqual({
+      expect(staleDeveloperReadAfterTransfer.status).toBe(409);
+      await expect(staleDeveloperReadAfterTransfer.json()).resolves.toEqual({
         error: 'DEVELOPER_API_AUTHORITY_STALE',
       });
       const staleDeveloperMutation = await mutateInternalDeveloperQueue(

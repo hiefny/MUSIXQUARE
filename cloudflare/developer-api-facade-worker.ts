@@ -1391,12 +1391,6 @@ function exactFacadeRoomGeneration(
     : { valid: false, roomGeneration };
 }
 
-function developerAuthorityWireFields(developerAuthorityEpoch: number | undefined): {
-  developerAuthorityEpoch?: number;
-} {
-  return developerAuthorityEpoch === undefined ? {} : { developerAuthorityEpoch };
-}
-
 function reportRoomFailure(path: string, reason: string, status: number | null = null): void {
   warnOncePerMinute('[Developer API facade] Room call failed', { path, status, reason });
 }
@@ -1516,21 +1510,17 @@ const facadeRequestHandler = {
     }
     const body = rawBody;
     const roomGeneration = generation.roomGeneration;
-    if (
-      body?.developerAuthorityEpoch !== undefined &&
-      !isSafeNonNegativeInteger(body.developerAuthorityEpoch)
-    ) {
+    const { developerAuthorityEpoch } = body;
+    if (!isSafeNonNegativeInteger(developerAuthorityEpoch)) {
       return jsonResponse({ error: 'INVALID_REQUEST' }, 400);
     }
-    const developerAuthorityEpoch =
-      typeof body.developerAuthorityEpoch === 'number' ? body.developerAuthorityEpoch : undefined;
 
     if (url.pathname === facadeRoutes.read) {
       if (
         !hasExactKeys(
           body,
-          ['roomCode', 'roomGeneration', 'projection'],
-          ['developerAuthorityEpoch', 'keyId', 'effectsVersion', 'playlist'],
+          ['roomCode', 'roomGeneration', 'developerAuthorityEpoch', 'projection'],
+          ['keyId', 'effectsVersion', 'playlist'],
         ) ||
         typeof body.roomCode !== 'string' ||
         !ROOM_CODE_RE.test(body.roomCode) ||
@@ -1554,7 +1544,7 @@ const facadeRequestHandler = {
         roomGeneration,
         roomRoutes.read,
         {
-          ...developerAuthorityWireFields(developerAuthorityEpoch),
+          developerAuthorityEpoch,
           ...(body.keyId === undefined ? {} : { keyId: body.keyId }),
           ...(body.projection === 'effects' ? { effectsVersion: projectionSchema.effects } : {}),
           projection: body.projection,
@@ -1583,11 +1573,14 @@ const facadeRequestHandler = {
 
     if (url.pathname === facadeRoutes.queue.updateMode) {
       if (
-        !hasExactKeys(
-          body,
-          ['keyId', 'roomCode', 'roomGeneration', 'idempotencyKey', 'queueMode'],
-          ['developerAuthorityEpoch'],
-        ) ||
+        !hasExactKeys(body, [
+          'keyId',
+          'roomCode',
+          'roomGeneration',
+          'developerAuthorityEpoch',
+          'idempotencyKey',
+          'queueMode',
+        ]) ||
         typeof body.keyId !== 'string' ||
         !API_KEY_ID_RE.test(body.keyId) ||
         typeof body.roomCode !== 'string' ||
@@ -1606,7 +1599,7 @@ const facadeRequestHandler = {
         roomRoutes.queue.updateMode,
         {
           roomCode: body.roomCode,
-          ...developerAuthorityWireFields(developerAuthorityEpoch),
+          developerAuthorityEpoch,
           keyId: body.keyId,
           idempotencyKey: body.idempotencyKey,
           queueMode,
@@ -1629,11 +1622,14 @@ const facadeRequestHandler = {
 
     if (url.pathname === facadeRoutes.commands.create) {
       if (
-        !hasExactKeys(
-          body,
-          ['keyId', 'roomCode', 'roomGeneration', 'idempotencyKey', 'command'],
-          ['developerAuthorityEpoch'],
-        ) ||
+        !hasExactKeys(body, [
+          'keyId',
+          'roomCode',
+          'roomGeneration',
+          'developerAuthorityEpoch',
+          'idempotencyKey',
+          'command',
+        ]) ||
         typeof body.keyId !== 'string' ||
         !API_KEY_ID_RE.test(body.keyId) ||
         typeof body.roomCode !== 'string' ||
@@ -1652,7 +1648,7 @@ const facadeRequestHandler = {
         roomRoutes.commands.create,
         {
           roomCode: body.roomCode,
-          ...developerAuthorityWireFields(developerAuthorityEpoch),
+          developerAuthorityEpoch,
           keyId: body.keyId,
           idempotencyKey: body.idempotencyKey,
           command,
@@ -1683,8 +1679,15 @@ const facadeRequestHandler = {
       if (
         !hasExactKeys(
           body,
-          ['keyId', 'roomCode', 'roomGeneration', 'idempotencyKey', 'mutation'],
-          ['developerAuthorityEpoch', 'actorName'],
+          [
+            'keyId',
+            'roomCode',
+            'roomGeneration',
+            'developerAuthorityEpoch',
+            'idempotencyKey',
+            'mutation',
+          ],
+          ['actorName'],
         ) ||
         typeof body.keyId !== 'string' ||
         !API_KEY_ID_RE.test(body.keyId) ||
@@ -1705,7 +1708,7 @@ const facadeRequestHandler = {
         roomRoutes.queue.mutate,
         {
           roomCode: body.roomCode,
-          ...developerAuthorityWireFields(developerAuthorityEpoch),
+          developerAuthorityEpoch,
           keyId: body.keyId,
           ...(body.actorName === undefined ? {} : { actorName: body.actorName }),
           idempotencyKey: body.idempotencyKey,
@@ -1738,11 +1741,14 @@ const facadeRequestHandler = {
 
     if (url.pathname === facadeRoutes.media.reserve) {
       if (
-        !hasExactKeys(
-          body,
-          ['keyId', 'roomCode', 'roomGeneration', 'idempotencyKey', 'media'],
-          ['developerAuthorityEpoch'],
-        ) ||
+        !hasExactKeys(body, [
+          'keyId',
+          'roomCode',
+          'roomGeneration',
+          'developerAuthorityEpoch',
+          'idempotencyKey',
+          'media',
+        ]) ||
         typeof body.keyId !== 'string' ||
         !API_KEY_ID_RE.test(body.keyId) ||
         typeof body.roomCode !== 'string' ||
@@ -1761,7 +1767,7 @@ const facadeRequestHandler = {
         roomRoutes.media.reserve,
         {
           roomCode: body.roomCode,
-          ...developerAuthorityWireFields(developerAuthorityEpoch),
+          developerAuthorityEpoch,
           keyId: body.keyId,
           idempotencyKey: body.idempotencyKey,
           media,
@@ -1786,8 +1792,15 @@ const facadeRequestHandler = {
       if (
         !hasExactKeys(
           body,
-          ['keyId', 'roomCode', 'roomGeneration', 'idempotencyKey', 'assetId'],
-          ['developerAuthorityEpoch', 'actorName'],
+          [
+            'keyId',
+            'roomCode',
+            'roomGeneration',
+            'developerAuthorityEpoch',
+            'idempotencyKey',
+            'assetId',
+          ],
+          ['actorName'],
         ) ||
         typeof body.keyId !== 'string' ||
         !API_KEY_ID_RE.test(body.keyId) ||
@@ -1808,7 +1821,7 @@ const facadeRequestHandler = {
         roomRoutes.media.complete,
         {
           roomCode: body.roomCode,
-          ...developerAuthorityWireFields(developerAuthorityEpoch),
+          developerAuthorityEpoch,
           keyId: body.keyId,
           ...(body.actorName === undefined ? {} : { actorName: body.actorName }),
           idempotencyKey: body.idempotencyKey,
@@ -1832,11 +1845,13 @@ const facadeRequestHandler = {
     }
 
     if (
-      !hasExactKeys(
-        body,
-        ['roomCode', 'roomGeneration', 'keyId', 'commandId'],
-        ['developerAuthorityEpoch'],
-      ) ||
+      !hasExactKeys(body, [
+        'roomCode',
+        'roomGeneration',
+        'developerAuthorityEpoch',
+        'keyId',
+        'commandId',
+      ]) ||
       typeof body.roomCode !== 'string' ||
       !ROOM_CODE_RE.test(body.roomCode) ||
       typeof body.keyId !== 'string' ||
@@ -1853,7 +1868,7 @@ const facadeRequestHandler = {
       roomRoutes.commands.status,
       {
         roomCode: body.roomCode,
-        ...developerAuthorityWireFields(developerAuthorityEpoch),
+        developerAuthorityEpoch,
         keyId: body.keyId,
         commandId: body.commandId,
       },

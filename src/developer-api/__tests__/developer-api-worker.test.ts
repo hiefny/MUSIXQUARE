@@ -3169,7 +3169,7 @@ function facadeRequest(path: string, body: Record<string, unknown>): Request {
 }
 
 describe('Developer API authority epoch facade contract', () => {
-  it('forwards a present exact epoch and omits an absent mixed-rollout epoch', async () => {
+  it('forwards the exact epoch and refuses a request without a valid one', async () => {
     const forwarded: unknown[] = [];
     const roomFetch = vi.fn(async (request: Request) => {
       forwarded.push(await request.json());
@@ -3200,22 +3200,9 @@ describe('Developer API authority epoch facade contract', () => {
       projection: 'room',
     });
 
-    const omitted = await developerApiFacadeWorker.fetch(
-      facadeRequest('/internal/v1/read', {
-        roomCode: ROOM_CODE,
-        roomGeneration: 0,
-        keyId: KEY_ID,
-        projection: 'room',
-      }),
-      env,
-    );
-
-    expect(omitted.status).toBe(200);
-    expect(forwarded[1]).toEqual({ keyId: KEY_ID, projection: 'room' });
-
     roomFetch.mockClear();
 
-    for (const developerAuthorityEpoch of [null, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    for (const developerAuthorityEpoch of [undefined, null, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
       const body: Record<string, unknown> = {
         roomCode: ROOM_CODE,
         roomGeneration: 0,

@@ -9270,11 +9270,6 @@ export class MusixquareProRoom {
   }
 
   developerAuthorityEpochError(value: unknown) {
-    if (value === undefined) {
-      return this.activeRoom.developerAuthorityEpoch === 0
-        ? null
-        : errorResponse('DEVELOPER_API_AUTHORITY_STALE', 409);
-    }
     if (!isSafeNonNegativeInteger(value)) return errorResponse('INVALID_REQUEST', 400);
     return value === this.activeRoom.developerAuthorityEpoch
       ? null
@@ -9310,8 +9305,8 @@ export class MusixquareProRoom {
     if (
       !hasExactKeys(
         parsed.value,
-        ['projection'],
-        ['keyId', 'effectsVersion', 'playlist', 'roomGeneration', 'developerAuthorityEpoch'],
+        ['projection', 'developerAuthorityEpoch'],
+        ['keyId', 'effectsVersion', 'playlist', 'roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       (parsed.value.keyId !== undefined &&
@@ -9360,8 +9355,8 @@ export class MusixquareProRoom {
     if (
       !hasExactKeys(
         parsed.value,
-        ['roomCode', 'keyId', 'idempotencyKey', 'command'],
-        ['roomGeneration', 'developerAuthorityEpoch'],
+        ['roomCode', 'keyId', 'idempotencyKey', 'command', 'developerAuthorityEpoch'],
+        ['roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
@@ -9574,8 +9569,8 @@ export class MusixquareProRoom {
     if (
       !hasExactKeys(
         parsed.value,
-        ['roomCode', 'keyId', 'commandId'],
-        ['roomGeneration', 'developerAuthorityEpoch'],
+        ['roomCode', 'keyId', 'commandId', 'developerAuthorityEpoch'],
+        ['roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
@@ -9626,8 +9621,8 @@ export class MusixquareProRoom {
     if (
       !hasExactKeys(
         parsed.value,
-        ['roomCode', 'keyId', 'idempotencyKey', 'mutation'],
-        ['actorName', 'roomGeneration', 'developerAuthorityEpoch'],
+        ['roomCode', 'keyId', 'idempotencyKey', 'mutation', 'developerAuthorityEpoch'],
+        ['actorName', 'roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
@@ -10037,8 +10032,8 @@ export class MusixquareProRoom {
     if (
       !hasExactKeys(
         parsed.value,
-        ['roomCode', 'keyId', 'idempotencyKey', 'queueMode'],
-        ['roomGeneration', 'developerAuthorityEpoch'],
+        ['roomCode', 'keyId', 'idempotencyKey', 'queueMode', 'developerAuthorityEpoch'],
+        ['roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
@@ -10130,8 +10125,8 @@ export class MusixquareProRoom {
     if (
       !hasExactKeys(
         parsed.value,
-        ['roomCode', 'keyId', 'idempotencyKey', 'media'],
-        ['roomGeneration', 'developerAuthorityEpoch'],
+        ['roomCode', 'keyId', 'idempotencyKey', 'media', 'developerAuthorityEpoch'],
+        ['roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
@@ -10287,8 +10282,8 @@ export class MusixquareProRoom {
     if (
       !hasExactKeys(
         parsed.value,
-        ['roomCode', 'keyId', 'idempotencyKey', 'assetId'],
-        ['actorName', 'roomGeneration', 'developerAuthorityEpoch'],
+        ['roomCode', 'keyId', 'idempotencyKey', 'assetId', 'developerAuthorityEpoch'],
+        ['actorName', 'roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||

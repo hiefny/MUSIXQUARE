@@ -40,13 +40,10 @@ const en: Record<I18nKey, string> = {
   'common.pause': 'Pause',
   'setup.carousel_pause': 'Pause automatic slide rotation',
   'setup.carousel_dot_aria': 'Slide {{current}} of {{total}}',
-  'common.message': 'Message',
   'common.mix': 'Mix',
   'common.wait': 'Please wait...',
   'common.guest': 'Guest',
   'common.help': 'Help',
-  'common.increase': 'Increase',
-  'common.decrease': 'Decrease',
   'common.done': 'Done',
   'common.sync': 'Sync',
   'common.on': 'On',
@@ -166,7 +163,6 @@ const en: Record<I18nKey, string> = {
   'player.select_media': 'Select media to play',
   'player.play_together': 'Play Together',
   'player.play_speakers': 'Use as Speaker',
-  'player.auto_sync_label': 'Auto sync (ms)',
   'player.manual_sync_label': 'Manual sync (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -203,7 +199,6 @@ const en: Record<I18nKey, string> = {
   'playlist.copy_action': 'Copy',
   'playlist.move_action': 'Move',
   'playlist.video_fallback': 'Loading...',
-  'playlist.track_fallback': 'Track {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Play to load the full track list',
   'playlist.host_answer_pending': 'Waiting for the host device to respond',
@@ -236,9 +231,6 @@ const en: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'Turn notice, join and leave, and touch sounds on or off.',
   'settings.reverb_desc': "Adjust the sound's reverb and resonance.",
   'settings.eq_desc': 'Adjust the tone of the sound. Use it together with the volume control.',
-  'settings.surround_desc': 'Increase separation for a more immersive sound.',
-  'settings.bass_desc': 'Synthesize low frequencies for more impact.',
-  'settings.exciter_desc': 'Generate ultra-high frequencies for greater clarity.',
   'settings.role_center_desc':
     'This device is acting as the center speaker.\nPlace it in the center.',
   'settings.role_left_desc': 'This device is acting as the left speaker.\nPlace it on the left.',
@@ -279,9 +271,6 @@ const en: Record<I18nKey, string> = {
   'settings.eq_off': 'Off',
   'settings.lowpass': 'Low-pass',
   'settings.highpass': 'High-pass',
-  'settings.surround_title': 'Virtual Surround',
-  'settings.bass_title': 'Virtual Bass',
-  'settings.exciter_title': 'Virtual Treble',
   'settings.subwoofer_adjust': 'Subwoofer Cutoff',
   'settings.subwoofer_cutoff': 'Subwoofer cutoff frequency',
   'settings.default_0pct': 'Default 0%',
@@ -331,7 +320,6 @@ const en: Record<I18nKey, string> = {
   'connect.kick_title': 'Kick device',
   'connect.kick_message': 'Remove {{name}} from the session?',
   'connect.kick_yes': 'Kick',
-  'connect.kick_no': 'No',
   'connect.kicked_title': 'Kicked',
   'connect.kicked_message': 'The host or an administrator removed you.',
   'connect.copy_invite_link': 'Copy invite link',
@@ -349,7 +337,6 @@ const en: Record<I18nKey, string> = {
   'connect.pin_enabled_removed_message': 'The host set a room password. Enter it to join again.',
   'connect.pin_changed_removed_message':
     'The host changed the room password. Enter the new password to join again.',
-  'connect.signaling_healthy': 'Room server online',
   'connect.signaling_expired': 'Room connection ended',
   'connect.signaling_expired_detail':
     'The time to reconnect to this room has expired.\nCurrent playback continues. Joining again disconnects you from the current session and stops playback.',
@@ -357,16 +344,11 @@ const en: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Reconnecting…',
   'connect.signaling_failed': 'Server connection failed',
   'connect.signaling_recover_action': 'Reconnect',
-  'connect.signaling_recovery_wait': 'Checking the room server again.',
-  'connect.signaling_reconnecting': 'Reconnecting to the room server · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Room server connection restored.',
   'connect.signaling_exhausted':
     "The room server isn't responding.\nNew participants can't connect.",
   'connect.signaling_exhausted_device':
     'The connection server is not responding.\nPlease check your internet connection.',
   'connect.signaling_retry': 'Retry',
-  'connect.signaling_restart': 'Restart session',
-  'connect.signaling_new_room': 'Start a new room',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'Create a Room',
@@ -379,9 +361,6 @@ const en: Record<I18nKey, string> = {
   'demo.try_later_toast': 'You can try it anytime from the Help tab',
   'demo.track_info': 'Track info',
   'demo.exit': 'Exit Tour',
-  'demo.credit': 'Demo track',
-  'demo.role_title': "Set this device's role",
-  'demo.effects_title': 'Try effects',
   'demo.reverb': 'Reverb',
   'demo.bass_boost': 'Bass Boost',
   'demo.treble_boost': 'Treble Boost',
@@ -437,14 +416,12 @@ const en: Record<I18nKey, string> = {
   'help.need_help': 'Need help?',
   'help.install_app': 'Install Web App',
   'help.local_recommended': 'Local network recommended',
-  'help.connect_all_wifi': 'Same-network connections are the most reliable',
   'help.local_file': 'Choose local file',
   'help.load_local': 'Load local file',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects':
     'In YouTube mode, role\u00a0settings and audio\u00a0effects are unavailable.',
   'help.media_synced_detail': 'The selected media plays simultaneously on all connected devices.',
-  'help.wifi_hotspot': 'A hotspot can also put everyone on the same network',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
@@ -478,7 +455,6 @@ const en: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT is only available in PRO rooms',
   'chat.bot_processing': 'BOT is working on it...',
   'chat.bot_busy': 'Send it again after the current request finishes',
-  'chat.bot_completed': 'BOT request completed',
   'chat.bot_failed': 'BOT could not complete the request',
   'chat.bot_no_results': 'No matching track found',
   'chat.bot_not_run': 'I did not run that action',
@@ -591,7 +567,6 @@ const en: Record<I18nKey, string> = {
   'chat.copy_hint': 'Press Enter to copy this chat message',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'Enter YouTube link',
   'youtube.enter_source': 'YouTube link or search term',
   'youtube.enter_link_prompt': 'Enter a YouTube link or search term',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -605,7 +580,6 @@ const en: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube load timed out\nPlease try again',
   'youtube.invalid_link': 'Invalid YouTube link',
   'youtube.effects_disabled': 'Watch YouTube together\nAdvanced audio effects are disabled',
-  'youtube.enter_link_placeholder': 'Enter a video or playlist link',
   'youtube.enter_source_toast': 'Enter a YouTube link or search term',
   'youtube.fetching_info': 'Loading video info...',
   'youtube.fetch_failed': 'Could not load video info',
@@ -613,7 +587,6 @@ const en: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Up to 5,000 videos can be added',
   'youtube.playlist_name_unknown': 'You can add this playlist',
   'youtube.playlist_refused_video_added': 'Adding only this video, without the playlist',
-  'youtube.enter_link_toast': 'Please enter a YouTube link',
   'youtube.tap_to_play': 'TAP TO PLAY',
   'youtube.added_to_playlist': 'Added to playlist',
   'youtube.search_button': 'Search',
@@ -629,7 +602,6 @@ const en: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Disconnected',
-  'network.cant_join': "Couldn't find the session.\nPlease check your network.",
   'network.session_full': 'Room is full',
   'network.session_full_detail':
     'This room already has the maximum of 100 connected devices, including the host.',
@@ -733,7 +705,6 @@ const en: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Session mismatch\nFile transfer will retry',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Loading demo track from server...',
   'transfer.demo_loaded': 'Demo track ready',
   'transfer.demo_load_fail': 'Demo load failed',
   'transfer.demo_loading_short': 'Loading demo track...',
@@ -768,7 +739,6 @@ const en: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS required: works only on a secure connection',
-  'error.browser_update': 'Please update your browser to a recent version.',
   'error.load_failed': 'Load Failed: {{msg}}',
   'error.track_unplayable': "Can't play this track",
   'error.long_file_format': "Long files in this format can't be played",
@@ -777,8 +747,6 @@ const en: Record<I18nKey, string> = {
   'error.audio_engine_prepare': "Couldn't prepare the audio engine",
   'error.session_create_fail': "Couldn't create session",
   'error.network_generic': 'A network error occurred',
-  'error.session_handshake_failed':
-    'Could not complete the session connection. Refresh both devices and try again.',
   'error.host_unreachable': "Couldn't connect to the host device",
   'error.host_disconnected': 'Disconnected from the host',
   'error.host_conn_error': 'An error occurred while connecting to the host',
@@ -798,8 +766,6 @@ const en: Record<I18nKey, string> = {
   'error.browser_unsupported':
     "This browser can't make real-time connections\nTry the latest Chrome or Safari",
   'error.ssl_required': 'A secure connection (HTTPS) is required',
-  'error.room_password_required': 'This room requires a password.',
-  'error.room_password_invalid': 'Room password does not match.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Add local files',
@@ -836,8 +802,6 @@ const en: Record<I18nKey, string> = {
     'If playback is out of sync or audio does not play, fully close the app and open it again.',
   'dialog.background_resume_host_message':
     'If playback is out of sync or audio does not play, pause it and play it again.',
-  'dialog.background_resume_sync_fallback_message':
-    'If playback is out of sync or audio does not play, fully close the app and open it again.',
   'dialog.got_it': 'Got it',
   'dialog.continue_using': 'Continue',
   'dialog.leave_session': 'Leave',
@@ -925,7 +889,6 @@ const en: Record<I18nKey, string> = {
     'Ask the room owner for help. If you are the room owner, email contact@musixquare.com.',
   'pro.suspended_link_message':
     'This link can no longer be used. If you need a new link, email contact@musixquare.com.',
-  'pro.loading': 'Loading PRO room...',
   'pro.reconnecting': 'Reconnecting...',
   'pro.connecting_server': 'Connecting to the server...',
   'pro.pin_title': 'Enter room password',
@@ -1002,8 +965,6 @@ const en: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} left',
   'chat.peer_renamed': '{{old}} changed their nickname to {{name}}',
   'chat.peers_disconnected': '{{count}} people left',
-  'chat.participant_connection_unstable_recovering':
-    "{{name}}'s connection is unstable. Trying to recover.",
   'chat.empty_html': 'No messages yet.<br>Send the first message!',
   'chat.msg_truncated': 'Message truncated to {{max}} characters',
   'chat.limit_remaining': 'Characters left: {{count}}',
@@ -1037,7 +998,6 @@ const en: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '"Share audio" was not enabled\nPlease try again',
   'system_audio.no_audio_window': 'Choose a tab or the entire screen instead of a window',
   'system_audio.stop': 'Stop Sharing',
-  'system_audio.stop_compact': 'Stop',
   'system_audio.started':
     "System audio may have slight latency\nLower this computer's volume as much as possible",
   'system_audio.stopped': 'System audio sharing ended\nResuming playlist',

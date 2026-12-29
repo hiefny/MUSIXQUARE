@@ -40,13 +40,10 @@ const kn: Record<I18nKey, string> = {
   'common.pause': 'ವಿರಾಮಗೊಳಿಸಿ',
   'setup.carousel_pause': 'ಸ್ಲೈಡ್‌ಗಳ ಸ್ವಯಂಚಾಲಿತ ತಿರುಗುವಿಕೆಯನ್ನು ವಿರಾಮಗೊಳಿಸಿ',
   'setup.carousel_dot_aria': '{{total}} ರಲ್ಲಿ {{current}}ನೇ ಸ್ಲೈಡ್',
-  'common.message': 'ಸಂದೇಶ',
   'common.mix': 'ಮಿಶ್ರಣ',
   'common.wait': 'ದಯವಿಟ್ಟು ನಿರೀಕ್ಷಿಸಿ...',
   'common.guest': 'ಅತಿಥಿ',
   'common.help': 'ಸಹಾಯ',
-  'common.increase': 'ಹೆಚ್ಚಿಸಿ',
-  'common.decrease': 'ಕಡಿಮೆ ಮಾಡಿ',
   'common.done': 'ಮುಗಿದಿದೆ',
   'common.sync': 'ಸಿಂಕ್ ಮಾಡಿ',
   'common.on': 'ಆನ್',
@@ -166,7 +163,6 @@ const kn: Record<I18nKey, string> = {
   'player.select_media': 'ಪ್ಲೇ ಮಾಡಲು ಮೀಡಿಯಾ ಆರಿಸಿ',
   'player.play_together': 'ಸಿಂಕ್‌ನಲ್ಲಿ ಪ್ಲೇ ಮಾಡಿ',
   'player.play_speakers': 'ಸ್ಪೀಕರ್ ಆಗಿ ಬಳಸಿ',
-  'player.auto_sync_label': 'ಸ್ವಯಂ (ms)',
   'player.manual_sync_label': 'ಹಸ್ತಚಾಲಿತ ಸಿಂಕ್ (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -201,7 +197,6 @@ const kn: Record<I18nKey, string> = {
   'playlist.copy_action': 'ನಕಲಿಸಿ',
   'playlist.move_action': 'ಸರಿಸಿ',
   'playlist.video_fallback': 'ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
-  'playlist.track_fallback': 'ಟ್ರ್ಯಾಕ್ {{idx}}',
   'playlist.video_number': 'ವೀಡಿಯೊ {{idx}}',
   'playlist.deferred_load_hint': 'ಪೂರ್ಣ ಟ್ರ್ಯಾಕ್ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಪ್ಲೇ ಮಾಡಿ',
   'playlist.host_answer_pending': 'ಹೋಸ್ಟ್ ಸಾಧನದ ಪ್ರತಿಕ್ರಿಯೆಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ',
@@ -234,9 +229,6 @@ const kn: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'ಅಧಿಸೂಚನೆ, ಸೇರುವ ಮತ್ತು ಹೊರಡುವ ಹಾಗೂ ಸ್ಪರ್ಶದ ಧ್ವನಿಗಳನ್ನು ಆನ್ ಅಥವಾ ಆಫ್ ಮಾಡಿ.',
   'settings.reverb_desc': 'ಧ್ವನಿಯ ರಿವರ್ಬ್ ಮತ್ತು ಅನುರಣನವನ್ನು ಹೊಂದಿಸಿ.',
   'settings.eq_desc': 'ಧ್ವನಿಯ ಸ್ವರವನ್ನು ಹೊಂದಿಸಿ. ಧ್ವನಿಮಟ್ಟ ನಿಯಂತ್ರಣದೊಂದಿಗೆ ಬಳಸಿ.',
-  'settings.surround_desc': 'ಹೆಚ್ಚು ತಲ್ಲೀನಗೊಳಿಸುವ ಧ್ವನಿಗಾಗಿ ಚಾನಲ್‌ಗಳ ಪ್ರತ್ಯೇಕತೆಯನ್ನು ಹೆಚ್ಚಿಸಿ.',
-  'settings.bass_desc': 'ಹೆಚ್ಚಿನ ಪ್ರಭಾವಕ್ಕಾಗಿ ಕಡಿಮೆ ಆವರ್ತನಗಳನ್ನು ಸೃಷ್ಟಿಸಿ.',
-  'settings.exciter_desc': 'ಹೆಚ್ಚಿನ ಸ್ಪಷ್ಟತೆಗಾಗಿ ಅತಿ-ಹೆಚ್ಚಿನ ಆವರ್ತನಗಳನ್ನು ಸೃಷ್ಟಿಸಿ.',
   'settings.role_center_desc': 'ಈ ಸಾಧನ ಮಧ್ಯದ ಸ್ಪೀಕರ್ ಆಗಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತಿದೆ.\nಅದನ್ನು ಮಧ್ಯದಲ್ಲಿ ಇರಿಸಿ.',
   'settings.role_left_desc': 'ಈ ಸಾಧನ ಎಡ ಸ್ಪೀಕರ್ ಆಗಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತಿದೆ.\nಅದನ್ನು ಎಡಭಾಗದಲ್ಲಿ ಇರಿಸಿ.',
   'settings.role_right_desc': 'ಈ ಸಾಧನ ಬಲ ಸ್ಪೀಕರ್ ಆಗಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತಿದೆ.\nಅದನ್ನು ಬಲಭಾಗದಲ್ಲಿ ಇರಿಸಿ.',
@@ -276,9 +268,6 @@ const kn: Record<I18nKey, string> = {
   'settings.eq_off': 'ಆಫ್',
   'settings.lowpass': 'ಲೋ-ಪಾಸ್',
   'settings.highpass': 'ಹೈ-ಪಾಸ್',
-  'settings.surround_title': 'ವರ್ಚುವಲ್ ಸರೌಂಡ್',
-  'settings.bass_title': 'ವರ್ಚುವಲ್ ಬೇಸ್',
-  'settings.exciter_title': 'ವರ್ಚುವಲ್ ಟ್ರೆಬಲ್',
   'settings.subwoofer_adjust': 'ಸಬ್‌ವೂಫರ್ ಕಟ್‌ಆಫ್',
   'settings.subwoofer_cutoff': 'ಸಬ್‌ವೂಫರ್ ಕಟ್‌ಆಫ್ ಆವರ್ತನ',
   'settings.default_0pct': 'ಡೀಫಾಲ್ಟ್ 0%',
@@ -328,7 +317,6 @@ const kn: Record<I18nKey, string> = {
   'connect.kick_title': 'ಸಾಧನವನ್ನು ಹೊರಹಾಕಿ',
   'connect.kick_message': '{{name}} ಅವರನ್ನು ಸೆಷನ್‌ನಿಂದ ಹೊರಹಾಕಬೇಕೆ?',
   'connect.kick_yes': 'ಹೊರಹಾಕಿ',
-  'connect.kick_no': 'ಬೇಡ',
   'connect.kicked_title': 'ಹೊರಹಾಕಲಾಗಿದೆ',
   'connect.kicked_message': 'ಹೋಸ್ಟ್ ಅಥವಾ ನಿರ್ವಾಹಕರು ನಿಮ್ಮನ್ನು ಹೊರಹಾಕಿದ್ದಾರೆ.',
   'connect.copy_invite_link': 'ಆಮಂತ್ರಣ ಲಿಂಕ್ ನಕಲಿಸಿ',
@@ -346,7 +334,6 @@ const kn: Record<I18nKey, string> = {
   'connect.pin_enabled_removed_message': 'ಹೋಸ್ಟ್ ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿದ್ದಾರೆ. ಮತ್ತೆ ಸೇರಲು ಅದನ್ನು ನಮೂದಿಸಿ.',
   'connect.pin_changed_removed_message':
     'ಹೋಸ್ಟ್ ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಿದ್ದಾರೆ. ಮತ್ತೆ ಸೇರಲು ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.',
-  'connect.signaling_healthy': 'ರೂಮ್ ಸರ್ವರ್ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿದೆ',
   'connect.signaling_expired': 'ರೂಮ್ ಸಂಪರ್ಕ ಕೊನೆಗೊಂಡಿದೆ',
   'connect.signaling_expired_detail':
     'ಈ ರೂಮ್‌ಗೆ ಮರುಸಂಪರ್ಕಿಸುವ ಸಮಯ ಮುಗಿದಿದೆ.\nಪ್ರಸ್ತುತ ಪ್ಲೇಬ್ಯಾಕ್ ಮುಂದುವರಿಯುತ್ತದೆ. ಮತ್ತೆ ಸೇರಿದರೆ ಪ್ರಸ್ತುತ ಸೆಷನ್‌ನಿಂದ ನಿಮ್ಮ ಸಂಪರ್ಕ ಕಡಿತಗೊಳ್ಳುತ್ತದೆ ಮತ್ತು ಪ್ಲೇಬ್ಯಾಕ್ ನಿಲ್ಲುತ್ತದೆ.',
@@ -354,14 +341,9 @@ const kn: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'ಮರುಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ…',
   'connect.signaling_failed': 'ಸರ್ವರ್ ಸಂಪರ್ಕ ವಿಫಲವಾಗಿದೆ',
   'connect.signaling_recover_action': 'ಮರುಸಂಪರ್ಕಿಸಿ',
-  'connect.signaling_recovery_wait': 'ರೂಮ್ ಸರ್ವರ್ ಅನ್ನು ಮತ್ತೆ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ.',
-  'connect.signaling_reconnecting': 'ರೂಮ್ ಸರ್ವರ್‌ಗೆ ಮರುಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'ರೂಮ್ ಸರ್ವರ್ ಸಂಪರ್ಕ ಮರುಸ್ಥಾಪನೆಯಾಗಿದೆ.',
   'connect.signaling_exhausted': 'ರೂಮ್ ಸರ್ವರ್ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ.\nಹೊಸ ಭಾಗವಹಿಸುವವರು ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
   'connect.signaling_exhausted_device': 'ಸಂಪರ್ಕ ಸರ್ವರ್ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ.\nನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.',
   'connect.signaling_retry': 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
-  'connect.signaling_restart': 'ಸೆಷನ್ ಮರುಪ್ರಾರಂಭಿಸಿ',
-  'connect.signaling_new_room': 'ಹೊಸ ರೂಮ್ ಪ್ರಾರಂಭಿಸಿ',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'ರೂಮ್ ರಚಿಸಿ',
@@ -374,9 +356,6 @@ const kn: Record<I18nKey, string> = {
   'demo.try_later_toast': 'ಸಹಾಯ ಟ್ಯಾಬ್‌ನಿಂದ ಯಾವಾಗ ಬೇಕಾದರೂ ಇದನ್ನು ಪ್ರಯತ್ನಿಸಬಹುದು',
   'demo.track_info': 'ಟ್ರ್ಯಾಕ್ ಮಾಹಿತಿ',
   'demo.exit': 'ಡೆಮೊದಿಂದ ಹೊರಡಿ',
-  'demo.credit': 'ಡೆಮೊ ಟ್ರ್ಯಾಕ್',
-  'demo.role_title': 'ಈ ಸಾಧನದ ಪಾತ್ರ ಹೊಂದಿಸಿ',
-  'demo.effects_title': 'ಪರಿಣಾಮಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ',
   'demo.reverb': 'ರಿವರ್ಬ್',
   'demo.bass_boost': 'ಬೇಸ್ ಬೂಸ್ಟ್',
   'demo.treble_boost': 'ಟ್ರೆಬಲ್ ಬೂಸ್ಟ್',
@@ -430,13 +409,11 @@ const kn: Record<I18nKey, string> = {
   'help.need_help': 'ಸಹಾಯ ಬೇಕೆ?',
   'help.install_app': 'ವೆಬ್ ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ',
   'help.local_recommended': 'ಸ್ಥಳೀಯ ನೆಟ್‌ವರ್ಕ್ ಶಿಫಾರಸು',
-  'help.connect_all_wifi': 'ಒಂದೇ ನೆಟ್‌ವರ್ಕ್‌ನ ಸಂಪರ್ಕಗಳು ಅತ್ಯಂತ ವಿಶ್ವಾಸಾರ್ಹವಾಗಿವೆ',
   'help.local_file': 'ಸ್ಥಳೀಯ ಫೈಲ್ ಆರಿಸಿ',
   'help.load_local': 'ಸ್ಥಳೀಯ ಫೈಲ್ ಲೋಡ್ ಮಾಡಿ',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'YouTube ಮೋಡ್‌ನಲ್ಲಿ ಪಾತ್ರದ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಮತ್ತು ಆಡಿಯೊ ಪರಿಣಾಮಗಳು ಲಭ್ಯವಿಲ್ಲ.',
   'help.media_synced_detail': 'ಆರಿಸಿದ ಮೀಡಿಯಾ ಎಲ್ಲಾ ಸಂಪರ್ಕಗೊಂಡ ಸಾಧನಗಳಲ್ಲಿ ಏಕಕಾಲಕ್ಕೆ ಪ್ಲೇ ಆಗುತ್ತದೆ.',
-  'help.wifi_hotspot': 'ಹಾಟ್‌ಸ್ಪಾಟ್ ಮೂಲಕವೂ ಎಲ್ಲರನ್ನೂ ಒಂದೇ ನೆಟ್‌ವರ್ಕ್‌ಗೆ ಸೇರಿಸಬಹುದು',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'ಚಾಟ್',
@@ -469,7 +446,6 @@ const kn: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT ಕೇವಲ PRO ರೂಮ್‌ಗಳಲ್ಲಿ ಲಭ್ಯವಿದೆ',
   'chat.bot_processing': 'BOT ನಿಮ್ಮ ವಿನಂತಿಯನ್ನು ಪ್ರಕ್ರಿಯೆಗೊಳಿಸುತ್ತಿದೆ...',
   'chat.bot_busy': 'ಈಗಿನ ವಿನಂತಿ ಮುಗಿದ ನಂತರ ಮತ್ತೆ ಕಳುಹಿಸಿ',
-  'chat.bot_completed': 'BOT ವಿನಂತಿ ಪೂರ್ಣಗೊಂಡಿದೆ',
   'chat.bot_failed': 'BOT ವಿನಂತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ',
   'chat.bot_no_results': 'ಹೊಂದುವ ಟ್ರ್ಯಾಕ್ ಸಿಗಲಿಲ್ಲ',
   'chat.bot_not_run': 'ಆ ವಿನಂತಿಯನ್ನು ನಡೆಸಲಿಲ್ಲ',
@@ -575,7 +551,6 @@ const kn: Record<I18nKey, string> = {
   'chat.copy_hint': 'ಈ ಚಾಟ್ ಸಂದೇಶವನ್ನು ನಕಲಿಸಲು Enter ಒತ್ತಿರಿ',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'YouTube ಲಿಂಕ್ ನಮೂದಿಸಿ',
   'youtube.enter_source': 'YouTube ಲಿಂಕ್ ಅಥವಾ ಹುಡುಕಾಟ ಪದ',
   'youtube.enter_link_prompt': 'YouTube ಲಿಂಕ್ ಅಥವಾ ಹುಡುಕಾಟ ಪದ ನಮೂದಿಸಿ',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -589,7 +564,6 @@ const kn: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube ಲೋಡ್ ಸಮಯ ಮೀರಿದೆ\nಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'youtube.invalid_link': 'ಅಮಾನ್ಯ YouTube ಲಿಂಕ್',
   'youtube.effects_disabled': 'ಒಟ್ಟಿಗೆ YouTube ವೀಕ್ಷಿಸಿ\nಸುಧಾರಿತ ಆಡಿಯೊ ಪರಿಣಾಮಗಳು ನಿಷ್ಕ್ರಿಯವಾಗಿವೆ',
-  'youtube.enter_link_placeholder': 'ವೀಡಿಯೊ ಅಥವಾ ಪ್ಲೇಲಿಸ್ಟ್ ಲಿಂಕ್ ನಮೂದಿಸಿ',
   'youtube.enter_source_toast': 'YouTube ಲಿಂಕ್ ಅಥವಾ ಹುಡುಕಾಟ ಪದ ನಮೂದಿಸಿ',
   'youtube.fetching_info': 'ವೀಡಿಯೊ ಮಾಹಿತಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'youtube.fetch_failed': 'ವೀಡಿಯೊ ಮಾಹಿತಿ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ',
@@ -597,7 +571,6 @@ const kn: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'ಗರಿಷ್ಠ 5,000 ವೀಡಿಯೊಗಳನ್ನು ಸೇರಿಸಬಹುದು',
   'youtube.playlist_name_unknown': 'ಈ ಪ್ಲೇಲಿಸ್ಟ್ ಅನ್ನು ಸೇರಿಸಬಹುದು',
   'youtube.playlist_refused_video_added': 'ಪ್ಲೇಲಿಸ್ಟ್ ಇಲ್ಲದೆ ಈ ವೀಡಿಯೊ ಮಾತ್ರ ಸೇರಿಸಲಾಗುತ್ತಿದೆ',
-  'youtube.enter_link_toast': 'ದಯವಿಟ್ಟು YouTube ಲಿಂಕ್ ನಮೂದಿಸಿ',
   'youtube.tap_to_play': 'ಪ್ಲೇ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
   'youtube.added_to_playlist': 'ಪ್ಲೇಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ',
   'youtube.search_button': 'ಹುಡುಕಿ',
@@ -613,7 +586,6 @@ const kn: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ',
-  'network.cant_join': 'ಸೆಷನ್ ಕಂಡುಬಂದಿಲ್ಲ.\nನಿಮ್ಮ ನೆಟ್‌ವರ್ಕ್ ಪರಿಶೀಲಿಸಿ.',
   'network.session_full': 'ರೂಮ್ ತುಂಬಿದೆ',
   'network.session_full_detail': 'ಈ ರೂಮ್‌ನಲ್ಲಿ ಹೋಸ್ಟ್ ಸೇರಿ ಗರಿಷ್ಠ 100 ಸಾಧನಗಳು ಈಗಾಗಲೇ ಸಂಪರ್ಕಗೊಂಡಿವೆ.',
   'network.op_granted': 'ನಿರ್ವಾಹಕ ಅನುಮತಿ ನೀಡಲಾಗಿದೆ',
@@ -711,7 +683,6 @@ const kn: Record<I18nKey, string> = {
   'toast.session_mismatch': 'ಸೆಷನ್ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ\nಫೈಲ್ ವರ್ಗಾವಣೆಯನ್ನು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತದೆ',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'ಸರ್ವರ್‌ನಿಂದ ಡೆಮೊ ಟ್ರ್ಯಾಕ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'transfer.demo_loaded': 'ಡೆಮೊ ಟ್ರ್ಯಾಕ್ ಸಿದ್ಧವಾಗಿದೆ',
   'transfer.demo_load_fail': 'ಡೆಮೊ ಲೋಡ್ ವಿಫಲ',
   'transfer.demo_loading_short': 'ಡೆಮೊ ಟ್ರ್ಯಾಕ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
@@ -747,7 +718,6 @@ const kn: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS ಅಗತ್ಯವಿದೆ: ಸುರಕ್ಷಿತ ಸಂಪರ್ಕದಲ್ಲಿ ಮಾತ್ರ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ',
-  'error.browser_update': 'ನಿಮ್ಮ ಬ್ರೌಸರ್ ಅನ್ನು ಇತ್ತೀಚಿನ ಆವೃತ್ತಿಗೆ ನವೀಕರಿಸಿ.',
   'error.load_failed': 'ಲೋಡ್ ವಿಫಲವಾಗಿದೆ: {{msg}}',
   'error.track_unplayable': 'ಈ ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಪ್ಲೇ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ',
   'error.long_file_format': 'ಈ ಸ್ವರೂಪದ ದೀರ್ಘ ಫೈಲ್‌ಗಳನ್ನು ಪ್ಲೇ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ',
@@ -756,8 +726,6 @@ const kn: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'ಆಡಿಯೊ ಎಂಜಿನ್ ಸಿದ್ಧಪಡಿಸಲಾಗಲಿಲ್ಲ',
   'error.session_create_fail': 'ಸೆಷನ್ ರಚಿಸಲಾಗಲಿಲ್ಲ',
   'error.network_generic': 'ನೆಟ್‌ವರ್ಕ್ ದೋಷ ಸಂಭವಿಸಿದೆ',
-  'error.session_handshake_failed':
-    'ಸೆಷನ್ ಸಂಪರ್ಕವನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ. ಎರಡೂ ಸಾಧನಗಳನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   'error.host_unreachable': 'ಹೋಸ್ಟ್ ಸಾಧನಕ್ಕೆ ಸಂಪರ್ಕಿಸಲಾಗಲಿಲ್ಲ',
   'error.host_disconnected': 'ಹೋಸ್ಟ್‌ನಿಂದ ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ',
   'error.host_conn_error': 'ಹೋಸ್ಟ್‌ಗೆ ಸಂಪರ್ಕಿಸುವಾಗ ದೋಷ ಸಂಭವಿಸಿದೆ',
@@ -776,8 +744,6 @@ const kn: Record<I18nKey, string> = {
   'error.webrtc_failed': 'WebRTC ಸಂಪರ್ಕ ವಿಫಲವಾಗಿದೆ\nನಿಮ್ಮ ಬ್ರೌಸರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ',
   'error.browser_unsupported': 'ಈ ಬ್ರೌಸರ್ ರಿಯಲ್-ಟೈಮ್ ಸಂಪರ್ಕಗಳನ್ನು ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ\nChrome ಅಥವಾ Safari ಪ್ರಯತ್ನಿಸಿ',
   'error.ssl_required': 'ಸುರಕ್ಷಿತ ಸಂಪರ್ಕ (HTTPS) ಅಗತ್ಯವಿದೆ',
-  'error.room_password_required': 'ಈ ರೂಮ್‌ಗೆ ಪಾಸ್‌ವರ್ಡ್ ಅಗತ್ಯವಿದೆ.',
-  'error.room_password_invalid': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'ಸ್ಥಳೀಯ ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಿ',
@@ -814,8 +780,6 @@ const kn: Record<I18nKey, string> = {
     'ಸಿಂಕ್ ಸರಿಯಾಗಿರದಿದ್ದರೆ ಅಥವಾ ಆಡಿಯೊ ಪ್ಲೇ ಆಗದಿದ್ದರೆ ಆ್ಯಪ್ ಅನ್ನು ಸಂಪೂರ್ಣವಾಗಿ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.',
   'dialog.background_resume_host_message':
     'ಸಿಂಕ್ ಸರಿಯಾಗಿರದಿದ್ದರೆ ಅಥವಾ ಆಡಿಯೊ ಪ್ಲೇ ಆಗದಿದ್ದರೆ ವಿರಾಮಗೊಳಿಸಿ ಮತ್ತೆ ಪ್ಲೇ ಮಾಡಿ.',
-  'dialog.background_resume_sync_fallback_message':
-    'ಸಿಂಕ್ ಸರಿಯಾಗಿರದಿದ್ದರೆ ಅಥವಾ ಆಡಿಯೊ ಪ್ಲೇ ಆಗದಿದ್ದರೆ ಆ್ಯಪ್ ಅನ್ನು ಸಂಪೂರ್ಣವಾಗಿ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.',
   'dialog.got_it': 'ಅರ್ಥವಾಯಿತು',
   'dialog.continue_using': 'ಮುಂದುವರಿಸಿ',
   'dialog.leave_session': 'ಹೊರಡಿ',
@@ -896,7 +860,6 @@ const kn: Record<I18nKey, string> = {
     'ಸಹಾಯಕ್ಕಾಗಿ ರೂಮ್ ಮಾಲೀಕರನ್ನು ಕೇಳಿ. ನೀವು ರೂಮ್ ಮಾಲೀಕರಾಗಿದ್ದರೆ contact@musixquare.com ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.',
   'pro.suspended_link_message':
     'ಈ ಲಿಂಕ್ ಅನ್ನು ಇನ್ನು ಬಳಸಲಾಗುವುದಿಲ್ಲ. ಹೊಸ ಲಿಂಕ್ ಬೇಕಿದ್ದರೆ contact@musixquare.com ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.',
-  'pro.loading': 'PRO ರೂಮ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'pro.reconnecting': 'ಮರುಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...',
   'pro.connecting_server': 'ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...',
   'pro.pin_title': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ',
@@ -973,8 +936,6 @@ const kn: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} ಹೊರಟಿದ್ದಾರೆ',
   'chat.peer_renamed': '{{old}} ತಮ್ಮ ಅಡ್ಡಹೆಸರನ್ನು {{name}} ಎಂದು ಬದಲಿಸಿದ್ದಾರೆ',
   'chat.peers_disconnected': '{{count}} ಜನರು ಹೊರಟಿದ್ದಾರೆ',
-  'chat.participant_connection_unstable_recovering':
-    '{{name}} ಅವರ ಸಂಪರ್ಕ ಅಸ್ಥಿರವಾಗಿದೆ. ಮರುಸ್ಥಾಪಿಸಲು ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತಿದೆ.',
   'chat.empty_html': 'ಇನ್ನೂ ಯಾವುದೇ ಸಂದೇಶಗಳಿಲ್ಲ.<br>ಮೊದಲ ಸಂದೇಶವನ್ನು ಕಳುಹಿಸಿ!',
   'chat.msg_truncated': 'ಸಂದೇಶವನ್ನು {{max}} ಅಕ್ಷರಗಳಿಗೆ ಮೊಟಕುಗೊಳಿಸಲಾಗಿದೆ',
   'chat.limit_remaining': 'ಬಾಕಿ ಅಕ್ಷರಗಳು: {{count}}',
@@ -1008,7 +969,6 @@ const kn: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“ಆಡಿಯೊ ಹಂಚಿಕೊಳ್ಳಿ” ಆನ್ ಮಾಡಿರಲಿಲ್ಲ\nಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'system_audio.no_audio_window': 'ವಿಂಡೋ ಬದಲು ಟ್ಯಾಬ್ ಅಥವಾ ಸಂಪೂರ್ಣ ಪರದೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
   'system_audio.stop': 'ಹಂಚಿಕೆ ನಿಲ್ಲಿಸಿ',
-  'system_audio.stop_compact': 'ನಿಲ್ಲಿಸಿ',
   'system_audio.started':
     'ಸಿಸ್ಟಮ್ ಆಡಿಯೊದಲ್ಲಿ ಸ್ವಲ್ಪ ವಿಳಂಬ ಇರಬಹುದು\nಈ ಕಂಪ್ಯೂಟರ್‌ನ ಧ್ವನಿಮಟ್ಟವನ್ನು ಸಾಧ್ಯವಾದಷ್ಟು ಕಡಿಮೆ ಮಾಡಿ',
   'system_audio.stopped': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ ಮುಗಿದಿದೆ\nಪ್ಲೇಲಿಸ್ಟ್ ಪುನರಾರಂಭವಾಗುತ್ತಿದೆ',

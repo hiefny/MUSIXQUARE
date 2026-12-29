@@ -41,13 +41,10 @@ const fr: Record<I18nKey, string> = {
   'common.pause': 'Pause',
   'setup.carousel_pause': 'Suspendre la rotation automatique des diapositives',
   'setup.carousel_dot_aria': 'Diapositive {{current}} sur {{total}}',
-  'common.message': 'Message',
   'common.mix': 'Mixage',
   'common.wait': 'Un instant…',
   'common.guest': 'Participant',
   'common.help': 'Aide',
-  'common.increase': 'Augmenter',
-  'common.decrease': 'Diminuer',
   'common.done': 'Terminé',
   'common.sync': 'Synchroniser',
   'common.on': 'Activé',
@@ -156,9 +153,6 @@ const fr: Record<I18nKey, string> = {
     'Activez ou désactivez les sons des notifications, des arrivées, des départs et des interactions tactiles.',
   'settings.reverb_desc': 'Réglez la réverbération et la résonance du son.',
   'settings.eq_desc': 'Réglez le timbre du son. Utilisez-le avec le contrôle du volume.',
-  'settings.surround_desc': 'Augmentez la séparation pour donner plus de relief au son.',
-  'settings.bass_desc': 'Synthétisez les basses fréquences pour renforcer l’impact.',
-  'settings.exciter_desc': 'Générez des fréquences ultra-aiguës pour apporter plus de clarté.',
   'settings.role_center_desc': 'Cet appareil sert d’enceinte centrale.\nPlacez-le au centre.',
   'settings.role_left_desc': 'Cet appareil sert d’enceinte gauche.\nPlacez-le à gauche.',
   'settings.role_right_desc': 'Cet appareil sert d’enceinte droite.\nPlacez-le à droite.',
@@ -198,9 +192,6 @@ const fr: Record<I18nKey, string> = {
   'settings.eq_off': 'Désactivé',
   'settings.lowpass': 'Filtre passe-bas',
   'settings.highpass': 'Filtre passe-haut',
-  'settings.surround_title': 'Surround virtuel',
-  'settings.bass_title': 'Graves virtuels',
-  'settings.exciter_title': 'Aigus virtuels',
   'settings.subwoofer_adjust': 'Coupure du caisson de basses',
   'settings.subwoofer_cutoff': 'Fréquence de coupure du caisson de basses',
   'settings.default_0pct': 'Valeur par défaut : 0 %',
@@ -260,7 +251,6 @@ const fr: Record<I18nKey, string> = {
   'player.select_media': 'Sélectionnez le média à lire',
   'player.play_together': 'Lecture synchronisée',
   'player.play_speakers': 'Utiliser comme enceinte',
-  'player.auto_sync_label': 'Auto (ms)',
   'player.manual_sync_label': 'Synchronisation manuelle (ms)',
 
   // Playlist
@@ -297,7 +287,6 @@ const fr: Record<I18nKey, string> = {
   'playlist.copy_action': 'Copier',
   'playlist.move_action': 'Déplacer',
   'playlist.video_fallback': 'Chargement…',
-  'playlist.track_fallback': 'Piste {{idx}}',
   'playlist.video_number': 'Vidéo {{idx}}',
   'playlist.deferred_load_hint': 'Lancez la lecture pour charger la liste complète',
   'playlist.host_answer_pending': 'En attente de réponse de l’appareil de l’hôte',
@@ -335,7 +324,6 @@ const fr: Record<I18nKey, string> = {
   'connect.kick_title': 'Expulser un appareil',
   'connect.kick_message': 'Expulser {{name}} du salon ?',
   'connect.kick_yes': 'Expulser',
-  'connect.kick_no': 'Non',
   'connect.kicked_title': 'Appareil expulsé',
   'connect.kicked_message': 'L’hôte ou un administrateur vous a expulsé.',
   'connect.copy_invite_link': 'Copier l’invitation',
@@ -355,7 +343,6 @@ const fr: Record<I18nKey, string> = {
     'L’hôte a défini un mot de passe pour le salon. Saisissez-le pour revenir dans le salon.',
   'connect.pin_changed_removed_message':
     'L’hôte a modifié le mot de passe du salon. Saisissez le nouveau mot de passe pour revenir dans le salon.',
-  'connect.signaling_healthy': 'Serveur du salon en ligne',
   'connect.signaling_expired': 'Connexion au salon terminée',
   'connect.signaling_expired_detail':
     'Le délai de reconnexion à ce salon a expiré.\nLa lecture en cours continue. Si vous rejoignez à nouveau, vous serez déconnecté du salon actuel et la lecture s’arrêtera.',
@@ -363,16 +350,11 @@ const fr: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Reconnexion…',
   'connect.signaling_failed': 'Échec de la connexion au serveur',
   'connect.signaling_recover_action': 'Se reconnecter',
-  'connect.signaling_recovery_wait': 'Nouvelle vérification du serveur du salon.',
-  'connect.signaling_reconnecting': 'Reconnexion au serveur du salon · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'La connexion au serveur du salon est rétablie.',
   'connect.signaling_exhausted':
     'Le serveur du salon ne répond pas.\nLes nouveaux participants ne peuvent pas se connecter.',
   'connect.signaling_exhausted_device':
     'Le serveur du salon ne répond pas.\nVérifiez votre connexion Internet.',
   'connect.signaling_retry': 'Réessayer',
-  'connect.signaling_restart': 'Redémarrer le salon',
-  'connect.signaling_new_room': 'Créer un nouveau salon',
 
   // Setup and demo
   'setup.host_button': 'Créer un salon',
@@ -385,9 +367,6 @@ const fr: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Lancez la visite à tout moment depuis l’onglet Aide',
   'demo.track_info': 'Infos sur la piste',
   'demo.exit': 'Terminer la visite',
-  'demo.credit': 'Piste de démo',
-  'demo.role_title': 'Définir le rôle de cet appareil',
-  'demo.effects_title': 'Essayer les effets',
   'demo.reverb': 'Réverbération',
   'demo.bass_boost': 'Plus de graves',
   'demo.treble_boost': 'Plus d’aigus',
@@ -445,7 +424,6 @@ const fr: Record<I18nKey, string> = {
   'help.need_help': 'Besoin d’aide ?',
   'help.install_app': 'Installer l’application web',
   'help.local_recommended': 'Réseau local recommandé',
-  'help.connect_all_wifi': 'Les connexions sur le même réseau sont les plus fiables',
   'help.local_file': 'Choisir un fichier local',
   'help.load_local': 'Charger fichier local',
   'help.youtube_compat': 'YouTube',
@@ -453,10 +431,8 @@ const fr: Record<I18nKey, string> = {
     'En mode YouTube, les réglages de rôle et les effets audio ne sont pas disponibles.',
   'help.media_synced_detail':
     'Le média sélectionné est lu simultanément sur tous les appareils connectés.',
-  'help.wifi_hotspot': 'Un partage de connexion peut aussi placer tout le monde sur le même réseau',
 
   // YouTube
-  'youtube.enter_link': 'Saisir un lien YouTube',
   'youtube.enter_source': 'Lien YouTube ou recherche',
   'youtube.enter_link_prompt': 'Saisissez un lien YouTube ou une recherche',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -470,7 +446,6 @@ const fr: Record<I18nKey, string> = {
   'youtube.load_timeout': 'Le chargement de YouTube a pris trop de temps\nVeuillez réessayer',
   'youtube.invalid_link': 'Lien YouTube invalide',
   'youtube.effects_disabled': 'Regarder YouTube ensemble\nLes effets audio avancés sont désactivés',
-  'youtube.enter_link_placeholder': 'Saisir un lien de vidéo ou de playlist',
   'youtube.enter_source_toast': 'Saisissez un lien YouTube ou une recherche',
   'youtube.fetching_info': 'Chargement des informations de la vidéo…',
   'youtube.fetch_failed': 'Impossible de charger les informations de la vidéo',
@@ -478,7 +453,6 @@ const fr: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Vous pouvez ajouter jusqu’à 5 000 vidéos',
   'youtube.playlist_name_unknown': 'Vous pouvez ajouter cette playlist',
   'youtube.playlist_refused_video_added': 'Seule cette vidéo est ajoutée, sans la playlist',
-  'youtube.enter_link_toast': 'Veuillez saisir un lien YouTube',
   'youtube.tap_to_play': 'APPUYER POUR LANCER LA LECTURE',
   'youtube.added_to_playlist': 'Ajouté à la playlist',
   'youtube.search_button': 'Rechercher',
@@ -496,7 +470,6 @@ const fr: Record<I18nKey, string> = {
 
   // Network
   'network.disconnected': 'Déconnecté',
-  'network.cant_join': 'Salon introuvable.\nVérifiez votre réseau.',
   'network.session_full': 'Le salon est complet',
   'network.session_full_detail':
     'Ce salon compte déjà le maximum de 100 appareils connectés, hôte compris.',
@@ -505,7 +478,6 @@ const fr: Record<I18nKey, string> = {
   'network.op_ended_by_login': '{{name}} n’a plus les droits d’administrateur',
 
   // Transfer
-  'transfer.demo_loading': 'Chargement de la piste de démo depuis le serveur…',
   'transfer.demo_loaded': 'Piste de démo prête',
   'transfer.demo_load_fail': 'Échec du chargement de la démo',
   'transfer.demo_loading_short': 'Chargement de la piste de démo…',
@@ -558,7 +530,6 @@ const fr: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '« Partager l’audio » n’a pas été activé\nVeuillez réessayer',
   'system_audio.no_audio_window': 'Choisissez un onglet ou l’écran entier plutôt qu’une fenêtre',
   'system_audio.stop': 'Arrêter le partage',
-  'system_audio.stop_compact': 'Arrêter',
   'system_audio.started':
     'L’audio système peut présenter une légère latence\nBaissez au maximum le volume de cet ordinateur',
   'system_audio.stopped': 'Partage de l’audio système terminé\nReprise de la playlist',
@@ -685,7 +656,6 @@ const fr: Record<I18nKey, string> = {
 
   // Error
   'error.https_required': 'HTTPS requis : cette fonctionnalité nécessite une connexion sécurisée',
-  'error.browser_update': 'Veuillez mettre à jour votre navigateur vers une version récente.',
   'error.load_failed': 'Échec du chargement : {{msg}}',
   'error.track_unplayable': 'Impossible de lire cette piste',
   'error.long_file_format': 'Les fichiers longs dans ce format ne peuvent pas être lus',
@@ -694,8 +664,6 @@ const fr: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Impossible de préparer le moteur audio',
   'error.session_create_fail': 'Impossible de créer le salon',
   'error.network_generic': 'Une erreur réseau est survenue',
-  'error.session_handshake_failed':
-    'La connexion au salon n’a pas pu être établie. Actualisez les deux appareils et réessayez.',
   'error.host_unreachable': 'Impossible de se connecter à l’appareil de l’hôte',
   'error.host_disconnected': 'Déconnecté de l’hôte',
   'error.host_conn_error': 'Une erreur est survenue lors de la connexion à l’hôte',
@@ -716,8 +684,6 @@ const fr: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Ce navigateur ne prend pas en charge les connexions en temps réel\nEssayez Chrome ou Safari',
   'error.ssl_required': 'Une connexion sécurisée (HTTPS) est requise',
-  'error.room_password_required': 'Ce salon nécessite un mot de passe.',
-  'error.room_password_invalid': 'Le mot de passe du salon ne correspond pas.',
 
   // Dialog
   'dialog.large_room_file.title': 'Partage de fichiers dans un grand salon',
@@ -759,8 +725,6 @@ const fr: Record<I18nKey, string> = {
     'Si la synchronisation est décalée ou si aucun son n’est diffusé, fermez complètement l’application puis rouvrez-la.',
   'dialog.background_resume_host_message':
     'Si la synchronisation est décalée ou si aucun son n’est diffusé, mettez en pause puis relancez la lecture.',
-  'dialog.background_resume_sync_fallback_message':
-    'Si la synchronisation est décalée ou si aucun son n’est diffusé, fermez complètement l’application puis rouvrez-la.',
   'dialog.got_it': 'Compris',
   'dialog.continue_using': 'Continuer',
   'dialog.leave_session': 'Quitter',
@@ -851,7 +815,6 @@ const fr: Record<I18nKey, string> = {
     'Contactez le propriétaire du salon. Si le salon est à vous, écrivez à contact@musixquare.com.',
   'pro.suspended_link_message':
     'Ce lien ne peut plus être utilisé. Si vous avez besoin d’un nouveau lien, écrivez à contact@musixquare.com.',
-  'pro.loading': 'Chargement du salon PRO…',
   'pro.reconnecting': 'Reconnexion…',
   'pro.connecting_server': 'Connexion au serveur…',
   'pro.pin_title': 'Mot de passe du salon',
@@ -942,7 +905,6 @@ const fr: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'Le BOT est disponible uniquement dans les salons PRO',
   'chat.bot_processing': 'Le BOT traite la demande…',
   'chat.bot_busy': 'Renvoyez-la une fois la demande en cours terminée',
-  'chat.bot_completed': 'Demande traitée par le BOT',
   'chat.bot_failed': 'Le BOT n’a pas pu traiter la demande',
   'chat.bot_no_results': 'Aucune piste correspondante',
   'chat.bot_not_run': 'Je n’ai pas exécuté cette action',
@@ -1063,8 +1025,6 @@ const fr: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} a quitté le salon',
   'chat.peer_renamed': '{{old}} a pris le pseudo {{name}}',
   'chat.peers_disconnected': '{{count}} personnes ont quitté le salon',
-  'chat.participant_connection_unstable_recovering':
-    'La connexion de {{name}} est instable. Tentative de rétablissement.',
   'chat.empty_html': 'Aucun message pour l’instant.<br>Envoyez le premier message !',
   'chat.msg_truncated': 'Message tronqué à {{max}} caractères',
   'chat.limit_remaining': 'Caractères restants : {{count}}',

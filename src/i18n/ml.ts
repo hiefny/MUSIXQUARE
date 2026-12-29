@@ -40,13 +40,10 @@ const ml: Record<I18nKey, string> = {
   'common.pause': 'താൽക്കാലികമായി നിർത്തുക',
   'setup.carousel_pause': 'സ്ലൈഡുകൾ സ്വയം മാറുന്നത് താൽക്കാലികമായി നിർത്തുക',
   'setup.carousel_dot_aria': '{{total}}-ൽ {{current}}-ാമത്തെ സ്ലൈഡ്',
-  'common.message': 'സന്ദേശം',
   'common.mix': 'മിക്സ്',
   'common.wait': 'ദയവായി കാത്തിരിക്കൂ...',
   'common.guest': 'അതിഥി',
   'common.help': 'സഹായം',
-  'common.increase': 'കൂട്ടുക',
-  'common.decrease': 'കുറയ്ക്കുക',
   'common.done': 'പൂർത്തിയായി',
   'common.sync': 'സിങ്ക്',
   'common.on': 'ഓൺ',
@@ -166,7 +163,6 @@ const ml: Record<I18nKey, string> = {
   'player.select_media': 'പ്ലേ ചെയ്യാനുള്ള മീഡിയ തിരഞ്ഞെടുക്കുക',
   'player.play_together': 'സിങ്കിൽ പ്ലേ ചെയ്യുക',
   'player.play_speakers': 'സ്പീക്കറായി ഉപയോഗിക്കുക',
-  'player.auto_sync_label': 'ഓട്ടോ സിങ്ക് (ms)',
   'player.manual_sync_label': 'മാനുവൽ സിങ്ക് (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -201,7 +197,6 @@ const ml: Record<I18nKey, string> = {
   'playlist.copy_action': 'പകർത്തുക',
   'playlist.move_action': 'നീക്കുക',
   'playlist.video_fallback': 'ലോഡ് ചെയ്യുന്നു...',
-  'playlist.track_fallback': 'ട്രാക്ക് {{idx}}',
   'playlist.video_number': 'വീഡിയോ {{idx}}',
   'playlist.deferred_load_hint': 'പൂർണ്ണ ട്രാക്ക് ലിസ്റ്റ് ലോഡ് ചെയ്യാൻ പ്ലേ ചെയ്യുക',
   'playlist.host_answer_pending': 'ഹോസ്റ്റ് ഡിവൈസിന്റെ പ്രതികരണത്തിനായി കാത്തിരിക്കുന്നു',
@@ -234,9 +229,6 @@ const ml: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'അറിയിപ്പ്, ചേരൽ, പുറത്തുകടക്കൽ, ടച്ച് ശബ്ദങ്ങൾ ഓൺ അല്ലെങ്കിൽ ഓഫ് ചെയ്യുക.',
   'settings.reverb_desc': 'ശബ്ദത്തിന്റെ റീവർബും അനുരണനവും ക്രമീകരിക്കുക.',
   'settings.eq_desc': 'ശബ്ദത്തിന്റെ ടോൺ ക്രമീകരിക്കുക. ശബ്ദനില നിയന്ത്രണത്തോടൊപ്പം ഉപയോഗിക്കുക.',
-  'settings.surround_desc': 'കൂടുതൽ ആഴമുള്ള ശബ്ദത്തിനായി വേർതിരിവ് കൂട്ടുക.',
-  'settings.bass_desc': 'കൂടുതൽ പ്രഭാവത്തിനായി താഴ്ന്ന ആവൃത്തികൾ കൃത്രിമമായി സൃഷ്ടിക്കുക.',
-  'settings.exciter_desc': 'കൂടുതൽ വ്യക്തതയ്ക്കായി അത്യുച്ച ആവൃത്തികൾ സൃഷ്ടിക്കുക.',
   'settings.role_center_desc': 'ഈ ഡിവൈസ് മധ്യ സ്പീക്കറായി പ്രവർത്തിക്കുന്നു.\nഇത് മധ്യത്തിൽ വയ്ക്കുക.',
   'settings.role_left_desc': 'ഈ ഡിവൈസ് ഇടത് സ്പീക്കറായി പ്രവർത്തിക്കുന്നു.\nഇത് ഇടതുവശത്ത് വയ്ക്കുക.',
   'settings.role_right_desc': 'ഈ ഡിവൈസ് വലത് സ്പീക്കറായി പ്രവർത്തിക്കുന്നു.\nഇത് വലതുവശത്ത് വയ്ക്കുക.',
@@ -276,9 +268,6 @@ const ml: Record<I18nKey, string> = {
   'settings.eq_off': 'ഓഫ്',
   'settings.lowpass': 'ലോ-പാസ്',
   'settings.highpass': 'ഹൈ-പാസ്',
-  'settings.surround_title': 'വിർച്വൽ സറൗണ്ട്',
-  'settings.bass_title': 'വിർച്വൽ ബാസ്',
-  'settings.exciter_title': 'വിർച്വൽ ട്രെബിൾ',
   'settings.subwoofer_adjust': 'സബ്‌വൂഫർ കട്ടോഫ്',
   'settings.subwoofer_cutoff': 'സബ്‌വൂഫർ കട്ടോഫ് ആവൃത്തി',
   'settings.default_0pct': 'ഡിഫോൾട്ട് 0%',
@@ -328,7 +317,6 @@ const ml: Record<I18nKey, string> = {
   'connect.kick_title': 'ഡിവൈസ് പുറത്താക്കുക',
   'connect.kick_message': 'സെഷനിൽ നിന്ന് {{name}}-നെ നീക്കണോ?',
   'connect.kick_yes': 'പുറത്താക്കുക',
-  'connect.kick_no': 'വേണ്ട',
   'connect.kicked_title': 'പുറത്താക്കി',
   'connect.kicked_message': 'ഹോസ്റ്റോ ഒരു അഡ്മിനോ നിങ്ങളെ നീക്കി.',
   'connect.copy_invite_link': 'ക്ഷണ ലിങ്ക് പകർത്തുക',
@@ -345,7 +333,6 @@ const ml: Record<I18nKey, string> = {
   'connect.change_not_saved': 'റൂം ക്രമീകരണങ്ങൾ മാറിയതിനാൽ ഒന്നും സംരക്ഷിച്ചില്ല',
   'connect.pin_enabled_removed_message': 'ഹോസ്റ്റ് റൂം പാസ്‌വേഡ് സജ്ജമാക്കി. വീണ്ടും ചേരാൻ അത് നൽകുക.',
   'connect.pin_changed_removed_message': 'ഹോസ്റ്റ് റൂം പാസ്‌വേഡ് മാറ്റി. വീണ്ടും ചേരാൻ പുതിയ പാസ്‌വേഡ് നൽകുക.',
-  'connect.signaling_healthy': 'റൂം സർവർ ഓൺലൈനാണ്',
   'connect.signaling_expired': 'റൂം കണക്ഷൻ അവസാനിച്ചു',
   'connect.signaling_expired_detail':
     'ഈ റൂമിലേക്ക് വീണ്ടും ബന്ധിപ്പിക്കാനുള്ള സമയം കഴിഞ്ഞു.\nനിലവിലെ പ്ലേബാക്ക് തുടരും. വീണ്ടും ചേരുമ്പോൾ നിലവിലെ സെഷനുമായുള്ള നിങ്ങളുടെ ബന്ധം വിച്ഛേദിക്കും, പ്ലേബാക്കും നിർത്തപ്പെടും.',
@@ -353,14 +340,9 @@ const ml: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'വീണ്ടും ബന്ധിപ്പിക്കുന്നു…',
   'connect.signaling_failed': 'സർവർ ബന്ധം പരാജയപ്പെട്ടു',
   'connect.signaling_recover_action': 'വീണ്ടും ബന്ധിപ്പിക്കുക',
-  'connect.signaling_recovery_wait': 'റൂം സർവർ വീണ്ടും പരിശോധിക്കുന്നു.',
-  'connect.signaling_reconnecting': 'റൂം സർവറിലേക്ക് വീണ്ടും ബന്ധിപ്പിക്കുന്നു · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'റൂം സർവർ ബന്ധം പുനഃസ്ഥാപിച്ചു.',
   'connect.signaling_exhausted': 'റൂം സർവർ പ്രതികരിക്കുന്നില്ല.\nപുതിയ പങ്കാളികൾക്ക് ബന്ധിപ്പിക്കാനാകില്ല.',
   'connect.signaling_exhausted_device': 'കണക്ഷൻ സർവർ പ്രതികരിക്കുന്നില്ല.\nഇന്റർനെറ്റ് ബന്ധം പരിശോധിക്കുക.',
   'connect.signaling_retry': 'വീണ്ടും ശ്രമിക്കുക',
-  'connect.signaling_restart': 'സെഷൻ പുനരാരംഭിക്കുക',
-  'connect.signaling_new_room': 'പുതിയ റൂം ആരംഭിക്കുക',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'റൂം സൃഷ്ടിക്കുക',
@@ -373,9 +355,6 @@ const ml: Record<I18nKey, string> = {
   'demo.try_later_toast': 'സഹായം ടാബിൽ നിന്ന് എപ്പോൾ വേണമെങ്കിലും ഇത് പരീക്ഷിക്കാം',
   'demo.track_info': 'ട്രാക്ക് വിവരം',
   'demo.exit': 'ഡെമോ വിടുക',
-  'demo.credit': 'ഡെമോ ട്രാക്ക്',
-  'demo.role_title': 'ഈ ഡിവൈസിന്റെ റോൾ സജ്ജമാക്കുക',
-  'demo.effects_title': 'ഇഫക്റ്റുകൾ പരീക്ഷിക്കുക',
   'demo.reverb': 'റീവർബ്',
   'demo.bass_boost': 'ബാസ്',
   'demo.treble_boost': 'ട്രെബിൾ',
@@ -431,13 +410,11 @@ const ml: Record<I18nKey, string> = {
   'help.need_help': 'സഹായം വേണോ?',
   'help.install_app': 'വെബ് ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക',
   'help.local_recommended': 'ലോക്കൽ നെറ്റ്‌വർക്ക് ശുപാർശ ചെയ്യുന്നു',
-  'help.connect_all_wifi': 'ഒരേ നെറ്റ്‌വർക്കിലെ ബന്ധങ്ങളാണ് ഏറ്റവും വിശ്വസനീയം',
   'help.local_file': 'ലോക്കൽ ഫയൽ തിരഞ്ഞെടുക്കുക',
   'help.load_local': 'ലോക്കൽ ഫയൽ ലോഡ് ചെയ്യുക',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'YouTube മോഡിൽ റോൾ ക്രമീകരണങ്ങളും ഓഡിയോ ഇഫക്റ്റുകളും ലഭ്യമല്ല.',
   'help.media_synced_detail': 'തിരഞ്ഞെടുത്ത മീഡിയ ബന്ധിപ്പിച്ച എല്ലാ ഡിവൈസുകളിലും ഒരേസമയം പ്ലേ ചെയ്യും.',
-  'help.wifi_hotspot': 'ഒരു ഹോട്ട്‌സ്‌പോട്ടിനും എല്ലാവരെയും ഒരേ നെറ്റ്‌വർക്കിൽ എത്തിക്കാം',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'ചാറ്റ്',
@@ -471,7 +448,6 @@ const ml: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT PRO റൂമുകളിൽ മാത്രമേ ലഭ്യമാകൂ',
   'chat.bot_processing': 'BOT ഇത് തയ്യാറാക്കുന്നു...',
   'chat.bot_busy': 'ഇപ്പോഴത്തെ അഭ്യർത്ഥന കഴിഞ്ഞ ശേഷം വീണ്ടും അയയ്ക്കുക',
-  'chat.bot_completed': 'BOT അഭ്യർത്ഥന പൂർത്തിയാക്കി',
   'chat.bot_failed': 'BOT-ന് അഭ്യർത്ഥന പൂർത്തിയാക്കാനായില്ല',
   'chat.bot_no_results': 'യോജിക്കുന്ന ട്രാക്ക് കണ്ടെത്തിയില്ല',
   'chat.bot_not_run': 'ആ അഭ്യർത്ഥന നടപ്പാക്കിയില്ല',
@@ -580,7 +556,6 @@ const ml: Record<I18nKey, string> = {
   'chat.copy_hint': 'ഈ ചാറ്റ് സന്ദേശം പകർത്താൻ Enter അമർത്തുക',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'YouTube ലിങ്ക് നൽകുക',
   'youtube.enter_source': 'YouTube ലിങ്ക് അല്ലെങ്കിൽ തിരയൽ വാക്ക്',
   'youtube.enter_link_prompt': 'YouTube ലിങ്കോ തിരയൽ വാക്കോ നൽകുക',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -594,7 +569,6 @@ const ml: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube ലോഡ് ചെയ്യാനുള്ള സമയം കഴിഞ്ഞു\nവീണ്ടും ശ്രമിക്കുക',
   'youtube.invalid_link': 'YouTube ലിങ്ക് അസാധുവാണ്',
   'youtube.effects_disabled': 'ഒരുമിച്ച് YouTube കാണുക\nവിപുലമായ ഓഡിയോ ഇഫക്റ്റുകൾ പ്രവർത്തനരഹിതമാണ്',
-  'youtube.enter_link_placeholder': 'വീഡിയോ അല്ലെങ്കിൽ പ്ലേലിസ്റ്റ് ലിങ്ക് നൽകുക',
   'youtube.enter_source_toast': 'YouTube ലിങ്കോ തിരയൽ വാക്കോ നൽകുക',
   'youtube.fetching_info': 'വീഡിയോ വിവരം ലോഡ് ചെയ്യുന്നു...',
   'youtube.fetch_failed': 'വീഡിയോ വിവരം ലോഡ് ചെയ്യാനായില്ല',
@@ -602,7 +576,6 @@ const ml: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'പരമാവധി 5,000 വീഡിയോകൾ ചേർക്കാം',
   'youtube.playlist_name_unknown': 'ഈ പ്ലേലിസ്റ്റ് ചേർക്കാം',
   'youtube.playlist_refused_video_added': 'പ്ലേലിസ്റ്റ് ഇല്ലാതെ ഈ വീഡിയോ മാത്രം ചേർക്കുന്നു',
-  'youtube.enter_link_toast': 'ഒരു YouTube ലിങ്ക് നൽകുക',
   'youtube.tap_to_play': 'പ്ലേ ചെയ്യാൻ ടാപ്പ് ചെയ്യുക',
   'youtube.added_to_playlist': 'പ്ലേലിസ്റ്റിൽ ചേർത്തു',
   'youtube.search_button': 'തിരയുക',
@@ -618,7 +591,6 @@ const ml: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'ബന്ധം വിച്ഛേദിച്ചു',
-  'network.cant_join': 'സെഷൻ കണ്ടെത്താനായില്ല.\nനിങ്ങളുടെ നെറ്റ്‌വർക്ക് പരിശോധിക്കുക.',
   'network.session_full': 'റൂം നിറഞ്ഞു',
   'network.session_full_detail': 'ഹോസ്റ്റ് ഉൾപ്പെടെ പരമാവധി 100 ഡിവൈസുകൾ ഇതിനകം ഈ റൂമിൽ ബന്ധിപ്പിച്ചിട്ടുണ്ട്.',
   'network.op_granted': 'അഡ്മിൻ അനുമതി നൽകി',
@@ -720,7 +692,6 @@ const ml: Record<I18nKey, string> = {
   'toast.session_mismatch': 'സെഷൻ പൊരുത്തപ്പെടുന്നില്ല\nഫയൽ കൈമാറ്റം വീണ്ടും ശ്രമിക്കും',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'സർവറിൽ നിന്ന് ഡെമോ ട്രാക്ക് ലോഡ് ചെയ്യുന്നു...',
   'transfer.demo_loaded': 'ഡെമോ ട്രാക്ക് തയ്യാറാണ്',
   'transfer.demo_load_fail': 'ഡെമോ ലോഡ് പരാജയപ്പെട്ടു',
   'transfer.demo_loading_short': 'ഡെമോ ട്രാക്ക് ലോഡ് ചെയ്യുന്നു...',
@@ -755,7 +726,6 @@ const ml: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS ആവശ്യമാണ്: സുരക്ഷിത ബന്ധത്തിൽ മാത്രമേ പ്രവർത്തിക്കൂ',
-  'error.browser_update': 'ബ്രൗസർ പുതിയ പതിപ്പിലേക്ക് പുതുക്കുക.',
   'error.load_failed': 'ലോഡ് പരാജയപ്പെട്ടു: {{msg}}',
   'error.track_unplayable': 'ഈ ട്രാക്ക് പ്ലേ ചെയ്യാനാകില്ല',
   'error.long_file_format': 'ഈ ഫോർമാറ്റിലുള്ള ദൈർഘ്യമേറിയ ഫയലുകൾ പ്ലേ ചെയ്യാനാകില്ല',
@@ -764,7 +734,6 @@ const ml: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'ഓഡിയോ എൻജിൻ തയ്യാറാക്കാനായില്ല',
   'error.session_create_fail': 'സെഷൻ സൃഷ്ടിക്കാനായില്ല',
   'error.network_generic': 'ഒരു നെറ്റ്‌വർക്ക് പിശക് സംഭവിച്ചു',
-  'error.session_handshake_failed': 'സെഷൻ ബന്ധം പൂർത്തിയാക്കാനായില്ല. രണ്ട് ഡിവൈസുകളും പുതുക്കി വീണ്ടും ശ്രമിക്കുക.',
   'error.host_unreachable': 'ഹോസ്റ്റ് ഡിവൈസിലേക്ക് ബന്ധിപ്പിക്കാനായില്ല',
   'error.host_disconnected': 'ഹോസ്റ്റുമായുള്ള ബന്ധം വിച്ഛേദിച്ചു',
   'error.host_conn_error': 'ഹോസ്റ്റുമായി ബന്ധിപ്പിക്കുന്നതിനിടെ പിശക് സംഭവിച്ചു',
@@ -784,8 +753,6 @@ const ml: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'ഈ ബ്രൗസറിന് തത്സമയ ബന്ധങ്ങൾ സൃഷ്ടിക്കാനാകില്ല\nChrome അല്ലെങ്കിൽ Safari പരീക്ഷിക്കുക',
   'error.ssl_required': 'സുരക്ഷിത ബന്ധം (HTTPS) ആവശ്യമാണ്',
-  'error.room_password_required': 'ഈ റൂമിന് പാസ്‌വേഡ് ആവശ്യമാണ്.',
-  'error.room_password_invalid': 'റൂം പാസ്‌വേഡ് പൊരുത്തപ്പെടുന്നില്ല.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'ലോക്കൽ ഫയലുകൾ ചേർക്കുക',
@@ -823,8 +790,6 @@ const ml: Record<I18nKey, string> = {
     'സിങ്ക് തെറ്റിയിരിക്കുകയോ ഓഡിയോ പ്ലേ ചെയ്യാതിരിക്കുകയോ ചെയ്താൽ ആപ്പ് പൂർണ്ണമായി അടച്ച് വീണ്ടും തുറക്കുക.',
   'dialog.background_resume_host_message':
     'സിങ്ക് തെറ്റിയിരിക്കുകയോ ഓഡിയോ പ്ലേ ചെയ്യാതിരിക്കുകയോ ചെയ്താൽ താൽക്കാലികമായി നിർത്തി വീണ്ടും പ്ലേ ചെയ്യുക.',
-  'dialog.background_resume_sync_fallback_message':
-    'സിങ്ക് തെറ്റിയിരിക്കുകയോ ഓഡിയോ പ്ലേ ചെയ്യാതിരിക്കുകയോ ചെയ്താൽ ആപ്പ് പൂർണ്ണമായി അടച്ച് വീണ്ടും തുറക്കുക.',
   'dialog.got_it': 'മനസ്സിലായി',
   'dialog.continue_using': 'തുടരുക',
   'dialog.leave_session': 'പുറത്തുകടക്കുക',
@@ -909,7 +874,6 @@ const ml: Record<I18nKey, string> = {
     'സഹായത്തിനായി റൂം ഉടമയോട് ആവശ്യപ്പെടുക. നിങ്ങൾ റൂം ഉടമയാണെങ്കിൽ contact@musixquare.com എന്ന വിലാസത്തിൽ ബന്ധപ്പെടുക.',
   'pro.suspended_link_message':
     'ഈ ലിങ്ക് ഇനി ഉപയോഗിക്കാനാകില്ല. പുതിയ ലിങ്ക് വേണമെങ്കിൽ contact@musixquare.com എന്ന വിലാസത്തിൽ ബന്ധപ്പെടുക.',
-  'pro.loading': 'PRO റൂം ലോഡ് ചെയ്യുന്നു...',
   'pro.reconnecting': 'വീണ്ടും ബന്ധിപ്പിക്കുന്നു...',
   'pro.connecting_server': 'സർവറിലേക്ക് ബന്ധിപ്പിക്കുന്നു...',
   'pro.pin_title': 'റൂം പാസ്‌വേഡ് നൽകുക',
@@ -984,8 +948,6 @@ const ml: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} പുറത്തുപോയി',
   'chat.peer_renamed': '{{old}} വിളിപ്പേര് {{name}} എന്നാക്കി മാറ്റി',
   'chat.peers_disconnected': '{{count}} പേർ പുറത്തുപോയി',
-  'chat.participant_connection_unstable_recovering':
-    '{{name}}-ന്റെ ബന്ധം അസ്ഥിരമാണ്. വീണ്ടെടുക്കാൻ ശ്രമിക്കുന്നു.',
   'chat.empty_html': 'ഇതുവരെ സന്ദേശങ്ങളില്ല.<br>ആദ്യ സന്ദേശം അയയ്ക്കൂ!',
   'chat.msg_truncated': 'സന്ദേശം {{max}} അക്ഷരങ്ങളായി ചുരുക്കി',
   'chat.limit_remaining': 'ശേഷിക്കുന്ന അക്ഷരങ്ങൾ: {{count}}',
@@ -1019,7 +981,6 @@ const ml: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“ഓഡിയോ പങ്കിടുക” പ്രവർത്തനക്ഷമമാക്കിയില്ല\nവീണ്ടും ശ്രമിക്കുക',
   'system_audio.no_audio_window': 'വിൻഡോയ്ക്ക് പകരം ടാബോ മുഴുവൻ സ്ക്രീനോ തിരഞ്ഞെടുക്കുക',
   'system_audio.stop': 'പങ്കിടൽ നിർത്തുക',
-  'system_audio.stop_compact': 'നിർത്തൂ',
   'system_audio.started':
     'സിസ്റ്റം ഓഡിയോയിൽ നേരിയ കാലതാമസം ഉണ്ടാകാം\nഈ കമ്പ്യൂട്ടറിന്റെ ശബ്ദനില കഴിയുന്നത്ര കുറയ്ക്കുക',
   'system_audio.stopped': 'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ അവസാനിച്ചു\nപ്ലേലിസ്റ്റ് തുടരുന്നു',

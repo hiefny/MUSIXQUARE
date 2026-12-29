@@ -49,6 +49,7 @@ import {
   parseProRoomSystemAudioState,
 } from './snapshot.ts';
 import {
+  hasExactKeys,
   parseProRoomSettingsSyncSnapshot,
   parseRoomEffectsState,
   type ProRoomSettingsSyncSnapshot,
@@ -472,18 +473,6 @@ type JsonParser<T> = (value: unknown, headers: Headers) => T | null;
 
 function isRecord(value: unknown): value is JsonRecord {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function hasExactKeys(
-  record: JsonRecord,
-  required: readonly string[],
-  optional: readonly string[] = [],
-): boolean {
-  const allowed = new Set([...required, ...optional]);
-  return (
-    required.every((key) => Object.prototype.hasOwnProperty.call(record, key)) &&
-    Object.keys(record).every((key) => allowed.has(key))
-  );
 }
 
 function isSafeNonNegativeInteger(value: unknown): value is number {

@@ -10,17 +10,12 @@ import { log } from '../core/log.ts';
 import { t } from '../i18n/index.ts';
 import { APP_UPDATE_REQUIRED_ERROR_TYPE } from '../../cloudflare/app-build-floor-contract.ts';
 import { bus } from '../core/events.ts';
-import { getState, setState, batchSetState } from '../core/state.ts';
+import { getState, setState, batchSetState, createInitialState } from '../core/state.ts';
 import { scheduleDocumentReload } from '../core/session-reset.ts';
 import { forgetJoinedRoom, isRoomStartCode, returnToRoomStart } from '../core/navigation.ts';
 import { deactivateNoSleep } from '../core/wake-lock.ts';
 import { showDialog } from '../ui/dialog.ts';
-import {
-  MAX_GUEST_SLOTS,
-  PLAYBACK_STATE,
-  SIGNALING_RECONNECT_ADMISSION_TIMEOUT_MS,
-  TRANSFER_STATE,
-} from '../core/constants.ts';
+import { MAX_GUEST_SLOTS, SIGNALING_RECONNECT_ADMISSION_TIMEOUT_MS } from '../core/constants.ts';
 import { clearAllManagedTimers, clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { stopWorkerTimer } from './sync-worker.ts';
 import type { DataConnection, AnyProtocolMsg, PeerInstance } from '../types/index.ts';
@@ -1148,34 +1143,27 @@ export function cancelPendingSessionSetup(): void {
     /* noop */
   }
 
+  const first = createInitialState();
   batchSetState({
-    'room.context': {
-      kind: 'standard',
-      roomId: null,
-      role: 'idle',
-      coordinatorId: null,
-      epoch: 0,
-      snapshotRevision: 0,
-      capabilities: [],
-    },
-    'network.myId': null,
-    'network.myJoinOrder': 0,
-    'network.myMemberId': null,
-    'network.myMemberDisplayNumber': null,
-    'network.myMemberAuthenticated': false,
-    'network.sessionCode': '',
-    'network.lastJoinCode': '',
-    'network.hostConn': null,
-    'network.connectedPeers': [],
-    'network.isConnecting': false,
-    'network.connectionType': 'unknown',
-    'network.lastKnownDeviceList': null,
-    'network.peerLabels': {},
-    'network.peerSlots': Array(MAX_GUEST_SLOTS + 1).fill(null) as (string | null)[],
-    'network.peerSlotByPeerId': new Map<string, number>(),
-    'network.activeHostConnByPeerId': new Map<string, DataConnection>(),
-    'network.standardRoomAdministrators': new Map(),
-    'network.standardRoomCapabilities': null,
+    'room.context': first.room.context,
+    'network.myId': first.network.myId,
+    'network.myJoinOrder': first.network.myJoinOrder,
+    'network.myMemberId': first.network.myMemberId,
+    'network.myMemberDisplayNumber': first.network.myMemberDisplayNumber,
+    'network.myMemberAuthenticated': first.network.myMemberAuthenticated,
+    'network.sessionCode': first.network.sessionCode,
+    'network.lastJoinCode': first.network.lastJoinCode,
+    'network.hostConn': first.network.hostConn,
+    'network.connectedPeers': first.network.connectedPeers,
+    'network.isConnecting': first.network.isConnecting,
+    'network.connectionType': first.network.connectionType,
+    'network.lastKnownDeviceList': first.network.lastKnownDeviceList,
+    'network.peerLabels': first.network.peerLabels,
+    'network.peerSlots': first.network.peerSlots,
+    'network.peerSlotByPeerId': first.network.peerSlotByPeerId,
+    'network.activeHostConnByPeerId': first.network.activeHostConnByPeerId,
+    'network.standardRoomAdministrators': first.network.standardRoomAdministrators,
+    'network.standardRoomCapabilities': first.network.standardRoomCapabilities,
     'network.signalingHealth': {
       status: 'healthy',
       attempt: 0,
@@ -1286,115 +1274,111 @@ export function leaveSession(options: { preserveAccountLoginReturn?: boolean } =
   setState('preload.sessionState', new Map());
   setState('preload.ackSent', new Map());
 
-  // ── 6. Reset all state ──
+  // ── 6. Reset the state of the room ──
+  // Not everything: the saved playlists, storage use, file sharing and the tour
+  // are cleared by the code that owns them. Repeat, shuffle, volume, effects and
+  // settings sync stay as they are.
+  const first = createInitialState();
   batchSetState({
     // Setup
-    'setup.sessionStarted': false,
+    'setup.sessionStarted': first.setup.sessionStarted,
     // Provider-neutral room authority
-    'room.context': {
-      kind: 'standard',
-      roomId: null,
-      role: 'idle',
-      coordinatorId: null,
-      epoch: 0,
-      snapshotRevision: 0,
-      capabilities: [],
-    },
+    'room.context': first.room.context,
     // Network
-    'network.appRole': 'idle',
-    'network.myId': null,
-    'network.myDeviceLabel': 'HOST',
-    'network.myJoinOrder': 0,
-    'network.myMemberId': null,
-    'network.myMemberDisplayNumber': null,
-    'network.myMemberAuthenticated': false,
-    'network.hostConn': null,
-    'network.connectedPeers': [],
-    'network.standardRoomAdministrators': new Map(),
-    'network.isOperator': false,
-    'network.standardRoomCapabilities': null,
-    'network.isConnecting': false,
-    'network.connectionType': 'unknown',
-    'network.lastKnownDeviceList': null,
-    'network.peerLabels': {},
+    'network.appRole': first.network.appRole,
+    'network.myId': first.network.myId,
+    'network.myDeviceLabel': first.network.myDeviceLabel,
+    'network.myJoinOrder': first.network.myJoinOrder,
+    'network.myMemberId': first.network.myMemberId,
+    'network.myMemberDisplayNumber': first.network.myMemberDisplayNumber,
+    'network.myMemberAuthenticated': first.network.myMemberAuthenticated,
+    'network.hostConn': first.network.hostConn,
+    'network.connectedPeers': first.network.connectedPeers,
+    'network.standardRoomAdministrators': first.network.standardRoomAdministrators,
+    'network.isOperator': first.network.isOperator,
+    'network.standardRoomCapabilities': first.network.standardRoomCapabilities,
+    'network.isConnecting': first.network.isConnecting,
+    'network.connectionType': first.network.connectionType,
+    'network.lastKnownDeviceList': first.network.lastKnownDeviceList,
+    'network.peerLabels': first.network.peerLabels,
     // Note: isIntentionalDisconnect is NOT reset here — async close handlers
     // may read it after batchSetState. Reset via delayed timer below.
-    'network.sessionCode': '',
-    'network.lastJoinCode': '',
-    'network.roomPasswordRequired': false,
-    'network.peerSlots': Array(MAX_GUEST_SLOTS + 1).fill(null) as (string | null)[],
-    'network.mutedPeers': new Set<string>(),
-    'network.chatMuted': false,
-    'network.chatFrozen': false,
-    'network.slowmodeSeconds': 0,
-    'network.filterEnabled': false,
-    'network.hostTakesSettingsEdits': false,
+    'network.sessionCode': first.network.sessionCode,
+    'network.lastJoinCode': first.network.lastJoinCode,
+    'network.roomPasswordRequired': first.network.roomPasswordRequired,
+    'network.peerSlots': first.network.peerSlots,
+    'network.mutedPeers': first.network.mutedPeers,
+    'network.chatMuted': first.network.chatMuted,
+    'network.chatFrozen': first.network.chatFrozen,
+    'network.slowmodeSeconds': first.network.slowmodeSeconds,
+    'network.filterEnabled': first.network.filterEnabled,
+    'network.hostTakesSettingsEdits': first.network.hostTakesSettingsEdits,
     'network.signalingHealth': {
       status: 'healthy',
       attempt: 0,
       maxAttempts: MAX_RECONNECT_ATTEMPTS,
     },
     // Playlist
-    'playlist.items': [],
-    'playlist.currentQueueItemId': null,
-    'playlist.revision': 0,
+    'playlist.items': first.playlist.items,
+    'playlist.currentQueueItemId': first.playlist.currentQueueItemId,
+    'playlist.revision': first.playlist.revision,
     // Transfer
-    'transfer.meta': null,
-    'transfer.state': TRANSFER_STATE.IDLE,
-    'transfer.receivedCount': 0,
-    'transfer.localSessionId': 0,
-    'transfer.currentSessionId': 0,
-    'transfer.activeBroadcastSession': null,
+    'transfer.meta': first.transfer.meta,
+    'transfer.state': first.transfer.state,
+    'transfer.receivedCount': first.transfer.receivedCount,
+    'transfer.localSessionId': first.transfer.localSessionId,
+    'transfer.currentSessionId': first.transfer.currentSessionId,
+    'transfer.activeBroadcastSession': first.transfer.activeBroadcastSession,
     // Reset stale-chunk burst detection counters so a reconnect doesn't
     // carry over a mid-burst window from the prior session and trip the
     // early-recovery heuristic prematurely on its first post-reconnect chunk.
-    'transfer.staleChunkBurstStart': 0,
-    'transfer.staleChunkBurstCount': 0,
+    'transfer.staleChunkBurstStart': first.transfer.staleChunkBurstStart,
+    'transfer.staleChunkBurstCount': first.transfer.staleChunkBurstCount,
     // Recovery
-    'recovery.pending': false,
-    'recovery.retryCount': 0,
+    'recovery.pending': first.recovery.pending,
+    'recovery.retryCount': first.recovery.retryCount,
     // Files
-    'files.current': null,
+    'files.current': first.files.current,
     // Preload
-    'preload.isPreloading': false,
-    'preload.sessionId': 0,
-    'preload.activeTarget': null,
-    'preload.ready': null,
-    'preload.nextQueueItemId': null,
+    'preload.isPreloading': first.preload.isPreloading,
+    'preload.sessionId': first.preload.sessionId,
+    'preload.activeTarget': first.preload.activeTarget,
+    'preload.ready': first.preload.ready,
+    'preload.nextQueueItemId': first.preload.nextQueueItemId,
     // Playback lifecycle
-    'playback.lifecycle': PLAYBACK_STATE.IDLE,
-    'playback.loadSource': null,
-    'playback.pendingPlayTime': undefined,
-    'playback.pendingPlayTimeSetAt': 0,
-    'playback.pendingPlayTimeMonotonicSetAt': null,
-    'playback.pendingRecoveryTarget': null,
-    'playback.failedTrackKeys': new Set<string>(),
-    'playback.retriedTrackKeys': new Set<string>(),
-    'playback.refusedFormatKeys': new Set<string>(),
+    'playback.lifecycle': first.playback.lifecycle,
+    'playback.loadSource': first.playback.loadSource,
+    'playback.pendingPlayTime': first.playback.pendingPlayTime,
+    'playback.pendingPlayTimeSetAt': first.playback.pendingPlayTimeSetAt,
+    'playback.pendingPlayTimeMonotonicSetAt': first.playback.pendingPlayTimeMonotonicSetAt,
+    'playback.pendingRecoveryTarget': first.playback.pendingRecoveryTarget,
+    'playback.failedTrackKeys': first.playback.failedTrackKeys,
+    'playback.retriedTrackKeys': first.playback.retriedTrackKeys,
+    'playback.refusedFormatKeys': first.playback.refusedFormatKeys,
     // Sync
-    'sync.localOffset': 0,
-    'sync.youtubeLocalOffset': 0,
-    'sync.youtubeCoordinatorAppliedOffset': 0,
-    'sync.lastLatencyMs': 0,
-    'sync.latencyHistory': [],
+    'sync.localOffset': first.sync.localOffset,
+    'sync.youtubeLocalOffset': first.sync.youtubeLocalOffset,
+    'sync.youtubeCoordinatorAppliedOffset': first.sync.youtubeCoordinatorAppliedOffset,
+    'sync.lastLatencyMs': first.sync.lastLatencyMs,
+    'sync.latencyHistory': first.sync.latencyHistory,
     // Player
-    'player.startedAt': 0,
-    'player.currentTrackMeta': null,
-    'player.pausedAt': 0,
-    'player.isSeeking': false,
-    'player.isFirstTrackLoad': true,
-    'player.hasPlayed': false,
-    'player.decodeFailureCount': 0,
-    'player.decodeFailureQueueItemId': null,
+    'player.startedAt': first.player.startedAt,
+    'player.currentTrackMeta': first.player.currentTrackMeta,
+    'player.pausedAt': first.player.pausedAt,
+    'player.isSeeking': first.player.isSeeking,
+    'player.isFirstTrackLoad': first.player.isFirstTrackLoad,
+    'player.hasPlayed': first.player.hasPlayed,
+    'player.decodeFailureCount': first.player.decodeFailureCount,
+    'player.decodeFailureQueueItemId': first.player.decodeFailureQueueItemId,
     // YouTube
-    'youtube.currentSubIndex': -1,
-    'youtube.subItemsMap': {},
+    'youtube.currentSubIndex': first.youtube.currentSubIndex,
+    'youtube.subItemsMap': first.youtube.subItemsMap,
     // System audio
-    'systemAudio.isReceiving': false,
-    'systemAudio.isLocallyPaused': false,
+    'systemAudio.isReceiving': first.systemAudio.isReceiving,
+    'systemAudio.isLocallyPaused': first.systemAudio.isLocallyPaused,
   });
 
-  // ── 8. Reset UI ──
+  // ── 7. Reset UI ──
   setPlaybackIdle();
 
   // Delayed reset: allow async close handlers to read the flag first

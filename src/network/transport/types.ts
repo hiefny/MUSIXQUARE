@@ -1,3 +1,5 @@
+import { hasExactKeys } from '../../core/room-effects.ts';
+
 export type TransportProvider = 'peerjs' | 'cloudflare';
 
 /**
@@ -20,16 +22,6 @@ export interface ProQueueAdditionFrame {
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function hasExactKeys(
-  value: Record<string, unknown>,
-  keys: readonly string[],
-  optional: readonly string[] = [],
-): boolean {
-  const actual = Object.keys(value);
-  const allowed = [...keys, ...optional];
-  return keys.every((key) => actual.includes(key)) && actual.every((key) => allowed.includes(key));
 }
 
 function isNonNegativeSafeInteger(value: unknown): value is number {

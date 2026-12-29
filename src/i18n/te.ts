@@ -40,13 +40,10 @@ const te: Record<I18nKey, string> = {
   'common.pause': 'పాజ్ చేయి',
   'setup.carousel_pause': 'స్లైడ్‌లు ఆటోమేటిక్‌గా మారడాన్ని పాజ్ చేయి',
   'setup.carousel_dot_aria': '{{total}}లో {{current}}వ స్లైడ్',
-  'common.message': 'సందేశం',
   'common.mix': 'మిక్స్',
   'common.wait': 'దయచేసి వేచి ఉండండి...',
   'common.guest': 'అతిథి',
   'common.help': 'సహాయం',
-  'common.increase': 'పెంచు',
-  'common.decrease': 'తగ్గించు',
   'common.done': 'పూర్తయింది',
   'common.sync': 'సింక్',
   'common.on': 'ఆన్',
@@ -166,7 +163,6 @@ const te: Record<I18nKey, string> = {
   'player.select_media': 'ప్లే చేయాల్సిన మీడియాను ఎంచుకోండి',
   'player.play_together': 'సింక్‌లో ప్లే చేయి',
   'player.play_speakers': 'స్పీకర్‌గా ఉపయోగించు',
-  'player.auto_sync_label': 'ఆటో (ms)',
   'player.manual_sync_label': 'మాన్యువల్ సింక్ (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -202,7 +198,6 @@ const te: Record<I18nKey, string> = {
   'playlist.copy_action': 'కాపీ చేయి',
   'playlist.move_action': 'తరలించు',
   'playlist.video_fallback': 'లోడ్ అవుతోంది...',
-  'playlist.track_fallback': 'ట్రాక్ {{idx}}',
   'playlist.video_number': 'వీడియో {{idx}}',
   'playlist.deferred_load_hint': 'పూర్తి ట్రాక్ జాబితాను లోడ్ చేయడానికి ప్లే చేయండి',
   'playlist.host_answer_pending': 'హోస్ట్ పరికరం స్పందన కోసం వేచి ఉంది',
@@ -234,9 +229,6 @@ const te: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'నోటిఫికేషన్, చేరడం, వెళ్లిపోవడం, టచ్ సౌండ్‌లను ఆన్ లేదా ఆఫ్ చేయండి.',
   'settings.reverb_desc': 'సౌండ్ రీవర్బ్, ప్రతిధ్వనిని సర్దుబాటు చేయండి.',
   'settings.eq_desc': 'సౌండ్ టోన్‌ను సర్దుబాటు చేయండి. వాల్యూమ్ నియంత్రణతో కలిపి ఉపయోగించండి.',
-  'settings.surround_desc': 'మరింత లీనమయ్యే సౌండ్ కోసం ఛానెల్‌ల మధ్య విభజనను పెంచుతుంది.',
-  'settings.bass_desc': 'మరింత ప్రభావం కోసం తక్కువ ఫ్రీక్వెన్సీలను కృత్రిమంగా రూపొందిస్తుంది.',
-  'settings.exciter_desc': 'మరింత స్పష్టత కోసం అత్యధిక ఫ్రీక్వెన్సీలను రూపొందిస్తుంది.',
   'settings.role_center_desc': 'ఈ పరికరం సెంటర్ స్పీకర్‌గా పనిచేస్తోంది.\nదీన్ని మధ్యలో ఉంచండి.',
   'settings.role_left_desc': 'ఈ పరికరం ఎడమ స్పీకర్‌గా పనిచేస్తోంది.\nదీన్ని ఎడమవైపు ఉంచండి.',
   'settings.role_right_desc': 'ఈ పరికరం కుడి స్పీకర్‌గా పనిచేస్తోంది.\nదీన్ని కుడివైపు ఉంచండి.',
@@ -275,9 +267,6 @@ const te: Record<I18nKey, string> = {
   'settings.eq_off': 'ఆఫ్',
   'settings.lowpass': 'లో-పాస్',
   'settings.highpass': 'హై-పాస్',
-  'settings.surround_title': 'వర్చువల్ సరౌండ్',
-  'settings.bass_title': 'వర్చువల్ బేస్',
-  'settings.exciter_title': 'వర్చువల్ ట్రెబుల్',
   'settings.subwoofer_adjust': 'సబ్‌వూఫర్ కటాఫ్',
   'settings.subwoofer_cutoff': 'సబ్‌వూఫర్ కటాఫ్ ఫ్రీక్వెన్సీ',
   'settings.default_0pct': 'డిఫాల్ట్ 0%',
@@ -327,7 +316,6 @@ const te: Record<I18nKey, string> = {
   'connect.kick_title': 'పరికరాన్ని తొలగించు',
   'connect.kick_message': 'సెషన్ నుండి {{name}}ను తొలగించాలా?',
   'connect.kick_yes': 'తొలగించు',
-  'connect.kick_no': 'వద్దు',
   'connect.kicked_title': 'సెషన్ నుండి తొలగించబడ్డారు',
   'connect.kicked_message': 'హోస్ట్ లేదా ఒక అడ్మిన్ మిమ్మల్ని తొలగించారు.',
   'connect.copy_invite_link': 'ఆహ్వాన లింక్‌ను కాపీ చేయి',
@@ -345,7 +333,6 @@ const te: Record<I18nKey, string> = {
   'connect.pin_enabled_removed_message': 'హోస్ట్ గది పాస్‌వర్డ్ సెట్ చేశారు. మళ్లీ చేరడానికి దాన్ని నమోదు చేయండి.',
   'connect.pin_changed_removed_message':
     'హోస్ట్ గది పాస్‌వర్డ్‌ను మార్చారు. మళ్లీ చేరడానికి కొత్త పాస్‌వర్డ్‌ను నమోదు చేయండి.',
-  'connect.signaling_healthy': 'గది సర్వర్ ఆన్‌లైన్‌లో ఉంది',
   'connect.signaling_expired': 'గది కనెక్షన్ ముగిసింది',
   'connect.signaling_expired_detail':
     'ఈ గదికి మళ్లీ కనెక్ట్ అయ్యే సమయం ముగిసింది.\nప్రస్తుత ప్లేబ్యాక్ కొనసాగుతుంది. మళ్లీ చేరితే ప్రస్తుత సెషన్ నుండి మీరు డిస్‌కనెక్ట్ అవుతారు, ప్లేబ్యాక్ కూడా ఆగిపోతుంది.',
@@ -353,14 +340,9 @@ const te: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'మళ్లీ కనెక్ట్ అవుతోంది…',
   'connect.signaling_failed': 'సర్వర్ కనెక్షన్ విఫలమైంది',
   'connect.signaling_recover_action': 'మళ్లీ కనెక్ట్ చేయి',
-  'connect.signaling_recovery_wait': 'గది సర్వర్‌ను మళ్లీ తనిఖీ చేస్తోంది.',
-  'connect.signaling_reconnecting': 'గది సర్వర్‌కు మళ్లీ కనెక్ట్ అవుతోంది · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'గది సర్వర్ కనెక్షన్ పునరుద్ధరించబడింది.',
   'connect.signaling_exhausted': 'గది సర్వర్ స్పందించడం లేదు.\nకొత్తగా ఎవరూ కనెక్ట్ కాలేరు.',
   'connect.signaling_exhausted_device': 'కనెక్షన్ సర్వర్ స్పందించడం లేదు.\nమీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేయండి.',
   'connect.signaling_retry': 'మళ్లీ ప్రయత్నించు',
-  'connect.signaling_restart': 'సెషన్‌ను మళ్లీ ప్రారంభించు',
-  'connect.signaling_new_room': 'కొత్త గదిని ప్రారంభించు',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'గదిని సృష్టించు',
@@ -373,9 +355,6 @@ const te: Record<I18nKey, string> = {
   'demo.try_later_toast': 'సహాయం ట్యాబ్ నుండి ఎప్పుడైనా ప్రయత్నించవచ్చు',
   'demo.track_info': 'ట్రాక్ సమాచారం',
   'demo.exit': 'డెమో నుండి బయటకు వెళ్లు',
-  'demo.credit': 'డెమో ట్రాక్',
-  'demo.role_title': 'ఈ పరికరం పాత్రను సెట్ చేయి',
-  'demo.effects_title': 'ఎఫెక్ట్‌లను ప్రయత్నించు',
   'demo.reverb': 'రీవర్బ్',
   'demo.bass_boost': 'బేస్ బూస్ట్',
   'demo.treble_boost': 'ట్రెబుల్ బూస్ట్',
@@ -429,13 +408,11 @@ const te: Record<I18nKey, string> = {
   'help.need_help': 'సహాయం కావాలా?',
   'help.install_app': 'వెబ్ యాప్‌ను ఇన్‌స్టాల్ చేయి',
   'help.local_recommended': 'లోకల్ నెట్‌వర్క్ సిఫార్సు చేయబడింది',
-  'help.connect_all_wifi': 'ఒకే నెట్‌వర్క్‌లోని కనెక్షన్‌లు అత్యంత నమ్మదగినవి',
   'help.local_file': 'లోకల్ ఫైల్‌ను ఎంచుకో',
   'help.load_local': 'లోకల్ ఫైల్‌ను లోడ్ చేయి',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'YouTube మోడ్‌లో పాత్ర సెట్టింగ్‌లు, ఆడియో ఎఫెక్ట్‌లు అందుబాటులో ఉండవు.',
   'help.media_synced_detail': 'ఎంచుకున్న మీడియా కనెక్ట్ అయిన అన్ని పరికరాల్లో ఒకేసారి ప్లే అవుతుంది.',
-  'help.wifi_hotspot': 'హాట్‌స్పాట్‌తో కూడా అందరినీ ఒకే నెట్‌వర్క్‌లో ఉంచవచ్చు',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'చాట్',
@@ -468,7 +445,6 @@ const te: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT కేవలం PRO గదుల్లో మాత్రమే అందుబాటులో ఉంటుంది',
   'chat.bot_processing': 'BOT దీనిపై పని చేస్తోంది...',
   'chat.bot_busy': 'ప్రస్తుత అభ్యర్థన పూర్తయ్యాక మళ్లీ పంపండి',
-  'chat.bot_completed': 'BOT అభ్యర్థన పూర్తయింది',
   'chat.bot_failed': 'BOT అభ్యర్థనను పూర్తి చేయలేకపోయింది',
   'chat.bot_no_results': 'సరిపోయే ట్రాక్ కనబడలేదు',
   'chat.bot_not_run': 'ఆ అభ్యర్థనను అమలు చేయలేదు',
@@ -574,7 +550,6 @@ const te: Record<I18nKey, string> = {
   'chat.copy_hint': 'ఈ చాట్ సందేశాన్ని కాపీ చేయడానికి Enter నొక్కండి',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'YouTube లింక్‌ను నమోదు చేయి',
   'youtube.enter_source': 'YouTube లింక్ లేదా సెర్చ్ పదం',
   'youtube.enter_link_prompt': 'YouTube లింక్ లేదా సెర్చ్ పదాన్ని నమోదు చేయండి',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -588,7 +563,6 @@ const te: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube లోడ్ సమయం ముగిసింది\nమళ్లీ ప్రయత్నించండి',
   'youtube.invalid_link': 'చెల్లని YouTube లింక్',
   'youtube.effects_disabled': 'కలిసి YouTube చూడండి\nఅధునాతన ఆడియో ఎఫెక్ట్‌లు ఆఫ్‌లో ఉంటాయి',
-  'youtube.enter_link_placeholder': 'వీడియో లేదా ప్లేలిస్ట్ లింక్‌ను నమోదు చేయి',
   'youtube.enter_source_toast': 'YouTube లింక్ లేదా సెర్చ్ పదాన్ని నమోదు చేయండి',
   'youtube.fetching_info': 'వీడియో సమాచారం లోడ్ అవుతోంది...',
   'youtube.fetch_failed': 'వీడియో సమాచారం లోడ్ కాలేదు',
@@ -596,7 +570,6 @@ const te: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'గరిష్ఠంగా 5,000 వీడియోలను జోడించవచ్చు',
   'youtube.playlist_name_unknown': 'ఈ ప్లేలిస్ట్‌ను జోడించవచ్చు',
   'youtube.playlist_refused_video_added': 'ప్లేలిస్ట్ లేకుండా ఈ వీడియో మాత్రమే జోడించబడుతోంది',
-  'youtube.enter_link_toast': 'YouTube లింక్‌ను నమోదు చేయండి',
   'youtube.tap_to_play': 'ప్లే చేయడానికి ట్యాప్ చేయండి',
   'youtube.added_to_playlist': 'ప్లేలిస్ట్‌కు జోడించబడింది',
   'youtube.search_button': 'సెర్చ్',
@@ -612,7 +585,6 @@ const te: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'డిస్‌కనెక్ట్ అయింది',
-  'network.cant_join': 'సెషన్ కనిపించలేదు.\nమీ నెట్‌వర్క్‌ను తనిఖీ చేయండి.',
   'network.session_full': 'గది నిండిపోయింది',
   'network.session_full_detail': 'హోస్ట్‌తో కలిపి గరిష్ఠంగా 100 పరికరాలు ఇప్పటికే ఈ గదిలో కనెక్ట్ అయ్యాయి.',
   'network.op_granted': 'అడ్మిన్ అనుమతి మంజూరు చేయబడింది',
@@ -707,7 +679,6 @@ const te: Record<I18nKey, string> = {
   'toast.session_mismatch': 'సెషన్ సరిపోలలేదు\nఫైల్ బదిలీ మళ్లీ ప్రయత్నిస్తుంది',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'సర్వర్ నుండి డెమో ట్రాక్ లోడ్ అవుతోంది...',
   'transfer.demo_loaded': 'డెమో ట్రాక్ సిద్ధంగా ఉంది',
   'transfer.demo_load_fail': 'డెమో లోడ్ విఫలమైంది',
   'transfer.demo_loading_short': 'డెమో ట్రాక్ లోడ్ అవుతోంది...',
@@ -741,7 +712,6 @@ const te: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS అవసరం: సురక్షిత కనెక్షన్‌లో మాత్రమే పనిచేస్తుంది',
-  'error.browser_update': 'మీ బ్రౌజర్‌ను తాజా వెర్షన్‌కు అప్‌డేట్ చేయండి.',
   'error.load_failed': 'లోడ్ విఫలమైంది: {{msg}}',
   'error.track_unplayable': 'ఈ ట్రాక్‌ను ప్లే చేయడం సాధ్యం కాదు',
   'error.long_file_format': 'ఈ ఫార్మాట్‌లోని పొడవైన ఫైల్‌లను ప్లే చేయడం సాధ్యం కాదు',
@@ -750,8 +720,6 @@ const te: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'ఆడియో ఇంజిన్‌ను సిద్ధం చేయలేకపోయాం',
   'error.session_create_fail': 'సెషన్‌ను సృష్టించలేకపోయాం',
   'error.network_generic': 'నెట్‌వర్క్ లోపం సంభవించింది',
-  'error.session_handshake_failed':
-    'సెషన్ కనెక్షన్‌ను పూర్తి చేయలేకపోయాం. రెండు పరికరాలను రిఫ్రెష్ చేసి మళ్లీ ప్రయత్నించండి.',
   'error.host_unreachable': 'హోస్ట్ పరికరానికి కనెక్ట్ కాలేకపోయాం',
   'error.host_disconnected': 'హోస్ట్ నుండి డిస్‌కనెక్ట్ అయ్యారు',
   'error.host_conn_error': 'హోస్ట్‌కు కనెక్ట్ అవుతున్నప్పుడు లోపం సంభవించింది',
@@ -770,8 +738,6 @@ const te: Record<I18nKey, string> = {
   'error.webrtc_failed': 'WebRTC కనెక్షన్ విఫలమైంది\nమీ బ్రౌజర్ సెట్టింగ్‌లను తనిఖీ చేయండి',
   'error.browser_unsupported': 'ఈ బ్రౌజర్‌తో రియల్-టైమ్ కనెక్షన్‌లు చేయడం సాధ్యం కాదు\nChrome లేదా Safari ప్రయత్నించండి',
   'error.ssl_required': 'సురక్షిత కనెక్షన్ (HTTPS) అవసరం',
-  'error.room_password_required': 'ఈ గదికి పాస్‌వర్డ్ అవసరం.',
-  'error.room_password_invalid': 'గది పాస్‌వర్డ్ సరిపోలలేదు.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'లోకల్ ఫైల్‌లను జోడించు',
@@ -806,8 +772,6 @@ const te: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'ఆడియోను పునరుద్ధరించు',
   'dialog.background_resume_message': 'సింక్ సరిగా లేకపోతే లేదా ఆడియో ప్లే కాకపోతే యాప్‌ను పూర్తిగా మూసి మళ్లీ తెరవండి.',
   'dialog.background_resume_host_message': 'సింక్ సరిగా లేకపోతే లేదా ఆడియో ప్లే కాకపోతే పాజ్ చేసి మళ్లీ ప్లే చేయండి.',
-  'dialog.background_resume_sync_fallback_message':
-    'సింక్ సరిగా లేకపోతే లేదా ఆడియో ప్లే కాకపోతే యాప్‌ను పూర్తిగా మూసి మళ్లీ తెరవండి.',
   'dialog.got_it': 'అర్థమైంది',
   'dialog.continue_using': 'కొనసాగించు',
   'dialog.leave_session': 'బయటకు వెళ్లు',
@@ -887,7 +851,6 @@ const te: Record<I18nKey, string> = {
     'సహాయం కోసం గది యజమానిని అడగండి. మీరు గది యజమాని అయితే contact@musixquare.com ను సంప్రదించండి.',
   'pro.suspended_link_message':
     'ఈ లింక్‌ను ఇక ఉపయోగించలేరు. కొత్త లింక్ కావాలంటే contact@musixquare.com ను సంప్రదించండి.',
-  'pro.loading': 'PRO గది లోడ్ అవుతోంది...',
   'pro.reconnecting': 'మళ్లీ కనెక్ట్ అవుతోంది...',
   'pro.connecting_server': 'సర్వర్‌కు కనెక్ట్ అవుతోంది...',
   'pro.pin_title': 'గది పాస్‌వర్డ్‌ను నమోదు చేయి',
@@ -961,8 +924,6 @@ const te: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} వెళ్లిపోయారు',
   'chat.peer_renamed': '{{old}} తమ మారుపేరును {{name}}గా మార్చారు',
   'chat.peers_disconnected': '{{count}} మంది వెళ్లిపోయారు',
-  'chat.participant_connection_unstable_recovering':
-    '{{name}} కనెక్షన్ అస్థిరంగా ఉంది. పునరుద్ధరించడానికి ప్రయత్నిస్తోంది.',
   'chat.empty_html': 'ఇంకా సందేశాలు లేవు.<br>మొదటి సందేశాన్ని పంపండి!',
   'chat.msg_truncated': 'సందేశం {{max}} అక్షరాలకు కుదించబడింది',
   'chat.limit_remaining': 'మిగిలిన అక్షరాలు: {{count}}',
@@ -996,7 +957,6 @@ const te: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“ఆడియోను షేర్ చేయి” ఆన్ చేయలేదు\nమళ్లీ ప్రయత్నించండి',
   'system_audio.no_audio_window': 'విండోకు బదులుగా ట్యాబ్ లేదా పూర్తి స్క్రీన్‌ను ఎంచుకోండి',
   'system_audio.stop': 'షేరింగ్‌ను ఆపు',
-  'system_audio.stop_compact': 'ఆపు',
   'system_audio.started': 'సిస్టమ్ ఆడియోలో కొద్దిగా ఆలస్యం ఉండవచ్చు\nఈ కంప్యూటర్ వాల్యూమ్‌ను వీలైనంత తగ్గించండి',
   'system_audio.stopped': 'సిస్టమ్ ఆడియో షేరింగ్ ముగిసింది\nప్లేలిస్ట్ మళ్లీ ప్రారంభమవుతోంది',
   'system_audio.ended': 'సిస్టమ్ ఆడియో షేరింగ్ ముగిసింది',

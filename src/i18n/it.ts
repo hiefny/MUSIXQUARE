@@ -39,13 +39,10 @@ const it: Record<I18nKey, string> = {
   'common.pause': 'Pausa',
   'setup.carousel_pause': 'Metti in pausa la rotazione automatica delle slide',
   'setup.carousel_dot_aria': 'Slide {{current}} di {{total}}',
-  'common.message': 'Messaggio',
   'common.mix': 'Mix',
   'common.wait': 'Un momento...',
   'common.guest': 'Partecipante',
   'common.help': 'Aiuto',
-  'common.increase': 'Aumenta',
-  'common.decrease': 'Diminuisci',
   'common.done': 'Fatto',
   'common.sync': 'Sincronizza',
   'common.on': 'Attivo',
@@ -166,7 +163,6 @@ const it: Record<I18nKey, string> = {
   'player.select_media': 'Scegli cosa riprodurre',
   'player.play_together': 'Riproduci in sincronia',
   'player.play_speakers': 'Usa come altoparlante',
-  'player.auto_sync_label': 'Auto (ms)',
   'player.manual_sync_label': 'Sincronizzazione manuale (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -203,7 +199,6 @@ const it: Record<I18nKey, string> = {
   'playlist.copy_action': 'Copia',
   'playlist.move_action': 'Sposta',
   'playlist.video_fallback': 'Caricamento...',
-  'playlist.track_fallback': 'Traccia {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint':
     'Avvia la riproduzione per caricare le informazioni di tutte le tracce',
@@ -238,9 +233,6 @@ const it: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'Attiva o disattiva i suoni di avviso, ingresso, uscita e tocco.',
   'settings.reverb_desc': 'Regola riverbero e risonanza del suono.',
   'settings.eq_desc': 'Regola il timbro del suono. Usalo insieme al controllo del volume.',
-  'settings.surround_desc': 'Aumenta la separazione per un suono più avvolgente.',
-  'settings.bass_desc': 'Sintetizza le basse frequenze per dare più impatto.',
-  'settings.exciter_desc': 'Genera frequenze ultra-alte per dare più brillantezza.',
   'settings.role_center_desc':
     'Questo dispositivo funge da altoparlante centrale.\nPosizionalo al centro.',
   'settings.role_left_desc':
@@ -283,9 +275,6 @@ const it: Record<I18nKey, string> = {
   'settings.eq_off': 'Disattivo',
   'settings.lowpass': 'Filtro passa-basso',
   'settings.highpass': 'Filtro passa-alto',
-  'settings.surround_title': 'Surround virtuale',
-  'settings.bass_title': 'Bassi virtuali',
-  'settings.exciter_title': 'Alti virtuali',
   'settings.subwoofer_adjust': 'Taglio del subwoofer',
   'settings.subwoofer_cutoff': 'Frequenza di taglio',
   'settings.default_0pct': 'Predefinito 0%',
@@ -335,7 +324,6 @@ const it: Record<I18nKey, string> = {
   'connect.kick_title': 'Rimuovi dispositivo',
   'connect.kick_message': 'Vuoi rimuovere {{name}} dalla stanza?',
   'connect.kick_yes': 'Rimuovi',
-  'connect.kick_no': 'No',
   'connect.kicked_title': 'Rimosso',
   'connect.kicked_message': 'L’host o un amministratore ti ha rimosso.',
   'connect.copy_invite_link': 'Copia il link d’invito',
@@ -357,7 +345,6 @@ const it: Record<I18nKey, string> = {
     'L’host ha impostato una password per la stanza. Inseriscila per entrare di nuovo.',
   'connect.pin_changed_removed_message':
     'L’host ha cambiato la password della stanza. Inserisci la nuova password per entrare di nuovo.',
-  'connect.signaling_healthy': 'Server della stanza online',
   'connect.signaling_expired': 'Connessione alla stanza terminata',
   'connect.signaling_expired_detail':
     'Il tempo per riconnettersi a questa stanza è scaduto.\nLa riproduzione attuale continua. Se rientri, la connessione con la stanza corrente verrà interrotta e la riproduzione si fermerà.',
@@ -365,16 +352,11 @@ const it: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Riconnessione…',
   'connect.signaling_failed': 'Connessione al server non riuscita',
   'connect.signaling_recover_action': 'Riconnetti',
-  'connect.signaling_recovery_wait': 'Verifica del server della stanza in corso.',
-  'connect.signaling_reconnecting': 'Riconnessione al server della stanza · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Connessione al server della stanza ripristinata.',
   'connect.signaling_exhausted':
     'Il server della stanza non risponde.\nI nuovi partecipanti non possono connettersi.',
   'connect.signaling_exhausted_device':
     'Il server della stanza non risponde.\nVerifica la connessione internet.',
   'connect.signaling_retry': 'Riprova',
-  'connect.signaling_restart': 'Riavvia la stanza',
-  'connect.signaling_new_room': 'Avvia una nuova stanza',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'Crea una stanza',
@@ -387,9 +369,6 @@ const it: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Puoi avviare il tour in qualsiasi momento dalla scheda Aiuto',
   'demo.track_info': 'Info traccia',
   'demo.exit': 'Termina il tour',
-  'demo.credit': 'Traccia demo',
-  'demo.role_title': 'Imposta il ruolo di questo dispositivo',
-  'demo.effects_title': 'Prova gli effetti audio',
   'demo.reverb': 'Riverbero',
   'demo.bass_boost': 'Enfasi bassi',
   'demo.treble_boost': 'Enfasi alti',
@@ -447,8 +426,6 @@ const it: Record<I18nKey, string> = {
   'help.need_help': 'Serve aiuto?',
   'help.install_app': 'Installa l’app web',
   'help.local_recommended': 'Rete locale consigliata',
-  'help.connect_all_wifi':
-    'La connessione è più stabile quando tutti i dispositivi sono sulla stessa rete',
   'help.local_file': 'Seleziona file locale',
   'help.load_local': 'Carica file locale',
   'help.youtube_compat': 'YouTube',
@@ -456,8 +433,6 @@ const it: Record<I18nKey, string> = {
     'In modalità YouTube, le impostazioni dei ruoli e gli effetti audio non sono disponibili.',
   'help.media_synced_detail':
     'Il contenuto selezionato viene riprodotto contemporaneamente su tutti i dispositivi connessi.',
-  'help.wifi_hotspot':
-    'Puoi anche usare l’hotspot per connettere tutti i dispositivi alla stessa rete',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
@@ -491,7 +466,6 @@ const it: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'Il BOT è disponibile solo nelle stanze PRO',
   'chat.bot_processing': 'BOT sta elaborando la richiesta...',
   'chat.bot_busy': 'Invialo di nuovo quando la richiesta in corso è terminata',
-  'chat.bot_completed': 'Richiesta BOT completata',
   'chat.bot_failed': 'BOT non ha potuto completare la richiesta',
   'chat.bot_no_results': 'Nessuna traccia corrispondente',
   'chat.bot_not_run': 'Non ho eseguito l’azione',
@@ -611,7 +585,6 @@ const it: Record<I18nKey, string> = {
   'chat.copy_hint': 'Premi Invio per copiare questo messaggio',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'Inserisci link di YouTube',
   'youtube.enter_source': 'Link di YouTube o termine di ricerca',
   'youtube.enter_link_prompt': 'Inserisci un link di YouTube o un termine di ricerca',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -626,7 +599,6 @@ const it: Record<I18nKey, string> = {
   'youtube.invalid_link': 'Link di YouTube non valido',
   'youtube.effects_disabled':
     'Guarda YouTube insieme agli altri\nGli effetti audio avanzati sono disattivati',
-  'youtube.enter_link_placeholder': 'Inserisci il link di un video o di una playlist',
   'youtube.enter_source_toast': 'Inserisci un termine di ricerca o un link di YouTube',
   'youtube.fetching_info': 'Recupero informazioni video...',
   'youtube.fetch_failed': 'Impossibile recuperare le informazioni del video',
@@ -634,7 +606,6 @@ const it: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Si possono aggiungere fino a 5.000 video',
   'youtube.playlist_name_unknown': 'Puoi aggiungere questa playlist',
   'youtube.playlist_refused_video_added': 'Viene aggiunto solo questo video, senza la playlist',
-  'youtube.enter_link_toast': 'Inserisci un link di YouTube',
   'youtube.tap_to_play': 'TOCCA PER RIPRODURRE',
   'youtube.added_to_playlist': 'Aggiunto alla playlist',
   'youtube.search_button': 'Cerca',
@@ -651,7 +622,6 @@ const it: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Connessione interrotta',
-  'network.cant_join': 'Stanza non trovata.\nVerifica la connessione di rete.',
   'network.session_full': 'La stanza è piena',
   'network.session_full_detail':
     'Questa stanza ha già raggiunto il massimo di 100 dispositivi connessi, incluso quello dell’host.',
@@ -763,7 +733,6 @@ const it: Record<I18nKey, string> = {
     'I dati della stanza non corrispondono\nIl trasferimento del file verrà ritentato',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Caricamento traccia demo dal server...',
   'transfer.demo_loaded': 'Traccia demo pronta',
   'transfer.demo_load_fail': 'Impossibile caricare la traccia demo',
   'transfer.demo_loading_short': 'Caricamento traccia demo...',
@@ -800,7 +769,6 @@ const it: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'È richiesto HTTPS: funziona solo con una connessione sicura',
-  'error.browser_update': 'Aggiorna il browser a una versione recente.',
   'error.load_failed': 'Caricamento non riuscito: {{msg}}',
   'error.track_unplayable': 'Impossibile riprodurre questa traccia',
   'error.long_file_format': 'I file lunghi in questo formato non si possono riprodurre',
@@ -809,8 +777,6 @@ const it: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Impossibile preparare il motore audio',
   'error.session_create_fail': 'Impossibile creare la stanza',
   'error.network_generic': 'Errore di rete rilevato',
-  'error.session_handshake_failed':
-    'Impossibile completare la connessione alla stanza. Ricarica la pagina su entrambi i dispositivi e riprova.',
   'error.host_unreachable': 'Impossibile connettersi al dispositivo dell’host',
   'error.host_disconnected': 'Connessione con l’host interrotta',
   'error.host_conn_error': 'Errore di connessione con l’host',
@@ -831,8 +797,6 @@ const it: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Questo browser non supporta le connessioni in tempo reale\nUsa la versione più recente di Chrome o Safari',
   'error.ssl_required': 'È richiesta una connessione sicura (HTTPS)',
-  'error.room_password_required': 'Questa stanza richiede una password per accedere.',
-  'error.room_password_invalid': 'Password errata.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Aggiungi file locali',
@@ -869,8 +833,6 @@ const it: Record<I18nKey, string> = {
     'Se la sincronizzazione non è corretta o non senti l’audio, chiudi completamente l’app e riaprila.',
   'dialog.background_resume_host_message':
     'Se la sincronizzazione non è corretta o non senti l’audio, metti in pausa e riavvia la riproduzione.',
-  'dialog.background_resume_sync_fallback_message':
-    'Se la sincronizzazione non è corretta o non senti l’audio, chiudi completamente l’app e riaprila.',
   'dialog.got_it': 'Ho capito',
   'dialog.continue_using': 'Continua',
   'dialog.leave_session': 'Esci',
@@ -961,7 +923,6 @@ const it: Record<I18nKey, string> = {
     'Chiedi aiuto al proprietario della stanza. Se la stanza è tua, scrivi a contact@musixquare.com.',
   'pro.suspended_link_message':
     'Questo link non può più essere utilizzato. Se ti serve un nuovo link, scrivi a contact@musixquare.com.',
-  'pro.loading': 'Caricamento stanza PRO...',
   'pro.reconnecting': 'Riconnessione...',
   'pro.connecting_server': 'Connessione al server...',
   'pro.pin_title': 'Password della stanza',
@@ -1041,8 +1002,6 @@ const it: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} è uscito dalla stanza',
   'chat.peer_renamed': '{{old}} ha cambiato nickname in {{name}}',
   'chat.peers_disconnected': '{{count}} persone sono uscite dalla stanza',
-  'chat.participant_connection_unstable_recovering':
-    'La connessione di {{name}} è instabile. Tentativo di ripristino in corso.',
   'chat.empty_html': 'Nessun messaggio presente.<br>Scrivi il primo messaggio!',
   'chat.msg_truncated': 'Il messaggio è stato troncato a {{max}} caratteri',
   'chat.limit_remaining': 'Caratteri rimanenti: {{count}}',
@@ -1076,7 +1035,6 @@ const it: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '"Condividi audio" non abilitato\nRiprova',
   'system_audio.no_audio_window': 'Scegli una scheda o lo schermo intero invece di una finestra',
   'system_audio.stop': 'Interrompi condivisione',
-  'system_audio.stop_compact': 'Ferma',
   'system_audio.started':
     'L’audio di sistema potrebbe presentare una leggera latenza\nRiduci al minimo il volume di questo computer',
   'system_audio.stopped':

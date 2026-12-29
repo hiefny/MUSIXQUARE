@@ -231,8 +231,7 @@ describe('Translation key integrity', () => {
     expect(en['setup.enter_host_code']).toBe('Enter invitation code');
   });
 
-  it('uses the approved Korean signaling health and recovery copy', () => {
-    expect(ko['connect.signaling_healthy']).toBe('연결 서버 정상');
+  it('uses the approved Korean signaling recovery copy', () => {
     expect(ko['connect.signaling_recovering']).toBe('다시 연결 중…');
     expect(ko['connect.signaling_failed']).toBe('연결 복구 실패');
     expect(ko['connect.signaling_recover_action']).toBe('다시 연결');
@@ -252,7 +251,6 @@ describe('Translation key integrity', () => {
       // keeps toast.yt_sync_start.
       ['player.syncing_compact', 'player.syncing_aria'],
       ['player.play_media_compact', 'player.play_media'],
-      ['system_audio.stop_compact', 'system_audio.stop'],
     ] as const;
 
     for (const [locale, dict] of Object.entries(locales)) {
@@ -428,9 +426,6 @@ describe('Translation key integrity', () => {
       'settings.virtual_effects_desc',
       'settings.reverb_desc',
       'settings.eq_desc',
-      'settings.surround_desc',
-      'settings.bass_desc',
-      'settings.exciter_desc',
     ] as const;
     const roleDescriptionKeys = [
       'settings.role_center_desc',

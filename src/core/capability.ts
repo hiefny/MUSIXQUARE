@@ -307,7 +307,8 @@ async function getSecurityConfig(
 
 /** Drop the cached security-config probe so the next getSecurityConfig() re-fetches.
  *  Used on a 401 retry: a 401 means the endpoint really required capability, so a
- *  cached `capabilityRequired:false` (possibly from a failed-open probe) was wrong. */
+ *  cached `capabilityRequired:false` is out of date. A probe that failed open is
+ *  never cached. */
 function invalidateSecurityConfig(apiBase: string): void {
   configCache.delete(apiBase);
 }
@@ -762,13 +763,8 @@ async function requestCapabilityToken(
   throwIfAborted(signal);
   let turnstileToken = '';
   if (config.turnstileSiteKey) {
-    try {
-      turnstileToken = await settleWithAbort(getTurnstileToken(config.turnstileSiteKey), signal);
-      throwIfAborted(signal);
-    } catch (error) {
-      if (isCapabilityChallengeCancelled(error)) throw error;
-      throw error;
-    }
+    turnstileToken = await settleWithAbort(getTurnstileToken(config.turnstileSiteKey), signal);
+    throwIfAborted(signal);
   }
   if (config.turnstileRequired && !turnstileToken) {
     throw new Error('Turnstile required');
@@ -935,7 +931,7 @@ export async function fetchWithCapability(
 
   // 401 means the endpoint demanded capability. Either our token was stale, or
   // we sent none because the security-config probe failed open (a transient
-  // network blip → cached capabilityRequired:false). Invalidate the cached
+  // network blip) or its cached answer is out of date. Invalidate the cached
   // config + token, re-probe, and retry once. A genuinely unprotected endpoint
   // never reaches here (it won't 401), and the server still rejects a truly
   // invalid token — this widens recovery, not access.

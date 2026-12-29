@@ -42,13 +42,10 @@ const nl: Record<I18nKey, string> = {
   'common.pause': 'Pauzeren',
   'setup.carousel_pause': 'Automatische diawisseling pauzeren',
   'setup.carousel_dot_aria': 'Dia {{current}} van {{total}}',
-  'common.message': 'Bericht',
   'common.mix': 'Mix',
   'common.wait': 'Even geduld...',
   'common.guest': 'Deelnemer',
   'common.help': 'Help',
-  'common.increase': 'Verhogen',
-  'common.decrease': 'Verlagen',
   'common.done': 'Klaar',
   'common.sync': 'Synchroniseren',
   'common.on': 'Aan',
@@ -167,7 +164,6 @@ const nl: Record<I18nKey, string> = {
   'player.select_media': 'Kies media om af te spelen',
   'player.play_together': 'Synchroon afspelen',
   'player.play_speakers': 'Als luidspreker gebruiken',
-  'player.auto_sync_label': 'Automatisch (ms)',
   'player.manual_sync_label': 'Handmatige synchronisatie (ms)',
 
   // Playlist
@@ -204,7 +200,6 @@ const nl: Record<I18nKey, string> = {
   'playlist.copy_action': 'Kopiëren',
   'playlist.move_action': 'Verplaatsen',
   'playlist.video_fallback': 'Laden...',
-  'playlist.track_fallback': 'Track {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Speel af om de volledige tracklijst te laden',
   'playlist.host_answer_pending': 'Wachten op antwoord van het hostapparaat',
@@ -239,9 +234,6 @@ const nl: Record<I18nKey, string> = {
     'Schakel meldings-, binnenkomst-, vertrek- en aanraakgeluiden in of uit.',
   'settings.reverb_desc': 'Pas de galm en resonantie van het geluid aan.',
   'settings.eq_desc': 'Pas de klankkleur aan. Gebruik dit samen met de volumeregeling.',
-  'settings.surround_desc': 'Vergroot de scheiding voor een ruimtelijker geluid.',
-  'settings.bass_desc': 'Synthetiseert lage frequenties voor meer impact.',
-  'settings.exciter_desc': 'Genereert ultrahoge frequenties voor meer helderheid.',
   'settings.role_center_desc':
     'Dit apparaat dient als middenluidspreker.\nPlaats het in het midden.',
   'settings.role_left_desc':
@@ -284,9 +276,6 @@ const nl: Record<I18nKey, string> = {
   'settings.eq_off': 'Uit',
   'settings.lowpass': 'Laagdoorlaat',
   'settings.highpass': 'Hoogdoorlaat',
-  'settings.surround_title': 'Virtueel surroundgeluid',
-  'settings.bass_title': 'Virtuele bas',
-  'settings.exciter_title': 'Virtuele hoge tonen',
   'settings.subwoofer_adjust': 'Afsnijfrequentie van subwoofer',
   'settings.subwoofer_cutoff': 'Afsnijfrequentie',
   'settings.default_0pct': 'Standaard 0%',
@@ -336,7 +325,6 @@ const nl: Record<I18nKey, string> = {
   'connect.kick_title': 'Apparaat verwijderen',
   'connect.kick_message': '{{name}} uit de kamer verwijderen?',
   'connect.kick_yes': 'Verwijderen',
-  'connect.kick_no': 'Nee',
   'connect.kicked_title': 'Verwijderd',
   'connect.kicked_message': 'De host of een beheerder heeft je verwijderd.',
   'connect.copy_invite_link': 'Uitnodiging kopiëren',
@@ -356,7 +344,6 @@ const nl: Record<I18nKey, string> = {
     'De host heeft een kamerwachtwoord ingesteld. Voer het in om weer deel te nemen.',
   'connect.pin_changed_removed_message':
     'De host heeft het kamerwachtwoord gewijzigd. Voer het nieuwe wachtwoord in om weer deel te nemen.',
-  'connect.signaling_healthy': 'Kamerserver online',
   'connect.signaling_expired': 'Kamerverbinding beëindigd',
   'connect.signaling_expired_detail':
     'De tijd om opnieuw verbinding met deze kamer te maken is verstreken.\nHet afspelen gaat door. Als je opnieuw deelneemt, wordt de verbinding met de huidige kamer verbroken en stopt het afspelen.',
@@ -364,16 +351,11 @@ const nl: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Opnieuw verbinden…',
   'connect.signaling_failed': 'Serververbinding mislukt',
   'connect.signaling_recover_action': 'Herverbinden',
-  'connect.signaling_recovery_wait': 'De kamerserver wordt opnieuw gecontroleerd.',
-  'connect.signaling_reconnecting': 'Opnieuw verbinden met de kamerserver · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Verbinding met de kamerserver hersteld.',
   'connect.signaling_exhausted':
     'De kamerserver reageert niet.\nNieuwe deelnemers kunnen geen verbinding maken.',
   'connect.signaling_exhausted_device':
     'De kamerserver reageert niet.\nControleer je internetverbinding.',
   'connect.signaling_retry': 'Opnieuw',
-  'connect.signaling_restart': 'Kamer opnieuw starten',
-  'connect.signaling_new_room': 'Nieuwe kamer starten',
 
   // Setup and demo
   'setup.host_button': 'Kamer maken',
@@ -386,9 +368,6 @@ const nl: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Je kunt dit altijd proberen via de Help-tab',
   'demo.track_info': 'Trackinfo',
   'demo.exit': 'Demo afsluiten',
-  'demo.credit': 'Demotrack',
-  'demo.role_title': 'Rol van dit apparaat instellen',
-  'demo.effects_title': 'Effecten proberen',
   'demo.reverb': 'Galm',
   'demo.bass_boost': 'Bas versterken',
   'demo.treble_boost': 'Treble boost',
@@ -446,7 +425,6 @@ const nl: Record<I18nKey, string> = {
   'help.need_help': 'Hulp nodig?',
   'help.install_app': 'Webapp installeren',
   'help.local_recommended': 'Lokaal netwerk aanbevolen',
-  'help.connect_all_wifi': 'Verbindingen op hetzelfde netwerk zijn het betrouwbaarst',
   'help.local_file': 'Lokaal bestand kiezen',
   'help.load_local': 'Lokaal bestand laden',
   'help.youtube_compat': 'YouTube',
@@ -454,7 +432,6 @@ const nl: Record<I18nKey, string> = {
     'In YouTube-modus zijn rolinstellingen en audio-effecten niet beschikbaar.',
   'help.media_synced_detail':
     'De gekozen media worden tegelijk afgespeeld op alle verbonden apparaten.',
-  'help.wifi_hotspot': 'Een hotspot kan iedereen ook op hetzelfde netwerk zetten',
 
   // Chat
   'chat.title': 'Chat',
@@ -486,7 +463,6 @@ const nl: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'De BOT is alleen beschikbaar in PRO-kamers',
   'chat.bot_processing': 'BOT verwerkt het verzoek...',
   'chat.bot_busy': 'Stuur het opnieuw als het huidige verzoek klaar is',
-  'chat.bot_completed': 'BOT-verzoek voltooid',
   'chat.bot_failed': 'BOT kon het verzoek niet uitvoeren',
   'chat.bot_no_results': 'Geen passende track gevonden',
   'chat.bot_not_run': 'Ik heb dat niet uitgevoerd',
@@ -608,8 +584,6 @@ const nl: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} is vertrokken',
   'chat.peer_renamed': '{{old}} heeft de bijnaam gewijzigd in {{name}}',
   'chat.peers_disconnected': '{{count}} personen zijn vertrokken',
-  'chat.participant_connection_unstable_recovering':
-    'De verbinding van {{name}} is instabiel. We proberen deze te herstellen.',
   'chat.empty_html': 'Nog geen berichten.<br>Stuur het eerste bericht!',
   'chat.msg_truncated': 'Bericht ingekort tot {{max}} tekens',
   'chat.limit_remaining': 'Resterende tekens: {{count}}',
@@ -617,7 +591,6 @@ const nl: Record<I18nKey, string> = {
   'chat.scroll_to_bottom': 'Naar onderen scrollen',
 
   // YouTube
-  'youtube.enter_link': 'YouTube-link invoeren',
   'youtube.enter_source': 'YouTube-link of zoekterm',
   'youtube.enter_link_prompt': 'Voer een YouTube-link of zoekterm in',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -631,7 +604,6 @@ const nl: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube laden duurde te lang\nProbeer opnieuw',
   'youtube.invalid_link': 'Ongeldige YouTube-link',
   'youtube.effects_disabled': 'Samen YouTube kijken\nGeavanceerde audio-effecten zijn uit',
-  'youtube.enter_link_placeholder': 'Voer een video- of afspeellijstlink in',
   'youtube.enter_source_toast': 'Voer een YouTube-link of zoekterm in',
   'youtube.fetching_info': 'Video-info laden...',
   'youtube.fetch_failed': 'Video-info kon niet worden geladen',
@@ -640,7 +612,6 @@ const nl: Record<I18nKey, string> = {
   'youtube.playlist_name_unknown': 'Je kunt deze afspeellijst toevoegen',
   'youtube.playlist_refused_video_added':
     'Alleen deze video wordt toegevoegd, zonder de afspeellijst',
-  'youtube.enter_link_toast': 'Voer een YouTube-link in',
   'youtube.tap_to_play': 'TIK OM AF TE SPELEN',
   'youtube.added_to_playlist': 'Toegevoegd aan afspeellijst',
   'youtube.search_button': 'Zoeken',
@@ -657,7 +628,6 @@ const nl: Record<I18nKey, string> = {
 
   // Network
   'network.disconnected': 'Verbinding verbroken',
-  'network.cant_join': 'Kamer niet gevonden.\nControleer je netwerk.',
   'network.session_full': 'De kamer is vol',
   'network.session_full_detail':
     'Deze kamer heeft al het maximum van 100 verbonden apparaten, inclusief de host.',
@@ -764,7 +734,6 @@ const nl: Record<I18nKey, string> = {
     'De kamer komt niet overeen\nDe bestandsoverdracht wordt opnieuw geprobeerd',
 
   // Transfer and remote sharing
-  'transfer.demo_loading': 'Demotrack laden vanaf server...',
   'transfer.demo_loaded': 'Demotrack klaar',
   'transfer.demo_load_fail': 'Demo laden mislukt',
   'transfer.demo_loading_short': 'Demotrack laden...',
@@ -800,7 +769,6 @@ const nl: Record<I18nKey, string> = {
 
   // Error
   'error.https_required': 'HTTPS vereist: werkt alleen via een beveiligde verbinding',
-  'error.browser_update': 'Werk je browser bij naar een recente versie.',
   'error.load_failed': 'Laden mislukt: {{msg}}',
   'error.track_unplayable': 'Deze track kan niet worden afgespeeld',
   'error.long_file_format': 'Lange bestanden in deze indeling kunnen niet worden afgespeeld',
@@ -809,8 +777,6 @@ const nl: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Audio-engine kon niet worden voorbereid',
   'error.session_create_fail': 'De kamer kon niet worden gemaakt',
   'error.network_generic': 'Er is een netwerkfout opgetreden',
-  'error.session_handshake_failed':
-    'De verbinding met de kamer kon niet worden voltooid. Vernieuw de pagina op beide apparaten en probeer het opnieuw.',
   'error.host_unreachable': 'Kan geen verbinding maken met het hostapparaat',
   'error.host_disconnected': 'Verbinding met de host verbroken',
   'error.host_conn_error': 'Er is een fout opgetreden bij verbinden met de host',
@@ -830,8 +796,6 @@ const nl: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Deze browser ondersteunt geen realtime verbindingen\nProbeer Chrome of Safari',
   'error.ssl_required': 'Een beveiligde verbinding (HTTPS) is vereist',
-  'error.room_password_required': 'Deze kamer vereist een wachtwoord.',
-  'error.room_password_invalid': 'Het kamerwachtwoord klopt niet.',
 
   // Dialog
   'dialog.large_room_file.title': 'Bestanden delen in een grote kamer',
@@ -873,8 +837,6 @@ const nl: Record<I18nKey, string> = {
     'Als de synchronisatie niet klopt of er geen audio wordt afgespeeld, sluit je de app volledig en open je hem opnieuw.',
   'dialog.background_resume_host_message':
     'Als de synchronisatie niet klopt of er geen audio wordt afgespeeld, pauzeer je het afspelen en start je het opnieuw.',
-  'dialog.background_resume_sync_fallback_message':
-    'Als de synchronisatie niet klopt of er geen audio wordt afgespeeld, sluit je de app volledig en open je hem opnieuw.',
   'dialog.got_it': 'Begrepen',
   'dialog.continue_using': 'Doorgaan',
   'dialog.leave_session': 'Verlaten',
@@ -965,7 +927,6 @@ const nl: Record<I18nKey, string> = {
     'Neem contact op met de kamereigenaar. Mail naar contact@musixquare.com als de kamer van jou is.',
   'pro.suspended_link_message':
     'Deze link kan niet meer worden gebruikt. Mail naar contact@musixquare.com als je een nieuwe link nodig hebt.',
-  'pro.loading': 'PRO-kamer laden...',
   'pro.reconnecting': 'Opnieuw verbinden...',
   'pro.connecting_server': 'Verbinden met de server...',
   'pro.pin_title': 'Kamerwachtwoord invoeren',
@@ -1066,7 +1027,6 @@ const nl: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '"Audio delen" was niet ingeschakeld\nProbeer opnieuw',
   'system_audio.no_audio_window': 'Kies een tabblad of het hele scherm in plaats van een venster',
   'system_audio.stop': 'Delen stoppen',
-  'system_audio.stop_compact': 'Stoppen',
   'system_audio.started':
     'Systeemaudio kan een kleine vertraging hebben\nZet het volume van deze computer zo laag mogelijk',
   'system_audio.stopped': 'Het delen van systeemaudio is gestopt\nDe afspeellijst wordt hervat',

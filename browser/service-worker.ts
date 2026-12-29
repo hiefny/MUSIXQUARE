@@ -379,10 +379,8 @@ async function getWindowClients(): Promise<readonly Client[]> {
   return serviceWorker.clients.matchAll({ type: 'window', includeUncontrolled: true });
 }
 
-// 'optional' names the font group that older generations staged. It stays an
-// owned family so retirement deletes those caches like any other.
 function cacheVersionFromName(cacheName: string): string | null {
-  return /^musixquare-(?:static|runtime|optional)-(v[1-9]\d*)$/.exec(cacheName)?.[1] || null; // brand-capitalization: allow-technical
+  return /^musixquare-(?:static|runtime)-(v[1-9]\d*)$/.exec(cacheName)?.[1] || null; // brand-capitalization: allow-technical
 }
 
 async function deleteRetiredCaches(
@@ -398,6 +396,8 @@ async function deleteRetiredCaches(
         // A controlling worker must never mutate a newer generation that is
         // installing or waiting in the same origin-wide CacheStorage.
         if (identity && (currentEpoch === null || identity.epoch > currentEpoch)) return false;
+        // The prefix alone also takes a cache kind that is no longer made, such
+        // as the font caches of old versions.
         return (
           key.startsWith('musixquare-') && // brand-capitalization: allow-technical
           ![STATIC_CACHE, RUNTIME_CACHE].includes(key) &&
@@ -1020,7 +1020,7 @@ async function deleteCachedResponseEverywhere(
   );
 }
 
-type OwnedCacheFamily = 'static' | 'runtime' | 'optional';
+type OwnedCacheFamily = 'static' | 'runtime';
 
 function cacheVersionEpoch(version: string): number | null {
   const match = /^v(\d+)$/u.exec(version);
@@ -1030,7 +1030,7 @@ function cacheVersionEpoch(version: string): number | null {
 }
 
 function ownedCacheIdentity(cacheName: string): { family: OwnedCacheFamily; epoch: number } | null {
-  const match = /^musixquare-(static|runtime|optional)-(v\d+)$/u.exec(cacheName); // brand-capitalization: allow-technical
+  const match = /^musixquare-(static|runtime)-(v\d+)$/u.exec(cacheName); // brand-capitalization: allow-technical
   if (!match) return null;
   const epoch = cacheVersionEpoch(match[2]!);
   if (epoch === null) return null;

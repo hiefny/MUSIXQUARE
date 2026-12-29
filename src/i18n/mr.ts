@@ -40,13 +40,10 @@ const mr: Record<I18nKey, string> = {
   'common.pause': 'विराम द्या',
   'setup.carousel_pause': 'स्लाइडचे स्वयंचलित फिरणे थांबवा',
   'setup.carousel_dot_aria': '{{total}} पैकी स्लाइड {{current}}',
-  'common.message': 'संदेश',
   'common.mix': 'मिश्रण',
   'common.wait': 'कृपया थांबा...',
   'common.guest': 'अतिथी',
   'common.help': 'मदत',
-  'common.increase': 'वाढवा',
-  'common.decrease': 'कमी करा',
   'common.done': 'पूर्ण',
   'common.sync': 'सिंक करा',
   'common.on': 'सुरू',
@@ -166,7 +163,6 @@ const mr: Record<I18nKey, string> = {
   'player.select_media': 'प्ले करण्यासाठी मीडिया निवडा',
   'player.play_together': 'सिंक करून प्ले करा',
   'player.play_speakers': 'स्पीकर म्हणून वापरा',
-  'player.auto_sync_label': 'स्वयंचलित (ms)',
   'player.manual_sync_label': 'मॅन्युअल सिंक (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -201,7 +197,6 @@ const mr: Record<I18nKey, string> = {
   'playlist.copy_action': 'कॉपी करा',
   'playlist.move_action': 'हलवा',
   'playlist.video_fallback': 'लोड होत आहे...',
-  'playlist.track_fallback': 'ट्रॅक {{idx}}',
   'playlist.video_number': 'व्हिडिओ {{idx}}',
   'playlist.deferred_load_hint': 'ट्रॅकची पूर्ण यादी लोड करण्यासाठी प्ले करा',
   'playlist.host_answer_pending': 'होस्ट डिव्हाइसच्या प्रतिसादाची वाट पाहत आहे',
@@ -233,9 +228,6 @@ const mr: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'सूचना, सामील होणे व बाहेर पडणे आणि स्पर्शाचे आवाज सुरू किंवा बंद करा.',
   'settings.reverb_desc': 'आवाजाचा प्रतिध्वनी आणि अनुनाद समायोजित करा.',
   'settings.eq_desc': 'आवाजाचा पोत समायोजित करा. आवाजाच्या पातळीच्या नियंत्रणासोबत वापरा.',
-  'settings.surround_desc': 'अधिक समृद्ध अनुभवासाठी ध्वनीचे विभाजन वाढवा.',
-  'settings.bass_desc': 'अधिक प्रभावासाठी कमी वारंवारतेचे ध्वनी तयार करा.',
-  'settings.exciter_desc': 'अधिक स्पष्टतेसाठी अतिउच्च वारंवारतेचे ध्वनी तयार करा.',
   'settings.role_center_desc': 'हे डिव्हाइस मध्य स्पीकर म्हणून काम करत आहे.\nते मध्यभागी ठेवा.',
   'settings.role_left_desc': 'हे डिव्हाइस डावा स्पीकर म्हणून काम करत आहे.\nते डाव्या बाजूला ठेवा.',
   'settings.role_right_desc': 'हे डिव्हाइस उजवा स्पीकर म्हणून काम करत आहे.\nते उजव्या बाजूला ठेवा.',
@@ -275,9 +267,6 @@ const mr: Record<I18nKey, string> = {
   'settings.eq_off': 'बंद',
   'settings.lowpass': 'लो-पास',
   'settings.highpass': 'हाय-पास',
-  'settings.surround_title': 'आभासी सराउंड',
-  'settings.bass_title': 'आभासी बेस',
-  'settings.exciter_title': 'आभासी ट्रेबल',
   'settings.subwoofer_adjust': 'सबवूफर कटऑफ',
   'settings.subwoofer_cutoff': 'सबवूफर कटऑफ वारंवारता',
   'settings.default_0pct': 'डीफॉल्ट 0%',
@@ -327,7 +316,6 @@ const mr: Record<I18nKey, string> = {
   'connect.kick_title': 'डिव्हाइस काढा',
   'connect.kick_message': '{{name}} यांना सत्रातून काढायचे?',
   'connect.kick_yes': 'काढा',
-  'connect.kick_no': 'नाही',
   'connect.kicked_title': 'सत्रातून काढले',
   'connect.kicked_message': 'होस्टने किंवा एखाद्या प्रशासकाने तुम्हाला काढले आहे.',
   'connect.copy_invite_link': 'आमंत्रण लिंक कॉपी करा',
@@ -346,7 +334,6 @@ const mr: Record<I18nKey, string> = {
     'होस्टने रूमचा पासवर्ड सेट केला आहे. पुन्हा सामील होण्यासाठी तो प्रविष्ट करा.',
   'connect.pin_changed_removed_message':
     'होस्टने रूमचा पासवर्ड बदलला आहे. पुन्हा सामील होण्यासाठी नवीन पासवर्ड प्रविष्ट करा.',
-  'connect.signaling_healthy': 'रूम सर्व्हर ऑनलाइन आहे',
   'connect.signaling_expired': 'रूमचे कनेक्शन संपले',
   'connect.signaling_expired_detail':
     'या रूमशी पुन्हा जोडण्याची वेळ संपली आहे.\nसध्याचे प्लेबॅक सुरू राहील. पुन्हा सामील झाल्यास सध्याच्या सत्रापासून तुमचे कनेक्शन तुटेल आणि प्लेबॅक थांबेल.',
@@ -354,14 +341,9 @@ const mr: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'पुन्हा कनेक्ट होत आहे…',
   'connect.signaling_failed': 'सर्व्हर कनेक्शन अयशस्वी',
   'connect.signaling_recover_action': 'पुन्हा कनेक्ट करा',
-  'connect.signaling_recovery_wait': 'रूम सर्व्हरची पुन्हा तपासणी सुरू आहे.',
-  'connect.signaling_reconnecting': 'रूम सर्व्हरशी पुन्हा कनेक्ट होत आहे · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'रूम सर्व्हरचे कनेक्शन पूर्ववत झाले.',
   'connect.signaling_exhausted': 'रूम सर्व्हर प्रतिसाद देत नाही.\nनवीन सहभागी कनेक्ट होऊ शकत नाहीत.',
   'connect.signaling_exhausted_device': 'कनेक्शन सर्व्हर प्रतिसाद देत नाही.\nतुमचे इंटरनेट कनेक्शन तपासा.',
   'connect.signaling_retry': 'पुन्हा प्रयत्न करा',
-  'connect.signaling_restart': 'सत्र पुन्हा सुरू करा',
-  'connect.signaling_new_room': 'नवीन रूम सुरू करा',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'रूम तयार करा',
@@ -374,9 +356,6 @@ const mr: Record<I18nKey, string> = {
   'demo.try_later_toast': 'मदत टॅबमधून कधीही फेरफटका मारू शकता',
   'demo.track_info': 'ट्रॅकची माहिती',
   'demo.exit': 'डेमोमधून बाहेर पडा',
-  'demo.credit': 'डेमो ट्रॅक',
-  'demo.role_title': 'या डिव्हाइसची भूमिका ठरवा',
-  'demo.effects_title': 'इफेक्ट वापरून पाहा',
   'demo.reverb': 'रिव्हर्ब',
   'demo.bass_boost': 'बेस बूस्ट',
   'demo.treble_boost': 'ट्रेबल बूस्ट',
@@ -429,13 +408,11 @@ const mr: Record<I18nKey, string> = {
   'help.need_help': 'मदत हवी आहे?',
   'help.install_app': 'वेब अ‍ॅप इन्स्टॉल करा',
   'help.local_recommended': 'स्थानिक नेटवर्कची शिफारस',
-  'help.connect_all_wifi': 'एकाच नेटवर्कवरील कनेक्शन सर्वाधिक विश्वासार्ह असतात',
   'help.local_file': 'स्थानिक फाइल निवडा',
   'help.load_local': 'स्थानिक फाइल लोड करा',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'YouTube मोडमध्ये भूमिका सेटिंग्ज आणि ऑडिओ इफेक्ट उपलब्ध नसतात.',
   'help.media_synced_detail': 'निवडलेले मीडिया सर्व कनेक्ट केलेल्या डिव्हाइसवर एकाच वेळी प्ले होते.',
-  'help.wifi_hotspot': 'हॉटस्पॉट वापरूनही सर्वांना एकाच नेटवर्कवर आणता येते',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'चॅट',
@@ -468,7 +445,6 @@ const mr: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT फक्त PRO रूममध्ये उपलब्ध आहे',
   'chat.bot_processing': 'BOT तुमच्या विनंतीवर काम करत आहे...',
   'chat.bot_busy': 'सध्याची विनंती पूर्ण झाल्यावर पुन्हा पाठवा',
-  'chat.bot_completed': 'BOT ची विनंती पूर्ण झाली',
   'chat.bot_failed': 'BOT विनंती पूर्ण करू शकला नाही',
   'chat.bot_no_results': 'जुळणारा ट्रॅक सापडला नाही',
   'chat.bot_not_run': 'ती विनंती चालवली नाही',
@@ -574,7 +550,6 @@ const mr: Record<I18nKey, string> = {
   'chat.copy_hint': 'हा चॅट संदेश कॉपी करण्यासाठी Enter दाबा',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'YouTube लिंक प्रविष्ट करा',
   'youtube.enter_source': 'YouTube लिंक किंवा शोध संज्ञा',
   'youtube.enter_link_prompt': 'YouTube लिंक किंवा शोध संज्ञा प्रविष्ट करा',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -588,7 +563,6 @@ const mr: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube लोड होण्याची वेळ संपली\nपुन्हा प्रयत्न करा',
   'youtube.invalid_link': 'अवैध YouTube लिंक',
   'youtube.effects_disabled': 'YouTube एकत्र पाहा\nप्रगत ऑडिओ इफेक्ट बंद आहेत',
-  'youtube.enter_link_placeholder': 'व्हिडिओ किंवा प्लेलिस्टची लिंक प्रविष्ट करा',
   'youtube.enter_source_toast': 'YouTube लिंक किंवा शोध संज्ञा प्रविष्ट करा',
   'youtube.fetching_info': 'व्हिडिओची माहिती लोड होत आहे...',
   'youtube.fetch_failed': 'व्हिडिओची माहिती लोड करता आली नाही',
@@ -596,7 +570,6 @@ const mr: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'जास्तीत जास्त 5,000 व्हिडिओ जोडता येतात',
   'youtube.playlist_name_unknown': 'ही प्लेलिस्ट जोडता येते',
   'youtube.playlist_refused_video_added': 'प्लेलिस्टशिवाय फक्त हा व्हिडिओ जोडला जात आहे',
-  'youtube.enter_link_toast': 'कृपया YouTube लिंक प्रविष्ट करा',
   'youtube.tap_to_play': 'प्ले करण्यासाठी टॅप करा',
   'youtube.added_to_playlist': 'प्लेलिस्टमध्ये जोडले',
   'youtube.search_button': 'शोधा',
@@ -612,7 +585,6 @@ const mr: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'कनेक्शन तुटले',
-  'network.cant_join': 'सत्र सापडले नाही.\nतुमचे नेटवर्क तपासा.',
   'network.session_full': 'रूम भरली आहे',
   'network.session_full_detail': 'या रूममध्ये होस्टसह कमाल 100 डिव्हाइस आधीच कनेक्ट आहेत.',
   'network.op_granted': 'प्रशासकीय परवानगी मंजूर केली',
@@ -710,7 +682,6 @@ const mr: Record<I18nKey, string> = {
   'toast.session_mismatch': 'सत्र जुळत नाही\nफाइल हस्तांतरणाचा पुन्हा प्रयत्न होईल',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'सर्व्हरवरून डेमो ट्रॅक लोड होत आहे...',
   'transfer.demo_loaded': 'डेमो ट्रॅक तयार आहे',
   'transfer.demo_load_fail': 'डेमो लोड अयशस्वी',
   'transfer.demo_loading_short': 'डेमो ट्रॅक लोड होत आहे...',
@@ -746,7 +717,6 @@ const mr: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS आवश्यक: फक्त सुरक्षित कनेक्शनवर कार्य करते',
-  'error.browser_update': 'तुमचा ब्राउझर अलीकडील आवृत्तीवर अद्ययावत करा.',
   'error.load_failed': 'लोड अयशस्वी: {{msg}}',
   'error.track_unplayable': 'हा ट्रॅक प्ले करता येत नाही',
   'error.long_file_format': 'या फॉरमॅटमधील मोठ्या लांबीच्या फाइल्स प्ले करता येत नाहीत',
@@ -755,8 +725,6 @@ const mr: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'ऑडिओ इंजिन तयार करता आले नाही',
   'error.session_create_fail': 'सत्र तयार करता आले नाही',
   'error.network_generic': 'नेटवर्क त्रुटी आली',
-  'error.session_handshake_failed':
-    'सत्राचे कनेक्शन पूर्ण करता आले नाही. दोन्ही डिव्हाइस रीफ्रेश करून पुन्हा प्रयत्न करा.',
   'error.host_unreachable': 'होस्ट डिव्हाइसशी कनेक्ट होता आले नाही',
   'error.host_disconnected': 'होस्टशी कनेक्शन तुटले',
   'error.host_conn_error': 'होस्टशी कनेक्ट करताना त्रुटी आली',
@@ -776,8 +744,6 @@ const mr: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'हा ब्राउझर रिअल-टाइम कनेक्शन करू शकत नाही\nChrome किंवा Safari वापरून पाहा',
   'error.ssl_required': 'सुरक्षित कनेक्शन (HTTPS) आवश्यक आहे',
-  'error.room_password_required': 'या रूमसाठी पासवर्ड आवश्यक आहे.',
-  'error.room_password_invalid': 'रूमचा पासवर्ड जुळत नाही.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'स्थानिक फाइल जोडा',
@@ -814,8 +780,6 @@ const mr: Record<I18nKey, string> = {
     'सिंक बिघडल्यास किंवा ऑडिओ प्ले होत नसल्यास अ‍ॅप पूर्णपणे बंद करून पुन्हा उघडा.',
   'dialog.background_resume_host_message':
     'सिंक बिघडल्यास किंवा ऑडिओ प्ले होत नसल्यास विराम देऊन पुन्हा प्ले करा.',
-  'dialog.background_resume_sync_fallback_message':
-    'सिंक बिघडल्यास किंवा ऑडिओ प्ले होत नसल्यास अ‍ॅप पूर्णपणे बंद करून पुन्हा उघडा.',
   'dialog.got_it': 'समजले',
   'dialog.continue_using': 'पुढे जा',
   'dialog.leave_session': 'बाहेर पडा',
@@ -901,7 +865,6 @@ const mr: Record<I18nKey, string> = {
     'मदतीसाठी रूमच्या मालकाशी संपर्क साधा. तुम्ही रूमचे मालक असल्यास contact@musixquare.com वर संपर्क साधा.',
   'pro.suspended_link_message':
     'ही लिंक यापुढे वापरता येणार नाही. नवीन लिंक हवी असल्यास contact@musixquare.com वर संपर्क साधा.',
-  'pro.loading': 'PRO रूम लोड होत आहे...',
   'pro.reconnecting': 'पुन्हा कनेक्ट होत आहे...',
   'pro.connecting_server': 'सर्व्हरशी कनेक्ट होत आहे...',
   'pro.pin_title': 'रूमचा पासवर्ड प्रविष्ट करा',
@@ -978,8 +941,6 @@ const mr: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} बाहेर पडले',
   'chat.peer_renamed': '{{old}} यांनी टोपणनाव बदलून {{name}} केले',
   'chat.peers_disconnected': '{{count}} जण बाहेर पडले',
-  'chat.participant_connection_unstable_recovering':
-    '{{name}} यांचे कनेक्शन अस्थिर आहे. पूर्ववत करण्याचा प्रयत्न सुरू आहे.',
   'chat.empty_html': 'अद्याप कोणतेही संदेश नाहीत.<br>पहिला संदेश पाठवा!',
   'chat.msg_truncated': 'संदेश {{max}} अक्षरांपर्यंत कापला',
   'chat.limit_remaining': 'शिल्लक अक्षरे: {{count}}',
@@ -1013,7 +974,6 @@ const mr: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“ऑडिओ शेअर करा” सुरू केले नव्हते\nपुन्हा प्रयत्न करा',
   'system_audio.no_audio_window': 'विंडोऐवजी टॅब किंवा संपूर्ण स्क्रीन निवडा',
   'system_audio.stop': 'शेअरिंग थांबवा',
-  'system_audio.stop_compact': 'थांबवा',
   'system_audio.started': 'सिस्टम ऑडिओमध्ये थोडा विलंब होऊ शकतो\nया संगणकाचा आवाज शक्य तितका कमी करा',
   'system_audio.stopped': 'सिस्टम ऑडिओ शेअरिंग संपले\nप्लेलिस्ट पुन्हा सुरू होत आहे',
   'system_audio.ended': 'सिस्टम ऑडिओ शेअरिंग संपले',

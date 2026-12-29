@@ -40,13 +40,10 @@ const ta: Record<I18nKey, string> = {
   'common.pause': 'இடைநிறுத்து',
   'setup.carousel_pause': 'ஸ்லைடுகள் தானாக மாறுவதை இடைநிறுத்து',
   'setup.carousel_dot_aria': '{{total}}-இல் {{current}}-ஆம் ஸ்லைடு',
-  'common.message': 'செய்தி',
   'common.mix': 'மிக்ஸ்',
   'common.wait': 'ஒரு கணம்...',
   'common.guest': 'விருந்தினர்',
   'common.help': 'உதவி',
-  'common.increase': 'அதிகரி',
-  'common.decrease': 'குறை',
   'common.done': 'முடிந்தது',
   'common.sync': 'ஒத்திசை',
   'common.on': 'இயக்கு',
@@ -166,7 +163,6 @@ const ta: Record<I18nKey, string> = {
   'player.select_media': 'இயக்க வேண்டிய மீடியாவைத் தேர்ந்தெடுக்கவும்',
   'player.play_together': 'ஒத்திசைத்து இயக்கு',
   'player.play_speakers': 'ஸ்பீக்கராகப் பயன்படுத்து',
-  'player.auto_sync_label': 'தானாக (ms)',
   'player.manual_sync_label': 'கைமுறை ஒத்திசைவு (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -202,7 +198,6 @@ const ta: Record<I18nKey, string> = {
   'playlist.copy_action': 'நகலெடு',
   'playlist.move_action': 'நகர்த்து',
   'playlist.video_fallback': 'ஏற்றப்படுகிறது...',
-  'playlist.track_fallback': 'டிராக் {{idx}}',
   'playlist.video_number': 'வீடியோ {{idx}}',
   'playlist.deferred_load_hint': 'முழு டிராக் பட்டியலை ஏற்ற இயக்கவும்',
   'playlist.host_answer_pending': 'ஹோஸ்ட் சாதனத்தின் பதிலுக்காகக் காத்திருக்கிறது',
@@ -236,9 +231,6 @@ const ta: Record<I18nKey, string> = {
     'அறிவிப்பு, சேர்தல், வெளியேறுதல் மற்றும் தொடுதல் ஒலிகளை இயக்கவும் அல்லது முடக்கவும்.',
   'settings.reverb_desc': 'ஒலியின் ரீவர்ப் மற்றும் அதிர்வைச் சரிசெய்யுங்கள்.',
   'settings.eq_desc': 'ஒலியின் தொனியைச் சரிசெய்யுங்கள். ஒலியளவுக் கட்டுப்பாட்டுடன் இதைப் பயன்படுத்துங்கள்.',
-  'settings.surround_desc': 'சூழ்ந்த ஒலி அனுபவத்திற்காகச் சேனல்களின் பிரிவை அதிகரிக்கும்.',
-  'settings.bass_desc': 'அதிகத் தாக்கத்திற்காகக் குறைந்த அதிர்வெண்களைச் செயற்கையாக உருவாக்கும்.',
-  'settings.exciter_desc': 'தெளிவை அதிகரிக்க மிக உயர்ந்த அதிர்வெண்களை உருவாக்கும்.',
   'settings.role_center_desc': 'இந்தச் சாதனம் நடு ஸ்பீக்கராகச் செயல்படுகிறது.\nஇதை நடுவில் வைக்கவும்.',
   'settings.role_left_desc': 'இந்தச் சாதனம் இடது ஸ்பீக்கராகச் செயல்படுகிறது.\nஇதை இடதுபுறம் வைக்கவும்.',
   'settings.role_right_desc': 'இந்தச் சாதனம் வலது ஸ்பீக்கராகச் செயல்படுகிறது.\nஇதை வலதுபுறம் வைக்கவும்.',
@@ -278,9 +270,6 @@ const ta: Record<I18nKey, string> = {
   'settings.eq_off': 'முடக்கு',
   'settings.lowpass': 'லோ-பாஸ்',
   'settings.highpass': 'ஹை-பாஸ்',
-  'settings.surround_title': 'விர்ச்சுவல் சரவுண்ட்',
-  'settings.bass_title': 'விர்ச்சுவல் பேஸ்',
-  'settings.exciter_title': 'விர்ச்சுவல் டிரெபிள்',
   'settings.subwoofer_adjust': 'சப்வூஃபர் கட்ஆஃப்',
   'settings.subwoofer_cutoff': 'சப்வூஃபர் கட்ஆஃப் அதிர்வெண்',
   'settings.default_0pct': 'இயல்புநிலை 0%',
@@ -330,7 +319,6 @@ const ta: Record<I18nKey, string> = {
   'connect.kick_title': 'சாதனத்தை நீக்கு',
   'connect.kick_message': 'அமர்விலிருந்து {{name}}-ஐ நீக்கவா?',
   'connect.kick_yes': 'நீக்கு',
-  'connect.kick_no': 'வேண்டாம்',
   'connect.kicked_title': 'அமர்விலிருந்து நீக்கப்பட்டீர்கள்',
   'connect.kicked_message': 'ஹோஸ்ட் அல்லது ஒரு நிர்வாகி உங்களை நீக்கியுள்ளார்.',
   'connect.copy_invite_link': 'அழைப்பு இணைப்பை நகலெடு',
@@ -348,7 +336,6 @@ const ta: Record<I18nKey, string> = {
   'connect.pin_enabled_removed_message': 'ஹோஸ்ட் அறைக் கடவுச்சொல்லை அமைத்துள்ளார். மீண்டும் சேர அதை உள்ளிடவும்.',
   'connect.pin_changed_removed_message':
     'ஹோஸ்ட் அறைக் கடவுச்சொல்லை மாற்றியுள்ளார். மீண்டும் சேரப் புதிய கடவுச்சொல்லை உள்ளிடவும்.',
-  'connect.signaling_healthy': 'அறை சர்வர் ஆன்லைனில் உள்ளது',
   'connect.signaling_expired': 'அறை இணைப்பு முடிந்தது',
   'connect.signaling_expired_detail':
     'இந்த அறையுடன் மீண்டும் இணைவதற்கான நேரம் முடிந்துவிட்டது.\nதற்போதைய பிளேபேக் தொடரும். மீண்டும் சேர்ந்தால் தற்போதைய அமர்விலிருந்து உங்கள் இணைப்பு துண்டிக்கப்படும், பிளேபேக்கும் நிறுத்தப்படும்.',
@@ -356,14 +343,9 @@ const ta: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'மீண்டும் இணைக்கிறது…',
   'connect.signaling_failed': 'சர்வர் இணைப்பு தோல்வியடைந்தது',
   'connect.signaling_recover_action': 'மீண்டும் இணை',
-  'connect.signaling_recovery_wait': 'அறை சர்வர் மீண்டும் சரிபார்க்கப்படுகிறது.',
-  'connect.signaling_reconnecting': 'அறை சர்வருடன் மீண்டும் இணைக்கிறது · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'அறை சர்வர் இணைப்பு மீட்கப்பட்டது.',
   'connect.signaling_exhausted': 'அறை சர்வர் பதிலளிக்கவில்லை.\nபுதிய பங்கேற்பாளர்கள் இணைய முடியாது.',
   'connect.signaling_exhausted_device': 'இணைப்பு சர்வர் பதிலளிக்கவில்லை.\nஇணைய இணைப்பைச் சரிபார்க்கவும்.',
   'connect.signaling_retry': 'மீண்டும் முயல்க',
-  'connect.signaling_restart': 'அமர்வை மீண்டும் தொடங்கு',
-  'connect.signaling_new_room': 'புதிய அறையைத் தொடங்கு',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'அறையை உருவாக்கு',
@@ -376,9 +358,6 @@ const ta: Record<I18nKey, string> = {
   'demo.try_later_toast': 'உதவித் தாவலில் இருந்து எப்போது வேண்டுமானாலும் இதை முயலலாம்',
   'demo.track_info': 'டிராக் தகவல்',
   'demo.exit': 'வெளியேறு',
-  'demo.credit': 'டெமோ டிராக்',
-  'demo.role_title': 'இந்தச் சாதனத்தின் பங்கை அமை',
-  'demo.effects_title': 'விளைவுகளை முயன்று பார்',
   'demo.reverb': 'ரீவர்ப்',
   'demo.bass_boost': 'பேஸ்',
   'demo.treble_boost': 'டிரெபிள்',
@@ -435,13 +414,11 @@ const ta: Record<I18nKey, string> = {
   'help.need_help': 'உதவி தேவையா?',
   'help.install_app': 'இணையப் பயன்பாட்டை நிறுவு',
   'help.local_recommended': 'உள்ளூர் நெட்வொர்க் பரிந்துரைக்கப்படுகிறது',
-  'help.connect_all_wifi': 'ஒரே நெட்வொர்க்கில் உள்ள இணைப்புகள் மிகவும் நம்பகமானவை',
   'help.local_file': 'உள்ளூர் கோப்பைத் தேர்ந்தெடு',
   'help.load_local': 'உள்ளூர் கோப்பை ஏற்று',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'YouTube பயன்முறையில் பங்கு அமைப்புகளும் ஆடியோ விளைவுகளும் கிடைக்காது.',
   'help.media_synced_detail': 'தேர்ந்தெடுத்த மீடியா இணைக்கப்பட்ட எல்லாச் சாதனங்களிலும் ஒரே நேரத்தில் இயங்கும்.',
-  'help.wifi_hotspot': 'ஹாட்ஸ்பாட் மூலமும் அனைவரையும் ஒரே நெட்வொர்க்கில் இணைக்கலாம்',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'அரட்டை',
@@ -475,7 +452,6 @@ const ta: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT ஆனது PRO அறைகளில் மட்டுமே கிடைக்கும்',
   'chat.bot_processing': 'BOT இதைச் செயலாக்குகிறது...',
   'chat.bot_busy': 'தற்போதைய கோரிக்கை முடிந்த பிறகு மீண்டும் அனுப்பவும்',
-  'chat.bot_completed': 'BOT கோரிக்கை நிறைவடைந்தது',
   'chat.bot_failed': 'BOT-ஆல் கோரிக்கையை முடிக்க முடியவில்லை',
   'chat.bot_no_results': 'பொருந்தும் டிராக் கிடைக்கவில்லை',
   'chat.bot_not_run': 'அந்தக் கோரிக்கை இயக்கப்படவில்லை',
@@ -584,7 +560,6 @@ const ta: Record<I18nKey, string> = {
   'chat.copy_hint': 'இந்த அரட்டை செய்தியை நகலெடுக்க Enter-ஐ அழுத்தவும்',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'YouTube இணைப்பை உள்ளிடு',
   'youtube.enter_source': 'YouTube இணைப்பு அல்லது தேடல் சொல்',
   'youtube.enter_link_prompt': 'YouTube இணைப்பு அல்லது தேடல் சொல்லை உள்ளிடவும்',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -598,7 +573,6 @@ const ta: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube ஏற்ற நேரம் முடிந்தது\nமீண்டும் முயலவும்',
   'youtube.invalid_link': 'தவறான YouTube இணைப்பு',
   'youtube.effects_disabled': 'YouTube-ஐ ஒன்றாகப் பாருங்கள்\nமேம்பட்ட ஆடியோ விளைவுகள் முடக்கப்பட்டுள்ளன',
-  'youtube.enter_link_placeholder': 'வீடியோ அல்லது பிளேலிஸ்ட் இணைப்பை உள்ளிடு',
   'youtube.enter_source_toast': 'YouTube இணைப்பு அல்லது தேடல் சொல்லை உள்ளிடவும்',
   'youtube.fetching_info': 'வீடியோ தகவல் ஏற்றப்படுகிறது...',
   'youtube.fetch_failed': 'வீடியோ தகவலை ஏற்ற முடியவில்லை',
@@ -606,7 +580,6 @@ const ta: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'அதிகபட்சம் 5,000 வீடியோக்களைச் சேர்க்கலாம்',
   'youtube.playlist_name_unknown': 'இந்தப் பிளேலிஸ்ட்டைச் சேர்க்கலாம்',
   'youtube.playlist_refused_video_added': 'பிளேலிஸ்ட் இல்லாமல் இந்த வீடியோ மட்டும் சேர்க்கப்படுகிறது',
-  'youtube.enter_link_toast': 'YouTube இணைப்பை உள்ளிடவும்',
   'youtube.tap_to_play': 'இயக்கத் தட்டவும்',
   'youtube.added_to_playlist': 'பிளேலிஸ்ட்டில் சேர்க்கப்பட்டது',
   'youtube.search_button': 'தேடு',
@@ -622,7 +595,6 @@ const ta: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'இணைப்பு துண்டிக்கப்பட்டது',
-  'network.cant_join': 'அமர்வு கிடைக்கவில்லை.\nஉங்கள் நெட்வொர்க்கைச் சரிபார்க்கவும்.',
   'network.session_full': 'அறை நிரம்பியுள்ளது',
   'network.session_full_detail': 'ஹோஸ்ட் உட்பட அதிகபட்சம் 100 சாதனங்கள் ஏற்கனவே இந்த அறையில் இணைந்துள்ளன.',
   'network.op_granted': 'நிர்வாகி அனுமதி வழங்கப்பட்டது',
@@ -726,7 +698,6 @@ const ta: Record<I18nKey, string> = {
   'toast.session_mismatch': 'அமர்வு பொருந்தவில்லை\nகோப்புப் பரிமாற்றம் மீண்டும் முயலும்',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'சர்வரிலிருந்து டெமோ டிராக் ஏற்றப்படுகிறது...',
   'transfer.demo_loaded': 'டெமோ டிராக் தயாராக உள்ளது',
   'transfer.demo_load_fail': 'டெமோவை ஏற்ற முடியவில்லை',
   'transfer.demo_loading_short': 'டெமோ டிராக் ஏற்றப்படுகிறது...',
@@ -762,7 +733,6 @@ const ta: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS தேவை: பாதுகாப்பான இணைப்பில் மட்டுமே இயங்கும்',
-  'error.browser_update': 'உங்கள் உலாவியை அண்மைய பதிப்புக்குப் புதுப்பிக்கவும்.',
   'error.load_failed': 'ஏற்றுதல் தோல்வியடைந்தது: {{msg}}',
   'error.track_unplayable': 'இந்த டிராக்கை இயக்க முடியாது',
   'error.long_file_format': 'இந்த வடிவத்தில் உள்ள நீண்ட கோப்புகளை இயக்க முடியாது',
@@ -771,8 +741,6 @@ const ta: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'ஆடியோ எஞ்சினைத் தயாரிக்க முடியவில்லை',
   'error.session_create_fail': 'அமர்வை உருவாக்க முடியவில்லை',
   'error.network_generic': 'நெட்வொர்க் பிழை ஏற்பட்டது',
-  'error.session_handshake_failed':
-    'அமர்வு இணைப்பை நிறைவு செய்ய முடியவில்லை. இரு சாதனங்களையும் புதுப்பித்து மீண்டும் முயலவும்.',
   'error.host_unreachable': 'ஹோஸ்ட் சாதனத்துடன் இணைக்க முடியவில்லை',
   'error.host_disconnected': 'ஹோஸ்டுடனான இணைப்பு துண்டிக்கப்பட்டது',
   'error.host_conn_error': 'ஹோஸ்டுடன் இணைக்கும்போது பிழை ஏற்பட்டது',
@@ -792,8 +760,6 @@ const ta: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'இந்த உலாவியால் நிகழ்நேர இணைப்புகளை உருவாக்க முடியாது\nChrome அல்லது Safari-ஐ முயன்று பாருங்கள்',
   'error.ssl_required': 'பாதுகாப்பான இணைப்பு (HTTPS) தேவை',
-  'error.room_password_required': 'இந்த அறைக்குக் கடவுச்சொல் தேவை.',
-  'error.room_password_invalid': 'அறைக் கடவுச்சொல் பொருந்தவில்லை.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'உள்ளூர் கோப்புகளைச் சேர்',
@@ -830,8 +796,6 @@ const ta: Record<I18nKey, string> = {
     'ஒத்திசைவு சரியாக இல்லாவிட்டால் அல்லது ஆடியோ இயங்கவில்லை என்றால் பயன்பாட்டை முழுமையாக மூடிவிட்டு மீண்டும் திறக்கவும்.',
   'dialog.background_resume_host_message':
     'ஒத்திசைவு சரியாக இல்லாவிட்டால் அல்லது ஆடியோ இயங்கவில்லை என்றால் இடைநிறுத்தி மீண்டும் இயக்கவும்.',
-  'dialog.background_resume_sync_fallback_message':
-    'ஒத்திசைவு சரியாக இல்லாவிட்டால் அல்லது ஆடியோ இயங்கவில்லை என்றால் பயன்பாட்டை முழுமையாக மூடிவிட்டு மீண்டும் திறக்கவும்.',
   'dialog.got_it': 'புரிந்தது',
   'dialog.continue_using': 'தொடர்',
   'dialog.leave_session': 'வெளியேறு',
@@ -919,7 +883,6 @@ const ta: Record<I18nKey, string> = {
     'உதவிக்கு அறை உரிமையாளரைக் கேட்கவும். நீங்கள் அறை உரிமையாளர் என்றால் contact@musixquare.com முகவரியில் தொடர்பு கொள்ளவும்.',
   'pro.suspended_link_message':
     'இந்த இணைப்பை இனி பயன்படுத்த முடியாது. புதிய இணைப்பு தேவைப்பட்டால் contact@musixquare.com முகவரியில் தொடர்பு கொள்ளவும்.',
-  'pro.loading': 'PRO அறை ஏற்றப்படுகிறது...',
   'pro.reconnecting': 'மீண்டும் இணைக்கிறது...',
   'pro.connecting_server': 'சர்வருடன் இணைக்கிறது...',
   'pro.pin_title': 'அறைக் கடவுச்சொல்லை உள்ளிடு',
@@ -998,8 +961,6 @@ const ta: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} வெளியேறினார்',
   'chat.peer_renamed': '{{old}} புனைப்பெயரை {{name}} என மாற்றினார்',
   'chat.peers_disconnected': '{{count}} பேர் வெளியேறினர்',
-  'chat.participant_connection_unstable_recovering':
-    '{{name}}-இன் இணைப்பு நிலையற்றது. மீட்டெடுக்க முயல்கிறது.',
   'chat.empty_html': 'இன்னும் செய்திகள் இல்லை.<br>முதல் செய்தியை அனுப்புங்கள்!',
   'chat.msg_truncated': 'செய்தி {{max}} எழுத்துகளாகக் குறைக்கப்பட்டது',
   'chat.limit_remaining': 'மீதமுள்ள எழுத்துகள்: {{count}}',
@@ -1033,7 +994,6 @@ const ta: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“ஆடியோவைப் பகிர்” இயக்கப்படவில்லை\nமீண்டும் முயலவும்',
   'system_audio.no_audio_window': 'சாளரத்திற்குப் பதிலாகத் தாவல் அல்லது முழுத் திரையைத் தேர்ந்தெடுக்கவும்',
   'system_audio.stop': 'பகிர்வை நிறுத்து',
-  'system_audio.stop_compact': 'நிறுத்து',
   'system_audio.started':
     'சிஸ்டம் ஆடியோவில் சிறிது தாமதம் இருக்கலாம்\nஇந்தக் கணினியின் ஒலியளவை முடிந்தவரை குறைக்கவும்',
   'system_audio.stopped': 'சிஸ்டம் ஆடியோ பகிர்வு முடிந்தது\nபிளேலிஸ்ட் மீண்டும் தொடங்குகிறது',

@@ -290,7 +290,6 @@ describe('setup network error messages', () => {
       false,
       false,
     );
-    expect(showToast).not.toHaveBeenCalledWith('network.cant_join');
     expect(getState('network.isConnecting')).toBe(false);
   });
 

@@ -5,6 +5,7 @@ import {
   readBoundedJsonResponse,
   withRequestDeadline,
 } from '../../core/request-lifetime.ts';
+import { hasExactKeys } from '../../core/room-effects.ts';
 
 const HTTP_CONNECTING = 0;
 const HTTP_OPEN = 1;
@@ -100,18 +101,6 @@ interface StandardHttpSignalingSocketOptions {
 
 function utf8ByteLength(value: string): number {
   return textEncoder.encode(value).byteLength;
-}
-
-function hasExactKeys(
-  value: Record<string, unknown>,
-  required: readonly string[],
-  optional: readonly string[] = [],
-): boolean {
-  const allowed = new Set([...required, ...optional]);
-  return (
-    required.every((key) => Object.prototype.hasOwnProperty.call(value, key)) &&
-    Object.keys(value).every((key) => allowed.has(key))
-  );
 }
 
 function parseOpenResponse(value: unknown): string | null {

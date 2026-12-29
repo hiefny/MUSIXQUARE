@@ -39,13 +39,10 @@ const uk: Record<I18nKey, string> = {
   'common.pause': 'Призупинити',
   'setup.carousel_pause': 'Призупинити автоматичну зміну слайдів',
   'setup.carousel_dot_aria': 'Слайд {{current}} з {{total}}',
-  'common.message': 'Повідомлення',
   'common.mix': 'Мікс',
   'common.wait': 'Зачекайте...',
   'common.guest': 'Гість',
   'common.help': 'Довідка',
-  'common.increase': 'Збільшити',
-  'common.decrease': 'Зменшити',
   'common.done': 'Готово',
   'common.sync': 'Синхронізація',
   'common.on': 'Увімкнено',
@@ -166,7 +163,6 @@ const uk: Record<I18nKey, string> = {
   'player.select_media': 'Виберіть медіа для відтворення',
   'player.play_together': 'Синхронне відтворення',
   'player.play_speakers': 'Використовувати як динамік',
-  'player.auto_sync_label': 'Авто (ms)',
   'player.manual_sync_label': 'Ручна синхронізація (ms)',
 
   // ─── Плейліст ────────────────────────────────────────────────────
@@ -203,7 +199,6 @@ const uk: Record<I18nKey, string> = {
   'playlist.copy_action': 'Копіювати',
   'playlist.move_action': 'Перемістити',
   'playlist.video_fallback': 'Завантаження...',
-  'playlist.track_fallback': 'Трек {{idx}}',
   'playlist.video_number': 'Відео {{idx}}',
   'playlist.deferred_load_hint': 'Почніть відтворення, щоб завантажити весь список треків',
   'playlist.host_answer_pending': 'Очікуємо відповіді пристрою хоста',
@@ -238,9 +233,6 @@ const uk: Record<I18nKey, string> = {
     'Увімкніть або вимкніть звуки сповіщень, приєднання, виходу й дотиків.',
   'settings.reverb_desc': 'Налаштуйте реверберацію й резонанс звуку.',
   'settings.eq_desc': 'Налаштуйте тембр звуку. Використовуйте разом із регулятором гучності.',
-  'settings.surround_desc': 'Посилює розділення каналів для глибшого занурення.',
-  'settings.bass_desc': 'Синтезує низькі частоти для потужнішого звучання.',
-  'settings.exciter_desc': 'Створює надвисокі частоти для більшої чіткості.',
   'settings.role_center_desc':
     'Цей пристрій працює як центральний динамік.\nРозмістіть його по центру.',
   'settings.role_left_desc': 'Цей пристрій працює як лівий динамік.\nРозмістіть його ліворуч.',
@@ -282,9 +274,6 @@ const uk: Record<I18nKey, string> = {
   'settings.eq_off': 'Вимкнено',
   'settings.lowpass': 'Фільтр низьких частот',
   'settings.highpass': 'Фільтр високих частот',
-  'settings.surround_title': 'Віртуальний об’ємний звук',
-  'settings.bass_title': 'Віртуальний бас',
-  'settings.exciter_title': 'Віртуальні високі частоти',
   'settings.subwoofer_adjust': 'Зріз сабвуфера',
   'settings.subwoofer_cutoff': 'Частота зрізу сабвуфера',
   'settings.default_0pct': 'За замовчуванням: 0%',
@@ -334,7 +323,6 @@ const uk: Record<I18nKey, string> = {
   'connect.kick_title': 'Вилучити пристрій',
   'connect.kick_message': 'Вилучити {{name}} із сеансу?',
   'connect.kick_yes': 'Вилучити',
-  'connect.kick_no': 'Ні',
   'connect.kicked_title': 'Вас вилучено',
   'connect.kicked_message': 'Хост або адміністратор вилучив вас із кімнати.',
   'connect.copy_invite_link': 'Копіювати запрошення',
@@ -353,7 +341,6 @@ const uk: Record<I18nKey, string> = {
     'Хост задав пароль для кімнати. Введіть його, щоб приєднатися знову.',
   'connect.pin_changed_removed_message':
     'Хост змінив пароль кімнати. Введіть новий пароль, щоб приєднатися знову.',
-  'connect.signaling_healthy': 'Сервер кімнати працює',
   'connect.signaling_expired': 'Підключення до кімнати завершено',
   'connect.signaling_expired_detail':
     'Час для повторного підключення до цієї кімнати минув.\nПоточне відтворення триває. Повторне приєднання розірве підключення до поточного сеансу й зупинить відтворення.',
@@ -361,16 +348,11 @@ const uk: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Повторне підключення…',
   'connect.signaling_failed': 'Не вдалося підключитися до сервера',
   'connect.signaling_recover_action': 'Перепідключити',
-  'connect.signaling_recovery_wait': 'Повторна перевірка сервера кімнати.',
-  'connect.signaling_reconnecting': 'Повторне підключення до сервера кімнати · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Підключення до сервера кімнати відновлено.',
   'connect.signaling_exhausted':
     'Сервер кімнати не відповідає.\nНові учасники не можуть підключитися.',
   'connect.signaling_exhausted_device':
     'Сервер кімнати не відповідає.\nПеревірте інтернет-з’єднання.',
   'connect.signaling_retry': 'Повторити',
-  'connect.signaling_restart': 'Перезапустити сеанс',
-  'connect.signaling_new_room': 'Створити нову кімнату',
 
   // ─── Початкове налаштування ──────────────────────────────────────
   'setup.host_button': 'Створити кімнату',
@@ -383,9 +365,6 @@ const uk: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Огляд завжди можна запустити на вкладці «Довідка»',
   'demo.track_info': 'Інформація про трек',
   'demo.exit': 'Вийти з деморежиму',
-  'demo.credit': 'Демонстраційний трек',
-  'demo.role_title': 'Задайте роль цього пристрою',
-  'demo.effects_title': 'Спробуйте ефекти',
   'demo.reverb': 'Реверберація',
   'demo.bass_boost': 'Підсилення НЧ',
   'demo.treble_boost': 'Підсилення ВЧ',
@@ -442,14 +421,12 @@ const uk: Record<I18nKey, string> = {
   'help.need_help': 'Потрібна допомога?',
   'help.install_app': 'Установити вебзастосунок',
   'help.local_recommended': 'Рекомендовано локальну мережу',
-  'help.connect_all_wifi': 'Найнадійніше працюють підключення в одній мережі',
   'help.local_file': 'Вибрати локальний файл',
   'help.load_local': 'Локальний файл',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'У режимі YouTube налаштування ролей і звукові ефекти недоступні.',
   'help.media_synced_detail':
     'Вибране медіа відтворюється одночасно на всіх підключених пристроях.',
-  'help.wifi_hotspot': 'Точка доступу також може об’єднати всіх в одну мережу',
 
   // ─── Чат ─────────────────────────────────────────────────────────
   'chat.title': 'Чат',
@@ -483,7 +460,6 @@ const uk: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT доступний лише в кімнатах PRO',
   'chat.bot_processing': 'BOT обробляє запит...',
   'chat.bot_busy': 'Надішліть ще раз, коли завершиться поточний запит',
-  'chat.bot_completed': 'BOT виконав запит',
   'chat.bot_failed': 'BOT не зміг виконати запит',
   'chat.bot_no_results': 'Відповідний трек не знайдено',
   'chat.bot_not_run': 'Цей запит не виконано',
@@ -601,7 +577,6 @@ const uk: Record<I18nKey, string> = {
   'chat.copy_hint': 'Натисніть Enter, щоб скопіювати це повідомлення',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'Введіть посилання YouTube',
   'youtube.enter_source': 'Посилання YouTube або пошуковий запит',
   'youtube.enter_link_prompt': 'Введіть посилання YouTube або пошуковий запит',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -615,7 +590,6 @@ const uk: Record<I18nKey, string> = {
   'youtube.load_timeout': 'Час очікування YouTube минув\nСпробуйте ще раз',
   'youtube.invalid_link': 'Недійсне посилання YouTube',
   'youtube.effects_disabled': 'Дивіться YouTube разом\nРозширені звукові ефекти вимкнено',
-  'youtube.enter_link_placeholder': 'Введіть посилання на відео або плейліст',
   'youtube.enter_source_toast': 'Введіть посилання YouTube або пошуковий запит',
   'youtube.fetching_info': 'Завантаження інформації про відео...',
   'youtube.fetch_failed': 'Не вдалося завантажити інформацію про відео',
@@ -623,7 +597,6 @@ const uk: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Можна додати не більше 5 000 відео',
   'youtube.playlist_name_unknown': 'Цей плейліст можна додати',
   'youtube.playlist_refused_video_added': 'Додається лише це відео, без плейліста',
-  'youtube.enter_link_toast': 'Введіть посилання YouTube',
   'youtube.tap_to_play': 'ТОРКНІТЬСЯ, ЩОБ ВІДТВОРИТИ',
   'youtube.added_to_playlist': 'Додано до плейліста',
   'youtube.search_button': 'Пошук',
@@ -639,7 +612,6 @@ const uk: Record<I18nKey, string> = {
 
   // ─── Мережа ──────────────────────────────────────────────────────
   'network.disconnected': 'Відключено',
-  'network.cant_join': 'Не вдалося знайти сеанс.\nПеревірте мережу.',
   'network.session_full': 'Кімната заповнена',
   'network.session_full_detail':
     'У цій кімнаті вже підключено максимальну кількість пристроїв: 100 разом із хостом.',
@@ -744,7 +716,6 @@ const uk: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Сеанс не збігається\nПередавання файла буде повторено',
 
   // ─── Передавання ─────────────────────────────────────────────────
-  'transfer.demo_loading': 'Завантаження демонстраційного треку із сервера...',
   'transfer.demo_loaded': 'Демонстраційний трек готовий',
   'transfer.demo_load_fail': 'Не вдалося завантажити демонстрацію',
   'transfer.demo_loading_short': 'Завантаження демонстраційного треку...',
@@ -780,7 +751,6 @@ const uk: Record<I18nKey, string> = {
 
   // ─── Помилки ─────────────────────────────────────────────────────
   'error.https_required': 'Потрібен HTTPS: працює лише через безпечне з’єднання',
-  'error.browser_update': 'Оновіть браузер до актуальної версії.',
   'error.load_failed': 'Не вдалося завантажити: {{msg}}',
   'error.track_unplayable': 'Цей трек не можна відтворити',
   'error.long_file_format': 'Довгі файли цього формату відтворити не можна',
@@ -789,8 +759,6 @@ const uk: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Не вдалося підготувати звуковий рушій',
   'error.session_create_fail': 'Не вдалося створити сеанс',
   'error.network_generic': 'Сталася помилка мережі',
-  'error.session_handshake_failed':
-    'Не вдалося встановити з’єднання із сеансом. Оновіть сторінку на обох пристроях і повторіть спробу.',
 
   'error.host_unreachable': 'Не вдалося підключитися до пристрою хоста',
   'error.host_disconnected': 'З’єднання з хостом втрачено',
@@ -811,8 +779,6 @@ const uk: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Цей браузер не підтримує з’єднання в реальному часі\nСкористайтеся Chrome або Safari',
   'error.ssl_required': 'Потрібне безпечне з’єднання (HTTPS)',
-  'error.room_password_required': 'Для цієї кімнати потрібен пароль.',
-  'error.room_password_invalid': 'Пароль кімнати не збігається.',
 
   // ─── Діалогові вікна ─────────────────────────────────────────────
   'dialog.file_drop.title': 'Додати локальні файли',
@@ -849,8 +815,6 @@ const uk: Record<I18nKey, string> = {
     'Якщо синхронізація порушена або звук не відтворюється, повністю закрийте застосунок і відкрийте його знову.',
   'dialog.background_resume_host_message':
     'Якщо синхронізація порушена або звук не відтворюється, призупиніть відтворення та запустіть його знову.',
-  'dialog.background_resume_sync_fallback_message':
-    'Якщо синхронізація порушена або звук не відтворюється, повністю закрийте застосунок і відкрийте його знову.',
   'dialog.got_it': 'Зрозуміло',
   'dialog.continue_using': 'Продовжити',
   'dialog.leave_session': 'Вийти',
@@ -942,7 +906,6 @@ const uk: Record<I18nKey, string> = {
     'Зверніться по допомогу до власника кімнати. Якщо ви власник кімнати, напишіть на contact@musixquare.com.',
   'pro.suspended_link_message':
     'Це посилання більше не діє. Якщо потрібне нове посилання, напишіть на contact@musixquare.com.',
-  'pro.loading': 'Завантаження кімнати PRO...',
   'pro.reconnecting': 'Повторне підключення...',
   'pro.connecting_server': 'Підключення до сервера...',
   'pro.pin_title': 'Введіть пароль кімнати',
@@ -1022,8 +985,6 @@ const uk: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} більше не в кімнаті',
   'chat.peer_renamed': '{{old}} тепер має псевдонім {{name}}',
   'chat.peers_disconnected': 'Вийшло учасників: {{count}}',
-  'chat.participant_connection_unstable_recovering':
-    'З’єднання користувача {{name}} нестабільне. Триває спроба відновлення.',
   'chat.empty_html': 'Повідомлень ще немає.<br>Надішліть перше!',
   'chat.msg_truncated': 'Повідомлення скорочено до {{max}} символів',
   'chat.limit_remaining': 'Залишилося символів: {{count}}',
@@ -1057,7 +1018,6 @@ const uk: Record<I18nKey, string> = {
   'system_audio.no_audio_track': 'Параметр «Поділитися аудіо» не ввімкнено\nСпробуйте ще раз',
   'system_audio.no_audio_window': 'Виберіть вкладку або весь екран замість вікна',
   'system_audio.stop': 'Зупинити трансляцію',
-  'system_audio.stop_compact': 'Зупинити',
   'system_audio.started':
     'Системне аудіо може мати невелику затримку\nЯкомога більше зменште гучність цього комп’ютера',
   'system_audio.stopped':

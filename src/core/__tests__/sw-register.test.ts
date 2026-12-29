@@ -507,7 +507,6 @@ describe('service-worker cache-retirement client handshake', () => {
     localStorage.clear();
     document.body.innerHTML = '';
     document.documentElement.className = '';
-    delete document.documentElement.dataset.mxqrNavigationSource;
     document.body.classList.remove('mode-demo');
     moduleMocks.roomLifecycleListeners.clear();
     moduleMocks.roomStartReturns.length = 0;
@@ -592,7 +591,10 @@ describe('service-worker cache-retirement client handshake', () => {
     expect(controller.postMessage).toHaveBeenCalledWith({ type: 'MXQR_CACHE_STATUS_PROBE' });
   });
 
-  it('publishes a cached-navigation startup as degraded page state', async () => {
+  // bootstrap.js hears the same message and publishes where the page came from.
+  it('answers a cache status request without publishing the navigation source again', async () => {
+    const published = vi.fn();
+    window.addEventListener('mxqr:navigation-source', published);
     const controller: FakeWorker = { postMessage: vi.fn() };
     const harness = installServiceWorkerHarness(controller);
     await registerWithHarness(harness);
@@ -606,7 +608,8 @@ describe('service-worker cache-retirement client handshake', () => {
       },
     });
 
-    expect(document.documentElement.dataset.mxqrNavigationSource).toBe('cache-fallback');
+    window.removeEventListener('mxqr:navigation-source', published);
+    expect(published).not.toHaveBeenCalled();
     expect(controller.postMessage).toHaveBeenCalledWith({
       type: 'MXQR_CACHE_CLIENT_STATUS',
       cacheVersion: 'v416',

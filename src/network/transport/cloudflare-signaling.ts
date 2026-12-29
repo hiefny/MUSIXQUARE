@@ -16,6 +16,7 @@ import {
 } from '../../core/constants.ts';
 import { clearManagedTimer, delay, getManagedTimer, setManagedTimer } from '../../core/timers.ts';
 import { withRequestDeadline } from '../../core/request-lifetime.ts';
+import { hasExactKeys } from '../../core/room-effects.ts';
 import { noteLinkClose } from '../last-link-close.ts';
 import { normalizeSignalingFallbackUrl } from './config.ts';
 import { TinyEmitter } from './emitter.ts';
@@ -247,22 +248,13 @@ function normalizeStandardRoomIdentityAssertions(
   };
 }
 
-function hasExactObjectKeys(value: Record<string, unknown>, expected: readonly string[]): boolean {
-  const keys = Object.keys(value).sort();
-  const sortedExpected = [...expected].sort();
-  return (
-    keys.length === sortedExpected.length &&
-    keys.every((key, index) => key === sortedExpected[index])
-  );
-}
-
 function normalizeRemoteShareUploadAssertionResponse(
   value: unknown,
 ): Extract<SignalingMessage, { type: 'remote-share-upload-assertion' }> | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const candidate = value as Record<string, unknown>;
   if (
-    !hasExactObjectKeys(candidate, ['type', 'correlationId', 'assertion', 'expiresAt']) ||
+    !hasExactKeys(candidate, ['type', 'correlationId', 'assertion', 'expiresAt']) ||
     candidate.type !== 'remote-share-upload-assertion' ||
     typeof candidate.correlationId !== 'string' ||
     !REMOTE_SHARE_UPLOAD_ASSERTION_CORRELATION_ID_RE.test(candidate.correlationId) ||
@@ -289,7 +281,7 @@ function normalizeRemoteShareUploadAssertionError(
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const candidate = value as Record<string, unknown>;
   if (
-    !hasExactObjectKeys(candidate, ['type', 'correlationId', 'errorType']) ||
+    !hasExactKeys(candidate, ['type', 'correlationId', 'errorType']) ||
     candidate.type !== 'remote-share-upload-assertion-error' ||
     typeof candidate.correlationId !== 'string' ||
     !REMOTE_SHARE_UPLOAD_ASSERTION_CORRELATION_ID_RE.test(candidate.correlationId) ||

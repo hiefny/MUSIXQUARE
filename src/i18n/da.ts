@@ -40,13 +40,10 @@ const da: Record<I18nKey, string> = {
   'common.pause': 'Pause',
   'setup.carousel_pause': 'Sæt det automatiske billedskift på pause',
   'setup.carousel_dot_aria': 'Billede {{current}} af {{total}}',
-  'common.message': 'Besked',
   'common.mix': 'Mix',
   'common.wait': 'Et øjeblik…',
   'common.guest': 'Gæst',
   'common.help': 'Hjælp',
-  'common.increase': 'Forøg',
-  'common.decrease': 'Formindsk',
   'common.done': 'Færdig',
   'common.sync': 'Synkroniser',
   'common.on': 'Til',
@@ -167,7 +164,6 @@ const da: Record<I18nKey, string> = {
   'player.select_media': 'Vælg et medie, der skal afspilles',
   'player.play_together': 'Afspil synkroniseret',
   'player.play_speakers': 'Brug som højttaler',
-  'player.auto_sync_label': 'Automatisk (ms)',
   'player.manual_sync_label': 'Manuel synkronisering (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -204,7 +200,6 @@ const da: Record<I18nKey, string> = {
   'playlist.copy_action': 'Kopiér',
   'playlist.move_action': 'Flyt',
   'playlist.video_fallback': 'Indlæser…',
-  'playlist.track_fallback': 'Nummer {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Afspil for at indlæse hele nummerlisten',
   'playlist.host_answer_pending': 'Venter på svar fra værtens enhed',
@@ -239,9 +234,6 @@ const da: Record<I18nKey, string> = {
     'Slå lyde for meddelelser, tilslutning, afbrydelse og tryk til eller fra.',
   'settings.reverb_desc': 'Juster lydens efterklang og resonans.',
   'settings.eq_desc': 'Juster lydens klang. Brug den sammen med lydstyrkekontrollen.',
-  'settings.surround_desc': 'Øg adskillelsen for at få en mere omsluttende lyd.',
-  'settings.bass_desc': 'Syntetiser lave frekvenser for at give mere fylde.',
-  'settings.exciter_desc': 'Generer ultrahøje frekvenser for at give større klarhed.',
   'settings.role_center_desc': 'Denne enhed fungerer som centerhøjttaler.\nPlacer den i midten.',
   'settings.role_left_desc': 'Denne enhed fungerer som venstre højttaler.\nPlacer den til venstre.',
   'settings.role_right_desc': 'Denne enhed fungerer som højre højttaler.\nPlacer den til højre.',
@@ -281,9 +273,6 @@ const da: Record<I18nKey, string> = {
   'settings.eq_off': 'Fra',
   'settings.lowpass': 'Lavpas',
   'settings.highpass': 'Højpas',
-  'settings.surround_title': 'Virtuel surroundlyd',
-  'settings.bass_title': 'Virtuel bas',
-  'settings.exciter_title': 'Virtuel diskant',
   'settings.subwoofer_adjust': 'Subwooferens grænsefrekvens',
   'settings.subwoofer_cutoff': 'Subwooferens grænsefrekvens',
   'settings.default_0pct': 'Standard 0 %',
@@ -334,7 +323,6 @@ const da: Record<I18nKey, string> = {
   'connect.kick_title': 'Fjern enhed',
   'connect.kick_message': 'Fjern {{name}} fra sessionen?',
   'connect.kick_yes': 'Fjern',
-  'connect.kick_no': 'Nej',
   'connect.kicked_title': 'Fjernet',
   'connect.kicked_message': 'Værten eller en administrator har fjernet dig.',
   'connect.copy_invite_link': 'Kopiér invitationslink',
@@ -354,7 +342,6 @@ const da: Record<I18nKey, string> = {
     'Værten har angivet en adgangskode til rummet. Indtast den for at deltage igen.',
   'connect.pin_changed_removed_message':
     'Værten har ændret rummets adgangskode. Indtast den nye adgangskode for at deltage igen.',
-  'connect.signaling_healthy': 'Rummets server er online',
   'connect.signaling_expired': 'Rumforbindelsen er afsluttet',
   'connect.signaling_expired_detail':
     'Tiden til at genoprette forbindelsen til dette rum er udløbet.\nDen aktuelle afspilning fortsætter. Hvis du deltager igen, bliver forbindelsen til den aktuelle session afbrudt, og afspilningen stopper.',
@@ -362,17 +349,11 @@ const da: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Opretter forbindelse igen…',
   'connect.signaling_failed': 'Forbindelsen til serveren mislykkedes',
   'connect.signaling_recover_action': 'Forbind igen',
-  'connect.signaling_recovery_wait': 'Kontrollerer rummets server igen.',
-  'connect.signaling_reconnecting':
-    'Opretter forbindelse til rummets server igen · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Forbindelsen til rummets server er genoprettet.',
   'connect.signaling_exhausted':
     'Rummets server svarer ikke.\nNye deltagere kan ikke oprette forbindelse.',
   'connect.signaling_exhausted_device':
     'Rummets server svarer ikke.\nKontrollér din internetforbindelse.',
   'connect.signaling_retry': 'Prøv igen',
-  'connect.signaling_restart': 'Genstart sessionen',
-  'connect.signaling_new_room': 'Start et nyt rum',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'Opret et rum',
@@ -385,9 +366,6 @@ const da: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Du kan altid prøve den fra fanen Hjælp',
   'demo.track_info': 'Nummerinfo',
   'demo.exit': 'Afslut demo',
-  'demo.credit': 'Demonummer',
-  'demo.role_title': 'Angiv denne enheds rolle',
-  'demo.effects_title': 'Prøv effekter',
   'demo.reverb': 'Efterklang',
   'demo.bass_boost': 'Mere bas',
   'demo.treble_boost': 'Mere diskant',
@@ -444,14 +422,12 @@ const da: Record<I18nKey, string> = {
   'help.need_help': 'Brug for hjælp?',
   'help.install_app': 'Installer webappen',
   'help.local_recommended': 'Lokalt netværk anbefales',
-  'help.connect_all_wifi': 'Forbindelser på samme netværk er mest pålidelige',
   'help.local_file': 'Vælg lokal fil',
   'help.load_local': 'Indlæs lokal fil',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects':
     'I YouTube-tilstand er rolleindstillinger og lydeffekter ikke tilgængelige.',
   'help.media_synced_detail': 'Det valgte medie afspilles samtidigt på alle forbundne enheder.',
-  'help.wifi_hotspot': 'Et hotspot kan også samle alle på det samme netværk',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
@@ -485,7 +461,6 @@ const da: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT er kun tilgængelig i PRO-rum',
   'chat.bot_processing': 'BOT arbejder på sagen…',
   'chat.bot_busy': 'Send den igen, når den aktuelle anmodning er færdig',
-  'chat.bot_completed': 'BOT-anmodningen er fuldført',
   'chat.bot_failed': 'BOT kunne ikke fuldføre anmodningen',
   'chat.bot_no_results': 'Der blev ikke fundet et nummer, der passer',
   'chat.bot_not_run': 'Jeg udførte ikke anmodningen',
@@ -598,7 +573,6 @@ const da: Record<I18nKey, string> = {
   'chat.copy_hint': 'Tryk på Enter for at kopiere denne chatbesked',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'Indtast YouTube-link',
   'youtube.enter_source': 'YouTube-link eller søgeord',
   'youtube.enter_link_prompt': 'Indtast et YouTube-link eller et søgeord',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -612,7 +586,6 @@ const da: Record<I18nKey, string> = {
   'youtube.load_timeout': 'Tidsgrænsen for YouTube udløb\nPrøv igen',
   'youtube.invalid_link': 'Ugyldigt YouTube-link',
   'youtube.effects_disabled': 'Se YouTube sammen\nAvancerede lydeffekter er slået fra',
-  'youtube.enter_link_placeholder': 'Indtast et link til en video eller afspilningsliste',
   'youtube.enter_source_toast': 'Indtast et YouTube-link eller et søgeord',
   'youtube.fetching_info': 'Indlæser videooplysninger…',
   'youtube.fetch_failed': 'Kunne ikke indlæse videooplysninger',
@@ -620,7 +593,6 @@ const da: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Der kan tilføjes op til 5.000 videoer',
   'youtube.playlist_name_unknown': 'Du kan tilføje denne afspilningsliste',
   'youtube.playlist_refused_video_added': 'Kun denne video tilføjes, uden afspilningslisten',
-  'youtube.enter_link_toast': 'Indtast et YouTube-link',
   'youtube.tap_to_play': 'TRYK FOR AT AFSPILLE',
   'youtube.added_to_playlist': 'Føjet til afspilningslisten',
   'youtube.search_button': 'Søg',
@@ -637,7 +609,6 @@ const da: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Afbrudt',
-  'network.cant_join': 'Kunne ikke finde sessionen.\nKontrollér netværket.',
   'network.session_full': 'Rummet er fuldt',
   'network.session_full_detail':
     'Rummet har allerede det maksimale antal på 100 forbundne enheder inklusive værten.',
@@ -743,7 +714,6 @@ const da: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Sessionen stemmer ikke overens\nFiloverførslen prøver igen',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Indlæser demonummeret fra serveren…',
   'transfer.demo_loaded': 'Demonummeret er klart',
   'transfer.demo_load_fail': 'Demoen kunne ikke indlæses',
   'transfer.demo_loading_short': 'Indlæser demonummer…',
@@ -778,7 +748,6 @@ const da: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS er påkrævet: Appen virker kun via en sikker forbindelse',
-  'error.browser_update': 'Opdater din browser til en nyere version.',
   'error.load_failed': 'Indlæsningen mislykkedes: {{msg}}',
   'error.track_unplayable': 'Dette nummer kan ikke afspilles',
   'error.long_file_format': 'Lange filer i dette format kan ikke afspilles',
@@ -787,8 +756,6 @@ const da: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Kunne ikke forberede lydmotoren',
   'error.session_create_fail': 'Kunne ikke oprette sessionen',
   'error.network_generic': 'Der opstod en netværksfejl',
-  'error.session_handshake_failed':
-    'Kunne ikke fuldføre sessionsforbindelsen. Opdater appen på begge enheder, og prøv igen.',
   'error.host_unreachable': 'Kunne ikke oprette forbindelse til værtens enhed',
   'error.host_disconnected': 'Forbindelsen til værten blev afbrudt',
   'error.host_conn_error': 'Der opstod en fejl under forbindelsen til værten',
@@ -808,8 +775,6 @@ const da: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Denne browser kan ikke oprette realtidsforbindelser\nPrøv Chrome eller Safari',
   'error.ssl_required': 'Der kræves en sikker forbindelse (HTTPS)',
-  'error.room_password_required': 'Dette rum kræver en adgangskode.',
-  'error.room_password_invalid': 'Adgangskoden til rummet stemmer ikke.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Tilføj lokale filer',
@@ -846,8 +811,6 @@ const da: Record<I18nKey, string> = {
     'Luk appen helt, og åbn den igen, hvis synkroniseringen ikke virker, eller lyden ikke afspilles.',
   'dialog.background_resume_host_message':
     'Sæt på pause, og afspil igen, hvis synkroniseringen ikke virker, eller lyden ikke afspilles.',
-  'dialog.background_resume_sync_fallback_message':
-    'Luk appen helt, og åbn den igen, hvis synkroniseringen ikke virker, eller lyden ikke afspilles.',
   'dialog.got_it': 'Forstået',
   'dialog.continue_using': 'Fortsæt',
   'dialog.leave_session': 'Forlad',
@@ -936,7 +899,6 @@ const da: Record<I18nKey, string> = {
     'Bed rummets ejer om hjælp. Skriv til contact@musixquare.com, hvis du selv ejer rummet.',
   'pro.suspended_link_message':
     'Dette link kan ikke længere bruges. Skriv til contact@musixquare.com, hvis du har brug for et nyt link.',
-  'pro.loading': 'Indlæser PRO-rummet…',
   'pro.reconnecting': 'Opretter forbindelse igen…',
   'pro.connecting_server': 'Opretter forbindelse til serveren…',
   'pro.pin_title': 'Indtast adgangskoden til rummet',
@@ -1015,8 +977,6 @@ const da: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} forlod rummet',
   'chat.peer_renamed': '{{old}} har ændret sit kaldenavn til {{name}}',
   'chat.peers_disconnected': '{{count}} personer forlod rummet',
-  'chat.participant_connection_unstable_recovering':
-    'Forbindelsen for {{name}} er ustabil. Forsøger at genoprette den.',
   'chat.empty_html': 'Ingen beskeder endnu.<br>Send den første besked!',
   'chat.msg_truncated': 'Beskeden blev forkortet til {{max}} tegn',
   'chat.limit_remaining': 'Tegn tilbage: {{count}}',
@@ -1050,7 +1010,6 @@ const da: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '”Del lyd” var ikke slået til\nPrøv igen',
   'system_audio.no_audio_window': 'Vælg en fane eller hele skærmen i stedet for et vindue',
   'system_audio.stop': 'Stop deling',
-  'system_audio.stop_compact': 'Stop',
   'system_audio.started':
     'Systemlyd kan have en lille forsinkelse\nSænk denne computers lydstyrke så meget som muligt',
   'system_audio.stopped': 'Delingen af systemlyd er afsluttet\nGenoptager afspilningslisten',

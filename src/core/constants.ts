@@ -282,11 +282,10 @@ export const REVERB_DEFAULT_DECAY = 5.0;
 export const REVERB_DEFAULT_PREDELAY = 0.1;
 
 // ─── Account Nickname Validation ───────────────────────────────────────
-// Names the host may reclaim (own identity across locales).
-const HOST_SELF_NAMES = ['host', '방장', '호스트'] as const;
-
 export const RESERVED_NAMES = [
-  ...HOST_SELF_NAMES,
+  'host',
+  '방장',
+  '호스트',
   'guest',
   'admin',
   'operator',

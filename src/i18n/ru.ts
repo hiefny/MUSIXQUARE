@@ -39,13 +39,10 @@ const ru: Record<I18nKey, string> = {
   'common.pause': 'Пауза',
   'setup.carousel_pause': 'Приостановить автоматическую смену слайдов',
   'setup.carousel_dot_aria': 'Слайд {{current}} из {{total}}',
-  'common.message': 'Сообщение',
   'common.mix': 'Микс',
   'common.wait': 'Минутку...',
   'common.guest': 'Участник',
   'common.help': 'Помощь',
-  'common.increase': 'Увеличить',
-  'common.decrease': 'Уменьшить',
   'common.done': 'Готово',
   'common.sync': 'Синхронизация',
   'common.on': 'Вкл.',
@@ -165,7 +162,6 @@ const ru: Record<I18nKey, string> = {
   'player.select_media': 'Выберите материал для воспроизведения',
   'player.play_together': 'Синхронное воспроизведение',
   'player.play_speakers': 'Использовать как динамик',
-  'player.auto_sync_label': 'Автосинхронизация (мс)',
   'player.manual_sync_label': 'Ручная синхронизация (мс)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -202,7 +198,6 @@ const ru: Record<I18nKey, string> = {
   'playlist.copy_action': 'Копировать',
   'playlist.move_action': 'Переместить',
   'playlist.video_fallback': 'Загрузка...',
-  'playlist.track_fallback': 'Материал {{idx}}',
   'playlist.video_number': 'Видео {{idx}}',
   'playlist.deferred_load_hint':
     'Запустите воспроизведение для загрузки информации обо всех материалах',
@@ -238,9 +233,6 @@ const ru: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'Включите или выключите звуки уведомлений, входа, выхода и касаний.',
   'settings.reverb_desc': 'Настройте реверберацию и резонанс звука.',
   'settings.eq_desc': 'Настройте тембр звука. Используйте вместе с регулировкой громкости.',
-  'settings.surround_desc': 'Увеличивает разделение каналов для более объёмного звучания.',
-  'settings.bass_desc': 'Синтезирует низкие частоты для более мощного звучания.',
-  'settings.exciter_desc': 'Генерирует сверхвысокие частоты для большей ясности.',
   'settings.role_center_desc':
     'Это устройство выполняет роль центрального динамика.\nРазместите его по центру.',
   'settings.role_left_desc':
@@ -283,9 +275,6 @@ const ru: Record<I18nKey, string> = {
   'settings.eq_off': 'Выкл.',
   'settings.lowpass': 'Фильтр низких частот',
   'settings.highpass': 'Фильтр высоких частот',
-  'settings.surround_title': 'Виртуальный объёмный звук',
-  'settings.bass_title': 'Виртуальный бас',
-  'settings.exciter_title': 'Виртуальные высокие частоты',
   'settings.subwoofer_adjust': 'Срез сабвуфера',
   'settings.subwoofer_cutoff': 'Частота среза',
   'settings.default_0pct': 'По умолчанию: 0%',
@@ -335,7 +324,6 @@ const ru: Record<I18nKey, string> = {
   'connect.kick_title': 'Исключить устройство',
   'connect.kick_message': 'Исключить {{name}} из комнаты?',
   'connect.kick_yes': 'Исключить',
-  'connect.kick_no': 'Нет',
   'connect.kicked_title': 'Вы исключены',
   'connect.kicked_message': 'Хост или администратор удалил вас из комнаты.',
   'connect.copy_invite_link': 'Скопировать ссылку',
@@ -355,7 +343,6 @@ const ru: Record<I18nKey, string> = {
     'Хост задал пароль для комнаты. Введите его, чтобы войти снова.',
   'connect.pin_changed_removed_message':
     'Хост изменил пароль комнаты. Введите новый пароль, чтобы войти снова.',
-  'connect.signaling_healthy': 'Сервер комнаты доступен',
   'connect.signaling_expired': 'Подключение к комнате завершено',
   'connect.signaling_expired_detail':
     'Время для повторного подключения к этой комнате истекло.\nТекущее воспроизведение продолжается. При повторном входе соединение с текущей комнатой будет разорвано, а воспроизведение остановится.',
@@ -363,16 +350,11 @@ const ru: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Переподключение…',
   'connect.signaling_failed': 'Не удалось подключиться к серверу',
   'connect.signaling_recover_action': 'Переподключить',
-  'connect.signaling_recovery_wait': 'Повторная проверка сервера комнаты.',
-  'connect.signaling_reconnecting': 'Повторное подключение к серверу комнаты · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Подключение к серверу комнаты восстановлено.',
   'connect.signaling_exhausted':
     'Сервер комнаты не отвечает.\nНовые участники не могут подключиться.',
   'connect.signaling_exhausted_device':
     'Сервер комнаты не отвечает.\nПроверьте подключение к интернету.',
   'connect.signaling_retry': 'Повторить',
-  'connect.signaling_restart': 'Перезапустить комнату',
-  'connect.signaling_new_room': 'Создать новую комнату',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'Создать комнату',
@@ -385,9 +367,6 @@ const ru: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Вы можете начать тур в любое время на вкладке «Помощь»',
   'demo.track_info': 'О\u00a0материале',
   'demo.exit': 'Завершить тур',
-  'demo.credit': 'Демо-материал',
-  'demo.role_title': 'Установите роль этого устройства',
-  'demo.effects_title': 'Попробовать звуковые эффекты',
   'demo.reverb': 'Реверберация',
   'demo.bass_boost': 'Усиление басов',
   'demo.treble_boost': 'Усиление ВЧ',
@@ -444,15 +423,12 @@ const ru: Record<I18nKey, string> = {
   'help.need_help': 'Нужна помощь?',
   'help.install_app': 'Установить веб-приложение',
   'help.local_recommended': 'Рекомендуется локальная сеть',
-  'help.connect_all_wifi':
-    'Соединение наиболее стабильно, когда все устройства находятся в одной локальной сети',
   'help.local_file': 'Выбрать локальный файл',
   'help.load_local': 'Открыть локальный файл',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'В режиме YouTube настройки ролей и звуковые эффекты недоступны.',
   'help.media_synced_detail':
     'Выбранные медиафайлы одновременно воспроизводятся на всех подключённых устройствах.',
-  'help.wifi_hotspot': 'Мобильная точка доступа также может объединить все устройства в одну сеть',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Чат',
@@ -486,7 +462,6 @@ const ru: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT доступен только в PRO-комнатах',
   'chat.bot_processing': 'BOT обрабатывает запрос...',
   'chat.bot_busy': 'Отправьте ещё раз, когда завершится текущий запрос',
-  'chat.bot_completed': 'Запрос BOT выполнен',
   'chat.bot_failed': 'BOT не смог выполнить запрос',
   'chat.bot_no_results': 'Подходящий материал не найден',
   'chat.bot_not_run': 'Этот запрос не выполнен',
@@ -602,7 +577,6 @@ const ru: Record<I18nKey, string> = {
   'chat.copy_hint': 'Нажмите Enter, чтобы скопировать это сообщение',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'Введите ссылку на YouTube',
   'youtube.enter_source': 'Ссылка на YouTube или поисковый запрос',
   'youtube.enter_link_prompt': 'Введите ссылку на YouTube или поисковый запрос',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -617,7 +591,6 @@ const ru: Record<I18nKey, string> = {
   'youtube.invalid_link': 'Неверная ссылка на YouTube',
   'youtube.effects_disabled':
     'В режиме совместного просмотра YouTube\nрасширенные звуковые эффекты отключены',
-  'youtube.enter_link_placeholder': 'Введите ссылку на видео или плейлист',
   'youtube.enter_source_toast': 'Введите поисковый запрос или ссылку на YouTube',
   'youtube.fetching_info': 'Получение информации о видео...',
   'youtube.fetch_failed': 'Не удалось загрузить информацию о видео',
@@ -625,7 +598,6 @@ const ru: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Можно добавить не более 5 000 видео',
   'youtube.playlist_name_unknown': 'Этот плейлист можно добавить',
   'youtube.playlist_refused_video_added': 'Добавляется только это видео, без плейлиста',
-  'youtube.enter_link_toast': 'Вставьте ссылку на YouTube',
   'youtube.tap_to_play': 'НАЖМИТЕ, ЧТОБЫ ВОСПРОИЗВЕСТИ',
   'youtube.added_to_playlist': 'Добавлено в плейлист',
   'youtube.search_button': 'Поиск',
@@ -642,7 +614,6 @@ const ru: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Соединение разорвано',
-  'network.cant_join': 'Комната не найдена.\nПожалуйста, проверьте подключение к сети.',
   'network.session_full': 'Комната заполнена',
   'network.session_full_detail':
     'В этой комнате уже подключено максимальное число устройств: 100, включая хоста.',
@@ -750,7 +721,6 @@ const ru: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Комната не совпадает\nПередача файла будет повторена',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Загрузка демо-материала с сервера...',
   'transfer.demo_loaded': 'Демо-материал готов',
   'transfer.demo_load_fail': 'Не удалось загрузить демо-материал',
   'transfer.demo_loading_short': 'Загрузка демо-материала...',
@@ -787,7 +757,6 @@ const ru: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'Требуется HTTPS: для этой функции необходимо безопасное соединение',
-  'error.browser_update': 'Обновите браузер до актуальной версии.',
   'error.load_failed': 'Загрузка не удалась: {{msg}}',
   'error.track_unplayable': 'Этот материал нельзя воспроизвести',
   'error.long_file_format': 'Длинные файлы этого формата воспроизвести нельзя',
@@ -796,8 +765,6 @@ const ru: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Не удалось запустить звуковой движок',
   'error.session_create_fail': 'Не удалось создать комнату',
   'error.network_generic': 'Произошла ошибка сети',
-  'error.session_handshake_failed':
-    'Не удалось завершить подключение к комнате. Обновите страницу на обоих устройствах и повторите попытку.',
   'error.host_unreachable': 'Не удалось подключиться к устройству хоста',
   'error.host_disconnected': 'Соединение с хостом комнаты прервано',
   'error.host_conn_error': 'Ошибка соединения с хостом комнаты',
@@ -818,8 +785,6 @@ const ru: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Этот браузер не поддерживает соединения в реальном времени\nИспользуйте актуальную версию Chrome или Safari',
   'error.ssl_required': 'Требуется безопасное соединение (HTTPS)',
-  'error.room_password_required': 'Для входа в эту комнату требуется пароль.',
-  'error.room_password_invalid': 'Неверный пароль.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Добавить локальные файлы',
@@ -856,8 +821,6 @@ const ru: Record<I18nKey, string> = {
     'Если синхронизация сбилась или звук не воспроизводится, полностью закройте приложение и откройте его снова.',
   'dialog.background_resume_host_message':
     'Если синхронизация сбилась или звук не воспроизводится, поставьте воспроизведение на паузу и запустите его снова.',
-  'dialog.background_resume_sync_fallback_message':
-    'Если синхронизация сбилась или звук не воспроизводится, полностью закройте приложение и откройте его снова.',
   'dialog.got_it': 'Понятно',
   'dialog.continue_using': 'Продолжить',
   'dialog.leave_session': 'Выйти',
@@ -946,7 +909,6 @@ const ru: Record<I18nKey, string> = {
     'Обратитесь к владельцу комнаты. Если вы владелец комнаты, напишите на contact@musixquare.com.',
   'pro.suspended_link_message':
     'Эту ссылку больше нельзя использовать. Если нужна новая ссылка, напишите на contact@musixquare.com.',
-  'pro.loading': 'Загрузка PRO-комнаты...',
   'pro.reconnecting': 'Повторное подключение...',
   'pro.connecting_server': 'Подключение к серверу...',
   'pro.pin_title': 'Пароль комнаты',
@@ -1026,8 +988,6 @@ const ru: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} покидает комнату',
   'chat.peer_renamed': '{{old}} теперь использует псевдоним {{name}}',
   'chat.peers_disconnected': 'Покинуло комнату участников: {{count}}',
-  'chat.participant_connection_unstable_recovering':
-    'Соединение участника {{name}} нестабильно. Пытаемся восстановить.',
   'chat.empty_html': 'Сообщений пока нет.<br>Напишите первое сообщение!',
   'chat.msg_truncated': 'Сообщение сокращено до {{max}} символов',
   'chat.limit_remaining': 'Осталось символов: {{count}}',
@@ -1062,7 +1022,6 @@ const ru: Record<I18nKey, string> = {
     'Опция «Поделиться звуком» не была активирована\nПопробуйте ещё раз',
   'system_audio.no_audio_window': 'Выберите вкладку или весь экран вместо окна',
   'system_audio.stop': 'Остановить трансляцию',
-  'system_audio.stop_compact': 'Стоп',
   'system_audio.started':
     'Системный звук может воспроизводиться с небольшой задержкой\nУбавьте громкость этого компьютера до минимума',
   'system_audio.stopped':

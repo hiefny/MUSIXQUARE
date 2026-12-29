@@ -38,13 +38,10 @@ const ko = {
   'common.pause': '일시정지',
   'setup.carousel_pause': '슬라이드 자동 전환 일시정지',
   'setup.carousel_dot_aria': '{{total}}개 중 {{current}}번째 설명',
-  'common.message': '메시지',
   'common.mix': '믹스',
   'common.wait': '잠시만요...',
   'common.guest': '참여자',
   'common.help': '도움말',
-  'common.increase': '증가',
-  'common.decrease': '감소',
   'common.done': '완료',
   'common.sync': '동기화',
   'common.on': '켜기',
@@ -164,7 +161,6 @@ const ko = {
   'player.select_media': '재생할 미디어를 선택해\u00a0주세요',
   'player.play_together': '동시에 재생',
   'player.play_speakers': '스피커로 재생하기',
-  'player.auto_sync_label': '자동 싱크 (ms)',
   'player.manual_sync_label': '수동 싱크 (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -200,7 +196,6 @@ const ko = {
   'playlist.copy_action': '복사',
   'playlist.move_action': '이동',
   'playlist.video_fallback': '불러오는 중...',
-  'playlist.track_fallback': '트랙 {{idx}}',
   'playlist.video_number': '영상 {{idx}}',
   'playlist.deferred_load_hint': '재생하면 전체 트랙 정보를 불러올게요',
   'playlist.host_answer_pending': '방장 기기의 응답을 기다리고 있어요',
@@ -231,9 +226,6 @@ const ko = {
   'settings.ui_sounds_desc': '공지음과 입장·퇴장음, 터치음을 켜고 끌 수 있어요.',
   'settings.reverb_desc': '소리의 잔향과 울림을 조절해요.',
   'settings.eq_desc': '소리의 음색을 조절해요. 볼륨 제어와 함께 사용해 주세요.',
-  'settings.surround_desc': '분리도를 늘려 입체감을 증가시켜요.',
-  'settings.bass_desc': '저음을 합성하여 타격감을 증가시켜요.',
-  'settings.exciter_desc': '초고역을 생성하여 청량함을 증가시켜요.',
   'settings.role_center_desc':
     '이 기기가 중앙 스피커 역할을 하고 있어요.\n기기를 중앙에 놓아 주세요.',
   'settings.role_left_desc':
@@ -276,9 +268,6 @@ const ko = {
   'settings.eq_off': '끄기',
   'settings.lowpass': '로우패스',
   'settings.highpass': '하이패스',
-  'settings.surround_title': '가상 서라운드',
-  'settings.bass_title': '가상 베이스',
-  'settings.exciter_title': '가상 트레블',
   'settings.subwoofer_adjust': '서브우퍼 컷오프',
   'settings.subwoofer_cutoff': '서브우퍼 컷오프 주파수',
   'settings.default_0pct': '기본값 0%',
@@ -328,7 +317,6 @@ const ko = {
   'connect.kick_title': '기기 내보내기',
   'connect.kick_message': '{{name}}를 내보낼까요?',
   'connect.kick_yes': '내보내기',
-  'connect.kick_no': '아니요',
   'connect.kicked_title': '방에서 내보내졌어요',
   'connect.kicked_message': '방장이나 관리자가 내보냈어요.',
   'connect.copy_invite_link': '초대 링크 복사하기',
@@ -347,7 +335,6 @@ const ko = {
     '방장이 방 암호를 설정했어요. 암호를 입력하면 다시 들어올 수 있어요.',
   'connect.pin_changed_removed_message':
     '방장이 방 암호를 바꿨어요. 새 암호를 입력하면 다시 들어올 수 있어요.',
-  'connect.signaling_healthy': '연결 서버 정상',
   'connect.signaling_expired': '방 연결이 끝났어요',
   'connect.signaling_expired_detail':
     '방에 다시 연결할 수 있는 시간이 지났어요.\n현재 재생은 유지돼요. 새로 입장하면 현재 세션과 연결이 끊어지고 재생이 멈춰요.',
@@ -355,15 +342,10 @@ const ko = {
   'connect.signaling_recovering': '다시 연결 중…',
   'connect.signaling_failed': '연결 복구 실패',
   'connect.signaling_recover_action': '다시 연결',
-  'connect.signaling_recovery_wait': '연결 상태를 다시 확인하고 있어요.',
-  'connect.signaling_reconnecting': '연결 서버 복구 중 · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': '연결 서버가 복구됐어요.',
   'connect.signaling_exhausted': '연결 서버가 응답하지 않아요.\n새 참여자를 초대할 수 없어요.',
   'connect.signaling_exhausted_device':
     '연결 서버가 응답하지 않아요.\n인터넷 연결을 확인해 주세요.',
   'connect.signaling_retry': '재시도',
-  'connect.signaling_restart': '세션 다시 시작',
-  'connect.signaling_new_room': '새 방 시작',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': '방 만들기',
@@ -376,9 +358,6 @@ const ko = {
   'demo.try_later_toast': '체험은 도움말 탭에서 언제든 시도해 보실 수 있어요',
   'demo.track_info': '트랙 정보',
   'demo.exit': '체험 종료',
-  'demo.credit': '데모 트랙',
-  'demo.role_title': '이 기기 역할 설정하기',
-  'demo.effects_title': '효과 체험하기',
   'demo.reverb': '리버브',
   'demo.bass_boost': '저음 강화',
   'demo.treble_boost': '고음 강화',
@@ -433,13 +412,11 @@ const ko = {
   'help.need_help': '도움이 필요해요',
   'help.install_app': '앱으로 설치하기',
   'help.local_recommended': '로컬 네트워크 권장',
-  'help.connect_all_wifi': '같은 네트워크에서 가장 안정적이에요',
   'help.local_file': '로컬 파일 선택',
   'help.load_local': '로컬 파일 불러오기',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'YouTube 모드에서는 역할\u00a0설정과 음향\u00a0효과를 쓸 수 없어요.',
   'help.media_synced_detail': '연결된 모든 기기에서 선택한 미디어가 동시에 재생돼요.',
-  'help.wifi_hotspot': '핫스팟으로 네트워크를 구성할 수도 있어요',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': '채팅',
@@ -472,7 +449,6 @@ const ko = {
   'chat.bot_unavailable': 'BOT은 PRO 방에서만 사용할 수 있어요',
   'chat.bot_processing': 'BOT이 요청을 처리하고 있어요...',
   'chat.bot_busy': '앞 요청이 끝난 뒤 다시 보내 주세요',
-  'chat.bot_completed': 'BOT 요청을 완료했어요',
   'chat.bot_failed': 'BOT 요청을 처리하지 못했어요',
   'chat.bot_no_results': '맞는 트랙을 찾지 못했어요',
   'chat.bot_not_run': '요청을 실행하지 않았어요',
@@ -581,7 +557,6 @@ const ko = {
   'chat.copy_hint': 'Enter 키를 눌러 이 채팅을 복사',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'YouTube 링크 입력',
   'youtube.enter_source': 'YouTube 링크 또는 검색어',
   'youtube.enter_link_prompt': 'YouTube 링크 또는 검색어를 입력하세요',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -595,7 +570,6 @@ const ko = {
   'youtube.load_timeout': 'YouTube 로드 시간 초과\n다시 시도해 주세요',
   'youtube.invalid_link': '유효하지 않은 YouTube 링크',
   'youtube.effects_disabled': 'YouTube 함께 보기\n고급 음향 효과가 비활성화돼요',
-  'youtube.enter_link_placeholder': '동영상 또는 플레이리스트 링크를 입력하세요',
   'youtube.enter_source_toast': 'YouTube 링크 또는 검색어를 입력하세요',
   'youtube.fetching_info': '영상 정보 불러오는 중...',
   'youtube.fetch_failed': '영상 정보를 불러올 수 없어요',
@@ -603,7 +577,6 @@ const ko = {
   'youtube.playlist_too_long': '영상 5,000개까지 추가할 수 있어요',
   'youtube.playlist_name_unknown': '플레이리스트를 추가할 수 있어요',
   'youtube.playlist_refused_video_added': '플레이리스트 없이 이 영상만 추가해요',
-  'youtube.enter_link_toast': 'YouTube 링크를 입력하세요',
   'youtube.tap_to_play': '탭하여 재생',
   'youtube.added_to_playlist': '재생목록에 추가됐어요',
   'youtube.search_button': '검색',
@@ -619,7 +592,6 @@ const ko = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': '연결이 끊어졌어요',
-  'network.cant_join': '세션을 찾을 수 없어요.\n네트워크를 확인해 주세요.',
   'network.session_full': '방이 가득 찼어요',
   'network.session_full_detail': '이 방에는 이미 방장 포함 최대 100대가 연결되어 있어요.',
   'network.op_granted': '관리자 권한이 부여됐어요',
@@ -718,7 +690,6 @@ const ko = {
   'toast.session_mismatch': '세션 불일치 감지, 파일 전송을 다시 시도할게요',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': '서버에서 데모 트랙 로딩 중...',
   'transfer.demo_loaded': '데모 트랙 준비 완료',
   'transfer.demo_load_fail': '데모 로드 실패',
   'transfer.demo_loading_short': '데모 트랙 로딩 중...',
@@ -753,7 +724,6 @@ const ko = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS 필수: 보안 연결에서만 작동해요',
-  'error.browser_update': '브라우저를 최신 버전으로 업데이트해 주세요.',
   'error.load_failed': '로드 실패: {{msg}}',
   'error.track_unplayable': '이 트랙을 재생할 수 없어요',
   'error.long_file_format': '이 형식의 긴 파일은 재생할 수 없어요',
@@ -762,8 +732,6 @@ const ko = {
   'error.audio_engine_prepare': '오디오 엔진을 준비하지 못했어요',
   'error.session_create_fail': '세션을 만들지 못했어요',
   'error.network_generic': '네트워크 오류가 발생했어요',
-  'error.session_handshake_failed':
-    '세션 연결을 완료하지 못했어요. 두 기기를 새로고침한 뒤 다시 시도해 주세요.',
   'error.host_unreachable': '방장 기기에 연결하지 못했어요',
   'error.host_disconnected': '방장과 연결이 끊어졌어요',
   'error.host_conn_error': '방장과 연결 중 오류가 발생했어요',
@@ -783,8 +751,6 @@ const ko = {
   'error.browser_unsupported':
     '실시간 연결을 지원하지 않는 브라우저예요\n최신 Chrome이나 Safari로 시도해 주세요',
   'error.ssl_required': 'HTTPS 보안 연결이 필요해요',
-  'error.room_password_required': '이 방은 암호가 필요해요.',
-  'error.room_password_invalid': '방 암호가 맞지 않아요.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': '로컬 파일 추가',
@@ -821,8 +787,6 @@ const ko = {
     '싱크가 맞지 않거나 소리가 나지 않으면 앱을 완전히 종료한 뒤 다시 열어 주세요.',
   'dialog.background_resume_host_message':
     '싱크가 맞지 않거나 소리가 나지 않으면 일시정지했다가 다시 재생해 보세요.',
-  'dialog.background_resume_sync_fallback_message':
-    '싱크가 맞지 않거나 소리가 나지 않으면 앱을 완전히 종료한 뒤 다시 열어 주세요.',
   'dialog.got_it': '알겠어요',
   'dialog.continue_using': '계속 사용',
   'dialog.leave_session': '방 나가기',
@@ -905,7 +869,6 @@ const ko = {
     '방 소유자에게 문의해 주세요. 방 소유자라면 contact@musixquare.com으로 문의해 주세요.',
   'pro.suspended_link_message':
     '이 링크는 더 이상 사용할 수 없어요. 새 링크가 필요하면 contact@musixquare.com으로 문의해 주세요.',
-  'pro.loading': 'PRO 방을 불러오는 중...',
   'pro.reconnecting': '다시 연결 중...',
   'pro.connecting_server': '서버와 연결 중...',
   'pro.pin_title': '방 암호 입력',
@@ -981,8 +944,6 @@ const ko = {
   'chat.peer_disconnected': '{{name}} 님이 퇴장했어요',
   'chat.peer_renamed': '{{old}} 님이 닉네임을 바꿨어요: {{name}}',
   'chat.peers_disconnected': '{{count}}명이 퇴장했어요',
-  'chat.participant_connection_unstable_recovering':
-    '{{name}} 님의 연결이 불안정해요. 복구를 시도 중이에요.',
   'chat.empty_html': '아직 메시지가 없어요.<br>첫 메시지를 보내 보세요!',
   'chat.msg_truncated': '메시지가 {{max}}자로 잘렸어요',
   'chat.limit_remaining': '{{count}}자 남음',
@@ -1016,7 +977,6 @@ const ko = {
   'system_audio.no_audio_track': '"오디오 공유" 토글이 켜지지 않았어요\n다시 시도해 주세요',
   'system_audio.no_audio_window': '창 대신 탭이나 전체 화면을 선택해 주세요',
   'system_audio.stop': '공유 중지',
-  'system_audio.stop_compact': '중지',
   'system_audio.started':
     '시스템 오디오 공유는 약간 지연될 수 있어요\n이 컴퓨터의 볼륨을 최대한 낮춰 주세요',
   'system_audio.stopped': '시스템 오디오 공유가 중단됐어요\n재생목록 항목이 재생돼요',

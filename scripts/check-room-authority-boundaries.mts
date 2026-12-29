@@ -274,8 +274,8 @@ const CALLSITE_FINGERPRINTS = new Map<string, readonly string[]>([
       "read:appRole @ callback-call:setManagedTimer(\"peer-disconnect-grace\")#1 :: variable role = getState('network.appRole') => consumers [role -> if (role !== 'host' && role !== 'guest') | role -> if (role === 'guest') | role -> if (role === 'host') | role -> variable code = role === 'guest' ? getState('network.lastJoinCode') : '']",
       "read:appRole @ callback-call:setManagedTimer(\"setup-cancel-intent-reset\")#1 :: if (getState('network.appRole') === 'idle' && !getState('setup.sessionStarted'))",
       "read:appRole @ function:isNetworkInitStillActive :: variable appRole = getState('network.appRole') => consumers [appRole -> return appRole === 'guest' && getState('network.isConnecting') | appRole -> return appRole === 'host']",
-      "write-object:appRole @ function:leaveSession :: 'network.appRole': 'idle'",
-      "write-object:isOperator @ function:leaveSession :: 'network.isOperator': false",
+      "write-object:appRole @ function:leaveSession :: 'network.appRole': first.network.appRole",
+      "write-object:isOperator @ function:leaveSession :: 'network.isOperator': first.network.isOperator",
     ],
   ],
   [

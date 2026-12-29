@@ -1,4 +1,5 @@
 import { log } from '../core/log.ts';
+import { hasExactKeys } from '../core/room-effects.ts';
 import { batchSetState, getState } from '../core/state.ts';
 import { recordProStartObservation } from '../diagnostics/pro-start-observations.ts';
 import { proSignalingWebSocketProtocols } from '../network/pro-signaling-websocket.ts';
@@ -215,12 +216,6 @@ const connectionListeners = new Set<ConnectionListener>();
 
 function isRecord(value: unknown): value is JsonRecord {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function hasExactKeys(value: JsonRecord, expected: readonly string[]): boolean {
-  const actual = Object.keys(value).sort();
-  const wanted = [...expected].sort();
-  return actual.length === wanted.length && actual.every((key, index) => key === wanted[index]);
 }
 
 function isSafePositiveInteger(value: unknown): value is number {

@@ -77,7 +77,6 @@
       'sync.platforms_label': 'Platforms',
       'sync.platforms_value': 'iOS · Android · macOS · Windows',
       'sync.host_label': 'Host',
-      'sync.meta': '60-sample NTP-style sync',
 
       'standin.h2': 'No speakers on<br>your computer?',
       'standin.lead':
@@ -96,10 +95,6 @@
 
       'cta.h2': 'Start a session.',
       'cta.btn': 'Launch MUSIXQUARE',
-
-      'footer.app': 'App',
-      'footer.history': 'History',
-      'footer.designsystem': 'Design System',
     },
 
     ko: {
@@ -169,7 +164,6 @@
       'sync.platforms_label': '플랫폼',
       'sync.platforms_value': 'iOS · Android · macOS · Windows',
       'sync.host_label': 'HOST',
-      'sync.meta': '60샘플 NTP 방식 동기화',
 
       'standin.h2': '혹시 컴퓨터에<br>스피커가 없다면',
       'standin.lead':
@@ -188,10 +182,6 @@
 
       'cta.h2': '지금 시작해봐요!',
       'cta.btn': 'MUSIXQUARE 시작하기',
-
-      'footer.app': 'App',
-      'footer.history': 'History',
-      'footer.designsystem': 'Design System',
     },
   };
 
@@ -330,7 +320,6 @@
     'sync.platforms_label': 'プラットフォーム',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'HOST',
-    'sync.meta': '60サンプルのNTP方式同期',
     'standin.h2': 'パソコンに<br>スピーカーがないときは',
     'standin.lead':
       'MUSIXQUAREが手軽な代わりになります。バッグの中のスマートフォンとタブレットがあれば十分です。',
@@ -348,9 +337,6 @@
       'Beta: パソコンのChromiumブラウザのみ。共有元デバイスを含め最大4台です。同じネットワーク内の直接共有には時間制限がなく、リモート共有や中継経由の共有は2時間後に自動終了します。ライブ音声の遅延は避けられないため、共有元デバイスの音量を下げてください。',
     'cta.h2': '今すぐ始めましょう',
     'cta.btn': 'MUSIXQUAREを始める',
-    'footer.app': 'アプリ',
-    'footer.history': '更新履歴',
-    'footer.designsystem': 'デザインシステム',
   });
 
   addLang('zh-hans', {
@@ -413,7 +399,6 @@
     'sync.platforms_label': '平台',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'HOST',
-    'sync.meta': '60 个样本的 NTP 方式同步',
     'standin.h2': '电脑没有<br>扬声器？',
     'standin.lead': 'MUSIXQUARE 可以临时充当音箱。随手拿出手机和平板就能开始。',
     'standin.aria': '静音电脑下方有两部手机，分别作为左右音箱工作',
@@ -429,9 +414,6 @@
       'Beta：仅支持电脑端 Chromium 浏览器，最多 4 台设备（含发起共享的设备）。同一网络内直接共享不限时；远程或经中继共享会在 2 小时后自动结束。实时音频无法避免延迟，请调低发起共享的设备音量。',
     'cta.h2': '现在就开始',
     'cta.btn': '打开 MUSIXQUARE',
-    'footer.app': '应用',
-    'footer.history': '历史',
-    'footer.designsystem': '设计系统',
   });
 
   addLang('zh-hant', {
@@ -494,7 +476,6 @@
     'sync.platforms_label': '平台',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'HOST',
-    'sync.meta': 'NTP 式同步（60 次取樣）',
     'standin.h2': '電腦沒有<br>喇叭嗎？',
     'standin.lead': 'MUSIXQUARE 可以暫時充當喇叭。只要拿出包包裡的手機和平板，就能開始使用。',
     'standin.aria': '靜音電腦下方有兩支手機，分別作為左右喇叭運作',
@@ -510,9 +491,6 @@
       'Beta：僅支援電腦版 Chromium 瀏覽器，最多 4 台裝置（含發起分享的裝置）。同一網路內直接分享不限時；遠端或經中繼分享會在 2 小時後自動結束。即時音訊無法避免延遲，請調低發起分享的裝置音量。',
     'cta.h2': '現在就開始',
     'cta.btn': '啟動 MUSIXQUARE',
-    'footer.app': 'App',
-    'footer.history': 'History',
-    'footer.designsystem': 'Design System',
   });
 
   addLang('es', {
@@ -578,7 +556,6 @@
     'sync.platforms_label': 'Plataformas',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'HOST',
-    'sync.meta': 'Sincronización tipo NTP con 60 muestras',
     'standin.h2': '¿Tu computadora<br>no tiene altavoces?',
     'standin.lead':
       'MUSIXQUARE puede sacarte del apuro. Basta con un teléfono y una tableta de la mochila para empezar.',
@@ -597,9 +574,6 @@
       'Beta: solo Chromium en computadoras, hasta 4 dispositivos incluido el emisor. La transmisión directa en la misma red no tiene límite de tiempo; las transmisiones remotas o retransmitidas terminan automáticamente tras 2 horas. El audio en vivo tiene un retraso inevitable; baja el volumen del dispositivo emisor.',
     'cta.h2': 'Abre una sala.',
     'cta.btn': 'Abrir MUSIXQUARE',
-    'footer.app': 'App',
-    'footer.history': 'Historia',
-    'footer.designsystem': 'Sistema de diseño',
   });
 
   addLang('pt-br', {
@@ -667,7 +641,6 @@
     'sync.platforms_label': 'Plataformas',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'ANFITRIÃO',
-    'sync.meta': 'Sincronização tipo NTP com 60 amostras',
     'standin.h2': 'Seu computador<br>não tem caixas de som?',
     'standin.lead':
       'O MUSIXQUARE resolve na hora. Um celular e um tablet na mochila já bastam para começar.',
@@ -686,9 +659,6 @@
       'Beta: somente Chromium em computadores, até 4 dispositivos, incluindo o transmissor. O compartilhamento direto na mesma rede não tem limite de tempo; o remoto ou retransmitido termina automaticamente após 2 horas. O áudio ao vivo tem um atraso inevitável; reduza o volume do dispositivo transmissor.',
     'cta.h2': 'Comece agora',
     'cta.btn': 'Abrir o MUSIXQUARE',
-    'footer.app': 'App',
-    'footer.history': 'História',
-    'footer.designsystem': 'Sistema de design',
   });
 
   addLang('fr', {
@@ -756,7 +726,6 @@
     'sync.platforms_label': 'Plateformes',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Hôte',
-    'sync.meta': 'Synchronisation de type NTP sur 60 échantillons',
     'standin.h2': 'Pas d’enceintes<br>sur votre ordinateur ?',
     'standin.lead':
       'MUSIXQUARE peut remplacer ponctuellement des enceintes. Un téléphone et une tablette sortis de votre sac suffisent pour commencer.',
@@ -775,9 +744,6 @@
       'Beta : Chromium sur ordinateur uniquement, jusqu’à 4 appareils, émetteur compris. Le partage direct sur le même réseau n’a pas de limite de durée ; le partage à distance ou relayé s’arrête automatiquement après 2 heures. L’audio en direct a un décalage inévitable ; baissez le volume de l’appareil émetteur.',
     'cta.h2': 'Créez un salon.',
     'cta.btn': 'Lancer MUSIXQUARE',
-    'footer.app': 'Application',
-    'footer.history': 'Historique',
-    'footer.designsystem': 'Design System',
   });
 
   addLang('de', {
@@ -845,7 +811,6 @@
     'sync.platforms_label': 'Plattformen',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'HOST',
-    'sync.meta': 'NTP-ähnliche Synchronisierung mit 60 Messungen',
     'standin.h2': 'Keine Lautsprecher<br>am Computer?',
     'standin.lead':
       'MUSIXQUARE hilft schnell aus. Ein Smartphone und ein Tablet aus der Tasche reichen zum Starten.',
@@ -864,9 +829,6 @@
       'Beta: nur Chromium auf Computern, bis zu 4 Geräte einschließlich des sendenden Geräts. Die direkte Übertragung im selben Netzwerk hat kein Zeitlimit; Übertragungen aus der Ferne oder über eine Zwischenstation enden automatisch nach 2 Stunden. Live-Audio hat eine unvermeidbare Verzögerung; senke die Lautstärke des sendenden Geräts.',
     'cta.h2': 'Jetzt starten',
     'cta.btn': 'MUSIXQUARE starten',
-    'footer.app': 'App',
-    'footer.history': 'Geschichte',
-    'footer.designsystem': 'Designsystem',
   });
 
   addLang('nl', {
@@ -934,7 +896,6 @@
     'sync.platforms_label': 'Platformen',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Host',
-    'sync.meta': 'NTP-achtige synchronisatie met 60 metingen',
     'standin.h2': 'Heeft je computer<br>geen luidsprekers?',
     'standin.lead':
       'MUSIXQUARE biedt snel uitkomst. Met een telefoon en een tablet uit je tas kun je meteen beginnen.',
@@ -952,9 +913,6 @@
       'Beta: alleen Chromium op computers, maximaal 4 apparaten inclusief het delende apparaat. Direct delen binnen hetzelfde netwerk heeft geen tijdslimiet; delen op afstand of via een tussenstation stopt automatisch na 2 uur. Live audio heeft onvermijdelijke vertraging; zet het volume van het delende apparaat lager.',
     'cta.h2': 'Maak een kamer',
     'cta.btn': 'MUSIXQUARE openen',
-    'footer.app': 'App',
-    'footer.history': 'Geschiedenis',
-    'footer.designsystem': 'Designsysteem',
   });
 
   addLang('it', {
@@ -1021,7 +979,6 @@
     'sync.platforms_label': 'Piattaforme',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'HOST',
-    'sync.meta': 'Sincronizzazione tipo NTP con 60 campioni',
     'standin.h2': 'Il computer<br>non ha altoparlanti?',
     'standin.lead':
       'MUSIXQUARE è un ottimo sostituto al volo. Bastano un telefono e un tablet presi dalla borsa.',
@@ -1039,9 +996,6 @@
       'Beta: solo Chromium su computer, fino a 4 dispositivi incluso quello che condivide. La condivisione diretta sulla stessa rete non ha limiti di tempo; quella remota o tramite relay termina automaticamente dopo 2 ore. L’audio in diretta ha un ritardo inevitabile; abbassa il volume del dispositivo che condivide.',
     'cta.h2': 'Inizia ora',
     'cta.btn': 'Avvia MUSIXQUARE',
-    'footer.app': 'App',
-    'footer.history': 'Storia',
-    'footer.designsystem': 'Sistema di design',
   });
 
   addLang('pl', {
@@ -1109,7 +1063,6 @@
     'sync.platforms_label': 'Platformy',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Host',
-    'sync.meta': 'Synchronizacja typu NTP z 60 próbkami',
     'standin.h2': 'Komputer<br>nie ma głośników?',
     'standin.lead': 'MUSIXQUARE może szybko zastąpić głośniki. Wystarczą telefon i tablet z torby.',
     'standin.aria':
@@ -1126,9 +1079,6 @@
       'Beta: tylko Chromium na komputerze, maksymalnie 4 urządzenia, łącznie z urządzeniem udostępniającym. Bezpośrednie udostępnianie w tej samej sieci nie ma limitu czasu; udostępnianie zdalne lub przez pośrednika kończy się automatycznie po 2 godzinach. Dźwięk na żywo ma nieuniknione opóźnienie; zmniejsz głośność urządzenia udostępniającego.',
     'cta.h2': 'Utwórz pokój.',
     'cta.btn': 'Uruchom MUSIXQUARE',
-    'footer.app': 'Aplikacja',
-    'footer.history': 'Historia',
-    'footer.designsystem': 'System projektowy',
   });
 
   addLang('ru', {
@@ -1195,7 +1145,6 @@
     'sync.platforms_label': 'Платформы',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Хост',
-    'sync.meta': 'Синхронизация в стиле NTP по 60 замерам',
     'standin.h2': 'На компьютере<br>нет колонок?',
     'standin.lead': 'MUSIXQUARE может быстро выручить. Достаточно телефона и планшета из сумки.',
     'standin.aria':
@@ -1212,9 +1161,6 @@
       'Beta: только Chromium на компьютере, до 4 устройств, включая устройство-источник. Прямая трансляция в одной сети не ограничена по времени; удалённая трансляция или передача через ретранслятор автоматически завершается через 2 часа. У живого звука неизбежна задержка; уменьшите громкость устройства-источника.',
     'cta.h2': 'Создайте комнату.',
     'cta.btn': 'Запустить MUSIXQUARE',
-    'footer.app': 'Приложение',
-    'footer.history': 'История',
-    'footer.designsystem': 'Дизайн-система',
   });
 
   addLang('tr', {
@@ -1281,7 +1227,6 @@
     'sync.platforms_label': 'Platformlar',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'HOST',
-    'sync.meta': '60 örnekli NTP tarzı senkronizasyon',
     'standin.h2': 'Bilgisayarında<br>hoparlör yok mu?',
     'standin.lead':
       'MUSIXQUARE hızlı bir çözüm olabilir. Çantandaki telefon ve tablet başlamak için yeterli.',
@@ -1299,9 +1244,6 @@
       'Beta: yalnızca bilgisayarda Chromium, paylaşan cihaz dahil en fazla 4 cihaz. Aynı ağda doğrudan paylaşımda süre sınırı yoktur; uzaktan veya aracı üzerinden yapılan paylaşım 2 saat sonra otomatik olarak sona erer. Canlı seste gecikme kaçınılmazdır; paylaşan cihazın sesini kıs.',
     'cta.h2': 'Şimdi başla',
     'cta.btn': 'MUSIXQUARE’i aç',
-    'footer.app': 'Uygulama',
-    'footer.history': 'Tarihçe',
-    'footer.designsystem': 'Tasarım Sistemi',
   });
 
   addLang('id', {
@@ -1369,7 +1311,6 @@
     'sync.platforms_label': 'Platform',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Host',
-    'sync.meta': 'Sinkronisasi ala NTP dengan 60 sampel',
     'standin.h2': 'Komputer Anda<br>tidak punya speaker?',
     'standin.lead':
       'MUSIXQUARE dapat menjadi pengganti speaker sementara. Ponsel dan tablet di tas Anda sudah cukup untuk mulai.',
@@ -1387,9 +1328,6 @@
       'Beta: hanya Chromium di komputer, maksimal 4 perangkat termasuk perangkat pengirim. Berbagi langsung di jaringan yang sama tidak dibatasi waktu; berbagi jarak jauh atau melalui relai berakhir otomatis setelah 2 jam. Audio langsung memiliki jeda yang tak terhindarkan; kecilkan volume perangkat pengirim.',
     'cta.h2': 'Mulai sekarang.',
     'cta.btn': 'Buka MUSIXQUARE',
-    'footer.app': 'Aplikasi',
-    'footer.history': 'Riwayat',
-    'footer.designsystem': 'Sistem Desain',
   });
 
   addLang('vi', {
@@ -1455,7 +1393,6 @@
     'sync.platforms_label': 'Nền tảng',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'HOST',
-    'sync.meta': 'Đồng bộ kiểu NTP với 60 mẫu',
     'standin.h2': 'Máy tính của bạn<br>không có loa?',
     'standin.lead':
       'MUSIXQUARE là giải pháp thay thế nhanh chóng. Bạn chỉ cần một chiếc điện thoại và một chiếc máy tính bảng trong túi là có thể bắt đầu.',
@@ -1473,9 +1410,6 @@
       'Beta: chỉ Chromium trên máy tính, tối đa 4 thiết bị kể cả thiết bị đang chia sẻ. Chia sẻ trực tiếp trong cùng mạng không giới hạn thời gian; chia sẻ từ xa hoặc qua trung gian sẽ tự động kết thúc sau 2 giờ. Âm thanh trực tiếp có độ trễ không tránh khỏi; hãy giảm âm lượng của thiết bị đang chia sẻ.',
     'cta.h2': 'Mở một phòng.',
     'cta.btn': 'Mở MUSIXQUARE',
-    'footer.app': 'Ứng dụng',
-    'footer.history': 'Lịch sử',
-    'footer.designsystem': 'Hệ thống thiết kế',
   });
 
   addLang('th', {
@@ -1538,7 +1472,6 @@
     'sync.platforms_label': 'แพลตฟอร์ม',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'HOST',
-    'sync.meta': 'ซิงก์แบบ NTP ด้วย 60 ตัวอย่าง',
     'standin.h2': 'คอมพิวเตอร์<br>ไม่มีลำโพง?',
     'standin.lead': 'MUSIXQUARE ใช้แทนได้ทันที แค่มีโทรศัพท์กับแท็บเล็ตในกระเป๋าก็เริ่มได้',
     'standin.aria': 'คอมพิวเตอร์ที่ปิดเสียงอยู่เหนือโทรศัพท์สองเครื่องที่ทำหน้าที่เป็นลำโพงซ้ายและขวา',
@@ -1554,9 +1487,6 @@
       'Beta: ใช้ได้เฉพาะ Chromium บนคอมพิวเตอร์ รองรับสูงสุด 4 อุปกรณ์ รวมเครื่องที่แชร์เสียง การแชร์โดยตรงบนเครือข่ายเดียวกันไม่จำกัดเวลา ส่วนการแชร์ระยะไกลหรือผ่านตัวกลางจะสิ้นสุดอัตโนมัติหลัง 2 ชั่วโมง เสียงสดมีความหน่วงที่หลีกเลี่ยงไม่ได้ จึงควรลดเสียงของเครื่องที่แชร์',
     'cta.h2': 'เริ่มเลย',
     'cta.btn': 'เปิด MUSIXQUARE',
-    'footer.app': 'แอป',
-    'footer.history': 'ประวัติ',
-    'footer.designsystem': 'ระบบดีไซน์',
   });
 
   addLang('ms', {
@@ -1630,7 +1560,6 @@
     'sync.platforms_label': 'Platform',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Host',
-    'sync.meta': 'Penyegerakan gaya NTP dengan 60 sampel',
 
     'standin.h2': 'Komputer anda<br>tiada pembesar suara?',
     'standin.lead':
@@ -1650,10 +1579,6 @@
 
     'cta.h2': 'Mulakan sesi.',
     'cta.btn': 'Lancarkan MUSIXQUARE',
-
-    'footer.app': 'Aplikasi',
-    'footer.history': 'Sejarah',
-    'footer.designsystem': 'Sistem Reka Bentuk',
   });
 
   addLang('fil', {
@@ -1728,7 +1653,6 @@
     'sync.platforms_label': 'Mga platform',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Host',
-    'sync.meta': '60-sample na NTP-style sync',
 
     'standin.h2': 'Walang speaker<br>ang computer mo?',
     'standin.lead':
@@ -1748,10 +1672,6 @@
 
     'cta.h2': 'Magsimula ng session.',
     'cta.btn': 'Buksan ang MUSIXQUARE',
-
-    'footer.app': 'App',
-    'footer.history': 'Kasaysayan',
-    'footer.designsystem': 'Design System',
   });
 
   addLang('uk', {
@@ -1824,7 +1744,6 @@
     'sync.platforms_label': 'Платформи',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'HOST',
-    'sync.meta': 'NTP-подібна синхронізація за 60 вимірами',
 
     'standin.h2': 'На комп’ютері<br>немає динаміків?',
     'standin.lead':
@@ -1844,10 +1763,6 @@
 
     'cta.h2': 'Створіть кімнату.',
     'cta.btn': 'Запустити MUSIXQUARE',
-
-    'footer.app': 'Застосунок',
-    'footer.history': 'Історія',
-    'footer.designsystem': 'Дизайн-система',
   });
 
   addLang('ro', {
@@ -1921,7 +1836,6 @@
     'sync.platforms_label': 'Platforme',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Gazdă',
-    'sync.meta': 'Sincronizare de tip NTP pe 60 de eșantioane',
 
     'standin.h2': 'Computerul nu are<br>difuzoare?',
     'standin.lead':
@@ -1941,10 +1855,6 @@
 
     'cta.h2': 'Deschide o cameră.',
     'cta.btn': 'Deschide MUSIXQUARE',
-
-    'footer.app': 'Aplicație',
-    'footer.history': 'Istoric',
-    'footer.designsystem': 'Sistem de design',
   });
 
   addLang('cs', {
@@ -2018,7 +1928,6 @@
     'sync.platforms_label': 'Platformy',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Hostitel',
-    'sync.meta': 'Synchronizace ve stylu NTP z 60 vzorků',
 
     'standin.h2': 'Počítač nemá<br>reproduktory?',
     'standin.lead':
@@ -2038,10 +1947,6 @@
 
     'cta.h2': 'Vytvořte místnost.',
     'cta.btn': 'Spustit MUSIXQUARE',
-
-    'footer.app': 'Aplikace',
-    'footer.history': 'Historie',
-    'footer.designsystem': 'Design systém',
   });
 
   addLang('el', {
@@ -2116,7 +2021,6 @@
     'sync.platforms_label': 'Πλατφόρμες',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Οικοδεσπότης',
-    'sync.meta': 'Συγχρονισμός τύπου NTP με 60 δείγματα',
 
     'standin.h2': 'Ο υπολογιστής δεν έχει<br>ηχεία;',
     'standin.lead':
@@ -2136,10 +2040,6 @@
 
     'cta.h2': 'Ανοίξτε ένα δωμάτιο.',
     'cta.btn': 'Εκκίνηση MUSIXQUARE',
-
-    'footer.app': 'Εφαρμογή',
-    'footer.history': 'Ιστορικό',
-    'footer.designsystem': 'Σύστημα σχεδίασης',
   });
 
   addLang('ar', {
@@ -2211,7 +2111,6 @@
     'sync.platforms_label': 'المنصات',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'المضيف',
-    'sync.meta': 'مزامنة بأسلوب NTP باستخدام 60 عينة',
 
     'standin.h2': 'لا توجد مكبرات صوت<br>في حاسوبك؟',
     'standin.lead': 'يعمل MUSIXQUARE كبديل سريع. يكفي هاتف وجهاز لوحي من حقيبتك للبدء.',
@@ -2229,10 +2128,6 @@
 
     'cta.h2': 'ابدأ جلسة.',
     'cta.btn': 'تشغيل MUSIXQUARE',
-
-    'footer.app': 'التطبيق',
-    'footer.history': 'السجل',
-    'footer.designsystem': 'نظام التصميم',
   });
 
   addLang('fa', {
@@ -2303,7 +2198,6 @@
     'sync.platforms_label': 'پلتفرم‌ها',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'میزبان',
-    'sync.meta': 'همگام‌سازی به روش NTP با 60 نمونه',
 
     'standin.h2': 'کامپیوترتان<br>بلندگو ندارد؟',
     'standin.lead':
@@ -2322,10 +2216,6 @@
 
     'cta.h2': 'یک جلسه آغاز کنید.',
     'cta.btn': 'اجرای MUSIXQUARE',
-
-    'footer.app': 'برنامه',
-    'footer.history': 'تاریخچه',
-    'footer.designsystem': 'سیستم طراحی',
   });
 
   addLang('ur', {
@@ -2396,7 +2286,6 @@
     'sync.platforms_label': 'پلیٹ فارمز',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'میزبان',
-    'sync.meta': 'NTP طرز کا سنک، 60 نمونوں کے ساتھ',
 
     'standin.h2': 'آپ کے کمپیوٹر میں<br>اسپیکرز نہیں ہیں؟',
     'standin.lead':
@@ -2416,10 +2305,6 @@
 
     'cta.h2': 'ایک سیشن شروع کریں۔',
     'cta.btn': 'MUSIXQUARE چلائیں',
-
-    'footer.app': 'ایپ',
-    'footer.history': 'تاریخ',
-    'footer.designsystem': 'ڈیزائن سسٹم',
   });
 
   addLang('he', {
@@ -2489,7 +2374,6 @@
     'sync.platforms_label': 'פלטפורמות',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'מארח',
-    'sync.meta': 'סנכרון בסגנון NTP עם 60 דגימות',
 
     'standin.h2': 'אין רמקולים<br>במחשב?',
     'standin.lead': 'MUSIXQUARE יכול לשמש כתחליף מהיר. מספיקים טלפון וטאבלט מהתיק כדי להתחיל.',
@@ -2507,10 +2391,6 @@
 
     'cta.h2': 'פותחים חדר.',
     'cta.btn': 'פתיחת MUSIXQUARE',
-
-    'footer.app': 'אפליקציה',
-    'footer.history': 'היסטוריה',
-    'footer.designsystem': 'מערכת עיצוב',
   });
 
   addLang('sv', {
@@ -2583,7 +2463,6 @@
     'sync.platforms_label': 'Plattformar',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Värd',
-    'sync.meta': 'NTP-liknande synkronisering med 60 mätvärden',
 
     'standin.h2': 'Saknar datorn<br>högtalare?',
     'standin.lead':
@@ -2603,10 +2482,6 @@
 
     'cta.h2': 'Starta en session.',
     'cta.btn': 'Starta MUSIXQUARE',
-
-    'footer.app': 'App',
-    'footer.history': 'Historik',
-    'footer.designsystem': 'Designsystem',
   });
 
   addLang('hi', {
@@ -2676,7 +2551,6 @@
     'sync.platforms_label': 'प्लेटफ़ॉर्म',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'होस्ट',
-    'sync.meta': '60-सैंपल NTP-शैली सिंक',
 
     'standin.h2': 'कंप्यूटर में<br>स्पीकर नहीं हैं?',
     'standin.lead':
@@ -2695,10 +2569,6 @@
 
     'cta.h2': 'सेशन शुरू करें।',
     'cta.btn': 'MUSIXQUARE खोलें',
-
-    'footer.app': 'ऐप',
-    'footer.history': 'इतिहास',
-    'footer.designsystem': 'डिज़ाइन सिस्टम',
   });
 
   addLang('bn', {
@@ -2768,7 +2638,6 @@
     'sync.platforms_label': 'প্ল্যাটফর্ম',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'হোস্ট',
-    'sync.meta': '60-স্যাম্পল NTP-ধাঁচের সিঙ্ক',
 
     'standin.h2': 'কম্পিউটারে<br>স্পিকার নেই?',
     'standin.lead':
@@ -2787,10 +2656,6 @@
 
     'cta.h2': 'একটি সেশন শুরু করুন।',
     'cta.btn': 'MUSIXQUARE চালু করুন',
-
-    'footer.app': 'অ্যাপ',
-    'footer.history': 'ইতিহাস',
-    'footer.designsystem': 'ডিজাইন সিস্টেম',
   });
 
   addLang('ta', {
@@ -2863,7 +2728,6 @@
     'sync.platforms_label': 'தளங்கள்',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'ஹோஸ்ட்',
-    'sync.meta': '60-மாதிரி NTP-பாணி ஒத்திசைவு',
 
     'standin.h2': 'உங்கள் கணினியில்<br>ஸ்பீக்கர்கள் இல்லையா?',
     'standin.lead':
@@ -2882,10 +2746,6 @@
 
     'cta.h2': 'தொடங்கலாம்.',
     'cta.btn': 'MUSIXQUARE-ஐத் தொடங்கு',
-
-    'footer.app': 'பயன்பாடு',
-    'footer.history': 'வரலாறு',
-    'footer.designsystem': 'வடிவமைப்பு முறைமை',
   });
 
   addLang('te', {
@@ -2954,7 +2814,6 @@
     'sync.platforms_label': 'ప్లాట్‌ఫారమ్‌లు',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'హోస్ట్',
-    'sync.meta': '60-శాంపిల్ NTP-శైలి సింక్',
 
     'standin.h2': 'మీ కంప్యూటర్‌లో<br>స్పీకర్లు లేవా?',
     'standin.lead':
@@ -2973,10 +2832,6 @@
 
     'cta.h2': 'ప్రారంభిద్దాం.',
     'cta.btn': 'MUSIXQUAREను ప్రారంభించు',
-
-    'footer.app': 'యాప్',
-    'footer.history': 'చరిత్ర',
-    'footer.designsystem': 'డిజైన్ సిస్టమ్',
   });
 
   addLang('hu', {
@@ -3050,7 +2905,6 @@
     'sync.platforms_label': 'Platformok',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Házigazda',
-    'sync.meta': '60 mintás, NTP-jellegű szinkronizálás',
 
     'standin.h2': 'Nincs hangszóró<br>a számítógépeden?',
     'standin.lead':
@@ -3070,10 +2924,6 @@
 
     'cta.h2': 'Hozz létre egy szobát.',
     'cta.btn': 'A MUSIXQUARE indítása',
-
-    'footer.app': 'Alkalmazás',
-    'footer.history': 'Történet',
-    'footer.designsystem': 'Dizájnrendszer',
   });
 
   addLang('bg', {
@@ -3147,7 +2997,6 @@
     'sync.platforms_label': 'Платформи',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Хост',
-    'sync.meta': 'Синхронизиране в стил NTP с 60 проби',
 
     'standin.h2': 'Компютърът ти<br>няма тонколони?',
     'standin.lead':
@@ -3167,10 +3016,6 @@
 
     'cta.h2': 'Създай стая.',
     'cta.btn': 'Стартиране на MUSIXQUARE',
-
-    'footer.app': 'Приложение',
-    'footer.history': 'История',
-    'footer.designsystem': 'Дизайн система',
   });
 
   addLang('da', {
@@ -3243,7 +3088,6 @@
     'sync.platforms_label': 'Platforme',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Vært',
-    'sync.meta': 'NTP-lignende synkronisering med 60 målinger',
 
     'standin.h2': 'Ingen højttalere på<br>din computer?',
     'standin.lead':
@@ -3263,10 +3107,6 @@
 
     'cta.h2': 'Åbn et rum.',
     'cta.btn': 'Start MUSIXQUARE',
-
-    'footer.app': 'App',
-    'footer.history': 'Historik',
-    'footer.designsystem': 'Designsystem',
   });
 
   addLang('nb', {
@@ -3339,7 +3179,6 @@
     'sync.platforms_label': 'Plattformer',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Vert',
-    'sync.meta': 'NTP-lignende synkronisering med 60 målinger',
 
     'standin.h2': 'Har ikke datamaskinen<br>høyttalere?',
     'standin.lead':
@@ -3359,10 +3198,6 @@
 
     'cta.h2': 'Start en økt.',
     'cta.btn': 'Start MUSIXQUARE',
-
-    'footer.app': 'App',
-    'footer.history': 'Historikk',
-    'footer.designsystem': 'Designsystem',
   });
 
   addLang('fi', {
@@ -3435,7 +3270,6 @@
     'sync.platforms_label': 'Alustat',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Isäntä',
-    'sync.meta': '60 mittauksen NTP-tyylinen synkronointi',
 
     'standin.h2': 'Eikö tietokoneessasi ole<br>kaiuttimia?',
     'standin.lead':
@@ -3455,10 +3289,6 @@
 
     'cta.h2': 'Aloita istunto.',
     'cta.btn': 'Käynnistä MUSIXQUARE',
-
-    'footer.app': 'Sovellus',
-    'footer.history': 'Historia',
-    'footer.designsystem': 'Suunnittelujärjestelmä',
   });
 
   addLang('mr', {
@@ -3529,7 +3359,6 @@
     'sync.platforms_label': 'प्लॅटफॉर्म',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'होस्ट',
-    'sync.meta': '60 नमुन्यांचा NTP-शैलीतील सिंक',
 
     'standin.h2': 'संगणकाला<br>स्पीकर नाहीत?',
     'standin.lead':
@@ -3548,10 +3377,6 @@
 
     'cta.h2': 'रूम सुरू करा.',
     'cta.btn': 'MUSIXQUARE सुरू करा',
-
-    'footer.app': 'अ‍ॅप',
-    'footer.history': 'इतिहास',
-    'footer.designsystem': 'डिझाइन सिस्टम',
   });
 
   addLang('gu', {
@@ -3622,7 +3447,6 @@
     'sync.platforms_label': 'પ્લૅટફોર્મ',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'હોસ્ટ',
-    'sync.meta': '60 નમૂનાનો NTP-શૈલીનો સિંક',
 
     'standin.h2': 'કમ્પ્યુટરમાં<br>સ્પીકર નથી?',
     'standin.lead':
@@ -3641,10 +3465,6 @@
 
     'cta.h2': 'સત્ર શરૂ કરો.',
     'cta.btn': 'MUSIXQUARE શરૂ કરો',
-
-    'footer.app': 'ઍપ',
-    'footer.history': 'ઇતિહાસ',
-    'footer.designsystem': 'ડિઝાઇન સિસ્ટમ',
   });
 
   addLang('kn', {
@@ -3714,7 +3534,6 @@
     'sync.platforms_label': 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ಗಳು',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'ಹೋಸ್ಟ್',
-    'sync.meta': '60 ಮಾದರಿಗಳ NTP-ಶೈಲಿಯ ಸಿಂಕ್',
 
     'standin.h2': 'ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ<br>ಸ್ಪೀಕರ್‌ಗಳಿಲ್ಲವೇ?',
     'standin.lead':
@@ -3734,10 +3553,6 @@
 
     'cta.h2': 'ಸೆಷನ್ ಆರಂಭಿಸಿ.',
     'cta.btn': 'MUSIXQUARE ಆರಂಭಿಸಿ',
-
-    'footer.app': 'ಆ್ಯಪ್',
-    'footer.history': 'ಇತಿಹಾಸ',
-    'footer.designsystem': 'ವಿನ್ಯಾಸ ವ್ಯವಸ್ಥೆ',
   });
 
   addLang('ml', {
@@ -3808,7 +3623,6 @@
     'sync.platforms_label': 'പ്ലാറ്റ്‌ഫോമുകൾ',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'ഹോസ്റ്റ്',
-    'sync.meta': '60-സാമ്പിൾ NTP മാതൃകയിലുള്ള സിങ്ക്',
 
     'standin.h2': 'നിങ്ങളുടെ കമ്പ്യൂട്ടറിൽ<br>സ്പീക്കറുകളില്ലേ?',
     'standin.lead':
@@ -3828,10 +3642,6 @@
 
     'cta.h2': 'തുടങ്ങാം.',
     'cta.btn': 'MUSIXQUARE തുറക്കുക',
-
-    'footer.app': 'ആപ്പ്',
-    'footer.history': 'ചരിത്രം',
-    'footer.designsystem': 'ഡിസൈൻ സിസ്റ്റം',
   });
 
   addLang('pa', {
@@ -3895,7 +3705,6 @@
     'sync.platforms_label': 'ਪਲੇਟਫਾਰਮ',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'ਹੋਸਟ',
-    'sync.meta': '60-ਸੈਂਪਲ NTP-ਸ਼ੈਲੀ ਸਿੰਕ',
     'standin.h2': 'ਤੁਹਾਡੇ ਕੰਪਿਊਟਰ ਵਿੱਚ<br>ਸਪੀਕਰ ਨਹੀਂ ਹਨ?',
     'standin.lead':
       'MUSIXQUARE ਤੁਰੰਤ ਬਦਲ ਵਜੋਂ ਕੰਮ ਕਰਦਾ ਹੈ। ਤੁਹਾਡੇ ਬੈਗ ਵਿਚਲਾ ਇੱਕ ਫ਼ੋਨ ਅਤੇ ਇੱਕ ਟੈਬਲੇਟ ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਕਾਫ਼ੀ ਹਨ।',
@@ -3912,9 +3721,6 @@
       'Beta: ਸਿਰਫ਼ ਕੰਪਿਊਟਰ ਉੱਤੇ Chromium, ਸਾਂਝਾ ਕਰਨ ਵਾਲੀ ਡਿਵਾਈਸ ਸਮੇਤ ਵੱਧ ਤੋਂ ਵੱਧ 4 ਡਿਵਾਈਸਾਂ। ਇੱਕੋ ਨੈੱਟਵਰਕ ਉੱਤੇ ਸਿੱਧੇ ਸਾਂਝਾ ਕਰਨ ਦੀ ਕੋਈ ਸਮਾਂ ਸੀਮਾ ਨਹੀਂ; ਦੂਰੋਂ ਜਾਂ ਰੀਲੇ ਰਾਹੀਂ ਸਾਂਝਾ ਕਰਨਾ 2 ਘੰਟਿਆਂ ਬਾਅਦ ਆਪਣੇ ਆਪ ਖ਼ਤਮ ਹੋ ਜਾਂਦਾ ਹੈ। ਲਾਈਵ ਆਡੀਓ ਵਿੱਚ ਦੇਰੀ ਤੋਂ ਬਚਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ, ਇਸ ਲਈ ਸਾਂਝਾ ਕਰਨ ਵਾਲੀ ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼ ਘੱਟ ਰੱਖੋ।',
     'cta.h2': 'ਸੈਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ।',
     'cta.btn': 'MUSIXQUARE ਖੋਲ੍ਹੋ',
-    'footer.app': 'ਐਪ',
-    'footer.history': 'ਇਤਿਹਾਸ',
-    'footer.designsystem': 'ਡਿਜ਼ਾਈਨ ਸਿਸਟਮ',
   });
 
   const fallbackOgLocales = {

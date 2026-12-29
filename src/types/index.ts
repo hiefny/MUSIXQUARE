@@ -1805,8 +1805,6 @@ interface BaseEventMap {
   'storage:write-error': [data: StorageEvent];
   'storage:session-mismatch': [data: unknown];
 
-  // ── Blob ──────────────────────────────────────────────────────────
-
   // ── Sync ──────────────────────────────────────────────────────────
   'sync:display-update': [];
   'sync:nudge': [ms: number];

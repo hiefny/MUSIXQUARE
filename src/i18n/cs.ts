@@ -39,13 +39,10 @@ const cs: Record<I18nKey, string> = {
   'common.pause': 'Pozastavit',
   'setup.carousel_pause': 'Pozastavit automatické přepínání snímků',
   'setup.carousel_dot_aria': 'Snímek {{current}} z {{total}}',
-  'common.message': 'Zpráva',
   'common.mix': 'Mix',
   'common.wait': 'Chvilku...',
   'common.guest': 'Účastník',
   'common.help': 'Nápověda',
-  'common.increase': 'Zvýšit',
-  'common.decrease': 'Snížit',
   'common.done': 'Hotovo',
   'common.sync': 'Synchronizovat',
   'common.on': 'Zapnuto',
@@ -166,7 +163,6 @@ const cs: Record<I18nKey, string> = {
   'player.select_media': 'Vyberte média k přehrání',
   'player.play_together': 'Přehrávat synchronizovaně',
   'player.play_speakers': 'Použít jako reproduktor',
-  'player.auto_sync_label': 'Automaticky (ms)',
   'player.manual_sync_label': 'Ruční synchronizace (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -203,7 +199,6 @@ const cs: Record<I18nKey, string> = {
   'playlist.copy_action': 'Kopírovat',
   'playlist.move_action': 'Přesunout',
   'playlist.video_fallback': 'Načítání...',
-  'playlist.track_fallback': 'Skladba {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Spuštěním přehrávání načtete celý seznam skladeb',
   'playlist.host_answer_pending': 'Čeká se na odpověď zařízení hostitele',
@@ -236,9 +231,6 @@ const cs: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'Zapněte nebo vypněte zvuky oznámení, připojení, odpojení a klepnutí.',
   'settings.reverb_desc': 'Upravte dozvuk a rezonanci zvuku.',
   'settings.eq_desc': 'Upravte barvu zvuku. Nastavte ji společně s hlasitostí.',
-  'settings.surround_desc': 'Zvýší oddělení kanálů a vytvoří působivější zvuk.',
-  'settings.bass_desc': 'Syntetizuje nízké frekvence pro výraznější účinek.',
-  'settings.exciter_desc': 'Vytváří velmi vysoké frekvence pro větší čistotu.',
   'settings.role_center_desc':
     'Toto zařízení funguje jako středový reproduktor.\nUmístěte ho doprostřed.',
   'settings.role_left_desc': 'Toto zařízení funguje jako levý reproduktor.\nUmístěte ho vlevo.',
@@ -280,9 +272,6 @@ const cs: Record<I18nKey, string> = {
   'settings.eq_off': 'Vypnuto',
   'settings.lowpass': 'Dolní propust',
   'settings.highpass': 'Horní propust',
-  'settings.surround_title': 'Virtuální surround',
-  'settings.bass_title': 'Virtuální basy',
-  'settings.exciter_title': 'Virtuální výšky',
   'settings.subwoofer_adjust': 'Ořez subwooferu',
   'settings.subwoofer_cutoff': 'Mezní frekvence subwooferu',
   'settings.default_0pct': 'Výchozí: 0 %',
@@ -332,7 +321,6 @@ const cs: Record<I18nKey, string> = {
   'connect.kick_title': 'Odebrat zařízení',
   'connect.kick_message': 'Odebrat {{name}} z relace?',
   'connect.kick_yes': 'Odebrat',
-  'connect.kick_no': 'Ne',
   'connect.kicked_title': 'Odebráno',
   'connect.kicked_message': 'Hostitel nebo správce vás odebral.',
   'connect.copy_invite_link': 'Kopírovat zvací odkaz',
@@ -351,7 +339,6 @@ const cs: Record<I18nKey, string> = {
     'Hostitel nastavil heslo místnosti. Zadejte ho a připojte se znovu.',
   'connect.pin_changed_removed_message':
     'Hostitel změnil heslo místnosti. Zadejte nové heslo a připojte se znovu.',
-  'connect.signaling_healthy': 'Server místnosti je online',
   'connect.signaling_expired': 'Spojení s místností skončilo',
   'connect.signaling_expired_detail':
     'Čas na opětovné připojení k této místnosti vypršel.\nPřehrávání pokračuje. Pokud se připojíte znovu, budete odpojeni od aktuální relace a přehrávání se zastaví.',
@@ -359,17 +346,11 @@ const cs: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Probíhá opětovné připojení…',
   'connect.signaling_failed': 'Připojení k serveru se nezdařilo',
   'connect.signaling_recover_action': 'Připojit znovu',
-  'connect.signaling_recovery_wait': 'Server místnosti se znovu kontroluje.',
-  'connect.signaling_reconnecting':
-    'Opětovné připojování k serveru místnosti · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Připojení k serveru místnosti bylo obnoveno.',
   'connect.signaling_exhausted':
     'Server místnosti neodpovídá.\nNoví účastníci se nemohou připojit.',
   'connect.signaling_exhausted_device':
     'Server místnosti neodpovídá.\nZkontrolujte připojení k internetu.',
   'connect.signaling_retry': 'Zkusit znovu',
-  'connect.signaling_restart': 'Restartovat relaci',
-  'connect.signaling_new_room': 'Vytvořit novou místnost',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'Vytvořit místnost',
@@ -382,9 +363,6 @@ const cs: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Prohlídku můžete kdykoli spustit na kartě Nápověda',
   'demo.track_info': 'Informace o skladbě',
   'demo.exit': 'Ukončit ukázku',
-  'demo.credit': 'Ukázková skladba',
-  'demo.role_title': 'Nastavte roli tohoto zařízení',
-  'demo.effects_title': 'Vyzkoušejte efekty',
   'demo.reverb': 'Dozvuk',
   'demo.bass_boost': 'Zesílení basů',
   'demo.treble_boost': 'Zesílení výšek',
@@ -441,14 +419,12 @@ const cs: Record<I18nKey, string> = {
   'help.need_help': 'Potřebujete pomoc?',
   'help.install_app': 'Nainstalovat webovou aplikaci',
   'help.local_recommended': 'Doporučuje se místní síť',
-  'help.connect_all_wifi': 'Nejspolehlivější je připojení ve stejné síti',
   'help.local_file': 'Vybrat místní soubor',
   'help.load_local': 'Načíst místní soubor',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'V režimu YouTube nejsou dostupná nastavení rolí ani zvukové efekty.',
   'help.media_synced_detail':
     'Vybraná média se přehrávají současně na všech připojených zařízeních.',
-  'help.wifi_hotspot': 'Také hotspot může připojit všechna zařízení ke stejné síti',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
@@ -481,7 +457,6 @@ const cs: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT je dostupný pouze v místnostech PRO',
   'chat.bot_processing': 'BOT zpracovává požadavek...',
   'chat.bot_busy': 'Pošlete to znovu, až se dokončí aktuální požadavek',
-  'chat.bot_completed': 'Požadavek BOT byl dokončen',
   'chat.bot_failed': 'BOT nemohl požadavek dokončit',
   'chat.bot_no_results': 'Nenašla se žádná odpovídající skladba',
   'chat.bot_not_run': 'Požadavek jsem neprovedl',
@@ -597,7 +572,6 @@ const cs: Record<I18nKey, string> = {
   'chat.copy_hint': 'Stisknutím klávesy Enter zkopírujete tuto zprávu',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'Zadejte odkaz YouTube',
   'youtube.enter_source': 'Odkaz YouTube nebo hledaný výraz',
   'youtube.enter_link_prompt': 'Zadejte odkaz YouTube nebo hledaný výraz',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -611,7 +585,6 @@ const cs: Record<I18nKey, string> = {
   'youtube.load_timeout': 'Vypršel časový limit načítání YouTube\nZkuste to znovu',
   'youtube.invalid_link': 'Neplatný odkaz YouTube',
   'youtube.effects_disabled': 'Sledujte YouTube společně\nPokročilé zvukové efekty jsou vypnuté',
-  'youtube.enter_link_placeholder': 'Zadejte odkaz na video nebo seznam videí',
   'youtube.enter_source_toast': 'Zadejte odkaz YouTube nebo hledaný výraz',
   'youtube.fetching_info': 'Načítají se informace o videu...',
   'youtube.fetch_failed': 'Informace o videu se nepodařilo načíst',
@@ -619,7 +592,6 @@ const cs: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Přidat lze nejvýše 5 000 videí',
   'youtube.playlist_name_unknown': 'Tento seznam videí můžete přidat',
   'youtube.playlist_refused_video_added': 'Přidá se jen toto video, bez seznamu videí',
-  'youtube.enter_link_toast': 'Zadejte odkaz YouTube',
   'youtube.tap_to_play': 'KLEPNUTÍM PŘEHRÁT',
   'youtube.added_to_playlist': 'Přidáno do seznamu skladeb',
   'youtube.search_button': 'Hledat',
@@ -635,7 +607,6 @@ const cs: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Odpojeno',
-  'network.cant_join': 'Relaci se nepodařilo najít.\nZkontrolujte síť.',
   'network.session_full': 'Místnost je plná',
   'network.session_full_detail':
     'V této místnosti už je připojen maximální počet 100 zařízení včetně hostitele.',
@@ -743,7 +714,6 @@ const cs: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Relace se neshodují\nPřenos souboru se zopakuje',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Načítá se ukázková skladba ze serveru...',
   'transfer.demo_loaded': 'Ukázková skladba je připravena',
   'transfer.demo_load_fail': 'Načtení ukázky se nezdařilo',
   'transfer.demo_loading_short': 'Načítá se ukázková skladba...',
@@ -779,7 +749,6 @@ const cs: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'Je vyžadováno HTTPS: funguje pouze přes zabezpečené připojení',
-  'error.browser_update': 'Aktualizujte prohlížeč na novější verzi.',
   'error.load_failed': 'Načtení se nezdařilo: {{msg}}',
   'error.track_unplayable': 'Tuto skladbu nelze přehrát',
   'error.long_file_format': 'Dlouhé soubory v tomto formátu nelze přehrát',
@@ -789,8 +758,6 @@ const cs: Record<I18nKey, string> = {
   'error.session_create_fail': 'Relaci se nepodařilo vytvořit',
   'error.network_generic': 'Došlo k chybě sítě',
 
-  'error.session_handshake_failed':
-    'Připojení k relaci se nepodařilo dokončit. Obnovte aplikaci na obou zařízeních a zkuste to znovu.',
   'error.host_unreachable': 'K zařízení hostitele se nepodařilo připojit',
   'error.host_disconnected': 'Spojení s hostitelem bylo přerušeno',
   'error.host_conn_error': 'Při připojování k hostiteli došlo k chybě',
@@ -810,8 +777,6 @@ const cs: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Tento prohlížeč neumí vytvářet připojení v reálném čase\nZkuste Chrome nebo Safari',
   'error.ssl_required': 'Je vyžadováno zabezpečené připojení (HTTPS)',
-  'error.room_password_required': 'Tato místnost vyžaduje heslo.',
-  'error.room_password_invalid': 'Heslo místnosti nesouhlasí.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Přidat místní soubory',
@@ -848,8 +813,6 @@ const cs: Record<I18nKey, string> = {
     'Pokud synchronizace nesouhlasí nebo se nepřehrává zvuk, aplikaci úplně zavřete a znovu otevřete.',
   'dialog.background_resume_host_message':
     'Pokud synchronizace nesouhlasí nebo se nepřehrává zvuk, přehrávání pozastavte a znovu spusťte.',
-  'dialog.background_resume_sync_fallback_message':
-    'Pokud synchronizace nesouhlasí nebo se nepřehrává zvuk, aplikaci úplně zavřete a znovu otevřete.',
   'dialog.got_it': 'Rozumím',
   'dialog.continue_using': 'Pokračovat',
   'dialog.leave_session': 'Odejít',
@@ -938,7 +901,6 @@ const cs: Record<I18nKey, string> = {
     'Požádejte o pomoc vlastníka místnosti. Pokud místnost vlastníte, napište na contact@musixquare.com.',
   'pro.suspended_link_message':
     'Tento odkaz už nelze použít. Pokud potřebujete nový odkaz, napište na contact@musixquare.com.',
-  'pro.loading': 'Načítá se místnost PRO...',
   'pro.reconnecting': 'Opětovné připojování...',
   'pro.connecting_server': 'Připojování k serveru...',
   'pro.pin_title': 'Zadejte heslo místnosti',
@@ -1016,8 +978,6 @@ const cs: Record<I18nKey, string> = {
   'chat.peer_disconnected': 'Odpojeno: {{name}}',
   'chat.peer_renamed': '{{old}} teď používá přezdívku {{name}}',
   'chat.peers_disconnected': 'Odpojeno účastníků: {{count}}',
-  'chat.participant_connection_unstable_recovering':
-    'Připojení účastníka {{name}} je nestabilní. Probíhá pokus o obnovení.',
   'chat.empty_html': 'Zatím tu nejsou žádné zprávy.<br>Pošlete první zprávu!',
   'chat.msg_truncated': 'Zpráva byla zkrácena na {{max}} znaků',
   'chat.limit_remaining': 'Zbývající znaky: {{count}}',
@@ -1051,7 +1011,6 @@ const cs: Record<I18nKey, string> = {
   'system_audio.no_audio_track': 'Nebyla zapnuta volba „Sdílet zvuk“\nZkuste to znovu',
   'system_audio.no_audio_window': 'Místo okna vyberte kartu nebo celou obrazovku',
   'system_audio.stop': 'Ukončit sdílení',
-  'system_audio.stop_compact': 'Zastavit',
   'system_audio.started':
     'Systémový zvuk může mít mírné zpoždění\nCo nejvíce snižte hlasitost tohoto počítače',
   'system_audio.stopped':

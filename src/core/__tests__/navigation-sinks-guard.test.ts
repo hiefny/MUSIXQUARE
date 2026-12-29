@@ -175,8 +175,8 @@ describe('navigation-sink guard (C6-14)', { timeout: 60_000 }, () => {
         replaceIn(
           sources,
           'src/sw-register.ts',
-          'function publishNavigationSource(',
-          'export function promoteNow(worker: ServiceWorker): void {\n  activateWaitingWorker(worker);\n}\n\nfunction publishNavigationSource(',
+          'function readSessionMarker(',
+          'export function promoteNow(worker: ServiceWorker): void {\n  activateWaitingWorker(worker);\n}\n\nfunction readSessionMarker(',
         );
       }),
     );

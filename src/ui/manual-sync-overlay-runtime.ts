@@ -6,7 +6,7 @@
  * needed only after the participant opens this panel.
  */
 
-import { MANUAL_SYNC_OFFSET_LIMIT_MS } from '../core/constants.ts';
+import { clampManualSyncOffsetMs, MANUAL_SYNC_OFFSET_LIMIT_MS } from '../core/constants.ts';
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
@@ -54,10 +54,7 @@ function getManualSyncOffsetMs(): number {
   const seconds = isPlaybackModeYouTube()
     ? getState('sync.youtubeLocalOffset') || 0
     : getState('sync.localOffset') || 0;
-  return Math.max(
-    -MANUAL_SYNC_OFFSET_LIMIT_MS,
-    Math.min(MANUAL_SYNC_OFFSET_LIMIT_MS, Math.round(seconds * 1000)),
-  );
+  return clampManualSyncOffsetMs(Math.round(seconds * 1000));
 }
 
 function formatManualSyncOffsetMs(ms: number): string {
@@ -204,10 +201,7 @@ function commitEditor(editor: HTMLElement): boolean {
     editor.setAttribute('aria-invalid', 'true');
     return false;
   }
-  const bounded = Math.max(
-    -MANUAL_SYNC_OFFSET_LIMIT_MS,
-    Math.min(MANUAL_SYNC_OFFSET_LIMIT_MS, parsed),
-  );
+  const bounded = clampManualSyncOffsetMs(parsed);
   const changed = bounded !== getManualSyncOffsetMs();
   renderEditorValue(editor, bounded);
   if (changed) bus.emit('sync:set-manual-offset', bounded);

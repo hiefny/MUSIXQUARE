@@ -433,16 +433,12 @@ function hostBatchKey(peerId: string, requestId: string): string {
   return `${peerId}:${requestId}`;
 }
 
-function trackTitleFromFileName(name: string): string {
-  return stripRecognizedAudioFileExtension(name);
-}
-
 function recordHostBatchCommit(upload: HostUpload): void {
   const key = hostBatchKey(upload.peerId, upload.requestId);
   const existing = hostBatchCommits.get(key);
   if (existing) {
     if (existing.conn !== upload.conn || existing.roomCode !== upload.roomCode) return;
-    existing.firstTitle ??= trackTitleFromFileName(upload.name);
+    existing.firstTitle ??= stripRecognizedAudioFileExtension(upload.name);
     existing.committedCount += 1;
     existing.updatedAt = Date.now();
     return;
@@ -453,7 +449,7 @@ function recordHostBatchCommit(upload: HostUpload): void {
     'standard-room:operator-files-added',
     upload.conn,
     1,
-    trackTitleFromFileName(upload.name),
+    stripRecognizedAudioFileExtension(upload.name),
   );
 }
 

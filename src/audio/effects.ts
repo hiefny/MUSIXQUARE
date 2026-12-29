@@ -44,7 +44,7 @@ import {
 } from './engine.ts';
 import { rampParam, setCrossFade, getFullRangeFrequency, clampFilterFrequency } from './helpers.ts';
 import { showToast } from '../ui/toast.ts';
-import { hasRoomCapability } from '../rooms/authority.ts';
+import { hasRoomCapability, isHostBroadcast } from '../rooms/authority.ts';
 import { showRoomCapabilityRequired } from '../rooms/permission-feedback.ts';
 import {
   EQ_PRESETS,
@@ -1286,18 +1286,9 @@ registerSettingsSyncBusHandlers();
 
 // ─── Network Protocol Handlers ──────────────────────────────────
 
-/**
- * Reject broadcast frames not arriving via hostConn. Settings snapshots flow
- * host→guest only. A raw frame received by the host, or by a guest from any
- * connection other than `hostConn`, is not an authorized broadcast.
- */
-function isHostBroadcast(conn: DataConnection | undefined): boolean {
-  const hostConn = getState('network.hostConn');
-  return !!hostConn && conn === hostConn;
-}
-
 function handleSettingsSyncSnapshot(data: Record<string, unknown>, conn?: DataConnection): void {
   if (!usesStandardSettingsSyncTransport()) return;
+  // Settings snapshots flow host→guest only.
   if (!isHostBroadcast(conn)) return;
   const epoch = Number(data.epoch);
   const sequence = Number(data.sequence);

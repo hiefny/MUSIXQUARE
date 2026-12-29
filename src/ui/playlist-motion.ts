@@ -37,7 +37,7 @@ interface EdgeAutoScrollTrack {
   bottomEdgeArmed: boolean;
 }
 
-function clamp(value: number, min: number, max: number): number {
+export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
@@ -55,10 +55,7 @@ export function prefersReducedMotion(): boolean {
  * EDGE_SCROLL_MAX_PX at the edge. Arms each edge on the track as a side
  * effect.
  */
-export function edgeAutoScrollVelocity(
-  scrollContainer: HTMLElement,
-  track: EdgeAutoScrollTrack,
-): number {
+function edgeAutoScrollVelocity(scrollContainer: HTMLElement, track: EdgeAutoScrollTrack): number {
   const { top, bottom } = visibleScrollBounds(scrollContainer);
   const height = Math.max(1, bottom - top);
   const zone = clamp(height * EDGE_ZONE_RATIO, EDGE_ZONE_MIN_PX, EDGE_ZONE_MAX_PX);
@@ -83,4 +80,51 @@ export function edgeAutoScrollVelocity(
     return EDGE_SCROLL_MAX_PX * ratio * ratio;
   }
   return 0;
+}
+
+/**
+ * The scroll loop of a drag held near an edge of the pane. `track` gives the
+ * running drag, or null while there is none; `onScroll` follows each step that
+ * moved the pane.
+ */
+export function createEdgeAutoScroll(
+  scrollContainer: HTMLElement,
+  track: () => EdgeAutoScrollTrack | null,
+  onScroll: () => void,
+): { sync: () => void; stop: () => void } {
+  let frame: number | null = null;
+
+  function step(): void {
+    frame = null;
+    const current = track();
+    if (!current) return;
+    // The loop keeps itself alive only while the pointer stays in an armed
+    // zone. It ends on the first frame outside one; pointer input restarts it.
+    const velocity = edgeAutoScrollVelocity(scrollContainer, current);
+    if (velocity === 0) return;
+    const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
+    const next = clamp(scrollContainer.scrollTop + velocity, 0, maxScroll);
+    if (next !== scrollContainer.scrollTop) {
+      scrollContainer.scrollTop = next;
+      onScroll();
+    }
+    frame = window.requestAnimationFrame(step);
+  }
+
+  function stop(): void {
+    if (frame === null) return;
+    window.cancelAnimationFrame(frame);
+    frame = null;
+  }
+
+  function sync(): void {
+    const current = track();
+    if (!current || edgeAutoScrollVelocity(scrollContainer, current) === 0) {
+      stop();
+      return;
+    }
+    if (frame === null) frame = window.requestAnimationFrame(step);
+  }
+
+  return { sync, stop };
 }

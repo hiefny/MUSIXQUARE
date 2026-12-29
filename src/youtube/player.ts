@@ -547,6 +547,7 @@ import {
   isCanonicalYouTubeManualOffsetEndpoint,
   isStandardHostYouTubeManualOffsetEndpoint,
   isStandardHostYouTubeEndHoldActive,
+  clampYouTubeTime,
   isStandardHostYouTubeLocalStartPending,
   PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER,
   readProCoordinatorYouTubeNudgePlaying,
@@ -800,14 +801,6 @@ function sendYouTubeZeroStartToHost(message: YouTubeZeroStartWireMessage): boole
   const conn = getState('network.hostConn');
   if (getRoomContext().kind === 'standard' && getState('network.isConnecting')) return false;
   return !!conn?.open && safeSend(conn, message);
-}
-
-function clampZeroStartTarget(seconds: number, duration: number): number {
-  if (!Number.isFinite(seconds)) return 0;
-  if (Number.isFinite(duration) && duration > 0) {
-    return Math.max(0, Math.min(seconds, duration));
-  }
-  return Math.max(0, seconds);
 }
 
 let youtubeAutoSyncGeneration = 0;
@@ -2514,11 +2507,11 @@ export function initYouTube(): void {
     }
     if (context.role === 'guest') {
       const requestedOffset = getState('sync.youtubeLocalOffset') || 0;
-      const localTarget = clampZeroStartTarget(canonicalPositionSec + requestedOffset, duration);
+      const localTarget = clampYouTubeTime(canonicalPositionSec + requestedOffset, duration);
       zeroStartAppliedGuestOffset = localTarget - canonicalPositionSec;
       return localTarget;
     }
-    return clampZeroStartTarget(canonicalPositionSec, duration);
+    return clampYouTubeTime(canonicalPositionSec, duration);
   };
 
   setYouTubeScheduledStartTimelineReader(getYouTubeZeroStartPendingCanonicalPosition);
@@ -2546,9 +2539,9 @@ export function initYouTube(): void {
         return toCanonicalYouTubeTime(localPositionSec, duration);
       }
       if (context.role === 'guest') {
-        return clampZeroStartTarget(localPositionSec - zeroStartAppliedGuestOffset, duration);
+        return clampYouTubeTime(localPositionSec - zeroStartAppliedGuestOffset, duration);
       }
-      return clampZeroStartTarget(localPositionSec, duration);
+      return clampYouTubeTime(localPositionSec, duration);
     },
     onPrepareSelection: (selection) => {
       // Repeat-one reuses the queue item, video and iframe. An accepted PREPARE

@@ -14,15 +14,18 @@ import { MSG } from '../core/constants.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
 import { t } from '../i18n/index.ts';
 import { initAudio } from '../audio/engine.ts';
-import { isSystemAudioPlaceholderMeta } from '../player/ownership.ts';
+import { isSystemAudioListener } from '../player/ownership.ts';
+import { isHostBroadcast } from '../rooms/authority.ts';
 import { registerHandler } from './protocol.ts';
 import { isSystemAudioUndeliveredStop, readSystemAudioStartSurface } from './system-audio-start.ts';
 import { claimGuestDirectSystemAudioRoute } from './system-audio-delivery.ts';
-import type { DataConnection, MediaConnection, TrackMeta } from '../types/index.ts';
+import type { DataConnection, MediaConnection } from '../types/index.ts';
 
 import { forceStereoSdp } from './opus-stereo-sdp.ts';
 import {
   applySystemAudioPlayoutDelay,
+  errorToDebugString,
+  readMetadataType,
   SYSTEM_AUDIO_RECEIVE_TIMEOUT_MS,
 } from './system-audio-media.ts';
 import {
@@ -87,11 +90,6 @@ interface GuestChannelDebug {
 let _debugChannel: GuestChannelDebug | null = null;
 let _debugLastStopAt = 0;
 
-function errorToDebugString(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return String(error);
-}
-
 function closeMediaConnection(mediaConn: MediaConnection | null): void {
   if (!mediaConn) return;
   try {
@@ -124,16 +122,6 @@ function isCurrentMediaConnection(mediaConn: MediaConnection): boolean {
 function getDebugChannel(): GuestChannelDebug {
   _debugChannel ??= { channel: SYSTEM_AUDIO_CHANNEL, streamTracks: [] };
   return _debugChannel;
-}
-
-function readMetadataType(metadata: MediaConnection['metadata']): string {
-  const type = metadata?.type;
-  return typeof type === 'string' ? type : '-';
-}
-
-function isSystemAudioPlaceholder(): boolean {
-  const currentMeta = getState('player.currentTrackMeta') as TrackMeta | null;
-  return isSystemAudioPlaceholderMeta(currentMeta);
 }
 
 function clearReplacementWatchdog(mediaConn?: MediaConnection): void {
@@ -258,7 +246,7 @@ export function getSystemAudioGuestDebugSnapshot() {
 
   return {
     systemReceiving: getState('systemAudio.isReceiving'),
-    placeholder: isSystemAudioPlaceholder(),
+    placeholder: isSystemAudioListener(),
     gotStereo: direct.sourceAttached,
     sourceStereo: direct.sourceAttached,
     decoderPrimer: direct.decoderPrimed,
@@ -470,11 +458,6 @@ export function registerSystemAudioGuestListeners(): void {
   //   - send raw SYSTEM_AUDIO_STOP → force endTrustedSystemAudioReception()
   //     on a guest legitimately receiving host's system audio. Single-frame
   //     DoS on the actual reception.
-  function isHostBroadcast(conn: DataConnection | undefined): boolean {
-    const hostConn = getState('network.hostConn');
-    return !!hostConn && conn === hostConn;
-  }
-
   registerHandler(
     MSG.SYSTEM_AUDIO_START,
     (data: Record<string, unknown>, conn?: DataConnection) => {
@@ -482,7 +465,7 @@ export function registerSystemAudioGuestListeners(): void {
         noteIgnoredSystemAudioStart(conn ? 'non-host-connection' : 'missing-connection');
         return;
       }
-      if (isSystemAudioPlaceholder()) {
+      if (isSystemAudioListener()) {
         noteIgnoredSystemAudioStart('duplicate-placeholder');
         log.debug('[SysAudioGuest] Duplicate system audio start ignored');
         return;
@@ -499,7 +482,7 @@ export function registerSystemAudioGuestListeners(): void {
     _debugLastStopAt = Date.now();
     // The share goes on, but no route reached this listener. A reception that
     // already ended (its deadline reported it) has nothing more to say.
-    const undelivered = isSystemAudioUndeliveredStop(data) && isSystemAudioPlaceholder();
+    const undelivered = isSystemAudioUndeliveredStop(data) && isSystemAudioListener();
     endTrustedSystemAudioReception();
     bus.emit('system-audio:host-stopped');
     if (undelivered) bus.emit('ui:show-toast', t('system_audio.receive_failed'));

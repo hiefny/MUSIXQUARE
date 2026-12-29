@@ -56,6 +56,7 @@ import { fetchPlaylistSubTitles } from './search.ts';
 import { showToast } from '../ui/toast.ts';
 import type { DataConnection, QueueItemId } from '../types/index.ts';
 import {
+  clampYouTubeTime,
   clearProCoordinatorYouTubeNudgeAnchor,
   isCanonicalYouTubeManualOffsetEndpoint,
   isProCoordinatorYouTubeEndpoint,
@@ -261,12 +262,6 @@ function reconcileCanonicalManualOffsetEndpoint(): void {
     setState('sync.youtubeCoordinatorAppliedOffset', 0);
   }
   _manualOffsetEndpointIdentity = nextIdentity;
-}
-
-function clampYouTubeTime(time: number, duration: number): number {
-  if (!Number.isFinite(time)) return 0;
-  if (duration > 0) return Math.max(0, Math.min(time, duration));
-  return Math.max(0, time);
 }
 
 /** At or past the end of the video. A `duration` of 0 has none: a live, or not known yet. */

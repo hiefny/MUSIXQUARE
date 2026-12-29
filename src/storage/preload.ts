@@ -28,6 +28,7 @@ import {
   retainStoredFileAdmission,
 } from './storage.ts';
 import { registerHandlers, registerInboundRateLimitExemptionGuard } from '../network/protocol.ts';
+import { isHostBroadcast } from '../rooms/authority.ts';
 import {
   beginFileRequest,
   completeFileRequest,
@@ -1734,16 +1735,10 @@ export async function unicastPreload(
 
 // ─── Guest: Preload Receive Handlers ────────────────────────────────
 
-/**
- * Reject broadcast frames not arriving via hostConn. Preload messages flow
- * host-to-guest only: the host schedules preloads and guests only trust frames
- * from that authenticated connection. handlePreloadAck stays unguarded because
- * it is the host-side guest-to-host reply handler.
- */
-function isHostBroadcast(conn: DataConnection | undefined): boolean {
-  const hostConn = getState('network.hostConn');
-  return !!hostConn && conn === hostConn;
-}
+// Preload messages flow host-to-guest only: the host schedules preloads and
+// guests only trust frames from that authenticated connection
+// (isHostBroadcast). handlePreloadAck stays unguarded because it is the
+// host-side guest-to-host reply handler.
 
 /**
  * Exempt only exact bounded chunks for an admitted preload owned by hostConn.

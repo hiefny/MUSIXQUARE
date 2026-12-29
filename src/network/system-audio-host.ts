@@ -32,7 +32,11 @@ import {
 } from './system-audio-delivery.ts';
 
 import { forceStereoSdp } from './opus-stereo-sdp.ts';
-import { tuneSystemAudioMusicSender } from './system-audio-media.ts';
+import {
+  errorToDebugString,
+  readMetadataType,
+  tuneSystemAudioMusicSender,
+} from './system-audio-media.ts';
 import { getRoomContext, isStandardRoomRole } from '../rooms/authority.ts';
 
 const DIRECT_CALL_CONNECT_TIMEOUT_MS = 5_000;
@@ -95,16 +99,6 @@ interface HostDirectCallDebug {
 }
 
 const _debugCalls: HostDirectCallDebug[] = [];
-
-function errorToDebugString(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return String(error);
-}
-
-function readMetadataType(metadata: MediaConnection['metadata']): string {
-  const type = metadata?.type;
-  return typeof type === 'string' ? type : '-';
-}
 
 function pushDebugCall(entry: Omit<HostDirectCallDebug, 'at'>): void {
   _debugCalls.push({ ...entry, at: Date.now() });

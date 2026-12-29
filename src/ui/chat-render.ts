@@ -328,6 +328,11 @@ function chatDayKey(date: Date): string {
   return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 }
 
+/** Hours and minutes, as in 09:05. */
+function formatClockTime(date: Date): string {
+  return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+}
+
 function formatChatDate(date: Date, options: Intl.DateTimeFormatOptions): string {
   // Chat times use these digits in every language.
   return new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
@@ -429,7 +434,7 @@ export function addChatMessage(
     appendDateWhenDayChanged(container);
 
     const now = new Date();
-    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+    const timeStr = formatClockTime(now);
 
     // A display label is presentation, never identity. Account-aware rooms
     // pass a stable room-member key so several devices owned by one person
@@ -707,7 +712,7 @@ function renderBotTypingIndicator(target: HTMLElement): void {
 
 function createBotChatGroup(requestId: string): HTMLElement {
   const now = new Date();
-  const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+  const timeStr = formatClockTime(now);
 
   const group = document.createElement('div');
   group.className = 'chat-group chat-enter others bot';
@@ -810,7 +815,7 @@ export function addWhisperMessage(peerLabel: string, text: string, isSent: boole
   const isAtBottom = prepareChatMessageContainer(container);
 
   const now = new Date();
-  const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+  const timeStr = formatClockTime(now);
 
   const group = document.createElement('div');
   group.className = `chat-group chat-enter ${isSent ? 'mine' : 'others'} whisper`;
@@ -852,10 +857,7 @@ export function addWhisperMessage(peerLabel: string, text: string, isSent: boole
 function formatNoticeTime(timestamp: number): string {
   const date = new Date(timestamp);
   if (!Number.isFinite(date.getTime())) return '';
-  const time = `${date.getHours().toString().padStart(2, '0')}:${date
-    .getMinutes()
-    .toString()
-    .padStart(2, '0')}`;
+  const time = formatClockTime(date);
   if (chatDayKey(date) === chatDayKey(new Date())) return time;
   // The date keeps its own direction beside the left-to-right time.
   return `\u2068${formatChatDate(date, { month: 'short', day: 'numeric' })}\u2069 ${time}`;

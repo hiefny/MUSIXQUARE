@@ -28,7 +28,8 @@ function isNonNegativeSafeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
-function hasUnsafeQueueMetadataCharacter(value: string): boolean {
+/** Control and text-direction characters have no place in a track title or a name. */
+export function hasUnsafeQueueMetadataCharacter(value: string): boolean {
   return [...value].some((character) => {
     const codePoint = character.codePointAt(0) ?? 0;
     return (

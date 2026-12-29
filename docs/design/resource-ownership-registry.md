@@ -4521,8 +4521,8 @@ watchdog (`preload.ts`, `src/storage/preload-watchdog.ts`), the PLAY_PRELOADED
   selection ends a reorder hold, the move dialog ends the selection.
 - **Lifecycle operations:** move rows, animate, scroll, defer or force a render, cancel.
 - **Deadline owner:** each controller's settle and glide timing.
-- **Timing-constant home:** `src/ui/playlist-motion.ts`: the edge auto-scroll zone, arming and
-  speed (`edgeAutoScrollVelocity`), the move tolerance `PLAYLIST_MOVE_TOLERANCE_PX`, the row
+- **Timing-constant home:** `src/ui/playlist-motion.ts`: the edge auto-scroll zone, arming,
+  speed and frame loop (`createEdgeAutoScroll`), the move tolerance `PLAYLIST_MOVE_TOLERANCE_PX`, the row
   easing `PLAYLIST_ROW_EASING` (reorder FLIP and the deletion survivors' glide) and
   `prefersReducedMotion`. Triaged as separate contracts and named apart: the click suppression
   after a drop or hold (`CLICK_SUPPRESSION_MS`, 500 ms, `playlist-reorder.ts`) and after a range

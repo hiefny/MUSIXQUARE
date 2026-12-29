@@ -26,6 +26,7 @@ import {
   SFU_CONTROL_REQUEST_TIMEOUT_MS,
   SFU_CONTROL_RESPONSE_MAX_BYTES,
   applySystemAudioPlayoutDelay,
+  errorToDebugString,
   tuneSystemAudioMusicSender,
 } from './system-audio-media.ts';
 
@@ -399,10 +400,6 @@ function sessionDescriptionFromInit(
     throw new Error('Missing SDP');
   }
   return { type: description.type, sdp: description.sdp };
-}
-
-function publicErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function safeRoomFragment(value?: string): string {
@@ -862,7 +859,7 @@ export function publishProSystemAudioSfu(
           type: 'publisher-state',
           state: 'failed',
           descriptor: null,
-          message: publicErrorMessage(error),
+          message: errorToDebugString(error),
         });
         stopPublisherInternal(false);
       }
@@ -954,7 +951,7 @@ export async function releaseProSystemAudioSfuPublisherHold(
       type: 'publisher-state',
       state: 'failed',
       descriptor: null,
-      message: publicErrorMessage(error),
+      message: errorToDebugString(error),
     });
     stopPublisherInternal(false);
     throw error;
@@ -1313,7 +1310,7 @@ export function subscribeProSystemAudioSfu(
           type: 'subscriber-state',
           state: 'failed',
           descriptor,
-          message: publicErrorMessage(error),
+          message: errorToDebugString(error),
         });
         stopSubscriberInternal(false);
       }

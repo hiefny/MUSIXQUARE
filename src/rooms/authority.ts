@@ -165,6 +165,16 @@ export function isSameRoom(
   return left.kind === right.kind && left.roomId === right.roomId && left.epoch === right.epoch;
 }
 
+/**
+ * Whether a frame came over this guest's own connection to the host. The host
+ * has no such connection, so what only a host may send is never taken there.
+ * (youtube/sync.ts also asks that the connection is open.)
+ */
+export function isHostBroadcast(conn: DataConnection | undefined): boolean {
+  const hostConn = getState('network.hostConn');
+  return !!hostConn && conn === hostConn;
+}
+
 // Account reconciliation owns when a PRO projection is unresolved. Tie its
 // feedback to that exact projection so replacement/reset cannot retain it.
 const pendingProAuthorityContexts = new WeakSet<Readonly<RoomContext>>();

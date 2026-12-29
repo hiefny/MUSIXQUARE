@@ -13,6 +13,20 @@
  * module may import it (vite.config.ts DEFERRED_ENTRY_MODULES).
  */
 
+import type { MediaConnection } from '../types/index.ts';
+
+// ─── Debug records ────────────────────────────────────────────────
+
+export function errorToDebugString(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return String(error);
+}
+
+export function readMetadataType(metadata: MediaConnection['metadata']): string {
+  const type = metadata?.type;
+  return typeof type === 'string' ? type : '-';
+}
+
 // ─── Receive ──────────────────────────────────────────────────────
 //
 // A 9+ device share can require one bounded SFU publication retry before the

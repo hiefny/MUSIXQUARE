@@ -13,7 +13,7 @@ import { getState, setState } from '../core/state.ts';
 import {
   MSG,
   clampManualSyncOffset,
-  MANUAL_SYNC_OFFSET_LIMIT_MS,
+  clampManualSyncOffsetMs,
   PLAYBACK_STATE,
   type PlaybackActivityValue,
   type PlaybackModeValue,
@@ -200,11 +200,7 @@ function adjustYouTubeSync(val: number): void {
 function setManualSyncOffsetMs(ms: number): void {
   // The editor is intentionally integer-only. Normalize again at this trust
   // boundary so synthetic bus callers cannot store fractional milliseconds.
-  const boundedMs = Math.max(
-    -MANUAL_SYNC_OFFSET_LIMIT_MS,
-    Math.min(MANUAL_SYNC_OFFSET_LIMIT_MS, Math.round(ms)),
-  );
-  const nextOffset = boundedMs / 1000;
+  const nextOffset = clampManualSyncOffsetMs(Math.round(ms)) / 1000;
 
   if (isPlaybackModeYouTube()) {
     setYouTubeManualSyncOffset(nextOffset, true);

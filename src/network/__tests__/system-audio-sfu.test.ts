@@ -83,6 +83,7 @@ vi.mock('../../audio/system-capture.ts', () => ({
 // refusal on this route.
 vi.mock('../../player/ownership.ts', () => ({
   claimPlaybackOwner: vi.fn(),
+  isSystemAudioListener: vi.fn(() => true),
   isSystemAudioPlaceholderMeta: vi.fn(() => true),
   setSystemAudioReceiving: vi.fn(),
 }));

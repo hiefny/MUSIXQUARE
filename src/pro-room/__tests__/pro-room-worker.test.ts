@@ -21436,24 +21436,6 @@ describe('persistent PRO room authentication, presence, and state', () => {
       ).status,
     ).toBe(200);
 
-    const classified = await context.worker.fetch(
-      new Request('https://pro-room.internal/internal/admin/account-authority/classify', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-mxqr-pro-room-code': ROOM_CODE,
-          'x-mxqr-pro-room-generation': '0',
-        },
-        body: JSON.stringify({ accountId, roomGeneration: 0 }),
-      }),
-    );
-    await expect(classified.json()).resolves.toEqual({
-      ok: true,
-      roomCode: ROOM_CODE,
-      roomGeneration: 0,
-      ownerAuthority: false,
-    });
-
     const purged = await context.worker.fetch(
       new Request('https://pro-room.internal/internal/admin/account-authority/purge', {
         method: 'POST',
@@ -21587,19 +21569,6 @@ describe('persistent PRO room authentication, presence, and state', () => {
     expect(second.snapshot.viewer).toMatchObject({ memberId: ownerMemberId, role: 'owner' });
     const developerEpochBeforeDelete = internal.room.developerAuthorityEpoch as number;
 
-    const classifiedOwner = await context.worker.fetch(
-      new Request('https://pro-room.internal/internal/admin/account-authority/classify', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-mxqr-pro-room-code': ROOM_CODE,
-          'x-mxqr-pro-room-generation': '0',
-        },
-        body: JSON.stringify({ accountId, roomGeneration: 0 }),
-      }),
-    );
-    await expect(classifiedOwner.json()).resolves.toMatchObject({ ownerAuthority: true });
-
     const replacementAccountId = 'acct_abcdefghijkl0123456789';
     const requestId = 'owner_deleted_reactivation';
     const preissued = await context.worker.fetch(
@@ -21700,18 +21669,6 @@ describe('persistent PRO room authentication, presence, and state', () => {
       projectionAcked: false,
       removedSessions: 0,
     });
-    const classifiedRemovedOwner = await context.worker.fetch(
-      new Request('https://pro-room.internal/internal/admin/account-authority/classify', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-mxqr-pro-room-code': ROOM_CODE,
-          'x-mxqr-pro-room-generation': '0',
-        },
-        body: JSON.stringify({ accountId, roomGeneration: 0 }),
-      }),
-    );
-    await expect(classifiedRemovedOwner.json()).resolves.toMatchObject({ ownerAuthority: true });
     const forbiddenResume = await context.worker.fetch(
       new Request('https://pro-room.internal/internal/admin/resume', {
         method: 'POST',

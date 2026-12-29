@@ -8273,12 +8273,6 @@ export class MusixquareProRoom {
       }
       if (
         request.method === 'POST' &&
-        url.pathname === '/internal/admin/account-authority/classify'
-      ) {
-        return this.withMutation(() => this.handleInternalAccountAuthorityClassify(request));
-      }
-      if (
-        request.method === 'POST' &&
         url.pathname === '/internal/admin/account-authority/purge/ack'
       ) {
         return this.withMutation(() =>
@@ -12485,29 +12479,6 @@ export class MusixquareProRoom {
       fencedCoordinatorEpoch: removal?.fencedCoordinatorEpoch ?? null,
       projectionAcked: removal?.projectionAcked ?? true,
       removedSessions: result?.removedSessions || 0,
-    });
-  }
-
-  async handleInternalAccountAuthorityClassify(request: Request) {
-    const parsed = await this.parseBody(request, 1024);
-    if (parsed.response) return parsed.response;
-    if (
-      !hasExactKeys(parsed.value, ['accountId'], ['roomGeneration']) ||
-      exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
-      !matchesPattern(parsed.value.accountId, ACCOUNT_ID_RE)
-    ) {
-      return errorResponse('INVALID_REQUEST', 400);
-    }
-    const ownerAuthority =
-      this.activeRoom.ownerAccountId === parsed.value.accountId ||
-      (this.activeRoom.status === 'suspended' &&
-        this.activeRoom.suspensionReason === 'owner_account_deleted' &&
-        this.activeRoom.ownerAuthorityRemoval?.accountId === parsed.value.accountId);
-    return jsonResponse({
-      ok: true,
-      roomCode: this.activeRoom.roomCode,
-      roomGeneration: this.activeRoom.roomGeneration,
-      ownerAuthority,
     });
   }
 

@@ -1608,9 +1608,9 @@ describe('Cloudflare app Worker PRO activation projection repair', () => {
     // inspect it while the lower 25 remain canonically unactivated.
     rooms[25].updatedAt = 100;
 
-    await expect(
-      reconcileStaleAdminProRoomActivationsForTests(env, db, rooms, 100_000),
-    ).resolves.toBe(true);
+    await expect(reconcileStaleAdminProRoomActivationsForTests(env, rooms, 100_000)).resolves.toBe(
+      true,
+    );
     expect(statusReads).toHaveLength(25);
     expect(statusReads).toContain('000025');
     expect(statusReads).not.toContain('000024');

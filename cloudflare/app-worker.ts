@@ -3972,7 +3972,6 @@ async function reconcileAdminProRoomStatus(
 
 async function reconcileStaleAdminProRoomActivations(
   env: AppEnv,
-  db: D1Database,
   rooms: Array<{
     roomCode: string;
     roomGeneration: number;
@@ -4010,11 +4009,10 @@ async function reconcileStaleAdminProRoomActivations(
 
 export async function reconcileStaleAdminProRoomActivationsForTests(
   env: unknown,
-  db: unknown,
   rooms: unknown,
   nowMs: number = Date.now(),
 ) {
-  if (!isAppEnv(env) || !isAppD1Database(db) || !Array.isArray(rooms)) {
+  if (!isAppEnv(env) || !Array.isArray(rooms)) {
     throw new TypeError('PRO room activation reconciliation input unavailable');
   }
   const candidates = rooms.filter(
@@ -4034,7 +4032,7 @@ export async function reconcileStaleAdminProRoomActivationsForTests(
       typeof room.activationState === 'string' &&
       typeof room.updatedAt === 'number',
   );
-  return reconcileStaleAdminProRoomActivations(env, db, candidates, nowMs);
+  return reconcileStaleAdminProRoomActivations(env, candidates, nowMs);
 }
 
 async function adminProRoomAuditActor(request: Request, env: AppEnv) {
@@ -9278,10 +9276,7 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
       let rooms = await listAdminProRooms(db);
       // HEAD is a non-mutating availability probe. Only an operator's full
       // list read may repair the D1 projection from canonical room state.
-      if (
-        request.method === 'GET' &&
-        (await reconcileStaleAdminProRoomActivations(env, db, rooms))
-      ) {
+      if (request.method === 'GET' && (await reconcileStaleAdminProRoomActivations(env, rooms))) {
         rooms = await listAdminProRooms(db);
       }
       if (request.method === 'HEAD') {
@@ -17255,7 +17250,7 @@ export default {
           (async () => {
             try {
               const rooms = await listAdminProRooms(adminDb);
-              await reconcileStaleAdminProRoomActivations(env, adminDb, rooms);
+              await reconcileStaleAdminProRoomActivations(env, rooms);
             } catch (error) {
               console.warn(
                 '[PRO registry] activation-state reconciliation failed',

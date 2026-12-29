@@ -142,11 +142,18 @@ export function authorizeEmergencyDeploy(
   return authorization;
 }
 
-function rejectDirectDeploy(target: string): never {
+/** The emergency command that really runs: the two Developer API Workers deploy only as a stack. */
+function emergencyCommandTarget(target: EmergencyDeployTarget): EmergencyDeployTarget {
+  return target === 'developer-api' || target === 'developer-api-facade'
+    ? 'developer-api-stack'
+    : target;
+}
+
+export function rejectDirectDeploy(target: string): never {
   if (!isTarget(target)) throw new Error(`Unknown deployment target: ${target}`);
   throw new Error(
     `Direct production deployment is disabled. Use the approved GitHub Production Release workflow.\n` +
-      `For a documented emergency only, use npm run emergency:deploy:${target} with ` +
+      `For a documented emergency only, use npm run emergency:deploy:${emergencyCommandTarget(target)} with ` +
       `${EMERGENCY_DEPLOY_CONFIRM_ENV}=<target-and-current-SHA confirmation>.`,
   );
 }

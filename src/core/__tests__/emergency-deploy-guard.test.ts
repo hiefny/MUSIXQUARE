@@ -6,6 +6,7 @@ import {
   authorizeEmergencyDeploy,
   expectedEmergencyDeployConfirmation,
   parseRemoteMainSha,
+  rejectDirectDeploy,
 } from '../../../scripts/guard-emergency-deploy.mts';
 
 const COMMIT = '0123456789abcdef0123456789abcdef01234567';
@@ -82,6 +83,15 @@ describe('emergency deployment guard', () => {
       'Unknown emergency deployment target',
     );
     expect(readGit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['app', 'app'],
+    ['all-workers', 'all-workers'],
+    ['developer-api', 'developer-api-stack'],
+    ['developer-api-facade', 'developer-api-stack'],
+  ])('names an emergency command that can run when it rejects deploy:%s', (target, command) => {
+    expect(() => rejectDirectDeploy(target)).toThrow(`npm run emergency:deploy:${command} with `);
   });
 
   it('does not echo a rejected operator confirmation', () => {

@@ -1320,7 +1320,7 @@ export function leaveSession(options: { preserveAccountLoginReturn?: boolean } =
   setState('network.peerSlots', Array(MAX_GUEST_SLOTS + 1).fill(null) as (string | null)[]);
 
   // ── 5. Clear transfer state ──
-  // Note: file/preload reorder buffers are module-local in transfer.ts/preload.ts
+  // Note: file/preload reorder buffers are module-local in transfer-receive.ts/preload.ts
   // Clear the state-managed preload session state (correct key: preload.sessionState)
   setState('preload.sessionState', new Map());
   setState('preload.ackSent', new Map());

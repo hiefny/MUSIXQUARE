@@ -1761,8 +1761,8 @@ function isHostBroadcast(conn: DataConnection | undefined): boolean {
 /**
  * Exempt only exact bounded chunks for an admitted preload owned by hostConn.
  * A completed session still authenticates harmless duplicate chunks from an
- * older sender; they are discarded before copying, without starving controls
- * by spending the ordinary inbound bucket.
+ * overlapping lane; they are discarded before copying, without starving
+ * controls by spending the ordinary inbound bucket.
  */
 function isActiveHostPreloadChunkForRateLimit(
   data: Readonly<Record<string, unknown>>,
@@ -2165,8 +2165,7 @@ function handlePreloadChunk(data: Record<string, unknown>, conn?: DataConnection
   // ordered bulk lane ahead of its chunks (8.11.23, #410), so a chunk without
   // its session belongs to a START that was skipped or ignored (including one
   // for a queue item this guest does not know yet, or one dropped before the
-  // queue-authority baseline), to an evicted session, or to an older host
-  // whose control-lane START it overtook.
+  // queue-authority baseline) or to an evicted session.
   const session = getState('preload.sessionState').get(sid);
   if (!session || session.queueItemId !== queueItemId) return;
 
@@ -2240,8 +2239,8 @@ function handlePreloadEnd(data: Record<string, unknown>, conn?: DataConnection):
         `[Preload] END received but ${freshSession.progress}/${freshSession.total}. Deferring STORAGE_END`,
       );
 
-      // Older senders put END on the control channel, where it can overtake
-      // a healthy bulk tail. Keep the existing admission/progress watchdog as
+      // END does not prove that every chunk was taken: one that came without an
+      // admitted session was dropped. The admission/progress watchdog stays
       // the sole stall deadline: START grants 30 s, accepted contiguous bytes
       // grant 15 s, and parked preloads can yield to advancing current bytes.
       // END (including duplicates) is not progress and must neither shorten
@@ -2424,7 +2423,7 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
     _awaitedPreloadIdentity = downloadingIdentity;
     // Lifecycle: enter AWAITING_PRELOAD. A subsequent
     // PLAY arrival in this state must NOT fire stale-audio-recovery — that
-    // logic is gated in playback.ts::handlePlay on the lifecycle check.
+    // logic is gated in playback.ts::handlePlayMsg on the lifecycle check.
     transition({ type: 'PLAY_PRELOADED', variant: 'blob-waiting', queueItemId, name });
     setPendingRecoveryTarget({ queueItemId, indexHint, name });
     const session = sessionState.get(downloadingIdentity.sessionId)!;

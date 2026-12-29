@@ -697,7 +697,8 @@ const MAX_PRO_TICKET_USES = 1024;
 const MAX_PRO_PARTICIPANT_HIGH_WATER = 256;
 const MAX_GUEST_BINDINGS = 256;
 // The client exhausts its automatic signaling reconnect backoff in about 30s,
-// and a host can reclaim its room for 60s. Five minutes leaves a conservative
+// and a host can reclaim its room for HOST_RECLAIM_GRACE_MS (120s). Five
+// minutes leaves a conservative
 // margin for mobile radio/foreground recovery without retaining every departed
 // identity for the lifetime of a long-running room. Unexpired ownership is
 // never evicted to make room for a new identity; capacity therefore fails

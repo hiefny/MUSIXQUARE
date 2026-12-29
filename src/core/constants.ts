@@ -152,8 +152,8 @@ export const SIGNALING_RECONNECT_ADMISSION_TIMEOUT_MS = 8_000;
 // clients truncate with these exact values; drift desyncs sender-side vs
 // receiver-side truncation). Used by:
 //   - chat/protocol.ts   inbound truncation + host fan-out write-back
-//   - network/sync.ts    OP /notice cap before broadcast, so an OP can't
-//                        amplify a 10MB arg to N peers
+//   - network/room-control.ts  OP /notice cap before broadcast, so an OP
+//                        can't amplify a 10MB arg to N peers
 //   - ui/chat.ts         input clamp / paste-merge clamp
 // NOT to be unified with the 4000-char validator caps in network/protocol.ts:
 // that gap is intentional defense-in-depth headroom (validator drops garbage

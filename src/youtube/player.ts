@@ -2033,7 +2033,7 @@ export function stopYouTubeMode(opts?: { silent?: boolean }): void {
   // Full reset of guest-side sync module state (rendezvous flag, host
   // snapshot, drift-correction cooldown, ad detection, rendezvous timers).
   // Without this, a mid-rendezvous mode exit would leak timers, leave
-  // rendezvousInProgress=true (blocking next rendezvous), leave
+  // a rendezvous in progress (blocking the next one), leave
   // autoSyncUntil pinned to a future timestamp (blocking drift correction),
   // and leave lastHostSnapshot pointing to stale host-clock data.
   // Static import is safe: sync.ts does not import from player.ts.

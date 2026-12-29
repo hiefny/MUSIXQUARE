@@ -455,8 +455,8 @@ function recordHostBatchCommit(upload: HostUpload): void {
     existing.updatedAt = Date.now();
     return;
   }
-  // A pre-batch client has no additive BATCH_START terminal. Preserve rolling
-  // compatibility by announcing each authoritative file commit immediately.
+  // Without a ledger entry (its BATCH_START did not arrive, or the entry was
+  // pruned) no summary follows, so announce this file commit by itself.
   bus.emit(
     'standard-room:operator-files-added',
     upload.conn,
@@ -1413,8 +1413,8 @@ async function uploadStandardOperatorFiles(
 }
 
 /**
- * BATCH_START is additive negotiation: an older host ignores it and keeps
- * accepting the unchanged per-file START/CHUNK/FINISH protocol.
+ * BATCH_START only asks for one summary of the whole batch. The files travel
+ * by the per-file START/CHUNK/FINISH protocol with or without it.
  */
 function announceBatch(batch: OutgoingBatch, conn: DataConnection): void {
   if (batch.summaryNegotiated) return;

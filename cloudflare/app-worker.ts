@@ -16,7 +16,6 @@ import {
 } from './room-service-routes.ts';
 import {
   PRO_ROOM_FACADE_PREFIX,
-  PRO_ENTRY_POLICY_HEADERS,
   proRoomPath,
   matchProRoomFacade,
 } from './pro-room-session-contract.ts';
@@ -14591,7 +14590,6 @@ async function fetchStatusProBootstrap(
           Accept: 'application/json',
           Origin: 'https://musixquare.com',
           [APP_BUILD_HEADER]: String(appBuild),
-          ...PRO_ENTRY_POLICY_HEADERS,
         },
         redirect: 'manual',
       },

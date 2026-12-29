@@ -28,11 +28,7 @@
  * line for release-record section 1.
  */
 
-import {
-  PRO_ROOM_FACADE_PREFIX,
-  proRoomPath,
-  PRO_ENTRY_POLICY_HEADERS,
-} from '../cloudflare/pro-room-session-contract.ts';
+import { PRO_ROOM_FACADE_PREFIX, proRoomPath } from '../cloudflare/pro-room-session-contract.ts';
 import { appendFileSync } from 'node:fs';
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
@@ -58,8 +54,6 @@ import { readReleaseIdentity } from './release-identity.mts';
 const APP_ORIGIN = 'https://musixquare.com';
 const SIGNALING_ROOMS_ORIGIN = 'wss://signal.musixquare.com/api/rooms';
 const PRO_PIN_CANARY_BOOTSTRAP = PRO_ROOM_FACADE_PREFIX + proRoomPath('000001') + '/bootstrap';
-// The App's entry-policy opt-in: with it, the PRO Worker before and after the
-// 2026-10-26 old-version removal give the same bootstrap answer.
 const REQUEST_TIMEOUT_MS = 10_000;
 const RESPONSE_MAX_BYTES = 64 * 1024;
 const OIDC_TOKEN_MAX_BYTES = 8 * 1024;
@@ -486,10 +480,7 @@ async function proBootstrap(
 ): Promise<ProAnswer> {
   try {
     return await readJson(deps, `${APP_ORIGIN}${PRO_PIN_CANARY_BOOTSTRAP}`, {
-      headers: {
-        ...(appBuild === null ? {} : appBuildRequestHeaders(appBuild)),
-        ...PRO_ENTRY_POLICY_HEADERS,
-      },
+      headers: appBuild === null ? {} : appBuildRequestHeaders(appBuild),
     });
   } catch {
     return null;

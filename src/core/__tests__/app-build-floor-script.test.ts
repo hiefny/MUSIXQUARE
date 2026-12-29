@@ -564,20 +564,14 @@ describe('App build floor script', () => {
     ).rejects.toThrow('PRO');
   });
 
-  it('proves the PRO gate on an open canary room and sends the entry-policy opt-in', async () => {
+  it('proves the PRO gate on an open canary room', async () => {
     const world = new FloorWorld({ proRoomOpen: true });
     const result = await runAppBuildFloorCommand(
       { action: 'set', minAppBuild: 785, reason: 'Turn it on' },
       world.deps(),
     );
     expect(result?.status.minAppBuild).toBe(785);
-    const bootstraps = world.requests.filter((request) => request.url.endsWith('/bootstrap'));
-    expect(bootstraps.length).toBeGreaterThan(0);
-    // With the opt-in, the PRO Worker before and after the 2026-10-26
-    // old-version removal give the same answer.
-    for (const request of bootstraps) {
-      expect(request.headers.get('X-MXQR-Pro-Entry-Policy')).toBe('optional-v1');
-    }
+    expect(world.requests.some((request) => request.url.endsWith('/bootstrap'))).toBe(true);
   });
 
   it.each([

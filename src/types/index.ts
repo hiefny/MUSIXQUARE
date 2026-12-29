@@ -986,7 +986,6 @@ export interface StateTree {
     localSessionId: number;
     currentSessionId: number;
     activeBroadcastSession: number | null;
-    lastReceivedCountSnapshot: number;
     /**
      * `waitingForPreload` and `skipIncomingFile` are derived from
      * `playback.lifecycle` (see `shouldSkipIncomingFile()` in
@@ -1820,7 +1819,6 @@ interface BaseEventMap {
 
   // ── Storage ───────────────────────────────────────────────────────
   'storage:transfer-progress': [progress: number, total: number];
-  'storage:preload-ready': [queueItemId: QueueItemId];
   // forceChunk is the store-derived resume base from handleFileResume.
   // Plain emits (no arg) mean "ask from the counter"; the recovery listener
   // normalizes undefined → null before forwarding to sendRecoveryRequest.

@@ -373,6 +373,5 @@ function cancelInFlightTransfer(): void {
   // nothing is in flight. (No cycle: remote-share imports no youtube/*.)
   cancelRemoteShareWait('youtube-play');
 
-  clearManagedTimer('preloadRecoveryWatchdog');
   cancelIncomingFileTransfer('youtube-play');
 }

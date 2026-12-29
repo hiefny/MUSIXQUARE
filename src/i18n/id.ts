@@ -533,7 +533,6 @@ const id: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Persiapan tertunda...\nMeminta host memulihkan',
   'transfer.receiving': 'Menerima...',
   'transfer.check_conn_type': 'Memeriksa jenis koneksi...',
-  'transfer.preload_pending': 'Menunggu pramuat: {{name}}',
   'transfer.preparing_name': 'Menyiapkan: {{name}}',
   'transfer.recovery_failed': 'Pemulihan file gagal\nMasuk kembali ke ruang',
   'transfer.source_unreadable': 'File untuk dikirim ke peserta tidak dapat dibaca',

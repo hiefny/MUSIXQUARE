@@ -744,7 +744,6 @@ const kn: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'ಸಿದ್ಧತೆಗೆ ವಿಳಂಬವಾಗಿದೆ...\nಹೋಸ್ಟ್‌ನಿಂದ ಮರುಪಡೆಯುವಿಕೆ ವಿನಂತಿಸಲಾಗುತ್ತಿದೆ',
   'transfer.receiving': 'ಸ್ವೀಕರಿಸಲಾಗುತ್ತಿದೆ...',
   'transfer.check_conn_type': 'ಸಂಪರ್ಕದ ಪ್ರಕಾರ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...',
-  'transfer.preload_pending': 'ಪೂರ್ವಲೋಡ್‌ಗಾಗಿ ನಿರೀಕ್ಷೆ: {{name}}',
   'transfer.preparing_name': 'ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ: {{name}}',
   'transfer.recovery_failed': 'ಫೈಲ್ ಮರುಪಡೆಯುವಿಕೆ ವಿಫಲವಾಗಿದೆ\nರೂಮ್‌ಗೆ ಮತ್ತೆ ಸೇರಿ',
   'transfer.source_unreadable': 'ಭಾಗವಹಿಸುವವರಿಗೆ ಕಳುಹಿಸಬೇಕಾದ ಫೈಲ್ ಅನ್ನು ಓದಲು ಸಾಧ್ಯವಿಲ್ಲ',

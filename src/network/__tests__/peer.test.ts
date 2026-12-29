@@ -357,7 +357,6 @@ describe('leaveSession', () => {
     setState('network.myJoinOrder', 3);
     setState('network.lastJoinCode', '123456');
     setState('network.roomPasswordRequired', true);
-    setState('transfer.lastReceivedCountSnapshot', 42);
     setState('preload.isPreloading', true);
     setState('preload.sessionId', 7);
     setState('sync.lastLatencyMs', 18);
@@ -374,7 +373,6 @@ describe('leaveSession', () => {
     expect(getState('network.myJoinOrder')).toBe(0);
     expect(getState('network.lastJoinCode')).toBe('');
     expect(getState('network.roomPasswordRequired')).toBe(false);
-    expect(getState('transfer.lastReceivedCountSnapshot')).toBe(0);
     expect(getState('preload.isPreloading')).toBe(false);
     expect(getState('preload.sessionId')).toBe(0);
     expect(getState('sync.lastLatencyMs')).toBe(0);

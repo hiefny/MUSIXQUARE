@@ -801,7 +801,6 @@ const el: Record<I18nKey, string> = {
     'Η προετοιμασία καθυστερεί...\nΖητείται ανάκτηση από τον οικοδεσπότη',
   'transfer.receiving': 'Λήψη...',
   'transfer.check_conn_type': 'Έλεγχος τύπου σύνδεσης...',
-  'transfer.preload_pending': 'Αναμονή προφόρτωσης: {{name}}',
   'transfer.preparing_name': 'Προετοιμασία: {{name}}',
   'transfer.recovery_failed': 'Η ανάκτηση αρχείου απέτυχε\nΣυνδεθείτε ξανά στο δωμάτιο',
   'transfer.source_unreadable': 'Δεν είναι δυνατή η ανάγνωση του αρχείου για τα μέλη',

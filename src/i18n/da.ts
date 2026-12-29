@@ -775,7 +775,6 @@ const da: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Forberedelsen er forsinket…\nAnmoder værten om genoprettelse',
   'transfer.receiving': 'Modtager…',
   'transfer.check_conn_type': 'Kontrollerer forbindelsestype…',
-  'transfer.preload_pending': 'Venter på forudindlæsning: {{name}}',
   'transfer.preparing_name': 'Forbereder: {{name}}',
   'transfer.recovery_failed': 'Filgenoprettelsen mislykkedes\nDeltag i rummet igen',
   'transfer.source_unreadable': 'Filen til deltagerne kan ikke læses',

@@ -784,7 +784,6 @@ const ru: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Медленная загрузка...\nЗапрос восстановления отправлен хосту',
   'transfer.receiving': 'Получение...',
   'transfer.check_conn_type': 'Проверка типа подключения...',
-  'transfer.preload_pending': 'Ожидание предзагрузки: {{name}}',
   'transfer.preparing_name': 'Готовится: {{name}}',
   'transfer.recovery_failed': 'Не удалось восстановить файл\nВойдите в комнату заново',
   'transfer.source_unreadable': 'Не удаётся прочитать файл для отправки участникам',

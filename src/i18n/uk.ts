@@ -777,7 +777,6 @@ const uk: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Підготовка затримується...\nЗапит до хоста на відновлення',
   'transfer.receiving': 'Отримання...',
   'transfer.check_conn_type': 'Перевірка типу підключення...',
-  'transfer.preload_pending': 'Очікування попереднього завантаження: {{name}}',
   'transfer.preparing_name': 'Підготовка: {{name}}',
   'transfer.recovery_failed': 'Не вдалося відновити файл\nПриєднайтеся до кімнати знову',
   'transfer.source_unreadable': 'Не вдається прочитати файл для надсилання учасникам',

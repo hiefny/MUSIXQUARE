@@ -116,23 +116,4 @@ describe('FILE_PREPARE loader names', () => {
 
     expect(loaderTexts()).toContain(`transfer.preparing_name|${NAME}`);
   });
-
-  it('composes the name while the track waits for its preload', async () => {
-    setState('transfer.localSessionId', 7);
-    setState('preload.isPreloading', true);
-    setState('preload.activeTarget', {
-      queueItemId: Q0,
-      indexHint: 0,
-      name: DECOMPOSED,
-      mime: 'audio/mpeg',
-      size: 4_096,
-      total: 1,
-      sessionId: 5,
-    });
-
-    await handleFilePrepare(prepareMsg(7), conn);
-
-    expect(loaderTexts()).toContain(`transfer.preload_pending|${NAME}`);
-    expect(getState('playback.pendingRecoveryTarget')?.name).toBe(DECOMPOSED);
-  });
 });

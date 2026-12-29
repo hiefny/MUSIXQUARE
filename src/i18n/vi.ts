@@ -523,7 +523,6 @@ const vi: Record<I18nKey, string> = {
     'Quá trình chuẩn bị đang chậm...\nĐang yêu cầu chủ phòng khôi phục',
   'transfer.receiving': 'Đang nhận...',
   'transfer.check_conn_type': 'Đang kiểm tra loại kết nối...',
-  'transfer.preload_pending': 'Đang chờ tải trước: {{name}}',
   'transfer.preparing_name': 'Đang chuẩn bị: {{name}}',
   'transfer.recovery_failed': 'Khôi phục tệp thất bại\nVui lòng vào lại phòng',
   'transfer.source_unreadable': 'Không thể đọc tệp để gửi cho người tham gia',

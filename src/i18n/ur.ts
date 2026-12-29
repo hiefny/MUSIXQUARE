@@ -763,7 +763,6 @@ const ur: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'تیاری میں تاخیر...\nمیزبان سے بحالی کی درخواست ہو رہی ہے',
   'transfer.receiving': 'موصول ہو رہا ہے...',
   'transfer.check_conn_type': 'کنکشن کی قسم چیک ہو رہی ہے...',
-  'transfer.preload_pending': 'پری لوڈ کا انتظار: {{name}}',
   'transfer.preparing_name': 'تیار ہو رہا ہے: {{name}}',
   'transfer.recovery_failed': 'فائل بحال نہیں ہو سکی\nکمرے میں دوبارہ شامل ہوں',
   'transfer.source_unreadable': 'شرکا کو بھیجنے والی فائل پڑھی نہیں جا سکتی',

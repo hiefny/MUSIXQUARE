@@ -749,7 +749,6 @@ const ar: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'تأخر التحضير...\nجارٍ طلب الاستعادة من المضيف',
   'transfer.receiving': 'جارٍ الاستلام...',
   'transfer.check_conn_type': 'جارٍ التحقق من نوع الاتصال...',
-  'transfer.preload_pending': 'في انتظار التحميل المسبق: {{name}}',
   'transfer.preparing_name': 'جارٍ التحضير: {{name}}',
   'transfer.recovery_failed': 'فشلت استعادة الملف\nيرجى الانضمام إلى الغرفة مجددًا',
   'transfer.source_unreadable': 'تعذّرت قراءة الملف لإرساله إلى المشاركين',

@@ -56,7 +56,7 @@ export type PlaybackEvent =
   //   fresh          — no preload match; start new download
   //   same-file      — exact resident already loaded; no transfer required
   //   preload-match  — preload blob is assembled; go straight to DECODING
-  //   preload-waiting — preload session exists but blob not yet ready (transfer-receive race)
+  //   preload-waiting — the file is still being prepared for a remote guest
   //   resume         — FILE_PREPARE of a file whose receivedCount > 0 (recovery resume)
   | {
       type: 'FILE_PREPARE';

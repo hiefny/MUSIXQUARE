@@ -132,7 +132,6 @@ const preloadReorderBuffer = new Map<number, Map<number, Uint8Array>>();
 let latestPreloadSessionId = 0;
 let lastPreloadUiSessionId = 0;
 let lastPreloadUiPercent = -1;
-let _activePlayPreloadedQueueItemId: string | undefined;
 
 /**
  * A track selected with PLAY_PRELOADED before its PRELOAD_START arrived. The
@@ -816,9 +815,9 @@ function abandonStalledPreloadSession(sessionId: number, reason: string): void {
  * preload data from reaching guests after the host changes tracks.
  *
  * Send PRELOAD_ABORT before disposing each scope so receivers can release
- * partial buffers immediately. Because the channel is ordered, any chunk
- * already in flight arrives before the abort; later chunks are dropped by the
- * receiver's skipped-session guard.
+ * partial buffers immediately. The abort takes the control channel and chunks
+ * take the bulk channel, so chunks can still arrive after it; the receiver's
+ * skipped-session guard drops them.
  */
 export function cancelPreloadTransfer(
   queueItemId?: QueueItemId,
@@ -877,7 +876,6 @@ export function resetPreloadReceiveAuthority(): void {
   clearManagedTimer('preloadScheduleTimer');
   endPreloadReceiveLoader();
   _awaitedPreloadIdentity = null;
-  _activePlayPreloadedQueueItemId = undefined;
   _missingPreloadTarget = null;
   latestPreloadSessionId = 0;
   lastPreloadUiSessionId = 0;
@@ -1944,8 +1942,6 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
     return;
   }
 
-  // Clear any stuck waiting state from previous preload
-
   log.debug(
     `[Preload] Start: ${data.name} (queueItemId: ${incomingQueueItemId}, total: ${data.total})`,
   );
@@ -1981,9 +1977,6 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
   });
   setState('preload.sessionState', initSessionState);
 
-  // Clear stale preload blob BEFORE updating meta — prevents meta/blob mismatch
-  // where an old Blob (from a completed stale preload) is paired with new metadata,
-  // causing handlePlayPreloaded to use the wrong file.
   setState('preload.activeTarget', {
     name: incomingName,
     queueItemId: incomingQueueItemId,
@@ -2264,8 +2257,6 @@ function handlePreloadEnd(data: Record<string, unknown>, conn?: DataConnection):
   );
 
   // PRELOAD_ACK is sent only after storage confirms the finalized file.
-
-  bus.emit('storage:preload-ready', queueItemId);
 }
 
 /**
@@ -2376,18 +2367,10 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
 
   if (isTrackFailed(getTrackKeyFromItem(playlist[indexHint]))) {
     _awaitedPreloadIdentity = null;
-    _activePlayPreloadedQueueItemId = undefined;
     bus.emit('player:unavailable-file-selected', queueItemId);
     return;
   }
 
-  // Dedup: ignore duplicate commands for same track
-  if (_activePlayPreloadedQueueItemId === queueItemId) {
-    log.debug(`[PlayPreloaded] Already processing ${queueItemId}, ignoring duplicate`);
-    return;
-  }
-
-  _activePlayPreloadedQueueItemId = queueItemId;
   _missingPreloadTarget = null;
   // Only a new FILE_PREPARE waits for main-lane bytes again.
   clearManagedTimer('prepareWatchdog');
@@ -2416,7 +2399,6 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
     transition({ type: 'PLAY_PRELOADED', variant: 'blob-ready', queueItemId, name });
     setPendingRecoveryTarget({ queueItemId, indexHint, name });
     bus.emit('storage:use-preloaded', queueItemId, name, readyIdentity.sessionId);
-    _activePlayPreloadedQueueItemId = undefined;
 
     return;
   }
@@ -2449,7 +2431,6 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
       true,
     );
     bus.emit('storage:use-preloaded', queueItemId, name, downloadingIdentity.sessionId);
-    _activePlayPreloadedQueueItemId = undefined;
 
     return;
   }
@@ -2471,7 +2452,6 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
   const isSharedPreloadComing = (): boolean =>
     shouldWaitForRemoteShare() && promoteRemotePreloadWait(queueItemId, name);
   if (isRouteUnknown ? isSharedPreloadComing() : isR2Delivery || isRemoteGuest()) {
-    _activePlayPreloadedQueueItemId = undefined;
     if (!isRouteUnknown) waitForRemotePlayPreloaded(queueItemId, name);
     return;
   }
@@ -2483,7 +2463,6 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
   // once lifecycle = DOWNLOADING. The actual REQUEST_DATA_RECOVERY fires
   // below after a small jitter.
   transition({ type: 'PLAY_PRELOADED', variant: 'no-session', queueItemId, name });
-  _activePlayPreloadedQueueItemId = undefined;
 
   setPendingRecoveryTarget({ queueItemId, indexHint, name });
 
@@ -2784,13 +2763,6 @@ export function initPreload(): void {
       }
     },
   );
-
-  // Handle preload-ready notification (emitted after PRELOAD_END)
-  bus.on('storage:preload-ready', (queueItemId: string) => {
-    log.debug(`[Preload] Preload ready for queue item: ${queueItemId}`);
-    // This signals the preload chain is complete.
-    // The actual file finalization is handled by storage:file-ready → storage:preload-file-ready
-  });
 
   bus.on('state:playback.pendingRecoveryTarget', () => {
     const awaited = _awaitedPreloadIdentity;

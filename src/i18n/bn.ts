@@ -752,7 +752,6 @@ const bn: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'প্রস্তুত হতে দেরি হচ্ছে...\nহোস্টের কাছে পুনরুদ্ধারের অনুরোধ করা হচ্ছে',
   'transfer.receiving': 'গ্রহণ করা হচ্ছে...',
   'transfer.check_conn_type': 'সংযোগের ধরন পরীক্ষা করা হচ্ছে...',
-  'transfer.preload_pending': 'প্রিলোডের অপেক্ষায়: {{name}}',
   'transfer.preparing_name': 'প্রস্তুত হচ্ছে: {{name}}',
   'transfer.recovery_failed': 'ফাইল পুনরুদ্ধার করা যায়নি\nরুমে আবার যোগ দিন',
   'transfer.source_unreadable': 'অংশগ্রহণকারীদের পাঠানোর ফাইলটি পড়া যাচ্ছে না',

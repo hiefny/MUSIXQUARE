@@ -787,7 +787,6 @@ const pl: Record<I18nKey, string> = {
     'Przygotowanie się opóźnia…\nWysłano do hosta prośbę o przywrócenie',
   'transfer.receiving': 'Odbieranie…',
   'transfer.check_conn_type': 'Sprawdzanie typu połączenia…',
-  'transfer.preload_pending': 'Oczekiwanie na wstępne wczytanie: {{name}}',
   'transfer.preparing_name': 'Przygotowanie: {{name}}',
   'transfer.recovery_failed': 'Odzyskanie pliku nie powiodło się\nDołącz ponownie do pokoju',
   'transfer.source_unreadable': 'Nie można odczytać pliku do wysłania uczestnikom',

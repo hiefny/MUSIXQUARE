@@ -797,7 +797,6 @@ const nl: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'De voorbereiding duurt langer...\nHerstel aanvragen bij de host',
   'transfer.receiving': 'Ontvangen...',
   'transfer.check_conn_type': 'Verbindingstype controleren...',
-  'transfer.preload_pending': 'Wachten op vooraf laden: {{name}}',
   'transfer.preparing_name': 'Voorbereiden: {{name}}',
   'transfer.recovery_failed': 'Bestandsherstel mislukt\nNeem opnieuw deel aan de kamer',
   'transfer.source_unreadable': 'Het bestand voor de deelnemers kan niet worden gelezen',

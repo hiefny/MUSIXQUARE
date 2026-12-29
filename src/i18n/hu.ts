@@ -783,7 +783,6 @@ const hu: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Az előkészítés késik...\nHelyreállítás kérése a házigazdától',
   'transfer.receiving': 'Fogadás...',
   'transfer.check_conn_type': 'Kapcsolattípus ellenőrzése...',
-  'transfer.preload_pending': 'Várakozás az előtöltésre: {{name}}',
   'transfer.preparing_name': 'Előkészítés: {{name}}',
   'transfer.recovery_failed': 'A fájl helyreállítása sikertelen\nCsatlakozz újra a szobához',
   'transfer.source_unreadable': 'A résztvevőknek küldendő fájl nem olvasható',

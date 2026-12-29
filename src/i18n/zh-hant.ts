@@ -505,7 +505,6 @@ const zhHant: Record<I18nKey, string> = {
   'transfer.preparation_delayed': '準備時間較長…\n正在向房主請求復原',
   'transfer.receiving': '正在接收…',
   'transfer.check_conn_type': '正在檢查連線類型…',
-  'transfer.preload_pending': '等待預載：{{name}}',
   'transfer.preparing_name': '準備中：{{name}}',
   'transfer.recovery_failed': '檔案復原失敗\n請重新加入房間',
   'transfer.source_unreadable': '無法讀取要傳送給參與者的檔案',

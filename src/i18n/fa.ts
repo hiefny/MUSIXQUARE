@@ -757,7 +757,6 @@ const fa: Record<I18nKey, string> = {
     'آماده‌سازی به تأخیر افتاده است...\nدرخواست بازیابی برای میزبان فرستاده می‌شود',
   'transfer.receiving': 'در حال دریافت...',
   'transfer.check_conn_type': 'نوع اتصال بررسی می‌شود...',
-  'transfer.preload_pending': 'در انتظار پیش‌بارگیری: {{name}}',
   'transfer.preparing_name': 'در حال آماده‌سازی: {{name}}',
   'transfer.recovery_failed': 'بازیابی فایل انجام نشد\nدوباره به اتاق بپیوندید',
   'transfer.source_unreadable': 'فایل برای ارسال به شرکت‌کنندگان خوانده نمی‌شود',

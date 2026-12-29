@@ -12,7 +12,7 @@ import {
 } from '../../core/constants.ts';
 import { resetState, getState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
-import { clearAllManagedTimers, getManagedTimer, setManagedTimer } from '../../core/timers.ts';
+import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import { handleData } from '../../network/protocol.ts';
 import { LinkLiveness } from '../../network/transport/link-liveness.ts';
 import {
@@ -586,7 +586,7 @@ describe('preload MIME preservation', () => {
     expect(toast).toHaveBeenCalledExactlyOnceWith("Couldn't load the track");
   });
 
-  it('keeps awaited-preload recovery armed while progress resets only the loader watchdog', async () => {
+  it('ends the preload loader when no progress comes for 15 seconds', async () => {
     vi.useFakeTimers();
     initPreload();
     document.body.innerHTML = `
@@ -604,9 +604,6 @@ describe('preload MIME preservation', () => {
     setState('network.hostConn', hostConn);
     setState('network.connectionType', 'local');
     setState('playlist.items', [makeFileTrack('next.mp3', Q0)]);
-
-    const recover = vi.fn();
-    setManagedTimer('preloadRecoveryWatchdog', recover, 20_000);
 
     await handleData(
       {
@@ -634,16 +631,10 @@ describe('preload MIME preservation', () => {
 
     expect(document.getElementById('main-header')?.classList.contains('loading')).toBe(true);
     expect(getManagedTimer('preloadUiWatchdog')).not.toBeNull();
-    expect(getManagedTimer('preloadRecoveryWatchdog')).not.toBeNull();
 
     await vi.advanceTimersByTimeAsync(15_000);
 
     expect(document.getElementById('main-header')?.classList.contains('loading')).toBe(false);
-    expect(recover).not.toHaveBeenCalled();
-    expect(getManagedTimer('preloadRecoveryWatchdog')).not.toBeNull();
-
-    await vi.advanceTimersByTimeAsync(5_000);
-    expect(recover).toHaveBeenCalledOnce();
   });
 
   it('cannot hide a newer foreground loader when the preload watchdog expires', async () => {

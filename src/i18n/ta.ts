@@ -759,7 +759,6 @@ const ta: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'தயாராவதில் தாமதம்...\nஹோஸ்டிடம் மீட்புக் கோரிக்கை அனுப்பப்படுகிறது',
   'transfer.receiving': 'பெறுகிறது...',
   'transfer.check_conn_type': 'இணைப்பு வகை சரிபார்க்கப்படுகிறது...',
-  'transfer.preload_pending': 'முன்கூட்டிய ஏற்றத்திற்காகக் காத்திருக்கிறது: {{name}}',
   'transfer.preparing_name': 'தயாராகிறது: {{name}}',
   'transfer.recovery_failed': 'கோப்பை மீட்க முடியவில்லை\nஅறையில் மீண்டும் சேரவும்',
   'transfer.source_unreadable': 'பங்கேற்பாளர்களுக்கு அனுப்ப வேண்டிய கோப்பைப் படிக்க முடியவில்லை',

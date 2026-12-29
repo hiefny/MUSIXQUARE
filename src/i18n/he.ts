@@ -744,7 +744,6 @@ const he: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'ההכנה מתעכבת...\nמתבצעת בקשת שחזור מהמארח',
   'transfer.receiving': 'מתקבל...',
   'transfer.check_conn_type': 'סוג החיבור נבדק...',
-  'transfer.preload_pending': 'ממתינים לטעינה מראש: {{name}}',
   'transfer.preparing_name': 'בהכנה: {{name}}',
   'transfer.recovery_failed': 'שחזור הקובץ נכשל\nיש להצטרף שוב לחדר',
   'transfer.source_unreadable': 'לא ניתן לקרוא את הקובץ לשליחה למשתתפים',

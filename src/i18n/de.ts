@@ -541,7 +541,6 @@ const de: Record<I18nKey, string> = {
     'Die Vorbereitung dauert länger...\nWiederherstellung beim Host wird angefordert',
   'transfer.receiving': 'Empfangen...',
   'transfer.check_conn_type': 'Verbindungstyp wird geprüft...',
-  'transfer.preload_pending': 'Warten auf das Vorladen: {{name}}',
   'transfer.preparing_name': 'Vorbereitung: {{name}}',
   'transfer.recovery_failed':
     'Dateiwiederherstellung fehlgeschlagen\nBitte tritt dem Raum erneut bei',

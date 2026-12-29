@@ -743,7 +743,6 @@ const mr: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'तयारीला विलंब होत आहे...\nहोस्टकडे पुनर्प्राप्तीची विनंती करत आहे',
   'transfer.receiving': 'प्राप्त होत आहे...',
   'transfer.check_conn_type': 'कनेक्शनचा प्रकार तपासत आहे...',
-  'transfer.preload_pending': 'पूर्वलोडची प्रतीक्षा: {{name}}',
   'transfer.preparing_name': 'तयार करत आहे: {{name}}',
   'transfer.recovery_failed': 'फाइल पुनर्प्राप्ती अयशस्वी\nरूममध्ये पुन्हा सामील व्हा',
   'transfer.source_unreadable': 'सहभागींना पाठवायची फाइल वाचता येत नाही',

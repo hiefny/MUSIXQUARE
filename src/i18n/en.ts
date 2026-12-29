@@ -765,7 +765,6 @@ const en: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Preparation delayed...\nRequesting recovery from the host',
   'transfer.receiving': 'Receiving...',
   'transfer.check_conn_type': 'Checking connection type...',
-  'transfer.preload_pending': 'Waiting for preload: {{name}}',
   'transfer.preparing_name': 'Preparing: {{name}}',
   'transfer.recovery_failed': 'File recovery failed\nPlease rejoin the room',
   'transfer.source_unreadable': "Can't read the file to send to participants",

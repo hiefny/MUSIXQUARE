@@ -3459,7 +3459,7 @@ describe('Cloudflare app worker sensitive endpoint rate limit', () => {
       CLOUDFLARE_TURN_KEY_ID: 'turn-key',
       CLOUDFLARE_TURN_API_TOKEN: 'turn-token',
       CLOUDFLARE_REALTIME_APP_ID: 'test-app',
-      CLOUDFLARE_REALTIME_APP_SECRET: 'test-realtime-secret-at-least-32',
+      CLOUDFLARE_REALTIME_API_TOKEN: 'test-realtime-secret-at-least-32',
       YOUTUBE_API_KEY: 'youtube-key',
       MUSIXQUARE_SERVICE_CONTROL: control.binding,
     };
@@ -4634,7 +4634,7 @@ describe('Cloudflare app worker sensitive endpoint rate limit', () => {
       CLOUDFLARE_TURN_KEY_ID: 'turn-key',
       CLOUDFLARE_TURN_API_TOKEN: 'turn-token',
       CLOUDFLARE_REALTIME_APP_ID: 'test-app',
-      CLOUDFLARE_REALTIME_APP_SECRET: 'test-realtime-secret-at-least-32',
+      CLOUDFLARE_REALTIME_API_TOKEN: 'test-realtime-secret-at-least-32',
       MUSIXQUARE_SERVICE_CONTROL: control.binding,
     };
     let nextSession = 0;
@@ -4780,7 +4780,7 @@ describe('Cloudflare app worker signed proofs', () => {
       CLOUDFLARE_TURN_KEY_ID: 'turn-key',
       CLOUDFLARE_TURN_API_TOKEN: 'turn-token',
       CLOUDFLARE_REALTIME_APP_ID: 'test-app',
-      CLOUDFLARE_REALTIME_APP_SECRET: realtimeSecret,
+      CLOUDFLARE_REALTIME_API_TOKEN: realtimeSecret,
       MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
       ...extra,
     };
@@ -5394,7 +5394,7 @@ describe('Cloudflare app worker JSON body limits', () => {
       {
         MXQR_ALLOW_UNGUARDED_PAID_APIS: 'true',
         CLOUDFLARE_REALTIME_APP_ID: 'test-app',
-        CLOUDFLARE_REALTIME_APP_SECRET: 'test-realtime-secret-at-least-32',
+        CLOUDFLARE_REALTIME_API_TOKEN: 'test-realtime-secret-at-least-32',
       },
     );
 
@@ -5411,7 +5411,7 @@ describe('Cloudflare Realtime session ownership boundary', () => {
     MXQR_TURNSTILE_DISABLED: 'true',
     MXQR_CAPABILITY_POW_DIFFICULTY: '8',
     CLOUDFLARE_REALTIME_APP_ID: 'test-app',
-    CLOUDFLARE_REALTIME_APP_SECRET: 'test-realtime-secret-at-least-32',
+    CLOUDFLARE_REALTIME_API_TOKEN: 'test-realtime-secret-at-least-32',
     MUSIXQUARE_SERVICE_CONTROL: control.binding,
   };
 
@@ -5451,7 +5451,7 @@ describe('Cloudflare Realtime session ownership boundary', () => {
       {
         MXQR_ALLOW_UNGUARDED_PAID_APIS: 'true',
         CLOUDFLARE_REALTIME_APP_ID: 'test-app',
-        CLOUDFLARE_REALTIME_APP_SECRET: 'weak',
+        CLOUDFLARE_REALTIME_API_TOKEN: 'weak',
         MUSIXQUARE_SERVICE_CONTROL: weakSecretControl.binding,
       },
     );
@@ -5826,7 +5826,7 @@ describe('Cloudflare app worker YouTube search proxy', () => {
         {
           MXQR_ALLOW_UNGUARDED_PAID_APIS: 'true',
           CLOUDFLARE_REALTIME_APP_ID: 'private-app',
-          CLOUDFLARE_REALTIME_APP_SECRET: 'private-realtime-secret-at-least-32',
+          CLOUDFLARE_REALTIME_API_TOKEN: 'private-realtime-secret-at-least-32',
           MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
           ...extra,
         },
@@ -5844,7 +5844,7 @@ describe('Cloudflare app worker YouTube search proxy', () => {
       );
       expect((await relay()).status).toBe(401);
       expect((await relay()).status).toBe(502);
-      expect((await relay({ CLOUDFLARE_REALTIME_APP_SECRET: '' })).status).toBe(503);
+      expect((await relay({ CLOUDFLARE_REALTIME_API_TOKEN: '' })).status).toBe(503);
       expect(warn.mock.calls).toEqual([
         ['[Realtime] Cloudflare relay refused a request', { action: 'new-session', status: 401 }],
         ['[Realtime] Cloudflare relay failed', { action: 'new-session', reason: 'network_lost' }],

@@ -164,7 +164,6 @@ interface DurableObjectStatePort {
 }
 
 interface SignalingEnvPort {
-  readonly ADMIN_METRICS_DB?: unknown;
   readonly ALLOWED_ORIGINS?: unknown;
   readonly CF_VERSION_METADATA?: unknown;
   readonly MUSIXQUARE_ADMIN_DB?: unknown;
@@ -175,7 +174,6 @@ interface SignalingEnvPort {
   readonly MXQR_STANDARD_ROOM_PIN_PEPPER?: unknown;
   readonly PRO_ROOM_AUTHORITY_ROOMS?: unknown;
   readonly PRO_SIGNALING_SECRET?: unknown;
-  readonly TRUSTED_ORIGINS?: unknown;
 }
 
 interface SignalingWorkerEnvPort extends SignalingEnvPort {
@@ -739,7 +737,7 @@ function isAllowedOrigin(origin: unknown, env: SignalingEnvPort = {}): boolean {
   try {
     const url = new URL(origin);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
-    const configured = String(env.ALLOWED_ORIGINS || env.TRUSTED_ORIGINS || '')
+    const configured = String(env.ALLOWED_ORIGINS || '')
       .split(/[\s,]+/)
       .map((item) => item.trim())
       .filter(Boolean);
@@ -1686,8 +1684,7 @@ function closeWithError(
 }
 
 function getMetricsDb(env: SignalingEnvPort): D1DatabasePort | null {
-  if (isD1Database(env.MUSIXQUARE_ADMIN_DB)) return env.MUSIXQUARE_ADMIN_DB;
-  return isD1Database(env.ADMIN_METRICS_DB) ? env.ADMIN_METRICS_DB : null;
+  return isD1Database(env.MUSIXQUARE_ADMIN_DB) ? env.MUSIXQUARE_ADMIN_DB : null;
 }
 
 async function recordMetric(

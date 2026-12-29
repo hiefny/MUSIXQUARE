@@ -549,7 +549,7 @@ function normalizedRedemption(row: JsonRecord | null) {
 }
 
 function proEntitlementDb(env: unknown): D1DatabasePort | null {
-  const candidate = property(env, 'MUSIXQUARE_ADMIN_DB') || property(env, 'ADMIN_METRICS_DB');
+  const candidate = property(env, 'MUSIXQUARE_ADMIN_DB');
   return hasD1Database(candidate) ? candidate : null;
 }
 

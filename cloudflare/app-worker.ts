@@ -281,35 +281,11 @@ export interface AppConfiguredBindings {
 }
 
 interface AppEnv extends Partial<AppConfiguredBindings> {
-  ADMIN_METRICS_DB?: D1Database;
   MUSIXQUARE_ADMIN_CONFIG?: AppKvNamespace;
-  ADMIN_PASSWORD?: string;
-  ADMIN_SESSION_SECRET?: string;
-  ALLOW_UNGUARDED_PAID_APIS?: string;
-  CAPABILITY_HMAC_SECRET?: string;
-  CAPABILITY_POW_DIFFICULTY?: string;
-  CAPABILITY_POW_TTL?: string;
-  CAPABILITY_SECRET?: string;
-  CAPABILITY_TTL?: string;
-  CF_TURN_API_TOKEN?: string;
-  CF_TURN_KEY_ID?: string;
-  CF_TURN_TTL?: string;
-  CLOUDFLARE_API_TOKEN?: string;
-  CLOUDFLARE_CALLS_API_TOKEN?: string;
-  CLOUDFLARE_CALLS_APP_ID?: string;
-  CLOUDFLARE_CALLS_APP_SECRET?: string;
   CLOUDFLARE_REALTIME_API_TOKEN?: string;
   CLOUDFLARE_REALTIME_APP_ID?: string;
-  CLOUDFLARE_REALTIME_APP_SECRET?: string;
-  CLOUDFLARE_SFU_API_TOKEN?: string;
-  CLOUDFLARE_SFU_APP_ID?: string;
-  CLOUDFLARE_SFU_APP_SECRET?: string;
-  CLOUDFLARE_TURNSTILE_SECRET_KEY?: string;
-  CLOUDFLARE_TURNSTILE_SITE_KEY?: string;
   CLOUDFLARE_TURN_API_TOKEN?: string;
   CLOUDFLARE_TURN_KEY_ID?: string;
-  CORS_ALLOWED_ORIGINS?: string;
-  DISABLE_TURNSTILE?: string;
   MXQR_ADMIN_PASSWORD?: string;
   MXQR_ADMIN_SESSION_SECRET?: string;
   MXQR_ALLOW_UNGUARDED_PAID_APIS?: string;
@@ -324,12 +300,9 @@ interface AppEnv extends Partial<AppConfiguredBindings> {
   MXQR_TURNSTILE_ALLOWED_HOSTNAMES?: string;
   SORO_RSS_URL?: string;
   TRUSTED_CORS_ORIGINS?: string;
-  TURNSTILE_ALLOWED_HOSTNAMES?: string;
-  TURNSTILE_DISABLED?: string;
   TURNSTILE_SECRET_KEY?: string;
   TURNSTILE_SITE_KEY?: string;
   YOUTUBE_API_KEY?: string;
-  YOUTUBE_DATA_API_KEY?: string;
   YOUTUBE_REGION_CODE?: string;
   YOUTUBE_RELEVANCE_LANGUAGE?: string;
 }
@@ -1549,7 +1522,7 @@ function normalizeCorsOrigin(value: unknown) {
 }
 
 function configuredTrustedOrigins(env: AppEnv) {
-  const raw = env.TRUSTED_CORS_ORIGINS || env.CORS_ALLOWED_ORIGINS || '';
+  const raw = env.TRUSTED_CORS_ORIGINS || '';
   if (typeof raw !== 'string' || !raw.trim()) return new Set();
   return new Set(
     raw
@@ -1774,20 +1747,15 @@ function rateLimitUnavailableResponse(headers: HeadersInit = {}) {
 }
 
 function getTurnstileSiteKey(env: AppEnv) {
-  return env.TURNSTILE_SITE_KEY || env.CLOUDFLARE_TURNSTILE_SITE_KEY || '';
+  return env.TURNSTILE_SITE_KEY || '';
 }
 
 function getTurnstileSecret(env: AppEnv) {
-  return env.TURNSTILE_SECRET_KEY || env.CLOUDFLARE_TURNSTILE_SECRET_KEY || '';
+  return env.TURNSTILE_SECRET_KEY || '';
 }
 
 function isTurnstileDisabled(env: AppEnv) {
-  const raw = String(
-    env.MXQR_TURNSTILE_DISABLED ?? env.TURNSTILE_DISABLED ?? env.DISABLE_TURNSTILE ?? 'false',
-  )
-    .trim()
-    .toLowerCase();
-  return raw === '1' || raw === 'true' || raw === 'yes';
+  return isTruthyConfigValue(env.MXQR_TURNSTILE_DISABLED);
 }
 
 function isTurnstileConfigured(env: AppEnv) {
@@ -1807,7 +1775,7 @@ function normalizeHostname(value: string) {
 }
 
 function configuredTurnstileHostnames(env: AppEnv) {
-  const raw = env.MXQR_TURNSTILE_ALLOWED_HOSTNAMES || env.TURNSTILE_ALLOWED_HOSTNAMES || '';
+  const raw = env.MXQR_TURNSTILE_ALLOWED_HOSTNAMES || '';
   if (typeof raw !== 'string' || !raw.trim()) return [];
   return raw
     .split(/[\s,]+/)
@@ -1842,10 +1810,7 @@ function isAllowedTurnstileHostname(hostname: string, env: AppEnv) {
 }
 
 function allowUnguardedPaidApis(env: AppEnv) {
-  const raw = String(env.MXQR_ALLOW_UNGUARDED_PAID_APIS ?? env.ALLOW_UNGUARDED_PAID_APIS ?? 'false')
-    .trim()
-    .toLowerCase();
-  return raw === '1' || raw === 'true' || raw === 'yes';
+  return isTruthyConfigValue(env.MXQR_ALLOW_UNGUARDED_PAID_APIS);
 }
 
 function boundedCapabilityInteger(
@@ -1859,7 +1824,7 @@ function boundedCapabilityInteger(
   return Math.min(maximum, Math.max(minimum, parsed));
 }
 
-function isTruthyConfigValue(value: string) {
+function isTruthyConfigValue(value: string | undefined) {
   const normalized = String(value ?? '')
     .trim()
     .toLowerCase();
@@ -1867,17 +1832,12 @@ function isTruthyConfigValue(value: string) {
 }
 
 function getCapabilitySecret(env: AppEnv) {
-  const secret = String(
-    env.MXQR_CAPABILITY_SECRET || env.CAPABILITY_HMAC_SECRET || env.CAPABILITY_SECRET || '',
-  );
+  const secret = String(env.MXQR_CAPABILITY_SECRET || '');
   return secret.length >= HMAC_SECRET_MIN_LENGTH ? secret : '';
 }
 
 function hasInvalidCapabilitySecret(env: AppEnv) {
-  const secret = String(
-    env.MXQR_CAPABILITY_SECRET || env.CAPABILITY_HMAC_SECRET || env.CAPABILITY_SECRET || '',
-  );
-  return secret.length > 0 && secret.length < HMAC_SECRET_MIN_LENGTH;
+  return Boolean(env.MXQR_CAPABILITY_SECRET) && !getCapabilitySecret(env);
 }
 
 function isCapabilityAuthEnabled(env: AppEnv) {
@@ -1886,7 +1846,7 @@ function isCapabilityAuthEnabled(env: AppEnv) {
 
 function parseCapabilityTtl(env: AppEnv) {
   return boundedCapabilityInteger(
-    env.MXQR_CAPABILITY_TTL || env.CAPABILITY_TTL,
+    env.MXQR_CAPABILITY_TTL,
     CAPABILITY_TOKEN_TTL_DEFAULT,
     CAPABILITY_TOKEN_TTL_MIN,
     CAPABILITY_TOKEN_TTL_MAX,
@@ -1895,7 +1855,7 @@ function parseCapabilityTtl(env: AppEnv) {
 
 function parseCapabilityPowDifficulty(env: AppEnv, fallback = CAPABILITY_POW_DIFFICULTY_DEFAULT) {
   return boundedCapabilityInteger(
-    env.MXQR_CAPABILITY_POW_DIFFICULTY || env.CAPABILITY_POW_DIFFICULTY,
+    env.MXQR_CAPABILITY_POW_DIFFICULTY,
     fallback,
     CAPABILITY_POW_DIFFICULTY_MIN,
     CAPABILITY_POW_DIFFICULTY_MAX,
@@ -1904,7 +1864,7 @@ function parseCapabilityPowDifficulty(env: AppEnv, fallback = CAPABILITY_POW_DIF
 
 function parseCapabilityPowTtl(env: AppEnv) {
   return boundedCapabilityInteger(
-    env.MXQR_CAPABILITY_POW_TTL || env.CAPABILITY_POW_TTL,
+    env.MXQR_CAPABILITY_POW_TTL,
     CAPABILITY_POW_TTL_DEFAULT,
     CAPABILITY_POW_TTL_MIN,
     CAPABILITY_POW_TTL_MAX,
@@ -1912,7 +1872,7 @@ function parseCapabilityPowTtl(env: AppEnv) {
 }
 
 function isCapabilityPowAdaptiveEnabled(env: AppEnv) {
-  return isTruthyConfigValue(env.MXQR_CAPABILITY_POW_ADAPTIVE_ENABLED || '');
+  return isTruthyConfigValue(env.MXQR_CAPABILITY_POW_ADAPTIVE_ENABLED);
 }
 
 function parseCapabilityPowMaxDifficulty(env: AppEnv, baselineDifficulty: number) {
@@ -2431,11 +2391,11 @@ function getAdminPassword(env: AppEnv) {
   // Secrets are opaque bytes-as-text. Leading/trailing whitespace is part of
   // the configured credential and must never be normalized into a different
   // password accepted by the login endpoint.
-  return String(env.MXQR_ADMIN_PASSWORD || env.ADMIN_PASSWORD || '');
+  return String(env.MXQR_ADMIN_PASSWORD || '');
 }
 
 function getAdminSessionSecret(env: AppEnv) {
-  return String(env.MXQR_ADMIN_SESSION_SECRET || env.ADMIN_SESSION_SECRET || '');
+  return String(env.MXQR_ADMIN_SESSION_SECRET || '');
 }
 
 // Password guesses count per address block: a client can move freely inside
@@ -2461,7 +2421,7 @@ function isAdminConfigured(env: AppEnv) {
 }
 
 function getAdminDb(env: AppEnv) {
-  return env.MUSIXQUARE_ADMIN_DB || env.ADMIN_METRICS_DB || null;
+  return env.MUSIXQUARE_ADMIN_DB || null;
 }
 
 async function verifyAdminPassword(password: string, env: AppEnv) {
@@ -13829,7 +13789,7 @@ async function handleYoutubeSearch(request: Request, env: AppEnv) {
   const guard = await guardSensitiveRequest(request, env, trust, 'youtube-search', 'yt-search', 30);
   if (guard) return guard;
 
-  const apiKey = env.YOUTUBE_API_KEY || env.YOUTUBE_DATA_API_KEY || '';
+  const apiKey = env.YOUTUBE_API_KEY || '';
   if (!apiKey) {
     reportYoutubeFailure('search', { reason: 'not_configured' });
     return json({ error: 'YOUTUBE_SEARCH_UNAVAILABLE' }, 503, headers);
@@ -13929,7 +13889,7 @@ async function handleYoutubePlaylistManifest(request: Request, env: AppEnv) {
   );
   if (guard) return guard;
 
-  const apiKey = env.YOUTUBE_API_KEY || env.YOUTUBE_DATA_API_KEY || '';
+  const apiKey = env.YOUTUBE_API_KEY || '';
   if (!apiKey) {
     reportYoutubeFailure('playlist', { reason: 'not_configured' });
     return json({ error: 'YOUTUBE_PLAYLIST_RESOLUTION_UNAVAILABLE' }, 503, headers);
@@ -14054,13 +14014,7 @@ async function handleYoutubePlaylistManifest(request: Request, env: AppEnv) {
 }
 
 function parseTurnTtl(env: AppEnv) {
-  const configuredTtl =
-    typeof env.CLOUDFLARE_TURN_TTL === 'string'
-      ? env.CLOUDFLARE_TURN_TTL
-      : typeof env.CF_TURN_TTL === 'string'
-        ? env.CF_TURN_TTL
-        : '';
-  const parsed = Number.parseInt(configuredTtl, 10);
+  const parsed = Number.parseInt(env.CLOUDFLARE_TURN_TTL || '', 10);
   if (!Number.isFinite(parsed)) return CLOUDFLARE_TURN_TTL_DEFAULT;
   return Math.min(CLOUDFLARE_TURN_TTL_MAX, Math.max(CLOUDFLARE_TURN_TTL_MIN, parsed));
 }
@@ -14106,9 +14060,8 @@ function normalizeIceServers(value: unknown): NormalizedIceServer[] {
 }
 
 async function getCloudflareIceServers(env: AppEnv) {
-  const keyId = env.CLOUDFLARE_TURN_KEY_ID || env.CF_TURN_KEY_ID || '';
-  const apiToken =
-    env.CLOUDFLARE_TURN_API_TOKEN || env.CF_TURN_API_TOKEN || env.CLOUDFLARE_API_TOKEN || '';
+  const keyId = env.CLOUDFLARE_TURN_KEY_ID || '';
+  const apiToken = env.CLOUDFLARE_TURN_API_TOKEN || '';
   if (!keyId || !apiToken) return null;
 
   const endpoint = `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(
@@ -14669,21 +14622,8 @@ function statusDispatchDeps(env: AppEnv): StatusDispatchDeps<ReturnType<typeof s
 
 function getRealtimeEnv(env: AppEnv) {
   return {
-    appId: String(
-      env.CLOUDFLARE_REALTIME_APP_ID ||
-        env.CLOUDFLARE_CALLS_APP_ID ||
-        env.CLOUDFLARE_SFU_APP_ID ||
-        '',
-    ).trim(),
-    appSecret: String(
-      env.CLOUDFLARE_REALTIME_APP_SECRET ||
-        env.CLOUDFLARE_REALTIME_API_TOKEN ||
-        env.CLOUDFLARE_CALLS_APP_SECRET ||
-        env.CLOUDFLARE_CALLS_API_TOKEN ||
-        env.CLOUDFLARE_SFU_APP_SECRET ||
-        env.CLOUDFLARE_SFU_API_TOKEN ||
-        '',
-    ).trim(),
+    appId: String(env.CLOUDFLARE_REALTIME_APP_ID || '').trim(),
+    appSecret: String(env.CLOUDFLARE_REALTIME_API_TOKEN || '').trim(),
   };
 }
 

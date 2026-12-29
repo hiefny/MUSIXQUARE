@@ -3072,9 +3072,7 @@ async function requestYouTubeTrack(
   env: unknown,
   signal: AbortSignal,
 ): Promise<BotTrack | null> {
-  const apiKey = String(
-    property(env, 'YOUTUBE_API_KEY') || property(env, 'YOUTUBE_DATA_API_KEY') || '',
-  );
+  const apiKey = String(property(env, 'YOUTUBE_API_KEY') || '');
   if (!apiKey) {
     reportServiceFailure('YouTube', signal, { status: null, reason: 'not_configured' });
     throw new BotUpstreamError('BOT_YOUTUBE_UNAVAILABLE', 503);

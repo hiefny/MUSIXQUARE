@@ -969,26 +969,24 @@ describe('initPlayerControls storage errors', () => {
       initPlayerControls();
 
       bus.emit('storage:error', 'save failed', '');
-      bus.emit('storage:read-error', { error: 'read failed', filename: '' });
 
       const unknown = t('common.unknown');
-      expect(showToast).toHaveBeenNthCalledWith(1, t('toast.file_save_error', { name: unknown }));
-      expect(showToast).toHaveBeenNthCalledWith(2, t('toast.file_read_error', { name: unknown }));
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(
+        t('toast.file_save_error', { name: unknown }),
+      );
     } finally {
       setLanguageMode('en');
       await vi.waitFor(() => expect(getResolvedLanguage()).toBe('en'));
     }
   });
 
-  it('names a decomposed (NFD) file composed (NFC) in both toasts', () => {
+  it('names a decomposed (NFD) file composed (NFC) in the toast', () => {
     initPlayerControls();
     const name = '밤의 드라이브.mp3';
 
     bus.emit('storage:error', 'save failed', name.normalize('NFD'));
-    bus.emit('storage:read-error', { error: 'read failed', filename: 'Fête.mp3'.normalize('NFD') });
 
-    expect(showToast).toHaveBeenNthCalledWith(1, t('toast.file_save_error', { name }));
-    expect(showToast).toHaveBeenNthCalledWith(2, t('toast.file_read_error', { name: 'Fête.mp3' }));
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.file_save_error', { name }));
   });
 });
 

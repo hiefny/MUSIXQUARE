@@ -594,7 +594,6 @@ const ja: Record<I18nKey, string> = {
   'toast.preparing': '準備中: {{name}}',
   'toast.file_save_error': 'ファイル保存エラー: {{name}}',
   'toast.preparing_next': '次のトラックを準備中... ({{name}})',
-  'toast.file_read_error': 'ファイル読み込みエラー: {{name}}',
   'toast.host_ended_connection': 'ホストが接続を終了しました',
   'toast.host_background_blocked':
     'ホストデバイスがバックグラウンドにあります\nホストがアプリを開き直すと再び操作できます',

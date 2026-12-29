@@ -663,7 +663,6 @@ const cs: Record<I18nKey, string> = {
   'toast.preparing': 'Připravuje se: {{name}}',
   'toast.file_save_error': 'Chyba při ukládání souboru: {{name}}',
   'toast.preparing_next': 'Připravuje se další skladba... ({{name}})',
-  'toast.file_read_error': 'Chyba při čtení souboru: {{name}}',
   'toast.host_ended_connection': 'Hostitel ukončil připojení',
   'toast.host_background_blocked':
     'Zařízení hostitele je na pozadí\nOvládání se obnoví, až hostitel aplikaci znovu otevře',

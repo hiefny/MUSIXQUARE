@@ -652,7 +652,6 @@ const ur: Record<I18nKey, string> = {
   'toast.preparing': 'تیار ہو رہا ہے: {{name}}',
   'toast.file_save_error': 'فائل محفوظ کرنے میں خرابی: {{name}}',
   'toast.preparing_next': 'اگلا ٹریک تیار ہو رہا ہے... ({{name}})',
-  'toast.file_read_error': 'فائل پڑھنے میں خرابی: {{name}}',
   'toast.host_ended_connection': 'میزبان نے کنکشن ختم کر دیا',
   'toast.host_background_blocked':
     'میزبان کا آلہ پس منظر میں ہے\nمیزبان ایپ دوبارہ کھولے تو آپ کنٹرول کر سکیں گے',

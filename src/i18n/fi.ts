@@ -661,7 +661,6 @@ const fi: Record<I18nKey, string> = {
   'toast.preparing': 'Valmistellaan: {{name}}',
   'toast.file_save_error': 'Tiedoston tallennusvirhe: {{name}}',
   'toast.preparing_next': 'Valmistellaan seuraavaa kappaletta… ({{name}})',
-  'toast.file_read_error': 'Tiedoston lukuvirhe: {{name}}',
   'toast.host_ended_connection': 'Isäntä päätti yhteyden',
   'toast.host_background_blocked':
     'Isäntälaite on taustalla\nVoit hallita toistoa, kun isäntä palaa sovellukseen',

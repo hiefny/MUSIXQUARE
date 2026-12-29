@@ -647,7 +647,6 @@ const bn: Record<I18nKey, string> = {
   'toast.preparing': 'প্রস্তুত হচ্ছে: {{name}}',
   'toast.file_save_error': 'ফাইল সেভ করতে সমস্যা: {{name}}',
   'toast.preparing_next': 'পরের ট্র্যাক প্রস্তুত হচ্ছে... ({{name}})',
-  'toast.file_read_error': 'ফাইল পড়তে সমস্যা: {{name}}',
   'toast.host_ended_connection': 'হোস্ট সংযোগটি শেষ করেছেন',
   'toast.host_background_blocked':
     'হোস্ট ডিভাইস ব্যাকগ্রাউন্ডে আছে\nহোস্ট অ্যাপটি আবার খুললে নিয়ন্ত্রণ করা যাবে',

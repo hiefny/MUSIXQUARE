@@ -598,7 +598,6 @@ const id: Record<I18nKey, string> = {
   'toast.preparing': 'Menyiapkan: {{name}}',
   'toast.file_save_error': 'Kesalahan menyimpan file: {{name}}',
   'toast.preparing_next': 'Menyiapkan media berikutnya... ({{name}})',
-  'toast.file_read_error': 'Kesalahan membaca file: {{name}}',
   'toast.host_ended_connection': 'Host telah mengakhiri koneksi',
   'toast.host_background_blocked':
     'Perangkat host sedang berada di latar belakang\nKontrol aktif lagi saat host membuka ulang aplikasi',

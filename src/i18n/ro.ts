@@ -674,7 +674,6 @@ const ro: Record<I18nKey, string> = {
   'toast.preparing': 'Se pregătește: {{name}}',
   'toast.file_save_error': 'Eroare la salvarea fișierului: {{name}}',
   'toast.preparing_next': 'Se pregătește pista următoare... ({{name}})',
-  'toast.file_read_error': 'Eroare la citirea fișierului: {{name}}',
   'toast.host_ended_connection': 'Gazda a încheiat conexiunea',
   'toast.host_background_blocked':
     'Dispozitivul gazdă este în fundal\nÎncearcă din nou după ce gazda redeschide aplicația',

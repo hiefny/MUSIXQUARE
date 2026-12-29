@@ -649,7 +649,6 @@ const fa: Record<I18nKey, string> = {
   'toast.preparing': 'در حال آماده‌سازی: {{name}}',
   'toast.file_save_error': 'خطای ذخیرهٔ فایل: {{name}}',
   'toast.preparing_next': 'قطعهٔ بعدی در حال آماده‌سازی است... ({{name}})',
-  'toast.file_read_error': 'خطای خواندن فایل: {{name}}',
   'toast.host_ended_connection': 'میزبان اتصال را پایان داد',
   'toast.host_background_blocked':
     'دستگاه میزبان در پس‌زمینه است\nوقتی میزبان به برنامه برگردد، کنترل‌ها فعال می‌شوند',

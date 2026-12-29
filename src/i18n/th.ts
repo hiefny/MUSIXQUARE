@@ -630,7 +630,6 @@ const th: Record<I18nKey, string> = {
   'toast.preparing': 'กำลังเตรียม: {{name}}',
   'toast.file_save_error': 'ข้อผิดพลาดบันทึกไฟล์: {{name}}',
   'toast.preparing_next': 'กำลังเตรียมรายการถัดไป... ({{name}})',
-  'toast.file_read_error': 'ข้อผิดพลาดอ่านไฟล์: {{name}}',
   'toast.host_ended_connection': 'เจ้าของห้องสิ้นสุดการเชื่อมต่อแล้ว',
   'toast.host_background_blocked': 'อุปกรณ์ของเจ้าของห้องไปอยู่เบื้องหลัง\nควบคุมได้เมื่อเจ้าของห้องเปิดแอปอีกครั้ง',
   'toast.host_demo_blocked': 'เจ้าของห้องกำลังเปิดทัวร์แนะนำ',

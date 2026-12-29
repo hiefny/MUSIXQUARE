@@ -639,7 +639,6 @@ const gu: Record<I18nKey, string> = {
   'toast.preparing': 'તૈયાર થઈ રહ્યું છે: {{name}}',
   'toast.file_save_error': 'ફાઇલ સાચવવામાં ભૂલ: {{name}}',
   'toast.preparing_next': 'આગળનો ટ્રૅક તૈયાર થઈ રહ્યો છે... ({{name}})',
-  'toast.file_read_error': 'ફાઇલ વાંચવામાં ભૂલ: {{name}}',
   'toast.host_ended_connection': 'હોસ્ટે જોડાણ બંધ કર્યું છે',
   'toast.host_background_blocked': 'હોસ્ટ ડિવાઇસ પૃષ્ઠભૂમિમાં છે\nહોસ્ટ ઍપ ફરી ખોલશે ત્યારે નિયંત્રણ કરી શકાશે',
   'toast.host_demo_blocked': 'હોસ્ટ હાલ ઝલક બતાવી રહ્યા છે',

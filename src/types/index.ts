@@ -254,7 +254,6 @@ export interface StorageCommand {
   chunkIndex?: number;
   chunk?: ArrayBuffer;
   isPreload?: boolean;
-  requestId?: string;
   total?: number;
   totalSize?: number;
   size?: number;
@@ -265,9 +264,7 @@ export interface StorageCommand {
 export type StorageEventType =
   | 'STORAGE_STARTED'
   | 'STORAGE_FILE_READY'
-  | 'STORAGE_READ_COMPLETE'
   | 'STORAGE_WRITE_ERROR'
-  | 'STORAGE_READ_ERROR'
   | 'STORAGE_ERROR'
   | 'STORAGE_RESET_COMPLETE'
   | 'STORAGE_CLEANUP_COMPLETE'
@@ -280,11 +277,7 @@ export interface StorageEvent {
   sessionId?: number;
   queueItemId?: QueueItemId;
   chunkIndex?: number;
-  // Binary consumers normalize either ArrayBuffer or Uint8Array at this
-  // boundary; the current RAM bridge emits Uint8Array.
-  chunk?: ArrayBuffer | Uint8Array;
   isPreload?: boolean;
-  requestId?: string;
   error?: string;
   command?: string;
   code?: string;
@@ -1822,7 +1815,6 @@ interface BaseEventMap {
     isPreload: boolean,
     queueItemId: QueueItemId,
   ];
-  'storage:read-error': [data: unknown];
   'storage:error': [error: string, filename: string];
   'storage:write-error': [data: StorageEvent];
   'storage:session-mismatch': [data: unknown];

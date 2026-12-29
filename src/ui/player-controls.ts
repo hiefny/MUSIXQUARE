@@ -2311,16 +2311,6 @@ export function initPlayerControls(): void {
     );
   });
 
-  _busScope.on('storage:read-error', (data) => {
-    const d = data as Record<string, unknown>;
-    log.error('[Storage] Read error:', d?.filename, d?.error);
-    showToast(
-      t('toast.file_read_error', {
-        name: d?.filename ? getFileDisplayName(String(d.filename)) : t('common.unknown'),
-      }),
-    );
-  });
-
   _busScope.on('storage:session-mismatch', (data) => {
     const d = data as Record<string, unknown>;
     log.warn('[Storage] Session mismatch:', d?.filename);

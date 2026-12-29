@@ -686,7 +686,6 @@ const nl: Record<I18nKey, string> = {
   'toast.preparing': 'Voorbereiden: {{name}}',
   'toast.file_save_error': 'Bestand opslaan mislukt: {{name}}',
   'toast.preparing_next': 'Volgende track voorbereiden... ({{name}})',
-  'toast.file_read_error': 'Bestand lezen mislukt: {{name}}',
   'toast.host_ended_connection': 'De host heeft de verbinding beëindigd',
   'toast.host_background_blocked':
     'Het hostapparaat staat op de achtergrond\nDe bediening werkt weer zodra de host de app opent',

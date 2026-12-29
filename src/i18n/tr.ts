@@ -651,7 +651,6 @@ const tr: Record<I18nKey, string> = {
   'toast.preparing': 'Hazırlanıyor: {{name}}',
   'toast.file_save_error': 'Dosya kaydetme hatası: {{name}}',
   'toast.preparing_next': 'Sonraki medya hazırlanıyor... ({{name}})',
-  'toast.file_read_error': 'Dosya okuma hatası: {{name}}',
   'toast.host_ended_connection': 'Oda sahibi bağlantıyı kapattı',
   'toast.host_background_blocked':
     'Oda sahibinin cihazı arka planda\nOda sahibi uygulamaya dönünce kontroller yeniden çalışır',

@@ -28,6 +28,26 @@ import {
   INITIAL_MEDIA_ASSET_VERSION,
 } from './developer-api-internal.ts';
 import {
+  API_KEY_ID_RE,
+  ASSET_MAX_BYTES,
+  COMMAND_ID_RE,
+  IDEMPOTENCY_KEY_RE,
+  MIME_RE,
+  SHA256_RE,
+  YOUTUBE_PLAYLIST_ID_RE,
+  YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS,
+  YOUTUBE_VIDEO_ID_RE,
+  isPlaylistNumber,
+  parseDeveloperCommand,
+  parseMediaUpload,
+  parseQueueModeUpdate,
+  parseYouTubeItem,
+  parseYouTubeItems,
+  parseYouTubeVideoIds,
+  type DeveloperCommand,
+  type YouTubeItem,
+} from './developer-api-rules.ts';
+import {
   ACCOUNT_ASSERTION_AUDIENCE_PRO_ROOM,
   ACCOUNT_ASSERTION_HEADER,
   verifyAccountAssertion,
@@ -37,7 +57,6 @@ import {
   mergeRoomEffectsPatch,
   normalizeStoredEffects,
   parseRoomEffects,
-  parseRoomEffectsPatch,
   publicEffects,
   publicSettingsSync,
 } from './pro-room-effects.ts';
@@ -88,14 +107,14 @@ import type {
   ProRoomPermissionSet,
   ProRoomRole,
 } from './pro-room-permissions.ts';
-import type { RoomEffectsPatch, RoomEffectsState } from './pro-room-effects.ts';
+import type { RoomEffectsState } from './pro-room-effects.ts';
 import {
   ProRoomDiagnostics,
   type ProRoomDiagnosticDetail,
   type ProRoomDiagnosticEvent,
   type ProRoomDiagnosticEventReason,
 } from './pro-room-diagnostics.ts';
-import { hasExactKeys, isSafeNonNegativeInteger } from './pro-room-validation.ts';
+import { hasExactKeys, isRecord, isSafeNonNegativeInteger } from './pro-room-validation.ts';
 import { PRO_ROOM_MEDIA_COPY_TIMEOUT_MS } from './pro-room-media-timing.ts';
 import {
   PRO_ROOM_PLAYBACK_COMMIT_LEAD_MS,
@@ -139,7 +158,6 @@ import {
   proRoomMediaPrefix,
   proRoomObjectName,
 } from './pro-room-generation.ts';
-import { isUnplayableAudioType } from '../src/media/unplayable-audio.ts';
 import { cancelReadableBody, readBodyBytesLimited } from './pro-room-body.ts';
 import {
   checkDeveloperMutationCredential,
@@ -751,7 +769,7 @@ interface DeveloperCommandRecord {
   createdAtMs: number;
   expiresAtMs: number;
   retainUntilMs: number;
-  command: DeveloperControlCommand;
+  command: DeveloperCommand;
   resultCode?: string;
   completedAtMs?: number;
 }
@@ -765,14 +783,6 @@ interface DeveloperCommandIdempotencyRecord {
   expiresAtMs: number;
 }
 
-type DeveloperControlCommand =
-  | { type: 'play' | 'pause' | 'next' }
-  | { type: 'seek'; positionSeconds: number }
-  // `playlist` is one-based; omitted means the active playlist.
-  | { type: 'play_item'; queueItemId: string; youtubeSubIndex?: number; playlist?: number }
-  | { type: 'switch_playlist'; playlist: number }
-  | { type: 'set_effects'; effects: RoomEffectsPatch };
-
 interface DeveloperMetadata extends JsonRecord {
   name?: string;
   title?: string;
@@ -784,20 +794,9 @@ interface DeveloperNamedMetadata extends DeveloperMetadata {
   name: string;
 }
 
-interface DeveloperYouTubeItem extends DeveloperNamedMetadata {
-  videoId: string;
-  playlistId?: string;
-  videoIds?: string[];
-}
-
 type DeveloperQueueMutation =
-  | ({
-      type: 'add_youtube';
-      videoId: string;
-      playlistId?: string;
-      videoIds?: string[];
-    } & DeveloperNamedMetadata)
-  | { type: 'add_youtube_batch'; items: DeveloperYouTubeItem[] }
+  | ({ type: 'add_youtube' } & YouTubeItem)
+  | { type: 'add_youtube_batch'; items: YouTubeItem[] }
   | { type: 'remove'; queueItemId: string; playlist?: number }
   | { type: 'remove_many'; queueItemIds: string[]; playlist?: number }
   | { type: 'clear' }
@@ -836,12 +835,6 @@ type BotPlan =
     }
   | { intent: 'virtual_treble'; virtualTrebleEnabled: boolean; answer?: string }
   | { intent: 'answer'; answer: string };
-
-interface DeveloperMediaUpload extends DeveloperNamedMetadata {
-  byteLength: number;
-  mime: string;
-  sha256?: string;
-}
 
 interface StagingTombstone extends StagingCleanupFields {
   objectKey: string;
@@ -1099,10 +1092,6 @@ type ParsedBodyResult =
   | { response: Response; value?: never; empty?: never }
   | { response?: never; value: unknown; empty: boolean };
 
-function isRecord(value: unknown): value is JsonRecord {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
 function isSafeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value);
 }
@@ -1168,31 +1157,10 @@ const OWNER_TRANSFER_ID_RE = /^transfer_[A-Za-z0-9_-]{22}$/;
 const OWNER_TRANSFER_REQUEST_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const OWNER_AUTHORITY_REMOVAL_ID_RE = /^removal_[A-Za-z0-9_-]{22}$/;
 const OPAQUE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{15,127}$/;
-const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
 const PRO_ROOM_SESSION_ACTOR_HEADER = 'x-mxqr-pro-session-actor';
 const PRO_ROOM_SESSION_ACTOR_RE = /^[A-Za-z0-9_-]{43}$/;
 const ADMIN_REQUEST_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const MIME_RE = /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$/;
-const SHA256_RE = /^(?:[a-f0-9]{64}|[A-Za-z0-9_-]{43})$/;
-const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
-const YOUTUBE_PLAYLIST_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
-const DEVELOPER_AUDIO_EXTENSIONS = new Set([
-  'mp3',
-  'wav',
-  'flac',
-  'm4a',
-  'aac',
-  'ogg',
-  'oga',
-  'opus',
-  'webm',
-  'aif',
-  'aiff',
-  'caf',
-]);
 const SYSTEM_AUDIO_LEASE_ID_RE = /^[A-Za-z0-9_-]{43}$/;
-const DEVELOPER_API_KEY_ID_RE = /^[A-Za-z0-9_-]{16}$/;
-const DEVELOPER_COMMAND_ID_RE = /^cmd_[A-Za-z0-9_-]{22}$/;
 const BOT_DEVELOPER_KEY_ID = 'MxqrGeminiBot001';
 const BOT_REQUEST_ID_RE = IDEMPOTENCY_KEY_RE;
 // A 24-byte random token is encoded as exactly 32 Base64URL characters. Unlike
@@ -1234,9 +1202,6 @@ function exactInternalRoomGeneration(request: Request, payload: unknown) {
 }
 
 const ROOM_QUOTA_BYTES = 1024 * 1024 * 1024;
-const ASSET_MAX_BYTES = 200 * 1024 * 1024;
-const DEVELOPER_YOUTUBE_BATCH_MAX_ITEMS = 100;
-const YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS = 5000;
 const DEVELOPER_REMOVE_MANY_MAX_ITEMS = 20;
 const BOT_MAX_TRACK_ITEMS = 3;
 const BOT_MEMBER_MINUTE_LIMIT = 3;
@@ -2683,11 +2648,11 @@ function developerQueueItem(item: PlaylistItem, requesterKeyId: string | undefin
     const truncated = value.slice(0, 512);
     return /[\uD800-\uDBFF]$/.test(truncated) ? truncated.slice(0, -1) : truncated;
   };
-  const addedBy = DEVELOPER_API_KEY_ID_RE.test(requesterKeyId || '')
-    ? DEVELOPER_API_KEY_ID_RE.test(item.developerOwnerKeyId || '') &&
+  const addedBy = API_KEY_ID_RE.test(requesterKeyId || '')
+    ? API_KEY_ID_RE.test(item.developerOwnerKeyId || '') &&
       item.developerOwnerKeyId === requesterKeyId
       ? 'current_api_key'
-      : DEVELOPER_API_KEY_ID_RE.test(item.developerOwnerKeyId || '')
+      : API_KEY_ID_RE.test(item.developerOwnerKeyId || '')
         ? 'another_api_key'
         : 'participant'
     : null;
@@ -2823,55 +2788,6 @@ function developerPlaylistQueue(room: ProRoomState, slot: number, requesterKeyId
   };
 }
 
-function isDeveloperPlaylistNumber(value: unknown): value is number {
-  return isSafeInteger(value) && value >= 1 && value <= PRO_ROOM_PLAYLIST_SLOT_COUNT;
-}
-
-function parseDeveloperCommand(value: unknown): DeveloperControlCommand | null {
-  if (!isRecord(value)) return null;
-  if (value.type === 'play' || value.type === 'pause' || value.type === 'next') {
-    return hasExactKeys(value, ['type']) ? { type: value.type } : null;
-  }
-  if (value.type === 'seek') {
-    return hasExactKeys(value, ['type', 'positionSeconds']) &&
-      isFiniteNumber(value.positionSeconds) &&
-      value.positionSeconds >= 0 &&
-      value.positionSeconds <= PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS
-      ? { type: 'seek', positionSeconds: value.positionSeconds }
-      : null;
-  }
-  if (value.type === 'play_item') {
-    return hasExactKeys(value, ['type', 'queueItemId'], ['youtubeSubIndex', 'playlist']) &&
-      typeof value.queueItemId === 'string' &&
-      QUEUE_ITEM_ID_RE.test(value.queueItemId) &&
-      (value.youtubeSubIndex === undefined ||
-        (isSafeNonNegativeInteger(value.youtubeSubIndex) &&
-          value.youtubeSubIndex < YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS)) &&
-      (value.playlist === undefined || isDeveloperPlaylistNumber(value.playlist))
-      ? {
-          type: 'play_item',
-          queueItemId: value.queueItemId,
-          ...(value.youtubeSubIndex === undefined
-            ? {}
-            : { youtubeSubIndex: value.youtubeSubIndex }),
-          ...(value.playlist === undefined ? {} : { playlist: value.playlist }),
-        }
-      : null;
-  }
-  if (value.type === 'switch_playlist') {
-    return hasExactKeys(value, ['type', 'playlist']) && isDeveloperPlaylistNumber(value.playlist)
-      ? { type: 'switch_playlist', playlist: value.playlist }
-      : null;
-  }
-  if (value.type === 'set_effects') {
-    const effects = hasExactKeys(value, ['type', 'effects'])
-      ? parseRoomEffectsPatch(value.effects)
-      : null;
-    return effects ? { type: 'set_effects', effects } : null;
-  }
-  return null;
-}
-
 function randomQueueItemId() {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
@@ -2898,142 +2814,24 @@ function parseDeveloperMetadata(value: unknown, requiredName = true): DeveloperM
   return metadata;
 }
 
-function canonicalizeDeveloperYouTubeBatchItems(
-  items: DeveloperYouTubeItem[],
-): DeveloperYouTubeItem[] | null {
-  const result: DeveloperYouTubeItem[] = [];
-  const playlistAggregates = new Map<string, { index: number; mode: 'rows' | 'manifest' }>();
-  for (const item of items) {
-    if (item.playlistId === undefined) {
-      result.push(item);
-      continue;
-    }
-    const aggregate = playlistAggregates.get(item.playlistId);
-    if (aggregate === undefined) {
-      playlistAggregates.set(item.playlistId, {
-        index: result.length,
-        mode: item.videoIds === undefined ? 'rows' : 'manifest',
-      });
-      result.push(item);
-      continue;
-    }
-    const existing = result[aggregate.index];
-    if (!existing) return null;
-    if (aggregate.mode === 'manifest') {
-      const existingVideoIds = existing.videoIds;
-      const itemVideoIds = item.videoIds;
-      if (
-        itemVideoIds === undefined ||
-        existingVideoIds === undefined ||
-        existingVideoIds.length !== itemVideoIds.length ||
-        existingVideoIds.some((videoId: string, index: number) => videoId !== itemVideoIds[index])
-      ) {
-        return null;
-      }
-      continue;
-    }
-    if (item.videoIds !== undefined) return null;
-    const videoIds = [
-      ...(existing.videoIds === undefined ? [existing.videoId] : existing.videoIds),
-      item.videoId,
-    ];
-    if (videoIds.length > YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS) return null;
-    result[aggregate.index] = { ...existing, videoIds };
-  }
-  return result;
-}
-
-function parseYouTubeVideoIds(
-  value: unknown,
-  videoId: string,
-  playlistId: string | undefined,
-): string[] | null | undefined {
-  if (value === undefined) return undefined;
-  if (
-    playlistId === undefined ||
-    !Array.isArray(value) ||
-    value.length < 1 ||
-    value.length > YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS ||
-    !value.includes(videoId) ||
-    !isStringArray(value) ||
-    value.some((candidate) => !YOUTUBE_VIDEO_ID_RE.test(candidate))
-  ) {
-    return null;
-  }
-  return [...value];
-}
-
 function parseDeveloperQueueMutation(value: unknown): DeveloperQueueMutation | null {
   if (!isRecord(value)) return null;
   if (value.type === 'add_youtube') {
-    if (
-      !hasExactKeys(
-        value,
-        ['type', 'videoId', 'name'],
-        ['playlistId', 'videoIds', 'title', 'artist', 'thumbnail'],
-      ) ||
-      typeof value.videoId !== 'string' ||
-      !YOUTUBE_VIDEO_ID_RE.test(value.videoId) ||
-      (value.playlistId !== undefined &&
-        (typeof value.playlistId !== 'string' || !YOUTUBE_PLAYLIST_ID_RE.test(value.playlistId)))
-    ) {
-      return null;
-    }
-    const metadata = parseDeveloperMetadata(value);
-    const videoIds = parseYouTubeVideoIds(value.videoIds, value.videoId, value.playlistId);
-    if (!metadata || videoIds === null) return null;
-    return {
-      type: 'add_youtube',
-      videoId: value.videoId,
-      ...(value.playlistId === undefined ? {} : { playlistId: value.playlistId }),
-      ...(videoIds === undefined ? {} : { videoIds }),
-      ...metadata,
-    };
+    const { type, ...fields } = value;
+    const item = parseYouTubeItem(fields, parseDeveloperMetadata);
+    return item && { type, ...item };
   }
   if (value.type === 'add_youtube_batch') {
-    if (
-      !hasExactKeys(value, ['type', 'items']) ||
-      !Array.isArray(value.items) ||
-      value.items.length === 0 ||
-      value.items.length > DEVELOPER_YOUTUBE_BATCH_MAX_ITEMS
-    ) {
-      return null;
-    }
-    const items = value.items.map((item) => {
-      if (
-        !hasExactKeys(
-          item,
-          ['videoId', 'name'],
-          ['playlistId', 'videoIds', 'title', 'artist', 'thumbnail'],
-        ) ||
-        typeof item.videoId !== 'string' ||
-        !YOUTUBE_VIDEO_ID_RE.test(item.videoId) ||
-        (item.playlistId !== undefined &&
-          (typeof item.playlistId !== 'string' || !YOUTUBE_PLAYLIST_ID_RE.test(item.playlistId)))
-      ) {
-        return null;
-      }
-      const metadata = parseDeveloperMetadata(item);
-      const videoIds = parseYouTubeVideoIds(item.videoIds, item.videoId, item.playlistId);
-      return metadata && videoIds !== null
-        ? {
-            videoId: item.videoId,
-            ...(item.playlistId === undefined ? {} : { playlistId: item.playlistId }),
-            ...(videoIds === undefined ? {} : { videoIds }),
-            ...metadata,
-          }
-        : null;
-    });
-    if (items.some((item) => item === null)) return null;
-    const validItems = items.filter((item): item is DeveloperYouTubeItem => item !== null);
-    const canonicalItems = canonicalizeDeveloperYouTubeBatchItems(validItems);
-    return canonicalItems === null ? null : { type: 'add_youtube_batch', items: canonicalItems };
+    const items = hasExactKeys(value, ['type', 'items'])
+      ? parseYouTubeItems(value.items, (item) => parseYouTubeItem(item, parseDeveloperMetadata))
+      : null;
+    return items && { type: value.type, items };
   }
   if (value.type === 'remove') {
     return hasExactKeys(value, ['type', 'queueItemId'], ['playlist']) &&
       typeof value.queueItemId === 'string' &&
       QUEUE_ITEM_ID_RE.test(value.queueItemId) &&
-      (value.playlist === undefined || isDeveloperPlaylistNumber(value.playlist))
+      (value.playlist === undefined || isPlaylistNumber(value.playlist))
       ? {
           type: 'remove',
           queueItemId: value.queueItemId,
@@ -3044,7 +2842,7 @@ function parseDeveloperQueueMutation(value: unknown): DeveloperQueueMutation | n
   if (value.type === 'remove_many') {
     if (
       !hasExactKeys(value, ['type', 'queueItemIds'], ['playlist']) ||
-      (value.playlist !== undefined && !isDeveloperPlaylistNumber(value.playlist)) ||
+      (value.playlist !== undefined && !isPlaylistNumber(value.playlist)) ||
       !Array.isArray(value.queueItemIds) ||
       value.queueItemIds.length < 1 ||
       value.queueItemIds.length > DEVELOPER_REMOVE_MANY_MAX_ITEMS ||
@@ -3057,7 +2855,7 @@ function parseDeveloperQueueMutation(value: unknown): DeveloperQueueMutation | n
     return {
       type: 'remove_many',
       queueItemIds: [...value.queueItemIds],
-      ...(isDeveloperPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
+      ...(isPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
     };
   }
   if (value.type === 'clear') {
@@ -3110,7 +2908,7 @@ function parseBotPlan(value: unknown): BotPlan | null {
     // Only additions, selections, removals and playback commands carry the
     // playlist their request named.
     (value.playlist !== undefined &&
-      (!isDeveloperPlaylistNumber(value.playlist) ||
+      (!isPlaylistNumber(value.playlist) ||
         (value.intent !== 'add_youtube' &&
           value.intent !== 'play_existing' &&
           value.intent !== 'remove_items' &&
@@ -3151,7 +2949,7 @@ function parseBotPlan(value: unknown): BotPlan | null {
       intent: value.intent,
       trackQueries: value.trackQueries.map((query) => boundedString(query, 160)).filter(isString),
       playAddedIndex,
-      ...(isDeveloperPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
+      ...(isPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
       ...(answer ? { answer } : {}),
     };
   }
@@ -3171,7 +2969,7 @@ function parseBotPlan(value: unknown): BotPlan | null {
     ) {
       return null;
     }
-    const playlist = isDeveloperPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {};
+    const playlist = isPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {};
     if (value.youtubeSubItemNumber === undefined) {
       return {
         intent: value.intent,
@@ -3203,7 +3001,7 @@ function parseBotPlan(value: unknown): BotPlan | null {
     return {
       intent: value.intent,
       queueItemIds: [...value.queueItemIds],
-      ...(isDeveloperPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
+      ...(isPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
       ...(answer ? { answer } : {}),
     };
   }
@@ -3224,7 +3022,7 @@ function parseBotPlan(value: unknown): BotPlan | null {
       ? {
           intent: value.intent,
           playbackCommand: value.playbackCommand,
-          ...(isDeveloperPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
+          ...(isPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
           ...(answer ? { answer } : {}),
         }
       : null;
@@ -3284,42 +3082,6 @@ function botDestructiveResult(
     summary: botDestructiveSummary(action, removedCount, languageHint),
     addedCount: 0,
     playbackChanged,
-  };
-}
-
-function isDeveloperAudioCandidate(name: string, mime: string) {
-  if (typeof name !== 'string' || typeof mime !== 'string') return false;
-  if (isUnplayableAudioType(mime.toLowerCase())) return false;
-  if (/^audio\//i.test(mime) || mime.toLowerCase() === 'application/ogg') return true;
-  if (mime.toLowerCase() !== 'application/octet-stream') return false;
-  const extension = name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || '';
-  return DEVELOPER_AUDIO_EXTENSIONS.has(extension);
-}
-
-function parseDeveloperMediaUpload(value: unknown): DeveloperMediaUpload | null {
-  if (
-    !hasExactKeys(
-      value,
-      ['name', 'byteLength', 'mime'],
-      ['sha256', 'title', 'artist', 'thumbnail'],
-    ) ||
-    !isSafeInteger(value.byteLength) ||
-    value.byteLength <= 0 ||
-    value.byteLength > ASSET_MAX_BYTES ||
-    typeof value.mime !== 'string' ||
-    !MIME_RE.test(value.mime) ||
-    (value.sha256 !== undefined &&
-      (typeof value.sha256 !== 'string' || !SHA256_RE.test(value.sha256)))
-  ) {
-    return null;
-  }
-  const metadata = parseDeveloperMetadata(value);
-  if (!metadata || !isDeveloperAudioCandidate(metadata.name, value.mime)) return null;
-  return {
-    ...metadata,
-    byteLength: value.byteLength,
-    mime: value.mime,
-    ...(value.sha256 === undefined ? {} : { sha256: value.sha256 }),
   };
 }
 
@@ -3507,7 +3269,7 @@ function parsePlaylistItem(value: unknown): PlaylistItem | null {
       (typeof source.playlistId !== 'string' || !YOUTUBE_PLAYLIST_ID_RE.test(source.playlistId))
     )
       return null;
-    const videoIds = parseYouTubeVideoIds(source.videoIds, source.videoId, source.playlistId);
+    const videoIds = parseYouTubeVideoIds(source.videoIds, source.playlistId, source.videoId);
     if (videoIds === null) return null;
     return {
       queueItemId: value.queueItemId,
@@ -4170,7 +3932,7 @@ function normalizeStoredPlaybackTransition(
     (value.timingMode !== undefined && !isPlaybackTimingMode(value.timingMode)) ||
     (value.developerCommandId !== null &&
       (typeof value.developerCommandId !== 'string' ||
-        !DEVELOPER_COMMAND_ID_RE.test(value.developerCommandId)))
+        !COMMAND_ID_RE.test(value.developerCommandId)))
   ) {
     return null;
   }
@@ -4680,8 +4442,7 @@ function parseStoredPlaylistItem(value: unknown) {
   const parsed = parsePlaylistItem(publicValue);
   if (!parsed) return null;
   if (developerOwnerKeyId === undefined) return parsed;
-  return typeof developerOwnerKeyId === 'string' &&
-    DEVELOPER_API_KEY_ID_RE.test(developerOwnerKeyId)
+  return typeof developerOwnerKeyId === 'string' && API_KEY_ID_RE.test(developerOwnerKeyId)
     ? { ...parsed, developerOwnerKeyId }
     : null;
 }
@@ -8895,7 +8656,7 @@ export class MusixquareProRoom {
   /** Whether the command runs, or 'no_media' when nothing is there to play or pause. */
   async runBotDeveloperCommand(
     requestId: string,
-    command: DeveloperControlCommand,
+    command: DeveloperCommand,
   ): Promise<boolean | 'no_media'> {
     const idempotencyKey = await botDerivedIdempotencyKey(requestId, 'command');
     const response = await this.withStateCapacityRollback(
@@ -9309,13 +9070,12 @@ export class MusixquareProRoom {
         ['keyId', 'effectsVersion', 'playlist', 'roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
-      (parsed.value.keyId !== undefined &&
-        !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE)) ||
+      (parsed.value.keyId !== undefined && !matchesPattern(parsed.value.keyId, API_KEY_ID_RE)) ||
       (parsed.value.projection === 'effects'
         ? parsed.value.effectsVersion !== projectionSchema.effects
         : parsed.value.effectsVersion !== undefined) ||
       (parsed.value.projection === 'playlist-queue'
-        ? !isDeveloperPlaylistNumber(parsed.value.playlist)
+        ? !isPlaylistNumber(parsed.value.playlist)
         : parsed.value.playlist !== undefined) ||
       typeof parsed.value.projection !== 'string' ||
       ![
@@ -9332,7 +9092,7 @@ export class MusixquareProRoom {
     }
     const authorityError = this.developerAuthorityEpochError(parsed.value.developerAuthorityEpoch);
     if (authorityError) return authorityError;
-    if (isDeveloperPlaylistNumber(parsed.value.playlist)) {
+    if (isPlaylistNumber(parsed.value.playlist)) {
       return jsonResponse(
         developerPlaylistQueue(this.activeRoom, parsed.value.playlist - 1, parsed.value.keyId),
       );
@@ -9360,7 +9120,7 @@ export class MusixquareProRoom {
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
-      !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE) ||
+      !matchesPattern(parsed.value.keyId, API_KEY_ID_RE) ||
       !matchesPattern(parsed.value.idempotencyKey, IDEMPOTENCY_KEY_RE)
     ) {
       return errorResponse('INVALID_REQUEST', 400);
@@ -9574,8 +9334,8 @@ export class MusixquareProRoom {
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
-      !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE) ||
-      !matchesPattern(parsed.value.commandId, DEVELOPER_COMMAND_ID_RE)
+      !matchesPattern(parsed.value.keyId, API_KEY_ID_RE) ||
+      !matchesPattern(parsed.value.commandId, COMMAND_ID_RE)
     ) {
       return errorResponse('INVALID_REQUEST', 400);
     }
@@ -9626,7 +9386,7 @@ export class MusixquareProRoom {
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
-      !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE) ||
+      !matchesPattern(parsed.value.keyId, API_KEY_ID_RE) ||
       !matchesPattern(parsed.value.idempotencyKey, IDEMPOTENCY_KEY_RE) ||
       (parsed.value.actorName !== undefined &&
         boundedString(parsed.value.actorName, MAX_DISPLAY_NAME_LENGTH) === null)
@@ -10037,27 +9797,19 @@ export class MusixquareProRoom {
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
-      !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE) ||
-      !matchesPattern(parsed.value.idempotencyKey, IDEMPOTENCY_KEY_RE) ||
-      !parsed.value.queueMode ||
-      typeof parsed.value.queueMode !== 'object' ||
-      Array.isArray(parsed.value.queueMode) ||
-      !hasExactKeys(parsed.value.queueMode, ['baseRevision', 'repeatMode', 'shuffleEnabled']) ||
-      !isSafeNonNegativeInteger(parsed.value.queueMode.baseRevision) ||
-      (parsed.value.queueMode.repeatMode !== 'off' &&
-        parsed.value.queueMode.repeatMode !== 'all' &&
-        parsed.value.queueMode.repeatMode !== 'one') ||
-      typeof parsed.value.queueMode.shuffleEnabled !== 'boolean'
+      !matchesPattern(parsed.value.keyId, API_KEY_ID_RE) ||
+      !matchesPattern(parsed.value.idempotencyKey, IDEMPOTENCY_KEY_RE)
     ) {
       return errorResponse('INVALID_REQUEST', 400);
     }
+    const mutation = parseQueueModeUpdate(parsed.value.queueMode);
+    if (!mutation) return errorResponse('INVALID_REQUEST', 400);
     const authorityError = this.developerAuthorityEpochError(parsed.value.developerAuthorityEpoch);
     if (authorityError) return authorityError;
 
-    const mutation = parsed.value.queueMode;
     const developerKeyId = parsed.value.keyId;
     const idempotencyKey = parsed.value.idempotencyKey;
-    const shuffleEnabled = mutation.shuffleEnabled === true;
+    const { shuffleEnabled } = mutation;
     const scope = `developer:${developerKeyId}:queue-mode:update`;
     const fingerprint = await this.idempotencyFingerprint(scope, mutation);
     const credentialError = await this.developerMutationCredentialError(
@@ -10130,7 +9882,7 @@ export class MusixquareProRoom {
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
-      !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE) ||
+      !matchesPattern(parsed.value.keyId, API_KEY_ID_RE) ||
       !matchesPattern(parsed.value.idempotencyKey, IDEMPOTENCY_KEY_RE)
     ) {
       return errorResponse('INVALID_REQUEST', 400);
@@ -10139,7 +9891,7 @@ export class MusixquareProRoom {
     if (authorityError) return authorityError;
     const developerKeyId = parsed.value.keyId;
     const idempotencyKey = parsed.value.idempotencyKey;
-    const media = parseDeveloperMediaUpload(parsed.value.media);
+    const media = parseMediaUpload(parsed.value.media, parseDeveloperMetadata);
     if (!media) return errorResponse('INVALID_MEDIA', 400);
     const scope = `developer:${developerKeyId}:media:reserve`;
     const fingerprint = await this.idempotencyFingerprint(scope, media);
@@ -10287,7 +10039,7 @@ export class MusixquareProRoom {
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
-      !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE) ||
+      !matchesPattern(parsed.value.keyId, API_KEY_ID_RE) ||
       !matchesPattern(parsed.value.idempotencyKey, IDEMPOTENCY_KEY_RE) ||
       !matchesPattern(parsed.value.assetId, OPAQUE_ID_RE) ||
       (parsed.value.actorName !== undefined &&
@@ -10578,7 +10330,7 @@ export class MusixquareProRoom {
   syncDeveloperCommandIdempotency(command: DeveloperCommandRecord) {
     if (
       !command ||
-      !DEVELOPER_API_KEY_ID_RE.test(command.keyId || '') ||
+      !API_KEY_ID_RE.test(command.keyId || '') ||
       !IDEMPOTENCY_KEY_RE.test(command.idempotencyKey || '')
     ) {
       return false;
@@ -10600,7 +10352,7 @@ export class MusixquareProRoom {
     }
     const commandId = record.body.commandId;
     const command =
-      typeof commandId === 'string' && DEVELOPER_COMMAND_ID_RE.test(commandId)
+      typeof commandId === 'string' && COMMAND_ID_RE.test(commandId)
         ? this.activeRoom.developerCommands[commandId]
         : null;
     return command
@@ -18220,7 +17972,7 @@ export class MusixquareProRoom {
       // per API mutation would duplicate up to 3 MiB in the room's 24-hour
       // idempotency ledger and make an otherwise healthy room unwritable.
       // It shows the playlist the request changed, also after a switch.
-      if (!DEVELOPER_API_KEY_ID_RE.test(developerRequesterKeyId || '')) {
+      if (!API_KEY_ID_RE.test(developerRequesterKeyId || '')) {
         return errorResponse('ROOM_STATE_INVALID', 503);
       }
       return jsonResponse(
@@ -18234,7 +17986,7 @@ export class MusixquareProRoom {
     }
     if (record.kind === 'developer-playlist-queue') {
       if (
-        !DEVELOPER_API_KEY_ID_RE.test(developerRequesterKeyId || '') ||
+        !API_KEY_ID_RE.test(developerRequesterKeyId || '') ||
         !isPlaylistSlot(record.playlistSlot)
       ) {
         return errorResponse('ROOM_STATE_INVALID', 503);
@@ -18424,8 +18176,7 @@ export class MusixquareProRoom {
     }
     const playlist: PlaylistItem[] = parsedPlaylist.map((item: PlaylistItem) => {
       const existingOwnerKeyId = previousPlaylistById.get(item.queueItemId)?.developerOwnerKeyId;
-      return typeof existingOwnerKeyId === 'string' &&
-        DEVELOPER_API_KEY_ID_RE.test(existingOwnerKeyId)
+      return typeof existingOwnerKeyId === 'string' && API_KEY_ID_RE.test(existingOwnerKeyId)
         ? { ...item, developerOwnerKeyId: existingOwnerKeyId }
         : item;
     });

@@ -20,6 +20,8 @@ const endpoints = [
 const DOC_PATH = '.workshop/developers/developers.html';
 const OPENAPI_PATH = 'public/developers/openapi.yaml';
 const WORKER_PATH = 'cloudflare/developer-api-worker.ts';
+/** The rules that the public API, the private API server and the PRO room share. */
+const RULES_PATH = 'cloudflare/developer-api-rules.ts';
 const PRO_ROOM_WORKER_PATH = 'cloudflare/pro-room-worker.ts';
 
 const PUBLIC_ERROR_CONTRACT = [
@@ -453,15 +455,12 @@ describe('Developer API public documentation', () => {
     // The seek bound the Workers, the App and the control tool also hold.
     expect(spec).toContain('positionSeconds: { type: number, minimum: 0, maximum: 315360000 }');
     expect(html).toContain('between 0 and 315360000.');
-    for (const path of [
-      WORKER_PATH,
-      'cloudflare/developer-api-facade-worker.ts',
-      'cloudflare/pro-room-session-contract.ts',
-    ]) {
-      expect(await readFile(path, 'utf8')).toContain(
-        'PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;',
-      );
-    }
+    expect(await readFile('cloudflare/pro-room-session-contract.ts', 'utf8')).toContain(
+      'PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;',
+    );
+    expect(await readFile(RULES_PATH, 'utf8')).toContain(
+      '<= PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS',
+    );
     for (const path of [PRO_ROOM_WORKER_PATH, 'src/pro-room/api.ts']) {
       expect(await readFile(path, 'utf8')).toContain('> PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS');
     }
@@ -613,7 +612,7 @@ describe('Developer API public documentation', () => {
     }
 
     const resultCodesBlock = extractDeclarationBlock(
-      worker,
+      await readFile(RULES_PATH, 'utf8'),
       'const COMMAND_RESULT_CODES: ReadonlySet<unknown> = new Set([',
       '\n]);',
     );
@@ -811,11 +810,9 @@ describe('Developer API public documentation', () => {
     expect(commandCapacity).toContain(`for up to ${commandMinutes} minutes`);
   });
 
-  it('names every audio type that both Workers accept for an upload', async () => {
-    const [html, spec, ...workers] = await Promise.all(
-      [DOC_PATH, OPENAPI_PATH, WORKER_PATH, PRO_ROOM_WORKER_PATH].map((path) =>
-        readFile(path, 'utf8'),
-      ),
+  it('names every audio type that the Workers accept for an upload', async () => {
+    const [html, spec, rules] = await Promise.all(
+      [DOC_PATH, OPENAPI_PATH, RULES_PATH].map((path) => readFile(path, 'utf8')),
     );
     const onPage = extractDeclarationBlock(html ?? '', 'id="upload-audio">', '<dl>');
     const inSpec = extractDeclarationBlock(
@@ -826,18 +823,14 @@ describe('Developer API public documentation', () => {
     const extensions = (text: string) =>
       [...text.matchAll(/[ >]\.([a-z0-9]+)\b/g)].map((match) => match[1]);
 
-    for (const worker of workers) {
-      const accepted = [
-        ...extractDeclarationBlock(
-          worker,
-          'const DEVELOPER_AUDIO_EXTENSIONS = new Set([',
-          ']);',
-        ).matchAll(/'([a-z0-9]+)'/g),
-      ].map((match) => match[1]);
-      expect(accepted).not.toHaveLength(0);
-      expect(extensions(onPage)).toEqual(accepted);
-      expect(extensions(inSpec)).toEqual(accepted);
-    }
+    const accepted = [
+      ...extractDeclarationBlock(rules ?? '', 'const AUDIO_EXTENSIONS = new Set([', ']);').matchAll(
+        /'([a-z0-9]+)'/g,
+      ),
+    ].map((match) => match[1]);
+    expect(accepted).not.toHaveLength(0);
+    expect(extensions(onPage)).toEqual(accepted);
+    expect(extensions(inSpec)).toEqual(accepted);
     for (const source of [onPage, inSpec]) {
       for (const text of [
         'audio/',

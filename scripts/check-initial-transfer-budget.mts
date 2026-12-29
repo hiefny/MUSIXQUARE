@@ -25,6 +25,7 @@ import {
   INITIAL_TRANSFER_MINIMUM_HEADROOM_RATIO,
   type InitialTransferBudget,
 } from './initial-transfer-budget-config.mts';
+import { srcsetUrls } from './lib/srcset.mts';
 
 export { INITIAL_TRANSFER_BUDGET, INITIAL_TRANSFER_MINIMUM_HEADROOM_RATIO };
 export type { InitialTransferBudget } from './initial-transfer-budget-config.mts';
@@ -66,13 +67,6 @@ function attributes(tag: string): Map<string, string> {
     }
   }
   return result;
-}
-
-function srcsetUrls(value: string): string[] {
-  return value
-    .split(',')
-    .map((candidate) => candidate.trim().split(/\s+/u, 1)[0])
-    .filter((candidate): candidate is string => Boolean(candidate));
 }
 
 export function collectEagerAssetUrls(

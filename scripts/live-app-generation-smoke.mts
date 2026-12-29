@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 import { JSDOM } from 'jsdom';
 import ts from 'typescript';
+import { srcsetUrls } from './lib/srcset.mts';
 
 export const APP_ORIGIN = 'https://musixquare.com';
 export const APP_GENERATION_TIMEOUT_MS = 90_000;
@@ -131,13 +132,6 @@ function localAssetPath(assetUrl: string): string {
     throw new Error(`initial app asset escapes dist/: ${assetUrl}`);
   }
   return target;
-}
-
-function srcsetUrls(value: string): string[] {
-  return value
-    .split(',')
-    .map((candidate) => candidate.trim().split(/\s+/u, 1)[0])
-    .filter((value): value is string => Boolean(value));
 }
 
 function withParsedDocument<Result>(

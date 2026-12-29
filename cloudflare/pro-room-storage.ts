@@ -1,5 +1,7 @@
 /** Storage addresses and diagnostics shared across PRO Worker rollouts. */
 const namespace = 'pro-room:v2:';
+// The bounded core and the playlist rows have separate keys, so a large queue
+// cannot crowd media completion metadata out of the Durable Object record.
 const playlistPrefix = namespace + 'playlist:';
 const slotItemPrefix = namespace + 'slot-item:';
 

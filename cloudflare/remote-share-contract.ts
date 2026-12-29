@@ -21,6 +21,8 @@ function matchesUploadId(value: unknown, prefix: string): value is string {
   );
 }
 
+// The session body carries both: the private ID of the browser actor, and a
+// request nonce derived from its secret. Neither is stored as it is.
 export function isRemoteShareActorId(value: unknown): value is string {
   return matchesUploadId(value, remoteShareFormat.actorPrefix);
 }

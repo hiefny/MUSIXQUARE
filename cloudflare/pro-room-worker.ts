@@ -513,10 +513,10 @@ interface PresenceState {
   coordinatorEpoch: number;
   revision: number;
   /**
-   * Always null: a PRO room has no browser coordinator, and the public
-   * snapshot reports the constant. The key stays in stored state so that a
-   * PRO Worker this one replaced, after a rollback, still reads null and does
-   * not fence every room it loads (see normalizeLoadedPlaybackAuthority).
+   * Always null: a PRO room has no browser coordinator. The key stays in
+   * stored state so that a PRO Worker this one replaced, after a rollback,
+   * still reads null and does not fence every room it loads (see
+   * normalizeLoadedPlaybackAuthority).
    */
   coordinatorParticipantId: null;
   participants: Record<string, PresenceParticipant>;
@@ -1138,8 +1138,8 @@ function r2ListObjectKeys(value: unknown): string[] {
  * MUSIXQUARE persistent PRO room service.
  *
  * The public bootstrap endpoint intentionally exposes only room status. Owner
- * claim credentials are issued offline with `issueProRoomActivationClaim` and
- * are never returned by this Worker. Persistent room state is serialized by a
+ * claim links are returned only by the internal administrator routes, which no
+ * public path reaches. Persistent room state is serialized by a
  * per-room Durable Object; private media bytes live in a dedicated R2 bucket.
  */
 
@@ -1233,8 +1233,6 @@ function exactInternalRoomGeneration(request: Request, payload: unknown) {
     : null;
 }
 
-// Keep the bounded core and playlist rows in separate keys so a large queue
-// cannot crowd media completion metadata out of the Durable Object record.
 const ROOM_QUOTA_BYTES = 1024 * 1024 * 1024;
 const ASSET_MAX_BYTES = 200 * 1024 * 1024;
 const DEVELOPER_YOUTUBE_BATCH_MAX_ITEMS = 100;
@@ -1549,11 +1547,11 @@ const PLAYBACK_UNKNOWN_DURATION_POSITION_TOLERANCE_SECONDS = 10;
 const PLAYBACK_UNKNOWN_DURATION_MIN_PLAYING_MS = 750;
 const PLAYBACK_TRANSITION_ID_RE = /^transition_[A-Za-z0-9_-]{22}$/;
 const OWNER_COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
-// The wire version of the `pro-queue-addition` hint. Its bounded first-track
-// title is an optional field of version 1.
 const SESSION_FINGERPRINT_PURPOSE = 'session-create-fingerprint:v1';
 const SESSION_CREATION_PURPOSE = 'session-create:v1';
 const OPAQUE_CREDENTIAL_MARKER = 'v1';
+// The wire version of the `pro-queue-addition` hint. Its bounded first-track
+// title is an optional field of version 1.
 const QUEUE_ADDITION_HINT_VERSION = 1;
 const DEVELOPER_COMMAND_TTL_MS = 30 * 1000;
 const INTERNAL_SERVICE_RESPONSE_TIMEOUT_MS = 2_000;
@@ -13370,16 +13368,6 @@ export class MusixquareProRoom {
     return this.systemAudioResponse();
   }
 
-  /**
-   * Whether one more participant with this session role may enter presence.
-   * The room keeps its host-inclusive 100-device ceiling, but at most 99 of
-   * those places can hold non-owner sessions. Every route into presence
-   * (create, resume, replay, recovery, transfer) passes through joinPresence,
-   * so the owner can re-enter a room that strangers have filled. The check
-   * runs only on entry: an owner session demoted in place while present (for
-   * example by an account detach) leaves up to 100 non-owner presences, and
-   * the owner can then meet ROOM_FULL until somebody leaves.
-   */
   isPresenceCurrent(participant: PresenceParticipant, nowMs: number) {
     const session = this.activeRoom.sessions[participant.sessionHash];
     return Boolean(
@@ -13401,6 +13389,16 @@ export class MusixquareProRoom {
     return changed;
   }
 
+  /**
+   * Whether one more participant with this session role may enter presence.
+   * The room keeps its host-inclusive 100-device ceiling, but at most 99 of
+   * those places can hold non-owner sessions. Every route into presence
+   * (create, resume, replay, recovery, transfer) passes through joinPresence,
+   * so the owner can re-enter a room that strangers have filled. The check
+   * runs only on entry: an owner session demoted in place while present (for
+   * example by an account detach) leaves up to 100 non-owner presences, and
+   * the owner can then meet ROOM_FULL until somebody leaves.
+   */
   presenceAdmissionAvailable(role: ProRoomRole, nowMs = Date.now()) {
     // Body parsing, account verification and PIN hashing can cross a lease
     // boundary after fetch's initial prune. Refusal must remain mutation-free.
@@ -18567,8 +18565,8 @@ export class MusixquareProRoom {
     ) {
       return errorResponse('PLAYBACK_COMMAND_REQUIRED', 409);
     }
-    // The field stays in the queue-mutation request during the cutover, but
-    // it is observation-only. Only /playback/commands may change playback.
+    // The App still sends playback with a queue change, but it is
+    // observation-only. Only /playback/commands may change playback.
     if (playbackInput !== null && typeof playbackInput !== 'object') {
       return errorResponse('INVALID_PLAYBACK', 400);
     }

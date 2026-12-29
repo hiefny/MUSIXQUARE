@@ -47,6 +47,7 @@ schemaVersion 2를 처음 보내는 PRO Worker, [보고서](phase5-5-r2-v2-send-
     고치면 R4가 `all`(여섯 Worker 재배포, 신호 Durable Object 재시작, 넓은 자동 복구)이 된다. (가, 권장) R4는 `pro-room` 그대로, 그
     주석은 다음 `all` 릴리스 때 고친다(이 보고서와 RO-03에 열린 항목). (나) R4를 `all`로 낸다. **(나)는 이미 정한 Phase 6 브리프
     Q20('R4는 PRO 방 서버만')을 뒤집는다.** 바꾸는 것은 동작 없는 주석 한 문단뿐이다.
+    (뒤에 닫힘: 9.0.890 열차가 그 주석을 고쳤다.)
   - R4-Q3 `src/pro-room/snapshot.ts`의 `parsePlaylistSlots` 문서 주석 'Opt-in summary': App 파일이라 R4에 실으면 부분 게이트가
     `pro-room`을 거절한다. (가, 권장) 준비 중인 9.0.27 또는 다음 App 업데이트에 싣는다(주석뿐, 동작 변화 없음). (나) 그대로 둔다.
 
@@ -306,7 +307,7 @@ media CORS와 PRO 방 smoke, 공개 상태, Drift Audit뿐이다(QA 라운드 5)
   주석은 낡은 채 남고 다음 `all` 릴리스가 고침), 시간 시험 설명에서 지운 행. 새 레코드 없음, 기준치 변경 없음.
 - 서버 권한 ADR §6 시작 종류 문단, PRO 운영 문서(bootstrap 문장과 Rollback 한 문단).
 - release-record §2·§4, `docs/README.md`. §1, `Last source review`, `release-history.md`는 배포 기록 PR이 쓴다.
-- 열린 항목(이 릴리스가 남김): 공유 시간 파일 머리 주석(R4-Q2, 다음 `all`), `src/pro-room/snapshot.ts`의 'Opt-in summary'(R4-Q3,
+- 열린 항목(이 릴리스가 남김): 공유 시간 파일 머리 주석(R4-Q2, 다음 `all`. 9.0.890 열차에서 닫힘), `src/pro-room/snapshot.ts`의 'Opt-in summary'(R4-Q3,
   다음 App).
 
 ## 열차 리뷰와 반영

@@ -275,11 +275,10 @@ const COMPLETE_TOKEN_KEYS = Object.freeze([
 // The complete 0xxxxx namespace belongs to persistent PRO rooms and must never
 // share this temporary whole-object bucket or its per-room quota keys.
 const STANDARD_ROOM_CODE_RE = /^[1-9]\d{5}$/;
-// The v3 session body carries an actor-secret-derived request nonce and the
-// private actor ID. Neither value is stored directly: the Worker folds the
-// pair together under its signing secret before any durable replay lookup.
-// The capability still gates access, but rotating that short-lived token must
-// not break an outcome-unknown retry by the same private browser actor.
+// The stored form of the request and actor IDs of a session body: the Worker
+// folds the pair together under its signing secret before any durable replay
+// lookup. The capability still gates access, but rotating that short-lived
+// token must not break an outcome-unknown retry by the same browser actor.
 const SESSION_RECEIPT_KEY_RE = /^rs_[A-Za-z0-9_-]{43}$/;
 const DEFAULT_ALLOWED_ORIGINS = new Set([
   'https://musixquare.com',
@@ -2955,9 +2954,8 @@ export class RemoteShareQuota {
     const stored = await this.storage.get(QUOTA_STATE_KEY);
     if (stored === undefined || stored === null) return emptyQuotaState(roomId);
     if (isRecord(stored) && stored.v === 1 && stored.roomId === roomId) {
-      // This deployment is an explicit no-active-session hard cutover. Drop the
-      // obsolete reservation schema; the immediately following R2 scan remains
-      // authoritative for every physical object that still exists.
+      // A v1 record predates the reservation schema of 2026-08-01. Drop it; the
+      // R2 scan that follows is authoritative for every object that still exists.
       await this.storage.delete(QUOTA_STATE_KEY);
       if (typeof this.storage.deleteAlarm === 'function') await this.storage.deleteAlarm();
       return emptyQuotaState(roomId);

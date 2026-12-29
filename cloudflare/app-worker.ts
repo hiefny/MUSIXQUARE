@@ -10687,15 +10687,19 @@ async function handleAdminProRoomLabel(request: Request, env: AppEnv, pathname: 
   } catch {
     return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
   }
-  if (!current) return json({ error: 'PRO_ROOM_NOT_FOUND' }, 404);
+  // The batch above wrote 'authorized', so a label that was not stored needs a
+  // row of its own.
+  const refuseChanged = (error: string, status: number) =>
+    refuse('registry_changed', room.roomGeneration, json({ error }, status));
+  if (!current) return refuseChanged('PRO_ROOM_NOT_FOUND', 404);
   if (current.roomGeneration !== room.roomGeneration) {
-    return json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409);
+    return refuseChanged('PRO_ROOM_GENERATION_MISMATCH', 409);
   }
   if (current.status === 'decommissioning' || current.status === 'decommissioned') {
-    return json({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' }, 410);
+    return refuseChanged('PRO_ROOM_PERMANENTLY_DECOMMISSIONED', 410);
   }
   if (current.status === 'provisioning') {
-    return json({ error: 'PRO_ROOM_PROVISIONING_INCOMPLETE' }, 409);
+    return refuseChanged('PRO_ROOM_PROVISIONING_INCOMPLETE', 409);
   }
   if (current.label === label) {
     return json({
@@ -10706,7 +10710,7 @@ async function handleAdminProRoomLabel(request: Request, env: AppEnv, pathname: 
       changed: false,
     });
   }
-  return json({ error: 'PRO_ROOM_LABEL_CONFLICT' }, 409);
+  return refuseChanged('PRO_ROOM_LABEL_CONFLICT', 409);
 }
 
 async function handleAdminProRoomDelete(request: Request, env: AppEnv, pathname: string) {
@@ -10779,14 +10783,24 @@ async function handleAdminProRoomDelete(request: Request, env: AppEnv, pathname:
     { roomCode, roomGeneration: room.roomGeneration, requestId: body.requestId },
   );
   const payload = decommissioned.payload;
-  if (!decommissioned.response?.ok) return proRoomObjectError(decommissioned);
+  if (!decommissioned.response?.ok) {
+    return refuse(
+      decommissioned.response ? 'service_rejected' : 'service_unavailable',
+      room.roomGeneration,
+      proRoomObjectError(decommissioned),
+    );
+  }
   if (
     !proRoomAdminResponseIdentityMatches(payload, roomCode, room.roomGeneration) ||
     payload.ok !== true ||
     typeof payload.status !== 'string' ||
     !['decommissioning', 'decommissioned'].includes(payload.status)
   ) {
-    return json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502);
+    return refuse(
+      'invalid_service_response',
+      room.roomGeneration,
+      json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502),
+    );
   }
 
   try {

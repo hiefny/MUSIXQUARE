@@ -9430,7 +9430,7 @@ describe('Cloudflare app worker admin dashboard', () => {
       createdAt: number;
     }> = [];
     let failAudit = false;
-    let forceConflict = false;
+    let changeDuringSave: ((row: RegistryRow, timestamp: number) => void) | null = null;
 
     const executeRun = (sql: string, values: unknown[]) => {
       if (/INSERT OR IGNORE INTO mxqr_pro_room_registry/i.test(sql)) {
@@ -9472,10 +9472,9 @@ describe('Cloudflare app worker admin dashboard', () => {
           number,
         ];
         const row = rows.get(targetCode);
-        if (forceConflict && row) {
-          forceConflict = false;
-          row.label = 'Concurrent label';
-          row.updated_at = timestamp - 1;
+        if (changeDuringSave && row) {
+          changeDuringSave(row, timestamp);
+          changeDuringSave = null;
           return { meta: { changes: 0 } };
         }
         if (
@@ -9598,11 +9597,38 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(rows.get(roomCode)?.label).toBe('Updated label');
     failAudit = false;
 
-    forceConflict = true;
+    changeDuringSave = (row, timestamp) => {
+      row.label = 'Concurrent label';
+      row.updated_at = timestamp - 1;
+    };
     const conflict = await updateLabel({ roomGeneration: 4, label: 'Conflicting label' });
     expect(conflict.status).toBe(409);
     expect(await conflict.json()).toEqual({ error: 'PRO_ROOM_LABEL_CONFLICT' });
     expect(rows.get(roomCode)?.label).toBe('Concurrent label');
+    expect(audits.slice(-2)).toEqual([
+      expect.objectContaining({ result: 'authorized', roomGeneration: 4 }),
+      expect.objectContaining({ result: 'registry_changed', roomGeneration: 4 }),
+    ]);
+
+    // Whatever changed the room during the save, the row after 'authorized'
+    // says that the new label was not stored.
+    const beforeRace = { ...rows.get(roomCode)! };
+    for (const [change, status, error] of [
+      [() => rows.delete(roomCode), 404, 'PRO_ROOM_NOT_FOUND'],
+      [(row) => (row.room_generation = 5), 409, 'PRO_ROOM_GENERATION_MISMATCH'],
+      [(row) => (row.status = 'decommissioning'), 410, 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED'],
+      [(row) => (row.status = 'provisioning'), 409, 'PRO_ROOM_PROVISIONING_INCOMPLETE'],
+    ] satisfies Array<[(row: RegistryRow) => unknown, number, string]>) {
+      changeDuringSave = change;
+      const raced = await updateLabel({ roomGeneration: 4, label: 'Conflicting label' });
+      expect(raced.status).toBe(status);
+      expect(await raced.json()).toEqual({ error });
+      expect(audits.slice(-2)).toEqual([
+        expect.objectContaining({ result: 'authorized', roomGeneration: 4 }),
+        expect.objectContaining({ result: 'registry_changed', roomGeneration: 4 }),
+      ]);
+      rows.set(roomCode, { ...beforeRace });
+    }
 
     rows.get(roomCode)!.status = 'provisioning';
     const provisioning = await updateLabel({ roomGeneration: 4, label: 'Too early' });
@@ -10032,6 +10058,13 @@ describe('Cloudflare app worker admin dashboard', () => {
 
     const unavailable = await appWorker.fetch(deleteRequest(adminHeaders), env);
     expect(unavailable.status).toBe(503);
+    expect(await unavailable.json()).toEqual({ error: 'PRO_ROOM_ADMIN_UNAVAILABLE' });
+    expect(proAudits.at(-1)).toEqual({
+      action: 'room.delete',
+      result: 'service_rejected',
+      roomCode,
+      roomGeneration: 0,
+    });
     expect(registryRows.get(roomCode)).toMatchObject({
       status: 'registered',
       activation_state: 'active',
@@ -10040,6 +10073,12 @@ describe('Cloudflare app worker admin dashboard', () => {
     const unexpected = await appWorker.fetch(deleteRequest(adminHeaders), env);
     expect(unexpected.status).toBe(502);
     expect(await unexpected.json()).toEqual({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' });
+    expect(proAudits.at(-1)).toEqual({
+      action: 'room.delete',
+      result: 'invalid_service_response',
+      roomCode,
+      roomGeneration: 0,
+    });
     expect(registryRows.get(roomCode)).toMatchObject({ status: 'registered' });
 
     proRoomStatus = 'decommissioning';

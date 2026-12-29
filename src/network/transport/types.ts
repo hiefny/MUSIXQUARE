@@ -14,7 +14,7 @@ export interface ProQueueAdditionFrame {
   readonly eventId: string;
   readonly actorName: string;
   readonly count: number;
-  /** Optional during rollout; current servers include it when the first added row has a title. */
+  /** Absent when the first added row has no title. */
   readonly firstTitle?: string;
 }
 

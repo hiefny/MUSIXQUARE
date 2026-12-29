@@ -816,8 +816,10 @@ function abandonStalledPreloadSession(sessionId: number, reason: string): void {
  *
  * Send PRELOAD_ABORT before disposing each scope so receivers can release
  * partial buffers immediately. The abort takes the control channel and chunks
- * take the bulk channel, so chunks can still arrive after it; the receiver's
- * skipped-session guard drops them.
+ * take the bulk channel, so chunks can still arrive after it; the receiver
+ * drops those of a session that the abort marked as skipped. An abort that
+ * overtakes PRELOAD_START marks nothing, so that partial preload stays until
+ * its progress watchdog releases it.
  */
 export function cancelPreloadTransfer(
   queueItemId?: QueueItemId,

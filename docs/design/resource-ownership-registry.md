@@ -1843,8 +1843,8 @@ RO-59 accepted-exception
     direct call before the subscribe in the same function (one SFU reception start). Since Phase 5 prep (T5) it also counts the
     slot's direct writers per file, exactly: `setSystemAudioReceiving` value uses (3: the slot),
     `claimPlaybackOwner` uses that can claim `'system-audio'` (3: the slot 2 and the sharer's own
-    claim in `system-capture.ts`), `widener.input` uses (3: the file playback route's 2 in
-    `engine.ts` and the slot's 1) and raw `'systemAudio.isReceiving'` writes outside
+    claim in `system-capture.ts`), `widener.input` uses (2: the file playback input's 1 in
+    `engine.ts`, one less since the file route has only its stereo path, and the slot's 1) and raw `'systemAudio.isReceiving'` writes outside
     `src/player/ownership.ts` (1: the `leaveSession` batch reset in `peer.ts`). C4-2 moved two of
     the guest's receiving flag writes (the end of reception and the delivery-handoff interrupt)
     and its placeholder claim into the slot (guest 3 to 1 and 2 to 1; totals unchanged), C4-3 the
@@ -6630,7 +6630,7 @@ and unrelated strings never count, and every baseline is an exact count or list 
    call through a renamed import of the setter or the claim
    (`import { setSystemAudioReceiving as … }`). The counts are
    final since Phase 5 C4-8: only the receive slot writes, beside the sharer's own claim, the file
-   playback route's widener input and the `leaveSession` reset; no route adapter has an entry.
+   playback input's connection to the widener and the `leaveSession` reset; no route adapter has an entry.
 10. **System-audio media tuning home, per file** (RO-04, Phase 5 C4-1): in the system-audio route
     files (`src/network/system-audio-*.ts` and `src/network/pro-system-audio-*.ts`), writes of
     `playoutDelayHint` or `maxBitrate` (an assignment or an object-literal key) and string

@@ -1869,21 +1869,11 @@ async function _internalPlay(
     let newNode: FilePlaybackSource | null = null;
 
     try {
-      const isSurroundMode = getState('audio.isSurroundMode');
-      const surroundChannelIndex = getState('audio.surroundChannelIndex');
+      log.debug('[BufferMode] Playing in Stereo');
 
-      if (isSurroundMode) {
-        // The audio graph owns a stable route, so the source node itself
-        // never changes routing ownership when the selected channel changes.
-        bus.emit('audio:connect-surround', surroundChannelIndex);
-        log.debug(`[BufferMode] Playing in 7.1 Surround (Ch: ${surroundChannelIndex})`);
-      } else {
-        log.debug('[BufferMode] Playing in Stereo');
-      }
-
-      // Every backend connects exactly once to the stable route input. Surround
-      // changes only rewire nodes downstream of that input, so toggling a role
-      // never recreates or restarts this source.
+      // Every backend connects exactly once to the file input of the graph. A
+      // role changes only gains behind that input, so choosing one never
+      // recreates or restarts this source.
       const destination = getFilePlaybackDestination();
       if (isLargeAudioTrack(_currentAudioBuffer) && !destination) {
         throw new Error('Large-file output route is not ready');

@@ -65,7 +65,6 @@ vi.mock('../../audio/engine.ts', () => ({
   initAudio: vi.fn(async () => undefined),
   getFilePlaybackDestination: vi.fn(() => null),
   getWidener: vi.fn(() => null),
-  getSurroundSplitter: vi.fn(() => null),
 }));
 vi.mock('../../audio/system-capture.ts', () => ({
   isSystemAudioActive: vi.fn(() => false),

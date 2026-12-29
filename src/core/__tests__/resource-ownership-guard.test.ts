@@ -1242,11 +1242,12 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
     // uses. C4-5 removed the PRO coordinator's (5, 2 and 1): it attaches,
     // resumes and interrupts through the slot's existing writes. Final since
     // C4-8: the slot's writes, the sharer's own claim, the file playback
-    // route's widener input and the leaveSession reset.
+    // input's connection to the widener and the leaveSession reset. That input
+    // connects once since the file route has only its stereo path.
     const FINAL = {
       'receiving flag write': 3,
       'system-audio owner claim': 3,
-      'widener.input use': 3,
+      'widener.input use': 2,
       'raw receiving flag write': 1,
     };
 

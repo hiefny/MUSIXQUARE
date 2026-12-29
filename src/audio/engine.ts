@@ -56,7 +56,6 @@ import {
   VB_MID_MIX_GAIN,
   VB_LIMITER,
 } from './constants.ts';
-import { FilePlaybackRoute } from './file-playback-route.ts';
 
 // ─── AudioGraph Struct ────────────────────────────────────────────
 
@@ -87,7 +86,7 @@ interface RoleGains {
 
 interface AudioGraph {
   // Stable input for AudioBuffer file playback.
-  filePlaybackRoute: FilePlaybackRoute | null;
+  filePlaybackInput: GainNode | null;
 
   // Channel & stereo processing
   toneSplit: ChannelSplitterNode | null;
@@ -136,17 +135,13 @@ interface AudioGraph {
   exHpfPost: CascadedFilter | null; // −24 dB/oct (2 biquads) for clean air-band isolation
   exGain: GainNode | null;
 
-  // Surround
-  surroundSplitter: ChannelSplitterNode | null;
-  surroundGain: GainNode | null;
-
   // Reverb, virtual bass and exciter inputs, indexed by the *_TAP constants
   taps: EffectTap[];
 }
 
 function createEmptyGraph(): AudioGraph {
   return {
-    filePlaybackRoute: null,
+    filePlaybackInput: null,
     toneSplit: null,
     toneMerge: null,
     roleGains: null,
@@ -185,8 +180,6 @@ function createEmptyGraph(): AudioGraph {
     exShaper: null,
     exHpfPost: null,
     exGain: null,
-    surroundSplitter: null,
-    surroundGain: null,
     taps: [],
   };
 }
@@ -215,7 +208,7 @@ export function getWidener(): StereoWidenerGraph | null {
   return _graph.widener;
 }
 export function getFilePlaybackDestination(): GainNode | null {
-  return _graph.filePlaybackRoute?.input ?? null;
+  return _graph.filePlaybackInput;
 }
 export function getRvbPreDelay(): DelayNode | null {
   return _graph.rvbPreDelay;
@@ -240,12 +233,6 @@ export function getVbGain(): GainNode | null {
 }
 export function getExciterGain(): GainNode | null {
   return _graph.exGain;
-}
-export function getSurroundSplitter(): ChannelSplitterNode | null {
-  return _graph.surroundSplitter;
-}
-export function getSurroundGain(): GainNode | null {
-  return _graph.surroundGain;
 }
 export function isAudioReady(): boolean {
   return _graph.masterGain !== null;
@@ -324,18 +311,6 @@ export function buildReverbImpulse(decay: number): void {
 
 // Public audio-domain facade for the shared context helpers.
 export { getAudioContext } from './context.ts';
-
-// FilePlaybackRoute is the sole owner of connections between these shared
-// surround nodes; channel.ts only publishes selection and output-role policy.
-export function ensureSurroundNodes(): { splitter: ChannelSplitterNode; gain: GainNode } {
-  if (!_graph.surroundSplitter || !_graph.surroundGain) {
-    const ctx = getAudioContext();
-    _graph.surroundSplitter = ctx.createChannelSplitter(8);
-    _graph.surroundGain = ctx.createGain();
-    _graph.surroundGain.gain.value = 1;
-  }
-  return { splitter: _graph.surroundSplitter!, gain: _graph.surroundGain! };
-}
 
 // ─── Initialization ────────────────────────────────────────────────
 
@@ -417,20 +392,13 @@ async function _doInitAudio(): Promise<void> {
   // Preamplifier + Stereo Widener
   _graph.preamp = ctx.createGain();
   _graph.widener = createStereoWidener(0.5); // applySettings() overwrites with state default
-  _graph.filePlaybackRoute = new FilePlaybackRoute(ctx);
-  _graph.filePlaybackRoute.input.gain.value = 1;
-  const initialSurroundChannel = getState('audio.surroundChannelIndex');
-  if (
-    getState('audio.isSurroundMode') &&
-    Number.isInteger(initialSurroundChannel) &&
-    initialSurroundChannel >= 0 &&
-    initialSurroundChannel <= 7
-  ) {
-    const { splitter, gain } = ensureSurroundNodes();
-    _graph.filePlaybackRoute.connectSurround(splitter, gain, _graph.preamp, initialSurroundChannel);
-  } else {
-    _graph.filePlaybackRoute.connectStereo(_graph.widener.input);
-  }
+  // Every source of a played file connects once to this input. It keeps the
+  // channels of the file as they are; the widener input owns the mix to stereo.
+  _graph.filePlaybackInput = ctx.createGain();
+  _graph.filePlaybackInput.gain.value = 1;
+  _graph.filePlaybackInput.channelCountMode = 'max';
+  _graph.filePlaybackInput.channelInterpretation = 'discrete';
+  _graph.filePlaybackInput.connect(_graph.widener.input);
 
   // Reverb: pre-delay → convolver. The impulse is generated synchronously
   // when the reverb first becomes audible (buildReverbImpulse), so a reverb
@@ -650,7 +618,7 @@ async function _doInitAudio(): Promise<void> {
 // ─── Cleanup ────────────────────────────────────────────────────
 
 function _cleanupAllNodes(): void {
-  _graph.filePlaybackRoute?.destroy();
+  _graph.filePlaybackInput?.disconnect();
 
   const simpleNodes: (AudioNode | null)[] = [
     _graph.toneSplit,
@@ -682,8 +650,6 @@ function _cleanupAllNodes(): void {
     _graph.exHpf,
     _graph.exShaper,
     _graph.exGain,
-    _graph.surroundSplitter,
-    _graph.surroundGain,
   ];
   for (const n of simpleNodes) safeDisconnect(n);
   for (const n of _graph.eqNodes) safeDisconnect(n);
@@ -742,60 +708,6 @@ bus.on('pro-playback:ui-control-settled', (event) => {
 bus.on('audio:apply-youtube-volume', () => {
   const vol = getState('audio.masterVolume') ?? 1;
   bus.emit('youtube:set-volume', Math.round(vol * 100));
-});
-
-function connectFilePlaybackStereoRoute(): void {
-  const route = _graph.filePlaybackRoute;
-  const widener = _graph.widener;
-  if (!route || !widener) return;
-
-  try {
-    route.connectStereo(widener.input);
-  } catch (error) {
-    log.warn('[Audio] Failed to restore the stereo file-playback route:', error);
-  }
-}
-
-function connectFilePlaybackSurroundRoute(channelIdx: unknown): void {
-  if (!Number.isInteger(channelIdx) || (channelIdx as number) < 0 || (channelIdx as number) > 7) {
-    log.warn(`[Audio] Invalid surround channelIdx: ${channelIdx}`);
-    return;
-  }
-
-  const route = _graph.filePlaybackRoute;
-  const preamp = _graph.preamp;
-  if (!route || !preamp) return;
-  const { splitter, gain } = ensureSurroundNodes();
-
-  try {
-    route.connectSurround(splitter, gain, preamp, channelIdx as number);
-    log.debug(`[Audio] File playback routed to surround channel ${channelIdx}`);
-  } catch (error) {
-    log.warn('[Audio] Failed to switch the file-playback surround route:', error);
-  }
-}
-
-/** Switch the stable file-playback route; no source node identity is accepted. */
-bus.on('audio:connect-surround', (channelIdx) => {
-  connectFilePlaybackSurroundRoute(channelIdx);
-});
-
-bus.on('state:audio.isSurroundMode', (enabled) => {
-  if (enabled === true) {
-    const channelIdx = getState('audio.surroundChannelIndex');
-    // toggleSurroundMode(true) intentionally publishes `enabled` before it
-    // assigns the default center channel. The channel state event below owns
-    // that first valid switch, so the transient -1 is not an error.
-    if (Number.isInteger(channelIdx) && channelIdx >= 0 && channelIdx <= 7) {
-      connectFilePlaybackSurroundRoute(channelIdx);
-    }
-  } else if (enabled === false) {
-    connectFilePlaybackStereoRoute();
-  }
-});
-
-bus.on('state:audio.surroundChannelIndex', (channelIdx) => {
-  if (getState('audio.isSurroundMode')) connectFilePlaybackSurroundRoute(channelIdx);
 });
 
 /** Activate audio engine (triggered from setup UI on user interaction) */

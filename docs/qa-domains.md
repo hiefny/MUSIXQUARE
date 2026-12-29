@@ -290,9 +290,9 @@ P0/P1/P2는 **QA 실행 순서**다. 발견된 결함의 심각도나 배포 승
 
 **방법:** 자동 / 브라우저 / 실기
 
-**대표 구현:** [src/audio/engine.ts](../src/audio/engine.ts), [src/audio/file-playback-route.ts](../src/audio/file-playback-route.ts)
+**대표 구현:** [src/audio/engine.ts](../src/audio/engine.ts)
 
-**기존 검사 진입점:** [src/audio/__tests__/engine.test.ts](../src/audio/__tests__/engine.test.ts), [src/audio/__tests__/file-playback-route.test.ts](../src/audio/__tests__/file-playback-route.test.ts)
+**기존 검사 진입점:** [src/audio/__tests__/engine.test.ts](../src/audio/__tests__/engine.test.ts), [src/audio/__tests__/file-playback-graph.test.ts](../src/audio/__tests__/file-playback-graph.test.ts)
 
 ### QA021. 기기 스피커 역할과 저역 경로 — P1
 

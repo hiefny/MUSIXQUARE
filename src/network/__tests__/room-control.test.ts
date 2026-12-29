@@ -188,38 +188,17 @@ describe('room control plane', () => {
     ).toBeNull();
   });
 
-  it.each([
-    ['participant role', { role: 'participant' }],
-    ['missing coordinator', { coordinatorId: null }],
-    ['uninitialized epoch', { epoch: 0 }],
-    ['missing room capability', { capabilities: [] }],
-    ['different room', { roomId: '654321' }],
-  ])('fails closed for a PRO room with %s', async (_name, overrides) => {
-    const { resolveRoomControlKickTarget } = await import('../room-control.ts');
-    mocks.getRoomContext.mockReturnValue(proRoomContext(overrides));
-
-    expect(
-      resolveRoomControlKickTarget({ targetPeerId: 'target' }, senderConn, 'member'),
-    ).toBeNull();
-  });
-
-  it('allows a fully projected PRO member manager to resolve a live member', async () => {
-    const { resolveRoomControlKickTarget } = await import('../room-control.ts');
-    mocks.getRoomContext.mockReturnValue(proRoomContext());
-
-    expect(resolveRoomControlKickTarget({ targetPeerId: 'target' }, senderConn, 'member')).toBe(
-      'target',
-    );
-  });
-
-  it('requires this transport to be the coordinator in both room kinds', async () => {
+  it('requires this transport to be the coordinator of a Standard room', async () => {
     const { resolveRoomControlKickTarget } = await import('../room-control.ts');
     mocks.isCoordinator.mockReturnValue(false);
 
     expect(
       resolveRoomControlKickTarget({ targetPeerId: 'target' }, senderConn, 'member'),
     ).toBeNull();
+  });
 
+  it('leaves every removal in a PRO room to its server', async () => {
+    const { resolveRoomControlKickTarget } = await import('../room-control.ts');
     mocks.getRoomContext.mockReturnValue(proRoomContext());
     expect(
       resolveRoomControlKickTarget({ targetPeerId: 'target' }, senderConn, 'member'),

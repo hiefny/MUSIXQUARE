@@ -324,7 +324,6 @@ const it: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Controllo riproduzione',
   'connect.permission_members_kick': 'Rimozione partecipanti',
   'connect.permission_chat_notice': 'Pubblicazione avvisi in chat',
-  'connect.permission_inherited': 'Incluso',
   'connect.kick_member_message': 'Vuoi rimuovere tutti i dispositivi connessi come {{name}}?',
   'connect.device_toggle': 'Dispositivi connessi di {{name}}',
   'connect.device_label': 'Dispositivo {{platform}} ({{code}})',
@@ -489,7 +488,6 @@ const it: Record<I18nKey, string> = {
     'Se lo rimuovi per tutti, l’avviso scompare anche dagli schermi degli altri.',
   'chat.notice_close_here': 'Solo sul mio schermo',
   'chat.notice_close_everyone': 'Rimuovi per tutti',
-  'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'Il BOT è disponibile solo nelle stanze PRO',
   'chat.bot_processing': 'BOT sta elaborando la richiesta...',
   'chat.bot_busy': 'Invialo di nuovo quando la richiesta in corso è terminata',
@@ -940,8 +938,6 @@ const it: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Questo link non può più essere utilizzato',
   'pro.claim_login_title': 'Accedi prima di continuare',
   'pro.claim_login_button': 'Accedi',
-  'pro.claim_login_message':
-    'Accedi con l’account che sarà proprietario di questa stanza PRO e completa l’impostazione del nickname. Il link resta solo nella memoria di questa scheda.',
   'pro.claim_popup_blocked_message':
     'Il browser ha bloccato la finestra di accesso. Consenti i popup per MUSIXQUARE e riprova.',
   'pro.claim_existing_account_title': 'Accedi con l’account collegato',

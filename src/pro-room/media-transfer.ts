@@ -1,4 +1,3 @@
-import { PRO_ROOM_MEDIA_MAX_DURATION_SECONDS } from '../../cloudflare/pro-room-session-contract.ts';
 import type {
   CompleteProRoomMediaInput,
   CreateProRoomMediaReservationInput,
@@ -22,7 +21,6 @@ import {
 } from './contracts.ts';
 import { createProRoomIdempotencyKey } from './idempotency.ts';
 import { ProRoomAssetCache } from './media-cache.ts';
-import { probeProRoomUploadDuration } from './upload-duration.ts';
 import {
   cancelResponseBody,
   createIdleWatchdog,
@@ -110,7 +108,6 @@ class ProRoomMediaTransferError extends Error {
 
 type XhrFactory = () => XMLHttpRequest;
 type IdempotencyKeyFactory = () => string;
-type DurationProbe = (file: Blob, signal?: AbortSignal) => Promise<number | null>;
 // A transfer may take arbitrarily long while bytes keep moving. Only a fully
 // idle connection is abandoned; there is deliberately no total-size deadline.
 const PRO_ROOM_MEDIA_IDLE_TIMEOUT_MS = 60_000;
@@ -439,7 +436,6 @@ export class ProRoomMediaTransfer {
   readonly #fetch: typeof fetch;
   readonly #xhrFactory: XhrFactory;
   readonly #createIdempotencyKey: IdempotencyKeyFactory;
-  readonly #probeDuration: DurationProbe;
 
   constructor(options: {
     api: ProRoomMediaApi;
@@ -447,14 +443,12 @@ export class ProRoomMediaTransfer {
     fetch?: typeof fetch;
     xhrFactory?: XhrFactory;
     createIdempotencyKey?: IdempotencyKeyFactory;
-    probeDuration?: DurationProbe;
   }) {
     this.#api = options.api;
     this.#cache = options.cache ?? new ProRoomAssetCache();
     this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
     this.#xhrFactory = options.xhrFactory ?? (() => new XMLHttpRequest());
     this.#createIdempotencyKey = options.createIdempotencyKey ?? createProRoomIdempotencyKey;
-    this.#probeDuration = options.probeDuration ?? probeProRoomUploadDuration;
   }
 
   get cache(): ProRoomAssetCache {
@@ -508,22 +502,6 @@ export class ProRoomMediaTransfer {
     );
     validateReservation(reservation, input.file.size);
 
-    const metadataScope = createLinkedAbortScope(input.signal, 5000);
-    const metadataResult: { settled: boolean; value: number | null } = {
-      settled: false,
-      value: null,
-    };
-    // Metadata work overlaps the upload and never owns its success. Even an
-    // unsupported file or a stuck metadata reader must still complete its PUT.
-    const metadata = Promise.resolve()
-      .then(() => this.#probeDuration(input.file, metadataScope.signal))
-      .catch(() => null)
-      .then((value) => {
-        metadataResult.settled = true;
-        metadataResult.value = value;
-        return value;
-      });
-    let durationSeconds: number | null;
     try {
       throwIfAborted(input.signal);
       await directPut(
@@ -534,24 +512,11 @@ export class ProRoomMediaTransfer {
         report,
         input.signal,
       );
-      // A tiny file can finish before its metadata. Give it a short tail, not
-      // the full probe budget, then leave unknown duration to server/READY.
-      const tailScope = createLinkedAbortScope(metadataScope.signal, 250);
-      try {
-        durationSeconds = metadataResult.settled
-          ? metadataResult.value
-          : await raceWithAbortSignal(metadata, tailScope.signal).catch(() => null);
-      } finally {
-        tailScope.cleanup();
-      }
     } catch (error) {
       // A failed PUT cannot have a trusted completed asset. Ask the server to
       // release the reservation, without delaying the caller's cancellation.
       this.#releaseReservation(input.code, reservation.assetId, retryState).catch(() => undefined);
       throw error;
-    } finally {
-      metadataScope.abort();
-      metadataScope.cleanup();
     }
 
     const checkpoint: NonNullable<ProRoomMediaUploadRetryState['completion']> = {
@@ -561,12 +526,6 @@ export class ProRoomMediaTransfer {
         code: input.code,
         assetId: reservation.assetId,
         idempotencyKey: this.#createIdempotencyKey(),
-        ...(typeof durationSeconds === 'number' &&
-        Number.isFinite(durationSeconds) &&
-        durationSeconds > 0 &&
-        durationSeconds <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS
-          ? { durationSeconds }
-          : {}),
       },
       expectedSource: {
         kind: 'pro-r2',

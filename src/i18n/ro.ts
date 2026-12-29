@@ -326,7 +326,6 @@ const ro: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Controlează redarea',
   'connect.permission_members_kick': 'Elimină membri',
   'connect.permission_chat_notice': 'Publică anunțuri în chat',
-  'connect.permission_inherited': 'Inclus',
   'connect.kick_member_message': 'Elimini toate dispozitivele conectate cu numele {{name}}?',
   'connect.device_toggle': 'Dispozitive conectate pentru {{name}}',
   'connect.device_label': 'Dispozitiv {{platform}} ({{code}})',
@@ -486,7 +485,6 @@ const ro: Record<I18nKey, string> = {
     'Dacă îl elimini pentru toți, anunțul dispare și de pe ecranele celorlalți.',
   'chat.notice_close_here': 'Doar pe ecranul meu',
   'chat.notice_close_everyone': 'Elimină pentru toți',
-  'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT este disponibil numai în camerele PRO',
   'chat.bot_processing': 'BOT procesează cererea...',
   'chat.bot_busy': 'Trimite din nou după ce se termină cererea curentă',
@@ -936,8 +934,6 @@ const ro: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Acest link nu mai poate fi folosit',
   'pro.claim_login_title': 'Autentifică-te mai întâi',
   'pro.claim_login_button': 'Autentifică-te',
-  'pro.claim_login_message':
-    'Autentifică-te în contul care va deține această cameră PRO și finalizează setarea pseudonimului. Pe parcurs, linkul este păstrat numai în memoria acestei file.',
   'pro.claim_popup_blocked_message':
     'Browserul a blocat fereastra de autentificare. Permite ferestrele pop-up pentru MUSIXQUARE, apoi încearcă din nou.',
   'pro.claim_existing_account_title': 'Autentifică-te în contul asociat',

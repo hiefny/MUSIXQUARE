@@ -317,7 +317,6 @@ const ml: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'പ്ലേബാക്ക് നിയന്ത്രണം',
   'connect.permission_members_kick': 'അംഗങ്ങളെ പുറത്താക്കുക',
   'connect.permission_chat_notice': 'ചാറ്റിൽ അറിയിപ്പുകൾ പോസ്റ്റ് ചെയ്യുക',
-  'connect.permission_inherited': 'ഉൾപ്പെടുത്തിയിരിക്കുന്നു',
   'connect.kick_member_message': '{{name}} ആയി ബന്ധിപ്പിച്ച എല്ലാ ഡിവൈസുകളും നീക്കണോ?',
   'connect.device_toggle': '{{name}}-ന്റെ ബന്ധിപ്പിച്ച ഡിവൈസുകൾ',
   'connect.device_label': '{{platform}} ഡിവൈസ് ({{code}})',
@@ -469,7 +468,6 @@ const ml: Record<I18nKey, string> = {
     'എല്ലാവർക്കുമായി നീക്കം ചെയ്താൽ മറ്റുള്ളവരുടെ സ്ക്രീനിൽ നിന്നും അറിയിപ്പ് അപ്രത്യക്ഷമാകും.',
   'chat.notice_close_here': 'എന്റെ സ്ക്രീനിൽ മാത്രം',
   'chat.notice_close_everyone': 'എല്ലാവർക്കുമായി നീക്കം ചെയ്യുക',
-  'chat.system_sender': 'സിസ്റ്റം',
   'chat.bot_unavailable': 'BOT PRO റൂമുകളിൽ മാത്രമേ ലഭ്യമാകൂ',
   'chat.bot_processing': 'BOT ഇത് തയ്യാറാക്കുന്നു...',
   'chat.bot_busy': 'ഇപ്പോഴത്തെ അഭ്യർത്ഥന കഴിഞ്ഞ ശേഷം വീണ്ടും അയയ്ക്കുക',
@@ -888,8 +886,6 @@ const ml: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'ഈ ലിങ്ക് ഇനി ഉപയോഗിക്കാനാകില്ല',
   'pro.claim_login_title': 'ആദ്യം സൈൻ ഇൻ ചെയ്യുക',
   'pro.claim_login_button': 'സൈൻ ഇൻ ചെയ്യുക',
-  'pro.claim_login_message':
-    'ഈ PRO റൂമിന്റെ ഉടമയാകുന്ന അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്ത് അതിന്റെ വിളിപ്പേര് സജ്ജമാക്കുന്നത് പൂർത്തിയാക്കുക. നിങ്ങൾ തുടരുമ്പോൾ ഈ ടാബിന്റെ മെമ്മറിയിൽ മാത്രമാണ് ലിങ്ക് സൂക്ഷിക്കുന്നത്.',
   'pro.claim_popup_blocked_message':
     'ബ്രൗസർ സൈൻ ഇൻ വിൻഡോ തടഞ്ഞു. MUSIXQUARE-ന് പോപ്പ്-അപ്പുകൾ അനുവദിച്ച് വീണ്ടും ശ്രമിക്കുക.',
   'pro.claim_existing_account_title': 'ബന്ധിപ്പിച്ച അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക',

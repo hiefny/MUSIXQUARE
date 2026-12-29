@@ -177,22 +177,6 @@ describe('busy-window guards (SA-04 family)', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('does not toggle the previous YouTube owner during a PRO member request gap', () => {
-    const youtubeToggle = vi.fn();
-    bus.on('youtube:toggle-play', youtubeToggle);
-    setState('playback.mode', 'youtube');
-    setState('playback.activity', 'playing');
-    setState(
-      'network.pendingTrackChangeQueueItemId',
-      getState('playlist.items')[0]?.queueItemId ?? null,
-    );
-
-    togglePlay();
-
-    expect(youtubeToggle).not.toHaveBeenCalled();
-    expect(send).not.toHaveBeenCalled();
-  });
-
   it('seekTo drops the seek and broadcasts nothing while preparing', () => {
     enterBusyWindow();
     seekTo(42);

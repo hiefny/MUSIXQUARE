@@ -316,7 +316,6 @@ const te: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'ప్లేబ్యాక్ నియంత్రణ',
   'connect.permission_members_kick': 'సభ్యులను తొలగించడం',
   'connect.permission_chat_notice': 'చాట్ నోటీసులు పోస్ట్ చేయడం',
-  'connect.permission_inherited': 'చేర్చబడింది',
   'connect.kick_member_message': '{{name}}గా కనెక్ట్ అయిన అన్ని పరికరాలను తొలగించాలా?',
   'connect.device_toggle': '{{name}} కనెక్ట్ అయిన పరికరాలు',
   'connect.device_label': '{{platform}} పరికరం ({{code}})',
@@ -466,7 +465,6 @@ const te: Record<I18nKey, string> = {
   'chat.notice_close_message': 'అందరికీ తీసివేస్తే, ఇతరుల స్క్రీన్ నుండి కూడా నోటీస్ కనిపించకుండా పోతుంది.',
   'chat.notice_close_here': 'నా స్క్రీన్‌లో మాత్రమే',
   'chat.notice_close_everyone': 'అందరికీ తీసివేయి',
-  'chat.system_sender': 'సిస్టమ్',
   'chat.bot_unavailable': 'BOT కేవలం PRO గదుల్లో మాత్రమే అందుబాటులో ఉంటుంది',
   'chat.bot_processing': 'BOT దీనిపై పని చేస్తోంది...',
   'chat.bot_busy': 'ప్రస్తుత అభ్యర్థన పూర్తయ్యాక మళ్లీ పంపండి',
@@ -868,8 +866,6 @@ const te: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'ఈ లింక్‌ను ఇక ఉపయోగించలేరు',
   'pro.claim_login_title': 'ముందుగా సైన్ ఇన్ చేయండి',
   'pro.claim_login_button': 'సైన్ ఇన్',
-  'pro.claim_login_message':
-    'ఈ PRO గదికి యజమాని అయ్యే ఖాతాతో సైన్ ఇన్ చేసి, దాని మారుపేరును సెట్ చేయడం పూర్తి చేయండి. మీరు కొనసాగుతున్నప్పుడు లింక్ ఈ ట్యాబ్ మెమరీలో మాత్రమే ఉంటుంది.',
   'pro.claim_popup_blocked_message':
     'మీ బ్రౌజర్ సైన్-ఇన్ విండోను బ్లాక్ చేసింది. MUSIXQUARE కోసం పాప్-అప్‌లను అనుమతించి మళ్లీ ప్రయత్నించండి.',
   'pro.claim_existing_account_title': 'లింక్ చేసిన ఖాతాతో సైన్ ఇన్ చేయండి',

@@ -323,7 +323,6 @@ const hu: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Lejátszás vezérlése',
   'connect.permission_members_kick': 'Résztvevők eltávolítása',
   'connect.permission_chat_notice': 'Közlemények közzététele a csevegésben',
-  'connect.permission_inherited': 'Alapból jár',
   'connect.kick_member_message': 'Eltávolítod az összes {{name}} néven csatlakoztatott eszközt?',
   'connect.device_toggle': '{{name}} csatlakoztatott eszközei',
   'connect.device_label': '{{platform}} eszköz ({{code}})',
@@ -483,7 +482,6 @@ const hu: Record<I18nKey, string> = {
     'Ha mindenkinél eltávolítod, a közlemény a többiek képernyőjéről is eltűnik.',
   'chat.notice_close_here': 'Csak az én képernyőmön',
   'chat.notice_close_everyone': 'Eltávolítás mindenkinél',
-  'chat.system_sender': 'RENDSZER',
   'chat.bot_unavailable': 'A BOT csak PRO-szobákban érhető el',
   'chat.bot_processing': 'A BOT dolgozik a kérésen...',
   'chat.bot_busy': 'Küldd el újra, ha a jelenlegi kérés befejeződött',
@@ -926,8 +924,6 @@ const hu: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Ez a hivatkozás már nem használható',
   'pro.claim_login_title': 'Előbb jelentkezz be',
   'pro.claim_login_button': 'Bejelentkezés',
-  'pro.claim_login_message':
-    'Jelentkezz be azzal a fiókkal, amelyik ezt a PRO-szobát birtokolni fogja, és fejezd be a becenév beállítását. A folytatás során a hivatkozás csak ennek a lapnak a memóriájában marad meg.',
   'pro.claim_popup_blocked_message':
     'A böngésző letiltotta a bejelentkezési ablakot. Engedélyezd a MUSIXQUARE előugró ablakait, majd próbáld újra.',
   'pro.claim_existing_account_title': 'Jelentkezz be a társított fiókkal',

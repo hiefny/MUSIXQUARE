@@ -6426,24 +6426,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: not-allowed;
   }
 
-  .administrator-permission-label {
-    min-width: 0;
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-  }
-
-  .administrator-permission-inherited {
-    color: var(--primary);
-    font-size: 11px;
-    font-weight: var(--font-weight-label);
-    white-space: nowrap;
-  }
-
-  .administrator-permission-inherited[hidden] {
-    display: none;
-  }
-
   .administrator-permission-toggle {
     position: relative;
     width: 42px;
@@ -9763,10 +9745,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     width: 100%;
     border-radius: 0;
     padding: 10px 16px;
-  }
-
-  .chat-group.system .chat-time {
-    display: none;
   }
 
   .chat-text {

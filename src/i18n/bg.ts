@@ -324,7 +324,6 @@ const bg: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Управление на възпроизвеждането',
   'connect.permission_members_kick': 'Премахване на участници',
   'connect.permission_chat_notice': 'Публикуване на известия в чата',
-  'connect.permission_inherited': 'Включено',
   'connect.kick_member_message': 'Да се премахнат ли всички устройства, свързани като {{name}}?',
   'connect.device_toggle': 'Свързани устройства на {{name}}',
   'connect.device_label': 'Устройство с платформа {{platform}} ({{code}})',
@@ -485,7 +484,6 @@ const bg: Record<I18nKey, string> = {
     'Ако го премахнеш за всички, известието ще изчезне и от екраните на другите.',
   'chat.notice_close_here': 'Само на моя екран',
   'chat.notice_close_everyone': 'Премахване за всички',
-  'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'Ботът е достъпен само в PRO стаи',
   'chat.bot_processing': 'BOT обработва заявката...',
   'chat.bot_busy': 'Изпрати го отново, след като текущата заявка приключи',
@@ -931,8 +929,6 @@ const bg: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Тази връзка вече не може да се използва',
   'pro.claim_login_title': 'Първо влез в профила си',
   'pro.claim_login_button': 'Вход',
-  'pro.claim_login_message':
-    'Влез с профила, който ще притежава тази PRO стая, и довърши задаването на псевдонима му. Докато продължаваш, връзката се пази само в паметта на този раздел.',
   'pro.claim_popup_blocked_message':
     'Браузърът блокира прозореца за вход. Разреши изскачащите прозорци за MUSIXQUARE и опитай отново.',
   'pro.claim_existing_account_title': 'Влез със свързания профил',

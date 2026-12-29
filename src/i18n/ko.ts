@@ -317,7 +317,6 @@ const ko = {
   'connect.permission_playback_control': '재생 제어',
   'connect.permission_members_kick': '멤버 내보내기',
   'connect.permission_chat_notice': '채팅방 공지',
-  'connect.permission_inherited': '기본 권한',
   'connect.kick_member_message': '{{name}} 님의 기기를 모두 내보낼까요?',
   'connect.device_toggle': '{{name}} 님의 연결 기기',
   'connect.device_label': '{{platform}} 기기 ({{code}})',
@@ -470,7 +469,6 @@ const ko = {
   'chat.notice_close_message': '모두에게서 내리면 다른 사람 화면에서도 공지가 사라져요.',
   'chat.notice_close_here': '내 화면에서만',
   'chat.notice_close_everyone': '모두에게서 내리기',
-  'chat.system_sender': '시스템',
   'chat.bot_unavailable': 'BOT은 PRO 방에서만 사용할 수 있어요',
   'chat.bot_processing': 'BOT이 요청을 처리하고 있어요...',
   'chat.bot_busy': '앞 요청이 끝난 뒤 다시 보내 주세요',
@@ -884,8 +882,6 @@ const ko = {
   'pro.claim_unavailable_title': '이 링크는 더 이상 사용할 수 없어요',
   'pro.claim_login_title': '먼저 로그인해 주세요',
   'pro.claim_login_button': '로그인',
-  'pro.claim_login_message':
-    '계속하려면 이 PRO 방을 소유할 계정으로 로그인하고 닉네임 설정을 완료해 주세요. 링크는 이 탭의 메모리에만 잠시 유지돼요.',
   'pro.claim_popup_blocked_message':
     '브라우저가 로그인 창을 차단했어요. MUSIXQUARE의 팝업을 허용한 뒤 다시 시도해 주세요.',
   'pro.claim_existing_account_title': '연결된 계정으로 로그인해 주세요',

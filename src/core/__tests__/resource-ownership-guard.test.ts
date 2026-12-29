@@ -405,11 +405,6 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
     });
 
     it('counts duration reads only in cloudflare/, where the R2 resource lives', () => {
-      // src/pro-room/upload-duration.ts parses the uploader's local file with
-      // the same reader; app code is outside RO-08 and is not counted.
-      expect(realInput().sources.get('src/pro-room/upload-duration.ts')).toContain(
-        'readProRoomFileDuration(',
-      );
       // Joined so this fixture text is not a relative Worker import literal: the
       // suite never loads Worker code, so it stays out of the Worker coverage
       // ratchet (ci-quality-gates.test.ts).

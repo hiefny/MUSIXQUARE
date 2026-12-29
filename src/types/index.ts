@@ -1030,12 +1030,6 @@ export interface StateTree {
     isOperator: boolean;
     /** Explicit current standard-room grant. `null` means no grant (plain or unconfirmed). */
     standardRoomCapabilities: RoomCapability[] | null;
-    /**
-     * A PRO member's outbound row-selection request while this endpoint is
-     * still fetching/preparing that occurrence. This is local UI intent only;
-     * authoritative queue selection still comes from the room service.
-     */
-    pendingTrackChangeQueueItemId: QueueItemId | null;
     isConnecting: boolean;
     isIntentionalDisconnect: boolean;
     lastKnownDeviceList: DeviceInfo[] | null;

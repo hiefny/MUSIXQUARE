@@ -318,7 +318,6 @@ const tr: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Oynatmayı kontrol etme',
   'connect.permission_members_kick': 'Katılımcıları çıkarma',
   'connect.permission_chat_notice': 'Sohbet duyurusu gönderme',
-  'connect.permission_inherited': 'Dahil',
   'connect.kick_member_message': '{{name}} olarak bağlı tüm cihazlar çıkarılsın mı?',
   'connect.device_toggle': '{{name}} adlı katılımcının cihazları',
   'connect.device_label': '{{platform}} cihazı ({{code}})',
@@ -472,7 +471,6 @@ const tr: Record<I18nKey, string> = {
     'Herkes için kaldırırsan duyuru diğer kişilerin ekranından da kaybolur.',
   'chat.notice_close_here': 'Yalnızca benim ekranımda',
   'chat.notice_close_everyone': 'Herkes için kaldır',
-  'chat.system_sender': 'SİSTEM',
   'chat.bot_unavailable': 'BOT yalnızca PRO odalarında kullanılabilir',
   'chat.bot_processing': 'BOT isteği işliyor...',
   'chat.bot_busy': 'Mevcut istek tamamlandıktan sonra yeniden gönder',
@@ -896,8 +894,6 @@ const tr: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Bu bağlantı artık kullanılamaz',
   'pro.claim_login_title': 'Önce oturum aç',
   'pro.claim_login_button': 'Oturum aç',
-  'pro.claim_login_message':
-    'Bu PRO odasının sahibi olacak hesapla oturum aç ve takma ad ayarını tamamla. Bağlantı yalnızca bu sekmenin belleğinde tutulur.',
   'pro.claim_popup_blocked_message':
     'Tarayıcı oturum açma penceresini engelledi. MUSIXQUARE için açılır pencerelere izin verip tekrar dene.',
   'pro.claim_existing_account_title': 'Bağlı hesapla oturum aç',

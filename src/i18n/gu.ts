@@ -316,7 +316,6 @@ const gu: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'પ્લેબૅક નિયંત્રણ',
   'connect.permission_members_kick': 'સભ્યોને દૂર કરો',
   'connect.permission_chat_notice': 'ચૅટ સૂચનાઓ પોસ્ટ કરો',
-  'connect.permission_inherited': 'સમાવિષ્ટ',
   'connect.kick_member_message': '{{name}} તરીકે જોડાયેલા બધા ડિવાઇસ દૂર કરવા છે?',
   'connect.device_toggle': '{{name}} ના જોડાયેલા ડિવાઇસ',
   'connect.device_label': '{{platform}} ડિવાઇસ ({{code}})',
@@ -465,7 +464,6 @@ const gu: Record<I18nKey, string> = {
   'chat.notice_close_message': 'બધા માટે દૂર કરશો તો સૂચના બીજાની સ્ક્રીન પરથી પણ જતી રહેશે.',
   'chat.notice_close_here': 'ફક્ત મારી સ્ક્રીન પર',
   'chat.notice_close_everyone': 'બધા માટે દૂર કરો',
-  'chat.system_sender': 'સિસ્ટમ',
   'chat.bot_unavailable': 'BOT ફક્ત PRO રૂમમાં ઉપલબ્ધ છે',
   'chat.bot_processing': 'BOT તમારી વિનંતી પર કામ કરી રહ્યો છે...',
   'chat.bot_busy': 'હાલની વિનંતી પૂરી થાય પછી ફરી મોકલો',
@@ -873,8 +871,6 @@ const gu: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'આ લિંક હવે વાપરી શકાશે નહીં',
   'pro.claim_login_title': 'પહેલા સાઇન ઇન કરો',
   'pro.claim_login_button': 'સાઇન ઇન કરો',
-  'pro.claim_login_message':
-    'આ PRO રૂમનો માલિક બનનાર ખાતાથી સાઇન ઇન કરો અને ઉપનામ નક્કી કરવાનું પૂરું કરો. આગળ વધતાં લિંક ફક્ત આ ટૅબની મેમરીમાં રહે છે.',
   'pro.claim_popup_blocked_message':
     'તમારા બ્રાઉઝરે સાઇન-ઇન વિન્ડો અવરોધી. MUSIXQUARE માટે પૉપ-અપ મંજૂર કરો અને ફરી પ્રયાસ કરો.',
   'pro.claim_existing_account_title': 'જોડાયેલા ખાતાથી સાઇન ઇન કરો',

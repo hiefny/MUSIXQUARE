@@ -321,7 +321,6 @@ const cs: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Ovládat přehrávání',
   'connect.permission_members_kick': 'Odebírat účastníky',
   'connect.permission_chat_notice': 'Zveřejňovat oznámení v chatu',
-  'connect.permission_inherited': 'Zahrnuto',
   'connect.kick_member_message': 'Odebrat všechna zařízení připojená jako {{name}}?',
   'connect.device_toggle': 'Připojená zařízení pro {{name}}',
   'connect.device_label': 'Zařízení {{platform}} ({{code}})',
@@ -479,7 +478,6 @@ const cs: Record<I18nKey, string> = {
   'chat.notice_close_message': 'Když oznámení odeberete všem, zmizí i z obrazovek ostatních.',
   'chat.notice_close_here': 'Jen na mé obrazovce',
   'chat.notice_close_everyone': 'Odebrat všem',
-  'chat.system_sender': 'SYSTÉM',
   'chat.bot_unavailable': 'BOT je dostupný pouze v místnostech PRO',
   'chat.bot_processing': 'BOT zpracovává požadavek...',
   'chat.bot_busy': 'Pošlete to znovu, až se dokončí aktuální požadavek',
@@ -917,8 +915,6 @@ const cs: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Tento odkaz už nelze použít',
   'pro.claim_login_title': 'Nejprve se přihlaste',
   'pro.claim_login_button': 'Přihlásit se',
-  'pro.claim_login_message':
-    'Přihlaste se pomocí účtu, který bude tuto místnost PRO vlastnit, a dokončete nastavení přezdívky. Během tohoto postupu zůstane odkaz pouze v paměti této karty.',
   'pro.claim_popup_blocked_message':
     'Prohlížeč zablokoval přihlašovací okno. Povolte vyskakovací okna pro MUSIXQUARE a zkuste to znovu.',
   'pro.claim_existing_account_title': 'Přihlaste se pomocí propojeného účtu',

@@ -317,7 +317,6 @@ const kn: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'ಪ್ಲೇಬ್ಯಾಕ್ ನಿಯಂತ್ರಣ',
   'connect.permission_members_kick': 'ಸದಸ್ಯರನ್ನು ಹೊರಹಾಕುವುದು',
   'connect.permission_chat_notice': 'ಚಾಟ್ ಸೂಚನೆಗಳನ್ನು ಪೋಸ್ಟ್ ಮಾಡುವುದು',
-  'connect.permission_inherited': 'ಒಳಗೊಂಡಿದೆ',
   'connect.kick_member_message': '{{name}} ಹೆಸರಿನಲ್ಲಿ ಸಂಪರ್ಕಗೊಂಡ ಎಲ್ಲಾ ಸಾಧನಗಳನ್ನು ತೆಗೆದುಹಾಕಬೇಕೆ?',
   'connect.device_toggle': '{{name}} ಅವರ ಸಂಪರ್ಕಗೊಂಡ ಸಾಧನಗಳು',
   'connect.device_label': '{{platform}} ಸಾಧನ ({{code}})',
@@ -467,7 +466,6 @@ const kn: Record<I18nKey, string> = {
   'chat.notice_close_message': 'ಎಲ್ಲರಿಗೂ ತೆಗೆದುಹಾಕಿದರೆ, ಇತರರ ಪರದೆಯಿಂದಲೂ ಸೂಚನೆ ಮರೆಯಾಗುತ್ತದೆ.',
   'chat.notice_close_here': 'ನನ್ನ ಪರದೆಯಲ್ಲಿ ಮಾತ್ರ',
   'chat.notice_close_everyone': 'ಎಲ್ಲರಿಗೂ ತೆಗೆದುಹಾಕಿ',
-  'chat.system_sender': 'ಸಿಸ್ಟಮ್',
   'chat.bot_unavailable': 'BOT ಕೇವಲ PRO ರೂಮ್‌ಗಳಲ್ಲಿ ಲಭ್ಯವಿದೆ',
   'chat.bot_processing': 'BOT ನಿಮ್ಮ ವಿನಂತಿಯನ್ನು ಪ್ರಕ್ರಿಯೆಗೊಳಿಸುತ್ತಿದೆ...',
   'chat.bot_busy': 'ಈಗಿನ ವಿನಂತಿ ಮುಗಿದ ನಂತರ ಮತ್ತೆ ಕಳುಹಿಸಿ',
@@ -877,8 +875,6 @@ const kn: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'ಈ ಲಿಂಕ್ ಅನ್ನು ಇನ್ನು ಬಳಸಲಾಗುವುದಿಲ್ಲ',
   'pro.claim_login_title': 'ಮೊದಲು ಸೈನ್ ಇನ್ ಮಾಡಿ',
   'pro.claim_login_button': 'ಸೈನ್ ಇನ್ ಮಾಡಿ',
-  'pro.claim_login_message':
-    'ಈ PRO ರೂಮ್‌ನ ಮಾಲೀಕರಾಗುವ ಖಾತೆಯಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ ಮತ್ತು ಅದರ ಅಡ್ಡಹೆಸರು ಹೊಂದಿಸುವುದನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ. ನೀವು ಮುಂದುವರಿಯುವಾಗ ಲಿಂಕ್ ಅನ್ನು ಈ ಟ್ಯಾಬ್‌ನ ಮೆಮೊರಿಯಲ್ಲಿ ಮಾತ್ರ ಇರಿಸಲಾಗುತ್ತದೆ.',
   'pro.claim_popup_blocked_message':
     'ನಿಮ್ಮ ಬ್ರೌಸರ್ ಸೈನ್-ಇನ್ ವಿಂಡೋವನ್ನು ನಿರ್ಬಂಧಿಸಿದೆ. MUSIXQUARE ಗಾಗಿ ಪಾಪ್-ಅಪ್‌ಗಳನ್ನು ಅನುಮತಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   'pro.claim_existing_account_title': 'ಸಂಬಂಧಿಸಿದ ಖಾತೆಯಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ',

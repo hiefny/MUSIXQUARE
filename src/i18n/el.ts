@@ -326,7 +326,6 @@ const el: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Έλεγχος αναπαραγωγής',
   'connect.permission_members_kick': 'Αφαίρεση μελών',
   'connect.permission_chat_notice': 'Δημοσίευση ανακοινώσεων συνομιλίας',
-  'connect.permission_inherited': 'Περιλαμβάνεται',
   'connect.kick_member_message': 'Να αφαιρεθούν όλες οι συσκευές που συνδέονται ως {{name}};',
   'connect.device_toggle': 'Συνδεδεμένες συσκευές για {{name}}',
   'connect.device_label': 'Συσκευή {{platform}} ({{code}})',
@@ -487,7 +486,6 @@ const el: Record<I18nKey, string> = {
     'Αν την αφαιρέσετε για όλους, η ανακοίνωση θα εξαφανιστεί και από τις οθόνες των άλλων.',
   'chat.notice_close_here': 'Μόνο στην οθόνη μου',
   'chat.notice_close_everyone': 'Αφαίρεση για όλους',
-  'chat.system_sender': 'ΣΥΣΤΗΜΑ',
   'chat.bot_unavailable': 'Το BOT είναι διαθέσιμο μόνο σε δωμάτια PRO',
   'chat.bot_processing': 'Το BOT επεξεργάζεται το αίτημα...',
   'chat.bot_busy': 'Στείλτε το ξανά όταν ολοκληρωθεί το τρέχον αίτημα',
@@ -946,8 +944,6 @@ const el: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Αυτός ο σύνδεσμος δεν μπορεί πλέον να χρησιμοποιηθεί',
   'pro.claim_login_title': 'Συνδεθείτε πρώτα',
   'pro.claim_login_button': 'Σύνδεση',
-  'pro.claim_login_message':
-    'Συνδεθείτε με τον λογαριασμό που θα κατέχει αυτό το δωμάτιο PRO και ολοκληρώστε τη ρύθμιση ψευδωνύμου. Όσο συνεχίζετε, ο σύνδεσμος διατηρείται μόνο στη μνήμη αυτής της καρτέλας.',
   'pro.claim_popup_blocked_message':
     'Ο φυλλομετρητής απέκλεισε το παράθυρο σύνδεσης. Επιτρέψτε τα αναδυόμενα παράθυρα για το MUSIXQUARE και δοκιμάστε ξανά.',
   'pro.claim_existing_account_title': 'Συνδεθείτε με τον καθορισμένο λογαριασμό',

@@ -31,16 +31,15 @@ one read path from a data connection's raw RTC state (the peer connection's
 states, and the provider's ICE recovery deadline) to the decisions made on it.
 A caller takes one snapshot with `readTransportHealth()` and asks a pure
 predicate. Since 2026-10-25 (Phase 4, C5-8) every Cloudflare data connection
-(`CloudflareDataConnection`, Standard and PRO rooms alike) exposes its
+(`CloudflareDataConnection`, Standard rooms only) exposes its
 link-liveness owner (`linkLiveness`, registry RO-15): the snapshot then takes
 the original route from the owner's phase instead of the peer connection's
 `connectionState`, and the recovery deadline from the owner. The owner does
 not observe `iceConnectionState`, so those rows still apply. A connection
-without an owner (PeerJS) is read raw. In a PRO room the bulk and preload
-lanes carry no persistent playlist media (each participant fetches it from
-the room bucket; `src/player/decode.ts`, `src/storage/preload.ts`), so the
-owner's view changes a PRO room only where a legacy lane still runs, and the
-heartbeat lease reads the owner's deadline.
+without an owner (PeerJS) is read raw. A PRO room opens no such data connection
+between its browsers, so nothing here is read for it: each participant fetches
+the playlist media from the room bucket (`src/player/decode.ts`,
+`src/storage/preload.ts`). The heartbeat lease reads the owner's deadline.
 
 - `isBulkWritable`: the bulk (chunk) senders, through
   `isBulkTransferWritablePeer` in `src/storage/chunk-pump.ts`. Raw, either
@@ -75,11 +74,9 @@ which prints the peer connection's state and decides nothing. Media-PC readers
 
 Amended 2026-10-25 (Phase 4, C5-6, C5-7, C5-8 and the connection part of
 C5-10, then C5-9 in train 4D; registry RO-15). One owner per Cloudflare logical data
-connection (`CloudflareDataConnection`, in Standard and PRO rooms alike)
+connection (`CloudflareDataConnection`, Standard rooms only)
 decides whether the link may still recover and why it
-closed. A PRO connection has no isolated control side route and binds no ICE
-restart, so its owner holds the grace and the close but never admits a
-restart:
+closed:
 
 | Module                                   | Sole responsibility                                                                                                                                                                                                                                                     |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -104,7 +101,7 @@ Evidence sources versus close authority:
 - External closers enter the same owner through `close(reason)`, and naming
   a reason is optional. The heartbeat monitor's stale close, the host's open
   timeout, an unprovable rollback, a departure or admission expiry, an error
-  or join failure, a PRO epoch advance and the guest's own leave pass a
+  or join failure and the guest's own leave pass a
   `TransportCloseReason`. The intended closes (a kick or PIN revocation, the
   replacement of a duplicate or stale open, a capacity rejection, a
   superseded negotiation, a guest's stale or replaced join, a back-navigation

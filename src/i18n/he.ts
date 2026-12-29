@@ -315,7 +315,6 @@ const he: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'שליטה בהפעלה',
   'connect.permission_members_kick': 'הסרת חברים',
   'connect.permission_chat_notice': 'פרסום הכרזות בצ׳אט',
-  'connect.permission_inherited': 'כלולה',
   'connect.kick_member_message': 'להסיר את כל המכשירים שמחוברים בשם {{name}}?',
   'connect.device_toggle': 'המכשירים המחוברים בשם {{name}}',
   'connect.device_label': 'מכשיר {{platform}} ({{code}})',
@@ -465,7 +464,6 @@ const he: Record<I18nKey, string> = {
   'chat.notice_close_message': 'אם תסירו אותה אצל כולם, ההכרזה תיעלם גם מהמסכים של האחרים.',
   'chat.notice_close_here': 'רק במסך שלי',
   'chat.notice_close_everyone': 'הסרה אצל כולם',
-  'chat.system_sender': 'מערכת',
   'chat.bot_unavailable': 'BOT זמין רק בחדרי PRO',
   'chat.bot_processing': 'BOT מטפל בבקשה...',
   'chat.bot_busy': 'שלחו שוב אחרי שהבקשה הנוכחית תסתיים',
@@ -876,8 +874,6 @@ const he: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'אי אפשר עוד להשתמש בקישור הזה',
   'pro.claim_login_title': 'יש להתחבר קודם',
   'pro.claim_login_button': 'התחברות',
-  'pro.claim_login_message':
-    'יש להתחבר לחשבון שיהיה הבעלים של חדר ה-PRO ולהשלים את הגדרת הכינוי. במהלך הפעולה הקישור נשמר רק בזיכרון של הכרטיסייה הזאת.',
   'pro.claim_popup_blocked_message':
     'הדפדפן חסם את חלון ההתחברות. יש לאפשר חלונות קופצים עבור MUSIXQUARE ולנסות שוב.',
   'pro.claim_existing_account_title': 'התחברות באמצעות החשבון המקושר',

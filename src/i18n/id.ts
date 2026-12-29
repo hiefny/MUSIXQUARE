@@ -325,7 +325,6 @@ const id: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Kontrol pemutaran',
   'connect.permission_members_kick': 'Keluarkan anggota',
   'connect.permission_chat_notice': 'Kirim pengumuman di chat',
-  'connect.permission_inherited': 'Izin dasar',
   'connect.kick_member_message': 'Keluarkan semua perangkat yang terhubung sebagai {{name}}?',
   'connect.device_toggle': 'Perangkat terhubung milik {{name}}',
   'connect.device_label': 'Perangkat {{platform}} ({{code}})',
@@ -811,8 +810,6 @@ const id: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Tautan ini tidak dapat digunakan lagi',
   'pro.claim_login_title': 'Masuk terlebih dahulu',
   'pro.claim_login_button': 'Masuk',
-  'pro.claim_login_message':
-    'Masuk dengan akun yang akan memiliki ruang PRO ini dan selesaikan pengaturan nama panggilan. Tautan hanya disimpan dalam memori tab ini.',
   'pro.claim_popup_blocked_message':
     'Browser memblokir jendela masuk. Izinkan pop-up untuk MUSIXQUARE, lalu coba lagi.',
   'pro.claim_existing_account_title': 'Masuk dengan akun yang terhubung',
@@ -920,7 +917,6 @@ const id: Record<I18nKey, string> = {
     'Jika dihapus untuk semua orang, pengumuman juga akan hilang dari layar orang lain.',
   'chat.notice_close_here': 'Hanya di layar saya',
   'chat.notice_close_everyone': 'Hapus untuk semua orang',
-  'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT hanya tersedia di ruang PRO',
   'chat.bot_processing': 'BOT sedang memproses permintaan...',
   'chat.bot_busy': 'Kirim lagi setelah permintaan saat ini selesai',

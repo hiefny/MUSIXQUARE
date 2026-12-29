@@ -320,7 +320,6 @@ const en: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Playback control',
   'connect.permission_members_kick': 'Kick members',
   'connect.permission_chat_notice': 'Post chat notices',
-  'connect.permission_inherited': 'Included by default',
   'connect.kick_member_message': 'Remove every device connected as {{name}}?',
   'connect.device_toggle': 'Connected devices for {{name}}',
   'connect.device_label': '{{platform}} device ({{code}})',
@@ -476,7 +475,6 @@ const en: Record<I18nKey, string> = {
     "If you remove it for everyone, the notice also disappears from other people's screens.",
   'chat.notice_close_here': 'Only on my screen',
   'chat.notice_close_everyone': 'Remove for everyone',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT is only available in PRO rooms',
   'chat.bot_processing': 'BOT is working on it...',
   'chat.bot_busy': 'Send it again after the current request finishes',
@@ -904,8 +902,6 @@ const en: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'This link can no longer be used',
   'pro.claim_login_title': 'Sign in first',
   'pro.claim_login_button': 'Sign in',
-  'pro.claim_login_message':
-    "Sign in with the account that will own this PRO room and finish setting your nickname. The link is kept only in this tab's memory while you continue.",
   'pro.claim_popup_blocked_message':
     'Your browser blocked the sign-in window. Allow pop-ups for MUSIXQUARE, then try again.',
   'pro.claim_existing_account_title': 'Sign in with the linked account',

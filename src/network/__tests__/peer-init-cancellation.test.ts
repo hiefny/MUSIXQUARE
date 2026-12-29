@@ -6,7 +6,6 @@ import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import type { DataConnection, PeerInstance } from '../../types/index.ts';
-import { registerProRoomSignalingReconnectHandler } from '../../pro-room/lifecycle-hook.ts';
 import { t } from '../../i18n/index.ts';
 
 const mocks = vi.hoisted(() => ({
@@ -163,7 +162,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  registerProRoomSignalingReconnectHandler(null);
   setState('setup.sessionStarted', false);
   cancelPendingSessionSetup();
   clearAllManagedTimers();
@@ -1169,21 +1167,6 @@ describe('network initialization ownership', () => {
     expect(mocks.showDialog).not.toHaveBeenCalled();
   });
 
-  it('keeps ordinary-room signaling reconnect independent of the PRO ticket hook', async () => {
-    const peer = makePeer('STANDARD-HOST', true);
-    mocks.createTransportPeer.mockResolvedValueOnce(peer);
-    const prepareFreshTicket = vi.fn(async () => true);
-    registerProRoomSignalingReconnectHandler(prepareFreshTicket);
-    await createHostSessionWithShortCode(1);
-    vi.useFakeTimers();
-
-    peer.fire('disconnected');
-    await vi.advanceTimersByTimeAsync(1_000);
-
-    expect(peer.reconnect).toHaveBeenCalledOnce();
-    expect(prepareFreshTicket).not.toHaveBeenCalled();
-  });
-
   it('surfaces a guest peer initialization error exactly once', async () => {
     const pendingPeer = makePeer('GUEST-INIT', false);
     const errors = vi.fn();
@@ -1336,50 +1319,6 @@ describe('network initialization ownership', () => {
     expect(getPeer()).toBe(peerB);
     expect(mocks.showDialog).not.toHaveBeenCalled();
   });
-
-  it.each([true, false])(
-    'preserves a replacement peer retry budget when the old PRO ticket settles to %s',
-    async (ticketReady) => {
-      vi.useFakeTimers();
-      const peerA = makePeer('PRO-A', true);
-      const peerB = makePeer('STANDARD-B', true);
-      const oldTicket = deferred<boolean>();
-      const prepareFreshTicket = vi.fn(() => oldTicket.promise);
-      registerProRoomSignalingReconnectHandler(prepareFreshTicket);
-      mocks.createTransportPeer.mockResolvedValueOnce(peerA).mockResolvedValueOnce(peerB);
-
-      await createHostSessionWithShortCode(1);
-      setState('network.sessionCode', '000001');
-      setState('setup.sessionStarted', true);
-      peerA.fire('disconnected');
-      await vi.advanceTimersByTimeAsync(1_000);
-      expect(prepareFreshTicket).toHaveBeenCalledOnce();
-
-      // Leave while the old credential request is in flight, then start a new
-      // room whose independent reconnect flight has already consumed one try.
-      leaveSession();
-      setState('network.appRole', 'host');
-      const newCode = await createHostSessionWithShortCode(1);
-      setState('network.sessionCode', newCode);
-      setState('setup.sessionStarted', true);
-      peerB.fire('disconnected');
-      await vi.advanceTimersByTimeAsync(1_000);
-      expect(peerB.reconnect).toHaveBeenCalledOnce();
-      expect(getState('network.signalingHealth').attempt).toBe(2);
-
-      oldTicket.resolve(ticketReady);
-      await vi.advanceTimersByTimeAsync(2_000);
-
-      expect(getPeer()).toBe(peerB);
-      expect(peerA.reconnect).not.toHaveBeenCalled();
-      expect(peerB.reconnect).toHaveBeenCalledTimes(2);
-      expect(getState('network.signalingHealth').attempt).toBe(3);
-      await vi.advanceTimersByTimeAsync(27_000);
-      expect(peerB.reconnect).toHaveBeenCalledTimes(5);
-      await vi.advanceTimersByTimeAsync(8_000);
-      expect(getState('network.signalingHealth').status).toBe('exhausted');
-    },
-  );
 
   it('does not let host A publish after cancellation and host B succeeds', async () => {
     const lateA = deferred<PeerInstance>();

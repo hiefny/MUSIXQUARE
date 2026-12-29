@@ -123,10 +123,6 @@ import {
   showRoomCapabilityRequired,
 } from '../rooms/permission-feedback.ts';
 import {
-  clearProRoomTrackChangeIntent,
-  isProRoomTrackChangeIntentPending,
-} from '../player/track-change-intent.ts';
-import {
   getSystemAudioCapturedStartSurface,
   hasSystemAudioDeviceCapacity,
   isSystemAudioCaptureActive,
@@ -240,7 +236,6 @@ function isFilePlayButtonLoading(): boolean {
   const lifecycle = getState('playback.lifecycle');
   return (
     _scheduledFileStartLoading ||
-    isProRoomTrackChangeIntentPending() ||
     // At the end of the playlist nothing is on its way, and no mode is set.
     (isPlaybackModeFile() && isEndedAdvanceWaiting()) ||
     lifecycle === PLAYBACK_STATE.DOWNLOADING ||
@@ -310,7 +305,6 @@ function isPauseControlReady(): boolean {
     hasTransportMedia() &&
     !_proPlaybackControlLoading &&
     (!_proPlaybackTransitionLoading || _proPlaybackRealigning) &&
-    !isProRoomTrackChangeIntentPending() &&
     (_proPlaybackRealigning || !isPlaybackModeFile() || !isFilePipelineBusyForPlay()) &&
     hasRoomCapability('playback.control')
   );
@@ -2479,34 +2473,13 @@ export function initPlayerControls(): void {
     refreshFilePlayButtonLoading();
     syncMainSyncButtonState();
   });
-  _busScope.on('state:network.pendingTrackChangeQueueItemId', () => {
-    refreshFilePlayButtonLoading();
-    syncMainSyncButtonState();
-  });
-  _busScope.on('state:network.hostConn', (hostConn) => {
-    if (!hostConn && isProRoomTrackChangeIntentPending()) {
-      clearProRoomTrackChangeIntent();
-    }
-  });
-  _busScope.on('state:network.isOperator', (isOperator) => {
-    if (!isOperator && isProRoomTrackChangeIntentPending()) {
-      clearProRoomTrackChangeIntent();
-    }
+  _busScope.on('state:network.isOperator', () => {
     // A standard-room ADMIN grant/revoke changes media-source capabilities
     // without changing hostConn or room.context.
     syncMediaSourceButtonAuthority();
     syncQueueModeButtonAuthority();
     syncPlayButtonAuthority();
     syncVolumeAuthorityUI();
-  });
-  _busScope.on('state:room.context', () => {
-    const context = getState('room.context');
-    if (
-      isProRoomTrackChangeIntentPending() &&
-      (context.kind !== 'pro' || context.role !== 'member')
-    ) {
-      clearProRoomTrackChangeIntent();
-    }
   });
   _busScope.on('network:administrator-rights-ended', () => {
     closeMediaWindowsWithoutPermission();
@@ -2543,13 +2516,6 @@ export function initPlayerControls(): void {
   _busScope.on('state:playlist.items', () => {
     syncPlayButtonAuthority();
     syncMainSyncButtonState();
-    const pendingQueueItemId = getState('network.pendingTrackChangeQueueItemId');
-    if (
-      pendingQueueItemId &&
-      !getState('playlist.items').some((item) => item.queueItemId === pendingQueueItemId)
-    ) {
-      clearProRoomTrackChangeIntent();
-    }
   });
 
   // Player actions
@@ -2574,7 +2540,6 @@ export function initPlayerControls(): void {
       isPlaybackModeFile() &&
       getState('playback.activity') === 'paused' &&
       !isFilePipelineBusyForPlay() &&
-      !isProRoomTrackChangeIntentPending() &&
       hasRoomCapability('playback.control')
     ) {
       bus.emit('audio:file-play-gesture');

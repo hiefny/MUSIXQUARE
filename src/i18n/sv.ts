@@ -326,7 +326,6 @@ const sv: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Styra uppspelning',
   'connect.permission_members_kick': 'Ta bort medlemmar',
   'connect.permission_chat_notice': 'Publicera chattanslag',
-  'connect.permission_inherited': 'Ingår',
   'connect.kick_member_message': 'Ta bort alla enheter som är anslutna som {{name}}?',
   'connect.device_toggle': 'Anslutna enheter för {{name}}',
   'connect.device_label': '{{platform}}-enhet ({{code}})',
@@ -483,7 +482,6 @@ const sv: Record<I18nKey, string> = {
     'Om du tar bort anslaget för alla försvinner det även från de andras skärmar.',
   'chat.notice_close_here': 'Bara på min skärm',
   'chat.notice_close_everyone': 'Ta bort för alla',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT är bara tillgänglig i PRO-rum',
   'chat.bot_processing': 'BOT arbetar med begäran…',
   'chat.bot_busy': 'Skicka den igen när den aktuella begäran är klar',
@@ -921,8 +919,6 @@ const sv: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Länken kan inte längre användas',
   'pro.claim_login_title': 'Logga in först',
   'pro.claim_login_button': 'Logga in',
-  'pro.claim_login_message':
-    'Logga in med kontot som ska äga PRO-rummet och slutför inställningen av smeknamnet. Medan du fortsätter sparas länken bara i minnet för den här fliken.',
   'pro.claim_popup_blocked_message':
     'Webbläsaren blockerade inloggningsfönstret. Tillåt popup-fönster för MUSIXQUARE och försök igen.',
   'pro.claim_existing_account_title': 'Logga in med det länkade kontot',

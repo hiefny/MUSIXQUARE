@@ -319,7 +319,6 @@ const ta: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'பிளேபேக் கட்டுப்பாடு',
   'connect.permission_members_kick': 'உறுப்பினர்களை நீக்குதல்',
   'connect.permission_chat_notice': 'அரட்டை அறிவிப்புகளை இடுதல்',
-  'connect.permission_inherited': 'உள்ளடங்கியது',
   'connect.kick_member_message': '{{name}} என இணைந்துள்ள எல்லாச் சாதனங்களையும் நீக்கவா?',
   'connect.device_toggle': '{{name}}-இன் இணைக்கப்பட்ட சாதனங்கள்',
   'connect.device_label': '{{platform}} சாதனம் ({{code}})',
@@ -473,7 +472,6 @@ const ta: Record<I18nKey, string> = {
     'அனைவருக்கும் அகற்றினால், மற்றவர்களின் திரையிலிருந்தும் அறிவிப்பு மறைந்துவிடும்.',
   'chat.notice_close_here': 'என் திரையில் மட்டும்',
   'chat.notice_close_everyone': 'அனைவருக்கும் அகற்று',
-  'chat.system_sender': 'சிஸ்டம்',
   'chat.bot_unavailable': 'BOT ஆனது PRO அறைகளில் மட்டுமே கிடைக்கும்',
   'chat.bot_processing': 'BOT இதைச் செயலாக்குகிறது...',
   'chat.bot_busy': 'தற்போதைய கோரிக்கை முடிந்த பிறகு மீண்டும் அனுப்பவும்',
@@ -898,8 +896,6 @@ const ta: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'இந்த இணைப்பை இனி பயன்படுத்த முடியாது',
   'pro.claim_login_title': 'முதலில் உள்நுழையவும்',
   'pro.claim_login_button': 'உள்நுழை',
-  'pro.claim_login_message':
-    'இந்த PRO அறையின் உரிமையாளராக இருக்கும் கணக்கில் உள்நுழைந்து, அதன் புனைப்பெயரை அமைத்து முடிக்கவும். நீங்கள் தொடரும்போது இந்த இணைப்பு இந்தத் தாவலின் நினைவகத்தில் மட்டுமே வைக்கப்படும்.',
   'pro.claim_popup_blocked_message':
     'உங்கள் உலாவி உள்நுழைவுச் சாளரத்தைத் தடுத்தது. MUSIXQUARE-க்கு பாப்-அப்களை அனுமதித்து மீண்டும் முயலவும்.',
   'pro.claim_existing_account_title': 'இணைக்கப்பட்ட கணக்கில் உள்நுழையவும்',

@@ -318,7 +318,6 @@ const ur: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'پلے بیک کنٹرول',
   'connect.permission_members_kick': 'ارکان کو نکالنا',
   'connect.permission_chat_notice': 'چیٹ اطلاعات پوسٹ کرنا',
-  'connect.permission_inherited': 'شامل',
   'connect.kick_member_message': '{{name}} کے نام سے منسلک تمام آلات ہٹا دیں؟',
   'connect.device_toggle': '{{name}} کے منسلک آلات',
   'connect.device_label': '‏{{platform}} آلہ ({{code}})',
@@ -471,7 +470,6 @@ const ur: Record<I18nKey, string> = {
   'chat.notice_close_message': 'سب کے لیے ہٹانے پر اطلاع دوسروں کی اسکرین سے بھی ہٹ جائے گی۔',
   'chat.notice_close_here': 'صرف میری اسکرین پر',
   'chat.notice_close_everyone': 'سب کے لیے ہٹائیں',
-  'chat.system_sender': 'سسٹم',
   'chat.bot_unavailable': 'BOT صرف PRO کمروں میں دستیاب ہے',
   'chat.bot_processing': 'BOT درخواست پر کام کر رہا ہے...',
   'chat.bot_busy': 'موجودہ درخواست مکمل ہونے کے بعد دوبارہ بھیجیں',
@@ -902,8 +900,6 @@ const ur: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'یہ لنک اب استعمال نہیں ہو سکتا',
   'pro.claim_login_title': 'پہلے سائن ان کریں',
   'pro.claim_login_button': 'سائن ان',
-  'pro.claim_login_message':
-    'اس اکاؤنٹ سے سائن ان کریں جو اس PRO کمرے کا مالک ہوگا، اور اس کا عرفی نام مقرر کرنا مکمل کریں۔ جاری رکھتے وقت لنک صرف اسی ٹیب کی میموری میں محفوظ رہے گا۔',
   'pro.claim_popup_blocked_message':
     'آپ کے براؤزر نے سائن ان ونڈو روک دی۔ MUSIXQUARE کے لیے پاپ اپ کی اجازت دے کر دوبارہ کوشش کریں۔',
   'pro.claim_existing_account_title': 'منسلک اکاؤنٹ سے سائن ان کریں',

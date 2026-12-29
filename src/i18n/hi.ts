@@ -318,7 +318,6 @@ const hi: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'प्लेबैक नियंत्रण',
   'connect.permission_members_kick': 'सदस्यों को निकालें',
   'connect.permission_chat_notice': 'चैट सूचनाएँ पोस्ट करें',
-  'connect.permission_inherited': 'शामिल',
   'connect.kick_member_message': '{{name}} के रूप में जुड़े सभी डिवाइस निकालने हैं?',
   'connect.device_toggle': '{{name}} के कनेक्टेड डिवाइस',
   'connect.device_label': '{{platform}} डिवाइस ({{code}})',
@@ -468,7 +467,6 @@ const hi: Record<I18nKey, string> = {
   'chat.notice_close_message': 'सभी के लिए हटाने पर सूचना दूसरों की स्क्रीन से भी हट जाएगी।',
   'chat.notice_close_here': 'सिर्फ़ मेरी स्क्रीन पर',
   'chat.notice_close_everyone': 'सभी के लिए हटाएँ',
-  'chat.system_sender': 'सिस्टम',
   'chat.bot_unavailable': 'BOT केवल PRO रूम में उपलब्ध है',
   'chat.bot_processing': 'BOT इस पर काम कर रहा है...',
   'chat.bot_busy': 'मौजूदा अनुरोध पूरा होने के बाद फिर से भेजें',
@@ -880,8 +878,6 @@ const hi: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'यह लिंक अब इस्तेमाल नहीं किया जा सकता',
   'pro.claim_login_title': 'पहले साइन इन करें',
   'pro.claim_login_button': 'साइन इन करें',
-  'pro.claim_login_message':
-    'उस अकाउंट से साइन इन करें जो इस PRO रूम का मालिक होगा और उसका निकनेम सेट करना पूरा करें। आगे बढ़ते समय लिंक केवल इस टैब की मेमोरी में रखा जाएगा।',
   'pro.claim_popup_blocked_message':
     'आपके ब्राउज़र ने साइन-इन विंडो रोक दी। MUSIXQUARE के लिए पॉप-अप की अनुमति दें, फिर कोशिश करें।',
   'pro.claim_existing_account_title': 'लिंक किए गए अकाउंट से साइन इन करें',

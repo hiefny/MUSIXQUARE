@@ -322,7 +322,6 @@ const ja: Record<I18nKey, string> = {
   'connect.permission_playback_control': '再生を操作',
   'connect.permission_members_kick': 'メンバーを退出させる',
   'connect.permission_chat_notice': 'チャットにお知らせを投稿',
-  'connect.permission_inherited': '基本権限',
   'connect.kick_member_message': '{{name}}として接続中のすべてのデバイスを退出させますか？',
   'connect.device_toggle': '{{name}}の接続デバイス',
   'connect.device_label': '{{platform}}デバイス（{{code}}）',
@@ -812,8 +811,6 @@ const ja: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'このリンクはもう使用できません',
   'pro.claim_login_title': '先にログインしてください',
   'pro.claim_login_button': 'ログイン',
-  'pro.claim_login_message':
-    'このPROルームのオーナーになるアカウントでログインし、ニックネーム設定を完了してください。リンクはこのタブのメモリ内だけに保持されます。',
   'pro.claim_popup_blocked_message':
     'ブラウザによってログイン用のポップアップがブロックされました。MUSIXQUAREのポップアップを許可して、もう一度お試しください。',
   'pro.claim_existing_account_title': '連携済みのアカウントでログインしてください',
@@ -923,7 +920,6 @@ const ja: Record<I18nKey, string> = {
     '全員の画面から取り下げると、ほかの人の画面からもお知らせが消えます。',
   'chat.notice_close_here': '自分の画面だけ',
   'chat.notice_close_everyone': '全員の画面から取り下げる',
-  'chat.system_sender': 'システム',
   'chat.bot_unavailable': 'BOTはPROルームでのみ利用できます',
   'chat.bot_processing': 'BOTがリクエストを処理しています…',
   'chat.bot_busy': '前のリクエストが終わってから、もう一度送ってください',

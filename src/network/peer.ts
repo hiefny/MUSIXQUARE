@@ -29,10 +29,7 @@ import { createTransportPeer, type TransportPeerOptions } from './transport/inde
 import { prepareRoomSessionFeatures } from './room-session-feature-loader.ts';
 import type { TransportBackgroundRecoveryResult } from './transport/types.ts';
 import { setPlaybackIdle } from '../player/ownership.ts';
-import {
-  requestProRoomLeave,
-  requestProRoomSignalingReconnect,
-} from '../pro-room/lifecycle-hook.ts';
+import { requestProRoomLeave } from '../pro-room/lifecycle-hook.ts';
 import { isProRoomCode } from '../pro-room/room-code.ts';
 import { requestProRoomTransportRecovery } from '../pro-room/transport-recovery.ts';
 import { resetGuestSystemAudioShareRoute } from './system-audio-delivery.ts';
@@ -632,8 +629,8 @@ function bindBrowserConnectivityRecovery(): void {
   });
 }
 
-async function performScheduledPeerReconnect(expectedPeer: PeerInstance): Promise<void> {
-  let peer = getPeer();
+function performScheduledPeerReconnect(expectedPeer: PeerInstance): void {
+  const peer = getPeer();
   if (peer !== expectedPeer) return;
   if (stopExpiredSignalingRecovery(peer)) return;
   if (peer.destroyed) {
@@ -645,32 +642,6 @@ async function performScheduledPeerReconnect(expectedPeer: PeerInstance): Promis
     publishSignalingRecovered();
     _reconnectAttempts = 0;
     return;
-  }
-
-  const proRoom =
-    getState('room.context').kind === 'pro' || isProRoomCode(getState('network.sessionCode'));
-  if (proRoom) {
-    log.info('[Transport] Requesting a fresh PRO signaling ticket before reconnect');
-    const credentialReady = await requestProRoomSignalingReconnect();
-    peer = getPeer();
-    // The credential request can outlive leave/rejoin. Its completion must not
-    // reset a replacement peer's retry count or shorten its next backoff.
-    if (peer !== expectedPeer) return;
-    if (stopExpiredSignalingRecovery(peer)) return;
-    if (peer.destroyed) {
-      _reconnectAttempts = 0;
-      return;
-    }
-    if (!peer.disconnected) {
-      publishSignalingRecovered();
-      _reconnectAttempts = 0;
-      return;
-    }
-    if (!credentialReady) {
-      log.warn('[Transport] Fresh PRO signaling ticket unavailable; retrying with backoff');
-      attemptPeerReconnect();
-      return;
-    }
   }
 
   log.info(`[Transport] Calling reconnect() (attempt ${_reconnectAttempts})`);
@@ -744,9 +715,7 @@ function attemptPeerReconnect(): void {
   armSignalingReconnect(
     peer,
     () => {
-      performScheduledPeerReconnect(peer).catch((error) => {
-        log.warn('[Transport] Scheduled signaling reconnect failed', error);
-      });
+      performScheduledPeerReconnect(peer);
     },
     delay,
   );
@@ -815,9 +784,7 @@ export function retryPeerSignalingConnection(): boolean {
   _signalingReconnectRefused = false;
   _reconnectAttempts = 1;
   publishSignalingReconnectAttempt(_reconnectAttempts, MAX_RECONNECT_ATTEMPTS);
-  performScheduledPeerReconnect(peer).catch((error) => {
-    log.warn('[Transport] Manual signaling reconnect failed', error);
-  });
+  performScheduledPeerReconnect(peer);
   return true;
 }
 
@@ -992,12 +959,6 @@ function setupPeerEvents(peer: PeerInstance): void {
   peer.on('room-member-deleted', (memberId) => {
     if (getPeer() !== peer || getRoomContext().kind !== 'standard') return;
     bus.emit('network:standard-room-account-deleted', { memberId });
-  });
-
-  peer.on('pro-epoch-advanced', () => {
-    if (getPeer() !== peer) return;
-    log.info('[Transport] PRO coordinator epoch advanced; rebuilding transport');
-    requestProRoomTransportRecovery();
   });
 
   peer.on('error', (err: unknown) => {

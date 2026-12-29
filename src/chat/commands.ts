@@ -39,7 +39,6 @@ import {
   isNoticeOff,
   noteChatSentToHost,
   publishBotChatResult,
-  rememberPinnedNotice,
   sendWhisperToPerson,
   type BotChatResult,
 } from './protocol.ts';
@@ -448,16 +447,9 @@ function cmdNotice(_: string[], rawArgs: string): CommandResult {
   const senderLabel = getState('network.myDeviceLabel') || 'HOST';
 
   if (getRoomContext().kind === 'pro') {
-    const payload = {
-      type: MSG.CHAT_NOTICE,
-      senderLabel,
-      text: rawArgs.trim(),
-      ts: Date.now(),
-      attention: true,
-    };
+    const postedAt = Date.now();
     if (!sendProChatCommand({ kind: 'notice', text: rawArgs.trim() })) return false;
-    rememberPinnedNotice(payload);
-    addNoticeChatMessage(senderLabel, rawArgs.trim(), payload.ts);
+    addNoticeChatMessage(senderLabel, rawArgs.trim(), postedAt);
     playAnnouncementSound();
   } else if (isPhysicalStandardHost()) {
     publishRoomNotice(senderLabel, rawArgs.trim());

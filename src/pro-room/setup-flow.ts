@@ -425,46 +425,35 @@ async function showClaimRequestRejected(message = t('pro.claim_failed_message'))
   });
 }
 
-async function requestClaimAccountLogin(options: {
-  requiresExistingAccount: boolean;
+/**
+ * Signs in with the account of the link, which already exists. Before the
+ * first activation confirmProRoomActivationAccount asks for the account.
+ */
+async function requestClaimAccountLogin(
   /** This browser is signed in, but not with the account of the link. */
-  chooseAnotherAccount?: boolean;
-}): Promise<boolean> {
+  chooseAnotherAccount = false,
+): Promise<boolean> {
   let popupWasBlocked = false;
-  let chooseAnotherAccount = options.chooseAnotherAccount === true;
   let failedLogin: 'account.login_cancelled' | 'account.login_failed' | null = null;
   while (true) {
     const loginAttempt: {
       current: Promise<AccountLoginPopupOutcome> | null;
     } = { current: null };
-    const popupOptions: AccountLoginPopupOptions = options.requiresExistingAccount
-      ? {
-          acceptIncompleteProfile: true,
-          forceGoogleAccountChooser: chooseAnotherAccount,
-        }
-      : {};
-    const showingExistingAccountGuidance = options.requiresExistingAccount && !popupWasBlocked;
+    const popupOptions: AccountLoginPopupOptions = {
+      acceptIncompleteProfile: true,
+      forceGoogleAccountChooser: chooseAnotherAccount,
+    };
     const message = t(
-      popupWasBlocked
-        ? 'pro.claim_popup_blocked_message'
-        : showingExistingAccountGuidance
-          ? 'pro.claim_existing_account_message'
-          : 'pro.claim_login_message',
+      popupWasBlocked ? 'pro.claim_popup_blocked_message' : 'pro.claim_existing_account_message',
     );
     const result = await showDialog({
-      title: t(
-        showingExistingAccountGuidance
-          ? 'pro.claim_existing_account_title'
-          : 'pro.claim_login_title',
-      ),
+      title: t(popupWasBlocked ? 'pro.claim_login_title' : 'pro.claim_existing_account_title'),
       message: failedLogin ? `${message}\n\n${t(failedLogin)}` : message,
       buttonText: t(
         popupWasBlocked
           ? 'common.retry'
-          : showingExistingAccountGuidance
-            ? chooseAnotherAccount
-              ? 'pro.claim_choose_account_button'
-              : 'pro.claim_login_button'
+          : chooseAnotherAccount
+            ? 'pro.claim_choose_account_button'
             : 'pro.claim_login_button',
       ),
       secondaryText: t('common.cancel'),
@@ -478,7 +467,7 @@ async function requestClaimAccountLogin(options: {
     const outcome: AccountLoginPopupOutcome = await (loginAttempt.current ??
       Promise.resolve('error' as const));
     if (outcome === 'authenticated') return true;
-    if (outcome === 'profile-incomplete' && options.requiresExistingAccount) {
+    if (outcome === 'profile-incomplete') {
       // Owner transfer and recovery are issued only for an already completed,
       // active account. A new/incomplete profile therefore proves that Google
       // returned a different identity. Keep the claim in this closure and let
@@ -552,13 +541,7 @@ async function runClaimProtectedOperation<T>(
           await showUnavailable(t('pro.claim_login_title'), t('account.login_failed'));
           return { ok: false };
         }
-        if (
-          !(await requestClaimAccountLogin({
-            requiresExistingAccount: options.requiresExistingAccount === true,
-          }))
-        ) {
-          return { ok: false };
-        }
+        if (!(await requestClaimAccountLogin())) return { ok: false };
         accountLoginCompleted = true;
         continue;
       }
@@ -566,14 +549,7 @@ async function runClaimProtectedOperation<T>(
       if (isClaimAccountConflict(error)) {
         // The link is good, only the account is another one. An activation
         // confirms the chosen account anew, because its intent no longer holds.
-        if (
-          await requestClaimAccountLogin({
-            requiresExistingAccount: true,
-            chooseAnotherAccount: true,
-          })
-        ) {
-          continue;
-        }
+        if (await requestClaimAccountLogin(true)) continue;
         return { ok: false };
       }
 

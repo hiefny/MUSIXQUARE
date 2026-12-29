@@ -318,7 +318,6 @@ const vi: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Điều khiển phát',
   'connect.permission_members_kick': 'Mời thành viên ra',
   'connect.permission_chat_notice': 'Đăng thông báo trò chuyện',
-  'connect.permission_inherited': 'Đã bao gồm',
   'connect.kick_member_message': 'Mời tất cả thiết bị đang kết nối với tên {{name}} ra khỏi phòng?',
   'connect.device_toggle': 'Thiết bị đã kết nối của {{name}}',
   'connect.device_label': 'Thiết bị {{platform}} ({{code}})',
@@ -797,8 +796,6 @@ const vi: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Liên kết này không còn sử dụng được',
   'pro.claim_login_title': 'Hãy đăng nhập trước',
   'pro.claim_login_button': 'Đăng nhập',
-  'pro.claim_login_message':
-    'Đăng nhập bằng tài khoản sẽ sở hữu phòng PRO này và hoàn tất thiết lập biệt danh. Liên kết sẽ chỉ được giữ trong bộ nhớ của thẻ này trong quá trình này.',
   'pro.claim_popup_blocked_message':
     'Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên cho MUSIXQUARE rồi thử lại.',
   'pro.claim_existing_account_title': 'Đăng nhập bằng tài khoản đã liên kết',
@@ -906,7 +903,6 @@ const vi: Record<I18nKey, string> = {
     'Nếu gỡ cho mọi người, thông báo cũng sẽ biến mất khỏi màn hình của người khác.',
   'chat.notice_close_here': 'Chỉ trên màn hình của tôi',
   'chat.notice_close_everyone': 'Gỡ cho mọi người',
-  'chat.system_sender': 'HỆ THỐNG',
   'chat.bot_unavailable': 'BOT chỉ dùng được trong phòng PRO',
   'chat.bot_processing': 'BOT đang xử lý yêu cầu...',
   'chat.bot_busy': 'Hãy gửi lại sau khi yêu cầu hiện tại hoàn tất',

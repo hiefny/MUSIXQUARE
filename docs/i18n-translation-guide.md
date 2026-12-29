@@ -67,7 +67,7 @@ which ones still say the old meaning.
    the build.
 6. **Keep ALL-CAPS** only where the target script has letter case (Latin,
    Cyrillic). Caseless scripts (CJK, Thai) ignore it. Caps source values:
-   `youtube.tap_to_play` = "TAP TO PLAY", `chat.system_sender` = "SYSTEM".
+   `youtube.tap_to_play` = "TAP TO PLAY".
 7. **Keep toast lines short; the toast never cuts authored copy.** Since
    2026-10-15, `src/ui/toast.ts` shows authored toast copy in full. A long line
    wraps, and the toast stays up longer (50 ms per character, up to 7 s). It

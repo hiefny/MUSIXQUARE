@@ -1656,11 +1656,7 @@ describe('standard owner-sibling chat control routing', () => {
   });
 });
 
-function configureProKickTopology(
-  senderConn: DataConnection,
-  targetConn: DataConnection,
-  senderCapabilities: ConnectedPeer['roomCapabilities'] = ['members.manage'],
-): void {
+function configureProKickTopology(senderConn: DataConnection, targetConn: DataConnection): void {
   setState('network.appRole', 'host');
   setState('network.myId', '000001');
   setState('network.sessionCode', '000001');
@@ -1674,7 +1670,7 @@ function configureProKickTopology(
     capabilities: ['members.manage'],
   });
   setState('network.connectedPeers', [
-    memberManagementPeer('controller-member', senderConn, senderCapabilities),
+    memberManagementPeer('controller-member', senderConn, ['members.manage']),
     memberManagementPeer('target-member', targetConn),
   ]);
   setState(
@@ -1727,12 +1723,12 @@ function configureStandardKickTopology(
   );
 }
 
-describe('PRO controller member kick requests', () => {
+describe('member kick requests of an administrator', () => {
   function openConnection(peer: string): DataConnection {
     return { peer, open: true } as DataConnection;
   }
 
-  it('lets an active authenticated PRO controller ask the coordinator to kick a live member', async () => {
+  it('leaves a member kick in a PRO room to its server', async () => {
     const senderConn = openConnection('controller-member');
     const targetConn = openConnection('target-member');
     configureProKickTopology(senderConn, targetConn);
@@ -1742,14 +1738,18 @@ describe('PRO controller member kick requests', () => {
 
     await handleData({ type: MSG.REQUEST_KICK_DEVICE, targetPeerId: 'target-member' }, senderConn);
 
-    expect(kick).toHaveBeenCalledTimes(1);
-    expect(kick).toHaveBeenCalledWith('target-member');
+    expect(kick).not.toHaveBeenCalled();
   });
 
-  it('rejects a forged PRO sender without the server-projected capability', async () => {
+  it('rejects a sender without the member permission', async () => {
     const senderConn = openConnection('controller-member');
     const targetConn = openConnection('target-member');
-    configureProKickTopology(senderConn, targetConn, ['playback.control']);
+    configureStandardKickTopology(
+      senderConn,
+      targetConn,
+      { roomCapabilities: ['playback.control'] },
+      { isOp: false },
+    );
     initSync();
     const kick = vi.fn();
     bus.on('network:kick-device', kick);
@@ -1763,7 +1763,7 @@ describe('PRO controller member kick requests', () => {
     const staleSender = openConnection('controller-member');
     const liveSender = openConnection('controller-member');
     const targetConn = openConnection('target-member');
-    configureProKickTopology(liveSender, targetConn);
+    configureStandardKickTopology(liveSender, targetConn, {}, { isOp: false });
     initSync();
     const kick = vi.fn();
     bus.on('network:kick-device', kick);
@@ -1773,12 +1773,12 @@ describe('PRO controller member kick requests', () => {
     expect(kick).not.toHaveBeenCalled();
   });
 
-  it.each(['controller-member', '000001', 'owner-participant'])(
+  it.each(['controller-member', 'standard-host'])(
     'rejects self or coordinator target %s',
     async (targetPeerId) => {
       const senderConn = openConnection('controller-member');
       const targetConn = openConnection('target-member');
-      configureProKickTopology(senderConn, targetConn);
+      configureStandardKickTopology(senderConn, targetConn, {}, { isOp: false });
       initSync();
       const kick = vi.fn();
       bus.on('network:kick-device', kick);
@@ -1793,7 +1793,7 @@ describe('PRO controller member kick requests', () => {
     const senderConn = openConnection('controller-member');
     const targetConn = openConnection('target-member');
     const replacementTarget = openConnection('target-member');
-    configureProKickTopology(senderConn, targetConn);
+    configureStandardKickTopology(senderConn, targetConn, {}, { isOp: false });
     setState(
       'network.activeHostConnByPeerId',
       new Map([

@@ -17,7 +17,6 @@ export async function createTransportPeer(
 
 export type {
   PeerJsServerConfig,
-  ProSignalingOptions,
   TransportAnswerOptions,
   TransportCallOptions,
   TransportDataConnection,

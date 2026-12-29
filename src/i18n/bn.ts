@@ -318,7 +318,6 @@ const bn: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'প্লেব্যাক নিয়ন্ত্রণ',
   'connect.permission_members_kick': 'সদস্যদের সরানো',
   'connect.permission_chat_notice': 'চ্যাট নোটিশ পোস্ট করা',
-  'connect.permission_inherited': 'অন্তর্ভুক্ত',
   'connect.kick_member_message': '{{name}} হিসেবে সংযুক্ত সব ডিভাইস সরাবেন?',
   'connect.device_toggle': '{{name}}-এর সংযুক্ত ডিভাইসগুলো',
   'connect.device_label': '{{platform}} ডিভাইস ({{code}})',
@@ -471,7 +470,6 @@ const bn: Record<I18nKey, string> = {
   'chat.notice_close_message': 'সবার জন্য সরালে অন্যদের স্ক্রিন থেকেও নোটিশটি চলে যাবে।',
   'chat.notice_close_here': 'শুধু আমার স্ক্রিনে',
   'chat.notice_close_everyone': 'সবার জন্য সরান',
-  'chat.system_sender': 'সিস্টেম',
   'chat.bot_unavailable': 'BOT শুধু PRO রুমে পাওয়া যায়',
   'chat.bot_processing': 'BOT অনুরোধটি নিয়ে কাজ করছে...',
   'chat.bot_busy': 'চলমান অনুরোধটি শেষ হলে আবার পাঠান',
@@ -889,8 +887,6 @@ const bn: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'এই লিংক আর ব্যবহার করা যাবে না',
   'pro.claim_login_title': 'আগে সাইন ইন করুন',
   'pro.claim_login_button': 'সাইন ইন করুন',
-  'pro.claim_login_message':
-    'যে অ্যাকাউন্ট এই PRO রুমের মালিক হবে সেটি দিয়ে সাইন ইন করুন এবং ডাকনাম ঠিক করা সম্পন্ন করুন। চালিয়ে যাওয়ার সময় লিংকটি শুধু এই ট্যাবের মেমোরিতে রাখা হবে।',
   'pro.claim_popup_blocked_message':
     'আপনার ব্রাউজার সাইন-ইন উইন্ডোটি আটকে দিয়েছে। MUSIXQUARE-এর জন্য পপ-আপের অনুমতি দিয়ে আবার চেষ্টা করুন।',
   'pro.claim_existing_account_title': 'যুক্ত অ্যাকাউন্ট দিয়ে সাইন ইন করুন',

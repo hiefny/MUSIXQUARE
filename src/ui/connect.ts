@@ -1047,7 +1047,8 @@ async function changeProRoomPin(disable = false): Promise<void> {
 /**
  * Standard rooms: the host types the PIN in the same two-step dialog as PRO.
  * The PIN stays only in this tab's memory (the transport replays it); the eye
- * shows it on request. Turning protection off stays immediate, with no dialog.
+ * shows it on request. Turning protection off stays immediate, with no dialog,
+ * and another PIN means off, then on again.
  */
 async function changeStandardRoomPinFromConnect(disable = false): Promise<void> {
   if (_roomPinChangeInFlight || _guardRoomPasswordCtrl()) return;
@@ -1056,14 +1057,13 @@ async function changeStandardRoomPinFromConnect(disable = false): Promise<void> 
     _standardRoomPinShown = false;
     setState('network.roomPasswordRequired', false);
     // Also disarms the removal of an older, still-pending "Everyone rejoins".
-    changeStandardRoomPin(null, { enabling: false }).catch((error: unknown) => {
+    changeStandardRoomPin(null).catch((error: unknown) => {
       log.warn('[Connect] Standard room password removal failed', error);
     });
     showToast(t('connect.room_password_disabled'));
     return;
   }
 
-  const enabling = !getState('network.roomPasswordRequired');
   const initialRoom = getRoomContext();
   const initialDeviceId = getState('network.myId');
   const initialSessionCode = getState('network.sessionCode');
@@ -1086,13 +1086,11 @@ async function changeStandardRoomPinFromConnect(disable = false): Promise<void> 
   const offDevice = bus.on('state:network.myId', invalidate);
   const unlockControls = lockRoomPasswordControls();
   try {
-    const choice = await _askRoomPin(enabling, _hasOtherConnectedDevices(), abort.signal);
+    const choice = await _askRoomPin(true, _hasOtherConnectedDevices(), abort.signal);
     if (!choice || !isCurrent()) return;
-    const wasRequired = getState('network.roomPasswordRequired');
     setState('network.roomPasswordRequired', true);
     const outcome = await changeStandardRoomPin(choice.pin, {
       membership: choice.membership,
-      enabling,
     });
     if (!isCurrent()) return;
     if (outcome !== 'unsupported') {
@@ -1104,11 +1102,11 @@ async function changeStandardRoomPinFromConnect(disable = false): Promise<void> 
       _standardRoomPinShown = false;
     }
     if (outcome === 'applied') {
-      showToast(t(enabling ? 'pro.pin_enabled' : 'pro.pin_changed'));
+      showToast(t('pro.pin_enabled'));
     } else if (outcome === 'pending') {
       showToast(t('connect.room_password_apply_pending'));
     } else {
-      setState('network.roomPasswordRequired', wasRequired);
+      setState('network.roomPasswordRequired', false);
       showToast(t('error.network_generic'));
     }
   } catch (error) {
@@ -1197,7 +1195,6 @@ interface AdministratorView {
   displayName: string;
   isOwner: boolean;
   permissions: ProRoomPermissionSet;
-  inheritedPermissions: ProRoomPermission[];
   onlineDeviceCount: number;
 }
 
@@ -1284,7 +1281,6 @@ function _administratorsForMembers(members: readonly ConnectedRoomMember[]): Adm
       displayName: administrator.displayName,
       isOwner: administrator.role === 'owner',
       permissions: clonePermissions(administrator.permissions),
-      inheritedPermissions: [...administrator.inheritedPermissions],
       onlineDeviceCount: administrator.onlineDeviceCount,
     }));
   }
@@ -1302,7 +1298,6 @@ function _administratorsForMembers(members: readonly ConnectedRoomMember[]): Adm
       displayName: host.label || t('common.peer'),
       isOwner: true,
       permissions: clonePermissions(FULL_ADMIN_PERMISSIONS),
-      inheritedPermissions: [...ADMIN_PERMISSION_KEYS],
       onlineDeviceCount: host.deviceCount,
     });
   }
@@ -1318,7 +1313,6 @@ function _administratorsForMembers(members: readonly ConnectedRoomMember[]): Adm
         displayName: administrator.displayName,
         isOwner: false,
         permissions: clonePermissions(administrator.permissions),
-        inheritedPermissions: [],
         onlineDeviceCount: connected?.deviceCount ?? 0,
       });
     }
@@ -1347,7 +1341,6 @@ function _administratorsForMembers(members: readonly ConnectedRoomMember[]): Adm
         'members.kick': capabilities.has('members.manage'),
         'chat.notice': capabilities.has('chat.notice'),
       },
-      inheritedPermissions: [],
       onlineDeviceCount: member.deviceCount,
     });
     knownAdministratorIds.add(memberId);
@@ -1870,24 +1863,10 @@ function permissionRows(): HTMLButtonElement[] {
 }
 
 function syncPermissionDialogRows(administrator: AdministratorView): void {
-  const inherited = new Set(administrator.inheritedPermissions);
   for (const row of permissionRows()) {
     const key = row.dataset.administratorPermission as ProRoomPermission | undefined;
     if (!key) continue;
-    // Only the owner has immutable authority, and the owner dialog cannot be
-    // opened. A legacy controller may still arrive with playback listed as an
-    // inherited permission; expose it as an ordinary explicit toggle so the
-    // next save migrates that controller to the new permission model.
-    const isInherited = administrator.isOwner && inherited.has(key);
-    row.disabled = isInherited;
-    row.setAttribute(
-      'aria-checked',
-      administrator.permissions[key] || isInherited ? 'true' : 'false',
-    );
-    if (key === 'playback.control') {
-      const label = row.querySelector<HTMLElement>('.administrator-permission-inherited');
-      if (label) label.hidden = !isInherited;
-    }
+    row.setAttribute('aria-checked', administrator.permissions[key] ? 'true' : 'false');
   }
 }
 
@@ -1995,13 +1974,6 @@ function permissionSetsEqual(
   return ADMIN_PERMISSION_KEYS.every((key) => left[key] === right[key]);
 }
 
-function inheritedPermissionsEqual(
-  left: readonly ProRoomPermission[],
-  right: readonly ProRoomPermission[],
-): boolean {
-  return left.length === right.length && left.every((permission) => right.includes(permission));
-}
-
 function syncAdministratorPermissionsDialogTitle(administrator: AdministratorView): void {
   const title = getUiElement('administrator-permissions-title');
   if (!title) return;
@@ -2052,8 +2024,7 @@ function reconcileAdministratorPermissionsDialog(
     !_canManageAdministrators() ||
     !current ||
     current.isOwner ||
-    !permissionSetsEqual(current.permissions, target.permissions) ||
-    !inheritedPermissionsEqual(current.inheritedPermissions, target.inheritedPermissions)
+    !permissionSetsEqual(current.permissions, target.permissions)
   ) {
     // The room already has exactly this draft: it was saved.
     if (
@@ -2075,7 +2046,6 @@ function reconcileAdministratorPermissionsDialog(
   _permissionDialogTarget = {
     ...current,
     permissions: clonePermissions(current.permissions),
-    inheritedPermissions: [...current.inheritedPermissions],
   };
   syncAdministratorPermissionsDialogTitle(current);
 }
@@ -2093,7 +2063,6 @@ function openAdministratorPermissionsDialog(administrator: AdministratorView): v
   _permissionDialogTarget = {
     ...administrator,
     permissions: clonePermissions(administrator.permissions),
-    inheritedPermissions: [...administrator.inheritedPermissions],
   };
   _permissionDialogPreviousFocus =
     document.activeElement instanceof HTMLElement ? document.activeElement : null;

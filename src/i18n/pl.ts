@@ -323,7 +323,6 @@ const pl: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Sterowanie odtwarzaniem',
   'connect.permission_members_kick': 'Wyrzucanie uczestników',
   'connect.permission_chat_notice': 'Ogłoszenia na czacie',
-  'connect.permission_inherited': 'Domyślne',
   'connect.kick_member_message': 'Wyrzucić wszystkie urządzenia użytkownika {{name}}?',
   'connect.device_toggle': 'Połączone urządzenia użytkownika {{name}}',
   'connect.device_label': 'Urządzenie {{platform}} ({{code}})',
@@ -485,7 +484,6 @@ const pl: Record<I18nKey, string> = {
     'Jeśli usuniesz ogłoszenie dla wszystkich, zniknie ono też z ekranów innych osób.',
   'chat.notice_close_here': 'Tylko na moim ekranie',
   'chat.notice_close_everyone': 'Usuń dla wszystkich',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT jest dostępny tylko w pokojach PRO',
   'chat.bot_processing': 'BOT wykonuje polecenie…',
   'chat.bot_busy': 'Wyślij ponownie, gdy bieżące polecenie się zakończy',
@@ -929,8 +927,6 @@ const pl: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Tego linku nie można już użyć',
   'pro.claim_login_title': 'Najpierw się zaloguj',
   'pro.claim_login_button': 'Zaloguj się',
-  'pro.claim_login_message':
-    'Zaloguj się na konto, które ma zostać właścicielem tego pokoju PRO, i dokończ ustawianie pseudonimu. Link pozostaje tylko w pamięci tej karty.',
   'pro.claim_popup_blocked_message':
     'Przeglądarka zablokowała okno logowania. Zezwól na wyskakujące okna dla MUSIXQUARE i spróbuj ponownie.',
   'pro.claim_existing_account_title': 'Zaloguj się na powiązane konto',

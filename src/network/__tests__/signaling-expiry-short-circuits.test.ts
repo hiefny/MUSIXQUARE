@@ -7,7 +7,6 @@ import { log } from '../../core/log.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import type { DataConnection, PeerInstance } from '../../types/index.ts';
-import { registerProRoomSignalingReconnectHandler } from '../../pro-room/lifecycle-hook.ts';
 
 /**
  * Characterization of peer.ts's outer signaling-recovery loop after a
@@ -160,7 +159,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  registerProRoomSignalingReconnectHandler(null);
   setState('setup.sessionStarted', false);
   cancelPendingSessionSetup();
   clearAllManagedTimers();
@@ -220,25 +218,6 @@ describe('peer.ts expiry short-circuits', () => {
     expect(s.peer.reconnect).toHaveBeenCalledTimes(2);
     expect(s.stopMedia).not.toHaveBeenCalled();
     expect(mocks.showDialog).not.toHaveBeenCalled();
-  });
-
-  it('stops a reconnect that was waiting for a fresh PRO-format ticket', async () => {
-    // Defensive: only a PRO-format code in a Standard context takes this branch.
-    const s = await session('guest');
-    setState('network.sessionCode', '012345');
-    let release!: (ready: boolean) => void;
-    registerProRoomSignalingReconnectHandler(
-      () =>
-        new Promise<boolean>((resolve) => {
-          release = resolve;
-        }),
-    );
-    s.peer.fire('disconnected');
-    await vi.advanceTimersByTimeAsync(1_000);
-    expired = true;
-    release(true);
-    await vi.advanceTimersByTimeAsync(60_000);
-    expectStopped(s, 0, 'guest');
   });
 
   it('refuses a manual retry', async () => {

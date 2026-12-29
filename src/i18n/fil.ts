@@ -330,7 +330,6 @@ const fil: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Kontrol sa pag-play',
   'connect.permission_members_kick': 'Mag-alis ng mga miyembro',
   'connect.permission_chat_notice': 'Mag-post ng mga abiso sa chat',
-  'connect.permission_inherited': 'Kasama',
   'connect.kick_member_message': 'Alisin ang lahat ng device na nakakonekta bilang {{name}}?',
   'connect.device_toggle': 'Mga nakakonektang device ni {{name}}',
   'connect.device_label': 'Device na {{platform}} ({{code}})',
@@ -491,7 +490,6 @@ const fil: Record<I18nKey, string> = {
     'Kapag inalis mo ito para sa lahat, mawawala rin ang abiso sa screen ng iba.',
   'chat.notice_close_here': 'Sa screen ko lang',
   'chat.notice_close_everyone': 'Alisin para sa lahat',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'Sa mga PRO room lang available ang BOT',
   'chat.bot_processing': 'Pinoproseso ito ng BOT...',
   'chat.bot_busy': 'Ipadala ulit kapag tapos na ang kasalukuyang hiling',
@@ -943,8 +941,6 @@ const fil: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Hindi na magagamit ang link na ito',
   'pro.claim_login_title': 'Mag-sign in muna',
   'pro.claim_login_button': 'Mag-sign in',
-  'pro.claim_login_message':
-    'Mag-sign in gamit ang account na magmamay-ari ng PRO room na ito at tapusin ang pagtatakda ng palayaw ng account. Sa memory lang ng tab na ito mananatili ang link habang nagpapatuloy ka.',
   'pro.claim_popup_blocked_message':
     'Hinarangan ng browser mo ang window sa pag-sign in. Payagan ang mga pop-up para sa MUSIXQUARE, saka subukan muli.',
   'pro.claim_existing_account_title': 'Mag-sign in gamit ang naka-link na account',

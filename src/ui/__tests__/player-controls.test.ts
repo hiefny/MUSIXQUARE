@@ -4443,22 +4443,6 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(playBtn?.getAttribute('aria-busy')).toBe('true');
   });
 
-  it('shows the loading play button while a PRO member awaits server selection', () => {
-    renderPlaybackControls();
-    setState('network.pendingTrackChangeQueueItemId', PLAY_QUEUE_ITEM_ID);
-
-    initPlayerControls();
-
-    const playBtn = document.getElementById('play-btn');
-    expect(playBtn?.classList.contains('is-loading')).toBe(true);
-    expect(playBtn?.getAttribute('aria-busy')).toBe('true');
-
-    setState('network.pendingTrackChangeQueueItemId', null);
-
-    expect(playBtn?.classList.contains('is-loading')).toBe(false);
-    expect(playBtn?.getAttribute('aria-busy')).toBe('false');
-  });
-
   it('shows the loading play button for every participant in a PRO rendezvous', () => {
     renderPlaybackControls();
     const loadingStates: boolean[] = [];
@@ -4478,24 +4462,6 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(playBtn?.classList.contains('is-loading')).toBe(false);
     expect(playBtn?.getAttribute('aria-busy')).toBe('false');
     expect(loadingStates.at(-1)).toBe(false);
-  });
-
-  it('keeps the spinner after local selection intent yields to the shared PRO transition', () => {
-    renderPlaybackControls();
-    setState('network.pendingTrackChangeQueueItemId', PLAY_QUEUE_ITEM_ID);
-    initPlayerControls();
-
-    const playBtn = document.getElementById('play-btn');
-    bus.emit('pro-playback:transition-loading', true);
-    setState('network.pendingTrackChangeQueueItemId', null);
-
-    expect(playBtn?.classList.contains('is-loading')).toBe(true);
-    expect(playBtn?.getAttribute('aria-busy')).toBe('true');
-
-    bus.emit('pro-playback:transition-loading', false);
-
-    expect(playBtn?.classList.contains('is-loading')).toBe(false);
-    expect(playBtn?.getAttribute('aria-busy')).toBe('false');
   });
 
   it('keeps the play spinner bound to the exact pending PRO play token', () => {

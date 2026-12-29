@@ -323,7 +323,6 @@ const da: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Styr afspilningen',
   'connect.permission_members_kick': 'Fjern medlemmer',
   'connect.permission_chat_notice': 'Slå chatmeddelelser op',
-  'connect.permission_inherited': 'Inkluderet',
   'connect.kick_member_message': 'Fjern alle enheder, der er forbundet som {{name}}?',
   'connect.device_toggle': 'Forbundne enheder for {{name}}',
   'connect.device_label': '{{platform}}-enhed ({{code}})',
@@ -483,7 +482,6 @@ const da: Record<I18nKey, string> = {
     'Hvis du fjerner meddelelsen for alle, forsvinder den også fra de andres skærme.',
   'chat.notice_close_here': 'Kun på min skærm',
   'chat.notice_close_everyone': 'Fjern for alle',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT er kun tilgængelig i PRO-rum',
   'chat.bot_processing': 'BOT arbejder på sagen…',
   'chat.bot_busy': 'Send den igen, når den aktuelle anmodning er færdig',
@@ -915,8 +913,6 @@ const da: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Dette link kan ikke længere bruges',
   'pro.claim_login_title': 'Log ind først',
   'pro.claim_login_button': 'Log ind',
-  'pro.claim_login_message':
-    'Log ind med den konto, der skal eje dette PRO-rum, og færdiggør indstillingen af kaldenavnet. Mens du fortsætter, gemmes linket kun i hukommelsen for denne fane.',
   'pro.claim_popup_blocked_message':
     'Din browser blokerede loginvinduet. Tillad pop op-vinduer for MUSIXQUARE, og prøv igen.',
   'pro.claim_existing_account_title': 'Log ind med den tilknyttede konto',

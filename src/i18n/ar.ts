@@ -313,7 +313,6 @@ const ar: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'التحكم في التشغيل',
   'connect.permission_members_kick': 'إزالة الأعضاء',
   'connect.permission_chat_notice': 'نشر إشعارات الدردشة',
-  'connect.permission_inherited': 'مشمولة',
   'connect.kick_member_message': 'هل تريد إزالة كل جهاز متصل باسم {{name}}؟',
   'connect.device_toggle': 'الأجهزة المتصلة باسم {{name}}',
   'connect.device_label': 'جهاز {{platform}} ‏({{code}})',
@@ -462,7 +461,6 @@ const ar: Record<I18nKey, string> = {
   'chat.notice_close_message': 'عند إزالته لدى الجميع، يختفي الإشعار من شاشات الآخرين أيضًا.',
   'chat.notice_close_here': 'على شاشتي فقط',
   'chat.notice_close_everyone': 'إزالة لدى الجميع',
-  'chat.system_sender': 'النظام',
   'chat.bot_unavailable': 'يتوفر BOT في غرف PRO فقط',
   'chat.bot_processing': 'جارٍ تنفيذ الطلب بواسطة BOT...',
   'chat.bot_busy': 'أرسله مرة أخرى بعد انتهاء الطلب الحالي',
@@ -883,8 +881,6 @@ const ar: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'لم يعد هذا الرابط صالحًا للاستخدام',
   'pro.claim_login_title': 'سجّل الدخول أولًا',
   'pro.claim_login_button': 'تسجيل الدخول',
-  'pro.claim_login_message':
-    'سجّل الدخول بالحساب الذي سيملك غرفة PRO هذه وأكمل تعيين اسمه المستعار. أثناء المتابعة يُحفظ الرابط في ذاكرة هذا التبويب فقط.',
   'pro.claim_popup_blocked_message':
     'حظر متصفحك نافذة تسجيل الدخول. اسمح بالنوافذ المنبثقة لـ MUSIXQUARE ثم حاول مجددًا.',
   'pro.claim_existing_account_title': 'تسجيل الدخول بالحساب المرتبط',

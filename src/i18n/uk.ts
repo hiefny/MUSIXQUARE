@@ -323,7 +323,6 @@ const uk: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Керування відтворенням',
   'connect.permission_members_kick': 'Вилучення учасників',
   'connect.permission_chat_notice': 'Публікація оголошень у чаті',
-  'connect.permission_inherited': 'Входить до ролі',
   'connect.kick_member_message': 'Вилучити всі пристрої, підключені під іменем {{name}}?',
   'connect.device_toggle': 'Підключені пристрої користувача {{name}}',
   'connect.device_label': 'Пристрій: {{platform}} ({{code}})',
@@ -481,7 +480,6 @@ const uk: Record<I18nKey, string> = {
     'Якщо прибрати оголошення для всіх, воно зникне й з екранів інших учасників.',
   'chat.notice_close_here': 'Лише на моєму екрані',
   'chat.notice_close_everyone': 'Прибрати для всіх',
-  'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'BOT доступний лише в кімнатах PRO',
   'chat.bot_processing': 'BOT обробляє запит...',
   'chat.bot_busy': 'Надішліть ще раз, коли завершиться поточний запит',
@@ -920,8 +918,6 @@ const uk: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Це посилання більше не діє',
   'pro.claim_login_title': 'Спочатку ввійдіть',
   'pro.claim_login_button': 'Увійти',
-  'pro.claim_login_message':
-    'Увійдіть в обліковий запис, якому належатиме ця кімната PRO, і завершіть налаштування псевдоніма. Поки ви продовжуєте, посилання зберігається лише в пам’яті цієї вкладки.',
   'pro.claim_popup_blocked_message':
     'Браузер заблокував вікно входу. Дозвольте спливні вікна для MUSIXQUARE і повторіть спробу.',
   'pro.claim_existing_account_title': 'Увійдіть у пов’язаний обліковий запис',

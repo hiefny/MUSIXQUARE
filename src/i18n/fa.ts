@@ -316,7 +316,6 @@ const fa: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'کنترل پخش',
   'connect.permission_members_kick': 'حذف اعضا',
   'connect.permission_chat_notice': 'ارسال اعلان در گفت‌وگو',
-  'connect.permission_inherited': 'پیش‌فرض',
   'connect.kick_member_message': 'همهٔ دستگاه‌های متصل با نام {{name}} حذف شوند؟',
   'connect.device_toggle': 'دستگاه‌های متصل با نام {{name}}',
   'connect.device_label': 'دستگاه {{platform}} ({{code}})',
@@ -469,7 +468,6 @@ const fa: Record<I18nKey, string> = {
     'اگر آن را برای همه بردارید، اعلان از صفحه‌نمایش دیگران هم ناپدید می‌شود.',
   'chat.notice_close_here': 'فقط در صفحه‌نمایش من',
   'chat.notice_close_everyone': 'برداشتن برای همه',
-  'chat.system_sender': 'سیستم',
   'chat.bot_unavailable': 'BOT فقط در اتاق‌های PRO در دسترس است',
   'chat.bot_processing': 'BOT در حال رسیدگی است...',
   'chat.bot_busy': 'پس از پایان درخواست فعلی دوباره بفرستید',
@@ -894,8 +892,6 @@ const fa: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'این پیوند دیگر قابل استفاده نیست',
   'pro.claim_login_title': 'ابتدا وارد شوید',
   'pro.claim_login_button': 'ورود',
-  'pro.claim_login_message':
-    'با حسابی وارد شوید که مالک این اتاق PRO خواهد بود و تنظیم نام مستعار آن را کامل کنید. هنگام ادامه، پیوند فقط در حافظهٔ همین زبانه می‌ماند.',
   'pro.claim_popup_blocked_message':
     'مرورگر پنجرهٔ ورود را مسدود کرد. پنجره‌های بازشو را برای MUSIXQUARE مجاز کنید و دوباره تلاش کنید.',
   'pro.claim_existing_account_title': 'ورود با حساب پیوندشده',

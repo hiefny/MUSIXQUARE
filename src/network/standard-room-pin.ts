@@ -22,7 +22,6 @@ import { getState } from '../core/state.ts';
 import { delay } from '../core/timers.ts';
 import { getRoomContext, isCoordinator } from '../rooms/authority.ts';
 import { getPeer } from './peer-state.ts';
-import type { StandardRoomPinKickReason } from '../types/index.ts';
 import type { StandardRoomPinCommit, StandardRoomPinMembershipRequest } from './transport/types.ts';
 
 /** How long the UI waits for the Worker before reporting a pending change. */
@@ -40,21 +39,20 @@ function hostSessionBoundary(): string | null {
 }
 
 /**
- * Change (or turn off, with `null`) the Standard-room PIN.
+ * Set (or turn off, with `null`) the Standard-room PIN.
  *
  * Resolves 'applied' once the Worker committed this mutation, 'pending' when
  * it has not answered within `waitMs` (the change still applies when the
  * signaling connection recovers), or 'unsupported' when this tab is not the
- * live Standard-room host. `enabling` names the removal reason for
- * "Everyone rejoins": the first PIN, or a new one.
+ * live Standard-room host. The PIN is only ever set while the room has none,
+ * so "Everyone rejoins" removes with the reason that it was turned on.
  */
 export async function changeStandardRoomPin(
   pin: string | null,
   options: {
     readonly membership?: StandardRoomPinMembershipRequest['mode'];
-    readonly enabling: boolean;
     readonly waitMs?: number;
-  },
+  } = {},
 ): Promise<StandardRoomPinChangeOutcome> {
   // Any newer change, including turning protection off, disarms an older removal.
   const generation = ++_pinChangeGeneration;
@@ -89,9 +87,6 @@ export async function changeStandardRoomPin(
     }
   }
 
-  const reason: StandardRoomPinKickReason = options.enabling
-    ? 'room-pin-enabled'
-    : 'room-pin-changed';
   const applied = commit.then(
     (result) => {
       if (result.status !== 'applied') return false;
@@ -105,7 +100,7 @@ export async function changeStandardRoomPin(
         generation === _pinChangeGeneration &&
         hostSessionBoundary() === boundary
       ) {
-        bus.emit('network:room-pin-revoke-present', reason);
+        bus.emit('network:room-pin-revoke-present', 'room-pin-enabled');
       }
       return true;
     },

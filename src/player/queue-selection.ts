@@ -6,7 +6,6 @@ import { hasRoomCapability } from '../rooms/authority.ts';
 import { showRoomCapabilityRequired } from '../rooms/permission-feedback.ts';
 import type { QueueItemId } from '../types/index.ts';
 import { getQueueItemById } from './queue-model.ts';
-import { beginProRoomTrackChangeIntent } from './track-change-intent.ts';
 
 function canSelect(queueItemId: QueueItemId): boolean {
   if (!getQueueItemById(queueItemId)) return false;
@@ -24,10 +23,7 @@ export function playQueueItem(queueItemId: QueueItemId): boolean {
     bus.emit('playlist:play-track', queueItemId, undefined, { explicitPlaybackIntent: true });
     return true;
   }
-  if (!safeSend(hostConn, { type: MSG.REQUEST_TRACK_CHANGE, queueItemId })) return false;
-  const room = getState('room.context');
-  if (room.kind === 'pro' && room.role === 'member') beginProRoomTrackChangeIntent(queueItemId);
-  return true;
+  return safeSend(hostConn, { type: MSG.REQUEST_TRACK_CHANGE, queueItemId });
 }
 
 export function seekSubItem(queueItemId: QueueItemId, subIndex: number): boolean {

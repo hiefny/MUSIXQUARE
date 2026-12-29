@@ -483,21 +483,19 @@ describe('service-worker CACHE_VERSION guard', () => {
     const { runtimePathsForWorker } = await import('../../../scripts/release-deployment-state.mts');
     const bundled = bundledSupportPathsAt(process.cwd(), 'HEAD');
 
-    // Modules src/ imports statically, through a dynamic import, and one hop
-    // further inside cloudflare/.
+    // Modules src/ imports.
     expect(bundled).toEqual(
       expect.arrayContaining([
         'cloudflare/app-build-floor-contract.ts',
         'cloudflare/display-name-policy.ts',
         'cloudflare/pro-room-receipt-timing.ts',
-        'cloudflare/pro-room-media-duration.ts',
-        'cloudflare/pro-room-body.ts',
-        'cloudflare/pro-room-mp4-duration.ts',
+        'cloudflare/pro-room-session-contract.ts',
       ]),
     );
     // Imported only by Workers.
     expect(bundled).not.toContain('cloudflare/app-worker.ts');
     expect(bundled).not.toContain('cloudflare/pro-room-media-timing.ts');
+    expect(bundled).not.toContain('cloudflare/pro-room-media-duration.ts');
     // Whatever the App bundle compiles in must also ship with an App release.
     const appReleasePaths = runtimePathsForWorker('app');
     for (const file of bundled) expect(appReleasePaths).toContain(file);

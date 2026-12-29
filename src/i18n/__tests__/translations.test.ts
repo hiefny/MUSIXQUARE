@@ -156,7 +156,6 @@ describe('Translation key integrity', () => {
       'pro.claim_retry_message',
       'pro.claim_login_title',
       'pro.claim_login_button',
-      'pro.claim_login_message',
       'pro.claim_popup_blocked_message',
       'pro.claim_existing_account_title',
       'pro.claim_existing_account_message',
@@ -735,13 +734,11 @@ describe('Translation key integrity', () => {
 
   it('preserves all-caps status labels in scripts that support letter case', () => {
     const caseBearingLocales = { en, de, es, fr, id, italian, nl, pl, ptBr, ru, tr, vi };
-    const keys = ['youtube.tap_to_play', 'chat.system_sender'] as const;
+    const key = 'youtube.tap_to_play';
     const mismatched: string[] = [];
 
     for (const [locale, dict] of Object.entries(caseBearingLocales)) {
-      for (const key of keys) {
-        if (/\p{Ll}/u.test(dict[key])) mismatched.push(`${locale}.${key}: ${dict[key]}`);
-      }
+      if (/\p{Ll}/u.test(dict[key])) mismatched.push(`${locale}.${key}: ${dict[key]}`);
     }
 
     expect(mismatched).toEqual([]);

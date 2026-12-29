@@ -325,7 +325,6 @@ const ptBr: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Controlar reprodução',
   'connect.permission_members_kick': 'Remover membros',
   'connect.permission_chat_notice': 'Publicar avisos no chat',
-  'connect.permission_inherited': 'Incluída',
   'connect.kick_member_message': 'Remover todos os dispositivos conectados como {{name}}?',
   'connect.device_toggle': 'Dispositivos conectados de {{name}}',
   'connect.device_label': 'Dispositivo {{platform}} ({{code}})',
@@ -835,8 +834,6 @@ const ptBr: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Este link não pode mais ser usado',
   'pro.claim_login_title': 'Faça login primeiro',
   'pro.claim_login_button': 'Entrar',
-  'pro.claim_login_message':
-    'Entre com a conta que será proprietária desta sala PRO e conclua a configuração do apelido. O link fica somente na memória desta aba.',
   'pro.claim_popup_blocked_message':
     'O navegador bloqueou a janela de login. Permita pop-ups para o MUSIXQUARE e tente novamente.',
   'pro.claim_existing_account_title': 'Entre com a conta vinculada',
@@ -945,7 +942,6 @@ const ptBr: Record<I18nKey, string> = {
     'Se você remover para todos, o aviso também vai sumir da tela das outras pessoas.',
   'chat.notice_close_here': 'Só na minha tela',
   'chat.notice_close_everyone': 'Remover para todos',
-  'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'O BOT está disponível apenas em salas PRO',
   'chat.bot_processing': 'O BOT está processando a solicitação...',
   'chat.bot_busy': 'Envie de novo quando a solicitação atual terminar',

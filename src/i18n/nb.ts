@@ -325,7 +325,6 @@ const nb: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Styr avspillingen',
   'connect.permission_members_kick': 'Fjern medlemmer',
   'connect.permission_chat_notice': 'Legg ut chatvarsler',
-  'connect.permission_inherited': 'Inkludert',
   'connect.kick_member_message': 'Vil du fjerne alle enheter som er tilkoblet som {{name}}?',
   'connect.device_toggle': 'Tilkoblede enheter for {{name}}',
   'connect.device_label': '{{platform}}-enhet ({{code}})',
@@ -481,7 +480,6 @@ const nb: Record<I18nKey, string> = {
     'Hvis du fjerner varselet for alle, forsvinner det også fra skjermene til de andre.',
   'chat.notice_close_here': 'Bare på skjermen min',
   'chat.notice_close_everyone': 'Fjern for alle',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT er bare tilgjengelig i PRO-rom',
   'chat.bot_processing': 'BOT jobber med saken…',
   'chat.bot_busy': 'Send den på nytt når den gjeldende forespørselen er ferdig',
@@ -911,8 +909,6 @@ const nb: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Denne lenken kan ikke lenger brukes',
   'pro.claim_login_title': 'Logg inn først',
   'pro.claim_login_button': 'Logg inn',
-  'pro.claim_login_message':
-    'Logg inn med kontoen som skal eie dette PRO-rommet, og fullfør oppsettet av kallenavnet. Mens du fortsetter, lagres lenken bare i minnet til denne fanen.',
   'pro.claim_popup_blocked_message':
     'Nettleseren blokkerte innloggingsvinduet. Tillat popup-vinduer for MUSIXQUARE, og prøv igjen.',
   'pro.claim_existing_account_title': 'Logg inn med den tilknyttede kontoen',

@@ -52,7 +52,6 @@ import {
   routeProPlaybackCommand,
   type ProPlaybackCommitRequest,
 } from '../pro-room/playback-authority-hooks.ts';
-import { isProRoomTrackChangeIntentPending } from './track-change-intent.ts';
 import { getCachedYtDuration, getYouTubePlayer } from '../youtube/_state.ts';
 import { isYouTubeLive, limitYouTubeSeek } from '../youtube/live-start.ts';
 import {
@@ -2310,15 +2309,6 @@ export function togglePlay(
       { wasPlaying: proWasPlaying },
     )
   ) {
-    return;
-  }
-
-  // A PRO member can request a persistent row while its own R2 preparation is
-  // still pending. Until an authoritative selection/prepare arrives,
-  // the local owner may still be the previous YouTube row; never let Play
-  // toggle that stale owner during this request gap.
-  if (isProRoomTrackChangeIntentPending()) {
-    log.debug('[Play] Ignoring toggle while a PRO track change is pending');
     return;
   }
 

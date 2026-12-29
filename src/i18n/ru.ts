@@ -324,7 +324,6 @@ const ru: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Управление воспроизведением',
   'connect.permission_members_kick': 'Исключение участников',
   'connect.permission_chat_notice': 'Объявления в чате',
-  'connect.permission_inherited': 'Базовое право',
   'connect.kick_member_message': 'Отключить все устройства пользователя {{name}}?',
   'connect.device_toggle': 'Подключённые устройства пользователя {{name}}',
   'connect.device_label': 'Устройство {{platform}} ({{code}})',
@@ -484,7 +483,6 @@ const ru: Record<I18nKey, string> = {
     'Если убрать объявление для всех, оно исчезнет и с экранов других участников.',
   'chat.notice_close_here': 'Только на моём экране',
   'chat.notice_close_everyone': 'Убрать для всех',
-  'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'BOT доступен только в PRO-комнатах',
   'chat.bot_processing': 'BOT обрабатывает запрос...',
   'chat.bot_busy': 'Отправьте ещё раз, когда завершится текущий запрос',
@@ -925,8 +923,6 @@ const ru: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Эту ссылку больше нельзя использовать',
   'pro.claim_login_title': 'Сначала войдите',
   'pro.claim_login_button': 'Войти',
-  'pro.claim_login_message':
-    'Войдите в аккаунт, который станет владельцем этой PRO-комнаты, и завершите настройку псевдонима. Ссылка хранится только в памяти этой вкладки.',
   'pro.claim_popup_blocked_message':
     'Браузер заблокировал окно входа. Разрешите всплывающие окна для MUSIXQUARE и повторите попытку.',
   'pro.claim_existing_account_title': 'Войдите в связанный аккаунт',

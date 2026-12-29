@@ -788,11 +788,6 @@ const ROLE_SPOT_CHECKS: ReadonlyArray<{
   { selector: '.role-badge', role: 'label', reason: 'The header role badge.' },
   { selector: '.feature-badge', role: 'label', reason: 'The BETA badge.' },
   {
-    selector: '.administrator-permission-inherited',
-    role: 'label',
-    reason: "The administrator 'included' badge.",
-  },
-  {
     selector: '#toast-msg',
     role: 'label',
     reason: 'Toast text keeps the 9.0.19 weight (owner decision 2026-10-29).',

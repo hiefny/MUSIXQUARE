@@ -311,7 +311,6 @@ const zhHans: Record<I18nKey, string> = {
   'connect.permission_playback_control': '播放控制',
   'connect.permission_members_kick': '移出成员',
   'connect.permission_chat_notice': '发布聊天公告',
-  'connect.permission_inherited': '已包含',
   'connect.kick_member_message': '要移出以 {{name}} 身份连接的所有设备吗？',
   'connect.device_toggle': '{{name}} 的连接设备',
   'connect.device_label': '{{platform}} 设备（{{code}}）',
@@ -749,8 +748,6 @@ const zhHans: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': '此链接已无法使用',
   'pro.claim_login_title': '请先登录',
   'pro.claim_login_button': '登录',
-  'pro.claim_login_message':
-    '请使用将拥有此 PRO 房间的账号登录，并完成昵称设置。链接只会保留在此标签页的内存中。',
   'pro.claim_popup_blocked_message': '浏览器阻止了登录窗口。请允许 MUSIXQUARE 弹出窗口，然后重试。',
   'pro.claim_existing_account_title': '请使用已关联的账号登录',
   'pro.claim_existing_account_message':
@@ -846,7 +843,6 @@ const zhHans: Record<I18nKey, string> = {
   'chat.notice_close_message': '如果为所有人撤下，其他人屏幕上的公告也会消失。',
   'chat.notice_close_here': '仅在我的屏幕上',
   'chat.notice_close_everyone': '为所有人撤下',
-  'chat.system_sender': '系统',
   'chat.bot_unavailable': 'BOT 仅可在 PRO 房间中使用',
   'chat.bot_processing': 'BOT 正在处理请求...',
   'chat.bot_busy': '请在当前请求完成后重新发送',

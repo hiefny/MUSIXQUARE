@@ -316,7 +316,6 @@ const pa: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'ਪਲੇਬੈਕ ਕੰਟਰੋਲ',
   'connect.permission_members_kick': 'ਮੈਂਬਰਾਂ ਨੂੰ ਕੱਢਣਾ',
   'connect.permission_chat_notice': 'ਚੈਟ ਸੂਚਨਾਵਾਂ ਪੋਸਟ ਕਰਨਾ',
-  'connect.permission_inherited': 'ਪਹਿਲਾਂ ਤੋਂ ਸ਼ਾਮਲ',
   'connect.kick_member_message': '{{name}} ਵਜੋਂ ਜੁੜੀਆਂ ਸਾਰੀਆਂ ਡਿਵਾਈਸਾਂ ਹਟਾਉਣੀਆਂ ਹਨ?',
   'connect.device_toggle': '{{name}} ਦੀਆਂ ਜੁੜੀਆਂ ਡਿਵਾਈਸਾਂ',
   'connect.device_label': '{{platform}} ਡਿਵਾਈਸ ({{code}})',
@@ -466,7 +465,6 @@ const pa: Record<I18nKey, string> = {
   'chat.notice_close_message': 'ਸਾਰਿਆਂ ਲਈ ਹਟਾਉਣ ਨਾਲ ਸੂਚਨਾ ਦੂਜਿਆਂ ਦੀ ਸਕ੍ਰੀਨ ਤੋਂ ਵੀ ਹਟ ਜਾਵੇਗੀ।',
   'chat.notice_close_here': 'ਸਿਰਫ਼ ਮੇਰੀ ਸਕ੍ਰੀਨ ਉੱਤੇ',
   'chat.notice_close_everyone': 'ਸਾਰਿਆਂ ਲਈ ਹਟਾਓ',
-  'chat.system_sender': 'ਸਿਸਟਮ',
   'chat.bot_unavailable': 'BOT ਸਿਰਫ਼ PRO ਰੂਮਾਂ ਵਿੱਚ ਉਪਲਬਧ ਹੈ',
   'chat.bot_processing': 'BOT ਤੁਹਾਡੀ ਬੇਨਤੀ ਉੱਤੇ ਕੰਮ ਕਰ ਰਿਹਾ ਹੈ...',
   'chat.bot_busy': 'ਮੌਜੂਦਾ ਬੇਨਤੀ ਪੂਰੀ ਹੋਣ ਤੋਂ ਬਾਅਦ ਦੁਬਾਰਾ ਭੇਜੋ',
@@ -873,8 +871,6 @@ const pa: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'ਇਹ ਲਿੰਕ ਹੁਣ ਵਰਤਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ',
   'pro.claim_login_title': 'ਪਹਿਲਾਂ ਸਾਈਨ ਇਨ ਕਰੋ',
   'pro.claim_login_button': 'ਸਾਈਨ ਇਨ ਕਰੋ',
-  'pro.claim_login_message':
-    'ਉਸ ਖਾਤੇ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ ਜੋ ਇਸ PRO ਰੂਮ ਦਾ ਮਾਲਕ ਹੋਵੇਗਾ ਅਤੇ ਉਸ ਦਾ ਉਪਨਾਮ ਸੈੱਟ ਕਰਨਾ ਪੂਰਾ ਕਰੋ। ਜਦੋਂ ਤੁਸੀਂ ਅੱਗੇ ਵਧਦੇ ਹੋ, ਲਿੰਕ ਸਿਰਫ਼ ਇਸ ਟੈਬ ਦੀ ਮੈਮਰੀ ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ।',
   'pro.claim_popup_blocked_message':
     'ਤੁਹਾਡੇ ਬ੍ਰਾਊਜ਼ਰ ਨੇ ਸਾਈਨ-ਇਨ ਵਿੰਡੋ ਰੋਕ ਦਿੱਤੀ। MUSIXQUARE ਲਈ ਪੌਪ-ਅੱਪ ਚਾਲੂ ਕਰੋ ਅਤੇ ਫਿਰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
   'pro.claim_existing_account_title': 'ਜੁੜੇ ਖਾਤੇ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ',

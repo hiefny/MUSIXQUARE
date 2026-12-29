@@ -325,7 +325,6 @@ const nl: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Afspelen bedienen',
   'connect.permission_members_kick': 'Leden verwijderen',
   'connect.permission_chat_notice': 'Chataankondigingen plaatsen',
-  'connect.permission_inherited': 'Inbegrepen',
   'connect.kick_member_message': 'Alle apparaten verwijderen die als {{name}} zijn verbonden?',
   'connect.device_toggle': 'Verbonden apparaten van {{name}}',
   'connect.device_label': '{{platform}}-apparaat ({{code}})',
@@ -484,7 +483,6 @@ const nl: Record<I18nKey, string> = {
     'Als je de aankondiging voor iedereen verwijdert, verdwijnt die ook van de schermen van anderen.',
   'chat.notice_close_here': 'Alleen op mijn scherm',
   'chat.notice_close_everyone': 'Voor iedereen verwijderen',
-  'chat.system_sender': 'SYSTEEM',
   'chat.bot_unavailable': 'De BOT is alleen beschikbaar in PRO-kamers',
   'chat.bot_processing': 'BOT verwerkt het verzoek...',
   'chat.bot_busy': 'Stuur het opnieuw als het huidige verzoek klaar is',
@@ -944,8 +942,6 @@ const nl: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Deze link kan niet meer worden gebruikt',
   'pro.claim_login_title': 'Log eerst in',
   'pro.claim_login_button': 'Inloggen',
-  'pro.claim_login_message':
-    'Log in met het account dat eigenaar van deze PRO-kamer wordt en stel de bijnaam in. De link blijft alleen in het geheugen van dit tabblad bewaard.',
   'pro.claim_popup_blocked_message':
     'Je browser heeft het inlogvenster geblokkeerd. Sta pop-ups voor MUSIXQUARE toe en probeer het opnieuw.',
   'pro.claim_existing_account_title': 'Log in met het gekoppelde account',

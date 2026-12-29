@@ -336,7 +336,6 @@ async function captureSequenceFailurePage(page: Page) {
           'network.connectionType',
           'network.isConnecting',
           'network.signalingHealth',
-          'network.pendingTrackChangeQueueItemId',
           'playback.mode',
           'playback.loadSource',
           'playback.pendingPlayTime',

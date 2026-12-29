@@ -1,7 +1,7 @@
 // Resource owner: RO-15 (the original route's outage grace, published recovery
 // deadline and ICE-restart gate, the side route's outage deadline, the guest
 // background-resume probe, and the one close with its cause, of one Cloudflare
-// logical data connection, Standard or PRO room).
+// logical data connection of a Standard room).
 import { MSG, RTC_INTERRUPTION_GRACE_MS } from '../../core/constants.ts';
 import { log } from '../../core/log.ts';
 import { clearManagedTimer, getManagedTimer, setManagedTimer } from '../../core/timers.ts';
@@ -133,9 +133,8 @@ function randomResumeProbePingId(): number {
 }
 
 /**
- * The single owner of whether one Cloudflare logical data connection (a
- * Standard or PRO room's; a PRO connection has no side route and binds no
- * restart) may still recover (registry RO-15). Since Phase 4 C5-6 it owns
+ * The single owner of whether one Cloudflare logical data connection of a
+ * Standard room may still recover (registry RO-15). Since Phase 4 C5-6 it owns
  * the original route's interruption, the 15 s grace, the wall-clock recovery
  * deadline it publishes and the gate that admits one ICE restart per
  * interruption; since C5-7 it also owns the guest background-resume probe,

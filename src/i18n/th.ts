@@ -310,7 +310,6 @@ const th: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'ควบคุมการเล่น',
   'connect.permission_members_kick': 'นำผู้เข้าร่วมออก',
   'connect.permission_chat_notice': 'โพสต์ประกาศในแชต',
-  'connect.permission_inherited': 'รวมอยู่แล้ว',
   'connect.kick_member_message': 'นำอุปกรณ์ทั้งหมดที่เชื่อมต่อในชื่อ {{name}} ออกหรือไม่?',
   'connect.device_toggle': 'อุปกรณ์ที่เชื่อมต่อของ {{name}}',
   'connect.device_label': 'อุปกรณ์ {{platform}} ({{code}})',
@@ -458,7 +457,6 @@ const th: Record<I18nKey, string> = {
   'chat.notice_close_message': 'หากนำออกสำหรับทุกคน ประกาศจะหายไปจากหน้าจอของคนอื่นด้วย',
   'chat.notice_close_here': 'เฉพาะบนหน้าจอของฉัน',
   'chat.notice_close_everyone': 'นำออกสำหรับทุกคน',
-  'chat.system_sender': 'ระบบ',
   'chat.bot_unavailable': 'BOT ใช้ได้เฉพาะในห้อง PRO',
   'chat.bot_processing': 'BOT กำลังดำเนินการ...',
   'chat.bot_busy': 'ส่งอีกครั้งหลังจากคำขอปัจจุบันเสร็จสิ้น',
@@ -853,8 +851,6 @@ const th: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'ลิงก์นี้ใช้ไม่ได้อีกต่อไป',
   'pro.claim_login_title': 'เข้าสู่ระบบก่อน',
   'pro.claim_login_button': 'เข้าสู่ระบบ',
-  'pro.claim_login_message':
-    'เข้าสู่ระบบด้วยบัญชีที่จะเป็นเจ้าของห้อง PRO นี้และตั้งชื่อเล่นให้เสร็จ ลิงก์จะถูกเก็บไว้เฉพาะในหน่วยความจำของแท็บนี้',
   'pro.claim_popup_blocked_message':
     'เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ อนุญาตป๊อปอัปสำหรับ MUSIXQUARE แล้วลองอีกครั้ง',
   'pro.claim_existing_account_title': 'เข้าสู่ระบบด้วยบัญชีที่เชื่อมโยง',

@@ -325,7 +325,6 @@ const de: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Wiedergabe steuern',
   'connect.permission_members_kick': 'Mitglieder entfernen',
   'connect.permission_chat_notice': 'Chat-Ankündigungen senden',
-  'connect.permission_inherited': 'Enthalten',
   'connect.kick_member_message': 'Alle als {{name}} verbundenen Geräte entfernen?',
   'connect.device_toggle': 'Verbundene Geräte von {{name}}',
   'connect.device_label': 'Gerät ({{platform}}, {{code}})',
@@ -834,8 +833,6 @@ const de: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Dieser Link kann nicht mehr verwendet werden',
   'pro.claim_login_title': 'Bitte zuerst anmelden',
   'pro.claim_login_button': 'Anmelden',
-  'pro.claim_login_message':
-    'Melde dich mit dem Konto an, das diesen PRO-Raum besitzen soll, und schließe die Nickname-Einrichtung ab. Der Link bleibt nur im Speicher dieses Tabs.',
   'pro.claim_popup_blocked_message':
     'Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für MUSIXQUARE und versuche es erneut.',
   'pro.claim_existing_account_title': 'Mit dem verknüpften Konto anmelden',
@@ -945,7 +942,6 @@ const de: Record<I18nKey, string> = {
     'Wenn du die Ankündigung für alle entfernst, verschwindet sie auch von den Bildschirmen der anderen.',
   'chat.notice_close_here': 'Nur auf meinem Bildschirm',
   'chat.notice_close_everyone': 'Für alle entfernen',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'Der BOT ist nur in PRO-Räumen verfügbar',
   'chat.bot_processing': 'BOT bearbeitet die Anfrage...',
   'chat.bot_busy': 'Sende es erneut, wenn die aktuelle Anfrage fertig ist',

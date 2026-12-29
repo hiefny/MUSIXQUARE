@@ -323,7 +323,6 @@ const fi: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Hallitse toistoa',
   'connect.permission_members_kick': 'Poista jäseniä',
   'connect.permission_chat_notice': 'Julkaise chat-ilmoituksia',
-  'connect.permission_inherited': 'Sisältyy',
   'connect.kick_member_message': 'Poistetaanko kaikki nimellä {{name}} yhdistetyt laitteet?',
   'connect.device_toggle': 'Käyttäjän {{name}} yhdistetyt laitteet',
   'connect.device_label': 'Laite: {{platform}} ({{code}})',
@@ -480,7 +479,6 @@ const fi: Record<I18nKey, string> = {
   'chat.notice_close_message': 'Jos poistat ilmoituksen kaikilta, se katoaa myös muiden näytöiltä.',
   'chat.notice_close_here': 'Vain omalta näytöltäni',
   'chat.notice_close_everyone': 'Poista kaikilta',
-  'chat.system_sender': 'JÄRJESTELMÄ',
   'chat.bot_unavailable': 'Botti on käytettävissä vain PRO-huoneissa',
   'chat.bot_processing': 'BOT käsittelee pyyntöä…',
   'chat.bot_busy': 'Lähetä se uudelleen, kun nykyinen pyyntö on valmis',
@@ -914,8 +912,6 @@ const fi: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Tätä linkkiä ei voi enää käyttää',
   'pro.claim_login_title': 'Kirjaudu ensin sisään',
   'pro.claim_login_button': 'Kirjaudu sisään',
-  'pro.claim_login_message':
-    'Kirjaudu tilillä, josta tulee tämän PRO-huoneen omistaja, ja viimeistele nimimerkin asetus. Jatkaessasi linkki säilyy vain tämän välilehden muistissa.',
   'pro.claim_popup_blocked_message':
     'Selain esti kirjautumisikkunan. Salli MUSIXQUAREn ponnahdusikkunat ja yritä uudelleen.',
   'pro.claim_existing_account_title': 'Kirjaudu linkitetyllä tilillä',

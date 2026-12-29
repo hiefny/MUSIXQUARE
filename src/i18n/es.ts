@@ -325,7 +325,6 @@ const es: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Controlar reproducción',
   'connect.permission_members_kick': 'Expulsar miembros',
   'connect.permission_chat_notice': 'Publicar avisos en el chat',
-  'connect.permission_inherited': 'Incluido',
   'connect.kick_member_message': '¿Expulsar todos los dispositivos conectados como {{name}}?',
   'connect.device_toggle': 'Dispositivos conectados de {{name}}',
   'connect.device_label': 'Dispositivo {{platform}} ({{code}})',
@@ -834,8 +833,6 @@ const es: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Este enlace ya no se puede usar',
   'pro.claim_login_title': 'Inicia sesión primero',
   'pro.claim_login_button': 'Iniciar sesión',
-  'pro.claim_login_message':
-    'Inicia sesión con la cuenta que será propietaria de esta sala PRO y termina de configurar el apodo. El enlace solo se conserva en la memoria de esta pestaña.',
   'pro.claim_popup_blocked_message':
     'El navegador bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes de MUSIXQUARE y vuelve a intentarlo.',
   'pro.claim_existing_account_title': 'Inicia sesión con la cuenta vinculada',
@@ -945,7 +942,6 @@ const es: Record<I18nKey, string> = {
     'Si lo quitas para todos, el aviso también desaparecerá de las pantallas de los demás.',
   'chat.notice_close_here': 'Solo en mi pantalla',
   'chat.notice_close_everyone': 'Quitar para todos',
-  'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'El BOT solo está disponible en salas PRO',
   'chat.bot_processing': 'BOT está procesando la solicitud...',
   'chat.bot_busy': 'Envíalo de nuevo cuando termine la solicitud actual',

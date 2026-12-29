@@ -2239,8 +2239,7 @@ RO-59 accepted-exception
 - **Target single owner:** reached by C7-6 (the section above). Two readers remain (RO-32).
 - **Allowed requesters:** registration completion, playback reconcile, persist and the alarm
   (through `startDurationWork`). Worker caller allowlist for `readProRoomFileDuration`, scoped
-  to `cloudflare/`: the two probes. `src/pro-room/upload-duration.ts` runs the same parser on the
-  uploader's local file before upload; that is not an R2 read and is outside this resource.
+  to `cloudflare/`: the two probes.
 - **Lifecycle operations:** enqueue, read outside the lane, revalidate inside it, roll back on
   capacity, persist, retry.
 - **Deadline owner:** each probe's retry ladder; the alarm's registration watchdog
@@ -2858,16 +2857,15 @@ RO-59 accepted-exception
   Train 4B (owner decisions 2026-10-25) adds three causes that no longer read `intentional`:
   `transport-error` (the host's per-connection error handler, a host that cannot answer a current
   guest offer, the guest join's pre-open error handler), `join-bootstrap-failed` (a join
-  handshake that fails on either side) and `pro-epoch-advanced` (the PRO epoch batch close,
-  reachable only on the legacy close name while the client and Worker epoch close names differ).
+  handshake that fails on either side) and `pro-epoch-advanced` (removed again together with the
+  PRO signaling mode of this transport, which no caller had switched on since 2026-07-20).
   A cause noted by the provider's own emit-then-close (`closeAfterError`) now wins over the
   listener's reason, so a room admission expiry still reads `admission-expired`. A Standard-room
   guest also keeps its page's last close cause and time across its disconnect reload (P4-D5 B,
   `src/network/last-link-close.ts`, sessionStorage key `mxqr-prev-close` beside the next-document
   markers in `src/core/navigation-contract.ts`), and the next page in the tab that logs info lines
   logs it once; no timer, deadline or close order changed. Only the Standard guest's disconnect
-  dialog and removal reload keep it; a PRO room connection's close is noted in memory too, but no
-  PRO path keeps it. The link-liveness owner (C5-6) and the
+  dialog and removal reload keep it. The link-liveness owner (C5-6) and the
   background-resume check (C5-7) were held until the #18 and preload-resume device items in the
   release record closed or were waived (owner decisions P4-D6 A and P4-D13 A, 2026-10-24); since
   the owner decision of 2026-10-25 (about 01:50 KST) device evidence no longer gates code, and
@@ -2889,8 +2887,8 @@ RO-59 accepted-exception
   the gate, before the state callback; on disconnected before the state callback). The provider's
   and the peer's background-resume calls and `TransportBackgroundRecoveryStatus` are unchanged.
   C5-8 (behaviour-risk) made transport health read the owner instead of re-deriving the original
-  route from the PC's `connectionState`: every `CloudflareDataConnection` (Standard and PRO rooms
-  alike; a PeerJS connection has none) exposes the owner as `linkLiveness`, whose
+  route from the PC's `connectionState`: every `CloudflareDataConnection` (Standard rooms
+  only; a PeerJS connection has none) exposes the owner as `linkLiveness`, whose
   phase is `opening` until the link opens, `recovering` while the owner holds an interruption
   (disconnected, or a restartable failed, until a `connected` event) and the route does not read
   `connected` (the condition under which its grace closes), `closed` once stopped, and `live`
@@ -2997,9 +2995,9 @@ RO-59 accepted-exception
 - **Current owners/flows:** the heartbeat monitor (`src/network/heartbeat-monitor.ts`) detaches
   and closes stale peers. It classifies transport grace and honours the transport's recovery
   lease through the pure read path `src/network/transport-health.ts` (`heartbeatStaleThreshold`,
-  `honoursRecoveryLease`): on a Cloudflare connection (every `CloudflareDataConnection`, PRO
-  included) the link-liveness owner's published deadline (`linkLiveness.recoveryDeadline`, C5-8);
-  a connection without one (PeerJS) has no lease. The transport grace and the link-liveness
+  `honoursRecoveryLease`): on a Cloudflare connection (every `CloudflareDataConnection`,
+  Standard rooms only) the link-liveness owner's published deadline
+  (`linkLiveness.recoveryDeadline`, C5-8); a connection without one (PeerJS) has no lease. The transport grace and the link-liveness
 owner's close (RO-15) close independently.
   Detach is fenced by connection identity (`detachHostPeerConnection` in
   `src/network/host-peer-departure.ts`).
@@ -3060,8 +3058,8 @@ owner's close (RO-15) close independently.
   `startMissedPreloads`, called by `resumeBulkLanes` and `startMissedBulkLanes`), and the guest's
   own recovery request still replaces them.
   Both lanes read writability and the preload lanes read an interruption through
-  `transport-health.ts`, which on a Cloudflare connection (every `CloudflareDataConnection`, PRO
-  included, though PRO persistent media does not use these lanes) takes the original route from the
+  `transport-health.ts`, which on a Cloudflare connection (every `CloudflareDataConnection`,
+  Standard rooms only) takes the original route from the
   link-liveness owner's phase (Phase 4 C5-8, RO-15): a lane stays paused while the owner holds the
   interruption, also while the restarted route reads `connecting`, and a side-only outage neither
   blocks bulk nor pauses preload. The preload lane asks `hasPendingCurrentFileTransfer`. A peer disconnect or replacement releases
@@ -6541,8 +6539,7 @@ and unrelated strings never count, and every baseline is an exact count or list 
    Fullscreen exit methods, the latter only in `src/core/fullscreen.ts` (RO-26), history entry
    writes (RO-30), navigation through `location` (RO-23) and `SKIP_WAITING` sends (RO-22).
 3. **Worker callers, per function:** the `/internal/realtime/v1/broadcast` endpoint anywhere in
-   production code (RO-07) and `readProRoomFileDuration` in `cloudflare/` (RO-08; the app's
-   local-file parse in `src/pro-room/upload-duration.ts` is outside that resource).
+   production code (RO-07) and `readProRoomFileDuration` in `cloudflare/` (RO-08).
 4. **One deadline owner per PRO SFU attempt** (RO-04, principle 2): the subscriber retry maximum
    stays below the guest receive watchdog (the receive slot's since Phase 5 C4-2; its
    `SYSTEM_AUDIO_RECEIVE_TIMEOUT_MS` is read from `src/network/system-audio-media.ts`), or the PRO

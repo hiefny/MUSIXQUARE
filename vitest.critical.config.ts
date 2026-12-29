@@ -43,7 +43,7 @@ export default defineConfig({
       'src/audio/__tests__/audio-output-recovery-{attempt-type,boundary,dialog,file-start,holding,parity,restore-tap,test-seam}.test.ts',
       'src/audio/__tests__/audio-output-keepalive.test.ts',
       'src/pro-room/__tests__/{api,heartbeat-single-flight,media-transfer,playlist-state-manager,session-controller}.test.ts',
-      'src/pro-room/__tests__/{playback-duration-reporting,upload-duration}.test.ts',
+      'src/pro-room/__tests__/playback-duration-reporting.test.ts',
       'src/pro-room/__tests__/device-failure-sequence-qa.test.ts',
       'src/pro-room/__tests__/runtime-*.test.ts',
       'src/player/__tests__/{busy-guard,concurrency-invariants,load-epoch-initial,local-output-rejoin,playback,playback-extended,playback-queue-identity,playback-replay-resync,playback-remote-wait,playlist,transport-position}.test.ts',

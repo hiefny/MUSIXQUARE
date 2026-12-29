@@ -2887,45 +2887,12 @@ describe('PRO room private media API', () => {
     ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
   });
 
-  it('attaches upload duration and returns a validation rejection without a bodyless retry', async () => {
-    const asset = {
-      kind: 'pro-r2',
-      assetId: ASSET_ID,
-      version: 1,
-      byteLength: 1024,
-      mime: 'audio/flac',
-    };
-    const fetchMock = vi.fn<typeof fetch>();
-    const client = new ProRoomApiClient({ fetch: fetchMock });
-    await establishPresence(client, fetchMock);
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse({ error: 'INVALID_REQUEST' }, { status: 400 }))
-      .mockResolvedValueOnce(jsonResponse({ asset, quota: quota() }));
-    // Every PRO Worker the recovery floor allows accepts the duration, so the
-    // completion is never resent without it.
-    await expect(
-      client.completeMedia({
-        code: ROOM_CODE,
-        assetId: ASSET_ID,
-        idempotencyKey: IDEMPOTENCY_KEY,
-        durationSeconds: 123.45,
-      }),
-    ).rejects.toMatchObject({ code: 'INVALID_REQUEST', status: 400 });
-    expect(fetchMock).toHaveBeenCalledOnce();
-    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
-      durationSeconds: 123.45,
-    });
-    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('idempotency-key')).toBe(
-      IDEMPOTENCY_KEY,
-    );
-  });
-
   it.each([
     [403, 'PERMISSION_DENIED'],
     [409, 'CONFLICT'],
     [500, 'INTERNAL_ERROR'],
-    [400, 'OTHER_ERROR'],
-  ])('does not strip duration on unrelated completion rejection %s/%s', async (status, error) => {
+    [400, 'INVALID_REQUEST'],
+  ])('sends a completion refused with %s/%s only once, with no body', async (status, error) => {
     const fetchMock = vi.fn<typeof fetch>();
     const client = new ProRoomApiClient({ fetch: fetchMock });
     await establishPresence(client, fetchMock);
@@ -2935,28 +2902,14 @@ describe('PRO room private media API', () => {
         code: ROOM_CODE,
         assetId: ASSET_ID,
         idempotencyKey: IDEMPOTENCY_KEY,
-        durationSeconds: 10,
       }),
     ).rejects.toMatchObject({ status, code: error });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBeUndefined();
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('idempotency-key')).toBe(
+      IDEMPOTENCY_KEY,
+    );
   });
-
-  it.each([0, -1, NaN, Infinity, 604801])(
-    'rejects invalid upload duration %s before a request',
-    async (durationSeconds) => {
-      const fetchMock = vi.fn<typeof fetch>();
-      const client = new ProRoomApiClient({ fetch: fetchMock });
-      await expect(
-        client.completeMedia({
-          code: ROOM_CODE,
-          assetId: ASSET_ID,
-          idempotencyKey: IDEMPOTENCY_KEY,
-          durationSeconds,
-        }),
-      ).rejects.toMatchObject({ code: 'INVALID_REQUEST' });
-      expect(fetchMock).not.toHaveBeenCalled();
-    },
-  );
 
   it('reports decoded duration with exact asset identity and an abortable request', async () => {
     const fetchMock = vi.fn<typeof fetch>();

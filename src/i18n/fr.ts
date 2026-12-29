@@ -324,7 +324,6 @@ const fr: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Contrôler la lecture',
   'connect.permission_members_kick': 'Expulser des membres',
   'connect.permission_chat_notice': 'Publier des annonces',
-  'connect.permission_inherited': 'Inclus',
   'connect.kick_member_message': 'Expulser tous les appareils utilisés par {{name}} ?',
   'connect.device_toggle': 'Appareils connectés de {{name}}',
   'connect.device_label': 'Appareil {{platform}} ({{code}})',
@@ -829,8 +828,6 @@ const fr: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Ce lien ne peut plus être utilisé',
   'pro.claim_login_title': 'Connectez-vous d’abord',
   'pro.claim_login_button': 'Se connecter',
-  'pro.claim_login_message':
-    'Connectez-vous avec le compte qui deviendra propriétaire de ce salon PRO et terminez la configuration du pseudo. Le lien reste uniquement dans la mémoire de cet onglet.',
   'pro.claim_popup_blocked_message':
     'Le navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres contextuelles pour MUSIXQUARE, puis réessayez.',
   'pro.claim_existing_account_title': 'Connectez-vous avec le compte lié',
@@ -942,7 +939,6 @@ const fr: Record<I18nKey, string> = {
     'Si vous la retirez pour tout le monde, l’annonce disparaîtra aussi de l’écran des autres.',
   'chat.notice_close_here': 'Sur mon écran seulement',
   'chat.notice_close_everyone': 'Retirer pour tout le monde',
-  'chat.system_sender': 'SYSTÈME',
   'chat.bot_unavailable': 'Le BOT est disponible uniquement dans les salons PRO',
   'chat.bot_processing': 'Le BOT traite la demande…',
   'chat.bot_busy': 'Renvoyez-la une fois la demande en cours terminée',

@@ -717,7 +717,6 @@ interface IdempotencyRecord {
   body?: JsonRecord;
   kind?: string;
   status?: number;
-  committedRevision?: number;
   // Zero-based slot whose items a `developer-queue` or `developer-playlist-queue`
   // replay reads. An earlier Worker stored `developer-queue` receipts without it.
   playlistSlot?: number;
@@ -4665,12 +4664,7 @@ async function promoteStagedMediaThroughBinding(
 // its ledger, `playlist_budget` is a playlist's own length or bytes, which only
 // removing tracks frees, and `core` is every other bound of the room.
 type RoomStateCapacityReason =
-  | 'core'
-  | 'session_receipt'
-  | 'presence_close_receipt'
-  | 'browser_receipt'
-  | 'developer_receipt'
-  | 'playlist_budget';
+  'core' | 'session_receipt' | 'browser_receipt' | 'developer_receipt' | 'playlist_budget';
 
 class RoomStateCapacityError extends Error {
   constructor(readonly diagnosticReason: RoomStateCapacityReason = 'core') {
@@ -16429,17 +16423,13 @@ export class MusixquareProRoom {
     const body = parsed.value;
     // A room starts without an entry password; the owner can require one later
     // with `POST /pin`. The temporary-PIN body of Apps before 8.8.0 is refused.
+    // The owner is named after the account. An `ownerName` that earlier Apps
+    // send is ignored, and the field may go in a later release.
     if (!hasExactKeys(body, ['claimToken'], ['ownerName'])) {
       return errorResponse('INVALID_REQUEST', 400);
     }
     const claimToken = body.claimToken;
-    const ownerName =
-      body.ownerName === undefined
-        ? 'Owner'
-        : boundedString(body.ownerName, MAX_DISPLAY_NAME_LENGTH);
-    if (typeof claimToken !== 'string' || !ownerName || !isSafeVisibleDisplayName(ownerName)) {
-      return errorResponse('INVALID_REQUEST', 400);
-    }
+    if (typeof claimToken !== 'string') return errorResponse('INVALID_REQUEST', 400);
     const activationSecret = String(this.env.PRO_ROOM_ACTIVATION_SECRET || '');
     const pepper = String(this.env.PRO_ROOM_PIN_PEPPER || '');
     if (
@@ -16498,7 +16488,7 @@ export class MusixquareProRoom {
     const accountMember = this.resolveAccountMember(asserted.account, 'owner', nowMs);
     const created = await this.createSessionRecord(
       'owner',
-      accountMember?.displayName || ownerName,
+      accountMember?.displayName || 'Owner',
       nowMs,
       this.activeRoom.ownerMemberId,
       accountMember,
@@ -16608,8 +16598,8 @@ export class MusixquareProRoom {
     // The recovery page can be opened from a browser that is already present
     // as an ordinary room member. Its response replaces that browser's
     // session cookie, so retire the superseded physical session now instead
-    // of leaving an unreachable owner presence behind until TTL expiry. Other
-    // devices of the same proven account remain live and are upgraded below.
+    // of leaving an unreachable owner presence behind until TTL expiry. Every
+    // other device that is signed in as the owner is signed out below as well.
     const recoveringSession = await this.authenticate(request);
     const remainingPresence = Object.values(this.activeRoom.presence.participants).filter(
       (participant) =>
@@ -18358,11 +18348,9 @@ export class MusixquareProRoom {
       throw new RoomStateCapacityError(
         scope.startsWith(SESSION_CREATE_IDEMPOTENCY_SCOPE_PREFIX)
           ? 'session_receipt'
-          : scope.endsWith(PRESENCE_CLOSE_IDEMPOTENCY_SCOPE_SUFFIX)
-            ? 'presence_close_receipt'
-            : scope.startsWith('developer:')
-              ? 'developer_receipt'
-              : 'browser_receipt',
+          : scope.startsWith('developer:')
+            ? 'developer_receipt'
+            : 'browser_receipt',
       );
     }
     return records;
@@ -18441,17 +18429,11 @@ export class MusixquareProRoom {
     };
   }
 
-  storeSnapshotIdempotency(
-    scope: string,
-    key: string,
-    fingerprint: string,
-    committedRevision: number,
-  ) {
+  storeSnapshotIdempotency(scope: string, key: string, fingerprint: string) {
     const records = this.reserveIdempotencySlot(scope, key);
     records[`${scope}:${key}`] = {
       fingerprint,
       kind: 'snapshot',
-      committedRevision,
       status: 200,
       expiresAtMs: this.receiptExpiresAtMs(scope),
     };
@@ -18707,7 +18689,7 @@ export class MusixquareProRoom {
     const responseBody = {
       snapshot: publicSnapshot(this.activeRoom, auth.session),
     };
-    this.storeSnapshotIdempotency(scope, key, fingerprint, this.activeRoom.revision);
+    this.storeSnapshotIdempotency(scope, key, fingerprint);
     if (pendingCancelEvent) this.enqueuePlaybackBroadcast(pendingCancelEvent);
     if (playbackRemoval) this.enqueuePlaybackRemoval(playbackRemoval, nowMs);
     await this.persist();
@@ -18822,7 +18804,7 @@ export class MusixquareProRoom {
     const switched = this.applyPlaylistSwitch(body.slot, nowMs);
     if (switched.error !== undefined) return errorResponse(switched.error, switched.status);
     const responseBody = { snapshot: publicSnapshot(this.activeRoom, auth.session) };
-    this.storeSnapshotIdempotency(scope, key, fingerprint, this.activeRoom.revision);
+    this.storeSnapshotIdempotency(scope, key, fingerprint);
     this.enqueuePlaylistPlaybackEvents(switched.cancelEvent, switched.playbackCleared, nowMs);
     await this.persist();
     await this.broadcastServerEvent(
@@ -18944,7 +18926,7 @@ export class MusixquareProRoom {
     room.playlistRevision += 1;
     room.revision += 1;
     const responseBody = { snapshot: publicSnapshot(room, auth.session) };
-    this.storeSnapshotIdempotency(scope, key, fingerprint, room.revision);
+    this.storeSnapshotIdempotency(scope, key, fingerprint);
     if (cancelEvent) this.enqueuePlaybackBroadcast(cancelEvent);
     if (playbackRemoval) this.enqueuePlaybackRemoval(playbackRemoval, nowMs);
     await this.persist();

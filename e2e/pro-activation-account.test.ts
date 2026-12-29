@@ -259,10 +259,7 @@ test.describe('PRO activation account confirmation', () => {
         });
         await page.locator('#btn-dialog-ok').click();
         await expect.poll(() => state.mutations.length).toBe(1);
-        expect(state.mutations[0]!.body).toEqual({
-          claimToken: CLAIM,
-          ownerName: expect.any(String),
-        });
+        expect(state.mutations[0]!.body).toEqual({ claimToken: CLAIM });
         expect(state.mutations[0]!.scope).toBe(FIRST_SCOPE);
         await expect(page.locator('#dialog-overlay.show[data-test-closed]')).toHaveCount(1);
         await expect(page.locator('#dialog-title')).toHaveText(COPY[locale].title);
@@ -292,7 +289,7 @@ test.describe('PRO activation account confirmation', () => {
     await assertAccountActions(page, 'en');
     await page.locator('#btn-dialog-ok').click();
     await expect.poll(() => state.mutations.length).toBe(1);
-    expect(state.mutations[0]!.body).toEqual({ claimToken: CLAIM, ownerName: expect.any(String) });
+    expect(state.mutations[0]!.body).toEqual({ claimToken: CLAIM });
     await expect(page.locator('.dialog-input-segment')).toHaveCount(0);
   });
 
@@ -315,7 +312,7 @@ test.describe('PRO activation account confirmation', () => {
     // The key: a second click this soon in the same place would count as a double press.
     await page.locator('#btn-dialog-ok').press('Enter');
     await expect.poll(() => state.mutations.length).toBe(1);
-    expect(state.mutations[0]!.body).toEqual({ claimToken: CLAIM, ownerName: expect.any(String) });
+    expect(state.mutations[0]!.body).toEqual({ claimToken: CLAIM });
     await expect(page.locator('.dialog-input-segment')).toHaveCount(0);
   });
 
@@ -371,7 +368,7 @@ test.describe('PRO activation account confirmation', () => {
     await page.locator('#btn-dialog-ok').press('Enter');
     await expect.poll(() => state.mutations.length).toBe(2);
     expect(state.mutations[1]!.scope).toBe(SECOND_SCOPE);
-    expect(state.mutations[1]!.body).toEqual({ claimToken: CLAIM, ownerName: expect.any(String) });
+    expect(state.mutations[1]!.body).toEqual({ claimToken: CLAIM });
     await expect(page.locator('.dialog-input-segment')).toHaveCount(0);
   });
 });

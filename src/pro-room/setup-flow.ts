@@ -1,4 +1,3 @@
-import { getState } from '../core/state.ts';
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import {
@@ -948,7 +947,6 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
                     code,
                     claimToken: activationClaimToken,
                     expectedAccountScope,
-                    ownerName: getState('network.myDeviceLabel') || 'Owner',
                   },
                   signal,
                   spendClaim,

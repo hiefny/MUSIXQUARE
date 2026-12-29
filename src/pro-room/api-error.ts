@@ -6,7 +6,7 @@
 /**
  * Why the room owner, an administrator, or a sibling device ended this
  * browser's session. The server adds it only to its ordinary terminal
- * `SESSION_REQUIRED` 401, so older Apps keep treating the response as terminal.
+ * `SESSION_REQUIRED` 401.
  */
 export type ProRoomSessionEndReason = 'PIN_ENABLED' | 'PIN_CHANGED' | 'REMOVED' | 'DEVICE_REMOVED';
 

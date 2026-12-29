@@ -64,7 +64,6 @@ import {
   withRequestDeadline,
 } from '../core/request-lifetime.ts';
 import { PRO_ROOM_BOT_CLIENT_TIMEOUT_MS } from '../../cloudflare/pro-room-receipt-timing.ts';
-import { isSafeVisibleDisplayName } from '../../cloudflare/display-name-policy.ts';
 import {
   APP_BUILD_HEADER,
   APP_UPDATE_REQUIRED_CODE,
@@ -94,7 +93,6 @@ const MAX_BOOTSTRAP_JSON_BYTES = 8 * 1024;
 const MAX_ADMINISTRATOR_JSON_BYTES = 128 * 1024;
 const MAX_BOT_RESPONSE_JSON_BYTES = 8 * 1024;
 const MAX_NAME_LENGTH = 2048;
-const MAX_DISPLAY_NAME_LENGTH = 64;
 const MAX_BOT_PROMPT_LENGTH = 500;
 const MAX_BOT_SUMMARY_LENGTH = 2000;
 // Same as pro-room-worker.ts, which says why.
@@ -328,7 +326,6 @@ export interface ActivateProRoomInput {
   claimToken: string;
   /** Opaque session scope explicitly confirmed before activating the room. */
   expectedAccountScope: string;
-  ownerName?: string;
 }
 
 export interface CreateProRoomSessionInput {
@@ -1643,23 +1640,10 @@ export class ProRoomApiClient {
     ) {
       throw new ProRoomApiError('ACCOUNT_SESSION_CHANGED', 409);
     }
-    const ownerName =
-      input.ownerName === undefined
-        ? undefined
-        : parseBoundedString(input.ownerName, MAX_DISPLAY_NAME_LENGTH);
-    if (
-      input.ownerName !== undefined &&
-      (ownerName === null || !isSafeVisibleDisplayName(ownerName))
-    ) {
-      throw new ProRoomApiError('INVALID_DISPLAY_NAME');
-    }
     return this.#request(`${path}/activation`, {
       method: 'POST',
       headers: { 'X-MXQR-Account-Expected-Scope': input.expectedAccountScope },
-      body: {
-        claimToken: input.claimToken,
-        ...(ownerName === undefined ? {} : { ownerName }),
-      },
+      body: { claimToken: input.claimToken },
       signal,
       parser: (value) => parseSnapshotEnvelope(value, input.code),
     }).then((snapshot) => this.#bindPresenceIdentity(input.code, snapshot));

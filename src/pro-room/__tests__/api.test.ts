@@ -618,7 +618,6 @@ describe('PRO room cookie session API', () => {
         code: ROOM_CODE,
         claimToken: CLAIM_TOKEN,
         expectedAccountScope: ACCOUNT_SCOPE,
-        ownerName: ' Owner ',
       }),
     ).resolves.toEqual(activeSnapshot());
 
@@ -628,10 +627,7 @@ describe('PRO room cookie session API', () => {
     expect(init.credentials).toBe('include');
     expect(new Headers(init.headers).get('authorization')).toBeNull();
     expect(new Headers(init.headers).get('X-MXQR-Account-Expected-Scope')).toBe(ACCOUNT_SCOPE);
-    expect(JSON.parse(String(init.body))).toEqual({
-      claimToken: CLAIM_TOKEN,
-      ownerName: 'Owner',
-    });
+    expect(JSON.parse(String(init.body))).toEqual({ claimToken: CLAIM_TOKEN });
   });
 
   it.each([undefined, null, '', 'S'.repeat(42), 'S'.repeat(44), '!'.repeat(43)])(
@@ -650,23 +646,6 @@ describe('PRO room cookie session API', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     },
   );
-
-  it('rejects an invisible PRO owner display name before sending activation', async () => {
-    const fetchMock = vi.fn<typeof fetch>();
-    const client = new ProRoomApiClient({ fetch: fetchMock });
-
-    for (const ownerName of ['\u3164', 'Owner\u200b', 'Owner\u00a0name', '️']) {
-      expect(() =>
-        client.activate({
-          code: ROOM_CODE,
-          claimToken: CLAIM_TOKEN,
-          expectedAccountScope: ACCOUNT_SCOPE,
-          ownerName,
-        }),
-      ).toThrowError(expect.objectContaining({ code: 'INVALID_DISPLAY_NAME' }));
-    }
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
 
   it('exchanges an owner-recovery claim only in a strict POST body', async () => {
     const fetchMock = vi

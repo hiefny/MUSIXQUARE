@@ -43,7 +43,6 @@ const EVENT_REASONS = {
   state_capacity: [
     'core',
     'session_receipt',
-    'presence_close_receipt',
     'browser_receipt',
     'developer_receipt',
     'playlist_budget',

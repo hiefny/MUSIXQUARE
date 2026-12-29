@@ -16425,34 +16425,16 @@ describe('persistent PRO room bootstrap and activation', () => {
     expect(await responseJson(wrongClaim)).toEqual({ error: 'ACTIVATION_INVALID' });
   });
 
-  it('rejects invisible owner names at the authoritative activation boundary', async () => {
+  it('names the activated owner after the account and ignores a name in the request', async () => {
     const worker = new MusixquareProRoom(new FakeState() as never, environment() as never);
     const claimToken = await issueProRoomActivationClaim(ROOM_CODE, ACTIVATION_SECRET, {
       nowMs: Date.now() - 1_000,
       expiresAtMs: Date.now() + 60_000,
-      nonce: 'visible-owner-name-boundary',
+      nonce: 'account-owner-name-boundary',
     });
 
-    for (const ownerName of ['\u3164', 'Owner\u200b', 'Owner\u00a0name', '️']) {
-      const response = await worker.fetch(
-        optionalEntryPolicy(
-          jsonRequest('/activation', 'POST', {
-            claimToken,
-            ownerName,
-          }),
-        ),
-      );
-      expect(response.status).toBe(400);
-      expect(await responseJson(response)).toEqual({ error: 'INVALID_REQUEST' });
-    }
-
     const anonymous = await worker.fetch(
-      optionalEntryPolicy(
-        jsonRequest('/activation', 'POST', {
-          claimToken,
-          ownerName: 'Replacement owner',
-        }),
-      ),
+      optionalEntryPolicy(jsonRequest('/activation', 'POST', { claimToken })),
     );
     expect(anonymous.status).toBe(401);
     expect(await responseJson(anonymous)).toEqual({ error: 'ACCOUNT_SESSION_REQUIRED' });
@@ -16462,14 +16444,18 @@ describe('persistent PRO room bootstrap and activation', () => {
         optionalEntryPolicy(
           jsonRequest('/activation', 'POST', {
             claimToken,
-            ownerName: 'Replacement owner',
+            ownerName: 'Peer 1',
           }),
         ),
         ACTIVATION_OWNER_ACCOUNT_ID,
-        'Replacement owner',
+        'Account owner',
       ),
     );
     expect(valid.status).toBe(200);
+    expect((await responseJson(valid)).snapshot.viewer).toMatchObject({
+      role: 'owner',
+      displayName: 'Account owner',
+    });
   });
 
   it('atomically activates an owner session and returns a contract-valid snapshot', async () => {
@@ -25566,7 +25552,6 @@ describe('persistent PRO room authentication, presence, and state', () => {
     internal.room.idempotency[earlierKey] = {
       fingerprint: 'earlier-fingerprint',
       kind: 'snapshot',
-      committedRevision: 0,
       status: 200,
       expiresAtMs: startedAtMs + 24 * 60 * 60 * 1000,
     };
@@ -26810,7 +26795,6 @@ describe('persistent PRO room authentication, presence, and state', () => {
     );
     expect(record).toMatchObject({
       kind: 'snapshot',
-      committedRevision: firstEnvelope.snapshot.revision,
       status: 200,
     });
     expect(record).not.toHaveProperty('body');
@@ -35890,12 +35874,7 @@ describe('PRO browser receipt retention', () => {
   type Internal = {
     room: Record<string, any>;
     env: Record<string, unknown>;
-    storeSnapshotIdempotency(
-      scope: string,
-      key: string,
-      fingerprint: string,
-      committedRevision: number,
-    ): void;
+    storeSnapshotIdempotency(scope: string, key: string, fingerprint: string): void;
     persist(): Promise<void>;
   };
   const FIRST = '53000000-0000-4000-8000-000000000001';
@@ -36046,7 +36025,6 @@ describe('PRO browser receipt retention', () => {
     expect(receipt('snapshot', 'receipt-ttl-snapshot-01')).toEqual({
       fingerprint: expect.any(String),
       kind: 'snapshot',
-      committedRevision: room.revision,
       status: 200,
       expiresAtMs: Date.now() + WINDOW_MS,
     });
@@ -36323,7 +36301,6 @@ describe('PRO browser receipt retention', () => {
         `participant:${participantIdOf(context)}:snapshot`,
         `receipt-full-${String(index).padStart(4, '0')}`,
         'f'.repeat(43),
-        room.revision,
       );
     }
     const reordered = [youtubePlaylist[1]!, youtubePlaylist[0]!];
@@ -36692,7 +36669,6 @@ describe('PRO browser receipt retention', () => {
     const snapshotReceipt = (expiresAtMs: number) => ({
       fingerprint,
       kind: 'snapshot',
-      committedRevision: room.revision,
       status: 200,
       expiresAtMs,
     });

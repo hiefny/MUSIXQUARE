@@ -843,7 +843,7 @@ const DEFAULT_LOADER_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
   ['src/player/transport.ts', { count: 1, reason: 'a stop that cancels the load clears its text' }],
   [
     'src/share/remote-share.ts',
-    { count: 10, reason: 'foreground remote-share wait and download (uploads are named)' },
+    { count: 7, reason: 'foreground remote-share wait and download (uploads are named)' },
   ],
   [
     'src/storage/preload.ts',

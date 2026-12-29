@@ -950,7 +950,7 @@ describe('PRO room signed R2 download orchestration', () => {
         }
       },
     );
-    onTestFinished(() => vi.unstubAllGlobals());
+    onTestFinished(() => void vi.unstubAllGlobals());
     const progress: number[] = [];
     const transfer = new ProRoomMediaTransfer({
       api: harness.api,

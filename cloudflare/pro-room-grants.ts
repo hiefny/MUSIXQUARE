@@ -1,5 +1,6 @@
 import { isProRoomGeneration } from './pro-room-generation.ts';
 import { logErrorClass, warnOncePerMinute } from './worker-log.ts';
+import { base64UrlEncode as bytesToBase64Url } from './pro-room-crypto.ts';
 
 export interface ProGrantActivationIdentity {
   accountId: string;
@@ -187,15 +188,7 @@ function responseJson(
 function randomId(prefix: string): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return `${prefix}${btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')}`;
-}
-
-function bytesToBase64Url(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  return `${prefix}${bytesToBase64Url(bytes)}`;
 }
 
 async function keyedDigest(secret: unknown, domain: string, value: string): Promise<string | null> {

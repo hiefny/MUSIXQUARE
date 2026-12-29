@@ -4,6 +4,7 @@ import {
   remoteShareFormat,
 } from './remote-share-contract.ts';
 import { ROOM_FILE_MAX_BYTES } from './room-limits.ts';
+import { base64UrlEncode as bytesToBase64Url, constantTimeEqual } from './pro-room-crypto.ts';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false });
@@ -86,12 +87,6 @@ const PAYLOAD_KEYS = Object.freeze([
 ]);
 const KEYED_PAYLOAD_KEYS = Object.freeze([...PAYLOAD_KEYS, 'kid'].sort());
 
-function bytesToBase64Url(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
 function base64UrlToBytes(value: unknown): Uint8Array | null {
   if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value)) return null;
   try {
@@ -102,16 +97,6 @@ function base64UrlToBytes(value: unknown): Uint8Array | null {
   } catch {
     return null;
   }
-}
-
-function constantTimeEqual(left: unknown, right: unknown): boolean {
-  if (typeof left !== 'string' || typeof right !== 'string') return false;
-  let difference = left.length ^ right.length;
-  const length = Math.max(left.length, right.length);
-  for (let index = 0; index < length; index += 1) {
-    difference |= (left.charCodeAt(index) || 0) ^ (right.charCodeAt(index) || 0);
-  }
-  return difference === 0;
 }
 
 async function signPart(secret: string, payloadPart: string): Promise<string> {

@@ -1,7 +1,11 @@
 // MUSIXQUARE-authored file: AGPLv3 section 7 terms are in ADDITIONAL_TERMS.md; trademark use is addressed separately in TRADEMARKS.md.
 // Resource owner: RO-09, RO-25 (owner-transfer saga row and Developer API
 // authority fence row; see docs/design/resource-ownership-registry.md).
-import { PRO_CLAIM_MARKER } from './pro-room-crypto.ts';
+import {
+  base64UrlEncode as bytesToBase64Url,
+  constantTimeEqual,
+  PRO_CLAIM_MARKER,
+} from './pro-room-crypto.ts';
 import {
   DEVELOPER_KEY_DIGEST_VERSION,
   developerKeyDigestInput,
@@ -1864,12 +1868,6 @@ function parseRequestedScopes(value: unknown) {
   return scopes.sort();
 }
 
-function bytesToBase64Url(bytes: Uint8Array) {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
 function stringToBase64Url(value: string) {
   return bytesToBase64Url(new TextEncoder().encode(value));
 }
@@ -1881,16 +1879,6 @@ function base64UrlToString(value: string) {
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   return new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes);
-}
-
-function constantTimeEqual(a: string, b: string) {
-  if (typeof a !== 'string' || typeof b !== 'string') return false;
-  let diff = a.length ^ b.length;
-  const length = Math.max(a.length, b.length);
-  for (let i = 0; i < length; i += 1) {
-    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  }
-  return diff === 0;
 }
 
 async function hmacSha256(secret: string, value: string) {

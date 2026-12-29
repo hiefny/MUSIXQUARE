@@ -331,6 +331,7 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
   'remote-share': [
     'cloudflare/remote-share-contract-version.txt',
     'cloudflare/remote-share-upload-assertion.ts',
+    'cloudflare/pro-room-crypto.ts',
     'cloudflare/remote-share-worker.ts',
     'cloudflare/remote-share-contract.ts',
     'cloudflare/room-limits.ts',
@@ -355,6 +356,7 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'cloudflare/signaling-protocol.ts',
     'cloudflare/standard-room-pin-membership.ts',
     'cloudflare/remote-share-upload-assertion.ts',
+    'cloudflare/pro-room-crypto.ts',
     'cloudflare/service-maintenance.ts',
     'cloudflare/app-build-floor-contract.ts',
     'cloudflare/pro-room-generation.ts',
@@ -429,6 +431,7 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
   'developer-api': [
     'cloudflare/developer-api-worker.ts',
     'cloudflare/developer-api-credential.ts',
+    'cloudflare/pro-room-crypto.ts',
     'cloudflare/room-service-routes.ts',
     'cloudflare/room-limits.ts',
     'cloudflare/developer-api-internal.ts',

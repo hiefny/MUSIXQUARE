@@ -90,6 +90,7 @@ import {
   type StandardRoomPinMembership,
   type StandardRoomPinMembershipDirective,
 } from './standard-room-pin-membership.ts';
+import { base64UrlEncode as bytesToBase64Url } from './pro-room-crypto.ts';
 
 type JsonRecord = Record<string, unknown>;
 type HeaderRecord = Record<string, string>;
@@ -787,12 +788,6 @@ function proRoomGenerationWireHeaders(roomGeneration: unknown): HeaderRecord {
 function responseRoomGenerationMatches(payload: unknown, roomGeneration: unknown): boolean {
   if (!isRecord(payload) || !isProRoomGeneration(roomGeneration)) return false;
   return payload.roomGeneration === roomGeneration;
-}
-
-function bytesToBase64Url(bytes: Uint8Array): string {
-  let raw = '';
-  for (const byte of bytes) raw += String.fromCharCode(byte);
-  return btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
 function base64UrlToBytes(value: unknown): Uint8Array | null {

@@ -37,6 +37,11 @@ export default xx;
 each key. `Record<I18nKey, string>` makes TypeScript **fail the build if any key
 is missing** — so a complete file must define every key.
 
+After changing the meaning of an English text, run
+`node scripts/list-stale-translations.mts [language code ...]` to list the
+translations written before the change; most differ in wording only, so check
+which ones still say the old meaning.
+
 ---
 
 ## 2. Hard rules (never break these)

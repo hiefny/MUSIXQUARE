@@ -152,6 +152,19 @@ export function getRoomContext(): Readonly<RoomContext> {
   return getState('room.context');
 }
 
+/**
+ * Whether two readings of the room name the same visit to the same room. Work
+ * that finishes late keeps the room it started in and compares it with the
+ * room of now; what else it depends on (the connection, the track, a right)
+ * stays its own condition.
+ */
+export function isSameRoom(
+  left: Pick<RoomContext, 'kind' | 'roomId' | 'epoch'>,
+  right: Pick<RoomContext, 'kind' | 'roomId' | 'epoch'>,
+): boolean {
+  return left.kind === right.kind && left.roomId === right.roomId && left.epoch === right.epoch;
+}
+
 // Account reconciliation owns when a PRO projection is unresolved. Tie its
 // feedback to that exact projection so replacement/reset cannot retain it.
 const pendingProAuthorityContexts = new WeakSet<Readonly<RoomContext>>();

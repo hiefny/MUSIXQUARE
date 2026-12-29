@@ -113,6 +113,7 @@ import {
 } from '../player/ownership.ts';
 import {
   getRoomContext,
+  isSameRoom,
   hasRoomCapability,
   isActiveStandardRoomCoordinator,
   isCoordinator,
@@ -1127,11 +1128,8 @@ function submitYouTubeFromGesture(input: HTMLElement): void {
   const sessionCode = getState('network.sessionCode');
   const sessionStarted = getState('setup.sessionStarted');
   isYouTubeGestureAuthorityCurrent = () => {
-    const current = getRoomContext();
     return (
-      current.kind === context.kind &&
-      current.roomId === context.roomId &&
-      current.epoch === context.epoch &&
+      isSameRoom(getRoomContext(), context) &&
       getState('network.hostConn') === hostConnection &&
       isStandardRoomRole('host') === wasStandardHost &&
       isStandardRoomRole('guest') === wasStandardGuest &&

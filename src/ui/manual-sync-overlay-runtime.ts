@@ -16,7 +16,7 @@ import { setLocalFilePaused } from '../player/_state.ts';
 import { isPlaybackModeYouTube } from '../player/ownership.ts';
 import { canApplyManualSyncAction } from '../network/sync.ts';
 import { getCurrentQueueItemId } from '../player/queue-model.ts';
-import { getRoomContext } from '../rooms/authority.ts';
+import { getRoomContext, isSameRoom } from '../rooms/authority.ts';
 import { broadcastYouTubeSync, guestRendezvousSync } from '../youtube/sync.ts';
 import {
   getFocusableWithin,
@@ -510,12 +510,9 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
   const queueItemId = getCurrentQueueItemId();
   const request = ++manualSyncRequest;
   const isCurrentRequest = (): boolean => {
-    const currentRoom = getRoomContext();
     return (
       request === manualSyncRequest &&
-      currentRoom.kind === room.kind &&
-      currentRoom.roomId === room.roomId &&
-      currentRoom.epoch === room.epoch &&
+      isSameRoom(getRoomContext(), room) &&
       getState('network.hostConn') === hostConn &&
       getState('playback.mode') === mode &&
       getCurrentQueueItemId() === queueItemId

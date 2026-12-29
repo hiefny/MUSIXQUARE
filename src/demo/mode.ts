@@ -86,6 +86,7 @@ import { getQueueItemById } from '../player/queue-model.ts';
 import { getGuestFilePauseTime } from '../player/guest-file-pause.ts';
 import {
   getRoomContext,
+  isSameRoom,
   hasRoomCapability,
   isCoordinator,
   isStandardRoomRole,
@@ -284,15 +285,8 @@ function captureDemoRoomIdentity(): DemoRoomIdentity {
 }
 
 function isCurrentDemoRoom(expected: Readonly<DemoRoomIdentity>): boolean {
-  const room = getRoomContext();
-  const roomId =
-    room.kind === 'standard'
-      ? (room.roomId ?? (getState('network.sessionCode') || null))
-      : room.roomId;
   return (
-    room.kind === expected.kind &&
-    roomId === expected.roomId &&
-    room.epoch === expected.epoch &&
+    isSameRoom(captureDemoRoomIdentity(), expected) &&
     (expected.kind !== 'standard' ||
       (getState('network.myId') === expected.standardPeerId &&
         getState('network.hostConn') === expected.standardHostConnection))

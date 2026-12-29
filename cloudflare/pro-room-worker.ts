@@ -5262,17 +5262,7 @@ export class MusixquareProRoom {
         ? this.activeRoom.authEpoch
         : 0;
     }
-    if (!isSafeNonNegativeInteger(this.activeRoom.developerAuthorityEpoch)) {
-      this.activeRoom.developerAuthorityEpoch = 0;
-    }
     if (!this.activeRoom.consumedRecoveryNonces) this.activeRoom.consumedRecoveryNonces = {};
-    if (
-      !this.activeRoom.consumedOwnershipTransferClaims ||
-      typeof this.activeRoom.consumedOwnershipTransferClaims !== 'object' ||
-      Array.isArray(this.activeRoom.consumedOwnershipTransferClaims)
-    ) {
-      this.activeRoom.consumedOwnershipTransferClaims = {};
-    }
     if (!this.activeRoom.stagingTombstones) this.activeRoom.stagingTombstones = {};
     this.normalizeLoadedSystemAudio();
     this.normalizeLoadedEffects();
@@ -5584,9 +5574,7 @@ export class MusixquareProRoom {
     const entries = Object.entries(stored)
       .filter(
         ([accountId, expiresAtMs]) =>
-          /^acct_[A-Za-z0-9_-]{22}$/.test(accountId) &&
-          isSafeInteger(expiresAtMs) &&
-          expiresAtMs > 0,
+          ACCOUNT_ID_RE.test(accountId) && isSafeInteger(expiresAtMs) && expiresAtMs > 0,
       )
       // If a legacy/corrupt single-record state exceeds the current bound,
       // retain the tombstones that protect accounts for the longest period.
@@ -5621,7 +5609,7 @@ export class MusixquareProRoom {
               ? clonePermissionSet(MEMBER_PERMISSIONS)
               : null;
       const valid =
-        /^acct_[A-Za-z0-9_-]{22}$/.test(accountId) &&
+        ACCOUNT_ID_RE.test(accountId) &&
         member &&
         typeof member === 'object' &&
         !Array.isArray(member) &&
@@ -7680,8 +7668,7 @@ export class MusixquareProRoom {
     }
     for (const asset of Object.values(this.activeRoom.assets)) {
       if (asset.deletionPending) {
-        const retryAtMs = asset.deletionPending.retryAtMs;
-        candidates.push(retryAtMs <= nowMs ? nowMs + 1 : retryAtMs);
+        candidates.push(asset.deletionPending.retryAtMs);
         continue;
       }
       if (asset.status === 'reserved') candidates.push(asset.expiresAtMs);
@@ -7733,12 +7720,11 @@ export class MusixquareProRoom {
     }
     candidates.push(this.signalingOutboxDueAtMs(nowMs));
     if (this.activeRoom.pendingPlaybackTransition) {
-      const deadlineAtMs = this.activeRoom.pendingPlaybackTransition.deadlineAtMs;
       // Persistence can begin before the rendezvous deadline and finish after
       // it. Cloudflare removes due alarms before invoking them, so dropping an
       // already-due deadline here would strand PREPARE until unrelated traffic
-      // wakes the object. Install a next-tick alarm instead.
-      candidates.push(deadlineAtMs <= nowMs ? nowMs + 1 : deadlineAtMs);
+      // wakes the object. earliestAlarmAtMs installs a next-tick alarm instead.
+      candidates.push(this.activeRoom.pendingPlaybackTransition.deadlineAtMs);
     }
     candidates.push(this.naturalPlaybackEndAtMs(nowMs));
     candidates.push(this.durationWorkAlarmAtMs(nowMs));
@@ -8912,6 +8898,25 @@ export class MusixquareProRoom {
     return botAnswer(answer, 'playing_track', index + 1);
   }
 
+  /** BOT's own request to one of the room's Developer API handlers. */
+  botDeveloperRequest(route: string, idempotencyKey: string, action: JsonRecord) {
+    return new Request('https://pro-room.internal' + route, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...proRoomGenerationWireHeaders(this.activeRoom.roomGeneration),
+      },
+      body: JSON.stringify({
+        roomCode: this.activeRoom.roomCode,
+        ...proRoomGenerationWireFields(this.activeRoom.roomGeneration),
+        keyId: BOT_DEVELOPER_KEY_ID,
+        developerAuthorityEpoch: this.activeRoom.developerAuthorityEpoch,
+        idempotencyKey,
+        ...action,
+      }),
+    });
+  }
+
   /** Whether the command runs, or 'no_media' when nothing is there to play or pause. */
   async runBotDeveloperCommand(
     requestId: string,
@@ -8921,20 +8926,8 @@ export class MusixquareProRoom {
     const response = await this.withStateCapacityRollback(
       () =>
         this.handleInternalDeveloperCommandCreate(
-          new Request('https://pro-room.internal' + roomRoutes.commands.create, {
-            method: 'POST',
-            headers: {
-              'content-type': 'application/json',
-              ...proRoomGenerationWireHeaders(this.activeRoom.roomGeneration),
-            },
-            body: JSON.stringify({
-              roomCode: this.activeRoom.roomCode,
-              ...proRoomGenerationWireFields(this.activeRoom.roomGeneration),
-              keyId: BOT_DEVELOPER_KEY_ID,
-              developerAuthorityEpoch: this.activeRoom.developerAuthorityEpoch,
-              idempotencyKey,
-              command,
-            }),
+          this.botDeveloperRequest(roomRoutes.commands.create, idempotencyKey, {
+            command,
           }),
           true,
         ),
@@ -9109,21 +9102,9 @@ export class MusixquareProRoom {
     if (plan.intent === 'add_youtube') {
       const queueIdempotencyKey = await botDerivedIdempotencyKey(parsed.value.requestId, 'queue');
       const queueResponse = await mutateQueue(
-        new Request('https://pro-room.internal' + roomRoutes.queue.mutate, {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            ...proRoomGenerationWireHeaders(this.activeRoom.roomGeneration),
-          },
-          body: JSON.stringify({
-            roomCode: this.activeRoom.roomCode,
-            ...proRoomGenerationWireFields(this.activeRoom.roomGeneration),
-            keyId: BOT_DEVELOPER_KEY_ID,
-            developerAuthorityEpoch: this.activeRoom.developerAuthorityEpoch,
-            idempotencyKey: queueIdempotencyKey,
-            actorName: queueAdditionActorName(`${auth.session.displayName} · BOT`, 'BOT'),
-            mutation: { type: 'add_youtube_batch', items: tracks },
-          }),
+        this.botDeveloperRequest(roomRoutes.queue.mutate, queueIdempotencyKey, {
+          actorName: queueAdditionActorName(`${auth.session.displayName} · BOT`, 'BOT'),
+          mutation: { type: 'add_youtube_batch', items: tracks },
         }),
       );
       if (!queueResponse.ok) {
@@ -9190,27 +9171,15 @@ export class MusixquareProRoom {
     } else if (plan.intent === 'remove_items' || plan.intent === 'clear_queue') {
       const queueIdempotencyKey = await botDerivedIdempotencyKey(parsed.value.requestId, 'queue');
       const queueResponse = await mutateQueue(
-        new Request('https://pro-room.internal' + roomRoutes.queue.mutate, {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            ...proRoomGenerationWireHeaders(this.activeRoom.roomGeneration),
-          },
-          body: JSON.stringify({
-            roomCode: this.activeRoom.roomCode,
-            ...proRoomGenerationWireFields(this.activeRoom.roomGeneration),
-            keyId: BOT_DEVELOPER_KEY_ID,
-            developerAuthorityEpoch: this.activeRoom.developerAuthorityEpoch,
-            idempotencyKey: queueIdempotencyKey,
-            mutation:
-              plan.intent === 'remove_items'
-                ? {
-                    type: 'remove_many',
-                    queueItemIds: plan.queueItemIds,
-                    ...(plan.playlist === undefined ? {} : { playlist: plan.playlist }),
-                  }
-                : { type: 'clear' },
-          }),
+        this.botDeveloperRequest(roomRoutes.queue.mutate, queueIdempotencyKey, {
+          mutation:
+            plan.intent === 'remove_items'
+              ? {
+                  type: 'remove_many',
+                  queueItemIds: plan.queueItemIds,
+                  ...(plan.playlist === undefined ? {} : { playlist: plan.playlist }),
+                }
+              : { type: 'clear' },
         }),
         {
           action: plan.intent,
@@ -9265,33 +9234,21 @@ export class MusixquareProRoom {
       const queueModeResponse = await this.withStateCapacityRollback(
         () =>
           this.handleInternalDeveloperQueueModeUpdate(
-            new Request('https://pro-room.internal' + roomRoutes.queue.updateMode, {
-              method: 'POST',
-              headers: {
-                'content-type': 'application/json',
-                ...proRoomGenerationWireHeaders(this.activeRoom.roomGeneration),
+            this.botDeveloperRequest(roomRoutes.queue.updateMode, modeIdempotencyKey, {
+              queueMode: {
+                baseRevision: this.activeRoom.queueMode.revision,
+                repeatMode:
+                  plan.repeatMode ||
+                  (this.activeRoom.queueMode.repeatMode === 2
+                    ? 'one'
+                    : this.activeRoom.queueMode.repeatMode === 1
+                      ? 'all'
+                      : 'off'),
+                shuffleEnabled:
+                  plan.shuffleEnabled === undefined
+                    ? this.activeRoom.queueMode.shuffleEnabled
+                    : plan.shuffleEnabled,
               },
-              body: JSON.stringify({
-                roomCode: this.activeRoom.roomCode,
-                ...proRoomGenerationWireFields(this.activeRoom.roomGeneration),
-                keyId: BOT_DEVELOPER_KEY_ID,
-                developerAuthorityEpoch: this.activeRoom.developerAuthorityEpoch,
-                idempotencyKey: modeIdempotencyKey,
-                queueMode: {
-                  baseRevision: this.activeRoom.queueMode.revision,
-                  repeatMode:
-                    plan.repeatMode ||
-                    (this.activeRoom.queueMode.repeatMode === 2
-                      ? 'one'
-                      : this.activeRoom.queueMode.repeatMode === 1
-                        ? 'all'
-                        : 'off'),
-                  shuffleEnabled:
-                    plan.shuffleEnabled === undefined
-                      ? this.activeRoom.queueMode.shuffleEnabled
-                      : plan.shuffleEnabled,
-                },
-              }),
             }),
             true,
           ),
@@ -9904,17 +9861,7 @@ export class MusixquareProRoom {
         playlistChanged = true;
         if (clearCurrentPlayback) {
           destructivePlaybackChanged = true;
-          this.activeRoom.currentQueueItemId = null;
-          this.activeRoom.playback = {
-            coordinatorEpoch: this.activeRoom.playback.coordinatorEpoch,
-            revision: this.activeRoom.playback.revision + 1,
-            state: 'idle',
-            queueItemId: null,
-            positionSeconds: 0,
-            updatedAtMs: Math.max(this.activeRoom.playback.updatedAtMs, nowMs),
-            youtubeVideoId: null,
-            youtubeSubIndex: null,
-          };
+          this.clearPlayback(nowMs);
         }
       }
     } else if (mutation.type === 'clear_owned') {
@@ -9944,17 +9891,7 @@ export class MusixquareProRoom {
         playlistChanged = true;
         if (clearCurrentPlayback) {
           destructivePlaybackChanged = true;
-          this.activeRoom.currentQueueItemId = null;
-          this.activeRoom.playback = {
-            coordinatorEpoch: this.activeRoom.playback.coordinatorEpoch,
-            revision: this.activeRoom.playback.revision + 1,
-            state: 'idle',
-            queueItemId: null,
-            positionSeconds: 0,
-            updatedAtMs: Math.max(this.activeRoom.playback.updatedAtMs, nowMs),
-            youtubeVideoId: null,
-            youtubeSubIndex: null,
-          };
+          this.clearPlayback(nowMs);
         }
       }
     } else {
@@ -14504,6 +14441,19 @@ export class MusixquareProRoom {
     const command = commandId && !outcome ? room.developerCommands[commandId] : undefined;
     if (command) this.completeDeveloperCommand(command, 'rejected', 'busy', nowMs);
     return { cancelEvent, commitEvent, outcome };
+  }
+
+  /**
+   * Stop playback with no track selected, after the playlist lost its row. The
+   * caller checked the playback revision before it changed the playlist. The
+   * stop is never older than the state that it replaces.
+   */
+  clearPlayback(nowMs: number) {
+    const stoppedAtMs = Math.max(this.activeRoom.playback.updatedAtMs, nowMs);
+    const idle = this.targetPlayback(null, 'idle', 0, stoppedAtMs);
+    if (!idle) throw new RoomStateCapacityError();
+    this.activeRoom.currentQueueItemId = null;
+    this.activeRoom.playback = idle;
   }
 
   enqueuePlaybackRemoval(removal: AppliedPlaybackRemoval, nowMs: number) {

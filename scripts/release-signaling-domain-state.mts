@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { isReleaseTarget } from './lib/release-targets.mts';
 import {
   DeploymentNotYetVisibleError,
   mayBeStaleAnswer,
@@ -31,14 +32,6 @@ export const SIGNALING_DOMAIN_CANDIDATE_VERIFICATION_FILE =
   'signaling-domain-candidate-verification.json';
 
 const KNOWN_HOSTNAMES = Object.freeze([PRIMARY_SIGNALING_DOMAIN, ALTERNATE_SIGNALING_DOMAIN]);
-const RELEASE_TARGETS = new Set([
-  'all',
-  'app',
-  'developer-api',
-  'pro-room',
-  'remote-share',
-  'signaling',
-]);
 const DOMAIN_ID_RE = /^[0-9a-f]{32,64}$/u;
 const ZONE_ID_RE = /^[0-9a-f]{32}$/u;
 const RELEASE_MESSAGE_RE = /^git:[0-9a-f]{40}$/u;
@@ -132,7 +125,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function signalingSelected(releaseTarget: string): boolean {
-  if (!RELEASE_TARGETS.has(releaseTarget)) throw new Error('Release target is invalid.');
+  if (!isReleaseTarget(releaseTarget)) throw new Error('Release target is invalid.');
   return releaseTarget === 'all' || releaseTarget === 'signaling';
 }
 

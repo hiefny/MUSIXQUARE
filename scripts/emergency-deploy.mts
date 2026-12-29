@@ -7,6 +7,7 @@ import {
   expectedEmergencyDeployConfirmation,
   type EmergencyDeployTarget,
 } from './guard-emergency-deploy.mts';
+import { WORKER_CONFIGS, type WorkerTarget } from './lib/release-targets.mts';
 import { executeNpm } from './npm-invocation.mts';
 import {
   captureDeploymentCheckpoint,
@@ -18,17 +19,6 @@ import {
   verifyPartialReleaseCompatibility,
 } from './release-deployment-state.mts';
 
-const WORKER_CONFIGS = {
-  'remote-share': 'cloudflare/wrangler.remote-share.toml',
-  'pro-room': 'cloudflare/wrangler.pro-room.toml',
-  signaling: 'cloudflare/wrangler.signaling.toml',
-  'developer-api-facade': 'cloudflare/wrangler.developer-api-facade.toml',
-  'developer-api': 'cloudflare/wrangler.developer-api.toml',
-  app: 'cloudflare/wrangler.app.toml',
-} as const;
-
-type EmergencyWorker = keyof typeof WORKER_CONFIGS;
-
 const EMERGENCY_WORKERS = [
   'remote-share',
   'pro-room',
@@ -36,7 +26,7 @@ const EMERGENCY_WORKERS = [
   'developer-api-facade',
   'developer-api',
   'app',
-] as const satisfies readonly EmergencyWorker[];
+] as const satisfies readonly WorkerTarget[];
 
 type EmergencyRunner = (command: string[]) => void;
 type CompatibilityCheck = (releaseTarget: string, headSha: string, directory: string) => unknown;
@@ -79,7 +69,7 @@ function npmRun(script: string): string[] {
   return ['run', '--silent', script];
 }
 
-function deployWorker(worker: EmergencyWorker, message: string): string[] {
+function deployWorker(worker: WorkerTarget, message: string): string[] {
   const config = WORKER_CONFIGS[worker];
   if (!config) throw new Error(`Unknown emergency Worker: ${worker}`);
   return ['run', '--silent', 'wrangler', '--', 'deploy', '--config', config, '--message', message];
@@ -98,7 +88,7 @@ export function emergencyDeploymentMessage(target: string, commitSha: string): s
 
 export function emergencyDeploymentPlan(target: string, commitSha: string): string[][] {
   const message = emergencyDeploymentMessage(target, commitSha);
-  const deploy = (worker: EmergencyWorker): string[] => deployWorker(worker, message);
+  const deploy = (worker: WorkerTarget): string[] => deployWorker(worker, message);
 
   switch (target) {
     case 'remote-share':
@@ -174,7 +164,7 @@ function runNpm(args: string[]): void {
 
 export function emergencyWorkerForDeploymentCommand(
   command: readonly string[],
-): EmergencyWorker | null {
+): WorkerTarget | null {
   const configIndex = command.indexOf('--config');
   if (!command.includes('deploy') || configIndex < 0 || configIndex + 1 >= command.length) {
     return null;

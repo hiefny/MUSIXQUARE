@@ -403,26 +403,20 @@ test('manual sync reads like a dialog from the left and turns the underline red 
   await expect(overlay.locator('.sync-glass-panel')).toHaveCSS('opacity', '1');
   await waitForAppFonts(page);
 
-  // The shared dialog's title and message, from the same left edge as the
-  // field, the nudges and the pair.
+  // The shared dialog's title, from the same left edge as the field, the
+  // nudges and the pair.
   const panel = await measure(overlay.locator('.sync-glass-panel'));
   const title = await measure(overlay.locator('.dialog-title'));
   expect(title.fontSize).toBe('20px');
   expect(title.fontWeight).toBe('700');
-  const hint = await measure(overlay.locator('.sync-direction-hint'));
-  expect(hint.fontSize).toBe('15px');
-  expect(hint.fontWeight).toBe('400');
-  expect(hint.color).toBe(TEXT_SUB_DARK);
   const wrapper = overlay.locator('.sync-manual-input-wrapper');
   const row = await measure(wrapper);
   expectPx(row.height, 50, 'manual sync row');
   expectPx(title.top - panel.top, 30, 'panel to title');
-  expectPx(hint.top - title.bottom, 8, 'title to the message box');
-  expectPx(row.top - hint.bottom, 0, 'the message box to the field');
-  await expect(overlay.locator('.sync-direction-hint')).toHaveCSS('padding', '8px 0px 12px');
-  // Where the first letter stands, not only its box: neither text is centred.
+  expectPx(row.top - title.bottom, 16, 'title to the field');
+  // Where the first letter stands, not only its box: the title is not centred.
   const starts = await overlay
-    .locator('.dialog-title, .sync-direction-hint, .sync-nudge-row, .sync-bottom-row')
+    .locator('.dialog-title, .sync-nudge-row, .sync-bottom-row')
     .evaluateAll((elements) =>
       elements.map((element) => {
         const range = document.createRange();
@@ -430,7 +424,7 @@ test('manual sync reads like a dialog from the left and turns the underline red 
         return Math.min(...[...range.getClientRects()].map((rect) => rect.left));
       }),
     );
-  expect(starts).toHaveLength(4);
+  expect(starts).toHaveLength(3);
   for (const start of starts) expectPx(start - panel.left, 32, 'the shared left edge');
   const value = await measure(page.locator('#manual-sync-value'));
   expect(value.fontSize).toBe('24px');

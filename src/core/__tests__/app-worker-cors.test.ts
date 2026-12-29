@@ -9094,6 +9094,38 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(JSON.stringify(audits)).not.toContain('secret-claim');
     expect(JSON.stringify(audits)).not.toContain('pro-claim');
     expect(JSON.stringify(audits)).not.toContain('operator@example.com');
+
+    // Every refusal of a closed room leaves a row, and says so when it cannot.
+    rows.get('000002')!.status = 'decommissioned';
+    const refuseClosedRoom = (path: string, body: object) =>
+      appWorker.fetch(
+        new Request(`https://musixquare.com/api/admin/pro-rooms/000002/${path}`, {
+          method: 'POST',
+          headers: adminHeaders,
+          body: JSON.stringify({ roomGeneration: 0, ...body }),
+        }),
+        env,
+      );
+    for (const [path, body, action] of [
+      ['activation-claim', {}, 'activation_claim.issue'],
+      ['owner-recovery-claim', {}, 'owner_recovery_claim.issue'],
+      ['state', { status: 'suspended' }, 'room.suspend'],
+      ['state', { status: 'active' }, 'room.resume'],
+    ] as const) {
+      const refused = await refuseClosedRoom(path, body);
+      expect(refused.status).toBe(410);
+      expect(await refused.json()).toEqual({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' });
+      expect(audits.at(-1)).toMatchObject({
+        action,
+        result: 'permanently_decommissioned',
+        roomCode: '000002',
+        roomGeneration: 0,
+      });
+    }
+    failAudit = true;
+    const unaudited = await refuseClosedRoom('activation-claim', {});
+    expect(unaudited.status).toBe(503);
+    expect(await unaudited.json()).toEqual({ error: 'PRO_ROOM_AUDIT_UNAVAILABLE' });
   });
 
   it('preserves an unexpired owner transfer and reissues only after the authoritative claim expires', async () => {
@@ -9570,6 +9602,11 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(terminal.status).toBe(410);
     expect(await terminal.json()).toEqual({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' });
 
+    rows.delete(roomCode);
+    const missing = await updateLabel({ roomGeneration: 4, label: 'Nobody' });
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toEqual({ error: 'PRO_ROOM_NOT_FOUND' });
+
     expect(audits).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ action: 'room.label.update', result: 'authorized' }),
@@ -9577,6 +9614,7 @@ describe('Cloudflare app worker admin dashboard', () => {
         expect.objectContaining({ action: 'room.label.update', result: 'generation_mismatch' }),
         expect.objectContaining({ action: 'room.label.update', result: 'provisioning_incomplete' }),
         expect.objectContaining({ action: 'room.label.update', result: 'room_closed' }),
+        expect.objectContaining({ action: 'room.label.update', result: 'room_not_found' }),
       ]),
     );
     expect(audits.every((entry) => entry.roomGeneration >= 0)).toBe(true);

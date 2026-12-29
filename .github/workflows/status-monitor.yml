@@ -67,9 +67,10 @@ jobs:
     name: Status browser checks
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Same Playwright image as e2e.yml (tag = locked @playwright/test version).
+    # Same Playwright image as e2e.yml (tag = locked @playwright/test version,
+    # digest = that tag).
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
       options: --user 1001 --ipc=host
     env:
       TZ: Etc/UTC

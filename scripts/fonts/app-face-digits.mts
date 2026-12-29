@@ -20,23 +20,10 @@
 import * as hb from 'harfbuzzjs';
 
 import { sfntTables } from './app-face-metrics.mts';
+import { INTER_INSTANCES } from './inter-instances.mts';
 
 /** U+0030-0039. */
 export const DIGIT_CODE_POINTS: readonly number[] = Array.from({ length: 10 }, (_, i) => 0x30 + i);
-
-/**
- * The instances at which the tnum glyphs must be the same glyphs and share
- * one advance: the default and the corners of Inter's wght and opsz axes.
- */
-const CHECKED_INSTANCES: readonly (readonly [string, number][])[] = [
-  [],
-  ...[100, 400, 700, 900].flatMap((wght) =>
-    [14, 32].map((opsz): [string, number][] => [
-      ['wght', wght],
-      ['opsz', opsz],
-    ]),
-  ),
-];
 
 const hex = (codePoint: number): string =>
   `U+${codePoint.toString(16).toUpperCase().padStart(4, '0')}`;
@@ -80,7 +67,7 @@ export function tabularDigitGlyphs(sfnt: Uint8Array): number[] | null {
     }
   });
   if (new Set(glyphs).size !== glyphs.length) throw new Error('tnum gives two digits one glyph');
-  for (const instance of CHECKED_INSTANCES) {
+  for (const instance of INTER_INSTANCES) {
     font.setVariations(instance.map(([tag, value]) => new hb.Variation(tag, value)));
     const where = instance.map(([tag, value]) => `${tag} ${value}`).join(', ') || 'the default';
     if (

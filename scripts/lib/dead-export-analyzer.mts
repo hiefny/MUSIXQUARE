@@ -2,6 +2,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import ts from 'typescript';
 
+import { unwrapExpression } from './guard-ast.mts';
+
 const SANCTIONED_SEAM_RE = /ForTests$/;
 const IDENTIFIER_RE = /[A-Za-z_$][\w$]*/g;
 
@@ -175,21 +177,6 @@ function bindingKey(binding: MutableBinding): string {
   return `${binding.declarationFile}::${binding.localName}`;
 }
 
-function unwrapExpression(node: ts.Expression): ts.Expression {
-  let current = node;
-  while (
-    ts.isAwaitExpression(current) ||
-    ts.isParenthesizedExpression(current) ||
-    ts.isAsExpression(current) ||
-    ts.isTypeAssertionExpression(current) ||
-    ts.isNonNullExpression(current) ||
-    ts.isSatisfiesExpression(current)
-  ) {
-    current = current.expression;
-  }
-  return current;
-}
-
 function staticStringValues(
   sourceFile: ts.SourceFile,
   checker: ts.TypeChecker,
@@ -216,7 +203,7 @@ function readStaticString(
   checker: ts.TypeChecker,
   values: ReadonlyMap<ts.Symbol, string>,
 ): string | null {
-  const expression = unwrapExpression(node);
+  const expression = unwrapExpression(node, { awaited: true });
   if (ts.isStringLiteral(expression) || ts.isNoSubstitutionTemplateLiteral(expression)) {
     return expression.text;
   }
@@ -228,7 +215,7 @@ function readStaticString(
 }
 
 function dynamicImportArgument(node: ts.Expression): ts.Expression | null {
-  const expression = unwrapExpression(node);
+  const expression = unwrapExpression(node, { awaited: true });
   return ts.isCallExpression(expression) &&
     expression.expression.kind === ts.SyntaxKind.ImportKeyword &&
     expression.arguments.length === 1
@@ -394,7 +381,7 @@ function classifyBindings(
     findImportFunction(sourceFile);
 
     const moduleFromInitializer = (initializer: ts.Expression): string | null => {
-      const expression = unwrapExpression(initializer);
+      const expression = unwrapExpression(initializer, { awaited: true });
       const argument = dynamicImportArgument(expression);
       if (argument) return resolveImport(argument);
       if (ts.isCallExpression(expression) && ts.isIdentifier(expression.expression)) {

@@ -30,12 +30,12 @@
  * Exit code: 0 if clean (modulo allowlist), 1 if findings remain.
  */
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { lineOf, readProductionSources, stripComments } from './lib/guard-source-files.mts';
+
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
-const SRC = join(ROOT, 'src');
 
 // ── Allowlist ────────────────────────────────────────────────────
 // Events intentionally unpaired in production. Format: name -> reason.
@@ -50,44 +50,6 @@ const LISTEN_RE = /\.(?:on|once)\(\s*['"]([^'"]+)['"]/g;
 
 const isDomainEvent = (name: string): boolean => name.includes(':') && !name.startsWith('state:');
 
-// Strip comments so example event names inside doc comments (e.g. the
-// "bus.emit('audo:ready')" typo example in events.ts) are not mistaken for
-// real call sites. The ':' guard on line comments leaves URLs ("http://")
-// intact; event names never appear in emit/on call positions inside a URL.
-function stripComments(text: string): string {
-  return (
-    text
-      // Blank block comments but keep their newlines so line numbers stay accurate.
-      .replace(/\/\*[\s\S]*?\*\//g, (match) => match.replace(/[^\n]/g, ' '))
-      .replace(/(^|[^:])\/\/.*$/gm, '$1')
-  );
-}
-
-function walk(dir: string, out: string[] = []): string[] {
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    const st = statSync(full);
-    if (st.isDirectory()) {
-      if (entry === '__tests__' || entry === 'node_modules') continue;
-      walk(full, out);
-    } else if (
-      entry.endsWith('.ts') &&
-      !entry.endsWith('.test.ts') &&
-      !entry.endsWith('.spec.ts') &&
-      !entry.endsWith('.d.ts')
-    ) {
-      out.push(full);
-    }
-  }
-  return out;
-}
-
-function lineOf(text: string, index: number): number {
-  let line = 1;
-  for (let i = 0; i < index; i++) if (text[i] === '\n') line++;
-  return line;
-}
-
 function collect(
   text: string,
   file: string,
@@ -100,7 +62,7 @@ function collect(
     const name = match[1];
     if (!name) continue;
     if (!isDomainEvent(name)) continue;
-    const location = `${relative(ROOT, file)}:${lineOf(text, match.index)}`;
+    const location = `${file}:${lineOf(text, match.index)}`;
     const locations = target.get(name);
     if (locations) locations.push(location);
     else target.set(name, [location]);
@@ -110,8 +72,10 @@ function collect(
 const emits = new Map<string, string[]>();
 const listens = new Map<string, string[]>();
 
-for (const file of walk(SRC)) {
-  const text = stripComments(readFileSync(file, 'utf8'));
+// Comments go first: event names in doc comments (e.g. the "bus.emit('audo:ready')"
+// typo example in events.ts) are not call sites.
+for (const [file, source] of readProductionSources(ROOT, ['src'])) {
+  const text = stripComments(source);
   collect(text, file, EMIT_RE, emits);
   collect(text, file, LISTEN_RE, listens);
 }

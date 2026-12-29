@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
+import { readJson, writeJson } from './lib/json.mts';
 import { releaseGitSha, releaseTargetWorkers } from './release-deployment-state.mts';
 
 const SCHEMA_VERSION = 1;
@@ -132,17 +132,6 @@ function isFloorStatus(value: unknown): value is FloorStatus {
 
 function isRecoveryStatus(value: unknown): value is RecoveryStatus {
   return value === 'rollback-compatible' || value === 'forward-repair-required';
-}
-
-function readJson(path: string): unknown {
-  const value: unknown = JSON.parse(readFileSync(resolve(path), 'utf8'));
-  return value;
-}
-
-function writeJson(path: string, value: unknown): void {
-  const absolute = resolve(path);
-  mkdirSync(dirname(absolute), { recursive: true });
-  writeFileSync(absolute, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
 }
 
 function lastD1ResultRow(payload: unknown, label: string): Record<string, unknown> {

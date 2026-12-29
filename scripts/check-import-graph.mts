@@ -53,12 +53,12 @@
  * Exit code: 0 if clean (modulo baseline/allowlist), 1 if findings remain.
  */
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, dirname, resolve } from 'node:path';
+import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { lineOf, readProductionSources, stripComments } from './lib/guard-source-files.mts';
+
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
-const SRC = join(ROOT, 'src');
 
 const APP = 'src/app.ts';
 
@@ -169,54 +169,16 @@ const SIDE_EFFECT_RE = /\bimport\s+'([^']+)'/g;
 // Dynamic imports: `import('./x.ts')`
 const DYNAMIC_RE = /\bimport\(\s*'([^']+)'\s*\)/g;
 
-// Strip comments so import examples inside doc comments are not mistaken for
-// real edges. Same approach as scripts/check-bus-pairing.mts.
-function stripComments(text: string): string {
-  return (
-    text
-      // Blank block comments but keep their newlines so line numbers stay accurate.
-      .replace(/\/\*[\s\S]*?\*\//g, (match) => match.replace(/[^\n]/g, ' '))
-      .replace(/(^|[^:])\/\/.*$/gm, '$1')
-  );
-}
-
-function walk(dir: string, out: string[] = []): string[] {
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    const st = statSync(full);
-    if (st.isDirectory()) {
-      if (entry === '__tests__' || entry === 'node_modules') continue;
-      walk(full, out);
-    } else if (
-      entry.endsWith('.ts') &&
-      !entry.endsWith('.test.ts') &&
-      !entry.endsWith('.spec.ts') &&
-      !entry.endsWith('.d.ts')
-    ) {
-      out.push(full);
-    }
-  }
-  return out;
-}
-
-function lineOf(text: string, index: number): number {
-  let line = 1;
-  for (let i = 0; i < index; i++) if (text[i] === '\n') line++;
-  return line;
-}
-
-const toKey = (absolutePath: string): string => relative(ROOT, absolutePath).split('\\').join('/');
-
 function resolveSpec(file: string, specifier: string): string | null {
   if (!specifier.startsWith('.')) return null; // bare module (peerjs, …)
   if (!specifier.endsWith('.ts')) return null; // css/assets (i18n font imports)
-  return toKey(resolve(dirname(file), specifier));
+  return posix.join(posix.dirname(file), specifier);
 }
 
 // ── Build the graph ──────────────────────────────────────────────
 
-const files = walk(SRC);
-const fileKeys = files.map(toKey);
+const files = readProductionSources(ROOT, ['src']);
+const fileKeys = [...files.keys()];
 const fileSet = new Set(fileKeys);
 
 type EdgeKind = 'static' | 'dynamic';
@@ -232,15 +194,15 @@ const edges = new Map<string, ImportEdge[]>(
   fileKeys.map((key): [string, ImportEdge[]] => [key, []]),
 );
 
-for (const file of files) {
-  const key = toKey(file);
-  const text = stripComments(readFileSync(file, 'utf8'));
+for (const [key, source] of files) {
+  // Import examples inside doc comments are not edges.
+  const text = stripComments(source);
 
   const outgoing = edges.get(key);
   if (!outgoing) throw new Error(`Missing import-graph node for ${key}`);
 
   const add = (specifier: string, index: number, kind: EdgeKind): void => {
-    const target = resolveSpec(file, specifier);
+    const target = resolveSpec(key, specifier);
     if (!target || !fileSet.has(target)) return;
     outgoing.push({ target, line: lineOf(text, index), kind });
   };

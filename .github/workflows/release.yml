@@ -129,68 +129,35 @@ jobs:
           # this coherent candidate is safer than aborting after only part of
           # the stack has changed. The newer commit gets its own release.
 
-      - name: Require a full release for remote-share contract cutovers
+      # An early stop with a clear message: it compares only with the parent
+      # commit. The compatibility step of a partial release, below, compares the
+      # same markers and every other runtime file with the live versions.
+      - name: Require a full release for cross-Worker contract cutovers
         shell: bash
         run: |
-          contract_marker='cloudflare/remote-share-contract-version.txt'
           parent_sha="$(git rev-parse "${GITHUB_SHA}^")"
-          if git diff --quiet "$parent_sha" "$GITHUB_SHA" -- "$contract_marker"; then
-            exit 0
-          fi
-          if [[ "${{ inputs.target }}" != 'all' ]]; then
-            echo "::error::A remote-share public contract cutover requires target 'all' so the app and Worker deploy together."
-            exit 1
-          fi
-
-      - name: Require a full release for service-control contract cutovers
-        shell: bash
-        run: |
-          contract_marker='cloudflare/service-control-contract-version.txt'
-          parent_sha="$(git rev-parse "${GITHUB_SHA}^")"
-          if git diff --quiet "$parent_sha" "$GITHUB_SHA" -- "$contract_marker"; then
-            exit 0
-          fi
-          if [[ "${{ inputs.target }}" != 'all' ]]; then
-            echo "::error::A service-control contract cutover requires target 'all' so the PRO and app Workers deploy together."
-            exit 1
-          fi
-
-      - name: Require a full release for PRO system-audio contract cutovers
-        shell: bash
-        run: |
-          contract_marker='cloudflare/pro-system-audio-contract-version.txt'
-          parent_sha="$(git rev-parse "${GITHUB_SHA}^")"
-          if git diff --quiet "$parent_sha" "$GITHUB_SHA" -- "$contract_marker"; then
-            exit 0
-          fi
-          if [[ "${{ inputs.target }}" != 'all' ]]; then
-            echo "::error::A PRO system-audio contract cutover requires target 'all' so the PRO, signaling, and app Workers deploy together."
-            exit 1
-          fi
-
-      - name: Require a full release for PRO entry-policy contract cutovers
-        shell: bash
-        run: |
-          contract_marker='cloudflare/pro-room-entry-policy-contract-version.txt'
-          parent_sha="$(git rev-parse "${GITHUB_SHA}^")"
-          if git diff --quiet "$parent_sha" "$GITHUB_SHA" -- "$contract_marker"; then
-            exit 0
-          fi
-          if [[ "${{ inputs.target }}" != 'all' ]]; then
-            echo "::error::A PRO entry-policy contract cutover requires target 'all' so the PRO and app Workers deploy together."
-            exit 1
-          fi
-
-      - name: Require a full release for Standard room PIN contract cutovers
-        shell: bash
-        run: |
-          contract_marker='cloudflare/standard-room-pin-storage-contract-version.txt'
-          parent_sha="$(git rev-parse "${GITHUB_SHA}^")"
-          if git diff --quiet "$parent_sha" "$GITHUB_SHA" -- "$contract_marker"; then
-            exit 0
-          fi
-          if [[ "${{ inputs.target }}" != 'all' ]]; then
-            echo "::error::A Standard room PIN contract cutover requires target 'all' so signaling and the app deploy together."
+          refused='false'
+          require_full_release() {
+            local contract_marker="$1" message="$2"
+            if git diff --quiet "$parent_sha" "$GITHUB_SHA" -- "$contract_marker"; then
+              return 0
+            fi
+            if [[ "${{ inputs.target }}" != 'all' ]]; then
+              echo "::error::$message"
+              refused='true'
+            fi
+          }
+          require_full_release 'cloudflare/remote-share-contract-version.txt' \
+            "A remote-share public contract cutover requires target 'all' so the app and Worker deploy together."
+          require_full_release 'cloudflare/service-control-contract-version.txt' \
+            "A service-control contract cutover requires target 'all' so the PRO and app Workers deploy together."
+          require_full_release 'cloudflare/pro-system-audio-contract-version.txt' \
+            "A PRO system-audio contract cutover requires target 'all' so the PRO, signaling, and app Workers deploy together."
+          require_full_release 'cloudflare/pro-room-entry-policy-contract-version.txt' \
+            "A PRO entry-policy contract cutover requires target 'all' so the PRO and app Workers deploy together."
+          require_full_release 'cloudflare/standard-room-pin-storage-contract-version.txt' \
+            "A Standard room PIN contract cutover requires target 'all' so signaling and the app deploy together."
+          if [[ "$refused" == 'true' ]]; then
             exit 1
           fi
 
@@ -719,14 +686,9 @@ jobs:
             --command "SELECT COUNT(*) AS column_count FROM pragma_table_info('mxqr_pro_room_registry') WHERE name = 'suspension_reason'" \
             | node scripts/capture-wrangler-d1-json.mts "$probe_file"
           column_count="$(jq -er '.[0].results[0].column_count | tonumber' "$probe_file")"
-          if [[ "$column_count" == '0' ]]; then
-            npm run --silent wrangler -- d1 execute musixquare-admin-metrics \
-              --remote --config cloudflare/wrangler.app.toml \
-              --file cloudflare/admin-metrics.suspension-reason.migration.sql
-          elif [[ "$column_count" == '1' ]]; then
-            # A previous attempt can commit ALTER TABLE before a later
-            # statement fails. Rebuild the idempotent post-ALTER tail so a
-            # workflow rerun repairs/backfills instead of repeating ALTER.
+          if [[ "$column_count" == '1' ]]; then
+            # The column exists since the completed beta migration. Apply only
+            # the idempotent post-ALTER tail, which repairs and backfills.
             repair_file='release-artifacts/deployments/admin-suspension-reason-repair.sql'
             awk '
               /^UPDATE mxqr_pro_room_registry$/ { emit = 1 }
@@ -767,37 +729,10 @@ jobs:
             exit 1
           }
 
-      - name: Apply and verify owner-transfer intent admission D1 contract
-        timeout-minutes: 10
-        if: inputs.target == 'all' || inputs.target == 'app'
-        shell: bash
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
-        run: |
-          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
-            echo "::error::The production environment secret CLOUDFLARE_D1_API_TOKEN is not configured."
-            exit 1
-          fi
-          npm run --silent wrangler -- d1 execute musixquare-admin-metrics \
-            --remote --config cloudflare/wrangler.app.toml \
-            --file cloudflare/admin-metrics.owner-transfer-saga.migration.sql
-          npm run --silent wrangler -- d1 execute musixquare-admin-metrics \
-            --remote --config cloudflare/wrangler.app.toml \
-            --file cloudflare/admin-metrics.owner-transfer-intent-admission.migration.sql
-          verify_file='release-artifacts/deployments/admin-owner-transfer-intent-admission-verified.json'
-          npm run --silent wrangler -- d1 execute musixquare-admin-metrics \
-            --remote --json --config cloudflare/wrangler.app.toml \
-            --command "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'mxqr_pro_room_owner_transfer_intent_admissions') AS table_count, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'idx_mxqr_pro_room_owner_transfer_intent_admissions_claim') AS index_count, (SELECT COUNT(*) FROM pragma_table_info('mxqr_pro_room_owner_transfer_intent_admissions') WHERE name IN ('room_code', 'room_generation', 'request_id') AND pk > 0) AS primary_key_columns, (SELECT COUNT(*) FROM pragma_foreign_key_list('mxqr_pro_room_owner_transfer_intent_admissions') WHERE \"table\" = 'mxqr_pro_room_owner_transfer_issuances') AS foreign_key_columns" \
-            | node scripts/capture-wrangler-d1-json.mts "$verify_file"
-          jq -e '.[0].results[0] | (.table_count | tonumber) == 1 and (.index_count | tonumber) == 1 and (.primary_key_columns | tonumber) == 3 and (.foreign_key_columns | tonumber) == 3' "$verify_file" >/dev/null || {
-            echo '::error::The production owner-transfer intent admission schema contract is incomplete.'
-            jq '.[0].results[0]' "$verify_file"
-            exit 1
-          }
-
+      # Before the admission table below, which references the issuance ledger.
       - name: Apply and verify owner-transfer saga D1 contract
         timeout-minutes: 10
-        if: inputs.target == 'all'
+        if: inputs.target == 'all' || inputs.target == 'app'
         shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
@@ -822,6 +757,31 @@ jobs:
               and (.secret_column_count | tonumber) == 0
           ' "$verify_file" >/dev/null || {
             echo '::error::The production owner-transfer saga schema contract is incomplete.'
+            jq '.[0].results[0]' "$verify_file"
+            exit 1
+          }
+
+      - name: Apply and verify owner-transfer intent admission D1 contract
+        timeout-minutes: 10
+        if: inputs.target == 'all' || inputs.target == 'app'
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::error::The production environment secret CLOUDFLARE_D1_API_TOKEN is not configured."
+            exit 1
+          fi
+          npm run --silent wrangler -- d1 execute musixquare-admin-metrics \
+            --remote --config cloudflare/wrangler.app.toml \
+            --file cloudflare/admin-metrics.owner-transfer-intent-admission.migration.sql
+          verify_file='release-artifacts/deployments/admin-owner-transfer-intent-admission-verified.json'
+          npm run --silent wrangler -- d1 execute musixquare-admin-metrics \
+            --remote --json --config cloudflare/wrangler.app.toml \
+            --command "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'mxqr_pro_room_owner_transfer_intent_admissions') AS table_count, (SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'idx_mxqr_pro_room_owner_transfer_intent_admissions_claim') AS index_count, (SELECT COUNT(*) FROM pragma_table_info('mxqr_pro_room_owner_transfer_intent_admissions') WHERE name IN ('room_code', 'room_generation', 'request_id') AND pk > 0) AS primary_key_columns, (SELECT COUNT(*) FROM pragma_foreign_key_list('mxqr_pro_room_owner_transfer_intent_admissions') WHERE \"table\" = 'mxqr_pro_room_owner_transfer_issuances') AS foreign_key_columns" \
+            | node scripts/capture-wrangler-d1-json.mts "$verify_file"
+          jq -e '.[0].results[0] | (.table_count | tonumber) == 1 and (.index_count | tonumber) == 1 and (.primary_key_columns | tonumber) == 3 and (.foreign_key_columns | tonumber) == 3' "$verify_file" >/dev/null || {
+            echo '::error::The production owner-transfer intent admission schema contract is incomplete.'
             jq '.[0].results[0]' "$verify_file"
             exit 1
           }
@@ -1291,7 +1251,7 @@ jobs:
         env:
           MXQR_EXPECTED_REMOTE_SHARE_VERSION: ${{ steps.remote_share_deployment.outputs.version_id }}
           MXQR_EXPECTED_SIGNALING_VERSION: ${{ steps.signaling_deployment.outputs.version_id }}
-        run: npm run smoke:live:remote-share -- --require-assertion
+        run: npm run smoke:live:remote-share
 
       - name: Record current Developer API facade deployment
         timeout-minutes: 10
@@ -1509,8 +1469,9 @@ jobs:
           retention-days: 90
 
       # Opt-in and after the commit marker only: a failure here never rolls the
-      # committed release back (recovery keys on the marker); it fails the run,
-      # leaves the floor where it was, and the App Build Floor workflow reruns it.
+      # committed release back (recovery keys on the marker); it fails the run.
+      # The floor is stored before it is verified, so it may already be raised:
+      # read the status first, then rerun it from the App Build Floor workflow.
       # The script raises only to this release's build and only when that build
       # is the live App, which the App smokes above just verified.
       - name: Raise App build floor to the released build

@@ -4,14 +4,14 @@
 | --- | --- |
 | Status | Guide — QA 범위 설계, 실행 결과 아님 |
 | Applies to | main 전체 제품·브라우저·서버·데이터·QA 환경 |
-| Last source review | 2026-10-11 — main 기준으로 적용 범위·기록 위치를 정리하고 파일 이름을 `qa-domains.md`로 변경 (2026-10-07 QA082 현행 제한 재확인 포함) |
+| Last source review | 2026-10-11 — main 기준으로 적용 범위·기록 위치를 정리하고 파일 이름을 `qa-domains.md`로 변경 (2026-10-07 QA082 현행 제한 재확인 포함), 2026-12-29 — QA083·QA084를 현행 저장 방식으로 고치고 QA123 추가 |
 | Executable sources | [제품 소스](../src/), [브라우저 자산](../browser/), [Workers](../cloudflare/), [E2E](../e2e/), [도구/빌드](../package.json) |
 | Related documents | [현재 릴리스 기록](release-record.md), [허용한 설계·제약](known-accepted.md), [모바일 확대 정책](mobile-app-zoom-policy.md), [문서 허브](README.md) |
 
 초기 소스 검토 기준은 239bfe595aa8d9337a9e10b4165907182eeb386b이다.
 2026-10-07의 30라운드 QA(`9afc36b4d8bccc575a923b0dfaadd103145ba09f`)에서
 QA082의 폐기된 일일 BOT 제한 문구를 현행 분/시간 제한으로 바로잡았다.
-**main을 하나의 제품으로 보고 30개 대분류·122개 세부 QA 범위를 정리했다.**
+**main을 하나의 제품으로 보고 30개 대분류·123개 세부 QA 범위를 정리했다.**
 main과의 차이 여부와 관계없이 사용자 기능, 권한, 데이터, 실패·복구 경계를 포함한다.
 
 이 문서는 새 결함 발견이나 새 테스트 통과를 보고하지 않는다. 연결한 기존 검사는
@@ -25,7 +25,7 @@ P0/P1/P2는 **QA 실행 순서**다. 발견된 결함의 심각도나 배포 승
 
 | 순서 | 의미 | 범위 수 |
 | --- | --- | ---: |
-| P0 | 권한·출력·세션·데이터 경계를 먼저 확인한다. 실패 시 핵심 사용이나 격리가 깨질 수 있다. | 62 |
+| P0 | 권한·출력·세션·데이터 경계를 먼저 확인한다. 실패 시 핵심 사용이나 격리가 깨질 수 있다. | 63 |
 | P1 | 기기·실패 복구·지원 경계·성능·사용 가능성을 넓혀 확인한다. | 54 |
 | P2 | 표시·집계·애니메이션 등의 정확성과 완성도를 확인한다. | 6 |
 
@@ -58,9 +58,9 @@ P0/P1/P2는 **QA 실행 순서**다. 발견된 결함의 심각도나 배포 승
 | 12 | 데모 | QA056–QA058 (3) | 진입/종료·소스/효과 복원·단계·공통 시작 |
 | 13 | PRO 방·서버 권위 | QA059–QA067 (9) | claim·세션·lease·revision·PREPARE/COMMIT·저장 미디어 |
 | 14 | 계정·로그인·탈퇴 | QA068–QA072 (5) | OAuth·쿠키·최신 로그인·닉네임·통계·삭제 fence |
-| 15 | Developer API | QA073–QA076 (4) | 키/scope·DTO·CAS·재요청·명령 결과·업로드 소유권 |
+| 15 | Developer API | QA073–QA076, QA123 (5) | 키/scope·DTO·CAS·재요청·명령 결과·업로드 소유권·브라우저/터미널/MCP 제어 |
 | 16 | 채팅·명령·BOT | QA077–QA082 (6) | 거부/초안·안전한 표시·권한·링크·읽기 위치·늦은 BOT |
-| 17 | Remote Share·R2 | QA083–QA085 (3) | capability·암호화·다운로드 정체·quota·재요청·정리 |
+| 17 | Remote Share·R2 | QA083–QA085 (3) | capability·비공개 저장소·다운로드 정체·quota·재요청·정리 |
 | 18 | 관리자·서비스 정책·PRO 배정 | QA086–QA089 (4) | 관리자 인증·maintenance·공지·campaign/voucher |
 | 19 | 방 세대·소유권 이전 | QA090–QA091 (2) | 코드 재사용·폐기·이전 세대 격리·transfer saga |
 | 20 | DB·마이그레이션·운영 집계 | QA092–QA093 (2) | D1/DO 제약·이전 DB 업그레이드·중복/부분 실패·통계 |
@@ -880,6 +880,16 @@ P0/P1/P2는 **QA 실행 순서**다. 발견된 결함의 심각도나 배포 승
 
 **기존 검사 진입점:** [src/developer-api/__tests__/developer-api-facade-worker.test.ts](../src/developer-api/__tests__/developer-api-facade-worker.test.ts), [src/pro-room/__tests__/pro-room-worker.test.ts](../src/pro-room/__tests__/pro-room-worker.test.ts)
 
+### QA123. 브라우저 제어·터미널 도구·MCP — P0
+
+**판정:** `window.mx`와 브라우저 도구는 화면과 같은 권한 검사를, PRO 도구는 key의 scope를 따른다. 권한이 없거나 지금 할 수 없는 명령은 `accepted`가 아니라 이유가 담긴 오류로 답한다. MCP는 읽기 도구와 `--allow`로 허용한 도구만 목록에 보이고 실행한다. API key는 브라우저 환경·출력·오류에 나오지 않으며, 응답을 잃은 PRO 쓰기는 자동으로 다시 보내지 않는다.
+
+**방법:** 자동 / 브라우저 / 운영확인
+
+**대표 구현:** [src/ui/control-runtime.ts](../src/ui/control-runtime.ts), [src/control/client.ts](../src/control/client.ts), [scripts/mx/mcp.mts](../scripts/mx/mcp.mts), [scripts/mx/tools.mts](../scripts/mx/tools.mts)
+
+**기존 검사 진입점:** [src/ui/__tests__/control-runtime.test.ts](../src/ui/__tests__/control-runtime.test.ts), [src/developer-api/__tests__/controls.test.ts](../src/developer-api/__tests__/controls.test.ts), [src/core/__tests__/mx-package.test.ts](../src/core/__tests__/mx-package.test.ts)
+
 ## 16. 채팅·명령·BOT
 
 ### QA077. 채팅 전송·정책·초안 보존 — P1
@@ -944,9 +954,9 @@ P0/P1/P2는 **QA 실행 순서**다. 발견된 결함의 심각도나 배포 승
 
 ## 17. Remote Share·R2
 
-### QA083. R2 업로드·capability·암호화 경계 — P0
+### QA083. R2 업로드·capability·비공개 저장소 경계 — P0
 
-**판정:** 현재 host assertion·raw body·actor·room에만 session을 할당한다. whole-object size·서명·키 회전·암호화 metadata·finalize identity를 검증한다.
+**판정:** 현재 host assertion·raw body·actor·room에만 session을 할당한다. whole-object size·서명·키 회전·비공개 저장·finalize identity를 검증한다.
 
 **방법:** 자동 / 브라우저 / 로컬서비스 / 운영확인
 
@@ -956,7 +966,7 @@ P0/P1/P2는 **QA 실행 순서**다. 발견된 결함의 심각도나 배포 승
 
 ### QA084. R2 다운로드·진행·만료·메모리 — P1
 
-**판정:** status/content-length/암호문 검증·progress watchdog·한 번의 transient retry·abort 수명·메모리 admission이 일치해야 한다. 정체·유실·초과 size·오래된 GET을 확인한다.
+**판정:** status/content-length/받은 크기 검증·progress watchdog·한 번의 transient retry·abort 수명·메모리 admission이 일치해야 한다. 정체·유실·초과 size·오래된 GET을 확인한다.
 
 **방법:** 자동 / 브라우저 / 로컬서비스 / 운영확인
 

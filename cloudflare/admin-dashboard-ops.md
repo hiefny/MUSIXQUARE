@@ -4,7 +4,7 @@ The `/admin` dashboard is served by `musixquare-app` and reads aggregate room
 metrics plus the operator-managed PRO room registry from a shared D1 database.
 The signaling Worker writes minute-level counters for successful session
 transitions and rejected signaling traffic. The Remote Share Worker writes the
-three upload-assertion rollout counters to the same aggregate table. The App
+two upload-assertion counters to the same aggregate table. The App
 Worker owns operator/admin registry mutations and the bounded operator audit;
 the PRO Worker writes activation, suspension, decommission, and generation
 history projections for its room lifecycle.
@@ -206,7 +206,7 @@ The metric itself remains best effort and can be lost on a metrics write failure
 No room, peer, account, IP, PIN or secret is attached to any of these counters,
 and the existing metric table, retention and background write path are reused.
 
-The three Remote Share assertion counters are likewise aggregate-only. They
+The two Remote Share assertion counters are likewise aggregate-only. They
 carry no room, peer, actor, request, token, body digest, object, capability, or
 IP dimensions. Production permanently requires assertions; the owner-approved
 cutover record and regression response are documented in

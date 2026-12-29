@@ -28,7 +28,7 @@ npm run dev
 ```
 
 The safe Vite-server default is
-`MUSIXQUARE_DEV_PROXY_PRODUCTION_API=false`. Its six explicit production-proxy
+`MUSIXQUARE_DEV_PROXY_PRODUCTION_API=false`. Its five explicit production-proxy
 routes return `503 LOCAL_API_PROXY_DISABLED`; any other unconfigured relative
 `/api/*` route returns `503 LOCAL_API_NOT_CONFIGURED`. Vite does not fall
 through to SPA HTML for either case. Copy `.env.example` to ignored

@@ -28,12 +28,12 @@
  * Exit code: 0 if clean, 1 if findings remain.
  */
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { readProductionSources, stripComments } from './lib/guard-source-files.mts';
+
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
-const SRC = join(ROOT, 'src');
 
 // ── Allowlist ────────────────────────────────────────────────────
 // Files allowed to reference bufferedAmount, with EXACT max counts + reasons.
@@ -66,41 +66,14 @@ const BUFFERED_AMOUNT_RE = /\bbufferedAmount\b/g;
 
 // Strip comments so doc-comment mentions of bufferedAmount are not mistaken
 // for real pump code. The ':' guard on line comments leaves URLs intact.
-function stripComments(text: string): string {
-  return text
-    .replace(/\/\*[\s\S]*?\*\//g, (match) => match.replace(/[^\n]/g, ' '))
-    .replace(/(^|[^:])\/\/.*$/gm, '$1');
-}
-
-function walk(dir: string, out: string[] = []): string[] {
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    const st = statSync(full);
-    if (st.isDirectory()) {
-      if (entry === '__tests__' || entry === 'node_modules') continue;
-      walk(full, out);
-    } else if (
-      entry.endsWith('.ts') &&
-      !entry.endsWith('.test.ts') &&
-      !entry.endsWith('.spec.ts') &&
-      !entry.endsWith('.d.ts')
-    ) {
-      out.push(full);
-    }
-  }
-  return out;
-}
-
-// Normalize to forward slashes — path.relative yields backslashes on Windows.
-const rel = (file: string): string => relative(ROOT, file).replace(/\\/g, '/');
 
 const findings: string[] = [];
 let scanned = 0;
 let referencing = 0;
 
 const sources = new Map<string, string>(); // relPath -> comment-stripped text
-for (const file of walk(SRC)) {
-  sources.set(rel(file), stripComments(readFileSync(file, 'utf8')));
+for (const [relPath, source] of readProductionSources(ROOT, ['src'])) {
+  sources.set(relPath, stripComments(source));
 }
 
 // ── CHECK 1: bufferedAmount ratchet ──────────────────────────────

@@ -161,7 +161,15 @@ describe('CI sharding and parallel static gate contracts', () => {
     const focused = job(id);
     expect(focused).toContain(`name: ${name}`);
     expect(focused).toContain('fetch-depth: 0');
-    expect(focused).not.toMatch(/^ {4}(?:needs|if):/m);
+    if (id === 'release-tooling-coverage') {
+      // Left out only for a documents-only pull request.
+      expect(focused.match(/^ {4}(?:needs|if):.*$/gm)).toEqual([
+        '    needs: changes',
+        "    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}",
+      ]);
+    } else {
+      expect(focused).not.toMatch(/^ {4}(?:needs|if):/m);
+    }
     expect(focused).not.toContain('continue-on-error:');
     expect(runCommands(focused)).toEqual(['corepack npm ci', `npm run test:coverage:${config}`]);
     expect(scripts[`test:coverage:${config}`]).toBe(

@@ -23,7 +23,6 @@ import {
   type InterSymbolSource,
 } from '../../../scripts/fonts/build-inter-symbol-faces.mts';
 import {
-  INTER_INSTANCES,
   decodeFontBytes,
   digestOf,
   drawnGlyph,
@@ -39,12 +38,14 @@ import {
   readFontSources,
   verifyShippedFontFiles,
 } from '../../../scripts/fonts/font-files.mts';
+import { INTER_INSTANCES } from '../../../scripts/fonts/inter-instances.mts';
 import {
   INTER_SYMBOL_FEATURES,
   interSubsetCodePoints,
   interSymbolFrame,
   interSymbolPartition,
   interSymbolSelection,
+  parseInterSymbolFaces,
   readInterSymbolFaces,
   recordedExclusions,
   verifyInterSymbolFaces,
@@ -321,6 +322,16 @@ describe("Inter's symbol faces", () => {
     ]);
   });
 
+  it('are recorded with a sha256 digest each, as the other font records', async () => {
+    const text = await readFile(join(ROOT, 'fonts/inter-symbol-faces.json'), 'utf8');
+    expect(parseInterSymbolFaces(text)).toEqual(record);
+    for (const digest of [SOURCE.sha256, record.faces[0]!.sha256]) {
+      expect(() => parseInterSymbolFaces(text.replace(digest, 'not a digest'))).toThrow(
+        /fonts\/inter-symbol-faces\.json: (?:source|faces\[0\]) must be \{ sha256, bytes \}/u,
+      );
+    }
+  });
+
   it('are not cut again from a full Inter that differs from its record unless --record accepts it', async () => {
     // A copy of what the default mode reads before it cuts anything, with a
     // full Inter of other bytes: the same font with four bytes appended.
@@ -354,10 +365,18 @@ describe("Inter's symbol faces", () => {
         );
       const before = await snapshot();
       await expect(buildInterSymbolFaces(scratch, 'write')).rejects.toThrow(
-        'fonts/inter-full.ttf or the cut differs from its record in fonts/inter-symbol-faces.json (source). Nothing was written. Rerun with --record after review',
+        'fonts/inter-full.ttf or the cut differs from its record in fonts/inter-symbol-faces.json (source). Nothing was written. After review, run npm run generate:inter-symbol-faces -- --record to',
       );
       expect(await snapshot()).toEqual(before);
       expect((await readdir(join(scratch, DIRECTORY))).length).toBe(record.faces.length);
+
+      // A record left with a merge conflict is not a first build either.
+      await writeFile(join(scratch, 'fonts/inter-symbol-faces.json'), '<<<<<<< ours\n{}\n');
+      const conflicted = await snapshot();
+      await expect(buildInterSymbolFaces(scratch, 'write')).rejects.toThrow(
+        /^fonts\/inter-symbol-faces\.json cannot be read: .*Nothing was written\..*npm run generate:inter-symbol-faces -- --record/su,
+      );
+      expect(await snapshot()).toEqual(conflicted);
     } finally {
       await rm(scratch, { recursive: true, force: true });
     }

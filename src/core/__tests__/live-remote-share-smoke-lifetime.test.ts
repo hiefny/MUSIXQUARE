@@ -25,7 +25,7 @@ class SmokeSocket extends EventEmitter {
 type AssertionProvider = (request: Record<string, unknown>) => Promise<string>;
 type OpenAuthority = (
   ...args: unknown[]
-) => Promise<{ provider: AssertionProvider | null; close(): void }>;
+) => Promise<{ provider: AssertionProvider; close(): void }>;
 type Convergence = <T>(
   attempt: (hostSecret: string) => Promise<T>,
   options: Record<string, unknown>,
@@ -62,13 +62,7 @@ delete fixtureGlobal.__mxqrOpenSmokeAuthority;
 delete fixtureGlobal.__mxqrSmokeConvergence;
 
 function open(expectedVersion = 'version', hostAppBuild = 785) {
-  return openAuthority(
-    '123456',
-    { roomUploadAssertionVersion: 1 },
-    expectedVersion,
-    'secret',
-    hostAppBuild,
-  );
+  return openAuthority('123456', expectedVersion, 'secret', hostAppBuild);
 }
 
 function sentFrames(): Array<Record<string, unknown>> {
@@ -325,7 +319,6 @@ async function admitHost(markers: Record<string, unknown>) {
     Buffer.from(JSON.stringify({ type: 'peer-open', workerVersionId: 'version', ...markers })),
   );
   const authority = await outcome;
-  expect(authority.provider).not.toBeNull();
   return authority;
 }
 
@@ -353,7 +346,7 @@ describe('live remote-share smoke room proof', () => {
     async (_label, markers) => {
       vi.useFakeTimers();
       const authority = await admitHost(markers);
-      const assertion = authority.provider!(ASSERTION_REQUEST);
+      const assertion = authority.provider(ASSERTION_REQUEST);
       const request = answerAssertionRequest({
         type: 'remote-share-upload-assertion',
         assertion: VALID_ASSERTION,
@@ -376,7 +369,7 @@ describe('live remote-share smoke room proof', () => {
     // either; its own refusal of the real request now fails the smoke.
     vi.useFakeTimers();
     const authority = await admitHost({});
-    const assertion = authority.provider!(ASSERTION_REQUEST);
+    const assertion = authority.provider(ASSERTION_REQUEST);
     answerAssertionRequest({
       type: 'remote-share-upload-assertion-error',
       errorType: 'REMOTE_SHARE_UPLOAD_ASSERTION_UNAVAILABLE',
@@ -398,7 +391,7 @@ describe('live remote-share smoke room proof', () => {
   ])('fails the room proof on an assertion answer of the wrong shape %o', async (answer) => {
     vi.useFakeTimers();
     const authority = await admitHost({});
-    const assertion = authority.provider!(ASSERTION_REQUEST);
+    const assertion = authority.provider(ASSERTION_REQUEST);
     answerAssertionRequest({ type: 'remote-share-upload-assertion', ...answer });
     await expect(assertion).rejects.toThrow(
       'remote-share signaling returned an invalid upload assertion',

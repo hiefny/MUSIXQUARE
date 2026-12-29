@@ -92,15 +92,18 @@ import {
   openFontBytes,
   readFontSources,
   readHangulFaces,
+  readOptional,
   verifyHangulFaces,
   writeHangulFaces,
   type HangulFace,
   type HangulFaces,
 } from './font-files.mts';
+import { readPreviousRecord, toolVersions } from './generator-inputs.mts';
 import { nameText, readNameTable, renameRecords, withNameRecords } from './sfnt-names.mts';
 
 const NOTE =
   'The Hangul faces in fonts/app/hangul/: harfbuzz subsets of fonts/PretendardVariable.woff2 (Pretendard Variable by Kil Hyung-jin, SIL OFL 1.1 with the Reserved Font Name Pretendard), one per Noto Sans KR v40 numbered shard that declares Hangul the source draws, with that Hangul only, and face 0 for the Hangul no shard declares. Each keeps the whole wght axis, the outlines and the line box of the source, and is renamed MUSIXQUARE Hangul as OFL condition 3 asks of a Modified Version. sha256 and bytes are the digests of the WOFF2 files. Written by scripts/fonts/build-hangul-faces.mts; checked by scripts/check-app-font.mts. Do not edit by hand.';
+const RECORD_COMMAND = 'npm run generate:hangul-faces -- --record';
 const PARTITION =
   'Noto Sans KR v40 numbered shards of fonts/font-sources.json, each face holding the Hangul (by block or by Unicode Script) its shard declares and the source draws; face 0 holds the Hangul no shard declares.';
 const RENAMES = [
@@ -268,30 +271,6 @@ export async function buildHangulFace(
   return woff2;
 }
 
-async function toolVersions(repoRoot: string): Promise<Record<string, string>> {
-  const versions: Record<string, string> = {};
-  for (const name of HANGUL_TOOLS) {
-    const manifest: unknown = JSON.parse(
-      await readFile(path.join(repoRoot, 'node_modules', name, 'package.json'), 'utf8'),
-    );
-    const version =
-      typeof manifest === 'object' && manifest !== null && 'version' in manifest
-        ? manifest.version
-        : undefined;
-    if (typeof version !== 'string') throw new Error(`Cannot read the ${name} version`);
-    versions[name] = version;
-  }
-  return versions;
-}
-
-async function readOptional(file: string): Promise<Buffer | null> {
-  try {
-    return await readFile(file);
-  } catch {
-    return null;
-  }
-}
-
 interface BuildResult {
   readonly record: HangulFaces;
   /** How many faces this run subset. */
@@ -309,8 +288,15 @@ interface BuildResult {
  * files.
  */
 export async function buildHangulFaces(repoRoot: string, mode: Mode): Promise<BuildResult> {
-  const previous = await readHangulFaces(repoRoot).catch(() => null);
-  const tools = await toolVersions(repoRoot);
+  const previous =
+    mode === 'write'
+      ? await readPreviousRecord(
+          HANGUL_FACES_PATH,
+          () => readHangulFaces(repoRoot),
+          `run ${RECORD_COMMAND} to cut every face and write a new record after review`,
+        )
+      : await readHangulFaces(repoRoot).catch(() => null);
+  const tools = await toolVersions(repoRoot, HANGUL_TOOLS);
   const sameTools =
     previous !== null && HANGUL_TOOLS.every((tool) => previous.tools[tool] === tools[tool]);
   const source = await readHangulSource(repoRoot);
@@ -336,7 +322,7 @@ export async function buildHangulFaces(repoRoot: string, mode: Mode): Promise<Bu
     );
     throw new Error(
       `${HANGUL_SOURCE_PATH} differs from its record in ${HANGUL_FACES_PATH} (${differing.join(', ') || 'source'}). ` +
-        'Nothing was written. Rerun with --record after review to cut every face again from it.',
+        `Nothing was written. After review, run ${RECORD_COMMAND} to cut every face again from it.`,
     );
   }
   const partition = hangulPartition(source.codePoints, await readFontSources(repoRoot));
@@ -413,7 +399,7 @@ export async function buildHangulFaces(repoRoot: string, mode: Mode): Promise<Bu
       : `with ${HANGUL_TOOLS.map((tool) => `${tool} ${tools[tool]}`).join(', ')}, other versions than recorded`;
     throw new Error(
       `Subsetting again gave other bytes than recorded for ${mismatches.join(', ')} (${cause}). ` +
-        'Nothing was written. If the change is intended, rerun with --record to accept the new bytes.',
+        `Nothing was written. If the change is intended, run ${RECORD_COMMAND} to accept the new bytes.`,
     );
   }
 

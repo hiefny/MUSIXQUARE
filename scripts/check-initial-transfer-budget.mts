@@ -47,6 +47,7 @@ const EAGER_LINK_RELATIONS = new Set(['modulepreload', 'preload', 'stylesheet'])
 const FONT_EXTENSION = /\.(?:woff2?|ttf|otf)$/iu;
 const JAVASCRIPT_EXTENSION = /\.(?:m?js)$/iu;
 const CSS_EXTENSION = /\.css$/iu;
+const LARGEST_ENTRIES_SHOWN = 10;
 const INITIAL_TRANSFER_METRICS = [
   'entryScriptRawBytes',
   'entryScriptGzipBytes',
@@ -271,6 +272,10 @@ export function measureInitialTransfer(
   return measurePage(distDirectory, '/', new Map());
 }
 
+function maintenanceCeilingBytes(limit: number): number {
+  return limit === 0 ? 0 : Math.floor(limit * (1 - INITIAL_TRANSFER_MINIMUM_HEADROOM_RATIO));
+}
+
 export function assertInitialTransferBudget(
   measurement: InitialTransferBudget,
   budget: InitialTransferBudget = INITIAL_TRANSFER_BUDGET,
@@ -279,8 +284,7 @@ export function assertInitialTransferBudget(
   for (const metric of INITIAL_TRANSFER_METRICS) {
     const limit = budget[metric];
     const actual = measurement[metric];
-    const maintenanceCeiling =
-      limit === 0 ? 0 : Math.floor(limit * (1 - INITIAL_TRANSFER_MINIMUM_HEADROOM_RATIO));
+    const maintenanceCeiling = maintenanceCeilingBytes(limit);
     if (!Number.isFinite(actual)) failures.push(`${metric} was not measured`);
     else if (actual > maintenanceCeiling) {
       failures.push(
@@ -296,6 +300,15 @@ export function assertInitialTransferBudget(
   }
 }
 
+/** The files to look at first when a page is over its budget. */
+function largestEntries(entries: readonly InitialTransferEntry[]): string {
+  const largest = entries
+    .toSorted((a, b) => b.gzipBytes - a.gzipBytes)
+    .slice(0, LARGEST_ENTRIES_SHOWN)
+    .map(({ url, rawBytes, gzipBytes: size }) => `  - ${url}: gzip ${size} B, raw ${rawBytes} B`);
+  return `Largest ${largest.length} of ${entries.length} eager files:\n${largest.join('\n')}`;
+}
+
 function kib(value: number): string {
   return `${(value / 1024).toFixed(1)} KiB`;
 }
@@ -309,14 +322,17 @@ export async function checkLocalizedInitialTransfers(
   const pages = [];
   for (const { code } of LANGUAGE_OPTIONS) {
     const appPath = localizedAppPath(code);
+    let measurement: InitialTransferMeasurement | undefined;
     try {
-      const measurement = await measurePage(distDirectory, appPath, assets);
+      measurement = await measurePage(distDirectory, appPath, assets);
       assertInitialTransferBudget(measurement, budget);
       pages.push({ path: appPath, measurement });
     } catch (error) {
-      throw new Error(`${appPath} ${error instanceof Error ? error.message : String(error)}`, {
-        cause: error,
-      });
+      const message = `${appPath} ${error instanceof Error ? error.message : String(error)}`;
+      throw new Error(
+        measurement ? `${message}\n${largestEntries(measurement.entries)}` : message,
+        { cause: error },
+      );
     }
   }
   return pages;
@@ -329,11 +345,12 @@ async function main(): Promise<void> {
       a.measurement[metric] >= b.measurement[metric] ? a : b,
     );
     const bytes = largest.measurement[metric];
-    return `${kib(bytes)} (${bytes} B at ${largest.path})`;
+    const left = maintenanceCeilingBytes(INITIAL_TRANSFER_BUDGET[metric]) - bytes;
+    return `${kib(bytes)} (${bytes} B at ${largest.path}, ${left} B left)`;
   };
   console.log(
     [
-      `Initial transfer budget passed for ${pages.length} pages. Peak sizes:`,
+      `Initial transfer budget passed for ${pages.length} pages. Peak sizes, and what is left up to the maintenance ceiling:`,
       `entry raw ${peak('entryScriptRawBytes')}, gzip ${peak('entryScriptGzipBytes')}`,
       `eager JS gzip ${peak('eagerJavaScriptGzipBytes')}`,
       `eager total raw ${peak('eagerTotalRawBytes')}, gzip ${peak('eagerTotalGzipBytes')}`,

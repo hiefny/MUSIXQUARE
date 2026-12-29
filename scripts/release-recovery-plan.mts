@@ -1,44 +1,22 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const RELEASE_TARGET_VALUES = [
-  'all',
-  'app',
-  'developer-api',
-  'pro-room',
-  'remote-share',
-  'signaling',
-] as const;
-const WORKER_TARGET_VALUES = [
-  'app',
-  'developer-api',
-  'developer-api-facade',
-  'pro-room',
-  'remote-share',
-  'signaling',
-] as const;
+import {
+  isReleaseTarget,
+  isWorkerTarget,
+  type ReleaseTarget,
+  type WorkerTarget,
+} from './lib/release-targets.mts';
 
-type ReleaseTarget = (typeof RELEASE_TARGET_VALUES)[number];
-export type RecoveryWorkerTarget = (typeof WORKER_TARGET_VALUES)[number];
 type StepOutcome = 'success' | 'failure' | 'cancelled' | 'skipped';
 
-const RELEASE_TARGETS: ReadonlySet<string> = new Set(RELEASE_TARGET_VALUES);
-const WORKER_TARGETS: ReadonlySet<string> = new Set(WORKER_TARGET_VALUES);
 const GENERATION_FLOOR_TARGETS = [
   'pro-room',
   'signaling',
   'developer-api-facade',
   'developer-api',
   'app',
-] as const satisfies readonly RecoveryWorkerTarget[];
-
-function isReleaseTarget(value: unknown): value is ReleaseTarget {
-  return typeof value === 'string' && RELEASE_TARGETS.has(value);
-}
-
-function isWorkerTarget(value: unknown): value is RecoveryWorkerTarget {
-  return typeof value === 'string' && WORKER_TARGETS.has(value);
-}
+] as const satisfies readonly WorkerTarget[];
 
 function exactBoolean(value: unknown, name: string): boolean {
   if (value === 'true') return true;
@@ -53,7 +31,7 @@ function outcome(value: unknown, name: string): StepOutcome {
   throw new Error(`${name} has an unsupported step outcome.`);
 }
 
-function targetList(value: unknown, name: string): RecoveryWorkerTarget[] {
+function targetList(value: unknown, name: string): WorkerTarget[] {
   if (typeof value !== 'string' || !value.trim()) return [];
   const targets = value
     .split(',')
@@ -65,14 +43,14 @@ function targetList(value: unknown, name: string): RecoveryWorkerTarget[] {
   return targets.filter(isWorkerTarget);
 }
 
-function fallbackR2Targets(releaseTarget: ReleaseTarget): RecoveryWorkerTarget[] {
+function fallbackR2Targets(releaseTarget: ReleaseTarget): WorkerTarget[] {
   if (releaseTarget === 'all') return ['remote-share', 'pro-room', 'app'];
   if (releaseTarget === 'remote-share') return ['remote-share'];
   if (releaseTarget === 'pro-room') return ['pro-room'];
   return [];
 }
 
-function fallbackWorkerFloorTargets(releaseTarget: ReleaseTarget): RecoveryWorkerTarget[] {
+function fallbackWorkerFloorTargets(releaseTarget: ReleaseTarget): WorkerTarget[] {
   if (releaseTarget === 'all') {
     return ['pro-room', 'signaling', 'developer-api-facade', 'developer-api', 'app'];
   }
@@ -82,7 +60,7 @@ function fallbackWorkerFloorTargets(releaseTarget: ReleaseTarget): RecoveryWorke
 
 export function releaseRecoverySkipTargets(
   environment: NodeJS.ProcessEnv = process.env,
-): RecoveryWorkerTarget[] {
+): WorkerTarget[] {
   const releaseTarget = environment.RELEASE_TARGET;
   if (!isReleaseTarget(releaseTarget)) throw new Error('RELEASE_TARGET is invalid.');
   const r2Outcome = outcome(environment.MXQR_R2_POLICY_OUTCOME, 'MXQR_R2_POLICY_OUTCOME');

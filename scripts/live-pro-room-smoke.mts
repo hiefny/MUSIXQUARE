@@ -7,6 +7,7 @@ import {
 } from '../cloudflare/pro-room-session-contract.ts';
 import { pathToFileURL } from 'node:url';
 
+import { readServiceHealth } from './lib/service-health.mts';
 import { appBuildRequestHeaders, resolveLiveSmokeAppBuild } from './live-smoke-app-build.mts';
 
 const PRO_ROOM_URL = 'https://musixquare.com' + PRO_ROOM_FACADE_PREFIX;
@@ -125,31 +126,7 @@ async function readHealth(): Promise<ProRoomHealth> {
     cache: 'no-store',
     headers: { Accept: 'application/json' },
   });
-  const text = await response.text();
-  if (!response.ok) {
-    throw new Error(`PRO room health HTTP ${response.status}: ${text.slice(0, 300)}`);
-  }
-
-  let payload: unknown;
-  try {
-    payload = JSON.parse(text);
-  } catch {
-    throw new Error('PRO room health returned invalid JSON');
-  }
-  if (
-    !isJsonObject(payload) ||
-    payload.ok !== true ||
-    payload.service !== 'musixquare-pro-room' ||
-    (payload.workerVersionId !== undefined && typeof payload.workerVersionId !== 'string')
-  ) {
-    throw new Error('PRO room health returned an invalid service envelope');
-  }
-  return {
-    service: payload.service,
-    ...(typeof payload.workerVersionId === 'string'
-      ? { workerVersionId: payload.workerVersionId }
-      : {}),
-  };
+  return readServiceHealth(response, { label: 'PRO room', service: 'musixquare-pro-room' });
 }
 
 async function readJsonBoundary(path: string): Promise<BoundaryReadResult> {

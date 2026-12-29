@@ -19,6 +19,12 @@ import {
   STATUS_MONITOR_REQUEST_TIMEOUT_MS,
   STATUS_MONITOR_SECOND_LOOK_DELAY_MS,
 } from '../../../scripts/lib/status-browser-monitor-lib.mts';
+import {
+  installedPlaywrightVersion,
+  PINNED_PLAYWRIGHT_IMAGE,
+  playwrightImageHelp,
+  playwrightImageLine,
+} from './helpers/playwright-image.ts';
 
 const WORKFLOW_PATH = '.github/workflows/status-monitor.yml';
 const workflow = readFileSync(resolve(WORKFLOW_PATH), 'utf8').replace(/\r\n/gu, '\n');
@@ -108,7 +114,10 @@ describe('status monitor workflow', () => {
   });
 
   it('installs the pinned toolchain of the production browser job, then runs the script', () => {
-    expect(probe).toContain('\n      image: mcr.microsoft.com/playwright:v1.65.1-noble\n');
+    expect(PINNED_PLAYWRIGHT_IMAGE.version, playwrightImageHelp()).toBe(
+      installedPlaywrightVersion(),
+    );
+    expect(probe, playwrightImageHelp()).toContain(`\n${playwrightImageLine()}\n`);
     expect(probe).toContain('\n      options: --user 1001 --ipc=host\n');
     expect(probe).toContain('\n      TZ: Etc/UTC\n');
     expect(probe).toContain('\n          node-version-file: .node-version\n');

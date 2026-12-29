@@ -48,6 +48,7 @@ import {
   type BakedLineBox,
 } from './app-face-metrics.mts';
 import { tabularDigitsProblems, withTabularDigits } from './app-face-digits.mts';
+import { INTER_INSTANCES } from './inter-instances.mts';
 import { nameText, readNameTable, type SfntNameRecord } from './sfnt-names.mts';
 
 type Woff2Codec = (data: Uint8Array) => Promise<Uint8Array>;
@@ -155,7 +156,7 @@ function readString(
   return value;
 }
 
-function readDigest(value: unknown, where: string, file = FONT_SOURCES_PATH): FileDigest {
+export function readDigest(value: unknown, where: string, file = FONT_SOURCES_PATH): FileDigest {
   if (
     !isRecord(value) ||
     typeof value.sha256 !== 'string' ||
@@ -401,25 +402,9 @@ const INTER_FACE_COUNT = 7;
 const NOTO_SANS_KR_FACE_COUNT = 120;
 /** The full Inter, the source of Inter's symbol faces. Nothing serves it. */
 export const INTER_FULL_PATH = 'fonts/inter-full.ttf';
+/** The folder of the Noto Sans KR copies, which holds nothing else. */
+export const NOTO_SANS_KR_DIRECTORY = 'fonts/noto/noto-sans-kr';
 const OFL_TEXT = 'SIL OPEN FONT LICENSE Version 1.1';
-
-/**
- * The Inter instances at which two Inter files must draw a code point alike:
- * the default (opsz 14, wght 400) and every corner of opsz 14 and 32 with
- * wght 100, 400, 700 and 900.
- */
-export const INTER_INSTANCES: readonly (readonly (readonly [string, number])[])[] = [
-  [],
-  ...[100, 400, 700, 900].flatMap((wght) =>
-    [14, 32].map(
-      (opsz) =>
-        [
-          ['wght', wght],
-          ['opsz', opsz],
-        ] as const,
-    ),
-  ),
-];
 
 /** One instance of INTER_INSTANCES as text, for a message. */
 export function interInstanceLabel(variations: readonly (readonly [string, number])[]): string {
@@ -498,7 +483,8 @@ export function interBuildProblems(
   return problems;
 }
 
-async function readOptional(file: string): Promise<Buffer | null> {
+/** A file's bytes, or null when it cannot be read. */
+export async function readOptional(file: string): Promise<Buffer | null> {
   try {
     return await readFile(file);
   } catch {
@@ -859,7 +845,7 @@ async function listRepoFiles(repoRoot: string, directory: string): Promise<strin
   return files;
 }
 
-const sameDigest = (left: FileDigest, right: FileDigest): boolean =>
+export const sameDigest = (left: FileDigest, right: FileDigest): boolean =>
   left.sha256 === right.sha256 && left.bytes === right.bytes;
 
 /**
@@ -885,7 +871,7 @@ export async function verifyAppFaces(
     faces = record ?? (await readAppFaces(repoRoot));
   } catch (error) {
     return [
-      `${APP_FACES_PATH} cannot be read (run npm run generate:app-faces): ${error instanceof Error ? error.message : String(error)}`,
+      `${APP_FACES_PATH} cannot be read (restore it, or run npm run generate:app-faces when it is missing): ${error instanceof Error ? error.message : String(error)}`,
     ];
   }
   if (typeof faces.tools.wawoff2 !== 'string') {
@@ -1317,7 +1303,7 @@ export async function verifyHangulFaces(
     faces = record ?? (await readHangulFaces(repoRoot));
   } catch (error) {
     return [
-      `${HANGUL_FACES_PATH} cannot be read (run npm run generate:hangul-faces): ${error instanceof Error ? error.message : String(error)}`,
+      `${HANGUL_FACES_PATH} cannot be read (restore it, or run npm run generate:hangul-faces when it is missing): ${error instanceof Error ? error.message : String(error)}`,
     ];
   }
   for (const tool of HANGUL_TOOLS) {

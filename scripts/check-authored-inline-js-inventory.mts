@@ -11,6 +11,7 @@ import {
   BOOT_PREFLIGHT_SCRIPT_ATTRIBUTE,
   BOOT_PREFLIGHT_SCRIPT_SHA256,
 } from '../src/core/boot-preflight.ts';
+import { normalizeRepositoryPath, previousInventoryText } from './lib/inventory-history.mts';
 
 export const DEFAULT_INLINE_INVENTORY_PATH =
   'docs/typescript-migration/authored-inline-js-baseline.json' as const;
@@ -79,10 +80,6 @@ export interface AuthoredInlineManifest {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function normalizeRepositoryPath(value: string): string {
-  return value.replaceAll('\\', '/').replace(/^\.\//u, '');
 }
 
 function isExecutableMarkupPath(value: string): boolean {
@@ -455,41 +452,11 @@ export function checkInlineMonotonicProgress(
   return errors;
 }
 
-function optionalGitText(repository: string, args: readonly string[]): string | null {
-  try {
-    return String(
-      execFileSync('git', [...args], {
-        cwd: repository,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }),
-    );
-  } catch {
-    return null;
-  }
-}
-
 function readPreviousManifest(
   repository: string,
   inventoryPath: string,
 ): AuthoredInlineManifest | null {
-  const repositoryPath = normalizeRepositoryPath(path.relative(repository, inventoryPath));
-  const status = optionalGitText(repository, ['status', '--porcelain', '--', repositoryPath]);
-  let source: string | null;
-  if (status?.trim()) {
-    source = optionalGitText(repository, ['show', `HEAD:${repositoryPath}`]);
-  } else {
-    const lastChange = optionalGitText(repository, [
-      'log',
-      '-1',
-      '--format=%H',
-      '--',
-      repositoryPath,
-    ])?.trim();
-    source = lastChange
-      ? optionalGitText(repository, ['show', `${lastChange}^:${repositoryPath}`])
-      : null;
-  }
+  const source = previousInventoryText(repository, inventoryPath);
   if (!source) return null;
   const parsed: unknown = JSON.parse(source);
   const errors = validateInlineManifest(parsed);

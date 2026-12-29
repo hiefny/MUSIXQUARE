@@ -19,13 +19,17 @@
  * secret or owner credential is involved. The token is never printed. The
  * reason comes from MXQR_APP_BUILD_FLOOR_REASON (the workflow input).
  *
- * After every change (and on a re-run at the same value) the script proves the
- * result end to end: the public status shows the floor, the PRO front door
- * refuses build N-1 and admits N, the Signaling Worker refuses a host-auth
- * with N-1 before admission (so no room is created), a minute cron report
- * newer than the change arrives, and the page's client read answers the new
- * floor within the edge-cache lifetime plus 30 s. It then prints one summary
- * line for release-record section 1.
+ * After every change (and when `set` or `lower` runs again at the same value)
+ * the script proves the result end to end: the public status shows the floor,
+ * the PRO front door refuses build N-1 and admits N, the Signaling Worker
+ * refuses a host-auth with N-1 before admission (so no room is created), a
+ * minute cron report newer than the change arrives, and the page's client read
+ * answers the new floor within the edge-cache lifetime plus 30 s. It then
+ * prints one summary line for release-record section 1.
+ *
+ * The value is stored before it is proved, so a run that fails may already have
+ * changed the floor: read `status` first. `raise` stores and proves nothing
+ * when the stored floor already reaches the release build.
  */
 
 import {

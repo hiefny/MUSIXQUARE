@@ -470,18 +470,6 @@ export async function createProRoomOwnerTransferCommitProof(
   );
 }
 
-export async function verifyProRoomOwnerTransferCommitProof(
-  token: unknown,
-  room: ProRoomOwnerTransferCommitProofRoom,
-  pending: ProRoomOwnerTransferCommitProofPending,
-  secret: string,
-): Promise<boolean> {
-  return constantTimeEqual(
-    token,
-    await createProRoomOwnerTransferCommitProof(room, pending, secret),
-  );
-}
-
 export async function issueProRoomOwnerTransferRevocationReceipt(
   expected: ProRoomOwnerTransferRevocationIdentity,
   secret: string,

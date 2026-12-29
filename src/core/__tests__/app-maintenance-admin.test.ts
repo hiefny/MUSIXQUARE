@@ -541,7 +541,6 @@ describe('app maintenance administration', () => {
       expect(summary).toEqual({
         last24: expect.objectContaining(counters(now - dayMs, now + 1)),
         previous24: expect.objectContaining(counters(now - 2 * dayMs, now - dayMs)),
-        last7: expect.objectContaining(counters(now - 7 * dayMs, now + 1)),
         hourly: series(24, hourStart, hourMs),
         daily: series(7, dayStart, dayMs),
         daily30: series(30, dayStart, dayMs),

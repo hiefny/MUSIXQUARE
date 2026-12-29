@@ -12,10 +12,6 @@ export function isProRoomGeneration(value: unknown): value is number {
   );
 }
 
-export function normalizeProRoomGeneration(value: unknown): number | null {
-  return isProRoomGeneration(value) ? value : null;
-}
-
 export function proRoomObjectName(
   roomCode: string | null | undefined,
   roomGeneration: unknown,

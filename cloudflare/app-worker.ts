@@ -10848,7 +10848,6 @@ function adminMetricSeries(length: number, lastStartMs: number, spanMs: number) 
 function buildAdminMetricBuckets(rows: Record<string, unknown>[], nowMs: number) {
   const last24 = emptyAdminCounters();
   const previous24 = emptyAdminCounters();
-  const last7 = emptyAdminCounters();
   const hourStartMs = Math.floor(nowMs / 3600000) * 3600000;
   const dayStartMs = Math.floor(nowMs / 86400000) * 86400000;
   const hourly = adminMetricSeries(24, hourStartMs, 3600000);
@@ -10857,7 +10856,6 @@ function buildAdminMetricBuckets(rows: Record<string, unknown>[], nowMs: number)
 
   const last24Start = nowMs - 24 * 3600000;
   const previous24Start = nowMs - 48 * 3600000;
-  const last7Start = nowMs - 7 * 86400000;
 
   // Thirty days of minutes: a row finds its bucket by its distance from the
   // first one. A row outside a series has none there.
@@ -10866,7 +10864,6 @@ function buildAdminMetricBuckets(rows: Record<string, unknown>[], nowMs: number)
     const count = Number(row.count || 0);
     const bucketMs = Number(row.bucket_minute || 0) * 60000;
     if (!event || !Number.isFinite(count) || !Number.isFinite(bucketMs)) continue;
-    if (bucketMs >= last7Start && bucketMs <= nowMs) addMetricCount(last7, event, count);
     if (bucketMs >= last24Start && bucketMs <= nowMs) addMetricCount(last24, event, count);
     else if (bucketMs >= previous24Start && bucketMs < last24Start) {
       addMetricCount(previous24, event, count);
@@ -10880,7 +10877,6 @@ function buildAdminMetricBuckets(rows: Record<string, unknown>[], nowMs: number)
   return {
     last24,
     previous24,
-    last7,
     hourly: hourly.buckets,
     daily: daily.buckets,
     daily30: daily30.buckets,

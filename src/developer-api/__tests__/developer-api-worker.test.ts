@@ -8,7 +8,6 @@ import developerApiWorker, {
   deriveDeveloperApiKeyDigest,
   developerApiScopes,
   expireDeveloperApiKeys,
-  isDeveloperApiRequestId,
   parseDeveloperApiKey,
 } from '../../../cloudflare/developer-api-worker.ts';
 import { actions, reads } from '../../../cloudflare/developer-api-catalog.ts';
@@ -605,7 +604,7 @@ describe('Developer API read-only public Worker', () => {
     );
     expect(response.status).toBe(200);
     expect(response.headers.has('Musixquare-Version')).toBe(false);
-    expect(isDeveloperApiRequestId(response.headers.get('x-request-id'))).toBe(true);
+    expect(response.headers.get('x-request-id')).toMatch(/^req_[A-Za-z0-9_-]{22}$/);
     await expect(response.json()).resolves.toEqual({
       ok: true,
       service: 'musixquare-developer-api',
@@ -626,7 +625,7 @@ describe('Developer API read-only public Worker', () => {
     expect(response.headers.get('vary')).toBe('Musixquare-Version');
     expect(response.headers.get('x-mxqr-developer-api-version')).toBe('developer-api-version-1');
     expect(response.headers.get('x-mxqr-developer-api-facade-version')).toBe('facade-version-1');
-    expect(isDeveloperApiRequestId(response.headers.get('x-request-id'))).toBe(true);
+    expect(response.headers.get('x-request-id')).toMatch(/^req_[A-Za-z0-9_-]{22}$/);
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'room.get',

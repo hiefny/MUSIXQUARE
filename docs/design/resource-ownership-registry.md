@@ -2907,8 +2907,7 @@ RO-59 accepted-exception
   (disconnected, or a restartable failed, until a `connected` event) and the route does not read
   `connected` (the condition under which its grace closes), `closed` once stopped, and `live`
   otherwise; the side route never makes it `recovering`. The heartbeat lease reads the owner's
-  published deadline (the value `iceRecoveryDeadline` already delegated). The raw
-  `iceConnectionState` rows stay in the predicates, which the owner does not observe, and no log
+  published deadline. The raw `iceConnectionState` rows stay in the predicates, which the owner does not observe, and no log
   compares them with the owner (Phase 4 owner default, 2026-10-24). The intended change is the restart
   window: a route that reads `connecting` or `new` while the owner still holds its interruption no
   longer counts as bulk-writable and pauses a preload lane, which resumes on the owner's
@@ -3011,9 +3010,8 @@ RO-59 accepted-exception
   and closes stale peers. It classifies transport grace and honours the transport's recovery
   lease through the pure read path `src/network/transport-health.ts` (`heartbeatStaleThreshold`,
   `honoursRecoveryLease`): on a Cloudflare connection (every `CloudflareDataConnection`, PRO
-  included) the link-liveness owner's published deadline (`linkLiveness.recoveryDeadline`, C5-8),
-  otherwise (PeerJS) `conn.iceRecoveryDeadline`; the
-  transport grace and the link-liveness owner's close (RO-15) close independently.
+  included) the link-liveness owner's published deadline (`linkLiveness.recoveryDeadline`, C5-8);
+  a connection without one (PeerJS) has no lease. The transport grace and the link-liveness owner's close (RO-15) close independently.
   Detach is fenced by connection identity (`detachHostPeerConnection` in
   `src/network/host-peer-departure.ts`).
 - **Target single owner:** the heartbeat monitor keeps the heartbeat leases and stale fencing that
@@ -3048,8 +3046,7 @@ RO-59 accepted-exception
   (RO-15) still close the connection independently of the monitor, so on the host an
   original route that fails without a restart binding ends as `original-terminal` before the
   monitor's threshold. Since C5-8 the read path takes the recovery lease from that owner's
-  `linkLiveness` view (the value `iceRecoveryDeadline` delegates, so the lease is unchanged); the
-  stale thresholds still read the peer connection's `connectionState`.
+  `linkLiveness` view; the stale thresholds still read the peer connection's `connectionState`.
 
 ### RO-18 Host-to-guest bulk lanes
 

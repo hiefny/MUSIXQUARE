@@ -1794,6 +1794,7 @@ interface BaseEventMap {
   'standard-room:operator-files-added': [
     sourceConnection: DataConnection,
     count: number,
+    /** Absent when the first added row has no title. */
     firstTitle?: string,
   ];
   /** 'accept-timeout' is no failure yet: the host may still apply the request. */

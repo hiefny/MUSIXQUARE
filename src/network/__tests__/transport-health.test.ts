@@ -50,18 +50,15 @@ function countingFields(
 describe('readTransportHealth', () => {
   it('reads every field of one connection once', () => {
     const reads = new Map<string, number>();
-    const conn = Object.assign(
-      countingFields('', { open: true, iceRecoveryDeadline: 12_345 }, reads),
-      {
-        peerConnection: countingFields(
-          'peerConnection.',
-          { connectionState: 'disconnected', iceConnectionState: 'checking' },
-          reads,
-        ),
-        dataChannel: countingFields('dataChannel.', { readyState: 'open' }, reads),
-        controlChannel: countingFields('controlChannel.', { readyState: 'closing' }, reads),
-      },
-    ) as unknown as DataConnection;
+    const conn = Object.assign(countingFields('', { open: true }, reads), {
+      peerConnection: countingFields(
+        'peerConnection.',
+        { connectionState: 'disconnected', iceConnectionState: 'checking' },
+        reads,
+      ),
+      dataChannel: countingFields('dataChannel.', { readyState: 'open' }, reads),
+      controlChannel: countingFields('controlChannel.', { readyState: 'closing' }, reads),
+    }) as unknown as DataConnection;
 
     expect(readTransportHealth(conn)).toEqual({
       open: true,
@@ -69,11 +66,10 @@ describe('readTransportHealth', () => {
       ice: 'checking',
       data: 'open',
       control: 'closing',
-      recoveryDeadline: 12_345,
+      recoveryDeadline: undefined,
     });
     expect(Object.fromEntries(reads)).toEqual({
       open: 1,
-      iceRecoveryDeadline: 1,
       'peerConnection.connectionState': 1,
       'peerConnection.iceConnectionState': 1,
       'dataChannel.readyState': 1,
@@ -212,25 +208,22 @@ describe('with the link-liveness owner view', () => {
     return health({ link, ...overrides });
   }
 
-  it('reads the owner phase and its deadline once each, and not the connection deadline', () => {
+  it('reads the owner phase and its deadline once each', () => {
     const reads = new Map<string, number>();
-    const conn = Object.assign(
-      countingFields('', { open: true, iceRecoveryDeadline: 99_999 }, reads),
-      {
-        linkLiveness: countingFields(
-          'linkLiveness.',
-          { phase: 'recovering', recoveryDeadline: 12_345 },
-          reads,
-        ),
-        peerConnection: countingFields(
-          'peerConnection.',
-          { connectionState: 'connecting', iceConnectionState: 'checking' },
-          reads,
-        ),
-        dataChannel: countingFields('dataChannel.', { readyState: 'open' }, reads),
-        controlChannel: countingFields('controlChannel.', { readyState: 'open' }, reads),
-      },
-    ) as unknown as DataConnection;
+    const conn = Object.assign(countingFields('', { open: true }, reads), {
+      linkLiveness: countingFields(
+        'linkLiveness.',
+        { phase: 'recovering', recoveryDeadline: 12_345 },
+        reads,
+      ),
+      peerConnection: countingFields(
+        'peerConnection.',
+        { connectionState: 'connecting', iceConnectionState: 'checking' },
+        reads,
+      ),
+      dataChannel: countingFields('dataChannel.', { readyState: 'open' }, reads),
+      controlChannel: countingFields('controlChannel.', { readyState: 'open' }, reads),
+    }) as unknown as DataConnection;
 
     expect(readTransportHealth(conn)).toEqual({
       open: true,

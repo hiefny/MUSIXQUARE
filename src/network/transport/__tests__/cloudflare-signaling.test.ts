@@ -991,7 +991,7 @@ describe('bounded Standard-room ICE restart', () => {
     pc.connectionState = 'disconnected';
     pc.dispatch('connectionstatechange', {});
     await vi.advanceTimersByTimeAsync(0);
-    const deadline = conn.iceRecoveryDeadline;
+    const deadline = conn.linkLiveness?.recoveryDeadline;
     expect(sentOfType(socket, 'signal-offer')).toHaveLength(2);
     const restart = sentOfType(socket, 'signal-offer')[1]!;
 
@@ -1013,7 +1013,7 @@ describe('bounded Standard-room ICE restart', () => {
     expect(sentOfType(reopened, 'signal-offer')).toEqual([restart]);
     expect(createOffer).toHaveBeenCalledOnce();
     expect(pc.rollbackCount).toBe(0);
-    expect(conn.iceRecoveryDeadline).toBe(deadline);
+    expect(conn.linkLiveness?.recoveryDeadline).toBe(deadline);
 
     reopened.dispatch(
       'message',
@@ -1264,7 +1264,7 @@ describe('bounded Standard-room ICE restart', () => {
     pc.dispatch('connectionstatechange', {});
     await vi.waitFor(() => expect(sentOfType(socket, 'signal-offer')).toHaveLength(2));
     const retiredOffer = sentOfType(socket, 'signal-offer')[1]!;
-    const originalDeadline = conn.iceRecoveryDeadline;
+    const originalDeadline = conn.linkLiveness?.recoveryDeadline;
     socket.dispatch(
       'message',
       JSON.stringify({
@@ -1294,7 +1294,7 @@ describe('bounded Standard-room ICE restart', () => {
     expect(sentOfType(socket, 'signal-offer')[2]?.negotiationId).not.toBe(
       retiredOffer.negotiationId,
     );
-    expect(conn.iceRecoveryDeadline).toBe(originalDeadline);
+    expect(conn.linkLiveness?.recoveryDeadline).toBe(originalDeadline);
     expect(conn.open).toBe(true);
     peer.destroy();
   });
@@ -1327,13 +1327,13 @@ describe('bounded Standard-room ICE restart', () => {
     await vi.advanceTimersByTimeAsync(1_000);
     pc.connectionState = 'disconnected';
     pc.dispatch('connectionstatechange', {});
-    const secondDeadline = conn.iceRecoveryDeadline;
+    const secondDeadline = conn.linkLiveness?.recoveryDeadline;
     await vi.advanceTimersByTimeAsync(13_000);
     // The first data offer, the preceding restart and the new one.
     expect(
       new Set(sentOfType(socket, 'signal-offer').map((offer) => offer.negotiationId)).size,
     ).toBe(3);
-    expect(conn.iceRecoveryDeadline).toBe(secondDeadline);
+    expect(conn.linkLiveness?.recoveryDeadline).toBe(secondDeadline);
     expect(conn.open).toBe(true);
     await vi.advanceTimersByTimeAsync(2_000);
     expect(conn.open).toBe(false);

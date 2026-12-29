@@ -203,11 +203,6 @@ export interface TransportDataConnection {
   /** Activate private flow frames only after the application join handshake settles. */
   startBulkFlowControl?(): void;
   /**
-   * Provider-owned, non-renewing deadline for this exact ICE interruption.
-   * Transport health reads it only on a connection without `linkLiveness`.
-   */
-  readonly iceRecoveryDeadline?: number;
-  /**
    * The link-liveness owner's view of the original route, on a provider that
    * has one (every Cloudflare connection, Standard and PRO rooms alike; a
    * PeerJS connection has none). Transport health reads its phase instead of

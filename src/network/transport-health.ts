@@ -14,9 +14,10 @@
  * the bulk and preload predicates take the original route from that owner's
  * phase instead of the peer connection's connectionState, and the recovery
  * lease from its deadline.
- * A connection without one (PeerJS) is read raw. The owner does not observe
- * iceConnectionState, so its disconnected, failed and closed rows still apply
- * on both paths. The heartbeat threshold follows the peer connection alone.
+ * A connection without one (PeerJS) is read raw and has no recovery lease.
+ * The owner does not observe iceConnectionState, so its disconnected, failed
+ * and closed rows still apply on both paths. The heartbeat threshold follows
+ * the peer connection alone.
  */
 
 import { RTC_INTERRUPTION_GRACE_MS } from '../core/constants.ts';
@@ -35,7 +36,7 @@ interface TransportHealth {
   readonly ice: RTCIceConnectionState | undefined;
   readonly data: RTCDataChannelState | undefined;
   readonly control: RTCDataChannelState | undefined;
-  /** The provider's deadline for this exact ICE interruption, when it owns one. */
+  /** The link-liveness owner's deadline for this interruption, when the connection has one. */
   readonly recoveryDeadline: number | undefined;
 }
 
@@ -48,7 +49,7 @@ export function readTransportHealth(conn: DataConnection | null | undefined): Tr
     ice: conn?.peerConnection?.iceConnectionState,
     data: conn?.dataChannel?.readyState,
     control: conn?.controlChannel?.readyState,
-    recoveryDeadline: owner ? owner.recoveryDeadline : conn?.iceRecoveryDeadline,
+    recoveryDeadline: owner?.recoveryDeadline,
   };
 }
 
@@ -131,9 +132,9 @@ export function heartbeatStaleThreshold(health: TransportHealth): number {
 
 /**
  * A recovery lease the heartbeat monitor honours: an open connection whose
- * data and control channels are open, inside the provider's deadline for this
- * interruption (the link-liveness owner's, when the connection has one), and
- * that deadline at most one RTC interruption grace away.
+ * data and control channels are open, inside the link-liveness owner's
+ * deadline for this interruption, and that deadline at most one RTC
+ * interruption grace away.
  */
 export function honoursRecoveryLease(health: TransportHealth, now: number): boolean {
   const recoveryRemaining = (health.recoveryDeadline ?? 0) - now;

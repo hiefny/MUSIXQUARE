@@ -274,7 +274,7 @@ describe('Standard guest restart gate', () => {
     g.pc.state('disconnected');
     await vi.advanceTimersByTimeAsync(0);
     expect(g.offers()).toBe(2);
-    expect(g.conn.iceRecoveryDeadline).toBe(start + GRACE_MS);
+    expect(g.conn.linkLiveness?.recoveryDeadline).toBe(start + GRACE_MS);
     g.pc.state('failed');
     await vi.advanceTimersByTimeAsync(0);
     expect(g.offers()).toBe(2);
@@ -305,7 +305,7 @@ describe('Standard guest restart gate', () => {
     g.pc.state('disconnected');
     await vi.advanceTimersByTimeAsync(0);
     expect(g.offers()).toBe(2);
-    expect(g.conn.iceRecoveryDeadline).toBe(start + GRACE_MS);
+    expect(g.conn.linkLiveness?.recoveryDeadline).toBe(start + GRACE_MS);
     await vi.advanceTimersByTimeAsync(GRACE_MS - 1);
     expect(g.conn.open).toBe(true);
     await vi.advanceTimersByTimeAsync(1);
@@ -324,7 +324,7 @@ describe('PR #471 room-expiry rows', () => {
     g.pc.state('disconnected');
     await vi.advanceTimersByTimeAsync(0);
     expect(g.offers()).toBe(1);
-    expect(g.conn.iceRecoveryDeadline).toBe(start + GRACE_MS);
+    expect(g.conn.linkLiveness?.recoveryDeadline).toBe(start + GRACE_MS);
     g.pc.state('failed');
     await vi.advanceTimersByTimeAsync(GRACE_MS - 1);
     expect(g.conn.open).toBe(true);

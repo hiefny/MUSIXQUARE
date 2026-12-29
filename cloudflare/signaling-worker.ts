@@ -1124,84 +1124,6 @@ function normalizeGuestBindings(value: unknown): GuestBindings | null {
   return normalized;
 }
 
-async function readBoundedJson(request: Request, maxBytes: number): Promise<unknown | null> {
-  const contentType = request.headers.get('content-type') || '';
-  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) return null;
-  const declared = request.headers.get('content-length');
-  if (declared !== null && (!/^\d+$/.test(declared.trim()) || Number(declared) > maxBytes)) {
-    return null;
-  }
-  if (!request.body) return null;
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let totalBytes = 0;
-  let stop: (outcome: { kind: 'aborted' }) => void = () => {};
-  const stopped = new Promise<{ kind: 'aborted' }>((resolve) => {
-    stop = resolve;
-  });
-  const cancel = (reason: unknown): void => {
-    try {
-      Promise.resolve(reader.cancel(reason)).catch(() => {});
-    } catch {
-      // Cancellation is best-effort and must never delay the bounded result.
-    }
-  };
-  const timeoutSignal = AbortSignal.timeout(INTERNAL_JSON_BODY_TIMEOUT_MS);
-  const stopSignal =
-    typeof AbortSignal.any === 'function'
-      ? AbortSignal.any([request.signal, timeoutSignal])
-      : timeoutSignal;
-  const abort = () => {
-    stop({ kind: 'aborted' });
-    cancel(stopSignal.reason);
-  };
-  if (stopSignal.aborted) abort();
-  else stopSignal.onabort = abort;
-  try {
-    while (true) {
-      const outcome = await Promise.race([
-        reader.read().then(
-          (value) => ({ kind: 'read' as const, value }),
-          () => ({ kind: 'invalid' as const }),
-        ),
-        stopped,
-      ]);
-      if (outcome.kind !== 'read') return null;
-      const { done, value } = outcome.value;
-      if (done) break;
-      if (!value) continue;
-      const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
-      totalBytes += bytes.byteLength;
-      if (totalBytes > maxBytes) {
-        cancel('INTERNAL_REQUEST_BODY_TOO_LARGE');
-        return null;
-      }
-      chunks.push(bytes);
-    }
-  } catch {
-    return null;
-  } finally {
-    stopSignal.onabort = null;
-    try {
-      reader.releaseLock();
-    } catch {
-      // A non-cooperative stream may retain the timed-out pending read.
-    }
-  }
-  if (totalBytes === 0) return null;
-  const bytes = new Uint8Array(totalBytes);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes));
-  } catch {
-    return null;
-  }
-}
-
 function cancelBodyStream(bodyOrReader: unknown, reason: unknown): void {
   const body = isRecord(bodyOrReader) && bodyOrReader.body ? bodyOrReader.body : bodyOrReader;
   if (!isRecord(body)) return;
@@ -1213,19 +1135,17 @@ function cancelBodyStream(bodyOrReader: unknown, reason: unknown): void {
   }
 }
 
-async function readBoundedJsonResponse(
-  response: Response,
+function declaresBodyWithin(headers: Headers, maxBytes: number): boolean {
+  const declared = headers.get('content-length');
+  return declared === null || (/^\d+$/.test(declared.trim()) && Number(declared) <= maxBytes);
+}
+
+/** Reads one JSON body to its end. A caller with a deadline cancels the reader. */
+async function readBoundedJsonBody(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
   maxBytes: number,
-  registerReader: (reader: ReadableStreamDefaultReader<Uint8Array>) => void,
+  tooLargeReason: string,
 ): Promise<unknown | null> {
-  const declared = response.headers.get('content-length');
-  if (declared !== null && (!/^\d+$/.test(declared.trim()) || Number(declared) > maxBytes)) {
-    cancelBodyStream(response, 'AUTHORITY_RESPONSE_TOO_LARGE');
-    return null;
-  }
-  if (!response.body) return null;
-  const reader = response.body.getReader();
-  registerReader(reader);
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
   try {
@@ -1236,7 +1156,7 @@ async function readBoundedJsonResponse(
       const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
       totalBytes += bytes.byteLength;
       if (totalBytes > maxBytes) {
-        cancelBodyStream(reader, 'AUTHORITY_RESPONSE_TOO_LARGE');
+        cancelBodyStream(reader, tooLargeReason);
         return null;
       }
       chunks.push(bytes);
@@ -1264,6 +1184,61 @@ async function readBoundedJsonResponse(
   }
 }
 
+/** Settles with the operation, or with null as soon as the signal aborts. */
+async function raceAbort<T>(
+  operation: Promise<T>,
+  signal: AbortSignal,
+  onAbort: () => void = () => {},
+): Promise<T | null> {
+  let abort = (): void => {};
+  const aborted = new Promise<null>((resolve) => {
+    abort = () => {
+      resolve(null);
+      onAbort();
+    };
+  });
+  if (signal.aborted) abort();
+  else signal.onabort = abort;
+  try {
+    return await Promise.race([operation, aborted]);
+  } finally {
+    if (signal.onabort === abort) signal.onabort = null;
+  }
+}
+
+async function readBoundedJson(request: Request, maxBytes: number): Promise<unknown | null> {
+  const contentType = request.headers.get('content-type') || '';
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) return null;
+  if (!declaresBodyWithin(request.headers, maxBytes)) return null;
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const timeoutSignal = AbortSignal.timeout(INTERNAL_JSON_BODY_TIMEOUT_MS);
+  const stopSignal =
+    typeof AbortSignal.any === 'function'
+      ? AbortSignal.any([request.signal, timeoutSignal])
+      : timeoutSignal;
+  return raceAbort(
+    readBoundedJsonBody(reader, maxBytes, 'INTERNAL_REQUEST_BODY_TOO_LARGE'),
+    stopSignal,
+    () => cancelBodyStream(reader, stopSignal.reason),
+  );
+}
+
+async function readBoundedJsonResponse(
+  response: Response,
+  maxBytes: number,
+  registerReader: (reader: ReadableStreamDefaultReader<Uint8Array>) => void,
+): Promise<unknown | null> {
+  if (!declaresBodyWithin(response.headers, maxBytes)) {
+    cancelBodyStream(response, 'AUTHORITY_RESPONSE_TOO_LARGE');
+    return null;
+  }
+  if (!response.body) return null;
+  const reader = response.body.getReader();
+  registerReader(reader);
+  return readBoundedJsonBody(reader, maxBytes, 'AUTHORITY_RESPONSE_TOO_LARGE');
+}
+
 async function fetchBoundedJsonWithSignal(
   fetcher: (request: Request) => Promise<Response>,
   request: Request,
@@ -1272,7 +1247,6 @@ async function fetchBoundedJsonWithSignal(
 ): Promise<{ response: Response; value: unknown } | null> {
   let activeReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   let timedOut = signal.aborted;
-  let abort: (() => void) | null = null;
   const operation = Promise.resolve()
     .then(() => fetcher(request))
     .then(async (response) => {
@@ -1287,20 +1261,10 @@ async function fetchBoundedJsonWithSignal(
     })
     // Normalize a dependency rejection even when it settles after the signal.
     .catch(() => null);
-  const timeout = new Promise<null>((resolve) => {
-    abort = () => {
-      timedOut = true;
-      cancelBodyStream(activeReader, signal.reason);
-      resolve(null);
-    };
-    if (signal.aborted) abort();
-    else signal.onabort = abort;
+  return raceAbort(operation, signal, () => {
+    timedOut = true;
+    cancelBodyStream(activeReader, signal.reason);
   });
-  try {
-    return await Promise.race([operation, timeout]);
-  } finally {
-    if (signal.onabort === abort) signal.onabort = null;
-  }
 }
 
 function defaultProTicketUses(roomGeneration = INITIAL_PRO_ROOM_GENERATION): ProTicketUses {
@@ -1546,40 +1510,19 @@ function namedRoomStub(binding: unknown, name: string): FetcherPort | null {
   return binding.get(binding.idFromName(name));
 }
 
-type StandardWsRateFetchOutcome =
-  { kind: 'response'; response: Response } | { kind: 'unavailable' };
-
-async function fetchStandardWsRate(
-  stub: FetcherPort,
-  request: Request,
-): Promise<StandardWsRateFetchOutcome> {
-  if (typeof AbortSignal === 'undefined' || typeof AbortSignal.timeout !== 'function') {
-    return { kind: 'unavailable' };
-  }
-  const signal = AbortSignal.timeout(STANDARD_WS_RATE_FETCH_TIMEOUT_MS);
-  let abort: (() => void) | null = null;
-  const operation = Promise.resolve()
-    .then(() => stub.fetch(request))
-    .then(
-      (response) => ({ kind: 'response' as const, response }),
-      () => ({ kind: 'unavailable' as const }),
-    );
-  const timeout = new Promise<StandardWsRateFetchOutcome>((resolve) => {
-    abort = () => resolve({ kind: 'unavailable' });
-    if (signal.aborted) abort();
-    else signal.onabort = abort;
-  });
-  try {
-    return await Promise.race([operation, timeout]);
-  } finally {
-    if (signal.onabort === abort) signal.onabort = null;
-  }
+async function fetchStandardWsRate(stub: FetcherPort, request: Request): Promise<Response | null> {
+  if (typeof AbortSignal === 'undefined' || typeof AbortSignal.timeout !== 'function') return null;
+  return raceAbort(
+    Promise.resolve()
+      .then(() => stub.fetch(request))
+      .catch(() => null),
+    AbortSignal.timeout(STANDARD_WS_RATE_FETCH_TIMEOUT_MS),
+  );
 }
 
 interface SignalingRateLimitResult {
   status: 'ok' | 'unavailable' | 'unbound';
   allowed?: boolean;
-  retryAfterSeconds?: number;
 }
 
 async function checkStandardWsRateLimit(
@@ -1592,19 +1535,14 @@ async function checkStandardWsRateLimit(
     const identity = await signalingRateIdentity(request, 'ws-open', env);
     const stub = namedRoomStub(binding, `${STANDARD_WS_RATE_OBJECT_PREFIX}${identity}`);
     if (!stub || typeof stub.fetch !== 'function') return { status: 'unavailable' };
-    const outcome = await fetchStandardWsRate(
+    const response = await fetchStandardWsRate(
       stub,
       new Request(`https://signaling-rate.internal${STANDARD_WS_RATE_CONSUME_PATH}`, {
         method: 'POST',
       }),
     );
-    if (outcome.kind !== 'response') return { status: 'unavailable' };
-    if (outcome.response?.status === 204) {
-      return { status: 'ok', allowed: true, retryAfterSeconds: 0 };
-    }
-    if (outcome.response?.status === 429) {
-      return { status: 'ok', allowed: false, retryAfterSeconds: 0 };
-    }
+    if (response?.status === 204) return { status: 'ok', allowed: true };
+    if (response?.status === 429) return { status: 'ok', allowed: false };
     return { status: 'unavailable' };
   } catch {
     return { status: 'unavailable' };
@@ -1615,22 +1553,20 @@ async function checkProRateLimit(
   request: Request,
   env: SignalingEnvPort,
   key: string,
-  limit = WS_RATE_LIMIT_PER_MINUTE,
-  windowSec = 60,
 ): Promise<SignalingRateLimitResult> {
   if (!env?.MUSIXQUARE_SERVICE_CONTROL) {
     // Direct unit runtimes omit production bindings and Cache API. A real
     // Cloudflare deployment missing the atomic namespace fails closed.
     return typeof caches === 'undefined'
-      ? { status: 'ok', allowed: true, retryAfterSeconds: 0 }
+      ? { status: 'ok', allowed: true }
       : { status: 'unavailable' };
   }
   const identity = await signalingRateIdentity(request, key, env);
   return consumeAbuseRateLimit(env, {
     scope: `signaling-${key}`,
     identity,
-    limit,
-    windowMs: windowSec * 1_000,
+    limit: WS_RATE_LIMIT_PER_MINUTE,
+    windowMs: 60_000,
   });
 }
 
@@ -2489,6 +2425,23 @@ function readAttachment(ws: SocketPort | null | undefined): SocketAttachment | n
 
 function serializeSocketAttachment(ws: SocketPort, attachment: SocketAttachment): void {
   ws.serializeAttachment(attachment);
+}
+
+/** Refills a socket's token bucket up to now and takes one token. A missing bucket is full. */
+function takeBucketToken(
+  previousTokens: unknown,
+  previousUpdatedAt: unknown,
+  capacity: number,
+  refillPerMs: number,
+  now: number,
+): { allowed: boolean; tokens: number } {
+  const updatedAt = isFiniteNumber(previousUpdatedAt) ? previousUpdatedAt : now;
+  const tokens = Math.min(
+    capacity,
+    (isFiniteNumber(previousTokens) ? previousTokens : capacity) +
+      Math.max(0, now - updatedAt) * refillPerMs,
+  );
+  return tokens < 1 ? { allowed: false, tokens } : { allowed: true, tokens: tokens - 1 };
 }
 
 /** A socket the room closed stays listed, across hibernation too, until its peer answers. */
@@ -3619,18 +3572,13 @@ export class MusixquareRoom {
   private consumeGuestMessageToken(ws: SocketPort, now = Date.now()): boolean {
     const attachment = readAttachment(ws);
     if (!attachment || attachment.role !== 'guest') return false;
-    const previousTokens = isFiniteNumber(attachment.guestMessageTokens)
-      ? attachment.guestMessageTokens
-      : GUEST_MESSAGE_BUCKET_CAPACITY;
-    const previousUpdatedAt = isFiniteNumber(attachment.guestMessageUpdatedAt)
-      ? attachment.guestMessageUpdatedAt
-      : now;
-    const elapsed = Math.max(0, now - previousUpdatedAt);
-    const tokens = Math.min(
+    const bucket = takeBucketToken(
+      attachment.guestMessageTokens,
+      attachment.guestMessageUpdatedAt,
       GUEST_MESSAGE_BUCKET_CAPACITY,
-      previousTokens + elapsed * GUEST_MESSAGE_REFILL_PER_MS,
+      GUEST_MESSAGE_REFILL_PER_MS,
+      now,
     );
-    const remainingTokens = tokens < 1 ? tokens : tokens - 1;
     // WebSocket attachments survive Durable Object hibernation, unlike an
     // in-memory Map/WeakMap. Persisting this tiny bucket state on each frame
     // keeps one active guest from receiving a fresh burst after rehydration.
@@ -3638,57 +3586,46 @@ export class MusixquareRoom {
     // separately bounded by the outer per-IP `ws-open` limiter.
     serializeSocketAttachment(ws, {
       ...attachment,
-      guestMessageTokens: remainingTokens,
+      guestMessageTokens: bucket.tokens,
       guestMessageUpdatedAt: now,
     });
-    if (tokens < 1) {
-      return false;
-    }
-    return true;
+    return bucket.allowed;
   }
 
   private consumeRemoteShareUploadAssertionToken(ws: SocketPort, now = Date.now()): boolean {
     const attachment = readAttachment(ws);
     if (!attachment || attachment.role !== 'host' || attachment.auth !== 'ok') return false;
-    const previousTokens = isFiniteNumber(attachment.remoteShareUploadAssertionTokens)
-      ? attachment.remoteShareUploadAssertionTokens
-      : REMOTE_SHARE_UPLOAD_ASSERTION_BUCKET_CAPACITY;
-    const previousUpdatedAt = isFiniteNumber(attachment.remoteShareUploadAssertionUpdatedAt)
-      ? attachment.remoteShareUploadAssertionUpdatedAt
-      : now;
-    const elapsed = Math.max(0, now - previousUpdatedAt);
-    const tokens = Math.min(
+    const bucket = takeBucketToken(
+      attachment.remoteShareUploadAssertionTokens,
+      attachment.remoteShareUploadAssertionUpdatedAt,
       REMOTE_SHARE_UPLOAD_ASSERTION_BUCKET_CAPACITY,
-      previousTokens + elapsed * REMOTE_SHARE_UPLOAD_ASSERTION_REFILL_PER_MS,
+      REMOTE_SHARE_UPLOAD_ASSERTION_REFILL_PER_MS,
+      now,
     );
     serializeSocketAttachment(ws, {
       ...attachment,
-      remoteShareUploadAssertionTokens: tokens < 1 ? tokens : tokens - 1,
+      remoteShareUploadAssertionTokens: bucket.tokens,
       remoteShareUploadAssertionUpdatedAt: now,
     });
-    return tokens >= 1;
+    return bucket.allowed;
   }
 
   private consumeProRealtimeMessageToken(ws: SocketPort, now = Date.now()): boolean {
     const attachment = readAttachment(ws);
     if (!attachment || attachment.roomKind !== 'pro' || attachment.role !== 'member') return false;
-    const previousTokens = isFiniteNumber(attachment.realtimeMessageTokens)
-      ? attachment.realtimeMessageTokens
-      : GUEST_MESSAGE_BUCKET_CAPACITY;
-    const previousUpdatedAt = isFiniteNumber(attachment.realtimeMessageUpdatedAt)
-      ? attachment.realtimeMessageUpdatedAt
-      : now;
-    const elapsed = Math.max(0, now - previousUpdatedAt);
-    const tokens = Math.min(
+    const bucket = takeBucketToken(
+      attachment.realtimeMessageTokens,
+      attachment.realtimeMessageUpdatedAt,
       GUEST_MESSAGE_BUCKET_CAPACITY,
-      previousTokens + elapsed * GUEST_MESSAGE_REFILL_PER_MS,
+      GUEST_MESSAGE_REFILL_PER_MS,
+      now,
     );
     serializeSocketAttachment(ws, {
       ...attachment,
-      realtimeMessageTokens: tokens < 1 ? tokens : tokens - 1,
+      realtimeMessageTokens: bucket.tokens,
       realtimeMessageUpdatedAt: now,
     });
-    return tokens >= 1;
+    return bucket.allowed;
   }
 
   private async hasProRealtimePermission(
@@ -5921,11 +5858,7 @@ export class MusixquareRoom {
         await this.state.storage.setAlarm(resetAtMs);
         this.standardRateAlarmAt = resetAtMs;
       }
-      if (allowed) return new Response(null, { status: 204 });
-      return new Response(null, {
-        status: 429,
-        headers: { 'retry-after': String(Math.max(1, Math.ceil((resetAtMs - now) / 1_000))) },
-      });
+      return new Response(null, { status: allowed ? 204 : 429 });
     });
   }
 

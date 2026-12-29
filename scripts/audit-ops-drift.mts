@@ -11,6 +11,7 @@ import {
   assertDurableObjectMigrationContract,
   assertDurableObjectMigrationRepositoryHistory,
 } from './check-durable-object-migration-contract.mts';
+import { cancelResponseBody, readJsonResponse, waitForResponse } from './lib/bounded-response.mts';
 import { parseTomlStrings, stripTomlComment } from './lib/toml-text.mts';
 import { readServiceWorkerAppBuild } from './live-smoke-app-build.mts';
 import { readReleaseIdentity } from './release-identity.mts';
@@ -1673,25 +1674,6 @@ function sameJson(left: unknown, right: unknown): boolean {
 
 type OpsDriftFetcher = (url: string, init: RequestInit) => Response | Promise<Response>;
 
-function cancelReader(reader: ReadableStreamDefaultReader<Uint8Array>, reason: string): void {
-  try {
-    reader.cancel(reason).catch(() => undefined);
-  } catch {
-    // Cleanup must not hide or delay the primary timeout/protocol/cap error.
-  }
-}
-
-function cancelResponseBody(response: Response, reason: string): void {
-  try {
-    const cancellation = response.body?.cancel(reason);
-    if (cancellation && typeof cancellation.catch === 'function') {
-      void cancellation.catch(() => undefined);
-    }
-  } catch {
-    // Cleanup must not hide or delay the primary timeout/protocol/cap error.
-  }
-}
-
 class SafeOpsDriftError extends Error {}
 
 /** A live read that answered a non-success HTTP status. */
@@ -1706,126 +1688,6 @@ class OpsDriftHttpStatusError extends SafeOpsDriftError {
 
 function safeOpsDriftError(message: string, options?: ErrorOptions): SafeOpsDriftError {
   return new SafeOpsDriftError(message, options);
-}
-
-function timeoutError(label: string): SafeOpsDriftError {
-  return safeOpsDriftError(`${label} response timed out.`);
-}
-
-function absorbLateFetch(fetchPromise: Promise<Response>, label: string): void {
-  void fetchPromise.then(
-    (response) => {
-      cancelResponseBody(response, `${label} response arrived after its deadline.`);
-    },
-    () => undefined,
-  );
-}
-
-async function waitForResponse(
-  fetchPromise: Promise<Response>,
-  signal: AbortSignal,
-  label: string,
-): Promise<Response> {
-  if (signal.aborted) {
-    absorbLateFetch(fetchPromise, label);
-    throw timeoutError(label);
-  }
-
-  let rejectOnAbort = (): void => undefined;
-  const aborted = new Promise<never>((_, reject) => {
-    rejectOnAbort = () => reject(timeoutError(label));
-    signal.addEventListener('abort', rejectOnAbort, { once: true });
-  });
-  try {
-    const response = await Promise.race([fetchPromise, aborted]);
-    if (signal.aborted) {
-      cancelResponseBody(response, `${label} response arrived after its deadline.`);
-      throw timeoutError(label);
-    }
-    return response;
-  } catch (error) {
-    if (signal.aborted) {
-      absorbLateFetch(fetchPromise, label);
-      throw timeoutError(label);
-    }
-    throw error;
-  } finally {
-    signal.removeEventListener('abort', rejectOnAbort);
-  }
-}
-
-async function readChunk(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  signal: AbortSignal,
-  label: string,
-): Promise<ReadableStreamReadResult<Uint8Array>> {
-  if (signal.aborted) throw timeoutError(label);
-  let rejectOnAbort = (): void => undefined;
-  const aborted = new Promise<never>((_, reject) => {
-    rejectOnAbort = () => reject(timeoutError(label));
-    signal.addEventListener('abort', rejectOnAbort, { once: true });
-  });
-  try {
-    return await Promise.race([reader.read(), aborted]);
-  } finally {
-    signal.removeEventListener('abort', rejectOnAbort);
-  }
-}
-
-async function readJsonResponse(
-  response: Response,
-  signal: AbortSignal,
-  label: string,
-): Promise<unknown> {
-  const declaredLength = Number(response.headers.get('content-length'));
-  if (Number.isFinite(declaredLength) && declaredLength > LIVE_RESPONSE_MAX_BYTES) {
-    cancelResponseBody(response, `${label} exceeded the response ceiling.`);
-    throw safeOpsDriftError(
-      `${label} exceeded the ${LIVE_RESPONSE_MAX_BYTES}-byte response ceiling.`,
-    );
-  }
-
-  const chunks: Uint8Array[] = [];
-  let byteLength = 0;
-  const reader = response.body?.getReader();
-  if (reader) {
-    try {
-      while (true) {
-        const { done, value } = await readChunk(reader, signal, label);
-        if (done) break;
-        byteLength += value.byteLength;
-        if (byteLength > LIVE_RESPONSE_MAX_BYTES) {
-          cancelReader(reader, `${label} exceeded the response ceiling.`);
-          throw safeOpsDriftError(
-            `${label} exceeded the ${LIVE_RESPONSE_MAX_BYTES}-byte response ceiling.`,
-          );
-        }
-        chunks.push(value);
-      }
-    } catch (error) {
-      cancelReader(reader, `${label} response read stopped.`);
-      throw error;
-    } finally {
-      try {
-        reader.releaseLock();
-      } catch {
-        // A pending read may retain its lock. The bounded-read error is primary.
-      }
-    }
-  }
-
-  const bytes = new Uint8Array(byteLength);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-    return parsed;
-  } catch (error) {
-    throw safeOpsDriftError(`${label} did not return valid UTF-8 JSON.`, { cause: error });
-  }
 }
 
 async function fetchJson(
@@ -1862,7 +1724,11 @@ async function fetchBoundedJson(
   );
   let response;
   try {
-    response = await waitForResponse(fetchPromise, signal, label);
+    response = await waitForResponse(fetchPromise, {
+      signal,
+      label,
+      createError: safeOpsDriftError,
+    });
   } catch (error) {
     if (error instanceof SafeOpsDriftError) throw error;
     throw safeOpsDriftError(`${label} request failed.`);
@@ -1875,7 +1741,12 @@ async function fetchBoundedJson(
     );
   }
   try {
-    return await readJsonResponse(response, signal, label);
+    return await readJsonResponse(response, {
+      signal,
+      label,
+      maxBytes: LIVE_RESPONSE_MAX_BYTES,
+      createError: safeOpsDriftError,
+    });
   } catch (error) {
     if (error instanceof SafeOpsDriftError) throw error;
     throw safeOpsDriftError(`${label} response could not be read safely.`);

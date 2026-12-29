@@ -170,9 +170,9 @@ which ones still say the old meaning.
 - **Buttons & labels:** short and idiomatic. Use the imperative or a noun as your
   language's UI convention dictates — **not** dictionary infinitives ("Stop", not
   "To stop").
-- **Greetings** (`setup.hello_select_role` "Hi! Please choose your role."): use a
-  natural casual local greeting. For CJK/East-Asian languages a literal "Hello!"
-  reads jarring at app start — prefer the idiomatic onboarding/welcome phrasing.
+- **Greeting** (`setup.greeting` "Hello!"): use your language's everyday
+  greeting. `setup.hello_select_role` "Create a room or join one." is about the
+  room, not about a device's role.
 - **`demo.session_title`** (en: "This is room {{code}}.") → translate to the
   natural **"Your room: {{code}}"** form, not the literal "This is room X."
 - **Roles, not channels:** a device's assignment is framed as its **role** (역할),
@@ -194,7 +194,7 @@ which ones still say the old meaning.
 - **One word for "admin":** pick a single term for the admin/operator role and use
   it consistently across every key (`connect.administrator_role`,
   `connect.administrator_grant_aria`, `chat.cmd_d_op`,
-  `toast.operator_required`, `network.op_granted`, …). Don't alternate
+  `network.op_granted`, …). Don't alternate
   admin/operator/manager.
 - **Computer, not desktop hardware:** system-audio hosting requires a
   Chromium-based browser running on a computer. This includes laptops. Translate
@@ -202,10 +202,6 @@ which ones still say the old meaning.
 - **Chat mute is not audio mute:** every `chat.*mute*` string restricts a device
   from sending chat messages. Translate it as chat restriction/moderation, never
   as muting the device speaker, microphone, or playback audio.
-- **GLOBAL / LOCAL are fixed badges:** outside the Korean source locale,
-  `settings.host_ctrl` and `settings.self_ctrl` intentionally use the compact
-  uppercase tokens `GLOBAL` and `LOCAL`. Do not expand, translate, or replace
-  them with the obsolete `HOST-CTRL` / `SELF-CTRL` labels.
 - **Subwoofer cutoff is not a full crossover:** `settings.subwoofer_adjust` and
   `settings.subwoofer_cutoff` control a low-pass cutoff on the subwoofer path.
   Translate “cutoff frequency”; do not claim a complementary crossover that the
@@ -243,7 +239,6 @@ the first machine pass).
 | `settings.eq_warm` / `settings.eq_bright` | Warm / Bright | **audio tonality** | temperature / intelligence |
 | `nav.home`, `nav.go_home` | Home | **home screen** | "house / residence" |
 | `common.woofer` | Woofer | audio term — use the standard **loanword/transliteration** | literal "barker" |
-| `settings.host_ctrl` / `settings.self_ctrl` | GLOBAL / LOCAL | fixed compact badges: the effect is controlled **globally** vs on **this device** | translating or expanding the badges; "self-control" (restraint) |
 
 ---
 
@@ -264,7 +259,7 @@ Output rules:
 - Output ONLY lines of the form  'key': 'translation',  — same keys, same order.
 - Preserve every {{placeholder}} token exactly (don't translate/space/reorder it).
 - Preserve \n newlines and leading/trailing spaces.
-- Never translate: MUSIXQUARE, YouTube, Cloudflare, QR, API, GLOBAL, LOCAL,
+- Never translate: MUSIXQUARE, YouTube, Cloudflare, QR, API,
   or units (Hz, kHz, dB, ms, %).
 - Follow the target locale's established ellipsis style; never globally normalize
   ... (three periods) to … (U+2026), or vice versa, as a style-only change.
@@ -302,7 +297,8 @@ Strings to translate:
 ## 6. High-risk keys to verify / re-translate
 
 When adding or auditing a locale, double-check these keys (the historical trap set).
-Their current English sources — paste into the §5 prompt if re-doing them:
+Their English sources — paste into the §5 prompt if re-doing them, after a check
+against `src/i18n/en.ts`:
 
 ```
 'common.left': 'Left',

@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 /**
- * Pretendard Subsetter for Invite OG Cards
+ * Pretendard Subsetter for the OG cards
  *
  * Takes the full Pretendard-Bold.ttf from fonts/ and produces a tiny
- * subset covering only the glyphs used in the invite OG card template.
+ * subset with the characters of the 17 fixed cards that
+ * scripts/generate-static-og.mts draws and public/ keeps as PNGs.
  * Text never goes above weight 700, so Bold is the only OG weight.
  *
  * Output: public/fonts/og-pretendard-bold.ttf
  *
- * Subset target text — any character that appears in the rendered
- * invite card must be here. Update this string and re-run if you add
+ * Subset target text — any character that appears in a rendered
+ * card must be here. Update this string and re-run if you add
  * new copy. The final TTF should land well under 50 KB.
  *
  * Usage: node scripts/subset-og-fonts.mts
@@ -25,8 +26,7 @@ const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '..');
 
 // ─── Target text (every glyph used anywhere in the OG card family) ─
-// Invite OG card copy is English-only.
-// Shared by invite-og (dynamic), og-history, and og-designsystem.
+// The copy of every card is English-only.
 // Full Latin A–Z / a–z / 0–9 plus common punctuation — adds ~8 KB per
 // weight but buys flexibility if card copy changes.
 const TARGET_TEXT = [
@@ -41,7 +41,7 @@ const INPUT = path.join(repoRoot, 'fonts/Pretendard-Bold.ttf');
 const OUTPUT_DIR = path.join(repoRoot, 'public/fonts');
 const OUTPUT = path.join(OUTPUT_DIR, 'og-pretendard-bold.ttf');
 
-export async function createOgFontSubset(source: Uint8Array): Promise<Uint8Array> {
+async function createOgFontSubset(source: Uint8Array): Promise<Uint8Array> {
   const subset = await subsetFont(source, TARGET_TEXT, { targetFormat: 'truetype' });
   if (!Buffer.isBuffer(subset)) {
     throw new TypeError('subset-font returned a non-Buffer result');

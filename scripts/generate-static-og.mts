@@ -42,13 +42,13 @@ interface StaticCardDefinition {
   readonly props: Omit<CardProps, 'wordmarkDataUrl'>;
 }
 
-export interface StaticOgInputs {
+interface StaticOgInputs {
   readonly bold: Buffer;
   readonly wasm: Buffer;
   readonly wordmarkRaw: string;
 }
 
-export interface RenderedStaticOgCard {
+interface RenderedStaticOgCard {
   readonly outFile: string;
   readonly png: Uint8Array;
   readonly elapsedMs: number;
@@ -204,7 +204,7 @@ const CARDS: readonly StaticCardDefinition[] = [
   },
 ];
 
-export async function renderStaticOgCards({
+async function renderStaticOgCards({
   bold,
   wasm,
   wordmarkRaw,

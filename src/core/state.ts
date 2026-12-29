@@ -186,7 +186,6 @@ function createInitialState(): StateTree {
       connectedPeers: [],
       isOperator: false,
       standardRoomCapabilities: null,
-      pendingTrackChangeQueueItemId: null,
       roomPasswordRequired: false,
       isConnecting: false,
       isIntentionalDisconnect: false,

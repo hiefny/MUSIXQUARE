@@ -1872,7 +1872,7 @@ async function _internalPlay(
       log.debug('[BufferMode] Playing in Stereo');
 
       // Every backend connects exactly once to the file input of the graph. A
-      // role changes only gains behind that input, so choosing one never
+      // role changes only nodes behind that input, so choosing one never
       // recreates or restarts this source.
       const destination = getFilePlaybackDestination();
       if (isLargeAudioTrack(_currentAudioBuffer) && !destination) {

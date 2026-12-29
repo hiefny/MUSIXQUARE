@@ -11,6 +11,7 @@ import {
   assertDurableObjectMigrationContract,
   assertDurableObjectMigrationRepositoryHistory,
 } from './check-durable-object-migration-contract.mts';
+import { parseTomlStrings, stripTomlComment } from './lib/toml-text.mts';
 import { readServiceWorkerAppBuild } from './live-smoke-app-build.mts';
 import { readReleaseIdentity } from './release-identity.mts';
 
@@ -840,25 +841,6 @@ export function normalizeWorkerSecretNames(value: unknown, label = 'Worker secre
   return names.sort();
 }
 
-function stripTomlComment(value: string): string {
-  let quoted = false;
-  let escaped = false;
-  for (let index = 0; index < value.length; index++) {
-    const character = value[index];
-    if (quoted && escaped) {
-      escaped = false;
-      continue;
-    }
-    if (quoted && character === '\\') {
-      escaped = true;
-      continue;
-    }
-    if (character === '"') quoted = !quoted;
-    if (!quoted && character === '#') return value.slice(0, index).trim();
-  }
-  return value.trim();
-}
-
 type TomlScalar = string | boolean | number;
 
 interface SimpleTomlTable {
@@ -942,9 +924,9 @@ function parseSimpleToml(source: unknown, label: string): SimpleTomlDocument {
 
 function parseTomlScalar(raw: unknown, label: string): TomlScalar {
   if (typeof raw !== 'string') throw new Error(`${label} is missing.`);
-  if (raw.startsWith('"')) {
+  if (raw.startsWith('"') || raw.startsWith("'")) {
     try {
-      const value = JSON.parse(raw);
+      const value = parseTomlStrings(raw);
       if (typeof value !== 'string') throw new Error('not a string');
       return value;
     } catch (error) {
@@ -1008,7 +990,7 @@ function normalizeCrons(value: unknown, label: string): string[] {
 function tomlCrons(table: SimpleTomlTable, label: string): string[] {
   let value: unknown;
   try {
-    value = JSON.parse(table.values.get('crons') ?? '');
+    value = parseTomlStrings(table.values.get('crons') ?? '');
   } catch (error) {
     throw new Error(`${label}.crons must be a one-line array of basic strings.`, { cause: error });
   }

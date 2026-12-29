@@ -14,11 +14,13 @@
  * count without an explicit authority-boundary review.
  */
 
-import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+
+import { parseSource, unwrapExpression } from './lib/guard-ast.mts';
+import { readProductionSources } from './lib/guard-source-files.mts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -543,34 +545,8 @@ const emptyCounts = (): AccessCounts => ({
   isOperatorObjectWrites: 0,
 });
 
-function walkProductionSources(directory: string, output: string[] = []): string[] {
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const absolute = path.resolve(directory, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name !== '__tests__') walkProductionSources(absolute, output);
-      continue;
-    }
-    if (
-      entry.isFile() &&
-      entry.name.endsWith('.ts') &&
-      !entry.name.endsWith('.test.ts') &&
-      !entry.name.endsWith('.spec.ts') &&
-      !entry.name.endsWith('.d.ts')
-    ) {
-      output.push(absolute);
-    }
-  }
-  return output;
-}
-
 export function loadRoomAuthoritySources(root = repoRoot): ReadonlyMap<string, string> {
-  const rootSource = path.resolve(root, 'src');
-  return new Map(
-    walkProductionSources(rootSource).map((absolute) => [
-      path.relative(root, absolute).replaceAll('\\', '/'),
-      readFileSync(absolute, 'utf8'),
-    ]),
-  );
+  return readProductionSources(root, ['src']);
 }
 
 function collect(root: ts.Node, predicate: (node: ts.Node) => boolean): ts.Node[] {
@@ -674,7 +650,7 @@ function stateSnapshotAliases(parsed: ts.SourceFile): StateSnapshotAliases {
     changed = false;
     for (const raw of collect(parsed, ts.isVariableDeclaration)) {
       if (!ts.isVariableDeclaration(raw) || !raw.initializer) continue;
-      const initializer = unwrapAliasExpression(raw.initializer);
+      const initializer = unwrapExpression(raw.initializer);
       if (
         ts.isObjectBindingPattern(raw.name) &&
         ts.isIdentifier(initializer) &&
@@ -854,20 +830,6 @@ function isIdentifierReference(node: ts.Identifier): boolean {
   return !ts.isLabeledStatement(parent) && !ts.isBreakOrContinueStatement(parent);
 }
 
-function unwrapAliasExpression(expression: ts.Expression): ts.Expression {
-  let current = expression;
-  while (
-    ts.isParenthesizedExpression(current) ||
-    ts.isAsExpression(current) ||
-    ts.isTypeAssertionExpression(current) ||
-    ts.isNonNullExpression(current) ||
-    ts.isSatisfiesExpression(current)
-  ) {
-    current = current.expression;
-  }
-  return current;
-}
-
 function readResultConsumers(node: ts.CallExpression, parsed: ts.SourceFile): string[] {
   let declaration: ts.VariableDeclaration | null = null;
   for (let current: ts.Node = node; current.parent; current = current.parent) {
@@ -898,7 +860,7 @@ function readResultConsumers(node: ts.CallExpression, parsed: ts.SourceFile): st
       ) {
         continue;
       }
-      const initializer = unwrapAliasExpression(candidate.initializer);
+      const initializer = unwrapExpression(candidate.initializer);
       if (
         ts.isIdentifier(initializer) &&
         taintedNames.has(initializer.text) &&
@@ -910,8 +872,8 @@ function readResultConsumers(node: ts.CallExpression, parsed: ts.SourceFile): st
     }
     for (const assignment of assignments) {
       if (enclosingFunctionBoundary(assignment) !== boundary) continue;
-      const left = unwrapAliasExpression(assignment.left);
-      const right = unwrapAliasExpression(assignment.right);
+      const left = unwrapExpression(assignment.left);
+      const right = unwrapExpression(assignment.right);
       if (
         ts.isIdentifier(left) &&
         ts.isIdentifier(right) &&
@@ -953,7 +915,7 @@ function legacyFieldForProperty(value: string | null): LegacyField | null {
 }
 
 function isStateSnapshotCall(call: ts.CallExpression, aliases: StateSnapshotAliases): boolean {
-  const expression = unwrapAliasExpression(call.expression);
+  const expression = unwrapExpression(call.expression);
   if (ts.isIdentifier(expression)) return aliases.identifiers.has(expression.text);
   return (
     (ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression)) &&
@@ -974,7 +936,7 @@ function findSnapshotLegacyReads(parsed: ts.SourceFile): ReadonlyMap<ts.Node, Le
   const accesses = new Map<ts.Node, LegacyField>();
 
   const resolveKind = (expression: ts.Expression): SnapshotValueKind | null => {
-    const current = unwrapAliasExpression(expression);
+    const current = unwrapExpression(expression);
     if (ts.isCallExpression(current) && isStateSnapshotCall(current, callable)) return 'root';
     if (ts.isIdentifier(current)) {
       if (rootAliases.has(current.text)) return 'root';
@@ -1084,13 +1046,7 @@ function increment(
 }
 
 function analyzeSource(relPath: string, source: string, findings: string[]): SourceAnalysis {
-  const parsed = ts.createSourceFile(
-    relPath,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const parsed = parseSource(relPath, source);
   const counts = emptyCounts();
   const fingerprints: string[] = [];
   const handledLiterals = new Set<ts.Node>();
@@ -1225,13 +1181,7 @@ function namedFunction(parsed: ts.SourceFile, name: string): ts.FunctionDeclarat
 }
 
 function assertCanonicalProGuards(authoritySource: string, findings: string[]): void {
-  const parsed = ts.createSourceFile(
-    'src/rooms/authority.ts',
-    authoritySource,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const parsed = parseSource('src/rooms/authority.ts', authoritySource);
   const checks = [
     {
       name: 'isCoordinator',

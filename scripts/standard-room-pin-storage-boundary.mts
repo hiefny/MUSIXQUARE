@@ -1,5 +1,7 @@
 import ts from 'typescript';
 
+import { visit } from './lib/guard-ast.mts';
+
 const PIN_PEPPER_BINDING = 'MXQR_STANDARD_ROOM_PIN_PEPPER';
 const PLAINTEXT_STORAGE_ERROR =
   'Standard room PINs must never be written or verified through plaintext roomPassword';
@@ -13,11 +15,6 @@ const PIN_RECORD_STORAGE_KEYS = [
   'standard-room-pin-membership-v1',
   'standard-room-pin-failures-v1',
 ];
-
-function walk(node: ts.Node, visitor: (node: ts.Node) => void): void {
-  visitor(node);
-  ts.forEachChild(node, (child) => walk(child, visitor));
-}
 
 function propertyNameText(name: ts.PropertyName): string | null {
   if (
@@ -51,7 +48,7 @@ function validateRoomPasswordWrites(workerSource: string): string[] {
   const actualInitializers = new Map<string, number>();
   let hasUnexpectedWrite = false;
 
-  walk(sourceFile, (node) => {
+  visit(sourceFile, (node) => {
     if (ts.isPropertyAssignment(node) && propertyNameText(node.name) === 'roomPassword') {
       const initializer = node.initializer.getText(sourceFile).replace(/\s+/gu, '');
       actualInitializers.set(initializer, (actualInitializers.get(initializer) ?? 0) + 1);
@@ -100,7 +97,7 @@ function validatePinRecordWrites(workerSource: string): string[] {
   );
   const writes = new Map<string, number>();
   let unsafe = PIN_RECORD_STORAGE_KEYS.some((key) => workerSource.includes(key));
-  walk(sourceFile, (node) => {
+  visit(sourceFile, (node) => {
     if (
       !ts.isCallExpression(node) ||
       !ts.isPropertyAccessExpression(node.expression) ||
@@ -166,7 +163,7 @@ function validatePinRecordShapes(membershipSource: string): string[] {
     ) {
       continue;
     }
-    walk(statement, (node) => {
+    visit(statement, (node) => {
       if (ts.isIdentifier(node) && /password/iu.test(node.text)) touchesPinMaterial = true;
       if (ts.isStringLiteralLike(node) && /password/iu.test(node.text)) touchesPinMaterial = true;
     });

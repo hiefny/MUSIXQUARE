@@ -50,11 +50,21 @@
  * Exit code: 0 if clean, 1 if findings remain.
  */
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+
+import {
+  isAssignmentTarget,
+  memberName,
+  parseSource,
+  propertyNameText,
+  receiverName,
+  unwrapExpression,
+  visit,
+} from './lib/guard-ast.mts';
+import { readProductionSources } from './lib/guard-source-files.mts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -228,90 +238,12 @@ export interface NavigationSinksInput {
   readonly sources: ReadonlyMap<string, string>;
 }
 
-function isProductionSource(relPath: string): boolean {
-  if (!/\.(?:m?ts|tsx)$/u.test(relPath)) return false;
-  if (/\.d\.m?ts$/u.test(relPath)) return false;
-  if (/\.(?:test|spec)\.m?tsx?$/u.test(relPath)) return false;
-  return !relPath.split('/').includes('__tests__');
-}
-
-function walk(directory: string, root: string, out: string[]): void {
-  let entries: string[];
-  try {
-    entries = readdirSync(directory);
-  } catch {
-    return;
-  }
-  for (const entry of entries) {
-    if (entry === 'node_modules') continue;
-    const full = path.join(directory, entry);
-    if (statSync(full).isDirectory()) walk(full, root, out);
-    else out.push(path.relative(root, full).replace(/\\/gu, '/'));
-  }
-}
-
 export function loadNavigationSinksInput(root: string = repoRoot): NavigationSinksInput {
-  const files: string[] = [];
-  walk(path.join(root, 'src'), root, files);
-  const sources = new Map<string, string>();
-  for (const relPath of files.filter(isProductionSource).sort()) {
-    sources.set(relPath, readFileSync(path.join(root, relPath), 'utf8'));
-  }
+  const sources = readProductionSources(root, ['src'], { allowMissingDirectories: true });
   return { sources };
 }
 
 // ── AST helpers ──────────────────────────────────────────────────────────
-
-function visit(node: ts.Node, callback: (node: ts.Node) => void): void {
-  callback(node);
-  node.forEachChild((child) => visit(child, callback));
-}
-
-function unwrap(expression: ts.Expression): ts.Expression {
-  let current = expression;
-  while (
-    ts.isParenthesizedExpression(current) ||
-    ts.isAsExpression(current) ||
-    ts.isSatisfiesExpression(current) ||
-    ts.isNonNullExpression(current) ||
-    ts.isTypeAssertionExpression(current)
-  ) {
-    current = current.expression;
-  }
-  return current;
-}
-
-/** Name of a property access (`a.b`) or string-keyed element access (`a['b']`). */
-function memberName(node: ts.Node): string | null {
-  if (ts.isPropertyAccessExpression(node)) return node.name.text;
-  if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) {
-    return node.argumentExpression.text;
-  }
-  return null;
-}
-
-/** Last identifier of a receiver: `window.location` -> `location`. */
-function receiverName(expression: ts.Expression): string | null {
-  const current = unwrap(expression);
-  if (ts.isIdentifier(current)) return current.text;
-  return memberName(current);
-}
-
-function isAssignmentTarget(node: ts.Node): boolean {
-  const parent = node.parent;
-  return (
-    ts.isBinaryExpression(parent) &&
-    parent.left === node &&
-    parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
-    parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment
-  );
-}
-
-function propertyNameText(name: ts.PropertyName): string {
-  if (ts.isIdentifier(name) || ts.isPrivateIdentifier(name)) return name.text;
-  if (ts.isStringLiteralLike(name) || ts.isNumericLiteral(name)) return name.text;
-  return name.getText();
-}
 
 /** The name a function-like node is known by, or null for an anonymous one. */
 function functionName(node: ts.Node): string | null {
@@ -402,7 +334,7 @@ function collectFacts(input: NavigationSinksInput): Facts {
     retiredNames: [],
   };
   for (const [relPath, text] of input.sources) {
-    const file = ts.createSourceFile(relPath, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const file = parseSource(relPath, text);
     const site = (node: ts.Node): string => `${relPath} :: ${functionChain(node)}`;
     visit(file, (node) => {
       const declared = declaredName(node);
@@ -443,7 +375,7 @@ function collectFacts(input: NavigationSinksInput): Facts {
       }
 
       if (ts.isCallExpression(node)) {
-        const callee = unwrap(node.expression);
+        const callee = unwrapExpression(node.expression);
         const name = ts.isIdentifier(callee) ? callee.text : memberName(callee);
         if (name !== null && OWNER_VERBS.has(name)) bump(facts.ownerRequests, relPath);
         if (name === ACTIVATION_SINK) bump(facts.activationSinkCalls, site(node));

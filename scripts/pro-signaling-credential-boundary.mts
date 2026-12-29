@@ -1,23 +1,6 @@
 import ts from 'typescript';
 
-function unwrapExpression(expression: ts.Expression): ts.Expression {
-  let current = expression;
-  while (
-    ts.isParenthesizedExpression(current) ||
-    ts.isAsExpression(current) ||
-    ts.isTypeAssertionExpression(current) ||
-    ts.isNonNullExpression(current) ||
-    ts.isSatisfiesExpression(current)
-  ) {
-    current = current.expression;
-  }
-  return current;
-}
-
-function walk(node: ts.Node, visitor: (node: ts.Node) => void): void {
-  visitor(node);
-  ts.forEachChild(node, (child) => walk(child, visitor));
-}
+import { unwrapExpression, visit } from './lib/guard-ast.mts';
 
 function literalPropertyName(
   expression: ts.Expression,
@@ -53,7 +36,7 @@ function searchParamsAliases(
 ): ReadonlySet<string> {
   const aliases = new Set<string>();
   const assignments: Array<{ name: string; expression: ts.Expression }> = [];
-  walk(sourceFile, (node) => {
+  visit(sourceFile, (node) => {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
       assignments.push({ name: node.name.text, expression: node.initializer });
     } else if (
@@ -112,7 +95,7 @@ function analyzeWorker(workerSource: string): {
   const constantAssignments: Array<{ name: string; expression: ts.Expression }> = [];
   const constantStrings = new Map<string, string>();
 
-  walk(sourceFile, (node) => {
+  visit(sourceFile, (node) => {
     if (
       ts.isVariableDeclaration(node) &&
       ts.isIdentifier(node.name) &&
@@ -155,7 +138,7 @@ function analyzeWorker(workerSource: string): {
   }
   let readsTicketQuery = false;
   let credentialReaderBody = '';
-  walk(sourceFile, (node) => {
+  visit(sourceFile, (node) => {
     if (
       ts.isFunctionDeclaration(node) &&
       node.name?.text === 'readProSignalingCredential' &&

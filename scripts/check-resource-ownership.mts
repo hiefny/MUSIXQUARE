@@ -218,11 +218,22 @@
  * Exit code: 0 if clean, 1 if findings remain.
  */
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+
+import {
+  isAssignmentTarget,
+  memberName,
+  parseSource as parse,
+  propertyNameText,
+  receiverName,
+  unwrapExpression as unwrap,
+  visit,
+} from './lib/guard-ast.mts';
+import { readProductionSources } from './lib/guard-source-files.mts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -1328,35 +1339,12 @@ const GUARD_RECORD_IDS: readonly string[] = [
 
 // ── Source loading ───────────────────────────────────────────────────────
 
-function isProductionSource(relPath: string): boolean {
-  if (!/\.(?:m?ts|tsx)$/u.test(relPath)) return false;
-  if (/\.d\.m?ts$/u.test(relPath)) return false;
-  if (/\.(?:test|spec)\.m?tsx?$/u.test(relPath)) return false;
-  if (relPath.split('/').includes('__tests__')) return false;
-  return !relPath.startsWith('cloudflare/types/');
-}
-
-function walk(directory: string, root: string, out: string[]): void {
-  let entries: string[];
-  try {
-    entries = readdirSync(directory);
-  } catch {
-    return;
-  }
-  for (const entry of entries) {
-    if (entry === 'node_modules') continue;
-    const full = path.join(directory, entry);
-    if (statSync(full).isDirectory()) walk(full, root, out);
-    else out.push(path.relative(root, full).replace(/\\/gu, '/'));
-  }
-}
-
 export function loadResourceOwnershipInput(root: string = repoRoot): ResourceOwnershipInput {
-  const files: string[] = [];
-  for (const directory of SOURCE_DIRECTORIES) walk(path.join(root, directory), root, files);
-  const sources = new Map<string, string>();
-  for (const relPath of files.filter(isProductionSource).sort()) {
-    sources.set(relPath, readFileSync(path.join(root, relPath), 'utf8'));
+  const sources = readProductionSources(root, SOURCE_DIRECTORIES, {
+    allowMissingDirectories: true,
+  });
+  for (const relPath of sources.keys()) {
+    if (relPath.startsWith('cloudflare/types/')) sources.delete(relPath);
   }
   let registry = '';
   try {
@@ -1369,62 +1357,6 @@ export function loadResourceOwnershipInput(root: string = repoRoot): ResourceOwn
 
 // ── AST helpers ──────────────────────────────────────────────────────────
 
-const sourceFileCache = new Map<string, { readonly text: string; readonly file: ts.SourceFile }>();
-
-function parse(relPath: string, text: string): ts.SourceFile {
-  const cached = sourceFileCache.get(relPath);
-  if (cached?.text === text) return cached.file;
-  const file = ts.createSourceFile(relPath, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  sourceFileCache.set(relPath, { text, file });
-  return file;
-}
-
-function visit(node: ts.Node, callback: (node: ts.Node) => void): void {
-  callback(node);
-  node.forEachChild((child) => visit(child, callback));
-}
-
-function unwrap(expression: ts.Expression): ts.Expression {
-  let current = expression;
-  while (
-    ts.isParenthesizedExpression(current) ||
-    ts.isAsExpression(current) ||
-    ts.isSatisfiesExpression(current) ||
-    ts.isNonNullExpression(current) ||
-    ts.isTypeAssertionExpression(current)
-  ) {
-    current = current.expression;
-  }
-  return current;
-}
-
-/** Name of a property access (`a.b`) or string-keyed element access (`a['b']`). */
-function memberName(node: ts.Node): string | null {
-  if (ts.isPropertyAccessExpression(node)) return node.name.text;
-  if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) {
-    return node.argumentExpression.text;
-  }
-  return null;
-}
-
-/** Last identifier of a receiver: `window.history` -> `history`, `this` -> `this`. */
-function receiverName(expression: ts.Expression): string | null {
-  const current = unwrap(expression);
-  if (ts.isIdentifier(current)) return current.text;
-  if (current.kind === ts.SyntaxKind.ThisKeyword) return 'this';
-  return memberName(current);
-}
-
-function isAssignmentTarget(node: ts.Node): boolean {
-  const parent = node.parent;
-  return (
-    ts.isBinaryExpression(parent) &&
-    parent.left === node &&
-    parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
-    parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment
-  );
-}
-
 function calleeName(call: ts.CallExpression): string | null {
   const callee = unwrap(call.expression);
   if (ts.isIdentifier(callee)) return callee.text;
@@ -1434,12 +1366,6 @@ function calleeName(call: ts.CallExpression): string | null {
 function firstStringArgument(call: ts.CallExpression): string | null {
   const first = call.arguments[0];
   return first && ts.isStringLiteralLike(first) ? first.text : null;
-}
-
-function propertyNameText(name: ts.PropertyName): string {
-  if (ts.isIdentifier(name) || ts.isPrivateIdentifier(name)) return name.text;
-  if (ts.isStringLiteralLike(name) || ts.isNumericLiteral(name)) return name.text;
-  return name.getText();
 }
 
 /** Nearest named function, method or function-valued binding around a node. */

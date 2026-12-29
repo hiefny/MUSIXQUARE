@@ -9,7 +9,7 @@ import { clearAllManagedTimers } from '../../../core/timers.ts';
 import {
   __cloudflareSignalingForTests,
   CloudflareDataConnection,
-  CloudflareSignalingPeer,
+  CloudflareSignalingPeer as SignalingPeer,
 } from '../cloudflare-signaling.ts';
 import type { TransportDataConnection, TransportMediaConnection } from '../types.ts';
 import { keepLinkCloseForNextPage } from '../../last-link-close.ts';
@@ -24,6 +24,16 @@ const NEGOTIATION_ID = 'negotiation_test_000001';
 const NEXT_NEGOTIATION_ID = 'negotiation_test_000002';
 const PRIMARY_SIGNALING_URL = 'wss://signal.example.test/api/rooms';
 const FALLBACK_SIGNALING_URL = 'wss://signal-alt.example.test/api/rooms';
+
+const peersOfTest: SignalingPeer[] = [];
+
+/** Closed after its test: an open peer would try its next route during a later one. */
+class CloudflareSignalingPeer extends SignalingPeer {
+  constructor(...args: ConstructorParameters<typeof SignalingPeer>) {
+    super(...args);
+    peersOfTest.push(this);
+  }
+}
 
 type FakeSocketListener = (event: {
   data?: unknown;
@@ -1314,6 +1324,7 @@ function fakeAudioStream(id: string): MediaStream {
 }
 
 afterEach(() => {
+  for (const peer of peersOfTest.splice(0)) if (!peer.destroyed) peer.destroy();
   clearAllManagedTimers();
   __cloudflareSignalingForTests.resetPageSignalingSocketHandles();
   __cloudflareSignalingForTests.resetStandardHttpPreference();

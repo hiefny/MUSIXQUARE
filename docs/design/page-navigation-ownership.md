@@ -161,12 +161,12 @@ that request brings, or at the end of the prepare window.
 
 ## Page transitions (one dispatch)
 
-`initPageNavigation({ getRole, bfcacheReloadMessage, log })`, wired once in
+`initPageNavigation({ getRole, bfcacheReloadMessage, onPageHide, log })`, wired once in
 `app.ts` (the first attempt installs it too), holds the only page-transition
 listeners for navigation recovery, in the capture phase, so they run before the
 Back guard's resume whatever the init order:
 
-- `pagehide`: the attempt committed (`left`).
+- `pagehide`: the attempt committed (`left`), then `onPageHide` runs.
 - `pageshow`: `revealLiveShell` first. A back-forward cache return of an
   active session, or of a pending reset, settles the reset and makes one
   bounded reload, dropping every reload still queued first (owner decision

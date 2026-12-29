@@ -2,16 +2,9 @@
 /**
  * MUSIXQUARE — Application Bootstrap
  *
- * Module initialization order:
- * 1. core/   — constants, log, events, state, platform, session, timers
- * 2. audio/  — engine, effects, channel
- * 3. network/ — peer, protocol, sync
- * 4. storage/ — storage, transfer, preload, recovery
- * 5. player/ — playback, playlist, video, media-session
- * 6. youtube/ — player, sync, search
- * 7. ui/     — dom, toast, dialog, tabs, i18n, visualizer, chat, playlist-view,
- *              player-controls, settings, setup
- * 8. sw-register
+ * `bootstrap()` starts the modules in the order of its numbered steps: platform,
+ * core UI, player and media, audio, network, workers and storage, YouTube, UI,
+ * service worker, then shortcuts and the page's lifecycle.
  */
 
 // ── Core ──
@@ -1517,10 +1510,10 @@ async function bootstrap(): Promise<void> {
     }),
   );
 
-  // 12. System compatibility check (deferred to not block bootstrap)
+  // 11. System compatibility check (deferred to not block bootstrap)
   setManagedTimer('sys-compat-check', checkSystemCompatibility, 100);
 
-  // 13. Expose debug helpers on window (dev only)
+  // 12. Expose debug helpers on window (dev only)
   if (import.meta.env?.DEV) {
     const debugObj = {
       state: snapshot,

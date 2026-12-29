@@ -702,7 +702,7 @@ describe('PRO queued media mutations across authority changes', () => {
 
   /** What the window for files that were not added says: each reason with the names under it. */
   function windowTexts(options: Parameters<typeof dialog.showDialog>[0]) {
-    if (typeof options === 'string') throw new Error(`An unexpected window: ${options}`);
+    if (typeof options !== 'object') throw new Error(`An unexpected window: ${options}`);
     const text = (value: typeof options.title) => (typeof value === 'function' ? value() : value);
     return {
       title: text(options.title),

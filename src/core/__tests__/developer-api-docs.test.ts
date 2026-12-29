@@ -455,13 +455,15 @@ describe('Developer API public documentation', () => {
     expect(html).toContain('between 0 and 315360000.');
     for (const path of [
       WORKER_PATH,
-      PRO_ROOM_WORKER_PATH,
       'cloudflare/developer-api-facade-worker.ts',
-      'src/pro-room/api.ts',
+      'cloudflare/pro-room-session-contract.ts',
     ]) {
       expect(await readFile(path, 'utf8')).toContain(
-        'const PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;',
+        'PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;',
       );
+    }
+    for (const path of [PRO_ROOM_WORKER_PATH, 'src/pro-room/api.ts']) {
+      expect(await readFile(path, 'utf8')).toContain('> PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS');
     }
     expect(await readFile('src/ui/control-runtime.ts', 'utf8')).toContain('> 315_360_000');
     expect(await readFile('scripts/mx/tools.mts', 'utf8')).toContain('maximum: 315360000 ');

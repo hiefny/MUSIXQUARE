@@ -1,5 +1,5 @@
 const PRO_ROOM_CODE_RE = /^0\d{5}$/;
-const PRO_ROOM_PIN_RE = /^\d{8}$/;
+export const PRO_ROOM_PIN_RE = /^\d{8}$/;
 
 /**
  * PRO rooms occupy the 000000-099999 range. Standard ephemeral sessions are
@@ -15,11 +15,3 @@ export function normalizeProRoomPin(value: unknown): string | null {
   const digits = value.replace(/\D+/g, '').slice(0, 8);
   return PRO_ROOM_PIN_RE.test(digits) ? digits : null;
 }
-
-function formatProRoomPin(value: string): string {
-  const pin = normalizeProRoomPin(value);
-  if (!pin) throw new Error('Invalid PRO room PIN');
-  return `${pin.slice(0, 4)}-${pin.slice(4)}`;
-}
-
-export { formatProRoomPin as formatProRoomPinForTests };

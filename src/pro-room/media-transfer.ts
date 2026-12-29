@@ -1,3 +1,4 @@
+import { PRO_ROOM_MEDIA_MAX_DURATION_SECONDS } from '../../cloudflare/pro-room-session-contract.ts';
 import type {
   CompleteProRoomMediaInput,
   CreateProRoomMediaReservationInput,
@@ -544,7 +545,7 @@ export class ProRoomMediaTransfer {
         ...(typeof durationSeconds === 'number' &&
         Number.isFinite(durationSeconds) &&
         durationSeconds > 0 &&
-        durationSeconds <= 7 * 24 * 60 * 60
+        durationSeconds <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS
           ? { durationSeconds }
           : {}),
       },

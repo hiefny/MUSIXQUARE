@@ -803,8 +803,25 @@ export async function activatedProRoom(
       await context.settle();
       return cookie;
     },
+    /** The App's close of a page: the device leaves and keeps its session cookie. */
+    async close(cookie: string): Promise<Response> {
+      const identity = presence.get(cookie);
+      return context.request(
+        '/presence/close',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'text/plain;charset=UTF-8' },
+          body: JSON.stringify({
+            idempotencyKey: idempotencyKey(),
+            expectedParticipantId: identity?.participantId,
+            expectedPresenceIncarnationId: identity?.presenceIncarnationId,
+          }),
+        },
+        cookie,
+      );
+    },
     async leave(cookie: string): Promise<void> {
-      const response = await context.request('/presence/current', { method: 'DELETE' }, cookie);
+      const response = await context.close(cookie);
       expect(response.status).toBe(200);
       context.forget(cookie);
       await context.settle();
@@ -948,9 +965,6 @@ export async function activatedProRoom(
     method: 'POST',
     headers: {
       'content-type': 'application/json',
-      // The App still sends the opt-in with every PRO request; the PRO Worker
-      // no longer reads it, so this only keeps the traffic realistic.
-      'x-mxqr-pro-entry-policy': 'optional-v1',
       [ACCOUNT_ASSERTION_HEADER]: await ownerAssertion(),
     },
     body: JSON.stringify({ claimToken, ownerName: 'Owner' }),

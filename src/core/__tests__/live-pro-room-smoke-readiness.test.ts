@@ -50,8 +50,7 @@ describe('live PRO room smoke readiness', () => {
   });
 
   // Room 000001's own entry password decides the pair; the smoke changes no
-  // room setting. With the opt-in header the PRO Worker before and after the
-  // 2026-10-26 old-version removal give the same answer.
+  // room setting.
   it('accepts room 000001 without an entry password when the pair is consistent', async () => {
     const read = vi
       .fn()
@@ -387,9 +386,8 @@ describe('live PRO room smoke App build', () => {
 
     expect(requests).toHaveLength(3);
     for (const request of requests) {
-      // The wire header names are pinned here as the PRO Worker reads them.
+      // The wire header name is pinned here as the PRO Worker reads it.
       expect(request.headers.get('X-MXQR-App-Build'), request.url).toBe(String(releaseBuild));
-      expect(request.headers.get('X-MXQR-Pro-Entry-Policy'), request.url).toBe('optional-v1');
     }
   });
 });

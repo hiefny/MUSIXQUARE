@@ -922,7 +922,6 @@ describe('App Worker status cron', () => {
       accept: 'application/json',
       origin: ORIGIN,
       'x-mxqr-app-build': String(SERVED_BUILD),
-      'x-mxqr-pro-entry-policy': 'optional-v1',
     });
     expect(logs.warn).not.toHaveBeenCalled();
     expect(logs.error).not.toHaveBeenCalled();

@@ -3275,7 +3275,8 @@ function publicError(error: unknown, retryAfter: number | null = null): Response
       ? 429
       : code === 'SESSION_REQUIRED'
         ? 401
-        : code === 'PRESENCE_SUPERSEDED' ||
+        : code === 'PRESENCE_EXPIRED' ||
+            code === 'PRESENCE_SUPERSEDED' ||
             code === 'IDEMPOTENCY_CONFLICT' ||
             code === 'BOT_REQUEST_IN_PROGRESS' ||
             code === 'BOT_REQUEST_EXPIRED' ||

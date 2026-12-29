@@ -1,5 +1,6 @@
 import { cancelReadableBody } from './pro-room-body.ts';
 import { readProRoomMp4Duration } from './pro-room-mp4-duration.ts';
+import { PRO_ROOM_MEDIA_MAX_DURATION_SECONDS } from './pro-room-session-contract.ts';
 
 interface DurationBucket {
   get(
@@ -16,7 +17,6 @@ const MAX_READS = 256;
 const MAX_RANGE_BYTES = 512 * 1024;
 const MAX_AUDIO_FRAMES = 100_000;
 const MAX_PROBE_MS = 10_000;
-const MAX_DURATION_SECONDS = 7 * 24 * 60 * 60;
 
 /**
  * Version of this reader (with its MP4 helper) stored beside server-measured
@@ -28,7 +28,10 @@ const MAX_DURATION_SECONDS = 7 * 24 * 60 * 60;
 export const PRO_ROOM_FILE_DURATION_READER = 2;
 
 function finiteDuration(value: number | null): number | null {
-  return value !== null && Number.isFinite(value) && value > 0 && value <= MAX_DURATION_SECONDS
+  return value !== null &&
+    Number.isFinite(value) &&
+    value > 0 &&
+    value <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS
     ? value
     : null;
 }

@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  formatProRoomPinForTests as formatProRoomPin,
-  isProRoomCode,
-  normalizeProRoomPin,
-} from '../room-code.ts';
+import { isProRoomCode, normalizeProRoomPin } from '../room-code.ts';
 
 describe('PRO room code namespace', () => {
   it('accepts the dynamically provisioned PRO range without overlapping standard rooms', () => {
@@ -23,10 +19,5 @@ describe('PRO room PIN presentation', () => {
     expect(normalizeProRoomPin(' 0000 0001 ')).toBe('00000001');
     expect(normalizeProRoomPin('1234567')).toBeNull();
     expect(normalizeProRoomPin(null)).toBeNull();
-  });
-
-  it('formats a valid PIN in the existing 4-4 presentation', () => {
-    expect(formatProRoomPin('12345678')).toBe('1234-5678');
-    expect(() => formatProRoomPin('1234')).toThrow('Invalid PRO room PIN');
   });
 });

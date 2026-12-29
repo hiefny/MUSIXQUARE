@@ -975,7 +975,6 @@ describe('PRO room setup flow', () => {
         code: ROOM_CODE,
         claimToken: CLAIM,
         expectedAccountScope: ACCOUNT_SCOPE,
-        ownerName: 'Peer 1',
       },
       expect.any(AbortSignal),
     );

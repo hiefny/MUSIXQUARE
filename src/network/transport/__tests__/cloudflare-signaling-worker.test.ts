@@ -94,7 +94,7 @@ type ProTicketPayload = {
   participantId: string;
   memberId?: string;
   displayName: string;
-  role?: 'coordinator' | 'member';
+  role?: 'member';
   coordinatorEpoch: number;
   presenceRevision: number;
   presenceIncarnationId: string;
@@ -2614,6 +2614,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     ['nonbreaking-space display name', async () => proTicket({ displayName: 'Peer\u00a0One' })],
     ['invalid room generation', async () => proTicket({ roomGeneration: -1 })],
     ['negative presence revision', async () => proTicket({ presenceRevision: -1 })],
+    ['role other than member', async () => proTicket({ role: 'coordinator' as 'member' })],
   ] as const)('rejects a PRO %s before Durable Object lookup', async (_label, makeTicket) => {
     const { env, idFromName, roomFetch } = workerEnv();
     env.PRO_SIGNALING_SECRET = PRO_SIGNALING_SECRET;
@@ -2638,7 +2639,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     const ticket = await proTicket(
       {
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-device',
         jti: 'coordinator-ticket-0001',
       },
@@ -2657,14 +2658,14 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     expect(FakeWebSocketPair.pairs).toHaveLength(0);
   });
 
-  it('admits every signed PRO participant as an equal member and ignores the signed legacy role', async () => {
+  it('admits every signed PRO participant as an equal member', async () => {
     const state = new FakeDurableObjectState();
     const room = new workerModule.MusixquareRoom(state, {
       PRO_SIGNALING_SECRET,
     });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-device',
         displayName: 'Room owner',
         jti: 'coordinator-ticket-0001',
@@ -4726,6 +4727,21 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       presenceIncarnationId: 'variant-presence-target',
       jti: 'variant-ticket-target01',
     });
+    await room.webSocketMessage(
+      sender,
+      JSON.stringify({
+        type: 'pro-realtime',
+        version: 1,
+        eventId: 'variant-question-0001',
+        channel: 'chat',
+        payload: {
+          kind: 'message',
+          text: '//question',
+          clientTs: 1,
+          botRequestId: 'bot-request-00000001',
+        },
+      }),
+    );
     const payloads = [
       {
         kind: 'bot-result',
@@ -5563,6 +5579,19 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       text: 'ignored client fallback',
       i18nKey: 'chat.decode_skip_system_message',
     });
+    // A verified answer to a question the room never saw stays here too.
+    await sendPayload('provenance-bot-unasked', {
+      kind: 'bot-result',
+      requestId: 'bot-proof-request-0001',
+      result: { kind: 'answer', text: 'verified' },
+    });
+    expect(recipient.sent).toHaveLength(start + 1);
+    await sendPayload('provenance-bot-question', {
+      kind: 'message',
+      text: '//question',
+      clientTs: 1,
+      botRequestId: 'bot-proof-request-0001',
+    });
     await sendPayload('provenance-bot-good-001', {
       kind: 'bot-result',
       requestId: 'bot-proof-request-0001',
@@ -5591,7 +5620,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       }),
     );
 
-    expect(recipient.sent).toHaveLength(start + 2);
+    expect(recipient.sent).toHaveLength(start + 3);
     expect(authorityBodies).toContainEqual({
       roomGeneration: 0,
       participantId: 'provenance-sender',
@@ -6365,7 +6394,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const state = new FakeDurableObjectState();
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     const coordinatorRequest = await proWsRequest({
-      role: 'coordinator',
+      role: 'member',
       participantId: 'coordinator-device',
       jti: 'coordinator-ticket-0001',
     });
@@ -6582,7 +6611,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const pairCount = FakeWebSocketPair.pairs.length;
     const lateAdmission = room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'late-coordinator',
         jti: 'late-coordinator-ticket-0001',
       }),
@@ -6602,7 +6631,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-device',
         presenceIncarnationId: 'presence-incarnation-0001',
         jti: 'coordinator-ticket-0001',
@@ -6668,7 +6697,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-device',
         presenceIncarnationId: 'presence-incarnation-0001',
         jti: 'coordinator-ticket-0001',
@@ -6718,7 +6747,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-device',
         presenceIncarnationId: 'presence-incarnation-0001',
         jti: 'coordinator-ticket-0001',
@@ -6871,7 +6900,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-one',
         jti: 'coordinator-ticket-0001',
       }),
@@ -6888,7 +6917,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
 
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-two',
         coordinatorEpoch: 2,
         jti: 'coordinator-ticket-0002',
@@ -6917,7 +6946,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'pin-owner',
         presenceIncarnationId: 'pin-owner-incarnation01',
         ticketSequence: 1,
@@ -6938,7 +6967,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
 
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'pin-owner',
         coordinatorEpoch: 2,
         presenceIncarnationId: 'pin-owner-incarnation01',
@@ -6978,7 +7007,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-one',
         jti: 'coordinator-ticket-0001',
       }),
@@ -7012,7 +7041,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-one',
         jti: 'coordinator-ticket-0001',
       }),
@@ -7091,7 +7120,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-one',
         jti: 'coordinator-high-water',
       }),
@@ -7138,7 +7167,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const state = new FakeDurableObjectState();
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     const delayed = await proWsRequest({
-      role: 'coordinator',
+      role: 'member',
       participantId: 'sequenced-coordinator',
       presenceIncarnationId: 'presence-incarnation-old1',
       ticketSequence: 1,
@@ -7146,7 +7175,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'sequenced-coordinator',
         presenceIncarnationId: 'presence-incarnation-new2',
         ticketSequence: 2,
@@ -7167,7 +7196,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'hibernated-coordinator',
         ticketSequence: 1,
         jti: 'hibernated-host-ticket-01',
@@ -7217,7 +7246,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-one',
         jti: 'coordinator-ticket-0001',
       }),
@@ -7286,6 +7315,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       participantId: 'rehydrated-coordinator',
       displayName: 'Peer 0',
       coordinatorEpoch: 1,
+      presenceRevision: 1,
       ticketJti: 'rehydrated-coordinator-ticket',
       presenceIncarnationId: 'rehydrated-coordinator-presence',
       ticketSequence: 1,
@@ -7303,6 +7333,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
         participantId: `rehydrated-member-${index}`,
         displayName: `Peer ${index + 1}`,
         coordinatorEpoch: 1,
+        presenceRevision: 1,
         ticketJti: `rehydrated-member-ticket-${index}`,
         presenceIncarnationId: `rehydrated-member-presence-${index}`,
         ticketSequence: 1,
@@ -7327,7 +7358,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const state = new FakeDurableObjectState();
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     const oldRequest = await proWsRequest({
-      role: 'coordinator',
+      role: 'member',
       participantId: 'same-coordinator',
       jti: 'older-coordinator-ticket',
       iat: now - 10,
@@ -7337,7 +7368,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const first = lastServer();
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'same-coordinator',
         jti: 'newer-coordinator-ticket',
         ticketSequence: 2,
@@ -7393,6 +7424,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       participantId: 'hidden-name-member',
       displayName: '\u3164',
       coordinatorEpoch: 1,
+      presenceRevision: 1,
       ticketJti: 'hidden-name-ticket-00001',
       presenceIncarnationId: 'hidden-name-presence-0001',
       ticketSequence: 1,
@@ -7427,6 +7459,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       participantId: 'old-coordinator',
       displayName: 'Old peer 0',
       coordinatorEpoch: 1,
+      presenceRevision: 1,
       ticketJti: 'old-coordinator-ticket01',
       presenceIncarnationId: 'old-coordinator-presence1',
       ticketSequence: 1,
@@ -7443,6 +7476,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       participantId: 'old-member',
       displayName: 'Old peer 1',
       coordinatorEpoch: 1,
+      presenceRevision: 1,
       ticketJti: 'old-member-ticket-0001',
       presenceIncarnationId: 'old-member-presence-0001',
       ticketSequence: 1,
@@ -7453,7 +7487,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'current-coordinator',
         coordinatorEpoch: 2,
         jti: 'current-coordinator-ticket',

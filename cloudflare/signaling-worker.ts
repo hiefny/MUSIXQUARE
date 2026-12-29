@@ -791,13 +791,6 @@ function responseRoomGenerationMatches(payload: unknown, roomGeneration: unknown
   return payload.roomGeneration === roomGeneration;
 }
 
-function persistedProGenerationRecord(value: unknown, roomGeneration: unknown): JsonRecord {
-  if (!isRecord(value) || !isProRoomGeneration(roomGeneration)) {
-    throw new Error('INVALID_PRO_ROOM_GENERATION_RECORD');
-  }
-  return value;
-}
-
 function bytesToBase64Url(bytes: Uint8Array): string {
   let raw = '';
   for (const byte of bytes) raw += String.fromCharCode(byte);
@@ -849,13 +842,7 @@ function normalizeProTicketPayload(
     'exp',
   ]);
   if (Object.keys(value).some((key) => !allowedTicketKeys.has(key))) return null;
-  if (
-    Object.prototype.hasOwnProperty.call(value, 'role') &&
-    value.role !== 'coordinator' &&
-    value.role !== 'member'
-  ) {
-    return null;
-  }
+  if (Object.prototype.hasOwnProperty.call(value, 'role') && value.role !== 'member') return null;
   if (value.v !== PRO_SIGNALING_TICKET_VERSION || value.kind !== PRO_SIGNALING_TICKET_KIND) {
     return null;
   }
@@ -1322,7 +1309,7 @@ function defaultProTicketUses(roomGeneration = INITIAL_PRO_ROOM_GENERATION): Pro
 
 function normalizeProTicketUses(value: unknown): ProTicketUses | null {
   if (
-    !hasExactKeys(value, ['v', 'entries'], ['roomGeneration']) ||
+    !hasExactKeys(value, ['v', 'roomGeneration', 'entries']) ||
     value.v !== 1 ||
     !Array.isArray(value.entries)
   ) {
@@ -1345,7 +1332,7 @@ function normalizeProTicketUses(value: unknown): ProTicketUses | null {
 
 function normalizeProParticipantHighWater(value: unknown): ProParticipantHighWater | null {
   if (
-    !hasExactKeys(value, ['v', 'entries'], ['roomGeneration']) ||
+    !hasExactKeys(value, ['v', 'roomGeneration', 'entries']) ||
     value.v !== 1 ||
     !Array.isArray(value.entries)
   ) {
@@ -1383,11 +1370,14 @@ function normalizeProParticipantHighWater(value: unknown): ProParticipantHighWat
 
 function normalizeProPresenceAuthority(value: unknown): ProPresenceAuthority | null {
   if (
-    !hasExactKeys(
-      value,
-      ['v', 'roomId', 'coordinatorEpoch', 'presenceRevision', 'activeIncarnationIds'],
-      ['roomGeneration'],
-    ) ||
+    !hasExactKeys(value, [
+      'v',
+      'roomId',
+      'roomGeneration',
+      'coordinatorEpoch',
+      'presenceRevision',
+      'activeIncarnationIds',
+    ]) ||
     value.v !== 1 ||
     !isProNamespaceRoomCode(value.roomId) ||
     !isValidProEpoch(value.coordinatorEpoch) ||
@@ -1412,11 +1402,7 @@ function normalizeProPresenceAuthority(value: unknown): ProPresenceAuthority | n
 
 function normalizeProDecommissioned(value: unknown): ProDecommissioned | null {
   if (
-    !hasExactKeys(
-      value,
-      ['v', 'roomCode', 'requestId', 'decommissionedAtMs'],
-      ['roomGeneration'],
-    ) ||
+    !hasExactKeys(value, ['v', 'roomCode', 'roomGeneration', 'requestId', 'decommissionedAtMs']) ||
     value.v !== 1 ||
     !isProNamespaceRoomCode(value.roomCode) ||
     typeof value.requestId !== 'string' ||
@@ -1454,11 +1440,13 @@ function normalizeProOwnerAccountDeletionFence(
   }
   if (
     value.v === 1 &&
-    hasExactKeys(
-      value,
-      ['v', 'roomCode', 'fencedCoordinatorEpoch', 'installedAtMs'],
-      ['roomGeneration'],
-    )
+    hasExactKeys(value, [
+      'v',
+      'roomCode',
+      'roomGeneration',
+      'fencedCoordinatorEpoch',
+      'installedAtMs',
+    ])
   ) {
     return {
       v: 1,
@@ -1470,18 +1458,15 @@ function normalizeProOwnerAccountDeletionFence(
   }
   if (
     value.v === 2 &&
-    hasExactKeys(
-      value,
-      [
-        'v',
-        'roomCode',
-        'removalId',
-        'removedOwnerAuthorityEpoch',
-        'fencedCoordinatorEpoch',
-        'installedAtMs',
-      ],
-      ['roomGeneration'],
-    ) &&
+    hasExactKeys(value, [
+      'v',
+      'roomCode',
+      'roomGeneration',
+      'removalId',
+      'removedOwnerAuthorityEpoch',
+      'fencedCoordinatorEpoch',
+      'installedAtMs',
+    ]) &&
     typeof value.removalId === 'string' &&
     OWNER_AUTHORITY_REMOVAL_ID_RE.test(value.removalId) &&
     isSafeInteger(value.removedOwnerAuthorityEpoch) &&
@@ -2082,7 +2067,7 @@ function statusProbeRecordUntil(value: unknown): number | null {
 
 function normalizeProRoomMeta(value: unknown): ProRoomMeta | null {
   if (
-    !hasExactKeys(value, ['v', 'kind', 'roomId', 'coordinatorEpoch'], ['roomGeneration']) ||
+    !hasExactKeys(value, ['v', 'kind', 'roomId', 'roomGeneration', 'coordinatorEpoch']) ||
     value.v !== 2 ||
     value.kind !== 'pro' ||
     !isProNamespaceRoomCode(value.roomId)
@@ -2356,8 +2341,8 @@ function normalizeAttachment(value: unknown): SocketAttachment | null {
     if (
       typeof value.presenceIncarnationId !== 'string' ||
       !PRO_PRESENCE_INCARNATION_ID_RE.test(value.presenceIncarnationId) ||
-      (value.presenceRevision !== undefined &&
-        (!isSafeInteger(value.presenceRevision) || value.presenceRevision < 0)) ||
+      !isSafeInteger(value.presenceRevision) ||
+      value.presenceRevision < 0 ||
       !isSafeInteger(value.ticketSequence) ||
       value.ticketSequence < 1
     ) {
@@ -2375,11 +2360,7 @@ function normalizeAttachment(value: unknown): SocketAttachment | null {
       ...(typeof value.memberId === 'string' ? { memberId: value.memberId } : {}),
       displayName: value.displayName,
       coordinatorEpoch: value.coordinatorEpoch,
-      // Older live attachments can survive a rolling Worker deployment. Their
-      // incarnation is still checked against the persisted authoritative set;
-      // revision zero is used only as attachment metadata, never to admit a
-      // newly presented ticket.
-      presenceRevision: value.presenceRevision ?? 0,
+      presenceRevision: value.presenceRevision,
       ticketJti: value.ticketJti,
       presenceIncarnationId: value.presenceIncarnationId,
       ticketSequence: value.ticketSequence,
@@ -2507,11 +2488,7 @@ function readAttachment(ws: SocketPort | null | undefined): SocketAttachment | n
 }
 
 function serializeSocketAttachment(ws: SocketPort, attachment: SocketAttachment): void {
-  const stored =
-    attachment?.roomKind === 'pro'
-      ? persistedProGenerationRecord(attachment, attachment.roomGeneration)
-      : attachment;
-  ws.serializeAttachment(stored);
+  ws.serializeAttachment(attachment);
 }
 
 /** A socket the room closed stays listed, across hibernation too, until its peer answers. */
@@ -4272,50 +4249,23 @@ export class MusixquareRoom {
     coordinatorEpoch: number,
     participantId: string,
     requestId: string,
-    allowUnobservedSuccess: boolean,
   ): Promise<boolean> {
     const nowMs = Date.now();
     const loaded = await this.loadProBotRequestProofs(roomId, coordinatorEpoch);
     const current = this.pruneProBotRequestProofs(loaded, nowMs);
     const index = current.entries.findIndex((entry) => entry.requestId === requestId);
-    if (index >= 0) {
-      const proof = current.entries[index];
-      if (!proof) return false;
-      if (proof.participantId !== participantId || proof.status !== 'pending') {
-        if (current !== loaded) await this.saveProBotRequestProofs(current);
-        return false;
-      }
-      const entries = [...current.entries];
-      entries[index] = {
-        ...proof,
-        status: 'consumed',
-        expiresAtMs: nowMs + PRO_BOT_REQUEST_PROOF_TTL_MS,
-      };
-      await this.saveProBotRequestProofs({ ...current, entries });
-      this.requestMaintenanceAlarm();
-      return true;
-    }
-    if (!allowUnobservedSuccess || current.entries.length >= PRO_BOT_REQUEST_PROOF_MAX_ITEMS) {
+    const proof = current.entries[index];
+    if (!proof || proof.participantId !== participantId || proof.status !== 'pending') {
       if (current !== loaded) await this.saveProBotRequestProofs(current);
       return false;
     }
-
-    // During a rolling deploy, the request message can have crossed an older
-    // signaling Worker that did not retain proofs. An exact successful PRO
-    // Worker execution receipt remains sufficient, but record a consumed
-    // tombstone now so the same terminal frame cannot be replayed.
-    await this.saveProBotRequestProofs({
-      ...current,
-      entries: [
-        ...current.entries,
-        {
-          requestId,
-          participantId,
-          status: 'consumed',
-          expiresAtMs: nowMs + PRO_BOT_REQUEST_PROOF_TTL_MS,
-        },
-      ],
-    });
+    const entries = [...current.entries];
+    entries[index] = {
+      ...proof,
+      status: 'consumed',
+      expiresAtMs: nowMs + PRO_BOT_REQUEST_PROOF_TTL_MS,
+    };
+    await this.saveProBotRequestProofs({ ...current, entries });
     this.requestMaintenanceAlarm();
     return true;
   }
@@ -4639,10 +4589,7 @@ export class MusixquareRoom {
     };
     // Persist before replacing any live socket. A failed write therefore fails
     // closed instead of admitting a replayable credential.
-    await this.state.storage.put(
-      PRO_TICKET_USES_KEY,
-      persistedProGenerationRecord(next, ticket.roomGeneration),
-    );
+    await this.state.storage.put(PRO_TICKET_USES_KEY, next);
     this.proTicketUses = next;
     return true;
   }
@@ -4699,10 +4646,7 @@ export class MusixquareRoom {
       entries: [...byParticipant.values()].slice(0, MAX_PRO_PARTICIPANT_HIGH_WATER),
     };
     if (seeded.entries.length > 0) {
-      await this.state.storage.put(
-        PRO_PARTICIPANT_HIGH_WATER_KEY,
-        persistedProGenerationRecord(seeded, roomGeneration),
-      );
+      await this.state.storage.put(PRO_PARTICIPANT_HIGH_WATER_KEY, seeded);
     }
     this.proParticipantHighWater = seeded;
     return seeded;
@@ -4735,10 +4679,7 @@ export class MusixquareRoom {
         },
       ],
     };
-    await this.state.storage.put(
-      PRO_PARTICIPANT_HIGH_WATER_KEY,
-      persistedProGenerationRecord(next, ticket.roomGeneration),
-    );
+    await this.state.storage.put(PRO_PARTICIPANT_HIGH_WATER_KEY, next);
     this.proParticipantHighWater = next;
     return true;
   }
@@ -4808,10 +4749,7 @@ export class MusixquareRoom {
     // Persist the new authoritative live-set before it is used to close or
     // admit sockets. A failed write leaves the previous fence intact and the
     // broadcast fails closed instead of creating a memory-only revocation.
-    await this.state.storage.put(
-      PRO_PRESENCE_AUTHORITY_KEY,
-      persistedProGenerationRecord(candidate, roomGeneration),
-    );
+    await this.state.storage.put(PRO_PRESENCE_AUTHORITY_KEY, candidate);
     this.proPresenceAuthority = candidate;
     return 'advanced';
   }
@@ -6403,10 +6341,7 @@ export class MusixquareRoom {
     // Persist the admission fence before deleting any other key. If cleanup is
     // interrupted, old signaling tickets remain rejected and an idempotent
     // retry repairs the residue without a deleteAll -> put crash window.
-    await this.state.storage.put(
-      PRO_DECOMMISSIONED_KEY,
-      persistedProGenerationRecord(tombstone, roomGeneration),
-    );
+    await this.state.storage.put(PRO_DECOMMISSIONED_KEY, tombstone);
 
     for (const socket of typeof this.state.getWebSockets === 'function'
       ? this.state.getWebSockets()
@@ -6541,10 +6476,7 @@ export class MusixquareRoom {
       }
       // A prior failed write can leave this deny fence only in memory. A
       // successful replay must also prove the fence will survive hibernation.
-      await this.state.storage.put(
-        PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY,
-        persistedProGenerationRecord(fence, roomGeneration),
-      );
+      await this.state.storage.put(PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY, fence);
       return json({
         ok: true,
         roomCode,
@@ -6610,10 +6542,7 @@ export class MusixquareRoom {
       existing.removedOwnerAuthorityEpoch === exactValue.removedOwnerAuthorityEpoch &&
       existing.fencedCoordinatorEpoch === requestedCoordinatorEpoch;
     if (exactExisting) {
-      await this.state.storage.put(
-        PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY,
-        persistedProGenerationRecord(existing, roomGeneration),
-      );
+      await this.state.storage.put(PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY, existing);
       return exactResponse('installed', false, requestedCoordinatorEpoch);
     }
     if (existing?.v === 2 && existing.fencedCoordinatorEpoch === requestedCoordinatorEpoch) {
@@ -6646,10 +6575,7 @@ export class MusixquareRoom {
     }
     this.proMembers.clear();
     this.proSocketsValidated = true;
-    await this.state.storage.put(
-      PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY,
-      persistedProGenerationRecord(fence, roomGeneration),
-    );
+    await this.state.storage.put(PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY, fence);
     // This handler already runs in the chat mutation queue.
     await this.deleteProChatNotice();
     return exactResponse('installed', true, requestedCoordinatorEpoch);
@@ -6859,10 +6785,7 @@ export class MusixquareRoom {
       const notice = await this.proChatNoticeForEpoch(roomCode, roomGeneration, coordinatorEpoch);
       if (typeof this.state.storage.transaction === 'function') {
         await this.state.storage.transaction(async (transaction) => {
-          await transaction.put(
-            PRO_ROOM_META_KEY,
-            persistedProGenerationRecord(nextMeta, roomGeneration),
-          );
+          await transaction.put(PRO_ROOM_META_KEY, nextMeta);
           if (chatRules) await transaction.put(PRO_CHAT_CONTROL_STATE_KEY, chatRules);
           else await transaction.delete(PRO_CHAT_CONTROL_STATE_KEY);
           if (notice) await transaction.put(PRO_CHAT_NOTICE_KEY, notice);
@@ -6870,10 +6793,7 @@ export class MusixquareRoom {
           await transaction.delete(PRO_BOT_REQUEST_PROOFS_KEY);
         });
       } else {
-        await this.state.storage.put(
-          PRO_ROOM_META_KEY,
-          persistedProGenerationRecord(nextMeta, roomGeneration),
-        );
+        await this.state.storage.put(PRO_ROOM_META_KEY, nextMeta);
         if (chatRules) await this.state.storage.put(PRO_CHAT_CONTROL_STATE_KEY, chatRules);
         else await this.state.storage.delete(PRO_CHAT_CONTROL_STATE_KEY);
         if (notice) await this.state.storage.put(PRO_CHAT_NOTICE_KEY, notice);
@@ -8412,11 +8332,10 @@ export class MusixquareRoom {
         ) {
           return;
         }
-        // A successful result remains bound to the exact PRO Worker execution
-        // receipt. Failure/rate-limit results have no execution receipt, so
-        // they instead require the pending request that this signaling DO
-        // observed from the same participant. Every accepted terminal result
-        // consumes a durable one-shot proof before it is relayed.
+        // Every result needs the pending request that this signaling DO
+        // observed from the same participant, and consumes it as a durable
+        // one-shot proof before it is relayed. A successful one is also bound
+        // to the exact PRO Worker execution receipt, checked above.
         actor = this.currentProRealtimeAttachment(ws, actor);
         if (!actor) return;
         const consumed = await this.consumeProBotRequest(
@@ -8424,7 +8343,6 @@ export class MusixquareRoom {
           actor.coordinatorEpoch,
           actor.participantId,
           payload.requestId,
-          successful,
         );
         if (!consumed) return;
         actor = this.currentProRealtimeAttachment(ws, actor);

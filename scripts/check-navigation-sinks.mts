@@ -119,8 +119,7 @@ const SKIP_WAITING_BASELINE: Baseline = new Map<string, Allowance>([
       count: 1,
       reason:
         "the hard reset's own promotion (Phase 3 C6-10 made it ask the update machine first): " +
-        'the only path without a machine (owner decision P3-12 A), and TEMPORARILY after the ' +
-        "machine's promotion timed out, until two clean production update cycles",
+        'the only path without a machine (owner decision P3-12 A)',
     },
   ],
   [

@@ -1168,10 +1168,10 @@ const ROWS: readonly Row[] = [
     id: 'S5c',
     from: 'passive',
     event:
-      "the logo reset with a waiting update whose activation stalls: the update machine's SKIP_WAITING, then after the 1.5 s wait the hard reset's own (temporary, P3-12 A); home at the prepare deadline, no toast",
+      "the logo reset with a waiting update whose activation stalls: the update machine's SKIP_WAITING and no other; home after the 1.5 s wait, no toast",
     then: 'passive',
     label:
-      '[keeps: C6-9] [flips: C6-10, owner decisions P3-11 A, P3-12 A: the machine records the request; a second SKIP_WAITING from the temporary timeout fallback]',
+      '[keeps: C6-9] [flips: C6-10, owner decisions P3-11 A, P3-12 A: the machine records the request]',
     async run(tab) {
       const page = await tab.open({ app: OUTSIDE });
       tab.install('v494');
@@ -1184,7 +1184,7 @@ const ROWS: readonly Row[] = [
       await at(8_000);
     },
     effects: {
-      skipWaiting: ['doc1 → v494', 'doc1 → v494'],
+      skipWaiting: ['doc1 → v494'],
       navigations: ['doc1 replace /'],
       dialogs: [`doc1 ${MSG_APPLY}`],
       markers: { ...NO_MARKERS, 'sw-updated-at': 't+1024' },

@@ -219,17 +219,20 @@ describe('the logo hard reset asks the update machine (C6-10)', () => {
       expect(sessionStorage.getItem('mxqr-swu')).toBe('Update applied');
     });
 
-    it('promotes on its own after the 1.5 s wait, TEMPORARILY (P3-12 A), and records the activation', async () => {
+    it('ends after the 1.5 s wait when the activation stalls, sending nothing itself', async () => {
       vi.useFakeTimers();
       const harness = installHarness({ claim: 'promoted' });
-      const step = activatePendingServiceWorkerForHardReset(prepare.signal);
+      let settled = false;
+      const step = activatePendingServiceWorkerForHardReset(prepare.signal).then(() => {
+        settled = true;
+      });
       await vi.advanceTimersByTimeAsync(1_499);
-      expect(harness.getRegistration).not.toHaveBeenCalled();
+      expect(settled).toBe(false);
       await vi.advanceTimersByTimeAsync(1);
-      expect(harness.waitingWorker?.postMessage).toHaveBeenCalledWith(SKIP_WAITING);
-      harness.activate();
       await step;
-      expect(sessionStorage.getItem('mxqr-swu')).toBe('Update applied');
+      expect(harness.getRegistration).not.toHaveBeenCalled();
+      expect(harness.waitingWorker?.postMessage).not.toHaveBeenCalled();
+      expect(sessionStorage.getItem('mxqr-swu')).toBeNull();
     });
 
     it('stops at the prepare abort without a marker or a late SKIP_WAITING', async () => {

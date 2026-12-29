@@ -52,7 +52,9 @@ import {
   isWoff2,
   openFontBytes,
   parseUnicodeRange,
+  readDigest,
   readFontSources,
+  readOptional,
   type FontSources,
 } from './font-files.mts';
 import { readNameTable } from './sfnt-names.mts';
@@ -408,8 +410,7 @@ export function parseInterSymbolFaces(text: string): InterSymbolFaces {
     source: {
       file: readText(source, 'file', 'source'),
       version: readText(source, 'version', 'source'),
-      sha256: readText(source, 'sha256', 'source'),
-      bytes: readCount(source, 'bytes', 'source'),
+      ...readDigest(source, 'source', INTER_SYMBOL_FACES_PATH),
       license: readText(source, 'license', 'source'),
       axes: {
         opsz: readPair(source.axes.opsz, 'source.axes.opsz'),
@@ -448,8 +449,7 @@ export function parseInterSymbolFaces(text: string): InterSymbolFaces {
         holds: readText(entry, 'holds', at),
         file: readText(entry, 'file', at),
         unicodeRange: readText(entry, 'unicodeRange', at),
-        sha256: readText(entry, 'sha256', at),
-        bytes: readCount(entry, 'bytes', at),
+        ...readDigest(entry, at, INTER_SYMBOL_FACES_PATH),
       };
     }),
   };
@@ -591,14 +591,6 @@ export async function interSymbolFaceProblems(
     problems.push(`its name ID 5 is not the full Inter's ${sourceFace.getName(5, 'en')}`);
   }
   return problems;
-}
-
-async function readOptional(file: string): Promise<Buffer | null> {
-  try {
-    return await readFile(file);
-  } catch {
-    return null;
-  }
 }
 
 /**

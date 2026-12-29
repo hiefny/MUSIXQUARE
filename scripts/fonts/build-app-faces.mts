@@ -58,9 +58,9 @@ import { parseArgs } from 'node:util';
 
 import {
   bakeLineMetrics,
+  differingTables,
   readLineMetrics,
   sfntChecksumsValid,
-  sfntTables,
   unpatchedDifferences,
   type BakedLineBox,
 } from './app-face-metrics.mts';
@@ -73,40 +73,23 @@ import {
   decodeFontBytes,
   digestOf,
   encodeWoff2,
-  parseAppFaces,
+  readAppFaces,
+  readOptional,
+  sameDigest,
   verifyAppFaces,
   writeAppFaces,
   type AppFace,
   type AppFaceFamily,
   type AppFaces,
-  type FileDigest,
 } from './font-files.mts';
+import { readPreviousRecord, toolVersions } from './generator-inputs.mts';
 
 const NOTE =
   'The app faces in fonts/app/: each Inter and CJK face of the app sheets is a copy of its input file with the line box of src/i18n/font-metrics.ts baked into hhea and the OS/2 typo metrics (USE_TYPO_METRICS set; descender and winDescent are below the baseline, positive). In a family with tabularDigits, the face that holds the digits 0-9 also maps them in its cmap to the glyphs its tnum feature gives (Inter: zero.tf to nine.tf). input and output are the digests of the input file and of the copy. Written by scripts/fonts/build-app-faces.mts; checked by scripts/check-app-font.mts. Do not edit by hand.';
 const TOOL = 'wawoff2';
+const RECORD_COMMAND = 'npm run generate:app-faces -- --record';
 
 type Mode = 'write' | 'record' | 'check';
-
-function tablesEqual(left: Uint8Array, right: Uint8Array): string[] {
-  const a = sfntTables(left);
-  const b = sfntTables(right);
-  const differing: string[] = [];
-  for (const tag of new Set([...a.keys(), ...b.keys()])) {
-    const x = a.get(tag);
-    const y = b.get(tag);
-    if (
-      !x ||
-      !y ||
-      !Buffer.from(left.subarray(x.offset, x.offset + x.length)).equals(
-        Buffer.from(right.subarray(y.offset, y.offset + y.length)),
-      )
-    ) {
-      differing.push(tag);
-    }
-  }
-  return differing;
-}
 
 /**
  * One face's baked copy: the WOFF2 bytes and their decoded sfnt. Throws
@@ -122,7 +105,7 @@ export async function bakeFace(
   const patched = bakeLineMetrics(mapped, box);
   const woff2 = await encodeWoff2(patched);
   const sfnt = await decodeFontBytes(woff2);
-  const lost = tablesEqual(patched, sfnt);
+  const lost = differingTables(patched, sfnt);
   if (lost.length) throw new Error(`the WOFF2 round trip changed ${lost.join(', ')}`);
   const changed = unpatchedDifferences(mapped, sfnt);
   if (changed.length)
@@ -150,42 +133,11 @@ export async function bakeFace(
   return { woff2, sfnt };
 }
 
-async function toolVersion(repoRoot: string): Promise<string> {
-  const manifest: unknown = JSON.parse(
-    await readFile(path.join(repoRoot, 'node_modules', TOOL, 'package.json'), 'utf8'),
-  );
-  const version =
-    typeof manifest === 'object' && manifest !== null && 'version' in manifest
-      ? manifest.version
-      : undefined;
-  if (typeof version !== 'string') throw new Error(`Cannot read the ${TOOL} version`);
-  return version;
-}
-
-async function readRecord(repoRoot: string): Promise<AppFaces | null> {
-  try {
-    return parseAppFaces(await readFile(path.join(repoRoot, APP_FACES_PATH), 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
-const sameDigest = (left: FileDigest, right: FileDigest | undefined): boolean =>
-  right !== undefined && left.sha256 === right.sha256 && left.bytes === right.bytes;
-
-async function readOptional(file: string): Promise<Buffer | null> {
-  try {
-    return await readFile(file);
-  } catch {
-    return null;
-  }
-}
-
 interface BuildResult {
   readonly record: AppFaces;
   /** How many faces this run baked. */
   readonly baked: number;
-  /** The copies this run wrote or removed. */
+  /** The files this run wrote or removed. */
   readonly changed: readonly string[];
   /** --check: what differs from the committed files and record. */
   readonly problems: readonly string[];
@@ -209,8 +161,16 @@ export async function buildAppFaces(
   mode: Mode,
   faceInputs?: AppFaceInputs,
 ): Promise<BuildResult> {
-  const previous = await readRecord(repoRoot);
-  const tool = await toolVersion(repoRoot);
+  const previous =
+    mode === 'write'
+      ? await readPreviousRecord(
+          APP_FACES_PATH,
+          () => readAppFaces(repoRoot),
+          `run ${RECORD_COMMAND} to bake every face and write a new record after review`,
+        )
+      : await readAppFaces(repoRoot).catch(() => null);
+  const tools = await toolVersions(repoRoot, [TOOL]);
+  const tool = tools[TOOL];
   const recordedTool = previous?.tools[TOOL];
   const inputs = new Map(
     (faceInputs ?? (await appFaceInputs(repoRoot))).map(({ sheet, files }) => [sheet, files]),
@@ -317,7 +277,7 @@ export async function buildAppFaces(
         : `with ${TOOL} ${tool}; ${recordedTool === undefined ? 'no version' : recordedTool} recorded them`;
     throw new Error(
       `Baking again gave other bytes than recorded for ${mismatches.join(', ')} (${cause}). ` +
-        'Nothing was written. If the change is intended, rerun with --record to accept the new bytes.',
+        `Nothing was written. If the change is intended, run ${RECORD_COMMAND} to accept the new bytes.`,
     );
   }
   for (const { folder, outputPath, bytes } of writes) {
@@ -326,7 +286,7 @@ export async function buildAppFaces(
     changed.push(outputPath);
   }
 
-  const record: AppFaces = { note: NOTE, tools: { [TOOL]: tool }, families };
+  const record: AppFaces = { note: NOTE, tools, families };
   const expectedFiles = new Set(
     families.flatMap((family) => family.faces.map(({ file }) => `${family.output}/${file}`)),
   );
@@ -352,7 +312,10 @@ export async function buildAppFaces(
         }
       }
     }
-    if (JSON.stringify(record) !== JSON.stringify(previous)) await writeAppFaces(repoRoot, record);
+    if (JSON.stringify(record) !== JSON.stringify(previous)) {
+      await writeAppFaces(repoRoot, record);
+      changed.push(APP_FACES_PATH);
+    }
   }
   return { record, baked, changed, problems };
 }

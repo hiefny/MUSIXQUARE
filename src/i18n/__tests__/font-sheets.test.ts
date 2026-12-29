@@ -22,7 +22,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { buildFontSheets } from '../../../scripts/fonts/build-font-sheets.mts';
+import { buildFontSheets, readCheckOption } from '../../../scripts/fonts/build-font-sheets.mts';
 import {
   fontCodePoints,
   formatUnicodeRange,
@@ -372,6 +372,16 @@ describe('generated app font sheets', () => {
         const bytes = await readFile(resolve(dirname(join(ROOT, sheet.path)), rule.url));
         expect(bytes.subarray(0, 4).toString('latin1'), rule.url).toBe('wOF2');
       }
+    }
+  });
+});
+
+describe('the font sheet generator options', () => {
+  it('takes --check alone, so a mistyped or unsupported option writes nothing', () => {
+    expect(readCheckOption([])).toBe(false);
+    expect(readCheckOption(['--check'])).toBe(true);
+    for (const argument of ['--record', '--chek', 'check']) {
+      expect(() => readCheckOption([argument]), argument).toThrow(argument);
     }
   });
 });

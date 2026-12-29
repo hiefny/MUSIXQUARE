@@ -281,10 +281,18 @@ describe('the Hangul faces', () => {
         );
       const before = await snapshot();
       await expect(buildHangulFaces(scratch, 'write')).rejects.toThrow(
-        'fonts/PretendardVariable.woff2 differs from its record in fonts/hangul-faces.json (source.sha256, source.bytes). Nothing was written. Rerun with --record after review',
+        'fonts/PretendardVariable.woff2 differs from its record in fonts/hangul-faces.json (source.sha256, source.bytes). Nothing was written. After review, run npm run generate:hangul-faces -- --record to',
       );
       expect(await snapshot()).toEqual(before);
       expect((await readdir(join(scratch, DIRECTORY))).length).toBe(record.faces.length);
+
+      // A record left with a merge conflict is not a first build either.
+      await writeFile(join(scratch, 'fonts/hangul-faces.json'), '<<<<<<< ours\n{}\n');
+      const conflicted = await snapshot();
+      await expect(buildHangulFaces(scratch, 'write')).rejects.toThrow(
+        /^fonts\/hangul-faces\.json cannot be read: .*Nothing was written\..*npm run generate:hangul-faces -- --record/su,
+      );
+      expect(await snapshot()).toEqual(conflicted);
     } finally {
       await rm(scratch, { recursive: true, force: true });
     }

@@ -17,7 +17,7 @@
  * function of the tables alone.
  */
 
-import { sfntTables } from './app-face-metrics.mts';
+import { CHECKSUM_MAGIC, sfntTables, viewOf, wordSum } from './app-face-metrics.mts';
 
 export interface SfntNameRecord {
   readonly platformId: number;
@@ -35,12 +35,6 @@ export interface SfntNameTable {
   readonly records: readonly SfntNameRecord[];
   /** Format 1: the language tags' bytes (UTF-16BE), for language IDs 0x8000 and up. */
   readonly languageTags: readonly Uint8Array[];
-}
-
-const CHECKSUM_MAGIC = 0xb1b0afba;
-
-function viewOf(bytes: Uint8Array): DataView {
-  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 }
 
 /** Whether a record's string is UTF-16BE: the Unicode platform and the Windows platform. */
@@ -178,20 +172,6 @@ export function encodeNameTable(table: SfntNameTable): Uint8Array {
   return out;
 }
 
-/** The sum of big-endian 32-bit words, the last word padded with zeros. */
-function wordSum(bytes: Uint8Array): number {
-  const view = viewOf(bytes);
-  let sum = 0;
-  for (let position = 0; position < bytes.byteLength; position += 4) {
-    let word = 0;
-    for (let byte = 0; byte < 4; byte += 1) {
-      word = word * 256 + (position + byte < bytes.byteLength ? view.getUint8(position + byte) : 0);
-    }
-    sum = (sum + word) % 0x100000000;
-  }
-  return sum;
-}
-
 /**
  * The font with the given tables replaced (or added), laid out again in tag
  * order with every checksum and head.checkSumAdjustment computed.
@@ -231,7 +211,7 @@ export function writeSfnt(sfnt: Uint8Array, replaced: ReadonlyMap<string, Uint8A
     const bytes = tables.get(tag) ?? new Uint8Array();
     const record = 12 + index * 16;
     for (let byte = 0; byte < 4; byte += 1) view.setUint8(record + byte, tag.charCodeAt(byte));
-    view.setUint32(record + 4, wordSum(bytes));
+    view.setUint32(record + 4, wordSum(viewOf(bytes), 0, bytes.byteLength));
     view.setUint32(record + 8, offset);
     view.setUint32(record + 12, bytes.byteLength);
     out.set(bytes, offset);
@@ -239,7 +219,8 @@ export function writeSfnt(sfnt: Uint8Array, replaced: ReadonlyMap<string, Uint8A
     offset += padded(bytes.byteLength);
   });
   if (headOffset >= 0) {
-    view.setUint32(headOffset + 8, (CHECKSUM_MAGIC - wordSum(out) + 0x100000000) % 0x100000000);
+    const sum = wordSum(view, 0, out.byteLength);
+    view.setUint32(headOffset + 8, (CHECKSUM_MAGIC - sum + 0x100000000) % 0x100000000);
   }
   return out;
 }

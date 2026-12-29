@@ -53,9 +53,6 @@ const SW_COOLDOWN_MS = 30_000;
 const STARTUP_PROMPT_QUIET_MS = 1_000;
 const STARTUP_PROMPT_MAX_WAIT_MS = 6_000;
 const STARTUP_PROMPT_POLL_MS = 250;
-export const NAVIGATION_SOURCE_EVENT = 'mxqr:navigation-source';
-
-type NavigationSource = 'network' | 'cache-fallback';
 
 /** Where the update prompt stands: the machine's state while no update reload is scheduled. */
 type PromptPhase = 'passive' | 'prompting' | 'awaiting-local-controller';
@@ -170,14 +167,6 @@ export interface HardResetClaimRequest {
    * means not quiet.
    */
   quiet?: boolean;
-}
-
-function publishNavigationSource(navigationFallback: boolean): void {
-  const source: NavigationSource = navigationFallback ? 'cache-fallback' : 'network';
-  document.documentElement.dataset.mxqrNavigationSource = source;
-  window.dispatchEvent(
-    new CustomEvent<{ source: NavigationSource }>(NAVIGATION_SOURCE_EVENT, { detail: { source } }),
-  );
 }
 
 function readSessionMarker(key: string): string | null {
@@ -983,14 +972,9 @@ export function registerServiceWorker(): void {
         type?: unknown;
         cacheVersion?: unknown;
         proactive?: unknown;
-        navigationFallback?: unknown;
       } | null;
       if (!data || data.type !== CACHE_STATUS_REQUEST || typeof data.cacheVersion !== 'string') {
         return;
-      }
-
-      if (typeof data.navigationFallback === 'boolean') {
-        publishNavigationSource(data.navigationFallback);
       }
 
       const controller = navigator.serviceWorker.controller;

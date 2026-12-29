@@ -156,7 +156,7 @@ import { initUiSounds } from './audio/ui-sounds.ts';
 import { initContrastPreference } from './core/contrast.ts';
 
 // ── Service Worker ──
-import { NAVIGATION_SOURCE_EVENT, registerServiceWorker } from './sw-register.ts';
+import { registerServiceWorker } from './sw-register.ts';
 import {
   isForcedAppUpdatePending,
   subscribeForcedAppUpdatePresentation,
@@ -1301,10 +1301,11 @@ function reportLazyFeatureLoadFailure(feature: LazyFeatureName, error: unknown):
   runLazyFeatureRecovery({ feature, error });
 }
 
-// bootstrap.js probes before the module graph, while sw-register repeats the
-// probe after load. Consume both boundaries so a cache-served shell is never
-// published as fully online-ready even when the first worker reply races the
-// app module download.
+// bootstrap.js publishes every answer of the worker, to its own probe and to the
+// one sw-register repeats after load: as the root attribute and this event. The
+// first answer can come before this module runs, so read the attribute too; a
+// cache-served shell is never published as fully online-ready.
+const NAVIGATION_SOURCE_EVENT = 'mxqr:navigation-source';
 if (document.documentElement.dataset.mxqrNavigationSource === 'cache-fallback') {
   recordCachedNavigationFallback();
 }

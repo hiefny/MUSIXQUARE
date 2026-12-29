@@ -1155,7 +1155,9 @@ describe('app UX markup contract', () => {
   });
 
   it('publishes a cached-navigation launch as degraded bootstrap readiness', () => {
-    expect(appRuntimeSource).toContain('NAVIGATION_SOURCE_EVENT');
+    // The name and the attribute that bootstrap.js, a classic script, writes.
+    expect(appRuntimeSource).toContain("NAVIGATION_SOURCE_EVENT = 'mxqr:navigation-source'");
+    expect(appRuntimeSource).toContain('window.addEventListener(NAVIGATION_SOURCE_EVENT');
     expect(appRuntimeSource).toContain(
       "bootstrapReadiness.recordFallback('CachedNavigation', 'orchestration')",
     );

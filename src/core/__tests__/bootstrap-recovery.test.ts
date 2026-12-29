@@ -201,9 +201,9 @@ function bootstrapHarness(options: { readyState?: string; visibility?: string } 
 describe('early degraded-launch bootstrap', () => {
   it('covers both worker-response orderings with an attribute and a page event', () => {
     const lateResponse = bootstrapHarness();
-    let eventSource = '';
+    const eventSources: string[] = [];
     lateResponse.onWindow('mxqr:navigation-source', (event) => {
-      eventSource = (event as { detail: { source: string } }).detail.source;
+      eventSources.push((event as { detail: { source: string } }).detail.source);
     });
     lateResponse.postWorkerMessage({
       type: 'MXQR_CACHE_STATUS_REQUEST',
@@ -214,7 +214,13 @@ describe('early degraded-launch bootstrap', () => {
       type: 'MXQR_CACHE_STATUS_PROBE',
     });
     expect(lateResponse.attributes.get('data-mxqr-navigation-source')).toBe('cache-fallback');
-    expect(eventSource).toBe('cache-fallback');
+    expect(eventSources).toEqual(['cache-fallback']);
+    // The answer to the probe that sw-register repeats after load comes here too.
+    lateResponse.postWorkerMessage({
+      type: 'MXQR_CACHE_STATUS_REQUEST',
+      navigationFallback: true,
+    });
+    expect(eventSources).toEqual(['cache-fallback', 'cache-fallback']);
 
     const earlyResponse = bootstrapHarness();
     earlyResponse.postWorkerMessage({

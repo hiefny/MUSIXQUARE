@@ -2,7 +2,9 @@ import type {
   proSessionSchema,
   SystemAudioEndReason,
 } from '../../cloudflare/pro-room-session-contract.ts';
+import type { ProRoomSettingsSyncSnapshot } from '../core/room-effects.ts';
 import type { DevicePlatform, PlaylistSlotsSummary, QueueItemId } from '../types/index.ts';
+import type { ProRoomQueueModeSnapshot } from './queue-mode.ts';
 
 export const PRO_ROOM_QUOTA_BYTES = 1024 * 1024 * 1024;
 export { ROOM_FILE_MAX_BYTES as PRO_ROOM_MAX_ASSET_BYTES } from '../../cloudflare/room-limits.ts';
@@ -306,9 +308,13 @@ export interface ProRoomSnapshot {
  * the caller's installed snapshot, and a reply without the playlist keeps the
  * caller's, which is still the room's. Every form carries the same system-audio
  * payload as GET `/system-audio`, so the 15-second heartbeat replaces a
- * separate periodic read as the backstop for a lost invalidation.
+ * separate periodic read as the backstop for a lost invalidation. A changed
+ * room also sends the settings that changed since the caller's snapshot, at the
+ * revisions of the new one.
  */
 export interface ProRoomHeartbeat {
   snapshot: ProRoomSnapshot;
   systemAudio: ProRoomSystemAudioState;
+  settingsSync?: ProRoomSettingsSyncSnapshot;
+  queueMode?: ProRoomQueueModeSnapshot;
 }

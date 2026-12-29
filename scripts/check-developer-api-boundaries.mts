@@ -71,7 +71,6 @@ export function assertDeveloperApiBoundaries(publicValue: unknown, facadeValue: 
   }), 'private facade service binding and target');
   const publicVars = isRecord(publicConfig.vars) ? publicConfig.vars : {};
   require(publicVars.DEVELOPER_API_MODE === 'enabled', 'admin-issued room-bound API mode');
-  forbid(Object.hasOwn(publicVars, 'DEVELOPER_API_CANARY_ROOMS'), 'stale static canary room list');
   forbid(
     records(publicDurableObjects).some(
       (binding) =>

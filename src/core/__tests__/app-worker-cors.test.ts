@@ -12658,9 +12658,6 @@ describe('Cloudflare app worker PRO room facade', () => {
     const authorityCallOrder: string[] = [];
     const adminFetch = vi.fn(async (request: Request) => {
       const pathname = new URL(request.url).pathname;
-      if (pathname === '/internal/admin/account-authority/classify') {
-        throw new Error('owner deletion must not use a split classify request');
-      }
       if (pathname === '/internal/admin/account-authority/purge') {
         authorityCallOrder.push('purge');
         if (!removal) {
@@ -13188,9 +13185,6 @@ describe('Cloudflare app worker PRO room facade', () => {
               }),
               { headers },
             );
-          }
-          if (pathname === '/internal/admin/account-authority/classify') {
-            throw new Error('owner deletion must not use a split classify request');
           }
           if (pathname === '/internal/admin/account-authority/purge') {
             durableStatus = 'suspended';

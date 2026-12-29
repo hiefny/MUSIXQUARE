@@ -5973,7 +5973,7 @@ async function removeDeveloperApiKeyAfterAuthorityChange(
     roomGeneration,
     nowMs,
   );
-  await runDeveloperApiAdminMutation(db, removal, audit, async () => {});
+  await runDeveloperApiAdminMutation(db, removal, audit);
 }
 
 async function verifyAdminDeveloperApiKeyAuthority(
@@ -6066,7 +6066,6 @@ function isDeveloperApiActiveKeyLimitError(error: unknown) {
 
 function isDeveloperApiAuditError(error: unknown) {
   return (
-    (isJsonObject(error) && error.developerApiAuditFailure === true) ||
     developerApiAdminErrorChainIncludes(error, 'admin audit') ||
     developerApiAdminErrorChainIncludes(error, 'admin_audit') ||
     developerApiAdminErrorChainIncludes(error, 'audit unavailable')
@@ -6077,35 +6076,13 @@ async function runDeveloperApiAdminMutation(
   db: D1Database,
   mutation: D1PreparedStatement,
   audit: D1PreparedStatement,
-  cleanupOnAuditFailure: () => Promise<unknown>,
 ) {
-  if (typeof db.batch === 'function') {
-    const results = await db.batch([mutation, audit]);
-    if (!Array.isArray(results) || results.length !== 2 || !d1MutationChanged(results[0])) {
-      throw new Error('Developer API key mutation was not confirmed');
-    }
-    if (!d1MutationChanged(results[1])) {
-      throw new Error('Developer API admin audit was not confirmed');
-    }
-    return;
-  }
-
-  const mutationResult = await mutation.run();
-  if (!d1MutationChanged(mutationResult)) {
+  const results = await db.batch([mutation, audit]);
+  if (!Array.isArray(results) || results.length !== 2 || !d1MutationChanged(results[0])) {
     throw new Error('Developer API key mutation was not confirmed');
   }
-  try {
-    const auditResult = await audit.run();
-    if (!d1MutationChanged(auditResult)) {
-      throw new Error('Developer API admin audit was not confirmed');
-    }
-  } catch (error) {
-    await cleanupOnAuditFailure?.().catch(() => {});
-    const wrapped = Object.assign(new Error('Developer API admin audit unavailable'), {
-      cause: error,
-      developerApiAuditFailure: true,
-    });
-    throw wrapped;
+  if (!d1MutationChanged(results[1])) {
+    throw new Error('Developer API admin audit was not confirmed');
   }
 }
 
@@ -7143,27 +7120,6 @@ async function recordPreparedOwnerTransferSaga(
       Math.max(nowMs, existing.intentAtMs, preparedAtMs),
     )
     .run();
-  // Rollout-safe inference: claims exposed by a previous matched App Worker
-  // can still be correlated without storing the bearer or nonce.
-  await db
-    .prepare(
-      `INSERT OR IGNORE INTO ${ADMIN_PRO_ROOM_OWNER_TRANSFER_ISSUANCE_TABLE}
-        (room_code, room_generation, claim_generation, target_account_id,
-         transfer_id, request_id, state, issued_at, expires_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared', ?7, ?8, ?9)`,
-    )
-    .bind(
-      roomCode,
-      roomGeneration,
-      claimGeneration,
-      targetAccountId,
-      transferId,
-      requestId,
-      preparedAtMs,
-      expiresAtMs,
-      Math.max(nowMs, preparedAtMs),
-    )
-    .run();
   await db
     .prepare(
       `UPDATE ${ADMIN_PRO_ROOM_OWNER_TRANSFER_ISSUANCE_TABLE}
@@ -7744,7 +7700,7 @@ async function markOwnerTransferIssuanceState(
   state: 'expired' | 'superseded',
   nowMs: number = Date.now(),
 ) {
-  const result = await db
+  await db
     .prepare(
       `UPDATE ${ADMIN_PRO_ROOM_OWNER_TRANSFER_ISSUANCE_TABLE}
           SET state = ?4, updated_at = ?5
@@ -7759,7 +7715,6 @@ async function markOwnerTransferIssuanceState(
       Math.max(nowMs, saga.preparedAtMs ?? saga.intentAtMs),
     )
     .run();
-  return Number(result?.meta?.changes || 0) <= 1;
 }
 
 function decommissionedOwnerTransferTombstoneMatches(payload: unknown, saga: OwnerTransferSaga) {
@@ -8999,16 +8954,7 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
       )
       .bind(actorId, newKeyId, roomCode, room.roomGeneration, digest, nowMs, nowMs, authorityEpoch);
     try {
-      await runDeveloperApiAdminMutation(developerDb, mutation, audit, async () => {
-        await developerDb
-          .prepare(
-            `DELETE FROM mxqr_developer_api_keys
-             WHERE key_id = ?1 AND room_code = ?2 AND room_generation = ?3
-               AND secret_digest = ?4`,
-          )
-          .bind(newKeyId, roomCode, room.roomGeneration, digest)
-          .run();
-      });
+      await runDeveloperApiAdminMutation(developerDb, mutation, audit);
 
       const postIssueAuthority = await verifyAdminDeveloperApiKeyAuthority(
         env,
@@ -9202,17 +9148,7 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
     { ignoreDuplicate: true },
   );
   try {
-    await runDeveloperApiAdminMutation(developerDb, mutation, audit, async () => {
-      await developerDb
-        .prepare(
-          `UPDATE mxqr_developer_api_keys
-           SET status = 'active', revoked_at = NULL, updated_at = ?4
-           WHERE room_code = ?1 AND room_generation = ?2 AND key_id = ?3
-             AND status = 'revoked' AND revoked_at = ?4`,
-        )
-        .bind(roomCode, room.roomGeneration, keyId, nowMs)
-        .run();
-    });
+    await runDeveloperApiAdminMutation(developerDb, mutation, audit);
   } catch (error) {
     try {
       const current = await readAdminDeveloperApiKey(

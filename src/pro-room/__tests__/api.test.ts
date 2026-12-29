@@ -17,6 +17,7 @@ import {
   type ProRoomSnapshot,
   type ProRoomSystemAudioPublication,
 } from '../contracts.ts';
+import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { parseProRoomSnapshot } from '../snapshot.ts';
 import {
   PRO_ROOM_ENTRY_TICKET_HEADER,
@@ -1249,6 +1250,62 @@ describe('PRO room cookie session API', () => {
       }
     },
   );
+
+  it('takes changed settings only at the revisions of the snapshot they came with', async () => {
+    const known = activeSnapshot();
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new ProRoomApiClient({ fetch: fetchMock });
+    await establishPresence(client, fetchMock, known);
+    const snapshot = {
+      ...known,
+      revision: known.revision + 1,
+      effectsRevision: known.effectsRevision + 1,
+      queueModeRevision: known.queueModeRevision + 1,
+    };
+    const settingsSync = {
+      schemaVersion: 1,
+      view: 'settings-sync',
+      roomCode: ROOM_CODE,
+      revision: snapshot.effectsRevision,
+      updatedAtMs: 1,
+      masterVolume: 0.4,
+      effects: createDefaultRoomEffectsState(),
+    };
+    const queueMode = {
+      schemaVersion: 1,
+      view: 'queue-mode',
+      roomCode: ROOM_CODE,
+      revision: snapshot.queueModeRevision,
+      playlistRevision: snapshot.playlistRevision,
+      updatedAtMs: 1,
+      repeatMode: 1,
+      shuffleEnabled: false,
+      shuffleOrder: [],
+    };
+    const systemAudio = idleProSystemAudio();
+    const beat = (changed: Record<string, unknown>) => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ snapshot, systemAudio, ...changed }));
+      return client.heartbeat(ROOM_CODE, undefined, known);
+    };
+
+    await expect(beat({ settingsSync, queueMode })).resolves.toEqual({
+      snapshot,
+      systemAudio,
+      settingsSync,
+      queueMode,
+    });
+    const headers = new Headers(fetchMock.mock.lastCall?.[1]?.headers);
+    expect(headers.get('X-MXQR-Pro-Changed-Settings')).toBe('1');
+    await expect(beat({ settingsSync })).resolves.toEqual({ snapshot, systemAudio, settingsSync });
+    for (const misfit of [
+      { settingsSync: { ...settingsSync, revision: known.effectsRevision } },
+      { settingsSync: null },
+      { queueMode: { ...queueMode, revision: known.queueModeRevision } },
+      { queueMode: { ...queueMode, repeatMode: 3 } },
+    ]) {
+      await expect(beat(misfit)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+    }
+  });
 
   it('completes a reply without the playlist with the one it named, and asks for a whole one after a misfit', async () => {
     const snapshot = activeSnapshot();

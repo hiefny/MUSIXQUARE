@@ -813,7 +813,10 @@ Heartbeat clients send the public room revisions they last applied. An
 unchanged room returns only those revisions and `notModified`. When something
 else changed but `playlistRevision` still matches, and the client sent
 `X-MXQR-Pro-Known-Playlist: 1`, the room returns `snapshotWithoutPlaylist` and
-the client completes it with the playlist it has. Every other mismatch returns a
+the client completes it with the playlist it has. A client that sent
+`X-MXQR-Pro-Changed-Settings: 1` also gets the sound settings (`settingsSync`)
+and the repeat and shuffle modes (`queueMode`) that changed after the revision it
+named, so it need not read those resources. Every other mismatch returns a
 complete snapshot for recovery. A heartbeat without known revisions
 also returns a complete snapshot so a newly opened or state-lost client can
 recover, and a client whose playlist does not fit a reply leaves the header out

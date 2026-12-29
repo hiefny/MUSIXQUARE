@@ -4,6 +4,7 @@ import {
   proSessionSchema,
   PRO_ROOM_FACADE_PREFIX,
   PRO_ROOM_ENTRY_TICKET_HEADER,
+  PRO_ROOM_CHANGED_SETTINGS_HEADER,
   PRO_ROOM_KNOWN_PLAYLIST_HEADER,
   PRO_ROOM_MEDIA_MAX_DURATION_SECONDS,
   PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
@@ -952,8 +953,9 @@ function parseSystemAudioReply(value: unknown, headers: Headers): ProRoomSystemA
 
 /**
  * Every heartbeat reply, the snapshot envelope with or without its playlist and
- * the compact "not modified" receipt, carries exactly one more key: the room's
- * system-audio state. A reply without it, or with any other key, is invalid.
+ * the compact "not modified" receipt, carries the room's system-audio state. A
+ * new snapshot may bring the changed settings of its own revisions as well. A
+ * reply with any other key is invalid.
  */
 function parseHeartbeatEnvelope(
   value: unknown,
@@ -962,11 +964,23 @@ function parseHeartbeatEnvelope(
   knownSnapshot: ProRoomSnapshot | null,
 ): ProRoomHeartbeat | null {
   if (!isRecord(value)) return null;
-  const { systemAudio: rawSystemAudio, ...reply } = value;
+  const { systemAudio: rawSystemAudio, settingsSync, queueMode, ...reply } = value;
   const systemAudio = parseSystemAudioReply(rawSystemAudio, headers);
   if (!systemAudio) return null;
   const snapshot = parseHeartbeatSnapshot(reply, expectedCode, knownSnapshot);
-  return snapshot ? { snapshot, systemAudio } : null;
+  if (!snapshot) return null;
+  const heartbeat: ProRoomHeartbeat = { snapshot, systemAudio };
+  if (settingsSync !== undefined) {
+    const parsed = parseProRoomSettingsSyncSnapshot(settingsSync, expectedCode);
+    if (parsed?.revision !== snapshot.effectsRevision) return null;
+    heartbeat.settingsSync = parsed;
+  }
+  if (queueMode !== undefined) {
+    const parsed = parseProRoomQueueModeSnapshot(queueMode, expectedCode);
+    if (parsed?.revision !== snapshot.queueModeRevision) return null;
+    heartbeat.queueMode = parsed;
+  }
+  return heartbeat;
 }
 
 function parseSystemAudioEnvelope(
@@ -1979,7 +1993,12 @@ export class ProRoomApiClient {
       method: 'POST',
       ...(knownSnapshot === undefined || this.#needsWholeSnapshot
         ? {}
-        : { headers: { [PRO_ROOM_KNOWN_PLAYLIST_HEADER]: '1' } }),
+        : {
+            headers: {
+              [PRO_ROOM_KNOWN_PLAYLIST_HEADER]: '1',
+              [PRO_ROOM_CHANGED_SETTINGS_HEADER]: '1',
+            },
+          }),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       ...(knownSnapshot === undefined
         ? {}

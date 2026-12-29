@@ -18,6 +18,7 @@
     "cloudflare/app-build-floor-contract.ts",
     "cloudflare/app-capability-contract.ts",
     "cloudflare/developer-api-internal.ts",
+    "cloudflare/developer-api-rules.ts",
     "cloudflare/pro-room-session-contract.ts",
     "cloudflare/pro-room-storage.ts",
     "cloudflare/remote-share-contract.ts",

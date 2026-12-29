@@ -11,7 +11,7 @@ import {
   DEVELOPER_KEY_DIGEST_VERSION,
   developerKeyDigestInput,
 } from './developer-api-credential.ts';
-import { ROOM_FILE_MAX_BYTES as ASSET_MAX_BYTES } from './room-limits.ts';
+import { ROOM_FILE_MAX_BYTES as ASSET_MAX_BYTES, ROOM_PLAYLIST_COUNT } from './room-limits.ts';
 import { roomServiceRoutes } from './room-service-routes.ts';
 import {
   facadeRoutes,
@@ -33,13 +33,37 @@ import {
   type Scope,
 } from './developer-api-catalog.ts';
 import { CONTROL_API_VERSION, singleVideoId } from '../src/control/protocol.ts';
-import { isUnplayableAudioType } from '../src/media/unplayable-audio.ts';
 import {
   isProRoomGeneration,
   proRoomGenerationHeaderValue,
   proRoomObjectName,
 } from './pro-room-generation.ts';
 import { DEVELOPER_API_MEDIA_COMPLETE_TIMEOUT_MS } from './pro-room-media-timing.ts';
+import {
+  ASSET_ID_RE,
+  COMMAND_ID_RE,
+  COMMAND_RESULT_CODES,
+  COMMAND_STATUSES,
+  IDEMPOTENCY_KEY_RE,
+  MIME_RE,
+  QUEUE_ITEM_ADDED_BY_VALUES,
+  ROOM_CODE_RE,
+  SHA256_RE,
+  YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS,
+  isPlaylistNumber,
+  parseDeveloperCommand,
+  parseMediaUpload,
+  parseQueueModeUpdate,
+  parseYouTubeItem,
+  parseYouTubeItems,
+  type DeveloperCommand,
+  type MediaUpload,
+  type YouTubeItem,
+} from './developer-api-rules.ts';
+import { parseRoomEffects } from './pro-room-effects.ts';
+import { PLAYLIST_MAX_ITEMS, QUEUE_ITEM_ID_RE } from './pro-room-queue-mode.ts';
+import { PRO_ROOM_YOUTUBE_SUB_INDEX_MAX } from './pro-room-session-contract.ts';
+import { hasExactKeys, isRecord, isSafeNonNegativeInteger } from './pro-room-validation.ts';
 import { gateServiceMaintenance, readServiceMaintenance } from './service-maintenance.ts';
 import { logErrorClass, warnOncePerMinute } from './worker-log.ts';
 
@@ -50,7 +74,6 @@ type CancellableBody = { cancel(reason?: unknown): Promise<void> };
 
 interface DeveloperApiEnvPort {
   readonly CF_VERSION_METADATA?: unknown;
-  readonly DEVELOPER_API_CANARY_ROOMS?: unknown;
   readonly DEVELOPER_API_DB?: unknown;
   readonly DEVELOPER_API_FACADE?: unknown;
   readonly DEVELOPER_API_LIMITERS?: unknown;
@@ -121,21 +144,6 @@ interface RateLimitResult extends JsonRecord {
   retryAfterSeconds: number;
 }
 
-interface MediaUpload extends JsonRecord {
-  name: string;
-  byteLength: number;
-  mime: string;
-  sha256?: string;
-}
-
-interface YouTubeQueueItem extends JsonRecord {
-  type: 'add_youtube';
-  videoId: string;
-  name: string;
-  playlistId?: string;
-  videoIds?: string[];
-}
-
 interface QueueItem extends JsonRecord {
   queueItemId: string;
   kind: 'youtube' | 'audio';
@@ -182,7 +190,6 @@ interface PortableDeveloperApiHandler {
 const PRO_ROOM_GENERATION_HEADER = 'x-mxqr-pro-room-generation';
 const INGRESS_PURPOSE = 'developer-api-ingress:v1';
 const API_KEY_RE = /^mxqr_live_([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/;
-const ROOM_CODE_RE = /^0\d{5}$/;
 const REQUEST_ID_RE = /^req_[A-Za-z0-9_-]{22}$/;
 const DIGEST_RE = /^[A-Za-z0-9_-]{43}$/;
 const DECOMMISSION_REQUEST_ID_RE =
@@ -195,27 +202,6 @@ const COMMAND_RESPONSE_MAX_BYTES = 8 * 1024;
 const QUEUE_MUTATION_REQUEST_MAX_BYTES = 128 * 1024;
 const MEDIA_UPLOAD_REQUEST_MAX_BYTES = 16 * 1024;
 const MUTATION_RESPONSE_MAX_BYTES = 4 * 1024 * 1024;
-const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
-const COMMAND_ID_RE = /^cmd_[A-Za-z0-9_-]{22}$/;
-const QUEUE_ITEM_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const ASSET_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{15,127}$/;
-// Room playlists are numbered from 1 ("Playlist", "Playlist 2", "Playlist 3").
-const PLAYLIST_COUNT = 3;
-const MIME_RE = /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$/;
-const SHA256_RE = /^(?:[a-f0-9]{64}|[A-Za-z0-9_-]{43})$/;
-const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
-const YOUTUBE_PLAYLIST_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
-const YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS = 5_000;
-const YOUTUBE_PLAYBACK_SUB_INDEX_MAX = 100_000;
-const QUEUE_ITEM_ADDED_BY_VALUES: ReadonlySet<unknown> = new Set([
-  'participant',
-  'current_api_key',
-  'another_api_key',
-]);
-const PLAYLIST_MAX_ITEMS = 1_000;
-const YOUTUBE_BATCH_MAX_ITEMS = 100;
-// Same as pro-room-worker.ts, which says why.
-const PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;
 // The PRO room core remains capped at 1.2 MiB, while its independently stored
 // public playlist is capped below 3 MiB. Leave bounded framing room so every
 // accepted queue remains readable through the unchanged public API contract.
@@ -305,10 +291,6 @@ const ERROR_MESSAGES = Object.freeze({
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false });
 
-function isRecord(value: unknown): value is JsonRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function isD1Database(value: unknown): value is D1DatabasePort {
   return isRecord(value) && typeof value.prepare === 'function';
 }
@@ -330,23 +312,6 @@ function developerApiDatabase(env: DeveloperApiEnvPort): D1DatabasePort | null {
 function proRoomGenerationWireFields(roomGeneration: unknown): { roomGeneration: number } {
   if (!isProRoomGeneration(roomGeneration)) throw new Error('Invalid room generation');
   return { roomGeneration };
-}
-
-function hasExactKeys(
-  value: unknown,
-  required: readonly string[],
-  optional: readonly string[] = [],
-): value is JsonRecord {
-  if (!isRecord(value)) return false;
-  const allowed = new Set([...required, ...optional]);
-  return (
-    required.every((key) => Object.prototype.hasOwnProperty.call(value, key)) &&
-    Object.keys(value).every((key) => allowed.has(key))
-  );
-}
-
-function isSafeNonNegativeInteger(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
 function isSafeInteger(value: unknown): value is number {
@@ -514,20 +479,12 @@ function dataPlaneVersionHeaders(
   return headers;
 }
 
-function configuredMode(env: DeveloperApiEnvPort): 'off' | 'read-only' | 'canary' | 'enabled' {
+/** "off" and "read-only" are the emergency switches. Any unknown value is off. */
+function configuredMode(env: DeveloperApiEnvPort): 'off' | 'read-only' | 'enabled' {
   const mode = String(env.DEVELOPER_API_MODE || 'off')
     .trim()
     .toLowerCase();
-  return mode === 'read-only' || mode === 'canary' || mode === 'enabled' ? mode : 'off';
-}
-
-function configuredCanaryRooms(env: DeveloperApiEnvPort): Set<string> {
-  return new Set(
-    String(env.DEVELOPER_API_CANARY_ROOMS || '')
-      .split(',')
-      .map((value) => value.trim())
-      .filter((value) => ROOM_CODE_RE.test(value)),
-  );
+  return mode === 'read-only' || mode === 'enabled' ? mode : 'off';
 }
 
 function readBearer(request: Request): { keyId: string; secret: string } | null {
@@ -947,319 +904,22 @@ async function readRequestJsonLimited(
   }
 }
 
-type DeveloperCommand =
-  | { type: 'play' | 'pause' | 'next' }
-  | { type: 'seek'; positionSeconds: number }
-  | { type: 'play_item'; queueItemId: string; youtubeSubIndex?: number; playlist?: number }
-  | { type: 'switch_playlist'; playlist: number }
-  | { type: 'set_effects'; effects: JsonRecord };
-
-function parseDeveloperCommand(value: unknown): DeveloperCommand | null {
-  if (!isRecord(value)) return null;
-  if (value.type === 'play' || value.type === 'pause' || value.type === 'next') {
-    return hasExactKeys(value, ['type']) ? { type: value.type } : null;
-  }
-  if (value.type === 'seek') {
-    return hasExactKeys(value, ['type', 'positionSeconds']) &&
-      typeof value.positionSeconds === 'number' &&
-      Number.isFinite(value.positionSeconds) &&
-      value.positionSeconds >= 0 &&
-      value.positionSeconds <= PLAYBACK_MAX_POSITION_SECONDS
-      ? { type: 'seek', positionSeconds: value.positionSeconds }
-      : null;
-  }
-  if (value.type === 'play_item') {
-    // `playlist` is optional and 1-based. Without it the command plays an
-    // item of the active playlist exactly as in 1.0.
-    return hasExactKeys(value, ['type', 'queueItemId'], ['youtubeSubIndex', 'playlist']) &&
-      typeof value.queueItemId === 'string' &&
-      QUEUE_ITEM_UUID_RE.test(value.queueItemId) &&
-      (value.youtubeSubIndex === undefined ||
-        (isSafeNonNegativeInteger(value.youtubeSubIndex) &&
-          value.youtubeSubIndex < YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS)) &&
-      (value.playlist === undefined || isPlaylistNumber(value.playlist))
-      ? {
-          type: 'play_item',
-          queueItemId: value.queueItemId,
-          ...(value.youtubeSubIndex === undefined
-            ? {}
-            : { youtubeSubIndex: value.youtubeSubIndex }),
-          ...(value.playlist === undefined ? {} : { playlist: value.playlist }),
-        }
-      : null;
-  }
-  if (value.type === 'switch_playlist') {
-    return hasExactKeys(value, ['type', 'playlist']) && isPlaylistNumber(value.playlist)
-      ? { type: 'switch_playlist', playlist: value.playlist }
-      : null;
-  }
-  if (value.type === 'set_effects') {
-    const effects = hasExactKeys(value, ['type', 'effects'])
-      ? parseEffectsPatch(value.effects)
-      : null;
-    return effects ? { type: 'set_effects', effects } : null;
-  }
-  return null;
-}
-
-function parseQueueModeUpdate(value: unknown): JsonRecord | null {
-  return hasExactKeys(value, ['baseRevision', 'repeatMode', 'shuffleEnabled']) &&
-    isSafeNonNegativeInteger(value.baseRevision) &&
-    (value.repeatMode === 'off' || value.repeatMode === 'all' || value.repeatMode === 'one') &&
-    typeof value.shuffleEnabled === 'boolean'
-    ? {
-        baseRevision: value.baseRevision,
-        repeatMode: value.repeatMode,
-        shuffleEnabled: value.shuffleEnabled,
-      }
-    : null;
-}
-
-const EFFECT_REVERB_FIELDS: Readonly<Record<string, readonly [number, number]>> = Object.freeze({
-  mixPercent: [0, 100],
-  decaySeconds: [0.1, 10],
-  preDelaySeconds: [0, 1],
-  lowCutPercent: [0, 100],
-  highCutPercent: [0, 100],
-});
-
-function boundedFiniteNumber(value: unknown, minimum: number, maximum: number): value is number {
-  return (
-    typeof value === 'number' && Number.isFinite(value) && value >= minimum && value <= maximum
-  );
-}
-
-function parseReverbPatch(value: unknown, requireComplete = false): JsonRecord | null {
-  if (!isRecord(value)) return null;
-  const keys = Object.keys(value);
-  const allowed = Object.keys(EFFECT_REVERB_FIELDS);
-  if (
-    keys.length === 0 ||
-    keys.some((key) => !allowed.includes(key)) ||
-    (requireComplete &&
-      (keys.length !== allowed.length || allowed.some((key) => !keys.includes(key))))
-  ) {
-    return null;
-  }
-  const parsed: JsonRecord = {};
-  for (const key of keys) {
-    const bounds = EFFECT_REVERB_FIELDS[key];
-    if (!bounds) return null;
-    const [minimum, maximum] = bounds;
-    if (!boundedFiniteNumber(value[key], minimum, maximum)) return null;
-    parsed[key] = value[key];
-  }
-  return parsed;
-}
-
-function parseEqualizer(value: unknown): JsonRecord | null {
-  if (
-    !hasExactKeys(value, ['bandsDb']) ||
-    !Array.isArray(value.bandsDb) ||
-    value.bandsDb.length !== 5 ||
-    value.bandsDb.some((band) => !boundedFiniteNumber(band, -12, 12))
-  ) {
-    return null;
-  }
-  return { bandsDb: [...value.bandsDb] };
-}
-
-function parseVirtualBass(value: unknown): JsonRecord | null {
-  return hasExactKeys(value, ['strengthPercent']) &&
-    boundedFiniteNumber(value.strengthPercent, 0, 100)
-    ? { strengthPercent: value.strengthPercent }
-    : null;
-}
-
-function parseVirtualSurround(value: unknown): JsonRecord | null {
-  return hasExactKeys(value, ['widthPercent']) && boundedFiniteNumber(value.widthPercent, 0, 200)
-    ? { widthPercent: value.widthPercent }
-    : null;
-}
-
-function parseVirtualTreble(value: unknown): JsonRecord | null {
-  return hasExactKeys(value, ['enabled']) && typeof value.enabled === 'boolean'
-    ? { enabled: value.enabled }
-    : null;
-}
-
-function parseEffects(value: unknown, requireComplete: boolean): JsonRecord | null {
-  if (!isRecord(value)) return null;
-  const allowed = ['reverb', 'equalizer', 'virtualBass', 'virtualSurround', 'virtualTreble'];
-  const keys = Object.keys(value);
-  if (
-    keys.length === 0 ||
-    keys.some((key) => !allowed.includes(key)) ||
-    (requireComplete &&
-      (keys.length !== allowed.length || allowed.some((key) => !keys.includes(key))))
-  ) {
-    return null;
-  }
-  const effects: JsonRecord = {};
-  for (const key of keys) {
-    const parsed =
-      key === 'reverb'
-        ? parseReverbPatch(value.reverb, requireComplete)
-        : key === 'equalizer'
-          ? parseEqualizer(value.equalizer)
-          : key === 'virtualBass'
-            ? parseVirtualBass(value.virtualBass)
-            : key === 'virtualSurround'
-              ? parseVirtualSurround(value.virtualSurround)
-              : parseVirtualTreble(value.virtualTreble);
-    if (!parsed) return null;
-    effects[key] = parsed;
-  }
-  return effects;
-}
-
-function parseEffectsPatch(value: unknown): JsonRecord | null {
-  return parseEffects(value, false);
-}
-
-function parseEffectsState(value: unknown): JsonRecord | null {
-  return parseEffects(value, true);
-}
-
-interface MediaMetadata extends JsonRecord {
-  name: string;
-  title?: string;
-  artist?: string;
-  thumbnail?: string;
-}
-
-function parseMetadata(value: unknown): MediaMetadata | null {
-  if (!isRecord(value)) return null;
-  const name = boundedString(value.name, 512);
-  if (!name) return null;
-  const metadata: MediaMetadata = { name };
-  for (const key of ['title', 'artist', 'thumbnail']) {
-    if (value[key] === undefined) continue;
-    const parsed = boundedString(value[key], 512);
-    if (!parsed) return null;
-    metadata[key] = parsed;
-  }
-  return metadata;
-}
-
-function parseYouTubeVideoIds(
-  value: unknown,
-  playlistId: string | undefined,
-  videoId: string,
-): string[] | null | undefined {
-  if (value === undefined) return undefined;
-  if (
-    !playlistId ||
-    !Array.isArray(value) ||
-    value.length === 0 ||
-    value.length > YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS ||
-    value.some((item) => typeof item !== 'string' || !YOUTUBE_VIDEO_ID_RE.test(item)) ||
-    !value.includes(videoId)
-  ) {
-    return null;
-  }
-  return [...value];
-}
-
-function parseYouTubeQueueItem(value: unknown): YouTubeQueueItem | null {
+/** The public API also takes a video ID or a link alone, and names the track after it. */
+function parsePublicYouTubeItem(value: unknown): YouTubeItem | null {
   if (hasExactKeys(value, ['videoId'])) value = { videoId: value.videoId, name: value.videoId };
   if (hasExactKeys(value, ['url'], ['name'])) {
     const videoId = singleVideoId(value.url);
     if (!videoId) return null;
     value = { videoId, name: value.name === undefined ? videoId : value.name };
   }
-  if (
-    !hasExactKeys(
-      value,
-      ['videoId', 'name'],
-      ['playlistId', 'videoIds', 'title', 'artist', 'thumbnail'],
-    ) ||
-    typeof value.videoId !== 'string' ||
-    !YOUTUBE_VIDEO_ID_RE.test(value.videoId) ||
-    (value.playlistId !== undefined &&
-      (typeof value.playlistId !== 'string' || !YOUTUBE_PLAYLIST_ID_RE.test(value.playlistId)))
-  ) {
-    return null;
-  }
-  const videoIds = parseYouTubeVideoIds(value.videoIds, value.playlistId, value.videoId);
-  if (videoIds === null) return null;
-  const metadata = parseMetadata(value);
-  return metadata
-    ? {
-        type: 'add_youtube',
-        videoId: value.videoId,
-        ...(value.playlistId === undefined ? {} : { playlistId: value.playlistId }),
-        ...(videoIds === undefined ? {} : { videoIds }),
-        ...metadata,
-      }
+  return parseYouTubeItem(value);
+}
+
+function parseYouTubeBatch(value: unknown): JsonRecord | null {
+  const items = hasExactKeys(value, ['items'])
+    ? parseYouTubeItems(value.items, parsePublicYouTubeItem)
     : null;
-}
-
-function canonicalizeYouTubeBatchItems(
-  items: readonly YouTubeQueueItem[],
-): YouTubeQueueItem[] | null {
-  const result: YouTubeQueueItem[] = [];
-  const playlistStates = new Map<string, { index: number; hasManifest: boolean }>();
-  for (const item of items) {
-    if (item.playlistId === undefined) {
-      result.push(item);
-      continue;
-    }
-    const state = playlistStates.get(item.playlistId);
-    if (state === undefined) {
-      playlistStates.set(item.playlistId, {
-        index: result.length,
-        hasManifest: item.videoIds !== undefined,
-      });
-      result.push(item);
-      continue;
-    }
-
-    const existing = result[state.index];
-    if (!existing) return null;
-    if (state.hasManifest !== (item.videoIds !== undefined)) return null;
-    if (state.hasManifest) {
-      const existingVideoIds = existing.videoIds;
-      const itemVideoIds = item.videoIds;
-      if (
-        !existingVideoIds ||
-        !itemVideoIds ||
-        existingVideoIds.length !== itemVideoIds.length ||
-        existingVideoIds.some((videoId, index) => videoId !== itemVideoIds[index])
-      ) {
-        return null;
-      }
-      continue;
-    }
-
-    const videoIds = [...(existing.videoIds || [existing.videoId]), item.videoId];
-    if (videoIds.length > YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS) return null;
-    result[state.index] = { ...existing, videoIds };
-  }
-  return result;
-}
-
-function hasNoNull<T>(values: readonly (T | null)[]): values is T[] {
-  return values.every((value) => value !== null);
-}
-
-function parseYouTubeQueueItemBatch(value: unknown): JsonRecord | null {
-  if (
-    !hasExactKeys(value, ['items']) ||
-    !Array.isArray(value.items) ||
-    value.items.length === 0 ||
-    value.items.length > YOUTUBE_BATCH_MAX_ITEMS
-  ) {
-    return null;
-  }
-  const items = value.items.map((item) => parseYouTubeQueueItem(item));
-  if (!hasNoNull(items)) return null;
-  const canonicalItems = canonicalizeYouTubeBatchItems(items);
-  if (!canonicalItems) return null;
-  return {
-    type: 'add_youtube_batch',
-    items: canonicalItems.map(({ type: _type, ...item }) => item),
-  };
+  return items && { type: 'add_youtube_batch', items };
 }
 
 function parseQueueOrder(value: unknown): JsonRecord | null {
@@ -1269,7 +929,7 @@ function parseQueueOrder(value: unknown): JsonRecord | null {
     !Array.isArray(value.queueItemIds) ||
     value.queueItemIds.length > PLAYLIST_MAX_ITEMS ||
     value.queueItemIds.some(
-      (queueItemId) => typeof queueItemId !== 'string' || !QUEUE_ITEM_UUID_RE.test(queueItemId),
+      (queueItemId) => typeof queueItemId !== 'string' || !QUEUE_ITEM_ID_RE.test(queueItemId),
     ) ||
     new Set(value.queueItemIds).size !== value.queueItemIds.length
   ) {
@@ -1281,78 +941,6 @@ function parseQueueOrder(value: unknown): JsonRecord | null {
     queueItemIds: [...value.queueItemIds],
   };
 }
-
-const DEVELOPER_AUDIO_EXTENSIONS = new Set([
-  'mp3',
-  'wav',
-  'flac',
-  'm4a',
-  'aac',
-  'ogg',
-  'oga',
-  'opus',
-  'webm',
-  'aif',
-  'aiff',
-  'caf',
-]);
-
-function isAudioCandidate(name: string, mime: string): boolean {
-  if (isUnplayableAudioType(mime.toLowerCase())) return false;
-  if (/^audio\//i.test(mime) || mime.toLowerCase() === 'application/ogg') return true;
-  if (mime.toLowerCase() !== 'application/octet-stream') return false;
-  const extension = name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || '';
-  return DEVELOPER_AUDIO_EXTENSIONS.has(extension);
-}
-
-function parseMediaUpload(value: unknown): MediaUpload | null {
-  if (
-    !hasExactKeys(
-      value,
-      ['name', 'byteLength', 'mime'],
-      ['sha256', 'title', 'artist', 'thumbnail'],
-    ) ||
-    !isSafeNonNegativeInteger(value.byteLength) ||
-    value.byteLength <= 0 ||
-    value.byteLength > ASSET_MAX_BYTES ||
-    typeof value.mime !== 'string' ||
-    !MIME_RE.test(value.mime) ||
-    (value.sha256 !== undefined &&
-      (typeof value.sha256 !== 'string' || !SHA256_RE.test(value.sha256)))
-  ) {
-    return null;
-  }
-  const metadata = parseMetadata(value);
-  return metadata && isAudioCandidate(metadata.name, value.mime)
-    ? {
-        ...metadata,
-        byteLength: value.byteLength,
-        mime: value.mime,
-        ...(value.sha256 === undefined ? {} : { sha256: value.sha256 }),
-      }
-    : null;
-}
-
-const COMMAND_STATUSES: ReadonlySet<unknown> = new Set([
-  'pending',
-  'dispatched',
-  'applied',
-  'rejected',
-  'expired',
-]);
-const COMMAND_RESULT_CODES: ReadonlySet<unknown> = new Set([
-  'applied',
-  'already_applied',
-  'busy',
-  'no_media',
-  'stale_queue',
-  'unsupported_mode',
-  'expired',
-  'execution_failed',
-  'coordinator_changed',
-  'coordinator_incompatible',
-  'coordinator_unavailable',
-]);
 
 function validateCommandPayload(value: unknown, roomCode: string): JsonRecord | null {
   if (
@@ -1404,10 +992,6 @@ function validateCommandPayload(value: unknown, roomCode: string): JsonRecord | 
   return value;
 }
 
-function isPlaylistNumber(value: unknown): value is number {
-  return isSafeNonNegativeInteger(value) && value >= 1 && value <= PLAYLIST_COUNT;
-}
-
 function validPlaylistSummary(value: unknown, playlist: number, activePlaylist: number): boolean {
   return (
     hasExactKeys(value, ['playlist', 'active', 'itemCount', 'byteLength']) &&
@@ -1428,7 +1012,7 @@ function validQueueItem(value: unknown): value is QueueItem {
       ['title', 'artist', 'thumbnail', 'byteLength', 'youtubeSubItemCount', 'youtubeEntrySubIndex'],
     ) ||
     typeof value.queueItemId !== 'string' ||
-    !QUEUE_ITEM_UUID_RE.test(value.queueItemId) ||
+    !QUEUE_ITEM_ID_RE.test(value.queueItemId) ||
     (value.kind !== 'youtube' && value.kind !== 'audio') ||
     boundedString(value.name, 512) === null
   ) {
@@ -1509,7 +1093,7 @@ function validateFacadePayload(
       typeof value.youtubeVideoId === 'string' &&
       /^[A-Za-z0-9_-]{11}$/u.test(value.youtubeVideoId) &&
       youtubeSubIndex !== null &&
-      youtubeSubIndex <= YOUTUBE_PLAYBACK_SUB_INDEX_MAX;
+      youtubeSubIndex <= PRO_ROOM_YOUTUBE_SUB_INDEX_MAX;
     if (
       !hasExactKeys(
         value,
@@ -1534,7 +1118,7 @@ function validateFacadePayload(
       !isFiniteNonNegative(value.positionSeconds) ||
       !isSafeNonNegativeInteger(value.observedAtMs) ||
       (value.queueItemId !== null &&
-        (typeof value.queueItemId !== 'string' || !QUEUE_ITEM_UUID_RE.test(value.queueItemId))) ||
+        (typeof value.queueItemId !== 'string' || !QUEUE_ITEM_ID_RE.test(value.queueItemId))) ||
       (value.item !== null && !validQueueItem(value.item)) ||
       (value.item === null) !== (value.queueItemId === null) ||
       (value.item && value.item.queueItemId !== value.queueItemId) ||
@@ -1566,7 +1150,7 @@ function validateFacadePayload(
       !isSafeNonNegativeInteger(value.playlistRevision) ||
       (value.currentQueueItemId !== null &&
         (typeof value.currentQueueItemId !== 'string' ||
-          !QUEUE_ITEM_UUID_RE.test(value.currentQueueItemId))) ||
+          !QUEUE_ITEM_ID_RE.test(value.currentQueueItemId))) ||
       !Array.isArray(value.items) ||
       value.items.length > 1_000 ||
       !value.items.every(validQueueItem) ||
@@ -1591,7 +1175,7 @@ function validateFacadePayload(
       !isSafeNonNegativeInteger(value.playlistRevision) ||
       !isPlaylistNumber(value.activePlaylist) ||
       !Array.isArray(value.playlists) ||
-      value.playlists.length !== PLAYLIST_COUNT
+      value.playlists.length !== ROOM_PLAYLIST_COUNT
     ) {
       return null;
     }
@@ -1620,7 +1204,7 @@ function validateFacadePayload(
       (value.currentQueueItemId !== null &&
         (!value.active ||
           typeof value.currentQueueItemId !== 'string' ||
-          !QUEUE_ITEM_UUID_RE.test(value.currentQueueItemId))) ||
+          !QUEUE_ITEM_ID_RE.test(value.currentQueueItemId))) ||
       !Array.isArray(value.items) ||
       value.items.length > 1_000 ||
       !value.items.every(validQueueItem) ||
@@ -1644,7 +1228,7 @@ function validateFacadePayload(
       ]) ||
       !isSafeNonNegativeInteger(value.revision) ||
       !isSafeNonNegativeInteger(value.updatedAtMs) ||
-      !parseEffectsState(value.effects)
+      !parseRoomEffects(value.effects)
     ) {
       return null;
     }
@@ -1710,7 +1294,7 @@ function validateUploadPayload(
     typeof value.assetId !== 'string' ||
     !ASSET_ID_RE.test(value.assetId) ||
     typeof value.queueItemId !== 'string' ||
-    !QUEUE_ITEM_UUID_RE.test(value.queueItemId) ||
+    !QUEUE_ITEM_ID_RE.test(value.queueItemId) ||
     !isSafeNonNegativeInteger(value.byteLength) ||
     value.byteLength <= 0 ||
     value.byteLength > ASSET_MAX_BYTES ||
@@ -2004,66 +1588,15 @@ async function ingressLimit(
   return callLimiter(env, `ingress:${ipHash}`, 'ingress-read');
 }
 
-async function authenticatedReadLimit(
+async function authenticatedLimit(
   env: DeveloperApiEnvPort,
   principal: DeveloperApiPrincipal,
+  operation: Exclude<RateOperation, 'ingress-read'>,
 ): Promise<RateLimitResult | null> {
   return callLimiter(
     env,
     `room:${proRoomObjectName(principal.roomCode, principal.roomGeneration)}`,
-    'authenticated-read',
-    principal.keyId,
-    principal.roomGeneration,
-  );
-}
-
-async function authenticatedCommandLimit(
-  env: DeveloperApiEnvPort,
-  principal: DeveloperApiPrincipal,
-): Promise<RateLimitResult | null> {
-  return callLimiter(
-    env,
-    `room:${proRoomObjectName(principal.roomCode, principal.roomGeneration)}`,
-    'authenticated-command',
-    principal.keyId,
-    principal.roomGeneration,
-  );
-}
-
-async function authenticatedQueueWriteLimit(
-  env: DeveloperApiEnvPort,
-  principal: DeveloperApiPrincipal,
-): Promise<RateLimitResult | null> {
-  return callLimiter(
-    env,
-    `room:${proRoomObjectName(principal.roomCode, principal.roomGeneration)}`,
-    'authenticated-queue-write',
-    principal.keyId,
-    principal.roomGeneration,
-  );
-}
-
-async function authenticatedMediaUploadCreateLimit(
-  env: DeveloperApiEnvPort,
-  principal: DeveloperApiPrincipal,
-): Promise<RateLimitResult | null> {
-  return callLimiter(
-    env,
-    `room:${proRoomObjectName(principal.roomCode, principal.roomGeneration)}`,
-    'authenticated-media-upload-create',
-    principal.keyId,
-    principal.roomGeneration,
-  );
-}
-
-async function authenticatedMediaUploadCompleteLimit(
-  env: DeveloperApiEnvPort,
-  principal: DeveloperApiPrincipal,
-): Promise<RateLimitResult | null> {
-  return callLimiter(
-    env,
-    `room:${proRoomObjectName(principal.roomCode, principal.roomGeneration)}`,
-    'authenticated-media-upload-complete',
+    operation,
     principal.keyId,
     principal.roomGeneration,
   );
@@ -2462,21 +1995,24 @@ async function handleApiRequest(
   }
   if (!authentication.principal) return errorResponse('UNAUTHORIZED', 401, requestId);
   const principal = authentication.principal;
-  const limiter =
+  const limiter = await authenticatedLimit(
+    env,
+    principal,
     route.kind === 'command-create' || route.kind === 'queue-mode-update'
-      ? await authenticatedCommandLimit(env, principal)
+      ? 'authenticated-command'
       : route.kind === 'queue-add' ||
           route.kind === 'queue-add-batch' ||
           route.kind === 'queue-clear' ||
           route.kind === 'queue-clear-owned' ||
           route.kind === 'queue-remove' ||
           route.kind === 'queue-reorder'
-        ? await authenticatedQueueWriteLimit(env, principal)
+        ? 'authenticated-queue-write'
         : route.kind === 'media-create'
-          ? await authenticatedMediaUploadCreateLimit(env, principal)
+          ? 'authenticated-media-upload-create'
           : route.kind === 'media-complete'
-            ? await authenticatedMediaUploadCompleteLimit(env, principal)
-            : await authenticatedReadLimit(env, principal);
+            ? 'authenticated-media-upload-complete'
+            : 'authenticated-read',
+  );
   if (!limiter) return errorResponse('BACKEND_UNAVAILABLE', 503, requestId, { retryable: true });
   if (!limiter.allowed) {
     return errorResponse('RATE_LIMITED', 429, requestId, {
@@ -2488,9 +2024,6 @@ async function handleApiRequest(
     });
   }
   if (principal.roomCode !== route.roomCode) return errorResponse('NOT_FOUND', 404, requestId);
-  if (mode === 'canary' && !configuredCanaryRooms(env).has(route.roomCode)) {
-    return errorResponse('NOT_FOUND', 404, requestId);
-  }
   if ((principal.scopeMask & route.requiredScope) !== route.requiredScope) {
     return errorResponse('FORBIDDEN', 403, requestId);
   }
@@ -2547,10 +2080,11 @@ async function handleApiRequest(
       validator = (value, roomCode) => validateFacadePayload(value, 'queue-mode', roomCode);
       auditAction = 'playback.queue_mode.update';
     } else if (route.kind === 'queue-add') {
-      const mutation = parseYouTubeQueueItem(
+      const item = parsePublicYouTubeItem(
         await readRequestJsonLimited(request, QUEUE_MUTATION_REQUEST_MAX_BYTES),
       );
-      if (!mutation) return errorResponse('INVALID_REQUEST', 400, requestId);
+      if (!item) return errorResponse('INVALID_REQUEST', 400, requestId);
+      const mutation = { type: 'add_youtube', ...item };
       path = facadeRoutes.queue.mutate;
       body = {
         keyId: principal.keyId,
@@ -2563,7 +2097,7 @@ async function handleApiRequest(
       validator = (value, roomCode) => validateFacadePayload(value, 'queue', roomCode);
       auditAction = 'queue.add_youtube';
     } else if (route.kind === 'queue-add-batch') {
-      const mutation = parseYouTubeQueueItemBatch(
+      const mutation = parseYouTubeBatch(
         await readRequestJsonLimited(request, QUEUE_MUTATION_REQUEST_MAX_BYTES),
       );
       if (!mutation) return errorResponse('INVALID_REQUEST', 400, requestId);
@@ -2605,7 +2139,7 @@ async function handleApiRequest(
       if (
         !hasExactKeys(params, ['queueItemId'], ['playlist']) ||
         typeof params.queueItemId !== 'string' ||
-        !QUEUE_ITEM_UUID_RE.test(params.queueItemId) ||
+        !QUEUE_ITEM_ID_RE.test(params.queueItemId) ||
         (params.playlist !== undefined && !isPlaylistNumber(params.playlist))
       )
         return errorResponse('INVALID_REQUEST', 400, requestId);
@@ -2762,11 +2296,6 @@ async function handleApiRequest(
       return errorResponse('INVALID_REQUEST', 400, requestId);
     const command = parseDeveloperCommand({ ...params, type: route.intent });
     if (!command) return errorResponse('INVALID_REQUEST', 400, requestId);
-    const commandScope =
-      command.type === 'set_effects' ? SCOPE_EFFECTS_CONTROL : SCOPE_PLAYBACK_CONTROL;
-    if ((principal.scopeMask & commandScope) !== commandScope) {
-      return errorResponse('FORBIDDEN', 403, requestId);
-    }
     const facade = await facadeCommand(
       env,
       facadeRoutes.commands.create,
@@ -3141,11 +2670,20 @@ export class DeveloperApiRateLimiter {
   private readonly storage: DurableObjectStoragePort;
   private readonly env: DeveloperApiEnvPort;
   private mutationTail: Promise<unknown>;
+  // The stored alarm, or null when it is unknown, removed, or has just run.
+  private scheduledAlarmMs: number | null = null;
 
   constructor(state: DurableObjectStatePort, env: DeveloperApiEnvPort = {}) {
     this.storage = state.storage;
     this.env = env;
     this.mutationTail = Promise.resolve();
+  }
+
+  private async scheduleAlarm(atMs: number): Promise<void> {
+    if (typeof this.storage.setAlarm !== 'function' || this.scheduledAlarmMs === atMs) return;
+    this.scheduledAlarmMs = null;
+    await this.storage.setAlarm(atMs);
+    this.scheduledAlarmMs = atMs;
   }
 
   private enqueueMutation<T>(task: (reason?: unknown) => Promise<T>): Promise<T> {
@@ -3203,6 +2741,7 @@ export class DeveloperApiRateLimiter {
       }
       await this.storage.delete('buckets');
       await this.storage.delete('roomIdentity');
+      this.scheduledAlarmMs = null;
       if (typeof this.storage.deleteAlarm === 'function') await this.storage.deleteAlarm();
       return Response.json({
         ok: true,
@@ -3293,9 +2832,7 @@ export class DeveloperApiRateLimiter {
       return Response.json({ error: 'RATE_STATE_CAPACITY_EXCEEDED' }, { status: 503 });
     }
     await this.storage.put('buckets', stored);
-    if (typeof this.storage.setAlarm === 'function') {
-      await this.storage.setAlarm(Math.min(...evaluated.map((bucket) => bucket.resetAtMs)));
-    }
+    await this.scheduleAlarm(Math.min(...evaluated.map((bucket) => bucket.resetAtMs)));
     const narrowest = evaluated.sort((left, right) => left.limit - right.limit)[0];
     if (!narrowest) {
       return Response.json({ error: 'RATE_STATE_INVALID' }, { status: 503 });
@@ -3311,10 +2848,10 @@ export class DeveloperApiRateLimiter {
 
   alarm(): Promise<void> {
     return this.enqueueMutation(async () => {
+      // The platform has already removed the alarm that is running now.
+      this.scheduledAlarmMs = null;
       if ((await readServiceMaintenance(this.env)).enabled) {
-        if (typeof this.storage.setAlarm === 'function') {
-          await this.storage.setAlarm(Date.now() + 60_000);
-        }
+        await this.scheduleAlarm(Date.now() + 60_000);
         return;
       }
       await this.handleAlarm();
@@ -3360,9 +2897,7 @@ export class DeveloperApiRateLimiter {
       return;
     }
     await this.storage.put('buckets', stored);
-    if (typeof this.storage.setAlarm === 'function') {
-      await this.storage.setAlarm(Math.min(...remaining.map((bucket) => bucket.resetAtMs)));
-    }
+    await this.scheduleAlarm(Math.min(...remaining.map((bucket) => bucket.resetAtMs)));
   }
 }
 

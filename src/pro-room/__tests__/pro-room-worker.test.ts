@@ -9098,7 +9098,7 @@ describe('PRO room private Developer API projections', () => {
 
   it('rejects non-active rooms and exact-body violations', async () => {
     const { worker } = await activatedRoom();
-    const legacyEpochZeroRead = await worker.fetch(
+    const missingAuthorityEpoch = await worker.fetch(
       new Request('https://pro-room.internal/internal/developer/v1/read', {
         method: 'POST',
         headers: {
@@ -9109,7 +9109,8 @@ describe('PRO room private Developer API projections', () => {
         body: JSON.stringify({ projection: 'room', keyId: DEVELOPER_KEY_ID }),
       }),
     );
-    expect(legacyEpochZeroRead.status).toBe(200);
+    expect(missingAuthorityEpoch.status).toBe(400);
+    await expect(missingAuthorityEpoch.json()).resolves.toEqual({ error: 'INVALID_REQUEST' });
 
     const malformedAuthorityEpoch = await worker.fetch(
       new Request('https://pro-room.internal/internal/developer/v1/read', {
@@ -9152,7 +9153,12 @@ describe('PRO room private Developer API projections', () => {
           'x-mxqr-pro-room-code': ROOM_CODE,
           'x-mxqr-pro-room-generation': '0',
         },
-        body: JSON.stringify({ projection: 'room', keyId: DEVELOPER_KEY_ID, admin: true }),
+        body: JSON.stringify({
+          projection: 'room',
+          keyId: DEVELOPER_KEY_ID,
+          developerAuthorityEpoch: 0,
+          admin: true,
+        }),
       }),
     );
     expect(invalid.status).toBe(400);
@@ -17253,6 +17259,11 @@ describe('persistent PRO room bootstrap and activation', () => {
     const db = {
       prepare: vi.fn((sql: string) => ({
         bind: () => ({
+          first: async () => {
+            expect(sql).not.toContain('suspension_reason');
+            pointReads += 1;
+            return { room_code: '000012', room_generation: 7, status: registryStatus };
+          },
           all: async () => {
             expect(sql).not.toContain('suspension_reason');
             expect(sql).toContain("status IN ('registered', 'suspended')");
@@ -17260,11 +17271,6 @@ describe('persistent PRO room bootstrap and activation', () => {
             return {
               results: [{ room_code: '000012', room_generation: 7, status: registryStatus }],
             };
-          },
-          first: async () => {
-            expect(sql).not.toContain('suspension_reason');
-            pointReads += 1;
-            return { room_code: '000012', room_generation: 7, status: registryStatus };
           },
         }),
       })),
@@ -17450,7 +17456,7 @@ describe('persistent PRO room bootstrap and activation', () => {
     // entry-policy nor the playlist opt-in, and nothing sends the retired
     // effects-only version header.
     expect(preflight.headers.get('access-control-allow-headers')).toBe(
-      'content-type,idempotency-key,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-pro-playing-checkpoint,x-mxqr-pro-entry-ticket,x-mxqr-pro-known-playlist,x-mxqr-app-build,x-mxqr-device-platform',
+      'content-type,idempotency-key,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-pro-playing-checkpoint,x-mxqr-pro-entry-ticket,x-mxqr-pro-known-playlist,x-mxqr-pro-changed-settings,x-mxqr-app-build,x-mxqr-device-platform',
     );
 
     for (const previewOrigin of ['http://localhost:4173', 'http://127.0.0.1:4173']) {
@@ -21441,24 +21447,6 @@ describe('persistent PRO room authentication, presence, and state', () => {
       ).status,
     ).toBe(200);
 
-    const classified = await context.worker.fetch(
-      new Request('https://pro-room.internal/internal/admin/account-authority/classify', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-mxqr-pro-room-code': ROOM_CODE,
-          'x-mxqr-pro-room-generation': '0',
-        },
-        body: JSON.stringify({ accountId, roomGeneration: 0 }),
-      }),
-    );
-    await expect(classified.json()).resolves.toEqual({
-      ok: true,
-      roomCode: ROOM_CODE,
-      roomGeneration: 0,
-      ownerAuthority: false,
-    });
-
     const purged = await context.worker.fetch(
       new Request('https://pro-room.internal/internal/admin/account-authority/purge', {
         method: 'POST',
@@ -21592,19 +21580,6 @@ describe('persistent PRO room authentication, presence, and state', () => {
     expect(second.snapshot.viewer).toMatchObject({ memberId: ownerMemberId, role: 'owner' });
     const developerEpochBeforeDelete = internal.room.developerAuthorityEpoch as number;
 
-    const classifiedOwner = await context.worker.fetch(
-      new Request('https://pro-room.internal/internal/admin/account-authority/classify', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-mxqr-pro-room-code': ROOM_CODE,
-          'x-mxqr-pro-room-generation': '0',
-        },
-        body: JSON.stringify({ accountId, roomGeneration: 0 }),
-      }),
-    );
-    await expect(classifiedOwner.json()).resolves.toMatchObject({ ownerAuthority: true });
-
     const replacementAccountId = 'acct_abcdefghijkl0123456789';
     const requestId = 'owner_deleted_reactivation';
     const preissued = await context.worker.fetch(
@@ -21705,18 +21680,6 @@ describe('persistent PRO room authentication, presence, and state', () => {
       projectionAcked: false,
       removedSessions: 0,
     });
-    const classifiedRemovedOwner = await context.worker.fetch(
-      new Request('https://pro-room.internal/internal/admin/account-authority/classify', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-mxqr-pro-room-code': ROOM_CODE,
-          'x-mxqr-pro-room-generation': '0',
-        },
-        body: JSON.stringify({ accountId, roomGeneration: 0 }),
-      }),
-    );
-    await expect(classifiedRemovedOwner.json()).resolves.toMatchObject({ ownerAuthority: true });
     const forbiddenResume = await context.worker.fetch(
       new Request('https://pro-room.internal/internal/admin/resume', {
         method: 'POST',
@@ -23970,7 +23933,7 @@ describe('persistent PRO room authentication, presence, and state', () => {
       expect(internal.room.assets[ready.assetId]).toMatchObject(preservedAsset);
       expect(internal.room.playlist).toEqual([playlistItem(queueItemId, ready.asset)]);
       expect(context.bucket.objects.has(ready.asset.objectKey)).toBe(true);
-      const missingDeveloperEpochAfterTransfer = await context.worker.fetch(
+      const staleDeveloperReadAfterTransfer = await context.worker.fetch(
         new Request('https://pro-room.internal/internal/developer/v1/read', {
           method: 'POST',
           headers: {
@@ -23982,11 +23945,12 @@ describe('persistent PRO room authentication, presence, and state', () => {
             projection: 'queue',
             keyId: DEVELOPER_KEY_ID,
             roomGeneration: 0,
+            developerAuthorityEpoch: oldDeveloperAuthorityEpoch,
           }),
         }),
       );
-      expect(missingDeveloperEpochAfterTransfer.status).toBe(409);
-      await expect(missingDeveloperEpochAfterTransfer.json()).resolves.toEqual({
+      expect(staleDeveloperReadAfterTransfer.status).toBe(409);
+      await expect(staleDeveloperReadAfterTransfer.json()).resolves.toEqual({
         error: 'DEVELOPER_API_AUTHORITY_STALE',
       });
       const staleDeveloperMutation = await mutateInternalDeveloperQueue(
@@ -24708,6 +24672,69 @@ describe('persistent PRO room authentication, presence, and state', () => {
     expect(await heartbeat('1')).toEqual({ snapshot: await read() });
   });
 
+  it('sends changed settings with the heartbeat that missed them, only to a device that takes them', async () => {
+    const context = await activatedRoom();
+    let answering = context.worker;
+    const read = async (path: string) =>
+      responseJson(await context.worker.fetch(request(path, {}, context.ownerCookie)));
+    const heartbeat = async (known: Record<string, any>, takesSettings = true) => {
+      const beat = jsonRequest(
+        '/presence/heartbeat',
+        'POST',
+        {
+          revision: known.revision,
+          playlistRevision: known.playlistRevision,
+          presenceRevision: known.presence.revision,
+          playbackRevision: known.playback.revision,
+          coordinatorEpoch: known.presence.coordinatorEpoch,
+        },
+        context.ownerCookie,
+      );
+      if (takesSettings) beat.headers.set('X-MXQR-Pro-Changed-Settings', '1');
+      return responseJson(await answering.fetch(beat));
+    };
+    const save = async (path: string, body: Record<string, unknown>) =>
+      expect(
+        (await context.worker.fetch(jsonRequest(path, 'PUT', body, context.ownerCookie))).status,
+      ).toBe(200);
+
+    const { snapshot: first } = await read('/snapshot');
+    const { effects } = await read('/settings-sync');
+    await save('/settings-sync', {
+      coordinatorEpoch: first.presence.coordinatorEpoch,
+      baseRevision: first.effectsRevision,
+      masterVolume: 0.4,
+      effects,
+    });
+    const { snapshot: louder } = await read('/snapshot');
+    const settingsSync = await read('/settings-sync');
+    expect(settingsSync).toMatchObject({ masterVolume: 0.4, revision: louder.effectsRevision });
+    const afterVolume = await heartbeat(first);
+    expect(afterVolume).toMatchObject({ snapshot: louder, settingsSync });
+    expect(afterVolume).not.toHaveProperty('queueMode');
+    expect(await heartbeat(first, false)).not.toHaveProperty('settingsSync');
+
+    await save('/queue-mode', {
+      coordinatorEpoch: first.presence.coordinatorEpoch,
+      baseRevision: first.queueModeRevision,
+      playlistRevision: first.playlistRevision,
+      repeatMode: 1,
+      shuffleEnabled: false,
+      shuffleOrder: [],
+    });
+    const queueMode = await read('/queue-mode');
+    expect(queueMode).toMatchObject({ repeatMode: 1 });
+    const afterRepeat = await heartbeat(louder);
+    expect(afterRepeat).toMatchObject({ queueMode });
+    expect(afterRepeat).not.toHaveProperty('settingsSync');
+    expect(await heartbeat(first)).toMatchObject({ settingsSync, queueMode });
+
+    // A room that was read again from storage no longer knows when they changed,
+    // so a device that is behind gets both.
+    answering = new MusixquareProRoom(context.state, context.worker.env);
+    expect(await heartbeat(louder)).toMatchObject({ settingsSync, queueMode });
+  });
+
   it('returns compact heartbeats and rejects client-authored identity fields', async () => {
     const { worker, ownerCookie } = await activatedRoom();
     const before = await responseJson(await worker.fetch(request('/snapshot', {}, ownerCookie)));
@@ -24927,6 +24954,49 @@ describe('persistent PRO room authentication, presence, and state', () => {
     expect(coreWrites()).toBe(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(coreWrites()).toBe(2);
+  });
+
+  it('copies the room only for a heartbeat that saves at once, and goes back when that fails', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-19T06:00:00.000Z'));
+    const { worker, state } = await activatedRoom();
+    const joined = await worker.fetch(jsonRequest('/sessions', 'POST', { pin: '12345678' }));
+    const cookie = cookieFrom(joined);
+    const member = await responseJson(joined);
+    bindCookiePresence(cookie, member);
+    const internal = worker as unknown as {
+      room: Record<string, any>;
+      persistedPresenceLastSeenAtMs: Map<string, number>;
+      captureInMemoryState(): unknown;
+    };
+    const participant = () =>
+      internal.room.presence.participants[member.snapshot.viewer.participantId as string];
+    const copy = vi.spyOn(internal, 'captureInMemoryState');
+    const heartbeat = () =>
+      worker.fetch(request('/presence/heartbeat', { method: 'POST' }, cookie));
+
+    expect((await heartbeat()).status).toBe(200);
+    expect(copy).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(400);
+    expect((await heartbeat()).status).toBe(200);
+    expect(copy).toHaveBeenCalledTimes(1);
+    const lastSeenAtMs = Date.now();
+    expect(participant().lastSeenAtMs).toBe(lastSeenAtMs);
+
+    // Inside the same second, a saved sign of life that is almost too old is renewed at once.
+    vi.advanceTimersByTime(100);
+    internal.persistedPresenceLastSeenAtMs.set(participant().participantId, 1);
+    const transaction = state.storage.transaction.bind(state.storage);
+    state.storage.transaction = async () => {
+      throw new Error('storage unavailable');
+    };
+    await expect(heartbeat()).rejects.toThrow();
+    expect(copy).toHaveBeenCalledTimes(2);
+    expect(participant().lastSeenAtMs).toBe(lastSeenAtMs);
+
+    state.storage.transaction = transaction;
+    expect((await heartbeat()).status).toBe(200);
+    expect(participant().lastSeenAtMs).toBe(Date.now());
   });
 
   it('persists isolated heartbeats inline without creating non-hibernateable timers', async () => {
@@ -25384,6 +25454,63 @@ describe('persistent PRO room authentication, presence, and state', () => {
     },
   );
 
+  it('stores the time of the next alarm once, and again whenever the stored one is another', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-09-05T00:00:00.000Z'));
+    const nowMs = Date.now();
+    const state = new FakeState();
+    const worker = new MusixquareProRoom(state as never, {});
+    const internal = worker as unknown as {
+      room: { rateLimits: Record<string, unknown> };
+      ensureReady(request: Request): Promise<boolean>;
+      persist(): Promise<boolean>;
+      withStateCapacityRollback(
+        callback: () => Promise<unknown>,
+        options: { rollbackStorageFailure: boolean },
+      ): Promise<unknown>;
+      alarm(): Promise<void>;
+    };
+    const bootstrap = new Request(`https://pro-room.internal/v1/rooms/${ROOM_CODE}/bootstrap`, {
+      headers: { 'x-mxqr-pro-room-code': ROOM_CODE, 'x-mxqr-pro-room-generation': '0' },
+    });
+    expect(await internal.ensureReady(bootstrap)).toBe(true);
+    internal.room.rateLimits = {
+      first: { count: 1, resetAtMs: nowMs + 10_000 },
+      second: { count: 1, resetAtMs: nowMs + 20_000 },
+      third: { count: 1, resetAtMs: nowMs + 30_000 },
+    };
+    const setAlarm = vi.spyOn(state.storage, 'setAlarm');
+    await internal.persist();
+    await internal.persist();
+    expect(setAlarm.mock.calls).toEqual([[nowMs + 10_000]]);
+
+    setAlarm.mockClear();
+    vi.setSystemTime(nowMs + 10_000);
+    state.storage.alarm = null;
+    await internal.alarm();
+    expect(setAlarm.mock.calls).toEqual([[nowMs + 20_000]]);
+
+    // A refused change leaves its later alarm behind; the restored room needs its own again.
+    const transaction = state.storage.transaction.bind(state.storage);
+    await expect(
+      internal.withStateCapacityRollback(
+        async () => {
+          delete internal.room.rateLimits.second;
+          await internal.persist();
+          state.storage.transaction = async () => {
+            throw new Error('storage unavailable');
+          };
+          await internal.persist();
+        },
+        { rollbackStorageFailure: true },
+      ),
+    ).rejects.toThrow();
+    state.storage.transaction = transaction;
+    expect(state.storage.alarm).toBe(nowMs + 30_000);
+    await internal.persist();
+    expect(state.storage.alarm).toBe(nowMs + 20_000);
+  });
+
   it('uses the current cleanup retry after the historical decommission boundary passes', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-09-05T00:00:00.000Z'));
@@ -25598,25 +25725,23 @@ describe('persistent PRO room authentication, presence, and state', () => {
     vi.setSystemTime(new Date('2026-07-19T06:00:00.000Z'));
     const { worker, state, ownerCookie } = await activatedRoom();
     const internal = worker as unknown as {
-      processDeveloperCommands(nowMs: number): Promise<boolean>;
+      room: { developerCommands: Record<string, any> };
+      prune(nowMs: number): Promise<boolean>;
     };
-    const processDeveloperCommands = vi
-      .spyOn(internal, 'processDeveloperCommands')
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(true)
-      .mockResolvedValue(false);
     const put = vi.spyOn(state.storage, 'put');
 
     await expect(
       worker.fetch(request('/presence/heartbeat', { method: 'POST' }, ownerCookie)),
     ).resolves.toMatchObject({ status: 200 });
+    // The command runs out between the clean-up before the request and the heartbeat.
+    vi.spyOn(internal, 'prune').mockResolvedValue(false);
+    const command = { commandId: 'command', status: 'pending', expiresAtMs: Date.now() };
+    internal.room.developerCommands = { command };
     await expect(
       worker.fetch(request('/presence/heartbeat', { method: 'POST' }, ownerCookie)),
     ).resolves.toMatchObject({ status: 200 });
     expect(put.mock.calls.filter(([key]) => key === 'pro-room:v2:core')).toHaveLength(2);
-    expect(processDeveloperCommands).toHaveBeenCalledTimes(4);
+    expect(command.status).toBe('expired');
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -33682,6 +33807,30 @@ describe('PRO room immutable generation isolation', () => {
     expect(update?.values).toEqual([ROOM_CODE, 0, 1_784_524_800_000]);
   });
 
+  it('keeps the time of a deleted room when its daily clean-up repeats', async () => {
+    const context = await activatedRoom();
+    const internal = context.worker as unknown as {
+      env: Record<string, unknown>;
+      markRegistryDecommissioned(nowMs: number): Promise<boolean>;
+    };
+    const db = new LazyEntitlementD1();
+    await db
+      .prepare(
+        `CREATE TABLE mxqr_pro_room_generation_history (
+           room_code TEXT, room_generation INTEGER, status TEXT, decommissioned_at INTEGER,
+           request_id TEXT, PRIMARY KEY (room_code, room_generation)
+         )`,
+      )
+      .run();
+    internal.env.MUSIXQUARE_ADMIN_DB = db;
+    const deletedAtMs = 1_784_524_800_000;
+    await expect(internal.markRegistryDecommissioned(deletedAtMs)).resolves.toBe(true);
+    await expect(internal.markRegistryDecommissioned(deletedAtMs + 86_400_000)).resolves.toBe(true);
+    expect(
+      await db.prepare('SELECT status, updated_at FROM mxqr_pro_room_registry').first(),
+    ).toEqual({ status: 'decommissioned', updated_at: deletedAtMs });
+  });
+
   it('fails closed on transient or missing Developer generation schema errors', async () => {
     const context = await activatedRoom();
     const internal = context.worker as unknown as {
@@ -37741,7 +37890,7 @@ describe('PRO snapshot carriers: entry policy and playlist summaries on every pa
       },
     },
     {
-      site: 'handleHeartbeat',
+      site: 'heartbeatResponse',
       route: 'POST /presence/heartbeat (the full answer)',
       passwordRequired: true,
       playlistSlots: SEEDED,

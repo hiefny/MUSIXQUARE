@@ -1177,9 +1177,14 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
           );
           if (!assertion) throw new Error('PRO_ACCOUNT_ASSERTION_UNAVAILABLE');
           if (assertion && upstreamPath !== accountLeaseAssertionPath) {
-            const confirmedRoomLink = ownershipTransferPath
-              ? await preflightOwnershipTransferAccountLink(env, roomCode)
-              : await preflightRegisteredProRoomAccountLink(env, roomCode);
+            // Joining and linking only signed the assertion since the first
+            // read, and the read after the write below still catches a room
+            // that changed. The other routes ask again before they go on.
+            const confirmedRoomLink = !accountRequired
+              ? roomLink
+              : ownershipTransferPath
+                ? await preflightOwnershipTransferAccountLink(env, roomCode)
+                : await preflightRegisteredProRoomAccountLink(env, roomCode);
             if (
               confirmedRoomLink === 'ROOM_SUSPENDED' ||
               confirmedRoomLink?.roomGeneration !== roomLink.roomGeneration

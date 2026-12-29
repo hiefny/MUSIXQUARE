@@ -1790,9 +1790,8 @@ RO-59 accepted-exception
     placeholder until the retry track attaches" (a retry's cleanup).
   - The removal of the host side of the Standard SFU capability negotiation and of the READY
     `'all'` fence (5B-OV2, old-version; survey OV-B05, OV-B06) changes only the sender of the
-    slot's Standard inputs. A host on this build treats every LAN guest as SFU-capable (a LAN
-    guest past the eight direct slots, a late LAN guest of an all-SFU share and a failed LAN
-    direct call go to the SFU with `'all'`; no peer is `'unsupported'`), ignores the guests' SFU
+    slot's Standard inputs. A host on this build treats every LAN guest as SFU-capable (a failed
+    LAN direct call goes to the SFU with `'all'`; no peer is `'unsupported'`), ignores the guests' SFU
     capability marker (no handler is registered; Phase 5.5 train 3, OV-F06, later stopped the
     guest sender and removed the kind, its validator and payload type, so the marker a 9.0.16 to
     9.0.21 guest still sends meets no validator or handler) and sends a failed-direct
@@ -1804,11 +1803,10 @@ RO-59 accepted-exception
     after the host's STOP and START, from `'unselected'` (the marker passes the LAN check even
     for a guest classified local), freezes `'sfu-remote'` with `guestRejectLateDirectRoute`,
     subscribes and refuses a late direct call. The host-side rows that failed before it are in
-    `system-audio-delivery.test.ts`, `system-audio-host.test.ts` (a ninth LAN guest starts on
-    the SFU with no STOP; a failed LAN direct call gets STOP, START and the SFU handoff),
-    `system-audio-sfu.test.ts` (the READY audience, the late LAN retry from the peer event alone)
-    and `system-audio-start.test.ts` (the SFU module's late-LAN START sender went with the
-    capability handler; five START senders remain). Since train 3, `system-audio-start.test.ts`
+    `system-audio-delivery.test.ts`, `system-audio-host.test.ts` (a failed LAN direct call gets
+    STOP, START and the SFU handoff), `system-audio-sfu.test.ts` (the READY audience, the retry
+    for a LAN guest whose direct call fails later) and `system-audio-start.test.ts` (the START
+    senders). Since train 3, `system-audio-start.test.ts`
     "drops the raw SFU capability marker 9.0.16 to 9.0.21 guests still send, ..." passes before
     and after: through the protocol router and the guest's exact live connection, the marker
     changes no frame, call, publication or route.

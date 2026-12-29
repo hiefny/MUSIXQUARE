@@ -10,7 +10,7 @@
  * returns null and remote guests wait until the receive watchdog expires.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { resetState, setState } from '../../core/state.ts';
+import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { fetchWithCapability } from '../../core/capability.ts';
 import { MSG } from '../../core/constants.ts';
@@ -19,7 +19,6 @@ import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
 import {
   beginSystemAudioShareDelivery,
   getSystemAudioShareDeliverySnapshot,
-  isSystemAudioDirectFailurePeer,
   promoteSystemAudioPeerDeliveryToSfu,
   reserveSystemAudioFallbackDirect,
   resetGuestSystemAudioShareRoute,
@@ -232,6 +231,16 @@ function makeLocalPeer(id: string): ConnectedPeer {
   } as unknown as ConnectedPeer;
 }
 
+/** Every direct call to these guests fails as the share starts, so each of them
+ *  waits on the SFU. Register it before the module's own listeners: the host
+ *  module places the calls first. */
+function failDirectCallsAtShareStart(peers: readonly ConnectedPeer[]): void {
+  bus.on('system-audio:streams-ready', () => {
+    beginSystemAudioShareDelivery(getState('network.connectedPeers'));
+    for (const peer of peers) promoteSystemAudioPeerDeliveryToSfu(peer);
+  });
+}
+
 /** The module is imported ONCE (no vi.resetModules — that would split the
  *  bus/state/mock instances between the SUT and this file). beforeEach's
  *  bus.clear() drops the previous test's listeners, so re-registering here
@@ -240,6 +249,8 @@ function makeLocalPeer(id: string): ConnectedPeer {
  *  pc/session/promise nulled) to a clean baseline. */
 async function loadSfuModuleAsHostWithRemoteGuest() {
   const mod = await import('../system-audio-sfu.ts');
+  const remote = makeRemotePeer('remote-1');
+  failDirectCallsAtShareStart([remote]);
   mod.registerSystemAudioSfuListeners();
   bus.emit('system-audio:stop');
 
@@ -249,13 +260,7 @@ async function loadSfuModuleAsHostWithRemoteGuest() {
   vi.mocked(capture.isSystemAudioActive).mockReturnValue(true);
 
   setState('network.appRole', 'host');
-  // Current supported rooms stay on their already-connected P2P transport.
-  // Fill the legacy eight-call ceiling so this SFU transport harness exercises
-  // the remaining overflow route explicitly.
-  setState(
-    'network.connectedPeers',
-    Array.from({ length: 9 }, (_, index) => makeRemotePeer(`remote-${index + 1}`)),
-  );
+  setState('network.connectedPeers', [remote]);
   return mod;
 }
 
@@ -823,14 +828,18 @@ describe('host SFU runtime connection failure (F-2403)', () => {
   });
 });
 
-describe('bounded large-room SFU failure policy', () => {
+describe('bounded SFU failure policy', () => {
   const retryTimerCalls = () =>
     vi
       .mocked(setManagedTimer)
       .mock.calls.filter(([name]) => name === 'system-audio-sfu-host-retry');
 
-  async function loadSfuModuleWithLocalGuests(count = 9) {
+  async function loadSfuModuleWithGuests(
+    peers: ConnectedPeer[],
+    failedDirect: readonly ConnectedPeer[] = peers,
+  ) {
     const mod = await import('../system-audio-sfu.ts');
+    failDirectCallsAtShareStart(failedDirect);
     mod.registerSystemAudioSfuListeners();
     bus.emit('system-audio:stop');
 
@@ -839,14 +848,16 @@ describe('bounded large-room SFU failure policy', () => {
     vi.mocked(capture.getCapturedAudioStream).mockReturnValue(fakeStream);
     vi.mocked(capture.isSystemAudioActive).mockReturnValue(true);
 
-    const peers = Array.from({ length: count }, (_, index) => makeLocalPeer(`local-${index + 1}`));
     setState('network.appRole', 'host');
     setState('network.connectedPeers', peers);
-    return { mod, peers };
+    return mod;
   }
 
-  it('waits for its one bounded retry before stopping large-room SFU targets', async () => {
-    const { peers } = await loadSfuModuleWithLocalGuests();
+  const localGuests = () => [1, 2, 3].map((index) => makeLocalPeer(`local-${index}`));
+
+  it('waits for its one bounded retry before stopping the LAN guests on the SFU', async () => {
+    const peers = localGuests();
+    await loadSfuModuleWithGuests(peers);
     const { safeSend } = await import('../peer-state.ts');
     const toasts: string[] = [];
     bus.on('ui:show-toast', (message) => toasts.push(String(message)));
@@ -894,19 +905,11 @@ describe('bounded large-room SFU failure policy', () => {
   });
 
   it('releases a remote guest at once when its direct call fails after the SFU already did', async () => {
-    const mod = await import('../system-audio-sfu.ts');
-    mod.registerSystemAudioSfuListeners();
-    bus.emit('system-audio:stop');
-    const capture = await import('../../audio/system-capture.ts');
-    const fakeStream = { getAudioTracks: () => [{ kind: 'audio' }] } as unknown as MediaStream;
-    vi.mocked(capture.getCapturedAudioStream).mockReturnValue(fakeStream);
-    vi.mocked(capture.isSystemAudioActive).mockReturnValue(true);
-    const peers = Array.from({ length: 9 }, (_, index) => makeRemotePeer(`remote-${index + 1}`));
-    setState('network.appRole', 'host');
-    setState('network.connectedPeers', peers);
+    const peers = [makeRemotePeer('remote-1'), makeRemotePeer('remote-2')];
+    await loadSfuModuleWithGuests(peers, [peers[1]]);
     const { safeSend } = await import('../peer-state.ts');
 
-    // The first eight take the direct slots, so only the ninth waits on the SFU.
+    // Only the second guest waits on the SFU at first.
     bus.emit('system-audio:streams-ready');
     await waitForNewSessionCalls(1);
     await rejectAllRealtimeCalls();
@@ -921,7 +924,8 @@ describe('bounded large-room SFU failure policy', () => {
   });
 
   it('keeps all-audience retry policy when ICE later relabels every peer as remote', async () => {
-    const { mod, peers } = await loadSfuModuleWithLocalGuests();
+    const peers = localGuests();
+    const mod = await loadSfuModuleWithGuests(peers);
 
     bus.emit('system-audio:streams-ready');
     await waitForNewSessionCalls(1);
@@ -937,20 +941,10 @@ describe('bounded large-room SFU failure policy', () => {
     expect(retryTimerCalls()).toHaveLength(1);
   });
 
-  it('keeps eight remote fallback calls alive and stops only overflow SFU waiters', async () => {
-    const mod = await import('../system-audio-sfu.ts');
-    mod.registerSystemAudioSfuListeners();
-    bus.emit('system-audio:stop');
-    const capture = await import('../../audio/system-capture.ts');
-    const fakeStream = { getAudioTracks: () => [{ kind: 'audio' }] } as unknown as MediaStream;
-    vi.mocked(capture.getCapturedAudioStream).mockReturnValue(fakeStream);
-    vi.mocked(capture.isSystemAudioActive).mockReturnValue(true);
-    const peers = Array.from({ length: 9 }, (_, index) => makeRemotePeer(`remote-${index + 1}`));
-    setState('network.appRole', 'host');
-    setState('network.connectedPeers', peers);
-    bus.on('system-audio:sfu-fallback', () => {
-      peers.slice(0, 8).forEach((peer) => reserveSystemAudioFallbackDirect(peer.id));
-    });
+  it('leaves a guest that is called directly again alone and stops only the guests still waiting', async () => {
+    const peers = [makeRemotePeer('remote-1'), makeRemotePeer('remote-2')];
+    await loadSfuModuleWithGuests(peers);
+    bus.on('system-audio:sfu-fallback', () => reserveSystemAudioFallbackDirect(peers[0].id));
     const { safeSend } = await import('../peer-state.ts');
 
     bus.emit('system-audio:streams-ready');
@@ -963,23 +957,13 @@ describe('bounded large-room SFU failure policy', () => {
         ([, message]) => (message as { type?: string }).type === MSG.SYSTEM_AUDIO_STOP,
       )
       .map(([conn]) => conn);
-    expect(stoppedConnections).toEqual([peers[8].conn]);
+    expect(stoppedConnections).toEqual([peers[1].conn]);
     expect(retryTimerCalls()).toHaveLength(0);
   });
 
-  it('retries once for a late LAN guest without republishing to frozen remote fallbacks (5B-OV2)', async () => {
-    const mod = await import('../system-audio-sfu.ts');
-    mod.registerSystemAudioSfuListeners();
-    bus.emit('system-audio:stop');
-    const capture = await import('../../audio/system-capture.ts');
-    const fakeStream = { getAudioTracks: () => [{ kind: 'audio' }] } as unknown as MediaStream;
-    vi.mocked(capture.getCapturedAudioStream).mockReturnValue(fakeStream);
-    vi.mocked(capture.isSystemAudioActive).mockReturnValue(true);
-    const remotePeers = Array.from({ length: 9 }, (_, index) =>
-      makeRemotePeer(`remote-${index + 1}`),
-    );
-    setState('network.appRole', 'host');
-    setState('network.connectedPeers', remotePeers);
+  it('retries once for a LAN guest whose direct call fails later without republishing to frozen remote fallbacks', async () => {
+    const remotePeers = [makeRemotePeer('remote-1'), makeRemotePeer('remote-2')];
+    await loadSfuModuleWithGuests(remotePeers);
     bus.on('system-audio:sfu-fallback', () => {
       remotePeers.forEach((peer) => reserveSystemAudioFallbackDirect(peer.id));
     });
@@ -988,14 +972,14 @@ describe('bounded large-room SFU failure policy', () => {
     await waitForNewSessionCalls(1);
     await rejectAllRealtimeCalls();
 
-    // No capability marker: every LAN guest goes to the SFU (OV-B05).
     const localPeer = makeLocalPeer('late-local');
     setState('network.connectedPeers', [...remotePeers, localPeer]);
     (globalThis as Record<string, unknown>).MediaStream = class {
       constructor(_tracks?: unknown) {}
     };
 
-    bus.emit('orchestrator:peer-joined', localPeer.id);
+    expect(promoteSystemAudioPeerDeliveryToSfu(localPeer)).toBe(true);
+    bus.emit('system-audio:sfu-peer-needed', localPeer.id, 'offer failed');
     await waitForNewSessionCalls(2);
     await resolveRealtime('new-session', {
       sessionId: 'late-local-publication',
@@ -1020,19 +1004,9 @@ describe('bounded large-room SFU failure policy', () => {
     expect(retryTimerCalls()).toHaveLength(0);
   });
 
-  it('spends the same bounded retry on a late LAN guest from its peer event alone, with no START of its own (5B-OV2)', async () => {
-    const mod = await import('../system-audio-sfu.ts');
-    mod.registerSystemAudioSfuListeners();
-    bus.emit('system-audio:stop');
-    const capture = await import('../../audio/system-capture.ts');
-    const fakeStream = { getAudioTracks: () => [{ kind: 'audio' }] } as unknown as MediaStream;
-    vi.mocked(capture.getCapturedAudioStream).mockReturnValue(fakeStream);
-    vi.mocked(capture.isSystemAudioActive).mockReturnValue(true);
-    const remotePeers = Array.from({ length: 9 }, (_, index) =>
-      makeRemotePeer(`remote-${index + 1}`),
-    );
-    setState('network.appRole', 'host');
-    setState('network.connectedPeers', remotePeers);
+  it('stops a LAN guest whose direct call failed later when that one retry fails too, with no START of its own', async () => {
+    const remotePeers = [makeRemotePeer('remote-1'), makeRemotePeer('remote-2')];
+    await loadSfuModuleWithGuests(remotePeers);
     bus.on('system-audio:sfu-fallback', () => {
       remotePeers.forEach((peer) => reserveSystemAudioFallbackDirect(peer.id));
     });
@@ -1041,18 +1015,16 @@ describe('bounded large-room SFU failure policy', () => {
     await waitForNewSessionCalls(1);
     await rejectAllRealtimeCalls();
 
-    // The late LAN guest's peer event alone triggers the retry: the host reads
-    // no capability marker (old-version survey OV-B05), and guests stopped
-    // sending one in Phase 5.5 train 3 (OV-F06).
-    const localPeer = makeLocalPeer('late-local-evaluated');
+    const localPeer = makeLocalPeer('late-local');
     setState('network.connectedPeers', [...remotePeers, localPeer]);
-    bus.emit('orchestrator:peer-evaluated', localPeer.id);
+    expect(promoteSystemAudioPeerDeliveryToSfu(localPeer)).toBe(true);
+    bus.emit('system-audio:sfu-peer-needed', localPeer.id, 'offer failed');
     await waitForNewSessionCalls(2);
     await rejectAllRealtimeCalls();
 
     const { safeSend } = await import('../peer-state.ts');
-    // The host's late-peer START (system-audio-host.ts) is the only START a
-    // late guest receives; this module sends none.
+    // Every START comes from the host module (system-audio-host.ts); this
+    // module sends none.
     expect(
       vi
         .mocked(safeSend)
@@ -1971,11 +1943,10 @@ describe('LAN SFU audience negotiation', () => {
     setState('network.connectedPeers', [replaced]);
     beginSystemAudioShareDelivery([replaced]);
     expect(promoteSystemAudioPeerDeliveryToSfu(replaced)).toBe(true);
-    expect(isSystemAudioDirectFailurePeer('replaced-peer')).toBe(true);
+    expect(getSystemAudioShareDeliverySnapshot().sfuPeerIds).toEqual(['replaced-peer']);
 
     bus.emit('network:peer-connection-replaced', 'replaced-peer');
 
-    expect(isSystemAudioDirectFailurePeer('replaced-peer')).toBe(false);
     expect(getSystemAudioShareDeliverySnapshot().sfuPeerIds).not.toContain('replaced-peer');
   });
 

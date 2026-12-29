@@ -2167,7 +2167,6 @@ describe('standard-room account authority', () => {
       silent: true,
     });
     expect(STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES).not.toContain('system-audio.publish');
-    expect(STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES).not.toContain('coordinator.eligible');
     expect(isCoordinator()).toBe(true);
     expect(getState('network.appRole')).toBe('host');
     expect(getState('network.hostConn')).toBeNull();

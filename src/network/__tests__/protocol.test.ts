@@ -24,6 +24,7 @@ import { markQueueAuthorityReady } from '../queue-authority.ts';
 import { readSystemAudioStartSurface } from '../system-audio-start.ts';
 import type { MsgType } from '../../core/constants.ts';
 import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
+import { administratorCapabilities } from './__helpers__/administrator-capabilities.ts';
 
 const QUEUE_ITEM_ID = '00000000-0000-4000-8000-000000000001';
 const OTHER_QUEUE_ITEM_ID = '00000000-0000-4000-8000-000000000002';
@@ -50,6 +51,7 @@ function makeConnectedPeer(
     label: id,
     conn,
     isOp,
+    roomCapabilities: isOp ? administratorCapabilities() : [],
     preloadedQueueItemIds: new Set(),
     status: 'connected',
     isDataTarget: true,
@@ -277,7 +279,9 @@ describe('verifyOperator', () => {
     ]);
 
     expect(verifyOperator(conn)).toBe(true);
-    setState('network.connectedPeers', [makeConnectedPeer(conn.peer, true, conn)]);
+    setState('network.connectedPeers', [
+      { ...makeConnectedPeer(conn.peer, true, conn), roomCapabilities: undefined },
+    ]);
     expect(verifyOperator(conn)).toBe(false);
   });
 });

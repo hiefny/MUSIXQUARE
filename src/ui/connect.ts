@@ -95,8 +95,7 @@ function isRoomCapability(value: unknown): value is RoomCapability {
     value === 'system-audio.publish' ||
     value === 'members.manage' ||
     value === 'chat.notice' ||
-    value === 'room.configure' ||
-    value === 'coordinator.eligible'
+    value === 'room.configure'
   );
 }
 

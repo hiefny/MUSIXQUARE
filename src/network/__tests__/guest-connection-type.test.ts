@@ -314,7 +314,6 @@ describe('guest connection type authority', () => {
             'chat.notice',
             'room.configure',
             'system-audio.publish',
-            'coordinator.eligible',
           ],
         },
         gatedHostConn,
@@ -334,7 +333,6 @@ describe('guest connection type authority', () => {
       expect(hasRoomCapability('effects.control')).toBe(true);
       expect(hasRoomCapability('room.configure')).toBe(true);
       expect(hasRoomCapability('system-audio.publish')).toBe(false);
-      expect(hasRoomCapability('coordinator.eligible')).toBe(false);
       expect(isCoordinator()).toBe(false);
       expect(getState('network.hostConn')).toBe(gatedHostConn);
       expect(mocks.showToast).not.toHaveBeenCalled();

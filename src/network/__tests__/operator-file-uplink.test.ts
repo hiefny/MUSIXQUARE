@@ -28,6 +28,7 @@ import {
 import { handleData, resetInboundRateLimit } from '../protocol.ts';
 import { initStandardOperatorFileUplink } from '../operator-file-uplink.ts';
 import { readUploadedOriginal, uploadStandardOperatorFiles } from '../operator-file-uplink-port.ts';
+import { administratorCapabilities } from './__helpers__/administrator-capabilities.ts';
 
 const hostStoppedAnswering = vi.hoisted(() => ({ value: false }));
 vi.mock('../host-presence.ts', async (importOriginal) => {
@@ -80,6 +81,7 @@ function makeConnectedPeer(conn: DataConnection, isOp = true): ConnectedPeer {
     label: conn.peer,
     conn,
     isOp,
+    roomCapabilities: isOp ? administratorCapabilities() : [],
     preloadedQueueItemIds: new Set(),
     status: 'connected',
     isDataTarget: true,

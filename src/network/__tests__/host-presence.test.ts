@@ -34,6 +34,7 @@ import {
   STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES,
   standardRoomCapabilities,
 } from '../standard-room-authority.ts';
+import { administratorCapabilities } from './__helpers__/administrator-capabilities.ts';
 
 const FILE_ITEM = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const YOUTUBE_ITEM = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -77,7 +78,7 @@ function playlist(): PlaylistItem[] {
 function startStandardHost(
   guest: DataConnection,
   isOp = true,
-  roomCapabilities?: readonly RoomCapability[],
+  roomCapabilities: readonly RoomCapability[] = isOp ? administratorCapabilities() : [],
 ): void {
   setState('network.appRole', 'host');
   setState('network.sessionCode', '123456');
@@ -90,7 +91,7 @@ function startStandardHost(
       label: 'Guest',
       conn: guest,
       isOp,
-      ...(roomCapabilities ? { roomCapabilities: [...roomCapabilities] } : {}),
+      roomCapabilities: [...roomCapabilities],
       preloadedQueueItemIds: new Set(),
       status: 'connected',
       isDataTarget: true,

@@ -655,6 +655,7 @@ it.each([false, true])(
         connectionType: 'local',
         isDataTarget: true,
         isOp: true,
+        roomCapabilities: administratorCapabilities(),
         preloadedQueueItemIds: new Set(),
         slot: 1,
         label: 'op',
@@ -715,6 +716,7 @@ import { registerSystemAudioGuestListeners } from '../../network/system-audio-gu
 import { endTrustedSystemAudioReception } from '../../network/system-audio-receive-slot.ts';
 import * as r2 from '../../share/r2-client.ts';
 import { cancelRemoteShareWait } from '../../share/remote-share.ts';
+import { administratorCapabilities } from '../../network/__tests__/__helpers__/administrator-capabilities.ts';
 afterEach(() => endTrustedSystemAudioReception());
 it.each(['small', 'large'] as const)(
   'remote safety fallback then late local direct preserves paused checkpoint (%s)',

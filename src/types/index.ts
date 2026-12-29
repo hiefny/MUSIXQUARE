@@ -927,8 +927,7 @@ export type RoomCapability =
   | 'system-audio.publish'
   | 'members.manage'
   | 'chat.notice'
-  | 'room.configure'
-  | 'coordinator.eligible';
+  | 'room.configure';
 
 /**
  * Provider-neutral room authority projected into the legacy application.

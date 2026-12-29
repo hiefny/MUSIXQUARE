@@ -27,6 +27,7 @@ import {
 } from '../../pro-room/playback-authority-hooks.ts';
 // The PRO Worker's COMMIT lead, from the copy pro-room-playback-timing.test.ts pins.
 import { PRO_ROOM_PLAYBACK_COMMIT_LEAD_MS as COMMIT_LEAD_MS } from '../../pro-room/__tests__/__helpers__/pro-room-playback-timing-copy.ts';
+import { administratorCapabilities } from '../../network/__tests__/__helpers__/administrator-capabilities.ts';
 
 const QUEUE_ITEM_ID = '44444444-4444-4444-8444-444444444444';
 const SECOND_QUEUE_ITEM_ID = '55555555-5555-4555-8555-555555555555';
@@ -4202,6 +4203,7 @@ describe('YouTube Player', () => {
               label: 'Operator',
               conn,
               isOp: true,
+              roomCapabilities: administratorCapabilities(),
               preloadedQueueItemIds: new Set(),
               status: 'connected',
               isDataTarget: true,
@@ -4291,6 +4293,7 @@ describe('YouTube Player', () => {
           label: 'Operator',
           conn,
           isOp: true,
+          roomCapabilities: administratorCapabilities(),
           preloadedQueueItemIds: new Set(),
           status: 'connected',
           isDataTarget: true,
@@ -5433,6 +5436,7 @@ describe('YouTube Player', () => {
           label: 'Operator',
           conn,
           isOp: true,
+          roomCapabilities: administratorCapabilities(),
           preloadedQueueItemIds: new Set(),
           status: 'connected',
           isDataTarget: true,
@@ -5510,6 +5514,7 @@ describe('YouTube Player', () => {
             label: 'Operator',
             conn,
             isOp: true,
+            roomCapabilities: administratorCapabilities(),
             preloadedQueueItemIds: new Set(),
             status: 'connected',
             isDataTarget: true,
@@ -5585,6 +5590,7 @@ describe('YouTube Player', () => {
           label: 'Operator',
           conn,
           isOp: true,
+          roomCapabilities: administratorCapabilities(),
           preloadedQueueItemIds: new Set(),
           status: 'connected',
           isDataTarget: true,
@@ -5674,6 +5680,7 @@ describe('YouTube Player', () => {
           label: 'Operator',
           conn,
           isOp: true,
+          roomCapabilities: administratorCapabilities(),
           preloadedQueueItemIds: new Set(),
           status: 'connected',
           isDataTarget: true,
@@ -5747,6 +5754,7 @@ describe('YouTube Player', () => {
           label: 'Operator',
           conn,
           isOp: true,
+          roomCapabilities: administratorCapabilities(),
           preloadedQueueItemIds: new Set(),
           status: 'connected',
           isDataTarget: true,
@@ -5796,6 +5804,7 @@ describe('YouTube Player', () => {
           label: 'Operator',
           conn: replacement,
           isOp: true,
+          roomCapabilities: administratorCapabilities(),
           preloadedQueueItemIds: new Set(),
           status: 'connected',
           isDataTarget: true,
@@ -5844,6 +5853,7 @@ describe('YouTube Player', () => {
         label: conn === revoked ? 'Revoked operator' : 'Successor operator',
         conn,
         isOp,
+        roomCapabilities: isOp ? administratorCapabilities() : [],
         preloadedQueueItemIds: new Set<string>(),
         status: 'connected' as const,
         isDataTarget: true,
@@ -5955,6 +5965,7 @@ describe('YouTube Player', () => {
           label: 'Operator',
           conn,
           isOp: true,
+          roomCapabilities: administratorCapabilities(),
           preloadedQueueItemIds: new Set(),
           status: 'connected',
           isDataTarget: true,

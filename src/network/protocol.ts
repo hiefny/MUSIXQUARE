@@ -316,7 +316,6 @@ const ROOM_WIRE_CAPABILITIES: ReadonlySet<RoomCapability> = new Set([
   'members.manage',
   'chat.notice',
   'room.configure',
-  'coordinator.eligible',
 ]);
 const DEVICE_CONNECTION_TYPES = new Set(['local', 'remote', 'unknown']);
 const DEVICE_PLATFORMS = new Set(['ios', 'android', 'windows', 'macos', 'linux', 'other']);

@@ -118,6 +118,7 @@ function expectCorrelatedRequest(
 
 import { t } from '../../i18n/index.ts';
 import { showLoader, showToast } from '../../ui/toast.ts';
+import { administratorCapabilities } from '../../network/__tests__/__helpers__/administrator-capabilities.ts';
 
 vi.mock('../../ui/toast.ts', () => ({
   showToast: vi.fn(),
@@ -831,7 +832,14 @@ describe('handleRequestPlay file pipeline guard', () => {
     const opConn = dataConnection('op-1');
     setState('network.activeHostConnByPeerId', new Map([[opConn.peer, opConn]]));
     setState('network.connectedPeers', [
-      { ...connectedPeer(1), id: 'op-1', label: 'OP', isOp: true, conn: opConn },
+      {
+        ...connectedPeer(1),
+        id: 'op-1',
+        label: 'OP',
+        isOp: true,
+        roomCapabilities: administratorCapabilities(),
+        conn: opConn,
+      },
     ]);
 
     initPlayback();
@@ -861,7 +869,14 @@ describe('handleRequestPlay file pipeline guard', () => {
     const opConn = dataConnection('op-1');
     setState('network.activeHostConnByPeerId', new Map([[opConn.peer, opConn]]));
     setState('network.connectedPeers', [
-      { ...connectedPeer(1), id: 'op-1', label: 'OP', isOp: true, conn: opConn },
+      {
+        ...connectedPeer(1),
+        id: 'op-1',
+        label: 'OP',
+        isOp: true,
+        roomCapabilities: administratorCapabilities(),
+        conn: opConn,
+      },
     ]);
 
     initPlayback();
@@ -884,7 +899,14 @@ describe('handleRequestPlay file pipeline guard', () => {
     const opConn = dataConnection('op-1');
     setState('network.activeHostConnByPeerId', new Map([[opConn.peer, opConn]]));
     setState('network.connectedPeers', [
-      { ...connectedPeer(1), id: 'op-1', label: 'OP', isOp: true, conn: opConn },
+      {
+        ...connectedPeer(1),
+        id: 'op-1',
+        label: 'OP',
+        isOp: true,
+        roomCapabilities: administratorCapabilities(),
+        conn: opConn,
+      },
     ]);
 
     initPlayback();
@@ -907,7 +929,14 @@ describe('handleRequestPlay file pipeline guard', () => {
     const opConn = dataConnection('op-1', send);
     setState('network.activeHostConnByPeerId', new Map([[opConn.peer, opConn]]));
     setState('network.connectedPeers', [
-      { ...connectedPeer(1), id: 'op-1', label: 'OP', isOp: true, conn: opConn },
+      {
+        ...connectedPeer(1),
+        id: 'op-1',
+        label: 'OP',
+        isOp: true,
+        roomCapabilities: administratorCapabilities(),
+        conn: opConn,
+      },
     ]);
 
     initPlayback();
@@ -933,7 +962,14 @@ describe('handleRequestPlay file pipeline guard', () => {
 
     const opConn = dataConnection('op-1');
     setState('network.connectedPeers', [
-      { ...connectedPeer(1), id: 'op-1', label: 'OP', isOp: true, conn: opConn },
+      {
+        ...connectedPeer(1),
+        id: 'op-1',
+        label: 'OP',
+        isOp: true,
+        roomCapabilities: administratorCapabilities(),
+        conn: opConn,
+      },
     ]);
 
     initPlayback();
@@ -955,7 +991,14 @@ describe('operator seek canonicalization', () => {
     setState('network.appRole', 'host');
     setState('network.activeHostConnByPeerId', new Map([[opConn.peer, opConn]]));
     setState('network.connectedPeers', [
-      { ...connectedPeer(1), id: 'op-seek', label: 'OP', isOp: true, conn: opConn },
+      {
+        ...connectedPeer(1),
+        id: 'op-seek',
+        label: 'OP',
+        isOp: true,
+        roomCapabilities: administratorCapabilities(),
+        conn: opConn,
+      },
     ]);
     initPlayback();
     return opConn;

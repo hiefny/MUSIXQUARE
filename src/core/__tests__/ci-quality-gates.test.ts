@@ -450,6 +450,10 @@ describe('CI quality and supply-chain gates', () => {
       'scripts/check-durable-object-migration-contract.mts',
       'scripts/emergency-deploy.mts',
       'scripts/guard-emergency-deploy.mts',
+      'scripts/lib/bounded-response.mts',
+      'scripts/lib/json.mts',
+      'scripts/lib/release-targets.mts',
+      'scripts/lib/toml-text.mts',
       'scripts/release-deployment-state.mts',
       'scripts/release-evidence.mts',
       'scripts/release-identity.mts',
@@ -499,6 +503,12 @@ describe('CI quality and supply-chain gates', () => {
         branches: 57,
         functions: 65,
         lines: 72,
+      },
+      'scripts/lib/bounded-response.mts': {
+        statements: 87,
+        branches: 77,
+        functions: 80,
+        lines: 91,
       },
       'scripts/release-deployment-state.mts': {
         statements: 70,

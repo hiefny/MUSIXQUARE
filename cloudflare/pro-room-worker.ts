@@ -746,22 +746,12 @@ interface DeveloperCommandRecord {
   keyId: string;
   idempotencyKey: string;
   status: string;
-  attempts?: number;
-  nextAttemptAtMs?: number;
   createdAtMs: number;
   expiresAtMs: number;
   retainUntilMs: number;
-  coordinatorEpoch: number;
   command: DeveloperControlCommand;
-  expected: {
-    queueItemId: string | null;
-    playlistRevision: number;
-    playbackRevision: number;
-  };
   resultCode?: string;
   completedAtMs?: number;
-  dispatchCapacityReserve?: boolean;
-  terminalCapacityReserve?: boolean;
 }
 
 interface DeveloperCommandIdempotencyRecord {
@@ -983,7 +973,6 @@ interface ProRoomState {
   accountMembers: Record<string, AccountMember>;
   anonymousAdministrators: Record<string, AnonymousAdministrator>;
   accountDeletionTombstones: Record<string, number>;
-  nextMemberDisplayNumber: number;
   ownerCredentialHash: string | null;
   pendingOwnershipTransfer: OwnershipTransferPending | null;
   completedOwnershipTransfer: OwnershipTransferCompleted | null;
@@ -1572,7 +1561,6 @@ const SESSION_CREATION_PURPOSE = 'session-create:v1';
 const OPAQUE_CREDENTIAL_MARKER = 'v1';
 const QUEUE_ADDITION_HINT_VERSION = 1;
 const DEVELOPER_COMMAND_TTL_MS = 30 * 1000;
-const DEVELOPER_COMMAND_MAX_ATTEMPTS = 3;
 const INTERNAL_SERVICE_RESPONSE_TIMEOUT_MS = 2_000;
 const INTERNAL_SERVICE_RESPONSE_MAX_BYTES = 16 * 1024;
 const DEVELOPER_COMMAND_RETENTION_MS = 10 * 60 * 1000;
@@ -2237,7 +2225,6 @@ function initialRoomState(
     accountMembers: {},
     anonymousAdministrators: {},
     accountDeletionTombstones: {},
-    nextMemberDisplayNumber: 1,
     ownerCredentialHash: null,
     pendingOwnershipTransfer: null,
     completedOwnershipTransfer: null,
@@ -5624,7 +5611,6 @@ export class MusixquareProRoom {
       this.activeRoom.accountMembers = {};
     }
     const normalizedMembers: Record<string, AccountMember> = {};
-    let highestDisplayNumber = 0;
     for (const [accountId, member] of Object.entries(this.activeRoom.accountMembers)) {
       const permissions =
         member?.role === 'owner'
@@ -5660,7 +5646,6 @@ export class MusixquareProRoom {
         createdAtMs: member.createdAtMs,
         updatedAtMs: member.updatedAtMs,
       };
-      highestDisplayNumber = Math.max(highestDisplayNumber, member.displayNumber);
     }
     this.activeRoom.accountMembers = normalizedMembers;
     const normalizedOwner =
@@ -5723,17 +5708,10 @@ export class MusixquareProRoom {
         createdAtMs: administrator.createdAtMs,
         updatedAtMs: administrator.updatedAtMs,
       };
-      highestDisplayNumber = Math.max(highestDisplayNumber, administrator.displayNumber);
     }
     this.activeRoom.anonymousAdministrators = normalizedAnonymousAdministrators;
-    const storedNext = this.activeRoom.nextMemberDisplayNumber;
-    this.activeRoom.nextMemberDisplayNumber =
-      Number.isSafeInteger(storedNext) &&
-      storedNext >= 1 &&
-      storedNext <= SESSION_MAX_ITEMS + 1 &&
-      storedNext > highestDisplayNumber
-        ? storedNext
-        : Math.min(SESSION_MAX_ITEMS + 1, highestDisplayNumber + 1);
+    // A room that an earlier Worker stored still carries this unused counter.
+    Reflect.deleteProperty(this.activeRoom, 'nextMemberDisplayNumber');
 
     for (const session of Object.values(this.activeRoom.sessions || {})) {
       if (
@@ -5759,7 +5737,7 @@ export class MusixquareProRoom {
               ? session.memberDisplayNumber
               : isSafeInteger(session.peerOrdinal)
                 ? session.peerOrdinal
-                : this.nextAccountMemberDisplayNumber();
+                : this.nextLivePhysicalDeviceOrdinal();
         if (isSafeInteger(fallbackDisplayNumber)) {
           session.memberDisplayNumber = fallbackDisplayNumber;
         }
@@ -7727,19 +7705,7 @@ export class MusixquareProRoom {
       candidates.push(tombstone.cleanupAfterMs);
     }
     for (const command of Object.values(this.activeRoom.developerCommands || {})) {
-      if (command.status === 'pending' || command.status === 'dispatched') {
-        candidates.push(command.expiresAtMs);
-        if (
-          isSafeInteger(command.attempts) &&
-          command.attempts < DEVELOPER_COMMAND_MAX_ATTEMPTS &&
-          isSafeInteger(command.nextAttemptAtMs) &&
-          command.nextAttemptAtMs > nowMs
-        ) {
-          candidates.push(command.nextAttemptAtMs);
-        }
-      } else {
-        candidates.push(command.retainUntilMs);
-      }
+      candidates.push(command.status === 'pending' ? command.expiresAtMs : command.retainUntilMs);
     }
     for (const record of Object.values(this.activeRoom.developerCommandIdempotency || {})) {
       candidates.push(record.expiresAtMs);
@@ -8902,9 +8868,6 @@ export class MusixquareProRoom {
       if (capacityError) return capacityError;
       this.recordBotRateLimit(minuteKey, BOT_MEMBER_MINUTE_MS, nowMs);
       this.recordBotRateLimit(hourKey, BOT_ROOM_HOUR_MS, nowMs);
-      // The former daily policy used a different key. Remove its inert room
-      // state as soon as the new policy records a request.
-      delete this.activeRoom.botRateLimits[`bot-day:${this.activeRoom.roomCode}`];
       this.storeIdempotency(
         scope,
         parsed.value.requestId,
@@ -8989,9 +8952,7 @@ export class MusixquareProRoom {
     // idempotent replays of a previously rejected command.
     if (!isRecord(result)) return false;
     if (result.status === 'rejected' && result.resultCode === 'no_media') return 'no_media';
-    return (
-      result.status === 'pending' || result.status === 'dispatched' || result.status === 'applied'
-    );
+    return result.status === 'pending' || result.status === 'applied';
   }
 
   /**
@@ -9531,7 +9492,7 @@ export class MusixquareProRoom {
     }
 
     const activeCount = Object.values(this.activeRoom.developerCommands).filter(
-      (record) => record.status === 'pending' || record.status === 'dispatched',
+      (record) => record.status === 'pending',
     ).length;
     if (activeCount >= DEVELOPER_COMMAND_MAX_ACTIVE_ITEMS) {
       return errorResponse('COMMAND_CAPACITY_EXCEEDED', 409);
@@ -9558,12 +9519,6 @@ export class MusixquareProRoom {
       createdAtMs: nowMs,
       expiresAtMs: nowMs + DEVELOPER_COMMAND_TTL_MS,
       retainUntilMs: nowMs + DEVELOPER_COMMAND_RETENTION_MS,
-      coordinatorEpoch: this.activeRoom.presence.coordinatorEpoch,
-      expected: {
-        queueItemId: this.activeRoom.currentQueueItemId,
-        playlistRevision: this.activeRoom.playlistRevision,
-        playbackRevision: this.activeRoom.playback.revision,
-      },
       status: 'pending',
     };
     this.activeRoom.developerCommands[commandId] = record;
@@ -10666,9 +10621,7 @@ export class MusixquareProRoom {
     const evictable = ids
       .filter((id) => {
         const record = records[id];
-        return (
-          record !== undefined && record.status !== 'pending' && record.status !== 'dispatched'
-        );
+        return record !== undefined && record.status !== 'pending';
       })
       .sort((left, right) => {
         const leftRecord = records[left];
@@ -10754,9 +10707,6 @@ export class MusixquareProRoom {
     resultCode: string,
     nowMs: number,
   ) {
-    delete record.dispatchCapacityReserve;
-    delete record.terminalCapacityReserve;
-    delete record.nextAttemptAtMs;
     record.status = status;
     record.resultCode = resultCode;
     record.completedAtMs = nowMs;
@@ -10800,16 +10750,10 @@ export class MusixquareProRoom {
     );
   }
 
-  async processDeveloperCommands(nowMs = Date.now(), onlyCommandId: string | null = null) {
+  async processDeveloperCommands(nowMs: number) {
     let changed = false;
-    const onlyRecord = onlyCommandId ? this.activeRoom.developerCommands[onlyCommandId] : undefined;
-    const records: DeveloperCommandRecord[] = onlyCommandId
-      ? onlyRecord
-        ? [onlyRecord]
-        : []
-      : Object.values(this.activeRoom.developerCommands);
-    for (const record of records) {
-      if (record.status !== 'pending' && record.status !== 'dispatched') continue;
+    for (const record of Object.values(this.activeRoom.developerCommands)) {
+      if (record.status !== 'pending') continue;
       if (record.expiresAtMs <= nowMs) {
         this.completeDeveloperCommand(record, 'expired', 'expired', nowMs);
         if (this.activeRoom.pendingPlaybackTransition?.developerCommandId === record.commandId) {
@@ -11379,22 +11323,7 @@ export class MusixquareProRoom {
       session.memberDisplayNumber = 0;
       delete session.peerOrdinal;
     }
-    this.activeRoom.nextMemberDisplayNumber = Math.min(
-      PRESENCE_MAX_ITEMS + 1,
-      Math.max(
-        this.activeRoom.nextMemberDisplayNumber || 1,
-        ...Array.from(used, (value) => value + 1),
-      ),
-    );
     return changed;
-  }
-
-  nextAccountMemberDisplayNumber() {
-    // Display numbers describe the current presence epoch, not the lifetime
-    // of a resumable room cookie. A sleeping room can retain old sessions and
-    // persistent account authority for hours; those dormant records must not
-    // make the first returning listener appear as #12.
-    return this.nextLivePhysicalDeviceOrdinal();
   }
 
   livePhysicalDeviceOrdinals(excludedSession: RoomSession | null = null, nowMs?: number) {
@@ -11414,6 +11343,12 @@ export class MusixquareProRoom {
     return used;
   }
 
+  /**
+   * Display numbers describe the current presence epoch, not the lifetime of a
+   * resumable room cookie. A sleeping room can retain old sessions and
+   * persistent account authority for hours; those dormant records must not
+   * make the first returning listener appear as #12.
+   */
   nextLivePhysicalDeviceOrdinal(excludedSession: RoomSession | null = null, nowMs?: number) {
     const used = this.livePhysicalDeviceOrdinals(excludedSession, nowMs);
     const now = nowMs ?? Date.now();
@@ -11533,10 +11468,6 @@ export class MusixquareProRoom {
     if (!session.accountId) {
       session.displayName = `${DEFAULT_PEER_DISPLAY_NAME} ${peerOrdinal}`;
     }
-    this.activeRoom.nextMemberDisplayNumber = Math.min(
-      PRESENCE_MAX_ITEMS + 1,
-      Math.max(this.activeRoom.nextMemberDisplayNumber || 1, peerOrdinal + 1),
-    );
     return true;
   }
 
@@ -11566,7 +11497,7 @@ export class MusixquareProRoom {
     const participant = this.activeRoom.presence.participants[session.participantId] || null;
     const departed = participant ? { ...participant } : null;
     let memberDisplayNumber =
-      this.nextAccountMemberDisplayNumber() ?? this.nextLivePhysicalDeviceOrdinal(session);
+      this.nextLivePhysicalDeviceOrdinal() ?? this.nextLivePhysicalDeviceOrdinal(session);
     if (memberDisplayNumber === null) {
       if (options.requireUniqueDisplayNumber === true) return null;
       // Revocation must never fail open merely because every display slot is
@@ -11590,10 +11521,6 @@ export class MusixquareProRoom {
     session.peerOrdinal = memberDisplayNumber;
     session.displayName = `${DEFAULT_PEER_DISPLAY_NAME} ${memberDisplayNumber}`;
     session.role = 'member';
-    this.activeRoom.nextMemberDisplayNumber = Math.min(
-      SESSION_MAX_ITEMS + 1,
-      Math.max(this.activeRoom.nextMemberDisplayNumber || 1, memberDisplayNumber + 1),
-    );
 
     if (participant) {
       delete participant.accountId;
@@ -11660,17 +11587,10 @@ export class MusixquareProRoom {
       };
       member = newMember;
       this.activeRoom.accountMembers[account.accountId] = newMember;
-      if (displayNumber > 0) {
-        this.activeRoom.nextMemberDisplayNumber = Math.min(
-          SESSION_MAX_ITEMS + 1,
-          displayNumber + 1,
-        );
-      }
     } else {
       member.displayName = account.nickname;
       member.updatedAtMs = nowMs;
     }
-    if (!member) return null;
 
     if (linkingOwner || linkedOwner) {
       this.activeRoom.ownerAccountId = account.accountId;
@@ -12314,7 +12234,7 @@ export class MusixquareProRoom {
     const accountId = this.activeRoom.ownerAccountId;
     const purgeResponse = await this.withStateCapacityRollback(
       async () => {
-        const result = this.purgeAccountAuthority(accountId, nowMs);
+        const result = this.removeAccountAuthority(accountId, nowMs);
         if (!result?.ownerAuthorityRemoved) {
           return errorResponse('ACCOUNT_AUTHORITY_UNAVAILABLE', 503);
         }
@@ -12442,10 +12362,6 @@ export class MusixquareProRoom {
       removal: replayedOwnerRemoval ? this.activeRoom.ownerAuthorityRemoval : null,
       removedSessions,
     };
-  }
-
-  purgeAccountAuthority(accountId: string, nowMs: number) {
-    return this.removeAccountAuthority(accountId, nowMs);
   }
 
   ownerAuthorityDetachResponse(
@@ -12623,7 +12539,7 @@ export class MusixquareProRoom {
     ) {
       return errorResponse('PRO_ROOM_PERMANENTLY_DECOMMISSIONED', 410);
     }
-    const result = this.purgeAccountAuthority(parsed.value.accountId, Date.now());
+    const result = this.removeAccountAuthority(parsed.value.accountId, Date.now());
     if ((result?.changed ?? false) || this.accountIdentityMigrationPending) {
       if (result?.authorityChanged) this.activeRoom.revision += 1;
       await this.persist();
@@ -12770,13 +12686,6 @@ export class MusixquareProRoom {
     const memberDisplayNumber =
       accountMember?.displayNumber ?? (role === 'owner' ? 0 : peerOrdinal);
     if (!isSafeInteger(memberDisplayNumber)) return null;
-    const highestAssignedNumber = Math.max(memberDisplayNumber, peerOrdinal || 0);
-    if (highestAssignedNumber > 0) {
-      this.activeRoom.nextMemberDisplayNumber = Math.min(
-        SESSION_MAX_ITEMS + 1,
-        Math.max(this.activeRoom.nextMemberDisplayNumber || 1, highestAssignedNumber + 1),
-      );
-    }
     const token = credentialContext
       ? await createDeterministicOpaqueCredential(secret, credentialContext)
       : await createOpaqueCredential(secret);
@@ -13322,7 +13231,6 @@ export class MusixquareProRoom {
       currentGeneration < Number.MAX_SAFE_INTEGER ? currentGeneration + 1 : currentGeneration;
     this.activeRoom.systemAudio = initialSystemAudioState(nextGeneration);
     this.systemAudioEnd = null;
-    return true;
   }
 
   reconcileSystemAudio(nowMs: number) {
@@ -14282,7 +14190,7 @@ export class MusixquareProRoom {
     this.activeRoom.pendingPlaybackTransition = null;
     if (pending.developerCommandId) {
       const record = this.activeRoom.developerCommands[pending.developerCommandId];
-      if (record && (record.status === 'pending' || record.status === 'dispatched')) {
+      if (record?.status === 'pending') {
         this.completeDeveloperCommand(record, 'rejected', 'busy', nowMs);
       }
     }
@@ -19697,11 +19605,7 @@ export class MusixquareProRoom {
     if (accountLeasePresenceChanged) this.scheduleServerEvent(this.presenceEvent());
     changed = (await this.processDeveloperCommands(nowMs)) || changed;
     for (const [commandId, command] of Object.entries(this.activeRoom.developerCommands)) {
-      if (
-        command.status !== 'pending' &&
-        command.status !== 'dispatched' &&
-        command.retainUntilMs <= nowMs
-      ) {
+      if (command.status !== 'pending' && command.retainUntilMs <= nowMs) {
         this.syncDeveloperCommandIdempotency(command);
         delete this.activeRoom.developerCommands[commandId];
         changed = true;

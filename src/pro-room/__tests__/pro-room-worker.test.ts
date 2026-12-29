@@ -680,7 +680,7 @@ describe('PRO room server-authoritative playback', () => {
         developerCommandId: commandId,
         target: { queueItemId: secondQueueItemId },
       });
-      expect(['pending', 'dispatched']).toContain(room.developerCommands[commandId].status);
+      expect(room.developerCommands[commandId].status).toBe('pending');
       await commitCurrentTransition(context);
       expect(room.developerCommands[commandId].status).toBe('applied');
     });
@@ -7934,14 +7934,10 @@ describe('PRO room server BOT boundary', () => {
     await expect(limited.json()).resolves.toEqual({ error: 'RATE_LIMITED' });
   });
 
-  it('enforces 100 room requests in one anchored hour without inheriting the old daily key', async () => {
+  it('enforces 100 room requests in one anchored hour', async () => {
     const { worker, ownerCookie } = await activatedRoom();
     const internal = worker as unknown as { room: Record<string, any> };
     const nowMs = Date.now();
-    internal.room.botRateLimits[`bot-day:${ROOM_CODE}`] = {
-      count: 20,
-      resetAtMs: nowMs + 23 * 60 * 60 * 1000,
-    };
     internal.room.botRateLimits[`bot-room-hour-v1:${ROOM_CODE}`] = {
       count: 99,
       resetAtMs: nowMs + 60 * 60 * 1000,
@@ -7958,7 +7954,6 @@ describe('PRO room server BOT boundary', () => {
       count: 100,
       resetAtMs: nowMs + 60 * 60 * 1000,
     });
-    expect(internal.room.botRateLimits[`bot-day:${ROOM_CODE}`]).toBeUndefined();
 
     const limited = await internalBotRequest(
       worker,
@@ -13184,7 +13179,6 @@ describe('PRO admission capacity and throttle', () => {
         anonymousAdministrators: room.anonymousAdministrators,
         accountMembers: room.accountMembers,
         sessionCreateIdempotency: room.sessionCreateIdempotency,
-        nextMemberDisplayNumber: room.nextMemberDisplayNumber,
       });
     };
     const before = capture();
@@ -13379,7 +13373,6 @@ describe('PRO admission capacity and throttle', () => {
           anonymousAdministrators: room.anonymousAdministrators,
           ownerAccountId: room.ownerAccountId,
           ownerDisplayName: room.ownerDisplayName,
-          nextMemberDisplayNumber: room.nextMemberDisplayNumber,
           sessionCreateIdempotency: room.sessionCreateIdempotency,
           idempotency: room.idempotency,
         });
@@ -18315,6 +18308,8 @@ describe('persistent PRO room authentication, presence, and state', () => {
     delete minsuSessions[1]!.peerOrdinal;
     minsuSessions[2]!.peerOrdinal = 1;
     delete jisuSessions[1]!.peerOrdinal;
+    // An earlier Worker also stored a counter that nothing reads.
+    internal.room.nextMemberDisplayNumber = 7;
     await internal.persist();
 
     const restartedEnv = environment(context.bucket);
@@ -18334,7 +18329,7 @@ describe('persistent PRO room authentication, presence, and state', () => {
         .sort((left: number, right: number) => left - right);
     expect(restartedSlots(minsuAccountId)).toEqual([1, 2, 3]);
     expect(restartedSlots(jisuAccountId)).toEqual([4, 5]);
-    expect(restartedRoom.nextMemberDisplayNumber).toBe(7);
+    expect(restartedRoom).not.toHaveProperty('nextMemberDisplayNumber');
   });
 
   it('links the proven owner credential once and restores owner role on another account device', async () => {
@@ -25497,7 +25492,7 @@ describe('persistent PRO room authentication, presence, and state', () => {
     },
   );
 
-  it('uses the current cleanup retry after historical decommission and command boundaries pass', async () => {
+  it('uses the current cleanup retry after the historical decommission boundary passes', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-09-05T00:00:00.000Z'));
     const state = new FakeState();
@@ -25506,7 +25501,6 @@ describe('persistent PRO room authentication, presence, and state', () => {
       room: {
         status: string;
         decommission: { retryAtMs: number; purgeAfterMs: number } | null;
-        developerCommands: Record<string, unknown>;
       };
       ensureReady(request: Request): Promise<boolean>;
       scheduleAlarm(): Promise<void>;
@@ -25521,17 +25515,6 @@ describe('persistent PRO room authentication, presence, and state', () => {
     const nowMs = Date.now();
     internal.room.status = 'decommissioning';
     internal.room.decommission = { retryAtMs: nowMs + 60_000, purgeAfterMs: nowMs - 1 };
-    await internal.scheduleAlarm();
-    expect(state.storage.alarm).toBe(nowMs + 60_000);
-
-    internal.room.status = 'active';
-    internal.room.decommission = null;
-    internal.room.developerCommands['legacy-command'] = {
-      status: 'dispatched',
-      attempts: 1,
-      nextAttemptAtMs: nowMs - 1,
-      expiresAtMs: nowMs + 60_000,
-    };
     await internal.scheduleAlarm();
     expect(state.storage.alarm).toBe(nowMs + 60_000);
   });
@@ -36974,7 +36957,7 @@ describe('PRO room limits of uploads, tracks and commands', () => {
           ...command,
           commandId,
           idempotencyKey: `command-limit-waiting-${index}`,
-          status: index % 2 ? 'dispatched' : 'pending',
+          status: 'pending',
         };
       }
     };

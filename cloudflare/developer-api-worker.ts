@@ -2004,66 +2004,15 @@ async function ingressLimit(
   return callLimiter(env, `ingress:${ipHash}`, 'ingress-read');
 }
 
-async function authenticatedReadLimit(
+async function authenticatedLimit(
   env: DeveloperApiEnvPort,
   principal: DeveloperApiPrincipal,
+  operation: Exclude<RateOperation, 'ingress-read'>,
 ): Promise<RateLimitResult | null> {
   return callLimiter(
     env,
     `room:${proRoomObjectName(principal.roomCode, principal.roomGeneration)}`,
-    'authenticated-read',
-    principal.keyId,
-    principal.roomGeneration,
-  );
-}
-
-async function authenticatedCommandLimit(
-  env: DeveloperApiEnvPort,
-  principal: DeveloperApiPrincipal,
-): Promise<RateLimitResult | null> {
-  return callLimiter(
-    env,
-    `room:${proRoomObjectName(principal.roomCode, principal.roomGeneration)}`,
-    'authenticated-command',
-    principal.keyId,
-    principal.roomGeneration,
-  );
-}
-
-async function authenticatedQueueWriteLimit(
-  env: DeveloperApiEnvPort,
-  principal: DeveloperApiPrincipal,
-): Promise<RateLimitResult | null> {
-  return callLimiter(
-    env,
-    `room:${proRoomObjectName(principal.roomCode, principal.roomGeneration)}`,
-    'authenticated-queue-write',
-    principal.keyId,
-    principal.roomGeneration,
-  );
-}
-
-async function authenticatedMediaUploadCreateLimit(
-  env: DeveloperApiEnvPort,
-  principal: DeveloperApiPrincipal,
-): Promise<RateLimitResult | null> {
-  return callLimiter(
-    env,
-    `room:${proRoomObjectName(principal.roomCode, principal.roomGeneration)}`,
-    'authenticated-media-upload-create',
-    principal.keyId,
-    principal.roomGeneration,
-  );
-}
-
-async function authenticatedMediaUploadCompleteLimit(
-  env: DeveloperApiEnvPort,
-  principal: DeveloperApiPrincipal,
-): Promise<RateLimitResult | null> {
-  return callLimiter(
-    env,
-    `room:${proRoomObjectName(principal.roomCode, principal.roomGeneration)}`,
-    'authenticated-media-upload-complete',
+    operation,
     principal.keyId,
     principal.roomGeneration,
   );
@@ -2462,21 +2411,24 @@ async function handleApiRequest(
   }
   if (!authentication.principal) return errorResponse('UNAUTHORIZED', 401, requestId);
   const principal = authentication.principal;
-  const limiter =
+  const limiter = await authenticatedLimit(
+    env,
+    principal,
     route.kind === 'command-create' || route.kind === 'queue-mode-update'
-      ? await authenticatedCommandLimit(env, principal)
+      ? 'authenticated-command'
       : route.kind === 'queue-add' ||
           route.kind === 'queue-add-batch' ||
           route.kind === 'queue-clear' ||
           route.kind === 'queue-clear-owned' ||
           route.kind === 'queue-remove' ||
           route.kind === 'queue-reorder'
-        ? await authenticatedQueueWriteLimit(env, principal)
+        ? 'authenticated-queue-write'
         : route.kind === 'media-create'
-          ? await authenticatedMediaUploadCreateLimit(env, principal)
+          ? 'authenticated-media-upload-create'
           : route.kind === 'media-complete'
-            ? await authenticatedMediaUploadCompleteLimit(env, principal)
-            : await authenticatedReadLimit(env, principal);
+            ? 'authenticated-media-upload-complete'
+            : 'authenticated-read',
+  );
   if (!limiter) return errorResponse('BACKEND_UNAVAILABLE', 503, requestId, { retryable: true });
   if (!limiter.allowed) {
     return errorResponse('RATE_LIMITED', 429, requestId, {
@@ -2762,11 +2714,6 @@ async function handleApiRequest(
       return errorResponse('INVALID_REQUEST', 400, requestId);
     const command = parseDeveloperCommand({ ...params, type: route.intent });
     if (!command) return errorResponse('INVALID_REQUEST', 400, requestId);
-    const commandScope =
-      command.type === 'set_effects' ? SCOPE_EFFECTS_CONTROL : SCOPE_PLAYBACK_CONTROL;
-    if ((principal.scopeMask & commandScope) !== commandScope) {
-      return errorResponse('FORBIDDEN', 403, requestId);
-    }
     const facade = await facadeCommand(
       env,
       facadeRoutes.commands.create,

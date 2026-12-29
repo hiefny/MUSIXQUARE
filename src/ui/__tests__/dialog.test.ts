@@ -208,18 +208,14 @@ describe('Dialog System', () => {
     });
 
     it.each(['click', 'Enter'])(
-      'runs only the selected secondary activation hook synchronously on %s',
+      'resolves the secondary action on %s without the primary activation hook',
       async (gesture) => {
         const { showDialog } = await import('../dialog.ts');
-        const order: string[] = [];
         const primary = vi.fn();
         const promise = showDialog({
           title: 'Choose account',
           secondaryText: 'Sign in with another account',
           onPrimaryActivation: primary,
-          onSecondaryActivation: () => order.push('activation'),
-        }).then((result) => {
-          order.push(`resolved:${result.action}`);
         });
         const secondary = document.getElementById('btn-dialog-secondary')!;
         if (gesture === 'click') secondary.click();
@@ -229,10 +225,8 @@ describe('Dialog System', () => {
             new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
           );
         }
+        await expect(promise).resolves.toEqual({ action: 'secondary' });
         expect(primary).not.toHaveBeenCalled();
-        expect(order).toEqual(['activation']);
-        await promise;
-        expect(order).toEqual(['activation', 'resolved:secondary']);
       },
     );
 
@@ -268,18 +262,6 @@ describe('Dialog System', () => {
         closeDialog();
         delete (document as { execCommand?: unknown }).execCommand;
       }
-    });
-
-    it('still resolves a secondary action when its browser activation hook fails', async () => {
-      const { showDialog } = await import('../dialog.ts');
-      const promise = showDialog({
-        secondaryText: 'Sign in',
-        onSecondaryActivation: () => {
-          throw new Error('Popup blocked');
-        },
-      });
-      document.getElementById('btn-dialog-secondary')!.click();
-      await expect(promise).resolves.toEqual({ action: 'secondary' });
     });
 
     it('keeps runtime labels through added-node translation and the next ordinary dialog', async () => {
@@ -1071,14 +1053,12 @@ describe('Dialog System', () => {
         name: 'a confirmation',
         options: { title: 'Leave?', buttonText: 'Leave', secondaryText: 'Stay' },
       },
-    ])('Escape closes $name as Back does, without either activation hook', async (entry) => {
+    ])('Escape closes $name as Back does, without the activation hook', async (entry) => {
       const { showDialog } = await import('../dialog.ts');
       const onPrimaryActivation = vi.fn();
-      const onSecondaryActivation = vi.fn();
       const promise = showDialog({
         ...entry.options,
         onPrimaryActivation,
-        onSecondaryActivation,
       });
       vi.advanceTimersByTime(10);
 
@@ -1088,7 +1068,6 @@ describe('Dialog System', () => {
       expect(escape.defaultPrevented).toBe(true);
       expect(await promise).toEqual({ action: 'back' });
       expect(onPrimaryActivation).not.toHaveBeenCalled();
-      expect(onSecondaryActivation).not.toHaveBeenCalled();
       expect(document.getElementById('dialog-overlay')?.classList.contains('show')).toBe(false);
       vi.advanceTimersByTime(10);
     });
@@ -1680,7 +1659,6 @@ describe('Dialog System', () => {
     it('returns to the first page with the PIN kept, then cancels without a change', async () => {
       const { showDialog } = await import('../dialog.ts');
       const panel = wrapInPanel();
-      const onSecondaryActivation = vi.fn();
       const resolved = vi.fn();
       const promise = showDialog({
         title: 'Change room password',
@@ -1688,7 +1666,6 @@ describe('Dialog System', () => {
         inputField: pinField,
         buttonText: 'Next',
         secondaryText: 'Cancel',
-        onSecondaryActivation,
         choiceStep,
       });
       const observed = promise.then(resolved);
@@ -1701,7 +1678,6 @@ describe('Dialog System', () => {
       await Promise.resolve();
 
       expect(resolved).not.toHaveBeenCalled();
-      expect(onSecondaryActivation).not.toHaveBeenCalled();
       expect(title()).toBe('Change room password');
       expect(message().hidden).toBe(false);
       expect(frame().hidden).toBe(true);
@@ -1721,7 +1697,6 @@ describe('Dialog System', () => {
       secondary().click();
       expect(await promise).toMatchObject({ action: 'secondary', inputValue: '11112222' });
       await observed;
-      expect(onSecondaryActivation).toHaveBeenCalledTimes(1);
       vi.advanceTimersByTime(10);
     });
 
@@ -2180,17 +2155,15 @@ describe('history Back on dialogs', () => {
     __resetModalStackForTests();
   });
 
-  it('closes a confirmation as a cancel without running either activation hook', async () => {
+  it('closes a confirmation as a cancel without running the activation hook', async () => {
     const { offerBackToTopWindow } = await import('../dom.ts');
     const { showDialog } = await import('../dialog.ts');
     const onPrimaryActivation = vi.fn();
-    const onSecondaryActivation = vi.fn();
     const promise = showDialog({
       title: 'Leave?',
       buttonText: 'Leave',
       secondaryText: 'Stay',
       onPrimaryActivation,
-      onSecondaryActivation,
     });
     vi.advanceTimersByTime(10);
 
@@ -2198,7 +2171,6 @@ describe('history Back on dialogs', () => {
 
     expect(await promise).toMatchObject({ action: 'back' });
     expect(onPrimaryActivation).not.toHaveBeenCalled();
-    expect(onSecondaryActivation).not.toHaveBeenCalled();
     expect(document.getElementById('dialog-overlay')!.classList.contains('show')).toBe(false);
     vi.advanceTimersByTime(10);
   });
@@ -2432,14 +2404,12 @@ describe('link action under the pair', () => {
       const { showDialog } = await import('../dialog.ts');
       const order: string[] = [];
       const onPrimaryActivation = vi.fn();
-      const onSecondaryActivation = vi.fn();
       const promise = showDialog({
         title: 'Choose an account',
         buttonText: 'Continue',
         secondaryText: 'Cancel',
         linkText: 'Another account',
         onPrimaryActivation,
-        onSecondaryActivation,
         onLinkActivation: () => order.push('activation'),
       }).then((result) => {
         order.push(`resolved:${result.action}`);
@@ -2459,7 +2429,6 @@ describe('link action under the pair', () => {
       await promise;
       expect(order).toEqual(['activation', 'resolved:link']);
       expect(onPrimaryActivation).not.toHaveBeenCalled();
-      expect(onSecondaryActivation).not.toHaveBeenCalled();
       expect(link().hidden).toBe(true);
       expect(overlay().classList.contains('dialog-with-link')).toBe(false);
     },

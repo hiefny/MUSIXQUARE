@@ -731,15 +731,12 @@ function handleCurrentHostSfuFailure(reason: string): void {
   stopPendingSfuPeers();
 }
 
-function cleanupHostSfu(
-  options: { closeRemoteTracks?: boolean; resetFailureState?: boolean } = {},
-): void {
-  const { closeRemoteTracks = true, resetFailureState = true } = options;
+function cleanupHostSfu({ resetFailureState = true } = {}): void {
   hostPublishEpoch += 1;
   hostPublishAbortController?.abort();
   hostPublishAbortController = null;
 
-  if (closeRemoteTracks && hostSessionId && hostPublishedTrack) {
+  if (hostSessionId && hostPublishedTrack) {
     closeOwnedRealtimeTracks(
       hostSessionId,
       hostSessionOwnerToken,

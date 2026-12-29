@@ -177,7 +177,6 @@ declare global {
   interface Window {
     YT?: YTNamespace;
     onYouTubeIframeAPIReady?: () => void;
-    isYouTubeAPIReady?: boolean;
   }
 }
 
@@ -982,12 +981,10 @@ function settleYouTubeApiLoadAttempt(
 
   const tasks = attempt.tasks.splice(0);
   if (outcome === 'ready') {
-    window.isYouTubeAPIReady = true;
     for (const task of tasks) task.onReady();
     return;
   }
 
-  window.isYouTubeAPIReady = false;
   for (const task of tasks) task.onError?.(outcome);
 }
 
@@ -1061,7 +1058,6 @@ function runWhenYouTubeApiReady(
   if (window.YT) window.YT = undefined;
 
   setYtScriptLoading(true);
-  window.isYouTubeAPIReady = false;
   window.onYouTubeIframeAPIReady = handleYouTubeIframeApiReady;
   const tag = document.createElement('script');
   tag.src = 'https://www.youtube.com/iframe_api';

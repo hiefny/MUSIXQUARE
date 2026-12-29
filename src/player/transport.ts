@@ -705,7 +705,6 @@ export async function startHostFileAndBroadcastPlay({
   name,
   shouldApply,
   onStarted,
-  onPublished,
   requestedBy,
   context,
 }: {
@@ -714,7 +713,6 @@ export async function startHostFileAndBroadcastPlay({
   name?: string;
   shouldApply?: () => boolean;
   onStarted?: () => void;
-  onPublished?: () => void;
   /** The administrator who asked for this start, told when this device's audio is stopped. */
   requestedBy?: DataConnection;
   context: string;
@@ -811,11 +809,6 @@ export async function startHostFileAndBroadcastPlay({
       ...(name === undefined ? {} : { name }),
       hostStartAt: committedTimeline.hostStartAt,
     });
-    try {
-      onPublished?.();
-    } catch (error) {
-      log.warn(`[Transport] Post-publish continuation failed for ${context}:`, error);
-    }
   };
   const commitStarted = (): void => {
     if (startedCommitted || !occurrenceStillCurrent() || !isFilePlaybackPlaying()) return;

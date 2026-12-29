@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   appFaceMetrics,
-  builtAssetStem,
   declaresFontFace,
   disablesContextualAlternates,
   faceDescriptorMismatches,
@@ -20,6 +19,7 @@ import {
   textSymbolCodePoints,
   woff2Urls,
 } from '../../../scripts/lib/app-font-guard.mts';
+import { builtAssetStem } from '../../../scripts/public-font-sheets.mts';
 import {
   CJK_FACE_METRICS,
   HANGUL_FACE_METRICS,

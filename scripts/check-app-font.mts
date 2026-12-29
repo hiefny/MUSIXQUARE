@@ -123,7 +123,6 @@ import {
 import { readFaceResolver, readFontStacks, type FaceResolver } from './fonts/font-stacks.mts';
 import {
   appFaceMetrics,
-  builtAssetStem,
   declaresFontFace,
   disablesContextualAlternates,
   faceDescriptorMismatches,
@@ -141,6 +140,7 @@ import {
   textSymbolCodePoints,
   woff2Urls,
 } from './lib/app-font-guard.mts';
+import { builtAssetStem } from './public-font-sheets.mts';
 import {
   GENERATOR_INPUT_SHEETS,
   PRETENDARD_ALLOWLIST,

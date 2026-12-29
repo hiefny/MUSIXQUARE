@@ -22,8 +22,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
-import { builtAssetStem } from './app-font-guard.mts';
 import { parseFontFaceRules, parseUnicodeRange } from '../fonts/font-files.mts';
+import { builtAssetStem } from '../public-font-sheets.mts';
 
 /** Files and folders the train deleted; none may come back. */
 export const RETIRED_FONT_PATHS: readonly string[] = [

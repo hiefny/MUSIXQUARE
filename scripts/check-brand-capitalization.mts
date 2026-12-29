@@ -149,14 +149,6 @@ export function listBrandCopySources(repository = process.cwd()): string[] {
     });
 }
 
-export function checkBrandCapitalization(
-  repository = process.cwd(),
-): BrandCapitalizationViolation[] {
-  return listBrandCopySources(repository).flatMap((path) =>
-    findBrandCapitalizationViolations(path, readFileSync(resolve(repository, path), 'utf8')),
-  );
-}
-
 function runCli(): void {
   const sources = listBrandCopySources();
   const violations = sources.flatMap((path) =>

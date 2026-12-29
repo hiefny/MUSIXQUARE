@@ -2518,10 +2518,7 @@ function main(): void {
         ? valueArgument || DEFAULT_DIRECTORY
         : mode === 'checkpoint'
           ? valueArgument || DEFAULT_DIRECTORY
-          : mode === 'verify-current' ||
-              mode === 'verify-recovery' ||
-              mode === 'rollback' ||
-              mode === 'summary'
+          : mode === 'verify-current' || mode === 'rollback' || mode === 'summary'
             ? targetArgument || DEFAULT_DIRECTORY
             : valueArgument || DEFAULT_DIRECTORY,
   );
@@ -2619,14 +2616,13 @@ function main(): void {
         : 'false',
     );
   } else if (mode === 'verify-current') verifyCurrentRelease(directory);
-  else if (mode === 'verify-recovery') verifyRecoveryBoundary(directory);
   else if (mode === 'rollback') {
     const report = rollback(directory);
     if (report.status === 'partial-failure') process.exitCode = 1;
   } else if (mode === 'summary') summary(directory);
   else {
     throw new Error(
-      'Usage: node scripts/release-deployment-state.mts <prepare|preflight|attempt|version> <target> [directory] | record-current <target> <wait|once> [directory] | checkpoint <release-target> [directory] | <compatibility|compatibility-recheck> <release-target> <git-sha> [directory] | <service-control-forward-floor|remote-share-forward-floor|pro-system-audio-forward-floor|pro-room-entry-policy-forward-floor|standard-room-pin-forward-floor|soro-article-visibility-forward-floor> <git-sha> [directory] | <verify-current|verify-recovery|rollback|summary> [directory]',
+      'Usage: node scripts/release-deployment-state.mts <prepare|preflight|attempt|version> <target> [directory] | record-current <target> <wait|once> [directory] | checkpoint <release-target> [directory] | <compatibility|compatibility-recheck> <release-target> <git-sha> [directory] | <service-control-forward-floor|remote-share-forward-floor|pro-system-audio-forward-floor|pro-room-entry-policy-forward-floor|standard-room-pin-forward-floor|soro-article-visibility-forward-floor> <git-sha> [directory] | <verify-current|rollback|summary> [directory]',
     );
   }
 }

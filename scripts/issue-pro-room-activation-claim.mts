@@ -7,7 +7,6 @@ import {
 } from '../cloudflare/pro-room-claims.ts';
 
 export type ProvisionedProRoomCode = '000000';
-export type ProRoomClaimMode = 'activation' | 'recovery';
 
 export type ProRoomClaimRequest =
   | { mode: 'activation'; roomCode: ProvisionedProRoomCode }

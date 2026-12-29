@@ -2503,16 +2503,9 @@ async function handleAdminLogin(request: Request, env: AppEnv) {
   }
 
   const token = await createAdminSessionToken(env);
-  return json(
-    {
-      ok: true,
-      expiresIn: ADMIN_SESSION_TTL_SECONDS,
-    },
-    200,
-    {
-      'Set-Cookie': adminCookieHeader(token),
-    },
-  );
+  return json({ ok: true }, 200, {
+    'Set-Cookie': adminCookieHeader(token),
+  });
 }
 
 function handleAdminLogout(request: Request) {
@@ -2530,7 +2523,6 @@ async function handleAdminSession(request: Request, env: AppEnv) {
   return json({
     authenticated,
     configured: isAdminConfigured(env),
-    databaseConfigured: !!getAdminDb(env),
   });
 }
 
@@ -11056,8 +11048,6 @@ async function handleAdminProRoomDelete(request: Request, env: AppEnv, pathname:
       roomCode,
       roomGeneration: room.roomGeneration,
       status: payload.status,
-      purgeAfterMs: Number.isSafeInteger(payload.purgeAfterMs) ? payload.purgeAfterMs : null,
-      completedAtMs: Number.isSafeInteger(payload.completedAtMs) ? payload.completedAtMs : null,
     },
     payload.status === 'decommissioned' ? 200 : 202,
   );

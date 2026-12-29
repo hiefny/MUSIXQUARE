@@ -10,7 +10,6 @@ export const PRO_CHAT_SLOWMODE_MAX_SECONDS = 60;
 export const MAX_PRO_ROOM_MEMBERS = 100;
 export const PRO_REALTIME_EVENT_ID_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
 export const PRO_PRESENCE_INCARNATION_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{15,127}$/;
-export type ProChatModerationKind = 'clear' | 'freeze' | 'filter' | 'slowmode' | 'mute';
 export const PRO_CHAT_MODERATION_KINDS = new Set<string>([
   'clear',
   'freeze',

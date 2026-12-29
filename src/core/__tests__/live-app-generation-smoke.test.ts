@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -6,15 +8,15 @@ import {
   APP_GENERATION_TIMEOUT_MS,
   extractMainScript,
   expectedAppAssetGraph,
-  expectedMainAsset,
   expectedMainScript,
+  readPublicAsset,
   readPublicIndex,
-  readPublicMainAsset,
   verifyPublicAppGeneration,
 } from '../../../scripts/live-app-generation-smoke.mts';
 
 const EXPECTED_MAIN = '/assets/main-Cand1234.js';
 const EXPECTED_ASSET = new TextEncoder().encode('console.log("candidate");');
+const EXPECTED_SHA256 = createHash('sha256').update(EXPECTED_ASSET).digest('hex');
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -110,23 +112,19 @@ describe('live app generation smoke', () => {
       EXPECTED_MAIN,
     ];
     const read = vi.fn(async () => ({ status: 200, mainScript: sequence.shift() ?? null }));
-    const expectedAsset = await expectedMainAsset({
-      mainScript: EXPECTED_MAIN,
-      read: async () => EXPECTED_ASSET,
-    });
     const readAsset = vi.fn(async () => ({
       assetUrl: EXPECTED_MAIN,
       status: 200,
       contentType: 'application/javascript; charset=utf-8',
-      byteLength: expectedAsset.byteLength,
-      sha256: expectedAsset.sha256,
+      byteLength: EXPECTED_ASSET.byteLength,
+      sha256: EXPECTED_SHA256,
     }));
 
     await expect(
       verifyPublicAppGeneration({
         expectedMain: EXPECTED_MAIN,
-        expectedAssetBytes: expectedAsset.byteLength,
-        expectedAssetSha256: expectedAsset.sha256,
+        expectedAssetBytes: EXPECTED_ASSET.byteLength,
+        expectedAssetSha256: EXPECTED_SHA256,
         read,
         readAsset,
         sleep: async () => undefined,
@@ -172,10 +170,6 @@ describe('live app generation smoke', () => {
   });
 
   it('GETs and hashes the same-origin JavaScript asset with a bounded body', async () => {
-    const expectedAsset = await expectedMainAsset({
-      mainScript: EXPECTED_MAIN,
-      read: async () => EXPECTED_ASSET,
-    });
     const fetchMock = vi.fn(
       async () =>
         new Response(EXPECTED_ASSET, {
@@ -185,14 +179,12 @@ describe('live app generation smoke', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(
-      readPublicMainAsset({ mainScript: EXPECTED_MAIN, timeoutMs: 1_000 }),
-    ).resolves.toEqual({
+    await expect(readPublicAsset({ assetUrl: EXPECTED_MAIN, timeoutMs: 1_000 })).resolves.toEqual({
       assetUrl: EXPECTED_MAIN,
       status: 200,
       contentType: 'text/javascript; charset=utf-8',
-      byteLength: expectedAsset.byteLength,
-      sha256: expectedAsset.sha256,
+      byteLength: EXPECTED_ASSET.byteLength,
+      sha256: EXPECTED_SHA256,
     });
     expect(fetchMock).toHaveBeenCalledWith(
       `https://musixquare.com${EXPECTED_MAIN}`,

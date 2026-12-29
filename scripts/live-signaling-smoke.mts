@@ -486,7 +486,7 @@ export async function readAlternateSignalingSurface({
       redirect: 'error',
       signal: AbortSignal.timeout(MESSAGE_TIMEOUT_MS),
     }),
-    fetcher(`${ALTERNATE_SIGNALING_HTTP_ORIGIN}${roomServiceRoutes.dispatch}`, {
+    fetcher(`${ALTERNATE_SIGNALING_HTTP_ORIGIN}${roomServiceRoutes.decommission}`, {
       headers: { Accept: 'application/json' },
       redirect: 'error',
       signal: AbortSignal.timeout(MESSAGE_TIMEOUT_MS),

@@ -591,10 +591,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     });
   }
 
-  send(
-    channel: 'chat' | 'presence' | 'control-ready' | 'system-audio-signal',
-    payload: JsonRecord,
-  ): boolean {
+  send(channel: 'chat' | 'system-audio-signal', payload: JsonRecord): boolean {
     const socket = this.#socket;
     if (!socket || socket.readyState !== WebSocket.OPEN) return false;
     try {

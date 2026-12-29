@@ -6114,12 +6114,6 @@ export class MusixquareRoom {
       if (request.method !== 'POST' || url.search || url.hash) {
         return json({ error: 'NOT_FOUND' }, 404);
       }
-      if (url.pathname === roomServiceRoutes.dispatch) {
-        return json({ error: 'PRO_COORDINATOR_REMOVED' }, 409);
-      }
-      if (url.pathname === roomServiceRoutes.invalidate) {
-        return json({ error: 'PRO_COORDINATOR_REMOVED' }, 409);
-      }
       if (proRealtimeBroadcast) {
         return this.enqueueProAdmission(() => this.handleInternalProRealtimeBroadcast(request));
       }
@@ -6206,16 +6200,13 @@ export class MusixquareRoom {
 
     if (role === 'host') {
       this.acceptPendingHost(server, roomId, peerId);
-    } else if (role === 'guest') {
+    } else {
       await this.acceptGuest(
         server,
         roomId,
         peerId,
         await this.standardPinAttemptKeyFor(request, roomId),
       );
-    } else {
-      this.acceptSocket(server, null, ['role:invalid']);
-      closeWithError(server, 'invalid-id', 'INVALID_ROLE');
     }
 
     return webSocketUpgradeResponse(client);
@@ -6402,29 +6393,20 @@ export class MusixquareRoom {
   private async handleInternalOwnerAccountDeletedFence(request: Request): Promise<Response> {
     const value = await readBoundedJson(request, INTERNAL_ADMIN_BODY_MAX_BYTES);
     const roomGeneration = internalProRoomGeneration(request, value);
-    if (!isRecord(value)) return json({ error: 'INVALID_REQUEST' }, 400);
-    const keys = Object.keys(value).sort();
-    const legacyKeys =
-      keys.length >= 1 &&
-      keys.length <= 2 &&
-      keys.includes('roomCode') &&
-      keys.every((key) => key === 'roomCode' || key === 'roomGeneration');
-    const exactRequiredKeys = [
-      'fencedCoordinatorEpoch',
-      'removalId',
-      'removedOwnerAuthorityEpoch',
-      'roomCode',
-    ];
-    const exactKeys =
-      keys.length >= exactRequiredKeys.length &&
-      keys.length <= exactRequiredKeys.length + 1 &&
-      exactRequiredKeys.every((key) => keys.includes(key)) &&
-      keys.every((key) => exactRequiredKeys.includes(key) || key === 'roomGeneration');
     if (
-      (!legacyKeys && !exactKeys) ||
+      !hasExactKeys(
+        value,
+        ['roomCode', 'removalId', 'removedOwnerAuthorityEpoch', 'fencedCoordinatorEpoch'],
+        ['roomGeneration'],
+      ) ||
       !isProNamespaceRoomCode(value.roomCode) ||
       request.headers.get('x-mxqr-pro-room-code') !== value.roomCode ||
-      roomGeneration === null
+      roomGeneration === null ||
+      typeof value.removalId !== 'string' ||
+      !OWNER_AUTHORITY_REMOVAL_ID_RE.test(value.removalId) ||
+      !isSafeInteger(value.removedOwnerAuthorityEpoch) ||
+      value.removedOwnerAuthorityEpoch < 0 ||
+      !isValidProEpoch(value.fencedCoordinatorEpoch)
     ) {
       return json({ error: 'INVALID_REQUEST' }, 400);
     }
@@ -6441,61 +6423,6 @@ export class MusixquareRoom {
       (existing.roomCode !== roomCode || existing.roomGeneration !== roomGeneration)
     ) {
       return json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409);
-    }
-    if (legacyKeys) {
-      // Rolling deploy compatibility: an older App Worker knows only the
-      // room/generation contract. Preserve its fail-closed behavior without
-      // pretending that it proved a specific PRO removal. A later exact
-      // request can atomically upgrade this v1 fence; same-epoch authority can
-      // never clear it in the meantime.
-      const changed = !existing;
-      const fence =
-        existing ||
-        normalizeProOwnerAccountDeletionFence({
-          v: 1,
-          roomCode,
-          roomGeneration,
-          fencedCoordinatorEpoch: meta?.coordinatorEpoch || 0,
-          installedAtMs: Date.now(),
-        });
-      if (!fence) return json({ error: 'PRO_SIGNALING_ROOM_STATE_UNAVAILABLE' }, 503);
-      if (changed) {
-        // Publish the in-isolate fence before yielding to storage. A frame
-        // racing this write observes the fence synchronously; persistence keeps
-        // the same denial across hibernation and deployments.
-        this.proOwnerAccountDeletionFence = fence;
-        for (const socket of typeof this.state.getWebSockets === 'function'
-          ? this.state.getWebSockets()
-          : []) {
-          const attachment = readAttachment(socket);
-          if (attachment?.roomKind !== 'pro') continue;
-          closeSocket(socket, 1008, 'PRO_OWNER_ACCOUNT_DELETED');
-        }
-        this.proMembers.clear();
-        this.proSocketsValidated = true;
-      }
-      // A prior failed write can leave this deny fence only in memory. A
-      // successful replay must also prove the fence will survive hibernation.
-      await this.state.storage.put(PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY, fence);
-      return json({
-        ok: true,
-        roomCode,
-        ...proRoomGenerationWireFields(roomGeneration),
-        status: 'suspended',
-        reason: 'owner_account_deleted',
-        changed,
-      });
-    }
-
-    if (
-      !exactKeys ||
-      typeof value.removalId !== 'string' ||
-      !OWNER_AUTHORITY_REMOVAL_ID_RE.test(value.removalId) ||
-      !isSafeInteger(value.removedOwnerAuthorityEpoch) ||
-      value.removedOwnerAuthorityEpoch < 0 ||
-      !isValidProEpoch(value.fencedCoordinatorEpoch)
-    ) {
-      return json({ error: 'INVALID_REQUEST' }, 400);
     }
     const exactValue = {
       roomCode,
@@ -6542,6 +6469,8 @@ export class MusixquareRoom {
       existing.removedOwnerAuthorityEpoch === exactValue.removedOwnerAuthorityEpoch &&
       existing.fencedCoordinatorEpoch === requestedCoordinatorEpoch;
     if (exactExisting) {
+      // A prior failed write can leave this deny fence only in memory. A
+      // successful replay must also prove the fence will survive hibernation.
       await this.state.storage.put(PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY, existing);
       return exactResponse('installed', false, requestedCoordinatorEpoch);
     }
@@ -7625,14 +7554,7 @@ export class MusixquareRoom {
       if (!deletion) return;
       if (!this.currentStandardRoomAttachment(ws)) return;
       const accountSubject = deletion.accountSubject;
-      let deletedMemberId: string | undefined = deletion.memberId;
       const directory = await this.loadStandardRoomMembers();
-      const directoryEntry = directory.entries.find(
-        (entry) => entry.accountSubject === accountSubject,
-      );
-      if (!/^member_[A-Za-z0-9_-]{22}$/.test(String(deletedMemberId || ''))) {
-        deletedMemberId = directoryEntry?.memberId;
-      }
       await this.saveStandardRoomMembers({
         v: 1,
         entries: directory.entries.filter((entry) => entry.accountSubject !== accountSubject),
@@ -7652,17 +7574,13 @@ export class MusixquareRoom {
         serializeSocketAttachment(peerSocket, cleared);
         this.notifyStandardRoomIdentity(peerSocket, cleared, 'deleted');
       }
-      if (
-        this.host &&
-        typeof deletedMemberId === 'string' &&
-        /^member_[A-Za-z0-9_-]{22}$/.test(deletedMemberId)
-      ) {
+      if (this.host) {
         // The room host owns Standard-room grants in RAM. This server-issued
         // pseudonymous event revokes the durable grant even when every
         // physical account lease expired before account deletion completed.
         sendChecked(this.host, {
           type: 'account-member-deleted',
-          memberId: deletedMemberId,
+          memberId: deletion.memberId,
         });
       }
       await this.scheduleMaintenanceAlarm();
@@ -8157,11 +8075,6 @@ export class MusixquareRoom {
         return;
       }
       sendChecked(targetSocket, this.proRealtimeRelay(normalized, actor));
-      return;
-    }
-
-    if (normalized.channel !== 'chat') {
-      this.broadcastProRealtimeRelay(ws, liveAttachment, normalized);
       return;
     }
 

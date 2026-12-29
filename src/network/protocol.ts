@@ -13,7 +13,6 @@ import {
   CHUNK_SIZE,
   MAX_EARLY_PRELOAD_CHUNKS,
   REMOTE_SHARE_MAX_BYTES,
-  BOT_RATE_LIMIT_MAX_RETRY_SECONDS,
   MAX_GUEST_SLOTS,
   MAX_SENDER_LABEL_LENGTH,
   PLAYLIST_SLOT_COUNT,
@@ -92,10 +91,6 @@ const DOWNLOAD_TOKEN_MAX_LENGTH = 2048;
 const PRO_PEER_ID_RE = /^[A-Za-z0-9_-]{1,96}$/;
 const STANDARD_ROOM_MEMBER_ID_RE = /^member_[A-Za-z0-9_-]{22}$/;
 const ROOM_MEMBER_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
-// Shared with the authenticated PRO API idempotency-key contract. BOT chat
-// correlation ids are opaque, bounded tokens; they never contain a room or
-// participant identity.
-const BOT_REQUEST_ID_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
 // Host-created, opaque transition identity. The production generator uses
 // URL-safe base36/UUID-like components; keeping the wire alphabet narrow also
 // prevents control characters from reaching diagnostics and map keys.
@@ -215,39 +210,6 @@ function isRemoteFileShare(d: Record<string, unknown>): boolean {
     d.downloadToken.length <= DOWNLOAD_TOKEN_MAX_LENGTH &&
     DOWNLOAD_TOKEN_RE.test(d.downloadToken)
   );
-}
-
-function isBotChatResult(value: unknown): boolean {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const result = value as Record<string, unknown>;
-  switch (result.kind) {
-    case 'answer':
-      return (
-        hasExactKeys(result, ['kind', 'text']) &&
-        typeof result.text === 'string' &&
-        result.text.trim().length > 0 &&
-        result.text.length <= 500
-      );
-    case 'added':
-      return (
-        hasExactKeys(result, ['kind', 'count', 'playbackChanged']) &&
-        Number.isSafeInteger(result.count) &&
-        (result.count as number) >= 1 &&
-        (result.count as number) <= 3 &&
-        typeof result.playbackChanged === 'boolean'
-      );
-    case 'failed':
-      return hasExactKeys(result, ['kind']);
-    case 'rate_limited':
-      return (
-        hasExactKeys(result, ['kind', 'retryAfterSeconds']) &&
-        Number.isSafeInteger(result.retryAfterSeconds) &&
-        (result.retryAfterSeconds as number) >= 1 &&
-        (result.retryAfterSeconds as number) <= BOT_RATE_LIMIT_MAX_RETRY_SECONDS
-      );
-    default:
-      return false;
-  }
 }
 
 // Max 200,000 chunks ≈ 12.2 GiB at 64 KiB/chunk; prevents an unbounded total.
@@ -1019,10 +981,7 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     typeof d.text === 'string' &&
     d.text.length <= 4000 &&
     (d.senderMemberId === undefined ||
-      (typeof d.senderMemberId === 'string' &&
-        STANDARD_ROOM_MEMBER_ID_RE.test(d.senderMemberId))) &&
-    (d.botRequestId === undefined ||
-      (typeof d.botRequestId === 'string' && BOT_REQUEST_ID_RE.test(d.botRequestId))),
+      (typeof d.senderMemberId === 'string' && STANDARD_ROOM_MEMBER_ID_RE.test(d.senderMemberId))),
   [MSG.CHAT_WHISPER]: (d) =>
     typeof d.text === 'string' && d.text.length <= 4000 && typeof d.targetId === 'string',
   // text is required for back-compat fallback; i18nKey/i18nParams are optional
@@ -1038,13 +997,6 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     d.text.length <= 4000 &&
     (d.i18nKey === undefined || (typeof d.i18nKey === 'string' && d.i18nKey.length < 128)) &&
     (d.i18nParams === undefined || (typeof d.i18nParams === 'object' && d.i18nParams !== null)),
-  [MSG.CHAT_BOT_RESULT]: (d) =>
-    hasExactKeys(d, ['type', 'requestId', 'senderId', 'result']) &&
-    typeof d.requestId === 'string' &&
-    BOT_REQUEST_ID_RE.test(d.requestId) &&
-    typeof d.senderId === 'string' &&
-    PRO_PEER_ID_RE.test(d.senderId) &&
-    isBotChatResult(d.result),
   [MSG.HOST_COMMAND_REJECTED]: (d) =>
     (d.reason === 'host-hidden' || d.reason === 'demo-active') &&
     isBoundedWireString(d.command, 64),

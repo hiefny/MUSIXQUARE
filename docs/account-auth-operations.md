@@ -278,7 +278,8 @@ Its signed creation time selects the newest scoped cookie regardless of header
 order, even after that session's database row is revoked. A revoked newest
 session returns anonymous instead of falling back to an older login. The plain
 `__Host-mxqr_account` name belongs to sign-ins that have all expired: it signs
-nobody in, and a response to a request that carries it removes it.
+nobody in, and the account routes under `/api/auth/` remove it when they read
+the session.
 
 Cookie cleanup targets only names carried by the request, and login replaces
 the predecessor sessions carried by its callback. Session cookies use an

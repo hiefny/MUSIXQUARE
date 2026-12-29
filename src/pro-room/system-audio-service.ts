@@ -111,7 +111,6 @@ const MAX_DIRECT_TARGETS = MAX_SYSTEM_AUDIO_DEVICES - 1;
 let controller: ProRoomSystemAudioController | null = null;
 let latestSnapshot: ProRoomSnapshot | null = null;
 let latestView: ProRoomSystemAudioViewState = idleView();
-let remoteOwnerDisplayName: string | null = null;
 let refreshFlight: Promise<ProRoomSystemAudioState> | null = null;
 let queuedForcedRefresh: Promise<ProRoomSystemAudioState> | null = null;
 let listenersRegistered = false;
@@ -352,8 +351,6 @@ function idleView(): ProRoomSystemAudioViewState {
     ownerParticipantId: null,
     isLocalOwner: false,
     localRequestPending: false,
-    canStart: false,
-    canStop: false,
     claimExpiresAt: null,
     liveExpiresAt: null,
     publication: null,
@@ -600,9 +597,7 @@ function ownerDisplayName(state: ProRoomSystemAudioState | null): string | null 
   return (
     latestSnapshot?.presence.participants.find(
       (participant) => participant.participantId === state.ownerParticipantId,
-    )?.displayName ??
-    remoteOwnerDisplayName ??
-    state.ownerParticipantId
+    )?.displayName ?? state.ownerParticipantId
   );
 }
 
@@ -1608,8 +1603,6 @@ function onControllerState(view: ProRoomSystemAudioViewState): void {
       ownerParticipantId: view.ownerParticipantId,
       isLocalOwner: view.isLocalOwner,
       localRequestPending: view.localRequestPending,
-      canStart: view.canStart,
-      canStop: view.canStop,
       claimExpiresAt: view.claimExpiresAt,
       liveExpiresAt: view.liveExpiresAt,
     },
@@ -1753,7 +1746,6 @@ export function bindProSystemAudioSession(snapshot: ProRoomSnapshot): void {
     boundSessionKey = nextSessionKey;
   }
   latestSnapshot = snapshot;
-  remoteOwnerDisplayName = null;
   controller?.bindSession(snapshot);
   checkShareRight(snapshot);
   const state = controller?.getCurrentState();
@@ -1801,7 +1793,6 @@ export function resetProSystemAudioService(): string | null {
   }
   latestSnapshot = null;
   latestView = idleView();
-  remoteOwnerDisplayName = null;
   refreshFlight = null;
   queuedForcedRefresh = null;
   oversizedDirectRefreshFlight = null;

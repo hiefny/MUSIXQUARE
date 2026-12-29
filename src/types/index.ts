@@ -1245,8 +1245,6 @@ interface ProSystemAudioUiState {
   ownerParticipantId: string | null;
   isLocalOwner: boolean;
   localRequestPending: boolean;
-  canStart: boolean;
-  canStop: boolean;
   claimExpiresAt: number | null;
   liveExpiresAt: number | null;
 }

@@ -38,8 +38,6 @@ function shareView(
     ownerParticipantId: phase === 'idle' ? null : 'participant_remote',
     isLocalOwner: false,
     localRequestPending: false,
-    canStart: false,
-    canStop: false,
     claimExpiresAt: null,
     liveExpiresAt: null,
     publication: null,

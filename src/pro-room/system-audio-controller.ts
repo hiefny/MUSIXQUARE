@@ -50,8 +50,6 @@ export interface ProRoomSystemAudioViewState {
   ownerParticipantId: string | null;
   isLocalOwner: boolean;
   localRequestPending: boolean;
-  canStart: boolean;
-  canStop: boolean;
   claimExpiresAt: number | null;
   liveExpiresAt: number | null;
   publication: ProRoomSystemAudioPublication | null;
@@ -192,9 +190,6 @@ export class ProRoomSystemAudioController {
     const localRequestPending = this.#acquirePending;
     const phase = localRequestPending ? 'preparing' : (state?.status ?? 'idle');
     const isLocalOwner = this.#isLocalOwner(state);
-    const hasCredential = Boolean(
-      state && this.#lease && this.#lease.generation === state.generation && isLocalOwner,
-    );
     return {
       roomCode: session?.roomCode ?? null,
       initialized: state !== null,
@@ -203,8 +198,6 @@ export class ProRoomSystemAudioController {
       ownerParticipantId: state?.ownerParticipantId ?? null,
       isLocalOwner,
       localRequestPending,
-      canStart: Boolean(session && state?.status === 'idle' && !localRequestPending),
-      canStop: Boolean(state && state.status !== 'idle' && isLocalOwner && hasCredential),
       claimExpiresAt: state?.claimExpiresAt ?? null,
       liveExpiresAt: state?.liveExpiresAt ?? null,
       publication: clonePublication(state?.publication ?? null),

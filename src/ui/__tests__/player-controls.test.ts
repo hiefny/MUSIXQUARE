@@ -113,8 +113,6 @@ const proSystemAudio = vi.hoisted(() => ({
     ownerParticipantId: null as string | null,
     isLocalOwner: false,
     localRequestPending: false,
-    canStart: true,
-    canStop: false,
     claimExpiresAt: null as number | null,
     liveExpiresAt: null as number | null,
     publication: null,
@@ -204,8 +202,6 @@ beforeEach(() => {
     ownerParticipantId: null,
     isLocalOwner: false,
     localRequestPending: false,
-    canStart: true,
-    canStop: false,
     claimExpiresAt: null,
     liveExpiresAt: null,
     publication: null,
@@ -2698,7 +2694,6 @@ describe('PRO room media-source capabilities', () => {
       phase: 'live',
       generation: 9,
       ownerParticipantId: 'participant-2',
-      canStart: false,
     });
     proSystemAudio.ownerName = 'Peer 2';
     const startSpy = vi.fn();
@@ -3227,7 +3222,7 @@ describe('system audio option while a share prepares', () => {
       disposeActivityProbe = configureSystemAudioCaptureActivityProbe(() => true);
       const elements = setup(room);
       if (room === 'pro') {
-        Object.assign(proSystemAudio.view, { phase: 'live', isLocalOwner: true, canStart: false });
+        Object.assign(proSystemAudio.view, { phase: 'live', isLocalOwner: true });
         proSystemAudio.ownerName = 'Peer 1';
       }
       openPicker(elements, elements.addMedia);
@@ -3245,7 +3240,7 @@ describe('system audio option while a share prepares', () => {
     "asks to wait while the room still holds this device's own ended %s share",
     (phase) => {
       const elements = setup('pro');
-      Object.assign(proSystemAudio.view, { phase, isLocalOwner: true, canStart: false });
+      Object.assign(proSystemAudio.view, { phase, isLocalOwner: true });
       proSystemAudio.ownerName = 'Peer 1';
       openPicker(elements);
 
@@ -3525,7 +3520,6 @@ describe('initPlayerControls playback mode rendering', () => {
     Object.assign(proSystemAudio.view, {
       phase: 'live',
       isLocalOwner: true,
-      canStop: true,
     });
   }
 
@@ -3615,7 +3609,6 @@ describe('initPlayerControls playback mode rendering', () => {
         setState('network.hostConn', makeConnection('host-1'));
       } else {
         proSystemAudio.view.isLocalOwner = false;
-        proSystemAudio.view.canStop = false;
         bus.emit('pro-system-audio:state-changed', { ...proSystemAudio.view }, null);
       }
 

@@ -16458,6 +16458,18 @@ describe('persistent PRO room bootstrap and activation', () => {
     });
   });
 
+  it('takes a session only from its cookie', async () => {
+    const { worker, ownerCookie } = await activatedRoom();
+    const token = ownerCookie.match(/__Host-mxqr_pro_session_[0-9]{6}=([^;]+)/)![1]!;
+    const withHeader = request('/snapshot', {}, ownerCookie);
+    withHeader.headers.set('authorization', `Bearer ${token}`);
+    expect((await worker.fetch(withHeader)).status).toBe(200);
+    withHeader.headers.delete('cookie');
+    const refused = await worker.fetch(new Request(withHeader));
+    expect(refused.status).toBe(401);
+    expect(await responseJson(refused)).toEqual({ error: 'SESSION_REQUIRED' });
+  });
+
   it('atomically activates an owner session and returns a contract-valid snapshot', async () => {
     const { worker, state, ownerCookie } = await activatedRoom();
     const response = await worker.fetch(request('/snapshot', {}, ownerCookie));
@@ -17474,7 +17486,7 @@ describe('persistent PRO room bootstrap and activation', () => {
     // entry-policy nor the playlist opt-in, and nothing sends the retired
     // effects-only version header.
     expect(preflight.headers.get('access-control-allow-headers')).toBe(
-      'content-type,idempotency-key,authorization,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-pro-playing-checkpoint,x-mxqr-pro-entry-ticket,x-mxqr-pro-known-playlist,x-mxqr-app-build,x-mxqr-device-platform',
+      'content-type,idempotency-key,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-pro-playing-checkpoint,x-mxqr-pro-entry-ticket,x-mxqr-pro-known-playlist,x-mxqr-app-build,x-mxqr-device-platform',
     );
 
     for (const previewOrigin of ['http://localhost:4173', 'http://127.0.0.1:4173']) {

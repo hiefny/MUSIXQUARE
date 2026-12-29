@@ -239,7 +239,6 @@ interface DurableObjectStoragePort {
   put(key: string | Record<string, unknown>, value?: unknown): Promise<void>;
   delete(key: string | string[]): Promise<unknown>;
   transaction?<T>(callback: (storage: DurableObjectStoragePort) => Promise<T>): Promise<T>;
-  getAlarm?(): Promise<number | null>;
   setAlarm(value: number): Promise<void>;
   deleteAlarm(): Promise<void>;
 }
@@ -1897,7 +1896,7 @@ function corsHeaders(origin: string): HeaderRecord {
     'access-control-allow-credentials': 'true',
     'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
     'access-control-allow-headers':
-      'content-type,idempotency-key,authorization,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-pro-playing-checkpoint,x-mxqr-pro-entry-ticket,x-mxqr-pro-known-playlist,x-mxqr-app-build,x-mxqr-device-platform',
+      'content-type,idempotency-key,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-pro-playing-checkpoint,x-mxqr-pro-entry-ticket,x-mxqr-pro-known-playlist,x-mxqr-app-build,x-mxqr-device-platform',
     'access-control-expose-headers': SYSTEM_AUDIO_END_REASON_HEADER,
     'access-control-max-age': '86400',
     vary: 'origin',
@@ -2136,14 +2135,11 @@ function ownerCookieName(roomCode: string) {
 }
 
 function requestSessionToken(request: Request, roomCode: string) {
-  const authorization = request.headers.get('authorization') || '';
-  const bearer = authorization.match(/^Bearer\s+([^\s]+)$/i);
   // The sign-in cookie wins while the browser has it. The renewed copy takes
   // over when that cookie reaches the end it was issued with.
   return (
-    bearer?.[1] ??
-    (cookieValue(request, sessionCookieName(roomCode)) ||
-      cookieValue(request, renewedSessionCookieName(roomCode)))
+    cookieValue(request, sessionCookieName(roomCode)) ||
+    cookieValue(request, renewedSessionCookieName(roomCode))
   );
 }
 

@@ -58,7 +58,7 @@ describe('CI quality and supply-chain gates', () => {
     ).toBeNull();
   });
 
-  it('runs browser smoke against the exact production candidate before rebuilding for deep E2E', () => {
+  it('runs browser smoke against the exact production candidate, apart from the deep E2E rebuild', () => {
     expect(packageJson.scripts['test:e2e:candidate']).toContain(
       '--config=playwright.candidate.config.ts',
     );
@@ -66,18 +66,16 @@ describe('CI quality and supply-chain gates', () => {
     expect(packageJson.scripts.prepreview).toBeUndefined();
     expect(ciWorkflow).toContain('name: Upload production bundle for browser verification');
     expect(ciWorkflow).toContain('name: Download exact production candidate');
-    expect(ciWorkflow).toContain('needs: candidate');
     expect(ciWorkflow).toContain('run: npm run test:e2e:candidate');
-    expect(ciWorkflow).toMatch(
-      /browser-gate:\s*[\s\S]*?timeout-minutes: 55[\s\S]*?name: Run production candidate browser and Service Worker smoke\s*[\s\S]*?timeout-minutes: 6\s*[\s\S]*?run: npm run test:e2e:candidate[\s\S]*?name: Run critical browser paths\s*[\s\S]*?timeout-minutes: 12\s*[\s\S]*?run: npm run test:e2e:critical/,
-    );
-
     const candidateJobStart = ciWorkflow.indexOf('\n  candidate:');
-    const browserJobStart = ciWorkflow.indexOf('\n  browser-gate:');
+    const smokeJobStart = ciWorkflow.indexOf('\n  candidate-browser:');
+    const criticalJobStart = ciWorkflow.indexOf('\n  browser-gate:');
     expect(candidateJobStart).toBeGreaterThan(-1);
-    expect(browserJobStart).toBeGreaterThan(candidateJobStart);
-    const candidateJob = ciWorkflow.slice(candidateJobStart, browserJobStart);
-    const browserJob = ciWorkflow.slice(browserJobStart);
+    expect(smokeJobStart).toBeGreaterThan(candidateJobStart);
+    expect(criticalJobStart).toBeGreaterThan(smokeJobStart);
+    const candidateJob = ciWorkflow.slice(candidateJobStart, smokeJobStart);
+    const smokeJob = ciWorkflow.slice(smokeJobStart, criticalJobStart);
+    const criticalJob = ciWorkflow.slice(criticalJobStart);
     const artifactName = 'browser-production-candidate-${{ github.sha }}-${{ github.run_id }}';
     expect(candidateJob).toContain(`name: ${artifactName}`);
     expect(candidateJob).toContain('path: dist/');
@@ -91,16 +89,73 @@ describe('CI quality and supply-chain gates', () => {
     expect(candidateJob).toMatch(
       /name: production-candidate-\$\{\{ github\.sha \}\}-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}[\s\S]*?retention-days: 30/u,
     );
-    expect(browserJob).toContain(`name: ${artifactName}`);
-    expect(browserJob).toContain('path: dist');
-
-    const candidateSmokeIndex = ciWorkflow.indexOf('run: npm run test:e2e:candidate');
-    const deepE2eIndex = ciWorkflow.indexOf('run: npm run test:e2e:critical');
-    expect(candidateSmokeIndex).toBeGreaterThan(-1);
-    expect(deepE2eIndex).toBeGreaterThan(candidateSmokeIndex);
+    expect(smokeJob).toContain(`name: ${artifactName}`);
+    expect(smokeJob).toContain('path: dist');
+    expect(smokeJob).toContain('\n    needs: candidate\n');
+    // Without its own condition a job is skipped whenever an earlier job of its
+    // chain was skipped, as `changes` is on main.
+    expect(smokeJob).toContain(
+      "\n    if: ${{ !cancelled() && needs.candidate.result == 'success' }}\n",
+    );
+    expect(smokeJob).toMatch(
+      /timeout-minutes: 43[\s\S]*?name: Run production candidate browser and Service Worker smoke\s*[\s\S]*?timeout-minutes: 6\s*[\s\S]*?run: npm run test:e2e:candidate/,
+    );
+    // The critical suite rebuilds dist, so it must never share a job with the
+    // candidate; it also has no reason to wait for it.
+    expect(smokeJob).not.toContain('test:e2e:critical');
+    expect(criticalJob).not.toContain('test:e2e:candidate');
+    expect(criticalJob).not.toContain('browser-production-candidate-');
+    expect(criticalJob).toContain('\n    needs: changes\n');
+    expect(criticalJob).toMatch(
+      /timeout-minutes: 46[\s\S]*?name: Run critical browser paths\s*[\s\S]*?timeout-minutes: 12\s*[\s\S]*?run: npm run test:e2e:critical/,
+    );
 
     const e2eTsconfig = readFileSync(resolve('tsconfig.e2e.json'), 'utf8');
     expect(e2eTsconfig).toContain('"playwright*.config.ts"');
+  });
+
+  it('leaves out jobs only for a documents-only pull request, never on main', () => {
+    const jobs = new Map(
+      ciWorkflow
+        .slice(ciWorkflow.indexOf('\njobs:\n'))
+        .split(/\n {2}(?=[a-z][a-z0-9-]*:\n)/u)
+        .slice(1)
+        .map((source) => [source.slice(0, source.indexOf(':')), source]),
+    );
+    const condition =
+      "\n    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}\n";
+    expect(
+      [...jobs].filter(([, job]) => job.includes('docs_only !=')).map(([name]) => name),
+    ).toEqual(['control-package', 'release-tooling-coverage', 'candidate', 'browser-gate']);
+    for (const name of [
+      'control-package',
+      'release-tooling-coverage',
+      'candidate',
+      'browser-gate',
+    ]) {
+      expect(jobs.get(name), name).toContain('\n    needs: changes\n');
+      expect(jobs.get(name), name).toContain(condition);
+    }
+    // Every other job runs in any case.
+    expect([...jobs].filter(([, job]) => /^ {4}if:/mu.test(job)).map(([name]) => name)).toEqual([
+      'changes',
+      'static',
+      'control-package',
+      'release-tooling-coverage',
+      'candidate',
+      'candidate-browser',
+      'browser-gate',
+    ]);
+    // On main the job is skipped, its output is empty, and nothing is left out.
+    const changes = jobs.get('changes');
+    expect(changes).toContain("\n    if: github.event_name == 'pull_request'\n");
+    expect(changes).toContain('\n          fetch-depth: 2\n');
+    expect(changes).toContain('PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}');
+    expect(changes).toContain('run: node scripts/detect-docs-only-change.mts');
+    // The guard that reads docs/ also runs outside build:checked, and a check
+    // that a path filter never starts would block the merge.
+    expect(jobs.get('static-types')).toContain('run: npm run guard:brand-capitalization');
+    expect(ciWorkflow).not.toMatch(/^\s+paths(?:-ignore)?:/mu);
   });
 
   it('keeps a real WebKit Service Worker lifecycle lane enabled', () => {
@@ -360,7 +415,7 @@ describe('CI quality and supply-chain gates', () => {
     expect(job).toContain('name: Release tooling coverage');
     expect(job).toContain('fetch-depth: 0');
     expect(job).toContain('run: npm run test:coverage:tooling');
-    expect(job).not.toContain('needs:');
+    expect(job).toContain('\n    needs: changes\n');
     expect(job).not.toContain('environment:');
     expect(job).not.toContain('secrets.');
 

@@ -871,7 +871,7 @@ export async function verifyAppFaces(
     faces = record ?? (await readAppFaces(repoRoot));
   } catch (error) {
     return [
-      `${APP_FACES_PATH} cannot be read (run npm run generate:app-faces): ${error instanceof Error ? error.message : String(error)}`,
+      `${APP_FACES_PATH} cannot be read (restore it, or run npm run generate:app-faces when it is missing): ${error instanceof Error ? error.message : String(error)}`,
     ];
   }
   if (typeof faces.tools.wawoff2 !== 'string') {
@@ -1303,7 +1303,7 @@ export async function verifyHangulFaces(
     faces = record ?? (await readHangulFaces(repoRoot));
   } catch (error) {
     return [
-      `${HANGUL_FACES_PATH} cannot be read (run npm run generate:hangul-faces): ${error instanceof Error ? error.message : String(error)}`,
+      `${HANGUL_FACES_PATH} cannot be read (restore it, or run npm run generate:hangul-faces when it is missing): ${error instanceof Error ? error.message : String(error)}`,
     ];
   }
   for (const tool of HANGUL_TOOLS) {

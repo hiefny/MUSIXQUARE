@@ -616,7 +616,7 @@ export async function verifyInterSymbolFaces(
     faces = record ?? (await readInterSymbolFaces(repoRoot));
   } catch (error) {
     return [
-      `${INTER_SYMBOL_FACES_PATH} cannot be read (run npm run generate:inter-symbol-faces): ${error instanceof Error ? error.message : String(error)}`,
+      `${INTER_SYMBOL_FACES_PATH} cannot be read (restore it, or run npm run generate:inter-symbol-faces when it is missing): ${error instanceof Error ? error.message : String(error)}`,
     ];
   }
   for (const tool of INTER_SYMBOL_TOOLS) {

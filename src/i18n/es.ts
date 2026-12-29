@@ -41,13 +41,10 @@ const es: Record<I18nKey, string> = {
   'common.pause': 'Pausar',
   'setup.carousel_pause': 'Pausar la rotación automática de diapositivas',
   'setup.carousel_dot_aria': 'Diapositiva {{current}} de {{total}}',
-  'common.message': 'Mensaje',
   'common.mix': 'Mezcla',
   'common.wait': 'Un momento...',
   'common.guest': 'Participante',
   'common.help': 'Ayuda',
-  'common.increase': 'Aumentar',
-  'common.decrease': 'Disminuir',
   'common.done': 'Listo',
   'common.sync': 'Sincronizar',
   'common.on': 'Encendido',
@@ -154,9 +151,6 @@ const es: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'Activa o desactiva los sonidos de avisos, entrada, salida y toques.',
   'settings.reverb_desc': 'Ajusta la reverberación y la resonancia del sonido.',
   'settings.eq_desc': 'Ajusta el timbre del sonido. Úsalo junto con el control de volumen.',
-  'settings.surround_desc': 'Aumenta la separación para dar más amplitud al sonido.',
-  'settings.bass_desc': 'Sintetiza bajas frecuencias para dar más pegada.',
-  'settings.exciter_desc': 'Genera frecuencias ultraaltas para dar más claridad.',
   'settings.role_center_desc':
     'Este dispositivo funciona como altavoz central.\nColócalo en el centro.',
   'settings.role_left_desc':
@@ -199,9 +193,6 @@ const es: Record<I18nKey, string> = {
   'settings.eq_off': 'Apagado',
   'settings.lowpass': 'Paso bajo',
   'settings.highpass': 'Paso alto',
-  'settings.surround_title': 'Sonido envolvente virtual',
-  'settings.bass_title': 'Graves virtuales',
-  'settings.exciter_title': 'Agudos virtuales',
   'settings.subwoofer_adjust': 'Corte del subwoofer',
   'settings.subwoofer_cutoff': 'Frecuencia de corte del subwoofer',
   'settings.default_0pct': 'Predeterminado 0%',
@@ -261,7 +252,6 @@ const es: Record<I18nKey, string> = {
   'player.select_media': 'Selecciona el contenido que quieres reproducir',
   'player.play_together': 'Sincronizar reproducción',
   'player.play_speakers': 'Usar como altavoz',
-  'player.auto_sync_label': 'Auto (ms)',
   'player.manual_sync_label': 'Sincronización manual (ms)',
 
   // Playlist
@@ -298,7 +288,6 @@ const es: Record<I18nKey, string> = {
   'playlist.copy_action': 'Copiar',
   'playlist.move_action': 'Mover',
   'playlist.video_fallback': 'Cargando...',
-  'playlist.track_fallback': 'Pista {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Reproduce para cargar la lista completa de pistas',
   'playlist.host_answer_pending': 'Esperando respuesta del dispositivo del anfitrión',
@@ -336,7 +325,6 @@ const es: Record<I18nKey, string> = {
   'connect.kick_title': 'Expulsar dispositivo',
   'connect.kick_message': '¿Expulsar a {{name}} de la sala?',
   'connect.kick_yes': 'Expulsar',
-  'connect.kick_no': 'No',
   'connect.kicked_title': 'Te han expulsado',
   'connect.kicked_message': 'El anfitrión o un administrador te expulsó.',
   'connect.copy_invite_link': 'Copiar enlace',
@@ -356,7 +344,6 @@ const es: Record<I18nKey, string> = {
     'El anfitrión definió una contraseña para la sala. Ingrésala para volver a unirte.',
   'connect.pin_changed_removed_message':
     'El anfitrión cambió la contraseña de la sala. Ingresa la nueva contraseña para volver a unirte.',
-  'connect.signaling_healthy': 'Servidor de la sala disponible',
   'connect.signaling_expired': 'Conexión a la sala finalizada',
   'connect.signaling_expired_detail':
     'El plazo para reconectarse a esta sala ha vencido.\nLa reproducción actual continúa. Si vuelves a unirte, te desconectarás de la sala actual y la reproducción se detendrá.',
@@ -364,16 +351,11 @@ const es: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Reconectando…',
   'connect.signaling_failed': 'Falló la conexión con el servidor',
   'connect.signaling_recover_action': 'Reconectar',
-  'connect.signaling_recovery_wait': 'Comprobando de nuevo el servidor de la sala.',
-  'connect.signaling_reconnecting': 'Reconectando con el servidor de la sala · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Se restableció la conexión con el servidor de la sala.',
   'connect.signaling_exhausted':
     'El servidor de la sala no responde.\nNo se pueden conectar nuevos participantes.',
   'connect.signaling_exhausted_device':
     'El servidor de la sala no responde.\nRevisa tu conexión a internet.',
   'connect.signaling_retry': 'Reintentar',
-  'connect.signaling_restart': 'Reiniciar la sala',
-  'connect.signaling_new_room': 'Crear una sala nueva',
 
   // Setup and demo
   'setup.host_button': 'Crear sala',
@@ -387,9 +369,6 @@ const es: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Haz el recorrido cuando quieras desde la pestaña Ayuda',
   'demo.track_info': 'Info de la pista',
   'demo.exit': 'Salir de la demo',
-  'demo.credit': 'Pista demo',
-  'demo.role_title': 'Configura el rol de este dispositivo',
-  'demo.effects_title': 'Probar efectos',
   'demo.reverb': 'Reverberación',
   'demo.bass_boost': 'Más graves',
   'demo.treble_boost': 'Agudos extra',
@@ -447,17 +426,14 @@ const es: Record<I18nKey, string> = {
   'help.need_help': '¿Necesitas ayuda?',
   'help.install_app': 'Instalar aplicación web',
   'help.local_recommended': 'Red local recomendada',
-  'help.connect_all_wifi': 'Las conexiones en la misma red son las más fiables',
   'help.local_file': 'Elegir archivo local',
   'help.load_local': 'Cargar archivo local',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'En modo YouTube, los roles y efectos de audio no están disponibles.',
   'help.media_synced_detail':
     'El contenido seleccionado se reproduce a la vez en todos los dispositivos conectados.',
-  'help.wifi_hotspot': 'Un punto de acceso también puede ponerlos a todos en la misma red',
 
   // YouTube
-  'youtube.enter_link': 'Ingresa un enlace de YouTube',
   'youtube.enter_source': 'Enlace de YouTube o búsqueda',
   'youtube.enter_link_prompt': 'Ingresa un enlace de YouTube o una búsqueda',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -472,7 +448,6 @@ const es: Record<I18nKey, string> = {
   'youtube.invalid_link': 'Enlace de YouTube no válido',
   'youtube.effects_disabled':
     'Ver YouTube juntos\nLos efectos de audio avanzados están desactivados',
-  'youtube.enter_link_placeholder': 'Ingresa un enlace de video o lista de reproducción',
   'youtube.enter_source_toast': 'Ingresa un enlace de YouTube o una búsqueda',
   'youtube.fetching_info': 'Cargando información del video...',
   'youtube.fetch_failed': 'No se pudo cargar la información del video',
@@ -480,7 +455,6 @@ const es: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Se pueden añadir hasta 5.000 videos',
   'youtube.playlist_name_unknown': 'Puedes añadir esta lista de reproducción',
   'youtube.playlist_refused_video_added': 'Se añade solo este video, sin la lista de reproducción',
-  'youtube.enter_link_toast': 'Ingresa un enlace de YouTube',
   'youtube.tap_to_play': 'TOCA PARA REPRODUCIR',
   'youtube.added_to_playlist': 'Añadido a la lista de reproducción',
   'youtube.search_button': 'Buscar',
@@ -499,7 +473,6 @@ const es: Record<I18nKey, string> = {
 
   // Network
   'network.disconnected': 'Sin conexión',
-  'network.cant_join': 'No se encontró la sala.\nRevisa tu red.',
   'network.session_full': 'La sala está llena',
   'network.session_full_detail':
     'Esta sala ya tiene el máximo de 100 dispositivos conectados, incluido el anfitrión.',
@@ -508,7 +481,6 @@ const es: Record<I18nKey, string> = {
   'network.op_ended_by_login': '{{name}} ya no tiene permiso de administrador',
 
   // Transfer
-  'transfer.demo_loading': 'Cargando pista demo desde el servidor...',
   'transfer.demo_loaded': 'Pista demo lista',
   'transfer.demo_load_fail': 'Error al cargar la demo',
   'transfer.demo_loading_short': 'Cargando pista demo...',
@@ -561,7 +533,6 @@ const es: Record<I18nKey, string> = {
   'system_audio.no_audio_track': 'No se activó "Compartir audio"\nInténtalo de nuevo',
   'system_audio.no_audio_window': 'Elige una pestaña o toda la pantalla en lugar de una ventana',
   'system_audio.stop': 'Dejar de compartir',
-  'system_audio.stop_compact': 'Detener',
   'system_audio.started':
     'El audio del sistema puede tener algo de latencia\nBaja al mínimo el volumen de esta computadora',
   'system_audio.stopped':
@@ -691,7 +662,6 @@ const es: Record<I18nKey, string> = {
 
   // Error
   'error.https_required': 'HTTPS requerido: solo funciona con una conexión segura',
-  'error.browser_update': 'Actualiza el navegador a una versión reciente.',
   'error.load_failed': 'Error de carga: {{msg}}',
   'error.track_unplayable': 'No se puede reproducir esta pista',
   'error.long_file_format': 'No se pueden reproducir archivos largos en este formato',
@@ -700,8 +670,6 @@ const es: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'No se pudo preparar el motor de audio',
   'error.session_create_fail': 'No se pudo crear la sala',
   'error.network_generic': 'Ocurrió un error de red',
-  'error.session_handshake_failed':
-    'No se pudo completar la conexión a la sala. Recarga la página en ambos dispositivos e inténtalo de nuevo.',
   'error.host_unreachable': 'No se pudo conectar con el dispositivo del anfitrión',
   'error.host_disconnected': 'Desconectado del anfitrión',
   'error.host_conn_error': 'Ocurrió un error al conectar con el anfitrión',
@@ -722,8 +690,6 @@ const es: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Este navegador no admite conexiones en tiempo real\nPrueba Chrome o Safari',
   'error.ssl_required': 'Se requiere una conexión segura (HTTPS)',
-  'error.room_password_required': 'Esta sala requiere contraseña.',
-  'error.room_password_invalid': 'La contraseña de la sala no coincide.',
 
   // Dialog
   'dialog.large_room_file.title': 'Compartir archivos en una sala grande',
@@ -764,8 +730,6 @@ const es: Record<I18nKey, string> = {
     'Si la sincronización falla o no hay audio, cierra la app por completo y ábrela de nuevo.',
   'dialog.background_resume_host_message':
     'Si la sincronización falla o no hay audio, pausa y vuelve a reproducir.',
-  'dialog.background_resume_sync_fallback_message':
-    'Si la sincronización falla o no hay audio, cierra la app por completo y ábrela de nuevo.',
   'dialog.got_it': 'De acuerdo',
   'dialog.continue_using': 'Continuar',
   'dialog.leave_session': 'Salir',
@@ -856,7 +820,6 @@ const es: Record<I18nKey, string> = {
     'Pide ayuda al propietario. Si la sala es tuya, escribe a contact@musixquare.com.',
   'pro.suspended_link_message':
     'Este enlace ya no se puede usar. Si necesitas un enlace nuevo, escribe a contact@musixquare.com.',
-  'pro.loading': 'Cargando sala PRO...',
   'pro.reconnecting': 'Reconectando...',
   'pro.connecting_server': 'Conectando con el servidor...',
   'pro.pin_title': 'Contraseña de la sala',
@@ -945,7 +908,6 @@ const es: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'El BOT solo está disponible en salas PRO',
   'chat.bot_processing': 'BOT está procesando la solicitud...',
   'chat.bot_busy': 'Envíalo de nuevo cuando termine la solicitud actual',
-  'chat.bot_completed': 'Solicitud de BOT completada',
   'chat.bot_failed': 'BOT no pudo completar la solicitud',
   'chat.bot_no_results': 'No se encontró ninguna pista que coincida',
   'chat.bot_not_run': 'No ejecuté esa acción',
@@ -1069,8 +1031,6 @@ const es: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} salió',
   'chat.peer_renamed': '{{old}} cambió su apodo a {{name}}',
   'chat.peers_disconnected': 'Salieron {{count}} personas',
-  'chat.participant_connection_unstable_recovering':
-    'La conexión de {{name}} es inestable. Intentando recuperarla.',
   'chat.empty_html': 'Aún no hay mensajes.<br>¡Envía el primero!',
   'chat.msg_truncated': 'Mensaje recortado a {{max}} caracteres',
   'chat.limit_remaining': 'Caracteres restantes: {{count}}',

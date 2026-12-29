@@ -40,13 +40,10 @@ const id: Record<I18nKey, string> = {
   'common.pause': 'Jeda',
   'setup.carousel_pause': 'Jeda rotasi slide otomatis',
   'setup.carousel_dot_aria': 'Slide {{current}} dari {{total}}',
-  'common.message': 'Pesan',
   'common.mix': 'Campuran',
   'common.wait': 'Sebentar...',
   'common.guest': 'Peserta',
   'common.help': 'Bantuan',
-  'common.increase': 'Naikkan',
-  'common.decrease': 'Turunkan',
   'common.done': 'Selesai',
   'common.sync': 'Sinkron',
   'common.on': 'Nyala',
@@ -155,9 +152,6 @@ const id: Record<I18nKey, string> = {
     'Aktifkan atau nonaktifkan suara pemberitahuan, masuk, keluar, dan sentuhan.',
   'settings.reverb_desc': 'Atur gema dan resonansi suara.',
   'settings.eq_desc': 'Atur karakter suara. Gunakan bersama kontrol volume.',
-  'settings.surround_desc': 'Meningkatkan pemisahan untuk suara yang lebih imersif.',
-  'settings.bass_desc': 'Menyintesis frekuensi rendah agar suara lebih menghentak.',
-  'settings.exciter_desc': 'Menghasilkan frekuensi ultra-tinggi agar suara lebih jernih.',
   'settings.role_center_desc':
     'Perangkat ini berfungsi sebagai speaker tengah.\nLetakkan di tengah.',
   'settings.role_left_desc':
@@ -200,9 +194,6 @@ const id: Record<I18nKey, string> = {
   'settings.eq_off': 'Mati',
   'settings.lowpass': 'Filter lolos rendah',
   'settings.highpass': 'Filter lolos tinggi',
-  'settings.surround_title': 'Surround virtual',
-  'settings.bass_title': 'Bass virtual',
-  'settings.exciter_title': 'Treble virtual',
   'settings.subwoofer_adjust': 'Batas frekuensi subwoofer',
   'settings.subwoofer_cutoff': 'Frekuensi batas',
   'settings.default_0pct': 'Bawaan 0%',
@@ -261,7 +252,6 @@ const id: Record<I18nKey, string> = {
   'player.select_media': 'Pilih media untuk diputar',
   'player.play_together': 'Putar serentak',
   'player.play_speakers': 'Gunakan sebagai speaker',
-  'player.auto_sync_label': 'Otomatis (ms)',
   'player.manual_sync_label': 'Sinkronisasi manual (ms)',
 
   // Playlist
@@ -298,7 +288,6 @@ const id: Record<I18nKey, string> = {
   'playlist.copy_action': 'Salin',
   'playlist.move_action': 'Pindahkan',
   'playlist.video_fallback': 'Memuat...',
-  'playlist.track_fallback': 'Media {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Putar untuk memuat daftar media lengkap',
   'playlist.host_answer_pending': 'Menunggu respons dari perangkat host',
@@ -336,7 +325,6 @@ const id: Record<I18nKey, string> = {
   'connect.kick_title': 'Keluarkan perangkat',
   'connect.kick_message': 'Keluarkan {{name}} dari ruang?',
   'connect.kick_yes': 'Keluarkan',
-  'connect.kick_no': 'Tidak',
   'connect.kicked_title': 'Dikeluarkan',
   'connect.kicked_message': 'Host atau admin telah mengeluarkan Anda.',
   'connect.copy_invite_link': 'Salin tautan undangan',
@@ -355,7 +343,6 @@ const id: Record<I18nKey, string> = {
     'Host telah mengatur sandi ruang. Masukkan sandi untuk bergabung lagi.',
   'connect.pin_changed_removed_message':
     'Host telah mengubah sandi ruang. Masukkan sandi baru untuk bergabung lagi.',
-  'connect.signaling_healthy': 'Server ruang online',
   'connect.signaling_expired': 'Koneksi ruang berakhir',
   'connect.signaling_expired_detail':
     'Waktu untuk menyambung kembali ke ruang ini telah habis.\nPemutaran saat ini berlanjut. Jika bergabung lagi, Anda akan terputus dari ruang saat ini dan pemutaran akan berhenti.',
@@ -363,16 +350,11 @@ const id: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Menghubungkan ulang…',
   'connect.signaling_failed': 'Koneksi server gagal',
   'connect.signaling_recover_action': 'Sambung ulang',
-  'connect.signaling_recovery_wait': 'Memeriksa kembali server ruang.',
-  'connect.signaling_reconnecting': 'Menghubungkan kembali ke server ruang · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Koneksi server ruang telah pulih.',
   'connect.signaling_exhausted':
     'Server ruang tidak merespons.\nPeserta baru tidak dapat terhubung.',
   'connect.signaling_exhausted_device':
     'Server ruang tidak merespons.\nPeriksa koneksi internet Anda.',
   'connect.signaling_retry': 'Coba lagi',
-  'connect.signaling_restart': 'Mulai ulang ruang',
-  'connect.signaling_new_room': 'Mulai ruang baru',
 
   // Setup and demo
   'setup.host_button': 'Buat ruang',
@@ -385,9 +367,6 @@ const id: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Anda bisa memulai tur kapan saja dari tab Bantuan',
   'demo.track_info': 'Info media',
   'demo.exit': 'Akhiri tur',
-  'demo.credit': 'Media demo',
-  'demo.role_title': 'Atur peran perangkat',
-  'demo.effects_title': 'Coba efek',
   'demo.reverb': 'Gema',
   'demo.bass_boost': 'Penguat bass',
   'demo.treble_boost': 'Penguat treble',
@@ -445,17 +424,14 @@ const id: Record<I18nKey, string> = {
   'help.need_help': 'Butuh bantuan?',
   'help.install_app': 'Instal aplikasi web',
   'help.local_recommended': 'Jaringan lokal disarankan',
-  'help.connect_all_wifi': 'Koneksi jaringan yang sama adalah yang paling stabil',
   'help.local_file': 'Pilih file lokal',
   'help.load_local': 'Muat file lokal',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'Dalam mode YouTube, pengaturan peran dan efek audio tidak tersedia.',
   'help.media_synced_detail':
     'Media yang dipilih diputar serentak di semua perangkat yang tersambung.',
-  'help.wifi_hotspot': 'Hotspot juga dapat membuat semua orang berada di jaringan yang sama',
 
   // YouTube
-  'youtube.enter_link': 'Masukkan tautan YouTube',
   'youtube.enter_source': 'Tautan YouTube atau kata pencarian',
   'youtube.enter_link_prompt': 'Masukkan tautan YouTube atau kata pencarian',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -469,7 +445,6 @@ const id: Record<I18nKey, string> = {
   'youtube.load_timeout': 'Memuat YouTube terlalu lama\nCoba lagi',
   'youtube.invalid_link': 'Tautan YouTube tidak valid',
   'youtube.effects_disabled': 'Tonton YouTube bersama\nEfek audio lanjutan dinonaktifkan',
-  'youtube.enter_link_placeholder': 'Masukkan tautan video atau daftar putar',
   'youtube.enter_source_toast': 'Masukkan tautan YouTube atau kata pencarian',
   'youtube.fetching_info': 'Memuat info video...',
   'youtube.fetch_failed': 'Tidak dapat memuat info video',
@@ -477,7 +452,6 @@ const id: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Maksimal 5.000 video dapat ditambahkan',
   'youtube.playlist_name_unknown': 'Daftar putar ini dapat ditambahkan',
   'youtube.playlist_refused_video_added': 'Hanya video ini yang ditambahkan, tanpa daftar putar',
-  'youtube.enter_link_toast': 'Masukkan tautan YouTube',
   'youtube.tap_to_play': 'KETUK UNTUK MEMUTAR',
   'youtube.added_to_playlist': 'Ditambahkan ke daftar putar',
   'youtube.search_button': 'Cari',
@@ -494,7 +468,6 @@ const id: Record<I18nKey, string> = {
 
   // Network
   'network.disconnected': 'Terputus',
-  'network.cant_join': 'Ruang tidak ditemukan.\nPeriksa jaringan Anda.',
   'network.session_full': 'Ruang penuh',
   'network.session_full_detail':
     'Ruang ini sudah mencapai batas 100 perangkat yang terhubung, termasuk host.',
@@ -503,7 +476,6 @@ const id: Record<I18nKey, string> = {
   'network.op_ended_by_login': '{{name}} tidak lagi memiliki izin admin',
 
   // Transfer
-  'transfer.demo_loading': 'Memuat media demo dari server...',
   'transfer.demo_loaded': 'Media demo siap',
   'transfer.demo_load_fail': 'Gagal memuat demo',
   'transfer.demo_loading_short': 'Memuat media demo...',
@@ -554,7 +526,6 @@ const id: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '"Bagikan audio" belum diaktifkan\nCoba lagi',
   'system_audio.no_audio_window': 'Pilih tab atau seluruh layar, bukan jendela',
   'system_audio.stop': 'Hentikan berbagi',
-  'system_audio.stop_compact': 'Hentikan',
   'system_audio.started':
     'Audio sistem mungkin memiliki sedikit latensi\nTurunkan volume komputer ini sebisa mungkin',
   'system_audio.stopped': 'Berbagi audio sistem berakhir\nMelanjutkan daftar putar',
@@ -671,7 +642,6 @@ const id: Record<I18nKey, string> = {
 
   // Error
   'error.https_required': 'HTTPS diperlukan: hanya berfungsi pada koneksi aman',
-  'error.browser_update': 'Perbarui browser Anda ke versi terbaru.',
   'error.load_failed': 'Gagal memuat: {{msg}}',
   'error.track_unplayable': 'Media ini tidak dapat diputar',
   'error.long_file_format': 'File panjang dalam format ini tidak dapat diputar',
@@ -680,8 +650,6 @@ const id: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Tidak dapat menyiapkan mesin audio',
   'error.session_create_fail': 'Tidak dapat membuat ruang',
   'error.network_generic': 'Terjadi kesalahan jaringan',
-  'error.session_handshake_failed':
-    'Koneksi sesi tidak dapat diselesaikan. Muat ulang halaman di kedua perangkat lalu coba lagi.',
   'error.host_unreachable': 'Tidak dapat terhubung ke perangkat host',
   'error.host_disconnected': 'Terputus dari host',
   'error.host_conn_error': 'Terjadi kesalahan saat terhubung ke host',
@@ -701,8 +669,6 @@ const id: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Browser ini tidak dapat membuat koneksi waktu nyata\nCoba Chrome atau Safari',
   'error.ssl_required': 'Koneksi aman (HTTPS) diperlukan',
-  'error.room_password_required': 'Ruang ini memerlukan sandi.',
-  'error.room_password_invalid': 'Sandi ruang tidak cocok.',
 
   // Dialog
   'dialog.large_room_file.title': 'Berbagi file di ruang besar',
@@ -744,8 +710,6 @@ const id: Record<I18nKey, string> = {
     'Jika sinkronisasi meleset atau audio tidak berbunyi, tutup aplikasi sepenuhnya lalu buka lagi.',
   'dialog.background_resume_host_message':
     'Jika sinkronisasi meleset atau audio tidak berbunyi, jeda lalu putar lagi.',
-  'dialog.background_resume_sync_fallback_message':
-    'Jika sinkronisasi meleset atau audio tidak berbunyi, tutup aplikasi sepenuhnya lalu buka lagi.',
   'dialog.got_it': 'Mengerti',
   'dialog.continue_using': 'Lanjut',
   'dialog.leave_session': 'Keluar',
@@ -833,7 +797,6 @@ const id: Record<I18nKey, string> = {
     'Hubungi pemilik ruang. Jika Anda pemilik ruang, hubungi contact@musixquare.com.',
   'pro.suspended_link_message':
     'Tautan ini tidak dapat digunakan lagi. Jika Anda perlu tautan baru, hubungi contact@musixquare.com.',
-  'pro.loading': 'Memuat ruang PRO...',
   'pro.reconnecting': 'Menyambungkan kembali...',
   'pro.connecting_server': 'Menghubungkan ke server...',
   'pro.pin_title': 'Masukkan sandi ruang',
@@ -920,7 +883,6 @@ const id: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT hanya tersedia di ruang PRO',
   'chat.bot_processing': 'BOT sedang memproses permintaan...',
   'chat.bot_busy': 'Kirim lagi setelah permintaan saat ini selesai',
-  'chat.bot_completed': 'Permintaan BOT selesai',
   'chat.bot_failed': 'BOT tidak dapat menyelesaikan permintaan',
   'chat.bot_no_results': 'Tidak ada media yang cocok',
   'chat.bot_not_run': 'Permintaan itu tidak dijalankan',
@@ -1039,8 +1001,6 @@ const id: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} keluar',
   'chat.peer_renamed': '{{old}} mengubah nama panggilannya menjadi {{name}}',
   'chat.peers_disconnected': '{{count}} orang keluar',
-  'chat.participant_connection_unstable_recovering':
-    'Koneksi {{name}} tidak stabil. Mencoba memulihkannya.',
   'chat.empty_html': 'Belum ada pesan.<br>Kirim pesan pertama!',
   'chat.msg_truncated': 'Pesan dipotong menjadi {{max}} karakter',
   'chat.limit_remaining': 'Sisa karakter: {{count}}',

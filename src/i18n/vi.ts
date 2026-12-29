@@ -40,13 +40,10 @@ const vi: Record<I18nKey, string> = {
   'common.pause': 'Tạm dừng',
   'setup.carousel_pause': 'Tạm dừng chuyển trang chiếu tự động',
   'setup.carousel_dot_aria': 'Trang chiếu {{current}} trên {{total}}',
-  'common.message': 'Tin nhắn',
   'common.mix': 'Tỷ lệ trộn',
   'common.wait': 'Chờ chút...',
   'common.guest': 'Khách',
   'common.help': 'Trợ giúp',
-  'common.increase': 'Tăng',
-  'common.decrease': 'Giảm',
   'common.done': 'Xong',
   'common.sync': 'Đồng bộ',
   'common.on': 'Bật',
@@ -152,9 +149,6 @@ const vi: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'Bật hoặc tắt âm báo, âm thanh khi vào–rời phòng và âm chạm.',
   'settings.reverb_desc': 'Điều chỉnh độ vang và cộng hưởng của âm thanh.',
   'settings.eq_desc': 'Điều chỉnh âm sắc. Hãy dùng cùng với điều khiển âm lượng.',
-  'settings.surround_desc': 'Tăng độ tách để âm thanh có chiều sâu hơn.',
-  'settings.bass_desc': 'Tổng hợp tần số thấp để âm thanh mạnh mẽ hơn.',
-  'settings.exciter_desc': 'Tạo tần số siêu cao để âm thanh trong trẻo hơn.',
   'settings.role_center_desc': 'Thiết bị này đang đóng vai trò loa giữa.\nHãy đặt thiết bị ở giữa.',
   'settings.role_left_desc': 'Thiết bị này đang đóng vai trò loa trái.\nHãy đặt thiết bị bên trái.',
   'settings.role_right_desc':
@@ -195,9 +189,6 @@ const vi: Record<I18nKey, string> = {
   'settings.eq_off': 'Tắt',
   'settings.lowpass': 'Lọc thông thấp',
   'settings.highpass': 'Lọc thông cao',
-  'settings.surround_title': 'Âm thanh vòm ảo',
-  'settings.bass_title': 'Âm trầm ảo',
-  'settings.exciter_title': 'Âm cao ảo',
   'settings.subwoofer_adjust': 'Tần số cắt loa siêu trầm',
   'settings.subwoofer_cutoff': 'Tần số cắt của loa siêu trầm',
   'settings.default_0pct': 'Mặc định 0%',
@@ -255,7 +246,6 @@ const vi: Record<I18nKey, string> = {
   'player.select_media': 'Chọn nội dung để phát',
   'player.play_together': 'Phát đồng bộ',
   'player.play_speakers': 'Dùng làm loa',
-  'player.auto_sync_label': 'Tự động (ms)',
   'player.manual_sync_label': 'Đồng bộ thủ công (ms)',
 
   // Playlist
@@ -291,7 +281,6 @@ const vi: Record<I18nKey, string> = {
   'playlist.copy_action': 'Sao chép',
   'playlist.move_action': 'Di chuyển',
   'playlist.video_fallback': 'Đang tải...',
-  'playlist.track_fallback': 'Mục {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Phát để tải thông tin của tất cả các mục',
   'playlist.host_answer_pending': 'Đang chờ thiết bị của chủ phòng phản hồi',
@@ -329,7 +318,6 @@ const vi: Record<I18nKey, string> = {
   'connect.kick_title': 'Mời thiết bị ra khỏi phòng',
   'connect.kick_message': 'Mời {{name}} ra khỏi phòng?',
   'connect.kick_yes': 'Mời ra',
-  'connect.kick_no': 'Không',
   'connect.kicked_title': 'Đã bị mời ra',
   'connect.kicked_message': 'Chủ phòng hoặc quản trị viên đã mời bạn ra khỏi phòng.',
   'connect.copy_invite_link': 'Sao chép liên kết mời',
@@ -348,7 +336,6 @@ const vi: Record<I18nKey, string> = {
     'Chủ phòng đã đặt mật khẩu phòng. Nhập mật khẩu để tham gia lại.',
   'connect.pin_changed_removed_message':
     'Chủ phòng đã đổi mật khẩu phòng. Nhập mật khẩu mới để tham gia lại.',
-  'connect.signaling_healthy': 'Máy chủ phòng đang hoạt động',
   'connect.signaling_expired': 'Kết nối phòng đã kết thúc',
   'connect.signaling_expired_detail':
     'Thời gian kết nối lại với phòng này đã hết.\nNội dung đang phát vẫn tiếp tục. Nếu tham gia lại, bạn sẽ ngắt kết nối khỏi phòng hiện tại và nội dung đang phát sẽ dừng.',
@@ -356,16 +343,11 @@ const vi: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Đang kết nối lại…',
   'connect.signaling_failed': 'Kết nối máy chủ thất bại',
   'connect.signaling_recover_action': 'Kết nối lại',
-  'connect.signaling_recovery_wait': 'Đang kiểm tra lại máy chủ phòng.',
-  'connect.signaling_reconnecting': 'Đang kết nối lại với máy chủ phòng · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Đã khôi phục kết nối máy chủ phòng.',
   'connect.signaling_exhausted':
     'Máy chủ phòng không phản hồi.\nNgười tham gia mới không thể kết nối.',
   'connect.signaling_exhausted_device':
     'Máy chủ phòng không phản hồi.\nVui lòng kiểm tra kết nối internet.',
   'connect.signaling_retry': 'Thử lại',
-  'connect.signaling_restart': 'Khởi động lại phòng',
-  'connect.signaling_new_room': 'Tạo phòng mới',
 
   // Setup and demo
   'setup.host_button': 'Tạo phòng',
@@ -378,9 +360,6 @@ const vi: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Bạn có thể trải nghiệm ứng dụng bất cứ lúc nào từ thẻ Trợ giúp',
   'demo.track_info': 'Thông tin mục',
   'demo.exit': 'Thoát bản demo',
-  'demo.credit': 'Mục demo',
-  'demo.role_title': 'Đặt vai trò cho thiết bị này',
-  'demo.effects_title': 'Thử hiệu ứng',
   'demo.reverb': 'Độ vang',
   'demo.bass_boost': 'Tăng âm trầm',
   'demo.treble_boost': 'Tăng âm cao',
@@ -437,16 +416,13 @@ const vi: Record<I18nKey, string> = {
   'help.need_help': 'Cần trợ giúp?',
   'help.install_app': 'Cài đặt ứng dụng web',
   'help.local_recommended': 'Nên dùng cùng một mạng',
-  'help.connect_all_wifi': 'Kết nối cùng mạng là ổn định nhất',
   'help.local_file': 'Chọn tệp trên thiết bị',
   'help.load_local': 'Mở tệp trên thiết bị',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'Trong chế độ YouTube, vai trò và hiệu ứng âm thanh không khả dụng.',
   'help.media_synced_detail': 'Nội dung đã chọn sẽ phát đồng thời trên tất cả thiết bị đã kết nối.',
-  'help.wifi_hotspot': 'Điểm phát sóng cũng có thể đưa mọi người vào cùng một mạng',
 
   // YouTube
-  'youtube.enter_link': 'Nhập liên kết YouTube',
   'youtube.enter_source': 'Liên kết YouTube hoặc từ khóa tìm kiếm',
   'youtube.enter_link_prompt': 'Nhập liên kết YouTube hoặc từ khóa tìm kiếm',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -460,7 +436,6 @@ const vi: Record<I18nKey, string> = {
   'youtube.load_timeout': 'Đã hết thời gian chờ tải YouTube\nVui lòng thử lại',
   'youtube.invalid_link': 'Liên kết YouTube không hợp lệ',
   'youtube.effects_disabled': 'Xem YouTube cùng nhau\nHiệu ứng âm thanh nâng cao không khả dụng',
-  'youtube.enter_link_placeholder': 'Nhập liên kết video hoặc danh sách phát',
   'youtube.enter_source_toast': 'Nhập liên kết YouTube hoặc từ khóa tìm kiếm',
   'youtube.fetching_info': 'Đang tải thông tin video...',
   'youtube.fetch_failed': 'Không thể tải thông tin video',
@@ -468,7 +443,6 @@ const vi: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Có thể thêm tối đa 5.000 video',
   'youtube.playlist_name_unknown': 'Bạn có thể thêm danh sách phát này',
   'youtube.playlist_refused_video_added': 'Chỉ thêm video này, không có danh sách phát',
-  'youtube.enter_link_toast': 'Vui lòng nhập liên kết YouTube',
   'youtube.tap_to_play': 'CHẠM ĐỂ PHÁT',
   'youtube.added_to_playlist': 'Đã thêm vào danh sách phát',
   'youtube.search_button': 'Tìm kiếm',
@@ -484,7 +458,6 @@ const vi: Record<I18nKey, string> = {
 
   // Network
   'network.disconnected': 'Đã ngắt kết nối',
-  'network.cant_join': 'Không tìm thấy phòng.\nVui lòng kiểm tra mạng.',
   'network.session_full': 'Phòng đã đầy',
   'network.session_full_detail':
     'Phòng này đã có tối đa 100 thiết bị kết nối, bao gồm cả thiết bị của chủ phòng.',
@@ -493,7 +466,6 @@ const vi: Record<I18nKey, string> = {
   'network.op_ended_by_login': '{{name}} không còn quyền quản trị',
 
   // Transfer
-  'transfer.demo_loading': 'Đang tải mục demo từ máy chủ...',
   'transfer.demo_loaded': 'Mục demo đã sẵn sàng',
   'transfer.demo_load_fail': 'Không thể tải mục demo',
   'transfer.demo_loading_short': 'Đang tải mục demo...',
@@ -544,7 +516,6 @@ const vi: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '"Chia sẻ âm thanh" chưa được bật\nVui lòng thử lại',
   'system_audio.no_audio_window': 'Hãy chọn một thẻ hoặc toàn bộ màn hình thay vì cửa sổ',
   'system_audio.stop': 'Dừng chia sẻ',
-  'system_audio.stop_compact': 'Dừng',
   'system_audio.started':
     'Âm thanh hệ thống có thể có độ trễ nhẹ\nHãy giảm âm lượng máy tính này hết mức có thể',
   'system_audio.stopped': 'Chia sẻ âm thanh hệ thống đã kết thúc\nĐang tiếp tục danh sách phát',
@@ -658,7 +629,6 @@ const vi: Record<I18nKey, string> = {
 
   // Error
   'error.https_required': 'Yêu cầu HTTPS: chỉ hoạt động trên kết nối an toàn',
-  'error.browser_update': 'Vui lòng cập nhật trình duyệt lên phiên bản mới.',
   'error.load_failed': 'Tải thất bại: {{msg}}',
   'error.track_unplayable': 'Không thể phát mục này',
   'error.long_file_format': 'Không thể phát tệp dài ở định dạng này',
@@ -667,8 +637,6 @@ const vi: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Không thể chuẩn bị bộ xử lý âm thanh',
   'error.session_create_fail': 'Không thể tạo phòng',
   'error.network_generic': 'Đã xảy ra lỗi mạng',
-  'error.session_handshake_failed':
-    'Không thể hoàn tất kết nối với phòng. Hãy tải lại trang trên cả hai thiết bị rồi thử lại.',
   'error.host_unreachable': 'Không thể kết nối với thiết bị của chủ phòng',
   'error.host_disconnected': 'Đã ngắt kết nối với chủ phòng',
   'error.host_conn_error': 'Đã xảy ra lỗi khi kết nối với chủ phòng',
@@ -689,8 +657,6 @@ const vi: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Trình duyệt này không hỗ trợ kết nối thời gian thực\nHãy thử Chrome hoặc Safari',
   'error.ssl_required': 'Cần kết nối an toàn (HTTPS)',
-  'error.room_password_required': 'Phòng này yêu cầu mật khẩu.',
-  'error.room_password_invalid': 'Mật khẩu phòng không khớp.',
 
   // Dialog
   'dialog.large_room_file.title': 'Chia sẻ tệp trong phòng lớn',
@@ -732,8 +698,6 @@ const vi: Record<I18nKey, string> = {
     'Nếu đồng bộ bị lệch hoặc âm thanh không phát, hãy đóng hẳn ứng dụng rồi mở lại.',
   'dialog.background_resume_host_message':
     'Nếu đồng bộ bị lệch hoặc âm thanh không phát, hãy tạm dừng rồi phát lại.',
-  'dialog.background_resume_sync_fallback_message':
-    'Nếu đồng bộ bị lệch hoặc âm thanh không phát, hãy đóng hẳn ứng dụng rồi mở lại.',
   'dialog.got_it': 'Đã hiểu',
   'dialog.continue_using': 'Tiếp tục',
   'dialog.leave_session': 'Rời đi',
@@ -819,7 +783,6 @@ const vi: Record<I18nKey, string> = {
     'Hãy liên hệ với chủ phòng. Nếu bạn là chủ phòng, hãy liên hệ contact@musixquare.com.',
   'pro.suspended_link_message':
     'Liên kết này không còn sử dụng được. Nếu cần liên kết mới, hãy liên hệ contact@musixquare.com.',
-  'pro.loading': 'Đang tải phòng PRO...',
   'pro.reconnecting': 'Đang kết nối lại...',
   'pro.connecting_server': 'Đang kết nối với máy chủ...',
   'pro.pin_title': 'Nhập mật khẩu phòng',
@@ -906,7 +869,6 @@ const vi: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT chỉ dùng được trong phòng PRO',
   'chat.bot_processing': 'BOT đang xử lý yêu cầu...',
   'chat.bot_busy': 'Hãy gửi lại sau khi yêu cầu hiện tại hoàn tất',
-  'chat.bot_completed': 'Yêu cầu BOT đã hoàn tất',
   'chat.bot_failed': 'BOT không thể hoàn tất yêu cầu',
   'chat.bot_no_results': 'Không tìm thấy mục phù hợp',
   'chat.bot_not_run': 'Yêu cầu đó chưa được thực hiện',
@@ -1024,8 +986,6 @@ const vi: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} đã rời phòng',
   'chat.peer_renamed': '{{old}} đã đổi biệt danh thành {{name}}',
   'chat.peers_disconnected': '{{count}} người đã rời phòng',
-  'chat.participant_connection_unstable_recovering':
-    'Kết nối của {{name}} không ổn định. Đang thử khôi phục.',
   'chat.empty_html': 'Chưa có tin nhắn.<br>Hãy gửi tin nhắn đầu tiên!',
   'chat.msg_truncated': 'Tin nhắn đã bị cắt còn {{max}} ký tự',
   'chat.limit_remaining': 'Còn lại {{count}} ký tự',

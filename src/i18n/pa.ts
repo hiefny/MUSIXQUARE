@@ -40,13 +40,10 @@ const pa: Record<I18nKey, string> = {
   'common.pause': 'ਵਿਰਾਮ ਦਿਓ',
   'setup.carousel_pause': 'ਸਲਾਈਡਾਂ ਦਾ ਆਪਣੇ ਆਪ ਘੁੰਮਣਾ ਰੋਕੋ',
   'setup.carousel_dot_aria': '{{total}} ਵਿੱਚੋਂ ਸਲਾਈਡ {{current}}',
-  'common.message': 'ਸੁਨੇਹਾ',
   'common.mix': 'ਮਿਸ਼ਰਣ',
   'common.wait': 'ਉਡੀਕ ਕਰੋ...',
   'common.guest': 'ਮਹਿਮਾਨ',
   'common.help': 'ਮਦਦ',
-  'common.increase': 'ਵਧਾਓ',
-  'common.decrease': 'ਘਟਾਓ',
   'common.done': 'ਮੁਕੰਮਲ',
   'common.sync': 'ਸਿੰਕ ਕਰੋ',
   'common.on': 'ਚਾਲੂ',
@@ -166,7 +163,6 @@ const pa: Record<I18nKey, string> = {
   'player.select_media': 'ਚਲਾਉਣ ਲਈ ਮੀਡੀਆ ਚੁਣੋ',
   'player.play_together': 'ਸਿੰਕ ਵਿੱਚ ਚਲਾਓ',
   'player.play_speakers': 'ਸਪੀਕਰ ਵਜੋਂ ਵਰਤੋ',
-  'player.auto_sync_label': 'ਆਪਣੇ ਆਪ (ms)',
   'player.manual_sync_label': 'ਹੱਥੀਂ ਸਿੰਕ (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -201,7 +197,6 @@ const pa: Record<I18nKey, string> = {
   'playlist.copy_action': 'ਕਾਪੀ ਕਰੋ',
   'playlist.move_action': 'ਲਿਜਾਓ',
   'playlist.video_fallback': 'ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
-  'playlist.track_fallback': 'ਟਰੈਕ {{idx}}',
   'playlist.video_number': 'ਵੀਡੀਓ {{idx}}',
   'playlist.deferred_load_hint': 'ਟਰੈਕਾਂ ਦੀ ਪੂਰੀ ਸੂਚੀ ਲੋਡ ਕਰਨ ਲਈ ਚਲਾਓ',
   'playlist.host_answer_pending': 'ਹੋਸਟ ਡਿਵਾਈਸ ਦੇ ਜਵਾਬ ਦੀ ਉਡੀਕ ਹੈ',
@@ -233,9 +228,6 @@ const pa: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'ਸੂਚਨਾਵਾਂ, ਸ਼ਾਮਲ ਹੋਣ ਤੇ ਬਾਹਰ ਜਾਣ ਅਤੇ ਛੂਹਣ ਦੀਆਂ ਆਵਾਜ਼ਾਂ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕਰੋ।',
   'settings.reverb_desc': 'ਆਵਾਜ਼ ਦੀ ਗੂੰਜ ਅਤੇ ਅਨੁਨਾਦ ਨੂੰ ਬਦਲੋ।',
   'settings.eq_desc': 'ਆਵਾਜ਼ ਦੀ ਸੁਰ ਬਦਲੋ। ਇਸ ਨੂੰ ਆਵਾਜ਼ ਦੇ ਪੱਧਰ ਨਾਲ ਮਿਲਾ ਕੇ ਵਰਤੋ।',
-  'settings.surround_desc': 'ਵਧੇਰੇ ਡੂੰਘੇ ਅਨੁਭਵ ਲਈ ਚੈਨਲਾਂ ਵਿਚਲਾ ਫ਼ਰਕ ਵਧਾਓ।',
-  'settings.bass_desc': 'ਵੱਧ ਅਸਰ ਲਈ ਘੱਟ ਫ੍ਰੀਕੁਐਂਸੀ ਵਾਲੀ ਆਵਾਜ਼ ਬਣਾਓ।',
-  'settings.exciter_desc': 'ਵੱਧ ਸਪਸ਼ਟਤਾ ਲਈ ਬਹੁਤ ਉੱਚੀ ਫ੍ਰੀਕੁਐਂਸੀ ਵਾਲੀ ਆਵਾਜ਼ ਬਣਾਓ।',
   'settings.role_center_desc': 'ਇਹ ਡਿਵਾਈਸ ਵਿਚਕਾਰਲੇ ਸਪੀਕਰ ਵਜੋਂ ਕੰਮ ਕਰ ਰਹੀ ਹੈ।\nਇਸ ਨੂੰ ਵਿਚਕਾਰ ਰੱਖੋ।',
   'settings.role_left_desc': 'ਇਹ ਡਿਵਾਈਸ ਖੱਬੇ ਸਪੀਕਰ ਵਜੋਂ ਕੰਮ ਕਰ ਰਹੀ ਹੈ।\nਇਸ ਨੂੰ ਖੱਬੇ ਪਾਸੇ ਰੱਖੋ।',
   'settings.role_right_desc': 'ਇਹ ਡਿਵਾਈਸ ਸੱਜੇ ਸਪੀਕਰ ਵਜੋਂ ਕੰਮ ਕਰ ਰਹੀ ਹੈ।\nਇਸ ਨੂੰ ਸੱਜੇ ਪਾਸੇ ਰੱਖੋ।',
@@ -275,9 +267,6 @@ const pa: Record<I18nKey, string> = {
   'settings.eq_off': 'ਬੰਦ',
   'settings.lowpass': 'ਲੋ-ਪਾਸ',
   'settings.highpass': 'ਹਾਈ-ਪਾਸ',
-  'settings.surround_title': 'ਵਰਚੁਅਲ ਸਰਾਊਂਡ',
-  'settings.bass_title': 'ਵਰਚੁਅਲ ਬੇਸ',
-  'settings.exciter_title': 'ਵਰਚੁਅਲ ਟਰੈਬਲ',
   'settings.subwoofer_adjust': 'ਸਬਵੂਫ਼ਰ ਕੱਟਆਫ਼',
   'settings.subwoofer_cutoff': 'ਸਬਵੂਫ਼ਰ ਕੱਟਆਫ਼ ਫ੍ਰੀਕੁਐਂਸੀ',
   'settings.default_0pct': 'ਡਿਫਾਲਟ 0%',
@@ -327,7 +316,6 @@ const pa: Record<I18nKey, string> = {
   'connect.kick_title': 'ਡਿਵਾਈਸ ਨੂੰ ਕੱਢੋ',
   'connect.kick_message': '{{name}} ਨੂੰ ਸੈਸ਼ਨ ਵਿੱਚੋਂ ਕੱਢਣਾ ਹੈ?',
   'connect.kick_yes': 'ਕੱਢੋ',
-  'connect.kick_no': 'ਨਹੀਂ',
   'connect.kicked_title': 'ਕੱਢ ਦਿੱਤਾ ਗਿਆ',
   'connect.kicked_message': 'ਹੋਸਟ ਜਾਂ ਕਿਸੇ ਪ੍ਰਬੰਧਕ ਨੇ ਤੁਹਾਨੂੰ ਹਟਾ ਦਿੱਤਾ ਹੈ।',
   'connect.copy_invite_link': 'ਸੱਦਾ ਲਿੰਕ ਕਾਪੀ ਕਰੋ',
@@ -346,7 +334,6 @@ const pa: Record<I18nKey, string> = {
     'ਹੋਸਟ ਨੇ ਰੂਮ ਦਾ ਪਾਸਵਰਡ ਸੈੱਟ ਕੀਤਾ ਹੈ। ਦੁਬਾਰਾ ਸ਼ਾਮਲ ਹੋਣ ਲਈ ਇਸਨੂੰ ਦਾਖਲ ਕਰੋ।',
   'connect.pin_changed_removed_message':
     'ਹੋਸਟ ਨੇ ਰੂਮ ਦਾ ਪਾਸਵਰਡ ਬਦਲ ਦਿੱਤਾ ਹੈ। ਦੁਬਾਰਾ ਸ਼ਾਮਲ ਹੋਣ ਲਈ ਨਵਾਂ ਪਾਸਵਰਡ ਦਾਖਲ ਕਰੋ।',
-  'connect.signaling_healthy': 'ਰੂਮ ਸਰਵਰ ਆਨਲਾਈਨ ਹੈ',
   'connect.signaling_expired': 'ਰੂਮ ਦਾ ਕਨੈਕਸ਼ਨ ਸਮਾਪਤ ਹੋਇਆ',
   'connect.signaling_expired_detail':
     'ਇਸ ਰੂਮ ਨਾਲ ਮੁੜ ਜੁੜਨ ਦਾ ਸਮਾਂ ਲੰਘ ਗਿਆ ਹੈ।\nਮੌਜੂਦਾ ਪਲੇਬੈਕ ਜਾਰੀ ਰਹੇਗਾ। ਦੁਬਾਰਾ ਸ਼ਾਮਲ ਹੋਣ ਉੱਤੇ ਮੌਜੂਦਾ ਸੈਸ਼ਨ ਨਾਲ ਤੁਹਾਡਾ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਜਾਵੇਗਾ ਅਤੇ ਪਲੇਬੈਕ ਰੁਕ ਜਾਵੇਗਾ।',
@@ -354,14 +341,9 @@ const pa: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'ਮੁੜ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ…',
   'connect.signaling_failed': 'ਸਰਵਰ ਕਨੈਕਸ਼ਨ ਅਸਫਲ',
   'connect.signaling_recover_action': 'ਮੁੜ ਕਨੈਕਟ ਕਰੋ',
-  'connect.signaling_recovery_wait': 'ਰੂਮ ਸਰਵਰ ਨੂੰ ਦੁਬਾਰਾ ਜਾਂਚਿਆ ਜਾ ਰਿਹਾ ਹੈ।',
-  'connect.signaling_reconnecting': 'ਰੂਮ ਸਰਵਰ ਨਾਲ ਮੁੜ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'ਰੂਮ ਸਰਵਰ ਦਾ ਕਨੈਕਸ਼ਨ ਮੁੜ ਬਹਾਲ ਹੋ ਗਿਆ।',
   'connect.signaling_exhausted': 'ਰੂਮ ਸਰਵਰ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਿਹਾ।\nਨਵੇਂ ਭਾਗੀਦਾਰ ਕਨੈਕਟ ਨਹੀਂ ਹੋ ਸਕਦੇ।',
   'connect.signaling_exhausted_device': 'ਰੂਮ ਸਰਵਰ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਿਹਾ।\nਆਪਣਾ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਵੇਖੋ।',
   'connect.signaling_retry': 'ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
-  'connect.signaling_restart': 'ਸੈਸ਼ਨ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ',
-  'connect.signaling_new_room': 'ਨਵਾਂ ਰੂਮ ਸ਼ੁਰੂ ਕਰੋ',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'ਰੂਮ ਬਣਾਓ',
@@ -374,9 +356,6 @@ const pa: Record<I18nKey, string> = {
   'demo.try_later_toast': 'ਤੁਸੀਂ ਮਦਦ ਟੈਬ ਵਿੱਚੋਂ ਇਸ ਨੂੰ ਕਦੇ ਵੀ ਅਜ਼ਮਾ ਸਕਦੇ ਹੋ',
   'demo.track_info': 'ਟਰੈਕ ਦੀ ਜਾਣਕਾਰੀ',
   'demo.exit': 'ਡੈਮੋ ਵਿੱਚੋਂ ਬਾਹਰ ਜਾਓ',
-  'demo.credit': 'ਡੈਮੋ ਟਰੈਕ',
-  'demo.role_title': 'ਇਸ ਡਿਵਾਈਸ ਦੀ ਭੂਮਿਕਾ ਸੈੱਟ ਕਰੋ',
-  'demo.effects_title': 'ਪ੍ਰਭਾਵ ਅਜ਼ਮਾਓ',
   'demo.reverb': 'ਰੀਵਰਬ',
   'demo.bass_boost': 'ਬੇਸ ਬੂਸਟ',
   'demo.treble_boost': 'ਟਰੈਬਲ ਬੂਸਟ',
@@ -429,13 +408,11 @@ const pa: Record<I18nKey, string> = {
   'help.need_help': 'ਮਦਦ ਚਾਹੀਦੀ ਹੈ?',
   'help.install_app': 'ਵੈੱਬ ਐਪ ਇੰਸਟਾਲ ਕਰੋ',
   'help.local_recommended': 'ਸਥਾਨਕ ਨੈੱਟਵਰਕ ਦੀ ਸਿਫ਼ਾਰਸ਼',
-  'help.connect_all_wifi': 'ਇੱਕੋ ਨੈੱਟਵਰਕ ਉੱਤੇ ਕਨੈਕਸ਼ਨ ਸਭ ਤੋਂ ਭਰੋਸੇਯੋਗ ਹੁੰਦੇ ਹਨ',
   'help.local_file': 'ਸਥਾਨਕ ਫ਼ਾਈਲ ਚੁਣੋ',
   'help.load_local': 'ਸਥਾਨਕ ਫ਼ਾਈਲ ਲੋਡ ਕਰੋ',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'YouTube ਮੋਡ ਵਿੱਚ ਭੂਮਿਕਾ ਸੈਟਿੰਗਾਂ ਅਤੇ ਆਡੀਓ ਪ੍ਰਭਾਵ ਉਪਲਬਧ ਨਹੀਂ ਹਨ।',
   'help.media_synced_detail': 'ਚੁਣਿਆ ਮੀਡੀਆ ਸਾਰੀਆਂ ਜੁੜੀਆਂ ਡਿਵਾਈਸਾਂ ਉੱਤੇ ਇੱਕੋ ਵੇਲੇ ਚੱਲਦਾ ਹੈ।',
-  'help.wifi_hotspot': 'ਹਾਟਸਪਾਟ ਨਾਲ ਵੀ ਸਾਰਿਆਂ ਨੂੰ ਇੱਕੋ ਨੈੱਟਵਰਕ ਉੱਤੇ ਲਿਆਂਦਾ ਜਾ ਸਕਦਾ ਹੈ',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'ਚੈਟ',
@@ -468,7 +445,6 @@ const pa: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT ਸਿਰਫ਼ PRO ਰੂਮਾਂ ਵਿੱਚ ਉਪਲਬਧ ਹੈ',
   'chat.bot_processing': 'BOT ਤੁਹਾਡੀ ਬੇਨਤੀ ਉੱਤੇ ਕੰਮ ਕਰ ਰਿਹਾ ਹੈ...',
   'chat.bot_busy': 'ਮੌਜੂਦਾ ਬੇਨਤੀ ਪੂਰੀ ਹੋਣ ਤੋਂ ਬਾਅਦ ਦੁਬਾਰਾ ਭੇਜੋ',
-  'chat.bot_completed': 'BOT ਦੀ ਬੇਨਤੀ ਪੂਰੀ ਹੋ ਗਈ',
   'chat.bot_failed': 'BOT ਬੇਨਤੀ ਪੂਰੀ ਨਹੀਂ ਕਰ ਸਕਿਆ',
   'chat.bot_no_results': 'ਮੇਲ ਖਾਂਦਾ ਟਰੈਕ ਨਹੀਂ ਮਿਲਿਆ',
   'chat.bot_not_run': 'ਇਹ ਬੇਨਤੀ ਨਹੀਂ ਚਲਾਈ ਗਈ',
@@ -573,7 +549,6 @@ const pa: Record<I18nKey, string> = {
   'chat.copy_hint': 'ਇਹ ਚੈਟ ਸੁਨੇਹਾ ਕਾਪੀ ਕਰਨ ਲਈ Enter ਦਬਾਓ',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'YouTube ਲਿੰਕ ਦਾਖਲ ਕਰੋ',
   'youtube.enter_source': 'YouTube ਲਿੰਕ ਜਾਂ ਖੋਜ ਸ਼ਬਦ',
   'youtube.enter_link_prompt': 'YouTube ਲਿੰਕ ਜਾਂ ਖੋਜ ਸ਼ਬਦ ਦਾਖਲ ਕਰੋ',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -587,7 +562,6 @@ const pa: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube ਲੋਡ ਹੋਣ ਦਾ ਸਮਾਂ ਮੁੱਕ ਗਿਆ\nਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'youtube.invalid_link': 'ਅਵੈਧ YouTube ਲਿੰਕ',
   'youtube.effects_disabled': 'ਇਕੱਠੇ YouTube ਵੇਖੋ\nਉੱਨਤ ਆਡੀਓ ਪ੍ਰਭਾਵ ਬੰਦ ਹਨ',
-  'youtube.enter_link_placeholder': 'ਵੀਡੀਓ ਜਾਂ ਪਲੇਲਿਸਟ ਦਾ ਲਿੰਕ ਦਾਖਲ ਕਰੋ',
   'youtube.enter_source_toast': 'YouTube ਲਿੰਕ ਜਾਂ ਖੋਜ ਸ਼ਬਦ ਦਾਖਲ ਕਰੋ',
   'youtube.fetching_info': 'ਵੀਡੀਓ ਦੀ ਜਾਣਕਾਰੀ ਲੋਡ ਹੋ ਰਹੀ ਹੈ...',
   'youtube.fetch_failed': 'ਵੀਡੀਓ ਦੀ ਜਾਣਕਾਰੀ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ',
@@ -595,7 +569,6 @@ const pa: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'ਵੱਧ ਤੋਂ ਵੱਧ 5,000 ਵੀਡੀਓ ਜੋੜੀਆਂ ਜਾ ਸਕਦੀਆਂ ਹਨ',
   'youtube.playlist_name_unknown': 'ਇਹ ਪਲੇਲਿਸਟ ਜੋੜੀ ਜਾ ਸਕਦੀ ਹੈ',
   'youtube.playlist_refused_video_added': 'ਪਲੇਲਿਸਟ ਤੋਂ ਬਿਨਾਂ ਸਿਰਫ਼ ਇਹ ਵੀਡੀਓ ਜੋੜੀ ਜਾ ਰਹੀ ਹੈ',
-  'youtube.enter_link_toast': 'ਕਿਰਪਾ ਕਰਕੇ YouTube ਲਿੰਕ ਦਾਖਲ ਕਰੋ',
   'youtube.tap_to_play': 'ਚਲਾਉਣ ਲਈ ਟੈਪ ਕਰੋ',
   'youtube.added_to_playlist': 'ਪਲੇਲਿਸਟ ਵਿੱਚ ਜੋੜ ਦਿੱਤਾ',
   'youtube.search_button': 'ਖੋਜੋ',
@@ -611,7 +584,6 @@ const pa: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'ਕਨੈਕਸ਼ਨ ਟੁੱਟਿਆ',
-  'network.cant_join': 'ਸੈਸ਼ਨ ਨਹੀਂ ਮਿਲਿਆ।\nਆਪਣਾ ਨੈੱਟਵਰਕ ਵੇਖੋ।',
   'network.session_full': 'ਰੂਮ ਭਰ ਗਿਆ ਹੈ',
   'network.session_full_detail': 'ਇਸ ਰੂਮ ਵਿੱਚ ਹੋਸਟ ਸਮੇਤ ਵੱਧ ਤੋਂ ਵੱਧ 100 ਡਿਵਾਈਸਾਂ ਪਹਿਲਾਂ ਹੀ ਜੁੜੀਆਂ ਹੋਈਆਂ ਹਨ।',
   'network.op_granted': 'ਪ੍ਰਬੰਧਕ ਇਜਾਜ਼ਤ ਦਿੱਤੀ ਗਈ',
@@ -709,7 +681,6 @@ const pa: Record<I18nKey, string> = {
   'toast.session_mismatch': 'ਸੈਸ਼ਨ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ\nਫ਼ਾਈਲ ਟ੍ਰਾਂਸਫਰ ਦੀ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਹੋਵੇਗੀ',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'ਸਰਵਰ ਤੋਂ ਡੈਮੋ ਟਰੈਕ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
   'transfer.demo_loaded': 'ਡੈਮੋ ਟਰੈਕ ਤਿਆਰ ਹੈ',
   'transfer.demo_load_fail': 'ਡੈਮੋ ਲੋਡ ਅਸਫਲ',
   'transfer.demo_loading_short': 'ਡੈਮੋ ਟਰੈਕ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
@@ -745,7 +716,6 @@ const pa: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS ਲਾਜ਼ਮੀ ਹੈ: ਸਿਰਫ਼ ਸੁਰੱਖਿਅਤ ਕਨੈਕਸ਼ਨ ਉੱਤੇ ਕੰਮ ਕਰਦਾ ਹੈ',
-  'error.browser_update': 'ਆਪਣੇ ਬ੍ਰਾਊਜ਼ਰ ਨੂੰ ਨਵੇਂ ਵਰਜਨ ਉੱਤੇ ਅੱਪਡੇਟ ਕਰੋ।',
   'error.load_failed': 'ਲੋਡ ਅਸਫਲ: {{msg}}',
   'error.track_unplayable': 'ਇਹ ਟਰੈਕ ਨਹੀਂ ਚਲਾਇਆ ਜਾ ਸਕਦਾ',
   'error.long_file_format': 'ਇਸ ਫਾਰਮੈਟ ਦੀਆਂ ਲੰਬੀਆਂ ਫ਼ਾਈਲਾਂ ਨਹੀਂ ਚਲਾਈਆਂ ਜਾ ਸਕਦੀਆਂ',
@@ -754,8 +724,6 @@ const pa: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'ਆਡੀਓ ਇੰਜਣ ਤਿਆਰ ਨਹੀਂ ਹੋ ਸਕਿਆ',
   'error.session_create_fail': 'ਸੈਸ਼ਨ ਨਹੀਂ ਬਣ ਸਕਿਆ',
   'error.network_generic': 'ਨੈੱਟਵਰਕ ਗੜਬੜ ਹੋਈ',
-  'error.session_handshake_failed':
-    'ਸੈਸ਼ਨ ਦਾ ਕਨੈਕਸ਼ਨ ਪੂਰਾ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਦੋਵੇਂ ਡਿਵਾਈਸਾਂ ਰਿਫ੍ਰੈਸ਼ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
   'error.host_unreachable': 'ਹੋਸਟ ਡਿਵਾਈਸ ਨਾਲ ਕਨੈਕਟ ਨਹੀਂ ਹੋ ਸਕਿਆ',
   'error.host_disconnected': 'ਹੋਸਟ ਨਾਲ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ',
   'error.host_conn_error': 'ਹੋਸਟ ਨਾਲ ਕਨੈਕਟ ਕਰਨ ਵੇਲੇ ਗੜਬੜ ਹੋਈ',
@@ -774,8 +742,6 @@ const pa: Record<I18nKey, string> = {
   'error.webrtc_failed': 'WebRTC ਕਨੈਕਸ਼ਨ ਅਸਫਲ ਰਿਹਾ\nਆਪਣੇ ਬ੍ਰਾਊਜ਼ਰ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵੇਖੋ',
   'error.browser_unsupported': 'ਇਹ ਬ੍ਰਾਊਜ਼ਰ ਰੀਅਲ-ਟਾਈਮ ਕਨੈਕਸ਼ਨ ਨਹੀਂ ਬਣਾ ਸਕਦਾ\nChrome ਜਾਂ Safari ਅਜ਼ਮਾਓ',
   'error.ssl_required': 'ਸੁਰੱਖਿਅਤ ਕਨੈਕਸ਼ਨ (HTTPS) ਲਾਜ਼ਮੀ ਹੈ',
-  'error.room_password_required': 'ਇਸ ਰੂਮ ਲਈ ਪਾਸਵਰਡ ਲਾਜ਼ਮੀ ਹੈ।',
-  'error.room_password_invalid': 'ਰੂਮ ਦਾ ਪਾਸਵਰਡ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ।',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'ਸਥਾਨਕ ਫ਼ਾਈਲਾਂ ਜੋੜੋ',
@@ -810,8 +776,6 @@ const pa: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'ਆਡੀਓ ਬਹਾਲ ਕਰੋ',
   'dialog.background_resume_message': 'ਜੇ ਸਿੰਕ ਠੀਕ ਨਾ ਹੋਵੇ ਜਾਂ ਆਡੀਓ ਨਾ ਚੱਲੇ ਤਾਂ ਐਪ ਪੂਰੀ ਤਰ੍ਹਾਂ ਬੰਦ ਕਰਕੇ ਮੁੜ ਖੋਲ੍ਹੋ।',
   'dialog.background_resume_host_message': 'ਜੇ ਸਿੰਕ ਠੀਕ ਨਾ ਹੋਵੇ ਜਾਂ ਆਡੀਓ ਨਾ ਚੱਲੇ ਤਾਂ ਵਿਰਾਮ ਦੇ ਕੇ ਮੁੜ ਚਲਾਓ।',
-  'dialog.background_resume_sync_fallback_message':
-    'ਜੇ ਸਿੰਕ ਠੀਕ ਨਾ ਹੋਵੇ ਜਾਂ ਆਡੀਓ ਨਾ ਚੱਲੇ ਤਾਂ ਐਪ ਪੂਰੀ ਤਰ੍ਹਾਂ ਬੰਦ ਕਰਕੇ ਮੁੜ ਖੋਲ੍ਹੋ।',
   'dialog.got_it': 'ਸਮਝ ਆ ਗਈ',
   'dialog.continue_using': 'ਅੱਗੇ ਵਧੋ',
   'dialog.leave_session': 'ਬਾਹਰ ਜਾਓ',
@@ -893,7 +857,6 @@ const pa: Record<I18nKey, string> = {
     'ਮਦਦ ਲਈ ਰੂਮ ਦੇ ਮਾਲਕ ਨੂੰ ਪੁੱਛੋ। ਜੇ ਤੁਸੀਂ ਰੂਮ ਦੇ ਮਾਲਕ ਹੋ, ਤਾਂ contact@musixquare.com ਉੱਤੇ ਸੰਪਰਕ ਕਰੋ।',
   'pro.suspended_link_message':
     'ਇਹ ਲਿੰਕ ਹੁਣ ਵਰਤਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ। ਨਵਾਂ ਲਿੰਕ ਚਾਹੀਦਾ ਹੋਵੇ ਤਾਂ contact@musixquare.com ਉੱਤੇ ਸੰਪਰਕ ਕਰੋ।',
-  'pro.loading': 'PRO ਰੂਮ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
   'pro.reconnecting': 'ਮੁੜ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ...',
   'pro.connecting_server': 'ਸਰਵਰ ਨਾਲ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ...',
   'pro.pin_title': 'ਰੂਮ ਦਾ ਪਾਸਵਰਡ ਦਾਖਲ ਕਰੋ',
@@ -970,8 +933,6 @@ const pa: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} ਬਾਹਰ ਚਲੇ ਗਏ',
   'chat.peer_renamed': '{{old}} ਨੇ ਉਪਨਾਮ ਬਦਲ ਕੇ {{name}} ਕਰ ਲਿਆ',
   'chat.peers_disconnected': '{{count}} ਲੋਕ ਬਾਹਰ ਚਲੇ ਗਏ',
-  'chat.participant_connection_unstable_recovering':
-    '{{name}} ਦਾ ਕਨੈਕਸ਼ਨ ਅਸਥਿਰ ਹੈ। ਇਸ ਨੂੰ ਬਹਾਲ ਕਰਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਹੋ ਰਹੀ ਹੈ।',
   'chat.empty_html': 'ਹਾਲੇ ਕੋਈ ਸੁਨੇਹਾ ਨਹੀਂ ਹੈ।<br>ਪਹਿਲਾ ਸੁਨੇਹਾ ਭੇਜੋ!',
   'chat.msg_truncated': 'ਸੁਨੇਹਾ {{max}} ਅੱਖਰਾਂ ਤੱਕ ਛੋਟਾ ਕਰ ਦਿੱਤਾ ਗਿਆ',
   'chat.limit_remaining': 'ਬਾਕੀ ਅੱਖਰ: {{count}}',
@@ -1005,7 +966,6 @@ const pa: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“ਆਡੀਓ ਸਾਂਝਾ ਕਰੋ” ਚਾਲੂ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਸੀ\nਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'system_audio.no_audio_window': 'ਵਿੰਡੋ ਦੀ ਬਜਾਏ ਟੈਬ ਜਾਂ ਪੂਰੀ ਸਕ੍ਰੀਨ ਚੁਣੋ',
   'system_audio.stop': 'ਸਾਂਝਾ ਕਰਨਾ ਰੋਕੋ',
-  'system_audio.stop_compact': 'ਰੋਕੋ',
   'system_audio.started': 'ਸਿਸਟਮ ਆਡੀਓ ਵਿੱਚ ਥੋੜ੍ਹੀ ਦੇਰੀ ਹੋ ਸਕਦੀ ਹੈ\nਇਸ ਕੰਪਿਊਟਰ ਦੀ ਆਵਾਜ਼ ਜਿੰਨੀ ਹੋ ਸਕੇ ਘਟਾਓ',
   'system_audio.stopped': 'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਮੁੱਕ ਗਿਆ\nਪਲੇਲਿਸਟ ਮੁੜ ਸ਼ੁਰੂ ਹੋ ਰਹੀ ਹੈ',
   'system_audio.ended': 'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਮੁੱਕ ਗਿਆ',

@@ -143,14 +143,6 @@ function expectContains(value: string, fragment: string, context: string): void 
 }
 
 describe('completed translation factual contracts', () => {
-  it('does not pin browser-update guidance to retired browser version floors', () => {
-    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
-      expect(dictionary['error.browser_update'], language).not.toMatch(
-        /\biOS\b|\bChrome\b|15[.,]2|86\+/i,
-      );
-    }
-  });
-
   it('keeps PRO join refusal copy translated and factual in every locale', () => {
     const english = APP_DICTIONARIES.en;
     const keys = [

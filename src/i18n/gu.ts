@@ -40,13 +40,10 @@ const gu: Record<I18nKey, string> = {
   'common.pause': 'થોભાવો',
   'setup.carousel_pause': 'સ્લાઇડનું આપમેળે ફરવાનું થોભાવો',
   'setup.carousel_dot_aria': '{{total}} માંથી સ્લાઇડ {{current}}',
-  'common.message': 'સંદેશ',
   'common.mix': 'મિશ્રણ',
   'common.wait': 'રાહ જુઓ...',
   'common.guest': 'મહેમાન',
   'common.help': 'મદદ',
-  'common.increase': 'વધારો',
-  'common.decrease': 'ઘટાડો',
   'common.done': 'પૂર્ણ',
   'common.sync': 'સિંક કરો',
   'common.on': 'ચાલુ',
@@ -166,7 +163,6 @@ const gu: Record<I18nKey, string> = {
   'player.select_media': 'ચલાવવા માટે મીડિયા પસંદ કરો',
   'player.play_together': 'સિંકમાં ચલાવો',
   'player.play_speakers': 'સ્પીકર તરીકે વાપરો',
-  'player.auto_sync_label': 'આપમેળે (ms)',
   'player.manual_sync_label': 'મેન્યુઅલ સિંક (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -201,7 +197,6 @@ const gu: Record<I18nKey, string> = {
   'playlist.copy_action': 'કૉપિ કરો',
   'playlist.move_action': 'ખસેડો',
   'playlist.video_fallback': 'લોડ થઈ રહ્યું છે...',
-  'playlist.track_fallback': 'ટ્રૅક {{idx}}',
   'playlist.video_number': 'વિડિયો {{idx}}',
   'playlist.deferred_load_hint': 'ટ્રૅકની સંપૂર્ણ યાદી લોડ કરવા ચલાવો',
   'playlist.host_answer_pending': 'હોસ્ટ ડિવાઇસના પ્રતિસાદની રાહ જોવાઈ રહી છે',
@@ -233,9 +228,6 @@ const gu: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'સૂચના, જોડાવા અને બહાર નીકળવા તથા સ્પર્શના અવાજો ચાલુ અથવા બંધ કરો.',
   'settings.reverb_desc': 'અવાજનો પડઘો અને અનુનાદ ગોઠવો.',
   'settings.eq_desc': 'અવાજનો સૂર ગોઠવો. અવાજના સ્તરના નિયંત્રણ સાથે વાપરો.',
-  'settings.surround_desc': 'વધુ જીવંત અનુભવ માટે ધ્વનિનું વિભાજન વધારો.',
-  'settings.bass_desc': 'વધુ અસર માટે ઓછી આવર્તનવાળા ધ્વનિ બનાવો.',
-  'settings.exciter_desc': 'વધુ સ્પષ્ટતા માટે અતિ-ઊંચી આવર્તનવાળા ધ્વનિ બનાવો.',
   'settings.role_center_desc': 'આ ડિવાઇસ મધ્ય સ્પીકર તરીકે કામ કરે છે.\nતેને મધ્યમાં મૂકો.',
   'settings.role_left_desc': 'આ ડિવાઇસ ડાબા સ્પીકર તરીકે કામ કરે છે.\nતેને ડાબી બાજુ મૂકો.',
   'settings.role_right_desc': 'આ ડિવાઇસ જમણા સ્પીકર તરીકે કામ કરે છે.\nતેને જમણી બાજુ મૂકો.',
@@ -275,9 +267,6 @@ const gu: Record<I18nKey, string> = {
   'settings.eq_off': 'બંધ',
   'settings.lowpass': 'લો-પાસ',
   'settings.highpass': 'હાઇ-પાસ',
-  'settings.surround_title': 'વર્ચ્યુઅલ સરાઉન્ડ',
-  'settings.bass_title': 'વર્ચ્યુઅલ બેસ',
-  'settings.exciter_title': 'વર્ચ્યુઅલ ટ્રેબલ',
   'settings.subwoofer_adjust': 'સબવૂફર કટઑફ',
   'settings.subwoofer_cutoff': 'સબવૂફર કટઑફ આવર્તન',
   'settings.default_0pct': 'મૂળભૂત 0%',
@@ -327,7 +316,6 @@ const gu: Record<I18nKey, string> = {
   'connect.kick_title': 'ડિવાઇસ દૂર કરો',
   'connect.kick_message': '{{name}} ને સત્રમાંથી દૂર કરવા છે?',
   'connect.kick_yes': 'દૂર કરો',
-  'connect.kick_no': 'ના',
   'connect.kicked_title': 'સત્રમાંથી દૂર કર્યા',
   'connect.kicked_message': 'હોસ્ટ અથવા કોઈ સંચાલકે તમને દૂર કર્યા છે.',
   'connect.copy_invite_link': 'આમંત્રણ લિંક કૉપિ કરો',
@@ -345,7 +333,6 @@ const gu: Record<I18nKey, string> = {
   'connect.pin_enabled_removed_message': 'હોસ્ટે રૂમનો પાસવર્ડ સેટ કર્યો છે. ફરી જોડાવા માટે તે દાખલ કરો.',
   'connect.pin_changed_removed_message':
     'હોસ્ટે રૂમનો પાસવર્ડ બદલ્યો છે. ફરી જોડાવા માટે નવો પાસવર્ડ દાખલ કરો.',
-  'connect.signaling_healthy': 'રૂમ સર્વર ઑનલાઇન છે',
   'connect.signaling_expired': 'રૂમનું જોડાણ સમાપ્ત થયું',
   'connect.signaling_expired_detail':
     'આ રૂમમાં ફરી જોડાવાનો સમય પૂરો થયો છે.\nહાલનું પ્લેબૅક ચાલુ રહેશે. ફરી જોડાવાથી હાલના સત્રમાંથી તમારું જોડાણ તૂટી જશે અને પ્લેબૅક બંધ થઈ જશે.',
@@ -353,14 +340,9 @@ const gu: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'ફરી જોડાઈ રહ્યું છે…',
   'connect.signaling_failed': 'સર્વર જોડાણ નિષ્ફળ',
   'connect.signaling_recover_action': 'ફરી જોડાઓ',
-  'connect.signaling_recovery_wait': 'રૂમ સર્વર ફરી તપાસી રહ્યા છીએ.',
-  'connect.signaling_reconnecting': 'રૂમ સર્વર સાથે ફરી જોડાઈ રહ્યું છે · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'રૂમ સર્વરનું જોડાણ પુનઃસ્થાપિત થયું.',
   'connect.signaling_exhausted': 'રૂમ સર્વર પ્રતિસાદ આપતું નથી.\nનવા સહભાગીઓ જોડાઈ શકતા નથી.',
   'connect.signaling_exhausted_device': 'જોડાણ સર્વર જવાબ આપતું નથી.\nતમારું ઇન્ટરનેટ જોડાણ તપાસો.',
   'connect.signaling_retry': 'ફરી પ્રયાસ કરો',
-  'connect.signaling_restart': 'સત્ર ફરી શરૂ કરો',
-  'connect.signaling_new_room': 'નવો રૂમ શરૂ કરો',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'રૂમ બનાવો',
@@ -373,9 +355,6 @@ const gu: Record<I18nKey, string> = {
   'demo.try_later_toast': 'મદદ ટૅબમાંથી ગમે ત્યારે આ ઝલક જોઈ શકો છો',
   'demo.track_info': 'ટ્રૅકની માહિતી',
   'demo.exit': 'ડેમોમાંથી બહાર નીકળો',
-  'demo.credit': 'ડેમો ટ્રૅક',
-  'demo.role_title': 'આ ડિવાઇસની ભૂમિકા નક્કી કરો',
-  'demo.effects_title': 'ઇફેક્ટ અજમાવો',
   'demo.reverb': 'રિવર્બ',
   'demo.bass_boost': 'બેસ બૂસ્ટ',
   'demo.treble_boost': 'ટ્રેબલ બૂસ્ટ',
@@ -428,13 +407,11 @@ const gu: Record<I18nKey, string> = {
   'help.need_help': 'મદદ જોઈએ છે?',
   'help.install_app': 'વેબ ઍપ ઇન્સ્ટૉલ કરો',
   'help.local_recommended': 'સ્થાનિક નેટવર્કની ભલામણ',
-  'help.connect_all_wifi': 'એક જ નેટવર્ક પરના જોડાણ સૌથી વિશ્વસનીય છે',
   'help.local_file': 'સ્થાનિક ફાઇલ પસંદ કરો',
   'help.load_local': 'સ્થાનિક ફાઇલ લોડ કરો',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'YouTube મોડમાં ભૂમિકાની સેટિંગ્સ અને ઑડિયો ઇફેક્ટ ઉપલબ્ધ નથી.',
   'help.media_synced_detail': 'પસંદ કરેલું મીડિયા બધા જોડાયેલા ડિવાઇસ પર એકસાથે ચાલે છે.',
-  'help.wifi_hotspot': 'હૉટસ્પૉટથી પણ બધાને એક જ નેટવર્ક પર લાવી શકાય છે',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'ચૅટ',
@@ -467,7 +444,6 @@ const gu: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT ફક્ત PRO રૂમમાં ઉપલબ્ધ છે',
   'chat.bot_processing': 'BOT તમારી વિનંતી પર કામ કરી રહ્યો છે...',
   'chat.bot_busy': 'હાલની વિનંતી પૂરી થાય પછી ફરી મોકલો',
-  'chat.bot_completed': 'BOT ની વિનંતી પૂર્ણ થઈ',
   'chat.bot_failed': 'BOT વિનંતી પૂર્ણ કરી શક્યો નથી',
   'chat.bot_no_results': 'મેળ ખાતો ટ્રૅક મળ્યો નથી',
   'chat.bot_not_run': 'આ વિનંતી ચલાવી નથી',
@@ -574,7 +550,6 @@ const gu: Record<I18nKey, string> = {
   'chat.copy_hint': 'આ ચૅટ સંદેશ કૉપિ કરવા Enter દબાવો',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'YouTube લિંક દાખલ કરો',
   'youtube.enter_source': 'YouTube લિંક અથવા શોધ શબ્દ',
   'youtube.enter_link_prompt': 'YouTube લિંક અથવા શોધ શબ્દ દાખલ કરો',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -588,7 +563,6 @@ const gu: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube લોડ થવાનો સમય પૂરો થયો\nફરી પ્રયાસ કરો',
   'youtube.invalid_link': 'અમાન્ય YouTube લિંક',
   'youtube.effects_disabled': 'સાથે YouTube જુઓ\nઅદ્યતન ઑડિયો ઇફેક્ટ બંધ છે',
-  'youtube.enter_link_placeholder': 'વિડિયો અથવા પ્લેલિસ્ટની લિંક દાખલ કરો',
   'youtube.enter_source_toast': 'YouTube લિંક અથવા શોધ શબ્દ દાખલ કરો',
   'youtube.fetching_info': 'વિડિયોની માહિતી લોડ થઈ રહી છે...',
   'youtube.fetch_failed': 'વિડિયોની માહિતી લોડ થઈ શકી નથી',
@@ -596,7 +570,6 @@ const gu: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'વધુમાં વધુ 5,000 વિડિયો ઉમેરી શકાય છે',
   'youtube.playlist_name_unknown': 'આ પ્લેલિસ્ટ ઉમેરી શકાય છે',
   'youtube.playlist_refused_video_added': 'પ્લેલિસ્ટ વિના ફક્ત આ વિડિયો ઉમેરાય છે',
-  'youtube.enter_link_toast': 'કૃપા કરીને YouTube લિંક દાખલ કરો',
   'youtube.tap_to_play': 'ચલાવવા ટૅપ કરો',
   'youtube.added_to_playlist': 'પ્લેલિસ્ટમાં ઉમેર્યું',
   'youtube.search_button': 'શોધો',
@@ -612,7 +585,6 @@ const gu: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'જોડાણ તૂટ્યું',
-  'network.cant_join': 'સત્ર મળ્યું નથી.\nતમારું નેટવર્ક તપાસો.',
   'network.session_full': 'રૂમ ભરાઈ ગયો છે',
   'network.session_full_detail': 'આ રૂમમાં હોસ્ટ સહિત વધુમાં વધુ 100 ડિવાઇસ પહેલેથી જોડાયેલા છે.',
   'network.op_granted': 'સંચાલક પરવાનગી આપવામાં આવી',
@@ -709,7 +681,6 @@ const gu: Record<I18nKey, string> = {
   'toast.session_mismatch': 'સત્ર મેળ ખાતું નથી\nફાઇલ ટ્રાન્સફર ફરી પ્રયાસ કરશે',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'સર્વરમાંથી ડેમો ટ્રૅક લોડ થઈ રહ્યો છે...',
   'transfer.demo_loaded': 'ડેમો ટ્રૅક તૈયાર છે',
   'transfer.demo_load_fail': 'ડેમો લોડ નિષ્ફળ',
   'transfer.demo_loading_short': 'ડેમો ટ્રૅક લોડ થઈ રહ્યો છે...',
@@ -745,7 +716,6 @@ const gu: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS જરૂરી: ફક્ત સુરક્ષિત જોડાણ પર કામ કરે છે',
-  'error.browser_update': 'તમારા બ્રાઉઝરને નવી આવૃત્તિ પર અપડેટ કરો.',
   'error.load_failed': 'લોડ નિષ્ફળ: {{msg}}',
   'error.track_unplayable': 'આ ટ્રૅક ચલાવી શકાતો નથી',
   'error.long_file_format': 'આ ફૉર્મેટની લાંબી ફાઇલો ચલાવી શકાતી નથી',
@@ -754,7 +724,6 @@ const gu: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'ઑડિયો એન્જિન તૈયાર થઈ શક્યું નથી',
   'error.session_create_fail': 'સત્ર બનાવી શકાયું નથી',
   'error.network_generic': 'નેટવર્ક ભૂલ થઈ',
-  'error.session_handshake_failed': 'સત્રનું જોડાણ પૂર્ણ થઈ શક્યું નથી. બંને ડિવાઇસ રિફ્રેશ કરી ફરી પ્રયાસ કરો.',
   'error.host_unreachable': 'હોસ્ટ ડિવાઇસ સાથે જોડાઈ શકાયું નથી',
   'error.host_disconnected': 'હોસ્ટ સાથેનું જોડાણ તૂટ્યું',
   'error.host_conn_error': 'હોસ્ટ સાથે જોડાતાં ભૂલ થઈ',
@@ -773,8 +742,6 @@ const gu: Record<I18nKey, string> = {
   'error.webrtc_failed': 'WebRTC જોડાણ નિષ્ફળ\nતમારા બ્રાઉઝરની સેટિંગ્સ તપાસો',
   'error.browser_unsupported': 'આ બ્રાઉઝર રિઅલ-ટાઇમ જોડાણ કરી શકતું નથી\nChrome અથવા Safari અજમાવો',
   'error.ssl_required': 'સુરક્ષિત જોડાણ (HTTPS) જરૂરી છે',
-  'error.room_password_required': 'આ રૂમ માટે પાસવર્ડ જરૂરી છે.',
-  'error.room_password_invalid': 'રૂમનો પાસવર્ડ મેળ ખાતો નથી.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'સ્થાનિક ફાઇલો ઉમેરો',
@@ -810,8 +777,6 @@ const gu: Record<I18nKey, string> = {
   'dialog.background_resume_message':
     'સિંક બરાબર ન હોય અથવા ઑડિયો ન ચાલે તો ઍપ સંપૂર્ણ બંધ કરી ફરી ખોલો.',
   'dialog.background_resume_host_message': 'સિંક બરાબર ન હોય અથવા ઑડિયો ન ચાલે તો થોભાવીને ફરી ચલાવો.',
-  'dialog.background_resume_sync_fallback_message':
-    'સિંક બરાબર ન હોય અથવા ઑડિયો ન ચાલે તો ઍપ સંપૂર્ણ બંધ કરી ફરી ખોલો.',
   'dialog.got_it': 'સમજાયું',
   'dialog.continue_using': 'વાપરવાનું ચાલુ રાખો',
   'dialog.leave_session': 'બહાર નીકળો',
@@ -893,7 +858,6 @@ const gu: Record<I18nKey, string> = {
     'મદદ માટે રૂમના માલિકને પૂછો. તમે રૂમના માલિક હો તો contact@musixquare.com પર સંપર્ક કરો.',
   'pro.suspended_link_message':
     'આ લિંક હવે વાપરી શકાશે નહીં. નવી લિંક જોઈતી હોય તો contact@musixquare.com પર સંપર્ક કરો.',
-  'pro.loading': 'PRO રૂમ લોડ થઈ રહ્યો છે...',
   'pro.reconnecting': 'ફરી જોડાઈ રહ્યું છે...',
   'pro.connecting_server': 'સર્વર સાથે જોડાઈ રહ્યું છે...',
   'pro.pin_title': 'રૂમનો પાસવર્ડ દાખલ કરો',
@@ -970,8 +934,6 @@ const gu: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} બહાર નીકળ્યા',
   'chat.peer_renamed': '{{old}}એ ઉપનામ બદલીને {{name}} કર્યું',
   'chat.peers_disconnected': '{{count}} લોકો બહાર નીકળ્યા',
-  'chat.participant_connection_unstable_recovering':
-    '{{name}} નું જોડાણ અસ્થિર છે. પુનઃસ્થાપિત કરવાનો પ્રયાસ થઈ રહ્યો છે.',
   'chat.empty_html': 'હજી કોઈ સંદેશ નથી.<br>પહેલો સંદેશ મોકલો!',
   'chat.msg_truncated': 'સંદેશ {{max}} અક્ષર સુધી ટૂંકાવ્યો',
   'chat.limit_remaining': 'બાકી અક્ષર: {{count}}',
@@ -1005,7 +967,6 @@ const gu: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“ઑડિયો શેર કરો” ચાલુ કર્યું ન હતું\nફરી પ્રયાસ કરો',
   'system_audio.no_audio_window': 'વિન્ડોને બદલે ટૅબ અથવા આખી સ્ક્રીન પસંદ કરો',
   'system_audio.stop': 'શેરિંગ બંધ કરો',
-  'system_audio.stop_compact': 'રોકો',
   'system_audio.started': 'સિસ્ટમ ઑડિયોમાં થોડો વિલંબ થઈ શકે છે\nઆ કમ્પ્યુટરનો અવાજ શક્ય એટલો ઘટાડો',
   'system_audio.stopped': 'સિસ્ટમ ઑડિયો શેરિંગ પૂરું થયું\nપ્લેલિસ્ટ ફરી શરૂ થઈ રહી છે',
   'system_audio.ended': 'સિસ્ટમ ઑડિયો શેરિંગ પૂરું થયું',

@@ -40,13 +40,10 @@ const sv: Record<I18nKey, string> = {
   'common.pause': 'Pausa',
   'setup.carousel_pause': 'Pausa den automatiska bildväxlingen',
   'setup.carousel_dot_aria': 'Bild {{current}} av {{total}}',
-  'common.message': 'Meddelande',
   'common.mix': 'Mix',
   'common.wait': 'Vänta…',
   'common.guest': 'Gäst',
   'common.help': 'Hjälp',
-  'common.increase': 'Öka',
-  'common.decrease': 'Minska',
   'common.done': 'Klart',
   'common.sync': 'Synka',
   'common.on': 'På',
@@ -168,7 +165,6 @@ const sv: Record<I18nKey, string> = {
   'player.select_media': 'Välj media att spela upp',
   'player.play_together': 'Spela synkroniserat',
   'player.play_speakers': 'Använd som högtalare',
-  'player.auto_sync_label': 'Automatisk (ms)',
   'player.manual_sync_label': 'Manuell synkning (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -204,7 +200,6 @@ const sv: Record<I18nKey, string> = {
   'playlist.copy_action': 'Kopiera',
   'playlist.move_action': 'Flytta',
   'playlist.video_fallback': 'Läser in…',
-  'playlist.track_fallback': 'Spår {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Spela upp för att läsa in hela spårlistan',
   'playlist.host_answer_pending': 'Väntar på svar från värdenheten',
@@ -239,9 +234,6 @@ const sv: Record<I18nKey, string> = {
     'Slå på eller av ljud för aviseringar, anslutning, frånkoppling och tryck.',
   'settings.reverb_desc': 'Justera ljudets efterklang och resonans.',
   'settings.eq_desc': 'Justera ljudets klang. Använd tillsammans med volymkontrollen.',
-  'settings.surround_desc': 'Öka separationen för ett mer omslutande ljud.',
-  'settings.bass_desc': 'Syntetisera låga frekvenser för större kraft.',
-  'settings.exciter_desc': 'Skapa ultrahöga frekvenser för större tydlighet.',
   'settings.role_center_desc':
     'Den här enheten används som centerhögtalare.\nPlacera den i mitten.',
   'settings.role_left_desc':
@@ -284,9 +276,6 @@ const sv: Record<I18nKey, string> = {
   'settings.eq_off': 'Av',
   'settings.lowpass': 'Lågpass',
   'settings.highpass': 'Högpass',
-  'settings.surround_title': 'Virtuellt surroundljud',
-  'settings.bass_title': 'Virtuell bas',
-  'settings.exciter_title': 'Virtuell diskant',
   'settings.subwoofer_adjust': 'Subwooferns gränsfrekvens',
   'settings.subwoofer_cutoff': 'Subwooferns gränsfrekvens',
   'settings.default_0pct': 'Standard 0 %',
@@ -337,7 +326,6 @@ const sv: Record<I18nKey, string> = {
   'connect.kick_title': 'Ta bort enhet',
   'connect.kick_message': 'Ta bort {{name}} från sessionen?',
   'connect.kick_yes': 'Ta bort',
-  'connect.kick_no': 'Nej',
   'connect.kicked_title': 'Borttagen',
   'connect.kicked_message': 'Värden eller en administratör har tagit bort dig.',
   'connect.copy_invite_link': 'Kopiera inbjudan',
@@ -356,7 +344,6 @@ const sv: Record<I18nKey, string> = {
     'Värden har ställt in ett lösenord för rummet. Ange det för att gå med igen.',
   'connect.pin_changed_removed_message':
     'Värden har ändrat rumslösenordet. Ange det nya lösenordet för att gå med igen.',
-  'connect.signaling_healthy': 'Rumsservern är online',
   'connect.signaling_expired': 'Rumsanslutningen avslutades',
   'connect.signaling_expired_detail':
     'Tiden för att återansluta till det här rummet har gått ut.\nUppspelningen fortsätter. Om du går med igen kopplas du från den aktuella sessionen och uppspelningen stoppas.',
@@ -364,15 +351,10 @@ const sv: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Ansluter igen…',
   'connect.signaling_failed': 'Serveranslutningen misslyckades',
   'connect.signaling_recover_action': 'Anslut igen',
-  'connect.signaling_recovery_wait': 'Kontrollerar rumsservern igen.',
-  'connect.signaling_reconnecting': 'Ansluter till rumsservern igen · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Anslutningen till rumsservern har återställts.',
   'connect.signaling_exhausted': 'Rumsservern svarar inte.\nNya deltagare kan inte ansluta.',
   'connect.signaling_exhausted_device':
     'Rumsservern svarar inte.\nKontrollera internetanslutningen.',
   'connect.signaling_retry': 'Försök igen',
-  'connect.signaling_restart': 'Starta om sessionen',
-  'connect.signaling_new_room': 'Starta ett nytt rum',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'Skapa ett rum',
@@ -385,9 +367,6 @@ const sv: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Du kan prova när som helst på fliken Hjälp',
   'demo.track_info': 'Spårinfo',
   'demo.exit': 'Avsluta demon',
-  'demo.credit': 'Demospår',
-  'demo.role_title': 'Ange enhetens roll',
-  'demo.effects_title': 'Prova effekter',
   'demo.reverb': 'Efterklang',
   'demo.bass_boost': 'Mer bas',
   'demo.treble_boost': 'Mer diskant',
@@ -444,14 +423,12 @@ const sv: Record<I18nKey, string> = {
   'help.need_help': 'Behöver du hjälp?',
   'help.install_app': 'Installera webbappen',
   'help.local_recommended': 'Lokalt nätverk rekommenderas',
-  'help.connect_all_wifi': 'Anslutningar inom samma nätverk är mest tillförlitliga',
   'help.local_file': 'Välj lokal fil',
   'help.load_local': 'Läs in lokal fil',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects':
     'I YouTube-läget är rollinställningar och ljudeffekter inte tillgängliga.',
   'help.media_synced_detail': 'Valda medier spelas samtidigt på alla anslutna enheter.',
-  'help.wifi_hotspot': 'En hotspot kan också ansluta alla till samma nätverk',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chatt',
@@ -485,7 +462,6 @@ const sv: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT är bara tillgänglig i PRO-rum',
   'chat.bot_processing': 'BOT arbetar med begäran…',
   'chat.bot_busy': 'Skicka den igen när den aktuella begäran är klar',
-  'chat.bot_completed': 'BOT-begäran har slutförts',
   'chat.bot_failed': 'BOT kunde inte slutföra begäran',
   'chat.bot_no_results': 'Inget matchande spår hittades',
   'chat.bot_not_run': 'Jag utförde inte begäran',
@@ -600,7 +576,6 @@ const sv: Record<I18nKey, string> = {
   'chat.copy_hint': 'Tryck på Enter för att kopiera chattmeddelandet',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'Ange YouTube-länk',
   'youtube.enter_source': 'YouTube-länk eller sökord',
   'youtube.enter_link_prompt': 'Ange en YouTube-länk eller ett sökord',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -614,7 +589,6 @@ const sv: Record<I18nKey, string> = {
   'youtube.load_timeout': 'Det tog för lång tid att läsa in YouTube\nFörsök igen',
   'youtube.invalid_link': 'Ogiltig YouTube-länk',
   'youtube.effects_disabled': 'Titta på YouTube tillsammans\nAvancerade ljudeffekter är avstängda',
-  'youtube.enter_link_placeholder': 'Ange en länk till en video eller spellista',
   'youtube.enter_source_toast': 'Ange en YouTube-länk eller ett sökord',
   'youtube.fetching_info': 'Läser in videoinformation…',
   'youtube.fetch_failed': 'Det gick inte att läsa in videoinformation',
@@ -622,7 +596,6 @@ const sv: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Högst 5 000 videor kan läggas till',
   'youtube.playlist_name_unknown': 'Du kan lägga till den här spellistan',
   'youtube.playlist_refused_video_added': 'Bara den här videon läggs till, utan spellistan',
-  'youtube.enter_link_toast': 'Ange en YouTube-länk',
   'youtube.tap_to_play': 'TRYCK FÖR ATT SPELA',
   'youtube.added_to_playlist': 'Tillagd i spellistan',
   'youtube.search_button': 'Sök',
@@ -639,7 +612,6 @@ const sv: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Frånkopplad',
-  'network.cant_join': 'Det gick inte att hitta sessionen.\nKontrollera nätverket.',
   'network.session_full': 'Rummet är fullt',
   'network.session_full_detail':
     'Rummet har redan det högsta tillåtna antalet, 100 anslutna enheter inklusive värden.',
@@ -745,7 +717,6 @@ const sv: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Sessionen stämmer inte\nFilöverföringen försöker igen',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Läser in demospåret från servern…',
   'transfer.demo_loaded': 'Demospåret är klart',
   'transfer.demo_load_fail': 'Det gick inte att läsa in demon',
   'transfer.demo_loading_short': 'Läser in demospår…',
@@ -781,7 +752,6 @@ const sv: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS krävs: fungerar bara via en säker anslutning',
-  'error.browser_update': 'Uppdatera webbläsaren till en ny version.',
   'error.load_failed': 'Inläsningen misslyckades: {{msg}}',
   'error.track_unplayable': 'Det här spåret kan inte spelas',
   'error.long_file_format': 'Långa filer i det här formatet kan inte spelas',
@@ -790,8 +760,6 @@ const sv: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Det gick inte att förbereda ljudmotorn',
   'error.session_create_fail': 'Det gick inte att skapa sessionen',
   'error.network_generic': 'Ett nätverksfel inträffade',
-  'error.session_handshake_failed':
-    'Det gick inte att slutföra sessionsanslutningen. Uppdatera appen på båda enheterna och försök igen.',
   'error.host_unreachable': 'Det gick inte att ansluta till värdenheten',
   'error.host_disconnected': 'Anslutningen till värden bröts',
   'error.host_conn_error': 'Ett fel uppstod när anslutningen till värden upprättades',
@@ -812,8 +780,6 @@ const sv: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Den här webbläsaren kan inte upprätta realtidsanslutningar\nProva Chrome eller Safari',
   'error.ssl_required': 'En säker anslutning (HTTPS) krävs',
-  'error.room_password_required': 'Det här rummet kräver ett lösenord.',
-  'error.room_password_invalid': 'Rumslösenordet stämmer inte.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Lägg till lokala filer',
@@ -850,8 +816,6 @@ const sv: Record<I18nKey, string> = {
     'Stäng appen helt och öppna den igen om synkroniseringen inte fungerar eller ljudet inte spelas.',
   'dialog.background_resume_host_message':
     'Pausa och spela upp igen om synkroniseringen inte fungerar eller ljudet inte spelas.',
-  'dialog.background_resume_sync_fallback_message':
-    'Stäng appen helt och öppna den igen om synkroniseringen inte fungerar eller ljudet inte spelas.',
   'dialog.got_it': 'Jag förstår',
   'dialog.continue_using': 'Fortsätt',
   'dialog.leave_session': 'Lämna',
@@ -942,7 +906,6 @@ const sv: Record<I18nKey, string> = {
     'Be rumsägaren om hjälp. Skriv till contact@musixquare.com om du själv äger rummet.',
   'pro.suspended_link_message':
     'Länken kan inte längre användas. Skriv till contact@musixquare.com om du behöver en ny länk.',
-  'pro.loading': 'Läser in PRO-rummet…',
   'pro.reconnecting': 'Ansluter igen…',
   'pro.connecting_server': 'Ansluter till servern…',
   'pro.pin_title': 'Ange rumslösenord',
@@ -1020,8 +983,6 @@ const sv: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} lämnade',
   'chat.peer_renamed': '{{old}} bytte smeknamn till {{name}}',
   'chat.peers_disconnected': '{{count}} personer lämnade',
-  'chat.participant_connection_unstable_recovering':
-    'Anslutningen för {{name}} är instabil. Försöker återställa den.',
   'chat.empty_html': 'Inga meddelanden ännu.<br>Skicka det första meddelandet!',
   'chat.msg_truncated': 'Meddelandet kortades till {{max}} tecken',
   'chat.limit_remaining': 'Tecken kvar: {{count}}',
@@ -1055,7 +1016,6 @@ const sv: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '”Dela ljud” var inte aktiverat\nFörsök igen',
   'system_audio.no_audio_window': 'Välj en flik eller hela skärmen i stället för ett fönster',
   'system_audio.stop': 'Sluta dela',
-  'system_audio.stop_compact': 'Stoppa',
   'system_audio.started':
     'Systemljudet kan ha en liten fördröjning\nSänk den här datorns volym så mycket som möjligt',
   'system_audio.stopped': 'Delningen av systemljud avslutades\nÅterupptar spellistan',

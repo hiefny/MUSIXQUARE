@@ -38,13 +38,10 @@ const fa: Record<I18nKey, string> = {
   'common.pause': 'مکث',
   'setup.carousel_pause': 'توقف موقت جابه‌جایی خودکار اسلایدها',
   'setup.carousel_dot_aria': 'اسلاید {{current}} از {{total}}',
-  'common.message': 'پیام',
   'common.mix': 'میکس',
   'common.wait': 'صبر کنید...',
   'common.guest': 'مهمان',
   'common.help': 'راهنما',
-  'common.increase': 'افزایش',
-  'common.decrease': 'کاهش',
   'common.done': 'انجام شد',
   'common.sync': 'همگام‌سازی',
   'common.on': 'روشن',
@@ -165,7 +162,6 @@ const fa: Record<I18nKey, string> = {
   'player.select_media': 'رسانه‌ای برای پخش انتخاب کنید',
   'player.play_together': 'پخش همگام',
   'player.play_speakers': 'استفاده به‌عنوان بلندگو',
-  'player.auto_sync_label': 'خودکار (ms)',
   'player.manual_sync_label': 'همگام‌سازی دستی (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -200,7 +196,6 @@ const fa: Record<I18nKey, string> = {
   'playlist.copy_action': 'کپی',
   'playlist.move_action': 'جابه‌جایی',
   'playlist.video_fallback': 'در حال بارگیری...',
-  'playlist.track_fallback': 'قطعهٔ {{idx}}',
   'playlist.video_number': 'ویدیوی {{idx}}',
   'playlist.deferred_load_hint': 'برای بارگیری فهرست کامل قطعه‌ها، پخش را شروع کنید',
   'playlist.host_answer_pending': 'در انتظار پاسخ دستگاه میزبان',
@@ -233,9 +228,6 @@ const fa: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'صدای اعلان، پیوستن، خروج و لمس را روشن یا خاموش کنید.',
   'settings.reverb_desc': 'پژواک و طنین صدا را تنظیم کنید.',
   'settings.eq_desc': 'رنگ صدا را تنظیم کنید. همراه با کنترل صدا به کار ببرید.',
-  'settings.surround_desc': 'جداسازی کانال‌ها را برای صدایی فراگیرتر افزایش دهید.',
-  'settings.bass_desc': 'برای اثرگذاری بیشتر، فرکانس‌های پایین می‌سازد.',
-  'settings.exciter_desc': 'برای شفافیت بیشتر، فرکانس‌های بسیار بالا می‌سازد.',
   'settings.role_center_desc': 'این دستگاه بلندگوی مرکزی است.\nآن را در مرکز بگذارید.',
   'settings.role_left_desc': 'این دستگاه بلندگوی چپ است.\nآن را سمت چپ بگذارید.',
   'settings.role_right_desc': 'این دستگاه بلندگوی راست است.\nآن را سمت راست بگذارید.',
@@ -275,9 +267,6 @@ const fa: Record<I18nKey, string> = {
   'settings.eq_off': 'خاموش',
   'settings.lowpass': 'فیلتر پایین‌گذر',
   'settings.highpass': 'فیلتر بالاگذر',
-  'settings.surround_title': 'صدای فراگیر مجازی',
-  'settings.bass_title': 'بیس مجازی',
-  'settings.exciter_title': 'تریبل مجازی',
   'settings.subwoofer_adjust': 'نقطهٔ قطع ساب‌ووفر',
   'settings.subwoofer_cutoff': 'فرکانس قطع ساب‌ووفر',
   'settings.default_0pct': 'پیش‌فرض ‎0%',
@@ -327,7 +316,6 @@ const fa: Record<I18nKey, string> = {
   'connect.kick_title': 'حذف دستگاه',
   'connect.kick_message': '{{name}} از جلسه حذف شود؟',
   'connect.kick_yes': 'حذف',
-  'connect.kick_no': 'خیر',
   'connect.kicked_title': 'از جلسه حذف شدید',
   'connect.kicked_message': 'میزبان یا یک مدیر شما را حذف کرد.',
   'connect.copy_invite_link': 'کپی پیوند دعوت',
@@ -346,7 +334,6 @@ const fa: Record<I18nKey, string> = {
     'میزبان برای اتاق گذرواژه تنظیم کرد. برای پیوستن دوباره، آن را وارد کنید.',
   'connect.pin_changed_removed_message':
     'میزبان گذرواژهٔ اتاق را تغییر داد. برای پیوستن دوباره، گذرواژهٔ جدید را وارد کنید.',
-  'connect.signaling_healthy': 'سرور اتاق آنلاین است',
   'connect.signaling_expired': 'اتصال اتاق پایان یافت',
   'connect.signaling_expired_detail':
     'مهلت اتصال دوباره به این اتاق تمام شده است.\nپخش فعلی ادامه دارد. با پیوستن دوباره، اتصال شما به جلسهٔ فعلی قطع می‌شود و پخش متوقف می‌شود.',
@@ -354,14 +341,9 @@ const fa: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'در حال اتصال دوباره…',
   'connect.signaling_failed': 'اتصال به سرور ناموفق بود',
   'connect.signaling_recover_action': 'اتصال دوباره',
-  'connect.signaling_recovery_wait': 'سرور اتاق دوباره بررسی می‌شود.',
-  'connect.signaling_reconnecting': 'در حال اتصال دوباره به سرور اتاق · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'اتصال به سرور اتاق برقرار شد.',
   'connect.signaling_exhausted': 'سرور اتاق پاسخ نمی‌دهد.\nشرکت‌کنندگان جدید نمی‌توانند متصل شوند.',
   'connect.signaling_exhausted_device': 'سرور اتاق پاسخ نمی‌دهد.\nاتصال اینترنت را بررسی کنید.',
   'connect.signaling_retry': 'تلاش دوباره',
-  'connect.signaling_restart': 'راه‌اندازی دوبارهٔ جلسه',
-  'connect.signaling_new_room': 'شروع اتاق جدید',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'ساخت اتاق',
@@ -374,9 +356,6 @@ const fa: Record<I18nKey, string> = {
   'demo.try_later_toast': 'هر زمان خواستید می‌توانید از زبانهٔ راهنما آن را امتحان کنید',
   'demo.track_info': 'اطلاعات قطعه',
   'demo.exit': 'خروج از دمو',
-  'demo.credit': 'قطعهٔ دمو',
-  'demo.role_title': 'تنظیم نقش این دستگاه',
-  'demo.effects_title': 'امتحان جلوه‌ها',
   'demo.reverb': 'ریورب',
   'demo.bass_boost': 'تقویت بیس',
   'demo.treble_boost': 'تقویت تریبل',
@@ -431,13 +410,11 @@ const fa: Record<I18nKey, string> = {
   'help.need_help': 'کمک می‌خواهید؟',
   'help.install_app': 'نصب برنامهٔ وب',
   'help.local_recommended': 'شبکهٔ محلی پیشنهاد می‌شود',
-  'help.connect_all_wifi': 'اتصال از یک شبکهٔ مشترک مطمئن‌تر است',
   'help.local_file': 'انتخاب فایل محلی',
   'help.load_local': 'بارگیری فایل محلی',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'در حالت YouTube، نقش‌ها و جلوه‌های صوتی در دسترس نیستند.',
   'help.media_synced_detail': 'رسانهٔ انتخاب‌شده هم‌زمان در همهٔ دستگاه‌های متصل پخش می‌شود.',
-  'help.wifi_hotspot': 'نقطهٔ اتصال هم می‌تواند همه را در یک شبکه قرار دهد',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'گفت‌وگو',
@@ -471,7 +448,6 @@ const fa: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT فقط در اتاق‌های PRO در دسترس است',
   'chat.bot_processing': 'BOT در حال رسیدگی است...',
   'chat.bot_busy': 'پس از پایان درخواست فعلی دوباره بفرستید',
-  'chat.bot_completed': 'BOT درخواست را انجام داد',
   'chat.bot_failed': '‏BOT نتوانست درخواست را انجام دهد',
   'chat.bot_no_results': 'قطعهٔ مناسبی پیدا نشد',
   'chat.bot_not_run': 'این درخواست را اجرا نکردم',
@@ -582,7 +558,6 @@ const fa: Record<I18nKey, string> = {
   'chat.copy_hint': 'برای کپی این پیام، Enter را بزنید',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'پیوند YouTube را وارد کنید',
   'youtube.enter_source': 'پیوند YouTube یا عبارت جست‌وجو',
   'youtube.enter_link_prompt': 'پیوند YouTube یا عبارت جست‌وجو را وارد کنید',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -596,7 +571,6 @@ const fa: Record<I18nKey, string> = {
   'youtube.load_timeout': 'مهلت بارگیری YouTube تمام شد\nدوباره تلاش کنید',
   'youtube.invalid_link': 'پیوند YouTube معتبر نیست',
   'youtube.effects_disabled': 'YouTube را با هم تماشا کنید\nجلوه‌های صوتی پیشرفته خاموش‌اند',
-  'youtube.enter_link_placeholder': 'پیوند ویدیو یا فهرست پخش را وارد کنید',
   'youtube.enter_source_toast': 'پیوند YouTube یا عبارت جست‌وجو را وارد کنید',
   'youtube.fetching_info': 'اطلاعات ویدیو در حال بارگیری است...',
   'youtube.fetch_failed': 'اطلاعات ویدیو بارگیری نشد',
@@ -604,7 +578,6 @@ const fa: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'حداکثر ۵٬۰۰۰ ویدیو را می‌توان افزود',
   'youtube.playlist_name_unknown': 'می‌توان این فهرست پخش را افزود',
   'youtube.playlist_refused_video_added': 'فقط همین ویدیو بدون فهرست پخش افزوده می‌شود',
-  'youtube.enter_link_toast': 'پیوند YouTube را وارد کنید',
   'youtube.tap_to_play': 'برای پخش بزنید',
   'youtube.added_to_playlist': 'به فهرست پخش اضافه شد',
   'youtube.search_button': 'جست‌وجو',
@@ -621,7 +594,6 @@ const fa: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'قطع‌شده',
-  'network.cant_join': 'جلسه پیدا نشد.\nشبکه را بررسی کنید.',
   'network.session_full': 'اتاق پر است',
   'network.session_full_detail':
     'این اتاق هم‌اکنون به سقف 100 دستگاه متصل، با احتساب میزبان، رسیده است.',
@@ -723,7 +695,6 @@ const fa: Record<I18nKey, string> = {
   'toast.session_mismatch': 'جلسه همخوانی ندارد\nانتقال فایل دوباره امتحان می‌شود',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'قطعهٔ دمو از سرور بارگیری می‌شود...',
   'transfer.demo_loaded': 'قطعهٔ دمو آماده است',
   'transfer.demo_load_fail': 'بارگیری دمو انجام نشد',
   'transfer.demo_loading_short': 'قطعهٔ دمو در حال بارگیری است...',
@@ -760,7 +731,6 @@ const fa: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS لازم است: فقط با اتصال امن کار می‌کند',
-  'error.browser_update': 'مرورگر را به نسخه‌ای جدید به‌روزرسانی کنید.',
   'error.load_failed': 'بارگیری انجام نشد: {{msg}}',
   'error.track_unplayable': 'این قطعه قابل پخش نیست',
   'error.long_file_format': 'فایل‌های طولانی با این قالب قابل پخش نیستند',
@@ -769,8 +739,6 @@ const fa: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'موتور صدا آماده نشد',
   'error.session_create_fail': 'جلسه ساخته نشد',
   'error.network_generic': 'خطایی در شبکه رخ داد',
-  'error.session_handshake_failed':
-    'اتصال جلسه کامل نشد. برنامه را در هر دو دستگاه تازه‌سازی و دوباره تلاش کنید.',
   'error.host_unreachable': 'اتصال به دستگاه میزبان ممکن نشد',
   'error.host_disconnected': 'اتصال به میزبان قطع شد',
   'error.host_conn_error': 'هنگام اتصال به میزبان خطایی رخ داد',
@@ -790,8 +758,6 @@ const fa: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'این مرورگر از اتصال بی‌درنگ پشتیبانی نمی‌کند\nChrome یا Safari را امتحان کنید',
   'error.ssl_required': 'اتصال امن (HTTPS) لازم است',
-  'error.room_password_required': 'این اتاق به گذرواژه نیاز دارد.',
-  'error.room_password_invalid': 'گذرواژهٔ اتاق درست نیست.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'افزودن فایل‌های محلی',
@@ -828,8 +794,6 @@ const fa: Record<I18nKey, string> = {
     'اگر صدا همگام نیست یا پخش نمی‌شود، برنامه را کامل ببندید و دوباره باز کنید.',
   'dialog.background_resume_host_message':
     'اگر صدا همگام نیست یا پخش نمی‌شود، مکث کنید و دوباره پخش کنید.',
-  'dialog.background_resume_sync_fallback_message':
-    'اگر صدا همگام نیست یا پخش نمی‌شود، برنامه را کامل ببندید و دوباره باز کنید.',
   'dialog.got_it': 'متوجه شدم',
   'dialog.continue_using': 'ادامه',
   'dialog.leave_session': 'خروج',
@@ -915,7 +879,6 @@ const fa: Record<I18nKey, string> = {
     'از مالک اتاق کمک بخواهید. اگر مالک اتاق هستید، به contact@musixquare.com ایمیل بزنید.',
   'pro.suspended_link_message':
     'این پیوند دیگر قابل استفاده نیست. اگر پیوند جدیدی لازم دارید، به contact@musixquare.com ایمیل بزنید.',
-  'pro.loading': 'اتاق PRO در حال بارگیری است...',
   'pro.reconnecting': 'در حال اتصال دوباره...',
   'pro.connecting_server': 'در حال اتصال به سرور...',
   'pro.pin_title': 'گذرواژهٔ اتاق را وارد کنید',
@@ -994,8 +957,6 @@ const fa: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} خارج شد',
   'chat.peer_renamed': '{{old}} نام مستعار خود را به {{name}} تغییر داد',
   'chat.peers_disconnected': '{{count}} نفر خارج شدند',
-  'chat.participant_connection_unstable_recovering':
-    'اتصال {{name}} پایدار نیست. بازیابی در حال انجام است.',
   'chat.empty_html': 'هنوز پیامی نیست.<br>نخستین پیام را بفرستید!',
   'chat.msg_truncated': 'پیام به {{max}} نویسه کوتاه شد',
   'chat.limit_remaining': 'نویسه‌های باقی‌مانده: {{count}}',
@@ -1029,7 +990,6 @@ const fa: Record<I18nKey, string> = {
   'system_audio.no_audio_track': 'گزینهٔ «اشتراک‌گذاری صدا» روشن نبود\nدوباره تلاش کنید',
   'system_audio.no_audio_window': 'به‌جای پنجره، یک زبانه یا کل صفحه را انتخاب کنید',
   'system_audio.stop': 'توقف اشتراک‌گذاری',
-  'system_audio.stop_compact': 'توقف',
   'system_audio.started':
     'ممکن است صدای سیستم کمی تأخیر داشته باشد\nصدای این رایانه را تا حد ممکن کم کنید',
   'system_audio.stopped': 'اشتراک‌گذاری صدای سیستم پایان یافت\nپخش فهرست ادامه می‌یابد',

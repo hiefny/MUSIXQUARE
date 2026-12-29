@@ -39,13 +39,10 @@ const bn: Record<I18nKey, string> = {
   'common.pause': 'বিরতি দিন',
   'setup.carousel_pause': 'স্লাইডের স্বয়ংক্রিয় পরিবর্তন থামান',
   'setup.carousel_dot_aria': '{{total}}টির মধ্যে {{current}} নম্বর স্লাইড',
-  'common.message': 'বার্তা',
   'common.mix': 'মিক্স',
   'common.wait': 'অপেক্ষা করুন...',
   'common.guest': 'অতিথি',
   'common.help': 'সহায়তা',
-  'common.increase': 'বাড়ান',
-  'common.decrease': 'কমান',
   'common.done': 'সম্পন্ন',
   'common.sync': 'সিঙ্ক',
   'common.on': 'চালু',
@@ -166,7 +163,6 @@ const bn: Record<I18nKey, string> = {
   'player.select_media': 'চালানোর জন্য মিডিয়া বেছে নিন',
   'player.play_together': 'সিঙ্ক করে চালান',
   'player.play_speakers': 'স্পিকার হিসেবে ব্যবহার করুন',
-  'player.auto_sync_label': 'অটো (ms)',
   'player.manual_sync_label': 'ম্যানুয়াল সিঙ্ক (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -202,7 +198,6 @@ const bn: Record<I18nKey, string> = {
   'playlist.copy_action': 'কপি করুন',
   'playlist.move_action': 'সরান',
   'playlist.video_fallback': 'লোড হচ্ছে...',
-  'playlist.track_fallback': 'ট্র্যাক {{idx}}',
   'playlist.video_number': 'ভিডিও {{idx}}',
   'playlist.deferred_load_hint': 'সম্পূর্ণ ট্র্যাক তালিকা লোড করতে চালান',
   'playlist.host_answer_pending': 'হোস্ট ডিভাইসের সাড়ার অপেক্ষা করা হচ্ছে',
@@ -235,9 +230,6 @@ const bn: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'নোটিফিকেশন, যোগ দেওয়া, চলে যাওয়া ও স্পর্শের শব্দ চালু বা বন্ধ করুন।',
   'settings.reverb_desc': 'শব্দের রিভার্ব ও অনুরণন সামঞ্জস্য করুন।',
   'settings.eq_desc': 'শব্দের টোন সামঞ্জস্য করুন। ভলিউম নিয়ন্ত্রণের সঙ্গে এটি ব্যবহার করুন।',
-  'settings.surround_desc': 'আরও নিমগ্ন শব্দের জন্য চ্যানেলগুলোর পৃথকতা বাড়ান।',
-  'settings.bass_desc': 'আরও জোরালো প্রভাবের জন্য নিম্ন ফ্রিকোয়েন্সি কৃত্রিমভাবে তৈরি করুন।',
-  'settings.exciter_desc': 'শব্দকে আরও পরিষ্কার করতে অতিউচ্চ ফ্রিকোয়েন্সি তৈরি করুন।',
   'settings.role_center_desc': 'এই ডিভাইসটি সেন্টার স্পিকার হিসেবে কাজ করছে।\nএটি মাঝখানে রাখুন।',
   'settings.role_left_desc': 'এই ডিভাইসটি বাম স্পিকার হিসেবে কাজ করছে।\nএটি বাম পাশে রাখুন।',
   'settings.role_right_desc': 'এই ডিভাইসটি ডান স্পিকার হিসেবে কাজ করছে।\nএটি ডান পাশে রাখুন।',
@@ -277,9 +269,6 @@ const bn: Record<I18nKey, string> = {
   'settings.eq_off': 'বন্ধ',
   'settings.lowpass': 'লো-পাস',
   'settings.highpass': 'হাই-পাস',
-  'settings.surround_title': 'ভার্চুয়াল সারাউন্ড',
-  'settings.bass_title': 'ভার্চুয়াল বেস',
-  'settings.exciter_title': 'ভার্চুয়াল ট্রেবল',
   'settings.subwoofer_adjust': 'সাবউফার কাটঅফ',
   'settings.subwoofer_cutoff': 'সাবউফার কাটঅফ ফ্রিকোয়েন্সি',
   'settings.default_0pct': 'ডিফল্ট 0%',
@@ -329,7 +318,6 @@ const bn: Record<I18nKey, string> = {
   'connect.kick_title': 'ডিভাইস সরান',
   'connect.kick_message': 'সেশন থেকে {{name}}-কে সরাবেন?',
   'connect.kick_yes': 'সরান',
-  'connect.kick_no': 'না',
   'connect.kicked_title': 'সেশন থেকে সরানো হয়েছে',
   'connect.kicked_message': 'হোস্ট বা কোনো অ্যাডমিন আপনাকে সরিয়ে দিয়েছেন।',
   'connect.copy_invite_link': 'আমন্ত্রণ লিংক কপি করুন',
@@ -348,7 +336,6 @@ const bn: Record<I18nKey, string> = {
     'হোস্ট রুমের পাসওয়ার্ড সেট করেছেন। আবার যোগ দিতে পাসওয়ার্ডটি লিখুন।',
   'connect.pin_changed_removed_message':
     'হোস্ট রুমের পাসওয়ার্ড বদলেছেন। আবার যোগ দিতে নতুন পাসওয়ার্ডটি লিখুন।',
-  'connect.signaling_healthy': 'রুম সার্ভার অনলাইনে আছে',
   'connect.signaling_expired': 'রুমের সংযোগ শেষ হয়েছে',
   'connect.signaling_expired_detail':
     'এই রুমে আবার সংযোগ করার সময় শেষ হয়েছে।\nবর্তমান প্লেব্যাক চলবে। আবার যোগ দিলে বর্তমান সেশন থেকে আপনার সংযোগ বিচ্ছিন্ন হবে এবং প্লেব্যাক থেমে যাবে।',
@@ -356,15 +343,10 @@ const bn: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'আবার সংযুক্ত হচ্ছে…',
   'connect.signaling_failed': 'সার্ভার সংযোগ ব্যর্থ হয়েছে',
   'connect.signaling_recover_action': 'আবার সংযোগ করুন',
-  'connect.signaling_recovery_wait': 'রুম সার্ভার আবার পরীক্ষা করা হচ্ছে।',
-  'connect.signaling_reconnecting': 'রুম সার্ভারে আবার সংযুক্ত হচ্ছে · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'রুম সার্ভারের সংযোগ ফিরে এসেছে।',
   'connect.signaling_exhausted': 'রুম সার্ভার সাড়া দিচ্ছে না।\nনতুন অংশগ্রহণকারীরা সংযুক্ত হতে পারবেন না।',
   'connect.signaling_exhausted_device':
     'সংযোগ সার্ভার সাড়া দিচ্ছে না।\nআপনার ইন্টারনেট সংযোগ পরীক্ষা করুন।',
   'connect.signaling_retry': 'আবার চেষ্টা করুন',
-  'connect.signaling_restart': 'সেশন আবার শুরু করুন',
-  'connect.signaling_new_room': 'নতুন রুম শুরু করুন',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'রুম তৈরি করুন',
@@ -377,9 +359,6 @@ const bn: Record<I18nKey, string> = {
   'demo.try_later_toast': 'সহায়তা ট্যাব থেকে যেকোনো সময় এটি দেখতে পারবেন',
   'demo.track_info': 'ট্র্যাকের তথ্য',
   'demo.exit': 'ডেমো থেকে বের হন',
-  'demo.credit': 'ডেমো ট্র্যাক',
-  'demo.role_title': 'এই ডিভাইসের ভূমিকা নির্ধারণ করুন',
-  'demo.effects_title': 'ইফেক্ট ব্যবহার করে দেখুন',
   'demo.reverb': 'রিভার্ব',
   'demo.bass_boost': 'বেস বুস্ট',
   'demo.treble_boost': 'ট্রেবল বুস্ট',
@@ -434,13 +413,11 @@ const bn: Record<I18nKey, string> = {
   'help.need_help': 'সহায়তা দরকার?',
   'help.install_app': 'ওয়েব অ্যাপ ইনস্টল করুন',
   'help.local_recommended': 'লোকাল নেটওয়ার্ক ব্যবহারের পরামর্শ',
-  'help.connect_all_wifi': 'একই নেটওয়ার্কের সংযোগ সবচেয়ে নির্ভরযোগ্য',
   'help.local_file': 'লোকাল ফাইল বেছে নিন',
   'help.load_local': 'লোকাল ফাইল লোড করুন',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'YouTube মোডে ভূমিকার সেটিংস ও অডিও ইফেক্ট পাওয়া যাবে না।',
   'help.media_synced_detail': 'নির্বাচিত মিডিয়া সব সংযুক্ত ডিভাইসে একই সঙ্গে চলবে।',
-  'help.wifi_hotspot': 'হটস্পট দিয়েও সবাইকে একই নেটওয়ার্কে রাখা যায়',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'চ্যাট',
@@ -473,7 +450,6 @@ const bn: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT শুধু PRO রুমে পাওয়া যায়',
   'chat.bot_processing': 'BOT অনুরোধটি নিয়ে কাজ করছে...',
   'chat.bot_busy': 'চলমান অনুরোধটি শেষ হলে আবার পাঠান',
-  'chat.bot_completed': 'BOT-এর অনুরোধ সম্পন্ন হয়েছে',
   'chat.bot_failed': 'BOT অনুরোধটি সম্পন্ন করতে পারেনি',
   'chat.bot_no_results': 'মিলে যাওয়া কোনো ট্র্যাক পাওয়া যায়নি',
   'chat.bot_not_run': 'অনুরোধটি চালানো হয়নি',
@@ -582,7 +558,6 @@ const bn: Record<I18nKey, string> = {
   'chat.copy_hint': 'এই চ্যাট বার্তা কপি করতে Enter চাপুন',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'YouTube লিংক লিখুন',
   'youtube.enter_source': 'YouTube লিংক বা খোঁজার শব্দ',
   'youtube.enter_link_prompt': 'YouTube লিংক বা খোঁজার শব্দ লিখুন',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -596,7 +571,6 @@ const bn: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube লোড হওয়ার সময় শেষ হয়েছে\nআবার চেষ্টা করুন',
   'youtube.invalid_link': 'YouTube লিংকটি সঠিক নয়',
   'youtube.effects_disabled': 'একসঙ্গে YouTube দেখুন\nউন্নত অডিও ইফেক্ট বন্ধ থাকবে',
-  'youtube.enter_link_placeholder': 'ভিডিও বা প্লেলিস্টের লিংক লিখুন',
   'youtube.enter_source_toast': 'YouTube লিংক বা খোঁজার শব্দ লিখুন',
   'youtube.fetching_info': 'ভিডিওর তথ্য লোড হচ্ছে...',
   'youtube.fetch_failed': 'ভিডিওর তথ্য লোড করা যায়নি',
@@ -604,7 +578,6 @@ const bn: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'সর্বোচ্চ ৫,০০০টি ভিডিও যোগ করা যায়',
   'youtube.playlist_name_unknown': 'এই প্লেলিস্টটি যোগ করা যাবে',
   'youtube.playlist_refused_video_added': 'প্লেলিস্ট ছাড়া শুধু এই ভিডিওটি যোগ করা হচ্ছে',
-  'youtube.enter_link_toast': 'একটি YouTube লিংক লিখুন',
   'youtube.tap_to_play': 'চালাতে ট্যাপ করুন',
   'youtube.added_to_playlist': 'প্লেলিস্টে যোগ করা হয়েছে',
   'youtube.search_button': 'খুঁজুন',
@@ -620,7 +593,6 @@ const bn: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'সংযোগ বিচ্ছিন্ন',
-  'network.cant_join': 'সেশনটি পাওয়া যায়নি।\nআপনার নেটওয়ার্ক পরীক্ষা করুন।',
   'network.session_full': 'রুম পূর্ণ হয়ে গেছে',
   'network.session_full_detail': 'হোস্টসহ সর্বোচ্চ 100টি ডিভাইস ইতিমধ্যে এই রুমে সংযুক্ত আছে।',
   'network.op_granted': 'অ্যাডমিন অনুমতি দেওয়া হয়েছে',
@@ -720,7 +692,6 @@ const bn: Record<I18nKey, string> = {
   'toast.session_mismatch': 'সেশন মিলছে না\nফাইল পাঠানোর চেষ্টা আবার করা হবে',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'সার্ভার থেকে ডেমো ট্র্যাক লোড হচ্ছে...',
   'transfer.demo_loaded': 'ডেমো ট্র্যাক প্রস্তুত',
   'transfer.demo_load_fail': 'ডেমো লোড ব্যর্থ হয়েছে',
   'transfer.demo_loading_short': 'ডেমো ট্র্যাক লোড হচ্ছে...',
@@ -755,7 +726,6 @@ const bn: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS প্রয়োজন: শুধু নিরাপদ সংযোগে কাজ করে',
-  'error.browser_update': 'আপনার ব্রাউজারটি সাম্প্রতিক সংস্করণে আপডেট করুন।',
   'error.load_failed': 'লোড ব্যর্থ হয়েছে: {{msg}}',
   'error.track_unplayable': 'এই ট্র্যাকটি চালানো যাচ্ছে না',
   'error.long_file_format': 'এই ফরম্যাটের দীর্ঘ ফাইল চালানো যায় না',
@@ -764,8 +734,6 @@ const bn: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'অডিও ইঞ্জিন প্রস্তুত করা যায়নি',
   'error.session_create_fail': 'সেশন তৈরি করা যায়নি',
   'error.network_generic': 'নেটওয়ার্কে একটি সমস্যা হয়েছে',
-  'error.session_handshake_failed':
-    'সেশন সংযোগ সম্পন্ন করা যায়নি। দুটি ডিভাইসই রিফ্রেশ করে আবার চেষ্টা করুন।',
   'error.host_unreachable': 'হোস্ট ডিভাইসের সঙ্গে সংযোগ করা যায়নি',
   'error.host_disconnected': 'হোস্টের সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে',
   'error.host_conn_error': 'হোস্টের সঙ্গে সংযোগ করার সময় সমস্যা হয়েছে',
@@ -785,8 +753,6 @@ const bn: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'এই ব্রাউজার রিয়েল-টাইম সংযোগ তৈরি করতে পারে না\nChrome বা Safari ব্যবহার করে দেখুন',
   'error.ssl_required': 'নিরাপদ সংযোগ (HTTPS) প্রয়োজন',
-  'error.room_password_required': 'এই রুমে পাসওয়ার্ড প্রয়োজন।',
-  'error.room_password_invalid': 'রুমের পাসওয়ার্ড মিলছে না।',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'লোকাল ফাইল যোগ করুন',
@@ -823,8 +789,6 @@ const bn: Record<I18nKey, string> = {
     'সিঙ্ক ঠিক না থাকলে বা অডিও না চললে অ্যাপটি পুরোপুরি বন্ধ করে আবার খুলুন।',
   'dialog.background_resume_host_message':
     'সিঙ্ক ঠিক না থাকলে বা অডিও না চললে বিরতি দিয়ে আবার চালান।',
-  'dialog.background_resume_sync_fallback_message':
-    'সিঙ্ক ঠিক না থাকলে বা অডিও না চললে অ্যাপটি পুরোপুরি বন্ধ করে আবার খুলুন।',
   'dialog.got_it': 'বুঝেছি',
   'dialog.continue_using': 'চালিয়ে যান',
   'dialog.leave_session': 'ছেড়ে যান',
@@ -910,7 +874,6 @@ const bn: Record<I18nKey, string> = {
     'সহায়তার জন্য রুমের মালিককে জিজ্ঞাসা করুন। আপনি রুমের মালিক হলে contact@musixquare.com ঠিকানায় যোগাযোগ করুন।',
   'pro.suspended_link_message':
     'এই লিংক আর ব্যবহার করা যাবে না। নতুন লিংক লাগলে contact@musixquare.com ঠিকানায় যোগাযোগ করুন।',
-  'pro.loading': 'PRO রুম লোড হচ্ছে...',
   'pro.reconnecting': 'আবার সংযুক্ত হচ্ছে...',
   'pro.connecting_server': 'সার্ভারে সংযুক্ত হচ্ছে...',
   'pro.pin_title': 'রুমের পাসওয়ার্ড লিখুন',
@@ -987,8 +950,6 @@ const bn: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} চলে গেছেন',
   'chat.peer_renamed': '{{old}} ডাকনাম পরিবর্তন করে {{name}} করেছেন',
   'chat.peers_disconnected': '{{count}} জন চলে গেছেন',
-  'chat.participant_connection_unstable_recovering':
-    '{{name}}-এর সংযোগ অস্থিতিশীল। পুনরুদ্ধারের চেষ্টা চলছে।',
   'chat.empty_html': 'এখনো কোনো বার্তা নেই।<br>প্রথম বার্তাটি পাঠান!',
   'chat.msg_truncated': 'বার্তাটি {{max}} অক্ষরে ছোট করা হয়েছে',
   'chat.limit_remaining': 'বাকি অক্ষর: {{count}}',
@@ -1022,7 +983,6 @@ const bn: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“অডিও শেয়ার করুন” চালু করা হয়নি\nআবার চেষ্টা করুন',
   'system_audio.no_audio_window': 'উইন্ডোর বদলে ট্যাব বা পুরো স্ক্রিন বেছে নিন',
   'system_audio.stop': 'শেয়ার করা থামান',
-  'system_audio.stop_compact': 'থামান',
   'system_audio.started':
     'সিস্টেম অডিওতে সামান্য বিলম্ব হতে পারে\nএই কম্পিউটারের ভলিউম যতটা সম্ভব কমিয়ে দিন',
   'system_audio.stopped': 'সিস্টেম অডিও শেয়ারিং শেষ হয়েছে\nপ্লেলিস্ট আবার চালু হচ্ছে',

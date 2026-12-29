@@ -1037,7 +1037,6 @@ describe('app UX markup contract', () => {
     const editor = appDocument.getElementById('manual-sync-value');
 
     expect(overlay?.querySelector('#auto-sync-value')).toBeNull();
-    expect(overlay?.querySelector('[data-i18n="player.auto_sync_label"]')).toBeNull();
     expect(editor?.tagName).toBe('DIV');
     expect(editor?.getAttribute('contenteditable')).toBe('true');
     expect(editor?.getAttribute('role')).toBe('textbox');

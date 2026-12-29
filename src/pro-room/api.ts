@@ -62,6 +62,7 @@ import {
   PLAYLIST_SLOT_COUNT,
 } from '../core/constants.ts';
 import type { PlaylistTransferMode } from '../types/index.ts';
+import { MIME_RE, OPAQUE_ID_RE, SHA256_RE } from './asset-rules.ts';
 import { createProRoomIdempotencyKey } from './idempotency.ts';
 import {
   DEFAULT_CONTROL_REQUEST_TIMEOUT_MS,
@@ -108,11 +109,8 @@ const MEDIA_MAX_DURATION_SECONDS = 7 * 24 * 60 * 60;
 const MAX_URL_LENGTH = 8192;
 const MAX_UPLOAD_HEADERS = 16;
 const MAX_UPLOAD_HEADER_VALUE_LENGTH = 2048;
-const OPAQUE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{15,127}$/;
 const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const PLAYBACK_TRANSITION_ID_RE = /^transition_[A-Za-z0-9_-]{22}$/;
-const MIME_RE = /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$/;
-const SHA256_RE = /^(?:[a-f0-9]{64}|[A-Za-z0-9_-]{43})$/;
 const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
 const OWNER_TRANSFER_REQUEST_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const SYSTEM_AUDIO_LEASE_ID_RE = /^[A-Za-z0-9_-]{43}$/;

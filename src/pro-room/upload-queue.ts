@@ -1,4 +1,4 @@
-import { PRO_ROOM_MAX_ASSET_BYTES } from './contracts.ts';
+import { isProRoomUploadSizeAllowed } from './asset-rules.ts';
 import type { ProRoomLocalFileRetryState } from './playlist-state-manager.ts';
 
 type ProRoomUploadPhase = 'waiting' | 'uploading' | 'confirming' | 'completed' | 'failed';
@@ -93,10 +93,6 @@ function defaultUploadId(): string {
 }
 
 const UPLOAD_SIZE_INVALID = 'PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID';
-
-function isProRoomUploadSizeAllowed(size: number): boolean {
-  return Number.isSafeInteger(size) && size > 0 && size <= PRO_ROOM_MAX_ASSET_BYTES;
-}
 
 /**
  * Take the files that no turn could upload (empty, or over the size limit) out

@@ -9,6 +9,7 @@ import type {
   PlaylistSlotsSummary,
   QueueItemId,
 } from '../types/index.ts';
+import { MIME_RE, OPAQUE_ID_RE, SHA256_RE } from './asset-rules.ts';
 import {
   capabilitiesForProRoomRole,
   isProRoomSystemAudioDirectPublication,
@@ -43,9 +44,6 @@ const MAX_DISPLAY_NAME_LENGTH = 64;
 const QUEUE_ITEM_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const YOUTUBE_PLAYLIST_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
-const OPAQUE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{15,127}$/;
-const MIME_RE = /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$/;
-const SHA256_RE = /^(?:[a-f0-9]{64}|[A-Za-z0-9_-]{43})$/;
 const SYSTEM_AUDIO_PUBLIC_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{15,127}$/;
 const MAX_SYSTEM_AUDIO_TRACK_NAME_LENGTH = 160;
 const MAX_SYSTEM_AUDIO_MID_LENGTH = 64;

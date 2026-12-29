@@ -170,6 +170,7 @@ import {
   registerProRoomSignalingReconnectHandler,
 } from './lifecycle-hook.ts';
 import { ProRoomHeartbeatSingleFlight } from './heartbeat-single-flight.ts';
+import { sameR2Source } from './asset-rules.ts';
 import { ProRoomMediaTransfer } from './media-transfer.ts';
 import {
   getProRoomServerNow,
@@ -771,16 +772,6 @@ function isDownloadLeaseCurrent(lease: PlaylistRuntimeLease): boolean {
   const context = getState('room.context');
   return (
     isPlaylistLeaseCurrent(lease) && context.kind === 'pro' && context.roomId === lease.roomCode
-  );
-}
-
-function sameR2Source(left: ProRoomR2Source, right: ProRoomR2Source): boolean {
-  return (
-    left.assetId === right.assetId &&
-    left.version === right.version &&
-    left.byteLength === right.byteLength &&
-    left.mime === right.mime &&
-    left.sha256 === right.sha256
   );
 }
 

@@ -1,4 +1,4 @@
-import { resolveAudioMime } from '../media/audio-file.ts';
+import { effectiveMime, sameR2Source } from './asset-rules.ts';
 import { PRO_ROOM_MAX_ASSET_BYTES, type ProRoomR2Source } from './contracts.ts';
 
 function proRoomAssetCacheKey(source: Pick<ProRoomR2Source, 'assetId' | 'version'>): string {
@@ -10,10 +10,6 @@ export { proRoomAssetCacheKey as proRoomAssetCacheKeyForTests };
 interface CacheEntry {
   source: ProRoomR2Source;
   file: File;
-}
-
-function effectiveMime(name: string, mime: string): string {
-  return resolveAudioMime(name, mime) || 'application/octet-stream';
 }
 
 function copyWithName(file: File, name: string, mime: string): File {
@@ -162,14 +158,7 @@ export class ProRoomAssetCache {
   }
 
   #matchesSource(entry: CacheEntry, source: ProRoomR2Source): boolean {
-    return (
-      entry.source.assetId === source.assetId &&
-      entry.source.version === source.version &&
-      entry.source.byteLength === source.byteLength &&
-      entry.source.mime === source.mime &&
-      entry.source.sha256 === source.sha256 &&
-      entry.file.size === source.byteLength
-    );
+    return sameR2Source(entry.source, source) && entry.file.size === source.byteLength;
   }
 
   #deleteKey(key: string): boolean {

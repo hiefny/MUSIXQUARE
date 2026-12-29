@@ -432,6 +432,18 @@ export async function estimateBlobDecodeMemory(
   };
 }
 
+/** The browser decoded the file into a buffer without any sound. */
+class EmptyDecodeError extends Error {
+  constructor() {
+    super('DECODED_AUDIO_EMPTY');
+    this.name = 'EmptyDecodeError';
+  }
+}
+
+export function isEmptyDecodeError(error: unknown): boolean {
+  return error instanceof EmptyDecodeError;
+}
+
 /** Measure a finished native decode, so its ledger entry holds the real size. */
 export function decodedAudioBufferFootprintBytes(
   audioBuffer: Pick<AudioBuffer, 'length' | 'numberOfChannels'> &
@@ -457,7 +469,7 @@ export function decodedAudioBufferFootprintBytes(
   const decodedPcmBytes = frames * channels * PCM_BYTES_PER_SAMPLE;
 
   // A decoder answer without any sound cannot play.
-  if (!Number.isFinite(decodedPcmBytes)) throw new Error('DECODED_AUDIO_EMPTY');
+  if (!Number.isFinite(decodedPcmBytes)) throw new EmptyDecodeError();
 
   return decodedPcmBytes + Math.max(0, encodedBytes) * ENCODED_PEAK_COPIES;
 }

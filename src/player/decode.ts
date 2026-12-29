@@ -100,6 +100,7 @@ import {
   decodedAudioBufferFootprintBytes,
   encodedReceiveReservationIdForBlob,
   estimateBlobDecodeMemory,
+  isEmptyDecodeError,
   reserveDecodeMemory,
 } from './decode-admission.ts';
 
@@ -1225,7 +1226,8 @@ export async function loadPreloadedTrack(
       return false;
     }
 
-    if (formatRefused) {
+    // The same file gives the same silence, so it is not fetched again.
+    if (formatRefused || isEmptyDecodeError(error)) {
       markDeviceTrackUnavailable(queueItemId);
       return false;
     }
@@ -1524,7 +1526,7 @@ export async function finalizeGuestFile(
       return;
     }
 
-    if (noteRefusedFormat(queueItemId, error) || failureCount >= 2) {
+    if (noteRefusedFormat(queueItemId, error) || isEmptyDecodeError(error) || failureCount >= 2) {
       // The Blob and its encoded-byte admission are no longer useful on this
       // device. Release them before waiting for the next room track so a large
       // incompatible file does not prolong the same memory pressure.

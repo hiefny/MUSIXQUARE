@@ -612,7 +612,6 @@ const ptBr: Record<I18nKey, string> = {
   'toast.preparing': 'Preparando: {{name}}',
   'toast.file_save_error': 'Erro ao salvar arquivo: {{name}}',
   'toast.preparing_next': 'Preparando próxima faixa... ({{name}})',
-  'toast.file_read_error': 'Erro ao ler arquivo: {{name}}',
   'toast.host_ended_connection': 'O anfitrião encerrou a conexão',
   'toast.host_background_blocked':
     'O dispositivo do anfitrião está em segundo plano\nTente novamente quando o anfitrião voltar ao app',

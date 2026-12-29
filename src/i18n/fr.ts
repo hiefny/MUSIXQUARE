@@ -606,7 +606,6 @@ const fr: Record<I18nKey, string> = {
   'toast.preparing': 'Préparation : {{name}}',
   'toast.file_save_error': 'Erreur d’enregistrement du fichier : {{name}}',
   'toast.preparing_next': 'Préparation de la piste suivante… ({{name}})',
-  'toast.file_read_error': 'Erreur de lecture du fichier : {{name}}',
   'toast.host_ended_connection': 'L’hôte a mis fin à la connexion',
   'toast.host_background_blocked':
     'L’appareil de l’hôte est en arrière-plan\nRéessayez quand l’hôte aura rouvert l’application',

@@ -1085,7 +1085,7 @@ export function initPlayback(): void {
     [MSG.REQUEST_SKIP_TIME]: handleRequestSkipTime,
   });
 
-  // Stop all media (called from youtube player before loading)
+  // Stop all media when another module asks for it
   bus.on('player:stop-all-media', (options) => {
     _guestPlayIntentEpoch += 1;
     releaseActiveGuestFileRouteLoader();

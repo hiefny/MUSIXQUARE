@@ -254,7 +254,6 @@ export interface StorageCommand {
   chunkIndex?: number;
   chunk?: ArrayBuffer;
   isPreload?: boolean;
-  requestId?: string;
   total?: number;
   totalSize?: number;
   size?: number;
@@ -265,9 +264,7 @@ export interface StorageCommand {
 export type StorageEventType =
   | 'STORAGE_STARTED'
   | 'STORAGE_FILE_READY'
-  | 'STORAGE_READ_COMPLETE'
   | 'STORAGE_WRITE_ERROR'
-  | 'STORAGE_READ_ERROR'
   | 'STORAGE_ERROR'
   | 'STORAGE_RESET_COMPLETE'
   | 'STORAGE_CLEANUP_COMPLETE'
@@ -280,11 +277,7 @@ export interface StorageEvent {
   sessionId?: number;
   queueItemId?: QueueItemId;
   chunkIndex?: number;
-  // Binary consumers normalize either ArrayBuffer or Uint8Array at this
-  // boundary; the current RAM bridge emits Uint8Array.
-  chunk?: ArrayBuffer | Uint8Array;
   isPreload?: boolean;
-  requestId?: string;
   error?: string;
   command?: string;
   code?: string;
@@ -641,7 +634,7 @@ export interface ProtocolMap {
     targetSlots: number[];
     mode: PlaylistTransferMode;
   };
-  /** Host→guest summary of every playlist; older guests drop it unread. */
+  /** Host→guest summary of every playlist. */
   'playlist-slots': {
     activeSlot: number;
     slots: PlaylistSlotSummary[];
@@ -852,10 +845,6 @@ export interface ProtocolMap {
     senderLabel: string;
     text: string;
     ts: number;
-    // Optional i18n key retained for protocol compatibility. New pinned
-    // notices are human-authored or operations-authored and normally use text.
-    i18nKey?: string;
-    i18nParams?: Record<string, string | number>;
     /** True only for a live publish; false when hydrating a late joiner. */
     attention?: boolean;
   };
@@ -1818,7 +1807,6 @@ interface BaseEventMap {
     isPreload: boolean,
     queueItemId: QueueItemId,
   ];
-  'storage:read-error': [data: unknown];
   'storage:error': [error: string, filename: string];
   'storage:write-error': [data: StorageEvent];
   'storage:session-mismatch': [data: unknown];

@@ -671,7 +671,6 @@ const pl: Record<I18nKey, string> = {
   'toast.preparing': 'Przygotowanie: {{name}}',
   'toast.file_save_error': 'Błąd zapisu pliku: {{name}}',
   'toast.preparing_next': 'Przygotowanie kolejnego materiału… ({{name}})',
-  'toast.file_read_error': 'Błąd odczytu pliku: {{name}}',
   'toast.host_ended_connection': 'Host zamknął połączenie',
   'toast.host_background_blocked':
     'Urządzenie hosta działa w tle\nSterowanie znów zadziała, gdy host wróci do aplikacji',

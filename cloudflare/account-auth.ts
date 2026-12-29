@@ -214,7 +214,8 @@ const DEFAULT_REDIRECT_URI = 'https://musixquare.com/api/auth/google/callback';
 const OAUTH_FLOW_TTL_SECONDS = 10 * 60;
 const ACCOUNT_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 const ACCOUNT_SESSION_TOUCH_INTERVAL_MS = 60 * 60 * 1000;
-// Long enough for every live Standard-room socket (40 s refresh cadence) to
+// Long enough for every live Standard-room socket (30 s refresh cadence,
+// STANDARD_ROOM_IDENTITY_RENEW_INTERVAL_MS) to
 // observe deletion, yet short enough that an old cookie is not retained as a
 // durable account identifier.
 const ACCOUNT_DELETED_SESSION_TTL_SECONDS = 10 * 60;

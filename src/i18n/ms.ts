@@ -671,7 +671,6 @@ const ms: Record<I18nKey, string> = {
   'toast.preparing': 'Menyediakan: {{name}}',
   'toast.file_save_error': 'Ralat menyimpan fail: {{name}}',
   'toast.preparing_next': 'Menyediakan trek seterusnya... ({{name}})',
-  'toast.file_read_error': 'Ralat membaca fail: {{name}}',
   'toast.host_ended_connection': 'Hos telah menamatkan sambungan',
   'toast.host_background_blocked':
     'Peranti hos berada di latar belakang\nKawalan berfungsi apabila hos membuka semula aplikasi',

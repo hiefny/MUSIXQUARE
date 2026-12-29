@@ -644,7 +644,6 @@ const hi: Record<I18nKey, string> = {
   'toast.preparing': 'तैयार हो रहा है: {{name}}',
   'toast.file_save_error': 'फ़ाइल सेव करने में गड़बड़ी: {{name}}',
   'toast.preparing_next': 'अगला ट्रैक तैयार हो रहा है... ({{name}})',
-  'toast.file_read_error': 'फ़ाइल पढ़ने में गड़बड़ी: {{name}}',
   'toast.host_ended_connection': 'होस्ट ने कनेक्शन समाप्त कर दिया है',
   'toast.host_background_blocked':
     'होस्ट डिवाइस बैकग्राउंड में है\nहोस्ट के ऐप फिर से खोलने पर कंट्रोल काम करने लगेंगे',

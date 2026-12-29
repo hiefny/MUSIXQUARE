@@ -639,7 +639,6 @@ const mr: Record<I18nKey, string> = {
   'toast.preparing': 'तयार करत आहे: {{name}}',
   'toast.file_save_error': 'फाइल जतन करताना त्रुटी: {{name}}',
   'toast.preparing_next': 'पुढील ट्रॅक तयार करत आहे... ({{name}})',
-  'toast.file_read_error': 'फाइल वाचताना त्रुटी: {{name}}',
   'toast.host_ended_connection': 'होस्टने कनेक्शन बंद केले आहे',
   'toast.host_background_blocked':
     'होस्ट डिव्हाइस पार्श्वभूमीत आहे\nहोस्टने अ‍ॅप पुन्हा उघडल्यावर नियंत्रण करता येईल',

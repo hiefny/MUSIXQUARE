@@ -667,7 +667,6 @@ const sv: Record<I18nKey, string> = {
   'toast.preparing': 'Förbereder: {{name}}',
   'toast.file_save_error': 'Det gick inte att spara filen: {{name}}',
   'toast.preparing_next': 'Förbereder nästa spår… ({{name}})',
-  'toast.file_read_error': 'Det gick inte att läsa filen: {{name}}',
   'toast.host_ended_connection': 'Värden har avslutat anslutningen',
   'toast.host_background_blocked':
     'Värdenheten är i bakgrunden\nNär värden öppnar appen igen kan du styra uppspelningen',

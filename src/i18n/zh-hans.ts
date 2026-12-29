@@ -563,7 +563,6 @@ const zhHans: Record<I18nKey, string> = {
   'toast.preparing': '准备中：{{name}}',
   'toast.file_save_error': '文件保存错误：{{name}}',
   'toast.preparing_next': '正在准备下一项...（{{name}}）',
-  'toast.file_read_error': '文件读取错误：{{name}}',
   'toast.host_ended_connection': '房主已结束连接',
   'toast.host_background_blocked': '房主设备已进入后台\n房主重新打开应用后即可恢复操作',
   'toast.host_demo_blocked': '房主正在进行体验',

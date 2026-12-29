@@ -670,7 +670,6 @@ const ru: Record<I18nKey, string> = {
   'toast.preparing': 'Готовится: {{name}}',
   'toast.file_save_error': 'Ошибка сохранения файла: {{name}}',
   'toast.preparing_next': 'Подготовка следующего материала... ({{name}})',
-  'toast.file_read_error': 'Ошибка чтения файла: {{name}}',
   'toast.host_ended_connection': 'Хост разорвал соединение',
   'toast.host_background_blocked':
     'Устройство хоста в фоновом режиме\nУправление заработает, когда хост вернётся в приложение',

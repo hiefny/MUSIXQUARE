@@ -109,7 +109,7 @@ interface HostUpload {
   readonly total: number;
   /** The playlist that was active when the administrator chose the file. */
   readonly targetSlot: number;
-  chunks: ArrayBuffer[];
+  chunks: Blob[];
   expectedChunkIndex: number;
   receivedBytes: number;
   lastReportedBytes: number;
@@ -455,8 +455,8 @@ function recordHostBatchCommit(upload: HostUpload): void {
     existing.updatedAt = Date.now();
     return;
   }
-  // A pre-batch client has no additive BATCH_START terminal. Preserve rolling
-  // compatibility by announcing each authoritative file commit immediately.
+  // Without a ledger entry (its BATCH_START did not arrive, or the entry was
+  // pruned) no summary follows, so announce this file commit by itself.
   bus.emit(
     'standard-room:operator-files-added',
     upload.conn,
@@ -829,10 +829,10 @@ function handleUploadChunk(
     return;
   }
 
-  // Own the bytes independently of the transport adapter's inbound buffer.
-  const owned = new Uint8Array(source.byteLength);
-  owned.set(source);
-  upload.chunks.push(owned.buffer);
+  // Own the bytes independently of the transport adapter's inbound buffer. A
+  // Blob of each chunk, as in the RAM store, lets the File at the end join
+  // them without a second file-sized copy in page memory.
+  upload.chunks.push(new Blob([source as Uint8Array<ArrayBuffer>]));
   upload.expectedChunkIndex += 1;
   upload.receivedBytes += source.byteLength;
   armHostTimeout(upload);
@@ -1413,8 +1413,9 @@ async function uploadStandardOperatorFiles(
 }
 
 /**
- * BATCH_START is additive negotiation: an older host ignores it and keeps
- * accepting the unchanged per-file START/CHUNK/FINISH protocol.
+ * BATCH_START fixes the playlist that every file of the batch goes to, and asks
+ * for one summary of the whole batch. The files travel by the per-file
+ * START/CHUNK/FINISH protocol with or without it.
  */
 function announceBatch(batch: OutgoingBatch, conn: DataConnection): void {
   if (batch.summaryNegotiated) return;

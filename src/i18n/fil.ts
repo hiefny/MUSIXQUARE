@@ -684,7 +684,6 @@ const fil: Record<I18nKey, string> = {
   'toast.preparing': 'Inihahanda: {{name}}',
   'toast.file_save_error': 'Hindi ma-save ang file: {{name}}',
   'toast.preparing_next': 'Inihahanda ang susunod na track... ({{name}})',
-  'toast.file_read_error': 'Hindi mabasa ang file: {{name}}',
   'toast.host_ended_connection': 'Tinapos ng host ang koneksyon',
   'toast.host_background_blocked':
     'Nasa background ang host device\nGagana ulit ang kontrol kapag binuksan ng host ang app',

@@ -638,7 +638,6 @@ const te: Record<I18nKey, string> = {
   'toast.preparing': 'సిద్ధమవుతోంది: {{name}}',
   'toast.file_save_error': 'ఫైల్ సేవ్ లోపం: {{name}}',
   'toast.preparing_next': 'తదుపరి ట్రాక్ సిద్ధమవుతోంది... ({{name}})',
-  'toast.file_read_error': 'ఫైల్ రీడ్ లోపం: {{name}}',
   'toast.host_ended_connection': 'హోస్ట్ కనెక్షన్‌ను ముగించారు',
   'toast.host_background_blocked': 'హోస్ట్ పరికరం బ్యాక్‌గ్రౌండ్‌లో ఉంది\nహోస్ట్ యాప్‌ను మళ్లీ తెరిచాక నియంత్రించవచ్చు',
   'toast.host_demo_blocked': 'హోస్ట్ ప్రస్తుతం టూర్ నడుపుతున్నారు',

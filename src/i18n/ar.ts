@@ -640,7 +640,6 @@ const ar: Record<I18nKey, string> = {
   'toast.preparing': 'جارٍ التحضير: {{name}}',
   'toast.file_save_error': 'خطأ في حفظ الملف: {{name}}',
   'toast.preparing_next': 'جارٍ تحضير المقطع التالي... ({{name}})',
-  'toast.file_read_error': 'خطأ في قراءة الملف: {{name}}',
   'toast.host_ended_connection': 'أنهى المضيف الاتصال',
   'toast.host_background_blocked':
     'جهاز المضيف في الخلفية\nيمكنك التحكم مجددًا عندما يعيد المضيف فتح التطبيق',

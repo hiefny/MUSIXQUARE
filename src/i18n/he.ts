@@ -641,7 +641,6 @@ const he: Record<I18nKey, string> = {
   'toast.preparing': 'בהכנה: {{name}}',
   'toast.file_save_error': 'שגיאה בשמירת הקובץ: {{name}}',
   'toast.preparing_next': 'הרצועה הבאה בהכנה... ({{name}})',
-  'toast.file_read_error': 'שגיאה בקריאת הקובץ: {{name}}',
   'toast.host_ended_connection': 'המארח סיים את החיבור',
   'toast.host_background_blocked':
     'מכשיר המארח נמצא ברקע\nהשליטה תחזור כשהמארח יפתח שוב את האפליקציה',

@@ -668,7 +668,6 @@ const hu: Record<I18nKey, string> = {
   'toast.preparing': 'Előkészítés: {{name}}',
   'toast.file_save_error': 'Fájlmentési hiba: {{name}}',
   'toast.preparing_next': 'Következő szám előkészítése... ({{name}})',
-  'toast.file_read_error': 'Fájlolvasási hiba: {{name}}',
   'toast.host_ended_connection': 'A házigazda megszakította a kapcsolatot',
   'toast.host_background_blocked':
     'A házigazda eszköze háttérbe került\nÚjra vezérelhetsz, ha a házigazda megnyitja az alkalmazást',

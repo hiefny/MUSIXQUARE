@@ -657,7 +657,6 @@ const en: Record<I18nKey, string> = {
   'toast.preparing': 'Preparing: {{name}}',
   'toast.file_save_error': 'File save error: {{name}}',
   'toast.preparing_next': 'Preparing next track... ({{name}})',
-  'toast.file_read_error': 'File read error: {{name}}',
   'toast.host_ended_connection': 'The host has ended the connection',
   'toast.host_background_blocked':
     'The host device is in the background\nControls work again once the host reopens the app',

@@ -1354,8 +1354,6 @@ export function handleFileStart(data: Record<string, unknown>, conn?: DataConnec
   const isNewSession = incomingSid > localSid;
 
   // Skip if using preloaded file; no direct receive pipeline is needed.
-  // Downstream peers would begin expecting chunks that will never arrive
-  // (since chunks are also skipped when shouldSkipIncomingFile() is true).
   // Exception: if this FILE_START is a recovery re-send (same file, same
   // session), the host explicitly wants us to receive data — fall through
   // and let the STORAGE_START + transfer.state=RECEIVING below break the
@@ -1416,8 +1414,8 @@ export function handleFileStart(data: Record<string, unknown>, conn?: DataConnec
     Number(meta?.sessionId) === incomingSid &&
     meta?.total === (data.total as number);
 
-  // Always fresh start — host resends from chunk 0 on recovery,
-  // so keepExisting is unnecessary and stale counters cause infinite loops.
+  // A START that did not match the kept prefix above begins at chunk 0; stale
+  // counters would otherwise request recovery again and again.
   if (isRecoverySameFile && receivedCount > 0) {
     log.debug(`[file-start] Same file re-sent (recovery). Resetting from scratch.`);
   }

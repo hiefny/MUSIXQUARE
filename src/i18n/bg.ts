@@ -674,7 +674,6 @@ const bg: Record<I18nKey, string> = {
   'toast.preparing': 'Подготовка: {{name}}',
   'toast.file_save_error': 'Грешка при записването на файла: {{name}}',
   'toast.preparing_next': 'Подготовка на следващата песен... ({{name}})',
-  'toast.file_read_error': 'Грешка при четенето на файла: {{name}}',
   'toast.host_ended_connection': 'Хостът прекрати връзката',
   'toast.host_background_blocked':
     'Устройството на хоста е във фонов режим\nЩе можеш да управляваш, щом хостът отвори приложението',

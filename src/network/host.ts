@@ -810,7 +810,7 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
     clearManagedTimer(bootstrapTimerName);
     connectionEstablished = true;
 
-    // Older peers reject unknown frames while awaiting the exact join baseline.
+    // The guest ends the join at any other frame before the exact join baseline.
     // APPLIED has settled on this ordered control channel, so private transport
     // negotiation can now precede playback/file bootstrap without racing entry.
     conn.startBulkFlowControl?.();

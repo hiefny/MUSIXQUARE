@@ -665,7 +665,6 @@ const da: Record<I18nKey, string> = {
   'toast.preparing': 'Forbereder: {{name}}',
   'toast.file_save_error': 'Kunne ikke gemme filen: {{name}}',
   'toast.preparing_next': 'Forbereder næste nummer… ({{name}})',
-  'toast.file_read_error': 'Kunne ikke læse filen: {{name}}',
   'toast.host_ended_connection': 'Værten har afsluttet forbindelsen',
   'toast.host_background_blocked':
     'Værtens enhed er i baggrunden\nNår værten åbner appen igen, kan du styre afspilningen',

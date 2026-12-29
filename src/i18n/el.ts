@@ -682,7 +682,6 @@ const el: Record<I18nKey, string> = {
   'toast.preparing': 'Προετοιμασία: {{name}}',
   'toast.file_save_error': 'Σφάλμα αποθήκευσης αρχείου: {{name}}',
   'toast.preparing_next': 'Προετοιμασία επόμενου κομματιού... ({{name}})',
-  'toast.file_read_error': 'Σφάλμα ανάγνωσης αρχείου: {{name}}',
   'toast.host_ended_connection': 'Ο οικοδεσπότης τερμάτισε τη σύνδεση',
   'toast.host_background_blocked':
     'Η συσκευή του οικοδεσπότη είναι στο παρασκήνιο\nΘα έχετε ξανά έλεγχο μόλις ο οικοδεσπότης ανοίξει την εφαρμογή',

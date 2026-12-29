@@ -562,7 +562,6 @@ const zhHant: Record<I18nKey, string> = {
   'toast.preparing': '準備中：{{name}}',
   'toast.file_save_error': '檔案儲存錯誤：{{name}}',
   'toast.preparing_next': '正在準備下一項…（{{name}}）',
-  'toast.file_read_error': '檔案讀取錯誤：{{name}}',
   'toast.host_ended_connection': '房主已結束連線',
   'toast.host_background_blocked': '房主裝置已進入背景\n房主重新開啟應用程式後即可恢復操作',
   'toast.host_demo_blocked': '房主正在進行體驗',

@@ -589,7 +589,6 @@ const vi: Record<I18nKey, string> = {
   'toast.preparing': 'Đang chuẩn bị: {{name}}',
   'toast.file_save_error': 'Lỗi lưu tệp: {{name}}',
   'toast.preparing_next': 'Đang chuẩn bị mục tiếp theo... ({{name}})',
-  'toast.file_read_error': 'Lỗi đọc tệp: {{name}}',
   'toast.host_ended_connection': 'Chủ phòng đã kết thúc kết nối',
   'toast.host_background_blocked':
     'Thiết bị của chủ phòng đã chuyển sang nền\nCó thể điều khiển khi chủ phòng mở lại ứng dụng',

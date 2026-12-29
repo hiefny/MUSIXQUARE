@@ -31,7 +31,6 @@ import {
   ramStart,
   ramWrite,
   ramEnd,
-  ramReadChunk,
   ramReadBlob,
   ramCleanup,
   ramResetSession,
@@ -625,47 +624,6 @@ function runStorageCommand(payload: StorageCommand): void {
       return;
     }
 
-    case 'STORAGE_READ': {
-      const chunkIndex = payload.chunkIndex as number;
-      const requestId = payload.requestId;
-      // ramReadChunk is async (slices a Blob → ArrayBuffer). Don't block
-      // the calling microtask; resolve and dispatch when ready.
-      ramReadChunk(queueItemId, isPreload, sessionId, chunkIndex)
-        .then((chunk) => {
-          if (chunk) {
-            dispatchStorageEvent({
-              type: 'STORAGE_READ_COMPLETE',
-              chunk,
-              chunkIndex,
-              filename,
-              queueItemId,
-              requestId,
-              sessionId,
-            });
-          } else {
-            dispatchStorageEvent({
-              type: 'STORAGE_READ_ERROR',
-              error: 'Slot not found',
-              filename,
-              queueItemId,
-              chunkIndex,
-              requestId,
-            });
-          }
-        })
-        .catch((e) => {
-          dispatchStorageEvent({
-            type: 'STORAGE_READ_ERROR',
-            error: (e as Error)?.message ?? String(e),
-            filename,
-            queueItemId,
-            chunkIndex,
-            requestId,
-          });
-        });
-      return;
-    }
-
     default:
       log.warn(`[Ramstore] Unknown storage command: ${cmd}`);
   }
@@ -750,10 +708,6 @@ function handleStorageResponse(e: MessageEvent<StorageEvent>): void {
         );
         break;
 
-      case 'STORAGE_READ_COMPLETE':
-        // Reads resolve through readStoredFile; this event needs no bus fanout.
-        break;
-
       case 'STORAGE_WRITE_ERROR':
         log.warn(
           `[Storage] Write error for ${data.filename} chunk ${data.chunkIndex}:`,
@@ -762,11 +716,6 @@ function handleStorageResponse(e: MessageEvent<StorageEvent>): void {
         // Notify transfer module so it can trigger recovery instead of silently
         // continuing with a corrupted file (missing chunk data).
         bus.emit('storage:write-error', data);
-        break;
-
-      case 'STORAGE_READ_ERROR':
-        log.error(`[Storage] Read error for ${data.filename}:`, data.error);
-        bus.emit('storage:read-error', data);
         break;
 
       case 'STORAGE_ERROR': {
@@ -779,8 +728,8 @@ function handleStorageResponse(e: MessageEvent<StorageEvent>): void {
             // File finalization failed — trigger recovery to re-fetch the file
             log.warn('[Storage] Integrity fail. Requesting recovery');
             bus.emit('storage:request-recovery');
-          } else if (data.code === 'START_FAILED' || data.code === 'LOCKED') {
-            // Lock acquisition failed — reset transfer state to prevent stuck loader.
+          } else if (data.code === 'START_FAILED') {
+            // The slot could not be opened — reset transfer state to prevent stuck loader.
             // Check both RECEIVING and PROCESSING: with fast transfers, main thread
             // may detect completion (PROCESSING) before storage reports START_FAILED.
             const transferState = getState('transfer.state');
@@ -788,7 +737,7 @@ function handleStorageResponse(e: MessageEvent<StorageEvent>): void {
               transferState === TRANSFER_STATE.RECEIVING ||
               transferState === TRANSFER_STATE.PROCESSING
             ) {
-              log.warn(`[Storage] Start/lock failed. Resetting stuck ${transferState} state`);
+              log.warn(`[Storage] Start failed. Resetting stuck ${transferState} state`);
               setPlaybackTransferState(TRANSFER_STATE.IDLE);
               showLoader(false);
             }

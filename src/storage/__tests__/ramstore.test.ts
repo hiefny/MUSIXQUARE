@@ -8,7 +8,6 @@ import {
   ramStart as rawRamStart,
   ramWrite as rawRamWrite,
   ramEnd as rawRamEnd,
-  ramReadChunk as rawRamReadChunk,
   ramReadBlob as rawRamReadBlob,
   ramCleanup as rawRamCleanup,
   ramResetSession,
@@ -59,13 +58,6 @@ const ramEnd = (
   totalSize?: number,
   expectedChunks?: number,
 ) => rawRamEnd(qid(filename), filename, isPreload, sessionId, totalSize, expectedChunks);
-
-const ramReadChunk = (
-  filename: string,
-  isPreload: boolean,
-  sessionId: number,
-  chunkIndex: number,
-) => rawRamReadChunk(qid(filename), isPreload, sessionId, chunkIndex);
 
 const ramReadBlob = (filename: string, isPreload: boolean, sessionId?: number) =>
   rawRamReadBlob(
@@ -235,7 +227,6 @@ describe('ramWrite', () => {
       expect(ramWrite('a.mp3', false, 1, 0, source.subarray(2, 5)).ok).toBe(true);
       source.fill(0);
 
-      expect(await ramReadChunk('a.mp3', false, 1, 0)).toEqual(u8(11, 22, 33));
       expect(ramStats().mainBytes).toBe(3);
       const { blob } = ramEnd('a.mp3', false, 1, 3, 1);
       expect(blob?.size).toBe(3);
@@ -255,7 +246,6 @@ describe('ramWrite', () => {
 
     expect(ramContiguousCount('a.mp3', false, 1)).toBe(3);
     expect(ramStats().mainBytes).toBe(10);
-    expect(await ramReadChunk('a.mp3', false, 1, 0)).toEqual(u8(1, 2, 3, 4));
     const { blob } = ramEnd('a.mp3', false, 1, 10, 3);
     expect(new Uint8Array(await blob!.arrayBuffer())).toEqual(u8(1, 2, 3, 4, 5, 6, 7, 8, 9, 10));
   });
@@ -281,7 +271,8 @@ describe('ramWrite', () => {
 
     expect(ramStats().mainBytes).toBe(3);
     expect(ramContiguousCount('a.mp3', false, 1)).toBe(1);
-    expect(await ramReadChunk('a.mp3', false, 1, 0)).toEqual(u8(1, 2, 3));
+    const { blob } = ramEnd('a.mp3', false, 1, 3, 1);
+    expect(new Uint8Array(await blob!.arrayBuffer())).toEqual(u8(1, 2, 3));
   });
 });
 
@@ -408,10 +399,8 @@ describe('ramEnd', () => {
     ramStart('a.mp3', false, 1, 4, false);
     ramWrite('a.mp3', false, 1, 0, u8(0xaa, 0xbb));
     ramEnd('a.mp3', false, 1);
-    // After finalize, ramReadChunk reads via blob slice — same bytes back
-    const c0 = await ramReadChunk('a.mp3', false, 1, 0);
-    expect(c0).not.toBeNull();
-    expect(Array.from(c0!)).toEqual([0xaa, 0xbb]);
+    const blob = ramReadBlob('a.mp3', false, 1);
+    expect(new Uint8Array(await blob!.arrayBuffer())).toEqual(u8(0xaa, 0xbb));
   });
 
   it('finalizes many writes from Blob parts without another file-sized buffer snapshot', async () => {
@@ -459,7 +448,7 @@ describe('ramEnd', () => {
     }
   });
 
-  it('retains readable chunks without publishing when final Blob construction fails', async () => {
+  it('keeps the received chunks without publishing when final Blob construction fails', async () => {
     ramStart('a.mp3', false, 1, 3, false);
     ramWrite('a.mp3', false, 1, 0, u8(1, 2, 3));
     ramWrite('a.mp3', false, 1, 1, u8(4, 5, 6));
@@ -480,7 +469,6 @@ describe('ramEnd', () => {
     expect(ramReadBlob('a.mp3', false, 1)).toBeNull();
     expect(ramStats().mainBytes).toBe(6);
     expect(ramContiguousCount('a.mp3', false, 1)).toBe(2);
-    expect(await ramReadChunk('a.mp3', false, 1, 0)).toEqual(u8(1, 2, 3));
     const { blob } = ramEnd('a.mp3', false, 1, 6, 2);
     expect(new Uint8Array(await blob!.arrayBuffer())).toEqual(u8(1, 2, 3, 4, 5, 6));
   });
@@ -543,81 +531,30 @@ describe('ramContiguousCount', () => {
   });
 });
 
-// ─── ramReadChunk / ramReadBlob ────────────────────────────────────
-
-describe('ramReadChunk', () => {
-  it('returns null when slot is missing', async () => {
-    expect(await ramReadChunk('nope.mp3', false, 1, 0)).toBeNull();
-  });
-
-  it('reads from live chunks before finalize', async () => {
-    ramStart('a.mp3', false, 1, 4, false);
-    ramWrite('a.mp3', false, 1, 5, u8(7, 8, 9));
-    const r = await ramReadChunk('a.mp3', false, 1, 5);
-    expect(r).not.toBeNull();
-    expect(Array.from(r!)).toEqual([7, 8, 9]);
-  });
-
-  it('does not let a caller mutate the stored bytes through a live read', async () => {
-    ramStart('a.mp3', false, 1, 3, false);
-    ramWrite('a.mp3', false, 1, 0, u8(7, 8, 9));
-    const firstRead = await ramReadChunk('a.mp3', false, 1, 0);
-    firstRead!.fill(0);
-
-    expect(await ramReadChunk('a.mp3', false, 1, 0)).toEqual(u8(7, 8, 9));
-    const { blob } = ramEnd('a.mp3', false, 1, 3, 1);
-    expect(new Uint8Array(await blob!.arrayBuffer())).toEqual(u8(7, 8, 9));
-  });
-
-  it('finishes a captured live read with its original bytes after session replacement', async () => {
-    ramStart('a.mp3', false, 1, 3, false);
-    ramWrite('a.mp3', false, 1, 0, u8(1, 2, 3));
-    let resumeRead!: () => void;
-    const pendingRead = new Promise<void>((resolve) => {
-      resumeRead = resolve;
-    });
-    const nativeArrayBuffer = Blob.prototype.arrayBuffer;
-    const read = vi.spyOn(Blob.prototype, 'arrayBuffer').mockImplementationOnce(function (
-      this: Blob,
-    ) {
-      return pendingRead.then(() => nativeArrayBuffer.call(this));
-    });
-    try {
-      const originalRead = ramReadChunk('a.mp3', false, 1, 0);
-      ramResetSession(1, false);
-      ramStart('a.mp3', false, 2, 3, false);
-      ramWrite('a.mp3', false, 2, 0, u8(4, 5, 6));
-      resumeRead();
-
-      expect(await originalRead).toEqual(u8(1, 2, 3));
-      expect(await ramReadChunk('a.mp3', false, 1, 0)).toBeNull();
-      expect(await ramReadChunk('a.mp3', false, 2, 0)).toEqual(u8(4, 5, 6));
-      expect(ramStats().mainBytes).toBe(3);
-    } finally {
-      resumeRead();
-      read.mockRestore();
-    }
-  });
-
-  it('does not read a same-name live main chunk through another session', async () => {
-    ramStart('a.mp3', false, 1, 4, false);
-    ramWrite('a.mp3', false, 1, 0, u8(7, 8, 9));
-
-    expect(await ramReadChunk('a.mp3', false, 2, 0)).toBeNull();
-  });
-
-  it('reads sliced bytes from finalized blob using chunkSize offset', async () => {
-    ramStart('a.mp3', false, 1, 4, false);
-    ramWrite('a.mp3', false, 1, 0, u8(1, 2, 3, 4));
-    ramWrite('a.mp3', false, 1, 1, u8(5, 6, 7, 8));
-    ramEnd('a.mp3', false, 1);
-    const c1 = await ramReadChunk('a.mp3', false, 1, 1);
-    expect(c1).not.toBeNull();
-    expect(Array.from(c1!)).toEqual([5, 6, 7, 8]);
-  });
-});
+// ─── ramReadBlob ──────────────────────────────────────────────────
 
 describe('ramReadBlob', () => {
+  it('returns null when slot is missing', () => {
+    expect(ramReadBlob('nope.mp3', false, 1)).toBeNull();
+  });
+
+  it('keeps a file that was read before the session was replaced', async () => {
+    ramStart('a.mp3', false, 1, 3, false);
+    ramWrite('a.mp3', false, 1, 0, u8(1, 2, 3));
+    ramEnd('a.mp3', false, 1, 3, 1);
+    const original = ramReadBlob('a.mp3', false, 1);
+    ramResetSession(1, false);
+    ramStart('a.mp3', false, 2, 3, false);
+    ramWrite('a.mp3', false, 2, 0, u8(4, 5, 6));
+    ramEnd('a.mp3', false, 2, 3, 1);
+
+    expect(new Uint8Array(await original!.arrayBuffer())).toEqual(u8(1, 2, 3));
+    expect(ramReadBlob('a.mp3', false, 1)).toBeNull();
+    const replacement = ramReadBlob('a.mp3', false, 2);
+    expect(new Uint8Array(await replacement!.arrayBuffer())).toEqual(u8(4, 5, 6));
+    expect(ramStats().mainBytes).toBe(3);
+  });
+
   it('returns null while in-flight', () => {
     ramStart('a.mp3', false, 1, 4, false);
     ramWrite('a.mp3', false, 1, 0, u8(1));
@@ -692,9 +629,7 @@ describe('ramCleanup', () => {
 
     ramCleanup('p.mp3', true, 7);
 
-    expect(await ramReadChunk('p.mp3', true, 7, 0)).toBeNull();
     expect(ramContiguousCount('p.mp3', true, 7)).toBe(0);
-    expect(await ramReadChunk('p.mp3', true, 8, 0)).toEqual(u8(3, 4));
     expect(ramContiguousCount('p.mp3', true, 8)).toBe(1);
     expect(ramStats()).toMatchObject({ preloadCount: 1, preloadBytes: 2 });
     const { blob } = ramEnd('p.mp3', true, 8, 2, 1);

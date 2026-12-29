@@ -263,7 +263,6 @@ export function getSharedClockDiagnostics(nowMs = Date.now()): SharedClockDiagno
 
 /**
  * Set whether this peer is the host clock (host = true, guest = false).
- * Replaces startHostClock/stopHostClock.
  */
 export function setIsHostClock(value: boolean): void {
   const previous = captureClockSelection();

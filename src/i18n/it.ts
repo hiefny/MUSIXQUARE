@@ -680,7 +680,6 @@ const it: Record<I18nKey, string> = {
   'toast.preparing': 'Preparazione: {{name}}',
   'toast.file_save_error': 'Errore di salvataggio del file: {{name}}',
   'toast.preparing_next': 'Preparazione traccia successiva... ({{name}})',
-  'toast.file_read_error': 'Errore di lettura del file: {{name}}',
   'toast.host_ended_connection': 'L’host ha chiuso la connessione',
   'toast.host_background_blocked':
     'Il dispositivo dell’host è in background\nRiprova quando l’host avrà riaperto l’app',

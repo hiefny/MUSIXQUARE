@@ -646,7 +646,6 @@ const ko = {
   'toast.preparing': '준비 중: {{name}}',
   'toast.file_save_error': '파일 저장 오류: {{name}}',
   'toast.preparing_next': '다음 트랙 준비 중... ({{name}})',
-  'toast.file_read_error': '파일 읽기 오류: {{name}}',
   'toast.host_ended_connection': '방장이 연결을 종료했어요',
   'toast.host_background_blocked':
     '방장 기기가 백그라운드에 있어요\n방장이 앱을 다시 열면 조작할 수 있어요',

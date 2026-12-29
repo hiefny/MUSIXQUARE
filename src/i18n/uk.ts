@@ -667,7 +667,6 @@ const uk: Record<I18nKey, string> = {
   'toast.preparing': 'Підготовка: {{name}}',
   'toast.file_save_error': 'Помилка збереження файла: {{name}}',
   'toast.preparing_next': 'Підготовка наступного треку... ({{name}})',
-  'toast.file_read_error': 'Помилка читання файла: {{name}}',
   'toast.host_ended_connection': 'Хост завершив підключення',
   'toast.host_background_blocked':
     'Пристрій хоста у фоновому режимі\nКерування запрацює, коли хост повернеться до застосунку',

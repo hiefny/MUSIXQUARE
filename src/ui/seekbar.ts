@@ -736,13 +736,12 @@ function _seekRafLoop(now: number): void {
 
   const isSeeking = getState('player.isSeeking');
   // Only interpolate while the audio is actually playing. Without this guard
-  // the loop kept advancing _rafAnchorTime + dt during the host's 3-second
-  // autoPlayDelay, during decode, or while paused — so the thumb crawled
-  // forward (the "drrrr" jitter), then snapped back to 0 once play(0) hit
-  // and reset the anchor. PLAYING_SYSTEM_AUDIO short-circuits above, so this
-  // narrowing to PLAYING_AUDIO covers the only state where wall-clock
-  // interpolation is correct. PAUSED / IDLE / DECODING leave the thumb
-  // wherever it last was, which matches user expectation.
+  // the loop kept advancing _rafAnchorTime + dt during decode or while
+  // paused — so the thumb crawled forward (the "drrrr" jitter), then snapped
+  // back to 0 once play(0) hit and reset the anchor. PLAYING_SYSTEM_AUDIO
+  // short-circuits above, so this narrowing to PLAYING_AUDIO covers the only
+  // state where wall-clock interpolation is correct. PAUSED / IDLE / DECODING
+  // leave the thumb wherever it last was, which matches user expectation.
   const isPlaying = isFileActivelyPlaying();
   if (!isSeeking && !getPendingSeekProjection() && isPlaying) {
     const slider = document.getElementById('seek-slider') as HTMLInputElement | null;

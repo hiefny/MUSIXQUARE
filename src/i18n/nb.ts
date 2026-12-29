@@ -662,7 +662,6 @@ const nb: Record<I18nKey, string> = {
   'toast.preparing': 'Forbereder: {{name}}',
   'toast.file_save_error': 'Kunne ikke lagre filen: {{name}}',
   'toast.preparing_next': 'Forbereder neste spor… ({{name}})',
-  'toast.file_read_error': 'Kunne ikke lese filen: {{name}}',
   'toast.host_ended_connection': 'Verten har avsluttet tilkoblingen',
   'toast.host_background_blocked':
     'Vertsenheten er i bakgrunnen\nNår verten åpner appen igjen, kan du styre avspillingen',

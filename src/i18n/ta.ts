@@ -649,7 +649,6 @@ const ta: Record<I18nKey, string> = {
   'toast.preparing': 'தயாராகிறது: {{name}}',
   'toast.file_save_error': 'கோப்பைச் சேமிப்பதில் பிழை: {{name}}',
   'toast.preparing_next': 'அடுத்த டிராக் தயாராகிறது... ({{name}})',
-  'toast.file_read_error': 'கோப்பைப் படிப்பதில் பிழை: {{name}}',
   'toast.host_ended_connection': 'ஹோஸ்ட் இணைப்பை முடித்தார்',
   'toast.host_background_blocked':
     'ஹோஸ்ட் சாதனம் பின்னணியில் உள்ளது\nஹோஸ்ட் பயன்பாட்டை மீண்டும் திறந்ததும் கட்டுப்படுத்தலாம்',

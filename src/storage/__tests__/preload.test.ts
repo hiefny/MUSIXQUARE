@@ -1756,7 +1756,7 @@ describe('PLAY_PRELOADED receiving progress', () => {
   beforeEach(async () => {
     vi.useFakeTimers();
     // jsdom's Blob lacks arrayBuffer(); use the native implementation only
-    // for this fixture, which verifies real in-flight storage reads.
+    // for this fixture, which verifies the bytes that the storage holds.
     const { Blob } = await import('node:buffer');
     vi.stubGlobal('Blob', Blob);
     const { resetStoredFileAdmissionsForTests } = await import('../storage.ts');
@@ -1798,7 +1798,7 @@ describe('PLAY_PRELOADED receiving progress', () => {
   it('promotes the existing 84% prefix and keeps the foreground progress moving', async () => {
     const toast = await import('../../ui/toast.ts');
     const show = vi.spyOn(toast, 'showLoader');
-    const { ramContiguousCount, ramReadChunk } = await import('../ramstore.ts');
+    const { ramContiguousCount, ramReadBlob } = await import('../ramstore.ts');
     const usePreloaded = vi.fn();
     bus.on('storage:use-preloaded', usePreloaded);
     await receiveTo84Percent();
@@ -1807,8 +1807,6 @@ describe('PLAY_PRELOADED receiving progress', () => {
       transferPercent: 84,
     });
     expect(ramContiguousCount(Q1, true, sessionId)).toBe(21);
-    const firstChunk = await ramReadChunk(Q1, true, sessionId, 0);
-    expect(firstChunk).toEqual(new Uint8Array(CHUNK_SIZE).fill(1));
     const sessionBeforePromotion = getState('preload.sessionState').get(sessionId);
     show.mockClear();
     storageMocks.postCommand.mockClear();
@@ -1850,8 +1848,6 @@ describe('PLAY_PRELOADED receiving progress', () => {
       finalized: false,
     });
     expect(ramContiguousCount(Q1, true, sessionId)).toBe(23);
-    expect(await ramReadChunk(Q1, true, sessionId, 0)).toEqual(firstChunk);
-    expect((await ramReadChunk(Q1, true, sessionId, 22))?.[0]).toBe(23);
     expect(storageMocks.postCommand.mock.calls.map(([command]) => command)).toEqual([
       expect.objectContaining({
         command: 'STORAGE_WRITE',
@@ -1869,6 +1865,17 @@ describe('PLAY_PRELOADED receiving progress', () => {
     expect(hostConn.send).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: MSG.REQUEST_DATA_RECOVERY }),
     );
+
+    // The finished file holds the bytes from before and after the promotion.
+    for (let chunkIndex = 23; chunkIndex < total; chunkIndex++) await receiveChunk(chunkIndex);
+    await vi.advanceTimersByTimeAsync(400);
+    const file = ramReadBlob(Q1, true, sessionId);
+    const bytes = new Uint8Array(await file!.arrayBuffer());
+    expect(bytes.byteLength).toBe(total * CHUNK_SIZE);
+    for (let chunkIndex = 0; chunkIndex < total; chunkIndex++) {
+      const piece = bytes.subarray(chunkIndex * CHUNK_SIZE, (chunkIndex + 1) * CHUNK_SIZE);
+      expect(piece.every((byte) => byte === chunkIndex + 1)).toBe(true);
+    }
   });
 
   it('takes its text away when another track is selected during the last pieces', async () => {

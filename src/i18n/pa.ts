@@ -638,7 +638,6 @@ const pa: Record<I18nKey, string> = {
   'toast.preparing': 'ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ: {{name}}',
   'toast.file_save_error': 'ਫ਼ਾਈਲ ਸੰਭਾਲਣ ਵਿੱਚ ਗੜਬੜ: {{name}}',
   'toast.preparing_next': 'ਅਗਲਾ ਟਰੈਕ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ... ({{name}})',
-  'toast.file_read_error': 'ਫ਼ਾਈਲ ਪੜ੍ਹਨ ਵਿੱਚ ਗੜਬੜ: {{name}}',
   'toast.host_ended_connection': 'ਹੋਸਟ ਨੇ ਕਨੈਕਸ਼ਨ ਖ਼ਤਮ ਕਰ ਦਿੱਤਾ ਹੈ',
   'toast.host_background_blocked': 'ਹੋਸਟ ਡਿਵਾਈਸ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਹੈ\nਹੋਸਟ ਐਪ ਦੁਬਾਰਾ ਖੋਲ੍ਹੇ ਤਾਂ ਕੰਟਰੋਲ ਫਿਰ ਕੰਮ ਕਰਨਗੇ',
   'toast.host_demo_blocked': 'ਹੋਸਟ ਹੁਣ ਝਲਕ ਚਲਾ ਰਿਹਾ ਹੈ',

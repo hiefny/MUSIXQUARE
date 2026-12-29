@@ -330,12 +330,12 @@
     }
   }
 
-  function localizedAboutPath(code: string): string {
+  function localizedAboutEntryPath(code: string): string {
     return '/' + code + '/about';
   }
 
   function localizedAboutHref(code: string): string {
-    const fallback = localizedAboutPath(code);
+    const fallback = localizedAboutEntryPath(code);
     try {
       const url = new URL(location.href);
       url.pathname = fallback;

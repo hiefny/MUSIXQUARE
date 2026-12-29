@@ -13,7 +13,12 @@ import {
 } from '../core/request-lifetime.ts';
 import { getState } from '../core/state.ts';
 import { delay } from '../core/timers.ts';
-import { localFirstApiEndpoints } from './api-endpoints.ts';
+import {
+  localFirstApiEndpoints,
+  normalizeIceServerUrls,
+  normalizeRemoteIceServers,
+  STANDARD_ROOM_STUN_SERVERS,
+} from './api-endpoints.ts';
 import { getRuntimeTransportConfig } from './transport/config.ts';
 
 interface TurnConfigResponse {
@@ -43,10 +48,6 @@ const ROUTE_PROBE_ATTEMPT_TIMEOUT_MS = 900;
 const ROUTE_PROBE_RETRY_DELAY_MS = 250;
 const ROUTE_PROBE_BUDGET_MS = 3_000;
 const ROUTE_SETTLE_DELAY_MS = 150;
-const STANDARD_ROOM_BASE_ICE_SERVERS: readonly RTCIceServer[] = [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun.cloudflare.com:3478' },
-];
 const PRECONNECT_MARKER = 'data-mxqr-standard-signaling-preconnect';
 const SETUP_INTENT_SELECTOR =
   '#btn-setup-host, #btn-setup-guest, #btn-setup-confirm, #setup-join-code';
@@ -60,54 +61,6 @@ let warmupScheduled = false;
 let warmupIntentController: AbortController | null = null;
 let routeObservationController: AbortController | null = null;
 let networkRouteGeneration = 0;
-
-function turnRequestEndpoints(baseHref = window.location.href): string[] {
-  const seen = new Set<string>();
-  return TURN_ENDPOINTS.filter((source) => {
-    let identity = source;
-    try {
-      identity = new URL(source, baseHref).href;
-    } catch {
-      // Keep an invalid candidate so the ordinary request/error path owns it.
-    }
-    if (seen.has(identity)) return false;
-    seen.add(identity);
-    return true;
-  });
-}
-
-function normalizeIceServerUrls(value: unknown): string[] {
-  const urls = Array.isArray(value) ? value : [value];
-  return urls.filter((url): url is string => {
-    return typeof url === 'string' && /^(stun|turn|turns):/i.test(url);
-  });
-}
-
-function normalizeRemoteIceServers(value: unknown): RTCIceServer[] {
-  if (!Array.isArray(value)) return [];
-
-  const result: RTCIceServer[] = [];
-  for (const item of value) {
-    if (!item || typeof item !== 'object') continue;
-
-    const server = item as Record<string, unknown>;
-    const urls = normalizeIceServerUrls(server.urls);
-    if (urls.length === 0) continue;
-
-    const iceServer: RTCIceServer = {
-      urls: urls.length === 1 ? urls[0] : urls,
-    };
-    if (typeof server.username === 'string' && server.username) {
-      iceServer.username = server.username;
-    }
-    if (typeof server.credential === 'string' && server.credential) {
-      iceServer.credential = server.credential;
-    }
-    result.push(iceServer);
-  }
-
-  return result;
-}
 
 function hasTurnServer(server: RTCIceServer): boolean {
   return normalizeIceServerUrls(server.urls).some((url) => /^turns?:/i.test(url));
@@ -148,7 +101,7 @@ async function requestTurnCredentials(
     TURN_REQUEST_TIMEOUT_MS,
   );
   try {
-    for (const source of turnRequestEndpoints()) {
+    for (const source of TURN_ENDPOINTS) {
       try {
         if (controller.signal.aborted) throw createAbortError(controller.signal);
         const requestedAt = Date.now();
@@ -392,7 +345,7 @@ export async function prepareStandardRoomNetworkRouteRetry(
         if (signal.aborted) throw createAbortError(signal);
         return {
           iceServers: [
-            ...STANDARD_ROOM_BASE_ICE_SERVERS.map((server) => ({ ...server })),
+            ...STANDARD_ROOM_STUN_SERVERS.map((server) => ({ ...server })),
             ...(turnCredentials?.iceServers ?? []),
           ],
           bundlePolicy: 'max-bundle',
@@ -416,7 +369,7 @@ export async function prepareStandardRoomNetworkRouteRetry(
 function warmStandardRoomCapability(): Promise<boolean> {
   let request = capabilityWarmupRequest;
   if (!request) {
-    const source = turnRequestEndpoints()[0] ?? TURN_ENDPOINTS[0];
+    const source = TURN_ENDPOINTS[0];
     request = warmCapabilitySilently(source, ['turn']).then(
       (ready) => {
         if (capabilityWarmupRequest === request) capabilityWarmupRequest = null;
@@ -523,7 +476,6 @@ export function scheduleStandardRoomPrerequisiteWarmup(): void {
 export const __standardRoomPrerequisitesForTests = {
   turnRequestTimeoutMs: TURN_REQUEST_TIMEOUT_MS,
   routeProbeBudgetMs: ROUTE_PROBE_BUDGET_MS,
-  requestEndpoints: turnRequestEndpoints,
   warm: warmStandardRoomPrerequisites,
   invalidateNetworkRoute: invalidateStandardRoomNetworkRoute,
   reset(): void {

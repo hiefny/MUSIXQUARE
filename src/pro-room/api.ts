@@ -514,10 +514,6 @@ function readEndpointOverride(): unknown {
   return import.meta.env?.VITE_PRO_ROOM_ENDPOINT;
 }
 
-function readLocalProductionApiFallbackOverride(): unknown {
-  return import.meta.env?.VITE_MUSIXQUARE_ALLOW_LOCAL_PRODUCTION_API_FALLBACK;
-}
-
 function readBrowserHref(): string | undefined {
   return typeof window === 'undefined' ? undefined : window.location.href;
 }
@@ -531,7 +527,7 @@ function resolveLoopbackProRoomEndpoint(baseHref: unknown): string | null {
 function resolveProRoomEndpoint(
   override: unknown = readEndpointOverride(),
   baseHref: unknown = readBrowserHref(),
-  localProductionFallback: unknown = readLocalProductionApiFallbackOverride(),
+  localProductionFallback?: unknown,
   mode = import.meta.env.MODE,
 ): string {
   const configured = parseEndpoint(override);

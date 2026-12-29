@@ -23,7 +23,7 @@ import {
   readBoundedResponseBytes,
   withRequestDeadline,
 } from '../core/request-lifetime.ts';
-import { resolveRemoteShareEndpointPolicy } from './remote-share-endpoint.ts';
+import { isProductionAppHost, resolveRemoteShareEndpointPolicy } from './remote-share-endpoint.ts';
 import { noteRemoteShareServerTime } from './server-clock.ts';
 import type { RemoteShareUploadAssertionRequest } from '../network/transport/types.ts';
 
@@ -181,11 +181,6 @@ function getRemoteShareEndpoint(): string | null {
   });
 }
 
-function isProductionAppHostname(hostname: string): boolean {
-  const normalized = hostname.trim().toLowerCase();
-  return normalized === 'musixquare.com' || normalized.endsWith('.musixquare.com');
-}
-
 function explicitDevelopmentUploadHost(): string | null {
   // Vite folds this gate out of a production build. Even if an attacker can
   // create the mutable global at runtime, production never consults it.
@@ -207,7 +202,7 @@ function explicitDevelopmentUploadHost(): string | null {
 }
 
 function expectedRemoteShareUploadHost(): string | null {
-  if (isProductionAppHostname(location.hostname)) return REMOTE_SHARE_R2_PRODUCTION_HOST;
+  if (isProductionAppHost(location.hostname)) return REMOTE_SHARE_R2_PRODUCTION_HOST;
   return explicitDevelopmentUploadHost() ?? REMOTE_SHARE_R2_PRODUCTION_HOST;
 }
 

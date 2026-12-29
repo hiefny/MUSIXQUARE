@@ -6637,8 +6637,8 @@ and unrelated strings never count, and every baseline is an exact count or list 
     files (`src/network/system-audio-*.ts` and `src/network/pro-system-audio-*.ts`), writes of
     `playoutDelayHint` or `maxBitrate` (an assignment or an object-literal key) and string
     literals naming `stun.cloudflare.com` stay in `src/network/system-audio-media.ts`. The eager
-    STUN entries in `src/network/peer.ts` and `src/network/standard-room-prerequisites.ts` are
-    out of scope, because importing the deferred home there would pull it into the first load.
+    STUN entries of a Standard room in `src/network/api-endpoints.ts` are out of scope, because
+    importing the deferred home there would pull it into the first load.
 11. **YouTube iframe audio writes, per file** (RO-12, Phase 6 T1): in `src/`, `mute()`,
     `unMute()` and `setVolume()` calls on a receiver, the iframe API's methods (a bare `mute()`
     is a local function and does not count; an optional call such as `player.unMute?.()` does,

@@ -1,5 +1,40 @@
 const PRODUCTION_ORIGIN = 'https://musixquare.com';
 
+/** The STUN servers of every Standard room connection, ahead of any TURN servers. */
+export const STANDARD_ROOM_STUN_SERVERS: readonly RTCIceServer[] = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+];
+
+/** The STUN and TURN addresses of one server entry; anything else is left out. */
+export function normalizeIceServerUrls(value: unknown): string[] {
+  const urls = Array.isArray(value) ? value : [value];
+  return urls.filter(
+    (url): url is string => typeof url === 'string' && /^(stun|turn|turns):/i.test(url),
+  );
+}
+
+/** The usable servers of a TURN answer. */
+export function normalizeRemoteIceServers(value: unknown): RTCIceServer[] {
+  if (!Array.isArray(value)) return [];
+  const result: RTCIceServer[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const candidate = item as Record<string, unknown>;
+    const urls = normalizeIceServerUrls(candidate.urls);
+    if (urls.length === 0) continue;
+    const server: RTCIceServer = { urls: urls.length === 1 ? urls[0] : urls };
+    if (typeof candidate.username === 'string' && candidate.username) {
+      server.username = candidate.username;
+    }
+    if (typeof candidate.credential === 'string' && candidate.credential) {
+      server.credential = candidate.credential;
+    }
+    result.push(server);
+  }
+  return result;
+}
+
 function readLocalProductionApiFallbackOverride(): unknown {
   return import.meta.env?.VITE_MUSIXQUARE_ALLOW_LOCAL_PRODUCTION_API_FALLBACK;
 }

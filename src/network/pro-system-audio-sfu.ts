@@ -20,7 +20,7 @@ import {
   readBoundedJsonResponse,
   withRequestDeadline,
 } from '../core/request-lifetime.ts';
-import { localFirstApiEndpoints } from './api-endpoints.ts';
+import { localFirstApiEndpoints, normalizeRemoteIceServers } from './api-endpoints.ts';
 import {
   BASE_SFU_ICE_SERVERS,
   SFU_CONTROL_REQUEST_TIMEOUT_MS,
@@ -232,33 +232,6 @@ function getRealtimeEndpoints(): string[] {
 
 function getTurnConfigEndpoints(): string[] {
   return localFirstApiEndpoints('/api/get-turn-config');
-}
-
-function normalizeIceServerUrls(value: unknown): string[] {
-  const urls = Array.isArray(value) ? value : [value];
-  return urls.filter(
-    (url): url is string => typeof url === 'string' && /^(stun|turn|turns):/i.test(url),
-  );
-}
-
-function normalizeRemoteIceServers(value: unknown): RTCIceServer[] {
-  if (!Array.isArray(value)) return [];
-  const result: RTCIceServer[] = [];
-  for (const item of value) {
-    if (!item || typeof item !== 'object') continue;
-    const candidate = item as Record<string, unknown>;
-    const urls = normalizeIceServerUrls(candidate.urls);
-    if (urls.length === 0) continue;
-    const server: RTCIceServer = { urls: urls.length === 1 ? urls[0] : urls };
-    if (typeof candidate.username === 'string' && candidate.username) {
-      server.username = candidate.username;
-    }
-    if (typeof candidate.credential === 'string' && candidate.credential) {
-      server.credential = candidate.credential;
-    }
-    result.push(server);
-  }
-  return result;
 }
 
 async function loadSfuRtcConfig(signal?: AbortSignal): Promise<RTCConfiguration> {

@@ -17,6 +17,7 @@ import { deactivateNoSleep } from '../core/wake-lock.ts';
 import { showDialog } from '../ui/dialog.ts';
 import { MAX_GUEST_SLOTS, SIGNALING_RECONNECT_ADMISSION_TIMEOUT_MS } from '../core/constants.ts';
 import { clearAllManagedTimers, clearManagedTimer, setManagedTimer } from '../core/timers.ts';
+import { STANDARD_ROOM_STUN_SERVERS } from './api-endpoints.ts';
 import { stopWorkerTimer } from './sync-worker.ts';
 import type { DataConnection, AnyProtocolMsg, PeerInstance } from '../types/index.ts';
 import { getRuntimeTransportConfig } from './transport/config.ts';
@@ -324,11 +325,7 @@ async function renewRoomRtcConfiguration(signal: AbortSignal) {
   if (!credentials) return null;
   return {
     configuration: {
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun.cloudflare.com:3478' },
-        ...credentials.iceServers,
-      ],
+      iceServers: [...STANDARD_ROOM_STUN_SERVERS, ...credentials.iceServers],
       bundlePolicy: 'max-bundle' as const,
     },
     expiresAt: credentials.expiresAt,
@@ -378,9 +375,7 @@ async function initNetwork(requestedId: string | null = null): Promise<string> {
 
     // ICE servers: STUN always, TURN via the Cloudflare app Worker.
     const isE2eBuild = import.meta.env.MODE === 'e2e';
-    const iceServers: RTCIceServer[] = isE2eBuild
-      ? []
-      : [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
+    const iceServers: RTCIceServer[] = isE2eBuild ? [] : [...STANDARD_ROOM_STUN_SERVERS];
 
     const transportConfig = getRuntimeTransportConfig();
     const canClaimWhileTurnLoads =

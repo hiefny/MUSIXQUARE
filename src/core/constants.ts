@@ -283,28 +283,6 @@ export const EQ_FREQUENCIES = [60, 230, 910, 3600, 14000] as const;
 export const REVERB_DEFAULT_DECAY = 5.0;
 export const REVERB_DEFAULT_PREDELAY = 0.1;
 
-// ─── Account Nickname Validation ───────────────────────────────────────
-export const RESERVED_NAMES = [
-  'host',
-  '방장',
-  '호스트',
-  'guest',
-  'admin',
-  'operator',
-  'op',
-  'mod',
-  'moderator',
-  'system',
-  'server',
-  'bot',
-  '관리자',
-  '운영자',
-] as const;
-
-// PRO room default identities are allocated by the server. Reserve the whole
-// visible namespace so account nicknames cannot impersonate a Peer N label.
-export const PRO_GENERATED_PEER_NAME_RE = /^peer(?: \d+)?$/i;
-
 // ─── Misc ──────────────────────────────────────────────────────────
 
 /** A room has this many playlists: "Playlist", "Playlist 2", "Playlist 3". */

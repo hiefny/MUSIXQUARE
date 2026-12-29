@@ -1,11 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetState, setState } from '../../core/state.ts';
 import { t } from '../../i18n/index.ts';
-import {
-  accountNicknameKeyForTests,
-  normalizeAccountNickname,
-  validateAccountNickname,
-} from '../nickname.ts';
+import { normalizeAccountNickname, validateAccountNickname } from '../nickname.ts';
 
 beforeEach(() => {
   resetState();
@@ -91,8 +87,8 @@ describe('account nickname validation', () => {
   });
 
   it('uses the service NFKC/case key for reserved-name validation', () => {
-    expect(accountNicknameKeyForTests('Ｍｉｎｓｕ')).toBe('minsu');
-    expect(validateAccountNickname('ＨＯＳＴ')).not.toBeNull();
+    expect(validateAccountNickname('Ｍｉｎｓｕ')).toBeNull();
+    expect(validateAccountNickname('ＨＯＳＴ')).toBe(t('connect.rename_reserved'));
   });
 
   it('allows Korean text while rejecting only standalone English profanity', () => {

@@ -6,14 +6,19 @@ import {
   sanitizeDisplayNameForValidation,
 } from './display-name-policy.ts';
 
+// The rules of an account nickname, for the account service and for the App,
+// which checks a name with them before it sends it.
+//
 // New profile writes use the shorter product limit. Keep the stored/read
 // boundary at 20 so accounts created before the limit changed remain valid in
 // sessions and signed room assertions until their owner chooses a new name.
-const NICKNAME_WRITE_MAX_CODE_POINTS = 12;
+export const ACCOUNT_NICKNAME_MAX_CODE_POINTS = 12;
 const NICKNAME_STORED_MAX_CODE_POINTS = 20;
+// PRO room default identities are allocated by the server. Reserve the whole
+// visible namespace so account nicknames cannot impersonate a Peer N label.
 const GENERATED_PEER_NAME_RE = /^peer(?: \d+)?$/i;
 const NUMBER_BADGE_NAME_RE = /^#\d+$/u;
-const RESERVED_NICKNAMES = new Set([
+export const RESERVED_NICKNAMES: ReadonlySet<string> = new Set([
   'host',
   'guest',
   'admin',
@@ -36,8 +41,29 @@ const ENGLISH_NICKNAME_PROFANITY_RE = profanityPatterns.accountEnglish
   ? new RegExp(profanityPatterns.accountEnglish, 'iu')
   : null;
 
-function containsEnglishNicknameProfanity(value: string): boolean {
-  return Boolean(ENGLISH_NICKNAME_PROFANITY_RE?.test(value));
+/**
+ * Fold compatibility forms and case for comparisons. The visible nickname
+ * stays in NFC.
+ */
+export function foldAccountNickname(value: string): string {
+  return value.normalize('NFKC').toLocaleLowerCase('en-US').normalize('NFC');
+}
+
+/** What the reserved-name, profanity and uniqueness rules read of a folded name. */
+export function nicknamePolicyKey(folded: string): string {
+  return displayNameSecuritySkeleton(folded).normalize('NFC');
+}
+
+export function isReservedNicknameKey(key: string): boolean {
+  return (
+    RESERVED_NICKNAMES.has(key) ||
+    GENERATED_PEER_NAME_RE.test(key) ||
+    NUMBER_BADGE_NAME_RE.test(key)
+  );
+}
+
+export function isProfaneNicknameKey(key: string): boolean {
+  return Boolean(ENGLISH_NICKNAME_PROFANITY_RE?.test(key));
 }
 
 /** Common character, reserved-name, and profanity policy for both limits. */
@@ -59,15 +85,9 @@ function normalizeAccountNicknameWithLimit(
     (rejectWhitespace && hasDisplayNameWhitespaceOrFiller(normalized)) ||
     (rejectWhitespace && hasDisplayNameWhitespaceOrFiller(comparisonKey)) ||
     sanitizeDisplayNameForValidation(normalized) !== normalized ||
-    !hasVisibleDisplayNameContent(normalized)
-  ) {
-    return null;
-  }
-  if (
-    RESERVED_NICKNAMES.has(comparisonKey) ||
-    GENERATED_PEER_NAME_RE.test(comparisonKey) ||
-    NUMBER_BADGE_NAME_RE.test(comparisonKey) ||
-    containsEnglishNicknameProfanity(comparisonKey)
+    !hasVisibleDisplayNameContent(normalized) ||
+    isReservedNicknameKey(comparisonKey) ||
+    isProfaneNicknameKey(comparisonKey)
   ) {
     return null;
   }
@@ -83,11 +103,11 @@ function normalizeAccountNicknameWithLimit(
  */
 export function accountNicknameKey(value: unknown): string | null {
   if (typeof value !== 'string' || !value) return null;
-  const folded = value.normalize('NFKC').toLocaleLowerCase('en-US').normalize('NFC');
+  const folded = foldAccountNickname(value);
   return folded &&
     sanitizeDisplayNameForValidation(folded) === folded &&
     hasVisibleDisplayNameContent(folded)
-    ? displayNameSecuritySkeleton(folded).normalize('NFC')
+    ? nicknamePolicyKey(folded)
     : null;
 }
 
@@ -102,7 +122,7 @@ export function normalizeAccountNickname(value: unknown): string | null {
 
 /** Authoritative boundary for every new or changed account nickname. */
 export function normalizeNewAccountNickname(value: unknown): string | null {
-  return normalizeAccountNicknameWithLimit(value, NICKNAME_WRITE_MAX_CODE_POINTS, {
+  return normalizeAccountNicknameWithLimit(value, ACCOUNT_NICKNAME_MAX_CODE_POINTS, {
     rejectWhitespace: true,
   });
 }

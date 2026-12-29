@@ -118,7 +118,6 @@ function createInitialState(): StateTree {
       localSessionId: 0,
       currentSessionId: 0,
       activeBroadcastSession: null,
-      lastReceivedCountSnapshot: 0,
       // waitingForPreload + skipIncomingFile are derived from playback.lifecycle
       // (see transfer-receive.ts shouldSkipIncomingFile).
       staleChunkBurstStart: 0,

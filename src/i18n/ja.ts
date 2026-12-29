@@ -529,7 +529,6 @@ const ja: Record<I18nKey, string> = {
   'transfer.preparation_delayed': '準備が遅れています...\nホストに復旧をリクエスト中',
   'transfer.receiving': '受信中...',
   'transfer.check_conn_type': '接続タイプを確認中...',
-  'transfer.preload_pending': 'プリロード待機中: {{name}}',
   'transfer.preparing_name': '準備中: {{name}}',
   'transfer.recovery_failed': 'ファイルの復旧に失敗しました\nルームに再参加してください',
   'transfer.source_unreadable': '参加者に送るファイルを読み込めません',

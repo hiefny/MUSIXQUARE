@@ -746,7 +746,6 @@ const hi: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'तैयार होने में देर हो रही है...\nहोस्ट से बहाली का अनुरोध किया जा रहा है',
   'transfer.receiving': 'मिल रहा है...',
   'transfer.check_conn_type': 'कनेक्शन का प्रकार जाँचा जा रहा है...',
-  'transfer.preload_pending': 'प्रीलोड का इंतज़ार है: {{name}}',
   'transfer.preparing_name': 'तैयार हो रहा है: {{name}}',
   'transfer.recovery_failed': 'फ़ाइल बहाल नहीं हो सकी\nरूम में फिर शामिल हों',
   'transfer.source_unreadable': 'प्रतिभागियों को भेजी जाने वाली फ़ाइल पढ़ी नहीं जा सकती',

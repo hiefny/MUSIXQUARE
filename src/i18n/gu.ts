@@ -742,7 +742,6 @@ const gu: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'તૈયારીમાં વિલંબ...\nહોસ્ટ પાસે પુનઃપ્રાપ્તિની વિનંતી થઈ રહી છે',
   'transfer.receiving': 'મળી રહ્યું છે...',
   'transfer.check_conn_type': 'જોડાણનો પ્રકાર તપાસી રહ્યા છીએ...',
-  'transfer.preload_pending': 'પૂર્વલોડની રાહ: {{name}}',
   'transfer.preparing_name': 'તૈયાર થઈ રહ્યું છે: {{name}}',
   'transfer.recovery_failed': 'ફાઇલ પુનઃપ્રાપ્તિ નિષ્ફળ\nરૂમમાં ફરી જોડાઓ',
   'transfer.source_unreadable': 'સહભાગીઓને મોકલવાની ફાઇલ વાંચી શકાતી નથી',

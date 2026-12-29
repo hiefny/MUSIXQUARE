@@ -742,7 +742,6 @@ const pa: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'ਤਿਆਰੀ ਵਿੱਚ ਦੇਰੀ...\nਹੋਸਟ ਤੋਂ ਬਹਾਲੀ ਦੀ ਬੇਨਤੀ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ',
   'transfer.receiving': 'ਪ੍ਰਾਪਤ ਹੋ ਰਿਹਾ ਹੈ...',
   'transfer.check_conn_type': 'ਕਨੈਕਸ਼ਨ ਦੀ ਕਿਸਮ ਵੇਖੀ ਜਾ ਰਹੀ ਹੈ...',
-  'transfer.preload_pending': 'ਪਹਿਲਾਂ ਲੋਡ ਹੋਣ ਦੀ ਉਡੀਕ: {{name}}',
   'transfer.preparing_name': 'ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ: {{name}}',
   'transfer.recovery_failed': 'ਫ਼ਾਈਲ ਬਹਾਲੀ ਅਸਫਲ ਰਹੀ\nਰੂਮ ਵਿੱਚ ਦੁਬਾਰਾ ਸ਼ਾਮਲ ਹੋਵੋ',
   'transfer.source_unreadable': 'ਭਾਗੀਦਾਰਾਂ ਨੂੰ ਭੇਜਣ ਵਾਲੀ ਫ਼ਾਈਲ ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕਦੀ',

@@ -831,7 +831,7 @@ function schedulePeerDisconnectGrace(peer: PeerInstance): void {
       if (currentPeer !== peer || peer.destroyed || !peer.disconnected) return;
       if (stopExpiredSignalingRecovery(peer)) return;
 
-      // Skip the dialog if we still have a working channel ??the session
+      // Skip the dialog if we still have a working channel. The session
       // is functional even without signaling (no new peers can join, but
       // sync/playback for existing peers continues normally).
       const role = getState('network.appRole');
@@ -841,7 +841,7 @@ function schedulePeerDisconnectGrace(peer: PeerInstance): void {
         const hasLive = peers.some((p) => (p.conn as DataConnection)?.open);
         if (hasLive) {
           log.info(
-            '[Transport] Signaling disconnected but host has live data channels ??skipping dialog',
+            '[Transport] Signaling disconnected but host has live data channels; skipping dialog',
           );
           return;
         }
@@ -849,7 +849,7 @@ function schedulePeerDisconnectGrace(peer: PeerInstance): void {
         const hostConn = getState('network.hostConn');
         if (hostConn?.open) {
           log.info(
-            '[Transport] Signaling disconnected but guest hostConn still open ??skipping dialog',
+            '[Transport] Signaling disconnected but guest hostConn still open; skipping dialog',
           );
           return;
         }
@@ -857,7 +857,7 @@ function schedulePeerDisconnectGrace(peer: PeerInstance): void {
 
       if (getRoomContext().kind === 'standard' && canRecoverSignalingInPlace()) {
         log.info(
-          '[Transport] Standard room can recover signaling in place ??skipping lost-session dialog',
+          '[Transport] Standard room can recover signaling in place; skipping lost-session dialog',
         );
         return;
       }
@@ -1384,7 +1384,6 @@ export function leaveSession(options: { preserveAccountLoginReturn?: boolean } =
     'transfer.localSessionId': 0,
     'transfer.currentSessionId': 0,
     'transfer.activeBroadcastSession': null,
-    'transfer.lastReceivedCountSnapshot': 0,
     // Reset stale-chunk burst detection counters so a reconnect doesn't
     // carry over a mid-burst window from the prior session and trip the
     // early-recovery heuristic prematurely on its first post-reconnect chunk.

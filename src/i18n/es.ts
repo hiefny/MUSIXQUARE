@@ -540,7 +540,6 @@ const es: Record<I18nKey, string> = {
     'La preparación se está retrasando...\nSolicitando recuperación al anfitrión',
   'transfer.receiving': 'Recibiendo...',
   'transfer.check_conn_type': 'Verificando tipo de conexión...',
-  'transfer.preload_pending': 'Esperando precarga: {{name}}',
   'transfer.preparing_name': 'Preparando: {{name}}',
   'transfer.recovery_failed': 'Falló la recuperación del archivo\nVuelve a entrar a la sala',
   'transfer.source_unreadable': 'No se puede leer el archivo para enviarlo a los participantes',

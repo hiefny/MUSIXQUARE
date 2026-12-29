@@ -797,7 +797,6 @@ const fil: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Naantala ang paghahanda...\nHumihiling ng recovery mula sa host',
   'transfer.receiving': 'Tumatanggap...',
   'transfer.check_conn_type': 'Sinusuri ang uri ng koneksyon...',
-  'transfer.preload_pending': 'Hinihintay ang preload: {{name}}',
   'transfer.preparing_name': 'Inihahanda: {{name}}',
   'transfer.recovery_failed': 'Hindi na-recover ang file\nSumali muli sa kuwarto',
   'transfer.source_unreadable': 'Hindi mabasa ang file na ipapadala sa mga kalahok',

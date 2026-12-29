@@ -793,7 +793,6 @@ const ro: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Pregătirea întârzie...\nSe solicită recuperarea de la gazdă',
   'transfer.receiving': 'Se primește...',
   'transfer.check_conn_type': 'Se verifică tipul conexiunii...',
-  'transfer.preload_pending': 'Se așteaptă preîncărcarea: {{name}}',
   'transfer.preparing_name': 'Se pregătește: {{name}}',
   'transfer.recovery_failed': 'Recuperarea fișierului a eșuat\nIntră din nou în cameră',
   'transfer.source_unreadable': 'Fișierul pentru participanți nu poate fi citit',

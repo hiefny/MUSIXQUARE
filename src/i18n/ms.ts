@@ -785,7 +785,6 @@ const ms: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Penyediaan tertangguh...\nMeminta pemulihan daripada hos',
   'transfer.receiving': 'Menerima...',
   'transfer.check_conn_type': 'Memeriksa jenis sambungan...',
-  'transfer.preload_pending': 'Menunggu pramuat: {{name}}',
   'transfer.preparing_name': 'Menyediakan: {{name}}',
   'transfer.recovery_failed': 'Pemulihan fail gagal\nSila sertai semula bilik',
   'transfer.source_unreadable': 'Fail untuk dihantar kepada peserta tidak dapat dibaca',

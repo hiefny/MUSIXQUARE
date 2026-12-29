@@ -776,7 +776,6 @@ const cs: Record<I18nKey, string> = {
     'Příprava se zpozdila...\nHostiteli byl odeslán požadavek na obnovení',
   'transfer.receiving': 'Příjem...',
   'transfer.check_conn_type': 'Kontroluje se typ připojení...',
-  'transfer.preload_pending': 'Čeká se na předběžné načtení: {{name}}',
   'transfer.preparing_name': 'Připravuje se: {{name}}',
   'transfer.recovery_failed': 'Obnovení souboru se nezdařilo\nPřipojte se k místnosti znovu',
   'transfer.source_unreadable': 'Soubor pro účastníky nelze přečíst',

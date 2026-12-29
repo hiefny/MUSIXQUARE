@@ -331,11 +331,7 @@ function findSlotForRead(
 
 // ─── Reset / Cleanup ────────────────────────────────────────────
 
-export function ramCleanup(
-  queueItemId: string,
-  isPreload: boolean,
-  sessionId?: number,
-): { skipped: boolean } {
+export function ramCleanup(queueItemId: string, isPreload: boolean, sessionId?: number): void {
   if (!isPreload) {
     if (
       mainSlot?.queueItemId === queueItemId &&
@@ -343,17 +339,16 @@ export function ramCleanup(
     ) {
       mainSlot = null;
     }
-    return { skipped: false };
+    return;
   }
   if (sessionId !== undefined) {
     const slot = preloadBySid.get(sessionId);
     if (slot?.queueItemId === queueItemId) removePreloadSlot(sessionId);
-    return { skipped: false };
+    return;
   }
   for (const sid of [...(preloadSidsByQueueItemId.get(queueItemId) ?? [])]) {
     removePreloadSlot(sid);
   }
-  return { skipped: false };
 }
 
 export function ramResetSession(sessionId: number, isPreload: boolean): void {

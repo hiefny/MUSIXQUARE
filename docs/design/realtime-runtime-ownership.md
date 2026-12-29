@@ -40,8 +40,7 @@ without an owner (PeerJS) is read raw. In a PRO room the bulk and preload
 lanes carry no persistent playlist media (each participant fetches it from
 the room bucket; `src/player/decode.ts`, `src/storage/preload.ts`), so the
 owner's view changes a PRO room only where a legacy lane still runs, and the
-heartbeat lease reads the deadline `iceRecoveryDeadline` already delegated to
-the owner.
+heartbeat lease reads the owner's deadline.
 
 - `isBulkWritable`: the bulk (chunk) senders, through
   `isBulkTransferWritablePeer` in `src/storage/chunk-pump.ts`. Raw, either

@@ -1191,7 +1191,6 @@ export async function loadPreloadedTrack(
     setPlaybackTransferState(TRANSFER_STATE.READY);
     clearManagedTimer('prepareWatchdog');
     clearManagedTimer('chunkWatchdog');
-    clearManagedTimer('preloadRecoveryWatchdog');
     if (!getState('preload.activeTarget')) endPreloadReceiveLoader();
 
     const hostConn = getState('network.hostConn');
@@ -1304,7 +1303,6 @@ export async function loadPreloadedTrack(
       });
       discardResidentStoredFileAdmission(localBlob);
     }
-    clearManagedTimer('preloadRecoveryWatchdog');
     if (!getState('preload.activeTarget')) endPreloadReceiveLoader();
 
     const hostConn = getState('network.hostConn');

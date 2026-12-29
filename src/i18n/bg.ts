@@ -789,7 +789,6 @@ const bg: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Подготовката се забавя...\nЗаявяване на възстановяване от хоста',
   'transfer.receiving': 'Получаване...',
   'transfer.check_conn_type': 'Проверка на типа връзка...',
-  'transfer.preload_pending': 'Изчакване на предварителното зареждане: {{name}}',
   'transfer.preparing_name': 'Подготовка: {{name}}',
   'transfer.recovery_failed':
     'Възстановяването на файла е неуспешно\nПрисъедини се отново към стаята',

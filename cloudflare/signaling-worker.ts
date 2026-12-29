@@ -732,7 +732,7 @@ function json(data: unknown, status = 200, headers: HeaderRecord = {}): Response
 
 function isAllowedOrigin(origin: unknown, env: SignalingEnvPort = {}): boolean {
   // Browser WebSocket clients always set Origin. An empty Origin signals a
-  // non-browser tool (curl, wscat, custom scripts) ??no production scenario
+  // non-browser tool (curl, wscat, custom scripts). No production scenario
   // should trust it for room signaling.
   if (typeof origin !== 'string' || !origin) return false;
   try {
@@ -3959,7 +3959,7 @@ export class MusixquareRoom {
         return false;
       }
       // If the DO slept past the pending guest's authDeadline, don't leak
-      // the slot ??close immediately on hibernation wake so a real guest
+      // the slot. Close immediately on hibernation wake so a real guest
       // can take its place.
       if (typeof attachment.authDeadline === 'number' && Date.now() > attachment.authDeadline) {
         try {
@@ -7417,7 +7417,8 @@ export class MusixquareRoom {
 
   // Active sweep for unauthenticated pending guests. handleGuestAuth (on a guest
   // message) and indexSocket (on hibernation wake) already close expired pending
-  // sockets, but a guest that connects and then stays silent triggers neither ??  // its socket would linger until something else wakes the DO. Schedule a DO
+  // sockets, but a guest that connects and then stays silent triggers neither, so
+  // its socket would linger until something else wakes the DO. Schedule a DO
   // alarm at the earliest pending authDeadline so the slot is reclaimed even with
   // no further traffic. The shared scheduler also preserves the host-release
   // deadline because Durable Objects expose one alarm per object.

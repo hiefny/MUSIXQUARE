@@ -742,7 +742,6 @@ function commitTrustedSystemAudioReception(
   stopAllMedia({ silent: true, cancelInFlight: true });
   cancelIncomingFileTransfer('system-audio-start');
   cancelRemoteShareWait('system-audio-start');
-  clearManagedTimer('preloadRecoveryWatchdog');
   setSystemAudioLocallyPaused(false);
   claimPlaybackOwner('system-audio', {
     pending: true,

@@ -114,7 +114,9 @@ describe('host heartbeat monitor', () => {
       dataState: 'open',
       controlState: 'open',
     });
-    Object.assign(conn, { iceRecoveryDeadline: Date.now() + 15_000 });
+    Object.assign(conn, {
+      linkLiveness: { phase: 'recovering', recoveryDeadline: Date.now() + 15_000 },
+    });
     installPeers([makePeer(conn.peer, conn, performance.now() - 90_000)]);
     setState('setup.sessionStarted', true);
     const { initHeartbeatMonitor } = await import('../heartbeat-monitor.ts');
@@ -196,8 +198,12 @@ describe('host heartbeat monitor', () => {
     const bounded = failedWithChannels('bounded');
     const overlong = failedWithChannels('overlong');
     // At the 10 s check one lease has exactly 15_000 ms left, the other 15_001.
-    Object.assign(bounded, { iceRecoveryDeadline: Date.now() + 10_000 + 15_000 });
-    Object.assign(overlong, { iceRecoveryDeadline: Date.now() + 10_000 + 15_001 });
+    Object.assign(bounded, {
+      linkLiveness: { phase: 'recovering', recoveryDeadline: Date.now() + 10_000 + 15_000 },
+    });
+    Object.assign(overlong, {
+      linkLiveness: { phase: 'recovering', recoveryDeadline: Date.now() + 10_000 + 15_001 },
+    });
     installPeers([
       makePeer(bounded.peer, bounded, performance.now()),
       makePeer(overlong.peer, overlong, performance.now(), { joinOrder: 2, slot: 2 }),
@@ -436,7 +442,9 @@ describe('host heartbeat monitor', () => {
         dataState,
         controlState,
       });
-      Object.assign(conn, { iceRecoveryDeadline: Date.now() + 15_000 });
+      Object.assign(conn, {
+        linkLiveness: { phase: 'recovering', recoveryDeadline: Date.now() + 15_000 },
+      });
       installPeers([makePeer(conn.peer, conn, performance.now() - 3_000)]);
       setState('setup.sessionStarted', true);
       const { initHeartbeatMonitor } = await import('../heartbeat-monitor.ts');

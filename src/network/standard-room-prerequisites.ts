@@ -40,7 +40,6 @@ const ROUTE_PROBE_ATTEMPT_TIMEOUT_MS = 900;
 const ROUTE_PROBE_RETRY_DELAY_MS = 250;
 const ROUTE_PROBE_BUDGET_MS = 3_000;
 const ROUTE_SETTLE_DELAY_MS = 150;
-const TURN_ROUTE_READOPTION_LIMIT = 2;
 const STANDARD_ROOM_BASE_ICE_SERVERS: readonly RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun.cloudflare.com:3478' },
@@ -145,10 +144,6 @@ function createAbortError(signal: AbortSignal): Error {
   return error;
 }
 
-function isNetworkRouteChangedError(error: unknown): boolean {
-  return error instanceof Error && error.message === 'NETWORK_ROUTE_CHANGED';
-}
-
 function settleWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return promise;
   if (signal.aborted) return Promise.reject(createAbortError(signal));
@@ -219,13 +214,12 @@ async function requestTurnCredentials(
           // the server-issued lifetime, including when setup reuses this cache.
           expiresAt: requestedAt + credentialLifetimeMs(payload),
         };
-        // TURN credentials are route-independent. A cellular -> Wi-Fi hand-off
-        // can retire the caller after the paid endpoint already committed its
-        // response; preserving that valid result prevents the replacement WSS
-        // attempts from spending the same capability quota again.
         if (controller.signal.aborted) {
           throw createAbortError(controller.signal);
         }
+        // TURN credentials are route-independent. The caller may have left after
+        // a cellular -> Wi-Fi hand-off; keeping the paid answer spares the next
+        // attempt the same capability quota.
         const cacheExpiresAt = value.expiresAt - TURN_REFRESH_SKEW_MS;
         if (cacheExpiresAt > Date.now()) {
           cachedTurnCredentials = {
@@ -235,11 +229,7 @@ async function requestTurnCredentials(
         }
         return cloneCredentials(value);
       } catch (error) {
-        if (controller.signal.aborted && isNetworkRouteChangedError(controller.signal.reason)) {
-          throw controller.signal.reason;
-        }
         if (isCapabilityChallengeCancelled(error)) throw error;
-        if (isNetworkRouteChangedError(error)) throw error;
         if (controller.signal.aborted) {
           if (
             controller.signal.reason instanceof Error &&
@@ -247,10 +237,7 @@ async function requestTurnCredentials(
           ) {
             log.warn('[Network] TURN credential request timed out');
           } else {
-            log.debug('[Network] Superseded TURN request retired after network route change');
-          }
-          if (isNetworkRouteChangedError(controller.signal.reason)) {
-            throw controller.signal.reason;
+            log.debug('[Network] TURN credential request stopped');
           }
           return null;
         }
@@ -272,9 +259,8 @@ async function requestTurnCredentials(
  * and guest setup. The cache lives only for this page lifetime and refreshes
  * before the server-issued credential TTL expires.
  */
-async function getStandardRoomTurnCredentialsForRoute(
+export async function getStandardRoomTurnCredentials(
   signal?: AbortSignal,
-  readoptionAttempt = 0,
 ): Promise<StandardRoomTurnCredentials | null> {
   if (signal?.aborted) throw createAbortError(signal);
 
@@ -296,27 +282,7 @@ async function getStandardRoomTurnCredentialsForRoute(
     });
     turnCredentialsRequest = request;
   }
-  try {
-    return await settleWithAbort(request, signal);
-  } catch (error) {
-    if (
-      isNetworkRouteChangedError(error) &&
-      !signal?.aborted &&
-      readoptionAttempt < TURN_ROUTE_READOPTION_LIMIT
-    ) {
-      // Chromium does expose cellular <-> Wi-Fi through NetworkInformation.
-      // A setup already consuming the superseded shared request must adopt the
-      // replacement generation instead of silently continuing STUN-only.
-      return getStandardRoomTurnCredentialsForRoute(signal, readoptionAttempt + 1);
-    }
-    throw error;
-  }
-}
-
-export async function getStandardRoomTurnCredentials(
-  signal?: AbortSignal,
-): Promise<StandardRoomTurnCredentials | null> {
-  return getStandardRoomTurnCredentialsForRoute(signal);
+  return settleWithAbort(request, signal);
 }
 
 function signalingHttpOrigin(signalingUrl?: string): string | null {
@@ -458,7 +424,7 @@ export async function prepareStandardRoomNetworkRouteRetry(
       // Start a new shared TURN request only after the fresh signaling route
       // is proven. Abandon this retry's wait at the same three-second setup
       // budget; the page-scoped request may still finish and populate the
-      // route-generation-fenced cache for a later connection.
+      // cache for a later connection.
       const waitController = new AbortController();
       const onAbort = () => waitController.abort(signal.reason);
       signal.addEventListener('abort', onAbort, { once: true });

@@ -21,33 +21,12 @@ vi.mock('../../core/timers.ts', () => ({
 }));
 
 import { resetState, setState } from '../../core/state.ts';
-import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
-import {
-  cancelConnectionTypeWaiters,
-  canSendFileTo,
-  waitForGuestConnectionType,
-} from '../peer-state.ts';
+import { cancelConnectionTypeWaiters, waitForGuestConnectionType } from '../peer-state.ts';
 
 function callbackFor(prefix: string): () => void {
   const match = [...timerMocks.callbacks.entries()].find(([name]) => name.startsWith(prefix));
   if (!match) throw new Error(`Missing timer callback: ${prefix}`);
   return match[1];
-}
-
-function connectedPeer(conn: DataConnection): ConnectedPeer {
-  return {
-    id: 'peer-1',
-    slot: 1,
-    label: 'Guest 1',
-    conn,
-    isOp: false,
-    preloadedQueueItemIds: new Set(),
-    status: 'connected',
-    isDataTarget: true,
-    joinOrder: 1,
-    connectionType: 'unknown',
-    lastHeartbeat: 0,
-  };
 }
 
 beforeEach(() => {
@@ -80,14 +59,13 @@ describe('connection-type waiter lifecycle', () => {
     expect(timerMocks.callbacks.size).toBe(0);
   });
 
-  it('settles a host transfer guard safely when its wait is cancelled', async () => {
-    const conn = { open: true } as DataConnection;
-    setState('network.connectedPeers', [connectedPeer(conn)]);
-    const pending = canSendFileTo(conn);
+  it('settles a guest wait as remote and releases both timers when it is cancelled', async () => {
+    setState('network.connectionType', 'unknown');
+    const pending = waitForGuestConnectionType(3_000);
 
     cancelConnectionTypeWaiters();
 
-    await expect(pending).resolves.toBe(false);
+    await expect(pending).resolves.toBe('remote');
     expect(timerMocks.callbacks.size).toBe(0);
   });
 

@@ -114,14 +114,6 @@ function resetSyncClockRuntime(): void {
   clearManagedTimer('sync-youtube-nudge-apply');
 }
 
-/**
- * Get the total sync offset in milliseconds.
- */
-export function getTotalSyncOffsetMs(): number {
-  const localOffset = getState('sync.localOffset');
-  return Math.round(localOffset * 1000);
-}
-
 function getActiveManualOffsetPath(): 'sync.localOffset' | 'sync.youtubeLocalOffset' {
   return isPlaybackModeYouTube() ? 'sync.youtubeLocalOffset' : 'sync.localOffset';
 }
@@ -582,41 +574,24 @@ async function maybeSoftResyncFile(
 function handleSyncPing(data: Record<string, unknown>, conn: DataConnection): void {
   recordPeerHeartbeat(conn);
 
-  // 2. Reply with SYNC_PONG including host time + playback state
+  // Reply with SYNC_PONG including host time + playback state
   if (!conn?.open) return;
-  const hostTime = Date.now(); // Capture BEFORE async import
+  const hostTime = Date.now();
   const playbackState = getSyncPongPlaybackState();
   const isFilePlaying = playbackState.mode === 'file' && playbackState.activity === 'playing';
   const position = getSafeSyncPongPosition(isFilePlaying);
 
-  if (isFilePlaying) {
-    if (conn.open) {
-      try {
-        conn.send(
-          createSyncPongPayload({
-            pingId: data.pingId,
-            hostTime,
-            position,
-            playbackState,
-          }),
-        );
-      } catch {
-        /* closed */
-      }
-    }
-  } else {
-    try {
-      conn.send(
-        createSyncPongPayload({
-          pingId: data.pingId,
-          hostTime,
-          position,
-          playbackState,
-        }),
-      );
-    } catch {
-      /* closed */
-    }
+  try {
+    conn.send(
+      createSyncPongPayload({
+        pingId: data.pingId,
+        hostTime,
+        position,
+        playbackState,
+      }),
+    );
+  } catch {
+    /* closed */
   }
 }
 

@@ -14,7 +14,7 @@ export interface ProQueueAdditionFrame {
   readonly eventId: string;
   readonly actorName: string;
   readonly count: number;
-  /** Optional during rollout; current servers include it when the first added row has a title. */
+  /** Absent when the first added row has no title. */
   readonly firstTitle?: string;
 }
 
@@ -202,11 +202,6 @@ export interface TransportDataConnection {
   readonly bulkFlowControl?: TransportBulkFlowControl;
   /** Activate private flow frames only after the application join handshake settles. */
   startBulkFlowControl?(): void;
-  /**
-   * Provider-owned, non-renewing deadline for this exact ICE interruption.
-   * Transport health reads it only on a connection without `linkLiveness`.
-   */
-  readonly iceRecoveryDeadline?: number;
   /**
    * The link-liveness owner's view of the original route, on a provider that
    * has one (every Cloudflare connection, Standard and PRO rooms alike; a

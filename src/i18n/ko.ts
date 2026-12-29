@@ -750,7 +750,6 @@ const ko = {
   'transfer.preparation_delayed': '준비 지연 중...\n방장에게 복구 요청',
   'transfer.receiving': '수신 중...',
   'transfer.check_conn_type': '연결 유형 확인 중...',
-  'transfer.preload_pending': '프리로드 완료 대기 중: {{name}}',
   'transfer.preparing_name': '준비 중: {{name}}',
   'transfer.recovery_failed': '파일 복구 실패\n방에 다시 입장해 주세요',
   'transfer.source_unreadable': '참여자에게 보낼 파일을 읽을 수 없어요',

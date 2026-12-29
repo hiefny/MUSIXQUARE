@@ -757,7 +757,6 @@ const tr: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Hazırlık gecikiyor...\nOda sahibinden kurtarma talep ediliyor',
   'transfer.receiving': 'Alınıyor...',
   'transfer.check_conn_type': 'Bağlantı türü kontrol ediliyor...',
-  'transfer.preload_pending': 'Ön yükleme bekleniyor: {{name}}',
   'transfer.preparing_name': 'Hazırlanıyor: {{name}}',
   'transfer.recovery_failed': 'Dosya kurtarılamadı\nOdaya yeniden gir',
   'transfer.source_unreadable': 'Katılımcılara gönderilecek dosya okunamıyor',

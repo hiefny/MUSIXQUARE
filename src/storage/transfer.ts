@@ -20,7 +20,6 @@ import {
 // ─── Re-exports ──────────────────────────────────────────────────────
 
 export {
-  broadcastFile,
   broadcastFileDebounced,
   sendFilePrepareByDelivery,
   sendFileDeliveryUnavailable,
@@ -38,7 +37,6 @@ export {
   cancelIncomingFileTransfer,
   resetIncomingTransferAuthority,
 } from './transfer-receive.ts';
-export { isArrayBuffer } from './transfer-shared.ts';
 
 // ─── Register Handlers ──────────────────────────────────────────────
 

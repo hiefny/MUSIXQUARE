@@ -1390,7 +1390,7 @@ function handlePublishSettingsSyncSnapshot(
 ): void {
   if (!usesStandardSettingsSyncTransport()) return;
   if (getState('network.hostConn')) return;
-  if (!verifyOperator(conn, data, 'effects.control')) {
+  if (!verifyOperator(conn, 'effects.control')) {
     log.warn(`[Effects] Rejected settings authority publish from non-controller: ${conn?.peer}`);
     return;
   }

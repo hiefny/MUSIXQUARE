@@ -730,7 +730,6 @@ const th: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'การเตรียมล่าช้า...\nกำลังขอให้เจ้าของห้องกู้คืน',
   'transfer.receiving': 'กำลังรับ...',
   'transfer.check_conn_type': 'กำลังตรวจสอบประเภทการเชื่อมต่อ...',
-  'transfer.preload_pending': 'รอโหลดล่วงหน้า: {{name}}',
   'transfer.preparing_name': 'กำลังเตรียม: {{name}}',
   'transfer.recovery_failed': 'กู้คืนไฟล์ไม่สำเร็จ\nโปรดเข้าร่วมห้องอีกครั้ง',
   'transfer.source_unreadable': 'อ่านไฟล์ที่จะส่งให้ผู้เข้าร่วมไม่ได้',

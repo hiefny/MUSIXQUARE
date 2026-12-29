@@ -752,7 +752,6 @@ const ml: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'തയ്യാറാക്കൽ വൈകുന്നു...\nഹോസ്റ്റിനോട് വീണ്ടെടുക്കൽ അഭ്യർത്ഥിക്കുന്നു',
   'transfer.receiving': 'സ്വീകരിക്കുന്നു...',
   'transfer.check_conn_type': 'ബന്ധത്തിന്റെ തരം പരിശോധിക്കുന്നു...',
-  'transfer.preload_pending': 'മുൻകൂട്ടി ലോഡ് ചെയ്യാൻ കാത്തിരിക്കുന്നു: {{name}}',
   'transfer.preparing_name': 'തയ്യാറാക്കുന്നു: {{name}}',
   'transfer.recovery_failed': 'ഫയൽ വീണ്ടെടുക്കൽ പരാജയപ്പെട്ടു\nറൂമിൽ വീണ്ടും ചേരുക',
   'transfer.source_unreadable': 'പങ്കാളികൾക്ക് അയയ്ക്കാനുള്ള ഫയൽ വായിക്കാനാകുന്നില്ല',

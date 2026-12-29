@@ -991,7 +991,7 @@ describe('bounded Standard-room ICE restart', () => {
     pc.connectionState = 'disconnected';
     pc.dispatch('connectionstatechange', {});
     await vi.advanceTimersByTimeAsync(0);
-    const deadline = conn.iceRecoveryDeadline;
+    const deadline = conn.linkLiveness?.recoveryDeadline;
     expect(sentOfType(socket, 'signal-offer')).toHaveLength(2);
     const restart = sentOfType(socket, 'signal-offer')[1]!;
 
@@ -1013,7 +1013,7 @@ describe('bounded Standard-room ICE restart', () => {
     expect(sentOfType(reopened, 'signal-offer')).toEqual([restart]);
     expect(createOffer).toHaveBeenCalledOnce();
     expect(pc.rollbackCount).toBe(0);
-    expect(conn.iceRecoveryDeadline).toBe(deadline);
+    expect(conn.linkLiveness?.recoveryDeadline).toBe(deadline);
 
     reopened.dispatch(
       'message',
@@ -1264,7 +1264,7 @@ describe('bounded Standard-room ICE restart', () => {
     pc.dispatch('connectionstatechange', {});
     await vi.waitFor(() => expect(sentOfType(socket, 'signal-offer')).toHaveLength(2));
     const retiredOffer = sentOfType(socket, 'signal-offer')[1]!;
-    const originalDeadline = conn.iceRecoveryDeadline;
+    const originalDeadline = conn.linkLiveness?.recoveryDeadline;
     socket.dispatch(
       'message',
       JSON.stringify({
@@ -1294,7 +1294,7 @@ describe('bounded Standard-room ICE restart', () => {
     expect(sentOfType(socket, 'signal-offer')[2]?.negotiationId).not.toBe(
       retiredOffer.negotiationId,
     );
-    expect(conn.iceRecoveryDeadline).toBe(originalDeadline);
+    expect(conn.linkLiveness?.recoveryDeadline).toBe(originalDeadline);
     expect(conn.open).toBe(true);
     peer.destroy();
   });
@@ -1327,13 +1327,13 @@ describe('bounded Standard-room ICE restart', () => {
     await vi.advanceTimersByTimeAsync(1_000);
     pc.connectionState = 'disconnected';
     pc.dispatch('connectionstatechange', {});
-    const secondDeadline = conn.iceRecoveryDeadline;
+    const secondDeadline = conn.linkLiveness?.recoveryDeadline;
     await vi.advanceTimersByTimeAsync(13_000);
     // The first data offer, the preceding restart and the new one.
     expect(
       new Set(sentOfType(socket, 'signal-offer').map((offer) => offer.negotiationId)).size,
     ).toBe(3);
-    expect(conn.iceRecoveryDeadline).toBe(secondDeadline);
+    expect(conn.linkLiveness?.recoveryDeadline).toBe(secondDeadline);
     expect(conn.open).toBe(true);
     await vi.advanceTimersByTimeAsync(2_000);
     expect(conn.open).toBe(false);
@@ -6541,6 +6541,105 @@ describe('Cloudflare signaling/data-channel boundary', () => {
     expect(FakeWebSocket.instances).toHaveLength(1);
   });
 
+  describe('while the next setup route is prepared', () => {
+    function pendingRoute() {
+      installFakeWebSocket();
+      vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+      const routeReady = deferred<RTCConfiguration | null>();
+      const options = {
+        provider: 'cloudflare' as const,
+        signalingUrl: PRIMARY_SIGNALING_URL,
+        signalingFallbackUrl: FALLBACK_SIGNALING_URL,
+        config: { iceServers: [] },
+        prepareNetworkRouteRetry: () => routeReady.promise,
+      };
+      return { routeReady, options };
+    }
+
+    it.each<[string, (peer: CloudflareSignalingPeer) => void]>([
+      [
+        'has a socket again that is about to close',
+        (peer) => {
+          peer.reconnect();
+          FakeWebSocket.instances[1].readyState = FakeWebSocket.CLOSING;
+        },
+      ],
+      [
+        'was admitted once',
+        (peer) => {
+          (peer as unknown as { hostSignalingOpenedOnce: boolean }).hostSignalingOpenedOnce = true;
+        },
+      ],
+    ])('opens no further socket for a host that %s', async (_state, change) => {
+      const { routeReady, options } = pendingRoute();
+      const peer = new CloudflareSignalingPeer('123456', options);
+      await Promise.resolve();
+      FakeWebSocket.instances[0].dispatch('error');
+      change(peer);
+      const sockets = FakeWebSocket.instances.length;
+
+      routeReady.resolve(null);
+      await flushAsync();
+      expect(FakeWebSocket.instances).toHaveLength(sockets);
+      peer.destroy();
+    });
+
+    it('ignores the late answer of a route that a newer one replaced and lost', async () => {
+      const { routeReady, options } = pendingRoute();
+      const peer = new CloudflareSignalingPeer('123456', options);
+      peer.on('error', () => undefined);
+      await Promise.resolve();
+      FakeWebSocket.instances[0].dispatch('error');
+      peer.reconnect();
+      FakeWebSocket.instances[1].dispatch('error');
+      await flushAsync();
+      expect(FakeWebSocket.instances).toHaveLength(3);
+      FakeWebSocket.instances[2].dispatch('close');
+      expect((peer as unknown as { hostSocket: unknown }).hostSocket).toBeNull();
+
+      routeReady.resolve(null);
+      await flushAsync();
+      expect(FakeWebSocket.instances).toHaveLength(3);
+      peer.destroy();
+    });
+
+    it.each<[string, (peer: CloudflareSignalingPeer, conn: TransportDataConnection) => void]>([
+      ['joined again', (peer) => void peer.connect('123456')],
+      [
+        'has another record',
+        (peer) => {
+          const { guestRooms } = privateMaps(peer);
+          guestRooms.set('123456', { ...guestRooms.get('123456')! });
+        },
+      ],
+      [
+        'was refused',
+        (peer) => {
+          privateMaps(peer).guestRooms.get('123456')!.authFailed = true;
+        },
+      ],
+      ['is connected', (_peer, conn) => void Object.assign(conn, { open: true })],
+      ['is connecting', (_peer, conn) => void Object.assign(conn, { peerConnection: {} })],
+      [
+        'has a socket again',
+        (peer) => {
+          privateMaps(peer).roomSockets.set('123456', new FakeWebSocket(PRIMARY_SIGNALING_URL));
+        },
+      ],
+    ])('opens no further socket for a guest that %s', async (_state, change) => {
+      const { routeReady, options } = pendingRoute();
+      const peer = new CloudflareSignalingPeer(null, options);
+      const conn = peer.connect('123456');
+      FakeWebSocket.instances[0].dispatch('error');
+      change(peer, conn);
+      const sockets = FakeWebSocket.instances.length;
+
+      routeReady.resolve(null);
+      await flushAsync();
+      expect(FakeWebSocket.instances).toHaveLength(sockets);
+    });
+  });
+
   it('records final close metadata when an error reports CLOSED before its close event', async () => {
     installFakeWebSocket();
     const warn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
@@ -8759,20 +8858,6 @@ describe('logical connection close paths decided by the provider', () => {
     expect(closeLines()).toEqual([
       '[Transport] Logical connection closed (peer-left) for guest-left',
     ]);
-  });
-
-  it('closes the host connection once when the guest is told the host left', async () => {
-    const { peer, conn, socket, pc } = await establishGuestWithSignalingState();
-    const onClose = vi.fn();
-    conn.on('close', onClose);
-    pc.connectionState = 'closed';
-    socket.dispatch('message', JSON.stringify({ type: 'peer-left', peerId: 'host' }));
-    await flushAsync();
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(conn.open).toBe(false);
-    peer.destroy();
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(closeLines()).toEqual(['[Transport] Logical connection closed (peer-left) for 123456']);
   });
 
   it('closes an unopened guest connection once when its room admission expires', async () => {

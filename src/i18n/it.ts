@@ -797,7 +797,6 @@ const it: Record<I18nKey, string> = {
     'La preparazione sta richiedendo più tempo...\nRichiesta di ripristino all’host',
   'transfer.receiving': 'Ricezione in corso...',
   'transfer.check_conn_type': 'Verifica tipo di connessione...',
-  'transfer.preload_pending': 'In attesa del precaricamento: {{name}}',
   'transfer.preparing_name': 'Preparazione: {{name}}',
   'transfer.recovery_failed': 'Ripristino del file non riuscito\nRientra nella stanza',
   'transfer.source_unreadable': 'Impossibile leggere il file da inviare ai partecipanti',

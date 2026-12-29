@@ -537,7 +537,6 @@ const fr: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Préparation retardée…\nDemande de récupération à l’hôte',
   'transfer.receiving': 'Réception…',
   'transfer.check_conn_type': 'Vérification du type de connexion…',
-  'transfer.preload_pending': 'Préchargement en attente : {{name}}',
   'transfer.preparing_name': 'Préparation : {{name}}',
   'transfer.recovery_failed': 'Échec de la récupération du fichier\nRejoignez de nouveau le salon',
   'transfer.source_unreadable': 'Impossible de lire le fichier à envoyer aux participants',

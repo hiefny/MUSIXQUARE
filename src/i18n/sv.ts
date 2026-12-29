@@ -778,7 +778,6 @@ const sv: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Förberedelsen är fördröjd…\nBegär återställning från värden',
   'transfer.receiving': 'Tar emot…',
   'transfer.check_conn_type': 'Kontrollerar anslutningstyp…',
-  'transfer.preload_pending': 'Väntar på förinläsning: {{name}}',
   'transfer.preparing_name': 'Förbereder: {{name}}',
   'transfer.recovery_failed': 'Filåterställningen misslyckades\nAnslut till rummet igen',
   'transfer.source_unreadable': 'Filen till deltagarna kan inte läsas',

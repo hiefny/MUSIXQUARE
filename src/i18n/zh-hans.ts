@@ -506,7 +506,6 @@ const zhHans: Record<I18nKey, string> = {
   'transfer.preparation_delayed': '准备时间较长...\n正在向房主请求恢复文件',
   'transfer.receiving': '正在接收...',
   'transfer.check_conn_type': '正在检查连接类型...',
-  'transfer.preload_pending': '等待预加载：{{name}}',
   'transfer.preparing_name': '准备中：{{name}}',
   'transfer.recovery_failed': '文件恢复失败\n请重新加入房间',
   'transfer.source_unreadable': '无法读取要发送给参与者的文件',

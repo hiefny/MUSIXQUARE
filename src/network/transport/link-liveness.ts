@@ -393,8 +393,8 @@ export class LinkLiveness implements TransportLinkLivenessView, SideOutageOwner 
     // give that foreground hand-off one bounded probe instead of another full
     // 15-second grace. Lost signaling strengthens the stale-session evidence
     // and makes that probe unnecessary, but is deliberately not required: the
-    // room worker retains guest signaling for the host's 60-second reclaim
-    // window even after the host transport has gone away.
+    // room worker retains guest signaling for the host's reclaim window
+    // (HOST_RECLAIM_GRACE_MS, 120 s) even after the host transport has gone away.
     if (
       !original ||
       rtcState === 'failed' ||

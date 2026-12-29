@@ -775,7 +775,6 @@ const fi: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Valmistelu viivästyy…\nPyydetään isäntää palauttamaan siirto',
   'transfer.receiving': 'Vastaanotetaan…',
   'transfer.check_conn_type': 'Tarkistetaan yhteystyyppiä…',
-  'transfer.preload_pending': 'Odotetaan esilatausta: {{name}}',
   'transfer.preparing_name': 'Valmistellaan: {{name}}',
   'transfer.recovery_failed': 'Tiedoston palautus epäonnistui\nLiity huoneeseen uudelleen',
   'transfer.source_unreadable': 'Osallistujille lähetettävää tiedostoa ei voi lukea',

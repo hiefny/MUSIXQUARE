@@ -1206,13 +1206,6 @@ export function registerHandlers(handlers: MessageHandlerMap): void {
   }
 }
 
-/**
- * Check if a handler is registered for a given message type.
- */
-export function hasHandler(type: MsgType): boolean {
-  return _handlers.has(type);
-}
-
 // ─── Message Dispatch ───────────────────────────────────────────────
 
 /**
@@ -1310,7 +1303,6 @@ export async function handleData(data: unknown, conn: DataConnection): Promise<v
  */
 export function verifyOperator(
   conn: DataConnection,
-  _data?: Record<string, unknown>,
   capability: RoomCapability = 'playback.control',
 ): boolean {
   return verifyPeerCapability(conn, capability);

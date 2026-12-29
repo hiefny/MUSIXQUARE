@@ -538,7 +538,6 @@ const ptBr: Record<I18nKey, string> = {
     'A preparação está demorando...\nSolicitando recuperação ao anfitrião',
   'transfer.receiving': 'Recebendo...',
   'transfer.check_conn_type': 'Verificando tipo de conexão...',
-  'transfer.preload_pending': 'Aguardando pré-carregamento: {{name}}',
   'transfer.preparing_name': 'Preparando: {{name}}',
   'transfer.recovery_failed': 'Falha na recuperação do arquivo\nEntre novamente na sala',
   'transfer.source_unreadable': 'Não é possível ler o arquivo para enviar aos participantes',

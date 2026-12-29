@@ -738,7 +738,6 @@ const te: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'సిద్ధం కావడం ఆలస్యమవుతోంది...\nహోస్ట్ నుండి రికవరీ అభ్యర్థించబడుతోంది',
   'transfer.receiving': 'స్వీకరిస్తోంది...',
   'transfer.check_conn_type': 'కనెక్షన్ రకం తనిఖీ చేయబడుతోంది...',
-  'transfer.preload_pending': 'ప్రీలోడ్ కోసం వేచి ఉంది: {{name}}',
   'transfer.preparing_name': 'సిద్ధమవుతోంది: {{name}}',
   'transfer.recovery_failed': 'ఫైల్‌ను తిరిగి పొందలేకపోయాం\nగదిలో మళ్లీ చేరండి',
   'transfer.source_unreadable': 'పాల్గొనేవారికి పంపాల్సిన ఫైల్‌ను చదవడం సాధ్యం కాదు',

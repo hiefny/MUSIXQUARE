@@ -231,7 +231,7 @@ function guardHostRequest(
   requireCurrent = true,
 ): boolean {
   if (getState('network.hostConn')) return false; // Guest — not our job
-  if (!verifyOperator(conn, data)) {
+  if (!verifyOperator(conn)) {
     log.warn(`[YouTube] Rejected ${requestName} from non-OP: ${conn?.peer}`);
     return false;
   }
@@ -373,6 +373,5 @@ function cancelInFlightTransfer(): void {
   // nothing is in flight. (No cycle: remote-share imports no youtube/*.)
   cancelRemoteShareWait('youtube-play');
 
-  clearManagedTimer('preloadRecoveryWatchdog');
   cancelIncomingFileTransfer('youtube-play');
 }

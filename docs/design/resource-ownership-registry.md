@@ -493,6 +493,7 @@ RO-59 accepted-exception
   waiting for a tap: since 7B-3 each owner's holding answer, so a UI sound resume while waiting
   stays 0) at the moment it counts.
   `context-recovery.ts` carries the `Resource owner: RO-01` header.
+
 - **Target single owner:** reached in Phase 7 7C. `src/audio/context-recovery.ts` is the only
   owner of the recovery protocol (the suspend lease, the `statechange` dispatcher, the gesture
   resume and the clock check), and only the owner suspends natively. `src/audio/context.ts` holds
@@ -2894,9 +2895,8 @@ RO-59 accepted-exception
   (disconnected, or a restartable failed, until a `connected` event) and the route does not read
   `connected` (the condition under which its grace closes), `closed` once stopped, and `live`
   otherwise; the side route never makes it `recovering`. The heartbeat lease reads the owner's
-  published deadline (the value `iceRecoveryDeadline` already delegated). The raw
-  `iceConnectionState` rows stay in the predicates, which the owner does not observe, and no log
-  compares them with the owner (Phase 4 owner default, 2026-10-24). The intended change is the restart
+  published deadline. The raw `iceConnectionState` rows stay in the predicates, which the owner does
+  not observe, and no log compares them with the owner (Phase 4 owner default, 2026-10-24). The intended change is the restart
   window: a route that reads `connecting` or `new` while the owner still holds its interruption no
   longer counts as bulk-writable and pauses a preload lane, which resumes on the owner's
   `connected` (`ice-recovered`) rather than on an earlier selected-pair report. The owner, its
@@ -2998,9 +2998,9 @@ RO-59 accepted-exception
   and closes stale peers. It classifies transport grace and honours the transport's recovery
   lease through the pure read path `src/network/transport-health.ts` (`heartbeatStaleThreshold`,
   `honoursRecoveryLease`): on a Cloudflare connection (every `CloudflareDataConnection`, PRO
-  included) the link-liveness owner's published deadline (`linkLiveness.recoveryDeadline`, C5-8),
-  otherwise (PeerJS) `conn.iceRecoveryDeadline`; the
-  transport grace and the link-liveness owner's close (RO-15) close independently.
+  included) the link-liveness owner's published deadline (`linkLiveness.recoveryDeadline`, C5-8);
+  a connection without one (PeerJS) has no lease. The transport grace and the link-liveness
+owner's close (RO-15) close independently.
   Detach is fenced by connection identity (`detachHostPeerConnection` in
   `src/network/host-peer-departure.ts`).
 - **Target single owner:** the heartbeat monitor keeps the heartbeat leases and stale fencing that
@@ -3035,8 +3035,7 @@ RO-59 accepted-exception
   (RO-15) still close the connection independently of the monitor, so on the host an
   original route that fails without a restart binding ends as `original-terminal` before the
   monitor's threshold. Since C5-8 the read path takes the recovery lease from that owner's
-  `linkLiveness` view (the value `iceRecoveryDeadline` delegates, so the lease is unchanged); the
-  stale thresholds still read the peer connection's `connectionState`.
+  `linkLiveness` view; the stale thresholds still read the peer connection's `connectionState`.
 
 ### RO-18 Host-to-guest bulk lanes
 
@@ -3237,8 +3236,8 @@ RO-59 accepted-exception
 - **Current owners/flows:** one replaceable request slot (`beginFileRequest`,
   `isCurrentFileRequestOwner` in `src/network/file-request-authority.ts`) and five independent
   waits: the chunk watchdog feeding the recovery backoff (`src/storage/transfer-receive.ts`,
-  `src/storage/recovery.ts`), the FILE_PREPARE and preload waits in `transfer-receive.ts`, the
-  preload admission watchdog (`preload.ts`, `src/storage/preload-watchdog.ts`), the PLAY_PRELOADED
+  `src/storage/recovery.ts`), the FILE_PREPARE wait in `transfer-receive.ts`, the preload admission
+watchdog (`preload.ts`, `src/storage/preload-watchdog.ts`), the PLAY_PRELOADED
   waiter (`preload-blob-watchdog` in `src/player/playback.ts`; a PLAY_PRELOADED that precedes its
   own PRELOAD_START asks for the file after a short random delay, first waiting for the route of
   its own link while that is unknown, and the START, whenever it comes, moves the guest into this
@@ -3260,8 +3259,8 @@ RO-59 accepted-exception
 - **Deadline owner:** each wait; `playback.lifecycle` gates them.
 - **Timing-constant home:** `src/core/constants.ts` (Phase 4, C5-3).
   `receiveDeadlineMs(kind, connectionType)` reads a typed table for the waits in
-  `transfer-receive.ts`: the chunk watchdog (12 s local, 60 s remote), FILE_PREPARE (15 s / 60 s)
-  and the awaited preload (30 s / 60 s).
+  `transfer-receive.ts`: the chunk watchdog (12 s local, 60 s remote) and FILE_PREPARE
+  (15 s / 60 s).
   `PRELOAD_RECEIVE_DEADLINE_MS` holds the preload admission (30 s) and progress (15 s) windows
   (`preload.ts`, `preload-watchdog.ts`) and the preload loader watchdog (30 s after PRELOAD_START,
   15 s after progress). Another selected track ends that watchdog and its header text together

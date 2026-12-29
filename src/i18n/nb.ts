@@ -771,7 +771,6 @@ const nb: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Forberedelsen er forsinket…\nBer verten om gjenoppretting',
   'transfer.receiving': 'Mottar…',
   'transfer.check_conn_type': 'Sjekker tilkoblingstype…',
-  'transfer.preload_pending': 'Venter på forhåndslasting: {{name}}',
   'transfer.preparing_name': 'Forbereder: {{name}}',
   'transfer.recovery_failed': 'Filgjenopprettingen mislyktes\nBli med i rommet på nytt',
   'transfer.source_unreadable': 'Filen til deltakerne kan ikke leses',

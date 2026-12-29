@@ -327,18 +327,11 @@ function isRemoteShareUploadAssertionRequest(value: RemoteShareUploadAssertionRe
  * entry, so reopen decisions must derive from this registry,
  * never from the socket map itself.
  */
-interface GuestRoomRecord {
+interface GuestRoomRecord extends StandardSetupRouteState {
   conn: CloudflareDataConnection;
   metadata: unknown;
   password: string;
-  /** Base signaling URL owned by this exact logical join generation. */
-  signalingUrl: string;
-  useHttpSignaling: boolean;
-  routePlan: StandardSetupRoutePlan;
   socketGeneration: number;
-  routeRetryGeneration: number;
-  routeRetryCount: number;
-  routeRetryController: AbortController | null;
   admissionTimeoutId: ReturnType<typeof globalThis.setTimeout> | null;
   /**
    * Set when the DO rejects our stored password on an established session
@@ -366,6 +359,16 @@ interface StandardSetupRoutePlan {
   readonly preferredHttpFirst: boolean;
   readonly triedRoutes: Set<SignalingRoute>;
   routeBarrierConsumed: boolean;
+}
+
+/** The signaling route of one setup: the host's own, or one logical guest join's. */
+interface StandardSetupRouteState {
+  signalingUrl: string;
+  useHttpSignaling: boolean;
+  routePlan: StandardSetupRoutePlan;
+  routeRetryGeneration: number;
+  routeRetryCount: number;
+  routeRetryController: AbortController | null;
 }
 
 type StandardSetupRouteFailure =
@@ -667,6 +670,16 @@ function pruneClosedPageSignalingSockets(): void {
       // An unreadable non-terminal handle remains charged against the cap.
     }
   }
+}
+
+function assertPageSignalingSocketAvailable(): void {
+  pruneClosedPageSignalingSockets();
+  if (pageSignalingSocketCloseListeners.size < MAX_PAGE_SIGNALING_SOCKET_HANDLES) return;
+  log.warn('[Transport] Refusing signaling socket creation; page handle limit reached', {
+    activeHandles: pageSignalingSocketCloseListeners.size,
+    handleLimit: MAX_PAGE_SIGNALING_SOCKET_HANDLES,
+  });
+  throw createTransportError('network', 'SIGNALING_SOCKET_HANDLE_LIMIT_REACHED');
 }
 
 function signalingSocketReadyStateDiagnostic(socket: StandardSignalingSocket): {
@@ -1139,8 +1152,7 @@ export class CloudflareDataConnection extends TinyEmitter implements TransportDa
       }
       decodePayload(event.data)
         .then((payload) => {
-          if (this.closed || (isControl ? this.controlChannel : this.dataChannel) !== channel)
-            return;
+          if (this.closed || this.dataChannel !== channel) return;
           if (this.controlIsolation?.handleOriginal(payload, false)) return;
           if (this.bulkCredit.handleControl(payload, false)) return;
           this.bulkCredit.noteReceived(creditedFileChunkBytes(payload));
@@ -1587,13 +1599,8 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
   private hostSocket: StandardSignalingSocket | null = null;
   private readonly primarySignalingUrl: string;
   private readonly fallbackSignalingUrl: string | null;
-  private hostSignalingUrl: string;
+  private readonly hostRoute: StandardSetupRouteState;
   private hostSocketGeneration = 0;
-  private hostRouteRetryGeneration = 0;
-  private hostRouteRetryCount = 0;
-  private hostRouteRetryController: AbortController | null = null;
-  private hostUseHttpSignaling = false;
-  private hostRoutePlan = createStandardSetupRoutePlan(false);
   private hostSignalingOpenedOnce = false;
   private hostAdmissionTimeoutId: ReturnType<typeof globalThis.setTimeout> | null = null;
   private readonly hostRoomId: string | null;
@@ -1943,7 +1950,14 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     this.primarySignalingUrl = options.signalingUrl ?? '';
     this.fallbackSignalingUrl =
       normalizeSignalingFallbackUrl(options.signalingUrl, options.signalingFallbackUrl) ?? null;
-    this.hostSignalingUrl = this.primarySignalingUrl;
+    this.hostRoute = {
+      signalingUrl: this.primarySignalingUrl,
+      useHttpSignaling: false,
+      routePlan: createStandardSetupRoutePlan(false),
+      routeRetryGeneration: 0,
+      routeRetryCount: 0,
+      routeRetryController: null,
+    };
     this.rtcConfiguration = options.config;
     this.rtcConfigurationPending = options.deferRtcUntilConfigured === true;
     this.rtcConfigurationReady = options.deferRtcUntilConfigured
@@ -1982,8 +1996,8 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
       !!this.options.prepareNetworkRouteRetry &&
       hasStandardHttpPreference();
     if (preferHttpFirst) {
-      this.hostUseHttpSignaling = true;
-      this.hostRoutePlan = createStandardSetupRoutePlan(true);
+      this.hostRoute.useHttpSignaling = true;
+      this.hostRoute.routePlan = createStandardSetupRoutePlan(true);
     }
     this.id =
       requestedId ??
@@ -2597,8 +2611,8 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
       globalThis.clearTimeout(this.hostAdmissionTimeoutId);
       this.hostAdmissionTimeoutId = null;
     }
-    this.hostRouteRetryController?.abort(new Error('PEER_DESTROYED'));
-    this.hostRouteRetryController = null;
+    this.hostRoute.routeRetryController?.abort(new Error('PEER_DESTROYED'));
+    this.hostRoute.routeRetryController = null;
     this.signalingLiveness.stopAll();
     this.standardRoomIdentityRefreshGeneration += 1;
     const resolveRtcConfiguration = this.resolveRtcConfigurationReady;
@@ -2769,19 +2783,7 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     };
   }
 
-  private openSignalingSocket(url: string, route: SignalingRoute): WebSocket {
-    pruneClosedPageSignalingSockets();
-    if (pageSignalingSocketCloseListeners.size >= MAX_PAGE_SIGNALING_SOCKET_HANDLES) {
-      log.warn('[Transport] Refusing signaling socket creation; page handle limit reached', {
-        activeHandles: pageSignalingSocketCloseListeners.size,
-        handleLimit: MAX_PAGE_SIGNALING_SOCKET_HANDLES,
-      });
-      throw createTransportError('network', 'SIGNALING_SOCKET_HANDLE_LIMIT_REACHED');
-    }
-    const ticket = this.proSignalingAccess?.ticket;
-    const socket = ticket
-      ? new WebSocket(url, proSignalingWebSocketProtocols(ticket))
-      : new WebSocket(url);
+  private recordSignalingSocket(socket: StandardSignalingSocket, route: SignalingRoute): void {
     this.signalingSocketLifecycles.set(socket, {
       route,
       createdAt: Date.now(),
@@ -2799,6 +2801,15 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
       automaticRetryBlockedReason: null,
     });
     trackPageSignalingSocket(socket);
+  }
+
+  private openSignalingSocket(url: string, route: SignalingRoute): WebSocket {
+    assertPageSignalingSocketAvailable();
+    const ticket = this.proSignalingAccess?.ticket;
+    const socket = ticket
+      ? new WebSocket(url, proSignalingWebSocketProtocols(ticket))
+      : new WebSocket(url);
+    this.recordSignalingSocket(socket, route);
     return socket;
   }
 
@@ -2807,32 +2818,9 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     role: 'host' | 'guest',
     peerId: string,
   ): StandardHttpSignalingSocket {
-    pruneClosedPageSignalingSockets();
-    if (pageSignalingSocketCloseListeners.size >= MAX_PAGE_SIGNALING_SOCKET_HANDLES) {
-      log.warn('[Transport] Refusing signaling socket creation; page handle limit reached', {
-        activeHandles: pageSignalingSocketCloseListeners.size,
-        handleLimit: MAX_PAGE_SIGNALING_SOCKET_HANDLES,
-      });
-      throw createTransportError('network', 'SIGNALING_SOCKET_HANDLE_LIMIT_REACHED');
-    }
+    assertPageSignalingSocketAvailable();
     const socket = new StandardHttpSignalingSocket({ roomId, role, peerId });
-    this.signalingSocketLifecycles.set(socket, {
-      route: 'http',
-      createdAt: Date.now(),
-      everOpened: false,
-      authSent: false,
-      admitted: false,
-      semanticFailureObserved: false,
-      failureObserved: false,
-      terminalCloseLogged: false,
-      closeCode: null,
-      closeClean: null,
-      closeReason: null,
-      phase: this.hostSignalingOpenedOnce ? 'recovery' : 'initial',
-      rtcAlive: null,
-      automaticRetryBlockedReason: null,
-    });
-    trackPageSignalingSocket(socket);
+    this.recordSignalingSocket(socket, 'http');
     return socket;
   }
 
@@ -3038,90 +3026,25 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     failure: StandardSetupRouteFailure,
   ): boolean {
     if (
-      !this.options.prepareNetworkRouteRetry ||
-      this.proSignalingAccess ||
-      this.destroyed ||
       this.hostSignalingOpenedOnce ||
       this.hostSocket !== socket ||
-      socketGeneration !== this.hostSocketGeneration ||
-      this.hostRouteRetryCount >= STANDARD_ROOM_SETUP_ROUTE_RETRY_LIMIT
+      socketGeneration !== this.hostSocketGeneration
     ) {
       return false;
     }
-
-    const lifecycle = this.signalingSocketLifecycles.get(socket);
-    const failedRoute = lifecycle?.route;
-    if (!failedRoute) return false;
-    if (
-      failedRoute === 'http' &&
-      this.hostRoutePlan.preferredHttpFirst &&
-      shouldClearPreferredHttpAfterFailure(socket, failure, lifecycle.semanticFailureObserved)
-    ) {
-      // The breaker is only a setup hint. A genuine failure on its first HTTP
-      // route revokes both page and local preference before any WSS successor
-      // is selected, and this plan's tried set prevents HTTP re-entry.
-      clearStandardHttpPreference();
-      this.hostUseHttpSignaling = false;
-    }
-    if (!isGenuineStandardSetupRouteFailure(socket, failure, lifecycle.semanticFailureObserved)) {
-      return false;
-    }
-    const decision = decideStandardSetupRouteRetry(
-      this.hostRoutePlan,
-      failedRoute,
-      this.primarySignalingUrl,
-      this.fallbackSignalingUrl,
-      this.hostRouteRetryCount,
-    );
-    if (!decision) return false;
-
-    this.clearHostSetupAdmissionTimeout();
-    this.noteSignalingSocketFailure(socket);
-    this.hostRouteRetryCount += 1;
-    const retryGeneration = ++this.hostRouteRetryGeneration;
-    this.hostRouteRetryController?.abort(new Error('HOST_ROUTE_RETRY_SUPERSEDED'));
-    const controller = new AbortController();
-    this.hostRouteRetryController = controller;
-    const retrySignalingUrl = decision.signalingUrl ?? this.hostSignalingUrl;
-
-    // Retire the stale CONNECTING/OPEN-but-unadmitted path synchronously. The
-    // Worker's host secret remains on this peer instance, so a commit whose
-    // peer-open was lost is reclaimed idempotently instead of claiming a
-    // second room/code with a different authority token.
-    if (!isStandardHttpSignalingSocket(socket)) this.signalingLiveness.stop(socket);
-    if (this.hostSocket === socket) this.hostSocket = null;
-    this.retireSignalingSocket(socket);
-
-    log.warn(
-      decision.route === 'http'
-        ? '[Transport] Host alternate signaling failed before admission; activating HTTPS bridge fallback'
-        : failedRoute === 'http'
-          ? '[Transport] Preferred HTTPS bridge failed before admission; retrying host WSS routes once'
-          : '[Transport] Host signaling failed before admission; awaiting fresh route once',
-      this.signalingSocketDiagnostic(socket),
-    );
-    const barrier = decision.prepareRoute
-      ? this.runNetworkRouteRetryBarrier(controller.signal, 'Host', retrySignalingUrl)
-      : Promise.resolve();
-    barrier
-      .then(() => {
-        if (
-          controller.signal.aborted ||
-          this.destroyed ||
-          this.hostSignalingOpenedOnce ||
-          retryGeneration !== this.hostRouteRetryGeneration ||
-          this.hostRouteRetryController !== controller ||
-          this.hostSocket !== null
-        ) {
-          return;
-        }
-        this.hostRouteRetryController = null;
-        this.hostUseHttpSignaling = decision.route === 'http';
-        if (decision.signalingUrl) this.hostSignalingUrl = decision.signalingUrl;
-        this.openHostSocket();
-      })
-      .catch((error) => log.warn('[Transport] Host route retry escaped its boundary', error));
-    return true;
+    return this.scheduleSetupRouteRetry('Host', this.hostRoute, socket, failure, {
+      clearAdmissionTimeout: () => this.clearHostSetupAdmissionTimeout(),
+      // Retire the stale CONNECTING/OPEN-but-unadmitted path synchronously. The
+      // Worker's host secret remains on this peer instance, so a commit whose
+      // peer-open was lost is reclaimed idempotently instead of claiming a
+      // second room/code with a different authority token.
+      releaseSocket: () => {
+        if (!isStandardHttpSignalingSocket(socket)) this.signalingLiveness.stop(socket);
+        if (this.hostSocket === socket) this.hostSocket = null;
+      },
+      canReopen: () => !this.hostSignalingOpenedOnce && this.hostSocket === null,
+      reopen: () => this.openHostSocket(),
+    });
   }
 
   private scheduleGuestSetupRouteRetry(
@@ -3132,16 +3055,53 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     failure: StandardSetupRouteFailure,
   ): boolean {
     if (
-      !this.options.prepareNetworkRouteRetry ||
-      this.proSignalingAccess ||
-      this.destroyed ||
       this.guestRooms.get(roomId) !== record ||
       this.roomSockets.get(roomId) !== socket ||
       record.socketGeneration !== socketGeneration ||
-      record.routeRetryCount >= STANDARD_ROOM_SETUP_ROUTE_RETRY_LIMIT ||
       record.recoveryBlockReason ||
       record.conn.open ||
       record.conn.peerConnection
+    ) {
+      return false;
+    }
+    return this.scheduleSetupRouteRetry('Guest', record, socket, failure, {
+      clearAdmissionTimeout: () => this.clearGuestSetupAdmissionTimeout(record),
+      // Removing map ownership before close makes every queued callback from the
+      // first socket inert. The same conn, peer ID, room password, and RAM-only
+      // reconnect proof cross the barrier, so this cannot duplicate a logical
+      // join or let a stale attempt mutate guest join authority.
+      releaseSocket: () => {
+        this.roomSockets.delete(roomId);
+      },
+      canReopen: () =>
+        this.guestRooms.get(roomId) === record &&
+        !record.conn.open &&
+        !record.conn.peerConnection &&
+        !record.authFailed &&
+        !record.recoveryBlockReason &&
+        !this.roomSockets.has(roomId),
+      reopen: () => this.openGuestSocket(roomId),
+    });
+  }
+
+  /** The steps a host and a guest setup share; each caller first checks that the socket is its own. */
+  private scheduleSetupRouteRetry(
+    label: 'Host' | 'Guest',
+    state: StandardSetupRouteState,
+    socket: StandardSignalingSocket,
+    failure: StandardSetupRouteFailure,
+    owner: {
+      clearAdmissionTimeout: () => void;
+      releaseSocket: () => void;
+      canReopen: () => boolean;
+      reopen: () => void;
+    },
+  ): boolean {
+    if (
+      !this.options.prepareNetworkRouteRetry ||
+      this.proSignalingAccess ||
+      this.destroyed ||
+      state.routeRetryCount >= STANDARD_ROOM_SETUP_ROUTE_RETRY_LIMIT
     ) {
       return false;
     }
@@ -3151,73 +3111,67 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     if (!failedRoute) return false;
     if (
       failedRoute === 'http' &&
-      record.routePlan.preferredHttpFirst &&
+      state.routePlan.preferredHttpFirst &&
       shouldClearPreferredHttpAfterFailure(socket, failure, lifecycle.semanticFailureObserved)
     ) {
+      // The breaker is only a setup hint. A genuine failure on its first HTTP
+      // route revokes both page and local preference before any WSS successor
+      // is selected, and this plan's tried set prevents HTTP re-entry.
       clearStandardHttpPreference();
-      record.useHttpSignaling = false;
+      state.useHttpSignaling = false;
     }
     if (!isGenuineStandardSetupRouteFailure(socket, failure, lifecycle.semanticFailureObserved)) {
       return false;
     }
     const decision = decideStandardSetupRouteRetry(
-      record.routePlan,
+      state.routePlan,
       failedRoute,
       this.primarySignalingUrl,
       this.fallbackSignalingUrl,
-      record.routeRetryCount,
+      state.routeRetryCount,
     );
     if (!decision) return false;
 
-    this.clearGuestSetupAdmissionTimeout(record);
+    owner.clearAdmissionTimeout();
     this.noteSignalingSocketFailure(socket);
-    record.routeRetryCount += 1;
-    const retryGeneration = ++record.routeRetryGeneration;
-    record.routeRetryController?.abort(new Error('GUEST_ROUTE_RETRY_SUPERSEDED'));
+    state.routeRetryCount += 1;
+    const retryGeneration = ++state.routeRetryGeneration;
+    state.routeRetryController?.abort(new Error(`${label.toUpperCase()}_ROUTE_RETRY_SUPERSEDED`));
     const controller = new AbortController();
-    record.routeRetryController = controller;
-    const retrySignalingUrl = decision.signalingUrl ?? record.signalingUrl;
+    state.routeRetryController = controller;
+    const retrySignalingUrl = decision.signalingUrl ?? state.signalingUrl;
 
-    // Removing map ownership before close makes every queued callback from the
-    // first socket inert. The same conn, peer ID, room password, and RAM-only
-    // reconnect proof cross the barrier, so this cannot duplicate a logical
-    // join or let a stale attempt mutate guest join authority.
-    this.roomSockets.delete(roomId);
+    owner.releaseSocket();
     this.retireSignalingSocket(socket);
 
     log.warn(
       decision.route === 'http'
-        ? '[Transport] Guest alternate signaling failed before admission; activating HTTPS bridge fallback'
+        ? `[Transport] ${label} alternate signaling failed before admission; activating HTTPS bridge fallback`
         : failedRoute === 'http'
-          ? '[Transport] Preferred HTTPS bridge failed before admission; retrying guest WSS routes once'
-          : '[Transport] Guest signaling failed before admission; awaiting fresh route once',
+          ? `[Transport] Preferred HTTPS bridge failed before admission; retrying ${label.toLowerCase()} WSS routes once`
+          : `[Transport] ${label} signaling failed before admission; awaiting fresh route once`,
       this.signalingSocketDiagnostic(socket),
     );
     const barrier = decision.prepareRoute
-      ? this.runNetworkRouteRetryBarrier(controller.signal, 'Guest', retrySignalingUrl)
+      ? this.runNetworkRouteRetryBarrier(controller.signal, label, retrySignalingUrl)
       : Promise.resolve();
     barrier
       .then(() => {
         if (
           controller.signal.aborted ||
           this.destroyed ||
-          retryGeneration !== record.routeRetryGeneration ||
-          record.routeRetryController !== controller ||
-          this.guestRooms.get(roomId) !== record ||
-          record.conn.open ||
-          record.conn.peerConnection ||
-          record.authFailed ||
-          record.recoveryBlockReason ||
-          this.roomSockets.has(roomId)
+          retryGeneration !== state.routeRetryGeneration ||
+          state.routeRetryController !== controller ||
+          !owner.canReopen()
         ) {
           return;
         }
-        record.routeRetryController = null;
-        record.useHttpSignaling = decision.route === 'http';
-        if (decision.signalingUrl) record.signalingUrl = decision.signalingUrl;
-        this.openGuestSocket(roomId);
+        state.routeRetryController = null;
+        state.useHttpSignaling = decision.route === 'http';
+        if (decision.signalingUrl) state.signalingUrl = decision.signalingUrl;
+        owner.reopen();
       })
-      .catch((error) => log.warn('[Transport] Guest route retry escaped its boundary', error));
+      .catch((error) => log.warn(`[Transport] ${label} route retry escaped its boundary`, error));
     return true;
   }
 
@@ -3278,12 +3232,11 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
 
     let socket: StandardSignalingSocket;
     try {
-      const useHttp = !this.proSignalingAccess && this.hostUseHttpSignaling;
+      const useHttp = !this.proSignalingAccess && this.hostRoute.useHttpSignaling;
       if (useHttp) {
-        this.hostUseHttpSignaling = true;
         socket = this.openHttpSignalingSocket(this.hostRoomId, 'host', this.id);
       } else {
-        const signalingUrl = this.hostSignalingUrl;
+        const signalingUrl = this.hostRoute.signalingUrl;
         const route: SignalingRoute =
           !this.proSignalingAccess &&
           this.fallbackSignalingUrl !== null &&
@@ -3306,7 +3259,7 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     }
 
     const openedRoute = this.signalingSocketLifecycles.get(socket)?.route;
-    if (openedRoute) this.hostRoutePlan.triedRoutes.add(openedRoute);
+    if (openedRoute) this.hostRoute.routePlan.triedRoutes.add(openedRoute);
 
     this.hostSocket = socket;
     const socketGeneration = ++this.hostSocketGeneration;
@@ -3444,13 +3397,6 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     this.armHostSetupAdmissionTimeout(socket, socketGeneration);
   }
 
-  /**
-   * Idempotent reopen used by reconnect(): mirrors openHostSocket's
-   * readyState guard. Never stacks a second socket on a CONNECTING/OPEN one
-   * — the DO would close the older with GUEST_REPLACED, whose close re-emits
-   * 'disconnected', resets the outer retry budget, and causes a permanent
-   * open/close oscillation.
-   */
   private reconcileGuestBackgroundRecovery(
     roomId: string,
     signalingDisconnected = this.disconnected,
@@ -3460,6 +3406,13 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     return record.conn.reconcileBackgroundResumeRecovery(signalingDisconnected);
   }
 
+  /**
+   * Idempotent reopen used by reconnect(): mirrors openHostSocket's
+   * readyState guard. Never stacks a second socket on a CONNECTING/OPEN one
+   * — the DO would close the older with GUEST_REPLACED, whose close re-emits
+   * 'disconnected', resets the outer retry budget, and causes a permanent
+   * open/close oscillation.
+   */
   private ensureGuestSocket(roomId: string): void {
     const record = this.guestRooms.get(roomId);
     if (!record || record.authFailed || record.recoveryBlockReason) return;
@@ -3487,7 +3440,6 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     try {
       const useHttp = !this.proSignalingAccess && record.useHttpSignaling;
       if (useHttp) {
-        record.useHttpSignaling = true;
         socket = this.openHttpSignalingSocket(roomId, 'guest', this.id);
       } else {
         const signalingUrl = record.signalingUrl;
@@ -3784,7 +3736,7 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
         this.noteSignalingSocketAdmitted(sourceSocket);
       }
       if (sourceSocket && isStandardHttpSignalingSocket(sourceSocket)) {
-        this.hostUseHttpSignaling = true;
+        this.hostRoute.useHttpSignaling = true;
         promoteStandardHttpPreference();
       } else if (!this.proSignalingAccess && sourceSocket) {
         clearStandardHttpPreference();
@@ -3809,8 +3761,8 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
       this.open = true;
       this.hostSignalingOpenedOnce = true;
       this.clearHostSetupAdmissionTimeout();
-      this.hostRouteRetryController?.abort(new Error('HOST_SIGNALING_ADMITTED'));
-      this.hostRouteRetryController = null;
+      this.hostRoute.routeRetryController?.abort(new Error('HOST_SIGNALING_ADMITTED'));
+      this.hostRoute.routeRetryController = null;
       this.disconnected = false;
       this.emit('open', message.peerId);
       // host-auth commits a snapshot, but the local desired PIN can change
@@ -4090,15 +4042,6 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     if (message.type === 'media-close') {
       this.mediaCalls.get(message.callId)?.closeFromRemote();
       this.mediaCalls.delete(message.callId);
-      return;
-    }
-    if (message.type === 'peer-left') {
-      this.clearIcePeerState(roomId);
-      if (this.isDataConnectionAlive(conn)) {
-        log.info('[Transport] Ignoring signaling peer-left for host; data channel is still alive');
-        return;
-      }
-      conn.close('peer-left');
     }
   }
 

@@ -260,7 +260,6 @@ export interface StorageCommand {
   size?: number;
   mime?: string;
   keepExisting?: boolean;
-  instanceId?: string;
 }
 
 export type StorageEventType =
@@ -272,8 +271,7 @@ export type StorageEventType =
   | 'STORAGE_ERROR'
   | 'STORAGE_RESET_COMPLETE'
   | 'STORAGE_CLEANUP_COMPLETE'
-  | 'SESSION_MISMATCH'
-  | 'WORKER_ERROR';
+  | 'SESSION_MISMATCH';
 
 /** Events emitted by the in-process RAM storage bridge. */
 export interface StorageEvent {
@@ -290,7 +288,6 @@ export interface StorageEvent {
   error?: string;
   command?: string;
   code?: string;
-  skipped?: boolean;
   // SESSION_MISMATCH reporting fields.
   expected?: number | null;
   received?: number;
@@ -974,7 +971,6 @@ export interface StateTree {
     localSessionId: number;
     currentSessionId: number;
     activeBroadcastSession: number | null;
-    lastReceivedCountSnapshot: number;
     /**
      * `waitingForPreload` and `skipIncomingFile` are derived from
      * `playback.lifecycle` (see `shouldSkipIncomingFile()` in
@@ -1808,7 +1804,6 @@ interface BaseEventMap {
 
   // ── Storage ───────────────────────────────────────────────────────
   'storage:transfer-progress': [progress: number, total: number];
-  'storage:preload-ready': [queueItemId: QueueItemId];
   // forceChunk is the store-derived resume base from handleFileResume.
   // Plain emits (no arg) mean "ask from the counter"; the recovery listener
   // normalizes undefined → null before forwarding to sendRecoveryRequest.
@@ -1831,7 +1826,6 @@ interface BaseEventMap {
   'storage:error': [error: string, filename: string];
   'storage:write-error': [data: StorageEvent];
   'storage:session-mismatch': [data: unknown];
-  'storage:cleanup-complete': [queueItemId: QueueItemId, sessionId?: number, filename?: string];
 
   // ── Blob ──────────────────────────────────────────────────────────
 

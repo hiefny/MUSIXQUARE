@@ -61,8 +61,6 @@ const RECEIVE_DEADLINE_MS = {
   chunk: { local: 12_000, remote: 60_000 },
   /** FILE_PREPARE until its first data. */
   prepare: { local: 15_000, remote: 60_000 },
-  /** An awaited preload until it assembles (longer than chunk receive). */
-  preloadWait: { local: 30_000, remote: 60_000 },
 } as const;
 
 export function receiveDeadlineMs(

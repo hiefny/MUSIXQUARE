@@ -93,7 +93,6 @@ import {
 import { isProRoomCode } from '../pro-room/room-code.ts';
 import { prefetchProRoomRuntime } from '../pro-room/runtime-prefetch.ts';
 import { initReturningDeviceSettings } from './returning-device-settings.ts';
-import { hasUnconfirmedHostChat } from '../network/host-presence.ts';
 import { scheduleStandardRoomPrerequisiteWarmup } from '../network/standard-room-prerequisites.ts';
 import type { StandardRoomPinKickReason } from '../types/index.ts';
 import { bindOnboardingDebugGesture } from './onboarding-debug-gesture.ts';
@@ -748,14 +747,10 @@ export function initSetup(): void {
       // This is terminal connection loss, after recoverable PRO interruptions
       // have returned above.
       silenceMediaAfterRoomLoss();
-      // A message sent as the link failed shows as sent, and the way back in
-      // empties the chat, so this dialog is the one place to say it.
-      const lostChat = hasUnconfirmedHostChat() ? `${t('dialog.last_message_unconfirmed')}\n` : '';
       // Post-connection disconnect: show dialog + re-enable join
       showDialog({
         title: t('network.disconnected'),
-        // The title already says that the connection is lost, so say why.
-        message: `${msg === 'HOST_DISCONNECTED' ? t('dialog.host_lost_msg') : userMsg}\n${lostChat}${t('dialog.reconnect_ask')}`,
+        message: `${userMsg}\n${t('dialog.reconnect_ask')}`,
         buttonText: t('dialog.reconnect'),
         secondaryText: t('dialog.go_back'),
       })

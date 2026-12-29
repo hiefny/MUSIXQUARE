@@ -1768,8 +1768,8 @@ async function confirmRevokeAdministrator(administrator: AdministratorView): Pro
   if (!_canManageAdministrators()) return;
   const pressedPlace = captureMemberListFocus();
   const result = await showDialog({
-    title: t('connect.administrator_revoke_title', { name: administrator.displayName }),
-    message: t('connect.administrator_revoke_message'),
+    title: t('connect.administrator_revoke_title'),
+    message: t('connect.administrator_revoke_message', { name: administrator.displayName }),
     buttonText: t('common.revoke'),
     secondaryText: t('common.cancel'),
   });
@@ -2372,7 +2372,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
               if (deviceExpansionRoomBoundary() !== renderBoundary) return;
               const pressedPlace = captureMemberListFocus();
               const result = await showDialog({
-                title: t('connect.kick_member_title'),
+                title: t('connect.kick_title'),
                 message: t('connect.kick_member_message', { name: member.label }),
                 buttonText: t('connect.kick_yes'),
                 secondaryText: t('common.cancel'),

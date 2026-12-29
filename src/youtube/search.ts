@@ -746,8 +746,8 @@ export async function searchYouTubeFromInput(inputValue: string): Promise<void> 
     }
     log.warn('[YouTube Search] Fetch failed:', e);
     clearSearchResults();
-    // A timeout says nothing sure about the connection, so it only asks for
-    // another try.
+    // A timeout says nothing sure about the connection, so its message does not
+    // name it.
     showInputProblem(
       e instanceof YouTubeSearchLimitedError
         ? 'youtube.search_limited'

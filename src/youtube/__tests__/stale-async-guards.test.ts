@@ -1565,14 +1565,11 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
     });
 
     it.each([2, 5, 153])(
-      'keeps the track after player error %i and points to the next one',
+      'keeps the track after player error %i and says that this device cannot play it',
       async (code) => {
         const host = await setup(videos('vidA000000A', 'vidB000000B'));
         host.handle.fireError(code);
-        expect(showToastMock).toHaveBeenCalledExactlyOnceWith(
-          'youtube.device_unavailable_next',
-          KEEP,
-        );
+        expect(showToastMock).toHaveBeenCalledExactlyOnceWith('youtube.device_unavailable', KEEP);
         expect(host.nextTrack).not.toHaveBeenCalled();
       },
     );

@@ -895,7 +895,7 @@ describe('YouTube primary button and status line states', () => {
       mode: 'off',
       disabled: true,
       i18n: 'player.play_start',
-      text: 'Add to playlist',
+      text: 'Add to Playlist',
       busy: null,
     },
     search: {
@@ -916,7 +916,7 @@ describe('YouTube primary button and status line states', () => {
       mode: 'add',
       disabled: false,
       i18n: 'player.play_start',
-      text: 'Add to playlist',
+      text: 'Add to Playlist',
       busy: null,
     },
     retry: {

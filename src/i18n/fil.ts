@@ -59,19 +59,17 @@ const fil: Record<I18nKey, string> = {
   'account.login_title': 'Mag-sign in',
   'account.login_cancelled': 'Kinansela ang pag-sign in',
   'account.login_failed': 'Hindi makapag-sign in\nPakisubukan muli',
-  'account.login_popup_blocked':
-    'Hinarangan ng browser mo ang window sa pag-sign in\nPayagan ang mga pop-up, saka subukan muli',
-  'account.session_ended': 'Natapos na ang pag-sign in mo\nMag-sign in ulit',
+  'account.login_popup_blocked': 'Payagan ang mga pop-up sa browser mo',
+  'account.session_ended': 'Natapos na ang pag-sign in mo',
   'account.welcome_back': 'Maligayang pagbabalik\n{{name}}',
   'account.login_message':
     'Mag-sign in gamit ang Google para magamit ang parehong palayaw sa iba’t ibang kuwarto. Maaari kang magpatuloy nang hindi nagsa-sign in.',
-  'account.login_message_nickname': 'Mag-sign in gamit ang Google para palitan ang iyong palayaw.',
   'account.google_continue': 'Magpatuloy sa Google',
   'account.terms': 'Mga Tuntunin',
   'account.privacy': 'Patakaran sa Privacy',
   'account.unavailable':
     'Pansamantalang hindi available ang pag-sign in. Maaari kang magpatuloy nang wala ito.',
-  'account.still_unavailable': 'Hindi pa rin available ang pag-sign in\nPakisubukan muli mamaya',
+  'account.still_unavailable': 'Hindi pa rin available ang pag-sign in',
   'account.account_title': 'Account',
   'account.stats_sessions_label': 'Mga sinalihang session',
   'account.stats_listening_label': 'Oras ng pakikinig',
@@ -93,21 +91,19 @@ const fil: Record<I18nKey, string> = {
   'account.nickname_taken': 'Ginagamit na ang palayaw na iyon',
   'account.nickname_saved': 'Ang bago mong palayaw ay {{name}}',
   'account.action_failed': 'Hindi ma-update ang account mo\nPakisubukan muli',
-  'account.logout_failed': 'Hindi makapag-sign out\nPakisubukan muli',
+  'account.logout_failed': 'Hindi makapag-sign out',
   'account.delete_confirm_title': 'I-delete ang account mo?',
   'account.delete_confirm_message':
-    'Made-delete ang palayaw mo, mga session sa pag-sign in, istatistika ng pakikinig, at mga pahintulot sa kuwarto na naka-link sa account. Kung may-ari ka ng PRO room, agad itong magsasara para sa lahat at hindi mo ito mabubuksan muli nang mag-isa. Ang content na ibinahagi sa isang kuwarto ay sumusunod sa patakaran sa pagpapanatili ng kuwartong iyon.',
+    'Made-delete ang palayaw mo, mga session sa pag-sign in, at mga pahintulot sa kuwarto, at magsasara ang PRO room na pag-aari mo. Ang content na ibinahagi sa isang kuwarto ay sumusunod sa patakaran sa pagpapanatili ng kuwartong iyon.',
   'account.deleting': 'Dine-delete na ang account mo',
   'account.delete_pending':
     'Dine-delete na ang account mo\nLigtas na nililinis ang mga pahintulot sa PRO at awtomatikong matatapos ang pag-delete',
   'account.deleted': 'Na-delete na ang account mo',
-  'account.delete_failed':
-    'Hindi makumpirma kung na-delete ang account mo\nBuksan muli ang window ng account maya-maya para tingnan',
-  'common.previous': 'Nakaraang slide',
-  'common.next_desc': 'Susunod na slide',
+  'account.delete_failed': 'Hindi makumpirma kung na-delete ang account mo',
+  'common.previous': 'Nakaraan',
+  'common.next_desc': 'Susunod',
   'common.volume_percent': 'Volume: {{val}}%',
-  'common.youtube_device_volume':
-    'Gamitin ang mga volume button ng device para ayusin ang volume ng YouTube',
+  'common.youtube_device_volume': 'Gamitin ang mga volume button ng device',
   'common.muted': 'Naka-mute',
   'common.original': 'Orihinal',
   'common.left': 'Kaliwa',
@@ -169,13 +165,12 @@ const fil: Record<I18nKey, string> = {
   'player.play_media_compact': 'Media',
   'player.play_media_action': 'Mag-play ng media',
   'player.add_media': 'Magdagdag ng media',
-  'player.play_start': 'Idagdag sa playlist',
+  'player.play_start': 'Idagdag sa Queue',
   'player.select_media': 'Pumili ng media na ipe-play',
   'player.play_together': 'Sabay-sabay na I-play',
   'player.play_speakers': 'Gamitin bilang Speaker',
   'player.auto_sync_label': 'Auto (ms)',
   'player.manual_sync_label': 'Manu-manong pag-sync (ms)',
-  'player.manual_sync_hint': 'Pindutin ang + kung huli ang tunog ng device na ito, o - kung nauuna',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Pumunta sa track na kasalukuyang nagpe-play',
@@ -197,7 +192,7 @@ const fil: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Naka-off ang shuffle',
   'playlist.empty_hint': 'Wala pang media',
   'playlist.loading_info': 'Nilo-load ang impormasyon ng track...',
-  'playlist.sub_load_failed': 'Hindi ma-load ang impormasyon ng video. Pindutin para subukan muli',
+  'playlist.sub_load_failed': 'Hindi ma-load ang impormasyon ng video',
   'playlist.select_track': 'Piliin ang {{title}}',
   'playlist.select_mode_hint': 'Piliin ang track na ito at pumasok sa mode ng pagpili',
   'playlist.deselect_all': 'Alisin sa pagpili ang lahat',
@@ -214,8 +209,7 @@ const fil: Record<I18nKey, string> = {
   'playlist.track_fallback': 'Track {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'I-play para i-load ang buong listahan ng track',
-  'playlist.host_answer_pending':
-    'Hinihintay ang tugon ng host device\nMaaaring mahuli ang epekto ng hiling mo',
+  'playlist.host_answer_pending': 'Hinihintay ang tugon ng host device',
   'playlist.queue_full': 'Puno na ang playlist',
   'playlist.mutation_retry': 'Nagbago ang playlist\nPakisubukan muli',
   'transfer.host_busy': 'May ibang file na pinoproseso ang host\nSubukan muli maya-maya',
@@ -306,7 +300,7 @@ const fil: Record<I18nKey, string> = {
   'settings.default_120hz': 'Default na 120Hz',
   'settings.default_5s': 'Default na 5.0s',
   'settings.invite_code': 'Code ng imbitasyon',
-  'settings.leave_session': 'Umalis sa Session',
+  'settings.leave_session': 'Umalis sa Kuwarto',
   'connect.rename_reserved': 'Nakalaan ang palayaw na ito',
   'connect.rename_profanity': 'May natukoy na hindi angkop na salita',
   'settings.invite_share': 'Mag-imbita at Magbahagi',
@@ -329,8 +323,9 @@ const fil: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Bigyan si {{name}} ng mga pahintulot ng administrator',
   'connect.kick_member_aria': 'Alisin si {{name}}',
   'connect.kick_device_aria': 'Alisin ang {{name}}',
-  'connect.administrator_revoke_title': 'Bawiin ang mga pahintulot ng administrator kay {{name}}?',
-  'connect.administrator_revoke_message': 'Hindi siya maaalis sa kuwarto.',
+  'connect.administrator_revoke_title': 'Bawiin ang pagiging administrator?',
+  'connect.administrator_revoke_message':
+    'Bawiin ang mga pahintulot ng administrator kay {{name}}?',
   'connect.permissions_title': 'Mga pahintulot ni {{name}}',
   'connect.permission_media_add': 'Pamahalaan ang media',
   'connect.permission_playback_control': 'Kontrol sa pag-play',
@@ -346,12 +341,11 @@ const fil: Record<I18nKey, string> = {
   'connect.generating_qr': 'Ginagawa ang QR code...',
   'connect.qr_load_failed': 'Hindi ma-load ang QR code',
   'connect.kick_title': 'Alisin ang device',
-  'connect.kick_member_title': 'Alisin ang kalahok',
-  'connect.kick_message': 'Alisin ang {{name}} sa session?',
+  'connect.kick_message': 'Alisin si {{name}} sa session?',
   'connect.kick_yes': 'Alisin',
   'connect.kick_no': 'Hindi',
   'connect.kicked_title': 'Inalis',
-  'connect.kicked_message': 'Inalis ka sa kuwartong ito ng host o ng isang administrator.',
+  'connect.kicked_message': 'Inalis ka ng host o ng isang administrator.',
   'connect.copy_invite_link': 'Kopyahin ang link',
   'connect.link_copied': 'Nakopya ang link ng imbitasyon',
   'connect.code_copied': 'Nakopya ang code ng imbitasyon',
@@ -383,7 +377,7 @@ const fil: Record<I18nKey, string> = {
   'connect.signaling_exhausted':
     'Hindi tumutugon ang server ng kuwarto.\nHindi makakonekta ang mga bagong kalahok.',
   'connect.signaling_exhausted_device':
-    'Hindi maabot ng device na ito ang server ng kuwarto.\nSuriin ang koneksyon mo sa internet.',
+    'Hindi tumutugon ang server ng kuwarto.\nSuriin ang koneksyon mo sa internet.',
   'connect.signaling_retry': 'Subukan muli',
   'connect.signaling_restart': 'I-restart ang session',
   'connect.signaling_new_room': 'Magsimula ng bagong kuwarto',
@@ -398,7 +392,7 @@ const fil: Record<I18nKey, string> = {
   'demo.prompt_later': 'Mamaya',
   'demo.try_later_toast': 'Maaari mo itong subukan anumang oras mula sa tab na Tulong',
   'demo.track_info': 'Impormasyon ng track',
-  'demo.exit': 'Lumabas sa Gabay',
+  'demo.exit': 'Lumabas sa Demo',
   'demo.credit': 'Track ng demo',
   'demo.role_title': 'Itakda ang gampanin ng device na ito',
   'demo.effects_title': 'Subukan ang mga effect',
@@ -421,7 +415,7 @@ const fil: Record<I18nKey, string> = {
     'Ang device na ito lang ang nakakonekta ngayon.\nMag-imbita ng isa pang device.',
   'demo.effects_step_title': 'Buuin ang premium mong tunog.',
   'demo.effects_step_subtitle':
-    'Maaari mong ayusin nang detalyado ang mga effect na ito anumang oras sa Mga Setting.',
+    'Maaari mong ayusin nang detalyado ang mga advanced na acoustics na ito anumang oras sa Mga Setting.',
   'demo.finish_step_title': 'Handa na ang lahat!',
   'demo.finish_step_subtitle': 'Magsimula na at sabay-sabay na mag-play.',
   'demo.track_list_label': 'Listahan ng demo track',
@@ -429,13 +423,13 @@ const fil: Record<I18nKey, string> = {
   'demo.host_only_tip': 'Para sa host lang',
   'demo.host_ended': 'Tinapos ng host ang gabay',
   'demo.external_playback_stopped':
-    'Itinigil ng gabay ang kasalukuyang pag-play ng YouTube o system audio',
+    'Itinigil ng demo mode ang kasalukuyang pag-play ng YouTube o system audio',
   'setup.how_to_connect': 'Paano kumonekta',
   'setup.set_role': 'Itakda ang gampanin ng device na ito',
   'setup.what_sound': 'Ano ang dapat i-play ng device na ito?',
   'setup.change_later': 'Maaari mo itong ayusin anumang oras sa Mga Setting.',
   'setup.welcome_title': 'Maligayang Pagdating',
-  'setup.join_session_subtitle': 'Sasali ka sa kuwarto {{code}}.',
+  'setup.join_session_subtitle': 'Sasali ka sa session na {{code}}.',
   'setup.select_role': 'Pumili ng gampanin',
   'setup.select_role_alt': 'Pumili ng gampanin',
   'setup.greeting': 'Kumusta!',
@@ -444,10 +438,9 @@ const fil: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Ilagay ang code ng imbitasyon',
   'setup.enter_host_code_alt': 'I-scan ang QR code o ilagay ang code.',
   'setup.scan_qr': 'I-scan ang QR code',
-  'setup.camera_permission_denied':
-    'Tinanggihan ang pahintulot sa camera\nPayagan ito sa settings ng browser o ilagay ang code',
-  'setup.camera_not_found': 'Walang makitang camera na magagamit\nIlagay ang code',
-  'setup.camera_unavailable': 'Hindi ma-on ang camera\nIlagay ang code',
+  'setup.camera_permission_denied': 'Tinanggihan ang pahintulot sa camera',
+  'setup.camera_not_found': 'Walang makitang camera na magagamit',
+  'setup.camera_unavailable': 'Hindi ma-on ang camera',
   'setup.camera_stream_stalled':
     'Hindi nagsimula ang preview ng camera\nBuksan sa browser o ilagay ang code',
   'setup.connect_devices': 'Ikonekta ang iba mo pang device para magsimula.',
@@ -505,15 +498,13 @@ const fil: Record<I18nKey, string> = {
   'chat.bot_busy': 'Ipadala ulit kapag tapos na ang kasalukuyang hiling',
   'chat.bot_completed': 'Tapos na ang hiling sa BOT',
   'chat.bot_failed': 'Hindi makumpleto ng BOT ang hiling',
-  'chat.bot_no_results': 'Walang nahanap na tugmang track. Isulat ang pamagat kasama ang artist',
-  'chat.bot_not_run':
-    'Hindi ko isinagawa ang hiling. Subukan ang gaya ng "magdagdag ng dalawang jazz track" o "i-play ang susunod na track"',
-  'chat.bot_remove_by_number':
-    'Para ilang track lang ang i-delete, sabihin ang mga numero nito, halimbawa "remove track 3"',
+  'chat.bot_no_results': 'Walang nahanap na tugmang track',
+  'chat.bot_not_run': 'Hindi ko isinagawa ang hiling',
+  'chat.bot_remove_by_number': 'Sabihin ang mga numero ng track na ide-delete',
   'chat.bot_clear_hint': 'Para i-delete ang lahat, isulat ang "clear the playlist"',
   'chat.bot_track_missing': 'Walang track na may ganoong numero sa playlist',
   'chat.bot_playlist_missing': 'Hindi available ang playlist na iyon',
-  'chat.bot_cleared': 'Na-clear ang playlist. Mga na-delete na track: {{count}}',
+  'chat.bot_cleared': 'Na-clear ang playlist',
   'chat.bot_list_empty': 'Wala nang laman ang playlist',
   'chat.bot_playing': 'Sisimulan ang pag-play',
   'chat.bot_playing_track': 'Ipe-play ang track {{number}}',
@@ -524,7 +515,8 @@ const fil: Record<I18nKey, string> = {
     'Mga track na idinagdag ng BOT: {{count}}. Nagsimula na ang pag-play',
   'chat.bot_rate_limited':
     'Naabot ang limitasyon sa BOT. Maghintay ng {{duration}} at subukan muli',
-  'chat.decode_skip_system_message': 'Hindi ma-play ang track na ito, lilipat sa susunod na track.',
+  'chat.decode_skip_system_message':
+    'Hindi ito ma-play sa ilang device, lilipat sa susunod na track.',
   'chat.large_track_playback_system_message':
     'Napakalaki ng track na ito, kaya maaari kang makaranas ng pagkaantala habang ginagamit ito.',
   'chat.large_local_track_system_message':
@@ -532,13 +524,13 @@ const fil: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Hindi ma-play ng device na ito ang kasalukuyang track.',
   'chat.system_audio_started_system_message':
-    'Nagsimula na ang pagbabahagi ng system audio. May kaunting latency ang tunog sa ibang device. Para maiwasan ang echo, hinaan hangga’t maaari ang volume ng computer na nagbabahagi.',
+    'Nagsimula na ang pagbabahagi ng system audio. Hindi maiiwasan ang latency sa pagitan ng mga device, kaya hinaan hangga’t maaari ang volume ng device na nagbabahagi.',
   'chat.system_audio_stopped_system_message':
-    'Natapos na ang pagbabahagi ng system audio. Lakasan ulit ang volume ng computer na nagbahagi para magamit itong muli bilang speaker.',
+    'Natapos na ang pagbabahagi ng system audio. Kung ikaw ang nagbahagi, lakasan ulit ang volume para magamit muli ang device bilang speaker.',
   'chat.remote_upload_limited_system_message':
-    'Naabot ang limitasyon sa pag-upload ng file\nMakakapakinig ang mga kalahok sa malayo kapag naghintay ang host nang hanggang isang oras at sumubok muli',
+    'Naabot ang limitasyon sa pag-upload ng file\nKailangang subukan muli ng host mamaya',
   'chat.remote_storage_quota_system_message':
-    'Naabot ang limitasyon sa malayuang pagbabahagi.\nMakakapakinig ang mga kalahok sa malayo kapag naghintay ang host nang hanggang isang oras at sumubok muli.',
+    'Naabot ang limitasyon sa malayuang pagbabahagi.\nAvailable pa rin ang lokal na pagbabahagi ng file.',
   'chat.remote_upload_failed_system_message':
     'Nabigo ang malayuang pag-upload ng file\nMakakapakinig ang mga kalahok sa malayo kapag na-play ulit ng host',
   'chat.remote_file_too_large_system_message':
@@ -558,28 +550,26 @@ const fil: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Pribadong mensahe para kay {{name}}',
   'chat.preview_whisper_from': 'Pribado · {{name}}',
   'chat.preview_whisper_to': 'Pribado kay {{name}}',
-  'chat.cmd_target_not_found': 'Hindi nakita ang kalahok: {{target}}',
+  'chat.cmd_target_not_found': 'Hindi nakita ang target: {{target}}',
   'chat.cmd_no_permission': 'Wala kang pahintulot',
-  'chat.not_applied': 'Hindi nakarating sa kuwarto ang kakapadala mo\nPakisubukan muli maya-maya',
+  'chat.not_applied': 'Hindi nakarating ang kakapadala mo',
   'chat.whisper_not_delivered':
     'Nadiskonekta ang kausap mo, kaya hindi naihatid ang pribadong mensahe',
   'chat.cmd_self_refused': 'Hindi mo magagamit ang command na ito sa sarili mo',
   'chat.cmd_kick_protected': 'Hindi maaaring alisin ang host at mga administrator',
   'chat.cmd_kick_protected_pro':
     'Hindi maaaring alisin ang may-ari ng kuwarto at mga administrator',
-  'chat.cmd_nick_changed': 'Ang bago mong palayaw ay {{name}}',
+  'chat.cmd_nick_changed': 'Ang bagong pangalan ay {{name}}',
   'chat.cmd_already_op': 'Administrator na si {{name}}',
   'chat.cmd_not_op': 'Hindi administrator si {{name}}',
   'chat.cmd_op_granted': 'Ginawang administrator si {{name}}',
   'chat.cmd_op_revoked': 'Hindi na administrator si {{name}}',
-  'chat.cmd_op_pro':
-    'Sa mga PRO room, ang may-ari ng kuwarto ang pumipili ng mga administrator sa tab na Kumonekta',
+  'chat.cmd_op_pro': 'Ang may-ari ng kuwarto ang pumipili ng mga administrator sa tab na Kumonekta',
   'chat.cmd_help_title': 'Mga Available na Command',
-  'chat.cmd_help_target_hint':
-    '* Sa [kalahok], ilagay ang numero o palayaw na makikita sa /users (hal. #1)',
+  'chat.cmd_help_target_hint': '* Ang [device] ay natatanging numero (hal. #1)',
   'chat.cmd_unknown': 'Hindi kilalang command: /{{cmd}}',
   'chat.cmd_usage': 'Paggamit: {{usage}}',
-  'chat.cmd_users_title': 'Mga Nakakonektang Kalahok',
+  'chat.cmd_users_title': 'Mga Nakakonektang User',
 
   'chat.cmd_users_me': 'ako',
 
@@ -591,33 +581,33 @@ const fil: Record<I18nKey, string> = {
   'chat.cmd_u_screensaver': '/screensaver',
   'chat.cmd_u_filter': '/filter [on | off]',
   'chat.cmd_u_freeze': '/freeze [on | off]',
-  'chat.cmd_u_slowmode': '/slowmode [0-60 segundo]',
-  'chat.cmd_u_w': '/w [kalahok] [mensahe]',
-  'chat.cmd_u_whisper': '/whisper [kalahok] [mensahe]',
-  'chat.cmd_u_notice': '/notice [mensahe | off]',
+  'chat.cmd_u_slowmode': '/slowmode [segundo]',
+  'chat.cmd_u_w': '/w [device] [mensahe]',
+  'chat.cmd_u_whisper': '/whisper [device] [mensahe]',
+  'chat.cmd_u_notice': '/notice [mensahe]',
   'chat.cmd_u_nick': '/nick [bagong pangalan]',
-  'chat.cmd_u_kick': '/kick [kalahok]',
-  'chat.cmd_u_op': '/op [kalahok]',
-  'chat.cmd_u_deop': '/deop [kalahok]',
-  'chat.cmd_u_mute': '/mute [kalahok]',
-  'chat.cmd_u_unmute': '/unmute [kalahok]',
+  'chat.cmd_u_kick': '/kick [device]',
+  'chat.cmd_u_op': '/op [device]',
+  'chat.cmd_u_deop': '/deop [device]',
+  'chat.cmd_u_mute': '/mute [device]',
+  'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'Listahan ng command',
   'chat.cmd_list_aria': 'Listahan ng command',
-  'chat.cmd_d_users': 'Tingnan ang mga nakakonektang kalahok',
+  'chat.cmd_d_users': 'Tingnan ang mga nakakonektang user',
   'chat.cmd_d_bot': 'Hilingin sa AI na pamahalaan ang playlist',
-  'chat.cmd_d_clear': 'Burahin ang history ng chat para sa lahat',
+  'chat.cmd_d_clear': 'Burahin ang history ng chat',
   'chat.cmd_d_screensaver': 'Buksan ang screensaver',
   'chat.cmd_d_filter': 'Filter ng masasamang salita',
   'chat.cmd_d_freeze': 'I-freeze ang chat',
-  'chat.cmd_d_slowmode': 'Slow mode (0\u00a0=\u00a0naka-off)',
+  'chat.cmd_d_slowmode': 'Slow mode',
   'chat.cmd_d_w': 'Pribadong mensahe',
   'chat.cmd_d_notice': 'Abiso',
-  'chat.cmd_d_nick': 'Palitan ang palayaw (kailangang mag-sign in)',
-  'chat.cmd_d_kick': 'Alisin ang kalahok',
+  'chat.cmd_d_nick': 'Palitan ang palayaw',
+  'chat.cmd_d_kick': 'Alisin ang device',
   'chat.cmd_d_op': 'Gawing administrator',
   'chat.cmd_d_deop': 'Bawiin ang pagiging administrator',
-  'chat.cmd_d_mute': 'Paghigpitan ang chat ng kalahok',
-  'chat.cmd_d_unmute': 'Ibalik ang chat ng kalahok',
+  'chat.cmd_d_mute': 'Paghigpitan ang chat ng device',
+  'chat.cmd_d_unmute': 'Ibalik ang chat ng device',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Impormasyon sa pag-debug ng system',
   'chat.debug_copied':
@@ -635,11 +625,9 @@ const fil: Record<I18nKey, string> = {
   'youtube.watch_together': 'Sabay-sabay na manood sa YouTube',
   'youtube.ready': 'Handa na ang YouTube!\nPindutin ang I-play',
   'youtube.thumbnail': 'Thumbnail ng preview sa YouTube',
-  'youtube.load_fail': 'Hindi ma-load ang YouTube\nSuriin ang koneksyon mo sa internet',
+  'youtube.load_fail': 'Hindi ma-load ang YouTube API\nSuriin ang koneksyon mo!',
   'youtube.video_unavailable': 'Hindi available ang video, lilipat sa susunod na track',
   'youtube.device_unavailable': 'Hindi ma-play ng device na ito ang video na ito',
-  'youtube.device_unavailable_next':
-    'Hindi ma-play ng device na ito ang video na ito\nSubukan ang susunod na track',
   'youtube.video_unplayable': 'Hindi ma-play ang video na ito',
   'youtube.load_timeout': 'Nag-timeout ang pag-load ng YouTube\nPakisubukan muli',
   'youtube.invalid_link': 'Hindi valid ang link sa YouTube',
@@ -649,24 +637,20 @@ const fil: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Maglagay ng link sa YouTube o ng hahanapin',
   'youtube.fetching_info': 'Nilo-load ang impormasyon ng video...',
   'youtube.fetch_failed': 'Hindi ma-load ang impormasyon ng video',
-  'youtube.link_refused':
-    'Hindi maidaragdag ang link na ito\nMaaaring pribado, binura, o hindi pinapayagan sa labas ng YouTube',
-  'youtube.playlist_too_long':
-    'Masyadong mahaba ang playlist\nHanggang 5,000 video ang puwedeng idagdag',
-  'youtube.playlist_name_unknown':
-    'Hindi makuha ang pangalan ng playlist, pero puwede itong idagdag',
-  'youtube.playlist_refused_video_added':
-    'Hindi ma-load ang playlist, ang video na ito lang ang idadagdag',
+  'youtube.link_refused': 'Hindi maidaragdag ang link na ito',
+  'youtube.playlist_too_long': 'Hanggang 5,000 video ang puwedeng idagdag',
+  'youtube.playlist_name_unknown': 'Puwedeng idagdag ang playlist na ito',
+  'youtube.playlist_refused_video_added': 'Ang video na ito lang ang idadagdag, hindi ang playlist',
   'youtube.enter_link_toast': 'Maglagay ng link sa YouTube',
   'youtube.tap_to_play': 'I-TAP PARA I-PLAY',
   'youtube.added_to_playlist': 'Idinagdag sa playlist',
   'youtube.search_button': 'Maghanap',
   'youtube.search_prompt': 'Pindutin ang Enter o Maghanap para makakita ng mga video',
   'youtube.search_prompt_long':
-    'Pindutin ang Enter o Maghanap para maghanap gamit ang unang 120 character',
+    'Pindutin ang Enter o Maghanap para hanapin lang ang unang 120 character',
   'youtube.searching': 'Naghahanap sa YouTube...',
   'youtube.search_no_results': 'Walang nakitang video',
-  'youtube.search_failed': 'Hindi makapaghanap sa YouTube\nSubukan muli maya-maya',
+  'youtube.search_failed': 'Hindi available ang paghahanap sa YouTube',
   'youtube.search_limited':
     'Hindi available ang paghahanap ngayon\nMag-paste ng link sa YouTube para idagdag ito',
   'youtube.search_selected': 'Handa nang idagdag ang napiling video',
@@ -681,19 +665,19 @@ const fil: Record<I18nKey, string> = {
     'Nasa maximum na 100 nakakonektang device na ang kuwartong ito, kasama ang host.',
   'network.op_granted': 'Ibinigay ang pahintulot ng administrator',
   'network.op_revoked': 'Binawi ang pahintulot ng administrator',
-  'network.op_ended_by_login': 'Nag-sign in si {{name}} at hindi na siya administrator',
+  'network.op_ended_by_login': 'Hindi na administrator si {{name}}',
 
   // ─── Dynamic na notification ─────────────────────────────────────
   'toast.screensaver_youtube': 'Hindi magagamit ang screensaver habang nagpe-play ang YouTube',
-  'toast.device_disconnected': 'Nadiskonekta: {{name}}',
+  'toast.device_disconnected': 'Nadiskonekta si {{name}}',
   'toast.devices_disconnected': '{{count}} device ang nadiskonekta',
-  'toast.device_conn_error': 'May error sa koneksyon: {{name}}',
+  'toast.device_conn_error': 'May error sa koneksyon ni {{name}}',
   'toast.device_kicked': 'Inalis si {{name}}',
   'toast.physical_device_kicked': 'Inalis ang {{name}}',
   'toast.already_left_room': 'Nakaalis na si {{name}} sa kuwarto',
   'toast.administrator_already_revoked': 'Nabawi na ang pahintulot ng administrator',
   'toast.remote_decode_device_wait':
-    'Hindi na-play ng isang device ang track na ito\nNagpapatuloy ang pag-play sa lahat ng iba pang device',
+    'Hindi na-decode ng isang device ang track na ito\nNagpapatuloy ang pag-play sa lahat ng iba pang device',
   'toast.added_tracks': '{{count}} track ang idinagdag',
   'toast.deleted_tracks': '{{count}} track ang na-delete',
   'toast.copied_tracks': '{{count}} track ang nakopya',
@@ -705,13 +689,12 @@ const fil: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Tinapos ng host ang koneksyon',
   'toast.host_background_blocked':
     'Nasa background ang host device\nGagana ulit ang kontrol kapag binuksan ng host ang app',
-  'toast.host_demo_blocked': 'Pinapatakbo ng host ang gabay\nPakisubukan muli kapag tapos na ito',
+  'toast.host_demo_blocked': 'Pinapatakbo ng host ang gabay',
   'toast.host_unresponsive_chat': 'Hindi maipadala ang mensahe\nHindi tumutugon ang host device',
   'toast.host_unresponsive_blocked': 'Hindi maipadala ang hiling\nHindi tumutugon ang host device',
-  'toast.host_audio_stopped':
-    'Nakahinto ang audio sa host device\nMagsisimula ang pag-play kapag ibinalik ng host ang audio',
-  'toast.offline_chat': 'Hindi maipadala ang mensahe\nSuriin ang koneksyon mo sa internet',
-  'toast.offline_blocked': 'Hindi maipadala ang hiling\nSuriin ang koneksyon mo sa internet',
+  'toast.host_audio_stopped': 'Nakahinto ang audio sa host device',
+  'toast.offline_chat': 'Suriin ang koneksyon mo sa internet',
+  'toast.offline_blocked': 'Suriin ang koneksyon mo sa internet',
   'toast.announcement_available': 'May bagong abiso\nTingnan ang chat panel',
 
   // ─── Static na notification ──────────────────────────────────────
@@ -720,7 +703,7 @@ const fil: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Naka-on ang pag-sync ng mga setting',
   'toast.settings_sync_admin_required':
     'Naka-on ang pag-sync ng mga setting\nSa device na ito lang: i-off sa Mga Setting',
-  'toast.language_load_failed': 'Hindi ma-load ang wika\nSuriin ang koneksyon mo sa internet',
+  'toast.language_load_failed': 'Hindi ma-load ang wika',
   'toast.virtual_bass_on': 'Naka-on ang virtual bass',
   'toast.virtual_bass_off': 'Naka-off ang virtual bass',
   'toast.virtual_treble_on': 'Naka-on ang virtual treble',
@@ -745,9 +728,9 @@ const fil: Record<I18nKey, string> = {
     'Sinusuri ang pahintulot ng administrator\nPakisubukan muli maya-maya',
   'toast.room_owner_checking':
     'Sinusuri ang pahintulot ng may-ari ng kuwarto\nPakisubukan muli maya-maya',
-  'toast.host_checking': 'Sinusuri ang pahintulot ng host\nPakisubukan muli maya-maya',
+  'toast.host_checking': 'Sinusuri ang pahintulot ng host',
   'toast.system_audio_owner_required':
-    'Ang host lang ang puwedeng magbahagi ng system audio\nGamitin ang tab na nagbukas ng kuwarto',
+    'Maaari mo lang ibahagi ang audio mula sa tab na nagbukas ng kuwarto',
   'toast.host_setting_required': 'Host lang ang makakapagbago ng setting na ito',
   'toast.no_tracks': 'Walang track na ipe-play',
   'toast.add_media_to_play': 'Magdagdag ng media',
@@ -759,22 +742,21 @@ const fil: Record<I18nKey, string> = {
     'Hindi maidaragdag ang mga folder\nPiliin ang mga file sa loob ng folder',
   'dialog.large_room_file.title': 'Pagbabahagi ng file sa malaking kuwarto',
   'dialog.large_room_file.message':
-    'Mahigit 8 device ng mga kalahok ang nasa iisang network, kaya dumadaan sa isang internet server ang mga file. Maaari itong magtagal.\n\nMagpatuloy?',
+    'Sa iisang network, maaasahan ang direktang paglilipat ng file para sa hanggang 8 bisitang device, hindi kasama ang host. Sa mas malalaking lokal na kuwarto, maaaring ipamahagi ang mga file sa pamamagitan ng Cloudflare R2.\n\nMagpatuloy?',
   'dialog.continue': 'Magpatuloy',
-  'toast.sync_reset': 'Na-reset sa 0 ang manu-manong pag-sync',
+  'toast.sync_reset': 'Na-reset ang sync offset',
   'toast.stop_sent': 'Ipinadala ang hiling na huminto',
   'toast.hprecision_sync': 'Inihahanda ang audio…',
   'toast.file_ready': 'Handa na ang file mo!\nPindutin ang I-play',
   'toast.file_ready_too_large_for_some':
-    'Handa na ang file mo!\nHindi ito matatanggap ng ilang kalahok dahil lampas ito sa 200 MB',
+    'Hindi matatanggap ng ilang kalahok ang file dahil lampas ito sa 200 MB',
   'toast.many_local_participants':
     'Mahigit 8 device ng mga kalahok ang nasa iisang network\nMula sa susunod na file, maaaring mas matagal bago ito makarating sa kanila',
   'toast.sync_not_in_system_audio':
     'Hindi available ang sync sa mode ng pagbabahagi ng system audio',
   'toast.sync_not_ready': 'Hindi pa handa\nSubukan muli maya-maya',
   'toast.sync_no_media': 'Walang media na isi-sync\nPumili muna ng ipe-play',
-  'toast.track_unplayable_here':
-    'Hindi ma-play ng device na ito ang kasalukuyang track\nSumali muli sa kuwarto para subukan ulit',
+  'toast.track_unplayable_here': 'Hindi ma-play ng device na ito ang kasalukuyang track',
   'toast.host_ad': 'Mukhang nanonood ng ad ang host',
   'toast.yt_sync_start': 'Sini-sync...',
   'toast.yt_rendezvous_start': 'Itinutugma sa host...',
@@ -786,13 +768,13 @@ const fil: Record<I18nKey, string> = {
     'Kakasubok lang ng awtomatikong pag-sync\nKung may delay pa rin, ayusin ang value ngayon',
   'toast.playlist_ended': 'Natapos na ang huling media item',
   'toast.connection_closing': 'Nawala ang koneksyon, hindi na-sync ang setting',
-  'toast.host_changed_setting': 'Binago ang volume o mga audio effect ng kuwarto',
-  'toast.session_mismatch': 'Susubukan muli ang paglilipat ng file',
+  'toast.host_changed_setting': 'Binago ang mga setting',
+  'toast.session_mismatch': 'Hindi tugma ang session\nSusubukan muli ang paglilipat ng file',
 
   // ─── Paglilipat ──────────────────────────────────────────────────
   'transfer.demo_loading': 'Nilo-load ang demo track mula sa server...',
   'transfer.demo_loaded': 'Handa na ang demo track',
-  'transfer.demo_load_fail': 'Hindi ma-load ang gabay\nSubukan muli maya-maya',
+  'transfer.demo_load_fail': 'Hindi ma-load ang demo',
   'transfer.demo_loading_short': 'Nilo-load ang demo track...',
   'transfer.file_requesting': 'Hinihingi ang file...',
   'transfer.file_sending': 'Ipinapadala ang file…',
@@ -808,37 +790,30 @@ const fil: Record<I18nKey, string> = {
   'share.remote.timeout': 'Nag-timeout ang malayuang pagbabahagi ng file',
   'share.remote.too_large': 'Masyadong malaki ang file (maximum na 200 MB)',
   'share.remote.network_error': 'Network error sa malayuang pagbabahagi',
-  'share.remote.download_network_error':
-    'Network error sa pag-download ng file\nSumali muli sa kuwarto para subukan ulit',
+  'share.remote.download_network_error': 'Network error sa pag-download ng file',
   'share.remote.rate_limited': 'Masyadong maraming malayuang upload\nPakisubukan muli maya-maya',
-  'share.remote.upload_limited':
-    'Naabot ang limitasyon sa pag-upload ng file\nMaghintay nang hanggang isang oras, saka subukan muli',
-  'share.remote.quota_reached':
-    'Naabot ang limitasyon sa storage ng malayuang pagbabahagi\nMaghintay nang hanggang isang oras, saka subukan muli',
-  'share.remote.expired':
-    'Nag-expire na ang link ng malayuang file\nSumali muli sa kuwarto para subukan ulit',
+  'share.remote.upload_limited': 'Naabot ang limitasyon sa pag-upload ng file',
+  'share.remote.quota_reached': 'Naabot ang limitasyon sa storage ng malayuang pagbabahagi',
+  'share.remote.expired': 'Nag-expire na ang link ng malayuang file\nSumali muli sa kuwarto',
   'share.remote.unavailable': 'Hindi gumana ang malayuang pagbabahagi\nPakisubukan muli maya-maya',
-  'transfer.preload_fail': 'Hindi ma-load ang track\nSusubukan muli ang paglilipat ng file',
+  'transfer.preload_fail': 'Hindi nag-play ang na-preload, nilo-load muli',
   'transfer.download_finishing': 'Tinatapos ang pag-download...',
   'transfer.preparing_next': 'Inihahanda ang susunod na track...',
-  'transfer.preparation_delayed': 'Naantala ang paghahanda...\nMuling hinihiling ang file sa host',
+  'transfer.preparation_delayed': 'Naantala ang paghahanda...\nHumihiling ng recovery mula sa host',
   'transfer.receiving': 'Tumatanggap...',
-  'transfer.check_conn_type': 'Sinusuri ang koneksyon...',
+  'transfer.check_conn_type': 'Sinusuri ang uri ng koneksyon...',
   'transfer.preload_pending': 'Hinihintay ang preload: {{name}}',
   'transfer.preparing_name': 'Inihahanda: {{name}}',
-  'transfer.recovery_failed':
-    'Hindi ma-download ang file\nSumali muli sa kuwarto para subukan ulit',
-  'transfer.source_unreadable':
-    'Hindi mabasa ang file na ipapadala sa mga kalahok\nPakidagdag muli ang track',
+  'transfer.recovery_failed': 'Hindi na-recover ang file\nSumali muli sa kuwarto',
+  'transfer.source_unreadable': 'Hindi mabasa ang file na ipapadala sa mga kalahok',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'Kailangan ang HTTPS: gumagana lang sa ligtas na koneksyon',
   'error.browser_update': 'Paki-update ang browser mo sa pinakabagong bersyon.',
   'error.load_failed': 'Hindi Ma-load: {{msg}}',
   'error.track_unplayable': 'Hindi ma-play ang track na ito',
-  'error.long_file_format':
-    'Hindi ma-play ng device na ito ang mahahabang file sa format na ito\nPuwedeng i-play ang mga file na MP3, FLAC, WAV, at AAC',
-  'error.audio_decode_fail': 'Hindi na-play ang track',
+  'error.long_file_format': 'Hindi ma-play ang mahahabang file sa format na ito',
+  'error.audio_decode_fail': 'Hindi na-decode ang audio!',
   'error.all_tracks_failed': 'Walang mape-play na track sa playlist',
   'error.audio_engine_prepare': 'Hindi maihanda ang audio engine',
   'error.session_create_fail': 'Hindi makagawa ng session',
@@ -846,26 +821,24 @@ const fil: Record<I18nKey, string> = {
   'error.session_handshake_failed':
     'Hindi makumpleto ang koneksyon sa session. I-refresh ang dalawang device at subukan muli.',
 
-  'error.host_unreachable':
-    'Hindi makakonekta sa host device\nSumubok ng ibang network o hilingin sa host na buksan ang app',
+  'error.host_unreachable': 'Hindi makakonekta sa host device',
   'error.host_disconnected': 'Nadiskonekta sa host',
   'error.host_conn_error': 'Nagkaroon ng error habang kumokonekta sa host',
   'error.connect_failed': 'Hindi makakonekta',
-  'error.peer_not_ready': 'Hindi pa handang kumonekta ang mga device',
+  'error.peer_not_ready': 'Hindi pa handa ang peer connection',
   'error.network_init_failed': 'Hindi masimulan ang network',
   'error.no_host_id': 'Walang nakitang host ID',
   'error.peer_unavailable': 'Hindi makita ang session\nPakisuri muli ang code',
-  'error.host_left':
-    'Mukhang umalis na ang host sa session\nKung magbubukas ang host ng bagong kuwarto, sumali gamit ang bagong code',
-  'error.host_away': 'Hindi nakakonekta ang host ngayon\nPakisubukan muli maya-maya',
+  'error.host_left': 'Mukhang umalis na ang host sa session',
+  'error.host_away': 'Hindi nakakonekta ang host ngayon',
   'error.network_issue': 'May problema sa network\nSuriin ang koneksyon mo sa internet',
-  'error.signal_server_fail': 'Hindi maabot ang server ng kuwarto\nPakisubukan muli maya-maya',
-  'error.service_maintenance': 'Nasa maintenance ngayon ang serbisyo\nPakisubukan muli maya-maya',
+  'error.signal_server_fail': 'Hindi maabot ang signaling server\nPakisubukan muli maya-maya',
+  'error.service_maintenance': 'Nasa maintenance ngayon ang serbisyo',
   'error.server_disconnected': 'Nadiskonekta sa server',
   'error.session_id_unavailable': 'Hindi available ang session ID\nPakisubukan muli',
-  'error.webrtc_failed': 'Hindi maikonekta ang mga device\nSubukan ang ibang network o browser',
+  'error.webrtc_failed': 'Hindi makakonekta sa WebRTC\nSuriin ang mga setting ng browser',
   'error.browser_unsupported':
-    'Hindi makagawa ng real-time na koneksyon ang browser na ito\nSubukan ang pinakabagong Chrome o Safari',
+    'Hindi makagawa ng real-time na koneksyon ang browser na ito\nSubukan ang Chrome o Safari',
   'error.ssl_required': 'Kailangan ang ligtas na koneksyon (HTTPS)',
   'error.room_password_required': 'Kailangan ng password sa kuwartong ito.',
   'error.room_password_invalid': 'Hindi tugma ang password ng kuwarto.',
@@ -876,23 +849,23 @@ const fil: Record<I18nKey, string> = {
   'dialog.file_drop.unsupported_notice':
     'Hindi maidaragdag ang {{count}} file na hindi sinusuportahan.',
   'dialog.file_drop.folder_notice': 'Hindi idaragdag ang mga folder.',
-  'dialog.return_home_title': 'Umalis sa Session',
+  'dialog.return_home_title': 'Umalis sa Kuwarto',
   'dialog.return_home_msg': 'Bumalik sa panimulang screen?',
-  'dialog.return_home_detail': 'Madidiskonekta ka sa kasalukuyang session.',
+  'dialog.return_home_detail': 'Madidiskonekta ka sa kasalukuyang kuwarto.',
   'dialog.return_home_host_detail':
     'Kapag umalis ka, magsasara ang kuwarto at madidiskonekta ang lahat.',
   'dialog.return_home_uploads': 'Makakansela ang pag-upload ng {{count}} track.',
-  'dialog.leaving_session': 'Umaalis sa session...',
+  'dialog.leaving_session': 'Umaalis sa kuwarto...',
   'dialog.refreshing_session': 'Nire-refresh ang session...',
   'dialog.background_resume_title': 'Sandaling napunta sa background ang app',
   'dialog.audio_recovery_title': 'Hindi inaasahang na-pause ang audio',
   'dialog.audio_recovery_message':
-    'Walang tunog mula sa device na ito. Pindutin ang button sa ibaba para ibalik ang audio. Mananatiling nakakonekta ang kuwarto mo.',
-  'dialog.audio_recovery_action': 'Ibalik ang audio',
+    'Hindi bumalik ang audio ng device na ito. Mananatiling nakakonekta ang kuwarto mo habang inaayos muli ang tunog nito.',
+  'dialog.audio_recovery_action': 'Ibalik audio',
   'dialog.background_resume_message':
     'Kung hindi naka-sync o walang audio, ganap na isara ang app at buksan itong muli.',
   'dialog.background_resume_host_message':
-    'Kung hindi naka-sync o walang audio, i-pause at i-play muli.\nKapag isinara mo ang app, magsasara ang kuwarto at madidiskonekta ang lahat.',
+    'Kung hindi naka-sync o walang audio, i-pause at i-play muli.',
   'dialog.background_resume_sync_fallback_message':
     'Kung hindi naka-sync o walang audio, ganap na isara ang app at buksan itong muli.',
   'dialog.got_it': 'Naintindihan ko',
@@ -900,9 +873,9 @@ const fil: Record<I18nKey, string> = {
   'dialog.leave_session': 'Umalis',
   'dialog.host_unresponsive_title': 'Walang tugon mula sa host device',
   'dialog.host_unresponsive_message':
-    'Tiyaking bukas ang MUSIXQUARE sa host device.\nMaaari kang maghintay pa o umalis sa session.',
+    'Tiyaking bukas ang MUSIXQUARE sa host device.\nMaaari kang maghintay pa o umalis sa kuwarto.',
   'dialog.offline_message':
-    'Suriin ang koneksyon mo sa internet.\nMaaari kang maghintay pa o umalis sa session.',
+    'Suriin ang koneksyon mo sa internet.\nMaaari kang maghintay pa o umalis sa kuwarto.',
   'dialog.keep_waiting': 'Maghintay pa',
   'dialog.keep_open_title': 'Panatilihing bukas ang app',
   'dialog.keep_open_message':
@@ -928,8 +901,6 @@ const fil: Record<I18nKey, string> = {
   'dialog.feature_refresh_room_guest_note':
     'Kapag nag-refresh ka, kailangan mong sumali muli sa kuwarto.',
   'dialog.reconnect_ask': 'Gusto mo bang kumonekta muli?',
-  'dialog.host_lost_msg': 'Umalis ang host sa kuwarto o naputol ang koneksyon sa internet.',
-  'dialog.last_message_unconfirmed': 'Maaaring hindi naihatid ang huli mong mensahe',
   'dialog.reconnect': 'Kumonekta muli',
   'dialog.go_back': 'Bumalik',
   'dialog.step_next': 'Susunod',
@@ -945,9 +916,9 @@ const fil: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Masyadong maraming beses kang naglagay ng maling password\nSubukan ulit maya-maya',
   'dialog.session_lost_msg':
-    'Naka-sleep ang app o nawalan ito ng koneksyon, kaya nadiskonekta ang device na ito sa ibang mga device. I-restart para magsimula ng bagong session.',
+    'Saglit na nagsara ang app o nawalan ng koneksyon, kaya nadiskonekta ang device na ito sa ibang mga device. I-restart para magsimula ng bagong session.',
   'dialog.session_lost_guest_msg':
-    'Naka-sleep ang app o nawalan ito ng koneksyon, kaya nadiskonekta ang device na ito sa ibang mga device. I-restart para muling sumali sa kuwartong ito.',
+    'Saglit na nagsara ang app o nawalan ng koneksyon, kaya nadiskonekta ang device na ito sa ibang mga device. I-restart para muling sumali sa kuwartong ito.',
   'dialog.session_lost_btn': 'I-restart',
 
   // ─── Mga PRO Room ────────────────────────────────────────────────
@@ -976,14 +947,14 @@ const fil: Record<I18nKey, string> = {
   'pro.claim_choose_account_button': 'Ibang account',
   'pro.claim_account_capacity_title': 'Hindi na makakapag-link ng kuwarto ang account na ito',
   'pro.claim_account_capacity_message':
-    'Isang PRO room lang ang puwedeng ikonekta sa bawat account. Buksan ulit ang link na ito gamit ang ibang account na walang PRO room.',
+    'Naabot na ng account na ito ang limitasyon sa pag-link ng PRO room. Buksan ulit ang link na ito gamit ang ibang account.',
   'pro.claim_account_capacity_contact_message':
-    'Isang PRO room lang ang puwedeng ikonekta sa bawat account. Kung kailangan mo ng tulong, sumulat sa contact@musixquare.com.',
+    'Naabot na ng account na ito ang limitasyon sa pag-link ng PRO room. Makipag-ugnayan sa MUSIXQUARE.',
   'pro.claim_failed_title': 'Hindi makumpleto ang hiling na ito',
   'pro.claim_failed_message':
-    'Para sa kaligtasan, hindi sinubukan muli ang link na ito. Kung kailangan mo ng bagong link, sumulat sa contact@musixquare.com.',
+    'Para sa kaligtasan, hindi sinubukan muli ang link na ito. Humingi ng bagong link sa MUSIXQUARE.',
   'pro.new_link_message':
-    'Nag-expire na o nagamit na ang link. Kung kailangan mo ng bagong link, sumulat sa contact@musixquare.com.',
+    'Nag-expire na o nagamit na ang link. Humingi ng bagong link sa MUSIXQUARE kung kailangan.',
   'pro.not_ready_title': 'Hindi pa handa ang PRO room na ito',
   'pro.not_ready_message': 'Kailangan muna itong i-activate ng may-ari ng kuwarto.',
   'pro.suspended_title': 'Hindi available ang PRO room na ito',
@@ -1008,7 +979,7 @@ const fil: Record<I18nKey, string> = {
     'Ang mga device lang na sasali muli o sasali sa unang pagkakataon ang kailangang maglagay ng password.',
   'pro.pin_members_reenter': 'Sasali muli ang lahat',
   'pro.pin_members_reenter_detail':
-    'Kailangang sumali muli ng lahat, pati ang iba mo pang device. Inirerekomenda ito para maalis nang sabay-sabay ang mga taong hindi mo kilala.',
+    'Kailangang sumali muli ng lahat. Inirerekomenda ito para maalis nang sabay-sabay ang mga taong hindi mo kilala.',
   'pro.pin_enabled_removed_title': 'May password na ang kuwarto',
   'pro.pin_enabled_removed_message':
     'Nagtakda ng password ang may-ari ng kuwarto para sa kuwartong ito. Ilagay ito para makasali muli.',
@@ -1025,7 +996,7 @@ const fil: Record<I18nKey, string> = {
   'pro.owner_only': 'May-ari lang ng kuwarto ang makakagawa nito',
   'pro.transfer_done_title': 'Ikaw na ang may-ari ng kuwartong ito',
   'pro.transfer_done_message':
-    'Naka-off ang password ng kuwarto, kaya makakasali ang sinumang may code ng imbitasyon. Kung kailangan, magtakda ng password ng kuwarto sa tab na Kumonekta.',
+    'Naka-off ang password ng kuwarto. Puwede kang magtakda nito sa tab na Kumonekta.',
   'pro.connect_failed': 'Hindi makakonekta sa PRO room',
   'pro.maintenance_notice': 'Nasa maintenance ngayon ang serbisyo',
   'pro.track_load_failed': 'Hindi ma-load ang track',
@@ -1036,8 +1007,7 @@ const fil: Record<I18nKey, string> = {
     'Masyadong maraming pagtatangkang sumali\nSubukan ulit pagkalipas ng {{count}} minuto',
   'pro.join_rate_limited_later': 'Masyadong maraming pagtatangkang sumali\nSubukan ulit maya-maya',
   'pro.active_tab_title': 'May natitirang naunang koneksyon',
-  'pro.active_tab_message':
-    'Kapag nagpatuloy ka rito, mapuputol ang naunang koneksyon. Matatapos din ang mga pag-upload at pagbabahagi ng system audio doon.',
+  'pro.active_tab_message': 'Kapag nagpatuloy ka rito, mapuputol ang naunang koneksyon.',
   'pro.active_tab_replaced': 'Bukas na sa ibang tab ang PRO room na ito',
   'pro.use_this_tab': 'Ituloy rito',
   'pro.upload.retry_unavailable':
@@ -1122,16 +1092,13 @@ const fil: Record<I18nKey, string> = {
   'system_audio.host_active': 'Ibinabahagi ng host ang system audio',
   'system_audio.owner_preparing': 'Naghahanda si {{name}} na ibahagi ang system audio',
   'system_audio.pro_preparing': 'Naghahandang ibahagi ang system audio',
-  'system_audio.pro_releasing':
-    'Tinatapos pa ang huli mong pagbabahagi\nPakisubukan muli maya-maya',
+  'system_audio.pro_releasing': 'Tinatapos pa ang huli mong pagbabahagi',
   'system_audio.pro_publish_failed': 'Hindi masimulan ang pagbabahagi ng system audio',
   'system_audio.connection_unstable':
     'Hindi stable ang koneksyon sa system audio ni {{name}}\nSinusubukang kumonekta muli',
   'system_audio.capture_denied': 'Kinansela ang pagbabahagi ng audio',
-  'system_audio.no_audio_track':
-    'Hindi naka-on ang audio sa window ng pagbabahagi\nI-on ito at subukan muli',
-  'system_audio.no_audio_window':
-    'Hindi makuha ang audio mula sa window na iyon\nPumili ng tab ng browser o ang buong screen',
+  'system_audio.no_audio_track': 'Hindi naka-on ang “Ibahagi ang audio”\nPakisubukan muli',
+  'system_audio.no_audio_window': 'Pumili ng tab o ang buong screen sa halip na window',
   'system_audio.stop': 'Ihinto ang Pagbabahagi',
   'system_audio.stop_compact': 'Ihinto',
   'system_audio.started':
@@ -1141,31 +1108,28 @@ const fil: Record<I18nKey, string> = {
   'system_audio.host_channel_locked':
     'Hindi mapapalitan ang mga gampanin habang ibinabahagi ang system audio',
   'system_audio.effects_guest_only':
-    'Aktibo ang system audio\nSa mga device ng kalahok lang nalalapat ang mga audio effect',
-  'system_audio.volume_guest_only':
-    'Aktibo ang system audio\nSa mga device ng kalahok lang nalalapat ang volume ng app',
+    'Aktibo ang system audio\nSa mga bisitang device lang nalalapat ang mga audio effect',
+  'system_audio.volume_guest_only': 'Sa mga device ng kalahok lang nalalapat ang volume ng app',
   'system_audio.desktop_only':
     'Available lang sa mga computer na gumagamit ng Chromium-based na browser (Chrome, Edge, atbp.)',
   'system_audio.desktop_only_tip':
     'Available lang sa mga computer na gumagamit ng Chromium-based na browser',
   'system_audio.receive_failed':
     'Hindi matanggap ang system audio\nHilingin sa host na magsimulang magbahagi muli',
-  'system_audio.listener_unreached':
-    'May mga device na hindi nakakatanggap ng system audio\nIhinto ang pagbabahagi at simulan muli',
+  'system_audio.listener_unreached': 'May mga device na hindi nakakatanggap ng system audio',
   'system_audio.remote_receive_limit':
     'Natapos ang pagtanggap ng system audio pagkalipas ng 2 oras\nSumali muli sa kuwarto para magpatuloy sa pakikinig',
-  'system_audio.device_limit':
-    'Hanggang {{count}} device ang sinusuportahan ng system audio\nKasama rito ang device na ito',
+  'system_audio.device_limit': 'Maibabahagi ang system audio\nsa hanggang {{count}} device',
   'system_audio.device_limit_stopped':
     'Itinigil ang pagbabahagi ng system audio\nHigit sa {{count}} device ang nakakonekta',
   'system_audio.duration_limit_stopped':
     'Awtomatikong natapos ang pagbabahagi ng system audio\npagkalipas ng 2 oras',
   'system_audio.duration_limit_soon':
-    'Awtomatikong matatapos ang pagbabahagi ng system audio\nsa loob ng 5 minuto',
+    'Matatapos ang pagbabahagi ng system audio sa loob ng 5 minuto',
   'system_audio.connection_lost_stopped':
-    'Naputol ang koneksyon kaya natapos ang pagbabahagi ng system audio\nMagsimulang magbahagi muli para magpatuloy',
+    'Naputol ang koneksyon kaya natapos ang pagbabahagi ng audio',
   'system_audio.owner_only_stopped':
-    'Natapos ang pagbabahagi ng system audio\nMay-ari lang ng kuwarto ang makakapagbahagi nito',
+    'Natapos ang pagbabahagi dahil hindi ikaw ang may-ari ng kuwarto',
 
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'Mga tala tungkol sa serbisyo',

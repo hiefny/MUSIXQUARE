@@ -84,15 +84,22 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'common.pause': { kinds: ['next-action'] },
   'common.previous': { kinds: ['action'] },
   'common.sync': { kinds: ['action'] },
-  'common.youtube_video': { kinds: ['thing', 'visible'] },
+  'common.youtube_video': {
+    kinds: ['thing', 'visible'],
+    exempt: {
+      enSentenceCase:
+        'also the visible subtitle and search fallback title, which keep the 9.0.18 English',
+    },
+  },
   'dialog.go_back': { kinds: ['action'] },
-  'nav.connect': { kinds: ['thing'] },
+  'nav.connect_compact': { kinds: ['thing', 'visible'] },
   'nav.go_home': { kinds: ['action'] },
   'nav.home': { kinds: ['thing', 'visible'] },
   'nav.home_new_chat': { kinds: ['status'], allowsValueSuffix: true },
   'nav.main_menu': { kinds: ['thing'] },
-  'nav.playlist': { kinds: ['thing'] },
-  'nav.settings': { kinds: ['thing', 'disclosure'] },
+  'nav.playlist_compact': { kinds: ['thing', 'visible'] },
+  'nav.settings': { kinds: ['disclosure', 'visible'] },
+  'nav.settings_compact': { kinds: ['thing', 'visible'] },
 
   // The start failure is named by its title.
   'app.start_failed': { kinds: ['visible'] },
@@ -107,7 +114,6 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'player.add_media': { kinds: ['action'] },
   'player.admin_permission_checking_tip': { kinds: ['tip'] },
   'player.fullscreen': { kinds: ['toggle'] },
-  'player.manual_sync_hint': { kinds: ['visible', 'description'] },
   'player.manual_sync_label': { kinds: ['value'] },
   'player.media_management_checking_tip': { kinds: ['tip'] },
   'player.media_management_required_tip': { kinds: ['tip'] },
@@ -143,9 +149,15 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'player.volume': { kinds: ['value'] },
   'player.volume_locked_tip': { kinds: ['tip'] },
   'system_audio.host_tab_only_tip': { kinds: ['tip'] },
-  'system_audio.sharing': { kinds: ['visible', 'tip'] },
+  'system_audio.sharing': {
+    kinds: ['visible', 'tip'],
+    exempt: { enSentenceCase: 'the visible System Audio title family' },
+  },
   'system_audio.desktop_only_tip': { kinds: ['tip'] },
-  'system_audio.stop': { kinds: ['visible', 'action'] },
+  'system_audio.stop': {
+    kinds: ['visible', 'action'],
+    exempt: { enSentenceCase: 'the visible System Audio button family' },
+  },
 
   // Playlist.
   'playlist.item_tracks_aria': { kinds: ['disclosure'] },
@@ -814,12 +826,12 @@ describe('hint and accessible-name copy policy', () => {
     expect(misses).toEqual([]);
   });
 
-  it('writes the English of a name that is also screen text in sentence case', () => {
+  it('keeps the visible English of a name that is also screen text', () => {
     // common.youtube_video names the YouTube frame and is also the subtitle of
     // a YouTube track without an artist and the title of a search result
-    // without one. English titles and buttons capitalize only the first word.
-    expect(en['common.youtube_video']).toBe('YouTube video');
-    expect(REGISTRY['common.youtube_video']?.exempt?.enSentenceCase).toBeUndefined();
+    // without one. Screen text keeps the owner's capitals (guide rule 13).
+    expect(en['common.youtube_video']).toBe('YouTube Video');
+    expect(REGISTRY['common.youtube_video']?.exempt?.enSentenceCase).toBeTruthy();
   });
 
   it('keeps the 9.0.18 Korean of the visible labels the owner kept', () => {
@@ -852,7 +864,7 @@ describe('hint and accessible-name copy policy', () => {
     // Like the PRO removal dialog: the title says what happened, the message
     // says who did it.
     expect(ko['connect.kicked_title']).toBe(ko['pro.removed_title']);
-    expect(ko['connect.kicked_message']).toBe('방장이나 관리자가 이 방에서 내보냈어요.');
+    expect(ko['connect.kicked_message']).toBe('방장이나 관리자가 내보냈어요.');
     expect(ko['connect.kicked_message']).not.toContain(ko['connect.kicked_title']!);
   });
 
@@ -928,8 +940,8 @@ const notDescriptions = (keys: Iterable<string>): string[] =>
   [...keys].filter((key) => REGISTRY[key]?.kinds.join() !== 'description');
 
 describe('the Settings tab in guidance', () => {
-  it('sends people to the tab by the name on its button in every locale', () => {
-    // The help tab keeps the owner's own words for the tab (guide rule 12).
+  it('sends people to the settings by the title of their tab in every locale', () => {
+    // The help tab uses the title too. It keeps the owner's own words (guide rule 12).
     const guidance = [
       'common.skip_to_settings',
       'demo.effects_step_subtitle',
@@ -939,6 +951,8 @@ describe('the Settings tab in guidance', () => {
     const problems: string[] = [];
     for (const [locale, dictionary] of Object.entries(APP_DICTIONARIES)) {
       const byKey = dictionary as Readonly<Record<string, string>>;
+      // A wide desktop has no tab bar, so only the title names the settings
+      // there. The bar's short name is another word in nine languages.
       // A case ending may change the last letters of the name.
       const name = byKey['nav.settings']!.toLowerCase();
       const stem = name.slice(0, Math.max(3, name.length - 3));

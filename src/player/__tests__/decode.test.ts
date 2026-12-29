@@ -328,7 +328,7 @@ describe('guest decode failure reports', () => {
 
     expect(mocks.broadcastSystemMessage).not.toHaveBeenCalled();
     expect(mocks.showToast).toHaveBeenCalledWith(
-      "A device couldn't play this track\nPlayback is continuing for everyone else",
+      'A device failed to decode this track\nPlayback is continuing for everyone else',
     );
     expect(getState('playback.failedTrackKeys').size).toBe(0);
   });

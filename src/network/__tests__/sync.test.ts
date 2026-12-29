@@ -11,7 +11,6 @@ import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
 import { handleData, resetInboundRateLimit } from '../protocol.ts';
 import {
   getSyncPongPlaybackState,
-  getTotalSyncOffsetMs,
   handleAutoSync,
   initSync,
   isSyncPongPlayingFile,
@@ -123,22 +122,6 @@ afterEach(() => {
   setCurrentAudioBuffer(null);
   vi.restoreAllMocks();
   vi.useRealTimers();
-});
-
-describe('getTotalSyncOffsetMs', () => {
-  it('returns 0 initially', () => {
-    expect(getTotalSyncOffsetMs()).toBe(0);
-  });
-
-  it('calculates from localOffset', () => {
-    setState('sync.localOffset', 0.15);
-    expect(getTotalSyncOffsetMs()).toBe(150);
-  });
-
-  it('handles negative offsets', () => {
-    setState('sync.localOffset', -0.05);
-    expect(getTotalSyncOffsetMs()).toBe(-50);
-  });
 });
 
 describe('demo and pending-start manual controls', () => {

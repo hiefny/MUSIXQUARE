@@ -231,7 +231,7 @@ function guardHostRequest(
   requireCurrent = true,
 ): boolean {
   if (getState('network.hostConn')) return false; // Guest — not our job
-  if (!verifyOperator(conn, data)) {
+  if (!verifyOperator(conn)) {
     log.warn(`[YouTube] Rejected ${requestName} from non-OP: ${conn?.peer}`);
     return false;
   }

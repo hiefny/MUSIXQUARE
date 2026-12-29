@@ -14,7 +14,6 @@ import {
   validateMessage,
   registerHandlers,
   registerHandler,
-  hasHandler,
   verifyOperator,
   handleData,
   initProtocol,
@@ -139,16 +138,6 @@ describe('registerHandlers', () => {
     expect(() => {
       registerHandler(MSG.PLAY, () => {});
     }).not.toThrow();
-  });
-
-  it('hasHandler returns true after registration', () => {
-    const uniqueType = ('test-has-handler-' + Date.now()) as MsgType;
-    registerHandler(uniqueType, () => {});
-    expect(hasHandler(uniqueType)).toBe(true);
-  });
-
-  it('hasHandler returns false for unregistered type', () => {
-    expect(hasHandler('never-registered-type-xyz' as MsgType)).toBe(false);
   });
 });
 

@@ -2221,7 +2221,7 @@ function handleTrackChange(data: Record<string, unknown>, conn: DataConnection):
   const hostConn = getState('network.hostConn');
   if (hostConn) return;
 
-  if (!verifyOperator(conn, data)) {
+  if (!verifyOperator(conn)) {
     log.warn(`[Playlist] Rejected request-track-change from non-OP: ${conn?.peer}`);
     return;
   }
@@ -2249,7 +2249,7 @@ function handleRequestNextTrack(data: Record<string, unknown>, conn: DataConnect
   const hostConn = getState('network.hostConn');
   if (hostConn) return;
 
-  if (!verifyOperator(conn, data)) {
+  if (!verifyOperator(conn)) {
     log.warn(`[Playlist] Rejected request-next-track from non-OP: ${conn?.peer}`);
     return;
   }
@@ -2273,7 +2273,7 @@ function handleRequestPrevTrack(data: Record<string, unknown>, conn: DataConnect
   const hostConn = getState('network.hostConn');
   if (hostConn) return;
 
-  if (!verifyOperator(conn, data)) {
+  if (!verifyOperator(conn)) {
     log.warn(`[Playlist] Rejected request-prev-track from non-OP: ${conn?.peer}`);
     return;
   }
@@ -2307,7 +2307,7 @@ function handleRequestSetting(data: Record<string, unknown>, conn: DataConnectio
   const hostConn = getState('network.hostConn');
   if (hostConn) return;
 
-  if (!verifyOperator(conn, data, 'queue.mutate')) {
+  if (!verifyOperator(conn, 'queue.mutate')) {
     log.warn(`[Playlist] Rejected request-setting from non-OP: ${conn?.peer}`);
     return;
   }

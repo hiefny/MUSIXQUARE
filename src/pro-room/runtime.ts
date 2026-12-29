@@ -2569,6 +2569,35 @@ function reconcileEffectsCheckpointEpoch(
     });
 }
 
+/** Accept the settings the server holds, and keep this device's own edits on top of them. */
+function adoptCanonicalSettings(
+  canonical: ProRoomSettingsSyncSnapshot,
+  previousBase: ProRoomSettingsSyncSnapshot | null,
+  forceFullPublish: boolean,
+  notificationGeneration: number,
+): ReturnType<typeof effectsIntent.reconcile> {
+  const latestLocal = captureRoomEffectsState();
+  const latestLocalVolume = getState('audio.masterVolume');
+  const rebased = effectsIntent.reconcile(
+    { effects: latestLocal, masterVolume: latestLocalVolume },
+    canonical,
+    forceFullPublish,
+  );
+  acceptedEffects = canonical;
+  if (
+    !roomEffectsEqual(latestLocal, rebased.effects) ||
+    latestLocalVolume !== rebased.masterVolume
+  ) {
+    applyCanonicalRoomEffects(
+      rebased.effects,
+      rebased.masterVolume,
+      shouldNotifyCanonicalEffects(previousBase, canonical, notificationGeneration),
+    );
+  }
+  completeCanonicalEffectsBaseline(canonical);
+  return rebased;
+}
+
 async function persistRoomEffects(): Promise<void> {
   const lease = playlistRuntimeLease;
   if (!hasEffectsCheckpointAuthority(lease) || !lease || suppressEffectsCheckpoint) {
@@ -2605,25 +2634,15 @@ async function persistRoomEffects(): Promise<void> {
           releaseEffectsCheckpoint(lease);
           return;
         }
-        const latestLocal = captureRoomEffectsState();
-        const latestLocalVolume = getState('audio.masterVolume');
-        const rebased = effectsIntent.reconcile(
-          { effects: latestLocal, masterVolume: latestLocalVolume },
+        const rebased = adoptCanonicalSettings(
           canonical,
+          previousBase,
           forceFullPublish,
+          notificationGeneration,
         );
         desired = rebased.effects;
         desiredVolume = rebased.masterVolume;
         base = canonical;
-        acceptedEffects = canonical;
-        if (!roomEffectsEqual(latestLocal, desired) || latestLocalVolume !== desiredVolume) {
-          applyCanonicalRoomEffects(
-            desired,
-            desiredVolume,
-            shouldNotifyCanonicalEffects(previousBase, canonical, notificationGeneration),
-          );
-        }
-        completeCanonicalEffectsBaseline(canonical);
       }
 
       // A canceled edit may remain audible locally. Only fields owned by a
@@ -2715,25 +2734,15 @@ async function persistRoomEffects(): Promise<void> {
             releaseEffectsCheckpoint(lease);
             return;
           }
-          const latestLocal = captureRoomEffectsState();
-          const latestLocalVolume = getState('audio.masterVolume');
-          const rebased = effectsIntent.reconcile(
-            { effects: latestLocal, masterVolume: latestLocalVolume },
+          const rebased = adoptCanonicalSettings(
             canonical,
+            previousBase,
             forceFullPublish,
+            notificationGeneration,
           );
           desired = rebased.effects;
           desiredVolume = rebased.masterVolume;
           base = canonical;
-          acceptedEffects = canonical;
-          if (!roomEffectsEqual(latestLocal, desired) || latestLocalVolume !== desiredVolume) {
-            applyCanonicalRoomEffects(
-              desired,
-              desiredVolume,
-              shouldNotifyCanonicalEffects(previousBase, canonical, notificationGeneration),
-            );
-          }
-          completeCanonicalEffectsBaseline(canonical);
           if (transient) {
             if (roomEffectsEqual(base.effects, desired) && base.masterVolume === desiredVolume) {
               effectsIntent.settle(token.revision);

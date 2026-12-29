@@ -37,7 +37,12 @@ import {
   OEMBED_PREVIEW_DEBOUNCE_MS,
   YOUTUBE_PLAYLIST_MANIFEST_TIMEOUT_MS,
 } from './constants.ts';
-import { fetchWithTimeout, normalizeExternalTitle, rememberOEmbedMetadata } from './oembed.ts';
+import {
+  fetchWithTimeout,
+  normalizeExternalTitle,
+  readTimedCache,
+  rememberOEmbedMetadata,
+} from './oembed.ts';
 import { isYouTubeUnreachable } from './lookup-failure.ts';
 import {
   extractYouTubePlaylistId,
@@ -168,15 +173,7 @@ function cacheKeyForQuery(query: string): string {
 
 function searchCacheGet(query: string): YouTubeSearchResult[] | null {
   const key = cacheKeyForQuery(query);
-  const cached = _searchResultCache.get(key);
-  if (!cached) return null;
-  if (Date.now() - cached.ts > YOUTUBE_SEARCH_CACHE_TTL_MS) {
-    _searchResultCache.delete(key);
-    return null;
-  }
-  _searchResultCache.delete(key);
-  _searchResultCache.set(key, cached);
-  return cached.results;
+  return readTimedCache(_searchResultCache, key, YOUTUBE_SEARCH_CACHE_TTL_MS)?.results ?? null;
 }
 
 function searchCacheSet(query: string, results: YouTubeSearchResult[]): void {
@@ -389,15 +386,12 @@ function cachePreviewPlaylistManifest(manifest: YouTubePlaylistManifest): void {
 export function getPrefetchedYouTubePlaylistManifest(
   playlistId: string,
 ): YouTubePlaylistManifest | null {
-  const entry = _playlistPreviewManifestCache.get(playlistId);
-  if (!entry) return null;
-  if (Date.now() - entry.ts > YOUTUBE_PLAYLIST_PREVIEW_CACHE_TTL_MS) {
-    _playlistPreviewManifestCache.delete(playlistId);
-    return null;
-  }
-  _playlistPreviewManifestCache.delete(playlistId);
-  _playlistPreviewManifestCache.set(playlistId, entry);
-  return cloneYouTubePlaylistManifest(entry.manifest);
+  const entry = readTimedCache(
+    _playlistPreviewManifestCache,
+    playlistId,
+    YOUTUBE_PLAYLIST_PREVIEW_CACHE_TTL_MS,
+  );
+  return entry && cloneYouTubePlaylistManifest(entry.manifest);
 }
 
 function getStatusText(): HTMLElement | null {

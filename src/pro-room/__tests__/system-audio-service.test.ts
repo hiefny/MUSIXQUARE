@@ -160,6 +160,7 @@ vi.mock('../../network/webrtc-audio-decoder-primer.ts', () => ({
 // mocked Web Audio seam.
 vi.mock('../../player/ownership.ts', () => ({
   claimPlaybackOwner: vi.fn(),
+  isSystemAudioListener: () => receivePlaceholder.current,
   isSystemAudioPlaceholderMeta: (meta: { systemAudioPlaceholder?: boolean } | null) =>
     meta?.systemAudioPlaceholder === true,
   setSystemAudioReceiving: vi.fn(),

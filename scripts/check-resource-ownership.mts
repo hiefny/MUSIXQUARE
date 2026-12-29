@@ -90,9 +90,9 @@
  *     src/network/pro-system-audio-*.ts): writes of `playoutDelayHint` or
  *     `maxBitrate` (an assignment or an object-literal key) and string
  *     literals naming stun.cloudflare.com stay in
- *     src/network/system-audio-media.ts. The eager STUN entries outside those
- *     files (peer.ts, standard-room-prerequisites.ts) are out of scope: they
- *     cannot import the deferred home.
+ *     src/network/system-audio-media.ts. The eager STUN entries of a Standard
+ *     room (api-endpoints.ts) are out of scope: they cannot import the
+ *     deferred home.
  *   CHECK 11 YouTube iframe audio writes (RO-12, Phase 6 T1), per file in
  *     src/: mute(), unMute() and setVolume() calls on a receiver, the iframe
  *     API's methods (a bare mute() is a local function), including a computed
@@ -947,8 +947,8 @@ const RAW_RECEIVING_FLAG_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
 // Phase 5 5A C4-1 moved the receivers' playout-delay hint, the senders'
 // stereo bitrate cap and the Cloudflare Realtime STUN entry out of the route
 // adapters into one deferred module. Only the system-audio route files are
-// scanned: the eager STUN entries in peer.ts and standard-room-prerequisites
-// .ts cannot import a deferred module without pulling it into the first load.
+// scanned: the eager STUN entries in api-endpoints.ts cannot import a deferred
+// module without pulling it into the first load.
 
 const MEDIA_TUNING_HOME = 'src/network/system-audio-media.ts';
 const MEDIA_TUNING_SCOPE_RE = /^src\/network\/(?:pro-)?system-audio-[^/]+\.ts$/u;

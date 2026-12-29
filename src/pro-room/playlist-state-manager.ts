@@ -1,4 +1,5 @@
 import { isPlaylistSlot } from '../core/constants.ts';
+import { createRandomUuid } from '../core/random-id.ts';
 import { delay } from '../core/timers.ts';
 import type { PlaylistTransferMode } from '../types/index.ts';
 import type {
@@ -367,10 +368,7 @@ function jsonByteLength(value: unknown): number {
 }
 
 function defaultQueueItemId(): QueueItemId {
-  if (!globalThis.crypto || typeof globalThis.crypto.randomUUID !== 'function') {
-    throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_SECURE_RANDOM_UNAVAILABLE');
-  }
-  return globalThis.crypto.randomUUID();
+  return createRandomUuid('PRO_ROOM_PLAYLIST_SECURE_RANDOM_UNAVAILABLE');
 }
 
 function assertMetadata(

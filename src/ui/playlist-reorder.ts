@@ -7,7 +7,8 @@ import {
 import {
   PLAYLIST_MOVE_TOLERANCE_PX,
   PLAYLIST_ROW_EASING,
-  edgeAutoScrollVelocity,
+  clamp,
+  createEdgeAutoScroll,
   prefersReducedMotion,
 } from './playlist-motion.ts';
 import { revealWithin } from './scroll-viewport.ts';
@@ -195,10 +196,6 @@ function defaultIsPlaylistVisible(list: HTMLElement): boolean {
   return panel.classList.contains('active');
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
 export function createPlaylistReorderController(
   options: PlaylistReorderOptions,
 ): PlaylistReorderController {
@@ -208,6 +205,7 @@ export function createPlaylistReorderController(
   const { signal } = abort;
 
   let drag: DragState | null = null;
+  const autoScroll = createEdgeAutoScroll(scrollContainer, () => drag, updateDragTarget);
   let keyboard: KeyboardState | null = null;
   let settling: SettlingState | null = null;
   let touchProbe: TouchProbeState | null = null;
@@ -218,7 +216,6 @@ export function createPlaylistReorderController(
   let touchHintFrame: number | null = null;
   let touchHintClientX = 0;
   let touchHintClientY = 0;
-  let autoScrollFrame: number | null = null;
   let lastScrollAt = Number.NEGATIVE_INFINITY;
   let suppressClicksUntil = 0;
   /** A mouse, pen or finger pressed a handle that did not lift; its click does nothing. */
@@ -584,37 +581,6 @@ export function createPlaylistReorderController(
     drag.ghost.style.transform = `translate3d(0, ${translateY}px, 0) scale(1.015)`;
   }
 
-  function autoScrollStep(): void {
-    autoScrollFrame = null;
-    if (!drag) return;
-    // The loop keeps itself alive only while the pointer stays in an armed
-    // zone. It ends on the first frame outside one; pointer input restarts it.
-    const velocity = edgeAutoScrollVelocity(scrollContainer, drag);
-    if (velocity === 0) return;
-    const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
-    const next = clamp(scrollContainer.scrollTop + velocity, 0, maxScroll);
-    if (next !== scrollContainer.scrollTop) {
-      scrollContainer.scrollTop = next;
-      updateDragTarget();
-    }
-    autoScrollFrame = window.requestAnimationFrame(autoScrollStep);
-  }
-
-  function syncAutoScroll(): void {
-    if (!drag || edgeAutoScrollVelocity(scrollContainer, drag) === 0) {
-      stopAutoScroll();
-      return;
-    }
-    if (autoScrollFrame === null) autoScrollFrame = window.requestAnimationFrame(autoScrollStep);
-  }
-
-  function stopAutoScroll(): void {
-    if (autoScrollFrame !== null) {
-      window.cancelAnimationFrame(autoScrollFrame);
-      autoScrollFrame = null;
-    }
-  }
-
   function makeGhost(row: HTMLElement): { ghost: HTMLElement; originTop: number } {
     const rect = row.getBoundingClientRect();
     const bodyRect = document.body.getBoundingClientRect();
@@ -681,7 +647,7 @@ export function createPlaylistReorderController(
     document.body.classList.add('playlist-reorder-active');
     markSource(sourceEntry);
     updateGhostPosition();
-    syncAutoScroll();
+    autoScroll.sync();
 
     if (input === 'long-press') buzz();
   }
@@ -797,7 +763,7 @@ export function createPlaylistReorderController(
     if (!preserveGhost) ghost.remove();
     drag = null;
     if (!preserveGhost) clearSourceState(sourceEntry);
-    stopAutoScroll();
+    autoScroll.stop();
     list.classList.remove('is-reordering');
     scrollContainer.classList.remove('is-playlist-reordering');
     document.body.classList.remove('playlist-reorder-active');
@@ -811,7 +777,7 @@ export function createPlaylistReorderController(
     const beforeId = state.beforeId;
     const changed = beforeId !== state.originalBeforeId;
     const shouldCommit = commit && changed && options.canReorder();
-    stopAutoScroll();
+    autoScroll.stop();
     const releaseRect = state.ghost.getBoundingClientRect();
     if (!shouldCommit && changed) {
       moveSourcePreview(state.sourceEntry, state.originalBeforeId);
@@ -1087,7 +1053,7 @@ export function createPlaylistReorderController(
     drag.lastClientY = event.clientY;
     updateGhostPosition();
     updateDragTarget();
-    syncAutoScroll();
+    autoScroll.sync();
   }
 
   function onPointerUp(event: PointerEvent): void {
@@ -1162,7 +1128,7 @@ export function createPlaylistReorderController(
       drag.lastClientY = touch.clientY;
       updateGhostPosition();
       updateDragTarget();
-      syncAutoScroll();
+      autoScroll.sync();
       return;
     }
     if (!touchProbe) return;
@@ -1492,7 +1458,7 @@ export function createPlaylistReorderController(
       clearAllEntryMotion();
       clearGlobalHint();
       clearTouchHint();
-      stopAutoScroll();
+      autoScroll.stop();
       scrollContainer.classList.remove('is-playlist-reordering');
       abort.abort();
       liveRegion.remove();

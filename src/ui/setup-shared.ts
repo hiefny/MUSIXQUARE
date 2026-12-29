@@ -110,7 +110,8 @@ let _desktopSyncedDiagramNextSibling: Node | null = null;
 /** What the panel's header was last copied from. */
 let _desktopHeaderHtml = '';
 
-function isDesktopLayout(): boolean {
+/** The setup screens stand side by side on a desktop and on a phone held sideways. */
+function isWideSetupLayout(): boolean {
   return window.matchMedia(DESKTOP_LAYOUT_QUERY).matches || isCompactLandscape();
 }
 
@@ -140,7 +141,7 @@ export function syncDesktopLeftPanel(): void {
   const diagramContainer = document.getElementById('desktop-diagram-area');
   if (!headerContainer || !diagramContainer) return;
 
-  if (!isDesktopLayout()) {
+  if (!isWideSetupLayout()) {
     _restoreDesktopDiagram();
     return;
   }

@@ -8,6 +8,7 @@
  */
 
 import { log } from '../core/log.ts';
+import { createRandomUuid } from '../core/random-id.ts';
 import { fetchWithCapability, isCapabilityChallengeCancelled } from '../core/capability.ts';
 import { bus } from '../core/events.ts';
 import { getState } from '../core/state.ts';
@@ -198,14 +199,12 @@ export function getSystemAudioSfuDebugSnapshot() {
 
 function buildCorrelationId(prefix: string): string {
   const room = getState('network.sessionCode') || getState('network.lastJoinCode') || 'session';
-  const id = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : String(Date.now());
-  return `${prefix}-${room}-${id}`.slice(0, 128);
+  return `${prefix}-${room}-${createRandomUuid()}`.slice(0, 128);
 }
 
 function buildTrackName(): string {
   const room = getState('network.sessionCode') || 'session';
-  const id = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : String(Date.now());
-  return `mxqr-system-audio-${room}-stereo-${id}`.slice(0, 160);
+  return `mxqr-system-audio-${room}-stereo-${createRandomUuid()}`.slice(0, 160);
 }
 
 function primeWindowsSfuAudioDecoder(track: MediaStreamTrack): void {

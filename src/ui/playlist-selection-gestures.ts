@@ -23,7 +23,7 @@
  */
 
 import type { QueueItemId } from '../types/index.ts';
-import { PLAYLIST_MOVE_TOLERANCE_PX, edgeAutoScrollVelocity } from './playlist-motion.ts';
+import { PLAYLIST_MOVE_TOLERANCE_PX, createEdgeAutoScroll } from './playlist-motion.ts';
 
 const SELECT_BUTTON_SELECTOR = '.btn-playlist-select[data-queue-item-id]';
 const ENTRY_SELECTOR = '.playlist-entry';
@@ -78,7 +78,11 @@ export function installPlaylistSelectionGestures(
   const abort = new AbortController();
   const { signal } = abort;
   let gesture: Gesture | null = null;
-  let autoScrollFrame = 0;
+  const autoScroll = createEdgeAutoScroll(
+    scrollContainer,
+    () => (gesture?.base ? gesture : null),
+    applyRange,
+  );
   let suppressClicksUntil = 0;
   /** The running two-finger pan's listeners on the rows it started on. */
   let targetListeners = new AbortController();
@@ -138,50 +142,21 @@ export function installPlaylistSelectionGestures(
     state.topEdgeArmed = false;
     state.bottomEdgeArmed = false;
     applyRange();
-    syncAutoScroll();
+    autoScroll.sync();
   }
 
   function move(y: number): void {
     if (!gesture) return;
     gesture.lastClientY = y;
     applyRange();
-    syncAutoScroll();
-  }
-
-  function stopAutoScroll(): void {
-    if (autoScrollFrame) cancelAnimationFrame(autoScrollFrame);
-    autoScrollFrame = 0;
-  }
-
-  function autoScrollStep(): void {
-    autoScrollFrame = 0;
-    const state = gesture;
-    if (!state?.base) return;
-    const velocity = edgeAutoScrollVelocity(scrollContainer, state);
-    if (velocity === 0) return;
-    const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
-    const next = Math.min(maxScroll, Math.max(0, scrollContainer.scrollTop + velocity));
-    if (next !== scrollContainer.scrollTop) {
-      scrollContainer.scrollTop = next;
-      applyRange();
-    }
-    autoScrollFrame = requestAnimationFrame(autoScrollStep);
-  }
-
-  function syncAutoScroll(): void {
-    const state = gesture;
-    if (!state?.base || edgeAutoScrollVelocity(scrollContainer, state) === 0) {
-      stopAutoScroll();
-      return;
-    }
-    if (!autoScrollFrame) autoScrollFrame = requestAnimationFrame(autoScrollStep);
+    autoScroll.sync();
   }
 
   function end(): void {
     const state = gesture;
     gesture = null;
     targetListeners.abort();
-    stopAutoScroll();
+    autoScroll.stop();
     if (!state) return;
     if (state.kind === 'pointer') {
       try {

@@ -12,7 +12,8 @@ import { bus, createBusScope, type BusScope } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
-import { getRoomContext, isActiveStandardRoomCoordinator } from '../rooms/authority.ts';
+import { getRoomContext, isActiveStandardRoomCoordinator, isSameRoom } from '../rooms/authority.ts';
+import type { RoomContext } from '../types/index.ts';
 import { LOCAL_OUTPUT_REALIGN_RETRY_MS, MANUAL_RENDEZVOUS_RETRY_MS } from '../youtube/constants.ts';
 import { guestRendezvousSync } from '../youtube/sync.ts';
 import { isLocalYouTubePaused, setLocalYouTubePaused } from '../youtube/_state.ts';
@@ -40,9 +41,7 @@ interface RejoinRequestPayload {
 
 interface RejoinIdentity {
   generation: number;
-  roomKind: 'standard' | 'pro';
-  roomId: string | null;
-  roomEpoch: number;
+  room: Readonly<RoomContext>;
   queueItemId: string | null;
   demoOutput: LocalFileOutputIdentity | null;
 }
@@ -78,9 +77,7 @@ function matchesLastSuccessfulRejoin(request: RejoinRequest): boolean {
     previous &&
     previous.mode === request.mode &&
     previous.generation === request.identity.generation &&
-    previous.roomKind === request.identity.roomKind &&
-    previous.roomId === request.identity.roomId &&
-    previous.roomEpoch === request.identity.roomEpoch &&
+    isSameRoom(previous.room, request.identity.room) &&
     previous.queueItemId === request.identity.queueItemId &&
     (previous.demoOutput
       ? !!request.identity.demoOutput &&
@@ -90,16 +87,13 @@ function matchesLastSuccessfulRejoin(request: RejoinRequest): boolean {
 }
 
 function captureRequest(payload: RejoinRequestPayload): RejoinRequest {
-  const room = getRoomContext();
   return {
     ...payload,
     retryAttempt: 0,
     heldPause: false,
     identity: {
       generation: rejoinGeneration,
-      roomKind: room.kind,
-      roomId: room.roomId,
-      roomEpoch: room.epoch,
+      room: getRoomContext(),
       queueItemId: getState('playlist.currentQueueItemId'),
       demoOutput:
         payload.mode === 'file' && getState('demo.active')
@@ -122,11 +116,8 @@ function requestStillCurrent(request: RejoinRequest): boolean {
     )
       return false;
   }
-  const room = getRoomContext();
   return (
-    room.kind === request.identity.roomKind &&
-    room.roomId === request.identity.roomId &&
-    room.epoch === request.identity.roomEpoch &&
+    isSameRoom(getRoomContext(), request.identity.room) &&
     getState('playlist.currentQueueItemId') === request.identity.queueItemId
   );
 }
@@ -376,7 +367,7 @@ function requestLocalOutputRejoin(request: RejoinRequest): Promise<boolean> {
       log.warn('[Playback] Local output rejoin failed', error);
       if (
         requestStillCurrent(request) &&
-        request.identity.roomKind === 'pro' &&
+        request.identity.room.kind === 'pro' &&
         request.retryAttempt < LOCAL_OUTPUT_REALIGN_RETRY_MS.length
       ) {
         scheduleRetry(request, LOCAL_OUTPUT_REALIGN_RETRY_MS[request.retryAttempt]!);

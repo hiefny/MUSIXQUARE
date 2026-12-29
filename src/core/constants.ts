@@ -124,6 +124,10 @@ export function clampManualSyncOffset(seconds: number): number {
   return Math.max(-MANUAL_SYNC_OFFSET_LIMIT_SEC, Math.min(MANUAL_SYNC_OFFSET_LIMIT_SEC, seconds));
 }
 
+export function clampManualSyncOffsetMs(ms: number): number {
+  return Math.max(-MANUAL_SYNC_OFFSET_LIMIT_MS, Math.min(MANUAL_SYNC_OFFSET_LIMIT_MS, ms));
+}
+
 // ─── Network ───────────────────────────────────────────────────────
 /** Absolute room capacity. The host occupies device 0; guests use slots 1–99. */
 const MAX_CONNECTED_DEVICES = 100;

@@ -782,6 +782,44 @@ export function initDecodeHandlers(): void {
   initFailedTrackRetry();
 }
 
+/**
+ * Start the PLAY that waited for this guest's track, and ask the host for a
+ * clock sample soon after the sound really runs. `owns` says whether the track
+ * is still the one on this device.
+ */
+async function startPendingGuestPlay(
+  timing: ReturnType<typeof resolveFilePlayTiming>,
+  owns: () => boolean,
+  syncTimer: string,
+): Promise<void> {
+  let recoveredStartFinalized = false;
+  const finalizeRecoveredStart = (): void => {
+    if (recoveredStartFinalized || !owns() || getState('playback.activity') !== 'playing') {
+      return;
+    }
+    recoveredStartFinalized = true;
+    setPendingPlayTime(undefined);
+    bus.emit('sync:arm-initial');
+    setManagedTimer(
+      syncTimer,
+      () => {
+        if (owns()) {
+          bus.emit('sync:request-immediate-ping');
+        }
+      },
+      GUEST_START_SYNC_PING_DELAY_MS,
+    );
+  };
+  const started = await play(timing.offset, timing.scheduleDelay, timing.scheduleDeadlineMs, owns, {
+    timing: 'catch-up',
+    // A Standard guest starts the PLAY that waited for its track with its
+    // screen off, on a clock that kept running (RO-01, App 9.0.851).
+    hiddenStart: 'continuous-clock',
+    onRecoveredStarted: finalizeRecoveredStart,
+  });
+  if (started) finalizeRecoveredStart();
+}
+
 // ─── Load Preloaded Track ───────────────────────────────────────────
 
 /** Keep an explicit retry attached to the exact still-pending encoded owner. */
@@ -1124,42 +1162,7 @@ export async function loadPreloadedTrack(
         getPendingPlayTimeMonotonicSetAt(),
       );
       log.info(`[Preload] Activating playback at ${timing.offset.toFixed(1)}s`);
-      let recoveredStartFinalized = false;
-      const finalizeRecoveredStart = (): void => {
-        if (
-          recoveredStartFinalized ||
-          !ownsPublishedTarget() ||
-          getState('playback.activity') !== 'playing'
-        ) {
-          return;
-        }
-        recoveredStartFinalized = true;
-        setPendingPlayTime(undefined);
-        bus.emit('sync:arm-initial');
-        setManagedTimer(
-          'playback-preload-host-sync',
-          () => {
-            if (ownsPublishedTarget()) {
-              bus.emit('sync:request-immediate-ping');
-            }
-          },
-          GUEST_START_SYNC_PING_DELAY_MS,
-        );
-      };
-      const started = await play(
-        timing.offset,
-        timing.scheduleDelay,
-        timing.scheduleDeadlineMs,
-        ownsPublishedTarget,
-        {
-          timing: 'catch-up',
-          // A Standard guest starts the PLAY that waited for this preload with
-          // its screen off, on a clock that kept running (RO-01, App 9.0.851).
-          hiddenStart: 'continuous-clock',
-          onRecoveredStarted: finalizeRecoveredStart,
-        },
-      );
-      if (started) finalizeRecoveredStart();
+      await startPendingGuestPlay(timing, ownsPublishedTarget, 'playback-preload-host-sync');
     } else if (ownsPublishedTarget()) {
       bus.emit('sync:request-immediate-ping');
     }
@@ -1463,42 +1466,7 @@ export async function finalizeGuestFile(
         getPendingPlayTimeMonotonicSetAt(),
       );
       log.debug(`[Guest] Pending play at ${timing.offset.toFixed(1)}s`);
-      let recoveredStartFinalized = false;
-      const finalizeRecoveredStart = (): void => {
-        if (
-          recoveredStartFinalized ||
-          !ownsTarget() ||
-          getState('playback.activity') !== 'playing'
-        ) {
-          return;
-        }
-        recoveredStartFinalized = true;
-        setPendingPlayTime(undefined);
-        bus.emit('sync:arm-initial');
-        setManagedTimer(
-          'playback-finalize-host-sync',
-          () => {
-            if (ownsTarget()) {
-              bus.emit('sync:request-immediate-ping');
-            }
-          },
-          GUEST_START_SYNC_PING_DELAY_MS,
-        );
-      };
-      const started = await play(
-        timing.offset,
-        timing.scheduleDelay,
-        timing.scheduleDeadlineMs,
-        ownsTarget,
-        {
-          timing: 'catch-up',
-          // A Standard guest starts the PLAY that waited for this file with its
-          // screen off, on a clock that kept running (RO-01, App 9.0.851).
-          hiddenStart: 'continuous-clock',
-          onRecoveredStarted: finalizeRecoveredStart,
-        },
-      );
-      if (started) finalizeRecoveredStart();
+      await startPendingGuestPlay(timing, ownsTarget, 'playback-finalize-host-sync');
     }
 
     if (ownsTarget()) {

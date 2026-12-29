@@ -39,6 +39,7 @@ import {
   prepareRemoteShareWait,
   shouldWaitForRemoteShare,
 } from '../share/remote-share.ts';
+import { isHostBroadcast } from '../rooms/authority.ts';
 import { isArrayBuffer } from './transfer-shared.ts';
 import type { DataConnection, QueueItemId, ResidentFile } from '../types/index.ts';
 import { showToast, showLoader } from '../ui/toast.ts';
@@ -690,16 +691,9 @@ function showRemoteUnavailableUI(data: Record<string, unknown>): void {
 
 // ─── File Receive Handlers ───────────────────────────────────────────
 
-/**
- * Reject broadcast frames not arriving via hostConn. FILE_* messages flow
- * host-to-guest only: the host triggers transfers from its own broadcastFile
- * and unicast pipelines, and guests only trust the authenticated host
- * connection for file state mutations.
- */
-function isHostBroadcast(conn: DataConnection | undefined): boolean {
-  const hostConn = getState('network.hostConn');
-  return !!hostConn && conn === hostConn;
-}
+// FILE_* messages flow host-to-guest only: the host triggers transfers from
+// its own broadcastFile and unicast pipelines, and guests only trust the
+// authenticated host connection for file state mutations (isHostBroadcast).
 
 function retainLoadedSameFileForPrepare(data: Record<string, unknown>): boolean {
   const resident = getState('files.current');

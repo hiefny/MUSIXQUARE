@@ -52,8 +52,8 @@ import { cancelRemoteShareWait } from '../share/remote-share.ts';
 import {
   claimPlaybackOwner,
   createSystemAudioTrackMeta,
+  isSystemAudioListener,
   isSystemAudioOwner,
-  isSystemAudioPlaceholderMeta,
   releasePlaybackOwner,
   setPlaybackIdle,
   setSystemAudioLocallyPaused,
@@ -182,11 +182,6 @@ const debug = {
   watchdogActive: false,
 };
 
-function isSystemAudioPlaceholder(): boolean {
-  const currentMeta = getState('player.currentTrackMeta') as TrackMeta | null;
-  return isSystemAudioPlaceholderMeta(currentMeta);
-}
-
 /**
  * The sharer's own title: the meta src/audio/system-capture.ts claims (and
  * its transition teardown leaves behind, idle) for this device's share. The
@@ -206,7 +201,7 @@ function isSharerMeta(meta: TrackMeta | null): boolean {
  * not on every reconcile of the share.
  */
 export function hasTrustedSystemAudioReception(): boolean {
-  return slot.phase !== 'idle' || isSystemAudioPlaceholder() || getState('systemAudio.isReceiving');
+  return slot.phase !== 'idle' || isSystemAudioListener() || getState('systemAudio.isReceiving');
 }
 
 // ─── Routes ───────────────────────────────────────────────────────
@@ -338,7 +333,7 @@ interface SourceAttachRequest {
  * share stays on widener.input once the slot ended or another owner plays.
  */
 function admitsRoute(route: ReceiveRoute, input: 'attach' | 'resume'): boolean {
-  if (isSystemAudioPlaceholder()) return true;
+  if (isSystemAudioListener()) return true;
   log.debug(
     `[SysAudioGuest] Refused ${route} ${input}: the reception ended or another owner plays`,
   );
@@ -507,7 +502,7 @@ function cancelAllTrustedReceptionWaiters(): void {
  * before it.
  */
 export function awaitTrustedSystemAudioReceptionBoundary(channel: string): Promise<boolean> {
-  if (isSystemAudioPlaceholder()) return Promise.resolve(true);
+  if (isSystemAudioListener()) return Promise.resolve(true);
 
   const expectedGeneration = slot.phase === 'claiming' ? slot.generation : slot.generation + 1;
   const timerName = `sys-audio-guest-trust-gate-${channel}-${++trustedReceptionWaitSeq}`;
@@ -530,7 +525,7 @@ export function awaitTrustedSystemAudioReceptionBoundary(channel: string): Promi
 
     // The trusted START may have committed between the first placeholder
     // check and waiter publication.
-    if (expectedGeneration === slot.generation && isSystemAudioPlaceholder()) {
+    if (expectedGeneration === slot.generation && isSystemAudioListener()) {
       trustedReceptionWaiters.delete(waiter);
       clearManagedTimer(timerName);
       resolve(true);
@@ -553,7 +548,7 @@ function armReceiveWatchdog(): void {
     SYSTEM_AUDIO_RECEIVE_WATCHDOG,
     () => {
       if (getState('systemAudio.isReceiving')) return;
-      if (!isSystemAudioPlaceholder()) return;
+      if (!isSystemAudioListener()) return;
 
       debug.watchdogActive = false;
       debug.watchdogTimedOutAt = Date.now();
@@ -608,7 +603,7 @@ export function interruptTrustedSystemAudioReception(options: {
  * guest-role check.
  */
 export function handOffTrustedSystemAudioReception(): void {
-  if (!isSystemAudioPlaceholder()) return;
+  if (!isSystemAudioListener()) return;
   interruptTrustedSystemAudioReception({ deadline: 'slot' });
 }
 
@@ -634,7 +629,7 @@ export function handOffTrustedSystemAudioReception(): void {
  * the start's placeholder is up ends that start, as any end does.
  */
 export function endTrustedSystemAudioReception(): void {
-  const nestedInStart = slot.phase === 'claiming' && !isSystemAudioPlaceholder();
+  const nestedInStart = slot.phase === 'claiming' && !isSystemAudioListener();
   // Consume the restore point before closing the routes. Synchronous close
   // callbacks and repeated room-leave cleanup must never replay an earlier
   // snapshot. A nested end leaves the start's restore point to the start.
@@ -648,7 +643,7 @@ export function endTrustedSystemAudioReception(): void {
   if (!nestedInStart) slot = { phase: 'idle', generation: slot.generation + 1 };
   cancelAllTrustedReceptionWaiters();
   debug.lastCleanupAt = Date.now();
-  const wasSystemAudioPlaceholder = isSystemAudioPlaceholder();
+  const wasSystemAudioPlaceholder = isSystemAudioListener();
   const wasSlotClaim =
     !nestedInStart &&
     isSystemAudioOwner() &&
@@ -694,7 +689,7 @@ export function beginTrustedSystemAudioReception(
   surface: unknown = 'display',
   options: { readonly deadline: ReceiveDeadline },
 ): boolean {
-  if (isSystemAudioPlaceholder() || slot.phase === 'claiming') {
+  if (isSystemAudioListener() || slot.phase === 'claiming') {
     return false;
   }
   const previous = slot;
@@ -725,7 +720,7 @@ function commitTrustedSystemAudioReception(
   surface: unknown,
   deadline: ReceiveDeadline,
 ): boolean {
-  if (isSystemAudioPlaceholder()) return false;
+  if (isSystemAudioListener()) return false;
   debug.lastStartAt = Date.now();
   debug.lastStartIgnoredReason = '';
   // Never the sharer's title (5B-G4): whether the share is still claimed or

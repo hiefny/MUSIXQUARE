@@ -259,7 +259,7 @@ describe('policy-page accordions', () => {
       privacy,
       terms,
       preloadSource,
-      peerSource,
+      endpointsSource,
       accountAuthSource,
       proRoomSource,
       proBotSource,
@@ -268,7 +268,7 @@ describe('policy-page accordions', () => {
       readDocument(PRIVACY_PATH, 'https://musixquare.com/privacy'),
       readDocument(TERMS_PATH, 'https://musixquare.com/terms'),
       readFile('src/storage/preload.ts', 'utf8'),
-      readFile('src/network/peer.ts', 'utf8'),
+      readFile('src/network/api-endpoints.ts', 'utf8'),
       readFile('cloudflare/account-auth.ts', 'utf8'),
       readFile('cloudflare/pro-room-worker.ts', 'utf8'),
       readFile('cloudflare/pro-bot.ts', 'utf8'),
@@ -386,7 +386,7 @@ describe('policy-page accordions', () => {
       expect(text).toContain(`there is no time limit, in ${standardRooms} and PRO rooms`);
       expect(text).not.toContain('PRO LAN-direct');
     }
-    expect(peerSource).toContain('stun:stun.l.google.com');
+    expect(endpointsSource).toContain('stun:stun.l.google.com');
     expect(privacyText).toContain('public STUN servers run by Google and Cloudflare');
     expect(faqText).not.toContain('Only the host can add local files');
     expect(faqText).not.toContain('Remote preload is not supported');

@@ -86,6 +86,7 @@ import { getQueueItemById } from '../player/queue-model.ts';
 import { getGuestFilePauseTime } from '../player/guest-file-pause.ts';
 import {
   getRoomContext,
+  isSameRoom,
   hasRoomCapability,
   isCoordinator,
   isStandardRoomRole,
@@ -284,15 +285,8 @@ function captureDemoRoomIdentity(): DemoRoomIdentity {
 }
 
 function isCurrentDemoRoom(expected: Readonly<DemoRoomIdentity>): boolean {
-  const room = getRoomContext();
-  const roomId =
-    room.kind === 'standard'
-      ? (room.roomId ?? (getState('network.sessionCode') || null))
-      : room.roomId;
   return (
-    room.kind === expected.kind &&
-    roomId === expected.roomId &&
-    room.epoch === expected.epoch &&
+    isSameRoom(captureDemoRoomIdentity(), expected) &&
     (expected.kind !== 'standard' ||
       (getState('network.myId') === expected.standardPeerId &&
         getState('network.hostConn') === expected.standardHostConnection))
@@ -2436,9 +2430,9 @@ export function initDemoMode(options: { suppressFirstRunPrompt?: boolean } = {})
   });
   _busScope.on('network:device-list-update', () => syncDemoSessionCopy());
   _busScope.on('network:peer-connected', (conn) => sendDemoBootstrap(conn as DataConnection));
-  // HOT path: the host rewrites connectedPeers on every guest SYNC_PING
-  // (1/s per guest) — without the demo.active gate this regenerated the
-  // hidden demo panel's QR + DOM continuously for the whole session.
+  // The host rewrites connectedPeers when a guest joins or leaves and when a
+  // right or a transfer state changes — without the demo.active gate each of
+  // those would rebuild the hidden demo panel's QR + DOM.
   // Demo entry itself calls syncDemoSessionCopy via setDemoDomActive.
   _busScope.on('state:network.connectedPeers', () => {
     if (getState('demo.active')) syncDemoSessionCopy();

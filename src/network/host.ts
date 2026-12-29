@@ -514,6 +514,27 @@ function changesDeviceListEntry(before: ConnectedPeer, after: ConnectedPeer): bo
   );
 }
 
+/** Tell a device that the room is full and end its connection in the same step. */
+function refuseFullRoomAtOnce(conn: DataConnection): void {
+  const sendFullAndClose = () => {
+    try {
+      conn.send({
+        type: MSG.SESSION_FULL,
+        i18nKey: 'network.session_full_detail',
+      });
+    } catch {
+      /* noop */
+    }
+    try {
+      conn.close();
+    } catch {
+      /* noop */
+    }
+  };
+  if (conn.open) sendFullAndClose();
+  else conn.on('open', sendFullAndClose);
+}
+
 // ─── Host: Incoming Connection ──────────────────────────────────────
 
 export function handleHostIncomingConnection(conn: DataConnection): void {
@@ -664,23 +685,7 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
   const preferredSlot = peerSlotByPeerId.get(peerId) || null;
   const slot = getAvailablePeerSlot(preferredSlot, peerId);
   if (!slot) {
-    const sendFullAndClose = () => {
-      try {
-        conn.send({
-          type: MSG.SESSION_FULL,
-          i18nKey: 'network.session_full_detail',
-        });
-      } catch {
-        /* noop */
-      }
-      try {
-        conn.close();
-      } catch {
-        /* noop */
-      }
-    };
-    if (conn.open) sendFullAndClose();
-    else conn.on('open', sendFullAndClose);
+    refuseFullRoomAtOnce(conn);
     return;
   }
   assignPeerSlot(peerId, slot);
@@ -748,23 +753,7 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
       const { [peerId]: _drop, ...restLabels } = labelsAfterReject;
       setState('network.peerLabels', restLabels);
     }
-    const sendFullAndClose = () => {
-      try {
-        conn.send({
-          type: MSG.SESSION_FULL,
-          i18nKey: 'network.session_full_detail',
-        });
-      } catch {
-        /* noop */
-      }
-      try {
-        conn.close();
-      } catch {
-        /* noop */
-      }
-    };
-    if (conn.open) sendFullAndClose();
-    else conn.on('open', sendFullAndClose);
+    refuseFullRoomAtOnce(conn);
     return;
   }
   setState('network.connectedPeers', [...currentPeers, peerObj]);

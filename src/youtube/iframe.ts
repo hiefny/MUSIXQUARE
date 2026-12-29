@@ -31,7 +31,12 @@ import {
   forgetTrackLoadFailureNotice,
   isTrackLoadFailureNoticed,
 } from '../player/track-load-notice.ts';
-import { getRoomContext, hasRoomCapability, isStandardRoomMember } from '../rooms/authority.ts';
+import {
+  getRoomContext,
+  hasRoomCapability,
+  isSameRoom,
+  isStandardRoomMember,
+} from '../rooms/authority.ts';
 import { handleProRoomTrackMetadata } from '../pro-room/media-hooks.ts';
 import {
   routeProPlaybackCommand,
@@ -169,7 +174,7 @@ import {
   PRO_YOUTUBE_UNBARRIERED_PREPARE_TIMEOUT_MS,
 } from './constants.ts';
 
-import type { NextTrackOptions, PlaylistItem, QueueItemId } from '../types/index.ts';
+import type { NextTrackOptions, PlaylistItem, QueueItemId, RoomContext } from '../types/index.ts';
 import type { YouTubePlayerInstance, YTNamespace, YTPlayerConfig } from './_state.ts';
 import type { YouTubeStartClaimKind } from './start-ownership.ts';
 declare const YT: YTNamespace;
@@ -300,8 +305,7 @@ interface DeferredStandardHostRepeatOne {
   videoId: string;
   sessionId: number;
   sessionCode: string;
-  roomId: string | null;
-  roomEpoch: number;
+  room: Readonly<RoomContext>;
   metadataDeadlineAt: number | null;
 }
 
@@ -331,12 +335,10 @@ function pollDeferredStandardHostRepeatOne(token: number): void {
   const deferred = deferredStandardHostRepeatOne;
   if (!deferred || deferred.token !== token) return;
 
-  const room = getRoomContext();
   const hardIdentityMatches =
     isPlaybackModeYouTube() &&
-    room.kind === 'standard' &&
-    room.roomId === deferred.roomId &&
-    room.epoch === deferred.roomEpoch &&
+    deferred.room.kind === 'standard' &&
+    isSameRoom(getRoomContext(), deferred.room) &&
     !getState('network.hostConn') &&
     !isStandardRoomMember() &&
     getState('playlist.repeatMode') === 2 &&
@@ -422,7 +424,6 @@ function restartRepeatOneAfterStandardHostManualOffsetSettles(player: YouTubePla
   if (!queueItemId || !videoId) return;
 
   const token = ++deferredStandardHostRepeatOneToken;
-  const room = getRoomContext();
   deferredStandardHostRepeatOne = {
     token,
     player,
@@ -431,8 +432,7 @@ function restartRepeatOneAfterStandardHostManualOffsetSettles(player: YouTubePla
     videoId,
     sessionId: getCurrentSessionId(),
     sessionCode: getState('network.sessionCode'),
-    roomId: room.roomId,
-    roomEpoch: room.epoch,
+    room: getRoomContext(),
     metadataDeadlineAt: null,
   };
   afterStandardHostManualOffsetTransaction(() => pollDeferredStandardHostRepeatOne(token));

@@ -1048,6 +1048,12 @@ describe('participant-local output rejoin', () => {
     setState('playlist.currentQueueItemId', secondQueueItemId);
     bus.emit('playback:local-output-rejoin', request);
     await vi.waitFor(() => expect(refreshPosition).toHaveBeenCalledTimes(2));
+
+    // The same track in a later visit to the room is not the one that succeeded.
+    const room = getState('room.context');
+    setState('room.context', { ...room, epoch: room.epoch + 1 });
+    bus.emit('playback:local-output-rejoin', request);
+    await vi.waitFor(() => expect(refreshPosition).toHaveBeenCalledTimes(3));
   });
 
   it('ends the success cooldown on time after the device clock was set back', async () => {

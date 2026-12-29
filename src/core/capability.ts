@@ -1,7 +1,9 @@
 import { CAPABILITY_PROOF_PREFIX } from '../../cloudflare/app-capability-contract.ts';
 import {
   cancelResponseBody,
+  createAbortError,
   readBoundedJsonResponse,
+  settleWithAbort,
   withRequestDeadline,
 } from './request-lifetime.ts';
 
@@ -125,41 +127,8 @@ function createCapabilityChallengeCancelledError(reason: string): Error {
   return error;
 }
 
-function createAbortError(signal?: AbortSignal): Error {
-  if (signal?.reason instanceof Error) return signal.reason;
-  const error = new Error(
-    typeof signal?.reason === 'string' && signal.reason ? signal.reason : 'Operation aborted',
-  );
-  error.name = 'AbortError';
-  return error;
-}
-
 function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) throw createAbortError(signal);
-}
-
-/** Let one caller abandon shared UI work without cancelling another caller's challenge. */
-function settleWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
-  if (!signal) return promise;
-
-  return new Promise<T>((resolve, reject) => {
-    let settled = false;
-    const finish = (callback: () => void) => {
-      if (settled) return;
-      settled = true;
-      signal.removeEventListener('abort', onAbort);
-      callback();
-    };
-    const onAbort = () => finish(() => reject(createAbortError(signal)));
-
-    signal.addEventListener('abort', onAbort, { once: true });
-    promise.then(
-      (value) => finish(() => resolve(value)),
-      (error) => finish(() => reject(error)),
-    );
-    // Covers an abort between the caller's initial guard and listener setup.
-    if (signal.aborted) onAbort();
-  });
 }
 
 export function isCapabilityChallengeCancelled(error: unknown): boolean {

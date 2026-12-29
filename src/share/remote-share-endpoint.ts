@@ -15,7 +15,7 @@ function normalizeEndpoint(value: unknown): string | null {
   }
 }
 
-function isProductionAppHost(hostname: string): boolean {
+export function isProductionAppHost(hostname: string): boolean {
   const normalized = hostname.trim().toLowerCase();
   return normalized === 'musixquare.com' || normalized.endsWith('.musixquare.com');
 }

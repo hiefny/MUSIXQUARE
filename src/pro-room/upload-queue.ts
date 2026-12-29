@@ -1,3 +1,4 @@
+import { createRandomUuid } from '../core/random-id.ts';
 import { isProRoomUploadSizeAllowed } from './asset-rules.ts';
 import type { ProRoomLocalFileRetryState } from './playlist-state-manager.ts';
 
@@ -86,10 +87,7 @@ interface ProRoomUploadQueueOptions {
 export type UploadQueueListener = () => void;
 
 function defaultUploadId(): string {
-  if (!globalThis.crypto || typeof globalThis.crypto.randomUUID !== 'function') {
-    throw new Error('PRO_ROOM_UPLOAD_SECURE_RANDOM_UNAVAILABLE');
-  }
-  return globalThis.crypto.randomUUID();
+  return createRandomUuid('PRO_ROOM_UPLOAD_SECURE_RANDOM_UNAVAILABLE');
 }
 
 const UPLOAD_SIZE_INVALID = 'PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID';

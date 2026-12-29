@@ -93,11 +93,10 @@ export function isSystemAudioPlaceholderMeta(meta: TrackMeta | null): boolean {
   return meta?.systemAudioPlaceholder === true;
 }
 
-function titleFromFileName(name: string): string {
-  return stripRecognizedAudioFileExtension(name);
-}
-
-export function createFileTrackMeta(name: string, title = titleFromFileName(name)): TrackMeta {
+export function createFileTrackMeta(
+  name: string,
+  title = stripRecognizedAudioFileExtension(name),
+): TrackMeta {
   return {
     type: 'file',
     title,

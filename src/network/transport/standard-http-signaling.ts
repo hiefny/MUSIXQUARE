@@ -1,6 +1,7 @@
 import { STANDARD_SIGNALING_BRIDGE_PREFIX } from '../../../cloudflare/signaling-transport.ts';
 import { fetchWithCapability } from '../../core/capability.ts';
 import {
+  abortableDelay,
   cancelResponseBody,
   readBoundedJsonResponse,
   withRequestDeadline,
@@ -182,21 +183,6 @@ function createCloseEvent(code: number, reason: string, wasClean: boolean): Even
 function createMessageEvent(data: string): Event {
   if (typeof MessageEvent === 'function') return new MessageEvent('message', { data });
   return Object.assign(new Event('message'), { data });
-}
-
-function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
-  if (signal.aborted) return Promise.reject(signal.reason);
-  return new Promise<void>((resolve, reject) => {
-    const timeoutId = globalThis.setTimeout(() => {
-      signal.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
-    const onAbort = () => {
-      globalThis.clearTimeout(timeoutId);
-      reject(signal.reason);
-    };
-    signal.addEventListener('abort', onAbort, { once: true });
-  });
 }
 
 /** Whether a refused open says that the service is stopped for maintenance. */

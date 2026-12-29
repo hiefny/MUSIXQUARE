@@ -10,6 +10,7 @@
 
 import { fetchWithCapability, isCapabilityChallengeCancelled } from '../core/capability.ts';
 import { log } from '../core/log.ts';
+import { createRandomUuid } from '../core/random-id.ts';
 import { SYSTEM_AUDIO_SHARE_LIMIT_MS } from '../core/constants.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { armProRoomDeadline, msUntilProRoomDeadline } from '../pro-room/server-deadline.ts';
@@ -19,12 +20,13 @@ import {
   readBoundedJsonResponse,
   withRequestDeadline,
 } from '../core/request-lifetime.ts';
-import { localFirstApiEndpoints } from './api-endpoints.ts';
+import { localFirstApiEndpoints, normalizeRemoteIceServers } from './api-endpoints.ts';
 import {
   BASE_SFU_ICE_SERVERS,
   SFU_CONTROL_REQUEST_TIMEOUT_MS,
   SFU_CONTROL_RESPONSE_MAX_BYTES,
   applySystemAudioPlayoutDelay,
+  errorToDebugString,
   tuneSystemAudioMusicSender,
 } from './system-audio-media.ts';
 
@@ -233,33 +235,6 @@ function getTurnConfigEndpoints(): string[] {
   return localFirstApiEndpoints('/api/get-turn-config');
 }
 
-function normalizeIceServerUrls(value: unknown): string[] {
-  const urls = Array.isArray(value) ? value : [value];
-  return urls.filter(
-    (url): url is string => typeof url === 'string' && /^(stun|turn|turns):/i.test(url),
-  );
-}
-
-function normalizeRemoteIceServers(value: unknown): RTCIceServer[] {
-  if (!Array.isArray(value)) return [];
-  const result: RTCIceServer[] = [];
-  for (const item of value) {
-    if (!item || typeof item !== 'object') continue;
-    const candidate = item as Record<string, unknown>;
-    const urls = normalizeIceServerUrls(candidate.urls);
-    if (urls.length === 0) continue;
-    const server: RTCIceServer = { urls: urls.length === 1 ? urls[0] : urls };
-    if (typeof candidate.username === 'string' && candidate.username) {
-      server.username = candidate.username;
-    }
-    if (typeof candidate.credential === 'string' && candidate.credential) {
-      server.credential = candidate.credential;
-    }
-    result.push(server);
-  }
-  return result;
-}
-
 async function loadSfuRtcConfig(signal?: AbortSignal): Promise<RTCConfiguration> {
   const iceServers = [...BASE_SFU_ICE_SERVERS];
   for (const endpoint of getTurnConfigEndpoints()) {
@@ -427,14 +402,6 @@ function sessionDescriptionFromInit(
   return { type: description.type, sdp: description.sdp };
 }
 
-function publicErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function randomSuffix(): string {
-  return typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : String(Date.now());
-}
-
 function safeRoomFragment(value?: string): string {
   const normalized = String(value || 'pro-room')
     .replace(/[^A-Za-z0-9_-]/g, '-')
@@ -443,11 +410,11 @@ function safeRoomFragment(value?: string): string {
 }
 
 function buildCorrelationId(prefix: string, roomId?: string): string {
-  return `${prefix}-${safeRoomFragment(roomId)}-${randomSuffix()}`.slice(0, 128);
+  return `${prefix}-${safeRoomFragment(roomId)}-${createRandomUuid()}`.slice(0, 128);
 }
 
 function buildTrackName(roomId?: string): string {
-  return `mxqr-pro-system-audio-${safeRoomFragment(roomId)}-stereo-${randomSuffix()}`.slice(
+  return `mxqr-pro-system-audio-${safeRoomFragment(roomId)}-stereo-${createRandomUuid()}`.slice(
     0,
     MAX_TRACK_NAME_LENGTH,
   );
@@ -892,7 +859,7 @@ export function publishProSystemAudioSfu(
           type: 'publisher-state',
           state: 'failed',
           descriptor: null,
-          message: publicErrorMessage(error),
+          message: errorToDebugString(error),
         });
         stopPublisherInternal(false);
       }
@@ -984,7 +951,7 @@ export async function releaseProSystemAudioSfuPublisherHold(
       type: 'publisher-state',
       state: 'failed',
       descriptor: null,
-      message: publicErrorMessage(error),
+      message: errorToDebugString(error),
     });
     stopPublisherInternal(false);
     throw error;
@@ -1343,7 +1310,7 @@ export function subscribeProSystemAudioSfu(
           type: 'subscriber-state',
           state: 'failed',
           descriptor,
-          message: publicErrorMessage(error),
+          message: errorToDebugString(error),
         });
         stopSubscriberInternal(false);
       }

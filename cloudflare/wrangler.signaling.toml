@@ -65,7 +65,8 @@ name = "PRO_ROOM_AUTHORITY_ROOMS"
 class_name = "MusixquareProRoom"
 script_name = "musixquare-pro-room"
 
-# Shared PRO-room registry used to resolve the current room generation.
+# Shared PRO-room registry used to resolve the current room generation, and
+# the metric buckets where signaling adds its aggregate counts.
 [[d1_databases]]
 binding = "MUSIXQUARE_ADMIN_DB"
 database_name = "musixquare-admin-metrics"

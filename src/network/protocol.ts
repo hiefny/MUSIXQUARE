@@ -19,7 +19,8 @@ import {
   isPlaylistSlot,
 } from '../core/constants.ts';
 import type { MsgType } from '../core/constants.ts';
-import { isQueueItemId, parsePlaylistSnapshot } from '../player/queue-model.ts';
+import { isQueueItemId, MAX_QUEUE_ITEMS, parsePlaylistSnapshot } from '../player/queue-model.ts';
+import { MAX_PLAYLIST_SUB_ITEMS } from '../youtube/constants.ts';
 import type {
   AnyProtocolMsg,
   DataConnection,
@@ -529,13 +530,13 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     typeof d.requestId === 'string' &&
     OPERATOR_FILE_UPLOAD_ID_RE.test(d.requestId) &&
     isPositiveSafeInt(d.fileCount) &&
-    (d.fileCount as number) <= 1000,
+    (d.fileCount as number) <= MAX_QUEUE_ITEMS,
   [MSG.OPERATOR_FILE_UPLOAD_BATCH_COMPLETE]: (d) =>
     hasExactKeys(d, ['type', 'requestId', 'committedCount']) &&
     typeof d.requestId === 'string' &&
     OPERATOR_FILE_UPLOAD_ID_RE.test(d.requestId) &&
     isPositiveSafeInt(d.committedCount) &&
-    (d.committedCount as number) <= 1000,
+    (d.committedCount as number) <= MAX_QUEUE_ITEMS,
   [MSG.OPERATOR_FILE_UPLOAD_CHUNK]: (d) =>
     hasExactKeys(d, ['type', 'requestId', 'sessionId', 'chunkIndex', 'chunk']) &&
     typeof d.requestId === 'string' &&
@@ -654,7 +655,8 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     ]) &&
     hasYouTubeZeroStartIdentity(d) &&
     isYouTubeVideoId(d.videoId) &&
-    (d.subIndex === null || (isNonNegInt(d.subIndex) && (d.subIndex as number) < 5000)) &&
+    (d.subIndex === null ||
+      (isNonNegInt(d.subIndex) && (d.subIndex as number) < MAX_PLAYLIST_SUB_ITEMS)) &&
     isNonNegFiniteSafeNumber(d.prepareAtHost) &&
     isNonNegFiniteSafeNumber(d.decisionAtHost) &&
     isNonNegFiniteSafeNumber(d.startDeadlineAtHost) &&
@@ -739,17 +741,16 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     isNonNegFiniteSafeNumber(d.hostTime) &&
     isYouTubePosition(d.positionSec) &&
     isYouTubePlayerState(d.playerState),
-  // Each index is capped at 5000 (YouTube playlist max, matches YOUTUBE_PLAYLIST_INFO
-  // ids cap) — the handler pads youtube.subItemsMap[pid].titles up to it, so
+  // Each index is capped like the ids of YOUTUBE_PLAYLIST_INFO — the handler pads youtube.subItemsMap[pid].titles up to it, so
   // an uncapped index would grow that array to billions of empty slots (OOM).
   [MSG.YOUTUBE_SUB_TITLE_UPDATE]: (d) =>
     typeof d.playlistId === 'string' &&
     Array.isArray(d.updates) &&
-    d.updates.length <= 5000 &&
+    d.updates.length <= MAX_PLAYLIST_SUB_ITEMS &&
     d.updates.every(
       (update: { index?: unknown; title?: unknown } | null) =>
         isNonNegInt(update?.index) &&
-        (update?.index as number) < 5000 &&
+        (update?.index as number) < MAX_PLAYLIST_SUB_ITEMS &&
         typeof update?.title === 'string',
     ),
   // Without per-element validation a compromised host or a caller that
@@ -757,8 +758,8 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
   // with attacker-controlled strings; youtube/handlers.ts then calls
   // player.loadVideoById(ids[subIdx]) with whatever's there. videoId is
   // always 11 chars URL-safe base64 in YouTube's spec; matches search.ts
-  // search-result normalization. Length cap = 5000 (YouTube's own playlist
-  // max), not 200 — large playlists are a first-class app feature (see
+  // search-result normalization. The length cap is YouTube's own playlist
+  // max, not 200 — large playlists are a first-class app feature (see
   // index-before-add flow).
   [MSG.YOUTUBE_PLAYLIST_INFO]: (d) => {
     const ids = d.ids;
@@ -768,7 +769,7 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
       d.playlistId.length > 0 &&
       d.playlistId.length <= 64 &&
       Array.isArray(ids) &&
-      ids.length <= 5000 &&
+      ids.length <= MAX_PLAYLIST_SUB_ITEMS &&
       ids.every((x) => typeof x === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(x)) &&
       Array.isArray(titles) &&
       // Titles are lazy-filled after IDs, so partial arrays are valid.
@@ -777,7 +778,9 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     );
   },
   [MSG.REQUEST_YOUTUBE_SUB_SEEK]: (d) =>
-    isQueueItemId(d.queueItemId) && isNonNegInt(d.subIdx) && (d.subIdx as number) < 5000,
+    isQueueItemId(d.queueItemId) &&
+    isNonNegInt(d.subIdx) &&
+    (d.subIdx as number) < MAX_PLAYLIST_SUB_ITEMS,
   [MSG.REQUEST_YOUTUBE_PLAY]: (d) => isQueueItemId(d.queueItemId),
   [MSG.REQUEST_YOUTUBE_PAUSE]: (d) => isQueueItemId(d.queueItemId),
   [MSG.REQUEST_YOUTUBE_TOGGLE]: (d) => isQueueItemId(d.queueItemId),
@@ -799,7 +802,7 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     isNonNegSafeInt(d.baseRevision) &&
     Array.isArray(d.queueItemIds) &&
     d.queueItemIds.length > 0 &&
-    d.queueItemIds.length <= 1000 &&
+    d.queueItemIds.length <= MAX_QUEUE_ITEMS &&
     d.queueItemIds.every(isQueueItemId) &&
     new Set(d.queueItemIds).size === d.queueItemIds.length,
   [MSG.REQUEST_PLAYLIST_SWITCH]: (d) =>
@@ -813,7 +816,7 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     isNonNegSafeInt(d.baseRevision) &&
     Array.isArray(d.queueItemIds) &&
     d.queueItemIds.length > 0 &&
-    d.queueItemIds.length <= 1000 &&
+    d.queueItemIds.length <= MAX_QUEUE_ITEMS &&
     d.queueItemIds.every(isQueueItemId) &&
     new Set(d.queueItemIds).size === d.queueItemIds.length &&
     Array.isArray(d.targetSlots) &&

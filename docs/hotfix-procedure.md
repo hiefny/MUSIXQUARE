@@ -797,10 +797,10 @@ Use this when stale clients are likely to keep hitting a severe bug.
    npm run format:check
    npm test
    npm run check:workers
-   npm run build:checked
    ```
 
-5. Commit on a hotfix branch, merge a reviewed pull request into `main`, and
+5. Commit on a hotfix branch, then run `npm run build:checked`: its cache guard
+   reads committed history. Merge a reviewed pull request into `main`, and
    wait for its exact-SHA CI candidate. If the incident cannot wait for that
    path, use the separately guarded
    [local emergency deployment](#local-emergency-deployment) rather than
@@ -1006,10 +1006,9 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   own Signaling step right after the step that takes the App below 9.0.851.
 - Once the PRO Worker that first sends PRO snapshot schemaVersion 2 is live (the `pro-room`
   release of merge `0e5a9b87` (#528), Production Release 40901986997, which deployed PRO Worker
-  version `ef882f7c` on 2026-10-30 at 00:30 KST after the floor reached 795; it stayed live
-  until the PRO-only cleanup release after 9.0.25 replaced it, see the end of this bullet), an
-  App rollback below 9.0.22 (build 795), the first
-  build that reads that schema, runs only in this order: (1) the PRO Worker to the version in
+  version `ef882f7c` on 2026-10-30 at 00:30 KST after the floor reached 795; the end
+  of this bullet covers the PRO Workers after it), an App rollback below 9.0.22 (build 795), the
+  first build that reads that schema, runs only in this order: (1) the PRO Worker to the version in
   that release's recovery checkpoint (the 9.0.22 PRO Worker: 9.0.22 / v795, merge `71f5b96c`,
   PRO Worker version `6abc7131`), (2) when the App goes below 9.0.15,
   step (1) of the Signaling bullet above, (3) `lower` to the target build, (4) the App. Rolling
@@ -1060,46 +1059,18 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   `app` run's automated recovery returns the App to its checkpoint, but `main` keeps an App that
   reads only schemaVersion 2 and an empty value, so the check stops nothing and this bullet's
   default pull request would ship that App with a PRO Worker that sends schemaVersion 1).
-  The first schemaVersion 2 PRO Worker stayed live until the PRO-only cleanup release after
-  9.0.25 (the `pro-room` release of merge `683074bc` (#537), Production Release 41044220520,
-  which deployed PRO Worker version `e7657f88` on 2026-10-30 at 19:56 KST) replaced it. The
-  PRO-only cleanup Worker (`e7657f88`) no longer reads the 2999 ms zero-start deadline of a
-  transition stored before schemaVersion 2 and its CORS allow list no longer names the two retired
-  opt-in headers, but it still sends schemaVersion 2 and writes the same records byte for byte. So
-  what this bullet and the next say while the first schemaVersion 2 PRO Worker is live holds while
-  the PRO-only cleanup Worker (`e7657f88`) is live, the first schemaVersion 2 PRO Worker
-  (`ef882f7c`) is the cleanup release's recovery checkpoint and stays the floor for a manual PRO
-  rollback, and the PRO steps of both orders still go to the 9.0.22 PRO Worker.
-  The PRO-only cleanup Worker stayed live until 9.0.845 (the `all` release of merge `8bf07f29`
-  (#646), Production Release 45865175393, which deployed PRO Worker version `6ec2b944` on 2026-11-27
-  at 02:11 KST) replaced it. Its changed PRO paths are only the service-control object (a status page
-  note role for a third named object), the shared maintenance module and the admin metrics D1
-  baseline; its room code is the cleanup Worker's, so it still sends schemaVersion 2 and writes the
-  same records. What this bullet and the next say while the cleanup Worker is live therefore holds
-  while the 9.0.845 PRO Worker is live, the cleanup Worker (`e7657f88`) is the 9.0.845 release's PRO
-  recovery checkpoint, `ef882f7c` stays the floor for a manual PRO rollback, and the PRO steps of
-  both orders still go to the 9.0.22 PRO Worker.
-  The 9.0.845 PRO Worker stayed live until 9.0.850 (the `all` release of merge `3682d6d7` (#657),
-  Production Release 46556005830, which deployed PRO Worker version `8eca2c6c` on 2026-12-01 at
-  10:48 KST) replaced it. Its changed PRO paths are only the maintenance gate (in-session PRO
-  traffic is served from the isolate's last known maintenance state when the shared read fails or
-  is late), the clock reply's arrival and send stamps and more diagnostic reasons; its room code
-  does not change, so it still sends schemaVersion 2 and writes the same records. What this bullet
-  and the next say while the 9.0.845 PRO Worker is live therefore holds while the 9.0.850 PRO
-  Worker is live, the 9.0.845 PRO Worker (`6ec2b944`) is the 9.0.850 release's PRO recovery
-  checkpoint, `ef882f7c` stays the floor for a manual PRO rollback, and the PRO steps of both
-  orders still go to the 9.0.22 PRO Worker.
-  The 9.0.850 PRO Worker stayed live until 9.0.851 (the `all` release of merge `49e8ad8b` (#659),
-  Production Release 46846309818, which deployed PRO Worker version `83ed4157` on 2026-12-02 at
-  18:00 KST) replaced it with the same runtime code (9.0.851 changed no PRO Worker path). What
-  this bullet and the next say while the 9.0.850 PRO Worker is live therefore holds while the
-  9.0.851 PRO Worker is live, the 9.0.850 PRO Worker (`8eca2c6c`) is the 9.0.851 release's PRO
-  recovery checkpoint, `ef882f7c` stays the floor for a manual PRO rollback, and the PRO steps
-  of both orders still go to the 9.0.22 PRO Worker.
+  Every later PRO Worker, from the PRO-only cleanup release after 9.0.25 (the `pro-room` release of
+  merge `683074bc` (#537), PRO Worker version `e7657f88`) on, still sends schemaVersion 2 and writes
+  the same room records; values added since are optional, and earlier PRO Workers ignore them. So what
+  this bullet and the next say while the first schemaVersion 2 PRO Worker is live holds while any
+  later one is live, the first schemaVersion 2 PRO Worker (`ef882f7c`, the cleanup release's recovery
+  checkpoint) stays the floor for a manual PRO rollback, and the PRO steps of both orders still go to
+  the 9.0.22 PRO Worker. Section 4 of the [release record](release-record.md) has the boundaries that
+  later releases added; one is that the App goes back first while App 9.0.882 or later is live.
 - Once 9.0.25 (build 798), the App that no longer reads PRO snapshot schemaVersion 1, is live
   (the `app` release of merge `b8ae59e7` (#532), Production Release 40964572017, which deployed
   App version `b4e8fc56` on 2026-10-30 at 07:18 KST after the PRO Worker of the previous bullet;
-  9.0.26 replaced it, see the end of this bullet), never roll the PRO Worker back below the PRO
+  the end of this bullet covers the Apps after it), never roll the PRO Worker back below the PRO
   Worker that first sends schemaVersion 2 (version `ef882f7c`) by hand. This holds after an App
   rollback too: a 9.0.25 tab stays open until it reloads. Under an earlier PRO Worker such a tab
   refuses every snapshot answer with `INVALID_RESPONSE`, refuses a live LAN-direct share's numeric
@@ -1132,260 +1103,11 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   `MXQR_PRO_ROOM_REQUIRED_APP_BUILD` is empty from 9.0.25 on, so the floor check does not stop
   that repair. The PRO Worker's load-time conversion of a stored numeric LAN-direct
   `liveExpiresAt` to null stays in every later PRO Worker: a room not loaded since keeps the
-  number, and a 9.0.25 tab would drop that room's heartbeat replies. 9.0.25 stayed live until
-  9.0.26 (build 799, the `app` release of merge `cbbc56d9` (#534), Production Release
-  41001009672, which deployed App version `b8dc4281` on 2026-10-30 at 13:08 KST) replaced it.
-  9.0.26 does not read schemaVersion 1 either, so what this bullet says of 9.0.25 and its tabs
-  holds for 9.0.26 and its tabs, and step (1) of both orders still goes to the 9.0.25 release's
-  checkpoint App (9.0.24, `dd820d37`), not to the 9.0.26 release's checkpoint App (9.0.25,
-  `b4e8fc56`, which reads only schemaVersion 2). 9.0.26 stayed live until 9.0.27 (build 800, the
-  `app` release of merge `23f29283` (#536), Production Release 41115623163, which deployed App
-  version `e3457d38` on 2026-10-31 at 04:31 KST) replaced it. 9.0.27 does not read schemaVersion 1
-  either, so the same holds for 9.0.27 and its tabs, and step (1) of both orders does not go to
-  the 9.0.27 release's checkpoint App (9.0.26, `b8dc4281`, which reads only schemaVersion 2).
-  9.0.27 stayed live until 9.0.28 (build 801, the `app` release of merge `aa7baad5` (#545),
-  Production Release 41160043955, which deployed App version `89ad188d` on 2026-10-31 at 11:29
-  KST) replaced it. 9.0.28 does not read schemaVersion 1 either, so the same holds for 9.0.28 and
-  its tabs, and step (1) of both orders does not go to the 9.0.28 release's checkpoint App
-  (9.0.27, `e3457d38`, which reads only schemaVersion 2). 9.0.28 stayed live until 9.0.29 (build
-  802, the `app` release of merge `c4667abc` (#548), Production Release 41210993444, which
-  deployed App version `f9c684cb` on 2026-10-31 at 23:39 KST) replaced it. 9.0.29 does not read
-  schemaVersion 1 either, so the same holds for 9.0.29 and its tabs, and step (1) of both orders
-  does not go to the 9.0.29 release's checkpoint App (9.0.28, `89ad188d`, which reads only
-  schemaVersion 2). 9.0.29 stayed live until 9.0.30 (build 803, the `app` release of merge
-  `3c098e9d` (#550), Production Release 41237978646, which deployed App version `50e0527d` on
-  2026-11-01 at 05:17 KST) replaced it. 9.0.30 does not read schemaVersion 1 either, so the same
-  holds for 9.0.30 and its tabs, and step (1) of both orders does not go to the 9.0.30 release's
-  checkpoint App (9.0.29, `f9c684cb`, which reads only schemaVersion 2). 9.0.30 stayed live until
-  9.0.31 (build 804, the `app` release of merge `ba28943e` (#555), Production Release
-  41315218029, which deployed App version `dff554a2` on 2026-11-01 at 23:17 KST) replaced it.
-  9.0.31 does not read schemaVersion 1 either, so the same holds for 9.0.31 and its tabs, and step
-  (1) of both orders does not go to the 9.0.31 release's checkpoint App (9.0.30, `50e0527d`, which
-  reads only schemaVersion 2). 9.0.31 stayed live until 9.0.32 (build 805, the `app` release of
-  merge `3ea689b9` (#557), Production Release 41347347201, which deployed App version `e19b7085`
-  on 2026-11-02 at 05:34 KST) replaced it. 9.0.32 does not read schemaVersion 1 either, so the
-  same holds for 9.0.32 and its tabs, and step (1) of both orders does not go to the 9.0.32
-  release's checkpoint App (9.0.31, `dff554a2`, which reads only schemaVersion 2). 9.0.32 stayed
-  live until 9.0.33 (build 806, the `app` release of merge `4faf38d9` (#560), Production Release
-  41386906358, which deployed App version `047e6f68` on 2026-11-02 at 13:12 KST) replaced it.
-  9.0.33 does not read schemaVersion 1 either, so the same holds for 9.0.33 and its tabs, and step
-  (1) of both orders does not go to the 9.0.33 release's checkpoint App (9.0.32, `e19b7085`, which
-  reads only schemaVersion 2). 9.0.33 stayed live until 9.0.34 (build 807, the `app` release of
-  merge `cd8eaf47` (#563), Production Release 41443521522, which deployed App version `b5278b0b`
-  on 2026-11-02 at 21:20 KST) replaced it. 9.0.34 does not read schemaVersion 1 either, so the
-  same holds for 9.0.34 and its tabs, and step (1) of both orders does not go to the 9.0.34
-  release's checkpoint App (9.0.33, `047e6f68`, which reads only schemaVersion 2). 9.0.34 stayed
-  live until 9.0.35 (build 808, the `app` release of merge `cfa81bdc` (#565), Production Release
-  41597588008, which deployed App version `6bba4c8e` on 2026-11-03 at 16:40 KST) replaced it.
-  9.0.35 does not read schemaVersion 1 either, so the same holds for 9.0.35 and its tabs, and step
-  (1) of both orders does not go to the 9.0.35 release's checkpoint App (9.0.34, `b5278b0b`, which
-  reads only schemaVersion 2). 9.0.35 stayed live until 9.0.36 (build 809, the `app` release of
-  merge `6f9cf6f8` (#567), Production Release 41643392133, which deployed App version `385d84fe`
-  on 2026-11-03 at 22:22 KST) replaced it. 9.0.36 does not read schemaVersion 1 either, so the
-  same holds for 9.0.36 and its tabs, and step (1) of both orders does not go to the 9.0.36
-  release's checkpoint App (9.0.35, `6bba4c8e`, which reads only schemaVersion 2). 9.0.36 stayed
-  live until 9.0.37 (build 810, the `app` release of merge `d1665230` (#570), Production Release
-  41775435927, which deployed App version `80534771` on 2026-11-04 at 13:51 KST) replaced it.
-  9.0.37 does not read schemaVersion 1 either, so the same holds for 9.0.37 and its tabs, and step
-  (1) of both orders does not go to the 9.0.37 release's checkpoint App (9.0.36, `385d84fe`, which
-  reads only schemaVersion 2). 9.0.37 stayed live until 9.0.38 (build 811, the `app` release of
-  merge `9e62c26c` (#572), Production Release 41913839299, which deployed App version `984397d9`
-  on 2026-11-05 at 06:14 KST) replaced it. 9.0.38 does not read schemaVersion 1 either, so the
-  same holds for 9.0.38 and its tabs, and step (1) of both orders does not go to the 9.0.38
-  release's checkpoint App (9.0.37, `80534771`, which reads only schemaVersion 2). 9.0.38 stayed live
-  until 9.0.39 (build 812, the `app` release of merge `5b3cfcb0` (#574), Production Release
-  42026274351, which deployed App version `4cf5e560` on 2026-11-05 at 21:22 KST) replaced it.
-  9.0.39 does not read schemaVersion 1 either, so the same holds for 9.0.39 and its tabs, and step
-  (1) of both orders does not go to the 9.0.39 release's checkpoint App (9.0.38, `984397d9`, which
-  reads only schemaVersion 2). 9.0.39 stayed live until 9.0.40 (build 813, the `app` release of
-  merge `b44cbbfb` (#576), Production Release 42170829938, which deployed App version `e61f7de9` on
-  2026-11-06 at 14:53 KST) replaced it. 9.0.40 does not read schemaVersion 1 either, so the same
-  holds for 9.0.40 and its tabs, and step (1) of both orders does not go to the 9.0.40 release's
-  checkpoint App (9.0.39, `4cf5e560`, which reads only schemaVersion 2). 9.0.40 stayed live until
-  9.0.41 (build 814, the `app` release of merge `91f6bb0c` (#579), Production Release 42852117870,
-  which deployed App version `a89ade21` on 2026-11-11 at 01:14 KST) replaced it. 9.0.41 does not
-  read schemaVersion 1 either, so the same holds for 9.0.41 and its tabs, and step (1) of both
-  orders does not go to the 9.0.41 release's checkpoint App (9.0.40, `e61f7de9`, which reads only
-  schemaVersion 2). 9.0.41 stayed live until 9.0.42 (build 815, the `app` release of merge
-  `808d0d9d` (#581), Production Release 42948976516, which deployed App version `45dade96` on
-  2026-11-11 at 11:55 KST) replaced it. 9.0.42 does not read schemaVersion 1 either, so the same
-  holds for 9.0.42 and its tabs, and step (1) of both orders does not go to the 9.0.42 release's
-  checkpoint App (9.0.41, `a89ade21`, which reads only schemaVersion 2). 9.0.42 stayed live until
-  9.0.43 (build 818, the `app` release of merge `3b8ec6e3` (#583), Production Release 42971061565,
-  which deployed App version `ce3d671f` on 2026-11-11 at 15:16 KST) replaced it. 9.0.43 does not
-  read schemaVersion 1 either, so the same holds for 9.0.43 and its tabs, and step (1) of both
-  orders does not go to the 9.0.43 release's checkpoint App (9.0.42, `45dade96`, which reads only
-  schemaVersion 2). 9.0.43 stayed live until 9.0.44 (build 819, the `app` release of merge
-  `3dd9d05d` (#586), Production Release 43007375910, which deployed App version
-  `2af24151` on 2026-11-11 at 19:55 KST) replaced it. 9.0.44 does not read schemaVersion 1
-  either, so the same holds for 9.0.44 and its tabs, and step (1) of both orders does not go to the
-  9.0.44 release's checkpoint App (9.0.43, `ce3d671f`, which reads only schemaVersion 2). 9.0.44
-  stayed live until 9.0.45 (build 820, the `app` release of merge `c4675c51` (#588), Production
-  Release 43128370307, which deployed App version `1d5b0a8b` on 2026-11-12 at 09:38 KST)
-  replaced it. 9.0.45 does not read schemaVersion 1 either, so the same holds for 9.0.45 and its
-  tabs, and step (1) of both orders does not go to the 9.0.45 release's checkpoint App (9.0.44,
-  `2af24151`, which reads only schemaVersion 2). 9.0.45 stayed live until 9.0.46 (build 821, the
-  `app` release of merge `74d46d9e` (#590), Production Release 43162776905, which deployed App
-  version `1f40c6de` on 2026-11-12 at 14:40 KST) replaced it. 9.0.46 does not read schemaVersion 1
-  either, so the same holds for 9.0.46 and its tabs, and step (1) of both orders does not go to
-  the 9.0.46 release's checkpoint App (9.0.45, `1d5b0a8b`, which reads only schemaVersion 2).
-  9.0.46 stayed live until 9.0.47 (build 822, the `app` release of merge `4abbf312` (#592),
-  Production Release 43554252266, which deployed App version `7e7ef536` on 2026-11-14 at 13:00 KST)
-  replaced it. 9.0.47 does not read schemaVersion 1 either, so the same holds for 9.0.47 and its
-  tabs, and step (1) of both orders does not go to the 9.0.47 release's checkpoint App (9.0.46,
-  `1f40c6de`, which reads only schemaVersion 2).
-  9.0.47 stayed live until 9.0.48 (build 823, the `app` release of merge `3b75753e` (#594),
-  Production Release 43665977505, which deployed App version `2725ae79` on 2026-11-15 at 11:05 KST)
-  replaced it. 9.0.48 does not read schemaVersion 1 either, so the same holds for 9.0.48 and its
-  tabs, and step (1) of both orders does not go to the 9.0.48 release's checkpoint App (9.0.47,
-  `7e7ef536`, which reads only schemaVersion 2).
-  9.0.48 stayed live until 9.0.49 (build 824, the `app` release of merge `1b1b672e` (#597),
-  Production Release 43691535297, which deployed App version `defaf685` on 2026-11-15 at 16:50 KST)
-  replaced it. 9.0.49 does not read schemaVersion 1 either, so the same holds for 9.0.49 and its
-  tabs, and step (1) of both orders does not go to the 9.0.49 release's checkpoint App (9.0.48,
-  `2725ae79`, which reads only schemaVersion 2).
-  9.0.49 stayed live until 9.0.50 (build 825, the `app` release of merge `cbce861f` (#599),
-  Production Release 43732082611, which deployed App version `947a0403` on 2026-11-16 at 00:52 KST)
-  replaced it. 9.0.50 does not read schemaVersion 1 either, so the same holds for 9.0.50 and its
-  tabs, and step (1) of both orders does not go to the 9.0.50 release's checkpoint App (9.0.49,
-  `defaf685`, which reads only schemaVersion 2).
-  9.0.50 stayed live until 9.0.51 (build 826, the `app` release of merge `f0369f67` (#601),
-  Production Release 43804988699, which deployed App version `2e265903` on 2026-11-16 at 13:37 KST)
-  replaced it. 9.0.51 does not read schemaVersion 1 either, so the same holds for 9.0.51 and its
-  tabs, and step (1) of both orders does not go to the 9.0.51 release's checkpoint App (9.0.50,
-  `947a0403`, which reads only schemaVersion 2).
-  9.0.51 stayed live until 9.0.52 (build 827, the `app` release of merge `d363de7e` (#603),
-  Production Release 43856001203, which deployed App version `2d9bd678` on 2026-11-16 at 20:16 KST)
-  replaced it. 9.0.52 does not read schemaVersion 1 either, so the same holds for 9.0.52 and its
-  tabs, and step (1) of both orders does not go to the 9.0.52 release's checkpoint App (9.0.51,
-  `2e265903`, which reads only schemaVersion 2).
-  9.0.52 stayed live until 9.0.53 (build 828, the `app` release of merge `9fb7c8a8` (#605),
-  Production Release 43914550117, which deployed App version `b7d3fede` on 2026-11-17 at 02:08 KST)
-  replaced it. 9.0.53 does not read schemaVersion 1 either, so the same holds for 9.0.53 and its
-  tabs, and step (1) of both orders does not go to the 9.0.53 release's checkpoint App (9.0.52,
-  `2d9bd678`, which reads only schemaVersion 2).
-  9.0.53 stayed live until 9.0.829 (build 829, the `app` release of merge `1cd64575` (#607),
-  Production Release 44017206355, which deployed App version `79634692` on 2026-11-17 at 13:29 KST)
-  replaced it. 9.0.829 does not read schemaVersion 1 either, so the same holds for 9.0.829 and its
-  tabs, and step (1) of both orders does not go to the 9.0.829 release's checkpoint App (9.0.53,
-  `b7d3fede`, which reads only schemaVersion 2).
-  9.0.829 stayed live until 9.0.831 (build 831, the `app` release of merge `0889df09` (#614), on
-  top of 9.0.830's merge `eae02e89` (#613), which the owner held before its release, so 9.0.830
-  never went live; Production Release 44368245447, which deployed App version `046b29c6` on
-  2026-11-19 at 03:20 KST) replaced it. 9.0.831 does not read schemaVersion 1 either, so the same
-  holds for 9.0.831 and its tabs, and step (1) of both orders does not go to the 9.0.831
-  release's checkpoint App (9.0.829, `79634692`, which reads only schemaVersion 2).
-  9.0.831 stayed live until 9.0.832 (build 832, the `app` release of merge `8fc3c7b7` (#618),
-  Production Release 44647634158, which deployed App version `5d23f1ca` on 2026-11-20 at 09:42 KST
-  although the run itself failed; Production Release 44671941713 released the same commit again as
-  App version `d8f27952` at 13:06 KST) replaced it. 9.0.832 does not read schemaVersion 1 either,
-  so the same holds for 9.0.832 and its tabs, and step (1) of both orders does not go to the first
-  9.0.832 run's checkpoint App (9.0.831, `046b29c6`, which reads only schemaVersion 2).
-  9.0.832 stayed live until 9.0.833 (build 833, the `app` release of merge `884015a0` (#621),
-  Production Release 44780691557, which deployed App version `fedf9e18` on 2026-11-21 at 02:12 KST,
-  its deploy job done at 02:13 KST) replaced it. 9.0.833 does not read schemaVersion 1 either, so
-  the same holds for 9.0.833 and its tabs, and step (1) of both orders does not go to the 9.0.833
-  release's checkpoint App (9.0.832, `d8f27952`, which reads only schemaVersion 2).
-  9.0.833 stayed live until 9.0.834 (build 834, the `app` release of merge `79342cca` (#623),
-  Production Release 44874793217, which deployed App version `60f18e96` on 2026-11-21 at 15:19 KST)
-  replaced it. 9.0.834 does not read schemaVersion 1 either, so the same holds for 9.0.834 and its
-  tabs, and step (1) of both orders does not go to the 9.0.834 release's checkpoint App (9.0.833,
-  `fedf9e18`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.834 stayed live until 9.0.835 (build 835, the `app` release of merge `fbb96244` (#625),
-  Production Release 44906980656, which deployed App version `3d0ce939` on 2026-11-21 at 22:06 KST)
-  replaced it. 9.0.835 does not read schemaVersion 1 either, so the same holds for 9.0.835 and its
-  tabs, and step (1) of both orders does not go to the 9.0.835 release's checkpoint App (9.0.834,
-  `60f18e96`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.835 stayed live until 9.0.836 (build 836, the `app` release of merge `973c628d` (#628),
-  Production Release 45090296610, which deployed App version `ef59bf3c` on 2026-11-23 at 09:44 KST)
-  replaced it. 9.0.836 does not read schemaVersion 1 either, so the same holds for 9.0.836 and its
-  tabs, and step (1) of both orders does not go to the 9.0.836 release's checkpoint App (9.0.835,
-  `3d0ce939`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.836 stayed live until 9.0.837 (build 837, the `app` release of merge `dc14f512` (#630),
-  Production Release 45132548035, which deployed App version `69ab8956` on 2026-11-23 at 16:40 KST)
-  replaced it. 9.0.837 does not read schemaVersion 1 either, so the same holds for 9.0.837 and its
-  tabs, and step (1) of both orders does not go to the 9.0.837 release's checkpoint App (9.0.836,
-  `ef59bf3c`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.837 stayed live until 9.0.838 (build 838, the `app` release of merge `5f42e38e` (#632),
-  Production Release 45208875211, which deployed App version `4a7d219a` on 2026-11-24 at 00:48 KST)
-  replaced it. 9.0.838 does not read schemaVersion 1 either, so the same holds for 9.0.838 and its
-  tabs, and step (1) of both orders does not go to the 9.0.838 release's checkpoint App (9.0.837,
-  `69ab8956`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.838 stayed live until 9.0.839 (build 839, the `app` release of merge `97eb9857` (#634),
-  Production Release 45309563620, which deployed App version `f6fcc094` on 2026-11-24 at 11:06 KST)
-  replaced it. 9.0.839 does not read schemaVersion 1 either, so the same holds for 9.0.839 and its
-  tabs, and step (1) of both orders does not go to the 9.0.839 release's checkpoint App (9.0.838,
-  `4a7d219a`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.839 stayed live until 9.0.840 (build 840, the `app` release of merge `09071135` (#636),
-  Production Release 45363941537, which deployed App version `3cbb451e` on 2026-11-24 at 18:21 KST)
-  replaced it. 9.0.840 does not read schemaVersion 1 either, so the same holds for 9.0.840 and its
-  tabs, and step (1) of both orders does not go to the 9.0.840 release's checkpoint App (9.0.839,
-  `f6fcc094`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.840 stayed live until 9.0.841 (build 841, the `app` release of merge `d40e8c8a` (#638),
-  Production Release 45520219367, which deployed App version `e1d00867` on 2026-11-25 at 09:45 KST)
-  replaced it. 9.0.841 does not read schemaVersion 1 either, so the same holds for 9.0.841 and its
-  tabs, and step (1) of both orders does not go to the 9.0.841 release's checkpoint App (9.0.840,
-  `3cbb451e`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.841 stayed live until 9.0.842 (build 842, the `app` release of merge `4de95529` (#640),
-  Production Release 45616984444, which deployed App version `e9533066` on 2026-11-25 at 21:48 KST)
-  replaced it. 9.0.842 does not read schemaVersion 1 either, so the same holds for 9.0.842 and its
-  tabs, and step (1) of both orders does not go to the 9.0.842 release's checkpoint App (9.0.841,
-  `e1d00867`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.842 stayed live until 9.0.843 (build 843, the `app` release of `0ab75760` over PR #642 squash
-  `15c37220`·`f4ad6c9d`, Production Release 45658210554, which deployed App version `a538064a` on
-  2026-11-26 at 01:52 KST) replaced it. 9.0.843 does not read schemaVersion 1 either, so the same
-  holds for 9.0.843 and its tabs, and step (1) of both orders does not go to the 9.0.843 release's
-  checkpoint App (9.0.842, `e9533066`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.843 stayed live until 9.0.844 (build 844, the `app` release of merge `92d87503` (#644),
-  Production Release 45676025961, which deployed App version `29659e35` on 2026-11-26 at 03:33 KST)
-  replaced it. 9.0.844 does not read schemaVersion 1 either, so the same holds for 9.0.844 and its
-  tabs, and step (1) of both orders does not go to the 9.0.844 release's checkpoint App (9.0.843,
-  `a538064a`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.844 stayed live until 9.0.845 (build 845, the `all` release of merge `8bf07f29` (#646),
-  Production Release 45865175393, which deployed App version `87e87f8c` on 2026-11-27 at 02:13 KST)
-  replaced it. 9.0.845 does not read schemaVersion 1 either, so the same holds for 9.0.845 and its
-  tabs, and step (1) of both orders does not go to the 9.0.845 release's checkpoint App (9.0.844,
-  `29659e35`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.845 stayed live until 9.0.846 (build 846, the `app` release of merge `1f955f9c` (#648),
-  Production Release 45964254315, which deployed App version `e8449371` on 2026-11-27 at 17:17 KST)
-  replaced it; a dashboard secret change had redeployed the 9.0.845 code without a `git:` message as
-  App version `b1e9a743` at about 17:03 KST. 9.0.846 does not read schemaVersion 1 either, so the
-  same holds for 9.0.846 and its tabs, and step (1) of both orders does not go to the 9.0.846
-  release's checkpoint App (9.0.845, `b1e9a743`, as inferred from the release log; it reads only
-  schemaVersion 2).
-  9.0.846 stayed live until 9.0.847 (build 847, the `app` release of merge `7a6d0cb9` (#650),
-  Production Release 46148258737, which deployed App version `5bccc9fc` on 2026-11-28 at 22:12 KST)
-  replaced it. 9.0.847 does not read schemaVersion 1 either, so the same holds for 9.0.847 and its
-  tabs, and step (1) of both orders does not go to the 9.0.847 release's checkpoint App (9.0.846,
-  `e8449371`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.847 stayed live until 9.0.848 (build 848, the `app` release of merge `eaaeba72` (#653),
-  Production Release 46382972786, which deployed App version `aacd0b81` on 2026-11-30 at 17:37 KST)
-  replaced it. 9.0.848 does not read schemaVersion 1 either, so the same holds for 9.0.848 and its
-  tabs, and step (1) of both orders does not go to the 9.0.848 release's checkpoint App (9.0.847,
-  `5bccc9fc`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.848 stayed live until 9.0.849 (build 849, the `app` release of merge `319f9d2d` (#655),
-  Production Release 46436088690, which deployed App version `f36c1085` on 2026-11-30 at 23:12 KST)
-  replaced it. 9.0.849 does not read schemaVersion 1 either, so the same holds for 9.0.849 and its
-  tabs, and step (1) of both orders does not go to the 9.0.849 release's checkpoint App (9.0.848,
-  `aacd0b81`, as inferred from the release log; it reads only schemaVersion 2).
-  9.0.849 stayed live until 9.0.850 (build 850, the `all` release of merge `3682d6d7` (#657),
-  Production Release 46556005830, which deployed App version `c74418c0` on 2026-12-01 at 10:50 KST
-  with the other five Workers) replaced it. 9.0.850 does not read schemaVersion 1 either, so the
-  same holds for 9.0.850 and its tabs, and step (1) of both orders does not go to the 9.0.850
-  release's checkpoint App (9.0.849, `f36c1085`, as inferred from the release log; it reads only
-  schemaVersion 2).
-  9.0.850 stayed live until 9.0.851 (build 851, the `all` release of merge `49e8ad8b` (#659),
-  Production Release 46846309818, which deployed App version `b564f6d7` on 2026-12-02 at 18:02 KST
-  with the other five Workers) replaced it. 9.0.851 does not read schemaVersion 1 either, so the
-  same holds for 9.0.851 and its tabs, and step (1) of both orders does not go to the 9.0.851
-  release's checkpoint App (9.0.850, `c74418c0`, as inferred from the release log; it reads only
-  schemaVersion 2). The stored floor is 851 since that release, so step (1) (the App to 9.0.24,
-  build 797) needs a `lower` to 797 before it.
-  9.0.851 stayed live until 9.0.852 (build 852, the `app` release of merge `0574f335` (#663),
-  Production Release 46959551887, which deployed App version `14a2e592` on 2026-12-03 at 05:08 KST)
-  replaced it. 9.0.852 does not read schemaVersion 1 either, so the same holds for 9.0.852 and its
-  tabs, and step (1) of both orders does not go to the 9.0.852 release's checkpoint App (9.0.851,
-  `b564f6d7`, as inferred from the release log; it reads only schemaVersion 2).
+  number, and a 9.0.25 tab would drop that room's heartbeat replies. Every App from
+  9.0.25 on reads only schemaVersion 2, so what this bullet says of 9.0.25 and its tabs holds for
+  every later App and its tabs, and step (1) of both orders always goes to the 9.0.25 release's
+  checkpoint App (9.0.24, `dd820d37`, build 797), never to a later release's checkpoint App. The
+  stored floor is 851 since the 9.0.851 release, so step (1) needs a `lower` to 797 before it.
   Now that the 9.0.851 Signaling Worker (PRO clock reply version 2; see
   [Worker scope and order](#worker-scope-and-order)) is live (since 2026-12-02), the App and Signaling cross 9.0.851
   only together, so both orders of this bullet gain a Signaling step: right after step (1), which

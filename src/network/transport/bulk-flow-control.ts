@@ -343,7 +343,8 @@ export function creditedFileChunkBytes(payload: unknown): number {
   return bytes > 0 && bytes <= CHUNK_SIZE ? bytes : 0;
 }
 
-function createNonce(): string {
+/** 16 random bytes as hex: the name one end gives its part of a connection. */
+export function createNonce(): string {
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
   return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }

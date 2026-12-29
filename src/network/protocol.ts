@@ -29,7 +29,7 @@ import type {
 import { hasQueueAuthority } from './queue-authority.ts';
 import { verifyPeerCapability } from '../rooms/authority.ts';
 import { isFileRequestId } from './file-request-authority.ts';
-import { parseRoomEffectsState } from '../core/room-effects.ts';
+import { hasExactKeys, parseRoomEffectsState } from '../core/room-effects.ts';
 import { isJoinBootstrapApplied, isJoinBootstrapHello } from './join-bootstrap.ts';
 import { noteHostFrame, refuseDuringHostDemo, refuseWhileHostHidden } from './host-presence.ts';
 import type { StandardRoomPinKickReason } from '../types/index.ts';
@@ -136,18 +136,6 @@ export function isSafeOperatorUploadFileName(value: unknown): value is string {
 export function isOperatorUploadMime(value: unknown): value is string {
   return (
     typeof value === 'string' && value.length > 0 && value.length <= 128 && value.trim() === value
-  );
-}
-
-function hasExactKeys(
-  value: Record<string, unknown>,
-  required: readonly string[],
-  optional: readonly string[] = [],
-): boolean {
-  const allowed = new Set([...required, ...optional]);
-  return (
-    required.every((key) => Object.prototype.hasOwnProperty.call(value, key)) &&
-    Object.keys(value).every((key) => allowed.has(key))
   );
 }
 

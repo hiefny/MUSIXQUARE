@@ -17,6 +17,7 @@
 
 import { MAX_SYSTEM_AUDIO_DEVICES } from '../core/constants.ts';
 import { log } from '../core/log.ts';
+import { hasExactKeys } from '../core/room-effects.ts';
 import { clearManagedTimer, delay, setManagedTimer } from '../core/timers.ts';
 import {
   onProRoomRealtimeEvent,
@@ -336,19 +337,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function hasExactKeys(
-  value: unknown,
-  required: readonly string[],
-  optional: readonly string[] = [],
-): value is Record<string, unknown> {
-  if (!isRecord(value)) return false;
-  const allowed = new Set([...required, ...optional]);
-  return (
-    required.every((key) => Object.prototype.hasOwnProperty.call(value, key)) &&
-    Object.keys(value).every((key) => allowed.has(key))
-  );
-}
-
 function validParticipantId(value: unknown): value is string {
   return typeof value === 'string' && PARTICIPANT_ID_RE.test(value);
 }
@@ -370,6 +358,7 @@ function parseDescription<T extends 'offer' | 'answer'>(
   type: T,
 ): { type: T; sdp: string } | null {
   if (
+    isRecord(value) &&
     hasExactKeys(value, ['type', 'sdp']) &&
     value.type === type &&
     typeof value.sdp === 'string' &&
@@ -392,6 +381,7 @@ function forceDirectStereoSdp(sdp: string): string {
 
 function parseCandidate(value: unknown): RTCIceCandidateInit | null {
   if (
+    !isRecord(value) ||
     !hasExactKeys(value, ['candidate'], ['sdpMid', 'sdpMLineIndex', 'usernameFragment']) ||
     typeof value.candidate !== 'string' ||
     !candidateLineIsLanSafe(value.candidate) ||

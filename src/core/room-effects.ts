@@ -42,8 +42,9 @@ function isRecord(value: unknown): value is JsonRecord {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function hasExactKeys(
-  value: JsonRecord,
+/** Whether received data has every required key and none outside the two lists. */
+export function hasExactKeys(
+  value: Record<string, unknown>,
   required: readonly string[],
   optional: readonly string[] = [],
 ): boolean {

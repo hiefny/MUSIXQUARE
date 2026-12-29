@@ -43,6 +43,15 @@ export const PRO_ROOM_PLAYING_CHECKPOINT_HEADER = 'X-MXQR-Pro-Playing-Checkpoint
  */
 export const PRO_ROOM_KNOWN_PLAYLIST_HEADER = 'X-MXQR-Pro-Known-Playlist';
 
+/**
+ * Request header, with the value 1, of a heartbeat whose device takes changed
+ * settings from the answer. When the sound settings or the repeat and shuffle
+ * modes changed after the room revision it names, the answer carries them as
+ * `settingsSync` and `queueMode` beside the snapshot, so the device need not
+ * ask again. A header, so a room that does not know it leaves them out.
+ */
+export const PRO_ROOM_CHANGED_SETTINGS_HEADER = 'X-MXQR-Pro-Changed-Settings';
+
 /** What the entering device plays, and the room state it last had for that. */
 export interface ProRoomPlayingCheckpoint {
   readonly queueItemId: string;

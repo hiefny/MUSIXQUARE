@@ -174,6 +174,8 @@ describe('PRO settings field intent across authority and HTTP responses', () => 
   let readBody: ReadableStreamDefaultController<Uint8Array> | undefined;
   let readCancelled: boolean;
   let failingPuts: number;
+  /** Changed settings that the next heartbeat brings with its snapshot. */
+  let arriving: Record<string, unknown>;
   const settle = async () => {
     await Promise.resolve();
     await Promise.resolve();
@@ -211,6 +213,7 @@ describe('PRO settings field intent across authority and HTTP responses', () => 
     readBody = undefined;
     readCancelled = false;
     failingPuts = 0;
+    arriving = {};
     const client = new ProRoomApiClient({
       fetch: async (input, init) => {
         const path = new URL(String(input)).pathname;
@@ -220,7 +223,11 @@ describe('PRO settings field intent across authority and HTTP responses', () => 
             session: { expiresAtMs: Date.now() + 60000 },
           });
         if (path.endsWith('/presence/heartbeat')) {
-          return Response.json({ snapshot: canonical, systemAudio: idleProSystemAudio() });
+          return Response.json({
+            snapshot: canonical,
+            systemAudio: idleProSystemAudio(),
+            ...arriving,
+          });
         }
         expect(path.endsWith('/settings-sync')).toBe(true);
         if (init?.method === 'GET') {
@@ -410,6 +417,72 @@ describe('PRO settings field intent across authority and HTTP responses', () => 
     expect(puts).toHaveLength(1);
     expect(response?.body?.locked).toBe(true);
   }
+
+  describe('settings that come with the heartbeat', () => {
+    /** Another device saved a volume and the repeat mode. */
+    async function anotherDeviceSaves(masterVolume: number) {
+      settings = { ...settings, revision: settings.revision + 1, masterVolume };
+      canonical = {
+        ...canonical,
+        revision: canonical.revision + 1,
+        effectsRevision: settings.revision,
+        queueModeRevision: canonical.queueModeRevision + 1,
+      };
+      arriving = {
+        settingsSync: settings,
+        queueMode: {
+          schemaVersion: 1,
+          view: 'queue-mode',
+          roomCode: ROOM,
+          revision: canonical.queueModeRevision,
+          playlistRevision: canonical.playlistRevision,
+          updatedAtMs: 1,
+          repeatMode: 1,
+          shuffleEnabled: false,
+          shuffleOrder: [],
+        },
+      };
+      frame({ type: 'pro-room-invalidated', roomRevision: canonical.revision });
+      await settle();
+      await settle();
+    }
+    const reads = () => [
+      vi.mocked(ProRoomApiClient.prototype.getSettingsSync).mock.calls.length,
+      vi.mocked(ProRoomApiClient.prototype.getQueueMode).mock.calls.length,
+    ];
+
+    it('are applied without asking the room again', async () => {
+      const before = reads();
+      await anotherDeviceSaves(0.7);
+      expect(getState('audio.masterVolume')).toBe(0.7);
+      expect(getState('playlist.repeatMode')).toBe(1);
+      expect(reads()).toEqual(before);
+    });
+
+    it('leave a change of this device that is not saved yet alone, and it is saved next', async () => {
+      holdPut = false;
+      setState('audio.reverbMix', 0.31);
+      await anotherDeviceSaves(0.7);
+      expect(getState('audio.masterVolume')).toBe(0.7);
+      expect(getState('audio.reverbMix')).toBe(0.31);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(puts).toHaveLength(1);
+      expect(settings.masterVolume).toBe(0.7);
+      expect(settings.effects.reverb.mixPercent).toBe(31);
+    });
+
+    it('do not undo a change of this device that the room saved after them', async () => {
+      holdPut = false;
+      setState('audio.masterVolume', 0.4);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(settings.masterVolume).toBe(0.4);
+      arriving = { settingsSync: { ...settings, masterVolume: 0.9 } };
+      canonical = { ...canonical, revision: canonical.revision + 1 };
+      frame({ type: 'pro-room-invalidated', roomRevision: canonical.revision });
+      await settle();
+      expect(getState('audio.masterVolume')).toBe(0.4);
+    });
+  });
 
   it.each([403, 409, 503])(
     'retired denied volume must not publish via fresh reverb after revoke/regrant (%i)',

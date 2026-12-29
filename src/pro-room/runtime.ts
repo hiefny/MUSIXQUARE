@@ -118,6 +118,7 @@ import {
 } from './session-end-notice.ts';
 import type {
   ProRoomAdministrator,
+  ProRoomHeartbeat,
   ProRoomPermissionSet,
   ProRoomPlaybackCheckpoint,
   ProRoomPresenceParticipant,
@@ -418,6 +419,9 @@ const queueModeLane = new PersistedResourceLane<ProRoomSnapshot>({
   refreshStillRequired: queueModeRefreshStillRequired,
   newerRefreshSnapshot: newerQueueModeRefreshSnapshot,
 });
+/** Settings that came with the last heartbeat that changed the room, for its refresh. */
+let arrivedSettings: Pick<ProRoomHeartbeat, 'snapshot' | 'settingsSync' | 'queueMode'> | null =
+  null;
 let acceptedEffects: ProRoomSettingsSyncSnapshot | null = null;
 let effectsNotificationGeneration = 0;
 let effectsSilentThroughRevision = -1;
@@ -2185,6 +2189,7 @@ function resetPlaylistRuntime(keepsRoom = false): void {
   lastAnnouncedQueueAdditionOrder = 0;
   clearManagedTimer(QUEUE_ADDITION_FLUSH_TIMER);
   effectsLane.reset();
+  arrivedSettings = null;
   acceptedEffects = null;
   effectsNotificationGeneration += 1;
   effectsSilentThroughRevision = -1;
@@ -2783,7 +2788,13 @@ async function refreshPersistedEffectsUnlocked(
   if (!lease || !isPlaylistLeaseCurrent(lease) || lease.roomCode !== snapshot.roomCode)
     return false;
   const previousBase = acceptedEffects?.roomCode === snapshot.roomCode ? acceptedEffects : null;
-  const accepted = await api.getSettingsSync(snapshot.roomCode, playlistRuntimeAbort?.signal);
+  // What came with this snapshot serves until a save here made it old.
+  const arrived =
+    arrivedSettings?.snapshot === snapshot && effectsRefreshStillRequired(snapshot)
+      ? arrivedSettings.settingsSync
+      : undefined;
+  const accepted =
+    arrived ?? (await api.getSettingsSync(snapshot.roomCode, playlistRuntimeAbort?.signal));
   const current = effectsRuntimeSnapshot();
   if (!isPlaylistLeaseCurrent(lease) || current?.roomCode !== snapshot.roomCode) return false;
   const latestLocal = captureRoomEffectsState();
@@ -3120,7 +3131,18 @@ async function refreshPersistedQueueModeUnlocked(
     return false;
   const previousAccepted = acceptedQueueMode;
   const intentBeforeRead = options.discardedIntentRevision ?? queueModeIntentRevision;
-  const accepted = await api.getQueueMode(snapshot.roomCode, playlistRuntimeAbort?.signal);
+  // A save asks the room itself: its conflict may be newer than any snapshot.
+  const arrived =
+    options.checkpointGeneration === undefined &&
+    arrivedSettings?.snapshot === snapshot &&
+    queueModeRefreshStillRequired(snapshot)
+      ? arrivedSettings.queueMode
+      : undefined;
+  const playlistNow = arrived && playlistManager?.snapshot;
+  const accepted =
+    arrived && playlistNow && queueModeMatchesPlaylist(arrived, playlistNow)
+      ? arrived
+      : await api.getQueueMode(snapshot.roomCode, playlistRuntimeAbort?.signal);
   const currentSnapshot = playlistManager?.snapshot;
   if (
     !isPlaylistLeaseCurrent(lease) ||
@@ -3340,6 +3362,9 @@ const observer: ProRoomSessionObserver = {
   },
   systemAudio(state, snapshot) {
     acceptProSystemAudioHeartbeatState(state, snapshot);
+  },
+  changedSettings(changed, snapshot) {
+    arrivedSettings = { ...changed, snapshot };
   },
   cleared() {
     confirmedViewer = null;

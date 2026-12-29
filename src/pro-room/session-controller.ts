@@ -121,6 +121,11 @@ export interface ProRoomSessionObserver {
   cleared(): void;
   /** The system-audio state of a heartbeat whose snapshot was just committed. */
   systemAudio?(state: ProRoomSystemAudioState, snapshot: ProRoomSnapshot): void;
+  /** The changed settings that came with that snapshot, if any. */
+  changedSettings?(
+    changed: Pick<ProRoomHeartbeat, 'settingsSync' | 'queueMode'>,
+    snapshot: ProRoomSnapshot,
+  ): void;
 }
 
 function controlChannelIdentityChanged(previous: RoomContext | null, next: RoomContext): boolean {
@@ -293,7 +298,11 @@ export class ProRoomSessionController {
       options.rebuildControlChannel !== false,
       signal,
       operationEpoch,
-      (accepted) => this.observer.systemAudio?.(incoming.systemAudio, accepted),
+      (accepted) => {
+        const { settingsSync, queueMode } = incoming;
+        this.observer.changedSettings?.({ settingsSync, queueMode }, accepted);
+        this.observer.systemAudio?.(incoming.systemAudio, accepted);
+      },
     );
   }
 

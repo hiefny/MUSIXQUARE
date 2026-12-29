@@ -17446,7 +17446,7 @@ describe('persistent PRO room bootstrap and activation', () => {
     // entry-policy nor the playlist opt-in, and nothing sends the retired
     // effects-only version header.
     expect(preflight.headers.get('access-control-allow-headers')).toBe(
-      'content-type,idempotency-key,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-pro-playing-checkpoint,x-mxqr-pro-entry-ticket,x-mxqr-pro-known-playlist,x-mxqr-app-build,x-mxqr-device-platform',
+      'content-type,idempotency-key,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-pro-playing-checkpoint,x-mxqr-pro-entry-ticket,x-mxqr-pro-known-playlist,x-mxqr-pro-changed-settings,x-mxqr-app-build,x-mxqr-device-platform',
     );
 
     for (const previewOrigin of ['http://localhost:4173', 'http://127.0.0.1:4173']) {
@@ -24659,6 +24659,69 @@ describe('persistent PRO room authentication, presence, and state', () => {
 
     expect((await replacePlaylist(context, [first, second], 'known-list-2')).status).toBe(200);
     expect(await heartbeat('1')).toEqual({ snapshot: await read() });
+  });
+
+  it('sends changed settings with the heartbeat that missed them, only to a device that takes them', async () => {
+    const context = await activatedRoom();
+    let answering = context.worker;
+    const read = async (path: string) =>
+      responseJson(await context.worker.fetch(request(path, {}, context.ownerCookie)));
+    const heartbeat = async (known: Record<string, any>, takesSettings = true) => {
+      const beat = jsonRequest(
+        '/presence/heartbeat',
+        'POST',
+        {
+          revision: known.revision,
+          playlistRevision: known.playlistRevision,
+          presenceRevision: known.presence.revision,
+          playbackRevision: known.playback.revision,
+          coordinatorEpoch: known.presence.coordinatorEpoch,
+        },
+        context.ownerCookie,
+      );
+      if (takesSettings) beat.headers.set('X-MXQR-Pro-Changed-Settings', '1');
+      return responseJson(await answering.fetch(beat));
+    };
+    const save = async (path: string, body: Record<string, unknown>) =>
+      expect(
+        (await context.worker.fetch(jsonRequest(path, 'PUT', body, context.ownerCookie))).status,
+      ).toBe(200);
+
+    const { snapshot: first } = await read('/snapshot');
+    const { effects } = await read('/settings-sync');
+    await save('/settings-sync', {
+      coordinatorEpoch: first.presence.coordinatorEpoch,
+      baseRevision: first.effectsRevision,
+      masterVolume: 0.4,
+      effects,
+    });
+    const { snapshot: louder } = await read('/snapshot');
+    const settingsSync = await read('/settings-sync');
+    expect(settingsSync).toMatchObject({ masterVolume: 0.4, revision: louder.effectsRevision });
+    const afterVolume = await heartbeat(first);
+    expect(afterVolume).toMatchObject({ snapshot: louder, settingsSync });
+    expect(afterVolume).not.toHaveProperty('queueMode');
+    expect(await heartbeat(first, false)).not.toHaveProperty('settingsSync');
+
+    await save('/queue-mode', {
+      coordinatorEpoch: first.presence.coordinatorEpoch,
+      baseRevision: first.queueModeRevision,
+      playlistRevision: first.playlistRevision,
+      repeatMode: 1,
+      shuffleEnabled: false,
+      shuffleOrder: [],
+    });
+    const queueMode = await read('/queue-mode');
+    expect(queueMode).toMatchObject({ repeatMode: 1 });
+    const afterRepeat = await heartbeat(louder);
+    expect(afterRepeat).toMatchObject({ queueMode });
+    expect(afterRepeat).not.toHaveProperty('settingsSync');
+    expect(await heartbeat(first)).toMatchObject({ settingsSync, queueMode });
+
+    // A room that was read again from storage no longer knows when they changed,
+    // so a device that is behind gets both.
+    answering = new MusixquareProRoom(context.state, context.worker.env);
+    expect(await heartbeat(louder)).toMatchObject({ settingsSync, queueMode });
   });
 
   it('returns compact heartbeats and rejects client-authored identity fields', async () => {

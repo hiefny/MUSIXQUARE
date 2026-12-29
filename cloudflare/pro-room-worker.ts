@@ -7,6 +7,7 @@ import { roomStorage } from './pro-room-storage.ts';
 import {
   DEVICE_PLATFORM_HEADER,
   PRO_ROOM_ENTRY_TICKET_HEADER,
+  PRO_ROOM_CHANGED_SETTINGS_HEADER,
   PRO_ROOM_KNOWN_PLAYLIST_HEADER,
   PRO_ROOM_MEDIA_MAX_DURATION_SECONDS,
   PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
@@ -1886,7 +1887,7 @@ function corsHeaders(origin: string): HeaderRecord {
     'access-control-allow-credentials': 'true',
     'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
     'access-control-allow-headers':
-      'content-type,idempotency-key,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-pro-playing-checkpoint,x-mxqr-pro-entry-ticket,x-mxqr-pro-known-playlist,x-mxqr-app-build,x-mxqr-device-platform',
+      'content-type,idempotency-key,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-pro-playing-checkpoint,x-mxqr-pro-entry-ticket,x-mxqr-pro-known-playlist,x-mxqr-pro-changed-settings,x-mxqr-app-build,x-mxqr-device-platform',
     'access-control-expose-headers': SYSTEM_AUDIO_END_REASON_HEADER,
     'access-control-max-age': '86400',
     vary: 'origin',
@@ -5095,6 +5096,10 @@ export class MusixquareProRoom {
   persistedSlotsSignature: string | null;
   persistedPresenceLastSeenAtMs: Map<string, number>;
   hasPersistedCore: boolean;
+  // The room revision each of these had when its current value was first saved.
+  // Memory only: a restarted room starts from the first revision it saves.
+  settingsSavedAt: Partial<Record<'effects' | 'queueMode', { revision: number; room: number }>> =
+    {};
   heartbeatDurabilityDirty: boolean;
   lastHeartbeatDurabilityPersistedAtMs: number | null;
   heartbeatFlushGeneration: number;
@@ -7555,6 +7560,11 @@ export class MusixquareProRoom {
       ]),
     );
     this.hasPersistedCore = true;
+    for (const name of ['effects', 'queueMode'] as const) {
+      const { revision } = this.activeRoom[name];
+      if (this.settingsSavedAt[name]?.revision !== revision)
+        this.settingsSavedAt[name] = { revision, room: this.activeRoom.revision };
+    }
     // The room transaction above is already authoritative. Alarm maintenance
     // is a post-commit scheduling concern: a transient setAlarm/deleteAlarm
     // failure must not turn a committed mutation into an apparent failed one.
@@ -17468,6 +17478,18 @@ export class MusixquareProRoom {
       });
     }
     const snapshot = publicSnapshot(this.activeRoom, auth.session);
+    const knownRevision =
+      known !== null && request.headers.get(PRO_ROOM_CHANGED_SETTINGS_HEADER) === '1'
+        ? Number(known.revision)
+        : Infinity;
+    const changed = {
+      ...((this.settingsSavedAt.effects?.room ?? 0) > knownRevision && {
+        settingsSync: publicSettingsSync(this.activeRoom),
+      }),
+      ...((this.settingsSavedAt.queueMode?.room ?? 0) > knownRevision && {
+        queueMode: publicQueueMode(this.activeRoom),
+      }),
+    };
     if (
       known !== null &&
       known.playlistRevision === this.activeRoom.playlistRevision &&
@@ -17476,9 +17498,9 @@ export class MusixquareProRoom {
       // Playback, volume and people change far more often than the playlist,
       // which is most of a long room's snapshot.
       const { playlist: _playlist, ...snapshotWithoutPlaylist } = snapshot;
-      return reply({ snapshotWithoutPlaylist });
+      return reply({ snapshotWithoutPlaylist, ...changed });
     }
-    return reply({ snapshot });
+    return reply({ snapshot, ...changed });
   }
 
   async handleClosePresence(request: Request) {

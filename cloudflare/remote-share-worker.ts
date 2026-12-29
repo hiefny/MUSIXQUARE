@@ -1281,6 +1281,7 @@ function safeQueueItemId(value: unknown): string {
   return QUEUE_ITEM_ID_RE.test(queueItemId) ? queueItemId : '';
 }
 
+/** The upload placeholder writes camelCase keys; the signed PUT writes them with hyphens. */
 function readMetadata(object: unknown, ...keys: string[]): unknown {
   if (!isRecord(object)) return undefined;
   const metadata = isRecord(object.customMetadata) ? object.customMetadata : {};
@@ -1403,7 +1404,7 @@ async function inspectRoomStorage(
           break;
         }
         observedKeys.add(object.key);
-        const expiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at', 'expiresat'));
+        const expiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at'));
         if (Number.isFinite(expiresAt) && expiresAt <= now) {
           staleKeys.push(object.key);
           continue;
@@ -2255,10 +2256,7 @@ async function handleSession(
 
 async function deleteObjectAndRetainReservation(
   env: RemoteShareEnvPort,
-  _roomId: string,
-  _objectId: string,
   key: string,
-  _cleanupToken: string,
 ): Promise<void> {
   if (!env.REMOTE_SHARE_BUCKET) throw new Error('ROOM_STORAGE_QUOTA_BUCKET_MISSING');
   await env.REMOTE_SHARE_BUCKET.delete(key);
@@ -2343,18 +2341,12 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
   if (!isR2Object(object)) return json(request, env, { error: 'invalid uploaded object' }, 403);
 
   const storedSize = Number(payload.storedSize);
-  const metadataStoredSize = Number(
-    readMetadata(object, 'storedSize', 'stored-size', 'storedsize'),
-  );
-  const storedFormat = String(
-    readMetadata(object, 'formatVersion', 'format-version', 'formatversion') || '',
-  );
-  const storedRoomId = String(readMetadata(object, 'roomId', 'room-id', 'roomid') || '');
-  const storedObjectId = String(readMetadata(object, 'objectId', 'object-id', 'objectid') || '');
-  const storedCleanupToken = String(
-    readMetadata(object, 'cleanupToken', 'cleanup-token', 'cleanuptoken') || '',
-  );
-  const storedExpiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at', 'expiresat'));
+  const metadataStoredSize = Number(readMetadata(object, 'storedSize', 'stored-size'));
+  const storedFormat = String(readMetadata(object, 'formatVersion', 'format-version') || '');
+  const storedRoomId = String(readMetadata(object, 'roomId', 'room-id') || '');
+  const storedObjectId = String(readMetadata(object, 'objectId', 'object-id') || '');
+  const storedCleanupToken = String(readMetadata(object, 'cleanupToken', 'cleanup-token') || '');
+  const storedExpiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at'));
   const storedCleanupPayload = await verifyCleanupToken(storedCleanupToken, secret);
   if (
     object.size !== storedSize ||
@@ -2373,12 +2365,12 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
       now,
     })
   ) {
-    await deleteObjectAndRetainReservation(env, roomId, objectId, key, payload.cleanupToken);
+    await deleteObjectAndRetainReservation(env, key);
     return json(request, env, { error: 'invalid uploaded object' }, 403);
   }
 
   if (objectExpiresAt <= Date.now()) {
-    await deleteObjectAndRetainReservation(env, roomId, objectId, key, payload.cleanupToken);
+    await deleteObjectAndRetainReservation(env, key);
     return json(request, env, { error: 'expired' }, 404);
   }
 
@@ -2394,7 +2386,7 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
         roomId,
       });
       if (completion === 'quota-exceeded') {
-        await deleteObjectAndRetainReservation(env, roomId, objectId, key, payload.cleanupToken);
+        await deleteObjectAndRetainReservation(env, key);
         return roomStorageQuotaExceeded(request, env);
       }
       if (completion !== 'completed') {
@@ -2419,7 +2411,7 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
 
   const tokenIssuedAt = Date.now();
   if (objectExpiresAt <= tokenIssuedAt) {
-    await deleteObjectAndRetainReservation(env, roomId, objectId, key, payload.cleanupToken);
+    await deleteObjectAndRetainReservation(env, key);
     return json(request, env, { error: 'expired' }, 404);
   }
   const downloadToken = await createDownloadToken(
@@ -2534,18 +2526,12 @@ async function handleDownload(
   if (!object) return json(request, env, { error: 'not found' }, 404);
   if (!isR2Object(object)) return json(request, env, { error: 'invalid stored object' }, 404);
 
-  const storedCleanupToken = String(
-    readMetadata(object, 'cleanupToken', 'cleanup-token', 'cleanuptoken') || '',
-  );
-  const metadataStoredSize = Number(
-    readMetadata(object, 'storedSize', 'stored-size', 'storedsize'),
-  );
-  const storedFormat = String(
-    readMetadata(object, 'formatVersion', 'format-version', 'formatversion') || '',
-  );
-  const storedRoomId = String(readMetadata(object, 'roomId', 'room-id', 'roomid') || '');
-  const storedObjectId = String(readMetadata(object, 'objectId', 'object-id', 'objectid') || '');
-  const storedExpiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at', 'expiresat'));
+  const storedCleanupToken = String(readMetadata(object, 'cleanupToken', 'cleanup-token') || '');
+  const metadataStoredSize = Number(readMetadata(object, 'storedSize', 'stored-size'));
+  const storedFormat = String(readMetadata(object, 'formatVersion', 'format-version') || '');
+  const storedRoomId = String(readMetadata(object, 'roomId', 'room-id') || '');
+  const storedObjectId = String(readMetadata(object, 'objectId', 'object-id') || '');
+  const storedExpiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at'));
   const storedCleanupPayload = await verifyCleanupToken(storedCleanupToken, secret);
   if (
     object.size !== payload.storedSize ||
@@ -2562,11 +2548,11 @@ async function handleDownload(
       expiresAt: storedExpiresAt,
     })
   ) {
-    await deleteObjectAndRetainReservation(env, roomId, objectId, key, storedCleanupToken);
+    await deleteObjectAndRetainReservation(env, key);
     return json(request, env, { error: 'invalid stored object' }, 404);
   }
   if (storedExpiresAt <= Date.now()) {
-    await deleteObjectAndRetainReservation(env, roomId, objectId, key, storedCleanupToken);
+    await deleteObjectAndRetainReservation(env, key);
     return json(request, env, { error: 'expired' }, 404);
   }
 
@@ -2620,10 +2606,8 @@ async function handleDelete(
   }
   if (!isR2Object(object)) return json(request, env, { error: 'forbidden' }, 403);
 
-  const expected = String(
-    readMetadata(object, 'cleanupToken', 'cleanup-token', 'cleanuptoken') || '',
-  );
-  const storedExpiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at', 'expiresat'));
+  const expected = String(readMetadata(object, 'cleanupToken', 'cleanup-token') || '');
+  const storedExpiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at'));
   if (!constantTimeEqual(supplied, expected) || storedExpiresAt !== cleanupPayload.exp) {
     return json(request, env, { error: 'forbidden' }, 403);
   }
@@ -2955,9 +2939,9 @@ export class RemoteShareQuota {
     const stored = await this.storage.get(QUOTA_STATE_KEY);
     if (stored === undefined || stored === null) return emptyQuotaState(roomId);
     if (isRecord(stored) && stored.v === 1 && stored.roomId === roomId) {
-      // This deployment is an explicit no-active-session hard cutover. Drop the
-      // obsolete reservation schema; the immediately following R2 scan remains
-      // authoritative for every physical object that still exists.
+      // The first shape of this state cannot be read as reservations. A room
+      // that still holds one starts empty; the R2 scan that follows counts
+      // every object that still exists.
       await this.storage.delete(QUOTA_STATE_KEY);
       if (typeof this.storage.deleteAlarm === 'function') await this.storage.deleteAlarm();
       return emptyQuotaState(roomId);

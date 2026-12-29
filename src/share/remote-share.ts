@@ -1233,10 +1233,9 @@ export async function shareRemoteFileIfNeeded(
           () =>
             uploadRemoteFile(file, sessionId, queueItemId, {
               signal: abort.signal,
-              // remote-upload has no queue/request owner context. Keep all shared
-              // state publication here, where callbacks can be fenced by the
-              // exact foreground UI token.
-              publishState: false,
+              // remote-upload has no queue/request owner context. All shared state
+              // is published here, where callbacks can be fenced by the exact
+              // foreground UI token.
               onUploadProgress: (progress) => {
                 currentProgress = progress;
                 if (!entry) return;
@@ -2091,9 +2090,9 @@ async function drainDeferredRemotePreload(): Promise<void> {
 async function handleRemotePreloadShare(descriptor: RemoteFileSharePayload): Promise<void> {
   if (!REMOTE_FILE_PRELOAD_ENABLED) return;
 
-  // Older/newer mixed clients may still advertise repeat-one with a fresh
-  // session id. The immutable object is already resident and replayable, so
-  // downloading it into the next-track slot would only duplicate RAM.
+  // A queued offer can have its turn after its file became the current track.
+  // The immutable object is already resident and replayable, so downloading it
+  // into the next-track slot would only duplicate RAM.
   if (isCurrentRemoteObjectLoaded(descriptor)) {
     log.debug('[RemoteShare] Preload object is already the current resident; ignoring duplicate');
     return;

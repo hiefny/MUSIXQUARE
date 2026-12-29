@@ -2,10 +2,10 @@
  * @vitest-environment jsdom
  *
  * Host fan-out truncation contract: the host must
- * write the truncated text back onto the relayed payload — renderers cap at
- * MAX_MSG_LENGTH, but without the write-back the wire relayed the original
- * oversized text to N-1 guests (amplification). The 4000-char validator cap
- * is the defense-in-depth behind it.
+ * relay the truncated text, not the text it received. Renderers cap at
+ * MAX_MSG_LENGTH, but the original text would still go out at full size to
+ * N-1 guests (amplification). The 4000-char validator cap is the
+ * defense-in-depth behind it.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { getState, resetState, setState } from '../../core/state.ts';

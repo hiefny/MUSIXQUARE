@@ -745,14 +745,6 @@ function handleChatMessage(data: Record<string, unknown>, conn: DataConnection):
   if (!hostConn && getState('network.filterEnabled')) {
     text = filterProfanity(text);
   }
-  // Write the truncated (and possibly filtered) text back BEFORE the fan-out:
-  // the broadcast below sends `data` by reference, and without this an
-  // oversized payload would relay at full size to N-1 guests even though
-  // every renderer caps at MAX_MSG_LENGTH (wire amplification; the whisper
-  // handler already writes back — this mirrors it).
-  if (!hostConn) {
-    data.text = text;
-  }
 
   // ── Badge derivation: Host-side uses authoritative peer list, guest trusts host ──
   // A malicious guest could send { isHost: true } or { isOp: true } to spoof badges.

@@ -10,7 +10,6 @@ import {
   ABUSE_RATE_RESPONSE_PROTOCOL_HEADER,
   ABUSE_RATE_RESPONSE_RESULT_HEADER,
   ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME,
-  ADMIN_ANNOUNCEMENT_MIGRATION_HEADER,
   ADMIN_ANNOUNCEMENT_STATE_PATH,
   ADMIN_ANNOUNCEMENT_STATUS_PATH,
   APP_BUILD_FLOOR_HISTORY_PATH,
@@ -90,6 +89,10 @@ function setup(
   return { control: new MusixquareServiceControl(state), storage };
 }
 
+function announcementSetup(storage = new ServiceControlStorage()): ReturnType<typeof setup> {
+  return setup(storage, ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME);
+}
+
 function stateRequest(enabled: boolean, expectedRevision: number, requestId: string): Request {
   return new Request('https://service-control.internal/internal/service-maintenance/v1/state', {
     method: 'POST',
@@ -102,7 +105,6 @@ function announcementRequest(
   message: string,
   expectedRevision: number,
   requestId: string,
-  baseHistory: Array<Record<string, unknown>> = [],
 ): Request {
   return new Request(`https://service-control.internal${ADMIN_ANNOUNCEMENT_STATE_PATH}`, {
     method: 'POST',
@@ -113,7 +115,7 @@ function announcementRequest(
       expiresAt: null,
       expectedRevision,
       requestId,
-      baseHistory,
+      baseHistory: [],
     }),
   });
 }
@@ -343,7 +345,7 @@ describe('MusixquareServiceControl', () => {
       control.fetch(rateRequest(ABUSE_RATE_IDEMPOTENT_CONSUME_PATH, 'short')),
       pair.fetch(pairRateRequest(null, { limit: 0 })),
       control.fetch(stateRequest(true, -1, '123e4567-e89b-42d3-a456-426614174099')),
-      control.fetch(invalidAnnouncement),
+      announcementSetup().control.fetch(invalidAnnouncement),
     ]);
 
     expect(responses.map((response) => response.status)).toEqual([400, 400, 400, 400]);
@@ -381,43 +383,6 @@ describe('MusixquareServiceControl', () => {
         )
       ).status,
     ).toBe(404);
-  });
-
-  it('accepts revision inheritance only on the named announcement object', async () => {
-    const legacy = {
-      id: 'legacy-current',
-      message: 'Legacy current notice',
-      enabled: true,
-      expiresAt: null,
-      updatedAt: '2026-08-01T00:00:00.000Z',
-      action: 'published',
-    };
-    const migrationRequest = () => {
-      const request = announcementRequest(
-        'Separated notice',
-        7,
-        '123e4567-e89b-42d3-a456-426614174097',
-        [legacy],
-      );
-      request.headers.set(ADMIN_ANNOUNCEMENT_MIGRATION_HEADER, '1');
-      return request;
-    };
-
-    const original = setup().control;
-    expect((await original.fetch(migrationRequest())).status).toBe(409);
-
-    const separated = setup(
-      new ServiceControlStorage(),
-      ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME,
-    ).control;
-    const migrated = await separated.fetch(migrationRequest());
-    expect(migrated.status).toBe(200);
-    await expect(payload(migrated)).resolves.toMatchObject({
-      announcementState: {
-        revision: 8,
-        history: [{ message: 'Separated notice' }, legacy],
-      },
-    });
   });
 
   it('loads only announcement keys and exposes only announcement routes for the status note object', async () => {
@@ -472,33 +437,6 @@ describe('MusixquareServiceControl', () => {
     expect(storage.getKeys).toEqual(['admin-announcement-state', 'admin-announcement-requests']);
   });
 
-  it('refuses revision inheritance on the status note object', async () => {
-    const legacy = {
-      id: 'legacy-current',
-      message: 'Legacy current notice',
-      enabled: true,
-      expiresAt: null,
-      updatedAt: '2026-08-01T00:00:00.000Z',
-      action: 'published',
-    };
-    const request = announcementRequest('Status note', 7, '123e4567-e89b-42d3-a456-426614174094', [
-      legacy,
-    ]);
-    request.headers.set(ADMIN_ANNOUNCEMENT_MIGRATION_HEADER, '1');
-    const { control, storage } = setup(
-      new ServiceControlStorage(),
-      STATUS_NOTE_CONTROL_OBJECT_NAME,
-    );
-
-    const refused = await control.fetch(request);
-
-    expect(refused.status).toBe(409);
-    await expect(payload(refused)).resolves.toMatchObject({
-      error: 'ADMIN_ANNOUNCEMENT_REVISION_CONFLICT',
-      announcementState: { revision: 0, history: [] },
-    });
-    expect(storage.data.size).toBe(0);
-  });
   it('loads only the owned counter for a named abuse-rate object', async () => {
     const storage = new ServiceControlStorage();
     const { control } = setup(storage, 'musixquare-abuse-rate-v1:app-turn:opaque-rate-identity');
@@ -551,8 +489,6 @@ describe('MusixquareServiceControl', () => {
     expect(storage.getKeys).toEqual([
       'service-maintenance-state',
       'service-maintenance-requests',
-      'admin-announcement-state',
-      'admin-announcement-requests',
       'abuse-rate-state-v1',
       'app-build-floor-state',
       'app-build-floor-requests',
@@ -884,8 +820,6 @@ describe('MusixquareServiceControl', () => {
     expect(storage.getKeys).toEqual([
       'service-maintenance-state',
       'service-maintenance-requests',
-      'admin-announcement-state',
-      'admin-announcement-requests',
       'abuse-rate-state-v1',
       'app-build-floor-state',
       'app-build-floor-requests',
@@ -1292,7 +1226,7 @@ describe('MusixquareServiceControl', () => {
   });
 
   it('stores announcement current state and history atomically with fenced idempotent writes', async () => {
-    const { control, storage } = setup();
+    const { control, storage } = announcementSetup();
     const initial = await control.fetch(
       new Request(`https://service-control.internal${ADMIN_ANNOUNCEMENT_STATUS_PATH}`),
     );
@@ -1310,18 +1244,8 @@ describe('MusixquareServiceControl', () => {
       },
     });
 
-    const legacy = {
-      id: 'legacy-current',
-      message: 'Legacy current notice',
-      enabled: true,
-      expiresAt: null,
-      updatedAt: '2026-08-01T00:00:00.000Z',
-      action: 'published',
-    };
     const requestId = '123e4567-e89b-42d3-a456-426614174010';
-    const saved = await control.fetch(
-      announcementRequest('Strongly ordered notice', 0, requestId, [legacy]),
-    );
+    const saved = await control.fetch(announcementRequest('Strongly ordered notice', 0, requestId));
     expect(saved.status).toBe(200);
     const savedPayload = await payload(saved);
     expect(savedPayload).toMatchObject({
@@ -1331,12 +1255,12 @@ describe('MusixquareServiceControl', () => {
       announcementState: {
         revision: 1,
         announcement: { message: 'Strongly ordered notice', enabled: true },
-        history: [{ message: 'Strongly ordered notice', action: 'published' }, legacy],
+        history: [{ message: 'Strongly ordered notice', action: 'published' }],
       },
     });
 
     const replay = await control.fetch(
-      announcementRequest('Strongly ordered notice', 0, requestId, [legacy]),
+      announcementRequest('Strongly ordered notice', 0, requestId),
     );
     expect(replay.status).toBe(200);
     expect(await payload(replay)).toMatchObject({
@@ -1352,7 +1276,7 @@ describe('MusixquareServiceControl', () => {
     ]);
     expect(raced.map((response) => response.status).sort()).toEqual([200, 409]);
 
-    const restored = setup(storage).control;
+    const restored = announcementSetup(storage).control;
     const current = await restored.fetch(
       new Request(`https://service-control.internal${ADMIN_ANNOUNCEMENT_STATUS_PATH}`),
     );
@@ -1360,17 +1284,17 @@ describe('MusixquareServiceControl', () => {
     expect(currentPayload).toMatchObject({
       announcementState: {
         revision: 2,
-        history: [{}, { message: 'Strongly ordered notice' }, legacy],
+        history: [{}, { message: 'Strongly ordered notice' }],
       },
     });
     const state = currentPayload.announcementState as Record<string, unknown>;
     const history = state.history as Array<Record<string, unknown>>;
-    expect(history).toHaveLength(3);
+    expect(history).toHaveLength(2);
     expect(history[0].message).toMatch(/^Concurrent [AB]$/);
   });
 
   it('stores an announcement of 280 characters and refuses a longer one', async () => {
-    const { control } = setup();
+    const { control } = announcementSetup();
     const send = (message: string) =>
       control.fetch(announcementRequest(message, 0, '123e4567-e89b-42d3-a456-426614174031'));
     const refused = await send('n'.repeat(281));
@@ -1386,7 +1310,7 @@ describe('MusixquareServiceControl', () => {
   it('allows disabling an expired announcement while rejecting reactivation with its past expiry', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2030-01-01T00:00:00Z'));
-    const { control, storage } = setup();
+    const { control, storage } = announcementSetup();
     const expiresAt = '2030-01-01T00:01:00.123Z';
     const mutate = (enabled: boolean, revision: number, requestId: string) =>
       control.fetch(
@@ -1417,7 +1341,7 @@ describe('MusixquareServiceControl', () => {
     const rejected = await mutate(true, 2, 'announcement-expiry-reactivate');
     expect(rejected.status).toBe(400);
     expect(await payload(rejected)).toEqual({ error: 'EXPIRES_AT_IN_PAST' });
-    const restored = await setup(storage).control.fetch(
+    const restored = await announcementSetup(storage).control.fetch(
       new Request(`https://service-control.internal${ADMIN_ANNOUNCEMENT_STATUS_PATH}`),
     );
     expect(await payload(restored)).toMatchObject({
@@ -1428,7 +1352,7 @@ describe('MusixquareServiceControl', () => {
   it.each(['2031-02-29T12:00:00Z', '2032-02-30T12:00:00.001+09:00'])(
     'rejects impossible expiry instants at the durable mutation boundary: %s',
     async (expiresAt) => {
-      const { control, storage } = setup();
+      const { control, storage } = announcementSetup();
       const request = new Request(
         `https://service-control.internal${ADMIN_ANNOUNCEMENT_STATE_PATH}`,
         {
@@ -1451,74 +1375,6 @@ describe('MusixquareServiceControl', () => {
     },
   );
 
-  it('accepts a maximum legacy history migration larger than the old 128 KiB cap', async () => {
-    const { control } = setup();
-    const baseHistory = Array.from({ length: 100 }, (_, index) => ({
-      id: `legacy-${index}`,
-      message: '\u0000'.repeat(280),
-      enabled: true,
-      expiresAt: null,
-      updatedAt: '2026-08-08T00:00:00.000Z',
-      action: 'published',
-    }));
-    const request = announcementRequest(
-      'Migrated maximum history',
-      0,
-      '123e4567-e89b-42d3-a456-426614174099',
-      baseHistory,
-    );
-    expect(new TextEncoder().encode(await request.clone().text()).byteLength).toBeGreaterThan(
-      128 * 1024,
-    );
-
-    const response = await control.fetch(request);
-
-    expect(response.status).toBe(200);
-    const result = await payload(response);
-    expect(result).toMatchObject({
-      announcementState: {
-        revision: 1,
-        announcement: { message: 'Migrated maximum history' },
-      },
-    });
-    const state = result.announcementState as Record<string, unknown>;
-    expect(state.history).toHaveLength(100);
-  });
-
-  it('canonicalizes long parseable legacy timestamps before storing the response', async () => {
-    const { control } = setup();
-    const longUpdatedAt = `${' '.repeat(2500)}August 8, 2026`;
-    const canonicalUpdatedAt = new Date(longUpdatedAt).toISOString();
-    const baseHistory = Array.from({ length: 99 }, (_, index) => ({
-      id: `legacy-long-date-${index}`,
-      message: 'Legacy notice',
-      enabled: false,
-      expiresAt: null,
-      updatedAt: longUpdatedAt,
-      action: 'disabled',
-    }));
-    const request = announcementRequest(
-      'Canonical timestamp migration',
-      0,
-      '123e4567-e89b-42d3-a456-426614174098',
-      baseHistory,
-    );
-    const requestBytes = new TextEncoder().encode(await request.clone().text()).byteLength;
-    expect(requestBytes).toBeGreaterThan(240 * 1024);
-    expect(requestBytes).toBeLessThan(256 * 1024);
-
-    const response = await control.fetch(request);
-    const responseText = await response.text();
-
-    expect(response.status).toBe(200);
-    expect(new TextEncoder().encode(responseText).byteLength).toBeLessThan(256 * 1024);
-    const result = JSON.parse(responseText) as Record<string, unknown>;
-    const state = result.announcementState as Record<string, unknown>;
-    const history = state.history as Array<Record<string, unknown>>;
-    expect(history).toHaveLength(100);
-    expect(history[1].updatedAt).toBe(canonicalUpdatedAt);
-  });
-
   it('isolates corrupt announcement storage from the global maintenance gate', async () => {
     const storage = new ServiceControlStorage();
     storage.data.set('admin-announcement-state', { revision: -1 });
@@ -1531,7 +1387,7 @@ describe('MusixquareServiceControl', () => {
       serviceStatus: { enabled: false, revision: 0 },
     });
 
-    const announcement = await control.fetch(
+    const announcement = await announcementSetup(storage).control.fetch(
       new Request(`https://service-control.internal${ADMIN_ANNOUNCEMENT_STATUS_PATH}`),
     );
     expect(announcement.status).toBe(503);
@@ -1563,15 +1419,7 @@ describe('MusixquareServiceControl', () => {
         },
       ],
     });
-    const { control } = setup(storage);
-
-    const maintenance = await control.fetch(
-      new Request('https://service-control.internal/internal/service-maintenance/v1/status'),
-    );
-    expect(maintenance.status).toBe(200);
-    await expect(payload(maintenance)).resolves.toMatchObject({
-      serviceStatus: { enabled: false, revision: 0 },
-    });
+    const { control } = announcementSetup(storage);
 
     const announcement = await control.fetch(
       new Request(`https://service-control.internal${ADMIN_ANNOUNCEMENT_STATUS_PATH}`),
@@ -1606,12 +1454,8 @@ describe('MusixquareServiceControl', () => {
         },
       ],
     });
-    const { control } = setup(storage);
+    const { control } = announcementSetup(storage);
 
-    const maintenance = await control.fetch(
-      new Request('https://service-control.internal/internal/service-maintenance/v1/status'),
-    );
-    expect(maintenance.status).toBe(200);
     const announcement = await control.fetch(
       new Request(`https://service-control.internal${ADMIN_ANNOUNCEMENT_STATUS_PATH}`),
     );
@@ -1634,12 +1478,8 @@ describe('MusixquareServiceControl', () => {
       },
       history: [],
     });
-    const { control } = setup(storage);
+    const { control } = announcementSetup(storage);
 
-    const maintenance = await control.fetch(
-      new Request('https://service-control.internal/internal/service-maintenance/v1/status'),
-    );
-    expect(maintenance.status).toBe(200);
     const announcement = await control.fetch(
       new Request(`https://service-control.internal${ADMIN_ANNOUNCEMENT_STATUS_PATH}`),
     );

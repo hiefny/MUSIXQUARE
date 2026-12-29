@@ -3,7 +3,6 @@ import { JSDOM } from 'jsdom';
 
 import {
   ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME,
-  ADMIN_ANNOUNCEMENT_MIGRATION_HEADER,
   ADMIN_ANNOUNCEMENT_STATE_PATH,
   ADMIN_ANNOUNCEMENT_STATUS_PATH,
   ABUSE_RATE_IDEMPOTENT_CONSUME_PATH,
@@ -103,40 +102,23 @@ function serviceControlEnv(
   handler: (request: Request) => Response | Promise<Response>,
   options: {
     legacyNamespace?: boolean;
-    legacyAnnouncementHandler?: (request: Request) => Response | Promise<Response>;
-    separatedAnnouncementStatusHandler?: (request: Request) => Response | Promise<Response>;
   } = {},
 ): {
   env: Record<string, unknown>;
   fetch: ReturnType<typeof vi.fn>;
-  legacyAnnouncementFetch: ReturnType<typeof vi.fn>;
   objectNames: string[];
 } {
   const fetch = vi.fn(handler);
-  const legacyAnnouncementFetch = vi.fn(
-    options.legacyAnnouncementHandler || (() => Response.json(announcementControlPayload(0))),
-  );
   const objectNames: string[] = [];
   const stubForName = (name: string) => {
     objectNames.push(name);
-    if (name === ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME) {
-      return {
-        fetch: (request: Request) =>
-          options.separatedAnnouncementStatusHandler &&
-          new URL(request.url).pathname === ADMIN_ANNOUNCEMENT_STATUS_PATH
-            ? options.separatedAnnouncementStatusHandler(request)
-            : fetch(request),
-      };
-    }
     return {
       fetch: (request: Request) => {
         const pathname = new URL(request.url).pathname;
         if (request.method === 'HEAD' && pathname === SERVICE_CONTROL_STATUS_PATH) {
           return new Response(null, { status: 404 });
         }
-        return pathname === ADMIN_ANNOUNCEMENT_STATUS_PATH
-          ? legacyAnnouncementFetch(request)
-          : fetch(request);
+        return fetch(request);
       },
     };
   };
@@ -149,7 +131,6 @@ function serviceControlEnv(
   return {
     env: { MUSIXQUARE_SERVICE_CONTROL: namespace },
     fetch,
-    legacyAnnouncementFetch,
     objectNames,
   };
 }
@@ -1614,206 +1595,6 @@ describe('shared service-maintenance control', () => {
     });
   });
 
-  it('falls back to the old shared announcement and atomically migrates its revision and history', async () => {
-    const legacy = announcementControlPayload(2);
-    const migrated = announcementControlPayload(3);
-    let separated = announcementControlPayload(0);
-    const separatedFetch = vi.fn(async (request: Request) => {
-      const path = new URL(request.url).pathname;
-      if (path === ADMIN_ANNOUNCEMENT_STATUS_PATH) return Response.json(separated);
-      expect(path).toBe(ADMIN_ANNOUNCEMENT_STATE_PATH);
-      expect(request.headers.get('X-Musixquare-Admin-Announcement-Migration')).toBe('1');
-      await expect(request.clone().json()).resolves.toMatchObject({
-        expectedRevision: 2,
-        baseHistory: legacy.announcementState.history,
-      });
-      separated = migrated;
-      return Response.json(migrated);
-    });
-    const legacyFetch = vi.fn(() => Response.json(legacy));
-    const env = {
-      MUSIXQUARE_SERVICE_CONTROL: {
-        getByName: vi.fn((name: string) => ({
-          fetch: name === ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME ? separatedFetch : legacyFetch,
-        })),
-      },
-    };
-
-    await expect(readAdminAnnouncementControl(env, { fresh: true })).resolves.toEqual({
-      status: 'ok',
-      payload: legacy,
-    });
-    await expect(
-      updateAdminAnnouncementControl(env, {
-        message: 'Revision 3',
-        enabled: true,
-        expiresAt: null,
-        expectedRevision: 2,
-        requestId: 'announcement-separated-migration',
-        baseHistory: [],
-      }),
-    ).resolves.toEqual({ status: 'ok', payload: migrated });
-    await expect(readAdminAnnouncementControl(env, { fresh: true })).resolves.toEqual({
-      status: 'ok',
-      payload: migrated,
-    });
-    expect(legacyFetch).toHaveBeenCalledTimes(2);
-  });
-
-  it('serializes concurrent first writes into the separated announcement object', async () => {
-    const legacy = announcementControlPayload(2);
-    const migrated = announcementControlPayload(3);
-    let separated = announcementControlPayload(0);
-    const separatedFetch = vi.fn(async (request: Request) => {
-      if (new URL(request.url).pathname === ADMIN_ANNOUNCEMENT_STATUS_PATH) {
-        return Response.json(separated);
-      }
-      if (separated.announcementState.revision !== 0) {
-        return Response.json(separated, { status: 409 });
-      }
-      separated = migrated;
-      return Response.json(migrated);
-    });
-    const env = {
-      MUSIXQUARE_SERVICE_CONTROL: {
-        getByName: vi.fn((name: string) => ({
-          fetch:
-            name === ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME
-              ? separatedFetch
-              : () => Response.json(legacy),
-        })),
-      },
-    };
-    await readAdminAnnouncementControl(env, { fresh: true });
-
-    const results = await Promise.all([
-      updateAdminAnnouncementControl(env, {
-        message: 'Concurrent A',
-        enabled: true,
-        expiresAt: null,
-        expectedRevision: 2,
-        requestId: 'announcement-separated-concurrent-a',
-        baseHistory: [],
-      }),
-      updateAdminAnnouncementControl(env, {
-        message: 'Concurrent B',
-        enabled: true,
-        expiresAt: null,
-        expectedRevision: 2,
-        requestId: 'announcement-separated-concurrent-b',
-        baseHistory: [],
-      }),
-    ]);
-    expect(results.map((result) => result.status).sort()).toEqual(['conflict', 'ok']);
-  });
-
-  it('rechecks both stores before the first mutation when an empty separated cache is stale', async () => {
-    let legacy = announcementControlPayload(0);
-    let separatedMutations = 0;
-    const separatedFetch = vi.fn((request: Request) => {
-      if (new URL(request.url).pathname === ADMIN_ANNOUNCEMENT_STATUS_PATH) {
-        return Response.json(announcementControlPayload(0));
-      }
-      separatedMutations += 1;
-      return Response.json(announcementControlPayload(1));
-    });
-    const env = {
-      MUSIXQUARE_SERVICE_CONTROL: {
-        getByName: vi.fn((name: string) => ({
-          fetch:
-            name === ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME
-              ? separatedFetch
-              : () => Response.json(legacy),
-        })),
-      },
-    };
-
-    await expect(readAdminAnnouncementControl(env, { fresh: true })).resolves.toEqual({
-      status: 'ok',
-      payload: announcementControlPayload(0),
-    });
-    legacy = announcementControlPayload(1);
-
-    await expect(
-      updateAdminAnnouncementControl(env, {
-        message: 'Would overwrite a rollout write',
-        enabled: true,
-        expiresAt: null,
-        expectedRevision: 0,
-        requestId: 'announcement-stale-empty-separated-cache',
-        baseHistory: [],
-      }),
-    ).resolves.toEqual({ status: 'conflict', payload: legacy });
-    expect(separatedMutations).toBe(0);
-  });
-
-  it('keeps a positive separated result ahead of a higher-revision delayed legacy fallback', async () => {
-    const legacyOne = announcementControlPayload(1);
-    const delayedLegacyThree = announcementControlPayload(3);
-    const separatedAnnouncement = {
-      id: 'separated-announcement-2',
-      message: 'Separated revision 2',
-      enabled: true,
-      expiresAt: null,
-      updatedAt: '2026-02-02T00:00:00.000Z',
-    };
-    const separatedTwo = {
-      announcementState: {
-        revision: 2,
-        announcement: separatedAnnouncement,
-        history: [{ ...separatedAnnouncement, action: 'published' }],
-      },
-    };
-    let legacyReads = 0;
-    let delayedLegacyBody!: ReadableStreamDefaultController<Uint8Array>;
-    const separatedFetch = vi.fn((request: Request) => {
-      const path = new URL(request.url).pathname;
-      return path === ADMIN_ANNOUNCEMENT_STATUS_PATH
-        ? Response.json(announcementControlPayload(0))
-        : Response.json(separatedTwo);
-    });
-    const legacyFetch = vi.fn(() => {
-      legacyReads += 1;
-      if (legacyReads > 1) return Response.json(legacyOne);
-      return new Response(
-        new ReadableStream<Uint8Array>({
-          start(controller) {
-            delayedLegacyBody = controller;
-          },
-        }),
-        { headers: { 'Content-Type': 'application/json' } },
-      );
-    });
-    const env = {
-      MUSIXQUARE_SERVICE_CONTROL: {
-        getByName: vi.fn((name: string) => ({
-          fetch: name === ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME ? separatedFetch : legacyFetch,
-        })),
-      },
-    };
-
-    const delayedRead = readAdminAnnouncementControl(env, { fresh: true });
-    await vi.waitFor(() => expect(legacyFetch).toHaveBeenCalledTimes(1));
-    await expect(
-      updateAdminAnnouncementControl(env, {
-        message: 'Separated revision 2',
-        enabled: true,
-        expiresAt: null,
-        expectedRevision: 1,
-        requestId: 'announcement-separated-source-priority',
-        baseHistory: [],
-      }),
-    ).resolves.toEqual({ status: 'ok', payload: separatedTwo });
-
-    delayedLegacyBody.enqueue(new TextEncoder().encode(JSON.stringify(delayedLegacyThree)));
-    delayedLegacyBody.close();
-    await expect(delayedRead).resolves.toEqual({ status: 'ok', payload: separatedTwo });
-    await expect(readAdminAnnouncementControl(env)).resolves.toEqual({
-      status: 'ok',
-      payload: separatedTwo,
-    });
-  });
-
   it('coalesces and caches announcement reads while fresh reads bypass the cache', async () => {
     let statusReads = 0;
     const control = serviceControlEnv(async (request) => {
@@ -1858,7 +1639,6 @@ describe('shared service-maintenance control', () => {
         expiresAt: null,
         expectedRevision: 2,
         requestId: 'announcement-request-1',
-        baseHistory: [],
       }),
     ).resolves.toEqual({
       status: 'ok',
@@ -1934,18 +1714,17 @@ describe('shared service-maintenance control', () => {
         expiresAt: null,
         expectedRevision: 1,
         requestId: 'announcement-generation-fence',
-        baseHistory: [],
       }),
     ).resolves.toEqual({ status: 'ok', payload: revisionTwo });
 
     const freshRead = readAdminAnnouncementControl(control.env, { fresh: true });
     await expect(freshRead).resolves.toEqual({ status: 'ok', payload: revisionTwo });
-    expect(statusReads).toBe(3);
+    expect(statusReads).toBe(2);
 
     oldBody.enqueue(new TextEncoder().encode(JSON.stringify(revisionOne)));
     oldBody.close();
     await expect(oldRead).resolves.toEqual({ status: 'ok', payload: revisionTwo });
-    expect(control.fetch).toHaveBeenCalledTimes(4);
+    expect(control.fetch).toHaveBeenCalledTimes(3);
   });
 
   it('keeps the newest-started announcement mutation when responses finish out of order', async () => {
@@ -1953,24 +1732,19 @@ describe('shared service-maintenance control', () => {
     const revisionThree = announcementControlPayload(3);
     let firstBody!: ReadableStreamDefaultController<Uint8Array>;
     let mutations = 0;
-    const control = serviceControlEnv(
-      (request) => {
-        expect(new URL(request.url).pathname).toBe(ADMIN_ANNOUNCEMENT_STATE_PATH);
-        mutations += 1;
-        if (mutations > 1) return Response.json(revisionThree);
-        return new Response(
-          new ReadableStream<Uint8Array>({
-            start(controller) {
-              firstBody = controller;
-            },
-          }),
-          { headers: { 'Content-Type': 'application/json' } },
-        );
-      },
-      {
-        separatedAnnouncementStatusHandler: () => Response.json(announcementControlPayload(1)),
-      },
-    );
+    const control = serviceControlEnv((request) => {
+      expect(new URL(request.url).pathname).toBe(ADMIN_ANNOUNCEMENT_STATE_PATH);
+      mutations += 1;
+      if (mutations > 1) return Response.json(revisionThree);
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            firstBody = controller;
+          },
+        }),
+        { headers: { 'Content-Type': 'application/json' } },
+      );
+    });
 
     const first = updateAdminAnnouncementControl(control.env, {
       message: 'Revision two',
@@ -1978,7 +1752,6 @@ describe('shared service-maintenance control', () => {
       expiresAt: null,
       expectedRevision: 1,
       requestId: 'announcement-out-of-order-first',
-      baseHistory: [],
     });
     await vi.waitFor(() => expect(control.fetch).toHaveBeenCalledTimes(1));
     await expect(
@@ -1988,7 +1761,6 @@ describe('shared service-maintenance control', () => {
         expiresAt: null,
         expectedRevision: 2,
         requestId: 'announcement-out-of-order-second',
-        baseHistory: [],
       }),
     ).resolves.toEqual({ status: 'ok', payload: revisionThree });
 
@@ -2007,24 +1779,19 @@ describe('shared service-maintenance control', () => {
     const revisionThree = announcementControlPayload(3);
     let firstBody!: ReadableStreamDefaultController<Uint8Array>;
     let mutations = 0;
-    const control = serviceControlEnv(
-      (request) => {
-        expect(new URL(request.url).pathname).toBe(ADMIN_ANNOUNCEMENT_STATE_PATH);
-        mutations += 1;
-        if (mutations > 1) return Response.json(revisionTwo);
-        return new Response(
-          new ReadableStream<Uint8Array>({
-            start(controller) {
-              firstBody = controller;
-            },
-          }),
-          { status: 409, headers: { 'Content-Type': 'application/json' } },
-        );
-      },
-      {
-        separatedAnnouncementStatusHandler: () => Response.json(announcementControlPayload(1)),
-      },
-    );
+    const control = serviceControlEnv((request) => {
+      expect(new URL(request.url).pathname).toBe(ADMIN_ANNOUNCEMENT_STATE_PATH);
+      mutations += 1;
+      if (mutations > 1) return Response.json(revisionTwo);
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            firstBody = controller;
+          },
+        }),
+        { status: 409, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
 
     const first = updateAdminAnnouncementControl(control.env, {
       message: 'Revision three elsewhere',
@@ -2032,7 +1799,6 @@ describe('shared service-maintenance control', () => {
       expiresAt: null,
       expectedRevision: 1,
       requestId: 'announcement-higher-revision-first',
-      baseHistory: [],
     });
     await vi.waitFor(() => expect(control.fetch).toHaveBeenCalledTimes(1));
     await expect(
@@ -2042,7 +1808,6 @@ describe('shared service-maintenance control', () => {
         expiresAt: null,
         expectedRevision: 1,
         requestId: 'announcement-higher-revision-second',
-        baseHistory: [],
       }),
     ).resolves.toEqual({ status: 'ok', payload: revisionTwo });
 
@@ -2061,32 +1826,21 @@ describe('shared service-maintenance control', () => {
     const revisionFour = announcementControlPayload(4);
     let firstBody!: ReadableStreamDefaultController<Uint8Array>;
     let mutations = 0;
-    let separatedStatusReads = 0;
-    const control = serviceControlEnv(
-      (request) => {
-        const path = new URL(request.url).pathname;
-        if (path === ADMIN_ANNOUNCEMENT_STATUS_PATH) return Response.json(revisionFour);
-        expect(path).toBe(ADMIN_ANNOUNCEMENT_STATE_PATH);
-        mutations += 1;
-        if (mutations > 1) return Response.json({ error: 'CONTROL_UNAVAILABLE' }, { status: 503 });
-        return new Response(
-          new ReadableStream<Uint8Array>({
-            start(controller) {
-              firstBody = controller;
-            },
-          }),
-          { status: 409, headers: { 'Content-Type': 'application/json' } },
-        );
-      },
-      {
-        separatedAnnouncementStatusHandler: () => {
-          separatedStatusReads += 1;
-          return Response.json(
-            separatedStatusReads > 2 ? revisionFour : announcementControlPayload(1),
-          );
-        },
-      },
-    );
+    const control = serviceControlEnv((request) => {
+      const path = new URL(request.url).pathname;
+      if (path === ADMIN_ANNOUNCEMENT_STATUS_PATH) return Response.json(revisionFour);
+      expect(path).toBe(ADMIN_ANNOUNCEMENT_STATE_PATH);
+      mutations += 1;
+      if (mutations > 1) return Response.json({ error: 'CONTROL_UNAVAILABLE' }, { status: 503 });
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            firstBody = controller;
+          },
+        }),
+        { status: 409, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
 
     const first = updateAdminAnnouncementControl(control.env, {
       message: 'Revision three elsewhere',
@@ -2094,7 +1848,6 @@ describe('shared service-maintenance control', () => {
       expiresAt: null,
       expectedRevision: 1,
       requestId: 'announcement-unavailable-first',
-      baseHistory: [],
     });
     await vi.waitFor(() => expect(control.fetch).toHaveBeenCalledTimes(1));
     await expect(
@@ -2104,7 +1857,6 @@ describe('shared service-maintenance control', () => {
         expiresAt: null,
         expectedRevision: 2,
         requestId: 'announcement-unavailable-second',
-        baseHistory: [],
       }),
     ).resolves.toEqual({
       status: 'unavailable',
@@ -2118,7 +1870,7 @@ describe('shared service-maintenance control', () => {
       status: 'ok',
       payload: revisionFour,
     });
-    expect(control.fetch).toHaveBeenCalledTimes(2);
+    expect(control.fetch).toHaveBeenCalledTimes(3);
   });
 
   it('reads the announcement again after a change lost its request', async () => {
@@ -2138,7 +1890,6 @@ describe('shared service-maintenance control', () => {
       expiresAt: null,
       expectedRevision: 1,
       requestId: 'announcement-closed-page',
-      baseHistory: [],
     }).catch(() => undefined);
     await vi.advanceTimersByTimeAsync(0);
     vi.clearAllTimers();
@@ -2197,7 +1948,6 @@ describe('shared service-maintenance control', () => {
         expiresAt: null,
         expectedRevision: 1,
         requestId: 'announcement-recovery-read',
-        baseHistory: [],
       }),
     ).resolves.toMatchObject({ status: 'unavailable' });
     const recoveryRead = readAdminAnnouncementControl(control.env, { fresh: true });
@@ -3096,13 +2846,12 @@ describe('shared status note control', () => {
     });
   });
 
-  it('addresses only the note object, never migrates or inherits history, and caches nothing', async () => {
+  it('addresses only the note object and caches nothing', async () => {
     const { env, calls } = recordingEnv({
       [STATUS_NOTE_CONTROL_OBJECT_NAME]: (request) =>
         Response.json(announcementControlPayload(request.method === 'POST' ? 1 : 0)),
     });
 
-    // An empty note never falls back to the main object or any other store.
     await expect(readStatusNoteControl(env)).resolves.toEqual({
       status: 'ok',
       payload: announcementControlPayload(0),
@@ -3127,7 +2876,6 @@ describe('shared status note control', () => {
     expect(write?.method).toBe('POST');
     expect(new URL(String(write?.url)).pathname).toBe(ADMIN_ANNOUNCEMENT_STATE_PATH);
     expect(write?.headers.get('Content-Type')).toBe('application/json');
-    expect(write?.headers.get(ADMIN_ANNOUNCEMENT_MIGRATION_HEADER)).toBeNull();
     await expect(write?.json()).resolves.toEqual({ ...noteInput, baseHistory: [] });
   });
 
@@ -3162,7 +2910,6 @@ describe('shared status note control', () => {
   it('keeps the note at revision 0 beside a revision-1 room announcement on real objects', async () => {
     const control = createAtomicRateControlBinding();
     const names: string[] = [];
-    const kvGet = vi.fn(async () => null);
     const env = {
       MUSIXQUARE_SERVICE_CONTROL: {
         idFromName: (name: string) => {
@@ -3171,12 +2918,11 @@ describe('shared status note control', () => {
         },
         get: (id: string) => control.binding.get(id),
       },
-      // The App's legacy announcement stores. The note never reads them.
-      MUSIXQUARE_ADMIN_CONFIG: { get: kvGet },
-      SORO_RSS_BACKUP: { get: kvGet },
     };
-    const main = control.binding.get(control.binding.idFromName(SERVICE_CONTROL_OBJECT_NAME));
-    const seeded = await main.fetch(
+    const room = control.binding.get(
+      control.binding.idFromName(ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME),
+    );
+    const seeded = await room.fetch(
       new Request(`https://service-control.internal${ADMIN_ANNOUNCEMENT_STATE_PATH}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -3231,12 +2977,11 @@ describe('shared status note control', () => {
     });
     expect(names).toEqual(Array(5).fill(STATUS_NOTE_CONTROL_OBJECT_NAME));
 
-    // The in-room announcement still reads the older shared copy, never the note.
+    // The in-room announcement never reads the note.
     await expect(readAdminAnnouncementControl(env, { fresh: true })).resolves.toMatchObject({
       status: 'ok',
       payload: { announcementState: { revision: 1, announcement: { message: 'Room notice' } } },
     });
-    expect(kvGet).not.toHaveBeenCalled();
   });
 });
 

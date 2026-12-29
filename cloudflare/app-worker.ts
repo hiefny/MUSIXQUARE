@@ -281,7 +281,6 @@ export interface AppConfiguredBindings {
 }
 
 interface AppEnv extends Partial<AppConfiguredBindings> {
-  MUSIXQUARE_ADMIN_CONFIG?: AppKvNamespace;
   CLOUDFLARE_REALTIME_API_TOKEN?: string;
   CLOUDFLARE_REALTIME_APP_ID?: string;
   CLOUDFLARE_TURN_API_TOKEN?: string;
@@ -415,8 +414,6 @@ const SORO_RSS_DEFAULT_URL = 'https://app.trysoro.com/api/rss/a07c133f-e3b9-401e
 const SORO_RSS_BACKUP_KEY = 'soro-rss-latest-good.xml';
 const SORO_RSS_BACKUP_META_KEY = 'soro-rss-latest-good.meta.json';
 const SORO_HIDDEN_SLUGS_KEY = 'soro-hidden-slugs.json';
-const ADMIN_ANNOUNCEMENT_KEY = 'admin-announcement.json';
-const ADMIN_ANNOUNCEMENT_HISTORY_KEY = 'admin-announcement-history.json';
 const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
 const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 const ADMIN_MAINTENANCE_PREVIEW_PATH = '/admin/maintenance-preview';
@@ -11728,10 +11725,6 @@ async function handleAdminArticleVisibility(request: Request, env: AppEnv) {
   });
 }
 
-function getAdminConfigStore(env: AppEnv) {
-  return env.MUSIXQUARE_ADMIN_CONFIG || env.SORO_RSS_BACKUP || null;
-}
-
 interface AnnouncementRecord extends JsonObject {
   id: string;
   message: string;
@@ -11798,25 +11791,6 @@ function canonicalAnnouncementWireRecordMatches(value: unknown, announcement: An
     value.expiresAt === announcement.expiresAt &&
     value.updatedAt === announcement.updatedAt
   );
-}
-
-async function readAdminAnnouncementHistory(env: AppEnv) {
-  const store = getAdminConfigStore(env);
-  if (!store) return { status: 'unbound', history: [] };
-  const text = await store.get(ADMIN_ANNOUNCEMENT_HISTORY_KEY);
-  if (!text) return { status: 'missing', history: [] };
-  try {
-    const parsed: unknown = JSON.parse(text);
-    if (!Array.isArray(parsed)) return { status: 'invalid', history: [] };
-    return {
-      status: 'ok',
-      history: parsed
-        .map(normalizeAnnouncementHistoryEntry)
-        .slice(0, ADMIN_ANNOUNCEMENT_HISTORY_LIMIT),
-    };
-  } catch {
-    return { status: 'invalid', history: [] };
-  }
 }
 
 function isAnnouncementActive(announcement: AnnouncementRecord, now = Date.now()) {
@@ -11998,21 +11972,6 @@ async function handleAdminServiceStatus(
   });
 }
 
-async function readAdminAnnouncement(env: AppEnv) {
-  const store = getAdminConfigStore(env);
-  if (!store) return { status: 'unbound', announcement: normalizeAnnouncementRecord({}) };
-  const text = await store.get(ADMIN_ANNOUNCEMENT_KEY);
-  if (!text) return { status: 'missing', announcement: normalizeAnnouncementRecord({}) };
-  try {
-    return {
-      status: 'ok',
-      announcement: normalizeAnnouncementRecord(JSON.parse(text)),
-    };
-  } catch {
-    return { status: 'invalid', announcement: normalizeAnnouncementRecord({}) };
-  }
-}
-
 function normalizeAnnouncementControlState(payload: unknown) {
   const source = isJsonObject(payload) ? payload.announcementState : null;
   if (
@@ -12070,60 +12029,6 @@ function normalizeAnnouncementControlState(payload: unknown) {
   return { revision: source.revision, announcement, history };
 }
 
-async function readLegacyAdminAnnouncementState(env: AppEnv) {
-  const [{ status, announcement }, historyResult] = await Promise.all([
-    readAdminAnnouncement(env),
-    readAdminAnnouncementHistory(env),
-  ]);
-  return {
-    status,
-    revision: 0,
-    announcement,
-    history: historyResult.history,
-  };
-}
-
-function legacyAnnouncementBaseHistory(state: {
-  revision?: unknown;
-  announcement: unknown;
-  history: unknown;
-}) {
-  const validEntry = (entry: unknown): entry is JsonObject & { id: string; updatedAt: string } =>
-    isJsonObject(entry) &&
-    typeof entry.id === 'string' &&
-    ADMIN_ANNOUNCEMENT_ID_RE.test(entry.id) &&
-    typeof entry.updatedAt === 'string' &&
-    !Number.isNaN(new Date(entry.updatedAt).getTime());
-  const history = Array.isArray(state?.history)
-    ? state.history.filter(validEntry).map((entry) =>
-        normalizeAnnouncementHistoryEntry({
-          action:
-            entry.enabled && entry.message ? 'published' : entry.message ? 'disabled' : 'cleared',
-          id: entry.id,
-          message: typeof entry.message === 'string' ? entry.message : '',
-          enabled: entry.enabled === true,
-          expiresAt: typeof entry.expiresAt === 'string' ? entry.expiresAt : null,
-          updatedAt: entry.updatedAt,
-        }),
-      )
-    : [];
-  const announcement = normalizeAnnouncementRecord(
-    isJsonObject(state.announcement) ? state.announcement : {},
-  );
-  if (!validEntry(announcement)) return history;
-  const currentEntry = normalizeAnnouncementHistoryEntry({
-    ...announcement,
-    action: getAnnouncementHistoryAction(announcement),
-  });
-  const seen = new Set<unknown>([currentEntry.id]);
-  const withoutCurrent = history.filter((entry: { id: unknown }) => {
-    if (seen.has(entry.id)) return false;
-    seen.add(entry.id);
-    return true;
-  });
-  return [currentEntry, ...withoutCurrent].slice(0, ADMIN_ANNOUNCEMENT_HISTORY_LIMIT);
-}
-
 function adminAnnouncementPayload(state: {
   revision: unknown;
   announcement: unknown;
@@ -12146,35 +12051,10 @@ function adminAnnouncementPayload(state: {
 
 async function readCanonicalAdminAnnouncementState(
   env: AppEnv,
-  {
-    allowLegacyFallback = true,
-    fresh = false,
-    context,
-  }: {
-    allowLegacyFallback?: boolean;
-    fresh?: boolean;
-    context?: AppExecutionContext | undefined;
-  } = {},
+  options: { fresh?: boolean; context?: AppExecutionContext | undefined },
 ) {
-  const controlled = await readAdminAnnouncementControl(env, { fresh, context });
-  if (controlled.status === 'ok') {
-    const state = normalizeAnnouncementControlState(controlled.payload);
-    if (!state) return { status: 'unavailable', state: null };
-    if (state.revision > 0) return { status: 'ok', state };
-    const legacy = await readLegacyAdminAnnouncementState(env);
-    if (legacy.status === 'invalid') return { status: 'unavailable', state: null };
-    return legacy.status === 'unbound'
-      ? { status: 'ok', state }
-      : { status: 'legacy', state: legacy };
-  }
-  if (controlled.status !== 'unbound' || !allowLegacyFallback) {
-    return { status: 'unavailable', state: null };
-  }
-  const legacy = await readLegacyAdminAnnouncementState(env);
-  if (legacy.status === 'invalid') return { status: 'unavailable', state: null };
-  return legacy.status === 'unbound'
-    ? { status: 'unavailable', state: null }
-    : { status: 'legacy', state: legacy };
+  const controlled = await readAdminAnnouncementControl(env, options);
+  return controlled.status === 'ok' ? normalizeAnnouncementControlState(controlled.payload) : null;
 }
 
 /**
@@ -12233,19 +12113,9 @@ async function handleAdminAnnouncement(
   if (!(await verifyAdminSession(request, env))) return json({ error: 'UNAUTHORIZED' }, 401);
 
   if (request.method === 'GET' || request.method === 'HEAD') {
-    const current = await readCanonicalAdminAnnouncementState(env, { fresh: true, context });
-    if (!current.state) {
-      return json(
-        {
-          error:
-            current.status === 'unavailable'
-              ? 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE'
-              : 'ADMIN_CONFIG_NOT_CONFIGURED',
-        },
-        503,
-      );
-    }
-    return json(adminAnnouncementPayload(current.state));
+    const state = await readCanonicalAdminAnnouncementState(env, { fresh: true, context });
+    if (!state) return json({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' }, 503);
+    return json(adminAnnouncementPayload(state));
   }
 
   const parsedBody = await readJsonBodyLimited(request, ADMIN_JSON_BODY_MAX_BYTES);
@@ -12283,21 +12153,12 @@ async function handleAdminAnnouncement(
   if (canonicalExpiresAt === undefined) {
     return json({ error: 'INVALID_EXPIRES_AT' }, 400);
   }
-  const current = await readCanonicalAdminAnnouncementState(env, {
-    allowLegacyFallback: false,
-    fresh: true,
-    context,
-  });
-  if (!current.state) {
-    return json({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' }, 503);
-  }
   const update = updateAdminAnnouncementControl(env, {
     message,
     enabled,
     expiresAt: canonicalExpiresAt,
     expectedRevision: body.expectedRevision,
     requestId: body.requestId,
-    baseHistory: current.status === 'legacy' ? legacyAnnouncementBaseHistory(current.state) : [],
   });
   // As in handleAdminServiceStatus: finish even when the admin page closes.
   context?.waitUntil(update);
@@ -12344,16 +12205,14 @@ async function handlePublicAnnouncement(
 ) {
   const methodError = adminApiMethodAllowed(request, ['GET', 'HEAD']);
   if (methodError) return methodError;
-  const current = await readCanonicalAdminAnnouncementState(env, { context });
-  if (!current.state) {
-    return json({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' }, 503);
-  }
+  const state = await readCanonicalAdminAnnouncementState(env, { context });
+  if (!state) return json({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' }, 503);
   return json(
     {
-      ...announcementPublicPayload(current.state.announcement, current.state.history),
+      ...announcementPublicPayload(state.announcement, state.history),
       // Separate isolates can retain older snapshots for the cache TTL. The
       // public counter lets clients reject a stale withdrawal or replacement.
-      revision: current.state.revision,
+      revision: state.revision,
     },
     200,
     { 'Cache-Control': 'public, max-age=30' },

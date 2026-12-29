@@ -17,7 +17,6 @@ export const SERVICE_CONTROL_STATUS_ACTIVATED_AT_HEADER =
   'X-Musixquare-Service-Control-Activated-At';
 export const ADMIN_ANNOUNCEMENT_STATUS_PATH = '/internal/admin-announcement/v1/status';
 export const ADMIN_ANNOUNCEMENT_STATE_PATH = '/internal/admin-announcement/v1/state';
-export const ADMIN_ANNOUNCEMENT_MIGRATION_HEADER = 'X-Musixquare-Admin-Announcement-Migration';
 export const ABUSE_RATE_CONSUME_PATH = '/internal/abuse-rate/v1/consume';
 export const ABUSE_RATE_IDEMPOTENT_CONSUME_PATH = '/internal/abuse-rate/v2/consume';
 export const ABUSE_RATE_PAIR_CONSUME_PATH = '/internal/abuse-rate/v3/consume-pair';
@@ -47,9 +46,6 @@ const ADMIN_ANNOUNCEMENT_CACHE_TTL_MS = 30_000;
 const ADMIN_ANNOUNCEMENT_FAILURE_CACHE_TTL_MS = 1_000;
 const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
 const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
-const ADMIN_ANNOUNCEMENT_SOURCE_EMPTY_SEPARATED = 0;
-const ADMIN_ANNOUNCEMENT_SOURCE_LEGACY = 1;
-const ADMIN_ANNOUNCEMENT_SOURCE_POSITIVE_SEPARATED = 2;
 // 100 canonical history rows can legitimately contain 280 JSON-escaped
 // message code units each. Keep this above that worst case while still
 // bounding a corrupted internal response.
@@ -60,11 +56,10 @@ export const SERVICE_CONTROL_READ_TIMEOUT_MS = 2_000;
 // shared read older than this was kept by an owner that can no longer settle
 // it, such as a Durable Object reset while its read was in flight.
 export const SERVICE_CONTROL_SHARED_READ_MAX_MS = 2 * SERVICE_CONTROL_READ_TIMEOUT_MS + 1_000;
-// The longest a local change can still be running: a maintenance change is one
-// bounded control call, an announcement change is two reads and one write. A
-// change older than this lost the request that ran it, so nothing can report
-// its outcome any more.
-export const SERVICE_CONTROL_MUTATION_MAX_MS = 3 * SERVICE_CONTROL_READ_TIMEOUT_MS + 1_000;
+// The longest a local change can still be running: one bounded control call and
+// a margin. A change older than this lost the request that ran it, so nothing
+// can report its outcome any more.
+export const SERVICE_CONTROL_MUTATION_MAX_MS = SERVICE_CONTROL_READ_TIMEOUT_MS + 1_000;
 // How long an unknown maintenance change keeps the gate closed while the
 // stored state shows no trace of it. The runtime ends a request's background
 // work after 30 s, so a change that is absent from a read started later than
@@ -228,11 +223,7 @@ export interface AdminAnnouncementUpdateInput {
   expiresAt: string | null;
   expectedRevision: number;
   requestId: string;
-  baseHistory?: Array<Record<string, unknown>>;
 }
-
-/** The status note never inherits history: it has no legacy copy to migrate. */
-export type StatusNoteUpdateInput = Omit<AdminAnnouncementUpdateInput, 'baseHistory'>;
 
 interface ServiceMaintenanceReadOptions {
   fresh?: boolean;
@@ -347,7 +338,6 @@ interface ServiceStatusMutationFence {
   requestId: string;
 }
 
-type AdminAnnouncementSourcePriority = 0 | 1 | 2;
 type AdminAnnouncementAction = 'published' | 'disabled' | 'cleared';
 
 interface CanonicalAdminAnnouncementRecord {
@@ -363,7 +353,6 @@ interface CanonicalAdminAnnouncementState {
   revision: number;
   announcement: CanonicalAdminAnnouncementRecord;
   history: CanonicalAdminAnnouncementRecord[];
-  rawHistory: unknown[];
 }
 
 interface CanonicalAdminAnnouncementValue {
@@ -383,16 +372,7 @@ interface AdminAnnouncementCache {
   activeMutationGeneration: number | null;
   activeMutationStartedAt: number;
   canonicalRevision: number;
-  canonicalSourcePriority: number;
   canonicalValue: CanonicalAdminAnnouncementValue | null;
-}
-
-interface PreparedAdminAnnouncementMutation {
-  result?: AdminAnnouncementControlResult;
-  sourcePriority?: AdminAnnouncementSourcePriority;
-  expectedRevision?: number | undefined;
-  baseHistory?: unknown[] | undefined;
-  migrating?: boolean | undefined;
 }
 
 interface AppBuildFloorCache {
@@ -2121,7 +2101,7 @@ async function callAdminAnnouncementControl(
   env: ServiceMaintenanceEnvironment,
   path: string,
   init: RequestInit,
-  objectName: string = ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME,
+  objectName: string,
 ): Promise<AdminAnnouncementControlResult> {
   const binding = serviceControlBinding(env);
   if (!binding) return { status: 'unbound', payload: null };
@@ -2165,96 +2145,29 @@ async function readAdminAnnouncementStore(
   );
 }
 
-async function readSeparatedAdminAnnouncementControl(env: ServiceMaintenanceEnvironment): Promise<{
-  result: AdminAnnouncementControlResult;
-  sourcePriority: AdminAnnouncementSourcePriority;
-}> {
-  const separated = await readAdminAnnouncementStore(env, ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME);
-  const separatedRevision = canonicalAdminAnnouncementRevision(separated.payload);
-  const separatedSourcePriority =
-    separatedRevision !== null && separatedRevision > 0
-      ? ADMIN_ANNOUNCEMENT_SOURCE_POSITIVE_SEPARATED
-      : ADMIN_ANNOUNCEMENT_SOURCE_EMPTY_SEPARATED;
-  if (separated.status !== 'ok') {
-    return { result: separated, sourcePriority: separatedSourcePriority };
-  }
-  if (separatedRevision !== 0) {
-    return { result: separated, sourcePriority: separatedSourcePriority };
-  }
-
-  // Before the first mutation on the separated object, preserve the current
-  // announcement that older releases stored beside maintenance. Once the new
-  // object has any canonical revision it is permanently authoritative and no
-  // longer depends on the legacy control object.
-  const legacy = await readAdminAnnouncementStore(env, SERVICE_CONTROL_OBJECT_NAME);
-  if (legacy.status !== 'ok') {
-    return { result: legacy, sourcePriority: ADMIN_ANNOUNCEMENT_SOURCE_LEGACY };
-  }
-  const legacyRevision = canonicalAdminAnnouncementRevision(legacy.payload);
-  return legacyRevision !== null && legacyRevision > 0
-    ? { result: legacy, sourcePriority: ADMIN_ANNOUNCEMENT_SOURCE_LEGACY }
-    : { result: separated, sourcePriority: ADMIN_ANNOUNCEMENT_SOURCE_EMPTY_SEPARATED };
-}
-
-async function prepareSeparatedAdminAnnouncementMutation(
+async function updateAdminAnnouncementStore(
   env: ServiceMaintenanceEnvironment,
   input: AdminAnnouncementUpdateInput,
-  knownCanonical: { payload: unknown; sourcePriority: number } | null,
-): Promise<PreparedAdminAnnouncementMutation> {
-  if (
-    knownCanonical &&
-    knownCanonical.sourcePriority === ADMIN_ANNOUNCEMENT_SOURCE_POSITIVE_SEPARATED &&
-    input?.expectedRevision === canonicalAdminAnnouncementRevision(knownCanonical.payload)
-  ) {
-    return {
-      expectedRevision: input.expectedRevision,
-      baseHistory: input?.baseHistory,
-      migrating: false,
-    };
-  }
-  const separated = await readAdminAnnouncementStore(env, ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME);
-  const separatedRevision = canonicalAdminAnnouncementRevision(separated.payload);
-  if (separated.status !== 'ok') {
-    return {
-      result: separated,
-      sourcePriority:
-        separatedRevision !== null && separatedRevision > 0
-          ? ADMIN_ANNOUNCEMENT_SOURCE_POSITIVE_SEPARATED
-          : ADMIN_ANNOUNCEMENT_SOURCE_EMPTY_SEPARATED,
-    };
-  }
-  if (separatedRevision !== null && separatedRevision > 0) {
-    return {
-      expectedRevision: input?.expectedRevision,
-      baseHistory: input?.baseHistory,
-      migrating: false,
-    };
-  }
-
-  const legacy = await readAdminAnnouncementStore(env, SERVICE_CONTROL_OBJECT_NAME);
-  if (legacy.status !== 'ok') {
-    return { result: legacy, sourcePriority: ADMIN_ANNOUNCEMENT_SOURCE_LEGACY };
-  }
-  const legacyState = canonicalAdminAnnouncementState(legacy.payload);
-  const legacyRevision = legacyState?.revision ?? null;
-  if (legacyState && legacyRevision !== null && legacyRevision > 0) {
-    if (input?.expectedRevision !== legacyRevision) {
-      return {
-        result: { status: 'conflict', payload: legacy.payload },
-        sourcePriority: ADMIN_ANNOUNCEMENT_SOURCE_LEGACY,
-      };
-    }
-    return {
-      expectedRevision: legacyRevision,
-      baseHistory: legacyState.rawHistory,
-      migrating: true,
-    };
-  }
-  return {
-    expectedRevision: input?.expectedRevision,
-    baseHistory: input?.baseHistory,
-    migrating: false,
-  };
+  objectName: string,
+): Promise<AdminAnnouncementControlResult> {
+  return callAdminAnnouncementControl(
+    env,
+    ADMIN_ANNOUNCEMENT_STATE_PATH,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: input?.message,
+        enabled: input?.enabled,
+        expiresAt: input?.expiresAt,
+        expectedRevision: input?.expectedRevision,
+        requestId: input?.requestId,
+        // The object checks that this field is there and empty.
+        baseHistory: [],
+      }),
+    },
+    objectName,
+  );
 }
 
 function adminAnnouncementCache(binding: ServiceControlBinding): AdminAnnouncementCache {
@@ -2272,7 +2185,6 @@ function adminAnnouncementCache(binding: ServiceControlBinding): AdminAnnounceme
       activeMutationGeneration: null,
       activeMutationStartedAt: 0,
       canonicalRevision: -1,
-      canonicalSourcePriority: -1,
       canonicalValue: null,
     };
     adminAnnouncementCacheByBinding.set(binding, cache);
@@ -2367,9 +2279,7 @@ function canonicalAdminAnnouncementState(payload: unknown): CanonicalAdminAnnoun
     return null;
   }
   if (state.revision === 0) {
-    return !announcement.id && history.length === 0
-      ? { revision: 0, announcement, history, rawHistory: state.history }
-      : null;
+    return !announcement.id && history.length === 0 ? { revision: 0, announcement, history } : null;
   }
   const head = history[0];
   if (
@@ -2389,7 +2299,7 @@ function canonicalAdminAnnouncementState(payload: unknown): CanonicalAdminAnnoun
   ) {
     return null;
   }
-  return { revision: state.revision, announcement, history, rawHistory: state.history };
+  return { revision: state.revision, announcement, history };
 }
 
 function canonicalAdminAnnouncementRevision(payload: unknown): number | null {
@@ -2399,20 +2309,13 @@ function canonicalAdminAnnouncementRevision(payload: unknown): number | null {
 function rememberCanonicalAdminAnnouncement(
   cache: AdminAnnouncementCache,
   result: AdminAnnouncementControlResult,
-  sourcePriority: number = ADMIN_ANNOUNCEMENT_SOURCE_LEGACY,
 ): boolean {
   if (result?.status !== 'ok' && result?.status !== 'conflict') return false;
   const revision = canonicalAdminAnnouncementRevision(result?.payload);
-  if (
-    !isSafeInteger(revision) ||
-    revision < 0 ||
-    sourcePriority < cache.canonicalSourcePriority ||
-    (sourcePriority === cache.canonicalSourcePriority && revision <= cache.canonicalRevision)
-  ) {
+  if (!isSafeInteger(revision) || revision < 0 || revision <= cache.canonicalRevision) {
     return false;
   }
   cache.canonicalRevision = revision;
-  cache.canonicalSourcePriority = sourcePriority;
   cache.canonicalValue = { status: 'ok', payload: result.payload };
   return true;
 }
@@ -2432,9 +2335,9 @@ export async function readAdminAnnouncementControl(
   if (!cache.refresh || cache.refreshVersion !== cache.version) {
     const version = cache.version;
     const readSequence = ++cache.readSequence;
-    const refresh = readSeparatedAdminAnnouncementControl(env)
-      .then(({ result, sourcePriority }): AdminAnnouncementControlResult => {
-        const advanced = rememberCanonicalAdminAnnouncement(cache, result, sourcePriority);
+    const refresh = readAdminAnnouncementStore(env, ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME)
+      .then((result): AdminAnnouncementControlResult => {
+        const advanced = rememberCanonicalAdminAnnouncement(cache, result);
         if (cache.version !== version) {
           if (advanced && cache.activeMutationGeneration === null && cache.value?.status === 'ok') {
             cache.value = cache.canonicalValue;
@@ -2482,15 +2385,8 @@ export async function updateAdminAnnouncementControl(
 ): Promise<AdminAnnouncementControlResult> {
   const binding = serviceControlBinding(env);
   let mutationGeneration = null;
-  let knownCanonical = null;
   if (binding) {
     const cache = adminAnnouncementCache(binding);
-    if (cache.canonicalValue?.payload) {
-      knownCanonical = {
-        payload: cache.canonicalValue.payload,
-        sourcePriority: cache.canonicalSourcePriority,
-      };
-    }
     mutationGeneration = cache.mutationGeneration + 1;
     cache.mutationGeneration = mutationGeneration;
     cache.activeMutationGeneration = mutationGeneration;
@@ -2499,35 +2395,14 @@ export async function updateAdminAnnouncementControl(
     cache.value = null;
     cache.expiresAt = 0;
   }
-  const prepared = await prepareSeparatedAdminAnnouncementMutation(env, input, knownCanonical);
-  const result = prepared.result
-    ? prepared.result
-    : await callAdminAnnouncementControl(env, ADMIN_ANNOUNCEMENT_STATE_PATH, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(prepared.migrating ? { [ADMIN_ANNOUNCEMENT_MIGRATION_HEADER]: '1' } : {}),
-        },
-        body: JSON.stringify({
-          message: input?.message,
-          enabled: input?.enabled,
-          expiresAt: input?.expiresAt,
-          expectedRevision: prepared.expectedRevision,
-          requestId: input?.requestId,
-          baseHistory: prepared.baseHistory,
-        }),
-      });
+  const result = await updateAdminAnnouncementStore(
+    env,
+    input,
+    ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME,
+  );
   if (binding) {
     const cache = adminAnnouncementCache(binding);
-    const advanced = rememberCanonicalAdminAnnouncement(
-      cache,
-      result,
-      prepared.result
-        ? (prepared.sourcePriority ?? ADMIN_ANNOUNCEMENT_SOURCE_EMPTY_SEPARATED)
-        : (canonicalAdminAnnouncementRevision(result.payload) ?? 0) > 0
-          ? ADMIN_ANNOUNCEMENT_SOURCE_POSITIVE_SEPARATED
-          : ADMIN_ANNOUNCEMENT_SOURCE_EMPTY_SEPARATED,
-    );
+    const advanced = rememberCanonicalAdminAnnouncement(cache, result);
     if (cache.activeMutationGeneration !== mutationGeneration) {
       if (advanced && cache.activeMutationGeneration === null && cache.value?.status === 'ok') {
         cache.version += 1;
@@ -2557,9 +2432,8 @@ export async function updateAdminAnnouncementControl(
 
 // The public status note (/status) is a third named object with the in-room
 // announcement's wire contract and storage keys. It is addressed only by its
-// own name: no fallback to the main object or KV, so the in-room announcement
-// can never appear on the status page, and no migration header. It keeps no
-// isolate cache either; the /api/status edge cache bounds the public reads.
+// own name, so the in-room announcement can never appear on the status page.
+// It keeps no isolate cache; the /api/status edge cache bounds the public reads.
 export async function readStatusNoteControl(
   env: ServiceMaintenanceEnvironment,
 ): Promise<AdminAnnouncementControlResult> {
@@ -2568,25 +2442,9 @@ export async function readStatusNoteControl(
 
 export async function updateStatusNoteControl(
   env: ServiceMaintenanceEnvironment,
-  input: StatusNoteUpdateInput,
+  input: AdminAnnouncementUpdateInput,
 ): Promise<AdminAnnouncementControlResult> {
-  return callAdminAnnouncementControl(
-    env,
-    ADMIN_ANNOUNCEMENT_STATE_PATH,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message: input?.message,
-        enabled: input?.enabled,
-        expiresAt: input?.expiresAt,
-        expectedRevision: input?.expectedRevision,
-        requestId: input?.requestId,
-        baseHistory: [],
-      }),
-    },
-    STATUS_NOTE_CONTROL_OBJECT_NAME,
-  );
+  return updateAdminAnnouncementStore(env, input, STATUS_NOTE_CONTROL_OBJECT_NAME);
 }
 
 function normalizedLanguageTag(value: unknown): string {

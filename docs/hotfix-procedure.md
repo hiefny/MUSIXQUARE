@@ -374,9 +374,7 @@ service-control marker requires an `all` rollout in this order: PRO,
 remote-share, signaling, Developer API facade/API, then App. Announcement v2
 adds a dedicated named announcement Durable Object owned by the PRO Worker, so
 that owner must be deployed before any consumer can address the new instance.
-While the dedicated object is empty, the App preserves the legacy announcement;
-the first accepted mutation carries its revision and history into the new object.
-After that object has a canonical revision, it is the sole announcement source.
+That object is the sole announcement source.
 
 Maintenance status uses a null-body `HEAD` response with versioned headers, and
 abuse-rate consumers opt into a null-body result-header response on the same
@@ -393,9 +391,8 @@ is required.
 This cutover is a permanent forward-only data floor once the v2 App/PRO pair has
 deployed or the dedicated announcement object has recorded revision 1 or later.
 Do not manually restore or intentionally deploy an App or PRO Worker from before
-that marker: pre-v2 code addresses the legacy co-located announcement store and
-can diverge from or revive a stale notice while the dedicated object retains a
-different canonical revision. Recovery marks that downgrade as a forward-only
+that marker: pre-v2 code does not know the dedicated object and would show no
+notice, or an old one. Recovery marks that downgrade as a forward-only
 floor. Keep both Workers at or above the marker and use an `all` target
 roll-forward/forward-repair release.
 

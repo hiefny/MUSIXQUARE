@@ -14,7 +14,6 @@ import {
   ABUSE_RATE_RESPONSE_PROTOCOL_HEADER,
   ABUSE_RATE_RESPONSE_RESULT_HEADER,
   ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME,
-  ADMIN_ANNOUNCEMENT_MIGRATION_HEADER,
   ADMIN_ANNOUNCEMENT_STATE_PATH,
   ADMIN_ANNOUNCEMENT_STATUS_PATH,
   APP_BUILD_FLOOR_HISTORY_PATH,
@@ -220,7 +219,6 @@ interface AdminAnnouncementMutationBody {
   expiresAt: string | null;
   expectedRevision: number;
   requestId: string;
-  baseHistory: AdminAnnouncementHistoryEntry[];
 }
 
 function isUnknownRecord(value: unknown): value is UnknownRecord {
@@ -621,19 +619,6 @@ function normalizedAdminAnnouncement(
   return { ...announcement, action: value.action };
 }
 
-function normalizedAdminAnnouncementHistory(
-  value: unknown,
-): AdminAnnouncementHistoryEntry[] | null {
-  if (!Array.isArray(value)) return null;
-  const history: AdminAnnouncementHistoryEntry[] = [];
-  for (const entry of value) {
-    const normalized = normalizedAdminAnnouncement(entry, { history: true });
-    if (!normalized) return null;
-    history.push(normalized);
-  }
-  return history;
-}
-
 function canonicalAdminAnnouncementState(value: unknown): AdminAnnouncementState | null {
   if (
     !isUnknownRecord(value) ||
@@ -1015,7 +1000,6 @@ function parseAdminAnnouncementMutationBody(value: unknown): AdminAnnouncementMu
   const keys = Object.keys(value);
   const message = typeof value.message === 'string' ? value.message.trim() : null;
   const expiresAt = parseAnnouncementExpiry(value.expiresAt);
-  const baseHistory = normalizedAdminAnnouncementHistory(value.baseHistory);
   if (
     keys.length !== 6 ||
     !keys.includes('message') ||
@@ -1033,8 +1017,8 @@ function parseAdminAnnouncementMutationBody(value: unknown): AdminAnnouncementMu
     value.expectedRevision >= Number.MAX_SAFE_INTEGER ||
     typeof value.requestId !== 'string' ||
     !SERVICE_CONTROL_REQUEST_ID_RE.test(value.requestId) ||
-    !baseHistory ||
-    baseHistory.length > ADMIN_ANNOUNCEMENT_HISTORY_LIMIT
+    !Array.isArray(value.baseHistory) ||
+    value.baseHistory.length > 0
   ) {
     return null;
   }
@@ -1044,14 +1028,12 @@ function parseAdminAnnouncementMutationBody(value: unknown): AdminAnnouncementMu
     expiresAt,
     expectedRevision: value.expectedRevision,
     requestId: value.requestId,
-    baseHistory,
   };
 }
 
 export class MusixquareServiceControl {
   private readonly storage: object;
   private readonly announcementOnly: boolean;
-  private readonly announcementMigrationAllowed: boolean;
   private readonly abuseRatePairOnly: boolean;
   private readonly abuseRateOnly: boolean;
   private serviceStatus: StoredServiceControlState;
@@ -1073,11 +1055,10 @@ export class MusixquareServiceControl {
 
   constructor(state: ServiceControlStatePort) {
     this.storage = state.storage;
-    // The status note shares the announcement records but has no legacy copy,
-    // so only the in-room announcement object may inherit a revision.
-    this.announcementMigrationAllowed = state?.id?.name === ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME;
+    // The status note shares the announcement records.
     this.announcementOnly =
-      this.announcementMigrationAllowed || state?.id?.name === STATUS_NOTE_CONTROL_OBJECT_NAME;
+      state?.id?.name === ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME ||
+      state?.id?.name === STATUS_NOTE_CONTROL_OBJECT_NAME;
     this.abuseRatePairOnly =
       typeof state?.id?.name === 'string' &&
       state.id.name.startsWith(ABUSE_RATE_PAIR_OBJECT_NAME_PREFIX);
@@ -1144,8 +1125,6 @@ export class MusixquareServiceControl {
       const [
         storedState,
         storedRequests,
-        storedAnnouncementState,
-        storedAnnouncementRequests,
         storedAbuseRateState,
         storedAppBuildFloorState,
         storedAppBuildFloorChanges,
@@ -1153,8 +1132,6 @@ export class MusixquareServiceControl {
       ] = await Promise.all([
         storageGet(this.storage, SERVICE_CONTROL_STATE_KEY),
         storageGet(this.storage, SERVICE_CONTROL_REQUESTS_KEY),
-        storageGet(this.storage, ADMIN_ANNOUNCEMENT_STATE_KEY),
-        storageGet(this.storage, ADMIN_ANNOUNCEMENT_REQUESTS_KEY),
         storageGet(this.storage, ABUSE_RATE_STATE_KEY),
         storageGet(this.storage, APP_BUILD_FLOOR_STATE_KEY),
         storageGet(this.storage, APP_BUILD_FLOOR_REQUESTS_KEY),
@@ -1166,16 +1143,6 @@ export class MusixquareServiceControl {
       }
       this.serviceStatus = normalizedStoredState || initialServiceControlState();
       this.requests = normalizeServiceControlRequests(storedRequests);
-      const normalizedAnnouncementState = canonicalAdminAnnouncementState(storedAnnouncementState);
-      if (
-        storedAnnouncementState !== undefined &&
-        storedAnnouncementState !== null &&
-        !normalizedAnnouncementState
-      ) {
-        this.announcementStateInvalid = true;
-      }
-      this.announcementState = normalizedAnnouncementState || initialAdminAnnouncementState();
-      this.announcementRequests = normalizeAdminAnnouncementRequests(storedAnnouncementRequests);
       const normalizedAbuseRateState = normalizeAbuseRateState(storedAbuseRateState);
       if (
         storedAbuseRateState !== undefined &&
@@ -1566,13 +1533,10 @@ export class MusixquareServiceControl {
     const parsed = await readPrivateJsonBody(request, ADMIN_ANNOUNCEMENT_CONTROL_MAX_BYTES);
     if ('error' in parsed) return serviceControlJson({ error: parsed.error }, parsed.status);
     const body = parseAdminAnnouncementMutationBody(parsed.value);
-    const legacyMigration =
-      this.announcementMigrationAllowed &&
-      request.headers.get(ADMIN_ANNOUNCEMENT_MIGRATION_HEADER) === '1';
     if (!body) {
       return serviceControlJson({ error: 'INVALID_REQUEST' }, 400);
     }
-    const { message, expiresAt, baseHistory } = body;
+    const { message, expiresAt } = body;
 
     return this.withMutation(async () => {
       const replay = this.announcementRequests.find((entry) => entry.requestId === body.requestId);
@@ -1597,18 +1561,7 @@ export class MusixquareServiceControl {
           replayed: true,
         });
       }
-      const migrationBaseRevision =
-        legacyMigration &&
-        this.announcementState.revision === 0 &&
-        this.announcementState.history.length === 0 &&
-        body.expectedRevision > 0 &&
-        baseHistory.length > 0
-          ? body.expectedRevision
-          : null;
-      if (
-        body.expectedRevision !== this.announcementState.revision &&
-        migrationBaseRevision === null
-      ) {
+      if (body.expectedRevision !== this.announcementState.revision) {
         return adminAnnouncementResponse(this.announcementState, 409, {
           error: 'ADMIN_ANNOUNCEMENT_REVISION_CONFLICT',
         });
@@ -1635,16 +1588,12 @@ export class MusixquareServiceControl {
         expiresAt,
         updatedAt: new Date(now).toISOString(),
       };
-      const inheritedHistory =
-        this.announcementState.revision === 0 && this.announcementState.history.length === 0
-          ? baseHistory
-          : this.announcementState.history;
       const nextState = {
-        revision: (migrationBaseRevision ?? this.announcementState.revision) + 1,
+        revision: this.announcementState.revision + 1,
         announcement,
         history: [
           { ...announcement, action: adminAnnouncementAction(announcement) },
-          ...inheritedHistory,
+          ...this.announcementState.history,
         ].slice(0, ADMIN_ANNOUNCEMENT_HISTORY_LIMIT),
       };
       const requestRecord = {
@@ -1676,13 +1625,16 @@ export class MusixquareServiceControl {
     await this.ready;
     const url = new URL(request.url);
     if (url.search || url.hash) return serviceControlJson({ error: 'NOT_FOUND' }, 404);
-    if (
-      this.announcementOnly &&
-      !(
-        (request.method === 'GET' && url.pathname === ADMIN_ANNOUNCEMENT_STATUS_PATH) ||
-        (request.method === 'POST' && url.pathname === ADMIN_ANNOUNCEMENT_STATE_PATH)
-      )
-    ) {
+    if (this.announcementOnly) {
+      if (request.method === 'GET' && url.pathname === ADMIN_ANNOUNCEMENT_STATUS_PATH) {
+        if (this.announcementStateInvalid) {
+          return serviceControlJson({ error: 'ADMIN_ANNOUNCEMENT_STATE_INVALID' }, 503);
+        }
+        return adminAnnouncementResponse(this.announcementState);
+      }
+      if (request.method === 'POST' && url.pathname === ADMIN_ANNOUNCEMENT_STATE_PATH) {
+        return this.handleAnnouncementMutation(request);
+      }
       return serviceControlJson({ error: 'NOT_FOUND' }, 404);
     }
     if (this.abuseRatePairOnly) {
@@ -1710,15 +1662,6 @@ export class MusixquareServiceControl {
         request,
         url.pathname === ABUSE_RATE_IDEMPOTENT_CONSUME_PATH,
       );
-    }
-    if (request.method === 'GET' && url.pathname === ADMIN_ANNOUNCEMENT_STATUS_PATH) {
-      if (this.announcementStateInvalid) {
-        return serviceControlJson({ error: 'ADMIN_ANNOUNCEMENT_STATE_INVALID' }, 503);
-      }
-      return adminAnnouncementResponse(this.announcementState);
-    }
-    if (request.method === 'POST' && url.pathname === ADMIN_ANNOUNCEMENT_STATE_PATH) {
-      return this.handleAnnouncementMutation(request);
     }
     if (request.method === 'GET' && url.pathname === SERVICE_CONTROL_HISTORY_PATH) {
       return serviceControlHistoryResponse(this.serviceStatus, this.requests);

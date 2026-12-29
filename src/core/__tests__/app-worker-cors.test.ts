@@ -7874,41 +7874,10 @@ describe('Cloudflare app worker admin dashboard', () => {
     }
   });
 
-  it('migrates legacy announcement current state into the fenced history without losing it', async () => {
-    const store = createKvStore();
-    const legacyCurrent = {
-      id: 'legacy-current',
-      message: 'Current value whose old history write failed',
-      enabled: true,
-      expiresAt: null,
-      updatedAt: '2026-06-17T12:00:00.000Z',
-    };
-    const legacyOlder = {
-      id: 'legacy-older',
-      message: 'Older value',
-      enabled: false,
-      expiresAt: null,
-      updatedAt: '2026-06-16T12:00:00.000Z',
-      action: 'published',
-    };
-    const canonicalLegacyOlder = { ...legacyOlder, action: 'disabled' };
-    const malformedLegacy = {
-      id: '<invalid-id>',
-      message: 'Corrupt history must not block migration',
-      enabled: true,
-      expiresAt: null,
-      updatedAt: '2026-06-15T12:00:00.000Z',
-      action: 'published',
-    };
-    await store.put('admin-announcement.json', JSON.stringify(legacyCurrent));
-    await store.put(
-      'admin-announcement-history.json',
-      JSON.stringify([malformedLegacy, legacyOlder]),
-    );
+  it('replays an announcement write once and lets one of two concurrent writes win', async () => {
     const env = {
       MXQR_ADMIN_PASSWORD: 'admin-password-strong',
       MXQR_ADMIN_SESSION_SECRET: 'test-admin-session-secret-at-least-32',
-      SORO_RSS_BACKUP: store,
       MUSIXQUARE_SERVICE_CONTROL: createAnnouncementControlBinding(),
     };
     const login = await appWorker.fetch(
@@ -7921,19 +7890,7 @@ describe('Cloudflare app worker admin dashboard', () => {
     );
     const cookie = login.headers.get('Set-Cookie')?.split(';')[0] || '';
 
-    const before = await appWorker.fetch(
-      new Request('https://musixquare.com/api/admin/announcement', {
-        headers: { Cookie: cookie },
-      }),
-      env,
-    );
-    await expect(before.json()).resolves.toMatchObject({
-      revision: 0,
-      announcement: legacyCurrent,
-      history: [malformedLegacy, legacyOlder],
-    });
-
-    const migrated = await appWorker.fetch(
+    const saved = await appWorker.fetch(
       new Request('https://musixquare.com/api/admin/announcement', {
         method: 'POST',
         headers: adminMutationHeaders({ Cookie: cookie }),
@@ -7947,16 +7904,12 @@ describe('Cloudflare app worker admin dashboard', () => {
       }),
       env,
     );
-    expect(migrated.status).toBe(200);
-    const migratedPayload = (await migrated.json()) as Record<string, unknown>;
-    expect(migratedPayload).toMatchObject({
+    expect(saved.status).toBe(200);
+    const savedPayload = (await saved.json()) as Record<string, unknown>;
+    expect(savedPayload).toMatchObject({
       revision: 1,
       announcement: { message: 'New canonical value' },
-      history: [
-        { message: 'New canonical value', action: 'published' },
-        { id: 'legacy-current', action: 'published' },
-        canonicalLegacyOlder,
-      ],
+      history: [{ message: 'New canonical value', action: 'published' }],
     });
 
     const replay = await appWorker.fetch(
@@ -7976,8 +7929,8 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(replay.status).toBe(200);
     await expect(replay.json()).resolves.toMatchObject({
       revision: 1,
-      announcement: migratedPayload.announcement,
-      history: migratedPayload.history,
+      announcement: savedPayload.announcement,
+      history: savedPayload.history,
     });
 
     const requests = [
@@ -8009,8 +7962,6 @@ describe('Cloudflare app worker admin dashboard', () => {
       history: [
         { message: expect.stringMatching(/^Concurrent (first|second)$/) },
         { message: 'New canonical value' },
-        { id: 'legacy-current' },
-        canonicalLegacyOlder,
       ],
     });
   });
@@ -8127,7 +8078,6 @@ describe('Cloudflare app worker admin dashboard', () => {
       expiresAt: null,
       expectedRevision: 0,
       requestId: 'announcement-cache-publish',
-      baseHistory: [],
     };
     expect(await updateAdminAnnouncementControl(envA, input)).toMatchObject({ status: 'ok' });
     expect(await read(envA)).toMatchObject({ enabled: true, revision: 1, message: 'New notice' });
@@ -8167,7 +8117,6 @@ describe('Cloudflare app worker admin dashboard', () => {
           expiresAt,
           expectedRevision: revision,
           requestId: `announcement-posted-at-${revision}`,
-          baseHistory: [],
         }),
       ).toMatchObject({ status: 'ok' });
       revision += 1;
@@ -8215,7 +8164,6 @@ describe('Cloudflare app worker admin dashboard', () => {
       expiresAt: null,
       expectedRevision: 0,
       requestId: 'announcement-current-before-mutation',
-      baseHistory: [],
     };
     expect(await updateAdminAnnouncementControl(env, input)).toMatchObject({ status: 'ok' });
     const mutation = updateAdminAnnouncementControl(env, {
@@ -8245,34 +8193,10 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(await current.json()).toMatchObject({ enabled: true, message: 'Next notice' });
   });
 
-  it('does not label invalid legacy announcement storage as an explicit withdrawal', async () => {
-    const store = createKvStore();
-    await store.put('admin-announcement.json', '{invalid json');
-    const response = await appWorker.fetch(
-      new Request('https://musixquare.com/api/announcement/current'),
-      { SORO_RSS_BACKUP: store },
-    );
-    expect(response.status).toBe(503);
-    expect(response.headers.get('Cache-Control')).toBe('no-store, max-age=0');
-    expect(await response.json()).toEqual({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' });
-  });
-
-  it('never revives stale legacy KV when the configured announcement control is unavailable', async () => {
-    const store = createKvStore();
-    await store.put(
-      'admin-announcement.json',
-      JSON.stringify({
-        id: 'stale-legacy',
-        message: 'Must not revive',
-        enabled: true,
-        expiresAt: null,
-        updatedAt: '2026-06-17T12:00:00.000Z',
-      }),
-    );
+  it('answers unavailable when the announcement control does not answer', async () => {
     const env = {
       MXQR_ADMIN_PASSWORD: 'admin-password-strong',
       MXQR_ADMIN_SESSION_SECRET: 'test-admin-session-secret-at-least-32',
-      SORO_RSS_BACKUP: store,
       MUSIXQUARE_SERVICE_CONTROL: {
         idFromName: vi.fn((name: string) => name),
         get: vi.fn(() => ({

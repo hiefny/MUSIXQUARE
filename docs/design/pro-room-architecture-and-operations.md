@@ -1251,11 +1251,9 @@ immutable app artifact, live smokes, and conflict-aware rollback.
 
 The current service-control marker is
 `admin-announcement-v2+abuse-rate-v2+session-idempotency-v1+maintenance-status-headers-v1+abuse-rate-response-headers-v1`. Announcement v2
-separates notices into a dedicated named Durable Object owned by PRO. An empty
-dedicated object temporarily reads the legacy announcement, and its first
-accepted mutation inherits the legacy revision and history; after that, the
-dedicated object is authoritative. Any marker change requires target `all`, and
-the PRO owner must deploy before its consumers. Remote-share's old KV allocation
+keeps notices in a dedicated named Durable Object owned by PRO, the only
+announcement source. Any marker change requires target `all`, and the PRO owner
+must deploy before its consumers. Remote-share's old KV allocation
 counter is retired and must not be restored as a fallback for a missing
 service-control binding.
 
@@ -1459,8 +1457,8 @@ least-privilege contract cannot be preserved.
 The `admin-announcement-v2+abuse-rate-v2+session-idempotency-v1+maintenance-status-headers-v1+abuse-rate-response-headers-v1`
 service-control marker is an additional forward-only floor once its App/PRO pair
 has deployed or the dedicated announcement object has canonical state. Never
-restore App or PRO below that marker: pre-v2 code can address the legacy
-co-located announcement store instead of the dedicated instance. Use target
+restore App or PRO below that marker: pre-v2 code does not know the dedicated
+instance. Use target
 `all` to repair forward when the release workflow reports that compatibility
 floor; do not improvise a partial rollback for that pair.
 

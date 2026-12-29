@@ -6290,7 +6290,7 @@ entry needs the owner's acceptance and is not implied by this registry.
 - **Timing-constant home:** `cloudflare/service-maintenance.ts`: `SERVICE_CONTROL_CACHE_TTL_MS`
   (1 s, how long an answer or a failed read is reused), `SERVICE_CONTROL_READ_TIMEOUT_MS` (2 s per
   call), `SERVICE_CONTROL_SHARED_READ_MAX_MS` (5 s, derived from the call timeout),
-  `SERVICE_CONTROL_MUTATION_MAX_MS` (7 s, derived from the call timeout),
+  `SERVICE_CONTROL_MUTATION_MAX_MS` (3 s, derived from the call timeout),
   `SERVICE_CONTROL_MUTATION_UNKNOWN_MAX_MS` (45 s, past the 30 s the runtime gives a request's
   background work) and `SERVICE_CONTROL_EDGE_PROPAGATION_MS` (2 s, the operator view's grace, not
   a propagation bound). Callers import none of them; tests import the call timeout, the shared

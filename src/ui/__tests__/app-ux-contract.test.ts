@@ -398,9 +398,9 @@ describe('app UX markup contract', () => {
     const mainSync = appDocument.getElementById('btn-sync');
     const mainMedia = appDocument.getElementById('btn-media-source');
     const compactNavLabels = [
-      ['nav-playlist', 'nav.playlist'],
-      ['nav-connect', 'nav.connect'],
-      ['nav-settings', 'nav.settings'],
+      ['nav-playlist', 'nav.playlist_compact'],
+      ['nav-connect', 'nav.connect_compact'],
+      ['nav-settings', 'nav.settings_compact'],
     ] as const;
 
     expect(joinInput?.getAttribute('aria-describedby')).toBe('setup-guest-error');
@@ -537,7 +537,12 @@ describe('app UX markup contract', () => {
       // Help leaves the icon row for the button beside the role badge.
       .filter((tab) => tab.id !== 'nav-guide')
       .map((tab) => tab.getAttribute('data-i18n-aria-label'));
-    expect(names).toEqual(['nav.home', 'nav.playlist', 'nav.connect', 'nav.settings']);
+    expect(names).toEqual([
+      'nav.home',
+      'nav.playlist_compact',
+      'nav.connect_compact',
+      'nav.settings_compact',
+    ]);
   });
 
   it('keeps decoration and descriptions out of a read-through', () => {
@@ -1038,18 +1043,11 @@ describe('app UX markup contract', () => {
     expect(editor?.getAttribute('role')).toBe('textbox');
     expect(editor?.getAttribute('inputmode')).toBe('text');
     expect(editor?.getAttribute('enterkeyhint')).toBe('done');
-    expect(editor?.getAttribute('aria-describedby')).toBe(
-      'manual-sync-range-hint manual-sync-direction-hint',
-    );
-    // The panel says which way + and - move the sound, in view and on each nudge.
-    const directionHint = appDocument.getElementById('manual-sync-direction-hint');
-    expect(directionHint?.getAttribute('data-i18n')).toBe('player.manual_sync_hint');
-    expect(directionHint?.classList.contains('sr-only')).toBe(false);
-    expect(appStylesheet).toMatch(
-      /@media \(max-height: 420px\) \{[^@]*\.sync-direction-hint\s*\{\s*display:\s*none;\s*\}/u,
-    );
+    expect(editor?.getAttribute('aria-describedby')).toBe('manual-sync-range-hint');
+    // Owner decision 2026-12-29: the window holds no line of advice.
+    expect(overlay?.querySelector('.dialog-message')).toBeNull();
     for (const nudge of overlay?.querySelectorAll('.sync-nudge-btn') ?? []) {
-      expect(nudge.getAttribute('aria-describedby')).toBe('manual-sync-direction-hint');
+      expect(nudge.hasAttribute('aria-describedby')).toBe(false);
       expect(nudge.getAttribute('aria-label')).toBe(`${nudge.textContent} ms`);
     }
     expect(appDocument.getElementById('manual-sync-range-hint')?.textContent).toContain(
@@ -1065,10 +1063,9 @@ describe('app UX markup contract', () => {
     expect(appStylesheet).toMatch(/\.sync-manual-input\s*\{[\s\S]*?padding-block:\s*8px;/u);
   });
 
-  it('draws the manual sync window as a shared dialog with its title and message', () => {
+  it('draws the manual sync window as a shared dialog with its title', () => {
     const panel = appDocument.querySelector('#manual-sync-overlay > [role="dialog"]')!;
     const title = appDocument.getElementById('manual-sync-title')!;
-    const hint = appDocument.getElementById('manual-sync-direction-hint')!;
     const field = panel.querySelector('.sync-manual-input-wrapper')!;
 
     expect([...panel.classList]).toEqual(['dialog', 'sync-glass-panel']);
@@ -1078,18 +1075,11 @@ describe('app UX markup contract', () => {
     expect(title.className).toBe('dialog-title');
     expect(title.getAttribute('data-i18n')).toBe('player.manual_sync_label');
     expect(title.parentElement?.className).toBe('dialog-header');
-    // The message stands between the title and the field, and keeps its own
-    // line breaks (pre-wrap), so the markup must not add any.
-    expect(title.parentElement?.nextElementSibling).toBe(hint);
-    expect(hint.nextElementSibling).toBe(field);
-    expect([...hint.classList]).toEqual(['dialog-message', 'sync-direction-hint']);
-    expect(hint.textContent).toBe(hint.textContent?.trim());
+    expect(title.parentElement?.nextElementSibling).toBe(field);
     // Type, colour and side stay the shared dialog's.
-    for (const selector of ['.sync-direction-hint', '.sync-scroll-body > .dialog-header']) {
-      expect(declarationsForSelector(selector).join('\n'), selector).not.toMatch(
-        /font|color|line-height|text-align|align-items|justify-content/u,
-      );
-    }
+    expect(declarationsForSelector('.sync-scroll-body > .dialog-header').join('\n')).not.toMatch(
+      /font|color|line-height|text-align|align-items|justify-content/u,
+    );
     // The panel has its own entrance: .dialog's would play on top of it and
     // hold the closing panel visible.
     const own = declarationsForSelector('.sync-glass-panel')[0];

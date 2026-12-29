@@ -468,7 +468,7 @@ const FAMILIES: readonly Family[] = [
     shrink: null,
   },
   {
-    name: 'Stop sharing',
+    name: 'Stop Sharing',
     markup: playRow('media', '', true),
     surface: [
       'var(--play-action-stop-surface)',
@@ -543,7 +543,7 @@ const FAMILIES: readonly Family[] = [
     layer: CLEAR,
   },
   {
-    name: 'Join a room',
+    name: 'Join a Room',
     markup: `<div class="ob-actions"><button class="btn-ob-secondary" data-target>Join</button></div>`,
     surface: [S2, S2_HOVER, S2_PRESS],
     shrink: PRESS_SCALE,

@@ -876,7 +876,7 @@ describe('session reset coordinator', () => {
       document.body.append(document.importNode(shipped!, true));
       const { scheduleSessionReset, __resetPageNavigationForTests } = await loadCoordinator();
 
-      for (const message of ['Refreshing session...', 'Leaving session...']) {
+      for (const message of ['Refreshing session...', 'Leaving room...']) {
         scheduleSessionReset(message, vi.fn());
         const overlays = document.querySelectorAll('.session-reset-overlay');
         expect(overlays).toHaveLength(1);
@@ -932,7 +932,7 @@ describe('session reset coordinator', () => {
     it('builds the screen once and keeps only its message when the splash is missing', async () => {
       document.querySelector('.boot-splash')?.remove();
       const { scheduleSessionReset } = await loadCoordinator();
-      scheduleSessionReset('Leaving session...', vi.fn());
+      scheduleSessionReset('Leaving room...', vi.fn());
       const mark = document.querySelector('#session-reset-overlay .session-reset-mark');
       expect([...(mark?.children ?? [])].map((child) => child.id)).toEqual([
         'session-reset-message',
@@ -1100,7 +1100,7 @@ describe('session reset coordinator', () => {
       expect(overlay.classList.contains('is-retired')).toBe(true);
 
       // The next reset shows it again.
-      scheduleSessionReset('Leaving session...', vi.fn());
+      scheduleSessionReset('Leaving room...', vi.fn());
       expect(overlay.classList.contains('is-retired')).toBe(false);
       expect(overlay.classList.contains('show')).toBe(true);
       // A show during a fade-out cancels that fade and keeps the screen.

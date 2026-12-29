@@ -325,7 +325,7 @@ test('allows system audio, interrupts an exit fade for YouTube, and blocks both 
   // The media picker closes once the share is on, just after the mode changes.
   await expect(page.locator('#media-source-overlay')).not.toHaveClass(/\bactive\b/);
   const child = await openScreensaver(page);
-  await expect(child.locator('#musicTitle')).toHaveText('Sharing system audio');
+  await expect(child.locator('#musicTitle')).toHaveText('Sharing System Audio');
   expect((await readSyntheticSystemAudio(page)).activeCaptures).toBe(1);
 
   await expect(page.locator('#screensaver-overlay')).toHaveCSS('opacity', '1');
@@ -352,12 +352,16 @@ test('allows system audio, interrupts an exit fade for YouTube, and blocks both 
           .__screensaverYouTubeRemovedImmediately,
     ),
   ).toBe(true);
-  await expect(page.locator('#toast')).toContainText('No screensaver during YouTube playback');
+  await expect(page.locator('#toast')).toContainText(
+    'Screensaver is unavailable during YouTube playback',
+  );
   const loaded = requests.filter((url) => new URL(url).pathname === '/screensaver.html').length;
   for (const command of ['/screensaver', '/스크린세이버']) {
     await sendChat(page, command);
     await expect(page.locator('#screensaver-overlay')).toHaveCount(0);
-    await expect(page.locator('#toast')).toContainText('No screensaver during YouTube playback');
+    await expect(page.locator('#toast')).toContainText(
+      'Screensaver is unavailable during YouTube playback',
+    );
   }
   expect(requests.filter((url) => new URL(url).pathname === '/screensaver.html')).toHaveLength(
     loaded,

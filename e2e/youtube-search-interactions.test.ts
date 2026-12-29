@@ -256,7 +256,7 @@ test.describe('YouTube search loading and quick add', () => {
     const primary = page.locator('#youtube-play-btn');
     const results = page.locator('#youtube-search-results');
     try {
-      await expect(primary).toHaveText('Add to playlist');
+      await expect(primary).toHaveText('Add to Playlist');
       await expect(primary).toBeDisabled();
       await input.fill('Big button search');
       await expect(primary).toHaveText('Search');
@@ -270,7 +270,7 @@ test.describe('YouTube search loading and quick add', () => {
       await expect.poll(() => requests).toBe(1);
       releaseSearch();
       await expect(results.locator('button')).toHaveCount(RESULTS.length);
-      await expect(primary).toHaveText('Add to playlist');
+      await expect(primary).toHaveText('Add to Playlist');
       await expect(primary).toBeEnabled();
       await expect(primary).not.toHaveAttribute('aria-busy', 'true');
 
@@ -284,7 +284,7 @@ test.describe('YouTube search loading and quick add', () => {
       // must not add the first result.
       await primary.dblclick();
       await expect(results.locator('button')).toHaveCount(RESULTS.length);
-      await expect(primary).toHaveText('Add to playlist');
+      await expect(primary).toHaveText('Add to Playlist');
       expect(await readState(page, 'playlist.items')).toEqual([]);
       await primary.click();
       await waitForPlaylistCount(page, 1);
@@ -348,7 +348,7 @@ test.describe('YouTube search loading and quick add', () => {
       await expect(primary).toBeDisabled();
       await expect(primary).not.toBeFocused();
       releaseSearch();
-      await expect(primary).toHaveText('Add to playlist');
+      await expect(primary).toHaveText('Add to Playlist');
       await expect(primary).toBeFocused();
       expect(await readState(page, 'playlist.items')).toEqual([]);
       await page.keyboard.press('Enter');

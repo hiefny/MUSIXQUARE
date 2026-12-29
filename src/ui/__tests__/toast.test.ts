@@ -478,7 +478,7 @@ describe('standard queue mutation feedback', () => {
   it('distinguishes a late host, queue conflicts, and capacity', () => {
     bus.emit('standard-room:queue-mutation-failed', 'accept-timeout', null);
     expect(document.getElementById('toast-msg')!.innerText).toBe(
-      'Waiting for the host device to respond\nYour request may take effect later',
+      'Waiting for the host device to respond',
     );
 
     bus.emit('standard-room:queue-mutation-failed', 'rejected', 'invalid-target');
@@ -495,12 +495,10 @@ describe('standard queue mutation feedback', () => {
     );
 
     bus.emit('standard-room:queue-mutation-failed', 'rejected', 'demo-active');
-    expect(document.getElementById('toast-msg')!.innerText).toBe(
-      'The host is running the tour\nPlease try again after it ends',
-    );
+    expect(document.getElementById('toast-msg')!.innerText).toBe('The host is running the tour');
 
     bus.emit('standard-room:queue-mutation-failed', 'rejected', 'system-audio');
-    expect(document.getElementById('toast-msg')!.innerText).toBe('Sharing system audio');
+    expect(document.getElementById('toast-msg')!.innerText).toBe('Sharing System Audio');
   });
 
   it('tells a list YouTube refuses from one that is too long', () => {
@@ -508,7 +506,7 @@ describe('standard queue mutation feedback', () => {
     expect(document.getElementById('toast-msg')!.innerText).toContain("This link can't be added");
 
     bus.emit('standard-room:queue-mutation-failed', 'rejected', 'playlist-too-long');
-    expect(document.getElementById('toast-msg')!.innerText).toContain('This playlist is too long');
+    expect(document.getElementById('toast-msg')!.innerText).toContain('Up to 5,000 videos');
   });
 });
 

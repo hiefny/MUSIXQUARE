@@ -318,7 +318,7 @@ describe('connect signaling health status', () => {
     const retry = document.getElementById('btn-signaling-recovery-retry')!;
     expect(overlay.classList.contains('show')).toBe(true);
     expect(dialog.dataset.state).toBe('failed');
-    expect(retry.textContent).toBe('다시 시도');
+    expect(retry.textContent).toBe('재시도');
 
     // Confirmed expiry arrives while the failure dialog is still open. Without
     // the in-place switch the dialog would close, or keep a Retry that can
@@ -677,8 +677,10 @@ describe('connect signaling health status', () => {
 
       // The last line reuses the return-home wording, allowing the small
       // changes one sentence needs (en "disconnects you", the inverted subject
-      // in de, nb and sv, the ko connective ending): its shared runs of four
-      // or more characters cover at least 70% of it (en, the loosest, 73%).
+      // in de, nb and sv, the ko connective ending) and the other name for the
+      // place (the leave texts say room, this one says session in many locales):
+      // its shared runs of four or more characters cover at least 55% of it
+      // (ko, the loosest, 57%).
       let unmatched = disconnect;
       let remaining = warning;
       let covered = 0;
@@ -691,7 +693,7 @@ describe('connect signaling health status', () => {
         unmatched = unmatched.replace(run, '\u0000');
         remaining = remaining.replace(run, '\u0001');
       }
-      expect(covered / disconnect.length).toBeGreaterThanOrEqual(0.7);
+      expect(covered / disconnect.length).toBeGreaterThanOrEqual(0.55);
 
       // After that wording the sentence goes on to stop playback: it names
       // again the playback the line opened with ("Current playback continues").
@@ -761,7 +763,7 @@ describe('connect signaling health status', () => {
       '연결 서버가 응답하지 않아요.\n새 참여자를 초대할 수 없어요.',
     );
     expect(document.getElementById('btn-signaling-recovery-confirm')?.textContent).toBe('확인');
-    expect(document.getElementById('btn-signaling-recovery-retry')?.textContent).toBe('다시 시도');
+    expect(document.getElementById('btn-signaling-recovery-retry')?.textContent).toBe('재시도');
 
     document.getElementById('btn-signaling-recovery-confirm')?.click();
     expect(overlay.classList.contains('show')).toBe(false);
@@ -915,7 +917,7 @@ describe('connect signaling health status', () => {
     );
     // Not the host's words: this member's own device lost its way.
     expect(document.getElementById('signaling-recovery-message')?.textContent).toBe(
-      '이 기기가 연결 서버에 연결되지 않아요.\n인터넷 연결을 확인해 주세요.',
+      '연결 서버가 응답하지 않아요.\n인터넷 연결을 확인해 주세요.',
     );
   });
 
@@ -959,9 +961,7 @@ describe('connect signaling health status', () => {
 
     // The room answers again before this device has its channel back.
     setState('network.proRoomMaintenance', false);
-    expect(message.textContent).toBe(
-      '이 기기가 연결 서버에 연결되지 않아요.\n인터넷 연결을 확인해 주세요.',
-    );
+    expect(message.textContent).toBe('연결 서버가 응답하지 않아요.\n인터넷 연결을 확인해 주세요.');
 
     // A window that closes because the channel is back leaves with its words.
     setState('network.proRoomMaintenance', true);
@@ -1728,7 +1728,7 @@ describe('connect i18n refresh', () => {
 
     expect(kickButtons[0]?.getAttribute('aria-label')).toBe('Friend 님 내보내기');
     expect(mockedShowDialog).toHaveBeenCalledWith({
-      title: '참여자 내보내기',
+      title: '기기 내보내기',
       message: 'Friend 님의 기기를 모두 내보낼까요?',
       buttonText: '내보내기',
       secondaryText: '취소',
@@ -2584,10 +2584,9 @@ describe('member-level connection and administrator UI', () => {
       title: string;
       message: string;
     };
-    expect(title).toBe(t('connect.administrator_revoke_title', { name: 'Admin' }));
-    expect(title).toContain('Admin');
-    expect(message).toBe(t('connect.administrator_revoke_message'));
-    expect(message).not.toContain('Admin');
+    expect(title).toBe(t('connect.administrator_revoke_title'));
+    expect(message).toBe(t('connect.administrator_revoke_message', { name: 'Admin' }));
+    expect(message).toContain('Admin');
   });
 
   it('keeps the current member blue without a display-row background', async () => {
@@ -3893,7 +3892,7 @@ describe('member-level connection and administrator UI', () => {
     expect(document.getElementById('administrator-permissions-member')).toBeNull();
 
     setLanguageMode('en');
-    await vi.waitFor(() => expect(title?.textContent).toBe("MUSIXQUARE's permissions"));
+    await vi.waitFor(() => expect(title?.textContent).toBe('MUSIXQUARE’s permissions'));
   });
 
   it('keeps administrator layout aligned and permission rows free of pill hover fills', async () => {
@@ -5927,7 +5926,7 @@ describe('connect account nickname authority', () => {
     const options = mockedShowDialog.mock.calls.at(-1)?.[0];
     if (!options || typeof options === 'string')
       throw new Error('expected nickname dialog options');
-    expect(options?.inputField?.validator?.('HOST')).toBe('사용할 수 없는 닉네임이에요');
+    expect(options?.inputField?.validator?.('HOST')).toBe('사용할 수 없는 이름이에요');
   });
 });
 

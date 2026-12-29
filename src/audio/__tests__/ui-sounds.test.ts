@@ -96,7 +96,7 @@ function scheduledFrequencies(context: FakeAudioContext): number[] {
   });
 }
 
-describe('UI sounds', () => {
+describe('UI Sounds', () => {
   let context: FakeAudioContext;
 
   beforeEach(() => {

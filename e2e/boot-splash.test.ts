@@ -563,7 +563,7 @@ test.describe('session reset screen', () => {
       loader: 24,
       wordmarkHeight: 24,
       loaderMoving: ['boot-splash-arc', 'boot-splash-head', 'boot-splash-spin', 'boot-splash-tail'],
-      message: 'Leaving session...',
+      message: 'Leaving room...',
       messageClipped: true,
       stamped: true,
       box: true,

@@ -342,8 +342,8 @@ async function runEntryOperation<T>(
 }
 
 /**
- * A transfer turns the room password off, so the new owner hears that anyone
- * with the code can enter. It holds up nothing: the room opens behind it.
+ * A transfer turns the room password off, so the new owner hears that, and
+ * where to set one. It holds up nothing: the room opens behind it.
  */
 function showTransferDone(): void {
   void showDialog({

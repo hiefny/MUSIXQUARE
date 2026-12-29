@@ -466,16 +466,14 @@ describe('commands that do not run', () => {
   });
 
   it.each(['/slowmode', '/slowmode off', '/slowmode 61', '/slowmode -5', '/slowmode 1.5'])(
-    'leaves slow mode alone after %s and says how to set it and turn it off',
+    'leaves slow mode alone after %s and says which numbers it takes',
     (text) => {
       setState('network.slowmodeSeconds', 10);
       expect(executeCommand(parseCommand(text)!)).toBe(false);
       expect(getState('network.slowmodeSeconds')).toBe(10);
       expect(broadcast).not.toHaveBeenCalled();
       expect(mocks.addSystemChatMessage).toHaveBeenCalledExactlyOnceWith(
-        t('chat.cmd_usage', {
-          usage: `${t('chat.cmd_u_slowmode')} - ${t('chat.cmd_d_slowmode')}`,
-        }),
+        t('chat.cmd_usage', { usage: '/slowmode 0~60' }),
       );
     },
   );

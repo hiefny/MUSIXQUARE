@@ -3300,7 +3300,7 @@ function botDestructiveSummary(action: string, removedCount: number, languageHin
   if (action !== 'clear_queue') return botAnswer(languageHint, 'removed', removedCount);
   return removedCount === 0
     ? botAnswer(languageHint, 'list_empty')
-    : botAnswer(languageHint, 'cleared', removedCount);
+    : botAnswer(languageHint, 'cleared');
 }
 
 function botDestructiveResult(

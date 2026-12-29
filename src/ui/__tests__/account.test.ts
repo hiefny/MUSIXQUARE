@@ -4,7 +4,6 @@ import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { log } from '../../core/log.ts';
-import { t } from '../../i18n/index.ts';
 import {
   __resetAccountStateForTests,
   applyAccountSession,
@@ -38,8 +37,7 @@ import { resetState, setState } from '../../core/state.ts';
 import { offerBackToTopWindow, whenBackSurfaceSettled } from '../dom.ts';
 
 const STATS_SCOPE = 's'.repeat(43);
-const DELETION_UNCONFIRMED =
-  'Could not confirm that your account was deleted\nOpen the account window again shortly to check';
+const DELETION_UNCONFIRMED = 'Could not confirm that your account was deleted';
 
 vi.mock('../dialog.ts', () => ({ showDialog: vi.fn() }));
 vi.mock('../toast.ts', () => ({ showToast: vi.fn() }));
@@ -211,20 +209,6 @@ describe('optional account UI', () => {
     overlay.dispatchEvent(end);
     await settled;
     expect(observed).toHaveBeenCalledOnce();
-  });
-
-  it('says that a nickname change needs the sign-in when that is what opened it', async () => {
-    vi.mocked(fetch).mockResolvedValue(
-      jsonResponse({ configured: true, authenticated: false, account: null }),
-    );
-    initAccount();
-    const message = document.getElementById('account-dialog-message')!;
-    bus.emit('account:open', 'nickname');
-    await vi.waitFor(() => expect(message.textContent).toBe(t('account.login_message_nickname')));
-
-    document.getElementById('btn-account-login-close')!.click();
-    openAccountDialog();
-    expect(message.textContent).toBe(t('account.login_message'));
   });
 
   it('cancels the old account close when reopened', async () => {
@@ -455,7 +439,7 @@ describe('optional account UI', () => {
       await vi.waitFor(() => expect(getAccountSnapshot().account?.nickname).toBe('Second'));
       expect(showToast).toHaveBeenCalledWith(
         action === 'rename'
-          ? "Couldn't update your account\nPlease try again"
+          ? 'Could not update your account\nPlease try again'
           : DELETION_UNCONFIRMED,
       );
       expect(
@@ -925,9 +909,7 @@ describe('optional account UI', () => {
     expect(sessionStorage.getItem(__accountLoginReturnForTests.SESSION_STORAGE_KEY)).toBeNull();
     expect(sessionStorage.getItem('mxqr-account-welcome-intent-v1')).toBeNull();
     expect(localStorage.getItem(__accountLoginReturnForTests.DURABLE_STORAGE_KEY)).toBeNull();
-    expect(showToast).toHaveBeenCalledWith(
-      'Your browser blocked the sign-in window\nAllow pop-ups and try again',
-    );
+    expect(showToast).toHaveBeenCalledWith('Please allow pop-ups in your browser');
   });
 
   it('keeps an active room in place when opening the login popup throws', async () => {
@@ -950,7 +932,7 @@ describe('optional account UI', () => {
     expect(isUnloadExempt()).toBe(false);
     expect(sessionStorage.getItem(__accountLoginReturnForTests.SESSION_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(__accountLoginReturnForTests.DURABLE_STORAGE_KEY)).toBeNull();
-    expect(showToast).toHaveBeenCalledWith("Couldn't sign in\nPlease try again");
+    expect(showToast).toHaveBeenCalledWith('Could not sign in\nPlease try again');
   });
 
   it('closes a failed popup bootstrap without replacing an active room', async () => {
@@ -984,7 +966,7 @@ describe('optional account UI', () => {
     expect(isUnloadExempt()).toBe(false);
     expect(sessionStorage.getItem(__accountLoginReturnForTests.SESSION_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(__accountLoginReturnForTests.DURABLE_STORAGE_KEY)).toBeNull();
-    expect(showToast).toHaveBeenCalledWith("Couldn't sign in\nPlease try again");
+    expect(showToast).toHaveBeenCalledWith('Could not sign in\nPlease try again');
   });
 
   it('preserves the PRO route in a PWA even before room context projection is ready', async () => {
@@ -1221,7 +1203,7 @@ describe('optional account UI', () => {
     window.dispatchEvent(new MessageEvent('message', { origin: window.location.origin, data }));
 
     expect(showToast).toHaveBeenCalledTimes(1);
-    expect(showToast).toHaveBeenCalledWith("Couldn't sign in\nPlease try again");
+    expect(showToast).toHaveBeenCalledWith('Could not sign in\nPlease try again');
     expect(document.getElementById('account-dialog-overlay')?.classList.contains('show')).toBe(
       true,
     );
@@ -1757,7 +1739,7 @@ describe('optional account UI', () => {
     expect(retry.textContent).toBe('Retry');
     expect(document.activeElement).toBe(retry);
     // The view looks the same as before the press, so the result is said.
-    expect(showToast).toHaveBeenCalledWith("Sign-in still isn't available\nPlease try again later");
+    expect(showToast).toHaveBeenCalledWith("Sign-in still isn't available");
   });
 
   it('keeps the sign-in button while a known signed-out answer is read again', async () => {
@@ -1871,9 +1853,7 @@ describe('optional account UI', () => {
     openAccountDialog();
 
     await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
-    expect(showToast).toHaveBeenCalledExactlyOnceWith(
-      'Your sign-in has ended\nPlease sign in again',
-    );
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('Your sign-in has ended');
     expect(document.getElementById('btn-account-google')!.hidden).toBe(false);
   });
 
@@ -2626,7 +2606,7 @@ describe('optional account UI', () => {
   });
 
   it.each([
-    ['logout', '[Account] Sign-out failed', 'Could not sign out\nPlease try again'],
+    ['logout', '[Account] Sign-out failed', 'Could not sign out'],
     ['delete', '[Account] Account deletion failed', DELETION_UNCONFIRMED],
   ])('names the failed %s and logs its reason', async (action, line, toast) => {
     const warn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
@@ -2895,7 +2875,7 @@ describe('optional account UI', () => {
       'could not be saved',
       503,
       'AUTH_TEMPORARILY_UNAVAILABLE',
-      "Couldn't update your account\nPlease try again",
+      'Could not update your account\nPlease try again',
     ],
   ])('keeps the typed nickname for another try when it %s', async (_, status, code, message) => {
     applyAccountSession({
@@ -3029,7 +3009,7 @@ describe('optional account UI', () => {
 
     // A failed try says so and leaves the window for the next one.
     await expect(linkSubmit!()).resolves.toBe(false);
-    expect(showToast).toHaveBeenCalledExactlyOnceWith('Could not sign out\nPlease try again');
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('Could not sign out');
     expect(getAccountSnapshot().status).toBe('authenticated');
     expect(signal!.aborted).toBe(false);
 

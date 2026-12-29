@@ -3681,15 +3681,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-weight: var(--font-weight-selected);
   }
 
-  /* Two sentences on two lines of about the same length. */
-  .sub-track-item.error {
-    text-wrap: balance;
-  }
-
-  html:lang(ko) .sub-track-item.error {
-    word-break: keep-all;
-  }
-
   .sub-track-item.loading {
     font-style: italic;
     font-size: 11px;
@@ -9189,28 +9180,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border: 0;
     border-radius: 0;
     background: transparent;
-    color: #fff;
     cursor: pointer;
-  }
-
-  /* The whole picture closes the camera; this only shows it. Sized with the
-     square, it stays outside the corner lines, and its dark backing keeps it
-     readable over a bright picture. */
-  .setup-qr-close svg {
-    position: absolute;
-    top: 1.5%;
-    right: 1.5%;
-    width: 10%;
-    fill: currentColor;
-  }
-
-  [dir='rtl'] .setup-qr-close svg {
-    right: auto;
-    left: 1.5%;
-  }
-
-  .setup-qr-close-backing {
-    fill: rgba(0, 0, 0, 0.6);
   }
 
   .setup-code-area-bottom {
@@ -10874,18 +10844,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: url('/icons/youtube/white-14.svg') center / auto 100% no-repeat;
   }
 
-  /* A press adds the link to the playlist. The app's plus, cropped to its arms. */
-  .chat-yt-play-row::after {
-    content: '';
-    flex: 0 0 12px;
-    height: 12px;
-    margin-inline-start: auto;
-    background: currentColor;
-    -webkit-mask: var(--chat-yt-plus) center / 100% no-repeat;
-    mask: var(--chat-yt-plus) center / 100% no-repeat;
-    --chat-yt-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='5 5 14 14'%3E%3Cpath d='M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'/%3E%3C/svg%3E");
-  }
-
   /* Whisper cards use the same Grey and White variants as the playlist. */
   html[data-theme='light'] .chat-bubble.whisper .chat-yt-play-row::before {
     background-image: url('/icons/youtube/grey-14.svg');
@@ -10894,10 +10852,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   @media (forced-colors: active) {
     .chat-yt-play-row::before {
       background-image: url('/icons/youtube/red-14.svg') !important;
-    }
-
-    .chat-yt-play-row::after {
-      background: ButtonText;
     }
   }
 
@@ -11035,11 +10989,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       visibility 0s linear 0s;
   }
 
-  /* The shared .dialog draws the box, and the title and the hint are the
-     shared dialog title and message. The panel holds the 30px / 32px inset
-     itself, because its body scrolls between the title and the pair. It moves
-     with the overlay's transition, so .dialog's entrance animation, which would
-     also hold the panel visible while it closes, stays off. */
+  /* The shared .dialog draws the box, and the title is the shared dialog
+     title. The panel holds the 30px / 32px inset itself, because its body
+     scrolls between the title and the pair. It moves with the overlay's
+     transition, so .dialog's entrance animation, which would also hold the
+     panel visible while it closes, stays off. */
   .sync-glass-panel {
     --sync-panel-edges: 48px;
     position: relative;
@@ -11118,7 +11072,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding: 0 0 8px;
   }
 
+  /* 16px under the title, 8px of them from the header. */
   .sync-manual-input-wrapper {
+    margin-top: 8px;
     margin-bottom: 20px;
     padding-bottom: 0;
   }
@@ -11148,11 +11104,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-align: center;
     white-space: nowrap;
     word-break: normal;
-  }
-
-  /* Which way + and - move the sound: the dialog message above the field. */
-  .sync-direction-hint {
-    padding: 8px 0 12px;
   }
 
   .sync-nudge-row {
@@ -11249,21 +11200,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--primary-filled-press);
   }
 
-  /* A phone's keyboard leaves a small phone about the height of the 420px step
-     below, which hides the hint: while the value is typed there, the title, the
-     field and the nudges share what is left. These two steps come before the
-     ones for short screens, which win over them: where the hint is hidden
-     anyway, a keyboard still never moves the field. */
-  @media (max-height: 720px) {
-    :where(html.keyboard-open) .sync-direction-hint {
-      display: none;
-    }
-
-    :where(html.keyboard-open) .sync-manual-input-wrapper {
-      margin-top: 8px;
-    }
-  }
-
   /* The smallest phones, like the dialogs with a field: the space around the
      title and the pair goes first. */
   @media (max-height: 600px) {
@@ -11294,20 +11230,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .sync-bottom-row.adaptive-action-group > .sync-reset-btn,
     .sync-bottom-row.adaptive-action-group > .sync-done-btn {
       min-height: 48px;
-    }
-  }
-
-  /* At 420px or less a wrapped pair and a two-line direction hint no longer
-     fit together without scrolling the nudges away. The hidden hint still
-     describes the field and the nudges, and the field takes over its 16px
-     distance from the title. */
-  @media (max-height: 420px) {
-    .sync-direction-hint {
-      display: none;
-    }
-
-    .sync-manual-input-wrapper {
-      margin-top: 8px;
     }
   }
 

@@ -346,11 +346,11 @@ describe('completed translation factual contracts', () => {
     }
     expect(keys.map((key) => APP_DICTIONARIES.ko[key])).toEqual([
       '암호가 맞지 않아요',
-      '암호가 맞지 않아요',
+      '암호가 올바르지 않아요',
     ]);
     expect(keys.map((key) => APP_DICTIONARIES.en[key])).toEqual([
       'That password did not match',
-      'That password did not match',
+      'That password is not correct',
     ]);
     expect(keys.map((key) => APP_DICTIONARIES.th[key])).toEqual(['รหัสผ่านไม่ตรงกัน', 'รหัสผ่านไม่ถูกต้อง']);
     expect(keys.map((key) => APP_DICTIONARIES['zh-hans'][key])).toEqual([
@@ -436,58 +436,12 @@ describe('completed translation factual contracts', () => {
     }
   });
 
-  it('names the arguments of a chat command in the language of the list', () => {
-    const english = APP_DICTIONARIES.en;
-    const keys = (Object.keys(english) as (keyof typeof english)[]).filter(
-      (key) => key.startsWith('chat.cmd_u_') && /\[/u.test(english[key]),
-    );
-    for (const language of ['ar', 'fa', 'he', 'ur'] as const) {
-      const dictionary = APP_DICTIONARIES[language];
-      const words = (text: string) => text.replace(/^\/\w+/u, '').match(/[A-Za-z]+/gu) ?? [];
-      for (const key of keys) {
-        // Only what is typed as it stands may stay: on and off.
-        const left = words(dictionary[key]).filter((word) => word !== 'on' && word !== 'off');
-        expect(left, `${language}.${key}`).toEqual([]);
-        expect(dictionary[key].split('['), `${language}.${key}`).toHaveLength(
-          english[key].split('[').length,
-        );
-      }
-      // The line under the list explains the word that the list shows.
-      const participant = /\[.+\]/u.exec(dictionary['chat.cmd_u_kick'])![0];
-      expect(dictionary['chat.cmd_help_target_hint'], language).toContain(participant);
-    }
-  });
-
   it('opens an Urdu device name with right-to-left text, not with the platform', () => {
     // The Connect tab takes the direction of the name from its first letter.
     for (const language of ['ar', 'fa', 'he', 'ur'] as const) {
       expect(APP_DICTIONARIES[language]['connect.device_label'], language).toMatch(
         /^(?:\p{Script=Arabic}|\p{Script=Hebrew}|\u200F)/u,
       );
-    }
-  });
-
-  it('names the remote participants when it says who can listen after a failed upload', () => {
-    // The first line speaks of the file only, so "they" would mean nobody here.
-    const remoteParticipants = {
-      ar: 'مشاركين عن بُعد',
-      bg: 'Отдалечените участници',
-      bn: 'দূর থেকে যুক্ত অংশগ্রহণকারীরা',
-      cs: 'Vzdálení účastníci',
-      da: 'Fjerndeltagere',
-      el: 'Τα απομακρυσμένα μέλη',
-      fa: 'شرکت‌کنندگان راه دور',
-    } as const satisfies Partial<Record<LanguageCode, string>>;
-    for (const [language, name] of Object.entries(remoteParticipants)) {
-      const dictionary = APP_DICTIONARIES[language as keyof typeof remoteParticipants];
-      for (const key of [
-        'chat.remote_upload_limited_system_message',
-        'chat.remote_upload_failed_system_message',
-      ] as const) {
-        const lines = dictionary[key].split('\n');
-        expect(lines, `${language}.${key}`).toHaveLength(2);
-        expect(lines[1], `${language}.${key}`).toContain(name);
-      }
     }
   });
 
@@ -589,25 +543,6 @@ describe('completed translation factual contracts', () => {
     }
   });
 
-  it('names the Connect and Settings tabs the way the bottom tabs show them', () => {
-    // The short tab label is the word people look for, so the page title and
-    // the guidance use it too. The sentences may inflect it, hence the stem.
-    const stem = (label: string): string => [...label.toLowerCase()].slice(0, 4).join('');
-    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
-      const connect = dictionary['nav.connect_compact'];
-      const settings = stem(dictionary['nav.settings_compact']);
-      expectContains(dictionary['nav.connect'], connect, `${language} Connect title`);
-      expectContains(
-        dictionary['settings.subtab.connect'],
-        connect,
-        `${language} Connect settings tab`,
-      );
-      expectContains(dictionary['nav.settings'], settings, `${language} Settings title`);
-      expectContains(dictionary['setup.change_later'], settings, `${language} role step`);
-    }
-    expect(APP_DICTIONARIES.ja['nav.playlist']).toBe(APP_DICTIONARIES.ja['nav.playlist_compact']);
-  });
-
   it('quotes the Sync button in the introduction by the word the button shows', () => {
     for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
       const quoted = /[“„«]([^”“»]+)[”“»]/u.exec(dictionary['setup.play_together_desc_html'])?.[1];
@@ -615,20 +550,6 @@ describe('completed translation factual contracts', () => {
       expect(dictionary['player.syncing_compact'], `${language} while syncing`).not.toBe(
         dictionary['player.sync_compact'],
       );
-    }
-  });
-
-  it('shows the word Language in the language setting title, so a wrong pick can be undone', () => {
-    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
-      expectContains(dictionary['settings.language'], 'Language', language);
-    }
-  });
-
-  it('says "device" once when it asks to remove a device whose name says it', () => {
-    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
-      const noun = dictionary['connect.device_label'].split(/[\s:]/u)[0]?.toLowerCase();
-      if (!noun || noun.includes('{{')) continue;
-      expect(dictionary['connect.kick_message'].toLowerCase(), language).not.toContain(noun);
     }
   });
 

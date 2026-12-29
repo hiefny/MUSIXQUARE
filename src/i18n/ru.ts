@@ -57,25 +57,23 @@ const ru: Record<I18nKey, string> = {
   'account.login_title': 'Войти',
   'account.login_cancelled': 'Вход отменён',
   'account.login_failed': 'Не удалось войти\nПопробуйте ещё раз',
-  'account.login_popup_blocked':
-    'Браузер заблокировал окно входа\nРазрешите всплывающие окна и повторите попытку',
-  'account.session_ended': 'Срок входа истёк\nВойдите ещё раз',
+  'account.login_popup_blocked': 'Разрешите всплывающие окна в браузере',
+  'account.session_ended': 'Срок входа истёк',
   'account.welcome_back': 'С возвращением\n{{name}}',
   'account.login_message':
     'Войдите через Google, чтобы сохранить псевдоним во всех комнатах. MUSIXQUARE можно продолжать использовать без входа.',
-  'account.login_message_nickname': 'Чтобы изменить псевдоним, войдите через Google.',
   'account.google_continue': 'Войти через Google',
   'account.terms': 'Условия',
   'account.privacy': 'Конфиденциальность',
   'account.unavailable': 'Вход временно недоступен. Вы можете продолжить без аккаунта.',
-  'account.still_unavailable': 'Вход пока недоступен\nПовторите попытку позже',
+  'account.still_unavailable': 'Вход пока недоступен',
   'account.account_title': 'Аккаунт',
   'account.stats_sessions_label': 'Посещённые сеансы',
   'account.stats_listening_label': 'Время прослушивания',
   'account.stats_tracks_label': 'Воспроизведённые медиа',
   'account.stats_count_value': '{{count}}',
-  'account.stats_seconds_value': '{{seconds}} сек',
-  'account.stats_minutes_value': '{{minutes}} мин',
+  'account.stats_seconds_value': '{{seconds}} сек.',
+  'account.stats_minutes_value': '{{minutes}} мин.',
   'account.stats_hours_minutes_value': '{{hours}} ч {{minutes}} мин',
   'account.change_nickname': 'Изменить псевдоним',
   'account.logout': 'Выйти',
@@ -89,20 +87,19 @@ const ru: Record<I18nKey, string> = {
   'account.nickname_taken': 'Этот псевдоним уже занят',
   'account.nickname_saved': 'Псевдоним изменён на {{name}}',
   'account.action_failed': 'Не удалось обновить аккаунт\nПовторите попытку позже',
-  'account.logout_failed': 'Не удалось выйти\nПовторите попытку позже',
+  'account.logout_failed': 'Не удалось выйти',
   'account.delete_confirm_title': 'Удалить аккаунт?',
   'account.delete_confirm_message':
-    'Псевдоним, сеансы входа, статистика прослушивания и связанные с аккаунтом права в комнатах будут удалены. Если у вас есть своя PRO-комната, она сразу закроется для всех, и самостоятельно открыть её снова не получится. Для контента, опубликованного в комнате, действует политика хранения этой комнаты.',
+    'Псевдоним, сеансы входа и права в комнатах будут удалены, а ваша PRO-комната закроется. Для контента, опубликованного в комнате, действует политика хранения этой комнаты.',
   'account.deleting': 'Аккаунт удаляется',
   'account.delete_pending':
     'Аккаунт удаляется\nПрава PRO безопасно отзываются, а удаление завершится автоматически',
   'account.deleted': 'Ваш аккаунт удалён',
-  'account.delete_failed':
-    'Не удалось проверить, удалён ли аккаунт\nЧуть позже снова откройте окно аккаунта и проверьте',
-  'common.previous': 'Предыдущий слайд',
-  'common.next_desc': 'Следующий слайд',
+  'account.delete_failed': 'Не удалось проверить, удалён ли аккаунт',
+  'common.previous': 'Назад',
+  'common.next_desc': 'Далее',
   'common.volume_percent': 'Громкость: {{val}}%',
-  'common.youtube_device_volume': 'Регулируйте громкость YouTube кнопками громкости на устройстве',
+  'common.youtube_device_volume': 'Регулируйте громкость кнопками на устройстве',
   'common.muted': 'Без звука',
   'common.original': 'Оригинал',
   'common.left': 'Левый',
@@ -120,7 +117,7 @@ const ru: Record<I18nKey, string> = {
   'nav.playlist': 'Плейлист',
   'nav.settings': 'Настройки',
   'nav.help': 'Помощь',
-  'nav.connect': 'Связь',
+  'nav.connect': 'Подключение',
   'nav.main_menu': 'Главное меню',
   'nav.playlist_compact': 'Плейлист',
   'nav.connect_compact': 'Связь',
@@ -142,7 +139,7 @@ const ru: Record<I18nKey, string> = {
   'player.fullscreen': 'Полноэкранный режим',
   'player.prev_track': 'Предыдущий материал',
   'player.next_track': 'Следующий материал',
-  'player.play_aria': 'Воспроизвести',
+  'player.play_aria': 'Воспроизведение',
   'player.repeat_off_aria': 'Повтор выключен',
   'player.repeat_all_aria': 'Повтор всех материалов',
   'player.repeat_one_aria': 'Повтор текущего материала',
@@ -164,13 +161,12 @@ const ru: Record<I18nKey, string> = {
   'player.play_media_compact': 'Медиа',
   'player.play_media_action': 'Воспроизвести материал',
   'player.add_media': 'Добавить материал',
-  'player.play_start': 'Добавить в плейлист',
+  'player.play_start': 'Добавить в очередь',
   'player.select_media': 'Выберите материал для воспроизведения',
   'player.play_together': 'Синхронное воспроизведение',
   'player.play_speakers': 'Использовать как динамик',
   'player.auto_sync_label': 'Автосинхронизация (мс)',
   'player.manual_sync_label': 'Ручная синхронизация (мс)',
-  'player.manual_sync_hint': 'Нажмите +, если звук этого устройства отстаёт, или -, если опережает',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Перейти к воспроизводимому материалу',
@@ -192,8 +188,7 @@ const ru: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Перемешивание отключено',
   'playlist.empty_hint': 'Медиа пока нет',
   'playlist.loading_info': 'Загрузка информации о материале...',
-  'playlist.sub_load_failed':
-    'Не удалось загрузить информацию о видео. Нажмите, чтобы попробовать ещё раз',
+  'playlist.sub_load_failed': 'Не удалось загрузить информацию о видео',
   'playlist.select_track': 'Выбрать {{title}}',
   'playlist.select_mode_hint': 'Выбрать этот материал и перейти в режим выбора',
   'playlist.deselect_all': 'Снять выделение',
@@ -211,7 +206,7 @@ const ru: Record<I18nKey, string> = {
   'playlist.video_number': 'Видео {{idx}}',
   'playlist.deferred_load_hint':
     'Запустите воспроизведение для загрузки информации обо всех материалах',
-  'playlist.host_answer_pending': 'Ожидаем ответа устройства хоста\nЗапрос может выполниться позже',
+  'playlist.host_answer_pending': 'Ожидаем ответа устройства хоста',
   'playlist.queue_full': 'Плейлист заполнен',
   'playlist.mutation_retry': 'Плейлист изменился\nПовторите попытку',
 
@@ -292,7 +287,7 @@ const ru: Record<I18nKey, string> = {
   'settings.bass_title': 'Виртуальный бас',
   'settings.exciter_title': 'Виртуальные высокие частоты',
   'settings.subwoofer_adjust': 'Срез сабвуфера',
-  'settings.subwoofer_cutoff': 'Частота среза сабвуфера',
+  'settings.subwoofer_cutoff': 'Частота среза',
   'settings.default_0pct': 'По умолчанию: 0%',
   'settings.default_01s': 'По умолчанию: 0,1 с',
   'settings.default_20khz': 'По умолчанию: 20,0 kHz',
@@ -322,8 +317,8 @@ const ru: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Предоставить права администратора пользователю {{name}}',
   'connect.kick_member_aria': 'Исключить пользователя {{name}}',
   'connect.kick_device_aria': 'Исключить {{name}}',
-  'connect.administrator_revoke_title': 'Отозвать права администратора у {{name}}?',
-  'connect.administrator_revoke_message': 'Участник не будет удалён из комнаты.',
+  'connect.administrator_revoke_title': 'Отозвать права администратора?',
+  'connect.administrator_revoke_message': 'Отозвать права администратора у {{name}}?',
   'connect.permissions_title': 'Права пользователя {{name}}',
   'connect.permission_media_add': 'Управление медиа',
   'connect.permission_playback_control': 'Управление воспроизведением',
@@ -339,12 +334,11 @@ const ru: Record<I18nKey, string> = {
   'connect.generating_qr': 'Генерация QR-кода...',
   'connect.qr_load_failed': 'Не удалось загрузить QR-код',
   'connect.kick_title': 'Исключить устройство',
-  'connect.kick_member_title': 'Исключить участника',
   'connect.kick_message': 'Исключить {{name}} из комнаты?',
   'connect.kick_yes': 'Исключить',
   'connect.kick_no': 'Нет',
   'connect.kicked_title': 'Вы исключены',
-  'connect.kicked_message': 'Хост или администратор удалил вас из этой комнаты.',
+  'connect.kicked_message': 'Хост или администратор удалил вас из комнаты.',
   'connect.copy_invite_link': 'Скопировать ссылку',
   'connect.link_copied': 'Ссылка для приглашения скопирована',
   'connect.code_copied': 'Код приглашения скопирован',
@@ -376,7 +370,7 @@ const ru: Record<I18nKey, string> = {
   'connect.signaling_exhausted':
     'Сервер комнаты не отвечает.\nНовые участники не могут подключиться.',
   'connect.signaling_exhausted_device':
-    'Это устройство не может связаться с сервером комнаты.\nПроверьте подключение к интернету.',
+    'Сервер комнаты не отвечает.\nПроверьте подключение к интернету.',
   'connect.signaling_retry': 'Повторить',
   'connect.signaling_restart': 'Перезапустить комнату',
   'connect.signaling_new_room': 'Создать новую комнату',
@@ -421,7 +415,7 @@ const ru: Record<I18nKey, string> = {
   'demo.host_only_tip': 'Только для хоста комнаты',
   'demo.host_ended': 'Хост завершил тур',
   'demo.external_playback_stopped':
-    'Тур остановил текущее воспроизведение YouTube или системного звука',
+    'Демо-тур остановил текущее воспроизведение YouTube или системного звука',
   'setup.how_to_connect': 'Как подключиться',
   'setup.set_role': 'Установить роль этого устройства',
   'setup.what_sound': 'Что должно воспроизводить это устройство?',
@@ -436,10 +430,9 @@ const ru: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Введите код приглашения',
   'setup.enter_host_code_alt': 'Отсканируйте QR-код или введите код.',
   'setup.scan_qr': 'Сканировать QR-код',
-  'setup.camera_permission_denied':
-    'Нет разрешения на доступ к камере\nРазрешите его в настройках браузера или введите код',
-  'setup.camera_not_found': 'Подходящая камера не найдена\nВведите код',
-  'setup.camera_unavailable': 'Не удалось запустить камеру\nВведите код',
+  'setup.camera_permission_denied': 'Нет разрешения на доступ к камере',
+  'setup.camera_not_found': 'Подходящая камера не найдена',
+  'setup.camera_unavailable': 'Не удалось запустить камеру',
   'setup.camera_stream_stalled':
     'Предпросмотр камеры не запустился\nОткройте в браузере или введите код',
   'setup.connect_devices': 'Теперь подключите другие устройства.',
@@ -497,15 +490,13 @@ const ru: Record<I18nKey, string> = {
   'chat.bot_busy': 'Отправьте ещё раз, когда завершится текущий запрос',
   'chat.bot_completed': 'Запрос BOT выполнен',
   'chat.bot_failed': 'BOT не смог выполнить запрос',
-  'chat.bot_no_results': 'Подходящий материал не найден. Укажите название вместе с исполнителем',
-  'chat.bot_not_run':
-    'Этот запрос не выполнен. Попробуйте, например, "добавь два джазовых трека" или "включи следующий трек"',
-  'chat.bot_remove_by_number':
-    'Чтобы удалить только часть материалов, укажите их номера, например "remove track 3"',
+  'chat.bot_no_results': 'Подходящий материал не найден',
+  'chat.bot_not_run': 'Этот запрос не выполнен',
+  'chat.bot_remove_by_number': 'Укажите номера материалов, которые нужно удалить',
   'chat.bot_clear_hint': 'Чтобы удалить все, напишите "clear the playlist"',
   'chat.bot_track_missing': 'В плейлисте нет материала с таким номером',
   'chat.bot_playlist_missing': 'Этот плейлист недоступен',
-  'chat.bot_cleared': 'Плейлист очищен. Удалено материалов: {{count}}',
+  'chat.bot_cleared': 'Плейлист очищен',
   'chat.bot_list_empty': 'Плейлист уже пуст',
   'chat.bot_playing': 'Включаю воспроизведение',
   'chat.bot_playing_track': 'Включаю материал {{number}}',
@@ -514,7 +505,8 @@ const ru: Record<I18nKey, string> = {
   'chat.bot_added_tracks': 'Материалы, добавленные BOT: {{count}}',
   'chat.bot_added_and_playing': 'Материалы, добавленные BOT: {{count}}. Воспроизведение запущено',
   'chat.bot_rate_limited': 'Достигнут лимит запросов BOT. Повторите попытку через {{duration}}',
-  'chat.decode_skip_system_message': 'Этот материал нельзя воспроизвести, переход к следующему.',
+  'chat.decode_skip_system_message':
+    'Материал не воспроизводится на части устройств, переход к следующему.',
   'chat.large_track_playback_system_message':
     'Этот материал очень большой, поэтому при его использовании возможны задержки.',
   'chat.large_local_track_system_message':
@@ -522,13 +514,13 @@ const ru: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'На этом устройстве нельзя воспроизвести текущий материал.',
   'chat.system_audio_started_system_message':
-    'Трансляция системного звука запущена. На других устройствах он звучит с небольшой задержкой. Чтобы избежать эха, как можно сильнее убавьте громкость компьютера, с которого идёт трансляция.',
+    'Трансляция системного звука запущена. Задержка между устройствами неизбежна, поэтому как можно сильнее убавьте громкость устройства, с которого идёт трансляция.',
   'chat.system_audio_stopped_system_message':
-    'Трансляция системного звука завершена. Снова прибавьте громкость компьютера, с которого шла трансляция, чтобы он опять работал как динамик.',
+    'Трансляция системного звука завершена. Если транслировали вы, снова прибавьте громкость, чтобы устройство опять работало как динамик.',
   'chat.remote_upload_limited_system_message':
-    'Достигнут лимит загрузки файлов\nУчастники из других сетей смогут слушать, когда хост подождёт не больше часа и попробует ещё раз',
+    'Достигнут лимит загрузки файлов\nХосту нужно попробовать ещё раз позже',
   'chat.remote_storage_quota_system_message':
-    'Достигнут лимит удалённого обмена файлами.\nУчастники из других сетей смогут слушать, когда хост подождёт не больше часа и попробует ещё раз.',
+    'Достигнут лимит удалённого обмена файлами.\nЛокальный обмен файлами по-прежнему доступен.',
   'chat.remote_upload_failed_system_message':
     'Не удалось загрузить файл для участников из других сетей\nОни смогут слушать, когда хост воспроизведёт его снова',
   'chat.remote_file_too_large_system_message':
@@ -547,10 +539,9 @@ const ru: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Личное сообщение для {{name}}',
   'chat.preview_whisper_from': 'Лично от {{name}}',
   'chat.preview_whisper_to': 'Лично для {{name}}',
-  'chat.cmd_target_not_found': 'Участник не найден: {{target}}',
+  'chat.cmd_target_not_found': 'Устройство не найдено: {{target}}',
   'chat.cmd_no_permission': 'У вас нет прав для использования этой команды',
-  'chat.not_applied':
-    'То, что вы только что отправили, не дошло до комнаты\nПопробуйте ещё раз чуть позже',
+  'chat.not_applied': 'То, что вы только что отправили, не доставлено',
   'chat.whisper_not_delivered': 'Собеседник отключён, поэтому личное сообщение не доставлено',
   'chat.cmd_self_refused': 'Эту команду нельзя применить к себе',
   'chat.cmd_kick_protected': 'Хоста и администраторов исключить нельзя',
@@ -560,12 +551,12 @@ const ru: Record<I18nKey, string> = {
   'chat.cmd_not_op': '{{name}} не является администратором',
   'chat.cmd_op_granted': '{{name}} теперь администратор',
   'chat.cmd_op_revoked': '{{name}} больше не администратор',
-  'chat.cmd_op_pro': 'В PRO-комнатах администраторов назначает владелец комнаты на вкладке «Связь»',
+  'chat.cmd_op_pro': 'Администраторов назначает владелец комнаты на вкладке «Связь»',
   'chat.cmd_help_title': 'Доступные команды',
-  'chat.cmd_help_target_hint': '* [участник]: номер или псевдоним из списка /users (например, #1)',
+  'chat.cmd_help_target_hint': '* [устройство]: уникальный номер устройства (например, #1)',
   'chat.cmd_unknown': 'Неизвестная команда: /{{cmd}}',
   'chat.cmd_usage': 'Использование: {{usage}}',
-  'chat.cmd_users_title': 'Список участников',
+  'chat.cmd_users_title': 'Список пользователей',
   'chat.cmd_users_me': 'Вы',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -576,33 +567,33 @@ const ru: Record<I18nKey, string> = {
   'chat.cmd_u_screensaver': '/screensaver',
   'chat.cmd_u_filter': '/filter [on | off]',
   'chat.cmd_u_freeze': '/freeze [on | off]',
-  'chat.cmd_u_slowmode': '/slowmode [0-60 секунд]',
-  'chat.cmd_u_w': '/w [участник] [сообщение]',
-  'chat.cmd_u_whisper': '/whisper [участник] [сообщение]',
-  'chat.cmd_u_notice': '/notice [сообщение | off]',
+  'chat.cmd_u_slowmode': '/slowmode [секунды]',
+  'chat.cmd_u_w': '/w [устройство] [сообщение]',
+  'chat.cmd_u_whisper': '/whisper [устройство] [сообщение]',
+  'chat.cmd_u_notice': '/notice [сообщение]',
   'chat.cmd_u_nick': '/nick [новый псевдоним]',
-  'chat.cmd_u_kick': '/kick [участник]',
-  'chat.cmd_u_op': '/op [участник]',
-  'chat.cmd_u_deop': '/deop [участник]',
-  'chat.cmd_u_mute': '/mute [участник]',
-  'chat.cmd_u_unmute': '/unmute [участник]',
+  'chat.cmd_u_kick': '/kick [устройство]',
+  'chat.cmd_u_op': '/op [устройство]',
+  'chat.cmd_u_deop': '/deop [устройство]',
+  'chat.cmd_u_mute': '/mute [устройство]',
+  'chat.cmd_u_unmute': '/unmute [устройство]',
   'chat.cmd_d_help': 'Показывает список доступных команд',
   'chat.cmd_list_aria': 'Список команд',
-  'chat.cmd_d_users': 'Показывает список подключённых участников',
+  'chat.cmd_d_users': 'Показывает список подключённых пользователей',
   'chat.cmd_d_bot': 'Поручает ИИ управление плейлистом',
-  'chat.cmd_d_clear': 'Очищает историю чата у всех',
-  'chat.cmd_d_screensaver': 'Открывает заставку',
+  'chat.cmd_d_clear': 'Очищает историю чата',
+  'chat.cmd_d_screensaver': 'Открыть заставку',
   'chat.cmd_d_filter': 'Включает/выключает фильтр ненормативной лексики',
   'chat.cmd_d_freeze': 'Блокирует или разблокирует чат',
-  'chat.cmd_d_slowmode': 'Устанавливает интервал между сообщениями (0\u00a0=\u00a0выкл.)',
+  'chat.cmd_d_slowmode': 'Устанавливает интервал между сообщениями',
   'chat.cmd_d_w': 'Отправляет личное сообщение на указанное устройство',
   'chat.cmd_d_notice': 'Отправляет общее объявление для всех',
-  'chat.cmd_d_nick': 'Меняет псевдоним (нужен вход)',
-  'chat.cmd_d_kick': 'Исключает указанного участника из комнаты',
+  'chat.cmd_d_nick': 'Меняет псевдоним',
+  'chat.cmd_d_kick': 'Исключает указанное устройство из комнаты',
   'chat.cmd_d_op': 'Назначает администратором указанное устройство',
   'chat.cmd_d_deop': 'Снимает полномочия администратора с указанного устройства',
-  'chat.cmd_d_mute': 'Запрещает указанному участнику писать в чат',
-  'chat.cmd_d_unmute': 'Снова разрешает указанному участнику писать в чат',
+  'chat.cmd_d_mute': 'Запрещает указанному устройству писать в чат',
+  'chat.cmd_d_unmute': 'Снова разрешает указанному устройству писать в чат',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Показывает системную информацию об отладке',
   'chat.debug_copied':
@@ -620,11 +611,9 @@ const ru: Record<I18nKey, string> = {
   'youtube.watch_together': 'Совместный просмотр YouTube',
   'youtube.ready': 'YouTube готов!\nНажмите «Воспроизвести», чтобы начать',
   'youtube.thumbnail': 'Превью-картинка видео на YouTube',
-  'youtube.load_fail': 'Не удалось загрузить YouTube\nПроверьте подключение к интернету',
+  'youtube.load_fail': 'Не удалось загрузить API YouTube\nПроверьте подключение к интернету!',
   'youtube.video_unavailable': 'Видео недоступно, переход к следующему материалу...',
   'youtube.device_unavailable': 'На этом устройстве нельзя воспроизвести это видео',
-  'youtube.device_unavailable_next':
-    'На этом устройстве нельзя воспроизвести это видео\nПопробуйте следующий материал',
   'youtube.video_unplayable': 'Это видео нельзя воспроизвести',
   'youtube.load_timeout': 'Истекло время ожидания загрузки YouTube\nПопробуйте ещё раз',
   'youtube.invalid_link': 'Неверная ссылка на YouTube',
@@ -634,24 +623,22 @@ const ru: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Введите поисковый запрос или ссылку на YouTube',
   'youtube.fetching_info': 'Получение информации о видео...',
   'youtube.fetch_failed': 'Не удалось загрузить информацию о видео',
-  'youtube.link_refused':
-    'Эту ссылку нельзя добавить\nВозможно, доступ закрыт, видео удалено или запрещено вне YouTube',
-  'youtube.playlist_too_long': 'Плейлист слишком длинный\nМожно добавить не более 5 000 видео',
-  'youtube.playlist_name_unknown': 'Название плейлиста неизвестно, но его можно добавить',
-  'youtube.playlist_refused_video_added':
-    'Не удалось загрузить плейлист, добавляется только это видео',
+  'youtube.link_refused': 'Эту ссылку нельзя добавить',
+  'youtube.playlist_too_long': 'Можно добавить не более 5 000 видео',
+  'youtube.playlist_name_unknown': 'Этот плейлист можно добавить',
+  'youtube.playlist_refused_video_added': 'Добавляется только это видео, без плейлиста',
   'youtube.enter_link_toast': 'Вставьте ссылку на YouTube',
   'youtube.tap_to_play': 'НАЖМИТЕ, ЧТОБЫ ВОСПРОИЗВЕСТИ',
   'youtube.added_to_playlist': 'Добавлено в плейлист',
   'youtube.search_button': 'Поиск',
   'youtube.search_prompt': 'Нажмите Enter или «Поиск», чтобы найти видео',
-  'youtube.search_prompt_long': 'Нажмите Enter или «Поиск», чтобы искать по первым 120 символам',
+  'youtube.search_prompt_long': 'Нажмите Enter или «Поиск»: ищем только по первым 120 символам',
   'youtube.searching': 'Поиск на YouTube...',
   'youtube.search_no_results': 'Результаты поиска не найдены',
-  'youtube.search_failed': 'Не удалось выполнить поиск на YouTube\nПопробуйте ещё раз через минуту',
+  'youtube.search_failed': 'Поиск на YouTube в данный момент недоступен',
   'youtube.search_limited':
     'Поиск сейчас недоступен\nВставьте ссылку на YouTube, чтобы добавить её',
-  'youtube.search_selected': 'Выбранное видео готово к добавлению в плейлист',
+  'youtube.search_selected': 'Выбранное видео готово к добавлению в очередь',
   'youtube.search_results': 'Результаты поиска на YouTube',
   'youtube.live_sync_warning': 'Точная синхронизация прямых трансляций может быть нестабильной',
 
@@ -663,19 +650,19 @@ const ru: Record<I18nKey, string> = {
     'В этой комнате уже подключено максимальное число устройств: 100, включая хоста.',
   'network.op_granted': 'Вам предоставлены права администратора',
   'network.op_revoked': 'Права администратора были отозваны',
-  'network.op_ended_by_login': 'После входа в аккаунт у {{name}} больше нет прав администратора',
+  'network.op_ended_by_login': 'У {{name}} больше нет прав администратора',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Заставка недоступна во время воспроизведения YouTube',
-  'toast.device_disconnected': 'Отключено: {{name}}',
+  'toast.device_disconnected': '{{name}} отключился',
   'toast.devices_disconnected': 'Отключилось устройств: {{count}}',
-  'toast.device_conn_error': 'Ошибка подключения: {{name}}',
+  'toast.device_conn_error': 'Ошибка подключения к {{name}}',
   'toast.device_kicked': '{{name}} исключён из комнаты',
   'toast.physical_device_kicked': '{{name}} исключено из комнаты',
   'toast.already_left_room': '{{name}} уже не в комнате',
   'toast.administrator_already_revoked': 'Права администратора уже отозваны',
   'toast.remote_decode_device_wait':
-    'Не удалось воспроизвести материал на одном из устройств\nВоспроизведение на остальных продолжается',
+    'Не удалось декодировать материал на одном из устройств\nВоспроизведение на остальных продолжается',
   'toast.added_tracks': 'Добавлено материалов: {{count}}',
   'toast.deleted_tracks': 'Удалено материалов: {{count}}',
   'toast.copied_tracks': 'Скопировано материалов: {{count}}',
@@ -687,13 +674,12 @@ const ru: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Хост разорвал соединение',
   'toast.host_background_blocked':
     'Устройство хоста в фоновом режиме\nУправление заработает, когда хост вернётся в приложение',
-  'toast.host_demo_blocked': 'Хост сейчас проводит тур\nПовторите попытку, когда он закончится',
+  'toast.host_demo_blocked': 'Хост сейчас проводит тур',
   'toast.host_unresponsive_chat': 'Не удалось отправить сообщение\nУстройство хоста не отвечает',
   'toast.host_unresponsive_blocked': 'Не удалось отправить запрос\nУстройство хоста не отвечает',
-  'toast.host_audio_stopped':
-    'Звук на устройстве хоста остановлен\nВоспроизведение начнётся, когда хост включит звук',
-  'toast.offline_chat': 'Не удалось отправить сообщение\nПроверьте подключение к интернету',
-  'toast.offline_blocked': 'Не удалось отправить запрос\nПроверьте подключение к интернету',
+  'toast.host_audio_stopped': 'Звук на устройстве хоста остановлен',
+  'toast.offline_chat': 'Проверьте подключение к интернету',
+  'toast.offline_blocked': 'Проверьте подключение к интернету',
   'toast.announcement_available': 'Есть новое объявление\nПроверьте чат',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -702,7 +688,7 @@ const ru: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Синхронизация настроек включена',
   'toast.settings_sync_admin_required':
     'Синхронизация настроек включена\nДля этого устройства отключите её в Настройках',
-  'toast.language_load_failed': 'Не удалось загрузить язык\nПроверьте подключение к интернету',
+  'toast.language_load_failed': 'Не удалось загрузить язык',
   'toast.virtual_bass_on': 'Виртуальный бас включён',
   'toast.virtual_bass_off': 'Виртуальный бас выключен',
   'toast.virtual_treble_on': 'Виртуальные высокие частоты включены',
@@ -716,19 +702,19 @@ const ru: Record<I18nKey, string> = {
   'toast.chat_notice_required': 'Требуется право на публикацию объявлений в чате',
   'toast.room_owner_required': 'Изменить это может только владелец комнаты',
   'toast.media_management_checking':
-    'Проверяем право на управление медиа\nПопробуйте ещё раз чуть позже',
+    'Проверяем право на управление медиа\nПопробуйте ещё раз через минуту',
   'toast.playback_control_checking':
-    'Проверяем право на управление воспроизведением\nПопробуйте ещё раз чуть позже',
+    'Проверяем право на управление воспроизведением\nПопробуйте ещё раз через минуту',
   'toast.member_management_checking':
-    'Проверяем право на исключение участников\nПопробуйте ещё раз чуть позже',
+    'Проверяем право на исключение участников\nПопробуйте ещё раз через минуту',
   'toast.chat_notice_checking':
-    'Проверяем право на публикацию объявлений в чате\nПопробуйте ещё раз чуть позже',
+    'Проверяем право на публикацию объявлений в чате\nПопробуйте ещё раз через минуту',
   'toast.admin_permission_checking':
-    'Проверяем права администратора\nПопробуйте ещё раз чуть позже',
-  'toast.room_owner_checking': 'Проверяем права владельца комнаты\nПопробуйте ещё раз чуть позже',
-  'toast.host_checking': 'Проверяем права хоста комнаты\nПопробуйте ещё раз чуть позже',
+    'Проверяем права администратора\nПопробуйте ещё раз через минуту',
+  'toast.room_owner_checking': 'Проверяем права владельца комнаты\nПопробуйте ещё раз через минуту',
+  'toast.host_checking': 'Проверяем права хоста комнаты',
   'toast.system_audio_owner_required':
-    'Транслировать системный звук может только хост\nИспользуйте вкладку, в которой была создана комната',
+    'Транслировать аудио можно только из вкладки, в которой была создана комната',
   'toast.host_setting_required': 'Изменять эту настройку может только хост комнаты',
   'toast.no_tracks': 'Нет материалов для воспроизведения',
   'toast.add_media_to_play': 'Добавьте медиа для воспроизведения',
@@ -736,27 +722,26 @@ const ru: Record<I18nKey, string> = {
   'toast.cant_select_file': 'Не удаётся выбрать файл',
   'dialog.large_room_file.title': 'Обмен файлами в большой комнате',
   'dialog.large_room_file.message':
-    'В одной сети больше 8 устройств участников, поэтому файлы отправляются через интернет-сервер. Это может занять больше времени.\n\nПродолжить?',
+    'В одной сети прямая передача файлов стабильно работает для 8 устройств участников, не считая хоста. В более крупных локальных комнатах файлы могут распределяться через Cloudflare R2.\n\nПродолжить?',
   'dialog.continue': 'Продолжить',
-  'toast.sync_reset': 'Ручная синхронизация сброшена до 0',
+  'toast.sync_reset': 'Смещение синхронизации сброшено',
   'toast.stop_sent': 'Запрос на остановку воспроизведения отправлен',
   'toast.hprecision_sync': 'Подготовка аудио…',
   'toast.file_ready': 'Файл готов!\nНажмите кнопку «Воспроизвести»',
   'toast.file_ready_too_large_for_some':
-    'Файл готов!\nНекоторые участники не смогут его получить: он больше 200 МБ',
+    'Некоторые участники не смогут получить файл: он больше 200 МБ',
   'toast.many_local_participants':
     'В одной сети больше 8 устройств участников\nНачиная со следующего файла, файлы могут приходить к ним позже',
   'toast.sync_not_in_system_audio':
     'Синхронизация не поддерживается в режиме трансляции системного звука',
   'toast.sync_not_ready': 'Ещё не готово\nПопробуйте ещё раз чуть позже',
   'toast.sync_no_media': 'Нет медиафайла для синхронизации\nСначала выберите, что воспроизвести',
-  'toast.track_unplayable_here':
-    'На этом устройстве нельзя воспроизвести текущий материал\nВойдите в комнату заново, чтобы попробовать ещё раз',
+  'toast.track_unplayable_here': 'На этом устройстве нельзя воспроизвести текущий материал',
   'toast.host_ad': 'Хост комнаты, похоже, сейчас смотрит рекламу',
   'toast.yt_sync_start': 'Синхронизация...',
   'toast.yt_rendezvous_start': 'Синхронизация с хостом...',
   'toast.yt_rendezvous_done': 'Синхронизация завершена',
-  'toast.yt_rendezvous_host_paused': 'Хост на паузе: синхронизирована только текущая позиция',
+  'toast.yt_rendezvous_host_paused': 'Хост на паузе: выровнена только текущая позиция',
   'toast.yt_rendezvous_no_data':
     'Нет данных воспроизведения от хоста\nПопробуйте ещё раз чуть позже',
   'toast.yt_rendezvous_timeout': 'Синхронизация не удалась\nПопробуйте ещё раз чуть позже',
@@ -764,13 +749,13 @@ const ru: Record<I18nKey, string> = {
     'Только что была выполнена автосинхронизация\nЕсли задержка сохраняется, настройте значение вручную',
   'toast.playlist_ended': 'Последний материал завершился',
   'toast.connection_closing': 'Соединение прервано, настройки не синхронизированы',
-  'toast.host_changed_setting': 'Громкость или звуковые эффекты комнаты изменены',
-  'toast.session_mismatch': 'Передача файла будет повторена',
+  'toast.host_changed_setting': 'Настройки были изменены',
+  'toast.session_mismatch': 'Комната не совпадает\nПередача файла будет повторена',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Загрузка демо-материала с сервера...',
   'transfer.demo_loaded': 'Демо-материал готов',
-  'transfer.demo_load_fail': 'Не удалось загрузить тур\nПопробуйте ещё раз через минуту',
+  'transfer.demo_load_fail': 'Не удалось загрузить демо-материал',
   'transfer.demo_loading_short': 'Загрузка демо-материала...',
   'transfer.file_requesting': 'Запрос файла...',
   'transfer.file_sending': 'Отправка файла…',
@@ -778,54 +763,46 @@ const ru: Record<I18nKey, string> = {
   // Remote file sharing (R2-backed transfer)
   'share.remote.uploading': 'Загрузка файла...',
   'share.remote.upload_ready': 'Удалённый обмен файлами готов',
-  'share.remote.waiting': 'Ожидание файла...',
-  'share.remote.downloading': 'Скачивание файла...',
+  'share.remote.waiting': 'Ожидание удалённого файла...',
+  'share.remote.downloading': 'Скачивание удалённого файла...',
   'share.remote.upload_failed': 'Не удалось поделиться файлом удалённо: {{msg}}',
   'share.remote.retry_message':
     'Участники из других сетей не слышат этот трек. Попробовать ещё раз?',
   'share.remote.timeout': 'Истекло время ожидания удалённого обмена файлами',
   'share.remote.too_large': 'Файл превышает лимит (макс. 200 МБ)',
   'share.remote.network_error': 'Ошибка сети при удалённом обмене файлами',
-  'share.remote.download_network_error':
-    'Ошибка сети при скачивании файла\nВойдите в комнату заново, чтобы попробовать ещё раз',
+  'share.remote.download_network_error': 'Ошибка сети при скачивании файла',
   'share.remote.rate_limited':
-    'Слишком много запросов на удалённый обмен файлами\nПопробуйте ещё раз чуть позже',
-  'share.remote.upload_limited':
-    'Достигнут лимит загрузки файлов\nПодождите не больше часа и попробуйте ещё раз',
-  'share.remote.quota_reached':
-    'Достигнут лимит хранилища для удалённого обмена файлами\nПодождите не больше часа и попробуйте ещё раз',
-  'share.remote.expired':
-    'Срок действия ссылки на файл истёк\nВойдите в комнату заново, чтобы попробовать ещё раз',
+    'Слишком много запросов на удалённый обмен файлами\nПопробуйте ещё раз через минуту',
+  'share.remote.upload_limited': 'Достигнут лимит загрузки файлов',
+  'share.remote.quota_reached': 'Достигнут лимит хранилища для удалённого обмена файлами',
+  'share.remote.expired': 'Срок действия ссылки на файл истёк\nВойдите в комнату заново',
   'share.remote.unavailable': 'Удалённый обмен файлами не удался\nПопробуйте ещё раз чуть позже',
-  'transfer.preload_fail': 'Не удалось загрузить материал\nПередача файла будет повторена',
+  'transfer.preload_fail': 'Предзагрузка не удалась, повторная загрузка...',
   'transfer.download_finishing': 'Завершение загрузки...',
   'transfer.preparing_next': 'Подготовка следующего материала...',
-  'transfer.preparation_delayed': 'Медленная загрузка...\nФайл повторно запрашивается у хоста',
+  'transfer.preparation_delayed': 'Медленная загрузка...\nЗапрос восстановления отправлен хосту',
   'transfer.receiving': 'Получение...',
-  'transfer.check_conn_type': 'Проверка подключения...',
+  'transfer.check_conn_type': 'Проверка типа подключения...',
   'transfer.preload_pending': 'Ожидание предзагрузки: {{name}}',
   'transfer.preparing_name': 'Готовится: {{name}}',
-  'transfer.recovery_failed':
-    'Не удалось скачать файл\nВойдите в комнату заново, чтобы попробовать ещё раз',
-  'transfer.source_unreadable':
-    'Не удаётся прочитать файл для отправки участникам\nДобавьте материал заново',
+  'transfer.recovery_failed': 'Не удалось восстановить файл\nВойдите в комнату заново',
+  'transfer.source_unreadable': 'Не удаётся прочитать файл для отправки участникам',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'Требуется HTTPS: для этой функции необходимо безопасное соединение',
   'error.browser_update': 'Обновите браузер до актуальной версии.',
   'error.load_failed': 'Загрузка не удалась: {{msg}}',
   'error.track_unplayable': 'Этот материал нельзя воспроизвести',
-  'error.long_file_format':
-    'На этом устройстве нельзя воспроизвести длинные файлы этого формата\nФайлы MP3, FLAC, WAV и AAC воспроизвести можно',
-  'error.audio_decode_fail': 'Не удалось воспроизвести материал',
+  'error.long_file_format': 'Длинные файлы этого формата воспроизвести нельзя',
+  'error.audio_decode_fail': 'Не удалось декодировать аудио!',
   'error.all_tracks_failed': 'В плейлисте нет воспроизводимых материалов',
   'error.audio_engine_prepare': 'Не удалось запустить звуковой движок',
   'error.session_create_fail': 'Не удалось создать комнату',
   'error.network_generic': 'Произошла ошибка сети',
   'error.session_handshake_failed':
     'Не удалось завершить подключение к комнате. Обновите страницу на обоих устройствах и повторите попытку.',
-  'error.host_unreachable':
-    'Не удалось подключиться к устройству хоста\nПопробуйте другую сеть или попросите хоста открыть приложение',
+  'error.host_unreachable': 'Не удалось подключиться к устройству хоста',
   'error.host_disconnected': 'Соединение с хостом комнаты прервано',
   'error.host_conn_error': 'Ошибка соединения с хостом комнаты',
   'error.connect_failed': 'Не удалось подключиться',
@@ -833,17 +810,15 @@ const ru: Record<I18nKey, string> = {
   'error.network_init_failed': 'Инициализация сети не удалась',
   'error.no_host_id': 'Идентификатор хоста комнаты не найден',
   'error.peer_unavailable': 'Комната не найдена\nПроверьте введённый код',
-  'error.host_left':
-    'Похоже, хост вышел из комнаты\nЕсли хост откроет новую комнату, войдите по новому коду',
-  'error.host_away': 'Хост сейчас не в сети\nПопробуйте ещё раз чуть позже',
+  'error.host_left': 'Похоже, хост вышел из комнаты',
+  'error.host_away': 'Хост сейчас не в сети',
   'error.network_issue': 'Проблема с сетью\nПроверьте подключение к интернету',
   'error.signal_server_fail':
-    'Не удалось связаться с сервером комнаты\nПопробуйте ещё раз чуть позже',
-  'error.service_maintenance': 'Сейчас идёт техобслуживание сервиса\nПопробуйте ещё раз чуть позже',
+    'Не удалось связаться с сервером сигналинга\nПопробуйте ещё раз через минуту',
+  'error.service_maintenance': 'Сейчас идёт техобслуживание сервиса',
   'error.server_disconnected': 'Соединение с сервером разорвано',
   'error.session_id_unavailable': 'Идентификатор комнаты недоступен\nПопробуйте ещё раз',
-  'error.webrtc_failed':
-    'Не удалось соединить устройства\nПопробуйте другую сеть или другой браузер',
+  'error.webrtc_failed': 'Соединение WebRTC не удалось\nПроверьте настройки браузера',
   'error.browser_unsupported':
     'Этот браузер не поддерживает соединения в реальном времени\nИспользуйте актуальную версию Chrome или Safari',
   'error.ssl_required': 'Требуется безопасное соединение (HTTPS)',
@@ -879,12 +854,12 @@ const ru: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Приложение перешло в фоновый режим',
   'dialog.audio_recovery_title': 'Воспроизведение звука приостановилось',
   'dialog.audio_recovery_message':
-    'На этом устройстве нет звука. Нажмите кнопку ниже, чтобы снова включить звук. Подключение к комнате сохранится.',
+    'Звук на этом устройстве не восстановился. Подключение к комнате сохранится, заново настроится только звук.',
   'dialog.audio_recovery_action': 'Включить звук',
   'dialog.background_resume_message':
     'Если синхронизация сбилась или звук не воспроизводится, полностью закройте приложение и откройте его снова.',
   'dialog.background_resume_host_message':
-    'Если синхронизация сбилась или звук не воспроизводится, поставьте воспроизведение на паузу и запустите его снова.\nЕсли закрыть приложение, комната закроется и все будут отключены.',
+    'Если синхронизация сбилась или звук не воспроизводится, поставьте воспроизведение на паузу и запустите его снова.',
   'dialog.background_resume_sync_fallback_message':
     'Если синхронизация сбилась или звук не воспроизводится, полностью закройте приложение и откройте его снова.',
   'dialog.got_it': 'Понятно',
@@ -917,8 +892,6 @@ const ru: Record<I18nKey, string> = {
   'dialog.feature_refresh_room_guest_note':
     'После обновления страницы нужно снова войти в комнату.',
   'dialog.reconnect_ask': 'Хотите подключиться заново?',
-  'dialog.host_lost_msg': 'Хост вышел из комнаты или прервалось подключение к интернету.',
-  'dialog.last_message_unconfirmed': 'Возможно, ваше последнее сообщение не доставлено',
   'dialog.reconnect': 'Переподключить',
   'dialog.go_back': 'Назад',
   'dialog.step_next': 'Далее',
@@ -933,9 +906,9 @@ const ru: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Вы слишком много раз ввели неверный пароль\nПовторите попытку чуть позже',
   'dialog.session_lost_msg':
-    'Приложение перешло в спящий режим или потеряло соединение, поэтому это устройство отключилось от остальных. Перезапустите приложение, чтобы создать новую комнату.',
+    'Приложение ненадолго закрылось или потеряло соединение, поэтому это устройство отключилось от остальных. Перезапустите приложение, чтобы создать новую комнату.',
   'dialog.session_lost_guest_msg':
-    'Приложение перешло в спящий режим или потеряло соединение, поэтому это устройство отключилось от остальных. Перезапустите приложение, чтобы снова войти в эту комнату.',
+    'Приложение ненадолго закрылось или потеряло соединение, поэтому это устройство отключилось от остальных. Перезапустите приложение, чтобы снова войти в эту комнату.',
   'dialog.session_lost_btn': 'Перезапустить',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -964,14 +937,14 @@ const ru: Record<I18nKey, string> = {
   'pro.claim_choose_account_button': 'Другой аккаунт',
   'pro.claim_account_capacity_title': 'К этому аккаунту нельзя привязать ещё одну комнату',
   'pro.claim_account_capacity_message':
-    'К одному аккаунту можно привязать только одну PRO-комнату. Откройте эту ссылку ещё раз с другим аккаунтом, у которого нет PRO-комнаты.',
+    'Достигнут лимит привязанных PRO-комнат для этого аккаунта. Откройте эту ссылку ещё раз с другим аккаунтом.',
   'pro.claim_account_capacity_contact_message':
-    'К одному аккаунту можно привязать только одну PRO-комнату. Если нужна помощь, напишите на contact@musixquare.com.',
+    'Достигнут лимит привязанных PRO-комнат для этого аккаунта. Свяжитесь с MUSIXQUARE.',
   'pro.claim_failed_title': 'Не удалось выполнить запрос',
   'pro.claim_failed_message':
-    'В целях безопасности ссылка не была использована повторно. Если нужна новая ссылка, напишите на contact@musixquare.com.',
+    'В целях безопасности ссылка не была использована повторно. Запросите новую ссылку у MUSIXQUARE.',
   'pro.new_link_message':
-    'Ссылка истекла или уже была использована. Если нужна новая ссылка, напишите на contact@musixquare.com.',
+    'Ссылка истекла или уже была использована. При необходимости запросите новую ссылку у MUSIXQUARE.',
   'pro.not_ready_title': 'Эта PRO-комната ещё не готова',
   'pro.not_ready_message': 'Владелец должен сначала активировать её.',
   'pro.suspended_title': 'Эта PRO-комната сейчас недоступна',
@@ -998,7 +971,7 @@ const ru: Record<I18nKey, string> = {
     'Пароль нужно будет ввести только устройствам, которые входят заново или впервые.',
   'pro.pin_members_reenter': 'Все входят заново',
   'pro.pin_members_reenter_detail':
-    'Всем нужно будет войти снова, в том числе вашим другим устройствам. Рекомендуется, если нужно сразу удалить незнакомых людей.',
+    'Всем нужно будет войти снова. Рекомендуется, если нужно сразу удалить незнакомых людей.',
   'pro.pin_enabled_removed_title': 'Для комнаты задан пароль',
   'pro.pin_enabled_removed_message':
     'Владелец комнаты задал пароль для этой комнаты. Введите его, чтобы войти снова.',
@@ -1013,8 +986,7 @@ const ru: Record<I18nKey, string> = {
     'Другое устройство, вошедшее в ваш аккаунт, отключило это устройство от комнаты.',
   'pro.owner_only': 'Это может сделать только владелец комнаты',
   'pro.transfer_done_title': 'Теперь вы владелец этой комнаты',
-  'pro.transfer_done_message':
-    'Пароль комнаты отключён, поэтому войти может любой, у кого есть код приглашения. При необходимости задайте пароль комнаты на вкладке «Связь».',
+  'pro.transfer_done_message': 'Пароль комнаты отключён. Его можно задать на вкладке «Связь».',
   'pro.connect_failed': 'Не удалось подключиться к PRO-комнате',
   'pro.maintenance_notice': 'Идёт техобслуживание сервиса',
   'pro.track_load_failed': 'Не удалось загрузить материал',
@@ -1026,8 +998,7 @@ const ru: Record<I18nKey, string> = {
   'pro.join_rate_limited_later':
     'Слишком много попыток войти в комнату\nПовторите попытку чуть позже',
   'pro.active_tab_title': 'Сохранилось предыдущее подключение',
-  'pro.active_tab_message':
-    'Если продолжить здесь, предыдущее подключение будет завершено. Загрузки и трансляция системного звука там тоже прекратятся.',
+  'pro.active_tab_message': 'Если продолжить здесь, предыдущее подключение будет завершено.',
   'pro.active_tab_replaced': 'Эта PRO-комната уже открыта в другой вкладке',
   'pro.use_this_tab': 'Продолжить тут',
   'pro.upload.maintenance': 'Сейчас идёт техобслуживание сервиса. Повторите попытку чуть позже.',
@@ -1090,16 +1061,14 @@ const ru: Record<I18nKey, string> = {
   'system_audio.host_active': 'Хост транслирует системный звук',
   'system_audio.owner_preparing': '{{name}} готовится к трансляции системного звука',
   'system_audio.pro_preparing': 'Подготовка трансляции системного звука',
-  'system_audio.pro_releasing':
-    'Ваша прошлая трансляция ещё завершается\nПопробуйте ещё раз чуть позже',
+  'system_audio.pro_releasing': 'Ваша прошлая трансляция ещё завершается',
   'system_audio.pro_publish_failed': 'Не удалось начать трансляцию системного звука',
   'system_audio.connection_unstable':
     'Соединение системного звука участника {{name}} нестабильно\nПытаемся восстановить его',
   'system_audio.capture_denied': 'Трансляция звука была отменена',
   'system_audio.no_audio_track':
-    'В окне трансляции не был включён звук\nВключите его и попробуйте ещё раз',
-  'system_audio.no_audio_window':
-    'Не удалось получить звук из этого окна\nВыберите вкладку браузера или весь экран',
+    'Опция «Поделиться звуком» не была активирована\nПопробуйте ещё раз',
+  'system_audio.no_audio_window': 'Выберите вкладку или весь экран вместо окна',
   'system_audio.stop': 'Остановить трансляцию',
   'system_audio.stop_compact': 'Стоп',
   'system_audio.started':
@@ -1112,26 +1081,22 @@ const ru: Record<I18nKey, string> = {
   'system_audio.effects_guest_only':
     'Трансляция системного звука активна\nЗвуковые эффекты применяются только к устройствам участников',
   'system_audio.volume_guest_only':
-    'Трансляция системного звука активна\nГромкость приложения применяется только к устройствам участников',
+    'Громкость приложения применяется только к устройствам участников',
   'system_audio.desktop_only':
     'Доступно только на компьютере в браузере на базе Chromium (Chrome, Edge и др.)',
   'system_audio.desktop_only_tip': 'Доступно только на компьютере в браузере на базе Chromium',
   'system_audio.receive_failed':
     'Не удалось принять системный звук\nПопросите хоста перезапустить трансляцию',
-  'system_audio.listener_unreached':
-    'Некоторые устройства не получают системный звук\nОстановите трансляцию и запустите её снова',
+  'system_audio.listener_unreached': 'Некоторые устройства не получают системный звук',
   'system_audio.remote_receive_limit':
     'Приём системного звука остановлен через 2 часа\nВойдите в комнату заново, чтобы продолжить прослушивание',
-  'system_audio.device_limit':
-    'Системный звук доступен максимум для {{count}} устройств\nЭто устройство входит в это число',
+  'system_audio.device_limit': 'Системный звук доступен\nмаксимум для {{count}} устройств',
   'system_audio.device_limit_stopped':
     'Трансляция системного звука остановлена\nПодключено больше {{count}} устройств',
   'system_audio.duration_limit_stopped': 'Трансляция автоматически завершилась\nчерез 2 часа',
-  'system_audio.duration_limit_soon': 'Трансляция автоматически завершится\nчерез 5 минут',
-  'system_audio.connection_lost_stopped':
-    'Соединение потеряно, трансляция системного звука завершена\nЧтобы продолжить, запустите трансляцию снова',
-  'system_audio.owner_only_stopped':
-    'Трансляция системного звука завершена\nТранслировать его может только владелец комнаты',
+  'system_audio.duration_limit_soon': 'Трансляция завершится через 5 минут',
+  'system_audio.connection_lost_stopped': 'Соединение потеряно, трансляция звука завершена',
+  'system_audio.owner_only_stopped': 'Трансляция завершена: вы не владелец комнаты',
 
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Информация о сервисе',

@@ -2272,8 +2272,7 @@ function showTrackLoadFailure(message: 'youtube.load_timeout' | 'youtube.load_fa
 
 /** The same for a player that loaded but refuses this video. */
 function showVideoRefusal(
-  message:
-    'youtube.device_unavailable' | 'youtube.device_unavailable_next' | 'youtube.video_unplayable',
+  message: 'youtube.device_unavailable' | 'youtube.video_unplayable',
 ): void {
   if (claimTrackLoadFailureNotice(getCurrentQueueItemId())) {
     showToast(t(message), { keepReadable: true });
@@ -2792,11 +2791,8 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
   // availability. A PRO controller's local failure must not skip a track that
   // other participants can still play; only the content-error branch above
   // can submit an unavailable observation. The player itself did load, so the
-  // words must not send anybody to their network; only the Standard host, who
-  // has the room's next track to choose, is told to go on.
-  if (getState('room.context').kind === 'pro' || getState('network.hostConn')) {
-    showVideoRefusal('youtube.device_unavailable');
-  } else showVideoRefusal('youtube.device_unavailable_next');
+  // words must not send anybody to their network.
+  showVideoRefusal('youtube.device_unavailable');
 }
 
 /**

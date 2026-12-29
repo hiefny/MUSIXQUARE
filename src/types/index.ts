@@ -1361,7 +1361,7 @@ export type LazyFeatureName =
   | 'visualizer-spectrum';
 
 interface BaseEventMap {
-  'account:open': [reason?: 'nickname'];
+  'account:open': [];
   'account:deleted': [];
   'account:deletion-pending': [];
   'account:session-ended': [];

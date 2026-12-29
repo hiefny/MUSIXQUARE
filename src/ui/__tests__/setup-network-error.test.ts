@@ -29,11 +29,6 @@ vi.mock('../../network/peer.ts', () => ({
   cancelPendingSessionSetup: vi.fn(),
 }));
 
-vi.mock('../../network/host-presence.ts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../network/host-presence.ts')>()),
-  hasUnconfirmedHostChat: vi.fn(() => false),
-}));
-
 vi.mock('../../network/standard-room-prerequisites.ts', () => ({
   scheduleStandardRoomPrerequisiteWarmup: vi.fn(),
 }));
@@ -117,7 +112,6 @@ vi.mock('../setup-shared.ts', () => ({
 import { requestForcedAppUpdateFor, setForcedAppUpdateHandler } from '../../core/app-build.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
-import { hasUnconfirmedHostChat } from '../../network/host-presence.ts';
 import { cancelPendingSessionSetup } from '../../network/peer.ts';
 import { createLazyFeatureLoadError } from '../../core/lazy-feature-failure.ts';
 import { synchronizeCurrentLocalizedAppHead } from '../../i18n/index.ts';
@@ -1467,18 +1461,6 @@ describe('a guest with no network', () => {
       message: 'error.host_conn_error\ndialog.reconnect_ask',
     });
     expect(restoreGuestJoinControlsAfterFailure).not.toHaveBeenCalled();
-  });
-
-  it('says in the host-loss dialog that the last message may not have arrived', () => {
-    vi.mocked(hasUnconfirmedHostChat).mockReturnValueOnce(true);
-    vi.mocked(showDialog).mockImplementationOnce(() => new Promise(() => {}));
-    setState('network.isConnecting', false);
-
-    bus.emit('network:error', new Error('HOST_DISCONNECTED'));
-
-    expect(vi.mocked(showDialog).mock.calls[0]?.[0]).toMatchObject({
-      message: 'dialog.host_lost_msg\ndialog.last_message_unconfirmed\ndialog.reconnect_ask',
-    });
   });
 
   it('keeps the update line for a room chunk that failed while the browser reported a network', () => {

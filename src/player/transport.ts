@@ -1115,7 +1115,7 @@ function armStandardFileCanonicalEnd(
 
 // ─── Stop All Media ────────────────────────────────────────────────
 
-function stopAllMediaLegacy(opts: StopMediaOptions = {}): void {
+export function stopAllMedia(opts: StopMediaOptions = {}): void {
   clearStandardHostCanonicalTimeline();
   const queueItemId = getCurrentQueueItemId();
   const wasInYouTube = isYouTubeOwner();
@@ -1203,17 +1203,12 @@ function stopAllMediaLegacy(opts: StopMediaOptions = {}): void {
   bus.emit('visualizer:fade-out');
 }
 
-export function stopAllMedia(opts: StopMediaOptions = {}): void {
-  stopAllMediaLegacy(opts);
-}
-
 /**
  * Ordered variant for cross-mode transitions. Teardown executes synchronously;
  * the Promise-shaped API keeps callers simple at asynchronous ownership seams.
  */
-export async function stopAllMediaAsync(options: StopMediaOptions = {}): Promise<boolean> {
-  stopAllMediaLegacy(options);
-  return true;
+export async function stopAllMediaAsync(options: StopMediaOptions = {}): Promise<void> {
+  stopAllMedia(options);
 }
 
 // ─── Seek ──────────────────────────────────────────────────────────

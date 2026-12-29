@@ -8,7 +8,7 @@
 
 import { bus } from '../core/events.ts';
 import { getState, setState } from '../core/state.ts';
-import type { PlaylistItem, QueueItemId, QueueTarget } from '../types/index.ts';
+import type { PlaylistItem, QueueTarget } from '../types/index.ts';
 import {
   isLargeAudioTrack,
   releaseFilePlaybackResource,
@@ -33,10 +33,8 @@ import {
 // scripts/check-lifecycle-writes.mts.
 //
 //   M1 _loadEpoch               — user/track-change intent. Allocated only at
-//                                 pipeline entry points (playlist.ts playTrack +
-//                                 repeat-one, playback.ts handlers,
-//                                 transport.ts cancelInFlight + watchdog,
-//                                 demo/mode.ts); load functions only validate.
+//                                 pipeline entry points (listed at Load Epoch
+//                                 below); load functions only validate.
 //   M2 _activeLoadSessionId     — load invocation counter. Guest finalization
 //                                 checks this and an entry snapshot of
 //                                 transfer.localSessionId, but not M1, so a
@@ -66,7 +64,6 @@ let _automaticLoad = false;
 let _activeLoadSessionId = 0;
 let _isPlayLocked = false;
 let _playPreloadedInProgress = false;
-let _lastClearedQueueItemId: QueueItemId | null = null;
 
 // ─── PlayerNode ────────────────────────────────────────────────────
 
@@ -202,10 +199,11 @@ export function setCurrentAudioBuffer(buf: FilePlaybackResource | null): void {
 //
 // Allocation is restricted by scripts/check-lifecycle-writes.mts:
 // newLoadEpoch() may be called only at the outermost entry of a pipeline run:
-//   playlist.ts   playTrack + repeat-one ended-advance
-//   playback.ts   handlePlayMsg preload-match + storage:use-preloaded handler
-//   transport.ts  stopAllMedia({cancelInFlight}) + 15s navigator-lock-watchdog
-//   demo/mode.ts  loadDemoTrack entry
+//   playlist.ts   playTrack + repeat-one ended-advance + PRO authority cancel
+//   playback.ts   activatePreloadedTrack
+//   transport.ts  stopAllMedia({cancelInFlight}) + abortPlayLockOwner (15s
+//                 watchdog and stale-lock recovery)
+//   demo/mode.ts  loadDemoTrack
 // Load functions in decode.ts only validate the epoch; allocating inside a
 // load function would make it supersede itself after an asynchronous step.
 //
@@ -375,49 +373,24 @@ export function setPlayPreloadedInProgress(v: boolean): void {
   _playPreloadedInProgress = v;
 }
 
-// ─── Last Cleared Track ────────────────────────────────────────────
-
-export function getLastClearedQueueItemId(): QueueItemId | null {
-  return _lastClearedQueueItemId;
-}
-
-export function setLastClearedQueueItemId(queueItemId: QueueItemId | null): void {
-  _lastClearedQueueItemId = queueItemId;
-}
-
 // ─── Failed Track Tracking ────────────────────────────────────────
 // Remembers which tracks failed to decode (timeout, corrupt, unsupported) so
 // we can skip them on auto-advance without looping forever.
 //
-// Queue entries use queueItemId so two occurrences of the same File or YouTube
-// video fail independently. Raw media outside the queue (for example demo
-// blobs) still uses browser object identity. File metadata is never identity.
+// The key is the playlist row (queueItemId), so two rows with the same file or
+// YouTube video fail independently. File metadata is never identity.
 //
-// Keys leave the Set in three cases:
-//   1. When every playlist track has failed (decode.ts counts the non-failed
-//      remainder) — we stop and reset for the next attempt.
+// Keys leave the Set in four cases:
+//   1. When nothing in the playlist can play (device-track-failure.ts counts the
+//      non-failed remainder; a repeating queue went once around) — we stop and
+//      reset for the next attempt.
 //   2. Once per row on a guest or a PRO participant, when the room moves on
 //      from it (forgetFailedTracksOnce), unless its format is refused.
 //   3. When the file is decoded after all (forgetTrackFailure).
+//   4. When the session is reset on leaving the room (network/peer.ts).
 // Otherwise they stay: a key naturally becomes irrelevant if the underlying
 // track is removed from the playlist (it still lives in the Set but nothing
 // will check for it).
-
-const _mediaTrackKeys = new WeakMap<Blob, string>();
-let _nextTrackIdentity = 1;
-
-function identityKey<T extends object>(map: WeakMap<T, string>, value: T, prefix: string): string {
-  let key = map.get(value);
-  if (!key) {
-    key = `${prefix}:${_nextTrackIdentity++}`;
-    map.set(value, key);
-  }
-  return key;
-}
-
-export function getTrackKeyFromFileForTests(file: File | Blob | null | undefined): string | null {
-  return file ? identityKey(_mediaTrackKeys, file, 'media') : null;
-}
 
 export function getTrackKeyFromItem(item: PlaylistItem | null | undefined): string | null {
   if (!item) return null;

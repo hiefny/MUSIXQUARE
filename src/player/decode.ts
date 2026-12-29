@@ -68,8 +68,6 @@ import {
   getPendingPlayTimeSetAt,
   getPendingPlayTimeMonotonicSetAt,
   setPlayPreloadedInProgress,
-  getLastClearedQueueItemId,
-  setLastClearedQueueItemId,
   liveAudioBufferPcmBytes,
   trackDecodedAudioBufferForAdmission,
 } from './_state.ts';
@@ -645,14 +643,8 @@ export async function loadAndBroadcastFile(
   }
 }
 
-// ─── Local-Authority Auto-Advance on Decode Failure ────────────────
-//
-// Standard-room guests and all PRO participants keep decoder failures
-// device-local. Only standard/local playback authority walks to the next
-// playable track via preloaded → shuffle → sequential priority. If no playable
-// track remains, that local player returns to IDLE rather than leaving the UI stuck.
-//
-// Caller must already own local playback authority.
+// ─── Load Demo File ────────────────────────────────────────────────
+
 export async function loadDemoFile(file: File, meta: TrackMeta, loadEpoch?: number): Promise<void> {
   const myLoadId = incrementLoadSessionId();
   const myEpoch = loadEpoch ?? getCurrentLoadEpoch();
@@ -1352,30 +1344,15 @@ export async function loadPreloadedTrack(
   }
 }
 
-// ─── Clear Previous Track State ─────────────────────────────────────
-
 // ─── Clear Previous Track State ────────────────────────────────────
 
 export function clearPreviousTrackState(reason = ''): void {
   log.debug(`[State Clear] Clearing previous track state. Reason: ${reason}`);
 
   const currentResident = getState('files.current');
-  const transferMeta = getState('transfer.meta');
-  const ownedQueueItemId =
-    currentResident?.queueItemId ?? transferMeta?.queueItemId ?? getCurrentQueueItemId();
-  if (
-    reason === 'redundant-sync' &&
-    ownedQueueItemId &&
-    getLastClearedQueueItemId() === ownedQueueItemId
-  ) {
-    log.debug(`[State Clear] Skipping redundant clear for: ${ownedQueueItemId}`);
-    return;
-  }
-  setLastClearedQueueItemId(ownedQueueItemId);
 
   clearManagedTimer('chunkWatchdog');
   clearManagedTimer('prepareWatchdog');
-  if (reason === 'redundant-sync') return;
 
   batchSetState({
     'transfer.receivedCount': 0,
@@ -1422,8 +1399,6 @@ export function clearPreviousTrackState(reason = ''): void {
     }
   }
 }
-
-// ─── Finalize Guest File (after download) ───────────────────────────
 
 // ─── Finalize Guest File (after download) ─────────────────────────
 

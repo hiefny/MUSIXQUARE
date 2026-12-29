@@ -1164,12 +1164,10 @@ export interface StateTree {
      */
     pendingRecoveryTarget: QueueTarget | null;
     /**
-     * Content-keyed identifiers of tracks whose decode failed (timeout,
-     * corrupt, unsupported). Consulted on auto-advance to skip rather than
-     * loop forever. Local media keys come from Blob/File object identity (or
-     * the playlist-entry object when no Blob is attached); YouTube uses its
-     * stable video id. Metadata such as name and size is never content
-     * identity. Cleared when count reaches playlist.length.
+     * Playlist rows whose track this device could not decode (timeout,
+     * corrupt, unsupported), one key per row: `queue:<queueItemId>`. Consulted
+     * on auto-advance to skip rather than loop forever. player/_state.ts lists
+     * when a key is removed.
      *
      * Mutations follow the immutable-update rule: setState('playback.failedTrackKeys', new Set([...prev, key])).
      */

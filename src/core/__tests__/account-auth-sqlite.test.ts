@@ -12,6 +12,7 @@ import {
 } from '../../../cloudflare/account-auth.ts';
 import appWorker from '../../../cloudflare/app-worker.ts';
 import { resetWorkerLogForTests } from '../../../cloudflare/worker-log.ts';
+import { accountSessionCookie } from './helpers/account-session-cookie.ts';
 import { normalizeSchemaSql } from '../../../scripts/sql-schema-normalization.mts';
 
 const ORIGIN = 'https://musixquare.com';
@@ -145,7 +146,11 @@ type CreateAccountSession = (
   config: Record<string, unknown>,
   subject: string,
   nowMs: number,
-) => Promise<{ token: string; account: { nickname: string; profileComplete: boolean } }>;
+) => Promise<{
+  token: string;
+  createdAtMs: number;
+  account: { nickname: string; profileComplete: boolean };
+}>;
 let accountSessionCreator: Promise<CreateAccountSession> | undefined;
 
 function loadAccountSessionCreator(): Promise<CreateAccountSession> {
@@ -202,6 +207,15 @@ function authEnv(db: SqliteD1): Record<string, unknown> {
   };
 }
 
+/** When each seeded or issued session was created, which its cookie name carries. */
+const sessionCreatedAt = new Map<string, number>();
+
+function sessionCookie(token: string): string {
+  const createdAtMs = sessionCreatedAt.get(token);
+  if (createdAtMs === undefined) throw new Error('Unknown session token');
+  return accountSessionCookie(token, createdAtMs, SESSION_PEPPER);
+}
+
 function request(
   path: string,
   options: {
@@ -214,7 +228,7 @@ function request(
 ): Request {
   const method = options.method ?? 'GET';
   const headers = new Headers();
-  if (options.token) headers.set('Cookie', `__Host-mxqr_account=${options.token}`);
+  if (options.token) headers.set('Cookie', sessionCookie(options.token));
   if (options.statsScope) {
     headers.set('X-MXQR-Account-Stats-Scope', options.statsScope);
   }
@@ -261,6 +275,7 @@ async function seedAccount(
     )
     .run(accountId, subjectHash, now, now);
   for (const token of tokens) {
+    sessionCreatedAt.set(token, now);
     db.database
       .prepare(
         `INSERT INTO mxqr_account_sessions
@@ -329,6 +344,7 @@ afterEach(() => {
           db.database.prepare('SELECT COUNT(*) AS count FROM mxqr_account_sessions').get(),
         ).toEqual({ count: existingAccount ? 3 : 2 });
         for (const session of [firstSession, second]) {
+          sessionCreatedAt.set(session.token, session.createdAtMs);
           const response = await handleAccountAuthRequest(
             request('/api/auth/session', { token: session.token }),
             authEnv(db),
@@ -416,7 +432,7 @@ afterEach(() => {
       await seedAccount(db, [token]);
       const statsScope = await statsScopeFor(db, token);
       const initial = await handleAccountAuthRequest(
-        request('/api/auth/stats', { token }),
+        request('/api/auth/stats', { token, statsScope }),
         authEnv(db),
       );
       await expect(initial.json()).resolves.toEqual({
@@ -550,7 +566,7 @@ afterEach(() => {
           request('/api/auth/stats', { token: secondToken, statsScope }),
           authEnv(db),
         );
-        if (scopeKind === 'foreign' || scopeKind === 'malformed') {
+        if (scopeKind !== 'matching') {
           expect(response.status).toBe(scopeKind === 'foreign' ? 409 : 400);
           expect(await response.json()).toEqual({
             error: scopeKind === 'foreign' ? 'ACCOUNT_STATS_SCOPE_MISMATCH' : 'INVALID_REQUEST',
@@ -1062,7 +1078,7 @@ afterEach(() => {
         .get(await sessionHash(firstToken)) as { deleted_at: number; expires_at: number };
       expect(tombstone.expires_at - tombstone.deleted_at).toBe(10 * 60 * 1000);
       const deletionSetCookie = response.headers.get('Set-Cookie');
-      expect(deletionSetCookie).toContain(`__Host-mxqr_account=${firstToken};`);
+      expect(deletionSetCookie).toContain(`${sessionCookie(firstToken)};`);
       expect(deletionSetCookie).toContain(
         `Expires=${new Date(tombstone.expires_at).toUTCString()}`,
       );

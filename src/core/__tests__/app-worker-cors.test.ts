@@ -42,8 +42,16 @@ import {
   publicFontCssProblems,
   publicFontLinkProblems,
 } from '../../../scripts/lib/public-font-pages.mts';
+import { accountSessionCookie } from './helpers/account-session-cookie.ts';
 import { verifyAccountAssertion } from '../../../cloudflare/account-assertion.ts';
 
+/** A signed-in browser for the stubbed account stores, whose session row names the same time. */
+const STUB_SESSION_CREATED_AT = 1_700_000_000_000;
+const STUB_SESSION_COOKIE = accountSessionCookie(
+  'S'.repeat(43),
+  STUB_SESSION_CREATED_AT,
+  'session-pepper-for-tests-at-least-32-bytes',
+);
 const PRODUCT_VERSION = (
   JSON.parse(await readFile(new URL('../../../package.json', import.meta.url), 'utf8')) as {
     version: string;
@@ -660,6 +668,7 @@ describe('owner-transfer intent allocation admission', () => {
               /FROM mxqr_account_sessions s/i.test(sql)
                 ? {
                     session_hash: 'session-hash',
+                    created_at: STUB_SESSION_CREATED_AT,
                     account_id: accountId,
                     last_seen_at: Date.now(),
                     expires_at: Date.now() + 60_000,
@@ -681,7 +690,7 @@ describe('owner-transfer intent allocation admission', () => {
           headers: {
             Origin: 'https://musixquare.com',
             'Content-Type': 'application/json',
-            Cookie: `__Host-mxqr_account=${'S'.repeat(43)}`,
+            Cookie: STUB_SESSION_COOKIE,
           },
           body: JSON.stringify({
             claimToken: 'invalid-claim-with-at-least-32-characters',
@@ -755,6 +764,7 @@ describe('owner-transfer intent allocation admission', () => {
               /FROM mxqr_account_sessions s/i.test(sql)
                 ? {
                     session_hash: 'session-hash',
+                    created_at: STUB_SESSION_CREATED_AT,
                     account_id: accountId,
                     last_seen_at: Date.now(),
                     expires_at: Date.now() + 60_000,
@@ -776,7 +786,7 @@ describe('owner-transfer intent allocation admission', () => {
           headers: {
             Origin: 'https://musixquare.com',
             'Content-Type': 'application/json',
-            Cookie: `__Host-mxqr_account=${'S'.repeat(43)}`,
+            Cookie: STUB_SESSION_COOKIE,
           },
           body: JSON.stringify({ claimToken, newPin, requestId: 'pin_body_request_01' }),
         }),
@@ -1128,7 +1138,7 @@ describe('PRO activation account confirmation', () => {
       async scopeFor(token = accountToken) {
         const response = await appWorker.fetch(
           new Request('https://musixquare.com/api/auth/session', {
-            headers: { Cookie: `__Host-mxqr_account=${token}` },
+            headers: { Cookie: accountSessionCookie(token, nowMs, sessionPepper) },
           }),
           env,
         );
@@ -1146,7 +1156,9 @@ describe('PRO activation account confirmation', () => {
             headers: {
               Origin: 'https://musixquare.com',
               'Content-Type': 'application/json',
-              ...(token === null ? {} : { Cookie: `__Host-mxqr_account=${token}` }),
+              ...(token === null
+                ? {}
+                : { Cookie: accountSessionCookie(token, nowMs, sessionPepper) }),
               ...(expectedScope === undefined
                 ? {}
                 : { 'X-MXQR-Account-Expected-Scope': expectedScope }),
@@ -13105,6 +13117,7 @@ describe('Cloudflare app worker PRO room facade', () => {
             if (/FROM mxqr_account_sessions s/i.test(sql)) {
               return {
                 session_hash: 'session-hash',
+                created_at: STUB_SESSION_CREATED_AT,
                 account_id: targetAccountId,
                 last_seen_at: Date.now(),
                 expires_at: Date.now() + 60_000,
@@ -13374,7 +13387,7 @@ describe('Cloudflare app worker PRO room facade', () => {
         headers: {
           Origin: 'https://musixquare.com',
           'Content-Type': 'application/json',
-          Cookie: `__Host-mxqr_account=${'S'.repeat(43)}`,
+          Cookie: STUB_SESSION_COOKIE,
         },
         body: JSON.stringify({
           claimToken: ownerTransferClaimFixture({
@@ -13604,6 +13617,7 @@ describe('Cloudflare app worker PRO room facade', () => {
             if (/FROM mxqr_account_sessions s/i.test(sql)) {
               return {
                 session_hash: 'session-hash',
+                created_at: STUB_SESSION_CREATED_AT,
                 account_id: targetAccountId,
                 last_seen_at: Date.now(),
                 expires_at: Date.now() + 60_000,
@@ -13882,7 +13896,7 @@ describe('Cloudflare app worker PRO room facade', () => {
         headers: {
           Origin: 'https://musixquare.com',
           'Content-Type': 'application/json',
-          Cookie: `__Host-mxqr_account=${'S'.repeat(43)}`,
+          Cookie: STUB_SESSION_COOKIE,
         },
         body: JSON.stringify({
           claimToken: ownerTransferClaimFixture({
@@ -14924,7 +14938,6 @@ describe('Cloudflare app worker PRO room facade', () => {
     'keeps the session actor stable while optional account assertion recovers (PIN: %s)',
     async (withPin) => {
       const accountId = `acct_${'A'.repeat(22)}`;
-      const accountToken = 'S'.repeat(43);
       let accountSessionReads = 0;
       const authDb = {
         prepare: vi.fn((sql: string) => ({
@@ -14935,6 +14948,7 @@ describe('Cloudflare app worker PRO room facade', () => {
                 if (accountSessionReads === 1) throw new Error('temporary account store outage');
                 return {
                   session_hash: 'session-hash',
+                  created_at: STUB_SESSION_CREATED_AT,
                   account_id: accountId,
                   last_seen_at: Date.now(),
                   expires_at: Date.now() + 60_000,
@@ -14983,7 +14997,7 @@ describe('Cloudflare app worker PRO room facade', () => {
           headers: {
             Origin: 'https://musixquare.com',
             'Content-Type': 'application/json',
-            Cookie: `__Host-mxqr_account=${accountToken}`,
+            Cookie: STUB_SESSION_COOKIE,
             'CF-Connecting-IP': ip,
             'X-MXQR-Pro-Session-Actor': 'spoofed-browser-value',
             'X-MXQR-Pro-Entry-Policy': 'optional-v1',
@@ -15049,7 +15063,7 @@ describe('Cloudflare app worker PRO room facade', () => {
           headers: {
             Origin: 'https://musixquare.com',
             'Content-Type': 'application/json',
-            Cookie: `__Host-mxqr_account=${'S'.repeat(43)}`,
+            Cookie: STUB_SESSION_COOKIE,
           },
           body: '{}',
         }),

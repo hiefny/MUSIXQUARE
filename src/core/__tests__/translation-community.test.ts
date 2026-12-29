@@ -13,6 +13,7 @@ import { loadCatalogs, type Catalog } from '../../../scripts/translation-catalog
 import { createTranslationCatalogAssets } from '../../../scripts/translation-catalog-assets.ts';
 import { normalizeSchemaSql } from '../../../scripts/sql-schema-normalization.mts';
 import type { ProposalDraft, Suggestion } from '../../i18n/translation-community.ts';
+import { accountSessionCookie } from './helpers/account-session-cookie.ts';
 import { abuseRateControlResponse } from './service-control-response-fixture.ts';
 import { submissionRequestId } from '../../../.workshop/translate/submission-request';
 import { loadDrafts, saveDrafts } from '../../../.workshop/translate/drafts';
@@ -102,6 +103,7 @@ function assetsPort(values = assets) {
     },
   };
 }
+const sessionCookies = new Map<string, string>();
 async function seed(
   accountId: string,
   token: string,
@@ -143,6 +145,7 @@ async function seed(
       'INSERT INTO mxqr_account_sessions (session_hash,account_id,created_at,last_seen_at,expires_at) VALUES (?,?,?,?,?)',
     )
     .run(hash, accountId, now - 1000, now, now + 86_400_000);
+  sessionCookies.set(token, accountSessionCookie(token, now - 1000, PEPPER));
 }
 beforeEach(async () => {
   db = new SqlDatabase();
@@ -193,7 +196,7 @@ async function request(
   token: string | null = TOKEN_A,
   headers: Record<string, string> = {},
 ) {
-  const cookie: Record<string, string> = token ? { Cookie: `__Host-mxqr_account=${token}` } : {};
+  const cookie: Record<string, string> = token ? { Cookie: sessionCookies.get(token)! } : {};
   const session = token
     ? await resolveAccountSession(new Request(ORIGIN + '/', { headers: cookie }), env, {
         includeStatsScope: true,

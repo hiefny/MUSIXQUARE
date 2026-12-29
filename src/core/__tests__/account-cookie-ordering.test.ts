@@ -106,6 +106,7 @@ async function route(
   scope?: string,
 ): Promise<Response> {
   const headers = new Headers({ Cookie: cookieHeader(jar) });
+  if (path === '/api/auth/stats') headers.set('X-MXQR-Account-Stats-Scope', 'S'.repeat(43));
   if (method !== 'GET') {
     headers.set('Origin', ORIGIN);
     headers.set('Sec-Fetch-Site', 'same-origin');
@@ -243,19 +244,17 @@ afterEach(() => {
 });
 
 describe('session cookie response ordering with actual OAuth and tracked SQLite schema', () => {
-  it.each(
-    (
-      ['logout', 'logout-all', 'invalid-session', 'invalid-required-session', 'delete'] as const
-    ).flatMap((operation) => (['scoped', 'legacy'] as const).map((kind) => ({ operation, kind }))),
-  )(
-    'keeps a successor login authenticated when an older $kind $operation response arrives last',
-    async ({ operation, kind }) => {
+  it.each([
+    'logout',
+    'logout-all',
+    'invalid-session',
+    'invalid-required-session',
+    'delete',
+  ] as const)(
+    'keeps a successor login authenticated when an older %s response arrives last',
+    async (operation) => {
       const jar: CookieJar = new Map();
       const first = await login(jar, 'first-google-subject');
-      if (kind === 'legacy') {
-        jar.delete(first.name);
-        jar.set(SESSION_PREFIX, first.value);
-      }
       let delayed: Response;
       if (operation.startsWith('invalid-')) {
         db.database
@@ -388,16 +387,58 @@ describe('session cookie response ordering with actual OAuth and tracked SQLite 
     });
   });
 
-  it('keeps a valid legacy session readable without silently replacing its cookie', async () => {
-    const current: CookieJar = new Map();
-    const loggedIn = await login(current, 'legacy-google-subject');
-    const legacy: CookieJar = new Map([[SESSION_PREFIX, loggedIn.value]]);
-    const response = await route('/api/auth/session', legacy);
+  it('keeps a browser signed in whose cookie and row were stored before', async () => {
+    // Written out, not computed: browsers and the store hold these bytes today.
+    const createdAtMs = 1_798_000_000_000;
+    vi.spyOn(Date, 'now').mockReturnValue(createdAtMs + 60_000);
+    db.database
+      .prepare(
+        `INSERT INTO mxqr_accounts
+           (account_id, google_subject_hash, nickname, profile_complete, status, created_at, updated_at)
+         VALUES (?, ?, 'Listener', 1, 'active', ?, ?)`,
+      )
+      .run('acct_StoredSessionAccount01', 's'.repeat(43), createdAtMs, createdAtMs);
+    db.database
+      .prepare(
+        `INSERT INTO mxqr_account_sessions
+           (session_hash, account_id, created_at, last_seen_at, expires_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(
+        'IWGtE341XaF-7cPXwb9PkVizMnN1KfTJ9RdMho4OUdM',
+        'acct_StoredSessionAccount01',
+        createdAtMs,
+        createdAtMs,
+        createdAtMs + 30 * 86_400_000,
+      );
+    const jar: CookieJar = new Map([
+      ['__Host-mxqr_account_mxzmrz0g_b4IozO9iNrdfJxRSZ3PEgkaJIaQ_Ltu_XWsVLZkSm14', 'P'.repeat(43)],
+    ]);
+    const response = await route('/api/auth/session', jar);
     expect(await response.json()).toMatchObject({
       authenticated: true,
-      statsScope: loggedIn.scope,
+      account: { nickname: 'Listener', profileComplete: true },
     });
     expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  it('removes a cookie with the plain name, which signs nobody in', async () => {
+    const jar: CookieJar = new Map();
+    const current = await login(jar, 'current-subject');
+    const alone: CookieJar = new Map([[SESSION_PREFIX, current.value]]);
+    const anonymous = await route('/api/auth/session', alone);
+    expect(await anonymous.json()).toMatchObject({ authenticated: false });
+    applyCookies(alone, anonymous);
+    expect(alone.size).toBe(0);
+
+    jar.set(SESSION_PREFIX, 'o'.repeat(43));
+    const signedIn = await route('/api/auth/session', jar);
+    expect(await signedIn.json()).toMatchObject({
+      authenticated: true,
+      statsScope: current.scope,
+    });
+    applyCookies(jar, signedIn);
+    expect([...jar.keys()]).toEqual([current.name]);
   });
 
   it('issues distinct scoped cookies and revokes the browser-presented predecessor on login', async () => {
@@ -536,51 +577,47 @@ describe('session cookie response ordering with actual OAuth and tracked SQLite 
     expect(response.headers.getSetCookie()).toEqual([]);
   });
 
-  it.each(['scoped', 'legacy'] as const)(
-    'does not erase a revoked newest cookie when retiring its %s predecessor fails',
-    async (kind) => {
-      let clock = Date.now();
-      vi.spyOn(Date, 'now').mockImplementation(() => clock);
-      const older = await login(new Map(), 'old-subject');
-      clock += 1_000;
-      const newerJar: CookieJar = new Map();
-      const newer = await login(newerJar, 'new-subject');
-      await route('/api/auth/logout', newerJar, 'POST', {});
-      const oldName = kind === 'legacy' ? SESSION_PREFIX : older.name;
-      const jar = new Map([
-        [oldName, older.value],
-        [newer.name, newer.value],
-      ]);
-      const oldHash = db.database
-        .prepare('SELECT session_hash FROM mxqr_account_sessions WHERE account_id = ?')
-        .get(older.accountId)!.session_hash;
-      db.beforeRun = (sql, values) => {
-        if (sql.includes('DELETE FROM mxqr_account_sessions') && values[0] === oldHash)
-          throw new Error('injected predecessor retirement failure');
-      };
-      const failed = await route('/api/auth/session', jar);
-      expect(failed.status).toBe(503);
-      expect(failed.headers.getSetCookie()).toEqual([]);
-      applyCookies(jar, failed);
-      expect(jar.get(newer.name)).toBe(newer.value);
-      expect(
-        db.database
-          .prepare('SELECT COUNT(*) AS count FROM mxqr_account_sessions WHERE account_id = ?')
-          .get(older.accountId),
-      ).toEqual({ count: 1 });
-      db.beforeRun = undefined;
-      const settled = await route('/api/auth/session', jar);
-      expect(await settled.json()).toMatchObject({ authenticated: false });
-      applyCookies(jar, settled);
-      expect(jar.has(newer.name)).toBe(false);
-      expect(jar.has(oldName)).toBe(false);
-      expect(
-        db.database
-          .prepare('SELECT COUNT(*) AS count FROM mxqr_account_sessions WHERE account_id = ?')
-          .get(older.accountId),
-      ).toEqual({ count: 0 });
-    },
-  );
+  it('does not erase a revoked newest cookie when retiring its predecessor fails', async () => {
+    let clock = Date.now();
+    vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    const older = await login(new Map(), 'old-subject');
+    clock += 1_000;
+    const newerJar: CookieJar = new Map();
+    const newer = await login(newerJar, 'new-subject');
+    await route('/api/auth/logout', newerJar, 'POST', {});
+    const jar = new Map([
+      [older.name, older.value],
+      [newer.name, newer.value],
+    ]);
+    const oldHash = db.database
+      .prepare('SELECT session_hash FROM mxqr_account_sessions WHERE account_id = ?')
+      .get(older.accountId)!.session_hash;
+    db.beforeRun = (sql, values) => {
+      if (sql.includes('DELETE FROM mxqr_account_sessions') && values[0] === oldHash)
+        throw new Error('injected predecessor retirement failure');
+    };
+    const failed = await route('/api/auth/session', jar);
+    expect(failed.status).toBe(503);
+    expect(failed.headers.getSetCookie()).toEqual([]);
+    applyCookies(jar, failed);
+    expect(jar.get(newer.name)).toBe(newer.value);
+    expect(
+      db.database
+        .prepare('SELECT COUNT(*) AS count FROM mxqr_account_sessions WHERE account_id = ?')
+        .get(older.accountId),
+    ).toEqual({ count: 1 });
+    db.beforeRun = undefined;
+    const settled = await route('/api/auth/session', jar);
+    expect(await settled.json()).toMatchObject({ authenticated: false });
+    applyCookies(jar, settled);
+    expect(jar.has(newer.name)).toBe(false);
+    expect(jar.has(older.name)).toBe(false);
+    expect(
+      db.database
+        .prepare('SELECT COUNT(*) AS count FROM mxqr_account_sessions WHERE account_id = ?')
+        .get(older.accountId),
+    ).toEqual({ count: 0 });
+  });
 
   it('keeps another device session while replacing only the login browser predecessor', async () => {
     const anotherDevice: CookieJar = new Map();

@@ -276,9 +276,9 @@ deletion removes the active account row and all of its account-session rows.
 New logins issue a distinct `__Host-mxqr_account_...` cookie for each session.
 Its signed creation time selects the newest scoped cookie regardless of header
 order, even after that session's database row is revoked. A revoked newest
-session returns anonymous instead of falling back to an older login. Existing
-`__Host-mxqr_account` cookies remain valid; reads never automatically upgrade
-them. The opaque session token and `statsScope` contracts are unchanged.
+session returns anonymous instead of falling back to an older login. The plain
+`__Host-mxqr_account` name belongs to sign-ins that have all expired: it signs
+nobody in, and a response to a request that carries it removes it.
 
 Cookie cleanup targets only names carried by the request, and login replaces
 the predecessor sessions carried by its callback. Session cookies use an
@@ -289,9 +289,6 @@ refresh these deadlines, and delayed responses cannot extend them. More than
 An independently initiated OAuth callback may still complete after sign-out;
 sign-out does not globally cancel pending login attempts.
 
-This cookie transition needed no schema migration, new secret, forced sign-out,
-or waiting period.
-
 An optional one-to-one statistics row keeps only the three nonnegative lifetime
 aggregates described above. Missing rows read as zero. Statistics writes accept
 bounded positive deltas from an authenticated same-origin client. Each
@@ -301,8 +298,8 @@ value is a purpose-separated HMAC fence for that exact session—not an account
 identifier or authorization credential—and is never stored in the statistics
 table. A stale scope returns `409 ACCOUNT_STATS_SCOPE_MISMATCH` before reading
 or writing counters, so activity and reads queued before a browser switches
-accounts cannot be attributed to the new cookie session. GET requests without
-the header remain compatible with older clients; PATCH still requires it.
+accounts cannot be attributed to the new cookie session. A request without the
+header, GET or PATCH, is refused as `400 INVALID_REQUEST`.
 The client counts listening time and tracks while this device plays, also while
 its page is hidden. A hidden interval counts only when the device's own output
 clock (the AudioContext, or the YouTube player's position) ran through it, so

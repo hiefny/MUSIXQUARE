@@ -1,9 +1,3 @@
-const UNIT_LOCALES: Record<string, string> = {
-  'pt-br': 'pt-BR',
-  'zh-hans': 'zh-Hans',
-  'zh-hant': 'zh-Hant',
-};
-
 /**
  * Intl writes a unit in its dictionary form. In these languages the sentence
  * around it needs another case ("через 21 секунду"), and Arabic drops the
@@ -12,9 +6,8 @@ const UNIT_LOCALES: Record<string, string> = {
 const SHORT_UNIT_LOCALES = new Set(['ar', 'cs', 'kn', 'pl', 'ru', 'uk']);
 
 function formatUnit(value: number, unit: 'hour' | 'minute' | 'second', locale: string): string {
-  const resolvedLocale = UNIT_LOCALES[locale.toLowerCase()] ?? locale;
   try {
-    return new Intl.NumberFormat(resolvedLocale, {
+    return new Intl.NumberFormat(locale, {
       style: 'unit',
       unit,
       unitDisplay: SHORT_UNIT_LOCALES.has(locale.toLowerCase()) ? 'short' : 'long',

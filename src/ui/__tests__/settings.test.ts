@@ -1371,6 +1371,25 @@ describe('initSettings language controls', () => {
     expect(optionCodes).toEqual(LANGUAGE_OPTIONS.map((language) => language.code));
   });
 
+  it('shows the way the language is chosen on its two buttons at once', () => {
+    vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('fi-FI');
+    vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['fi-FI']);
+    installLanguageSettingsDom();
+    initSettings();
+    const select = document.getElementById('btn-language-select')!;
+    const system = document.getElementById('btn-language-system')!;
+    const pressed = () => [select, system].map((button) => button.getAttribute('aria-pressed'));
+    const active = () => [select, system].map((button) => button.classList.contains('active'));
+
+    expect(pressed()).toEqual(['true', 'false']);
+    expect(active()).toEqual([true, false]);
+
+    // Before the Finnish dictionary has arrived.
+    system.click();
+    expect(pressed()).toEqual(['false', 'true']);
+    expect(active()).toEqual([false, true]);
+  });
+
   it('marks the chosen language with the angular selection check', () => {
     setLanguageMode('ko');
     installLanguageSettingsDom();

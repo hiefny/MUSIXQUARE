@@ -9,6 +9,19 @@ import type { I18nKey } from '../index.ts';
 // i18n/index.ts reads localStorage and navigator.languages at module scope.
 // We test via dynamic import after setting up mocks.
 
+/** Stand in for the address so that a test sees a navigation instead of leaving the page. */
+function watchNavigation(): ReturnType<typeof vi.fn<(href: string) => void>> {
+  const real = window.location;
+  const assign = vi.fn<(href: string) => void>();
+  vi.stubGlobal(
+    'location',
+    new Proxy({} as Location, {
+      get: (_target, key) => (key === 'assign' ? assign : Reflect.get(real, key)),
+    }),
+  );
+  return assign;
+}
+
 interface LocalizedHeadFixture {
   readonly lang: string;
   readonly dir?: 'ltr' | 'rtl';
@@ -89,6 +102,7 @@ describe('i18n functions', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     for (const [target, type, listener, options] of addedListeners.splice(0)) {
       target.removeEventListener(type, listener, options);
     }
@@ -442,15 +456,7 @@ describe('i18n functions', () => {
         const { getResolvedLanguage, initI18n, setLanguageMode } = await import('../index.ts');
         await initI18n();
 
-        const navigationRequests: string[] = [];
-        window.addEventListener(
-          'mxqr:locale-navigation-request',
-          (event) => {
-            navigationRequests.push((event as CustomEvent<{ href: string }>).detail.href);
-            event.preventDefault();
-          },
-          { once: true },
-        );
+        const navigate = watchNavigation();
         vi.spyOn(window.history, 'replaceState').mockImplementation(() => {
           if (behavior === 'throw') throw new DOMException('History unavailable', 'SecurityError');
         });
@@ -458,9 +464,7 @@ describe('i18n functions', () => {
 
         setLanguageMode('ja');
 
-        await vi.waitFor(() => {
-          expect(navigationRequests).toEqual(['/ja/?campaign=launch#player']);
-        });
+        expect(navigate.mock.calls).toEqual([['/ja/?campaign=launch#player']]);
         expect(window.location.pathname).toBe('/ko/');
         expect(getResolvedLanguage()).toBe('ko');
         expect(fetchHead).not.toHaveBeenCalled();
@@ -476,8 +480,7 @@ describe('i18n functions', () => {
           value: ['en-US'],
           configurable: true,
         });
-        const navigationRequest = vi.fn((event: Event) => event.preventDefault());
-        window.addEventListener('mxqr:locale-navigation-request', navigationRequest);
+        const navigate = watchNavigation();
         const rootI18n = await import('../index.ts');
         await rootI18n.initI18n();
         document.body.innerHTML = '<button data-i18n="setup.host_button"></button>';
@@ -506,8 +509,7 @@ describe('i18n functions', () => {
         expect(document.head.innerHTML).toBe(headMarkup);
         expect(document.querySelector('[data-mxqr-website-schema]')).not.toBeNull();
         expect(fetchHead).not.toHaveBeenCalled();
-        expect(navigationRequest).not.toHaveBeenCalled();
-        window.removeEventListener('mxqr:locale-navigation-request', navigationRequest);
+        expect(navigate).not.toHaveBeenCalled();
       },
     );
 
@@ -522,8 +524,7 @@ describe('i18n functions', () => {
         const { getResolvedLanguage, initI18n, setLanguageMode } = await import('../index.ts');
         await initI18n();
 
-        const navigationRequest = vi.fn((event: Event) => event.preventDefault());
-        window.addEventListener('mxqr:locale-navigation-request', navigationRequest);
+        const navigate = watchNavigation();
         const replaceState = vi.spyOn(window.history, 'replaceState').mockImplementation(() => {
           if (behavior === 'throw') throw new DOMException('History unavailable', 'SecurityError');
         });
@@ -539,17 +540,15 @@ describe('i18n functions', () => {
         expect(window.location.search).toBe('?campaign=launch');
         expect(window.location.hash).toBe('#player');
         expect(replaceState).not.toHaveBeenCalled();
-        expect(navigationRequest).not.toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
         expect(fetchHead).not.toHaveBeenCalled();
-        window.removeEventListener('mxqr:locale-navigation-request', navigationRequest);
       },
     );
 
     it('keeps a six-digit room URL outside locale ownership', async () => {
       window.history.replaceState(null, '', '/123456?source=invite#queue');
       localStorage.setItem('musixquare-lang', 'en');
-      const navigationRequest = vi.fn((event: Event) => event.preventDefault());
-      window.addEventListener('mxqr:locale-navigation-request', navigationRequest);
+      const navigate = watchNavigation();
       const roomI18n = await import('../index.ts');
       await roomI18n.initI18n();
       roomI18n.setLanguageMode('ko');
@@ -558,8 +557,7 @@ describe('i18n functions', () => {
       expect(window.location.search).toBe('?source=invite');
       expect(window.location.hash).toBe('#queue');
       expect(roomI18n.getResolvedLanguage()).toBe('ko');
-      expect(navigationRequest).not.toHaveBeenCalled();
-      window.removeEventListener('mxqr:locale-navigation-request', navigationRequest);
+      expect(navigate).not.toHaveBeenCalled();
     });
 
     // The invite document as cloudflare/app-worker.ts serves it: index.html
@@ -811,36 +809,6 @@ describe('i18n functions', () => {
       expect(localStorage.getItem('musixquare-lang')).toBe('system');
       expect(getLanguageMode()).toBe('system');
       expect(getResolvedLanguage()).toBe('ja');
-    });
-
-    it('keeps the language mode buttons visually and semantically aligned', async () => {
-      localStorage.setItem('musixquare-lang', 'en');
-      document.body.innerHTML = `
-        <div id="grid-lang">
-          <button class="ch-opt" data-lang-action="select" aria-pressed="false"></button>
-          <button class="ch-opt" data-lang-action="system" aria-pressed="false"></button>
-        </div>
-      `;
-      Object.defineProperty(navigator, 'languages', {
-        value: ['en-US'],
-        configurable: true,
-      });
-      const { setLanguageMode, initI18n } = await import('../index.ts');
-      await initI18n();
-
-      const select = document.querySelector<HTMLElement>('[data-lang-action="select"]');
-      const system = document.querySelector<HTMLElement>('[data-lang-action="system"]');
-      expect(select?.classList.contains('active')).toBe(true);
-      expect(select?.getAttribute('aria-pressed')).toBe('true');
-      expect(system?.classList.contains('active')).toBe(false);
-      expect(system?.getAttribute('aria-pressed')).toBe('false');
-
-      setLanguageMode('system');
-
-      expect(select?.classList.contains('active')).toBe(false);
-      expect(select?.getAttribute('aria-pressed')).toBe('false');
-      expect(system?.classList.contains('active')).toBe(true);
-      expect(system?.getAttribute('aria-pressed')).toBe('true');
     });
   });
 

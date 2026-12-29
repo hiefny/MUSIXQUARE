@@ -134,6 +134,7 @@ import {
 import { canonicalStatusNoteMessage, STATUS_NOTE_MESSAGE_MAX_LENGTH } from './status-note-text.ts';
 import { accountNicknameKey, normalizeAccountNickname } from './account-nickname.ts';
 import {
+  languageFromAlias,
   LANGUAGE_OPTIONS,
   localizedAboutPath,
   localizedAboutEntryPath,
@@ -451,12 +452,6 @@ const CUSTOM_NOT_FOUND_HEADERS = Object.freeze({
   'X-Robots-Tag': 'noindex, nofollow',
 });
 const APP_LANGUAGE_CODES = new Set<string>(LANGUAGE_OPTIONS.map(({ code }) => code));
-const LEGACY_APP_LANGUAGE_ALIASES: Readonly<Record<string, LanguageCode>> = {
-  in: 'id',
-  iw: 'he',
-  no: 'nb',
-  tl: 'fil',
-};
 const EVENT_CAMPAIGN_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 const EVENT_PAGE_ASSET_PATH = '/events/index.html';
 // Listed in public/robots.txt.
@@ -16635,26 +16630,20 @@ function localizedStaticRoute(pathname: string): LocalizedStaticRoute | null {
   };
 }
 
-function legacyAppLanguageAlias(value: string): LanguageCode | null {
-  if (!Object.hasOwn(LEGACY_APP_LANGUAGE_ALIASES, value)) return null;
-  const language = LEGACY_APP_LANGUAGE_ALIASES[value];
-  return typeof language === 'string' && APP_LANGUAGE_CODES.has(language) ? language : null;
-}
-
 function normalizeLegacyAboutLanguage(value: unknown): LanguageCode | null {
   const normalized = String(value ?? '')
     .trim()
     .replace(/_/gu, '-')
     .toLowerCase();
   if (APP_LANGUAGE_CODES.has(normalized)) return normalized as LanguageCode;
-  return legacyAppLanguageAlias(normalized);
+  return languageFromAlias(normalized);
 }
 
 function legacyLocalePathRedirect(pathname: string): string | null {
   const aboutMatch = /^\/([^/]+)\/about(?:\.html)?\/*$/iu.exec(pathname);
   if (aboutMatch) {
     const rawLanguage = String(aboutMatch[1] || '').toLowerCase();
-    const language = legacyAppLanguageAlias(rawLanguage);
+    const language = languageFromAlias(rawLanguage);
     if (language && language !== rawLanguage) return localizedAboutPath(language);
     return null;
   }
@@ -16662,7 +16651,7 @@ function legacyLocalePathRedirect(pathname: string): string | null {
   const appMatch = /^\/([^/]+)(?:\/index\.html)?\/*$/iu.exec(pathname);
   if (!appMatch) return null;
   const rawLanguage = String(appMatch[1] || '').toLowerCase();
-  const language = legacyAppLanguageAlias(rawLanguage);
+  const language = languageFromAlias(rawLanguage);
   return language && language !== rawLanguage ? localizedAppEntryPath(language) : null;
 }
 

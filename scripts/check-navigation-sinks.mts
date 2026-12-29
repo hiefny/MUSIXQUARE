@@ -101,9 +101,8 @@ const LOCATION_SINK_BASELINE: Baseline = new Map<string, Allowance>([
       count: 1,
       reason:
         'locale navigation, outside the owner by owner decision 7 (2026-10-23): the fail-safe ' +
-        'full-document switch to a localized entry when the History API cannot rewrite the path, ' +
-        'after a cancelable mxqr:locale-navigation-request; it never claims the unload exemption, ' +
-        'so a live session still asks before leaving',
+        'full-document switch to a localized entry when the History API cannot rewrite the path; ' +
+        'it never claims the unload exemption, so a live session still asks before leaving',
     },
   ],
   [

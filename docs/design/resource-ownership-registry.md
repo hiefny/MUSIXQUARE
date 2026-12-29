@@ -1154,10 +1154,8 @@ RO-59 accepted-exception
     PRO-only release after that stopped reading the 2999 ms deadline (a stored transition that
     names no kind loads and commits as `scheduled-control`, `cloudflare/pro-room-worker.ts`).
     A shared export would have gone dead in between, which `guard:dead-exports` refuses, and
-    would have turned those PRO-only and App-only releases into `all`. The home's header comment
-    still says each side keeps the encoding in its own file; it is corrected by the next release
-    that targets `all` anyway, because changing that file alone would make a PRO-only or
-    App-only release `all`;
+    would have turned those PRO-only and App-only releases into `all`. Neither side reads or
+    writes it any more;
   - the App's own budgets in `playback-controller.ts` that only share a value: the clock wait of
     a COMMIT that arrives without a current server clock (`PLAYBACK_COMMIT_CLOCK_WAIT_MS`,
     700 ms), the lead of a participant-local reconciliation

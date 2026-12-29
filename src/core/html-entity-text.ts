@@ -1,6 +1,7 @@
 /**
- * Entity decoding without a page. The app worker reads YouTube's search and
- * playlist titles with it, so those reach the app as plain text.
+ * Entity decoding without a page. The app worker reads the titles that YouTube
+ * gives the search, playlists and the BOT with it, once, so those reach the app
+ * as plain text.
  */
 export const HTML_ENTITY_RE = /&(?:#\d+|#x[\da-f]+|[a-z][\da-z]+);/i;
 const HTML_ENTITY_RE_G = /&(#\d+|#x[\da-f]+|[a-z][\da-z]+);/gi;

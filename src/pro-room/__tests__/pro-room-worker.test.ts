@@ -7420,7 +7420,7 @@ describe('PRO room server BOT boundary', () => {
 
     expect(context.status).toBe(200);
     const contextPayload = await responseJson(context);
-    expect(contextPayload).toMatchObject({ actorName: 'Owner' });
+    expect(Object.keys(contextPayload).sort()).toEqual(['leaseToken', 'room']);
 
     const execute = await internalBotRequest(
       worker,
@@ -27404,6 +27404,208 @@ describe('PRO owner transfer and the room entry password', () => {
     });
   });
 
+  function adminOperation(worker: RoomWorker, operation: string, body?: Record<string, unknown>) {
+    return worker.fetch(
+      new Request(`https://pro-room.internal/internal/admin/${operation}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-mxqr-pro-room-code': ROOM_CODE,
+          'x-mxqr-pro-room-generation': '0',
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      }),
+    );
+  }
+
+  const authorityRevisions: Array<[string, (room: Record<string, any>) => void]> = [
+    ['authEpoch', (room) => (room.authEpoch = Number.MAX_SAFE_INTEGER)],
+    ['ownerAuthorityEpoch', (room) => (room.ownerAuthorityEpoch = Number.MAX_SAFE_INTEGER)],
+    ['developerAuthorityEpoch', (room) => (room.developerAuthorityEpoch = Number.MAX_SAFE_INTEGER)],
+    ['revision', (room) => (room.revision = Number.MAX_SAFE_INTEGER)],
+    ['presence.revision', (room) => (room.presence.revision = Number.MAX_SAFE_INTEGER)],
+    [
+      'presence.coordinatorEpoch',
+      (room) => (room.presence.coordinatorEpoch = Number.MAX_SAFE_INTEGER),
+    ],
+    ['playback.revision', (room) => (room.playback.revision = Number.MAX_SAFE_INTEGER)],
+    [
+      'playback.revision while playing',
+      (room) => {
+        Object.assign(room.playback, { state: 'playing', updatedAtMs: Date.now() });
+        room.playback.revision = Number.MAX_SAFE_INTEGER - 1;
+      },
+    ],
+  ];
+
+  it.each(authorityRevisions)(
+    'keeps the owner when a transfer, a deletion or a suspension has no %s left',
+    async (name, exhaust) => {
+      const kept = (room: Record<string, any>) =>
+        structuredClone({
+          status: room.status,
+          suspensionReason: room.suspensionReason,
+          ownerAccountId: room.ownerAccountId,
+          ownerCredentialHash: room.ownerCredentialHash,
+          accountMembers: room.accountMembers,
+          pin: room.pin,
+          playback: [room.playback.state, room.playback.positionSeconds],
+          pendingOwnershipTransfer: room.pendingOwnershipTransfer,
+          ownerAuthorityRemoval: room.ownerAuthorityRemoval,
+          consumedOwnershipTransferClaims: room.consumedOwnershipTransferClaims,
+        });
+
+      const transfer = await activatedRoom();
+      const claimToken = await issueTransferClaim(transfer.worker);
+      const transferRoom = roomState(transfer.worker);
+      exhaust(transferRoom);
+      const beforeTransfer = kept(transferRoom);
+      const prepared = await prepareTransfer(transfer.worker, {
+        claimToken,
+        requestId: 'owner_transfer_exhausted_0001',
+      });
+      expect(prepared.status).toBe(409);
+      await expect(prepared.json()).resolves.toEqual({
+        // The claim names the owner authority it was issued for.
+        error: name === 'ownerAuthorityEpoch' ? 'OWNER_TRANSFER_CLAIM_STALE' : 'REVISION_EXHAUSTED',
+      });
+      expect(kept(roomState(transfer.worker))).toEqual(beforeTransfer);
+
+      const deletion = await activatedRoom();
+      exhaust(roomState(deletion.worker));
+      const beforeDeletion = kept(roomState(deletion.worker));
+      const purged = await adminOperation(deletion.worker, 'account-authority/purge', {
+        accountId: ACTIVATION_OWNER_ACCOUNT_ID,
+        roomGeneration: 0,
+      });
+      expect(purged.status).toBe(409);
+      await expect(purged.json()).resolves.toEqual({ error: 'ROOM_STATE_CAPACITY_EXCEEDED' });
+      expect(kept(roomState(deletion.worker))).toEqual(beforeDeletion);
+
+      const suspension = await activatedRoom();
+      exhaust(roomState(suspension.worker));
+      const beforeSuspension = kept(roomState(suspension.worker));
+      const suspended = await adminOperation(suspension.worker, 'suspend');
+      if (name === 'developerAuthorityEpoch') {
+        // A suspension leaves the Developer API keys alone.
+        expect(suspended.status).toBe(200);
+        return;
+      }
+      expect(suspended.status).toBe(409);
+      await expect(suspended.json()).resolves.toEqual({ error: 'REVISION_EXHAUSTED' });
+      expect(kept(roomState(suspension.worker))).toEqual(beforeSuspension);
+    },
+  );
+
+  it('takes the same authority from the owner in a transfer and in a deletion', async () => {
+    async function occupiedRoom() {
+      const context = await activatedRoom();
+      const claimToken = await issueTransferClaim(context.worker);
+      const room = roomState(context.worker);
+      room.anonymousAdministrators.member_abcdefghijklmnopqr = {
+        displayName: 'Peer 2',
+        displayNumber: 2,
+        permissions: {
+          'media.add': true,
+          'playback.control': true,
+          'members.kick': true,
+          'chat.notice': true,
+        },
+      };
+      const receipt = {
+        fingerprint: 'f'.repeat(43),
+        kind: 'developer-queue',
+        status: 201,
+        expiresAtMs: Date.now() + 60_000,
+      };
+      room.developerMutationIdempotency['developer:PPPPPPPPPPPPPPPP:queue:clear:one'] = receipt;
+      room.completedOwnershipTransfer = null;
+      return { ...context, claimToken, before: structuredClone(room) };
+    }
+    const taken = (room: Record<string, any>, before: Record<string, any>) => ({
+      sessions: room.sessions,
+      participants: room.presence.participants,
+      accountMembers: room.accountMembers,
+      anonymousAdministrators: room.anonymousAdministrators,
+      pin: room.pin,
+      passwordRequired: room.passwordRequired,
+      ownerCredentialHash: room.ownerCredentialHash,
+      ownerAccountId: room.ownerAccountId,
+      ownerDisplayName: room.ownerDisplayName,
+      ownerMemberKept: room.ownerMemberId === before.ownerMemberId,
+      completedOwnershipTransfer: room.completedOwnershipTransfer,
+      developerCommands: room.developerCommands,
+      developerCommandIdempotency: room.developerCommandIdempotency,
+      developerMutationIdempotency: room.developerMutationIdempotency,
+      runtime: room.runtime,
+      status: room.status,
+      steps: [
+        room.authEpoch - before.authEpoch,
+        room.ownerAuthorityEpoch - before.ownerAuthorityEpoch,
+        room.developerAuthorityEpoch - before.developerAuthorityEpoch,
+        room.presence.revision - before.presence.revision,
+        room.presence.coordinatorEpoch - before.presence.coordinatorEpoch,
+        room.playback.revision - before.playback.revision,
+        room.revision - before.revision,
+      ],
+    });
+    const expected = {
+      sessions: {},
+      participants: {},
+      accountMembers: {},
+      anonymousAdministrators: {},
+      pin: null,
+      passwordRequired: true,
+      ownerCredentialHash: null,
+      ownerAccountId: null,
+      ownerDisplayName: null,
+      ownerMemberKept: true,
+      completedOwnershipTransfer: null,
+      developerCommands: {},
+      developerCommandIdempotency: {},
+      developerMutationIdempotency: {},
+      runtime: 'sleeping',
+      status: 'suspended',
+      steps: [1, 1, 1, 1, 1, 1, 1],
+    };
+
+    const transfer = await occupiedRoom();
+    const prepared = await prepareTransfer(transfer.worker, {
+      claimToken: transfer.claimToken,
+      requestId: 'owner_transfer_authority_0001',
+    });
+    expect(prepared.status).toBe(200);
+    const transferRoom = roomState(transfer.worker);
+    expect(taken(transferRoom, transfer.before)).toEqual(expected);
+    expect(transferRoom).toMatchObject({
+      suspensionReason: 'ownership_transfer_pending',
+      ownerAuthorityRemoval: null,
+      pendingOwnershipTransfer: {
+        requestId: 'owner_transfer_authority_0001',
+        previousOwnerAccountId: ACTIVATION_OWNER_ACCOUNT_ID,
+      },
+    });
+
+    const deletion = await occupiedRoom();
+    const purged = await adminOperation(deletion.worker, 'account-authority/purge', {
+      accountId: ACTIVATION_OWNER_ACCOUNT_ID,
+      roomGeneration: 0,
+    });
+    expect(purged.status).toBe(200);
+    const deletionRoom = roomState(deletion.worker);
+    expect(taken(deletionRoom, deletion.before)).toEqual(expected);
+    expect(deletionRoom).toMatchObject({
+      suspensionReason: 'owner_account_deleted',
+      pendingOwnershipTransfer: null,
+      ownerAuthorityRemoval: {
+        accountId: ACTIVATION_OWNER_ACCOUNT_ID,
+        ownerAuthorityEpoch: deletionRoom.ownerAuthorityEpoch,
+        fencedCoordinatorEpoch: deletionRoom.presence.coordinatorEpoch,
+        projectionAcked: false,
+      },
+    });
+  });
+
   // Only a PRO Worker before 9.0.4 (deployed 2026-10-24 01:56 KST) wrote a
   // pending record with the PIN its new owner chose. Nothing clears a pending
   // record when its claim expires: it stays, with the room suspended and no
@@ -37237,6 +37439,8 @@ describe('PRO snapshot carriers: entry policy and playlist summaries on every pa
   interface Carrier {
     /** The PRO Worker method whose publicSnapshot call builds the answer. */
     site: string;
+    /** The row before this one reaches the same call by another route. */
+    sharesCall?: true;
     route: string;
     passwordRequired: boolean;
     playlistSlots: PlaylistSlotsSummary;
@@ -37469,14 +37673,15 @@ describe('PRO snapshot carriers: entry policy and playlist summaries on every pa
         ),
     },
     {
-      site: 'handleCreateSession',
+      site: 'answerWithCreatedSession',
       route: 'POST /sessions (the receipt replays an admission)',
       passwordRequired: true,
       playlistSlots: SEEDED,
       run: (room) => send(room.worker, jsonRequest('/sessions', 'POST', MEMBER_ADMISSION)),
     },
     {
-      site: 'handleCreateSession',
+      site: 'answerWithCreatedSession',
+      sharesCall: true,
       route: 'POST /sessions (the session recovers an admission past its receipt)',
       passwordRequired: true,
       playlistSlots: SEEDED,
@@ -37688,8 +37893,12 @@ describe('PRO snapshot carriers: entry policy and playlist summaries on every pa
       if (header) method = header[1]!;
       sites.push(...Array.from(line.matchAll(/(?<!function )\bpublicSnapshot\(/g), () => method));
     }
-    expect(sites).toHaveLength(19);
-    expect(sites.sort()).toEqual(CARRIERS.map((carrier) => carrier.site).sort());
+    expect(sites).toHaveLength(18);
+    expect(sites.sort()).toEqual(
+      CARRIERS.filter((carrier) => !carrier.sharesCall)
+        .map((carrier) => carrier.site)
+        .sort(),
+    );
   });
 });
 

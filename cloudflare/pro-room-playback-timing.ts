@@ -7,12 +7,10 @@
 // Worker sends it. The test (src/pro-room/__tests__/pro-room-playback-timing.test.ts)
 // pins these values and their relations.
 //
-// Deliberately not here: the zero-start encoding of PRO Workers before PRO
-// snapshot schemaVersion 2 (a 2999 ms deadline and a 699 ms COMMIT lead, one
-// below each value), which the Worker and src/pro-room/playback-controller.ts
-// keep in their own files. Each side drops it in a different release, so an
-// export here would go dead between them, and changing this file, which is
-// on both the pro-room and the app runtime paths, makes a release target all.
+// Deliberately not here: the zero-start encoding used before PRO snapshot
+// schemaVersion 2 (2999 ms and 699 ms, one below each value). Neither side
+// reads or writes it any more. Changing this file, which is on both the
+// pro-room and the app runtime paths, makes a release target all.
 
 /** The rendezvous barrier: how long after its PREPARE a transition commits anyway. */
 export const PRO_ROOM_PLAYBACK_TRANSITION_DEADLINE_MS = 3_000;

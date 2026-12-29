@@ -52,7 +52,7 @@ binding = "PRO_MEDIA_BUCKET"
 bucket_name = "musixquare-pro-media"
 
 # Signed service-only metadata requests reuse the App Worker's YouTube API key.
-# The old App may return 404 while this binding rolls out; rooms retry safely.
+# Rooms retry a failed lookup.
 [[services]]
 binding = "PRO_YOUTUBE_METADATA"
 service = "musixquare-app"

@@ -1,4 +1,5 @@
 import { singleVideoId } from '../src/control/protocol.ts';
+import { decodeHtmlEntityText } from '../src/core/html-entity-text.ts';
 import { botAnswer } from './pro-bot-answers.ts';
 import { readForeignControl } from './pro-bot-control-words.ts';
 import {
@@ -2709,21 +2710,11 @@ interface RoomPlaylistContext {
 }
 
 /**
- * Read the room's playlists from the BOT context. An older room has no
- * `playlists` and exactly one playlist, number 1. A malformed announcement
+ * Read the room's playlists from the BOT context. A malformed announcement
  * fails closed: no playlist can then be selected by number.
  */
 function roomPlaylistContext(contextRoom: unknown): RoomPlaylistContext {
-  const rawActive = property(contextRoom, 'playlist');
-  const activeItems = Array.isArray(rawActive) ? rawActive : [];
   const announced = property(contextRoom, 'playlists');
-  if (announced === undefined) {
-    return {
-      activePlaylist: 1,
-      summaries: [{ playlist: 1, active: true, itemCount: activeItems.length }],
-      items: new Map([[1, activeItems]]),
-    };
-  }
   const rejected: RoomPlaylistContext = { activePlaylist: null, summaries: [], items: new Map() };
   if (!Array.isArray(announced) || announced.length !== ROOM_PLAYLIST_COUNT) return rejected;
   const summaries: RoomPlaylistContext['summaries'] = [];
@@ -2839,9 +2830,8 @@ function withoutRoomPlaylist(plan: ProBotPlan): ProBotPlan {
  * when it is active, because another administrator can switch playlists
  * while BOT plans and searches; the room then runs the plan on the named
  * playlist or refuses it. Clearing and an inner YouTube item are fenced to
- * the context's playlist revision instead, repeat, shuffle and virtual
- * treble apply to the whole room, and an older room, which announces one
- * playlist, never receives the field.
+ * the context's playlist revision instead, and repeat, shuffle and virtual
+ * treble apply to the whole room.
  */
 function bindRoomPlaylistTarget(
   prompt: string,
@@ -2858,7 +2848,7 @@ function bindRoomPlaylistTarget(
   if (selection.playlist !== playlists.activePlaylist && !reachesInactive) {
     return { intent: 'answer', answer: actionNotConfirmedAnswer(prompt, false) };
   }
-  if (innerYouTubeItem || playlists.summaries.length === 1) return unbound;
+  if (innerYouTubeItem) return unbound;
   if (
     unbound.intent === 'add_youtube' ||
     unbound.intent === 'play_existing' ||
@@ -3029,17 +3019,7 @@ function getBestThumbnail(thumbnails: unknown): string {
 }
 
 function normalizeExternalText(value: unknown, maxLength = 300): string | null {
-  return boundedText(
-    typeof value === 'string'
-      ? value
-          .replace(/&amp;/giu, '&')
-          .replace(/&quot;/giu, '"')
-          .replace(/&#39;/giu, "'")
-          .replace(/&lt;/giu, '<')
-          .replace(/&gt;/giu, '>')
-      : '',
-    maxLength,
-  );
+  return boundedText(typeof value === 'string' ? decodeHtmlEntityText(value) : '', maxLength);
 }
 
 function resolveYouTubeTrack(

@@ -6541,6 +6541,105 @@ describe('Cloudflare signaling/data-channel boundary', () => {
     expect(FakeWebSocket.instances).toHaveLength(1);
   });
 
+  describe('while the next setup route is prepared', () => {
+    function pendingRoute() {
+      installFakeWebSocket();
+      vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+      const routeReady = deferred<RTCConfiguration | null>();
+      const options = {
+        provider: 'cloudflare' as const,
+        signalingUrl: PRIMARY_SIGNALING_URL,
+        signalingFallbackUrl: FALLBACK_SIGNALING_URL,
+        config: { iceServers: [] },
+        prepareNetworkRouteRetry: () => routeReady.promise,
+      };
+      return { routeReady, options };
+    }
+
+    it.each<[string, (peer: CloudflareSignalingPeer) => void]>([
+      [
+        'has a socket again that is about to close',
+        (peer) => {
+          peer.reconnect();
+          FakeWebSocket.instances[1].readyState = FakeWebSocket.CLOSING;
+        },
+      ],
+      [
+        'was admitted once',
+        (peer) => {
+          (peer as unknown as { hostSignalingOpenedOnce: boolean }).hostSignalingOpenedOnce = true;
+        },
+      ],
+    ])('opens no further socket for a host that %s', async (_state, change) => {
+      const { routeReady, options } = pendingRoute();
+      const peer = new CloudflareSignalingPeer('123456', options);
+      await Promise.resolve();
+      FakeWebSocket.instances[0].dispatch('error');
+      change(peer);
+      const sockets = FakeWebSocket.instances.length;
+
+      routeReady.resolve(null);
+      await flushAsync();
+      expect(FakeWebSocket.instances).toHaveLength(sockets);
+      peer.destroy();
+    });
+
+    it('ignores the late answer of a route that a newer one replaced and lost', async () => {
+      const { routeReady, options } = pendingRoute();
+      const peer = new CloudflareSignalingPeer('123456', options);
+      peer.on('error', () => undefined);
+      await Promise.resolve();
+      FakeWebSocket.instances[0].dispatch('error');
+      peer.reconnect();
+      FakeWebSocket.instances[1].dispatch('error');
+      await flushAsync();
+      expect(FakeWebSocket.instances).toHaveLength(3);
+      FakeWebSocket.instances[2].dispatch('close');
+      expect((peer as unknown as { hostSocket: unknown }).hostSocket).toBeNull();
+
+      routeReady.resolve(null);
+      await flushAsync();
+      expect(FakeWebSocket.instances).toHaveLength(3);
+      peer.destroy();
+    });
+
+    it.each<[string, (peer: CloudflareSignalingPeer, conn: TransportDataConnection) => void]>([
+      ['joined again', (peer) => void peer.connect('123456')],
+      [
+        'has another record',
+        (peer) => {
+          const { guestRooms } = privateMaps(peer);
+          guestRooms.set('123456', { ...guestRooms.get('123456')! });
+        },
+      ],
+      [
+        'was refused',
+        (peer) => {
+          privateMaps(peer).guestRooms.get('123456')!.authFailed = true;
+        },
+      ],
+      ['is connected', (_peer, conn) => void Object.assign(conn, { open: true })],
+      ['is connecting', (_peer, conn) => void Object.assign(conn, { peerConnection: {} })],
+      [
+        'has a socket again',
+        (peer) => {
+          privateMaps(peer).roomSockets.set('123456', new FakeWebSocket(PRIMARY_SIGNALING_URL));
+        },
+      ],
+    ])('opens no further socket for a guest that %s', async (_state, change) => {
+      const { routeReady, options } = pendingRoute();
+      const peer = new CloudflareSignalingPeer(null, options);
+      const conn = peer.connect('123456');
+      FakeWebSocket.instances[0].dispatch('error');
+      change(peer, conn);
+      const sockets = FakeWebSocket.instances.length;
+
+      routeReady.resolve(null);
+      await flushAsync();
+      expect(FakeWebSocket.instances).toHaveLength(sockets);
+    });
+  });
+
   it('records final close metadata when an error reports CLOSED before its close event', async () => {
     installFakeWebSocket();
     const warn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);

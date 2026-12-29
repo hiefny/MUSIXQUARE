@@ -233,7 +233,7 @@
       "baselineRecovery": {
         "strategy": "roll-forward-or-provider-restore",
         "runbook": "cloudflare/config-drift-ops.md",
-        "note": "The baseline repairs idempotent objects only; destructive changes require their own manifest entry and recovery contract."
+        "note": "The baseline repairs idempotent objects only; destructive changes require their own manifest entry and recovery contract. The rollback of developer-api-effects-scopes-v1 is a historical record only. Never run it: the current key table also carries room_generation and authority_epoch, and its rebuild drops both. Recover by roll-forward or provider restore (docs/hotfix-procedure.md)."
       },
       "migrations": [
         {

@@ -5483,10 +5483,10 @@ entry needs the owner's acceptance and is not implied by this registry.
 - **Current owners/flows:** the ledger methods of `MusixquareProRoom` are the single owner:
   `idempotencyLedger`, `reserveIdempotencySlot`, `storeIdempotency`, `storeSnapshotIdempotency`,
   `replayIdempotency`, `idempotencyRecord`, `idempotencyExpiresAt`, since the retention train
-  `browserReceiptLifetimeMs`, `receiptExpiresAtMs`, `capBrowserReceiptLifetime` and
+  `browserReceiptLifetimeMs`, `receiptExpiresAtMs` and
   `releaseSettledCompletionReceipts`, and since train A `releaseIdempotencyRecord` and
   `releaseSettledReserveReceipts`. `prune` (before every room request and on every alarm)
-  expires receipts and cuts longer ones, and `scheduleAlarm` wakes the room at the earliest
+  expires receipts, and `scheduleAlarm` wakes the room at the earliest
   expiry. Two other lifecycle machines act on receipts:
   - the asset deletion marker owns the `asset-delete-pending` receipt of an explicit delete
     (`beginAssetDeletion`, `continueAssetDeletion`, load repair in
@@ -5534,11 +5534,9 @@ entry needs the owner's acceptance and is not implied by this registry.
     upload's reservation is sent again, with a new key, before that file is reserved again
     (`src/pro-room/playlist-state-manager.ts`, `src/pro-room/media-transfer.ts`).
 
-  A receipt an earlier Worker wrote (24 hours, or again after a rollback to one) is cut to its
-  scope's lifetime from now at the first prune and persisted; that prune also releases a reserve
-  receipt it wrote once the asset has left `reserved`, and a final delete receipt it wrote
-  expires like any other. Past its window, and for a delete once it commits or a reserve once its
-  asset leaves `reserved`, a same-key resend gets the fence answer and is never applied twice:
+  Every PRO Worker a rollback can reach writes these same lifetimes, so a prune takes each
+  receipt's expiry as written. Past its window, and for a delete once it commits or a reserve once
+  its asset leaves `reserved`, a same-key resend gets the fence answer and is never applied twice:
   `REVISION_CONFLICT` (compare-and-set base revision), `PLAYBACK_REVISION_CONFLICT`,
   `ASSET_NOT_FOUND`, `PRESENCE_EXPIRED`, or a second reservation that expires unused for reserve.
   Without the receipt, the same key with a different body is no longer `IDEMPOTENCY_CONFLICT`

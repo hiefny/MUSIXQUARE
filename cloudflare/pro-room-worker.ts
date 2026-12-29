@@ -1878,7 +1878,7 @@ function admissionOperation(suffix: string) {
     ? 'sessions'
     : suffix === '/presence/enter'
       ? 'presence_enter'
-      : suffix === '/presence/close' || suffix === '/presence/current' || suffix === '/presence'
+      : suffix === '/presence/close'
         ? 'presence_close'
         : suffix === '/sessions/current/close'
           ? 'session_close'
@@ -8372,8 +8372,6 @@ export class MusixquareProRoom {
         await this.prune(Date.now());
         if (request.method === 'GET') {
           if (url.pathname === `${prefix}/snapshot`) return this.handleGetSnapshot(request);
-          if (url.pathname === `${prefix}/administrators`)
-            return this.handleGetAdministrators(request);
           if (url.pathname === `${prefix}/settings-sync`)
             return this.handleGetSettingsSync(request);
           if (url.pathname === `${prefix}/queue-mode`) return this.handleGetQueueMode(request);
@@ -8456,8 +8454,6 @@ export class MusixquareProRoom {
               return this.handlePutAdministrator(request, administratorMemberId);
             if (request.method === 'DELETE' && administratorMemberId)
               return this.handleDeleteAdministrator(request, administratorMemberId);
-            if (request.method === 'DELETE' && url.pathname === `${prefix}/presence/current`)
-              return this.handleLeavePresence(request);
             if (request.method === 'POST' && url.pathname === `${prefix}/signaling-tickets`)
               return this.handleSignalingTicket(request);
             if (request.method === 'POST' && url.pathname === `${prefix}/playback/commands`)
@@ -8631,12 +8627,10 @@ export class MusixquareProRoom {
             status: response.status,
           });
       } else if (response.ok && (operation === 'presence_close' || operation === 'session_close')) {
-        this.recordDiagnostic(
-          operation === 'session_close' || suffix === '/presence/current'
-            ? 'presence_leave'
-            : 'presence_close',
-          { operation, status: response.status },
-        );
+        this.recordDiagnostic(operation === 'session_close' ? 'presence_leave' : 'presence_close', {
+          operation,
+          status: response.status,
+        });
         this.diagnostics.flush('close');
       }
     } catch {
@@ -11702,12 +11696,6 @@ export class MusixquareProRoom {
     return jsonResponse({ administrators: publicAdministrators(this.activeRoom) });
   }
 
-  async handleGetAdministrators(request: Request) {
-    const auth = await this.requireSession(request, { activePresence: true });
-    if (auth.response) return auth.response;
-    return this.administratorResponse();
-  }
-
   async handlePutAdministrator(request: Request, memberId: string) {
     const auth = await this.requireSession(request, { owner: true, activePresence: true });
     if (auth.response) return auth.response;
@@ -12907,13 +12895,7 @@ export class MusixquareProRoom {
       }
       if (!participant) {
         // The exact tab lease still matches: absence is not proof of takeover.
-        // Older clients already recover SESSION_REQUIRED through a safe reload.
-        return {
-          response:
-            request.headers.get('x-mxqr-pro-presence-recovery') === '1'
-              ? errorResponse('PRESENCE_EXPIRED', 409)
-              : errorResponse('SESSION_REQUIRED', 401),
-        };
+        return { response: errorResponse('PRESENCE_EXPIRED', 409) };
       }
       auth.participant = participant;
     }
@@ -17589,25 +17571,6 @@ export class MusixquareProRoom {
     return reply({ snapshot });
   }
 
-  async handleLeavePresence(request: Request) {
-    const auth = await this.requireSession(request, { activePresence: true });
-    if (auth.response) return auth.response;
-    // The App's snapshot parser (schemaVersion 1 and 2 alike) requires an
-    // awake snapshot's viewer to remain in its presence list. When other peers
-    // remain, return the last internally consistent departing snapshot while
-    // persisting the newer server state; the caller is leaving and must not
-    // apply a phantom post-leave viewer.
-    const departingSnapshot = publicSnapshot(this.activeRoom, auth.session);
-    const hadOtherParticipants = Object.keys(this.activeRoom.presence.participants).length > 1;
-    this.removePresence(auth.session.participantId, Date.now());
-    await this.persist();
-    return jsonResponse({
-      snapshot: hadOtherParticipants
-        ? departingSnapshot
-        : publicSnapshot(this.activeRoom, auth.session),
-    });
-  }
-
   async handleClosePresence(request: Request) {
     // Keep the cookie session alive so a later tab can resume without asking
     // for the PIN. Only UI-driven explicit leave closes that session.
@@ -17616,18 +17579,12 @@ export class MusixquareProRoom {
     const parsed = await this.parseBody(request, UNLOAD_CLOSE_REQUEST_MAX_BYTES, true);
     if (parsed.response) return parsed.response;
     const body = parsed.value;
-    // `baseRevision`, `currentQueueItemId`, and `playback` are optional: the
-    // close never reads the browser's playback. The App stops sending them
-    // with old-version removal train 3 (9.0.22), but a tab of an earlier App
-    // sends them until it reloads, so they stay accepted. When present they
-    // are still checked below, and the replay fingerprint covers exactly the
-    // fields sent.
     if (
-      !hasExactKeys(
-        body,
-        ['idempotencyKey', 'expectedParticipantId', 'expectedPresenceIncarnationId'],
-        ['baseRevision', 'currentQueueItemId', 'playback'],
-      ) ||
+      !hasExactKeys(body, [
+        'idempotencyKey',
+        'expectedParticipantId',
+        'expectedPresenceIncarnationId',
+      ]) ||
       typeof body.idempotencyKey !== 'string' ||
       !IDEMPOTENCY_KEY_RE.test(body.idempotencyKey) ||
       typeof body.expectedParticipantId !== 'string' ||
@@ -17645,9 +17602,6 @@ export class MusixquareProRoom {
     const mutation = {
       expectedParticipantId: body.expectedParticipantId,
       expectedPresenceIncarnationId: body.expectedPresenceIncarnationId,
-      baseRevision: body.baseRevision,
-      currentQueueItemId: body.currentQueueItemId,
-      playback: body.playback,
     };
     // Scope replay to the captured presence incarnation and exact cookie
     // session. Only the session's latest processed close keeps a receipt and
@@ -17664,30 +17618,6 @@ export class MusixquareProRoom {
       participant.presenceIncarnationId !== body.expectedPresenceIncarnationId
     ) {
       return errorResponse('PRESENCE_IDENTITY_MISMATCH', 409);
-    }
-    if (
-      body.baseRevision !== undefined &&
-      (!isSafeNonNegativeInteger(body.baseRevision) || body.baseRevision > this.activeRoom.revision)
-    ) {
-      return errorResponse('INVALID_REVISION', 400);
-    }
-
-    // Playback is server-authoritative. Pagehide may carry the last locally
-    // observed checkpoint, but it is never allowed to overwrite the canonical
-    // server clock.
-    if (
-      body.currentQueueItemId !== undefined &&
-      body.currentQueueItemId !== null &&
-      !matchesPattern(body.currentQueueItemId, QUEUE_ITEM_ID_RE)
-    ) {
-      return errorResponse('INVALID_PLAYBACK', 400);
-    }
-    if (
-      body.playback !== undefined &&
-      body.playback !== null &&
-      typeof body.playback !== 'object'
-    ) {
-      return errorResponse('INVALID_PLAYBACK', 400);
     }
     const nowMs = Date.now();
     this.removePresence(body.expectedParticipantId, nowMs);
@@ -18218,22 +18148,6 @@ export class MusixquareProRoom {
   }
 
   /**
-   * Cut a browser receipt that an earlier Worker wrote (24 hours for most
-   * scopes, again after a rollback to one) to its scope's lifetime from now,
-   * so a ledger filled under the old windows frees within one window. The
-   * deletion marker owns pending delete receipts, which are left alone.
-   */
-  capBrowserReceiptLifetime(storageKey: string, record: IdempotencyRecord, nowMs: number) {
-    if (record.kind === 'asset-delete-pending') return false;
-    // Idempotency keys never contain ':', so the scope ends at the last one.
-    const scope = storageKey.slice(0, storageKey.lastIndexOf(':'));
-    const latestMs = nowMs + this.browserReceiptLifetimeMs(scope);
-    if (record.expiresAtMs <= latestMs) return false;
-    record.expiresAtMs = latestMs;
-    return true;
-  }
-
-  /**
    * Release the browser completion receipts no retry can need any more. The
    * App keeps a completion key until it has the answer and then appends the
    * asset, so once a playlist names the asset, or the asset is no longer a
@@ -18423,10 +18337,6 @@ export class MusixquareProRoom {
       fingerprint,
       body: structuredClone(body),
       status,
-      // No reader here since 2026-10-26. Kept so that a PRO Worker from before
-      // then, after a rollback, does not take these short receipts for
-      // unmarked 24-hour ones and expire them at once.
-      ...(scope.endsWith(':playback-authority') ? { kind: 'playback-authority' } : {}),
       expiresAtMs: this.receiptExpiresAtMs(scope, expiresAtMs),
     };
   }
@@ -19555,8 +19465,6 @@ export class MusixquareProRoom {
       if (this.idempotencyRecordIsExpired(record, nowMs)) {
         delete this.activeRoom.idempotency[key];
         changed = true;
-      } else {
-        changed = this.capBrowserReceiptLifetime(key, record, nowMs) || changed;
       }
     }
     for (const [key, record] of Object.entries(this.activeRoom.presenceCloseIdempotency)) {

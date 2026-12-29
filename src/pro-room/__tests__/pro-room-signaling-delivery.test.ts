@@ -205,7 +205,7 @@ describe('PRO signaling delivery lanes: triggers and execution modes', () => {
   it('sends a presence snapshot in the background: the request answers while it is in flight', async () => {
     const { test, member } = await playingRoom();
     const held = test.signaling.hold('pro-presence-snapshot');
-    const response = test.request('/presence/current', { method: 'DELETE' }, member);
+    const response = test.close(member);
     await held.reached;
     expect(await settled(response)).toBe(true);
     expect((await response).status).toBe(200);

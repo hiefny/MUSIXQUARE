@@ -325,7 +325,10 @@ describe('PRO Durable Object admission diagnostics', () => {
     expectPrivateDataAbsent();
   });
 
-  it('records live-tab conflicts and the DELETE presence/current leave route', async () => {
+  it.each([
+    ['a closed page', '/presence/close', 'presence_close'],
+    ['an explicit leave', '/sessions/current/close', 'presence_leave'],
+  ])('records live-tab conflicts and %s', async (_label, path, count) => {
     const { worker } = await fixture();
     const admitted = await join(worker);
     const payload = (await admitted.response.json()) as {
@@ -339,14 +342,19 @@ describe('PRO Durable Object admission diagnostics', () => {
       event: 'presence_active_elsewhere',
       livePresence: 1,
     });
-    const leave = request('/presence/current', undefined, admitted.cookie, 'DELETE');
-    leave.headers.set('x-mxqr-pro-participant-id', payload.snapshot.viewer.participantId);
-    leave.headers.set(
-      'x-mxqr-pro-presence-incarnation',
-      payload.snapshot.viewer.presenceIncarnationId,
+    const identity = {
+      expectedParticipantId: payload.snapshot.viewer.participantId,
+      expectedPresenceIncarnationId: payload.snapshot.viewer.presenceIncarnationId,
+    };
+    const idempotencyKey = 'diagnostic-close-request-0001';
+    const leave = request(
+      path,
+      count === 'presence_close' ? { idempotencyKey, ...identity } : identity,
+      admitted.cookie,
     );
+    leave.headers.set('Content-Type', 'text/plain;charset=UTF-8');
     expect((await worker.fetch(leave)).status).toBe(200);
-    expect(records('summary')[0]).toMatchObject({ counts: { presence_leave: 1 } });
+    expect(records('summary')[0]).toMatchObject({ counts: { [count]: 1 } });
     expectPrivateDataAbsent();
   });
 

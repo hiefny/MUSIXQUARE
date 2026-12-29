@@ -4782,7 +4782,9 @@ watchdog (`preload.ts`, `src/storage/preload-watchdog.ts`), the PLAY_PRELOADED
   `INVALIDATION_HEARTBEAT_MAX_DELAY_MS` (3 s), `CONTROL_CHANNEL_RECOVERY_RETRY_MS`,
   `CONTROL_CHANNEL_RECOVERY_JITTER_RATIO` (15 percent) and `CONTROL_CHANNEL_REBUILD_INTERVAL_MS`
   (60 s), all in `runtime.ts`, and the clock's `CLOCK_REFRESH_MS`, `CLOCK_UNANSWERED_LIMIT` and
-  `CLOCK_REFRESH_LATE_MS` in `network-bridge.ts`. The same
+  `CLOCK_REFRESH_LATE_MS` in `network-bridge.ts`. The PRO room Worker's
+  `PRESENCE_HEARTBEAT_EXPECTED_INTERVAL_MS` and the heartbeat benchmark hold copies of the 15 s
+  interval; `src/pro-room/__tests__/heartbeat-interval-parity.test.ts` pins both. The same
   `[1_000, 2_000, 4_000, 8_000, 15_000]` is the Standard
   signaling reconnect schedule `SIGNALING_RECOVERY_BACKOFF_MS` in `src/network/signaling-health.ts`
   (Phase 4, C5-2; `src/network/peer.ts` reads it and `SIGNALING_RECOVERY_MAX_ATTEMPTS` is its

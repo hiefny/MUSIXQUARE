@@ -1677,11 +1677,7 @@ async function recheckSuspendedRoomGeneration(
            WHERE room_code = ?1 LIMIT 1`,
         )
         .bind(roomCode);
-      const row = await boundedRegistryRead(
-        typeof statement.first === 'function'
-          ? statement.first()
-          : statement.all().then((result) => result.results?.[0] || null),
-      );
+      const row = await boundedRegistryRead(statement.first());
       const generation = Number(row?.room_generation);
       if (
         row?.status === 'registered' &&
@@ -12014,11 +12010,7 @@ export class MusixquareProRoom {
              ) AS deletion_pending`,
         )
         .bind(accountId);
-      const row = await boundedRegistryRead(
-        typeof statement.first === 'function'
-          ? statement.first()
-          : statement.all().then((result) => result?.results?.[0] || null),
-      );
+      const row = await boundedRegistryRead(statement.first());
       if (
         !row ||
         !hasExactKeys(row, ['account_status', 'deletion_pending']) ||
@@ -15278,10 +15270,7 @@ export class MusixquareProRoom {
            WHERE room_code = ?1 LIMIT 1`,
         )
         .bind(this.activeRoom.roomCode);
-      const row =
-        typeof statement.first === 'function'
-          ? await statement.first()
-          : (await statement.all())?.results?.[0] || null;
+      const row = await statement.first();
       const currentGeneration = Number(row?.room_generation);
       return (
         (currentGeneration === this.activeRoom.roomGeneration &&

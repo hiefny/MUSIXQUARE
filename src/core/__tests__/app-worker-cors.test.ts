@@ -8479,6 +8479,7 @@ describe('Cloudflare app worker admin dashboard', () => {
         };
         const statement = {
           run: vi.fn(async () => executeRun()),
+          all: vi.fn(async () => ({ results: [{ name: 'room_generation' }] })),
           bind: vi.fn((...values: unknown[]) => ({
             run: vi.fn(async () => executeRun(...values)),
             first: vi.fn(async () => rows.get(String(values[0])) || null),
@@ -9424,6 +9425,7 @@ describe('Cloudflare app worker admin dashboard', () => {
     const db = {
       prepare: vi.fn((sql: string) => ({
         run: vi.fn(async () => executeRun(sql, [])),
+        all: vi.fn(async () => ({ results: [{ name: 'room_generation' }] })),
         bind: vi.fn((...values: unknown[]) => ({
           run: vi.fn(async () => executeRun(sql, values)),
           first: vi.fn(async () => rows.get(String(values[0])) || null),
@@ -9766,6 +9768,7 @@ describe('Cloudflare app worker admin dashboard', () => {
         };
         return {
           run: vi.fn(async () => executeRun()),
+          all: vi.fn(async () => ({ results: [{ name: 'room_generation' }] })),
           bind: vi.fn((...values: unknown[]) => ({
             run: vi.fn(async () => executeRun(...values)),
             first: vi.fn(async () => {
@@ -10365,6 +10368,7 @@ describe('Cloudflare app worker Developer API key administration', () => {
         };
         return {
           run: vi.fn(async () => executeRun()),
+          all: vi.fn(async () => ({ results: [{ name: 'room_generation' }] })),
           bind: vi.fn((...values: unknown[]) => ({
             run: vi.fn(async () => executeRun(...values)),
             first: vi.fn(async () => registryRows.get(String(values[0])) || null),

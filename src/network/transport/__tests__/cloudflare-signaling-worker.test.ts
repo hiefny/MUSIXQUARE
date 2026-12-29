@@ -10314,29 +10314,29 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       return meta;
     };
 
-    // Release the cleanup only once the reconnect waits in the admission
-    // queue, so the host reclaims the room first however many reads the
-    // pending-auth path awaits before admission.
-    const admission = room as unknown as {
-      enqueueHostAdmission<T>(task: () => Promise<T>): Promise<T>;
-    };
-    const originalEnqueueHostAdmission = admission.enqueueHostAdmission.bind(room);
-    let markReconnectQueued!: () => void;
-    const reconnectQueued = new Promise<void>((resolve) => {
-      markReconnectQueued = resolve;
-    });
-    admission.enqueueHostAdmission = (task) => {
-      const queued = originalEnqueueHostAdmission(task);
-      markReconnectQueued();
-      return queued;
-    };
-
     guest.close();
     const cleanup = room.webSocketClose(guest);
     await cleanupEntered;
 
     await room.fetch(wsRequest('123456', 'host', 'host-1'));
     const reconnectedHost = lastServer();
+    // Release the cleanup only once the reconnect waits in the admission
+    // queue, so the host reclaims the room first however many reads the
+    // pending-auth path awaits before admission.
+    const admission = room as unknown as {
+      enqueueStandardAdmission<T>(task: () => Promise<T>): Promise<T>;
+    };
+    const originalEnqueueStandardAdmission = admission.enqueueStandardAdmission.bind(room);
+    let markReconnectQueued!: () => void;
+    const reconnectQueued = new Promise<void>((resolve) => {
+      markReconnectQueued = resolve;
+    });
+    admission.enqueueStandardAdmission = (task) => {
+      const queued = originalEnqueueStandardAdmission(task);
+      markReconnectQueued();
+      return queued;
+    };
+
     const reconnect = room.webSocketMessage(
       reconnectedHost,
       JSON.stringify({

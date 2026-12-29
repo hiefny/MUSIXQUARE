@@ -4786,6 +4786,47 @@ export class MusixquareRoom {
     await this.acceptProMember(ws, ticket);
   }
 
+  /** Whether this socket still speaks for its person: the room, its epoch and its members decide. */
+  private isCurrentProSocket(
+    ws: SocketPort,
+    attachment: ProSocketAttachment,
+    meta: ProRoomMeta | null,
+    authority: ProPresenceAuthority | null,
+  ): boolean {
+    return (
+      meta?.roomId === attachment.roomId &&
+      meta.roomGeneration === attachment.roomGeneration &&
+      meta.coordinatorEpoch === attachment.coordinatorEpoch &&
+      (!authority ||
+        (authority.roomId === attachment.roomId &&
+          authority.roomGeneration === attachment.roomGeneration &&
+          (authority.coordinatorEpoch < attachment.coordinatorEpoch ||
+            (authority.coordinatorEpoch === attachment.coordinatorEpoch &&
+              (attachment.presenceRevision > authority.presenceRevision ||
+                authority.activeIncarnationIds.includes(attachment.presenceIncarnationId)))))) &&
+      this.proMembers.get(attachment.participantId) === ws
+    );
+  }
+
+  /** Closes a socket that is not current, and says whether its person was removed or it is old. */
+  private closeOutdatedProSocket(
+    ws: SocketPort,
+    attachment: ProSocketAttachment,
+    authority: ProPresenceAuthority | null,
+  ): void {
+    const presenceRevoked =
+      authority?.roomId === attachment.roomId &&
+      authority.roomGeneration === attachment.roomGeneration &&
+      authority.coordinatorEpoch === attachment.coordinatorEpoch &&
+      authority.presenceRevision >= attachment.presenceRevision &&
+      !authority.activeIncarnationIds.includes(attachment.presenceIncarnationId);
+    closeSocket(
+      ws,
+      presenceRevoked ? 1008 : 1012,
+      presenceRevoked ? 'PRO_PRESENCE_REVOKED' : 'PRO_ROOM_EPOCH_STALE',
+    );
+  }
+
   private async validateRehydratedProSockets(roomGeneration: unknown): Promise<void> {
     if (!isProRoomGeneration(roomGeneration)) {
       throw new Error('INVALID_PRO_ROOM_GENERATION');
@@ -4801,32 +4842,13 @@ export class MusixquareRoom {
       : []) {
       const attachment = readAttachment(socket);
       if (attachment?.roomKind !== 'pro') continue;
-      const current =
-        meta?.kind === 'pro' &&
-        meta.roomId === attachment.roomId &&
-        meta.roomGeneration === attachment.roomGeneration &&
+      if (
         attachment.roomGeneration === roomGeneration &&
-        meta.coordinatorEpoch === attachment.coordinatorEpoch &&
-        (!authority ||
-          (authority.roomId === attachment.roomId &&
-            authority.roomGeneration === attachment.roomGeneration &&
-            (authority.coordinatorEpoch < attachment.coordinatorEpoch ||
-              (authority.coordinatorEpoch === attachment.coordinatorEpoch &&
-                (attachment.presenceRevision > authority.presenceRevision ||
-                  authority.activeIncarnationIds.includes(attachment.presenceIncarnationId)))))) &&
-        this.proMembers.get(attachment.participantId) === socket;
-      if (current) continue;
-      const presenceRevoked =
-        authority?.roomId === attachment.roomId &&
-        authority.roomGeneration === attachment.roomGeneration &&
-        authority.coordinatorEpoch === attachment.coordinatorEpoch &&
-        authority.presenceRevision >= attachment.presenceRevision &&
-        !authority.activeIncarnationIds.includes(attachment.presenceIncarnationId);
-      closeSocket(
-        socket,
-        presenceRevoked ? 1008 : 1012,
-        presenceRevoked ? 'PRO_PRESENCE_REVOKED' : 'PRO_ROOM_EPOCH_STALE',
-      );
+        this.isCurrentProSocket(socket, attachment, meta, authority)
+      ) {
+        continue;
+      }
+      this.closeOutdatedProSocket(socket, attachment, authority);
       if (this.proMembers.get(attachment.participantId) === socket) {
         this.proMembers.delete(attachment.participantId);
       }
@@ -5756,14 +5778,6 @@ export class MusixquareRoom {
     return run;
   }
 
-  private enqueueHostAdmission<T>(task: (value?: unknown) => Promise<T>): Promise<T> {
-    return this.enqueueStandardAdmission(task);
-  }
-
-  private enqueueGuestAdmission<T>(task: (value?: unknown) => Promise<T>): Promise<T> {
-    return this.enqueueStandardAdmission(task);
-  }
-
   private enqueueStandardOrderedIngress<T>(task: (value?: unknown) => Promise<T>): Promise<T> {
     const run = this.standardOrderedIngressSync.then(task, task);
     this.standardOrderedIngressSync = run.catch(() => {});
@@ -5809,8 +5823,6 @@ export class MusixquareRoom {
     const attachment = readAttachment(ws);
     if (!attachment || attachment.roomKind === 'pro') return null;
     if (attachment.auth === 'ok') {
-      const rawBytes = rawMessageByteLength(raw);
-      if (rawBytes === null || rawBytes > WS_MESSAGE_MAX_BYTES) return null;
       const message = this.parse(raw);
       if (this.currentStandardRoomAttachment(ws) === null) return null;
       if (
@@ -7708,14 +7720,6 @@ export class MusixquareRoom {
       if (!attachment) return;
     }
 
-    const rawBytes = rawMessageByteLength(raw);
-    if (rawBytes !== null && rawBytes > WS_MESSAGE_MAX_BYTES) {
-      closeWithError(ws, 'message-too-large', 'SIGNALING_MESSAGE_TOO_LARGE', 1009);
-      await this.handleWebSocketClose(ws);
-      this.recordMetric('ws_message_oversized');
-      return;
-    }
-
     if (attachment.role === 'guest' && !this.consumeGuestMessageToken(ws)) {
       closeWithError(ws, 'rate-limited', 'SIGNALING_RATE_LIMITED', 1008);
       await this.handleWebSocketClose(ws);
@@ -7725,8 +7729,8 @@ export class MusixquareRoom {
 
     // Authentication is a one-frame protocol. Once the first frame owns the
     // receive-order queue, do not parse or enqueue any later frame as auth.
-    // Keep this check after the absolute frame-size boundary and guest bucket:
-    // in-flight auth must not become a temporary ingress exemption.
+    // Keep this check after the guest bucket: in-flight auth must not become a
+    // temporary ingress exemption.
     if ((isPendingHost || isPendingGuest) && attachment.authStarted && !ingress.preclaimedAuth) {
       return;
     }
@@ -7816,16 +7820,9 @@ export class MusixquareRoom {
     attachment: ProSocketAttachment,
     receivedAtMs: number,
   ): Promise<void> {
-    const rawBytes = rawMessageByteLength(raw);
-    if (rawBytes !== null && rawBytes > WS_MESSAGE_MAX_BYTES) {
-      closeWithError(ws, 'message-too-large', 'SIGNALING_MESSAGE_TOO_LARGE', 1009);
-      this.defer(this.handleWebSocketClose(ws), 'closed_socket_cleanup');
-      this.recordMetric('pro_realtime_oversized');
-      return Promise.resolve();
-    }
     const normalized = normalizeProRealtimeFrame(this.parse(raw));
     if (normalized?.channel !== 'system-audio-signal') {
-      return this.handleProRealtimeMessageNow(ws, raw, attachment, false, receivedAtMs);
+      return this.handleProRealtimeMessageNow(ws, raw, normalized, attachment, false, receivedAtMs);
     }
     const pendingSignals = this.proSystemAudioSignalIngressDepth.get(ws) ?? 0;
     if (pendingSignals >= PRO_SYSTEM_AUDIO_SIGNAL_PENDING_LIMIT) {
@@ -7849,8 +7846,8 @@ export class MusixquareRoom {
     const previous = this.proSystemAudioSignalIngressSync.get(ws) ?? Promise.resolve();
     this.proSystemAudioSignalIngressDepth.set(ws, pendingSignals + 1);
     const run = previous.then(
-      () => this.handleProRealtimeMessageNow(ws, raw, attachment, true, receivedAtMs),
-      () => this.handleProRealtimeMessageNow(ws, raw, attachment, true, receivedAtMs),
+      () => this.handleProRealtimeMessageNow(ws, raw, normalized, attachment, true, receivedAtMs),
+      () => this.handleProRealtimeMessageNow(ws, raw, normalized, attachment, true, receivedAtMs),
     );
     const settled = run.finally(() => {
       const remaining = Math.max(0, (this.proSystemAudioSignalIngressDepth.get(ws) ?? 1) - 1);
@@ -7867,6 +7864,7 @@ export class MusixquareRoom {
   private async handleProRealtimeMessageNow(
     ws: SocketPort,
     raw: unknown,
+    normalized: NormalizedProRealtimeFrame | null,
     attachment: ProSocketAttachment,
     messageTokenPreconsumed: boolean,
     receivedAtMs: number,
@@ -7884,41 +7882,12 @@ export class MusixquareRoom {
     }
     const meta = await this.loadProRoomMeta();
     const authority = await this.loadProPresenceAuthority(attachment.roomGeneration);
-    const current =
-      meta?.roomId === attachment.roomId &&
-      meta.roomGeneration === attachment.roomGeneration &&
-      meta.coordinatorEpoch === attachment.coordinatorEpoch &&
-      (!authority ||
-        (authority.roomId === attachment.roomId &&
-          authority.roomGeneration === attachment.roomGeneration &&
-          (authority.coordinatorEpoch < attachment.coordinatorEpoch ||
-            (authority.coordinatorEpoch === attachment.coordinatorEpoch &&
-              (attachment.presenceRevision > authority.presenceRevision ||
-                authority.activeIncarnationIds.includes(attachment.presenceIncarnationId)))))) &&
-      this.proMembers.get(attachment.participantId) === ws;
-    if (!current) {
-      const presenceRevoked =
-        authority?.roomId === attachment.roomId &&
-        authority.roomGeneration === attachment.roomGeneration &&
-        authority.coordinatorEpoch === attachment.coordinatorEpoch &&
-        authority.presenceRevision >= attachment.presenceRevision &&
-        !authority.activeIncarnationIds.includes(attachment.presenceIncarnationId);
-      closeSocket(
-        ws,
-        presenceRevoked ? 1008 : 1012,
-        presenceRevoked ? 'PRO_PRESENCE_REVOKED' : 'PRO_ROOM_EPOCH_STALE',
-      );
+    if (!this.isCurrentProSocket(ws, attachment, meta, authority)) {
+      this.closeOutdatedProSocket(ws, attachment, authority);
       await this.handleWebSocketClose(ws);
       return;
     }
 
-    const rawBytes = rawMessageByteLength(raw);
-    if (rawBytes !== null && rawBytes > WS_MESSAGE_MAX_BYTES) {
-      closeWithError(ws, 'message-too-large', 'SIGNALING_MESSAGE_TOO_LARGE', 1009);
-      await this.handleWebSocketClose(ws);
-      this.recordMetric('pro_realtime_oversized');
-      return;
-    }
     if (!messageTokenPreconsumed && !this.consumeProRealtimeMessageToken(ws)) {
       closeWithError(ws, 'rate-limited', 'SIGNALING_RATE_LIMITED', 1008);
       await this.handleWebSocketClose(ws);
@@ -7926,13 +7895,12 @@ export class MusixquareRoom {
       return;
     }
 
-    const message = this.parse(raw);
-    const normalized = normalizeProRealtimeFrame(message);
-    const rawLimit =
-      normalized?.channel === 'system-audio-signal'
-        ? WS_MESSAGE_MAX_BYTES
-        : PRO_REALTIME_BODY_MAX_BYTES;
-    if (rawBytes !== null && rawBytes > rawLimit) {
+    const rawBytes = rawMessageByteLength(raw);
+    if (
+      normalized?.channel !== 'system-audio-signal' &&
+      rawBytes !== null &&
+      rawBytes > PRO_REALTIME_BODY_MAX_BYTES
+    ) {
       closeWithError(ws, 'message-too-large', 'SIGNALING_MESSAGE_TOO_LARGE', 1009);
       await this.handleWebSocketClose(ws);
       this.recordMetric('pro_realtime_oversized');
@@ -8260,7 +8228,7 @@ export class MusixquareRoom {
       serializeSocketAttachment(ws, { ...currentAttachment, authStarted: true });
     }
     try {
-      return await this.enqueueHostAdmission(() => this.finishHostAuth(ws, message));
+      return await this.enqueueStandardAdmission(() => this.finishHostAuth(ws, message));
     } catch (error) {
       // A transient storage failure did not consume the one allowed attempt.
       // Reset the marker only if this exact candidate is still pending so a
@@ -8316,7 +8284,7 @@ export class MusixquareRoom {
       serializeSocketAttachment(ws, { ...currentAttachment, authStarted: true });
     }
     try {
-      return await this.enqueueGuestAdmission(() => this.finishGuestAuth(ws, message));
+      return await this.enqueueStandardAdmission(() => this.finishGuestAuth(ws, message));
     } catch (error) {
       const latest = readAttachment(ws);
       if (this.pendingGuests.has(ws) && latest?.role === 'guest' && latest.auth === 'pending') {
@@ -8576,7 +8544,7 @@ export class MusixquareRoom {
       const password = typeof message.password === 'string' ? message.password : '';
       const pinMutationId = message.pinMutationId;
       const mutationClaim = pinConfigurationMutationId || pinMutationId;
-      return this.enqueueHostAdmission(async () => {
+      return this.enqueueStandardAdmission(async () => {
         if (this.host !== ws) {
           this.releaseStandardRoomPinMutationClaim(ws, mutationClaim);
           return;
@@ -8729,7 +8697,7 @@ export class MusixquareRoom {
     if (this.futureRoomMetaVersion) return;
 
     if (attachment.role === 'host') {
-      return this.enqueueHostAdmission(async () => {
+      return this.enqueueStandardAdmission(async () => {
         // Re-read after queued authentication: the close event may have
         // captured a pending attachment that was promoted while awaiting this
         // same admission queue.
@@ -8744,7 +8712,7 @@ export class MusixquareRoom {
       });
     }
 
-    return this.enqueueGuestAdmission(async () => {
+    return this.enqueueStandardAdmission(async () => {
       // A close can arrive while guest-auth is awaiting its reconnect binding.
       // Re-read after that queued admission: if it won, remove the promoted
       // socket; otherwise reclaim only the still-pending slot. This prevents a

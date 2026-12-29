@@ -207,22 +207,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
-function validatePayload(
-  value: unknown,
+const DELETION_PAYLOAD_KEYS = [
+  'accountSubject',
+  'aud',
+  'exp',
+  'iat',
+  'peerId',
+  'role',
+  'roomCode',
+  'v',
+];
+const ACCOUNT_PAYLOAD_KEYS = [...DELETION_PAYLOAD_KEYS, 'nickname'].sort();
+
+/** The checks both assertions share. Each audience has its own exact set of keys. */
+function validateSharedPayload(
+  value: Record<string, unknown>,
+  audience: string,
+  expectedKeys: readonly string[],
   options: StandardRoomAssertionOptions,
-): VerifiedStandardRoomAssertion | null {
-  if (!isRecord(value)) return null;
-  const expectedKeys = [
-    'accountSubject',
-    'aud',
-    'exp',
-    'iat',
-    'nickname',
-    'peerId',
-    'role',
-    'roomCode',
-    'v',
-  ];
+): VerifiedStandardRoomDeletionAssertion | null {
   const keys = Object.keys(value).sort();
   if (
     keys.length !== expectedKeys.length ||
@@ -234,15 +237,13 @@ function validatePayload(
     typeof options.nowSeconds === 'number' && Number.isSafeInteger(options.nowSeconds)
       ? options.nowSeconds
       : Math.floor(Date.now() / 1000);
-  const nickname = normalizeAccountNickname(value.nickname);
   if (
     value.v !== ASSERTION_VERSION ||
-    value.aud !== STANDARD_ROOM_ACCOUNT_ASSERTION_AUDIENCE ||
+    value.aud !== audience ||
     typeof value.roomCode !== 'string' ||
     !ROOM_CODE_RE.test(value.roomCode) ||
     typeof value.accountSubject !== 'string' ||
     !ACCOUNT_SUBJECT_RE.test(value.accountSubject) ||
-    !nickname ||
     typeof value.peerId !== 'string' ||
     !PEER_ID_RE.test(value.peerId) ||
     (value.role !== 'host' && value.role !== 'guest') ||
@@ -263,12 +264,26 @@ function validatePayload(
   return {
     roomCode: value.roomCode,
     accountSubject: value.accountSubject,
-    nickname,
     peerId: value.peerId,
     role: value.role,
     issuedAt: value.iat,
     expiresAt: value.exp,
   };
+}
+
+function validatePayload(
+  value: unknown,
+  options: StandardRoomAssertionOptions,
+): VerifiedStandardRoomAssertion | null {
+  if (!isRecord(value)) return null;
+  const shared = validateSharedPayload(
+    value,
+    STANDARD_ROOM_ACCOUNT_ASSERTION_AUDIENCE,
+    ACCOUNT_PAYLOAD_KEYS,
+    options,
+  );
+  const nickname = normalizeAccountNickname(value.nickname);
+  return shared && nickname ? { ...shared, nickname } : null;
 }
 
 /** Verify a signed assertion. Invalid/expired assertions are anonymous, never fatal. */
@@ -296,50 +311,12 @@ function validateDeletionPayload(
   options: StandardRoomAssertionOptions,
 ): VerifiedStandardRoomDeletionAssertion | null {
   if (!isRecord(value)) return null;
-  const expectedKeys = ['accountSubject', 'aud', 'exp', 'iat', 'peerId', 'role', 'roomCode', 'v'];
-  const keys = Object.keys(value).sort();
-  if (
-    keys.length !== expectedKeys.length ||
-    keys.some((key, index) => key !== expectedKeys[index])
-  ) {
-    return null;
-  }
-  const nowSeconds =
-    typeof options.nowSeconds === 'number' && Number.isSafeInteger(options.nowSeconds)
-      ? options.nowSeconds
-      : Math.floor(Date.now() / 1000);
-  if (
-    value.v !== ASSERTION_VERSION ||
-    value.aud !== STANDARD_ROOM_ACCOUNT_DELETION_ASSERTION_AUDIENCE ||
-    typeof value.roomCode !== 'string' ||
-    !ROOM_CODE_RE.test(value.roomCode) ||
-    typeof value.accountSubject !== 'string' ||
-    !ACCOUNT_SUBJECT_RE.test(value.accountSubject) ||
-    typeof value.peerId !== 'string' ||
-    !PEER_ID_RE.test(value.peerId) ||
-    (value.role !== 'host' && value.role !== 'guest') ||
-    (options?.roomCode !== undefined && value.roomCode !== options.roomCode) ||
-    (options?.peerId !== undefined && value.peerId !== options.peerId) ||
-    (options?.role !== undefined && value.role !== options.role) ||
-    typeof value.iat !== 'number' ||
-    !Number.isSafeInteger(value.iat) ||
-    typeof value.exp !== 'number' ||
-    !Number.isSafeInteger(value.exp) ||
-    value.iat > nowSeconds + ASSERTION_CLOCK_SKEW_SECONDS ||
-    value.exp <= nowSeconds ||
-    value.exp <= value.iat ||
-    value.exp - value.iat > ASSERTION_TTL_SECONDS
-  ) {
-    return null;
-  }
-  return {
-    roomCode: value.roomCode,
-    accountSubject: value.accountSubject,
-    peerId: value.peerId,
-    role: value.role,
-    issuedAt: value.iat,
-    expiresAt: value.exp,
-  };
+  return validateSharedPayload(
+    value,
+    STANDARD_ROOM_ACCOUNT_DELETION_ASSERTION_AUDIENCE,
+    DELETION_PAYLOAD_KEYS,
+    options,
+  );
 }
 
 /** Verify only deletion-audience assertions; normal attach tokens always fail. */

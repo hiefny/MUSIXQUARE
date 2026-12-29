@@ -61,7 +61,8 @@ function readStoredSettingsSyncEnabled(): boolean {
 
 // ─── Initial State ─────────────────────────────────────────────────
 
-function createInitialState(): StateTree {
+/** The first value of everything, with new arrays, maps and sets on each call. */
+export function createInitialState(): StateTree {
   return {
     setup: {
       sessionStarted: false,

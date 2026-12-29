@@ -1368,7 +1368,12 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
             "  setSystemAudioReceiving(false);\n  if (options.deadline === 'slot') armReceiveWatchdog();\n",
             "  if (options.deadline === 'slot') armReceiveWatchdog();\n",
           );
-          replaceIn(sources, 'src/network/peer.ts', "    'systemAudio.isReceiving': false,\n", '');
+          replaceIn(
+            sources,
+            'src/network/peer.ts',
+            "    'systemAudio.isReceiving': first.systemAudio.isReceiving,\n",
+            '',
+          );
         }),
       );
       expect(findings).toMatch(

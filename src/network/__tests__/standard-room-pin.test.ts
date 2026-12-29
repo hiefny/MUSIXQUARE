@@ -78,9 +78,9 @@ describe('changeStandardRoomPin', () => {
     setState('network.connectedPeers', [peer('guest-a'), peer('guest-b')]);
     setRoomPassword.mockResolvedValueOnce({ status: 'applied', membership: 'keep_present' });
 
-    await expect(
-      changeStandardRoomPin('12345678', { membership: 'keep_present', enabling: true }),
-    ).resolves.toBe('applied');
+    await expect(changeStandardRoomPin('12345678', { membership: 'keep_present' })).resolves.toBe(
+      'applied',
+    );
 
     expect(setRoomPassword).toHaveBeenCalledExactlyOnceWith('12345678', {
       mode: 'keep_present',
@@ -89,38 +89,32 @@ describe('changeStandardRoomPin', () => {
     expect(revoked).not.toHaveBeenCalled();
   });
 
-  it.each([
-    [true, 'room-pin-enabled'],
-    [false, 'room-pin-changed'],
-  ] as const)(
-    'removes present devices only after the Worker applies "Everyone rejoins" (enabling: %s)',
-    async (enabling, reason) => {
-      setState('network.connectedPeers', [peer('guest-a')]);
-      const commit = deferred();
-      setRoomPassword.mockReturnValueOnce(commit.promise);
+  it('removes present devices only after the Worker applies "Everyone rejoins"', async () => {
+    setState('network.connectedPeers', [peer('guest-a')]);
+    const commit = deferred();
+    setRoomPassword.mockReturnValueOnce(commit.promise);
 
-      const outcome = changeStandardRoomPin('12345678', { membership: 'revoke_all', enabling });
-      await Promise.resolve();
-      expect(setRoomPassword).toHaveBeenCalledExactlyOnceWith('12345678', {
-        mode: 'revoke_all',
-        keptPeerIds: [],
-      });
-      expect(revoked).not.toHaveBeenCalled();
+    const outcome = changeStandardRoomPin('12345678', { membership: 'revoke_all' });
+    await Promise.resolve();
+    expect(setRoomPassword).toHaveBeenCalledExactlyOnceWith('12345678', {
+      mode: 'revoke_all',
+      keptPeerIds: [],
+    });
+    expect(revoked).not.toHaveBeenCalled();
 
-      commit.resolve({ status: 'applied', membership: 'revoke_all' });
-      await expect(outcome).resolves.toBe('applied');
-      expect(revoked).toHaveBeenCalledExactlyOnceWith(reason);
-    },
-  );
+    commit.resolve({ status: 'applied', membership: 'revoke_all' });
+    await expect(outcome).resolves.toBe('applied');
+    expect(revoked).toHaveBeenCalledExactlyOnceWith('room-pin-enabled');
+  });
 
   it('still removes present devices when an older Worker applied the PIN alone', async () => {
     setRoomPassword.mockResolvedValueOnce({ status: 'applied', membership: 'legacy' });
 
-    await expect(
-      changeStandardRoomPin('12345678', { membership: 'revoke_all', enabling: false }),
-    ).resolves.toBe('applied');
+    await expect(changeStandardRoomPin('12345678', { membership: 'revoke_all' })).resolves.toBe(
+      'applied',
+    );
 
-    expect(revoked).toHaveBeenCalledExactlyOnceWith('room-pin-changed');
+    expect(revoked).toHaveBeenCalledExactlyOnceWith('room-pin-enabled');
   });
 
   it('reports pending at the UI deadline and removes people when the late ack arrives', async () => {
@@ -130,7 +124,6 @@ describe('changeStandardRoomPin', () => {
 
     const outcome = changeStandardRoomPin('12345678', {
       membership: 'revoke_all',
-      enabling: false,
       waitMs: 1000,
     });
     await vi.advanceTimersByTimeAsync(1000);
@@ -139,15 +132,15 @@ describe('changeStandardRoomPin', () => {
 
     commit.resolve({ status: 'applied', membership: 'revoke_all' });
     await vi.advanceTimersByTimeAsync(0);
-    expect(revoked).toHaveBeenCalledExactlyOnceWith('room-pin-changed');
+    expect(revoked).toHaveBeenCalledExactlyOnceWith('room-pin-enabled');
   });
 
   it('never removes anyone for a superseded change', async () => {
     setRoomPassword.mockResolvedValueOnce({ status: 'superseded' });
 
-    await expect(
-      changeStandardRoomPin('12345678', { membership: 'revoke_all', enabling: false }),
-    ).resolves.toBe('unsupported');
+    await expect(changeStandardRoomPin('12345678', { membership: 'revoke_all' })).resolves.toBe(
+      'unsupported',
+    );
 
     expect(revoked).not.toHaveBeenCalled();
   });
@@ -161,13 +154,12 @@ describe('changeStandardRoomPin', () => {
 
     const first = changeStandardRoomPin('12345678', {
       membership: 'revoke_all',
-      enabling: true,
       waitMs: 10,
     });
     await vi.advanceTimersByTimeAsync(10);
     await expect(first).resolves.toBe('pending');
 
-    await expect(changeStandardRoomPin(null, { enabling: false })).resolves.toBe('applied');
+    await expect(changeStandardRoomPin(null)).resolves.toBe('applied');
     expect(setRoomPassword).toHaveBeenLastCalledWith(null, undefined);
 
     // Even a late "applied" for the older mutation must not remove anyone.
@@ -181,7 +173,6 @@ describe('changeStandardRoomPin', () => {
     setRoomPassword.mockReturnValueOnce(commit.promise);
     const outcome = changeStandardRoomPin('12345678', {
       membership: 'revoke_all',
-      enabling: false,
     });
     setState('network.sessionCode', '654321');
 
@@ -193,9 +184,9 @@ describe('changeStandardRoomPin', () => {
   it('applies PeerJS hosts (no signaling PIN) with the host-side removal', async () => {
     setPeer({} as PeerInstance);
 
-    await expect(
-      changeStandardRoomPin('12345678', { membership: 'revoke_all', enabling: true }),
-    ).resolves.toBe('applied');
+    await expect(changeStandardRoomPin('12345678', { membership: 'revoke_all' })).resolves.toBe(
+      'applied',
+    );
 
     expect(revoked).toHaveBeenCalledExactlyOnceWith('room-pin-enabled');
   });
@@ -203,7 +194,7 @@ describe('changeStandardRoomPin', () => {
   it('never sends a membership choice when protection is turned off', async () => {
     setRoomPassword.mockResolvedValueOnce({ status: 'applied', membership: 'legacy' });
 
-    await changeStandardRoomPin(null, { membership: 'revoke_all', enabling: false });
+    await changeStandardRoomPin(null, { membership: 'revoke_all' });
 
     expect(setRoomPassword).toHaveBeenCalledExactlyOnceWith(null, undefined);
     expect(revoked).not.toHaveBeenCalled();
@@ -217,9 +208,9 @@ describe('changeStandardRoomPin', () => {
   ])('refuses from %s', async (_label, arrange) => {
     arrange();
 
-    await expect(
-      changeStandardRoomPin('12345678', { membership: 'revoke_all', enabling: true }),
-    ).resolves.toBe('unsupported');
+    await expect(changeStandardRoomPin('12345678', { membership: 'revoke_all' })).resolves.toBe(
+      'unsupported',
+    );
 
     expect(setRoomPassword).not.toHaveBeenCalled();
     expect(revoked).not.toHaveBeenCalled();
@@ -230,9 +221,9 @@ describe('changeStandardRoomPin', () => {
       throw new Error('closed');
     });
 
-    await expect(
-      changeStandardRoomPin('12345678', { membership: 'keep_present', enabling: true }),
-    ).resolves.toBe('unsupported');
+    await expect(changeStandardRoomPin('12345678', { membership: 'keep_present' })).resolves.toBe(
+      'unsupported',
+    );
   });
 });
 

@@ -5367,7 +5367,6 @@ describe('Standard-room owner PIN controls', () => {
     await vi.waitFor(() =>
       expect(mockedChangeStandardRoomPin).toHaveBeenCalledWith('00000000', {
         membership: 'keep_present',
-        enabling: true,
       }),
     );
     const options = lastDialogOptions();
@@ -5405,7 +5404,6 @@ describe('Standard-room owner PIN controls', () => {
     await vi.waitFor(() =>
       expect(mockedChangeStandardRoomPin).toHaveBeenCalledWith('11223344', {
         membership: 'keep_present',
-        enabling: true,
       }),
     );
     const options = lastDialogOptions();
@@ -5432,7 +5430,6 @@ describe('Standard-room owner PIN controls', () => {
     await vi.waitFor(() =>
       expect(mockedChangeStandardRoomPin).toHaveBeenCalledWith('55667788', {
         membership: 'revoke_all',
-        enabling: true,
       }),
     );
     await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith(t('pro.pin_enabled')));
@@ -5600,7 +5597,7 @@ describe('Standard-room owner PIN controls', () => {
     toggle().click();
 
     expect(mockedShowDialog).not.toHaveBeenCalled();
-    expect(mockedChangeStandardRoomPin).toHaveBeenCalledExactlyOnceWith(null, { enabling: false });
+    expect(mockedChangeStandardRoomPin).toHaveBeenCalledExactlyOnceWith(null);
     expect(getState('network.roomPasswordRequired')).toBe(false);
     expect(showToast).toHaveBeenCalledWith(t('connect.room_password_disabled'));
     expect(document.getElementById('room-password-code')?.textContent).toBe('- - - - - - - -');

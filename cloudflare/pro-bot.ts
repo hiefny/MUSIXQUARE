@@ -1,4 +1,5 @@
 import { singleVideoId } from '../src/control/protocol.ts';
+import { decodeHtmlEntityText } from '../src/core/html-entity-text.ts';
 import { botAnswer } from './pro-bot-answers.ts';
 import { readForeignControl } from './pro-bot-control-words.ts';
 import {
@@ -3029,17 +3030,7 @@ function getBestThumbnail(thumbnails: unknown): string {
 }
 
 function normalizeExternalText(value: unknown, maxLength = 300): string | null {
-  return boundedText(
-    typeof value === 'string'
-      ? value
-          .replace(/&amp;/giu, '&')
-          .replace(/&quot;/giu, '"')
-          .replace(/&#39;/giu, "'")
-          .replace(/&lt;/giu, '<')
-          .replace(/&gt;/giu, '>')
-      : '',
-    maxLength,
-  );
+  return boundedText(typeof value === 'string' ? decodeHtmlEntityText(value) : '', maxLength);
 }
 
 function resolveYouTubeTrack(

@@ -2769,6 +2769,41 @@ describe('PRO BOT Gemini plan and YouTube normalization', () => {
     expect(JSON.stringify(resolved)).not.toContain(YOUTUBE_KEY);
   });
 
+  it('reads the signs in a title once, and refuses a long title and a picture from elsewhere', async () => {
+    let snippet: Record<string, unknown> = {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ items: [{ id: { videoId: 'M7lc1UVf-VE' }, snippet }] })),
+    );
+    const resolve = async (title: string, picture = 'https://i.ytimg.com/vi/test/default.jpg') => {
+      snippet = {
+        title,
+        channelTitle: 'Artist &amp; Co',
+        thumbnails: { default: { url: picture } },
+      };
+      const { tracks } = await proBotInternalsForTests.resolveTracks(
+        { intent: 'add_youtube', trackQueries: ['Track One'], playAddedIndex: -1 },
+        { YOUTUBE_API_KEY: YOUTUBE_KEY },
+        new AbortController().signal,
+      );
+      return tracks[0];
+    };
+
+    await expect(
+      resolve('Ain&#39;t &amp; &quot;Too Cool&quot; &lt;Live&gt;'),
+    ).resolves.toMatchObject({
+      title: 'Ain\'t & "Too Cool" <Live>',
+      artist: 'Artist & Co',
+      thumbnail: 'https://i.ytimg.com/vi/test/default.jpg',
+    });
+    // The title itself is "&lt;3", as YouTube shows it.
+    await expect(resolve('&amp;lt;3')).resolves.toMatchObject({ title: '&lt;3' });
+    await expect(
+      resolve('Picture', 'https://example.com/vi/test/default.jpg'),
+    ).resolves.not.toHaveProperty('thumbnail');
+    await expect(resolve('a'.repeat(301))).resolves.toBeUndefined();
+  });
+
   it('does not resolve tracks or call YouTube for deletion plans', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

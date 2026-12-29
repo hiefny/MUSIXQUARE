@@ -1288,14 +1288,7 @@ async function d1First(
   sql: string,
   values: readonly SqlValue[] = [],
 ): Promise<JsonObject | null> {
-  const statement = bindStatement(db, sql, values);
-  if (hasMethod(statement, 'first')) {
-    const row = await invokeMethod(statement, 'first', []);
-    return isJsonObject(row) ? row : null;
-  }
-  const result = await invokeMethod(statement, 'all', []);
-  const rows = property(result, 'results');
-  const row = Array.isArray(rows) ? rows[0] : null;
+  const row = await invokeMethod(bindStatement(db, sql, values), 'first', []);
   return isJsonObject(row) ? row : null;
 }
 

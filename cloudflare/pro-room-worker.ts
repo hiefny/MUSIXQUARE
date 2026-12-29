@@ -253,7 +253,6 @@ interface DurableObjectStatePort {
 }
 
 interface ProRoomEnvPort {
-  readonly ADMIN_METRICS_DB?: D1DatabasePort;
   readonly ALLOWED_ORIGINS?: unknown;
   readonly ASSET_GC_GRACE_SECONDS?: unknown;
   readonly CF_VERSION_METADATA?: { readonly id?: unknown };
@@ -1677,11 +1676,7 @@ async function recheckSuspendedRoomGeneration(
            WHERE room_code = ?1 LIMIT 1`,
         )
         .bind(roomCode);
-      const row = await boundedRegistryRead(
-        typeof statement.first === 'function'
-          ? statement.first()
-          : statement.all().then((result) => result.results?.[0] || null),
-      );
+      const row = await boundedRegistryRead(statement.first());
       const generation = Number(row?.room_generation);
       if (
         row?.status === 'registered' &&
@@ -1729,7 +1724,7 @@ async function frontProvisionedRoomGeneration(
   allowSuspended = false,
   context?: ProRoomExecutionContext,
 ): Promise<ProRoomFrontGeneration> {
-  const db = env?.MUSIXQUARE_ADMIN_DB || env?.ADMIN_METRICS_DB || null;
+  const db = env?.MUSIXQUARE_ADMIN_DB || null;
   // Local/test environments without the shared registry keep only the
   // developer canary. Production always binds D1 and resolves every room from
   // the canonical registry.
@@ -10881,7 +10876,7 @@ export class MusixquareProRoom {
   }
 
   markRegistryActivationActive() {
-    const db = this.env?.MUSIXQUARE_ADMIN_DB || this.env?.ADMIN_METRICS_DB || null;
+    const db = this.env?.MUSIXQUARE_ADMIN_DB || null;
     if (!db?.prepare) return;
     const update = (async () => {
       if ((await readServiceMaintenance(this.env)).enabled) return;
@@ -12014,11 +12009,7 @@ export class MusixquareProRoom {
              ) AS deletion_pending`,
         )
         .bind(accountId);
-      const row = await boundedRegistryRead(
-        typeof statement.first === 'function'
-          ? statement.first()
-          : statement.all().then((result) => result?.results?.[0] || null),
-      );
+      const row = await boundedRegistryRead(statement.first());
       if (
         !row ||
         !hasExactKeys(row, ['account_status', 'deletion_pending']) ||
@@ -12040,7 +12031,7 @@ export class MusixquareProRoom {
   }
 
   async projectOwnerAccountDeletedSuspension(nowMs = Date.now(), recordAudit = false) {
-    const db = this.env.MUSIXQUARE_ADMIN_DB || this.env.ADMIN_METRICS_DB || null;
+    const db = this.env.MUSIXQUARE_ADMIN_DB || null;
     if (!db?.prepare) return false;
     try {
       const result = await db
@@ -15244,7 +15235,7 @@ export class MusixquareProRoom {
 
   async markRegistryDecommissioned(nowMs: number) {
     if ((await readServiceMaintenance(this.env)).enabled) return false;
-    const db = this.env.MUSIXQUARE_ADMIN_DB || this.env.ADMIN_METRICS_DB || null;
+    const db = this.env.MUSIXQUARE_ADMIN_DB || null;
     if (!db?.prepare) return this.decommissionStepFailed('registry');
     try {
       await db
@@ -15278,10 +15269,7 @@ export class MusixquareProRoom {
            WHERE room_code = ?1 LIMIT 1`,
         )
         .bind(this.activeRoom.roomCode);
-      const row =
-        typeof statement.first === 'function'
-          ? await statement.first()
-          : (await statement.all())?.results?.[0] || null;
+      const row = await statement.first();
       const currentGeneration = Number(row?.room_generation);
       return (
         (currentGeneration === this.activeRoom.roomGeneration &&
@@ -15465,7 +15453,7 @@ export class MusixquareProRoom {
       !this.env.PRO_SIGNALING_ROOMS?.idFromName ||
       !this.env.DEVELOPER_API_DB?.prepare ||
       !this.env.DEVELOPER_API_LIMITERS?.idFromName ||
-      !(this.env.MUSIXQUARE_ADMIN_DB || this.env.ADMIN_METRICS_DB)?.prepare ||
+      !this.env.MUSIXQUARE_ADMIN_DB?.prepare ||
       !this.env.MUSIXQUARE_AUTH_DB?.prepare
     ) {
       return errorResponse('PRO_ROOM_DECOMMISSION_NOT_CONFIGURED', 503);
@@ -15561,7 +15549,7 @@ export class MusixquareProRoom {
       body.suspensionReason !== room.suspensionReason
     )
       return errorResponse('PRO_ROOM_STATE_CONFLICT', 409);
-    const db = this.env.MUSIXQUARE_ADMIN_DB || this.env.ADMIN_METRICS_DB;
+    const db = this.env.MUSIXQUARE_ADMIN_DB;
     if (!db?.prepare) return errorResponse('PRO_ROOM_REGISTRY_UNAVAILABLE', 503);
     try {
       // The state comparison and D1 write share the canonical mutation lane.

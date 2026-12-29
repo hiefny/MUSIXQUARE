@@ -144,7 +144,7 @@ MXQR_CAPABILITY_POW_ADAPTIVE_MAX_DIFFICULTY = "16"
 # Selected production secrets; use cloudflare/config-drift-ops.md and the owning
 # runbooks for the complete current inventory:
 # - MXQR_CAPABILITY_SECRET (shared random value, at least 32 characters)
-# - CLOUDFLARE_REALTIME_APP_SECRET or supported API-token alias (at least 32 characters)
+# - CLOUDFLARE_REALTIME_API_TOKEN (at least 32 characters)
 # - MXQR_DEVELOPER_API_KEY_PEPPER (same >=32-character value as Developer API Worker)
 # - GEMINI_API_KEY (server-only key for the PRO-room BOT beta)
 # - GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET

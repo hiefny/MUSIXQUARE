@@ -2694,7 +2694,7 @@ describe('account session mutations', () => {
                   : null;
               }
               preflightReads += 1;
-              if (preflightReads <= 2) return { status: 'registered', room_generation: 7 };
+              if (preflightReads === 1) return { status: 'registered', room_generation: 7 };
               if (race === 'read-failure') throw new Error('registry unavailable');
               if (race === 'missing') return null;
               return {
@@ -2725,6 +2725,8 @@ describe('account session mutations', () => {
         },
       );
       expect(response.status).toBe(409);
+      // Once before the edge is written and once after it.
+      expect(preflightReads).toBe(2);
       expect(db.proRoomLinks.has(`${otherAccountId}:000123:8`)).toBe(true);
       expect(db.proRoomLinks.has(`${otherAccountId}:000123:7`)).toBe(race !== 'decommissioned');
       expect(db.proRoomLinks.has(`${accountId}:000123:7`)).toBe(race !== 'decommissioned');

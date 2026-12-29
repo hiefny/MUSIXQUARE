@@ -5,6 +5,7 @@ import developerApiWorker, {
 import developerApiFacadeWorker from '../../../cloudflare/developer-api-facade-worker.ts';
 import signalingWorker from '../../../cloudflare/signaling-worker.ts';
 import { clearServiceMaintenanceCacheForTests } from '../../../cloudflare/service-maintenance.ts';
+import { maintenanceControlResponse } from './service-control-response-fixture.ts';
 
 type ExecutionContextPort = { waitUntil(promise: Promise<unknown>): void };
 
@@ -38,11 +39,7 @@ const ACTIVE_STATUS = Object.freeze({
 });
 
 function activeMaintenanceEnv(extra: Record<string, unknown> = {}) {
-  const fetch = vi.fn(async (request: Request) =>
-    request.method === 'HEAD'
-      ? new Response(null, { status: 404 })
-      : Response.json({ serviceStatus: ACTIVE_STATUS }),
-  );
+  const fetch = vi.fn(async () => maintenanceControlResponse(ACTIVE_STATUS));
   return {
     ...extra,
     MUSIXQUARE_SERVICE_CONTROL: {
@@ -59,18 +56,7 @@ function delayedMaintenanceEnv(extra: Record<string, unknown> = {}) {
   const fetch = vi.fn(() => response);
   return {
     fetch,
-    resolve: () =>
-      resolveResponse(
-        new Response(null, {
-          headers: {
-            'X-Musixquare-Service-Control-Version': '1',
-            'X-Musixquare-Service-Control-Enabled': '1',
-            'X-Musixquare-Service-Control-Revision': String(ACTIVE_STATUS.revision),
-            'X-Musixquare-Service-Control-Updated-At': String(ACTIVE_STATUS.updatedAt),
-            'X-Musixquare-Service-Control-Activated-At': String(ACTIVE_STATUS.activatedAt),
-          },
-        }),
-      ),
+    resolve: () => resolveResponse(maintenanceControlResponse(ACTIVE_STATUS)),
     env: {
       ...extra,
       MUSIXQUARE_ROOMS: {

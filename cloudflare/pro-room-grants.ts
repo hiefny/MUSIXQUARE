@@ -83,7 +83,7 @@ type VoucherBatchReplay =
 
 interface D1StatementPort {
   bind(...values: D1Value[]): D1StatementPort;
-  first?: () => Promise<unknown>;
+  first: () => Promise<unknown>;
   all: () => Promise<unknown>;
   run: () => Promise<unknown>;
 }
@@ -226,11 +226,7 @@ function normalizeVoucherCode(value: unknown): string | null {
 }
 
 async function first(statement: D1StatementPort): Promise<JsonRecord | null> {
-  const value =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : property(await statement.all(), 'results');
-  const row = Array.isArray(value) ? value[0] : value;
+  const row = await statement.first();
   return isRecord(row) ? row : null;
 }
 
@@ -549,7 +545,7 @@ function normalizedRedemption(row: JsonRecord | null) {
 }
 
 function proEntitlementDb(env: unknown): D1DatabasePort | null {
-  const candidate = property(env, 'MUSIXQUARE_ADMIN_DB') || property(env, 'ADMIN_METRICS_DB');
+  const candidate = property(env, 'MUSIXQUARE_ADMIN_DB');
   return hasD1Database(candidate) ? candidate : null;
 }
 

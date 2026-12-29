@@ -29,6 +29,10 @@ import {
   SERVICE_CONTROL_STATUS_UPDATED_AT_HEADER,
   SERVICE_CONTROL_STATUS_VERSION_HEADER,
 } from '../../../../cloudflare/service-maintenance.ts';
+import {
+  abuseRateControlResponse,
+  maintenanceControlResponse,
+} from '../../../core/__tests__/service-control-response-fixture.ts';
 
 type WorkerModule = {
   MusixquareRoom: new (
@@ -534,11 +538,7 @@ function maintenanceBinding(enabled = true): Record<string, unknown> {
   };
   return {
     getByName: vi.fn(() => ({
-      fetch: vi.fn(async (request: Request) =>
-        request.method === 'HEAD'
-          ? new originalResponse(null, { status: 404 })
-          : originalResponse.json({ serviceStatus }),
-      ),
+      fetch: vi.fn(async () => maintenanceControlResponse(serviceStatus)),
     })),
   };
 }
@@ -563,14 +563,11 @@ function atomicRateBinding(
         fetch: async (request: Request): Promise<Response> => {
           const path = new URL(request.url).pathname;
           if (path === SERVICE_CONTROL_STATUS_PATH) {
-            if (request.method === 'HEAD') return new originalResponse(null, { status: 404 });
-            return originalResponse.json({
-              serviceStatus: {
-                enabled: false,
-                revision: 0,
-                updatedAt: null,
-                activatedAt: null,
-              },
+            return maintenanceControlResponse({
+              enabled: false,
+              revision: 0,
+              updatedAt: null,
+              activatedAt: null,
             });
           }
           expect(path).toBe(ABUSE_RATE_CONSUME_PATH);
@@ -593,11 +590,11 @@ function atomicRateBinding(
             const allowed = count + body.cost <= body.limit;
             const nextCount = allowed ? count + body.cost : count;
             counts.set(name, nextCount);
-            return originalResponse.json({
+            return abuseRateControlResponse({
               allowed,
               limit: body.limit,
               remaining: body.limit - nextCount,
-              resetAtMs: Date.now() + body.windowMs,
+              resetAtMs: Math.ceil((Date.now() + 1) / body.windowMs) * body.windowMs,
               retryAfterSeconds: allowed ? 0 : Math.ceil(body.windowMs / 1_000),
             });
           } finally {
@@ -639,17 +636,14 @@ function gatedInactiveMaintenanceBinding(): {
   return {
     binding: {
       getByName: vi.fn(() => ({
-        fetch: vi.fn(async (request: Request) => {
-          if (request.method === 'HEAD') return new originalResponse(null, { status: 404 });
+        fetch: vi.fn(async () => {
           markEntered();
           await gate;
-          return originalResponse.json({
-            serviceStatus: {
-              enabled: false,
-              revision: 0,
-              updatedAt: null,
-              activatedAt: null,
-            },
+          return maintenanceControlResponse({
+            enabled: false,
+            revision: 0,
+            updatedAt: null,
+            activatedAt: null,
           });
         }),
       })),
@@ -2220,24 +2214,11 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
           const path = new URL(request.url).pathname;
           paths.push(path);
           if (path !== SERVICE_CONTROL_STATUS_PATH) throw new Error('unexpected abuse consume');
-          if (request.method === 'HEAD') {
-            return new originalResponse(null, {
-              headers: {
-                [SERVICE_CONTROL_STATUS_VERSION_HEADER]: '1',
-                [SERVICE_CONTROL_STATUS_ENABLED_HEADER]: '0',
-                [SERVICE_CONTROL_STATUS_REVISION_HEADER]: '0',
-                [SERVICE_CONTROL_STATUS_UPDATED_AT_HEADER]: 'null',
-                [SERVICE_CONTROL_STATUS_ACTIVATED_AT_HEADER]: 'null',
-              },
-            });
-          }
-          return originalResponse.json({
-            serviceStatus: {
-              enabled: false,
-              revision: 0,
-              updatedAt: null,
-              activatedAt: null,
-            },
+          return maintenanceControlResponse({
+            enabled: false,
+            revision: 0,
+            updatedAt: null,
+            activatedAt: null,
           });
         }),
       })),
@@ -7889,14 +7870,16 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       });
       const binding = {
         getByName: vi.fn(() => ({
-          fetch: async (request: Request) => {
-            if (request.method === 'HEAD') return new originalResponse(null, { status: 404 });
+          fetch: async () => {
             if (delayMaintenance) {
               markMaintenanceEntered();
               await maintenanceGate;
             }
-            return originalResponse.json({
-              serviceStatus: { enabled: false, revision: 0, updatedAt: null, activatedAt: null },
+            return maintenanceControlResponse({
+              enabled: false,
+              revision: 0,
+              updatedAt: null,
+              activatedAt: null,
             });
           },
         })),
@@ -13841,9 +13824,11 @@ describe('Standard signaling App build floor (forced update)', () => {
                 },
               });
             }
-            if (request.method === 'HEAD') return new originalResponse(null, { status: 404 });
-            return originalResponse.json({
-              serviceStatus: { enabled: false, revision: 0, updatedAt: null, activatedAt: null },
+            return maintenanceControlResponse({
+              enabled: false,
+              revision: 0,
+              updatedAt: null,
+              activatedAt: null,
             });
           }),
         })),
@@ -14174,11 +14159,11 @@ describe('PRO signaling fail-static maintenance gate', () => {
       const path = new URL(request.url).pathname;
       if (path === ABUSE_RATE_CONSUME_PATH) {
         const body = (await request.json()) as { limit: number; windowMs: number };
-        return originalResponse.json({
+        return abuseRateControlResponse({
           allowed: true,
           limit: body.limit,
           remaining: body.limit - 1,
-          resetAtMs: Date.now() + body.windowMs,
+          resetAtMs: Math.ceil((Date.now() + 1) / body.windowMs) * body.windowMs,
           retryAfterSeconds: 0,
         });
       }

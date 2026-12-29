@@ -30,7 +30,6 @@ interface MetadataServiceEnv {
 
 interface MetadataAppEnv {
   readonly YOUTUBE_API_KEY?: unknown;
-  readonly YOUTUBE_DATA_API_KEY?: unknown;
   readonly MXQR_PRO_ROOM_ACCOUNT_ASSERTION_SECRET?: unknown;
 }
 
@@ -255,7 +254,7 @@ export async function handleProYouTubeDurationRequest(
   }
   const expected = await hmacBase64Url(secret, signaturePayload(videoId, timestamp));
   if (!constantTimeEqual(signature, expected)) return new Response(null, { status: 404 });
-  const apiKey = env.YOUTUBE_API_KEY || env.YOUTUBE_DATA_API_KEY;
+  const apiKey = env.YOUTUBE_API_KEY;
   let result: ProYouTubeDurationResult = { kind: 'retry' };
   if (typeof apiKey === 'string' && apiKey) {
     const cached = metadataCache.get(videoId);

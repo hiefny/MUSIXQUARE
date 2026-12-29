@@ -26,6 +26,7 @@ import {
   MusixquareServiceControl,
 } from '../../../cloudflare/pro-room-worker.ts';
 import { createAtomicRateControlBinding } from './service-control-rate-limit-fixture.ts';
+import { maintenanceControlResponse } from './service-control-response-fixture.ts';
 import {
   readServiceMaintenance,
   updateAdminAnnouncementControl,
@@ -1607,9 +1608,9 @@ describe('Cloudflare app Worker PRO activation projection repair', () => {
     // inspect it while the lower 25 remain canonically unactivated.
     rooms[25].updatedAt = 100;
 
-    await expect(
-      reconcileStaleAdminProRoomActivationsForTests(env, db, rooms, 100_000),
-    ).resolves.toBe(true);
+    await expect(reconcileStaleAdminProRoomActivationsForTests(env, rooms, 100_000)).resolves.toBe(
+      true,
+    );
     expect(statusReads).toHaveLength(25);
     expect(statusReads).toContain('000025');
     expect(statusReads).not.toContain('000024');
@@ -3459,7 +3460,7 @@ describe('Cloudflare app worker sensitive endpoint rate limit', () => {
       CLOUDFLARE_TURN_KEY_ID: 'turn-key',
       CLOUDFLARE_TURN_API_TOKEN: 'turn-token',
       CLOUDFLARE_REALTIME_APP_ID: 'test-app',
-      CLOUDFLARE_REALTIME_APP_SECRET: 'test-realtime-secret-at-least-32',
+      CLOUDFLARE_REALTIME_API_TOKEN: 'test-realtime-secret-at-least-32',
       YOUTUBE_API_KEY: 'youtube-key',
       MUSIXQUARE_SERVICE_CONTROL: control.binding,
     };
@@ -4634,7 +4635,7 @@ describe('Cloudflare app worker sensitive endpoint rate limit', () => {
       CLOUDFLARE_TURN_KEY_ID: 'turn-key',
       CLOUDFLARE_TURN_API_TOKEN: 'turn-token',
       CLOUDFLARE_REALTIME_APP_ID: 'test-app',
-      CLOUDFLARE_REALTIME_APP_SECRET: 'test-realtime-secret-at-least-32',
+      CLOUDFLARE_REALTIME_API_TOKEN: 'test-realtime-secret-at-least-32',
       MUSIXQUARE_SERVICE_CONTROL: control.binding,
     };
     let nextSession = 0;
@@ -4780,7 +4781,7 @@ describe('Cloudflare app worker signed proofs', () => {
       CLOUDFLARE_TURN_KEY_ID: 'turn-key',
       CLOUDFLARE_TURN_API_TOKEN: 'turn-token',
       CLOUDFLARE_REALTIME_APP_ID: 'test-app',
-      CLOUDFLARE_REALTIME_APP_SECRET: realtimeSecret,
+      CLOUDFLARE_REALTIME_API_TOKEN: realtimeSecret,
       MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
       ...extra,
     };
@@ -5394,7 +5395,7 @@ describe('Cloudflare app worker JSON body limits', () => {
       {
         MXQR_ALLOW_UNGUARDED_PAID_APIS: 'true',
         CLOUDFLARE_REALTIME_APP_ID: 'test-app',
-        CLOUDFLARE_REALTIME_APP_SECRET: 'test-realtime-secret-at-least-32',
+        CLOUDFLARE_REALTIME_API_TOKEN: 'test-realtime-secret-at-least-32',
       },
     );
 
@@ -5411,7 +5412,7 @@ describe('Cloudflare Realtime session ownership boundary', () => {
     MXQR_TURNSTILE_DISABLED: 'true',
     MXQR_CAPABILITY_POW_DIFFICULTY: '8',
     CLOUDFLARE_REALTIME_APP_ID: 'test-app',
-    CLOUDFLARE_REALTIME_APP_SECRET: 'test-realtime-secret-at-least-32',
+    CLOUDFLARE_REALTIME_API_TOKEN: 'test-realtime-secret-at-least-32',
     MUSIXQUARE_SERVICE_CONTROL: control.binding,
   };
 
@@ -5451,7 +5452,7 @@ describe('Cloudflare Realtime session ownership boundary', () => {
       {
         MXQR_ALLOW_UNGUARDED_PAID_APIS: 'true',
         CLOUDFLARE_REALTIME_APP_ID: 'test-app',
-        CLOUDFLARE_REALTIME_APP_SECRET: 'weak',
+        CLOUDFLARE_REALTIME_API_TOKEN: 'weak',
         MUSIXQUARE_SERVICE_CONTROL: weakSecretControl.binding,
       },
     );
@@ -5826,7 +5827,7 @@ describe('Cloudflare app worker YouTube search proxy', () => {
         {
           MXQR_ALLOW_UNGUARDED_PAID_APIS: 'true',
           CLOUDFLARE_REALTIME_APP_ID: 'private-app',
-          CLOUDFLARE_REALTIME_APP_SECRET: 'private-realtime-secret-at-least-32',
+          CLOUDFLARE_REALTIME_API_TOKEN: 'private-realtime-secret-at-least-32',
           MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
           ...extra,
         },
@@ -5844,7 +5845,7 @@ describe('Cloudflare app worker YouTube search proxy', () => {
       );
       expect((await relay()).status).toBe(401);
       expect((await relay()).status).toBe(502);
-      expect((await relay({ CLOUDFLARE_REALTIME_APP_SECRET: '' })).status).toBe(503);
+      expect((await relay({ CLOUDFLARE_REALTIME_API_TOKEN: '' })).status).toBe(503);
       expect(warn.mock.calls).toEqual([
         ['[Realtime] Cloudflare relay refused a request', { action: 'new-session', status: 401 }],
         ['[Realtime] Cloudflare relay failed', { action: 'new-session', reason: 'network_lost' }],
@@ -5890,7 +5891,7 @@ describe('Cloudflare app worker YouTube search proxy', () => {
           get: () => ({
             fetch: async (request: Request) =>
               new URL(request.url).pathname.endsWith('/status')
-                ? Response.json({
+                ? maintenanceControlResponse({
                     enabled: false,
                     revision: 0,
                     updatedAt: null,
@@ -6683,7 +6684,7 @@ describe('Cloudflare app worker admin dashboard', () => {
       get: vi.fn(() => ({
         fetch: vi.fn(async (request: Request) => {
           if (new URL(request.url).pathname === '/internal/service-maintenance/v1/status') {
-            return Response.json({
+            return maintenanceControlResponse({
               enabled: false,
               revision: 0,
               updatedAt: null,
@@ -7874,41 +7875,10 @@ describe('Cloudflare app worker admin dashboard', () => {
     }
   });
 
-  it('migrates legacy announcement current state into the fenced history without losing it', async () => {
-    const store = createKvStore();
-    const legacyCurrent = {
-      id: 'legacy-current',
-      message: 'Current value whose old history write failed',
-      enabled: true,
-      expiresAt: null,
-      updatedAt: '2026-06-17T12:00:00.000Z',
-    };
-    const legacyOlder = {
-      id: 'legacy-older',
-      message: 'Older value',
-      enabled: false,
-      expiresAt: null,
-      updatedAt: '2026-06-16T12:00:00.000Z',
-      action: 'published',
-    };
-    const canonicalLegacyOlder = { ...legacyOlder, action: 'disabled' };
-    const malformedLegacy = {
-      id: '<invalid-id>',
-      message: 'Corrupt history must not block migration',
-      enabled: true,
-      expiresAt: null,
-      updatedAt: '2026-06-15T12:00:00.000Z',
-      action: 'published',
-    };
-    await store.put('admin-announcement.json', JSON.stringify(legacyCurrent));
-    await store.put(
-      'admin-announcement-history.json',
-      JSON.stringify([malformedLegacy, legacyOlder]),
-    );
+  it('replays an announcement write once and lets one of two concurrent writes win', async () => {
     const env = {
       MXQR_ADMIN_PASSWORD: 'admin-password-strong',
       MXQR_ADMIN_SESSION_SECRET: 'test-admin-session-secret-at-least-32',
-      SORO_RSS_BACKUP: store,
       MUSIXQUARE_SERVICE_CONTROL: createAnnouncementControlBinding(),
     };
     const login = await appWorker.fetch(
@@ -7921,19 +7891,7 @@ describe('Cloudflare app worker admin dashboard', () => {
     );
     const cookie = login.headers.get('Set-Cookie')?.split(';')[0] || '';
 
-    const before = await appWorker.fetch(
-      new Request('https://musixquare.com/api/admin/announcement', {
-        headers: { Cookie: cookie },
-      }),
-      env,
-    );
-    await expect(before.json()).resolves.toMatchObject({
-      revision: 0,
-      announcement: legacyCurrent,
-      history: [malformedLegacy, legacyOlder],
-    });
-
-    const migrated = await appWorker.fetch(
+    const saved = await appWorker.fetch(
       new Request('https://musixquare.com/api/admin/announcement', {
         method: 'POST',
         headers: adminMutationHeaders({ Cookie: cookie }),
@@ -7947,16 +7905,12 @@ describe('Cloudflare app worker admin dashboard', () => {
       }),
       env,
     );
-    expect(migrated.status).toBe(200);
-    const migratedPayload = (await migrated.json()) as Record<string, unknown>;
-    expect(migratedPayload).toMatchObject({
+    expect(saved.status).toBe(200);
+    const savedPayload = (await saved.json()) as Record<string, unknown>;
+    expect(savedPayload).toMatchObject({
       revision: 1,
       announcement: { message: 'New canonical value' },
-      history: [
-        { message: 'New canonical value', action: 'published' },
-        { id: 'legacy-current', action: 'published' },
-        canonicalLegacyOlder,
-      ],
+      history: [{ message: 'New canonical value', action: 'published' }],
     });
 
     const replay = await appWorker.fetch(
@@ -7976,8 +7930,8 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(replay.status).toBe(200);
     await expect(replay.json()).resolves.toMatchObject({
       revision: 1,
-      announcement: migratedPayload.announcement,
-      history: migratedPayload.history,
+      announcement: savedPayload.announcement,
+      history: savedPayload.history,
     });
 
     const requests = [
@@ -8009,8 +7963,6 @@ describe('Cloudflare app worker admin dashboard', () => {
       history: [
         { message: expect.stringMatching(/^Concurrent (first|second)$/) },
         { message: 'New canonical value' },
-        { id: 'legacy-current' },
-        canonicalLegacyOlder,
       ],
     });
   });
@@ -8127,7 +8079,6 @@ describe('Cloudflare app worker admin dashboard', () => {
       expiresAt: null,
       expectedRevision: 0,
       requestId: 'announcement-cache-publish',
-      baseHistory: [],
     };
     expect(await updateAdminAnnouncementControl(envA, input)).toMatchObject({ status: 'ok' });
     expect(await read(envA)).toMatchObject({ enabled: true, revision: 1, message: 'New notice' });
@@ -8167,7 +8118,6 @@ describe('Cloudflare app worker admin dashboard', () => {
           expiresAt,
           expectedRevision: revision,
           requestId: `announcement-posted-at-${revision}`,
-          baseHistory: [],
         }),
       ).toMatchObject({ status: 'ok' });
       revision += 1;
@@ -8215,7 +8165,6 @@ describe('Cloudflare app worker admin dashboard', () => {
       expiresAt: null,
       expectedRevision: 0,
       requestId: 'announcement-current-before-mutation',
-      baseHistory: [],
     };
     expect(await updateAdminAnnouncementControl(env, input)).toMatchObject({ status: 'ok' });
     const mutation = updateAdminAnnouncementControl(env, {
@@ -8245,46 +8194,20 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(await current.json()).toMatchObject({ enabled: true, message: 'Next notice' });
   });
 
-  it('does not label invalid legacy announcement storage as an explicit withdrawal', async () => {
-    const store = createKvStore();
-    await store.put('admin-announcement.json', '{invalid json');
-    const response = await appWorker.fetch(
-      new Request('https://musixquare.com/api/announcement/current'),
-      { SORO_RSS_BACKUP: store },
-    );
-    expect(response.status).toBe(503);
-    expect(response.headers.get('Cache-Control')).toBe('no-store, max-age=0');
-    expect(await response.json()).toEqual({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' });
-  });
-
-  it('never revives stale legacy KV when the configured announcement control is unavailable', async () => {
-    const store = createKvStore();
-    await store.put(
-      'admin-announcement.json',
-      JSON.stringify({
-        id: 'stale-legacy',
-        message: 'Must not revive',
-        enabled: true,
-        expiresAt: null,
-        updatedAt: '2026-06-17T12:00:00.000Z',
-      }),
-    );
+  it('answers unavailable when the announcement control does not answer', async () => {
     const env = {
       MXQR_ADMIN_PASSWORD: 'admin-password-strong',
       MXQR_ADMIN_SESSION_SECRET: 'test-admin-session-secret-at-least-32',
-      SORO_RSS_BACKUP: store,
       MUSIXQUARE_SERVICE_CONTROL: {
         idFromName: vi.fn((name: string) => name),
         get: vi.fn(() => ({
           fetch: vi.fn(async (request: Request) => {
             if (new URL(request.url).pathname === '/internal/service-maintenance/v1/status') {
-              return Response.json({
-                serviceStatus: {
-                  enabled: false,
-                  revision: 0,
-                  updatedAt: null,
-                  activatedAt: null,
-                },
+              return maintenanceControlResponse({
+                enabled: false,
+                revision: 0,
+                updatedAt: null,
+                activatedAt: null,
               });
             }
             throw new Error('announcement control offline');
@@ -8333,13 +8256,11 @@ describe('Cloudflare app worker admin dashboard', () => {
           fetch: vi.fn(async (request: Request) => {
             const pathname = new URL(request.url).pathname;
             if (pathname === '/internal/service-maintenance/v1/status') {
-              return Response.json({
-                serviceStatus: {
-                  enabled: false,
-                  revision: 0,
-                  updatedAt: null,
-                  activatedAt: null,
-                },
+              return maintenanceControlResponse({
+                enabled: false,
+                revision: 0,
+                updatedAt: null,
+                activatedAt: null,
               });
             }
             return Response.json({
@@ -8400,13 +8321,11 @@ describe('Cloudflare app worker admin dashboard', () => {
           fetch: vi.fn(async (request: Request) => {
             const pathname = new URL(request.url).pathname;
             if (pathname === '/internal/service-maintenance/v1/status') {
-              return Response.json({
-                serviceStatus: {
-                  enabled: false,
-                  revision: 0,
-                  updatedAt: null,
-                  activatedAt: null,
-                },
+              return maintenanceControlResponse({
+                enabled: false,
+                revision: 0,
+                updatedAt: null,
+                activatedAt: null,
               });
             }
             return Response.json({
@@ -8560,6 +8479,7 @@ describe('Cloudflare app worker admin dashboard', () => {
         };
         const statement = {
           run: vi.fn(async () => executeRun()),
+          all: vi.fn(async () => ({ results: [{ name: 'room_generation' }] })),
           bind: vi.fn((...values: unknown[]) => ({
             run: vi.fn(async () => executeRun(...values)),
             first: vi.fn(async () => rows.get(String(values[0])) || null),
@@ -9505,6 +9425,7 @@ describe('Cloudflare app worker admin dashboard', () => {
     const db = {
       prepare: vi.fn((sql: string) => ({
         run: vi.fn(async () => executeRun(sql, [])),
+        all: vi.fn(async () => ({ results: [{ name: 'room_generation' }] })),
         bind: vi.fn((...values: unknown[]) => ({
           run: vi.fn(async () => executeRun(sql, values)),
           first: vi.fn(async () => rows.get(String(values[0])) || null),
@@ -9847,6 +9768,7 @@ describe('Cloudflare app worker admin dashboard', () => {
         };
         return {
           run: vi.fn(async () => executeRun()),
+          all: vi.fn(async () => ({ results: [{ name: 'room_generation' }] })),
           bind: vi.fn((...values: unknown[]) => ({
             run: vi.fn(async () => executeRun(...values)),
             first: vi.fn(async () => {
@@ -10446,6 +10368,7 @@ describe('Cloudflare app worker Developer API key administration', () => {
         };
         return {
           run: vi.fn(async () => executeRun()),
+          all: vi.fn(async () => ({ results: [{ name: 'room_generation' }] })),
           bind: vi.fn((...values: unknown[]) => ({
             run: vi.fn(async () => executeRun(...values)),
             first: vi.fn(async () => registryRows.get(String(values[0])) || null),

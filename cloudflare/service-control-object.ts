@@ -9,12 +9,17 @@ import {
   ABUSE_RATE_PAIR_OBJECT_NAME_PREFIX,
   ABUSE_RATE_CONSUME_PATH,
   ABUSE_RATE_IDEMPOTENT_CONSUME_PATH,
+  ABUSE_RATE_OPERATION_HISTORY_LIMIT,
+  ABUSE_RATE_OPERATION_ID_RE,
   ABUSE_RATE_PAIR_CONSUME_PATH,
+  ABUSE_RATE_PAIR_PRIMARY_LIMIT,
   ABUSE_RATE_RESPONSE_PROTOCOL,
   ABUSE_RATE_RESPONSE_PROTOCOL_HEADER,
   ABUSE_RATE_RESPONSE_RESULT_HEADER,
+  ABUSE_RATE_RESPONSE_RESULT_MAX_LENGTH,
   ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME,
-  ADMIN_ANNOUNCEMENT_MIGRATION_HEADER,
+  ADMIN_ANNOUNCEMENT_HISTORY_LIMIT,
+  ADMIN_ANNOUNCEMENT_ID_RE,
   ADMIN_ANNOUNCEMENT_STATE_PATH,
   ADMIN_ANNOUNCEMENT_STATUS_PATH,
   APP_BUILD_FLOOR_HISTORY_PATH,
@@ -49,21 +54,14 @@ const SERVICE_CONTROL_STATE_KEY = 'service-maintenance-state';
 const SERVICE_CONTROL_REQUESTS_KEY = 'service-maintenance-requests';
 const SERVICE_CONTROL_REQUEST_HISTORY_LIMIT = SERVICE_CONTROL_HISTORY_LIMIT;
 const SERVICE_CONTROL_REQUEST_ID_RE = /^[A-Za-z0-9_-]{8,128}$/;
-// Keep these in lockstep with service-maintenance.ts. Named abuse-rate
-// Durable Objects own only their counter state, so loading unrelated global
-// maintenance and announcement records on every cold start is unnecessary.
+// Named abuse-rate Durable Objects own only their counter state, so they load
+// none of the global maintenance and announcement records on a cold start.
 const ABUSE_RATE_STATE_KEY = 'abuse-rate-state-v1';
 const ABUSE_RATE_PAIR_STATE_KEY = 'abuse-rate-pair-state-v1';
 const ABUSE_RATE_REQUEST_MAX_BYTES = 1024;
-const ABUSE_RATE_RESPONSE_RESULT_MAX_LENGTH = 2_048;
-const ABUSE_RATE_OPERATION_ID_RE = /^[A-Za-z0-9._:-]{8,64}$/;
-const ABUSE_RATE_OPERATION_HISTORY_LIMIT = 1024;
-const ABUSE_RATE_PAIR_PRIMARY_LIMIT = 1024;
 const ADMIN_ANNOUNCEMENT_STATE_KEY = 'admin-announcement-state';
 const ADMIN_ANNOUNCEMENT_REQUESTS_KEY = 'admin-announcement-requests';
-const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
 const ADMIN_ANNOUNCEMENT_CONTROL_MAX_BYTES = 256 * 1024;
-const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 // App build floor records live only on the main global object, beside the
 // maintenance records but with their own revision, change journal and history.
 const APP_BUILD_FLOOR_STATE_KEY = 'app-build-floor-state';
@@ -220,7 +218,6 @@ interface AdminAnnouncementMutationBody {
   expiresAt: string | null;
   expectedRevision: number;
   requestId: string;
-  baseHistory: AdminAnnouncementHistoryEntry[];
 }
 
 function isUnknownRecord(value: unknown): value is UnknownRecord {
@@ -520,17 +517,16 @@ function appBuildFloorHistoryResponse(
   return serviceControlJson({ history, truncated: history.length !== currentRevision });
 }
 
-function abuseRateResponse(request: Request, body: unknown, status: number = 200): Response {
-  if (request.headers.get(ABUSE_RATE_RESPONSE_PROTOCOL_HEADER) !== ABUSE_RATE_RESPONSE_PROTOCOL) {
-    return serviceControlJson(body, status);
-  }
+// The answer travels in headers alone, so the caller never has to keep a
+// cross-Worker body stream open. An error is its status only.
+function abuseRateResponse(status: number, result?: unknown): Response {
   const headers = new Headers({
     'Cache-Control': 'no-store, max-age=0',
     'X-Content-Type-Options': 'nosniff',
     [ABUSE_RATE_RESPONSE_PROTOCOL_HEADER]: ABUSE_RATE_RESPONSE_PROTOCOL,
   });
-  if (status >= 200 && status < 300) {
-    const encoded = JSON.stringify(body);
+  if (result !== undefined) {
+    const encoded = JSON.stringify(result);
     if (encoded.length > ABUSE_RATE_RESPONSE_RESULT_MAX_LENGTH) {
       return new Response(null, { status: 503, headers });
     }
@@ -619,19 +615,6 @@ function normalizedAdminAnnouncement(
     return null;
   }
   return { ...announcement, action: value.action };
-}
-
-function normalizedAdminAnnouncementHistory(
-  value: unknown,
-): AdminAnnouncementHistoryEntry[] | null {
-  if (!Array.isArray(value)) return null;
-  const history: AdminAnnouncementHistoryEntry[] = [];
-  for (const entry of value) {
-    const normalized = normalizedAdminAnnouncement(entry, { history: true });
-    if (!normalized) return null;
-    history.push(normalized);
-  }
-  return history;
 }
 
 function canonicalAdminAnnouncementState(value: unknown): AdminAnnouncementState | null {
@@ -746,26 +729,17 @@ function adminAnnouncementResponse(
 
 function normalizeAbuseRateState(value: unknown): AbuseRateState | null {
   if (!isUnknownRecord(value)) return null;
-  const isV1 = hasExactKeySet(value, [
-    'v',
-    'limit',
-    'windowMs',
-    'windowStartMs',
-    'resetAtMs',
-    'count',
-  ]);
-  const isV2 = hasExactKeySet(value, [
-    'v',
-    'limit',
-    'windowMs',
-    'windowStartMs',
-    'resetAtMs',
-    'count',
-    'operationIds',
-  ]);
   if (
-    (!isV1 && !isV2) ||
-    (isV1 ? value.v !== 1 : value.v !== 2) ||
+    !hasExactKeySet(value, [
+      'v',
+      'limit',
+      'windowMs',
+      'windowStartMs',
+      'resetAtMs',
+      'count',
+      'operationIds',
+    ]) ||
+    value.v !== 2 ||
     !isSafeInteger(value.limit) ||
     value.limit < 1 ||
     value.limit > 1_000_000 ||
@@ -780,24 +754,17 @@ function normalizeAbuseRateState(value: unknown): AbuseRateState | null {
     !isSafeInteger(value.count) ||
     value.count < 0 ||
     value.count > value.limit ||
-    (isV2 &&
-      (!Array.isArray(value.operationIds) ||
-        value.operationIds.length > Math.min(value.limit, ABUSE_RATE_OPERATION_HISTORY_LIMIT) ||
-        value.operationIds.length > value.count ||
-        new Set(value.operationIds).size !== value.operationIds.length ||
-        value.operationIds.some(
-          (operationId) =>
-            typeof operationId !== 'string' || !ABUSE_RATE_OPERATION_ID_RE.test(operationId),
-        )))
+    !Array.isArray(value.operationIds) ||
+    value.operationIds.length > Math.min(value.limit, ABUSE_RATE_OPERATION_HISTORY_LIMIT) ||
+    value.operationIds.length > value.count ||
+    new Set(value.operationIds).size !== value.operationIds.length ||
+    !value.operationIds.every(
+      (operationId): operationId is string =>
+        typeof operationId === 'string' && ABUSE_RATE_OPERATION_ID_RE.test(operationId),
+    )
   ) {
     return null;
   }
-  const operationIds =
-    isV2 && Array.isArray(value.operationIds)
-      ? value.operationIds.filter(
-          (operationId): operationId is string => typeof operationId === 'string',
-        )
-      : [];
   return {
     v: 2,
     limit: value.limit,
@@ -805,7 +772,7 @@ function normalizeAbuseRateState(value: unknown): AbuseRateState | null {
     windowStartMs: value.windowStartMs,
     resetAtMs: value.resetAtMs,
     count: value.count,
-    operationIds,
+    operationIds: value.operationIds,
   };
 }
 
@@ -1015,7 +982,6 @@ function parseAdminAnnouncementMutationBody(value: unknown): AdminAnnouncementMu
   const keys = Object.keys(value);
   const message = typeof value.message === 'string' ? value.message.trim() : null;
   const expiresAt = parseAnnouncementExpiry(value.expiresAt);
-  const baseHistory = normalizedAdminAnnouncementHistory(value.baseHistory);
   if (
     keys.length !== 6 ||
     !keys.includes('message') ||
@@ -1033,8 +999,8 @@ function parseAdminAnnouncementMutationBody(value: unknown): AdminAnnouncementMu
     value.expectedRevision >= Number.MAX_SAFE_INTEGER ||
     typeof value.requestId !== 'string' ||
     !SERVICE_CONTROL_REQUEST_ID_RE.test(value.requestId) ||
-    !baseHistory ||
-    baseHistory.length > ADMIN_ANNOUNCEMENT_HISTORY_LIMIT
+    !Array.isArray(value.baseHistory) ||
+    value.baseHistory.length > 0
   ) {
     return null;
   }
@@ -1044,14 +1010,12 @@ function parseAdminAnnouncementMutationBody(value: unknown): AdminAnnouncementMu
     expiresAt,
     expectedRevision: value.expectedRevision,
     requestId: value.requestId,
-    baseHistory,
   };
 }
 
 export class MusixquareServiceControl {
   private readonly storage: object;
   private readonly announcementOnly: boolean;
-  private readonly announcementMigrationAllowed: boolean;
   private readonly abuseRatePairOnly: boolean;
   private readonly abuseRateOnly: boolean;
   private serviceStatus: StoredServiceControlState;
@@ -1073,11 +1037,10 @@ export class MusixquareServiceControl {
 
   constructor(state: ServiceControlStatePort) {
     this.storage = state.storage;
-    // The status note shares the announcement records but has no legacy copy,
-    // so only the in-room announcement object may inherit a revision.
-    this.announcementMigrationAllowed = state?.id?.name === ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME;
+    // The status note shares the announcement records.
     this.announcementOnly =
-      this.announcementMigrationAllowed || state?.id?.name === STATUS_NOTE_CONTROL_OBJECT_NAME;
+      state?.id?.name === ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME ||
+      state?.id?.name === STATUS_NOTE_CONTROL_OBJECT_NAME;
     this.abuseRatePairOnly =
       typeof state?.id?.name === 'string' &&
       state.id.name.startsWith(ABUSE_RATE_PAIR_OBJECT_NAME_PREFIX);
@@ -1144,8 +1107,6 @@ export class MusixquareServiceControl {
       const [
         storedState,
         storedRequests,
-        storedAnnouncementState,
-        storedAnnouncementRequests,
         storedAbuseRateState,
         storedAppBuildFloorState,
         storedAppBuildFloorChanges,
@@ -1153,8 +1114,6 @@ export class MusixquareServiceControl {
       ] = await Promise.all([
         storageGet(this.storage, SERVICE_CONTROL_STATE_KEY),
         storageGet(this.storage, SERVICE_CONTROL_REQUESTS_KEY),
-        storageGet(this.storage, ADMIN_ANNOUNCEMENT_STATE_KEY),
-        storageGet(this.storage, ADMIN_ANNOUNCEMENT_REQUESTS_KEY),
         storageGet(this.storage, ABUSE_RATE_STATE_KEY),
         storageGet(this.storage, APP_BUILD_FLOOR_STATE_KEY),
         storageGet(this.storage, APP_BUILD_FLOOR_REQUESTS_KEY),
@@ -1166,16 +1125,6 @@ export class MusixquareServiceControl {
       }
       this.serviceStatus = normalizedStoredState || initialServiceControlState();
       this.requests = normalizeServiceControlRequests(storedRequests);
-      const normalizedAnnouncementState = canonicalAdminAnnouncementState(storedAnnouncementState);
-      if (
-        storedAnnouncementState !== undefined &&
-        storedAnnouncementState !== null &&
-        !normalizedAnnouncementState
-      ) {
-        this.announcementStateInvalid = true;
-      }
-      this.announcementState = normalizedAnnouncementState || initialAdminAnnouncementState();
-      this.announcementRequests = normalizeAdminAnnouncementRequests(storedAnnouncementRequests);
       const normalizedAbuseRateState = normalizeAbuseRateState(storedAbuseRateState);
       if (
         storedAbuseRateState !== undefined &&
@@ -1375,24 +1324,23 @@ export class MusixquareServiceControl {
 
   private async handleAbuseRateConsume(request: Request, idempotent: boolean): Promise<Response> {
     if (this.abuseRateStateInvalid) {
-      return abuseRateResponse(request, { error: 'ABUSE_RATE_STATE_INVALID' }, 503);
+      return abuseRateResponse(503);
     }
     if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') || '')) {
-      return abuseRateResponse(request, { error: 'JSON_REQUIRED' }, 415);
+      return abuseRateResponse(415);
     }
     const declared = request.headers.get('content-length');
     if (
       declared !== null &&
       (!/^\d+$/.test(declared.trim()) || Number(declared) > ABUSE_RATE_REQUEST_MAX_BYTES)
     ) {
-      return abuseRateResponse(request, { error: 'REQUEST_TOO_LARGE' }, 413);
+      return abuseRateResponse(413);
     }
     const parsed = await readPrivateJsonBody(request, ABUSE_RATE_REQUEST_MAX_BYTES);
-    if ('error' in parsed)
-      return abuseRateResponse(request, { error: parsed.error }, parsed.status);
+    if ('error' in parsed) return abuseRateResponse(parsed.status);
     const body = parseAbuseRateConsumeBody(parsed.value, idempotent);
     if (!body) {
-      return abuseRateResponse(request, { error: 'INVALID_REQUEST' }, 400);
+      return abuseRateResponse(400);
     }
 
     return this.withMutation(async () => {
@@ -1433,7 +1381,7 @@ export class MusixquareServiceControl {
         await setAlarm(resetAtMs);
         this.abuseRateAlarmAt = resetAtMs;
       }
-      return abuseRateResponse(request, {
+      return abuseRateResponse(200, {
         allowed,
         limit: body.limit,
         remaining: Math.max(0, body.limit - nextCount),
@@ -1445,24 +1393,23 @@ export class MusixquareServiceControl {
 
   private async handleAbuseRatePairConsume(request: Request): Promise<Response> {
     if (this.abuseRatePairStateInvalid) {
-      return abuseRateResponse(request, { error: 'ABUSE_RATE_PAIR_STATE_INVALID' }, 503);
+      return abuseRateResponse(503);
     }
     if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') || '')) {
-      return abuseRateResponse(request, { error: 'JSON_REQUIRED' }, 415);
+      return abuseRateResponse(415);
     }
     const declared = request.headers.get('content-length');
     if (
       declared !== null &&
       (!/^\d+$/.test(declared.trim()) || Number(declared) > ABUSE_RATE_REQUEST_MAX_BYTES)
     ) {
-      return abuseRateResponse(request, { error: 'REQUEST_TOO_LARGE' }, 413);
+      return abuseRateResponse(413);
     }
     const parsed = await readPrivateJsonBody(request, ABUSE_RATE_REQUEST_MAX_BYTES);
-    if ('error' in parsed)
-      return abuseRateResponse(request, { error: parsed.error }, parsed.status);
+    if ('error' in parsed) return abuseRateResponse(parsed.status);
     const body = parseAbuseRatePairConsumeBody(parsed.value);
     if (!body) {
-      return abuseRateResponse(request, { error: 'INVALID_REQUEST' }, 400);
+      return abuseRateResponse(400);
     }
     const secondaryAbsent = body.secondaryIdentity === null;
 
@@ -1542,7 +1489,7 @@ export class MusixquareServiceControl {
         await setAlarm(resetAtMs);
         this.abuseRateAlarmAt = resetAtMs;
       }
-      return abuseRateResponse(request, {
+      return abuseRateResponse(200, {
         allowed,
         deniedBy: !primaryAllowed ? 'primary' : !secondaryAllowed ? 'secondary' : null,
         primary,
@@ -1566,13 +1513,10 @@ export class MusixquareServiceControl {
     const parsed = await readPrivateJsonBody(request, ADMIN_ANNOUNCEMENT_CONTROL_MAX_BYTES);
     if ('error' in parsed) return serviceControlJson({ error: parsed.error }, parsed.status);
     const body = parseAdminAnnouncementMutationBody(parsed.value);
-    const legacyMigration =
-      this.announcementMigrationAllowed &&
-      request.headers.get(ADMIN_ANNOUNCEMENT_MIGRATION_HEADER) === '1';
     if (!body) {
       return serviceControlJson({ error: 'INVALID_REQUEST' }, 400);
     }
-    const { message, expiresAt, baseHistory } = body;
+    const { message, expiresAt } = body;
 
     return this.withMutation(async () => {
       const replay = this.announcementRequests.find((entry) => entry.requestId === body.requestId);
@@ -1597,18 +1541,7 @@ export class MusixquareServiceControl {
           replayed: true,
         });
       }
-      const migrationBaseRevision =
-        legacyMigration &&
-        this.announcementState.revision === 0 &&
-        this.announcementState.history.length === 0 &&
-        body.expectedRevision > 0 &&
-        baseHistory.length > 0
-          ? body.expectedRevision
-          : null;
-      if (
-        body.expectedRevision !== this.announcementState.revision &&
-        migrationBaseRevision === null
-      ) {
+      if (body.expectedRevision !== this.announcementState.revision) {
         return adminAnnouncementResponse(this.announcementState, 409, {
           error: 'ADMIN_ANNOUNCEMENT_REVISION_CONFLICT',
         });
@@ -1635,16 +1568,12 @@ export class MusixquareServiceControl {
         expiresAt,
         updatedAt: new Date(now).toISOString(),
       };
-      const inheritedHistory =
-        this.announcementState.revision === 0 && this.announcementState.history.length === 0
-          ? baseHistory
-          : this.announcementState.history;
       const nextState = {
-        revision: (migrationBaseRevision ?? this.announcementState.revision) + 1,
+        revision: this.announcementState.revision + 1,
         announcement,
         history: [
           { ...announcement, action: adminAnnouncementAction(announcement) },
-          ...inheritedHistory,
+          ...this.announcementState.history,
         ].slice(0, ADMIN_ANNOUNCEMENT_HISTORY_LIMIT),
       };
       const requestRecord = {
@@ -1676,13 +1605,16 @@ export class MusixquareServiceControl {
     await this.ready;
     const url = new URL(request.url);
     if (url.search || url.hash) return serviceControlJson({ error: 'NOT_FOUND' }, 404);
-    if (
-      this.announcementOnly &&
-      !(
-        (request.method === 'GET' && url.pathname === ADMIN_ANNOUNCEMENT_STATUS_PATH) ||
-        (request.method === 'POST' && url.pathname === ADMIN_ANNOUNCEMENT_STATE_PATH)
-      )
-    ) {
+    if (this.announcementOnly) {
+      if (request.method === 'GET' && url.pathname === ADMIN_ANNOUNCEMENT_STATUS_PATH) {
+        if (this.announcementStateInvalid) {
+          return serviceControlJson({ error: 'ADMIN_ANNOUNCEMENT_STATE_INVALID' }, 503);
+        }
+        return adminAnnouncementResponse(this.announcementState);
+      }
+      if (request.method === 'POST' && url.pathname === ADMIN_ANNOUNCEMENT_STATE_PATH) {
+        return this.handleAnnouncementMutation(request);
+      }
       return serviceControlJson({ error: 'NOT_FOUND' }, 404);
     }
     if (this.abuseRatePairOnly) {
@@ -1710,15 +1642,6 @@ export class MusixquareServiceControl {
         request,
         url.pathname === ABUSE_RATE_IDEMPOTENT_CONSUME_PATH,
       );
-    }
-    if (request.method === 'GET' && url.pathname === ADMIN_ANNOUNCEMENT_STATUS_PATH) {
-      if (this.announcementStateInvalid) {
-        return serviceControlJson({ error: 'ADMIN_ANNOUNCEMENT_STATE_INVALID' }, 503);
-      }
-      return adminAnnouncementResponse(this.announcementState);
-    }
-    if (request.method === 'POST' && url.pathname === ADMIN_ANNOUNCEMENT_STATE_PATH) {
-      return this.handleAnnouncementMutation(request);
     }
     if (request.method === 'GET' && url.pathname === SERVICE_CONTROL_HISTORY_PATH) {
       return serviceControlHistoryResponse(this.serviceStatus, this.requests);

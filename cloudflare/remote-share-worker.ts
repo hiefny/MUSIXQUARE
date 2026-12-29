@@ -29,7 +29,6 @@
  * - MXQR_CAPABILITY_SECRET: required for /session in production. When unset
  *     /session returns 503 CAPABILITY_NOT_CONFIGURED unless the dangerous
  *     MXQR_ALLOW_UNGUARDED_REMOTE_SHARE override is set.
- * - REMOTE_SHARE_CAPABILITY_SECRET: optional override for /session capability HMAC
  *
  * Dangerous bypass flags (asserted by scripts/assert-production-security-config.mts):
  * - MXQR_ALLOW_UNGUARDED_REMOTE_SHARE: permit /session without capability when
@@ -104,11 +103,7 @@ interface DurableObjectStatePort {
 }
 
 interface RemoteShareEnvPort {
-  readonly ADMIN_METRICS_DB?: unknown;
   readonly ALLOWED_ORIGINS?: unknown;
-  readonly ALLOW_UNGUARDED_REMOTE_SHARE?: unknown;
-  readonly CAPABILITY_HMAC_SECRET?: unknown;
-  readonly CAPABILITY_SECRET?: unknown;
   readonly CF_VERSION_METADATA?: unknown;
   readonly IP_UPLOADS_PER_WINDOW?: unknown;
   readonly MUSIXQUARE_ADMIN_DB?: unknown;
@@ -124,7 +119,6 @@ interface RemoteShareEnvPort {
   readonly R2_SECRET_ACCESS_KEY?: unknown;
   readonly RATE_LIMIT_WINDOW_SECONDS?: unknown;
   readonly REMOTE_SHARE_BUCKET?: R2BucketPort;
-  readonly REMOTE_SHARE_CAPABILITY_SECRET?: unknown;
   readonly REMOTE_SHARE_QUOTA?: unknown;
   readonly REMOTE_SHARE_SIGNING_SECRET?: unknown;
   readonly ROOM_STORAGE_QUOTA_BYTES?: unknown;
@@ -599,7 +593,7 @@ async function recordRoomUploadAssertionMetric(
   event: RoomUploadAssertionMetric,
   now = Date.now(),
 ): Promise<void> {
-  const candidate = env.MUSIXQUARE_ADMIN_DB ?? env.ADMIN_METRICS_DB;
+  const candidate = env.MUSIXQUARE_ADMIN_DB;
   if (!ROOM_UPLOAD_ASSERTION_METRICS.has(event) || !isD1Database(candidate)) return;
   const db = candidate;
   const bucketMinute = Math.floor(now / 60_000);
@@ -670,13 +664,7 @@ async function deferRejectedRoomUploadAssertionMetric(
 }
 
 function configuredCapabilitySecret(env: RemoteShareEnvPort): string {
-  return String(
-    env.REMOTE_SHARE_CAPABILITY_SECRET ||
-      env.MXQR_CAPABILITY_SECRET ||
-      env.CAPABILITY_HMAC_SECRET ||
-      env.CAPABILITY_SECRET ||
-      '',
-  ).trim();
+  return String(env.MXQR_CAPABILITY_SECRET || '').trim();
 }
 
 function getCapabilitySecret(env: RemoteShareEnvPort): string {
@@ -694,9 +682,7 @@ function isCapabilityRequired(env: RemoteShareEnvPort): boolean {
 }
 
 function allowUnguardedRemoteShare(env: RemoteShareEnvPort): boolean {
-  const raw = String(
-    env.MXQR_ALLOW_UNGUARDED_REMOTE_SHARE ?? env.ALLOW_UNGUARDED_REMOTE_SHARE ?? 'false',
-  )
+  const raw = String(env.MXQR_ALLOW_UNGUARDED_REMOTE_SHARE ?? 'false')
     .trim()
     .toLowerCase();
   return raw === '1' || raw === 'true' || raw === 'yes';

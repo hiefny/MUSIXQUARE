@@ -70,6 +70,8 @@ import {
 import { isValidPeerId } from './signaling-protocol.ts';
 import { clientAddressPrefix } from './standard-room-pin-membership.ts';
 import {
+  ADMIN_ANNOUNCEMENT_HISTORY_LIMIT,
+  ADMIN_ANNOUNCEMENT_ID_RE,
   consumeAbuseRateLimit,
   consumeAbuseRateLimitPair,
   readAdminAnnouncementControl,
@@ -281,35 +283,10 @@ export interface AppConfiguredBindings {
 }
 
 interface AppEnv extends Partial<AppConfiguredBindings> {
-  ADMIN_METRICS_DB?: D1Database;
-  MUSIXQUARE_ADMIN_CONFIG?: AppKvNamespace;
-  ADMIN_PASSWORD?: string;
-  ADMIN_SESSION_SECRET?: string;
-  ALLOW_UNGUARDED_PAID_APIS?: string;
-  CAPABILITY_HMAC_SECRET?: string;
-  CAPABILITY_POW_DIFFICULTY?: string;
-  CAPABILITY_POW_TTL?: string;
-  CAPABILITY_SECRET?: string;
-  CAPABILITY_TTL?: string;
-  CF_TURN_API_TOKEN?: string;
-  CF_TURN_KEY_ID?: string;
-  CF_TURN_TTL?: string;
-  CLOUDFLARE_API_TOKEN?: string;
-  CLOUDFLARE_CALLS_API_TOKEN?: string;
-  CLOUDFLARE_CALLS_APP_ID?: string;
-  CLOUDFLARE_CALLS_APP_SECRET?: string;
   CLOUDFLARE_REALTIME_API_TOKEN?: string;
   CLOUDFLARE_REALTIME_APP_ID?: string;
-  CLOUDFLARE_REALTIME_APP_SECRET?: string;
-  CLOUDFLARE_SFU_API_TOKEN?: string;
-  CLOUDFLARE_SFU_APP_ID?: string;
-  CLOUDFLARE_SFU_APP_SECRET?: string;
-  CLOUDFLARE_TURNSTILE_SECRET_KEY?: string;
-  CLOUDFLARE_TURNSTILE_SITE_KEY?: string;
   CLOUDFLARE_TURN_API_TOKEN?: string;
   CLOUDFLARE_TURN_KEY_ID?: string;
-  CORS_ALLOWED_ORIGINS?: string;
-  DISABLE_TURNSTILE?: string;
   MXQR_ADMIN_PASSWORD?: string;
   MXQR_ADMIN_SESSION_SECRET?: string;
   MXQR_ALLOW_UNGUARDED_PAID_APIS?: string;
@@ -324,12 +301,9 @@ interface AppEnv extends Partial<AppConfiguredBindings> {
   MXQR_TURNSTILE_ALLOWED_HOSTNAMES?: string;
   SORO_RSS_URL?: string;
   TRUSTED_CORS_ORIGINS?: string;
-  TURNSTILE_ALLOWED_HOSTNAMES?: string;
-  TURNSTILE_DISABLED?: string;
   TURNSTILE_SECRET_KEY?: string;
   TURNSTILE_SITE_KEY?: string;
   YOUTUBE_API_KEY?: string;
-  YOUTUBE_DATA_API_KEY?: string;
   YOUTUBE_REGION_CODE?: string;
   YOUTUBE_RELEVANCE_LANGUAGE?: string;
 }
@@ -442,10 +416,6 @@ const SORO_RSS_DEFAULT_URL = 'https://app.trysoro.com/api/rss/a07c133f-e3b9-401e
 const SORO_RSS_BACKUP_KEY = 'soro-rss-latest-good.xml';
 const SORO_RSS_BACKUP_META_KEY = 'soro-rss-latest-good.meta.json';
 const SORO_HIDDEN_SLUGS_KEY = 'soro-hidden-slugs.json';
-const ADMIN_ANNOUNCEMENT_KEY = 'admin-announcement.json';
-const ADMIN_ANNOUNCEMENT_HISTORY_KEY = 'admin-announcement-history.json';
-const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
-const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 const ADMIN_MAINTENANCE_PREVIEW_PATH = '/admin/maintenance-preview';
 const ADMIN_STATUS_NOTE_PATH = '/api/admin/status-note';
 const ADMIN_ASSET_VERSION = '9.0.890';
@@ -899,20 +869,26 @@ function withFacadeProRoomCookies(response: Response, roomCode: string) {
   });
 }
 
+function readProRoomRegistration(db: AppD1Database, roomCode: string) {
+  return db
+    .prepare(
+      `SELECT status, suspension_reason, room_generation
+         FROM ${ADMIN_PRO_ROOM_REGISTRY_TABLE}
+        WHERE room_code = ?1 LIMIT 1`,
+    )
+    .bind(roomCode)
+    .first<{
+      status: string;
+      suspension_reason: string | null;
+      room_generation: number | string;
+    }>();
+}
+
 async function preflightRegisteredProBotRoom(env: AppEnv, roomCode: string) {
   const db = getAdminDb(env);
   if (!db?.prepare) return 'BOT_UNAVAILABLE';
   try {
-    const statement = db
-      .prepare(
-        `SELECT status, room_generation FROM ${ADMIN_PRO_ROOM_REGISTRY_TABLE}
-         WHERE room_code = ?1 LIMIT 1`,
-      )
-      .bind(roomCode);
-    const row =
-      typeof statement.first === 'function'
-        ? await statement.first()
-        : (await statement.all())?.results?.[0] || null;
+    const row = await readProRoomRegistration(db, roomCode);
     if (row?.status !== 'registered') return 'BOT_ROOM_ONLY';
     const roomGeneration = Number(row.room_generation);
     return isProRoomGeneration(roomGeneration) ? { roomGeneration } : 'BOT_UNAVAILABLE';
@@ -925,17 +901,7 @@ async function preflightRegisteredProBotRoom(env: AppEnv, roomCode: string) {
 async function preflightRegisteredProRoomAccountLink(env: AppEnv, roomCode: string) {
   const db = getAdminDb(env);
   if (!db?.prepare) return null;
-  const statement = db
-    .prepare(
-      `SELECT status, room_generation FROM ${ADMIN_PRO_ROOM_REGISTRY_TABLE}
-       WHERE room_code = ?1 LIMIT 1`,
-    )
-    .bind(roomCode);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first<{ status: string; room_generation: number | string }>()
-      : (await statement.all<{ status: string; room_generation: number | string }>()).results[0] ||
-        null;
+  const row = await readProRoomRegistration(db, roomCode);
   // `registered` includes an unactivated room: activation is precisely where
   // its first owner/account cleanup edge can be created. Provisioning,
   // suspended and permanently decommissioned rooms must never grow the
@@ -948,27 +914,7 @@ async function preflightRegisteredProRoomAccountLink(env: AppEnv, roomCode: stri
 async function preflightOwnershipTransferAccountLink(env: AppEnv, roomCode: string) {
   const db = getAdminDb(env);
   if (!db?.prepare) return null;
-  const statement = db
-    .prepare(
-      `SELECT status, suspension_reason, room_generation
-         FROM ${ADMIN_PRO_ROOM_REGISTRY_TABLE}
-        WHERE room_code = ?1 LIMIT 1`,
-    )
-    .bind(roomCode);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first<{
-          status: string;
-          suspension_reason: string | null;
-          room_generation: number | string;
-        }>()
-      : (
-          await statement.all<{
-            status: string;
-            suspension_reason: string | null;
-            room_generation: number | string;
-          }>()
-        ).results[0] || null;
+  const row = await readProRoomRegistration(db, roomCode);
   // Suspending the room ended every link issued before, so a retry cannot help.
   if (row?.status === 'suspended' && row.suspension_reason === 'operator_suspended') {
     return 'ROOM_SUSPENDED';
@@ -1003,10 +949,7 @@ async function repairUnforwardedAccountProRoomLink(
          LIMIT 1`,
       )
       .bind(roomCode, roomGeneration);
-    const completed =
-      typeof statement.first === 'function'
-        ? await statement.first()
-        : (await statement.all()).results[0] || null;
+    const completed = await statement.first();
     if (completed?.room_code !== roomCode || Number(completed.room_generation) !== roomGeneration) {
       return false;
     }
@@ -1234,9 +1177,14 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
           );
           if (!assertion) throw new Error('PRO_ACCOUNT_ASSERTION_UNAVAILABLE');
           if (assertion && upstreamPath !== accountLeaseAssertionPath) {
-            const confirmedRoomLink = ownershipTransferPath
-              ? await preflightOwnershipTransferAccountLink(env, roomCode)
-              : await preflightRegisteredProRoomAccountLink(env, roomCode);
+            // Joining and linking only signed the assertion since the first
+            // read, and the read after the write below still catches a room
+            // that changed. The other routes ask again before they go on.
+            const confirmedRoomLink = !accountRequired
+              ? roomLink
+              : ownershipTransferPath
+                ? await preflightOwnershipTransferAccountLink(env, roomCode)
+                : await preflightRegisteredProRoomAccountLink(env, roomCode);
             if (
               confirmedRoomLink === 'ROOM_SUSPENDED' ||
               confirmedRoomLink?.roomGeneration !== roomLink.roomGeneration
@@ -1510,18 +1458,12 @@ function jsonBodyError(result: JsonBodyReadResult, headers: HeadersInit = {}) {
   return json({ error: 'Invalid JSON body' }, 400, headers);
 }
 
-function withSecurityHeaders(
-  response: Response,
-  extraHeaders: Headers | Record<string, string | null> = {},
-) {
+function withSecurityHeaders(response: Response, extraHeaders: Record<string, string | null> = {}) {
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     headers.set(name, value);
   }
-  // Object.entries(new Headers()) is empty in the original JavaScript runtime.
-  // Keep that behavior for callers that redundantly pass the response Headers.
-  const extraEntries = extraHeaders instanceof Headers ? [] : Object.entries(extraHeaders);
-  for (const [name, value] of extraEntries) {
+  for (const [name, value] of Object.entries(extraHeaders)) {
     if (value === null) headers.delete(name);
     else headers.set(name, value);
   }
@@ -1549,7 +1491,7 @@ function normalizeCorsOrigin(value: unknown) {
 }
 
 function configuredTrustedOrigins(env: AppEnv) {
-  const raw = env.TRUSTED_CORS_ORIGINS || env.CORS_ALLOWED_ORIGINS || '';
+  const raw = env.TRUSTED_CORS_ORIGINS || '';
   if (typeof raw !== 'string' || !raw.trim()) return new Set();
   return new Set(
     raw
@@ -1774,20 +1716,15 @@ function rateLimitUnavailableResponse(headers: HeadersInit = {}) {
 }
 
 function getTurnstileSiteKey(env: AppEnv) {
-  return env.TURNSTILE_SITE_KEY || env.CLOUDFLARE_TURNSTILE_SITE_KEY || '';
+  return env.TURNSTILE_SITE_KEY || '';
 }
 
 function getTurnstileSecret(env: AppEnv) {
-  return env.TURNSTILE_SECRET_KEY || env.CLOUDFLARE_TURNSTILE_SECRET_KEY || '';
+  return env.TURNSTILE_SECRET_KEY || '';
 }
 
 function isTurnstileDisabled(env: AppEnv) {
-  const raw = String(
-    env.MXQR_TURNSTILE_DISABLED ?? env.TURNSTILE_DISABLED ?? env.DISABLE_TURNSTILE ?? 'false',
-  )
-    .trim()
-    .toLowerCase();
-  return raw === '1' || raw === 'true' || raw === 'yes';
+  return isTruthyConfigValue(env.MXQR_TURNSTILE_DISABLED);
 }
 
 function isTurnstileConfigured(env: AppEnv) {
@@ -1807,7 +1744,7 @@ function normalizeHostname(value: string) {
 }
 
 function configuredTurnstileHostnames(env: AppEnv) {
-  const raw = env.MXQR_TURNSTILE_ALLOWED_HOSTNAMES || env.TURNSTILE_ALLOWED_HOSTNAMES || '';
+  const raw = env.MXQR_TURNSTILE_ALLOWED_HOSTNAMES || '';
   if (typeof raw !== 'string' || !raw.trim()) return [];
   return raw
     .split(/[\s,]+/)
@@ -1842,10 +1779,7 @@ function isAllowedTurnstileHostname(hostname: string, env: AppEnv) {
 }
 
 function allowUnguardedPaidApis(env: AppEnv) {
-  const raw = String(env.MXQR_ALLOW_UNGUARDED_PAID_APIS ?? env.ALLOW_UNGUARDED_PAID_APIS ?? 'false')
-    .trim()
-    .toLowerCase();
-  return raw === '1' || raw === 'true' || raw === 'yes';
+  return isTruthyConfigValue(env.MXQR_ALLOW_UNGUARDED_PAID_APIS);
 }
 
 function boundedCapabilityInteger(
@@ -1859,7 +1793,7 @@ function boundedCapabilityInteger(
   return Math.min(maximum, Math.max(minimum, parsed));
 }
 
-function isTruthyConfigValue(value: string) {
+function isTruthyConfigValue(value: string | undefined) {
   const normalized = String(value ?? '')
     .trim()
     .toLowerCase();
@@ -1867,17 +1801,12 @@ function isTruthyConfigValue(value: string) {
 }
 
 function getCapabilitySecret(env: AppEnv) {
-  const secret = String(
-    env.MXQR_CAPABILITY_SECRET || env.CAPABILITY_HMAC_SECRET || env.CAPABILITY_SECRET || '',
-  );
+  const secret = String(env.MXQR_CAPABILITY_SECRET || '');
   return secret.length >= HMAC_SECRET_MIN_LENGTH ? secret : '';
 }
 
 function hasInvalidCapabilitySecret(env: AppEnv) {
-  const secret = String(
-    env.MXQR_CAPABILITY_SECRET || env.CAPABILITY_HMAC_SECRET || env.CAPABILITY_SECRET || '',
-  );
-  return secret.length > 0 && secret.length < HMAC_SECRET_MIN_LENGTH;
+  return Boolean(env.MXQR_CAPABILITY_SECRET) && !getCapabilitySecret(env);
 }
 
 function isCapabilityAuthEnabled(env: AppEnv) {
@@ -1886,7 +1815,7 @@ function isCapabilityAuthEnabled(env: AppEnv) {
 
 function parseCapabilityTtl(env: AppEnv) {
   return boundedCapabilityInteger(
-    env.MXQR_CAPABILITY_TTL || env.CAPABILITY_TTL,
+    env.MXQR_CAPABILITY_TTL,
     CAPABILITY_TOKEN_TTL_DEFAULT,
     CAPABILITY_TOKEN_TTL_MIN,
     CAPABILITY_TOKEN_TTL_MAX,
@@ -1895,7 +1824,7 @@ function parseCapabilityTtl(env: AppEnv) {
 
 function parseCapabilityPowDifficulty(env: AppEnv, fallback = CAPABILITY_POW_DIFFICULTY_DEFAULT) {
   return boundedCapabilityInteger(
-    env.MXQR_CAPABILITY_POW_DIFFICULTY || env.CAPABILITY_POW_DIFFICULTY,
+    env.MXQR_CAPABILITY_POW_DIFFICULTY,
     fallback,
     CAPABILITY_POW_DIFFICULTY_MIN,
     CAPABILITY_POW_DIFFICULTY_MAX,
@@ -1904,7 +1833,7 @@ function parseCapabilityPowDifficulty(env: AppEnv, fallback = CAPABILITY_POW_DIF
 
 function parseCapabilityPowTtl(env: AppEnv) {
   return boundedCapabilityInteger(
-    env.MXQR_CAPABILITY_POW_TTL || env.CAPABILITY_POW_TTL,
+    env.MXQR_CAPABILITY_POW_TTL,
     CAPABILITY_POW_TTL_DEFAULT,
     CAPABILITY_POW_TTL_MIN,
     CAPABILITY_POW_TTL_MAX,
@@ -1912,7 +1841,7 @@ function parseCapabilityPowTtl(env: AppEnv) {
 }
 
 function isCapabilityPowAdaptiveEnabled(env: AppEnv) {
-  return isTruthyConfigValue(env.MXQR_CAPABILITY_POW_ADAPTIVE_ENABLED || '');
+  return isTruthyConfigValue(env.MXQR_CAPABILITY_POW_ADAPTIVE_ENABLED);
 }
 
 function parseCapabilityPowMaxDifficulty(env: AppEnv, baselineDifficulty: number) {
@@ -2183,15 +2112,13 @@ async function createCapabilityToken(
   scopes: string[],
   request: Request,
   env: AppEnv,
-  method: string,
   anchor: { iat: number; jti?: string } | null = null,
 ) {
   const secret = getCapabilitySecret(env);
   const ttl = parseCapabilityTtl(env);
   const now = Math.floor(Date.now() / 1000);
-  // Tokens are base64url-encoded, not encrypted. Do not embed the minting
-  // method because it would disclose the active verification path.
-  void method;
+  // Tokens are base64url-encoded, not encrypted. They do not name the minting
+  // method because that would disclose the active verification path.
   const payload = {
     v: 1,
     scopes,
@@ -2431,11 +2358,11 @@ function getAdminPassword(env: AppEnv) {
   // Secrets are opaque bytes-as-text. Leading/trailing whitespace is part of
   // the configured credential and must never be normalized into a different
   // password accepted by the login endpoint.
-  return String(env.MXQR_ADMIN_PASSWORD || env.ADMIN_PASSWORD || '');
+  return String(env.MXQR_ADMIN_PASSWORD || '');
 }
 
 function getAdminSessionSecret(env: AppEnv) {
-  return String(env.MXQR_ADMIN_SESSION_SECRET || env.ADMIN_SESSION_SECRET || '');
+  return String(env.MXQR_ADMIN_SESSION_SECRET || '');
 }
 
 // Password guesses count per address block: a client can move freely inside
@@ -2461,7 +2388,7 @@ function isAdminConfigured(env: AppEnv) {
 }
 
 function getAdminDb(env: AppEnv) {
-  return env.MUSIXQUARE_ADMIN_DB || env.ADMIN_METRICS_DB || null;
+  return env.MUSIXQUARE_ADMIN_DB || null;
 }
 
 async function verifyAdminPassword(password: string, env: AppEnv) {
@@ -2483,13 +2410,8 @@ function readCookies(request: Request) {
   return cookies;
 }
 
-function adminCookieHeader(token: string, request: Request, maxAge = ADMIN_SESSION_TTL_SECONDS) {
-  void request;
+function adminCookieHeader(token: string, maxAge = ADMIN_SESSION_TTL_SECONDS) {
   return `${ADMIN_SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Strict; Secure; Max-Age=${maxAge}`;
-}
-
-function clearAdminCookieHeader(request: Request) {
-  return adminCookieHeader('', request, 0);
 }
 
 async function createAdminSessionToken(env: AppEnv) {
@@ -2605,17 +2527,16 @@ async function handleAdminLogin(request: Request, env: AppEnv) {
     },
     200,
     {
-      'Set-Cookie': adminCookieHeader(token, request),
+      'Set-Cookie': adminCookieHeader(token),
     },
   );
 }
 
-async function handleAdminLogout(request: Request, env: AppEnv) {
+function handleAdminLogout(request: Request) {
   const methodError = adminApiMethodAllowed(request, ['POST']);
   if (methodError) return methodError;
-  void env;
   return json({ ok: true }, 200, {
-    'Set-Cookie': clearAdminCookieHeader(request),
+    'Set-Cookie': adminCookieHeader('', 0),
   });
 }
 
@@ -2755,13 +2676,9 @@ async function ensureAdminProRoomRegistry(db: D1Database) {
         )`,
       )
       .run();
-    const registryColumnStatement = db.prepare(
-      `PRAGMA table_info(${ADMIN_PRO_ROOM_REGISTRY_TABLE})`,
-    );
-    const registryColumns =
-      typeof registryColumnStatement.all === 'function'
-        ? await registryColumnStatement.all<{ name: unknown }>()
-        : { results: [] as { name: unknown }[] };
+    const registryColumns = await db
+      .prepare(`PRAGMA table_info(${ADMIN_PRO_ROOM_REGISTRY_TABLE})`)
+      .all<{ name: unknown }>();
     if (
       !(registryColumns?.results || []).some(
         (column: { name: unknown }) => String(column?.name || '') === 'room_generation',
@@ -3226,11 +3143,9 @@ async function ensureAdminProRoomRegistry(db: D1Database) {
         )`,
       )
       .run();
-    const auditColumnStatement = db.prepare(`PRAGMA table_info(${ADMIN_PRO_ROOM_AUDIT_TABLE})`);
-    const auditColumns =
-      typeof auditColumnStatement.all === 'function'
-        ? await auditColumnStatement.all<{ name: unknown }>()
-        : { results: [] as { name: unknown }[] };
+    const auditColumns = await db
+      .prepare(`PRAGMA table_info(${ADMIN_PRO_ROOM_AUDIT_TABLE})`)
+      .all<{ name: unknown }>();
     if (
       !(auditColumns?.results || []).some(
         (column: { name: unknown }) => String(column?.name || '') === 'room_generation',
@@ -3531,10 +3446,7 @@ async function readAdminProRoom(db: D1Database | null, roomCode: string) {
        WHERE room_code = ?1 LIMIT 1`,
     )
     .bind(roomCode);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   return normalizeAdminProRoomRow(row);
 }
 
@@ -3549,10 +3461,7 @@ async function isAdminProRoomGenerationReuseReady(db: D1Database) {
          LIMIT 1`,
       )
       .bind(ADMIN_PRO_ROOM_GENERATION_CONTRACT_VERSION);
-    const row =
-      typeof statement.first === 'function'
-        ? await statement.first()
-        : (await statement.all())?.results?.[0] || null;
+    const row = await statement.first();
     return (
       row?.status === 'ready' &&
       Number(row.ever_enabled) === 1 &&
@@ -3591,10 +3500,7 @@ async function readAdminProRoomAllocationEvidence(
          ) AS has_history`,
     )
     .bind(...(roomGeneration === null ? [roomCode] : [roomCode, roomGeneration]));
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   return {
     hasAllocation: Number(row?.has_allocation) === 1,
     hasHistory: Number(row?.has_history) === 1,
@@ -4019,11 +3925,8 @@ async function markAdminProRoomOperationalState(
 
 async function reconcileAdminProRoomStatus(
   env: AppEnv,
-  db: D1Database,
-  roomOrCode: string | { roomCode: string; roomGeneration: number; status: string },
+  room: { roomCode: string; roomGeneration: number; status: string },
 ) {
-  const room = typeof roomOrCode === 'string' ? await readAdminProRoom(db, roomOrCode) : roomOrCode;
-  if (!room) return null;
   const { roomCode, roomGeneration } = room;
   const statusResult = await callProRoomAdminObject(
     env,
@@ -4045,7 +3948,6 @@ async function reconcileAdminProRoomStatus(
   const suspensionReason =
     payload.status === 'suspended' &&
     typeof payload.suspensionReason === 'string' &&
-    payload.suspensionReason !== null &&
     ['operator_suspended', 'owner_account_deleted', 'ownership_transfer_pending'].includes(
       payload.suspensionReason,
     )
@@ -4070,7 +3972,6 @@ async function reconcileAdminProRoomStatus(
 
 async function reconcileStaleAdminProRoomActivations(
   env: AppEnv,
-  db: D1Database,
   rooms: Array<{
     roomCode: string;
     roomGeneration: number;
@@ -4098,7 +3999,7 @@ async function reconcileStaleAdminProRoomActivations(
     .slice(0, ADMIN_PRO_ROOM_ACTIVATION_RECONCILE_BATCH_SIZE);
   if (candidates.length === 0) return false;
   const results = await Promise.allSettled(
-    candidates.map((room) => reconcileAdminProRoomStatus(env, db, room)),
+    candidates.map((room) => reconcileAdminProRoomStatus(env, room)),
   );
   return results.some(
     (result) =>
@@ -4108,11 +4009,10 @@ async function reconcileStaleAdminProRoomActivations(
 
 export async function reconcileStaleAdminProRoomActivationsForTests(
   env: unknown,
-  db: unknown,
   rooms: unknown,
   nowMs: number = Date.now(),
 ) {
-  if (!isAppEnv(env) || !isAppD1Database(db) || !Array.isArray(rooms)) {
+  if (!isAppEnv(env) || !Array.isArray(rooms)) {
     throw new TypeError('PRO room activation reconciliation input unavailable');
   }
   const candidates = rooms.filter(
@@ -4132,7 +4032,7 @@ export async function reconcileStaleAdminProRoomActivationsForTests(
       typeof room.activationState === 'string' &&
       typeof room.updatedAt === 'number',
   );
-  return reconcileStaleAdminProRoomActivations(env, db, candidates, nowMs);
+  return reconcileStaleAdminProRoomActivations(env, candidates, nowMs);
 }
 
 async function adminProRoomAuditActor(request: Request, env: AppEnv) {
@@ -4357,13 +4257,8 @@ async function readLegacyOwnerDetachIntent(
       `authority:${expectedOwnerAuthorityEpoch}:upgrade-bootstrap:retained:%`,
       `authority:${expectedOwnerAuthorityEpoch}:supersede:%`,
     );
-  let rows: { id: unknown; action: unknown; result: unknown }[];
-  if (typeof statement.all === 'function') {
-    rows = (await statement.all<{ id: unknown; action: unknown; result: unknown }>()).results || [];
-  } else {
-    const row = await statement.first<{ id: unknown; action: unknown; result: unknown }>();
-    rows = row ? [row] : [];
-  }
+  const rows =
+    (await statement.all<{ id: unknown; action: unknown; result: unknown }>()).results || [];
   let effectiveIntent: LegacyOwnerDetachIntent | null = null;
   for (const row of rows) {
     const auditId = Number(row?.id);
@@ -4637,10 +4532,7 @@ async function completeLegacyOwnerDetachAudit(
         LIMIT 1`,
     )
     .bind(ADMIN_LEGACY_OWNER_DETACH_COMPLETE_ACTION, roomCode, roomGeneration, completionPrefix);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   if (Number(row?.completed) !== 1) {
     throw new Error('Legacy-owner detach completion audit unavailable');
   }
@@ -4849,10 +4741,7 @@ async function isActiveProGrantAccount(env: AppEnv, accountId: string) {
         )
       LIMIT 1`,
   ).bind(accountId);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   return Number(row?.active) === 1;
 }
 
@@ -5335,10 +5224,7 @@ async function retireDecommissionedAccountProRoomEdges(
       `SELECT revision, completed_at, room_code, room_generation
          FROM mxqr_pro_room_retirement_cursor WHERE singleton = 1`,
     );
-    const row =
-      typeof cursorStatement.first === 'function'
-        ? await cursorStatement.first()
-        : (await cursorStatement.all()).results[0];
+    const row = await cursorStatement.first();
     const reset =
       row?.completed_at === null && row.room_code === null && row.room_generation === null;
     if (
@@ -5617,10 +5503,7 @@ async function readActiveOwnerTransferTarget(env: AppEnv, targetAccountId: strin
         LIMIT 1`,
     )
     .bind(targetAccountId);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   if (
     row?.account_id !== targetAccountId ||
     typeof row.nickname !== 'string' ||
@@ -5666,18 +5549,10 @@ async function resolveActiveOwnerTransferTarget(env: AppEnv, targetReference: un
         LIMIT 1`,
     )
     .bind(nicknameKey, normalizedNickname);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first<{
-          account_id: unknown;
-          nickname: unknown;
-        }>()
-      : (
-          await statement.all<{
-            account_id: unknown;
-            nickname: unknown;
-          }>()
-        ).results[0] || null;
+  const row = await statement.first<{
+    account_id: unknown;
+    nickname: unknown;
+  }>();
   const storedNickname = normalizeAccountNickname(row?.nickname);
   if (
     typeof row?.account_id !== 'string' ||
@@ -5974,9 +5849,7 @@ async function readAdminDeveloperApiKey(
        LIMIT 1`,
     )
     .bind(roomCode, roomGeneration, keyId);
-  return typeof statement.first === 'function'
-    ? await statement.first()
-    : (await statement.all())?.results?.[0] || null;
+  return await statement.first();
 }
 
 function recoverAdminDeveloperApiKeyReplay(
@@ -6058,10 +5931,7 @@ async function developerApiAuthorityFenceIsActive(
         LIMIT 1`,
     )
     .bind(roomCode, roomGeneration);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   return row?.status === 'active';
 }
 
@@ -6381,10 +6251,7 @@ async function revokeDeveloperApiKeysForAuthorityChange(
         LIMIT 1`,
     )
     .bind(roomCode, roomGeneration);
-  const fence =
-    typeof fenceStatement.first === 'function'
-      ? await fenceStatement.first<{ fence_digest: unknown; status: unknown }>()
-      : (await fenceStatement.all<{ fence_digest: unknown; status: unknown }>()).results[0] || null;
+  const fence = await fenceStatement.first<{ fence_digest: unknown; status: unknown }>();
   if (
     !fence ||
     fence.fence_digest !== fenceDigest ||
@@ -6455,10 +6322,7 @@ async function clearDeveloperApiAuthorityFence(
         LIMIT 1`,
     )
     .bind(roomCode, roomGeneration);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   return row?.status === 'cleared' && row?.fence_digest === fenceDigest;
 }
 
@@ -6979,10 +6843,7 @@ async function readOwnerTransferSaga(
             LIMIT 1`,
         )
         .bind(roomCode, roomGeneration, requestId);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   return normalizeOwnerTransferSagaRow(row);
 }
 
@@ -7201,10 +7062,7 @@ async function recordOwnerTransferIssuance(
         LIMIT 1`,
     )
     .bind(roomCode, roomGeneration, claimGeneration);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   return (
     row?.target_account_id === targetAccountId &&
     row?.state === 'issued' &&
@@ -7704,7 +7562,7 @@ async function finishCommittedOwnerTransfer(
     if (!room || room.roomGeneration !== saga.roomGeneration) {
       return stopped({ step: 'canonical_room', kind: 'not_found' });
     }
-    canonicalStatus = await reconcileAdminProRoomStatus(env, db, room);
+    canonicalStatus = await reconcileAdminProRoomStatus(env, room);
     room = await readAdminProRoom(db, saga.roomCode);
   } catch {
     return stopped({ step: 'canonical_room', kind: 'threw' });
@@ -7966,10 +7824,7 @@ async function terminalizeDecommissionedOwnerTransferSagaRecords(
         LIMIT 1`,
     )
     .bind(saga.roomCode, saga.roomGeneration);
-  const pending =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const pending = await statement.first();
   return !pending;
 }
 
@@ -7992,10 +7847,7 @@ async function hasExactOwnerTransferDecommissionEvidence(db: D1Database, saga: O
         LIMIT 1`,
     )
     .bind(saga.roomCode, saga.roomGeneration);
-  const history =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const history = await statement.first();
   const decommissionedAtMs = Number(history?.decommissioned_at);
   return (
     history?.room_code === saga.roomCode &&
@@ -8043,12 +7895,7 @@ async function reconcileDecommissionedOwnerTransferSaga(
   }
 }
 
-async function expireOwnerTransferIssuances(
-  env: AppEnv,
-  db: D1Database,
-  nowMs: number = Date.now(),
-) {
-  void env;
+async function expireOwnerTransferIssuances(db: D1Database, nowMs: number = Date.now()) {
   await ensureAdminProRoomRegistry(db);
   const result = await db
     .prepare(
@@ -8412,7 +8259,7 @@ async function reconcileOwnerTransferSagas(
   db: D1Database,
   nowMs: number = Date.now(),
 ) {
-  await expireOwnerTransferIssuances(env, db, nowMs);
+  await expireOwnerTransferIssuances(db, nowMs);
   const sagas = await listIncompleteOwnerTransferSagas(db);
   const results = await Promise.allSettled(
     sagas.map(async (saga) => {
@@ -8773,7 +8620,7 @@ async function handleProRoomOwnershipTransferSaga({
     if (!room || room.roomGeneration !== roomGeneration) {
       return json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409);
     }
-    canonicalStatus = await reconcileAdminProRoomStatus(env, adminDb, room);
+    canonicalStatus = await reconcileAdminProRoomStatus(env, room);
     room = await readAdminProRoom(adminDb, roomCode);
   } catch {
     return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
@@ -9088,7 +8935,7 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
       });
     }
 
-    const canonicalStatus = await reconcileAdminProRoomStatus(env, adminDb, room).catch(() => null);
+    const canonicalStatus = await reconcileAdminProRoomStatus(env, room).catch(() => null);
     if (!canonicalStatus) {
       return json({ error: 'PRO_ROOM_ADMIN_UNAVAILABLE' }, 502);
     }
@@ -9259,10 +9106,7 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
               LIMIT 1`,
           )
           .bind(roomCode, room.roomGeneration);
-        const fence =
-          typeof fenceStatement.first === 'function'
-            ? await fenceStatement.first()
-            : (await fenceStatement.all())?.results?.[0] || null;
+        const fence = await fenceStatement.first();
         if (fence?.status === 'active') {
           return json({ error: 'DEVELOPER_API_AUTHORITY_FENCED' }, 409);
         }
@@ -9432,10 +9276,7 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
       let rooms = await listAdminProRooms(db);
       // HEAD is a non-mutating availability probe. Only an operator's full
       // list read may repair the D1 projection from canonical room state.
-      if (
-        request.method === 'GET' &&
-        (await reconcileStaleAdminProRoomActivations(env, db, rooms))
-      ) {
+      if (request.method === 'GET' && (await reconcileStaleAdminProRoomActivations(env, rooms))) {
         rooms = await listAdminProRooms(db);
       }
       if (request.method === 'HEAD') {
@@ -9719,7 +9560,7 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
     '/internal/admin/activation-claim',
   );
   if (!issued.response?.ok) {
-    await reconcileAdminProRoomStatus(env, db, room).catch(() => {});
+    await reconcileAdminProRoomStatus(env, room).catch(() => {});
     const auditError = await writeAdminProRoomAuditOrFail(
       db,
       request,
@@ -9844,7 +9685,7 @@ async function handleAdminProRoomOwnerRecoveryClaim(
   if (
     room.status === 'registered' &&
     room.activationState !== 'active' &&
-    (await reconcileAdminProRoomStatus(env, db, room).catch(() => null)) === 'active'
+    (await reconcileAdminProRoomStatus(env, room).catch(() => null)) === 'active'
   ) {
     room = (await readAdminProRoom(db, roomCode).catch(() => null)) || room;
   }
@@ -9869,7 +9710,7 @@ async function handleAdminProRoomOwnerRecoveryClaim(
     '/internal/admin/owner-recovery-claim',
   );
   if (!issued.response?.ok) {
-    await reconcileAdminProRoomStatus(env, db, room).catch(() => {});
+    await reconcileAdminProRoomStatus(env, room).catch(() => {});
     const auditError = await writeAdminProRoomAuditOrFail(
       db,
       request,
@@ -10046,7 +9887,7 @@ async function handleAdminProRoomOwnerTransferClaim(
   if (
     ((room.status === 'registered' && room.activationState !== 'active') ||
       room.status === 'suspended') &&
-    (await reconcileAdminProRoomStatus(env, db, room).catch(() => null))
+    (await reconcileAdminProRoomStatus(env, room).catch(() => null))
   ) {
     room = (await readAdminProRoom(db, roomCode).catch(() => null)) || room;
   }
@@ -10151,7 +9992,7 @@ async function handleAdminProRoomOwnerTransferClaim(
     { targetAccountId: target.accountId },
   );
   if (!issued.response?.ok) {
-    await reconcileAdminProRoomStatus(env, db, room).catch(() => {});
+    await reconcileAdminProRoomStatus(env, room).catch(() => {});
     const reconciliationRequired =
       issued.response?.status === 409 &&
       isJsonObject(issued.payload) &&
@@ -10958,7 +10799,7 @@ async function handleAdminProRoomState(request: Request, env: AppEnv, pathname: 
   const changed = await callProRoomAdminObject(env, roomCode, room.roomGeneration, internalPath);
   const payload = changed.payload;
   if (!changed.response?.ok) {
-    await reconcileAdminProRoomStatus(env, db, room).catch(() => {});
+    await reconcileAdminProRoomStatus(env, room).catch(() => {});
     const auditError = await writeAdminProRoomAuditOrFail(
       db,
       request,
@@ -11312,44 +11153,31 @@ function addMetricCount(target: Record<string, number>, event: string, count: nu
   target[event] = (target[event] || 0) + count;
 }
 
+function adminMetricSeries(length: number, lastStartMs: number, spanMs: number) {
+  const firstStartMs = lastStartMs - (length - 1) * spanMs;
+  const buckets = Array.from({ length }, (_, index) => ({
+    start: new Date(firstStartMs + index * spanMs).toISOString(),
+    events: emptyAdminCounters(),
+  }));
+  return { firstStartMs, spanMs, buckets };
+}
+
 function buildAdminMetricBuckets(rows: Record<string, unknown>[], nowMs: number) {
   const last24 = emptyAdminCounters();
   const previous24 = emptyAdminCounters();
   const last7 = emptyAdminCounters();
   const hourStartMs = Math.floor(nowMs / 3600000) * 3600000;
   const dayStartMs = Math.floor(nowMs / 86400000) * 86400000;
-  const hourly = [];
-  const daily = [];
-  const daily30 = [];
-
-  for (let i = 23; i >= 0; i -= 1) {
-    const startMs = hourStartMs - i * 3600000;
-    hourly.push({
-      start: new Date(startMs).toISOString(),
-      events: emptyAdminCounters(),
-    });
-  }
-
-  for (let i = 6; i >= 0; i -= 1) {
-    const startMs = dayStartMs - i * 86400000;
-    daily.push({
-      start: new Date(startMs).toISOString(),
-      events: emptyAdminCounters(),
-    });
-  }
-
-  for (let i = 29; i >= 0; i -= 1) {
-    const startMs = dayStartMs - i * 86400000;
-    daily30.push({
-      start: new Date(startMs).toISOString(),
-      events: emptyAdminCounters(),
-    });
-  }
+  const hourly = adminMetricSeries(24, hourStartMs, 3600000);
+  const daily = adminMetricSeries(7, dayStartMs, 86400000);
+  const daily30 = adminMetricSeries(30, dayStartMs, 86400000);
 
   const last24Start = nowMs - 24 * 3600000;
   const previous24Start = nowMs - 48 * 3600000;
   const last7Start = nowMs - 7 * 86400000;
 
+  // Thirty days of minutes: a row finds its bucket by its distance from the
+  // first one. A row outside a series has none there.
   for (const row of rows) {
     const event = String(row.event || '');
     const count = Number(row.count || 0);
@@ -11360,40 +11188,20 @@ function buildAdminMetricBuckets(rows: Record<string, unknown>[], nowMs: number)
     else if (bucketMs >= previous24Start && bucketMs < last24Start) {
       addMetricCount(previous24, event, count);
     }
-  }
-
-  for (const row of rows) {
-    const event = String(row.event || '');
-    const count = Number(row.count || 0);
-    const bucketMs = Number(row.bucket_minute || 0) * 60000;
-    if (!event || !Number.isFinite(count) || !Number.isFinite(bucketMs)) continue;
-
-    for (const bucket of hourly) {
-      const startMs = Date.parse(bucket.start);
-      if (bucketMs >= startMs && bucketMs < startMs + 3600000) {
-        addMetricCount(bucket.events, event, count);
-        break;
-      }
-    }
-
-    for (const bucket of daily) {
-      const startMs = Date.parse(bucket.start);
-      if (bucketMs >= startMs && bucketMs < startMs + 86400000) {
-        addMetricCount(bucket.events, event, count);
-        break;
-      }
-    }
-
-    for (const bucket of daily30) {
-      const startMs = Date.parse(bucket.start);
-      if (bucketMs >= startMs && bucketMs < startMs + 86400000) {
-        addMetricCount(bucket.events, event, count);
-        break;
-      }
+    for (const { firstStartMs, spanMs, buckets } of [hourly, daily, daily30]) {
+      const bucket = buckets[Math.floor((bucketMs - firstStartMs) / spanMs)];
+      if (bucket) addMetricCount(bucket.events, event, count);
     }
   }
 
-  return { last24, previous24, last7, hourly, daily, daily30 };
+  return {
+    last24,
+    previous24,
+    last7,
+    hourly: hourly.buckets,
+    daily: daily.buckets,
+    daily30: daily30.buckets,
+  };
 }
 
 /** The change in percent; null when there was nothing before to compare with. */
@@ -11548,10 +11356,7 @@ async function readAdminAccountSummary(env: AppEnv, nowMs: number) {
            FROM account_activity`,
       )
       .bind(inactiveBeforeMs);
-    const row =
-      typeof statement.first === 'function'
-        ? await statement.first<Record<string, unknown>>()
-        : (await statement.all<Record<string, unknown>>())?.results?.[0] || null;
+    const row = await statement.first<Record<string, unknown>>();
     const totalAccounts = Number(row?.total_accounts);
     const nicknameCompleteAccounts = Number(row?.nickname_complete_accounts);
     const inactiveAccounts = Number(row?.inactive_accounts);
@@ -11768,10 +11573,6 @@ async function handleAdminArticleVisibility(request: Request, env: AppEnv) {
   });
 }
 
-function getAdminConfigStore(env: AppEnv) {
-  return env.MUSIXQUARE_ADMIN_CONFIG || env.SORO_RSS_BACKUP || null;
-}
-
 interface AnnouncementRecord extends JsonObject {
   id: string;
   message: string;
@@ -11838,25 +11639,6 @@ function canonicalAnnouncementWireRecordMatches(value: unknown, announcement: An
     value.expiresAt === announcement.expiresAt &&
     value.updatedAt === announcement.updatedAt
   );
-}
-
-async function readAdminAnnouncementHistory(env: AppEnv) {
-  const store = getAdminConfigStore(env);
-  if (!store) return { status: 'unbound', history: [] };
-  const text = await store.get(ADMIN_ANNOUNCEMENT_HISTORY_KEY);
-  if (!text) return { status: 'missing', history: [] };
-  try {
-    const parsed: unknown = JSON.parse(text);
-    if (!Array.isArray(parsed)) return { status: 'invalid', history: [] };
-    return {
-      status: 'ok',
-      history: parsed
-        .map(normalizeAnnouncementHistoryEntry)
-        .slice(0, ADMIN_ANNOUNCEMENT_HISTORY_LIMIT),
-    };
-  } catch {
-    return { status: 'invalid', history: [] };
-  }
 }
 
 function isAnnouncementActive(announcement: AnnouncementRecord, now = Date.now()) {
@@ -12038,21 +11820,6 @@ async function handleAdminServiceStatus(
   });
 }
 
-async function readAdminAnnouncement(env: AppEnv) {
-  const store = getAdminConfigStore(env);
-  if (!store) return { status: 'unbound', announcement: normalizeAnnouncementRecord({}) };
-  const text = await store.get(ADMIN_ANNOUNCEMENT_KEY);
-  if (!text) return { status: 'missing', announcement: normalizeAnnouncementRecord({}) };
-  try {
-    return {
-      status: 'ok',
-      announcement: normalizeAnnouncementRecord(JSON.parse(text)),
-    };
-  } catch {
-    return { status: 'invalid', announcement: normalizeAnnouncementRecord({}) };
-  }
-}
-
 function normalizeAnnouncementControlState(payload: unknown) {
   const source = isJsonObject(payload) ? payload.announcementState : null;
   if (
@@ -12110,60 +11877,6 @@ function normalizeAnnouncementControlState(payload: unknown) {
   return { revision: source.revision, announcement, history };
 }
 
-async function readLegacyAdminAnnouncementState(env: AppEnv) {
-  const [{ status, announcement }, historyResult] = await Promise.all([
-    readAdminAnnouncement(env),
-    readAdminAnnouncementHistory(env),
-  ]);
-  return {
-    status,
-    revision: 0,
-    announcement,
-    history: historyResult.history,
-  };
-}
-
-function legacyAnnouncementBaseHistory(state: {
-  revision?: unknown;
-  announcement: unknown;
-  history: unknown;
-}) {
-  const validEntry = (entry: unknown): entry is JsonObject & { id: string; updatedAt: string } =>
-    isJsonObject(entry) &&
-    typeof entry.id === 'string' &&
-    ADMIN_ANNOUNCEMENT_ID_RE.test(entry.id) &&
-    typeof entry.updatedAt === 'string' &&
-    !Number.isNaN(new Date(entry.updatedAt).getTime());
-  const history = Array.isArray(state?.history)
-    ? state.history.filter(validEntry).map((entry) =>
-        normalizeAnnouncementHistoryEntry({
-          action:
-            entry.enabled && entry.message ? 'published' : entry.message ? 'disabled' : 'cleared',
-          id: entry.id,
-          message: typeof entry.message === 'string' ? entry.message : '',
-          enabled: entry.enabled === true,
-          expiresAt: typeof entry.expiresAt === 'string' ? entry.expiresAt : null,
-          updatedAt: entry.updatedAt,
-        }),
-      )
-    : [];
-  const announcement = normalizeAnnouncementRecord(
-    isJsonObject(state.announcement) ? state.announcement : {},
-  );
-  if (!validEntry(announcement)) return history;
-  const currentEntry = normalizeAnnouncementHistoryEntry({
-    ...announcement,
-    action: getAnnouncementHistoryAction(announcement),
-  });
-  const seen = new Set<unknown>([currentEntry.id]);
-  const withoutCurrent = history.filter((entry: { id: unknown }) => {
-    if (seen.has(entry.id)) return false;
-    seen.add(entry.id);
-    return true;
-  });
-  return [currentEntry, ...withoutCurrent].slice(0, ADMIN_ANNOUNCEMENT_HISTORY_LIMIT);
-}
-
 function adminAnnouncementPayload(state: {
   revision: unknown;
   announcement: unknown;
@@ -12186,35 +11899,10 @@ function adminAnnouncementPayload(state: {
 
 async function readCanonicalAdminAnnouncementState(
   env: AppEnv,
-  {
-    allowLegacyFallback = true,
-    fresh = false,
-    context,
-  }: {
-    allowLegacyFallback?: boolean;
-    fresh?: boolean;
-    context?: AppExecutionContext | undefined;
-  } = {},
+  options: { fresh?: boolean; context?: AppExecutionContext | undefined },
 ) {
-  const controlled = await readAdminAnnouncementControl(env, { fresh, context });
-  if (controlled.status === 'ok') {
-    const state = normalizeAnnouncementControlState(controlled.payload);
-    if (!state) return { status: 'unavailable', state: null };
-    if (state.revision > 0) return { status: 'ok', state };
-    const legacy = await readLegacyAdminAnnouncementState(env);
-    if (legacy.status === 'invalid') return { status: 'unavailable', state: null };
-    return legacy.status === 'unbound'
-      ? { status: 'ok', state }
-      : { status: 'legacy', state: legacy };
-  }
-  if (controlled.status !== 'unbound' || !allowLegacyFallback) {
-    return { status: 'unavailable', state: null };
-  }
-  const legacy = await readLegacyAdminAnnouncementState(env);
-  if (legacy.status === 'invalid') return { status: 'unavailable', state: null };
-  return legacy.status === 'unbound'
-    ? { status: 'unavailable', state: null }
-    : { status: 'legacy', state: legacy };
+  const controlled = await readAdminAnnouncementControl(env, options);
+  return controlled.status === 'ok' ? normalizeAnnouncementControlState(controlled.payload) : null;
 }
 
 /**
@@ -12273,19 +11961,9 @@ async function handleAdminAnnouncement(
   if (!(await verifyAdminSession(request, env))) return json({ error: 'UNAUTHORIZED' }, 401);
 
   if (request.method === 'GET' || request.method === 'HEAD') {
-    const current = await readCanonicalAdminAnnouncementState(env, { fresh: true, context });
-    if (!current.state) {
-      return json(
-        {
-          error:
-            current.status === 'unavailable'
-              ? 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE'
-              : 'ADMIN_CONFIG_NOT_CONFIGURED',
-        },
-        503,
-      );
-    }
-    return json(adminAnnouncementPayload(current.state));
+    const state = await readCanonicalAdminAnnouncementState(env, { fresh: true, context });
+    if (!state) return json({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' }, 503);
+    return json(adminAnnouncementPayload(state));
   }
 
   const parsedBody = await readJsonBodyLimited(request, ADMIN_JSON_BODY_MAX_BYTES);
@@ -12323,21 +12001,12 @@ async function handleAdminAnnouncement(
   if (canonicalExpiresAt === undefined) {
     return json({ error: 'INVALID_EXPIRES_AT' }, 400);
   }
-  const current = await readCanonicalAdminAnnouncementState(env, {
-    allowLegacyFallback: false,
-    fresh: true,
-    context,
-  });
-  if (!current.state) {
-    return json({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' }, 503);
-  }
   const update = updateAdminAnnouncementControl(env, {
     message,
     enabled,
     expiresAt: canonicalExpiresAt,
     expectedRevision: body.expectedRevision,
     requestId: body.requestId,
-    baseHistory: current.status === 'legacy' ? legacyAnnouncementBaseHistory(current.state) : [],
   });
   // As in handleAdminServiceStatus: finish even when the admin page closes.
   context?.waitUntil(update);
@@ -12384,16 +12053,14 @@ async function handlePublicAnnouncement(
 ) {
   const methodError = adminApiMethodAllowed(request, ['GET', 'HEAD']);
   if (methodError) return methodError;
-  const current = await readCanonicalAdminAnnouncementState(env, { context });
-  if (!current.state) {
-    return json({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' }, 503);
-  }
+  const state = await readCanonicalAdminAnnouncementState(env, { context });
+  if (!state) return json({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' }, 503);
   return json(
     {
-      ...announcementPublicPayload(current.state.announcement, current.state.history),
+      ...announcementPublicPayload(state.announcement, state.history),
       // Separate isolates can retain older snapshots for the cache TTL. The
       // public counter lets clients reject a stale withdrawal or replacement.
-      revision: current.state.revision,
+      revision: state.revision,
     },
     200,
     { 'Cache-Control': 'public, max-age=30' },
@@ -12975,7 +12642,7 @@ async function readLifetimeRoomCountSnapshot(
     const statement = db
       .prepare(`SELECT count FROM ${LIFETIME_METRICS_TABLE} WHERE event = ?1 LIMIT 1`)
       .bind('room_opened');
-    const row = typeof statement.first === 'function' ? await statement.first() : null;
+    const row = await statement.first();
     const roomsOpened = Number(isJsonObject(row) ? row.count : undefined);
     if (!isLifetimeRoomCount(roomsOpened)) return null;
 
@@ -13651,7 +13318,7 @@ async function handleCapabilityToken(request: Request, env: AppEnv) {
     if (!(await verifyTurnstileToken(body.turnstileToken, request, env))) {
       return json({ error: 'TURNSTILE_FAILED' }, 403, headers);
     }
-    return json(await createCapabilityToken(scopes, request, env, 'turnstile'), 200, headers);
+    return json(await createCapabilityToken(scopes, request, env), 200, headers);
   }
   if (!isTurnstileConfigured(env)) {
     const baselineDifficulty = parseCapabilityPowDifficulty(env);
@@ -13676,7 +13343,7 @@ async function handleCapabilityToken(request: Request, env: AppEnv) {
     }
     // Reusing the same proof returns the same token and cannot extend expiry.
     return json(
-      await createCapabilityToken(scopes, request, env, 'proof-of-work', {
+      await createCapabilityToken(scopes, request, env, {
         iat: challenge.iat,
         jti: challenge.nonce,
       }),
@@ -13829,7 +13496,7 @@ async function handleYoutubeSearch(request: Request, env: AppEnv) {
   const guard = await guardSensitiveRequest(request, env, trust, 'youtube-search', 'yt-search', 30);
   if (guard) return guard;
 
-  const apiKey = env.YOUTUBE_API_KEY || env.YOUTUBE_DATA_API_KEY || '';
+  const apiKey = env.YOUTUBE_API_KEY || '';
   if (!apiKey) {
     reportYoutubeFailure('search', { reason: 'not_configured' });
     return json({ error: 'YOUTUBE_SEARCH_UNAVAILABLE' }, 503, headers);
@@ -13929,7 +13596,7 @@ async function handleYoutubePlaylistManifest(request: Request, env: AppEnv) {
   );
   if (guard) return guard;
 
-  const apiKey = env.YOUTUBE_API_KEY || env.YOUTUBE_DATA_API_KEY || '';
+  const apiKey = env.YOUTUBE_API_KEY || '';
   if (!apiKey) {
     reportYoutubeFailure('playlist', { reason: 'not_configured' });
     return json({ error: 'YOUTUBE_PLAYLIST_RESOLUTION_UNAVAILABLE' }, 503, headers);
@@ -14054,13 +13721,7 @@ async function handleYoutubePlaylistManifest(request: Request, env: AppEnv) {
 }
 
 function parseTurnTtl(env: AppEnv) {
-  const configuredTtl =
-    typeof env.CLOUDFLARE_TURN_TTL === 'string'
-      ? env.CLOUDFLARE_TURN_TTL
-      : typeof env.CF_TURN_TTL === 'string'
-        ? env.CF_TURN_TTL
-        : '';
-  const parsed = Number.parseInt(configuredTtl, 10);
+  const parsed = Number.parseInt(env.CLOUDFLARE_TURN_TTL || '', 10);
   if (!Number.isFinite(parsed)) return CLOUDFLARE_TURN_TTL_DEFAULT;
   return Math.min(CLOUDFLARE_TURN_TTL_MAX, Math.max(CLOUDFLARE_TURN_TTL_MIN, parsed));
 }
@@ -14106,9 +13767,8 @@ function normalizeIceServers(value: unknown): NormalizedIceServer[] {
 }
 
 async function getCloudflareIceServers(env: AppEnv) {
-  const keyId = env.CLOUDFLARE_TURN_KEY_ID || env.CF_TURN_KEY_ID || '';
-  const apiToken =
-    env.CLOUDFLARE_TURN_API_TOKEN || env.CF_TURN_API_TOKEN || env.CLOUDFLARE_API_TOKEN || '';
+  const keyId = env.CLOUDFLARE_TURN_KEY_ID || '';
+  const apiToken = env.CLOUDFLARE_TURN_API_TOKEN || '';
   if (!keyId || !apiToken) return null;
 
   const endpoint = `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(
@@ -14669,21 +14329,8 @@ function statusDispatchDeps(env: AppEnv): StatusDispatchDeps<ReturnType<typeof s
 
 function getRealtimeEnv(env: AppEnv) {
   return {
-    appId: String(
-      env.CLOUDFLARE_REALTIME_APP_ID ||
-        env.CLOUDFLARE_CALLS_APP_ID ||
-        env.CLOUDFLARE_SFU_APP_ID ||
-        '',
-    ).trim(),
-    appSecret: String(
-      env.CLOUDFLARE_REALTIME_APP_SECRET ||
-        env.CLOUDFLARE_REALTIME_API_TOKEN ||
-        env.CLOUDFLARE_CALLS_APP_SECRET ||
-        env.CLOUDFLARE_CALLS_API_TOKEN ||
-        env.CLOUDFLARE_SFU_APP_SECRET ||
-        env.CLOUDFLARE_SFU_API_TOKEN ||
-        '',
-    ).trim(),
+    appId: String(env.CLOUDFLARE_REALTIME_APP_ID || '').trim(),
+    appSecret: String(env.CLOUDFLARE_REALTIME_API_TOKEN || '').trim(),
   };
 }
 
@@ -17603,7 +17250,7 @@ export default {
           (async () => {
             try {
               const rooms = await listAdminProRooms(adminDb);
-              await reconcileStaleAdminProRoomActivations(env, adminDb, rooms);
+              await reconcileStaleAdminProRoomActivations(env, rooms);
             } catch (error) {
               console.warn(
                 '[PRO registry] activation-state reconciliation failed',
@@ -17904,7 +17551,7 @@ export default {
       case '/api/admin/login':
         return handleAdminLogin(request, env);
       case '/api/admin/logout':
-        return handleAdminLogout(request, env);
+        return handleAdminLogout(request);
       case '/api/admin/session':
         return handleAdminSession(request, env);
       case ADMIN_MAINTENANCE_PREVIEW_PATH:

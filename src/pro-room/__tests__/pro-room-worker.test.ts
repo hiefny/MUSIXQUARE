@@ -17112,7 +17112,12 @@ describe('persistent PRO room bootstrap and activation', () => {
     const env = {
       ...environment(),
       MUSIXQUARE_ADMIN_DB: {
-        prepare: () => ({ bind: () => ({ all: async () => ({ results: rows }) }) }),
+        prepare: () => ({
+          bind: (roomCode: unknown) => ({
+            all: async () => ({ results: rows }),
+            first: async () => rows.find((row) => row.room_code === roomCode) ?? null,
+          }),
+        }),
       },
       PRO_ROOM_RATE_LIMIT_SECRET: 'rate-limit-secret-'.padEnd(48, 'r'),
       PRO_ROOMS: {
@@ -17250,16 +17255,16 @@ describe('persistent PRO room bootstrap and activation', () => {
         bind: () => ({
           all: async () => {
             expect(sql).not.toContain('suspension_reason');
-            if (!sql.includes("status IN ('registered', 'suspended')")) {
-              pointReads += 1;
-              return {
-                results: [{ room_code: '000012', room_generation: 7, status: registryStatus }],
-              };
-            }
+            expect(sql).toContain("status IN ('registered', 'suspended')");
             listReads += 1;
             return {
               results: [{ room_code: '000012', room_generation: 7, status: registryStatus }],
             };
+          },
+          first: async () => {
+            expect(sql).not.toContain('suspension_reason');
+            pointReads += 1;
+            return { room_code: '000012', room_generation: 7, status: registryStatus };
           },
         }),
       })),

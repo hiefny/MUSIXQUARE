@@ -25,6 +25,7 @@ import {
 import { STATUS_NOTE_MESSAGE_MAX_LENGTH } from '../../../cloudflare/status-note-text.ts';
 import { LANGUAGE_OPTIONS } from '../../i18n/locales.ts';
 import { createAtomicRateControlBinding } from './service-control-rate-limit-fixture.ts';
+import { maintenanceControlResponse } from './service-control-response-fixture.ts';
 
 interface ControlState {
   enabled: boolean;
@@ -45,8 +46,8 @@ function createServiceControl(initialEnabled = false) {
   const history: ControlState[] = initialEnabled ? [state] : [];
   const fetch = vi.fn(async (request: Request) => {
     const url = new URL(request.url);
-    if (request.method === 'GET' && url.pathname === SERVICE_CONTROL_STATUS_PATH) {
-      return Response.json({ serviceStatus: state });
+    if (request.method === 'HEAD' && url.pathname === SERVICE_CONTROL_STATUS_PATH) {
+      return maintenanceControlResponse(state);
     }
     if (request.method === 'GET' && url.pathname === SERVICE_CONTROL_HISTORY_PATH) {
       return Response.json({
@@ -431,6 +432,121 @@ describe('app maintenance administration', () => {
     expect(unavailable.status).toBe(503);
     expect(unavailable.headers.get('Cache-Control')).toContain('no-store');
     expect(await unavailable.json()).toEqual({ error: 'SERVICE_CONTROL_HISTORY_UNAVAILABLE' });
+  });
+
+  it('counts every minute row in the hour, day and period it belongs to', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const hourMs = 3_600_000;
+    const dayMs = 24 * hourMs;
+    let results: { bucket_minute: unknown; event: unknown; count: unknown }[] = [];
+    const env = {
+      MXQR_ADMIN_PASSWORD: 'admin-password-strong',
+      MXQR_ADMIN_SESSION_SECRET: 'test-admin-session-secret-at-least-32',
+      MUSIXQUARE_SERVICE_CONTROL: createServiceControl().binding,
+      MUSIXQUARE_ADMIN_DB: {
+        prepare: () => {
+          const statement = {
+            bind: () => statement,
+            all: async () => ({ results }),
+            first: async () => null,
+            run: async () => ({}),
+          };
+          return statement;
+        },
+      },
+    };
+    // The plain reading of the numbers: ask each bucket for the rows between its two borders.
+    const countOf = (event: string, from: number, until: number) =>
+      results.reduce((sum, row) => {
+        const at = Number(row.bucket_minute || 0) * 60_000;
+        const count = Number(row.count || 0);
+        const counts = row.event === event && Number.isFinite(count) && at >= from && at < until;
+        return counts ? sum + count : sum;
+      }, 0);
+    const events = ['room_opened', 'guest_joined'];
+    const counters = (from: number, until: number) =>
+      Object.fromEntries(events.map((event) => [event, countOf(event, from, until)]));
+    const series = (length: number, lastStart: number, span: number) =>
+      Array.from({ length }, (_, index) => {
+        const start = lastStart - (length - 1 - index) * span;
+        return {
+          start: new Date(start).toISOString(),
+          events: expect.objectContaining(counters(start, start + span)),
+        };
+      });
+    let seed = 7;
+    const random = (limit: number) => {
+      seed = (seed * 48_271) % 2_147_483_647;
+      return seed % limit;
+    };
+
+    for (const time of [
+      '2026-09-08T12:34:56.789Z',
+      '2026-09-08T00:00:00.000Z',
+      '2026-09-07T23:59:59.999Z',
+      '2026-03-01T00:30:00.000Z',
+    ]) {
+      const now = Date.parse(time);
+      vi.setSystemTime(now);
+      const nowMinute = Math.floor(now / 60_000);
+      const dayStart = Math.floor(now / dayMs) * dayMs;
+      const hourStart = Math.floor(now / hourMs) * hourMs;
+      results = [];
+      // The minute before, on and after every border of an hour and of a day.
+      for (let border = dayStart + dayMs; border > dayStart - 32 * dayMs; border -= dayMs) {
+        for (const minute of [-1, 0, 1]) {
+          results.push({
+            bucket_minute: border / 60_000 + minute,
+            event: events[random(2)],
+            count: 1 + random(9),
+          });
+        }
+      }
+      for (let border = hourStart + hourMs; border > hourStart - 50 * hourMs; border -= hourMs) {
+        for (const minute of [-1, 0, 1]) {
+          results.push({
+            bucket_minute: border / 60_000 + minute,
+            event: events[random(2)],
+            count: 1 + random(9),
+          });
+        }
+      }
+      // Scattered rows with long gaps, a few of them ahead of the clock.
+      for (let index = 0; index < 400; index += 1) {
+        results.push({
+          bucket_minute: nowMinute + 90 - random(12) * random(4_000),
+          event: events[random(2)],
+          count: random(50),
+        });
+      }
+      results.push(
+        { bucket_minute: null, event: 'room_opened', count: 5 },
+        { bucket_minute: 'broken', event: 'room_opened', count: 5 },
+        { bucket_minute: nowMinute, event: 'room_opened', count: 'broken' },
+        { bucket_minute: nowMinute, event: 'an_event_nobody_counts', count: 5 },
+        { bucket_minute: String(nowMinute), event: 'guest_joined', count: '6' },
+      );
+      for (let index = results.length - 1; index > 0; index -= 1) {
+        const other = random(index + 1);
+        [results[index], results[other]] = [results[other]!, results[index]!];
+      }
+
+      const cookie = await login(env);
+      const response = await appWorker.fetch(
+        new Request('https://musixquare.com/api/admin/metrics', { headers: { Cookie: cookie } }),
+        env,
+      );
+      expect(response.status).toBe(200);
+      const { summary } = (await response.json()) as { summary: Record<string, unknown> };
+      expect(summary).toEqual({
+        last24: expect.objectContaining(counters(now - dayMs, now + 1)),
+        previous24: expect.objectContaining(counters(now - 2 * dayMs, now - dayMs)),
+        last7: expect.objectContaining(counters(now - 7 * dayMs, now + 1)),
+        hourly: series(24, hourStart, hourMs),
+        daily: series(7, dayStart, dayMs),
+        daily30: series(30, dayStart, dayMs),
+      });
+    }
   });
 
   it('compares all four numbers with the day before, and has no percentage without one', async () => {

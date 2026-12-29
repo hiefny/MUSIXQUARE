@@ -3141,11 +3141,20 @@ export class DeveloperApiRateLimiter {
   private readonly storage: DurableObjectStoragePort;
   private readonly env: DeveloperApiEnvPort;
   private mutationTail: Promise<unknown>;
+  // The stored alarm, or null when it is unknown, removed, or has just run.
+  private scheduledAlarmMs: number | null = null;
 
   constructor(state: DurableObjectStatePort, env: DeveloperApiEnvPort = {}) {
     this.storage = state.storage;
     this.env = env;
     this.mutationTail = Promise.resolve();
+  }
+
+  private async scheduleAlarm(atMs: number): Promise<void> {
+    if (typeof this.storage.setAlarm !== 'function' || this.scheduledAlarmMs === atMs) return;
+    this.scheduledAlarmMs = null;
+    await this.storage.setAlarm(atMs);
+    this.scheduledAlarmMs = atMs;
   }
 
   private enqueueMutation<T>(task: (reason?: unknown) => Promise<T>): Promise<T> {
@@ -3203,6 +3212,7 @@ export class DeveloperApiRateLimiter {
       }
       await this.storage.delete('buckets');
       await this.storage.delete('roomIdentity');
+      this.scheduledAlarmMs = null;
       if (typeof this.storage.deleteAlarm === 'function') await this.storage.deleteAlarm();
       return Response.json({
         ok: true,
@@ -3293,9 +3303,7 @@ export class DeveloperApiRateLimiter {
       return Response.json({ error: 'RATE_STATE_CAPACITY_EXCEEDED' }, { status: 503 });
     }
     await this.storage.put('buckets', stored);
-    if (typeof this.storage.setAlarm === 'function') {
-      await this.storage.setAlarm(Math.min(...evaluated.map((bucket) => bucket.resetAtMs)));
-    }
+    await this.scheduleAlarm(Math.min(...evaluated.map((bucket) => bucket.resetAtMs)));
     const narrowest = evaluated.sort((left, right) => left.limit - right.limit)[0];
     if (!narrowest) {
       return Response.json({ error: 'RATE_STATE_INVALID' }, { status: 503 });
@@ -3311,10 +3319,10 @@ export class DeveloperApiRateLimiter {
 
   alarm(): Promise<void> {
     return this.enqueueMutation(async () => {
+      // The platform has already removed the alarm that is running now.
+      this.scheduledAlarmMs = null;
       if ((await readServiceMaintenance(this.env)).enabled) {
-        if (typeof this.storage.setAlarm === 'function') {
-          await this.storage.setAlarm(Date.now() + 60_000);
-        }
+        await this.scheduleAlarm(Date.now() + 60_000);
         return;
       }
       await this.handleAlarm();
@@ -3360,9 +3368,7 @@ export class DeveloperApiRateLimiter {
       return;
     }
     await this.storage.put('buckets', stored);
-    if (typeof this.storage.setAlarm === 'function') {
-      await this.storage.setAlarm(Math.min(...remaining.map((bucket) => bucket.resetAtMs)));
-    }
+    await this.scheduleAlarm(Math.min(...remaining.map((bucket) => bucket.resetAtMs)));
   }
 }
 

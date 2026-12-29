@@ -1007,7 +1007,6 @@ interface InMemoryCheckpoint {
   heartbeatFlushGeneration: number;
   pendingHeartbeatFlushGeneration: number | null;
   pendingHeartbeatFlushTimer: ReturnType<typeof setTimeout> | null;
-  scheduledAlarmMs: number | null | undefined;
   systemAudioMigrationPending: boolean;
   effectsMigrationPending: boolean;
   queueModeMigrationPending: boolean;
@@ -7183,7 +7182,6 @@ export class MusixquareProRoom {
       heartbeatFlushGeneration: this.heartbeatFlushGeneration,
       pendingHeartbeatFlushGeneration: this.pendingHeartbeatFlushGeneration,
       pendingHeartbeatFlushTimer: this.pendingHeartbeatFlushTimer,
-      scheduledAlarmMs: this.scheduledAlarmMs,
       systemAudioMigrationPending: this.systemAudioMigrationPending,
       effectsMigrationPending: this.effectsMigrationPending,
       queueModeMigrationPending: this.queueModeMigrationPending,
@@ -7222,7 +7220,6 @@ export class MusixquareProRoom {
     this.heartbeatFlushGeneration = checkpoint.heartbeatFlushGeneration;
     this.pendingHeartbeatFlushGeneration = checkpoint.pendingHeartbeatFlushGeneration;
     this.pendingHeartbeatFlushTimer = checkpoint.pendingHeartbeatFlushTimer;
-    this.scheduledAlarmMs = checkpoint.scheduledAlarmMs;
     this.systemAudioMigrationPending = checkpoint.systemAudioMigrationPending;
     this.effectsMigrationPending = checkpoint.effectsMigrationPending;
     this.queueModeMigrationPending = checkpoint.queueModeMigrationPending;
@@ -7719,10 +7716,11 @@ export class MusixquareProRoom {
     // into an extra Durable Object write every 15 seconds.
     if (next) {
       if (
-        options.retainEarlier === true &&
         isSafeInteger(this.scheduledAlarmMs) &&
         this.scheduledAlarmMs > nowMs &&
-        this.scheduledAlarmMs <= next
+        (options.retainEarlier === true
+          ? this.scheduledAlarmMs <= next
+          : this.scheduledAlarmMs === next)
       ) {
         return;
       }

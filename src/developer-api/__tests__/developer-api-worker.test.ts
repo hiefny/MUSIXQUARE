@@ -3615,6 +3615,45 @@ describe('Developer API atomic room limiter', () => {
     });
   });
 
+  it('stores one alarm for many requests of a minute and a new one after it ran', async () => {
+    vi.useFakeTimers();
+    const startMs = new Date('2026-07-17T00:00:00.000Z').getTime();
+    vi.setSystemTime(startMs);
+    const storage = new FakeStorage();
+    const setAlarm = vi.spyOn(storage, 'setAlarm');
+    const read = async (limiter: DeveloperApiRateLimiter) =>
+      (
+        await limiter.fetch(
+          new Request('https://developer-api-rate.internal/check', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ operation: 'ingress-read' }),
+          }),
+        )
+      ).status;
+    const limiter = new DeveloperApiRateLimiter({ storage } as never);
+    for (let index = 0; index < 5; index += 1) expect(await read(limiter)).toBe(200);
+    expect(setAlarm.mock.calls).toEqual([[startMs + 60_000]]);
+
+    // An alarm that comes a moment early keeps the count and asks for the same time again.
+    storage.alarmAt = null;
+    vi.setSystemTime(startMs + 59_999);
+    await limiter.alarm();
+    expect(storage.alarmAt).toBe(startMs + 60_000);
+
+    storage.alarmAt = null;
+    vi.setSystemTime(startMs + 60_000);
+    await limiter.alarm();
+    expect(await read(limiter)).toBe(200);
+    expect(storage.alarmAt).toBe(startMs + 120_000);
+
+    // A restarted limiter knows no alarm and stores it once more.
+    setAlarm.mockClear();
+    const restarted = new DeveloperApiRateLimiter({ storage } as never);
+    expect(await read(restarted)).toBe(200);
+    expect(setAlarm).toHaveBeenCalledTimes(1);
+  });
+
   it('deletes expired per-IP limiter storage on its alarm', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-17T00:00:00.000Z'));

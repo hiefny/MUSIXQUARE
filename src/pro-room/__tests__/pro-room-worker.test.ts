@@ -25379,6 +25379,63 @@ describe('persistent PRO room authentication, presence, and state', () => {
     },
   );
 
+  it('stores the time of the next alarm once, and again whenever the stored one is another', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-09-05T00:00:00.000Z'));
+    const nowMs = Date.now();
+    const state = new FakeState();
+    const worker = new MusixquareProRoom(state as never, {});
+    const internal = worker as unknown as {
+      room: { rateLimits: Record<string, unknown> };
+      ensureReady(request: Request): Promise<boolean>;
+      persist(): Promise<boolean>;
+      withStateCapacityRollback(
+        callback: () => Promise<unknown>,
+        options: { rollbackStorageFailure: boolean },
+      ): Promise<unknown>;
+      alarm(): Promise<void>;
+    };
+    const bootstrap = new Request(`https://pro-room.internal/v1/rooms/${ROOM_CODE}/bootstrap`, {
+      headers: { 'x-mxqr-pro-room-code': ROOM_CODE, 'x-mxqr-pro-room-generation': '0' },
+    });
+    expect(await internal.ensureReady(bootstrap)).toBe(true);
+    internal.room.rateLimits = {
+      first: { count: 1, resetAtMs: nowMs + 10_000 },
+      second: { count: 1, resetAtMs: nowMs + 20_000 },
+      third: { count: 1, resetAtMs: nowMs + 30_000 },
+    };
+    const setAlarm = vi.spyOn(state.storage, 'setAlarm');
+    await internal.persist();
+    await internal.persist();
+    expect(setAlarm.mock.calls).toEqual([[nowMs + 10_000]]);
+
+    setAlarm.mockClear();
+    vi.setSystemTime(nowMs + 10_000);
+    state.storage.alarm = null;
+    await internal.alarm();
+    expect(setAlarm.mock.calls).toEqual([[nowMs + 20_000]]);
+
+    // A refused change leaves its later alarm behind; the restored room needs its own again.
+    const transaction = state.storage.transaction.bind(state.storage);
+    await expect(
+      internal.withStateCapacityRollback(
+        async () => {
+          delete internal.room.rateLimits.second;
+          await internal.persist();
+          state.storage.transaction = async () => {
+            throw new Error('storage unavailable');
+          };
+          await internal.persist();
+        },
+        { rollbackStorageFailure: true },
+      ),
+    ).rejects.toThrow();
+    state.storage.transaction = transaction;
+    expect(state.storage.alarm).toBe(nowMs + 30_000);
+    await internal.persist();
+    expect(state.storage.alarm).toBe(nowMs + 20_000);
+  });
+
   it('uses the current cleanup retry after the historical decommission boundary passes', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-09-05T00:00:00.000Z'));

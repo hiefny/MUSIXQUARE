@@ -1506,8 +1506,8 @@ npm run wrangler -- versions deploy <known-good-version-id>@100% --config <worke
 The message must be exactly that, because the release tools read the commit of a
 live Worker from it. Copy the `beforeMessage` of that Worker from the recovery
 checkpoint that holds this version. Do not use the checkpoint's `releaseMessage`:
-it names the release that replaced this version. An entry of the release record that still says
-`Rollback: <reason>` means this message too. If `beforeMessage` holds no commit,
+it names the release that replaced this version. An entry of the release record or of its
+[archive](release-record-archive/README.md) that still says `Rollback: <reason>` means this message too. If `beforeMessage` holds no commit,
 the version came from a [secret change](#worker-secret-changes) or another change
 outside a release. Name the commit of the code it runs only when you can prove it.
 

@@ -8,7 +8,6 @@ import {
   freezeFileDeliveryMode,
   getDirectFilePeers,
   getR2FileTargets,
-  isConnectionFileDeliveryUnsupported,
   isGuestR2FileDelivery,
   isGuestDirectFileDelivery,
   markLateLocalPeerForR2,
@@ -16,6 +15,8 @@ import {
   releaseFileDeliveryPeer,
   resolvePeerFileDelivery,
   resetFileDeliveryPolicies,
+  shouldConnectionUseDirect,
+  shouldConnectionUseR2,
 } from '../file-delivery-policy.ts';
 
 const Q0 = '00000000-0000-4000-8000-000000000001';
@@ -182,9 +183,10 @@ describe('bounded local file delivery policy', () => {
     setState('network.connectedPeers', [local]);
     const stranger = { open: true, peer: 'not-connected' } as DataConnection;
 
-    expect(isConnectionFileDeliveryUnsupported(stranger, 22)).toBe(true);
-    expect(isConnectionFileDeliveryUnsupported(local.conn as DataConnection, 22)).toBe(false);
-    expect(isConnectionFileDeliveryUnsupported(local.conn as DataConnection, 0)).toBe(true);
+    expect(shouldConnectionUseDirect(stranger, 22)).toBe(false);
+    expect(shouldConnectionUseR2(stranger, 22)).toBe(false);
+    expect(shouldConnectionUseDirect(local.conn as DataConnection, 22)).toBe(true);
+    expect(shouldConnectionUseDirect(local.conn as DataConnection, 0)).toBe(false);
     expect(resolvePeerFileDelivery(local, 0)).toBe('unsupported');
   });
 

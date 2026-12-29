@@ -242,15 +242,6 @@ export function shouldConnectionUseDirect(conn: DataConnection, sessionId: numbe
   return !!peer && resolvePeerFileDelivery(peer, sessionId) === 'direct-local';
 }
 
-/** Fail closed for a connection that is not a connected peer or a session that is not valid. */
-export function isConnectionFileDeliveryUnsupported(
-  conn: DataConnection,
-  sessionId: number,
-): boolean {
-  const peer = peerForConnection(conn);
-  return !peer || resolvePeerFileDelivery(peer, sessionId) === 'unsupported';
-}
-
 export function isConnectionFileDeliveryPending(conn: DataConnection, sessionId: number): boolean {
   const peer = peerForConnection(conn);
   return !!peer && resolvePeerFileDelivery(peer, sessionId) === 'pending';

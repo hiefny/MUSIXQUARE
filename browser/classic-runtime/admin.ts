@@ -1905,6 +1905,15 @@ function serviceStatusStateName(status: ServiceStatusState | null = currentServi
   return status.enabled ? 'maintenance' : 'operational';
 }
 
+// The header line while the service is not simply up.
+function serviceStatusHeaderText(status: ServiceStatusState): string {
+  const state = serviceStatusStateName(status);
+  if (state === 'activating') return 'Activating maintenance - background refresh in progress';
+  if (state === 'resuming') return 'Resuming service - background refresh in progress';
+  const statusTime = status.activatedAt || status.updatedAt;
+  return `Maintenance active${statusTime ? ` since ${formatAdminDateTime(statusTime)}` : ''}`;
+}
+
 function scheduleServiceStatusSettlement(status: ServiceStatusState): void {
   clearServiceStatusSettleTimer();
   if (!isServiceStatusSettling(status)) return;
@@ -1921,13 +1930,7 @@ function scheduleServiceStatusSettlement(status: ServiceStatusState): void {
     if (currentServiceStatus?.revision !== status.revision) return;
     renderServiceStatus(currentServiceStatus);
     if (currentServiceStatus.enabled) {
-      if (updatedAtEl) {
-        const statusTime = currentServiceStatus.activatedAt || currentServiceStatus.updatedAt;
-        setAdminLine(
-          updatedAtEl,
-          `Maintenance active${statusTime ? ` since ${formatAdminDateTime(statusTime)}` : ''}`,
-        );
-      }
+      setAdminLine(updatedAtEl, serviceStatusHeaderText(currentServiceStatus));
     } else if (!dashboard?.hidden) {
       refreshAllDashboardData().catch((error) => {
         showAdminLineError(updatedAtEl, error, 'Analytics refresh failed.');
@@ -2137,15 +2140,7 @@ async function loadServiceStatus(
     if (state === 'operational') {
       recordAdminTabUpdate('maintenance', payload.generatedAt, options.updateTimestamp !== false);
     } else if (options.updateTimestamp !== false) {
-      const statusTime = status.activatedAt || status.updatedAt;
-      setAdminLine(
-        updatedAtEl,
-        state === 'activating'
-          ? 'Activating maintenance - background refresh in progress'
-          : state === 'resuming'
-            ? 'Resuming service - background refresh in progress'
-            : `Maintenance active${statusTime ? ` since ${formatAdminDateTime(statusTime)}` : ''}`,
-      );
+      setAdminLine(updatedAtEl, serviceStatusHeaderText(status));
     }
     return status;
   } catch (error) {
@@ -2588,17 +2583,11 @@ async function saveServiceStatus(): Promise<ServiceStatusState | undefined> {
       abortNonStatusDashboardLoads();
     }
     if (updatedAtEl) {
-      const state = serviceStatusStateName(next);
-      const statusTime = next.activatedAt || next.updatedAt;
       setAdminLine(
         updatedAtEl,
-        state === 'activating'
-          ? 'Activating maintenance - background refresh in progress'
-          : state === 'resuming'
-            ? 'Resuming service - background refresh in progress'
-            : next.enabled
-              ? `Maintenance active${statusTime ? ` since ${formatAdminDateTime(statusTime)}` : ''}`
-              : `Updated ${formatAdminDateTime(next.updatedAt || Date.now())}`,
+        serviceStatusStateName(next) === 'operational'
+          ? `Updated ${formatAdminDateTime(next.updatedAt || Date.now())}`
+          : serviceStatusHeaderText(next),
       );
     }
     setServiceStatusBusy(false);
@@ -7866,16 +7855,7 @@ async function loadAuthenticatedDashboard(): Promise<ServiceStatusState | null> 
     return null;
   }
   if (status && (status.enabled || isServiceStatusSettling(status))) {
-    const state = serviceStatusStateName(status);
-    const statusTime = status.activatedAt || status.updatedAt;
-    setAdminLine(
-      updatedAtEl,
-      state === 'activating'
-        ? 'Activating maintenance - background refresh in progress'
-        : state === 'resuming'
-          ? 'Resuming service - background refresh in progress'
-          : `Maintenance active${statusTime ? ` since ${formatAdminDateTime(statusTime)}` : ''}`,
-    );
+    setAdminLine(updatedAtEl, serviceStatusHeaderText(status));
     // Start where maintenance can be ended, unless another tab was opened meanwhile.
     // Until the service has resumed, only that tab and the notice in the analytics
     // have something to show.
@@ -7932,16 +7912,7 @@ async function refreshAllDashboardData({
     return;
   }
   if (status.enabled || isServiceStatusSettling(status)) {
-    const state = serviceStatusStateName(status);
-    const statusTime = status.activatedAt || status.updatedAt;
-    setAdminLine(
-      updatedAtEl,
-      state === 'activating'
-        ? 'Activating maintenance - background refresh in progress'
-        : state === 'resuming'
-          ? 'Resuming service - background refresh in progress'
-          : `Maintenance active${statusTime ? ` since ${formatAdminDateTime(statusTime)}` : ''}`,
-    );
+    setAdminLine(updatedAtEl, serviceStatusHeaderText(status));
     return;
   }
   adminSectionsFailed = false;
@@ -8301,17 +8272,23 @@ proRoomClaimCopyBtn?.addEventListener('click', () => {
 });
 
 proRoomClaimDismissBtn?.addEventListener('click', dismissProRoomClaim);
-window.addEventListener('pagehide', () => {
-  invalidateAdminSession();
-  if (proRoomSearchTimer !== null) window.clearTimeout(proRoomSearchTimer);
+// The page leaves: nothing secret stays in it, and no timer runs on.
+function clearLeavingPage(): void {
   clearAnnouncementExpiryTimer();
   clearStatusNoteExpiryTimer();
   clearServiceStatusSettleTimer();
   closeProRoomDestroyDialog({ restoreFocus: false });
   closeProRoomLegacyOwnerDetachDialog({ restoreFocus: false });
-  closeProRoomTransferDialog({ restoreFocus: false });
   clearProRoomClaimState();
   clearAllProRoomApiSecrets();
+}
+
+window.addEventListener('pagehide', () => {
+  invalidateAdminSession();
+  if (proRoomSearchTimer !== null) window.clearTimeout(proRoomSearchTimer);
+  clearLeavingPage();
+  // Only here: a navigation that does not leave the page keeps this dialog open.
+  closeProRoomTransferDialog({ restoreFocus: false });
   pendingProGrantVoucherExport = null;
 });
 window.addEventListener('pageshow', (event) => {
@@ -8326,13 +8303,7 @@ window.addEventListener('beforeunload', (event) => {
     event.returnValue = '';
     return;
   }
-  clearAnnouncementExpiryTimer();
-  clearStatusNoteExpiryTimer();
-  clearServiceStatusSettleTimer();
-  closeProRoomDestroyDialog({ restoreFocus: false });
-  closeProRoomLegacyOwnerDetachDialog({ restoreFocus: false });
-  clearProRoomClaimState();
-  clearAllProRoomApiSecrets();
+  clearLeavingPage();
 });
 
 announcementForm?.addEventListener('submit', (event) => {

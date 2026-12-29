@@ -24924,6 +24924,49 @@ describe('persistent PRO room authentication, presence, and state', () => {
     expect(coreWrites()).toBe(2);
   });
 
+  it('copies the room only for a heartbeat that saves at once, and goes back when that fails', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-19T06:00:00.000Z'));
+    const { worker, state } = await activatedRoom();
+    const joined = await worker.fetch(jsonRequest('/sessions', 'POST', { pin: '12345678' }));
+    const cookie = cookieFrom(joined);
+    const member = await responseJson(joined);
+    bindCookiePresence(cookie, member);
+    const internal = worker as unknown as {
+      room: Record<string, any>;
+      persistedPresenceLastSeenAtMs: Map<string, number>;
+      captureInMemoryState(): unknown;
+    };
+    const participant = () =>
+      internal.room.presence.participants[member.snapshot.viewer.participantId as string];
+    const copy = vi.spyOn(internal, 'captureInMemoryState');
+    const heartbeat = () =>
+      worker.fetch(request('/presence/heartbeat', { method: 'POST' }, cookie));
+
+    expect((await heartbeat()).status).toBe(200);
+    expect(copy).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(400);
+    expect((await heartbeat()).status).toBe(200);
+    expect(copy).toHaveBeenCalledTimes(1);
+    const lastSeenAtMs = Date.now();
+    expect(participant().lastSeenAtMs).toBe(lastSeenAtMs);
+
+    // Inside the same second, a saved sign of life that is almost too old is renewed at once.
+    vi.advanceTimersByTime(100);
+    internal.persistedPresenceLastSeenAtMs.set(participant().participantId, 1);
+    const transaction = state.storage.transaction.bind(state.storage);
+    state.storage.transaction = async () => {
+      throw new Error('storage unavailable');
+    };
+    await expect(heartbeat()).rejects.toThrow();
+    expect(copy).toHaveBeenCalledTimes(2);
+    expect(participant().lastSeenAtMs).toBe(lastSeenAtMs);
+
+    state.storage.transaction = transaction;
+    expect((await heartbeat()).status).toBe(200);
+    expect(participant().lastSeenAtMs).toBe(Date.now());
+  });
+
   it('persists isolated heartbeats inline without creating non-hibernateable timers', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-19T06:00:00.000Z'));
@@ -25650,25 +25693,23 @@ describe('persistent PRO room authentication, presence, and state', () => {
     vi.setSystemTime(new Date('2026-07-19T06:00:00.000Z'));
     const { worker, state, ownerCookie } = await activatedRoom();
     const internal = worker as unknown as {
-      processDeveloperCommands(nowMs: number): Promise<boolean>;
+      room: { developerCommands: Record<string, any> };
+      prune(nowMs: number): Promise<boolean>;
     };
-    const processDeveloperCommands = vi
-      .spyOn(internal, 'processDeveloperCommands')
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(true)
-      .mockResolvedValue(false);
     const put = vi.spyOn(state.storage, 'put');
 
     await expect(
       worker.fetch(request('/presence/heartbeat', { method: 'POST' }, ownerCookie)),
     ).resolves.toMatchObject({ status: 200 });
+    // The command runs out between the clean-up before the request and the heartbeat.
+    vi.spyOn(internal, 'prune').mockResolvedValue(false);
+    const command = { commandId: 'command', status: 'pending', expiresAtMs: Date.now() };
+    internal.room.developerCommands = { command };
     await expect(
       worker.fetch(request('/presence/heartbeat', { method: 'POST' }, ownerCookie)),
     ).resolves.toMatchObject({ status: 200 });
     expect(put.mock.calls.filter(([key]) => key === 'pro-room:v2:core')).toHaveLength(2);
-    expect(processDeveloperCommands).toHaveBeenCalledTimes(4);
+    expect(command.status).toBe('expired');
     expect(vi.getTimerCount()).toBe(0);
   });
 

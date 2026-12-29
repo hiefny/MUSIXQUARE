@@ -8378,6 +8378,8 @@ export class MusixquareProRoom {
           const readDownloadAssetId = readDownload?.[1];
           if (readDownloadAssetId) return this.handleDownloadMedia(request, readDownloadAssetId);
         }
+        if (request.method === 'POST' && url.pathname === `${prefix}/presence/heartbeat`)
+          return this.handleHeartbeat(request);
         const completeMediaMatch = url.pathname.match(
           new RegExp(`^${prefix}/media/([A-Za-z0-9_-]{16,128})/complete$`),
         );
@@ -8436,8 +8438,6 @@ export class MusixquareProRoom {
               return this.handleCloseSessionFenced(request);
             if (request.method === 'POST' && url.pathname === `${prefix}/pin`)
               return this.handleChangePin(request);
-            if (request.method === 'POST' && url.pathname === `${prefix}/presence/heartbeat`)
-              return this.handleHeartbeat(request);
             if (request.method === 'POST' && url.pathname === `${prefix}/presence/enter`)
               return this.handleEnterPresence(request);
             if (request.method === 'POST' && url.pathname === `${prefix}/presence/close`)
@@ -17383,59 +17383,104 @@ export class MusixquareProRoom {
       return errorResponse('INVALID_REQUEST', 400);
     }
     const nowMs = Date.now();
-    // The identity check writes to these records before it is known whether the
-    // room still has a revision for the change.
-    const identityMember = auth.session.accountId
-      ? this.activeRoom.accountMembers?.[auth.session.accountId]
-      : this.activeRoom.anonymousAdministrators?.[auth.session.memberId];
-    const identityRecords: object[] = [auth.session, auth.participant];
-    if (identityMember) identityRecords.push(identityMember);
-    const identitiesBefore = identityRecords.map((record) => ({ record, before: { ...record } }));
-    const canonicalPeerIdentity = this.ensureSessionPeerIdentity(auth.session);
-    const displayIdentityChanged =
-      canonicalPeerIdentity.stateChanged || canonicalPeerIdentity.publicChanged;
-    if (
-      displayIdentityChanged &&
-      (this.activeRoom.revision >= Number.MAX_SAFE_INTEGER ||
-        this.activeRoom.presence.revision >= Number.MAX_SAFE_INTEGER)
-    ) {
-      for (const { record, before } of identitiesBefore) {
+    if (this.takePlainHeartbeat(auth, nowMs)) {
+      return this.heartbeatResponse(request, auth, known, false, nowMs);
+    }
+    return this.withStateCapacityRollback(
+      async () => {
+        const undoIdentity = this.identityUndo(auth);
+        const canonicalPeerIdentity = this.ensureSessionPeerIdentity(auth.session);
+        const displayIdentityChanged =
+          canonicalPeerIdentity.stateChanged || canonicalPeerIdentity.publicChanged;
+        if (
+          displayIdentityChanged &&
+          (this.activeRoom.revision >= Number.MAX_SAFE_INTEGER ||
+            this.activeRoom.presence.revision >= Number.MAX_SAFE_INTEGER)
+        ) {
+          undoIdentity();
+          return errorResponse('REVISION_EXHAUSTED', 409);
+        }
+        if (displayIdentityChanged) {
+          this.activeRoom.presence.revision += 1;
+          this.activeRoom.revision += 1;
+        }
+        auth.participant.lastSeenAtMs = nowMs;
+        const sessionRenewed = this.sessionRenewalDue(auth.session, nowMs);
+        if (sessionRenewed) this.renewSession(auth.session, nowMs);
+        this.heartbeatDurabilityDirty = true;
+        await this.processDeveloperCommands(nowMs);
+        await this.persist({ retainEarlierAlarm: true });
+        if (displayIdentityChanged) this.scheduleServerEvent(this.presenceEvent());
+        return this.heartbeatResponse(request, auth, known, sessionRenewed, nowMs);
+      },
+      {
+        rollbackStorageFailure: true,
+        playlistBudgetCode: 'PLAYLIST_CAPACITY_EXCEEDED',
+        operation: 'heartbeat',
+      },
+    );
+  }
+
+  /** The identity check writes to these records; the returned step takes it back. */
+  private identityUndo({ session, participant }: ActivePresenceSession) {
+    const member = session.accountId
+      ? this.activeRoom.accountMembers?.[session.accountId]
+      : this.activeRoom.anonymousAdministrators?.[session.memberId];
+    const records: object[] = member ? [session, participant, member] : [session, participant];
+    const saved = records.map((record) => ({ record, before: { ...record } }));
+    return () => {
+      for (const { record, before } of saved) {
         for (const key of Object.keys(record)) {
           if (!Object.hasOwn(before, key)) Reflect.deleteProperty(record, key);
         }
         Object.assign(record, before);
       }
-      return errorResponse('REVISION_EXHAUSTED', 409);
-    }
-    if (displayIdentityChanged) {
-      this.activeRoom.presence.revision += 1;
-      this.activeRoom.revision += 1;
-    }
-    const previousLastSeenAtMs = this.persistedPresenceLastSeenAtMs.get(
+    };
+  }
+
+  /**
+   * Most heartbeats only move the device's last sign of life, which a later
+   * write saves. That case needs no copy of the whole room to go back to.
+   * False, with nothing changed, means the heartbeat has more to do.
+   */
+  private takePlainHeartbeat(auth: ActivePresenceSession, nowMs: number) {
+    const savedLastSeenAtMs = this.persistedPresenceLastSeenAtMs.get(
       auth.participant.participantId,
     );
-    const nearPersistedExpiry =
-      !isSafeInteger(previousLastSeenAtMs) ||
-      previousLastSeenAtMs + this.presenceTtlMs() <=
-        nowMs + PRESENCE_HEARTBEAT_PERSIST_EXPIRY_GUARD_MS;
-    const recoveringUnscheduledHeartbeat =
-      this.heartbeatDurabilityDirty && this.pendingHeartbeatFlushGeneration === null;
-    auth.participant.lastSeenAtMs = nowMs;
-    const sessionRenewed = this.sessionRenewalDue(auth.session, nowMs);
-    if (sessionRenewed) this.renewSession(auth.session, nowMs);
-    this.heartbeatDurabilityDirty = true;
-    const developerCommandsChanged = await this.processDeveloperCommands(nowMs);
     if (
-      displayIdentityChanged ||
-      developerCommandsChanged ||
-      sessionRenewed ||
-      nearPersistedExpiry ||
-      recoveringUnscheduledHeartbeat ||
-      !this.scheduleHeartbeatDurability(nowMs)
+      !isSafeInteger(savedLastSeenAtMs) ||
+      savedLastSeenAtMs + this.presenceTtlMs() <=
+        nowMs + PRESENCE_HEARTBEAT_PERSIST_EXPIRY_GUARD_MS ||
+      (this.heartbeatDurabilityDirty && this.pendingHeartbeatFlushGeneration === null) ||
+      this.sessionRenewalDue(auth.session, nowMs) ||
+      Object.values(this.activeRoom.developerCommands).some(
+        (record) => record.status === 'pending' && record.expiresAtMs <= nowMs,
+      )
     ) {
-      await this.persist({ retainEarlierAlarm: true });
+      return false;
     }
-    if (displayIdentityChanged) this.scheduleServerEvent(this.presenceEvent());
+    const undoIdentity = this.identityUndo(auth);
+    const identity = this.ensureSessionPeerIdentity(auth.session);
+    if (identity.stateChanged || identity.publicChanged) {
+      undoIdentity();
+      return false;
+    }
+    const wasDirty = this.heartbeatDurabilityDirty;
+    if (!this.scheduleHeartbeatDurability(nowMs)) {
+      this.heartbeatDurabilityDirty = wasDirty;
+      return false;
+    }
+    auth.participant.lastSeenAtMs = nowMs;
+    return true;
+  }
+
+  private heartbeatResponse(
+    request: Request,
+    auth: ActivePresenceSession,
+    known: JsonRecord | null,
+    sessionRenewed: boolean,
+    nowMs: number,
+  ) {
     const reply = (extra: Record<string, unknown>) => {
       const response = this.systemAudioResponse(extra);
       return sessionRenewed || this.renewedSessionCookieMissing(request, auth.session)

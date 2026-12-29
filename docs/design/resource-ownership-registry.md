@@ -2239,8 +2239,7 @@ RO-59 accepted-exception
 - **Target single owner:** reached by C7-6 (the section above). Two readers remain (RO-32).
 - **Allowed requesters:** registration completion, playback reconcile, persist and the alarm
   (through `startDurationWork`). Worker caller allowlist for `readProRoomFileDuration`, scoped
-  to `cloudflare/`: the two probes. `src/pro-room/upload-duration.ts` runs the same parser on the
-  uploader's local file before upload; that is not an R2 read and is outside this resource.
+  to `cloudflare/`: the two probes.
 - **Lifecycle operations:** enqueue, read outside the lane, revalidate inside it, roll back on
   capacity, persist, retry.
 - **Deadline owner:** each probe's retry ladder; the alarm's registration watchdog
@@ -6541,8 +6540,7 @@ and unrelated strings never count, and every baseline is an exact count or list 
    Fullscreen exit methods, the latter only in `src/core/fullscreen.ts` (RO-26), history entry
    writes (RO-30), navigation through `location` (RO-23) and `SKIP_WAITING` sends (RO-22).
 3. **Worker callers, per function:** the `/internal/realtime/v1/broadcast` endpoint anywhere in
-   production code (RO-07) and `readProRoomFileDuration` in `cloudflare/` (RO-08; the app's
-   local-file parse in `src/pro-room/upload-duration.ts` is outside that resource).
+   production code (RO-07) and `readProRoomFileDuration` in `cloudflare/` (RO-08).
 4. **One deadline owner per PRO SFU attempt** (RO-04, principle 2): the subscriber retry maximum
    stays below the guest receive watchdog (the receive slot's since Phase 5 C4-2; its
    `SYSTEM_AUDIO_RECEIVE_TIMEOUT_MS` is read from `src/network/system-audio-media.ts`), or the PRO

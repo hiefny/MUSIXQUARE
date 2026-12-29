@@ -550,8 +550,8 @@ describe('release deployment rollback state', () => {
 
   it('maps Worker-side modules bundled into the browser App into the App contract', () => {
     // The App bundle also ships cloudflare/ modules that browser code imports
-    // (for example the PRO upload probe's media duration readers). A change to
-    // only such a module must still count as an App runtime change.
+    // (for example the limits the App and the PRO room share). A change to only
+    // such a module must still count as an App runtime change.
     const appPaths = runtimePathsForWorker('app');
     const importPattern = /(?:from\s+|import\s*\()\s*['"](\.[^'"]+)['"]/gu;
     const cloudflareImports = (file: string): string[] =>
@@ -577,8 +577,8 @@ describe('release deployment rollback state', () => {
       pending.push(...cloudflareImports(file));
     }
 
-    expect(bundled).toContain('cloudflare/pro-room-media-duration.ts');
-    expect(bundled).toContain('cloudflare/pro-room-mp4-duration.ts');
+    expect(bundled).toContain('cloudflare/pro-room-session-contract.ts');
+    expect(bundled).toContain('cloudflare/pro-bot-answers.ts');
     for (const file of bundled) expect(appPaths, file).toContain(file);
   });
 

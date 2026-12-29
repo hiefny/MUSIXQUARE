@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { proRoomR2HostForTests as PRO_ROOM_R2_HOST, type ProRoomMediaReservation } from '../api.ts';
@@ -14,7 +13,6 @@ import {
   type ProRoomMediaApiForTests as ProRoomMediaApi,
   type ProRoomMediaUploadRetryState,
 } from '../media-transfer.ts';
-import * as uploadDuration from '../upload-duration.ts';
 
 const ROOM_CODE = '000001';
 const ASSET_ID = 'asset_00000000001';
@@ -149,152 +147,56 @@ function makeDownloadResponse(chunks: Uint8Array[], contentLength: string | null
 }
 
 describe('PRO room direct R2 upload orchestration', () => {
-  function durationUpload(
-    probeDuration: (file: Blob, signal?: AbortSignal) => Promise<number | null>,
-    signal?: AbortSignal,
-  ) {
+  it('completes right after the PUT, without a length and without reading the file', async () => {
     const harness = apiHarness();
     harness.createMediaReservation.mockResolvedValue(reservation());
     harness.completeMedia.mockResolvedValue({ asset: source(), quota });
-    harness.deleteMedia.mockResolvedValue({ assetId: ASSET_ID, quota });
     const xhr = new FakeXhr();
     const transfer = new ProRoomMediaTransfer({
       api: harness.api,
       xhrFactory: () => xhr as unknown as XMLHttpRequest,
-      probeDuration,
     });
-    const pending = transfer.upload({
-      code: ROOM_CODE,
-      file: new File(['data'], 'track.flac'),
-      signal,
-    });
-    return { ...harness, xhr, pending };
-  }
-
-  it('collects optional duration alongside the PUT and retains it across long uploads', async () => {
-    vi.useFakeTimers();
-    const probe = vi.fn(async () => 123.45);
-    const h = durationUpload(probe);
-    await waitForSend(h.xhr);
-    expect(probe).toHaveBeenCalledOnce();
-    expect(h.completeMedia).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(6000);
-    finishPut(h.xhr);
-    await h.pending;
-    expect(h.completeMedia).toHaveBeenCalledWith(
-      expect.objectContaining({ durationSeconds: 123.45 }),
-      undefined,
-    );
-  });
-
-  it('registers a real FLAC duration through the default local metadata adapter', async () => {
-    const probe = vi.spyOn(uploadDuration, 'probeProRoomUploadDuration');
-    const bytes = await readFile(
-      new URL('../../../e2e/fixtures/large-audio-chirp.flac', import.meta.url),
-    );
-    const file = new File([bytes], 'chirp.flac', { type: 'audio/flac' });
+    const file = new File(['data'], 'track.flac');
+    const partRead = vi.spyOn(file, 'slice');
     const wholeFileRead = vi.spyOn(file, 'arrayBuffer');
-    const asset = source({ byteLength: file.size });
-    const completedQuota = { ...quota, usedBytes: file.size };
-    const reserved = reservation();
-    reserved.byteLength = file.size;
-    reserved.quota.reservedBytes = file.size;
-    const harness = apiHarness();
-    harness.createMediaReservation.mockResolvedValue(reserved);
-    harness.completeMedia.mockResolvedValue({ asset, quota: completedQuota });
-    const xhr = new FakeXhr();
-    const transfer = new ProRoomMediaTransfer({
-      api: harness.api,
-      xhrFactory: () => xhr as unknown as XMLHttpRequest,
-    });
-
+    // The room server reads the length from the stored file, so nothing on
+    // this device holds the completion back.
+    vi.useFakeTimers();
     const pending = transfer.upload({ code: ROOM_CODE, file });
     await waitForSend(xhr);
-    expect(xhr.sent).toBe(file);
-    // Model a network PUT that finishes after metadata, without making the
-    // assertion depend on module import/I/O completing inside the 250ms tail.
-    await vi.waitFor(() => expect(probe).toHaveBeenCalledOnce());
-    expect(await probe.mock.results[0]!.value).toBe(5);
     finishPut(xhr);
-    await expect(pending).resolves.toEqual({ asset, quota: completedQuota });
-    expect(harness.completeMedia).toHaveBeenCalledWith(
-      expect.objectContaining({ assetId: ASSET_ID, durationSeconds: 5 }),
-      undefined,
-    );
+    await expect(pending).resolves.toEqual({ asset: source(), quota });
+    expect(Object.keys(harness.completeMedia.mock.calls[0]![0])).toEqual([
+      'code',
+      'assetId',
+      'idempotencyKey',
+    ]);
+    expect(partRead).not.toHaveBeenCalled();
     expect(wholeFileRead).not.toHaveBeenCalled();
-    expect(harness.deleteMedia).not.toHaveBeenCalled();
-  });
-
-  it('still completes the uploaded file when optional metadata unexpectedly rejects', async () => {
-    const h = durationUpload(async () => {
-      throw new Error('LOCAL_METADATA_UNAVAILABLE');
-    });
-    await waitForSend(h.xhr);
-    finishPut(h.xhr);
-    await expect(h.pending).resolves.toEqual({ asset: source(), quota });
-    expect(h.completeMedia.mock.calls[0]?.[0]).not.toHaveProperty('durationSeconds');
-    expect(h.deleteMedia).not.toHaveBeenCalled();
-  });
-
-  it('caps unfinished metadata at a 250ms tail and cancels it without failing the upload', async () => {
-    vi.useFakeTimers();
-    const probe = vi.fn(
-      (_file: Blob, _signal?: AbortSignal) => new Promise<number | null>(() => undefined),
-    );
-    const h = durationUpload(probe);
-    await waitForSend(h.xhr);
-    finishPut(h.xhr);
-    await vi.advanceTimersByTimeAsync(249);
-    expect(h.completeMedia).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    await h.pending;
-    expect(h.completeMedia).toHaveBeenCalledOnce();
-    expect(h.completeMedia.mock.calls[0]?.[0]).not.toHaveProperty('durationSeconds');
-    expect(probe.mock.calls[0]?.[1]?.aborted).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('cancels metadata immediately when the PUT fails and cleans its reservation', async () => {
-    const probe = vi.fn(
-      (_file: Blob, _signal?: AbortSignal) => new Promise<number | null>(() => undefined),
-    );
-    const h = durationUpload(probe);
-    const failed = expect(h.pending).rejects.toMatchObject({
-      code: 'PRO_ROOM_MEDIA_UPLOAD_HTTP_500',
+  it('does not complete an upload that is cancelled as its PUT ends', async () => {
+    const harness = apiHarness();
+    harness.createMediaReservation.mockResolvedValue(reservation());
+    const xhr = new FakeXhr();
+    const transfer = new ProRoomMediaTransfer({
+      api: harness.api,
+      xhrFactory: () => xhr as unknown as XMLHttpRequest,
     });
-    await waitForSend(h.xhr);
-    finishPut(h.xhr, 500);
-    await failed;
-    expect(probe.mock.calls[0]?.[1]?.aborted).toBe(true);
-    expect(h.deleteMedia).toHaveBeenCalledOnce();
-    expect(h.completeMedia).not.toHaveBeenCalled();
-  });
-
-  it('does not complete an upload cancelled while waiting for metadata', async () => {
     const controller = new AbortController();
-    const probe = vi.fn(
-      (_file: Blob, _signal?: AbortSignal) => new Promise<number | null>(() => undefined),
-    );
-    const h = durationUpload(probe, controller.signal);
-    const failed = expect(h.pending).rejects.toMatchObject({ code: 'PRO_ROOM_MEDIA_ABORTED' });
-    await waitForSend(h.xhr);
-    finishPut(h.xhr);
+    const pending = transfer.upload({
+      code: ROOM_CODE,
+      file: new File(['data'], 'track.flac'),
+      signal: controller.signal,
+    });
+    const failed = expect(pending).rejects.toMatchObject({ code: 'PRO_ROOM_MEDIA_ABORTED' });
+    await waitForSend(xhr);
+    finishPut(xhr);
     controller.abort();
     await failed;
-    expect(probe.mock.calls[0]?.[1]?.aborted).toBe(true);
-    expect(h.completeMedia).not.toHaveBeenCalled();
+    expect(harness.completeMedia).not.toHaveBeenCalled();
   });
-
-  it.each([null, 0, -1, Infinity, NaN, 604801])(
-    'omits unusable optional duration %s',
-    async (value) => {
-      const h = durationUpload(async () => value);
-      await waitForSend(h.xhr);
-      finishPut(h.xhr);
-      await h.pending;
-      expect(h.completeMedia.mock.calls[0]?.[0]).not.toHaveProperty('durationSeconds');
-    },
-  );
 
   it('reserves, PUTs with exact signed headers, completes, reports progress, and caches RAM bytes', async () => {
     const harness = apiHarness();
@@ -551,12 +453,10 @@ describe('PRO room direct R2 upload orchestration', () => {
       .mockResolvedValue({ asset: source(), quota });
     const xhr = new FakeXhr();
     const xhrFactory = vi.fn(() => xhr as unknown as XMLHttpRequest);
-    const probeDuration = vi.fn(async () => 123.45);
     const keys = ['reserve-key-0001', 'complete-key-0002'];
     const transfer = new ProRoomMediaTransfer({
       api: harness.api,
       xhrFactory,
-      probeDuration,
       createIdempotencyKey: () => keys.shift()!,
     });
     const retryState: ProRoomMediaUploadRetryState = {};
@@ -581,11 +481,9 @@ describe('PRO room direct R2 upload orchestration', () => {
       code: ROOM_CODE,
       assetId: ASSET_ID,
       idempotencyKey: 'complete-key-0002',
-      durationSeconds: 123.45,
     });
     expect(harness.createMediaReservation).toHaveBeenCalledOnce();
     expect(xhrFactory).toHaveBeenCalledOnce();
-    expect(probeDuration).toHaveBeenCalledOnce();
     expect(onProgress).toHaveBeenCalledWith(1);
     expect(harness.deleteMedia).not.toHaveBeenCalled();
 
@@ -617,7 +515,6 @@ describe('PRO room direct R2 upload orchestration', () => {
     const transfer = new ProRoomMediaTransfer({
       api: harness.api,
       xhrFactory: () => xhr as unknown as XMLHttpRequest,
-      probeDuration: async () => null,
     });
     const retryState: ProRoomMediaUploadRetryState = {};
     const controller = new AbortController();

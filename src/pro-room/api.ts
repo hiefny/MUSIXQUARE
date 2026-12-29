@@ -433,9 +433,7 @@ export interface DeleteProRoomMediaInput {
   idempotencyKey: string;
 }
 
-export interface CompleteProRoomMediaInput extends DeleteProRoomMediaInput {
-  durationSeconds?: number;
-}
+export type CompleteProRoomMediaInput = DeleteProRoomMediaInput;
 
 interface ReportProRoomMediaDurationInput {
   code: string;
@@ -2414,20 +2412,9 @@ export class ProRoomApiClient {
   ): Promise<{ asset: ProRoomR2Source; quota: ProRoomQuotaSnapshot }> {
     const path = roomPath(input.code);
     const assetId = validateOpaqueId(input.assetId, 'INVALID_ASSET_ID');
-    if (
-      input.durationSeconds !== undefined &&
-      (!Number.isFinite(input.durationSeconds) ||
-        input.durationSeconds <= 0 ||
-        input.durationSeconds > PRO_ROOM_MEDIA_MAX_DURATION_SECONDS)
-    ) {
-      throw new ProRoomApiError('INVALID_REQUEST', 400);
-    }
     return this.#request(`${path}/media/${encodeURIComponent(assetId)}/complete`, {
       method: 'POST',
       idempotencyKey: input.idempotencyKey,
-      ...(input.durationSeconds === undefined
-        ? {}
-        : { body: { durationSeconds: input.durationSeconds } }),
       signal,
       activeRoomCode: input.code,
       parser: (value) => {

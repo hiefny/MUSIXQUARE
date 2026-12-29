@@ -408,9 +408,8 @@ const DURATION_READER = 'readProRoomFileDuration';
 
 /**
  * RO-08: value uses of readProRoomFileDuration (calls or the reader passed on)
- * in cloudflare/. The app's src/pro-room/upload-duration.ts runs the same
- * parser on the uploader's local file, which is not an R2 read and is outside
- * the resource, so src/ is not counted.
+ * in cloudflare/, the only place that reads files from R2, so src/ is not
+ * counted.
  */
 const DURATION_READ_BASELINE: Baseline = new Map<string, Allowance>([
   [

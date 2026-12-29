@@ -357,8 +357,13 @@ describe('guest setup recovery', () => {
     ['permission-denied', 'setup.camera_permission_denied'],
     ['camera-not-found', 'setup.camera_not_found'],
     ['camera-unavailable', 'setup.camera_unavailable'],
-    ['camera-start-stalled', 'setup.camera_stream_stalled'],
-  ])('keeps the camera toast for %s', (reason, message) => {
+  ])('shows the camera toast for %s', (reason, message) => {
+    startGuestFlow();
+    mocks.scannerCallbacks?.onError?.(reason);
+    expect(mocks.showToast).toHaveBeenCalledExactlyOnceWith(message);
+  });
+
+  it('keeps the two-line camera toast clear of the code field until it is used', () => {
     startGuestFlow();
     const field = document.createElement('div');
     field.className = 'setup-code-area-bottom';
@@ -367,10 +372,10 @@ describe('guest setup recovery', () => {
     field.append(input);
     input.blur();
 
-    mocks.scannerCallbacks?.onError?.(reason);
+    mocks.scannerCallbacks?.onError?.('camera-start-stalled');
 
     expect(mocks.showToast).toHaveBeenCalledOnce();
-    expect(mocks.showToast.mock.calls[0]?.[0]).toBe(message);
+    expect(mocks.showToast.mock.calls[0]?.[0]).toBe('setup.camera_stream_stalled');
     // Two lines, the second with what to do instead, need the time to be read.
     // The message sends the person to the code field: it stays clear of it and
     // goes as soon as they are there.

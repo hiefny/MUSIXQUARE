@@ -16,12 +16,12 @@ import type { ProRoomUploadQueue, ProRoomUploadRow } from '../../pro-room/upload
 import { setRoomContext } from '../../rooms/authority.ts';
 import { confirmLeaveSession } from '../leave-session-confirmation.ts';
 
-// Owner decision (2026-10-29, items 9 and 12): one "Leave Session"
-// confirmation for the connect tab's Leave Session buttons, the logo's
-// return home and the Back guard. It reads [Stay | Leave] everywhere (it read
-// [Cancel | OK] and [Stay | OK] in two of them), Stay keeps the first focus
-// on the left, and Leave takes the danger tone on the right. Each caller keeps
-// its title and its body.
+// Owner decision (2026-10-29, items 9 and 12): one "Leave room" confirmation
+// for the connect tab's Leave room buttons, the logo's return home and the
+// Back guard. It reads [Stay | Leave] everywhere (it read [Cancel | OK] and
+// [Stay | OK] in two of them), Stay keeps the first focus on the left, and
+// Leave takes the danger tone on the right. Owner decision 2026-12-29: the
+// room, not the session, and one line in the body.
 const read = (path: string): string => readFileSync(resolve(path), 'utf8');
 
 /** The body the last dialog shows now. */
@@ -36,7 +36,7 @@ beforeEach(() => {
 
 describe('the leave-session confirmation', () => {
   it.each([
-    ['start-screen', () => `${t('dialog.return_home_msg')}\n${t('dialog.return_home_detail')}`],
+    ['start-screen', () => t('dialog.return_home_msg')],
     // Browser history may lead to the landing page, another site or a blank
     // tab, so Back's body does not name a destination.
     ['history', () => t('dialog.return_home_detail')],
@@ -55,7 +55,7 @@ describe('the leave-session confirmation', () => {
     expect(shownMessage()).toBe(message());
   });
 
-  it('tells a standard host, also on the code screen, that leaving ends the room', async () => {
+  it('tells a standard host, also on the code screen, that leaving closes the room', async () => {
     setState('network.appRole', 'host');
     setState('network.sessionCode', '654321');
 
@@ -96,6 +96,10 @@ describe('the leave-session confirmation', () => {
     };
     setActiveProRoomUploadQueue(queue as unknown as ProRoomUploadQueue);
 
+    await confirmLeaveSession('start-screen');
+    expect(shownMessage()).toBe(
+      `${t('dialog.return_home_msg')}\n${t('dialog.return_home_uploads', { count: 2 })}`,
+    );
     await confirmLeaveSession('history');
     expect(shownMessage()).toBe(
       `${t('dialog.return_home_detail')}\n${t('dialog.return_home_uploads', { count: 2 })}`,
@@ -125,7 +129,7 @@ describe('the leave-session confirmation', () => {
     await expect(confirmLeaveSession('history')).resolves.toBe(leave);
   });
 
-  it('is the only Leave Session dialog, and every leave asks through it', () => {
+  it('is the only leave dialog, and every leave asks through it', () => {
     const callers = [
       'src/ui/connect.ts',
       'src/app.ts',

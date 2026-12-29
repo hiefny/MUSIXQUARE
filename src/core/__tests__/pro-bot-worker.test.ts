@@ -11,10 +11,8 @@ const GEMINI_KEY = 'test-gemini-key-'.padEnd(32, 'g');
 const YOUTUBE_KEY = 'test-youtube-key';
 const QUEUE_ITEM_ID_1 = '11111111-1111-4111-8111-111111111111';
 const QUEUE_ITEM_ID_2 = '22222222-2222-4222-8222-222222222222';
-const ACTION_NOT_CONFIRMED_KO =
-  '요청을 실행하지 않았어요. "재즈 두 트랙 추가해줘"나 "다음 트랙 틀어줘"처럼 말해 보세요.';
-const ACTION_NOT_CONFIRMED_EN =
-  'I did not run that action. Try a request like "add two jazz tracks" or "play the next track".';
+const ACTION_NOT_CONFIRMED_KO = '요청을 실행하지 않았어요.';
+const ACTION_NOT_CONFIRMED_EN = 'I did not run that action.';
 
 afterEach(() => {
   resetWorkerLogForTests();
@@ -3140,7 +3138,7 @@ describe('PRO BOT room playlist selection', () => {
       executedBotPlan('clear playlist 2', room, { intent: 'clear_queue', answer: 'Clearing.' }),
     ).resolves.toEqual({
       intent: 'answer',
-      answer: 'To remove only some tracks, tell me their numbers, for example "remove track 3".',
+      answer: 'Tell me the numbers of the tracks to remove.',
     });
     await expect(
       executedBotPlan('play track 1 of playlist 2', { ...room, playlists: [{ playlist: 1 }] }),
@@ -3434,22 +3432,16 @@ describe('PRO BOT everyday wording', () => {
     }
   });
 
-  it('names requests that do run when it refuses one', () => {
-    const { actionNotConfirmedAnswer, normalizePlanForExecution, planMatchesPromptScope } =
-      proBotInternalsForTests;
+  it('answers in one sentence when it refuses a request', () => {
+    const { normalizePlanForExecution } = proBotInternalsForTests;
     expect(normalizePlanForExecution('노래 끄지 마', pause)).toEqual({
       intent: 'answer',
-      answer: actionNotConfirmedAnswer('노래 끄지 마'),
+      answer: ACTION_NOT_CONFIRMED_KO,
     });
-    for (const [language, addition, skip] of [
-      ['노래', '재즈 두 트랙 추가해줘', '다음 트랙 틀어줘'],
-      ['song', 'add two jazz tracks', 'play the next track'],
-    ] as const) {
-      expect(actionNotConfirmedAnswer(language)).toContain(`"${addition}"`);
-      expect(actionNotConfirmedAnswer(language)).toContain(`"${skip}"`);
-      expect(planMatchesPromptScope(addition, add), addition).toBe(true);
-      expect(planMatchesPromptScope(skip, next), skip).toBe(true);
-    }
+    expect(normalizePlanForExecution('do not stop the music', pause)).toEqual({
+      intent: 'answer',
+      answer: ACTION_NOT_CONFIRMED_EN,
+    });
   });
 
   it('repeats and shuffles when the request says what to repeat or shuffle', () => {
@@ -3994,7 +3986,7 @@ describe('PRO BOT everyday wording', () => {
       {
         plan: {
           intent: 'answer',
-          answer: '맞는 트랙을 찾지 못했어요. 제목과 가수를 함께 적어 주세요.',
+          answer: '맞는 트랙을 찾지 못했어요.',
         },
         tracks: [],
       },
@@ -4274,7 +4266,7 @@ describe('PRO BOT everyday wording', () => {
       expect(await letsRemove(prompt, named), prompt).toBe(false);
       expect(await letsRemove(prompt, meant), prompt).toBe(false);
       const hint = proBotInternalsForTests.planUnresolvedDeletion(prompt, room);
-      expect(hint?.answer, prompt).toMatch(/번호로 알려 주세요|tell me their numbers/u);
+      expect(hint?.answer, prompt).toMatch(/번호로 알려 주세요|Tell me the numbers/u);
     }
     // A title in quotes is a position too.
     const { planUnresolvedDeletion } = proBotInternalsForTests;
@@ -4402,8 +4394,8 @@ describe('PRO BOT everyday wording', () => {
 
   it('says how to remove some tracks when the request does not number them', async () => {
     const guidance = {
-      ko: '일부 트랙만 지우려면 번호로 알려 주세요. "3번 트랙 지워줘"처럼 말하면 돼요.',
-      en: 'To remove only some tracks, tell me their numbers, for example "remove track 3".',
+      ko: '지울 트랙을 번호로 알려 주세요.',
+      en: 'Tell me the numbers of the tracks to remove.',
     };
     const orAll = {
       ko: `${guidance.ko} 모두 지우려면 "재생목록 비워줘"라고 말해 주세요.`,
@@ -4479,8 +4471,8 @@ describe('PRO BOT everyday wording', () => {
   it('says how to delete when it refuses a deletion', async () => {
     const { normalizePlanForExecution } = proBotInternalsForTests;
     const some = {
-      ko: '일부 트랙만 지우려면 번호로 알려 주세요. "3번 트랙 지워줘"처럼 말하면 돼요.',
-      en: 'To remove only some tracks, tell me their numbers, for example "remove track 3".',
+      ko: '지울 트랙을 번호로 알려 주세요.',
+      en: 'Tell me the numbers of the tracks to remove.',
     };
     const orAll = {
       ko: `${some.ko} 모두 지우려면 "재생목록 비워줘"라고 말해 주세요.`,
@@ -4517,7 +4509,9 @@ describe('PRO BOT everyday wording', () => {
       ['play the song Delete Forever', remove],
       ['play "Remove Me"', remove],
     ] as const) {
-      expect(refusal(prompt, plan), prompt).toMatch(/재즈 두 트랙|two jazz tracks/u);
+      expect(refusal(prompt, plan), prompt).toMatch(
+        /^(?:요청을 실행하지 않았어요\.|I did not run that action\.)$/u,
+      );
     }
     // "재생목록 비워줘" clears the active playlist, not the named one.
     const room = multiPlaylistRoom(1, [6, 2, 0]);

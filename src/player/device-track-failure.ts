@@ -122,7 +122,7 @@ export function markFailedAndAdvance(
     0,
   );
   if (playableCount === 0) {
-    // The reason for a refused format says what to do; it stays on screen.
+    // The reason for a refused format says more than this one; it stays on screen.
     if (!isTrackFormatRefused(failedKey)) showToast(t('error.all_tracks_failed'));
     clearFailedTracks();
     stopWithoutPlayableTrack(stopAllMedia, true);

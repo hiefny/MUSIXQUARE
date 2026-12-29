@@ -357,12 +357,27 @@ than hover styles. [Report](design/ui-bundle-2026-10-27.md#u3-호버-관문-하�
 Accepted on 2026-12-29 by the owner (9.0.888 / v888). The owner wrote the texts of the help tab and fitted them to
 their length in all 42 languages, so they are short on purpose. These are not defects: the limits of file size,
 shared sound and time are not listed, the options and roles are described in a word or two, some names differ
-slightly from their buttons, requests are written without the space of the rest of the app, and Korean breaks its
-lines between syllables. Details belong in the FAQ and the other documents.
+slightly from their buttons, and Korean breaks its lines between syllables. Details belong in the FAQ and the other
+documents.
 
 Only a statement that is factually wrong is corrected, with the fewest words, after the owner has seen the sentence
-([translation guide](i18n-translation-guide.md), rule 12). No line, link or button is added to the help without
-asking. `help-role-names.test.ts` holds the length, lines and links of the texts.
+([translation guide](i18n-translation-guide.md), rule 12). Spelling, spacing and grammar errors were corrected once in
+eight languages without touching a sentence. No line, link or button is added to the help without asking.
+`help-role-names.test.ts` holds the length, lines and links of the texts.
+
+### 22. The App Keeps The Owner's Short Texts
+
+Accepted on 2026-12-29 by the owner (9.0.889 / v889). The owner went through every text and mark that 9.0.881 to
+9.0.887 had added or rewritten. These are not defects: a notice that says only what happened and not what to do next,
+technical words such as `오디오 디코딩 실패!`, `피어 연결` or `싱크 오프셋`, English titles that capitalize every word,
+`Could not` beside `Couldn't`, English command arguments (`[device]`) in the four right-to-left languages, a tab
+whose title is longer than its button, texts that name the settings by that title where the button has another word
+(nine languages; a wide desktop shows no tab bar), BOT answers without an example, no `+` on the YouTube card in the
+chat, no line about `+` and `-` in the manual sync window, and no X on the QR camera (a tap closes it).
+
+An existing text changes only where it is factually wrong, with the fewest words and no longer than before, after the
+owner has seen the sentence. A new line, button, notice or window is asked for before it is built
+([translation guide](i18n-translation-guide.md), rule 13).
 
 ## Retired Risks
 

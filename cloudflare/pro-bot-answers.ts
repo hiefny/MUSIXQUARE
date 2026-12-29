@@ -8,14 +8,8 @@
  * `{s}` the plural s that goes with it and `{p}` the number of a playlist.
  */
 export const BOT_ANSWER_TEXTS = {
-  not_run: {
-    ko: '요청을 실행하지 않았어요. "재즈 두 트랙 추가해줘"나 "다음 트랙 틀어줘"처럼 말해 보세요.',
-    en: 'I did not run that action. Try a request like "add two jazz tracks" or "play the next track".',
-  },
-  no_results: {
-    ko: '맞는 트랙을 찾지 못했어요. 제목과 가수를 함께 적어 주세요.',
-    en: 'No matching track found. Include both the title and the artist.',
-  },
+  not_run: { ko: '요청을 실행하지 않았어요.', en: 'I did not run that action.' },
+  no_results: { ko: '맞는 트랙을 찾지 못했어요.', en: 'No matching track found.' },
   media_permission: {
     ko: '미디어 관리 권한이 필요해요.',
     en: 'Media management permission required.',
@@ -29,8 +23,8 @@ export const BOT_ANSWER_TEXTS = {
   nothing_playing: { ko: '재생 중인 미디어가 없어요.', en: 'No media playing.' },
   list_ended: { ko: '마지막 미디어가 끝났어요.', en: 'The last media item has ended.' },
   remove_by_number: {
-    ko: '일부 트랙만 지우려면 번호로 알려 주세요. "3번 트랙 지워줘"처럼 말하면 돼요.',
-    en: 'To remove only some tracks, tell me their numbers, for example "remove track 3".',
+    ko: '지울 트랙을 번호로 알려 주세요.',
+    en: 'Tell me the numbers of the tracks to remove.',
   },
   clear_hint: {
     ko: '모두 지우려면 "재생목록 비워줘"라고 말해 주세요.',
@@ -49,10 +43,7 @@ export const BOT_ANSWER_TEXTS = {
     en: 'That playlist is not available.',
   },
   removed: { ko: '트랙 {n}개를 삭제했어요.', en: 'Removed {n} track{s}.' },
-  cleared: {
-    ko: '트랙 {n}개를 삭제해 재생목록을 비웠어요.',
-    en: 'Cleared the playlist and removed {n} track{s}.',
-  },
+  cleared: { ko: '재생목록을 비웠어요.', en: 'Playlist cleared.' },
   list_empty: { ko: '재생목록이 이미 비어 있어요.', en: 'The playlist was already empty.' },
   playing: { ko: '재생할게요.', en: 'Starting playback.' },
   playing_track: { ko: '{n}번 트랙을 재생할게요.', en: 'Playing track {n}.' },

@@ -413,9 +413,7 @@ function cmdFilter(args: string[]): CommandResult {
 function cmdSlowmode(args: string[]): CommandResult {
   const sec = parseSlowmodeSeconds(args[0]);
   if (sec === null) {
-    // The help's whole line: only its description says that 0 turns it off.
-    const usage = `${t('chat.cmd_u_slowmode')} - ${t('chat.cmd_d_slowmode')}`;
-    return refuse(t('chat.cmd_usage', { usage }));
+    return refuse(t('chat.cmd_usage', { usage: '/slowmode 0~60' }));
   }
 
   if (getRoomContext().kind === 'pro') {
@@ -475,7 +473,7 @@ function cmdNick(_: string[], rawArgs: string): CommandResult {
   }
 
   if (!isAccountAuthenticated()) {
-    bus.emit('account:open', 'nickname');
+    bus.emit('account:open');
     return false;
   }
 

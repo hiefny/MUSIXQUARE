@@ -24,7 +24,7 @@ const it: Record<I18nKey, string> = {
   'common.close': 'Chiudi',
   'common.skip_to_content': 'Salta al contenuto',
   'common.skip_to_chat': 'Salta alla chat',
-  'common.skip_to_settings': 'Salta alle Opzioni',
+  'common.skip_to_settings': 'Salta alle Impostazioni',
   'common.reset': 'Ripristina',
   'common.clear_input': 'Cancella il testo inserito',
   'common.refresh': 'Aggiorna',
@@ -57,19 +57,17 @@ const it: Record<I18nKey, string> = {
   'account.login_title': 'Accedi',
   'account.login_cancelled': 'Accesso annullato',
   'account.login_failed': 'Accesso non riuscito\nRiprova',
-  'account.login_popup_blocked':
-    'Il browser ha bloccato la finestra di accesso\nConsenti i popup e riprova',
-  'account.session_ended': 'Il tuo accesso è scaduto\nAccedi di nuovo',
+  'account.login_popup_blocked': 'Consenti i popup nel browser',
+  'account.session_ended': 'Il tuo accesso è scaduto',
   'account.welcome_back': 'Che bello rivederti\n{{name}}',
   'account.login_message':
     'Accedi con Google per mantenere il tuo nickname in tutte le stanze. Puoi continuare a usare MUSIXQUARE senza accedere.',
-  'account.login_message_nickname': 'Accedi con Google per cambiare il tuo nickname.',
   'account.google_continue': 'Continua con Google',
   'account.terms': 'Termini',
   'account.privacy': 'Privacy',
   'account.unavailable':
     'L’accesso è temporaneamente non disponibile. Puoi continuare senza accedere.',
-  'account.still_unavailable': 'L’accesso non è ancora disponibile\nRiprova più tardi',
+  'account.still_unavailable': 'L’accesso non è ancora disponibile',
   'account.account_title': 'Account',
   'account.stats_sessions_label': 'Stanze a cui hai partecipato',
   'account.stats_listening_label': 'Tempo di ascolto',
@@ -90,21 +88,19 @@ const it: Record<I18nKey, string> = {
   'account.nickname_taken': 'Questo nickname è già in uso',
   'account.nickname_saved': 'Nickname cambiato in {{name}}',
   'account.action_failed': 'Impossibile aggiornare l’account\nRiprova più tardi',
-  'account.logout_failed': 'Uscita non riuscita\nRiprova più tardi',
+  'account.logout_failed': 'Uscita non riuscita',
   'account.delete_confirm_title': 'Vuoi eliminare il tuo account?',
   'account.delete_confirm_message':
-    'Il nickname, le sessioni di accesso, le statistiche di ascolto e i permessi delle stanze collegati all’account verranno eliminati. Se possiedi una stanza PRO, verrà chiusa subito per tutti e non potrai riaprirla in autonomia. I contenuti condivisi in una stanza seguono la politica di conservazione di quella stanza.',
+    'Il nickname, le sessioni di accesso e i permessi delle stanze verranno eliminati e l’eventuale stanza PRO di tua proprietà verrà chiusa. I contenuti condivisi in una stanza seguono la politica di conservazione di quella stanza.',
   'account.deleting': 'Il tuo account è in fase di eliminazione',
   'account.delete_pending':
     'Il tuo account è in fase di eliminazione\nI permessi PRO vengono rimossi in sicurezza e l’eliminazione terminerà automaticamente',
   'account.deleted': 'Il tuo account è stato eliminato',
-  'account.delete_failed':
-    'Impossibile confermare se l’account è stato eliminato\nRiapri la finestra dell’account tra poco per controllare',
-  'common.previous': 'Slide precedente',
-  'common.next_desc': 'Slide successiva',
+  'account.delete_failed': 'Impossibile confermare se l’account è stato eliminato',
+  'common.previous': 'Precedente',
+  'common.next_desc': 'Successivo',
   'common.volume_percent': 'Volume: {{val}}%',
-  'common.youtube_device_volume':
-    'Usa i pulsanti del volume del dispositivo per regolare il volume di YouTube',
+  'common.youtube_device_volume': 'Usa i pulsanti del volume del dispositivo',
   'common.muted': 'Silenziato',
   'common.original': 'Originale',
   'common.left': 'Sinistra',
@@ -120,7 +116,7 @@ const it: Record<I18nKey, string> = {
   'nav.home': 'Home',
   'nav.home_new_chat': 'Home, nuovi messaggi in chat',
   'nav.playlist': 'Playlist',
-  'nav.settings': 'Opzioni',
+  'nav.settings': 'Impostazioni',
   'nav.help': 'Aiuto',
   'nav.connect': 'Connetti',
   'nav.main_menu': 'Menu principale',
@@ -166,14 +162,12 @@ const it: Record<I18nKey, string> = {
   'player.play_media_compact': 'Media',
   'player.play_media_action': 'Riproduci contenuto',
   'player.add_media': 'Aggiungi contenuto',
-  'player.play_start': 'Aggiungi alla playlist',
+  'player.play_start': 'Aggiungi alla coda',
   'player.select_media': 'Scegli cosa riprodurre',
   'player.play_together': 'Riproduci in sincronia',
   'player.play_speakers': 'Usa come altoparlante',
   'player.auto_sync_label': 'Auto (ms)',
   'player.manual_sync_label': 'Sincronizzazione manuale (ms)',
-  'player.manual_sync_hint':
-    'Premi + se questo dispositivo suona in ritardo, - se suona in anticipo',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Vai alla traccia in riproduzione',
@@ -195,8 +189,7 @@ const it: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Riproduzione casuale disattivata',
   'playlist.empty_hint': 'Non ci sono ancora contenuti',
   'playlist.loading_info': 'Caricamento delle informazioni sulla traccia...',
-  'playlist.sub_load_failed':
-    'Impossibile recuperare le informazioni del video. Premi per riprovare',
+  'playlist.sub_load_failed': 'Impossibile recuperare le informazioni del video',
   'playlist.select_track': 'Seleziona {{title}}',
   'playlist.select_mode_hint': 'Seleziona questa traccia e attiva la modalità di selezione',
   'playlist.deselect_all': 'Deseleziona tutto',
@@ -214,8 +207,7 @@ const it: Record<I18nKey, string> = {
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint':
     'Avvia la riproduzione per caricare le informazioni di tutte le tracce',
-  'playlist.host_answer_pending':
-    'In attesa di risposta dal dispositivo dell’host\nLa richiesta potrebbe essere applicata più tardi',
+  'playlist.host_answer_pending': 'In attesa di risposta dal dispositivo dell’host',
   'playlist.queue_full': 'La playlist è piena',
   'playlist.mutation_retry': 'La playlist è cambiata\nRiprova',
   'transfer.host_busy': 'L’host sta elaborando un altro file\nRiprova tra poco',
@@ -296,7 +288,7 @@ const it: Record<I18nKey, string> = {
   'settings.bass_title': 'Bassi virtuali',
   'settings.exciter_title': 'Alti virtuali',
   'settings.subwoofer_adjust': 'Taglio del subwoofer',
-  'settings.subwoofer_cutoff': 'Frequenza di taglio del subwoofer',
+  'settings.subwoofer_cutoff': 'Frequenza di taglio',
   'settings.default_0pct': 'Predefinito 0%',
   'settings.default_01s': 'Predefinito 0,1 s',
   'settings.default_20khz': 'Predefinito 20,0 kHz',
@@ -326,8 +318,8 @@ const it: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Concedi a {{name}} i permessi di amministratore',
   'connect.kick_member_aria': 'Rimuovi {{name}}',
   'connect.kick_device_aria': 'Rimuovi {{name}}',
-  'connect.administrator_revoke_title': 'Vuoi revocare a {{name}} i permessi di amministratore?',
-  'connect.administrator_revoke_message': 'Questa persona non verrà rimossa dalla stanza.',
+  'connect.administrator_revoke_title': 'Vuoi revocare i permessi di amministratore?',
+  'connect.administrator_revoke_message': 'Vuoi revocare a {{name}} i permessi di amministratore?',
   'connect.permissions_title': 'Permessi di {{name}}',
   'connect.permission_media_add': 'Gestione contenuti',
   'connect.permission_playback_control': 'Controllo riproduzione',
@@ -343,12 +335,11 @@ const it: Record<I18nKey, string> = {
   'connect.generating_qr': 'Generazione codice QR...',
   'connect.qr_load_failed': 'Impossibile caricare il codice QR',
   'connect.kick_title': 'Rimuovi dispositivo',
-  'connect.kick_member_title': 'Rimuovi partecipante',
   'connect.kick_message': 'Vuoi rimuovere {{name}} dalla stanza?',
   'connect.kick_yes': 'Rimuovi',
   'connect.kick_no': 'No',
   'connect.kicked_title': 'Rimosso',
-  'connect.kicked_message': 'L’host o un amministratore ti ha rimosso da questa stanza.',
+  'connect.kicked_message': 'L’host o un amministratore ti ha rimosso.',
   'connect.copy_invite_link': 'Copia il link d’invito',
   'connect.link_copied': 'Link d’invito copiato',
   'connect.code_copied': 'Codice d’invito copiato',
@@ -382,7 +373,7 @@ const it: Record<I18nKey, string> = {
   'connect.signaling_exhausted':
     'Il server della stanza non risponde.\nI nuovi partecipanti non possono connettersi.',
   'connect.signaling_exhausted_device':
-    'Questo dispositivo non riesce a raggiungere il server della stanza.\nVerifica la connessione internet.',
+    'Il server della stanza non risponde.\nVerifica la connessione internet.',
   'connect.signaling_retry': 'Riprova',
   'connect.signaling_restart': 'Riavvia la stanza',
   'connect.signaling_new_room': 'Avvia una nuova stanza',
@@ -413,14 +404,14 @@ const it: Record<I18nKey, string> = {
   'demo.step_effects': '3. Effetti',
   'demo.step_finish': '4. Termina',
   'demo.session_title': 'La tua stanza: {{code}}',
-  'demo.session_subtitle': 'Puoi invitare altri dispositivi in qualsiasi momento.',
+  'demo.session_subtitle': 'Puoi invitare altri dispositivi in qualsiasi momento',
   'demo.session_body_connected':
     'Attualmente ci sono {{count}} dispositivi connessi.\nAssegna un ruolo a ciascun dispositivo.',
   'demo.session_body_alone':
     'Al momento è connesso solo questo dispositivo.\nInvita subito un altro dispositivo.',
   'demo.effects_step_title': 'Crea la tua esperienza audio premium.',
   'demo.effects_step_subtitle':
-    'Puoi perfezionare queste impostazioni audio avanzate in qualsiasi momento dalle Opzioni.',
+    'Puoi perfezionare queste impostazioni audio avanzate in qualsiasi momento dalle Impostazioni.',
   'demo.finish_step_title': 'È tutto pronto!',
   'demo.finish_step_subtitle': 'Entra subito e inizia a riprodurre in sincronia!',
   'demo.track_list_label': 'Elenco tracce demo',
@@ -428,13 +419,13 @@ const it: Record<I18nKey, string> = {
   'demo.host_only_tip': 'Solo per l’host',
   'demo.host_ended': 'L’host ha terminato il tour',
   'demo.external_playback_stopped':
-    'Il tour ha interrotto la riproduzione di YouTube o dell’audio di sistema',
+    'La demo ha interrotto la riproduzione di YouTube o dell’audio di sistema',
   'setup.how_to_connect': 'Come connettersi',
   'setup.set_role': 'Imposta il ruolo di questo dispositivo',
   'setup.what_sound': 'Cosa deve riprodurre questo dispositivo?',
-  'setup.change_later': 'Potrai modificarlo in qualsiasi momento dalle Opzioni.',
+  'setup.change_later': 'Potrai modificarlo in qualsiasi momento dalle Impostazioni.',
   'setup.welcome_title': 'Ti diamo il benvenuto',
-  'setup.join_session_subtitle': 'Stai per accedere alla stanza {{code}}.',
+  'setup.join_session_subtitle': 'Stai per accedere alla stanza {{code}}',
   'setup.select_role': 'Seleziona un ruolo',
   'setup.select_role_alt': 'Seleziona un ruolo',
   'setup.greeting': 'Ciao!',
@@ -443,10 +434,9 @@ const it: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Inserisci il codice d’invito',
   'setup.enter_host_code_alt': 'Scansiona il codice QR o inserisci il codice.',
   'setup.scan_qr': 'Scansiona il codice QR',
-  'setup.camera_permission_denied':
-    'L’accesso alla fotocamera non è consentito\nConsentilo nelle impostazioni del browser o inserisci il codice',
-  'setup.camera_not_found': 'Non è stata trovata una fotocamera utilizzabile\nInserisci il codice',
-  'setup.camera_unavailable': 'Impossibile avviare la fotocamera\nInserisci il codice',
+  'setup.camera_permission_denied': 'L’accesso alla fotocamera non è consentito',
+  'setup.camera_not_found': 'Non è stata trovata una fotocamera utilizzabile',
+  'setup.camera_unavailable': 'Impossibile avviare la fotocamera',
   'setup.camera_stream_stalled':
     'La fotocamera non si è avviata\nApri nel browser o inserisci il codice',
   'setup.connect_devices': 'Ora connetti altri dispositivi.',
@@ -502,19 +492,17 @@ const it: Record<I18nKey, string> = {
   'chat.notice_close_everyone': 'Rimuovi per tutti',
   'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'Il BOT è disponibile solo nelle stanze PRO',
-  'chat.bot_processing': 'Il BOT sta elaborando la richiesta...',
+  'chat.bot_processing': 'BOT sta elaborando la richiesta...',
   'chat.bot_busy': 'Invialo di nuovo quando la richiesta in corso è terminata',
   'chat.bot_completed': 'Richiesta BOT completata',
-  'chat.bot_failed': 'Il BOT non ha potuto completare la richiesta',
-  'chat.bot_no_results': 'Nessuna traccia corrispondente. Scrivi il titolo insieme all’artista',
-  'chat.bot_not_run':
-    'Non ho eseguito l’azione. Prova per esempio con "aggiungi due brani jazz" o "metti la prossima traccia"',
-  'chat.bot_remove_by_number':
-    'Per eliminare solo alcune tracce, indica i loro numeri, per esempio "remove track 3"',
+  'chat.bot_failed': 'BOT non ha potuto completare la richiesta',
+  'chat.bot_no_results': 'Nessuna traccia corrispondente',
+  'chat.bot_not_run': 'Non ho eseguito l’azione',
+  'chat.bot_remove_by_number': 'Indica i numeri delle tracce da eliminare',
   'chat.bot_clear_hint': 'Per eliminarle tutte, scrivi "clear the playlist"',
   'chat.bot_track_missing': 'Nella playlist non c’è una traccia con quel numero',
   'chat.bot_playlist_missing': 'Quella playlist non è disponibile',
-  'chat.bot_cleared': 'Playlist svuotata. Tracce eliminate: {{count}}',
+  'chat.bot_cleared': 'Playlist svuotata',
   'chat.bot_list_empty': 'La playlist è già vuota',
   'chat.bot_playing': 'Avvio la riproduzione',
   'chat.bot_playing_track': 'Riproduco la traccia {{number}}',
@@ -524,7 +512,7 @@ const it: Record<I18nKey, string> = {
   'chat.bot_added_and_playing': 'Tracce aggiunte dal BOT: {{count}}. Riproduzione avviata',
   'chat.bot_rate_limited': 'Limite di richieste BOT raggiunto. Riprova tra {{duration}}',
   'chat.decode_skip_system_message':
-    'Impossibile riprodurre questa traccia. Passaggio alla traccia successiva.',
+    'Alcuni dispositivi non la riproducono. Passaggio alla traccia successiva.',
   'chat.large_track_playback_system_message':
     'Questa traccia è molto grande, quindi potresti riscontrare dei ritardi durante la riproduzione.',
   'chat.large_local_track_system_message':
@@ -532,13 +520,13 @@ const it: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Questo dispositivo non riesce a riprodurre la traccia corrente.',
   'chat.system_audio_started_system_message':
-    'La condivisione dell’audio di sistema è iniziata. Gli altri dispositivi lo riproducono con un leggero ritardo. Per evitare l’eco, abbassa il più possibile il volume del computer che condivide.',
+    'La condivisione dell’audio di sistema è iniziata. Un leggero ritardo tra i dispositivi è normale. Abbassa il più possibile il volume del dispositivo che condivide.',
   'chat.system_audio_stopped_system_message':
-    'La condivisione dell’audio di sistema è terminata. Rialza il volume del computer che condivideva, così torna a funzionare come altoparlante.',
+    'La condivisione dell’audio di sistema è terminata. Se stavi condividendo, rialza il volume: il dispositivo tornerà a fare da altoparlante.',
   'chat.remote_upload_limited_system_message':
-    'Limite di caricamento raggiunto\nI partecipanti remoti potranno ascoltare dopo che l’host avrà atteso al massimo un’ora e riprovato',
+    'Limite di caricamento raggiunto\nL’host deve riprovare più tardi',
   'chat.remote_storage_quota_system_message':
-    'Limite di condivisione remota raggiunto.\nI partecipanti remoti potranno ascoltare dopo che l’host avrà atteso al massimo un’ora e riprovato.',
+    'Limite di condivisione remota raggiunto.\nPuoi continuare a condividere file in locale.',
   'chat.remote_upload_failed_system_message':
     'Impossibile caricare il file remoto\nI partecipanti remoti lo sentiranno quando l’host lo riprodurrà di nuovo',
   'chat.remote_file_too_large_system_message':
@@ -558,10 +546,9 @@ const it: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Messaggio privato per {{name}}',
   'chat.preview_whisper_from': 'Privato da {{name}}',
   'chat.preview_whisper_to': 'Privato per {{name}}',
-  'chat.cmd_target_not_found': 'Partecipante non trovato: {{target}}',
+  'chat.cmd_target_not_found': 'Destinatario non trovato: {{target}}',
   'chat.cmd_no_permission': 'Non hai i permessi necessari per usare questo comando',
-  'chat.not_applied':
-    'Ciò che hai appena inviato non è arrivato nella stanza\nRiprova tra qualche istante',
+  'chat.not_applied': 'Ciò che hai appena inviato non è arrivato',
   'chat.whisper_not_delivered':
     'L’altra persona è disconnessa, quindi il messaggio privato non è stato consegnato',
   'chat.cmd_self_refused': 'Non puoi usare questo comando su di te',
@@ -574,10 +561,9 @@ const it: Record<I18nKey, string> = {
   'chat.cmd_op_granted': '{{name}} ora è un amministratore',
   'chat.cmd_op_revoked': '{{name}} non è più un amministratore',
   'chat.cmd_op_pro':
-    'Nelle stanze PRO, il proprietario della stanza sceglie gli amministratori dalla scheda Connetti',
+    'Il proprietario della stanza sceglie gli amministratori dalla scheda Connetti',
   'chat.cmd_help_title': 'Comandi disponibili',
-  'chat.cmd_help_target_hint':
-    '* Per [partecipante], inserisci il numero o il nickname mostrato da /users (es. #1)',
+  'chat.cmd_help_target_hint': '* [dispositivo] è un numero univoco (es. #1)',
   'chat.cmd_unknown': 'Comando sconosciuto: /{{cmd}}',
   'chat.cmd_usage': 'Uso: {{usage}}',
   'chat.cmd_users_title': 'Partecipanti connessi',
@@ -591,33 +577,33 @@ const it: Record<I18nKey, string> = {
   'chat.cmd_u_screensaver': '/screensaver',
   'chat.cmd_u_filter': '/filter [on | off]',
   'chat.cmd_u_freeze': '/freeze [on | off]',
-  'chat.cmd_u_slowmode': '/slowmode [0-60 secondi]',
-  'chat.cmd_u_w': '/w [partecipante] [messaggio]',
-  'chat.cmd_u_whisper': '/whisper [partecipante] [messaggio]',
-  'chat.cmd_u_notice': '/notice [messaggio | off]',
+  'chat.cmd_u_slowmode': '/slowmode [secondi]',
+  'chat.cmd_u_w': '/w [dispositivo] [messaggio]',
+  'chat.cmd_u_whisper': '/whisper [dispositivo] [messaggio]',
+  'chat.cmd_u_notice': '/notice [messaggio]',
   'chat.cmd_u_nick': '/nick [nuovo nickname]',
-  'chat.cmd_u_kick': '/kick [partecipante]',
-  'chat.cmd_u_op': '/op [partecipante]',
-  'chat.cmd_u_deop': '/deop [partecipante]',
-  'chat.cmd_u_mute': '/mute [partecipante]',
-  'chat.cmd_u_unmute': '/unmute [partecipante]',
+  'chat.cmd_u_kick': '/kick [dispositivo]',
+  'chat.cmd_u_op': '/op [dispositivo]',
+  'chat.cmd_u_deop': '/deop [dispositivo]',
+  'chat.cmd_u_mute': '/mute [dispositivo]',
+  'chat.cmd_u_unmute': '/unmute [dispositivo]',
   'chat.cmd_d_help': 'Elenco dei comandi',
   'chat.cmd_list_aria': 'Elenco dei comandi',
   'chat.cmd_d_users': 'Visualizza i partecipanti connessi',
   'chat.cmd_d_bot': 'Chiedi all’IA di gestire la playlist',
-  'chat.cmd_d_clear': 'Svuota la cronologia della chat per tutti',
+  'chat.cmd_d_clear': 'Svuota la cronologia della chat',
   'chat.cmd_d_screensaver': 'Apri salvaschermo',
   'chat.cmd_d_filter': 'Filtra parole inappropriate',
   'chat.cmd_d_freeze': 'Blocca la chat',
-  'chat.cmd_d_slowmode': 'Modalità lenta (0\u00a0=\u00a0disattivata)',
+  'chat.cmd_d_slowmode': 'Modalità lenta',
   'chat.cmd_d_w': 'Invia messaggio privato',
   'chat.cmd_d_notice': 'Invia un avviso',
-  'chat.cmd_d_nick': 'Cambia nickname (accesso richiesto)',
-  'chat.cmd_d_kick': 'Rimuovi partecipante',
+  'chat.cmd_d_nick': 'Cambia nickname',
+  'chat.cmd_d_kick': 'Rimuovi dispositivo',
   'chat.cmd_d_op': 'Nomina amministratore',
   'chat.cmd_d_deop': 'Revoca i permessi di amministratore',
-  'chat.cmd_d_mute': 'Silenzia il partecipante in chat',
-  'chat.cmd_d_unmute': 'Riattiva il partecipante in chat',
+  'chat.cmd_d_mute': 'Silenzia il dispositivo in chat',
+  'chat.cmd_d_unmute': 'Riattiva il dispositivo in chat',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Mostra la diagnostica di sistema',
   'chat.debug_copied':
@@ -635,11 +621,9 @@ const it: Record<I18nKey, string> = {
   'youtube.watch_together': 'Guarda YouTube insieme',
   'youtube.ready': 'YouTube è pronto!\nPremi Riproduci per iniziare',
   'youtube.thumbnail': 'Anteprima del video di YouTube',
-  'youtube.load_fail': 'Impossibile caricare YouTube\nVerifica la connessione internet',
+  'youtube.load_fail': 'Impossibile caricare l’API di YouTube\nVerifica la connessione internet!',
   'youtube.video_unavailable': 'Video non disponibile, passaggio alla traccia successiva...',
   'youtube.device_unavailable': 'Questo dispositivo non riesce a riprodurre questo video',
-  'youtube.device_unavailable_next':
-    'Questo dispositivo non riesce a riprodurre questo video\nProva con la traccia successiva',
   'youtube.video_unplayable': 'Impossibile riprodurre questo video',
   'youtube.load_timeout': 'Il caricamento di YouTube ha impiegato troppo tempo\nRiprova',
   'youtube.invalid_link': 'Link di YouTube non valido',
@@ -649,25 +633,22 @@ const it: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Inserisci un termine di ricerca o un link di YouTube',
   'youtube.fetching_info': 'Recupero informazioni video...',
   'youtube.fetch_failed': 'Impossibile recuperare le informazioni del video',
-  'youtube.link_refused':
-    'Impossibile aggiungere questo link\nPotrebbe essere privato, eliminato o non consentito fuori da YouTube',
-  'youtube.playlist_too_long':
-    'La playlist è troppo lunga\nSi possono aggiungere fino a 5.000 video',
-  'youtube.playlist_name_unknown': 'Nome della playlist non disponibile, ma puoi aggiungerla',
-  'youtube.playlist_refused_video_added':
-    'Impossibile caricare la playlist, viene aggiunto solo questo video',
+  'youtube.link_refused': 'Impossibile aggiungere questo link',
+  'youtube.playlist_too_long': 'Si possono aggiungere fino a 5.000 video',
+  'youtube.playlist_name_unknown': 'Puoi aggiungere questa playlist',
+  'youtube.playlist_refused_video_added': 'Viene aggiunto solo questo video, senza la playlist',
   'youtube.enter_link_toast': 'Inserisci un link di YouTube',
   'youtube.tap_to_play': 'TOCCA PER RIPRODURRE',
   'youtube.added_to_playlist': 'Aggiunto alla playlist',
   'youtube.search_button': 'Cerca',
   'youtube.search_prompt': 'Premi Invio o “Cerca” per trovare un video',
-  'youtube.search_prompt_long': 'Premi Invio o “Cerca” per cercare con i primi 120 caratteri',
+  'youtube.search_prompt_long': 'Con Invio o “Cerca” cerchi solo i primi 120 caratteri',
   'youtube.searching': 'Ricerca su YouTube...',
   'youtube.search_no_results': 'Nessun risultato trovato',
-  'youtube.search_failed': 'Impossibile cercare su YouTube\nRiprova tra qualche istante',
+  'youtube.search_failed': 'La ricerca su YouTube non è disponibile',
   'youtube.search_limited':
     'La ricerca non è disponibile al momento\nIncolla un link di YouTube per aggiungerlo',
-  'youtube.search_selected': 'Puoi aggiungere il video selezionato alla playlist',
+  'youtube.search_selected': 'Puoi aggiungere il video selezionato alla coda',
   'youtube.search_results': 'Risultati di ricerca su YouTube',
   'youtube.live_sync_warning': 'Le dirette sono difficili da sincronizzare con precisione',
 
@@ -679,7 +660,7 @@ const it: Record<I18nKey, string> = {
     'Questa stanza ha già raggiunto il massimo di 100 dispositivi connessi, incluso quello dell’host.',
   'network.op_granted': 'Ti sono stati concessi i permessi di amministratore',
   'network.op_revoked': 'I permessi di amministratore sono stati revocati',
-  'network.op_ended_by_login': 'Dopo l’accesso, {{name}} non ha più i permessi di amministratore',
+  'network.op_ended_by_login': '{{name}} non ha più i permessi di amministratore',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube':
@@ -692,7 +673,7 @@ const it: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} ha già lasciato la stanza',
   'toast.administrator_already_revoked': 'I permessi di amministratore erano già stati revocati',
   'toast.remote_decode_device_wait':
-    'Un dispositivo non è riuscito a riprodurre questa traccia\nLa riproduzione continua sugli altri',
+    'Un dispositivo non è riuscito a decodificare questa traccia\nLa riproduzione continua sugli altri',
   'toast.added_tracks': '{{count}} tracce aggiunte',
   'toast.deleted_tracks': '{{count}} tracce eliminate',
   'toast.copied_tracks': '{{count}} tracce copiate',
@@ -704,15 +685,14 @@ const it: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'L’host ha chiuso la connessione',
   'toast.host_background_blocked':
     'Il dispositivo dell’host è in background\nRiprova quando l’host avrà riaperto l’app',
-  'toast.host_demo_blocked': 'L’host sta mostrando il tour\nRiprova quando è finito',
+  'toast.host_demo_blocked': 'L’host sta mostrando il tour',
   'toast.host_unresponsive_chat':
     'Impossibile inviare il messaggio\nIl dispositivo dell’host non risponde',
   'toast.host_unresponsive_blocked':
     'Impossibile inviare la richiesta\nIl dispositivo dell’host non risponde',
-  'toast.host_audio_stopped':
-    'L’audio è fermo sul dispositivo dell’host\nLa riproduzione partirà quando l’host riattiverà l’audio',
-  'toast.offline_chat': 'Impossibile inviare il messaggio\nVerifica la connessione internet',
-  'toast.offline_blocked': 'Impossibile inviare la richiesta\nVerifica la connessione internet',
+  'toast.host_audio_stopped': 'L’audio è fermo sul dispositivo dell’host',
+  'toast.offline_chat': 'Verifica la connessione internet',
+  'toast.offline_blocked': 'Verifica la connessione internet',
   'toast.announcement_available': 'Nuovo avviso\nControlla la chat',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -720,8 +700,8 @@ const it: Record<I18nKey, string> = {
   'toast.email_copied': 'Indirizzo email copiato negli appunti!',
   'toast.settings_sync_enabled': 'La sincronizzazione delle impostazioni è attiva',
   'toast.settings_sync_admin_required':
-    'La sincronizzazione delle impostazioni è attiva\nPer questo dispositivo disattivala dalle Opzioni',
-  'toast.language_load_failed': 'Impossibile caricare la lingua\nVerifica la connessione internet',
+    'La sincronizzazione delle impostazioni è attiva\nPer questo dispositivo disattivala in Impostazioni',
+  'toast.language_load_failed': 'Impossibile caricare la lingua',
   'toast.virtual_bass_on': 'I bassi virtuali sono attivi',
   'toast.virtual_bass_off': 'I bassi virtuali sono disattivati',
   'toast.virtual_treble_on': 'Gli alti virtuali sono attivi',
@@ -746,9 +726,9 @@ const it: Record<I18nKey, string> = {
     'Stiamo verificando i permessi di amministratore\nRiprova tra qualche istante',
   'toast.room_owner_checking':
     'Stiamo verificando i permessi del proprietario della stanza\nRiprova tra qualche istante',
-  'toast.host_checking': 'Stiamo verificando i permessi dell’host\nRiprova tra qualche istante',
+  'toast.host_checking': 'Stiamo verificando i permessi dell’host',
   'toast.system_audio_owner_required':
-    'Solo l’host può condividere l’audio di sistema\nUsa la scheda che ha aperto la stanza',
+    'Puoi condividere l’audio solo dalla scheda che ha aperto la stanza',
   'toast.host_setting_required': 'Solo l’host può modificare questa impostazione',
   'toast.no_tracks': 'Nessuna traccia da riprodurre',
   'toast.add_media_to_play': 'Aggiungi contenuti da riprodurre',
@@ -760,22 +740,21 @@ const it: Record<I18nKey, string> = {
     'Non è possibile aggiungere cartelle\nSeleziona i file all’interno della cartella',
   'dialog.large_room_file.title': 'Condivisione di file in una stanza grande',
   'dialog.large_room_file.message':
-    'Sulla stessa rete ci sono più di 8 dispositivi dei partecipanti, quindi i file vengono inviati tramite un server Internet. Può richiedere più tempo.\n\nVuoi continuare?',
+    'Sulla stessa rete, il trasferimento diretto dei file è stabile fino a 8 dispositivi dei partecipanti, escluso quello dell’host. Nelle stanze locali più grandi, i file possono essere distribuiti tramite Cloudflare R2.\n\nVuoi continuare?',
   'dialog.continue': 'Continua',
-  'toast.sync_reset': 'Sincronizzazione manuale riportata a 0',
+  'toast.sync_reset': 'Offset di sincronizzazione azzerato',
   'toast.stop_sent': 'Richiesta di arresto inviata',
   'toast.hprecision_sync': 'Preparazione dell’audio…',
   'toast.file_ready': 'Il file è pronto!\nPremi il pulsante Riproduci',
   'toast.file_ready_too_large_for_some':
-    'Il file è pronto!\nAlcuni partecipanti non possono riceverlo perché supera i 200 MB',
+    'Alcuni partecipanti non possono ricevere il file perché supera i 200 MB',
   'toast.many_local_participants':
     'Sulla stessa rete ci sono più di 8 dispositivi dei partecipanti\nDal prossimo file, la ricezione potrebbe richiedere più tempo',
   'toast.sync_not_in_system_audio': 'Sincronizzazione non disponibile con l’audio di sistema',
   'toast.sync_not_ready': 'Non ancora pronto\nRiprova tra qualche istante',
   'toast.sync_no_media':
     'Non ci sono contenuti da sincronizzare\nPrima seleziona un contenuto da riprodurre',
-  'toast.track_unplayable_here':
-    'Questo dispositivo non riesce a riprodurre la traccia corrente\nRientra nella stanza per riprovare',
+  'toast.track_unplayable_here': 'Questo dispositivo non riesce a riprodurre la traccia corrente',
   'toast.host_ad': 'L’host sembra guardare una pubblicità',
   'toast.yt_sync_start': 'Sincronizzazione...',
   'toast.yt_rendezvous_start': 'Sincronizzazione con l’host...',
@@ -787,13 +766,14 @@ const it: Record<I18nKey, string> = {
     'È appena stata tentata la sincronizzazione automatica\nSe noti ancora latenza, regola il valore manualmente',
   'toast.playlist_ended': 'La riproduzione dell’ultimo contenuto è terminata',
   'toast.connection_closing': 'Connessione interrotta, impostazioni non sincronizzate',
-  'toast.host_changed_setting': 'Il volume o gli effetti audio della stanza sono cambiati',
-  'toast.session_mismatch': 'Il trasferimento del file verrà ritentato',
+  'toast.host_changed_setting': 'Le impostazioni sono state modificate',
+  'toast.session_mismatch':
+    'I dati della stanza non corrispondono\nIl trasferimento del file verrà ritentato',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Caricamento traccia demo dal server...',
   'transfer.demo_loaded': 'Traccia demo pronta',
-  'transfer.demo_load_fail': 'Impossibile caricare il tour\nRiprova tra qualche istante',
+  'transfer.demo_load_fail': 'Impossibile caricare la traccia demo',
   'transfer.demo_loading_short': 'Caricamento traccia demo...',
   'transfer.file_requesting': 'Richiesta file in corso...',
   'transfer.file_sending': 'Invio file in corso…',
@@ -808,64 +788,55 @@ const it: Record<I18nKey, string> = {
   'share.remote.timeout': 'Tempo scaduto per la condivisione remota',
   'share.remote.too_large': 'Il file supera il limite consentito (max 200 MB)',
   'share.remote.network_error': 'Errore di rete durante la condivisione remota',
-  'share.remote.download_network_error':
-    'Errore di rete durante il download del file\nRientra nella stanza per riprovare',
+  'share.remote.download_network_error': 'Errore di rete durante il download del file',
   'share.remote.rate_limited':
     'Troppe richieste di condivisione remota\nRiprova tra qualche istante',
-  'share.remote.upload_limited':
-    'Limite di caricamento raggiunto\nAttendi al massimo un’ora, poi riprova',
-  'share.remote.quota_reached':
-    'Spazio per la condivisione remota esaurito\nAttendi al massimo un’ora, poi riprova',
-  'share.remote.expired': 'Il link del file remoto è scaduto\nRientra nella stanza per riprovare',
+  'share.remote.upload_limited': 'Limite di caricamento raggiunto',
+  'share.remote.quota_reached': 'Spazio per la condivisione remota esaurito',
+  'share.remote.expired': 'Il link del file remoto è scaduto\nRientra nella stanza',
   'share.remote.unavailable': 'Condivisione remota non riuscita\nRiprova tra qualche istante',
-  'transfer.preload_fail':
-    'Impossibile caricare la traccia\nIl trasferimento del file verrà ritentato',
+  'transfer.preload_fail': 'Riproduzione precaricata non riuscita, ricaricamento...',
   'transfer.download_finishing': 'Completamento del download...',
   'transfer.preparing_next': 'Preparazione traccia successiva...',
   'transfer.preparation_delayed':
-    'La preparazione sta richiedendo più tempo...\nIl file viene richiesto di nuovo all’host',
+    'La preparazione sta richiedendo più tempo...\nRichiesta di ripristino all’host',
   'transfer.receiving': 'Ricezione in corso...',
-  'transfer.check_conn_type': 'Verifica della connessione...',
+  'transfer.check_conn_type': 'Verifica tipo di connessione...',
   'transfer.preload_pending': 'In attesa del precaricamento: {{name}}',
   'transfer.preparing_name': 'Preparazione: {{name}}',
-  'transfer.recovery_failed': 'Download del file non riuscito\nRientra nella stanza per riprovare',
-  'transfer.source_unreadable':
-    'Impossibile leggere il file da inviare ai partecipanti\nAggiungi di nuovo la traccia',
+  'transfer.recovery_failed': 'Ripristino del file non riuscito\nRientra nella stanza',
+  'transfer.source_unreadable': 'Impossibile leggere il file da inviare ai partecipanti',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'È richiesto HTTPS: funziona solo con una connessione sicura',
   'error.browser_update': 'Aggiorna il browser a una versione recente.',
   'error.load_failed': 'Caricamento non riuscito: {{msg}}',
   'error.track_unplayable': 'Impossibile riprodurre questa traccia',
-  'error.long_file_format':
-    'Questo dispositivo non può riprodurre file lunghi in questo formato\nI file MP3, FLAC, WAV e AAC si possono riprodurre',
-  'error.audio_decode_fail': 'Non è stato possibile riprodurre la traccia',
+  'error.long_file_format': 'I file lunghi in questo formato non si possono riprodurre',
+  'error.audio_decode_fail': 'Decodifica audio non riuscita!',
   'error.all_tracks_failed': 'Nessuna traccia riproducibile nella playlist',
   'error.audio_engine_prepare': 'Impossibile preparare il motore audio',
   'error.session_create_fail': 'Impossibile creare la stanza',
   'error.network_generic': 'Errore di rete rilevato',
   'error.session_handshake_failed':
     'Impossibile completare la connessione alla stanza. Ricarica la pagina su entrambi i dispositivi e riprova.',
-  'error.host_unreachable':
-    'Impossibile connettersi al dispositivo dell’host\nProva un’altra rete o chiedi all’host di aprire l’app',
+  'error.host_unreachable': 'Impossibile connettersi al dispositivo dell’host',
   'error.host_disconnected': 'Connessione con l’host interrotta',
   'error.host_conn_error': 'Errore di connessione con l’host',
   'error.connect_failed': 'Connessione non riuscita',
-  'error.peer_not_ready': 'La connessione tra i dispositivi non è ancora pronta',
+  'error.peer_not_ready': 'La connessione P2P non è ancora pronta',
   'error.network_init_failed': 'Inizializzazione della rete non riuscita',
   'error.no_host_id': 'Identificativo dell’host non trovato',
   'error.peer_unavailable': 'Stanza non trovata\nVerifica il codice inserito',
-  'error.host_left':
-    'L’host sembra aver lasciato la stanza\nSe l’host apre una nuova stanza, entra con il nuovo codice',
-  'error.host_away': 'L’host non è connesso in questo momento\nRiprova tra qualche istante',
+  'error.host_left': 'L’host sembra aver lasciato la stanza',
+  'error.host_away': 'L’host non è connesso in questo momento',
   'error.network_issue': 'Problema di rete rilevato\nVerifica la connessione internet',
   'error.signal_server_fail':
-    'Impossibile raggiungere il server della stanza\nRiprova tra qualche istante',
-  'error.service_maintenance': 'Il servizio è in manutenzione\nRiprova tra qualche istante',
+    'Impossibile raggiungere il server di segnalazione\nRiprova tra qualche istante',
+  'error.service_maintenance': 'Il servizio è in manutenzione',
   'error.server_disconnected': 'Connessione al server interrotta',
   'error.session_id_unavailable': 'Identificativo della stanza non disponibile\nRiprova',
-  'error.webrtc_failed':
-    'Impossibile connettere i dispositivi\nProva con un’altra rete o un altro browser',
+  'error.webrtc_failed': 'Connessione WebRTC non riuscita\nVerifica le impostazioni del browser',
   'error.browser_unsupported':
     'Questo browser non supporta le connessioni in tempo reale\nUsa la versione più recente di Chrome o Safari',
   'error.ssl_required': 'È richiesta una connessione sicura (HTTPS)',
@@ -887,12 +858,12 @@ const it: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'L’app è passata brevemente in background',
   'dialog.audio_recovery_title': 'L’audio si è interrotto inaspettatamente',
   'dialog.audio_recovery_message':
-    'Questo dispositivo non emette alcun suono. Premi il pulsante qui sotto per riattivare l’audio. La stanza resterà connessa.',
+    'L’audio di questo dispositivo non è stato ripristinato. La stanza resterà connessa mentre lo riallineiamo.',
   'dialog.audio_recovery_action': 'Riattiva audio',
   'dialog.background_resume_message':
     'Se la sincronizzazione non è corretta o non senti l’audio, chiudi completamente l’app e riaprila.',
   'dialog.background_resume_host_message':
-    'Se la sincronizzazione non è corretta o non senti l’audio, metti in pausa e riavvia la riproduzione.\nSe chiudi l’app, la stanza verrà chiusa e tutti verranno disconnessi.',
+    'Se la sincronizzazione non è corretta o non senti l’audio, metti in pausa e riavvia la riproduzione.',
   'dialog.background_resume_sync_fallback_message':
     'Se la sincronizzazione non è corretta o non senti l’audio, chiudi completamente l’app e riaprila.',
   'dialog.got_it': 'Ho capito',
@@ -926,8 +897,6 @@ const it: Record<I18nKey, string> = {
   'dialog.feature_refresh_room_host_note': 'Se aggiorni la pagina, devi riaprire la stanza.',
   'dialog.feature_refresh_room_guest_note': 'Se aggiorni la pagina, devi rientrare nella stanza.',
   'dialog.reconnect_ask': 'Vuoi provare a riconnetterti?',
-  'dialog.host_lost_msg': 'L’host ha lasciato la stanza o la connessione internet si è interrotta.',
-  'dialog.last_message_unconfirmed': 'Il tuo ultimo messaggio potrebbe non essere stato recapitato',
   'dialog.reconnect': 'Riconnetti',
   'dialog.go_back': 'Indietro',
   'dialog.step_next': 'Avanti',
@@ -943,9 +912,9 @@ const it: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Hai inserito una password errata troppe volte\nRiprova tra poco',
   'dialog.session_lost_msg':
-    'L’app è passata in modalità di risparmio energetico o ha perso la connessione, interrompendo il collegamento con gli altri dispositivi. Riavvia per aprire una nuova stanza.',
+    'L’app si è chiusa per un momento o ha perso la connessione, interrompendo il collegamento con gli altri dispositivi. Riavvia per aprire una nuova stanza.',
   'dialog.session_lost_guest_msg':
-    'L’app è passata in modalità di risparmio energetico o ha perso la connessione, interrompendo il collegamento con gli altri dispositivi. Riavvia per rientrare in questa stanza.',
+    'L’app si è chiusa per un momento o ha perso la connessione, interrompendo il collegamento con gli altri dispositivi. Riavvia per rientrare in questa stanza.',
   'dialog.session_lost_btn': 'Riavvia',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -974,14 +943,14 @@ const it: Record<I18nKey, string> = {
   'pro.claim_choose_account_button': 'Altro account',
   'pro.claim_account_capacity_title': 'Questo account non può collegare un’altra stanza',
   'pro.claim_account_capacity_message':
-    'A ogni account può essere collegata una sola stanza PRO. Apri di nuovo questo link con un altro account che non ha una stanza PRO.',
+    'Questo account ha raggiunto il limite di stanze PRO collegate. Apri di nuovo questo link con un altro account.',
   'pro.claim_account_capacity_contact_message':
-    'A ogni account può essere collegata una sola stanza PRO. Se hai bisogno di aiuto, scrivi a contact@musixquare.com.',
+    'Questo account ha raggiunto il limite di stanze PRO collegate. Contatta MUSIXQUARE.',
   'pro.claim_failed_title': 'Impossibile completare la richiesta',
   'pro.claim_failed_message':
-    'Per sicurezza, la richiesta non è stata ripetuta automaticamente. Se ti serve un nuovo link, scrivi a contact@musixquare.com.',
+    'Per sicurezza, la richiesta non è stata ripetuta automaticamente. Chiedi a MUSIXQUARE un nuovo link.',
   'pro.new_link_message':
-    'Il link è scaduto o è già stato usato. Se ti serve un nuovo link, scrivi a contact@musixquare.com.',
+    'Il link è scaduto o è già stato usato. Se serve, chiedi a MUSIXQUARE un nuovo link.',
   'pro.not_ready_title': 'Questa stanza PRO non è ancora pronta',
   'pro.not_ready_message': 'Il proprietario della stanza deve prima attivarla.',
   'pro.suspended_title': 'Questa stanza PRO non è disponibile',
@@ -1006,7 +975,7 @@ const it: Record<I18nKey, string> = {
     'Solo i dispositivi che rientrano o entrano per la prima volta dovranno inserire la password.',
   'pro.pin_members_reenter': 'Tutti rientrano',
   'pro.pin_members_reenter_detail':
-    'Tutti dovranno rientrare, compresi i tuoi altri dispositivi. Consigliato per rimuovere in una volta sola chi non conosci.',
+    'Tutti dovranno rientrare. Consigliato per rimuovere in una volta sola chi non conosci.',
   'pro.pin_enabled_removed_title': 'La stanza ora ha una password',
   'pro.pin_enabled_removed_message':
     'Il proprietario della stanza ha impostato una password. Inseriscila per rientrare.',
@@ -1023,7 +992,7 @@ const it: Record<I18nKey, string> = {
   'pro.owner_only': 'Solo il proprietario della stanza può farlo',
   'pro.transfer_done_title': 'Ora sei il proprietario di questa stanza',
   'pro.transfer_done_message':
-    'La password della stanza è disattivata, quindi chiunque abbia il codice d’invito può entrare. Se ti serve, imposta una password della stanza nella scheda Connetti.',
+    'La password della stanza è disattivata. Puoi impostarla nella scheda Connetti.',
   'pro.connect_failed': 'Impossibile connettersi alla stanza PRO',
   'pro.maintenance_notice': 'Il servizio è in manutenzione',
   'pro.track_load_failed': 'Impossibile caricare la traccia',
@@ -1033,8 +1002,7 @@ const it: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Troppi tentativi di accesso\nRiprova tra {{count}} minuti',
   'pro.join_rate_limited_later': 'Troppi tentativi di accesso\nRiprova tra poco',
   'pro.active_tab_title': 'È ancora attiva una connessione precedente',
-  'pro.active_tab_message':
-    'Continuando qui, la connessione precedente verrà interrotta. Termineranno anche i caricamenti e la condivisione dell’audio di sistema in corso lì.',
+  'pro.active_tab_message': 'Continuando qui, la connessione precedente verrà interrotta.',
   'pro.active_tab_replaced': 'Questa stanza PRO è già aperta in un’altra scheda',
   'pro.use_this_tab': 'Continua qui',
   'pro.upload.retry_unavailable':
@@ -1106,7 +1074,7 @@ const it: Record<I18nKey, string> = {
     'Imposta il ruolo per ciascun dispositivo.<br>Riproduci l’audio sinistro e destro separatamente<br>e senti i bassi profondi grazie al subwoofer.',
   'setup.advanced_audio_desc_html':
     'Allinea le impostazioni di tutto il sistema<br>a quelle dell’host: riverbero, EQ,<br>effetti virtuali e molto altro.',
-  'youtube.enter_link_desc_html': 'I video e le playlist privati non possono essere riprodotti.',
+  'youtube.enter_link_desc_html': 'Non è possibile riprodurre video o playlist privati.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Audio di sistema',
@@ -1118,16 +1086,13 @@ const it: Record<I18nKey, string> = {
   'system_audio.host_active': 'L’host sta condividendo l’audio di sistema',
   'system_audio.owner_preparing': '{{name}} si sta preparando a condividere l’audio di sistema',
   'system_audio.pro_preparing': 'Preparazione della condivisione dell’audio di sistema',
-  'system_audio.pro_releasing':
-    'La tua ultima condivisione è ancora in chiusura\nRiprova tra qualche istante',
+  'system_audio.pro_releasing': 'La tua ultima condivisione è ancora in chiusura',
   'system_audio.pro_publish_failed': 'Impossibile avviare la condivisione dell’audio di sistema',
   'system_audio.connection_unstable':
     'La connessione all’audio di sistema di {{name}} è instabile\nTentativo di riconnessione',
   'system_audio.capture_denied': 'La condivisione dell’audio è stata annullata',
-  'system_audio.no_audio_track':
-    'L’audio non era attivo nella finestra di condivisione\nAttivalo e riprova',
-  'system_audio.no_audio_window':
-    'Impossibile acquisire l’audio da questa finestra\nScegli una scheda del browser o lo schermo intero',
+  'system_audio.no_audio_track': '"Condividi audio" non abilitato\nRiprova',
+  'system_audio.no_audio_window': 'Scegli una scheda o lo schermo intero invece di una finestra',
   'system_audio.stop': 'Interrompi condivisione',
   'system_audio.stop_compact': 'Ferma',
   'system_audio.started':
@@ -1140,28 +1105,25 @@ const it: Record<I18nKey, string> = {
   'system_audio.effects_guest_only':
     'Audio di sistema attivo\nGli effetti valgono solo per i partecipanti',
   'system_audio.volume_guest_only':
-    'Audio di sistema attivo\nIl volume dell’app vale solo per i dispositivi dei partecipanti',
+    'Il volume dell’app vale solo per i dispositivi dei partecipanti',
   'system_audio.desktop_only':
     'Disponibile solo su computer con browser basati su Chromium (Chrome, Edge, ecc.)',
   'system_audio.desktop_only_tip': 'Disponibile solo su computer con browser basati su Chromium',
   'system_audio.receive_failed':
     'Impossibile ricevere l’audio di sistema\nChiedi all’host di riavviare la condivisione',
-  'system_audio.listener_unreached':
-    'Alcuni dispositivi non ricevono l’audio di sistema\nInterrompi la condivisione e riavviala',
+  'system_audio.listener_unreached': 'Alcuni dispositivi non ricevono l’audio di sistema',
   'system_audio.remote_receive_limit':
     'La ricezione dell’audio di sistema si è interrotta dopo 2 ore\nRientra nella stanza per continuare l’ascolto',
-  'system_audio.device_limit':
-    'L’audio di sistema supporta fino a {{count}} dispositivi\nQuesto dispositivo è incluso',
+  'system_audio.device_limit': 'L’audio di sistema supporta\nfino a {{count}} dispositivi',
   'system_audio.device_limit_stopped':
     'Condivisione dell’audio di sistema interrotta\nSono connessi più di {{count}} dispositivi',
   'system_audio.duration_limit_stopped':
     'La condivisione dell’audio di sistema è terminata automaticamente\ndopo 2 ore',
   'system_audio.duration_limit_soon':
-    'La condivisione dell’audio di sistema terminerà automaticamente\ntra 5 minuti',
+    'La condivisione dell’audio di sistema terminerà tra 5 minuti',
   'system_audio.connection_lost_stopped':
-    'Connessione persa, la condivisione dell’audio di sistema è terminata\nRiavvia la condivisione per continuare',
-  'system_audio.owner_only_stopped':
-    'La condivisione dell’audio di sistema è terminata\nSolo il proprietario della stanza può condividerlo',
+    'Connessione persa, la condivisione dell’audio è terminata',
+  'system_audio.owner_only_stopped': 'Condivisione terminata: non hai i permessi di proprietario',
 
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Note sul servizio',

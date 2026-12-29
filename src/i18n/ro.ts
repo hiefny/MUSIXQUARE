@@ -60,21 +60,18 @@ const ro: Record<I18nKey, string> = {
   'account.login_title': 'Autentifică-te',
   'account.login_cancelled': 'Autentificarea a fost anulată',
   'account.login_failed': 'Autentificarea nu a reușit\nÎncearcă din nou',
-  'account.login_popup_blocked':
-    'Browserul a blocat fereastra de autentificare\nPermite ferestrele pop-up, apoi încearcă din nou',
-  'account.session_ended': 'Autentificarea ta a expirat\nAutentifică-te din nou',
+  'account.login_popup_blocked': 'Permite ferestrele pop-up în browser',
+  'account.session_ended': 'Autentificarea ta a expirat',
   'account.welcome_back': 'Bine ai revenit,\n{{name}}',
   'account.login_message':
     'Autentifică-te cu Google pentru a-ți păstra pseudonimul în toate camerele. Poți continua fără să te autentifici.',
-  'account.login_message_nickname': 'Autentifică-te cu Google pentru a-ți schimba pseudonimul.',
   'account.google_continue': 'Continuă cu Google',
   'account.terms': 'Termeni',
   'account.privacy': 'Confidențialitate',
   'account.unavailable': 'Autentificarea este indisponibilă temporar. Poți continua fără ea.',
-  'account.still_unavailable':
-    'Autentificarea este în continuare indisponibilă\nÎncearcă din nou mai târziu',
+  'account.still_unavailable': 'Autentificarea este în continuare indisponibilă',
   'account.account_title': 'Cont',
-  'account.stats_sessions_label': 'Camere accesate',
+  'account.stats_sessions_label': 'Sesiuni accesate',
   'account.stats_listening_label': 'Timp de ascultare',
   'account.stats_tracks_label': 'Conținut media redat',
   'account.stats_count_value': '{{count}}',
@@ -93,21 +90,19 @@ const ro: Record<I18nKey, string> = {
   'account.nickname_taken': 'Acest pseudonim este deja folosit',
   'account.nickname_saved': 'Pseudonimul a fost schimbat în {{name}}',
   'account.action_failed': 'Contul nu a putut fi actualizat\nÎncearcă din nou',
-  'account.logout_failed': 'Deconectarea nu a reușit\nÎncearcă din nou',
+  'account.logout_failed': 'Deconectarea nu a reușit',
   'account.delete_confirm_title': 'Ștergi contul?',
   'account.delete_confirm_message':
-    'Pseudonimul, sesiunile de conectare, statisticile de ascultare și permisiunile camerelor asociate contului vor fi șterse. Dacă deții o cameră PRO, aceasta se închide imediat pentru toată lumea și nu o poți redeschide pe cont propriu. Conținutul distribuit într-o cameră respectă politica de păstrare a camerei respective.',
+    'Pseudonimul, sesiunile de conectare și permisiunile camerelor vor fi șterse, iar camera PRO pe care o deții se va închide. Conținutul distribuit într-o cameră respectă politica de păstrare a camerei respective.',
   'account.deleting': 'Contul este în curs de ștergere',
   'account.delete_pending':
     'Contul este în curs de ștergere\nPermisiunile PRO sunt eliminate în siguranță, iar ștergerea se va încheia automat',
   'account.deleted': 'Contul tău a fost șters',
-  'account.delete_failed':
-    'Nu s-a putut confirma dacă contul a fost șters\nRedeschide fereastra contului peste puțin timp pentru a verifica',
-  'common.previous': 'Diapozitivul anterior',
-  'common.next_desc': 'Diapozitivul următor',
+  'account.delete_failed': 'Nu s-a putut confirma dacă contul a fost șters',
+  'common.previous': 'Înapoi',
+  'common.next_desc': 'Înainte',
   'common.volume_percent': 'Volum: {{val}}%',
-  'common.youtube_device_volume':
-    'Reglează volumul YouTube cu butoanele de volum ale dispozitivului',
+  'common.youtube_device_volume': 'Folosește butoanele de volum ale dispozitivului',
   'common.muted': 'Sunet dezactivat',
   'common.original': 'Original',
   'common.left': 'Stânga',
@@ -169,14 +164,12 @@ const ro: Record<I18nKey, string> = {
   'player.play_media_compact': 'Media',
   'player.play_media_action': 'Redă conținut media',
   'player.add_media': 'Adaugă conținut media',
-  'player.play_start': 'Adaugă în listă',
+  'player.play_start': 'Adaugă în coadă',
   'player.select_media': 'Selectează conținutul de redat',
   'player.play_together': 'Redă sincronizat',
   'player.play_speakers': 'Folosește drept difuzor',
   'player.auto_sync_label': 'Automat (ms)',
   'player.manual_sync_label': 'Sincronizare manuală (ms)',
-  'player.manual_sync_hint':
-    'Apasă + dacă sunetul acestui dispozitiv întârzie sau - dacă este în avans',
 
   // ─── Listă de redare ─────────────────────────────────────────────
   'playlist.jump_to_current': 'Mergi la pista redată acum',
@@ -198,8 +191,7 @@ const ro: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Redarea aleatorie este dezactivată',
   'playlist.empty_hint': 'Nu există încă niciun conținut media',
   'playlist.loading_info': 'Se încarcă informațiile pistei...',
-  'playlist.sub_load_failed':
-    'Informațiile videoclipului nu au putut fi încărcate. Apasă pentru a încerca din nou',
+  'playlist.sub_load_failed': 'Informațiile videoclipului nu au putut fi încărcate',
   'playlist.select_track': 'Selectează {{title}}',
   'playlist.select_mode_hint': 'Selectează această pistă și intră în modul de selecție',
   'playlist.deselect_all': 'Deselectează tot',
@@ -216,8 +208,7 @@ const ro: Record<I18nKey, string> = {
   'playlist.track_fallback': 'Pista {{idx}}',
   'playlist.video_number': 'Videoclipul {{idx}}',
   'playlist.deferred_load_hint': 'Pornește redarea pentru a încărca lista completă de piste',
-  'playlist.host_answer_pending':
-    'Se așteaptă răspunsul dispozitivului gazdă\nCererea ta poate fi aplicată mai târziu',
+  'playlist.host_answer_pending': 'Se așteaptă răspunsul dispozitivului gazdă',
   'playlist.queue_full': 'Lista de redare este plină',
   'playlist.mutation_retry': 'Lista de redare s-a schimbat\nÎncearcă din nou',
   'transfer.host_busy': 'Gazda procesează alt fișier\nÎncearcă din nou în curând',
@@ -250,7 +241,7 @@ const ro: Record<I18nKey, string> = {
     'Activează sau dezactivează sunetele pentru notificări, intrări, ieșiri și atingeri.',
   'settings.reverb_desc': 'Reglează reverberația și rezonanța sunetului.',
   'settings.eq_desc': 'Reglează timbrul sunetului. Folosește-l împreună cu volumul.',
-  'settings.surround_desc': 'Mărește separarea pentru un sunet mai învăluitor.',
+  'settings.surround_desc': 'Mărește separarea pentru un sunet mai captivant.',
   'settings.bass_desc': 'Sintetizează frecvențe joase pentru mai mult impact.',
   'settings.exciter_desc': 'Generează frecvențe foarte înalte pentru mai multă claritate.',
   'settings.role_center_desc':
@@ -264,7 +255,7 @@ const ro: Record<I18nKey, string> = {
   'settings.light': 'Luminoasă',
   'player.visualizer_circular': 'Circular',
   'player.visualizer_spectrum': 'Spectru',
-  'settings.language': 'Limbă · Language',
+  'settings.language': 'Setări de limbă',
   'settings.language_select': 'Selectează',
   'settings.language_system': 'Sistem',
   'settings.language_dialog_title': 'Selectează limba',
@@ -329,8 +320,8 @@ const ro: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Acordă drepturi de administrator pentru {{name}}',
   'connect.kick_member_aria': 'Elimină {{name}}',
   'connect.kick_device_aria': 'Elimină {{name}}',
-  'connect.administrator_revoke_title': 'Retragi drepturile de administrator de la {{name}}?',
-  'connect.administrator_revoke_message': 'Această persoană nu va fi eliminată din cameră.',
+  'connect.administrator_revoke_title': 'Retragi drepturile de administrator?',
+  'connect.administrator_revoke_message': 'Retragi drepturile de administrator de la {{name}}?',
   'connect.permissions_title': 'Permisiuni pentru {{name}}',
   'connect.permission_media_add': 'Gestionează conținutul media',
   'connect.permission_playback_control': 'Controlează redarea',
@@ -342,16 +333,15 @@ const ro: Record<I18nKey, string> = {
   'connect.device_label': 'Dispozitiv {{platform}} ({{code}})',
   'connect.device_label_other': 'Alt dispozitiv ({{code}})',
   'connect.current_device': 'Dispozitivul actual',
-  'connect.no_session': 'Creează mai întâi o cameră',
+  'connect.no_session': 'Pornește mai întâi o sesiune',
   'connect.generating_qr': 'Se generează codul QR...',
   'connect.qr_load_failed': 'Codul QR nu a putut fi încărcat',
   'connect.kick_title': 'Elimină dispozitivul',
-  'connect.kick_member_title': 'Elimină participantul',
-  'connect.kick_message': 'Elimini din cameră: {{name}}?',
+  'connect.kick_message': 'Elimini dispozitivul {{name}} din sesiune?',
   'connect.kick_yes': 'Elimină',
   'connect.kick_no': 'Nu',
   'connect.kicked_title': 'Ai fost eliminat',
-  'connect.kicked_message': 'Gazda sau un administrator te-a eliminat din această cameră.',
+  'connect.kicked_message': 'Gazda sau un administrator te-a eliminat.',
   'connect.copy_invite_link': 'Copiază invitația',
   'connect.link_copied': 'Linkul de invitație a fost copiat',
   'connect.code_copied': 'Codul de invitație a fost copiat',
@@ -371,7 +361,7 @@ const ro: Record<I18nKey, string> = {
   'connect.signaling_healthy': 'Serverul camerei este online',
   'connect.signaling_expired': 'Conexiunea la cameră s-a încheiat',
   'connect.signaling_expired_detail':
-    'Timpul pentru reconectarea la această cameră a expirat.\nRedarea curentă continuă. Dacă intri din nou, vei fi deconectat de la camera curentă, iar redarea se va opri.',
+    'Timpul pentru reconectarea la această cameră a expirat.\nRedarea curentă continuă. Dacă intri din nou, vei fi deconectat de la sesiunea curentă, iar redarea se va opri.',
   'connect.signaling_rejoin': 'Intră din nou',
   'connect.signaling_recovering': 'Se reconectează…',
   'connect.signaling_failed': 'Conectarea la server a eșuat',
@@ -382,9 +372,9 @@ const ro: Record<I18nKey, string> = {
   'connect.signaling_exhausted':
     'Serverul camerei nu răspunde.\nParticipanții noi nu se pot conecta.',
   'connect.signaling_exhausted_device':
-    'Acest dispozitiv nu poate contacta serverul camerei.\nVerifică conexiunea la internet.',
+    'Serverul camerei nu răspunde.\nVerifică conexiunea la internet.',
   'connect.signaling_retry': 'Reîncearcă',
-  'connect.signaling_restart': 'Redeschide camera',
+  'connect.signaling_restart': 'Repornește sesiunea',
   'connect.signaling_new_room': 'Deschide o cameră nouă',
 
   // ─── Setup ───────────────────────────────────────────────────────
@@ -397,7 +387,7 @@ const ro: Record<I18nKey, string> = {
   'demo.prompt_later': 'Mai târziu',
   'demo.try_later_toast': 'Poți încerca oricând din fila Ajutor',
   'demo.track_info': 'Info pistă',
-  'demo.exit': 'Încheie turul',
+  'demo.exit': 'Ieși din demonstrație',
   'demo.credit': 'Pistă demonstrativă',
   'demo.role_title': 'Setează rolul acestui dispozitiv',
   'demo.effects_title': 'Încearcă efectele',
@@ -428,13 +418,13 @@ const ro: Record<I18nKey, string> = {
   'demo.host_only_tip': 'Doar pentru gazdă',
   'demo.host_ended': 'Gazda a încheiat turul',
   'demo.external_playback_stopped':
-    'Turul a oprit redarea curentă de pe YouTube sau a sunetului sistemului',
+    'Modul demonstrativ a oprit redarea curentă de pe YouTube sau a sunetului sistemului',
   'setup.how_to_connect': 'Cum te conectezi',
   'setup.set_role': 'Setează rolul acestui dispozitiv',
   'setup.what_sound': 'Ce ar trebui să redea acest dispozitiv?',
   'setup.change_later': 'Poți modifica oricând din Setări.',
   'setup.welcome_title': 'Bun venit',
-  'setup.join_session_subtitle': 'Urmează să intri în camera {{code}}.',
+  'setup.join_session_subtitle': 'Urmează să intri în sesiunea {{code}}.',
   'setup.select_role': 'Selectează un rol',
   'setup.select_role_alt': 'Selectează un rol',
   'setup.greeting': 'Salut!',
@@ -443,10 +433,9 @@ const ro: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Introdu codul de invitație',
   'setup.enter_host_code_alt': 'Scanează codul QR sau introdu codul.',
   'setup.scan_qr': 'Scanează codul QR',
-  'setup.camera_permission_denied':
-    'Accesul la camera foto este refuzat\nPermite accesul în setările browserului sau introdu codul',
-  'setup.camera_not_found': 'Nu s-a găsit nicio cameră foto utilizabilă\nIntrodu codul',
-  'setup.camera_unavailable': 'Camera foto nu a putut fi pornită\nIntrodu codul',
+  'setup.camera_permission_denied': 'Accesul la camera foto este refuzat',
+  'setup.camera_not_found': 'Nu s-a găsit nicio cameră foto utilizabilă',
+  'setup.camera_unavailable': 'Camera foto nu a putut fi pornită',
   'setup.camera_stream_stalled':
     'Previzualizarea camerei foto nu a pornit\nDeschide în browser sau introdu codul',
   'setup.connect_devices': 'Conectează celelalte dispozitive pentru a începe.',
@@ -504,15 +493,13 @@ const ro: Record<I18nKey, string> = {
   'chat.bot_busy': 'Trimite din nou după ce se termină cererea curentă',
   'chat.bot_completed': 'Cererea BOT a fost finalizată',
   'chat.bot_failed': 'BOT nu a putut finaliza cererea',
-  'chat.bot_no_results': 'Nu s-a găsit nicio pistă potrivită. Scrie titlul împreună cu artistul',
-  'chat.bot_not_run':
-    'Nu am executat cererea. Încearcă de exemplu "adaugă două piste de jazz" sau "pune pista următoare"',
-  'chat.bot_remove_by_number':
-    'Ca să ștergi doar unele piste, scrie numerele lor, de exemplu "remove track 3"',
+  'chat.bot_no_results': 'Nu s-a găsit nicio pistă potrivită',
+  'chat.bot_not_run': 'Nu am executat cererea',
+  'chat.bot_remove_by_number': 'Scrie numerele pistelor de șters',
   'chat.bot_clear_hint': 'Ca să le ștergi pe toate, scrie "clear the playlist"',
   'chat.bot_track_missing': 'Nu există o pistă cu acest număr în lista de redare',
   'chat.bot_playlist_missing': 'Această listă de redare nu este disponibilă',
-  'chat.bot_cleared': 'Lista de redare a fost golită. Piste șterse: {{count}}',
+  'chat.bot_cleared': 'Lista de redare a fost golită',
   'chat.bot_list_empty': 'Lista de redare este deja goală',
   'chat.bot_playing': 'Pornesc redarea',
   'chat.bot_playing_track': 'Redau pista {{number}}',
@@ -523,20 +510,20 @@ const ro: Record<I18nKey, string> = {
   'chat.bot_rate_limited':
     'Ai atins limita de cereri BOT. Așteaptă {{duration}} și încearcă din nou',
   'chat.decode_skip_system_message':
-    'Această pistă nu poate fi redată, se trece la pista următoare.',
+    'Unele dispozitive nu o pot reda, se trece la pista următoare.',
   'chat.large_track_playback_system_message':
     'Această pistă este foarte mare, așa că pot apărea întârzieri în timpul utilizării.',
   'chat.large_local_track_system_message':
     'Fișierul acestei piste este foarte mare și este posibil să nu fie redat pe unele dispozitive.',
   'chat.device_track_unavailable_system_message': 'Acest dispozitiv nu poate reda pista curentă.',
   'chat.system_audio_started_system_message':
-    'Partajarea sunetului sistemului a început. Celelalte dispozitive îl redau cu o mică latență. Pentru a evita ecoul, redu cât mai mult volumul computerului care partajează.',
+    'Partajarea sunetului sistemului a început. O mică latență între dispozitive este normală. Redu cât mai mult volumul dispozitivului care partajează.',
   'chat.system_audio_stopped_system_message':
-    'Partajarea sunetului sistemului s-a încheiat. Mărește din nou volumul computerului care partaja, pentru ca acesta să poată funcționa din nou ca difuzor.',
+    'Partajarea sunetului sistemului s-a încheiat. Dacă partajai, mărește din nou volumul, pentru ca dispozitivul tău să funcționeze iar ca difuzor.',
   'chat.remote_upload_limited_system_message':
-    'S-a atins limita de încărcare a fișierelor\nParticipanții de la distanță vor putea asculta după ce gazda așteaptă cel mult o oră și încearcă din nou',
+    'S-a atins limita de încărcare a fișierelor\nGazda trebuie să încerce din nou mai târziu',
   'chat.remote_storage_quota_system_message':
-    'S-a atins limita de partajare la distanță.\nParticipanții de la distanță vor putea asculta după ce gazda așteaptă cel mult o oră și încearcă din nou.',
+    'S-a atins limita de partajare la distanță.\nPartajarea fișierelor locale este în continuare disponibilă.',
   'chat.remote_upload_failed_system_message':
     'Încărcarea fișierului la distanță a eșuat\nParticipanții de la distanță vor putea asculta după ce gazda îl redă din nou',
   'chat.remote_file_too_large_system_message':
@@ -554,28 +541,25 @@ const ro: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Șoaptă către {{name}}',
   'chat.preview_whisper_from': 'Șoaptă de la {{name}}',
   'chat.preview_whisper_to': 'Șoaptă către {{name}}',
-  'chat.cmd_target_not_found': 'Participantul nu a fost găsit: {{target}}',
+  'chat.cmd_target_not_found': 'Ținta nu a fost găsită: {{target}}',
   'chat.cmd_no_permission': 'Nu ai permisiunea necesară',
-  'chat.not_applied':
-    'Ce ai trimis adineauri nu a ajuns în cameră\nÎncearcă din nou peste câteva momente',
+  'chat.not_applied': 'Ce ai trimis adineauri nu a ajuns',
   'chat.whisper_not_delivered':
     'Cealaltă persoană este deconectată, așa că șoapta nu a fost livrată',
   'chat.cmd_self_refused': 'Nu poți folosi această comandă asupra ta',
   'chat.cmd_kick_protected': 'Gazda și administratorii nu pot fi eliminați',
   'chat.cmd_kick_protected_pro': 'Proprietarul camerei și administratorii nu pot fi eliminați',
-  'chat.cmd_nick_changed': 'Pseudonimul a fost schimbat în {{name}}',
+  'chat.cmd_nick_changed': 'Numele a fost schimbat în {{name}}',
   'chat.cmd_already_op': '{{name}} este deja administrator',
   'chat.cmd_not_op': '{{name}} nu este administrator',
   'chat.cmd_op_granted': '{{name}} este acum administrator',
   'chat.cmd_op_revoked': '{{name}} nu mai este administrator',
-  'chat.cmd_op_pro':
-    'În camerele PRO, proprietarul camerei alege administratorii din fila Conectare',
+  'chat.cmd_op_pro': 'Proprietarul camerei alege administratorii din fila Conectare',
   'chat.cmd_help_title': 'Comenzi disponibile',
-  'chat.cmd_help_target_hint':
-    '* Pentru [participant], introdu numărul sau pseudonimul din /users (de ex. #1)',
+  'chat.cmd_help_target_hint': '* [dispozitiv] este un număr unic (de ex. #1)',
   'chat.cmd_unknown': 'Comandă necunoscută: /{{cmd}}',
   'chat.cmd_usage': 'Utilizare: {{usage}}',
-  'chat.cmd_users_title': 'Participanți conectați',
+  'chat.cmd_users_title': 'Utilizatori conectați',
 
   'chat.cmd_users_me': 'eu',
 
@@ -587,33 +571,33 @@ const ro: Record<I18nKey, string> = {
   'chat.cmd_u_screensaver': '/screensaver',
   'chat.cmd_u_filter': '/filter [on | off]',
   'chat.cmd_u_freeze': '/freeze [on | off]',
-  'chat.cmd_u_slowmode': '/slowmode [0-60 secunde]',
-  'chat.cmd_u_w': '/w [participant] [mesaj]',
-  'chat.cmd_u_whisper': '/whisper [participant] [mesaj]',
-  'chat.cmd_u_notice': '/notice [mesaj | off]',
+  'chat.cmd_u_slowmode': '/slowmode [secunde]',
+  'chat.cmd_u_w': '/w [dispozitiv] [mesaj]',
+  'chat.cmd_u_whisper': '/whisper [dispozitiv] [mesaj]',
+  'chat.cmd_u_notice': '/notice [mesaj]',
   'chat.cmd_u_nick': '/nick [nume nou]',
-  'chat.cmd_u_kick': '/kick [participant]',
-  'chat.cmd_u_op': '/op [participant]',
-  'chat.cmd_u_deop': '/deop [participant]',
-  'chat.cmd_u_mute': '/mute [participant]',
-  'chat.cmd_u_unmute': '/unmute [participant]',
+  'chat.cmd_u_kick': '/kick [dispozitiv]',
+  'chat.cmd_u_op': '/op [dispozitiv]',
+  'chat.cmd_u_deop': '/deop [dispozitiv]',
+  'chat.cmd_u_mute': '/mute [dispozitiv]',
+  'chat.cmd_u_unmute': '/unmute [dispozitiv]',
   'chat.cmd_d_help': 'Lista comenzilor',
   'chat.cmd_list_aria': 'Lista comenzilor',
-  'chat.cmd_d_users': 'Vezi participanții conectați',
+  'chat.cmd_d_users': 'Vezi utilizatorii conectați',
   'chat.cmd_d_bot': 'Cere AI-ului să gestioneze lista de redare',
-  'chat.cmd_d_clear': 'Șterge istoricul chatului pentru toți',
+  'chat.cmd_d_clear': 'Șterge istoricul chatului',
   'chat.cmd_d_screensaver': 'Deschide economizorul de ecran',
   'chat.cmd_d_filter': 'Filtru de limbaj nepotrivit',
   'chat.cmd_d_freeze': 'Blochează chatul',
-  'chat.cmd_d_slowmode': 'Mod lent (0\u00a0=\u00a0oprit)',
+  'chat.cmd_d_slowmode': 'Mod lent',
   'chat.cmd_d_w': 'Trimite o șoaptă',
   'chat.cmd_d_notice': 'Anunț',
-  'chat.cmd_d_nick': 'Schimbă pseudonimul (necesită autentificare)',
-  'chat.cmd_d_kick': 'Elimină participantul',
+  'chat.cmd_d_nick': 'Schimbă pseudonimul',
+  'chat.cmd_d_kick': 'Elimină dispozitivul',
   'chat.cmd_d_op': 'Acordă drepturi de administrator',
   'chat.cmd_d_deop': 'Retrage drepturile de administrator',
-  'chat.cmd_d_mute': 'Restricționează chatul participantului',
-  'chat.cmd_d_unmute': 'Restabilește chatul participantului',
+  'chat.cmd_d_mute': 'Restricționează chatul dispozitivului',
+  'chat.cmd_d_unmute': 'Restabilește chatul dispozitivului',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Informații de depanare a sistemului',
   'chat.debug_copied':
@@ -631,11 +615,9 @@ const ro: Record<I18nKey, string> = {
   'youtube.watch_together': 'Urmărește YouTube împreună cu ceilalți',
   'youtube.ready': 'YouTube este gata!\nApasă Redare',
   'youtube.thumbnail': 'Miniatură de previzualizare YouTube',
-  'youtube.load_fail': 'YouTube nu a putut fi încărcat\nVerifică conexiunea la internet',
+  'youtube.load_fail': 'API-ul YouTube nu a putut fi încărcat\nVerifică conexiunea!',
   'youtube.video_unavailable': 'Videoclip indisponibil, se trece la pista următoare',
   'youtube.device_unavailable': 'Acest dispozitiv nu poate reda acest videoclip',
-  'youtube.device_unavailable_next':
-    'Acest dispozitiv nu poate reda acest videoclip\nÎncearcă pista următoare',
   'youtube.video_unplayable': 'Acest videoclip nu poate fi redat',
   'youtube.load_timeout': 'Încărcarea YouTube a expirat\nÎncearcă din nou',
   'youtube.invalid_link': 'Link YouTube nevalid',
@@ -645,23 +627,20 @@ const ro: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Introdu un link YouTube sau un termen de căutare',
   'youtube.fetching_info': 'Se încarcă informațiile videoclipului...',
   'youtube.fetch_failed': 'Nu s-au putut încărca informațiile video',
-  'youtube.link_refused':
-    'Acest link nu poate fi adăugat\nPoate fi privat, șters sau nepermis în afara YouTube',
-  'youtube.playlist_too_long':
-    'Lista de redare este prea lungă\nSe pot adăuga cel mult 5.000 de videoclipuri',
-  'youtube.playlist_name_unknown': 'Numele listei de redare nu este disponibil, dar o poți adăuga',
-  'youtube.playlist_refused_video_added':
-    'Lista de redare nu a putut fi încărcată, se adaugă doar acest videoclip',
+  'youtube.link_refused': 'Acest link nu poate fi adăugat',
+  'youtube.playlist_too_long': 'Se pot adăuga cel mult 5.000 de videoclipuri',
+  'youtube.playlist_name_unknown': 'Poți adăuga această listă de redare',
+  'youtube.playlist_refused_video_added': 'Se adaugă doar acest videoclip, fără lista de redare',
   'youtube.enter_link_toast': 'Introdu un link YouTube',
   'youtube.tap_to_play': 'APASĂ PENTRU REDARE',
   'youtube.added_to_playlist': 'Adăugat în lista de redare',
   'youtube.search_button': 'Caută',
   'youtube.search_prompt': 'Apasă Enter sau Caută pentru a găsi videoclipuri',
   'youtube.search_prompt_long':
-    'Apasă Enter sau Caută pentru a căuta după primele 120 de caractere',
+    'Apasă Enter sau Caută pentru a căuta doar primele 120 de caractere',
   'youtube.searching': 'Se caută pe YouTube...',
   'youtube.search_no_results': 'Nu s-au găsit videoclipuri',
-  'youtube.search_failed': 'Nu s-a putut căuta pe YouTube\nÎncearcă din nou peste câteva momente',
+  'youtube.search_failed': 'Căutarea pe YouTube nu este disponibilă',
   'youtube.search_limited':
     'Căutarea nu este disponibilă acum\nLipește un link YouTube pentru a-l adăuga',
   'youtube.search_selected': 'Videoclipul selectat este gata de adăugat',
@@ -670,13 +649,13 @@ const ro: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Deconectat',
-  'network.cant_join': 'Camera nu a fost găsită.\nVerifică rețeaua.',
+  'network.cant_join': 'Sesiunea nu a fost găsită.\nVerifică rețeaua.',
   'network.session_full': 'Camera este plină',
   'network.session_full_detail':
     'Această cameră a atins deja limita de 100 de dispozitive conectate, inclusiv gazda.',
   'network.op_granted': 'Drepturile de administrator au fost acordate',
   'network.op_revoked': 'Drepturile de administrator au fost retrase',
-  'network.op_ended_by_login': 'După autentificare, {{name}} nu mai are drepturi de administrator',
+  'network.op_ended_by_login': '{{name}} nu mai are drepturi de administrator',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Economizorul de ecran nu este disponibil în timpul redării YouTube',
@@ -688,7 +667,7 @@ const ro: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} a ieșit deja din cameră',
   'toast.administrator_already_revoked': 'Drepturile de administrator au fost deja retrase',
   'toast.remote_decode_device_wait':
-    'Un dispozitiv nu a putut reda această pistă\nRedarea continuă pe celelalte dispozitive',
+    'Un dispozitiv nu a putut decoda această pistă\nRedarea continuă pe celelalte dispozitive',
   'toast.added_tracks': '{{count}} piste adăugate',
   'toast.deleted_tracks': '{{count}} piste șterse',
   'toast.copied_tracks': '{{count}} piste copiate',
@@ -700,14 +679,13 @@ const ro: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Gazda a încheiat conexiunea',
   'toast.host_background_blocked':
     'Dispozitivul gazdă este în fundal\nÎncearcă din nou după ce gazda redeschide aplicația',
-  'toast.host_demo_blocked': 'Gazda rulează turul\nÎncearcă din nou după ce se termină',
+  'toast.host_demo_blocked': 'Gazda rulează turul',
   'toast.host_unresponsive_chat': 'Mesajul nu a putut fi trimis\nDispozitivul gazdă nu răspunde',
   'toast.host_unresponsive_blocked':
     'Cererea nu a putut fi trimisă\nDispozitivul gazdă nu răspunde',
-  'toast.host_audio_stopped':
-    'Sunetul este oprit pe dispozitivul gazdă\nRedarea începe când gazda reia sunetul',
-  'toast.offline_chat': 'Mesajul nu a putut fi trimis\nVerifică conexiunea la internet',
-  'toast.offline_blocked': 'Cererea nu a putut fi trimisă\nVerifică conexiunea la internet',
+  'toast.host_audio_stopped': 'Sunetul este oprit pe dispozitivul gazdă',
+  'toast.offline_chat': 'Verifică conexiunea la internet',
+  'toast.offline_blocked': 'Verifică conexiunea la internet',
   'toast.announcement_available': 'Anunț nou\nVerifică panoul de chat',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -716,7 +694,7 @@ const ro: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Sincronizarea setărilor este activată',
   'toast.settings_sync_admin_required':
     'Sincronizarea setărilor este activată\nDoar pe acest dispozitiv: dezactiveaz-o în Setări',
-  'toast.language_load_failed': 'Limba nu a putut fi încărcată\nVerifică conexiunea la internet',
+  'toast.language_load_failed': 'Limba nu a putut fi încărcată',
   'toast.virtual_bass_on': 'Basul virtual este activat',
   'toast.virtual_bass_off': 'Basul virtual este dezactivat',
   'toast.virtual_treble_on': 'Înaltele virtuale sunt activate',
@@ -741,9 +719,9 @@ const ro: Record<I18nKey, string> = {
     'Se verifică drepturile de administrator\nÎncearcă din nou peste câteva momente',
   'toast.room_owner_checking':
     'Se verifică drepturile proprietarului camerei\nÎncearcă din nou peste câteva momente',
-  'toast.host_checking': 'Se verifică drepturile gazdei\nÎncearcă din nou peste câteva momente',
+  'toast.host_checking': 'Se verifică drepturile gazdei',
   'toast.system_audio_owner_required':
-    'Doar gazda poate partaja sunetul sistemului\nFolosește fila care a deschis camera',
+    'Poți partaja conținut audio doar din fila care a deschis camera',
   'toast.host_setting_required': 'Numai gazda poate schimba această setare',
   'toast.no_tracks': 'Nu există piste de redat',
   'toast.add_media_to_play': 'Adaugă conținut media',
@@ -754,14 +732,14 @@ const ro: Record<I18nKey, string> = {
   'toast.folders_not_added': 'Folderele nu pot fi adăugate\nSelectează fișierele din folder',
   'dialog.large_room_file.title': 'Partajarea fișierelor într-o cameră mare',
   'dialog.large_room_file.message':
-    'În aceeași rețea sunt mai mult de 8 dispozitive ale participanților, așa că fișierele se trimit printr-un server de pe internet. Poate dura mai mult.\n\nContinui?',
+    'În aceeași rețea, transferul direct de fișiere este stabil pentru cel mult 8 dispozitive invitate, fără a include gazda. În camerele locale mai mari, fișierele pot fi distribuite prin Cloudflare R2.\n\nContinui?',
   'dialog.continue': 'Continuă',
-  'toast.sync_reset': 'Sincronizarea manuală a fost resetată la 0',
+  'toast.sync_reset': 'Decalajul de sincronizare a fost resetat',
   'toast.stop_sent': 'Cererea de oprire a fost trimisă',
   'toast.hprecision_sync': 'Se pregătește sunetul…',
   'toast.file_ready': 'Fișierul este gata!\nApasă Redare',
   'toast.file_ready_too_large_for_some':
-    'Fișierul este gata!\nUnii participanți nu îl pot primi, deoarece depășește 200 MB',
+    'Unii participanți nu pot primi fișierul, deoarece depășește 200 MB',
   'toast.many_local_participants':
     'În aceeași rețea sunt peste 8 dispozitive ale participanților\nDe la următorul fișier, fișierele pot ajunge mai târziu la ei',
   'toast.sync_not_in_system_audio':
@@ -769,11 +747,10 @@ const ro: Record<I18nKey, string> = {
   'toast.sync_not_ready': 'Încă nu este gata\nÎncearcă din nou peste câteva momente',
   'toast.sync_no_media':
     'Nu există conținut media de sincronizat\nSelectează mai întâi ceva de redat',
-  'toast.track_unplayable_here':
-    'Acest dispozitiv nu poate reda pista curentă\nIntră din nou în cameră pentru a încerca iar',
+  'toast.track_unplayable_here': 'Acest dispozitiv nu poate reda pista curentă',
   'toast.host_ad': 'Se pare că gazda urmărește o reclamă',
   'toast.yt_sync_start': 'Se sincronizează...',
-  'toast.yt_rendezvous_start': 'Se sincronizează cu gazda...',
+  'toast.yt_rendezvous_start': 'Se aliniază la gazdă...',
   'toast.yt_rendezvous_done': 'Sincronizare finalizată',
   'toast.yt_rendezvous_host_paused':
     'Redarea gazdei este întreruptă; a fost potrivită doar poziția',
@@ -784,13 +761,13 @@ const ro: Record<I18nKey, string> = {
     'Tocmai s-a încercat sincronizarea automată\nDacă întârzierea persistă, reglează acum valoarea',
   'toast.playlist_ended': 'Ultimul element media s-a încheiat',
   'toast.connection_closing': 'Conexiune pierdută; setarea nu a fost sincronizată',
-  'toast.host_changed_setting': 'Volumul sau efectele audio ale camerei au fost modificate',
-  'toast.session_mismatch': 'Transferul fișierului va fi reluat',
+  'toast.host_changed_setting': 'Setările au fost modificate',
+  'toast.session_mismatch': 'Sesiunile nu corespund\nTransferul fișierului va fi reluat',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Se încarcă pista demonstrativă de pe server...',
   'transfer.demo_loaded': 'Pista demonstrativă este gata',
-  'transfer.demo_load_fail': 'Încărcarea turului a eșuat\nÎncearcă din nou peste câteva momente',
+  'transfer.demo_load_fail': 'Încărcarea demonstrației a eșuat',
   'transfer.demo_loading_short': 'Se încarcă pista demonstrativă...',
   'transfer.file_requesting': 'Se solicită fișierul...',
   'transfer.file_sending': 'Se trimite fișierul…',
@@ -806,66 +783,58 @@ const ro: Record<I18nKey, string> = {
   'share.remote.timeout': 'Timpul pentru partajarea la distanță a expirat',
   'share.remote.too_large': 'Fișier prea mare (maximum 200 MB)',
   'share.remote.network_error': 'Eroare de rețea în timpul partajării la distanță',
-  'share.remote.download_network_error':
-    'Eroare de rețea în timpul descărcării fișierului\nIntră din nou în cameră pentru a încerca iar',
+  'share.remote.download_network_error': 'Eroare de rețea în timpul descărcării fișierului',
   'share.remote.rate_limited':
     'Prea multe încărcări pentru partajare la distanță\nÎncearcă din nou peste câteva momente',
-  'share.remote.upload_limited':
-    'S-a atins limita de încărcare a fișierelor\nAșteaptă cel mult o oră, apoi încearcă din nou',
-  'share.remote.quota_reached':
-    'Spațiul pentru partajare la distanță este plin\nAșteaptă cel mult o oră, apoi încearcă din nou',
-  'share.remote.expired':
-    'Linkul fișierului la distanță a expirat\nIntră din nou în cameră pentru a încerca iar',
+  'share.remote.upload_limited': 'S-a atins limita de încărcare a fișierelor',
+  'share.remote.quota_reached': 'Spațiul pentru partajare la distanță este plin',
+  'share.remote.expired': 'Linkul fișierului la distanță a expirat\nIntră din nou în cameră',
   'share.remote.unavailable':
     'Partajarea la distanță a eșuat\nÎncearcă din nou peste câteva momente',
-  'transfer.preload_fail': 'Pista nu a putut fi încărcată\nTransferul fișierului va fi reluat',
+  'transfer.preload_fail': 'Redarea preîncărcată a eșuat; se reîncarcă',
   'transfer.download_finishing': 'Se finalizează descărcarea...',
   'transfer.preparing_next': 'Se pregătește pista următoare...',
-  'transfer.preparation_delayed': 'Pregătirea întârzie...\nFișierul este cerut din nou gazdei',
+  'transfer.preparation_delayed': 'Pregătirea întârzie...\nSe solicită recuperarea de la gazdă',
   'transfer.receiving': 'Se primește...',
-  'transfer.check_conn_type': 'Se verifică conexiunea...',
+  'transfer.check_conn_type': 'Se verifică tipul conexiunii...',
   'transfer.preload_pending': 'Se așteaptă preîncărcarea: {{name}}',
   'transfer.preparing_name': 'Se pregătește: {{name}}',
-  'transfer.recovery_failed':
-    'Descărcarea fișierului a eșuat\nIntră din nou în cameră pentru a încerca iar',
-  'transfer.source_unreadable':
-    'Fișierul pentru participanți nu poate fi citit\nAdaugă pista din nou',
+  'transfer.recovery_failed': 'Recuperarea fișierului a eșuat\nIntră din nou în cameră',
+  'transfer.source_unreadable': 'Fișierul pentru participanți nu poate fi citit',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'Este necesar HTTPS: funcționează numai printr-o conexiune securizată',
   'error.browser_update': 'Actualizează browserul la o versiune recentă.',
   'error.load_failed': 'Încărcarea a eșuat: {{msg}}',
   'error.track_unplayable': 'Această pistă nu poate fi redată',
-  'error.long_file_format':
-    'Acest dispozitiv nu poate reda fișiere lungi în acest format\nFișierele MP3, FLAC, WAV și AAC pot fi redate',
-  'error.audio_decode_fail': 'Pista nu a putut fi redată',
+  'error.long_file_format': 'Fișierele lungi în acest format nu pot fi redate',
+  'error.audio_decode_fail': 'Decodarea sunetului a eșuat!',
   'error.all_tracks_failed': 'Lista de redare nu conține piste care pot fi redate',
   'error.audio_engine_prepare': 'Motorul audio nu a putut fi pregătit',
-  'error.session_create_fail': 'Camera nu a putut fi creată',
+  'error.session_create_fail': 'Sesiunea nu a putut fi creată',
   'error.network_generic': 'A apărut o eroare de rețea',
 
   'error.session_handshake_failed':
-    'Conectarea la cameră nu a putut fi finalizată. Reîncarcă pagina pe ambele dispozitive și încearcă din nou.',
-  'error.host_unreachable':
-    'Nu s-a putut face conectarea la dispozitivul gazdă\nÎncearcă altă rețea sau roagă gazda să deschidă aplicația',
+    'Conectarea la sesiune nu a putut fi finalizată. Reîncarcă pagina pe ambele dispozitive și încearcă din nou.',
+  'error.host_unreachable': 'Nu s-a putut face conectarea la dispozitivul gazdă',
   'error.host_disconnected': 'Conexiunea la gazdă s-a întrerupt',
   'error.host_conn_error': 'A apărut o eroare la conectarea cu gazda',
   'error.connect_failed': 'Conectarea a eșuat',
-  'error.peer_not_ready': 'Conexiunea dintre dispozitive nu este încă pregătită',
+  'error.peer_not_ready': 'Conexiunea peer nu este încă pregătită',
   'error.network_init_failed': 'Inițializarea rețelei a eșuat',
   'error.no_host_id': 'ID-ul gazdei nu a fost găsit',
-  'error.peer_unavailable': 'Camera nu a fost găsită\nVerifică din nou codul',
-  'error.host_left':
-    'Se pare că gazda a părăsit camera\nDacă gazda deschide o cameră nouă, intră cu noul cod',
-  'error.host_away': 'Gazda nu este conectată acum\nÎncearcă din nou în curând',
+  'error.peer_unavailable': 'Sesiunea nu a fost găsită\nVerifică din nou codul',
+  'error.host_left': 'Se pare că gazda a părăsit sesiunea',
+  'error.host_away': 'Gazda nu este conectată acum',
   'error.network_issue': 'Există o problemă de rețea\nVerifică conexiunea la internet',
-  'error.signal_server_fail': 'Serverul camerei nu poate fi contactat\nÎncearcă din nou în curând',
-  'error.service_maintenance': 'Serviciul este în mentenanță\nÎncearcă din nou în curând',
+  'error.signal_server_fail':
+    'Serverul de semnalizare nu poate fi contactat\nÎncearcă din nou în curând',
+  'error.service_maintenance': 'Serviciul este în mentenanță',
   'error.server_disconnected': 'Conexiunea la server s-a întrerupt',
-  'error.session_id_unavailable': 'ID-ul camerei nu este disponibil\nÎncearcă din nou',
-  'error.webrtc_failed': 'Dispozitivele nu s-au putut conecta\nÎncearcă altă rețea sau alt browser',
+  'error.session_id_unavailable': 'ID-ul sesiunii nu este disponibil\nÎncearcă din nou',
+  'error.webrtc_failed': 'Conexiunea WebRTC a eșuat\nVerifică setările browserului',
   'error.browser_unsupported':
-    'Acest browser nu poate realiza conexiuni în timp real\nÎncearcă ultima versiune de Chrome sau Safari',
+    'Acest browser nu poate realiza conexiuni în timp real\nÎncearcă Chrome sau Safari',
   'error.ssl_required': 'Este necesară o conexiune securizată (HTTPS)',
   'error.room_password_required': 'Această cameră necesită o parolă.',
   'error.room_password_invalid': 'Parola camerei nu corespunde.',
@@ -881,16 +850,16 @@ const ro: Record<I18nKey, string> = {
   'dialog.return_home_host_detail': 'Dacă ieși, camera se va închide și toți vor fi deconectați.',
   'dialog.return_home_uploads': 'Încărcarea pentru {{count}} piste va fi anulată.',
   'dialog.leaving_session': 'Se părăsește camera...',
-  'dialog.refreshing_session': 'Se actualizează camera...',
+  'dialog.refreshing_session': 'Se reîncarcă sesiunea...',
   'dialog.background_resume_title': 'Aplicația a trecut pentru scurt timp în fundal',
   'dialog.audio_recovery_title': 'Sunetul s-a întrerupt neașteptat',
   'dialog.audio_recovery_message':
-    'Acest dispozitiv nu redă sunet. Apasă butonul de mai jos pentru a relua sunetul. Camera va rămâne conectată.',
+    'Sunetul acestui dispozitiv nu a fost restabilit. Camera va rămâne conectată cât timp îl realiniem.',
   'dialog.audio_recovery_action': 'Reia sunetul',
   'dialog.background_resume_message':
     'Dacă sincronizarea nu mai este corectă sau sunetul nu pornește, închide complet aplicația și deschide-o din nou.',
   'dialog.background_resume_host_message':
-    'Dacă sincronizarea nu mai este corectă sau sunetul nu pornește, pune pe pauză și redă din nou.\nDacă închizi aplicația, camera se va închide și toți vor fi deconectați.',
+    'Dacă sincronizarea nu mai este corectă sau sunetul nu pornește, pune pe pauză și redă din nou.',
   'dialog.background_resume_sync_fallback_message':
     'Dacă sincronizarea nu mai este corectă sau sunetul nu pornește, închide complet aplicația și deschide-o din nou.',
   'dialog.got_it': 'Am înțeles',
@@ -923,8 +892,6 @@ const ro: Record<I18nKey, string> = {
   'dialog.feature_refresh_room_host_note': 'După reîncărcare, trebuie să redeschizi camera.',
   'dialog.feature_refresh_room_guest_note': 'După reîncărcare, trebuie să intri din nou în cameră.',
   'dialog.reconnect_ask': 'Vrei să te reconectezi?',
-  'dialog.host_lost_msg': 'Gazda a părăsit camera sau conexiunea la internet s-a întrerupt.',
-  'dialog.last_message_unconfirmed': 'Este posibil ca ultimul tău mesaj să nu fi fost livrat',
   'dialog.reconnect': 'Reconectează',
   'dialog.go_back': 'Înapoi',
   'dialog.step_next': 'Înainte',
@@ -940,9 +907,9 @@ const ro: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Ai introdus parola greșită de prea multe ori\nReîncearcă puțin mai târziu',
   'dialog.session_lost_msg':
-    'Aplicația a intrat în repaus sau a pierdut conexiunea, așa că acest dispozitiv a fost deconectat de la celelalte. Repornește pentru a deschide o cameră nouă.',
+    'Aplicația s-a închis o clipă sau a pierdut conexiunea, așa că acest dispozitiv a fost deconectat de la celelalte. Repornește pentru a deschide o cameră nouă.',
   'dialog.session_lost_guest_msg':
-    'Aplicația a intrat în repaus sau a pierdut conexiunea, așa că acest dispozitiv a fost deconectat de la celelalte. Repornește pentru a intra din nou în această cameră.',
+    'Aplicația s-a închis o clipă sau a pierdut conexiunea, așa că acest dispozitiv a fost deconectat de la celelalte. Repornește pentru a intra din nou în această cameră.',
   'dialog.session_lost_btn': 'Repornește',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -971,14 +938,14 @@ const ro: Record<I18nKey, string> = {
   'pro.claim_choose_account_button': 'Alege alt cont',
   'pro.claim_account_capacity_title': 'Acest cont nu mai poate asocia o cameră',
   'pro.claim_account_capacity_message':
-    'Fiecare cont poate avea asociată o singură cameră PRO. Deschide din nou acest link cu alt cont, care nu are o cameră PRO.',
+    'Acest cont a atins limita de camere PRO asociate. Deschide din nou acest link cu alt cont.',
   'pro.claim_account_capacity_contact_message':
-    'Fiecare cont poate avea asociată o singură cameră PRO. Dacă ai nevoie de ajutor, scrie la contact@musixquare.com.',
+    'Acest cont a atins limita de camere PRO asociate. Contactează MUSIXQUARE.',
   'pro.claim_failed_title': 'Solicitarea nu a putut fi finalizată',
   'pro.claim_failed_message':
-    'Din motive de siguranță, acest link nu a fost reîncercat. Dacă ai nevoie de un link nou, scrie la contact@musixquare.com.',
+    'Din motive de siguranță, acest link nu a fost reîncercat. Cere un link nou de la MUSIXQUARE.',
   'pro.new_link_message':
-    'Linkul a expirat sau a fost deja folosit. Dacă ai nevoie de un link nou, scrie la contact@musixquare.com.',
+    'Linkul a expirat sau a fost deja folosit. Dacă este necesar, cere un link nou de la MUSIXQUARE.',
   'pro.not_ready_title': 'Această cameră PRO nu este încă pregătită',
   'pro.not_ready_message': 'Proprietarul camerei trebuie mai întâi să o activeze.',
   'pro.suspended_title': 'Această cameră PRO nu este disponibilă',
@@ -1003,7 +970,7 @@ const ro: Record<I18nKey, string> = {
     'Doar dispozitivele care intră din nou sau pentru prima dată trebuie să introducă parola.',
   'pro.pin_members_reenter': 'Toți intră din nou',
   'pro.pin_members_reenter_detail':
-    'Toți vor trebui să intre din nou, inclusiv celelalte dispozitive ale tale. Recomandat ca să elimini dintr-odată persoanele pe care nu le cunoști.',
+    'Toți vor trebui să intre din nou. Recomandat ca să elimini dintr-odată persoanele pe care nu le cunoști.',
   'pro.pin_enabled_removed_title': 'Camera are acum parolă',
   'pro.pin_enabled_removed_message':
     'Proprietarul camerei a setat o parolă pentru această cameră. Introdu-o ca să intri din nou.',
@@ -1019,8 +986,7 @@ const ro: Record<I18nKey, string> = {
     'Un alt dispozitiv conectat la contul tău a deconectat acest dispozitiv de la cameră.',
   'pro.owner_only': 'Numai proprietarul camerei poate face acest lucru',
   'pro.transfer_done_title': 'Acum ești proprietarul acestei camere',
-  'pro.transfer_done_message':
-    'Parola camerei este dezactivată, așa că oricine are codul de invitație poate intra. Dacă ai nevoie, setează o parolă a camerei în fila Conectare.',
+  'pro.transfer_done_message': 'Parola camerei este dezactivată. O poți seta în fila Conectare.',
   'pro.connect_failed': 'Conectarea la camera PRO a eșuat',
   'pro.maintenance_notice': 'Serviciul este în mentenanță',
   'pro.track_load_failed': 'Pista nu a putut fi încărcată',
@@ -1030,8 +996,7 @@ const ro: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Prea multe încercări de intrare\nReîncearcă peste {{count}} minute',
   'pro.join_rate_limited_later': 'Prea multe încercări de intrare\nReîncearcă puțin mai târziu',
   'pro.active_tab_title': 'Mai există o conexiune anterioară',
-  'pro.active_tab_message':
-    'Dacă vei continua aici, conexiunea anterioară va fi închisă. Se vor încheia și încărcările și partajarea sunetului sistemului de acolo.',
+  'pro.active_tab_message': 'Dacă vei continua aici, conexiunea anterioară va fi închisă.',
   'pro.active_tab_replaced': 'Această cameră PRO este deja deschisă în altă filă',
   'pro.use_this_tab': 'Continuă aici',
   'pro.upload.retry_unavailable': 'Încărcarea nu mai poate fi finalizată. Începe o încărcare nouă.',
@@ -1102,7 +1067,7 @@ const ro: Record<I18nKey, string> = {
     'Setează rolul fiecărui dispozitiv.<br>Redă separat sunetul din stânga și din dreapta<br>și simte basul profund al wooferului.',
   'setup.advanced_audio_desc_html':
     'Aplică setările gazdei în întregul sistem<br>cu reverberație, EQ, efecte virtuale<br>și multe altele.',
-  'youtube.enter_link_desc_html': 'Videoclipurile și listele de redare private nu pot fi redate.',
+  'youtube.enter_link_desc_html': 'Videoclipurile și listele private nu pot fi redate.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Sunetul sistemului',
@@ -1114,16 +1079,14 @@ const ro: Record<I18nKey, string> = {
   'system_audio.host_active': 'Gazda partajează sunetul sistemului',
   'system_audio.owner_preparing': '{{name}} pregătește partajarea sunetului sistemului',
   'system_audio.pro_preparing': 'Se pregătește partajarea sunetului sistemului',
-  'system_audio.pro_releasing':
-    'Ultima ta partajare încă se încheie\nÎncearcă din nou peste câteva momente',
+  'system_audio.pro_releasing': 'Ultima ta partajare încă se încheie',
   'system_audio.pro_publish_failed': 'Partajarea sunetului sistemului nu a putut fi pornită',
   'system_audio.connection_unstable':
     'Conexiunea lui {{name}} pentru sunetul sistemului este instabilă\nSe încearcă reconectarea',
   'system_audio.capture_denied': 'Partajarea sunetului a fost anulată',
   'system_audio.no_audio_track':
-    'Sunetul nu era activat în fereastra de partajare\nActivează-l și încearcă din nou',
-  'system_audio.no_audio_window':
-    'Nu s-a putut prelua sunetul din acea fereastră\nAlege o filă de browser sau tot ecranul',
+    'Opțiunea „Partajează sunetul” nu a fost activată\nÎncearcă din nou',
+  'system_audio.no_audio_window': 'Alege o filă sau tot ecranul în locul unei ferestre',
   'system_audio.stop': 'Oprește partajarea',
   'system_audio.stop_compact': 'Oprește',
   'system_audio.started':
@@ -1133,31 +1096,27 @@ const ro: Record<I18nKey, string> = {
   'system_audio.host_channel_locked':
     'Rolurile nu pot fi schimbate în timpul partajării sunetului sistemului',
   'system_audio.effects_guest_only':
-    'Sunetul sistemului este activ\nEfectele sonore se aplică numai dispozitivelor participanților',
+    'Sunetul sistemului este activ\nEfectele sonore se aplică numai dispozitivelor invitate',
   'system_audio.volume_guest_only':
-    'Sunetul sistemului este activ\nVolumul aplicației se aplică numai dispozitivelor participanților',
+    'Volumul aplicației se aplică numai dispozitivelor participanților',
   'system_audio.desktop_only':
     'Disponibil numai pe computere care folosesc un browser bazat pe Chromium (Chrome, Edge etc.)',
   'system_audio.desktop_only_tip':
     'Disponibil numai pe computere care folosesc un browser bazat pe Chromium',
   'system_audio.receive_failed':
     'Sunetul sistemului nu a putut fi primit\nCere gazdei să pornească din nou partajarea',
-  'system_audio.listener_unreached':
-    'Unele dispozitive nu primesc sunetul sistemului\nOprește partajarea și pornește-o din nou',
+  'system_audio.listener_unreached': 'Unele dispozitive nu primesc sunetul sistemului',
   'system_audio.remote_receive_limit':
     'Recepția sunetului sistemului s-a încheiat după 2 ore\nIntră din nou în cameră pentru a continua ascultarea',
-  'system_audio.device_limit':
-    'Sunetul sistemului acceptă până la {{count}} dispozitive\nAceastă limită include dispozitivul de față',
+  'system_audio.device_limit': 'Sunetul sistemului acceptă\npână la {{count}} dispozitive',
   'system_audio.device_limit_stopped':
     'Partajarea sunetului sistemului s-a oprit\nSunt conectate mai mult de {{count}} dispozitive',
   'system_audio.duration_limit_stopped':
     'Partajarea sunetului sistemului s-a încheiat automat\ndupă 2 ore',
-  'system_audio.duration_limit_soon':
-    'Partajarea sunetului sistemului se va încheia automat\nîn 5 minute',
+  'system_audio.duration_limit_soon': 'Partajarea sunetului sistemului se va încheia în 5 minute',
   'system_audio.connection_lost_stopped':
-    'Conexiunea s-a pierdut, iar partajarea sunetului sistemului s-a încheiat\nPornește din nou partajarea pentru a continua',
-  'system_audio.owner_only_stopped':
-    'Partajarea sunetului sistemului s-a încheiat\nDoar proprietarul camerei îl poate partaja',
+    'Conexiunea s-a pierdut, iar partajarea sunetului s-a încheiat',
+  'system_audio.owner_only_stopped': 'Partajarea s-a încheiat: nu ai drepturi de proprietar',
 
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Informații despre serviciu',

@@ -42,9 +42,7 @@ describe('BOT answers in the language of the device', () => {
 
   it('words an answer in the app language and leaves the words of the model alone', async () => {
     await useLanguage('ja');
-    expect(localizeBotAnswer('Cleared the playlist and removed 3 tracks.')).toBe(
-      '再生リストを空にしました（3件削除）',
-    );
+    expect(localizeBotAnswer('Playlist cleared.')).toBe('プレイリストを空にしました');
     expect(localizeBotAnswer('트랙 3개를 삭제했어요.')).toBe('トラックを3件削除しました');
     expect(localizeBotAnswer(botAnswer('play', 'playing_track_in_playlist', 34, 2))).toBe(
       'トラック34を再生します',
@@ -86,35 +84,14 @@ describe('BOT answers in the language of the device', () => {
     );
   });
 
-  it('suggests only requests that BOT understands, in every language', () => {
-    const { explicitlyRequestsQueueClear, planMatchesPromptScope, planUnresolvedDeletion } =
-      proBotInternalsForTests;
+  it('suggests only a request that BOT understands, in every language', () => {
+    const { explicitlyRequestsQueueClear } = proBotInternalsForTests;
     const quoted = (text: string) =>
       [...text.matchAll(/["“「]([^"”」]+)["”」]/gu)].map((match) => match[1] ?? '');
-    const queueItemIds = ['a', 'b', 'c'];
-    const room = { playlist: queueItemIds.map((queueItemId) => ({ queueItemId, name: 'Song' })) };
     for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
-      const [add = '', next = '', ...others] = quoted(dictionary['chat.bot_not_run']);
-      expect(others, language).toEqual([]);
-      expect(
-        planMatchesPromptScope(add, {
-          intent: 'add_youtube',
-          trackQueries: ['Jazz'],
-          playAddedIndex: -1,
-        }),
-        `${language}: ${add}`,
-      ).toBe(true);
-      expect(
-        planMatchesPromptScope(next, { intent: 'playback', playbackCommand: 'next' }),
-        `${language}: ${next}`,
-      ).toBe(true);
-
-      const [remove = ''] = quoted(dictionary['chat.bot_remove_by_number']);
-      expect(
-        planMatchesPromptScope(remove, { intent: 'remove_items', queueItemIds: ['c'] }),
-        `${language}: ${remove}`,
-      ).toBe(true);
-      expect(planUnresolvedDeletion(remove, room), `${language}: ${remove}`).toBeNull();
+      // Owner decision 2026-12-29: these answers are one short sentence.
+      expect(quoted(dictionary['chat.bot_not_run']), language).toEqual([]);
+      expect(quoted(dictionary['chat.bot_remove_by_number']), language).toEqual([]);
       const [clear = ''] = quoted(dictionary['chat.bot_clear_hint']);
       expect(explicitlyRequestsQueueClear(clear), `${language}: ${clear}`).toBe(true);
     }

@@ -8315,7 +8315,7 @@ describe('PRO room server BOT boundary', () => {
     expect(cleared.status).toBe(200);
     await expect(cleared.json()).resolves.toEqual({
       ok: true,
-      summary: 'Cleared the playlist and removed 1 track.',
+      summary: 'Playlist cleared.',
       addedCount: 0,
       playbackChanged: false,
     });

@@ -22,7 +22,8 @@ const SEPARATOR = /\s*[:：]$/u;
 // Owner decision 2026-12-29 (translation guide, rule 12): the owner wrote the
 // texts of the help tab and fitted them to their length in every language.
 // Correct only what is factually wrong, with the fewest words, and show the
-// owner the sentence first. List items and links of each text, in tab order:
+// owner the sentence first; a spelling, spacing or grammar error may be
+// corrected as it stands. List items and links of each text, in tab order:
 const HELP_TEXT_SHAPE = {
   'help.install_app_html': { items: 4, links: 0 },
   'help.local_recommended_html': { items: 3, links: 0 },
@@ -52,24 +53,24 @@ const HELP_TEXT_LENGTH: Readonly<Record<string, number>> = {
   gu: 3281,
   he: 2897,
   hi: 3486,
-  hu: 3973,
+  hu: 3974,
   id: 3591,
   it: 4145,
   ja: 1763,
   kn: 3615,
-  ko: 1847,
+  ko: 1857,
   ml: 3919,
-  mr: 3430,
+  mr: 3434,
   ms: 3847,
   nb: 3688,
   nl: 3804,
-  pa: 3360,
+  pa: 3362,
   pl: 4046,
   'pt-br': 3779,
   ro: 3998,
   ru: 3983,
   sv: 3718,
-  ta: 3938,
+  ta: 3940,
   te: 3692,
   th: 3092,
   tr: 3767,

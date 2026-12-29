@@ -24,7 +24,7 @@ const hu: Record<I18nKey, string> = {
   'common.close': 'Bezárás',
   'common.skip_to_content': 'Ugrás a tartalomhoz',
   'common.skip_to_chat': 'Ugrás a csevegéshez',
-  'common.skip_to_settings': 'Ugrás az Opciókhoz',
+  'common.skip_to_settings': 'Ugrás a Beállításokhoz',
   'common.reset': 'Visszaállítás',
   'common.clear_input': 'Beírt szöveg törlése',
   'common.refresh': 'Frissítés',
@@ -57,22 +57,20 @@ const hu: Record<I18nKey, string> = {
 
   // ─── Account ─────────────────────────────────────────────────────
   'account.login_title': 'Bejelentkezés',
-  'account.login_cancelled': 'Bejelentkezés megszakítva',
+  'account.login_cancelled': 'A bejelentkezés megszakadt',
   'account.login_failed': 'Nem sikerült bejelentkezni\nPróbáld újra',
-  'account.login_popup_blocked':
-    'A böngésző letiltotta a bejelentkezési ablakot\nEngedélyezd az előugró ablakokat, majd próbáld újra',
-  'account.session_ended': 'A bejelentkezésed lejárt\nJelentkezz be újra',
+  'account.login_popup_blocked': 'Engedélyezd az előugró ablakokat a böngészőben',
+  'account.session_ended': 'A bejelentkezésed lejárt',
   'account.welcome_back': 'Üdv újra,\n{{name}}',
   'account.login_message':
     'Jelentkezz be Google-fiókkal, hogy minden szobában megtartsd a becenevedet. Bejelentkezés nélkül is folytathatod.',
-  'account.login_message_nickname': 'A beceneved módosításához jelentkezz be Google-fiókkal.',
   'account.google_continue': 'Folytatás Google-lal',
   'account.terms': 'Feltételek',
   'account.privacy': 'Adatvédelem',
   'account.unavailable': 'A bejelentkezés átmenetileg nem érhető el. Nélküle is folytathatod.',
-  'account.still_unavailable': 'A bejelentkezés még mindig nem érhető el\nPróbáld újra később',
+  'account.still_unavailable': 'A bejelentkezés még mindig nem érhető el',
   'account.account_title': 'Fiók',
-  'account.stats_sessions_label': 'Meglátogatott szobák',
+  'account.stats_sessions_label': 'Munkamenetek, amelyekhez csatlakoztál',
   'account.stats_listening_label': 'Hallgatási idő',
   'account.stats_tracks_label': 'Lejátszott média',
   'account.stats_count_value': '{{count}}',
@@ -91,20 +89,19 @@ const hu: Record<I18nKey, string> = {
   'account.nickname_taken': 'Ez a becenév már használatban van',
   'account.nickname_saved': 'A becenév erre változott: {{name}}',
   'account.action_failed': 'Nem sikerült frissíteni a fiókot\nPróbáld újra',
-  'account.logout_failed': 'Nem sikerült kijelentkezni\nPróbáld újra',
+  'account.logout_failed': 'Nem sikerült kijelentkezni',
   'account.delete_confirm_title': 'Törlöd a fiókot?',
   'account.delete_confirm_message':
-    'A becenév, a bejelentkezési munkamenetek, a hallgatási statisztikák és a fiókhoz kapcsolódó szobajogosultságok törlődnek. Ha van saját PRO-szobád, az azonnal bezárul mindenki számára, és te magad nem tudod újra megnyitni. A szobában megosztott tartalomra az adott szoba megőrzési szabályzata vonatkozik.',
+    'A becenév, a bejelentkezési munkamenetek és a szobajogosultságok törlődnek, és a saját PRO-szobád is bezárul. A szobában megosztott tartalomra az adott szoba megőrzési szabályzata vonatkozik.',
   'account.deleting': 'A fiók törlése folyamatban van',
   'account.delete_pending':
     'A fiók törlése folyamatban van\nA PRO-jogosultságokat biztonságosan eltávolítjuk, a törlés pedig automatikusan befejeződik',
   'account.deleted': 'A fiókod törölve lett',
-  'account.delete_failed':
-    'Nem sikerült megerősíteni, hogy a fiók törlődött-e\nHamarosan nyisd meg újra a fiókablakot, és ellenőrizd',
-  'common.previous': 'Előző dia',
-  'common.next_desc': 'Következő dia',
+  'account.delete_failed': 'Nem sikerült megerősíteni, hogy a fiók törlődött-e',
+  'common.previous': 'Vissza',
+  'common.next_desc': 'Tovább',
   'common.volume_percent': 'Hangerő: {{val}}%',
-  'common.youtube_device_volume': 'A YouTube hangerejét az eszköz hangerőgombjaival állítsd be',
+  'common.youtube_device_volume': 'A hangerőt az eszköz gombjaival állítsd be',
   'common.muted': 'Némítva',
   'common.original': 'Eredeti',
   'common.left': 'Bal',
@@ -120,9 +117,9 @@ const hu: Record<I18nKey, string> = {
   'nav.home': 'Kezdőlap',
   'nav.home_new_chat': 'Kezdőlap, új üzenetek a csevegésben',
   'nav.playlist': 'Lejátszási lista',
-  'nav.settings': 'Opciók',
+  'nav.settings': 'Beállítások',
   'nav.help': 'Súgó',
-  'nav.connect': 'Kapcsolat',
+  'nav.connect': 'Kapcsolódás',
   'nav.main_menu': 'Főmenü',
   'nav.playlist_compact': 'Lista',
   'nav.connect_compact': 'Kapcsolat',
@@ -166,14 +163,12 @@ const hu: Record<I18nKey, string> = {
   'player.play_media_compact': 'Média',
   'player.play_media_action': 'Média lejátszása',
   'player.add_media': 'Média hozzáadása',
-  'player.play_start': 'Hozzáadás a listához',
+  'player.play_start': 'Hozzáadás a sorhoz',
   'player.select_media': 'Válaszd ki a lejátszandó médiát',
   'player.play_together': 'Szinkronizált lejátszás',
   'player.play_speakers': 'Használat hangszóróként',
   'player.auto_sync_label': 'Automatikus (ms)',
   'player.manual_sync_label': 'Kézi szinkronizálás (ms)',
-  'player.manual_sync_hint':
-    'Ha ennek az eszköznek a hangja késik, nyomd meg a + gombot, ha siet, a - gombot',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Ugrás az aktuális számhoz',
@@ -195,8 +190,7 @@ const hu: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Véletlenszerű lejátszás kikapcsolva',
   'playlist.empty_hint': 'Még nincs média',
   'playlist.loading_info': 'A szám adatainak betöltése...',
-  'playlist.sub_load_failed':
-    'Nem sikerült betölteni a videó adatait. Nyomd meg az újrapróbáláshoz',
+  'playlist.sub_load_failed': 'Nem sikerült betölteni a videó adatait',
   'playlist.select_track': '{{title}} kijelölése',
   'playlist.select_mode_hint': 'Ennek a számnak a kijelölése és váltás kijelölési módba',
   'playlist.deselect_all': 'Összes kijelölés megszüntetése',
@@ -213,8 +207,7 @@ const hu: Record<I18nKey, string> = {
   'playlist.track_fallback': '{{idx}}. szám',
   'playlist.video_number': '{{idx}}. videó',
   'playlist.deferred_load_hint': 'A teljes számlista betöltéséhez indítsd el a lejátszást',
-  'playlist.host_answer_pending':
-    'Várakozás a házigazda eszközének válaszára\nA kérésed később is érvénybe léphet',
+  'playlist.host_answer_pending': 'Várakozás a házigazda eszközének válaszára',
   'playlist.queue_full': 'A lejátszási lista megtelt',
   'playlist.mutation_retry': 'A lejátszási lista megváltozott\nPróbáld újra',
   'transfer.host_busy': 'A házigazda másik fájlt dolgoz fel\nPróbáld újra hamarosan',
@@ -230,7 +223,7 @@ const hu: Record<I18nKey, string> = {
   'settings.ui_sounds': 'Felületi hangok',
   'settings.sync_settings': 'Beállítások szinkronizálása',
   'settings.sync_settings_desc':
-    'Azokon az eszközökön, amelyeken ez be van kapcsolva, a hangerő és a hangeffektusok szinkronban maradnak.',
+    'Az ezt bekapcsoló eszközök szinkronizálják a hangerőt és a hangeffektusokat.',
   'settings.audio_locked_desc':
     'Kapcsold ki a beállítások szinkronizálását, ha csak ezt az eszközt módosítanád.',
   'settings.audio_lock_checking_desc': 'Adminisztrátori jogosultság ellenőrzése folyamatban.',
@@ -244,7 +237,7 @@ const hu: Record<I18nKey, string> = {
   'settings.theme_desc': 'Válassz világos vagy sötét témát.',
   'player.visualizer_mode_hint': 'Válaszd ki a hang megjelenítési módját.',
   'settings.ui_sounds_desc':
-    'Kapcsold be vagy ki az értesítések, belépések, kilépések és érintések hangját.',
+    'Kapcsold be vagy ki az értesítések, csatlakozások, leválasztások és érintések hangját.',
   'settings.reverb_desc': 'Állítsd be a hang zengetését és rezonanciáját.',
   'settings.eq_desc': 'Állítsd be a hangszínt a hangerővel együtt.',
   'settings.surround_desc': 'Növeli a csatornák elkülönítését a térhatásúbb hangzásért.',
@@ -259,7 +252,7 @@ const hu: Record<I18nKey, string> = {
   'settings.light': 'Világos',
   'player.visualizer_circular': 'Kör',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Nyelv · Language',
+  'settings.language': 'Nyelv',
   'settings.language_select': 'Kiválasztás',
   'settings.language_system': 'Rendszer',
   'settings.language_dialog_title': 'Nyelv kiválasztása',
@@ -324,8 +317,8 @@ const hu: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Adminisztrátori jogok megadása {{name}} számára',
   'connect.kick_member_aria': '{{name}} eltávolítása',
   'connect.kick_device_aria': '{{name}} eltávolítása',
-  'connect.administrator_revoke_title': 'Visszavonod {{name}} adminisztrátori jogait?',
-  'connect.administrator_revoke_message': 'Ez nem távolítja el a szobából.',
+  'connect.administrator_revoke_title': 'Visszavonod az adminisztrátori jogokat?',
+  'connect.administrator_revoke_message': 'Visszavonod {{name}} adminisztrátori jogait?',
   'connect.permissions_title': '{{name}} jogosultságai',
   'connect.permission_media_add': 'Média kezelése',
   'connect.permission_playback_control': 'Lejátszás vezérlése',
@@ -337,16 +330,15 @@ const hu: Record<I18nKey, string> = {
   'connect.device_label': '{{platform}} eszköz ({{code}})',
   'connect.device_label_other': 'Egyéb eszköz ({{code}})',
   'connect.current_device': 'Ez az eszköz',
-  'connect.no_session': 'Előbb hozz létre egy szobát',
+  'connect.no_session': 'Előbb indíts munkamenetet',
   'connect.generating_qr': 'QR-kód létrehozása...',
   'connect.qr_load_failed': 'Nem sikerült betölteni a QR-kódot',
   'connect.kick_title': 'Eszköz eltávolítása',
-  'connect.kick_member_title': 'Résztvevő eltávolítása',
-  'connect.kick_message': 'Eltávolítod a szobából: {{name}}?',
+  'connect.kick_message': 'Eltávolítod ezt a résztvevőt a munkamenetből: {{name}}?',
   'connect.kick_yes': 'Eltávolítás',
   'connect.kick_no': 'Nem',
   'connect.kicked_title': 'Eltávolítva',
-  'connect.kicked_message': 'A házigazda vagy egy adminisztrátor eltávolított ebből a szobából.',
+  'connect.kicked_message': 'A házigazda vagy egy adminisztrátor eltávolított.',
   'connect.copy_invite_link': 'Meghívó másolása',
   'connect.link_copied': 'Meghívóhivatkozás kimásolva',
   'connect.code_copied': 'Meghívókód kimásolva',
@@ -366,7 +358,7 @@ const hu: Record<I18nKey, string> = {
   'connect.signaling_healthy': 'A szobakiszolgáló elérhető',
   'connect.signaling_expired': 'A szobakapcsolat véget ért',
   'connect.signaling_expired_detail':
-    'Lejárt a szobához való újracsatlakozás ideje.\nA jelenlegi lejátszás folytatódik. Ha újra csatlakozol, megszakad a kapcsolat a jelenlegi szobával, és a lejátszás leáll.',
+    'Lejárt a szobához való újracsatlakozás ideje.\nA jelenlegi lejátszás folytatódik. Ha újra csatlakozol, a jelenlegi munkamenet kapcsolata megszakad, és a lejátszás leáll.',
   'connect.signaling_rejoin': 'Csatlakozás újra',
   'connect.signaling_recovering': 'Újracsatlakozás…',
   'connect.signaling_failed': 'Nem sikerült csatlakozni a kiszolgálóhoz',
@@ -377,9 +369,9 @@ const hu: Record<I18nKey, string> = {
   'connect.signaling_exhausted':
     'A szobakiszolgáló nem válaszol.\nÚj résztvevők nem tudnak csatlakozni.',
   'connect.signaling_exhausted_device':
-    'Ez az eszköz nem éri el a szobakiszolgálót.\nEllenőrizd az internetkapcsolatot.',
+    'A szobakiszolgáló nem válaszol.\nEllenőrizd az internetkapcsolatot.',
   'connect.signaling_retry': 'Újra',
-  'connect.signaling_restart': 'Szoba újraindítása',
+  'connect.signaling_restart': 'Munkamenet újraindítása',
   'connect.signaling_new_room': 'Új szoba indítása',
 
   // ─── Setup ───────────────────────────────────────────────────────
@@ -415,7 +407,7 @@ const hu: Record<I18nKey, string> = {
     'Jelenleg csak ez az eszköz csatlakozik.\nHívj meg most egy másik eszközt.',
   'demo.effects_step_title': 'Alakítsd ki a prémium hangzást.',
   'demo.effects_step_subtitle':
-    'Ezeket a speciális akusztikai beállításokat bármikor finomhangolhatod az Opciókban.',
+    'Ezeket a speciális akusztikai beállításokat bármikor finomhangolhatod a Beállításokban.',
   'demo.finish_step_title': 'Minden készen áll!',
   'demo.finish_step_subtitle': 'Vágj bele a közös lejátszásba.',
   'demo.track_list_label': 'Bemutatószámok listája',
@@ -423,13 +415,13 @@ const hu: Record<I18nKey, string> = {
   'demo.host_only_tip': 'Csak a házigazdának',
   'demo.host_ended': 'A házigazda befejezte a bemutatót',
   'demo.external_playback_stopped':
-    'A bemutató leállította a YouTube vagy a rendszerhang aktuális lejátszását',
+    'A bemutató mód leállította a YouTube vagy a rendszerhang aktuális lejátszását',
   'setup.how_to_connect': 'Csatlakozás menete',
   'setup.set_role': 'Állítsd be az eszköz szerepét',
   'setup.what_sound': 'Mit játsszon le ez az eszköz?',
-  'setup.change_later': 'Ezt bármikor módosíthatod az Opciókban.',
+  'setup.change_later': 'Ezt bármikor módosíthatod a Beállításokban.',
   'setup.welcome_title': 'Üdvözlünk',
-  'setup.join_session_subtitle': 'Csatlakozni készülsz ehhez a szobához: {{code}}.',
+  'setup.join_session_subtitle': 'Csatlakozni készülsz ehhez a munkamenethez: {{code}}.',
   'setup.select_role': 'Válassz szerepet',
   'setup.select_role_alt': 'Válassz szerepet',
   'setup.greeting': 'Szia!',
@@ -438,10 +430,9 @@ const hu: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Add meg a meghívókódot',
   'setup.enter_host_code_alt': 'Olvasd be a QR-kódot, vagy add meg a kódot.',
   'setup.scan_qr': 'QR-kód beolvasása',
-  'setup.camera_permission_denied':
-    'A kameraengedély le van tiltva\nEngedélyezd a böngésző beállításaiban, vagy add meg a kódot',
-  'setup.camera_not_found': 'Nem található használható kamera\nAdd meg a kódot',
-  'setup.camera_unavailable': 'Nem sikerült elindítani a kamerát\nAdd meg a kódot',
+  'setup.camera_permission_denied': 'A kameraengedély le van tiltva',
+  'setup.camera_not_found': 'Nem található használható kamera',
+  'setup.camera_unavailable': 'Nem sikerült elindítani a kamerát',
   'setup.camera_stream_stalled':
     'A kamera előnézete nem indult el\nNyisd meg böngészőben, vagy add meg a kódot',
   'setup.connect_devices': 'A kezdéshez csatlakoztasd a többi eszközödet.',
@@ -459,7 +450,7 @@ const hu: Record<I18nKey, string> = {
   'help.load_local': 'Helyi fájl betöltése',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects':
-    'YouTube-módban a szerepbeállítások és a hangeffektusok nem érhetők el.',
+    'YouTube módban a szerepbeállítások és a hangeffektusok nem érhetők el.',
   'help.media_synced_detail':
     'A kiválasztott média egyszerre indul el minden csatlakoztatott eszközön.',
   'help.wifi_hotspot': 'Egy hotspot is ugyanarra a hálózatra kapcsolhat mindenkit',
@@ -499,15 +490,13 @@ const hu: Record<I18nKey, string> = {
   'chat.bot_busy': 'Küldd el újra, ha a jelenlegi kérés befejeződött',
   'chat.bot_completed': 'A BOT-kérés teljesült',
   'chat.bot_failed': 'A BOT nem tudta teljesíteni a kérést',
-  'chat.bot_no_results': 'Nincs megfelelő szám. Írd be a címet és az előadót is',
-  'chat.bot_not_run':
-    'Ezt a kérést nem hajtottam végre. Próbáld például így: "adj hozzá két jazz számot" vagy "játszd le a következő számot"',
-  'chat.bot_remove_by_number':
-    'Ha csak néhány számot törölnél, írd be a sorszámukat, például "remove track 3"',
+  'chat.bot_no_results': 'Nincs megfelelő szám',
+  'chat.bot_not_run': 'Ezt a kérést nem hajtottam végre',
+  'chat.bot_remove_by_number': 'Írd be a törlendő számok sorszámát',
   'chat.bot_clear_hint': 'Ha mindet törölnéd, írd ezt: "clear the playlist"',
   'chat.bot_track_missing': 'Nincs ilyen sorszámú szám a lejátszási listán',
   'chat.bot_playlist_missing': 'Ez a lejátszási lista nem érhető el',
-  'chat.bot_cleared': 'A lejátszási lista kiürült. Törölt számok: {{count}}',
+  'chat.bot_cleared': 'A lejátszási lista kiürült',
   'chat.bot_list_empty': 'A lejátszási lista már üres',
   'chat.bot_playing': 'Indítom a lejátszást',
   'chat.bot_playing_track': 'A(z) {{number}}. szám lejátszása',
@@ -517,7 +506,7 @@ const hu: Record<I18nKey, string> = {
   'chat.bot_added_and_playing': 'A BOT által hozzáadott számok: {{count}}. A lejátszás elindult',
   'chat.bot_rate_limited':
     'Elérted a BOT-kérések korlátját. Várj {{duration}} ideig, majd próbáld újra',
-  'chat.decode_skip_system_message': 'Ez a szám nem játszható le, ugrás a következő számra.',
+  'chat.decode_skip_system_message': 'Egyes eszközök nem játsszák le, jön a következő szám.',
   'chat.large_track_playback_system_message':
     'Ez a szám nagyon nagy, ezért használat közben késések fordulhatnak elő.',
   'chat.large_local_track_system_message':
@@ -525,13 +514,13 @@ const hu: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Ez az eszköz nem tudja lejátszani az aktuális számot.',
   'chat.system_audio_started_system_message':
-    'Elindult a rendszerhang megosztása. A többi eszköz kis késéssel játssza le. A visszhang elkerüléséhez vedd a lehető leghalkabbra a megosztó számítógépet.',
+    'Elindult a rendszerhang megosztása. Az eszközök között mindig van késés, ezért vedd a lehető leghalkabbra a megosztó eszközt.',
   'chat.system_audio_stopped_system_message':
-    'A rendszerhang megosztása véget ért. Hangosítsd fel újra a megosztó számítógépet, hogy ismét hangszóróként működjön.',
+    'A rendszerhang megosztása véget ért. Ha te osztottad meg, hangosítsd fel az eszközöd, hogy ismét hangszóró legyen.',
   'chat.remote_upload_limited_system_message':
-    'Elérted a fájlfeltöltési korlátot\nA távoli résztvevők hallhatják a számot, ha a házigazda legfeljebb egy órát vár, majd újra próbálkozik',
+    'Elérted a fájlfeltöltési korlátot\nA házigazdának később újra kell próbálnia',
   'chat.remote_storage_quota_system_message':
-    'Elérted a távoli megosztás korlátját.\nA távoli résztvevők hallhatják a számot, ha a házigazda legfeljebb egy órát vár, majd újra próbálkozik.',
+    'Elérted a távoli megosztás korlátját.\nA helyi fájlmegosztás továbbra is elérhető.',
   'chat.remote_upload_failed_system_message':
     'A távoli fájl feltöltése sikertelen\nA távoli résztvevők hallhatják, ha a házigazda újra lejátssza',
   'chat.remote_file_too_large_system_message': 'Ez a fájl nagyobb 200 MB-nál, ezért nem fogadható',
@@ -548,27 +537,25 @@ const hu: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Privát üzenet neki: {{name}}',
   'chat.preview_whisper_from': 'Privát · {{name}}',
   'chat.preview_whisper_to': 'Privát neki: {{name}}',
-  'chat.cmd_target_not_found': 'A résztvevő nem található: {{target}}',
+  'chat.cmd_target_not_found': 'A cél nem található: {{target}}',
   'chat.cmd_no_permission': 'Nincs jogosultságod',
-  'chat.not_applied': 'Amit most küldtél, nem jutott el a szobába\nPróbáld újra egy pillanat múlva',
+  'chat.not_applied': 'Amit most küldtél, nem érkezett meg',
   'chat.whisper_not_delivered':
     'A másik résztvevő kapcsolata megszakadt, ezért a privát üzenet nem érkezett meg',
   'chat.cmd_self_refused': 'Ezt a parancsot saját magadon nem használhatod',
   'chat.cmd_kick_protected': 'A házigazda és az adminisztrátorok nem távolíthatók el',
   'chat.cmd_kick_protected_pro': 'A szobatulajdonos és az adminisztrátorok nem távolíthatók el',
-  'chat.cmd_nick_changed': 'A becenév erre változott: {{name}}',
+  'chat.cmd_nick_changed': 'A név erre változott: {{name}}',
   'chat.cmd_already_op': '{{name}} már adminisztrátor',
   'chat.cmd_not_op': '{{name}} nem adminisztrátor',
   'chat.cmd_op_granted': '{{name}} mostantól adminisztrátor',
   'chat.cmd_op_revoked': '{{name}} már nem adminisztrátor',
-  'chat.cmd_op_pro':
-    'PRO-szobákban a szobatulajdonos a Kapcsolat lapon jelöli ki az adminisztrátorokat',
+  'chat.cmd_op_pro': 'A szobatulajdonos a Kapcsolat lapon jelöli ki az adminisztrátorokat',
   'chat.cmd_help_title': 'Elérhető parancsok',
-  'chat.cmd_help_target_hint':
-    '* A [résztvevő] helyére a /users listájában látható számot vagy becenevet írd (például #1)',
+  'chat.cmd_help_target_hint': '* Az [eszköz] egyedi szám (például #1)',
   'chat.cmd_unknown': 'Ismeretlen parancs: /{{cmd}}',
   'chat.cmd_usage': 'Használat: {{usage}}',
-  'chat.cmd_users_title': 'Csatlakozott résztvevők',
+  'chat.cmd_users_title': 'Csatlakozott felhasználók',
 
   'chat.cmd_users_me': 'én',
 
@@ -580,33 +567,33 @@ const hu: Record<I18nKey, string> = {
   'chat.cmd_u_screensaver': '/screensaver',
   'chat.cmd_u_filter': '/filter [on | off]',
   'chat.cmd_u_freeze': '/freeze [on | off]',
-  'chat.cmd_u_slowmode': '/slowmode [0-60 másodperc]',
-  'chat.cmd_u_w': '/w [résztvevő] [üzenet]',
-  'chat.cmd_u_whisper': '/whisper [résztvevő] [üzenet]',
-  'chat.cmd_u_notice': '/notice [üzenet | off]',
+  'chat.cmd_u_slowmode': '/slowmode [másodperc]',
+  'chat.cmd_u_w': '/w [eszköz] [üzenet]',
+  'chat.cmd_u_whisper': '/whisper [eszköz] [üzenet]',
+  'chat.cmd_u_notice': '/notice [üzenet]',
   'chat.cmd_u_nick': '/nick [új név]',
-  'chat.cmd_u_kick': '/kick [résztvevő]',
-  'chat.cmd_u_op': '/op [résztvevő]',
-  'chat.cmd_u_deop': '/deop [résztvevő]',
-  'chat.cmd_u_mute': '/mute [résztvevő]',
-  'chat.cmd_u_unmute': '/unmute [résztvevő]',
+  'chat.cmd_u_kick': '/kick [eszköz]',
+  'chat.cmd_u_op': '/op [eszköz]',
+  'chat.cmd_u_deop': '/deop [eszköz]',
+  'chat.cmd_u_mute': '/mute [eszköz]',
+  'chat.cmd_u_unmute': '/unmute [eszköz]',
   'chat.cmd_d_help': 'Parancslista',
   'chat.cmd_list_aria': 'Parancslista',
-  'chat.cmd_d_users': 'Csatlakozott résztvevők megtekintése',
+  'chat.cmd_d_users': 'Csatlakozott felhasználók megtekintése',
   'chat.cmd_d_bot': 'A lejátszási lista kezelése AI segítségével',
-  'chat.cmd_d_clear': 'Csevegési előzmények törlése mindenkinél',
+  'chat.cmd_d_clear': 'Csevegési előzmények törlése',
   'chat.cmd_d_screensaver': 'Képernyőkímélő megnyitása',
   'chat.cmd_d_filter': 'Trágárságszűrő',
   'chat.cmd_d_freeze': 'Csevegés zárolása',
-  'chat.cmd_d_slowmode': 'Lassú mód (0\u00a0=\u00a0ki)',
+  'chat.cmd_d_slowmode': 'Lassú mód',
   'chat.cmd_d_w': 'Privát üzenet',
   'chat.cmd_d_notice': 'Közlemény',
-  'chat.cmd_d_nick': 'Becenév módosítása (bejelentkezés szükséges)',
-  'chat.cmd_d_kick': 'Résztvevő eltávolítása',
+  'chat.cmd_d_nick': 'Becenév módosítása',
+  'chat.cmd_d_kick': 'Eszköz eltávolítása',
   'chat.cmd_d_op': 'Adminisztrátori jog megadása',
   'chat.cmd_d_deop': 'Adminisztrátori jog visszavonása',
-  'chat.cmd_d_mute': 'Résztvevő csevegésének korlátozása',
-  'chat.cmd_d_unmute': 'Résztvevő csevegésének visszaállítása',
+  'chat.cmd_d_mute': 'Eszköz csevegésének korlátozása',
+  'chat.cmd_d_unmute': 'Eszköz csevegésének visszaállítása',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Rendszer-hibakeresési adatok',
   'chat.debug_copied':
@@ -624,11 +611,9 @@ const hu: Record<I18nKey, string> = {
   'youtube.watch_together': 'Közös YouTube-nézés',
   'youtube.ready': 'A YouTube készen áll!\nNyomd meg a Lejátszás gombot',
   'youtube.thumbnail': 'YouTube előnézeti kép',
-  'youtube.load_fail': 'Nem sikerült betölteni a YouTube-ot\nEllenőrizd az internetkapcsolatot',
+  'youtube.load_fail': 'Nem sikerült betölteni a YouTube API-t\nEllenőrizd a kapcsolatot!',
   'youtube.video_unavailable': 'A videó nem érhető el, ugrás a következő számra',
   'youtube.device_unavailable': 'Ez az eszköz nem tudja lejátszani ezt a videót',
-  'youtube.device_unavailable_next':
-    'Ez az eszköz nem tudja lejátszani ezt a videót\nPróbáld a következő számot',
   'youtube.video_unplayable': 'Ezt a videót nem lehet lejátszani',
   'youtube.load_timeout': 'A YouTube betöltése túllépte az időkorlátot\nPróbáld újra',
   'youtube.invalid_link': 'Érvénytelen YouTube-hivatkozás',
@@ -637,22 +622,19 @@ const hu: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Adj meg YouTube-hivatkozást vagy keresőkifejezést',
   'youtube.fetching_info': 'Videóadatok betöltése...',
   'youtube.fetch_failed': 'Nem sikerült betölteni a videó adatait',
-  'youtube.link_refused':
-    'Ez a hivatkozás nem adható hozzá\nLehet, hogy privát, törölték, vagy a YouTube-on kívül nem engedélyezett',
-  'youtube.playlist_too_long': 'A lejátszási lista túl hosszú\nLegfeljebb 5 000 videó adható hozzá',
-  'youtube.playlist_name_unknown': 'A lejátszási lista neve nem elérhető, de hozzáadható',
-  'youtube.playlist_refused_video_added':
-    'Nem sikerült betölteni a lejátszási listát, csak ez a videó kerül be',
+  'youtube.link_refused': 'Ez a hivatkozás nem adható hozzá',
+  'youtube.playlist_too_long': 'Legfeljebb 5 000 videó adható hozzá',
+  'youtube.playlist_name_unknown': 'Hozzáadhatod ezt a lejátszási listát',
+  'youtube.playlist_refused_video_added': 'Csak ez a videó kerül be, a lejátszási lista nélkül',
   'youtube.enter_link_toast': 'Adj meg egy YouTube-hivatkozást',
   'youtube.tap_to_play': 'KOPPINTS A LEJÁTSZÁSHOZ',
   'youtube.added_to_playlist': 'Hozzáadva a lejátszási listához',
   'youtube.search_button': 'Keresés',
   'youtube.search_prompt': 'Videók kereséséhez nyomd meg az Entert vagy a Keresés gombot',
-  'youtube.search_prompt_long':
-    'Az első 120 karakterrel való kereséshez nyomd meg az Entert vagy a Keresés gombot',
+  'youtube.search_prompt_long': 'Az Enter vagy a Keresés gomb csak az első 120 karakterre keres',
   'youtube.searching': 'Keresés a YouTube-on...',
   'youtube.search_no_results': 'Nem található videó',
-  'youtube.search_failed': 'Nem sikerült keresni a YouTube-on\nPróbáld újra egy pillanat múlva',
+  'youtube.search_failed': 'A YouTube-keresés nem érhető el',
   'youtube.search_limited':
     'A keresés most nem érhető el\nIllessz be egy YouTube-hivatkozást a hozzáadáshoz',
   'youtube.search_selected': 'A kiválasztott videó hozzáadható',
@@ -661,13 +643,13 @@ const hu: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Leválasztva',
-  'network.cant_join': 'A szoba nem található.\nEllenőrizd a hálózatot.',
+  'network.cant_join': 'A munkamenet nem található.\nEllenőrizd a hálózatot.',
   'network.session_full': 'A szoba megtelt',
   'network.session_full_detail':
     'A szobához már a maximális 100 eszköz csatlakozik, a házigazdával együtt.',
   'network.op_granted': 'Adminisztrátori jogosultság megadva',
   'network.op_revoked': 'Adminisztrátori jogosultság visszavonva',
-  'network.op_ended_by_login': '{{name}} bejelentkezett, és már nincs adminisztrátori jogosultsága',
+  'network.op_ended_by_login': '{{name}} már nem adminisztrátor',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'A képernyőkímélő YouTube-lejátszás közben nem használható',
@@ -679,7 +661,7 @@ const hu: Record<I18nKey, string> = {
   'toast.already_left_room': '{{name}} már kilépett a szobából',
   'toast.administrator_already_revoked': 'Az adminisztrátori jogosultság már vissza lett vonva',
   'toast.remote_decode_device_wait':
-    'Egy eszköz nem tudta lejátszani ezt a számot\nA többi eszközön folytatódik a lejátszás',
+    'Egy eszköz nem tudta dekódolni ezt a számot\nA többi eszközön folytatódik a lejátszás',
   'toast.added_tracks': '{{count}} szám hozzáadva',
   'toast.deleted_tracks': '{{count}} szám törölve',
   'toast.copied_tracks': '{{count}} szám másolva',
@@ -691,15 +673,14 @@ const hu: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'A házigazda megszakította a kapcsolatot',
   'toast.host_background_blocked':
     'A házigazda eszköze háttérbe került\nÚjra vezérelhetsz, ha a házigazda megnyitja az alkalmazást',
-  'toast.host_demo_blocked': 'A házigazda éppen a bemutatót futtatja\nPróbáld újra, ha véget ért',
+  'toast.host_demo_blocked': 'A házigazda éppen a bemutatót futtatja',
   'toast.host_unresponsive_chat':
     'Nem sikerült elküldeni az üzenetet\nA házigazda eszköze nem válaszol',
   'toast.host_unresponsive_blocked':
     'Nem sikerült elküldeni a kérést\nA házigazda eszköze nem válaszol',
-  'toast.host_audio_stopped':
-    'A hang leállt a házigazda eszközén\nA lejátszás akkor indul, ha a házigazda visszakapcsolja a hangot',
-  'toast.offline_chat': 'Nem sikerült elküldeni az üzenetet\nEllenőrizd az internetkapcsolatot',
-  'toast.offline_blocked': 'Nem sikerült elküldeni a kérést\nEllenőrizd az internetkapcsolatot',
+  'toast.host_audio_stopped': 'A hang leállt a házigazda eszközén',
+  'toast.offline_chat': 'Ellenőrizd az internetkapcsolatot',
+  'toast.offline_blocked': 'Ellenőrizd az internetkapcsolatot',
   'toast.announcement_available': 'Új közlemény\nNézd meg a csevegőpanelt',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -707,9 +688,8 @@ const hu: Record<I18nKey, string> = {
   'toast.email_copied': 'E-mail-cím kimásolva!',
   'toast.settings_sync_enabled': 'Beállításszinkronizálás bekapcsolva',
   'toast.settings_sync_admin_required':
-    'Beállításszinkronizálás bekapcsolva\nEhhez az eszközhöz kapcsold ki az Opciókban',
-  'toast.language_load_failed':
-    'Nem sikerült betölteni a nyelvet\nEllenőrizd az internetkapcsolatot',
+    'Beállításszinkronizálás bekapcsolva\nEhhez az eszközhöz kapcsold ki a Beállításokban',
+  'toast.language_load_failed': 'Nem sikerült betölteni a nyelvet',
   'toast.virtual_bass_on': 'Virtuális mélyhang bekapcsolva',
   'toast.virtual_bass_off': 'Virtuális mélyhang kikapcsolva',
   'toast.virtual_treble_on': 'Virtuális magashang bekapcsolva',
@@ -734,10 +714,9 @@ const hu: Record<I18nKey, string> = {
     'Adminisztrátori jogosultság ellenőrzése folyamatban\nPróbáld újra egy pillanat múlva',
   'toast.room_owner_checking':
     'Szobatulajdonosi jogosultság ellenőrzése folyamatban\nPróbáld újra egy pillanat múlva',
-  'toast.host_checking':
-    'Házigazdai jogosultság ellenőrzése folyamatban\nPróbáld újra egy pillanat múlva',
+  'toast.host_checking': 'Házigazdai jogosultság ellenőrzése folyamatban',
   'toast.system_audio_owner_required':
-    'Csak a házigazda oszthat meg rendszerhangot\nHasználd azt a lapot, amelyik megnyitotta a szobát',
+    'Csak arról a lapról oszthatsz meg hangot, amelyik megnyitotta a szobát',
   'toast.host_setting_required': 'Ezt a beállítást csak a házigazda módosíthatja',
   'toast.no_tracks': 'Nincs lejátszható szám',
   'toast.add_media_to_play': 'Adj hozzá médiát',
@@ -748,21 +727,20 @@ const hu: Record<I18nKey, string> = {
   'toast.folders_not_added': 'Mappák nem adhatók hozzá\nVálaszd ki a mappában lévő fájlokat',
   'dialog.large_room_file.title': 'Fájlmegosztás nagy szobában',
   'dialog.large_room_file.message':
-    'Több mint 8 résztvevői eszköz van ugyanazon a hálózaton, ezért a fájlok internetes szerveren keresztül mennek. Ez tovább tarthat.\n\nFolytatod?',
+    'Azonos hálózaton a közvetlen fájlátvitel a házigazdán felül legfeljebb 8 résztvevői eszközig stabil. Nagyobb helyi szobákban a fájlok Cloudflare R2-n keresztül terjeszthetők.\n\nFolytatod?',
   'dialog.continue': 'Folytatás',
-  'toast.sync_reset': 'A kézi szinkronizálás visszaállítva 0-ra',
+  'toast.sync_reset': 'Szinkronizálási eltolás nullázva',
   'toast.stop_sent': 'Leállítási kérés elküldve',
   'toast.hprecision_sync': 'Hang előkészítése…',
   'toast.file_ready': 'A fájl készen áll!\nNyomd meg a Lejátszás gombot',
   'toast.file_ready_too_large_for_some':
-    'A fájl készen áll!\nNéhány résztvevő nem tudja fogadni, mert nagyobb 200 MB-nál',
+    'Néhány résztvevő nem tudja fogadni a fájlt, mert nagyobb 200 MB-nál',
   'toast.many_local_participants':
     'Több mint 8 résztvevői eszköz van azonos hálózaton\nA következő fájltól kezdve a fájlok később érkezhetnek meg hozzájuk',
   'toast.sync_not_in_system_audio': 'Rendszerhang megosztásakor a szinkronizálás nem érhető el',
   'toast.sync_not_ready': 'Még nincs kész\nPróbáld újra egy pillanat múlva',
   'toast.sync_no_media': 'Nincs szinkronizálható média\nElőbb válassz lejátszandó tartalmat',
-  'toast.track_unplayable_here':
-    'Ez az eszköz nem tudja lejátszani az aktuális számot\nAz újrapróbáláshoz csatlakozz újra a szobához',
+  'toast.track_unplayable_here': 'Ez az eszköz nem tudja lejátszani az aktuális számot',
   'toast.host_ad': 'Úgy tűnik, a házigazda reklámot néz',
   'toast.yt_sync_start': 'Szinkronizálás...',
   'toast.yt_rendezvous_start': 'Igazodás a házigazdához...',
@@ -776,13 +754,13 @@ const hu: Record<I18nKey, string> = {
     'Az automatikus szinkronizálás most futott le\nHa továbbra is késést észlelsz, állítsd be most az értéket',
   'toast.playlist_ended': 'A lejátszási lista utolsó médiaeleme véget ért',
   'toast.connection_closing': 'A kapcsolat megszakadt, a beállítás nem szinkronizálódott',
-  'toast.host_changed_setting': 'A szoba hangereje vagy hangeffektusai megváltoztak',
-  'toast.session_mismatch': 'A fájlátvitel újraindul',
+  'toast.host_changed_setting': 'A beállítások módosultak',
+  'toast.session_mismatch': 'A munkamenetek nem egyeznek\nA fájlátvitel újraindul',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Bemutatószám betöltése a kiszolgálóról...',
   'transfer.demo_loaded': 'A bemutatószám készen áll',
-  'transfer.demo_load_fail': 'A bemutató betöltése sikertelen\nPróbáld újra egy pillanat múlva',
+  'transfer.demo_load_fail': 'A bemutató betöltése sikertelen',
   'transfer.demo_loading_short': 'Bemutatószám betöltése...',
   'transfer.file_requesting': 'Fájl kérése...',
   'transfer.file_sending': 'Fájl küldése…',
@@ -797,65 +775,55 @@ const hu: Record<I18nKey, string> = {
   'share.remote.timeout': 'A távoli fájlmegosztás túllépte az időkorlátot',
   'share.remote.too_large': 'A fájl túl nagy (legfeljebb 200 MB)',
   'share.remote.network_error': 'Hálózati hiba a távoli megosztás során',
-  'share.remote.download_network_error':
-    'Hálózati hiba a fájl letöltése során\nAz újrapróbáláshoz csatlakozz újra a szobához',
+  'share.remote.download_network_error': 'Hálózati hiba a fájl letöltése során',
   'share.remote.rate_limited': 'Túl sok távoli feltöltés\nPróbáld újra egy pillanat múlva',
-  'share.remote.upload_limited':
-    'Elérted a fájlfeltöltési korlátot\nVárj legfeljebb egy órát, majd próbáld újra',
-  'share.remote.quota_reached':
-    'A távoli megosztási tárhelykorlát betelt\nVárj legfeljebb egy órát, majd próbáld újra',
-  'share.remote.expired':
-    'A távoli fájl hivatkozása lejárt\nAz újrapróbáláshoz csatlakozz újra a szobához',
+  'share.remote.upload_limited': 'Elérted a fájlfeltöltési korlátot',
+  'share.remote.quota_reached': 'A távoli megosztási tárhelykorlát betelt',
+  'share.remote.expired': 'A távoli fájl hivatkozása lejárt\nCsatlakozz újra a szobához',
   'share.remote.unavailable': 'A távoli megosztás sikertelen\nPróbáld újra egy pillanat múlva',
-  'transfer.preload_fail': 'Nem sikerült betölteni a számot\nA fájlátvitel újraindul',
+  'transfer.preload_fail': 'Az előtöltött fájl lejátszása sikertelen, újratöltés',
   'transfer.download_finishing': 'Letöltés befejezése...',
   'transfer.preparing_next': 'Következő szám előkészítése...',
-  'transfer.preparation_delayed': 'Az előkészítés késik...\nA fájl újbóli kérése a házigazdától',
+  'transfer.preparation_delayed': 'Az előkészítés késik...\nHelyreállítás kérése a házigazdától',
   'transfer.receiving': 'Fogadás...',
-  'transfer.check_conn_type': 'Kapcsolat ellenőrzése...',
+  'transfer.check_conn_type': 'Kapcsolattípus ellenőrzése...',
   'transfer.preload_pending': 'Várakozás az előtöltésre: {{name}}',
   'transfer.preparing_name': 'Előkészítés: {{name}}',
-  'transfer.recovery_failed':
-    'A fájl letöltése sikertelen\nAz újrapróbáláshoz csatlakozz újra a szobához',
-  'transfer.source_unreadable':
-    'A résztvevőknek küldendő fájl nem olvasható\nAdd hozzá újra a számot',
+  'transfer.recovery_failed': 'A fájl helyreállítása sikertelen\nCsatlakozz újra a szobához',
+  'transfer.source_unreadable': 'A résztvevőknek küldendő fájl nem olvasható',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS szükséges: csak biztonságos kapcsolaton működik',
   'error.browser_update': 'Frissítsd a böngészőt egy újabb verzióra.',
   'error.load_failed': 'A betöltés sikertelen: {{msg}}',
   'error.track_unplayable': 'Ez a szám nem játszható le',
-  'error.long_file_format':
-    'Ez az eszköz nem tud hosszú fájlokat lejátszani ebben a formátumban\nAz MP3, FLAC, WAV és AAC fájlok lejátszhatók',
-  'error.audio_decode_fail': 'Nem sikerült lejátszani a számot',
+  'error.long_file_format': 'Ebben a formátumban a hosszú fájlok nem játszhatók le',
+  'error.audio_decode_fail': 'A hang dekódolása sikertelen!',
   'error.all_tracks_failed': 'Nincs lejátszható szám a lejátszási listán',
   'error.audio_engine_prepare': 'Nem sikerült előkészíteni a hangmotort',
-  'error.session_create_fail': 'Nem sikerült létrehozni a szobát',
+  'error.session_create_fail': 'Nem sikerült létrehozni a munkamenetet',
   'error.network_generic': 'Hálózati hiba történt',
 
   'error.session_handshake_failed':
-    'Nem sikerült befejezni a kapcsolódást a szobához. Frissítsd mindkét eszközt, majd próbáld újra.',
-  'error.host_unreachable':
-    'Nem sikerült csatlakozni a házigazda eszközéhez\nPróbálj másik hálózatot, vagy kérd meg a házigazdát, hogy nyissa meg az alkalmazást',
+    'Nem sikerült befejezni a kapcsolódást a munkamenethez. Frissítsd mindkét eszközt, majd próbáld újra.',
+  'error.host_unreachable': 'Nem sikerült csatlakozni a házigazda eszközéhez',
   'error.host_disconnected': 'Megszakadt a kapcsolat a házigazdával',
   'error.host_conn_error': 'Hiba történt a házigazdához való csatlakozáskor',
   'error.connect_failed': 'A csatlakozás sikertelen',
   'error.peer_not_ready': 'Az eszközök közötti kapcsolat még nem áll készen',
   'error.network_init_failed': 'A hálózat inicializálása sikertelen',
   'error.no_host_id': 'Nem található házigazda-azonosító',
-  'error.peer_unavailable': 'A szoba nem található\nEllenőrizd újra a kódot',
-  'error.host_left':
-    'Úgy tűnik, a házigazda kilépett a szobából\nHa a házigazda új szobát nyit, csatlakozz az új kóddal',
-  'error.host_away': 'A házigazda jelenleg nincs csatlakozva\nPróbáld újra hamarosan',
+  'error.peer_unavailable': 'A munkamenet nem található\nEllenőrizd újra a kódot',
+  'error.host_left': 'Úgy tűnik, a házigazda kilépett a munkamenetből',
+  'error.host_away': 'A házigazda jelenleg nincs csatlakozva',
   'error.network_issue': 'Hálózati probléma van\nEllenőrizd az internetkapcsolatot',
-  'error.signal_server_fail': 'A szobakiszolgáló nem érhető el\nPróbáld újra hamarosan',
-  'error.service_maintenance': 'Éppen karbantartást végzünk\nPróbáld újra hamarosan',
+  'error.signal_server_fail': 'A jelzéskiszolgáló nem érhető el\nPróbáld újra hamarosan',
+  'error.service_maintenance': 'Éppen karbantartást végzünk',
   'error.server_disconnected': 'Megszakadt a kapcsolat a kiszolgálóval',
-  'error.session_id_unavailable': 'A szobaazonosító nem érhető el\nPróbáld újra',
-  'error.webrtc_failed':
-    'Nem sikerült összekapcsolni az eszközöket\nPróbáld meg másik hálózattal vagy böngészővel',
+  'error.session_id_unavailable': 'A munkamenet-azonosító nem érhető el\nPróbáld újra',
+  'error.webrtc_failed': 'A WebRTC-kapcsolat sikertelen\nEllenőrizd a böngésző beállításait',
   'error.browser_unsupported':
-    'Ez a böngésző nem támogat valós idejű kapcsolatokat\nPróbáld a Chrome vagy a Safari legújabb verzióját',
+    'Ez a böngésző nem támogat valós idejű kapcsolatokat\nPróbáld a Chrome-ot vagy a Safarit',
   'error.ssl_required': 'Biztonságos kapcsolat (HTTPS) szükséges',
   'error.room_password_required': 'Ehhez a szobához jelszó szükséges.',
   'error.room_password_invalid': 'A szobajelszó nem egyezik.',
@@ -876,12 +844,12 @@ const hu: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Az alkalmazás rövid időre háttérbe került',
   'dialog.audio_recovery_title': 'A hang váratlanul leállt',
   'dialog.audio_recovery_message':
-    'Erről az eszközről nem jön hang. A hang visszakapcsolásához nyomd meg az alábbi gombot. A szoba kapcsolata megmarad.',
+    'Az eszköz hangja nem állt helyre. A szoba kapcsolata megmarad, miközben újra összehangoljuk a hangot.',
   'dialog.audio_recovery_action': 'Hang vissza',
   'dialog.background_resume_message':
     'Ha a szinkronizálás pontatlan, vagy nincs hang, zárd be teljesen az alkalmazást, majd nyisd meg újra.',
   'dialog.background_resume_host_message':
-    'Ha a szinkronizálás pontatlan, vagy nincs hang, szüneteltesd a lejátszást, majd indítsd el újra.\nHa bezárod az alkalmazást, a szoba bezárul, és mindenki kapcsolata megszakad.',
+    'Ha a szinkronizálás pontatlan, vagy nincs hang, szüneteltesd a lejátszást, majd indítsd el újra.',
   'dialog.background_resume_sync_fallback_message':
     'Ha a szinkronizálás pontatlan, vagy nincs hang, zárd be teljesen az alkalmazást, majd nyisd meg újra.',
   'dialog.got_it': 'Értem',
@@ -906,7 +874,7 @@ const hu: Record<I18nKey, string> = {
     'Új verzió érhető el.\nAz alkalmazásához újra meg kell nyitnod a szobát.',
   'dialog.sw_update_room_guest_msg':
     'Új verzió érhető el.\nAz alkalmazásához újra csatlakoznod kell a szobához.',
-  'dialog.feature_refresh_title': 'Frissítés szükséges',
+  'dialog.feature_refresh_title': 'Újratöltés szükséges',
   'dialog.feature_refresh_msg':
     'A MUSIXQUARE frissült.\nA zavartalan használathoz frissítsd az oldalt.',
   'dialog.feature_refresh_offline_msg':
@@ -914,8 +882,6 @@ const hu: Record<I18nKey, string> = {
   'dialog.feature_refresh_room_host_note': 'A frissítés után újra meg kell nyitnod a szobát.',
   'dialog.feature_refresh_room_guest_note': 'A frissítés után újra csatlakoznod kell a szobához.',
   'dialog.reconnect_ask': 'Újracsatlakozol?',
-  'dialog.host_lost_msg': 'A házigazda kilépett a szobából, vagy megszakadt az internetkapcsolat.',
-  'dialog.last_message_unconfirmed': 'Lehet, hogy az utolsó üzeneted nem érkezett meg',
   'dialog.reconnect': 'Újrakapcsolás',
   'dialog.go_back': 'Vissza',
   'dialog.step_next': 'Tovább',
@@ -931,9 +897,9 @@ const hu: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Túl sokszor adtál meg hibás jelszót\nPróbáld újra egy kicsit később',
   'dialog.session_lost_msg':
-    'Az alkalmazás alvó állapotba került vagy elvesztette a kapcsolatot, ezért ez az eszköz levált a többiről. Új szoba létrehozásához indítsd újra az alkalmazást.',
+    'Az alkalmazás rövid időre bezárult vagy elvesztette a kapcsolatot, ezért ez az eszköz levált a többiről. Új szoba létrehozásához indítsd újra.',
   'dialog.session_lost_guest_msg':
-    'Az alkalmazás alvó állapotba került vagy elvesztette a kapcsolatot, ezért ez az eszköz levált a többiről. Indítsd újra az alkalmazást, hogy ismét csatlakozz ehhez a szobához.',
+    'Az alkalmazás rövid időre bezárult vagy elvesztette a kapcsolatot, ezért ez az eszköz levált a többiről. Indítsd újra, hogy ismét csatlakozz ehhez a szobához.',
   'dialog.session_lost_btn': 'Újraindítás',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -962,14 +928,14 @@ const hu: Record<I18nKey, string> = {
   'pro.claim_choose_account_button': 'Másik fiók',
   'pro.claim_account_capacity_title': 'Ehhez a fiókhoz nem társítható több szoba',
   'pro.claim_account_capacity_message':
-    'Egy fiókhoz csak egy PRO-szoba társítható. Nyisd meg újra ezt a hivatkozást egy másik fiókkal, amelyhez nem tartozik PRO-szoba.',
+    'A fiók elérte a társítható PRO-szobák korlátját. Nyisd meg újra ezt a hivatkozást egy másik fiókkal.',
   'pro.claim_account_capacity_contact_message':
-    'Egy fiókhoz csak egy PRO-szoba társítható. Ha segítségre van szükséged, írj a contact@musixquare.com címre.',
+    'A fiók elérte a társítható PRO-szobák korlátját. Fordulj a MUSIXQUARE-hez.',
   'pro.claim_failed_title': 'A kérés nem teljesíthető',
   'pro.claim_failed_message':
-    'Biztonsági okokból a hivatkozást nem próbáltuk újra. Ha új hivatkozásra van szükséged, írj a contact@musixquare.com címre.',
+    'Biztonsági okokból a hivatkozást nem próbáltuk újra. Kérj új hivatkozást a MUSIXQUARE-től.',
   'pro.new_link_message':
-    'A hivatkozás lejárt vagy már felhasználták. Ha új hivatkozásra van szükséged, írj a contact@musixquare.com címre.',
+    'A hivatkozás lejárt vagy már felhasználták. Ha szükséges, kérj újat a MUSIXQUARE-től.',
   'pro.not_ready_title': 'Ez a PRO-szoba még nem áll készen',
   'pro.not_ready_message': 'Előbb a szobatulajdonosnak kell aktiválnia.',
   'pro.suspended_title': 'Ez a PRO-szoba nem érhető el',
@@ -994,7 +960,7 @@ const hu: Record<I18nKey, string> = {
     'Csak az újra vagy először csatlakozó eszközöknek kell megadniuk a jelszót.',
   'pro.pin_members_reenter': 'Mindenki újra csatlakozik',
   'pro.pin_members_reenter_detail':
-    'Mindenkinek újra kell csatlakoznia, a többi eszközödnek is. Ezt ajánljuk, ha egyszerre szeretnéd eltávolítani az ismeretleneket.',
+    'Mindenkinek újra kell csatlakoznia. Ezt ajánljuk, ha egyszerre szeretnéd eltávolítani az ismeretleneket.',
   'pro.pin_enabled_removed_title': 'A szobának jelszava lett',
   'pro.pin_enabled_removed_message':
     'A szobatulajdonos jelszót állított be ehhez a szobához. Add meg, és újra csatlakozhatsz.',
@@ -1009,8 +975,7 @@ const hu: Record<I18nKey, string> = {
     'Egy másik, a fiókodba bejelentkezett eszköz leválasztotta ezt az eszközt a szobáról.',
   'pro.owner_only': 'Ezt csak a szobatulajdonos teheti meg',
   'pro.transfer_done_title': 'Mostantól te vagy a szoba tulajdonosa',
-  'pro.transfer_done_message':
-    'A szobajelszó ki van kapcsolva, ezért bárki csatlakozhat, akinél megvan a meghívókód. Ha szükséges, állíts be szobajelszót a Kapcsolat lapon.',
+  'pro.transfer_done_message': 'A szobajelszó ki van kapcsolva. A Kapcsolat lapon állíthatod be.',
   'pro.connect_failed': 'Nem sikerült csatlakozni a PRO-szobához',
   'pro.maintenance_notice': 'Éppen karbantartást végzünk',
   'pro.track_load_failed': 'Nem sikerült betölteni a számot',
@@ -1020,8 +985,7 @@ const hu: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Túl sok csatlakozási kísérlet\nPróbáld újra {{count}} perc múlva',
   'pro.join_rate_limited_later': 'Túl sok csatlakozási kísérlet\nPróbáld újra egy kicsit később',
   'pro.active_tab_title': 'Még van egy korábbi kapcsolat',
-  'pro.active_tab_message':
-    'Ha itt folytatod, a korábbi kapcsolat megszakad. Az ott futó feltöltések és a rendszerhang megosztása is véget ér.',
+  'pro.active_tab_message': 'Ha itt folytatod, a korábbi kapcsolat megszakad.',
   'pro.active_tab_replaced': 'Ez a PRO-szoba már meg van nyitva egy másik lapon',
   'pro.use_this_tab': 'Folytatás itt',
   'pro.upload.retry_unavailable': 'A feltöltés már nem fejezhető be. Indíts új feltöltést.',
@@ -1061,7 +1025,7 @@ const hu: Record<I18nKey, string> = {
   'help.install_app_html':
     'Tetszik a MUSIXQUARE? Alkalmazásként is telepítheted.<ul class="help-list"><li><strong>iOS:</strong> Megosztás → Hozzáadás a Főképernyőhöz</li><li><strong>Android:</strong> Menü → Alkalmazás telepítése</li><li><strong>Windows:</strong> Telepítés ikon a címsorban</li><li><strong>macOS:</strong> Megosztás → Hozzáadás a Dockhoz</li></ul>',
   'help.local_recommended_html':
-    'A hangmegosztás azonos hálózaton a legstabilabb.<ul class="help-list"><li>A távoli résztvevők ugyanazokat a funkciókat használhatják.</li><li>A távoli résztvevők Cloudflare-útvonalakat használnak, ezért a hálózati viszonyoktól függően nőhet a késés vagy meghiúsulhat a fogadás.</li><li>A VPN vagy a korlátozott hálózat instabillá teheti a kapcsolatot.</li></ul>',
+    'A hangmegosztás azonos hálózaton a legstabilabb.<ul class="help-list"><li>A távoli résztvevők ugyanazokat a funkciókat használhatják.</li><li>A távoli résztvevők Cloudflare-útvonalakat használnak, ezért a hálózati viszonyoktól függően nőhet a késés, vagy meghiúsulhat a fogadás.</li><li>A VPN vagy a korlátozott hálózat instabillá teheti a kapcsolatot.</li></ul>',
   'setup.how_to_connect_html':
     'A kapcsolódáshoz add meg a házigazdától kapott <strong>hatjegyű kódot</strong>.<ul class="help-list"><li><strong>Házigazda:</strong> „Szoba létrehozása” → kód megtekintése</li><li><strong>Résztvevő:</strong> „Csatlakozás szobához” → kód megadása</li><li>Legfeljebb <strong>100 eszköz csatlakozhat a házigazdával együtt</strong>.</li></ul>',
   'player.play_speakers_html':
@@ -1105,16 +1069,13 @@ const hu: Record<I18nKey, string> = {
   'system_audio.host_active': 'A házigazda rendszerhangot oszt meg',
   'system_audio.owner_preparing': '{{name}} előkészíti a rendszerhang megosztását',
   'system_audio.pro_preparing': 'Rendszerhang megosztásának előkészítése',
-  'system_audio.pro_releasing':
-    'Az előző megosztásod még lezárás alatt áll\nPróbáld újra egy pillanat múlva',
+  'system_audio.pro_releasing': 'Az előző megosztásod még lezárás alatt áll',
   'system_audio.pro_publish_failed': 'Nem sikerült elindítani a rendszerhang megosztását',
   'system_audio.connection_unstable':
     '{{name}} rendszerhang-kapcsolata instabil\nÚjracsatlakozás folyamatban',
   'system_audio.capture_denied': 'Hangmegosztás megszakítva',
-  'system_audio.no_audio_track':
-    'A megosztási ablakban nem volt bekapcsolva a hang\nKapcsold be, és próbáld újra',
-  'system_audio.no_audio_window':
-    'Ebből az ablakból nem érhető el hang\nVálassz egy böngészőlapot vagy a teljes képernyőt',
+  'system_audio.no_audio_track': 'A „Hang megosztása” nem volt bekapcsolva\nPróbáld újra',
+  'system_audio.no_audio_window': 'Ablak helyett válassz egy lapot vagy a teljes képernyőt',
   'system_audio.stop': 'Megosztás leállítása',
   'system_audio.stop_compact': 'Leállítás',
   'system_audio.started':
@@ -1124,29 +1085,23 @@ const hu: Record<I18nKey, string> = {
   'system_audio.host_channel_locked': 'Rendszerhang megosztása közben nem módosíthatók a szerepek',
   'system_audio.effects_guest_only':
     'A rendszerhang aktív\nA hangeffektusok csak a résztvevők eszközeire érvényesek',
-  'system_audio.volume_guest_only':
-    'A rendszerhang aktív\nAz alkalmazás hangereje csak a résztvevők eszközeire érvényes',
+  'system_audio.volume_guest_only': 'Az alkalmazás hangereje csak a résztvevők eszközeire érvényes',
   'system_audio.desktop_only':
     'Csak Chromium-alapú böngészőt (Chrome, Edge stb.) futtató számítógépeken érhető el',
   'system_audio.desktop_only_tip': 'Csak Chromium-alapú böngészőt futtató számítógépeken érhető el',
   'system_audio.receive_failed':
     'Nem sikerült fogadni a rendszerhangot\nKérd meg a házigazdát, hogy indítsa újra a megosztást',
-  'system_audio.listener_unreached':
-    'Néhány eszköz nem kapja meg a rendszerhangot\nÁllítsd le a megosztást, majd indítsd újra',
+  'system_audio.listener_unreached': 'Néhány eszköz nem kapja meg a rendszerhangot',
   'system_audio.remote_receive_limit':
     'A rendszerhang fogadása 2 óra után véget ért\nA folytatáshoz csatlakozz újra a szobához',
-  'system_audio.device_limit':
-    'A rendszerhang legfeljebb {{count}} eszközt támogat\nEz az eszköz is beleszámít',
+  'system_audio.device_limit': 'A rendszerhang legfeljebb\n{{count}} eszközt támogat',
   'system_audio.device_limit_stopped':
     'A rendszerhang megosztása leállt\n{{count}} eszköznél több csatlakozik',
   'system_audio.duration_limit_stopped':
     'A rendszerhang megosztása automatikusan véget ért\n2 óra után',
-  'system_audio.duration_limit_soon':
-    'A rendszerhang megosztása automatikusan véget ér\n5 perc múlva',
-  'system_audio.connection_lost_stopped':
-    'Megszakadt a kapcsolat, ezért a rendszerhang megosztása véget ért\nA folytatáshoz indítsd újra a megosztást',
-  'system_audio.owner_only_stopped':
-    'A rendszerhang megosztása véget ért\nCsak a szobatulajdonos oszthatja meg',
+  'system_audio.duration_limit_soon': 'A rendszerhang megosztása 5 perc múlva véget ér',
+  'system_audio.connection_lost_stopped': 'Megszakadt a kapcsolat, ezért a hangmegosztás véget ért',
+  'system_audio.owner_only_stopped': 'A megosztás véget ért, mert nem te vagy a szobatulajdonos',
 
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Szolgáltatási tudnivalók',

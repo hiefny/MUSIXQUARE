@@ -742,7 +742,7 @@ describe('public design-system page contract', () => {
     const dialog = sectionWithHeading('Components').querySelector('.feedback-comp .dialog')!;
     expect(dialog.querySelector('.dialog-title')?.textContent).toBe(en['dialog.return_home_title']);
     expect(dialog.querySelector('.dialog-message')?.textContent?.replace(/\s+/gu, ' ').trim()).toBe(
-      `${en['dialog.return_home_msg']} ${en['dialog.return_home_detail']}`,
+      en['dialog.return_home_msg'],
     );
     expect(
       [...dialog.querySelectorAll('.dialog-danger')].map((button) => button.textContent),
@@ -1246,7 +1246,7 @@ describe('public design-system page contract', () => {
 
     // Fields with buttons: the YouTube sheet in five frames, then the message
     // composer. The big button reads Search while a term is typed, Please
-    // wait... while busy, Add to playlist once a result is ready and Retry
+    // wait... while busy, Add to Playlist once a result is ready and Retry
     // when a link lookup got no answer.
     const strip = frames(buttons, '.input-strip');
     expect(titles(strip)).toEqual([
@@ -1337,7 +1337,7 @@ describe('public design-system page contract', () => {
     // .dialog-actions on the page.
     expect(buttons?.querySelector('.dialog-actions')).toBeNull();
     expect(text(buttons?.querySelector(':scope > .input-note'))).toBe(
-      'The big button reads Search while a search term is typed and nothing is picked, Please wait... while busy, Add to playlist once a result or a link preview is ready, and Retry when a link lookup got no answer, which looks the same link up again. The magnifier always searches. Enter searches until a result is picked or a link previews, then adds it.',
+      'The big button reads Search while a search term is typed and nothing is picked, Please wait... while busy, Add to Playlist once a result or a link preview is ready, and Retry when a link lookup got no answer, which looks the same link up again. The magnifier always searches. Enter searches until a result is picked or a link previews, then adds it.',
     );
     const composers = frames(buttons).filter((frame) => !strip.includes(frame));
     expect(titles(composers)).toEqual([

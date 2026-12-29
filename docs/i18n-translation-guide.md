@@ -126,13 +126,11 @@ is missing** — so a complete file must define every key.
       button name (rule 9).
     - `src/i18n/__tests__/control-name-copy-policy.test.ts` checks both
       sentence keys in every locale.
-11. **Korean and English each keep one form for the same thing** (decided
-    2026-12-25).
-    - Korean: `됐어요`, not `되었어요`, and a spaced request, `해 주세요` and
-      `해 보세요`.
-    - English titles and buttons capitalize only the first word and names
-      (`Leave session`, `Watch YouTube together`). A failure reads `Couldn't`,
-      a switch reads `is on` and `is off`, and apostrophes are straight.
+11. **Korean keeps one form for the same thing** (decided 2026-12-25).
+    - `됐어요`, not `되었어요`, and a spaced request, `해 주세요` and `해 보세요`.
+    - This holds for new text. Existing text stays as the owner wrote it (rule
+      13), in every language also where its capitals, contractions or
+      apostrophes differ.
 12. **The help tab keeps the owner's text** (decided 2026-12-29). The owner
     wrote these texts and fitted them to their length in all 42 languages:
     `help.install_app_html`, `help.local_recommended_html`,
@@ -140,11 +138,23 @@ is missing** — so a complete file must define every key.
     `player.play_media_action_html`, `help.need_help_html`,
     `legal.content_html` and the titles above them. Correct only what is
     factually wrong, with the fewest words, and show the owner the sentence
-    first. A missing detail, a harder word or a slightly different button name
-    is no reason to change them: details belong in the FAQ and the other
-    documents. Rule 11 does not apply to them. Korean help also breaks its lines
-    between syllables, while dialogs, toasts and descriptions keep words whole.
+    first. A spelling, spacing or grammar error may be corrected as it stands
+    (Korean requests are spaced as in rule 11). A missing detail, a harder word
+    or a slightly different button name is no reason to change them: details
+    belong in the FAQ and the other documents. The rest of rule 11 does not
+    apply to them. Korean help also breaks its lines between syllables, while
+    dialogs, toasts and descriptions keep words whole.
     `help-role-names.test.ts` holds their length, lines and links.
+13. **The other texts of the app are the owner's as well** (decided
+    2026-12-29). Change an existing text only where it is factually wrong, with
+    the fewest words and no longer than it was, and show the owner the sentence
+    first. A missing detail, a hint about what to do next, a technical word or
+    another style is no reason to change it, in any language.
+    - A new line, button, notice or window is asked for before it is built.
+    - A notice is one short line. What needs more goes into a window: the
+      reason first, as a noun, then the names it applies to.
+    - New Korean text prefers native words: `처음 화면`, not `초기 화면`. A room
+      is `방`, also in `방 나가기`.
 
 ---
 
@@ -219,11 +229,11 @@ the first machine pass).
 | `connect.kick_*`, `chat.cmd_d_kick`, `toast.device_kicked` | Kick | **eject / remove** a device from the session (`chat.cmd_d_kick`: a participant with all their devices) | physical "kick / strike / football" |
 | `player.seek` | Playback position | the **position slider's name**: where playback is in the track | "search / look for"; a place or location |
 | `chat.seek_to` | Seek to {{time}} | **jump** playback to that time | "search / look for" |
-| `player.play_media` "Play media", `player.play_together` "Play together", `player.play_speakers` "Use as Speaker" | Play / Sync | **play back audio**; *sync* = synchronized playback | "play a game / have fun"; "channel" |
+| `player.play_media` "Play media", `player.play_together` "Play Together", `player.play_speakers` "Use as Speaker" | Play / Sync | **play back audio**; *sync* = synchronized playback | "play a game / have fun"; "channel" |
 | `common.mix` | Mix | **audio mix** (combine sources) | "stir / blend (cooking)" |
 | `common.original` | Original | **unprocessed audio** (effects off) | "novel / creative / first-ever" |
 | `common.peer` | Peer | **network peer** (another device) | "nobleman / aristocrat / equal-rank" |
-| `common.stay` / `common.leave` / `settings.leave_session` | Stay / Leave | **remain in** / **exit** the session | "stay (lodging)" / "leave (vacation/permission)" |
+| `common.stay` / `common.leave` / `settings.leave_session` | Stay / Leave / Leave Room | **remain in** / **exit** the room | "stay (lodging)" / "leave (vacation/permission)" |
 | `settings.light` / `settings.dark` | Light / Dark | **bright / dark UI theme** | "lamp / illumination" / "evil / scary" |
 | `settings.eq_warm` / `settings.eq_bright` | Warm / Bright | **audio tonality** | temperature / intelligence |
 | `nav.home`, `nav.go_home` | Home | **home screen** | "house / residence" |
@@ -273,7 +283,7 @@ These short labels are AMBIGUOUS. Use the intended meaning, NOT the wrong sense:
 - Mix           = audio mix, not "stir/blend"
 - Original      = unprocessed audio (effects off)
 - Peer          = a network peer device, not "nobleman"
-- Stay / Leave  = remain in / exit the session
+- Stay / Leave  = remain in / exit the room
 - Light / Dark  = UI theme names
 - Home          = the home screen, not a house
 - Woofer/Subwoofer = standard audio loanword
@@ -305,17 +315,17 @@ Their current English sources — paste into the §5 prompt if re-doing them:
 'demo.role_center_short': 'Center',
 'player.seek': 'Playback position',
 'chat.seek_to': 'Seek to {{time}}',
-'player.play_together': 'Play together',
+'player.play_together': 'Play Together',
 'player.play_speakers': 'Use as Speaker',
 'settings.light': 'Light',
 'settings.dark': 'Dark',
-'settings.leave_session': 'Leave session',
+'settings.leave_session': 'Leave Room',
 'nav.home': 'Home',
 'nav.go_home': 'Go to home screen',
 'connect.kick_title': 'Kick device',
 'connect.kick_yes': 'Kick',
 'connect.kicked_title': 'Kicked',
-'chat.cmd_d_kick': 'Kick participant',
+'chat.cmd_d_kick': 'Kick device',
 'chat.cmd_d_op': 'Grant administrator',
 'chat.cmd_d_deop': 'Revoke administrator',
 'toast.device_kicked': '{{name}} has been kicked',

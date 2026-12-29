@@ -168,7 +168,6 @@ const SHARED_TOAST_KEYS = [
   'youtube.added_to_playlist',
   'youtube.effects_disabled',
   'youtube.device_unavailable',
-  'youtube.device_unavailable_next',
   'youtube.enter_source_toast',
   'youtube.fetch_failed',
   'youtube.invalid_link',
@@ -488,7 +487,7 @@ describe('toast copy policy', () => {
 
   it('pins representative copies', () => {
     expect(APP_DICTIONARIES.en['account.action_failed']).toBe(
-      "Couldn't update your account\nPlease try again",
+      'Could not update your account\nPlease try again',
     );
     expect(APP_DICTIONARIES.ko['account.action_failed']).toBe(
       '계정 정보를 변경하지 못했어요\n잠시 후 다시 시도해 주세요',

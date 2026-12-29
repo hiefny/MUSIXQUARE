@@ -325,7 +325,6 @@ const id: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Kontrol pemutaran',
   'connect.permission_members_kick': 'Keluarkan anggota',
   'connect.permission_chat_notice': 'Kirim pengumuman di chat',
-  'connect.permission_inherited': 'Izin dasar',
   'connect.kick_member_message': 'Keluarkan semua perangkat yang terhubung sebagai {{name}}?',
   'connect.device_toggle': 'Perangkat terhubung milik {{name}}',
   'connect.device_label': 'Perangkat {{platform}} ({{code}})',

@@ -318,7 +318,6 @@ const bn: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'প্লেব্যাক নিয়ন্ত্রণ',
   'connect.permission_members_kick': 'সদস্যদের সরানো',
   'connect.permission_chat_notice': 'চ্যাট নোটিশ পোস্ট করা',
-  'connect.permission_inherited': 'অন্তর্ভুক্ত',
   'connect.kick_member_message': '{{name}} হিসেবে সংযুক্ত সব ডিভাইস সরাবেন?',
   'connect.device_toggle': '{{name}}-এর সংযুক্ত ডিভাইসগুলো',
   'connect.device_label': '{{platform}} ডিভাইস ({{code}})',

@@ -316,7 +316,6 @@ const fa: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'کنترل پخش',
   'connect.permission_members_kick': 'حذف اعضا',
   'connect.permission_chat_notice': 'ارسال اعلان در گفت‌وگو',
-  'connect.permission_inherited': 'پیش‌فرض',
   'connect.kick_member_message': 'همهٔ دستگاه‌های متصل با نام {{name}} حذف شوند؟',
   'connect.device_toggle': 'دستگاه‌های متصل با نام {{name}}',
   'connect.device_label': 'دستگاه {{platform}} ({{code}})',

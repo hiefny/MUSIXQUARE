@@ -316,7 +316,6 @@ const pa: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'ਪਲੇਬੈਕ ਕੰਟਰੋਲ',
   'connect.permission_members_kick': 'ਮੈਂਬਰਾਂ ਨੂੰ ਕੱਢਣਾ',
   'connect.permission_chat_notice': 'ਚੈਟ ਸੂਚਨਾਵਾਂ ਪੋਸਟ ਕਰਨਾ',
-  'connect.permission_inherited': 'ਪਹਿਲਾਂ ਤੋਂ ਸ਼ਾਮਲ',
   'connect.kick_member_message': '{{name}} ਵਜੋਂ ਜੁੜੀਆਂ ਸਾਰੀਆਂ ਡਿਵਾਈਸਾਂ ਹਟਾਉਣੀਆਂ ਹਨ?',
   'connect.device_toggle': '{{name}} ਦੀਆਂ ਜੁੜੀਆਂ ਡਿਵਾਈਸਾਂ',
   'connect.device_label': '{{platform}} ਡਿਵਾਈਸ ({{code}})',

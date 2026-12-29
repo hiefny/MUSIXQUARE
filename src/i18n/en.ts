@@ -320,7 +320,6 @@ const en: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Playback control',
   'connect.permission_members_kick': 'Kick members',
   'connect.permission_chat_notice': 'Post chat notices',
-  'connect.permission_inherited': 'Included by default',
   'connect.kick_member_message': 'Remove every device connected as {{name}}?',
   'connect.device_toggle': 'Connected devices for {{name}}',
   'connect.device_label': '{{platform}} device ({{code}})',

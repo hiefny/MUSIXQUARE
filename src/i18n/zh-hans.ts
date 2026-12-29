@@ -311,7 +311,6 @@ const zhHans: Record<I18nKey, string> = {
   'connect.permission_playback_control': '播放控制',
   'connect.permission_members_kick': '移出成员',
   'connect.permission_chat_notice': '发布聊天公告',
-  'connect.permission_inherited': '已包含',
   'connect.kick_member_message': '要移出以 {{name}} 身份连接的所有设备吗？',
   'connect.device_toggle': '{{name}} 的连接设备',
   'connect.device_label': '{{platform}} 设备（{{code}}）',

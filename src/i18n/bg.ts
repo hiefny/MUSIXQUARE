@@ -324,7 +324,6 @@ const bg: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Управление на възпроизвеждането',
   'connect.permission_members_kick': 'Премахване на участници',
   'connect.permission_chat_notice': 'Публикуване на известия в чата',
-  'connect.permission_inherited': 'Включено',
   'connect.kick_member_message': 'Да се премахнат ли всички устройства, свързани като {{name}}?',
   'connect.device_toggle': 'Свързани устройства на {{name}}',
   'connect.device_label': 'Устройство с платформа {{platform}} ({{code}})',

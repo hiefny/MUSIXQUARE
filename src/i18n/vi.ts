@@ -318,7 +318,6 @@ const vi: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Điều khiển phát',
   'connect.permission_members_kick': 'Mời thành viên ra',
   'connect.permission_chat_notice': 'Đăng thông báo trò chuyện',
-  'connect.permission_inherited': 'Đã bao gồm',
   'connect.kick_member_message': 'Mời tất cả thiết bị đang kết nối với tên {{name}} ra khỏi phòng?',
   'connect.device_toggle': 'Thiết bị đã kết nối của {{name}}',
   'connect.device_label': 'Thiết bị {{platform}} ({{code}})',

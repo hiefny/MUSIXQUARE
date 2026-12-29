@@ -316,7 +316,6 @@ const mr: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'प्लेबॅक नियंत्रण',
   'connect.permission_members_kick': 'सदस्यांना काढा',
   'connect.permission_chat_notice': 'चॅट सूचना पोस्ट करा',
-  'connect.permission_inherited': 'समाविष्ट',
   'connect.kick_member_message': '{{name}} म्हणून कनेक्ट केलेली सर्व डिव्हाइस काढायची?',
   'connect.device_toggle': '{{name}} यांची कनेक्ट केलेली डिव्हाइस',
   'connect.device_label': '{{platform}} डिव्हाइस ({{code}})',

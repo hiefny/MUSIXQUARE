@@ -317,7 +317,6 @@ const ko = {
   'connect.permission_playback_control': '재생 제어',
   'connect.permission_members_kick': '멤버 내보내기',
   'connect.permission_chat_notice': '채팅방 공지',
-  'connect.permission_inherited': '기본 권한',
   'connect.kick_member_message': '{{name}} 님의 기기를 모두 내보낼까요?',
   'connect.device_toggle': '{{name}} 님의 연결 기기',
   'connect.device_label': '{{platform}} 기기 ({{code}})',

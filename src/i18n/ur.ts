@@ -318,7 +318,6 @@ const ur: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'پلے بیک کنٹرول',
   'connect.permission_members_kick': 'ارکان کو نکالنا',
   'connect.permission_chat_notice': 'چیٹ اطلاعات پوسٹ کرنا',
-  'connect.permission_inherited': 'شامل',
   'connect.kick_member_message': '{{name}} کے نام سے منسلک تمام آلات ہٹا دیں؟',
   'connect.device_toggle': '{{name}} کے منسلک آلات',
   'connect.device_label': '‏{{platform}} آلہ ({{code}})',

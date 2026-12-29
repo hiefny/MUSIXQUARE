@@ -321,7 +321,6 @@ const cs: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Ovládat přehrávání',
   'connect.permission_members_kick': 'Odebírat účastníky',
   'connect.permission_chat_notice': 'Zveřejňovat oznámení v chatu',
-  'connect.permission_inherited': 'Zahrnuto',
   'connect.kick_member_message': 'Odebrat všechna zařízení připojená jako {{name}}?',
   'connect.device_toggle': 'Připojená zařízení pro {{name}}',
   'connect.device_label': 'Zařízení {{platform}} ({{code}})',

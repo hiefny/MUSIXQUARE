@@ -325,7 +325,6 @@ const nb: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Styr avspillingen',
   'connect.permission_members_kick': 'Fjern medlemmer',
   'connect.permission_chat_notice': 'Legg ut chatvarsler',
-  'connect.permission_inherited': 'Inkludert',
   'connect.kick_member_message': 'Vil du fjerne alle enheter som er tilkoblet som {{name}}?',
   'connect.device_toggle': 'Tilkoblede enheter for {{name}}',
   'connect.device_label': '{{platform}}-enhet ({{code}})',

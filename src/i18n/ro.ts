@@ -326,7 +326,6 @@ const ro: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Controlează redarea',
   'connect.permission_members_kick': 'Elimină membri',
   'connect.permission_chat_notice': 'Publică anunțuri în chat',
-  'connect.permission_inherited': 'Inclus',
   'connect.kick_member_message': 'Elimini toate dispozitivele conectate cu numele {{name}}?',
   'connect.device_toggle': 'Dispozitive conectate pentru {{name}}',
   'connect.device_label': 'Dispozitiv {{platform}} ({{code}})',

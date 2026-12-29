@@ -323,7 +323,6 @@ const hu: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Lejátszás vezérlése',
   'connect.permission_members_kick': 'Résztvevők eltávolítása',
   'connect.permission_chat_notice': 'Közlemények közzététele a csevegésben',
-  'connect.permission_inherited': 'Alapból jár',
   'connect.kick_member_message': 'Eltávolítod az összes {{name}} néven csatlakoztatott eszközt?',
   'connect.device_toggle': '{{name}} csatlakoztatott eszközei',
   'connect.device_label': '{{platform}} eszköz ({{code}})',

@@ -310,7 +310,6 @@ const th: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'ควบคุมการเล่น',
   'connect.permission_members_kick': 'นำผู้เข้าร่วมออก',
   'connect.permission_chat_notice': 'โพสต์ประกาศในแชต',
-  'connect.permission_inherited': 'รวมอยู่แล้ว',
   'connect.kick_member_message': 'นำอุปกรณ์ทั้งหมดที่เชื่อมต่อในชื่อ {{name}} ออกหรือไม่?',
   'connect.device_toggle': 'อุปกรณ์ที่เชื่อมต่อของ {{name}}',
   'connect.device_label': 'อุปกรณ์ {{platform}} ({{code}})',

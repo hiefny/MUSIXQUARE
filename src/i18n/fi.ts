@@ -323,7 +323,6 @@ const fi: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Hallitse toistoa',
   'connect.permission_members_kick': 'Poista jäseniä',
   'connect.permission_chat_notice': 'Julkaise chat-ilmoituksia',
-  'connect.permission_inherited': 'Sisältyy',
   'connect.kick_member_message': 'Poistetaanko kaikki nimellä {{name}} yhdistetyt laitteet?',
   'connect.device_toggle': 'Käyttäjän {{name}} yhdistetyt laitteet',
   'connect.device_label': 'Laite: {{platform}} ({{code}})',

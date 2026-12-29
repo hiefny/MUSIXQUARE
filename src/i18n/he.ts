@@ -315,7 +315,6 @@ const he: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'שליטה בהפעלה',
   'connect.permission_members_kick': 'הסרת חברים',
   'connect.permission_chat_notice': 'פרסום הכרזות בצ׳אט',
-  'connect.permission_inherited': 'כלולה',
   'connect.kick_member_message': 'להסיר את כל המכשירים שמחוברים בשם {{name}}?',
   'connect.device_toggle': 'המכשירים המחוברים בשם {{name}}',
   'connect.device_label': 'מכשיר {{platform}} ({{code}})',

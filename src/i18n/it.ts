@@ -324,7 +324,6 @@ const it: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Controllo riproduzione',
   'connect.permission_members_kick': 'Rimozione partecipanti',
   'connect.permission_chat_notice': 'Pubblicazione avvisi in chat',
-  'connect.permission_inherited': 'Incluso',
   'connect.kick_member_message': 'Vuoi rimuovere tutti i dispositivi connessi come {{name}}?',
   'connect.device_toggle': 'Dispositivi connessi di {{name}}',
   'connect.device_label': 'Dispositivo {{platform}} ({{code}})',

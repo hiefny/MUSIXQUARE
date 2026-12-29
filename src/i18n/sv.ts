@@ -326,7 +326,6 @@ const sv: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Styra uppspelning',
   'connect.permission_members_kick': 'Ta bort medlemmar',
   'connect.permission_chat_notice': 'Publicera chattanslag',
-  'connect.permission_inherited': 'Ingår',
   'connect.kick_member_message': 'Ta bort alla enheter som är anslutna som {{name}}?',
   'connect.device_toggle': 'Anslutna enheter för {{name}}',
   'connect.device_label': '{{platform}}-enhet ({{code}})',

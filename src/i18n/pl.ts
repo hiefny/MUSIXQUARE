@@ -323,7 +323,6 @@ const pl: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Sterowanie odtwarzaniem',
   'connect.permission_members_kick': 'Wyrzucanie uczestników',
   'connect.permission_chat_notice': 'Ogłoszenia na czacie',
-  'connect.permission_inherited': 'Domyślne',
   'connect.kick_member_message': 'Wyrzucić wszystkie urządzenia użytkownika {{name}}?',
   'connect.device_toggle': 'Połączone urządzenia użytkownika {{name}}',
   'connect.device_label': 'Urządzenie {{platform}} ({{code}})',

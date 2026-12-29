@@ -326,7 +326,6 @@ const ms: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Kawalan main balik',
   'connect.permission_members_kick': 'Keluarkan ahli',
   'connect.permission_chat_notice': 'Siarkan notis sembang',
-  'connect.permission_inherited': 'Disertakan',
   'connect.kick_member_message': 'Keluarkan semua peranti yang disambungkan sebagai {{name}}?',
   'connect.device_toggle': 'Peranti yang disambungkan untuk {{name}}',
   'connect.device_label': 'Peranti {{platform}} ({{code}})',

@@ -313,7 +313,6 @@ const ar: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'التحكم في التشغيل',
   'connect.permission_members_kick': 'إزالة الأعضاء',
   'connect.permission_chat_notice': 'نشر إشعارات الدردشة',
-  'connect.permission_inherited': 'مشمولة',
   'connect.kick_member_message': 'هل تريد إزالة كل جهاز متصل باسم {{name}}؟',
   'connect.device_toggle': 'الأجهزة المتصلة باسم {{name}}',
   'connect.device_label': 'جهاز {{platform}} ‏({{code}})',

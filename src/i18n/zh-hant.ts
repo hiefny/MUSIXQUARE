@@ -310,7 +310,6 @@ const zhHant: Record<I18nKey, string> = {
   'connect.permission_playback_control': '播放控制',
   'connect.permission_members_kick': '移出成員',
   'connect.permission_chat_notice': '發布聊天公告',
-  'connect.permission_inherited': '基本權限',
   'connect.kick_member_message': '要移出以 {{name}} 連線的所有裝置嗎？',
   'connect.device_toggle': '{{name}} 的連線裝置',
   'connect.device_label': '{{platform}} 裝置（{{code}}）',

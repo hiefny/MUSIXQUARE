@@ -318,7 +318,6 @@ const tr: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Oynatmayı kontrol etme',
   'connect.permission_members_kick': 'Katılımcıları çıkarma',
   'connect.permission_chat_notice': 'Sohbet duyurusu gönderme',
-  'connect.permission_inherited': 'Dahil',
   'connect.kick_member_message': '{{name}} olarak bağlı tüm cihazlar çıkarılsın mı?',
   'connect.device_toggle': '{{name}} adlı katılımcının cihazları',
   'connect.device_label': '{{platform}} cihazı ({{code}})',

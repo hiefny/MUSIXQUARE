@@ -326,7 +326,6 @@ const el: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Έλεγχος αναπαραγωγής',
   'connect.permission_members_kick': 'Αφαίρεση μελών',
   'connect.permission_chat_notice': 'Δημοσίευση ανακοινώσεων συνομιλίας',
-  'connect.permission_inherited': 'Περιλαμβάνεται',
   'connect.kick_member_message': 'Να αφαιρεθούν όλες οι συσκευές που συνδέονται ως {{name}};',
   'connect.device_toggle': 'Συνδεδεμένες συσκευές για {{name}}',
   'connect.device_label': 'Συσκευή {{platform}} ({{code}})',

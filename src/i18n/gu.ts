@@ -316,7 +316,6 @@ const gu: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'પ્લેબૅક નિયંત્રણ',
   'connect.permission_members_kick': 'સભ્યોને દૂર કરો',
   'connect.permission_chat_notice': 'ચૅટ સૂચનાઓ પોસ્ટ કરો',
-  'connect.permission_inherited': 'સમાવિષ્ટ',
   'connect.kick_member_message': '{{name}} તરીકે જોડાયેલા બધા ડિવાઇસ દૂર કરવા છે?',
   'connect.device_toggle': '{{name}} ના જોડાયેલા ડિવાઇસ',
   'connect.device_label': '{{platform}} ડિવાઇસ ({{code}})',

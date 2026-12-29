@@ -325,7 +325,6 @@ const nl: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Afspelen bedienen',
   'connect.permission_members_kick': 'Leden verwijderen',
   'connect.permission_chat_notice': 'Chataankondigingen plaatsen',
-  'connect.permission_inherited': 'Inbegrepen',
   'connect.kick_member_message': 'Alle apparaten verwijderen die als {{name}} zijn verbonden?',
   'connect.device_toggle': 'Verbonden apparaten van {{name}}',
   'connect.device_label': '{{platform}}-apparaat ({{code}})',

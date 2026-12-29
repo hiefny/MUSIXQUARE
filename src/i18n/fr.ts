@@ -324,7 +324,6 @@ const fr: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Contrôler la lecture',
   'connect.permission_members_kick': 'Expulser des membres',
   'connect.permission_chat_notice': 'Publier des annonces',
-  'connect.permission_inherited': 'Inclus',
   'connect.kick_member_message': 'Expulser tous les appareils utilisés par {{name}} ?',
   'connect.device_toggle': 'Appareils connectés de {{name}}',
   'connect.device_label': 'Appareil {{platform}} ({{code}})',

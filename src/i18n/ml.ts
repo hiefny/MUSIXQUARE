@@ -317,7 +317,6 @@ const ml: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'പ്ലേബാക്ക് നിയന്ത്രണം',
   'connect.permission_members_kick': 'അംഗങ്ങളെ പുറത്താക്കുക',
   'connect.permission_chat_notice': 'ചാറ്റിൽ അറിയിപ്പുകൾ പോസ്റ്റ് ചെയ്യുക',
-  'connect.permission_inherited': 'ഉൾപ്പെടുത്തിയിരിക്കുന്നു',
   'connect.kick_member_message': '{{name}} ആയി ബന്ധിപ്പിച്ച എല്ലാ ഡിവൈസുകളും നീക്കണോ?',
   'connect.device_toggle': '{{name}}-ന്റെ ബന്ധിപ്പിച്ച ഡിവൈസുകൾ',
   'connect.device_label': '{{platform}} ഡിവൈസ് ({{code}})',

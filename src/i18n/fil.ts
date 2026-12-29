@@ -330,7 +330,6 @@ const fil: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Kontrol sa pag-play',
   'connect.permission_members_kick': 'Mag-alis ng mga miyembro',
   'connect.permission_chat_notice': 'Mag-post ng mga abiso sa chat',
-  'connect.permission_inherited': 'Kasama',
   'connect.kick_member_message': 'Alisin ang lahat ng device na nakakonekta bilang {{name}}?',
   'connect.device_toggle': 'Mga nakakonektang device ni {{name}}',
   'connect.device_label': 'Device na {{platform}} ({{code}})',

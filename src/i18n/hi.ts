@@ -318,7 +318,6 @@ const hi: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'प्लेबैक नियंत्रण',
   'connect.permission_members_kick': 'सदस्यों को निकालें',
   'connect.permission_chat_notice': 'चैट सूचनाएँ पोस्ट करें',
-  'connect.permission_inherited': 'शामिल',
   'connect.kick_member_message': '{{name}} के रूप में जुड़े सभी डिवाइस निकालने हैं?',
   'connect.device_toggle': '{{name}} के कनेक्टेड डिवाइस',
   'connect.device_label': '{{platform}} डिवाइस ({{code}})',

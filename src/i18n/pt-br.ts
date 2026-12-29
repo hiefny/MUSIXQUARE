@@ -325,7 +325,6 @@ const ptBr: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Controlar reprodução',
   'connect.permission_members_kick': 'Remover membros',
   'connect.permission_chat_notice': 'Publicar avisos no chat',
-  'connect.permission_inherited': 'Incluída',
   'connect.kick_member_message': 'Remover todos os dispositivos conectados como {{name}}?',
   'connect.device_toggle': 'Dispositivos conectados de {{name}}',
   'connect.device_label': 'Dispositivo {{platform}} ({{code}})',

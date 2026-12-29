@@ -322,7 +322,6 @@ const ja: Record<I18nKey, string> = {
   'connect.permission_playback_control': '再生を操作',
   'connect.permission_members_kick': 'メンバーを退出させる',
   'connect.permission_chat_notice': 'チャットにお知らせを投稿',
-  'connect.permission_inherited': '基本権限',
   'connect.kick_member_message': '{{name}}として接続中のすべてのデバイスを退出させますか？',
   'connect.device_toggle': '{{name}}の接続デバイス',
   'connect.device_label': '{{platform}}デバイス（{{code}}）',

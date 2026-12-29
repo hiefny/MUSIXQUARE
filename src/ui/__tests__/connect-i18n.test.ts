@@ -231,9 +231,7 @@ beforeEach(() => {
       >
         <span id="administrator-permissions-title"></span>
         <button data-administrator-permission="media.add" role="switch" aria-checked="false"></button>
-        <button data-administrator-permission="playback.control" role="switch" aria-checked="false">
-          <small class="administrator-permission-inherited" hidden></small>
-        </button>
+        <button data-administrator-permission="playback.control" role="switch" aria-checked="false"></button>
         <button data-administrator-permission="members.kick" role="switch" aria-checked="false"></button>
         <button data-administrator-permission="chat.notice" role="switch" aria-checked="false"></button>
         <button id="btn-administrator-permissions-cancel"></button>
@@ -4568,7 +4566,7 @@ describe('member-level connection and administrator UI', () => {
     });
   });
 
-  it('migrates legacy inherited PRO playback control to an editable explicit permission', async () => {
+  it("turns an administrator's playback control off like any other permission", async () => {
     setState('network.appRole', 'guest');
     setState('network.myId', 'owner-device');
     setState('room.context', {
@@ -4613,7 +4611,7 @@ describe('member-level connection and administrator UI', () => {
           'members.kick': false,
           'chat.notice': false,
         },
-        inheritedPermissions: ['playback.control' as const],
+        inheritedPermissions: [],
         onlineDeviceCount: 0,
       },
     ];
@@ -4635,9 +4633,6 @@ describe('member-level connection and administrator UI', () => {
     );
     expect(playback?.disabled).toBe(false);
     expect(playback?.getAttribute('aria-checked')).toBe('true');
-    expect(
-      playback?.querySelector<HTMLElement>('.administrator-permission-inherited')?.hidden,
-    ).toBe(true);
     playback?.click();
     media?.click();
     document.getElementById('btn-administrator-permissions-save')?.click();

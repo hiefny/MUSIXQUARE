@@ -323,7 +323,6 @@ const uk: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Керування відтворенням',
   'connect.permission_members_kick': 'Вилучення учасників',
   'connect.permission_chat_notice': 'Публікація оголошень у чаті',
-  'connect.permission_inherited': 'Входить до ролі',
   'connect.kick_member_message': 'Вилучити всі пристрої, підключені під іменем {{name}}?',
   'connect.device_toggle': 'Підключені пристрої користувача {{name}}',
   'connect.device_label': 'Пристрій: {{platform}} ({{code}})',

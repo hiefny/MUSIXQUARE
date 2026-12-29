@@ -316,7 +316,6 @@ const te: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'ప్లేబ్యాక్ నియంత్రణ',
   'connect.permission_members_kick': 'సభ్యులను తొలగించడం',
   'connect.permission_chat_notice': 'చాట్ నోటీసులు పోస్ట్ చేయడం',
-  'connect.permission_inherited': 'చేర్చబడింది',
   'connect.kick_member_message': '{{name}}గా కనెక్ట్ అయిన అన్ని పరికరాలను తొలగించాలా?',
   'connect.device_toggle': '{{name}} కనెక్ట్ అయిన పరికరాలు',
   'connect.device_label': '{{platform}} పరికరం ({{code}})',

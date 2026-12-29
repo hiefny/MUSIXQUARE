@@ -319,7 +319,6 @@ const ta: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'பிளேபேக் கட்டுப்பாடு',
   'connect.permission_members_kick': 'உறுப்பினர்களை நீக்குதல்',
   'connect.permission_chat_notice': 'அரட்டை அறிவிப்புகளை இடுதல்',
-  'connect.permission_inherited': 'உள்ளடங்கியது',
   'connect.kick_member_message': '{{name}} என இணைந்துள்ள எல்லாச் சாதனங்களையும் நீக்கவா?',
   'connect.device_toggle': '{{name}}-இன் இணைக்கப்பட்ட சாதனங்கள்',
   'connect.device_label': '{{platform}} சாதனம் ({{code}})',

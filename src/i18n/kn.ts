@@ -317,7 +317,6 @@ const kn: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'ಪ್ಲೇಬ್ಯಾಕ್ ನಿಯಂತ್ರಣ',
   'connect.permission_members_kick': 'ಸದಸ್ಯರನ್ನು ಹೊರಹಾಕುವುದು',
   'connect.permission_chat_notice': 'ಚಾಟ್ ಸೂಚನೆಗಳನ್ನು ಪೋಸ್ಟ್ ಮಾಡುವುದು',
-  'connect.permission_inherited': 'ಒಳಗೊಂಡಿದೆ',
   'connect.kick_member_message': '{{name}} ಹೆಸರಿನಲ್ಲಿ ಸಂಪರ್ಕಗೊಂಡ ಎಲ್ಲಾ ಸಾಧನಗಳನ್ನು ತೆಗೆದುಹಾಕಬೇಕೆ?',
   'connect.device_toggle': '{{name}} ಅವರ ಸಂಪರ್ಕಗೊಂಡ ಸಾಧನಗಳು',
   'connect.device_label': '{{platform}} ಸಾಧನ ({{code}})',

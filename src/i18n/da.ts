@@ -323,7 +323,6 @@ const da: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Styr afspilningen',
   'connect.permission_members_kick': 'Fjern medlemmer',
   'connect.permission_chat_notice': 'Slå chatmeddelelser op',
-  'connect.permission_inherited': 'Inkluderet',
   'connect.kick_member_message': 'Fjern alle enheder, der er forbundet som {{name}}?',
   'connect.device_toggle': 'Forbundne enheder for {{name}}',
   'connect.device_label': '{{platform}}-enhed ({{code}})',

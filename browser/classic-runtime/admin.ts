@@ -107,7 +107,6 @@ interface ProGrantInventory {
 interface VerifiedProGrantPool {
   readonly fingerprint: string;
   readonly inventory: ProGrantInventory;
-  readonly verifiedAt: number;
 }
 
 interface PendingAnnouncementMutation {
@@ -470,7 +469,6 @@ const serviceStatusTrigger = document.querySelector<HTMLButtonElement>(
   '[data-service-status-trigger]',
 );
 const serviceStatusDot = document.querySelector<HTMLElement>('[data-service-status-dot]');
-const serviceStatusLabel = document.querySelector<HTMLElement>('[data-service-status-label]');
 const serviceStatusPanel = document.querySelector<HTMLElement>('[data-service-status-panel]');
 const serviceStatusConfirmation = document.querySelector<HTMLElement>(
   '[data-service-status-confirmation]',
@@ -521,8 +519,7 @@ const appBuildFloorHistoryStatusEl = document.querySelector<HTMLElement>(
 const appBuildFloorHistoryListEl = document.querySelector<HTMLElement>(
   '[data-app-build-floor-history-list]',
 );
-// The status page note panel lives in the Maintenance view. An older shell
-// paired with this script has none of these hooks, and the note stays idle.
+// The status page note panel lives in the Maintenance view.
 const statusNotePanel = document.querySelector<HTMLElement>('[data-status-note-panel]');
 const statusNoteForm = document.querySelector<HTMLFormElement>('[data-status-note-form]');
 const statusNoteMessageEl = document.querySelector<HTMLTextAreaElement>(
@@ -1949,7 +1946,6 @@ function renderServiceStatusUnavailable(message = 'Service status unavailable.')
   for (const element of [serviceStatusTrigger, serviceStatusDot, serviceStatusPanel]) {
     if (element) element.dataset.state = state;
   }
-  if (serviceStatusLabel) serviceStatusLabel.textContent = 'Maintenance';
   if (serviceStatusTrigger)
     serviceStatusTrigger.setAttribute('aria-label', 'Maintenance, service status unavailable');
   if (serviceStatusStateEl) serviceStatusStateEl.textContent = 'Status unavailable';
@@ -1977,7 +1973,6 @@ function renderServiceStatus(status: ServiceStatusState): void {
   for (const element of [serviceStatusTrigger, serviceStatusDot, serviceStatusPanel]) {
     if (element) element.dataset.state = state;
   }
-  if (serviceStatusLabel) serviceStatusLabel.textContent = 'Maintenance';
   if (serviceStatusTrigger) {
     serviceStatusTrigger.setAttribute(
       'aria-label',
@@ -2131,7 +2126,6 @@ async function loadServiceStatus(
     return currentServiceStatus;
   }
   const load = beginLatestAdminLoad('service-status');
-  if (!serviceStatusLoaded && serviceStatusLabel) serviceStatusLabel.textContent = 'Maintenance';
   try {
     const payload = await fetchJson('/api/admin/service-status', {
       signal: load.controller.signal,
@@ -5620,51 +5614,17 @@ async function loadProGrantCampaignStatus(): Promise<NormalizedProGrantCampaignE
     renderProGrantCampaignState(proGrantCampaignState);
   }
   try {
-    let entries: NormalizedProGrantCampaignEntry[] | null = null;
-    let usedLegacyStatusRoute = false;
-    try {
-      const listPayload = await fetchJson('/api/admin/pro-grants/campaigns', {
-        signal: load.controller.signal,
-      });
-      throwIfAdminLoadStale(load);
-      entries = normalizeProGrantCampaignEntries(listPayload);
-    } catch (error) {
-      if (!isAdminRequestFailure(error) || ![404, 405].includes(error.status ?? 0)) throw error;
-    }
-    if (entries === null) {
-      usedLegacyStatusRoute = true;
-      try {
-        const legacy = await fetchJson(
-          `/api/admin/pro-grants/campaigns/${PRO_GRANT_ASAMO_SLUG}/status`,
-          { signal: load.controller.signal },
-        );
-        throwIfAdminLoadStale(load);
-        entries = legacy?.campaign ? normalizeProGrantCampaignEntries({ campaigns: [legacy] }) : [];
-        if (entries === null) entries = [];
-      } catch (error) {
-        if (isAdminRequestFailure(error) && error.status === 404) entries = [];
-        else throw error;
-      }
-    }
-    if (usedLegacyStatusRoute && entries.length === 0) {
-      entries = [
-        {
-          campaign: {
-            slug: PRO_GRANT_ASAMO_SLUG,
-            title: PRO_GRANT_ASAMO_TITLE,
-            status: 'not-created',
-            startsAt: null,
-            endsAt: null,
-            perAccountLimit: 1,
-          },
-          counts: {},
-          roomCodes: PRO_GRANT_ASAMO_ROOM_CODES,
-          roomLabelPrefix: 'ASAMO 0',
-          isDraft: true,
-        },
-      ];
-    }
+    const listPayload = await fetchJson('/api/admin/pro-grants/campaigns', {
+      signal: load.controller.signal,
+    });
     throwIfAdminLoadStale(load);
+    const entries = normalizeProGrantCampaignEntries(listPayload);
+    if (entries === null) {
+      throw adminRequestError(
+        'ADMIN_RESPONSE_INVALID',
+        'The server returned an invalid event list.',
+      );
+    }
     proGrantCampaigns = entries;
     if (
       !selectedProGrantCampaignSlug ||
@@ -5757,7 +5717,6 @@ async function verifyProGrantCampaignPool(): Promise<void> {
     verifiedProGrantPool = {
       fingerprint: proGrantPoolFingerprint(config),
       inventory,
-      verifiedAt: Date.now(),
     };
     setProGrantCampaignMessage(
       inventory.needsProvisioning.length > 0
@@ -7889,13 +7848,6 @@ async function loadAuthenticatedDashboard(): Promise<ServiceStatusState | null> 
   showDashboard();
   const startTab = rememberedAdminTab();
   setActiveTab(startTab);
-  // Keep a rolling admin asset update usable if an older server-rendered shell
-  // is briefly paired with this script. Production shells expose the control.
-  if (!serviceStatusTrigger) {
-    loadAdminTabData(startTab);
-    await loadMetrics();
-    return null;
-  }
   setAdminLine(updatedAtEl, 'Checking service status...');
 
   const sessionEpoch = adminSessionEpoch;
@@ -7966,33 +7918,31 @@ async function refreshAllDashboardData({
     });
   }
   // Refresh data without replaying the tab selected before the requests began.
-  if (serviceStatusTrigger) {
-    setAdminLine(updatedAtEl, 'Checking service status...');
-    let status = null;
-    try {
-      status = await loadServiceStatus({ updateTimestamp: false });
-    } catch {
-      // Do not fan out requests while the control-plane state is unknown. This
-      // keeps the maintenance control available even if data APIs are gated.
-    }
-    if (refreshEpoch !== adminSessionEpoch || dashboard?.hidden) return;
-    if (!status) {
-      setAdminLine(updatedAtEl, 'Service status unavailable', true);
-      return;
-    }
-    if (status.enabled || isServiceStatusSettling(status)) {
-      const state = serviceStatusStateName(status);
-      const statusTime = status.activatedAt || status.updatedAt;
-      setAdminLine(
-        updatedAtEl,
-        state === 'activating'
-          ? 'Activating maintenance - background refresh in progress'
-          : state === 'resuming'
-            ? 'Resuming service - background refresh in progress'
-            : `Maintenance active${statusTime ? ` since ${formatAdminDateTime(statusTime)}` : ''}`,
-      );
-      return;
-    }
+  setAdminLine(updatedAtEl, 'Checking service status...');
+  let status = null;
+  try {
+    status = await loadServiceStatus({ updateTimestamp: false });
+  } catch {
+    // Do not fan out requests while the control-plane state is unknown. This
+    // keeps the maintenance control available even if data APIs are gated.
+  }
+  if (refreshEpoch !== adminSessionEpoch || dashboard?.hidden) return;
+  if (!status) {
+    setAdminLine(updatedAtEl, 'Service status unavailable', true);
+    return;
+  }
+  if (status.enabled || isServiceStatusSettling(status)) {
+    const state = serviceStatusStateName(status);
+    const statusTime = status.activatedAt || status.updatedAt;
+    setAdminLine(
+      updatedAtEl,
+      state === 'activating'
+        ? 'Activating maintenance - background refresh in progress'
+        : state === 'resuming'
+          ? 'Resuming service - background refresh in progress'
+          : `Maintenance active${statusTime ? ` since ${formatAdminDateTime(statusTime)}` : ''}`,
+    );
+    return;
   }
   adminSectionsFailed = false;
   setAdminLine(updatedAtEl, 'Refreshing...');

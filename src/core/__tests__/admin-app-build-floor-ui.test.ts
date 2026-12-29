@@ -20,7 +20,7 @@ function installDom(): void {
         <nav>
           <button data-admin-tab="operations">Analytics</button>
           <button data-admin-tab="maintenance" data-service-status-trigger>
-            <span data-service-status-dot></span><span data-service-status-label></span>
+            <span data-service-status-dot></span>
           </button>
         </nav>
         <section data-admin-view="maintenance" hidden>

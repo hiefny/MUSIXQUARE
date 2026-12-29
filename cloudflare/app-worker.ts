@@ -12420,9 +12420,9 @@ function renderAdminPage(request: Request, env: AppEnv) {
         <button type="button" data-admin-tab="articles">Articles</button>
         <button type="button" data-admin-tab="translations">Translations</button>
         <button type="button" data-admin-tab="announcements">Announcements</button>
-        <button class="service-status-trigger is-loading" type="button" aria-pressed="false" data-admin-tab="maintenance" data-service-status-trigger>
+        <button class="service-status-trigger" type="button" aria-pressed="false" data-admin-tab="maintenance" data-service-status-trigger>
           <span class="service-status-dot" aria-hidden="true" data-service-status-dot></span>
-          <span data-service-status-label>Maintenance</span>
+          <span>Maintenance</span>
         </button>
       </nav>
       <section class="admin-view" data-admin-view="maintenance" hidden>

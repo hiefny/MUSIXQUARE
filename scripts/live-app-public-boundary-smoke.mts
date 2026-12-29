@@ -7,6 +7,7 @@ import {
   parseAppBuild,
 } from '../cloudflare/app-build-floor-contract.ts';
 import { LANGUAGE_OPTIONS } from '../src/i18n/locales.ts';
+import { REJECTED_TOSS_ORIGINS } from './lib/rejected-toss-origins.mts';
 import {
   APP_GENERATION_POLL_MS,
   REQUIRED_CONSECUTIVE_GENERATION_READS,
@@ -20,13 +21,6 @@ const PAID_BOUNDARY_URL = 'https://musixquare.com/api/get-turn-config';
 const UNKNOWN_HTML_ROUTE_URL = 'https://musixquare.com/__mxqr_live_smoke__/missing-html-route';
 const APP_BUILD_FLOOR_CLIENT_READ_URL = `https://musixquare.com${APP_BUILD_FLOOR_CLIENT_PATH}`;
 const APP_BUILD_FLOOR_CLIENT_READ_MAX_BYTES = 4 * 1024;
-// The Apps-in-Toss build is retired. Its two former app-scoped origins and an
-// unrelated mini-app origin must all be refused.
-export const REJECTED_TOSS_ORIGINS = Object.freeze([
-  'https://musixquare.apps.tossmini.com',
-  'https://musixquare.private-apps.tossmini.com',
-  'https://unrelated.apps.tossmini.com',
-]);
 export const APP_PUBLIC_BOUNDARY_TIMEOUT_MS = 10_000;
 const APP_PUBLIC_BOUNDARY_RETRY_DELAY_MS = 2_000;
 // Leaves the five-minute release step room for one last set of probes.

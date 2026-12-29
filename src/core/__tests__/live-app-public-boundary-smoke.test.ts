@@ -6,7 +6,6 @@ import {
 } from '../../../scripts/live-app-public-boundary-smoke.mts';
 import {
   APP_PUBLIC_BOUNDARY_TIMEOUT_MS,
-  REJECTED_TOSS_ORIGINS,
   RELEASED_APP_TIMEOUT_MS,
   verifyAnonymousAccountSessionBoundary,
   verifyLocalizedSeoBoundary,
@@ -15,6 +14,7 @@ import {
   verifyReleasedAppBoundary,
   verifyUnknownHtmlRouteBoundary,
 } from '../../../scripts/live-app-public-boundary-smoke.mts';
+import { REJECTED_TOSS_ORIGINS } from '../../../scripts/lib/rejected-toss-origins.mts';
 import ja from '../../i18n/ja.ts';
 import ko from '../../i18n/ko.ts';
 import { LANGUAGE_OPTIONS } from '../../i18n/locales.ts';

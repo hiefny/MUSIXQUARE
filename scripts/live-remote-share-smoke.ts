@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import type WebSocketClient from 'ws';
 import type { RawData } from 'ws';
 
+import { REJECTED_TOSS_ORIGINS } from './lib/rejected-toss-origins.mts';
 import {
   classifyHostAdmission,
   invalidHostAuthFrameError,
@@ -26,13 +27,6 @@ const WebSocket = createRequire(`${process.cwd()}/package.json`)('ws') as typeof
 const APP_ORIGIN = 'https://musixquare.com';
 const REMOTE_ORIGIN = 'https://share.musixquare.com';
 const SIGNALING_ORIGIN = 'wss://signal.musixquare.com/api/rooms';
-// The Apps-in-Toss build is retired. Its two former app-scoped origins and an
-// unrelated mini-app origin must all be refused.
-const REJECTED_TOSS_ORIGINS = Object.freeze([
-  'https://musixquare.apps.tossmini.com',
-  'https://musixquare.private-apps.tossmini.com',
-  'https://unrelated.apps.tossmini.com',
-]);
 const DEFAULT_BYTES = 32;
 const MAX_SMOKE_BYTES = 1024 * 1024;
 const FILE_NAME = 'live-remote-share-smoke.wav';

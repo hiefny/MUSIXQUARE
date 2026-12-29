@@ -9,6 +9,7 @@ import {
 import { remoteShareFormat } from '../../../cloudflare/remote-share-contract.ts';
 import { SERVICE_CONTROL_OBJECT_NAME } from '../../../cloudflare/service-maintenance.ts';
 import { importTranspiledLiveSmoke } from '../../core/__tests__/live-smoke-module-fixture.ts';
+import { REJECTED_TOSS_ORIGINS } from '../../../scripts/lib/rejected-toss-origins.mts';
 import { createAtomicRateControlBinding } from '../../core/__tests__/service-control-rate-limit-fixture.ts';
 
 type RemoteShareWorker = {
@@ -1176,7 +1177,7 @@ describe('remote-share Worker capability gate', () => {
       'https://musixquare.private-apps.tossmini.com',
       'https://unrelated.apps.tossmini.com',
     ]) {
-      expect(liveSmokeSource).toContain(`  '${origin}',`);
+      expect(REJECTED_TOSS_ORIGINS).toContain(origin);
     }
     expect(liveSmokeSource).toContain('for (const origin of REJECTED_TOSS_ORIGINS)');
     expect(liveSmokeSource).toContain('R2 CORS still reflects the Toss origin ${origin}');

@@ -214,14 +214,8 @@ function _initThemeListeners(): void {
   if (_themeListenersRegistered) return;
   _themeListenersRegistered = true;
 
-  // Listen for OS-level prefers-color-scheme change
-  try {
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshThemeCache);
-  } catch (e) {
-    log.debug('[Visualizer] matchMedia listener error:', e);
-  }
-
-  // Listen for data-theme attribute changes (app-level theme toggle).
+  // Listen for data-theme attribute changes. Settings writes it for a theme
+  // press and, on the System theme, when the device's theme changes.
   // Idempotent: re-init replaces any previous observer.
   if (_themeObserver) {
     _themeObserver.disconnect();
@@ -863,8 +857,8 @@ export function initVisualizer(): void {
   applyVisualizerMode(isDemoVisualizerPresentation() ? 'spectrum' : _appVizMode);
   bindVisualizerModeControl();
 
-  // Always use startVisualizer — it retries if analyser isn't ready yet,
-  // and renders silence naturally as idle circles when no audio plays.
+  // Always use startVisualizer: it retries if analyser isn't ready yet, and
+  // draws one still frame without starting the loop when no audio plays.
   startVisualizer();
 
   if (!_resizeListenerAdded) {

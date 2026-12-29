@@ -1196,7 +1196,7 @@ export function initSettings(): void {
       const type = opt.dataset.eqType!;
       _eqAdvancedOpened = type === 'advanced';
       if (type === 'off') {
-        resetEQ(); // resetEQ triggers ui:sync-eq-preset('off') which calls syncEqSlidersToPreset
+        resetEQ(); // Writes the sliders and the pressed choice itself.
         _notifyGuestOnlyEffects();
         return;
       }

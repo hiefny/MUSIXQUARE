@@ -2018,7 +2018,6 @@ async function _internalPlay(
             queueItemId: getCurrentQueueItemId(),
             endOfPlaylist: false,
           });
-          bus.emit('visualizer:hold-frame');
         }
         if (decoderRejected) rejectTerminalFileDecoder(error);
       }

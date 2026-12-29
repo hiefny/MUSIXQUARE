@@ -344,7 +344,7 @@ Writers that only **clear**, beside the paths in the table:
 - `markDeviceTrackUnavailable` (`player/device-track-failure.ts`) and
   `retireGuestStartupFailure` (`decode.ts`): this device gave the track up.
 - `selectUnavailableFile` (`playback.ts`): the host selected a track this device cannot play.
-- `tryAdmitMainReceive` (`storage/transfer-receive.ts`): RAM admission rejected the file.
+- `tryAdmitMainReceive` (`storage/transfer-receive.ts`): the stored-file registry refused the file.
 - `clearPendingPlayIntent` (`transport.ts`) from `abortPlayLockOwner` and from
   `invalidatePendingFilePlayIntent` (`pause`, a paused seek or skip, a held upcoming start, a PRO paused commit).
 - `leaveSession` (`network/peer.ts`): writes the three fields directly in its session reset.

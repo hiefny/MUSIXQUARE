@@ -1297,9 +1297,9 @@ describe('admission-bound resident handoff', () => {
 
   it('does not publish a received preload when exact promotion fails', async () => {
     const file = new File([new Uint8Array([1, 2, 3])], 'bound-preload.mp3');
-    const { bindEncodedReceiveReservationToBlob, reserveEncodedReceiveMemoryWithinBudget } =
+    const { bindEncodedReceiveReservationToBlob, reserveEncodedReceiveMemory } =
       await import('../decode-admission.ts');
-    const receive = reserveEncodedReceiveMemoryWithinBudget(file.size);
+    const receive = reserveEncodedReceiveMemory(file.size);
     receive.markFinalized();
     bindEncodedReceiveReservationToBlob(file, receive.id);
     try {
@@ -1318,9 +1318,9 @@ describe('admission-bound resident handoff', () => {
 
   it('does not publish a received main file when resident retain fails', async () => {
     const file = new File([new Uint8Array([1, 2, 3])], 'bound-main.mp3');
-    const { bindEncodedReceiveReservationToBlob, reserveEncodedReceiveMemoryWithinBudget } =
+    const { bindEncodedReceiveReservationToBlob, reserveEncodedReceiveMemory } =
       await import('../decode-admission.ts');
-    const receive = reserveEncodedReceiveMemoryWithinBudget(file.size);
+    const receive = reserveEncodedReceiveMemory(file.size);
     receive.markFinalized();
     bindEncodedReceiveReservationToBlob(file, receive.id);
     try {

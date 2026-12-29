@@ -165,7 +165,6 @@ import {
   getPlayerNode,
   incrementLoadSessionId,
   liveAudioBufferCount,
-  liveAudioBufferPcmBytes,
   newLoadEpoch,
   isPlayLocked,
   isPlayPreloadedInProgress,
@@ -2772,7 +2771,7 @@ describe('pin (d) — finalizeGuestFile staleness at both sessionId checkpoints'
     expect(getState('files.current')).toBeNull();
   });
 
-  it('tracks repeated unpublished native decode results for later iOS admission', async () => {
+  it('counts repeated unpublished native decode results', async () => {
     setState('network.hostConn', hostConn);
     const queueItemId = stageGuestTransfer(1, makeFile('t1.mp3'), 7);
     const before = liveAudioBufferCount();
@@ -2796,12 +2795,6 @@ describe('pin (d) — finalizeGuestFile staleness at both sessionId checkpoints'
     // WeakRefs from earlier tests may be collected between these two snapshots,
     // so only assert the two buffers this test keeps strongly reachable.
     expect(after.live).toBeGreaterThanOrEqual(survivors.length);
-    expect(liveAudioBufferPcmBytes(survivors[0])).toBeGreaterThanOrEqual(
-      201 * 48_000 * 2 * Float32Array.BYTES_PER_ELEMENT,
-    );
-    expect(liveAudioBufferPcmBytes(survivors[1])).toBeGreaterThanOrEqual(
-      200 * 48_000 * 2 * Float32Array.BYTES_PER_ELEMENT,
-    );
   });
 });
 
@@ -3131,12 +3124,10 @@ describe('pin (g) — owner decision: finalizeGuestFile is immune to loadToken b
   });
 });
 
-describe('unbounded decode accounting', () => {
+describe('decode accounting', () => {
   it('does not stall a preload activation behind a large receive lease', async () => {
-    const { reserveEncodedReceiveMemoryWithinBudget, resolveDecodeMemoryBudget } =
-      await import('../decode-admission.ts');
-    const budget = resolveDecodeMemoryBudget({ userAgent: 'desktop' });
-    const blocker = reserveEncodedReceiveMemoryWithinBudget(384 * 1024 * 1024, { budget });
+    const { reserveEncodedReceiveMemory } = await import('../decode-admission.ts');
+    const blocker = reserveEncodedReceiveMemory(384 * 1024 * 1024);
     try {
       const file = makeFile('blocked.mp3');
       const arrayBuffer = vi.spyOn(file, 'arrayBuffer');

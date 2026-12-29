@@ -966,7 +966,7 @@ P0/P1/P2는 **QA 실행 순서**다. 발견된 결함의 심각도나 배포 승
 
 ### QA084. R2 다운로드·진행·만료·메모리 — P1
 
-**판정:** status/content-length/받은 크기 검증·progress watchdog·한 번의 transient retry·abort 수명·메모리 admission이 일치해야 한다. 정체·유실·초과 size·오래된 GET을 확인한다.
+**판정:** status/content-length/받은 크기 검증·progress watchdog·한 번의 transient retry·abort 수명·메모리 장부가 일치해야 한다. 정체·유실·초과 size·오래된 GET을 확인한다.
 
 **방법:** 자동 / 브라우저 / 로컬서비스 / 운영확인
 

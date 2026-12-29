@@ -1,12 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  currentAudioBufferPcmBytes,
-  getCurrentAudioBuffer,
-  liveAudioBufferCount,
-  liveAudioBufferPcmBytes,
-  setCurrentAudioBuffer,
-} from '../_state.ts';
+import { getCurrentAudioBuffer, liveAudioBufferCount, setCurrentAudioBuffer } from '../_state.ts';
 import {
   isLargeAudioTrack,
   releaseFilePlaybackResource,
@@ -16,7 +10,6 @@ import {
 import { createLargeFileSource } from '../large-file-source.ts';
 
 function createTrack() {
-  let pcmBytes = 512 * 1024;
   const dispose = vi.fn();
   const track: LargeAudioTrack = {
     kind: 'large-audio',
@@ -24,14 +17,12 @@ function createTrack() {
     sampleRate: 48_000,
     numberOfChannels: 2,
     length: 172_800_000,
-    get bufferedPcmBytes() {
-      return pcmBytes;
-    },
+    bufferedPcmBytes: 512 * 1024,
     prepare: vi.fn(async () => {}),
     createPlayback: vi.fn(() => ({ ended: false, stop: vi.fn(), disconnect: vi.fn() })),
     dispose,
   };
-  return { track, dispose, setPcmBytes: (value: number) => (pcmBytes = value) };
+  return { track, dispose };
 }
 
 function nativeBuffer(): AudioBuffer {
@@ -88,28 +79,20 @@ describe('file playback resource ownership', () => {
     expect(dispose).toHaveBeenCalledExactlyOnceWith();
   });
 
-  it('uses retained PCM bytes for a bounded track and resumes native accounting for a small track', () => {
-    const { track, dispose, setPcmBytes } = createTrack();
+  it('counts a small track, but not a bounded one, as a native buffer', () => {
+    const { track, dispose } = createTrack();
     const nativeBefore = liveAudioBufferCount().everSeen;
-    const retainedNativeBefore = liveAudioBufferPcmBytes();
     setCurrentAudioBuffer(track);
     expect(isLargeAudioTrack(getCurrentAudioBuffer())).toBe(true);
-    expect(currentAudioBufferPcmBytes()).toBe(512 * 1024);
     expect(liveAudioBufferCount().everSeen).toBe(nativeBefore);
-    expect(liveAudioBufferPcmBytes()).toBe(retainedNativeBefore);
 
-    setPcmBytes(128 * 1024);
-    expect(currentAudioBufferPcmBytes()).toBe(128 * 1024);
     const small = nativeBuffer();
     setCurrentAudioBuffer(small);
     expect(isLargeAudioTrack(getCurrentAudioBuffer())).toBe(false);
-    expect(currentAudioBufferPcmBytes()).toBe(768_000);
     expect(liveAudioBufferCount().everSeen).toBe(nativeBefore + 1);
     expect(dispose).toHaveBeenCalledExactlyOnceWith();
     setCurrentAudioBuffer(small);
     expect(liveAudioBufferCount().everSeen).toBe(nativeBefore + 1);
-    setCurrentAudioBuffer(null);
-    expect(currentAudioBufferPcmBytes()).toBe(0);
   });
 
   it('keeps native buffers and null outside explicit decoder disposal', () => {

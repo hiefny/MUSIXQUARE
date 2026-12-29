@@ -95,29 +95,13 @@ const _trackedAudioBuffers = new WeakSet<AudioBuffer>();
 let _decodedBufferTotal = 0;
 
 /** Track native PCM immediately after decode, even before publication. */
-export function trackDecodedAudioBufferForAdmission(buffer: AudioBuffer): void {
+export function trackDecodedAudioBuffer(buffer: AudioBuffer): void {
   if (_trackedAudioBuffers.has(buffer)) return;
   _trackedAudioBuffers.add(buffer);
   if (typeof WeakRef !== 'undefined') {
     _audioBufferRefs.push(new WeakRef(buffer));
   }
   _decodedBufferTotal++;
-}
-
-function estimateAudioBufferBytes(buffer: AudioBuffer): number {
-  const sampleRate =
-    Number.isFinite(buffer.sampleRate) && buffer.sampleRate > 0 ? buffer.sampleRate : 48_000;
-  const channels =
-    Number.isFinite(buffer.numberOfChannels) && buffer.numberOfChannels > 0
-      ? buffer.numberOfChannels
-      : 2;
-  const frames =
-    Number.isFinite(buffer.length) && buffer.length > 0
-      ? buffer.length
-      : Number.isFinite(buffer.duration) && buffer.duration > 0
-        ? buffer.duration * sampleRate
-        : 0;
-  return Math.ceil(frames * channels * Float32Array.BYTES_PER_ELEMENT);
 }
 
 export function liveAudioBufferCount(): { live: number; everSeen: number } {
@@ -134,50 +118,6 @@ export function liveAudioBufferCount(): { live: number; everSeen: number } {
   return { live, everSeen: _decodedBufferTotal };
 }
 
-/**
- * Best-effort PCM footprint still reachable from this browsing context.
- *
- * iOS can retain retired native AudioBuffers beyond the track switch that
- * dropped the app's strong reference. Admission checks include those WeakRef
- * survivors so a long session stops before stacking another large decode on
- * top of buffers WebKit has not reclaimed yet.
- */
-export function liveAudioBufferPcmBytes(exceptBuffer?: AudioBuffer): number {
-  const seen = new Set<AudioBuffer>();
-  let bytes = 0;
-
-  for (let i = _audioBufferRefs.length - 1; i >= 0; i--) {
-    const buffer = _audioBufferRefs[i].deref();
-    if (!buffer) {
-      _audioBufferRefs.splice(i, 1);
-      continue;
-    }
-    if (buffer === exceptBuffer) continue;
-    if (seen.has(buffer)) continue;
-    seen.add(buffer);
-    bytes += estimateAudioBufferBytes(buffer);
-  }
-
-  // WeakRef is not universal, and a just-created current buffer may not have
-  // been observable through the list in a test/browser implementation.
-  if (
-    _currentAudioBuffer &&
-    !isLargeAudioTrack(_currentAudioBuffer) &&
-    _currentAudioBuffer !== exceptBuffer &&
-    !seen.has(_currentAudioBuffer)
-  ) {
-    bytes += estimateAudioBufferBytes(_currentAudioBuffer);
-  }
-
-  return bytes;
-}
-
-/** PCM bytes held by the current strong AudioBuffer reference only. */
-export function currentAudioBufferPcmBytes(): number {
-  if (isLargeAudioTrack(_currentAudioBuffer)) return _currentAudioBuffer.bufferedPcmBytes;
-  return _currentAudioBuffer ? estimateAudioBufferBytes(_currentAudioBuffer) : 0;
-}
-
 export function setCurrentAudioBuffer(buf: FilePlaybackResource | null): void {
   const prev = _currentAudioBuffer;
   if (buf === prev) return;
@@ -188,7 +128,7 @@ export function setCurrentAudioBuffer(buf: FilePlaybackResource | null): void {
     bus.emit('player:buffer-changed');
   }
   if (buf && !isLargeAudioTrack(buf)) {
-    trackDecodedAudioBufferForAdmission(buf);
+    trackDecodedAudioBuffer(buf);
   }
 }
 

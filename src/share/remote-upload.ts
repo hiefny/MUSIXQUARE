@@ -2,11 +2,7 @@ import { remoteShareFormat } from '../../cloudflare/remote-share-contract.ts';
 import { getState, setState } from '../core/state.ts';
 import { REMOTE_SHARE_MAX_BYTES } from '../core/constants.ts';
 import { uploadWholeObject } from './r2-client.ts';
-import {
-  reserveRemoteTransportMemoryWithinBudget,
-  resolveDecodeMemoryBudget,
-} from '../player/decode-admission.ts';
-import { currentAudioBufferPcmBytes, liveAudioBufferPcmBytes } from '../player/_state.ts';
+import { reserveRemoteTransportMemory } from '../player/decode-admission.ts';
 import { isQueueItemId } from '../player/queue-model.ts';
 import { getPeer } from '../network/peer-state.ts';
 import type { QueueItemId, RemoteFileSharePayload } from '../types/index.ts';
@@ -34,13 +30,7 @@ export async function uploadRemoteFile(
   }
   if (signal?.aborted) throw new Error('REMOTE_SHARE_ABORTED');
 
-  const memoryBudget = resolveDecodeMemoryBudget();
-  const transportReservation = reserveRemoteTransportMemoryWithinBudget(file.size, {
-    budget: memoryBudget,
-    fileName: file.name,
-    retainedPcmBytes:
-      memoryBudget.tier === 'ios' ? liveAudioBufferPcmBytes() : currentAudioBufferPcmBytes(),
-  });
+  const transportReservation = reserveRemoteTransportMemory(file.size);
 
   try {
     const roomId = getState('network.sessionCode') || getState('network.myId') || 'room';

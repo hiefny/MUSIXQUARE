@@ -61,15 +61,8 @@ import {
   shouldWaitForRemoteShare,
 } from '../share/remote-share.ts';
 import { transition } from '../player/lifecycle.ts';
-import {
-  currentAudioBufferPcmBytes,
-  getTrackKeyFromItem,
-  isTrackFailed,
-  liveAudioBufferPcmBytes,
-  setPendingRecoveryTarget,
-} from '../player/_state.ts';
+import { getTrackKeyFromItem, isTrackFailed, setPendingRecoveryTarget } from '../player/_state.ts';
 import { isSystemAudioOwner, setPlaybackTrackMeta } from '../player/ownership.ts';
-import { resolveDecodeMemoryBudget } from '../player/decode-admission.ts';
 import {
   freezeFileDeliveryMode,
   isGuestR2FileDelivery,
@@ -546,12 +539,6 @@ interface PreloadIdentity {
  * only a consistency veto; it never selects bytes by itself.
  */
 let _awaitedPreloadIdentity: PreloadIdentity | null = null;
-
-function retainedPcmBytesForReceive(): number {
-  return resolveDecodeMemoryBudget().tier === 'ios'
-    ? liveAudioBufferPcmBytes()
-    : currentAudioBufferPcmBytes();
-}
 
 function createPreloadIdentity(sessionId: unknown, queueItemId: unknown): PreloadIdentity | null {
   if (
@@ -1915,11 +1902,10 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
       isPreload: true,
       sessionId: sid,
       totalSize: data.size as number,
-      retainedPcmBytes: retainedPcmBytesForReceive(),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    log.warn(`[Preload] RAM admission rejected session ${sid}: ${message}`);
+    log.warn(`[Preload] Refused the receive of session ${sid}: ${message}`);
     const rejected = new Map(getState('preload.sessionState'));
     rejected.set(sid, {
       skipped: true,

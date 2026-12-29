@@ -24,7 +24,7 @@ import { showLoader } from '../ui/toast.ts';
 import { setPlaybackTransferState } from '../player/ownership.ts';
 import {
   bindEncodedReceiveReservationToBlob,
-  reserveEncodedReceiveMemoryWithinBudget,
+  reserveEncodedReceiveMemory,
   type EncodedReceiveMemoryReservation,
 } from '../player/decode-admission.ts';
 import {
@@ -103,9 +103,9 @@ bus.on('state:preload.ready', scheduleResidentAdmissionPrune);
 bus.on('state:files.current', scheduleResidentAdmissionPrune);
 
 /**
- * Reserve the two-copy RAM assembly peak before a P2P receive accepts bytes.
- * Replacements are checked atomically while the superseded lease is excluded,
- * then the old storage ownership is released only after the new lease succeeds.
+ * Register a P2P receive, with its two-copy RAM assembly peak, before it accepts
+ * bytes. An incoming file whose identity does not match throws and leaves the
+ * older owners as they are; otherwise the ones it replaces are released here.
  */
 export function admitIncomingStoredFile(options: {
   queueItemId: string;
@@ -113,9 +113,8 @@ export function admitIncomingStoredFile(options: {
   isPreload: boolean;
   sessionId: number;
   totalSize: number;
-  retainedPcmBytes?: number;
 }): void {
-  const { queueItemId, filename, isPreload, sessionId, totalSize, retainedPcmBytes = 0 } = options;
+  const { queueItemId, filename, isPreload, sessionId, totalSize } = options;
   if (
     !queueItemId ||
     !filename ||
@@ -150,11 +149,7 @@ export function admitIncomingStoredFile(options: {
       (entry.owner !== 'storage' && !isResidentAdmissionReferenced(entry))
     );
   });
-  const reservation = reserveEncodedReceiveMemoryWithinBudget(totalSize, {
-    fileName: filename,
-    retainedPcmBytes,
-    excludeReservationIds: replaced.map((entry) => entry.reservation.id),
-  });
+  const reservation = reserveEncodedReceiveMemory(totalSize);
 
   for (const entry of replaced) {
     entry.reservation.release();

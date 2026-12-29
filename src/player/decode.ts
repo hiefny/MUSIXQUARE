@@ -68,8 +68,7 @@ import {
   getPendingPlayTimeSetAt,
   getPendingPlayTimeMonotonicSetAt,
   setPlayPreloadedInProgress,
-  liveAudioBufferPcmBytes,
-  trackDecodedAudioBufferForAdmission,
+  trackDecodedAudioBuffer,
 } from './_state.ts';
 
 import { isFilePipelineBusyForPlay, play, stopAllMedia, stopPlayerNode } from './transport.ts';
@@ -98,13 +97,10 @@ import {
   type FilePlaybackResource,
 } from './file-playback-resource.ts';
 import {
-  assertBlobCanDecodeToAudioBuffer,
-  assertDecodedAudioBufferWithinBudget,
+  decodedAudioBufferFootprintBytes,
   encodedReceiveReservationIdForBlob,
-  isAudioDecodeAdmissionError,
-  reserveDecodeMemoryWithinBudget,
-  resolveDecodeMemoryBudget,
-  waitForInFlightMemoryReservationChange,
+  estimateBlobDecodeMemory,
+  reserveDecodeMemory,
 } from './decode-admission.ts';
 
 // ─── Decode Accounting & Ownership ─────────────────────────────────
@@ -112,8 +108,8 @@ import {
 // abandons the Promise while native decoder work and its allocation continue,
 // which is especially harmful on iOS. Playback therefore awaits the
 // native decoder without an arbitrary deadline and checks caller ownership at
-// every cancellable boundary. Memory reservations are accounting only under the
-// production unbounded policy; they do not pre-reject normal files.
+// every cancellable boundary. Memory reservations are accounting only; no file
+// waits for them or is refused by them.
 
 // How long a decode runs before the user hears that the audio is being
 // prepared. A track that is ready sooner just plays.
@@ -138,127 +134,67 @@ interface DecodeAdmissionLease {
   release(): void;
 }
 
-async function waitForMemoryReservationChangeWhileCurrent(
-  isCurrent: () => boolean,
-  excludeEncodedReceiveReservationId?: number,
-): Promise<boolean> {
-  if (!isCurrent()) return false;
-  const abort = new AbortController();
-  const ownerPoll = globalThis.setInterval(() => {
-    if (!isCurrent()) abort.abort();
-  }, 100);
-  try {
-    return await waitForInFlightMemoryReservationChange(abort.signal, {
-      excludeEncodedReceiveReservationId,
-    });
-  } finally {
-    globalThis.clearInterval(ownerPoll);
-  }
-}
-
 async function decodeBlobToAudioBuffer(
   blob: Blob,
   label: string,
-  fileName: string,
   queueItemId: QueueItemId | null,
   isCurrent: () => boolean,
 ): Promise<DecodeAdmissionLease> {
   if (!isCurrent()) throw new DecodeSupersededError(label);
 
-  const budget = resolveDecodeMemoryBudget();
-  const sourceEncodedReceiveReservationId = encodedReceiveReservationIdForBlob(blob);
-  // Only the iOS tier counts WeakRef survivors. Other tiers still release the
-  // app-owned current buffer before entry, while avoiding nondeterministic GC
-  // accounting on browsers that do not exhibit the long-session WebKit issue.
-  let retainedPcmBytes = budget.tier === 'ios' ? liveAudioBufferPcmBytes() : 0;
-  let admission: Awaited<ReturnType<typeof assertBlobCanDecodeToAudioBuffer>>;
-  let reservation: ReturnType<typeof reserveDecodeMemoryWithinBudget>;
-  for (;;) {
-    try {
-      if (budget.tier === 'ios') retainedPcmBytes = liveAudioBufferPcmBytes();
-      admission = await assertBlobCanDecodeToAudioBuffer(blob, {
-        budget,
-        fileName,
-        retainedPcmBytes,
-        outputSampleRate: getAudioContext().sampleRate,
-      });
+  const estimate = await estimateBlobDecodeMemory(blob, {
+    outputSampleRate: getAudioContext().sampleRate,
+  });
 
+  if (!isCurrent()) throw new DecodeSupersededError(label);
+  if (shouldUseLargeFileEngine(estimate, blob.size)) {
+    const { openLargeAudioTrack } = await loadAudioDecoderModule(
+      () => import('./large-audio/index.ts'),
+    );
+    if (!isCurrent()) throw new DecodeSupersededError(label);
+    const audioBuffer = await openLargeAudioTrack(blob, { isCurrent });
+    retainFilePlaybackResource(audioBuffer);
+    let released = false;
+    const release = (): void => {
+      if (released) return;
+      released = true;
+      releaseFilePlaybackResource(audioBuffer);
+    };
+    const prepareAbort = new AbortController();
+    const ownerPoll = globalThis.setInterval(() => {
+      if (!isCurrent()) prepareAbort.abort();
+    }, 100);
+    try {
       if (!isCurrent()) throw new DecodeSupersededError(label);
-      if (shouldUseLargeFileEngine(admission, blob.size)) {
-        const { openLargeAudioTrack } = await loadAudioDecoderModule(
-          () => import('./large-audio/index.ts'),
-        );
-        if (!isCurrent()) throw new DecodeSupersededError(label);
-        const audioBuffer = await openLargeAudioTrack(blob, { isCurrent });
-        retainFilePlaybackResource(audioBuffer);
-        let released = false;
-        const release = (): void => {
-          if (released) return;
-          released = true;
-          releaseFilePlaybackResource(audioBuffer);
-        };
-        const prepareAbort = new AbortController();
-        const ownerPoll = globalThis.setInterval(() => {
-          if (!isCurrent()) prepareAbort.abort();
-        }, 100);
-        try {
-          if (!isCurrent()) throw new DecodeSupersededError(label);
-          await audioBuffer.prepare(0, prepareAbort.signal);
-          if (!isCurrent()) throw new DecodeSupersededError(label);
-          try {
-            announceLargeTrackPlayback(queueItemId ?? blob);
-          } catch (warningError) {
-            log.warn('[LargeFile] Could not announce playback mode', warningError);
-          }
-          return { audioBuffer, release };
-        } catch (error) {
-          release();
-          if (!isCurrent()) throw new DecodeSupersededError(label);
-          throw error;
-        } finally {
-          globalThis.clearInterval(ownerPoll);
-        }
-      }
+      await audioBuffer.prepare(0, prepareAbort.signal);
+      if (!isCurrent()) throw new DecodeSupersededError(label);
       try {
-        if (
-          queueItemId &&
-          (!admission.hasReliableMetadata || admission.probedChannelCount === null)
-        ) {
-          // Metadata/header support is best-effort. Preserve the established
-          // encoded-size warning if the partial estimate was inconclusive.
-          maybeAnnounceLargeLocalTrackWarning(queueItemId, blob.size);
-        }
+        announceLargeTrackPlayback(queueItemId ?? blob);
       } catch (warningError) {
-        // Advisory UI must never turn a playable file into a decode failure.
-        log.warn('[LargeLocalTrackWarning] Could not announce file size warning', warningError);
+        log.warn('[LargeFile] Could not announce playback mode', warningError);
       }
-      // Reserve synchronously after the async accounting boundary so ownership
-      // and diagnostics cannot omit overlapping native decodes. Production
-      // policy does not use this ledger as a finite admission ceiling.
-      reservation = reserveDecodeMemoryWithinBudget(admission.ownDecodeFootprintBytes, {
-        budget: admission.budget,
-        fileName,
-        retainedPcmBytes: budget.tier === 'ios' ? liveAudioBufferPcmBytes() : retainedPcmBytes,
-        excludeEncodedReceiveReservationId: admission.sourceEncodedReceiveReservationId,
-      });
-      break;
+      return { audioBuffer, release };
     } catch (error) {
-      if (isAudioDecodeAdmissionError(error) && error.reason === 'working-set') {
-        if (!isCurrent()) throw new DecodeSupersededError(label);
-        const changed = await waitForMemoryReservationChangeWhileCurrent(
-          isCurrent,
-          sourceEncodedReceiveReservationId,
-        );
-        if (changed) {
-          // The file fits by itself but an older uncancellable decode or remote
-          // transport still owns RAM. Retry only after the live ledger changes.
-          continue;
-        }
-        if (!isCurrent()) throw new DecodeSupersededError(label);
-      }
+      release();
+      if (!isCurrent()) throw new DecodeSupersededError(label);
       throw error;
+    } finally {
+      globalThis.clearInterval(ownerPoll);
     }
   }
+  try {
+    if (queueItemId && (!estimate.hasReliableMetadata || estimate.probedChannelCount === null)) {
+      // Metadata/header support is best-effort. Preserve the established
+      // encoded-size warning if the partial estimate was inconclusive.
+      maybeAnnounceLargeLocalTrackWarning(queueItemId, blob.size);
+    }
+  } catch (warningError) {
+    // Advisory UI must never turn a playable file into a decode failure.
+    log.warn('[LargeLocalTrackWarning] Could not announce file size warning', warningError);
+  }
+  // The ledger holds this decode until the browser settles it, also when a
+  // newer load has taken over.
+  const reservation = reserveDecodeMemory(estimate.ownDecodeFootprintBytes);
   try {
     const arrayBuffer = await blob.arrayBuffer();
     if (!isCurrent()) throw new DecodeSupersededError(label);
@@ -270,20 +206,10 @@ async function decodeBlobToAudioBuffer(
     const audioBuffer = await getAudioContext().decodeAudioData(arrayBuffer);
     // WebKit may retain native PCM even when ownership changed. Track it before
     // the ownership check; publication later deduplicates the same object.
-    trackDecodedAudioBufferForAdmission(audioBuffer);
+    trackDecodedAudioBuffer(audioBuffer);
     if (!isCurrent()) throw new DecodeSupersededError(label);
 
-    const actualFootprint = assertDecodedAudioBufferWithinBudget(audioBuffer, blob.size, {
-      budget: admission.budget,
-      fileName,
-      retainedPcmBytes:
-        budget.tier === 'ios' ? liveAudioBufferPcmBytes(audioBuffer) : retainedPcmBytes,
-      // Replace this lease's estimate with the browser-reported footprint;
-      // every other live decode lease is read from the global ledger once.
-      excludeDecodeReservationId: reservation.id,
-      excludeEncodedReceiveReservationId: admission.sourceEncodedReceiveReservationId,
-    });
-    reservation.update(actualFootprint);
+    reservation.update(decodedAudioBufferFootprintBytes(audioBuffer, blob.size));
     return { audioBuffer, release: reservation.release };
   } catch (error) {
     reservation.release();
@@ -367,7 +293,6 @@ function holdPreparingNotice(ms: number, ended: AbortController, headerText?: st
 async function decodeWithPreparingNotice(
   blob: Blob,
   label: string,
-  fileName: string,
   queueItemId: QueueItemId,
   isCurrent: () => boolean,
   onSlow?: () => string,
@@ -387,7 +312,7 @@ async function decodeWithPreparingNotice(
     });
   }, PREPARING_NOTICE_DELAY_MS);
   try {
-    const decoded = await decodeBlobToAudioBuffer(blob, label, fileName, queueItemId, isCurrent);
+    const decoded = await decodeBlobToAudioBuffer(blob, label, queueItemId, isCurrent);
     const leftMs = isCurrent() ? shownUntil - performance.now() : 0;
     if (leftMs > 0) holdPreparingNotice(leftMs, ended, headerText);
     else ended.abort();
@@ -485,13 +410,12 @@ export async function loadAndBroadcastFile(
 
     log.debug('[BufferMode] Decoding audio for high-precision sync...');
     // The previous track is already stopped. Drop the app-owned PCM reference
-    // before admission so the next decode does not guarantee a two-buffer peak.
+    // first, so the next decode does not guarantee a two-buffer peak.
     if (getCurrentAudioBuffer()) setCurrentAudioBuffer(null);
     decoding = true;
     const decoded = await decodeWithPreparingNotice(
       file,
       'host-load',
-      file.name,
       queueItemId,
       isCurrentOwner,
       isResidentAgain ? showPreparingLoader : undefined,
@@ -605,13 +529,11 @@ export async function loadAndBroadcastFile(
     }
     if (!isCurrentOwner()) return false;
 
-    const memoryLimited = isAudioDecodeAdmissionError(err);
-    if (memoryLimited) log.warn('[Decode] RAM admission rejected the file', err);
-    // Admission and native decoder failures share the FAILED lifecycle; the
+    // Every decode failure shares the FAILED lifecycle; the
     // recovery policy below still distinguishes host from guest ownership.
     transition({ type: 'DECODE_ERROR' });
 
-    // Only decoder/admission failures say something about the file. Graph init
+    // Only decoder failures say something about the file. Graph init
     // and decoder module/worker startup must remain retryable: the row stays
     // selected, and Play or the next PRO checkpoint loads it again.
     if (!decoding || isAudioDecoderStartupError(err)) {
@@ -673,13 +595,7 @@ export async function loadDemoFile(file: File, meta: TrackMeta, loadEpoch?: numb
     if (!isCurrentOwner()) return;
 
     if (getCurrentAudioBuffer()) setCurrentAudioBuffer(null);
-    const decoded = await decodeBlobToAudioBuffer(
-      file,
-      'demo-load',
-      file.name,
-      null,
-      isCurrentOwner,
-    );
+    const decoded = await decodeBlobToAudioBuffer(file, 'demo-load', null, isCurrentOwner);
     const audioBuffer = decoded.audioBuffer;
     try {
       if (loadEpoch !== undefined && !isCurrentLoadEpoch(myEpoch)) {
@@ -753,7 +669,7 @@ function recordGuestDecodeFailure(queueItemId: QueueItemId): number {
   return failureCount;
 }
 
-/** The browser and the admission word their failures for developers, in English. */
+/** The browser words its decode failures for developers, in English. */
 function showDecodeFailure(error: unknown): void {
   showToast(
     t(isLargeAudioFormatError(error) ? 'error.long_file_format' : 'error.track_unplayable'),
@@ -1150,13 +1066,7 @@ export async function loadPreloadedTrack(
     log.debug('[Preload] Decoding audio for Buffer Mode...');
 
     decoding = true;
-    const decoded = await decodeWithPreparingNotice(
-      localBlob,
-      'preload',
-      ready.name,
-      queueItemId,
-      ownsTarget,
-    );
+    const decoded = await decodeWithPreparingNotice(localBlob, 'preload', queueItemId, ownsTarget);
     decoding = false;
     const audioBuffer = decoded.audioBuffer;
     try {
@@ -1315,8 +1225,7 @@ export async function loadPreloadedTrack(
       return false;
     }
 
-    const memoryLimited = isAudioDecodeAdmissionError(error);
-    if (memoryLimited || formatRefused) {
+    if (formatRefused) {
       markDeviceTrackUnavailable(queueItemId);
       return false;
     }
@@ -1469,13 +1378,7 @@ export async function finalizeGuestFile(
       liveMeta?.name ||
       itemAtEntry.name;
 
-    const decoded = await decodeBlobToAudioBuffer(
-      file,
-      'guest-finalize',
-      fileName,
-      queueItemId,
-      ownsTarget,
-    );
+    const decoded = await decodeBlobToAudioBuffer(file, 'guest-finalize', queueItemId, ownsTarget);
     const audioBuffer = decoded.audioBuffer;
     try {
       if (!ownsTarget()) {
@@ -1610,7 +1513,6 @@ export async function finalizeGuestFile(
     }
 
     log.error('[Guest] Decoding failed', error);
-    const memoryLimited = isAudioDecodeAdmissionError(error);
     transition({ type: 'DECODE_ERROR' });
     setPlaybackTransferState(TRANSFER_STATE.IDLE);
     setState('transfer.receivedCount', 0);
@@ -1622,7 +1524,7 @@ export async function finalizeGuestFile(
       return;
     }
 
-    if (noteRefusedFormat(queueItemId, error) || memoryLimited || failureCount >= 2) {
+    if (noteRefusedFormat(queueItemId, error) || failureCount >= 2) {
       // The Blob and its encoded-byte admission are no longer useful on this
       // device. Release them before waiting for the next room track so a large
       // incompatible file does not prolong the same memory pressure.

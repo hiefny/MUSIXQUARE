@@ -57,17 +57,12 @@ import {
   setPendingPlayTime,
   getPendingPlayTimeSetAt,
   getPendingPlayTimeMonotonicSetAt,
-  currentAudioBufferPcmBytes,
   getTrackKeyFromItem,
   isTrackFailed,
   markTrackFailed,
-  liveAudioBufferPcmBytes,
   setPendingRecoveryTarget,
 } from '../player/_state.ts';
-import {
-  encodedReceiveReservationIdForBlob,
-  resolveDecodeMemoryBudget,
-} from '../player/decode-admission.ts';
+import { encodedReceiveReservationIdForBlob } from '../player/decode-admission.ts';
 import {
   findQueueItemIndex,
   getQueueItemById,
@@ -189,12 +184,6 @@ function isFilePrepareOwnerCurrent(
   }
 
   return true;
-}
-
-function retainedPcmBytesForReceive(): number {
-  return resolveDecodeMemoryBudget().tier === 'ios'
-    ? liveAudioBufferPcmBytes()
-    : currentAudioBufferPcmBytes();
 }
 
 function hasSafeIncomingFileSize(data: Record<string, unknown>): boolean {
@@ -394,14 +383,13 @@ function tryAdmitMainReceive(data: Record<string, unknown>): boolean {
       isPreload: false,
       sessionId: sessionId as number,
       totalSize: data.size as number,
-      retainedPcmBytes: retainedPcmBytesForReceive(),
     });
     if (rejectedMainSessionId === sessionId) rejectedMainSessionId = 0;
     return true;
   } catch (error) {
     rejectedMainSessionId = sessionId as number;
     const message = error instanceof Error ? error.message : String(error);
-    log.warn(`[Transfer] RAM admission rejected session ${sessionId}: ${message}`);
+    log.warn(`[Transfer] Refused the receive of session ${sessionId}: ${message}`);
     clearManagedTimer('prepareWatchdog');
     clearManagedTimer('chunkWatchdog');
     clearManagedTimer('fileWaitTimeout');

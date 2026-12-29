@@ -7,17 +7,16 @@
  * Both playback engines use the same AudioContext sample clock. No media
  * bytes are persisted to OPFS or IndexedDB.
  *
- * The AudioBuffer engine deliberately does not reject media from a
- * predicted device-memory budget. Browser allocation and decode failures are
- * allowed to surface naturally so conservative estimates do not reject files
- * that a particular device can actually play. The ledger remains useful for
- * ownership, cleanup, and diagnostics.
+ * Nothing here refuses a file or waits for memory. The browser's own
+ * allocation and decode failures decide what a device can play, so a careful
+ * estimate never turns away a file that would have played. The ledger names
+ * the decodes, transfers and received files that still hold memory; a received
+ * file's entry also says that the stored-file registry owns its Blob.
  */
 
 import { probeAudioChannelCount } from './audio-header.ts';
 import { log } from '../core/log.ts';
 
-const MIB = 1024 * 1024;
 const PCM_BYTES_PER_SAMPLE = Float32Array.BYTES_PER_ELEMENT;
 const EXPECTED_SAMPLE_RATE = 48_000;
 const EXPECTED_CHANNELS = 2;
@@ -30,51 +29,14 @@ const ENCODED_RECEIVE_PEAK_COPIES = 2;
 // browser-owned request or File backing, so reserve two representations.
 const REMOTE_TRANSPORT_PEAK_COPIES = 2;
 const METADATA_TIMEOUT_MS = 2_000;
-// Effectively unbounded for every file a browser can materialize while keeping
-// the accounting arithmetic finite and its invalid-number guards meaningful.
-const UNBOUNDED_MEMORY_BYTES = Number.MAX_SAFE_INTEGER;
 
-type DecodeMemoryTier = 'ios' | 'constrained' | 'standard' | 'high-memory';
-
-interface DecodeMemoryBudget {
-  readonly tier: DecodeMemoryTier;
-  readonly maxDecodedPcmBytes: number;
-  readonly maxDecodeWorkingSetBytes: number;
-}
+export type DecodeMemoryTier = 'ios' | 'constrained' | 'standard' | 'high-memory';
 
 interface DecodeRuntimeProfile {
   readonly userAgent?: string;
   readonly deviceMemoryGiB?: number;
   readonly platform?: string;
   readonly maxTouchPoints?: number;
-}
-
-type DecodeAdmissionReason =
-  'estimated-pcm' | 'working-set' | 'decoded-pcm' | 'receive-working-set' | 'transport-working-set';
-
-class AudioDecodeAdmissionError extends Error {
-  readonly reason: DecodeAdmissionReason;
-  readonly actualBytes: number;
-  readonly limitBytes: number;
-  readonly fileName: string;
-
-  constructor(
-    reason: DecodeAdmissionReason,
-    actualBytes: number,
-    limitBytes: number,
-    fileName = '',
-  ) {
-    const actualMiB = Math.ceil(actualBytes / MIB);
-    const limitMiB = Math.floor(limitBytes / MIB);
-    super(
-      `Audio requires about ${actualMiB} MiB of decode memory; this device allows ${limitMiB} MiB${fileName ? ` (${fileName})` : ''}`,
-    );
-    this.name = 'AudioDecodeAdmissionError';
-    this.reason = reason;
-    this.actualBytes = actualBytes;
-    this.limitBytes = limitBytes;
-    this.fileName = fileName;
-  }
 }
 
 type NavigatorWithDeviceMemory = Navigator & { deviceMemory?: number };
@@ -90,9 +52,8 @@ function readRuntimeProfile(): DecodeRuntimeProfile {
   };
 }
 
-export function resolveDecodeMemoryBudget(
-  profile: DecodeRuntimeProfile = readRuntimeProfile(),
-): DecodeMemoryBudget {
+function resolveDecodeMemoryTier(): DecodeMemoryTier {
+  const profile = readRuntimeProfile();
   const userAgent = profile.userAgent ?? '';
   const desktopUaIpad =
     /MacIntel/i.test(profile.platform ?? '') && (profile.maxTouchPoints ?? 0) > 1;
@@ -106,30 +67,10 @@ export function resolveDecodeMemoryBudget(
     typeof deviceMemory === 'number' &&
     Number.isFinite(deviceMemory) &&
     deviceMemory >= 8;
-  let tier: DecodeMemoryBudget['tier'];
 
-  if (ios) {
-    tier = 'ios';
-  } else if (mobile || constrainedMemory) {
-    tier = 'constrained';
-  } else if (highMemoryDesktop) {
-    tier = 'high-memory';
-  } else {
-    tier = 'standard';
-  }
-
-  return {
-    tier,
-    maxDecodedPcmBytes: UNBOUNDED_MEMORY_BYTES,
-    maxDecodeWorkingSetBytes: UNBOUNDED_MEMORY_BYTES,
-  };
-}
-
-function hasPredictiveMemoryLimit(budget: DecodeMemoryBudget): boolean {
-  return (
-    budget.maxDecodedPcmBytes < UNBOUNDED_MEMORY_BYTES ||
-    budget.maxDecodeWorkingSetBytes < UNBOUNDED_MEMORY_BYTES
-  );
+  if (ios) return 'ios';
+  if (mobile || constrainedMemory) return 'constrained';
+  return highMemoryDesktop ? 'high-memory' : 'standard';
 }
 
 export function estimateDecodedPcmBytes(
@@ -251,27 +192,11 @@ function getProbedChannelCount(blob: Blob): Promise<number | null> {
   return pending;
 }
 
-interface DecodeAdmissionOptions {
-  readonly budget?: DecodeMemoryBudget;
+interface DecodeEstimateOptions {
   readonly durationProbe?: (blob: Blob) => Promise<number | null>;
   readonly channelCountProbe?: (blob: Blob) => Promise<number | null>;
   /** decodeAudioData resamples into this AudioContext output rate. */
   readonly outputSampleRate?: number;
-  readonly fileName?: string;
-  readonly retainedPcmBytes?: number;
-}
-
-interface DecodeWorkingSetOptions extends Pick<
-  DecodeAdmissionOptions,
-  'budget' | 'fileName' | 'retainedPcmBytes'
-> {
-  /**
-   * Lease whose projected footprint is being replaced by a measured one.
-   * Every other global decode lease is included automatically exactly once.
-   */
-  readonly excludeDecodeReservationId?: number;
-  /** RAM-store lease already represented by this decode's own Blob footprint. */
-  readonly excludeEncodedReceiveReservationId?: number;
 }
 
 export interface DecodeMemoryEstimate {
@@ -283,13 +208,10 @@ export interface DecodeMemoryEstimate {
   readonly outputSampleRate: number;
   readonly estimatedPcmBytes: number;
   readonly ownDecodeFootprintBytes: number;
-  readonly estimatedWorkingSetBytes: number;
-  readonly budget: DecodeMemoryBudget;
-  readonly sourceEncodedReceiveReservationId?: number;
+  readonly tier: DecodeMemoryTier;
 }
 
 interface DecodeMemoryReservation {
-  readonly id: number;
   update(actualBytes: number): void;
   release(): void;
 }
@@ -312,118 +234,29 @@ export interface RemoteTransportMemoryReservation {
   release(): void;
 }
 
-interface EncodedReceiveReservationEntry {
-  bytes: number;
-  /** Only an assembling receive is expected to make progress on its own. */
-  waitable: boolean;
-}
-
 const inFlightDecodeReservations = new Map<number, number>();
 let nextDecodeReservationId = 1;
 const inFlightRemoteTransportReservations = new Map<number, number>();
 let nextRemoteTransportReservationId = 1;
-const encodedReceiveReservations = new Map<number, EncodedReceiveReservationEntry>();
+const encodedReceiveReservations = new Map<number, number>();
 const encodedReceiveReservationByBlob = new WeakMap<Blob, number>();
 let nextEncodedReceiveReservationId = 1;
-const memoryReservationChangeWaiters = new Set<() => void>();
 
-function notifyMemoryReservationChange(): void {
-  const waiters = Array.from(memoryReservationChangeWaiters);
-  memoryReservationChangeWaiters.clear();
-  for (const resolve of waiters) resolve();
-}
-
-/**
- * Wait until a native decode, remote transport, or RAM-store receive lease changes.
- *
- * A projected working-set rejection can be temporary while an uncancellable
- * older decode settles. Returning false means there was no live reservation
- * to wait for, so the caller should treat the rejection as deterministic.
- */
-function hasWaitableMemoryReservation(excludeEncodedReceiveReservationId?: number): boolean {
-  if (inFlightDecodeReservations.size > 0 || inFlightRemoteTransportReservations.size > 0) {
-    return true;
-  }
-  for (const [id, entry] of encodedReceiveReservations) {
-    if (id !== excludeEncodedReceiveReservationId && entry.waitable) return true;
-  }
-  return false;
-}
-
-export function waitForInFlightMemoryReservationChange(
-  signal?: AbortSignal,
-  options: { excludeEncodedReceiveReservationId?: number } = {},
-): Promise<boolean> {
-  if (signal?.aborted) return Promise.resolve(false);
-  if (!hasWaitableMemoryReservation(options.excludeEncodedReceiveReservationId)) {
-    return Promise.resolve(false);
-  }
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = (changed: boolean): void => {
-      if (settled) return;
-      settled = true;
-      memoryReservationChangeWaiters.delete(onReservationChange);
-      signal?.removeEventListener('abort', onAbort);
-      resolve(changed);
-    };
-    const onReservationChange = (): void => finish(true);
-    const onAbort = (): void => finish(false);
-    memoryReservationChangeWaiters.add(onReservationChange);
-    signal?.addEventListener('abort', onAbort, { once: true });
-    // Keep the registration race-free if a future synchronous release hook is
-    // introduced between the entry check and waiter insertion.
-    if (!hasWaitableMemoryReservation(options.excludeEncodedReceiveReservationId)) {
-      finish(true);
-    }
-  });
-}
-
-function inFlightDecodeReservationBytes(exceptId?: number): number {
-  let total = 0;
-  for (const [id, bytes] of inFlightDecodeReservations) {
-    if (id !== exceptId) total += bytes;
-  }
-  return total;
-}
-
-function reserveDecodeMemory(bytes: number): DecodeMemoryReservation {
+/** Enter a native decode in the ledger until its Promise settles. */
+export function reserveDecodeMemory(bytes: number): DecodeMemoryReservation {
   const id = nextDecodeReservationId++;
   let released = false;
   inFlightDecodeReservations.set(id, Math.max(0, bytes));
   return {
-    id,
     update(actualBytes) {
-      if (!released) {
-        inFlightDecodeReservations.set(id, Math.max(0, actualBytes));
-        notifyMemoryReservationChange();
-      }
+      if (!released) inFlightDecodeReservations.set(id, Math.max(0, actualBytes));
     },
     release() {
       if (released) return;
       released = true;
       inFlightDecodeReservations.delete(id);
-      notifyMemoryReservationChange();
     },
   };
-}
-
-function inFlightRemoteTransportReservationBytes(): number {
-  let total = 0;
-  for (const bytes of inFlightRemoteTransportReservations.values()) total += bytes;
-  return total;
-}
-
-function encodedReceiveReservationBytes(exceptIds: ReadonlySet<number> = new Set()): number {
-  let total = 0;
-  for (const [id, entry] of encodedReceiveReservations) {
-    if (!exceptIds.has(id)) total += entry.bytes;
-  }
-  return total;
-}
-
-function encodedReceiveExceptSet(id?: number): ReadonlySet<number> {
-  return id === undefined ? new Set() : new Set([id]);
 }
 
 export function bindEncodedReceiveReservationToBlob(blob: Blob, reservationId: number): void {
@@ -442,76 +275,39 @@ export function encodedReceiveReservationIdForBlob(blob: Blob): number | undefin
 function createEncodedReceiveReservation(
   encodedBytes: number,
   initialBytes: number,
-  waitable: boolean,
 ): EncodedReceiveMemoryReservation {
   const id = nextEncodedReceiveReservationId++;
   let released = false;
-  let finalized = !waitable;
-  encodedReceiveReservations.set(id, { bytes: initialBytes, waitable });
+  encodedReceiveReservations.set(id, initialBytes);
   return {
     id,
     encodedBytes,
     markFinalized() {
-      if (released || finalized) return;
-      finalized = true;
-      encodedReceiveReservations.set(id, { bytes: encodedBytes, waitable: false });
-      notifyMemoryReservationChange();
+      if (!released) encodedReceiveReservations.set(id, encodedBytes);
     },
     release() {
       if (released) return;
       released = true;
       encodedReceiveReservations.delete(id);
-      notifyMemoryReservationChange();
     },
   };
 }
 
-interface EncodedReceiveAdmissionOptions extends Pick<
-  DecodeAdmissionOptions,
-  'budget' | 'fileName' | 'retainedPcmBytes'
-> {
-  readonly excludeReservationIds?: readonly number[];
-}
-
 /**
- * Reserve a RAM-only P2P receive before the first payload chunk is accepted.
+ * Enter a RAM-only P2P receive before the first payload chunk is accepted.
  * Keep a conservative two-representation allowance for received buffers,
  * incremental Blob snapshots and browser reclamation lag. This accounting is
  * not a physical-memory measurement. Finalization retains one encoded Blob;
  * its lease stays live until storage cleanup/reset releases it.
  */
-export function reserveEncodedReceiveMemoryWithinBudget(
-  encodedBytes: number,
-  options: EncodedReceiveAdmissionOptions = {},
-): EncodedReceiveMemoryReservation {
-  const budget = options.budget ?? resolveDecodeMemoryBudget();
-  const normalizedBytes = Math.max(0, encodedBytes);
-  const excluded = new Set(options.excludeReservationIds ?? []);
-  const receivePeakBytes = normalizedBytes * ENCODED_RECEIVE_PEAK_COPIES;
-  const estimatedWorkingSetBytes =
-    Math.max(0, options.retainedPcmBytes ?? 0) +
-    inFlightDecodeReservationBytes() +
-    inFlightRemoteTransportReservationBytes() +
-    encodedReceiveReservationBytes(excluded) +
-    receivePeakBytes;
-  if (
-    !Number.isSafeInteger(encodedBytes) ||
-    encodedBytes <= 0 ||
-    !Number.isFinite(estimatedWorkingSetBytes) ||
-    estimatedWorkingSetBytes > budget.maxDecodeWorkingSetBytes
-  ) {
-    throw new AudioDecodeAdmissionError(
-      'receive-working-set',
-      estimatedWorkingSetBytes,
-      budget.maxDecodeWorkingSetBytes,
-      options.fileName,
-    );
-  }
-
-  return createEncodedReceiveReservation(normalizedBytes, receivePeakBytes, true);
+export function reserveEncodedReceiveMemory(encodedBytes: number): EncodedReceiveMemoryReservation {
+  return createEncodedReceiveReservation(encodedBytes, encodedBytes * ENCODED_RECEIVE_PEAK_COPIES);
 }
 
-function reserveRemoteTransportMemory(encodedBytes: number): RemoteTransportMemoryReservation {
+/** Enter a whole-object remote upload/download before it starts allocating. */
+export function reserveRemoteTransportMemory(
+  encodedBytes: number,
+): RemoteTransportMemoryReservation {
   const id = nextRemoteTransportReservationId++;
   let released = false;
   inFlightRemoteTransportReservations.set(
@@ -529,88 +325,31 @@ function reserveRemoteTransportMemory(encodedBytes: number): RemoteTransportMemo
         throw new Error('INVALID_RETAINED_ENCODED_SIZE');
       }
 
-      // This is a strict footprint reduction (2x transport -> 1x retained),
-      // so no second admission check is needed and there is no gap where both
-      // ledgers omit the materialized File.
-      const retained = createEncodedReceiveReservation(retainedBytes, retainedBytes, false);
+      // Enter the retained copy first, so the materialized File is never
+      // missing from both ledgers.
+      const retained = createEncodedReceiveReservation(retainedBytes, retainedBytes);
       bindEncodedReceiveReservationToBlob(blob, retained.id);
       released = true;
       inFlightRemoteTransportReservations.delete(id);
-      notifyMemoryReservationChange();
       return retained;
     },
     release() {
       if (released) return;
       released = true;
       inFlightRemoteTransportReservations.delete(id);
-      notifyMemoryReservationChange();
     },
   };
 }
 
-function projectedDecodeWorkingSetBytes(
-  ownDecodeFootprintBytes: number,
-  options: DecodeWorkingSetOptions = {},
-): number {
-  return (
-    Math.max(0, options.retainedPcmBytes ?? 0) +
-    inFlightDecodeReservationBytes(options.excludeDecodeReservationId) +
-    inFlightRemoteTransportReservationBytes() +
-    encodedReceiveReservationBytes(
-      encodedReceiveExceptSet(options.excludeEncodedReceiveReservationId),
-    ) +
-    Math.max(0, ownDecodeFootprintBytes)
-  );
-}
-
-function assertDecodeWorkingSetWithinBudget(
-  ownDecodeFootprintBytes: number,
-  options: DecodeWorkingSetOptions = {},
-): number {
-  const budget = options.budget ?? resolveDecodeMemoryBudget();
-  const estimatedWorkingSetBytes = projectedDecodeWorkingSetBytes(ownDecodeFootprintBytes, options);
-  if (
-    !Number.isFinite(estimatedWorkingSetBytes) ||
-    estimatedWorkingSetBytes > budget.maxDecodeWorkingSetBytes
-  ) {
-    throw new AudioDecodeAdmissionError(
-      'working-set',
-      estimatedWorkingSetBytes,
-      budget.maxDecodeWorkingSetBytes,
-      options.fileName,
-    );
-  }
-  return estimatedWorkingSetBytes;
-}
-
-/** Atomically re-check the live ledger and reserve this native decode. */
-export function reserveDecodeMemoryWithinBudget(
-  ownDecodeFootprintBytes: number,
-  options: DecodeWorkingSetOptions = {},
-): DecodeMemoryReservation {
-  // This synchronous check owns global-ledger accounting. Callers pass only
-  // non-ledger memory (retained PCM); accepting a second "in-flight" value
-  // here would make it easy to count the same decode lease twice.
-  const budget = options.budget ?? resolveDecodeMemoryBudget();
-  if (hasPredictiveMemoryLimit(budget)) {
-    assertDecodeWorkingSetWithinBudget(ownDecodeFootprintBytes, { ...options, budget });
-  }
-  return reserveDecodeMemory(ownDecodeFootprintBytes);
-}
-
 /**
  * Inspect one Blob before it is copied into an ArrayBuffer or handed to the
- * native decoder. The result accounts for in-flight memory ownership while
- * production admission stays unbounded. Metadata/parser failures resolve to
- * the conservative fallback.
+ * native decoder. Metadata/parser failures resolve to the conservative
+ * fallback.
  */
-async function estimateBlobDecodeMemory(
+export async function estimateBlobDecodeMemory(
   blob: Blob,
-  options: DecodeAdmissionOptions = {},
+  options: DecodeEstimateOptions = {},
 ): Promise<DecodeMemoryEstimate> {
-  const budget = options.budget ?? resolveDecodeMemoryBudget();
-  const retainedPcmBytes = Math.max(0, options.retainedPcmBytes ?? 0);
-  const sourceEncodedReceiveReservationId = encodedReceiveReservationByBlob.get(blob);
   const settleProbe = async (
     label: 'duration' | 'channel-count',
     start: () => Promise<number | null>,
@@ -656,16 +395,9 @@ async function estimateBlobDecodeMemory(
     typeof duration === 'number' && Number.isFinite(duration) && duration > 0;
   const hasProbedChannelCount =
     typeof probedChannels === 'number' && Number.isInteger(probedChannels) && probedChannels > 0;
-  // Production accounting uses the common stereo layout when
-  // a supported container (for example WebM) has duration metadata but no
-  // bounded channel parser. Explicit finite admission budgets retain the
-  // conservative 32-channel fallback used by validation callers.
-  const usesAccountingChannelFallback = !hasProbedChannelCount && !hasPredictiveMemoryLimit(budget);
-  const channelCount = hasProbedChannelCount
-    ? (probedChannels as number)
-    : usesAccountingChannelFallback
-      ? EXPECTED_CHANNELS
-      : UNKNOWN_CHANNELS;
+  // A supported container (for example WebM) can have duration metadata but no
+  // bounded channel parser; it counts as the common stereo layout.
+  const channelCount = hasProbedChannelCount ? (probedChannels as number) : EXPECTED_CHANNELS;
   const outputSampleRate =
     typeof options.outputSampleRate === 'number' &&
     Number.isFinite(options.outputSampleRate) &&
@@ -687,69 +419,25 @@ async function estimateBlobDecodeMemory(
   // During decode, a RAM-backed Blob, its ArrayBuffer copy, decoded PCM, and
   // any native buffers WebKit has not reclaimed can coexist.
   const ownDecodeFootprintBytes = estimatedPcmBytes + blob.size * ENCODED_PEAK_COPIES;
-  const estimatedWorkingSetBytes = projectedDecodeWorkingSetBytes(ownDecodeFootprintBytes, {
-    retainedPcmBytes,
-    excludeEncodedReceiveReservationId: sourceEncodedReceiveReservationId,
-  });
 
   return {
     durationSeconds: duration,
     probedChannelCount: hasProbedChannelCount ? (probedChannels as number) : null,
-    hasReliableMetadata:
-      hasSafeMetadataEstimate &&
-      (hasProbedChannelCount || usesAccountingChannelFallback) &&
-      Number.isSafeInteger(ownDecodeFootprintBytes) &&
-      Number.isSafeInteger(estimatedWorkingSetBytes),
+    hasReliableMetadata: hasSafeMetadataEstimate && Number.isSafeInteger(ownDecodeFootprintBytes),
     channelCount,
     outputSampleRate,
     estimatedPcmBytes,
     ownDecodeFootprintBytes,
-    estimatedWorkingSetBytes,
-    budget,
-    sourceEncodedReceiveReservationId,
+    tier: resolveDecodeMemoryTier(),
   };
 }
 
-export async function assertBlobCanDecodeToAudioBuffer(
-  blob: Blob,
-  options: DecodeAdmissionOptions = {},
-): Promise<DecodeMemoryEstimate> {
-  const budget = options.budget ?? resolveDecodeMemoryBudget();
-  const fileName =
-    options.fileName ?? (typeof File !== 'undefined' && blob instanceof File ? blob.name : '');
-  const estimate = await estimateBlobDecodeMemory(blob, { ...options, budget });
-
-  if (!hasPredictiveMemoryLimit(budget)) return estimate;
-
-  if (estimate.estimatedPcmBytes > budget.maxDecodedPcmBytes) {
-    throw new AudioDecodeAdmissionError(
-      'estimated-pcm',
-      estimate.estimatedPcmBytes,
-      budget.maxDecodedPcmBytes,
-      fileName,
-    );
-  }
-
-  const estimatedWorkingSetBytes = assertDecodeWorkingSetWithinBudget(
-    estimate.ownDecodeFootprintBytes,
-    {
-      budget,
-      fileName,
-      retainedPcmBytes: options.retainedPcmBytes,
-      excludeEncodedReceiveReservationId: estimate.sourceEncodedReceiveReservationId,
-    },
-  );
-
-  return { ...estimate, estimatedWorkingSetBytes };
-}
-
-export function assertDecodedAudioBufferWithinBudget(
+/** Measure a finished native decode, so its ledger entry holds the real size. */
+export function decodedAudioBufferFootprintBytes(
   audioBuffer: Pick<AudioBuffer, 'length' | 'numberOfChannels'> &
     Partial<Pick<AudioBuffer, 'duration' | 'sampleRate'>>,
   encodedBytes: number,
-  options: DecodeWorkingSetOptions = {},
 ): number {
-  const budget = options.budget ?? resolveDecodeMemoryBudget();
   const sampleRate =
     Number.isFinite(audioBuffer.sampleRate) && (audioBuffer.sampleRate ?? 0) > 0
       ? (audioBuffer.sampleRate as number)
@@ -768,66 +456,10 @@ export function assertDecodedAudioBufferWithinBudget(
         : Number.POSITIVE_INFINITY;
   const decodedPcmBytes = frames * channels * PCM_BYTES_PER_SAMPLE;
 
-  if (!Number.isFinite(decodedPcmBytes) || decodedPcmBytes > budget.maxDecodedPcmBytes) {
-    throw new AudioDecodeAdmissionError(
-      'decoded-pcm',
-      decodedPcmBytes,
-      budget.maxDecodedPcmBytes,
-      options.fileName,
-    );
-  }
+  // A decoder answer without any sound cannot play.
+  if (!Number.isFinite(decodedPcmBytes)) throw new Error('DECODED_AUDIO_EMPTY');
 
-  const actualFootprint = decodedPcmBytes + Math.max(0, encodedBytes) * ENCODED_PEAK_COPIES;
-  assertDecodeWorkingSetWithinBudget(actualFootprint, options);
-  return actualFootprint;
-}
-
-/**
- * Account for a whole-object remote upload/download before it starts allocating.
- *
- * XHR can overlap the source File/Blob or response ArrayBuffer with one
- * browser-owned request/File backing. The two-copy estimate remains useful for
- * diagnostics and explicit finite test budgets; the production policy
- * does not reject on this estimate.
- */
-function assertRemoteTransportMemoryWithinBudget(
-  encodedBytes: number,
-  options: Pick<DecodeAdmissionOptions, 'budget' | 'fileName' | 'retainedPcmBytes'> = {},
-): number {
-  const budget = options.budget ?? resolveDecodeMemoryBudget();
-  const retainedPcmBytes = Math.max(0, options.retainedPcmBytes ?? 0);
-  const transportBytes = Math.max(0, encodedBytes) * REMOTE_TRANSPORT_PEAK_COPIES;
-  const estimatedWorkingSetBytes =
-    retainedPcmBytes +
-    inFlightDecodeReservationBytes() +
-    inFlightRemoteTransportReservationBytes() +
-    encodedReceiveReservationBytes() +
-    transportBytes;
-  if (
-    !Number.isFinite(estimatedWorkingSetBytes) ||
-    estimatedWorkingSetBytes > budget.maxDecodeWorkingSetBytes
-  ) {
-    throw new AudioDecodeAdmissionError(
-      'transport-working-set',
-      estimatedWorkingSetBytes,
-      budget.maxDecodeWorkingSetBytes,
-      options.fileName,
-    );
-  }
-  return estimatedWorkingSetBytes;
-}
-
-/** Atomically check all remote/decode leases and reserve this transport. */
-export function reserveRemoteTransportMemoryWithinBudget(
-  encodedBytes: number,
-  options: Pick<DecodeAdmissionOptions, 'budget' | 'fileName' | 'retainedPcmBytes'> = {},
-): RemoteTransportMemoryReservation {
-  assertRemoteTransportMemoryWithinBudget(encodedBytes, options);
-  return reserveRemoteTransportMemory(encodedBytes);
-}
-
-export function isAudioDecodeAdmissionError(error: unknown): error is AudioDecodeAdmissionError {
-  return error instanceof AudioDecodeAdmissionError;
+  return decodedPcmBytes + Math.max(0, encodedBytes) * ENCODED_PEAK_COPIES;
 }
 
 /** @internal Test-only snapshot of the global memory ledger. */
@@ -836,19 +468,13 @@ export function memoryReservationStatsForTests(): {
   remoteTransportBytes: number;
   encodedReceiveBytes: number;
   encodedReceiveCount: number;
-  waitableEncodedReceiveCount: number;
 } {
-  let encodedReceiveBytes = 0;
-  let waitableEncodedReceiveCount = 0;
-  for (const entry of encodedReceiveReservations.values()) {
-    encodedReceiveBytes += entry.bytes;
-    if (entry.waitable) waitableEncodedReceiveCount++;
-  }
+  const total = (entries: ReadonlyMap<number, number>): number =>
+    [...entries.values()].reduce((sum, bytes) => sum + bytes, 0);
   return {
-    decodeBytes: inFlightDecodeReservationBytes(),
-    remoteTransportBytes: inFlightRemoteTransportReservationBytes(),
-    encodedReceiveBytes,
+    decodeBytes: total(inFlightDecodeReservations),
+    remoteTransportBytes: total(inFlightRemoteTransportReservations),
+    encodedReceiveBytes: total(encodedReceiveReservations),
     encodedReceiveCount: encodedReceiveReservations.size,
-    waitableEncodedReceiveCount,
   };
 }

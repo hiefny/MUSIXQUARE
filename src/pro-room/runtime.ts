@@ -52,7 +52,6 @@ import { applyPlaylistProjection, moveQueueItemBefore } from '../player/queue-mo
 import {
   getTrackKeyFromItem,
   isTrackFailed,
-  liveAudioBufferPcmBytes,
   setCurrentAudioBuffer,
   setPendingRecoveryTarget,
 } from '../player/_state.ts';
@@ -61,10 +60,7 @@ import {
   forgetTrackLoadFailureNotice,
   isTrackLoadFailureNoticed,
 } from '../player/track-load-notice.ts';
-import {
-  isAudioDecodeAdmissionError,
-  reserveEncodedReceiveMemoryWithinBudget,
-} from '../player/decode-admission.ts';
+import { reserveEncodedReceiveMemory } from '../player/decode-admission.ts';
 import {
   applyPlaylistQueueModeState,
   capturePlaylistQueueModeState,
@@ -1318,18 +1314,12 @@ function startProRoomFileDownload(
         }
       }
 
-      let receiveReservation: ReturnType<typeof reserveEncodedReceiveMemoryWithinBudget> | null =
-        null;
+      // A background GET assembles byte chunks while the current PCM remains
+      // live, so the shared receive ledger holds it until it ends.
+      const receiveReservation = owner.startedAsPreload
+        ? reserveEncodedReceiveMemory(source.byteLength)
+        : null;
       try {
-        // A background GET assembles byte chunks while the current PCM remains
-        // live. Reuse the shared receive ledger for that overlap; foreground
-        // selection already releases the old PCM before resolving this hook.
-        if (owner.startedAsPreload) {
-          receiveReservation = reserveEncodedReceiveMemoryWithinBudget(source.byteLength, {
-            fileName: item.name,
-            retainedPcmBytes: liveAudioBufferPcmBytes(),
-          });
-        }
         const file = await transfer.download({
           code: lease.roomCode,
           name: item.name,
@@ -1372,15 +1362,11 @@ function startProRoomFileDownload(
     .catch((error) => {
       if (owner.controller.signal.aborted || !isDownloadLeaseCurrent(lease)) return null;
       if (owner.mode === 'preload') {
-        if (isAudioDecodeAdmissionError(error)) {
-          log.debug('[PRO] Background media preload skipped by RAM admission');
+        log.warn('[PRO] Background media preload failed', error);
+        if (owner.startedAtNetworkReturn !== networkReturnCount && bridge.connected) {
+          schedulePreload();
         } else {
-          log.warn('[PRO] Background media preload failed', error);
-          if (owner.startedAtNetworkReturn !== networkReturnCount && bridge.connected) {
-            schedulePreload();
-          } else {
-            failedPreloadOwed = true;
-          }
+          failedPreloadOwed = true;
         }
         return null;
       }

@@ -21,6 +21,7 @@
     "cloudflare/pro-room-session-contract.ts",
     "cloudflare/pro-room-storage.ts",
     "cloudflare/remote-share-contract.ts",
+    "cloudflare/room-limits.ts",
     "cloudflare/room-service-routes.ts",
     "cloudflare/signaling-transport.ts",
     "cloudflare/status-contract.ts",

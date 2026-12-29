@@ -122,7 +122,7 @@ beforeAll(async () => {
           constructor(state, env) { super(state, env); this.observedState = state; }
           fetch(request) {
             if (new URL(request.url).pathname === '/__snapshot') {
-              return this.enqueueHostAdmission(async () => {
+              return this.enqueueStandardAdmission(async () => {
                 const bindings = await this.observedState.storage.get('guestReconnectBindings');
                 return Response.json({
                   guests: [...this.guests.keys()].sort(),

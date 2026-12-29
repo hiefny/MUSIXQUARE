@@ -11,6 +11,7 @@ import {
 import {
   CHUNK_SIZE,
   MSG,
+  REMOTE_SHARE_MAX_BYTES,
   RTC_INTERRUPTION_GRACE_MS,
   SIGNALING_RECONNECT_ADMISSION_TIMEOUT_MS,
 } from '../../core/constants.ts';
@@ -306,7 +307,7 @@ function isRemoteShareUploadAssertionRequest(value: RemoteShareUploadAssertionRe
     REMOTE_SHARE_UPLOAD_QUEUE_ITEM_ID_RE.test(value.queueItemId) &&
     Number.isSafeInteger(value.size) &&
     value.size > 0 &&
-    value.size <= 200 * 1024 * 1024 &&
+    value.size <= REMOTE_SHARE_MAX_BYTES &&
     REMOTE_SHARE_UPLOAD_ASSERTION_BODY_SHA256_RE.test(value.bodySha256)
   );
 }

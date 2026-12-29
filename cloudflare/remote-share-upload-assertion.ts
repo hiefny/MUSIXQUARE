@@ -3,6 +3,7 @@ import {
   isRemoteShareRequestId,
   remoteShareFormat,
 } from './remote-share-contract.ts';
+import { ROOM_FILE_MAX_BYTES } from './room-limits.ts';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false });
@@ -61,7 +62,6 @@ const ASSERTION_TOKEN_MAX_LENGTH = 4096;
 const ASSERTION_SIGNING_PURPOSE = 'remote-share-upload-assertion:v1';
 const HMAC_SECRET_MIN_LENGTH = 32;
 const ASSERTION_KEYRING_MAX_LENGTH = 4096;
-const REMOTE_SHARE_MAX_BYTES = 200 * 1024 * 1024;
 const STANDARD_ROOM_CODE_RE = /^[1-9]\d{5}$/;
 const PEER_ID_RE = /^[A-Za-z0-9_-]{1,96}$/;
 const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -216,7 +216,7 @@ function validBoundFields(value: unknown): value is RemoteShareUploadAssertionIn
     typeof candidate.size === 'number' &&
     Number.isSafeInteger(candidate.size) &&
     candidate.size > 0 &&
-    candidate.size <= REMOTE_SHARE_MAX_BYTES &&
+    candidate.size <= ROOM_FILE_MAX_BYTES &&
     isRemoteShareActorId(candidate.actorId) &&
     isRemoteShareRequestId(candidate.requestId) &&
     validBodySha256(candidate.bodySha256)

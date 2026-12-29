@@ -1,6 +1,7 @@
 // Resource owner: RO-07, RO-08, RO-53 (signaling broadcast delivery, asset
 // duration reads and the browser receipt ledger; see
 // docs/design/resource-ownership-registry.md).
+import { ROOM_FILE_MAX_BYTES as ASSET_MAX_BYTES, ROOM_PLAYLIST_COUNT } from './room-limits.ts';
 import { roomServiceRoutes, SIGNALING_BROADCAST_PATH } from './room-service-routes.ts';
 import { PRO_SIGNALING_TICKET_VERSION, PRO_SIGNALING_TICKET_KIND } from './signaling-transport.ts';
 import { roomStorage } from './pro-room-storage.ts';
@@ -63,7 +64,6 @@ import {
   isPlaylistSlot,
   parseStoredPlaylistSlots,
   playlistItemsAt,
-  PRO_ROOM_PLAYLIST_SLOT_COUNT,
   referencedPlaylistAssetIds,
   storedPlaylistSlots,
   summarizePlaylistSlots,
@@ -1234,7 +1234,6 @@ function exactInternalRoomGeneration(request: Request, payload: unknown) {
 }
 
 const ROOM_QUOTA_BYTES = 1024 * 1024 * 1024;
-const ASSET_MAX_BYTES = 200 * 1024 * 1024;
 const DEVELOPER_YOUTUBE_BATCH_MAX_ITEMS = 100;
 const YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS = 5000;
 const DEVELOPER_REMOVE_MANY_MAX_ITEMS = 20;
@@ -2828,7 +2827,7 @@ function developerPlaylistQueue(room: ProRoomState, slot: number, requesterKeyId
 }
 
 function isDeveloperPlaylistNumber(value: unknown): value is number {
-  return isSafeInteger(value) && value >= 1 && value <= PRO_ROOM_PLAYLIST_SLOT_COUNT;
+  return isSafeInteger(value) && value >= 1 && value <= ROOM_PLAYLIST_COUNT;
 }
 
 function parseDeveloperCommand(value: unknown): DeveloperControlCommand | null {
@@ -4881,7 +4880,7 @@ function wellFormedPlaylistSlots(room: ProRoomState) {
   return (
     new Set(ids).size === ids.length &&
     isPlaylistSlot(slots.activeSlot) &&
-    slots.inactive.length === PRO_ROOM_PLAYLIST_SLOT_COUNT &&
+    slots.inactive.length === ROOM_PLAYLIST_COUNT &&
     slots.inactive[slots.activeSlot]?.length === 0
   );
 }
@@ -8730,7 +8729,7 @@ export class MusixquareProRoom {
     const activeSlot = this.activePlaylistSlot();
     // Ordinals resolve per playlist: "track 34 of playlist 2" is the 34th
     // item of slot 1, whichever playlist is active.
-    const playlists = Array.from({ length: PRO_ROOM_PLAYLIST_SLOT_COUNT }, (_, slot) => {
+    const playlists = Array.from({ length: ROOM_PLAYLIST_COUNT }, (_, slot) => {
       const items = playlistItemsAt(this.activeRoom.playlist, this.activeRoom.playlistSlots, slot);
       return {
         playlist: slot + 1,
@@ -18678,7 +18677,7 @@ export class MusixquareProRoom {
     if (
       !Array.isArray(targetSlots) ||
       targetSlots.length < 1 ||
-      targetSlots.length >= PRO_ROOM_PLAYLIST_SLOT_COUNT ||
+      targetSlots.length >= ROOM_PLAYLIST_COUNT ||
       !targetSlots.every(isPlaylistSlot) ||
       new Set(targetSlots).size !== targetSlots.length
     ) {

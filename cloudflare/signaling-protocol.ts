@@ -2,6 +2,7 @@
 import { isOptionalAppBuild } from './app-build-floor-contract.ts';
 import { hasVisibleTextContent } from './display-name-policy.ts';
 import { isRemoteShareActorId, isRemoteShareRequestId } from './remote-share-contract.ts';
+import { ROOM_FILE_MAX_BYTES } from './room-limits.ts';
 import { validateStandardRoomPasswordSetFrame } from './standard-room-pin-membership.ts';
 export const WS_MESSAGE_MAX_BYTES = 64 * 1024;
 export const PRO_REALTIME_BODY_MAX_BYTES = 8 * 1024;
@@ -32,7 +33,6 @@ const SDP_MAX_BYTES = 48 * 1024;
 const ICE_CANDIDATE_MAX_BYTES = 4 * 1024;
 const PRO_SERVER_EVENT_MAX_BYTES = 3 * 1024;
 const PRO_REALTIME_TEXT_MAX_LENGTH = 500;
-const PRO_REALTIME_COMMAND_ID_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
 const PRO_SERVER_EVENT_TYPES = new Set<string>([
   'pro-playback-prepare',
   'pro-playback-commit',
@@ -45,24 +45,18 @@ const REMOTE_SHARE_UPLOAD_ASSERTION_CORRELATION_ID_RE = /^rsaq_[A-Za-z0-9_-]{32}
 const REMOTE_SHARE_UPLOAD_ASSERTION_BODY_SHA256_RE = /^[A-Za-z0-9_-]{43}$/;
 const REMOTE_SHARE_UPLOAD_ASSERTION_QUEUE_ITEM_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const REMOTE_SHARE_MAX_BYTES = 200 * 1024 * 1024;
 const STANDARD_ROOM_PIN_MUTATION_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
-function isUnknownRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
-/** Compatibility predicate for JavaScript Worker consumers. */
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return isUnknownRecord(value);
-}
-
-function hasExactObjectKeys(
+export function hasExactKeys(
   value: unknown,
   required: readonly string[],
   optional: readonly string[] = [],
 ): value is Record<string, unknown> {
-  if (!isUnknownRecord(value)) return false;
+  if (!isRecord(value)) return false;
   const allowed = new Set([...required, ...optional]);
   return (
     required.every((key) => Object.prototype.hasOwnProperty.call(value, key)) &&
@@ -70,22 +64,8 @@ function hasExactObjectKeys(
   );
 }
 
-/** Compatibility predicate for JavaScript Worker consumers. */
-export function hasExactKeys(
-  value: unknown,
-  required: readonly string[],
-  optional: readonly string[] = [],
-): value is Record<string, unknown> {
-  return hasExactObjectKeys(value, required, optional);
-}
-
-function isPeerId(peerId: unknown): peerId is string {
-  return typeof peerId === 'string' && /^[A-Za-z0-9_-]{1,96}$/.test(peerId);
-}
-
-/** Compatibility predicate for JavaScript Worker consumers. */
 export function isValidPeerId(peerId: unknown): peerId is string {
-  return isPeerId(peerId);
+  return typeof peerId === 'string' && /^[A-Za-z0-9_-]{1,96}$/.test(peerId);
 }
 
 function hasValidNegotiationId(message: Record<string, unknown>): boolean {
@@ -137,7 +117,7 @@ function normalizeBoundedJson(
     }
     return result;
   }
-  if (!isUnknownRecord(value)) return undefined;
+  if (!isRecord(value)) return undefined;
   const keys = Object.keys(value);
   if (budget.keys + keys.length > 32) return undefined;
   const result: Record<string, NormalizedJson> = {};
@@ -161,14 +141,14 @@ function normalizeBoundedJson(
 
 export function normalizeProServerEvent(value: unknown): Record<string, NormalizedJson> | null {
   if (
-    !isUnknownRecord(value) ||
+    !isRecord(value) ||
     typeof value.type !== 'string' ||
     !PRO_SERVER_EVENT_TYPES.has(value.type)
   ) {
     return null;
   }
   const normalized = normalizeBoundedJson(value);
-  if (!isUnknownRecord(normalized) || normalized.type !== value.type) return null;
+  if (!isRecord(normalized) || normalized.type !== value.type) return null;
   if (
     normalized.type === 'pro-presence-snapshot' &&
     (typeof normalized.presenceRevision !== 'number' ||
@@ -274,20 +254,6 @@ export type NormalizedProRealtimeFrame =
       type: 'pro-realtime';
       version: 1;
       eventId: string;
-      channel: 'presence';
-      payload: { state: 'active' | 'away' };
-    }
-  | {
-      type: 'pro-realtime';
-      version: 1;
-      eventId: string;
-      channel: 'control-ready';
-      payload: { commandId: string; sequence: number; ready: boolean };
-    }
-  | {
-      type: 'pro-realtime';
-      version: 1;
-      eventId: string;
       channel: 'clock';
       payload: { requestId: number; clientSentAtMs: number };
     }
@@ -300,9 +266,9 @@ export type NormalizedProRealtimeFrame =
     };
 
 function normalizeProBotResult(value: unknown): ProBotResult | null {
-  if (!isUnknownRecord(value) || typeof value.kind !== 'string') return null;
+  if (!isRecord(value) || typeof value.kind !== 'string') return null;
   if (value.kind === 'answer') {
-    return hasExactObjectKeys(value, ['kind', 'text']) &&
+    return hasExactKeys(value, ['kind', 'text']) &&
       typeof value.text === 'string' &&
       value.text.trim().length > 0 &&
       value.text.length <= PRO_REALTIME_TEXT_MAX_LENGTH
@@ -310,7 +276,7 @@ function normalizeProBotResult(value: unknown): ProBotResult | null {
       : null;
   }
   if (value.kind === 'added') {
-    return hasExactObjectKeys(value, ['kind', 'count', 'playbackChanged']) &&
+    return hasExactKeys(value, ['kind', 'count', 'playbackChanged']) &&
       typeof value.count === 'number' &&
       Number.isSafeInteger(value.count) &&
       value.count >= 1 &&
@@ -320,10 +286,10 @@ function normalizeProBotResult(value: unknown): ProBotResult | null {
       : null;
   }
   if (value.kind === 'failed') {
-    return hasExactObjectKeys(value, ['kind']) ? { kind: 'failed' } : null;
+    return hasExactKeys(value, ['kind']) ? { kind: 'failed' } : null;
   }
   if (value.kind === 'rate_limited') {
-    return hasExactObjectKeys(value, ['kind', 'retryAfterSeconds']) &&
+    return hasExactKeys(value, ['kind', 'retryAfterSeconds']) &&
       typeof value.retryAfterSeconds === 'number' &&
       Number.isSafeInteger(value.retryAfterSeconds) &&
       value.retryAfterSeconds >= 1 &&
@@ -344,7 +310,7 @@ function normalizeProSystemMessage(
   value: unknown,
 ): Extract<ProChatPayload, { kind: 'system' }> | null {
   if (
-    !hasExactObjectKeys(value, ['kind', 'text', 'i18nKey'], ['i18nParams']) ||
+    !hasExactKeys(value, ['kind', 'text', 'i18nKey'], ['i18nParams']) ||
     typeof value.text !== 'string' ||
     value.text.length < 1 ||
     value.text.length > PRO_REALTIME_TEXT_MAX_LENGTH ||
@@ -370,10 +336,10 @@ function isProBotCommandText(value: unknown): value is string {
 }
 
 function normalizeProChatPayload(value: unknown): ProChatPayload | null {
-  if (!isUnknownRecord(value) || typeof value.kind !== 'string') return null;
+  if (!isRecord(value) || typeof value.kind !== 'string') return null;
   if (value.kind === 'message') {
     if (
-      !hasExactObjectKeys(value, ['kind', 'text', 'clientTs'], ['botRequestId']) ||
+      !hasExactKeys(value, ['kind', 'text', 'clientTs'], ['botRequestId']) ||
       typeof value.text !== 'string' ||
       value.text.length < 1 ||
       value.text.length > PRO_REALTIME_TEXT_MAX_LENGTH ||
@@ -398,7 +364,7 @@ function normalizeProChatPayload(value: unknown): ProChatPayload | null {
   }
   if (value.kind === 'bot-result') {
     const result = normalizeProBotResult(value.result);
-    return hasExactObjectKeys(value, ['kind', 'requestId', 'result']) &&
+    return hasExactKeys(value, ['kind', 'requestId', 'result']) &&
       typeof value.requestId === 'string' &&
       PRO_REALTIME_EVENT_ID_RE.test(value.requestId) &&
       result
@@ -409,7 +375,7 @@ function normalizeProChatPayload(value: unknown): ProChatPayload | null {
     return normalizeProSystemMessage(value);
   }
   if (value.kind === 'notice') {
-    return hasExactObjectKeys(value, ['kind', 'text']) &&
+    return hasExactKeys(value, ['kind', 'text']) &&
       typeof value.text === 'string' &&
       hasVisibleTextContent(value.text) &&
       value.text.length <= PRO_REALTIME_TEXT_MAX_LENGTH
@@ -417,15 +383,15 @@ function normalizeProChatPayload(value: unknown): ProChatPayload | null {
       : null;
   }
   if (value.kind === 'clear' || value.kind === 'notice-clear') {
-    return hasExactObjectKeys(value, ['kind']) ? { kind: value.kind } : null;
+    return hasExactKeys(value, ['kind']) ? { kind: value.kind } : null;
   }
   if (value.kind === 'freeze' || value.kind === 'filter') {
-    return hasExactObjectKeys(value, ['kind', 'on']) && typeof value.on === 'boolean'
+    return hasExactKeys(value, ['kind', 'on']) && typeof value.on === 'boolean'
       ? { kind: value.kind, on: value.on }
       : null;
   }
   if (value.kind === 'slowmode') {
-    return hasExactObjectKeys(value, ['kind', 'seconds']) &&
+    return hasExactKeys(value, ['kind', 'seconds']) &&
       typeof value.seconds === 'number' &&
       Number.isSafeInteger(value.seconds) &&
       value.seconds >= 0 &&
@@ -434,15 +400,15 @@ function normalizeProChatPayload(value: unknown): ProChatPayload | null {
       : null;
   }
   if (value.kind === 'mute') {
-    return hasExactObjectKeys(value, ['kind', 'targetParticipantId', 'on']) &&
-      isPeerId(value.targetParticipantId) &&
+    return hasExactKeys(value, ['kind', 'targetParticipantId', 'on']) &&
+      isValidPeerId(value.targetParticipantId) &&
       typeof value.on === 'boolean'
       ? { kind: 'mute', targetParticipantId: value.targetParticipantId, on: value.on }
       : null;
   }
   if (value.kind === 'whisper') {
-    return hasExactObjectKeys(value, ['kind', 'targetParticipantId', 'text']) &&
-      isPeerId(value.targetParticipantId) &&
+    return hasExactKeys(value, ['kind', 'targetParticipantId', 'text']) &&
+      isValidPeerId(value.targetParticipantId) &&
       typeof value.text === 'string' &&
       hasVisibleTextContent(value.text) &&
       value.text.length <= PRO_REALTIME_TEXT_MAX_LENGTH
@@ -467,7 +433,7 @@ function normalizeProSystemAudioSignalBase(
   value: Record<string, unknown>,
 ): ProSystemAudioSignalBase | null {
   if (
-    !isPeerId(value.targetParticipantId) ||
+    !isValidPeerId(value.targetParticipantId) ||
     (value.direction !== 'publisher' && value.direction !== 'subscriber') ||
     typeof value.generation !== 'number' ||
     !Number.isSafeInteger(value.generation) ||
@@ -500,7 +466,7 @@ function normalizeProSystemAudioCandidate(
   value: unknown,
 ): Extract<ProSystemAudioSignalPayload, { kind: 'candidate' }>['candidate'] | null {
   if (
-    !hasExactObjectKeys(value, ['candidate'], ['sdpMid', 'sdpMLineIndex', 'usernameFragment']) ||
+    !hasExactKeys(value, ['candidate'], ['sdpMid', 'sdpMLineIndex', 'usernameFragment']) ||
     !isValidIceCandidate(value)
   ) {
     return null;
@@ -559,7 +525,7 @@ function isCandidateFreeProSystemAudioSdp(sdp: string): boolean {
 }
 
 function normalizeProSystemAudioSignalPayload(value: unknown): ProSystemAudioSignalPayload | null {
-  if (!isUnknownRecord(value) || typeof value.kind !== 'string') return null;
+  if (!isRecord(value) || typeof value.kind !== 'string') return null;
   const base = normalizeProSystemAudioSignalBase(value);
   if (!base) return null;
 
@@ -567,16 +533,14 @@ function normalizeProSystemAudioSignalPayload(value: unknown): ProSystemAudioSig
     if (
       base.direction !== 'publisher' ||
       (value.phase !== 'probe' && value.phase !== 'media') ||
-      !hasExactObjectKeys(value.description, ['type', 'sdp']) ||
+      !hasExactKeys(value.description, ['type', 'sdp']) ||
       !isValidSdp(value.description, 'offer') ||
       !isCandidateFreeProSystemAudioSdp(value.description.sdp)
     ) {
       return null;
     }
     if (value.phase === 'probe') {
-      if (
-        !hasExactObjectKeys(value, [...PRO_SYSTEM_AUDIO_SIGNAL_COMMON_KEYS, 'phase', 'description'])
-      ) {
+      if (!hasExactKeys(value, [...PRO_SYSTEM_AUDIO_SIGNAL_COMMON_KEYS, 'phase', 'description'])) {
         return null;
       }
       return {
@@ -588,7 +552,7 @@ function normalizeProSystemAudioSignalPayload(value: unknown): ProSystemAudioSig
       };
     }
     if (
-      !hasExactObjectKeys(value, [
+      !hasExactKeys(value, [
         ...PRO_SYSTEM_AUDIO_SIGNAL_COMMON_KEYS,
         'phase',
         'description',
@@ -611,14 +575,10 @@ function normalizeProSystemAudioSignalPayload(value: unknown): ProSystemAudioSig
 
   if (value.kind === 'answer') {
     if (
-      !hasExactObjectKeys(value, [
-        ...PRO_SYSTEM_AUDIO_SIGNAL_COMMON_KEYS,
-        'phase',
-        'description',
-      ]) ||
+      !hasExactKeys(value, [...PRO_SYSTEM_AUDIO_SIGNAL_COMMON_KEYS, 'phase', 'description']) ||
       base.direction !== 'subscriber' ||
       (value.phase !== 'probe' && value.phase !== 'media') ||
-      !hasExactObjectKeys(value.description, ['type', 'sdp']) ||
+      !hasExactKeys(value.description, ['type', 'sdp']) ||
       !isValidSdp(value.description, 'answer') ||
       !isCandidateFreeProSystemAudioSdp(value.description.sdp)
     ) {
@@ -634,7 +594,7 @@ function normalizeProSystemAudioSignalPayload(value: unknown): ProSystemAudioSig
   }
 
   if (value.kind === 'candidate') {
-    if (!hasExactObjectKeys(value, [...PRO_SYSTEM_AUDIO_SIGNAL_COMMON_KEYS, 'candidate'])) {
+    if (!hasExactKeys(value, [...PRO_SYSTEM_AUDIO_SIGNAL_COMMON_KEYS, 'candidate'])) {
       return null;
     }
     const candidate = normalizeProSystemAudioCandidate(value.candidate);
@@ -643,7 +603,7 @@ function normalizeProSystemAudioSignalPayload(value: unknown): ProSystemAudioSig
 
   if (value.kind === 'close') {
     if (
-      !hasExactObjectKeys(value, [...PRO_SYSTEM_AUDIO_SIGNAL_COMMON_KEYS, 'reason']) ||
+      !hasExactKeys(value, [...PRO_SYSTEM_AUDIO_SIGNAL_COMMON_KEYS, 'reason']) ||
       (value.reason !== 'stopped' && value.reason !== 'fallback' && value.reason !== 'superseded')
     ) {
       return null;
@@ -656,12 +616,12 @@ function normalizeProSystemAudioSignalPayload(value: unknown): ProSystemAudioSig
 
 export function normalizeProRealtimeFrame(value: unknown): NormalizedProRealtimeFrame | null {
   if (
-    !hasExactObjectKeys(value, ['type', 'version', 'eventId', 'channel', 'payload']) ||
+    !hasExactKeys(value, ['type', 'version', 'eventId', 'channel', 'payload']) ||
     value.type !== 'pro-realtime' ||
     value.version !== 1 ||
     typeof value.eventId !== 'string' ||
     !PRO_REALTIME_EVENT_ID_RE.test(value.eventId) ||
-    !isUnknownRecord(value.payload)
+    !isRecord(value.payload)
   ) {
     return null;
   }
@@ -677,48 +637,9 @@ export function normalizeProRealtimeFrame(value: unknown): NormalizedProRealtime
       payload,
     };
   }
-  if (value.channel === 'presence') {
-    if (
-      !hasExactObjectKeys(value.payload, ['state']) ||
-      (value.payload.state !== 'active' && value.payload.state !== 'away')
-    ) {
-      return null;
-    }
-    return {
-      type: 'pro-realtime',
-      version: 1,
-      eventId: value.eventId,
-      channel: 'presence',
-      payload: { state: value.payload.state },
-    };
-  }
-  if (value.channel === 'control-ready') {
-    if (
-      !hasExactObjectKeys(value.payload, ['commandId', 'sequence', 'ready']) ||
-      typeof value.payload.commandId !== 'string' ||
-      !PRO_REALTIME_COMMAND_ID_RE.test(value.payload.commandId) ||
-      typeof value.payload.sequence !== 'number' ||
-      !Number.isSafeInteger(value.payload.sequence) ||
-      value.payload.sequence < 0 ||
-      typeof value.payload.ready !== 'boolean'
-    ) {
-      return null;
-    }
-    return {
-      type: 'pro-realtime',
-      version: 1,
-      eventId: value.eventId,
-      channel: 'control-ready',
-      payload: {
-        commandId: value.payload.commandId,
-        sequence: value.payload.sequence,
-        ready: value.payload.ready,
-      },
-    };
-  }
   if (value.channel === 'clock') {
     if (
-      !hasExactObjectKeys(value.payload, ['requestId', 'clientSentAtMs']) ||
+      !hasExactKeys(value.payload, ['requestId', 'clientSentAtMs']) ||
       typeof value.payload.requestId !== 'number' ||
       !Number.isSafeInteger(value.payload.requestId) ||
       value.payload.requestId < 0 ||
@@ -758,7 +679,7 @@ function isValidSdp<Type extends 'offer' | 'answer'>(
   value: unknown,
   expectedType: Type,
 ): value is { type: Type; sdp: string } {
-  if (!isUnknownRecord(value) || value.type !== expectedType || typeof value.sdp !== 'string') {
+  if (!isRecord(value) || value.type !== expectedType || typeof value.sdp !== 'string') {
     return false;
   }
   const bytes = utf8ByteLength(value.sdp);
@@ -766,7 +687,7 @@ function isValidSdp<Type extends 'offer' | 'answer'>(
 }
 
 function isOversizedSdp(value: unknown): boolean {
-  if (!isUnknownRecord(value) || typeof value.sdp !== 'string') return false;
+  if (!isRecord(value) || typeof value.sdp !== 'string') return false;
   const bytes = utf8ByteLength(value.sdp);
   return bytes !== null && bytes > SDP_MAX_BYTES;
 }
@@ -774,7 +695,7 @@ function isOversizedSdp(value: unknown): boolean {
 function isValidIceCandidate(
   value: unknown,
 ): value is Record<string, unknown> & { candidate: string } {
-  if (!isUnknownRecord(value) || typeof value.candidate !== 'string') return false;
+  if (!isRecord(value) || typeof value.candidate !== 'string') return false;
   const candidateBytes = utf8ByteLength(JSON.stringify(value));
   if (candidateBytes === null || candidateBytes > ICE_CANDIDATE_MAX_BYTES) return false;
   if (value.sdpMid !== undefined && value.sdpMid !== null && typeof value.sdpMid !== 'string') {
@@ -800,24 +721,24 @@ function isValidIceCandidate(
 }
 
 function isOversizedIceCandidate(value: unknown): boolean {
-  if (!isUnknownRecord(value)) return false;
+  if (!isRecord(value)) return false;
   const bytes = utf8ByteLength(JSON.stringify(value));
   return bytes !== null && bytes > ICE_CANDIDATE_MAX_BYTES;
 }
 export function validateIncomingMessage(message: unknown, role: string): IncomingMessageValidation {
-  if (!isUnknownRecord(message) || typeof message.type !== 'string' || message.type.length > 64) {
+  if (!isRecord(message) || typeof message.type !== 'string' || message.type.length > 64) {
     return 'ignore';
   }
   if (role === 'host-pending') {
     // The desired PIN ('' for none) and its mutation ID are required. Every
     // App since 8.4.17 sends both, far below the App build floor.
-    return hasExactObjectKeys(
+    return hasExactKeys(
       message,
       ['type', 'secret', 'desiredRoomPassword', 'pinMutationId'],
       ['accountAssertion', 'appBuild'],
     ) &&
       message.type === 'host-auth' &&
-      isPeerId(message.secret) &&
+      isValidPeerId(message.secret) &&
       isOptionalAppBuild(message.appBuild) &&
       (message.accountAssertion === undefined ||
         (typeof message.accountAssertion === 'string' &&
@@ -849,17 +770,17 @@ export function validateIncomingMessage(message: unknown, role: string): Incomin
     // Repeated guest-auth after admission is intentionally harmless.
     if (message.type === 'guest-auth') return 'ignore';
     if (message.type === 'account-identity-refresh') {
-      return hasExactObjectKeys(message, ['type', 'accountAssertion']) &&
+      return hasExactKeys(message, ['type', 'accountAssertion']) &&
         typeof message.accountAssertion === 'string' &&
         message.accountAssertion.length <= 2048
         ? 'valid'
         : 'ignore';
     }
     if (message.type === 'account-identity-clear') {
-      return hasExactObjectKeys(message, ['type']) ? 'valid' : 'ignore';
+      return hasExactKeys(message, ['type']) ? 'valid' : 'ignore';
     }
     if (message.type === 'account-identity-delete') {
-      return hasExactObjectKeys(message, ['type', 'deletionAssertion']) &&
+      return hasExactKeys(message, ['type', 'deletionAssertion']) &&
         typeof message.deletionAssertion === 'string' &&
         message.deletionAssertion.length <= 2048
         ? 'valid'
@@ -886,43 +807,47 @@ export function validateIncomingMessage(message: unknown, role: string): Incomin
     }
     if (message.type === 'media-answer') {
       if (isOversizedSdp(message.sdp)) return 'oversized';
-      return isPeerId(message.callId) &&
+      return isValidPeerId(message.callId) &&
         isValidSdp(message.sdp, 'answer') &&
         hasValidNegotiationId(message)
         ? 'valid'
         : 'ignore';
     }
     if (message.type === 'media-close') {
-      return isPeerId(message.callId) ? 'valid' : 'ignore';
+      return isValidPeerId(message.callId) ? 'valid' : 'ignore';
     }
     return 'ignore';
   }
 
   if (role !== 'host') return 'ignore';
   if (message.type === 'account-identity-refresh') {
-    return hasExactObjectKeys(message, ['type', 'accountAssertion']) &&
+    return hasExactKeys(message, ['type', 'accountAssertion']) &&
       typeof message.accountAssertion === 'string' &&
       message.accountAssertion.length <= 2048
       ? 'valid'
       : 'ignore';
   }
   if (message.type === 'account-identity-clear') {
-    return hasExactObjectKeys(message, ['type']) ? 'valid' : 'ignore';
+    return hasExactKeys(message, ['type']) ? 'valid' : 'ignore';
   }
   if (message.type === 'account-identity-delete') {
-    return hasExactObjectKeys(message, ['type', 'deletionAssertion']) &&
+    return hasExactKeys(message, ['type', 'deletionAssertion']) &&
       typeof message.deletionAssertion === 'string' &&
       message.deletionAssertion.length <= 2048
       ? 'valid'
       : 'ignore';
   }
   if (message.type === 'room-password-set') {
-    return validateStandardRoomPasswordSetFrame(message, isPeerId, STANDARD_ROOM_PIN_MUTATION_ID_RE)
+    return validateStandardRoomPasswordSetFrame(
+      message,
+      isValidPeerId,
+      STANDARD_ROOM_PIN_MUTATION_ID_RE,
+    )
       ? 'valid'
       : 'ignore';
   }
   if (message.type === 'remote-share-upload-assertion-request') {
-    return hasExactObjectKeys(message, [
+    return hasExactKeys(message, [
       'type',
       'correlationId',
       'actorId',
@@ -944,13 +869,13 @@ export function validateIncomingMessage(message: unknown, role: string): Incomin
       typeof message.size === 'number' &&
       Number.isSafeInteger(message.size) &&
       message.size > 0 &&
-      message.size <= REMOTE_SHARE_MAX_BYTES &&
+      message.size <= ROOM_FILE_MAX_BYTES &&
       typeof message.bodySha256 === 'string' &&
       REMOTE_SHARE_UPLOAD_ASSERTION_BODY_SHA256_RE.test(message.bodySha256)
       ? 'valid'
       : 'ignore';
   }
-  if (!isPeerId(message.to)) return 'ignore';
+  if (!isValidPeerId(message.to)) return 'ignore';
   if (message.type === 'signal-answer') {
     if (isOversizedSdp(message.sdp)) return 'oversized';
     return isValidSdp(message.sdp, 'answer') &&
@@ -967,21 +892,21 @@ export function validateIncomingMessage(message: unknown, role: string): Incomin
   }
   if (message.type === 'media-offer') {
     if (isOversizedSdp(message.sdp)) return 'oversized';
-    return isPeerId(message.callId) &&
+    return isValidPeerId(message.callId) &&
       isValidSdp(message.sdp, 'offer') &&
       hasValidNegotiationId(message)
       ? 'valid'
       : 'ignore';
   }
   if (message.type === 'media-close') {
-    return isPeerId(message.callId) ? 'valid' : 'ignore';
+    return isValidPeerId(message.callId) ? 'valid' : 'ignore';
   }
   return 'ignore';
 }
 
 export function isStandardRoomIdentityMutation(message: unknown): boolean {
   return (
-    isUnknownRecord(message) &&
+    isRecord(message) &&
     (message.type === 'account-identity-refresh' ||
       message.type === 'account-identity-clear' ||
       message.type === 'account-identity-delete')

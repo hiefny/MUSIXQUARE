@@ -20,6 +20,7 @@ import {
   proRoomObjectName,
 } from './pro-room-generation.ts';
 import { PRO_ROOM_MEDIA_COMPLETE_TIMEOUT_MS } from './pro-room-media-timing.ts';
+import { ROOM_FILE_MAX_BYTES as ASSET_MAX_BYTES } from './room-limits.ts';
 import { gateServiceMaintenance } from './service-maintenance.ts';
 import { logErrorClass, warnOncePerMinute } from './worker-log.ts';
 
@@ -167,7 +168,6 @@ const YOUTUBE_PLAYBACK_SUB_INDEX_MAX = 100_000;
 const QUEUE_ITEM_ADDED_BY_VALUES = new Set(['participant', 'current_api_key', 'another_api_key']);
 const PLAYLIST_MAX_ITEMS = 1_000;
 const YOUTUBE_BATCH_MAX_ITEMS = 100;
-const ASSET_MAX_BYTES = 200 * 1024 * 1024;
 const COMMAND_STATUSES = new Set(['pending', 'dispatched', 'applied', 'rejected', 'expired']);
 const COMMAND_RESULT_CODES = new Set([
   'applied',

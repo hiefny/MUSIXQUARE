@@ -104,8 +104,6 @@ describe('public controls and independent compatibility boundaries', () => {
     expect(roomServiceRoutes).toEqual({
       decommission: '/internal/admin/v1/decommission',
       ownerAccountDeleted: '/internal/admin/v1/owner-account-deleted',
-      dispatch: '/internal/developer/v1/dispatch',
-      invalidate: '/internal/developer/v1/invalidate',
     });
     for (const op of ['open', 'send', 'poll', 'close'] as const) {
       expect(bridgePaths[op]).toBe('/internal/standard-http-bridge/v1/' + op);

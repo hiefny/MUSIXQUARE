@@ -43,6 +43,7 @@ import {
   isRemoteShareRequestId,
   remoteShareFormat,
 } from './remote-share-contract.ts';
+import { ROOM_FILE_MAX_BYTES } from './room-limits.ts';
 import {
   consumeAbuseRateLimit,
   gateServiceMaintenance,
@@ -172,9 +173,6 @@ function r2ObjectBody(value: unknown): BodyInit | null {
   return body instanceof ReadableStream || body instanceof Uint8Array ? body : null;
 }
 
-// Cross-layer contract: client selection, protocol descriptors, and
-// stored-object validation all use this fixed 200 MiB whole-object ceiling.
-const REMOTE_SHARE_MAX_BYTES = 200 * 1024 * 1024;
 const DEFAULT_TTL_SECONDS = 60 * 60;
 const DEFAULT_UPLOAD_TOKEN_TTL_SECONDS = 10 * 60;
 const MAX_UPLOAD_TOKEN_TTL_SECONDS = 10 * 60;
@@ -1979,7 +1977,7 @@ async function handleSession(
     !queueItemId ||
     !Number.isSafeInteger(storedSize) ||
     storedSize <= 0 ||
-    storedSize > REMOTE_SHARE_MAX_BYTES
+    storedSize > ROOM_FILE_MAX_BYTES
   ) {
     return json(request, env, { error: 'invalid upload session request' }, 400);
   }
@@ -2303,7 +2301,7 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
     !safeQueueItemId(payload.queueItemId) ||
     !isSafeInteger(payload.storedSize) ||
     payload.storedSize <= 0 ||
-    payload.storedSize > REMOTE_SHARE_MAX_BYTES ||
+    payload.storedSize > ROOM_FILE_MAX_BYTES ||
     typeof payload.cleanupToken !== 'string' ||
     payload.cleanupToken.length === 0 ||
     payload.cleanupToken.length > CLEANUP_TOKEN_MAX_LENGTH ||
@@ -2349,7 +2347,7 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
   const storedCleanupPayload = await verifyCleanupToken(storedCleanupToken, secret);
   if (
     object.size !== storedSize ||
-    object.size > REMOTE_SHARE_MAX_BYTES ||
+    object.size > ROOM_FILE_MAX_BYTES ||
     metadataStoredSize !== storedSize ||
     storedFormat !== remoteShareFormat.storedObject ||
     storedRoomId !== roomId ||
@@ -2495,7 +2493,7 @@ async function handleDownload(
     payload.storageFormat !== remoteShareFormat.storedObject ||
     !isSafeInteger(payload.storedSize) ||
     payload.storedSize <= 0 ||
-    payload.storedSize > REMOTE_SHARE_MAX_BYTES ||
+    payload.storedSize > ROOM_FILE_MAX_BYTES ||
     !isSafeInteger(payload.iat) ||
     payload.iat <= 0 ||
     payload.iat > now + 60_000 ||
@@ -2534,7 +2532,7 @@ async function handleDownload(
   const storedCleanupPayload = await verifyCleanupToken(storedCleanupToken, secret);
   if (
     object.size !== payload.storedSize ||
-    object.size > REMOTE_SHARE_MAX_BYTES ||
+    object.size > ROOM_FILE_MAX_BYTES ||
     metadataStoredSize !== payload.storedSize ||
     storedFormat !== payload.storageFormat ||
     storedRoomId !== roomId ||
@@ -2734,7 +2732,7 @@ function validQuotaReservation(
     value.objectKey === key &&
     isSafeInteger(value.storedSize) &&
     value.storedSize > 0 &&
-    value.storedSize <= REMOTE_SHARE_MAX_BYTES &&
+    value.storedSize <= ROOM_FILE_MAX_BYTES &&
     isSafeInteger(value.expiresAt) &&
     typeof value.cleanupToken === 'string' &&
     value.cleanupToken.length <= CLEANUP_TOKEN_MAX_LENGTH &&
@@ -2806,7 +2804,7 @@ function parseQuotaReservation(body: unknown): ParsedQuotaReservation | null {
     body.objectKey !== key ||
     !Number.isSafeInteger(storedSize) ||
     storedSize <= 0 ||
-    storedSize > REMOTE_SHARE_MAX_BYTES ||
+    storedSize > ROOM_FILE_MAX_BYTES ||
     !Number.isSafeInteger(expiresAt) ||
     cleanupToken.length > CLEANUP_TOKEN_MAX_LENGTH ||
     !SIGNED_TOKEN_RE.test(cleanupToken)

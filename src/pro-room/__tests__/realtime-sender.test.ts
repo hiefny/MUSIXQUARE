@@ -22,11 +22,11 @@ describe('deferred PRO realtime sender', () => {
       await import('../realtime-sender.ts');
     const send = vi.fn(() => false);
     bindProRoomRealtimeSender(send);
-    expect(sendProRoomRealtime('presence', { active: true })).toBe(false);
+    expect(sendProRoomRealtime('chat', { text: 'before reconnect' })).toBe(false);
     send.mockReturnValue(true);
     expect(sendProRoomRealtime('chat', { text: 'after reconnect' })).toBe(true);
     expect(send.mock.calls).toEqual([
-      ['presence', { active: true }],
+      ['chat', { text: 'before reconnect' }],
       ['chat', { text: 'after reconnect' }],
     ]);
   });

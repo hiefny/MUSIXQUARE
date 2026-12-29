@@ -5,7 +5,10 @@ import {
   PRO_ROOM_FACADE_PREFIX,
   PRO_ROOM_ENTRY_TICKET_HEADER,
   PRO_ROOM_KNOWN_PLAYLIST_HEADER,
+  PRO_ROOM_MEDIA_MAX_DURATION_SECONDS,
+  PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
   PRO_ROOM_PLAYING_CHECKPOINT_HEADER,
+  PRO_ROOM_YOUTUBE_SUB_INDEX_MAX,
   proRoomPath,
   SYSTEM_AUDIO_END_REASON_HEADER,
   type ProRoomPlayingCheckpoint,
@@ -95,10 +98,6 @@ const MAX_BOT_RESPONSE_JSON_BYTES = 8 * 1024;
 const MAX_NAME_LENGTH = 2048;
 const MAX_BOT_PROMPT_LENGTH = 500;
 const MAX_BOT_SUMMARY_LENGTH = 2000;
-// Same as pro-room-worker.ts, which says why.
-const PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;
-/** The length of a file or a video that ends. */
-const MEDIA_MAX_DURATION_SECONDS = 7 * 24 * 60 * 60;
 const MAX_URL_LENGTH = 8192;
 const MAX_UPLOAD_HEADERS = 16;
 const MAX_UPLOAD_HEADER_VALUE_LENGTH = 2048;
@@ -1407,7 +1406,7 @@ function validatePlaybackCommand(command: ProRoomPlaybackCommand): ProRoomPlayba
     if (
       !Number.isFinite(command.positionSeconds) ||
       command.positionSeconds < 0 ||
-      command.positionSeconds > PLAYBACK_MAX_POSITION_SECONDS
+      command.positionSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS
     ) {
       throw new ProRoomApiError('INVALID_PLAYBACK_POSITION');
     }
@@ -1425,7 +1424,7 @@ function validatePlaybackCommand(command: ProRoomPlaybackCommand): ProRoomPlayba
     (hasSubIndex &&
       (!Number.isSafeInteger(command.youtubeSubIndex) ||
         (command.youtubeSubIndex as number) < 0 ||
-        (command.youtubeSubIndex as number) > 100_000))
+        (command.youtubeSubIndex as number) > PRO_ROOM_YOUTUBE_SUB_INDEX_MAX))
   ) {
     throw new ProRoomApiError('INVALID_YOUTUBE_IDENTITY');
   }
@@ -1434,7 +1433,7 @@ function validatePlaybackCommand(command: ProRoomPlaybackCommand): ProRoomPlayba
       command.positionSeconds !== undefined &&
       (!Number.isFinite(command.positionSeconds) ||
         command.positionSeconds < 0 ||
-        command.positionSeconds > PLAYBACK_MAX_POSITION_SECONDS)
+        command.positionSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS)
     ) {
       throw new ProRoomApiError('INVALID_PLAYBACK_POSITION');
     }
@@ -1444,11 +1443,11 @@ function validatePlaybackCommand(command: ProRoomPlaybackCommand): ProRoomPlayba
     (command.mediaKind !== 'file' && command.mediaKind !== 'youtube') ||
     !Number.isFinite(command.observedPositionSeconds) ||
     command.observedPositionSeconds < 0 ||
-    command.observedPositionSeconds > PLAYBACK_MAX_POSITION_SECONDS ||
+    command.observedPositionSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS ||
     (command.durationSeconds !== null &&
       (!Number.isFinite(command.durationSeconds) ||
         command.durationSeconds <= 0 ||
-        command.durationSeconds > PLAYBACK_MAX_POSITION_SECONDS)) ||
+        command.durationSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS)) ||
     (command.mediaKind === 'youtube' && (!hasVideoId || !hasSubIndex)) ||
     (command.mediaKind === 'file' && (hasVideoId || hasSubIndex))
   ) {
@@ -1860,7 +1859,7 @@ export class ProRoomApiClient {
       input.durationSeconds !== undefined &&
       (!Number.isFinite(input.durationSeconds) ||
         input.durationSeconds <= 0 ||
-        input.durationSeconds > MEDIA_MAX_DURATION_SECONDS ||
+        input.durationSeconds > PRO_ROOM_MEDIA_MAX_DURATION_SECONDS ||
         input.status !== 'ready')
     ) {
       throw new ProRoomApiError('INVALID_PLAYBACK_DURATION');
@@ -2421,7 +2420,7 @@ export class ProRoomApiClient {
       input.durationSeconds !== undefined &&
       (!Number.isFinite(input.durationSeconds) ||
         input.durationSeconds <= 0 ||
-        input.durationSeconds > MEDIA_MAX_DURATION_SECONDS)
+        input.durationSeconds > PRO_ROOM_MEDIA_MAX_DURATION_SECONDS)
     ) {
       throw new ProRoomApiError('INVALID_REQUEST', 400);
     }
@@ -2456,7 +2455,7 @@ export class ProRoomApiClient {
       input.byteLength > PRO_ROOM_MAX_ASSET_BYTES ||
       !Number.isFinite(input.durationSeconds) ||
       input.durationSeconds <= 0 ||
-      input.durationSeconds > MEDIA_MAX_DURATION_SECONDS
+      input.durationSeconds > PRO_ROOM_MEDIA_MAX_DURATION_SECONDS
     )
       throw new ProRoomApiError('INVALID_REQUEST', 400);
     await this.#request(`${path}/media/${encodeURIComponent(assetId)}/duration`, {

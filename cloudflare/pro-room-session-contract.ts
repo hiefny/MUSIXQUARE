@@ -11,6 +11,16 @@ export const PRO_ROOMS_PATH = '/v1/rooms';
 /** Coarse platform of the entering device; an iPad's user agent reads as a Mac. */
 export const DEVICE_PLATFORM_HEADER = 'X-MXQR-Device-Platform';
 
+/** The longest file, or video that ends, whose length the App and the room take. */
+export const PRO_ROOM_MEDIA_MAX_DURATION_SECONDS = 7 * 24 * 60 * 60;
+/**
+ * Ten years: a live's position counts from the start of its broadcast, and some
+ * have run for years. The developer API and its schema use the same value.
+ */
+export const PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;
+/** The last place in a YouTube playlist that a playback state or command can name. */
+export const PRO_ROOM_YOUTUBE_SUB_INDEX_MAX = 100_000;
+
 /**
  * Why the room itself ended a share, beside the idle system-audio state it
  * answers with. A header, because the App refuses an unknown key in that state.

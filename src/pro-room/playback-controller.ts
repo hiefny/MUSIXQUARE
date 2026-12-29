@@ -2,7 +2,10 @@ import {
   PRO_ROOM_PLAYBACK_COMMAND_ATTEMPTS,
   PRO_ROOM_PLAYBACK_COMMAND_REQUEST_TIMEOUT_MS,
 } from '../../cloudflare/pro-room-receipt-timing.ts';
-import type { ProRoomPlayingCheckpoint } from '../../cloudflare/pro-room-session-contract.ts';
+import {
+  PRO_ROOM_MEDIA_MAX_DURATION_SECONDS,
+  type ProRoomPlayingCheckpoint,
+} from '../../cloudflare/pro-room-session-contract.ts';
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import { getState } from '../core/state.ts';
@@ -647,7 +650,7 @@ function createImplementation(
         result.durationSeconds === null ||
         !Number.isFinite(result.durationSeconds) ||
         result.durationSeconds <= 0 ||
-        result.durationSeconds > 7 * 24 * 60 * 60 ||
+        result.durationSeconds > PRO_ROOM_MEDIA_MAX_DURATION_SECONDS ||
         !stillCurrent()
       )
         return;

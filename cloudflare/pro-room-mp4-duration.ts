@@ -1,9 +1,10 @@
+import { PRO_ROOM_MEDIA_MAX_DURATION_SECONDS } from './pro-room-session-contract.ts';
+
 type RangeReader = (start: number, end: number) => Promise<Uint8Array>;
 
 const MAX_BOXES = 2048;
 const MAX_DEPTH = 4;
 const MAX_EDIT_ENTRIES = 256;
-const MAX_DURATION_SECONDS = 7 * 24 * 60 * 60;
 
 interface AudioTrackHeader {
   handler: string | null;
@@ -23,7 +24,9 @@ function unsigned64(view: DataView, offset: number): number | null {
 }
 
 function finiteSeconds(value: number): number | null {
-  return Number.isFinite(value) && value > 0 && value <= MAX_DURATION_SECONDS ? value : null;
+  return Number.isFinite(value) && value > 0 && value <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS
+    ? value
+    : null;
 }
 
 /**

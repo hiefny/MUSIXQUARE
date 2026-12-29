@@ -8,7 +8,10 @@ import {
   DEVICE_PLATFORM_HEADER,
   PRO_ROOM_ENTRY_TICKET_HEADER,
   PRO_ROOM_KNOWN_PLAYLIST_HEADER,
+  PRO_ROOM_MEDIA_MAX_DURATION_SECONDS,
+  PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
   PRO_ROOM_PLAYING_CHECKPOINT_HEADER,
+  PRO_ROOM_YOUTUBE_SUB_INDEX_MAX,
   parseProRoomPlayingCheckpoint,
   proSessionSchema,
   proRoomPath,
@@ -1496,15 +1499,9 @@ const SESSION_REVOCATION_REASONS: ReadonlySet<string> = new Set<SessionRevocatio
 const PBKDF2_MAX_ITERATIONS = 100_000;
 const PBKDF2_ITERATIONS = PBKDF2_MAX_ITERATIONS;
 const MAX_DISPLAY_NAME_LENGTH = 64;
-const MAX_MEDIA_NAME_LENGTH = 2048;
 const MAX_TEXT_LENGTH = 2048;
-// Ten years: a live's position counts from the start of its broadcast, and some
-// have run for years. The App, the developer API and its schema use the same value.
-const PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;
 /** How late an entry's own position may arrive and still be on the room's timeline. */
 const PLAYING_CHECKPOINT_TRAVEL_SECONDS = 2;
-/** The length of a file or a video that ends. */
-const MEDIA_MAX_DURATION_SECONDS = 7 * 24 * 60 * 60;
 // The transition barrier and COMMIT lead come from the shared timing home
 // (pro-room-playback-timing.ts). This Worker names the start kind in
 // `timingMode` on every transition it stores and on its PREPARE and COMMIT,
@@ -1936,28 +1933,25 @@ function boundedString(value: unknown, maxLength: number, allowEmpty = false): s
   return result;
 }
 
-function validDeveloperActorName(value: unknown) {
+function validDisplayName(value: unknown) {
   const normalized = boundedString(value, MAX_DISPLAY_NAME_LENGTH);
-  return normalized !== null && isSafeVisibleDisplayName(normalized);
+  return normalized !== null && isSafeVisibleDisplayName(normalized) ? normalized : null;
 }
 
 function signalingDisplayName(value: unknown) {
-  const normalized = boundedString(value, MAX_DISPLAY_NAME_LENGTH);
-  return normalized !== null && isSafeVisibleDisplayName(normalized) ? normalized : 'Peer';
+  return validDisplayName(value) ?? DEFAULT_PEER_DISPLAY_NAME;
 }
 
 // An API key keeps the label it was issued with, which can hold characters that
 // a display name cannot. The notice then names the fallback, and the request runs.
-function queueAdditionActorName(value: unknown, fallback = 'Peer') {
-  const normalized = boundedString(value, MAX_DISPLAY_NAME_LENGTH);
-  const source =
-    normalized !== null && isSafeVisibleDisplayName(normalized) ? normalized : fallback;
+function queueAdditionActorName(value: unknown, fallback = DEFAULT_PEER_DISPLAY_NAME) {
+  const source = validDisplayName(value) ?? fallback;
   let result = '';
   for (const character of source) {
     if (result.length + character.length > 30) break;
     result += character;
   }
-  return result || 'Peer';
+  return result || DEFAULT_PEER_DISPLAY_NAME;
 }
 
 function queueAdditionTrackTitle(value: unknown) {
@@ -2758,7 +2752,7 @@ function developerProjection(
       nowMs > room.playback.updatedAtMs
     ) {
       positionSeconds = Math.min(
-        PLAYBACK_MAX_POSITION_SECONDS,
+        PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
         positionSeconds + (nowMs - room.playback.updatedAtMs) / 1_000,
       );
     }
@@ -2848,7 +2842,7 @@ function parseDeveloperCommand(value: unknown): DeveloperControlCommand | null {
     return hasExactKeys(value, ['type', 'positionSeconds']) &&
       isFiniteNumber(value.positionSeconds) &&
       value.positionSeconds >= 0 &&
-      value.positionSeconds <= PLAYBACK_MAX_POSITION_SECONDS
+      value.positionSeconds <= PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS
       ? { type: 'seek', positionSeconds: value.positionSeconds }
       : null;
   }
@@ -3691,7 +3685,7 @@ function parsePlaybackCandidate(
     typeof value.positionSeconds !== 'number' ||
     !Number.isFinite(value.positionSeconds) ||
     value.positionSeconds < 0 ||
-    value.positionSeconds > PLAYBACK_MAX_POSITION_SECONDS ||
+    value.positionSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS ||
     !isSafeNonNegativeInteger(value.updatedAtMs)
   ) {
     return null;
@@ -3718,30 +3712,28 @@ function parsePlaybackCandidate(
   }
   if (typeof value.queueItemId !== 'string') return null;
   const currentItem = playlistById.get(value.queueItemId);
-  {
+  if (
+    (value.state !== 'playing' && value.state !== 'paused') ||
+    !QUEUE_ITEM_ID_RE.test(value.queueItemId) ||
+    value.queueItemId !== currentQueueItemId ||
+    !currentItem
+  ) {
+    return null;
+  }
+  if (currentItem.source.kind === 'youtube') {
     if (
-      (value.state !== 'playing' && value.state !== 'paused') ||
-      !QUEUE_ITEM_ID_RE.test(value.queueItemId) ||
-      value.queueItemId !== currentQueueItemId ||
-      !currentItem
+      typeof value.youtubeVideoId !== 'string' ||
+      !YOUTUBE_VIDEO_ID_RE.test(value.youtubeVideoId) ||
+      !isSafeNonNegativeInteger(value.youtubeSubIndex) ||
+      value.youtubeSubIndex > PRO_ROOM_YOUTUBE_SUB_INDEX_MAX ||
+      (currentItem.source.videoIds !== undefined &&
+        (value.youtubeSubIndex >= currentItem.source.videoIds.length ||
+          currentItem.source.videoIds[value.youtubeSubIndex] !== value.youtubeVideoId))
     ) {
       return null;
     }
-    if (currentItem.source.kind === 'youtube') {
-      if (
-        typeof value.youtubeVideoId !== 'string' ||
-        !YOUTUBE_VIDEO_ID_RE.test(value.youtubeVideoId) ||
-        !isSafeNonNegativeInteger(value.youtubeSubIndex) ||
-        value.youtubeSubIndex > 100_000 ||
-        (currentItem.source.videoIds !== undefined &&
-          (value.youtubeSubIndex >= currentItem.source.videoIds.length ||
-            currentItem.source.videoIds[value.youtubeSubIndex] !== value.youtubeVideoId))
-      ) {
-        return null;
-      }
-    } else if (value.youtubeVideoId !== null || value.youtubeSubIndex !== null) {
-      return null;
-    }
+  } else if (value.youtubeVideoId !== null || value.youtubeSubIndex !== null) {
+    return null;
   }
   return {
     coordinatorEpoch,
@@ -3765,7 +3757,7 @@ function playbackPositionAt(playback: PlaybackState, nowMs: number) {
     return playback.positionSeconds;
   }
   return Math.min(
-    PLAYBACK_MAX_POSITION_SECONDS,
+    PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
     playback.positionSeconds + (nowMs - playback.updatedAtMs) / 1_000,
   );
 }
@@ -3812,7 +3804,7 @@ function parsePlaybackDurationIdentity(value: unknown): PlaybackDurationIdentity
     hasExactKeys(value, ['queueItemId', 'mediaKind', 'youtubeVideoId', 'youtubeSubIndex']) &&
     matchesPattern(value.youtubeVideoId, YOUTUBE_VIDEO_ID_RE) &&
     isSafeNonNegativeInteger(value.youtubeSubIndex) &&
-    value.youtubeSubIndex <= 100_000
+    value.youtubeSubIndex <= PRO_ROOM_YOUTUBE_SUB_INDEX_MAX
     ? {
         queueItemId: value.queueItemId as string,
         mediaKind: 'youtube',
@@ -4030,7 +4022,7 @@ function parsePlaybackAuthorityCommand(value: unknown): PlaybackAuthorityCommand
     ) &&
       isFiniteNumber(value.positionSeconds) &&
       value.positionSeconds >= 0 &&
-      value.positionSeconds <= PLAYBACK_MAX_POSITION_SECONDS &&
+      value.positionSeconds <= PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS &&
       isOptionalPlaybackTransitionId(value.pendingTransitionId)
       ? {
           type: 'seek',
@@ -4055,12 +4047,13 @@ function parsePlaybackAuthorityCommand(value: unknown): PlaybackAuthorityCommand
       (value.positionSeconds !== undefined &&
         (!isFiniteNumber(value.positionSeconds) ||
           value.positionSeconds < 0 ||
-          value.positionSeconds > PLAYBACK_MAX_POSITION_SECONDS)) ||
+          value.positionSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS)) ||
       (value.youtubeVideoId !== undefined &&
         (typeof value.youtubeVideoId !== 'string' ||
           !YOUTUBE_VIDEO_ID_RE.test(value.youtubeVideoId))) ||
       (value.youtubeSubIndex !== undefined &&
-        (!isSafeNonNegativeInteger(value.youtubeSubIndex) || value.youtubeSubIndex > 100_000))
+        (!isSafeNonNegativeInteger(value.youtubeSubIndex) ||
+          value.youtubeSubIndex > PRO_ROOM_YOUTUBE_SUB_INDEX_MAX))
     ) {
       return null;
     }
@@ -4099,16 +4092,17 @@ function parsePlaybackAuthorityCommand(value: unknown): PlaybackAuthorityCommand
       (value.mediaKind !== 'file' && value.mediaKind !== 'youtube') ||
       !isFiniteNumber(value.observedPositionSeconds) ||
       value.observedPositionSeconds < 0 ||
-      value.observedPositionSeconds > PLAYBACK_MAX_POSITION_SECONDS ||
+      value.observedPositionSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS ||
       (value.durationSeconds !== null &&
         (!isFiniteNumber(value.durationSeconds) ||
           value.durationSeconds <= 0 ||
-          value.durationSeconds > PLAYBACK_MAX_POSITION_SECONDS)) ||
+          value.durationSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS)) ||
       (value.youtubeVideoId !== undefined &&
         (typeof value.youtubeVideoId !== 'string' ||
           !YOUTUBE_VIDEO_ID_RE.test(value.youtubeVideoId))) ||
       (value.youtubeSubIndex !== undefined &&
-        (!isSafeNonNegativeInteger(value.youtubeSubIndex) || value.youtubeSubIndex > 100_000)) ||
+        (!isSafeNonNegativeInteger(value.youtubeSubIndex) ||
+          value.youtubeSubIndex > PRO_ROOM_YOUTUBE_SUB_INDEX_MAX)) ||
       (value.youtubeVideoId === undefined) !== (value.youtubeSubIndex === undefined)
     ) {
       return null;
@@ -5416,7 +5410,7 @@ export class MusixquareProRoom {
       OWNER_TRANSFER_ID_RE.test(pending.transferId || '') &&
       OWNER_TRANSFER_REQUEST_ID_RE.test(pending.requestId || '') &&
       ACCOUNT_ID_RE.test(pending.targetAccountId || '') &&
-      validDeveloperActorName(pending.targetDisplayName) &&
+      validDisplayName(pending.targetDisplayName) !== null &&
       (pending.previousOwnerAccountId === null ||
         ACCOUNT_ID_RE.test(pending.previousOwnerAccountId || '')) &&
       OPAQUE_ID_RE.test(pending.preservedOwnerMemberId || '') &&
@@ -5604,7 +5598,7 @@ export class MusixquareProRoom {
         typeof member === 'object' &&
         !Array.isArray(member) &&
         OPAQUE_ID_RE.test(member.memberId || '') &&
-        validDeveloperActorName(member.displayName) &&
+        validDisplayName(member.displayName) !== null &&
         Number.isSafeInteger(member.displayNumber) &&
         member.displayNumber >= 0 &&
         member.displayNumber <= SESSION_MAX_ITEMS &&
@@ -5635,7 +5629,7 @@ export class MusixquareProRoom {
     }
     if (
       typeof this.activeRoom.ownerDisplayName !== 'string' ||
-      !validDeveloperActorName(this.activeRoom.ownerDisplayName)
+      validDisplayName(this.activeRoom.ownerDisplayName) === null
     ) {
       this.activeRoom.ownerDisplayName = this.activeRoom.ownerAccountId
         ? normalizedMembers[this.activeRoom.ownerAccountId]?.displayName || 'Owner'
@@ -5663,7 +5657,7 @@ export class MusixquareProRoom {
         typeof administrator === 'object' &&
         !Array.isArray(administrator) &&
         administrator.memberId === memberId &&
-        validDeveloperActorName(administrator.displayName) &&
+        validDisplayName(administrator.displayName) !== null &&
         Number.isSafeInteger(administrator.displayNumber) &&
         administrator.displayNumber > 0 &&
         administrator.displayNumber <= SESSION_MAX_ITEMS &&
@@ -5918,7 +5912,7 @@ export class MusixquareProRoom {
           key === playbackDurationIdentityKey(identity) &&
           ((isFiniteNumber(raw.durationSeconds) &&
             raw.durationSeconds > 0 &&
-            raw.durationSeconds <= MEDIA_MAX_DURATION_SECONDS) ||
+            raw.durationSeconds <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS) ||
             (raw.durationSeconds === null && identity.mediaKind === 'youtube')) &&
           isSafeNonNegativeInteger(raw.checkedAtMs)
         ) {
@@ -6092,7 +6086,7 @@ export class MusixquareProRoom {
       asset.roomGeneration === this.activeRoom.roomGeneration &&
       isFiniteNumber(raw.durationSeconds) &&
       raw.durationSeconds > 0 &&
-      raw.durationSeconds <= MEDIA_MAX_DURATION_SECONDS &&
+      raw.durationSeconds <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS &&
       isSafeNonNegativeInteger(raw.checkedAtMs) &&
       // Server lengths from an older reader, and client-supplied 'upload'
       // lengths (8.9.5-8.10.0), may be too short: treat them as absent so a
@@ -6111,7 +6105,9 @@ export class MusixquareProRoom {
           ? evidence.measuredSeconds
           : undefined
         : evidence?.durationSeconds;
-    return isFiniteNumber(measured) && measured > 0 && measured <= MEDIA_MAX_DURATION_SECONDS
+    return isFiniteNumber(measured) &&
+      measured > 0 &&
+      measured <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS
       ? measured
       : null;
   }
@@ -6715,7 +6711,7 @@ export class MusixquareProRoom {
               if (
                 isFiniteNumber(duration) &&
                 duration > 0 &&
-                duration <= MEDIA_MAX_DURATION_SECONDS
+                duration <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS
               )
                 this.storeAssetDuration(current, duration, 'server');
               // A decoded length keeps working without a floor; do not read
@@ -6856,7 +6852,7 @@ export class MusixquareProRoom {
           matchesAsset &&
           isFiniteNumber(durationSeconds) &&
           durationSeconds > 0 &&
-          durationSeconds <= MEDIA_MAX_DURATION_SECONDS;
+          durationSeconds <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS;
         if (!appliesToQueue && !appliesToAsset) return;
         if (readSettledServiceMaintenance(this.env).enabled) return;
         const applied = await this.withStateCapacityRollback(
@@ -6875,7 +6871,7 @@ export class MusixquareProRoom {
                 confirmedNotFound ||
                 (isFiniteNumber(durationSeconds) &&
                   durationSeconds > 0 &&
-                  durationSeconds <= MEDIA_MAX_DURATION_SECONDS))
+                  durationSeconds <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS))
             ) {
               this.storePlaybackDurationEvidence(identity, durationSeconds, 'server', nowMs);
             } else if (appliesToQueue) {
@@ -8752,7 +8748,7 @@ export class MusixquareProRoom {
       };
     });
     return {
-      actorName: queueAdditionActorName(auth.session.displayName, 'Peer'),
+      actorName: queueAdditionActorName(auth.session.displayName),
       room: {
         playlistRevision: this.activeRoom.playlistRevision,
         currentQueueItemId: this.activeRoom.currentQueueItemId,
@@ -13554,7 +13550,7 @@ export class MusixquareProRoom {
     )
       return null;
     const awakePosition = Math.min(
-      PLAYBACK_MAX_POSITION_SECONDS,
+      PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
       playback.positionSeconds + Math.max(0, nowMs - playback.updatedAtMs) / 1_000,
     );
     // The position is as old as the request took to arrive.
@@ -13648,7 +13644,7 @@ export class MusixquareProRoom {
     if (this.activeRoom.runtime === 'sleeping') return;
     if (this.activeRoom.playback.state === 'playing' && this.activeRoom.playback.updatedAtMs > 0) {
       this.activeRoom.playback.positionSeconds = Math.min(
-        PLAYBACK_MAX_POSITION_SECONDS,
+        PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
         this.activeRoom.playback.positionSeconds +
           Math.max(0, (nowMs - this.activeRoom.playback.updatedAtMs) / 1000),
       );
@@ -14153,7 +14149,10 @@ export class MusixquareProRoom {
       (candidate) => candidate.queueItemId === queueItemId,
     );
     if (!item || (state !== 'playing' && state !== 'paused')) return null;
-    const boundedPosition = Math.min(PLAYBACK_MAX_POSITION_SECONDS, Math.max(0, positionSeconds));
+    const boundedPosition = Math.min(
+      PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
+      Math.max(0, positionSeconds),
+    );
     if (item.source.kind === 'youtube') {
       let youtubeVideoId;
       let youtubeSubIndex;
@@ -14195,7 +14194,7 @@ export class MusixquareProRoom {
       if (
         !YOUTUBE_VIDEO_ID_RE.test(youtubeVideoId || '') ||
         !isSafeNonNegativeInteger(youtubeSubIndex) ||
-        youtubeSubIndex > 100_000
+        youtubeSubIndex > PRO_ROOM_YOUTUBE_SUB_INDEX_MAX
       ) {
         return null;
       }
@@ -18035,7 +18034,7 @@ export class MusixquareProRoom {
         parsed.value.durationSeconds !== null &&
         (!isFiniteNumber(parsed.value.durationSeconds) ||
           parsed.value.durationSeconds <= 0 ||
-          parsed.value.durationSeconds > MEDIA_MAX_DURATION_SECONDS)) ||
+          parsed.value.durationSeconds > PRO_ROOM_MEDIA_MAX_DURATION_SECONDS)) ||
       (parsed.value.status !== 'ready' && parsed.value.status !== 'failed')
     ) {
       return errorResponse('INVALID_REQUEST', 400);
@@ -18706,7 +18705,7 @@ export class MusixquareProRoom {
       const firstTitle = addedItems[0]?.title || addedItems[0]?.name;
       this.scheduleDeveloperInvalidationHint({
         actorName: auth.session.displayName,
-        fallback: 'Peer',
+        fallback: DEFAULT_PEER_DISPLAY_NAME,
         count: addedCount,
         ...(firstTitle === undefined ? {} : { firstTitle }),
       });
@@ -18956,7 +18955,7 @@ export class MusixquareProRoom {
     if (!hasExactKeys(body, ['byteLength', 'name', 'mime'], ['sha256'])) {
       return errorResponse('INVALID_REQUEST', 400);
     }
-    const name = boundedString(body.name, MAX_MEDIA_NAME_LENGTH);
+    const name = boundedString(body.name, MAX_TEXT_LENGTH);
     if (
       !name ||
       !isSafeInteger(body.byteLength) ||
@@ -19096,7 +19095,7 @@ export class MusixquareProRoom {
         (parsed.value.durationSeconds !== undefined &&
           (!isFiniteNumber(parsed.value.durationSeconds) ||
             parsed.value.durationSeconds <= 0 ||
-            parsed.value.durationSeconds > MEDIA_MAX_DURATION_SECONDS)))
+            parsed.value.durationSeconds > PRO_ROOM_MEDIA_MAX_DURATION_SECONDS)))
     )
       return errorResponse('INVALID_REQUEST', 400);
     const durationSeconds =
@@ -19336,7 +19335,7 @@ export class MusixquareProRoom {
       parsed.value.byteLength <= 0 ||
       !isFiniteNumber(parsed.value.durationSeconds) ||
       parsed.value.durationSeconds <= 0 ||
-      parsed.value.durationSeconds > MEDIA_MAX_DURATION_SECONDS
+      parsed.value.durationSeconds > PRO_ROOM_MEDIA_MAX_DURATION_SECONDS
     )
       return errorResponse('INVALID_REQUEST', 400);
     const asset = this.activeRoom.assets[assetId];

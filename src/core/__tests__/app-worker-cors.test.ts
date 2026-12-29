@@ -26,6 +26,7 @@ import {
   MusixquareServiceControl,
 } from '../../../cloudflare/pro-room-worker.ts';
 import { createAtomicRateControlBinding } from './service-control-rate-limit-fixture.ts';
+import { maintenanceControlResponse } from './service-control-response-fixture.ts';
 import {
   readServiceMaintenance,
   updateAdminAnnouncementControl,
@@ -5890,7 +5891,7 @@ describe('Cloudflare app worker YouTube search proxy', () => {
           get: () => ({
             fetch: async (request: Request) =>
               new URL(request.url).pathname.endsWith('/status')
-                ? Response.json({
+                ? maintenanceControlResponse({
                     enabled: false,
                     revision: 0,
                     updatedAt: null,
@@ -6683,7 +6684,7 @@ describe('Cloudflare app worker admin dashboard', () => {
       get: vi.fn(() => ({
         fetch: vi.fn(async (request: Request) => {
           if (new URL(request.url).pathname === '/internal/service-maintenance/v1/status') {
-            return Response.json({
+            return maintenanceControlResponse({
               enabled: false,
               revision: 0,
               updatedAt: null,
@@ -8202,13 +8203,11 @@ describe('Cloudflare app worker admin dashboard', () => {
         get: vi.fn(() => ({
           fetch: vi.fn(async (request: Request) => {
             if (new URL(request.url).pathname === '/internal/service-maintenance/v1/status') {
-              return Response.json({
-                serviceStatus: {
-                  enabled: false,
-                  revision: 0,
-                  updatedAt: null,
-                  activatedAt: null,
-                },
+              return maintenanceControlResponse({
+                enabled: false,
+                revision: 0,
+                updatedAt: null,
+                activatedAt: null,
               });
             }
             throw new Error('announcement control offline');
@@ -8257,13 +8256,11 @@ describe('Cloudflare app worker admin dashboard', () => {
           fetch: vi.fn(async (request: Request) => {
             const pathname = new URL(request.url).pathname;
             if (pathname === '/internal/service-maintenance/v1/status') {
-              return Response.json({
-                serviceStatus: {
-                  enabled: false,
-                  revision: 0,
-                  updatedAt: null,
-                  activatedAt: null,
-                },
+              return maintenanceControlResponse({
+                enabled: false,
+                revision: 0,
+                updatedAt: null,
+                activatedAt: null,
               });
             }
             return Response.json({
@@ -8324,13 +8321,11 @@ describe('Cloudflare app worker admin dashboard', () => {
           fetch: vi.fn(async (request: Request) => {
             const pathname = new URL(request.url).pathname;
             if (pathname === '/internal/service-maintenance/v1/status') {
-              return Response.json({
-                serviceStatus: {
-                  enabled: false,
-                  revision: 0,
-                  updatedAt: null,
-                  activatedAt: null,
-                },
+              return maintenanceControlResponse({
+                enabled: false,
+                revision: 0,
+                updatedAt: null,
+                activatedAt: null,
               });
             }
             return Response.json({

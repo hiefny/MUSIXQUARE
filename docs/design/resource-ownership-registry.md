@@ -6279,9 +6279,9 @@ entry needs the owner's acceptance and is not implied by this registry.
   outlived its span or that workerd rejected, cache a failed read for one window, fence and
   reconcile a mutation.
 - **Deadline owner:** `fetchServiceControlResponse` bounds every control call by
-  `SERVICE_CONTROL_READ_TIMEOUT_MS`; a status read makes at most two calls (the versioned `HEAD`,
-  then a `GET` to an older object). `SERVICE_CONTROL_SHARED_READ_MAX_MS` bounds how long an
-  isolate trusts its shared read: those two calls and a 1 s margin. A Durable Object owner
+  `SERVICE_CONTROL_READ_TIMEOUT_MS`; a status read makes one call (the versioned `HEAD`).
+  `SERVICE_CONTROL_SHARED_READ_MAX_MS` bounds how long an isolate trusts its shared read: that
+  call and a 1 s margin. A Durable Object owner
   (`maintenanceReadOwner`, whose `waitUntil` keeps nothing alive) does not keep a read alive across
   an object reset, and a reset in flight leaves a read whose own deadline never runs; past the
   bound the next reader drops it and starts a new one. This adds no steady requests: an extra read
@@ -6289,7 +6289,7 @@ entry needs the owner's acceptance and is not implied by this registry.
   never waits, and the fail-static gate waits only for a cold isolate's first read.
 - **Timing-constant home:** `cloudflare/service-maintenance.ts`: `SERVICE_CONTROL_CACHE_TTL_MS`
   (1 s, how long an answer or a failed read is reused), `SERVICE_CONTROL_READ_TIMEOUT_MS` (2 s per
-  call), `SERVICE_CONTROL_SHARED_READ_MAX_MS` (5 s, derived from the call timeout),
+  call), `SERVICE_CONTROL_SHARED_READ_MAX_MS` (3 s, derived from the call timeout),
   `SERVICE_CONTROL_MUTATION_MAX_MS` (3 s, derived from the call timeout),
   `SERVICE_CONTROL_MUTATION_UNKNOWN_MAX_MS` (45 s, past the 30 s the runtime gives a request's
   background work) and `SERVICE_CONTROL_EDGE_PROPAGATION_MS` (2 s, the operator view's grace, not

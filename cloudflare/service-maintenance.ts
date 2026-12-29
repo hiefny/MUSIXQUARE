@@ -51,11 +51,11 @@ const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 // bounding a corrupted internal response.
 const SERVICE_CONTROL_RESPONSE_MAX_BYTES = 256 * 1024;
 export const SERVICE_CONTROL_READ_TIMEOUT_MS = 2_000;
-// The longest an isolate's shared status read can take: two bounded control
-// calls (the versioned HEAD, then a GET to an older object) and a margin. A
-// shared read older than this was kept by an owner that can no longer settle
-// it, such as a Durable Object reset while its read was in flight.
-export const SERVICE_CONTROL_SHARED_READ_MAX_MS = 2 * SERVICE_CONTROL_READ_TIMEOUT_MS + 1_000;
+// The longest an isolate's shared status read can take: one bounded control
+// call and a margin. A shared read older than this was kept by an owner that
+// can no longer settle it, such as a Durable Object reset while its read was in
+// flight.
+export const SERVICE_CONTROL_SHARED_READ_MAX_MS = SERVICE_CONTROL_READ_TIMEOUT_MS + 1_000;
 // The longest a local change can still be running: one bounded control call and
 // a margin. A change older than this lost the request that ran it, so nothing
 // can report its outcome any more.
@@ -127,7 +127,6 @@ interface ServiceControlUnavailable {
 }
 
 type ServiceControlOutcome = ServiceControlResponse | ServiceControlUnavailable;
-const SERVICE_CONTROL_STATUS_HEADERS_ABSENT = Symbol('service-control-status-headers-absent');
 
 export interface ServiceMaintenanceState {
   enabled: boolean;
@@ -751,16 +750,10 @@ function cancelServiceControlBody(reader: CancelableServiceControlBody): void {
   }
 }
 
-function deferServiceControlBodyCancellation(reader: CancelableServiceControlBody): void {
-  if (!reader) return;
-  setTimeout(() => cancelServiceControlBody(reader), 0);
-}
-
 type ServiceControlStatusHeaderResult =
   { kind: 'absent' } | { kind: 'invalid' } | { kind: 'state'; state: ServiceMaintenanceState };
 
-type AbuseRateResponseHeaderResult =
-  { kind: 'absent' } | { kind: 'invalid' } | { kind: 'payload'; payload: unknown };
+type AbuseRateResponseHeaderResult = { kind: 'invalid' } | { kind: 'payload'; payload: unknown };
 
 function parseServiceControlNullableTimestamp(value: unknown): number | null | undefined {
   if (value === 'null') return null;
@@ -817,9 +810,11 @@ function abuseRateResultFromHeaders(
   response: ServiceControlHttpResponse,
 ): AbuseRateResponseHeaderResult {
   try {
-    const protocol = response.headers.get(ABUSE_RATE_RESPONSE_PROTOCOL_HEADER);
-    if (protocol === null) return { kind: 'absent' };
-    if (protocol !== ABUSE_RATE_RESPONSE_PROTOCOL) return { kind: 'invalid' };
+    if (
+      response.headers.get(ABUSE_RATE_RESPONSE_PROTOCOL_HEADER) !== ABUSE_RATE_RESPONSE_PROTOCOL
+    ) {
+      return { kind: 'invalid' };
+    }
     const encoded = response.headers.get(ABUSE_RATE_RESPONSE_RESULT_HEADER);
     if (
       typeof encoded !== 'string' ||
@@ -908,7 +903,6 @@ async function fetchServiceControlResponse(
   request: Request,
   options: {
     readStatusHeaders?: boolean;
-    returnWhenStatusHeadersAbsent?: boolean;
     readAbuseRateHeaders?: boolean;
     // The caller parses the response headers; like the maintenance status
     // read, the body is never opened or cancelled.
@@ -917,7 +911,6 @@ async function fetchServiceControlResponse(
 ): Promise<ServiceControlOutcome> {
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
   let activeReader: ServiceControlReader | null = null;
-  let abuseLegacyBodyReadStarted = false;
   let timedOut = false;
   const responseOutcome: Promise<ServiceControlOutcome> = Promise.resolve()
     .then(() => stub.fetch(request))
@@ -932,28 +925,15 @@ async function fetchServiceControlResponse(
         if (timedOut) {
           if (!options.readStatusHeaders && !options.readAbuseRateHeaders && !options.headersOnly) {
             cancelServiceControlBody(response.body);
-          } else if (options.readAbuseRateHeaders) {
-            const lateHeaderResult = abuseRateResultFromHeaders(response);
-            if (lateHeaderResult.kind === 'absent') {
-              deferServiceControlBodyCancellation(response.body);
-            }
           }
           return { kind: 'unavailable', reason: 'timeout' };
         }
         if (options.headersOnly) return { kind: 'response', response, payload: null };
         if (options.readStatusHeaders) {
           const headerResult = serviceControlStatusFromHeaders(response);
+          if (headerResult.kind === 'absent') return { kind: 'unavailable', reason: 'status' };
           if (headerResult.kind === 'invalid') return { kind: 'unavailable', reason: 'invalid' };
-          if (headerResult.kind === 'state') {
-            return { kind: 'response', response, payload: headerResult.state };
-          }
-          if (options.returnWhenStatusHeadersAbsent) {
-            return {
-              kind: 'response',
-              response,
-              payload: SERVICE_CONTROL_STATUS_HEADERS_ABSENT,
-            };
-          }
+          return { kind: 'response', response, payload: headerResult.state };
         }
         if (options.readAbuseRateHeaders) {
           // Negotiated errors are status-only. Opening their body would
@@ -962,12 +942,7 @@ async function fetchServiceControlResponse(
           if (!response.ok) return { kind: 'response', response, payload: null };
           const headerResult = abuseRateResultFromHeaders(response);
           if (headerResult.kind === 'invalid') return { kind: 'unavailable', reason: 'invalid' };
-          if (headerResult.kind === 'payload') {
-            return { kind: 'response', response, payload: headerResult.payload };
-          }
-          // A missing protocol header means an older producer. Parse this same
-          // response body once; never replay the mutating POST.
-          abuseLegacyBodyReadStarted = true;
+          return { kind: 'response', response, payload: headerResult.payload };
         }
         const payload = await readServiceControlJson(response, (reader) => {
           activeReader = reader;
@@ -982,13 +957,7 @@ async function fetchServiceControlResponse(
     timeoutId = setTimeout(() => {
       timedOut = true;
       resolve({ kind: 'unavailable', reason: 'timeout' });
-      if (!options.readStatusHeaders && !options.readAbuseRateHeaders) {
-        cancelServiceControlBody(activeReader);
-      } else if (options.readAbuseRateHeaders && abuseLegacyBodyReadStarted) {
-        // Resolve the caller first. A legacy stream cancel that wedges inside
-        // the runtime must not hold the protected user request open.
-        deferServiceControlBodyCancellation(activeReader);
-      }
+      cancelServiceControlBody(activeReader);
     }, SERVICE_CONTROL_READ_TIMEOUT_MS);
   });
 
@@ -1583,28 +1552,6 @@ export async function readAppBuildFloorHistory(
   }
 }
 
-async function fetchServiceControlStatus(stub: ServiceControlStub): Promise<ServiceControlOutcome> {
-  const headerOutcome = await fetchServiceControlResponse(
-    stub,
-    new Request(`${SERVICE_CONTROL_ORIGIN}${SERVICE_CONTROL_STATUS_PATH}`, { method: 'HEAD' }),
-    { readStatusHeaders: true, returnWhenStatusHeadersAbsent: true },
-  );
-  if (
-    headerOutcome.kind !== 'response' ||
-    headerOutcome.payload !== SERVICE_CONTROL_STATUS_HEADERS_ABSENT
-  ) {
-    return headerOutcome;
-  }
-  if (![404, 405].includes(headerOutcome.response.status)) {
-    return { kind: 'unavailable', reason: 'status' };
-  }
-  return fetchServiceControlResponse(
-    stub,
-    new Request(`${SERVICE_CONTROL_ORIGIN}${SERVICE_CONTROL_STATUS_PATH}`, { method: 'GET' }),
-    { readStatusHeaders: true },
-  );
-}
-
 interface ServiceMaintenanceFetch {
   state: ServiceMaintenanceState;
   /** Null when `state` is the object's answer. */
@@ -1623,14 +1570,15 @@ async function fetchServiceMaintenanceState(
   try {
     const stub = serviceControlStub(binding);
     if (!isServiceControlStub(stub)) return failedServiceMaintenanceFetch('error');
-    const outcome = await fetchServiceControlStatus(stub);
+    const outcome = await fetchServiceControlResponse(
+      stub,
+      new Request(`${SERVICE_CONTROL_ORIGIN}${SERVICE_CONTROL_STATUS_PATH}`, { method: 'HEAD' }),
+      { readStatusHeaders: true },
+    );
     if (outcome.kind !== 'response') return failedServiceMaintenanceFetch(outcome.reason);
     const { response } = outcome;
     if (!response.ok) return failedServiceMaintenanceFetch('status');
-    const payload = outcome.payload;
-    const normalized = normalizeServiceMaintenanceState(
-      recordProperty(payload, 'serviceStatus') || payload,
-    );
+    const normalized = normalizeServiceMaintenanceState(outcome.payload);
     return normalized
       ? { state: normalized, failure: null }
       : failedServiceMaintenanceFetch('invalid');
@@ -2076,9 +2024,7 @@ export async function updateServiceMaintenance(
       return { status: 'unavailable', state };
     }
     const { response, payload } = outcome;
-    const state = normalizeServiceMaintenanceState(
-      recordProperty(payload, 'serviceStatus') || recordProperty(payload, 'state'),
-    );
+    const state = normalizeServiceMaintenanceState(recordProperty(payload, 'serviceStatus'));
     if (response.ok && state) {
       updateCachedServiceStatus(binding, state, mutationGeneration);
       return { status: 'ok', state };

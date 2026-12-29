@@ -53,6 +53,10 @@ import {
   type ServiceMaintenanceState,
 } from '../../../cloudflare/service-maintenance.ts';
 import { createAtomicRateControlBinding } from './service-control-rate-limit-fixture.ts';
+import {
+  abuseRateControlResponse,
+  maintenanceControlResponse,
+} from './service-control-response-fixture.ts';
 
 function activeState(overrides: Partial<ServiceMaintenanceState> = {}): ServiceMaintenanceState {
   return {
@@ -113,13 +117,7 @@ function serviceControlEnv(
   const stubForName = (name: string) => {
     objectNames.push(name);
     return {
-      fetch: (request: Request) => {
-        const pathname = new URL(request.url).pathname;
-        if (request.method === 'HEAD' && pathname === SERVICE_CONTROL_STATUS_PATH) {
-          return new Response(null, { status: 404 });
-        }
-        return fetch(request);
-      },
+      fetch: (request: Request) => fetch(request),
     };
   };
   const namespace = options.legacyNamespace
@@ -189,10 +187,10 @@ describe('shared service-maintenance control', () => {
     },
   );
 
-  it('bounds an unavailable maintenance history read and supports an older producer without changing control state', async () => {
+  it('bounds an unavailable maintenance history read without changing control state', async () => {
     await expect(readServiceMaintenanceHistory({})).resolves.toEqual({ status: 'unavailable' });
-    const oldProducer = serviceControlEnv(() => new Response(null, { status: 404 }));
-    await expect(readServiceMaintenanceHistory(oldProducer.env)).resolves.toEqual({
+    const unanswered = serviceControlEnv(() => new Response(null, { status: 404 }));
+    await expect(readServiceMaintenanceHistory(unanswered.env)).resolves.toEqual({
       status: 'unavailable',
     });
     vi.useFakeTimers();
@@ -240,7 +238,7 @@ describe('shared service-maintenance control', () => {
 
   it('accepts base64url rate identities that begin with URL-safe punctuation', async () => {
     const fetch = vi.fn((_request: Request) =>
-      Response.json({
+      abuseRateControlResponse({
         allowed: true,
         limit: 4,
         remaining: 3,
@@ -297,48 +295,6 @@ describe('shared service-maintenance control', () => {
     expect(fetch).toHaveBeenCalledOnce();
     expect(getReader).not.toHaveBeenCalled();
     expect(cancel).not.toHaveBeenCalled();
-  });
-
-  it('falls back to one legacy response body without replaying the rate mutation', async () => {
-    const encoded = new TextEncoder().encode(
-      JSON.stringify({
-        allowed: true,
-        limit: 4,
-        remaining: 3,
-        resetAtMs: 1_800_000_060_000,
-        retryAfterSeconds: 0,
-      }),
-    );
-    const reader = {
-      read: vi
-        .fn()
-        .mockResolvedValueOnce({ done: false, value: encoded })
-        .mockResolvedValueOnce({ done: true }),
-      cancel: vi.fn(),
-      releaseLock: vi.fn(),
-    };
-    const getReader = vi.fn(() => reader);
-    const fetch = vi.fn(() => ({
-      ok: true,
-      status: 200,
-      headers: new Headers({ 'content-length': String(encoded.byteLength) }),
-      body: { getReader, cancel: vi.fn() },
-    }));
-    const env = { MUSIXQUARE_SERVICE_CONTROL: { getByName: vi.fn(() => ({ fetch })) } };
-
-    await expect(
-      consumeAbuseRateLimit(env, {
-        scope: 'app-turn-capability',
-        identity: 'legacy-body-result',
-        limit: 4,
-        windowMs: 60_000,
-      }),
-    ).resolves.toMatchObject({ status: 'ok', allowed: true, remaining: 3 });
-    expect(fetch).toHaveBeenCalledOnce();
-    expect(getReader).toHaveBeenCalledOnce();
-    expect(reader.read).toHaveBeenCalledTimes(2);
-    expect(reader.cancel).not.toHaveBeenCalled();
-    expect(reader.releaseLock).toHaveBeenCalledOnce();
   });
 
   it('fails a malformed negotiated rate result closed without falling back to its body', async () => {
@@ -423,7 +379,7 @@ describe('shared service-maintenance control', () => {
 
   it('routes an opaque operation id through the idempotent v2 consume contract', async () => {
     const { env, fetch } = serviceControlEnv(() =>
-      Response.json({
+      abuseRateControlResponse({
         allowed: true,
         limit: 4,
         remaining: 3,
@@ -512,7 +468,7 @@ describe('shared service-maintenance control', () => {
 
   it('validates a primary denial without requiring a secondary projection', async () => {
     const { env } = serviceControlEnv(() =>
-      Response.json({
+      abuseRateControlResponse({
         allowed: false,
         deniedBy: 'primary',
         primary: {
@@ -596,7 +552,7 @@ describe('shared service-maintenance control', () => {
 
   it('fails pair consumption closed on a contradictory internal response', async () => {
     const { env, fetch } = serviceControlEnv(() =>
-      Response.json({
+      abuseRateControlResponse({
         allowed: true,
         deniedBy: null,
         primary: {
@@ -691,7 +647,7 @@ describe('shared service-maintenance control', () => {
     ];
 
     for (const testCase of cases) {
-      const { env } = serviceControlEnv(() => Response.json(testCase.payload));
+      const { env } = serviceControlEnv(() => abuseRateControlResponse(testCase.payload));
       await expect(
         consumeAbuseRateLimitPair(env, {
           scope: 'app-turn-config',
@@ -834,27 +790,7 @@ describe('shared service-maintenance control', () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
-  it('falls back to legacy JSON only when the status HEAD route is explicitly unavailable', async () => {
-    const methods: string[] = [];
-    const fetch = vi.fn((request: Request) => {
-      methods.push(request.method);
-      if (request.method === 'HEAD') return Promise.resolve(new Response(null, { status: 404 }));
-      return Promise.resolve(Response.json({ serviceStatus: activeState() }));
-    });
-    const env = {
-      MUSIXQUARE_SERVICE_CONTROL: {
-        getByName: vi.fn(() => ({ fetch })),
-      },
-    };
-
-    await expect(readServiceMaintenance(env)).resolves.toMatchObject({
-      enabled: true,
-      revision: 4,
-    });
-    expect(methods).toEqual(['HEAD', 'GET']);
-  });
-
-  it('does not reopen the legacy body path for a headerless successful HEAD response', async () => {
+  it('fails closed on a status answer without its headers', async () => {
     const fetch = vi.fn((_request: Request) =>
       Promise.resolve(Response.json({ serviceStatus: activeState() })),
     );
@@ -872,7 +808,7 @@ describe('shared service-maintenance control', () => {
     expect(fetch.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ method: 'HEAD' }));
   });
 
-  it('bounds a stalled status HEAD without attempting a legacy GET', async () => {
+  it('bounds a stalled status HEAD to one call', async () => {
     vi.useFakeTimers();
     const fetch = vi.fn((_request: Request) => new Promise<Response>(() => {}));
     const env = {
@@ -893,9 +829,7 @@ describe('shared service-maintenance control', () => {
     const second = activeState({ revision: 5, updatedAt: 1_800_000_001_000 });
     const control = serviceControlEnv((request) => {
       expect(new URL(request.url).pathname).toBe(SERVICE_CONTROL_STATUS_PATH);
-      return Response.json({
-        serviceStatus: control.fetch.mock.calls.length === 1 ? first : second,
-      });
+      return maintenanceControlResponse(control.fetch.mock.calls.length === 1 ? first : second);
     });
 
     const context = { waitUntil: vi.fn() };
@@ -934,12 +868,12 @@ describe('shared service-maintenance control', () => {
         kind === 'maintenance'
           ? activeState({ enabled: false, activatedAt: null })
           : { status: 'ok', payload: announcementControlPayload(4) };
+      const controlAnswer = (revision: number) =>
+        kind === 'maintenance'
+          ? maintenanceControlResponse(activeState({ enabled: false, activatedAt: null, revision }))
+          : Response.json(announcementControlPayload(revision));
       const control = serviceControlEnv(() =>
-        control.fetch.mock.calls.length === 1
-          ? olderResponse
-          : Response.json(
-              kind === 'maintenance' ? { serviceStatus: expected } : announcementControlPayload(4),
-            ),
+        control.fetch.mock.calls.length === 1 ? olderResponse : controlAnswer(4),
       );
       const read = () =>
         kind === 'maintenance'
@@ -954,17 +888,7 @@ describe('shared service-maintenance control', () => {
       finishOlder(
         outcome === 'failure'
           ? Response.json({ error: 'CONTROL_UNAVAILABLE' }, { status: 503 })
-          : Response.json(
-              kind === 'maintenance'
-                ? {
-                    serviceStatus: activeState({
-                      enabled: false,
-                      activatedAt: null,
-                      revision: oldRevision,
-                    }),
-                  }
-                : announcementControlPayload(oldRevision),
-            ),
+          : controlAnswer(oldRevision),
       );
       await expect(older).resolves.toEqual(expected);
       await expect(read()).resolves.toEqual(expected);
@@ -988,10 +912,10 @@ describe('shared service-maintenance control', () => {
         kind === 'maintenance'
           ? activeState({ enabled: false, activatedAt: null, revision: 4 })
           : announcementControlPayload(4);
+      const controlAnswer = (value: typeof olderValue) =>
+        'announcementState' in value ? Response.json(value) : maintenanceControlResponse(value);
       const control = serviceControlEnv(() =>
-        control.fetch.mock.calls.length === 1
-          ? olderResponse
-          : Response.json(kind === 'maintenance' ? { serviceStatus: newerValue } : newerValue),
+        control.fetch.mock.calls.length === 1 ? olderResponse : controlAnswer(newerValue),
       );
       const read = () =>
         kind === 'maintenance'
@@ -1002,9 +926,7 @@ describe('shared service-maintenance control', () => {
       await expect(read()).resolves.toEqual(
         kind === 'maintenance' ? newerValue : { status: 'ok', payload: newerValue },
       );
-      finishOlder(
-        Response.json(kind === 'maintenance' ? { serviceStatus: olderValue } : olderValue),
-      );
+      finishOlder(controlAnswer(olderValue));
       const expected = kind === 'maintenance' ? olderValue : { status: 'ok', payload: olderValue };
       await expect(older).resolves.toEqual(expected);
       await expect(read()).resolves.toEqual(expected);
@@ -1036,11 +958,11 @@ describe('shared service-maintenance control', () => {
           : { status: 'unavailable' },
       );
       finishOlder(
-        Response.json(
-          kind === 'maintenance'
-            ? { serviceStatus: activeState({ revision: 5, enabled: false, activatedAt: null }) }
-            : announcementControlPayload(5),
-        ),
+        kind === 'maintenance'
+          ? maintenanceControlResponse(
+              activeState({ revision: 5, enabled: false, activatedAt: null }),
+            )
+          : Response.json(announcementControlPayload(5)),
       );
       await expect(older).resolves.toEqual(unavailable);
       await expect(read()).resolves.toEqual(unavailable);
@@ -1066,11 +988,9 @@ describe('shared service-maintenance control', () => {
         finishNewest = resolve;
       });
       const responseAtRevision = (revision: number) =>
-        Response.json(
-          kind === 'maintenance'
-            ? { serviceStatus: activeState({ revision, enabled: false, activatedAt: null }) }
-            : announcementControlPayload(revision),
-        );
+        kind === 'maintenance'
+          ? maintenanceControlResponse(activeState({ revision, enabled: false, activatedAt: null }))
+          : Response.json(announcementControlPayload(revision));
       const control = serviceControlEnv(() =>
         control.fetch.mock.calls.length === 1
           ? olderResponse
@@ -1123,21 +1043,16 @@ describe('shared service-maintenance control', () => {
       activatedAt: 1_800_000_001_000,
       settlesAt: 1_800_000_003_000,
     });
-    let oldBody!: ReadableStreamDefaultController<Uint8Array>;
+    let finishOldRead!: (response: Response) => void;
     const control = serviceControlEnv((request) => {
       const path = new URL(request.url).pathname;
       if (path === SERVICE_CONTROL_STATE_PATH) {
-        return Response.json({ serviceStatus: enabledState });
+        return maintenanceControlResponse(enabledState);
       }
       expect(path).toBe(SERVICE_CONTROL_STATUS_PATH);
-      return new Response(
-        new ReadableStream<Uint8Array>({
-          start(controller) {
-            oldBody = controller;
-          },
-        }),
-        { headers: { 'Content-Type': 'application/json' } },
-      );
+      return new Promise<Response>((resolve) => {
+        finishOldRead = resolve;
+      });
     });
 
     const oldRead = readServiceMaintenance(control.env, { fresh: true });
@@ -1150,8 +1065,7 @@ describe('shared service-maintenance control', () => {
       }),
     ).resolves.toEqual({ status: 'ok', state: enabledState });
 
-    oldBody.enqueue(new TextEncoder().encode(JSON.stringify({ serviceStatus: oldState })));
-    oldBody.close();
+    finishOldRead(maintenanceControlResponse(oldState));
 
     await expect(oldRead).resolves.toEqual(enabledState);
     await expect(readServiceMaintenance(control.env)).resolves.toEqual(enabledState);
@@ -1178,7 +1092,7 @@ describe('shared service-maintenance control', () => {
     const control = serviceControlEnv((request) => {
       expect(new URL(request.url).pathname).toBe(SERVICE_CONTROL_STATE_PATH);
       mutations += 1;
-      if (mutations > 1) return Response.json({ serviceStatus: disabledState });
+      if (mutations > 1) return maintenanceControlResponse(disabledState);
       return new Response(
         new ReadableStream<Uint8Array>({
           start(controller) {
@@ -1230,7 +1144,7 @@ describe('shared service-maintenance control', () => {
     const control = serviceControlEnv((request) => {
       expect(new URL(request.url).pathname).toBe(SERVICE_CONTROL_STATE_PATH);
       mutations += 1;
-      if (mutations > 1) return Response.json({ serviceStatus: revisionTwo });
+      if (mutations > 1) return maintenanceControlResponse(revisionTwo);
       return new Response(
         new ReadableStream<Uint8Array>({
           start(controller) {
@@ -1332,9 +1246,7 @@ describe('shared service-maintenance control', () => {
       const path = new URL(request.url).pathname;
       if (path === SERVICE_CONTROL_STATUS_PATH) {
         statusReadCount += 1;
-        return Response.json({
-          serviceStatus: statusReadCount < 3 ? disabledState : enabledState,
-        });
+        return maintenanceControlResponse(statusReadCount < 3 ? disabledState : enabledState);
       }
       expect(path).toBe(SERVICE_CONTROL_STATE_PATH);
       return Response.json({ error: 'CONTROL_UNAVAILABLE' }, { status: 503 });
@@ -1403,15 +1315,13 @@ describe('shared service-maintenance control', () => {
       const path = new URL(request.url).pathname;
       if (path === SERVICE_CONTROL_STATUS_PATH) {
         statusReadCount += 1;
-        return Response.json({
-          serviceStatus: statusReadCount < 3 ? disabledState : enabledState,
-        });
+        return maintenanceControlResponse(statusReadCount < 3 ? disabledState : enabledState);
       }
       expect(path).toBe(SERVICE_CONTROL_STATE_PATH);
       const body = (await request.json()) as { requestId?: string };
       return body.requestId === 'maintenance-stalled-enable'
         ? Response.json({ error: 'CONTROL_UNAVAILABLE' }, { status: 503 })
-        : Response.json({ serviceStatus: disabledState });
+        : maintenanceControlResponse(disabledState);
     });
 
     await expect(readServiceMaintenance(control.env, { fresh: true })).resolves.toEqual(
@@ -1462,7 +1372,7 @@ describe('shared service-maintenance control', () => {
     const control = serviceControlEnv((request) =>
       new URL(request.url).pathname === SERVICE_CONTROL_STATE_PATH
         ? new Promise<Response>(() => {})
-        : Response.json({ serviceStatus: stored }),
+        : maintenanceControlResponse(stored),
     );
     await readServiceMaintenance(control.env, { fresh: true });
     const startedAt = Date.now();
@@ -1497,7 +1407,7 @@ describe('shared service-maintenance control', () => {
     const control = serviceControlEnv((request) =>
       new URL(request.url).pathname === SERVICE_CONTROL_STATE_PATH
         ? Response.json({ error: 'CONTROL_UNAVAILABLE' }, { status: 503 })
-        : Response.json({ serviceStatus: open }),
+        : maintenanceControlResponse(open),
     );
     const startedAt = Date.now();
     await updateServiceMaintenance(control.env, {
@@ -1517,7 +1427,7 @@ describe('shared service-maintenance control', () => {
   });
 
   it('supports the idFromName namespace shape and fails closed on bound RPC failure', async () => {
-    const healthy = serviceControlEnv(() => Response.json({ serviceStatus: activeState() }), {
+    const healthy = serviceControlEnv(() => maintenanceControlResponse(activeState()), {
       legacyNamespace: true,
     });
     await expect(readServiceMaintenance(healthy.env)).resolves.toMatchObject({
@@ -1547,19 +1457,18 @@ describe('shared service-maintenance control', () => {
     const maintenanceFetch = vi.fn((request: Request) => {
       const path = new URL(request.url).pathname;
       if (path === SERVICE_CONTROL_STATUS_PATH) {
-        if (request.method === 'HEAD') return new Response(null, { status: 404 });
-        return Response.json({ serviceStatus: activeState({ enabled: false }) });
+        return maintenanceControlResponse(activeState({ enabled: false }));
       }
       if (path === SERVICE_CONTROL_STATE_PATH) {
-        return Response.json({
-          serviceStatus: activeState({
+        return maintenanceControlResponse(
+          activeState({
             enabled: false,
             revision: 5,
             updatedAt: 1_800_000_001_000,
             activatedAt: null,
             settlesAt: 1_800_000_003_000,
           }),
-        });
+        );
       }
       return Response.json(announcementControlPayload(0));
     });
@@ -1585,7 +1494,7 @@ describe('shared service-maintenance control', () => {
         requestId: 'maintenance-during-announcement-stall',
       }),
     ).resolves.toMatchObject({ status: 'ok', state: { enabled: false, revision: 5 } });
-    expect(maintenanceFetch).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET' }));
+    expect(maintenanceFetch).toHaveBeenCalledWith(expect.objectContaining({ method: 'HEAD' }));
     expect(maintenanceFetch).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST' }));
 
     releaseAnnouncement(Response.json(announcementControlPayload(1)));
@@ -2189,7 +2098,7 @@ describe('shared service-maintenance control', () => {
         expectedRevision: 8,
         requestId: 'maintenance-request-1',
       });
-      return Response.json({ serviceStatus: current });
+      return maintenanceControlResponse(current);
     });
 
     await expect(
@@ -2203,9 +2112,7 @@ describe('shared service-maintenance control', () => {
     expect(control.fetch).toHaveBeenCalledTimes(1);
 
     clearServiceMaintenanceCacheForTests();
-    const conflict = serviceControlEnv(() =>
-      Response.json({ serviceStatus: current }, { status: 409 }),
-    );
+    const conflict = serviceControlEnv(() => maintenanceControlResponse(current, { status: 409 }));
     await expect(
       updateServiceMaintenance(conflict.env, {
         enabled: false,
@@ -2421,10 +2328,8 @@ describe('fail-static maintenance gate for PRO sessions', () => {
       if (mode === 'status') {
         return Response.json({ error: 'CONTROL_UNAVAILABLE' }, { status: 503 });
       }
-      if (mode === 'invalid') return Response.json({ serviceStatus: { enabled: 'yes' } });
-      return Response.json({
-        serviceStatus: mode === 'maintenance' ? maintenanceState : openState,
-      });
+      if (mode === 'invalid') return maintenanceControlResponse({ enabled: 'yes' });
+      return maintenanceControlResponse(mode === 'maintenance' ? maintenanceState : openState);
     });
     return {
       ...control,
@@ -2613,7 +2518,7 @@ describe('fail-static maintenance gate for PRO sessions', () => {
           finishMutation = resolve;
         });
       }
-      return Response.json({ serviceStatus: statusState });
+      return maintenanceControlResponse(statusState);
     });
     const context = { waitUntil: vi.fn() };
     await readFailStaticServiceMaintenance(control.env, { context });

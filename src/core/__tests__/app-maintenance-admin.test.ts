@@ -25,6 +25,7 @@ import {
 import { STATUS_NOTE_MESSAGE_MAX_LENGTH } from '../../../cloudflare/status-note-text.ts';
 import { LANGUAGE_OPTIONS } from '../../i18n/locales.ts';
 import { createAtomicRateControlBinding } from './service-control-rate-limit-fixture.ts';
+import { maintenanceControlResponse } from './service-control-response-fixture.ts';
 
 interface ControlState {
   enabled: boolean;
@@ -45,8 +46,8 @@ function createServiceControl(initialEnabled = false) {
   const history: ControlState[] = initialEnabled ? [state] : [];
   const fetch = vi.fn(async (request: Request) => {
     const url = new URL(request.url);
-    if (request.method === 'GET' && url.pathname === SERVICE_CONTROL_STATUS_PATH) {
-      return Response.json({ serviceStatus: state });
+    if (request.method === 'HEAD' && url.pathname === SERVICE_CONTROL_STATUS_PATH) {
+      return maintenanceControlResponse(state);
     }
     if (request.method === 'GET' && url.pathname === SERVICE_CONTROL_HISTORY_PATH) {
       return Response.json({

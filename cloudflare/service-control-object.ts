@@ -518,17 +518,16 @@ function appBuildFloorHistoryResponse(
   return serviceControlJson({ history, truncated: history.length !== currentRevision });
 }
 
-function abuseRateResponse(request: Request, body: unknown, status: number = 200): Response {
-  if (request.headers.get(ABUSE_RATE_RESPONSE_PROTOCOL_HEADER) !== ABUSE_RATE_RESPONSE_PROTOCOL) {
-    return serviceControlJson(body, status);
-  }
+// The answer travels in headers alone, so the caller never has to keep a
+// cross-Worker body stream open. An error is its status only.
+function abuseRateResponse(status: number, result?: unknown): Response {
   const headers = new Headers({
     'Cache-Control': 'no-store, max-age=0',
     'X-Content-Type-Options': 'nosniff',
     [ABUSE_RATE_RESPONSE_PROTOCOL_HEADER]: ABUSE_RATE_RESPONSE_PROTOCOL,
   });
-  if (status >= 200 && status < 300) {
-    const encoded = JSON.stringify(body);
+  if (result !== undefined) {
+    const encoded = JSON.stringify(result);
     if (encoded.length > ABUSE_RATE_RESPONSE_RESULT_MAX_LENGTH) {
       return new Response(null, { status: 503, headers });
     }
@@ -731,26 +730,17 @@ function adminAnnouncementResponse(
 
 function normalizeAbuseRateState(value: unknown): AbuseRateState | null {
   if (!isUnknownRecord(value)) return null;
-  const isV1 = hasExactKeySet(value, [
-    'v',
-    'limit',
-    'windowMs',
-    'windowStartMs',
-    'resetAtMs',
-    'count',
-  ]);
-  const isV2 = hasExactKeySet(value, [
-    'v',
-    'limit',
-    'windowMs',
-    'windowStartMs',
-    'resetAtMs',
-    'count',
-    'operationIds',
-  ]);
   if (
-    (!isV1 && !isV2) ||
-    (isV1 ? value.v !== 1 : value.v !== 2) ||
+    !hasExactKeySet(value, [
+      'v',
+      'limit',
+      'windowMs',
+      'windowStartMs',
+      'resetAtMs',
+      'count',
+      'operationIds',
+    ]) ||
+    value.v !== 2 ||
     !isSafeInteger(value.limit) ||
     value.limit < 1 ||
     value.limit > 1_000_000 ||
@@ -765,24 +755,17 @@ function normalizeAbuseRateState(value: unknown): AbuseRateState | null {
     !isSafeInteger(value.count) ||
     value.count < 0 ||
     value.count > value.limit ||
-    (isV2 &&
-      (!Array.isArray(value.operationIds) ||
-        value.operationIds.length > Math.min(value.limit, ABUSE_RATE_OPERATION_HISTORY_LIMIT) ||
-        value.operationIds.length > value.count ||
-        new Set(value.operationIds).size !== value.operationIds.length ||
-        value.operationIds.some(
-          (operationId) =>
-            typeof operationId !== 'string' || !ABUSE_RATE_OPERATION_ID_RE.test(operationId),
-        )))
+    !Array.isArray(value.operationIds) ||
+    value.operationIds.length > Math.min(value.limit, ABUSE_RATE_OPERATION_HISTORY_LIMIT) ||
+    value.operationIds.length > value.count ||
+    new Set(value.operationIds).size !== value.operationIds.length ||
+    !value.operationIds.every(
+      (operationId): operationId is string =>
+        typeof operationId === 'string' && ABUSE_RATE_OPERATION_ID_RE.test(operationId),
+    )
   ) {
     return null;
   }
-  const operationIds =
-    isV2 && Array.isArray(value.operationIds)
-      ? value.operationIds.filter(
-          (operationId): operationId is string => typeof operationId === 'string',
-        )
-      : [];
   return {
     v: 2,
     limit: value.limit,
@@ -790,7 +773,7 @@ function normalizeAbuseRateState(value: unknown): AbuseRateState | null {
     windowStartMs: value.windowStartMs,
     resetAtMs: value.resetAtMs,
     count: value.count,
-    operationIds,
+    operationIds: value.operationIds,
   };
 }
 
@@ -1342,24 +1325,23 @@ export class MusixquareServiceControl {
 
   private async handleAbuseRateConsume(request: Request, idempotent: boolean): Promise<Response> {
     if (this.abuseRateStateInvalid) {
-      return abuseRateResponse(request, { error: 'ABUSE_RATE_STATE_INVALID' }, 503);
+      return abuseRateResponse(503);
     }
     if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') || '')) {
-      return abuseRateResponse(request, { error: 'JSON_REQUIRED' }, 415);
+      return abuseRateResponse(415);
     }
     const declared = request.headers.get('content-length');
     if (
       declared !== null &&
       (!/^\d+$/.test(declared.trim()) || Number(declared) > ABUSE_RATE_REQUEST_MAX_BYTES)
     ) {
-      return abuseRateResponse(request, { error: 'REQUEST_TOO_LARGE' }, 413);
+      return abuseRateResponse(413);
     }
     const parsed = await readPrivateJsonBody(request, ABUSE_RATE_REQUEST_MAX_BYTES);
-    if ('error' in parsed)
-      return abuseRateResponse(request, { error: parsed.error }, parsed.status);
+    if ('error' in parsed) return abuseRateResponse(parsed.status);
     const body = parseAbuseRateConsumeBody(parsed.value, idempotent);
     if (!body) {
-      return abuseRateResponse(request, { error: 'INVALID_REQUEST' }, 400);
+      return abuseRateResponse(400);
     }
 
     return this.withMutation(async () => {
@@ -1400,7 +1382,7 @@ export class MusixquareServiceControl {
         await setAlarm(resetAtMs);
         this.abuseRateAlarmAt = resetAtMs;
       }
-      return abuseRateResponse(request, {
+      return abuseRateResponse(200, {
         allowed,
         limit: body.limit,
         remaining: Math.max(0, body.limit - nextCount),
@@ -1412,24 +1394,23 @@ export class MusixquareServiceControl {
 
   private async handleAbuseRatePairConsume(request: Request): Promise<Response> {
     if (this.abuseRatePairStateInvalid) {
-      return abuseRateResponse(request, { error: 'ABUSE_RATE_PAIR_STATE_INVALID' }, 503);
+      return abuseRateResponse(503);
     }
     if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') || '')) {
-      return abuseRateResponse(request, { error: 'JSON_REQUIRED' }, 415);
+      return abuseRateResponse(415);
     }
     const declared = request.headers.get('content-length');
     if (
       declared !== null &&
       (!/^\d+$/.test(declared.trim()) || Number(declared) > ABUSE_RATE_REQUEST_MAX_BYTES)
     ) {
-      return abuseRateResponse(request, { error: 'REQUEST_TOO_LARGE' }, 413);
+      return abuseRateResponse(413);
     }
     const parsed = await readPrivateJsonBody(request, ABUSE_RATE_REQUEST_MAX_BYTES);
-    if ('error' in parsed)
-      return abuseRateResponse(request, { error: parsed.error }, parsed.status);
+    if ('error' in parsed) return abuseRateResponse(parsed.status);
     const body = parseAbuseRatePairConsumeBody(parsed.value);
     if (!body) {
-      return abuseRateResponse(request, { error: 'INVALID_REQUEST' }, 400);
+      return abuseRateResponse(400);
     }
     const secondaryAbsent = body.secondaryIdentity === null;
 
@@ -1509,7 +1490,7 @@ export class MusixquareServiceControl {
         await setAlarm(resetAtMs);
         this.abuseRateAlarmAt = resetAtMs;
       }
-      return abuseRateResponse(request, {
+      return abuseRateResponse(200, {
         allowed,
         deniedBy: !primaryAllowed ? 'primary' : !secondaryAllowed ? 'secondary' : null,
         primary,

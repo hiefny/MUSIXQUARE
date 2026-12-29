@@ -377,9 +377,8 @@ that owner must be deployed before any consumer can address the new instance.
 That object is the sole announcement source.
 
 Maintenance status uses a null-body `HEAD` response with versioned headers, and
-abuse-rate consumers opt into a null-body result-header response on the same
-single mutating `POST`. Legacy producers remain readable from that same
-response; consumers must never replay a consume request as protocol fallback.
+abuse-rate consumers read a null-body result-header response on the same
+single mutating `POST`. Consumers must never replay a consume request.
 The App never synchronously waits for maintenance control on a public request:
 it serves from its last canonical isolate snapshot and refreshes in the
 background. A cold App isolate can therefore admit traffic before its first

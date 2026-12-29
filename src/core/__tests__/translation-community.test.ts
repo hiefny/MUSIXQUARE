@@ -13,6 +13,7 @@ import { loadCatalogs, type Catalog } from '../../../scripts/translation-catalog
 import { createTranslationCatalogAssets } from '../../../scripts/translation-catalog-assets.ts';
 import { normalizeSchemaSql } from '../../../scripts/sql-schema-normalization.mts';
 import type { ProposalDraft, Suggestion } from '../../i18n/translation-community.ts';
+import { abuseRateControlResponse } from './service-control-response-fixture.ts';
 import { submissionRequestId } from '../../../.workshop/translate/submission-request';
 import { loadDrafts, saveDrafts } from '../../../.workshop/translate/drafts';
 
@@ -158,11 +159,11 @@ beforeEach(async () => {
       getByName: () => ({
         fetch: async (request: Request) => {
           const input = (await request.json()) as { limit: number; windowMs: number };
-          return Response.json({
+          return abuseRateControlResponse({
             allowed: rateAllowed,
             limit: input.limit,
             remaining: rateAllowed ? input.limit - 1 : 0,
-            resetAtMs: Date.now() + input.windowMs,
+            resetAtMs: Math.ceil((Date.now() + 1) / input.windowMs) * input.windowMs,
             retryAfterSeconds: rateAllowed ? 0 : 60,
           });
         },

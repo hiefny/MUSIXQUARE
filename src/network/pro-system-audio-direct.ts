@@ -17,6 +17,7 @@
 
 import { MAX_SYSTEM_AUDIO_DEVICES } from '../core/constants.ts';
 import { log } from '../core/log.ts';
+import { createRandomUuid } from '../core/random-id.ts';
 import { hasExactKeys } from '../core/room-effects.ts';
 import { clearManagedTimer, delay, setManagedTimer } from '../core/timers.ts';
 import {
@@ -505,14 +506,6 @@ function signalContext(
     publicationId: signal.publicationId,
     negotiationId: signal.negotiationId,
   };
-}
-
-function randomNegotiationId(): string {
-  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
-  const values = new Uint8Array(16);
-  globalThis.crypto?.getRandomValues?.(values);
-  const suffix = Array.from(values, (value) => value.toString(16).padStart(2, '0')).join('');
-  return `direct_${suffix || `${Date.now()}00000000`}`;
 }
 
 function normalizedTargets(
@@ -1726,7 +1719,7 @@ function createPublisherRoute(
     routeToken,
     generation: session.generation,
     publicationId: session.publicationId,
-    negotiationId: randomNegotiationId(),
+    negotiationId: createRandomUuid(),
     pc,
     probeChannel,
     queuedLocalCandidates: [],

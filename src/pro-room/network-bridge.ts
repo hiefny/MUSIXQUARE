@@ -1,4 +1,5 @@
 import { log } from '../core/log.ts';
+import { createRandomUuid } from '../core/random-id.ts';
 import { hasExactKeys } from '../core/room-effects.ts';
 import { batchSetState, getState } from '../core/state.ts';
 import { recordProStartObservation } from '../diagnostics/pro-start-observations.ts';
@@ -301,13 +302,6 @@ function isProRealtimeRelayEnvelope(
   );
 }
 
-function randomEventId(): string {
-  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
-  const bytes = new Uint8Array(16);
-  globalThis.crypto?.getRandomValues?.(bytes);
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
 function signalingSocketUrl(roomCode: string): string {
   const configured = getRuntimeTransportConfig().signalingUrl;
   if (!configured) throw new Error('PRO_SIGNALING_URL_MISSING');
@@ -594,7 +588,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
         JSON.stringify({
           type: 'pro-realtime',
           version: 1,
-          eventId: randomEventId(),
+          eventId: createRandomUuid(),
           channel,
           payload,
         }),
@@ -1584,7 +1578,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
         JSON.stringify({
           type: 'pro-realtime',
           version: 1,
-          eventId: randomEventId(),
+          eventId: createRandomUuid(),
           channel: 'clock',
           payload: { requestId, clientSentAtMs },
         }),

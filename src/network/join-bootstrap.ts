@@ -6,6 +6,7 @@
  */
 
 import { MSG } from '../core/constants.ts';
+import { createRandomUuid } from '../core/random-id.ts';
 import type { ProtocolMsg } from '../types/index.ts';
 
 const JOIN_BOOTSTRAP_PROTOCOL_VERSION = 1 as const;
@@ -75,10 +76,6 @@ function snapshotControlFrame(
   } catch {
     return null;
   }
-}
-
-function isJoinBootstrapId(value: unknown): value is string {
-  return typeof value === 'string' && UUID_V4_RE.test(value);
 }
 
 export function snapshotJoinBootstrapHello(value: unknown): JoinBootstrapHello | null {
@@ -151,23 +148,5 @@ export function isJoinBootstrapPayloadFrame(value: unknown, index: number): bool
 
 /** Create a fail-closed, unpredictable identifier for one exact join attempt. */
 export function createJoinBootstrapId(): string {
-  const cryptoProvider = globalThis.crypto;
-  if (typeof cryptoProvider?.randomUUID === 'function') {
-    const id = cryptoProvider.randomUUID();
-    if (isJoinBootstrapId(id)) return id;
-  }
-  if (typeof cryptoProvider?.getRandomValues !== 'function') {
-    throw new Error('JOIN_BOOTSTRAP_SECURE_RANDOM_UNAVAILABLE');
-  }
-
-  const bytes = cryptoProvider.getRandomValues(new Uint8Array(16));
-  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
-  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
-  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-  const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(
-    16,
-    20,
-  )}-${hex.slice(20)}`;
-  if (!isJoinBootstrapId(id)) throw new Error('JOIN_BOOTSTRAP_ID_GENERATION_FAILED');
-  return id;
+  return createRandomUuid('JOIN_BOOTSTRAP_SECURE_RANDOM_UNAVAILABLE');
 }

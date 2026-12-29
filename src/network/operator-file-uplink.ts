@@ -20,6 +20,7 @@
 import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
+import { createRandomUuid } from '../core/random-id.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import {
@@ -259,15 +260,6 @@ function createDeferred(): Deferred {
   // original promise still rejects normally when it is awaited later.
   void promise.catch(() => undefined);
   return { promise, resolve, reject };
-}
-
-function createId(): string {
-  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
-  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
-  const hex = [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 function makeProgress(
@@ -1393,8 +1385,8 @@ async function uploadStandardOperatorFiles(
   ]);
   if (files.length === 0) return;
   const batch: OutgoingBatch = {
-    requestId: createId(),
-    files: files.map((file) => ({ id: createId(), file, phase: 'waiting' })),
+    requestId: createRandomUuid(),
+    files: files.map((file) => ({ id: createRandomUuid(), file, phase: 'waiting' })),
     summaryNegotiated: false,
     targetSlot: null,
     notAdded: [],

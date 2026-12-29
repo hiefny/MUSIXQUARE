@@ -10,6 +10,7 @@
 
 import { fetchWithCapability, isCapabilityChallengeCancelled } from '../core/capability.ts';
 import { log } from '../core/log.ts';
+import { createRandomUuid } from '../core/random-id.ts';
 import { SYSTEM_AUDIO_SHARE_LIMIT_MS } from '../core/constants.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { armProRoomDeadline, msUntilProRoomDeadline } from '../pro-room/server-deadline.ts';
@@ -431,10 +432,6 @@ function publicErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function randomSuffix(): string {
-  return typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : String(Date.now());
-}
-
 function safeRoomFragment(value?: string): string {
   const normalized = String(value || 'pro-room')
     .replace(/[^A-Za-z0-9_-]/g, '-')
@@ -443,11 +440,11 @@ function safeRoomFragment(value?: string): string {
 }
 
 function buildCorrelationId(prefix: string, roomId?: string): string {
-  return `${prefix}-${safeRoomFragment(roomId)}-${randomSuffix()}`.slice(0, 128);
+  return `${prefix}-${safeRoomFragment(roomId)}-${createRandomUuid()}`.slice(0, 128);
 }
 
 function buildTrackName(roomId?: string): string {
-  return `mxqr-pro-system-audio-${safeRoomFragment(roomId)}-stereo-${randomSuffix()}`.slice(
+  return `mxqr-pro-system-audio-${safeRoomFragment(roomId)}-stereo-${createRandomUuid()}`.slice(
     0,
     MAX_TRACK_NAME_LENGTH,
   );

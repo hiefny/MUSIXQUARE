@@ -2300,8 +2300,6 @@ export function handleEnded(): boolean {
       return true;
     }
     stopAllMedia();
-    setState('player.pausedAt', 0);
-    bus.emit('ui:seek-reset');
 
     // Auto-advance via playlist module
     bus.emit('player:ended');
@@ -2629,11 +2627,6 @@ export function stopPlayback(): void {
   stopAllMedia({ cancelInFlight: true });
   // The file waits at its start, as on the participants' devices.
   if (isSelectedFileReady()) setPlaybackFilePaused();
-  bus.emit('ui:seek-reset');
-
-  if (!hostConn) {
-    broadcast({ type: MSG.PAUSE, time: 0, queueItemId: getCurrentQueueItemId(), reason: 'stop' });
-  }
   showToast(t('common.stop'));
 }
 

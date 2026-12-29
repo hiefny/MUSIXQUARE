@@ -1006,7 +1006,6 @@ export interface StateTree {
     virtualBass: number;
     exciter: boolean;
     subFreq: number;
-    userPreampGain: number;
   };
   demo: {
     active: boolean;
@@ -1356,7 +1355,8 @@ interface BaseEventMap {
   'audio:connect-surround': [channelIdx: number];
   'audio:set-channel-mode': [mode: number];
   'audio:update-effect': [type: string, param: string, value: number, isPreview?: boolean];
-  'audio:set-virtual-effects': [state: { bass: boolean; treble: boolean; surround: boolean }];
+  /** Turn virtual bass, treble and surround off in one step. */
+  'audio:disable-virtual-effects': [];
   'audio:set-eq': [band: number, value: number, isPreview?: boolean];
   'audio:reverb-type-change': [type: string];
   'audio:reset-eq': [];

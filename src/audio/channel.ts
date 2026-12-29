@@ -56,19 +56,8 @@ export function setChannelMode(mode: number): void {
 
   if (!getMasterGain()) return;
 
-  const lowPass = getGlobalLowPass();
-  const subFreq = getState('audio.subFreq');
-
-  // Reset LowPass: skip full-range ramp when switching TO Sub (mode=2),
-  // because Sub immediately sets its own target frequency and avoids a
-  // transient burst of unfiltered bass during the full-range -> subFreq ramp.
-  if (lowPass && mode !== 2) {
-    rampParam(lowPass.frequency, getFullRangeFrequency(lowPass.context.sampleRate), RAMP_TIME_FAST);
-  }
-
   rampRoleRoute(getRoleRoute(mode));
-  if (lowPass && mode === 2) rampParam(lowPass.frequency, subFreq, RAMP_TIME_FAST);
-
+  // Also moves the low-pass, virtual bass and exciter to the role.
   applySettingsAsync();
 }
 

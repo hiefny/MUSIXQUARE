@@ -90,7 +90,6 @@ export async function applySettings(deferReverbImpulse = false): Promise<void> {
   const virtualBass = getState('audio.virtualBass');
   const exciterOn = getState('audio.exciter');
   const eqValues = getState('audio.eqValues');
-  const userPreampGain = getState('audio.userPreampGain');
   const channelMode = getState('audio.channelMode');
   const isSurroundMode = getState('audio.isSurroundMode');
   const surroundChannelIndex = getState('audio.surroundChannelIndex');
@@ -148,7 +147,7 @@ export async function applySettings(deferReverbImpulse = false): Promise<void> {
 
   // Preamp
   const pre = getPreamp();
-  if (pre) rampParam(pre.gain, userPreampGain * compensation, RAMP_TIME);
+  if (pre) rampParam(pre.gain, compensation, RAMP_TIME);
 
   // Virtual Bass. A reconnected input starts while the gain is still 0; the
   // ramp waits a few ms so the filters' and compressors' onset stays masked.
@@ -337,7 +336,6 @@ export function resetEQ(): void {
   const eqNodes = getEqNodes();
   const count = eqNodes?.length ? eqNodes.length : 5;
   setState('audio.eqValues', Array(count).fill(0));
-  setState('audio.userPreampGain', 1.0);
   eqNodes?.forEach((node) => rampParam(node.gain, 0, RAMP_TIME));
   applySettingsAsync();
 }
@@ -351,10 +349,6 @@ function setStereoWidth(val: number): void {
   applySettingsAsync();
 }
 
-export function resetStereoWidth(): void {
-  setStereoWidth(100);
-}
-
 // ─── Virtual Bass ──────────────────────────────────────────────────
 
 function setVirtualBass(val: number): void {
@@ -362,10 +356,6 @@ function setVirtualBass(val: number): void {
   if (!Number.isFinite(v)) return;
   setState('audio.virtualBass', Math.max(0, Math.min(1, v / 100)));
   applySettingsAsync();
-}
-
-export function resetVirtualBass(): void {
-  setVirtualBass(0);
 }
 
 /** The preset whose values these are: 'off', a named one, or 'advanced'. */
@@ -951,41 +941,27 @@ function handleSettingsSyncPublishLocal(complete = false): void {
   publishLocalSettingsAuthority(complete ? 'all' : []);
 }
 
-function handleSetVirtualEffects(state: {
-  bass: boolean;
-  treble: boolean;
-  surround: boolean;
-}): void {
-  if (
-    !state ||
-    typeof state.bass !== 'boolean' ||
-    typeof state.treble !== 'boolean' ||
-    typeof state.surround !== 'boolean'
-  ) {
-    return;
-  }
+function handleDisableVirtualEffects(): void {
   if (!canAdjustLocalRoomEffects()) {
     rejectSynchronizedRoomEffectsControl();
     return;
   }
 
-  const nextWidth = state.surround ? 1.2 : 1;
-  const nextBass = state.bass ? 0.6 : 0;
   const changed =
-    getState('audio.stereoWidth') !== nextWidth ||
-    getState('audio.virtualBass') !== nextBass ||
-    getState('audio.exciter') !== state.treble;
+    getState('audio.stereoWidth') !== 1 ||
+    getState('audio.virtualBass') !== 0 ||
+    getState('audio.exciter');
 
   if (changed) {
-    setState('audio.stereoWidth', nextWidth);
-    setState('audio.virtualBass', nextBass);
-    setState('audio.exciter', state.treble);
+    setState('audio.stereoWidth', 1);
+    setState('audio.virtualBass', 0);
+    setState('audio.exciter', false);
     applySettingsAsync();
   }
 
-  bus.emit('ui:sync-surround', state.surround);
-  bus.emit('ui:sync-vbass', state.bass);
-  bus.emit('ui:sync-exciter', state.treble);
+  bus.emit('ui:sync-surround', false);
+  bus.emit('ui:sync-vbass', false);
+  bus.emit('ui:sync-exciter', false);
   if (changed && isSettingsSyncEnabled()) publishLocalSettingsAuthority();
 }
 
@@ -1288,7 +1264,7 @@ function registerSettingsSyncBusHandlers(): void {
   // EventBus stores stable callbacks in Sets, so this is safe both at module
   // load and from initEffectsHandlers after a test/application bus reset.
   bus.on('settings-sync:publish-local', handleSettingsSyncPublishLocal);
-  bus.on('audio:set-virtual-effects', handleSetVirtualEffects);
+  bus.on('audio:disable-virtual-effects', handleDisableVirtualEffects);
   bus.on('state:setup.sessionStarted', handleSettingsSyncSessionStarted);
   bus.on('state:room.context', handleSettingsSyncRoomContextChanged);
   bus.on('network:peer-connected', handleSettingsSyncPeerConnected);

@@ -267,7 +267,7 @@ const BROADCAST_DEBOUNCE_MS = 300;
 interface PendingBroadcast {
   file: File;
   queueItemId: string;
-  sessionId: number | null;
+  sessionId: number;
   prepareMsg?: AnyProtocolMsg;
 }
 let _pendingBroadcast: PendingBroadcast | null = null;
@@ -297,15 +297,11 @@ export function hasPendingCurrentFileTransfer(conn: DataConnection): boolean {
     return false;
   if (
     owner?.status === 'complete' &&
-    pending.sessionId !== null &&
     isExactPeerTransfer(owner, conn, queueItemId, pending.sessionId)
   )
     return false;
   const peer = getState('network.connectedPeers').find((peer) => peer.conn === conn);
   if (!peer) return false;
-  // An unnumbered debounce has not frozen delivery yet. Do not allocate an
-  // imagined future session just to query priority; its real sender decides.
-  if (pending.sessionId === null) return peer.connectionType !== 'remote';
   const delivery = resolvePeerFileDelivery(peer, pending.sessionId);
   return delivery === 'direct-local' || delivery === 'pending';
 }
@@ -379,11 +375,11 @@ function armPendingBroadcastTimer(): void {
 export function broadcastFileDebounced(
   file: File,
   queueItemId: string,
-  sessionId: number | null,
+  sessionId: number,
   prepareMsg?: AnyProtocolMsg,
 ): void {
   if (!queueItemId) return;
-  if (sessionId !== null) freezeFileDeliveryMode(sessionId);
+  freezeFileDeliveryMode(sessionId);
   _pendingBroadcast = { file, queueItemId, sessionId, prepareMsg };
   if (_activePendingBroadcastSuspension) {
     clearManagedTimer(BROADCAST_DEBOUNCE_KEY);
@@ -511,17 +507,10 @@ export function cancelPendingBroadcast(): void {
 export async function broadcastFile(
   file: File,
   queueItemId: string,
-  explicitSessionId: number | null = null,
+  sessionId: number,
 ): Promise<void> {
   if (!queueItemId) return;
-  let sessionId: number;
-  const currentTransferSessionId = getState('transfer.currentSessionId');
-
-  if (explicitSessionId !== null) {
-    sessionId = explicitSessionId;
-    if (sessionId > currentTransferSessionId) setState('transfer.currentSessionId', sessionId);
-  } else {
-    sessionId = currentTransferSessionId + 1;
+  if (sessionId > getState('transfer.currentSessionId')) {
     setState('transfer.currentSessionId', sessionId);
   }
   freezeFileDeliveryMode(sessionId);
@@ -707,8 +696,8 @@ interface UnicastFileOptions {
 export async function unicastFile(
   conn: DataConnection,
   file: File | Blob,
-  startChunkIndex = 0,
-  sessionId: number | null = null,
+  startChunkIndex: number,
+  sessionId: number,
   options: UnicastFileOptions,
 ): Promise<void> {
   if (!conn || !conn.open) {
@@ -719,9 +708,8 @@ export async function unicastFile(
   // Freeze all control-plane identity before the transport classification
   // await below. Otherwise a track/session switch during ICE evaluation could
   // label the already-selected Blob with the successor's identity.
-  const effectiveSessionId = sessionId ?? getState('transfer.currentSessionId');
   const queueItemId = options.queueItemId;
-  if (!queueItemId || !Number.isSafeInteger(effectiveSessionId) || effectiveSessionId <= 0) return;
+  if (!queueItemId || !Number.isSafeInteger(sessionId) || sessionId <= 0) return;
   const unicastKey = conn.peer;
   const isTransferStillCurrent = (): boolean =>
     !!queueItemId &&
@@ -733,13 +721,13 @@ export async function unicastFile(
   const preparing: PreparingUnicast = {
     conn,
     queueItemId,
-    sessionId: effectiveSessionId,
+    sessionId,
     isCurrent: isTransferStillCurrent,
   };
   _preparingUnicasts.add(preparing);
   let cancelled: boolean;
   try {
-    if (!options.skipTransportGuard && !(await canSendFileTo(conn, effectiveSessionId))) {
+    if (!options.skipTransportGuard && !(await canSendFileTo(conn, sessionId))) {
       log.info('[Unicast] Skipped: connection has no frozen direct assignment');
       return;
     }
@@ -764,7 +752,7 @@ export async function unicastFile(
   if (
     purpose === 'bootstrap' &&
     existingOwner &&
-    isExactPeerTransfer(existingOwner, conn, queueItemId, effectiveSessionId)
+    isExactPeerTransfer(existingOwner, conn, queueItemId, sessionId)
   ) {
     log.debug('[Unicast] Exact peer transfer is already owned; bootstrap joined existing lane');
     return;
@@ -784,7 +772,7 @@ export async function unicastFile(
     kind: 'unicast',
     conn,
     queueItemId,
-    sessionId: effectiveSessionId,
+    sessionId,
     scope,
     status: 'active',
   };
@@ -808,7 +796,7 @@ export async function unicastFile(
       total,
       size: file.size,
       startChunk: startChunkIndex,
-      sessionId: effectiveSessionId,
+      sessionId,
       queueItemId,
     });
   } catch (e) {
@@ -862,7 +850,7 @@ export async function unicastFile(
           chunk: new Uint8Array(chunkBuf),
           chunkIndex: i,
           queueItemId,
-          sessionId: effectiveSessionId,
+          sessionId,
           total,
           name: fileName,
           size: file.size,
@@ -880,7 +868,7 @@ export async function unicastFile(
         name: fileName,
         mime: file.type,
         queueItemId,
-        sessionId: effectiveSessionId,
+        sessionId,
       });
       owner.status = 'complete';
       log.debug('[Unicast] Transfer complete:', fileName);

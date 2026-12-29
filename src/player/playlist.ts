@@ -1359,9 +1359,8 @@ export async function playTrack(
       setState('preload.nextQueueItemId', null);
     }
 
-    // Cancel a debounced local-file broadcast before entering YouTube. An
-    // already in-flight transfer may finish because its bytes remain reusable
-    // if the room returns to that file.
+    // Cancel a debounced local-file broadcast before entering YouTube. A
+    // running transfer stops at its next chunk: its track is not the current one.
     cancelPendingBroadcast();
 
     if (!hostConn) {

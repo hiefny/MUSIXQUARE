@@ -18,8 +18,7 @@ import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { getState } from '../core/state.ts';
 import { CHUNK_SIZE, TRANSFER_STATE } from '../core/constants.ts';
-import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
-import { INSTANCE_ID, validateSessionId } from '../core/session.ts';
+import { validateSessionId } from '../core/session.ts';
 import type { StorageCommand, StorageEvent } from '../types/index.ts';
 import { showLoader } from '../ui/toast.ts';
 import { setPlaybackTransferState } from '../player/ownership.ts';
@@ -620,14 +619,13 @@ function runStorageCommand(payload: StorageCommand): void {
     }
 
     case 'STORAGE_CLEANUP': {
-      const result = ramCleanup(queueItemId, isPreload, payload.sessionId);
+      ramCleanup(queueItemId, isPreload, payload.sessionId);
       dispatchStorageEvent({
         type: 'STORAGE_CLEANUP_COMPLETE',
         filename,
         queueItemId,
         isPreload,
         sessionId: payload.sessionId,
-        skipped: result.skipped,
       });
       return;
     }
@@ -689,15 +687,7 @@ function dispatchStorageEvent(response: StorageEvent): void {
 
 // ─── Helpers ────────────────────────────────────────────────────────
 
-/**
- * Cleanup a stored file by logical filename. Fire-and-forget with a 10 s
- * watchdog — if the cleanup ack doesn't come back in time we log and
- * release the listener so the bus subscription doesn't leak.
- *
- * The watchdog's managed-timer key is prefixed by `p`/`c` (preload vs
- * current pool) and the filename so two simultaneous cleanups for the
- * same logical name on different pools don't share a timer slot.
- */
+/** Remove a stored file. The queued command runs in memory and needs no answer. */
 export function cleanupStoredFile(
   queueItemId: string,
   filename: string,
@@ -706,37 +696,12 @@ export function cleanupStoredFile(
 ): void {
   if (!queueItemId || !filename) return;
 
-  const watchdogName = `cleanup-watchdog-${isPreload ? 'p' : 'c'}-${queueItemId}-${sessionId ?? 'all'}`;
-
-  setManagedTimer(
-    watchdogName,
-    () => {
-      log.warn(`[Storage] Cleanup watchdog: no response for "${filename}" after 10s. Moving on`);
-      unsub();
-    },
-    10_000,
-  );
-
-  const unsub = bus.on(
-    'storage:cleanup-complete',
-    (cleanedQueueItemId: unknown, cleanedSessionId: unknown) => {
-      if (
-        cleanedQueueItemId === queueItemId &&
-        (sessionId === undefined || cleanedSessionId === sessionId)
-      ) {
-        clearManagedTimer(watchdogName);
-        unsub();
-      }
-    },
-  );
-
   postCommand({
     command: 'STORAGE_CLEANUP',
     queueItemId,
     filename,
     isPreload,
     sessionId,
-    instanceId: INSTANCE_ID,
   });
 }
 
@@ -811,7 +776,7 @@ function handleStorageResponse(e: MessageEvent<StorageEvent>): void {
 
       case 'STORAGE_ERROR': {
         const isPreload = !!data.isPreload;
-        log.error(`[Storage] Worker error: ${data.error} (${data.filename}, code: ${data.code})`);
+        log.error(`[Storage] Error: ${data.error} (${data.filename}, code: ${data.code})`);
         bus.emit('storage:error', data.error || '', data.filename || '');
 
         if (!isPreload) {
@@ -860,35 +825,19 @@ function handleStorageResponse(e: MessageEvent<StorageEvent>): void {
         break;
       }
 
-      case 'WORKER_ERROR':
-        log.error(`[Storage] Worker error: ${data.error} (command: ${data.command})`);
-        break;
-
       case 'STORAGE_RESET_COMPLETE':
         log.debug('[Storage] Reset complete');
         break;
 
       case 'STORAGE_CLEANUP_COMPLETE':
-        if (data.skipped) {
-          // The slot is still in use. The fire-and-forget caller has moved on,
-          // so retain it and report the skipped cleanup.
-          log.warn(`[Storage] Cleanup skipped (file still locked): ${data.filename}`);
-        } else {
-          log.debug(`[Storage] Cleanup complete: ${data.filename}`);
-        }
-        bus.emit(
-          'storage:cleanup-complete',
-          data.queueItemId || '',
-          data.sessionId,
-          data.filename || '',
-        );
+        log.debug(`[Storage] Cleanup complete: ${data.filename}`);
         break;
 
       default:
-        log.debug(`[Storage] Unknown worker message: ${data.type}`);
+        log.debug(`[Storage] Unknown event: ${data.type}`);
     }
   } catch (err) {
-    log.error(`[Storage] Worker message handler crashed on ${data.type}:`, err);
+    log.error(`[Storage] Event handler crashed on ${data.type}:`, err);
   }
 }
 

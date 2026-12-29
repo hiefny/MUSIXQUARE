@@ -260,7 +260,6 @@ export interface StorageCommand {
   size?: number;
   mime?: string;
   keepExisting?: boolean;
-  instanceId?: string;
 }
 
 export type StorageEventType =
@@ -272,8 +271,7 @@ export type StorageEventType =
   | 'STORAGE_ERROR'
   | 'STORAGE_RESET_COMPLETE'
   | 'STORAGE_CLEANUP_COMPLETE'
-  | 'SESSION_MISMATCH'
-  | 'WORKER_ERROR';
+  | 'SESSION_MISMATCH';
 
 /** Events emitted by the in-process RAM storage bridge. */
 export interface StorageEvent {
@@ -290,7 +288,6 @@ export interface StorageEvent {
   error?: string;
   command?: string;
   code?: string;
-  skipped?: boolean;
   // SESSION_MISMATCH reporting fields.
   expected?: number | null;
   received?: number;
@@ -1841,7 +1838,6 @@ interface BaseEventMap {
   'storage:error': [error: string, filename: string];
   'storage:write-error': [data: StorageEvent];
   'storage:session-mismatch': [data: unknown];
-  'storage:cleanup-complete': [queueItemId: QueueItemId, sessionId?: number, filename?: string];
 
   // ── Blob ──────────────────────────────────────────────────────────
 

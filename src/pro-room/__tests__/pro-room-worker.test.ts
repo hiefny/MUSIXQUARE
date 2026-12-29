@@ -33677,6 +33677,30 @@ describe('PRO room immutable generation isolation', () => {
     expect(update?.values).toEqual([ROOM_CODE, 0, 1_784_524_800_000]);
   });
 
+  it('keeps the time of a deleted room when its daily clean-up repeats', async () => {
+    const context = await activatedRoom();
+    const internal = context.worker as unknown as {
+      env: Record<string, unknown>;
+      markRegistryDecommissioned(nowMs: number): Promise<boolean>;
+    };
+    const db = new LazyEntitlementD1();
+    await db
+      .prepare(
+        `CREATE TABLE mxqr_pro_room_generation_history (
+           room_code TEXT, room_generation INTEGER, status TEXT, decommissioned_at INTEGER,
+           request_id TEXT, PRIMARY KEY (room_code, room_generation)
+         )`,
+      )
+      .run();
+    internal.env.MUSIXQUARE_ADMIN_DB = db;
+    const deletedAtMs = 1_784_524_800_000;
+    await expect(internal.markRegistryDecommissioned(deletedAtMs)).resolves.toBe(true);
+    await expect(internal.markRegistryDecommissioned(deletedAtMs + 86_400_000)).resolves.toBe(true);
+    expect(
+      await db.prepare('SELECT status, updated_at FROM mxqr_pro_room_registry').first(),
+    ).toEqual({ status: 'decommissioned', updated_at: deletedAtMs });
+  });
+
   it('fails closed on transient or missing Developer generation schema errors', async () => {
     const context = await activatedRoom();
     const internal = context.worker as unknown as {

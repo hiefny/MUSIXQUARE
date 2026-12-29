@@ -15268,7 +15268,7 @@ export class MusixquareProRoom {
                status = 'decommissioned',
                suspension_reason = NULL,
                activation_state = 'unactivated',
-               updated_at = ?3
+               updated_at = CASE status WHEN 'decommissioned' THEN updated_at ELSE ?3 END
            WHERE room_code = ?1 AND room_generation = ?2`,
         )
         .bind(this.activeRoom.roomCode, this.activeRoom.roomGeneration, nowMs)

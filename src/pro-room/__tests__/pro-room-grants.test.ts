@@ -892,6 +892,53 @@ describe('generic PRO grant redemption', () => {
     ).toEqual({ status: 'active' });
   });
 
+  it('asks a room left unopened for a day once an hour, and never at the cost of newer ones', async () => {
+    vi.useFakeTimers();
+    db = new D1();
+    const startMs = 40 * 24 * 60 * 60 * 1000;
+    const seed = (index: number, receivedAtMs: number) => {
+      const token = index.toString(36).padStart(22, '0');
+      const roomCode = `0${String(10_000 + index)}`;
+      seedPendingGrantLifecycle(db!.database, {
+        accountId: `acct_${token}`,
+        roomCode,
+        grantId: `grant_${token}`,
+        allocationId: `allocation_${token}`,
+        updatedAt: receivedAtMs,
+      });
+      return roomCode;
+    };
+    const old = Array.from({ length: 60 }, (_, index) => seed(index, index + 1));
+    const fresh = Array.from({ length: 5 }, (_, index) => seed(100 + index, startMs - 60_000));
+    const passAt = async (nowMs: number) => {
+      vi.setSystemTime(nowMs);
+      const asked: string[] = [];
+      await reconcileProGrantLifecycle(
+        { MUSIXQUARE_ADMIN_DB: db! },
+        {
+          isAccountActive: async () => true,
+          inspectRoom: async (roomCode: string) => {
+            asked.push(roomCode);
+            return { status: 'unactivated', ownerAccountId: null };
+          },
+        },
+      );
+      return asked;
+    };
+
+    const askedOld: string[] = [];
+    for (let minute = 0; minute < 60; minute += 1) {
+      const asked = await passAt(startMs + minute * 60_000);
+      expect(asked).toEqual(expect.arrayContaining(fresh));
+      askedOld.push(...asked.filter((roomCode) => !fresh.includes(roomCode)));
+    }
+    expect(askedOld.sort()).toEqual(old);
+    // The hour is over: the old ones are asked again, still beside the newer ones.
+    const nextHour = await passAt(startMs + 60 * 60_000);
+    expect(nextHour).toEqual(expect.arrayContaining(fresh));
+    expect(nextHour).toHaveLength(25);
+  });
+
   it('releases the waiting grant of a deleted account, and only when the account is known to be gone', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_000);

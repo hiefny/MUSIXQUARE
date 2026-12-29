@@ -144,6 +144,9 @@ const REQUEST_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const BATCH_REQUEST_ID_RE = /^batch_[A-Za-z0-9_-]{22}$/;
 const MAX_BODY_BYTES = 32 * 1024;
 const REQUEST_BODY_TIMEOUT_MS = 10_000;
+// A room that nobody opened within a day of receiving it is asked once an hour.
+const PENDING_GRANT_FRESH_MS = 24 * 60 * 60 * 1000;
+const PENDING_GRANT_OLD_RECHECK_MS = 60 * 60 * 1000;
 const CAMPAIGN_TABLE = 'mxqr_pro_grant_campaigns';
 const VOUCHER_TABLE = 'mxqr_pro_grant_vouchers';
 const VOUCHER_BATCH_TABLE = 'mxqr_pro_grant_voucher_batches';
@@ -1762,6 +1765,8 @@ export async function reconcileProGrantLifecycle(
   const nowMs = Date.now();
   let rows;
   try {
+    // Fresh and old grants take turns within one page, so neither group can
+    // keep the other from being checked.
     rows = await all(
       db
         .prepare(
@@ -1773,9 +1778,13 @@ export async function reconcileProGrantLifecycle(
                ON registry.room_code = allocation.room_code
               AND registry.room_generation = allocation.room_generation
             WHERE grant.status = 'pending_activation' AND allocation.status = 'reserved'
-            ORDER BY grant.updated_at ASC, grant.grant_id ASC LIMIT ?1`,
+              AND (grant.created_at > ?2 OR grant.updated_at <= ?3)
+            ORDER BY ROW_NUMBER() OVER (
+                       PARTITION BY grant.created_at > ?2
+                       ORDER BY grant.updated_at ASC, grant.grant_id ASC
+                     ) ASC, grant.updated_at ASC, grant.grant_id ASC LIMIT ?1`,
         )
-        .bind(limit),
+        .bind(limit, nowMs - PENDING_GRANT_FRESH_MS, nowMs - PENDING_GRANT_OLD_RECHECK_MS),
     );
   } catch {
     return { configured: false, checked: 0, finalized: 0, orphaned: 0 };

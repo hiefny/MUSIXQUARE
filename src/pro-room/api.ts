@@ -641,7 +641,7 @@ async function readJson(
   signal?: AbortSignal,
 ): Promise<unknown> {
   if (!isJsonResponse(response)) {
-    void cancelResponseBody(response);
+    await cancelResponseBody(response);
     throw new ProRoomApiError('INVALID_RESPONSE', response.status);
   }
   const text = await readBoundedText(response, maxBytes, signal);
@@ -680,7 +680,7 @@ async function throwResponseError(response: Response, signal?: AbortSignal): Pro
     if (isJsonResponse(response)) {
       payload = await readJson(response, MAX_ERROR_JSON_BYTES, signal);
     } else {
-      void cancelResponseBody(response);
+      await cancelResponseBody(response);
     }
   } catch {
     if (signal?.aborted) throw responseAbortReason(signal);

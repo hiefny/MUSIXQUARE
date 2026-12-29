@@ -23,10 +23,6 @@ vi.mock('../../chat/protocol.ts', () => ({
   sendSystemMessage: vi.fn(),
 }));
 vi.mock('../../i18n/index.ts', () => ({ t: vi.fn((key: string) => key) }));
-vi.mock('../../player/decode-admission.ts', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../player/decode-admission.ts')>();
-  return { ...actual, resolveDecodeMemoryBudget: vi.fn(actual.resolveDecodeMemoryBudget) };
-});
 
 import { handleData } from '../../network/protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
@@ -34,10 +30,6 @@ import { handleFilePrepare } from '../../storage/transfer-receive.ts';
 import { resetStoredFileAdmissionsForTests } from '../../storage/storage.ts';
 import { showLoader, showToast } from '../../ui/toast.ts';
 import { initRemoteShare, isRemoteFileRefused } from '../remote-share.ts';
-import {
-  reserveRemoteTransportMemoryWithinBudget,
-  resolveDecodeMemoryBudget,
-} from '../../player/decode-admission.ts';
 
 const Q1 = '10000000-0000-4000-8000-000000000001';
 const Q2 = '10000000-0000-4000-8000-000000000002';
@@ -134,10 +126,6 @@ beforeEach(async () => {
   clearAllManagedTimers();
   resetStoredFileAdmissionsForTests();
   vi.clearAllMocks();
-  const admission = await vi.importActual<typeof import('../../player/decode-admission.ts')>(
-    '../../player/decode-admission.ts',
-  );
-  vi.mocked(resolveDecodeMemoryBudget).mockImplementation(admission.resolveDecodeMemoryBudget);
   DownloadXhr.instances = [];
   vi.stubGlobal('XMLHttpRequest', DownloadXhr);
   Object.defineProperty(window, '__MUSIXQUARE_REMOTE_SHARE_ENDPOINT__', {
@@ -365,30 +353,6 @@ describe('remote download ownership across selection', () => {
     await pending;
     expect(getState('preload.ready')).toMatchObject({ queueItemId: Q1, sessionId: 9 });
     expect(usePreloaded).toHaveBeenCalledExactlyOnceWith(Q1, 'a.mp3', 9);
-  });
-
-  it('keeps the admission wait deadline when the same object has not started its GET', async () => {
-    // The production ledger also supports explicit finite budgets. Exercise
-    // its real lease wait rather than delaying an already-resolved operation.
-    const budget = {
-      tier: 'standard' as const,
-      maxDecodedPcmBytes: 320 * 1024 * 1024,
-      maxDecodeWorkingSetBytes: 320 * 1024 * 1024,
-    };
-    vi.mocked(resolveDecodeMemoryBudget).mockReturnValue(budget);
-    const olderTransport = reserveRemoteTransportMemoryWithinBudget(160 * 1024 * 1024, { budget });
-    try {
-      await prepare(Q1, 7);
-      const pending = handleData({ type: MSG.REMOTE_FILE_SHARE, ...descriptor(7) }, conn);
-      expect(DownloadXhr.instances).toHaveLength(0);
-      await handleData({ type: MSG.REMOTE_FILE_SHARE, ...descriptor(9) }, conn);
-      await vi.advanceTimersByTimeAsync(315_001);
-      await pending;
-      expect(DownloadXhr.instances).toHaveLength(0);
-      expect(showToast).toHaveBeenCalledExactlyOnceWith('share.remote.timeout');
-    } finally {
-      olderTransport.release();
-    }
   });
 
   it('still lets the transport stall watchdog retry and fail a rebound GET', async () => {

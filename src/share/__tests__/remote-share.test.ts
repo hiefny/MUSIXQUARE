@@ -1204,11 +1204,9 @@ describe('remote file share policy', () => {
       value: 'Mozilla/5.0 (iPhone)',
     });
     const { setCurrentAudioBuffer } = await import('../../player/_state.ts');
-    const { reserveDecodeMemoryWithinBudget, resolveDecodeMemoryBudget } =
-      await import('../../player/decode-admission.ts');
+    const { reserveDecodeMemory } = await import('../../player/decode-admission.ts');
     setCurrentAudioBuffer(null);
-    const budget = resolveDecodeMemoryBudget();
-    const decodeLease = reserveDecodeMemoryWithinBudget(1, { budget, fileName: 'old.mp3' });
+    const decodeLease = reserveDecodeMemory(1);
 
     try {
       const { handleData } = await import('../../network/protocol.ts');

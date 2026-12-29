@@ -75,11 +75,11 @@ preparation; allocation, parsing, codec support, and actual decoding can still
 fail on a particular device.
 
 **Implementation note (2026-07-15, partially superseded on 2026-08-31):** the
-shared memory ledger remains for ownership, cleanup, diagnostics, and future
-policy review, but production budgets are effectively unbounded for every file
-a browser can materialize. At the time of this note, metadata duration/channel
-probes were skipped because their only production use was conservative
-pre-rejection.
+shared memory ledger remains for ownership and cleanup only. It sets no limit:
+no decode, transfer or received file waits for memory or is refused by an
+estimate, and the unused code that could do so is gone since 2026-12-30. At the
+time of this note, metadata duration/channel probes were skipped because their
+only production use was conservative pre-rejection.
 
 **Beta update (2026-09-23, supersedes the 2026-08-31 advisory):** the owner chose
 to keep the whole-track AudioBuffer engine permanently as the default and add

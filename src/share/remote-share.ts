@@ -20,27 +20,22 @@ import { stripRecognizedAudioFileExtension } from '../media/audio-file.ts';
 import { broadcastSystemMessage, sendSystemMessage } from '../chat/protocol.ts';
 import { registerHandlers } from '../network/protocol.ts';
 import { readUploadedOriginal } from '../network/operator-file-uplink-port.ts';
-import { safeSend, sendToHost } from '../network/peer.ts';
+import { safeSend } from '../network/peer.ts';
 import { getGuestFilePauseTime } from '../player/guest-file-pause.ts';
 import { transition } from '../player/lifecycle.ts';
 import { createFileTrackMeta, isExternalOwner, setPlaybackTrackMeta } from '../player/ownership.ts';
 import {
-  currentAudioBufferPcmBytes,
   getCurrentAudioBuffer,
   getPendingPlayTime,
   getPendingPlayTimeSetAt,
   getPendingPlayTimeMonotonicSetAt,
   getTrackKeyFromItem,
   isTrackFailed,
-  liveAudioBufferPcmBytes,
   setPendingPlayTime,
   setPendingRecoveryTarget,
 } from '../player/_state.ts';
 import {
-  isAudioDecodeAdmissionError,
-  reserveRemoteTransportMemoryWithinBudget,
-  resolveDecodeMemoryBudget,
-  waitForInFlightMemoryReservationChange,
+  reserveRemoteTransportMemory,
   type RemoteTransportMemoryReservation,
 } from '../player/decode-admission.ts';
 import {
@@ -149,7 +144,6 @@ interface DownloadEntry {
   abort: AbortController;
   intent: 'foreground' | 'preload';
   progress: number;
-  downloadStarted: boolean;
 }
 
 // Upload tracking stays keyed by playback request. Navigating to another
@@ -1064,7 +1058,6 @@ export function promoteRemotePreloadWait(queueItemId: QueueItemId, name: string)
     abort: new AbortController(),
     intent: 'foreground',
     progress: 0,
-    downloadStarted: false,
   };
   _activeDownload = promoted;
   adoptRemoteContext(promoted.descriptor);
@@ -1811,7 +1804,7 @@ function enterForegroundRemoteDownload(entry: DownloadEntry, alreadyStarted = fa
   showLoader(true, () => t('share.remote.downloading'), undefined, {
     transferPercent: Math.round(entry.progress * 100),
   });
-  // The foreground wait timer protects descriptor/admission waiting. A
+  // The foreground wait timer protects the wait for the descriptor. A
   // promoted speculative transfer is already making progress and owns its own
   // progress-aware XHR watchdog, so it must not inherit that absolute timer.
   if (alreadyStarted) clearManagedTimer(REMOTE_WAIT_TIMER);
@@ -1887,36 +1880,7 @@ async function runRemoteDownload(entry: DownloadEntry): Promise<void> {
   let transportReservation: RemoteTransportMemoryReservation | null = null;
 
   try {
-    const memoryBudget = resolveDecodeMemoryBudget();
-    for (;;) {
-      try {
-        transportReservation = reserveRemoteTransportMemoryWithinBudget(downloadDescriptor.size, {
-          budget: memoryBudget,
-          fileName: downloadDescriptor.name,
-          retainedPcmBytes:
-            memoryBudget.tier === 'ios' ? liveAudioBufferPcmBytes() : currentAudioBufferPcmBytes(),
-        });
-        break;
-      } catch (error) {
-        const foreground = entry.intent === 'foreground' && _activeDownload === entry;
-        if (
-          foreground &&
-          isAudioDecodeAdmissionError(error) &&
-          error.reason === 'transport-working-set' &&
-          !abort.signal.aborted
-        ) {
-          const reservationChanged = await waitForInFlightMemoryReservationChange(abort.signal);
-          if (!reservationChanged) {
-            if (abort.signal.aborted || _activeDownload !== entry) return;
-            throw error;
-          }
-          if (!ownsLiveRemoteWait(abort)) return;
-          continue;
-        }
-        if (abort.signal.aborted) return;
-        throw error;
-      }
-    }
+    transportReservation = reserveRemoteTransportMemory(downloadDescriptor.size);
 
     if (entry.intent === 'foreground' && _activeDownload === entry) {
       clearManagedTimer(REMOTE_WAIT_TIMER);
@@ -1928,7 +1892,6 @@ async function runRemoteDownload(entry: DownloadEntry): Promise<void> {
       publishForegroundDownloadProgress(entry);
     };
 
-    entry.downloadStarted = true;
     const file = await downloadRemoteFileWithRetries(
       downloadDescriptor,
       onDownloadProgress,
@@ -1993,9 +1956,6 @@ async function runRemoteDownload(entry: DownloadEntry): Promise<void> {
     }
     if (!releaseOwnedRemoteWaitAfterDownloadFailure(abort)) return;
     if (isAbortError(error)) return;
-    if (isAudioDecodeAdmissionError(error)) {
-      sendToHost({ type: MSG.GUEST_DECODE_FAILED, queueItemId: entry.descriptor.queueItemId });
-    }
     const message = downloadErrorMessage(error);
     setState('share.remote', {
       ...getState('share.remote'),
@@ -2127,7 +2087,6 @@ async function handleRemotePreloadShare(descriptor: RemoteFileSharePayload): Pro
       abort: new AbortController(),
       intent: 'foreground',
       progress: 0,
-      downloadStarted: false,
     };
     _activeDownload = entry;
     adoptRemoteContext(foregroundDescriptor);
@@ -2160,7 +2119,6 @@ async function handleRemotePreloadShare(descriptor: RemoteFileSharePayload): Pro
     abort: new AbortController(),
     intent: 'preload',
     progress: 0,
-    downloadStarted: false,
   };
   _activePreloadDownload = entry;
   const meta = remotePreloadMeta(descriptor);
@@ -2368,8 +2326,8 @@ async function handleRemoteFileShare(
           descriptor.objectId,
         );
         // Rebinding keeps the existing GET and its progress-aware watchdog.
-        // Only descriptor/admission waits still need the absolute room timer.
-        if (_activeDownload === active && active.downloadStarted) {
+        // Only the wait for a descriptor needs the absolute room timer.
+        if (_activeDownload === active) {
           clearManagedTimer(REMOTE_WAIT_TIMER);
         }
         log.debug('[RemoteShare] Duplicate active descriptor. Download kept, context re-pointed');
@@ -2391,7 +2349,6 @@ async function handleRemoteFileShare(
     abort,
     intent: 'foreground',
     progress: 0,
-    downloadStarted: false,
   };
   adoptRemoteContext(descriptor);
   let transportReservation: RemoteTransportMemoryReservation | null = null;
@@ -2414,46 +2371,12 @@ async function handleRemoteFileShare(
     );
     showLoader(true, () => t('share.remote.downloading'), undefined, { transferPercent: 0 });
 
-    // Whole-file XHR allocations happen before decode admission and can overlap
-    // the retained source/response bytes. Reject an unsafe transport peak before
-    // the browser receives the first stored byte.
-    const memoryBudget = resolveDecodeMemoryBudget();
-    for (;;) {
-      try {
-        transportReservation = reserveRemoteTransportMemoryWithinBudget(descriptor.size, {
-          budget: memoryBudget,
-          fileName: descriptor.name,
-          retainedPcmBytes:
-            memoryBudget.tier === 'ios' ? liveAudioBufferPcmBytes() : currentAudioBufferPcmBytes(),
-        });
-        break;
-      } catch (error) {
-        if (
-          isAudioDecodeAdmissionError(error) &&
-          error.reason === 'transport-working-set' &&
-          _activeDownload?.abort === abort &&
-          !abort.signal.aborted
-        ) {
-          const reservationChanged = await waitForInFlightMemoryReservationChange(abort.signal);
-          if (!reservationChanged) {
-            if (abort.signal.aborted || _activeDownload?.abort !== abort) return;
-            throw error;
-          }
-          if (!ownsLiveRemoteWait(abort)) return;
-          // An older uncancellable native decode or remote transport still
-          // owns RAM. Re-admit only after the shared ledger changes, without
-          // starting XHR or treating the current track as permanently failed.
-          continue;
-        }
-        if (abort.signal.aborted || _activeDownload?.abort !== abort) return;
-        throw error;
-      }
-    }
+    transportReservation = reserveRemoteTransportMemory(descriptor.size);
 
-    // The room-level timer covers descriptor/admission waiting only. Once RAM
-    // is reserved and XHR is about to start, remote-download's progress-aware
-    // stall watchdog owns liveness; a healthy slow 200 MiB transfer must not
-    // inherit an absolute five-minute cutoff.
+    // The room-level timer covers the wait for the descriptor only. Once XHR is
+    // about to start, remote-download's progress-aware stall watchdog owns
+    // liveness; a healthy slow 200 MiB transfer must not inherit an absolute
+    // five-minute cutoff.
     clearManagedTimer(REMOTE_WAIT_TIMER);
 
     const onDownloadProgress = (progress: number): void => {
@@ -2470,7 +2393,6 @@ async function handleRemoteFileShare(
       });
     };
 
-    if (_activeDownload?.abort === abort) _activeDownload.downloadStarted = true;
     const file = await downloadRemoteFileWithRetries(descriptor, onDownloadProgress, abort.signal);
 
     if (abort.signal.aborted) {
@@ -2539,9 +2461,8 @@ async function handleRemoteFileShare(
       publishDescriptor.sessionId,
     );
   } catch (error) {
-    // Admission can throw synchronously after prepareRemoteShareWait() armed
-    // the five-minute watchdog. Later network/download failures own the same
-    // cleanup contract, but a stale predecessor must not clear its successor.
+    // prepareRemoteShareWait() armed the five-minute watchdog. A failure here
+    // clears it, but a stale predecessor must not clear its successor.
     if (!releaseOwnedRemoteWaitAfterDownloadFailure(abort)) {
       log.debug('[RemoteShare] Stale download failure ignored after supersession');
       return;
@@ -2549,9 +2470,6 @@ async function handleRemoteFileShare(
     if (isAbortError(error)) {
       log.debug('[RemoteShare] Active download superseded. Abort is expected');
       return;
-    }
-    if (isAudioDecodeAdmissionError(error)) {
-      sendToHost({ type: MSG.GUEST_DECODE_FAILED, queueItemId: descriptor.queueItemId });
     }
     const message = downloadErrorMessage(error);
     setState('share.remote', {

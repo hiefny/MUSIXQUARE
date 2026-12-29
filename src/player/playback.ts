@@ -68,7 +68,6 @@ import {
   setPendingRecoveryTarget,
   setPendingPlayTime,
   isPlayPreloadedInProgress,
-  setLastClearedQueueItemId,
   setLocalFilePaused,
 } from './_state.ts';
 
@@ -1133,7 +1132,6 @@ export function initPlayback(): void {
 
   // Clear previous track state (called from transfer module during track switch)
   bus.on('storage:clear-previous-track', (context) => {
-    if (context === 'session-change') setLastClearedQueueItemId(null);
     clearPreviousTrackState(context);
   });
 

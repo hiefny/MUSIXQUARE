@@ -17,6 +17,8 @@ import {
   REVERB_LOWCUT_BASE,
   REVERB_LOWCUT_FACTOR,
   REVERB_PRESETS as AUDIO_REVERB_PRESETS,
+  VIRTUAL_BASS_STRENGTH_PERCENT,
+  VIRTUAL_SURROUND_WIDTH_PERCENT,
 } from '../audio/constants.ts';
 import { isPlaybackModeSystemAudio } from '../player/ownership.ts';
 import {
@@ -810,9 +812,15 @@ function syncEqPresetFromCurrentSliders(): void {
 
 function emitVirtualEffectChange(effect: VirtualEffect, on: boolean): void {
   if (effect === 'surround') {
-    bus.emit('audio:update-effect', 'stereo', 'mix', on ? 120 : 100, false);
+    bus.emit(
+      'audio:update-effect',
+      'stereo',
+      'mix',
+      on ? VIRTUAL_SURROUND_WIDTH_PERCENT : 100,
+      false,
+    );
   } else if (effect === 'bass') {
-    bus.emit('audio:update-effect', 'vbass', 'mix', on ? 60 : 0, false);
+    bus.emit('audio:update-effect', 'vbass', 'mix', on ? VIRTUAL_BASS_STRENGTH_PERCENT : 0, false);
   } else {
     // Toggle-only: 0 (off) or 1 (on).
     bus.emit('audio:update-effect', 'exciter', 'mix', on ? 1 : 0, false);
@@ -833,7 +841,7 @@ function toggleVirtualEffect(effect: VirtualEffect): void {
 function disableAllVirtualEffects(): void {
   const offState = { bass: false, treble: false, surround: false };
   syncVirtualEffectsControls({ ...offState, narrowed: false });
-  bus.emit('audio:set-virtual-effects', offState);
+  bus.emit('audio:disable-virtual-effects');
   showVirtualEffectActionToast(t('toast.virtual_effects_off'));
 }
 

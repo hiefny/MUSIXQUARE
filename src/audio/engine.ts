@@ -31,7 +31,6 @@ import {
 } from './helpers.ts';
 import {
   ANALYSER_FFT_SIZE,
-  ANALYSER_SMOOTHING,
   REVERB_LOWCUT_BASE,
   EXCITER_HPF_FREQ,
   EXCITER_HPF_Q,
@@ -620,7 +619,6 @@ async function _doInitAudio(): Promise<void> {
   // Visualizer analyser for accurate frequency mapping
   _graph.analyser = ctx.createAnalyser();
   _graph.analyser.fftSize = ANALYSER_FFT_SIZE;
-  _graph.analyser.smoothingTimeConstant = ANALYSER_SMOOTHING;
   _graph.masterGain.connect(_graph.analyser);
   _graph.masterGain.connect(ctx.destination);
 

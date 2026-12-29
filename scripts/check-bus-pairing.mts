@@ -13,6 +13,7 @@
  * It uses existence-pairing analysis:
  *   - DEAD EMIT     : bus.emit('x') exists, but no .on('x') in production code.
  *   - ORPHAN LISTEN : .on('x') exists, but no bus.emit('x') in production code.
+ *   - UNUSED NAME   : the event list declares 'x', but nothing emits or listens.
  *
  * Scope / deliberate limitations (honest, not magic):
  *   - Only hand-authored domain events ("domain:action", i.e. contains ':' and
@@ -48,6 +49,11 @@ const ALLOWLIST = new Map<string, string>([
 const EMIT_RE = /\bbus\.emit\(\s*['"]([^'"]+)['"]/g;
 const LISTEN_RE = /\.(?:on|once)\(\s*['"]([^'"]+)['"]/g;
 
+// The hand-authored events: one quoted key per line of BaseEventMap.
+const EVENT_LIST_FILE = 'src/types/index.ts';
+const EVENT_LIST_RE = /\binterface BaseEventMap \{\r?\n([\s\S]*?)\r?\n\}/;
+const EVENT_KEY_RE = /^ {2}['"]([^'"]+)['"]\??:/gm;
+
 const isDomainEvent = (name: string): boolean => name.includes(':') && !name.startsWith('state:');
 
 function collect(
@@ -74,7 +80,8 @@ const listens = new Map<string, string[]>();
 
 // Comments go first: event names in doc comments (e.g. the "bus.emit('audo:ready')"
 // typo example in events.ts) are not call sites.
-for (const [file, source] of readProductionSources(ROOT, ['src'])) {
+const sources = readProductionSources(ROOT, ['src']);
+for (const [file, source] of sources) {
   const text = stripComments(source);
   collect(text, file, EMIT_RE, emits);
   collect(text, file, LISTEN_RE, listens);
@@ -88,11 +95,23 @@ const orphanListeners = [...listenNames]
   .filter((n) => !emitNames.has(n) && !ALLOWLIST.has(n))
   .sort();
 
+const eventList = EVENT_LIST_RE.exec(stripComments(sources.get(EVENT_LIST_FILE) ?? ''))?.[1] ?? '';
+const declaredNames = [...eventList.matchAll(EVENT_KEY_RE)]
+  .map((match) => match[1] ?? '')
+  .filter(isDomainEvent);
+if (!declaredNames.length) {
+  console.error(`No events found in BaseEventMap of ${EVENT_LIST_FILE}.`);
+  process.exit(1);
+}
+const unusedNames = declaredNames
+  .filter((n) => !emitNames.has(n) && !listenNames.has(n) && !ALLOWLIST.has(n))
+  .sort();
+
 // ── Report ───────────────────────────────────────────────────────
 const pad = (value: string): string => `  ${value}`;
 console.log('── EventBus pairing check ──────────────────────────────');
 console.log(
-  `domain events: ${emitNames.size} emitted, ${listenNames.size} listened` +
+  `domain events: ${declaredNames.length} declared, ${emitNames.size} emitted, ${listenNames.size} listened` +
     (ALLOWLIST.size ? `, ${ALLOWLIST.size} allowlisted` : ''),
 );
 console.log('');
@@ -115,10 +134,16 @@ if (orphanListeners.length) {
   console.log('');
 }
 
-if (!deadEmits.length && !orphanListeners.length) {
+if (unusedNames.length) {
+  console.log(`UNUSED NAMES (declared, neither emitted nor listened): ${unusedNames.length}`);
+  for (const n of unusedNames) console.log(pad(`'${n}'`));
+  console.log('');
+}
+
+if (!deadEmits.length && !orphanListeners.length && !unusedNames.length) {
   console.log('OK — every domain event is paired (or allowlisted).');
   process.exit(0);
 }
 
-console.log(`Total findings: ${deadEmits.length + orphanListeners.length}`);
+console.log(`Total findings: ${deadEmits.length + orphanListeners.length + unusedNames.length}`);
 process.exit(1);

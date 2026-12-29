@@ -6411,7 +6411,6 @@ describe('request-setting authorization', () => {
   it('ignores per-effect request-setting frames from demo guests and administrators', async () => {
     const before = {
       eq: [...getState('audio.eqValues')],
-      preamp: getState('audio.userPreampGain'),
       bass: getState('audio.virtualBass'),
       treble: getState('audio.exciter'),
       width: getState('audio.stereoWidth'),
@@ -6443,7 +6442,6 @@ describe('request-setting authorization', () => {
       },
     ]);
     for (const [settingType, value] of [
-      ['preamp', 6],
       ['reverb', 70],
       ['reverb-decay', 8],
       ['vbass', 60],
@@ -6453,7 +6451,6 @@ describe('request-setting authorization', () => {
 
     expect({
       eq: getState('audio.eqValues'),
-      preamp: getState('audio.userPreampGain'),
       bass: getState('audio.virtualBass'),
       treble: getState('audio.exciter'),
       width: getState('audio.stereoWidth'),

@@ -165,7 +165,6 @@ import {
   getPlayerNode,
   incrementLoadSessionId,
   liveAudioBufferCount,
-  liveAudioBufferPcmBytes,
   newLoadEpoch,
   isPlayLocked,
   isPlayPreloadedInProgress,
@@ -2057,10 +2056,8 @@ describe('play invocation owner — stale unlock/watchdog isolation', () => {
     hangA.resolve();
     await playA;
 
-    // A's stale finally used to clear B's named watchdog and arm an unlock
-    // callback that released B ten milliseconds later.
+    // A's late finally must not clear B's named watchdog or release B's lock.
     expect(getManagedTimer('navigator-lock-watchdog')).not.toBeNull();
-    expect(getManagedTimer('playback-unlock-delay')).toBeNull();
     await vi.advanceTimersByTimeAsync(20);
     expect(isPlayLocked()).toBe(true);
 
@@ -2442,17 +2439,15 @@ describe('play invocation owner — stale unlock/watchdog isolation', () => {
     expect(continuation).toHaveBeenCalledOnce();
   });
 
-  it('releases the lock synchronously and never arms the retired 10ms unlock timer', async () => {
+  it('releases the lock synchronously, so a late unlock cannot reach the next play', async () => {
     vi.useFakeTimers();
     setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
 
     await play(1);
     expect(isPlayLocked()).toBe(false);
     expect(getManagedTimer('navigator-lock-watchdog')).toBeNull();
-    expect(getManagedTimer('playback-unlock-delay')).toBeNull();
 
     stopAllMedia({ cancelInFlight: true });
-    expect(getManagedTimer('playback-unlock-delay')).toBeNull();
 
     const hangB = deferred<void>();
     mocks.ensureRunning.mockReturnValueOnce(hangB.promise);
@@ -2776,7 +2771,7 @@ describe('pin (d) — finalizeGuestFile staleness at both sessionId checkpoints'
     expect(getState('files.current')).toBeNull();
   });
 
-  it('tracks repeated unpublished native decode results for later iOS admission', async () => {
+  it('counts repeated unpublished native decode results', async () => {
     setState('network.hostConn', hostConn);
     const queueItemId = stageGuestTransfer(1, makeFile('t1.mp3'), 7);
     const before = liveAudioBufferCount();
@@ -2800,12 +2795,6 @@ describe('pin (d) — finalizeGuestFile staleness at both sessionId checkpoints'
     // WeakRefs from earlier tests may be collected between these two snapshots,
     // so only assert the two buffers this test keeps strongly reachable.
     expect(after.live).toBeGreaterThanOrEqual(survivors.length);
-    expect(liveAudioBufferPcmBytes(survivors[0])).toBeGreaterThanOrEqual(
-      201 * 48_000 * 2 * Float32Array.BYTES_PER_ELEMENT,
-    );
-    expect(liveAudioBufferPcmBytes(survivors[1])).toBeGreaterThanOrEqual(
-      200 * 48_000 * 2 * Float32Array.BYTES_PER_ELEMENT,
-    );
   });
 });
 
@@ -3135,12 +3124,10 @@ describe('pin (g) — owner decision: finalizeGuestFile is immune to loadToken b
   });
 });
 
-describe('unbounded decode accounting', () => {
+describe('decode accounting', () => {
   it('does not stall a preload activation behind a large receive lease', async () => {
-    const { reserveEncodedReceiveMemoryWithinBudget, resolveDecodeMemoryBudget } =
-      await import('../decode-admission.ts');
-    const budget = resolveDecodeMemoryBudget({ userAgent: 'desktop' });
-    const blocker = reserveEncodedReceiveMemoryWithinBudget(384 * 1024 * 1024, { budget });
+    const { reserveEncodedReceiveMemory } = await import('../decode-admission.ts');
+    const blocker = reserveEncodedReceiveMemory(384 * 1024 * 1024);
     try {
       const file = makeFile('blocked.mp3');
       const arrayBuffer = vi.spyOn(file, 'arrayBuffer');

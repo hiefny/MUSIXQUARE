@@ -2314,20 +2314,15 @@ describe('initSettings effect slider fill sync', () => {
     setState('audio.virtualBass', 0.6);
     setState('audio.exciter', true);
     setState('audio.stereoWidth', 1.2);
-    const setVirtualEffects = vi.fn();
-    bus.on('audio:set-virtual-effects', setVirtualEffects);
+    const disableVirtualEffects = vi.fn();
+    bus.on('audio:disable-virtual-effects', disableVirtualEffects);
     initSettings();
 
     const off = document.querySelector<HTMLButtonElement>('[data-virtual-effect="off"]')!;
     vi.mocked(showToast).mockClear();
     off.click();
 
-    expect(setVirtualEffects).toHaveBeenCalledOnce();
-    expect(setVirtualEffects).toHaveBeenCalledWith({
-      bass: false,
-      treble: false,
-      surround: false,
-    });
+    expect(disableVirtualEffects).toHaveBeenCalledOnce();
     expect(showToast).toHaveBeenCalledOnce();
     expect(showToast).toHaveBeenCalledWith(t('toast.virtual_effects_off'));
     expect(off.classList.contains('active')).toBe(true);
@@ -2357,19 +2352,15 @@ describe('initSettings effect slider fill sync', () => {
     setState('audio.exciter', true);
     setState('audio.stereoWidth', 1.2);
     const restoreProbe = configureSystemAudioCaptureActivityProbe(() => true);
-    const setVirtualEffects = vi.fn();
-    bus.on('audio:set-virtual-effects', setVirtualEffects);
+    const disableVirtualEffects = vi.fn();
+    bus.on('audio:disable-virtual-effects', disableVirtualEffects);
 
     try {
       initSettings();
 
       document.querySelector<HTMLButtonElement>('[data-virtual-effect="off"]')!.click();
 
-      expect(setVirtualEffects).toHaveBeenCalledWith({
-        bass: false,
-        treble: false,
-        surround: false,
-      });
+      expect(disableVirtualEffects).toHaveBeenCalledOnce();
       expect(showToast).toHaveBeenCalledOnce();
       expect(showToast).toHaveBeenCalledWith(t('system_audio.effects_guest_only'));
     } finally {
@@ -2425,7 +2416,7 @@ describe('initSettings effect slider fill sync', () => {
       initSettings();
       const command = vi.fn();
       bus.on('audio:update-effect', command);
-      bus.on('audio:set-virtual-effects', command);
+      bus.on('audio:disable-virtual-effects', command);
       vi.mocked(showToast).mockClear();
 
       const expectControls = (enabled: string[]) => {
@@ -2673,7 +2664,7 @@ describe('canonical effect state projection', () => {
     bus.on('audio:reverb-type-change', command);
     bus.on('audio:update-effect', command);
     bus.on('audio:set-eq', command);
-    bus.on('audio:set-virtual-effects', command);
+    bus.on('audio:disable-virtual-effects', command);
     bus.on('settings-sync:publish-local', command);
     const effects = createDefaultRoomEffectsState();
     effects.reverb.mixPercent = 25;

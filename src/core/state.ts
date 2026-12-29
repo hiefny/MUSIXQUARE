@@ -150,7 +150,6 @@ function createInitialState(): StateTree {
       virtualBass: 0,
       exciter: false,
       subFreq: 120,
-      userPreampGain: 1.0,
     },
 
     demo: {

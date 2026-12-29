@@ -15,12 +15,7 @@ function estimate(overrides: Partial<DecodeMemoryEstimate> = {}): DecodeMemoryEs
     outputSampleRate: 48_000,
     estimatedPcmBytes: 110 * MIB,
     ownDecodeFootprintBytes: 130 * MIB,
-    estimatedWorkingSetBytes: 130 * MIB,
-    budget: {
-      tier: 'ios',
-      maxDecodedPcmBytes: Number.MAX_SAFE_INTEGER,
-      maxDecodeWorkingSetBytes: Number.MAX_SAFE_INTEGER,
-    },
+    tier: 'ios',
     ...overrides,
   };
 }
@@ -33,7 +28,7 @@ describe('local-file engine selection', () => {
     ['high-memory', 512, 1024],
   ] as const)('switches above either track-local limit on %s devices', (tier, pcmMiB, peakMiB) => {
     const boundary = estimate({
-      budget: { ...estimate().budget, tier },
+      tier,
       estimatedPcmBytes: pcmMiB * MIB,
       ownDecodeFootprintBytes: peakMiB * MIB,
     });
@@ -63,11 +58,10 @@ describe('local-file engine selection', () => {
     ).toBe(true);
   });
 
-  it('returns to the ordinary engine despite surviving PCM and concurrent transfers', () => {
+  it('returns to the ordinary engine for an ordinary song after a large one', () => {
     const large = estimate({ estimatedPcmBytes: 600 * MIB, ownDecodeFootprintBytes: 660 * MIB });
     expect(shouldUseLargeFileEngine(large, 30 * MIB)).toBe(true);
-    const ordinaryAfterLarge = estimate({ estimatedWorkingSetBytes: 2500 * MIB });
-    expect(shouldUseLargeFileEngine(ordinaryAfterLarge, 10 * MIB)).toBe(false);
+    expect(shouldUseLargeFileEngine(estimate(), 10 * MIB)).toBe(false);
     expect(shouldUseLargeFileEngine(large, 30 * MIB)).toBe(true);
   });
 

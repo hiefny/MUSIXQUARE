@@ -232,8 +232,9 @@ export function initMediaSession(): void {
   if (!('mediaSession' in navigator)) return;
   log.debug('[MediaSession] Initializing action handlers...');
 
-  /** Non-OP guest: block room-level changes & seek, but allow local play/pause.
-   *  Users must always be able to pause from lock screen / hardware buttons. */
+  /** Standard guest or PRO participant without playback control: block room-level
+   *  changes & seek, but allow local play/pause. Users must always be able to
+   *  pause from lock screen / hardware buttons. */
   const isPlaybackBlocked = (): boolean => {
     if (getRoomContext().kind === 'pro') {
       return !hasRoomCapability('playback.control');

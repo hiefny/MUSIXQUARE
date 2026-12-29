@@ -71,7 +71,7 @@ export function safeDisconnect(node: AudioNode | null): void {
   }
 }
 
-// ─── Reverb IR Generation ───────────────────────────────────────
+// ─── Exciter Curve ──────────────────────────────────────────────
 
 /**
  * Build a tanh saturation curve for the harmonic exciter's
@@ -110,6 +110,8 @@ export function makeExciterCurve(
   return curve as Float32Array<ArrayBuffer>;
 }
 
+// ─── Reverb IR Generation ───────────────────────────────────────
+
 /**
  * Generate a stereo impulse response buffer for ConvolverNode.
  * Generation is synchronous.
@@ -128,8 +130,8 @@ export function generateReverbIR(decay: number): AudioBuffer {
   const ctx = getAudioContext();
   const sampleRate = ctx.sampleRate;
 
-  // Clamp to prevent excessive memory allocation
-  // (30s decay @ 48kHz = ~2.88M samples × 2ch ≈ 23MB — cap at 30s)
+  // Every way to set the decay stops at 10 s. The wider bound here only keeps
+  // a wrong value from allocating an endless buffer.
   const clampedDecay = Math.max(0.01, Math.min(30, decay));
   const decaySamples = Math.max(1, Math.floor(clampedDecay * sampleRate));
 

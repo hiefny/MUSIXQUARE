@@ -2318,8 +2318,6 @@ function handleRequestSetting(data: Record<string, unknown>, conn: DataConnectio
   }
 }
 
-// ─── Handle Files Selected ────────────────────────────────────────
-
 function broadcastPlaylistSnapshot(): void {
   broadcast({ type: MSG.PLAYLIST_UPDATE, ...createPlaylistSnapshot() });
 }
@@ -2726,6 +2724,8 @@ function appendStandardHostFiles(
   }
   return true;
 }
+
+// ─── Handle Files Selected ────────────────────────────────────────
 
 async function handleFilesSelected(selected: FileList | readonly File[] | null): Promise<void> {
   if (!selected || selected.length === 0) return;

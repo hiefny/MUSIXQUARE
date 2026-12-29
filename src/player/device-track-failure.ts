@@ -105,7 +105,14 @@ function stopWithoutPlayableTrack(stopAllMedia: () => void, nothingPlayable = fa
   });
 }
 
-/** Keep the established local-authority next-track policy shared across decoders. */
+/**
+ * Mark the track that could not be played and walk to the next playable one, in
+ * the order of Next. When none is left, the local player returns to IDLE rather
+ * than leaving the UI stuck.
+ *
+ * The caller must own local playback authority: Standard-room guests and all PRO
+ * participants keep a failure on the device (markDeviceTrackUnavailable).
+ */
 export function markFailedAndAdvance(
   failedQueueItemId: QueueItemId,
   stopAllMedia: () => void,

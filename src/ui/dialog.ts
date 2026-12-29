@@ -75,8 +75,6 @@ interface DialogOptions {
   messageDirection?: 'auto';
   /** Runs synchronously inside the validated primary click/Enter gesture. */
   onPrimaryActivation?: () => void;
-  /** Runs synchronously inside the secondary click/Enter gesture. */
-  onSecondaryActivation?: () => void;
   /**
    * A small text action under the [exit | primary] pair, like the language
    * dialog's translate link (owner decision 2026-10-28), for a dialog whose
@@ -1168,11 +1166,6 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
     if (choicePageShown) {
       showInputPage();
       return;
-    }
-    try {
-      o.onSecondaryActivation?.();
-    } catch (error) {
-      log.debug('[Dialog] Secondary activation hook failed:', error);
     }
     done('secondary');
   };

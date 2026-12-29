@@ -156,6 +156,33 @@ describe('effect input gating', () => {
     expect(cutoff(0, false, 3)).toBeGreaterThan(20_000);
   });
 
+  it('moves the low-pass once per role change, from where it is to the cutoff of the role', async () => {
+    const { setChannelMode } = await import('../channel.ts');
+    const lowPass = (engine.getGlobalLowPass() as unknown as FakeNode).frequency;
+    const open = 48_000 * 0.49;
+    const cutoffAt = (time: number) => {
+      h.ctx.currentTime = time;
+      return lowPass.value;
+    };
+    setState('audio.subFreq', 120);
+
+    expect(cutoffAt(1)).toBe(open);
+    setChannelMode(2);
+    expect(cutoffAt(1.02)).toBeCloseTo(open + (120 - open) * 0.2, 6);
+    expect(cutoffAt(1.05)).toBeCloseTo((open + 120) / 2, 6);
+    // A second choice on the way starts from the cutoff reached so far.
+    setChannelMode(-1);
+    expect(cutoffAt(1.05)).toBeCloseTo((open + 120) / 2, 6);
+    expect(cutoffAt(1.1)).toBeCloseTo((open + 120) / 4 + open / 2, 6);
+    expect(cutoffAt(2)).toBe(open);
+    setChannelMode(2);
+    setChannelMode(0);
+    expect(cutoffAt(2.02)).toBe(open);
+    expect(cutoffAt(3)).toBe(open);
+    setChannelMode(2);
+    expect(cutoffAt(4)).toBe(120);
+  });
+
   it('starts with every effect input disconnected and keeps the defaults that way', () => {
     expect(openInputs()).toEqual([]);
     vi.runAllTimers();

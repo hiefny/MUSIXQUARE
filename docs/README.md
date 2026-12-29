@@ -60,9 +60,10 @@ Before QA or a production release, start with the
 [release record](release-record.md). It holds the current deployed state, open
 checks, and release rules; the append-only [release history](release-history.md)
 lists every production release since 8.6.61 (2026-09-20); earlier runs are
-queried from GitHub Actions. Plan QA scope with the
-[QA domains guide](qa-domains.md). Neither record replaces the canonical
-release procedure.
+queried from GitHub Actions. Sections of older releases, their open checks
+included, are in the [release record archive](release-record-archive/README.md).
+Plan QA scope with the [QA domains guide](qa-domains.md). Neither record replaces
+the canonical release procedure.
 
 | Boundary                        | Current runbooks                                                                                                                                                             |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -106,6 +107,11 @@ The following files preserve a dated baseline. Their “current” wording, coun
 line numbers, proposed phases, and test totals describe that baseline unless a
 clearly labeled maintained addendum says otherwise:
 
+- [Release record archive](release-record-archive/README.md) — the sections moved word for
+  word out of the [release record](release-record.md) on 2026-12-30: the checks after each
+  release up to App 9.0.862, the evidence for closed items, and the recovery notes up to
+  App 9.0.871. Its unchecked items are still open, and its order for taking the App below
+  9.0.851 is still the one to follow
 - [Beta release record archive — 2026-10-10](beta-release-readiness-archive-2026-10-10.md) —
   the full beta-era promotion, QA, and release record (2026-09-27 to 2026-10-10),
   superseded by the [release record](release-record.md) and
@@ -158,6 +164,9 @@ Secret-bearing local operations notes live under ignored `docs/private/` and
 must never be added to Git.
 
 ## Maintained evidence and completed records
+
+Where an entry places an older train in the release record's §2 or §4, that section is
+now in the [release record archive](release-record-archive/README.md).
 
 - [터미널 도구 npm 패키지 준비](design/control-tool-package-2026-12-23.md) (2026-12-24). 패키지 빌드와 설치 검사, CI 작업과 공개용 워크플로, 빌드한 패키지로 실행한 확인, 로컬 검증 범위, 첫 공개 뒤에 넣을 문장과 철회 방법을 기록했다. 아직 공개하지 않았다.
 - [App 9.0.890 · 다음 트랙과 파일 추가, PRO 방 링크와 관리자 화면](design/app-9-0-890-train-2026-12-29.md) (2026-12-29). 끝에 다다른 "다음 트랙"과 멈춘 플레이리스트, 들어가는 만큼 추가하는 파일과 빠진 까닭의 안내, 재생할 수 없는 형식, PRO 방의 활성화·이전·삭제, 관리자 화면에서 고친 것과 서버의 기록, 공개 API에서 달라진 답, 두 버전이 함께 있을 때와 복구 방법, 로컬 검증 범위와 실제 기기에서 확인하지 못한 것을 기록했다.

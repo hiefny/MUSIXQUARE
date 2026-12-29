@@ -1867,7 +1867,8 @@ RO-59 accepted-exception
 - **Status:** `duplicated`. Fix lane G5 (a PRO LAN-direct listener whose track arrived after the
   30 s watchdog stayed silent) is fixed in 9.0.2. G6 (each PRO SFU retry re-runs the reception
   start, including `stopAllMedia` and the host-started notice) is fixed in 9.0.3; its
-  release-record item stays open for the device check.
+  item in the [release record archive](../release-record-archive/checks-up-to-9-0-26.md) stays open for the
+  device check.
   Phase 5 (slot); its first increment, C4-1, moved the media constants (planned for Phase 0d),
   C4-2 created the slot module with the trusted reception, C4-3 moved the Standard direct
   call's attach and primer into it, C4-4 the Standard SFU guest's, C4-5 the PRO
@@ -2910,7 +2911,7 @@ RO-59 accepted-exception
   resource (exception RO-35, deleted by C5-9). After known-accepted #18 retired on 2026-10-25
   (the owner's Wi-Fi to LTE device check on production 9.0.10 with a Safari guest; an Android
   phone, another SSID, a remote LTE guest moving to Wi-Fi and the host console were not checked;
-  [release record](../release-record.md#최근-해결-근거)), the owner decided the same day
+  [release record archive](../release-record-archive/closed-items.md)), the owner decided the same day
   (about 16:30 KST) to do C5-9 as train 4D, with a forward revert to the 9.0.10 side-route
   behaviour if the later device check fails. C5-9 moved the side PC's outage into `LinkLiveness`
   without a behaviour change: 15 s per outage of a restartable route, deferred while the original

@@ -44,7 +44,6 @@ Good fits:
 
 Examples:
 
-- `isFileOwner()`
 - `isYouTubeOwner()`
 - `isSystemAudioOwner()`
 - `isExternalOwner()`

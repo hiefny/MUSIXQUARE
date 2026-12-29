@@ -457,10 +457,6 @@ export function isPlaybackPaused(): boolean {
   return getState('playback.activity') === 'paused';
 }
 
-export function isPlaybackPending(): boolean {
-  return getState('playback.activity') === 'pending';
-}
-
 export function isPlaybackPlaying(): boolean {
   return getState('playback.activity') === 'playing';
 }
@@ -525,13 +521,6 @@ export function isPlaybackActiveYouTube(
 }
 
 // Read: owner predicates (broad semantic)
-
-export function isFileOwner(): boolean {
-  const playback = getFreshPlaybackModeActivitySnapshot();
-  return (
-    playback.mode === 'file' && (playback.activity === 'playing' || playback.activity === 'pending')
-  );
-}
 
 export function isYouTubeOwner(): boolean {
   return getFreshPlaybackModeActivitySnapshot().mode === 'youtube';
@@ -641,10 +630,6 @@ export function setPlaybackYouTubePlaying(): PlaybackOwnership {
 
 export function setPlaybackYouTubePaused(): PlaybackOwnership {
   return setPlaybackModeActivity({ mode: 'youtube', activity: 'paused' });
-}
-
-export function setPlaybackSystemAudioPlaying(): PlaybackOwnership {
-  return setPlaybackModeActivity({ mode: 'system-audio', activity: 'playing' });
 }
 
 export function claimPlaybackOwner(

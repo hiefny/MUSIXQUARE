@@ -61,6 +61,8 @@ vi.mock('../../audio/effects.ts', () => ({
   isSettingsSyncEnabled: vi.fn(() => true),
   setSettingsSyncEnabled: vi.fn(),
   setEQPreset: vi.fn(),
+  detectRoomReverbPreset: vi.fn(() => 'off'),
+  detectRoomEqPreset: vi.fn(() => 'off'),
 }));
 
 vi.mock('../../audio/engine.ts', async (importOriginal) => ({

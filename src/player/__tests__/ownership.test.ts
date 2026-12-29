@@ -12,7 +12,6 @@ import {
   getPlaybackOwnership,
   getPlaybackProjection,
   isExternalOwner,
-  isFileOwner,
   isPlaybackIdle,
   isPlaybackIdleCompat,
   isPlaybackIdleCompatModeActivity,
@@ -22,7 +21,6 @@ import {
   isPlaybackModeYouTube,
   isPlaybackNonIdleFile,
   isPlaybackPausedOrPendingFile,
-  isPlaybackPending,
   isPlaybackPendingFile,
   isPlaybackPlayingFile,
   isPlaybackPlayingSystemAudio,
@@ -34,7 +32,6 @@ import {
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
   setPlaybackIdle,
-  setPlaybackSystemAudioPlaying,
   setPlaybackLifecycleState,
   setPlaybackTransferState,
   setPlaybackYouTubePaused,
@@ -81,7 +78,7 @@ describe('getPlaybackProjection (e2e projection)', () => {
   });
 
   it('projects system audio (sharing and receiving) to PLAYING_SYSTEM_AUDIO', () => {
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     expect(getPlaybackProjection()).toBe('PLAYING_SYSTEM_AUDIO');
 
     resetState();
@@ -137,7 +134,7 @@ describe('playback ownership view', () => {
   });
 
   it('treats system audio playback as an external owner', () => {
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
 
     expect(getPlaybackOwnership()).toMatchObject({
       owner: 'system-audio',
@@ -168,13 +165,11 @@ describe('playback ownership view', () => {
     });
     expect(isSystemAudioOwner()).toBe(true);
     expect(isPlaybackModeSystemAudio()).toBe(true);
-    expect(isPlaybackPending()).toBe(true);
     expectPlaybackModeActivitySlots('system-audio', 'pending');
   });
 
   it('treats active file lifecycle or transfer work as file ownership', () => {
     setState('playback.lifecycle', PLAYBACK_STATE.DOWNLOADING);
-    expect(isFileOwner()).toBe(true);
     expect(getPlaybackOwnership()).toMatchObject({
       owner: 'file',
       mode: 'file',
@@ -478,7 +473,7 @@ describe('playback ownership view', () => {
       false,
     );
 
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     expect(isPlaybackIdleCompat()).toBe(false);
 
     setState('playback.activity', 'pending');
@@ -495,7 +490,7 @@ describe('playback ownership view', () => {
     setPlaybackYouTubePlaying();
     expect(getPlaybackModeActivity()).toEqual({ mode: 'youtube', activity: 'playing' });
 
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     expect(getPlaybackModeActivity()).toEqual({ mode: 'system-audio', activity: 'playing' });
 
     setPlaybackIdle();

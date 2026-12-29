@@ -22,7 +22,7 @@ import {
   schedulePreload,
   unicastPreload,
 } from '../preload.ts';
-import { setPlaybackSystemAudioPlaying } from '../../player/ownership.ts';
+import { claimPlaybackOwner } from '../../player/ownership.ts';
 import { setRepeatMode, setShuffle } from '../../player/playlist.ts';
 import { markTrackFailed } from '../../player/_state.ts';
 import {
@@ -2256,7 +2256,7 @@ describe('PLAY_PRELOADED exact track identity', () => {
         if (successor === 'selection') setState('playlist.currentQueueItemId', Q0);
         else if (successor === 'host connection') setState('network.hostConn', other);
         else if (successor === 'transfer') setState('transfer.localSessionId', 25);
-        else setPlaybackSystemAudioPlaying();
+        else claimPlaybackOwner('system-audio');
         setState('network.connectionType', 'local');
         await vi.advanceTimersByTimeAsync(GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS + 1000);
 

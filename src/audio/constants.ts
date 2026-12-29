@@ -56,6 +56,13 @@ export const REVERB_PRESETS = {
   arena: { mix: 0.5, decay: 5.0, preDelay: 0.12, lowCut: 0, highCut: 40 },
 } as const;
 
+// ─── EQ Presets ──────────────────────────────────────────────────
+/** Gain in dB of the five bands, lowest first. */
+export const EQ_PRESETS: Readonly<Record<string, readonly number[]>> = {
+  bright: [0, -2, 0, 4, 6],
+  warm: [5, 3, 0, -2, -3],
+};
+
 // ─── Stereo Width Compensation ───────────────────────────────────
 /** Below unity: compensation = NARROW_BASE + NARROW_SCALE * width */
 export const STEREO_NARROW_BASE = 0.6;

@@ -174,7 +174,7 @@ export function primerElements(): HTMLAudioElement[] {
 // ─── Media teardown ─────────────────────────────────────────────────
 // player/transport.ts stopAllMedia is replaced by a spy: the receive start runs
 // it once per reception start. With `captureActive` set, the spy emits
-// 'system-audio:force-stop' synchronously, as stopAllMediaLegacy does while
+// 'system-audio:force-stop' synchronously, as the real one does while
 // isSystemAudioCaptureActive() is true (transport.ts). It does not model what
 // stopAllMedia stops, nor the capture module's own force-stop reaction
 // (stopSystemAudioCapture({ restore: false })): that module is replaced too.

@@ -119,6 +119,11 @@ export const DELAY = {
 export const MANUAL_SYNC_OFFSET_LIMIT_MS = 9999;
 export const MANUAL_SYNC_OFFSET_LIMIT_SEC = MANUAL_SYNC_OFFSET_LIMIT_MS / 1000;
 
+export function clampManualSyncOffset(seconds: number): number {
+  if (!Number.isFinite(seconds)) return 0;
+  return Math.max(-MANUAL_SYNC_OFFSET_LIMIT_SEC, Math.min(MANUAL_SYNC_OFFSET_LIMIT_SEC, seconds));
+}
+
 // ─── Network ───────────────────────────────────────────────────────
 /** Absolute room capacity. The host occupies device 0; guests use slots 1–99. */
 const MAX_CONNECTED_DEVICES = 100;

@@ -21,7 +21,6 @@ import {
   claimPlaybackOwner,
   createSystemAudioTrackMeta,
   setPlaybackFilePlaying,
-  setPlaybackSystemAudioPlaying,
   setPlaybackTrackMeta,
   updatePlaybackTrackTitle,
 } from '../../player/ownership.ts';
@@ -805,7 +804,7 @@ describe('browser controls use the same room authority as the playlist', () => {
       file: new File(['audio'], id + '.wav'),
     }));
     setState('playlist.items', items);
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     const restore = configureSystemAudioCaptureActivityProbe(() => true);
     const stopped = vi.fn();
     bus.on('system-audio:force-stop', stopped);
@@ -976,7 +975,7 @@ describe('browser controls allow every command by room, role and what plays', ()
       'the owner of a PRO room while another device shares system audio',
       () => {
         pro('owner');
-        setPlaybackSystemAudioPlaying();
+        claimPlaybackOwner('system-audio');
       },
       without(everything, ...playing, 'queue.remove'),
     ],
@@ -1009,7 +1008,7 @@ describe('browser controls allow every command by room, role and what plays', ()
     const channel = vi.fn();
     bus.on('audio:set-channel-mode', channel);
     const left = () => runBrowserCommand('audio.channel', { channel: 'left' });
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     const restore = configureSystemAudioCaptureActivityProbe(() => true);
     try {
       expect(await allowed()).toEqual(

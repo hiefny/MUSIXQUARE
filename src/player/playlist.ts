@@ -1008,13 +1008,6 @@ export async function playTrack(
   // takes the full path, whose stop ends the share.
   const _isSameTrack = queueItemId === getCurrentQueueItemId();
   const _resident = getState('files.current');
-  const _residentFile =
-    _resident?.queueItemId === queueItemId && _resident.blob instanceof File
-      ? _resident.blob
-      : null;
-  const _isLocalFileTrack =
-    item.type !== 'youtube' &&
-    (!!item.file || (isProRoomPersistentPlaylistFile(queueItemId) && !!_residentFile));
   const _bufferMatchesTrack = !!getCurrentAudioBuffer() && _resident?.queueItemId === queueItemId;
 
   if (
@@ -1079,23 +1072,21 @@ export async function playTrack(
     !appliesServerAuthority &&
     !hostConn &&
     _isSameTrack &&
-    _isLocalFileTrack &&
+    item.type !== 'youtube' &&
+    item.file &&
     _bufferMatchesTrack &&
     // Only the normal path ends a system audio share.
     !isSystemAudioHoldingPlayer()
   ) {
     log.debug('[Host] Same-track re-click: fast replay path (no redecode/rebroadcast)');
 
-    const file = item.file ?? _residentFile;
-    if (!file) return;
+    const file = item.file;
     const sessionId =
       _resident?.sessionId || getState('transfer.currentSessionId') || nextSessionId();
     freezeFileDeliveryMode(sessionId);
-    if (!isProRoomPersistentPlaylistFile(queueItemId)) {
-      shareRemoteFileIfNeeded(file, sessionId, undefined, { queueItemId }).catch((error) => {
-        log.warn('[Playlist] Same-track Remote Share publication failed', error);
-      });
-    }
+    shareRemoteFileIfNeeded(file, sessionId, undefined, { queueItemId }).catch((error) => {
+      log.warn('[Playlist] Same-track Remote Share publication failed', error);
+    });
 
     // Reset the host position before replacing the current source.
     pause(0, { holdVisualizer: false });
@@ -1246,29 +1237,25 @@ export async function playTrack(
             type: readyPreload.mime || preloadBlob.type || 'application/octet-stream',
           }));
     const fileName = preloadFile.name || readyPreload.name || item.name;
-    // A PRO participant fetched these bytes itself and has no peer to tell.
-    const isProDirect = isProRoomPersistentPlaylistFile(queueItemId);
-    if (!isProDirect) {
-      const preloadSessionId = getState('transfer.currentSessionId');
-      sendFilePrepareByDelivery(
-        {
-          type: MSG.FILE_PREPARE,
-          queueItemId,
-          name: fileName,
-          mime: preloadFile.type || readyPreload.mime || 'application/octet-stream',
-          size: preloadFile.size,
-          sessionId: preloadSessionId,
-        },
-        preloadSessionId,
-        { r2Only: true },
-      );
-      broadcast({
-        type: MSG.PLAY_PRELOADED,
+    const preloadSessionId = getState('transfer.currentSessionId');
+    sendFilePrepareByDelivery(
+      {
+        type: MSG.FILE_PREPARE,
         queueItemId,
         name: fileName,
-        mime: item.file?.type,
-      });
-    }
+        mime: preloadFile.type || readyPreload.mime || 'application/octet-stream',
+        size: preloadFile.size,
+        sessionId: preloadSessionId,
+      },
+      preloadSessionId,
+      { r2Only: true },
+    );
+    broadcast({
+      type: MSG.PLAY_PRELOADED,
+      queueItemId,
+      name: fileName,
+      mime: item.file?.type,
+    });
 
     // Host must transition to DECODING before decode begins, so that the
     // subsequent DECODE_SUCCESS lands cleanly on READY.
@@ -1290,14 +1277,12 @@ export async function playTrack(
     // Whole-object remote upload is admitted against the active PCM buffer.
     // Start it only after this preloaded track has decoded and published its
     // own AudioBuffer, never while the previous track still owns that slot.
-    if (!isProDirect) {
-      const remoteShareSessionId = getState('transfer.currentSessionId') || null;
-      shareRemoteFileIfNeeded(preloadFile, remoteShareSessionId, undefined, {
-        queueItemId,
-      }).catch((error) => {
-        log.warn('[Playlist] Preloaded Remote Share publication failed', error);
-      });
-    }
+    const remoteShareSessionId = getState('transfer.currentSessionId') || null;
+    shareRemoteFileIfNeeded(preloadFile, remoteShareSessionId, undefined, {
+      queueItemId,
+    }).catch((error) => {
+      log.warn('[Playlist] Preloaded Remote Share publication failed', error);
+    });
     if (staysPaused) {
       schedulePreload();
       return;
@@ -2331,8 +2316,6 @@ function handleRequestSetting(data: Record<string, unknown>, conn: DataConnectio
   }
 }
 
-// ─── Load Demo Media ──────────────────────────────────────────────
-
 // ─── Handle Files Selected ────────────────────────────────────────
 
 function broadcastPlaylistSnapshot(): void {
@@ -2810,7 +2793,7 @@ async function handleFilesSelected(selected: FileList | readonly File[] | null):
   appendStandardHostFiles(accepted, rejected, localQueueActorName(), targetSlot);
 }
 
-// ─── Init ──────────────────────────────────────────────────────────
+// ─── Remove Tracks ────────────────────────────────────────────────
 
 function findSequentialRemovalSuccessor(
   previousItems: readonly PlaylistItem[],
@@ -3499,6 +3482,8 @@ async function invalidateUnavailableAuthoritativePlayback(
   setPlaybackTrackMeta(getPlaybackSelectionTrackMeta(item));
 }
 
+// ─── Init ──────────────────────────────────────────────────────────
+
 export function initPlaylist(): void {
   syncRepeatControl(getState('playlist.repeatMode') || 0);
   syncShuffleControl(!!getState('playlist.isShuffle'));
@@ -3638,7 +3623,6 @@ export function initPlaylist(): void {
         () => {
           if (token !== _endedAdvanceToken) return;
           // Reuse in-memory audio buffer — skip file re-transfer to guests.
-          // Same optimized path as playNextTrack() repeat-one branch.
           const replayLoadEpoch = runAutomaticLoad(() => newLoadEpoch());
           const queueItemId = getCurrentQueueItemId();
           if (!queueItemId || !getQueueItemById(queueItemId)) return;

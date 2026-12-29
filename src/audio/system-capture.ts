@@ -954,9 +954,8 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
   // epoch the attempt started in. The attempt still owns the slot (checked
   // above after audio initialization, with no wait since).
   _captureStartSurfaceLoadEpoch = null;
-  let stoppedPreviousMedia: boolean;
   try {
-    stoppedPreviousMedia = await stopAllMediaAsync({
+    await stopAllMediaAsync({
       silent: true,
       cancelInFlight: true,
     });
@@ -967,10 +966,6 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
     discardPendingStart();
     throw error;
   }
-  if (!stoppedPreviousMedia) {
-    discardPendingStart();
-    return false;
-  }
   // The previous media transition committed, so the parked file payload must
   // remain held while system audio prepares. Settlement is deferred because
   // a same-room standard rejection can still restore this exact file.
@@ -978,7 +973,7 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
   // Stopping a video can report its end and clear the selection by itself.
   preSysAudioState.selectedDuringShare = getState('playlist.currentQueueItemId');
 
-  // stopAllMediaAsync can wait for a renderer teardown. During that boundary
+  // Listeners run during the stop, and other work during its await. Meanwhile
   // the user may cancel sharing, leave/switch rooms, lose coordinator
   // authority, or exceed the standard-room device limit. Revalidate every
   // start precondition before publishing any graph or playback ownership.

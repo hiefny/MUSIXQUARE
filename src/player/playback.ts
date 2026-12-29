@@ -2,7 +2,7 @@
  * MUSIXQUARE — Playback Engine (Coordinator)
  *
  * Orchestrates: protocol handler registration, bus event wiring.
- * Re-exports all public API from sub-modules.
+ * Exports only initPlayback(); callers import the rest from its own module.
  *
  * Sub-modules:
  *   _state.ts    — shared module state (leaf node)

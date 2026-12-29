@@ -219,6 +219,36 @@ it.each(['plays', 'waits for its first Play'] as const)(
     expect(native.decode).toHaveBeenCalledOnce();
   },
 );
+it.each(['playing', 'paused'] as const)(
+  'registered native STOP of a %s file is announced once',
+  async (state) => {
+    const { conn, sent } = joinAdministrator();
+    native.decode.mockResolvedValue(buffer());
+    await playTrack(A);
+    await vi.advanceTimersByTimeAsync(LOCAL_FILE_START_LEAD_MS + 1);
+    if (state === 'paused') action('pause');
+    expect(getState('playback.activity')).toBe(state);
+    vi.mocked(conn.send).mockClear();
+    const reset = vi.fn();
+    bus.on('ui:seek-reset', reset);
+
+    action('stop');
+
+    expect(sent()).toEqual([{ type: MSG.PAUSE, time: 0, queueItemId: A, reason: 'stop' }]);
+    expect(reset).toHaveBeenCalledOnce();
+  },
+);
+it('resets the seek bar once at the natural end', async () => {
+  native.decode.mockResolvedValue(buffer());
+  await playTrack(A);
+  await vi.advanceTimersByTimeAsync(1);
+  native.clock = 161;
+  const reset = vi.fn();
+  bus.on('ui:seek-reset', reset);
+  await vi.advanceTimersByTimeAsync(60_010);
+  expect(getState('playback.activity')).toBe('paused');
+  expect(reset).toHaveBeenCalledOnce();
+});
 it('registered native STOP shows no ready file while the next one is being prepared', async () => {
   native.decode.mockResolvedValue(buffer());
   await playTrack(A);

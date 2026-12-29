@@ -9,7 +9,7 @@ import { log } from '../core/log.ts';
 import { t } from '../i18n/index.ts';
 import { bus } from '../core/events.ts';
 import { getState, setState } from '../core/state.ts';
-import { MANUAL_SYNC_OFFSET_LIMIT_SEC, MSG, PLAYBACK_STATE } from '../core/constants.ts';
+import { clampManualSyncOffset, MSG, PLAYBACK_STATE } from '../core/constants.ts';
 import { clearManagedTimer, delay, getManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { IS_WINDOWS } from '../core/platform.ts';
 import { getFilePlaybackDestination, initAudio } from '../audio/engine.ts';
@@ -876,8 +876,6 @@ interface StopMediaOptions {
 
 // ─── Track Position ────────────────────────────────────────────────
 
-let _offsetResetQueued = false;
-
 function hasFileTimelineAnchor(startedAt: unknown): startedAt is number {
   if (!Number.isFinite(startedAt)) return false;
   if (startedAt !== 0) return true;
@@ -937,7 +935,7 @@ export function getLocalFilePendingStartDeadlineMs(): number | undefined {
   return remainingSeconds > 0 ? performance.now() + remainingSeconds * 1_000 : undefined;
 }
 
-function readTrackPosition(mayRepair: boolean): number {
+function readTrackPosition(observeLag: boolean): number {
   const ownership = getPlaybackOwnership();
   const pausedAt = getState('player.pausedAt') || 0;
 
@@ -963,7 +961,6 @@ function readTrackPosition(mayRepair: boolean): number {
 
   let pos = 0;
   const startedAt = getState('player.startedAt') || 0;
-  const manualOffset = getState('sync.localOffset') || 0;
   const localOffset = getEffectiveLocalFileOutputOffset();
 
   const startedAtValid = hasFileTimelineAnchor(startedAt);
@@ -972,26 +969,7 @@ function readTrackPosition(mayRepair: boolean): number {
   }
   const audioNow = getCurrentTime();
   if (startedAtValid && audioNow > 0) {
-    // Recover an out-of-range manual offset asynchronously so this getter does
-    // not write state during a read.
-    // _offsetResetQueued prevents duplicate microtasks when getTrackPosition()
-    // is called multiple times in the same frame (seek bar, sync, broadcast).
-    if (mayRepair && Math.abs(manualOffset) > 30 && !_offsetResetQueued) {
-      _offsetResetQueued = true;
-      log.warn(`[Sync] Offset divergence detected: local=${manualOffset.toFixed(3)}s. Resetting`);
-      queueMicrotask(() => {
-        _offsetResetQueued = false;
-        const lo = getState('sync.localOffset') || 0;
-        setState('sync.localOffset', 0);
-        // Recalculate startedAt to remove the encoded offset — prevents position
-        // jump on next getTrackPosition() call after offset is zeroed.
-        const sa = getState('player.startedAt');
-        if (hasFileTimelineAnchor(sa)) setState('player.startedAt', sa - lo);
-      });
-      pos = audioNow - startedAt;
-    } else {
-      pos = audioNow - startedAt + localOffset;
-    }
+    pos = audioNow - startedAt + localOffset;
   }
 
   if (isNaN(pos)) pos = 0;
@@ -1001,7 +979,7 @@ function readTrackPosition(mayRepair: boolean): number {
   if (duration > 0 && pos > duration) pos = duration;
 
   const standardHostCanonicalPosition = _currentAudioBuffer
-    ? readStandardHostCanonicalPosition(_currentAudioBuffer, pos, mayRepair)
+    ? readStandardHostCanonicalPosition(_currentAudioBuffer, pos, observeLag)
     : null;
   if (standardHostCanonicalPosition !== null) return standardHostCanonicalPosition;
 
@@ -1013,18 +991,12 @@ export function getTrackPosition(): number {
 }
 
 /**
- * Read the current logical position without scheduling the transport's
- * out-of-range offset repair or its rebuild of a late host output. Diagnostics use this so observation cannot
+ * Read the current logical position without counting it as evidence for the
+ * rebuild of a late host output. Diagnostics use this so observation cannot
  * mutate or mask the state that caused a sync incident.
  */
 export function peekTrackPosition(): number {
   return readTrackPosition(false);
-}
-
-// ─── Play State UI ─────────────────────────────────────────────────
-
-export function updatePlayState(playing: boolean): void {
-  bus.emit('ui:update-play-state', playing);
 }
 
 // ─── Stop Player Node ──────────────────────────────────────────────
@@ -1137,7 +1109,7 @@ function armStandardFileCanonicalEnd(
 
 // ─── Stop All Media ────────────────────────────────────────────────
 
-function stopAllMediaLegacy(opts: StopMediaOptions = {}): void {
+export function stopAllMedia(opts: StopMediaOptions = {}): void {
   clearStandardHostCanonicalTimeline();
   const queueItemId = getCurrentQueueItemId();
   const wasInYouTube = isYouTubeOwner();
@@ -1225,17 +1197,12 @@ function stopAllMediaLegacy(opts: StopMediaOptions = {}): void {
   bus.emit('visualizer:fade-out');
 }
 
-export function stopAllMedia(opts: StopMediaOptions = {}): void {
-  stopAllMediaLegacy(opts);
-}
-
 /**
  * Ordered variant for cross-mode transitions. Teardown executes synchronously;
  * the Promise-shaped API keeps callers simple at asynchronous ownership seams.
  */
-export async function stopAllMediaAsync(options: StopMediaOptions = {}): Promise<boolean> {
-  stopAllMediaLegacy(options);
-  return true;
+export async function stopAllMediaAsync(options: StopMediaOptions = {}): Promise<void> {
+  stopAllMedia(options);
 }
 
 // ─── Seek ──────────────────────────────────────────────────────────
@@ -2018,7 +1985,6 @@ async function _internalPlay(
             queueItemId: getCurrentQueueItemId(),
             endOfPlaylist: false,
           });
-          bus.emit('visualizer:hold-frame');
         }
         if (decoderRejected) rejectTerminalFileDecoder(error);
       }
@@ -2301,8 +2267,6 @@ export function handleEnded(): boolean {
       return true;
     }
     stopAllMedia();
-    setState('player.pausedAt', 0);
-    bus.emit('ui:seek-reset');
 
     // Auto-advance via playlist module
     bus.emit('player:ended');
@@ -2630,11 +2594,6 @@ export function stopPlayback(): void {
   stopAllMedia({ cancelInFlight: true });
   // The file waits at its start, as on the participants' devices.
   if (isSelectedFileReady()) setPlaybackFilePaused();
-  bus.emit('ui:seek-reset');
-
-  if (!hostConn) {
-    broadcast({ type: MSG.PAUSE, time: 0, queueItemId: getCurrentQueueItemId(), reason: 'stop' });
-  }
   showToast(t('common.stop'));
 }
 
@@ -2728,11 +2687,6 @@ export function skipTime(
  * stale while the play lock was held.
  */
 const NUDGE_REPLAY_DEBOUNCE_MS = 60;
-
-function clampManualSyncOffset(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.max(-MANUAL_SYNC_OFFSET_LIMIT_SEC, Math.min(MANUAL_SYNC_OFFSET_LIMIT_SEC, value));
-}
 
 export function setLocalManualSyncOffset(nextOffset: number): number {
   const prevOffset = getState('sync.localOffset') || 0;

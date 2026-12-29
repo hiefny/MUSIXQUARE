@@ -170,7 +170,9 @@ const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 // of this device's own share, so that service export is no longer self-only.
 // 2026-12-21: browser controls now consume getInviteCode and setTheme from
 // their UI owners, so neither export is self-only.
-const TEST_ONLY_BASELINE_COUNT = 19;
+// 2026-12-30: four playback helpers and a lifecycle preview that only tests
+// called are gone.
+const TEST_ONLY_BASELINE_COUNT = 14;
 const SELF_ONLY_BASELINE_COUNT = 71;
 
 function kindCounts(entries: readonly ExportEntry[]): Record<ExportKind, number> {

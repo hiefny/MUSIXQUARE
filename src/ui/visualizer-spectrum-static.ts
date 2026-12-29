@@ -1,12 +1,12 @@
-const MIN_FREQ = 20;
-const MAX_FREQ = 20000;
+export const MIN_FREQ = 20;
+export const MAX_FREQ = 20000;
 const MIN_DB = -100;
 const MAX_DB = 0;
 const LOG_MIN_FREQ = Math.log10(MIN_FREQ);
 const LOG_FREQ_RANGE = Math.log10(MAX_FREQ) - LOG_MIN_FREQ;
-const GRID_FREQUENCIES = [100, 1000, 10000] as const;
+export const GRID_FREQUENCIES = [100, 1000, 10000] as const;
 
-function freqToX(freq: number, width: number, padX: number): number {
+export function freqToX(freq: number, width: number, padX: number): number {
   return padX + ((Math.log10(freq) - LOG_MIN_FREQ) / LOG_FREQ_RANGE) * (width - 2 * padX);
 }
 

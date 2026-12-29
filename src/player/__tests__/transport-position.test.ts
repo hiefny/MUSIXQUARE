@@ -50,7 +50,6 @@ import {
   getTrackPosition,
   isLocalFileStartPending,
   pause,
-  peekTrackPosition,
   play,
   setLocalManualSyncOffset,
   stopAllMedia,
@@ -249,18 +248,6 @@ describe('transport position', () => {
     expect(mocks.start).toHaveBeenCalledTimes(2);
     mocks.currentTime = 103;
     expect(getTrackPosition()).toBeCloseTo(51);
-  });
-
-  it('observes an out-of-range offset without scheduling transport repair', async () => {
-    setPlaybackFilePlaying();
-    setState('player.startedAt', 90);
-    setState('sync.localOffset', 40);
-
-    expect(peekTrackPosition()).toBeGreaterThanOrEqual(50);
-    await Promise.resolve();
-
-    expect(getState('sync.localOffset')).toBe(40);
-    expect(getState('player.startedAt')).toBe(90);
   });
 
   it('keeps canonical file time unchanged when only the local output is nudged', () => {

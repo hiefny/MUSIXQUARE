@@ -47,6 +47,7 @@ import { showToast } from '../ui/toast.ts';
 import { hasRoomCapability } from '../rooms/authority.ts';
 import { showRoomCapabilityRequired } from '../rooms/permission-feedback.ts';
 import {
+  EQ_PRESETS,
   RAMP_TIME,
   SUB_FREQ_MIN,
   SUB_FREQ_MAX,
@@ -367,10 +368,12 @@ export function resetVirtualBass(): void {
   setVirtualBass(0);
 }
 
-function detectRoomReverbPreset(state: RoomEffectsState['reverb']): string {
+/** The preset whose values these are: 'off', a named one, or 'advanced'. */
+export function detectRoomReverbPreset(state: RoomEffectsState['reverb']): string {
   if (state.mixPercent === 0 && state.lowCutPercent === 0 && state.highCutPercent === 0) {
     return 'off';
   }
+  // Slider values and percentages can carry a rounding drift.
   const near = (left: number, right: number) => Math.abs(left - right) < 0.01;
   for (const [name, preset] of Object.entries(REVERB_PRESETS)) {
     if (
@@ -386,13 +389,10 @@ function detectRoomReverbPreset(state: RoomEffectsState['reverb']): string {
   return 'advanced';
 }
 
-function detectRoomEqPreset(bands: readonly number[]): string {
+/** The preset whose band gains these are: 'off', a named one, or 'advanced'. */
+export function detectRoomEqPreset(bands: readonly number[]): string {
   if (bands.every((band) => band === 0)) return 'off';
-  const presets: Record<string, readonly number[]> = {
-    bright: [0, -2, 0, 4, 6],
-    warm: [5, 3, 0, -2, -3],
-  };
-  for (const [name, preset] of Object.entries(presets)) {
+  for (const [name, preset] of Object.entries(EQ_PRESETS)) {
     if (preset.every((band, index) => band === bands[index])) return name;
   }
   return 'advanced';

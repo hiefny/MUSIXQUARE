@@ -29,7 +29,6 @@ import {
   stopPlayerNode,
   stopAllMedia,
   togglePlay,
-  updatePlayState,
 } from '../transport.ts';
 import {
   isExternalOwner,
@@ -37,7 +36,7 @@ import {
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
   setPlaybackIdle,
-  setPlaybackSystemAudioPlaying,
+  claimPlaybackOwner,
   setPlaybackYouTubePlaying,
 } from '../ownership.ts';
 import { broadcast, sendToHost } from '../../network/peer.ts';
@@ -591,8 +590,6 @@ describe('togglePlay end-of-track race', () => {
     warn.mockRestore();
   });
 });
-
-// ─── updatePlayState ─────────────────────────────────────────────────
 
 describe('togglePlay file pipeline guard', () => {
   it('marks a deselected first-row Play tap as explicit playback intent', async () => {
@@ -1217,26 +1214,6 @@ describe('handlePlayMsg orphaned-pipeline recovery', () => {
   });
 });
 
-describe('updatePlayState', () => {
-  it('emits ui:update-play-state with true', () => {
-    const handler = vi.fn();
-    bus.on('ui:update-play-state', handler);
-
-    updatePlayState(true);
-
-    expect(handler).toHaveBeenCalledWith(true);
-  });
-
-  it('emits ui:update-play-state with false', () => {
-    const handler = vi.fn();
-    bus.on('ui:update-play-state', handler);
-
-    updatePlayState(false);
-
-    expect(handler).toHaveBeenCalledWith(false);
-  });
-});
-
 describe('late-join playback bootstrap', () => {
   function emitPeerConnected(send = vi.fn()): typeof send {
     bus.emit('network:peer-connected', { open: true, send } as unknown as DataConnection);
@@ -1302,7 +1279,7 @@ describe('late-join playback bootstrap', () => {
       systemAudioMode: 'sharing',
       systemAudioSurface: 'window',
     });
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
 
     const send = emitPeerConnected();
 
@@ -1312,7 +1289,7 @@ describe('late-join playback bootstrap', () => {
 
   it('does not bootstrap system audio to the fifth device', () => {
     initPlayback();
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     setState(
       'network.connectedPeers',
       Array.from({ length: MAX_SYSTEM_AUDIO_DEVICES }, (_, index) => connectedPeer(index + 1)),

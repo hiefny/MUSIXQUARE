@@ -109,7 +109,7 @@ rg -n "appState|claimPlaybackOwner|releasePlaybackOwner|isPlaybackIdleCompat" sr
 
 - `ownership.ts::claimPlaybackOwner` writes `playback.mode/activity`.
 - `ownership.ts::releasePlaybackOwner` clears playback to `{ mode: null, activity: 'idle' }` after the matching owner releases or a forced release runs.
-- New semantic writers (`setPlaybackIdle`, `setPlaybackFilePlaying`, `setPlaybackFilePaused`, `setPlaybackYouTubePlaying`, `setPlaybackYouTubePaused`, `setPlaybackSystemAudioPlaying`) are the preferred write API for non-protocol callers.
+- New semantic writers (`setPlaybackIdle`, `setPlaybackFilePlaying`, `setPlaybackFilePaused`, `setPlaybackYouTubePlaying`, `setPlaybackYouTubePaused`) are the preferred write API for non-protocol callers.
 
 This single-writer position was the entire reason Phase 5 was feasible. Before the Phase 1-4 work, this number was much higher.
 

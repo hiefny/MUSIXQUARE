@@ -133,6 +133,18 @@ is missing** — so a complete file must define every key.
     - English titles and buttons capitalize only the first word and names
       (`Leave session`, `Watch YouTube together`). A failure reads `Couldn't`,
       a switch reads `is on` and `is off`, and apostrophes are straight.
+12. **The help tab keeps the owner's text** (decided 2026-12-29). The owner
+    wrote these texts and fitted them to their length in all 42 languages:
+    `help.install_app_html`, `help.local_recommended_html`,
+    `setup.how_to_connect_html`, `player.play_speakers_html`,
+    `player.play_media_action_html`, `help.need_help_html`,
+    `legal.content_html` and the titles above them. Correct only what is
+    factually wrong, with the fewest words, and show the owner the sentence
+    first. A missing detail, a harder word or a slightly different button name
+    is no reason to change them: details belong in the FAQ and the other
+    documents. Rule 11 does not apply to them. Korean help also breaks its lines
+    between syllables, while dialogs, toasts and descriptions keep words whole.
+    `help-role-names.test.ts` holds their length, lines and links.
 
 ---
 
@@ -207,7 +219,7 @@ the first machine pass).
 | `connect.kick_*`, `chat.cmd_d_kick`, `toast.device_kicked` | Kick | **eject / remove** a device from the session (`chat.cmd_d_kick`: a participant with all their devices) | physical "kick / strike / football" |
 | `player.seek` | Playback position | the **position slider's name**: where playback is in the track | "search / look for"; a place or location |
 | `chat.seek_to` | Seek to {{time}} | **jump** playback to that time | "search / look for" |
-| `player.play_media` "Play media", `player.play_together` "Play together", `player.play_speakers` "Use as speaker" | Play / Sync | **play back audio**; *sync* = synchronized playback | "play a game / have fun"; "channel" |
+| `player.play_media` "Play media", `player.play_together` "Play together", `player.play_speakers` "Use as Speaker" | Play / Sync | **play back audio**; *sync* = synchronized playback | "play a game / have fun"; "channel" |
 | `common.mix` | Mix | **audio mix** (combine sources) | "stir / blend (cooking)" |
 | `common.original` | Original | **unprocessed audio** (effects off) | "novel / creative / first-ever" |
 | `common.peer` | Peer | **network peer** (another device) | "nobleman / aristocrat / equal-rank" |
@@ -294,7 +306,7 @@ Their current English sources — paste into the §5 prompt if re-doing them:
 'player.seek': 'Playback position',
 'chat.seek_to': 'Seek to {{time}}',
 'player.play_together': 'Play together',
-'player.play_speakers': 'Use as speaker',
+'player.play_speakers': 'Use as Speaker',
 'settings.light': 'Light',
 'settings.dark': 'Dark',
 'settings.leave_session': 'Leave session',

@@ -2,7 +2,6 @@ import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 
-import { MAX_SYSTEM_AUDIO_DEVICES } from '../../core/constants.ts';
 import { APP_DICTIONARIES, type TranslationDictionary } from '../catalogs.ts';
 
 // Owner decision 2026-10-29: the help tab names the four roles with the same
@@ -19,6 +18,67 @@ const ROLE_NAME_KEYS = [
 ] as const;
 
 const SEPARATOR = /\s*[:：]$/u;
+
+// Owner decision 2026-12-29 (translation guide, rule 12): the owner wrote the
+// texts of the help tab and fitted them to their length in every language.
+// Correct only what is factually wrong, with the fewest words, and show the
+// owner the sentence first. List items and links of each text, in tab order:
+const HELP_TEXT_SHAPE = {
+  'help.install_app_html': { items: 4, links: 0 },
+  'help.local_recommended_html': { items: 3, links: 0 },
+  'setup.how_to_connect_html': { items: 3, links: 0 },
+  'player.play_speakers_html': { items: 4, links: 0 },
+  'player.play_media_action_html': { items: 3, links: 0 },
+  'help.need_help_html': { items: 3, links: 1 },
+  'legal.content_html': { items: 0, links: 10 },
+} as const;
+type HelpTextKey = keyof typeof HELP_TEXT_SHAPE;
+
+/** The characters all seven texts have together, without their markup. */
+const HELP_TEXT_LENGTH: Readonly<Record<string, number>> = {
+  ar: 3114,
+  bg: 3983,
+  bn: 3478,
+  cs: 3633,
+  da: 3765,
+  de: 3878,
+  el: 4300,
+  en: 3332,
+  es: 3949,
+  fa: 3457,
+  fi: 3803,
+  fil: 4161,
+  fr: 4274,
+  gu: 3281,
+  he: 2897,
+  hi: 3486,
+  hu: 3973,
+  id: 3591,
+  it: 4145,
+  ja: 1763,
+  kn: 3615,
+  ko: 1847,
+  ml: 3919,
+  mr: 3430,
+  ms: 3847,
+  nb: 3688,
+  nl: 3804,
+  pa: 3360,
+  pl: 4046,
+  'pt-br': 3779,
+  ro: 3998,
+  ru: 3983,
+  sv: 3718,
+  ta: 3938,
+  te: 3692,
+  th: 3092,
+  tr: 3767,
+  uk: 3836,
+  ur: 3414,
+  vi: 3510,
+  'zh-hans': 1304,
+  'zh-hant': 1316,
+};
 
 function chipWords(dictionary: TranslationDictionary): string[] {
   return ROLE_NAME_KEYS.map((key) => {
@@ -37,6 +97,46 @@ function helpRoleNames(html: string): string[] {
   });
 }
 
+describe('the owner’s texts in the help tab', () => {
+  it('get no new line or link in any language', () => {
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      for (const [key, shape] of Object.entries(HELP_TEXT_SHAPE)) {
+        const { body } = new JSDOM(`<body>${dictionary[key as HelpTextKey]}</body>`).window
+          .document;
+        expect(
+          { items: body.querySelectorAll('li').length, links: body.querySelectorAll('a').length },
+          `${language}.${key}`,
+        ).toEqual(shape);
+      }
+    }
+  });
+
+  it('stay within the length they were fitted to', () => {
+    const lengths = Object.entries(APP_DICTIONARIES).map(([language, dictionary]) => {
+      const texts = (Object.keys(HELP_TEXT_SHAPE) as HelpTextKey[]).map((key) =>
+        dictionary[key].replace(/<[^>]+>/gu, ''),
+      );
+      return [language, [...texts.join('')].length] as const;
+    });
+    expect(lengths.map(([language]) => language).sort()).toEqual(
+      Object.keys(HELP_TEXT_LENGTH).sort(),
+    );
+    const longer = lengths.filter(([language, length]) => length > HELP_TEXT_LENGTH[language]!);
+    expect(longer).toEqual([]);
+  });
+
+  it('say what remote participants get without promising every feature', () => {
+    // A file over 200 MB reaches only the devices on the host's network.
+    const korean = APP_DICTIONARIES.ko['help.local_recommended_html'];
+    expect(korean).toContain('<li>원격 참여자도 같은 기능을 이용할 수 있어요.</li>');
+    expect(korean).not.toContain('모든 기능');
+    // “Удалённые файлы” also means deleted files.
+    const russian = APP_DICTIONARIES.ru['legal.content_html'];
+    expect(russian).toContain('Файлы для удалённых участников до 24 часов хранятся');
+    expect(russian).not.toContain('Удалённые файлы');
+  });
+});
+
 describe('help tab role names', () => {
   it('name the four roles with each locale’s chip words', () => {
     const mismatches: string[] = [];
@@ -49,38 +149,6 @@ describe('help tab role names', () => {
       }
     }
     expect(mismatches).toEqual([]);
-  });
-
-  it('name the three media options with the words on their buttons', () => {
-    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
-      expect(helpRoleNames(dictionary['player.play_media_action_html'] ?? ''), language).toEqual([
-        dictionary['help.load_local'],
-        dictionary['help.youtube_compat'],
-        dictionary['system_audio.button'],
-      ]);
-    }
-  });
-
-  it('name the media permission and the Sync button as the app shows them', () => {
-    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
-      const media = dictionary['player.play_media_action_html'] ?? '';
-      expect(media, language).toContain(dictionary['connect.permission_media_add']);
-      expect(media, `${language} system audio limit`).toContain(String(MAX_SYSTEM_AUDIO_DEVICES));
-      expect(dictionary['help.need_help_html'], language).toContain(
-        dictionary['player.sync_compact'],
-      );
-    }
-  });
-
-  it('link the status page from the troubleshooting list and the footer', () => {
-    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
-      for (const key of ['help.need_help_html', 'legal.content_html'] as const) {
-        const document = new JSDOM(`<body>${dictionary[key] ?? ''}</body>`).window.document;
-        const links = document.querySelectorAll('a[href="/status"]');
-        expect(links, `${language}.${key}`).toHaveLength(1);
-        expect(links[0]?.getAttribute('target'), `${language}.${key}`).toBe('_blank');
-      }
-    }
   });
 
   it('keep the English fallback in both index.html help panels on the chip words', async () => {

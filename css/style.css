@@ -5840,12 +5840,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin: 0 44px;
   }
 
-  /* The installed app has nothing left to install, and no address bar or share
-     button to follow the steps with. */
-  html.standalone .help-install-block {
-    display: none;
-  }
-
   .help-title {
     font-size: 17px;
     font-weight: var(--font-weight-title);
@@ -5907,12 +5901,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-bottom: 4px;
   }
 
-  /* Korean words stay whole, as in the settings descriptions; a word longer
-     than the line still wraps. */
-  html:lang(ko) .help-desc {
-    word-break: keep-all;
-    overflow-wrap: anywhere;
-  }
+  /* No keep-all here: the help is a long page with documents of its own, so
+     Korean breaks between syllables and fills its lines (owner decision
+     2026-12-29). Dialogs, toasts and descriptions keep their words whole. */
 
   .desktop-help-section {
     display: none;

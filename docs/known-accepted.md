@@ -352,6 +352,18 @@ No control depends on hover alone.
 Revisit if a TV report shows a control that only hover reveals or the gate starts to carry more
 than hover styles. [Report](design/ui-bundle-2026-10-27.md#u3-호버-관문-하나-추천표-410)
 
+### 21. The Help Tab Keeps The Owner's Texts
+
+Accepted on 2026-12-29 by the owner (9.0.888 / v888). The owner wrote the texts of the help tab and fitted them to
+their length in all 42 languages, so they are short on purpose. These are not defects: the limits of file size,
+shared sound and time are not listed, the options and roles are described in a word or two, some names differ
+slightly from their buttons, requests are written without the space of the rest of the app, and Korean breaks its
+lines between syllables. Details belong in the FAQ and the other documents.
+
+Only a statement that is factually wrong is corrected, with the fewest words, after the owner has seen the sentence
+([translation guide](i18n-translation-guide.md), rule 12). No line, link or button is added to the help without
+asking. `help-role-names.test.ts` holds the length, lines and links of the texts.
+
 ## Retired Risks
 
 These older draft findings and subsequently resolved risks should no longer be

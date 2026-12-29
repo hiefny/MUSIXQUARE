@@ -929,10 +929,10 @@ const notDescriptions = (keys: Iterable<string>): string[] =>
 
 describe('the Settings tab in guidance', () => {
   it('sends people to the tab by the name on its button in every locale', () => {
+    // The help tab keeps the owner's own words for the tab (guide rule 12).
     const guidance = [
       'common.skip_to_settings',
       'demo.effects_step_subtitle',
-      'player.play_speakers_html',
       'setup.change_later',
       'toast.settings_sync_admin_required',
     ];

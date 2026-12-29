@@ -1,9 +1,10 @@
 /**
  * MUSIXQUARE — Playback Lifecycle State Machine
  *
- * Guest-side track lifecycle. The executable transition contract lives in
- * this module and `player/__tests__/lifecycle.test.ts`; current ownership
- * invariants are documented in `docs/design/playback-concurrency-invariants.md`.
+ * Lifecycle of the file track on this device, on the host as on a participant.
+ * The executable transition contract lives in this module and
+ * `player/__tests__/lifecycle.test.ts`; current ownership invariants are
+ * documented in `docs/design/playback-concurrency-invariants.md`.
  *
  * Contract:
  *   - All reads of `playback.lifecycle` are OK anywhere.
@@ -65,9 +66,9 @@ export type PlaybackEvent =
       name: string;
     }
   | { type: 'FILE_START'; queueItemId: QueueItemId; sessionId: number }
-  | { type: 'FILE_CHUNK'; queueItemId: QueueItemId } // progress tick; handler owns specifics
   | { type: 'FILE_END'; queueItemId: QueueItemId }
   | { type: 'FILE_RESUME'; queueItemId: QueueItemId; startChunk: number }
+  | { type: 'REMOTE_FILE_UNAVAILABLE' } // the awaited file cannot arrive
   // ── Preload pipeline ──
   | {
       type: 'PLAY_PRELOADED';
@@ -75,9 +76,6 @@ export type PlaybackEvent =
       queueItemId: QueueItemId;
       name: string;
     }
-  | { type: 'PRELOAD_START'; queueItemId: QueueItemId }
-  | { type: 'PRELOAD_CHUNK'; queueItemId: QueueItemId }
-  | { type: 'PRELOAD_END'; queueItemId: QueueItemId }
   | { type: 'PRELOAD_FILE_READY'; queueItemId: QueueItemId } // assembled blob available
   // ── Playback control ──
   | { type: 'PLAY'; time: number; queueItemId: QueueItemId | null; sameTrack: boolean }
@@ -86,16 +84,7 @@ export type PlaybackEvent =
   | { type: 'TRACK_ENDED' } // natural end of current audio buffer
   // ── Decode outcomes ──
   | { type: 'DECODE_SUCCESS' }
-  | { type: 'DECODE_ERROR' }
-  // ── Watchdogs / internal ──
-  | { type: 'CHUNK_WATCHDOG_STALL' }
-  | { type: 'PREPARE_WATCHDOG_TIMEOUT' }
-  | { type: 'PRELOAD_STALL' }
-  | { type: 'PRELOAD_CEILING' }
-  | { type: 'LOAD_TOKEN_MISMATCH' }
-  | { type: 'REMOTE_FILE_UNAVAILABLE' }
-  // ── Host-side control (host is guest-of-itself for this machine) ──
-  | { type: 'HOST_AUTO_ADVANCE' };
+  | { type: 'DECODE_ERROR' };
 
 type Event = PlaybackEvent;
 
@@ -115,6 +104,41 @@ type TransitionResult =
 // aligned with this resolver. docs/design/playback-concurrency-invariants.md
 // records the current ownership rule; playback-state-machine.md is historical
 // design context rather than transition authority.
+
+/**
+ * A track arrives, the current one or another. It takes over in every state in
+ * the same way, except where a case below names a state.
+ */
+function switchTrack(
+  from: PlaybackStateValue,
+  ev: Extract<Event, { type: 'FILE_PREPARE' | 'PLAY_PRELOADED' }>,
+): TransitionResult {
+  switch (ev.variant) {
+    case 'same-file':
+      // The exact resident is here and PLAY owns its restart. A failed track is
+      // loaded again.
+      if (from !== PLAYBACK_STATE.FAILED) return { stay: true };
+      break;
+    case 'blob-ready':
+      // A decode in progress is most likely the one of this same track.
+      if (from === PLAYBACK_STATE.DECODING) return { stay: true };
+      return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
+    case 'preload-match':
+      return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
+    case 'preload-waiting':
+    case 'blob-waiting':
+      // Already awaiting the same preload.
+      if (from === PLAYBACK_STATE.AWAITING_PRELOAD) return { stay: true };
+      return { next: PLAYBACK_STATE.AWAITING_PRELOAD, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
+    case 'resume':
+      if (from === PLAYBACK_STATE.IDLE)
+        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.RECOVERY_RESUME };
+      break;
+  }
+  // Supersede. Host loads validate epoch/sessionId; guest finalization validates
+  // its transfer-session snapshot and intentionally ignores load-epoch bumps.
+  return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
+}
 
 function resolve(from: PlaybackStateValue, ev: Event): TransitionResult {
   // ── Global transitions (apply from ANY state) ──
@@ -136,37 +160,15 @@ function resolve(from: PlaybackStateValue, ev: Event): TransitionResult {
       : { next: PLAYBACK_STATE.PLAYING };
   }
 
+  if (ev.type === 'FILE_PREPARE' || ev.type === 'PLAY_PRELOADED') return switchTrack(from, ev);
+
   // ── From IDLE ──
   if (from === PLAYBACK_STATE.IDLE) {
     switch (ev.type) {
-      case 'FILE_PREPARE':
-        if (ev.variant === 'preload-match')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'preload-waiting')
-          return {
-            next: PLAYBACK_STATE.AWAITING_PRELOAD,
-            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
-          };
-        if (ev.variant === 'same-file') return { stay: true }; // exact resident; PLAY owns restart
-        if (ev.variant === 'resume')
-          return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.RECOVERY_RESUME };
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
-      case 'PLAY_PRELOADED':
-        if (ev.variant === 'blob-ready')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'blob-waiting')
-          return {
-            next: PLAYBACK_STATE.AWAITING_PRELOAD,
-            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
-          };
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH }; // no-session fallback
       case 'PLAY':
         return { stay: true }; // late-join bootstrap: store pendingPlayTime
       case 'PAUSE':
         return { stay: true }; // store pausedAt
-      case 'PRELOAD_START':
-      case 'PRELOAD_CHUNK':
-      case 'PRELOAD_END':
       case 'PRELOAD_FILE_READY':
         return { stay: true }; // preload machinery can progress alongside IDLE lifecycle
       case 'FILE_END':
@@ -187,45 +189,16 @@ function resolve(from: PlaybackStateValue, ev: Event): TransitionResult {
   if (from === PLAYBACK_STATE.DOWNLOADING) {
     switch (ev.type) {
       case 'FILE_START':
-      case 'FILE_CHUNK':
       case 'FILE_RESUME':
         return { stay: true }; // intra-state progress
       case 'FILE_END':
         return { next: PLAYBACK_STATE.DECODING }; // loadSource carried from entry
-      case 'CHUNK_WATCHDOG_STALL':
-      case 'PREPARE_WATCHDOG_TIMEOUT':
-        return { stay: true }; // recovery request emitted by handler; state unchanged
-      case 'FILE_PREPARE':
-        if (ev.variant === 'same-file') return { stay: true }; // resume branch; or rare intra-session same-file ack
-        if (ev.variant === 'preload-match')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'preload-waiting')
-          return {
-            next: PLAYBACK_STATE.AWAITING_PRELOAD,
-            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
-          };
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH }; // supersede
-      case 'PLAY_PRELOADED':
-        if (ev.variant === 'blob-ready')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'blob-waiting')
-          return {
-            next: PLAYBACK_STATE.AWAITING_PRELOAD,
-            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
-          };
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
       case 'PLAY':
         return { stay: true }; // defer
       case 'PAUSE':
         return { stay: true }; // defer
-      case 'PRELOAD_START':
-      case 'PRELOAD_CHUNK':
-      case 'PRELOAD_END':
-        return { stay: true }; // next-track preload runs alongside the current download
       case 'PRELOAD_FILE_READY':
         return { next: PLAYBACK_STATE.DECODING }; // Safety promotion if preload assembly finishes during P2P download
-      case 'LOAD_TOKEN_MISMATCH':
-        return { stay: true }; // handler aborts; machine unchanged
       case 'REMOTE_FILE_UNAVAILABLE':
         return { next: PLAYBACK_STATE.FAILED };
       default:
@@ -236,32 +209,12 @@ function resolve(from: PlaybackStateValue, ev: Event): TransitionResult {
   // ── From AWAITING_PRELOAD ──
   if (from === PLAYBACK_STATE.AWAITING_PRELOAD) {
     switch (ev.type) {
-      case 'PRELOAD_CHUNK':
-      case 'PRELOAD_END':
-      case 'PRELOAD_START':
-        return { stay: true }; // progress drives the waiter
       case 'PRELOAD_FILE_READY':
         return { next: PLAYBACK_STATE.DECODING }; // promote blob
-      case 'PRELOAD_STALL':
-      case 'PRELOAD_CEILING':
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
-      case 'FILE_PREPARE':
-        if (ev.variant === 'same-file') return { stay: true }; // dedup on re-broadcast
-        if (ev.variant === 'preload-match')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'preload-waiting') return { stay: true }; // already awaiting same preload
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH }; // supersede
-      case 'PLAY_PRELOADED':
-        if (ev.variant === 'blob-ready')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'blob-waiting') return { stay: true }; // already awaiting
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
       case 'PLAY':
         return { stay: true }; // store pendingPlayTime, no recovery
       case 'PAUSE':
         return { stay: true }; // store pausedAt
-      case 'LOAD_TOKEN_MISMATCH':
-        return { stay: true };
       case 'REMOTE_FILE_UNAVAILABLE':
         return { next: PLAYBACK_STATE.FAILED };
       default:
@@ -276,38 +229,12 @@ function resolve(from: PlaybackStateValue, ev: Event): TransitionResult {
         return { next: PLAYBACK_STATE.READY };
       case 'DECODE_ERROR':
         return { next: PLAYBACK_STATE.FAILED };
-      case 'FILE_PREPARE':
-        if (ev.variant === 'same-file') return { stay: true };
-        if (ev.variant === 'preload-match')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'preload-waiting')
-          return {
-            next: PLAYBACK_STATE.AWAITING_PRELOAD,
-            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
-          };
-        // supersede. Host loads validate epoch/sessionId; guest finalization
-        // validates its transfer-session snapshot and intentionally ignores
-        // load-epoch bumps.
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
-      case 'PLAY_PRELOADED':
-        if (ev.variant === 'blob-ready') return { stay: true }; // likely dedup for same track
-        if (ev.variant === 'blob-waiting')
-          return {
-            next: PLAYBACK_STATE.AWAITING_PRELOAD,
-            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
-          };
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
       case 'PLAY':
         return { stay: true }; // defer
       case 'PAUSE':
         return { stay: true }; // defer
-      case 'PRELOAD_START':
-      case 'PRELOAD_CHUNK':
-      case 'PRELOAD_END':
       case 'PRELOAD_FILE_READY':
         return { stay: true }; // preload for next track coexists
-      case 'LOAD_TOKEN_MISMATCH':
-        return { stay: true };
       default:
         return { reject: `${ev.type} not expected in DECODING` };
     }
@@ -320,28 +247,6 @@ function resolve(from: PlaybackStateValue, ev: Event): TransitionResult {
         return { next: PLAYBACK_STATE.PLAYING };
       case 'PAUSE':
         return { next: PLAYBACK_STATE.PAUSED };
-      case 'FILE_PREPARE':
-        if (ev.variant === 'same-file') return { stay: true }; // stays READY until PLAY
-        if (ev.variant === 'preload-match')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'preload-waiting')
-          return {
-            next: PLAYBACK_STATE.AWAITING_PRELOAD,
-            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
-          };
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
-      case 'PLAY_PRELOADED':
-        if (ev.variant === 'blob-ready')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'blob-waiting')
-          return {
-            next: PLAYBACK_STATE.AWAITING_PRELOAD,
-            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
-          };
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
-      case 'PRELOAD_START':
-      case 'PRELOAD_CHUNK':
-      case 'PRELOAD_END':
       case 'PRELOAD_FILE_READY':
         return { stay: true };
       default:
@@ -361,28 +266,6 @@ function resolve(from: PlaybackStateValue, ev: Event): TransitionResult {
         };
       case 'TRACK_ENDED':
         return { next: PLAYBACK_STATE.IDLE, loadSource: null };
-      case 'FILE_PREPARE':
-        if (ev.variant === 'same-file') return { stay: true };
-        if (ev.variant === 'preload-match')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'preload-waiting')
-          return {
-            next: PLAYBACK_STATE.AWAITING_PRELOAD,
-            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
-          };
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
-      case 'PLAY_PRELOADED':
-        if (ev.variant === 'blob-ready')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'blob-waiting')
-          return {
-            next: PLAYBACK_STATE.AWAITING_PRELOAD,
-            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
-          };
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
-      case 'PRELOAD_START':
-      case 'PRELOAD_CHUNK':
-      case 'PRELOAD_END':
       case 'PRELOAD_FILE_READY':
         return { stay: true };
       default:
@@ -397,28 +280,6 @@ function resolve(from: PlaybackStateValue, ev: Event): TransitionResult {
         return { next: PLAYBACK_STATE.PLAYING };
       case 'PAUSE':
         return { stay: true }; // update pausedAt
-      case 'FILE_PREPARE':
-        if (ev.variant === 'same-file') return { stay: true }; // stays PAUSED until PLAY
-        if (ev.variant === 'preload-match')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'preload-waiting')
-          return {
-            next: PLAYBACK_STATE.AWAITING_PRELOAD,
-            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
-          };
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
-      case 'PLAY_PRELOADED':
-        if (ev.variant === 'blob-ready')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'blob-waiting')
-          return {
-            next: PLAYBACK_STATE.AWAITING_PRELOAD,
-            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
-          };
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
-      case 'PRELOAD_START':
-      case 'PRELOAD_CHUNK':
-      case 'PRELOAD_END':
       case 'PRELOAD_FILE_READY':
         return { stay: true };
       default:
@@ -429,31 +290,8 @@ function resolve(from: PlaybackStateValue, ev: Event): TransitionResult {
   // ── From FAILED ──
   if (from === PLAYBACK_STATE.FAILED) {
     switch (ev.type) {
-      case 'FILE_PREPARE':
-        if (ev.variant === 'preload-match')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'preload-waiting')
-          return {
-            next: PLAYBACK_STATE.AWAITING_PRELOAD,
-            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
-          };
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
-      case 'PLAY_PRELOADED':
-        if (ev.variant === 'blob-ready')
-          return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
-        if (ev.variant === 'blob-waiting')
-          return {
-            next: PLAYBACK_STATE.AWAITING_PRELOAD,
-            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
-          };
-        return { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
       case 'PAUSE':
         return { next: PLAYBACK_STATE.IDLE, loadSource: null };
-      case 'HOST_AUTO_ADVANCE':
-        return { stay: true }; // host-side logic picks next track via FILE_PREPARE
-      case 'PRELOAD_START':
-      case 'PRELOAD_CHUNK':
-      case 'PRELOAD_END':
       case 'PRELOAD_FILE_READY':
         return { stay: true };
       default:
@@ -477,8 +315,8 @@ function resolve(from: PlaybackStateValue, ev: Event): TransitionResult {
  * This function is **idempotent with respect to stay-transitions**: calling
  * it with an event that resolves to `stay` has no state-tree effect.
  *
- * **Gate: external playback modes.** The lifecycle machine is guest-side
- * local-file only. When YouTube or system-audio owns playback, transition()
+ * **Gate: external playback modes.** The lifecycle machine is for file
+ * tracks only. When YouTube or system-audio owns playback, transition()
  * is a no-op. Those modes own their own state paths.
  */
 export function transition(ev: PlaybackEvent): PlaybackStateValue {
@@ -509,17 +347,6 @@ export function transition(ev: PlaybackEvent): PlaybackStateValue {
   }
   log.debug(`[Lifecycle] ${from} -> ${result.next} (event: ${ev.type})`);
   return result.next;
-}
-
-/**
- * Peek: what state would this event move us to, without applying?
- * Useful for pre-flight checks in handlers (e.g. "will this event supersede
- * my current download? if so, cancel the storage write first").
- */
-export function peekTransition(from: PlaybackStateValue, ev: PlaybackEvent): PlaybackStateValue {
-  const result = resolve(from, ev);
-  if ('next' in result) return result.next;
-  return from;
 }
 
 /**

@@ -14,7 +14,7 @@ import {
   claimPlaybackOwner,
   setPlaybackYouTubePlaying,
 } from '../ownership.ts';
-import { transition, peekTransition, __testing, type PlaybackEvent } from '../lifecycle.ts';
+import { transition, __testing, type PlaybackEvent } from '../lifecycle.ts';
 
 const { resolve } = __testing;
 const QID = '00000000-0000-4000-8000-000000000001';
@@ -35,6 +35,47 @@ beforeEach(() => {
   resetState();
   // Default to PLAYING_AUDIO mode so lifecycle transitions aren't gated.
   setPlaybackFilePlaying();
+});
+
+// ─── SWITCHING TO A TRACK ──────────────────────────────────────────
+
+describe('lifecycle: a switch to a track in every state', () => {
+  const STAY = { stay: true };
+  const FRESH = { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH };
+  const RESUME = { next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.RECOVERY_RESUME };
+  const DECODE = { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
+  const AWAIT = { next: PLAYBACK_STATE.AWAITING_PRELOAD, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
+  const usual = {
+    'FILE_PREPARE fresh': FRESH,
+    'FILE_PREPARE same-file': STAY,
+    'FILE_PREPARE preload-match': DECODE,
+    'FILE_PREPARE preload-waiting': AWAIT,
+    'FILE_PREPARE resume': FRESH,
+    'PLAY_PRELOADED blob-ready': DECODE,
+    'PLAY_PRELOADED blob-waiting': AWAIT,
+    'PLAY_PRELOADED no-session': FRESH,
+  };
+  // What a state does on purpose in its own way stands beside its name.
+  it.each([
+    { from: PLAYBACK_STATE.IDLE, differs: { 'FILE_PREPARE resume': RESUME } },
+    { from: PLAYBACK_STATE.DOWNLOADING, differs: {} },
+    {
+      from: PLAYBACK_STATE.AWAITING_PRELOAD,
+      differs: { 'FILE_PREPARE preload-waiting': STAY, 'PLAY_PRELOADED blob-waiting': STAY },
+    },
+    { from: PLAYBACK_STATE.DECODING, differs: { 'PLAY_PRELOADED blob-ready': STAY } },
+    { from: PLAYBACK_STATE.READY, differs: {} },
+    { from: PLAYBACK_STATE.PLAYING, differs: {} },
+    { from: PLAYBACK_STATE.PAUSED, differs: {} },
+    { from: PLAYBACK_STATE.FAILED, differs: { 'FILE_PREPARE same-file': FRESH } },
+  ])('from $from', ({ from, differs }) => {
+    const results = Object.keys(usual).map((signal) => {
+      const [type, variant] = signal.split(' ');
+      const event = { type, variant, queueItemId: QID, name: 'a.mp3' } as PlaybackEvent;
+      return [signal, step(from, event)];
+    });
+    expect(Object.fromEntries(results)).toEqual({ ...usual, ...differs });
+  });
 });
 
 // ─── FROM IDLE ─────────────────────────────────────────────────────
@@ -146,10 +187,7 @@ describe('lifecycle: from IDLE', () => {
     expect(r).toEqual({ next: PLAYBACK_STATE.IDLE, loadSource: null });
   });
 
-  it('PRELOAD_* events → stay (lifecycle unaffected by background preload)', () => {
-    expect(step(FROM, { type: 'PRELOAD_START', queueItemId: QID })).toEqual({ stay: true });
-    expect(step(FROM, { type: 'PRELOAD_CHUNK', queueItemId: QID })).toEqual({ stay: true });
-    expect(step(FROM, { type: 'PRELOAD_END', queueItemId: QID })).toEqual({ stay: true });
+  it('PRELOAD_FILE_READY → stay (lifecycle unaffected by background preload)', () => {
     expect(step(FROM, { type: 'PRELOAD_FILE_READY', queueItemId: QID })).toEqual({ stay: true });
   });
 
@@ -177,10 +215,6 @@ describe('lifecycle: from DOWNLOADING', () => {
     });
   });
 
-  it('FILE_CHUNK → stay', () => {
-    expect(step(FROM, { type: 'FILE_CHUNK', queueItemId: QID })).toEqual({ stay: true });
-  });
-
   it('FILE_RESUME → stay (resume from startChunk)', () => {
     expect(step(FROM, { type: 'FILE_RESUME', queueItemId: QID, startChunk: 50 })).toEqual({
       stay: true,
@@ -191,14 +225,6 @@ describe('lifecycle: from DOWNLOADING', () => {
     expect(step(FROM, { type: 'FILE_END', queueItemId: QID })).toEqual({
       next: PLAYBACK_STATE.DECODING,
     });
-  });
-
-  it('CHUNK_WATCHDOG_STALL → stay (handler sends REQUEST_DATA_RECOVERY)', () => {
-    expect(step(FROM, { type: 'CHUNK_WATCHDOG_STALL' })).toEqual({ stay: true });
-  });
-
-  it('PREPARE_WATCHDOG_TIMEOUT → stay (handler sends recovery)', () => {
-    expect(step(FROM, { type: 'PREPARE_WATCHDOG_TIMEOUT' })).toEqual({ stay: true });
   });
 
   it('FILE_PREPARE different file → DOWNLOADING (supersede)', () => {
@@ -271,16 +297,6 @@ describe('lifecycle: from DOWNLOADING', () => {
     expect(r).toEqual({ next: PLAYBACK_STATE.IDLE, loadSource: null });
   });
 
-  it('PRELOAD_* (for next track) → stay', () => {
-    expect(step(FROM, { type: 'PRELOAD_START', queueItemId: QID })).toEqual({ stay: true });
-    expect(step(FROM, { type: 'PRELOAD_CHUNK', queueItemId: QID })).toEqual({ stay: true });
-    expect(step(FROM, { type: 'PRELOAD_END', queueItemId: QID })).toEqual({ stay: true });
-  });
-
-  it('LOAD_TOKEN_MISMATCH → stay (handler aborts)', () => {
-    expect(step(FROM, { type: 'LOAD_TOKEN_MISMATCH' })).toEqual({ stay: true });
-  });
-
   it('REMOTE_FILE_UNAVAILABLE → FAILED (persistent fetch failed)', () => {
     expect(step(FROM, { type: 'REMOTE_FILE_UNAVAILABLE' })).toEqual({
       next: PLAYBACK_STATE.FAILED,
@@ -300,24 +316,6 @@ describe('lifecycle: from AWAITING_PRELOAD ⭐', () => {
   it('PRELOAD_FILE_READY → DECODING ⭐ THE FIX', () => {
     const r = step(FROM, { type: 'PRELOAD_FILE_READY', queueItemId: QID });
     expect(r).toEqual({ next: PLAYBACK_STATE.DECODING });
-  });
-
-  it('PRELOAD_CHUNK → stay (progress drives the waiter)', () => {
-    expect(step(FROM, { type: 'PRELOAD_CHUNK', queueItemId: QID })).toEqual({ stay: true });
-  });
-
-  it('PRELOAD_END → stay (wait for storage finalize)', () => {
-    expect(step(FROM, { type: 'PRELOAD_END', queueItemId: QID })).toEqual({ stay: true });
-  });
-
-  it('PRELOAD_STALL → DOWNLOADING (recovery fallback)', () => {
-    const r = step(FROM, { type: 'PRELOAD_STALL' });
-    expect(r).toEqual({ next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH });
-  });
-
-  it('PRELOAD_CEILING → DOWNLOADING (recovery fallback)', () => {
-    const r = step(FROM, { type: 'PRELOAD_CEILING' });
-    expect(r).toEqual({ next: PLAYBACK_STATE.DOWNLOADING, loadSource: LOAD_SOURCE.FRESH });
   });
 
   it('REMOTE_FILE_UNAVAILABLE → FAILED (remote share could not provide blob)', () => {
@@ -703,10 +701,6 @@ describe('lifecycle: from FAILED', () => {
     const r = step(FROM, { type: 'PAUSE', queueItemId: QID, time: 0, endOfPlaylist: false });
     expect(r).toEqual({ next: PLAYBACK_STATE.IDLE, loadSource: null });
   });
-
-  it('HOST_AUTO_ADVANCE → stay (host picks next via FILE_PREPARE)', () => {
-    expect(step(FROM, { type: 'HOST_AUTO_ADVANCE' })).toEqual({ stay: true });
-  });
 });
 
 // ─── Integration: transition() drives state tree correctly ─────────
@@ -749,7 +743,7 @@ describe('transition() state tree integration', () => {
 
   it('stays on a no-op transition (does NOT fire state-change observers unnecessarily)', () => {
     forceState(PLAYBACK_STATE.DOWNLOADING);
-    const result = transition({ type: 'FILE_CHUNK', queueItemId: QID });
+    const result = transition({ type: 'FILE_START', queueItemId: QID, sessionId: 1 });
     expect(result).toBe(PLAYBACK_STATE.DOWNLOADING);
     expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DOWNLOADING);
   });
@@ -913,14 +907,6 @@ describe('integration: lifecycle acceptance scenarios', () => {
       }),
     ).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
 
-    // Some PRELOAD_CHUNKs arrive while we wait — state unchanged.
-    expect(transition({ type: 'PRELOAD_CHUNK', queueItemId: QID })).toBe(
-      PLAYBACK_STATE.AWAITING_PRELOAD,
-    );
-    expect(transition({ type: 'PRELOAD_CHUNK', queueItemId: QID })).toBe(
-      PLAYBACK_STATE.AWAITING_PRELOAD,
-    );
-
     // Host PLAY arrives while the guest is still awaiting; the state stays
     // in AWAITING_PRELOAD. Before the refactor this would have armed the
     // stale-audio-recovery timer and torpedoed the preload.
@@ -928,10 +914,7 @@ describe('integration: lifecycle acceptance scenarios', () => {
       PLAYBACK_STATE.AWAITING_PRELOAD,
     );
 
-    // PRELOAD_END then storage finalize.
-    expect(transition({ type: 'PRELOAD_END', queueItemId: QID })).toBe(
-      PLAYBACK_STATE.AWAITING_PRELOAD,
-    );
+    // Storage finalize.
     expect(transition({ type: 'PRELOAD_FILE_READY', queueItemId: QID })).toBe(
       PLAYBACK_STATE.DECODING,
     );
@@ -968,11 +951,10 @@ describe('integration: lifecycle acceptance scenarios', () => {
       transition({ type: 'FILE_PREPARE', variant: 'fresh', queueItemId: QID, name: 'b.mp3' }),
     ).toBe(PLAYBACK_STATE.DOWNLOADING);
 
-    // Chunks, then FILE_END.
+    // The transfer, then FILE_END.
     expect(transition({ type: 'FILE_START', queueItemId: QID, sessionId: 1 })).toBe(
       PLAYBACK_STATE.DOWNLOADING,
     );
-    expect(transition({ type: 'FILE_CHUNK', queueItemId: QID })).toBe(PLAYBACK_STATE.DOWNLOADING);
     expect(transition({ type: 'FILE_END', queueItemId: QID })).toBe(PLAYBACK_STATE.DECODING);
     expect(transition({ type: 'DECODE_SUCCESS' })).toBe(PLAYBACK_STATE.READY);
     expect(transition({ type: 'PLAY', queueItemId: QID, time: 0, sameTrack: true })).toBe(
@@ -1012,23 +994,6 @@ describe('integration: edge cases', () => {
     );
   });
 
-  // Load-token mismatch happens when an async decode completes after a
-  // newer load has started. The machine stays wherever the newer flow
-  // put it — the stale decode's DECODE_SUCCESS never fires because the
-  // handler guards with a token check before calling transition().
-  it('load-token mismatch: stale event leaves state untouched', () => {
-    forceState(PLAYBACK_STATE.DOWNLOADING);
-    expect(transition({ type: 'LOAD_TOKEN_MISMATCH' })).toBe(PLAYBACK_STATE.DOWNLOADING);
-  });
-
-  // Preload stall: the 10s no-progress watchdog fires mid-wait. We
-  // fall back to fresh download via REQUEST_DATA_RECOVERY.
-  it('preload stall → fresh download fallback', () => {
-    forceState(PLAYBACK_STATE.AWAITING_PRELOAD);
-    expect(transition({ type: 'PRELOAD_STALL' })).toBe(PLAYBACK_STATE.DOWNLOADING);
-    expect(getState('playback.loadSource')).toBe(LOAD_SOURCE.FRESH);
-  });
-
   // Host sends PAUSE(endOfPlaylist=true) at any point in the pipeline.
   // Global rule: always → IDLE + loadSource null.
   it('PAUSE endOfPlaylist is a global reset regardless of current state', () => {
@@ -1056,35 +1021,5 @@ describe('integration: edge cases', () => {
     expect(transition({ type: 'PRELOAD_FILE_READY', queueItemId: QID })).toBe(
       PLAYBACK_STATE.PLAYING,
     );
-  });
-});
-
-// ─── peekTransition (read-only) ────────────────────────────────────
-
-describe('peekTransition', () => {
-  it('returns the next state without applying', () => {
-    forceState(PLAYBACK_STATE.IDLE);
-    const peek = peekTransition(PLAYBACK_STATE.IDLE, {
-      type: 'FILE_PREPARE',
-      variant: 'fresh',
-      queueItemId: QID,
-      name: 'a.mp3',
-    });
-    expect(peek).toBe(PLAYBACK_STATE.DOWNLOADING);
-    // State tree NOT touched.
-    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.IDLE);
-  });
-
-  it('returns current state for stay transitions', () => {
-    const peek = peekTransition(PLAYBACK_STATE.DOWNLOADING, {
-      type: 'FILE_CHUNK',
-      queueItemId: QID,
-    });
-    expect(peek).toBe(PLAYBACK_STATE.DOWNLOADING);
-  });
-
-  it('returns current state for rejected transitions', () => {
-    const peek = peekTransition(PLAYBACK_STATE.IDLE, { type: 'DECODE_SUCCESS' });
-    expect(peek).toBe(PLAYBACK_STATE.IDLE);
   });
 });

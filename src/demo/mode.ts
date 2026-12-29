@@ -1591,7 +1591,7 @@ function applyPendingDemoPlayback(): void {
       getCurrentAudioBuffer() === buffer &&
       !isLocalFilePaused();
     if (projected.ended) {
-      // Transport clamps an out-of-range start back to zero. Wait for the
+      // Transport moves a start past the end to just before it. Wait for the
       // host's next track instead of briefly replaying this expired one.
       pauseDemoAt(projected.position);
     } else {

@@ -1413,8 +1413,9 @@ async function uploadStandardOperatorFiles(
 }
 
 /**
- * BATCH_START only asks for one summary of the whole batch. The files travel
- * by the per-file START/CHUNK/FINISH protocol with or without it.
+ * BATCH_START fixes the playlist that every file of the batch goes to, and asks
+ * for one summary of the whole batch. The files travel by the per-file
+ * START/CHUNK/FINISH protocol with or without it.
  */
 function announceBatch(batch: OutgoingBatch, conn: DataConnection): void {
   if (batch.summaryNegotiated) return;

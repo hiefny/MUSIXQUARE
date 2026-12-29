@@ -4,7 +4,7 @@ import type { ProRoomUploadQueue } from './upload-queue.ts';
 
 type FailedUploadQueue = Pick<ProRoomUploadQueue, 'dismissFailedBatch' | 'retryFailedBatch'>;
 
-export interface ProRoomUploadFailureDescription {
+interface ProRoomUploadFailureDescription {
   readonly name: string;
   readonly size: number;
   readonly code: string | null;

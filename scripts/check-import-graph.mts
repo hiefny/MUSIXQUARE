@@ -76,6 +76,10 @@ const SCC_BASELINE: readonly SccBaseline[] = [];
 const UI_OPEN_MODULES = new Map<string, string>([
   ['src/ui/toast.ts', 'app-wide notification primitive (18+ importers by design)'],
   ['src/ui/dialog.ts', 'app-wide modal primitive'],
+  [
+    'src/ui/files-not-added.ts',
+    'the one window for files that could not be added: queue, operator uplink, PRO uploads',
+  ],
   ['src/ui/user-text-font.ts', 'app-wide Han-order boundary for user and external text renderers'],
   ['src/ui/text-in-place.ts', 'app-wide text writer that keeps the text node'],
 ]);

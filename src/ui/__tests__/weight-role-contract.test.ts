@@ -988,6 +988,11 @@ const BOLD_ELEMENT_SOURCES: Readonly<Record<string, { selector: string; role: We
     selector: '.chat-group.system .chat-text strong',
     role: 'title',
   },
+  'src/ui/dialog.ts': {
+    // The reason above the names of the files that could not be added.
+    selector: '.dialog-message-heading',
+    role: 'label',
+  },
 };
 // The translation keys that carry <strong>, rendered by these help blocks.
 const BOLD_HOSTS = '.help-desc';

@@ -2647,8 +2647,9 @@ function isQueueItemIdInUse(queueItemId: QueueItemId): boolean {
 
 /**
  * Add files on the host, from the first one as far as the playlist has room,
- * and name what was left out in a window. An administrator's upload brings its own chat line and
- * its confirmation on the administrator's device, both once per batch.
+ * and name what was left out in a window. An administrator's upload brings its
+ * own chat line and its confirmation on the administrator's device, both once
+ * per batch.
  */
 function appendStandardHostFiles(
   files: readonly File[],

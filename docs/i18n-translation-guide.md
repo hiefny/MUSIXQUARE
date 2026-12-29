@@ -140,10 +140,12 @@ is missing** — so a complete file must define every key.
     `player.play_media_action_html`, `help.need_help_html`,
     `legal.content_html` and the titles above them. Correct only what is
     factually wrong, with the fewest words, and show the owner the sentence
-    first. A missing detail, a harder word or a slightly different button name
-    is no reason to change them: details belong in the FAQ and the other
-    documents. Rule 11 does not apply to them. Korean help also breaks its lines
-    between syllables, while dialogs, toasts and descriptions keep words whole.
+    first. A spelling, spacing or grammar error may be corrected as it stands
+    (Korean requests are spaced as in rule 11). A missing detail, a harder word
+    or a slightly different button name is no reason to change them: details
+    belong in the FAQ and the other documents. The rest of rule 11 does not
+    apply to them. Korean help also breaks its lines between syllables, while
+    dialogs, toasts and descriptions keep words whole.
     `help-role-names.test.ts` holds their length, lines and links.
 
 ---

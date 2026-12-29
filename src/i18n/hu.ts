@@ -1061,7 +1061,7 @@ const hu: Record<I18nKey, string> = {
   'help.install_app_html':
     'Tetszik a MUSIXQUARE? Alkalmazásként is telepítheted.<ul class="help-list"><li><strong>iOS:</strong> Megosztás → Hozzáadás a Főképernyőhöz</li><li><strong>Android:</strong> Menü → Alkalmazás telepítése</li><li><strong>Windows:</strong> Telepítés ikon a címsorban</li><li><strong>macOS:</strong> Megosztás → Hozzáadás a Dockhoz</li></ul>',
   'help.local_recommended_html':
-    'A hangmegosztás azonos hálózaton a legstabilabb.<ul class="help-list"><li>A távoli résztvevők ugyanazokat a funkciókat használhatják.</li><li>A távoli résztvevők Cloudflare-útvonalakat használnak, ezért a hálózati viszonyoktól függően nőhet a késés vagy meghiúsulhat a fogadás.</li><li>A VPN vagy a korlátozott hálózat instabillá teheti a kapcsolatot.</li></ul>',
+    'A hangmegosztás azonos hálózaton a legstabilabb.<ul class="help-list"><li>A távoli résztvevők ugyanazokat a funkciókat használhatják.</li><li>A távoli résztvevők Cloudflare-útvonalakat használnak, ezért a hálózati viszonyoktól függően nőhet a késés, vagy meghiúsulhat a fogadás.</li><li>A VPN vagy a korlátozott hálózat instabillá teheti a kapcsolatot.</li></ul>',
   'setup.how_to_connect_html':
     'A kapcsolódáshoz add meg a házigazdától kapott <strong>hatjegyű kódot</strong>.<ul class="help-list"><li><strong>Házigazda:</strong> „Szoba létrehozása” → kód megtekintése</li><li><strong>Résztvevő:</strong> „Csatlakozás szobához” → kód megadása</li><li>Legfeljebb <strong>100 eszköz csatlakozhat a házigazdával együtt</strong>.</li></ul>',
   'player.play_speakers_html':

@@ -14,6 +14,7 @@ import appWorker, {
 } from '../../../../cloudflare/app-worker.ts';
 import { issueProRoomActivationClaim } from '../../../../cloudflare/pro-room-claims.ts';
 import proRoomWorker, { MusixquareProRoom } from '../../../../cloudflare/pro-room-worker.ts';
+import { accountSessionCookie } from './account-session-cookie.ts';
 import {
   MemoryDurableObjectStorage,
   createSqlJournal,
@@ -66,7 +67,8 @@ const SESSION_PEPPER = SECRET('session-pepper');
 export const ASSERTION_SECRET = SECRET('assertion');
 const ACTIVATION_SECRET = SECRET('activation');
 export const START = Date.UTC(2026, 9, 22, 3, 0, 0);
-/** Each account's App session token (the `__Host-mxqr_account` cookie). */
+const SEEDED_AT = START - 60_000;
+/** Each account's App session token (the value of its account cookie). */
 const SESSION_TOKENS: Record<string, string> = {
   [TARGET]: 'T'.repeat(43),
   [OLD_OWNER]: 'O'.repeat(43),
@@ -284,7 +286,6 @@ export async function transferFixture() {
   // Earlier product steps, seeded as they would leave the databases: the
   // registry row and entitlement backfill marker, both accounts with an App
   // session each, and one live Developer API key for the room.
-  const seededAt = START - 60_000;
   admin.database
     .prepare(
       `INSERT INTO mxqr_pro_room_registry
@@ -292,13 +293,13 @@ export async function transferFixture() {
           created_at, updated_at)
        VALUES (?, 'Saga fixture', 'registered', NULL, 'unactivated', ?, ?, ?)`,
     )
-    .run(ROOM_CODE, ROOM_GENERATION, seededAt, seededAt);
+    .run(ROOM_CODE, ROOM_GENERATION, SEEDED_AT, SEEDED_AT);
   admin.database
     .prepare(
       `INSERT INTO mxqr_pro_grant_audit (actor_id, action, result, created_at)
        VALUES ('system:entitlement-backfill', 'entitlement.backfill', 'complete', ?)`,
     )
-    .run(seededAt);
+    .run(SEEDED_AT);
   for (const [accountId, nickname] of [
     [OLD_OWNER, 'Old owner'],
     [TARGET, 'New owner'],
@@ -310,7 +311,7 @@ export async function transferFixture() {
             created_at, updated_at)
          VALUES (?, ?, ?, 1, 'active', ?, ?)`,
       )
-      .run(accountId, accountId.slice(5).padEnd(43, 'h'), nickname, seededAt, seededAt);
+      .run(accountId, accountId.slice(5).padEnd(43, 'h'), nickname, SEEDED_AT, SEEDED_AT);
   }
   for (const [accountId, token] of Object.entries(SESSION_TOKENS)) {
     auth.database
@@ -319,7 +320,7 @@ export async function transferFixture() {
            (session_hash, account_id, created_at, last_seen_at, expires_at)
          VALUES (?, ?, ?, ?, ?)`,
       )
-      .run(await sessionHash(token), accountId, seededAt, seededAt, START + 86_400_000);
+      .run(await sessionHash(token), accountId, SEEDED_AT, SEEDED_AT, START + 86_400_000);
   }
   developer.database
     .prepare(
@@ -328,7 +329,7 @@ export async function transferFixture() {
           scope_mask, status, created_at, updated_at, expires_at, revoked_at, last_used_hour)
        VALUES ('SagaFixtureKey01', ?, ?, 'Saga key', ?, 1, 1, 'active', ?, ?, ?, NULL, NULL)`,
     )
-    .run(ROOM_CODE, ROOM_GENERATION, 'K'.repeat(43), seededAt, seededAt, START + 86_400_000);
+    .run(ROOM_CODE, ROOM_GENERATION, 'K'.repeat(43), SEEDED_AT, SEEDED_AT, START + 86_400_000);
 
   const fixture = {
     admin,
@@ -631,7 +632,7 @@ export async function postTransfer(
         Origin: 'https://musixquare.com',
         'Content-Type': 'application/json',
         'cf-connecting-ip': '192.0.2.10',
-        Cookie: `__Host-mxqr_account=${SESSION_TOKENS[accountId]}`,
+        Cookie: accountSessionCookie(SESSION_TOKENS[accountId] ?? '', SEEDED_AT, SESSION_PEPPER),
         ...(entryPolicy
           ? { 'X-MXQR-Pro-Entry-Policy': 'optional-v1', 'X-MXQR-Pro-Playlist-Slots': 'v1' }
           : {}),

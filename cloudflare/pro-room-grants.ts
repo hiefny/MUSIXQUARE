@@ -34,7 +34,6 @@ export interface ProGrantDependencies {
     env: unknown,
     options?: { includeStatsScope?: boolean },
   ) => Promise<unknown>;
-  hasLegacyProRoomLink?: (accountId: string) => Promise<boolean>;
   inspectRoom?: (roomCode: string, roomGeneration: number) => Promise<unknown>;
   preflightVoucherRoom?: (roomCode: string) => Promise<unknown>;
   issueActivationHandoff?: (input: {
@@ -156,7 +155,6 @@ const REDEMPTION_TABLE = 'mxqr_pro_grant_redemptions';
 const AUDIT_TABLE = 'mxqr_pro_grant_audit';
 const ACCOUNT_FENCE_TABLE = 'mxqr_pro_grant_account_fences';
 const ENTITLEMENT_TABLE = 'mxqr_pro_account_entitlements';
-const ACTIVE_GRANT_STATES = Object.freeze(['pending_activation', 'active', 'suspended']);
 const ENTITLEMENT_ACCOUNT_CURRENT_SQL =
   "'reserved','active','suspended','transfer_source_reserved','transfer_source_active','transfer_source_suspended'";
 const ENTITLEMENT_ROOM_RESERVED_SQL = "'reserved','active','suspended','orphaned'";
@@ -2227,8 +2225,8 @@ async function redeemVoucher(
         .prepare(
           `INSERT INTO ${REDEMPTION_TABLE}
              (redemption_id, campaign_id, voucher_id, grant_id, account_id,
-              status, claim_generation, created_at, updated_at)
-             SELECT ?1, ?2, ?3, ?4, ?5, 'redeemed', NULL, ?6, ?6
+              status, created_at, updated_at)
+             SELECT ?1, ?2, ?3, ?4, ?5, 'redeemed', ?6, ?6
              WHERE EXISTS (SELECT 1 FROM ${GRANT_TABLE} WHERE grant_id = ?4)
                AND EXISTS (SELECT 1 FROM ${ALLOCATION_TABLE} WHERE grant_id = ?4)
                AND EXISTS (
@@ -3092,5 +3090,3 @@ export async function handleProGrantAdminRequest(
   }
   return responseJson({ error: 'NOT_FOUND' }, 404);
 }
-
-export const PRO_GRANT_ACTIVE_STATES = ACTIVE_GRANT_STATES;

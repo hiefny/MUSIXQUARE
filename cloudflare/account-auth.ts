@@ -112,7 +112,6 @@ interface StoredSessionBase {
   clearCookie?: boolean;
   cookie?: AccountCookie;
   deletedAccountId?: string;
-  deletedSessionExpiresAt?: number;
   sessionTouch?: SessionTouch | null;
 }
 
@@ -146,7 +145,6 @@ interface ReadBodyOptions {
 
 interface CleanupOptions {
   accountId?: string;
-  edgeLimit?: number;
 }
 
 function isObject(value: unknown): value is object {
@@ -443,7 +441,7 @@ interface AccountCookie {
   sessionHash: string;
   // Signed issuance metadata survives server revocation, so an expired or
   // revoked newest cookie cannot fall back to an older still-live login.
-  createdAtMs: number | null;
+  createdAtMs: number;
 }
 
 async function sessionCookie(
@@ -502,15 +500,12 @@ async function readAccountCookies(
   for (const [name, value] of entries) {
     // Never reflect arbitrary header characters into Set-Cookie.
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(name)) continue;
-    if (!SESSION_TOKEN_RE.test(value)) {
+    // The unsigned name belongs to sign-ins that have all expired.
+    if (name === AUTH_SESSION_COOKIE || !SESSION_TOKEN_RE.test(value)) {
       markAccountCookieForCleanup(config, name);
       continue;
     }
     const sessionHash = await hmacDigest(config.sessionPepper, accountPurpose.session, value);
-    if (name === AUTH_SESSION_COOKIE) {
-      cookies.push({ name, value, sessionHash, createdAtMs: null });
-      continue;
-    }
     const match = /^([0-9a-z]{1,11})_([A-Za-z0-9_-]{43})$/.exec(
       name.slice(AUTH_SESSION_COOKIE_PREFIX.length),
     );
@@ -1331,10 +1326,7 @@ async function createAccountSession(
   // A callback explicitly replaces the sessions it observed. Preserve that
   // order across equal millisecond timestamps or a worker clock moving back;
   // a delayed predecessor deletion cookie must never outrank the new login.
-  const nowMs = Math.max(
-    requestedAtMs,
-    ...predecessors.map((cookie) => (cookie.createdAtMs === null ? 0 : cookie.createdAtMs + 1)),
-  );
+  const nowMs = Math.max(requestedAtMs, ...predecessors.map((cookie) => cookie.createdAtMs + 1));
   const expiresAt = nowMs + ACCOUNT_SESSION_TTL_SECONDS * 1000;
   if (
     !isSafeInteger(nowMs) ||
@@ -1536,11 +1528,10 @@ async function resolveStoredSession(
   options: { touch?: boolean } = {},
 ): Promise<StoredSession> {
   const cookies = await readAccountCookies(request, config);
-  // All new logins are scoped. A legacy-only browser remains signed in
-  // without read-time reissuance or an expiry extension. Authentic scoped
-  // metadata takes precedence even if its session was revoked server-side.
+  // The newest signed creation time wins, even if its session was revoked
+  // server-side.
   cookies.sort((a, b) => {
-    const timeOrder = (b.createdAtMs ?? -1) - (a.createdAtMs ?? -1);
+    const timeOrder = b.createdAtMs - a.createdAtMs;
     return (
       timeOrder || (a.sessionHash < b.sessionHash ? 1 : a.sessionHash > b.sessionHash ? -1 : 0)
     );
@@ -1573,7 +1564,7 @@ async function resolveAccountCookie(
     [sessionHash],
   );
   const accountId = row?.account_id;
-  if (row && cookie.createdAtMs !== null && row.created_at !== cookie.createdAtMs) {
+  if (row && row.created_at !== cookie.createdAtMs) {
     return { authenticated: false, clearCookie: true };
   }
   if (
@@ -1601,7 +1592,6 @@ async function resolveAccountCookie(
         authenticated: false,
         clearCookie: false,
         deletedAccountId: deletedSession.account_id,
-        deletedSessionExpiresAt: deletedSession.expires_at,
       };
     }
     if (deletedSession) {
@@ -1744,8 +1734,8 @@ function callbackOutcomeRedirect(
   outcome: 'success' | 'error' | 'cancelled',
   cookieName: string,
 ): Response {
-  // Revalidate persisted flows too: a cookie may have been issued by the
-  // previous release before the normalized-path origin check existed.
+  // Check the return path again: it comes back in a cookie, and the redirect
+  // must never leave this origin.
   const destination = new URL(
     sanitizeReturnTo(flow.returnTo, config.redirectUri),
     new URL(config.redirectUri).origin,
@@ -2008,12 +1998,9 @@ async function handleAccountStats(
   }
 
   let deltas: AccountStatsDeltas | null = null;
-  let expectedStatsScope: string | null = null;
-  if (request.method === 'PATCH' || request.headers.has(ACCOUNT_STATS_SCOPE_HEADER)) {
-    expectedStatsScope = request.headers.get(ACCOUNT_STATS_SCOPE_HEADER);
-    if (!expectedStatsScope || !ACCOUNT_STATS_SCOPE_RE.test(expectedStatsScope)) {
-      return authJson({ error: 'INVALID_REQUEST' }, 400);
-    }
+  const expectedStatsScope = request.headers.get(ACCOUNT_STATS_SCOPE_HEADER);
+  if (!expectedStatsScope || !ACCOUNT_STATS_SCOPE_RE.test(expectedStatsScope)) {
+    return authJson({ error: 'INVALID_REQUEST' }, 400);
   }
   if (request.method === 'PATCH') {
     const body = await readJsonObject(request);
@@ -2050,11 +2037,9 @@ async function handleAccountStats(
     const resolved = await requireSession(request, config);
     if (resolved.error) return resolved.error;
     const accountId = resolved.session.accountId;
-    if (expectedStatsScope !== null) {
-      const currentStatsScope = await accountStatsScope(config, resolved.session.sessionHash);
-      if (!constantTimeStringEqual(expectedStatsScope, currentStatsScope)) {
-        return authJson({ error: 'ACCOUNT_STATS_SCOPE_MISMATCH' }, 409);
-      }
+    const currentStatsScope = await accountStatsScope(config, resolved.session.sessionHash);
+    if (!constantTimeStringEqual(expectedStatsScope, currentStatsScope)) {
+      return authJson({ error: 'ACCOUNT_STATS_SCOPE_MISMATCH' }, 409);
     }
     if (deltas) {
       const updated = await d1Run(
@@ -2846,13 +2831,6 @@ export async function cleanupPendingAccountDeletions(
     typeof options?.accountId === 'string' && ACCOUNT_ID_RE.test(options.accountId)
       ? options.accountId
       : null;
-  const edgeLimit = Math.max(
-    1,
-    Math.min(
-      ACCOUNT_DELETE_JOB_EDGE_LIMIT,
-      isSafeInteger(options.edgeLimit) ? options.edgeLimit : ACCOUNT_DELETE_JOB_EDGE_LIMIT,
-    ),
-  );
   const nowMs = Date.now();
   const jobs = requestedAccountId
     ? await d1All(
@@ -2918,7 +2896,7 @@ export async function cleanupPendingAccountDeletions(
         result.pendingAccounts += 1;
         continue;
       }
-      const { links } = await readAccountProRoomLinks(db, accountId, edgeLimit);
+      const { links } = await readAccountProRoomLinks(db, accountId, ACCOUNT_DELETE_JOB_EDGE_LIMIT);
       if (links.length > 0) {
         const cleanup = await purgeAccountProRoomLinks(
           db,

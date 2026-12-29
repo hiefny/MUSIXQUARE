@@ -24,7 +24,7 @@ own test rooms in place of `room_opened` and `guest_joined` (see
 never reach the lifetime totals or the public /about count. The `pro_*` events
 and `guest_reconnect_state_invalid` are not shown either. Read them from the
 `summary` object of the `/api/admin/metrics` JSON (`last24`, `previous24`,
-`last7`, `hourly`, `daily`, `daily30`) or from `mxqr_metric_buckets` rows in
+`hourly`, `daily`, `daily30`) or from `mxqr_metric_buckets` rows in
 D1.
 That source review is not proof of the live D1 table set; use the read-only drift
 query below before production schema maintenance.

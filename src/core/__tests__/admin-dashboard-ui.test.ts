@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { compileClassicRuntimeForBrowserTest } from './classic-runtime-test-asset.ts';
+import { stubFetchWithServiceUp } from './helpers/admin-service-status.ts';
 
 const adminScript = compileClassicRuntimeForBrowserTest('admin.js');
 const adminStyles = readFileSync(resolve(process.cwd(), 'public/admin.css'), 'utf8');
@@ -75,7 +76,7 @@ describe('admin PRO room claim lifecycle', () => {
         }
         return Response.json({ generatedAt: new Date().toISOString(), cards: [], summary: {} });
       });
-      vi.stubGlobal('fetch', fetchMock);
+      stubFetchWithServiceUp(fetchMock);
       window.eval(adminScript);
       const form = document.querySelector<HTMLFormElement>('[data-login-form]')!;
       form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -151,7 +152,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -196,8 +197,7 @@ describe('admin PRO room claim lifecycle', () => {
     lifetimeChart.dataset.lifetimeChart = '';
     operations?.prepend(accounts);
     operations?.append(lifetimeSince, lifetimeMetrics, lifetimeChart);
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
         const url = new URL(typeof input === 'string' ? input : input.toString(), location.origin);
         if (url.pathname === '/api/admin/session') {
@@ -253,8 +253,7 @@ describe('admin PRO room claim lifecycle', () => {
 
   it('shows Standard-room PIN lockouts beside the other password signals', async () => {
     installAdminDom();
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
         const url = new URL(typeof input === 'string' ? input : input.toString(), location.origin);
         if (url.pathname === '/api/admin/session') {
@@ -297,8 +296,7 @@ describe('admin PRO room claim lifecycle', () => {
       start: '2026-12-24T00:00:00.000Z',
       events: { room_opened: 1, guest_joined: 1_200 },
     };
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
         const path = new URL(String(input), location.origin).pathname;
         if (path === '/api/admin/session') {
@@ -356,8 +354,7 @@ describe('admin PRO room claim lifecycle', () => {
       start: '2026-12-26T00:00:00.000Z',
       events: { room_opened: 3, guest_joined: 5 },
     };
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
         const path = new URL(String(input), location.origin).pathname;
         if (path === '/api/admin/session') {
@@ -402,15 +399,15 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
-      expect(document.querySelector('[data-login-status]')?.textContent).toContain(
+      expect(document.querySelector('[data-updated-at]')?.textContent).toContain(
         'unexpectedly large response',
       );
     });
-    expect(document.querySelector<HTMLElement>('[data-dashboard]')?.hidden).toBe(true);
+    expect(document.querySelector('[data-metric-cards]')?.childElementCount).toBe(0);
   });
 
   it.each([
@@ -438,7 +435,7 @@ describe('admin PRO room claim lifecycle', () => {
         return Response.json({ ok: true });
       },
     );
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
@@ -479,7 +476,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -530,7 +527,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -579,8 +576,7 @@ describe('admin PRO room claim lifecycle', () => {
       loginRequests = 0;
       logout = outcome;
       login = async () => Response.json({ ok: true });
-      vi.stubGlobal(
-        'fetch',
+      stubFetchWithServiceUp(
         vi.fn(async (input: RequestInfo | URL) => {
           const path = new URL(String(input), location.origin).pathname;
           if (path === '/api/admin/session') return Response.json({ authenticated: true });
@@ -700,7 +696,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -791,7 +787,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -900,7 +896,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -980,7 +976,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -1072,7 +1068,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -1165,7 +1161,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -1251,7 +1247,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -1386,7 +1382,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -1484,7 +1480,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
     vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     window.eval(adminScript);
@@ -1538,8 +1534,7 @@ describe('admin PRO room operations dashboard', () => {
       ) => Response | Promise<Response>,
     ): Promise<void> {
       installAdminDom();
-      vi.stubGlobal(
-        'fetch',
+      stubFetchWithServiceUp(
         vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
           const path = new URL(String(input), location.origin).pathname;
           if (path === '/api/admin/session') {
@@ -1619,8 +1614,7 @@ describe('admin PRO room operations dashboard', () => {
         const openDashboard = window.fetch;
         let lists = 0;
         let replaced = false;
-        vi.stubGlobal(
-          'fetch',
+        stubFetchWithServiceUp(
           vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const path = new URL(String(input), location.origin).pathname;
             if (path === '/api/admin/pro-rooms' && init?.method !== 'POST') {
@@ -1666,8 +1660,7 @@ describe('admin PRO room operations dashboard', () => {
         await openRooms(rooms, () => Response.json({ ok: true }));
         const openDashboard = window.fetch;
         let listFails = false;
-        vi.stubGlobal(
-          'fetch',
+        stubFetchWithServiceUp(
           vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const path = new URL(String(input), location.origin).pathname;
             if (!path.startsWith('/api/admin/pro-rooms') || path.endsWith('/api-keys')) {
@@ -2144,8 +2137,7 @@ describe('admin PRO room operations dashboard', () => {
   ])('says what Register did for $name', async ({ answer, text, kept }) => {
     installAdminDom();
     const sent: unknown[] = [];
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = new URL(String(input), location.origin).pathname;
         if (path === '/api/admin/session') {
@@ -2220,7 +2212,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -2336,7 +2328,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -2513,7 +2505,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -2652,7 +2644,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -2776,7 +2768,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -2968,7 +2960,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -3113,8 +3105,16 @@ describe('admin PRO room operations dashboard', () => {
         registeredEventRooms.set(room.roomCode, room);
         return Response.json({ room }, { status: 201 });
       }
-      if (url.pathname === '/api/admin/pro-grants/campaigns/asamo-0/status' && method === 'GET') {
-        return Response.json({ campaign: null, counts: {} });
+      if (url.pathname === '/api/admin/pro-grants/campaigns' && method === 'GET') {
+        return Response.json({
+          campaigns: [
+            {
+              campaign: { slug: 'asamo-0', title: 'ASAMO', status: 'draft', startsAt: null },
+              counts: { total: 0, available: 0, redeemed: 0, revoked: 0 },
+              pool: { roomCount: 0, firstRoomCode: null, lastRoomCode: null },
+            },
+          ],
+        });
       }
       if (url.pathname === '/api/admin/pro-grants/campaigns' && method === 'POST') {
         return Response.json({ campaign: { slug: 'asamo-0' } });
@@ -3142,7 +3142,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -3325,7 +3325,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     window.eval(adminScript);
@@ -3609,7 +3609,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -3724,7 +3724,7 @@ describe('admin PRO room operations dashboard', () => {
         if (input === '/api/admin/pro-rooms') return Response.json({ rooms: [] });
         return Response.json({ ok: true });
       });
-      vi.stubGlobal('fetch', fetchMock);
+      stubFetchWithServiceUp(fetchMock);
       window.eval(adminScript);
       await vi.waitFor(() =>
         expect(document.querySelector<HTMLElement>('[data-dashboard]')?.hidden).toBe(false),
@@ -3874,7 +3874,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -4018,8 +4018,7 @@ describe('PRO event list that is not known yet', () => {
       .querySelector('[data-pro-room-form]')!
       .insertAdjacentHTML('beforebegin', '<section class="pro-room-register-panel"></section>');
     const answers: Array<(response: Response) => void> = [];
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const { pathname } = new URL(String(input), location.origin);
         if (pathname === '/api/admin/session') {
@@ -4181,8 +4180,7 @@ describe('PRO event form and code file', () => {
       rooms.set(roomCode, room);
       return room;
     };
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const { pathname } = new URL(String(input), location.origin);
         const isPost = init?.method === 'POST';
@@ -4504,8 +4502,7 @@ describe('PRO event start that fails at a room', () => {
     let failing = true;
     let listFailing = false;
     let campaignStatus = 'draft';
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const { pathname } = new URL(String(input), location.origin);
         const method = String(init?.method || 'GET').toUpperCase();
@@ -4628,9 +4625,10 @@ describe('admin status lines', () => {
     installAdminDom();
     let failing = false;
     let offline = false;
-    vi.stubGlobal(
-      'fetch',
+    let held: Promise<void> | null = null;
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
+        await held;
         if (offline) throw new TypeError('Failed to fetch');
         const path = new URL(String(input), location.origin).pathname;
         if (path === '/api/admin/session') {
@@ -4659,9 +4657,16 @@ describe('admin status lines', () => {
     }
 
     failing = false;
+    let release!: () => void;
+    held = new Promise((resolve) => {
+      release = resolve;
+    });
     refresh();
-    expect([header.textContent, rooms.textContent]).toEqual(['Refreshing...', 'Refreshing...']);
+    await vi.waitFor(() =>
+      expect([header.textContent, rooms.textContent]).toEqual(['Refreshing...', 'Refreshing...']),
+    );
     for (const line of [header, rooms]) expect(line.classList.contains('is-error')).toBe(false);
+    release();
     await vi.waitFor(() => expect(header.textContent).toMatch(/ updated /));
     expect(rooms.textContent).toBe('0 rooms');
     for (const line of [header, rooms]) expect(line.classList.contains('is-error')).toBe(false);
@@ -4687,8 +4692,7 @@ describe('admin status lines', () => {
     let down = false;
     let held: Promise<void> | null = null;
     const lists = ['/api/admin/articles', '/api/admin/announcement', '/api/admin/pro-rooms'];
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = new URL(String(input), location.origin).pathname;
         if (path === '/api/admin/session') {
@@ -4763,8 +4767,7 @@ describe('admin tabs', () => {
   let roomsFailing = false;
   function open(): void {
     installAdminDom();
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
         const path = new URL(String(input), location.origin).pathname;
         if (path === '/api/admin/session') return Response.json({ authenticated: true });
@@ -4937,8 +4940,7 @@ describe('admin article list', () => {
         <p data-article-status></p><div data-article-list></div>
       </section>`,
     );
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
         const path = new URL(String(input), location.origin).pathname;
         if (path === '/api/admin/session') {

@@ -16,7 +16,7 @@ function installDom(): void {
       <section data-dashboard hidden>
         <h1 data-dashboard-title>Analytics</h1><p data-updated-at></p>
         <button data-admin-tab="maintenance" data-service-status-trigger>
-          <span data-service-status-dot></span><span data-service-status-label></span>
+          <span data-service-status-dot></span><span>Maintenance</span>
         </button>
         <button data-refresh>Refresh</button><button data-logout>Logout</button>
         <section data-admin-view="maintenance" hidden><section data-service-status-panel>
@@ -1211,11 +1211,9 @@ describe('admin maintenance status UI', () => {
 
     window.eval(adminScript);
     const trigger = document.querySelector<HTMLButtonElement>('[data-service-status-trigger]')!;
-    const label = document.querySelector('[data-service-status-label]')!;
     await vi.waitFor(() => {
       expect(document.querySelector<HTMLElement>('[data-dashboard]')?.hidden).toBe(false);
       expect(trigger.dataset.state).toBe('operational');
-      expect(label.textContent).toBe('Maintenance');
       expect(
         document
           .querySelector('[data-admin-tab="announcements"]')
@@ -1253,13 +1251,11 @@ describe('admin maintenance status UI', () => {
         /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
       );
       expect(trigger.dataset.state).toBe('activating');
-      expect(label.textContent).toBe('Maintenance');
       expect(document.activeElement).toBe(trigger);
     });
     await vi.waitFor(
       () => {
         expect(trigger.dataset.state).toBe('maintenance');
-        expect(label.textContent).toBe('Maintenance');
       },
       { timeout: 1_500 },
     );

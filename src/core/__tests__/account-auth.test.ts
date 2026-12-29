@@ -19,6 +19,7 @@ import {
   verifyStandardRoomAccountAssertion,
   verifyStandardRoomAccountDeletionAssertion,
 } from '../../../cloudflare/standard-room-account-assertion.ts';
+import { accountSessionCookie } from './helpers/account-session-cookie.ts';
 
 function createAppExecutionContextFixture() {
   return {
@@ -732,9 +733,7 @@ function cookiePair(response: Response, name: string): string {
 
 function optionalAccountCookiePair(response: Response): string | null {
   const value = setCookieValues(response).find((cookie) =>
-    /^__Host-mxqr_account(?:_[a-z0-9]+_[A-Za-z0-9_-]{43})?=[A-Za-z0-9_-]{43}(?:;|$)/.test(
-      cookie.trim(),
-    ),
+    /^__Host-mxqr_account_[a-z0-9]+_[A-Za-z0-9_-]{43}=[A-Za-z0-9_-]{43}(?:;|$)/.test(cookie.trim()),
   );
   return value ? value.trim().split(';')[0] : null;
 }
@@ -1942,7 +1941,7 @@ describe('account session read reliability', () => {
 
     const response = await handleAccountAuthRequest(
       new Request('https://musixquare.com/api/auth/session', {
-        headers: { Cookie: `__Host-mxqr_account=${'a'.repeat(43)}` },
+        headers: { Cookie: accountSessionCookie('a'.repeat(43), 1, SESSION_PEPPER) },
       }),
       authEnv(db),
     );
@@ -2153,7 +2152,7 @@ describe('account session mutations', () => {
 
     const initial = await handleAccountAuthRequest(
       new Request('https://musixquare.com/api/auth/stats', {
-        headers: { Cookie: login.sessionCookie! },
+        headers: { Cookie: login.sessionCookie!, 'X-MXQR-Account-Stats-Scope': statsScope },
       }),
       env,
     );
@@ -2926,7 +2925,10 @@ describe('account session mutations', () => {
     const env = authEnv(db);
     const login = await completeLogin(env);
     vi.unstubAllGlobals();
-    const headers = mutationHeaders(login.sessionCookie!);
+    const headers = statsMutationHeaders(
+      login.sessionCookie!,
+      await statsScopeFor(env, login.sessionCookie!),
+    );
     const [session] = db.sessions.values();
     vi.setSystemTime(session.expires_at - 1);
     await expect(
@@ -3854,7 +3856,7 @@ describe('account endpoint abuse bounds', () => {
     const ip = '203.0.113.77';
     const statsRequest = () =>
       new Request('https://musixquare.com/api/auth/stats', {
-        headers: { 'CF-Connecting-IP': ip },
+        headers: { 'CF-Connecting-IP': ip, 'X-MXQR-Account-Stats-Scope': 'S'.repeat(43) },
       });
 
     for (let index = 0; index < 300; index += 1) {

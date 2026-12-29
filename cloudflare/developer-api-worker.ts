@@ -190,7 +190,6 @@ interface PortableDeveloperApiHandler {
 const PRO_ROOM_GENERATION_HEADER = 'x-mxqr-pro-room-generation';
 const INGRESS_PURPOSE = 'developer-api-ingress:v1';
 const API_KEY_RE = /^mxqr_live_([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/;
-const REQUEST_ID_RE = /^req_[A-Za-z0-9_-]{22}$/;
 const DIGEST_RE = /^[A-Za-z0-9_-]{43}$/;
 const DECOMMISSION_REQUEST_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -2911,7 +2910,3 @@ export const developerApiScopes = Object.freeze({
   'effects:read': SCOPE_EFFECTS_READ,
   'effects:control': SCOPE_EFFECTS_CONTROL,
 });
-
-export function isDeveloperApiRequestId(value: unknown): value is string {
-  return typeof value === 'string' && REQUEST_ID_RE.test(value);
-}

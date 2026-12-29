@@ -1353,7 +1353,6 @@ describe('generic PRO grant redemption', () => {
         nickname: 'Owner',
         profileComplete: true,
       }),
-      hasLegacyProRoomLink: async () => false,
       inspectRoom: async () => ({ status: 'unactivated', ownerAccountId: null }),
       preflightVoucherRoom: async () => ({
         roomCode: '000100',
@@ -1843,7 +1842,6 @@ describe('generic PRO grant redemption', () => {
         profileComplete: true,
       }),
       isAccountActive: async () => true,
-      hasLegacyProRoomLink: async () => false,
       preflightVoucherRoom: async () => ({
         roomCode: '000100',
         roomGeneration: 0,
@@ -1921,7 +1919,6 @@ describe('generic PRO grant redemption', () => {
         profileComplete: true,
       }),
       isAccountActive: async () => true,
-      hasLegacyProRoomLink: async () => false,
       inspectRoom: async () => ({ status: 'unactivated', ownerAccountId: null }),
       preflightVoucherRoom: async () => ({
         roomCode: '000100',

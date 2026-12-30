@@ -732,8 +732,7 @@ const th: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'เพิ่มไฟล์ในเครื่อง',
   'dialog.file_drop.message': 'เพิ่มไฟล์ {{count}} ไฟล์ไหม?',
-  'dialog.file_drop.unsupported_notice': 'ไฟล์ที่ไม่รองรับ {{count}} ไฟล์จะไม่ถูกเพิ่ม',
-  'dialog.file_drop.folder_notice': 'โฟลเดอร์จะไม่ถูกเพิ่ม',
+  'dialog.file_drop.supported_message': 'เพิ่มไฟล์ที่รองรับ {{count}} ไฟล์ไหม?',
   'dialog.files_not_added.title': 'เพิ่มไฟล์ {{count}} ไฟล์ไม่สำเร็จ',
   'dialog.files_not_added.unsupported': 'รูปแบบที่ไม่รองรับ',
   'dialog.files_not_added.playlist_full': 'เพลย์ลิสต์เต็มแล้ว',

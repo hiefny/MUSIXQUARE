@@ -761,8 +761,7 @@ const tr: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Yerel dosyalar ekle',
   'dialog.file_drop.message': '{{count}} dosya eklensin mi?',
-  'dialog.file_drop.unsupported_notice': 'Desteklenmeyen {{count}} dosya eklenmeyecek.',
-  'dialog.file_drop.folder_notice': 'Klasörler eklenmeyecek.',
+  'dialog.file_drop.supported_message': 'Desteklenen {{count}} dosya eklensin mi?',
   'dialog.files_not_added.title': '{{count}} dosya eklenemedi',
   'dialog.files_not_added.unsupported': 'Desteklenmeyen biçim',
   'dialog.files_not_added.playlist_full': 'Çalma listesi dolu',

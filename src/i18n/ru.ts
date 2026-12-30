@@ -787,8 +787,7 @@ const ru: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Добавить локальные файлы',
   'dialog.file_drop.message': 'Добавить выбранные файлы ({{count}})?',
-  'dialog.file_drop.unsupported_notice': 'Неподдерживаемые файлы не будут добавлены: {{count}}.',
-  'dialog.file_drop.folder_notice': 'Папки не будут добавлены.',
+  'dialog.file_drop.supported_message': 'Добавить поддерживаемые файлы ({{count}})?',
   'dialog.files_not_added.title': 'Не удалось добавить файлы: {{count}}',
   'dialog.files_not_added.unsupported': 'Неподдерживаемый формат',
   'dialog.files_not_added.playlist_full': 'Плейлист заполнен',
@@ -1148,10 +1147,10 @@ export const pluralMessages = {
     few: 'Добавить {{count}} файла?',
     many: 'Добавить {{count}} файлов?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} неподдерживаемый файл не будет добавлен.',
-    few: '{{count}} неподдерживаемых файла не будут добавлены.',
-    many: '{{count}} неподдерживаемых файлов не будут добавлены.',
+  'dialog.file_drop.supported_message': {
+    one: 'Добавить {{count}} поддерживаемый файл?',
+    few: 'Добавить {{count}} поддерживаемых файла?',
+    many: 'Добавить {{count}} поддерживаемых файлов?',
   },
   'dialog.files_not_added.title': {
     one: 'Не удалось добавить {{count}} файл',

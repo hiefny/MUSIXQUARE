@@ -21,7 +21,7 @@ export const PLURAL_PARAM_BY_KEY = {
   'toast.copied_tracks': 'count',
   'toast.moved_tracks': 'count',
   'dialog.file_drop.message': 'count',
-  'dialog.file_drop.unsupported_notice': 'count',
+  'dialog.file_drop.supported_message': 'count',
   'dialog.files_not_added.title': 'count',
   'dialog.return_home_uploads': 'count',
   'pro.join_rate_limited': 'count',

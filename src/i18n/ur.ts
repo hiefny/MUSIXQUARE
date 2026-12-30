@@ -765,8 +765,7 @@ const ur: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'مقامی فائلیں شامل کریں',
   'dialog.file_drop.message': '{{count}} فائلیں شامل کریں؟',
-  'dialog.file_drop.unsupported_notice': '{{count}} غیر معاون فائلیں شامل نہیں کی جائیں گی۔',
-  'dialog.file_drop.folder_notice': 'فولڈر شامل نہیں کیے جائیں گے۔',
+  'dialog.file_drop.supported_message': '{{count}} تعاون یافتہ فائلیں شامل کریں؟',
   'dialog.files_not_added.title': '{{count}} فائلیں شامل نہیں ہو سکیں',
   'dialog.files_not_added.unsupported': 'غیر تعاون یافتہ فارمیٹ',
   'dialog.files_not_added.playlist_full': 'پلے لسٹ بھر گئی',
@@ -1054,8 +1053,8 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: '{{count}} فائل شامل کریں؟',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} غیر معاون فائل شامل نہیں کی جائے گی۔',
+  'dialog.file_drop.supported_message': {
+    one: '{{count}} تعاون یافتہ فائل شامل کریں؟',
   },
   'dialog.files_not_added.title': { one: '{{count}} فائل شامل نہیں ہو سکی' },
   'dialog.return_home_uploads': { one: 'اپ لوڈ ہونے والا {{count}} ٹریک منسوخ ہو جائے گا۔' },

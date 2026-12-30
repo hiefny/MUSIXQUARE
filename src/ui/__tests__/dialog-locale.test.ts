@@ -154,7 +154,7 @@ describe('dialog locale lifetime', () => {
   it('sets each reason a blank line below the question and re-reads them all with the locale', async () => {
     const pending = showDialog({
       title: () => t('dialog.file_drop.title'),
-      message: () => t('dialog.file_drop.message', { count: 2 }),
+      message: () => t('dialog.file_drop.supported_message', { count: 2 }),
       sections: () => [
         { heading: t('dialog.files_not_added.unsupported'), lines: ['cover.png', 'notes.pdf'] },
         { heading: t('dialog.files_not_added.folder'), lines: ['Album'] },
@@ -163,7 +163,7 @@ describe('dialog locale lifetime', () => {
     const shown = () => document.getElementById('dialog-message')!.textContent;
     const expected = () =>
       [
-        t('dialog.file_drop.message', { count: 2 }),
+        t('dialog.file_drop.supported_message', { count: 2 }),
         '',
         t('dialog.files_not_added.unsupported'),
         'cover.png',

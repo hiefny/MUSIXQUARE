@@ -213,7 +213,7 @@ describe('global local-file drop', () => {
     expect(selected.mock.calls[0]?.[0]).not.toBe(files);
   });
 
-  it('says in the question how many files a mixed drop leaves out, and names them', async () => {
+  it('asks about the supported files of a mixed drop, and names the others', async () => {
     const audio = new File(['a'], 'one.flac', { type: 'audio/flac' });
     const video = new File(['v'], 'clip.mp4', { type: 'video/mp4' });
     const documentFile = new File(['d'], 'notes.pdf', { type: 'application/pdf' });
@@ -224,7 +224,7 @@ describe('global local-file drop', () => {
     dispatchDrag('drop', makeTransfer([audio, video, documentFile]));
 
     expect(shownWindow()).toMatchObject({
-      message: 'dialog.file_drop.message:1\ndialog.file_drop.unsupported_notice:2',
+      message: 'dialog.file_drop.supported_message:1',
       leftOut: [['dialog.files_not_added.unsupported', line('clip.mp4'), line('notes.pdf')]],
     });
     await vi.waitFor(() => expect(selected).toHaveBeenCalledWith([audio]));
@@ -515,7 +515,6 @@ describe('global local-file drop', () => {
     {
       beside: 'a file that cannot be added',
       others: [new File(['i'], 'cover.png', { type: 'image/png' })],
-      notices: ['dialog.file_drop.unsupported_notice:1', 'dialog.file_drop.folder_notice'],
       leftOut: [
         ['dialog.files_not_added.unsupported', line('cover.png')],
         ['dialog.files_not_added.folder', line('Album')],
@@ -524,12 +523,11 @@ describe('global local-file drop', () => {
     {
       beside: 'nothing else',
       others: [],
-      notices: ['dialog.file_drop.folder_notice'],
       leftOut: [['dialog.files_not_added.folder', line('Album')]],
     },
   ])(
-    'says in the question that a folder is left out beside $beside, and names it',
-    async ({ others, notices, leftOut }) => {
+    'asks about the supported file beside a folder and $beside, and names what stays out',
+    async ({ others, leftOut }) => {
       const audio = new File(['a'], 'one.flac', { type: 'audio/flac' });
       mockedShowDialog.mockResolvedValue({ action: 'ok' });
       const selected = vi.fn();
@@ -541,7 +539,7 @@ describe('global local-file drop', () => {
       );
 
       expect(shownWindow()).toMatchObject({
-        message: ['dialog.file_drop.message:1', ...notices].join('\n'),
+        message: 'dialog.file_drop.supported_message:1',
         leftOut,
       });
       await vi.waitFor(() => expect(selected).toHaveBeenCalledWith([audio]));

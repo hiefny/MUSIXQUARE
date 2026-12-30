@@ -762,8 +762,7 @@ const ta: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'உள்ளூர் கோப்புகளைச் சேர்',
   'dialog.file_drop.message': '{{count}} கோப்புகளைச் சேர்க்கவா?',
-  'dialog.file_drop.unsupported_notice': 'ஆதரிக்கப்படாத {{count}} கோப்புகள் சேர்க்கப்படாது.',
-  'dialog.file_drop.folder_notice': 'கோப்புறைகள் சேர்க்கப்படாது.',
+  'dialog.file_drop.supported_message': 'ஆதரிக்கப்படும் {{count}} கோப்புகளைச் சேர்க்கவா?',
   'dialog.files_not_added.title': '{{count}} கோப்புகளைச் சேர்க்க முடியவில்லை',
   'dialog.files_not_added.unsupported': 'ஆதரிக்கப்படாத வடிவம்',
   'dialog.files_not_added.playlist_full': 'பிளேலிஸ்ட் நிரம்பியுள்ளது',
@@ -1063,8 +1062,8 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: '{{count}} கோப்பைச் சேர்க்கவா?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: 'ஆதரிக்கப்படாத {{count}} கோப்பு சேர்க்கப்படாது.',
+  'dialog.file_drop.supported_message': {
+    one: 'ஆதரிக்கப்படும் {{count}} கோப்பைச் சேர்க்கவா?',
   },
   'dialog.files_not_added.title': { one: '{{count}} கோப்பைச் சேர்க்க முடியவில்லை' },
   'dialog.return_home_uploads': { one: 'பதிவேற்றப்படும் {{count}} டிராக் ரத்துசெய்யப்படும்.' },

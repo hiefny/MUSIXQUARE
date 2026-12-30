@@ -799,8 +799,7 @@ const it: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Aggiungi file locali',
   'dialog.file_drop.message': 'Vuoi aggiungere {{count}} file?',
-  'dialog.file_drop.unsupported_notice': '{{count}} file non supportati non verranno aggiunti.',
-  'dialog.file_drop.folder_notice': 'Le cartelle non verranno aggiunte.',
+  'dialog.file_drop.supported_message': 'Vuoi aggiungere {{count}} file supportati?',
   'dialog.files_not_added.title': 'Impossibile aggiungere {{count}} file',
   'dialog.files_not_added.unsupported': 'Formato non supportato',
   'dialog.files_not_added.playlist_full': 'Playlist piena',
@@ -1100,9 +1099,7 @@ export const pluralMessages = {
   'toast.copied_tracks': { one: '{{count}} traccia copiata' },
   'toast.moved_tracks': { one: '{{count}} traccia spostata' },
   'dialog.file_drop.message': { one: 'Vuoi aggiungere {{count}} file?' },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} file non supportato non verrà aggiunto.',
-  },
+  'dialog.file_drop.supported_message': { one: 'Vuoi aggiungere {{count}} file supportato?' },
   'dialog.files_not_added.title': { one: 'Impossibile aggiungere {{count}} file' },
   'dialog.return_home_uploads': { one: 'Il caricamento di {{count}} traccia verrà annullato.' },
   'pro.join_rate_limited': {

@@ -697,9 +697,7 @@ const ptBr: Record<I18nKey, string> = {
   'dialog.continue': 'Continuar',
   'dialog.file_drop.title': 'Adicionar arquivos locais',
   'dialog.file_drop.message': 'Adicionar {{count}} arquivos?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} arquivos não compatíveis não serão adicionados.',
-  'dialog.file_drop.folder_notice': 'As pastas não serão adicionadas.',
+  'dialog.file_drop.supported_message': 'Adicionar {{count}} arquivos compatíveis?',
   'dialog.files_not_added.title': 'Não foi possível adicionar {{count}} arquivos',
   'dialog.files_not_added.unsupported': 'Formato não compatível',
   'dialog.files_not_added.playlist_full': 'Playlist cheia',
@@ -1089,9 +1087,7 @@ export const pluralMessages = {
   'toast.copied_tracks': { one: '{{count}} faixa copiada' },
   'toast.moved_tracks': { one: '{{count}} faixa movida' },
   'dialog.file_drop.message': { one: 'Adicionar {{count}} arquivo?' },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} arquivo não compatível não será adicionado.',
-  },
+  'dialog.file_drop.supported_message': { one: 'Adicionar {{count}} arquivo compatível?' },
   'dialog.files_not_added.title': { one: 'Não foi possível adicionar {{count}} arquivo' },
   'dialog.return_home_uploads': { one: 'O envio de {{count}} faixa será cancelado.' },
   'pro.join_rate_limited': {

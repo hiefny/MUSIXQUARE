@@ -755,8 +755,7 @@ const bn: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'লোকাল ফাইল যোগ করুন',
   'dialog.file_drop.message': '{{count}}টি ফাইল যোগ করবেন?',
-  'dialog.file_drop.unsupported_notice': '{{count}}টি অসমর্থিত ফাইল যোগ করা হবে না।',
-  'dialog.file_drop.folder_notice': 'ফোল্ডার যোগ করা হবে না।',
+  'dialog.file_drop.supported_message': '{{count}}টি সমর্থিত ফাইল যোগ করবেন?',
   'dialog.files_not_added.title': '{{count}}টি ফাইল যোগ করা যায়নি',
   'dialog.files_not_added.unsupported': 'অসমর্থিত ফরম্যাট',
   'dialog.files_not_added.playlist_full': 'প্লেলিস্ট পূর্ণ',

@@ -746,8 +746,7 @@ const mr: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'स्थानिक फाइल जोडा',
   'dialog.file_drop.message': '{{count}} फाइल जोडायच्या?',
-  'dialog.file_drop.unsupported_notice': '{{count}} असमर्थित फाइल्स जोडल्या जाणार नाहीत.',
-  'dialog.file_drop.folder_notice': 'फोल्डर जोडले जाणार नाहीत.',
+  'dialog.file_drop.supported_message': '{{count}} समर्थित फाइल जोडायच्या?',
   'dialog.files_not_added.title': '{{count}} फाइल्स जोडता आल्या नाहीत',
   'dialog.files_not_added.unsupported': 'असमर्थित फॉरमॅट',
   'dialog.files_not_added.playlist_full': 'प्लेलिस्ट भरली',
@@ -1031,8 +1030,8 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: '{{count}} फाइल जोडायची?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} असमर्थित फाइल जोडली जाणार नाही.',
+  'dialog.file_drop.supported_message': {
+    one: '{{count}} समर्थित फाइल जोडायची?',
   },
   'dialog.files_not_added.title': { one: '{{count}} फाइल जोडता आली नाही' },
   'dialog.return_home_uploads': { one: 'अपलोड होत असलेला {{count}} ट्रॅक रद्द होईल.' },

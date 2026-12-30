@@ -760,8 +760,7 @@ const fa: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'افزودن فایل‌های محلی',
   'dialog.file_drop.message': '{{count}} فایل اضافه شود؟',
-  'dialog.file_drop.unsupported_notice': '{{count}} فایل پشتیبانی‌نشده اضافه نمی‌شود.',
-  'dialog.file_drop.folder_notice': 'پوشه‌ها اضافه نمی‌شوند.',
+  'dialog.file_drop.supported_message': '{{count}} فایل پشتیبانی‌شده اضافه شود؟',
   'dialog.files_not_added.title': '{{count}} فایل اضافه نشد',
   'dialog.files_not_added.unsupported': 'قالب پشتیبانی‌نشده',
   'dialog.files_not_added.playlist_full': 'فهرست پخش پر است',

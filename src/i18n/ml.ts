@@ -755,8 +755,7 @@ const ml: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'ലോക്കൽ ഫയലുകൾ ചേർക്കുക',
   'dialog.file_drop.message': '{{count}} ഫയലുകൾ ചേർക്കണോ?',
-  'dialog.file_drop.unsupported_notice': 'പിന്തുണയ്ക്കാത്ത {{count}} ഫയലുകൾ ചേർക്കില്ല.',
-  'dialog.file_drop.folder_notice': 'ഫോൾഡറുകൾ ചേർക്കില്ല.',
+  'dialog.file_drop.supported_message': 'പിന്തുണയ്ക്കുന്ന {{count}} ഫയലുകൾ ചേർക്കണോ?',
   'dialog.files_not_added.title': '{{count}} ഫയലുകൾ ചേർക്കാനായില്ല',
   'dialog.files_not_added.unsupported': 'പിന്തുണയ്ക്കാത്ത ഫോർമാറ്റ്',
   'dialog.files_not_added.playlist_full': 'പ്ലേലിസ്റ്റ് നിറഞ്ഞു',
@@ -1043,8 +1042,8 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: '{{count}} ഫയൽ ചേർക്കണോ?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: 'പിന്തുണയ്ക്കാത്ത {{count}} ഫയൽ ചേർക്കില്ല.',
+  'dialog.file_drop.supported_message': {
+    one: 'പിന്തുണയ്ക്കുന്ന {{count}} ഫയൽ ചേർക്കണോ?',
   },
   'dialog.files_not_added.title': { one: '{{count}} ഫയൽ ചേർക്കാനായില്ല' },
   'dialog.return_home_uploads': { one: 'അപ്‌ലോഡ് ചെയ്യുന്ന {{count}} ട്രാക്ക് റദ്ദാക്കും.' },

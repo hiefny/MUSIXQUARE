@@ -690,9 +690,7 @@ const fr: Record<I18nKey, string> = {
   'dialog.continue': 'Continuer',
   'dialog.file_drop.title': 'Ajouter des fichiers locaux',
   'dialog.file_drop.message': 'Ajouter {{count}} fichiers ?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} fichiers non pris en charge ne seront pas ajoutés.',
-  'dialog.file_drop.folder_notice': 'Les dossiers ne seront pas ajoutés.',
+  'dialog.file_drop.supported_message': 'Ajouter {{count}} fichiers pris en charge ?',
   'dialog.files_not_added.title': '{{count}} fichiers n’ont pas pu être ajoutés',
   'dialog.files_not_added.unsupported': 'Format non pris en charge',
   'dialog.files_not_added.playlist_full': 'Playlist pleine',
@@ -1082,9 +1080,7 @@ export const pluralMessages = {
   'toast.copied_tracks': { one: '{{count}} piste copiée' },
   'toast.moved_tracks': { one: '{{count}} piste déplacée' },
   'dialog.file_drop.message': { one: 'Ajouter {{count}} fichier ?' },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} fichier non pris en charge ne sera pas ajouté.',
-  },
+  'dialog.file_drop.supported_message': { one: 'Ajouter {{count}} fichier pris en charge ?' },
   'dialog.files_not_added.title': { one: '{{count}} fichier n’a pas pu être ajouté' },
   'dialog.return_home_uploads': { one: 'L’envoi de {{count}} piste sera annulé.' },
   'pro.join_rate_limited': {

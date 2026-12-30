@@ -782,9 +782,7 @@ const sv: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Lägg till lokala filer',
   'dialog.file_drop.message': 'Lägg till {{count}} filer?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} filer som inte stöds kommer inte att läggas till.',
-  'dialog.file_drop.folder_notice': 'Mappar läggs inte till.',
+  'dialog.file_drop.supported_message': 'Lägg till {{count}} filer som stöds?',
   'dialog.files_not_added.title': '{{count}} filer kunde inte läggas till',
   'dialog.files_not_added.unsupported': 'Formatet stöds inte',
   'dialog.files_not_added.playlist_full': 'Spellistan är full',
@@ -1068,8 +1066,8 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: 'Lägg till {{count}} fil?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} fil som inte stöds kommer inte att läggas till.',
+  'dialog.file_drop.supported_message': {
+    one: 'Lägg till {{count}} fil som stöds?',
   },
   'dialog.files_not_added.title': { one: '{{count}} fil kunde inte läggas till' },
   'pro.join_rate_limited': {

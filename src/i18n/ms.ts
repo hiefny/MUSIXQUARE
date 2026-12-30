@@ -789,8 +789,7 @@ const ms: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Tambah fail setempat',
   'dialog.file_drop.message': 'Tambah {{count}} fail?',
-  'dialog.file_drop.unsupported_notice': '{{count}} fail yang tidak disokong tidak akan ditambah.',
-  'dialog.file_drop.folder_notice': 'Folder tidak akan ditambah.',
+  'dialog.file_drop.supported_message': 'Tambah {{count}} fail yang disokong?',
   'dialog.files_not_added.title': '{{count}} fail tidak dapat ditambah',
   'dialog.files_not_added.unsupported': 'Format tidak disokong',
   'dialog.files_not_added.playlist_full': 'Senarai main penuh',

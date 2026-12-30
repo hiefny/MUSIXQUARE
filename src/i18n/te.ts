@@ -740,8 +740,7 @@ const te: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'లోకల్ ఫైల్‌లను జోడించు',
   'dialog.file_drop.message': '{{count}} ఫైల్‌లను జోడించాలా?',
-  'dialog.file_drop.unsupported_notice': 'మద్దతు లేని {{count}} ఫైల్‌లు జోడించబడవు.',
-  'dialog.file_drop.folder_notice': 'ఫోల్డర్‌లు జోడించబడవు.',
+  'dialog.file_drop.supported_message': 'మద్దతు ఉన్న {{count}} ఫైల్‌లను జోడించాలా?',
   'dialog.files_not_added.title': '{{count}} ఫైల్‌లను జోడించలేకపోయాం',
   'dialog.files_not_added.unsupported': 'మద్దతు లేని ఫార్మాట్',
   'dialog.files_not_added.playlist_full': 'ప్లేలిస్ట్ నిండిపోయింది',
@@ -1020,8 +1019,8 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: '{{count}} ఫైల్‌ను జోడించాలా?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: 'మద్దతు లేని {{count}} ఫైల్ జోడించబడదు.',
+  'dialog.file_drop.supported_message': {
+    one: 'మద్దతు ఉన్న {{count}} ఫైల్‌ను జోడించాలా?',
   },
   'dialog.files_not_added.title': { one: '{{count}} ఫైల్‌ను జోడించలేకపోయాం' },
   'dialog.return_home_uploads': { one: 'అప్‌లోడ్ అవుతున్న {{count}} ట్రాక్ రద్దు చేయబడుతుంది.' },

@@ -677,8 +677,8 @@ describe('connect signaling health status', () => {
       // changes one sentence needs (en "disconnects you", the inverted subject
       // in de, nb and sv, the ko connective ending) and the other name for the
       // place (the leave texts say room, this one says session in many locales):
-      // its shared runs of four or more characters cover at least 55% of it
-      // (ko, the loosest, 57%).
+      // its shared runs of four or more characters cover at least 60% of it
+      // (en and uk, the loosest, 63%).
       let unmatched = disconnect;
       let remaining = warning;
       let covered = 0;
@@ -691,7 +691,7 @@ describe('connect signaling health status', () => {
         unmatched = unmatched.replace(run, '\u0000');
         remaining = remaining.replace(run, '\u0001');
       }
-      expect(covered / disconnect.length).toBeGreaterThanOrEqual(0.55);
+      expect(covered / disconnect.length).toBeGreaterThanOrEqual(0.6);
 
       // After that wording the sentence goes on to stop playback: it names
       // again the playback the line opened with ("Current playback continues").

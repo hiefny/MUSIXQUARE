@@ -151,6 +151,36 @@ describe('dialog locale lifetime', () => {
     await pending;
   });
 
+  it('sets each reason a blank line below the question and re-reads them all with the locale', async () => {
+    const pending = showDialog({
+      title: () => t('dialog.file_drop.title'),
+      message: () => t('dialog.file_drop.message', { count: 2 }),
+      sections: () => [
+        { heading: t('dialog.files_not_added.unsupported'), lines: ['cover.png', 'notes.pdf'] },
+        { heading: t('dialog.files_not_added.folder'), lines: ['Album'] },
+      ],
+    });
+    const shown = () => document.getElementById('dialog-message')!.textContent;
+    const expected = () =>
+      [
+        t('dialog.file_drop.message', { count: 2 }),
+        '',
+        t('dialog.files_not_added.unsupported'),
+        'cover.png',
+        'notes.pdf',
+        '',
+        t('dialog.files_not_added.folder'),
+        'Album',
+      ].join('\n');
+    const english = shown();
+    expect(english).toBe(expected());
+    setLanguageMode('ko');
+    expect(shown()).toBe(expected());
+    expect(shown()).not.toBe(english);
+    closeDialog('secondary');
+    await pending;
+  });
+
   it('refreshes the link under the pair with the locale', async () => {
     const pending = showDialog({
       title: () => t('pro.activation_account_title'),

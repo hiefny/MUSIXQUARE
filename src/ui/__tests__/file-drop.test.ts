@@ -31,7 +31,12 @@ function shownWindow(): Record<string, unknown> {
   const options = mockedShowDialog.mock.lastCall?.[0];
   if (typeof options !== 'object') throw new Error('No window was shown');
   const { title, message, sections, buttonText, secondaryText } = options;
-  const text = (value: typeof title) => (typeof value === 'function' ? value() : value);
+  const text = (value: typeof title) => {
+    if (value === undefined) return undefined;
+    // An open window follows a language change, so it must read its texts again.
+    if (typeof value !== 'function') throw new Error(`A fixed text in the window: ${value}`);
+    return value();
+  };
   return {
     title: text(title),
     message: text(message),

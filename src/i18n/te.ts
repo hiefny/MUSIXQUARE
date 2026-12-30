@@ -237,7 +237,7 @@ const te: Record<I18nKey, string> = {
   'settings.light': 'లైట్',
   'player.visualizer_circular': 'వృత్తాకారం',
   'player.visualizer_spectrum': 'స్పెక్ట్రమ్',
-  'settings.language': 'భాష సెట్టింగ్‌లు',
+  'settings.language': 'భాష · Language',
   'settings.language_select': 'ఎంచుకో',
   'settings.language_system': 'సిస్టమ్',
   'settings.language_dialog_title': 'భాషను ఎంచుకో',

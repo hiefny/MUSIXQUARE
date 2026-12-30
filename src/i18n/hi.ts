@@ -239,7 +239,7 @@ const hi: Record<I18nKey, string> = {
   'settings.light': 'लाइट',
   'player.visualizer_circular': 'गोलाकार',
   'player.visualizer_spectrum': 'स्पेक्ट्रम',
-  'settings.language': 'भाषा सेटिंग्स',
+  'settings.language': 'भाषा · Language',
   'settings.language_select': 'चुनें',
   'settings.language_system': 'सिस्टम',
   'settings.language_dialog_title': 'भाषा चुनें',

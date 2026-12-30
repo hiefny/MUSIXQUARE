@@ -239,7 +239,7 @@ const ur: Record<I18nKey, string> = {
   'settings.light': 'ہلکی',
   'player.visualizer_circular': 'دائرہ نما',
   'player.visualizer_spectrum': 'اسپیکٹرم',
-  'settings.language': 'زبان کی ترتیبات',
+  'settings.language': 'زبان · Language',
   'settings.language_select': 'منتخب کریں',
   'settings.language_system': 'سسٹم',
   'settings.language_dialog_title': 'زبان منتخب کریں',

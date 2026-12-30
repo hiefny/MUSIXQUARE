@@ -231,7 +231,7 @@ const th: Record<I18nKey, string> = {
   'settings.light': 'สว่าง',
   'player.visualizer_circular': 'วงกลม',
   'player.visualizer_spectrum': 'สเปกตรัม',
-  'settings.language': 'การตั้งค่าภาษา',
+  'settings.language': 'ภาษา · Language',
   'settings.language_select': 'เลือก',
   'settings.language_system': 'ระบบ',
   'settings.language_dialog_title': 'เลือกภาษา',

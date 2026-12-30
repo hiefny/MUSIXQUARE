@@ -239,7 +239,7 @@ const bn: Record<I18nKey, string> = {
   'settings.light': 'লাইট',
   'player.visualizer_circular': 'বৃত্তাকার',
   'player.visualizer_spectrum': 'স্পেকট্রাম',
-  'settings.language': 'ভাষার সেটিংস',
+  'settings.language': 'ভাষা · Language',
   'settings.language_select': 'বেছে নিন',
   'settings.language_system': 'সিস্টেম',
   'settings.language_dialog_title': 'ভাষা বেছে নিন',

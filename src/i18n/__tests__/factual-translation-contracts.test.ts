@@ -545,6 +545,12 @@ describe('completed translation factual contracts', () => {
     }
   });
 
+  it('shows the word Language in the language setting title, so a wrong pick can be undone', () => {
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      expectContains(dictionary['settings.language'], 'Language', language);
+    }
+  });
+
   it('calls a track by one word in the playlist window and about a PRO upload', () => {
     const words = {
       ru: 'материал',

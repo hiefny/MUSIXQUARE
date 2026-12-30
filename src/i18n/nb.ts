@@ -245,7 +245,7 @@ const nb: Record<I18nKey, string> = {
   'settings.light': 'Lyst',
   'player.visualizer_circular': 'Sirkulær',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Språkinnstillinger',
+  'settings.language': 'Språk · Language',
   'settings.language_select': 'Velg',
   'settings.language_system': 'System',
   'settings.language_dialog_title': 'Velg språk',

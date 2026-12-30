@@ -237,7 +237,7 @@ const fa: Record<I18nKey, string> = {
   'settings.light': 'روشن',
   'player.visualizer_circular': 'دایره‌ای',
   'player.visualizer_spectrum': 'طیفی',
-  'settings.language': 'تنظیمات زبان',
+  'settings.language': 'زبان · Language',
   'settings.language_select': 'انتخاب',
   'settings.language_system': 'سیستم',
   'settings.language_dialog_title': 'انتخاب زبان',

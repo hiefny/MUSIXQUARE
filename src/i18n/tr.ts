@@ -238,7 +238,7 @@ const tr: Record<I18nKey, string> = {
   'settings.light': 'Aydınlık',
   'player.visualizer_circular': 'Dairesel',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Dil Ayarları',
+  'settings.language': 'Dil · Language',
   'settings.language_select': 'Seç',
   'settings.language_system': 'Sistem',
   'settings.language_dialog_title': 'Dil seç',

@@ -244,7 +244,7 @@ const bg: Record<I18nKey, string> = {
   'settings.light': 'Светла',
   'player.visualizer_circular': 'Кръгова',
   'player.visualizer_spectrum': 'Спектър',
-  'settings.language': 'Езикови настройки',
+  'settings.language': 'Език · Language',
   'settings.language_select': 'Избиране',
   'settings.language_system': 'Системен',
   'settings.language_dialog_title': 'Избор на език',

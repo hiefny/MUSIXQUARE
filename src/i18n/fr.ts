@@ -162,7 +162,7 @@ const fr: Record<I18nKey, string> = {
   'settings.light': 'Clair',
   'player.visualizer_circular': 'Circulaire',
   'player.visualizer_spectrum': 'Spectre',
-  'settings.language': 'Langue',
+  'settings.language': 'Langue · Language',
   'settings.language_select': 'Choisir',
   'settings.language_system': 'Système',
   'settings.language_dialog_title': 'Choisir la langue',

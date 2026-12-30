@@ -159,7 +159,7 @@ const vi: Record<I18nKey, string> = {
   'settings.light': 'Sáng',
   'player.visualizer_circular': 'Vòng tròn',
   'player.visualizer_spectrum': 'Phổ',
-  'settings.language': 'Cài đặt ngôn ngữ',
+  'settings.language': 'Ngôn ngữ · Language',
   'settings.language_select': 'Chọn',
   'settings.language_system': 'Hệ thống',
   'settings.language_dialog_title': 'Chọn ngôn ngữ',

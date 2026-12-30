@@ -246,7 +246,7 @@ const el: Record<I18nKey, string> = {
   'settings.light': 'Φωτεινό',
   'player.visualizer_circular': 'Κυκλική',
   'player.visualizer_spectrum': 'Φάσμα',
-  'settings.language': 'Γλώσσα',
+  'settings.language': 'Γλώσσα · Language',
   'settings.language_select': 'Επιλογή',
   'settings.language_system': 'Σύστημα',
   'settings.language_dialog_title': 'Επιλέξτε γλώσσα',

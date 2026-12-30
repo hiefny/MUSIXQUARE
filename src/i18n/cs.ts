@@ -241,7 +241,7 @@ const cs: Record<I18nKey, string> = {
   'settings.light': 'Světlý',
   'player.visualizer_circular': 'Kruhový',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Jazyk',
+  'settings.language': 'Jazyk · Language',
   'settings.language_select': 'Vybrat',
   'settings.language_system': 'Systém',
   'settings.language_dialog_title': 'Vyberte jazyk',

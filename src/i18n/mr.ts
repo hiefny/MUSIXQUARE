@@ -237,7 +237,7 @@ const mr: Record<I18nKey, string> = {
   'settings.light': 'फिकट',
   'player.visualizer_circular': 'वर्तुळाकार',
   'player.visualizer_spectrum': 'स्पेक्ट्रम',
-  'settings.language': 'भाषा सेटिंग्ज',
+  'settings.language': 'भाषा · Language',
   'settings.language_select': 'निवडा',
   'settings.language_system': 'सिस्टम',
   'settings.language_dialog_title': 'भाषा निवडा',

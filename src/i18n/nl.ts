@@ -246,7 +246,7 @@ const nl: Record<I18nKey, string> = {
   'settings.light': 'Licht',
   'player.visualizer_circular': 'Cirkel',
   'player.visualizer_spectrum': 'Spectrum',
-  'settings.language': 'Taalinstellingen',
+  'settings.language': 'Taal · Language',
   'settings.language_select': 'Kiezen',
   'settings.language_system': 'Systeem',
   'settings.language_dialog_title': 'Taal kiezen',

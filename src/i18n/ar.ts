@@ -234,7 +234,7 @@ const ar: Record<I18nKey, string> = {
   'settings.light': 'فاتح',
   'player.visualizer_circular': 'دائري',
   'player.visualizer_spectrum': 'طيفي',
-  'settings.language': 'إعدادات اللغة',
+  'settings.language': 'اللغة · Language',
   'settings.language_select': 'اختيار',
   'settings.language_system': 'النظام',
   'settings.language_dialog_title': 'اختيار اللغة',

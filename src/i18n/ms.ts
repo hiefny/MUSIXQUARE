@@ -246,7 +246,7 @@ const ms: Record<I18nKey, string> = {
   'settings.light': 'Cerah',
   'player.visualizer_circular': 'Bulatan',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Tetapan Bahasa',
+  'settings.language': 'Bahasa · Language',
   'settings.language_select': 'Pilih',
   'settings.language_system': 'Sistem',
   'settings.language_dialog_title': 'Pilih Bahasa',

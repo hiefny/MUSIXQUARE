@@ -237,7 +237,7 @@ const pa: Record<I18nKey, string> = {
   'settings.light': 'ਹਲਕਾ',
   'player.visualizer_circular': 'ਗੋਲ',
   'player.visualizer_spectrum': 'ਸਪੈਕਟ੍ਰਮ',
-  'settings.language': 'ਭਾਸ਼ਾ ਸੈਟਿੰਗਾਂ',
+  'settings.language': 'ਭਾਸ਼ਾ · Language',
   'settings.language_select': 'ਚੁਣੋ',
   'settings.language_system': 'ਸਿਸਟਮ',
   'settings.language_dialog_title': 'ਭਾਸ਼ਾ ਚੁਣੋ',

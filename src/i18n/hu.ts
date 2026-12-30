@@ -243,7 +243,7 @@ const hu: Record<I18nKey, string> = {
   'settings.light': 'Világos',
   'player.visualizer_circular': 'Kör',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Nyelv',
+  'settings.language': 'Nyelv · Language',
   'settings.language_select': 'Kiválasztás',
   'settings.language_system': 'Rendszer',
   'settings.language_dialog_title': 'Nyelv kiválasztása',

@@ -240,7 +240,7 @@ const ta: Record<I18nKey, string> = {
   'settings.light': 'லைட்',
   'player.visualizer_circular': 'வட்ட வடிவம்',
   'player.visualizer_spectrum': 'ஸ்பெக்ட்ரம்',
-  'settings.language': 'மொழி அமைப்புகள்',
+  'settings.language': 'மொழி · Language',
   'settings.language_select': 'தேர்வு',
   'settings.language_system': 'சிஸ்டம்',
   'settings.language_dialog_title': 'மொழியைத் தேர்ந்தெடு',

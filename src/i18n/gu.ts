@@ -237,7 +237,7 @@ const gu: Record<I18nKey, string> = {
   'settings.light': 'આછો',
   'player.visualizer_circular': 'વર્તુળાકાર',
   'player.visualizer_spectrum': 'સ્પેક્ટ્રમ',
-  'settings.language': 'ભાષા સેટિંગ્સ',
+  'settings.language': 'ભાષા · Language',
   'settings.language_select': 'પસંદ કરો',
   'settings.language_system': 'સિસ્ટમ',
   'settings.language_dialog_title': 'ભાષા પસંદ કરો',

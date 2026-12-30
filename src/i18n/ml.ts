@@ -238,7 +238,7 @@ const ml: Record<I18nKey, string> = {
   'settings.light': 'ലൈറ്റ്',
   'player.visualizer_circular': 'വൃത്താകാരം',
   'player.visualizer_spectrum': 'സ്പെക്ട്രം',
-  'settings.language': 'ഭാഷാ ക്രമീകരണങ്ങൾ',
+  'settings.language': 'ഭാഷ · Language',
   'settings.language_select': 'മാനുവൽ',
   'settings.language_system': 'സിസ്റ്റം',
   'settings.language_dialog_title': 'ഭാഷ തിരഞ്ഞെടുക്കുക',

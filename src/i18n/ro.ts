@@ -246,7 +246,7 @@ const ro: Record<I18nKey, string> = {
   'settings.light': 'Luminoasă',
   'player.visualizer_circular': 'Circular',
   'player.visualizer_spectrum': 'Spectru',
-  'settings.language': 'Setări de limbă',
+  'settings.language': 'Limbă · Language',
   'settings.language_select': 'Selectează',
   'settings.language_system': 'Sistem',
   'settings.language_dialog_title': 'Selectează limba',

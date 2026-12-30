@@ -16369,7 +16369,8 @@ describe('Cloudflare app worker invite route', () => {
     expect(response.headers.get('Cloudflare-CDN-Cache-Control')).toBe('no-store');
     expect(response.headers.get('Pragma')).toBe('no-cache');
     expect(response.headers.get('Content-Type')).toBe('text/html; charset=utf-8');
-    expect(html).toContain('Session 123456 · MUSIXQUARE');
+    expect(html).toContain('Room 123456 · MUSIXQUARE');
+    expect(html).toContain('Join a MUSIXQUARE room with code 123456.');
     // Phone browsers share and bookmark the canonical link, not the address.
     expect(html).toContain('<link rel="canonical" href="https://musixquare.com/123456" />');
     expect(html).toContain('<meta property="og:url" content="https://musixquare.com/123456" />');

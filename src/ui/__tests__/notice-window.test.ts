@@ -30,6 +30,7 @@ import {
 } from '../../../scripts/classic-runtime-assets.ts';
 import { APP_DICTIONARIES } from '../../i18n/catalogs.ts';
 import { LANGUAGE_OPTIONS } from '../../i18n/locales.ts';
+import { CARD, DOCKED, windowLengths } from './window-lengths.ts';
 
 type Declarations = Readonly<Record<string, string>>;
 
@@ -42,6 +43,13 @@ const FINAL_MARK = /[.。।۔!?！？]$/u;
 const app = postcss.parse(read('css/style.css'));
 compileButtonColors(app);
 const sheet = postcss.parse(read('public/notice-window.css'));
+
+/** The app's window lengths at full size and at the smallest. */
+const lengths = windowLengths(app);
+const SIZES = [
+  ['at full size', CARD],
+  ['at its smallest', { squeeze: 100 }],
+] as const;
 
 const oneLine = (value: string): string => value.replace(/\s+/gu, ' ').trim();
 const selectorOf = (rule: Rule): string => rule.selectors.map(oneLine).join(', ');
@@ -73,10 +81,10 @@ function declared(root: Root, selector: string, condition = ''): Declarations {
   return values;
 }
 
-/** A value of the app with its own tokens read in. */
+/** A value of the app with its own tokens read in, as a window at full size has it. */
 function plain(value: string | undefined): string {
   const tokens = declared(app, ':root');
-  let text = value ?? '';
+  let text = lengths.at(value ?? '', CARD);
   while (text.includes('var(')) {
     const next = text.replace(/var\((--[\w-]+)\)/gu, (whole, token: string) => {
       return tokens[token] ?? whole;
@@ -105,11 +113,15 @@ describe('the shared sheet of the lone windows', () => {
   it("repeats the size and the text of the app's dialog", () => {
     const box = declared(app, '.dialog');
     const notice = declared(sheet, '.notice');
-    expect(notice['clip-path']).toBe(box['clip-path']);
-    expect(notice['--dialog-squircle-corner']).toBe(box['--dialog-squircle-corner']);
-    expect(notice['max-width']).toBe(declared(app, '.dialog:not(.language-dialog)')['max-width']);
-    expect(notice['border-radius']).toBe('var(--radius-l)');
-    expect(declared(sheet, ':root')['--radius-l']).toBe(plain(box['border-radius']));
+    for (const property of ['max-width', 'border-radius']) {
+      for (const shape of [CARD, { dockX: 0.5 }, DOCKED]) {
+        const wanted = lengths.at(
+          box[property]!.replace('var(--radius-l)', plain('var(--radius-l)')),
+          shape,
+        );
+        expect(lengths.at(notice[property]!, shape), property).toBe(wanted);
+      }
+    }
 
     const title = { ...declared(app, '.dialog-header'), ...declared(app, '.dialog-title') };
     expect(pick(declared(sheet, '.notice-title'), TEXT)).toEqual({
@@ -121,26 +133,134 @@ describe('the shared sheet of the lone windows', () => {
       'font-weight': plain('var(--font-weight-body)'),
       color: message.color,
     });
-    expect(declared(sheet, '.notice-actions').padding).toBe(
-      declared(app, '.dialog-actions').padding,
+  });
+
+  it.each(SIZES)("keeps the spaces and the button height of the app's dialog %s", (_, shape) => {
+    const whole = shape === CARD;
+    const padding = (value: string | undefined): Box => box(lengths.at(value ?? '', shape));
+    const header = padding(declared(app, '.dialog-header').padding);
+    const message = padding(declared(app, '.dialog-message').padding);
+    const actions = padding(declared(app, '.dialog-actions').padding);
+    const own = {
+      title: padding(declared(sheet, '.notice-title').padding),
+      message: padding(declared(sheet, '.notice-message').padding),
+      actions: padding(declared(sheet, '.notice-actions').padding),
+    };
+    const rows = noticeRows(declared(sheet, '.notice')['grid-template-rows'], whole);
+    // The rows: the space above, the title, the message, the space over the
+    // button, the button, the space below.
+    expect(rows).toHaveLength(6);
+    expect(rows[0]! + own.title.top).toBe(header.top);
+    expect([own.title.side, own.title.bottom]).toEqual([header.side, header.bottom]);
+    expect([own.message.top, own.message.side]).toEqual([message.top, message.side]);
+    expect(own.message.bottom + rows[3]!).toBe(message.bottom);
+    expect([own.actions.top, own.actions.side]).toEqual([actions.top, actions.side]);
+    // Only a card without a script gives up the space below too: the app's
+    // window is at the edges of the screen by then.
+    expect(own.actions.bottom + rows[5]!).toBe(whole ? actions.bottom : header.top);
+    const pill = lengths.at(declared(app, '.dialog-primary')['min-height'] ?? '', shape);
+    const smallest = declared(sheet, '.notice-action')['min-height'];
+    expect(whole ? `${rows[4]!}px` : smallest).toBe(pill);
+    expect(declared(sheet, '.notice-actions')['grid-row']).toBe('5');
+  });
+
+  it('gives up height only where the screen has no room, down to 12px from its edges', () => {
+    const body = declared(sheet, 'body');
+    expect(body).toMatchObject({
+      height: '100dvh',
+      display: 'flex',
+      'flex-direction': 'column',
+      'justify-content': 'center',
+    });
+    expect(lengths.at(body.padding!, CARD)).toBe('12px 24px');
+    // A window the column may shrink, whose rows then share what is left. A
+    // max-height would not reach the rows.
+    const notice = declared(sheet, '.notice');
+    expect(notice).toMatchObject({ display: 'grid', 'overflow-y': 'auto' });
+    expect(lengths.at(notice['min-height']!, CARD)).toBe('0px');
+    expect(notice).not.toHaveProperty('max-height');
+    expect(declared(sheet, '.notice::before')).toEqual({ content: "''" });
+  });
+
+  it("goes to the edges of the screen like the app's windows, by its size alone", () => {
+    const fit = read('src/ui/dialog-fit.ts');
+    const narrow = Number(/const NARROW_SCREEN_PX = (\d+);/u.exec(fit)?.[1]);
+    const across = `@media (max-width: ${narrow - 0.02}px)`;
+    expect(across).toBe('@media (max-width: 359.98px)');
+    expect(declared(sheet, 'body', across)).toEqual({ '--dialog-dock-x': '1' });
+    // The shortest window, with one line of text, and 12px at both ends.
+    const px = (value: string | undefined) => Number.parseFloat(value ?? '');
+    const title = declared(sheet, '.notice-title');
+    const message = declared(sheet, '.notice-message');
+    const rows = noticeRows(declared(sheet, '.notice')['grid-template-rows'], true);
+    const shortest =
+      rows.reduce((height, row) => height + row, 0) +
+      px(title['font-size']) * Number(title['line-height']) +
+      box(title.padding).bottom +
+      px(message['font-size']) * Number(message['line-height']) +
+      box(message.padding).top +
+      box(message.padding).bottom;
+    const down = `@media (max-height: ${Math.ceil(shortest + 2 * 12) - 0.02}px)`;
+    expect(down).toBe('@media (max-height: 229.98px)');
+    expect(declared(sheet, 'body', down)).toEqual({ '--dialog-dock-y': '1' });
+    // The space over the button takes what is left of the screen.
+    const filled = declared(sheet, '.notice')['grid-template-rows']!.replace(
+      / minmax\(0, 12px\)(.*) minmax\(calc.*$/u,
+      ' minmax(0, 1fr)$1 0',
     );
+    expect(declared(sheet, '.notice', down)).toEqual({ 'grid-template-rows': filled });
+
+    // There it is a rectangle whose button leaves no gap.
+    const at = (selector: string, property: string) =>
+      lengths.at(declared(sheet, selector)[property]!, DOCKED);
+    expect(at('body', 'padding')).toBe('0px 0px');
+    expect([at('.notice', 'max-width'), at('.notice', 'min-height')]).toEqual(['100%', '100%']);
+    expect(at('.notice-actions', 'padding')).toBe('0 0px');
+    expect(at('.notice-action', 'border-radius')).toBe('0px');
+    const either = `${across}, ${down.replace('@media ', '')}`;
+    expect(declared(sheet, '.notice-action:active', either)).toEqual({ transform: 'none' });
+    expect(declared(sheet, '.notice-action:focus-visible', either)).toEqual({
+      'outline-color': 'white',
+      'outline-offset': '-6px',
+    });
+
+    // The way there is a motion where the browser can move a number.
+    expect(registered(sheet)).toEqual(registered(app));
+    expect(registered(sheet)).toHaveLength(2);
+    const duration = Number(/const DOCK_MOTION_MS = (\d+);/u.exec(fit)?.[1]) / 1000;
+    const easing = /const DOCK_EASING = '([^']+)';/u.exec(fit)?.[1];
+    const motion = `--dialog-dock-x ${duration}s ${easing}, --dialog-dock-y ${duration}s ${easing}`;
+    expect(declared(sheet, 'body').transition).toBe(motion);
+    expect(
+      declared(sheet, 'body, .notice-action', '@media (prefers-reduced-motion: reduce)'),
+    ).toEqual({ transition: 'none' });
+
+    // The two notices of index.html follow the same sizes.
+    const both = (part: string, condition: string) =>
+      declared(app, `.bootstrap-failure${part}, .noscript-fallback${part}`, condition);
+    expect(both('', across)).toEqual(declared(sheet, 'body', across));
+    expect(both('', down)).toEqual(declared(sheet, 'body', down));
+    expect(both(' .dialog', down)).toEqual(declared(sheet, '.notice', down));
+    expect(both('', either)).toEqual({ '--press-scale': '1' });
+    expect(declared(app, '.bootstrap-failure, .noscript-fallback').transition).toBe(motion);
   });
 
   it("repeats the app's primary button", () => {
     const button = declared(app, '.dialog-primary');
     const action = declared(sheet, '.notice-action');
-    for (const property of [
-      'border-radius',
-      'min-height',
-      'padding',
-      'font-size',
-      'font-weight',
-      'line-height',
-      'transition',
-      'color',
-    ]) {
+    // A pill in the card, whose corners open on the way to the edges.
+    const attached =
+      '.is-docked .adaptive-action-group > :is(button, a), ' +
+      '.is-docked .account-dialog-login-actions > :is(button, a)';
+    expect(action['border-radius']).toBe(declared(app, attached)['border-radius']);
+    expect(plain(button['border-radius'])).toBe('999px');
+    for (const property of ['padding', 'font-size', 'font-weight', 'line-height', 'color']) {
       expect(action[property], property).toBe(plain(button[property]));
     }
+    // No button here is ever dimmed or turns into one of another kind.
+    expect(action.transition).toBe(
+      plain(button.transition).replace(' color 0.2s ease, opacity 0.2s ease,', ''),
+    );
     expect(action.background).toBe(button.background);
     // No tracking of its own: the app's button label has none.
     expect(plain(button['letter-spacing'])).toBe('normal');
@@ -199,7 +319,39 @@ describe('the shared sheet of the lone windows', () => {
   });
 });
 
-const TEXT = ['padding', 'font-size', 'font-weight', 'line-height'] as const;
+const TEXT = ['font-size', 'font-weight', 'line-height'] as const;
+
+interface Box {
+  readonly top: number;
+  readonly side: number;
+  readonly bottom: number;
+}
+
+/** A padding shorthand of two or three lengths. */
+function box(value: string | undefined): Box {
+  const [top, side, bottom = top] = (value ?? '').split(' ').map((length) => {
+    expect(length).toMatch(/^(?:0|[\d.]+px)$/u);
+    return Number.parseFloat(length);
+  });
+  return { top: top!, side: side!, bottom: bottom! };
+}
+
+/** The rows' own heights in a card, at full size or at the smallest; 0 for a text row. */
+function noticeRows(value: string | undefined, whole: boolean): number[] {
+  const card = (value ?? '').replace(/calc\(([\d.]+px) \* var\(--dialog-card\)\)/gu, '$1');
+  return [...card.matchAll(/minmax\(([^,]+),\s*([^)]+)\)|auto/gu)].map(
+    ([, least, most]) => Number.parseFloat((whole ? most : least) ?? '0') || 0,
+  );
+}
+
+/** The custom properties a sheet registers as numbers. */
+function registered(root: Root): string[] {
+  const found: string[] = [];
+  root.walkAtRules('property', (rule) => {
+    found.push(`${rule.params} { ${(rule.nodes ?? []).map(String).join('; ')} }`);
+  });
+  return found;
+}
 
 /** Every rule of a sheet as `conditions | selector | declarations`, in order. */
 function flat(root: Root): string[] {
@@ -247,12 +399,11 @@ describe('the maintenance page', () => {
             `${more} | :root[data-theme='light']:not([data-contrast='normal']) | `,
             `${more} and (prefers-color-scheme: light) | :root | `,
           )
-          .replace(' --radius-l: 32px;', '')
-          .replace('var(--radius-l)', '32px')
           .replace(/var\(--font-sans, ([^)]+)\)/u, '$1'),
       );
     expect(flat(inline)).toEqual(expected);
-    expect(expected.length).toBeGreaterThan(20);
+    expect(registered(inline)).toEqual(registered(sheet));
+    expect(expected.length).toBeGreaterThan(15);
   });
 
   it.each(CODES)('names itself and offers another try in %s', async (code) => {
@@ -301,37 +452,47 @@ describe('the start failure and the script-off notice', () => {
       background: 'var(--bg)',
     });
     expect(declared(app, '.noscript-fallback')).toEqual({ display: 'flex' });
-    expect(declared(app, '.bootstrap-failure .dialog, .noscript-fallback .dialog')).toEqual({
-      'max-height': '100%',
-      'overflow-y': 'auto',
-      animation: 'none',
-    });
+    expect(declared(app, '.bootstrap-failure .dialog, .noscript-fallback .dialog').animation).toBe(
+      'none',
+    );
   });
 
-  it.each([
-    ['.dialog-header', 'padding-block-start', '.notice-title', 'padding-top'],
-    ['.dialog-message', 'padding-block-end', '.notice-message', 'padding-bottom'],
-    ['.dialog-actions', 'padding-block-end', '.notice-actions', 'padding-bottom'],
-    ['.dialog-actions > button', 'min-height', '.notice-action', 'min-height'],
-  ] as const)(
-    'tightens %s on a short screen like every such window',
-    (part, property, own, ownProperty) => {
-      const short = '@media (max-height: 480px)';
-      const values = new Map<string, string>();
-      app.walkRules((rule) => {
-        if (conditionsOf(rule) !== short) return;
-        rule.each((node: ChildNode) => {
-          if (node.type !== 'decl' || node.prop !== property) return;
-          for (const selector of rule.selectors) values.set(oneLine(selector), oneLine(node.value));
-        });
-      });
-      const value = declared(sheet, own, short)[ownProperty];
-      expect(value).toMatch(/^\d+px$/u);
-      for (const box of ['#dialog-overlay', '.bootstrap-failure', '.noscript-fallback']) {
-        expect(values.get(`${box} ${part}`), box).toBe(value);
-      }
-    },
-  );
+  it('gives up height like the windows outside the app, without a script', () => {
+    const both = (part: string) =>
+      declared(app, `.bootstrap-failure ${part}, .noscript-fallback ${part}`);
+    const overlay = declared(app, '.bootstrap-failure, .noscript-fallback');
+    expect(overlay['flex-direction']).toBe('column');
+    // Clear of a phone's notch and home bar on every side but the one it fills.
+    expect(overlay.padding).toBe(
+      ['top', 'physical-right', 'bottom', 'physical-left']
+        .map((side, index) => {
+          const [room, axis] = index % 2 === 0 ? ['12px', 'y'] : ['24px', 'x'];
+          return `calc((${room} + var(--safe-${side})) * (1 - var(--dialog-dock-${axis})))`;
+        })
+        .join(' '),
+    );
+    const notice = declared(sheet, '.notice');
+    expect(both('.dialog')).toEqual({
+      ...pick(notice, ['min-height', 'display', 'grid-template-rows', 'overflow-y']),
+      animation: 'none',
+    });
+    expect(both('.dialog::before')).toEqual(declared(sheet, '.notice::before'));
+    // The parts of the app's dialog, with the space the rows give taken out.
+    const title = box(declared(sheet, '.notice-title').padding);
+    const message = box(declared(sheet, '.notice-message').padding);
+    const actions = box(lengths.at(declared(sheet, '.notice-actions').padding!, CARD));
+    expect(both('.dialog-header')).toEqual({ 'padding-block-start': `${title.top}` });
+    expect(both('.dialog-message')['padding-block-end']).toBe(`${message.bottom}px`);
+    expect(both('.dialog-actions')).toEqual({
+      'grid-row': declared(sheet, '.notice-actions')['grid-row'],
+      'margin-top': '0',
+      'padding-block-end': 'var(--dialog-home-bar)',
+    });
+    expect(lengths.at('var(--dialog-home-bar)', CARD)).toBe(`${actions.bottom}px`);
+    expect(both('.dialog-primary')).toEqual(
+      pick(declared(sheet, '.notice-action'), ['min-height', 'border-radius']),
+    );
+  });
 
   it("reads the device's light theme where no script can read the app's", () => {
     const noscript = postcss.parse(read('public/noscript.css'));

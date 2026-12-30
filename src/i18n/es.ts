@@ -15,7 +15,7 @@ const es: Record<I18nKey, string> = {
   'app.search_description':
     'Convierte teléfonos, tabletas y computadoras en un único sistema de audio inalámbrico y sincronizado. Disfruta junto a otros de música, YouTube y el audio del sistema en el navegador, sin instalar nada.',
   'app.start_failed': 'No se pudo iniciar la aplicación',
-  'app.start_failed_hint': 'Revisa tu conexión a internet e inténtalo de nuevo.',
+  'app.start_failed_hint': 'Revisa tu conexión a internet\ne inténtalo de nuevo.',
   'app.javascript_title': 'Activa JavaScript',
   'app.javascript_required':
     'MUSIXQUARE necesita JavaScript. Actívalo en la configuración del navegador e inténtalo de nuevo.',
@@ -307,14 +307,16 @@ const es: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Conceder permisos de administrador a {{name}}',
   'connect.kick_member_aria': 'Expulsar a {{name}}',
   'connect.kick_device_aria': 'Expulsar {{name}}',
-  'connect.administrator_revoke_title': '¿Revocar permisos de administrador?',
+  'connect.administrator_revoke_title': 'Revocar permisos de administrador',
   'connect.administrator_revoke_message': '¿Revocar los permisos de administrador de {{name}}?',
+  'connect.administrator_revoke_next': 'Seguirá en la sala.',
   'connect.permissions_title': 'Permisos de {{name}}',
   'connect.permission_media_add': 'Gestionar contenido',
   'connect.permission_playback_control': 'Controlar reproducción',
   'connect.permission_members_kick': 'Expulsar miembros',
   'connect.permission_chat_notice': 'Publicar avisos en el chat',
-  'connect.kick_member_message': '¿Expulsar todos los dispositivos conectados como {{name}}?',
+  'connect.kick_member_message':
+    '¿Expulsar todos los dispositivos conectados como {{name}}?\nPodrá volver a entrar con el código.',
   'connect.device_toggle': 'Dispositivos conectados de {{name}}',
   'connect.device_label': 'Dispositivo {{platform}} ({{code}})',
   'connect.device_label_other': 'Otro dispositivo ({{code}})',
@@ -323,10 +325,11 @@ const es: Record<I18nKey, string> = {
   'connect.generating_qr': 'Generando código QR...',
   'connect.qr_load_failed': 'No se pudo cargar el código QR',
   'connect.kick_title': 'Expulsar dispositivo',
-  'connect.kick_message': '¿Expulsar a {{name}} de la sala?',
+  'connect.kick_message': '¿Expulsar a {{name}} de la sala?\nPodrá volver a entrar con el código.',
   'connect.kick_yes': 'Expulsar',
   'connect.kicked_title': 'Te han expulsado',
-  'connect.kicked_message': 'El anfitrión o un administrador te expulsó.',
+  'connect.kicked_message':
+    'El anfitrión o un administrador te expulsó.\nVolverás a la pantalla inicial.',
   'connect.copy_invite_link': 'Copiar enlace',
   'connect.link_copied': 'Enlace de invitación copiado',
   'connect.code_copied': 'Código de invitación copiado',
@@ -406,7 +409,6 @@ const es: Record<I18nKey, string> = {
   'setup.greeting': '¡Hola!',
   'setup.hello_select_role': 'Crea una sala o únete a una.',
   'setup.enter_code': 'Ingresa el código de invitación de 6 dígitos',
-  'setup.enter_host_code': 'Ingresa el código de invitación',
   'setup.enter_host_code_alt': 'Escanea el código QR o ingresa el código.',
   'setup.scan_qr': 'Escanear código QR',
   'setup.camera_permission_denied': 'Permiso de cámara denegado',
@@ -697,6 +699,7 @@ const es: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Añadir archivos locales',
   'dialog.file_drop.message': '¿Añadir {{count}} archivos?',
   'dialog.file_drop.supported_message': '¿Añadir {{count}} archivos compatibles?',
+  'dialog.file_drop.next': 'Lo que añadas irá al final de la lista.',
   'dialog.files_not_added.title': 'No se pudieron añadir {{count}} archivos',
   'dialog.files_not_added.unsupported': 'Formato no compatible',
   'dialog.files_not_added.playlist_full': 'Lista de reproducción llena',
@@ -715,6 +718,8 @@ const es: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Servicio en mantenimiento',
   'dialog.return_home_title': 'Salir de la sala',
   'dialog.return_home_msg': '¿Volver a la pantalla inicial?',
+  'dialog.leave_room_msg': '¿Quieres salir de la sala?',
+  'dialog.return_home_next': 'Puedes crear una sala nueva o unirte a una.',
   'dialog.return_home_detail': 'Te desconectarás de la sala actual.',
   'dialog.return_home_host_detail': 'Si sales, la sala se cerrará y todos se desconectarán.',
   'dialog.return_home_uploads': 'Se cancelará la subida de {{count}} pistas.',
@@ -766,7 +771,8 @@ const es: Record<I18nKey, string> = {
   'dialog.step_next': 'Siguiente',
   'dialog.step_back': 'Atrás',
   'dialog.room_password_title': 'Ingresar contraseña de la sala',
-  'dialog.room_password_msg': 'Se requiere contraseña para unirse a esta sala.',
+  'dialog.room_password_msg':
+    'Se requiere contraseña para unirse a esta sala.\nPide la contraseña al anfitrión.',
   'dialog.room_password_retry_msg': 'La contraseña no coincide',
   'dialog.room_password_timeout_msg':
     'Se agotó el tiempo de conexión. Vuelve a ingresar la contraseña.',
@@ -783,9 +789,10 @@ const es: Record<I18nKey, string> = {
 
   // ─── PRO Rooms ──────────────────────────────────────────────
   'pro.activation_account_title': 'Elige una cuenta para esta sala PRO',
-  'pro.activation_account_message': '¿Registrar esta sala en la cuenta “{{name}}”?',
+  'pro.activation_account_message':
+    '¿Registrar esta sala en la cuenta “{{name}}”?\nEsa cuenta será la propietaria de la sala.',
   'pro.activation_account_login_message':
-    'Inicia sesión con la cuenta en la que quieres registrar esta sala.',
+    'Inicia sesión con la cuenta en la que quieres registrar esta sala.\nEsa cuenta será la propietaria de la sala.',
   'pro.activation_account_continue': 'Registrar',
   'pro.activation_account_switch': 'Otra cuenta',
   'pro.activation_account_unavailable':
@@ -813,7 +820,8 @@ const es: Record<I18nKey, string> = {
   'pro.new_link_message':
     'El enlace caducó o ya se utilizó. Si lo necesitas, solicita uno nuevo a MUSIXQUARE.',
   'pro.not_ready_title': 'Esta sala PRO aún no está lista',
-  'pro.not_ready_message': 'El propietario debe activarla primero.',
+  'pro.not_ready_message':
+    'El propietario debe activarla primero.\nSi eres tú, abre el enlace que recibiste.',
   'pro.suspended_title': 'Esta sala PRO no está disponible',
   'pro.suspended_message':
     'Pide ayuda al propietario. Si la sala es tuya, escribe a contact@musixquare.com.',
@@ -822,12 +830,13 @@ const es: Record<I18nKey, string> = {
   'pro.reconnecting': 'Reconectando...',
   'pro.connecting_server': 'Conectando con el servidor...',
   'pro.pin_title': 'Contraseña de la sala',
-  'pro.pin_message': 'Ingresa la contraseña de 8 dígitos de esta sala PRO.',
+  'pro.pin_message':
+    'Se requiere contraseña para unirse a esta sala.\nPide la contraseña al propietario.',
   'pro.pin_retry_message': 'La contraseña no es correcta',
   'pro.pin_owner_login': 'Iniciar sesión como propietario',
   'pro.pin_owner_login_other_account': 'Esta cuenta no puede entrar sin la contraseña',
   'pro.pin_change_title': 'Cambiar contraseña',
-  'pro.pin_change_message': 'Define una nueva contraseña de 8 dígitos.',
+  'pro.pin_change_message': 'Define una nueva contraseña.\nSolo podrá entrar quien la sepa.',
   'pro.pin_changed': 'Contraseña de la sala actualizada',
   'pro.pin_enable_title': 'Definir contraseña',
   'pro.pin_enabled': 'Contraseña de la sala definida',
@@ -847,7 +856,8 @@ const es: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'Se definió una nueva contraseña de la sala desde otro de tus dispositivos, así que este dispositivo también salió de la sala. Como propietario de la sala, puedes volver a entrar sin la contraseña.',
   'pro.removed_title': 'Ya no estás en esta sala',
-  'pro.removed_message': 'El propietario de la sala o un administrador te expulsó de esta sala.',
+  'pro.removed_message':
+    'El propietario de la sala o un administrador te expulsó de esta sala.\nVolverás a la pantalla inicial.',
   'pro.device_removed_message':
     'Otro dispositivo con tu cuenta iniciada desconectó este dispositivo de la sala.',
   'pro.owner_only': 'Solo el propietario puede hacer eso',
@@ -864,7 +874,8 @@ const es: Record<I18nKey, string> = {
     'Demasiados intentos de entrar\nVuelve a intentarlo en {{count}} minutos',
   'pro.join_rate_limited_later': 'Demasiados intentos de entrar\nVuelve a intentarlo en un rato',
   'pro.active_tab_title': 'Queda una conexión anterior',
-  'pro.active_tab_message': 'Si continúas aquí, se cerrará la conexión anterior.',
+  'pro.active_tab_message':
+    'La sala parece abierta en otra pestaña.\nSi continúas aquí, se cerrará la conexión anterior.',
   'pro.active_tab_replaced': 'Esta sala PRO ya está abierta en otra pestaña',
   'pro.use_this_tab': 'Continuar aquí',
   'pro.upload.maintenance': 'El servicio está en mantenimiento. Vuelve a intentarlo en un rato.',

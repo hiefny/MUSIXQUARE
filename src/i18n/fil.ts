@@ -68,7 +68,7 @@ const fil: Record<I18nKey, string> = {
     'Pansamantalang hindi available ang pag-sign in. Maaari kang magpatuloy nang wala ito.',
   'account.still_unavailable': 'Hindi pa rin available ang pag-sign in',
   'account.account_title': 'Account',
-  'account.stats_sessions_label': 'Mga sinalihang session',
+  'account.stats_sessions_label': 'Mga sinalihang kuwarto',
   'account.stats_listening_label': 'Oras ng pakikinig',
   'account.stats_tracks_label': 'Na-play na media',
   'account.stats_count_value': '{{count}}',
@@ -311,27 +311,30 @@ const fil: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Bigyan si {{name}} ng mga pahintulot ng administrator',
   'connect.kick_member_aria': 'Alisin si {{name}}',
   'connect.kick_device_aria': 'Alisin ang {{name}}',
-  'connect.administrator_revoke_title': 'Bawiin ang pagiging administrator?',
+  'connect.administrator_revoke_title': 'Bawiin ang pagiging administrator',
   'connect.administrator_revoke_message':
     'Bawiin ang mga pahintulot ng administrator kay {{name}}?',
+  'connect.administrator_revoke_next': 'Mananatili pa rin siya sa kuwarto.',
   'connect.permissions_title': 'Mga pahintulot ni {{name}}',
   'connect.permission_media_add': 'Pamahalaan ang media',
   'connect.permission_playback_control': 'Kontrol sa pag-play',
   'connect.permission_members_kick': 'Mag-alis ng mga miyembro',
   'connect.permission_chat_notice': 'Mag-post ng mga abiso sa chat',
-  'connect.kick_member_message': 'Alisin ang lahat ng device na nakakonekta bilang {{name}}?',
+  'connect.kick_member_message':
+    'Alisin ang lahat ng device na nakakonekta bilang {{name}}?\nMakakabalik siya gamit ang code.',
   'connect.device_toggle': 'Mga nakakonektang device ni {{name}}',
   'connect.device_label': 'Device na {{platform}} ({{code}})',
   'connect.device_label_other': 'Ibang device ({{code}})',
   'connect.current_device': 'Kasalukuyang device',
-  'connect.no_session': 'Magsimula muna ng session',
+  'connect.no_session': 'Gumawa muna ng kuwarto',
   'connect.generating_qr': 'Ginagawa ang QR code...',
   'connect.qr_load_failed': 'Hindi ma-load ang QR code',
   'connect.kick_title': 'Alisin ang device',
-  'connect.kick_message': 'Alisin si {{name}} sa session?',
+  'connect.kick_message': 'Alisin si {{name}} sa kuwarto?\nMakakabalik siya gamit ang code.',
   'connect.kick_yes': 'Alisin',
   'connect.kicked_title': 'Inalis',
-  'connect.kicked_message': 'Inalis ka ng host o ng isang administrator.',
+  'connect.kicked_message':
+    'Inalis ka ng host o ng isang administrator.\nBabalik ka sa panimulang screen.',
   'connect.copy_invite_link': 'Kopyahin ang link',
   'connect.link_copied': 'Nakopya ang link ng imbitasyon',
   'connect.code_copied': 'Nakopya ang code ng imbitasyon',
@@ -351,7 +354,7 @@ const fil: Record<I18nKey, string> = {
     'Pinalitan ng host ang password ng kuwarto. Ilagay ang bagong password para makasali ulit.',
   'connect.signaling_expired': 'Natapos ang koneksyon sa kuwarto',
   'connect.signaling_expired_detail':
-    'Lumipas na ang oras para muling kumonekta sa kuwartong ito.\nMagpapatuloy ang kasalukuyang playback. Kapag sumali ka muli, madidiskonekta ka sa kasalukuyang session at hihinto ang playback.',
+    'Lumipas na ang oras para muling kumonekta sa kuwartong ito.\nMagpapatuloy ang kasalukuyang playback. Kapag sumali ka muli, madidiskonekta ka sa kasalukuyang kuwarto at hihinto ang playback.',
   'connect.signaling_rejoin': 'Sumali muli',
   'connect.signaling_recovering': 'Muling kumokonekta…',
   'connect.signaling_failed': 'Hindi makakonekta sa server',
@@ -406,11 +409,10 @@ const fil: Record<I18nKey, string> = {
   'setup.what_sound': 'Ano ang dapat i-play ng device na ito?',
   'setup.change_later': 'Maaari mo itong ayusin anumang oras sa Mga Setting.',
   'setup.welcome_title': 'Maligayang Pagdating',
-  'setup.join_session_subtitle': 'Sasali ka sa session na {{code}}.',
+  'setup.join_session_subtitle': 'Sasali ka sa kuwartong {{code}}.',
   'setup.greeting': 'Kumusta!',
   'setup.hello_select_role': 'Gumawa ng kuwarto o sumali sa isa.',
   'setup.enter_code': 'Ilagay ang 6-digit na code ng imbitasyon',
-  'setup.enter_host_code': 'Ilagay ang code ng imbitasyon',
   'setup.enter_host_code_alt': 'I-scan ang QR code o ilagay ang code.',
   'setup.scan_qr': 'I-scan ang QR code',
   'setup.camera_permission_denied': 'Tinanggihan ang pahintulot sa camera',
@@ -775,7 +777,7 @@ const fil: Record<I18nKey, string> = {
   'error.audio_decode_fail': 'Hindi na-decode ang audio!',
   'error.all_tracks_failed': 'Walang mape-play na track sa playlist',
   'error.audio_engine_prepare': 'Hindi maihanda ang audio engine',
-  'error.session_create_fail': 'Hindi makagawa ng session',
+  'error.session_create_fail': 'Hindi makagawa ng kuwarto',
   'error.network_generic': 'Nagkaroon ng network error',
 
   'error.host_unreachable': 'Hindi makakonekta sa host device',
@@ -785,14 +787,14 @@ const fil: Record<I18nKey, string> = {
   'error.peer_not_ready': 'Hindi pa handa ang peer connection',
   'error.network_init_failed': 'Hindi masimulan ang network',
   'error.no_host_id': 'Walang nakitang host ID',
-  'error.peer_unavailable': 'Hindi makita ang session\nPakisuri muli ang code',
-  'error.host_left': 'Mukhang umalis na ang host sa session',
+  'error.peer_unavailable': 'Hindi makita ang kuwarto\nPakisuri muli ang code',
+  'error.host_left': 'Mukhang umalis na ang host sa kuwarto',
   'error.host_away': 'Hindi nakakonekta ang host ngayon',
   'error.network_issue': 'May problema sa network\nSuriin ang koneksyon mo sa internet',
   'error.signal_server_fail': 'Hindi maabot ang signaling server\nPakisubukan muli maya-maya',
   'error.service_maintenance': 'Nasa maintenance ngayon ang serbisyo',
   'error.server_disconnected': 'Nadiskonekta sa server',
-  'error.session_id_unavailable': 'Hindi available ang session ID\nPakisubukan muli',
+  'error.session_id_unavailable': 'Hindi available ang code ng kuwarto\nPakisubukan muli',
   'error.webrtc_failed': 'Hindi makakonekta sa WebRTC\nSuriin ang mga setting ng browser',
   'error.browser_unsupported':
     'Hindi makagawa ng real-time na koneksyon ang browser na ito\nSubukan ang Chrome o Safari',
@@ -802,6 +804,7 @@ const fil: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Magdagdag ng mga lokal na file',
   'dialog.file_drop.message': 'Idagdag ang {{count}} file?',
   'dialog.file_drop.supported_message': 'Idagdag ang {{count}} sinusuportahang file?',
+  'dialog.file_drop.next': 'Idadagdag ito sa dulo ng playlist.',
   'dialog.files_not_added.title': 'Hindi naidagdag ang {{count}} file',
   'dialog.files_not_added.unsupported': 'Hindi sinusuportahang format',
   'dialog.files_not_added.playlist_full': 'Puno na ang playlist',
@@ -820,12 +823,14 @@ const fil: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Nasa maintenance ang serbisyo',
   'dialog.return_home_title': 'Umalis sa Kuwarto',
   'dialog.return_home_msg': 'Bumalik sa panimulang screen?',
+  'dialog.leave_room_msg': 'Umalis sa kuwarto?',
+  'dialog.return_home_next': 'Maaari kang gumawa ng bagong kuwarto o sumali sa isa.',
   'dialog.return_home_detail': 'Madidiskonekta ka sa kasalukuyang kuwarto.',
   'dialog.return_home_host_detail':
     'Kapag umalis ka, magsasara ang kuwarto at madidiskonekta ang lahat.',
   'dialog.return_home_uploads': 'Makakansela ang pag-upload ng {{count}} track.',
   'dialog.leaving_session': 'Umaalis sa kuwarto...',
-  'dialog.refreshing_session': 'Nire-refresh ang session...',
+  'dialog.refreshing_session': 'Nire-refresh ang kuwarto...',
   'dialog.background_resume_title': 'Sandaling napunta sa background ang app',
   'dialog.audio_recovery_title': 'Hindi inaasahang na-pause ang audio',
   'dialog.audio_recovery_message':
@@ -873,7 +878,8 @@ const fil: Record<I18nKey, string> = {
   'dialog.step_next': 'Susunod',
   'dialog.step_back': 'Bumalik',
   'dialog.room_password_title': 'Ilagay ang Password ng Kuwarto',
-  'dialog.room_password_msg': 'Kailangan ng password para sumali sa kuwartong ito.',
+  'dialog.room_password_msg':
+    'Kailangan ng password para sumali sa kuwartong ito.\nHingin sa host ang password.',
   'dialog.room_password_retry_msg': 'Hindi tugma ang password',
   'dialog.room_password_timeout_msg':
     'Nag-timeout ang koneksyon. Ilagay muli ang password para subukan ulit.',
@@ -883,7 +889,7 @@ const fil: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Masyadong maraming beses kang naglagay ng maling password\nSubukan ulit maya-maya',
   'dialog.session_lost_msg':
-    'Saglit na nagsara ang app o nawalan ng koneksyon, kaya nadiskonekta ang device na ito sa ibang mga device. I-restart para magsimula ng bagong session.',
+    'Saglit na nagsara ang app o nawalan ng koneksyon, kaya nadiskonekta ang device na ito sa ibang mga device. I-restart para gumawa ng bagong kuwarto.',
   'dialog.session_lost_guest_msg':
     'Saglit na nagsara ang app o nawalan ng koneksyon, kaya nadiskonekta ang device na ito sa ibang mga device. I-restart para muling sumali sa kuwartong ito.',
   'dialog.session_lost_btn': 'I-restart',
@@ -891,9 +897,10 @@ const fil: Record<I18nKey, string> = {
   // ─── Mga PRO Room ────────────────────────────────────────────────
   // English fallback for the new PRO account confirmation copy.
   'pro.activation_account_title': 'Pumili ng account para sa PRO room na ito',
-  'pro.activation_account_message': 'Irehistro ang kuwartong ito sa account na “{{name}}”?',
+  'pro.activation_account_message':
+    'Irehistro ang kuwartong ito sa account na “{{name}}”?\nMagiging may-ari ang account na iyon.',
   'pro.activation_account_login_message':
-    'Mag-sign in gamit ang account kung saan mo gustong irehistro ang kuwartong ito.',
+    'Mag-sign in gamit ang account kung saan mo gustong irehistro ang kuwartong ito.\nMagiging may-ari ang account na iyon.',
   'pro.activation_account_continue': 'Irehistro',
   'pro.activation_account_switch': 'Ibang account',
   'pro.activation_account_unavailable':
@@ -921,7 +928,8 @@ const fil: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Nag-expire na o nagamit na ang link. Humingi ng bagong link sa MUSIXQUARE kung kailangan.',
   'pro.not_ready_title': 'Hindi pa handa ang PRO room na ito',
-  'pro.not_ready_message': 'Kailangan muna itong i-activate ng may-ari ng kuwarto.',
+  'pro.not_ready_message':
+    'Kailangan muna itong i-activate ng may-ari ng kuwarto.\nKung ikaw iyon, buksan ang natanggap mong link.',
   'pro.suspended_title': 'Hindi available ang PRO room na ito',
   'pro.suspended_message':
     'Humingi ng tulong sa may-ari ng kuwarto. Kung ikaw ang may-ari ng kuwarto, sumulat sa contact@musixquare.com.',
@@ -930,12 +938,14 @@ const fil: Record<I18nKey, string> = {
   'pro.reconnecting': 'Muling kumokonekta...',
   'pro.connecting_server': 'Kumokonekta sa server...',
   'pro.pin_title': 'Ilagay ang password ng kuwarto',
-  'pro.pin_message': 'Ilagay ang 8-digit na password para sa PRO room na ito.',
+  'pro.pin_message':
+    'Kailangan ng password para sumali sa kuwartong ito.\nHingin sa may-ari ang password.',
   'pro.pin_retry_message': 'Hindi tama ang password',
   'pro.pin_owner_login': 'Mag-sign in bilang may-ari ng kuwarto',
   'pro.pin_owner_login_other_account': 'Hindi makakasali ang account na ito nang walang password',
   'pro.pin_change_title': 'Palitan ang password ng kuwarto',
-  'pro.pin_change_message': 'Magtakda ng bagong 8-digit na password.',
+  'pro.pin_change_message':
+    'Magtakda ng bagong password.\nMga nakakaalam lang nito ang makakasali.',
   'pro.pin_changed': 'Pinalitan ang password ng kuwarto',
   'pro.pin_enable_title': 'Magtakda ng password ng kuwarto',
   'pro.pin_enabled': 'Naitakda na ang password ng kuwarto',
@@ -956,7 +966,7 @@ const fil: Record<I18nKey, string> = {
     'Nagtakda ng bagong password ng kuwarto mula sa isa mo pang device, kaya umalis din sa kuwarto ang device na ito. Bilang may-ari ng kuwarto, makakasali ka muli nang walang password.',
   'pro.removed_title': 'Inalis ka sa kuwartong ito',
   'pro.removed_message':
-    'Inalis ka sa kuwartong ito ng may-ari ng kuwarto o ng isang administrator.',
+    'Inalis ka sa kuwartong ito ng may-ari ng kuwarto o ng isang administrator.\nBabalik ka sa panimulang screen.',
   'pro.device_removed_message':
     'Diniskonekta ng isa pang device na naka-sign in sa account mo ang device na ito mula sa kuwarto.',
   'pro.owner_only': 'May-ari lang ng kuwarto ang makakagawa nito',
@@ -973,7 +983,8 @@ const fil: Record<I18nKey, string> = {
     'Masyadong maraming pagtatangkang sumali\nSubukan ulit pagkalipas ng {{count}} minuto',
   'pro.join_rate_limited_later': 'Masyadong maraming pagtatangkang sumali\nSubukan ulit maya-maya',
   'pro.active_tab_title': 'May natitirang naunang koneksyon',
-  'pro.active_tab_message': 'Kapag nagpatuloy ka rito, mapuputol ang naunang koneksyon.',
+  'pro.active_tab_message':
+    'Mukhang bukas sa ibang tab ang kuwarto.\nKapag nagpatuloy ka rito, mapuputol ang naunang koneksyon.',
   'pro.active_tab_replaced': 'Bukas na sa ibang tab ang PRO room na ito',
   'pro.use_this_tab': 'Ituloy rito',
   'pro.upload.maintenance': 'Nasa maintenance ngayon ang serbisyo. Subukan ulit maya-maya.',

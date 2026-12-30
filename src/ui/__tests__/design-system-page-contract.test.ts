@@ -9,6 +9,7 @@ import { compileButtonColors } from '../../../scripts/button-colors.mts';
 import { CHAT_LIMIT_FLASH_HOLD_MS, CHAT_LIMIT_WARN_START } from '../../chat/message-length.ts';
 import { MAX_MSG_LENGTH } from '../../core/constants.ts';
 import en from '../../i18n/en.ts';
+import { CARD, windowLengths } from './window-lengths.ts';
 
 function appPalette(): string {
   const sheet = parseCss(readFileSync(resolve('css/style.css'), 'utf8'));
@@ -706,6 +707,7 @@ describe('public design-system page contract', () => {
   it('draws the toast, the leave dialog and the loading status as the app draws them', () => {
     const appStylesheet = parseCss(readFileSync(resolve('css/style.css'), 'utf8'));
     const pageStylesheet = parseCss(designStylesheet);
+    const lengths = windowLengths(appStylesheet);
     // The base value: a rule outside every @media, in a cascade layer or not.
     const value = (sheet: typeof pageStylesheet, selector: string, property: string) => {
       let found: string | undefined;
@@ -729,8 +731,10 @@ describe('public design-system page contract', () => {
       ['.dialog-primary.dialog-danger', '.dialog-primary.dialog-danger', ['background', 'color']],
     ] as const) {
       for (const property of properties) {
-        const expected = value(appStylesheet, appSelector, property);
-        expect(expected, `${appSelector} ${property}`).toBeTruthy();
+        const declared = value(appStylesheet, appSelector, property);
+        expect(declared, `${appSelector} ${property}`).toBeTruthy();
+        // The page shows a window as a card, at its full size.
+        const expected = lengths.at(declared!, CARD);
         expect(value(pageStylesheet, pageSelector, property), `${pageSelector} ${property}`).toBe(
           expected,
         );
@@ -742,7 +746,7 @@ describe('public design-system page contract', () => {
     const dialog = sectionWithHeading('Components').querySelector('.feedback-comp .dialog')!;
     expect(dialog.querySelector('.dialog-title')?.textContent).toBe(en['dialog.return_home_title']);
     expect(dialog.querySelector('.dialog-message')?.textContent?.replace(/\s+/gu, ' ').trim()).toBe(
-      en['dialog.return_home_msg'],
+      `${en['dialog.return_home_msg']} ${en['dialog.return_home_next']}`,
     );
     expect(
       [...dialog.querySelectorAll('.dialog-danger')].map((button) => button.textContent),
@@ -1108,8 +1112,10 @@ describe('public design-system page contract', () => {
     const anatomyCode = codeEntry.querySelector<HTMLInputElement>('input.setup-join-input');
     expect(text(codeEntry.querySelector('.setup-code-label'))).toBe(en['setup.enter_code_connect']);
     expect(anatomyCode?.placeholder).toBe('000000');
-    expect(anatomyCode?.getAttribute('aria-invalid')).toBe('true');
-    expect(text(codeEntry.querySelector('.setup-inline-error'))).toBe(en['setup.six_digit_enter']);
+    expect(anatomyCode?.hasAttribute('aria-invalid')).toBe(false);
+    expect(text(codeEntry.querySelector('.setup-inline-error.is-hint'))).toBe(
+      en['setup.six_digit_enter'],
+    );
     expect(tags(codeEntry)).toEqual(['8', '56', '8', '18']);
     const textBox = textEntry.querySelector<HTMLElement>('.dialog-message > .dialog-input');
     expect(textEntry.querySelector('.dialog-message')?.firstChild?.textContent?.trim()).toBe(
@@ -1233,14 +1239,25 @@ describe('public design-system page contract', () => {
         readOnly: false,
         value: '000000',
       },
-      { disabled: true, invalid: null, line: null, readOnly: false, value: '000000' },
+      {
+        disabled: true,
+        invalid: null,
+        line: en['setup.six_digit_enter'],
+        readOnly: false,
+        value: '000000',
+      },
     ]);
+    expect(
+      stateFrames
+        .slice(4)
+        .map((frame) => frame.querySelector('.setup-inline-error')?.classList.contains('is-hint')),
+    ).toEqual([false, false, true]);
     // The field turns red only when what was typed is wrong.
     expect(
       [...card.querySelectorAll<HTMLElement>('[aria-invalid="true"]')].map((field) =>
         text(field.closest('.input-specimen')?.querySelector('.block-title')),
       ),
-    ).toEqual(['Code entry', 'Error', 'Wrong code']);
+    ).toEqual(['Error', 'Wrong code']);
     expect(card.querySelectorAll('[data-state="focus"]')).toHaveLength(3);
     expect(card.querySelectorAll('.dialog-input[data-state="focus"]')).toHaveLength(1);
 
@@ -1555,7 +1572,8 @@ describe('public design-system page contract', () => {
       'Errors clear on the next keystroke.',
       'Lines under a field have no full stop and put one sentence on each line. Progress lines keep "...".',
       "The line follows the field: centered under a code, at the text's start under an entry.",
-      'Dialogs keep one line of space under the field, so nothing moves when an error appears.',
+      'A code, password or name has a line that says what to type. An error takes its place, so nothing moves. A dialog grows only for an error of two lines.',
+      'In a dialog the actions start 44px below the field: 8px, the 18px line and 18px.',
       'The blue underline is the focus mark. No field draws a ring.',
       'The chat composer draws a 2px --warning-filled gauge (--warning-foreground in high contrast) over its underline from 400 to 500 and shows the number left. Input past 500 is cut, turns the underline --danger-foreground and shakes briefly before settling on full warning.',
     ]);
@@ -1757,6 +1775,8 @@ describe('public design-system page contract', () => {
       const found: Record<string, string> = {};
       parseCss(css).walkRules((rule) => {
         rule.walkDecls('transform', ({ value }) => {
+          // At the edges of a small screen a button only changes its color.
+          if (value === 'none') return;
           for (const selector of rule.selectors) {
             if (selector.includes(':active')) found[selector] = value;
           }

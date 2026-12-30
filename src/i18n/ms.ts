@@ -68,7 +68,7 @@ const ms: Record<I18nKey, string> = {
     'Log masuk tidak tersedia buat sementara waktu. Anda boleh meneruskan tanpanya.',
   'account.still_unavailable': 'Log masuk masih tidak tersedia',
   'account.account_title': 'Akaun',
-  'account.stats_sessions_label': 'Sesi disertai',
+  'account.stats_sessions_label': 'Bilik disertai',
   'account.stats_listening_label': 'Masa mendengar',
   'account.stats_tracks_label': 'Media dimainkan',
   'account.stats_count_value': '{{count}}',
@@ -308,26 +308,29 @@ const ms: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Berikan kebenaran pentadbir kepada {{name}}',
   'connect.kick_member_aria': 'Keluarkan {{name}}',
   'connect.kick_device_aria': 'Keluarkan {{name}}',
-  'connect.administrator_revoke_title': 'Tarik balik status pentadbir?',
+  'connect.administrator_revoke_title': 'Tarik balik status pentadbir',
   'connect.administrator_revoke_message': 'Tarik balik kebenaran pentadbir daripada {{name}}?',
+  'connect.administrator_revoke_next': 'Peserta ini akan kekal dalam bilik.',
   'connect.permissions_title': 'Kebenaran {{name}}',
   'connect.permission_media_add': 'Urus media',
   'connect.permission_playback_control': 'Kawalan main balik',
   'connect.permission_members_kick': 'Keluarkan ahli',
   'connect.permission_chat_notice': 'Siarkan notis sembang',
-  'connect.kick_member_message': 'Keluarkan semua peranti yang disambungkan sebagai {{name}}?',
+  'connect.kick_member_message':
+    'Keluarkan semua peranti yang disambungkan sebagai {{name}}?\nBoleh kembali dengan kod jemputan.',
   'connect.device_toggle': 'Peranti yang disambungkan untuk {{name}}',
   'connect.device_label': 'Peranti {{platform}} ({{code}})',
   'connect.device_label_other': 'Peranti lain ({{code}})',
   'connect.current_device': 'Peranti semasa',
-  'connect.no_session': 'Mulakan sesi terlebih dahulu',
+  'connect.no_session': 'Cipta bilik terlebih dahulu',
   'connect.generating_qr': 'Menjana kod QR...',
   'connect.qr_load_failed': 'Kod QR tidak dapat dimuatkan',
   'connect.kick_title': 'Keluarkan peranti',
-  'connect.kick_message': 'Keluarkan {{name}} daripada sesi?',
+  'connect.kick_message': 'Keluarkan {{name}} daripada bilik?\nBoleh kembali dengan kod jemputan.',
   'connect.kick_yes': 'Keluarkan',
   'connect.kicked_title': 'Dikeluarkan',
-  'connect.kicked_message': 'Hos atau pentadbir telah mengeluarkan anda.',
+  'connect.kicked_message':
+    'Hos atau pentadbir telah mengeluarkan anda.\nAnda akan kembali ke skrin permulaan.',
   'connect.copy_invite_link': 'Salin pautan jemputan',
   'connect.link_copied': 'Pautan jemputan disalin',
   'connect.code_copied': 'Kod jemputan disalin',
@@ -347,7 +350,7 @@ const ms: Record<I18nKey, string> = {
     'Hos telah menukar kata laluan bilik. Masukkan kata laluan baharu untuk menyertai semula.',
   'connect.signaling_expired': 'Sambungan bilik tamat',
   'connect.signaling_expired_detail':
-    'Tempoh untuk menyambung semula ke bilik ini telah tamat.\nMain balik semasa diteruskan. Jika anda menyertai semula, sambungan anda dengan sesi semasa akan diputuskan dan main balik akan berhenti.',
+    'Tempoh untuk menyambung semula ke bilik ini telah tamat.\nMain balik semasa diteruskan. Jika anda menyertai semula, sambungan anda dengan bilik semasa akan diputuskan dan main balik akan berhenti.',
   'connect.signaling_rejoin': 'Sertai semula',
   'connect.signaling_recovering': 'Menyambung semula…',
   'connect.signaling_failed': 'Sambungan pelayan gagal',
@@ -402,11 +405,10 @@ const ms: Record<I18nKey, string> = {
   'setup.what_sound': 'Apakah yang patut dimainkan oleh peranti ini?',
   'setup.change_later': 'Anda boleh melaraskannya pada bila-bila masa dalam Tetapan.',
   'setup.welcome_title': 'Selamat Datang',
-  'setup.join_session_subtitle': 'Anda akan menyertai sesi {{code}}.',
+  'setup.join_session_subtitle': 'Anda akan menyertai bilik {{code}}.',
   'setup.greeting': 'Helo!',
   'setup.hello_select_role': 'Cipta bilik atau sertai bilik sedia ada.',
   'setup.enter_code': 'Masukkan kod jemputan 6 digit',
-  'setup.enter_host_code': 'Masukkan kod jemputan',
   'setup.enter_host_code_alt': 'Imbas kod QR atau masukkan kod.',
   'setup.scan_qr': 'Imbas kod QR',
   'setup.camera_permission_denied': 'Kebenaran kamera ditolak',
@@ -763,7 +765,7 @@ const ms: Record<I18nKey, string> = {
   'error.audio_decode_fail': 'Gagal menyahkod audio!',
   'error.all_tracks_failed': 'Tiada trek yang boleh dimainkan dalam senarai main',
   'error.audio_engine_prepare': 'Tidak dapat menyediakan enjin audio',
-  'error.session_create_fail': 'Tidak dapat mencipta sesi',
+  'error.session_create_fail': 'Tidak dapat mencipta bilik',
   'error.network_generic': 'Ralat rangkaian berlaku',
 
   'error.host_unreachable': 'Tidak dapat menyambung ke peranti hos',
@@ -773,14 +775,14 @@ const ms: Record<I18nKey, string> = {
   'error.peer_not_ready': 'Sambungan peranti belum sedia',
   'error.network_init_failed': 'Rangkaian gagal dimulakan',
   'error.no_host_id': 'ID hos tidak ditemui',
-  'error.peer_unavailable': 'Tidak dapat menemui sesi\nSila semak kod sekali lagi',
-  'error.host_left': 'Hos nampaknya telah meninggalkan sesi',
+  'error.peer_unavailable': 'Tidak dapat menemui bilik\nSila semak kod sekali lagi',
+  'error.host_left': 'Hos nampaknya telah meninggalkan bilik',
   'error.host_away': 'Hos tidak bersambung sekarang',
   'error.network_issue': 'Terdapat masalah rangkaian\nSila periksa sambungan internet anda',
   'error.signal_server_fail': 'Tidak dapat mencapai pelayan isyarat\nSila cuba lagi sebentar nanti',
   'error.service_maintenance': 'Perkhidmatan sedang diselenggara',
   'error.server_disconnected': 'Terputus daripada pelayan',
-  'error.session_id_unavailable': 'ID sesi tidak tersedia\nSila cuba lagi',
+  'error.session_id_unavailable': 'Kod bilik tidak tersedia\nSila cuba lagi',
   'error.webrtc_failed': 'Sambungan WebRTC gagal\nPeriksa tetapan pelayar anda',
   'error.browser_unsupported':
     'Pelayar ini tidak boleh membuat sambungan masa nyata\nCuba Chrome atau Safari',
@@ -790,6 +792,7 @@ const ms: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Tambah fail setempat',
   'dialog.file_drop.message': 'Tambah {{count}} fail?',
   'dialog.file_drop.supported_message': 'Tambah {{count}} fail yang disokong?',
+  'dialog.file_drop.next': 'Fail akan berada di akhir senarai main.',
   'dialog.files_not_added.title': '{{count}} fail tidak dapat ditambah',
   'dialog.files_not_added.unsupported': 'Format tidak disokong',
   'dialog.files_not_added.playlist_full': 'Senarai main penuh',
@@ -808,12 +811,14 @@ const ms: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Penyelenggaraan perkhidmatan',
   'dialog.return_home_title': 'Tinggalkan Bilik',
   'dialog.return_home_msg': 'Kembali ke skrin permulaan?',
+  'dialog.leave_room_msg': 'Tinggalkan bilik ini?',
+  'dialog.return_home_next': 'Anda boleh mencipta bilik baharu atau menyertai bilik sedia ada.',
   'dialog.return_home_detail': 'Sambungan anda dengan bilik semasa akan diputuskan.',
   'dialog.return_home_host_detail':
     'Jika anda keluar, bilik akan ditutup dan semua orang akan terputus.',
   'dialog.return_home_uploads': 'Muat naik {{count}} trek akan dibatalkan.',
   'dialog.leaving_session': 'Meninggalkan bilik...',
-  'dialog.refreshing_session': 'Memuat semula sesi...',
+  'dialog.refreshing_session': 'Memuat semula bilik...',
   'dialog.background_resume_title': 'Aplikasi beralih ke latar belakang seketika',
   'dialog.audio_recovery_title': 'Audio terjeda secara tidak dijangka',
   'dialog.audio_recovery_message':
@@ -861,7 +866,8 @@ const ms: Record<I18nKey, string> = {
   'dialog.step_next': 'Seterusnya',
   'dialog.step_back': 'Kembali',
   'dialog.room_password_title': 'Masukkan Kata Laluan Bilik',
-  'dialog.room_password_msg': 'Kata laluan diperlukan untuk menyertai bilik ini.',
+  'dialog.room_password_msg':
+    'Kata laluan diperlukan untuk menyertai bilik ini.\nMinta kata laluan daripada hos.',
   'dialog.room_password_retry_msg': 'Kata laluan itu tidak sepadan',
   'dialog.room_password_timeout_msg':
     'Masa sambungan tamat. Masukkan semula kata laluan untuk mencuba lagi.',
@@ -871,7 +877,7 @@ const ms: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Anda telah memasukkan kata laluan yang salah terlalu banyak kali\nCuba lagi sebentar nanti',
   'dialog.session_lost_msg':
-    'Aplikasi tertutup seketika atau kehilangan sambungan, jadi sambungan peranti ini dengan peranti lain telah terputus. Mulakan semula untuk membuka sesi baharu.',
+    'Aplikasi tertutup seketika atau kehilangan sambungan, jadi sambungan peranti ini dengan peranti lain telah terputus. Mulakan semula untuk membuka bilik baharu.',
   'dialog.session_lost_guest_msg':
     'Aplikasi tertutup seketika atau kehilangan sambungan, jadi sambungan peranti ini dengan peranti lain telah terputus. Mulakan semula untuk menyertai bilik ini sekali lagi.',
   'dialog.session_lost_btn': 'Mulakan semula',
@@ -879,9 +885,10 @@ const ms: Record<I18nKey, string> = {
   // ─── Bilik PRO ───────────────────────────────────────────────────
   // English fallback for the new PRO account confirmation copy.
   'pro.activation_account_title': 'Pilih akaun untuk bilik PRO ini',
-  'pro.activation_account_message': 'Daftarkan bilik ini di bawah akaun “{{name}}”?',
+  'pro.activation_account_message':
+    'Daftarkan bilik ini di bawah akaun “{{name}}”?\nAkaun itu akan menjadi pemilik bilik.',
   'pro.activation_account_login_message':
-    'Log masuk dengan akaun yang anda mahu gunakan untuk mendaftarkan bilik ini.',
+    'Log masuk dengan akaun yang anda mahu gunakan untuk mendaftarkan bilik ini.\nAkaun itu akan menjadi pemilik bilik.',
   'pro.activation_account_continue': 'Daftarkan',
   'pro.activation_account_switch': 'Akaun lain',
   'pro.activation_account_unavailable':
@@ -909,7 +916,8 @@ const ms: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Pautan telah tamat tempoh atau sudah digunakan. Minta pautan baharu daripada MUSIXQUARE jika diperlukan.',
   'pro.not_ready_title': 'Bilik PRO ini belum sedia',
-  'pro.not_ready_message': 'Pemilik bilik perlu mengaktifkannya terlebih dahulu.',
+  'pro.not_ready_message':
+    'Pemilik bilik perlu mengaktifkannya terlebih dahulu.\nJika itu anda, buka pautan yang diberi.',
   'pro.suspended_title': 'Bilik PRO ini tidak tersedia',
   'pro.suspended_message':
     'Minta bantuan daripada pemilik bilik. Jika anda pemilik bilik, hubungi contact@musixquare.com.',
@@ -918,12 +926,13 @@ const ms: Record<I18nKey, string> = {
   'pro.reconnecting': 'Menyambung semula...',
   'pro.connecting_server': 'Menyambung ke pelayan...',
   'pro.pin_title': 'Masukkan kata laluan bilik',
-  'pro.pin_message': 'Masukkan kata laluan 8 digit untuk bilik PRO ini.',
+  'pro.pin_message':
+    'Kata laluan diperlukan untuk menyertai bilik ini.\nMinta kata laluan daripada pemilik bilik.',
   'pro.pin_retry_message': 'Kata laluan itu tidak betul',
   'pro.pin_owner_login': 'Log masuk sebagai pemilik bilik',
   'pro.pin_owner_login_other_account': 'Akaun ini tidak boleh menyertai tanpa kata laluan',
   'pro.pin_change_title': 'Tukar kata laluan bilik',
-  'pro.pin_change_message': 'Tetapkan kata laluan 8 digit baharu.',
+  'pro.pin_change_message': 'Tetapkan kata laluan baharu.\nHanya yang tahu boleh menyertai.',
   'pro.pin_changed': 'Kata laluan bilik ditukar',
   'pro.pin_enable_title': 'Tetapkan kata laluan bilik',
   'pro.pin_enabled': 'Kata laluan bilik ditetapkan',
@@ -943,7 +952,8 @@ const ms: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'Kata laluan baharu untuk bilik telah ditetapkan daripada peranti anda yang lain, jadi peranti ini juga keluar daripada bilik. Sebagai pemilik bilik, anda boleh menyertai semula tanpa kata laluan.',
   'pro.removed_title': 'Anda dikeluarkan daripada bilik ini',
-  'pro.removed_message': 'Pemilik bilik atau pentadbir telah mengeluarkan anda daripada bilik ini.',
+  'pro.removed_message':
+    'Pemilik bilik atau pentadbir telah mengeluarkan anda daripada bilik ini.\nAnda akan kembali ke skrin permulaan.',
   'pro.device_removed_message':
     'Peranti lain yang log masuk ke akaun anda telah memutuskan sambungan peranti ini daripada bilik.',
   'pro.owner_only': 'Hanya pemilik bilik boleh melakukan tindakan itu',
@@ -961,7 +971,8 @@ const ms: Record<I18nKey, string> = {
   'pro.join_rate_limited_later':
     'Terlalu banyak percubaan untuk menyertai\nCuba lagi sebentar nanti',
   'pro.active_tab_title': 'Sambungan sebelumnya masih ada',
-  'pro.active_tab_message': 'Jika anda meneruskan di sini, sambungan sebelumnya akan diputuskan.',
+  'pro.active_tab_message':
+    'Bilik ini nampaknya dibuka di tab lain.\nJika anda meneruskan di sini, sambungan sebelumnya akan diputuskan.',
   'pro.active_tab_replaced': 'Bilik PRO ini sudah dibuka dalam tab lain',
   'pro.use_this_tab': 'Terus di sini',
   'pro.upload.maintenance': 'Perkhidmatan sedang diselenggara. Cuba lagi sebentar nanti.',

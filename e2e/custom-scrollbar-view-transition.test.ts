@@ -371,8 +371,8 @@ test.describe('custom scrollbars in a tab change on a phone', () => {
 test('reveals a setup step’s bar without its own fade while the step transition runs', async ({
   page,
 }) => {
-  // A short phone, where the join step overflows (setup-scroll-edge.test.ts).
-  await page.setViewportSize({ width: 320, height: 568 });
+  // The upper half of a small phone, where even the shortest join step overflows.
+  await page.setViewportSize({ width: 320, height: 280 });
   await openApp(page);
   await waitForRest(page);
 

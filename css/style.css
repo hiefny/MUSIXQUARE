@@ -11,10 +11,30 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
 @layer safety, base, desktop, components, responsive, states;
 
+/* How far a window is from its card, 0, to the edges of the screen, 1. As
+   numbers they can move in the two notices that have no script. */
+@property --dialog-dock-x {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --dialog-dock-y {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
 @layer base {
   :root {
     /* Press shares the hover color. Keep the same scale at every breakpoint. */
     --press-scale: 0.98;
+    /* How long a color takes to change on every button, row and switch, on a
+       hover or a press and after it: the surface, the label, the icon, a line,
+       the light theme's shadow and the dimming of what cannot be used now
+       change together (owner decision 2026-12-30). A size or a place keeps a
+       time of its own. */
+    --color-change: 0.2s ease;
     /* How faint a control is that cannot be used now (owner decision
        2026-12-26). One strength: a control inside a faded group does not
        fade again. */
@@ -305,7 +325,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --shadow-nav: 0 -1px 3px rgb(21 31 48 / 2.4%), 0 -4px 14px rgb(21 31 48 / 2.4%);
     --shadow-panel: 0 0 3px rgb(21 31 48 / 3%), 0 0 18px rgb(21 31 48 / 4.2%);
     --shadow-card: 0 1px 3px rgb(21 31 48 / 3%), 0 3px 12px rgb(21 31 48 / 3%);
-    --shadow-dialog: drop-shadow(0 3px 12px rgb(21 31 48 / 5.4%));
     --shadow-speaker: drop-shadow(0 1px 2px rgb(21 31 48 / 4.2%));
     /* Header, navigation and cards */
     --surface-1: #ffffff;
@@ -564,8 +583,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: pointer;
     opacity: 1;
     transition:
-      color 0.15s ease,
-      opacity 0.15s ease;
+      color var(--color-change),
+      opacity var(--color-change);
   }
 
   .clearable-editor-button[hidden] {
@@ -1335,7 +1354,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      the safe row. The same boundary owns the compact sidebar's content. */
   .header-safe-content {
     position: absolute;
-    inset: var(--safe-top) var(--safe-physical-right) 0 var(--safe-physical-left);
+    top: var(--safe-top);
+    right: var(--safe-physical-right);
+    bottom: 0;
+    left: var(--safe-physical-left);
     padding: 0 24px;
     display: flex;
     align-items: center;
@@ -1384,7 +1406,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: center;
     color: var(--text-sub);
     transition:
-      color 0.18s ease,
+      color var(--color-change),
+      opacity var(--color-change),
       transform 0.18s ease;
     border-radius: var(--radius-pill);
   }
@@ -1621,7 +1644,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: nowrap;
     cursor: pointer;
     transition:
-      background-color 0.18s ease,
+      background-color var(--color-change),
       transform 0.18s ease;
   }
 
@@ -1866,7 +1889,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     align-items: center;
     gap: 6px;
-    transition: all 0.3s;
+    transition:
+      background-color var(--color-change),
+      color var(--color-change),
+      opacity var(--color-change),
+      transform 0.3s;
     cursor: pointer;
     touch-action: manipulation;
     max-width: min(220px, 34vw);
@@ -2073,7 +2100,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font: inherit;
     cursor: pointer;
     transition:
-      background-color 0.18s ease,
+      background-color var(--color-change),
       transform 0.18s ease;
   }
 
@@ -2234,7 +2261,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     letter-spacing: 0.1em;
     padding: 2px 0;
     border-radius: var(--radius-s);
-    transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition:
+      color var(--color-change),
+      opacity var(--color-change);
   }
 
   .invite-code-value.copied {
@@ -2268,7 +2297,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.2s;
+    transition:
+      color var(--color-change),
+      opacity var(--color-change),
+      transform 0.2s;
     position: relative;
   }
 
@@ -2282,7 +2314,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: 50%;
     background: var(--surface-2);
     transform: translate(-50%, -50%);
-    transition: background 0.2s;
+    transition: background-color var(--color-change);
   }
 
   .tab-action-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
@@ -2708,6 +2740,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* A sideways drag must not become a back swipe, while an up or down swipe
        that starts on a slider still scrolls the page (src/ui/range-drag.ts). */
     touch-action: pan-y !important;
+    transition: opacity var(--color-change);
     overflow: visible;
   }
 
@@ -2789,8 +2822,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     box-shadow: none;
     transition:
       transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-      filter 0.2s,
-      background-color 0.2s;
+      filter var(--color-change),
+      background-color var(--color-change);
   }
 
   input[type='range']::-moz-range-thumb {
@@ -2805,8 +2838,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     box-shadow: none;
     transition:
       transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-      filter 0.2s,
-      background-color 0.2s;
+      filter var(--color-change),
+      background-color var(--color-change);
   }
 
   .time-info {
@@ -2919,7 +2952,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: pointer;
     padding: 8px;
     opacity: 0.8;
-    transition: opacity 0.2s, transform 0.12s ease;
+    transition:
+      opacity var(--color-change),
+      transform 0.12s ease;
     border-radius: var(--radius-pill);
   }
 
@@ -2954,7 +2989,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: transform 0.2s;
+    transition:
+      background-color var(--color-change),
+      transform 0.2s;
   }
 
   :where(html[data-hover-pointer])
@@ -3070,7 +3107,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     gap: 16px;
     cursor: pointer;
     transition:
-      background 0.2s,
+      background-color var(--color-change),
       opacity 0.18s ease;
     border-bottom: 1px solid transparent;
     touch-action: pan-y;
@@ -3092,8 +3129,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      (44px controls, 8px of margin back on each side), so nothing below it
      moves. Not on the entry, which would clip the selection fill that
      reaches into the gap above it. Only while tracks are selected: a skipped
-     row is drawn a moment after a far jump (End, Home) reaches it. */
-  .playlist-ul:is(.has-removal-selection, .has-removal-exit) .track-item {
+     row is drawn a moment after a far jump (End, Home) reaches it. Never on
+     the row with the focus: Safari left a row blank, in full view, once the
+     focus moved on from it. */
+  .playlist-ul:is(.has-removal-selection, .has-removal-exit) .track-item:not(:focus-within) {
     content-visibility: auto;
     contain-intrinsic-block-size: auto 28px;
   }
@@ -3145,6 +3184,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1;
     transform: scale(1);
     transition:
+      color var(--color-change),
       opacity 0.14s ease,
       transform 0.14s ease;
   }
@@ -3233,7 +3273,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-muted);
     cursor: grab;
     touch-action: none;
-    transition: color 0.15s ease;
+    transition: color var(--color-change);
   }
 
   .playlist-reorder-handle:active,
@@ -3364,6 +3404,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     min-width: 0;
     cursor: pointer;
     border-radius: var(--radius-pill);
+    transition: color var(--color-change);
   }
 
   /* Older TVs also omit the 16px flex gap between the handle and button. */
@@ -3501,7 +3542,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .pro-upload-name {
     color: var(--text-muted);
-    transition: color 0.18s ease;
+    transition: color var(--color-change);
   }
 
   .playlist-row-spinner {
@@ -3614,7 +3655,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     align-items: center;
     gap: 10px;
-    transition: all 0.2s;
+    transition:
+      background-color var(--color-change),
+      color var(--color-change);
   }
 
   /* The loading and hint rows do nothing, so only a video row and the failure
@@ -3646,6 +3689,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: grid;
     place-items: center;
     color: var(--text-muted);
+    transition: color var(--color-change);
   }
 
   .sub-idx-number {
@@ -3703,7 +3747,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     justify-content: center;
     border-radius: var(--radius-pill);
     cursor: pointer;
-    transition: color 0.2s ease, transform 0.12s ease;
+    transition:
+      color var(--color-change),
+      transform 0.12s ease;
     color: var(--text-muted);
     background: transparent;
     border: none;
@@ -3901,8 +3947,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: pointer;
     opacity: 1;
     transition:
-      opacity 0.15s,
-      color 0.15s,
+      opacity var(--color-change),
+      color var(--color-change),
       transform 0.12s ease;
     color: var(--text-muted);
     padding: 0;
@@ -3955,7 +4001,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-muted);
     cursor: pointer;
     touch-action: none;
-    transition: color 0.15s ease;
+    transition: color var(--color-change);
   }
 
   .btn-playlist-select svg {
@@ -3972,7 +4018,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     stroke: currentColor;
     stroke-linecap: butt;
     stroke-linejoin: miter;
-    transition: opacity 0.16s ease;
+    transition: opacity var(--color-change);
   }
 
   /* The check is heavier than the line icons (2.2px at 22px), like the
@@ -4046,7 +4092,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       var(--fill-bottom-radius);
     background: transparent;
     pointer-events: none;
-    transition: background-color 0.16s ease;
+    transition: background-color var(--color-change);
   }
 
   .playlist-entry.is-removal-selected::before {
@@ -4246,7 +4292,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     letter-spacing: var(--button-label-letter-spacing);
     white-space: nowrap;
     cursor: pointer;
-    transition: opacity 0.15s ease;
+    transition: opacity var(--color-change);
   }
 
   /* The longest count titles and toggle labels are wider than a narrow
@@ -4373,9 +4419,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: var(--radius-pill);
     cursor: pointer;
     transition:
-      background-color 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-      border-color 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-      color 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+      background-color var(--color-change),
+      border-color var(--color-change),
+      color var(--color-change),
       scale 0.2s ease;
   }
 
@@ -4508,8 +4554,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding: 3px;
     cursor: pointer;
     transition:
-      background 0.18s ease,
-      opacity 0.18s ease;
+      background-color var(--color-change),
+      opacity var(--color-change);
     appearance: none;
     -webkit-appearance: none;
   }
@@ -4522,7 +4568,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--text-muted);
     transition:
       transform 0.18s ease,
-      background 0.18s ease;
+      background-color var(--color-change);
   }
 
   html[dir='rtl'] .room-password-toggle {
@@ -4606,6 +4652,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        stays in place when it switches between the two. */
     min-width: 150px;
     text-align: center;
+    transition: color var(--color-change);
   }
 
   /* A PRO room never shows the digits, so its pencil stands close to the dots. */
@@ -4643,8 +4690,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     justify-content: center;
     padding: 0;
     transition:
-      background 0.15s ease,
-      color 0.15s ease,
+      background-color var(--color-change),
+      color var(--color-change),
+      opacity var(--color-change),
       transform 0.15s ease;
     appearance: none;
     -webkit-appearance: none;
@@ -4748,8 +4796,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     appearance: none;
     -webkit-appearance: none;
     transition:
-      color 0.2s ease,
-      background-color 0.2s ease,
+      color var(--color-change),
+      background-color var(--color-change),
       transform 0.12s ease;
     border-radius: var(--radius-pill);
   }
@@ -4816,7 +4864,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       visibility 0s;
   }
 
-  /* A panel that settings sync locks is dimmed like the buttons above it. */
+  /* A panel that settings sync locks is dimmed like the buttons above it, in
+     the time it takes to open and close. */
   .reveal-panel.host-ctrl-locked:not(.collapsed) {
     opacity: var(--unavailable-opacity);
   }
@@ -4948,6 +4997,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     grid-template-columns: 1fr 1fr;
     gap: 12px;
     padding: 12px 0;
+    /* Locked as a whole (.host-ctrl-locked). */
+    transition: opacity var(--color-change);
   }
 
   .ch-opt {
@@ -4966,7 +5017,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: center;
     justify-content: center;
     gap: 8px;
-    transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition:
+      background-color var(--color-change),
+      border-color var(--color-change),
+      color var(--color-change),
+      font-weight var(--color-change),
+      transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
     border: 2px solid transparent;
     /* Native-button resets — .ch-opt is <button> for Tab-focus a11y. */
     appearance: none;
@@ -4978,7 +5034,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     height: 32px;
     fill: currentColor;
     opacity: 1;
-    transition: opacity 0.2s;
+    transition: opacity var(--color-change);
     flex-shrink: 0;
   }
 
@@ -5083,12 +5139,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--control-active);
   }
 
-  .ch-opt.active svg,
-  .ch-opt.selected svg {
-    opacity: 1;
-    fill: var(--primary);
-  }
-
   .slider-header {
     display: flex;
     /* A name in a script with a taller line still shares its line with the
@@ -5139,7 +5189,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     min-height: var(--list-row-height);
     border-radius: var(--radius-pill);
     background: transparent;
-    transition: background 0.2s;
+    transition: background-color var(--color-change);
     border-bottom: 1px solid transparent;
   }
 
@@ -5269,7 +5319,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: center;
     gap: 10px;
     min-width: 0;
-    transition: all 0.2s;
+    transition: color var(--color-change);
   }
 
   .device-subrow.is-current-device,
@@ -5365,7 +5415,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-muted);
     cursor: pointer;
     transition:
-      color 0.15s ease,
+      color var(--color-change),
       transform 0.15s ease;
     border-radius: var(--radius-pill);
   }
@@ -5410,7 +5460,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .d-op-btn {
     cursor: pointer;
-    transition: all 0.15s;
+    transition:
+      color var(--color-change),
+      opacity var(--color-change),
+      transform 0.15s ease;
   }
 
   /* Administrator grant is a compact, intact crown state action. */
@@ -5454,7 +5507,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border: none;
     border-radius: var(--radius-pill);
     cursor: pointer;
-    transition: color 0.15s, transform 0.12s ease;
+    transition:
+      color var(--color-change),
+      transform 0.12s ease;
     color: var(--text-muted);
     padding: 0;
   }
@@ -5546,7 +5601,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     letter-spacing: var(--button-label-letter-spacing);
     cursor: pointer;
     transition:
-      background 0.2s,
+      background-color var(--color-change),
+      opacity var(--color-change),
       transform 0.2s;
   }
 
@@ -5600,7 +5656,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     letter-spacing: var(--button-label-letter-spacing);
     cursor: pointer;
     transition:
-      background 0.2s,
+      background-color var(--color-change),
+      opacity var(--color-change),
       transform 0.2s;
   }
 
@@ -5703,8 +5760,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     letter-spacing: var(--button-label-letter-spacing);
     cursor: pointer;
     transition:
-      background 0.2s ease,
-      color 0.2s ease,
+      background-color var(--color-change),
+      color var(--color-change),
+      opacity var(--color-change),
       transform 0.2s ease;
   }
 
@@ -5953,7 +6011,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: 1;
     min-height: 44px;
     cursor: pointer;
-    transition: color 0.2s;
+    transition:
+      color var(--color-change),
+      opacity var(--color-change);
     color: #6b7684;
     border-radius: 0;
   }
@@ -5967,6 +6027,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .nav-item span {
     display: block;
+    transition: color var(--color-change);
     max-width: calc(100% + 0.2em);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -6000,7 +6061,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .nav-item.active svg {
-    fill: var(--primary);
     transform: none;
   }
 
@@ -6127,15 +6187,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The language window can stay open with its answer in a toast: a language
      that did not load. On a screen this low the toast's usual place is the
      window's Done button, so the toast stands 8px above that button, over the
-     list. A lower screen shows no translate link under the button, and the
-     usual place is above it already. The window is up to 500px high in the
-     middle of the screen, and its button starts 116px above its bottom edge.
-     css/desktop.css repeats this for the lowest wide windows. */
-  @media (min-height: 420px) and (max-height: 799.98px) {
+     list. The window is up to 500px high in the middle of the screen, and its
+     button starts 116px above its bottom edge, or a little lower where the
+     screen has made the window smaller. css/desktop.css repeats this for the
+     lowest wide windows. */
+  @media (max-height: 799.98px) {
     body:has(.language-dialog-overlay.show) #toast {
       bottom: max(
         var(--toast-rest-bottom),
-        calc((var(--app-height, 100dvh) - min(500px, calc(var(--app-height, 100dvh) - 48px))) / 2 + 124px)
+        calc((var(--app-height, 100dvh) - min(500px, calc(var(--app-height, 100dvh) - 24px))) / 2 + 124px)
       );
     }
   }
@@ -6222,20 +6282,58 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow: hidden !important;
   }
 
-  .dialog-overlay {
+  /* A window keeps its full size for as long as the screen has room for it.
+     Where it has not, src/ui/dialog-fit.ts first lets it come closer to the
+     top and bottom of the screen, 24px to 12px. A window that still does not
+     fit goes to the edges themselves: --dialog-dock-y moves from 0, the card,
+     to 1, and on the way its corners and pills turn into rectangles and its
+     buttons reach the bottom and both sides without a gap. On a narrow screen
+     --dialog-dock-x takes it to the two sides in the same way. From there on
+     --dialog-squeeze rises from 0px to 100px by what is missing and no more,
+     and the space over the title (30 to 12px), the space over the actions (24
+     to 12px) and the buttons (56 to 44px) give up their shares in step. Only a
+     window at its smallest makes its text or list scroll sooner (owner
+     decisions 2026-12-30). */
+  .bootstrap-failure,
+  .noscript-fallback,
+  .dialog-overlay,
+  .manual-sync-overlay {
     --dialog-edge-gap: 24px;
+    --dialog-dock-x: 0;
+    --dialog-dock-y: 0;
+    --dialog-squeeze: 0px;
+    --dialog-dock: max(var(--dialog-dock-x), var(--dialog-dock-y));
+    --dialog-card: calc(1 - var(--dialog-dock));
+    --dialog-left-gap: calc(max(24px, var(--safe-physical-left)) * (1 - var(--dialog-dock-x)));
+    --dialog-right-gap: calc(max(24px, var(--safe-physical-right)) * (1 - var(--dialog-dock-x)));
+    --dialog-home-bar: calc(var(--safe-bottom) * var(--dialog-dock-y));
+    --dialog-inset: calc(30px - var(--dialog-squeeze) * 0.18);
+    --dialog-action-gap: calc(24px - var(--dialog-squeeze) * 0.12);
+    --dialog-pill: calc(56px - var(--dialog-squeeze) * 0.12);
+    --dialog-row-gap: calc(12px * var(--dialog-card));
+    --dialog-column-gap: calc(10px * var(--dialog-card));
+    --dialog-side: calc(32px * var(--dialog-card));
+    --dialog-end: calc(30px * var(--dialog-card) + var(--dialog-home-bar));
+  }
+
+  .dialog-overlay {
+    --dialog-top-gap: calc(
+      max(var(--dialog-edge-gap), var(--safe-top)) * (1 - var(--dialog-dock-y))
+    );
+    --dialog-bottom-gap: calc(
+      max(var(--dialog-edge-gap), var(--safe-bottom)) * (1 - var(--dialog-dock-y))
+    );
     --dialog-available-height: calc(
-      var(--desktop-viewport-height, var(--app-height, 100dvh)) -
-        max(var(--dialog-edge-gap), var(--safe-top)) -
-        max(var(--dialog-edge-gap), var(--safe-bottom))
+      var(--desktop-viewport-height, var(--app-height, 100dvh)) - var(--dialog-top-gap) -
+        var(--dialog-bottom-gap)
     );
     position: fixed;
     inset: 0;
     display: none;
     align-items: center;
     justify-content: center;
-    padding: max(var(--dialog-edge-gap), var(--safe-top)) max(24px, var(--safe-physical-right))
-      max(var(--dialog-edge-gap), var(--safe-bottom)) max(24px, var(--safe-physical-left));
+    padding: var(--dialog-top-gap) var(--dialog-right-gap) var(--dialog-bottom-gap)
+      var(--dialog-left-gap);
     /* Match other overlays (sync/media/setup) for consistency */
     background: rgba(0, 0, 0, 0.6);
     z-index: 6000;
@@ -6268,7 +6366,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     pointer-events: none !important;
   }
 
-  /* Optional-account dialog keeps the established squircle panel while using
+  /* Optional-account dialog keeps the established panel while using
      explicit enter/exit transitions so the backdrop never grows as a shape. */
   .account-dialog-overlay {
     display: flex;
@@ -6293,6 +6391,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .dialog.account-dialog {
     position: relative;
     max-height: var(--dialog-available-height);
+    /* Only a screen lower than its title and buttons scrolls all of it. */
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     animation: none;
@@ -6359,7 +6459,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* This full declaration intentionally outranks the generic .dialog-header
        shorthand below. Keep a stable, explicit gap above the first switch and
        the focus outline that extends beyond it. */
-    padding: 30px 32px 26px;
+    padding: var(--dialog-inset) 32px calc(26px - var(--dialog-squeeze) * 0.22);
   }
 
   .administrator-permissions-header .dialog-title {
@@ -6380,9 +6480,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     min-height: 0;
     /* Reserve the 7px focus-outline footprint at both ends of the scroll
        region, then keep the title and action gaps visually balanced. */
-    padding: 8px 32px 24px;
+    padding: 8px 32px calc(24px - var(--dialog-squeeze) * 0.16);
     display: grid;
-    gap: 4px;
+    gap: calc(4px - var(--dialog-squeeze) * 0.04);
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
@@ -6395,12 +6495,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .administrator-permissions-dialog .dialog-actions {
     flex: 0 0 auto;
-    padding-top: 8px;
+    padding-top: calc(8px - var(--dialog-squeeze) * 0.08);
   }
 
   .administrator-permission-row {
     width: 100%;
-    min-height: 48px;
+    min-height: calc(48px - var(--dialog-squeeze) * 0.04);
     padding: 0 8px;
     border: 0;
     display: flex;
@@ -6415,6 +6515,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-align: start;
     cursor: pointer;
     border-radius: var(--radius-pill);
+    transition: opacity var(--color-change);
   }
 
   :where(html:not([data-keyboard-navigation='off'])) .administrator-permission-row:focus-visible {
@@ -6433,7 +6534,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: 0 0 42px;
     border-radius: var(--radius-pill);
     background: var(--surface-2);
-    transition: background 0.18s ease;
+    transition:
+      background-color var(--color-change),
+      opacity var(--color-change);
   }
 
   .administrator-permission-toggle-knob {
@@ -6446,7 +6549,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--text-muted);
     transition:
       transform 0.18s ease,
-      background 0.18s ease;
+      background-color var(--color-change);
   }
 
   .administrator-permission-row[aria-checked='true'] .administrator-permission-toggle {
@@ -6524,7 +6627,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: 0 0 auto;
     justify-content: flex-start;
     gap: 0;
-    padding: 24px 20px 0;
+    padding: calc(24px - var(--dialog-squeeze) * 0.12) 20px 0;
   }
 
   .account-dialog-static-title {
@@ -6552,7 +6655,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1;
     cursor: pointer;
     transition:
-      background-color 0.18s ease,
+      background-color var(--color-change),
+      opacity var(--color-change),
       transform 0.18s ease;
   }
 
@@ -6593,7 +6697,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .account-dialog-content {
     min-height: 0;
-    padding: 6px 32px 22px;
+    padding: 6px 32px calc(22px - var(--dialog-squeeze) * 0.1);
     overflow-y: auto;
     overscroll-behavior: contain;
     overflow-anchor: none;
@@ -6605,7 +6709,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .account-dialog-login-actions {
     flex: 0 0 auto;
-    padding: 0 32px 30px;
+    margin-top: auto;
+    padding: 0 var(--dialog-side) var(--dialog-end);
   }
 
   .account-dialog > .cscroll-track {
@@ -6635,7 +6740,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .account-dialog-stats {
     flex: 1 1 auto;
     min-height: 0;
-    margin: 18px 32px 22px;
+    margin: calc(18px - var(--dialog-squeeze) * 0.1) 32px calc(22px - var(--dialog-squeeze) * 0.12);
     padding: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -6688,7 +6793,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .account-google-button {
-    min-height: 56px;
+    min-height: var(--dialog-pill);
     margin-top: 8px;
     padding: 0 12px;
     display: grid;
@@ -6705,7 +6810,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-weight: 500;
     text-decoration: none;
     transition:
-      background-color 0.18s ease,
+      background-color var(--color-change),
+      opacity var(--color-change),
       transform 0.18s ease;
   }
 
@@ -6760,7 +6866,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .account-dialog-login-close {
     max-width: 100%;
     width: 100%;
-    margin-top: 12px;
+    margin-top: var(--dialog-row-gap);
     white-space: normal;
     -webkit-hyphens: auto;
     hyphens: auto;
@@ -6782,7 +6888,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The text above leaves 10px for the Google pill, which adds its own margin.
      The pair adds the rest of the 24px every other dialog leaves there. */
   .account-dialog-login-actions.adaptive-action-group {
-    padding-top: 14px;
+    padding-top: calc(14px - var(--dialog-squeeze) * 0.12);
   }
 
   .account-legal-links,
@@ -6800,11 +6906,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .language-translate-link a {
     color: inherit;
     text-underline-offset: 3px;
+    transition: opacity var(--color-change);
   }
 
   .account-dialog-actions {
     flex: 0 0 auto;
-    padding: 0 32px 30px;
+    margin-top: auto;
+    padding: 0 var(--dialog-side) var(--dialog-end);
   }
 
   .account-dialog-actions .dialog-primary,
@@ -6842,11 +6950,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .account-dialog-overlay,
-    .account-dialog-overlay *,
-    .administrator-permissions-overlay,
-    .administrator-permissions-overlay * {
-      /* Opening focus needs visible content, without a visibility transition. */
+    /* Opening focus needs visible content, without a visibility transition.
+       And src/ui/dialog-fit.ts measures a window right after it changes its
+       size, where the app-wide 0.01ms transition would still give the size
+       before. */
+    .dialog-overlay,
+    .dialog-overlay *,
+    .manual-sync-overlay,
+    .manual-sync-overlay * {
       transition: none !important;
     }
 
@@ -6857,224 +6968,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  /* Short screens such as landscape phones keep these windows centered like
-     every other dialog. The panel's height is capped below and its content
-     scrolls inside it, so centering cannot push the top out of view. */
-  @media (max-height: 480px) {
-    .account-dialog-overlay,
-    .administrator-permissions-overlay {
-      --dialog-edge-gap: 12px;
-    }
-
-    /* All four permissions show on a phone held sideways. The list keeps the
-       8px its focus outline needs at both ends. */
-    .dialog.administrator-permissions-dialog .administrator-permissions-header {
-      padding-block: 22px 8px;
-    }
-
-    .administrator-permissions-list {
-      padding-block: 8px;
-    }
-
-    .administrator-permission-row {
-      min-height: 44px;
-    }
-
-    .administrator-permissions-dialog .dialog-actions {
-      padding-block: 4px 22px;
-    }
-
-    .administrator-permissions-dialog .dialog-actions > button {
-      min-height: 48px;
-    }
-
-    /* The signed-in view gives up empty space so that all three statistics
-       show on a phone held sideways. The usual two rows of actions keep their
-       size: they share the height of two 56px pills. Where a long language
-       stacks all three, they take the shared dialogs' 48px. */
-    html:not(.keyboard-open)
-      .dialog.account-dialog[data-account-view='account']
-      .account-dialog-header {
-      padding-top: 12px;
-    }
-
-    html:not(.keyboard-open) .account-dialog-stats:not([hidden]) {
-      margin-block: 8px 10px;
-    }
-
-    html:not(.keyboard-open) .account-dialog-stat-row {
-      min-height: 40px;
-    }
-
-    html:not(.keyboard-open) .account-dialog-actions {
-      min-height: 146px;
-      padding-bottom: 22px;
-    }
-
-    html:not(.keyboard-open) .account-dialog-actions > button {
-      min-height: 48px;
-    }
-  }
-
-  /* Very short screens are the one place the account actions leave the shared
-     12px / 56px pill rhythm: a 6px gap and 44px touch-target pills, in both
-     the signed-in and the signed-out view, keep every action reachable
-     without scrolling the panel. */
-  @media (max-height: 350px) {
-    html:not(.keyboard-open) .dialog.account-dialog .account-dialog-header {
-      padding: 12px 12px 0;
-    }
-
-    /* The text starts where the title and the actions do, and the scrollbar
-       keeps its place outside the text. */
-    html:not(.keyboard-open) .account-dialog-content {
-      padding-inline: 24px;
-    }
-
-    html:not(.keyboard-open) .account-dialog > .cscroll-track {
-      right: 16px;
-    }
-
-    html:not(.keyboard-open) .account-dialog-stats:not([hidden]) {
-      margin: 8px 24px 10px;
-    }
-
-    html:not(.keyboard-open) .account-dialog-stat-row {
-      min-height: 40px;
-    }
-
-    html:not(.keyboard-open) .account-dialog-actions {
-      padding: 0 24px 12px;
-      gap: 6px;
-      min-height: 0;
-    }
-
-    html:not(.keyboard-open) .account-dialog-login-actions {
-      padding: 0 24px 12px;
-    }
-
-    /* Close's top margin is the signed-out view's action gap. A primary
-       Close (sign-in loading or switched off) is the only action and keeps
-       no margin, and the unavailable view's Close / Retry pair takes the
-       gap of its action group instead. */
-    html:not(.keyboard-open)
-      .account-dialog-login-actions:not(.adaptive-action-group)
-      > .account-dialog-login-close:not(.dialog-primary) {
-      margin-top: 6px;
-    }
-
-    html:not(.keyboard-open) .account-dialog-login-actions.adaptive-action-group {
-      gap: 6px;
-    }
-
-    html:not(.keyboard-open) .account-dialog-login-actions .account-google-button,
-    html:not(.keyboard-open) .account-dialog-login-actions .dialog-primary,
-    html:not(.keyboard-open) .account-dialog-login-actions .dialog-secondary {
-      min-height: 44px;
-    }
-
-    html:not(.keyboard-open) .account-dialog-actions .dialog-primary,
-    html:not(.keyboard-open) .account-dialog-actions .dialog-secondary {
-      min-height: 44px;
-    }
-
-    /* The permissions window takes the same pills. */
-    .dialog.administrator-permissions-dialog .administrator-permissions-header {
-      padding-block: 12px 4px;
-    }
-
-    .administrator-permissions-list {
-      gap: 0;
-    }
-
-    .administrator-permissions-dialog .dialog-actions {
-      padding-block: 0 12px;
-      gap: 6px;
-    }
-
-    .administrator-permissions-dialog .dialog-actions > button {
-      min-height: 44px;
-    }
-  }
-
   .dialog {
-    --dialog-squircle-corner: 34px;
+    position: relative;
     width: 100%;
-    max-width: 400px;
-    border-radius: var(--radius-l);
+    max-width: calc(380px + (100% - 380px) * var(--dialog-dock-x, 0));
+    padding-top: calc(var(--safe-top) * var(--dialog-dock-y, 0));
+    border-radius: calc(var(--radius-l) * var(--dialog-card, 1));
     background: var(--glass-bg);
     border: none;
-    clip-path: polygon(
-      0 var(--dialog-squircle-corner),
-      0.2px 29px,
-      0.8px 24.5px,
-      1.8px 20.5px,
-      3.1px 17px,
-      4.9px 14px,
-      7px 10.8px,
-      9.5px 8.5px,
-      12.4px 6.4px,
-      15.6px 4.6px,
-      19.2px 3px,
-      23px 1.7px,
-      26.8px 0.8px,
-      30.5px 0.2px,
-      var(--dialog-squircle-corner) 0,
-      calc(100% - var(--dialog-squircle-corner)) 0,
-      calc(100% - 30.5px) 0.2px,
-      calc(100% - 26.8px) 0.8px,
-      calc(100% - 23px) 1.7px,
-      calc(100% - 19.2px) 3px,
-      calc(100% - 15.6px) 4.6px,
-      calc(100% - 12.4px) 6.4px,
-      calc(100% - 9.5px) 8.5px,
-      calc(100% - 7px) 10.8px,
-      calc(100% - 4.9px) 14px,
-      calc(100% - 3.1px) 17px,
-      calc(100% - 1.8px) 20.5px,
-      calc(100% - 0.8px) 24.5px,
-      calc(100% - 0.2px) 29px,
-      100% var(--dialog-squircle-corner),
-      100% calc(100% - var(--dialog-squircle-corner)),
-      calc(100% - 0.2px) calc(100% - 29px),
-      calc(100% - 0.8px) calc(100% - 24.5px),
-      calc(100% - 1.8px) calc(100% - 20.5px),
-      calc(100% - 3.1px) calc(100% - 17px),
-      calc(100% - 4.9px) calc(100% - 14px),
-      calc(100% - 7px) calc(100% - 10.8px),
-      calc(100% - 9.5px) calc(100% - 8.5px),
-      calc(100% - 12.4px) calc(100% - 6.4px),
-      calc(100% - 15.6px) calc(100% - 4.6px),
-      calc(100% - 19.2px) calc(100% - 3px),
-      calc(100% - 23px) calc(100% - 1.7px),
-      calc(100% - 26.8px) calc(100% - 0.8px),
-      calc(100% - 30.5px) calc(100% - 0.2px),
-      calc(100% - var(--dialog-squircle-corner)) 100%,
-      var(--dialog-squircle-corner) 100%,
-      30.5px calc(100% - 0.2px),
-      26.8px calc(100% - 0.8px),
-      23px calc(100% - 1.7px),
-      19.2px calc(100% - 3px),
-      15.6px calc(100% - 4.6px),
-      12.4px calc(100% - 6.4px),
-      9.5px calc(100% - 8.5px),
-      7px calc(100% - 10.8px),
-      4.9px calc(100% - 14px),
-      3.1px calc(100% - 17px),
-      1.8px calc(100% - 20.5px),
-      0.8px calc(100% - 24.5px),
-      0.2px calc(100% - 29px),
-      0 calc(100% - var(--dialog-squircle-corner))
-    );
-    filter: var(--shadow-dialog, drop-shadow(0 20px 48px rgba(0, 0, 0, 0.32)));
     overflow: hidden;
     animation: modalSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
     display: flex;
     flex-direction: column;
-  }
-
-  .dialog:not(.language-dialog) {
-    max-width: 380px;
   }
 
   /* Keep every generic dialog action reachable even when header, input and
@@ -7097,7 +7002,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 30px 32px 8px;
+    padding: var(--dialog-inset, 30px) 32px 8px;
   }
 
   /* Korean titles break between words, like the message below them. A title
@@ -7117,7 +7022,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .dialog-message {
-    padding: 8px 32px 24px;
+    padding: 8px 32px var(--dialog-action-gap, 24px);
     font-size: 15px;
     color: var(--text-sub);
     line-height: 1.58;
@@ -7139,7 +7044,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   #signaling-recovery-overlay .dialog-message {
     flex-shrink: 1;
     min-height: 1.58em;
-    margin: 8px 24px 24px;
+    margin: 8px 24px var(--dialog-action-gap);
     padding: 0 8px;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -7151,7 +7056,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   #dialog-overlay.dialog-reading .dialog-message {
     flex-shrink: 1;
     min-height: 48px;
-    margin: 8px 24px 24px;
+    margin: 8px 24px var(--dialog-action-gap);
     padding: 0 8px;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -7240,7 +7145,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     line-height: 20px;
     font-family: inherit;
     outline: none;
-    transition: border-bottom-color 0.2s ease;
+    transition: border-bottom-color var(--color-change);
   }
 
   .dialog-input:focus {
@@ -7276,7 +7181,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     letter-spacing: 0.12em;
     text-align: center;
     outline: none;
-    transition: border-bottom-color 0.2s ease;
+    transition: border-bottom-color var(--color-change);
     appearance: none;
     -webkit-appearance: none;
     box-shadow: none;
@@ -7325,7 +7230,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: pre-line;
     word-break: keep-all;
     overflow-wrap: anywhere;
-    transition: color 0.2s ease;
+    transition: color var(--color-change);
   }
 
   :is(.setup-inline-error, .dialog-hint.error, .yt-preview-meta.error) {
@@ -7339,9 +7244,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-align: center;
   }
 
-  /* Dialogs keep one line of space, so an error never moves the buttons. */
+  /* Every field of a dialog has this line from the start, so an error does not
+     move the buttons; one that needs a second line makes the dialog that much
+     higher. They begin 44px below the field: 8px, the line and three quarters
+     of the space over the actions (owner decision 2026-12-30). */
   .dialog-hint {
     min-height: 18px;
+    margin-bottom: calc(var(--dialog-action-gap) * -0.25);
   }
 
   .dialog-input.shake {
@@ -7362,7 +7271,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     position: relative;
     display: flex;
     min-block-size: 0;
-    margin-block: 16px 24px;
+    margin-top: calc(16px - var(--dialog-squeeze) * 0.08);
+    margin-bottom: var(--dialog-action-gap);
     margin-inline: 28px;
     animation: dialogPageIn 0.24s ease-out both;
   }
@@ -7421,7 +7331,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      the padding is 1px smaller so the rows keep their height. */
   .dialog-choice-surface {
     min-block-size: 52px;
-    padding-block: 13px;
+    padding-top: calc(13px - var(--dialog-squeeze) * 0.04);
+    padding-bottom: calc(13px - var(--dialog-squeeze) * 0.04);
     padding-inline: 13px;
     display: flex;
     align-items: center;
@@ -7432,8 +7343,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: transparent;
     color: var(--text-main);
     transition:
-      background-color 0.18s ease,
-      color 0.18s ease;
+      background-color var(--color-change),
+      color var(--color-change);
   }
 
   :where(html[data-hover-pointer])
@@ -7499,7 +7410,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      the viewport is too short for that, it moves up only as far as needed. */
   #dialog-overlay.dialog-stepped .dialog {
     position: relative;
-    top: var(--dialog-step-offset, 0px);
+    top: calc(var(--dialog-step-offset, 0px) * (1 - var(--dialog-dock-y)));
   }
 
   .dialog-choice-label {
@@ -7524,6 +7435,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     block-size: 22px;
     flex-shrink: 0;
     opacity: 0;
+    transition: opacity var(--color-change);
   }
 
   .dialog-choice-radio:checked + .dialog-choice-surface .dialog-choice-check {
@@ -7534,95 +7446,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     inline-size: 22px;
     block-size: 22px;
     display: block;
-  }
-
-  /* Short landscape phones: the shared dialogs take the short-height spacing
-     the account dialog uses, so their copy and actions, or both choices of a
-     stepped dialog, usually fit without scrolling. Both pages of a stepped
-     dialog share it, so the title keeps its offset inside the panel. */
-  @media (max-height: 480px) {
-    #dialog-overlay,
-    #signaling-recovery-overlay {
-      --dialog-edge-gap: 12px;
-    }
-
-    #dialog-overlay.dialog-stepped .dialog {
-      max-height: var(--dialog-available-height);
-    }
-
-    #dialog-overlay .dialog-header,
-    #signaling-recovery-overlay .dialog-header,
-    .bootstrap-failure .dialog-header,
-    .noscript-fallback .dialog-header {
-      padding-block-start: 22px;
-    }
-
-    #dialog-overlay .dialog-message,
-    .bootstrap-failure .dialog-message,
-    .noscript-fallback .dialog-message {
-      padding-block-end: 16px;
-    }
-
-    #dialog-overlay.dialog-copy-scroll .dialog-message,
-    #signaling-recovery-overlay .dialog-message {
-      margin-block-end: 16px;
-      padding-block-end: 0;
-    }
-
-    #dialog-overlay.dialog-stepped .dialog-choice-frame {
-      margin-block: 12px 16px;
-    }
-
-    #dialog-overlay.dialog-stepped .dialog-choice-surface {
-      padding-block: 11px;
-    }
-
-    #dialog-overlay .dialog-actions,
-    #signaling-recovery-overlay .dialog-actions,
-    .bootstrap-failure .dialog-actions,
-    .noscript-fallback .dialog-actions {
-      padding-block-end: 22px;
-    }
-
-    #dialog-overlay .dialog-actions > button,
-    #signaling-recovery-overlay .dialog-actions > button,
-    .bootstrap-failure .dialog-actions > button,
-    .noscript-fallback .dialog-actions > button {
-      min-height: 48px;
-    }
-
-    #dialog-overlay .dialog-link-action {
-      margin-block-end: 16px;
-    }
-  }
-
-  /* At 350px or less a dialog without a field takes the account dialog's
-     short-screen pills (44px, 6px apart; see .account-dialog-actions above). */
-  @media (max-height: 350px) {
-    #dialog-overlay.dialog-copy-scroll .dialog-header,
-    #signaling-recovery-overlay .dialog-header {
-      padding-block-start: 12px;
-    }
-
-    #dialog-overlay.dialog-copy-scroll .dialog-message,
-    #signaling-recovery-overlay .dialog-message {
-      margin-block-end: 12px;
-    }
-
-    #dialog-overlay.dialog-copy-scroll .dialog-actions,
-    #signaling-recovery-overlay .dialog-actions {
-      padding-block-end: 12px;
-      gap: 6px;
-    }
-
-    #dialog-overlay.dialog-copy-scroll .dialog-actions > button,
-    #signaling-recovery-overlay .dialog-actions > button {
-      min-height: 44px;
-    }
-
-    #dialog-overlay.dialog-copy-scroll .dialog-link-action {
-      margin-block: 4px 6px;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -7647,7 +7470,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .dialog-actions {
-    padding: 0 32px 30px;
+    margin-top: auto;
+    padding: 0 var(--dialog-side, 32px) var(--dialog-end, 30px);
   }
 
   /* Let the browser's intrinsic sizing decide whether localized actions fit.
@@ -7660,7 +7484,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     flex-wrap: wrap;
     align-items: stretch;
-    gap: 12px 10px;
+    gap: var(--dialog-row-gap, 12px) var(--dialog-column-gap, 10px);
   }
 
   .adaptive-action-group > :is(button, a):not([hidden]) {
@@ -7705,14 +7529,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      sits 16px under the pair and keeps the dialog's 30px bottom inset, which
      moves here from the action row; the padding makes a 30px tap target
      around the 12px text. */
-  #dialog-overlay.dialog-with-link .dialog-actions {
-    padding-bottom: 0;
+  #dialog-overlay.dialog-with-link:not(.is-attached) .dialog-actions {
+    padding-bottom: var(--dialog-home-bar);
   }
 
   .dialog-link-action {
     align-self: center;
     max-width: calc(100% - 48px);
-    margin: 10px 24px 24px;
+    margin: calc(10px - var(--dialog-squeeze) * 0.06) 24px
+      calc(24px - var(--dialog-squeeze) * 0.18);
     padding: 6px 8px;
     border: none;
     border-radius: var(--radius-s);
@@ -7723,6 +7548,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;
+    transition: opacity var(--color-change);
   }
 
   .dialog-link-action[hidden] {
@@ -7734,13 +7560,109 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-offset: 2px;
   }
 
+  /* A window at the edges of the screen, beyond the shared lengths.
+     src/ui/dialog-fit.ts keeps .is-docked for as long as the window is there or
+     on its way, and .is-attached from the moment it leaves the card to the
+     moment it turns back. */
+  .is-docked .dialog {
+    min-height: calc(var(--dialog-rest) + (100% - var(--dialog-rest)) * var(--dialog-dock-y));
+  }
+
+  /* 38px is a little more than the half of a pill, so it opens at once. */
+  .is-docked .adaptive-action-group > :is(button, a),
+  .is-docked .account-dialog-login-actions > :is(button, a) {
+    border-radius: calc(38px * var(--dialog-card));
+  }
+
+  .is-docked .is-even > :is(button, a):not(.adaptive-action-group-full) {
+    min-width: calc(50% * var(--dialog-dock));
+  }
+
+  .is-docked .is-stacked > :is(button, a) {
+    flex-basis: 100%;
+  }
+
+  /* Copy and Move have one colour, so a line of the window stays between them,
+     beside each other or below each other. */
+  .is-docked .playlist-transfer-actions {
+    column-gap: max(1px, var(--dialog-column-gap));
+  }
+
+  .is-docked .playlist-transfer-actions.is-stacked {
+    row-gap: max(1px, var(--dialog-row-gap));
+  }
+
+  .is-docked .playlist-transfer-actions.is-even > :is(button, a):not(.adaptive-action-group-full) {
+    min-width: calc((50% - 0.5px) * var(--dialog-dock));
+  }
+
+  /* The lowest buttons go on under a phone's home bar; their labels stay over it. */
+  .is-docked .is-lowest {
+    min-height: calc(var(--dialog-pill) + var(--dialog-home-bar));
+    margin-bottom: calc(var(--dialog-home-bar) * -1);
+    border-bottom: var(--dialog-home-bar) solid transparent;
+  }
+
+  /* The buttons are the end of the window. A line that a card has under them
+     comes before them, and a window that scrolls as a whole keeps them in view. */
+  .is-attached .dialog-actions {
+    order: 1;
+  }
+
+  .is-attached .dialog > .dialog-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--glass-bg);
+  }
+
+  /* What gets the focus stops above them. */
+  .is-attached .dialog {
+    scroll-padding-bottom: calc(var(--dialog-pill) * 2);
+  }
+
+  .is-attached .dialog-link-action {
+    margin: -6px 24px 10px;
+  }
+
+  .is-attached .account-dialog-login-actions:not(.adaptive-action-group):not([hidden]) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .is-attached .account-legal-links {
+    order: -1;
+    margin: 0 0 16px;
+  }
+
+  /* A pressed attached button changes its colour only: one that got smaller
+     would tear a gap. */
+  .is-attached :is(.adaptive-action-group, .account-dialog-login-actions) {
+    --press-scale: 1;
+  }
+
+  /* The window and its neighbour would cut off a ring around it. Inside it, the
+     blue one takes white, as a time link on one's own chat bubble does. */
+  :where(html:not([data-keyboard-navigation='off']))
+    .is-attached
+    :is(.adaptive-action-group, .account-dialog-login-actions)
+    > :is(button, a):focus-visible {
+    outline-offset: -6px;
+  }
+
+  :where(html:not([data-keyboard-navigation='off']))
+    .is-attached
+    :is(.adaptive-action-group, .account-dialog-login-actions)
+    > :is(.dialog-primary:not(.dialog-danger), .sync-done-btn):focus-visible {
+    outline-color: white;
+  }
+
   /* The dialog owns its 30px bottom inset like every other dialog, so the
      buttons keep it whether or not a footer line (translate link, storage
      usage) follows them. */
   .language-dialog {
-    width: min(380px, 100%);
-    max-height: min(500px, calc(var(--app-height, 100dvh) - 48px));
-    padding-bottom: 30px;
+    max-height: min(calc(500px + 100vh * var(--dialog-dock-y)), var(--dialog-available-height));
+    padding-bottom: var(--dialog-end);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -7755,9 +7677,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
-    max-height: min(326px, calc(var(--app-height, 100dvh) - 186px));
-    margin: 16px 28px 0;
+    max-height: 326px;
+    margin: calc(16px - var(--dialog-squeeze) * 0.08) 28px 0;
     display: flex;
+  }
+
+  .is-docked .language-list-frame {
+    max-height: none;
+  }
+
+  /* Only a screen lower than its title and buttons scrolls all of it. */
+  .is-attached .language-dialog {
+    overflow-y: auto;
   }
 
   .language-list {
@@ -7817,7 +7748,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .language-dialog .dialog-actions {
     flex-shrink: 0;
-    margin-top: 16px;
+    margin-top: calc(16px - var(--dialog-squeeze) * 0.08);
     padding-top: 0;
     padding-bottom: 0;
     justify-content: stretch;
@@ -7825,20 +7756,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .language-translate-link {
     flex: 0 0 auto;
-    margin: 16px 32px 0;
+    margin: calc(16px - var(--dialog-squeeze) * 0.08) 32px 0;
     text-align: center;
   }
 
   .language-translate-link a {
     text-decoration: underline;
-  }
-
-  /* Strictly below 420px, including fractional viewport heights. The playlist
-     switcher's storage line shares the class for its look only and stays. */
-  @media not all and (min-height: 420px) {
-    .language-translate-link:not(.playlist-storage-usage) {
-      display: none;
-    }
   }
 
   .language-dialog .dialog-primary {
@@ -7876,19 +7799,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     appearance: none;
     -webkit-appearance: none;
     transition:
-      background-color 0.18s ease,
-      color 0.18s ease,
+      background-color var(--color-change),
+      color var(--color-change),
+      opacity var(--color-change),
       transform 0.12s ease;
   }
 
-  /* The app's own languages. Every name draws in its own script, so rows far
-     outside the view are skipped until they come near it. A set height, drawn
-     or skipped: rows that took their height from their text moved the list back
-     from its end the first time someone jumped there. */
+  /* The app's own languages. A set height: rows that took theirs from shrinking
+     in the full list moved it a little at every turn of a tablet. */
   .language-option[data-lang] {
     flex: none;
     height: 52px;
-    content-visibility: auto;
   }
 
   :where(html[data-hover-pointer]) .language-option:hover {
@@ -7995,6 +7916,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-size: 12px;
     font-weight: var(--font-weight-body);
     line-height: 1.25;
+    transition: color var(--color-change);
   }
 
   .language-option-check {
@@ -8002,6 +7924,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     height: 22px;
     flex-shrink: 0;
     opacity: 0;
+    transition: opacity var(--color-change);
   }
 
   .language-option.active .language-option-check {
@@ -8023,6 +7946,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .language-option-check.playlist-slot-select-mark {
     opacity: 1;
     color: var(--text-muted);
+    transition: color var(--color-change);
   }
 
   .language-option.active .playlist-slot-select-mark {
@@ -8036,6 +7960,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .language-option.active .playlist-slot-select-mark .playlist-select-mark {
     opacity: 1;
+  }
+
+  /* The few playlists show whole for as long as they can: on a low screen
+     their rows give up height with the rest of the window, not before it. */
+  .playlist-slot-option {
+    flex: none;
+    padding-top: calc(9px - var(--dialog-squeeze) * 0.0167);
+    padding-bottom: calc(9px - var(--dialog-squeeze) * 0.0167);
   }
 
   /* A playlist a guest may not switch to, Copy and Move until a playlist is
@@ -8065,75 +7997,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: none;
   }
 
-  /* Short landscape phones: the playlist windows take the short-height spacing
-     the account and stepped dialogs use, so the list keeps the room. */
-  @media (max-height: 480px) {
-    .playlist-slots-overlay,
-    .playlist-transfer-overlay {
-      --dialog-edge-gap: 12px;
-    }
-
-    .playlist-slots-dialog,
-    .playlist-transfer-dialog {
-      max-height: var(--dialog-available-height);
-      padding-bottom: 22px;
-    }
-
-    .playlist-slots-dialog .dialog-header,
-    .playlist-transfer-dialog .dialog-header {
-      padding-block-start: 22px;
-    }
-
-    .playlist-slots-dialog .language-list-frame,
-    .playlist-transfer-dialog .language-list-frame {
-      max-height: none;
-      margin-top: 12px;
-    }
-
-    .playlist-slots-dialog .dialog-actions,
-    .playlist-transfer-dialog .dialog-actions {
-      margin-top: 12px;
-    }
-
-    .playlist-slots-dialog .dialog-actions > button,
-    .playlist-transfer-dialog .dialog-actions > button {
-      min-height: 48px;
-    }
-  }
-
-  /* The switcher's explanation gives its lines to the list on low screens; it
-     still describes the window to a screen reader. The reason a person may not
-     switch stays: nothing else on the screen says it. */
-  @media not all and (min-height: 420px) {
-    .playlist-slots-dialog .dialog-message:not(.is-reason) {
-      display: none;
-    }
-  }
-
-  /* At 350px or less they take the account dialog's short-screen pills (44px,
-     6px apart; see .account-dialog-actions above). */
-  @media (max-height: 350px) {
-    .playlist-slots-dialog,
-    .playlist-transfer-dialog {
-      padding-bottom: 12px;
-    }
-
-    .playlist-slots-dialog .dialog-header,
-    .playlist-transfer-dialog .dialog-header {
-      padding-block-start: 12px;
-    }
-
-    .playlist-slots-dialog .dialog-actions,
-    .playlist-transfer-dialog .dialog-actions {
-      gap: 6px;
-    }
-
-    .playlist-slots-dialog .dialog-actions > button,
-    .playlist-transfer-dialog .dialog-actions > button {
-      min-height: 44px;
-    }
-  }
-
   .dialog-secondary {
     /* Keep the existing stacking context for stable idle label rendering. */
     position: relative;
@@ -8142,7 +8005,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--surface-2);
     color: var(--text-main);
     border-radius: var(--radius-pill);
-    min-height: 56px;
+    min-height: var(--dialog-pill, 56px);
     padding: 0 28px;
     font-size: var(--button-label-size);
     font-weight: var(--font-weight-label);
@@ -8151,10 +8014,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: pointer;
     min-width: 100px;
     transition:
-      background-color 0.18s ease,
-      border-color 0.18s ease,
+      background-color var(--color-change),
+      border-color var(--color-change),
+      color var(--color-change),
+      opacity var(--color-change),
       transform 0.2s,
-      box-shadow 0.2s;
+      box-shadow var(--color-change);
   }
 
   /* Destructive secondary action (account deletion). Only the colors change:
@@ -8166,9 +8031,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--control-danger-dialog);
     color: var(--danger-foreground);
     transition:
-      background-color 0.18s ease,
+      background-color var(--color-change),
+      color var(--color-change),
+      opacity var(--color-change),
       transform 0.2s,
-      box-shadow 0.2s;
+      box-shadow var(--color-change);
   }
 
   .dialog-primary {
@@ -8179,7 +8046,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--primary-filled);
     color: #fff;
     border-radius: var(--radius-pill);
-    min-height: 56px;
+    min-height: var(--dialog-pill, 56px);
     padding: 0 28px;
     font-size: var(--button-label-size);
     font-weight: var(--font-weight-label);
@@ -8188,7 +8055,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: pointer;
     min-width: 100px;
     transition:
-      background-color 0.18s ease,
+      background-color var(--color-change),
+      color var(--color-change),
+      opacity var(--color-change),
       transform 0.2s;
   }
 
@@ -8234,7 +8103,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--control-danger-dialog);
     color: var(--danger-foreground);
     transition:
-      background-color 0.18s ease,
+      background-color var(--color-change),
+      opacity var(--color-change),
       transform 0.2s;
   }
 
@@ -8560,7 +8430,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--surface-3);
     cursor: pointer;
     position: relative;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition:
+      background-color var(--color-change),
+      width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   /* A mouse has only the dots where the arrows are hidden, so each one takes
@@ -8637,8 +8510,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: pointer;
     border-radius: var(--radius-pill);
     transition:
-      color 0.2s,
-      background 0.15s,
+      color var(--color-change),
+      background-color var(--color-change),
       transform 0.12s ease;
   }
 
@@ -8697,7 +8570,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border: none;
     transition:
       transform 0.2s,
-      background 0.2s;
+      background-color var(--color-change),
+      opacity var(--color-change);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -8717,7 +8591,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: pointer;
     transition:
       transform 0.2s,
-      background 0.2s;
+      background-color var(--color-change),
+      opacity var(--color-change);
   }
 
   :where(html[data-hover-pointer])
@@ -8874,6 +8749,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .setup-guest-qr-stage {
+    --setup-scanner-color: var(--text-main);
     display: grid;
     place-items: center;
     width: min(272px, 56vw, 36vh);
@@ -9016,18 +8892,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: 0;
   }
 
+  /* The tracks are what the padding leaves, however little that is: the icon
+     and the spinner reach evenly past a smaller one, and stay in the middle. */
   .setup-qr-scan-button {
     position: relative;
     display: grid;
+    grid-template: 100% / 100%;
     place-items: center;
     padding: 22px;
     border: 0;
     background: var(--setup-tile);
-    color: var(--text-main);
+    color: var(--setup-scanner-color);
     cursor: pointer;
     transition:
-      color 0.2s ease,
-      background-color 0.2s ease,
+      color var(--color-change),
+      background-color var(--color-change),
+      opacity var(--color-change),
       transform 0.2s ease;
   }
 
@@ -9051,7 +8931,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .setup-qr-scan-symbol {
     width: 46%;
+    min-width: 22px;
     height: 46%;
+    min-height: 22px;
     fill: currentColor;
   }
 
@@ -9065,9 +8947,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .setup-qr-camera {
     position: relative;
+  }
+
+  /* The box cuts the picture, and the X stands out past its corner. A tap on
+     the picture, as if to focus it, leaves the camera on (owner decision
+     2026-12-30). */
+  .setup-qr-camera-view {
+    position: absolute;
+    inset: 0;
     overflow: hidden;
     background: #050505;
     color: #fff;
+    pointer-events: none;
   }
 
   /* Hidden takes either out of rendering, although the scan button sets its
@@ -9087,7 +8978,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The box is seldom a whole number of screen pixels wide, so a picture of
      its exact size can leave a dark line along an edge. It reaches 1px past
      every side instead, and the box clips it. */
-  .setup-qr-camera > video {
+  .setup-qr-camera-view > video {
     position: absolute;
     top: -1px;
     left: -1px;
@@ -9110,7 +9001,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
     mask-composite: exclude;
-    pointer-events: none;
   }
 
   .setup-qr-camera-frame {
@@ -9119,7 +9009,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     width: 100%;
     height: 100%;
     color: #fff;
-    pointer-events: none;
     transition: color 0.12s ease-out;
   }
 
@@ -9136,26 +9025,65 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin: auto;
   }
 
-  .setup-qr-camera:not(.is-camera-starting) > .setup-qr-camera-spinner {
+  .setup-qr-camera:not(.is-camera-starting) .setup-qr-camera-spinner {
     display: none;
   }
 
   @starting-style {
-    .setup-qr-camera.is-camera-starting > .setup-qr-camera-spinner {
+    .setup-qr-camera.is-camera-starting .setup-qr-camera-spinner {
       opacity: 0;
     }
   }
 
+  @keyframes setup-qr-close-in {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+
+  /* It closes the camera, which a tap on the picture does not. The ring in the
+     page's colour sets it apart from the picture and takes taps too. It is a
+     border, because a press takes a button's shadow away (the states layer). */
   .setup-qr-close {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    top: -24px;
+    right: -24px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
     padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
+    border: 4px solid var(--bg);
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-2);
+    background-clip: padding-box;
+    color: var(--text-main);
     cursor: pointer;
+    animation: setup-qr-close-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    transition:
+      background-color var(--color-change),
+      transform 0.2s;
+  }
+
+  html[dir='rtl'] .setup-qr-close {
+    right: auto;
+    left: -24px;
+  }
+
+  .setup-qr-close > svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+  }
+
+  :where(html[data-hover-pointer]) .setup-qr-close:hover {
+    background-color: var(--surface-2-hover);
+  }
+
+  .setup-qr-close:active {
+    background-color: var(--surface-2-press);
+    transform: scale(var(--press-scale));
   }
 
   .setup-code-area-bottom {
@@ -9168,6 +9096,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-align: center;
     width: 100%;
     flex: none;
+  }
+
+  /* On a phone held upright: the part of the way from the scanner to the code
+     that a short screen gives up (see the centering rules there). */
+  .setup-code-gap {
+    display: none;
   }
 
   @media (max-width: 719.98px) and (orientation: portrait) {
@@ -9187,6 +9121,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .setup-inline-error {
     width: 100%;
     text-wrap: pretty;
+  }
+
+  /* The place of the line under the room code is one line high whatever it
+     says. The rest of a longer error is drawn into the free space below, so
+     the scanner and the code never move (owner decision 2026-12-30). */
+  .setup-code-line {
+    display: flow-root;
+    height: 26px;
+  }
+
+  /* The same line under the room code while nothing is wrong: what to type. */
+  .setup-inline-error.is-hint {
+    color: var(--text-sub);
+    font-weight: var(--font-weight-body);
   }
 
   .setup-auto-join-area .setup-inline-error {
@@ -9216,7 +9164,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-self: center;
     font-family: inherit;
     font-variant-numeric: tabular-nums;
-    transition: border-bottom-color 0.2s ease;
+    transition:
+      border-bottom-color var(--color-change),
+      color var(--color-change),
+      -webkit-text-fill-color var(--color-change);
     outline: none;
     box-shadow: none;
   }
@@ -9359,24 +9310,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .graphic-speaker {
-    --role-diagram-duration: 280ms;
-    --role-diagram-ease: cubic-bezier(0.22, 1, 0.36, 1);
     fill: var(--surface-1);
     stroke: var(--text-sub);
     stroke-width: 2;
+    /* The light theme's shadow is a filter here. */
     transition:
-      fill var(--role-diagram-duration) var(--role-diagram-ease),
-      stroke var(--role-diagram-duration) var(--role-diagram-ease),
-      stroke-width var(--role-diagram-duration) var(--role-diagram-ease);
+      fill var(--color-change),
+      stroke var(--color-change),
+      stroke-width var(--color-change),
+      filter var(--color-change);
     cursor: pointer;
-  }
-
-  .graphic-speaker > * {
-    transition:
-      fill var(--role-diagram-duration) var(--role-diagram-ease),
-      stroke var(--role-diagram-duration) var(--role-diagram-ease),
-      stroke-width var(--role-diagram-duration) var(--role-diagram-ease),
-      opacity var(--role-diagram-duration) var(--role-diagram-ease);
   }
 
   :where(html[data-hover-pointer]) .graphic-speaker:hover {
@@ -9388,9 +9331,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     fill: #000000;
   }
 
+  /* Only the cones have a color of their own. The box takes the speaker's as it
+     changes: a change of its own would start again on every step and come late. */
   .spk-driver {
     fill: var(--surface-3);
     stroke: none;
+    transition: fill var(--color-change);
   }
 
   .graphic-speaker.active .spk-driver {
@@ -9744,7 +9690,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-bottom: 2px solid var(--surface-3);
     padding-bottom: 6px;
     /* Lift everything slightly above the underline together */
-    transition: border-bottom-color 0.2s;
+    transition: border-bottom-color var(--color-change);
     outline: none;
   }
 
@@ -9847,7 +9793,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-align: center;
     white-space: nowrap;
     pointer-events: none;
-    transition: color 0.2s ease;
+    transition: color var(--color-change);
   }
 
   /* Keep the centred 44px clear target above the count even on one line.
@@ -9909,7 +9855,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex-wrap: wrap;
     gap: 2px 8px;
     align-items: baseline;
-    transition: background 0.1s;
+    transition: background-color var(--color-change);
   }
 
   .chat-cmd-item[hidden] {
@@ -9929,6 +9875,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-weight: var(--font-weight-unselected);
     font-size: 14px;
     white-space: nowrap;
+    transition: color var(--color-change);
   }
 
   .chat-cmd-desc {
@@ -9937,6 +9884,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-muted);
     font-size: 13px;
     font-weight: var(--font-weight-body);
+    transition: color var(--color-change);
   }
 
   .chat-cmd-item.active .chat-cmd-usage {
@@ -10003,6 +9951,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* As in the bubble: only a word longer than the line breaks inside. */
     overflow-wrap: anywhere;
     word-break: break-word;
+    transition: opacity var(--color-change);
   }
 
   /* Typed text sits on a 20px line, as in the dialog and YouTube boxes. The
@@ -10032,6 +9981,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    transition: color var(--color-change);
   }
 
   /* Disabled state (muted) */
@@ -10061,9 +10011,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-bottom: 2px;
     /* Optical correction: keep bottom alignment while centering the arrow with the text. */
     transition:
-      color 0.2s ease,
+      color var(--color-change),
       transform 0.2s,
-      opacity 0.2s;
+      opacity var(--color-change);
     border-radius: var(--radius-pill);
   }
 
@@ -10120,7 +10070,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: var(--radius-pill);
     cursor: pointer;
     transition:
-      background 0.2s,
+      background-color var(--color-change),
+      box-shadow var(--color-change),
       transform 0.2s;
     position: relative;
     overflow: visible;
@@ -10400,7 +10351,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: flex-start;
     background: rgba(255, 193, 7, 0.12);
     flex-shrink: 0;
-    transition: background 0.15s;
+    transition: background-color var(--color-change);
   }
 
   .chat-pinned-notice:active {
@@ -10584,7 +10535,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition:
       opacity 0.2s,
       transform 0.2s,
-      background-color 0.2s;
+      background-color var(--color-change);
     padding: 0;
   }
 
@@ -10684,7 +10635,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: 10px;
     background-clip: padding-box;
     pointer-events: none;
-    transition: background-color 0.15s;
+    transition: background-color var(--color-change);
     transform-origin: top;
     will-change: transform;
   }
@@ -10741,7 +10692,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: pointer;
     margin: 0;
     transition:
-      background-color 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+      background-color var(--color-change),
       transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
       border-radius 280ms cubic-bezier(0.22, 1, 0.36, 1);
     width: 100%;
@@ -10855,7 +10806,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: pointer;
     text-decoration: underline;
     font-weight: var(--font-weight-body);
-    transition: opacity 0.15s;
+    transition: opacity var(--color-change);
   }
 
   .chat-bubble.mine .chat-timestamp {
@@ -10908,8 +10859,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     justify-content: center;
     /* The panel centres in what the keyboard leaves (src/core/platform.ts).
        The sides keep the distance of .dialog-overlay. */
-    padding: var(--keyboard-view-top, 0px) max(24px, var(--safe-physical-right))
-      var(--keyboard-overlap, 0px) max(24px, var(--safe-physical-left));
+    padding: var(--keyboard-view-top, 0px) var(--dialog-right-gap) var(--keyboard-overlap, 0px)
+      var(--dialog-left-gap);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -10928,16 +10879,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* The shared .dialog draws the box, and the title is the shared dialog
-     title. The panel holds the 30px / 32px inset itself, because its body
+     title. The panel holds the space over the title itself, because its body
      scrolls between the title and the pair. It moves with the overlay's
      transition, so .dialog's entrance animation, which would also hold the
      panel visible while it closes, stays off. */
   .sync-glass-panel {
-    --sync-panel-edges: 48px;
+    --sync-edge-gap: calc(var(--dialog-edge-gap) * (1 - var(--dialog-dock-y)));
     position: relative;
-    max-height: calc(100vh - 48px);
-    max-height: calc(100dvh - 48px);
-    padding: 30px 32px;
+    max-height: calc(100% - 2 * var(--sync-edge-gap));
+    margin-top: var(--sync-edge-gap);
+    margin-bottom: var(--sync-edge-gap);
+    padding-top: calc(var(--dialog-inset) + var(--safe-top) * var(--dialog-dock-y));
     animation: none;
     opacity: 0;
     transform: translateY(20px);
@@ -10959,6 +10911,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     flex: 1 1 auto;
     min-height: 0;
+    margin: 0 32px var(--dialog-action-gap);
   }
 
   .sync-scroll-body {
@@ -11012,8 +10965,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* 16px under the title, 8px of them from the header. */
   .sync-manual-input-wrapper {
-    margin-top: 8px;
-    margin-bottom: 20px;
+    margin-top: calc(8px - var(--dialog-squeeze) * 0.08);
+    margin-bottom: calc(20px - var(--dialog-squeeze) * 0.08);
     padding-bottom: 0;
   }
 
@@ -11062,7 +11015,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-variant-numeric: tabular-nums;
     cursor: pointer;
     transition:
-      background 0.15s,
+      background-color var(--color-change),
       transform 0.1s;
   }
 
@@ -11092,13 +11045,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      fill. Exit on the left is for dialog [Cancel | Action] pairs (owner
      decision 2026-10-29). */
   .sync-bottom-row {
-    width: 100%;
-    margin-top: 24px;
+    margin-top: auto;
+    padding: 0 var(--dialog-side) var(--dialog-end);
   }
 
   .sync-reset-btn,
   .sync-done-btn {
-    min-height: 56px;
+    min-height: var(--dialog-pill);
     padding: 10px 16px;
     border: none;
     border-radius: var(--radius-pill);
@@ -11108,7 +11061,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     letter-spacing: var(--button-label-letter-spacing);
     cursor: pointer;
     transition:
-      background 0.15s,
+      background-color var(--color-change),
+      opacity var(--color-change),
       transform 0.1s;
   }
 
@@ -11136,73 +11090,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: scale(var(--press-scale));
     opacity: 1;
     background: var(--primary-filled-press);
-  }
-
-  /* The smallest phones, like the dialogs with a field: the space around the
-     title and the pair goes first. */
-  @media (max-height: 600px) {
-    :where(html.keyboard-open) .sync-glass-panel {
-      padding-block: 18px;
-    }
-
-    :where(html.keyboard-open) .sync-bottom-row {
-      margin-top: 16px;
-    }
-  }
-
-  /* Short screens take the shared dialogs' short-height spacing: 12px from the
-     screen edges, 22px above and below the content, 16px over the actions and
-     48px pills. */
-  @media (max-height: 480px) {
-    .sync-glass-panel {
-      --sync-panel-edges: 24px;
-      max-height: calc(100vh - 24px);
-      max-height: calc(100dvh - 24px);
-      padding-block: 22px;
-    }
-
-    .sync-bottom-row.adaptive-action-group {
-      margin-top: 16px;
-    }
-
-    .sync-bottom-row.adaptive-action-group > .sync-reset-btn,
-    .sync-bottom-row.adaptive-action-group > .sync-done-btn {
-      min-height: 48px;
-    }
-  }
-
-  /* Short landscape phones keep the manual sync body and its pair in view.
-     The pair's top margin never drops below its own row gap, so a wrapped
-     Reset never sits closer to the nudge row than to Done. No keyboard-open
-     guard: these rules only change spacing inside the fixed overlay, so they
-     cannot feed keyboard detection, and a guard would move the value field
-     while it is being edited. */
-  @media (max-height: 360px) {
-    .sync-glass-panel {
-      padding-block: 12px;
-    }
-
-    .sync-manual-input-wrapper {
-      margin-block: 0 12px;
-    }
-
-    .sync-bottom-row.adaptive-action-group {
-      margin-top: 12px;
-    }
-  }
-
-  /* At 350px or less the pair takes the account dialog's short-screen pills
-     (44px, 6px apart; see .account-dialog-actions above). */
-  @media (max-height: 350px) {
-    .sync-bottom-row.adaptive-action-group {
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .sync-bottom-row.adaptive-action-group > .sync-reset-btn,
-    .sync-bottom-row.adaptive-action-group > .sync-done-btn {
-      min-height: 44px;
-    }
   }
 
   /* Light / Dark Mode Handling is automatic via var(--surface-1) */
@@ -11414,7 +11301,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     place-items: center;
     cursor: pointer;
     pointer-events: auto;
-    transition: transform 0.2s;
+    transition:
+      opacity var(--color-change),
+      transform 0.2s;
   }
 
   .demo-play-button:not(:disabled):not([aria-disabled='true']):active,
@@ -11823,8 +11712,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: pointer;
     white-space: nowrap;
     transition:
-      color 0.2s,
-      background 0.2s,
+      color var(--color-change),
+      background-color var(--color-change),
       transform 0.2s;
   }
 
@@ -11989,6 +11878,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-muted);
     font-size: 12px;
     font-weight: var(--font-weight-unselected);
+    transition: color var(--color-change);
   }
 
   .demo-track-row strong {
@@ -11997,16 +11887,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     line-height: 1.3;
     font-weight: var(--font-weight-unselected);
     letter-spacing: 0;
+    transition: color var(--color-change);
   }
 
-  .demo-track-row.active,
   .demo-track-row.active span,
   .demo-track-row.active strong {
     color: var(--primary);
-  }
-
-  .demo-track-row.active span,
-  .demo-track-row.active strong {
     font-weight: var(--font-weight-selected);
   }
 
@@ -12067,9 +11953,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow: hidden;
     cursor: pointer;
     transition:
-      background 0.2s,
-      border-color 0.2s,
-      color 0.2s,
+      background-color var(--color-change),
+      border-color var(--color-change),
+      color var(--color-change),
       flex-basis 0.3s cubic-bezier(0.4, 0, 0.2, 1),
       transform 0.2s;
   }
@@ -12284,10 +12170,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       row-gap: 0;
       /* --safe-left and --safe-right are the inline-start and inline-end
          insets (css/rtl.css swaps them), so they go on the logical sides. */
-      padding-block: calc(var(--demo-shell-pad-block) + var(--safe-top))
-        calc(var(--demo-shell-pad-block) + var(--safe-bottom));
-      padding-inline: calc(var(--demo-shell-pad-inline) + var(--safe-left))
-        calc(var(--demo-shell-pad-inline) + var(--safe-right));
+      padding-top: calc(var(--demo-shell-pad-block) + var(--safe-top));
+      padding-bottom: calc(var(--demo-shell-pad-block) + var(--safe-bottom));
+      padding-inline-start: calc(var(--demo-shell-pad-inline) + var(--safe-left));
+      padding-inline-end: calc(var(--demo-shell-pad-inline) + var(--safe-right));
     }
 
     .demo-mobile-shell::before {
@@ -12305,15 +12191,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       max-height: none;
       /* The panel is the inline-end column and bleeds to that edge of the
          screen, on whichever side the writing direction puts it. */
-      margin-block: calc(0px - var(--demo-shell-pad-block) - var(--safe-top))
-        calc(0px - var(--demo-shell-pad-block) - var(--safe-bottom));
-      margin-inline: 0 calc(0px - var(--demo-shell-pad-inline) - var(--safe-right));
-      padding-block: calc(
-          var(--demo-shell-pad-block) + var(--safe-top) + var(--demo-control-pad-block)
-        )
-        calc(var(--demo-shell-pad-block) + var(--safe-bottom) + var(--demo-control-pad-block));
-      padding-inline: var(--demo-control-pad-inline)
-        calc(var(--demo-control-pad-inline) + var(--safe-right));
+      margin-top: calc(0px - var(--demo-shell-pad-block) - var(--safe-top));
+      margin-bottom: calc(0px - var(--demo-shell-pad-block) - var(--safe-bottom));
+      margin-inline-start: 0;
+      margin-inline-end: calc(0px - var(--demo-shell-pad-inline) - var(--safe-right));
+      padding-top: calc(var(--demo-shell-pad-block) + var(--safe-top) + var(--demo-control-pad-block));
+      padding-bottom: calc(var(--demo-shell-pad-block) + var(--safe-bottom) + var(--demo-control-pad-block));
+      padding-inline-start: var(--demo-control-pad-inline);
+      padding-inline-end: calc(var(--demo-control-pad-inline) + var(--safe-right));
       background: var(--surface-1);
     }
 
@@ -12541,7 +12426,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-weight: var(--font-weight-label);
     line-height: var(--button-label-line-height);
     letter-spacing: var(--button-label-letter-spacing);
-    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition:
+      background-color var(--color-change),
+      color var(--color-change),
+      box-shadow var(--color-change),
+      opacity var(--color-change),
+      transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
     appearance: none;
     -webkit-appearance: none;
     outline: none;
@@ -13014,7 +12904,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: opacity 0.3s, transform 0.12s ease;
+    transition:
+      opacity var(--color-change),
+      transform 0.12s ease;
     opacity: 0;
     /* Hidden by default */
     z-index: 10;
@@ -13152,11 +13044,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     inset: 0;
     z-index: 12000;
     display: none;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: calc(24px + var(--safe-top)) calc(24px + var(--safe-physical-right))
-      calc(24px + var(--safe-bottom)) calc(24px + var(--safe-physical-left));
+    padding: calc((12px + var(--safe-top)) * (1 - var(--dialog-dock-y)))
+      calc((24px + var(--safe-physical-right)) * (1 - var(--dialog-dock-x)))
+      calc((12px + var(--safe-bottom)) * (1 - var(--dialog-dock-y)))
+      calc((24px + var(--safe-physical-left)) * (1 - var(--dialog-dock-x)));
     background: var(--bg);
+    transition:
+      --dialog-dock-x 0.34s cubic-bezier(0.65, 0, 0.35, 1),
+      --dialog-dock-y 0.34s cubic-bezier(0.65, 0, 0.35, 1);
   }
 
   html.setup-boot-block body > .bootstrap-failure {
@@ -13179,18 +13077,90 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Both notices are the app's own dialog (owner decision 2026-12-27) and show
-     in place: they replace a page that never came, not one people were using.
-     The page's text keeps the line breaks of its source out of the message. */
+     in place: they replace a page that never came, not one people were using. */
   .bootstrap-failure .dialog,
   .noscript-fallback .dialog {
-    max-height: 100%;
+    min-height: calc(100% * var(--dialog-dock-y));
+    display: grid;
+    grid-template-rows:
+      minmax(12px, 30px) auto auto minmax(0, 12px) minmax(min-content, 56px)
+      minmax(calc(12px * var(--dialog-card)), calc(30px * var(--dialog-card)));
     overflow-y: auto;
     animation: none;
   }
 
+  /* On a small screen no script sizes them. Like the windows outside the app
+     (public/notice-window.css), the column shrinks the panel and its rows share
+     what is left: the space above, the title, the message, the space over the
+     button, the button, the space below. The screen's size alone takes them to
+     its edges. */
+  .bootstrap-failure .dialog::before,
+  .noscript-fallback .dialog::before {
+    content: '';
+  }
+
+  .bootstrap-failure .dialog-header,
+  .noscript-fallback .dialog-header {
+    padding-block-start: 0;
+  }
+
+  /* The text of the page itself: the spaces that indent its source stay out of
+     the message. The start failure has one line break, where its second line
+     begins. */
   .bootstrap-failure .dialog-message,
   .noscript-fallback .dialog-message {
+    padding-block-end: 12px;
     white-space: normal;
+  }
+
+  .bootstrap-failure .dialog-message {
+    white-space: pre-line;
+  }
+
+  .bootstrap-failure .dialog-actions,
+  .noscript-fallback .dialog-actions {
+    grid-row: 5;
+    margin-top: 0;
+    padding-block-end: var(--dialog-home-bar);
+  }
+
+  .bootstrap-failure .dialog-primary,
+  .noscript-fallback .dialog-primary {
+    min-height: 44px;
+    border-radius: calc(38px * var(--dialog-card));
+  }
+
+  @media (max-width: 359.98px) {
+    .bootstrap-failure,
+    .noscript-fallback {
+      --dialog-dock-x: 1;
+    }
+  }
+
+  @media (max-height: 229.98px) {
+    .bootstrap-failure,
+    .noscript-fallback {
+      --dialog-dock-y: 1;
+    }
+
+    .bootstrap-failure .dialog,
+    .noscript-fallback .dialog {
+      grid-template-rows: minmax(12px, 30px) auto auto minmax(0, 1fr) minmax(min-content, 56px) 0;
+    }
+  }
+
+  @media (max-width: 359.98px), (max-height: 229.98px) {
+    .bootstrap-failure,
+    .noscript-fallback {
+      --press-scale: 1;
+    }
+
+    :where(html:not([data-keyboard-navigation='off']))
+      :is(.bootstrap-failure, .noscript-fallback)
+      .dialog-primary:focus-visible {
+      outline-color: white;
+      outline-offset: -6px;
+    }
   }
 
   /* ─── Viewport-safe height clamps ──────────────────────────────
@@ -13266,6 +13236,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     line-height: inherit;
     text-align: start;
     cursor: pointer;
+    transition:
+      color var(--color-change),
+      opacity var(--color-change);
   }
 
   .slider-default-btn::before {
@@ -13513,7 +13486,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     align-items: flex-end;
     border-bottom: 2px solid var(--surface-3);
-    transition: border-bottom-color 0.2s ease;
+    transition: border-bottom-color var(--color-change);
   }
 
   .yt-search-input-wrapper:focus-within {
@@ -13567,9 +13540,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     );
   }
 
-  /* The example stays on one line. On a 320px phone it is a few pixels wider
-     than the text column, so it may use the end padding and the search
-     button's blank edge. */
+  /* The example stays on one line. Where a narrow phone's text column is a few
+     pixels too short for it, it may use the end padding and the search button's
+     blank edge. */
   .yt-search-input-wrapper .yt-intro-text:empty::before {
     display: block;
     width: max-content;
@@ -13598,8 +13571,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1;
     box-shadow: none;
     transition:
-      color 0.2s ease,
-      opacity 0.2s ease,
+      color var(--color-change),
+      opacity var(--color-change),
       transform 0.2s ease;
     border-radius: var(--radius-pill);
   }
@@ -13748,8 +13721,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: none;
   }
 
+  /* On the list's edge, also where a narrow phone's sides give way. */
   #youtube-url-overlay .setup-join-area > .cscroll-track {
-    right: 56px;
+    right: var(--setup-side, 56px);
   }
 
   @media (min-width: 1280px) and (min-height: 720px) {
@@ -13775,8 +13749,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-align: start;
     cursor: pointer;
     transition:
-      border-color 0.16s ease,
-      background 0.16s ease,
+      border-color var(--color-change),
+      background-color var(--color-change),
       transform 0.16s ease;
   }
 
@@ -13839,6 +13813,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    transition: color var(--color-change);
   }
 
   .yt-search-channel {
@@ -14033,6 +14008,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     line-height: 1;
     letter-spacing: 0.06em;
     touch-action: manipulation;
+    transition:
+      background-color var(--color-change),
+      opacity var(--color-change);
   }
 
   :where(html[data-hover-pointer])
@@ -14191,7 +14169,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --shadow-nav: initial;
     --shadow-panel: initial;
     --shadow-card: initial;
-    --shadow-dialog: initial;
     --shadow-speaker: initial;
     --surface-1: #ffffff;
     --surface-2: #d4d4d4;
@@ -14398,7 +14375,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       --shadow-nav: initial;
       --shadow-panel: initial;
       --shadow-card: initial;
-      --shadow-dialog: initial;
       --shadow-speaker: initial;
       --surface-1: #ffffff;
       --surface-2: #d4d4d4;
@@ -14597,18 +14573,28 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      56px in the step areas and 84px in the actions bar, its own 28px more,
      so no text or button moves. The scrollbar takes no layout width, so both
      sides stay equal. A width-only query, so phones held sideways under
-     720px get it too; the two-column panel from 720px keeps its own. */
+     720px get it too; the two-column panel from 720px keeps its own.
+     Under 360px both give way first: a step keeps the 248px and its actions
+     the 192px they have on a 360px phone until 28px are left at each side
+     (owner decision 2026-12-30). */
+    #setup-overlay {
+      --setup-side: 56px;
+      --setup-actions-side: 84px;
+    }
+
     #setup-overlay .setup-card.full-screen,
     #setup-overlay .setup-mobile-view {
       padding-inline: 0;
     }
 
     #setup-overlay .setup-mobile-view > div:not(.ob-actions):not(.cscroll-track) {
-      padding-inline: 56px;
+      padding-inline-start: var(--setup-side);
+      padding-inline-end: var(--setup-side);
     }
 
     #setup-overlay .setup-mobile-view > .ob-actions {
-      padding-inline: 84px;
+      padding-inline-start: var(--setup-actions-side);
+      padding-inline-end: var(--setup-actions-side);
     }
 
     /* The 44px language button sits centred on the welcome title's 28.8px
@@ -14643,9 +14629,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      방 만들기 about 17.5px under the code digits.
      A screen too short for the content first gives up the same space on both
      sides: 32px of each gap is a spacer that shrinks to nothing, which leaves
-     24px under the header. Next the QR gets smaller, down to 112px, so the
-     code under it stays on the screen (380px is everything around the QR).
-     Only a screen shorter than that still scrolls. */
+     24px under the header. On the join screen the way from the scanner to the
+     code shrinks with them, from 57px to 20px (owner decision 2026-12-30).
+     Next the QR and the scanner get smaller, so the code under them stays on
+     the screen: the invite QR down to 112px (380px is everything around it),
+     the scanner by what is still missing. A screen shorter than that scrolls
+     on 방 만들기, and has the scanner beside the code on the join screen. */
   @media (max-width: 719.98px) and (orientation: portrait) {
     #setup-auto-join-area > .setup-header-text,
     #setup-welcome-area > .setup-header-text,
@@ -14672,10 +14661,48 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       flex: 0 1 32px;
     }
 
-    #setup-code-area .setup-host-qr,
-    #setup-join-area > .setup-guest-qr-stage {
+    #setup-code-area .setup-host-qr {
       width: min(272px, 56vw, 36vh, max(112px, calc(100vh - 380px)));
       width: min(272px, 56vw, 36dvh, max(112px, calc(100dvh - 380px)));
+    }
+
+    /* The scanner is drawn at 84% of this square, the size of the invite QR,
+       and nothing here stands on the rest: the spacers count its 8% instead,
+       and keep 9px of it. The shrink factors let them and the way to the code
+       go first, however many lines the header has. */
+    #setup-join-area {
+      --setup-scanner-size: min(272px, 56vw, 36vh);
+    }
+
+    @supports (height: 1dvh) {
+      #setup-join-area {
+        --setup-scanner-size: min(272px, 56vw, 36dvh);
+      }
+    }
+
+    #setup-join-area::before,
+    #setup-join-area::after {
+      flex: 0 1000 calc(32px + 0.08 * var(--setup-scanner-size));
+      min-height: 9px;
+    }
+
+    #setup-join-area > .setup-code-gap {
+      display: block;
+      flex: 0 1000 calc(20px + 0.08 * var(--setup-scanner-size));
+    }
+
+    #setup-join-area > .setup-guest-qr-stage {
+      flex: 0 1 calc(0.84 * var(--setup-scanner-size));
+      grid-template-rows: 100%;
+      width: 100%;
+      min-height: 60px;
+      aspect-ratio: auto;
+    }
+
+    #setup-join-area > .setup-guest-qr-stage > * {
+      width: auto;
+      min-width: 0;
+      height: 100%;
     }
 
     #setup-code-area > .setup-host-invite-stage,
@@ -14698,15 +14725,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       );
     }
 
-    /* 56 + 5 + 8% inset - 16, less the 32px spacer; the code field's
-       underline is its visible edge. */
+    /* 24 + 5 - 16; the line under the code field is its visible edge. Above
+       the field: 20px, less the 6px of padding. */
     #setup-join-area > .setup-code-area-bottom {
-      padding-bottom: calc(
-        13px + 0.08 * min(272px, 56vw, 36vh, max(112px, calc(100vh - 380px)))
-      );
-      padding-bottom: calc(
-        13px + 0.08 * min(272px, 56vw, 36dvh, max(112px, calc(100dvh - 380px)))
-      );
+      margin-top: 14px;
+      padding-bottom: 13px;
     }
 
     /* 56 + 5 + 4 - 8 - 16, less the 32px spacer */
@@ -14751,18 +14774,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin-top: 17.5px;
     }
   }
-  /* On the shortest ones the slides also reach 28px into both 56px sides: in
+  /* On the shortest ones the slides also reach over half of both sides: in
      most languages their text then takes a line or two less. The greeting
      starts where the next steps' titles start and only its line ends reach out.
      The 24px under it join the spacer, whose smaller shrink factor keeps both
      spacers even until the lower one is used up; so a subtitle that needs one
      line more pushes no dots behind the actions. A window under 481px high has
-     no room for the slides either way and keeps the 56px. */
+     no room for the slides either way and keeps both sides free. */
   @media (max-width: 719.98px) and (min-height: 481px) and (max-height: 620px) and (orientation: portrait) {
     #setup-auto-join-area > .setup-header-text,
     #setup-welcome-area > .setup-header-text {
       width: auto;
-      margin-inline-end: -28px;
+      margin-inline-end: calc(var(--setup-side) / -2);
       margin-bottom: 0;
     }
 
@@ -14783,15 +14806,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     #setup-auto-join-area > .ob-slider-block,
     #setup-welcome-area > .ob-slider-block {
       width: auto;
-      margin-inline: -28px;
+      margin-inline-start: calc(var(--setup-side) / -2);
+      margin-inline-end: calc(var(--setup-side) / -2);
     }
   }
   /* Where a long translation would still end the slides' text, or push the
      dots, under the actions, src/ui/setup-shared.ts first lets the text reach
-     28px into both sides on any screen, then draws the slides' picture smaller
-     and everything closer. Where that is not enough it leaves the text out:
-     the picture and the title stand alone, and a screen reader still reads
-     it. */
+     over half of both sides on any screen, then draws the slides' picture
+     smaller and everything closer. Where that is not enough it leaves the text
+     out: the picture and the title stand alone, and a screen reader still
+     reads it. */
   #setup-auto-join-area > .setup-header-text,
   #setup-auto-join-area > .ob-slider-block,
   #setup-welcome-area > .ob-slider-block,
@@ -14801,10 +14825,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        reduced motion puts on everything would still give the size before. */
     transition-property: none;
   }
+  /* For the same reason the open camera would stand for one frame where the
+     round button was, on a screen too low for a scanner above the code. */
+  #setup-join-area > .setup-guest-qr-stage,
+  #setup-join-area > .setup-code-area-bottom,
+  .setup-qr-camera {
+    transition-property: none;
+  }
   #setup-auto-join-area.is-wide > .ob-slider-block,
   #setup-welcome-area.is-wide > .ob-slider-block {
     width: auto;
-    margin-inline: -28px;
+    margin-inline-start: calc(var(--setup-side, 56px) / -2);
+    margin-inline-end: calc(var(--setup-side, 56px) / -2);
   }
   #setup-auto-join-area.is-tight .ob-slide .ob-icon-circle,
   #setup-welcome-area.is-tight .ob-slide .ob-icon-circle {
@@ -14834,24 +14866,43 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  /* The narrowest phones leave a setup button 86px beside Back. A label that
-     needs more takes it from the sides of the actions, which stay centred and
-     never pass the step's own 56px sides; with a shorter one nothing moves. */
+  /* The narrowest phones give their sides to the step, half of what is missing
+     at each. Beside Back that leaves a setup button 126px, and 118px at 240px.
+     A label that needs more takes it from the sides of the actions, which stay
+     centred and never pass the step's own; with a shorter one nothing moves. */
   @media (max-width: 359.98px) {
+    #setup-overlay,
+    #media-source-overlay,
+    #youtube-url-overlay {
+      --setup-side: clamp(28px, calc(50vw - 124px), 56px);
+      --setup-actions-side: clamp(28px, calc(50vw - 96px), 84px);
+    }
+
+    /* The media and YouTube sheets have the same sides: 28px inside their
+       parts, where the buttons' shadow has room, and the card's own. */
+    #media-source-overlay .setup-card.full-screen,
+    #youtube-url-overlay .setup-card.full-screen {
+      padding-inline-start: calc(var(--setup-side) - 28px);
+      padding-inline-end: calc(var(--setup-side) - 28px);
+    }
+
     #setup-overlay .setup-mobile-view > .ob-actions {
       align-self: center;
       width: auto;
-      min-width: calc(100% - 56px);
-      padding-inline: 56px;
+      min-width: calc(100% - 2 * (var(--setup-actions-side) - var(--setup-side)));
+      padding-inline-start: var(--setup-side);
+      padding-inline-end: var(--setup-side);
     }
 
     #setup-actions > :is(.btn-ob-primary, .btn-ob-secondary) {
       padding-inline: 10px;
     }
-
-    /* One word, a letter too long for this width. */
+  }
+  /* One word with the globe behind it: at 24px it is a little over 252px wide,
+     which is all that a 364px phone has between its sides. */
+  @media (max-width: 364.98px) {
     html:lang(ta) .setup-greeting-heading.can-wrap {
-      font-size: 22px;
+      font-size: min(22px, 6.9vw);
     }
   }
   /* A small phone held sideways keeps the one-column screens but has no height
@@ -14931,6 +14982,95 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       min-width: 0;
       margin: 0;
       padding: 0;
+    }
+  }
+  /* A narrow screen that low, such as one half of a split phone, has no room
+     for a scanner above the code. It is a round button before a shorter code
+     field, and the open camera takes the place of both, as large as it fits
+     there (owner decision 2026-12-30). A phone zoomed below 280px, where the
+     code's clear button has no room beside the button and six digits, and an
+     engine without :has() keep the smallest scanner above the code. */
+  @supports selector(:has(*)) {
+    @media (min-width: 280px) and (max-width: 479.98px) and (max-height: 480px) {
+      #setup-join-area > .setup-header-text {
+        margin-bottom: 24px;
+      }
+
+      /* The free space is the camera's. */
+      #setup-join-area::before,
+      #setup-join-area::after {
+        content: none;
+      }
+
+      #setup-join-area > .setup-code-gap {
+        display: none;
+      }
+
+      /* 24px and 5px of line spacing above; the actions' 8px below. The field
+         leaves the button its 48px and a gap, from 8px on a 280px screen: the
+         digits and their clear button need the rest there. The button is on
+         the left in every language, as the code runs from the left and its
+         clear button stands at the right end. */
+      #setup-join-area > .setup-code-area-bottom {
+        width: auto;
+        margin: 0 0 auto clamp(56px, calc(28px + 10vw), 62px);
+        padding-block: 0 21px;
+      }
+
+      /* As quiet as the digits' placeholder, and in the middle of their line. */
+      #setup-join-area > .setup-guest-qr-stage {
+        --setup-scanner-color: var(--text-muted);
+        position: relative;
+        z-index: 1;
+        flex: none;
+        grid-template-rows: 100%;
+        width: 48px;
+        height: 48px;
+        min-height: 0;
+        margin: auto auto -51px 0;
+      }
+
+      #setup-join-area > .setup-guest-qr-stage > * {
+        width: auto;
+        min-width: 0;
+        height: 100%;
+      }
+
+      .setup-qr-scan-button {
+        padding: 0;
+        border-radius: 50%;
+      }
+
+      .setup-qr-scan-symbol {
+        width: 22px;
+        height: 22px;
+      }
+
+      .setup-qr-join-spinner {
+        --material-elastic-size: 22px;
+        color: inherit;
+      }
+
+      /* A square: never higher than the sides leave it wide. */
+      #setup-join-area > .setup-guest-qr-stage:has(> .setup-qr-camera:not([hidden])) {
+        flex: 1 1 0;
+        width: 100%;
+        height: auto;
+        min-height: 112px;
+        max-height: calc(100vw - 2 * var(--setup-side));
+        margin: auto 0 13px;
+      }
+
+      #setup-join-area:has(.setup-qr-camera:not([hidden])) > .setup-code-area-bottom {
+        display: none;
+      }
+
+      /* Some browsers make the page this short for the keyboard. The field
+         that was tapped under the open camera stays there. */
+      #setup-join-area:has(.setup-qr-camera.is-code-in-use) > .setup-code-area-bottom {
+        display: block;
+        margin-left: 0;
+      }
     }
   }
   /* On a short screen, such as a phone held sideways, the YouTube sheet's
@@ -15016,7 +15156,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     .header-safe-content {
-      inset: var(--safe-top) var(--safe-physical-right) var(--safe-bottom) 0;
+      top: var(--safe-top);
+      right: var(--safe-physical-right);
+      bottom: var(--safe-bottom);
+      left: 0;
       padding: 29px 16px 0;
       flex-direction: column;
       justify-content: flex-start;
@@ -15216,7 +15359,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .bottom-nav button span {
       display: block;
       font-size: 13px;
+      /* The tab's own change carries it. */
       color: inherit;
+      transition: none;
     }
 
     /* ── Content area — left side ── */
@@ -15466,8 +15611,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       justify-content: center;
       position: relative;
       transition:
-        background 0.15s,
-        color 0.15s,
+        background-color var(--color-change),
+        color var(--color-change),
+        opacity var(--color-change),
         transform 0.2s;
     }
 
@@ -15596,8 +15742,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
            row's bottom gap, as it does above the icon row. */
         margin-block: -7.5px;
         transition:
-          color 0.15s,
-          background 0.15s,
+          color var(--color-change),
+          background-color var(--color-change),
+          opacity var(--color-change),
           transform 0.12s ease;
         cursor: pointer;
         padding: 0;
@@ -15677,8 +15824,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       justify-content: flex-start;
       align-items: flex-start;
       text-align: start;
-      padding-inline: var(--safe-left) 0;
-      padding-block: var(--safe-top) var(--safe-bottom);
+      padding-inline-start: var(--safe-left);
+      padding-inline-end: 0;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
       color: var(--text-main);
       position: relative;
       overflow: hidden;
@@ -15732,7 +15881,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       min-width: var(--setup-panel-w);
       background: var(--setup-panel-bg);
       height: 100%;
-      padding-block: var(--safe-top) var(--safe-bottom);
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
       padding-inline-start: 0;
       padding-inline-end: var(--safe-right);
       /* Each step already owns its scrolling body; keep the action rail and
@@ -15913,22 +16063,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      src/core/platform.ts measures how much the keyboard covers at the bottom
      and how much of the layout is scrolled out above. */
   html.keyboard-open .dialog-overlay {
-    --dialog-edge-gap: 12px;
     --dialog-available-height: 100%;
-    padding-top: calc(var(--keyboard-view-top, 0px) + max(var(--dialog-edge-gap), var(--safe-top)));
+    --dialog-home-bar: 0px;
+    padding-top: calc(var(--keyboard-view-top, 0px) + var(--dialog-top-gap));
     padding-bottom: max(
-      calc(var(--keyboard-overlap, 0px) + var(--dialog-edge-gap)),
+      calc(var(--keyboard-overlap, 0px) + var(--dialog-edge-gap) * (1 - var(--dialog-dock-y))),
       var(--safe-bottom)
     );
   }
 
+  html.keyboard-open .manual-sync-overlay {
+    --dialog-home-bar: 0px;
+  }
+
   /* The manual sync overlay's padding leaves out what the keyboard covers.
-     The panel keeps 12px from both ends there, like the dialogs above.
-     Sideways it no longer fits: its body keeps the title and the field, and
-     the panel scrolls. */
+     Sideways the panel no longer fits even at its smallest: its body keeps the
+     title and the field, and the panel scrolls. */
   html.keyboard-open .sync-glass-panel {
-    --sync-panel-edges: 24px;
-    max-height: calc(100% - var(--sync-panel-edges));
     overflow-y: auto;
   }
 
@@ -15968,39 +16119,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  /* The smallest phones, upright or sideways: the space around the title and
-     the buttons goes first, then the title of the YouTube window, so the
-     field, the line under it and the buttons share what is left. */
-  @media (max-height: 600px) {
-    html.keyboard-open #dialog-overlay .dialog-header {
-      padding-top: 18px;
-    }
-
-    html.keyboard-open #dialog-overlay:not(.dialog-copy-scroll) .dialog-message {
-      padding-bottom: 12px;
-    }
-
-    html.keyboard-open #dialog-overlay:not(.dialog-with-link) .dialog-actions {
-      padding-bottom: 18px;
-    }
-  }
-
-  /* A link under the buttons needs room of its own, so its dialog gives that
-     space up a little sooner: the link's text still shows whole. */
-  @media (max-height: 640px) {
-    html.keyboard-open #dialog-overlay.dialog-with-link .dialog-header {
-      padding-top: 18px;
-    }
-
-    html.keyboard-open #dialog-overlay.dialog-with-link .dialog-message {
-      padding-bottom: 12px;
-    }
-
-    html.keyboard-open #dialog-overlay .dialog-link-action {
-      margin-block: 4px 12px;
-    }
-  }
-
+  /* The smallest phones, upright or sideways: the title of the YouTube window
+     goes, so the field, the line under it and the buttons share what is left. */
   @media (max-height: 480px) {
     html.keyboard-open #youtube-url-overlay .setup-header-text {
       display: none;
@@ -16057,13 +16177,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     box-shadow: none;
   }
 
-  /* The picker uses transition: all. Drop its shadow immediately without
-     changing the width and opacity transitions of the playback row. */
+  /* A touch can precede :active on a media choice too. */
   #media-source-overlay
     .file-select-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
       .unsupported
     ):is(:active, [data-touch-pressed]) {
-    transition-property: transform, background-color, color, border-color;
     background-color: var(--play-action-surface-press);
     transform: scale(var(--press-scale));
   }
@@ -16181,14 +16299,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
     /* These two windows cover only the content area and make the rail inert.
        Dim its menu and account button like the blocked side panels of the
-       wide layout (css/desktop.css). */
+       wide layout (css/desktop.css). The rail's own fade is its entrance. */
     body:has(#media-source-overlay.active) .header-right > button,
-    body:has(#youtube-url-overlay.active) .header-right > button {
+    body:has(#media-source-overlay.active) .bottom-nav > button,
+    body:has(#youtube-url-overlay.active) .header-right > button,
+    body:has(#youtube-url-overlay.active) .bottom-nav > button {
       opacity: 0.4;
     }
     body:has(#media-source-overlay.active) .bottom-nav,
     body:has(#youtube-url-overlay.active) .bottom-nav {
-      opacity: 0.4;
+      opacity: 1;
       pointer-events: auto;
       z-index: 2502;
       transform: translateY(-50%);
@@ -16406,6 +16526,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-offset: -1px;
   }
 
+  /* Every button shows its border here, so the X on the camera needs no wide
+     ring, which would come out as thick as its cross. */
+  .setup-qr-close {
+    border-width: 1px;
+  }
+
   /* The system colours own a dialog pill's hover and press, so its label
      colour layer is not drawn. */
   .dialog-primary::before,
@@ -16443,6 +16569,31 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     :is(a, button, [role='button'], [role='switch'], [role='tab']):focus-visible {
     outline: 3px solid Highlight !important;
     outline-offset: 2px !important;
+  }
+
+  /* An attached button ends where its window ends, so the ring goes inside it.
+     The main one is Highlight itself and takes the other colour. */
+  :where(html:not([data-keyboard-navigation='off']))
+    .is-attached
+    :is(.adaptive-action-group, .account-dialog-login-actions)
+    > :is(button, a):focus-visible {
+    outline-offset: -6px !important;
+  }
+
+  :where(html:not([data-keyboard-navigation='off']))
+    .is-attached
+    :is(.adaptive-action-group, .account-dialog-login-actions)
+    > :is(.dialog-primary:not(.dialog-danger), .sync-done-btn):focus-visible {
+    outline-color: HighlightText !important;
+  }
+
+  @media (max-width: 359.98px), (max-height: 229.98px) {
+    :where(html:not([data-keyboard-navigation='off']))
+      :is(.bootstrap-failure, .noscript-fallback)
+      .dialog-primary:focus-visible {
+      outline-color: HighlightText !important;
+      outline-offset: -6px !important;
+    }
   }
 
   :where(html:not([data-keyboard-navigation='off']))
@@ -16519,11 +16670,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* A window, the open chat sheet and a toast take the page colour here, so an
-     edge shows where they end. A dialog's squircle clip would cut its edge at
-     the corners. */
+     edge shows where they end. */
   .dialog {
     border: 1px solid CanvasText;
-    clip-path: none;
   }
 
   .toast > span {
@@ -16620,13 +16769,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     :not([aria-pressed='true'])
     > svg {
     color: CanvasText !important;
-  }
-
-  /* Tab and option icons paint with the accent fill rather than
-     currentColor; in a selected state they follow the icon color above. */
-  :is(.nav-item, .ch-opt):is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'])
-    svg {
-    fill: currentColor;
   }
 
   .demo-step-nav .demo-step-next:not(.is-final) {

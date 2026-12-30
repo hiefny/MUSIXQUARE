@@ -93,7 +93,7 @@
       'standin.caveat':
         'Beta: Chromium browsers on computers only, up to 4 devices including the sharing device. Direct sharing on the same network has no time limit; remote or relayed sharing ends automatically after 2 hours. Live audio has unavoidable delay, so lower the sharing device’s volume.',
 
-      'cta.h2': 'Start a session.',
+      'cta.h2': 'Start a room.',
       'cta.btn': 'Launch MUSIXQUARE',
     },
 
@@ -1577,7 +1577,7 @@
     'standin.caveat':
       'Beta: Chromium pada komputer sahaja, sehingga 4 peranti termasuk peranti yang berkongsi audio. Perkongsian terus pada rangkaian yang sama tiada had masa; perkongsian jarak jauh atau melalui perantara tamat secara automatik selepas 2 jam. Kelewatan audio langsung tidak dapat dielakkan, jadi rendahkan kelantangan peranti yang berkongsi audio.',
 
-    'cta.h2': 'Mulakan sesi.',
+    'cta.h2': 'Cipta bilik.',
     'cta.btn': 'Lancarkan MUSIXQUARE',
   });
 
@@ -1610,7 +1610,7 @@
 
     'code.h2': 'Anim na digit.<br>Iyon lang.',
     'code.lead':
-      'Magsimula ng session at ibahagi ang anim na digit na code. Makakasali sa loob ng ilang segundo ang sinumang may suportadong browser.',
+      'Gumawa ng kuwarto at ibahagi ang anim na digit na code. Makakasali sa loob ng ilang segundo ang sinumang may suportadong browser.',
     'code.aria_code': 'Halimbawang code ng kuwarto',
     'code.aria_qr': 'QR code para sa musixquare.com',
     'code.copy_btn': 'Kopyahin ang link ng MUSIXQUARE',
@@ -1670,7 +1670,7 @@
     'standin.caveat':
       'Beta: Chromium sa computer lang, hanggang 4 na device kasama ang device na nagbabahagi. Walang limitasyon sa oras ang direktang pagbabahagi sa iisang network; awtomatikong natatapos pagkalipas ng 2 oras ang malayuang pagbabahagi o pagbabahaging dumaraan sa tagapamagitan. Hindi maiiwasan ang pagkaantala ng live audio, kaya hinaan ang volume ng device na nagbabahagi.',
 
-    'cta.h2': 'Magsimula ng session.',
+    'cta.h2': 'Gumawa ng kuwarto.',
     'cta.btn': 'Buksan ang MUSIXQUARE',
   });
 
@@ -2126,7 +2126,7 @@
     'standin.caveat':
       'Beta: Chromium على الكمبيوتر فقط، حتى 4 أجهزة بما فيها الجهاز الذي يشارك الصوت. المشاركة المباشرة على الشبكة نفسها بلا حد زمني؛ أما المشاركة عن بُعد أو عبر وسيط فتنتهي تلقائيًا بعد ساعتين. لا يمكن تجنّب التأخير في الصوت المباشر، لذا اخفض مستوى صوت الجهاز الذي يشارك الصوت.',
 
-    'cta.h2': 'ابدأ جلسة.',
+    'cta.h2': 'أنشئ غرفة.',
     'cta.btn': 'تشغيل MUSIXQUARE',
   });
 
@@ -2214,7 +2214,7 @@
     'standin.caveat':
       'Beta: فقط Chromium روی کامپیوتر، حداکثر 4 دستگاه با احتساب دستگاه فرستنده. اشتراک‌گذاری مستقیم در یک شبکهٔ مشترک محدودیت زمانی ندارد؛ اشتراک‌گذاری از راه دور یا از طریق واسطه پس از 2 ساعت خودکار پایان می‌یابد. تأخیر صدای زنده اجتناب‌ناپذیر است، پس صدای دستگاه فرستنده را کم کنید.',
 
-    'cta.h2': 'یک جلسه آغاز کنید.',
+    'cta.h2': 'یک اتاق بسازید.',
     'cta.btn': 'اجرای MUSIXQUARE',
   });
 
@@ -2303,7 +2303,7 @@
     'standin.caveat':
       'Beta: صرف کمپیوٹر پر Chromium، آواز شیئر کرنے والی ڈیوائس سمیت زیادہ سے زیادہ 4 ڈیوائسز۔ ایک ہی نیٹ ورک پر براہ راست شیئرنگ کے لیے وقت کی کوئی حد نہیں؛ دور سے یا کسی واسطے سے ہونے والی شیئرنگ 2 گھنٹے بعد خود بخود ختم ہو جاتی ہے۔ لائیو آڈیو میں تاخیر ناگزیر ہے، اس لیے آواز شیئر کرنے والی ڈیوائس کا والیوم کم کریں۔',
 
-    'cta.h2': 'ایک سیشن شروع کریں۔',
+    'cta.h2': 'ایک کمرہ بنائیں۔',
     'cta.btn': 'MUSIXQUARE چلائیں',
   });
 
@@ -2480,7 +2480,7 @@
     'standin.caveat':
       'Beta: endast Chromium på datorer, högst 4 enheter inklusive den sändande enheten. Direkt delning i samma nätverk har ingen tidsgräns; fjärrdelning eller delning via en mellanserver avslutas automatiskt efter 2 timmar. Direktsänt ljud har oundviklig fördröjning, så sänk volymen på den sändande enheten.',
 
-    'cta.h2': 'Starta en session.',
+    'cta.h2': 'Skapa ett rum.',
     'cta.btn': 'Starta MUSIXQUARE',
   });
 
@@ -2511,7 +2511,7 @@
 
     'code.h2': 'छह अंक।<br>बस इतना ही।',
     'code.lead':
-      'एक सेशन शुरू करके छह अंकों का कोड साझा करें। समर्थित ब्राउज़र वाला कोई भी व्यक्ति कुछ ही सेकंड में शामिल हो सकता है।',
+      'एक रूम बनाकर छह अंकों का कोड साझा करें। समर्थित ब्राउज़र वाला कोई भी व्यक्ति कुछ ही सेकंड में शामिल हो सकता है।',
     'code.aria_code': 'रूम कोड का उदाहरण',
     'code.aria_qr': 'musixquare.com का QR कोड',
     'code.copy_btn': 'MUSIXQUARE लिंक कॉपी करें',
@@ -2567,7 +2567,7 @@
     'standin.caveat':
       'Beta: केवल कंप्यूटर पर Chromium के लिए, आवाज़ साझा करने वाले डिवाइस सहित अधिकतम 4 डिवाइस। एक ही नेटवर्क पर सीधे साझा करने की कोई समय सीमा नहीं है; दूर से या किसी मध्यस्थ के ज़रिए साझा करना 2 घंटे बाद अपने आप बंद हो जाता है। लाइव ऑडियो में देरी से बचा नहीं जा सकता, इसलिए आवाज़ साझा करने वाले डिवाइस का वॉल्यूम कम करें।',
 
-    'cta.h2': 'सेशन शुरू करें।',
+    'cta.h2': 'रूम बनाएँ।',
     'cta.btn': 'MUSIXQUARE खोलें',
   });
 
@@ -2598,7 +2598,7 @@
 
     'code.h2': 'ছয়টি সংখ্যা।<br>আর কিছু নয়।',
     'code.lead':
-      'একটি সেশন শুরু করে ছয় সংখ্যার কোডটি শেয়ার করুন। সমর্থিত ব্রাউজার থাকলে যে কেউ কয়েক সেকেন্ডের মধ্যে যোগ দিতে পারবেন।',
+      'একটি রুম তৈরি করে ছয় সংখ্যার কোডটি শেয়ার করুন। সমর্থিত ব্রাউজার থাকলে যে কেউ কয়েক সেকেন্ডের মধ্যে যোগ দিতে পারবেন।',
     'code.aria_code': 'রুম কোডের উদাহরণ',
     'code.aria_qr': 'musixquare.com-এর QR কোড',
     'code.copy_btn': 'MUSIXQUARE লিংক কপি করুন',
@@ -2654,7 +2654,7 @@
     'standin.caveat':
       'Beta: শুধু কম্পিউটারে Chromium-এর জন্য, অডিও শেয়ার করা ডিভাইসসহ সর্বোচ্চ 4টি ডিভাইস। একই নেটওয়ার্কে সরাসরি শেয়ারিংয়ের কোনো সময়সীমা নেই; দূরবর্তী বা মধ্যস্থ সার্ভারের মাধ্যমে শেয়ারিং 2 ঘণ্টা পর স্বয়ংক্রিয়ভাবে বন্ধ হয়। লাইভ অডিওতে দেরি এড়ানো যায় না, তাই অডিও শেয়ার করা ডিভাইসের ভলিউম কমিয়ে রাখুন।',
 
-    'cta.h2': 'একটি সেশন শুরু করুন।',
+    'cta.h2': 'একটি রুম তৈরি করুন।',
     'cta.btn': 'MUSIXQUARE চালু করুন',
   });
 
@@ -2687,7 +2687,7 @@
 
     'code.h2': 'ஆறு இலக்கங்கள்.<br>வேறெதுவும் இல்லை.',
     'code.lead':
-      'ஓர் அமர்வைத் தொடங்கி ஆறு இலக்கக் குறியீட்டைப் பகிருங்கள். ஆதரிக்கப்படும் உலாவி உள்ள எவரும் சில வினாடிகளில் சேரலாம்.',
+      'ஓர் அறையை உருவாக்கி ஆறு இலக்கக் குறியீட்டைப் பகிருங்கள். ஆதரிக்கப்படும் உலாவி உள்ள எவரும் சில வினாடிகளில் சேரலாம்.',
     'code.aria_code': 'மாதிரி அறைக் குறியீடு',
     'code.aria_qr': 'musixquare.com-க்கான QR குறியீடு',
     'code.copy_btn': 'MUSIXQUARE இணைப்பை நகலெடு',
@@ -2773,8 +2773,7 @@
     'array.aria': 'ఎడమవైపు ఫోన్, మధ్యలో ల్యాప్‌టాప్, కుడివైపు ఫోన్. మూడు పరికరాల సరౌండ్ సెటప్.',
 
     'code.h2': 'ఆరు అంకెలు.<br>ఇంకేమీ లేదు.',
-    'code.lead':
-      'ఒక సెషన్‌ను ప్రారంభించి ఆరు అంకెల కోడ్‌ను షేర్ చేయండి. మద్దతు ఉన్న బ్రౌజర్ ఉన్న ఎవరైనా కొన్ని సెకన్లలో చేరవచ్చు.',
+    'code.lead': 'ఒక గదిని సృష్టించి ఆరు అంకెల కోడ్‌ను షేర్ చేయండి. మద్దతు ఉన్న బ్రౌజర్ ఉన్న ఎవరైనా కొన్ని సెకన్లలో చేరవచ్చు.',
     'code.aria_code': 'ఉదాహరణ గది కోడ్',
     'code.aria_qr': 'musixquare.com కోసం QR కోడ్',
     'code.copy_btn': 'MUSIXQUARE లింక్‌ను కాపీ చేయి',
@@ -3196,7 +3195,7 @@
     'standin.caveat':
       'Beta: bare Chromium på datamaskiner, opptil 4 enheter inkludert enheten som deler. Direkte deling på samme nettverk har ingen tidsgrense; fjerndeling eller deling via en mellomserver avsluttes automatisk etter 2 timer. Live-lyd har uunngåelig forsinkelse, så senk volumet på enheten som deler.',
 
-    'cta.h2': 'Start en økt.',
+    'cta.h2': 'Opprett et rom.',
     'cta.btn': 'Start MUSIXQUARE',
   });
 
@@ -3287,7 +3286,7 @@
     'standin.caveat':
       'Beta: vain tietokoneen Chromium-selaimessa, enintään 4 laitetta lähettävä laite mukaan lukien. Suoralla jaolla samassa verkossa ei ole aikarajaa; etäjako tai välitetty jako päättyy automaattisesti 2 tunnin kuluttua. Reaaliaikaisessa äänessä on väistämätöntä viivettä, joten pienennä lähettävän laitteen äänenvoimakkuutta.',
 
-    'cta.h2': 'Aloita istunto.',
+    'cta.h2': 'Luo huone.',
     'cta.btn': 'Käynnistä MUSIXQUARE',
   });
 
@@ -3407,7 +3406,7 @@
 
     'code.h2': 'છ અંક.<br>બસ એટલું જ.',
     'code.lead':
-      'સત્ર શરૂ કરો અને છ અંકનો કોડ શેર કરો. સપોર્ટેડ બ્રાઉઝર ધરાવતી કોઈ પણ વ્યક્તિ થોડી જ સેકન્ડમાં જોડાઈ શકે છે.',
+      'રૂમ બનાવો અને છ અંકનો કોડ શેર કરો. સપોર્ટેડ બ્રાઉઝર ધરાવતી કોઈ પણ વ્યક્તિ થોડી જ સેકન્ડમાં જોડાઈ શકે છે.',
     'code.aria_code': 'રૂમ કોડનું ઉદાહરણ',
     'code.aria_qr': 'musixquare.com માટેનો QR કોડ',
     'code.copy_btn': 'MUSIXQUARE લિંક કૉપિ કરો',
@@ -3463,7 +3462,7 @@
     'standin.caveat':
       'Beta: માત્ર કમ્પ્યુટર પર Chromium માટે, ઑડિયો શેર કરનાર ડિવાઇસ સહિત વધુમાં વધુ 4 ડિવાઇસ. એક જ નેટવર્ક પર સીધા શેરિંગ માટે સમય મર્યાદા નથી; દૂરથી અથવા મધ્યસ્થી મારફતે થતું શેરિંગ 2 કલાક પછી આપમેળે બંધ થાય છે. લાઇવ ઑડિયોમાં વિલંબ ટાળી શકાતો નથી, તેથી ઑડિયો શેર કરનાર ડિવાઇસનો અવાજ ઓછો કરો.',
 
-    'cta.h2': 'સત્ર શરૂ કરો.',
+    'cta.h2': 'રૂમ બનાવો.',
     'cta.btn': 'MUSIXQUARE શરૂ કરો',
   });
 
@@ -3494,7 +3493,7 @@
 
     'code.h2': 'ಆರು ಅಂಕಿಗಳು.<br>ಅಷ್ಟೇ.',
     'code.lead':
-      'ಸೆಷನ್ ಆರಂಭಿಸಿ ಮತ್ತು ಆರು ಅಂಕಿಯ ಕೋಡ್ ಹಂಚಿಕೊಳ್ಳಿ. ಬೆಂಬಲಿತ ಬ್ರೌಸರ್ ಇರುವ ಯಾರಾದರೂ ಕೆಲವೇ ಸೆಕೆಂಡುಗಳಲ್ಲಿ ಸೇರಬಹುದು.',
+      'ರೂಮ್ ರಚಿಸಿ ಮತ್ತು ಆರು ಅಂಕಿಯ ಕೋಡ್ ಹಂಚಿಕೊಳ್ಳಿ. ಬೆಂಬಲಿತ ಬ್ರೌಸರ್ ಇರುವ ಯಾರಾದರೂ ಕೆಲವೇ ಸೆಕೆಂಡುಗಳಲ್ಲಿ ಸೇರಬಹುದು.',
     'code.aria_code': 'ರೂಮ್ ಕೋಡ್ ಉದಾಹರಣೆ',
     'code.aria_qr': 'musixquare.com ಗಾಗಿ QR ಕೋಡ್',
     'code.copy_btn': 'MUSIXQUARE ಲಿಂಕ್ ನಕಲಿಸಿ',
@@ -3551,7 +3550,7 @@
     'standin.caveat':
       'Beta: ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ Chromium ಮಾತ್ರ; ಹಂಚುವ ಸಾಧನ ಸೇರಿದಂತೆ ಗರಿಷ್ಠ 4 ಸಾಧನಗಳು. ಒಂದೇ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ನೇರ ಹಂಚಿಕೆಗೆ ಸಮಯದ ಮಿತಿ ಇಲ್ಲ; ರಿಮೋಟ್ ಅಥವಾ ರಿಲೇ ಮೂಲಕದ ಹಂಚಿಕೆ 2 ಗಂಟೆಗಳ ನಂತರ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ. ಲೈವ್ ಆಡಿಯೊದಲ್ಲಿ ವಿಳಂಬ ಅನಿವಾರ್ಯ, ಆದ್ದರಿಂದ ಹಂಚುವ ಸಾಧನದ ಧ್ವನಿಮಟ್ಟವನ್ನು ಕಡಿಮೆ ಮಾಡಿ.',
 
-    'cta.h2': 'ಸೆಷನ್ ಆರಂಭಿಸಿ.',
+    'cta.h2': 'ರೂಮ್ ರಚಿಸಿ.',
     'cta.btn': 'MUSIXQUARE ಆರಂಭಿಸಿ',
   });
 
@@ -3583,7 +3582,7 @@
 
     'code.h2': 'ആറ് അക്കങ്ങൾ.<br>മറ്റൊന്നുമില്ല.',
     'code.lead':
-      'ഒരു സെഷൻ ആരംഭിച്ച് ആറ് അക്ക കോഡ് പങ്കിടുക. പിന്തുണയ്ക്കുന്ന ബ്രൗസറുള്ള ആർക്കും ഏതാനും സെക്കൻഡുകൾക്കകം ചേരാം.',
+      'ഒരു റൂം സൃഷ്ടിച്ച് ആറ് അക്ക കോഡ് പങ്കിടുക. പിന്തുണയ്ക്കുന്ന ബ്രൗസറുള്ള ആർക്കും ഏതാനും സെക്കൻഡുകൾക്കകം ചേരാം.',
     'code.aria_code': 'ഉദാഹരണ റൂം കോഡ്',
     'code.aria_qr': 'musixquare.com-നുള്ള QR കോഡ്',
     'code.copy_btn': 'MUSIXQUARE ലിങ്ക് പകർത്തുക',
@@ -3667,7 +3666,7 @@
     'array.aria': 'ਖੱਬੇ ਪਾਸੇ ਫ਼ੋਨ, ਵਿਚਕਾਰ ਲੈਪਟਾਪ, ਸੱਜੇ ਪਾਸੇ ਫ਼ੋਨ। ਤਿੰਨ ਡਿਵਾਈਸਾਂ ਵਾਲਾ ਸਰਾਊਂਡ ਸੈੱਟਅੱਪ।',
     'code.h2': 'ਛੇ ਅੰਕ।<br>ਹੋਰ ਕੁਝ ਨਹੀਂ।',
     'code.lead':
-      'ਸੈਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਛੇ-ਅੰਕਾਂ ਵਾਲਾ ਕੋਡ ਸਾਂਝਾ ਕਰੋ। ਸਮਰਥਿਤ ਬ੍ਰਾਊਜ਼ਰ ਵਾਲਾ ਕੋਈ ਵੀ ਵਿਅਕਤੀ ਕੁਝ ਸਕਿੰਟਾਂ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋ ਸਕਦਾ ਹੈ।',
+      'ਰੂਮ ਬਣਾਓ ਅਤੇ ਛੇ-ਅੰਕਾਂ ਵਾਲਾ ਕੋਡ ਸਾਂਝਾ ਕਰੋ। ਸਮਰਥਿਤ ਬ੍ਰਾਊਜ਼ਰ ਵਾਲਾ ਕੋਈ ਵੀ ਵਿਅਕਤੀ ਕੁਝ ਸਕਿੰਟਾਂ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋ ਸਕਦਾ ਹੈ।',
     'code.aria_code': 'ਰੂਮ ਕੋਡ ਦੀ ਮਿਸਾਲ',
     'code.aria_qr': 'musixquare.com ਲਈ QR ਕੋਡ',
     'code.copy_btn': 'MUSIXQUARE ਲਿੰਕ ਕਾਪੀ ਕਰੋ',
@@ -3719,7 +3718,7 @@
     'standin.platform_value': 'ਕੰਪਿਊਟਰਾਂ ਉੱਤੇ Chromium-ਆਧਾਰਿਤ ਬ੍ਰਾਊਜ਼ਰ',
     'standin.caveat':
       'Beta: ਸਿਰਫ਼ ਕੰਪਿਊਟਰ ਉੱਤੇ Chromium, ਸਾਂਝਾ ਕਰਨ ਵਾਲੀ ਡਿਵਾਈਸ ਸਮੇਤ ਵੱਧ ਤੋਂ ਵੱਧ 4 ਡਿਵਾਈਸਾਂ। ਇੱਕੋ ਨੈੱਟਵਰਕ ਉੱਤੇ ਸਿੱਧੇ ਸਾਂਝਾ ਕਰਨ ਦੀ ਕੋਈ ਸਮਾਂ ਸੀਮਾ ਨਹੀਂ; ਦੂਰੋਂ ਜਾਂ ਰੀਲੇ ਰਾਹੀਂ ਸਾਂਝਾ ਕਰਨਾ 2 ਘੰਟਿਆਂ ਬਾਅਦ ਆਪਣੇ ਆਪ ਖ਼ਤਮ ਹੋ ਜਾਂਦਾ ਹੈ। ਲਾਈਵ ਆਡੀਓ ਵਿੱਚ ਦੇਰੀ ਤੋਂ ਬਚਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ, ਇਸ ਲਈ ਸਾਂਝਾ ਕਰਨ ਵਾਲੀ ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼ ਘੱਟ ਰੱਖੋ।',
-    'cta.h2': 'ਸੈਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ।',
+    'cta.h2': 'ਰੂਮ ਬਣਾਓ।',
     'cta.btn': 'MUSIXQUARE ਖੋਲ੍ਹੋ',
   });
 

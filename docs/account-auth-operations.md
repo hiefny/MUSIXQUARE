@@ -48,7 +48,7 @@ deployable production configuration. D1 contains random account IDs,
 HMAC-pseudonymized Google subjects, account nicknames, three account-scoped
 lifetime aggregate counters, digests of random session tokens, and the
 account-owned translation contributions described below. The counters
-record only sessions joined, listening seconds, and tracks played; they contain
+record only rooms joined, listening seconds, and tracks played; they contain
 no room code, media identity, title, event timestamp, or per-play history.
 Google email, OAuth tokens, and raw browser session tokens are not stored.
 

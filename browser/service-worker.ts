@@ -136,7 +136,8 @@ const OFFLINE_PAGE = `<!doctype html>
   <body>
     <main class="notice">
       <h1 id="notice-title" class="notice-title">You're offline</h1>
-      <p id="notice-message" class="notice-message">Check your internet connection and try again.</p>
+      <p id="notice-message" class="notice-message">Check your internet connection
+and try again.</p>
       <div class="notice-actions">
         <a id="notice-action" class="notice-action" href="">Retry</a>
       </div>

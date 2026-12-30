@@ -186,8 +186,14 @@ describe('Dialog System', () => {
   });
 
   it('gives the dialog copy a clear beat on both sides', () => {
-    expect(STYLE_SOURCE).toMatch(/\.dialog-header\s*\{[^}]*padding:\s*30px\s+32px\s+8px;/s);
-    expect(STYLE_SOURCE).toMatch(/\.dialog-message\s*\{[^}]*padding:\s*8px\s+32px\s+24px;/s);
+    // On a screen too low for the window both give up height with it
+    // (action-rhythm-contract.test.ts reads the shared lengths).
+    expect(STYLE_SOURCE).toMatch(
+      /\.dialog-header\s*\{[^}]*padding:\s*var\(--dialog-inset, 30px\)\s+32px\s+8px;/s,
+    );
+    expect(STYLE_SOURCE).toMatch(
+      /\.dialog-message\s*\{[^}]*padding:\s*8px\s+32px\s+var\(--dialog-action-gap, 24px\);/s,
+    );
   });
 
   describe('showDialog()', () => {
@@ -558,6 +564,63 @@ describe('Dialog System', () => {
       closeDialog();
       vi.advanceTimersByTime(10);
       await promise;
+    });
+
+    // A password window says what to type from the start (owner decision
+    // 2026-12-30), and a password that is too short gets the same words in red.
+    it('reads an error out also when the line says the same words already', async () => {
+      const { showDialog, closeDialog } = await import('../dialog.ts');
+      let refusal = 'Enter 8 digits';
+      const promise = showDialog({
+        title: 'Room password',
+        inputField: {
+          hint: 'Enter 8 digits',
+          maxLength: 8,
+          splitEvery: 4,
+          validator: () => refusal,
+        },
+      });
+      vi.advanceTimersByTime(10);
+      try {
+        const field = document.querySelector<HTMLInputElement>('.dialog-input-segment')!;
+        const hint = document.getElementById('dialog-input-hint')!;
+        const echo = hint.nextElementSibling!;
+        expect(echo.className).toBe('sr-only');
+        expect(echo.getAttribute('aria-live')).toBe('polite');
+        expect(echo.getAttribute('aria-atomic')).toBe('true');
+        expect(hint.textContent).toBe('Enter 8 digits');
+        expect(echo.textContent).toBe('');
+
+        document.getElementById('btn-dialog-ok')?.click();
+        expect(hint.textContent).toBe('Enter 8 digits');
+        expect(hint.classList.contains('error')).toBe(true);
+        expect(echo.textContent).toBe('Enter 8 digits');
+
+        // Once more without typing. Only words that change are read, so the
+        // same ones come with a space at the end every second time.
+        for (const words of ['Enter 8 digits\u00a0', 'Enter 8 digits']) {
+          document.getElementById('btn-dialog-ok')?.click();
+          expect(hint.textContent).toBe('Enter 8 digits');
+          expect(echo.textContent).toBe(words);
+        }
+
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(hint.classList.contains('error')).toBe(false);
+        expect(echo.textContent).toBe('');
+
+        // Other words change the line itself, so it is read once.
+        refusal = 'Wrong password';
+        document.getElementById('btn-dialog-ok')?.click();
+        expect(hint.textContent).toBe('Wrong password');
+        expect(echo.textContent).toBe('');
+        document.getElementById('btn-dialog-ok')?.click();
+        expect(hint.textContent).toBe('Wrong password');
+        expect(echo.textContent).toBe('Wrong password');
+      } finally {
+        closeDialog();
+        vi.advanceTimersByTime(10);
+        await promise;
+      }
     });
 
     // Owner decision 2026-11-03: a server refusal of the value the dialog
@@ -1437,7 +1500,10 @@ describe('Dialog System', () => {
     it('centres dialogs, manual sync and the YouTube link field in what the keyboard leaves', () => {
       const states = STYLE_SOURCE.slice(STYLE_SOURCE.indexOf('@layer states {'));
       const rule = (source: string, selector: string) => {
-        const start = source.indexOf(`  ${selector} {`);
+        // The rule of its own: a list of selectors can end with it too.
+        const start = source.search(
+          new RegExp(`(?<!,\\n) {2}${selector.replaceAll('.', '\\.')} \\{`, 'u'),
+        );
         return start < 0 ? '' : source.slice(start, source.indexOf('}', start));
       };
       for (const [source, selector] of [
@@ -2048,7 +2114,9 @@ describe('Dialog System', () => {
       // Forced colors paint the transparent border, as on the language rows;
       // the 1px smaller padding keeps the row height.
       expect(surface).toContain('border: 1px solid transparent');
-      expect(surface).toMatch(/padding-block: 13px;\s*padding-inline: 13px;/);
+      expect(surface).toMatch(
+        /padding-top: calc\(13px - var\(--dialog-squeeze\) \* 0\.04\);\s*padding-bottom: calc\(13px - var\(--dialog-squeeze\) \* 0\.04\);\s*padding-inline: 13px;/,
+      );
       expect(block('.dialog-choice-radio:checked + .dialog-choice-surface')).toMatch(
         /background: var\(--surface-2\);[^}]*color: var\(--primary\);/s,
       );
@@ -2070,9 +2138,10 @@ describe('Dialog System', () => {
       // A wrapped title, the step-2 question too, uses the row labels' line height.
       expect(block('.dialog-title')).toContain('line-height: 1.3');
       expect(block('#dialog-overlay.dialog-stepped .dialog-title')).not.toContain('line-height');
-      // The panel keeps its top edge across page swaps through a relative offset.
+      // The panel keeps its top edge across page swaps through a relative
+      // offset. At the edges of the screen it has none.
       expect(block('#dialog-overlay.dialog-stepped .dialog')).toMatch(
-        /position: relative;\s*top: var\(--dialog-step-offset, 0px\);/,
+        /position: relative;\s*top: calc\(var\(--dialog-step-offset, 0px\) \* \(1 - var\(--dialog-dock-y\)\)\);/,
       );
       // Only the list scrolls in short landscape viewports; actions stay put.
       expect(block('.dialog-choice-list')).toContain('overflow-y: auto');
@@ -2130,18 +2199,16 @@ describe('Dialog System', () => {
       );
     });
 
-    it('gives a stepped dialog the short-height spacing on landscape phones', () => {
-      const start = STYLE_SOURCE.indexOf(
-        '@media (max-height: 480px) {\n    #dialog-overlay,\n    #signaling-recovery-overlay {',
+    it('caps both pages of a stepped dialog at the room its overlay leaves', () => {
+      // The padded overlay is what the screen's edges, its safe areas and an
+      // open keyboard leave. e2e/safe-area-layout.test.ts checks the card on
+      // real screens, e2e/window-fit.test.ts the window at their edges.
+      expect(STYLE_SOURCE).toMatch(
+        /\n {2}#dialog-overlay \.dialog,\n {2}#signaling-recovery-overlay \.dialog \{[^}]*max-height: 100%;\s*overflow-y: auto;/,
       );
+      const start = STYLE_SOURCE.indexOf('\n  #dialog-overlay.dialog-stepped .dialog {');
       expect(start).toBeGreaterThan(-1);
-      const media = STYLE_SOURCE.slice(start, STYLE_SOURCE.indexOf('\n  }\n', start));
-      // Keep the compact spacing request here; e2e/safe-area-layout.test.ts
-      // checks how the shared overlay's safe-area bound fits the actual viewport.
-      expect(media).toMatch(/#signaling-recovery-overlay \{\s*--dialog-edge-gap: 12px;/);
-      expect(media).toContain('max-height: var(--dialog-available-height)');
-      expect(media).toMatch(/\.dialog-choice-surface \{\s*padding-block: 11px;/);
-      expect(media).toMatch(/\.dialog-actions > button \{\s*min-height: 48px;/);
+      expect(STYLE_SOURCE.slice(start, STYLE_SOURCE.indexOf('}', start))).not.toContain('height');
     });
   });
 });
@@ -2392,7 +2459,7 @@ describe('link action under the pair', () => {
     expect(button?.closest('#dialog-overlay')).not.toBeNull();
     expect(button?.previousElementSibling).toBe(actions);
     expect(STYLE_SOURCE).toMatch(
-      /#dialog-overlay\.dialog-with-link \.dialog-actions\s*\{[^}]*padding-bottom:\s*0;/s,
+      /#dialog-overlay\.dialog-with-link:not\(\.is-attached\) \.dialog-actions\s*\{[^}]*padding-bottom:\s*var\(--dialog-home-bar\);/s,
     );
     expect(STYLE_SOURCE).toMatch(/\.dialog-link-action\s*\{[^}]*font-size:\s*12px;/s);
     expect(STYLE_SOURCE).toMatch(/\.dialog-link-action\s*\{[^}]*text-decoration:\s*underline;/s);
@@ -2952,7 +3019,9 @@ describe('exit', () => {
     const { showDialog } = await import('../dialog.ts');
     const root = document.documentElement;
     exitStyle.textContent += `
+      #dialog-overlay { --dialog-home-bar: 34px; }
       .keyboard-open #dialog-overlay { padding-top: 12px; padding-bottom: 356px; }
+      .keyboard-open #dialog-overlay { --dialog-home-bar: 0px; }
       .keyboard-open #dialog-overlay [role='dialog'] { height: 260px; }
     `;
     root.classList.add('keyboard-open');
@@ -2967,6 +3036,7 @@ describe('exit', () => {
     expect(closing()).toBe(true);
     expect(getComputedStyle(overlay()).paddingTop).toBe('12px');
     expect(getComputedStyle(overlay()).paddingBottom).toBe('356px');
+    expect(getComputedStyle(overlay()).getPropertyValue('--dialog-home-bar')).toBe('0px');
     expect(getComputedStyle(panel()).height).toBe('260px');
     endExit();
     expect(overlay().style.cssText).toBe('');

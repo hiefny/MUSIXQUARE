@@ -682,19 +682,25 @@ describe('OS contrast accessibility styles', () => {
     expect(conflicts).toEqual([]);
   });
 
-  it('lets accent-filled tab and option icons follow the selected icon color', async () => {
+  it('draws tab and option icons in the color of their label in every state', async () => {
     const css = await readFile('css/style.css', 'utf8');
-    const forcedCss = css.slice(css.lastIndexOf('@media (forced-colors: active) {'));
 
-    // These icons use the accent fill instead of currentColor, which would
-    // leave LinkText icons on the Highlight fill of the selected tab or option.
-    expect(css).toMatch(/\.nav-item\.active svg\s*\{[^}]*fill:\s*var\(--primary\);/u);
-    expect(css).toMatch(
-      /\.ch-opt\.active svg,\s*\.ch-opt\.selected svg\s*\{[^}]*fill:\s*var\(--primary\);/u,
+    // A fill of their own, such as the accent on the selected one, would leave
+    // LinkText icons on the Highlight fill of the selected tab or option.
+    const fills = styleRules(css).flatMap((rule) =>
+      rule.selectors
+        .filter((selector) => /\.(?:nav-item|ch-opt)\b[^\s]* svg$/u.test(selector))
+        .flatMap((selector) =>
+          [...rule.body.matchAll(/(?:^|;)\s*fill:\s*([^;]+);/gu)].map((match) => [
+            selector,
+            match[1],
+          ]),
+        ),
     );
-    expect(forcedCss).toMatch(
-      /:is\(\.nav-item, \.ch-opt\):is\(\[aria-pressed='true'\], \[aria-selected='true'\], \[aria-checked='true'\]\)\s*svg\s*\{\s*fill:\s*currentColor;\s*\}/u,
-    );
+    expect(fills).toEqual([
+      ['.ch-opt svg', 'currentColor'],
+      ['.nav-item svg', 'currentColor'],
+    ]);
   });
 
   it('shows the send arrow of an empty chat box as disabled text, not as its background', async () => {

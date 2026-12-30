@@ -15,7 +15,7 @@ const de: Record<I18nKey, string> = {
   'app.search_description':
     'Verwandle Smartphones, Tablets und Computer in ein synchronisiertes kabelloses Audiosystem. Spiele Musik, YouTube und Systemaudio gemeinsam im Browser ab – ganz ohne Installation.',
   'app.start_failed': 'Die App konnte nicht gestartet werden',
-  'app.start_failed_hint': 'Bitte prüfe deine Internetverbindung und versuche es erneut.',
+  'app.start_failed_hint': 'Bitte prüfe deine Internetverbindung\nund versuche es erneut.',
   'app.javascript_title': 'JavaScript aktivieren',
   'app.javascript_required':
     'MUSIXQUARE benötigt JavaScript. Aktiviere JavaScript in den Einstellungen deines Browsers und versuche es erneut.',
@@ -307,14 +307,16 @@ const de: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': '{{name}} Administratorrechte erteilen',
   'connect.kick_member_aria': '{{name}} entfernen',
   'connect.kick_device_aria': '{{name}} entfernen',
-  'connect.administrator_revoke_title': 'Administratorrechte entziehen?',
+  'connect.administrator_revoke_title': 'Administratorrechte entziehen',
   'connect.administrator_revoke_message': 'Administratorrechte von {{name}} entziehen?',
+  'connect.administrator_revoke_next': 'Die Person bleibt im Raum.',
   'connect.permissions_title': 'Berechtigungen von {{name}}',
   'connect.permission_media_add': 'Medien verwalten',
   'connect.permission_playback_control': 'Wiedergabe steuern',
   'connect.permission_members_kick': 'Mitglieder entfernen',
   'connect.permission_chat_notice': 'Chat-Ankündigungen senden',
-  'connect.kick_member_message': 'Alle als {{name}} verbundenen Geräte entfernen?',
+  'connect.kick_member_message':
+    'Alle als {{name}} verbundenen Geräte entfernen?\nWer den Code hat, kann erneut beitreten.',
   'connect.device_toggle': 'Verbundene Geräte von {{name}}',
   'connect.device_label': 'Gerät ({{platform}}, {{code}})',
   'connect.device_label_other': 'Anderes Gerät ({{code}})',
@@ -323,10 +325,12 @@ const de: Record<I18nKey, string> = {
   'connect.generating_qr': 'QR-Code wird erstellt...',
   'connect.qr_load_failed': 'QR-Code konnte nicht geladen werden',
   'connect.kick_title': 'Gerät entfernen',
-  'connect.kick_message': '{{name}} aus dem Raum entfernen?',
+  'connect.kick_message':
+    '{{name}} aus dem Raum entfernen?\nWer den Code hat, kann erneut beitreten.',
   'connect.kick_yes': 'Entfernen',
   'connect.kicked_title': 'Entfernt',
-  'connect.kicked_message': 'Der Host oder ein Administrator hat dich entfernt.',
+  'connect.kicked_message':
+    'Der Host oder ein Administrator hat dich entfernt.\nDu kehrst zum Startbildschirm zurück.',
   'connect.copy_invite_link': 'Einladung kopieren',
   'connect.link_copied': 'Einladungslink kopiert',
   'connect.code_copied': 'Einladungscode kopiert',
@@ -406,7 +410,6 @@ const de: Record<I18nKey, string> = {
   'setup.greeting': 'Hallo!',
   'setup.hello_select_role': 'Erstelle einen Raum oder tritt einem bei.',
   'setup.enter_code': '6-stelligen Einladungscode eingeben',
-  'setup.enter_host_code': 'Einladungscode eingeben',
   'setup.enter_host_code_alt': 'Scanne den QR-Code oder gib den Code ein.',
   'setup.scan_qr': 'QR-Code scannen',
   'setup.camera_permission_denied': 'Keine Kameraberechtigung',
@@ -695,6 +698,7 @@ const de: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Lokale Dateien hinzufügen',
   'dialog.file_drop.message': '{{count}} Dateien hinzufügen?',
   'dialog.file_drop.supported_message': '{{count}} unterstützte Dateien hinzufügen?',
+  'dialog.file_drop.next': 'Neues kommt ans Ende der Playlist.',
   'dialog.files_not_added.title': '{{count}} Dateien konnten nicht hinzugefügt werden',
   'dialog.files_not_added.unsupported': 'Format nicht unterstützt',
   'dialog.files_not_added.playlist_full': 'Playlist voll',
@@ -713,6 +717,8 @@ const de: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Dienst wird gerade gewartet',
   'dialog.return_home_title': 'Raum verlassen',
   'dialog.return_home_msg': 'Zum Startbildschirm zurückkehren?',
+  'dialog.leave_room_msg': 'Möchtest du den Raum verlassen?',
+  'dialog.return_home_next': 'Du kannst einen neuen Raum erstellen oder einem beitreten.',
   'dialog.return_home_detail': 'Du wirst vom aktuellen Raum getrennt.',
   'dialog.return_home_host_detail':
     'Wenn du gehst, wird der Raum geschlossen und alle werden getrennt.',
@@ -765,7 +771,8 @@ const de: Record<I18nKey, string> = {
   'dialog.step_next': 'Weiter',
   'dialog.step_back': 'Zurück',
   'dialog.room_password_title': 'Raumpasswort eingeben',
-  'dialog.room_password_msg': 'Für den Beitritt zu diesem Raum ist ein Passwort erforderlich.',
+  'dialog.room_password_msg':
+    'Für den Beitritt zu diesem Raum ist ein Passwort erforderlich.\nFrag den Host nach dem Passwort.',
   'dialog.room_password_retry_msg': 'Das Passwort stimmt nicht',
   'dialog.room_password_timeout_msg':
     'Die Verbindung hat zu lange gedauert. Gib das Passwort erneut ein.',
@@ -782,9 +789,10 @@ const de: Record<I18nKey, string> = {
 
   // ─── PRO Rooms ──────────────────────────────────────────────
   'pro.activation_account_title': 'Konto für diesen PRO-Raum wählen',
-  'pro.activation_account_message': 'Diesen Raum für das Konto „{{name}}“ registrieren?',
+  'pro.activation_account_message':
+    'Diesen Raum für das Konto „{{name}}“ registrieren?\nDieses Konto wird dann Raumbesitzer.',
   'pro.activation_account_login_message':
-    'Melde dich mit dem Konto an, für das du diesen Raum registrieren möchtest.',
+    'Melde dich mit dem Konto an, für das du diesen Raum registrieren möchtest.\nDieses Konto wird dann Raumbesitzer.',
   'pro.activation_account_continue': 'Registrieren',
   'pro.activation_account_switch': 'Anderes Konto',
   'pro.activation_account_unavailable':
@@ -812,7 +820,8 @@ const de: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Der Link ist abgelaufen oder wurde bereits verwendet. Frag bei Bedarf MUSIXQUARE nach einem neuen Link.',
   'pro.not_ready_title': 'Dieser PRO-Raum ist noch nicht bereit',
-  'pro.not_ready_message': 'Der Raumbesitzer muss ihn zuerst aktivieren.',
+  'pro.not_ready_message':
+    'Der Raumbesitzer muss ihn zuerst aktivieren.\nBist du das, öffne den erhaltenen Link.',
   'pro.suspended_title': 'Dieser PRO-Raum ist derzeit nicht verfügbar',
   'pro.suspended_message':
     'Bitte wende dich an den Raumbesitzer. Wenn dir der Raum gehört, schreib an contact@musixquare.com.',
@@ -821,12 +830,13 @@ const de: Record<I18nKey, string> = {
   'pro.reconnecting': 'Verbindung wird wiederhergestellt...',
   'pro.connecting_server': 'Verbindung zum Server wird hergestellt...',
   'pro.pin_title': 'Raumpasswort eingeben',
-  'pro.pin_message': 'Gib das 8-stellige Passwort für diesen PRO-Raum ein.',
+  'pro.pin_message':
+    'Für den Beitritt zu diesem Raum ist ein Passwort erforderlich.\nFrag den Raumbesitzer danach.',
   'pro.pin_retry_message': 'Das Passwort ist falsch',
   'pro.pin_owner_login': 'Als Raumbesitzer anmelden',
   'pro.pin_owner_login_other_account': 'Mit diesem Konto geht es nicht ohne Passwort',
   'pro.pin_change_title': 'Raumpasswort ändern',
-  'pro.pin_change_message': 'Lege ein neues 8-stelliges Passwort fest.',
+  'pro.pin_change_message': 'Lege ein neues Passwort fest.\nNur wer es kennt, kann beitreten.',
   'pro.pin_changed': 'Raumpasswort wurde geändert',
   'pro.pin_enable_title': 'Raumpasswort festlegen',
   'pro.pin_enabled': 'Raumpasswort wurde festgelegt',
@@ -847,7 +857,7 @@ const de: Record<I18nKey, string> = {
     'Auf einem anderen deiner Geräte wurde ein neues Raumpasswort festgelegt, deshalb hat auch dieses Gerät den Raum verlassen. Als Raumbesitzer kannst du ohne Passwort erneut beitreten.',
   'pro.removed_title': 'Aus diesem Raum entfernt',
   'pro.removed_message':
-    'Der Raumbesitzer oder ein Administrator hat dich aus diesem Raum entfernt.',
+    'Der Raumbesitzer oder ein Administrator hat dich aus diesem Raum entfernt.\nDu kehrst zum Startbildschirm zurück.',
   'pro.device_removed_message':
     'Ein anderes Gerät, das mit deinem Konto angemeldet ist, hat dieses Gerät vom Raum getrennt.',
   'pro.owner_only': 'Nur der Raumbesitzer kann das tun',
@@ -863,7 +873,8 @@ const de: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Zu viele Beitrittsversuche\nVersuche es in {{count}} Minuten erneut',
   'pro.join_rate_limited_later': 'Zu viele Beitrittsversuche\nVersuche es etwas später erneut',
   'pro.active_tab_title': 'Eine vorherige Verbindung besteht noch',
-  'pro.active_tab_message': 'Wenn du hier fortfährst, wird die vorherige Verbindung getrennt.',
+  'pro.active_tab_message':
+    'Der Raum ist wohl in einem anderen Tab offen.\nWenn du hier fortfährst, wird die vorherige Verbindung getrennt.',
   'pro.active_tab_replaced': 'Dieser PRO-Raum ist bereits in einem anderen Tab geöffnet',
   'pro.use_this_tab': 'Hier weiter',
   'pro.upload.maintenance': 'Der Dienst wird gerade gewartet. Versuche es etwas später erneut.',

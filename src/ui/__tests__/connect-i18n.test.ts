@@ -675,10 +675,8 @@ describe('connect signaling health status', () => {
 
       // The last line reuses the return-home wording, allowing the small
       // changes one sentence needs (en "disconnects you", the inverted subject
-      // in de, nb and sv, the ko connective ending) and the other name for the
-      // place (the leave texts say room, this one says session in many locales):
-      // its shared runs of four or more characters cover at least 60% of it
-      // (en and uk, the loosest, 63%).
+      // in de, nb and sv, the ko connective ending): its shared runs of four or
+      // more characters cover at least 60% of it.
       let unmatched = disconnect;
       let remaining = warning;
       let covered = 0;
@@ -1267,7 +1265,7 @@ describe('connect i18n refresh', () => {
 
     setLanguageMode('en');
 
-    expect(placeholder?.textContent).toBe('Start a session first');
+    expect(placeholder?.textContent).toBe('Start a room first');
   });
 
   it('rerenders dynamic device actions on language changes', () => {
@@ -1727,7 +1725,7 @@ describe('connect i18n refresh', () => {
     expect(kickButtons[0]?.getAttribute('aria-label')).toBe('Friend 님 내보내기');
     expect(mockedShowDialog).toHaveBeenCalledWith({
       title: '기기 내보내기',
-      message: 'Friend 님의 기기를 모두 내보낼까요?',
+      message: 'Friend 님의 기기를 모두 내보낼까요?\n방 코드를 알면 다시 들어올 수 있어요.',
       buttonText: '내보내기',
       secondaryText: '취소',
     });
@@ -2556,6 +2554,21 @@ describe('member-level connection and administrator UI', () => {
 
   it('asks once, with the name, before it revokes an administrator', async () => {
     setState('network.appRole', 'host');
+    setState(
+      'network.standardRoomAdministrators',
+      new Map(
+        ['Admin', 'Away'].map((displayName, index) => [
+          `member-${displayName}`,
+          {
+            memberId: `member-${displayName}`,
+            memberDisplayNumber: index + 1,
+            isAuthenticated: true,
+            displayName,
+            permissions: { ...FULL_ADMIN_PERMISSIONS_FOR_TEST },
+          },
+        ]),
+      ),
+    );
     initConnect();
     bus.emit(
       'network:device-list-update',
@@ -2566,25 +2579,36 @@ describe('member-level connection and administrator UI', () => {
         status: 'connected',
         isHost: joinOrder === 0,
         isOp: true,
+        ...(joinOrder === 0
+          ? {}
+          : { memberId: 'member-Admin', memberDisplayNumber: 1, isAuthenticated: true }),
       })),
     );
-    mockedShowDialog.mockClear();
-    mockedShowDialog.mockResolvedValueOnce({ action: 'cancel' } as DialogResult);
-
-    document
-      .querySelector<HTMLButtonElement>(
-        '#connect-administrator-list .administrator-action-button.revoke',
-      )!
-      .click();
-
-    await vi.waitFor(() => expect(mockedShowDialog).toHaveBeenCalledOnce());
-    const { title, message } = mockedShowDialog.mock.calls[0]![0] as {
-      title: string;
-      message: string;
-    };
-    expect(title).toBe(t('connect.administrator_revoke_title'));
-    expect(message).toBe(t('connect.administrator_revoke_message', { name: 'Admin' }));
-    expect(message).toContain('Admin');
+    const buttons = document.querySelectorAll<HTMLButtonElement>(
+      '#connect-administrator-list .administrator-action-button.revoke',
+    );
+    expect(buttons).toHaveLength(2);
+    const next = `\n${t('connect.administrator_revoke_next')}`;
+    for (const [index, [name, second]] of [
+      ['Admin', next],
+      // Someone who is away does not stay in the room.
+      ['Away', ''],
+    ].entries()) {
+      mockedShowDialog.mockClear();
+      mockedShowDialog.mockResolvedValueOnce({ action: 'cancel' } as DialogResult);
+      buttons[index]!.click();
+      await vi.waitFor(() => expect(mockedShowDialog).toHaveBeenCalledOnce());
+      const { title, message } = mockedShowDialog.mock.calls[0]![0] as {
+        title: string;
+        message: string;
+      };
+      expect(title).toBe(t('connect.administrator_revoke_title'));
+      expect(message).toBe(
+        `${t('connect.administrator_revoke_message', { name: name! })}${second}`,
+      );
+      expect(message).toContain(name);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
   });
 
   it('keeps the current member blue without a display-row background', async () => {
@@ -3012,7 +3036,7 @@ describe('member-level connection and administrator UI', () => {
 
     expect(mockedShowDialog).toHaveBeenCalledWith({
       title: '기기 내보내기',
-      message: 'iOS 기기 (A7F2)를 내보낼까요?',
+      message: 'iOS 기기 (A7F2)를 내보낼까요?\n방 코드를 알면 다시 들어올 수 있어요.',
       buttonText: '내보내기',
       secondaryText: '취소',
     });
@@ -3944,19 +3968,21 @@ describe('member-level connection and administrator UI', () => {
     expect(dialogRules).not.toContain('scale(');
     expect(shownDialogRules).toContain('transform: translateY(0)');
     expect(shownDialogRules).not.toContain('scale(');
-    expect(headerRules).toContain('padding: 30px 32px 26px');
+    expect(headerRules).toContain(
+      'padding: var(--dialog-inset) 32px calc(26px - var(--dialog-squeeze) * 0.22)',
+    );
     expect(titleRules).toContain('width: 100%');
     expect(titleRules).toContain('overflow-wrap: anywhere');
     expect(markup).toContain('aria-labelledby="administrator-permissions-title"');
     expect(markup).not.toContain('administrator-permissions-member');
     expect(listRules).toContain('flex: 1 1 auto');
-    expect(listRules).toContain('padding: 8px 32px 24px');
-    expect(listRules).toContain('gap: 4px');
+    expect(listRules).toContain('padding: 8px 32px calc(24px - var(--dialog-squeeze) * 0.16)');
+    expect(listRules).toContain('gap: calc(4px - var(--dialog-squeeze) * 0.04)');
     expect(listRules).toContain('overflow-y: auto');
     expect(listRules).toContain('-webkit-overflow-scrolling: touch');
-    expect(permissionRowRules).toContain('min-height: 48px');
+    expect(permissionRowRules).toContain('min-height: calc(48px - var(--dialog-squeeze) * 0.04)');
     expect(permissionRowRules).toContain('padding: 0 8px');
-    expect(actionRules).toContain('padding-top: 8px');
+    expect(actionRules).toContain('padding-top: calc(8px - var(--dialog-squeeze) * 0.08)');
   });
 
   it('matches main-row removal icons to expand chevrons without enlarging device subrow removal', async () => {
@@ -4896,7 +4922,9 @@ describe('connect host-owned room password controls', () => {
     );
     const options = lastDialogOptions();
     expect(renderedDialogText(options.title)).toBe('방 암호 변경');
-    expect(renderedDialogText(options.message)).toBe('새 8자리 암호를 설정해 주세요.');
+    expect(renderedDialogText(options.message)).toBe(
+      '새 암호를 설정해 주세요.\n이 암호를 아는 사람만 들어올 수 있어요.',
+    );
     expect(options.inputField).toEqual(
       expect.objectContaining({ maxLength: 8, inputMode: 'numeric' }),
     );

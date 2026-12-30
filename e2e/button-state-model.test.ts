@@ -910,6 +910,275 @@ async function checkFamilies(
   return problems;
 }
 
+/** A control that changes its colors without a pointer: `turn` on the target, or on `at`. */
+interface Choice {
+  name: string;
+  markup: string;
+  /** A class ('.name') or an attribute ('name=value') that comes and goes. */
+  turn: readonly string[];
+  at?: string;
+}
+
+const icon = '<svg width="20" height="20" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>';
+const trackRow = `<ul class="playlist-ul"><li class="playlist-entry">
+  <div class="track-item" data-target>
+    <button type="button" class="track-leading playlist-reorder-handle"><span class="track-idx">1</span></button>
+    <button type="button" class="track-name"><span class="track-name-text">Track</span></button>
+    <button type="button" class="btn-playlist-select" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="playlist-select-minus" d="M4 12h16" /><path class="playlist-select-mark" d="M4 12h16" /></svg></button>
+  </div>
+</li></ul>`;
+const CHOICES: readonly Choice[] = [
+  {
+    name: 'Tab',
+    markup: `<nav class="bottom-nav" style="position: static"><button class="nav-item" data-target>${icon}<span>Play</span></button></nav>`,
+    turn: ['.active'],
+  },
+  {
+    name: 'Settings chip with an icon',
+    markup: `<div id="tab-settings"><div class="channel-grid"><button type="button" class="ch-opt" aria-pressed="false" data-target>${icon}Studio</button></div></div>`,
+    turn: ['.active', 'aria-pressed=true'],
+  },
+  {
+    name: 'Repeat',
+    markup: `<div class="playlist-title-area"><button class="tab-action-btn" id="btn-repeat" data-target>${icon}</button></div>`,
+    turn: ['.active'],
+  },
+  { name: 'Play button', markup: playFab(), turn: ['aria-disabled=true'] },
+  { name: 'Current track', markup: trackRow, turn: ['.active'] },
+  {
+    name: 'Track picked for removal',
+    markup: trackRow,
+    turn: ['.is-removal-selected'],
+    at: '.playlist-entry',
+  },
+  {
+    name: 'Mark of a picked track',
+    markup: trackRow,
+    turn: ['aria-pressed=true'],
+    at: '.btn-playlist-select',
+  },
+  {
+    name: 'Current video of a playlist',
+    markup:
+      '<ul class="playlist-ul"><li class="playlist-entry"><div class="sub-track-item" role="button" data-target><span class="sub-idx">1</span><span class="sub-name">Video</span></div></li></ul>',
+    turn: ['.active'],
+  },
+  {
+    name: 'Language',
+    markup: `<button class="language-option" data-target><span class="language-option-label"><span class="language-option-native">A</span><span class="language-option-english">B</span></span><span class="language-option-check">${icon}</span></button>`,
+    turn: ['.active'],
+  },
+  {
+    name: 'Room password switch',
+    markup:
+      '<button type="button" class="room-password-toggle" role="switch" aria-checked="false" data-target><span class="room-password-toggle-knob"></span></button>',
+    turn: ['aria-checked=true'],
+  },
+  {
+    name: 'Permission switch',
+    markup:
+      '<div class="administrator-permissions-dialog"><button class="administrator-permission-row" role="switch" aria-checked="false" data-target><span class="administrator-permission-toggle"><span class="administrator-permission-toggle-knob"></span></span></button></div>',
+    turn: ['aria-checked=true'],
+  },
+  {
+    name: 'Chat command',
+    markup:
+      '<div class="chat-cmd-item" role="option" data-target><span class="chat-cmd-usage">/help</span><span class="chat-cmd-desc">Help</span></div>',
+    turn: ['.active'],
+  },
+  {
+    name: 'Header badge on sign-in',
+    markup:
+      '<div class="header-right"><button type="button" class="role-badge" id="role-badge" data-target><span id="role-text">LOGIN</span></button></div>',
+    turn: ['.account-authenticated'],
+  },
+  {
+    name: 'Effects that settings sync locks',
+    markup:
+      '<div id="tab-settings"><div class="channel-grid" data-target><button type="button" class="ch-opt" aria-pressed="false">Studio</button></div></div>',
+    turn: ['.host-ctrl-locked'],
+  },
+  {
+    name: 'Speaker in the role picture',
+    markup:
+      '<svg viewBox="0 0 120 120" width="120" height="120"><g class="graphic-speaker" data-role-mode="1" data-target><rect x="20" y="20" width="40" height="80" /><circle cx="40" cy="60" r="8" class="spk-driver" /></g></svg>',
+    turn: ['.active'],
+  },
+  {
+    name: 'Room password',
+    markup: '<button type="button" class="room-password-code" data-target>--------</button>',
+    turn: ['.is-placeholder'],
+  },
+  {
+    name: 'Room code while the room opens',
+    markup: '<input class="setup-join-input" value="482913" data-target />',
+    turn: ['disabled='],
+  },
+  {
+    name: 'Message box of a muted member',
+    markup:
+      '<div class="chat-input" contenteditable="true" data-placeholder="Message" data-disabled="false" data-target></div>',
+    turn: ['data-disabled=true'],
+  },
+  {
+    name: 'Track of the tour',
+    markup:
+      '<div class="demo-track-list"><div class="demo-track-row" data-target><span>#1</span><strong>Track</strong></div></div>',
+    turn: ['.active'],
+  },
+  {
+    name: 'Button of a window that turns blue',
+    markup:
+      '<div class="dialog-actions"><button type="button" class="dialog-secondary" data-target>Close</button></div>',
+    turn: ['.dialog-primary'],
+  },
+  {
+    name: 'Copy before a playlist is picked',
+    markup:
+      '<div class="dialog-actions playlist-transfer-actions"><button type="button" class="dialog-primary" data-target>Copy</button></div>',
+    turn: ['disabled='],
+  },
+  {
+    name: 'Blue start button',
+    markup:
+      '<div class="ob-actions"><button class="btn-ob-primary" data-target>Create</button></div>',
+    turn: ['disabled='],
+  },
+];
+
+/** The stylesheet with hover and press as attributes, so a change can be read as it starts. */
+const holdStates = (css: string): string =>
+  css.replace(/:(hover|active)(?![\w-])/gu, '[data-state-$1]');
+
+/**
+ * What changes a color of a control in another time than 0.2 seconds, or at
+ * once (owner decision 2026-12-30), over a hover, a press by a mouse and by a
+ * finger, and the way back; for a choice, over being made and unmade.
+ */
+async function uneasyColors(
+  page: Page,
+  controls: readonly (Pick<Family, 'name'> & Partial<Pick<Choice, 'turn' | 'at'>>)[],
+): Promise<string[]> {
+  return page.evaluate(
+    (list) => {
+      const COLORS = [
+        'background-color',
+        'color',
+        'border-top-color',
+        'border-bottom-color',
+        'fill',
+        'stroke',
+        'box-shadow',
+        'filter',
+        'opacity',
+      ];
+      const problems: string[] = [];
+      const gate = document.documentElement;
+      for (const [index, { name, turn, at }] of list.entries()) {
+        const section = document.querySelector(`section[data-family="${index}"]`)!;
+        const target = section.querySelector('[data-target]')!;
+        const owner = at ? section.querySelector(at)! : target;
+        section.querySelector('.play-action-buttons')?.setAttribute('data-motion-ready', '');
+        const parts = [...section.querySelectorAll('*')].flatMap((element) =>
+          [null, '::before', '::after'].map((pseudo) => ({
+            element,
+            pseudo,
+            label: `${element.id ? `#${element.id}` : `${element.localName}.${element.classList[0] ?? ''}`}${pseudo ?? ''}`,
+          })),
+        );
+        const read = (): string[][] =>
+          parts.map(({ element, pseudo }) => {
+            const css = getComputedStyle(element, pseudo);
+            if (pseudo && (css.content === 'none' || css.content === 'normal')) return [];
+            return COLORS.map((property) =>
+              // The color of a border that is not drawn.
+              property.startsWith('border') &&
+              css.getPropertyValue(property.replace('color', 'width')) === '0px'
+                ? ''
+                : css.getPropertyValue(property),
+            );
+          });
+        const hold = (states: readonly string[]): void => {
+          for (
+            let element: Element | null = target;
+            element && element !== section;
+            element = element.parentElement
+          ) {
+            element.toggleAttribute('data-state-hover', states.includes('hover'));
+            element.toggleAttribute('data-state-active', states.includes('active'));
+          }
+          target.toggleAttribute('data-touch-pressed', states.includes('touch'));
+          gate.toggleAttribute('data-hover-pointer', !states.includes('touch'));
+        };
+        const make = (made: boolean): void => {
+          for (const change of turn!) {
+            if (change.startsWith('.')) {
+              owner.classList.toggle(change.slice(1), made);
+              continue;
+            }
+            const [attribute = '', value = ''] = change.split('=');
+            const rest = attribute === 'aria-disabled' || attribute === 'disabled' ? null : 'false';
+            if (made) owner.setAttribute(attribute, value);
+            else if (rest === null) owner.removeAttribute(attribute);
+            else owner.setAttribute(attribute, rest);
+          }
+        };
+        const steps: readonly (readonly [string, () => void])[] = turn
+          ? [
+              ['made', () => make(true)],
+              ['unmade', () => make(false)],
+            ]
+          : [
+              ['hover', () => hold(['hover'])],
+              ['press', () => hold(['hover', 'active'])],
+              ['release', () => hold(['hover'])],
+              ['leave', () => hold([])],
+              ['touch', () => hold(['active', 'touch'])],
+              ['lift', () => hold([])],
+            ];
+        const settle = (): void => {
+          for (const animation of section.getAnimations({ subtree: true })) animation.finish();
+        };
+        settle();
+        let changes = 0;
+        for (const [step, apply] of steps) {
+          const before = read();
+          apply();
+          const first = read();
+          for (const animation of section.getAnimations({ subtree: true })) {
+            if (!(animation instanceof CSSTransition)) continue;
+            const property = animation.transitionProperty;
+            const time = animation.effect?.getTiming().duration;
+            if (COLORS.includes(property) && time !== 200) {
+              const effect = animation.effect as KeyframeEffect;
+              problems.push(
+                `${name}, ${step}: ${(effect.target as Element).className}${effect.pseudoElement ?? ''} ${property} takes ${String(time)} ms`,
+              );
+            }
+          }
+          settle();
+          const after = read();
+          for (const [part, { label }] of parts.entries()) {
+            for (const [at_, property] of COLORS.entries()) {
+              const [old, start, end] = [before, first, after].map(
+                (reading) => reading[part]![at_],
+              );
+              if (old === undefined || end === undefined || old === end) continue;
+              // A border that comes or goes changes its width, not its color.
+              if (old === '' || end === '') continue;
+              changes += 1;
+              if (start === end) problems.push(`${name}, ${step}: ${label} ${property} at once`);
+            }
+          }
+        }
+        if (turn && changes === 0) problems.push(`${name}: nothing changes`);
+      }
+      return problems;
+    },
+    controls.map(({ name, turn, at }) => ({ name, turn, at })),
+  );
+}
+
 test.describe('shaped controls on the built cascade', () => {
   // Reduced motion shortens every transition to 0.01ms, so each reading is
   // the settled look; the presses themselves are unchanged.
@@ -927,6 +1196,23 @@ test.describe('shaped controls on the built cascade', () => {
       await page.setViewportSize({ width: 1024, height: 768 });
       await page.setContent(familyPage(COMPACT_FAMILIES, await compiledCss, palette));
       expect(await checkFamilies(page, COMPACT_FAMILIES, palette)).toEqual([]);
+    });
+  }
+
+  for (const palette of PALETTES) {
+    test(`a color takes 0.2 seconds to change on every control in ${palette.name}`, async ({
+      page,
+    }) => {
+      // Reduced motion would end these changes at once.
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      const css = holdStates(await compiledCss);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.setContent(familyPage([...FAMILIES, ...CHOICES], css, palette));
+      expect(await uneasyColors(page, [...FAMILIES, ...CHOICES])).toEqual([]);
+
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await page.setContent(familyPage(COMPACT_FAMILIES, css, palette));
+      expect(await uneasyColors(page, COMPACT_FAMILIES)).toEqual([]);
     });
   }
 
@@ -1059,6 +1345,19 @@ test.describe('shaped controls on the built cascade', () => {
       </html>`);
     const speaker = page.locator('.graphic-speaker');
     await expect(speaker).not.toHaveCSS('filter', 'none');
+    // The shadow fades in the time the drawing's colors take. Reduced motion
+    // would end both at once.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect(
+      await speaker.evaluate((element) => {
+        const css = getComputedStyle(element);
+        const [properties, times] = [css.transitionProperty, css.transitionDuration].map((list) =>
+          list.split(', '),
+        );
+        return ['fill', 'filter'].map((property) => times![properties!.indexOf(property)]);
+      }),
+    ).toEqual(['0.2s', '0.2s']);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await speaker.hover();
     await page.mouse.down();
     await expect(speaker).toHaveCSS('filter', 'none');

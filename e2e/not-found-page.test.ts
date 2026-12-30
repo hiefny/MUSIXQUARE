@@ -37,7 +37,9 @@ test.describe('missing page', () => {
         page.getByRole('heading', { level: 1, name: 'Page not found', exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByText("The address may have changed, or the page doesn't exist."),
+        page.getByText(
+          "The address may have changed, or the page doesn't exist. Please check the address again.",
+        ),
       ).toBeVisible();
       const back = page.getByRole('link', { name: 'Back to MUSIXQUARE', exact: true });
       await expect(back).toBeVisible();

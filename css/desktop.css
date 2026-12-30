@@ -381,7 +381,7 @@
       body:has(.language-dialog-overlay.show) #toast {
         bottom: max(
           var(--toast-rest-bottom),
-          calc((var(--app-height, 100dvh) - min(500px, calc(var(--app-height, 100dvh) - 48px))) / 2 + 124px)
+          calc((var(--app-height, 100dvh) - min(500px, calc(var(--app-height, 100dvh) - 24px))) / 2 + 124px)
         );
       }
     }
@@ -470,8 +470,8 @@
       border-bottom: 2px solid transparent;
       cursor: pointer;
       transition:
-        color 0.2s,
-        border-color 0.2s,
+        color var(--color-change),
+        border-color var(--color-change),
         transform 0.12s ease;
       text-align: center;
     }

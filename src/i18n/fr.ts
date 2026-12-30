@@ -15,7 +15,7 @@ const fr: Record<I18nKey, string> = {
   'app.search_description':
     'Transformez téléphones, tablettes et ordinateurs en un seul système audio sans fil synchronisé. Profitez ensemble de la musique, de YouTube et de l’audio système dans votre navigateur, sans rien installer.',
   'app.start_failed': 'Impossible de démarrer l’application',
-  'app.start_failed_hint': 'Vérifiez votre connexion Internet, puis réessayez.',
+  'app.start_failed_hint': 'Vérifiez votre connexion Internet,\npuis réessayez.',
   'app.javascript_title': 'Activez JavaScript',
   'app.javascript_required':
     'MUSIXQUARE nécessite JavaScript. Activez JavaScript dans les réglages de votre navigateur, puis réessayez.',
@@ -306,14 +306,16 @@ const fr: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Accorder les droits d’administrateur à {{name}}',
   'connect.kick_member_aria': 'Expulser {{name}}',
   'connect.kick_device_aria': 'Expulser {{name}}',
-  'connect.administrator_revoke_title': 'Retirer les droits d’administrateur ?',
+  'connect.administrator_revoke_title': 'Retirer les droits d’administrateur',
   'connect.administrator_revoke_message': 'Retirer les droits d’administrateur de {{name}} ?',
+  'connect.administrator_revoke_next': 'Cette personne restera dans le salon.',
   'connect.permissions_title': 'Droits de {{name}}',
   'connect.permission_media_add': 'Gérer les médias',
   'connect.permission_playback_control': 'Contrôler la lecture',
   'connect.permission_members_kick': 'Expulser des membres',
   'connect.permission_chat_notice': 'Publier des annonces',
-  'connect.kick_member_message': 'Expulser tous les appareils utilisés par {{name}} ?',
+  'connect.kick_member_message':
+    'Expulser tous les appareils utilisés par {{name}} ?\nLe code d’invitation permet de revenir.',
   'connect.device_toggle': 'Appareils connectés de {{name}}',
   'connect.device_label': 'Appareil {{platform}} ({{code}})',
   'connect.device_label_other': 'Autre appareil ({{code}})',
@@ -322,10 +324,11 @@ const fr: Record<I18nKey, string> = {
   'connect.generating_qr': 'Génération du code QR…',
   'connect.qr_load_failed': 'Impossible de charger le code QR',
   'connect.kick_title': 'Expulser un appareil',
-  'connect.kick_message': 'Expulser {{name}} du salon ?',
+  'connect.kick_message': 'Expulser {{name}} du salon ?\nLe code d’invitation permet de revenir.',
   'connect.kick_yes': 'Expulser',
   'connect.kicked_title': 'Appareil expulsé',
-  'connect.kicked_message': 'L’hôte ou un administrateur vous a expulsé.',
+  'connect.kicked_message':
+    'L’hôte ou un administrateur vous a expulsé.\nVous allez revenir à l’écran de départ.',
   'connect.copy_invite_link': 'Copier l’invitation',
   'connect.link_copied': 'Lien d’invitation copié',
   'connect.code_copied': 'Code d’invitation copié',
@@ -404,7 +407,6 @@ const fr: Record<I18nKey, string> = {
   'setup.greeting': 'Bonjour !',
   'setup.hello_select_role': 'Créez un salon ou rejoignez-en un.',
   'setup.enter_code': 'Saisir le code d’invitation à 6 chiffres',
-  'setup.enter_host_code': 'Saisissez le code d’invitation',
   'setup.enter_host_code_alt': 'Scannez le code QR ou saisissez le code.',
   'setup.scan_qr': 'Scanner le code QR',
   'setup.camera_permission_denied': 'L’accès à la caméra n’est pas autorisé',
@@ -691,6 +693,7 @@ const fr: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Ajouter des fichiers locaux',
   'dialog.file_drop.message': 'Ajouter {{count}} fichiers ?',
   'dialog.file_drop.supported_message': 'Ajouter {{count}} fichiers pris en charge ?',
+  'dialog.file_drop.next': 'L’ajout se fait à la fin de la playlist.',
   'dialog.files_not_added.title': '{{count}} fichiers n’ont pas pu être ajoutés',
   'dialog.files_not_added.unsupported': 'Format non pris en charge',
   'dialog.files_not_added.playlist_full': 'Playlist pleine',
@@ -709,6 +712,8 @@ const fr: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Service en maintenance',
   'dialog.return_home_title': 'Quitter le salon',
   'dialog.return_home_msg': 'Revenir à l’écran de départ ?',
+  'dialog.leave_room_msg': 'Voulez-vous quitter le salon ?',
+  'dialog.return_home_next': 'Vous pouvez créer un nouveau salon ou en rejoindre un.',
   'dialog.return_home_detail': 'Vous serez déconnecté du salon actuel.',
   'dialog.return_home_host_detail':
     'Si vous partez, le salon sera fermé et tout le monde sera déconnecté.',
@@ -761,7 +766,8 @@ const fr: Record<I18nKey, string> = {
   'dialog.step_next': 'Suivant',
   'dialog.step_back': 'Précédent',
   'dialog.room_password_title': 'Saisir le mot de passe du salon',
-  'dialog.room_password_msg': 'Un mot de passe est requis pour rejoindre ce salon.',
+  'dialog.room_password_msg':
+    'Un mot de passe est requis pour rejoindre ce salon.\nDemandez-le à l’hôte.',
   'dialog.room_password_retry_msg': 'Ce mot de passe ne correspond pas',
   'dialog.room_password_timeout_msg':
     'La connexion a expiré. Saisissez de nouveau le mot de passe.',
@@ -778,9 +784,10 @@ const fr: Record<I18nKey, string> = {
 
   // ─── PRO Rooms ──────────────────────────────────────────────
   'pro.activation_account_title': 'Choisir un compte pour ce salon PRO',
-  'pro.activation_account_message': 'Enregistrer ce salon sur le compte « {{name}} » ?',
+  'pro.activation_account_message':
+    'Enregistrer ce salon sur le compte « {{name}} » ?\nCe compte sera propriétaire du salon.',
   'pro.activation_account_login_message':
-    'Connectez-vous au compte sur lequel vous souhaitez enregistrer ce salon.',
+    'Connectez-vous au compte sur lequel vous souhaitez enregistrer ce salon.\nCe compte sera propriétaire du salon.',
   'pro.activation_account_continue': 'Enregistrer',
   'pro.activation_account_switch': 'Autre compte',
   'pro.activation_account_unavailable':
@@ -808,7 +815,8 @@ const fr: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Le lien a expiré ou a déjà été utilisé. Si nécessaire, demandez-en un nouveau à MUSIXQUARE.',
   'pro.not_ready_title': 'Ce salon PRO n’est pas encore prêt',
-  'pro.not_ready_message': 'Le propriétaire du salon doit d’abord l’activer.',
+  'pro.not_ready_message':
+    'Le propriétaire du salon doit d’abord l’activer.\nSi c’est vous, ouvrez le lien reçu.',
   'pro.suspended_title': 'Ce salon PRO est indisponible',
   'pro.suspended_message':
     'Contactez le propriétaire du salon. Si le salon est à vous, écrivez à contact@musixquare.com.',
@@ -817,12 +825,14 @@ const fr: Record<I18nKey, string> = {
   'pro.reconnecting': 'Reconnexion…',
   'pro.connecting_server': 'Connexion au serveur…',
   'pro.pin_title': 'Mot de passe du salon',
-  'pro.pin_message': 'Saisissez le mot de passe à 8 chiffres de ce salon PRO.',
+  'pro.pin_message':
+    'Un mot de passe est requis pour rejoindre ce salon.\nDemandez-le au propriétaire du salon.',
   'pro.pin_retry_message': 'Mot de passe incorrect',
   'pro.pin_owner_login': 'Se connecter en tant que propriétaire',
   'pro.pin_owner_login_other_account': 'Ce compte ne peut pas entrer sans le mot de passe',
   'pro.pin_change_title': 'Modifier le mot de passe du salon',
-  'pro.pin_change_message': 'Définissez un nouveau mot de passe à 8 chiffres.',
+  'pro.pin_change_message':
+    'Définissez un nouveau mot de passe.\nIl faudra le connaître pour entrer.',
   'pro.pin_changed': 'Mot de passe du salon modifié',
   'pro.pin_enable_title': 'Définir le mot de passe du salon',
   'pro.pin_enabled': 'Mot de passe du salon défini',
@@ -843,7 +853,7 @@ const fr: Record<I18nKey, string> = {
     'Un nouveau mot de passe du salon a été défini depuis un autre de vos appareils. Cet appareil a donc aussi quitté le salon. En tant que propriétaire du salon, vous pouvez le rejoindre de nouveau sans mot de passe.',
   'pro.removed_title': 'Expulsé du salon',
   'pro.removed_message':
-    'Le propriétaire du salon ou un administrateur vous a expulsé de ce salon.',
+    'Le propriétaire du salon ou un administrateur vous a expulsé de ce salon.\nVous allez revenir à l’écran de départ.',
   'pro.device_removed_message':
     'Un autre appareil connecté à votre compte a déconnecté cet appareil du salon.',
   'pro.owner_only': 'Seul le propriétaire du salon peut le faire',
@@ -861,7 +871,8 @@ const fr: Record<I18nKey, string> = {
   'pro.join_rate_limited_later':
     'Trop de tentatives pour rejoindre le salon\nRéessayez dans quelques instants',
   'pro.active_tab_title': 'Une connexion précédente est toujours active',
-  'pro.active_tab_message': 'Continuer ici mettra fin à la connexion précédente.',
+  'pro.active_tab_message':
+    'Ce salon semble ouvert dans un autre onglet.\nContinuer ici mettra fin à la connexion précédente.',
   'pro.active_tab_replaced': 'Ce salon PRO est déjà ouvert dans un autre onglet',
   'pro.use_this_tab': 'Continuer ici',
   'pro.upload.maintenance': 'Le service est en maintenance. Réessayez dans quelques instants.',

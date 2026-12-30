@@ -228,6 +228,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'setup.welcome_title': { kinds: ['visible'] },
   'setup.enter_code_connect': { kinds: ['visible'] },
   'setup.scan_qr': { kinds: ['action'] },
+  'setup.six_digit_enter': { kinds: ['visible', 'description'] },
   'setup.what_sound': { kinds: ['visible'] },
 
   // YouTube.
@@ -864,7 +865,9 @@ describe('hint and accessible-name copy policy', () => {
     // Like the PRO removal dialog: the title says what happened, the message
     // says who did it.
     expect(ko['connect.kicked_title']).toBe(ko['pro.removed_title']);
-    expect(ko['connect.kicked_message']).toBe('방장이나 관리자가 내보냈어요.');
+    expect(ko['connect.kicked_message']).toBe(
+      '방장이나 관리자가 내보냈어요.\n처음 화면으로 돌아갈게요.',
+    );
     expect(ko['connect.kicked_message']).not.toContain(ko['connect.kicked_title']!);
   });
 

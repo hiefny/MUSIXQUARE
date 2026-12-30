@@ -19,6 +19,7 @@ import zhHans from '../zh-hans.ts';
 import zhHant from '../zh-hant.ts';
 import { APP_DICTIONARIES } from '../catalogs.ts';
 import { isOneSentenceUnderField } from './helpers/one-sentence-under-field.ts';
+import { OPTIONAL_LINE_BREAK_KEYS } from './helpers/optional-line-breaks.ts';
 
 const koKeys = Object.keys(ko);
 const locales = {
@@ -197,7 +198,6 @@ describe('Translation key integrity', () => {
     };
     const invitationKeys = [
       'setup.enter_code',
-      'setup.enter_host_code',
       'setup.enter_code_connect',
       'setup.invite_share_desc_html',
     ] as const;
@@ -226,9 +226,6 @@ describe('Translation key integrity', () => {
 
     expect(ko['setup.enter_code_connect']).toBe('초대 코드');
     expect(en['setup.enter_code_connect']).toBe('Invitation code');
-
-    expect(ko['setup.enter_host_code']).toBe('초대 코드 입력');
-    expect(en['setup.enter_host_code']).toBe('Enter invitation code');
   });
 
   it('uses the approved Korean signaling recovery copy', () => {
@@ -596,16 +593,20 @@ describe('Translation key integrity', () => {
     expect(ko[key]).toBe('저음이 잘 퍼지는 곳에 놓아 주세요');
   });
 
-  it('calls a room 방 in every Korean text', () => {
+  it('calls a room a room in every Korean and English text', () => {
     // Owner decision 2026-12-30. These three speak of a sign-in, of a file
     // transfer and of what the legal text calls a session.
     const others = [
       'account.delete_confirm_message',
-      'toast.session_mismatch',
       'legal.content_html',
+      'toast.session_mismatch',
     ];
-    const keys = Object.entries(ko).flatMap(([key, text]) => (text.includes('세션') ? [key] : []));
-    expect(keys.sort()).toEqual(others.sort());
+    const saying = (dict: Record<string, string>, word: RegExp) =>
+      Object.keys(dict)
+        .filter((key) => word.test(dict[key]!))
+        .sort();
+    expect(saying(ko, /세션/u)).toEqual(others);
+    expect(saying(en, /\bsessions?\b/iu)).toEqual(others);
   });
 
   it('uses one consistent Korean honorific form for presence messages', () => {
@@ -637,7 +638,9 @@ describe('Translation key integrity', () => {
   });
 
   it('names the selected physical device in every kick confirmation message', () => {
-    expect(ko['connect.kick_message']).toBe('{{name}}를 내보낼까요?');
+    expect(ko['connect.kick_message']).toBe(
+      '{{name}}를 내보낼까요?\n방 코드를 알면 다시 들어올 수 있어요.',
+    );
     for (const [locale, dict] of Object.entries(locales)) {
       expect(dict['connect.kick_message'], `${locale}.connect.kick_message`).toContain('{{name}}');
     }
@@ -686,6 +689,10 @@ describe('Translation key integrity', () => {
       for (const key of koKeys) {
         const enNewlines = newlineSequence(en[key as keyof typeof en] || '');
         const localeNewlines = newlineSequence(dict[key as keyof typeof dict] || '');
+        if (OPTIONAL_LINE_BREAK_KEYS.has(key)) {
+          if (localeNewlines.length > 1) mismatched.push(`${locale}.${key}: more than two lines`);
+          continue;
+        }
         // A line under a field this locale says in one sentence stays on one
         // line (helpers/one-sentence-under-field.ts).
         const expected = isOneSentenceUnderField(LOCALE_CODES[locale] ?? locale, key)
@@ -1022,18 +1029,24 @@ describe('PRO PIN membership and removal copy', () => {
   ] as const;
   const dictionaries = APP_DICTIONARIES as Readonly<Record<string, Record<string, string>>>;
 
-  it('covers all 42 locales with a real, single-line translation of every key', () => {
+  // The texts of a window have two lines (owner decision 2026-12-30).
+  const TWO_LINE_KEYS: ReadonlySet<string> = new Set([
+    'pro.pin_change_message',
+    'pro.removed_message',
+  ]);
+
+  it('covers all 42 locales with a real translation of every key', () => {
     expect(Object.keys(dictionaries)).toHaveLength(42);
     for (const [locale, dict] of Object.entries(dictionaries)) {
       for (const key of NEW_KEYS) {
         const value = dict[key];
         expect(value, `${locale}.${key}`).toBeTruthy();
         expect(value!.trim(), `${locale}.${key}`).toBe(value);
-        expect(value, `${locale}.${key}`).not.toMatch(/\n|\{\{|PRO/);
-        // Only the 8-digit PIN instruction may carry a digit.
-        if (key !== 'pro.pin_change_message') {
-          expect(value, `${locale}.${key}`).not.toMatch(/\p{Nd}/u);
-        }
+        expect(value!.split('\n'), `${locale}.${key} lines`).toHaveLength(
+          TWO_LINE_KEYS.has(key) ? 2 : 1,
+        );
+        // The line under the boxes says that the password has 8 digits.
+        expect(value, `${locale}.${key}`).not.toMatch(/\{\{|PRO|\p{Nd}/u);
         if (locale !== 'en') {
           expect(value, `${locale}.${key} must not fall back to English`).not.toBe(en[key]);
         }
@@ -1056,7 +1069,7 @@ describe('PRO PIN membership and removal copy', () => {
   it('pins the approved English and Korean copy', () => {
     expect(NEW_KEYS.map((key) => en[key])).toEqual([
       'Set room password',
-      'Set a new 8-digit password.',
+      'Set a new password.\nOnly people who know it can join.',
       'Room password set',
       'What should happen to current participants?',
       'Keep everyone',
@@ -1070,12 +1083,12 @@ describe('PRO PIN membership and removal copy', () => {
       // Shown under both titles above, so it is true for a first password too.
       'A new room password was set on another of your devices, so this device left the room too. As the room owner, you can rejoin without the password.',
       'Removed from this room',
-      'The room owner or an administrator removed you from this room.',
+      "The room owner or an administrator removed you from this room.\nYou'll go back to the start screen.",
       'Another device signed in to your account disconnected this device from the room.',
     ]);
     expect(NEW_KEYS.map((key) => ko[key])).toEqual([
       '방 암호 설정',
-      '새 8자리 암호를 설정해 주세요.',
+      '새 암호를 설정해 주세요.\n이 암호를 아는 사람만 들어올 수 있어요.',
       '방 암호를 설정했어요',
       '현재 참여자를 어떻게 할까요?',
       '그대로 두기',
@@ -1088,7 +1101,7 @@ describe('PRO PIN membership and removal copy', () => {
       '방 소유자가 방 암호를 바꿨어요. 새 암호를 입력하면 다시 들어올 수 있어요.',
       '내 다른 기기에서 방 암호를 새로 설정해서 이 기기도 방에서 나왔어요. 방 소유자는 암호 없이 다시 들어올 수 있어요.',
       '방에서 내보내졌어요',
-      '방 소유자나 관리자가 이 방에서 내보냈어요.',
+      '방 소유자나 관리자가 이 방에서 내보냈어요.\n처음 화면으로 돌아갈게요.',
       '내 계정으로 로그인한 다른 기기에서 이 기기의 연결을 끊었어요.',
     ]);
     // PRO copy names the room owner and administrators, never the standard
@@ -1098,9 +1111,10 @@ describe('PRO PIN membership and removal copy', () => {
 
   it('no longer tells the owner that every PIN change makes everyone rejoin', () => {
     for (const [locale, dict] of Object.entries(dictionaries)) {
-      // Each locale's PIN instruction is now exactly one sentence.
-      const value = dict['pro.pin_change_message']!;
-      expect(value.split(/[.。．।۔]\s*(?=\S)/u), locale).toHaveLength(1);
+      // Each locale says what to do and who can join then, one sentence each.
+      for (const line of dict['pro.pin_change_message']!.split('\n')) {
+        expect(line.split(/[.。．।۔]\s*(?=\S)/u), locale).toHaveLength(1);
+      }
     }
   });
 

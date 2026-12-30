@@ -14,7 +14,7 @@ const id: Record<I18nKey, string> = {
   'app.search_description':
     'Ubah ponsel, tablet, dan komputer menjadi satu sistem audio nirkabel yang tersinkron. Putar musik, YouTube, dan audio sistem bersama langsung di browser tanpa instalasi.',
   'app.start_failed': 'Aplikasi tidak dapat dimulai',
-  'app.start_failed_hint': 'Periksa koneksi internet Anda, lalu coba lagi.',
+  'app.start_failed_hint': 'Periksa koneksi internet Anda,\nlalu coba lagi.',
   'app.javascript_title': 'Aktifkan JavaScript',
   'app.javascript_required':
     'MUSIXQUARE memerlukan JavaScript. Aktifkan JavaScript di pengaturan browser Anda, lalu coba lagi.',
@@ -67,7 +67,7 @@ const id: Record<I18nKey, string> = {
     'Fitur masuk sementara tidak tersedia. Anda tetap dapat melanjutkan tanpa akun.',
   'account.still_unavailable': 'Fitur masuk masih belum tersedia',
   'account.account_title': 'Akun',
-  'account.stats_sessions_label': 'Sesi yang diikuti',
+  'account.stats_sessions_label': 'Ruang yang diikuti',
   'account.stats_listening_label': 'Waktu mendengarkan',
   'account.stats_tracks_label': 'Media yang diputar',
   'account.stats_count_value': '{{count}}',
@@ -307,14 +307,16 @@ const id: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Berikan izin admin kepada {{name}}',
   'connect.kick_member_aria': 'Keluarkan {{name}}',
   'connect.kick_device_aria': 'Keluarkan {{name}}',
-  'connect.administrator_revoke_title': 'Cabut izin admin?',
+  'connect.administrator_revoke_title': 'Cabut izin admin',
   'connect.administrator_revoke_message': 'Cabut izin admin dari {{name}}?',
+  'connect.administrator_revoke_next': 'Ia akan tetap berada di ruang.',
   'connect.permissions_title': 'Izin untuk {{name}}',
   'connect.permission_media_add': 'Kelola media',
   'connect.permission_playback_control': 'Kontrol pemutaran',
   'connect.permission_members_kick': 'Keluarkan anggota',
   'connect.permission_chat_notice': 'Kirim pengumuman di chat',
-  'connect.kick_member_message': 'Keluarkan semua perangkat yang terhubung sebagai {{name}}?',
+  'connect.kick_member_message':
+    'Keluarkan semua perangkat yang terhubung sebagai {{name}}?\nIa bisa kembali dengan kode undangan.',
   'connect.device_toggle': 'Perangkat terhubung milik {{name}}',
   'connect.device_label': 'Perangkat {{platform}} ({{code}})',
   'connect.device_label_other': 'Perangkat lain ({{code}})',
@@ -323,10 +325,11 @@ const id: Record<I18nKey, string> = {
   'connect.generating_qr': 'Membuat kode QR...',
   'connect.qr_load_failed': 'Kode QR tidak dapat dimuat',
   'connect.kick_title': 'Keluarkan perangkat',
-  'connect.kick_message': 'Keluarkan {{name}} dari ruang?',
+  'connect.kick_message': 'Keluarkan {{name}} dari ruang?\nIa bisa kembali dengan kode undangan.',
   'connect.kick_yes': 'Keluarkan',
   'connect.kicked_title': 'Dikeluarkan',
-  'connect.kicked_message': 'Host atau admin telah mengeluarkan Anda.',
+  'connect.kicked_message':
+    'Host atau admin telah mengeluarkan Anda.\nAnda akan kembali ke layar awal.',
   'connect.copy_invite_link': 'Salin tautan undangan',
   'connect.link_copied': 'Tautan undangan disalin',
   'connect.code_copied': 'Kode undangan disalin',
@@ -404,7 +407,6 @@ const id: Record<I18nKey, string> = {
   'setup.greeting': 'Halo!',
   'setup.hello_select_role': 'Buat ruang atau gabung ke ruang yang ada.',
   'setup.enter_code': 'Masukkan kode undangan 6 digit',
-  'setup.enter_host_code': 'Masukkan kode undangan',
   'setup.enter_host_code_alt': 'Pindai kode QR atau masukkan kode.',
   'setup.scan_qr': 'Pindai kode QR',
   'setup.camera_permission_denied': 'Izin kamera tidak diberikan',
@@ -676,6 +678,7 @@ const id: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Tambahkan file lokal',
   'dialog.file_drop.message': 'Tambahkan {{count}} file?',
   'dialog.file_drop.supported_message': 'Tambahkan {{count}} file yang didukung?',
+  'dialog.file_drop.next': 'File akan berada di akhir daftar putar.',
   'dialog.files_not_added.title': '{{count}} file tidak dapat ditambahkan',
   'dialog.files_not_added.unsupported': 'Format tidak didukung',
   'dialog.files_not_added.playlist_full': 'Daftar putar penuh',
@@ -694,6 +697,8 @@ const id: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Layanan dalam pemeliharaan',
   'dialog.return_home_title': 'Keluar ruang',
   'dialog.return_home_msg': 'Kembali ke layar awal?',
+  'dialog.leave_room_msg': 'Keluar dari ruang?',
+  'dialog.return_home_next': 'Anda bisa membuat ruang baru atau bergabung ke ruang yang ada.',
   'dialog.return_home_detail': 'Anda akan terputus dari ruang saat ini.',
   'dialog.return_home_host_detail':
     'Jika Anda keluar, ruang akan ditutup dan semua orang akan terputus.',
@@ -744,7 +749,8 @@ const id: Record<I18nKey, string> = {
   'dialog.step_next': 'Berikutnya',
   'dialog.step_back': 'Kembali',
   'dialog.room_password_title': 'Masukkan sandi ruang',
-  'dialog.room_password_msg': 'Sandi diperlukan untuk bergabung ke ruang ini.',
+  'dialog.room_password_msg':
+    'Sandi diperlukan untuk bergabung ke ruang ini.\nMinta sandinya kepada host.',
   'dialog.room_password_retry_msg': 'Sandi tidak cocok',
   'dialog.room_password_timeout_msg': 'Koneksi melewati batas waktu. Masukkan sandi lagi.',
   'dialog.room_password_placeholder': 'Sandi 8 digit',
@@ -760,9 +766,10 @@ const id: Record<I18nKey, string> = {
 
   // ─── PRO Rooms ──────────────────────────────────────────────
   'pro.activation_account_title': 'Pilih akun untuk ruang PRO ini',
-  'pro.activation_account_message': 'Daftarkan ruang ini ke akun “{{name}}”?',
+  'pro.activation_account_message':
+    'Daftarkan ruang ini ke akun “{{name}}”?\nAkun itu akan menjadi pemilik ruang.',
   'pro.activation_account_login_message':
-    'Masuk ke akun yang ingin Anda gunakan untuk mendaftarkan ruang ini.',
+    'Masuk ke akun yang ingin Anda gunakan untuk mendaftarkan ruang ini.\nAkun itu akan menjadi pemilik ruang.',
   'pro.activation_account_continue': 'Daftarkan',
   'pro.activation_account_switch': 'Akun lain',
   'pro.activation_account_unavailable':
@@ -790,7 +797,8 @@ const id: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Tautan telah kedaluwarsa atau sudah digunakan. Jika perlu, minta tautan baru kepada MUSIXQUARE.',
   'pro.not_ready_title': 'Ruang PRO ini belum siap',
-  'pro.not_ready_message': 'Pemilik ruang harus mengaktifkannya terlebih dahulu.',
+  'pro.not_ready_message':
+    'Pemilik ruang harus mengaktifkannya terlebih dahulu.\nJika itu Anda, buka tautan yang dikirim.',
   'pro.suspended_title': 'Ruang PRO ini sedang tidak tersedia',
   'pro.suspended_message':
     'Hubungi pemilik ruang. Jika Anda pemilik ruang, hubungi contact@musixquare.com.',
@@ -799,12 +807,13 @@ const id: Record<I18nKey, string> = {
   'pro.reconnecting': 'Menyambungkan kembali...',
   'pro.connecting_server': 'Menghubungkan ke server...',
   'pro.pin_title': 'Masukkan sandi ruang',
-  'pro.pin_message': 'Masukkan sandi 8 digit untuk ruang PRO ini.',
+  'pro.pin_message':
+    'Sandi diperlukan untuk bergabung ke ruang ini.\nMinta sandinya kepada pemilik ruang.',
   'pro.pin_retry_message': 'Sandi salah',
   'pro.pin_owner_login': 'Masuk sebagai pemilik ruang',
   'pro.pin_owner_login_other_account': 'Akun ini tidak dapat bergabung tanpa sandi',
   'pro.pin_change_title': 'Ubah sandi ruang',
-  'pro.pin_change_message': 'Buat sandi baru 8 digit.',
+  'pro.pin_change_message': 'Buat sandi baru.\nHanya yang tahu yang bisa bergabung.',
   'pro.pin_changed': 'Sandi ruang telah diubah',
   'pro.pin_enable_title': 'Atur sandi ruang',
   'pro.pin_enabled': 'Sandi ruang telah diatur',
@@ -824,7 +833,8 @@ const id: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'Sandi baru untuk ruang ini diatur dari perangkat Anda yang lain, jadi perangkat ini juga keluar dari ruang. Sebagai pemilik ruang, Anda bisa bergabung kembali tanpa sandi.',
   'pro.removed_title': 'Anda dikeluarkan dari ruang ini',
-  'pro.removed_message': 'Pemilik ruang atau admin telah mengeluarkan Anda dari ruang ini.',
+  'pro.removed_message':
+    'Pemilik ruang atau admin telah mengeluarkan Anda dari ruang ini.\nAnda akan kembali ke layar awal.',
   'pro.device_removed_message':
     'Perangkat lain yang masuk dengan akun Anda telah memutus koneksi perangkat ini dari ruang.',
   'pro.owner_only': 'Hanya pemilik ruang yang dapat melakukannya',
@@ -839,7 +849,8 @@ const id: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Terlalu banyak percobaan bergabung\nCoba lagi dalam {{count}} menit',
   'pro.join_rate_limited_later': 'Terlalu banyak percobaan bergabung\nCoba lagi sebentar lagi',
   'pro.active_tab_title': 'Koneksi sebelumnya masih tersisa',
-  'pro.active_tab_message': 'Melanjutkan di sini akan memutus koneksi sebelumnya.',
+  'pro.active_tab_message':
+    'Ruang ini sepertinya terbuka di tab lain.\nMelanjutkan di sini akan memutus koneksi sebelumnya.',
   'pro.active_tab_replaced': 'Ruang PRO ini sudah terbuka di tab lain',
   'pro.use_this_tab': 'Lanjut di sini',
   'pro.upload.maintenance': 'Layanan sedang dalam pemeliharaan. Coba lagi sebentar lagi.',

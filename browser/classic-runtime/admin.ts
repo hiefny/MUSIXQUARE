@@ -369,7 +369,7 @@ interface ProRoomApiKeyDraft {
 
 type ProRoomApiRefresh = (message?: string, isError?: boolean, reload?: boolean) => Promise<void>;
 
-const ADMIN_SCRIPT_VERSION = '9.0.890';
+const ADMIN_SCRIPT_VERSION = '9.0.891';
 
 function reportUnexpectedAdminActionFailure(error: unknown): void {
   console.error('[admin] Unexpected asynchronous action failure.', error);
@@ -3059,11 +3059,26 @@ function setProRoomActionResult(
   );
 }
 
+/** What a link needs from the records was not there. */
+const PRO_ROOM_LINK_RECORD_FAILURES: ReadonlyMap<string, string> = new Map([
+  [
+    'PRO_ROOM_REGISTRY_UNAVAILABLE',
+    'The PRO room records could not be read. Try again in a moment.',
+  ],
+  // Mostly a failed read too. The account of an owner of two rooms can never be
+  // confirmed for the second one, whose row then offers the legacy owner repair.
+  [
+    'PRO_GRANT_OWNER_BACKFILL_REQUIRED',
+    "A PRO room owner's record could not be confirmed. Try again in a moment.",
+  ],
+]);
+
 /** Issuing a link leaves the room as it was, so there is nothing to check before another try. */
 function proRoomLinkErrorMessage(error: unknown, fallback: string): string {
-  return isAdminRequestFailure(error) && error.message === 'PRO_ROOM_REGISTRY_UNAVAILABLE'
-    ? 'The PRO room records could not be read. Try again in a moment.'
-    : adminErrorMessage(error, fallback);
+  const failure = isAdminRequestFailure(error)
+    ? PRO_ROOM_LINK_RECORD_FAILURES.get(error.message)
+    : undefined;
+  return failure ?? adminErrorMessage(error, fallback);
 }
 
 function setProRoomActionFailure(

@@ -1029,7 +1029,8 @@ describe('setup recovery accessibility', () => {
 
   it('links an inline failure state to the code field and labels icon-only Back', () => {
     document.body.innerHTML = `
-      <input id="setup-join-code" aria-describedby="setup-guest-error">
+      <input id="setup-join-code" aria-describedby="setup-guest-hint">
+      <p id="setup-guest-hint">Enter the 6-digit number</p>
       <p id="setup-guest-error" role="alert" hidden></p>
       <p id="setup-auto-join-error" role="alert" hidden></p>
       <div id="setup-actions"></div>
@@ -1046,13 +1047,16 @@ describe('setup recovery accessibility', () => {
     ]);
 
     const input = document.getElementById('setup-join-code');
+    const hint = document.getElementById('setup-guest-hint');
     const error = document.getElementById('setup-guest-error');
     const autoJoinError = document.getElementById('setup-auto-join-error');
     const back = document.getElementById('btn-setup-back');
     // A connection failure paints only the line (owner decision 2026-11-03):
     // the typed code is not wrong, so the field is not marked invalid.
     expect(input?.hasAttribute('aria-invalid')).toBe(false);
+    // The message takes the place of the line that says what to type.
     expect(input?.getAttribute('aria-describedby')).toBe('setup-guest-error');
+    expect(hint?.hidden).toBe(true);
     expect(error?.hidden).toBe(false);
     expect(error?.getAttribute('role')).toBe('alert');
     expect(back?.getAttribute('aria-label')).toBe('dialog.go_back');
@@ -1068,11 +1072,15 @@ describe('setup recovery accessibility', () => {
     setupSetGuestJoinError('Check the code.', true, true);
     expect(input?.hasAttribute('aria-invalid')).toBe(false);
     expect(error?.hidden).toBe(true);
+    expect(hint?.hidden).toBe(false);
     expect(autoJoinError?.hidden).toBe(false);
 
     setupSetGuestJoinError('Check the code.', false, true);
+    expect(hint?.hidden).toBe(true);
     setupSetGuestJoinError(null);
     expect(input?.hasAttribute('aria-invalid')).toBe(false);
+    expect(input?.getAttribute('aria-describedby')).toBe('setup-guest-hint');
+    expect(hint?.hidden).toBe(false);
     expect(error?.hidden).toBe(true);
     expect(autoJoinError?.hidden).toBe(true);
   });

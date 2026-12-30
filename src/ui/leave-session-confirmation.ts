@@ -5,10 +5,12 @@
  * guard and the host's code screen ask through it, so its labels, focus and
  * tone cannot drift apart again (owner decision 2026-10-29): [Stay | Leave],
  * Stay focused first on the left as the exit, Leave on the right in the danger
- * tone. The body is one line (owner decision 2026-12-29). More follows only
- * for what leaving ends for others or undoes: a standard room closes for
- * everyone when its host leaves, and PRO uploads that have not finished are
- * canceled.
+ * tone. The body asks about the start screen, and its second line says what
+ * the person can do there (owner decision 2026-12-30). Back asks about the
+ * room alone, because it can lead elsewhere. What leaving ends for others or
+ * undoes comes under the question too: a standard room closes for everyone
+ * when its host leaves, which takes the place of that second line, and PRO
+ * uploads that have not finished are canceled.
  */
 
 import { t } from '../i18n/index.ts';
@@ -23,7 +25,7 @@ import { showDialog } from './dialog.ts';
  * `start-screen` asks about the start screen, which comes next (connect tab,
  * logo). `history` leaves through browser history, which may lead to the
  * landing page, another site or a blank tab, so it names no destination
- * (Back) and says that the connection ends.
+ * (Back): it asks about the room and says that the connection ends.
  */
 type LeaveSessionBody = 'start-screen' | 'history';
 
@@ -42,9 +44,10 @@ export async function confirmLeaveSession(body: LeaveSessionBody): Promise<boole
   const result = await showDialog({
     title: t('dialog.return_home_title'),
     message: () => {
-      const lines = body === 'start-screen' ? [t('dialog.return_home_msg')] : [];
+      const lines = [t(body === 'history' ? 'dialog.leave_room_msg' : 'dialog.return_home_msg')];
       if (closesRoom) lines.push(t('dialog.return_home_host_detail'));
       else if (body === 'history') lines.push(t('dialog.return_home_detail'));
+      else lines.push(t('dialog.return_home_next'));
       const uploads = countCancelableUploads();
       if (uploads > 0) lines.push(t('dialog.return_home_uploads', { count: uploads }));
       return lines.join('\n');

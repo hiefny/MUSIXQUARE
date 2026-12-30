@@ -12,7 +12,7 @@ const bg: Record<I18nKey, string> = {
   'app.search_description':
     'Превърни телефоните, таблетите и компютрите в една синхронизирана безжична аудиосистема. Възпроизвеждай заедно музика, съдържание от YouTube и системен звук направо в браузъра. Не е необходима инсталация.',
   'app.start_failed': 'Приложението не може да се стартира',
-  'app.start_failed_hint': 'Провери интернет връзката си и опитай отново.',
+  'app.start_failed_hint': 'Провери интернет връзката си\nи опитай отново.',
   'app.javascript_title': 'Включи JavaScript',
   'app.javascript_required':
     'MUSIXQUARE изисква JavaScript. Включи JavaScript от настройките на браузъра и опитай отново.',
@@ -67,7 +67,7 @@ const bg: Record<I18nKey, string> = {
   'account.unavailable': 'Входът временно не е достъпен. Можеш да продължиш без него.',
   'account.still_unavailable': 'Входът все още не е достъпен',
   'account.account_title': 'Профил',
-  'account.stats_sessions_label': 'Посетени сесии',
+  'account.stats_sessions_label': 'Посетени стаи',
   'account.stats_listening_label': 'Време на слушане',
   'account.stats_tracks_label': 'Възпроизведена медия',
   'account.stats_count_value': '{{count}}',
@@ -305,27 +305,31 @@ const bg: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Предоставяне на администраторски права на {{name}}',
   'connect.kick_member_aria': 'Премахване на {{name}}',
   'connect.kick_device_aria': 'Премахване на {{name}}',
-  'connect.administrator_revoke_title': 'Отнемане на администраторските права?',
+  'connect.administrator_revoke_title': 'Отнемане на администраторските права',
   'connect.administrator_revoke_message':
     'Да бъдат ли отнети администраторските права на {{name}}?',
+  'connect.administrator_revoke_next': 'Участникът ще остане в стаята.',
   'connect.permissions_title': 'Разрешения на {{name}}',
   'connect.permission_media_add': 'Управление на медията',
   'connect.permission_playback_control': 'Управление на възпроизвеждането',
   'connect.permission_members_kick': 'Премахване на участници',
   'connect.permission_chat_notice': 'Публикуване на известия в чата',
-  'connect.kick_member_message': 'Да се премахнат ли всички устройства, свързани като {{name}}?',
+  'connect.kick_member_message':
+    'Да се премахнат ли всички устройства, свързани като {{name}}?\nС кода за покана може да се влезе пак.',
   'connect.device_toggle': 'Свързани устройства на {{name}}',
   'connect.device_label': 'Устройство с платформа {{platform}} ({{code}})',
   'connect.device_label_other': 'Друго устройство ({{code}})',
   'connect.current_device': 'Текущо устройство',
-  'connect.no_session': 'Първо стартирай сесия',
+  'connect.no_session': 'Първо създай стая',
   'connect.generating_qr': 'Генериране на QR код...',
   'connect.qr_load_failed': 'QR кодът не можа да се зареди',
   'connect.kick_title': 'Премахване на устройство',
-  'connect.kick_message': 'Да премахнем ли {{name}} от сесията?',
+  'connect.kick_message':
+    'Да премахнем ли {{name}} от стаята?\nС кода за покана може да се влезе пак.',
   'connect.kick_yes': 'Премахване',
-  'connect.kicked_title': 'Премахване от сесията',
-  'connect.kicked_message': 'Хостът или администратор те премахна.',
+  'connect.kicked_title': 'Премахване от стаята',
+  'connect.kicked_message':
+    'Хостът или администратор те премахна.\nЩе се върнеш към началния екран.',
   'connect.copy_invite_link': 'Копирай поканата',
   'connect.link_copied': 'Връзката за покана е копирана',
   'connect.code_copied': 'Кодът за покана е копиран',
@@ -344,7 +348,7 @@ const bg: Record<I18nKey, string> = {
     'Хостът смени паролата за стаята. Въведи новата парола, за да влезеш пак.',
   'connect.signaling_expired': 'Връзката със стаята приключи',
   'connect.signaling_expired_detail':
-    'Времето за повторно свързване с тази стая изтече.\nТекущото възпроизвеждане продължава. При повторно присъединяване връзката с текущата сесия ще бъде прекъсната и възпроизвеждането ще спре.',
+    'Времето за повторно свързване с тази стая изтече.\nТекущото възпроизвеждане продължава. При повторно присъединяване връзката с текущата стая ще бъде прекъсната и възпроизвеждането ще спре.',
   'connect.signaling_rejoin': 'Присъедини се отново',
   'connect.signaling_recovering': 'Повторно свързване…',
   'connect.signaling_failed': 'Връзката със сървъра е неуспешна',
@@ -399,11 +403,10 @@ const bg: Record<I18nKey, string> = {
   'setup.what_sound': 'Какво да възпроизвежда това устройство?',
   'setup.change_later': 'Можеш да промениш това по всяко време в „Настройки“.',
   'setup.welcome_title': 'Здравей',
-  'setup.join_session_subtitle': 'На път си да се присъединиш към сесия {{code}}.',
+  'setup.join_session_subtitle': 'На път си да се присъединиш към стая {{code}}.',
   'setup.greeting': 'Здравей!',
   'setup.hello_select_role': 'Създай стая или се присъедини към съществуваща.',
   'setup.enter_code': 'Въведи 6-цифрения код за покана',
-  'setup.enter_host_code': 'Въведи кода за покана',
   'setup.enter_host_code_alt': 'Сканирай QR кода или въведи кода.',
   'setup.scan_qr': 'Сканиране на QR код',
   'setup.camera_permission_denied': 'Достъпът до камерата е отказан',
@@ -767,7 +770,7 @@ const bg: Record<I18nKey, string> = {
   'error.audio_decode_fail': 'Декодирането на звука е неуспешно!',
   'error.all_tracks_failed': 'Няма песни за възпроизвеждане в плейлиста',
   'error.audio_engine_prepare': 'Звуковият модул не може да бъде подготвен',
-  'error.session_create_fail': 'Сесията не може да бъде създадена',
+  'error.session_create_fail': 'Стаята не може да бъде създадена',
   'error.network_generic': 'Възникна мрежова грешка',
   'error.host_unreachable': 'Няма връзка с устройството на хоста',
   'error.host_disconnected': 'Връзката с хоста е прекъсната',
@@ -776,14 +779,14 @@ const bg: Record<I18nKey, string> = {
   'error.peer_not_ready': 'Връзката с участника още не е готова',
   'error.network_init_failed': 'Инициализирането на мрежата е неуспешно',
   'error.no_host_id': 'Не е намерен идентификатор на хоста',
-  'error.peer_unavailable': 'Сесията не бе намерена\nПровери кода отново',
-  'error.host_left': 'Изглежда, че хостът е напуснал сесията',
+  'error.peer_unavailable': 'Стаята не бе намерена\nПровери кода отново',
+  'error.host_left': 'Изглежда, че хостът е напуснал стаята',
   'error.host_away': 'Хостът не е свързан в момента',
   'error.network_issue': 'Има проблем с мрежата\nПровери интернет връзката си',
   'error.signal_server_fail': 'Сървърът за сигнализация е недостъпен\nОпитай отново след малко',
   'error.service_maintenance': 'В момента се извършва поддръжка на услугата',
   'error.server_disconnected': 'Връзката със сървъра е прекъсната',
-  'error.session_id_unavailable': 'Идентификаторът на сесията не е достъпен\nОпитай отново',
+  'error.session_id_unavailable': 'Кодът за стаята не е достъпен\nОпитай отново',
   'error.webrtc_failed': 'WebRTC връзката е неуспешна\nПровери настройките на браузъра',
   'error.browser_unsupported':
     'Този браузър не може да установява връзки в реално време\nОпитай с Chrome или Safari',
@@ -793,6 +796,7 @@ const bg: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Добавяне на локални файлове',
   'dialog.file_drop.message': 'Да се добавят ли тези файлове? Брой: {{count}}',
   'dialog.file_drop.supported_message': 'Да се добавят ли поддържаните файлове? Брой: {{count}}',
+  'dialog.file_drop.next': 'Ще се добавят в края на плейлиста.',
   'dialog.files_not_added.title': 'Недобавени файлове: {{count}}',
   'dialog.files_not_added.unsupported': 'Неподдържан формат',
   'dialog.files_not_added.playlist_full': 'Плейлистът е пълен',
@@ -811,12 +815,14 @@ const bg: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Поддръжка на услугата',
   'dialog.return_home_title': 'Напускане на стаята',
   'dialog.return_home_msg': 'Да се върнем ли към началния екран?',
+  'dialog.leave_room_msg': 'Искаш ли да напуснеш стаята?',
+  'dialog.return_home_next': 'Можеш да създадеш нова стая или да се присъединиш към съществуваща.',
   'dialog.return_home_detail': 'Връзката с текущата стая ще бъде прекъсната.',
   'dialog.return_home_host_detail':
     'Ако излезеш, стаята ще се затвори и връзката на всички ще бъде прекъсната.',
   'dialog.return_home_uploads': 'Качването на песни ще бъде отменено. Брой: {{count}}',
   'dialog.leaving_session': 'Напускане на стаята...',
-  'dialog.refreshing_session': 'Опресняване на сесията...',
+  'dialog.refreshing_session': 'Опресняване на стаята...',
   'dialog.background_resume_title': 'Приложението за кратко премина във фонов режим',
   'dialog.audio_recovery_title': 'Звукът спря неочаквано',
   'dialog.audio_recovery_message':
@@ -860,7 +866,8 @@ const bg: Record<I18nKey, string> = {
   'dialog.step_next': 'Напред',
   'dialog.step_back': 'Назад',
   'dialog.room_password_title': 'Въведи паролата за стаята',
-  'dialog.room_password_msg': 'За присъединяване към тази стая е необходима парола.',
+  'dialog.room_password_msg':
+    'За присъединяване към тази стая е необходима парола.\nПоискай паролата от хоста.',
   'dialog.room_password_retry_msg': 'Паролата не съвпада',
   'dialog.room_password_timeout_msg':
     'Времето за свързване изтече. Въведи паролата отново, за да опиташ пак.',
@@ -878,9 +885,10 @@ const bg: Record<I18nKey, string> = {
   // ─── PRO Rooms ──────────────────────────────────────────────
   // English fallback for the new PRO account confirmation copy.
   'pro.activation_account_title': 'Избери профил за тази PRO стая',
-  'pro.activation_account_message': 'Да регистрираме ли тази стая към профила „{{name}}“?',
+  'pro.activation_account_message':
+    'Да регистрираме ли тази стая към профила „{{name}}“?\nТози профил ще е собственик на стаята.',
   'pro.activation_account_login_message':
-    'Влез в профила, към който искаш да регистрираш тази стая.',
+    'Влез в профила, към който искаш да регистрираш тази стая.\nТози профил ще е собственик на стаята.',
   'pro.activation_account_continue': 'Регистриране',
   'pro.activation_account_switch': 'Друг профил',
   'pro.activation_account_unavailable':
@@ -908,7 +916,8 @@ const bg: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Връзката е изтекла или вече е използвана. Ако е необходимо, поискай нова от MUSIXQUARE.',
   'pro.not_ready_title': 'Тази PRO стая още не е готова',
-  'pro.not_ready_message': 'Собственикът на стаята първо трябва да я активира.',
+  'pro.not_ready_message':
+    'Собственикът на стаята първо трябва да я активира.\nАко си ти, отвори получената връзка.',
   'pro.suspended_title': 'Тази PRO стая не е достъпна',
   'pro.suspended_message':
     'Потърси помощ от собственика на стаята. Ако стаята е твоя, пиши на contact@musixquare.com.',
@@ -917,12 +926,13 @@ const bg: Record<I18nKey, string> = {
   'pro.reconnecting': 'Повторно свързване...',
   'pro.connecting_server': 'Свързване със сървъра...',
   'pro.pin_title': 'Въведи паролата за стаята',
-  'pro.pin_message': 'Въведи 8-цифрената парола за тази PRO стая.',
+  'pro.pin_message':
+    'За присъединяване към тази стая е необходима парола.\nПоискай я от собственика на стаята.',
   'pro.pin_retry_message': 'Паролата е неправилна',
   'pro.pin_owner_login': 'Вход като собственик на стаята',
   'pro.pin_owner_login_other_account': 'Този профил не може да влезе без паролата',
   'pro.pin_change_title': 'Промяна на паролата за стаята',
-  'pro.pin_change_message': 'Задай нова 8-цифрена парола.',
+  'pro.pin_change_message': 'Задай нова парола.\nЩе влизат само хора, които я знаят.',
   'pro.pin_changed': 'Паролата за стаята е променена',
   'pro.pin_enable_title': 'Задаване на парола за стаята',
   'pro.pin_enabled': 'Паролата за стаята е зададена',
@@ -942,7 +952,8 @@ const bg: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'От друго твое устройство беше зададена нова парола за стаята, затова и това устройство излезе от стаята. Като собственик на стаята можеш да влезеш отново без парола.',
   'pro.removed_title': 'Премахване от стаята',
-  'pro.removed_message': 'Собственикът на стаята или администратор те премахна от тази стая.',
+  'pro.removed_message':
+    'Собственикът на стаята или администратор те премахна от тази стая.\nЩе се върнеш към началния екран.',
   'pro.device_removed_message':
     'Друго устройство, влязло в профила ти, прекъсна връзката на това устройство със стаята.',
   'pro.owner_only': 'Само собственикът на стаята може да направи това',
@@ -958,7 +969,8 @@ const bg: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Твърде много опити за присъединяване\nОпитай отново след {{count}} мин',
   'pro.join_rate_limited_later': 'Твърде много опити за присъединяване\nОпитай отново след малко',
   'pro.active_tab_title': 'Останала е предишна връзка',
-  'pro.active_tab_message': 'Ако продължиш тук, предишната връзка ще бъде прекъсната.',
+  'pro.active_tab_message':
+    'Изглежда, стаята е отворена в друг раздел.\nАко продължиш тук, предишната връзка ще бъде прекъсната.',
   'pro.active_tab_replaced': 'Тази PRO стая вече е отворена в друг раздел',
   'pro.use_this_tab': 'Продължи тук',
   'pro.upload.maintenance':

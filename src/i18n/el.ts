@@ -68,7 +68,7 @@ const el: Record<I18nKey, string> = {
     'Η σύνδεση είναι προσωρινά μη διαθέσιμη. Μπορείτε να συνεχίσετε χωρίς αυτήν.',
   'account.still_unavailable': 'Η σύνδεση δεν είναι ακόμη διαθέσιμη',
   'account.account_title': 'Λογαριασμός',
-  'account.stats_sessions_label': 'Συνεδρίες που επισκεφθήκατε',
+  'account.stats_sessions_label': 'Δωμάτια που επισκεφθήκατε',
   'account.stats_listening_label': 'Χρόνος ακρόασης',
   'account.stats_tracks_label': 'Πολυμέσα που αναπαράχθηκαν',
   'account.stats_count_value': '{{count}}',
@@ -308,26 +308,30 @@ const el: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Παραχώρηση δικαιωμάτων διαχειριστή σε {{name}}',
   'connect.kick_member_aria': 'Αφαίρεση {{name}}',
   'connect.kick_device_aria': 'Αφαίρεση {{name}}',
-  'connect.administrator_revoke_title': 'Ανάκληση δικαιωμάτων διαχειριστή;',
+  'connect.administrator_revoke_title': 'Ανάκληση δικαιωμάτων διαχειριστή',
   'connect.administrator_revoke_message': 'Να ανακληθούν τα δικαιώματα διαχειριστή για {{name}};',
+  'connect.administrator_revoke_next': 'Θα παραμείνει στο δωμάτιο.',
   'connect.permissions_title': 'Δικαιώματα για {{name}}',
   'connect.permission_media_add': 'Διαχείριση πολυμέσων',
   'connect.permission_playback_control': 'Έλεγχος αναπαραγωγής',
   'connect.permission_members_kick': 'Αφαίρεση μελών',
   'connect.permission_chat_notice': 'Δημοσίευση ανακοινώσεων συνομιλίας',
-  'connect.kick_member_message': 'Να αφαιρεθούν όλες οι συσκευές που συνδέονται ως {{name}};',
+  'connect.kick_member_message':
+    'Να αφαιρεθούν όλες οι συσκευές που συνδέονται ως {{name}};\nΜπορεί να μπει ξανά με κωδικό πρόσκλησης.',
   'connect.device_toggle': 'Συνδεδεμένες συσκευές για {{name}}',
   'connect.device_label': 'Συσκευή {{platform}} ({{code}})',
   'connect.device_label_other': 'Άλλη συσκευή ({{code}})',
   'connect.current_device': 'Τρέχουσα συσκευή',
-  'connect.no_session': 'Ξεκινήστε πρώτα μια συνεδρία',
+  'connect.no_session': 'Δημιουργήστε πρώτα ένα δωμάτιο',
   'connect.generating_qr': 'Δημιουργία κωδικού QR...',
   'connect.qr_load_failed': 'Δεν ήταν δυνατή η φόρτωση του κωδικού QR',
   'connect.kick_title': 'Αφαίρεση συσκευής',
-  'connect.kick_message': 'Να αφαιρεθεί η συσκευή {{name}} από τη συνεδρία;',
+  'connect.kick_message':
+    'Να αφαιρεθεί η συσκευή {{name}} από το δωμάτιο;\nΜπορεί να μπει ξανά με κωδικό πρόσκλησης.',
   'connect.kick_yes': 'Αφαίρεση',
   'connect.kicked_title': 'Η συσκευή αφαιρέθηκε',
-  'connect.kicked_message': 'Ο οικοδεσπότης ή ένας διαχειριστής σάς αφαίρεσε.',
+  'connect.kicked_message':
+    'Ο οικοδεσπότης ή ένας διαχειριστής σάς αφαίρεσε.\nΘα επιστρέψετε στην οθόνη έναρξης.',
   'connect.copy_invite_link': 'Αντιγραφή πρόσκλησης',
   'connect.link_copied': 'Ο σύνδεσμος πρόσκλησης αντιγράφηκε',
   'connect.code_copied': 'Ο κωδικός πρόσκλησης αντιγράφηκε',
@@ -347,7 +351,7 @@ const el: Record<I18nKey, string> = {
     'Ο οικοδεσπότης άλλαξε τον κωδικό πρόσβασης του δωματίου. Εισαγάγετε τον νέο κωδικό για να συνδεθείτε ξανά.',
   'connect.signaling_expired': 'Η σύνδεση δωματίου έληξε',
   'connect.signaling_expired_detail':
-    'Ο χρόνος επανασύνδεσης σε αυτό το δωμάτιο έληξε.\nΗ τρέχουσα αναπαραγωγή συνεχίζεται. Αν συμμετάσχετε ξανά, θα αποσυνδεθείτε από την τρέχουσα συνεδρία και η αναπαραγωγή θα σταματήσει.',
+    'Ο χρόνος επανασύνδεσης σε αυτό το δωμάτιο έληξε.\nΗ τρέχουσα αναπαραγωγή συνεχίζεται. Αν συμμετάσχετε ξανά, θα αποσυνδεθείτε από το τρέχον δωμάτιο και η αναπαραγωγή θα σταματήσει.',
   'connect.signaling_rejoin': 'Συμμετοχή ξανά',
   'connect.signaling_recovering': 'Επανασύνδεση…',
   'connect.signaling_failed': 'Η σύνδεση με τον διακομιστή απέτυχε',
@@ -402,11 +406,10 @@ const el: Record<I18nKey, string> = {
   'setup.what_sound': 'Τι πρέπει να αναπαράγει αυτή η συσκευή;',
   'setup.change_later': 'Μπορείτε να το αλλάξετε οποιαδήποτε στιγμή στις Ρυθμίσεις.',
   'setup.welcome_title': 'Καλώς ήρθατε',
-  'setup.join_session_subtitle': 'Πρόκειται να συνδεθείτε στη συνεδρία {{code}}.',
+  'setup.join_session_subtitle': 'Πρόκειται να συνδεθείτε στο δωμάτιο {{code}}.',
   'setup.greeting': 'Γεια σας!',
   'setup.hello_select_role': 'Δημιουργήστε ένα δωμάτιο ή συνδεθείτε σε κάποιο.',
   'setup.enter_code': 'Εισαγάγετε τον εξαψήφιο κωδικό πρόσκλησης',
-  'setup.enter_host_code': 'Εισαγάγετε τον κωδικό πρόσκλησης',
   'setup.enter_host_code_alt': 'Σαρώστε τον κωδικό QR ή εισαγάγετε τον κωδικό.',
   'setup.scan_qr': 'Σάρωση κωδικού QR',
   'setup.camera_permission_denied': 'Η άδεια κάμερας απορρίφθηκε',
@@ -779,7 +782,7 @@ const el: Record<I18nKey, string> = {
   'error.audio_decode_fail': 'Η αποκωδικοποίηση ήχου απέτυχε!',
   'error.all_tracks_failed': 'Δεν υπάρχουν αναπαραγώγιμα κομμάτια στη λίστα',
   'error.audio_engine_prepare': 'Δεν ήταν δυνατή η προετοιμασία της μηχανής ήχου',
-  'error.session_create_fail': 'Δεν ήταν δυνατή η δημιουργία συνεδρίας',
+  'error.session_create_fail': 'Δεν ήταν δυνατή η δημιουργία δωματίου',
   'error.network_generic': 'Παρουσιάστηκε σφάλμα δικτύου',
 
   'error.host_unreachable': 'Δεν ήταν δυνατή η σύνδεση με τη συσκευή του οικοδεσπότη',
@@ -789,15 +792,15 @@ const el: Record<I18nKey, string> = {
   'error.peer_not_ready': 'Η σύνδεση των συσκευών δεν είναι ακόμα έτοιμη',
   'error.network_init_failed': 'Η αρχικοποίηση δικτύου απέτυχε',
   'error.no_host_id': 'Δεν βρέθηκε ID οικοδεσπότη',
-  'error.peer_unavailable': 'Δεν βρέθηκε η συνεδρία\nΕλέγξτε ξανά τον κωδικό',
-  'error.host_left': 'Ο οικοδεσπότης φαίνεται να αποχώρησε από τη συνεδρία',
+  'error.peer_unavailable': 'Δεν βρέθηκε το δωμάτιο\nΕλέγξτε ξανά τον κωδικό',
+  'error.host_left': 'Ο οικοδεσπότης φαίνεται να αποχώρησε από το δωμάτιο',
   'error.host_away': 'Ο οικοδεσπότης δεν είναι συνδεδεμένος αυτή τη στιγμή',
   'error.network_issue': 'Υπάρχει πρόβλημα δικτύου\nΕλέγξτε τη σύνδεσή σας στο διαδίκτυο',
   'error.signal_server_fail':
     'Δεν υπάρχει σύνδεση με τον διακομιστή δωματίου\nΔοκιμάστε ξανά σε λίγο',
   'error.service_maintenance': 'Η υπηρεσία βρίσκεται σε συντήρηση',
   'error.server_disconnected': 'Η σύνδεση με τον διακομιστή διακόπηκε',
-  'error.session_id_unavailable': 'Το ID συνεδρίας δεν είναι διαθέσιμο\nΔοκιμάστε ξανά',
+  'error.session_id_unavailable': 'Ο κωδικός δωματίου δεν είναι διαθέσιμος\nΔοκιμάστε ξανά',
   'error.webrtc_failed': 'Η σύνδεση WebRTC απέτυχε\nΕλέγξτε τις ρυθμίσεις του φυλλομετρητή',
   'error.browser_unsupported':
     'Αυτός ο φυλλομετρητής δεν υποστηρίζει συνδέσεις σε πραγματικό χρόνο\nΔοκιμάστε Chrome ή Safari',
@@ -807,6 +810,7 @@ const el: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Προσθήκη τοπικών αρχείων',
   'dialog.file_drop.message': 'Προσθήκη αρχείων: {{count}};',
   'dialog.file_drop.supported_message': 'Προσθήκη υποστηριζόμενων αρχείων: {{count}};',
+  'dialog.file_drop.next': 'Η προσθήκη γίνεται στο τέλος της λίστας.',
   'dialog.files_not_added.title': 'Δεν ήταν δυνατή η προσθήκη αρχείων: {{count}}',
   'dialog.files_not_added.unsupported': 'Μη υποστηριζόμενη μορφή',
   'dialog.files_not_added.playlist_full': 'Λίστα αναπαραγωγής πλήρης',
@@ -825,12 +829,14 @@ const el: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Υπηρεσία σε συντήρηση',
   'dialog.return_home_title': 'Αποχώρηση από το δωμάτιο',
   'dialog.return_home_msg': 'Επιστροφή στην οθόνη έναρξης;',
+  'dialog.leave_room_msg': 'Θέλετε να βγείτε από το δωμάτιο;',
+  'dialog.return_home_next': 'Μπορείτε να δημιουργήσετε ένα νέο δωμάτιο ή να συνδεθείτε σε κάποιο.',
   'dialog.return_home_detail': 'Θα αποσυνδεθείτε από το τρέχον δωμάτιο.',
   'dialog.return_home_host_detail':
     'Αν αποχωρήσετε, το δωμάτιο θα κλείσει και όλοι θα αποσυνδεθούν.',
   'dialog.return_home_uploads': 'Αποστολές κομματιών που θα ακυρωθούν: {{count}}.',
   'dialog.leaving_session': 'Αποχώρηση από το δωμάτιο...',
-  'dialog.refreshing_session': 'Ανανέωση συνεδρίας...',
+  'dialog.refreshing_session': 'Ανανέωση δωματίου...',
   'dialog.background_resume_title': 'Η εφαρμογή πέρασε για λίγο στο παρασκήνιο',
   'dialog.audio_recovery_title': 'Ο ήχος σταμάτησε απροσδόκητα',
   'dialog.audio_recovery_message':
@@ -876,7 +882,8 @@ const el: Record<I18nKey, string> = {
   'dialog.step_next': 'Επόμενο',
   'dialog.step_back': 'Πίσω',
   'dialog.room_password_title': 'Εισαγάγετε κωδικό πρόσβασης δωματίου',
-  'dialog.room_password_msg': 'Απαιτείται κωδικός πρόσβασης για συμμετοχή σε αυτό το δωμάτιο.',
+  'dialog.room_password_msg':
+    'Απαιτείται κωδικός πρόσβασης για συμμετοχή σε αυτό το δωμάτιο.\nΖητήστε τον από τον οικοδεσπότη.',
   'dialog.room_password_retry_msg': 'Ο κωδικός πρόσβασης δεν ταιριάζει',
   'dialog.room_password_timeout_msg':
     'Έληξε το χρονικό όριο σύνδεσης. Εισαγάγετε ξανά τον κωδικό πρόσβασης.',
@@ -894,9 +901,10 @@ const el: Record<I18nKey, string> = {
   // ─── PRO Rooms ──────────────────────────────────────────────
   // English fallback for the new PRO account confirmation copy.
   'pro.activation_account_title': 'Επιλέξτε λογαριασμό για αυτό το δωμάτιο PRO',
-  'pro.activation_account_message': 'Να καταχωριστεί αυτό το δωμάτιο στον λογαριασμό «{{name}}»;',
+  'pro.activation_account_message':
+    'Να καταχωριστεί αυτό το δωμάτιο στον λογαριασμό «{{name}}»;\nΟ λογαριασμός θα γίνει ο κάτοχος.',
   'pro.activation_account_login_message':
-    'Συνδεθείτε στον λογαριασμό στον οποίο θέλετε να καταχωριστεί αυτό το δωμάτιο.',
+    'Συνδεθείτε στον λογαριασμό στον οποίο θέλετε να καταχωριστεί αυτό το δωμάτιο.\nΟ λογαριασμός θα γίνει ο κάτοχος.',
   'pro.activation_account_continue': 'Καταχώριση',
   'pro.activation_account_switch': 'Άλλος λογαριασμός',
   'pro.activation_account_unavailable':
@@ -924,7 +932,8 @@ const el: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Ο σύνδεσμος έληξε ή έχει ήδη χρησιμοποιηθεί. Αν χρειάζεται, ζητήστε νέο σύνδεσμο από το MUSIXQUARE.',
   'pro.not_ready_title': 'Αυτό το δωμάτιο PRO δεν είναι ακόμα έτοιμο',
-  'pro.not_ready_message': 'Πρέπει πρώτα να το ενεργοποιήσει ο κάτοχος του δωματίου.',
+  'pro.not_ready_message':
+    'Πρέπει πρώτα να το ενεργοποιήσει ο κάτοχος του δωματίου.\nΑν είστε εσείς, ανοίξτε τον σύνδεσμο που λάβατε.',
   'pro.suspended_title': 'Αυτό το δωμάτιο PRO δεν είναι διαθέσιμο',
   'pro.suspended_message':
     'Ζητήστε βοήθεια από τον κάτοχο του δωματίου. Αν το δωμάτιο είναι δικό σας, γράψτε στο contact@musixquare.com.',
@@ -933,13 +942,14 @@ const el: Record<I18nKey, string> = {
   'pro.reconnecting': 'Επανασύνδεση...',
   'pro.connecting_server': 'Σύνδεση με τον διακομιστή...',
   'pro.pin_title': 'Εισαγάγετε κωδικό πρόσβασης δωματίου',
-  'pro.pin_message': 'Εισαγάγετε τον οκταψήφιο κωδικό πρόσβασης αυτού του δωματίου PRO.',
+  'pro.pin_message':
+    'Απαιτείται κωδικός πρόσβασης για συμμετοχή σε αυτό το δωμάτιο.\nΖητήστε τον από τον κάτοχο του δωματίου.',
   'pro.pin_retry_message': 'Ο κωδικός πρόσβασης δεν είναι σωστός',
   'pro.pin_owner_login': 'Σύνδεση ως κάτοχος του δωματίου',
   'pro.pin_owner_login_other_account':
     'Αυτός ο λογαριασμός δεν μπορεί να μπει χωρίς τον κωδικό πρόσβασης',
   'pro.pin_change_title': 'Αλλαγή κωδικού πρόσβασης δωματίου',
-  'pro.pin_change_message': 'Ορίστε νέο οκταψήφιο κωδικό πρόσβασης.',
+  'pro.pin_change_message': 'Ορίστε νέο κωδικό πρόσβασης.\nΘα μπαίνουν μόνο όσοι τον γνωρίζουν.',
   'pro.pin_changed': 'Ο κωδικός πρόσβασης δωματίου άλλαξε',
   'pro.pin_enable_title': 'Ορισμός κωδικού πρόσβασης δωματίου',
   'pro.pin_enabled': 'Ο κωδικός πρόσβασης δωματίου ορίστηκε',
@@ -960,7 +970,7 @@ const el: Record<I18nKey, string> = {
     'Ορίστηκε νέος κωδικός πρόσβασης δωματίου από άλλη συσκευή σας, οπότε και αυτή η συσκευή βγήκε από το δωμάτιο. Ως κάτοχος του δωματίου μπορείτε να συνδεθείτε ξανά χωρίς κωδικό πρόσβασης.',
   'pro.removed_title': 'Αφαιρεθήκατε από το δωμάτιο',
   'pro.removed_message':
-    'Ο κάτοχος του δωματίου ή ένας διαχειριστής σάς αφαίρεσε από αυτό το δωμάτιο.',
+    'Ο κάτοχος του δωματίου ή ένας διαχειριστής σάς αφαίρεσε από αυτό το δωμάτιο.\nΘα επιστρέψετε στην οθόνη έναρξης.',
   'pro.device_removed_message':
     'Μια άλλη συσκευή συνδεδεμένη στον λογαριασμό σας αποσύνδεσε αυτή τη συσκευή από το δωμάτιο.',
   'pro.owner_only': 'Μόνο ο κάτοχος του δωματίου μπορεί να το κάνει',
@@ -976,7 +986,8 @@ const el: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Πάρα πολλές προσπάθειες σύνδεσης\nΔοκιμάστε ξανά σε {{count}} λεπ',
   'pro.join_rate_limited_later': 'Πάρα πολλές προσπάθειες σύνδεσης\nΔοκιμάστε ξανά σε λίγο',
   'pro.active_tab_title': 'Υπάρχει ακόμα προηγούμενη σύνδεση',
-  'pro.active_tab_message': 'Αν συνεχίσετε εδώ, η προηγούμενη σύνδεση θα τερματιστεί.',
+  'pro.active_tab_message':
+    'Το δωμάτιο φαίνεται ανοιχτό σε άλλη καρτέλα.\nΑν συνεχίσετε εδώ, η προηγούμενη σύνδεση θα τερματιστεί.',
   'pro.active_tab_replaced': 'Αυτό το δωμάτιο PRO είναι ήδη ανοιχτό σε άλλη καρτέλα',
   'pro.use_this_tab': 'Συνέχεια εδώ',
   'pro.upload.maintenance': 'Η υπηρεσία βρίσκεται σε συντήρηση. Δοκιμάστε ξανά σε λίγο.',

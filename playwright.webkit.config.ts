@@ -45,6 +45,11 @@ export default defineConfig({
     'offline-room-entry.test.ts',
     'theme-switch-motion.test.ts',
     'dialog-exit-motion.test.ts',
+    // WebKit left a list row blank that had lost the focus.
+    'rows-stay-drawn.test.ts',
+    // The windows that stand alone share a low screen in CSS, by the rules of
+    // each engine for a grid in a column.
+    'window-fit.test.ts',
     'custom-scrollbar-content-size.test.ts',
     // WebKit's clamp drew its own ellipsis under a right-to-left count.
     'header-status-count.test.ts',

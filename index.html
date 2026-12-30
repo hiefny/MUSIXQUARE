@@ -1171,7 +1171,7 @@
          stylesheet. It runs after the boot splash so the splash never waits
          for it. The main SPA deliberately does not load third-party
          analytics. Source: browser/classic-runtime/bootstrap.ts -->
-    <script src="/bootstrap.js?cache=v890"></script>
+    <script src="/bootstrap.js?cache=v891"></script>
 
     <!-- Reveal body (toggles body.fouc-loaded) once style.css has parsed.
          Source: browser/classic-runtime/fouc-cleanup.ts -->
@@ -1235,9 +1235,8 @@
             >The app couldn't start</strong
           >
         </div>
-        <p class="dialog-message" data-i18n="app.start_failed_hint">
-          Check your internet connection and try again.
-        </p>
+        <p class="dialog-message" data-i18n="app.start_failed_hint">Check your internet connection
+          and try again.</p>
         <form class="dialog-actions adaptive-action-group" method="get">
           <button id="bootstrap-retry" class="dialog-primary" type="submit" data-i18n="common.retry">
             Retry
@@ -1735,7 +1734,7 @@
             <span class="section-title" role="heading" aria-level="3" data-i18n="connect.qr_title">Invite via QR or Link</span>
           </div>
           <div id="qr-container" class="qr-container">
-            <p class="qr-placeholder" data-i18n="connect.no_session">Start a session first</p>
+            <p class="qr-placeholder" data-i18n="connect.no_session">Start a room first</p>
           </div>
         </div>
 
@@ -2873,7 +2872,7 @@
                 >
               </div>
               <div id="desktop-qr-container" class="qr-container">
-                <p class="qr-placeholder" data-i18n="connect.no_session">Start a session first</p>
+                <p class="qr-placeholder" data-i18n="connect.no_session">Start a room first</p>
               </div>
             </div>
 
@@ -3618,42 +3617,48 @@
                 </span>
               </button>
               <div id="setup-qr-camera" class="setup-qr-camera" hidden>
-                <video id="setup-qr-video" preload="none" muted playsinline></video>
-                <div class="setup-qr-camera-blur" aria-hidden="true"></div>
-                <svg class="setup-qr-camera-frame" viewBox="0 0 100 100" aria-hidden="true">
-                  <path
-                    class="setup-qr-camera-corners"
-                    d="M30 12H12V30M70 12H88V30M88 70V88H70M30 88H12V70"
-                  />
-                </svg>
-                <span
-                  class="material-elastic-spinner setup-qr-indicator setup-qr-camera-spinner"
-                  aria-hidden="true"
-                >
-                  <span class="material-elastic-turn">
-                    <span class="material-elastic-arc">
-                      <span class="material-elastic-tail">
-                        <span class="material-elastic-ring"><svg viewBox="0 0 44 44" focusable="false"><path d="M22 22L55 22A33 33 0 0 1 -6.5789 38.5Z"></path></svg></span>
-                      </span>
-                      <span class="material-elastic-head">
-                        <span class="material-elastic-ring"><svg viewBox="0 0 44 44" focusable="false"><path d="M22 22L50.5789 38.5A33 33 0 0 1 -11 22Z"></path></svg></span>
+                <div class="setup-qr-camera-view">
+                  <video id="setup-qr-video" preload="none" muted playsinline></video>
+                  <div class="setup-qr-camera-blur" aria-hidden="true"></div>
+                  <svg class="setup-qr-camera-frame" viewBox="0 0 100 100" aria-hidden="true">
+                    <path
+                      class="setup-qr-camera-corners"
+                      d="M30 12H12V30M70 12H88V30M88 70V88H70M30 88H12V70"
+                    />
+                  </svg>
+                  <span
+                    class="material-elastic-spinner setup-qr-indicator setup-qr-camera-spinner"
+                    aria-hidden="true"
+                  >
+                    <span class="material-elastic-turn">
+                      <span class="material-elastic-arc">
+                        <span class="material-elastic-tail">
+                          <span class="material-elastic-ring"><svg viewBox="0 0 44 44" focusable="false"><path d="M22 22L55 22A33 33 0 0 1 -6.5789 38.5Z"></path></svg></span>
+                        </span>
+                        <span class="material-elastic-head">
+                          <span class="material-elastic-ring"><svg viewBox="0 0 44 44" focusable="false"><path d="M22 22L50.5789 38.5A33 33 0 0 1 -11 22Z"></path></svg></span>
+                        </span>
                       </span>
                     </span>
                   </span>
-                </span>
+                </div>
                 <button
                   id="btn-setup-qr-close"
                   class="setup-qr-close"
                   type="button"
                   data-i18n-aria-label="common.close"
                   aria-label="Close"
-                ></button>
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12Z"
+                    />
+                  </svg>
+                </button>
               </div>
             </div>
+            <div class="setup-code-gap" aria-hidden="true"></div>
             <div class="setup-code-area-bottom">
-              <div class="setup-code-label" data-i18n="setup.enter_host_code">
-                Enter invitation code
-              </div>
               <input
                 type="text"
                 class="setup-join-input"
@@ -3669,15 +3674,24 @@
                 spellcheck="false"
                 aria-label="Enter 6-digit invitation code"
                 data-i18n-aria-label="setup.enter_code"
-                aria-describedby="setup-guest-error"
+                aria-describedby="setup-guest-hint"
               />
-              <p
-                id="setup-guest-error"
-                class="setup-inline-error"
-                role="alert"
-                aria-atomic="true"
-                hidden
-              ></p>
+              <div class="setup-code-line">
+                <p
+                  id="setup-guest-hint"
+                  class="setup-inline-error is-hint"
+                  data-i18n="setup.six_digit_enter"
+                >
+                  Enter the 6-digit number
+                </p>
+                <p
+                  id="setup-guest-error"
+                  class="setup-inline-error"
+                  role="alert"
+                  aria-atomic="true"
+                  hidden
+                ></p>
+              </div>
             </div>
           </div>
 
@@ -3936,7 +3950,7 @@
         >
           <div class="account-dialog-stat-row">
             <dt id="account-stats-sessions-label" data-i18n="account.stats_sessions_label">
-              Sessions joined
+              Rooms joined
             </dt>
             <dd id="account-stats-session-count">-</dd>
           </div>

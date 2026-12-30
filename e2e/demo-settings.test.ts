@@ -226,23 +226,39 @@ for (const theme of ['dark', 'light'] as const) {
 
     await toggle.click();
     await sync.click();
-    // Owner option C (2026-10-28): at 350px tall and below the panel trims its
-    // spacing and the pair takes 44px pills, so a 240px landscape screen shows
-    // the whole panel without scrolling.
-    await page.setViewportSize({ width: 844, height: 240 });
+    // Owner decisions (2026-10-28 and 2026-12-30): a 240px landscape screen
+    // shows the whole panel without scrolling. It fills the height, its two
+    // buttons attached to its edges, and they give up what is missing.
     const scrollBody = panel.locator('.sync-scroll-body');
     await expect(panel).toHaveCSS('opacity', '1');
     await expect(panel).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    // From here on every screen shows at once where the panel ends up
+    // (e2e/window-fit.test.ts covers the way there).
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 844, height: 240 });
     await expect
       .poll(() => scrollBody.evaluate((element) => element.scrollHeight <= element.clientHeight))
       .toBe(true);
     await expect(scrollBody).not.toHaveClass(/has-scroll-overflow/);
-    for (const pill of ['#btn-auto-sync', '#btn-sync-done']) {
-      await expect(page.locator(pill)).toHaveCSS('height', '44px');
-    }
+    await expect
+      .poll(async () => {
+        const { y, height } = (await panel.boundingBox())!;
+        return [y, height];
+      })
+      .toEqual([0, 240]);
     const fitted = (await panel.boundingBox())!;
-    expect(fitted.y).toBeGreaterThanOrEqual(12);
-    expect(fitted.y + fitted.height).toBeLessThanOrEqual(240 - 12);
+    const [reset, done] = [
+      (await page.locator('#btn-auto-sync').boundingBox())!,
+      (await page.locator('#btn-sync-done').boundingBox())!,
+    ];
+    expect(reset.x).toBeCloseTo(fitted.x, 0);
+    expect(done.x).toBeCloseTo(reset.x + reset.width, 0);
+    expect(done.x + done.width).toBeCloseTo(fitted.x + fitted.width, 0);
+    for (const button of [reset, done]) {
+      expect(button.height).toBeGreaterThan(44);
+      expect(button.height).toBeLessThan(56);
+      expect(button.y + button.height).toBeCloseTo(240, 0);
+    }
     await page.screenshot({ path: testInfo.outputPath('demo-inline-sync-landscape.png') });
     // A shorter screen still scrolls the body while the pair stays put.
     await page.setViewportSize({ width: 844, height: 200 });
@@ -320,6 +336,10 @@ test('keeps the manual sync value field in view while the keyboard is open on sh
         ),
     );
 
+  // From here on every screen shows at once where the panel ends up
+  // (e2e/window-fit.test.ts covers the way there).
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
   // A 568x320 landscape phone: the field and the pair stay where they are.
   await page.setViewportSize({ width: 568, height: 320 });
   await editor.focus();
@@ -361,13 +381,14 @@ test('keeps the manual sync value field in view while the keyboard is open on sh
       },
       [title, reset],
     );
-  await setCopy('Manual sync of the sound (ms)', 'Auf null zurücksetzen');
+  await setCopy('Manual sync of the sound (ms)', 'Den Wert auf null zurücksetzen');
   await cover(300);
   const stacked = await layout();
   await cover(0);
   await setCopy('Manual sync (ms)', 'Reset');
   await page.setViewportSize({ width: 360, height: 640 });
-  expect(stacked.pair.bottom - stacked.pair.top).toBeGreaterThan(100);
+  // Two rows of 44px.
+  expect(stacked.pair.bottom - stacked.pair.top).toBeGreaterThanOrEqual(88);
   expect(stacked.editor.top).toBeGreaterThanOrEqual(stacked.body.top);
   expect(stacked.editor.bottom).toBeLessThanOrEqual(stacked.body.bottom);
   expect(stacked.editor.bottom).toBeLessThanOrEqual(stacked.panel.bottom);

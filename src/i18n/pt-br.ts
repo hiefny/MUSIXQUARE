@@ -307,14 +307,16 @@ const ptBr: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Conceder permissões de administrador a {{name}}',
   'connect.kick_member_aria': 'Remover {{name}}',
   'connect.kick_device_aria': 'Remover {{name}}',
-  'connect.administrator_revoke_title': 'Revogar permissões de administrador?',
+  'connect.administrator_revoke_title': 'Revogar permissões de administrador',
   'connect.administrator_revoke_message': 'Revogar as permissões de administrador de {{name}}?',
+  'connect.administrator_revoke_next': 'A pessoa continuará na sala.',
   'connect.permissions_title': 'Permissões de {{name}}',
   'connect.permission_media_add': 'Gerenciar mídia',
   'connect.permission_playback_control': 'Controlar reprodução',
   'connect.permission_members_kick': 'Remover membros',
   'connect.permission_chat_notice': 'Publicar avisos no chat',
-  'connect.kick_member_message': 'Remover todos os dispositivos conectados como {{name}}?',
+  'connect.kick_member_message':
+    'Remover todos os dispositivos conectados como {{name}}?\nÉ possível entrar de novo com o código.',
   'connect.device_toggle': 'Dispositivos conectados de {{name}}',
   'connect.device_label': 'Dispositivo {{platform}} ({{code}})',
   'connect.device_label_other': 'Outro dispositivo ({{code}})',
@@ -323,10 +325,11 @@ const ptBr: Record<I18nKey, string> = {
   'connect.generating_qr': 'Gerando código QR...',
   'connect.qr_load_failed': 'Não foi possível carregar o código QR',
   'connect.kick_title': 'Remover dispositivo',
-  'connect.kick_message': 'Remover {{name}} da sala?',
+  'connect.kick_message': 'Remover {{name}} da sala?\nÉ possível entrar de novo com o código.',
   'connect.kick_yes': 'Remover',
   'connect.kicked_title': 'Removido',
-  'connect.kicked_message': 'O anfitrião ou um administrador removeu você.',
+  'connect.kicked_message':
+    'O anfitrião ou um administrador removeu você.\nVocê voltará para a tela inicial.',
   'connect.copy_invite_link': 'Copiar link de convite',
   'connect.link_copied': 'Link de convite copiado',
   'connect.code_copied': 'Código de convite copiado',
@@ -404,7 +407,6 @@ const ptBr: Record<I18nKey, string> = {
   'setup.greeting': 'Olá!',
   'setup.hello_select_role': 'Crie uma sala ou entre em uma existente.',
   'setup.enter_code': 'Digite o código de convite de 6 dígitos',
-  'setup.enter_host_code': 'Digite o código de convite',
   'setup.enter_host_code_alt': 'Escaneie o código QR ou digite o código.',
   'setup.scan_qr': 'Escanear código QR',
   'setup.camera_permission_denied': 'Sem permissão para usar a câmera',
@@ -698,6 +700,7 @@ const ptBr: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Adicionar arquivos locais',
   'dialog.file_drop.message': 'Adicionar {{count}} arquivos?',
   'dialog.file_drop.supported_message': 'Adicionar {{count}} arquivos compatíveis?',
+  'dialog.file_drop.next': 'Novos arquivos ficam no fim da playlist.',
   'dialog.files_not_added.title': 'Não foi possível adicionar {{count}} arquivos',
   'dialog.files_not_added.unsupported': 'Formato não compatível',
   'dialog.files_not_added.playlist_full': 'Playlist cheia',
@@ -716,6 +719,8 @@ const ptBr: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Serviço em manutenção',
   'dialog.return_home_title': 'Sair da sala',
   'dialog.return_home_msg': 'Voltar para a tela inicial?',
+  'dialog.leave_room_msg': 'Deseja sair da sala?',
+  'dialog.return_home_next': 'Você pode criar uma nova sala ou entrar em uma existente.',
   'dialog.return_home_detail': 'Você será desconectado da sala atual.',
   'dialog.return_home_host_detail':
     'Se você sair, a sala será encerrada e todos serão desconectados.',
@@ -769,7 +774,8 @@ const ptBr: Record<I18nKey, string> = {
   'dialog.step_next': 'Avançar',
   'dialog.step_back': 'Voltar',
   'dialog.room_password_title': 'Digite a senha da sala',
-  'dialog.room_password_msg': 'Uma senha é necessária para entrar nesta sala.',
+  'dialog.room_password_msg':
+    'Uma senha é necessária para entrar nesta sala.\nPeça a senha ao anfitrião.',
   'dialog.room_password_retry_msg': 'A senha não confere',
   'dialog.room_password_timeout_msg': 'A conexão expirou. Digite a senha novamente.',
   'dialog.room_password_placeholder': 'Senha de 8 dígitos',
@@ -785,8 +791,10 @@ const ptBr: Record<I18nKey, string> = {
 
   // ─── PRO Rooms ──────────────────────────────────────────────
   'pro.activation_account_title': 'Escolha uma conta para esta sala PRO',
-  'pro.activation_account_message': 'Registrar esta sala na conta “{{name}}”?',
-  'pro.activation_account_login_message': 'Entre com a conta em que você quer registrar esta sala.',
+  'pro.activation_account_message':
+    'Registrar esta sala na conta “{{name}}”?\nEssa conta será a proprietária da sala.',
+  'pro.activation_account_login_message':
+    'Entre com a conta em que você quer registrar esta sala.\nEssa conta será a proprietária da sala.',
   'pro.activation_account_continue': 'Registrar',
   'pro.activation_account_switch': 'Outra conta',
   'pro.activation_account_unavailable':
@@ -814,7 +822,8 @@ const ptBr: Record<I18nKey, string> = {
   'pro.new_link_message':
     'O link expirou ou já foi usado. Se necessário, peça um novo link à MUSIXQUARE.',
   'pro.not_ready_title': 'Esta sala PRO ainda não está pronta',
-  'pro.not_ready_message': 'O proprietário precisa ativá-la primeiro.',
+  'pro.not_ready_message':
+    'O proprietário precisa ativá-la primeiro.\nSe for você, abra o link que recebeu.',
   'pro.suspended_title': 'Esta sala PRO está indisponível',
   'pro.suspended_message':
     'Peça ajuda ao proprietário. Se a sala for sua, escreva para contact@musixquare.com.',
@@ -823,12 +832,13 @@ const ptBr: Record<I18nKey, string> = {
   'pro.reconnecting': 'Reconectando...',
   'pro.connecting_server': 'Conectando ao servidor...',
   'pro.pin_title': 'Senha da sala',
-  'pro.pin_message': 'Digite a senha de 8 dígitos desta sala PRO.',
+  'pro.pin_message':
+    'Uma senha é necessária para entrar nesta sala.\nPeça a senha ao proprietário.',
   'pro.pin_retry_message': 'A senha está incorreta',
   'pro.pin_owner_login': 'Entrar como proprietário',
   'pro.pin_owner_login_other_account': 'Esta conta não pode entrar sem a senha',
   'pro.pin_change_title': 'Alterar senha',
-  'pro.pin_change_message': 'Defina uma nova senha de 8 dígitos.',
+  'pro.pin_change_message': 'Defina uma nova senha.\nSó quem souber a senha poderá entrar.',
   'pro.pin_changed': 'Senha da sala alterada',
   'pro.pin_enable_title': 'Definir senha',
   'pro.pin_enabled': 'Senha da sala definida',
@@ -848,13 +858,14 @@ const ptBr: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'Uma nova senha da sala foi definida em outro dispositivo seu, então este dispositivo também saiu da sala. Como proprietário da sala, você pode entrar novamente sem a senha.',
   'pro.removed_title': 'Você foi removido desta sala',
-  'pro.removed_message': 'O proprietário da sala ou um administrador removeu você desta sala.',
+  'pro.removed_message':
+    'O proprietário da sala ou um administrador removeu você desta sala.\nVocê voltará para a tela inicial.',
   'pro.device_removed_message':
     'Outro dispositivo conectado à sua conta desconectou este dispositivo da sala.',
   'pro.owner_only': 'Só o proprietário pode fazer isso',
   'pro.transfer_done_title': 'Agora você é o proprietário desta sala',
   'pro.transfer_done_message':
-    'A senha da sala está desativada. Você pode defini-la na aba Conectar.',
+    'A senha da sala está desativada.\nVocê pode defini-la na aba Conectar.',
   'pro.connect_failed': 'Não foi possível conectar à sala PRO',
   'pro.maintenance_notice': 'O serviço está em manutenção',
   'pro.track_load_failed': 'Não foi possível carregar a faixa',
@@ -864,7 +875,8 @@ const ptBr: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Muitas tentativas de entrar\nTente novamente em {{count}} minutos',
   'pro.join_rate_limited_later': 'Muitas tentativas de entrar\nTente novamente daqui a pouco',
   'pro.active_tab_title': 'Ainda há uma conexão anterior',
-  'pro.active_tab_message': 'Continuar aqui encerrará a conexão anterior.',
+  'pro.active_tab_message':
+    'Esta sala parece aberta em outra aba.\nContinuar aqui encerrará a conexão anterior.',
   'pro.active_tab_replaced': 'Esta sala PRO já está aberta em outra aba',
   'pro.use_this_tab': 'Continuar aqui',
   'pro.upload.maintenance': 'O serviço está em manutenção. Tente novamente daqui a pouco.',

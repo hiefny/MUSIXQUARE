@@ -12,7 +12,7 @@ const hu: Record<I18nKey, string> = {
   'app.search_description':
     'Alakítsd a telefonokat, táblagépeket és számítógépeket egyetlen szinkronizált vezeték nélküli hangrendszerré. Játssz le együtt zenét, YouTube-videókat és rendszerhangot közvetlenül a böngészőben, telepítés nélkül.',
   'app.start_failed': 'Az alkalmazást nem sikerült elindítani',
-  'app.start_failed_hint': 'Ellenőrizd az internetkapcsolatot, majd próbáld újra.',
+  'app.start_failed_hint': 'Ellenőrizd az internetkapcsolatot,\nmajd próbáld újra.',
   'app.javascript_title': 'Engedélyezd a JavaScriptet',
   'app.javascript_required':
     'A MUSIXQUARE használatához JavaScript szükséges. Engedélyezd a JavaScriptet a böngésző beállításaiban, majd próbáld újra.',
@@ -67,7 +67,7 @@ const hu: Record<I18nKey, string> = {
   'account.unavailable': 'A bejelentkezés átmenetileg nem érhető el. Nélküle is folytathatod.',
   'account.still_unavailable': 'A bejelentkezés még mindig nem érhető el',
   'account.account_title': 'Fiók',
-  'account.stats_sessions_label': 'Munkamenetek, amelyekhez csatlakoztál',
+  'account.stats_sessions_label': 'Szobák, amelyekhez csatlakoztál',
   'account.stats_listening_label': 'Hallgatási idő',
   'account.stats_tracks_label': 'Lejátszott média',
   'account.stats_count_value': '{{count}}',
@@ -305,26 +305,30 @@ const hu: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Adminisztrátori jogok megadása {{name}} számára',
   'connect.kick_member_aria': '{{name}} eltávolítása',
   'connect.kick_device_aria': '{{name}} eltávolítása',
-  'connect.administrator_revoke_title': 'Visszavonod az adminisztrátori jogokat?',
+  'connect.administrator_revoke_title': 'Adminisztrátori jogok visszavonása',
   'connect.administrator_revoke_message': 'Visszavonod {{name}} adminisztrátori jogait?',
+  'connect.administrator_revoke_next': 'Ettől még a szobában marad.',
   'connect.permissions_title': '{{name}} jogosultságai',
   'connect.permission_media_add': 'Média kezelése',
   'connect.permission_playback_control': 'Lejátszás vezérlése',
   'connect.permission_members_kick': 'Résztvevők eltávolítása',
   'connect.permission_chat_notice': 'Közlemények közzététele a csevegésben',
-  'connect.kick_member_message': 'Eltávolítod az összes {{name}} néven csatlakoztatott eszközt?',
+  'connect.kick_member_message':
+    'Eltávolítod az összes {{name}} néven csatlakoztatott eszközt?\nA meghívókóddal újra lehet csatlakozni.',
   'connect.device_toggle': '{{name}} csatlakoztatott eszközei',
   'connect.device_label': '{{platform}} eszköz ({{code}})',
   'connect.device_label_other': 'Egyéb eszköz ({{code}})',
   'connect.current_device': 'Ez az eszköz',
-  'connect.no_session': 'Előbb indíts munkamenetet',
+  'connect.no_session': 'Előbb hozz létre egy szobát',
   'connect.generating_qr': 'QR-kód létrehozása...',
   'connect.qr_load_failed': 'Nem sikerült betölteni a QR-kódot',
   'connect.kick_title': 'Eszköz eltávolítása',
-  'connect.kick_message': 'Eltávolítod ezt a résztvevőt a munkamenetből: {{name}}?',
+  'connect.kick_message':
+    'Eltávolítod ezt a résztvevőt a szobából: {{name}}?\nA meghívókóddal újra lehet csatlakozni.',
   'connect.kick_yes': 'Eltávolítás',
   'connect.kicked_title': 'Eltávolítva',
-  'connect.kicked_message': 'A házigazda vagy egy adminisztrátor eltávolított.',
+  'connect.kicked_message':
+    'A házigazda vagy egy adminisztrátor eltávolított.\nVisszatérsz a kezdőképernyőre.',
   'connect.copy_invite_link': 'Meghívó másolása',
   'connect.link_copied': 'Meghívóhivatkozás kimásolva',
   'connect.code_copied': 'Meghívókód kimásolva',
@@ -343,7 +347,7 @@ const hu: Record<I18nKey, string> = {
     'A házigazda megváltoztatta a szobajelszót. Add meg az új jelszót, és újra csatlakozhatsz.',
   'connect.signaling_expired': 'A szobakapcsolat véget ért',
   'connect.signaling_expired_detail':
-    'Lejárt a szobához való újracsatlakozás ideje.\nA jelenlegi lejátszás folytatódik. Ha újra csatlakozol, a jelenlegi munkamenet kapcsolata megszakad, és a lejátszás leáll.',
+    'Lejárt a szobához való újracsatlakozás ideje.\nA jelenlegi lejátszás folytatódik. Ha újra csatlakozol, a jelenlegi szoba kapcsolata megszakad, és a lejátszás leáll.',
   'connect.signaling_rejoin': 'Csatlakozás újra',
   'connect.signaling_recovering': 'Újracsatlakozás…',
   'connect.signaling_failed': 'Nem sikerült csatlakozni a kiszolgálóhoz',
@@ -398,11 +402,10 @@ const hu: Record<I18nKey, string> = {
   'setup.what_sound': 'Mit játsszon le ez az eszköz?',
   'setup.change_later': 'Ezt bármikor módosíthatod a Beállításokban.',
   'setup.welcome_title': 'Üdvözlünk',
-  'setup.join_session_subtitle': 'Csatlakozni készülsz ehhez a munkamenethez: {{code}}.',
+  'setup.join_session_subtitle': 'Csatlakozni készülsz ehhez a szobához: {{code}}.',
   'setup.greeting': 'Szia!',
   'setup.hello_select_role': 'Hozz létre egy szobát, vagy csatlakozz egyhez.',
   'setup.enter_code': 'Add meg a hatjegyű meghívókódot',
-  'setup.enter_host_code': 'Add meg a meghívókódot',
   'setup.enter_host_code_alt': 'Olvasd be a QR-kódot, vagy add meg a kódot.',
   'setup.scan_qr': 'QR-kód beolvasása',
   'setup.camera_permission_denied': 'A kameraengedély le van tiltva',
@@ -761,7 +764,7 @@ const hu: Record<I18nKey, string> = {
   'error.audio_decode_fail': 'A hang dekódolása sikertelen!',
   'error.all_tracks_failed': 'Nincs lejátszható szám a lejátszási listán',
   'error.audio_engine_prepare': 'Nem sikerült előkészíteni a hangmotort',
-  'error.session_create_fail': 'Nem sikerült létrehozni a munkamenetet',
+  'error.session_create_fail': 'Nem sikerült létrehozni a szobát',
   'error.network_generic': 'Hálózati hiba történt',
 
   'error.host_unreachable': 'Nem sikerült csatlakozni a házigazda eszközéhez',
@@ -771,14 +774,14 @@ const hu: Record<I18nKey, string> = {
   'error.peer_not_ready': 'Az eszközök közötti kapcsolat még nem áll készen',
   'error.network_init_failed': 'A hálózat inicializálása sikertelen',
   'error.no_host_id': 'Nem található házigazda-azonosító',
-  'error.peer_unavailable': 'A munkamenet nem található\nEllenőrizd újra a kódot',
-  'error.host_left': 'Úgy tűnik, a házigazda kilépett a munkamenetből',
+  'error.peer_unavailable': 'A szoba nem található\nEllenőrizd újra a kódot',
+  'error.host_left': 'Úgy tűnik, a házigazda kilépett a szobából',
   'error.host_away': 'A házigazda jelenleg nincs csatlakozva',
   'error.network_issue': 'Hálózati probléma van\nEllenőrizd az internetkapcsolatot',
   'error.signal_server_fail': 'A jelzéskiszolgáló nem érhető el\nPróbáld újra hamarosan',
   'error.service_maintenance': 'Éppen karbantartást végzünk',
   'error.server_disconnected': 'Megszakadt a kapcsolat a kiszolgálóval',
-  'error.session_id_unavailable': 'A munkamenet-azonosító nem érhető el\nPróbáld újra',
+  'error.session_id_unavailable': 'A szobakód nem érhető el\nPróbáld újra',
   'error.webrtc_failed': 'A WebRTC-kapcsolat sikertelen\nEllenőrizd a böngésző beállításait',
   'error.browser_unsupported':
     'Ez a böngésző nem támogat valós idejű kapcsolatokat\nPróbáld a Chrome-ot vagy a Safarit',
@@ -788,6 +791,7 @@ const hu: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Helyi fájlok hozzáadása',
   'dialog.file_drop.message': 'Hozzáadsz {{count}} fájlt?',
   'dialog.file_drop.supported_message': 'Hozzáadsz {{count}} támogatott fájlt?',
+  'dialog.file_drop.next': 'Az új fájlok a lista végére kerülnek.',
   'dialog.files_not_added.title': '{{count}} fájlt nem sikerült hozzáadni',
   'dialog.files_not_added.unsupported': 'Nem támogatott formátum',
   'dialog.files_not_added.playlist_full': 'A lejátszási lista megtelt',
@@ -806,12 +810,14 @@ const hu: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Karbantartás folyamatban',
   'dialog.return_home_title': 'Kilépés a szobából',
   'dialog.return_home_msg': 'Visszatérsz a kezdőképernyőre?',
+  'dialog.leave_room_msg': 'Kilépsz a szobából?',
+  'dialog.return_home_next': 'Létrehozhatsz egy új szobát, vagy csatlakozhatsz egyhez.',
   'dialog.return_home_detail': 'Megszakad a kapcsolat a jelenlegi szobával.',
   'dialog.return_home_host_detail':
     'Ha kilépsz, a szoba bezárul, és mindenki kapcsolata megszakad.',
   'dialog.return_home_uploads': '{{count}} szám feltöltése megszakad.',
   'dialog.leaving_session': 'Kilépés a szobából...',
-  'dialog.refreshing_session': 'Munkamenet frissítése...',
+  'dialog.refreshing_session': 'Szoba frissítése...',
   'dialog.background_resume_title': 'Az alkalmazás rövid időre háttérbe került',
   'dialog.audio_recovery_title': 'A hang váratlanul leállt',
   'dialog.audio_recovery_message':
@@ -856,7 +862,8 @@ const hu: Record<I18nKey, string> = {
   'dialog.step_next': 'Tovább',
   'dialog.step_back': 'Vissza',
   'dialog.room_password_title': 'Add meg a szobajelszót',
-  'dialog.room_password_msg': 'A szobához való csatlakozáshoz jelszó szükséges.',
+  'dialog.room_password_msg':
+    'A szobához való csatlakozáshoz jelszó szükséges.\nKérd el a jelszót a házigazdától.',
   'dialog.room_password_retry_msg': 'A jelszó nem egyezik',
   'dialog.room_password_timeout_msg':
     'A kapcsolat időtúllépés miatt megszakadt. Add meg újra a jelszót.',
@@ -874,9 +881,10 @@ const hu: Record<I18nKey, string> = {
   // ─── PRO Rooms ──────────────────────────────────────────────
   // English fallback for the new PRO account confirmation copy.
   'pro.activation_account_title': 'Válassz fiókot ehhez a PRO-szobához',
-  'pro.activation_account_message': 'Regisztrálod ezt a szobát a következő fiókhoz: „{{name}}”?',
+  'pro.activation_account_message':
+    'Regisztrálod ezt a szobát a következő fiókhoz: „{{name}}”?\nEz a fiók lesz a szobatulajdonos.',
   'pro.activation_account_login_message':
-    'Jelentkezz be azzal a fiókkal, amelyhez ezt a szobát regisztrálni szeretnéd.',
+    'Jelentkezz be azzal a fiókkal, amelyhez ezt a szobát regisztrálni szeretnéd.\nEz a fiók lesz a szobatulajdonos.',
   'pro.activation_account_continue': 'Regisztrálás',
   'pro.activation_account_switch': 'Másik fiók',
   'pro.activation_account_unavailable':
@@ -904,7 +912,8 @@ const hu: Record<I18nKey, string> = {
   'pro.new_link_message':
     'A hivatkozás lejárt vagy már felhasználták. Ha szükséges, kérj újat a MUSIXQUARE-től.',
   'pro.not_ready_title': 'Ez a PRO-szoba még nem áll készen',
-  'pro.not_ready_message': 'Előbb a szobatulajdonosnak kell aktiválnia.',
+  'pro.not_ready_message':
+    'Előbb a szobatulajdonosnak kell aktiválnia.\nHa a tiéd, nyisd meg a kapott hivatkozást.',
   'pro.suspended_title': 'Ez a PRO-szoba nem érhető el',
   'pro.suspended_message':
     'Kérj segítséget a szobatulajdonostól. Ha te vagy a szoba tulajdonosa, írj a contact@musixquare.com címre.',
@@ -913,12 +922,13 @@ const hu: Record<I18nKey, string> = {
   'pro.reconnecting': 'Újracsatlakozás...',
   'pro.connecting_server': 'Csatlakozás a kiszolgálóhoz...',
   'pro.pin_title': 'Add meg a szobajelszót',
-  'pro.pin_message': 'Add meg a PRO-szoba nyolcjegyű jelszavát.',
+  'pro.pin_message':
+    'A szobához való csatlakozáshoz jelszó szükséges.\nKérd el a jelszót a szobatulajdonostól.',
   'pro.pin_retry_message': 'A jelszó helytelen',
   'pro.pin_owner_login': 'Bejelentkezés szobatulajdonosként',
   'pro.pin_owner_login_other_account': 'Ezzel a fiókkal nem lehet jelszó nélkül belépni',
   'pro.pin_change_title': 'Szobajelszó módosítása',
-  'pro.pin_change_message': 'Állíts be új, nyolcjegyű jelszót.',
+  'pro.pin_change_message': 'Állíts be új jelszót.\nCsak az csatlakozhat, aki ismeri.',
   'pro.pin_changed': 'A szobajelszó megváltozott',
   'pro.pin_enable_title': 'Szobajelszó beállítása',
   'pro.pin_enabled': 'A szobajelszó be van állítva',
@@ -938,12 +948,13 @@ const hu: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'Egy másik eszközödön új szobajelszó lett beállítva, ezért ez az eszköz is kilépett a szobából. Szobatulajdonosként jelszó nélkül újra csatlakozhatsz.',
   'pro.removed_title': 'Eltávolítottak a szobából',
-  'pro.removed_message': 'A szobatulajdonos vagy egy adminisztrátor eltávolított ebből a szobából.',
+  'pro.removed_message':
+    'A szobatulajdonos vagy egy adminisztrátor eltávolított ebből a szobából.\nVisszatérsz a kezdőképernyőre.',
   'pro.device_removed_message':
     'Egy másik, a fiókodba bejelentkezett eszköz leválasztotta ezt az eszközt a szobáról.',
   'pro.owner_only': 'Ezt csak a szobatulajdonos teheti meg',
   'pro.transfer_done_title': 'Mostantól te vagy a szoba tulajdonosa',
-  'pro.transfer_done_message': 'A szobajelszó ki van kapcsolva. A Kapcsolat lapon állíthatod be.',
+  'pro.transfer_done_message': 'A szobajelszó ki van kapcsolva.\nA Kapcsolat lapon állíthatod be.',
   'pro.connect_failed': 'Nem sikerült csatlakozni a PRO-szobához',
   'pro.maintenance_notice': 'Éppen karbantartást végzünk',
   'pro.track_load_failed': 'Nem sikerült betölteni a számot',
@@ -953,7 +964,8 @@ const hu: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Túl sok csatlakozási kísérlet\nPróbáld újra {{count}} perc múlva',
   'pro.join_rate_limited_later': 'Túl sok csatlakozási kísérlet\nPróbáld újra egy kicsit később',
   'pro.active_tab_title': 'Még van egy korábbi kapcsolat',
-  'pro.active_tab_message': 'Ha itt folytatod, a korábbi kapcsolat megszakad.',
+  'pro.active_tab_message':
+    'A szoba talán másik lapon van nyitva.\nHa itt folytatod, a korábbi kapcsolat megszakad.',
   'pro.active_tab_replaced': 'Ez a PRO-szoba már meg van nyitva egy másik lapon',
   'pro.use_this_tab': 'Folytatás itt',
   'pro.upload.maintenance': 'Éppen karbantartást végzünk. Próbáld újra egy kicsit később.',

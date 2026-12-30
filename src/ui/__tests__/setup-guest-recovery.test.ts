@@ -644,7 +644,10 @@ describe('guest setup recovery', () => {
       // halves invalid. The timeout is about the connection and stays above.
       const field = typeof options === 'object' ? options.inputField : undefined;
       expect(field?.initialError).toBe(initialError);
-      expect(field?.hint).toBeUndefined();
+      // What to type is there from the start (owner decision 2026-12-30).
+      expect(typeof field?.hint === 'function' && field.hint()).toBe(
+        'connect.room_password_invalid',
+      );
     },
   );
 

@@ -203,7 +203,7 @@ describe('global local-file drop', () => {
     expect(event.defaultPrevented).toBe(true);
     expect(shownWindow()).toEqual({
       title: 'dialog.file_drop.title',
-      message: 'dialog.file_drop.message:2',
+      message: 'dialog.file_drop.message:2\ndialog.file_drop.next',
       leftOut: undefined,
       buttons: ['common.cancel', 'common.ok'],
     });
@@ -241,7 +241,9 @@ describe('global local-file drop', () => {
 
     dispatchDrag('drop', makeTransfer(files, { nullItemIndexes: [0] }));
 
-    expect(shownWindow()).toMatchObject({ message: 'dialog.file_drop.message:2' });
+    expect(shownWindow()).toMatchObject({
+      message: 'dialog.file_drop.message:2\ndialog.file_drop.next',
+    });
     await vi.waitFor(() => expect(selected).toHaveBeenCalledWith(files));
   });
 
@@ -465,7 +467,9 @@ describe('global local-file drop', () => {
     dispatchDrag('drop', makeTransfer([new File([bytes], 'track.webm', { type: 'video/webm' })]));
 
     await vi.waitFor(() => expect(selected).toHaveBeenCalledTimes(1));
-    expect(shownWindow()).toMatchObject({ message: 'dialog.file_drop.message:1' });
+    expect(shownWindow()).toMatchObject({
+      message: 'dialog.file_drop.message:1\ndialog.file_drop.next',
+    });
     expect(selected.mock.calls[0]?.[0]).toEqual([
       expect.objectContaining({ name: 'track.webm', type: 'audio/webm' }),
     ]);

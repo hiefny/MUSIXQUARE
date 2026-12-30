@@ -1354,9 +1354,29 @@ describe('one keyboard gate for focus rings in the app stylesheets', () => {
         declarations: ['outline-color: HighlightText !important'],
       },
     ]);
+    // Inside the blue buttons of a window at the edges of the screen, where
+    // one around them would be cut off.
+    const IN_BLUE = [
+      '.is-attached :is(.adaptive-action-group, .account-dialog-login-actions) > ' +
+        ':is(.dialog-primary:not(.dialog-danger), .sync-done-btn):focus-visible',
+      ':is(.bootstrap-failure, .noscript-fallback) .dialog-primary:focus-visible',
+    ];
+    for (const selector of IN_BLUE) {
+      const rings = compactRulesFor(`${RING} ${selector}`);
+      expect(rings.map(({ declarations: [colour] }) => colour)).toEqual([
+        'outline-color: white',
+        'outline-color: HighlightText !important',
+      ]);
+      expect(rings[1]!.conditions).toContain(FORCED);
+    }
     const paler = selectorSites()
       .filter((site) => afterGate(site.selector, RING) !== null)
-      .filter((site) => afterGate(site.selector, RING)?.trim() !== ON_BLUE)
+      .filter(
+        (site) =>
+          ![ON_BLUE, ...IN_BLUE].includes(
+            afterGate(site.selector, RING)?.replace(/\s+/gu, ' ').trim() ?? '',
+          ),
+      )
       .filter((site) => atRuleOf(site.rule.parent) !== FORCED)
       .flatMap((site) =>
         declarations(site.rule)

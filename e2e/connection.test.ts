@@ -110,7 +110,7 @@ test.describe('Host-Guest Connection', () => {
 
     const error = pair.guestPage.locator('#setup-guest-error');
     await expect(error).toBeVisible();
-    await expect(error).toHaveText("Couldn't find the session\nPlease check the code again", {
+    await expect(error).toHaveText("Couldn't find the room\nPlease check the code again", {
       useInnerText: true,
     });
     await expect(pair.guestPage.locator('#setup-join-code')).toHaveAttribute(

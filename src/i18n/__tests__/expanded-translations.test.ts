@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { APP_DICTIONARIES, type TranslationDictionary } from '../catalogs.ts';
 import { LANGUAGE_OPTIONS, type LanguageCode } from '../locales.ts';
 import { isOneSentenceUnderField } from './helpers/one-sentence-under-field.ts';
+import { OPTIONAL_LINE_BREAK_KEYS } from './helpers/optional-line-breaks.ts';
 
 const EXPANDED_LANGUAGE_CODES = [
   'ar',
@@ -135,9 +136,14 @@ describe('expanded translation catalog integrity', () => {
         );
         // A line under a field this locale says in one sentence stays on one
         // line (helpers/one-sentence-under-field.ts).
-        expect(value.split('\n').length, `${language}.${key} line breaks`).toBe(
-          isOneSentenceUnderField(language, key) ? 1 : englishValue.split('\n').length,
-        );
+        const lines = value.split('\n').length;
+        if (OPTIONAL_LINE_BREAK_KEYS.has(key)) {
+          expect([1, 2], `${language}.${key} line breaks`).toContain(lines);
+        } else {
+          expect(lines, `${language}.${key} line breaks`).toBe(
+            isOneSentenceUnderField(language, key) ? 1 : englishValue.split('\n').length,
+          );
+        }
         expect(tags(value), `${language}.${key} functional markup`).toEqual(tags(englishValue));
         if (!NATURAL_LANGUAGE_NUMBER_KEYS.has(key)) {
           expect(asciiDigits(value), `${language}.${key} numeric facts`).toEqual(

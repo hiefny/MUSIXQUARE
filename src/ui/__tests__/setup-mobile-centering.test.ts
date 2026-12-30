@@ -31,8 +31,9 @@ describe('phone portrait setup centering', () => {
     expect(block).toMatch(
       /#setup-code-area > \.setup-code-area-bottom \{\s*padding-bottom: calc\(\s*0\.08 \* min\(272px, 56vw, 36vh, max\(112px, calc\(100vh - 380px\)\)\) - 4\.5px\s*\);\s*padding-bottom: calc\(\s*0\.08 \* min\(272px, 56vw, 36dvh, max\(112px, calc\(100dvh - 380px\)\)\) - 4\.5px\s*\);\s*\}/,
     );
+    // The join screen's spacers count the scanner's inset instead.
     expect(block).toMatch(
-      /#setup-join-area > \.setup-code-area-bottom \{\s*padding-bottom: calc\(\s*13px \+ 0\.08 \* min\(272px, 56vw, 36vh, max\(112px, calc\(100vh - 380px\)\)\)\s*\);\s*padding-bottom: calc\(\s*13px \+ 0\.08 \* min\(272px, 56vw, 36dvh, max\(112px, calc\(100dvh - 380px\)\)\)\s*\);\s*\}/,
+      /#setup-join-area > \.setup-code-area-bottom \{\s*margin-top: 14px;\s*padding-bottom: 13px;\s*\}/,
     );
     expect(block).toMatch(
       /#setup-welcome-area > \.ob-slider-block \{\s*flex: none;\s*margin-block: auto;\s*padding-bottom: 9px;\s*\}/,
@@ -53,8 +54,23 @@ describe('phone portrait setup centering', () => {
         `${areas.flatMap((area) => [`${area}::before`, `${area}::after`]).join(',\\s*')} \\{\\s*content: '';\\s*flex: 0 1 32px;`,
       ),
     );
+    // The way from the scanner to the code on the join screen shrinks with them:
+    // 20px and the scanner's own inset of it (owner decision 2026-12-30). Their
+    // shrink factor lets the scanner keep its size until they are used up.
     expect(responsive).toMatch(
-      /#setup-code-area \.setup-host-qr,\s*#setup-join-area > \.setup-guest-qr-stage \{\s*width: min\(272px, 56vw, 36vh, max\(112px, calc\(100vh - 380px\)\)\);\s*width: min\(272px, 56vw, 36dvh, max\(112px, calc\(100dvh - 380px\)\)\);/,
+      /#setup-join-area::before,\s*#setup-join-area::after \{\s*flex: 0 1000 calc\(32px \+ 0\.08 \* var\(--setup-scanner-size\)\);\s*min-height: 9px;\s*\}/,
+    );
+    expect(responsive).toMatch(
+      /#setup-join-area > \.setup-code-gap \{\s*display: block;\s*flex: 0 1000 calc\(20px \+ 0\.08 \* var\(--setup-scanner-size\)\);\s*\}/,
+    );
+    expect(responsive).toMatch(
+      /#setup-code-area \.setup-host-qr \{\s*width: min\(272px, 56vw, 36vh, max\(112px, calc\(100vh - 380px\)\)\);\s*width: min\(272px, 56vw, 36dvh, max\(112px, calc\(100dvh - 380px\)\)\);\s*\}/,
+    );
+    expect(responsive).toMatch(
+      /#setup-join-area \{\s*--setup-scanner-size: min\(272px, 56vw, 36vh\);\s*\}\s*@supports \(height: 1dvh\) \{\s*#setup-join-area \{\s*--setup-scanner-size: min\(272px, 56vw, 36dvh\);\s*\}\s*\}/,
+    );
+    expect(responsive).toMatch(
+      /#setup-join-area > \.setup-guest-qr-stage \{\s*flex: 0 1 calc\(0\.84 \* var\(--setup-scanner-size\)\);\s*grid-template-rows: 100%;\s*width: 100%;\s*min-height: 60px;\s*aspect-ratio: auto;\s*\}/,
     );
   });
 
@@ -83,7 +99,7 @@ describe('phone portrait setup centering', () => {
     expect(css).toMatch(/\.setup-qr-scan-button,\s*\.setup-qr-camera \{[^}]*width: 84%;/);
     // The picture reaches past the box, whose edge can fall between two pixels.
     expect(css).toMatch(
-      /\.setup-qr-camera > video \{\s*position: absolute;\s*top: -1px;\s*left: -1px;\s*width: calc\(100% \+ 2px\);\s*height: calc\(100% \+ 2px\);/,
+      /\.setup-qr-camera-view > video \{\s*position: absolute;\s*top: -1px;\s*left: -1px;\s*width: calc\(100% \+ 2px\);\s*height: calc\(100% \+ 2px\);/,
     );
     expect(css).toMatch(/\.setup-join-input \{[^}]*padding: 8px 0;\s*font-size: 32px;/);
     expect(invite).toContain('`MUSIXQUARE.COM/${code}`');
@@ -102,10 +118,10 @@ describe('short phone held upright', () => {
     );
     // Only the line ends of the greeting reach into the side.
     expect(css).toMatch(
-      /#setup-welcome-area > \.setup-header-text \{\s*width: auto;\s*margin-inline-end: -28px;\s*margin-bottom: 0;\s*\}/,
+      /#setup-welcome-area > \.setup-header-text \{\s*width: auto;\s*margin-inline-end: calc\(var\(--setup-side\) \/ -2\);\s*margin-bottom: 0;\s*\}/,
     );
     expect(css).toMatch(
-      /#setup-welcome-area > \.ob-slider-block \{\s*width: auto;\s*margin-inline: -28px;\s*\}/,
+      /#setup-welcome-area > \.ob-slider-block \{\s*width: auto;\s*margin-inline-start: calc\(var\(--setup-side\) \/ -2\);\s*margin-inline-end: calc\(var\(--setup-side\) \/ -2\);\s*\}/,
     );
     expect(css).not.toContain('padding-inline');
   });
@@ -152,14 +168,45 @@ describe('short phone held upright', () => {
 });
 
 describe('narrowest phones', () => {
-  it('gives a long button label the sides of the actions and leaves a short one in place', async () => {
-    const css = (await stylesheetLayer('responsive'))
+  const narrow = async () =>
+    (await stylesheetLayer('responsive'))
       .split('@media (max-width: 359.98px) {\n')[1]
       ?.split('\n  }\n')[0];
-    // The 28px that both sides give up are what the bar may be narrower by, so
-    // its smallest content is as wide as before.
+
+  it('gives the sides to the steps until 28px are left', async () => {
+    const wider = (await stylesheetLayer('responsive')).match(
+      /#setup-overlay \{\s*--setup-side: (\d+)px;\s*--setup-actions-side: (\d+)px;\s*\}/,
+    );
+    const sides = (await narrow())?.match(
+      /#setup-overlay,\s*#media-source-overlay,\s*#youtube-url-overlay \{\s*--setup-side: clamp\((\d+)px, calc\(50vw - (\d+)px\), (\d+)px\);\s*--setup-actions-side: clamp\((\d+)px, calc\(50vw - (\d+)px\), (\d+)px\);\s*\}/,
+    );
+    const [least, half, most, leastActions, halfActions, mostActions] = sides!.slice(1).map(Number);
+    expect([most, mostActions]).toEqual(wider!.slice(1).map(Number));
+    expect([least, leastActions]).toEqual([28, 28]);
+    // Nothing jumps where the narrow phones begin.
+    expect([360 / 2 - half!, 360 / 2 - halfActions!]).toEqual([most, mostActions]);
+  });
+
+  it('gives the media and YouTube sheets the same sides', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    // 28px of the card's and 28px inside its parts make the steps' 56px.
+    expect(css).toMatch(/\.setup-card \{\s*padding: 32px 28px 24px;/);
+    expect(css).toMatch(/\.ob-actions \{[^}]*padding: 16px 28px calc\(/);
+    expect(await narrow()).toMatch(
+      /#media-source-overlay \.setup-card\.full-screen,\s*#youtube-url-overlay \.setup-card\.full-screen \{\s*padding-inline-start: calc\(var\(--setup-side\) - 28px\);\s*padding-inline-end: calc\(var\(--setup-side\) - 28px\);\s*\}/,
+    );
+    // The bar of the YouTube results stands on the edge of their list.
     expect(css).toMatch(
-      /\.setup-mobile-view > \.ob-actions \{\s*align-self: center;\s*width: auto;\s*min-width: calc\(100% - 56px\);\s*padding-inline: 56px;\s*\}/,
+      /#youtube-url-overlay \.setup-join-area > \.cscroll-track \{\s*right: var\(--setup-side, 56px\);\s*\}/,
+    );
+  });
+
+  it('gives a long button label the sides of the actions and leaves a short one in place', async () => {
+    const css = await narrow();
+    // What the bar may be narrower by is the difference of the two sides, so
+    // a short label is as wide as the actions' own sides leave it.
+    expect(css).toMatch(
+      /\.setup-mobile-view > \.ob-actions \{\s*align-self: center;\s*width: auto;\s*min-width: calc\(100% - 2 \* \(var\(--setup-actions-side\) - var\(--setup-side\)\)\);\s*padding-inline-start: var\(--setup-side\);\s*padding-inline-end: var\(--setup-side\);\s*\}/,
     );
     expect(css).toMatch(
       /#setup-actions\s*> :is\(\.btn-ob-primary, \.btn-ob-secondary\) \{\s*padding-inline: 10px;/,

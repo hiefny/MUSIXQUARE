@@ -205,12 +205,19 @@ function featureHolds(feature: string, viewport: Viewport): boolean {
 
 function conditionHolds(condition: string, viewport: Viewport): boolean {
   const [, name = '', params = ''] = /^@([a-z-]+) (.*)$/u.exec(condition) ?? [];
-  if (name === 'container') return false;
+  if (name === 'container' || name === 'starting-style') return false;
   if (name === 'supports') {
     const test = params.replace(/\s+/gu, '');
-    // Every engine this model runs on knows :where() and is no iPhone.
-    if (test === 'notselector(:where(*))' || test === '(-webkit-touch-callout:none)') return false;
-    throw new Error(`Unsupported condition ${condition}`);
+    // Every engine this model runs on knows these, and none is an iPhone.
+    if (test === '(-webkit-touch-callout:none)') return false;
+    if (
+      !/^(?:not)?(?:selector\(:(?:where|has)\(\*\)\)|\((?:inset:0|height:1dvh|word-break:auto-phrase)\))$/u.test(
+        test,
+      )
+    ) {
+      throw new Error(`Unsupported condition ${condition}`);
+    }
+    return !test.startsWith('not');
   }
   if (name !== 'media') throw new Error(`Unsupported condition ${condition}`);
   return params.split(',').some((query) => {
@@ -1049,14 +1056,6 @@ describe('transitions that carry a press', () => {
     ).toContain('transform 0.2s');
   });
 
-  it("keeps the chips' own transition (owner decision 2026-11-06)", () => {
-    expect(
-      transitionOf(
-        `<div id="tab-settings"><div class="channel-grid"><button type="button" class="ch-opt" data-target>Studio</button></div></div>`,
-      ),
-    ).toBe('all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)');
-  });
-
   it('preserves the retained dialog layer transition', () => {
     for (const markup of [leaveConfirmation('cancel'), leaveConfirmation('leave')]) {
       document.body.innerHTML = markup;
@@ -1280,8 +1279,6 @@ describe('Windows contrast themes', () => {
     for (const panel of ['.dialog', '.sync-glass-panel']) {
       expect(value(panel, 'border'), panel).toBe('1px solid CanvasText');
     }
-    // The squircle clip would cut the edge at every corner.
-    expect(value('.dialog', 'clip-path')).toBe('none');
     // The chat sheet's edge is drawn over its messages (app-ux-contract.test.ts).
     expect(value('.toast > span', 'outline')).toBe('1px solid CanvasText');
     // Its outline stays free for the keyboard ring.
@@ -1590,15 +1587,18 @@ describe('controls that cannot be used', () => {
             <button class="role-badge" id="role-badge">LOGIN</button>
           </div>
         </header>
-        <nav class="bottom-nav"></nav>
+        <nav class="bottom-nav"><button class="nav-item">Play</button></nav>
         <div id="${overlay}"></div>`;
-      const controls = ['.bottom-nav', '#role-badge'].map((s) => document.querySelector(s)!);
+      const controls = ['.nav-item', '#role-badge'].map((s) => document.querySelector(s)!);
       const opacities = () =>
         controls.map((el) => cascade(el, null, 'opacity', COMPACT)?.declared.value ?? '1');
 
       expect(opacities()).toEqual(['1', '1']);
       document.getElementById(overlay)!.classList.add('active');
       expect(opacities()).toEqual(['0.4', '0.4']);
+      // Once: the bar around the tabs stays whole.
+      const bar = document.querySelector('.bottom-nav')!;
+      expect(cascade(bar, null, 'opacity', COMPACT)?.declared.value).toBe('1');
     },
   );
 });
@@ -1798,6 +1798,7 @@ describe('every press shrink', () => {
         '.room-password-refresh',
         '.settings-sync-indicator',
         '.setup-language-button',
+        '.setup-qr-close',
         '.setup-qr-scan-button',
         '.sync-done-btn',
         '.sync-nudge-btn',
@@ -1810,6 +1811,281 @@ describe('every press shrink', () => {
         ':is(.ctrl-btn, .fullscreen-btn, .header-help-btn, .subtab-pill, .ob-dot, .chat-pinned-notice-dismiss, .expand-toggle, .device-expand-toggle, .btn-kick-device, .btn-kick-physical-device, .pro-upload-cancel, .language-option)',
       ].sort(),
     );
+  });
+});
+
+/**
+ * Owner decision 2026-12-30: a color takes 0.2 s to change on every button, in
+ * the light and the dark theme, on a hover or a press and after it. The times
+ * ran from nothing to 0.3 s before, so two buttons side by side answered
+ * differently.
+ */
+describe('one time for the colors of every button', () => {
+  const TIME = 'var(--color-change)';
+  /** What shows a state in color. */
+  const COLORS = new Set([
+    'background-color',
+    'color',
+    'border-color',
+    'border-bottom-color',
+    'fill',
+    'stroke',
+    'box-shadow',
+    'filter',
+  ]);
+  const longhand = (property: string): string =>
+    property === 'background' ? 'background-color' : property;
+  /** What each of them is where no rule says. */
+  const INITIAL: Readonly<Record<string, string>> = {
+    'border-color': 'transparent',
+    'box-shadow': 'none',
+    opacity: '1',
+  };
+
+  /** A declared transition: each property with the time it takes. */
+  function timesOf(value: string): Map<string, string> {
+    return new Map(
+      value.split(/,(?![^(]*\))/u).map((entry) => {
+        const [property = '', ...time] = entry.trim().split(/\s+/u);
+        return [property, time.join(' ')] as const;
+      }),
+    );
+  }
+
+  it('is 0.2 seconds, and only what is no button takes another', () => {
+    document.body.innerHTML = '';
+    expect(cascade(document.documentElement, null, '--color-change', PHONE)?.declared.value).toBe(
+      '0.2s ease',
+    );
+    const others = SITES.flatMap((site) =>
+      site.declarations
+        .filter(({ prop }) => prop === 'transition')
+        .flatMap(({ value }) => [...timesOf(value)])
+        // One time for everything would take a size or a place along.
+        .filter(([property, time]) => property === 'all' || (COLORS.has(property) && time !== TIME))
+        .map(([property, time]) => `${site.selector} { ${property} ${time} }`),
+    );
+    expect(others).toEqual([
+      'header { background-color 0.3s ease }',
+      // The frame that answers a code the camera has read.
+      '.setup-qr-camera-frame { color 0.12s ease-out }',
+      // A full message box flashes.
+      '.chat-drawer-input .chat-input-wrapper:is(.limit-flash, .limit-over) { border-bottom-color 80ms ease-out }',
+    ]);
+  });
+
+  /** The states a control can take, as Site.test spells them. A focus ring comes at once. */
+  const STATE_ATTRIBUTES = new Set([
+    'aria-busy',
+    'aria-checked',
+    'aria-disabled',
+    'aria-pressed',
+    'aria-selected',
+    'data-disabled',
+    'data-state-active',
+    'data-state-hover',
+    'data-touch-pressed',
+  ]);
+  const STATE_CLASSES = new Set([
+    'active',
+    'active-one',
+    'copied',
+    'is-placeholder',
+    'is-removal-selected',
+    'selected',
+    'unsupported',
+  ]);
+  const STATE_PSEUDOS = new Set([':checked', ':disabled']);
+
+  /** What a selector matches once its states are left out, or null without any. */
+  function withoutStates(selector: string): string | null {
+    const compound = selectorProcessor.astSync(selector).first;
+    let states = 0;
+    const strip = (branch: selectorParser.Selector): void => {
+      for (const node of [...branch.nodes]) {
+        if (
+          (node.type === 'attribute' && STATE_ATTRIBUTES.has(node.attribute)) ||
+          (node.type === 'class' && STATE_CLASSES.has(node.value)) ||
+          (node.type === 'pseudo' && STATE_PSEUDOS.has(node.value))
+        ) {
+          states += 1;
+          node.remove();
+        } else if (node.type === 'pseudo' && node.nodes.length > 0) {
+          const before = states;
+          for (const inner of node.nodes) strip(inner);
+          const open = node.nodes.some((inner) => inner.toString().trim() === '');
+          if (open || (node.value === ':not' && states > before)) node.remove();
+        }
+      }
+    };
+    strip(compound);
+    if (states === 0) return null;
+    let rest = '';
+    let empty = true;
+    for (const node of compound.nodes) {
+      // A step left with nothing to match by matches anything.
+      if (node.type === 'combinator' && empty) rest += '*';
+      rest += node.toString();
+      empty = node.type === 'combinator';
+    }
+    return `${rest}${empty ? '*' : ''}`.trim();
+  }
+
+  /** Rows, choices and marks the app builds in code, beside the page's own markup. */
+  const BUILT_IN_CODE = `
+    <ul class="playlist-ul"><li class="playlist-entry">
+      <div class="track-item">
+        <button type="button" class="track-leading playlist-reorder-handle"><span class="track-idx">1</span></button>
+        <button type="button" class="track-name"><span class="track-name-text">Track</span></button>
+        <button type="button" class="expand-toggle"><svg></svg></button>
+        <button type="button" class="btn-playlist-select" aria-pressed="false"><svg><path class="playlist-select-minus" /><path class="playlist-select-mark" /></svg></button>
+      </div>
+      <div class="sub-track-item" data-sub-index="0" role="button"><span class="sub-idx">1</span><span class="sub-name">Video</span></div>
+      <div class="track-item pro-upload-row"><button type="button" class="pro-upload-cancel"><svg></svg></button></div>
+    </li></ul>
+    <div class="playlist-selection-bar">
+      <button class="playlist-selection-toggle">All</button>
+      <button class="playlist-selection-action playlist-selection-cancel"></button>
+      <button class="playlist-selection-action playlist-selection-move"></button>
+      <button class="playlist-selection-action playlist-selection-delete"></button>
+    </div>
+    <div class="device-row">
+      <button class="d-op-btn administrator-action-button administrator-state-button grant"><svg></svg></button>
+      <button class="administrator-action-button settings"><svg></svg></button>
+      <button class="administrator-action-button revoke"><svg></svg></button>
+      <button class="device-expand-toggle"><svg></svg></button>
+      <button class="btn-kick-device"><svg></svg></button>
+      <button class="btn-kick-physical-device"><svg></svg></button>
+    </div>
+    <div class="administrator-permissions-dialog"><button class="administrator-permission-row" role="switch"><span class="administrator-permission-toggle"><span class="administrator-permission-toggle-knob"></span></span></button></div>
+    <label class="dialog-choice-option"><input type="radio" class="dialog-choice-radio" /><span class="dialog-choice-surface"><span class="dialog-choice-check"><svg></svg></span></span></label>
+    <button class="language-option" data-lang="ko"><span class="language-option-label"><span class="language-option-native">A</span><span class="language-option-english">B</span></span><span class="language-option-check"><svg></svg></span></button>
+    <button class="language-option playlist-slot-option"><span class="language-option-check playlist-slot-select-mark"><svg><path class="playlist-select-minus" /><path class="playlist-select-mark" /></svg></span></button>
+    <div id="dialog-overlay"><button class="dialog-link-action">Another account</button></div>
+    <button class="yt-search-result"><span class="yt-search-meta"><span class="yt-search-title">Video</span></span></button>
+    <div class="chat-cmd-item" role="option"><span class="chat-cmd-usage">/help</span><span class="chat-cmd-desc">Help</span></div>
+    <div class="chat-bubble"><button class="chat-youtube-btn">Play</button><button class="chat-timestamp">0:10</button></div>
+    <button class="clearable-editor-button"><svg></svg></button>
+    <button class="onboarding-diagnostics-action">Copy</button>
+    <div class="demo-track-list"><div class="demo-track-row"><span>1</span><strong>Track</strong></div></div>`;
+  /** Beside the buttons: rows, sliders and fields. */
+  const CONTROL =
+    'button, a, label, input, [contenteditable], [role="button"], [role="switch"], [role="tab"], [role="option"], .track-item, .playlist-entry, .device-row, .demo-track-row, .graphic-speaker';
+
+  it.each([
+    ['a phone in the light theme', PHONE, 'light'],
+    ['a phone in the dark theme', PHONE, 'dark'],
+    ['a small window in the dark theme', COMPACT, 'dark'],
+    ['a wide window in the light theme', { width: 1440, height: 900 }, 'light'],
+  ] as const)(
+    'covers every state that changes a color on %s',
+    (_name, viewport, palette) => {
+      const page = /<body[^>]*>([\s\S]*)<\/body>/u.exec(
+        readFileSync(resolve('index.html'), 'utf8'),
+      );
+      document.body.innerHTML = `${page![1]!}${BUILT_IN_CODE}${ROWS.map((row) => row.markup).join('')}`;
+      for (const pair of document.querySelectorAll('.play-action-buttons')) {
+        pair.setAttribute('data-motion-ready', '');
+      }
+      applyState(document.body, palette, 'rest');
+      // The mouse's rules apply as well; touch below leaves them out.
+      document.documentElement.toggleAttribute('data-hover-pointer', true);
+      const problems = new Set<string>();
+      let checked = 0;
+      const atRest = new Map<string, Element[]>();
+      for (const site of SITES) {
+        const changes = site.declarations.filter(
+          ({ prop }) => COLORS.has(longhand(prop)) || prop === 'opacity',
+        );
+        if (changes.length === 0) continue;
+        if (!site.conditions.every((condition) => conditionHolds(condition, viewport))) continue;
+        const rest = withoutStates(site.test);
+        if (rest === null) continue;
+        if (!atRest.has(rest)) {
+          atRest.set(
+            rest,
+            [...document.querySelectorAll(rest)].filter((element) => element.closest(CONTROL)),
+          );
+        }
+        for (const element of atRest.get(rest)!) {
+          for (const declared of changes) {
+            const { prop, value } = declared;
+            // Inside a control, one drawing giving way to another is a motion.
+            if (prop === 'opacity' && (site.pseudo || !element.matches(CONTROL))) continue;
+            const source = prop === 'background-color' ? 'background' : prop;
+            const resting = cascade(element, site.pseudo, source, viewport);
+            if ((resting?.declared.value ?? INITIAL[prop]) === value) continue;
+            if (resting && !outranks({ site, declared }, resting)) continue;
+            // A mark that is not there at rest comes with its state.
+            if (site.pseudo && !cascade(element, site.pseudo, 'content', viewport)) continue;
+            if (cascade(element, null, 'display', viewport)?.declared.value === 'none') continue;
+            const pressed = /data-state-active|data-touch-pressed/u.test(site.test);
+            if (pressed || site.test.includes('data-state-hover')) {
+              applyState(element, palette, pressed ? 'press' : 'hover');
+              const shown = cascade(element, site.pseudo, source, viewport)?.site;
+              applyState(element, palette, 'rest');
+              if (shown !== site) continue;
+            }
+            checked += 1;
+            const times = timesOf(
+              cascade(element, site.pseudo, 'transition', viewport)?.declared.value ?? 'none',
+            );
+            const property = longhand(prop);
+            const time =
+              times.get(property) ??
+              (property === 'border-bottom-color' ? times.get('border-color') : undefined);
+            if (time !== TIME) {
+              problems.add(
+                `${site.file}:${site.line} ${site.selector} { ${prop} }: ${time ?? 'at once'}`,
+              );
+            }
+          }
+        }
+      }
+      expect([...problems]).toEqual([]);
+      expect(checked).toBeGreaterThan(500);
+    },
+    60_000,
+  );
+
+  it('dims the effects that settings sync locks in that time too', () => {
+    // The class comes to a whole group, and its panel opens and closes in 0.25s.
+    const page = /<body[^>]*>([\s\S]*)<\/body>/u.exec(readFileSync(resolve('index.html'), 'utf8'));
+    document.body.innerHTML = page![1]!;
+    for (const id of ['grid-reverb', 'grid-eq', 'grid-virtual-effects']) {
+      for (const viewport of [PHONE, COMPACT]) {
+        const group = document.getElementById(id)!;
+        const times = timesOf(cascade(group, null, 'transition', viewport)!.declared.value);
+        expect(times.get('opacity'), id).toBe(TIME);
+      }
+    }
+  });
+
+  it('lets a part that takes the color of its button change with it', () => {
+    // A change of its own would start again on every step of the button's and
+    // arrive late.
+    const page = /<body[^>]*>([\s\S]*)<\/body>/u.exec(readFileSync(resolve('index.html'), 'utf8'));
+    document.body.innerHTML = `${page![1]!}${BUILT_IN_CODE}`;
+    applyState(document.body, 'dark', 'rest');
+    const late: string[] = [];
+    for (const viewport of [PHONE, COMPACT]) {
+      const changing = (element: Element): Map<string, string> =>
+        timesOf(cascade(element, null, 'transition', viewport)?.declared.value ?? 'none');
+      for (const part of document.querySelectorAll(`:is(${CONTROL}) *`)) {
+        const own = changing(part);
+        for (const property of ['color', 'fill', 'stroke']) {
+          if (!own.has(property)) continue;
+          const value = cascade(part, null, property, viewport)?.declared.value ?? 'inherit';
+          if (value !== 'inherit') continue;
+          for (let outer = part.parentElement; outer; outer = outer.parentElement) {
+            if (changing(outer).has(property))
+              late.push(`${viewport.width}: ${property} of ${part.outerHTML.slice(0, 80)}`);
+            if (cascade(outer, null, property, viewport)) break;
+          }
+        }
+      }
+    }
+    expect(late).toEqual([]);
   });
 });
 
@@ -1845,6 +2121,65 @@ describe('button shadows', () => {
       button.removeAttribute(attr);
       applyState(button, 'light', 'rest');
       expect(read(button, CARD_SHADOW, PHONE), attr).toBe('var(--shadow-card)');
+    }
+  });
+
+  /** What changes over time on a control: the property, then its duration and easing. */
+  function changeTimes(target: Element): Map<string, string> {
+    for (const part of ['property', 'duration', 'timing-function', 'delay']) {
+      expect(cascade(target, null, `transition-${part}`, PHONE), part).toBeNull();
+    }
+    const declared = cascade(target, null, 'transition', PHONE)!.declared.value;
+    return new Map(
+      computedValue(target, declared, PHONE)
+        .split(/,(?![^(]*\))/u)
+        .map((entry) => {
+          const [property = '', ...time] = entry.trim().split(/\s+/u);
+          return [property, time.join(' ')] as const;
+        }),
+    );
+  }
+
+  it('fades the shadow with the surface, in one time on every button that has one', () => {
+    // Owner decision 2026-12-30. The shadow used to vanish at once under a
+    // press, and Sync and Media took longer than the others to change color.
+    const buttons = [
+      ...ROWS.filter((row) => row.checks.includes(CARD_SHADOW)).map(
+        (row) => [row.family, row.markup] as const,
+      ),
+      [
+        'Media choice',
+        '<div id="media-source-overlay"><div class="setup-slot-list"><button class="file-select-btn btn-label-compact" id="btn-local-file" data-target>Local file</button></div></div>',
+      ] as const,
+    ];
+    for (const [name, markup] of buttons) {
+      document.body.innerHTML = markup;
+      document.querySelector('.play-action-buttons')?.setAttribute('data-motion-ready', '');
+      const target = document.querySelector('[data-target]')!;
+      for (const state of STATES) {
+        applyState(target, 'light', state);
+        const times = changeTimes(target);
+        for (const property of ['background-color', 'box-shadow']) {
+          expect(times.get(property), `${name}, ${state}, ${property}`).toBe('0.2s ease');
+        }
+      }
+    }
+    // Another button that gets this shadow belongs in the list above.
+    const shadowed = SITES.filter((site) =>
+      site.declarations.some(
+        ({ prop, value }) => prop === 'box-shadow' && value === 'var(--shadow-card)',
+      ),
+    ).flatMap((site) => site.selector.match(/\.[\w-]*-btn\b/gu) ?? []);
+    expect([...new Set(shadowed)].sort()).toEqual(['.chat-preview-btn', '.file-select-btn']);
+  });
+
+  it('fades the shadow of a speaker in the role diagram with its colors', () => {
+    document.body.innerHTML = '<svg><g class="graphic-speaker" data-target></g></svg>';
+    const target = document.querySelector('[data-target]')!;
+    applyState(target, 'light', 'rest');
+    const times = changeTimes(target);
+    for (const property of ['fill', 'stroke', 'filter']) {
+      expect(times.get(property), property).toBe('0.2s ease');
     }
   });
 
@@ -1985,12 +2320,14 @@ describe('the QR scan tile', () => {
 
   it('turns its icon blue on hover only while it can be used', () => {
     for (const disabled of [false, true]) {
-      document.body.innerHTML = `<div class="setup-qr-stage"><button type="button" class="setup-qr-scan-button" ${disabled ? 'disabled' : ''} data-target>Scan</button></div>`;
+      document.body.innerHTML = `<div class="setup-guest-qr-stage"><button type="button" class="setup-qr-scan-button" ${disabled ? 'disabled' : ''} data-target>Scan</button></div>`;
       const target = document.querySelector('[data-target]')!;
       applyState(target, 'dark', 'hover');
-      expect(cascade(target, null, 'color', PHONE)?.declared.value, `disabled ${disabled}`).toBe(
-        disabled ? 'var(--text-main)' : 'var(--primary)',
-      );
+      const color = (value: string) => computedValue(target, value, PHONE);
+      expect(
+        color(cascade(target, null, 'color', PHONE)!.declared.value),
+        `disabled ${disabled}`,
+      ).toBe(color(disabled ? 'var(--text-main)' : 'var(--primary)'));
     }
   });
 });

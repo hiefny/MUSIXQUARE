@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse as parseCss, type AtRule, type Node, type Root, type Rule } from 'postcss';
 import { describe, expect, it } from 'vitest';
+import { CARD, DOCKED, SMALLEST, windowLengths, type WindowShape } from './window-lengths.ts';
 
 // Owner decisions (2026-10-27, revised 2026-10-28): action pills keep 10px
 // between their painted surfaces side by side and 12px when one sits below
@@ -14,6 +15,13 @@ import { describe, expect, it } from 'vitest';
 // token (see the design-system page's component token note), so this contract
 // binds the equal values instead of a shared custom property. Change them
 // together or not at all.
+//
+// Owner decisions (2026-12-30): a window keeps these sizes for as long as the
+// screen has room for all of it. Where it has not, the window goes to the edges
+// of the screen: it turns into a rectangle, and its buttons into rectangles
+// that reach the bottom and both sides without a gap. From there on it gives up
+// height by what is missing, down to the smallest sizes below. No rule changes
+// a size at some height of the screen: that made windows jump.
 const ACTION_GAP_ACROSS = '10px';
 const ACTION_GAP_DOWN = '12px';
 const ACTION_GAP = `${ACTION_GAP_DOWN} ${ACTION_GAP_ACROSS}`;
@@ -35,8 +43,13 @@ const OUTSIDE_RHYTHM: Readonly<Record<string, string>> = {
     'its step buttons are part of its own player layout.',
 };
 
+// The smallest button of a window, on a screen too low for the ones above, and
+// the gap between the buttons of a window at the edges of the screen.
+const SMALLEST_PILL_HEIGHT = '44px';
+const ATTACHED = '0px';
+
 // Viewport conditions that may size an action row or pill away from the
-// shared values, other than short-screen compression, with the reason.
+// shared values, with the reason.
 const CONDITIONAL_EXCEPTIONS: ReadonlyArray<{
   condition: string;
   element: string;
@@ -54,123 +67,13 @@ const CONDITIONAL_EXCEPTIONS: ReadonlyArray<{
   },
 ];
 
-const SHORT_SCREEN = '@media (max-height: 350px)';
-// Owner decisions (2026-10-28): the manual sync panel trims its own spacing
-// at 360px tall and below (option C), and the app keeps one height threshold
-// there: the compact sidebar changes its navigation at the same 360px (since
-// 2026-12-06 it keeps its wordmark and turns the labelled tabs into icons).
-const SHORT_PANEL = '@media (max-height: 360px)';
-
-// Short-screen compressions: where an action row or pill trades the shared
-// rhythm for reachable actions on a short landscape phone, with the reason.
-// The scan below fails on any other short-screen value and on an entry it no
-// longer finds.
-const SHORT_SCREEN_COMPRESSIONS: ReadonlyArray<{
-  condition: string;
-  element: string;
-  declaration: string;
-  reason: string;
-}> = [
-  {
-    condition: SHORT_SCREEN,
-    element: '#account-dialog-actions',
-    declaration: 'gap: 6px',
-    reason: 'Account dialog: both views keep every action reachable without scrolling.',
-  },
-  {
-    condition: SHORT_SCREEN,
-    element: ':is(#account-dialog-actions, #account-dialog-login-actions) > :is(button, a)',
-    declaration: 'min-height: 44px',
-    reason: 'Account dialog: 44px touch-target pills in the signed-in and signed-out views.',
-  },
-  {
-    condition: '@media (max-height: 480px)',
-    element: '#account-dialog-actions > button',
-    declaration: 'min-height: 48px',
-    reason:
-      "Account dialog: three stacked pills take the shared dialogs' height; two rows stay 56px.",
-  },
-  {
-    condition: '@media (max-height: 480px)',
-    element: ':is(#dialog-overlay, #signaling-recovery-overlay) .dialog-actions > button',
-    declaration: 'min-height: 48px',
-    reason: 'Shared dialogs: copy and actions, or both choices, usually fit without scrolling.',
-  },
-  {
-    condition: '@media (max-height: 480px)',
-    element: ':is(.bootstrap-failure, .noscript-fallback) .dialog-actions > button',
-    declaration: 'min-height: 48px',
-    reason: "Start failure and script-off notice: the shared dialogs' pills.",
-  },
-  {
-    condition: SHORT_SCREEN,
-    element: '#signaling-recovery-overlay .dialog-actions',
-    declaration: 'gap: 6px',
-    reason: "Shared dialogs without a field: the account dialog's gap, for the same reason.",
-  },
-  {
-    condition: SHORT_SCREEN,
-    element: '#signaling-recovery-overlay .dialog-actions > button',
-    declaration: 'min-height: 44px',
-    reason: "Shared dialogs without a field: the account dialog's pills.",
-  },
-  {
-    condition: '@media (max-height: 480px)',
-    element: ':is(.playlist-slots-dialog, .playlist-transfer-dialog) .dialog-actions > button',
-    declaration: 'min-height: 48px',
-    reason: "Playlist windows: the stepped dialog's pills leave the list its rows.",
-  },
-  {
-    condition: SHORT_SCREEN,
-    element: ':is(.playlist-slots-dialog, .playlist-transfer-dialog) .dialog-actions',
-    declaration: 'gap: 6px',
-    reason: "Playlist windows: the account dialog's gap, for the same reason.",
-  },
-  {
-    condition: SHORT_SCREEN,
-    element: ':is(.playlist-slots-dialog, .playlist-transfer-dialog) .dialog-actions > button',
-    declaration: 'min-height: 44px',
-    reason: "Playlist windows: the account dialog's pills.",
-  },
-  {
-    condition: '@media (max-height: 480px)',
-    element: '.administrator-permissions-dialog .dialog-actions > button',
-    declaration: 'min-height: 48px',
-    reason: "Administrator permissions: the shared dialogs' pills leave room for all four rows.",
-  },
-  {
-    condition: SHORT_SCREEN,
-    element: '.administrator-permissions-dialog .dialog-actions',
-    declaration: 'gap: 6px',
-    reason: "Administrator permissions: the account dialog's gap, for the same reason.",
-  },
-  {
-    condition: SHORT_SCREEN,
-    element: '.administrator-permissions-dialog .dialog-actions > button',
-    declaration: 'min-height: 44px',
-    reason: "Administrator permissions: the account dialog's pills.",
-  },
-  {
-    condition: '@media (max-height: 480px)',
-    element: '#manual-sync-overlay .sync-bottom-row > button',
-    declaration: 'min-height: 48px',
-    reason: "Manual sync pair: the shared dialogs' pills.",
-  },
-  {
-    condition: SHORT_SCREEN,
-    element: '#manual-sync-overlay .sync-bottom-row',
-    declaration: 'gap: 6px',
-    reason:
-      "Manual sync pair (owner option C, 2026-10-28): the account dialog's gap, " +
-      'without a keyboard guard so the value field stays put while it is edited.',
-  },
-  {
-    condition: SHORT_SCREEN,
-    element: '#manual-sync-overlay .sync-bottom-row > button',
-    declaration: 'min-height: 44px',
-    reason: "Manual sync pair (owner option C, 2026-10-28): the account dialog's pills.",
-  },
-];
+// The start failure and the script-off notice show when no script runs that
+// could measure them. Like the windows outside the app, their pill fills a row
+// that gives up height by itself.
+const LONE_WINDOWS = '.bootstrap-failure, .noscript-fallback';
+const LONE_WINDOW_ROWS =
+  'minmax(12px, 30px) auto auto minmax(0, 12px) minmax(min-content, 56px) ' +
+  'minmax(calc(12px * var(--dialog-card)), calc(30px * var(--dialog-card)))';
 
 const read = (path: string): string => readFileSync(resolve(path), 'utf8');
 const appCss = parseCss(read('css/style.css'));
@@ -193,6 +96,17 @@ function conditionOf(node: Node): string | null {
   return null;
 }
 
+/** The app's rules under each condition (null: every viewport), in the order of the sheets. */
+const rulesUnder = new Map<string | null, Rule[]>();
+for (const sheet of appSheets) {
+  sheet.walkRules((rule) => {
+    const condition = conditionOf(rule);
+    const rules = rulesUnder.get(condition);
+    if (rules) rules.push(rule);
+    else rulesUnder.set(condition, [rule]);
+  });
+}
+
 /** Values of `property` in rules that list `selector` itself and apply at every viewport. */
 function baseValues(root: Root, selector: string, property: string): string[] {
   const values: string[] = [];
@@ -212,6 +126,14 @@ function baseValue(root: Root, selector: string, property: string): string | und
   );
   return values[0];
 }
+
+const lengths = windowLengths(appCss);
+const full = (value: string): string => lengths.at(value, CARD);
+/** A declaration as `appliedValues` reads it, in a window of this shape. */
+const applied = (declaration: string, shape: WindowShape = CARD): string => {
+  const [property, value] = declaration.split(/:\s*(.*)/su) as [string, string];
+  return `${property}: ${lengths.at(value, shape)}`;
+};
 
 function appMarkup(): Document {
   return new DOMParser().parseFromString(read('index.html'), 'text/html');
@@ -236,22 +158,19 @@ function appliedValues(
   try {
     for (const dir of ['ltr', 'rtl']) {
       root.setAttribute('dir', dir);
-      for (const sheet of appSheets) {
-        sheet.walkRules((rule) => {
-          if (conditionOf(rule) !== condition) return;
-          const declarations = rule.nodes.filter(
-            (node) => node.type === 'decl' && properties.includes(node.prop),
-          );
-          if (declarations.length === 0) return;
-          // Pseudo-element rules style generated boxes, not the action itself.
-          const matches = rule.selectors.some(
-            (selector) => !selector.includes('::') && element.matches(selector),
-          );
-          if (!matches) return;
-          for (const node of declarations) {
-            if (node.type === 'decl') values.add(`${node.prop}: ${node.value}`);
-          }
-        });
+      for (const rule of rulesUnder.get(condition) ?? []) {
+        const declarations = rule.nodes.filter(
+          (node) => node.type === 'decl' && properties.includes(node.prop),
+        );
+        if (declarations.length === 0) continue;
+        // Pseudo-element rules style generated boxes, not the action itself.
+        const matches = rule.selectors.some(
+          (selector) => !selector.includes('::') && element.matches(selector),
+        );
+        if (!matches) continue;
+        for (const node of declarations) {
+          if (node.type === 'decl') values.add(`${node.prop}: ${node.value}`);
+        }
       }
     }
   } finally {
@@ -291,33 +210,10 @@ function gapAxes(declarations: readonly string[]): { down: string[]; across: str
   return axes;
 }
 
-/** The innermost cascade layer around a node, or null outside every layer. */
-function layerOf(node: Node): string | null {
-  for (let parent = node.parent; parent; parent = parent.parent) {
-    if (parent.type === 'atrule' && (parent as AtRule).name === 'layer') {
-      return (parent as AtRule).params;
-    }
-  }
-  return null;
-}
-
-/** Rules of the app sheets whose nearest condition is `condition`. */
-function rulesUnder(condition: string): Rule[] {
-  const rules: Rule[] = [];
-  for (const sheet of appSheets) {
-    sheet.walkRules((rule) => {
-      if (conditionOf(rule) === condition) rules.push(rule);
-    });
-  }
-  return rules;
-}
-
 function manualSyncPanel() {
   const overlay = appMarkup().getElementById('manual-sync-overlay')!;
   const pair = overlay.querySelector('.sync-bottom-row')!;
   return {
-    panel: overlay.querySelector('.sync-glass-panel')!,
-    field: overlay.querySelector('.sync-manual-input-wrapper')!,
     pair,
     pills: [...pair.querySelectorAll(':scope > button')],
   };
@@ -326,10 +222,10 @@ function manualSyncPanel() {
 describe('action pill rhythm contract', () => {
   it('keeps one gap between action pills in dialogs, on the play tab and on setup', () => {
     expect({
-      dialogActions: baseValue(appCss, '.adaptive-action-group', 'gap'),
+      dialogActions: full(baseValue(appCss, '.adaptive-action-group', 'gap')!),
       // The signed-out account view stacks the Google pill and Close without
       // a flex group, so the close action's top margin is that surface gap.
-      signedOutClose: baseValue(appCss, '.account-dialog-login-close', 'margin-top'),
+      signedOutClose: full(baseValue(appCss, '.account-dialog-login-close', 'margin-top')!),
       // Sync beside Media.
       playActionRow: baseValue(playCss, '.play-actions-row', '--play-action-gap'),
       // The chat preview above the Sync / Media pair.
@@ -359,7 +255,7 @@ describe('action pill rhythm contract', () => {
     for (const row of rows) {
       const gaps = appliedValues(row, ['gap', 'row-gap', 'column-gap']);
       expect(gaps, `${describeElement(row)} has no gap`).not.toHaveLength(0);
-      const { down, across } = gapAxes(gaps);
+      const { down, across } = gapAxes(gaps.map((gap) => applied(gap)));
       expect(new Set(down), describeElement(row)).toEqual(new Set([ACTION_GAP_DOWN]));
       expect(new Set(across), describeElement(row)).toEqual(new Set([ACTION_GAP_ACROSS]));
     }
@@ -398,14 +294,123 @@ describe('action pill rhythm contract', () => {
     expect(actions.map((action) => action.id)).toEqual(
       expect.arrayContaining(['btn-auto-sync', 'btn-sync-done']),
     );
+    let lonePills = 0;
     for (const action of actions) {
-      const heights = appliedValues(action, ['height', 'min-height']);
+      const heights = appliedValues(action, ['height', 'min-height']).map((height) =>
+        applied(height),
+      );
       expect(heights, `${describeElement(action)} has no pill height`).not.toHaveLength(0);
-      expect(
-        heights.filter((height) => !height.endsWith(`: ${PILL_HEIGHT}`)),
-        describeElement(action),
-      ).toEqual([]);
+      const others = heights.filter((height) => !height.endsWith(`: ${PILL_HEIGHT}`));
+      if (action.closest(LONE_WINDOWS)) {
+        lonePills += 1;
+        expect(others, describeElement(action)).toEqual([`min-height: ${SMALLEST_PILL_HEIGHT}`]);
+        const rows = appliedValues(action.closest('.dialog')!, ['grid-template-rows']);
+        expect(
+          rows.map((value) => value.replace(/\s+/gu, ' ')),
+          describeElement(action),
+        ).toEqual([`grid-template-rows: ${LONE_WINDOW_ROWS}`]);
+        expect(LONE_WINDOW_ROWS).toContain(`minmax(min-content, ${PILL_HEIGHT})`);
+        continue;
+      }
+      expect(others, describeElement(action)).toEqual([]);
     }
+    expect(lonePills).toBe(2);
+  });
+
+  it('goes from the card to the edges and gives up height evenly, in every window', () => {
+    // Two values drive the shape and one the height, so nothing in a window
+    // jumps on its own.
+    const at = (name: string) =>
+      [CARD, { dockX: 0.5 }, DOCKED, SMALLEST].map((shape) => lengths.at(`var(${name})`, shape));
+    expect(
+      Object.fromEntries([...lengths.declared.keys()].map((name) => [name, at(name)])),
+    ).toEqual({
+      '--dialog-edge-gap': ['24px', '24px', '24px', '24px'],
+      '--dialog-dock-x': ['0', '0.5', '1', '1'],
+      '--dialog-dock-y': ['0', '0', '1', '1'],
+      '--dialog-squeeze': ['0px', '0px', '0px', '100px'],
+      '--dialog-dock': ['0', '0.5', '1', '1'],
+      '--dialog-card': ['1', '0.5', '0', '0'],
+      '--dialog-left-gap': ['24px', '12px', '0px', '0px'],
+      '--dialog-right-gap': ['24px', '12px', '0px', '0px'],
+      '--dialog-home-bar': ['0px', '0px', '0px', '0px'],
+      '--dialog-inset': ['30px', '30px', '30px', '12px'],
+      '--dialog-action-gap': ['24px', '24px', '24px', '12px'],
+      '--dialog-pill': [PILL_HEIGHT, PILL_HEIGHT, PILL_HEIGHT, SMALLEST_PILL_HEIGHT],
+      '--dialog-row-gap': [ACTION_GAP_DOWN, '6px', ATTACHED, ATTACHED],
+      '--dialog-column-gap': [ACTION_GAP_ACROSS, '5px', ATTACHED, ATTACHED],
+      '--dialog-side': ['32px', '16px', ATTACHED, ATTACHED],
+      '--dialog-end': ['30px', '15px', ATTACHED, ATTACHED],
+    });
+    // Outside a window a length falls back to its full size.
+    let fallbacks = 0;
+    for (const sheet of appSheets) {
+      sheet.walkDecls((declaration) => {
+        for (const [, name, fallback] of declaration.value.matchAll(
+          /var\((--dialog-[\w-]+),\s*([^()]*)\)/gu,
+        )) {
+          if (!lengths.declared.has(name!)) continue;
+          fallbacks += 1;
+          expect(fallback, `${declaration.prop} of ${String(declaration.parent)}`).toBe(
+            full(`var(${name!})`),
+          );
+        }
+      });
+    }
+    expect(fallbacks).toBeGreaterThanOrEqual(5);
+    // No length grows, or drops below nothing, on the way down.
+    for (const sheet of appSheets) {
+      sheet.walkDecls((declaration) => {
+        for (const [length, from, share] of declaration.value.matchAll(
+          /calc\(([\d.]+)px - var\(--dialog-squeeze\) \* ([\d.]+)\)/gu,
+        )) {
+          expect(Number(from) - 100 * Number(share), length).toBeGreaterThanOrEqual(0);
+        }
+      });
+    }
+  });
+
+  it('turns the attached buttons into rectangles that leave no gap', () => {
+    const of = (selector: string, property: string) => baseValue(appCss, selector, property);
+    // A pill for as long as the window is a card. The radius starts at a little
+    // more than half a button, so the corners open from the first moment on.
+    const corner = of('.is-docked .adaptive-action-group > :is(button, a)', 'border-radius')!;
+    expect(of('.is-docked .account-dialog-login-actions > :is(button, a)', 'border-radius')).toBe(
+      corner,
+    );
+    expect(pixels(full(corner))).toBeGreaterThan(pixels(PILL_HEIGHT) / 2);
+    expect(lengths.at(corner, DOCKED)).toBe('0px');
+    // Two in a row are halves; a line of the window parts Copy from Move.
+    const half = '.is-even > :is(button, a):not(.adaptive-action-group-full)';
+    expect(lengths.at(of(`.is-docked ${half}`, 'min-width')!, DOCKED)).toBe('50%');
+    expect(of(`.is-docked .playlist-transfer-actions${half}`, 'min-width')).toBe(
+      'calc((50% - 0.5px) * var(--dialog-dock))',
+    );
+    expect(lengths.at(of('.is-docked .playlist-transfer-actions', 'column-gap')!, DOCKED)).toBe(
+      '1px',
+    );
+    // Buttons that stand below each other on the card do so at the edges too,
+    // Copy and Move with that line between them.
+    expect(of('.is-docked .is-stacked > :is(button, a)', 'flex-basis')).toBe('100%');
+    const stacked = '.is-docked .playlist-transfer-actions.is-stacked';
+    expect(lengths.at(of(stacked, 'row-gap')!, DOCKED)).toBe('1px');
+    // A press changes the colour only, and the ring stays inside the button.
+    const rows = '.is-attached :is(.adaptive-action-group, .account-dialog-login-actions)';
+    expect(of(rows, '--press-scale')).toBe('1');
+    const ring =
+      ":where(html:not([data-keyboard-navigation='off'])) .is-attached " +
+      ':is(.adaptive-action-group, .account-dialog-login-actions) > :is(button, a):focus-visible';
+    let rings = 0;
+    appCss.walkRules((rule) => {
+      if (rule.selector.replace(/\s+/gu, ' ') !== ring) return;
+      rings += 1;
+      const forced = rule.parent?.toString().startsWith('@media (forced-colors: active)');
+      expect(rule.nodes.map(String)).toEqual(
+        forced ? ['outline-offset: -6px !important'] : ['outline-offset: -6px'],
+      );
+    });
+    // The high-contrast mode sets its own ring, so it says so once more.
+    expect(rings).toBe(2);
   });
 
   it('names every dialog surface whose actions stay outside the rhythm', () => {
@@ -417,20 +422,18 @@ describe('action pill rhythm contract', () => {
     expect(unchecked.sort()).toEqual(Object.keys(OUTSIDE_RHYTHM).sort());
   });
 
-  it('compresses both account views alike on very short screens', () => {
+  it('attaches and compresses the buttons of both account views alike', () => {
     // The signed-in actions and the signed-out Google / Close stack share one
-    // short-screen trade: the same smaller surface gap and the same smaller
-    // pills, so neither view keeps a full-size gap next to compressed pills.
+    // trade: no gap between attached buttons and the same smaller height, so
+    // neither view keeps a gap or a full-size button on a low screen.
     const markup = appMarkup();
     const signedIn = markup.getElementById('account-dialog-actions')!;
     const signedOutClose = markup.getElementById('btn-account-login-close')!;
-    const shortGap = appliedValues(signedIn, ['gap'], SHORT_SCREEN).map((value) =>
-      value.replace(/^gap: /u, ''),
-    );
-    expect(shortGap).toHaveLength(1);
-    expect(pixels(shortGap[0]!)).toBeLessThan(pixels(ACTION_GAP_ACROSS));
-    expect(appliedValues(signedOutClose, ['margin-top'], SHORT_SCREEN)).toEqual([
-      `margin-top: ${shortGap[0]}`,
+    const smallest = (declaration: string) => applied(declaration, SMALLEST);
+    const signedInGaps = gapAxes(appliedValues(signedIn, ['gap']).map(smallest));
+    expect(new Set(signedInGaps.down)).toEqual(new Set([ATTACHED]));
+    expect(appliedValues(signedOutClose, ['margin-top']).map(smallest)).toEqual([
+      `margin-top: ${ATTACHED}`,
     ]);
 
     const pills = [
@@ -440,26 +443,23 @@ describe('action pill rhythm contract', () => {
     ];
     // Log out, Delete, Close; Google, Close, and Retry for the unavailable view.
     expect(pills.length).toBe(6);
-    const shortPills = new Set(
-      pills.flatMap((pill) => appliedValues(pill, ['height', 'min-height'], SHORT_SCREEN)),
-    );
-    expect(shortPills.size, [...shortPills].join(', ')).toBe(1);
+    expect(
+      new Set(pills.flatMap((pill) => appliedValues(pill, ['height', 'min-height']).map(smallest))),
+    ).toEqual(new Set([`min-height: ${SMALLEST_PILL_HEIGHT}`]));
 
     // While sign-in is unavailable, Close and Retry are one pair laid out by
     // the shared adaptive action group (account.ts adds the class): the group
-    // gap separates them, short screens give it the signed-in view's gap, and
-    // Close drops the stack margin.
+    // gap separates them and Close drops the stack margin.
     const signedOutRow = markup.getElementById('account-dialog-login-actions')!;
     signedOutRow.classList.add('adaptive-action-group');
-    expect(appliedValues(signedOutRow, ['gap'], SHORT_SCREEN)).toEqual([`gap: ${shortGap[0]}`]);
-    expect(appliedValues(signedOutClose, ['margin-top'], SHORT_SCREEN)).toEqual([]);
+    const pairGaps = gapAxes(appliedValues(signedOutRow, ['gap']).map(smallest));
+    expect(new Set(pairGaps.down)).toEqual(new Set([ATTACHED]));
     expect(appliedValues(signedOutClose, ['margin-top'])).toContain('margin-top: 0');
     signedOutRow.classList.remove('adaptive-action-group');
 
     // While sign-in is loading or switched off, Close is the view's only
     // (primary) action and keeps no margin above it.
     signedOutClose.classList.add('dialog-primary');
-    expect(appliedValues(signedOutClose, ['margin-top'], SHORT_SCREEN)).toEqual([]);
     expect(appliedValues(signedOutClose, ['margin-top'])).toContain('margin-top: 0');
   });
 
@@ -531,14 +531,11 @@ describe('action pill rhythm contract', () => {
     expect(baseValue(appCss, '.adaptive-action-group', 'flex-wrap')).toBe('wrap');
   });
 
-  it('lets only short screens compress dialog actions below the shared rhythm', () => {
-    // Short landscape phones trade the rhythm for reachable actions, only in
-    // the named SHORT_SCREEN_COMPRESSIONS (the account dialog, the stepped
-    // dialog, the playlist windows, the administrator permissions and the
-    // manual sync pair). Any other viewport condition that resizes an action
-    // row or pill, in any of the four app sheets and through any selector
-    // shape (an ID, a container, a descendant rule), would split the rhythm
-    // again.
+  it('never sizes an action by the height of the screen', () => {
+    // A window that no longer fits gives up height by what is missing
+    // (--dialog-squeeze). Any viewport condition that resizes an action row or
+    // pill, in any of the four app sheets and through any selector shape (an
+    // ID, a container, a descendant rule), would split the rhythm again.
     const gaps = ['gap', 'row-gap', 'column-gap'];
     const heights = ['height', 'min-height'];
     const shared: Record<string, string> = {
@@ -558,7 +555,7 @@ describe('action pill rhythm contract', () => {
     }
     const markup = appMarkup();
     // The generic dialog becomes a stepped dialog at runtime; let the scan see
-    // that state's short-screen rules too.
+    // that state's rules too.
     markup.getElementById('dialog-overlay')!.classList.add('dialog-stepped');
     const rows = [
       ...markup.querySelectorAll(
@@ -569,9 +566,6 @@ describe('action pill rhythm contract', () => {
     expect(pills.length).toBeGreaterThanOrEqual(20);
     const overrides: string[] = [];
     const exceptionsSeen = new Set<string>();
-    const compressionsSeen = new Set<string>();
-    const compressionKey = (entry: (typeof SHORT_SCREEN_COMPRESSIONS)[number]) =>
-      `${entry.condition} ${entry.element} ${entry.declaration}`;
     for (const condition of conditions) {
       for (const [elements, properties] of [
         [rows, gaps],
@@ -580,47 +574,78 @@ describe('action pill rhythm contract', () => {
         for (const element of elements) {
           for (const value of appliedValues(element, properties, condition)) {
             const [property, raw] = value.split(/:\s*/u) as [string, string];
-            if (raw === shared[property]) continue;
+            if (full(raw) === shared[property]) continue;
             const exception = CONDITIONAL_EXCEPTIONS.find(
               (allowed) =>
                 allowed.condition === condition &&
                 element.matches(allowed.element) &&
                 allowed.declaration === value,
             );
-            if (exception) {
-              exceptionsSeen.add(exception.element);
-              continue;
-            }
-            const where = `${condition} ${describeElement(element)} ${value}`;
-            overrides.push(where);
-            expect(condition, where).toMatch(/^@media \(max-height: \d+px\)$/u);
-            const compression = SHORT_SCREEN_COMPRESSIONS.find(
-              (named) =>
-                named.condition === condition &&
-                element.matches(named.element) &&
-                named.declaration === value,
-            );
-            expect(compression, `${where} is not a named short-screen compression`).toBeDefined();
-            compressionsSeen.add(compressionKey(compression!));
-            // Each compressed value is smaller than the shared value of its
-            // axis (a one-value gap shorthand sets both axes).
-            const reference = shared[property]!.trim().split(/\s+/u);
-            const compressed = raw.trim().split(/\s+/u);
-            for (const [index, limit] of reference.entries()) {
-              const part = compressed[index] ?? compressed[0]!;
-              expect(pixels(part), where).toBeLessThan(pixels(limit));
-            }
+            if (exception) exceptionsSeen.add(exception.element);
+            else overrides.push(`${condition} ${describeElement(element)} ${value}`);
           }
         }
       }
     }
-    expect(overrides.length).toBeGreaterThan(0);
+    expect(overrides).toEqual([]);
     expect([...exceptionsSeen].sort()).toEqual(
       CONDITIONAL_EXCEPTIONS.map((allowed) => allowed.element).sort(),
     );
-    expect([...compressionsSeen].sort()).toEqual(
-      SHORT_SCREEN_COMPRESSIONS.map(compressionKey).sort(),
+  });
+
+  it('sizes nothing in a window by the height of the screen or by the keyboard', () => {
+    // Every height condition or keyboard rule that names a part of a window.
+    // The toast is placed beside one, and a phone keyboard takes room from the
+    // overlay and from the manual sync field; the window's own lengths follow
+    // from the room that is left. Only the two notices that no script measures
+    // go to the edges of the screen by its size alone.
+    const windowParts =
+      /\.(?:dialog|account-dialog|administrator-permission|language-|playlist-slots|playlist-transfer|sync-|manual-sync|bootstrap-failure|noscript-fallback|signaling-recovery)/u;
+    const found = new Set<string>();
+    for (const sheet of appSheets) {
+      sheet.walkRules((rule) => {
+        const conditions: string[] = [];
+        for (let parent = rule.parent as Node | undefined; parent; parent = parent.parent) {
+          if (parent.type === 'atrule' && (parent as AtRule).name !== 'layer') {
+            conditions.push((parent as AtRule).params);
+          }
+        }
+        for (const selector of rule.selectors) {
+          if (!windowParts.test(selector)) continue;
+          const height = conditions.some((params) => /height/u.test(params));
+          if (!height && !selector.includes('keyboard-open')) continue;
+          rule.each((node) => {
+            if (node.type !== 'decl') return;
+            found.add(`${selector.replace(/\s+/gu, ' ')} { ${node.prop} }`);
+          });
+        }
+      });
+    }
+    const unmeasured = [...found].filter((part) =>
+      /\.(?:bootstrap-failure|noscript-fallback)/u.test(part),
     );
+    expect(new Set(unmeasured.map((part) => part.replace(/^.*\{ (.*) \}$/u, '$1')))).toEqual(
+      new Set([
+        '--dialog-dock-y',
+        'grid-template-rows',
+        '--press-scale',
+        'outline-color',
+        'outline-offset',
+      ]),
+    );
+    expect([...found].filter((part) => !unmeasured.includes(part)).sort()).toEqual([
+      '.dialog.account-dialog { max-height }',
+      '.dialog.administrator-permissions-dialog { max-height }',
+      '.language-list-frame > .cscroll-track { right }',
+      'body:has(.language-dialog-overlay.show) #toast { bottom }',
+      'html.keyboard-open .dialog-overlay { --dialog-available-height }',
+      'html.keyboard-open .dialog-overlay { --dialog-home-bar }',
+      'html.keyboard-open .dialog-overlay { padding-bottom }',
+      'html.keyboard-open .dialog-overlay { padding-top }',
+      'html.keyboard-open .manual-sync-overlay { --dialog-home-bar }',
+      'html.keyboard-open .sync-glass-panel { overflow-y }',
+      'html.keyboard-open .sync-scroll-frame { min-height }',
+    ]);
   });
 
   it('wraps the manual sync pair at word boundaries with the adaptive action recipe', () => {
@@ -659,155 +684,46 @@ describe('action pill rhythm contract', () => {
     ]);
   });
 
-  it('trims only the manual sync panel spacing at 360px and below', () => {
-    // Owner option C (2026-10-28), first step: the panel keeps 12px from the
-    // screen edges and pulls in its own spacing, so the nudge row and the pair
-    // stay on the first screen. The 12px comes with the shared dialogs' spacing
-    // at 480px. Pill size and type keep the values of that step.
-    const { panel, field, pair, pills } = manualSyncPanel();
-    const panelBox = ['max-height', 'padding', 'padding-block', 'padding-top', 'padding-bottom'];
-    expect(appliedValues(panel, panelBox, '@media (max-height: 480px)')).toEqual([
-      'max-height: calc(100vh - 24px)',
-      'max-height: calc(100dvh - 24px)',
-      'padding-block: 22px',
-    ]);
-    expect(appliedValues(panel, panelBox, SHORT_PANEL)).toEqual(['padding-block: 12px']);
-    expect(
-      appliedValues(field, ['margin', 'margin-block', 'margin-top', 'margin-bottom'], SHORT_PANEL),
-    ).toEqual(['margin-block: 0 12px']);
-    expect(appliedValues(pair, ['margin', 'margin-block', 'margin-top'], SHORT_PANEL)).toEqual([
-      'margin-top: 12px',
-    ]);
-    for (const element of [pair, ...pills]) {
-      expect(
-        appliedValues(
-          element,
-          ['gap', 'row-gap', 'column-gap', 'height', 'min-height'],
-          SHORT_PANEL,
-        ),
-        describeElement(element),
-      ).toEqual([]);
-    }
-    // Both steps sit in the base layer beside the panel's own rules, and
-    // neither declares type: the pair keeps the button label role.
-    const syncRules = [SHORT_PANEL, SHORT_SCREEN].flatMap((condition) =>
-      rulesUnder(condition).filter((rule) =>
-        rule.selectors.some((selector) => selector.includes('.sync-')),
-      ),
-    );
-    expect(syncRules).toHaveLength(5);
-    for (const rule of syncRules) {
-      expect(layerOf(rule), rule.selector).toBe('base');
-      rule.walkDecls((declaration) => {
-        expect(declaration.prop, rule.selector).not.toMatch(/^font|^letter-spacing$/u);
-      });
-    }
-  });
-
-  it("gives the manual sync pair the account dialog's short-screen pills at 350px and below", () => {
-    // Owner option C (2026-10-28), second step: the pair joins the account
-    // dialog's 350px trade instead of opening another pill threshold. The
-    // account values are read, not repeated, so changing one side fails.
-    const accountRow = appMarkup().getElementById('account-dialog-actions')!;
-    const accountGap = appliedValues(accountRow, ['gap', 'row-gap', 'column-gap'], SHORT_SCREEN);
-    const accountPills = [
-      ...new Set(
-        [...accountRow.querySelectorAll(':scope > :is(button, a)')].flatMap((pill) =>
-          appliedValues(pill, ['height', 'min-height'], SHORT_SCREEN),
-        ),
-      ),
-    ];
-    expect(accountGap).toHaveLength(1);
-    expect(accountPills).toHaveLength(1);
-
+  it('never sets the manual sync pair closer to the nudge row than to its own wrapped row', () => {
+    // A wrapped Done sits below the nudge row by the space under the panel's
+    // body and above Reset by the pair's row gap. The space stays at least the
+    // row gap at every size (row-gap, since the two axes can differ), so the
+    // pair never reads as part of the nudge row.
     const { pair, pills } = manualSyncPanel();
-    expect(appliedValues(pair, ['gap', 'row-gap', 'column-gap'], SHORT_SCREEN)).toEqual(accountGap);
-    expect(appliedValues(pair, ['margin', 'margin-block', 'margin-top'], SHORT_SCREEN)).toEqual([
-      'margin-top: 8px',
+    const [, , space] = baseValue(appCss, '.sync-scroll-frame', 'margin')!.split(' ');
+    const gaps = appliedValues(pair, ['gap', 'row-gap', 'column-gap']);
+    const shapes: WindowShape[] = [
+      CARD,
+      { dockY: 0.5 },
+      DOCKED,
+      { ...DOCKED, squeeze: 50 },
+      SMALLEST,
+    ];
+    const sizes = shapes.map((shape) => {
+      const { down } = gapAxes(gaps.map((gap) => applied(gap, shape)));
+      expect(new Set(down).size, JSON.stringify(shape)).toBe(1);
+      const size = { space: pixels(lengths.at(space!, shape)), rowGap: pixels(down[0]!) };
+      expect(size.space, JSON.stringify(shape)).toBeGreaterThanOrEqual(size.rowGap);
+      return size;
+    });
+    expect([sizes[0], sizes.at(-1)]).toEqual([
+      { space: 24, rowGap: Number.parseFloat(ACTION_GAP_DOWN) },
+      { space: 12, rowGap: Number.parseFloat(ATTACHED) },
     ]);
     expect(pills.map((pill) => pill.id)).toEqual(['btn-auto-sync', 'btn-sync-done']);
     for (const pill of pills) {
-      expect(appliedValues(pill, ['height', 'min-height'], SHORT_SCREEN), pill.id).toEqual(
-        accountPills,
-      );
-      // The shared pill size is a minimum, so the smaller minimum takes over
-      // without a height reset and a wrapped label still grows the pill.
-      expect(appliedValues(pill, ['height']), pill.id).toEqual([]);
+      // A minimum, so a wrapped label still grows the pill.
+      expect(appliedValues(pill, ['height', 'min-height']), pill.id).toEqual([
+        'min-height: var(--dialog-pill)',
+      ]);
     }
   });
 
-  it('keeps the manual sync steps free of the keyboard guard the account dialog keeps', () => {
-    // These rules change only spacing inside the fixed overlay, so they cannot
-    // feed keyboard detection (the visual viewport height). A guard would grow
-    // the pair back to 56px and 12px the moment the value field raises the
-    // keyboard on a short landscape phone, moving the centred field while it
-    // is edited, and shrink it again when the keyboard closes. The account
-    // dialog keeps its guard; checking both blocks also catches a guard
-    // dropped from, or added to, the wrong one.
-    const syncSelectors = [SHORT_PANEL, SHORT_SCREEN].flatMap((condition) =>
-      rulesUnder(condition)
-        .flatMap((rule) => rule.selectors)
-        .filter((selector) => selector.includes('.sync-')),
-    );
-    expect(syncSelectors).toHaveLength(6);
-    for (const selector of syncSelectors) expect(selector).not.toContain('keyboard-open');
-
-    const accountSelectors = rulesUnder(SHORT_SCREEN)
-      .flatMap((rule) => rule.selectors)
-      .filter((selector) => selector.includes('.account-'));
-    expect(accountSelectors.length).toBeGreaterThan(0);
-    for (const selector of accountSelectors) {
-      // Prettier may wrap a long selector after the guard.
-      expect(selector).toMatch(/^html:not\(\.keyboard-open\)\s/u);
-    }
-  });
-
-  it('never sets the manual sync pair closer to the nudge row than to its own wrapped row', () => {
-    // A wrapped Done sits below the nudge row by the pair's top margin and
-    // above Reset by the pair's row gap. The margin stays at least the row gap
-    // at every step (row-gap, since the two axes can differ), so the pair
-    // never reads as part of the nudge row.
-    const { pair } = manualSyncPanel();
-    const steps: Array<{ condition: string | null; margin: number; rowGap: number }> = [];
-    let margin = Number.NaN;
-    let rowGap = Number.NaN;
-    // Each step applies on top of the wider ones before it.
-    for (const condition of [null, '@media (max-height: 480px)', SHORT_PANEL, SHORT_SCREEN]) {
-      const margins = appliedValues(pair, ['margin-top'], condition);
-      const { down } = gapAxes(appliedValues(pair, ['gap', 'row-gap', 'column-gap'], condition));
-      expect(margins.length, String(condition)).toBeLessThanOrEqual(1);
-      expect(down.length, String(condition)).toBeLessThanOrEqual(1);
-      if (margins[0]) margin = pixels(margins[0].replace(/^margin-top:\s*/u, ''));
-      if (down[0]) rowGap = pixels(down[0]);
-      steps.push({ condition, margin, rowGap });
-      expect(margin, String(condition)).toBeGreaterThanOrEqual(rowGap);
-    }
-    expect(steps).toEqual([
-      { condition: null, margin: 24, rowGap: Number.parseFloat(ACTION_GAP_DOWN) },
-      {
-        condition: '@media (max-height: 480px)',
-        margin: 16,
-        rowGap: Number.parseFloat(ACTION_GAP_DOWN),
-      },
-      { condition: SHORT_PANEL, margin: 12, rowGap: Number.parseFloat(ACTION_GAP_DOWN) },
-      { condition: SHORT_SCREEN, margin: 8, rowGap: 6 },
-    ]);
-    // Each step must follow the taller one to win where both apply.
-    const pairRuleLine = (condition: string) =>
-      rulesUnder(condition).find(
-        (rule) => rule.selector === '.sync-bottom-row.adaptive-action-group',
-      )?.source?.start?.line ?? -1;
-    expect(pairRuleLine('@media (max-height: 480px)')).toBeGreaterThan(0);
-    expect(pairRuleLine(SHORT_PANEL)).toBeGreaterThan(pairRuleLine('@media (max-height: 480px)'));
-    expect(pairRuleLine(SHORT_SCREEN)).toBeGreaterThan(pairRuleLine(SHORT_PANEL));
-  });
-
-  it("puts the manual sync spacing step on the compact sidebar's icon-row threshold", () => {
-    // Owner decision (2026-10-28): one short-height threshold rather than a
-    // new 360px one beside the sidebar's 370px wordmark rule. Since the owner
+  it('keeps one height at which the compact sidebar changes', () => {
+    // Owner decision (2026-10-28): one short-height threshold. Since the owner
     // decision of 2026-12-06 the sidebar keeps its wordmark (the header status
     // takes its place while loading) and turns its labelled tabs into the
-    // icon row at that same 360px step, which also retires the 300px step.
+    // icon row at that 360px step, which also retires the 370px and 300px ones.
     const labelsCollapsed = new Set<string>();
     appCss.walkRules((rule) => {
       if (!rule.selectors.includes('html:not(.keyboard-open) .bottom-nav button span')) return;
@@ -815,7 +731,7 @@ describe('action pill rhythm contract', () => {
         if (declaration.value === 'none') labelsCollapsed.add(conditionOf(rule) ?? 'always');
       });
     });
-    expect([...labelsCollapsed]).toEqual([SHORT_PANEL]);
+    expect([...labelsCollapsed]).toEqual(['@media (max-height: 360px)']);
     const heightThresholds = new Set<string>();
     for (const sheet of appSheets) {
       sheet.walkAtRules('media', (rule) => {
@@ -837,12 +753,14 @@ describe('action pill rhythm contract', () => {
       designGap: baseValue(designCss, '.dialog-actions', 'gap'),
       designPrimary: baseValue(designCss, '.dialog-primary', 'min-height'),
       designSecondary: baseValue(designCss, '.dialog-secondary', 'min-height'),
-      noticePill: baseValue(noticeCss, '.notice-action', 'min-height'),
+      noticeRows: baseValue(noticeCss, '.notice', 'grid-template-rows')?.replace(/\s+/gu, ' '),
+      noticePillMinimum: baseValue(noticeCss, '.notice-action', 'min-height'),
     }).toEqual({
       designGap: ACTION_GAP,
       designPrimary: PILL_HEIGHT,
       designSecondary: PILL_HEIGHT,
-      noticePill: PILL_HEIGHT,
+      noticeRows: LONE_WINDOW_ROWS,
+      noticePillMinimum: SMALLEST_PILL_HEIGHT,
     });
   });
 });

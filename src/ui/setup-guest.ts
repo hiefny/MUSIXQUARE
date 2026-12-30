@@ -429,13 +429,13 @@ function proceedToGuestCode(mode: number): void {
       // This message has a second line that sends the person to the code
       // field, so it leaves the field free and goes once they are there.
       const field = input?.closest('.setup-code-area-bottom');
-      const fieldAndLabel = document.createRange();
-      if (field) fieldAndLabel.selectNodeContents(field);
+      const fieldAndLine = document.createRange();
+      if (field) fieldAndLine.selectNodeContents(field);
       const fieldFocused = new AbortController();
       input?.addEventListener('focus', () => fieldFocused.abort(), { once: true });
       showToast(t(messageKey), {
         durationMs: 6000,
-        above: fieldAndLabel,
+        above: fieldAndLine,
         signal: fieldFocused.signal,
       });
     },
@@ -544,6 +544,9 @@ export async function handleSetupJoinWithRole(
   const code = codeRaw.replace(/\s+/g, '');
 
   if (!/^\d{6}$/.test(code)) {
+    // On the lowest screens the open camera stands in the place of the code.
+    const row = input?.closest('.setup-code-area-bottom');
+    if (row && getComputedStyle(row).display === 'none') stopGuestQrScanner();
     setupSetGuestJoinError(t('setup.six_digit_enter'), false, true);
     if (input) input.focus();
     return;
@@ -706,6 +709,7 @@ export async function promptForRoomPassword(
       autocomplete: 'one-time-code',
       splitEvery: 4,
       separator: '-',
+      hint: () => t('connect.room_password_invalid'),
       validator: (value) =>
         /^\d{8}$/.test(value.trim()) ? null : t('connect.room_password_invalid'),
       initialError: reason === 'invalid' ? t('dialog.room_password_retry_msg') : undefined,

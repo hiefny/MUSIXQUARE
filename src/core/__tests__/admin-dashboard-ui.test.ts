@@ -1939,17 +1939,23 @@ describe('admin PRO room operations dashboard', () => {
       );
     });
 
-    it('asks only for another try when the records for a link could not be read', async () => {
-      const text = 'The PRO room records could not be read. Try again in a moment.';
+    it.each([
+      [
+        'PRO_ROOM_REGISTRY_UNAVAILABLE',
+        'The PRO room records could not be read. Try again in a moment.',
+      ],
+      [
+        'PRO_GRANT_OWNER_BACKFILL_REQUIRED',
+        "A PRO room owner's record could not be confirmed. Try again in a moment.",
+      ],
+    ])('asks only for another try when a link is refused with %s', async (code, text) => {
       const rooms = {
         current: [
           roomRecord('000001', { activationState: 'unactivated' }),
           roomRecord('000002', { ownerAccountLinked: true }),
         ],
       };
-      await openRooms(rooms, () =>
-        Response.json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, { status: 503 }),
-      );
+      await openRooms(rooms, () => Response.json({ error: code }, { status: 503 }));
 
       press('000001', 'Issue activation link');
       await vi.waitFor(() => expect(line('000001').textContent).toBe(text));

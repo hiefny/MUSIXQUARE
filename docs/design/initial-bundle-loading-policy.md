@@ -290,9 +290,9 @@ The recorder's sampling, clock observations, compensation values, retention,
 and privacy rules are unchanged. With successful initialization, the first
 room/playback events reach its listeners before entry readiness is released.
 
-The eager bootstrap ledger therefore has 51 steps: 49 synchronous wiring
+The eager bootstrap ledger therefore has 52 steps: 50 synchronous wiring
 initializers, I18n, and SyncWorker. SyncFlightRecorder is the one removed eager
-initializer. A cached-navigation fallback adds its own ledger entry for 52
+initializer. A cached-navigation fallback adds its own ledger entry for 53
 total. Browser helpers retain exact counts, zero failures, and the isolated
 fallback requirement; they do not accept arbitrary ready step counts. The
 historical measurements above retain the counts observed at those revisions.

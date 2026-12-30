@@ -204,8 +204,9 @@
   .play-action-buttons :is(#btn-sync, #btn-media-source) {
     transition:
       width var(--play-action-shape-duration) var(--play-action-geometry),
-      opacity var(--play-action-fade-duration) var(--play-action-fade),
-      background-color var(--play-action-shape-duration) var(--play-action-geometry),
+      opacity var(--color-change),
+      background-color var(--color-change),
+      box-shadow var(--color-change),
       transform 0.2s var(--play-action-fade);
   }
 

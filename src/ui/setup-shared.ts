@@ -486,11 +486,14 @@ export function setupSetHostError(message: string | null): void {
 }
 
 /**
- * Show or clear the line under the join code. `invalid` says the typed code
- * itself is wrong (the six-digit check, a code no room answers): only then is
- * the field marked invalid, which also turns its underline red. A connection,
- * room or server failure paints only the line (owner decision 2026-11-03).
- * The invite screen has no field, so its line never marks the input.
+ * Show or clear the message under the join code. It takes the place of the
+ * line that says what to type, and that place keeps its height however long
+ * the message is, so nothing moves (owner decision 2026-12-30).
+ * `invalid` says the typed code itself is wrong (the six-digit check, a code no
+ * room answers): only then is the field marked invalid, which also turns its
+ * underline red. A connection, room or server failure paints only the line
+ * (owner decision 2026-11-03). The invite screen has no field, so its line
+ * never marks the input.
  */
 export function setupSetGuestJoinError(
   message: string | null,
@@ -502,8 +505,12 @@ export function setupSetGuestJoinError(
   // The line takes its height from the slides below it.
   fitObSlides();
 
+  const shown = setupEl('setup-guest-error')?.hidden === false;
+  const hint = setupEl('setup-guest-hint');
+  if (hint) hint.hidden = shown;
   const input = setupEl('setup-join-code');
   if (input) {
+    input.setAttribute('aria-describedby', shown ? 'setup-guest-error' : 'setup-guest-hint');
     if (message && !inviteLink && invalid) input.setAttribute('aria-invalid', 'true');
     else input.removeAttribute('aria-invalid');
   }

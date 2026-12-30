@@ -3033,10 +3033,12 @@ describe('action button label contract', () => {
     expect(ruleValues(appCss, dangerPress, 'background')).toEqual([
       'var(--control-danger-dialog-press)',
     ]);
-    // The surface keeps the 9.0.18 button's ease (a palette change eases).
+    // Its colors change in the time every button shares.
     expect(
       ruleValues(appCss, danger, 'transition').map((value) => value.replace(/\s+/gu, ' ')),
-    ).toEqual(['background-color 0.18s ease, transform 0.2s, box-shadow 0.2s']);
+    ).toEqual([
+      'background-color var(--color-change), color var(--color-change), opacity var(--color-change), transform 0.2s, box-shadow var(--color-change)',
+    ]);
     const modifierProperties = new Set<string>();
     appCss.walkRules((rule) => {
       if (!rule.selectors.some((selector) => hasClass(withoutNegations(selector), 'dialog-danger')))

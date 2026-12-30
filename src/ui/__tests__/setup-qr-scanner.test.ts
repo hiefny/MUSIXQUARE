@@ -405,6 +405,28 @@ describe('guest setup QR scanner', () => {
     await flushScannerStart();
   });
 
+  // Some browsers make the page shorter for the keyboard. On the lowest screens
+  // the open camera takes the place of the code, and the mark keeps the field
+  // that is typed in, also while a press on the X takes the focus off it.
+  it('marks an open camera whose code field was tapped, until it closes', async () => {
+    const view = document.getElementById('setup-qr-camera')!;
+    const input = document.getElementById('setup-join-code') as HTMLInputElement;
+    const x = document.getElementById('btn-setup-qr-close')!;
+    initGuestQrScanner({ isCurrent: () => true, onCode: vi.fn(), onError: vi.fn() });
+    input.focus();
+    expect(view.classList.contains('is-code-in-use')).toBe(false);
+
+    await openScannerWithReadyCamera(fakeCamera());
+    expect(view.classList.contains('is-code-in-use')).toBe(false);
+    input.focus();
+    expect(view.classList.contains('is-code-in-use')).toBe(true);
+    x.focus();
+    expect(view.classList.contains('is-code-in-use')).toBe(true);
+    x.click();
+    expect(view.hidden).toBe(true);
+    expect(view.classList.contains('is-code-in-use')).toBe(false);
+  });
+
   it.each(['visibilitychange', 'pagehide'] as const)(
     'discards a late camera stream after %s while permission is pending',
     async (eventName) => {

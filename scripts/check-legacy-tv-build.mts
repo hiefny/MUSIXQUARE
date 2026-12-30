@@ -162,6 +162,17 @@ export function assertLegacyCss(css: string): void {
     throw new Error('Built CSS lost physical fullscreen overlay edges required by Chromium 79.');
   }
 
+  // The build writes these short forms out for Chromium 79, but not when their
+  // value holds a var(). That engine then drops the whole line.
+  root.walkDecls(
+    /^(?:(?:padding|margin)-(?:inline|block)|inset(?:-(?:inline|block)(?:-(?:start|end))?)?)$/u,
+    (declaration) => {
+      throw new Error(
+        `Built CSS keeps ${declaration.prop}: ${declaration.value}, which Chromium 79 cannot read. Write its sides out.`,
+      );
+    },
+  );
+
   for (const sentinel of [
     '--bg:',
     '.onboarding-overlay',

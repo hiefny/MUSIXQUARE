@@ -3,8 +3,9 @@
  * sign-in window, the offline page, and index.html's start failure and
  * no-script notices) look like the app's own dialog. The unit test
  * (src/ui/__tests__/notice-window.test.ts) compares their rules with the
- * dialog's; this checks what only a browser knows: where the box stands, and
- * that its text and its one button keep the dialog's edges.
+ * dialog's; this checks what only a browser knows: where the box stands, that
+ * its text and its one button keep the dialog's edges, and that on a narrow or
+ * low page the box reaches the page's edges and the button the box's.
  */
 import { expect, type Page } from '@playwright/test';
 
@@ -31,14 +32,21 @@ export const NOTICE_PARTS: NoticeParts = {
 };
 
 const TOLERANCE_PX = 1;
-/** The room around the box, its largest width and the dialog's side padding. */
-const PAGE_PADDING_PX = 24;
+/** The room beside the box and above it, its largest width and its side padding. */
+const PAGE_SIDE_ROOM_PX = 24;
+const PAGE_END_ROOM_PX = 12;
 const BOX_MAX_WIDTH_PX = 380;
 const BOX_PADDING_PX = 32;
-/** The room under the button, tighter on a short screen as in the app's dialog. */
+/**
+ * The room under the button. Every one of the screens above has room for the
+ * whole box; e2e/window-fit.test.ts checks what a lower one takes from it.
+ */
 const BOX_BOTTOM_PADDING_PX = 30;
-const SHORT_SCREEN_PX = 480;
-const SHORT_BOX_BOTTOM_PADDING_PX = 22;
+/** The room beside the label in a button at the edges of a narrow page. */
+const LABEL_SIDE_ROOM_PX = 24;
+/** A narrower page gives the box its two sides, a lower one its top and bottom. */
+const NARROW_PAGE_PX = 360;
+const LOW_PAGE_PX = 230;
 
 export async function expectNoticeWindow(
   page: Page,
@@ -73,12 +81,21 @@ export async function expectNoticeWindow(
   const near = (actual: number, wanted: number, name: string) =>
     expect(Math.abs(actual - wanted), name).toBeLessThanOrEqual(TOLERANCE_PX);
 
+  const across = viewport.width < NARROW_PAGE_PX;
+  const down = viewport.height < LOW_PAGE_PX;
+  const attached = across || down;
+
   // One box in the middle of the page, and nothing to scroll.
-  const width = Math.min(BOX_MAX_WIDTH_PX, viewport.width - 2 * PAGE_PADDING_PX);
+  const width = across
+    ? viewport.width
+    : Math.min(BOX_MAX_WIDTH_PX, viewport.width - 2 * PAGE_SIDE_ROOM_PX);
   near(box.right - box.left, width, 'box width');
   near((box.left + box.right) / 2, viewport.width / 2, 'box centre across');
   near((box.top + box.bottom) / 2, viewport.height / 2, 'box centre down');
-  expect(box.top, 'room above the box').toBeGreaterThanOrEqual(PAGE_PADDING_PX - TOLERANCE_PX);
+  if (down) near(box.top, 0, 'box at the top');
+  else {
+    expect(box.top, 'room above the box').toBeGreaterThanOrEqual(PAGE_END_ROOM_PX - TOLERANCE_PX);
+  }
   expect(geometry.scrollWidth, 'page width').toBeLessThanOrEqual(viewport.width + TOLERANCE_PX);
   expect(geometry.scrollHeight, 'page height').toBeLessThanOrEqual(viewport.height + TOLERANCE_PX);
 
@@ -87,22 +104,27 @@ export async function expectNoticeWindow(
   const inner = geometry.rtl ? box.right - BOX_PADDING_PX : box.left + BOX_PADDING_PX;
   near(title[start], inner, 'title start');
   near(message[start], inner, 'message start');
-  near(action.left, box.left + BOX_PADDING_PX, 'button left edge');
-  near(action.right, box.right - BOX_PADDING_PX, 'button right edge');
+  const buttonSide = attached ? 0 : BOX_PADDING_PX;
+  near(action.left, box.left + buttonSide, 'button left edge');
+  near(action.right, box.right - buttonSide, 'button right edge');
 
-  // No word runs out past the button's edges, and the label stays inside it.
-  for (const [name, text] of Object.entries({ title, message, label })) {
-    expect(text.left, `${name} left edge`).toBeGreaterThanOrEqual(action.left - TOLERANCE_PX);
-    expect(text.right, `${name} right edge`).toBeLessThanOrEqual(action.right + TOLERANCE_PX);
+  // No word runs out past the box's padding, and the label stays in the button.
+  for (const [name, text, around, room] of [
+    ['title', title, box, BOX_PADDING_PX],
+    ['message', message, box, BOX_PADDING_PX],
+    ['label', label, action, LABEL_SIDE_ROOM_PX],
+  ] as const) {
+    expect(text.left, `${name} left edge`).toBeGreaterThanOrEqual(
+      around.left + room - TOLERANCE_PX,
+    );
+    expect(text.right, `${name} right edge`).toBeLessThanOrEqual(
+      around.right - room + TOLERANCE_PX,
+    );
   }
 
   // They stand one under the other, inside the box.
   expect(title.top, 'title top').toBeGreaterThan(box.top);
   expect(message.top, 'message below the title').toBeGreaterThanOrEqual(title.bottom);
   expect(action.top, 'button below the message').toBeGreaterThanOrEqual(message.bottom);
-  near(
-    box.bottom - action.bottom,
-    viewport.height <= SHORT_SCREEN_PX ? SHORT_BOX_BOTTOM_PADDING_PX : BOX_BOTTOM_PADDING_PX,
-    'room below the button',
-  );
+  near(box.bottom - action.bottom, attached ? 0 : BOX_BOTTOM_PADDING_PX, 'room below the button');
 }

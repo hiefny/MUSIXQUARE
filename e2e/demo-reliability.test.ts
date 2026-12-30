@@ -321,6 +321,12 @@ test('a file paused before the tour is available after it and plays', async ({ p
   await play.click();
   await activity(page, 'paused');
   await page.mouse.move(0, 0);
+  // The hover colour fades out before the button looks as it does at rest.
+  await expect
+    .poll(() =>
+      play.evaluate((button) => button.matches(':hover') || button.getAnimations().length > 0),
+    )
+    .toBe(false);
   const before = await transportButtons(page);
   expect(before[1]).toMatchObject({ id: 'play-btn', unavailable: 'false', disabled: false });
 

@@ -13,7 +13,7 @@ const sv: Record<I18nKey, string> = {
   'app.search_description':
     'Förvandla telefoner, surfplattor och datorer till ett synkroniserat trådlöst ljudsystem. Spela upp musik, YouTube-innehåll och systemljud tillsammans direkt i webbläsaren – utan installation.',
   'app.start_failed': 'Det gick inte att starta appen',
-  'app.start_failed_hint': 'Kontrollera internetanslutningen och försök igen.',
+  'app.start_failed_hint': 'Kontrollera internetanslutningen\noch försök igen.',
   'app.javascript_title': 'Aktivera JavaScript',
   'app.javascript_required':
     'MUSIXQUARE kräver JavaScript. Aktivera JavaScript i webbläsarens inställningar och försök igen.',
@@ -69,7 +69,7 @@ const sv: Record<I18nKey, string> = {
     'Inloggning är tillfälligt otillgänglig. Du kan fortsätta utan att logga in.',
   'account.still_unavailable': 'Det går fortfarande inte att logga in',
   'account.account_title': 'Konto',
-  'account.stats_sessions_label': 'Sessioner du har anslutit till',
+  'account.stats_sessions_label': 'Rum du har anslutit till',
   'account.stats_listening_label': 'Lyssningstid',
   'account.stats_tracks_label': 'Uppspelade medier',
   'account.stats_count_value': '{{count}}',
@@ -307,27 +307,30 @@ const sv: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Bevilja {{name}} administratörsbehörigheter',
   'connect.kick_member_aria': 'Ta bort {{name}}',
   'connect.kick_device_aria': 'Ta bort {{name}}',
-  'connect.administrator_revoke_title': 'Återkalla administratörsbehörighet?',
+  'connect.administrator_revoke_title': 'Återkalla administratörsbehörighet',
   'connect.administrator_revoke_message':
     'Vill du återkalla administratörsbehörigheterna för {{name}}?',
+  'connect.administrator_revoke_next': 'Personen stannar kvar i rummet.',
   'connect.permissions_title': 'Behörigheter för {{name}}',
   'connect.permission_media_add': 'Hantera media',
   'connect.permission_playback_control': 'Styra uppspelning',
   'connect.permission_members_kick': 'Ta bort medlemmar',
   'connect.permission_chat_notice': 'Publicera chattanslag',
-  'connect.kick_member_message': 'Ta bort alla enheter som är anslutna som {{name}}?',
+  'connect.kick_member_message':
+    'Ta bort alla enheter som är anslutna som {{name}}?\nDen som har koden kan gå med igen.',
   'connect.device_toggle': 'Anslutna enheter för {{name}}',
   'connect.device_label': '{{platform}}-enhet ({{code}})',
   'connect.device_label_other': 'Annan enhet ({{code}})',
   'connect.current_device': 'Den här enheten',
-  'connect.no_session': 'Starta en session först',
+  'connect.no_session': 'Skapa ett rum först',
   'connect.generating_qr': 'Skapar QR-kod…',
   'connect.qr_load_failed': 'Det gick inte att läsa in QR-koden',
   'connect.kick_title': 'Ta bort enhet',
-  'connect.kick_message': 'Ta bort {{name}} från sessionen?',
+  'connect.kick_message': 'Ta bort {{name}} från rummet?\nDen som har koden kan gå med igen.',
   'connect.kick_yes': 'Ta bort',
   'connect.kicked_title': 'Borttagen',
-  'connect.kicked_message': 'Värden eller en administratör har tagit bort dig.',
+  'connect.kicked_message':
+    'Värden eller en administratör har tagit bort dig.\nDu återgår till startskärmen.',
   'connect.copy_invite_link': 'Kopiera inbjudan',
   'connect.link_copied': 'Inbjudningslänken har kopierats',
   'connect.code_copied': 'Inbjudningskoden har kopierats',
@@ -346,7 +349,7 @@ const sv: Record<I18nKey, string> = {
     'Värden har ändrat rumslösenordet. Ange det nya lösenordet för att gå med igen.',
   'connect.signaling_expired': 'Rumsanslutningen avslutades',
   'connect.signaling_expired_detail':
-    'Tiden för att återansluta till det här rummet har gått ut.\nUppspelningen fortsätter. Om du går med igen kopplas du från den aktuella sessionen och uppspelningen stoppas.',
+    'Tiden för att återansluta till det här rummet har gått ut.\nUppspelningen fortsätter. Om du går med igen kopplas du från det aktuella rummet och uppspelningen stoppas.',
   'connect.signaling_rejoin': 'Gå med igen',
   'connect.signaling_recovering': 'Ansluter igen…',
   'connect.signaling_failed': 'Serveranslutningen misslyckades',
@@ -399,11 +402,10 @@ const sv: Record<I18nKey, string> = {
   'setup.what_sound': 'Vad ska den här enheten spela?',
   'setup.change_later': 'Du kan ändra detta när som helst under Inställningar.',
   'setup.welcome_title': 'Välkommen',
-  'setup.join_session_subtitle': 'Du håller på att ansluta till session {{code}}.',
+  'setup.join_session_subtitle': 'Du håller på att ansluta till rum {{code}}.',
   'setup.greeting': 'Hej!',
   'setup.hello_select_role': 'Skapa ett rum eller anslut till ett.',
   'setup.enter_code': 'Ange den 6-siffriga inbjudningskoden',
-  'setup.enter_host_code': 'Ange inbjudningskoden',
   'setup.enter_host_code_alt': 'Skanna QR-koden eller ange koden.',
   'setup.scan_qr': 'Skanna QR-kod',
   'setup.camera_permission_denied': 'Kameraåtkomst har nekats',
@@ -756,7 +758,7 @@ const sv: Record<I18nKey, string> = {
   'error.audio_decode_fail': 'Ljudavkodningen misslyckades!',
   'error.all_tracks_failed': 'Det finns inga spelbara spår i spellistan',
   'error.audio_engine_prepare': 'Det gick inte att förbereda ljudmotorn',
-  'error.session_create_fail': 'Det gick inte att skapa sessionen',
+  'error.session_create_fail': 'Det gick inte att skapa rummet',
   'error.network_generic': 'Ett nätverksfel inträffade',
   'error.host_unreachable': 'Det gick inte att ansluta till värdenheten',
   'error.host_disconnected': 'Anslutningen till värden bröts',
@@ -765,15 +767,15 @@ const sv: Record<I18nKey, string> = {
   'error.peer_not_ready': 'Enhetsanslutningen är inte klar ännu',
   'error.network_init_failed': 'Det gick inte att initiera nätverket',
   'error.no_host_id': 'Inget värd-ID hittades',
-  'error.peer_unavailable': 'Det gick inte att hitta sessionen\nKontrollera koden igen',
-  'error.host_left': 'Värden verkar ha lämnat sessionen',
+  'error.peer_unavailable': 'Det gick inte att hitta rummet\nKontrollera koden igen',
+  'error.host_left': 'Värden verkar ha lämnat rummet',
   'error.host_away': 'Värden är inte ansluten just nu',
   'error.network_issue': 'Ett nätverksproblem har uppstått\nKontrollera internetanslutningen',
   'error.signal_server_fail':
     'Det går inte att nå signaleringsservern\nFörsök igen om en liten stund',
   'error.service_maintenance': 'Tjänsten genomgår underhåll just nu',
   'error.server_disconnected': 'Anslutningen till servern bröts',
-  'error.session_id_unavailable': 'Sessions-ID:t är inte tillgängligt\nFörsök igen',
+  'error.session_id_unavailable': 'Rumskoden är inte tillgänglig\nFörsök igen',
   'error.webrtc_failed': 'WebRTC-anslutningen misslyckades\nKontrollera webbläsarens inställningar',
   'error.browser_unsupported':
     'Den här webbläsaren kan inte upprätta realtidsanslutningar\nProva Chrome eller Safari',
@@ -783,6 +785,7 @@ const sv: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Lägg till lokala filer',
   'dialog.file_drop.message': 'Lägg till {{count}} filer?',
   'dialog.file_drop.supported_message': 'Lägg till {{count}} filer som stöds?',
+  'dialog.file_drop.next': 'Nya filer läggs sist i spellistan.',
   'dialog.files_not_added.title': '{{count}} filer kunde inte läggas till',
   'dialog.files_not_added.unsupported': 'Formatet stöds inte',
   'dialog.files_not_added.playlist_full': 'Spellistan är full',
@@ -801,11 +804,13 @@ const sv: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Tjänsten genomgår underhåll',
   'dialog.return_home_title': 'Lämna rummet',
   'dialog.return_home_msg': 'Vill du återgå till startskärmen?',
+  'dialog.leave_room_msg': 'Vill du lämna rummet?',
+  'dialog.return_home_next': 'Du kan skapa ett nytt rum eller ansluta till ett.',
   'dialog.return_home_detail': 'Du kopplas från det aktuella rummet.',
   'dialog.return_home_host_detail': 'Om du lämnar stängs rummet och alla kopplas från.',
   'dialog.return_home_uploads': 'Uppladdningen av {{count}} spår avbryts.',
   'dialog.leaving_session': 'Lämnar rummet…',
-  'dialog.refreshing_session': 'Uppdaterar sessionen…',
+  'dialog.refreshing_session': 'Uppdaterar rummet…',
   'dialog.background_resume_title': 'Appen låg en kort stund i bakgrunden',
   'dialog.audio_recovery_title': 'Ljudet pausades oväntat',
   'dialog.audio_recovery_message':
@@ -851,7 +856,8 @@ const sv: Record<I18nKey, string> = {
   'dialog.step_next': 'Nästa',
   'dialog.step_back': 'Tillbaka',
   'dialog.room_password_title': 'Ange rumslösenord',
-  'dialog.room_password_msg': 'Ett lösenord krävs för att ansluta till rummet.',
+  'dialog.room_password_msg':
+    'Ett lösenord krävs för att ansluta till rummet.\nBe värden om lösenordet.',
   'dialog.room_password_retry_msg': 'Lösenordet stämde inte',
   'dialog.room_password_timeout_msg':
     'Anslutningens tidsgräns löpte ut. Ange lösenordet igen för att försöka på nytt.',
@@ -861,7 +867,7 @@ const sv: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Du har angett fel lösenord för många gånger\nFörsök igen om en liten stund',
   'dialog.session_lost_msg':
-    'Appen stängdes en stund eller tappade anslutningen, så den här enheten kopplades bort från de andra. Starta om för att påbörja en ny session.',
+    'Appen stängdes en stund eller tappade anslutningen, så den här enheten kopplades bort från de andra. Starta om för att öppna ett nytt rum.',
   'dialog.session_lost_guest_msg':
     'Appen stängdes en stund eller tappade anslutningen, så den här enheten kopplades bort från de andra. Starta om för att ansluta till det här rummet igen.',
   'dialog.session_lost_btn': 'Starta om',
@@ -869,9 +875,10 @@ const sv: Record<I18nKey, string> = {
   // ─── PRO Rooms ──────────────────────────────────────────────
   // English fallback for the new PRO account confirmation copy.
   'pro.activation_account_title': 'Välj ett konto för PRO-rummet',
-  'pro.activation_account_message': 'Vill du registrera rummet på kontot ”{{name}}”?',
+  'pro.activation_account_message':
+    'Vill du registrera rummet på kontot ”{{name}}”?\nKontot blir då rumsägare.',
   'pro.activation_account_login_message':
-    'Logga in med det konto som du vill registrera rummet på.',
+    'Logga in med det konto som du vill registrera rummet på.\nKontot blir då rumsägare.',
   'pro.activation_account_continue': 'Registrera',
   'pro.activation_account_switch': 'Annat konto',
   'pro.activation_account_unavailable':
@@ -899,7 +906,8 @@ const sv: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Länken har gått ut eller har redan använts. Be MUSIXQUARE om en ny länk om det behövs.',
   'pro.not_ready_title': 'PRO-rummet är inte klart ännu',
-  'pro.not_ready_message': 'Rumsägaren måste aktivera det först.',
+  'pro.not_ready_message':
+    'Rumsägaren måste aktivera det först.\nOm det är du, öppna länken du har fått.',
   'pro.suspended_title': 'PRO-rummet är inte tillgängligt',
   'pro.suspended_message':
     'Be rumsägaren om hjälp. Skriv till contact@musixquare.com om du själv äger rummet.',
@@ -908,12 +916,13 @@ const sv: Record<I18nKey, string> = {
   'pro.reconnecting': 'Ansluter igen…',
   'pro.connecting_server': 'Ansluter till servern…',
   'pro.pin_title': 'Ange rumslösenord',
-  'pro.pin_message': 'Ange det 8-siffriga lösenordet för PRO-rummet.',
+  'pro.pin_message':
+    'Ett lösenord krävs för att ansluta till rummet.\nBe rumsägaren om lösenordet.',
   'pro.pin_retry_message': 'Lösenordet är inte korrekt',
   'pro.pin_owner_login': 'Logga in som rumsägare',
   'pro.pin_owner_login_other_account': 'Det här kontot kan inte gå med utan lösenordet',
   'pro.pin_change_title': 'Ändra rumslösenord',
-  'pro.pin_change_message': 'Ange ett nytt 8-siffrigt lösenord.',
+  'pro.pin_change_message': 'Ange ett nytt lösenord.\nBara de som har lösenordet kan gå med.',
   'pro.pin_changed': 'Rumslösenordet har ändrats',
   'pro.pin_enable_title': 'Ställ in rumslösenord',
   'pro.pin_enabled': 'Rumslösenordet har ställts in',
@@ -933,12 +942,13 @@ const sv: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'Ett nytt rumslösenord ställdes in på en annan av dina enheter, så den här enheten har också lämnat rummet. Som rumsägare kan du gå med igen utan lösenord.',
   'pro.removed_title': 'Borttagen från rummet',
-  'pro.removed_message': 'Rumsägaren eller en administratör har tagit bort dig från rummet.',
+  'pro.removed_message':
+    'Rumsägaren eller en administratör har tagit bort dig från rummet.\nDu återgår till startskärmen.',
   'pro.device_removed_message':
     'En annan enhet som är inloggad på ditt konto har kopplat bort den här enheten från rummet.',
   'pro.owner_only': 'Bara rumsägaren kan göra detta',
   'pro.transfer_done_title': 'Du är nu ägare till det här rummet',
-  'pro.transfer_done_message': 'Rumslösenordet är avstängt. Du kan ange ett på fliken Anslut.',
+  'pro.transfer_done_message': 'Rumslösenordet är avstängt.\nDu kan ange ett på fliken Anslut.',
   'pro.connect_failed': 'Det gick inte att ansluta till PRO-rummet',
   'pro.maintenance_notice': 'Tjänsten genomgår underhåll just nu',
   'pro.track_load_failed': 'Det gick inte att läsa in spåret',
@@ -948,7 +958,8 @@ const sv: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'För många försök att ansluta\nFörsök igen om {{count}} minuter',
   'pro.join_rate_limited_later': 'För många försök att ansluta\nFörsök igen om en liten stund',
   'pro.active_tab_title': 'En tidigare anslutning finns kvar',
-  'pro.active_tab_message': 'Om du fortsätter här avslutas den tidigare anslutningen.',
+  'pro.active_tab_message':
+    'Rummet verkar öppet i en annan flik.\nOm du fortsätter här avslutas den tidigare anslutningen.',
   'pro.active_tab_replaced': 'PRO-rummet är redan öppet i en annan flik',
   'pro.use_this_tab': 'Fortsätt här',
   'pro.upload.maintenance': 'Tjänsten genomgår underhåll just nu. Försök igen om en liten stund.',

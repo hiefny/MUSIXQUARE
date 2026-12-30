@@ -561,7 +561,8 @@ test.describe('OS contrast CSS integration', () => {
 
     // While joining, the digits take the system's disabled colour. Chromium
     // forces color but not -webkit-text-fill-color, which paints the digits.
-    const joining = await setupInput.evaluate((input) => {
+    // They fade to it like every other colour of a control, so wait for it.
+    const grayText = await setupInput.evaluate((input) => {
       const element = input as HTMLInputElement;
       element.removeAttribute('aria-invalid');
       element.value = '000000';
@@ -569,17 +570,12 @@ test.describe('OS contrast CSS integration', () => {
       const probe = document.createElement('span');
       probe.style.color = 'GrayText';
       document.body.append(probe);
-      const grayText = getComputedStyle(probe).color;
+      const color = getComputedStyle(probe).color;
       probe.remove();
-      const style = getComputedStyle(element);
-      return {
-        color: style.color,
-        fill: style.getPropertyValue('-webkit-text-fill-color'),
-        grayText,
-      };
+      return color;
     });
-    expect(joining.color).toBe(joining.grayText);
-    expect(joining.fill).toBe(joining.grayText);
+    await expect(setupInput).toHaveCSS('color', grayText);
+    await expect(setupInput).toHaveCSS('-webkit-text-fill-color', grayText);
   });
 });
 

@@ -371,7 +371,8 @@ technical words such as `오디오 디코딩 실패!`, `피어 연결` or `싱�
 `Could not` beside `Couldn't`, English command arguments (`[device]`) in the four right-to-left languages, a tab
 whose title is longer than its button, texts that name the settings by that title where the button has another word
 (nine languages; a wide desktop shows no tab bar), BOT answers without an example, no `+` on the YouTube card in the
-chat, no line about `+` and `-` in the manual sync window, and no X on the QR camera (a tap closes it).
+chat, and no line about `+` and `-` in the manual sync window. The QR camera had no X either, until the owner gave it
+one on 2026-12-30 ([9.0.891](design/app-9-0-891-windows-2026-12-30.md#방-참여하기-화면)).
 
 An existing text changes only where it is factually wrong, with the fewest words and no longer than before, after the
 owner has seen the sentence. A new line, button, notice or window is asked for before it is built

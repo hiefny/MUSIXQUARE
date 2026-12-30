@@ -384,7 +384,11 @@ describe('account completion localization', () => {
       'ko',
       '?accountAuth=cancelled&accountClient=tab-12345678',
     );
-    expect(shown(cancelled)).toEqual(['로그인 취소', '이 창을 닫아도 돼요.', '닫기']);
+    expect(shown(cancelled)).toEqual([
+      '로그인 취소',
+      '이 창을 닫아도 돼요.\n로그인 없이도 계속 이용할 수 있어요.',
+      '닫기',
+    ]);
     const cancelledPulse = JSON.parse(
       cancelled.window.localStorage.getItem('mxqr-account-refresh') || '{}',
     ) as Record<string, unknown>;
@@ -400,7 +404,7 @@ describe('account completion localization', () => {
     const failed = await renderCompletion('en', '?accountAuth=error&accountClient=tab-12345678');
     expect(shown(failed)).toEqual([
       'Sign-in error',
-      "Couldn't sign in. Please try again.",
+      "Couldn't sign in.\nPlease try again.",
       'Close',
     ]);
     const failedPulse = JSON.parse(
@@ -419,7 +423,7 @@ describe('account completion in the page of another version', () => {
     {
       page: 'without a title',
       body: '<main><p id="account-complete-message"></p><button id="account-complete-close"></button></main>',
-      texts: [undefined, "Couldn't sign in. Please try again.", 'Close'],
+      texts: [undefined, "Couldn't sign in.\nPlease try again.", 'Close'],
     },
     { page: 'with none of its parts', body: '', texts: [undefined, undefined, undefined] },
   ])('tells the app and closes in a page $page', async ({ body, texts }) => {
@@ -461,8 +465,8 @@ describe('account sign-in problem page', () => {
   });
 
   it.each([
-    ['expired', '로그인 시간이 지났어요. 다시 시도해 주세요.'],
-    ['error', '로그인하지 못했어요. 다시 시도해 주세요.'],
+    ['expired', '로그인 시간이 지났어요.\n다시 시도해 주세요.'],
+    ['error', '로그인하지 못했어요.\n다시 시도해 주세요.'],
   ] as const)('says what happened in the app language: %s', async (problem, message) => {
     const dom = await renderProblem('ko', problem);
     const { document } = dom.window;
@@ -553,17 +557,20 @@ describe('account completion fonts', () => {
     // a first load with no service worker and no cache every byte of the two
     // delays it on a slow link. The sheet ships as written (public/), so it
     // carries no comment; the script ships minified, on one line but for the
-    // line break in each of its two Japanese texts of two sentences.
-    const [stylesheet, script] = await Promise.all([
+    // line breaks inside its texts of two lines.
+    const [stylesheet, script, source] = await Promise.all([
       readFile(COMPLETION_CSS, 'utf8'),
       completionScript(),
+      readFile('browser/classic-runtime/account-complete.ts', 'utf8'),
     ]);
     const comments: string[] = [];
     postcss.parse(stylesheet).walkComments((comment) => {
       comments.push(comment.text);
     });
     expect(comments).toEqual([]);
-    expect(script.trimEnd().split('\n')).toHaveLength(3);
+    const breaks = source.match(/\\n/gu) ?? [];
+    expect(breaks.length).toBeGreaterThan(42);
+    expect(script.trimEnd().split('\n')).toHaveLength(1 + breaks.length);
   });
 
   it("reads the app's stacks over the device's fonts and declares no face", async () => {

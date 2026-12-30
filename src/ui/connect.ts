@@ -903,6 +903,7 @@ async function _askRoomPin(
       autocomplete: 'new-password',
       splitEvery: 4,
       separator: '-',
+      hint: () => t('connect.room_password_invalid'),
       validator: (value) =>
         normalizeProRoomPin(value) ? null : t('connect.room_password_invalid'),
     },
@@ -1759,9 +1760,12 @@ async function revokeAdministrator(memberId: string): Promise<void> {
 async function confirmRevokeAdministrator(administrator: AdministratorView): Promise<void> {
   if (!_canManageAdministrators()) return;
   const pressedPlace = captureMemberListFocus();
+  const lines = [t('connect.administrator_revoke_message', { name: administrator.displayName })];
+  // The list also holds administrators who are away, and those do not stay.
+  if (administrator.onlineDeviceCount > 0) lines.push(t('connect.administrator_revoke_next'));
   const result = await showDialog({
     title: t('connect.administrator_revoke_title'),
-    message: t('connect.administrator_revoke_message', { name: administrator.displayName }),
+    message: lines.join('\n'),
     buttonText: t('common.revoke'),
     secondaryText: t('common.cancel'),
   });

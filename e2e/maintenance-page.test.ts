@@ -64,17 +64,20 @@ test.describe('maintenance page', () => {
     await expect(page.locator('.notice')).toBeVisible();
   });
 
-  test('keeps every language inside a 320 px screen', async ({ page }) => {
-    const viewport = { width: 320, height: 568 };
-    await page.setViewportSize(viewport);
-    for (const { code } of LANGUAGE_OPTIONS) {
-      await test.step(code, async () => {
-        await openMaintenancePreview(page, code);
-        await expect(page.locator('html')).toHaveAttribute('lang', code);
-        await expectNoticeWindow(page, viewport);
-      });
-    }
-  });
+  // The smallest page with the card, and one that gives the window its sides.
+  for (const width of [360, 320]) {
+    test(`keeps every language inside a ${width} px screen`, async ({ page }) => {
+      const viewport = { width, height: 568 };
+      await page.setViewportSize(viewport);
+      for (const { code } of LANGUAGE_OPTIONS) {
+        await test.step(code, async () => {
+          await openMaintenancePreview(page, code);
+          await expect(page.locator('html')).toHaveAttribute('lang', code);
+          await expectNoticeWindow(page, viewport);
+        });
+      }
+    });
+  }
 
   for (const [colorScheme, behind, box] of [
     ['dark', 'rgb(18, 18, 18)', 'rgb(26, 26, 26)'],

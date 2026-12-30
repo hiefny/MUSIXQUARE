@@ -70,7 +70,7 @@ describe('FOUC cleanup fallback', () => {
       const { window } = new JSDOM(
         `<!doctype html><html lang="${htmlLang}" class="setup-boot-block"><body>
           <div id="bootstrap-failure"><strong id="bootstrap-failure-title">The app couldn't start</strong>
-          <p>Check your internet connection and try again.</p>
+          <p>Check your internet connection\nand try again.</p>
           <button id="bootstrap-retry">Retry</button></div></body></html>`,
         { runScripts: 'outside-only' },
       );

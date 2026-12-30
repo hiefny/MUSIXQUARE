@@ -613,6 +613,7 @@ async function promptPin(options: {
       autocomplete: options.autocomplete,
       splitEvery: 4,
       separator: '-',
+      hint: () => t('connect.room_password_invalid'),
       validator: (value) =>
         normalizeProRoomPin(value) ? null : t('connect.room_password_invalid'),
       initialError: options.initialError,

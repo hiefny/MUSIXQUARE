@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { buildSync } from 'esbuild';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postcss from 'postcss';
@@ -18,6 +19,33 @@ const DESKTOP_STYLES = readFileSync(resolve('css/desktop.css'), 'utf8');
 const ROOM_STYLES = readFileSync(resolve('css/playback-actions.css'), 'utf8');
 const RTL_STYLES = readFileSync(resolve('css/rtl.css'), 'utf8');
 const APP_MARKUP = readFileSync(resolve('index.html'), 'utf8');
+// The lengths every window gives its spaces and buttons. A probe shows the
+// parts of a window with no window around them, so its page carries them.
+const WINDOW_LENGTHS = (() => {
+  const lengths: string[] = [];
+  postcss.parse(APP_STYLES).walkRules((rule) => {
+    const declarations = rule.nodes.filter((node) => node.type === 'decl');
+    if (!rule.selectors.includes('.dialog-overlay')) return;
+    if (!declarations.some(({ prop }) => prop === '--dialog-pill')) return;
+    lengths.push(...declarations.map((declaration) => `${declaration.toString()};`));
+  });
+  if (lengths.length === 0) throw new Error('css/style.css gives the windows no lengths');
+  return lengths.join('\n');
+})();
+// The app's own code that shapes a window on a small screen.
+const DIALOG_FIT_RUNTIME = buildSync({
+  stdin: {
+    contents: "export { fitWindow } from './dialog-fit.ts';",
+    loader: 'ts',
+    resolveDir: resolve('src/ui'),
+  },
+  bundle: true,
+  write: false,
+  format: 'iife',
+  globalName: 'dialogFit',
+  target: 'es2020',
+  define: { 'import.meta.env': '{}' },
+}).outputFiles[0]!.text;
 const FONT_ORIGIN = 'https://layout-fonts.test';
 // The app declares every one of its font sheets in every UI language.
 const FONT_STYLESHEETS = APP_FONT_SHEETS.map(({ path }) => path);
@@ -155,57 +183,19 @@ const PRO_REGISTER_LABELS: Record<string, { cancel: string; register: string }> 
     ]),
   );
 
-// Owner decision (2026-10-28, option C): at 360px tall and below the manual
-// sync panel keeps 12px from the screen edges and trims its own spacing; at
-// 350px and below its Reset / Done pair takes the account dialog's 44px pills,
-// 6px apart. Between 361 and 480px it takes the shared dialogs' short-height
-// spacing. The smallest upright phones keep the full window.
+// Phones held sideways, down to the lowest, and the smallest upright ones.
 const SYNC_VIEWPORTS = [
-  { width: 568, height: 320, step: 'pills' },
-  { width: 640, height: 300, step: 'pills' },
-  { width: 640, height: 350, step: 'pills' },
-  { width: 700, height: 342, step: 'pills' },
-  { width: 640, height: 351, step: 'spacing' },
-  { width: 640, height: 360, step: 'spacing' },
-  { width: 740, height: 360, step: 'spacing' },
-  { width: 640, height: 361, step: 'short' },
-  { width: 667, height: 375, step: 'short' },
-  { width: 844, height: 390, step: 'short' },
-  { width: 320, height: 480, step: 'short' },
-  { width: 320, height: 568, step: 'full' },
-  { width: 360, height: 640, step: 'full' },
+  { width: 568, height: 320 },
+  { width: 640, height: 300 },
+  { width: 640, height: 350 },
+  { width: 700, height: 342 },
+  { width: 640, height: 360 },
+  { width: 667, height: 375 },
+  { width: 844, height: 390 },
+  { width: 320, height: 480 },
+  { width: 320, height: 568 },
+  { width: 360, height: 640 },
 ] as const;
-
-const SYNC_STEP_GEOMETRY = {
-  pills: {
-    padding: ['12px', '12px'],
-    field: ['0px', '12px'],
-    pairMargin: '8px',
-    gaps: ['6px', '6px'],
-    pill: 44,
-  },
-  spacing: {
-    padding: ['12px', '12px'],
-    field: ['0px', '12px'],
-    pairMargin: '12px',
-    gaps: ['12px', '10px'],
-    pill: 48,
-  },
-  short: {
-    padding: ['22px', '22px'],
-    field: ['8px', '20px'],
-    pairMargin: '16px',
-    gaps: ['12px', '10px'],
-    pill: 48,
-  },
-  full: {
-    padding: ['30px', '30px'],
-    field: ['8px', '20px'],
-    pairMargin: '24px',
-    gaps: ['12px', '10px'],
-    pill: 56,
-  },
-} as const;
 
 type ActionMetrics = {
   id: string;
@@ -254,6 +244,7 @@ async function installLayoutProbe(
          fixture has no runtime and must remain visible in failure screenshots. */
       body {
         opacity: 1;
+        ${WINDOW_LENGTHS}
       }
 
       .layout-probe {
@@ -524,7 +515,9 @@ test.describe('content-based adaptive action groups', () => {
     expect(loginClose!.height).toBeCloseTo(56, 1);
   });
 
-  test('compresses both account views alike on very short screens', async ({ page }) => {
+  test('attaches and compresses both account views alike on the lowest screens', async ({
+    page,
+  }) => {
     await installLayoutProbe(
       page,
       `<div id="account-actions" class="account-dialog-actions adaptive-action-group">
@@ -545,21 +538,33 @@ test.describe('content-based adaptive action groups', () => {
       </div>`,
       { viewportWidth: 568 },
     );
-    await page.setViewportSize({ width: 568, height: 320 });
-    await page.waitForFunction(() => innerHeight === 320);
-
-    const [logout, deleteAccount, close] = await actionMetrics(page, '#account-actions');
-    const signedInGap =
-      close!.y - Math.max(logout!.y + logout!.height, deleteAccount!.y + deleteAccount!.height);
-    const [google, loginClose] = await actionMetrics(page, '#login-actions');
-    const signedOutGap = loginClose!.y - (google!.y + google!.height);
-    expect(signedInGap).toBeLessThan(12);
-    expect(signedOutGap).toBeCloseTo(signedInGap, 1);
-    const heights = [logout!, deleteAccount!, close!, google!, loginClose!].map(
-      (action) => action.height,
-    );
-    expect(new Set(heights).size).toBe(1);
-    expect(heights[0]).toBeLessThan(56);
+    // On its way to the edges, there, and as small as a window gets
+    // (src/ui/dialog-fit.ts).
+    for (const [dock, squeeze, gap, height] of [
+      ['0.5', '0px', 6, 56],
+      ['1', '0px', 0, 56],
+      ['1', '50px', 0, 50],
+      ['1', '100px', 0, 44],
+    ] as const) {
+      await page.evaluate(
+        ({ dock, squeeze }) => {
+          document.body.style.setProperty('--dialog-dock-y', dock);
+          document.body.style.setProperty('--dialog-squeeze', squeeze);
+        },
+        { dock, squeeze },
+      );
+      const [logout, deleteAccount, close] = await actionMetrics(page, '#account-actions');
+      const signedInGap =
+        close!.y - Math.max(logout!.y + logout!.height, deleteAccount!.y + deleteAccount!.height);
+      const [google, loginClose] = await actionMetrics(page, '#login-actions');
+      const signedOutGap = loginClose!.y - (google!.y + google!.height);
+      const at = `edges ${dock}, squeeze ${squeeze}`;
+      expect(signedInGap, at).toBeCloseTo(gap, 1);
+      expect(signedOutGap, at).toBeCloseTo(gap, 1);
+      for (const action of [logout!, deleteAccount!, close!, google!, loginClose!]) {
+        expect(action.height, `${action.id}, ${at}`).toBeCloseTo(height, 1);
+      }
+    }
   });
 
   for (const direction of ['ltr', 'rtl'] as const) {
@@ -589,16 +594,19 @@ test.describe('content-based adaptive action groups', () => {
       expect(close!.height).toBeCloseTo(56, 1);
       expect(retry!.height).toBeCloseTo(56, 1);
 
-      // Very short screens compress the pair like the signed-in actions.
-      await page.setViewportSize({ width: 568, height: 320 });
-      await page.waitForFunction(() => innerHeight === 320);
+      // The lowest screens attach and compress the pair like the signed-in
+      // actions.
+      await page.evaluate(() => {
+        document.body.style.setProperty('--dialog-dock-y', '1');
+        document.body.style.setProperty('--dialog-squeeze', '100px');
+      });
       const [shortClose, shortRetry] = await actionMetrics(page, '#login-actions');
       expect(Math.abs(shortClose!.y - shortRetry!.y)).toBeLessThan(0.5);
       const shortGap =
         direction === 'ltr'
           ? shortRetry!.x - (shortClose!.x + shortClose!.width)
           : shortClose!.x - (shortRetry!.x + shortRetry!.width);
-      expect(shortGap).toBeCloseTo(6, 1);
+      expect(shortGap).toBeCloseTo(0, 1);
       expect(shortClose!.height).toBeCloseTo(44, 1);
       expect(shortRetry!.height).toBeCloseTo(44, 1);
     });
@@ -1102,8 +1110,11 @@ test.describe('content-based adaptive action groups', () => {
     page,
   }, testInfo) => {
     // One authored panel, opened, takes each locale's labels and font in turn
-    // at each size of SYNC_VIEWPORTS.
+    // at each size of SYNC_VIEWPORTS, and the app's code gives it its shape,
+    // without motion at once.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await installLayoutProbe(page, '', { viewportWidth: 640, viewportHeight: 360 });
+    await page.addScriptTag({ content: DIALOG_FIT_RUNTIME });
     const localesWithFonts = await localizedActionsWithFonts(page);
     await page.evaluate((markup) => {
       const authored = new DOMParser().parseFromString(markup, 'text/html');
@@ -1128,7 +1139,6 @@ test.describe('content-based adaptive action groups', () => {
           const panel = overlay.querySelector<HTMLElement>('.sync-glass-panel')!;
           const body = overlay.querySelector<HTMLElement>('.sync-scroll-body')!;
           const title = overlay.querySelector<HTMLElement>('.dialog-title')!;
-          const field = overlay.querySelector<HTMLElement>('.sync-manual-input-wrapper')!;
           const value = overlay.querySelector<HTMLElement>('#manual-sync-value')!;
           const nudge = overlay.querySelector<HTMLElement>('.sync-nudge-row')!;
           const pair = overlay.querySelector<HTMLElement>('.sync-bottom-row')!;
@@ -1139,6 +1149,11 @@ test.describe('content-based adaptive action groups', () => {
             return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
           };
           const positions = () => ({ panel: box(panel), value: box(value), pair: box(pair) });
+          const { fitWindow } = (
+            window as unknown as {
+              dialogFit: { fitWindow(overlay: HTMLElement): boolean };
+            }
+          ).dialogFit;
           const results = [];
           for (const locale of locales) {
             overlay.lang = locale.htmlLang;
@@ -1150,9 +1165,7 @@ test.describe('content-based adaptive action groups', () => {
             // Flush styles before awaiting the locale's glyph requests.
             panel.getBoundingClientRect();
             await document.fonts.ready;
-            const panelStyle = getComputedStyle(panel);
-            const fieldStyle = getComputedStyle(field);
-            const pairStyle = getComputedStyle(pair);
+            fitWindow(overlay);
             const settled = positions();
             // A raised keyboard must not move the field or the pair.
             document.documentElement.classList.add('keyboard-open');
@@ -1161,17 +1174,17 @@ test.describe('content-based adaptive action groups', () => {
             results.push({
               code: locale.code,
               panel: box(panel),
-              padding: [panelStyle.paddingTop, panelStyle.paddingBottom],
+              dockX: Number(overlay.style.getPropertyValue('--dialog-dock-x')),
+              dockY: Number(overlay.style.getPropertyValue('--dialog-dock-y')),
+              squeeze: Number.parseFloat(overlay.style.getPropertyValue('--dialog-squeeze')),
+              endSpace: Number.parseFloat(getComputedStyle(panel).paddingBottom),
               body: {
                 ...box(body),
                 scrollHeight: body.scrollHeight,
                 clientHeight: body.clientHeight,
               },
-              field: [fieldStyle.marginTop, fieldStyle.marginBottom],
               nudge: box(nudge),
               pair: box(pair),
-              pairMargin: pairStyle.marginTop,
-              gaps: [pairStyle.rowGap, pairStyle.columnGap],
               pills: [reset, done].map((button) => ({
                 ...box(button),
                 height: button.getBoundingClientRect().height,
@@ -1190,27 +1203,26 @@ test.describe('content-based adaptive action groups', () => {
       );
       expect(panels).toHaveLength(42);
 
-      const geometry = SYNC_STEP_GEOMETRY[viewport.step];
       const twoRowLocales: string[] = [];
       for (const result of panels) {
         const where = `${result.code} ${size}`;
-        expect(
-          {
-            padding: result.padding,
-            field: result.field,
-            pairMargin: result.pairMargin,
-            gaps: result.gaps,
-          },
-          where,
-        ).toEqual({
-          padding: geometry.padding,
-          field: geometry.field,
-          pairMargin: geometry.pairMargin,
-          gaps: geometry.gaps,
-        });
+        // Owner decisions (2026-12-30): the panel stays a card at its full size
+        // where the screen has room for it, 12px from the top and bottom. A
+        // lower screen it fills from edge to edge, and only then it gives up
+        // what is missing. A screen under 360px gives it both sides, one up to
+        // 480px does where the panel fills its height.
+        const fills = result.dockY === 1;
+        expect(result.dockX, `${where} sides`).toBe(
+          viewport.width < 360 || (fills && viewport.width <= 480) ? 1 : 0,
+        );
+        if (!fills) {
+          expect(result.dockY, `${where} stands still`).toBe(0);
+          expect(result.squeeze, `${where} whole`).toBe(0);
+        }
+        const pillHeight = 56 - 0.12 * result.squeeze;
         for (const pill of result.pills) {
           // A label wrapping inside a pill would grow it past its height.
-          expect(pill.height, `${where} pill height`).toBeCloseTo(geometry.pill, 0);
+          expect(Math.abs(pill.height - pillHeight), `${where} pill height`).toBeLessThan(0.1);
           expect(pill.scrollWidth, `${where} clips its label`).toBeLessThanOrEqual(
             pill.clientWidth,
           );
@@ -1218,33 +1230,48 @@ test.describe('content-based adaptive action groups', () => {
             pill.clientHeight,
           );
         }
-        // Only the smallest upright phones trim the panel for the keyboard.
-        if (viewport.height <= 480 || viewport.height > 600) {
-          expect(result.keyboardOpen, `${where} keyboard-open`).toEqual(result.settled);
-        }
+        expect(result.keyboardOpen, `${where} keyboard-open`).toEqual(result.settled);
         const [first, second] = [...result.pills].sort((a, b) => a.top - b.top);
         const twoRows = second!.top - first!.top >= 0.5;
         if (twoRows) twoRowLocales.push(result.code);
         // The body does not scroll, so the nudge row is on the first screen,
-        // and the panel keeps its distance from the screen edges.
-        const edge = viewport.step === 'full' ? 24 : 12;
+        // and the panel is a card with room around it or reaches the edges.
         expect(result.body.scrollHeight, `${where} body scrolls`).toBeLessThanOrEqual(
           result.body.clientHeight + 1,
         );
         expect(result.nudge.bottom, `${where} nudges`).toBeLessThanOrEqual(
           result.body.bottom + 0.5,
         );
-        expect(result.panel.top, `${where} panel top`).toBeGreaterThanOrEqual(edge - 0.5);
-        expect(result.panel.bottom, `${where} panel bottom`).toBeLessThanOrEqual(
-          viewport.height - edge + 0.5,
-        );
-        expect(result.panel.left, `${where} panel left`).toBeGreaterThanOrEqual(24 - 0.5);
-        expect(result.panel.right, `${where} panel right`).toBeLessThanOrEqual(
-          viewport.width - 24 + 0.5,
-        );
+        if (fills) {
+          expect(result.panel.top, `${where} panel top`).toBeCloseTo(0, 0);
+          expect(result.panel.bottom, `${where} panel bottom`).toBeCloseTo(viewport.height, 0);
+        } else {
+          expect(result.panel.top, `${where} panel top`).toBeGreaterThanOrEqual(12 - 0.5);
+          expect(result.panel.bottom, `${where} panel bottom`).toBeLessThanOrEqual(
+            viewport.height - 12 + 0.5,
+          );
+        }
+        if (result.dockX === 1) {
+          expect(result.panel.left, `${where} panel left`).toBeCloseTo(0, 0);
+          expect(result.panel.right, `${where} panel right`).toBeCloseTo(viewport.width, 0);
+        } else {
+          expect(result.panel.left, `${where} panel left`).toBeGreaterThanOrEqual(24 - 0.5);
+          expect(result.panel.right, `${where} panel right`).toBeLessThanOrEqual(
+            viewport.width - 24 + 0.5,
+          );
+        }
+        if (fills || result.dockX === 1) {
+          // Attached: no gap to the bottom, to the sides or between the two.
+          expect(result.endSpace, `${where} under the pair`).toBeCloseTo(0, 0);
+          expect(second!.bottom, `${where} pair bottom`).toBeCloseTo(result.panel.bottom, 0);
+          expect(first!.left, `${where} pair left`).toBeCloseTo(result.panel.left, 0);
+          expect(second!.right, `${where} pair right`).toBeCloseTo(result.panel.right, 0);
+          if (twoRows) expect(second!.top, `${where} rows`).toBeCloseTo(first!.bottom, 0);
+          else expect(second!.left, `${where} halves`).toBeCloseTo(first!.right, 0);
+        }
         expect(result.pair.top, `${where} pair`).toBeGreaterThanOrEqual(result.panel.top);
         expect(result.pair.bottom, `${where} pair`).toBeLessThanOrEqual(
-          result.panel.bottom - Number.parseFloat(geometry.padding[1]) + 0.5,
+          result.panel.bottom - result.endSpace + 0.5,
         );
         if (twoRows) {
           // A wrapped Reset sits no closer to the nudge row than to Done.
@@ -1265,12 +1292,12 @@ test.describe('content-based adaptive action groups', () => {
     page,
   }) => {
     // Owner decision (2026-10-28): the compact sidebar changes at the app's
-    // 360px short-height step, the manual sync spacing step, rather than at a
-    // 370px threshold of its own. Above 360px the five labelled tabs fit
-    // between either room's wordmark and the account badge in every locale
-    // (measured 2026-10-29 from 361px to 370px). Owner decision (2026-12-06):
-    // at 360px the wordmark stays (the header status takes its place while
-    // loading) and the tabs become the icon row, Help moving beside the badge.
+    // 360px short-height step rather than at a 370px threshold of its own.
+    // Above 360px the five labelled tabs fit between either room's wordmark
+    // and the account badge in every locale (measured 2026-10-29 from 361px to
+    // 370px). Owner decision (2026-12-06): at 360px the wordmark stays (the
+    // header status takes its place while loading) and the tabs become the
+    // icon row, Help moving beside the badge.
     await installLayoutProbe(page, '', { viewportWidth: 740, viewportHeight: 361 });
     const localesWithFonts = await localizedActionsWithFonts(page);
     await page.evaluate((markup) => {

@@ -11,7 +11,7 @@ const tr: Record<I18nKey, string> = {
   'app.search_description':
     'Telefonları, tabletleri ve bilgisayarları tek bir senkronize kablosuz ses sistemine dönüştürün. Müzik, YouTube ve sistem sesini kurulum gerektirmeden tarayıcınızda birlikte oynatın.',
   'app.start_failed': 'Uygulama başlatılamadı',
-  'app.start_failed_hint': 'İnternet bağlantını kontrol edip tekrar dene.',
+  'app.start_failed_hint': 'İnternet bağlantını kontrol edip\ntekrar dene.',
   'app.javascript_title': 'JavaScript’i etkinleştir',
   'app.javascript_required':
     'MUSIXQUARE için JavaScript gerekir. Tarayıcı ayarlarından JavaScript’i etkinleştirip tekrar dene.',
@@ -299,15 +299,17 @@ const tr: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': '{{name}} adlı katılımcıya yönetici izinleri ver',
   'connect.kick_member_aria': '{{name}} adlı katılımcıyı çıkar',
   'connect.kick_device_aria': '{{name}} öğesini çıkar',
-  'connect.administrator_revoke_title': 'Yöneticilik kaldırılsın mı?',
+  'connect.administrator_revoke_title': 'Yöneticiliği kaldır',
   'connect.administrator_revoke_message':
     '{{name}} adlı katılımcının yönetici izinleri kaldırılsın mı?',
+  'connect.administrator_revoke_next': 'Odada kalmaya devam edecek.',
   'connect.permissions_title': '{{name}} adlı katılımcının izinleri',
   'connect.permission_media_add': 'Medya yönetimi',
   'connect.permission_playback_control': 'Oynatmayı kontrol etme',
   'connect.permission_members_kick': 'Katılımcıları çıkarma',
   'connect.permission_chat_notice': 'Sohbet duyurusu gönderme',
-  'connect.kick_member_message': '{{name}} olarak bağlı tüm cihazlar çıkarılsın mı?',
+  'connect.kick_member_message':
+    '{{name}} olarak bağlı tüm cihazlar çıkarılsın mı?\nDavet koduyla yeniden katılabilir.',
   'connect.device_toggle': '{{name}} adlı katılımcının cihazları',
   'connect.device_label': '{{platform}} cihazı ({{code}})',
   'connect.device_label_other': 'Diğer cihaz ({{code}})',
@@ -316,10 +318,11 @@ const tr: Record<I18nKey, string> = {
   'connect.generating_qr': 'QR kodu oluşturuluyor...',
   'connect.qr_load_failed': 'QR kodu yüklenemedi',
   'connect.kick_title': 'Cihazı odadan çıkar',
-  'connect.kick_message': '{{name}} odadan çıkarılsın mı?',
+  'connect.kick_message': '{{name}} odadan çıkarılsın mı?\nDavet koduyla yeniden katılabilir.',
   'connect.kick_yes': 'Çıkar',
   'connect.kicked_title': 'Odadan çıkarıldın',
-  'connect.kicked_message': 'Oda sahibi veya bir yönetici seni çıkardı.',
+  'connect.kicked_message':
+    'Oda sahibi veya bir yönetici seni çıkardı.\nBaşlangıç ekranına döneceksin.',
   'connect.copy_invite_link': 'Daveti kopyala',
   'connect.link_copied': 'Davet bağlantısı kopyalandı',
   'connect.code_copied': 'Davet kodu kopyalandı',
@@ -394,7 +397,6 @@ const tr: Record<I18nKey, string> = {
   'setup.greeting': 'Merhaba!',
   'setup.hello_select_role': 'Bir oda oluştur veya mevcut bir odaya katıl.',
   'setup.enter_code': '6 haneli davet kodunu gir',
-  'setup.enter_host_code': 'Davet kodunu gir',
   'setup.enter_host_code_alt': 'QR kodunu tara veya kodu gir.',
   'setup.scan_qr': 'QR kodunu tara',
   'setup.camera_permission_denied': 'Kamera izni yok',
@@ -762,6 +764,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Yerel dosyalar ekle',
   'dialog.file_drop.message': '{{count}} dosya eklensin mi?',
   'dialog.file_drop.supported_message': 'Desteklenen {{count}} dosya eklensin mi?',
+  'dialog.file_drop.next': 'Çalma listesinin sonuna eklenir.',
   'dialog.files_not_added.title': '{{count}} dosya eklenemedi',
   'dialog.files_not_added.unsupported': 'Desteklenmeyen biçim',
   'dialog.files_not_added.playlist_full': 'Çalma listesi dolu',
@@ -780,6 +783,8 @@ const tr: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Hizmet bakımda',
   'dialog.return_home_title': 'Odadan ayrıl',
   'dialog.return_home_msg': 'Başlangıç ekranına dönmek istiyor musun?',
+  'dialog.leave_room_msg': 'Odadan ayrılmak istiyor musun?',
+  'dialog.return_home_next': 'Yeni bir oda oluşturabilir ya da mevcut bir odaya katılabilirsin.',
   'dialog.return_home_detail': 'Bağlantın kesilecek.',
   'dialog.return_home_host_detail': 'Çıkarsan oda kapanır ve herkesin bağlantısı kesilir.',
   'dialog.return_home_uploads': 'Yüklenmekte olan {{count}} medya öğesi iptal edilecek.',
@@ -829,7 +834,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.step_next': 'İleri',
   'dialog.step_back': 'Geri',
   'dialog.room_password_title': 'Oda şifresini gir',
-  'dialog.room_password_msg': 'Bu odaya katılmak için şifre gereklidir.',
+  'dialog.room_password_msg': 'Bu odaya katılmak için şifre gereklidir.\nŞifreyi oda sahibine sor.',
   'dialog.room_password_retry_msg': 'Şifre yanlış',
   'dialog.room_password_timeout_msg': 'Bağlantı zaman aşımına uğradı. Şifreyi tekrar gir.',
   'dialog.room_password_placeholder': '8 haneli şifre',
@@ -846,8 +851,10 @@ const tr: Record<I18nKey, string> = {
   // ─── PRO Rooms ──────────────────────────────────────────────
   // English fallback for the new PRO account confirmation copy.
   'pro.activation_account_title': 'Bu PRO odası için bir hesap seç',
-  'pro.activation_account_message': 'Bu oda “{{name}}” hesabına kaydedilsin mi?',
-  'pro.activation_account_login_message': 'Bu odayı kaydetmek istediğin hesapla oturum aç.',
+  'pro.activation_account_message':
+    'Bu oda “{{name}}” hesabına kaydedilsin mi?\nBu hesap oda sahibi olacak.',
+  'pro.activation_account_login_message':
+    'Bu odayı kaydetmek istediğin hesapla oturum aç.\nBu hesap oda sahibi olacak.',
   'pro.activation_account_continue': 'Kaydet',
   'pro.activation_account_switch': 'Başka hesap',
   'pro.activation_account_unavailable': 'Hesabın doğrulanamadı. Biraz sonra tekrar dene.',
@@ -874,7 +881,8 @@ const tr: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Bağlantının süresi dolmuş veya bağlantı daha önce kullanılmış. Gerekirse MUSIXQUARE’den yeni bir bağlantı iste.',
   'pro.not_ready_title': 'Bu PRO odası henüz hazır değil',
-  'pro.not_ready_message': 'Önce oda sahibinin etkinleştirmesi gerekiyor.',
+  'pro.not_ready_message':
+    'Önce oda sahibinin etkinleştirmesi gerekiyor.\nOda sahibi sensen aldığın bağlantıyı aç.',
   'pro.suspended_title': 'Bu PRO odası şu anda kullanılamıyor',
   'pro.suspended_message':
     'Oda sahibinden yardım iste. Odanın sahibi sensen contact@musixquare.com adresine yaz.',
@@ -883,12 +891,12 @@ const tr: Record<I18nKey, string> = {
   'pro.reconnecting': 'Yeniden bağlanılıyor...',
   'pro.connecting_server': 'Sunucuya bağlanılıyor...',
   'pro.pin_title': 'Oda parolası',
-  'pro.pin_message': 'Bu PRO odasının 8 haneli parolasını gir.',
+  'pro.pin_message': 'Bu odaya katılmak için parola gereklidir.\nParolayı oda sahibine sor.',
   'pro.pin_retry_message': 'Parola yanlış',
   'pro.pin_owner_login': 'Oda sahibi olarak oturum aç',
   'pro.pin_owner_login_other_account': 'Bu hesapla şifre olmadan katılamazsın',
   'pro.pin_change_title': 'Oda parolasını değiştir',
-  'pro.pin_change_message': '8 haneli yeni bir parola belirle.',
+  'pro.pin_change_message': 'Yeni bir parola belirle.\nYalnızca parolayı bilenler katılabilir.',
   'pro.pin_changed': 'Oda parolası değiştirildi',
   'pro.pin_enable_title': 'Oda parolası belirle',
   'pro.pin_enabled': 'Oda parolası belirlendi',
@@ -908,7 +916,8 @@ const tr: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'Başka bir cihazından yeni bir oda şifresi belirlendi, bu yüzden bu cihaz da odadan çıktı. Oda sahibi olarak şifre olmadan yeniden katılabilirsin.',
   'pro.removed_title': 'Odadan çıkarıldın',
-  'pro.removed_message': 'Oda sahibi veya bir yönetici seni bu odadan çıkardı.',
+  'pro.removed_message':
+    'Oda sahibi veya bir yönetici seni bu odadan çıkardı.\nBaşlangıç ekranına döneceksin.',
   'pro.device_removed_message':
     'Hesabınla oturum açmış başka bir cihaz, bu cihazın odayla bağlantısını kesti.',
   'pro.owner_only': 'Bunu yalnızca oda sahibi yapabilir',
@@ -923,7 +932,8 @@ const tr: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Çok fazla katılma denemesi yapıldı\n{{count}} dakika sonra tekrar dene',
   'pro.join_rate_limited_later': 'Çok fazla katılma denemesi yapıldı\nBiraz sonra tekrar dene',
   'pro.active_tab_title': 'Önceki bir bağlantı hâlâ mevcut',
-  'pro.active_tab_message': 'Burada devam edersen önceki bağlantı sonlandırılır.',
+  'pro.active_tab_message':
+    'Oda başka bir sekmede açık görünüyor.\nBurada devam edersen önceki bağlantı sonlandırılır.',
   'pro.active_tab_replaced': 'Bu PRO odası başka bir sekmede zaten açık',
   'pro.use_this_tab': 'Buradan devam',
   'pro.upload.maintenance': 'Hizmet şu anda bakımda. Biraz sonra tekrar dene.',

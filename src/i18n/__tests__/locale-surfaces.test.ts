@@ -146,7 +146,7 @@ describe('locale surface parity', () => {
     // The lone windows: the sign-in window, the missing page and the page
     // without internet (src/ui/__tests__/notice-window.test.ts reads them).
     for (const [source, file, name, texts] of [
-      [accountSource, 'browser/classic-runtime/account-complete.ts', 'translations', 8],
+      [accountSource, 'browser/classic-runtime/account-complete.ts', 'translations', 9],
       [noticeSource, 'browser/classic-runtime/notice-page.ts', 'notFound', 3],
       [noticeSource, 'browser/classic-runtime/notice-page.ts', 'offline', 3],
     ] as const) {

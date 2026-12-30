@@ -16,7 +16,7 @@ const nl: Record<I18nKey, string> = {
   'app.search_description':
     'Maak van telefoons, tablets en computers één gesynchroniseerd draadloos audiosysteem. Speel muziek, YouTube en systeemaudio samen af in je browser, zonder iets te installeren.',
   'app.start_failed': 'De app kon niet worden gestart',
-  'app.start_failed_hint': 'Controleer je internetverbinding en probeer het opnieuw.',
+  'app.start_failed_hint': 'Controleer je internetverbinding\nen probeer het opnieuw.',
   'app.javascript_title': 'Schakel JavaScript in',
   'app.javascript_required':
     'MUSIXQUARE heeft JavaScript nodig. Schakel JavaScript in via de instellingen van je browser en probeer het opnieuw.',
@@ -68,7 +68,7 @@ const nl: Record<I18nKey, string> = {
   'account.unavailable': 'Inloggen is tijdelijk niet beschikbaar. Je kunt zonder account doorgaan.',
   'account.still_unavailable': 'Inloggen is nog niet beschikbaar',
   'account.account_title': 'Account',
-  'account.stats_sessions_label': 'Bijgewoonde sessies',
+  'account.stats_sessions_label': 'Bezochte kamers',
   'account.stats_listening_label': 'Luistertijd',
   'account.stats_tracks_label': 'Afgespeelde media',
   'account.stats_count_value': '{{count}}',
@@ -307,14 +307,16 @@ const nl: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Beheerdersrechten toekennen aan {{name}}',
   'connect.kick_member_aria': '{{name}} verwijderen',
   'connect.kick_device_aria': '{{name}} verwijderen',
-  'connect.administrator_revoke_title': 'Beheerdersrechten intrekken?',
+  'connect.administrator_revoke_title': 'Beheerdersrechten intrekken',
   'connect.administrator_revoke_message': 'Beheerdersrechten van {{name}} intrekken?',
+  'connect.administrator_revoke_next': 'Deze persoon blijft wel in de kamer.',
   'connect.permissions_title': 'Rechten van {{name}}',
   'connect.permission_media_add': 'Media beheren',
   'connect.permission_playback_control': 'Afspelen bedienen',
   'connect.permission_members_kick': 'Leden verwijderen',
   'connect.permission_chat_notice': 'Chataankondigingen plaatsen',
-  'connect.kick_member_message': 'Alle apparaten verwijderen die als {{name}} zijn verbonden?',
+  'connect.kick_member_message':
+    'Alle apparaten verwijderen die als {{name}} zijn verbonden?\nWie de code kent, kan weer deelnemen.',
   'connect.device_toggle': 'Verbonden apparaten van {{name}}',
   'connect.device_label': '{{platform}}-apparaat ({{code}})',
   'connect.device_label_other': 'Ander apparaat ({{code}})',
@@ -323,10 +325,12 @@ const nl: Record<I18nKey, string> = {
   'connect.generating_qr': 'QR-code maken...',
   'connect.qr_load_failed': 'De QR-code kon niet worden geladen',
   'connect.kick_title': 'Apparaat verwijderen',
-  'connect.kick_message': '{{name}} uit de kamer verwijderen?',
+  'connect.kick_message':
+    '{{name}} uit de kamer verwijderen?\nWie de code kent, kan weer deelnemen.',
   'connect.kick_yes': 'Verwijderen',
   'connect.kicked_title': 'Verwijderd',
-  'connect.kicked_message': 'De host of een beheerder heeft je verwijderd.',
+  'connect.kicked_message':
+    'De host of een beheerder heeft je verwijderd.\nJe gaat terug naar het startscherm.',
   'connect.copy_invite_link': 'Uitnodiging kopiëren',
   'connect.link_copied': 'Uitnodigingslink gekopieerd',
   'connect.code_copied': 'Uitnodigingscode gekopieerd',
@@ -405,7 +409,6 @@ const nl: Record<I18nKey, string> = {
   'setup.greeting': 'Hallo!',
   'setup.hello_select_role': 'Maak een kamer of neem deel aan een bestaande kamer.',
   'setup.enter_code': 'Voer de 6-cijferige uitnodigingscode in',
-  'setup.enter_host_code': 'Voer de uitnodigingscode in',
   'setup.enter_host_code_alt': 'Scan de QR-code of voer de code in.',
   'setup.scan_qr': 'QR-code scannen',
   'setup.camera_permission_denied': 'Geen toestemming voor de camera',
@@ -803,6 +806,7 @@ const nl: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Lokale bestanden toevoegen',
   'dialog.file_drop.message': '{{count}} bestanden toevoegen?',
   'dialog.file_drop.supported_message': '{{count}} ondersteunde bestanden toevoegen?',
+  'dialog.file_drop.next': 'Wat je toevoegt, komt onderaan de lijst.',
   'dialog.files_not_added.title': '{{count}} bestanden konden niet worden toegevoegd',
   'dialog.files_not_added.unsupported': 'Niet-ondersteunde indeling',
   'dialog.files_not_added.playlist_full': 'Afspeellijst vol',
@@ -821,6 +825,8 @@ const nl: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Service in onderhoud',
   'dialog.return_home_title': 'Kamer verlaten',
   'dialog.return_home_msg': 'Terug naar het startscherm?',
+  'dialog.leave_room_msg': 'Wil je de kamer verlaten?',
+  'dialog.return_home_next': 'Je kunt een nieuwe kamer maken of deelnemen aan een bestaande kamer.',
   'dialog.return_home_detail': 'De verbinding met de huidige kamer wordt verbroken.',
   'dialog.return_home_host_detail':
     'Als je weggaat, wordt de kamer gesloten en wordt de verbinding van iedereen verbroken.',
@@ -874,7 +880,8 @@ const nl: Record<I18nKey, string> = {
   'dialog.step_next': 'Volgende',
   'dialog.step_back': 'Terug',
   'dialog.room_password_title': 'Kamerwachtwoord invoeren',
-  'dialog.room_password_msg': 'Je hebt een wachtwoord nodig om aan deze kamer deel te nemen.',
+  'dialog.room_password_msg':
+    'Je hebt een wachtwoord nodig om aan deze kamer deel te nemen.\nVraag de host om het wachtwoord.',
   'dialog.room_password_retry_msg': 'Dat wachtwoord klopt niet',
   'dialog.room_password_timeout_msg': 'Verbinding duurde te lang. Voer het wachtwoord opnieuw in.',
   'dialog.room_password_placeholder': '8-cijferig wachtwoord',
@@ -890,9 +897,10 @@ const nl: Record<I18nKey, string> = {
 
   // ─── PRO Rooms ──────────────────────────────────────────────
   'pro.activation_account_title': 'Kies een account voor deze PRO-kamer',
-  'pro.activation_account_message': 'Deze kamer registreren op het account “{{name}}”?',
+  'pro.activation_account_message':
+    'Deze kamer registreren op het account “{{name}}”?\nDat account wordt de kamereigenaar.',
   'pro.activation_account_login_message':
-    'Log in met het account waarop je deze kamer wilt registreren.',
+    'Log in met het account waarop je deze kamer wilt registreren.\nDat account wordt de kamereigenaar.',
   'pro.activation_account_continue': 'Registreren',
   'pro.activation_account_switch': 'Ander account',
   'pro.activation_account_unavailable':
@@ -920,7 +928,8 @@ const nl: Record<I18nKey, string> = {
   'pro.new_link_message':
     'De link is verlopen of al gebruikt. Vraag MUSIXQUARE indien nodig om een nieuwe link.',
   'pro.not_ready_title': 'Deze PRO-kamer is nog niet klaar',
-  'pro.not_ready_message': 'De kamereigenaar moet deze eerst activeren.',
+  'pro.not_ready_message':
+    'De kamereigenaar moet deze eerst activeren.\nBen jij dat, open dan de link die je kreeg.',
   'pro.suspended_title': 'Deze PRO-kamer is niet beschikbaar',
   'pro.suspended_message':
     'Neem contact op met de kamereigenaar. Mail naar contact@musixquare.com als de kamer van jou is.',
@@ -929,12 +938,13 @@ const nl: Record<I18nKey, string> = {
   'pro.reconnecting': 'Opnieuw verbinden...',
   'pro.connecting_server': 'Verbinden met de server...',
   'pro.pin_title': 'Kamerwachtwoord invoeren',
-  'pro.pin_message': 'Voer het 8-cijferige wachtwoord van deze PRO-kamer in.',
+  'pro.pin_message':
+    'Je hebt een wachtwoord nodig om aan deze kamer deel te nemen.\nVraag het aan de kamereigenaar.',
   'pro.pin_retry_message': 'Het wachtwoord klopt niet',
   'pro.pin_owner_login': 'Inloggen als kamereigenaar',
   'pro.pin_owner_login_other_account': 'Dit account kan niet deelnemen zonder het wachtwoord',
   'pro.pin_change_title': 'Kamerwachtwoord wijzigen',
-  'pro.pin_change_message': 'Stel een nieuw wachtwoord van 8 cijfers in.',
+  'pro.pin_change_message': 'Stel een nieuw wachtwoord in.\nAlleen wie het kent, kan deelnemen.',
   'pro.pin_changed': 'Kamerwachtwoord gewijzigd',
   'pro.pin_enable_title': 'Kamerwachtwoord instellen',
   'pro.pin_enabled': 'Kamerwachtwoord ingesteld',
@@ -954,7 +964,8 @@ const nl: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'Er is op een ander apparaat van je een nieuw kamerwachtwoord ingesteld, dus dit apparaat heeft de kamer ook verlaten. Als kamereigenaar kun je zonder wachtwoord opnieuw deelnemen.',
   'pro.removed_title': 'Verwijderd uit deze kamer',
-  'pro.removed_message': 'De kamereigenaar of een beheerder heeft je uit deze kamer verwijderd.',
+  'pro.removed_message':
+    'De kamereigenaar of een beheerder heeft je uit deze kamer verwijderd.\nJe gaat terug naar het startscherm.',
   'pro.device_removed_message':
     'Een ander apparaat dat met je account is ingelogd, heeft dit apparaat losgekoppeld van de kamer.',
   'pro.owner_only': 'Alleen de kamereigenaar kan dit doen',
@@ -971,7 +982,8 @@ const nl: Record<I18nKey, string> = {
     'Te veel pogingen om deel te nemen\nProbeer het over {{count}} minuten opnieuw',
   'pro.join_rate_limited_later': 'Te veel pogingen om deel te nemen\nProbeer het straks opnieuw',
   'pro.active_tab_title': 'Er is nog een eerdere verbinding',
-  'pro.active_tab_message': 'Als je hier doorgaat, wordt de eerdere verbinding verbroken.',
+  'pro.active_tab_message':
+    'Deze kamer lijkt open in een ander tabblad.\nAls je hier doorgaat, wordt de eerdere verbinding verbroken.',
   'pro.active_tab_replaced': 'Deze PRO-kamer is al geopend in een ander tabblad',
   'pro.use_this_tab': 'Hier doorgaan',
   'pro.upload.maintenance': 'De service is in onderhoud. Probeer het straks opnieuw.',

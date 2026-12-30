@@ -402,7 +402,17 @@ describe('app UX markup contract', () => {
       ['nav-settings', 'nav.settings_compact'],
     ] as const;
 
-    expect(joinInput?.getAttribute('aria-describedby')).toBe('setup-guest-error');
+    // The line under the code says what to type before anything goes wrong
+    // (owner decision 2026-12-30).
+    const joinHint = appDocument.getElementById('setup-guest-hint');
+    expect(joinInput?.getAttribute('aria-describedby')).toBe('setup-guest-hint');
+    expect(joinInput?.nextElementSibling?.className).toBe('setup-code-line');
+    expect(joinHint?.parentElement).toBe(joinInput?.nextElementSibling);
+    expect(joinHint?.getAttribute('data-i18n')).toBe('setup.six_digit_enter');
+    expect(joinHint?.hidden).toBe(false);
+    // An error stands in the same place.
+    expect(joinHint?.nextElementSibling?.id).toBe('setup-guest-error');
+    expect(appDocument.getElementById('setup-guest-error')?.hidden).toBe(true);
     expect(appDocument.getElementById('setup-room-type-info')).toBeNull();
     expect(appDocument.getElementById('center-role-guide')).toBeNull();
     expect(appDocument.getElementById('media-local-file-description')).toBeNull();
@@ -1053,7 +1063,7 @@ describe('app UX markup contract', () => {
     expect(editor?.classList.contains('chat-input')).toBe(true);
     expect(editor?.parentElement?.classList.contains('chat-input-wrapper')).toBe(true);
     expect(declarationsForSelector('.sync-manual-input-wrapper').join('\n')).toMatch(
-      /margin-bottom:\s*20px;\s*padding-bottom:\s*0;/u,
+      /margin-bottom:\s*calc\(20px - var\(--dialog-squeeze\) \* 0\.08\);\s*padding-bottom:\s*0;/u,
     );
     expect(appStylesheet).toMatch(/\.sync-manual-input\s*\{[\s\S]*?text-align:\s*center;/u);
     expect(appStylesheet).toMatch(/\.sync-manual-input\s*\{[\s\S]*?padding-block:\s*8px;/u);

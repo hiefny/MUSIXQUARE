@@ -126,6 +126,7 @@ import {
 import { initEmailCopyLinks } from './ui/copy-email.ts';
 import { initToast } from './ui/toast.ts';
 import { showDialog } from './ui/dialog.ts';
+import { initDialogFit } from './ui/dialog-fit.ts';
 import { getFeatureRefreshMessage } from './ui/feature-refresh-message.ts';
 import { confirmLeaveSession } from './ui/leave-session-confirmation.ts';
 import { createLongBackgroundWarning } from './ui/long-background-warning.ts';
@@ -1338,6 +1339,7 @@ async function bootstrap(): Promise<void> {
 
   // 2. Core UI init (must run before other UI modules)
   safeInit('OverlayObservers', initOverlayObservers);
+  safeInit('DialogFit', initDialogFit);
   safeInit('Toast', initToast);
   safeInit('EmailCopy', initEmailCopyLinks);
   safeInit('Tabs', initTabs);

@@ -685,6 +685,25 @@ describe('showToast', () => {
     expect(toast.classList.contains('show')).toBe(false);
   });
 
+  it.each([
+    ['Korean', '가'.repeat(30), 3000],
+    ['Japanese', `${'あ'.repeat(10)}${'ア'.repeat(10)}${'漢'.repeat(10)}`, 3000],
+    ['Chinese', '字'.repeat(30), 3000],
+    // Letters of other scripts, digits, spaces and marks in it count once.
+    ['Korean with a Latin name', `"${'x'.repeat(18)}" ${'가'.repeat(20)}`, 3050],
+    ['a short Korean notice', '가'.repeat(20), 2000],
+    ['a very long Korean notice', '가'.repeat(90), 7000],
+  ])('gives %s twice the time for each of its characters', (_name, text, shownMs) => {
+    // Owner decision 2026-12-30: the same notice takes about half as many
+    // characters there, and it used to leave before it was read.
+    const toast = document.getElementById('toast')!;
+    showToast(text);
+    vi.advanceTimersByTime(shownMs - 1);
+    expect(toast.classList.contains('show')).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(toast.classList.contains('show')).toBe(false);
+  });
+
   it('never shortens a requested display time', () => {
     const toast = document.getElementById('toast')!;
     showToast('Camera preview did not start', { durationMs: 6000 });
@@ -1446,7 +1465,7 @@ describe('header loader layout contract', () => {
     expect(headerRules).toMatch(/padding:\s*0;/);
     expect(safeContentRules).toMatch(/position:\s*absolute;/);
     expect(safeContentRules).toMatch(
-      /inset:\s*var\(--safe-top\) var\(--safe-physical-right\) 0 var\(--safe-physical-left\);/,
+      /top:\s*var\(--safe-top\);\s*right:\s*var\(--safe-physical-right\);\s*bottom:\s*0;\s*left:\s*var\(--safe-physical-left\);/,
     );
     expect(safeContentRules).toMatch(/padding:\s*0 24px;/);
     expect(safeContentRules).toMatch(/overflow:\s*hidden;/);
@@ -1495,7 +1514,7 @@ describe('header loader layout contract', () => {
     expect(baseLoaderRules).toMatch(/right:\s*calc\(24px \+ var\(--header-actions-inset, 0px\)\);/);
     expect(baseLoaderRules).toMatch(/width:\s*auto;/);
     expect(compactSafeContentRules).toMatch(
-      /inset:\s*var\(--safe-top\) var\(--safe-physical-right\) var\(--safe-bottom\) 0;/,
+      /top:\s*var\(--safe-top\);\s*right:\s*var\(--safe-physical-right\);\s*bottom:\s*var\(--safe-bottom\);\s*left:\s*0;/,
     );
     expect(compactSafeContentRules).toMatch(/padding:\s*29px 16px 0;/);
     // The role row's gap from the screen's bottom edge matches the wordmark's

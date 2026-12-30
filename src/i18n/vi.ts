@@ -14,7 +14,7 @@ const vi: Record<I18nKey, string> = {
   'app.search_description':
     'Biến điện thoại, máy tính bảng và máy tính thành một hệ thống âm thanh không dây đồng bộ. Cùng phát nhạc, YouTube và âm thanh hệ thống ngay trong trình duyệt mà không cần cài đặt.',
   'app.start_failed': 'Không thể khởi động ứng dụng',
-  'app.start_failed_hint': 'Vui lòng kiểm tra kết nối internet rồi thử lại.',
+  'app.start_failed_hint': 'Vui lòng kiểm tra kết nối internet\nrồi thử lại.',
   'app.javascript_title': 'Hãy bật JavaScript',
   'app.javascript_required':
     'MUSIXQUARE cần JavaScript. Hãy bật JavaScript trong cài đặt trình duyệt rồi thử lại.',
@@ -300,14 +300,16 @@ const vi: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Cấp quyền quản trị cho {{name}}',
   'connect.kick_member_aria': 'Mời {{name}} ra khỏi phòng',
   'connect.kick_device_aria': 'Mời {{name}} ra khỏi phòng',
-  'connect.administrator_revoke_title': 'Thu hồi quyền quản trị?',
+  'connect.administrator_revoke_title': 'Thu hồi quyền quản trị',
   'connect.administrator_revoke_message': 'Thu hồi quyền quản trị của {{name}}?',
+  'connect.administrator_revoke_next': 'Người này vẫn ở lại trong phòng.',
   'connect.permissions_title': 'Quyền của {{name}}',
   'connect.permission_media_add': 'Quản lý nội dung',
   'connect.permission_playback_control': 'Điều khiển phát',
   'connect.permission_members_kick': 'Mời thành viên ra',
   'connect.permission_chat_notice': 'Đăng thông báo trò chuyện',
-  'connect.kick_member_message': 'Mời tất cả thiết bị đang kết nối với tên {{name}} ra khỏi phòng?',
+  'connect.kick_member_message':
+    'Mời tất cả thiết bị đang kết nối với tên {{name}} ra khỏi phòng?\nVẫn có thể tham gia lại bằng mã mời.',
   'connect.device_toggle': 'Thiết bị đã kết nối của {{name}}',
   'connect.device_label': 'Thiết bị {{platform}} ({{code}})',
   'connect.device_label_other': 'Thiết bị khác ({{code}})',
@@ -316,10 +318,11 @@ const vi: Record<I18nKey, string> = {
   'connect.generating_qr': 'Đang tạo mã QR...',
   'connect.qr_load_failed': 'Không thể tải mã QR',
   'connect.kick_title': 'Mời thiết bị ra khỏi phòng',
-  'connect.kick_message': 'Mời {{name}} ra khỏi phòng?',
+  'connect.kick_message': 'Mời {{name}} ra khỏi phòng?\nVẫn có thể tham gia lại bằng mã mời.',
   'connect.kick_yes': 'Mời ra',
   'connect.kicked_title': 'Đã bị mời ra',
-  'connect.kicked_message': 'Chủ phòng hoặc quản trị viên đã mời bạn ra khỏi phòng.',
+  'connect.kicked_message':
+    'Chủ phòng hoặc quản trị viên đã mời bạn ra khỏi phòng.\nBạn sẽ quay lại màn hình bắt đầu.',
   'connect.copy_invite_link': 'Sao chép liên kết mời',
   'connect.link_copied': 'Đã sao chép liên kết mời',
   'connect.code_copied': 'Đã sao chép mã mời',
@@ -396,7 +399,6 @@ const vi: Record<I18nKey, string> = {
   'setup.greeting': 'Xin chào!',
   'setup.hello_select_role': 'Tạo phòng hoặc tham gia một phòng có sẵn.',
   'setup.enter_code': 'Nhập mã mời gồm 6 chữ số',
-  'setup.enter_host_code': 'Nhập mã mời',
   'setup.enter_host_code_alt': 'Quét mã QR hoặc nhập mã.',
   'setup.scan_qr': 'Quét mã QR',
   'setup.camera_permission_denied': 'Chưa cấp quyền truy cập camera',
@@ -664,6 +666,7 @@ const vi: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Thêm tệp trên thiết bị',
   'dialog.file_drop.message': 'Thêm {{count}} tệp?',
   'dialog.file_drop.supported_message': 'Thêm {{count}} tệp được hỗ trợ?',
+  'dialog.file_drop.next': 'Tệp mới sẽ nằm ở cuối danh sách phát.',
   'dialog.files_not_added.title': 'Không thể thêm {{count}} tệp',
   'dialog.files_not_added.unsupported': 'Định dạng không được hỗ trợ',
   'dialog.files_not_added.playlist_full': 'Danh sách phát đã đầy',
@@ -682,6 +685,8 @@ const vi: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Dịch vụ đang được bảo trì',
   'dialog.return_home_title': 'Rời phòng',
   'dialog.return_home_msg': 'Quay lại màn hình bắt đầu?',
+  'dialog.leave_room_msg': 'Bạn muốn rời phòng?',
+  'dialog.return_home_next': 'Bạn có thể tạo phòng mới hoặc tham gia một phòng có sẵn.',
   'dialog.return_home_detail': 'Bạn sẽ ngắt kết nối khỏi phòng hiện tại.',
   'dialog.return_home_host_detail':
     'Nếu bạn rời đi, phòng sẽ đóng và mọi người sẽ bị ngắt kết nối.',
@@ -730,7 +735,8 @@ const vi: Record<I18nKey, string> = {
   'dialog.step_next': 'Tiếp theo',
   'dialog.step_back': 'Quay lại',
   'dialog.room_password_title': 'Nhập mật khẩu phòng',
-  'dialog.room_password_msg': 'Cần mật khẩu để tham gia phòng này.',
+  'dialog.room_password_msg':
+    'Cần mật khẩu để tham gia phòng này.\nHãy hỏi chủ phòng để biết mật khẩu.',
   'dialog.room_password_retry_msg': 'Mật khẩu không khớp',
   'dialog.room_password_timeout_msg': 'Kết nối đã hết thời gian chờ. Hãy nhập lại mật khẩu.',
   'dialog.room_password_placeholder': 'Mật khẩu 8 chữ số',
@@ -746,9 +752,10 @@ const vi: Record<I18nKey, string> = {
 
   // ─── PRO Rooms ──────────────────────────────────────────────
   'pro.activation_account_title': 'Chọn tài khoản cho phòng PRO này',
-  'pro.activation_account_message': 'Đăng ký phòng này vào tài khoản “{{name}}”?',
+  'pro.activation_account_message':
+    'Đăng ký phòng này vào tài khoản “{{name}}”?\nTài khoản đó sẽ trở thành chủ phòng.',
   'pro.activation_account_login_message':
-    'Hãy đăng nhập vào tài khoản mà bạn muốn đăng ký phòng này.',
+    'Hãy đăng nhập vào tài khoản mà bạn muốn đăng ký phòng này.\nTài khoản đó sẽ trở thành chủ phòng.',
   'pro.activation_account_continue': 'Đăng ký',
   'pro.activation_account_switch': 'Tài khoản khác',
   'pro.activation_account_unavailable':
@@ -776,7 +783,8 @@ const vi: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Liên kết đã hết hạn hoặc đã được sử dụng. Nếu cần, hãy yêu cầu MUSIXQUARE cấp liên kết mới.',
   'pro.not_ready_title': 'Phòng PRO này chưa sẵn sàng',
-  'pro.not_ready_message': 'Chủ phòng cần kích hoạt phòng trước.',
+  'pro.not_ready_message':
+    'Chủ phòng cần kích hoạt phòng trước.\nNếu đó là bạn, hãy mở liên kết đã nhận.',
   'pro.suspended_title': 'Phòng PRO này hiện không khả dụng',
   'pro.suspended_message':
     'Hãy liên hệ với chủ phòng. Nếu bạn là chủ phòng, hãy liên hệ contact@musixquare.com.',
@@ -785,12 +793,12 @@ const vi: Record<I18nKey, string> = {
   'pro.reconnecting': 'Đang kết nối lại...',
   'pro.connecting_server': 'Đang kết nối với máy chủ...',
   'pro.pin_title': 'Nhập mật khẩu phòng',
-  'pro.pin_message': 'Nhập mật khẩu 8 chữ số của phòng PRO này.',
+  'pro.pin_message': 'Cần mật khẩu để tham gia phòng này.\nHãy hỏi chủ phòng để biết mật khẩu.',
   'pro.pin_retry_message': 'Mật khẩu không đúng',
   'pro.pin_owner_login': 'Đăng nhập với tư cách chủ phòng',
   'pro.pin_owner_login_other_account': 'Tài khoản này không thể vào phòng nếu không có mật khẩu',
   'pro.pin_change_title': 'Đổi mật khẩu phòng',
-  'pro.pin_change_message': 'Đặt mật khẩu mới gồm 8 chữ số.',
+  'pro.pin_change_message': 'Đặt mật khẩu mới.\nChỉ người biết mật khẩu mới vào được.',
   'pro.pin_changed': 'Đã đổi mật khẩu phòng',
   'pro.pin_enable_title': 'Đặt mật khẩu phòng',
   'pro.pin_enabled': 'Đã đặt mật khẩu phòng',
@@ -810,12 +818,13 @@ const vi: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'Mật khẩu mới của phòng đã được đặt trên một thiết bị khác của bạn nên thiết bị này cũng đã rời phòng. Là chủ phòng, bạn có thể vào lại mà không cần mật khẩu.',
   'pro.removed_title': 'Bạn đã bị mời ra khỏi phòng',
-  'pro.removed_message': 'Chủ phòng hoặc quản trị viên đã mời bạn ra khỏi phòng này.',
+  'pro.removed_message':
+    'Chủ phòng hoặc quản trị viên đã mời bạn ra khỏi phòng này.\nBạn sẽ quay lại màn hình bắt đầu.',
   'pro.device_removed_message':
     'Một thiết bị khác đang đăng nhập bằng tài khoản của bạn đã ngắt kết nối thiết bị này khỏi phòng.',
   'pro.owner_only': 'Chỉ chủ phòng mới có thể thực hiện',
   'pro.transfer_done_title': 'Bạn hiện là chủ phòng này',
-  'pro.transfer_done_message': 'Mật khẩu phòng đang tắt. Bạn có thể đặt trong thẻ Kết nối.',
+  'pro.transfer_done_message': 'Mật khẩu phòng đang tắt.\nBạn có thể đặt trong thẻ Kết nối.',
   'pro.connect_failed': 'Không thể kết nối với phòng PRO',
   'pro.maintenance_notice': 'Dịch vụ đang được bảo trì',
   'pro.track_load_failed': 'Không thể tải mục',
@@ -825,7 +834,8 @@ const vi: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Có quá nhiều lượt thử tham gia\nHãy thử lại sau {{count}} phút',
   'pro.join_rate_limited_later': 'Có quá nhiều lượt thử tham gia\nHãy thử lại sau một lát',
   'pro.active_tab_title': 'Kết nối trước vẫn còn',
-  'pro.active_tab_message': 'Tiếp tục tại đây sẽ ngắt kết nối trước đó.',
+  'pro.active_tab_message':
+    'Có vẻ phòng này đang mở ở thẻ khác.\nTiếp tục tại đây sẽ ngắt kết nối trước đó.',
   'pro.active_tab_replaced': 'Phòng PRO này đã được mở trong thẻ khác',
   'pro.use_this_tab': 'Tiếp tục ở đây',
   'pro.upload.maintenance': 'Dịch vụ đang được bảo trì. Hãy thử lại sau một lát.',

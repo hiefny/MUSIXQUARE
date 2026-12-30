@@ -58,7 +58,7 @@ describe('tab title marquee', () => {
     window.history.replaceState(null, '', '/123456');
     const card = document.createElement('meta');
     card.setAttribute('property', 'og:title');
-    card.content = 'MUSIXQUARE · Session 123456';
+    card.content = 'MUSIXQUARE · Room 123456';
     document.head.appendChild(card);
     dispose = initTabTitleMarquee();
     expect(document.title).toBe('MUSIXQUARE');

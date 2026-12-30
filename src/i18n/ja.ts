@@ -15,7 +15,7 @@ const ja: Record<I18nKey, string> = {
   'app.search_description':
     'スマートフォン、タブレット、パソコンをつないで、同期再生する1つのワイヤレスオーディオシステムに。音楽、YouTube、システムオーディオを、インストール不要でブラウザから一緒に再生できます。',
   'app.start_failed': 'アプリを起動できませんでした',
-  'app.start_failed_hint': 'インターネット接続を確認して、もう一度お試しください。',
+  'app.start_failed_hint': 'インターネット接続を確認して、\nもう一度お試しください。',
   'app.javascript_title': 'JavaScriptを有効にしてください',
   'app.javascript_required':
     'MUSIXQUAREを使うにはJavaScriptが必要です。ブラウザの設定でJavaScriptを有効にして、もう一度お試しください。',
@@ -67,7 +67,7 @@ const ja: Record<I18nKey, string> = {
   'account.unavailable': '現在ログインを利用できません。ログインせずに続けられます。',
   'account.still_unavailable': 'まだログインできません',
   'account.account_title': 'アカウント',
-  'account.stats_sessions_label': '参加したセッション',
+  'account.stats_sessions_label': '参加したルーム',
   'account.stats_listening_label': '再生時間',
   'account.stats_tracks_label': '再生したメディア',
   'account.stats_count_value': '{{count}}',
@@ -304,14 +304,16 @@ const ja: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': '{{name}}に管理者権限を付与',
   'connect.kick_member_aria': '{{name}}を退出させる',
   'connect.kick_device_aria': '{{name}}を退出させる',
-  'connect.administrator_revoke_title': '管理者権限を解除しますか？',
+  'connect.administrator_revoke_title': '管理者権限を解除',
   'connect.administrator_revoke_message': '{{name}}の管理者権限を解除しますか？',
+  'connect.administrator_revoke_next': '解除しても、ルームには残ります。',
   'connect.permissions_title': '{{name}}の権限',
   'connect.permission_media_add': 'メディアを管理',
   'connect.permission_playback_control': '再生を操作',
   'connect.permission_members_kick': 'メンバーを退出させる',
   'connect.permission_chat_notice': 'チャットにお知らせを投稿',
-  'connect.kick_member_message': '{{name}}として接続中のすべてのデバイスを退出させますか？',
+  'connect.kick_member_message':
+    '{{name}}として接続中のすべてのデバイスを退出させますか？\n招待コードがあれば再入室できます。',
   'connect.device_toggle': '{{name}}の接続デバイス',
   'connect.device_label': '{{platform}}デバイス（{{code}}）',
   'connect.device_label_other': 'その他のデバイス（{{code}}）',
@@ -320,10 +322,11 @@ const ja: Record<I18nKey, string> = {
   'connect.generating_qr': 'QRコードを生成中...',
   'connect.qr_load_failed': 'QRコードを読み込めませんでした',
   'connect.kick_title': 'デバイスを退出させる',
-  'connect.kick_message': '{{name}}をルームから退出させますか？',
+  'connect.kick_message':
+    '{{name}}をルームから退出させますか？\n招待コードがあれば再入室できます。',
   'connect.kick_yes': '退出させる',
   'connect.kicked_title': '強制退出',
-  'connect.kicked_message': 'ホストまたは管理者により退出させられました。',
+  'connect.kicked_message': 'ホストまたは管理者により退出させられました。\n開始画面に戻ります。',
   'connect.copy_invite_link': '招待リンクをコピー',
   'connect.link_copied': '招待リンクをコピーしました',
   'connect.code_copied': '招待コードをコピーしました',
@@ -400,7 +403,6 @@ const ja: Record<I18nKey, string> = {
   'setup.greeting': 'こんにちは！',
   'setup.hello_select_role': 'ルームを作成するか、既存のルームに参加してください。',
   'setup.enter_code': '6桁の招待コードを入力',
-  'setup.enter_host_code': '招待コードを入力',
   'setup.enter_host_code_alt': 'QRコードをスキャンするか、コードを入力してください。',
   'setup.scan_qr': 'QRコードをスキャン',
   'setup.camera_permission_denied': 'カメラの使用が許可されていません',
@@ -676,6 +678,7 @@ const ja: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'ローカルファイルを追加',
   'dialog.file_drop.message': '{{count}}個のファイルを追加しますか？',
   'dialog.file_drop.supported_message': '対応しているファイル{{count}}個を追加しますか？',
+  'dialog.file_drop.next': 'プレイリストの最後に追加されます。',
   'dialog.files_not_added.title': '{{count}}個のファイルを追加できませんでした',
   'dialog.files_not_added.unsupported': '未対応の形式',
   'dialog.files_not_added.playlist_full': '再生リストがいっぱい',
@@ -694,11 +697,13 @@ const ja: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'サービスメンテナンス中',
   'dialog.return_home_title': 'ルームから退出',
   'dialog.return_home_msg': '開始画面に戻りますか？',
+  'dialog.leave_room_msg': 'ルームから退出しますか？',
+  'dialog.return_home_next': '新しいルームを作成するか、既存のルームに参加できます。',
   'dialog.return_home_detail': '現在のルームから切断されます。',
   'dialog.return_home_host_detail': '退出するとルームが終了し、全員の接続が切れます。',
   'dialog.return_home_uploads': 'アップロード中のトラック{{count}}件はキャンセルされます。',
   'dialog.leaving_session': 'ルームを退出中...',
-  'dialog.refreshing_session': 'セッションを再読み込みしています...',
+  'dialog.refreshing_session': 'ルームを再読み込みしています...',
   'dialog.background_resume_title': 'アプリが一時的にバックグラウンドへ移動しました',
   'dialog.audio_recovery_title': 'オーディオが一時的に止まりました',
   'dialog.audio_recovery_message':
@@ -745,7 +750,8 @@ const ja: Record<I18nKey, string> = {
   'dialog.step_next': '次へ',
   'dialog.step_back': '戻る',
   'dialog.room_password_title': 'ルームパスワードを入力',
-  'dialog.room_password_msg': 'このルームに参加するにはパスワードが必要です。',
+  'dialog.room_password_msg':
+    'このルームに参加するにはパスワードが必要です。\nパスワードはホストに聞いてください。',
   'dialog.room_password_retry_msg': 'パスワードが一致しません',
   'dialog.room_password_timeout_msg':
     '接続がタイムアウトしました。パスワードを再入力してください。',
@@ -762,8 +768,10 @@ const ja: Record<I18nKey, string> = {
 
   // ─── PRO Rooms ──────────────────────────────────────────────
   'pro.activation_account_title': 'このPROルームを登録するアカウント',
-  'pro.activation_account_message': 'アカウント「{{name}}」にこのルームを登録しますか？',
-  'pro.activation_account_login_message': 'このルームを登録するアカウントでログインしてください。',
+  'pro.activation_account_message':
+    'アカウント「{{name}}」にこのルームを登録しますか？\nそのアカウントがオーナーになります。',
+  'pro.activation_account_login_message':
+    'このルームを登録するアカウントでログインしてください。\nそのアカウントがオーナーになります。',
   'pro.activation_account_continue': '登録',
   'pro.activation_account_switch': '別のアカウント',
   'pro.activation_account_unavailable':
@@ -791,7 +799,8 @@ const ja: Record<I18nKey, string> = {
   'pro.new_link_message':
     'リンクの有効期限が切れているか、すでに使用されています。必要な場合はMUSIXQUAREに新しいリンクを依頼してください。',
   'pro.not_ready_title': 'まだ準備中のPROルームです',
-  'pro.not_ready_message': 'ルームのオーナーが先に有効化する必要があります。',
+  'pro.not_ready_message':
+    'ルームのオーナーが先に有効化する必要があります。\nオーナーなら届いたリンクから開けます。',
   'pro.suspended_title': 'このPROルームは現在利用できません',
   'pro.suspended_message':
     'ルームのオーナーにお問い合わせください。ご自身がオーナーの場合はcontact@musixquare.comまでお問い合わせください。',
@@ -800,12 +809,14 @@ const ja: Record<I18nKey, string> = {
   'pro.reconnecting': '再接続中...',
   'pro.connecting_server': 'サーバーに接続中...',
   'pro.pin_title': 'ルームのパスワードを入力',
-  'pro.pin_message': 'このPROルームの8桁のパスワードを入力してください。',
+  'pro.pin_message':
+    'このルームに参加するにはパスワードが必要です。\nパスワードはオーナーに聞いてください。',
   'pro.pin_retry_message': 'パスワードが正しくありません',
   'pro.pin_owner_login': 'ルームのオーナーとしてログイン',
   'pro.pin_owner_login_other_account': 'このアカウントではパスワードなしで入室できません',
   'pro.pin_change_title': 'ルームのパスワードを変更',
-  'pro.pin_change_message': '新しい8桁のパスワードを設定してください。',
+  'pro.pin_change_message':
+    '新しいパスワードを設定してください。\nパスワードを知る人だけが参加できます。',
   'pro.pin_changed': 'ルームのパスワードを変更しました',
   'pro.pin_enable_title': 'ルームのパスワードを設定',
   'pro.pin_enabled': 'ルームのパスワードを設定しました',
@@ -825,12 +836,13 @@ const ja: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'あなたの別のデバイスでルームのパスワードが新しく設定されたため、このデバイスもルームから退出しました。ルームのオーナーはパスワードなしで再入室できます。',
   'pro.removed_title': 'ルームから退出させられました',
-  'pro.removed_message': 'ルームのオーナーまたは管理者が、このルームからあなたを退出させました。',
+  'pro.removed_message':
+    'ルームのオーナーまたは管理者が、このルームからあなたを退出させました。\n開始画面に戻ります。',
   'pro.device_removed_message':
     'あなたのアカウントでログインしている別のデバイスが、このデバイスをルームから切断しました。',
   'pro.owner_only': 'この操作はルームのオーナーのみ行えます',
   'pro.transfer_done_title': 'あなたがこのルームのオーナーになりました',
-  'pro.transfer_done_message': 'ルームパスワードがオフです。「接続」タブで設定できます。',
+  'pro.transfer_done_message': 'ルームパスワードがオフです。\n「接続」タブで設定できます。',
   'pro.connect_failed': 'PROルームに接続できませんでした',
   'pro.maintenance_notice': 'サービスは現在メンテナンス中です',
   'pro.track_load_failed': 'トラックを読み込めませんでした',
@@ -841,7 +853,8 @@ const ja: Record<I18nKey, string> = {
   'pro.join_rate_limited_later':
     '参加の試行回数が多すぎます\nしばらくしてからもう一度お試しください',
   'pro.active_tab_title': '前の接続が残っています',
-  'pro.active_tab_message': 'ここで続けると、前の接続が切断されます。',
+  'pro.active_tab_message':
+    'ルームが別のタブで開いているようです。\nここで続けると、前の接続が切断されます。',
   'pro.active_tab_replaced': 'このPROルームは別のタブで開いています',
   'pro.use_this_tab': 'ここで続ける',
   'pro.upload.maintenance':

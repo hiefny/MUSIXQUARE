@@ -208,13 +208,21 @@ async function assertAccountActions(
     'btn-dialog-ok',
   ]);
   const [cancel, primary] = metrics.pair;
+  // A screen under 360px gives the window its two sides, and then the pair is
+  // attached to its edges and to each other (src/ui/dialog-fit.ts).
+  const attached = page.viewportSize()!.width < 360;
   if (Math.abs(cancel!.y - primary!.y) < 1) {
     // One row: Cancel on the left, 10px from the primary.
-    expect(primary!.x - (cancel!.x + cancel!.width)).toBeCloseTo(10, 0);
+    expect(primary!.x - (cancel!.x + cancel!.width)).toBeCloseTo(attached ? 0 : 10, 0);
   } else {
     // Wrapped: Cancel above, 12px from the primary.
-    expect(primary!.y - (cancel!.y + cancel!.height)).toBeCloseTo(12, 0);
+    expect(primary!.y - (cancel!.y + cancel!.height)).toBeCloseTo(attached ? 0 : 12, 0);
   }
+  const panelRight = metrics.panel.x + metrics.panel.width;
+  const panelBottom = metrics.panel.y + metrics.panel.height;
+  const side = attached ? 0 : 32;
+  expect(cancel!.x - metrics.panel.x).toBeCloseTo(side, 0);
+  expect(panelRight - (primary!.x + primary!.width)).toBeCloseTo(side, 0);
   for (const button of metrics.pair) {
     expect(button.height).toBeCloseTo(56, 0);
     expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
@@ -223,10 +231,16 @@ async function assertAccountActions(
   if (!signedIn) return;
   const link = metrics.link!;
   const pairBottom = Math.max(...metrics.pair.map((button) => button.y + button.height));
-  // The link's text sits 16px under the pair and 30px above the dialog's
-  // bottom edge, inside a 30px tap target, centred under the pair.
-  expect(link.y - pairBottom).toBeCloseTo(10, 0);
-  expect(metrics.panel.y + metrics.panel.height - (link.y + link.height)).toBeCloseTo(24, 0);
+  if (attached) {
+    // The pair ends the window, and the link's text sits 16px over it.
+    expect(panelBottom - pairBottom).toBeCloseTo(0, 0);
+    expect(cancel!.y - (link.y + link.height)).toBeCloseTo(10, 0);
+  } else {
+    // The link's text sits 16px under the pair and 30px above the dialog's
+    // bottom edge, inside a 30px tap target, centred under the pair.
+    expect(link.y - pairBottom).toBeCloseTo(10, 0);
+    expect(panelBottom - (link.y + link.height)).toBeCloseTo(24, 0);
+  }
   expect(link.height).toBeGreaterThanOrEqual(24);
   expect(link.x + link.width / 2).toBeCloseTo(metrics.panel.x + metrics.panel.width / 2, 0);
   expect(metrics.linkFontSize).toBe('12px');

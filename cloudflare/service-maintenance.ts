@@ -2421,6 +2421,14 @@ function maintenanceHeaders(
  * it carries the rules of public/notice-window.css itself, with the theme and
  * contrast of the device; src/ui/__tests__/notice-window.test.ts holds the
  * copy. Without scripts or forms, a link to the same address tries again.
+ *
+ * Like the app's windows it keeps its full size for as long as the screen has
+ * room for it (src/ui/dialog-fit.ts). No script measures this one: the page's
+ * column shrinks it, and its rows (the space above, the title, the message, the
+ * space over the button, the button, the space below) share what is left. Its
+ * ::before fills the first of them. The screen's size alone takes it to the
+ * edges, where it is a rectangle: to the two sides on a narrow screen, and from
+ * the top to the bottom on one too low for the shortest of these windows.
  */
 function maintenanceHtml(language: MaintenanceLanguage): string {
   const description = localizedDescriptions[language];
@@ -2482,56 +2490,48 @@ function maintenanceHtml(language: MaintenanceLanguage): string {
         --primary: #0047a8; --primary-filled-hover: #003f99;
       }
     }
+    @property --dialog-dock-x { syntax: '<number>'; inherits: true; initial-value: 0; }
+    @property --dialog-dock-y { syntax: '<number>'; inherits: true; initial-value: 0; }
     body {
-      min-height: 100vh;
-      min-height: 100dvh;
+      --dialog-dock-x: 0;
+      --dialog-dock-y: 0;
+      --dialog-card: calc(1 - max(var(--dialog-dock-x), var(--dialog-dock-y)));
+      height: 100vh;
+      height: 100dvh;
       margin: 0;
-      padding: 24px;
+      padding: calc(12px * (1 - var(--dialog-dock-y))) calc(24px * (1 - var(--dialog-dock-x)));
       box-sizing: border-box;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      place-items: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       background: var(--bg);
+      transition:
+        --dialog-dock-x 0.34s cubic-bezier(0.65, 0, 0.35, 1),
+        --dialog-dock-y 0.34s cubic-bezier(0.65, 0, 0.35, 1);
     }
     .notice {
-      --dialog-squircle-corner: 34px;
+      box-sizing: border-box;
       width: 100%;
-      max-width: 380px;
-      border-radius: 32px;
+      max-width: calc(380px + (100% - 380px) * var(--dialog-dock-x));
+      min-height: calc(100% * var(--dialog-dock-y));
+      display: grid;
+      grid-template-rows:
+        minmax(12px, 30px) auto auto minmax(0, 12px) minmax(min-content, 56px)
+        minmax(calc(12px * var(--dialog-card)), calc(30px * var(--dialog-card)));
+      overflow-y: auto;
+      border-radius: calc(32px * var(--dialog-card));
       background: var(--surface-1);
-      clip-path: polygon(
-        0 var(--dialog-squircle-corner), 0.2px 29px, 0.8px 24.5px, 1.8px 20.5px, 3.1px 17px,
-        4.9px 14px, 7px 10.8px, 9.5px 8.5px, 12.4px 6.4px, 15.6px 4.6px, 19.2px 3px, 23px 1.7px,
-        26.8px 0.8px, 30.5px 0.2px, var(--dialog-squircle-corner) 0,
-        calc(100% - var(--dialog-squircle-corner)) 0, calc(100% - 30.5px) 0.2px,
-        calc(100% - 26.8px) 0.8px, calc(100% - 23px) 1.7px, calc(100% - 19.2px) 3px,
-        calc(100% - 15.6px) 4.6px, calc(100% - 12.4px) 6.4px, calc(100% - 9.5px) 8.5px,
-        calc(100% - 7px) 10.8px, calc(100% - 4.9px) 14px, calc(100% - 3.1px) 17px,
-        calc(100% - 1.8px) 20.5px, calc(100% - 0.8px) 24.5px, calc(100% - 0.2px) 29px,
-        100% var(--dialog-squircle-corner), 100% calc(100% - var(--dialog-squircle-corner)),
-        calc(100% - 0.2px) calc(100% - 29px), calc(100% - 0.8px) calc(100% - 24.5px),
-        calc(100% - 1.8px) calc(100% - 20.5px), calc(100% - 3.1px) calc(100% - 17px),
-        calc(100% - 4.9px) calc(100% - 14px), calc(100% - 7px) calc(100% - 10.8px),
-        calc(100% - 9.5px) calc(100% - 8.5px), calc(100% - 12.4px) calc(100% - 6.4px),
-        calc(100% - 15.6px) calc(100% - 4.6px), calc(100% - 19.2px) calc(100% - 3px),
-        calc(100% - 23px) calc(100% - 1.7px), calc(100% - 26.8px) calc(100% - 0.8px),
-        calc(100% - 30.5px) calc(100% - 0.2px), calc(100% - var(--dialog-squircle-corner)) 100%,
-        var(--dialog-squircle-corner) 100%, 30.5px calc(100% - 0.2px), 26.8px calc(100% - 0.8px),
-        23px calc(100% - 1.7px), 19.2px calc(100% - 3px), 15.6px calc(100% - 4.6px),
-        12.4px calc(100% - 6.4px), 9.5px calc(100% - 8.5px), 7px calc(100% - 10.8px),
-        4.9px calc(100% - 14px), 3.1px calc(100% - 17px), 1.8px calc(100% - 20.5px),
-        0.8px calc(100% - 24.5px), 0.2px calc(100% - 29px),
-        0 calc(100% - var(--dialog-squircle-corner))
-      );
     }
+    .notice::before { content: ''; }
     .notice-title, .notice-message {
       margin: 0;
       overflow-wrap: anywhere;
       word-break: keep-all;
     }
-    .notice-title { padding: 30px 32px 8px; font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .notice-title { padding: 0 32px 8px; font-size: 20px; font-weight: 700; line-height: 1.3; }
     .notice-message {
-      padding: 8px 32px 24px;
+      padding: 8px 32px 12px;
       color: var(--text-sub);
       font-size: 15px;
       font-weight: 400;
@@ -2547,18 +2547,23 @@ function maintenanceHtml(language: MaintenanceLanguage): string {
       word-break: auto-phrase;
       text-wrap: pretty;
     }
-    .notice-actions { display: flex; margin: 0; padding: 0 32px 30px; }
+    .notice-actions {
+      grid-row: 5;
+      display: flex;
+      margin: 0;
+      padding: 0 calc(32px * var(--dialog-card));
+    }
     .notice-action {
       flex: 1 1 auto;
       min-width: 0;
-      min-height: 56px;
+      min-height: 44px;
       box-sizing: border-box;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 0 28px;
       border: 0;
-      border-radius: 999px;
+      border-radius: calc(38px * var(--dialog-card));
       background: var(--primary-filled);
       color: #fff;
       font: inherit;
@@ -2570,7 +2575,7 @@ function maintenanceHtml(language: MaintenanceLanguage): string {
       overflow-wrap: anywhere;
       word-break: keep-all;
       cursor: pointer;
-      transition: background-color 0.18s ease, transform 0.2s;
+      transition: background-color 0.2s ease, transform 0.2s;
       -webkit-tap-highlight-color: transparent;
     }
     .notice-action:active { background: var(--primary-filled-hover); transform: scale(0.98); }
@@ -2579,15 +2584,21 @@ function maintenanceHtml(language: MaintenanceLanguage): string {
       outline-offset: 2px;
     }
     @media (max-width: 360px) { .notice-action { padding: 0 24px; } }
-    @media (max-height: 480px) {
-      .notice-title { padding-top: 22px; }
-      .notice-message { padding-bottom: 16px; }
-      .notice-actions { padding-bottom: 22px; }
-      .notice-action { min-height: 48px; }
+    @media (max-width: 359.98px) { body { --dialog-dock-x: 1; } }
+    @media (max-height: 229.98px) {
+      body { --dialog-dock-y: 1; }
+      .notice {
+        grid-template-rows:
+          minmax(12px, 30px) auto auto minmax(0, 1fr) minmax(min-content, 56px) 0;
+      }
     }
-    @media (prefers-reduced-motion: reduce) { .notice-action { transition: none; } }
+    @media (max-width: 359.98px), (max-height: 229.98px) {
+      .notice-action:active { transform: none; }
+      .notice-action:focus-visible { outline-color: white; outline-offset: -6px; }
+    }
+    @media (prefers-reduced-motion: reduce) { body, .notice-action { transition: none; } }
     @media (forced-colors: active) {
-      .notice { border: 1px solid CanvasText; clip-path: none; }
+      .notice { border: 1px solid CanvasText; }
       .notice-action { border: 1px solid ButtonText; }
     }
   </style>

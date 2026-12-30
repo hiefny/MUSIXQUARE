@@ -12,7 +12,7 @@ const it: Record<I18nKey, string> = {
   'app.search_description':
     'Trasforma smartphone, tablet e computer in un unico sistema audio wireless sincronizzato. Riproduci insieme musica, YouTube e l’audio di sistema nel browser, senza installare nulla.',
   'app.start_failed': 'Impossibile avviare l’app',
-  'app.start_failed_hint': 'Verifica la connessione internet e riprova.',
+  'app.start_failed_hint': 'Verifica la connessione internet\ne riprova.',
   'app.javascript_title': 'Attiva JavaScript',
   'app.javascript_required':
     'MUSIXQUARE richiede JavaScript. Attiva JavaScript nelle impostazioni del browser e riprova.',
@@ -306,14 +306,16 @@ const it: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Concedi a {{name}} i permessi di amministratore',
   'connect.kick_member_aria': 'Rimuovi {{name}}',
   'connect.kick_device_aria': 'Rimuovi {{name}}',
-  'connect.administrator_revoke_title': 'Vuoi revocare i permessi di amministratore?',
+  'connect.administrator_revoke_title': 'Revoca i permessi di amministratore',
   'connect.administrator_revoke_message': 'Vuoi revocare a {{name}} i permessi di amministratore?',
+  'connect.administrator_revoke_next': 'Resterà comunque nella stanza.',
   'connect.permissions_title': 'Permessi di {{name}}',
   'connect.permission_media_add': 'Gestione contenuti',
   'connect.permission_playback_control': 'Controllo riproduzione',
   'connect.permission_members_kick': 'Rimozione partecipanti',
   'connect.permission_chat_notice': 'Pubblicazione avvisi in chat',
-  'connect.kick_member_message': 'Vuoi rimuovere tutti i dispositivi connessi come {{name}}?',
+  'connect.kick_member_message':
+    'Vuoi rimuovere tutti i dispositivi connessi come {{name}}?\nPotrà rientrare con il codice d’invito.',
   'connect.device_toggle': 'Dispositivi connessi di {{name}}',
   'connect.device_label': 'Dispositivo {{platform}} ({{code}})',
   'connect.device_label_other': 'Altro dispositivo ({{code}})',
@@ -322,10 +324,12 @@ const it: Record<I18nKey, string> = {
   'connect.generating_qr': 'Generazione codice QR...',
   'connect.qr_load_failed': 'Impossibile caricare il codice QR',
   'connect.kick_title': 'Rimuovi dispositivo',
-  'connect.kick_message': 'Vuoi rimuovere {{name}} dalla stanza?',
+  'connect.kick_message':
+    'Vuoi rimuovere {{name}} dalla stanza?\nPotrà rientrare con il codice d’invito.',
   'connect.kick_yes': 'Rimuovi',
   'connect.kicked_title': 'Rimosso',
-  'connect.kicked_message': 'L’host o un amministratore ti ha rimosso.',
+  'connect.kicked_message':
+    'L’host o un amministratore ti ha rimosso.\nTornerai alla schermata iniziale.',
   'connect.copy_invite_link': 'Copia il link d’invito',
   'connect.link_copied': 'Link d’invito copiato',
   'connect.code_copied': 'Codice d’invito copiato',
@@ -406,7 +410,6 @@ const it: Record<I18nKey, string> = {
   'setup.greeting': 'Ciao!',
   'setup.hello_select_role': 'Crea una stanza o entra in una già esistente.',
   'setup.enter_code': 'Inserisci il codice d’invito a 6 cifre',
-  'setup.enter_host_code': 'Inserisci il codice d’invito',
   'setup.enter_host_code_alt': 'Scansiona il codice QR o inserisci il codice.',
   'setup.scan_qr': 'Scansiona il codice QR',
   'setup.camera_permission_denied': 'L’accesso alla fotocamera non è consentito',
@@ -800,6 +803,7 @@ const it: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Aggiungi file locali',
   'dialog.file_drop.message': 'Vuoi aggiungere {{count}} file?',
   'dialog.file_drop.supported_message': 'Vuoi aggiungere {{count}} file supportati?',
+  'dialog.file_drop.next': 'I nuovi file vanno in fondo alla playlist.',
   'dialog.files_not_added.title': 'Impossibile aggiungere {{count}} file',
   'dialog.files_not_added.unsupported': 'Formato non supportato',
   'dialog.files_not_added.playlist_full': 'Playlist piena',
@@ -818,6 +822,8 @@ const it: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Servizio in manutenzione',
   'dialog.return_home_title': 'Esci dalla stanza',
   'dialog.return_home_msg': 'Vuoi tornare alla schermata iniziale?',
+  'dialog.leave_room_msg': 'Vuoi uscire dalla stanza?',
+  'dialog.return_home_next': 'Puoi creare una nuova stanza o entrare in una già esistente.',
   'dialog.return_home_detail': 'La connessione con la stanza corrente verrà interrotta.',
   'dialog.return_home_host_detail': 'Se esci, la stanza verrà chiusa e tutti verranno disconnessi.',
   'dialog.return_home_uploads': 'Il caricamento di {{count}} tracce verrà annullato.',
@@ -868,7 +874,8 @@ const it: Record<I18nKey, string> = {
   'dialog.step_next': 'Avanti',
   'dialog.step_back': 'Indietro',
   'dialog.room_password_title': 'Inserisci la password della stanza',
-  'dialog.room_password_msg': 'Per accedere a questa stanza è necessaria una password.',
+  'dialog.room_password_msg':
+    'Per accedere a questa stanza è necessaria una password.\nChiedila all’host.',
   'dialog.room_password_retry_msg': 'La password inserita è errata',
   'dialog.room_password_timeout_msg':
     'Tempo di connessione scaduto. Inserisci di nuovo la password.',
@@ -886,9 +893,10 @@ const it: Record<I18nKey, string> = {
   // ─── PRO Rooms ──────────────────────────────────────────────
   // English fallback for the new PRO account confirmation copy.
   'pro.activation_account_title': 'Scegli un account per questa stanza PRO',
-  'pro.activation_account_message': 'Vuoi registrare questa stanza all’account “{{name}}”?',
+  'pro.activation_account_message':
+    'Vuoi registrare questa stanza all’account “{{name}}”?\nL’account sarà proprietario della stanza.',
   'pro.activation_account_login_message':
-    'Accedi con l’account a cui vuoi registrare questa stanza.',
+    'Accedi con l’account a cui vuoi registrare questa stanza.\nL’account sarà proprietario della stanza.',
   'pro.activation_account_continue': 'Registra',
   'pro.activation_account_switch': 'Altro account',
   'pro.activation_account_unavailable':
@@ -916,7 +924,8 @@ const it: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Il link è scaduto o è già stato usato. Se serve, chiedi a MUSIXQUARE un nuovo link.',
   'pro.not_ready_title': 'Questa stanza PRO non è ancora pronta',
-  'pro.not_ready_message': 'Il proprietario della stanza deve prima attivarla.',
+  'pro.not_ready_message':
+    'Il proprietario della stanza deve prima attivarla.\nSe sei tu, apri il link che hai ricevuto.',
   'pro.suspended_title': 'Questa stanza PRO non è disponibile',
   'pro.suspended_message':
     'Chiedi aiuto al proprietario della stanza. Se la stanza è tua, scrivi a contact@musixquare.com.',
@@ -925,12 +934,13 @@ const it: Record<I18nKey, string> = {
   'pro.reconnecting': 'Riconnessione...',
   'pro.connecting_server': 'Connessione al server...',
   'pro.pin_title': 'Password della stanza',
-  'pro.pin_message': 'Inserisci la password di 8 cifre di questa stanza PRO.',
+  'pro.pin_message':
+    'Per accedere a questa stanza è necessaria una password.\nChiedila al proprietario della stanza.',
   'pro.pin_retry_message': 'La password non è corretta',
   'pro.pin_owner_login': 'Accedi come proprietario della stanza',
   'pro.pin_owner_login_other_account': 'Questo account non può entrare senza la password',
   'pro.pin_change_title': 'Cambia password',
-  'pro.pin_change_message': 'Imposta una nuova password di 8 cifre.',
+  'pro.pin_change_message': 'Imposta una nuova password.\nPotrà entrare solo chi la conosce.',
   'pro.pin_changed': 'Password della stanza modificata',
   'pro.pin_enable_title': 'Imposta password',
   'pro.pin_enabled': 'Password della stanza impostata',
@@ -951,7 +961,7 @@ const it: Record<I18nKey, string> = {
     'È stata impostata una nuova password della stanza da un altro tuo dispositivo, quindi anche questo dispositivo è uscito dalla stanza. Come proprietario della stanza puoi rientrare senza password.',
   'pro.removed_title': 'Non sei più in questa stanza',
   'pro.removed_message':
-    'Il proprietario della stanza o un amministratore ti ha rimosso da questa stanza.',
+    'Il proprietario della stanza o un amministratore ti ha rimosso da questa stanza.\nTornerai alla schermata iniziale.',
   'pro.device_removed_message':
     'Un altro dispositivo che ha effettuato l’accesso con il tuo account ha disconnesso questo dispositivo dalla stanza.',
   'pro.owner_only': 'Solo il proprietario della stanza può farlo',
@@ -967,7 +977,8 @@ const it: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Troppi tentativi di accesso\nRiprova tra {{count}} minuti',
   'pro.join_rate_limited_later': 'Troppi tentativi di accesso\nRiprova tra poco',
   'pro.active_tab_title': 'È ancora attiva una connessione precedente',
-  'pro.active_tab_message': 'Continuando qui, la connessione precedente verrà interrotta.',
+  'pro.active_tab_message':
+    'La stanza sembra aperta in un’altra scheda.\nContinuando qui, la connessione precedente verrà interrotta.',
   'pro.active_tab_replaced': 'Questa stanza PRO è già aperta in un’altra scheda',
   'pro.use_this_tab': 'Continua qui',
   'pro.upload.maintenance': 'Il servizio è in manutenzione. Riprova tra poco.',

@@ -65,7 +65,7 @@ const ru: Record<I18nKey, string> = {
   'account.unavailable': 'Вход временно недоступен. Вы можете продолжить без аккаунта.',
   'account.still_unavailable': 'Вход пока недоступен',
   'account.account_title': 'Аккаунт',
-  'account.stats_sessions_label': 'Посещённые сеансы',
+  'account.stats_sessions_label': 'Посещённые комнаты',
   'account.stats_listening_label': 'Время прослушивания',
   'account.stats_tracks_label': 'Воспроизведённые медиа',
   'account.stats_count_value': '{{count}}',
@@ -306,14 +306,16 @@ const ru: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Предоставить права администратора пользователю {{name}}',
   'connect.kick_member_aria': 'Исключить пользователя {{name}}',
   'connect.kick_device_aria': 'Исключить {{name}}',
-  'connect.administrator_revoke_title': 'Отозвать права администратора?',
+  'connect.administrator_revoke_title': 'Отозвать права администратора',
   'connect.administrator_revoke_message': 'Отозвать права администратора у {{name}}?',
+  'connect.administrator_revoke_next': 'Пользователь останется в комнате.',
   'connect.permissions_title': 'Права пользователя {{name}}',
   'connect.permission_media_add': 'Управление медиа',
   'connect.permission_playback_control': 'Управление воспроизведением',
   'connect.permission_members_kick': 'Исключение участников',
   'connect.permission_chat_notice': 'Объявления в чате',
-  'connect.kick_member_message': 'Отключить все устройства пользователя {{name}}?',
+  'connect.kick_member_message':
+    'Отключить все устройства пользователя {{name}}?\nПо коду приглашения можно вернуться.',
   'connect.device_toggle': 'Подключённые устройства пользователя {{name}}',
   'connect.device_label': 'Устройство {{platform}} ({{code}})',
   'connect.device_label_other': 'Другое устройство ({{code}})',
@@ -322,10 +324,11 @@ const ru: Record<I18nKey, string> = {
   'connect.generating_qr': 'Генерация QR-кода...',
   'connect.qr_load_failed': 'Не удалось загрузить QR-код',
   'connect.kick_title': 'Исключить устройство',
-  'connect.kick_message': 'Исключить {{name}} из комнаты?',
+  'connect.kick_message': 'Исключить {{name}} из комнаты?\nПо коду приглашения можно вернуться.',
   'connect.kick_yes': 'Исключить',
   'connect.kicked_title': 'Вы исключены',
-  'connect.kicked_message': 'Хост или администратор удалил вас из комнаты.',
+  'connect.kicked_message':
+    'Хост или администратор удалил вас из комнаты.\nВы вернётесь на стартовый экран.',
   'connect.copy_invite_link': 'Скопировать ссылку',
   'connect.link_copied': 'Ссылка для приглашения скопирована',
   'connect.code_copied': 'Код приглашения скопирован',
@@ -403,7 +406,6 @@ const ru: Record<I18nKey, string> = {
   'setup.greeting': 'Здравствуйте!',
   'setup.hello_select_role': 'Создайте комнату или войдите в существующую.',
   'setup.enter_code': 'Введите 6-значный код приглашения',
-  'setup.enter_host_code': 'Введите код приглашения',
   'setup.enter_host_code_alt': 'Отсканируйте QR-код или введите код.',
   'setup.scan_qr': 'Сканировать QR-код',
   'setup.camera_permission_denied': 'Нет разрешения на доступ к камере',
@@ -788,6 +790,7 @@ const ru: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Добавить локальные файлы',
   'dialog.file_drop.message': 'Добавить выбранные файлы ({{count}})?',
   'dialog.file_drop.supported_message': 'Добавить поддерживаемые файлы ({{count}})?',
+  'dialog.file_drop.next': 'Файлы попадают в конец плейлиста.',
   'dialog.files_not_added.title': 'Не удалось добавить файлы: {{count}}',
   'dialog.files_not_added.unsupported': 'Неподдерживаемый формат',
   'dialog.files_not_added.playlist_full': 'Плейлист заполнен',
@@ -806,6 +809,8 @@ const ru: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Идёт техобслуживание сервиса',
   'dialog.return_home_title': 'Выйти из комнаты',
   'dialog.return_home_msg': 'Вернуться на стартовый экран?',
+  'dialog.leave_room_msg': 'Хотите выйти из комнаты?',
+  'dialog.return_home_next': 'Можно создать новую комнату или войти в существующую.',
   'dialog.return_home_detail': 'Соединение с текущей комнатой будет разорвано.',
   'dialog.return_home_host_detail': 'Если вы выйдете, комната закроется и все будут отключены.',
   'dialog.return_home_uploads': 'Загрузка материалов будет отменена: {{count}}.',
@@ -855,7 +860,7 @@ const ru: Record<I18nKey, string> = {
   'dialog.step_next': 'Далее',
   'dialog.step_back': 'Назад',
   'dialog.room_password_title': 'Введите пароль комнаты',
-  'dialog.room_password_msg': 'Для входа в эту комнату требуется пароль.',
+  'dialog.room_password_msg': 'Для входа в эту комнату требуется пароль.\nСпросите пароль у хоста.',
   'dialog.room_password_retry_msg': 'Неверный пароль',
   'dialog.room_password_timeout_msg': 'Истекло время ожидания соединения. Введите пароль снова.',
   'dialog.room_password_placeholder': '8-значный пароль',
@@ -872,9 +877,10 @@ const ru: Record<I18nKey, string> = {
   // ─── PRO Rooms ──────────────────────────────────────────────
   // English fallback for the new PRO account confirmation copy.
   'pro.activation_account_title': 'Выберите аккаунт для этой PRO-комнаты',
-  'pro.activation_account_message': 'Зарегистрировать эту комнату на аккаунт «{{name}}»?',
+  'pro.activation_account_message':
+    'Зарегистрировать эту комнату на аккаунт «{{name}}»?\nЭтот аккаунт станет её владельцем.',
   'pro.activation_account_login_message':
-    'Войдите в аккаунт, на который хотите зарегистрировать эту комнату.',
+    'Войдите в аккаунт, на который хотите зарегистрировать эту комнату.\nЭтот аккаунт станет её владельцем.',
   'pro.activation_account_continue': 'Зарегистрировать',
   'pro.activation_account_switch': 'Другой аккаунт',
   'pro.activation_account_unavailable':
@@ -902,7 +908,8 @@ const ru: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Ссылка истекла или уже была использована. При необходимости запросите новую ссылку у MUSIXQUARE.',
   'pro.not_ready_title': 'Эта PRO-комната ещё не готова',
-  'pro.not_ready_message': 'Владелец должен сначала активировать её.',
+  'pro.not_ready_message':
+    'Владелец должен сначала активировать её.\nЕсли это вы, откройте полученную ссылку.',
   'pro.suspended_title': 'Эта PRO-комната сейчас недоступна',
   'pro.suspended_message':
     'Обратитесь к владельцу комнаты. Если вы владелец комнаты, напишите на contact@musixquare.com.',
@@ -911,12 +918,13 @@ const ru: Record<I18nKey, string> = {
   'pro.reconnecting': 'Повторное подключение...',
   'pro.connecting_server': 'Подключение к серверу...',
   'pro.pin_title': 'Пароль комнаты',
-  'pro.pin_message': 'Введите 8-значный пароль этой PRO-комнаты.',
+  'pro.pin_message':
+    'Для входа в эту комнату требуется пароль.\nСпросите пароль у владельца комнаты.',
   'pro.pin_retry_message': 'Неверный пароль',
   'pro.pin_owner_login': 'Войти как владелец комнаты',
   'pro.pin_owner_login_other_account': 'С этим аккаунтом нельзя войти без пароля',
   'pro.pin_change_title': 'Изменить пароль комнаты',
-  'pro.pin_change_message': 'Задайте новый 8-значный пароль.',
+  'pro.pin_change_message': 'Задайте новый пароль.\nВойти смогут только те, кто его знает.',
   'pro.pin_changed': 'Пароль комнаты изменён',
   'pro.pin_enable_title': 'Задать пароль комнаты',
   'pro.pin_enabled': 'Пароль комнаты задан',
@@ -936,7 +944,8 @@ const ru: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'На другом вашем устройстве задан новый пароль комнаты, поэтому это устройство тоже вышло из комнаты. Как владелец комнаты вы можете войти снова без пароля.',
   'pro.removed_title': 'Вы удалены из комнаты',
-  'pro.removed_message': 'Владелец комнаты или администратор удалил вас из этой комнаты.',
+  'pro.removed_message':
+    'Владелец комнаты или администратор удалил вас из этой комнаты.\nВы вернётесь на стартовый экран.',
   'pro.device_removed_message':
     'Другое устройство, вошедшее в ваш аккаунт, отключило это устройство от комнаты.',
   'pro.owner_only': 'Это может сделать только владелец комнаты',
@@ -953,7 +962,8 @@ const ru: Record<I18nKey, string> = {
   'pro.join_rate_limited_later':
     'Слишком много попыток войти в комнату\nПовторите попытку чуть позже',
   'pro.active_tab_title': 'Сохранилось предыдущее подключение',
-  'pro.active_tab_message': 'Если продолжить здесь, предыдущее подключение будет завершено.',
+  'pro.active_tab_message':
+    'Похоже, комната открыта в другой вкладке.\nЕсли продолжить здесь, предыдущее подключение будет завершено.',
   'pro.active_tab_replaced': 'Эта PRO-комната уже открыта в другой вкладке',
   'pro.use_this_tab': 'Продолжить тут',
   'pro.upload.maintenance': 'Сейчас идёт техобслуживание сервиса. Повторите попытку чуть позже.',

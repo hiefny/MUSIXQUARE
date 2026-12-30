@@ -175,6 +175,7 @@ for (const mode of [
             <button class="accent-action-btn" data-shape="pill">Connect</button>
             <button class="leave-session-btn" data-shape="pill">Leave</button>
             <button class="btn-ob-primary" data-shape="pill">Continue</button>
+            <button class="setup-qr-close" data-shape="pill">Close camera</button>
             <button class="sync-nudge-btn" data-shape="pill">+</button>
             <button class="playlist-reorder-handle" data-shape="pill">Reorder</button>
             <button class="pro-upload-cancel" data-shape="pill">Cancel upload</button>
@@ -190,7 +191,6 @@ for (const mode of [
             <div class="track-artist" data-metadata="empty"></div>
             <button class="ch-opt" data-shape="card">Choice</button>
             <button class="yt-search-result" data-shape="square">Search result</button>
-            <button class="setup-qr-close" data-shape="square">Close camera</button>
             <button class="setup-qr-scan-button" data-shape="square">Scan QR</button>
             <button id="youtube-ios-sync-overlay" data-shape="square">Tap to play</button>
             <div class="settings-subtab-nav"><button class="subtab-pill" data-shape="square">General</button></div>
@@ -243,11 +243,11 @@ for (const mode of [
           : 'block',
       );
       expect(shapes.emptyArtist, `${label} keeps empty metadata hidden`).toBe('none');
-      expect(shapes.pills, label).toHaveLength(15);
+      expect(shapes.pills, label).toHaveLength(16);
       for (const pill of shapes.pills) {
         expect(pill.radius, `${label} ${pill.component}`).toEqual(Array(4).fill('999px'));
       }
-      expect(shapes.squares, label).toEqual(Array.from({ length: 5 }, () => Array(4).fill('0px')));
+      expect(shapes.squares, label).toEqual(Array.from({ length: 4 }, () => Array(4).fill('0px')));
       expect(shapes.card, label).toEqual(Array(4).fill('20px'));
       // The compact sidebar (COMPACT_LAYOUT_QUERY) rounds its labelled tabs
       // at 10px and its icon row, from the 360px step, at 12px.

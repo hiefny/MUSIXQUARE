@@ -208,12 +208,15 @@ async function confirmDroppedFiles({ files: dropped, folders }: DroppedFiles): P
     }
 
     // Above a list of what stays out, the question says that the supported
-    // files are the ones it counts (owner decision 2026-12-30).
-    const question =
-      leftOut.length > 0 ? 'dialog.file_drop.supported_message' : 'dialog.file_drop.message';
+    // files are the ones it counts. Without a list, a second line says where
+    // the files go (owner decisions 2026-12-30).
+    const count = accepted.length;
     const result = await showDialog({
       title: () => t('dialog.file_drop.title'),
-      message: () => t(question, { count: accepted.length }),
+      message: () =>
+        leftOut.length > 0
+          ? t('dialog.file_drop.supported_message', { count })
+          : `${t('dialog.file_drop.message', { count })}\n${t('dialog.file_drop.next')}`,
       ...(leftOut.length > 0
         ? { sections: () => fileNotAddedSections(leftOut), contentLayout: 'reading' as const }
         : {}),

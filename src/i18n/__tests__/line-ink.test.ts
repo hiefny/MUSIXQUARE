@@ -50,6 +50,15 @@ function declarationsIn(params: string, selector: string): Record<string, string
   return values;
 }
 
+/** The sides of the setup steps and the media sheet on a phone narrower than 360px. */
+function setupSideAt(width: number): number {
+  const [least, vw, less, most] = declarationsIn('(max-width: 359.98px)', '#setup-overlay')
+    ['--setup-side']!.match(/^clamp\(([\d.]+)px, calc\(([\d.]+)vw - ([\d.]+)px\), ([\d.]+)px\)$/u)!
+    .slice(1)
+    .map(Number) as [number, number, number, number];
+  return Math.max(least, Math.min((vw / 100) * width - less, most));
+}
+
 const inPx = (value: string | undefined, fontSize: number): number =>
   !value
     ? 0
@@ -344,14 +353,14 @@ describe('one-line copy fits its line', () => {
     expect(await tooWide('chat.start', 600, 320 - 2 * 24 - 2 * 20 - 20 - 12)).toEqual([]);
   }, 60_000);
 
-  it('breaks no word of the media options on a 320px phone', async () => {
+  it('breaks no word of the media options on a 280px phone', async () => {
     const narrow = '(max-width: 359.98px)';
     const button = declarationsOf('.file-select-btn');
     const icon = { ...declarationsOf('.btn-icon-bg'), ...declarationsIn(narrow, '.btn-icon-bg') };
-    // .onboarding-card's 28px and .setup-card's 28px sides, the 2px border.
+    // The sheet's sides, the 2px border.
     const width =
-      320 -
-      2 * 56 -
+      280 -
+      2 * setupSideAt(280) -
       2 * 2 -
       2 * inPx(button.padding!.split(' ').at(-1), 14) -
       inPx(icon.width, 14) -
@@ -406,22 +415,25 @@ describe('one-line copy fits its line', () => {
     expect(cut, 'the hint at 360px').toEqual([]);
   }, 60_000);
 
-  it('keeps every word of the pill labels between the side paddings on a 320px phone', async () => {
+  it('keeps every word of the pill labels between the side paddings on the narrowest phones', async () => {
     const paddingOf = (selector: string) =>
       Number.parseFloat(
         declarationsOf(selector)['padding-inline'] ??
           declarationsOf(selector).padding!.split(' ').at(-1)!,
       );
-    // The setup actions grow to these sides for a label that needs them.
-    const narrowest = (selector: string) =>
-      Number.parseFloat(declarationsIn('(max-width: 359.98px)', selector)['padding-inline']!);
+    const narrow = (selector: string) => {
+      const sides = declarationsIn('(max-width: 359.98px)', selector);
+      return (sides['padding-inline'] ?? sides['padding-inline-end'])!;
+    };
+    // The setup actions grow to the steps' sides for a label that needs them.
+    expect(narrow('#setup-overlay .setup-mobile-view > .ob-actions')).toBe('var(--setup-side)');
     const setup =
-      320 -
-      2 * narrowest('#setup-overlay .setup-mobile-view > .ob-actions') -
-      2 * narrowest('#setup-actions > :is(.btn-ob-primary, .btn-ob-secondary)');
+      280 -
+      2 * setupSideAt(280) -
+      2 * Number.parseFloat(narrow('#setup-actions > :is(.btn-ob-primary, .btn-ob-secondary)'));
     // Beside the 56px Back button and its 10px gap.
     const setupBesideBack = setup - 56 - 10;
-    // .section-group's 44px sides, the 20px icon and its 8px gap.
+    // On a 320px phone: .section-group's 44px sides, the 20px icon and its 8px gap.
     const connect = (selector: string) => 320 - 2 * 44 - 2 * paddingOf(selector) - 20 - 8;
     const wide: string[] = [];
     for (const [key, width] of [

@@ -13,7 +13,7 @@ const nb: Record<I18nKey, string> = {
   'app.search_description':
     'Gjør telefoner, nettbrett og datamaskiner om til ett synkronisert trådløst lydsystem. Spill av musikk, YouTube-innhold og systemlyd sammen direkte i nettleseren – uten installasjon.',
   'app.start_failed': 'Appen kunne ikke starte',
-  'app.start_failed_hint': 'Sjekk internettilkoblingen, og prøv igjen.',
+  'app.start_failed_hint': 'Sjekk internettilkoblingen,\nog prøv igjen.',
   'app.javascript_title': 'Slå på JavaScript',
   'app.javascript_required':
     'MUSIXQUARE krever JavaScript. Slå på JavaScript i nettleserens innstillinger, og prøv igjen.',
@@ -69,7 +69,7 @@ const nb: Record<I18nKey, string> = {
     'Innlogging er midlertidig utilgjengelig. Du kan fortsette uten å logge inn.',
   'account.still_unavailable': 'Innlogging er fortsatt ikke tilgjengelig',
   'account.account_title': 'Konto',
-  'account.stats_sessions_label': 'Økter du har deltatt i',
+  'account.stats_sessions_label': 'Rom du har blitt med i',
   'account.stats_listening_label': 'Lyttetid',
   'account.stats_tracks_label': 'Avspilte medier',
   'account.stats_count_value': '{{count}}',
@@ -306,27 +306,31 @@ const nb: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Gi {{name}} administratorrettigheter',
   'connect.kick_member_aria': 'Fjern {{name}}',
   'connect.kick_device_aria': 'Fjern {{name}}',
-  'connect.administrator_revoke_title': 'Trekk tilbake administratorrettigheter?',
+  'connect.administrator_revoke_title': 'Trekk tilbake administratorrettigheter',
   'connect.administrator_revoke_message':
     'Vil du trekke tilbake administratorrettighetene for {{name}}?',
+  'connect.administrator_revoke_next': 'Personen blir værende i rommet.',
   'connect.permissions_title': 'Tillatelser for {{name}}',
   'connect.permission_media_add': 'Administrer medier',
   'connect.permission_playback_control': 'Styr avspillingen',
   'connect.permission_members_kick': 'Fjern medlemmer',
   'connect.permission_chat_notice': 'Legg ut chatvarsler',
-  'connect.kick_member_message': 'Vil du fjerne alle enheter som er tilkoblet som {{name}}?',
+  'connect.kick_member_message':
+    'Vil du fjerne alle enheter som er tilkoblet som {{name}}?\nDen som har koden, kan bli med igjen.',
   'connect.device_toggle': 'Tilkoblede enheter for {{name}}',
   'connect.device_label': '{{platform}}-enhet ({{code}})',
   'connect.device_label_other': 'Annen enhet ({{code}})',
   'connect.current_device': 'Denne enheten',
-  'connect.no_session': 'Start en økt først',
+  'connect.no_session': 'Opprett et rom først',
   'connect.generating_qr': 'Oppretter QR-kode…',
   'connect.qr_load_failed': 'Kunne ikke laste inn QR-koden',
   'connect.kick_title': 'Fjern enhet',
-  'connect.kick_message': 'Vil du fjerne {{name}} fra økten?',
+  'connect.kick_message':
+    'Vil du fjerne {{name}} fra rommet?\nDen som har koden, kan bli med igjen.',
   'connect.kick_yes': 'Fjern',
   'connect.kicked_title': 'Fjernet',
-  'connect.kicked_message': 'Verten eller en administrator har fjernet deg.',
+  'connect.kicked_message':
+    'Verten eller en administrator har fjernet deg.\nDu kommer tilbake til startskjermen.',
   'connect.copy_invite_link': 'Kopier invitasjon',
   'connect.link_copied': 'Invitasjonslenken er kopiert',
   'connect.code_copied': 'Invitasjonskoden er kopiert',
@@ -346,7 +350,7 @@ const nb: Record<I18nKey, string> = {
     'Verten har endret rompassordet. Skriv inn det nye passordet for å bli med igjen.',
   'connect.signaling_expired': 'Romforbindelsen er avsluttet',
   'connect.signaling_expired_detail':
-    'Tiden for å koble til dette rommet igjen er utløpt.\nAvspillingen fortsetter. Hvis du blir med igjen, blir du koblet fra den gjeldende økten, og avspillingen stopper.',
+    'Tiden for å koble til dette rommet igjen er utløpt.\nAvspillingen fortsetter. Hvis du blir med igjen, blir du koblet fra det gjeldende rommet, og avspillingen stopper.',
   'connect.signaling_rejoin': 'Bli med igjen',
   'connect.signaling_recovering': 'Kobler til på nytt…',
   'connect.signaling_failed': 'Tilkoblingen til serveren mislyktes',
@@ -398,11 +402,10 @@ const nb: Record<I18nKey, string> = {
   'setup.what_sound': 'Hva skal denne enheten spille av?',
   'setup.change_later': 'Du kan endre dette når som helst under Innstillinger.',
   'setup.welcome_title': 'Velkommen',
-  'setup.join_session_subtitle': 'Du er i ferd med å bli med i økten {{code}}.',
+  'setup.join_session_subtitle': 'Du er i ferd med å bli med i rom {{code}}.',
   'setup.greeting': 'Hei!',
   'setup.hello_select_role': 'Opprett et rom, eller bli med i et.',
   'setup.enter_code': 'Skriv inn den 6-sifrede invitasjonskoden',
-  'setup.enter_host_code': 'Skriv inn invitasjonskoden',
   'setup.enter_host_code_alt': 'Skann QR-koden, eller skriv inn koden.',
   'setup.scan_qr': 'Skann QR-kode',
   'setup.camera_permission_denied': 'Kameratilgang er avslått',
@@ -749,7 +752,7 @@ const nb: Record<I18nKey, string> = {
   'error.audio_decode_fail': 'Lyddekodingen mislyktes!',
   'error.all_tracks_failed': 'Det finnes ingen spillbare spor i spillelisten',
   'error.audio_engine_prepare': 'Kunne ikke klargjøre lydmotoren',
-  'error.session_create_fail': 'Kunne ikke opprette økten',
+  'error.session_create_fail': 'Kunne ikke opprette rommet',
   'error.network_generic': 'Det oppstod en nettverksfeil',
   'error.host_unreachable': 'Kunne ikke koble til vertsenheten',
   'error.host_disconnected': 'Tilkoblingen til verten ble brutt',
@@ -758,14 +761,14 @@ const nb: Record<I18nKey, string> = {
   'error.peer_not_ready': 'Enhetstilkoblingen er ikke klar ennå',
   'error.network_init_failed': 'Kunne ikke initialisere nettverket',
   'error.no_host_id': 'Fant ingen verts-ID',
-  'error.peer_unavailable': 'Kunne ikke finne økten\nSjekk koden på nytt',
-  'error.host_left': 'Verten ser ut til å ha forlatt økten',
+  'error.peer_unavailable': 'Kunne ikke finne rommet\nSjekk koden på nytt',
+  'error.host_left': 'Verten ser ut til å ha forlatt rommet',
   'error.host_away': 'Verten er ikke tilkoblet akkurat nå',
   'error.network_issue': 'Det er et nettverksproblem\nSjekk internettilkoblingen',
   'error.signal_server_fail': 'Kan ikke nå signaleringsserveren\nPrøv igjen om litt',
   'error.service_maintenance': 'Tjenesten er under vedlikehold',
   'error.server_disconnected': 'Tilkoblingen til serveren ble brutt',
-  'error.session_id_unavailable': 'Økt-ID-en er utilgjengelig\nPrøv igjen',
+  'error.session_id_unavailable': 'Romkoden er utilgjengelig\nPrøv igjen',
   'error.webrtc_failed': 'WebRTC-tilkoblingen mislyktes\nSjekk nettleserinnstillingene',
   'error.browser_unsupported':
     'Denne nettleseren kan ikke opprette sanntidstilkoblinger\nPrøv Chrome eller Safari',
@@ -775,6 +778,7 @@ const nb: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Legg til lokale filer',
   'dialog.file_drop.message': 'Vil du legge til {{count}} filer?',
   'dialog.file_drop.supported_message': 'Vil du legge til {{count}} støttede filer?',
+  'dialog.file_drop.next': 'Nye filer legges sist i spillelisten.',
   'dialog.files_not_added.title': '{{count}} filer kunne ikke legges til',
   'dialog.files_not_added.unsupported': 'Formatet støttes ikke',
   'dialog.files_not_added.playlist_full': 'Spillelisten er full',
@@ -793,11 +797,13 @@ const nb: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Tjenesten er under vedlikehold',
   'dialog.return_home_title': 'Forlat rommet',
   'dialog.return_home_msg': 'Vil du gå tilbake til startskjermen?',
+  'dialog.leave_room_msg': 'Vil du forlate rommet?',
+  'dialog.return_home_next': 'Du kan opprette et nytt rom eller bli med i et.',
   'dialog.return_home_detail': 'Du blir koblet fra det gjeldende rommet.',
   'dialog.return_home_host_detail': 'Hvis du går ut, stenges rommet og alle blir koblet fra.',
   'dialog.return_home_uploads': 'Opplastingen av {{count}} spor blir avbrutt.',
   'dialog.leaving_session': 'Forlater rommet…',
-  'dialog.refreshing_session': 'Oppdaterer økten…',
+  'dialog.refreshing_session': 'Oppdaterer rommet…',
   'dialog.background_resume_title': 'Appen var en kort stund i bakgrunnen',
   'dialog.audio_recovery_title': 'Lyden ble uventet satt på pause',
   'dialog.audio_recovery_message':
@@ -843,7 +849,8 @@ const nb: Record<I18nKey, string> = {
   'dialog.step_next': 'Neste',
   'dialog.step_back': 'Tilbake',
   'dialog.room_password_title': 'Skriv inn rompassordet',
-  'dialog.room_password_msg': 'Du må ha et passord for å bli med i dette rommet.',
+  'dialog.room_password_msg':
+    'Du må ha et passord for å bli med i dette rommet.\nBe verten om passordet.',
   'dialog.room_password_retry_msg': 'Feil passord',
   'dialog.room_password_timeout_msg':
     'Tilkoblingen fikk tidsavbrudd. Skriv inn passordet igjen for å prøve på nytt.',
@@ -853,7 +860,7 @@ const nb: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Du har skrevet inn feil passord for mange ganger\nPrøv igjen om litt',
   'dialog.session_lost_msg':
-    'Appen var lukket et øyeblikk eller mistet nettet, så enheten ble koblet fra de andre. Start på nytt for å begynne en ny økt.',
+    'Appen var lukket et øyeblikk eller mistet nettet, så enheten ble koblet fra de andre. Start på nytt for å åpne et nytt rom.',
   'dialog.session_lost_guest_msg':
     'Appen var lukket et øyeblikk eller mistet nettet, så enheten ble koblet fra de andre. Start på nytt for å bli med i dette rommet igjen.',
   'dialog.session_lost_btn': 'Start på nytt',
@@ -861,8 +868,10 @@ const nb: Record<I18nKey, string> = {
   // ─── PRO Rooms ──────────────────────────────────────────────
   // English fallback for the new PRO account confirmation copy.
   'pro.activation_account_title': 'Velg en konto for dette PRO-rommet',
-  'pro.activation_account_message': 'Vil du registrere dette rommet på kontoen «{{name}}»?',
-  'pro.activation_account_login_message': 'Logg inn med kontoen du vil registrere dette rommet på.',
+  'pro.activation_account_message':
+    'Vil du registrere dette rommet på kontoen «{{name}}»?\nKontoen blir rommets eier.',
+  'pro.activation_account_login_message':
+    'Logg inn med kontoen du vil registrere dette rommet på.\nKontoen blir rommets eier.',
   'pro.activation_account_continue': 'Registrer',
   'pro.activation_account_switch': 'Annen konto',
   'pro.activation_account_unavailable': 'Kunne ikke bekrefte kontoen din. Prøv igjen om litt.',
@@ -889,7 +898,8 @@ const nb: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Lenken er utløpt eller allerede brukt. Be MUSIXQUARE om en ny lenke ved behov.',
   'pro.not_ready_title': 'Dette PRO-rommet er ikke klart ennå',
-  'pro.not_ready_message': 'Rommet må aktiveres av eieren først.',
+  'pro.not_ready_message':
+    'Rommet må aktiveres av eieren først.\nEr det deg, åpner du lenken du har fått.',
   'pro.suspended_title': 'Dette PRO-rommet er utilgjengelig',
   'pro.suspended_message':
     'Be rommets eier om hjelp. Skriv til contact@musixquare.com hvis du selv eier rommet.',
@@ -898,12 +908,13 @@ const nb: Record<I18nKey, string> = {
   'pro.reconnecting': 'Kobler til på nytt…',
   'pro.connecting_server': 'Kobler til serveren…',
   'pro.pin_title': 'Skriv inn rompassordet',
-  'pro.pin_message': 'Skriv inn det 8-sifrede passordet for dette PRO-rommet.',
+  'pro.pin_message':
+    'Du må ha et passord for å bli med i dette rommet.\nBe rommets eier om passordet.',
   'pro.pin_retry_message': 'Passordet er ikke riktig',
   'pro.pin_owner_login': 'Logg inn som rommets eier',
   'pro.pin_owner_login_other_account': 'Denne kontoen kan ikke bli med uten passordet',
   'pro.pin_change_title': 'Endre rompassord',
-  'pro.pin_change_message': 'Angi et nytt 8-sifret passord.',
+  'pro.pin_change_message': 'Angi et nytt passord.\nBare de som har passordet, kan bli med.',
   'pro.pin_changed': 'Rompassordet er endret',
   'pro.pin_enable_title': 'Angi rompassord',
   'pro.pin_enabled': 'Rompassordet er angitt',
@@ -923,12 +934,13 @@ const nb: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'Et nytt rompassord ble angitt på en annen av enhetene dine, så denne enheten har også forlatt rommet. Som rommets eier kan du bli med igjen uten passord.',
   'pro.removed_title': 'Fjernet fra rommet',
-  'pro.removed_message': 'Rommets eier eller en administrator har fjernet deg fra rommet.',
+  'pro.removed_message':
+    'Rommets eier eller en administrator har fjernet deg fra rommet.\nDu kommer tilbake til startskjermen.',
   'pro.device_removed_message':
     'En annen enhet som er logget på kontoen din, har koblet denne enheten fra rommet.',
   'pro.owner_only': 'Bare rommets eier kan gjøre dette',
   'pro.transfer_done_title': 'Du er nå eier av dette rommet',
-  'pro.transfer_done_message': 'Rompassordet er slått av. Du kan angi et på Koble til-fanen.',
+  'pro.transfer_done_message': 'Rompassordet er slått av.\nDu kan angi et på Koble til-fanen.',
   'pro.connect_failed': 'Kunne ikke koble til PRO-rommet',
   'pro.maintenance_notice': 'Tjenesten er under vedlikehold',
   'pro.track_load_failed': 'Kunne ikke laste inn sporet',
@@ -938,7 +950,8 @@ const nb: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'For mange forsøk på å bli med\nPrøv igjen om {{count}} minutter',
   'pro.join_rate_limited_later': 'For mange forsøk på å bli med\nPrøv igjen om litt',
   'pro.active_tab_title': 'Det finnes fortsatt en tidligere tilkobling',
-  'pro.active_tab_message': 'Hvis du fortsetter her, avsluttes den tidligere tilkoblingen.',
+  'pro.active_tab_message':
+    'Rommet er trolig åpent i en annen fane.\nHvis du fortsetter her, avsluttes den tidligere tilkoblingen.',
   'pro.active_tab_replaced': 'Dette PRO-rommet er allerede åpent i en annen fane',
   'pro.use_this_tab': 'Fortsett her',
   'pro.upload.maintenance': 'Tjenesten er under vedlikehold. Prøv igjen om litt.',

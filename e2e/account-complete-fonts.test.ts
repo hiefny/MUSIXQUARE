@@ -24,10 +24,10 @@ import { expect, test, type Page } from '@playwright/test';
 const COMPLETION_PATH = '/account-complete.html?accountClient=e2e-0001&accountAuth=cancelled';
 const SUCCESS_PATH = '/account-complete.html?accountClient=e2e-0001';
 
-// The title says how it ended; both outcomes say the same below it.
+// The title says how it ended. A cancelled sign-in also says what still works.
 const CANCELLED_KO = '로그인 취소';
 const SUCCESS_KO = '로그인 완료';
-const CLOSE_KO = '이 창을 닫아도 돼요.';
+const CANCELLED_MESSAGE_KO = '이 창을 닫아도 돼요.\n로그인 없이도 계속 이용할 수 있어요.';
 
 test.use({ locale: 'ko-KR', serviceWorkers: 'block' });
 
@@ -162,7 +162,7 @@ test('sends its completion message first, then draws its text with the app faces
     '/web-fonts/stacks.css all',
   ]);
   expect(state.title).toBe(CANCELLED_KO);
-  expect(state.message).toBe(CLOSE_KO);
+  expect(state.message).toBe(CANCELLED_MESSAGE_KO);
   expect(drawn(state.color)).toBe(true);
   expect(state.family).toMatch(/^Inter, "?MUSIXQUARE Hangul"?,/u);
   // The faces of the Korean copy: Inter for the full stop, MUSIXQUARE Hangul.
@@ -218,7 +218,7 @@ test('shows its text when the wait ends, if the shared sheets never answer', asy
   const state = await windowState(page);
   expect(state.mark).toBeNull();
   expect(state.title).toBe(CANCELLED_KO);
-  expect(state.message).toBe(CLOSE_KO);
+  expect(state.message).toBe(CANCELLED_MESSAGE_KO);
   // The wait is 600 ms; allow a slow runner, never seconds.
   expect(shown - started).toBeLessThan(2_000);
 });
@@ -233,7 +233,7 @@ test("shows its text in the device's fonts when its faces cannot load", async ({
   // mark, not the capped wait, shows it.
   expect(state.mark).toBe('app');
   expect(state.title).toBe(CANCELLED_KO);
-  expect(state.message).toBe(CLOSE_KO);
+  expect(state.message).toBe(CANCELLED_MESSAGE_KO);
   expect(drawn(state.color)).toBe(true);
   expect(state.family).toMatch(/^Inter, "?MUSIXQUARE Hangul"?,/u);
   expect(state.loadedFamilies).toEqual([]);
@@ -254,7 +254,7 @@ test("shows its text at once in the device's fonts when a shared sheet fails", a
   const state = await windowState(page);
   expect(state.mark).toBe('device');
   expect(state.title).toBe(CANCELLED_KO);
-  expect(state.message).toBe(CLOSE_KO);
+  expect(state.message).toBe(CANCELLED_MESSAGE_KO);
   expect(drawn(state.color)).toBe(true);
   // Without stacks.css the text reads the device's fonts, the sheet's fallback.
   expect(state.family).toMatch(
@@ -269,7 +269,7 @@ test("keeps the app's stacks for print when the faces' sheet fails", async ({ pa
   const state = await windowState(page);
   expect(state.mark).toBe('device');
   expect(state.title).toBe(CANCELLED_KO);
-  expect(state.message).toBe(CLOSE_KO);
+  expect(state.message).toBe(CANCELLED_MESSAGE_KO);
   expect(drawn(state.color)).toBe(true);
   // stacks.css has loaded but stays for print: without first.css its stacks
   // would name faces nothing declares, so the device's fonts draw the text.

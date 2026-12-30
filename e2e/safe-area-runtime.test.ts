@@ -100,17 +100,15 @@ async function expectPlayPaneShowsItsLastRow(
   for (const id of PLAY_LAST_ROW_ACTIONS) {
     const action = page.locator(`#${id}`);
     await expect(action, `${label} #${id}`).toBeVisible();
-    const box = (await action.boundingBox())!;
+    // A new room scrolls its media button into view, so both are read at once.
+    const { bottom, painted } = await action.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.bottom - 2);
+      return { bottom: box.bottom, painted: hit !== null && node.contains(hit) };
+    });
     // Below the fold the row is reached by scrolling; on the screen it must
     // be painted down to its own bottom edge, not cut by the pane.
-    if (box.y + box.height > sample.height) continue;
-    const painted = await action.evaluate(
-      (node, point) => {
-        const hit = document.elementFromPoint(point.x, point.y);
-        return hit !== null && node.contains(hit);
-      },
-      { x: box.x + box.width / 2, y: box.y + box.height - 2 },
-    );
+    if (bottom > sample.height) continue;
     expect(painted, `${label} #${id} is painted down to its bottom edge`).toBe(true);
   }
   // The pane's end padding grows by the bottom inset, so the end of the

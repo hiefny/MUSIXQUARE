@@ -204,7 +204,7 @@ for (const { name, css, open, close } of [
       await expect(page.locator(selector)).toHaveCSS('font-family', /monospace$/u);
     }
     await page.setViewportSize({ width: 1280, height: 800 });
-    expect((await measure()).outside).toEqual([]);
+    await expect.poll(async () => (await measure()).outside).toEqual([]);
   });
 }
 

@@ -12,7 +12,7 @@ const uk: Record<I18nKey, string> = {
   'app.search_description':
     'Перетворіть телефони, планшети й комп’ютери на єдину синхронізовану бездротову аудіосистему. Відтворюйте разом музику, відео з YouTube і системне аудіо просто в браузері, без інсталяції.',
   'app.start_failed': 'Не вдалося запустити застосунок',
-  'app.start_failed_hint': 'Перевірте інтернет-з’єднання та спробуйте ще раз.',
+  'app.start_failed_hint': 'Перевірте інтернет-з’єднання\nта спробуйте ще раз.',
   'app.javascript_title': 'Увімкніть JavaScript',
   'app.javascript_required':
     'Для роботи MUSIXQUARE потрібен JavaScript. Увімкніть JavaScript у налаштуваннях браузера й повторіть спробу.',
@@ -67,7 +67,7 @@ const uk: Record<I18nKey, string> = {
   'account.unavailable': 'Вхід тимчасово недоступний. Можна продовжити без нього.',
   'account.still_unavailable': 'Вхід досі недоступний',
   'account.account_title': 'Обліковий запис',
-  'account.stats_sessions_label': 'Відвідані сеанси',
+  'account.stats_sessions_label': 'Відвідані кімнати',
   'account.stats_listening_label': 'Час прослуховування',
   'account.stats_tracks_label': 'Відтворені медіа',
   'account.stats_count_value': '{{count}}',
@@ -305,26 +305,29 @@ const uk: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Надати права адміністратора користувачу {{name}}',
   'connect.kick_member_aria': 'Вилучити користувача {{name}}',
   'connect.kick_device_aria': 'Вилучити {{name}}',
-  'connect.administrator_revoke_title': 'Відкликати права адміністратора?',
+  'connect.administrator_revoke_title': 'Відкликати права адміністратора',
   'connect.administrator_revoke_message': 'Відкликати права адміністратора в користувача {{name}}?',
+  'connect.administrator_revoke_next': 'Користувач залишиться в кімнаті.',
   'connect.permissions_title': 'Дозволи користувача {{name}}',
   'connect.permission_media_add': 'Керування медіа',
   'connect.permission_playback_control': 'Керування відтворенням',
   'connect.permission_members_kick': 'Вилучення учасників',
   'connect.permission_chat_notice': 'Публікація оголошень у чаті',
-  'connect.kick_member_message': 'Вилучити всі пристрої, підключені під іменем {{name}}?',
+  'connect.kick_member_message':
+    'Вилучити всі пристрої, підключені під іменем {{name}}?\nЗа кодом запрошення можна повернутися.',
   'connect.device_toggle': 'Підключені пристрої користувача {{name}}',
   'connect.device_label': 'Пристрій: {{platform}} ({{code}})',
   'connect.device_label_other': 'Інший пристрій ({{code}})',
   'connect.current_device': 'Поточний пристрій',
-  'connect.no_session': 'Спочатку почніть сеанс',
+  'connect.no_session': 'Спочатку створіть кімнату',
   'connect.generating_qr': 'Створення QR-коду...',
   'connect.qr_load_failed': 'Не вдалося завантажити QR-код',
   'connect.kick_title': 'Вилучити пристрій',
-  'connect.kick_message': 'Вилучити {{name}} із сеансу?',
+  'connect.kick_message': 'Вилучити {{name}} із кімнати?\nЗа кодом запрошення можна повернутися.',
   'connect.kick_yes': 'Вилучити',
   'connect.kicked_title': 'Вас вилучено',
-  'connect.kicked_message': 'Хост або адміністратор вилучив вас із кімнати.',
+  'connect.kicked_message':
+    'Хост або адміністратор вилучив вас із кімнати.\nВи повернетеся на початковий екран.',
   'connect.copy_invite_link': 'Копіювати запрошення',
   'connect.link_copied': 'Посилання-запрошення скопійовано',
   'connect.code_copied': 'Код запрошення скопійовано',
@@ -343,7 +346,7 @@ const uk: Record<I18nKey, string> = {
     'Хост змінив пароль кімнати. Введіть новий пароль, щоб приєднатися знову.',
   'connect.signaling_expired': 'Підключення до кімнати завершено',
   'connect.signaling_expired_detail':
-    'Час для повторного підключення до цієї кімнати минув.\nПоточне відтворення триває. Повторне приєднання розірве підключення до поточного сеансу й зупинить відтворення.',
+    'Час для повторного підключення до цієї кімнати минув.\nПоточне відтворення триває. Повторне приєднання розірве підключення до поточної кімнати й зупинить відтворення.',
   'connect.signaling_rejoin': 'Приєднатися знову',
   'connect.signaling_recovering': 'Повторне підключення…',
   'connect.signaling_failed': 'Не вдалося підключитися до сервера',
@@ -397,11 +400,10 @@ const uk: Record<I18nKey, string> = {
   'setup.what_sound': 'Що має відтворювати цей пристрій?',
   'setup.change_later': 'Це можна будь-коли змінити в налаштуваннях.',
   'setup.welcome_title': 'Вітаємо',
-  'setup.join_session_subtitle': 'Ви приєднаєтеся до сеансу {{code}}.',
+  'setup.join_session_subtitle': 'Ви приєднаєтеся до кімнати {{code}}.',
   'setup.greeting': 'Вітаємо!',
   'setup.hello_select_role': 'Створіть кімнату або приєднайтеся до наявної.',
   'setup.enter_code': 'Введіть 6-значний код запрошення',
-  'setup.enter_host_code': 'Введіть код запрошення',
   'setup.enter_host_code_alt': 'Відскануйте QR-код або введіть код.',
   'setup.scan_qr': 'Сканувати QR-код',
   'setup.camera_permission_denied': 'Доступ до камери заборонено',
@@ -755,7 +757,7 @@ const uk: Record<I18nKey, string> = {
   'error.audio_decode_fail': 'Не вдалося декодувати аудіо!',
   'error.all_tracks_failed': 'У плейлісті немає треків, які можна відтворити',
   'error.audio_engine_prepare': 'Не вдалося підготувати звуковий рушій',
-  'error.session_create_fail': 'Не вдалося створити сеанс',
+  'error.session_create_fail': 'Не вдалося створити кімнату',
   'error.network_generic': 'Сталася помилка мережі',
 
   'error.host_unreachable': 'Не вдалося підключитися до пристрою хоста',
@@ -765,14 +767,14 @@ const uk: Record<I18nKey, string> = {
   'error.peer_not_ready': 'Однорангове з’єднання ще не готове',
   'error.network_init_failed': 'Не вдалося ініціалізувати мережу',
   'error.no_host_id': 'Ідентифікатор хоста не знайдено',
-  'error.peer_unavailable': 'Не вдалося знайти сеанс\nПеревірте код ще раз',
-  'error.host_left': 'Схоже, хост вийшов із сеансу',
+  'error.peer_unavailable': 'Не вдалося знайти кімнату\nПеревірте код ще раз',
+  'error.host_left': 'Схоже, хост вийшов із кімнати',
   'error.host_away': 'Хост зараз не на зв’язку',
   'error.network_issue': 'Виникла проблема з мережею\nПеревірте інтернет-з’єднання',
   'error.signal_server_fail': 'Немає зв’язку із сервером сигналізації\nСпробуйте трохи пізніше',
   'error.service_maintenance': 'Зараз триває технічне обслуговування сервісу',
   'error.server_disconnected': 'З’єднання із сервером втрачено',
-  'error.session_id_unavailable': 'Ідентифікатор сеансу недоступний\nСпробуйте ще раз',
+  'error.session_id_unavailable': 'Код кімнати недоступний\nСпробуйте ще раз',
   'error.webrtc_failed': 'Не вдалося встановити з’єднання WebRTC\nПеревірте налаштування браузера',
   'error.browser_unsupported':
     'Цей браузер не підтримує з’єднання в реальному часі\nСкористайтеся Chrome або Safari',
@@ -782,6 +784,7 @@ const uk: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Додати локальні файли',
   'dialog.file_drop.message': 'Додати файли: {{count}}?',
   'dialog.file_drop.supported_message': 'Додати підтримувані файли: {{count}}?',
+  'dialog.file_drop.next': 'Файли додаються в кінець плейліста.',
   'dialog.files_not_added.title': 'Не вдалося додати файли: {{count}}',
   'dialog.files_not_added.unsupported': 'Непідтримуваний формат',
   'dialog.files_not_added.playlist_full': 'Плейліст заповнений',
@@ -800,11 +803,13 @@ const uk: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Триває технічне обслуговування',
   'dialog.return_home_title': 'Вийти з кімнати',
   'dialog.return_home_msg': 'Повернутися на початковий екран?',
+  'dialog.leave_room_msg': 'Хочете вийти з кімнати?',
+  'dialog.return_home_next': 'Можна створити нову кімнату або приєднатися до наявної.',
   'dialog.return_home_detail': 'Підключення до поточної кімнати буде розірвано.',
   'dialog.return_home_host_detail': 'Якщо ви вийдете, кімната закриється й усіх буде від’єднано.',
   'dialog.return_home_uploads': 'Надсилання треків буде скасовано: {{count}}.',
   'dialog.leaving_session': 'Вихід із кімнати...',
-  'dialog.refreshing_session': 'Оновлення сеансу...',
+  'dialog.refreshing_session': 'Оновлення кімнати...',
   'dialog.background_resume_title': 'Застосунок ненадовго перейшов у фоновий режим',
   'dialog.audio_recovery_title': 'Відтворення звуку несподівано зупинилося',
   'dialog.audio_recovery_message':
@@ -851,7 +856,8 @@ const uk: Record<I18nKey, string> = {
   'dialog.step_next': 'Далі',
   'dialog.step_back': 'Назад',
   'dialog.room_password_title': 'Введіть пароль кімнати',
-  'dialog.room_password_msg': 'Щоб приєднатися до цієї кімнати, потрібен пароль.',
+  'dialog.room_password_msg':
+    'Щоб приєднатися до цієї кімнати, потрібен пароль.\nЗапитайте пароль у хоста.',
   'dialog.room_password_retry_msg': 'Пароль не збігається',
   'dialog.room_password_timeout_msg': 'Час очікування з’єднання минув. Введіть пароль ще раз.',
   'dialog.room_password_placeholder': '8-значний пароль',
@@ -868,9 +874,10 @@ const uk: Record<I18nKey, string> = {
   // ─── Кімнати PRO ─────────────────────────────────────────────────
   // English fallback for the new PRO account confirmation copy.
   'pro.activation_account_title': 'Виберіть обліковий запис для цієї кімнати PRO',
-  'pro.activation_account_message': 'Зареєструвати цю кімнату на обліковий запис «{{name}}»?',
+  'pro.activation_account_message':
+    'Зареєструвати цю кімнату на обліковий запис «{{name}}»?\nЦей обліковий запис стане її власником.',
   'pro.activation_account_login_message':
-    'Увійдіть в обліковий запис, на який хочете зареєструвати цю кімнату.',
+    'Увійдіть в обліковий запис, на який хочете зареєструвати цю кімнату.\nЦей обліковий запис стане її власником.',
   'pro.activation_account_continue': 'Зареєструвати',
   'pro.activation_account_switch': 'Інший акаунт',
   'pro.activation_account_unavailable':
@@ -899,7 +906,8 @@ const uk: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Термін дії посилання минув або його вже використано. За потреби попросіть нове посилання в MUSIXQUARE.',
   'pro.not_ready_title': 'Ця кімната PRO ще не готова',
-  'pro.not_ready_message': 'Власник кімнати має спочатку активувати її.',
+  'pro.not_ready_message':
+    'Власник кімнати має спочатку активувати її.\nЯкщо це ви, відкрийте отримане посилання.',
   'pro.suspended_title': 'Ця кімната PRO недоступна',
   'pro.suspended_message':
     'Зверніться по допомогу до власника кімнати. Якщо ви власник кімнати, напишіть на contact@musixquare.com.',
@@ -908,12 +916,13 @@ const uk: Record<I18nKey, string> = {
   'pro.reconnecting': 'Повторне підключення...',
   'pro.connecting_server': 'Підключення до сервера...',
   'pro.pin_title': 'Введіть пароль кімнати',
-  'pro.pin_message': 'Введіть 8-значний пароль цієї кімнати PRO.',
+  'pro.pin_message':
+    'Щоб приєднатися до цієї кімнати, потрібен пароль.\nЗапитайте пароль у власника кімнати.',
   'pro.pin_retry_message': 'Неправильний пароль',
   'pro.pin_owner_login': 'Увійти як власник кімнати',
   'pro.pin_owner_login_other_account': 'З цим акаунтом не можна приєднатися без пароля',
   'pro.pin_change_title': 'Змінити пароль кімнати',
-  'pro.pin_change_message': 'Задайте новий 8-значний пароль.',
+  'pro.pin_change_message': 'Задайте новий пароль.\nЗайти зможуть лише ті, хто його знає.',
   'pro.pin_changed': 'Пароль кімнати змінено',
   'pro.pin_enable_title': 'Задати пароль кімнати',
   'pro.pin_enabled': 'Пароль кімнати задано',
@@ -933,7 +942,8 @@ const uk: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'На іншому вашому пристрої задано новий пароль кімнати, тому цей пристрій теж вийшов із кімнати. Як власник кімнати ви можете приєднатися знову без пароля.',
   'pro.removed_title': 'Вас вилучено з кімнати',
-  'pro.removed_message': 'Власник кімнати або адміністратор вилучив вас із цієї кімнати.',
+  'pro.removed_message':
+    'Власник кімнати або адміністратор вилучив вас із цієї кімнати.\nВи повернетеся на початковий екран.',
   'pro.device_removed_message':
     'Інший пристрій, у якому виконано вхід у ваш обліковий запис, відключив цей пристрій від кімнати.',
   'pro.owner_only': 'Це може зробити лише власник кімнати',
@@ -949,7 +959,8 @@ const uk: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Забагато спроб приєднатися\nСпробуйте ще раз через {{count}} хв',
   'pro.join_rate_limited_later': 'Забагато спроб приєднатися\nСпробуйте ще раз трохи згодом',
   'pro.active_tab_title': 'Залишилося попереднє з’єднання',
-  'pro.active_tab_message': 'Якщо продовжити тут, попереднє з’єднання буде завершено.',
+  'pro.active_tab_message':
+    'Схоже, кімнату відкрито в іншій вкладці.\nЯкщо продовжити тут, попереднє з’єднання буде завершено.',
   'pro.active_tab_replaced': 'Цю кімнату PRO вже відкрито в іншій вкладці',
   'pro.use_this_tab': 'Продовжити тут',
   'pro.upload.maintenance':

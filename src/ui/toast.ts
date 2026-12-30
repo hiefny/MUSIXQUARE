@@ -26,10 +26,14 @@ const TOAST_COLON_VALUE_CHARS = 64;
 // full-width colon Chinese and Japanese templates use, with or without a space.
 const TOAST_COLON_RE = /: |：\s?/u;
 // A toast stays up long enough to read: 50 ms per character, at least the
-// requested or default 2 s and at most 7 s.
+// requested or default 2 s and at most 7 s. Korean, Japanese and Chinese say the
+// same thing in about half the characters, so each of theirs counts as two
+// (owner decision 2026-12-30).
 const TOAST_DEFAULT_DURATION_MS = 2000;
 const TOAST_MAX_DURATION_MS = 7000;
 const TOAST_READING_MS_PER_CHAR = 50;
+const DENSE_SCRIPT_CHARS_RE =
+  /[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu;
 // How long a toast takes to fade once it hides (css/style.css, .toast). Its text
 // can go after that.
 const TOAST_FADE_OUT_MS = 200;
@@ -944,7 +948,9 @@ function formatToastText(text: string): string {
 }
 
 function toastDurationMs(displayText: string, requestedMs: number | undefined): number {
-  const readingMs = charCount(displayText.replace(/\n/g, '')) * TOAST_READING_MS_PER_CHAR;
+  const denseChars = displayText.match(DENSE_SCRIPT_CHARS_RE)?.length ?? 0;
+  const readingMs =
+    (charCount(displayText.replace(/\n/g, '')) + denseChars) * TOAST_READING_MS_PER_CHAR;
   const minimumMs = Math.max(1000, requestedMs || TOAST_DEFAULT_DURATION_MS);
   return Math.max(minimumMs, Math.min(TOAST_MAX_DURATION_MS, readingMs));
 }

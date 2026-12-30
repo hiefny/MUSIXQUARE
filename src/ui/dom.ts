@@ -277,15 +277,16 @@ function trackClosingCss(
  */
 export function holdKeyboardPlacement(overlay: HTMLElement): () => void {
   if (!document.documentElement.classList.contains('keyboard-open')) return () => {};
-  const { paddingTop, paddingBottom } = getComputedStyle(overlay);
-  overlay.style.paddingTop = paddingTop;
-  overlay.style.paddingBottom = paddingBottom;
+  // The keyboard covers the home bar, so attached buttons leave it no room yet.
+  const placement = ['padding-top', 'padding-bottom', '--dialog-home-bar'];
+  const style = getComputedStyle(overlay);
+  const held = placement.map((property) => style.getPropertyValue(property));
+  placement.forEach((property, index) => overlay.style.setProperty(property, held[index]!));
   // A panel cut to the room left keeps that height too.
   const panel = overlay.querySelector<HTMLElement>('[role="dialog"]');
   if (panel) panel.style.height = getComputedStyle(panel).height;
   return () => {
-    overlay.style.removeProperty('padding-top');
-    overlay.style.removeProperty('padding-bottom');
+    for (const property of placement) overlay.style.removeProperty(property);
     panel?.style.removeProperty('height');
   };
 }
@@ -790,6 +791,13 @@ export function isAnyOverlayShown(except?: OverlayId): boolean {
 /** Whether a centred window, such as a dialog, is open over the page. */
 export function isCenteredWindowOpen(): boolean {
   return OVERLAYS.some((o) => !o.fullscreen && isShown(o));
+}
+
+/** The centred windows open now, in no particular order. */
+export function openCenteredWindows(): HTMLElement[] {
+  return OVERLAYS.filter((o) => !o.fullscreen && isShown(o)).flatMap(
+    (o) => getUiElement(o.id) ?? [],
+  );
 }
 
 export function isScreensaverOpen(): boolean {

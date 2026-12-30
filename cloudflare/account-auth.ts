@@ -308,8 +308,8 @@ export function accountSignInProblemPage(
 ): Response {
   const message =
     problem === 'expired'
-      ? 'Sign-in took too long. Please try again.'
-      : "Couldn't sign in. Please try again.";
+      ? 'Sign-in took too long.\nPlease try again.'
+      : "Couldn't sign in.\nPlease try again.";
   return new Response(
     `<!doctype html>
 <html lang="en" data-account-problem="${problem}">

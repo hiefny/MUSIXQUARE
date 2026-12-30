@@ -3,6 +3,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import postcss, { type Rule } from 'postcss';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
@@ -241,16 +242,34 @@ describe('playlist list on a short screen', () => {
     },
   );
 
-  it('keeps the storage line where the language window drops its link', () => {
-    const line = document.getElementById('playlist-storage-usage')!;
+  it('shows every playlist whole until the window is at its smallest', () => {
+    // The rows give up height with the rest of the window, not before it.
     const css = readFileSync(resolve('css/style.css'), 'utf8');
-    const start = css.indexOf('@media not all and (min-height: 420px) {\n    .language-translate');
-    expect(start).toBeGreaterThan(-1);
-    const [, selector] = css.slice(start).match(/\{\s*([^{]+?)\s*\{\s*display: none;/)!;
+    expect(css).toMatch(
+      /\n {2}\.playlist-slot-option \{\s*flex: none;\s*padding-top: calc\(9px - var\(--dialog-squeeze\) \* 0\.0167\);\s*padding-bottom: calc\(9px - var\(--dialog-squeeze\) \* 0\.0167\);\s*\}/,
+    );
+  });
 
-    expect(selector).toContain('.language-translate-link');
-    expect(line.matches('.language-translate-link')).toBe(true);
-    expect(line.matches(selector!)).toBe(false);
+  it('shows its explanation, the storage line and the translate link on every screen', () => {
+    const lines = document.querySelectorAll(
+      '.playlist-slots-dialog .dialog-message, #playlist-storage-usage, ' +
+        '#language-dialog-overlay .language-translate-link',
+    );
+    expect(lines).toHaveLength(3);
+    // Hidden by its own attribute only. A selector with a pseudo-element is
+    // about something else.
+    const hidden = (selector: string) =>
+      !selector.includes('::') &&
+      !selector.endsWith('[hidden]') &&
+      [...lines].some((line) => line.matches(selector));
+    const hiding: string[] = [];
+    postcss
+      .parse(readFileSync(resolve('css/style.css'), 'utf8'))
+      .walkDecls('display', ({ value, parent }) => {
+        if (value !== 'none' || parent?.type !== 'rule') return;
+        hiding.push(...(parent as Rule).selectors.filter(hidden));
+      });
+    expect(hiding).toEqual([]);
   });
 
   it('opens at the top of the list and fades the ends that have more', async () => {

@@ -582,7 +582,7 @@ describe('i18n functions', () => {
           .querySelector<HTMLMetaElement>(`meta[property="${name}"], meta[name="${name}"]`)!
           .setAttribute(
             'content',
-            name.endsWith(':title') ? 'Session 123456 · MUSIXQUARE' : `invite ${name}`,
+            name.endsWith(':title') ? 'Room 123456 · MUSIXQUARE' : `invite ${name}`,
           );
       }
       return original;
@@ -601,8 +601,8 @@ describe('i18n functions', () => {
     }
 
     it.each([
-      { code: 'en' as const, tabTitle: 'Session 123456 · MUSIXQUARE', expected: 'MUSIXQUARE' },
-      { code: 'ko' as const, tabTitle: 'Session 123456 · MUSIXQUARE', expected: 'MUSIXQUARE' },
+      { code: 'en' as const, tabTitle: 'Room 123456 · MUSIXQUARE', expected: 'MUSIXQUARE' },
+      { code: 'ko' as const, tabTitle: 'Room 123456 · MUSIXQUARE', expected: 'MUSIXQUARE' },
       { code: 'ko' as const, tabTitle: 'One · MUSIXQUARE', expected: 'One · MUSIXQUARE' },
     ])(
       'restores the root metadata without a download after an invite address is cleaned ($code, $tabTitle)',

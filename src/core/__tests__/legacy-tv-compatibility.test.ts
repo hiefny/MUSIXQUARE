@@ -71,6 +71,13 @@ describe('legacy smart-TV app compatibility', () => {
     expect(() => assertLegacyCss(css.replace('top:0;bottom:0;left:0;right:0', 'inset:0'))).toThrow(
       'physical fullscreen overlay edges',
     );
+    // The build leaves a short form with a var() in it as it is.
+    for (const side of ['padding-inline', 'margin-block', 'inset']) {
+      expect(() => assertLegacyCss(`${css}.step{${side}:var(--side)}`)).toThrow(
+        `keeps ${side}: var(--side), which Chromium 79 cannot read`,
+      );
+    }
+    expect(() => assertLegacyCss(`${css}.step{padding-inline-end:var(--side)}`)).not.toThrow();
   });
 
   it('keeps hover-gated selectors out of rules the TV engines must keep', () => {

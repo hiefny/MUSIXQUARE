@@ -229,10 +229,14 @@ test('a refused PIN shows as the line under the boxes, not in place of the promp
   await expect(segments.last()).toHaveAttribute('aria-invalid', 'true');
   await expect(segments.first()).toHaveValue('');
   expect(await prompt()).toBe(firstPrompt);
-  expect(await prompt()).toBe('Enter the 8-digit password for this PRO room.');
+  expect(await prompt()).toBe(
+    'A password is required to join this room.\nAsk the room owner for the password.',
+  );
 
   await segments.first().fill('1234');
   await expect(hint).not.toHaveClass(/\berror\b/);
+  // The line says again what to type (owner decision 2026-12-30).
+  await expect(hint).toHaveText('Enter 8 digits');
   await expect(segments.first()).toHaveAttribute('aria-invalid', 'false');
   await segments.last().fill('5678');
   await page.locator('#btn-dialog-ok').click();
@@ -323,7 +327,7 @@ test('owner sets the PIN, then chooses who stays on a second page', async ({ pag
   await toggle.click();
   // Step 1 is the minimal PIN page: no choice, Cancel / Next.
   await expect(title).toHaveText('Set room password');
-  await expect(page.locator('#dialog-message')).toContainText('Set a new 8-digit password.');
+  await expect(page.locator('#dialog-message')).toContainText('Set a new password.');
   await expect(page.locator('.dialog-choice-frame')).toBeHidden();
   await expect(secondary).toHaveText('Cancel');
   await expect(next).toHaveText('Next');

@@ -12,7 +12,7 @@ const pl: Record<I18nKey, string> = {
   'app.search_description':
     'Połącz telefony, tablety i komputery w jeden zsynchronizowany bezprzewodowy system audio. Odtwarzaj wspólnie muzykę, treści z YouTube i dźwięk systemowy w przeglądarce, bez instalacji.',
   'app.start_failed': 'Nie udało się uruchomić aplikacji',
-  'app.start_failed_hint': 'Sprawdź połączenie internetowe i spróbuj ponownie.',
+  'app.start_failed_hint': 'Sprawdź połączenie internetowe\ni spróbuj ponownie.',
   'app.javascript_title': 'Włącz JavaScript',
   'app.javascript_required':
     'MUSIXQUARE wymaga JavaScriptu. Włącz JavaScript w ustawieniach przeglądarki i spróbuj ponownie.',
@@ -304,15 +304,17 @@ const pl: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Nadaj uprawnienia administratora użytkownikowi {{name}}',
   'connect.kick_member_aria': 'Wyrzuć użytkownika {{name}}',
   'connect.kick_device_aria': 'Wyrzuć {{name}}',
-  'connect.administrator_revoke_title': 'Odebrać uprawnienia administratora?',
+  'connect.administrator_revoke_title': 'Odbierz uprawnienia administratora',
   'connect.administrator_revoke_message':
     'Odebrać uprawnienia administratora użytkownikowi {{name}}?',
+  'connect.administrator_revoke_next': 'Ta osoba pozostanie w pokoju.',
   'connect.permissions_title': 'Uprawnienia użytkownika {{name}}',
   'connect.permission_media_add': 'Zarządzanie multimediami',
   'connect.permission_playback_control': 'Sterowanie odtwarzaniem',
   'connect.permission_members_kick': 'Wyrzucanie uczestników',
   'connect.permission_chat_notice': 'Ogłoszenia na czacie',
-  'connect.kick_member_message': 'Wyrzucić wszystkie urządzenia użytkownika {{name}}?',
+  'connect.kick_member_message':
+    'Wyrzucić wszystkie urządzenia użytkownika {{name}}?\nZ kodem zaproszenia można wrócić.',
   'connect.device_toggle': 'Połączone urządzenia użytkownika {{name}}',
   'connect.device_label': 'Urządzenie {{platform}} ({{code}})',
   'connect.device_label_other': 'Inne urządzenie ({{code}})',
@@ -321,10 +323,11 @@ const pl: Record<I18nKey, string> = {
   'connect.generating_qr': 'Generowanie kodu QR…',
   'connect.qr_load_failed': 'Nie udało się wczytać kodu QR',
   'connect.kick_title': 'Wyrzuć urządzenie',
-  'connect.kick_message': 'Wyrzucić {{name}} z pokoju?',
+  'connect.kick_message': 'Wyrzucić {{name}} z pokoju?\nZ kodem zaproszenia można wrócić.',
   'connect.kick_yes': 'Wyrzuć',
   'connect.kicked_title': 'Wyrzucono z pokoju',
-  'connect.kicked_message': 'Host lub administrator usunął Cię z pokoju.',
+  'connect.kicked_message':
+    'Host lub administrator usunął Cię z pokoju.\nWrócisz do ekranu startowego.',
   'connect.copy_invite_link': 'Kopiuj zaproszenie',
   'connect.link_copied': 'Link zaproszenia skopiowany',
   'connect.code_copied': 'Kod zaproszenia skopiowany',
@@ -403,7 +406,6 @@ const pl: Record<I18nKey, string> = {
   'setup.greeting': 'Cześć!',
   'setup.hello_select_role': 'Utwórz pokój lub dołącz do istniejącego.',
   'setup.enter_code': 'Wpisz 6-cyfrowy kod zaproszenia',
-  'setup.enter_host_code': 'Wpisz kod zaproszenia',
   'setup.enter_host_code_alt': 'Zeskanuj kod QR lub wpisz kod.',
   'setup.scan_qr': 'Zeskanuj kod QR',
   'setup.camera_permission_denied': 'Brak dostępu do kamery',
@@ -790,6 +792,7 @@ const pl: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Dodaj pliki lokalne',
   'dialog.file_drop.message': 'Dodać wybrane pliki ({{count}})?',
   'dialog.file_drop.supported_message': 'Dodać obsługiwane pliki ({{count}})?',
+  'dialog.file_drop.next': 'Nowe pliki trafiają na koniec playlisty.',
   'dialog.files_not_added.title': 'Nie udało się dodać plików: {{count}}',
   'dialog.files_not_added.unsupported': 'Nieobsługiwany format',
   'dialog.files_not_added.playlist_full': 'Playlista jest pełna',
@@ -808,6 +811,8 @@ const pl: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Trwa konserwacja usługi',
   'dialog.return_home_title': 'Wyjdź z pokoju',
   'dialog.return_home_msg': 'Czy chcesz powrócić do ekranu startowego?',
+  'dialog.leave_room_msg': 'Czy chcesz wyjść z pokoju?',
+  'dialog.return_home_next': 'Możesz utworzyć nowy pokój lub dołączyć do istniejącego.',
   'dialog.return_home_detail': 'Połączenie z obecnym pokojem zostanie przerwane.',
   'dialog.return_home_host_detail':
     'Jeśli wyjdziesz, pokój zostanie zamknięty, a wszyscy zostaną rozłączeni.',
@@ -858,7 +863,8 @@ const pl: Record<I18nKey, string> = {
   'dialog.step_next': 'Dalej',
   'dialog.step_back': 'Wstecz',
   'dialog.room_password_title': 'Wpisz hasło do pokoju',
-  'dialog.room_password_msg': 'Aby dołączyć do tego pokoju, wymagane jest hasło.',
+  'dialog.room_password_msg':
+    'Aby dołączyć do tego pokoju, wymagane jest hasło.\nPoproś hosta o hasło.',
   'dialog.room_password_retry_msg': 'Wprowadzone hasło jest niepoprawne',
   'dialog.room_password_timeout_msg': 'Przekroczono limit czasu połączenia. Wpisz hasło ponownie.',
   'dialog.room_password_placeholder': '8-cyfrowe hasło',
@@ -875,9 +881,10 @@ const pl: Record<I18nKey, string> = {
   // ─── PRO Rooms ──────────────────────────────────────────────
   // English fallback for the new PRO account confirmation copy.
   'pro.activation_account_title': 'Wybierz konto dla tego pokoju PRO',
-  'pro.activation_account_message': 'Zarejestrować ten pokój na koncie „{{name}}”?',
+  'pro.activation_account_message':
+    'Zarejestrować ten pokój na koncie „{{name}}”?\nTo konto zostanie właścicielem pokoju.',
   'pro.activation_account_login_message':
-    'Zaloguj się na konto, na którym chcesz zarejestrować ten pokój.',
+    'Zaloguj się na konto, na którym chcesz zarejestrować ten pokój.\nTo konto zostanie właścicielem pokoju.',
   'pro.activation_account_continue': 'Zarejestruj',
   'pro.activation_account_switch': 'Inne konto',
   'pro.activation_account_unavailable':
@@ -905,7 +912,8 @@ const pl: Record<I18nKey, string> = {
   'pro.new_link_message':
     'Link wygasł lub został już użyty. W razie potrzeby poproś MUSIXQUARE o nowy link.',
   'pro.not_ready_title': 'Ten pokój PRO nie jest jeszcze gotowy',
-  'pro.not_ready_message': 'Właściciel pokoju musi go najpierw aktywować.',
+  'pro.not_ready_message':
+    'Właściciel pokoju musi go najpierw aktywować.\nJeśli to Ty, otwórz otrzymany link.',
   'pro.suspended_title': 'Ten pokój PRO jest obecnie niedostępny',
   'pro.suspended_message':
     'Skontaktuj się z właścicielem pokoju. Jeśli to Twój pokój, napisz na contact@musixquare.com.',
@@ -914,12 +922,13 @@ const pl: Record<I18nKey, string> = {
   'pro.reconnecting': 'Ponowne łączenie…',
   'pro.connecting_server': 'Łączenie z serwerem…',
   'pro.pin_title': 'Hasło pokoju',
-  'pro.pin_message': 'Wpisz 8-cyfrowe hasło do tego pokoju PRO.',
+  'pro.pin_message':
+    'Aby dołączyć do tego pokoju, wymagane jest hasło.\nPoproś właściciela pokoju o hasło.',
   'pro.pin_retry_message': 'Hasło jest nieprawidłowe',
   'pro.pin_owner_login': 'Zaloguj się jako właściciel pokoju',
   'pro.pin_owner_login_other_account': 'Na tym koncie nie można dołączyć bez hasła',
   'pro.pin_change_title': 'Zmień hasło pokoju',
-  'pro.pin_change_message': 'Ustaw nowe 8-cyfrowe hasło.',
+  'pro.pin_change_message': 'Ustaw nowe hasło.\nDołączyć może tylko ten, kto je zna.',
   'pro.pin_changed': 'Hasło pokoju zostało zmienione',
   'pro.pin_enable_title': 'Ustaw hasło pokoju',
   'pro.pin_enabled': 'Hasło pokoju zostało ustawione',
@@ -939,7 +948,8 @@ const pl: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'Na innym Twoim urządzeniu ustawiono nowe hasło pokoju, dlatego to urządzenie też opuściło pokój. Jako właściciel pokoju możesz dołączyć ponownie bez hasła.',
   'pro.removed_title': 'Usunięto Cię z pokoju',
-  'pro.removed_message': 'Właściciel pokoju lub administrator usunął Cię z tego pokoju.',
+  'pro.removed_message':
+    'Właściciel pokoju lub administrator usunął Cię z tego pokoju.\nWrócisz do ekranu startowego.',
   'pro.device_removed_message':
     'Inne urządzenie zalogowane na Twoje konto odłączyło to urządzenie od pokoju.',
   'pro.owner_only': 'Tylko właściciel pokoju może to zrobić',
@@ -955,7 +965,8 @@ const pl: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Zbyt wiele prób dołączenia\nSpróbuj ponownie za {{count}} min',
   'pro.join_rate_limited_later': 'Zbyt wiele prób dołączenia\nSpróbuj ponownie za chwilę',
   'pro.active_tab_title': 'Poprzednie połączenie nadal istnieje',
-  'pro.active_tab_message': 'Kontynuowanie tutaj zakończy poprzednie połączenie.',
+  'pro.active_tab_message':
+    'Pokój jest chyba otwarty w innej karcie.\nKontynuowanie tutaj zakończy poprzednie połączenie.',
   'pro.active_tab_replaced': 'Ten pokój PRO jest już otwarty w innej karcie',
   'pro.use_this_tab': 'Kontynuuj tu',
   'pro.upload.maintenance': 'Trwa konserwacja usługi. Spróbuj ponownie za chwilę.',

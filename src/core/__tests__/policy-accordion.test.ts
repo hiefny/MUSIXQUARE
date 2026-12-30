@@ -299,7 +299,7 @@ describe('policy-page accordions', () => {
 
     expect(privacyText).toContain('Effective date: December 27, 2026');
     expect(termsText).toContain('Effective date: December 26, 2026');
-    expect(faqText).toContain('Last updated: December 27, 2026');
+    expect(faqText).toContain('Last updated: December 30, 2026');
     expect(faqText).toContain('New PRO rooms start without an entry password');
     expect(faqText).not.toContain('An active PRO room always requires');
     expect(termsText).toContain('A room without an entry password can be joined');
@@ -350,7 +350,7 @@ describe('policy-page accordions', () => {
     expect(termsText).toContain('Cloudflare Privacy Policy');
 
     for (const phrase of [
-      'sessions joined, seconds listened, and tracks played',
+      'rooms joined, seconds listened, and tracks played',
       'administrator with the Manage media permission',
       'one-time voucher from an operator-run campaign',
       'when remote delivery is selected',

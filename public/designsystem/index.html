@@ -1642,9 +1642,8 @@
                     maxlength="6"
                     aria-labelledby="design-code-label"
                     aria-describedby="design-code-line"
-                    aria-invalid="true"
                   />
-                  <p class="setup-inline-error" id="design-code-line">Enter the 6-digit number</p>
+                  <p class="setup-inline-error is-hint" id="design-code-line">Enter the 6-digit number</p>
                   <div class="spec">
                     <span class="tag">8</span><span>Label to field</span>
                     <span class="tag">56</span><span>Box</span>
@@ -1828,7 +1827,7 @@
                     aria-label="Invitation code that was not found"
                     aria-invalid="true"
                   />
-                  <p class="setup-inline-error">Couldn't find the session&#10;Please check the code again</p>
+                  <p class="setup-inline-error">Couldn't find the room&#10;Please check the code again</p>
                 </div>
                 <div class="input-specimen">
                   <div class="block-title">Connection problem</div>
@@ -1853,6 +1852,7 @@
                     aria-label="Invitation code while joining"
                     disabled
                   />
+                  <p class="setup-inline-error is-hint">Enter the 6-digit number</p>
                 </div>
               </div>
             </div>
@@ -2364,8 +2364,11 @@
                   entry.
                 </li>
                 <li>
-                  Dialogs keep one line of space under the field, so nothing moves when an error
-                  appears.
+                  A code, password or name has a line that says what to type. An error takes its
+                  place, so nothing moves. A dialog grows only for an error of two lines.
+                </li>
+                <li>
+                  In a dialog the actions start 44px below the field: 8px, the 18px line and 18px.
                 </li>
                 <li>The blue underline is the focus mark. No field draws a ring.</li>
                 <li>
@@ -2386,7 +2389,8 @@
               <div class="dialog">
                 <div class="dialog-header"><div class="dialog-title">Leave Room</div></div>
                 <div class="dialog-message">
-                  Return to the start screen?
+                  Return to the start screen?<br />
+                  You can create a new room or join one.
                 </div>
                 <div class="dialog-actions adaptive-action-group">
                   <button type="button" class="dialog-secondary">Stay</button>

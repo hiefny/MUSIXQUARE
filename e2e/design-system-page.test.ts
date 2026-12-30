@@ -846,7 +846,10 @@ test('keeps the Design System rail and examples coherent at every layout size', 
           ),
           wrongCode: underline(frame('Wrong code').querySelector('.setup-join-input')!),
         },
-        wrongCodeLine: rect(frame('Wrong code').querySelector('.setup-inline-error')!).height,
+        wrongCodeLine: line(
+          frame('Wrong code').querySelector('.setup-join-input')!,
+          frame('Wrong code').querySelector('.setup-inline-error')!,
+        ),
         // Prose whose last line holds a single word.
         loneLastWords: [
           ...card.querySelectorAll<HTMLElement>(
@@ -883,16 +886,18 @@ test('keeps the Design System rail and examples coherent at every layout size', 
     expect(inputFields.frameOverflow).toEqual([]);
     // The card shows the rule that no word sits alone on a line.
     if (viewport.width >= 1280) expect(inputFields.loneLastWords).toEqual([]);
-    // The line under a field: 12px on an 18px line, 8px under the underline.
-    expect(inputFields.codeLine).toEqual({
-      color: DANGER,
+    // The line under a field: 12px on an 18px line, 8px under the underline. It
+    // says what to type, and an error takes its place.
+    const codeLine = {
+      color: 'rgb(161, 161, 170)',
       fontSize: '12px',
-      fontWeight: '600',
+      fontWeight: '400',
       gap: 8,
       height: 18,
       lineHeight: '18px',
       textAlign: 'center',
-    });
+    };
+    expect(inputFields.codeLine).toEqual(codeLine);
     expect(inputFields.nicknameHint).toEqual({
       color: 'rgb(161, 161, 170)',
       fontSize: '12px',
@@ -912,7 +917,12 @@ test('keeps the Design System rail and examples coherent at every layout size', 
       }),
     );
     // One sentence per line: the refused code's line holds two lines.
-    expect(inputFields.wrongCodeLine).toBe(36);
+    expect(inputFields.wrongCodeLine).toEqual({
+      ...codeLine,
+      color: DANGER,
+      fontWeight: '600',
+      height: 36,
+    });
     expect(inputFields.codeLabel).toEqual({
       fontSize: '13px',
       fontWeight: '600',

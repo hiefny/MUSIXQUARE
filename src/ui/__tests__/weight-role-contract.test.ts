@@ -818,7 +818,7 @@ const ROLE_SPOT_CHECKS: ReadonlyArray<{
   {
     selector: '.qr-placeholder',
     role: 'label',
-    reason: "The QR box's 'Start a session first' line, until a session draws its QR.",
+    reason: "The QR box's 'Start a room first' line, until a room draws its QR.",
   },
   {
     selector: '.qr-placeholder',
@@ -842,15 +842,24 @@ const ROLE_SPOT_CHECKS: ReadonlyArray<{
   {
     selector: '.demo-session-qr-placeholder',
     role: 'label',
-    reason: "The demo QR box's 'Start a session first' line until the demo code arrives.",
+    reason: "The demo QR box's 'Start a room first' line until the demo code arrives.",
     mount: [
       '#demo-session-qr',
       // As src/demo/mode.ts renders the placeholder without a valid code.
-      '<p class="demo-session-qr-placeholder">Start a session first</p>',
+      '<p class="demo-session-qr-placeholder">Start a room first</p>',
       'beforeend',
     ],
   },
-  { selector: '.setup-inline-error', role: 'label', reason: 'The red error lines on setup.' },
+  {
+    selector: '.setup-inline-error:not(.is-hint)',
+    role: 'label',
+    reason: 'The red error lines on setup.',
+  },
+  {
+    selector: '.setup-inline-error.is-hint',
+    role: 'body',
+    reason: 'The line under the room code while nothing is wrong: what to type.',
+  },
   {
     selector: '#dialog-input-hint',
     role: 'label',

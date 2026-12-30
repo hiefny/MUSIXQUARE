@@ -9,6 +9,7 @@ const SCAN_BUTTON_ID = 'btn-setup-qr-scan';
 const CAMERA_ID = 'setup-qr-camera';
 const VIDEO_ID = 'setup-qr-video';
 const CLOSE_BUTTON_ID = 'btn-setup-qr-close';
+const CODE_INPUT_ID = 'setup-join-code';
 const INVITE_QR_RE = /^(?:https?:\/\/)?(?:www\.)?musixquare\.com\/(\d{6})\/?$/i;
 const CAMERA_ACQUIRE_TIMEOUT_MS = 12_000;
 /**
@@ -244,7 +245,7 @@ export function stopGuestQrScanner(): void {
   elements.video.pause();
   elements.video.srcObject = null;
   elements.camera.hidden = true;
-  elements.camera.classList.remove('is-camera-starting', 'is-qr-recognized');
+  elements.camera.classList.remove('is-camera-starting', 'is-qr-recognized', 'is-code-in-use');
   if (elements.button.disabled) {
     // A join, or the wait before one, disabled the button and ends its spinner
     // itself. Shown first, since a hidden button keeps the spinner still.
@@ -764,6 +765,11 @@ export function initGuestQrScanner(nextCallbacks: GuestQrScannerCallbacks): void
   elements.closeButton.addEventListener('click', () => {
     stopGuestQrScanner();
     elements.button.focus({ preventScroll: true });
+  });
+  // On the lowest screens the open camera takes the place of the code. A field
+  // that was tapped before the keyboard made the page that short keeps its own.
+  document.getElementById(CODE_INPUT_ID)?.addEventListener('focus', () => {
+    if (!elements.camera.hidden) elements.camera.classList.add('is-code-in-use');
   });
   // The setup screen is no window, so dom.ts's Escape does not reach it. A
   // window over it makes it inert and keeps its own Escape.

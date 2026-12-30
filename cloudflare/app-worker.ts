@@ -14232,9 +14232,9 @@ function replaceCanonicalLink(html: string, href: string) {
 function rewriteInviteMeta(html: string, code: string, origin: string) {
   const imageUrl = `${origin}/og-invite.png`;
   const pageUrl = `${origin}/${code}`;
-  const title = `Session ${code} · MUSIXQUARE`;
-  const description = `Join a MUSIXQUARE session with code ${code}.`;
-  const alt = `MUSIXQUARE · Session ${code}`;
+  const title = `Room ${code} · MUSIXQUARE`;
+  const description = `Join a MUSIXQUARE room with code ${code}.`;
+  const alt = `MUSIXQUARE · Room ${code}`;
 
   let rewritten = html;
   // Phone browsers share and bookmark the canonical link, not the address.

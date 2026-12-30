@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse as parseCss, type AtRule, type Node, type Rule } from 'postcss';
 import { describe, expect, it } from 'vitest';
+import { CARD, windowLengths } from './window-lengths.ts';
 
 // Owner decision (2026-11-03, the input system): every text field in the app
 // is one quiet underline field. Fields differ only by size step:
@@ -47,11 +48,16 @@ const ALLOWED_VARS = new Set([
   '--font-weight-unselected',
   '--font-weight-label',
   '--font-weight-body',
+  // The space over a window's actions, which a small screen makes smaller.
+  '--dialog-action-gap',
+  // The time a color takes to change.
+  '--color-change',
 ]);
 
 const LINE = ':is(.setup-inline-error, .dialog-hint, .yt-preview-meta)';
 const LINE_ERROR = ':is(.setup-inline-error, .dialog-hint.error, .yt-preview-meta.error)';
 const LINE_CENTRED = ':is(.setup-inline-error, .dialog-input-split + .dialog-hint)';
+const CODE_HINT = '.setup-inline-error.is-hint';
 const JOIN_NARROW = '.setup-join-input:not(.yt-intro-text):not([readonly])';
 const SYNC_INVALID = ".sync-manual-input-wrapper:has([aria-invalid='true'])";
 const JOIN_INVALID = ".setup-join-input:not(.yt-intro-text)[aria-invalid='true']";
@@ -138,6 +144,20 @@ function theRule(selector: string, context: string): FoundRule {
 
 function pick(found: FoundRule, properties: readonly string[]): Record<string, string | undefined> {
   return Object.fromEntries(properties.map((property) => [property, found.declarations[property]]));
+}
+
+/** What a mirrored rule repeats: the page has no name for the shared time. */
+function pickPlain(
+  found: FoundRule,
+  properties: readonly string[],
+): Record<string, string | undefined> {
+  const time = theRule(':root', BASE).declarations['--color-change']!;
+  return Object.fromEntries(
+    Object.entries(pick(found, properties)).map(([property, value]) => [
+      property,
+      value?.replaceAll('var(--color-change)', time),
+    ]),
+  );
 }
 
 /** Drop the arguments of :not(...): a negated class does not style that class. */
@@ -263,7 +283,7 @@ describe('one field family (owner decision 2026-11-03)', () => {
       'white-space': 'pre-line',
       'word-break': 'keep-all',
       'overflow-wrap': 'anywhere',
-      transition: 'color 0.2s ease',
+      transition: 'color var(--color-change)',
     });
   });
 
@@ -278,14 +298,21 @@ describe('one field family (owner decision 2026-11-03)', () => {
     expect(error.index).toBeGreaterThan(shared.index);
   });
 
-  it('centres the line under a code or a PIN and keeps one dialog line of space', () => {
+  it('centres the line under a code or a PIN and starts the actions 44px below a field', () => {
     const shared = theRule(LINE, BASE);
     expect(theRule(LINE_CENTRED, BASE).declarations).toEqual({
       'padding-inline': '0',
       'text-align': 'center',
     });
     expect(higher(specificity(LINE_CENTRED), specificity(LINE))).toBe(true);
-    expect(theRule('.dialog-hint', BASE).declarations).toEqual({ 'min-height': '18px' });
+    // 8px, the 18px line and three quarters of the 24px over the actions
+    // (owner decision 2026-12-30).
+    expect(shared.declarations.margin).toBe('8px 0 0');
+    expect(theRule('.dialog-hint', BASE).declarations).toEqual({
+      'min-height': '18px',
+      'margin-bottom': 'calc(var(--dialog-action-gap) * -0.25)',
+    });
+    expect(theRule('.dialog-hint', BASE).index).toBeGreaterThan(shared.index);
     expect(rulesFor('.dialog-hint').map(describeRule)).toHaveLength(1);
     // Its longer messages leave no single word on the last line.
     expect(theRule('.setup-inline-error', BASE).declarations).toEqual({
@@ -293,6 +320,14 @@ describe('one field family (owner decision 2026-11-03)', () => {
       'text-wrap': 'pretty',
     });
     expect(theRule('.setup-inline-error', BASE).index).toBeGreaterThan(shared.index);
+  });
+
+  it('shows the line under the room code in the resting look until something goes wrong', () => {
+    const shared = theRule(LINE, BASE);
+    const hint = theRule(CODE_HINT, BASE);
+    expect(hint.declarations).toEqual(pick(shared, ['color', 'font-weight']));
+    expect(higher(specificity(LINE_ERROR), specificity(CODE_HINT))).toBe(false);
+    expect(hint.index).toBeGreaterThan(theRule(LINE_ERROR, BASE).index);
   });
 
   it('lets no other rule restyle the size, line, colour, weight or margin of the line', () => {
@@ -307,6 +342,8 @@ describe('one field family (owner decision 2026-11-03)', () => {
     expect(styling).toEqual([
       `${APP} ${BASE} | ${LINE}`,
       `${APP} ${BASE} | ${LINE_ERROR}`,
+      `${APP} ${BASE} | .dialog-hint`,
+      `${APP} ${BASE} | ${CODE_HINT}`,
       `${APP} ${BASE} | .setup-auto-join-area .setup-inline-error`,
       `${APP} ${COMPONENTS} | .setup-join-area > .yt-preview-meta`,
       `${APP} ${COMPONENTS} | ${YOUTUBE_STATUS_WEIGHT}`,
@@ -359,7 +396,9 @@ describe('one field family (owner decision 2026-11-03)', () => {
       'font-weight': 'var(--font-weight-title)',
       'letter-spacing': '0.12em',
       'font-variant-numeric': 'tabular-nums',
-      transition: 'border-bottom-color 0.2s ease',
+      // The digits fade with the line while the room opens.
+      transition:
+        'border-bottom-color var(--color-change), color var(--color-change), -webkit-text-fill-color var(--color-change)',
     });
 
     // At 359px wide or less six join digits fit beside the clear button; the
@@ -615,6 +654,7 @@ describe('one field family (owner decision 2026-11-03)', () => {
       [LINE_CENTRED, BASE],
       ['.dialog-hint', BASE],
       ['.setup-inline-error', BASE],
+      [CODE_HINT, BASE],
       ['.setup-join-input', BASE],
       ['.setup-join-input:disabled', BASE],
       [JOIN_NARROW, NARROW],
@@ -732,6 +772,7 @@ describe('the design-system page mirrors the field family', () => {
       [LINE_CENTRED, BASE, LINE_CENTRED, all(LINE_CENTRED, BASE)],
       ['.dialog-hint', BASE, '.dialog-hint', ['min-height']],
       ['.setup-inline-error', BASE, '.setup-inline-error', ['width']],
+      [CODE_HINT, BASE, CODE_HINT, all(CODE_HINT, BASE)],
       ['.setup-join-area', BASE, '.setup-join-area', ['display', 'flex-direction', 'gap']],
       [
         '.setup-join-area > .yt-preview-meta',
@@ -864,8 +905,13 @@ describe('the design-system page mirrors the field family', () => {
       ],
     ];
     const drift: string[] = [];
+    // The page shows every window at its full size.
+    const lengths = windowLengths(parseCss(readFileSync(resolve(APP), 'utf8')));
     for (const [appSelector, appContext, pageSelector, properties, pageContext] of mirrored) {
-      const app = pick(theRule(appSelector, appContext), properties);
+      const app = pickPlain(theRule(appSelector, appContext), properties);
+      for (const [property, value] of Object.entries(app)) {
+        if (value?.includes('--dialog-')) app[property] = lengths.at(value, CARD);
+      }
       const page = pageDeclarations(pageSelector, pageContext);
       for (const property of properties) {
         if (page[property] !== app[property]) {
@@ -1044,7 +1090,7 @@ describe('the design-system page mirrors the field family', () => {
     ];
     const drift: string[] = [];
     for (const [appSelector, appContext, pageSelector, properties] of buttons) {
-      const app = pick(theRule(appSelector, appContext), properties);
+      const app = pickPlain(theRule(appSelector, appContext), properties);
       const page = pageDeclarations(pageSelector);
       for (const property of properties) {
         if (page[property] !== app[property]) {

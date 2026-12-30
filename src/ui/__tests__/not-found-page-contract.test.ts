@@ -25,7 +25,7 @@ describe('custom not-found page contract', () => {
       'Page not found',
     ]);
     expect(document.querySelector('main h1 + p')?.textContent).toBe(
-      "The address may have changed, or the page doesn't exist.",
+      "The address may have changed, or the page doesn't exist.\nPlease check the address again.",
     );
   });
 

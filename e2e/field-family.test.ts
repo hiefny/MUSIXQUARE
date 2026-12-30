@@ -140,8 +140,12 @@ for (const width of [390, 320]) {
     expect(host.fontSize).toBe('32px');
     expectPx(host.height, 56, 'host code box');
     const hostLabel = await measure(page.locator('#setup-host-code-label'));
+    expect(hostLabel.fontSize).toBe('13px');
+    expect(hostLabel.fontWeight).toBe('600');
     expect(hostLabel.textTransform).toBe('none');
     expect(hostLabel.opacity).toBe('1');
+    expect(hostLabel.color).toBe(TEXT_SUB_DARK);
+    expectPx(host.top - hostLabel.bottom, 8, 'label to field');
 
     // The join code: 32px digits, 24px at 359px wide or less, box 56px.
     await page.goto('/');
@@ -149,25 +153,38 @@ for (const width of [390, 320]) {
     await page.locator('#btn-setup-guest').click();
     await expect(page.locator('#setup-join-area')).toBeVisible();
     await waitForAppFonts(page);
-    const label = await measure(page.locator('#setup-join-area .setup-code-label'));
-    expect(label.fontSize).toBe('13px');
-    expect(label.fontWeight).toBe('600');
-    expect(label.textTransform).toBe('none');
-    expect(label.opacity).toBe('1');
-    expect(label.color).toBe(TEXT_SUB_DARK);
+    // The step's title says what the code is, so no label repeats it.
+    await expect(page.locator('#setup-join-area .setup-code-label')).toHaveCount(0);
     const input = page.locator('#setup-join-code');
     const box = await measure(input);
     expect(box.fontSize).toBe(width === 320 ? '24px' : '32px');
     expectPx(box.height, 56, 'join code box');
-    expectPx(box.top - label.bottom, 8, 'label to field');
 
-    // The six-digit check: a 12px / 600 red line on an 18px line, 8px under
-    // the underline, centred.
+    // The line says what to type before anything goes wrong (owner decision
+    // 2026-12-30): 12px / 400 in grey on an 18px line, 8px under the
+    // underline, centred.
+    const hint = page.locator('#setup-guest-hint');
+    await expect(hint).toHaveText('6자리 숫자를 입력해 주세요');
+    await expect(hint).toBeInViewport({ ratio: 1 });
+    await expect(input).toHaveAttribute('aria-describedby', 'setup-guest-hint');
+    const resting = await measure(hint);
+    expect(resting.fontSize).toBe('12px');
+    expect(resting.fontWeight).toBe('400');
+    expect(resting.lineHeight).toBe('18px');
+    expect(resting.color).toBe(TEXT_SUB_DARK);
+    expect(resting.textAlign).toBe('center');
+    expectPx(resting.top - box.bottom, 8, 'field to resting line');
+
+    // The six-digit check: the same line in red at 600, in the same place, so
+    // the code stays where it is.
     await input.fill('000');
     await input.press('Enter');
     const error = page.locator('#setup-guest-error');
     await expect(error).toBeVisible();
+    await expect(hint).toBeHidden();
+    await expect(input).toHaveAttribute('aria-describedby', 'setup-guest-error');
     const line = await measure(error);
+    if (width !== 320) expectPx(line.top, resting.top, 'the line with an error');
     expect(line.fontSize).toBe('12px');
     expect(line.fontWeight).toBe('600');
     expect(line.lineHeight).toBe('18px');
@@ -291,6 +308,10 @@ test('the nickname dialog uses the entry step with a 4px-inset 12px hint', async
   expect(hint.minHeight).toBe('18px');
   expectPx(hint.left, field.left, 'hint and field start');
   expectPx(hint.top - field.bottom, 8, 'field to hint');
+  // Every window with a field starts its actions 44px below it (owner decision
+  // 2026-12-30): 8px, the line and 18px.
+  const action = await measure(page.locator('#btn-dialog-ok'));
+  expectPx(action.top - field.bottom, 44, 'field to the actions');
 });
 
 test('the PIN halves use display M, draw no focus ring and keep the dialog still on an error', async ({
@@ -316,14 +337,27 @@ test('the PIN halves use display M, draw no focus ring and keep the dialog still
   const focused = await measure(segments.last());
   expect(focused.outlineStyle).toBe('none');
 
-  // The 8-digit error takes the line the dialog already keeps.
+  // The line says what to type before anything goes wrong, and the actions
+  // start 44px below the boxes (owner decision 2026-12-30).
+  const hint = page.locator('#dialog-input-hint');
+  const action = page.locator('#btn-dialog-ok');
+  await expect(hint).toHaveText('8자리 숫자를 입력해 주세요');
+  await expect(hint).not.toHaveClass(/\berror\b/);
+  const resting = await measure(hint);
+  expect(resting.fontWeight).toBe('400');
+  expect(resting.color).toBe(TEXT_SUB_DARK);
+  expectPx(resting.top - segment.bottom, 8, 'PIN to resting line');
+  expectPx((await measure(action)).top - segment.bottom, 44, 'PIN to the actions');
+
+  // The 8-digit error is the same line in red, in the same place.
   const dialog = page.locator('#dialog-overlay .dialog');
   const before = (await measure(dialog)).height;
   await segments.last().press('Enter');
-  await expect(page.locator('#dialog-input-hint')).toHaveClass(/\berror\b/);
+  await expect(hint).toHaveClass(/\berror\b/);
   await waitForDialogSettled(page);
   expectPx((await measure(dialog)).height, before, 'PIN dialog height with the error');
-  const line = await measure(page.locator('#dialog-input-hint'));
+  expectPx((await measure(action)).top - segment.bottom, 44, 'PIN to the actions with the error');
+  const line = await measure(hint);
   expect(line.fontSize).toBe('12px');
   expect(line.fontWeight).toBe('600');
   expect(line.lineHeight).toBe('18px');
@@ -331,6 +365,11 @@ test('the PIN halves use display M, draw no focus ring and keep the dialog still
   expect(line.textAlign).toBe('center');
   expect(line.paddingLeft).toBe('0px');
   expectPx(line.top - segment.bottom, 8, 'PIN to line');
+
+  // The next digit brings the grey line back.
+  await segments.first().press('1');
+  await expect(hint).not.toHaveClass(/\berror\b/);
+  await expect(hint).toHaveText('8자리 숫자를 입력해 주세요');
 });
 
 test('the YouTube and message rows use the entry step and the shared line', async ({ page }) => {

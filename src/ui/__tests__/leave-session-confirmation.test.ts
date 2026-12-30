@@ -21,7 +21,8 @@ import { confirmLeaveSession } from '../leave-session-confirmation.ts';
 // Back guard. It reads [Stay | Leave] everywhere (it read [Cancel | OK] and
 // [Stay | OK] in two of them), Stay keeps the first focus on the left, and
 // Leave takes the danger tone on the right. Owner decision 2026-12-29: the
-// room, not the session, and one line in the body.
+// room, not the session. Owner decision 2026-12-30: under the question a second
+// line says what the start screen is for, and Back asks about the room.
 const read = (path: string): string => readFileSync(resolve(path), 'utf8');
 
 /** The body the last dialog shows now. */
@@ -36,10 +37,10 @@ beforeEach(() => {
 
 describe('the leave-session confirmation', () => {
   it.each([
-    ['start-screen', () => t('dialog.return_home_msg')],
+    ['start-screen', () => `${t('dialog.return_home_msg')}\n${t('dialog.return_home_next')}`],
     // Browser history may lead to the landing page, another site or a blank
     // tab, so Back's body does not name a destination.
-    ['history', () => t('dialog.return_home_detail')],
+    ['history', () => `${t('dialog.leave_room_msg')}\n${t('dialog.return_home_detail')}`],
   ] as const)('asks [Stay | Leave] with the %s body', async (body, message) => {
     await confirmLeaveSession(body);
 
@@ -64,7 +65,9 @@ describe('the leave-session confirmation', () => {
       `${t('dialog.return_home_msg')}\n${t('dialog.return_home_host_detail')}`,
     );
     await confirmLeaveSession('history');
-    expect(shownMessage()).toBe(t('dialog.return_home_host_detail'));
+    expect(shownMessage()).toBe(
+      `${t('dialog.leave_room_msg')}\n${t('dialog.return_home_host_detail')}`,
+    );
   });
 
   it('counts the PRO uploads that leaving cancels, and keeps the count current', async () => {
@@ -98,11 +101,19 @@ describe('the leave-session confirmation', () => {
 
     await confirmLeaveSession('start-screen');
     expect(shownMessage()).toBe(
-      `${t('dialog.return_home_msg')}\n${t('dialog.return_home_uploads', { count: 2 })}`,
+      [
+        t('dialog.return_home_msg'),
+        t('dialog.return_home_next'),
+        t('dialog.return_home_uploads', { count: 2 }),
+      ].join('\n'),
     );
     await confirmLeaveSession('history');
     expect(shownMessage()).toBe(
-      `${t('dialog.return_home_detail')}\n${t('dialog.return_home_uploads', { count: 2 })}`,
+      [
+        t('dialog.leave_room_msg'),
+        t('dialog.return_home_detail'),
+        t('dialog.return_home_uploads', { count: 2 }),
+      ].join('\n'),
     );
 
     const { refreshOn } = mocks.showDialog.mock.lastCall![0] as {
@@ -113,7 +124,7 @@ describe('the leave-session confirmation', () => {
     queue.rows = [row('completed')];
     notify();
     expect(refresh).toHaveBeenCalledOnce();
-    expect(shownMessage()).toBe(t('dialog.return_home_detail'));
+    expect(shownMessage()).toBe(`${t('dialog.leave_room_msg')}\n${t('dialog.return_home_detail')}`);
     stop();
   });
 

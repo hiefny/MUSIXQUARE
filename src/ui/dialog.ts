@@ -25,6 +25,7 @@ import {
   trackOverlayExit,
   wrapFocusWithin,
 } from './dom.ts';
+import { fitWindow } from './dialog-fit.ts';
 import { keepDigitsInField, toAsciiDigits } from './code-digits.ts';
 import { isFocusLost } from './focus-target.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
@@ -532,6 +533,10 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
   // until the first keystroke or a validator error replaces it, across
   // language changes.
   let shownRefusal: DialogText | null = null;
+  // A screen reader reads the line under the field when its words change. An
+  // error in the words that stand there already is read from this unseen one,
+  // which ends in a space every second time so that its words change as well.
+  let hintEcho: HTMLElement | null = null;
   // The value is being saved (`inputField.submit`).
   let submitting = false;
   if (inputCfg) {
@@ -700,6 +705,11 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
     hint.textContent = initialError || dialogText(inputCfg.hint);
     applyUserTextFontFallback(hint, hint.textContent);
     msgEl.appendChild(hint);
+    hintEcho = document.createElement('span');
+    hintEcho.className = 'sr-only';
+    hintEcho.setAttribute('aria-live', 'polite');
+    hintEcho.setAttribute('aria-atomic', 'true');
+    msgEl.appendChild(hintEcho);
     _dialogInput?.setAttribute('aria-describedby', hint.id);
     _dialogInput
       ?.querySelectorAll<HTMLElement>('input, [role="textbox"]')
@@ -833,6 +843,8 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
   };
   const alignStepPanel = () => {
     if (!dialogPanel || stepAnchorTop === null) return;
+    // The page that just came in can need more of a low screen, or less.
+    fitWindow(overlay);
     dialogPanel.style.removeProperty(STEP_OFFSET_PROPERTY);
     const overlayStyle = getComputedStyle(overlay);
     const minTop = parseFloat(overlayStyle.paddingTop) || 0;
@@ -924,6 +936,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
         input.setAttribute('aria-label', `${currentPlaceholder || inputTitle} ${index + 1}`);
       });
       _dialogHintDefault = dialogText(inputCfg.hint);
+      hintEcho?.replaceChildren();
       if (_dialogHint) {
         const rawValue = _dialogInputValueGetter?.() || '';
         const value = _dialogPreserveWhitespace ? rawValue : rawValue.trim();
@@ -952,7 +965,12 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
 
   const showInputError = (error: string) => {
     if (_dialogHint) {
-      _dialogHint.textContent = error;
+      if (_dialogHint.textContent !== error) {
+        hintEcho?.replaceChildren();
+        _dialogHint.textContent = error;
+      } else if (hintEcho) {
+        hintEcho.textContent = hintEcho.textContent === error ? `${error}\u00a0` : error;
+      }
       applyUserTextFontFallback(_dialogHint, error);
       _dialogHint.classList.add('error');
     }
@@ -1135,6 +1153,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
 
   const clearInputError = () => {
     shownRefusal = null;
+    hintEcho?.replaceChildren();
     if (_dialogHint && _dialogHint.classList.contains('error')) {
       _dialogHint.textContent = _dialogHintDefault;
       applyUserTextFontFallback(_dialogHint, _dialogHintDefault);

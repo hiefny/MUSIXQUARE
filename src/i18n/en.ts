@@ -13,7 +13,7 @@ const en: Record<I18nKey, string> = {
   'app.search_description':
     'Turn phones, tablets, and computers into one synchronized wireless audio system. Play music, YouTube, and system audio together in your browser, with no installation required.',
   'app.start_failed': "The app couldn't start",
-  'app.start_failed_hint': 'Check your internet connection and try again.',
+  'app.start_failed_hint': 'Check your internet connection\nand try again.',
   'app.javascript_title': 'Turn on JavaScript',
   'app.javascript_required':
     'MUSIXQUARE requires JavaScript. Enable JavaScript in your browser settings and try again.',
@@ -68,7 +68,7 @@ const en: Record<I18nKey, string> = {
   'account.unavailable': 'Sign-in is temporarily unavailable. You can continue without it.',
   'account.still_unavailable': "Sign-in still isn't available",
   'account.account_title': 'Account',
-  'account.stats_sessions_label': 'Sessions joined',
+  'account.stats_sessions_label': 'Rooms joined',
   'account.stats_listening_label': 'Listening time',
   'account.stats_tracks_label': 'Media played',
   'account.stats_count_value': '{{count}}',
@@ -302,26 +302,29 @@ const en: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Grant administrator permissions to {{name}}',
   'connect.kick_member_aria': 'Kick {{name}}',
   'connect.kick_device_aria': 'Kick {{name}}',
-  'connect.administrator_revoke_title': 'Revoke administrator?',
+  'connect.administrator_revoke_title': 'Revoke administrator',
   'connect.administrator_revoke_message': 'Revoke administrator permissions from {{name}}?',
+  'connect.administrator_revoke_next': 'They will stay in the room.',
   'connect.permissions_title': '{{name}}’s permissions',
   'connect.permission_media_add': 'Manage media',
   'connect.permission_playback_control': 'Playback control',
   'connect.permission_members_kick': 'Kick members',
   'connect.permission_chat_notice': 'Post chat notices',
-  'connect.kick_member_message': 'Remove every device connected as {{name}}?',
+  'connect.kick_member_message':
+    'Remove every device connected as {{name}}?\nThey can join again with the room code.',
   'connect.device_toggle': 'Connected devices for {{name}}',
   'connect.device_label': '{{platform}} device ({{code}})',
   'connect.device_label_other': 'Other device ({{code}})',
   'connect.current_device': 'Current device',
-  'connect.no_session': 'Start a session first',
+  'connect.no_session': 'Start a room first',
   'connect.generating_qr': 'Generating QR code...',
   'connect.qr_load_failed': "Couldn't load the QR code",
   'connect.kick_title': 'Kick device',
-  'connect.kick_message': 'Remove {{name}} from the session?',
+  'connect.kick_message': 'Remove {{name}} from the room?\nThey can join again with the room code.',
   'connect.kick_yes': 'Kick',
   'connect.kicked_title': 'Kicked',
-  'connect.kicked_message': 'The host or an administrator removed you.',
+  'connect.kicked_message':
+    "The host or an administrator removed you.\nYou'll go back to the start screen.",
   'connect.copy_invite_link': 'Copy invite link',
   'connect.link_copied': 'Invite link copied',
   'connect.code_copied': 'Invite code copied',
@@ -339,7 +342,7 @@ const en: Record<I18nKey, string> = {
     'The host changed the room password. Enter the new password to join again.',
   'connect.signaling_expired': 'Room connection ended',
   'connect.signaling_expired_detail':
-    'The time to reconnect to this room has expired.\nCurrent playback continues. Joining again disconnects you from the current session and stops playback.',
+    'The time to reconnect to this room has expired.\nCurrent playback continues. Joining again disconnects you from the current room and stops playback.',
   'connect.signaling_rejoin': 'Join again',
   'connect.signaling_recovering': 'Reconnecting…',
   'connect.signaling_failed': 'Server connection failed',
@@ -396,7 +399,6 @@ const en: Record<I18nKey, string> = {
   'setup.greeting': 'Hello!',
   'setup.hello_select_role': 'Create a room or join one.',
   'setup.enter_code': 'Enter 6-digit invitation code',
-  'setup.enter_host_code': 'Enter invitation code',
   'setup.enter_host_code_alt': 'Scan the QR code or enter the code.',
   'setup.scan_qr': 'Scan QR code',
   'setup.camera_permission_denied': 'Camera permission is denied',
@@ -743,7 +745,7 @@ const en: Record<I18nKey, string> = {
   'error.audio_decode_fail': 'Audio decode failed!',
   'error.all_tracks_failed': 'No playable tracks in the playlist',
   'error.audio_engine_prepare': "Couldn't prepare the audio engine",
-  'error.session_create_fail': "Couldn't create session",
+  'error.session_create_fail': "Couldn't create the room",
   'error.network_generic': 'A network error occurred',
   'error.host_unreachable': "Couldn't connect to the host device",
   'error.host_disconnected': 'Disconnected from the host',
@@ -752,14 +754,14 @@ const en: Record<I18nKey, string> = {
   'error.peer_not_ready': 'Peer connection is not ready yet',
   'error.network_init_failed': 'Network initialization failed',
   'error.no_host_id': 'No host ID found',
-  'error.peer_unavailable': "Couldn't find the session\nPlease check the code again",
-  'error.host_left': 'The host appears to have left the session',
+  'error.peer_unavailable': "Couldn't find the room\nPlease check the code again",
+  'error.host_left': 'The host appears to have closed the room',
   'error.host_away': "The host isn't connected right now",
   'error.network_issue': 'There is a network issue\nPlease check your internet connection',
   'error.signal_server_fail': "Can't reach the room server\nPlease try again shortly",
   'error.service_maintenance': 'The service is under maintenance',
   'error.server_disconnected': 'Disconnected from the server',
-  'error.session_id_unavailable': 'Session ID is unavailable\nPlease try again',
+  'error.session_id_unavailable': 'Room code is unavailable\nPlease try again',
   'error.webrtc_failed': 'WebRTC connection failed\nCheck your browser settings',
   'error.browser_unsupported':
     "This browser can't make real-time connections\nTry the latest Chrome or Safari",
@@ -769,6 +771,7 @@ const en: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Add local files',
   'dialog.file_drop.message': 'Add {{count}} files?',
   'dialog.file_drop.supported_message': 'Add {{count}} supported files?',
+  'dialog.file_drop.next': 'New files go to the end of the playlist.',
   'dialog.files_not_added.title': "{{count}} files couldn't be added",
   'dialog.files_not_added.unsupported': 'Unsupported format',
   'dialog.files_not_added.playlist_full': 'Playlist full',
@@ -787,11 +790,13 @@ const en: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'Service under maintenance',
   'dialog.return_home_title': 'Leave Room',
   'dialog.return_home_msg': 'Return to the start screen?',
+  'dialog.leave_room_msg': 'Leave the room?',
+  'dialog.return_home_next': 'You can create a new room or join one.',
   'dialog.return_home_detail': 'You will be disconnected from the current room.',
   'dialog.return_home_host_detail': 'Leaving closes the room and disconnects everyone.',
   'dialog.return_home_uploads': '{{count}} tracks still uploading will be cancelled.',
   'dialog.leaving_session': 'Leaving room...',
-  'dialog.refreshing_session': 'Refreshing session...',
+  'dialog.refreshing_session': 'Refreshing room...',
   'dialog.background_resume_title': 'The app briefly moved to the background',
   'dialog.audio_recovery_title': 'Audio paused unexpectedly',
   'dialog.audio_recovery_message':
@@ -835,7 +840,8 @@ const en: Record<I18nKey, string> = {
   'dialog.step_next': 'Next',
   'dialog.step_back': 'Back',
   'dialog.room_password_title': 'Enter Room Password',
-  'dialog.room_password_msg': 'A password is required to join this room.',
+  'dialog.room_password_msg':
+    'A password is required to join this room.\nAsk the host for the password.',
   'dialog.room_password_retry_msg': 'That password did not match',
   'dialog.room_password_timeout_msg':
     'The connection timed out. Re-enter the password to try again.',
@@ -845,16 +851,17 @@ const en: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'You entered the wrong password too many times\nTry again in a little while',
   'dialog.session_lost_msg':
-    'The app closed for a moment or lost connection, so this device was disconnected from the others. Restart to begin a new session.',
+    'The app closed for a moment or lost connection, so this device was disconnected from the others. Restart to open a new room.',
   'dialog.session_lost_guest_msg':
     'The app closed for a moment or lost connection, so this device was disconnected from the others. Restart to join this room again.',
   'dialog.session_lost_btn': 'Restart',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
   'pro.activation_account_title': 'Choose an account for this PRO room',
-  'pro.activation_account_message': 'Register this room to the “{{name}}” account?',
+  'pro.activation_account_message':
+    'Register this room to the “{{name}}” account?\nThe registered account becomes the room owner.',
   'pro.activation_account_login_message':
-    'Sign in to the account you want to register this room to.',
+    'Sign in to the account you want to register this room to.\nThe registered account becomes the room owner.',
   'pro.activation_account_continue': 'Register',
   'pro.activation_account_switch': 'Another account',
   'pro.activation_account_unavailable':
@@ -882,7 +889,8 @@ const en: Record<I18nKey, string> = {
   'pro.new_link_message':
     'The link has expired or has already been used. Ask MUSIXQUARE for a new link if needed.',
   'pro.not_ready_title': 'This PRO room is not ready yet',
-  'pro.not_ready_message': 'The room owner needs to activate it first.',
+  'pro.not_ready_message':
+    "The room owner needs to activate it first.\nIf that's you, open the link you received.",
   'pro.suspended_title': 'This PRO room is unavailable',
   'pro.suspended_message':
     'Ask the room owner for help. If you are the room owner, email contact@musixquare.com.',
@@ -891,12 +899,13 @@ const en: Record<I18nKey, string> = {
   'pro.reconnecting': 'Reconnecting...',
   'pro.connecting_server': 'Connecting to the server...',
   'pro.pin_title': 'Enter room password',
-  'pro.pin_message': 'Enter the 8-digit password for this PRO room.',
+  'pro.pin_message':
+    'A password is required to join this room.\nAsk the room owner for the password.',
   'pro.pin_retry_message': 'That password is not correct',
   'pro.pin_owner_login': 'Sign in as the room owner',
   'pro.pin_owner_login_other_account': 'This account cannot join without the password',
   'pro.pin_change_title': 'Change room password',
-  'pro.pin_change_message': 'Set a new 8-digit password.',
+  'pro.pin_change_message': 'Set a new password.\nOnly people who know it can join.',
   'pro.pin_changed': 'Room password changed',
   'pro.pin_enable_title': 'Set room password',
   'pro.pin_enabled': 'Room password set',
@@ -916,7 +925,8 @@ const en: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'A new room password was set on another of your devices, so this device left the room too. As the room owner, you can rejoin without the password.',
   'pro.removed_title': 'Removed from this room',
-  'pro.removed_message': 'The room owner or an administrator removed you from this room.',
+  'pro.removed_message':
+    "The room owner or an administrator removed you from this room.\nYou'll go back to the start screen.",
   'pro.device_removed_message':
     'Another device signed in to your account disconnected this device from the room.',
   'pro.owner_only': 'Only the room owner can do that',
@@ -930,7 +940,8 @@ const en: Record<I18nKey, string> = {
   'pro.join_rate_limited': 'Too many join attempts\nTry again in {{count}} minutes',
   'pro.join_rate_limited_later': 'Too many join attempts\nTry again in a little while',
   'pro.active_tab_title': 'A previous connection remains',
-  'pro.active_tab_message': 'Continuing here will disconnect the previous connection.',
+  'pro.active_tab_message':
+    'This room seems to be open in another tab.\nContinuing here will disconnect the previous connection.',
   'pro.active_tab_replaced': 'This PRO room is already open in another tab',
   'pro.use_this_tab': 'Continue here',
   'pro.upload.maintenance': 'The service is under maintenance. Try again in a little while.',

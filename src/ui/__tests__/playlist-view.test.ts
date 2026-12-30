@@ -3216,7 +3216,7 @@ describe('playlist queue identity rendering and actions', () => {
 
     // Reshaping is drawn by the morph layer: the rows' own fills change shape
     // in place (only their color fades) and hide while it runs.
-    expect(base).toContain('transition: background-color 0.16s ease;');
+    expect(base).toContain('transition: background-color var(--color-change);');
     expect(rule('.playlist-ul.is-fill-morphing > .playlist-entry::before')).toContain('opacity: 0');
     expect(stylesheet).toMatch(
       /\.playlist-fill-morph > \* \{[^}]*border-radius: calc\(var\(--list-row-height\) \/ 2\);/,
@@ -3271,8 +3271,16 @@ describe('playlist queue identity rendering and actions', () => {
       });
       return values;
     };
-    const selecting = '.playlist-ul:is(.has-removal-selection, .has-removal-exit) .track-item';
+    const selecting =
+      '.playlist-ul:is(.has-removal-selection, .has-removal-exit) .track-item:not(:focus-within)';
     expect(declared(selecting, 'content-visibility')).toEqual(['auto']);
+    // Safari leaves a skippable row blank in full view once it loses the focus,
+    // so no other row may be skipped (e2e/rows-stay-drawn.test.ts).
+    const skippable = new Set<string>();
+    root.walkDecls('content-visibility', ({ parent }) => {
+      if (parent?.type === 'rule') skippable.add((parent as Rule).selector);
+    });
+    expect([...skippable]).toEqual([selecting]);
     // Outside the mode a far jump (End, Home) would land on rows not drawn yet.
     expect(declared('.track-item', 'content-visibility')).toEqual([]);
     // The row's 44px controls give 8px back above and below: 28px of content.

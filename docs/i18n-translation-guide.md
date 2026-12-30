@@ -11,7 +11,7 @@ to prevent that. **The glossary in §4 is the most important part — read it.**
 > **About the app (give this context to any translator/LLM):** MUSIXQUARE turns
 > several phones/laptops, locally or remotely, into one synchronized multi-speaker
 > sound system. Devices take **roles** (Left / Right / Center / Subwoofer), a
-> **host** invites others into a **session/room** via code or QR, and everyone
+> **host** invites others into a **room** via code or QR, and everyone
 > hears the same audio in sync. Most ambiguous words below come from this domain.
 
 ---
@@ -70,8 +70,9 @@ which ones still say the old meaning.
    `youtube.tap_to_play` = "TAP TO PLAY".
 7. **Keep toast lines short; the toast never cuts authored copy.** Since
    2026-10-15, `src/ui/toast.ts` shows authored toast copy in full. A long line
-   wraps, and the toast stays up longer (50 ms per character, up to 7 s). It
-   still shortens dynamic values with `…`:
+   wraps, and the toast stays up longer (50 ms per character, 100 ms per Korean,
+   Japanese or Chinese character, up to 7 s). It still shortens dynamic values
+   with `…`:
    - a line over 120 characters;
    - the text after the first `: ` when over 64 characters, such as a file
      name or an error message;
@@ -158,10 +159,15 @@ which ones still say the old meaning.
     - A new line, button, notice or window is asked for before it is built.
     - A notice is one short line. What needs more goes into a window: the
       reason first, as a noun, then the names it applies to.
-    - New Korean text prefers native words: `처음 화면`, not `초기 화면`. A room
-      is `방` in every Korean text, also in one from before (decided
-      2026-12-30). `세션` is left for a sign-in, for the notice about a file
-      transfer and in the legal text, and `translations.test.ts` holds that list.
+    - The text of a window has two lines, also above a field: the question or
+      what happened, then what comes next or what the person can do (decided
+      2026-12-30). Both are short enough for a phone.
+    - New Korean text prefers native words: `처음 화면`, not `초기 화면`.
+    - The place people share is a room in every language and every text, also in
+      one from before (decided 2026-12-30): use the word of `setup.host_button`
+      (`방`, "room"). "Session" is left for a sign-in, for the notice about a
+      file transfer and in the legal text, and `translations.test.ts` holds that
+      list for Korean and English.
 
 ---
 
@@ -229,7 +235,7 @@ the first machine pass).
 | `common.off` | Off | toggle state **disabled** | "away / distant" |
 | `connect.administrator_grant_aria`, `chat.cmd_d_op` | Grant administrator permissions to {{name}} / Grant administrator | **verb: give** someone the admin role | noun "a grant / subsidy / funding" |
 | `common.revoke`, `chat.cmd_d_deop` | Revoke / Revoke administrator | **verb: take away** the admin role | "annul / invalidate" (too legalistic) |
-| `connect.kick_*`, `chat.cmd_d_kick`, `toast.device_kicked` | Kick | **eject / remove** a device from the session (`chat.cmd_d_kick`: a participant with all their devices) | physical "kick / strike / football" |
+| `connect.kick_*`, `chat.cmd_d_kick`, `toast.device_kicked` | Kick | **eject / remove** a device from the room (`chat.cmd_d_kick`: a participant with all their devices) | physical "kick / strike / football" |
 | `player.seek` | Playback position | the **position slider's name**: where playback is in the track | "search / look for"; a place or location |
 | `chat.seek_to` | Seek to {{time}} | **jump** playback to that time | "search / look for" |
 | `player.play_media` "Play media", `player.play_together` "Play Together", `player.play_speakers` "Use as Speaker" | Play / Sync | **play back audio**; *sync* = synchronized playback | "play a game / have fun"; "channel" |
@@ -253,7 +259,7 @@ after the last line, and run it.
 You are localizing the UI of MUSIXQUARE — a web app that turns several phones and
 laptops, locally or remotely, into one synchronized multi-speaker sound system. Devices
 take roles (Left / Right / Center / Subwoofer); a host invites others into a
-session/room by code or QR; everyone hears the same audio in sync.
+room by code or QR; everyone hears the same audio in sync.
 
 Translate the English UI strings at the bottom into: <LANGUAGE> (<native name>).
 
@@ -278,7 +284,7 @@ These short labels are AMBIGUOUS. Use the intended meaning, NOT the wrong sense:
 - Right / Left  = speaker SIDE (right-hand / left-hand), not "correct" or "departed"
 - On / Off      = toggle state (enabled / disabled), not the preposition "on"
 - Grant / Revoke admin = give / take away the admin ROLE (verbs), not a "subsidy"
-- Kick          = eject a device from the session, not a physical kick/football
+- Kick          = eject a device from the room, not a physical kick/football
 - Seek          = jump the playback position, not "search"
 - Playback position = the position slider's name, not a place
 - Play          = play back audio/media, not "play a game"

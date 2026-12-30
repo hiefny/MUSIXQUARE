@@ -310,19 +310,22 @@ const DEMO_PANEL_SOURCES = [
     '--demo-column-gap': 'clamp(18px, 3vw, 44px)',
     'grid-template-columns': 'minmax(0, 1fr) minmax(0, 1fr)',
     'column-gap': 'var(--demo-column-gap)',
-    'padding-block':
-      'calc(var(--demo-shell-pad-block) + var(--safe-top)) calc(var(--demo-shell-pad-block) + var(--safe-bottom))',
-    'padding-inline':
-      'calc(var(--demo-shell-pad-inline) + var(--safe-left)) calc(var(--demo-shell-pad-inline) + var(--safe-right))',
+    'padding-top': 'calc(var(--demo-shell-pad-block) + var(--safe-top))',
+    'padding-bottom': 'calc(var(--demo-shell-pad-block) + var(--safe-bottom))',
+    'padding-inline-start': 'calc(var(--demo-shell-pad-inline) + var(--safe-left))',
+    'padding-inline-end': 'calc(var(--demo-shell-pad-inline) + var(--safe-right))',
   }),
   source('css/style.css', '.demo-control-stage', TWO_COLUMNS, {
-    'margin-block':
-      'calc(0px - var(--demo-shell-pad-block) - var(--safe-top)) calc(0px - var(--demo-shell-pad-block) - var(--safe-bottom))',
-    'margin-inline': '0 calc(0px - var(--demo-shell-pad-inline) - var(--safe-right))',
-    'padding-block':
-      'calc(var(--demo-shell-pad-block) + var(--safe-top) + var(--demo-control-pad-block)) calc(var(--demo-shell-pad-block) + var(--safe-bottom) + var(--demo-control-pad-block))',
-    'padding-inline':
-      'var(--demo-control-pad-inline) calc(var(--demo-control-pad-inline) + var(--safe-right))',
+    'margin-top': 'calc(0px - var(--demo-shell-pad-block) - var(--safe-top))',
+    'margin-bottom': 'calc(0px - var(--demo-shell-pad-block) - var(--safe-bottom))',
+    'margin-inline-start': '0',
+    'margin-inline-end': 'calc(0px - var(--demo-shell-pad-inline) - var(--safe-right))',
+    'padding-top':
+      'calc(var(--demo-shell-pad-block) + var(--safe-top) + var(--demo-control-pad-block))',
+    'padding-bottom':
+      'calc(var(--demo-shell-pad-block) + var(--safe-bottom) + var(--demo-control-pad-block))',
+    'padding-inline-start': 'var(--demo-control-pad-inline)',
+    'padding-inline-end': 'calc(var(--demo-control-pad-inline) + var(--safe-right))',
   }),
   source('css/style.css', '.demo-mobile-shell', NARROW_TWO_COLUMNS, {
     '--demo-control-pad-inline': 'clamp(11px, calc(25vw - 149px), 18px)',

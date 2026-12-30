@@ -12,7 +12,7 @@ const ur: Record<I18nKey, string> = {
   'app.search_description':
     'فونز، ٹیبلٹس اور کمپیوٹرز کو ایک ہم وقت وائرلیس آڈیو سسٹم میں بدلیں۔ کسی چیز کو انسٹال کیے بغیر اپنے براؤزر میں موسیقی، YouTube اور سسٹم آڈیو ساتھ چلائیں۔',
   'app.start_failed': 'ایپ شروع نہیں ہو سکی',
-  'app.start_failed_hint': 'اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔',
+  'app.start_failed_hint': 'اپنا انٹرنیٹ کنکشن چیک کریں\nاور دوبارہ کوشش کریں۔',
   'app.javascript_title': 'JavaScript آن کریں',
   'app.javascript_required':
     'MUSIXQUARE کے لیے JavaScript ضروری ہے۔ اپنے براؤزر کی ترتیبات میں JavaScript آن کریں اور دوبارہ کوشش کریں۔',
@@ -67,7 +67,7 @@ const ur: Record<I18nKey, string> = {
   'account.unavailable': 'سائن ان عارضی طور پر دستیاب نہیں۔ آپ اس کے بغیر بھی جاری رکھ سکتے ہیں۔',
   'account.still_unavailable': 'سائن ان ابھی بھی دستیاب نہیں',
   'account.account_title': 'اکاؤنٹ',
-  'account.stats_sessions_label': 'جن سیشنز میں شامل ہوئے',
+  'account.stats_sessions_label': 'جن کمروں میں شامل ہوئے',
   'account.stats_listening_label': 'سننے کا دورانیہ',
   'account.stats_tracks_label': 'چلایا گیا میڈیا',
   'account.stats_count_value': '{{count}}',
@@ -300,26 +300,28 @@ const ur: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': '{{name}} کو منتظم اجازتیں دیں',
   'connect.kick_member_aria': '{{name}} کو نکالیں',
   'connect.kick_device_aria': '{{name}} کو نکالیں',
-  'connect.administrator_revoke_title': 'منتظم کی اجازت واپس لیں؟',
+  'connect.administrator_revoke_title': 'منتظم کی اجازت واپس لیں',
   'connect.administrator_revoke_message': '{{name}} سے منتظم اجازتیں واپس لیں؟',
+  'connect.administrator_revoke_next': 'کمرے سے ان کا کنکشن برقرار رہے گا۔',
   'connect.permissions_title': '{{name}} کی اجازتیں',
   'connect.permission_media_add': 'میڈیا کا انتظام',
   'connect.permission_playback_control': 'پلے بیک کنٹرول',
   'connect.permission_members_kick': 'ارکان کو نکالنا',
   'connect.permission_chat_notice': 'چیٹ اطلاعات پوسٹ کرنا',
-  'connect.kick_member_message': '{{name}} کے نام سے منسلک تمام آلات ہٹا دیں؟',
+  'connect.kick_member_message':
+    '{{name}} کے نام سے منسلک تمام آلات ہٹا دیں؟\nدعوتی کوڈ سے دوبارہ شامل ہوا جا سکتا ہے۔',
   'connect.device_toggle': '{{name}} کے منسلک آلات',
   'connect.device_label': '‏{{platform}} آلہ ({{code}})',
   'connect.device_label_other': 'دیگر آلہ ({{code}})',
   'connect.current_device': 'موجودہ آلہ',
-  'connect.no_session': 'پہلے سیشن شروع کریں',
+  'connect.no_session': 'پہلے کمرہ بنائیں',
   'connect.generating_qr': 'QR کوڈ بنایا جا رہا ہے...',
   'connect.qr_load_failed': 'QR کوڈ لوڈ نہیں ہو سکا',
   'connect.kick_title': 'آلہ نکالیں',
-  'connect.kick_message': '{{name}} کو سیشن سے نکال دیں؟',
+  'connect.kick_message': '{{name}} کو کمرے سے نکال دیں؟\nدعوتی کوڈ سے دوبارہ شامل ہوا جا سکتا ہے۔',
   'connect.kick_yes': 'نکالیں',
   'connect.kicked_title': 'آپ کو نکال دیا گیا',
-  'connect.kicked_message': 'میزبان یا کسی منتظم نے آپ کو نکال دیا ہے۔',
+  'connect.kicked_message': 'میزبان یا کسی منتظم نے آپ کو نکال دیا ہے۔\nاب ابتدائی اسکرین کھلے گی۔',
   'connect.copy_invite_link': 'دعوتی لنک کاپی کریں',
   'connect.link_copied': 'دعوتی لنک کاپی ہو گیا',
   'connect.code_copied': 'دعوتی کوڈ کاپی ہو گیا',
@@ -338,7 +340,7 @@ const ur: Record<I18nKey, string> = {
     'میزبان نے کمرے کا پاس ورڈ بدل دیا ہے۔ دوبارہ شامل ہونے کے لیے نیا پاس ورڈ درج کریں۔',
   'connect.signaling_expired': 'کمرے کا کنکشن ختم ہو گیا',
   'connect.signaling_expired_detail':
-    'اس کمرے سے دوبارہ جڑنے کا وقت ختم ہو گیا ہے۔\nموجودہ پلے بیک جاری رہے گا۔ دوبارہ شامل ہونے پر موجودہ سیشن سے آپ کا کنکشن منقطع ہو جائے گا اور پلے بیک رک جائے گا۔',
+    'اس کمرے سے دوبارہ جڑنے کا وقت ختم ہو گیا ہے۔\nموجودہ پلے بیک جاری رہے گا۔ دوبارہ شامل ہونے پر موجودہ کمرے سے آپ کا کنکشن منقطع ہو جائے گا اور پلے بیک رک جائے گا۔',
   'connect.signaling_rejoin': 'دوبارہ شامل ہوں',
   'connect.signaling_recovering': 'دوبارہ منسلک ہو رہا ہے…',
   'connect.signaling_failed': 'سرور سے کنکشن ناکام ہوا',
@@ -389,11 +391,10 @@ const ur: Record<I18nKey, string> = {
   'setup.what_sound': 'یہ آلہ کیا چلائے؟',
   'setup.change_later': 'آپ اسے ترتیبات میں کسی بھی وقت بدل سکتے ہیں۔',
   'setup.welcome_title': 'خوش آمدید',
-  'setup.join_session_subtitle': 'آپ سیشن {{code}} میں شامل ہونے والے ہیں۔',
+  'setup.join_session_subtitle': 'آپ کمرہ {{code}} میں شامل ہونے والے ہیں۔',
   'setup.greeting': 'السلام علیکم!',
   'setup.hello_select_role': 'کمرہ بنائیں یا کسی کمرے میں شامل ہوں۔',
   'setup.enter_code': '6 ہندسوں کا دعوتی کوڈ درج کریں',
-  'setup.enter_host_code': 'دعوتی کوڈ درج کریں',
   'setup.enter_host_code_alt': 'QR کوڈ اسکین کریں یا کوڈ درج کریں۔',
   'setup.scan_qr': 'QR کوڈ اسکین کریں',
   'setup.camera_permission_denied': 'کیمرے کی اجازت مسترد ہے',
@@ -741,7 +742,7 @@ const ur: Record<I18nKey, string> = {
   'error.audio_decode_fail': 'آڈیو ڈی کوڈ نہیں ہو سکی!',
   'error.all_tracks_failed': 'پلے لسٹ میں چلنے کے قابل کوئی ٹریک نہیں',
   'error.audio_engine_prepare': 'آڈیو انجن تیار نہیں ہو سکا',
-  'error.session_create_fail': 'سیشن نہیں بن سکا',
+  'error.session_create_fail': 'کمرہ نہیں بن سکا',
   'error.network_generic': 'نیٹ ورک میں خرابی ہوئی',
   'error.host_unreachable': 'میزبان کے آلے سے کنکشن نہیں ہو سکا',
   'error.host_disconnected': 'میزبان سے کنکشن منقطع ہو گیا',
@@ -750,14 +751,14 @@ const ur: Record<I18nKey, string> = {
   'error.peer_not_ready': 'پیئر کنکشن ابھی تیار نہیں',
   'error.network_init_failed': 'نیٹ ورک شروع نہیں ہو سکا',
   'error.no_host_id': 'میزبان کی ID نہیں ملی',
-  'error.peer_unavailable': 'سیشن نہیں ملا\nکوڈ دوبارہ چیک کریں',
-  'error.host_left': 'لگتا ہے میزبان سیشن چھوڑ چکا ہے',
+  'error.peer_unavailable': 'کمرہ نہیں ملا\nکوڈ دوبارہ چیک کریں',
+  'error.host_left': 'لگتا ہے میزبان کمرہ چھوڑ چکا ہے',
   'error.host_away': 'میزبان اس وقت منسلک نہیں ہیں',
   'error.network_issue': 'نیٹ ورک میں مسئلہ ہے\nاپنا انٹرنیٹ کنکشن چیک کریں',
   'error.signal_server_fail': 'سگنلنگ سرور تک رسائی نہیں ہو سکی\nکچھ دیر بعد دوبارہ کوشش کریں',
   'error.service_maintenance': 'سروس کی دیکھ بھال جاری ہے',
   'error.server_disconnected': 'سرور سے کنکشن منقطع ہو گیا',
-  'error.session_id_unavailable': 'سیشن ID دستیاب نہیں\nدوبارہ کوشش کریں',
+  'error.session_id_unavailable': 'کمرے کا کوڈ دستیاب نہیں\nدوبارہ کوشش کریں',
   'error.webrtc_failed': 'WebRTC کنکشن ناکام ہوا\nاپنے براؤزر کی ترتیبات چیک کریں',
   'error.browser_unsupported': 'یہ براؤزر فوری کنکشن نہیں بنا سکتا\nChrome یا Safari آزمائیں',
   'error.ssl_required': 'محفوظ کنکشن (HTTPS) درکار ہے',
@@ -766,6 +767,7 @@ const ur: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'مقامی فائلیں شامل کریں',
   'dialog.file_drop.message': '{{count}} فائلیں شامل کریں؟',
   'dialog.file_drop.supported_message': '{{count}} تعاون یافتہ فائلیں شامل کریں؟',
+  'dialog.file_drop.next': 'فائلیں پلے لسٹ کے آخر میں شامل ہوتی ہیں۔',
   'dialog.files_not_added.title': '{{count}} فائلیں شامل نہیں ہو سکیں',
   'dialog.files_not_added.unsupported': 'غیر تعاون یافتہ فارمیٹ',
   'dialog.files_not_added.playlist_full': 'پلے لسٹ بھر گئی',
@@ -784,12 +786,14 @@ const ur: Record<I18nKey, string> = {
   'dialog.files_not_added.maintenance': 'سروس کی دیکھ بھال جاری',
   'dialog.return_home_title': 'کمرہ چھوڑیں',
   'dialog.return_home_msg': 'ابتدائی اسکرین پر واپس جائیں؟',
+  'dialog.leave_room_msg': 'کمرہ چھوڑ دیں؟',
+  'dialog.return_home_next': 'آپ نیا کمرہ بنا سکتے ہیں یا کسی کمرے میں شامل ہو سکتے ہیں۔',
   'dialog.return_home_detail': 'موجودہ کمرے سے آپ کا کنکشن منقطع ہو جائے گا۔',
   'dialog.return_home_host_detail':
     'آپ کے نکلنے پر کمرہ بند ہو جائے گا اور سب کا کنکشن منقطع ہو جائے گا۔',
   'dialog.return_home_uploads': 'اپ لوڈ ہونے والے {{count}} ٹریک منسوخ ہو جائیں گے۔',
   'dialog.leaving_session': 'کمرہ چھوڑا جا رہا ہے...',
-  'dialog.refreshing_session': 'سیشن ریفریش ہو رہا ہے...',
+  'dialog.refreshing_session': 'کمرہ ریفریش ہو رہا ہے...',
   'dialog.background_resume_title': 'ایپ کچھ دیر کے لیے پس منظر میں چلی گئی تھی',
   'dialog.audio_recovery_title': 'آڈیو غیر متوقع طور پر رک گئی',
   'dialog.audio_recovery_message':
@@ -832,7 +836,8 @@ const ur: Record<I18nKey, string> = {
   'dialog.step_next': 'اگلا',
   'dialog.step_back': 'پچھلا',
   'dialog.room_password_title': 'کمرے کا پاس ورڈ درج کریں',
-  'dialog.room_password_msg': 'اس کمرے میں شامل ہونے کے لیے پاس ورڈ درکار ہے۔',
+  'dialog.room_password_msg':
+    'اس کمرے میں شامل ہونے کے لیے پاس ورڈ درکار ہے۔\nپاس ورڈ میزبان سے پوچھیں۔',
   'dialog.room_password_retry_msg': 'پاس ورڈ درست نہیں',
   'dialog.room_password_timeout_msg':
     'کنکشن کا وقت ختم ہو گیا۔ دوبارہ کوشش کے لیے پاس ورڈ پھر درج کریں۔',
@@ -842,7 +847,7 @@ const ur: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'آپ نے کئی بار غلط پاس ورڈ درج کیا ہے\nتھوڑی دیر بعد دوبارہ کوشش کریں',
   'dialog.session_lost_msg':
-    'ایپ کچھ دیر بند رہی یا کنکشن کھو بیٹھی، اس لیے یہ آلہ دوسرے آلات سے منقطع ہو گیا۔ نیا سیشن شروع کرنے کے لیے دوبارہ شروع کریں۔',
+    'ایپ کچھ دیر بند رہی یا کنکشن کھو بیٹھی، اس لیے یہ آلہ دوسرے آلات سے منقطع ہو گیا۔ نیا کمرہ بنانے کے لیے دوبارہ شروع کریں۔',
   'dialog.session_lost_guest_msg':
     'ایپ کچھ دیر بند رہی یا کنکشن کھو بیٹھی، اس لیے یہ آلہ دوسرے آلات سے منقطع ہو گیا۔ اس کمرے میں دوبارہ شامل ہونے کے لیے دوبارہ شروع کریں۔',
   'dialog.session_lost_btn': 'دوبارہ شروع',
@@ -850,9 +855,10 @@ const ur: Record<I18nKey, string> = {
   // ─── PRO Rooms ───────────────────────────────────────────────────
   // English fallback for the new PRO account confirmation copy.
   'pro.activation_account_title': 'اس PRO کمرے کے لیے اکاؤنٹ منتخب کریں',
-  'pro.activation_account_message': 'یہ کمرہ ”{{name}}“ اکاؤنٹ میں رجسٹر کریں؟',
+  'pro.activation_account_message':
+    'یہ کمرہ ”{{name}}“ اکاؤنٹ میں رجسٹر کریں؟\nیہی اکاؤنٹ کمرے کا مالک بنے گا۔',
   'pro.activation_account_login_message':
-    'اس اکاؤنٹ سے سائن ان کریں جس میں آپ یہ کمرہ رجسٹر کرنا چاہتے ہیں۔',
+    'اس اکاؤنٹ سے سائن ان کریں جس میں آپ یہ کمرہ رجسٹر کرنا چاہتے ہیں۔\nیہی اکاؤنٹ کمرے کا مالک بنے گا۔',
   'pro.activation_account_continue': 'رجسٹر کریں',
   'pro.activation_account_switch': 'دوسرا اکاؤنٹ',
   'pro.activation_account_unavailable':
@@ -880,7 +886,8 @@ const ur: Record<I18nKey, string> = {
   'pro.new_link_message':
     'لنک ختم ہو چکا ہے یا پہلے ہی استعمال ہوا ہے۔ ضرورت ہو تو MUSIXQUARE سے نیا لنک مانگیں۔',
   'pro.not_ready_title': 'یہ PRO کمرہ ابھی تیار نہیں',
-  'pro.not_ready_message': 'کمرے کے مالک کو پہلے اسے فعال کرنا ہوگا۔',
+  'pro.not_ready_message':
+    'کمرے کے مالک کو پہلے اسے فعال کرنا ہوگا۔\nاگر آپ مالک ہیں تو موصولہ لنک کھولیں۔',
   'pro.suspended_title': 'یہ PRO کمرہ دستیاب نہیں',
   'pro.suspended_message':
     'کمرے کے مالک سے مدد مانگیں۔ اگر آپ کمرے کے مالک ہیں تو contact@musixquare.com پر رابطہ کریں۔',
@@ -889,12 +896,13 @@ const ur: Record<I18nKey, string> = {
   'pro.reconnecting': 'دوبارہ منسلک ہو رہا ہے...',
   'pro.connecting_server': 'سرور سے منسلک ہو رہا ہے...',
   'pro.pin_title': 'کمرے کا پاس ورڈ درج کریں',
-  'pro.pin_message': 'اس PRO کمرے کا 8 ہندسوں کا پاس ورڈ درج کریں۔',
+  'pro.pin_message':
+    'اس کمرے میں شامل ہونے کے لیے پاس ورڈ درکار ہے۔\nپاس ورڈ کمرے کے مالک سے پوچھیں۔',
   'pro.pin_retry_message': 'پاس ورڈ درست نہیں',
   'pro.pin_owner_login': 'کمرے کے مالک کے طور پر سائن ان کریں',
   'pro.pin_owner_login_other_account': 'اس اکاؤنٹ سے پاس ورڈ کے بغیر شامل نہیں ہو سکتے',
   'pro.pin_change_title': 'کمرے کا پاس ورڈ بدلیں',
-  'pro.pin_change_message': '8 ہندسوں کا نیا پاس ورڈ مقرر کریں۔',
+  'pro.pin_change_message': 'نیا پاس ورڈ مقرر کریں۔\nیہ پاس ورڈ جاننے والے ہی شامل ہو سکیں گے۔',
   'pro.pin_changed': 'کمرے کا پاس ورڈ بدل گیا',
   'pro.pin_enable_title': 'کمرے کا پاس ورڈ مقرر کریں',
   'pro.pin_enabled': 'کمرے کا پاس ورڈ مقرر ہو گیا',
@@ -914,7 +922,8 @@ const ur: Record<I18nKey, string> = {
   'pro.pin_owner_removed_message':
     'آپ کے کسی دوسرے آلے سے کمرے کا نیا پاس ورڈ مقرر کیا گیا، اس لیے یہ آلہ بھی کمرے سے نکل گیا ہے۔ کمرے کے مالک کے طور پر آپ پاس ورڈ کے بغیر دوبارہ شامل ہو سکتے ہیں۔',
   'pro.removed_title': 'آپ کو کمرے سے نکال دیا گیا',
-  'pro.removed_message': 'کمرے کے مالک یا کسی منتظم نے آپ کو اس کمرے سے نکال دیا ہے۔',
+  'pro.removed_message':
+    'کمرے کے مالک یا کسی منتظم نے آپ کو اس کمرے سے نکال دیا ہے۔\nاب ابتدائی اسکرین کھلے گی۔',
   'pro.device_removed_message':
     'آپ کے اکاؤنٹ میں سائن ان کسی دوسرے آلے نے اس آلے کو کمرے سے منقطع کر دیا ہے۔',
   'pro.owner_only': 'صرف کمرے کا مالک یہ کر سکتا ہے',
@@ -931,7 +940,8 @@ const ur: Record<I18nKey, string> = {
   'pro.join_rate_limited_later':
     'شامل ہونے کی بہت زیادہ کوششیں ہوئی ہیں\nتھوڑی دیر بعد دوبارہ کوشش کریں',
   'pro.active_tab_title': 'پچھلا کنکشن باقی ہے',
-  'pro.active_tab_message': 'یہاں جاری رکھنے سے پچھلا کنکشن منقطع ہو جائے گا۔',
+  'pro.active_tab_message':
+    'لگتا ہے یہ کمرہ دوسرے ٹیب میں کھلا ہے۔\nیہاں جاری رکھنے سے پچھلا کنکشن منقطع ہو جائے گا۔',
   'pro.active_tab_replaced': 'یہ PRO کمرہ پہلے ہی دوسرے ٹیب میں کھلا ہے',
   'pro.use_this_tab': 'یہیں جاری',
   'pro.upload.maintenance': 'سروس کی دیکھ بھال جاری ہے۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔',

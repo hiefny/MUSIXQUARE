@@ -2012,7 +2012,7 @@ describe('optional account UI', () => {
       );
       expect(document.getElementById('account-stats-track-count')?.textContent).toBe(tracks);
       expect(document.getElementById('account-stats-sessions-label')?.textContent).toBe(
-        'Sessions joined',
+        'Rooms joined',
       );
       expect(document.getElementById('account-stats-listening-label')?.textContent).toBe(
         'Listening time',
@@ -3392,7 +3392,7 @@ describe('optional account UI', () => {
     expect(dialogRules).not.toContain('scale(');
     expect(shownDialogRules).toContain('transform: translateY(0)');
     expect(shownDialogRules).not.toContain('scale(');
-    expect(headerRules).toContain('padding: 24px 20px 0');
+    expect(headerRules).toContain('padding: calc(24px - var(--dialog-squeeze) * 0.12) 20px 0');
     expect(titleEditRules).toContain('width: auto');
     expect(titleEditRules).toContain('max-width: 100%');
     expect(titleEditRules).toContain('min-height: 44px');
@@ -3409,7 +3409,7 @@ describe('optional account UI', () => {
     expect(contentRules).toContain('overflow-y: auto');
     expect(contentRules).toContain('overflow-anchor: none');
     expect(loginContentRules).toContain('padding-bottom: 10px');
-    expect(loginActionsRules).toContain('padding: 0 32px 30px');
+    expect(loginActionsRules).toContain('padding: 0 var(--dialog-side) var(--dialog-end)');
     expect(loginCloseRules).toContain('width: 100%');
     expect(loginCloseRules).toContain('max-width: 100%');
     expect(loginCloseRules).toContain('white-space: normal');
@@ -3443,7 +3443,7 @@ describe('optional account UI', () => {
     expect(adaptiveButtonRules).toContain('word-break: keep-all');
     expect(adaptiveFullRules).toContain('flex-basis: 100%');
     expect(accountCloseRules).toContain('width: 100%');
-    expect(secondaryRules).toContain('min-height: 56px');
+    expect(secondaryRules).toContain('min-height: var(--dialog-pill, 56px)');
     expect(secondaryRules).toContain('border-radius: var(--radius-pill)');
     expect(deleteRules).toContain('color: var(--danger-foreground)');
     expect(deleteRules).toContain('background: var(--control-danger-dialog)');
@@ -3451,17 +3451,7 @@ describe('optional account UI', () => {
     expect(deletePressRules).toContain('background: var(--control-danger-dialog-press)');
     expect(deleteRules).not.toContain('grid-column: 1 / -1');
     expect(stylesheet).not.toContain('.account-delete-button');
-    expect(stylesheet).toContain('@media (max-height: 350px)');
-    expect(stylesheet).toContain(
-      'html:not(.keyboard-open) .account-dialog-stat-row {\n      min-height: 40px;',
-    );
     expect(stylesheet).toContain('.account-dialog-stat-row:last-child {\n    border-bottom: 0;');
-    expect(stylesheet).toContain(
-      'html:not(.keyboard-open) .account-dialog-actions .dialog-secondary {\n      min-height: 44px;',
-    );
-    expect(stylesheet).toContain(
-      'html:not(.keyboard-open) .account-dialog-login-actions {\n      padding: 0 24px 12px;',
-    );
   });
 
   it('uses text actions instead of an X in the account modal markup', async () => {
@@ -3500,52 +3490,24 @@ describe('optional account UI', () => {
     ).not.toBeNull();
   });
 
-  it('gives stacked actions 48px on short screens and keeps two rows at 56px', async () => {
-    const stylesheet = await readFile('css/style.css', 'utf8');
-    const start = stylesheet.indexOf(
-      '@media (max-height: 480px) {\n    .account-dialog-overlay,\n    .administrator-permissions-overlay {',
-    );
-    const block = stylesheet.slice(start, stylesheet.indexOf('\n  }\n', start));
-    // Two 56px rows, the 12px between them and the 22px under them.
-    expect(block).toMatch(
-      new RegExp(`\\.account-dialog-actions \\{\\s*min-height: ${56 * 2 + 12 + 22}px;`),
-    );
-    expect(block).toMatch(/\.account-dialog-actions > button \{\s*min-height: 48px;/);
-  });
-
   it('keeps the account and administrator windows centered on short screens', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     const markup = await readFile('index.html', 'utf8');
     const parsed = new DOMParser().parseFromString(markup, 'text/html');
-    const overlayRules = stylesheet.match(/\.dialog-overlay\s*\{([^}]*)\}/)?.[1] ?? '';
-    const start = stylesheet.indexOf(
-      '@media (max-height: 480px) {\n    .account-dialog-overlay,\n    .administrator-permissions-overlay {',
-    );
-    expect(start).toBeGreaterThan(-1);
-    const shortRules = stylesheet.slice(start, stylesheet.indexOf('\n  }\n', start));
 
-    // Both windows take the shared dialog overlay's centering.
-    expect(overlayRules).toContain('align-items: center');
-    expect(overlayRules).toContain('--dialog-edge-gap: 24px');
+    // Both windows take the shared dialog overlay's centering, and the panel
+    // is capped at the room it leaves, so centering cannot push the top out of
+    // view. action-rhythm-contract.test.ts holds how their spaces and buttons
+    // give up height before that.
+    expect(stylesheet).toMatch(/\n {2}\.dialog-overlay \{[^}]*align-items: center;/);
     for (const id of ['account-dialog-overlay', 'administrator-permissions-overlay']) {
       expect(parsed.getElementById(id)?.classList.contains('dialog-overlay')).toBe(true);
     }
-    // A landscape phone only tightens the spacing and caps the panel, so the
-    // window stays centered instead of sticking to the top.
-    expect(shortRules).toMatch(
-      /\.administrator-permissions-overlay \{\s*--dialog-edge-gap: 12px;\s*\}/,
-    );
     for (const dialog of ['account-dialog', 'administrator-permissions-dialog']) {
       const panel = stylesheet.match(new RegExp(`\\n {2}\\.dialog\\.${dialog} \\{([^}]*)\\}`))?.[1];
       expect(panel, dialog).toContain('max-height: var(--dialog-available-height)');
     }
-    expect(shortRules).not.toMatch(/max-height: var|align-items/);
-    // The signed-in view shows all three statistics there: smaller rows and
-    // margins, with a scrollbar where even those do not fit.
-    expect(shortRules).toMatch(
-      /\.account-dialog-stats:not\(\[hidden\]\) \{\s*margin-block: 8px 10px;/,
-    );
-    expect(shortRules).toMatch(/\.account-dialog-stat-row \{\s*min-height: 40px;/);
+    // Where even the smallest size does not fit, the three statistics scroll.
     expect(
       parsed.querySelector(
         '#account-dialog-stats[data-custom-scroll][data-custom-scroll-contained]',
@@ -3553,32 +3515,21 @@ describe('optional account UI', () => {
     ).not.toBeNull();
   });
 
-  it('lines the text up with the title and the actions on very short screens', async () => {
-    const stylesheet = await readFile('css/style.css', 'utf8');
-    const start = stylesheet.indexOf(
-      '@media (max-height: 350px) {\n    html:not(.keyboard-open) .dialog.account-dialog',
-    );
-    expect(start).toBeGreaterThan(-1);
-    const shortRules = stylesheet.slice(start, stylesheet.indexOf('\n  }\n', start));
-
-    expect(shortRules).toMatch(/\.account-dialog-content \{\s*padding-inline: 24px;/);
-    expect(shortRules).toMatch(/\.account-dialog-actions \{\s*padding: 0 24px 12px;/);
-  });
-
   it('leaves the shared space above Close and Retry', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
-    // 10px under the text and 14px here: the 24px of the shared message.
+    // 10px under the text and 14px here: the 24px of the shared message, and
+    // the 12px it keeps on the lowest screen.
     expect(stylesheet).toMatch(
-      /\.account-dialog-login-actions\.adaptive-action-group \{\s*padding-top: 14px;/,
+      /\.account-dialog-login-actions\.adaptive-action-group \{\s*padding-top: calc\(14px - var\(--dialog-squeeze\) \* 0\.12\);/,
     );
   });
 
-  it('shows the account and administrator windows at once with reduced motion', async () => {
+  it('shows every window at once with reduced motion', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     // A window still hidden by a transition cannot take the opening focus, and
     // its shown rule outranks a plain transition: none.
     expect(stylesheet).toMatch(
-      /@media \(prefers-reduced-motion: reduce\) \{\s*\.account-dialog-overlay,\s*\.account-dialog-overlay \*,\s*\.administrator-permissions-overlay,\s*\.administrator-permissions-overlay \* \{[^}]*transition: none !important;/,
+      /@media \(prefers-reduced-motion: reduce\) \{\s*(?:\/\*[^*]*\*\/\s*)?\.dialog-overlay,\s*\.dialog-overlay \*,\s*\.manual-sync-overlay,\s*\.manual-sync-overlay \* \{\s*transition: none !important;/,
     );
   });
 

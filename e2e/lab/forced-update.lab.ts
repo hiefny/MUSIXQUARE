@@ -181,7 +181,7 @@ test.describe('forced update over the local signaling Worker', () => {
     await page.click('#btn-setup-host');
     await expectForcedDialog(page);
     // The forced dialog owns the refusal: no creation error text under it.
-    await expect(page.locator('#setup-host-error')).not.toContainText("Couldn't create session");
+    await expect(page.locator('#setup-host-error')).not.toContainText("Couldn't create the room");
 
     // Escape and history Back keep it (`closeOnBack: false`).
     await page.keyboard.press('Escape');
@@ -206,14 +206,14 @@ test.describe('forced update over the local signaling Worker', () => {
     await waitForBootstrapReady(page);
     await page.waitForSelector('#btn-setup-host', { state: 'visible', timeout: 15_000 });
     await page.click('#btn-setup-host');
-    await expect(page.locator('#setup-host-error')).toContainText("Couldn't create session");
+    await expect(page.locator('#setup-host-error')).toContainText("Couldn't create the room");
     await expect(page.locator('#dialog-overlay')).toBeHidden();
 
     // Floor 0 (off): Retry creates the room.
     await setFloor(page, 0, build);
     await page.click('#btn-setup-confirm:not([disabled])');
     expect(await waitForRoomCode(page)).toMatch(/^\d{6}$/);
-    await expect(page.locator('#setup-host-error')).not.toContainText("Couldn't create session");
+    await expect(page.locator('#setup-host-error')).not.toContainText("Couldn't create the room");
     expect(pageErrors).toEqual([]);
     await page.context().close();
   });

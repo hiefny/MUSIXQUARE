@@ -12,6 +12,11 @@ test('a failed locale module recovers through public re-selection without reload
 }) => {
   let failedRequests = 0;
   const recoveryRequests: string[] = [];
+  // On data saver the open window fetches no language ahead: every request
+  // counted here comes from a press.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
+  });
   page.on('request', (request) => {
     if (/\/locale-recovery-ja-[^/]+\.json$/u.test(request.url()))
       recoveryRequests.push(request.url());
@@ -49,6 +54,35 @@ test('a failed locale module recovers through public re-selection without reload
   // again. Either way the re-selection asks for the module at most once more.
   expect(failedRequests).toBeGreaterThanOrEqual(1);
   expect(failedRequests).toBeLessThanOrEqual(2);
+});
+
+test('the words of a language in view are there before it is pressed', async ({ page }) => {
+  await page.goto('/en/');
+  await waitForBootstrapReady(page);
+  const words = page.waitForResponse(/\/ja-[^/]+\.js$/u);
+  await page.locator('[data-setup-language-trigger]:visible').click();
+  await (await words).finished();
+  // The connection goes before the press.
+  await page.route(/\.(?:js|json)$/u, (route) => route.abort('failed'));
+  await page.locator('.language-option[data-lang="ja"]').click();
+  await expect(page.locator('#btn-setup-host')).toHaveText(ja['setup.host_button']);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+});
+
+test('a language that failed ahead of its press comes from its recovery data', async ({ page }) => {
+  let failedRequests = 0;
+  await page.route(/\/ja-[^/]+\.js$/u, (route) => {
+    failedRequests += 1;
+    return route.abort('failed');
+  });
+  await page.goto('/en/');
+  await waitForBootstrapReady(page);
+  await page.locator('[data-setup-language-trigger]:visible').click();
+  await expect.poll(() => failedRequests).toBeGreaterThanOrEqual(1);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.locator('.language-option[data-lang="ja"]').click();
+  await expect(page.locator('#btn-setup-host')).toHaveText(ja['setup.host_button']);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
 });
 
 test('a failed optional font CSS retries its immutable URL at a later render', async ({ page }) => {

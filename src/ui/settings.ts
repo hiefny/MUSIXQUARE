@@ -44,6 +44,13 @@ import { syncAppThemeChrome } from './theme-chrome.ts';
 import { initCustomScrollbar } from './custom-scrollbar.ts';
 import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
 import {
+  bindLanguageList,
+  expectLanguageList,
+  hideLanguageList,
+  readyRowsInViewAtRest,
+  showLanguageList,
+} from './language-list-loading.ts';
+import {
   animateTransition,
   finishOverlayExit,
   getUiElement,
@@ -927,6 +934,7 @@ function renderLanguageOptions(): void {
 
   list.appendChild(fragment);
   list.dataset.rendered = 'true';
+  bindLanguageList(list);
   initCustomScrollbar(list);
   bindLanguageScrollMask();
   updateLanguageScrollMask();
@@ -946,45 +954,6 @@ function bindLanguageScrollMask(): void {
   trackScrollEdges(list);
 }
 
-let _languagePickerFontsReady = false;
-let _languagePickerPreparationGeneration = 0;
-let _languagePickerPreparationRequest = 0;
-
-function prepareLanguagePickerFonts(): void {
-  if (_languagePickerFontsReady) return;
-
-  const generation = _languagePickerPreparationGeneration;
-  const request = ++_languagePickerPreparationRequest;
-
-  import('../i18n/locale-fonts.ts')
-    .then(({ default: localeFonts }) =>
-      // Each native name in the face that draws its script.
-      Promise.all(
-        LANGUAGE_OPTIONS.map(({ code, nativeName }) =>
-          localeFonts.preloadNativeNameGlyphs(code, nativeName),
-        ),
-      ),
-    )
-    .then((results) => results.every(Boolean))
-    .catch(() => false)
-    .then((ready) => {
-      if (
-        generation !== _languagePickerPreparationGeneration ||
-        request !== _languagePickerPreparationRequest
-      ) {
-        return;
-      }
-      if (ready) _languagePickerFontsReady = true;
-      // Font metrics may have changed while the dialog was visible. Only the
-      // latest intent performs the shared scrollbar/mask relayout.
-      bus.emit('ui:scrollbar-relayout');
-      updateLanguageScrollMask();
-    })
-    .catch((error) => {
-      log.warn('[Settings] Language picker font preparation failed', error);
-    });
-}
-
 let _languageDialogPreviousFocus: HTMLElement | null = null;
 
 /**
@@ -994,7 +963,6 @@ let _languageDialogPreviousFocus: HTMLElement | null = null;
  * keyboard.
  */
 export function openLanguageDialog(): void {
-  prepareLanguagePickerFonts();
   renderLanguageOptions();
   refreshLanguageControls();
 
@@ -1020,6 +988,7 @@ export function openLanguageDialog(): void {
       active?.focus();
       bus.emit('ui:scrollbar-relayout');
       updateLanguageScrollMask();
+      showLanguageList();
     },
     0,
   );
@@ -1029,6 +998,7 @@ function closeLanguageDialog(): void {
   const overlay = getUiElement('language-dialog-overlay');
   if (!overlay) return;
   clearManagedTimer('language-dialog-focus');
+  hideLanguageList();
   // A shown list plays its exit; nothing in it changes meanwhile.
   const wasShown = startOverlayExit(overlay);
   overlay.setAttribute('aria-hidden', 'true');
@@ -1090,13 +1060,11 @@ export function initSettings(): void {
   });
 
   // Language controls
-  _languagePickerPreparationGeneration += 1;
-  _languagePickerPreparationRequest = 0;
-  _languagePickerFontsReady = false;
   renderLanguageOptions();
   const languageSelectButton = getUiElement('btn-language-select');
-  languageSelectButton?.addEventListener('pointerdown', prepareLanguagePickerFonts);
-  languageSelectButton?.addEventListener('focus', prepareLanguagePickerFonts);
+  for (const intent of ['pointerdown', 'focus']) {
+    languageSelectButton?.addEventListener(intent, () => expectLanguageList(getSelectedLanguage()));
+  }
   $on('btn-language-select', 'click', () => openLanguageDialog());
   $on('btn-language-system', 'click', () => {
     setLanguageMode('system');
@@ -1331,6 +1299,7 @@ export function initSettings(): void {
     refreshValueDisplays();
     refreshLanguageControls();
     updateLanguageScrollMask();
+    readyRowsInViewAtRest();
     syncStandardRoleDescription();
   });
 

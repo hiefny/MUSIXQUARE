@@ -1,0 +1,163 @@
+/**
+ * What the language window downloads, in the order a person needs it.
+ *
+ * Two dozen font files, 1.5 MB in all, draw the names of the 42 languages.
+ * Asked for together as the window opened, they went ahead of the 20 KB a
+ * pressed language needs, and on a slow connection the old words stayed for
+ * eight seconds. Instead:
+ *
+ * - the words of the languages in view come first, so a press shows them at
+ *   once;
+ * - then the fonts of the names in view;
+ * - then the fonts of the other names, in groups while the window is open. A
+ *   group that came quickly doubles the next one, so a fast line soon has every
+ *   name and a slow one keeps room for the language a person presses;
+ * - nothing is asked for while a pressed language is on its way.
+ *
+ * A name whose font has not been asked for shows in the device's font, as every
+ * name did until its font arrived (.is-font-waiting in css/style.css). The font
+ * owner (src/i18n/locale-fonts.ts) loads each font and keeps its retries.
+ */
+import { log } from '../core/log.ts';
+import { mayFetchAhead } from '../core/fetch-ahead.ts';
+import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
+import { fetchLanguageAhead, isLanguageLoading } from '../i18n/index.ts';
+import type { LanguageCode } from '../i18n/locales.ts';
+
+interface LanguageRow {
+  readonly code: LanguageCode;
+  readonly option: HTMLElement;
+  readonly name: HTMLElement;
+}
+
+const WAITING_CLASS = 'is-font-waiting';
+/** A letter outside Latin-1, which the app's Latin face (always loaded) does not draw. */
+const NEEDS_FONT = /[^\u0020-\u00ff]/u;
+const SMALLEST_GROUP = 2;
+const QUICK_GROUP_MS = 1_000;
+/** The list has come to rest once it has not scrolled for this long. */
+const REST_MS = 150;
+const REST_TIMER = 'language-list-rest';
+
+let list: HTMLElement | null = null;
+let rows: readonly LanguageRow[] = [];
+/** The rows in view, or about to be. */
+let first: readonly LanguageRow[] = [];
+/** Names whose font did not load; the next opening asks again. */
+const failed = new Set<LanguageRow>();
+let open = false;
+let loading = 0;
+let loadingSince = 0;
+/** How many names the next group out of view has. */
+let group = SMALLEST_GROUP;
+
+/** Follow a list the settings panel has just filled. Its names wait for their fonts. */
+export function bindLanguageList(target: HTMLElement): void {
+  list = target;
+  rows = Array.from(
+    target.querySelectorAll<HTMLElement>('.language-option[data-lang]'),
+    (option) => ({
+      code: option.dataset.lang as LanguageCode,
+      option,
+      name: option.querySelector<HTMLElement>('.language-option-native')!,
+    }),
+  );
+  first = [];
+  failed.clear();
+  for (const { name } of rows) {
+    if (NEEDS_FONT.test(name.textContent ?? '')) name.classList.add(WAITING_CLASS);
+  }
+  target.addEventListener('scroll', readyRowsInViewAtRest, { passive: true });
+}
+
+/**
+ * The window's button is pressed or focused: ready the rows it will open on,
+ * the chosen language in their middle.
+ */
+export function expectLanguageList(chosen: LanguageCode): void {
+  const from = Math.max(0, rows.findIndex(({ code }) => code === chosen) - 3);
+  askAgainForFailedNames();
+  readyRows(rows.slice(from, from + 7));
+}
+
+/** The window is open and its list stands where it opens. */
+export function showLanguageList(): void {
+  open = true;
+  group = SMALLEST_GROUP;
+  askAgainForFailedNames();
+  readyRowsInView();
+}
+
+/** The window has closed: what is on its way arrives, and nothing more is asked for. */
+export function hideLanguageList(): void {
+  open = false;
+  first = [];
+  clearManagedTimer(REST_TIMER);
+}
+
+/** Ready the rows in view once the list, or a language change, has come to rest. */
+export function readyRowsInViewAtRest(): void {
+  if (open) setManagedTimer(REST_TIMER, readyRowsInView, REST_MS);
+}
+
+function readyRowsInView(): void {
+  if (!list || !open) return;
+  const view = list.getBoundingClientRect();
+  readyRows(
+    rows.filter(({ option }) => {
+      const box = option.getBoundingClientRect();
+      return box.bottom > view.top && box.top < view.bottom;
+    }),
+  );
+}
+
+/** The words of these rows' languages, and then the fonts of their names. */
+function readyRows(next: readonly LanguageRow[]): void {
+  if (isLanguageLoading()) return;
+  first = next;
+  const words = mayFetchAhead() ? next.map(({ code }) => fetchLanguageAhead(code)) : [];
+  Promise.all(words)
+    .then(() => {
+      if (first === next) askForNames();
+    })
+    .catch(warnOfFailure);
+}
+
+function askAgainForFailedNames(): void {
+  for (const { name } of failed) name.classList.add(WAITING_CLASS);
+  failed.clear();
+}
+
+/** Ask for the fonts of the names in view, else of the next group of the others. */
+function askForNames(): void {
+  if (isLanguageLoading()) return;
+  const waiting = rows.filter(({ name }) => name.classList.contains(WAITING_CLASS));
+  const inView = waiting.filter((row) => first.includes(row));
+  if (inView.length > 0) inView.forEach(askForName);
+  else if (open && loading === 0) waiting.slice(0, group).forEach(askForName);
+}
+
+function askForName(row: LanguageRow): void {
+  const { code, name } = row;
+  name.classList.remove(WAITING_CLASS);
+  if (loading === 0) loadingSince = performance.now();
+  loading += 1;
+  import('../i18n/locale-fonts.ts')
+    .then(({ default: localeFonts }) =>
+      localeFonts.preloadNativeNameGlyphs(code, name.textContent ?? ''),
+    )
+    .catch(() => false)
+    .then((loaded) => {
+      if (!loaded) failed.add(row);
+      loading -= 1;
+      if (loading > 0) return;
+      const quick = performance.now() - loadingSince < QUICK_GROUP_MS;
+      group = quick ? group * 2 : SMALLEST_GROUP;
+      askForNames();
+    })
+    .catch(warnOfFailure);
+}
+
+function warnOfFailure(error: unknown): void {
+  log.warn('[Settings] Language list loading failed', error);
+}

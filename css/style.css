@@ -7911,6 +7911,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-family: var(--font-sans-hebrew);
   }
 
+  /* A name whose font has not been asked for yet (src/ui/language-list-loading.ts):
+     the device's font, which it shows until its own arrives. */
+  .language-option-native.is-font-waiting {
+    font-family: var(--font-system);
+  }
+
   .language-option-english {
     color: var(--text-sub);
     font-size: 12px;

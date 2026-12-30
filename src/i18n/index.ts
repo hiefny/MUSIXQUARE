@@ -216,6 +216,21 @@ export function getSelectedLanguage(): LanguageCode {
   return _applying ? _resolved : getDisplayedLanguage();
 }
 
+/** Whether the language asked for is still on its way to the screen. */
+export function isLanguageLoading(): boolean {
+  return _applying;
+}
+
+/**
+ * Fetch a language's words before anyone asks for it, so that choosing it shows
+ * them at once. This only fills the browser's module cache: nothing is shown,
+ * kept or retried here, and choosing the language loads it as usual. Settles
+ * once they have come or failed.
+ */
+export async function fetchLanguageAhead(code: LanguageCode): Promise<void> {
+  if (!_dicts[code]) await _localeLoaders[code]?.().catch(() => undefined);
+}
+
 /**
  * The translation page opened on the displayed language. When that page would
  * pick the same language from the browser, the address stays queryless so the

@@ -76,6 +76,7 @@
  */
 
 import { log } from '../core/log.ts';
+import { mayFetchAhead } from '../core/fetch-ahead.ts';
 import {
   APP_FONT_SHEETS,
   HAN_ORDER_FONT_SHEET,
@@ -628,11 +629,6 @@ type PrefetchList = NonNullable<(typeof FONT_PREFETCH_BY_LANGUAGE)[LanguageCode]
 type PrefetchShard = PrefetchList['shards'][number];
 type PhaseC = 'waiting' | 'quiet' | 'running' | 'done';
 
-interface NetworkInformationLike {
-  readonly saveData?: boolean;
-  readonly effectiveType?: string;
-}
-
 let phaseC: PhaseC = 'waiting';
 let cancelPhaseC: Cancel | null = null;
 let prefetchPausedForVisibility = false;
@@ -645,13 +641,7 @@ const prefetchedShards = new Set<string>();
 
 function canPrefetch(): boolean {
   if (typeof document === 'undefined' || typeof document.fonts?.load !== 'function') return false;
-  const connection = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
-  return (
-    connection?.saveData !== true &&
-    connection?.effectiveType !== 'slow-2g' &&
-    connection?.effectiveType !== '2g' &&
-    navigator.onLine !== false
-  );
+  return mayFetchAhead();
 }
 
 /** Whether a unicode-range value ('U+AC00, U+AC02-AC03, U+4??') holds a code point. */

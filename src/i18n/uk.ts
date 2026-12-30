@@ -781,6 +781,8 @@ const uk: Record<I18nKey, string> = {
   // ─── Діалогові вікна ─────────────────────────────────────────────
   'dialog.file_drop.title': 'Додати локальні файли',
   'dialog.file_drop.message': 'Додати файли: {{count}}?',
+  'dialog.file_drop.unsupported_notice': 'Непідтримувані файли не буде додано: {{count}}.',
+  'dialog.file_drop.folder_notice': 'Папки не буде додано.',
   'dialog.files_not_added.title': 'Не вдалося додати файли: {{count}}',
   'dialog.files_not_added.unsupported': 'Непідтримуваний формат',
   'dialog.files_not_added.playlist_full': 'Плейліст заповнений',

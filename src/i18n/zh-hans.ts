@@ -630,6 +630,8 @@ const zhHans: Record<I18nKey, string> = {
   'dialog.continue': '继续',
   'dialog.file_drop.title': '添加本地文件',
   'dialog.file_drop.message': '要添加 {{count}} 个文件吗？',
+  'dialog.file_drop.unsupported_notice': '有 {{count}} 个不支持的文件不会添加。',
+  'dialog.file_drop.folder_notice': '文件夹不会添加。',
   'dialog.files_not_added.title': '{{count}} 个文件无法添加',
   'dialog.files_not_added.unsupported': '不支持的格式',
   'dialog.files_not_added.playlist_full': '播放列表已满',

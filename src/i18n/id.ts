@@ -675,6 +675,9 @@ const id: Record<I18nKey, string> = {
   'dialog.continue': 'Lanjutkan',
   'dialog.file_drop.title': 'Tambahkan file lokal',
   'dialog.file_drop.message': 'Tambahkan {{count}} file?',
+  'dialog.file_drop.unsupported_notice':
+    '{{count}} file yang tidak didukung tidak akan ditambahkan.',
+  'dialog.file_drop.folder_notice': 'Folder tidak akan ditambahkan.',
   'dialog.files_not_added.title': '{{count}} file tidak dapat ditambahkan',
   'dialog.files_not_added.unsupported': 'Format tidak didukung',
   'dialog.files_not_added.playlist_full': 'Daftar putar penuh',

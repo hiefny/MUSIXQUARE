@@ -694,6 +694,9 @@ const de: Record<I18nKey, string> = {
   'dialog.continue': 'Fortfahren',
   'dialog.file_drop.title': 'Lokale Dateien hinzufügen',
   'dialog.file_drop.message': '{{count}} Dateien hinzufügen?',
+  'dialog.file_drop.unsupported_notice':
+    '{{count}} nicht unterstützte Dateien werden nicht hinzugefügt.',
+  'dialog.file_drop.folder_notice': 'Ordner werden nicht hinzugefügt.',
   'dialog.files_not_added.title': '{{count}} Dateien konnten nicht hinzugefügt werden',
   'dialog.files_not_added.unsupported': 'Format nicht unterstützt',
   'dialog.files_not_added.playlist_full': 'Playlist voll',
@@ -1082,6 +1085,9 @@ export const pluralMessages = {
   'toast.copied_tracks': { one: '{{count}} Titel kopiert' },
   'toast.moved_tracks': { one: '{{count}} Titel verschoben' },
   'dialog.file_drop.message': { one: '{{count}} Datei hinzufügen?' },
+  'dialog.file_drop.unsupported_notice': {
+    one: '{{count}} nicht unterstützte Datei wird nicht hinzugefügt.',
+  },
   'dialog.files_not_added.title': { one: '{{count}} Datei konnte nicht hinzugefügt werden' },
   'dialog.return_home_uploads': { one: 'Der Upload von {{count}} Titel wird abgebrochen.' },
   'pro.join_rate_limited': {

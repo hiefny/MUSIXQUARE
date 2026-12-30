@@ -768,6 +768,8 @@ const en: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Add local files',
   'dialog.file_drop.message': 'Add {{count}} files?',
+  'dialog.file_drop.unsupported_notice': "{{count}} unsupported files won't be added.",
+  'dialog.file_drop.folder_notice': "Folders won't be added.",
   'dialog.files_not_added.title': "{{count}} files couldn't be added",
   'dialog.files_not_added.unsupported': 'Unsupported format',
   'dialog.files_not_added.playlist_full': 'Playlist full',

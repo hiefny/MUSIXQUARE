@@ -806,6 +806,9 @@ const el: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Προσθήκη τοπικών αρχείων',
   'dialog.file_drop.message': 'Προσθήκη αρχείων: {{count}};',
+  'dialog.file_drop.unsupported_notice':
+    'Μη υποστηριζόμενα αρχεία που δεν θα προστεθούν: {{count}}.',
+  'dialog.file_drop.folder_notice': 'Οι φάκελοι δεν θα προστεθούν.',
   'dialog.files_not_added.title': 'Δεν ήταν δυνατή η προσθήκη αρχείων: {{count}}',
   'dialog.files_not_added.unsupported': 'Μη υποστηριζόμενη μορφή',
   'dialog.files_not_added.playlist_full': 'Λίστα αναπαραγωγής πλήρης',

@@ -802,6 +802,9 @@ const nl: Record<I18nKey, string> = {
   'dialog.continue': 'Doorgaan',
   'dialog.file_drop.title': 'Lokale bestanden toevoegen',
   'dialog.file_drop.message': '{{count}} bestanden toevoegen?',
+  'dialog.file_drop.unsupported_notice':
+    '{{count}} niet-ondersteunde bestanden worden niet toegevoegd.',
+  'dialog.file_drop.folder_notice': 'Mappen worden niet toegevoegd.',
   'dialog.files_not_added.title': '{{count}} bestanden konden niet worden toegevoegd',
   'dialog.files_not_added.unsupported': 'Niet-ondersteunde indeling',
   'dialog.files_not_added.playlist_full': 'Afspeellijst vol',
@@ -1084,6 +1087,9 @@ export const pluralMessages = {
   'toast.copied_tracks': { one: '{{count}} track gekopieerd' },
   'toast.moved_tracks': { one: '{{count}} track verplaatst' },
   'dialog.file_drop.message': { one: '{{count}} bestand toevoegen?' },
+  'dialog.file_drop.unsupported_notice': {
+    one: '{{count}} niet-ondersteund bestand wordt niet toegevoegd.',
+  },
   'dialog.files_not_added.title': { one: '{{count}} bestand kon niet worden toegevoegd' },
   'dialog.return_home_uploads': { one: 'De upload van {{count}} track wordt geannuleerd.' },
   'pro.join_rate_limited': {

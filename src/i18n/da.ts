@@ -777,6 +777,9 @@ const da: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Tilføj lokale filer',
   'dialog.file_drop.message': 'Tilføj {{count}} filer?',
+  'dialog.file_drop.unsupported_notice':
+    '{{count}} filer, der ikke understøttes, bliver ikke tilføjet.',
+  'dialog.file_drop.folder_notice': 'Mapper bliver ikke tilføjet.',
   'dialog.files_not_added.title': '{{count}} filer kunne ikke tilføjes',
   'dialog.files_not_added.unsupported': 'Formatet understøttes ikke',
   'dialog.files_not_added.playlist_full': 'Afspilningslisten er fuld',
@@ -1070,6 +1073,9 @@ export const pluralMessages = {
   'toast.moved_tracks': { one: '{{count}} nummer blev flyttet' },
   'dialog.file_drop.message': {
     one: 'Tilføj {{count}} fil?',
+  },
+  'dialog.file_drop.unsupported_notice': {
+    one: '{{count}} fil, der ikke understøttes, bliver ikke tilføjet.',
   },
   'dialog.files_not_added.title': { one: '{{count}} fil kunne ikke tilføjes' },
   'dialog.return_home_uploads': { one: 'Upload af {{count}} nummer bliver annulleret.' },

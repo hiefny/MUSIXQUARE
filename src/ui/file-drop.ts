@@ -207,9 +207,21 @@ async function confirmDroppedFiles({ files: dropped, folders }: DroppedFiles): P
       return;
     }
 
+    // The question itself says what stays out; the names stand under their
+    // reasons below it (owner decision 2026-12-30).
+    const question = () =>
+      [
+        t('dialog.file_drop.message', { count: accepted.length }),
+        rejected.length > 0
+          ? t('dialog.file_drop.unsupported_notice', { count: rejected.length })
+          : '',
+        folders.length > 0 ? t('dialog.file_drop.folder_notice') : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
     const result = await showDialog({
       title: () => t('dialog.file_drop.title'),
-      message: () => t('dialog.file_drop.message', { count: accepted.length }),
+      message: question,
       ...(leftOut.length > 0
         ? { sections: () => fileNotAddedSections(leftOut), contentLayout: 'reading' as const }
         : {}),

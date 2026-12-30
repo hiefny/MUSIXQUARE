@@ -744,6 +744,8 @@ const gu: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'સ્થાનિક ફાઇલો ઉમેરો',
   'dialog.file_drop.message': '{{count}} ફાઇલો ઉમેરવી છે?',
+  'dialog.file_drop.unsupported_notice': '{{count}} અસમર્થિત ફાઇલો ઉમેરાશે નહીં.',
+  'dialog.file_drop.folder_notice': 'ફોલ્ડર ઉમેરાશે નહીં.',
   'dialog.files_not_added.title': '{{count}} ફાઇલો ઉમેરી શકાઈ નથી',
   'dialog.files_not_added.unsupported': 'અસમર્થિત ફૉર્મેટ',
   'dialog.files_not_added.playlist_full': 'પ્લેલિસ્ટ ભરાઈ ગઈ',
@@ -1012,6 +1014,7 @@ export const pluralMessages = {
   'toast.copied_tracks': { one: '{{count}} ટ્રૅક કૉપિ કર્યો' },
   'toast.moved_tracks': { one: '{{count}} ટ્રૅક ખસેડ્યો' },
   'dialog.file_drop.message': { one: '{{count}} ફાઇલ ઉમેરવી છે?' },
+  'dialog.file_drop.unsupported_notice': { one: '{{count}} અસમર્થિત ફાઇલ ઉમેરાશે નહીં.' },
   'dialog.files_not_added.title': { one: '{{count}} ફાઇલ ઉમેરી શકાઈ નથી' },
   'dialog.return_home_uploads': { one: 'અપલોડ થઈ રહેલો {{count}} ટ્રૅક રદ થશે.' },
 } satisfies LocalePluralMessages;

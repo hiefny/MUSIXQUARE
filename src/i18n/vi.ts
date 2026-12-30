@@ -663,6 +663,8 @@ const vi: Record<I18nKey, string> = {
   'dialog.continue': 'Tiếp tục',
   'dialog.file_drop.title': 'Thêm tệp trên thiết bị',
   'dialog.file_drop.message': 'Thêm {{count}} tệp?',
+  'dialog.file_drop.unsupported_notice': '{{count}} tệp không được hỗ trợ sẽ không được thêm.',
+  'dialog.file_drop.folder_notice': 'Thư mục sẽ không được thêm.',
   'dialog.files_not_added.title': 'Không thể thêm {{count}} tệp',
   'dialog.files_not_added.unsupported': 'Định dạng không được hỗ trợ',
   'dialog.files_not_added.playlist_full': 'Danh sách phát đã đầy',

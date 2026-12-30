@@ -774,6 +774,8 @@ const nb: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Legg til lokale filer',
   'dialog.file_drop.message': 'Vil du legge til {{count}} filer?',
+  'dialog.file_drop.unsupported_notice': '{{count}} filer som ikke støttes, blir ikke lagt til.',
+  'dialog.file_drop.folder_notice': 'Mapper blir ikke lagt til.',
   'dialog.files_not_added.title': '{{count}} filer kunne ikke legges til',
   'dialog.files_not_added.unsupported': 'Formatet støttes ikke',
   'dialog.files_not_added.playlist_full': 'Spillelisten er full',
@@ -1052,6 +1054,9 @@ export const pluralMessages = {
   },
   'dialog.file_drop.message': {
     one: 'Vil du legge til {{count}} fil?',
+  },
+  'dialog.file_drop.unsupported_notice': {
+    one: '{{count}} fil som ikke støttes, blir ikke lagt til.',
   },
   'dialog.files_not_added.title': { one: '{{count}} fil kunne ikke legges til' },
   'pro.join_rate_limited': {

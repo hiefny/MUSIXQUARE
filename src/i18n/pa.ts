@@ -744,6 +744,8 @@ const pa: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'ਸਥਾਨਕ ਫ਼ਾਈਲਾਂ ਜੋੜੋ',
   'dialog.file_drop.message': '{{count}} ਫ਼ਾਈਲਾਂ ਜੋੜਨੀਆਂ ਹਨ?',
+  'dialog.file_drop.unsupported_notice': '{{count}} ਨਾ-ਚੱਲਣ ਵਾਲੀਆਂ ਫ਼ਾਈਲਾਂ ਨਹੀਂ ਜੋੜੀਆਂ ਜਾਣਗੀਆਂ।',
+  'dialog.file_drop.folder_notice': 'ਫੋਲਡਰ ਨਹੀਂ ਜੋੜੇ ਜਾਣਗੇ।',
   'dialog.files_not_added.title': '{{count}} ਫ਼ਾਈਲਾਂ ਨਹੀਂ ਜੋੜੀਆਂ ਜਾ ਸਕੀਆਂ',
   'dialog.files_not_added.unsupported': 'ਨਾ-ਚੱਲਣ ਵਾਲਾ ਫਾਰਮੈਟ',
   'dialog.files_not_added.playlist_full': 'ਪਲੇਲਿਸਟ ਭਰ ਗਈ',
@@ -1010,6 +1012,9 @@ export const pluralMessages = {
   'toast.copied_tracks': { one: '{{count}} ਟਰੈਕ ਕਾਪੀ ਕੀਤਾ ਗਿਆ' },
   'toast.moved_tracks': { one: '{{count}} ਟਰੈਕ ਲਿਜਾਇਆ ਗਿਆ' },
   'dialog.file_drop.message': { one: '{{count}} ਫ਼ਾਈਲ ਜੋੜਨੀ ਹੈ?' },
+  'dialog.file_drop.unsupported_notice': {
+    one: '{{count}} ਨਾ-ਚੱਲਣ ਵਾਲੀ ਫ਼ਾਈਲ ਨਹੀਂ ਜੋੜੀ ਜਾਵੇਗੀ।',
+  },
   'dialog.files_not_added.title': { one: '{{count}} ਫ਼ਾਈਲ ਨਹੀਂ ਜੋੜੀ ਜਾ ਸਕੀ' },
   'dialog.return_home_uploads': { one: 'ਅੱਪਲੋਡ ਹੋ ਰਿਹਾ {{count}} ਟਰੈਕ ਰੱਦ ਹੋ ਜਾਵੇਗਾ।' },
 } satisfies LocalePluralMessages;

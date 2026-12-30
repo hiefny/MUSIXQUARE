@@ -748,6 +748,8 @@ const hi: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'लोकल फ़ाइलें जोड़ें',
   'dialog.file_drop.message': '{{count}} फ़ाइलें जोड़नी हैं?',
+  'dialog.file_drop.unsupported_notice': '{{count}} असमर्थित फ़ाइलें नहीं जोड़ी जाएँगी।',
+  'dialog.file_drop.folder_notice': 'फ़ोल्डर नहीं जोड़े जाएँगे।',
   'dialog.files_not_added.title': '{{count}} फ़ाइलें नहीं जोड़ी जा सकीं',
   'dialog.files_not_added.unsupported': 'असमर्थित फ़ॉर्मैट',
   'dialog.files_not_added.playlist_full': 'प्लेलिस्ट भर गई',
@@ -1030,6 +1032,9 @@ export const pluralMessages = {
   'toast.moved_tracks': { one: '{{count}} ट्रैक ले जाया गया' },
   'dialog.file_drop.message': {
     one: '{{count}} फ़ाइल जोड़नी है?',
+  },
+  'dialog.file_drop.unsupported_notice': {
+    one: '{{count}} असमर्थित फ़ाइल नहीं जोड़ी जाएगी।',
   },
   'dialog.files_not_added.title': { one: '{{count}} फ़ाइल नहीं जोड़ी जा सकी' },
   'dialog.return_home_uploads': { one: 'अपलोड हो रहा {{count}} ट्रैक रद्द हो जाएगा।' },

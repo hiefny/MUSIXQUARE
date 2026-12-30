@@ -696,6 +696,8 @@ const es: Record<I18nKey, string> = {
   'dialog.continue': 'Continuar',
   'dialog.file_drop.title': 'Añadir archivos locales',
   'dialog.file_drop.message': '¿Añadir {{count}} archivos?',
+  'dialog.file_drop.unsupported_notice': 'No se añadirán {{count}} archivos no compatibles.',
+  'dialog.file_drop.folder_notice': 'No se añadirán carpetas.',
   'dialog.files_not_added.title': 'No se pudieron añadir {{count}} archivos',
   'dialog.files_not_added.unsupported': 'Formato no compatible',
   'dialog.files_not_added.playlist_full': 'Lista de reproducción llena',
@@ -1088,6 +1090,9 @@ export const pluralMessages = {
   'toast.copied_tracks': { one: '{{count}} pista copiada' },
   'toast.moved_tracks': { one: '{{count}} pista movida' },
   'dialog.file_drop.message': { one: '¿Añadir {{count}} archivo?' },
+  'dialog.file_drop.unsupported_notice': {
+    one: 'No se añadirá {{count}} archivo no compatible.',
+  },
   'dialog.files_not_added.title': { one: 'No se pudo añadir {{count}} archivo' },
   'dialog.return_home_uploads': { one: 'Se cancelará la subida de {{count}} pista.' },
   'pro.join_rate_limited': {

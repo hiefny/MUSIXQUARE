@@ -778,6 +778,9 @@ const fi: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Lisää paikallisia tiedostoja',
   'dialog.file_drop.message': 'Lisätäänkö {{count}} tiedostoa?',
+  'dialog.file_drop.unsupported_notice':
+    '{{count}} tiedostoa, joita ei tueta, jätetään lisäämättä.',
+  'dialog.file_drop.folder_notice': 'Kansioita ei lisätä.',
   'dialog.files_not_added.title': '{{count}} tiedostoa ei voitu lisätä',
   'dialog.files_not_added.unsupported': 'Tiedostomuotoa ei tueta',
   'dialog.files_not_added.playlist_full': 'Soittolista on täynnä',
@@ -1072,6 +1075,9 @@ export const pluralMessages = {
   'toast.moved_tracks': { one: 'Siirrettiin {{count}} kappale' },
   'dialog.file_drop.message': {
     one: 'Lisätäänkö {{count}} tiedosto?',
+  },
+  'dialog.file_drop.unsupported_notice': {
+    one: '{{count}} tiedosto, jota ei tueta, jätetään lisäämättä.',
   },
   'dialog.files_not_added.title': { one: '{{count}} tiedostoa ei voitu lisätä' },
 } satisfies LocalePluralMessages;

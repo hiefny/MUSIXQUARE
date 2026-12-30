@@ -30,7 +30,7 @@ describe('count-sensitive translations', () => {
   });
 
   it('registers every audited count-sensitive message', () => {
-    expect(Object.keys(PLURAL_PARAM_BY_KEY)).toHaveLength(22);
+    expect(Object.keys(PLURAL_PARAM_BY_KEY)).toHaveLength(23);
   });
 
   it('uses natural English singular and plural copy for all count-sensitive messages', async () => {
@@ -79,6 +79,8 @@ describe('count-sensitive translations', () => {
       ],
       ['dialog.file_drop.message', { count: 1 }, 'Add 1 file?'],
       ['dialog.file_drop.message', { count: 2 }, 'Add 2 files?'],
+      ['dialog.file_drop.unsupported_notice', { count: 1 }, "1 unsupported file won't be added."],
+      ['dialog.file_drop.unsupported_notice', { count: 2 }, "2 unsupported files won't be added."],
       ['dialog.files_not_added.title', { count: 1 }, "1 file couldn't be added"],
       ['dialog.files_not_added.title', { count: 2 }, "2 files couldn't be added"],
       ['pro.join_rate_limited', { count: 1 }, 'Too many join attempts\nTry again in 1 minute'],
@@ -152,6 +154,9 @@ describe('count-sensitive translations', () => {
     expect(t('chat.tracks_added', { name: 'Alex', count: 1 })).toBe('Alex: dodano 1 materiał');
     expect(t('chat.tracks_added', { name: 'Alex', count: 2 })).toBe('Alex: dodano 2 materiały');
     expect(t('chat.tracks_added', { name: 'Alex', count: 12 })).toBe('Alex: dodano 12 materiałów');
+    expect(t('dialog.file_drop.unsupported_notice', { count: 21 })).toBe(
+      '21 nieobsługiwanych plików nie zostanie dodanych.',
+    );
     expect(t('dialog.files_not_added.title', { count: 1 })).toBe('Nie udało się dodać 1 pliku');
     expect(t('dialog.files_not_added.title', { count: 22 })).toBe('Nie udało się dodać 22 plików');
   });
@@ -344,6 +349,7 @@ describe('count-sensitive translations', () => {
       ],
       ['toast.added_tracks', { count: 2 }, 'เพิ่ม 2 รายการแล้ว'],
       ['dialog.file_drop.message', { count: 2 }, 'เพิ่มไฟล์ 2 ไฟล์ไหม?'],
+      ['dialog.file_drop.unsupported_notice', { count: 2 }, 'ไฟล์ที่ไม่รองรับ 2 ไฟล์จะไม่ถูกเพิ่ม'],
       ['dialog.files_not_added.title', { count: 2 }, 'เพิ่มไฟล์ 2 ไฟล์ไม่สำเร็จ'],
     ] as const;
 
@@ -372,6 +378,11 @@ describe('count-sensitive translations', () => {
       ],
       ['toast.added_tracks', { count: 2 }, '2 media ditambahkan'],
       ['dialog.file_drop.message', { count: 2 }, 'Tambahkan 2 file?'],
+      [
+        'dialog.file_drop.unsupported_notice',
+        { count: 2 },
+        '2 file yang tidak didukung tidak akan ditambahkan.',
+      ],
       ['dialog.files_not_added.title', { count: 2 }, '2 file tidak dapat ditambahkan'],
     ] as const;
 
@@ -400,6 +411,7 @@ describe('count-sensitive translations', () => {
       ],
       ['toast.added_tracks', { count: 2 }, '2 medya öğesi eklendi'],
       ['dialog.file_drop.message', { count: 2 }, '2 dosya eklensin mi?'],
+      ['dialog.file_drop.unsupported_notice', { count: 2 }, 'Desteklenmeyen 2 dosya eklenmeyecek.'],
       ['dialog.files_not_added.title', { count: 2 }, '2 dosya eklenemedi'],
     ] as const;
 

@@ -801,6 +801,9 @@ const fil: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Magdagdag ng mga lokal na file',
   'dialog.file_drop.message': 'Idagdag ang {{count}} file?',
+  'dialog.file_drop.unsupported_notice':
+    'Hindi maidaragdag ang {{count}} file na hindi sinusuportahan.',
+  'dialog.file_drop.folder_notice': 'Hindi idaragdag ang mga folder.',
   'dialog.files_not_added.title': 'Hindi naidagdag ang {{count}} file',
   'dialog.files_not_added.unsupported': 'Hindi sinusuportahang format',
   'dialog.files_not_added.playlist_full': 'Puno na ang playlist',

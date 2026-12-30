@@ -753,6 +753,8 @@ const ko = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': '로컬 파일 추가',
   'dialog.file_drop.message': '파일 {{count}}개를 추가할까요?',
+  'dialog.file_drop.unsupported_notice': '지원하지 않는 파일 {{count}}개는 제외돼요.',
+  'dialog.file_drop.folder_notice': '폴더는 제외돼요.',
   'dialog.files_not_added.title': '파일 {{count}}개를 추가하지 못했어요',
   'dialog.files_not_added.unsupported': '지원하지 않는 형식',
   'dialog.files_not_added.playlist_full': '재생목록 가득 참',

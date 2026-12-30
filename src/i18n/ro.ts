@@ -798,6 +798,8 @@ const ro: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Adaugă fișiere locale',
   'dialog.file_drop.message': 'Adaugi {{count}} fișiere?',
+  'dialog.file_drop.unsupported_notice': '{{count}} fișiere neacceptate nu vor fi adăugate.',
+  'dialog.file_drop.folder_notice': 'Folderele nu vor fi adăugate.',
   'dialog.files_not_added.title': '{{count}} fișiere nu au putut fi adăugate',
   'dialog.files_not_added.unsupported': 'Format neacceptat',
   'dialog.files_not_added.playlist_full': 'Listă de redare plină',
@@ -1113,6 +1115,10 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: 'Adaugi {{count}} fișier?',
     other: 'Adaugi {{count}} de fișiere?',
+  },
+  'dialog.file_drop.unsupported_notice': {
+    one: '{{count}} fișier neacceptat nu va fi adăugat.',
+    other: '{{count}} de fișiere neacceptate nu vor fi adăugate.',
   },
   'dialog.files_not_added.title': {
     one: '{{count}} fișier nu a putut fi adăugat',

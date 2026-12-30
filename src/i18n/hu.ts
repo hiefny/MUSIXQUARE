@@ -787,6 +787,8 @@ const hu: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Helyi fájlok hozzáadása',
   'dialog.file_drop.message': 'Hozzáadsz {{count}} fájlt?',
+  'dialog.file_drop.unsupported_notice': '{{count}} nem támogatott fájl nem lesz hozzáadva.',
+  'dialog.file_drop.folder_notice': 'A mappák nem lesznek hozzáadva.',
   'dialog.files_not_added.title': '{{count}} fájlt nem sikerült hozzáadni',
   'dialog.files_not_added.unsupported': 'Nem támogatott formátum',
   'dialog.files_not_added.playlist_full': 'A lejátszási lista megtelt',

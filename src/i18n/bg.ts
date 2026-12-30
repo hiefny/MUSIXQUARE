@@ -792,6 +792,9 @@ const bg: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Добавяне на локални файлове',
   'dialog.file_drop.message': 'Да се добавят ли тези файлове? Брой: {{count}}',
+  'dialog.file_drop.unsupported_notice':
+    'Неподдържаните файлове няма да бъдат добавени. Брой: {{count}}',
+  'dialog.file_drop.folder_notice': 'Папките няма да бъдат добавени.',
   'dialog.files_not_added.title': 'Недобавени файлове: {{count}}',
   'dialog.files_not_added.unsupported': 'Неподдържан формат',
   'dialog.files_not_added.playlist_full': 'Плейлистът е пълен',

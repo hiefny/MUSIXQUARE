@@ -675,6 +675,8 @@ const ja: Record<I18nKey, string> = {
   'dialog.continue': '続行',
   'dialog.file_drop.title': 'ローカルファイルを追加',
   'dialog.file_drop.message': '{{count}}個のファイルを追加しますか？',
+  'dialog.file_drop.unsupported_notice': '未対応のファイル{{count}}個は追加されません。',
+  'dialog.file_drop.folder_notice': 'フォルダは追加されません。',
   'dialog.files_not_added.title': '{{count}}個のファイルを追加できませんでした',
   'dialog.files_not_added.unsupported': '未対応の形式',
   'dialog.files_not_added.playlist_full': '再生リストがいっぱい',

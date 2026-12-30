@@ -746,6 +746,8 @@ const he: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'הוספת קבצים מקומיים',
   'dialog.file_drop.message': 'להוסיף {{count}} קבצים?',
+  'dialog.file_drop.unsupported_notice': '{{count}} קבצים שאינם נתמכים לא יתווספו.',
+  'dialog.file_drop.folder_notice': 'תיקיות לא יתווספו.',
   'dialog.files_not_added.title': '{{count}} קבצים לא נוספו',
   'dialog.files_not_added.unsupported': 'פורמט שאינו נתמך',
   'dialog.files_not_added.playlist_full': 'רשימת ההשמעה מלאה',
@@ -1023,6 +1025,9 @@ export const pluralMessages = {
   'toast.moved_tracks': { one: 'הועברה {{count}} רצועה' },
   'dialog.file_drop.message': {
     one: 'להוסיף {{count}} קובץ?',
+  },
+  'dialog.file_drop.unsupported_notice': {
+    one: '{{count}} קובץ שאינו נתמך לא יתווסף.',
   },
   'dialog.files_not_added.title': { one: '{{count}} קובץ לא נוסף' },
   'dialog.return_home_uploads': { one: 'ההעלאה של {{count}} רצועה תבוטל.' },

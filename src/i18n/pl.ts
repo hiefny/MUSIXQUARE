@@ -789,6 +789,8 @@ const pl: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Dodaj pliki lokalne',
   'dialog.file_drop.message': 'Dodać wybrane pliki ({{count}})?',
+  'dialog.file_drop.unsupported_notice': 'Nieobsługiwane pliki nie zostaną dodane: {{count}}.',
+  'dialog.file_drop.folder_notice': 'Foldery nie zostaną dodane.',
   'dialog.files_not_added.title': 'Nie udało się dodać plików: {{count}}',
   'dialog.files_not_added.unsupported': 'Nieobsługiwany format',
   'dialog.files_not_added.playlist_full': 'Playlista jest pełna',
@@ -1146,6 +1148,11 @@ export const pluralMessages = {
     one: 'Dodać {{count}} plik?',
     few: 'Dodać {{count}} pliki?',
     many: 'Dodać {{count}} plików?',
+  },
+  'dialog.file_drop.unsupported_notice': {
+    one: '{{count}} nieobsługiwany plik nie zostanie dodany.',
+    few: '{{count}} nieobsługiwane pliki nie zostaną dodane.',
+    many: '{{count}} nieobsługiwanych plików nie zostanie dodanych.',
   },
   'dialog.files_not_added.title': {
     one: 'Nie udało się dodać {{count}} pliku',

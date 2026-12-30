@@ -779,6 +779,8 @@ const cs: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Přidat místní soubory',
   'dialog.file_drop.message': 'Přidat soubory: {{count}}?',
+  'dialog.file_drop.unsupported_notice': 'Nepodporované soubory nebudou přidány. Počet: {{count}}.',
+  'dialog.file_drop.folder_notice': 'Složky nebudou přidány.',
   'dialog.files_not_added.title': 'Nepodařilo se přidat soubory: {{count}}',
   'dialog.files_not_added.unsupported': 'Nepodporovaný formát',
   'dialog.files_not_added.playlist_full': 'Seznam skladeb je plný',

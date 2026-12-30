@@ -751,6 +751,8 @@ const ar: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'إضافة ملفات محلية',
   'dialog.file_drop.message': 'هل تريد إضافة {{count}} من الملفات؟',
+  'dialog.file_drop.unsupported_notice': 'لن تتم إضافة {{count}} من الملفات غير المدعومة.',
+  'dialog.file_drop.folder_notice': 'لن تتم إضافة المجلدات.',
   'dialog.files_not_added.title': 'تعذّرت إضافة {{count}} من الملفات',
   'dialog.files_not_added.unsupported': 'تنسيق غير مدعوم',
   'dialog.files_not_added.playlist_full': 'قائمة التشغيل ممتلئة',
@@ -1074,6 +1076,12 @@ export const pluralMessages = {
     two: 'هل تريد إضافة ملفين؟',
     few: 'هل تريد إضافة {{count}} ملفات؟',
     many: 'هل تريد إضافة {{count}} ملفًا؟',
+  },
+  'dialog.file_drop.unsupported_notice': {
+    one: 'لن تتم إضافة {{count}} ملف غير مدعوم.',
+    two: 'لن تتم إضافة ملفين غير مدعومين.',
+    few: 'لن تتم إضافة {{count}} ملفات غير مدعومة.',
+    many: 'لن تتم إضافة {{count}} ملفًا غير مدعوم.',
   },
   'dialog.files_not_added.title': {
     one: 'تعذّرت إضافة {{count}} ملف',

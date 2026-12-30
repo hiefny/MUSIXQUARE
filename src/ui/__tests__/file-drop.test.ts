@@ -208,7 +208,7 @@ describe('global local-file drop', () => {
     expect(selected.mock.calls[0]?.[0]).not.toBe(files);
   });
 
-  it('names the files that a mixed drop leaves out and emits only audio candidates', async () => {
+  it('says in the question how many files a mixed drop leaves out, and names them', async () => {
     const audio = new File(['a'], 'one.flac', { type: 'audio/flac' });
     const video = new File(['v'], 'clip.mp4', { type: 'video/mp4' });
     const documentFile = new File(['d'], 'notes.pdf', { type: 'application/pdf' });
@@ -219,7 +219,7 @@ describe('global local-file drop', () => {
     dispatchDrag('drop', makeTransfer([audio, video, documentFile]));
 
     expect(shownWindow()).toMatchObject({
-      message: 'dialog.file_drop.message:1',
+      message: 'dialog.file_drop.message:1\ndialog.file_drop.unsupported_notice:2',
       leftOut: [['dialog.files_not_added.unsupported', line('clip.mp4'), line('notes.pdf')]],
     });
     await vi.waitFor(() => expect(selected).toHaveBeenCalledWith([audio]));
@@ -506,26 +506,41 @@ describe('global local-file drop', () => {
     expect(shownWindow()).toMatchObject({ title: 'dialog.file_drop.title' });
   });
 
-  it('names the folder that a mixed drop leaves out', async () => {
-    const audio = new File(['a'], 'one.flac', { type: 'audio/flac' });
-    const image = new File(['i'], 'cover.png', { type: 'image/png' });
-    mockedShowDialog.mockResolvedValue({ action: 'ok' });
-    const selected = vi.fn();
-    bus.on('app:files-selected', selected);
-
-    dispatchDrag(
-      'drop',
-      makeTransfer([new File([], 'Album'), audio, image], { directoryIndexes: [0] }),
-    );
-
-    expect(shownWindow()).toMatchObject({
-      message: 'dialog.file_drop.message:1',
+  it.each([
+    {
+      beside: 'a file that cannot be added',
+      others: [new File(['i'], 'cover.png', { type: 'image/png' })],
+      notices: ['dialog.file_drop.unsupported_notice:1', 'dialog.file_drop.folder_notice'],
       leftOut: [
         ['dialog.files_not_added.unsupported', line('cover.png')],
         ['dialog.files_not_added.folder', line('Album')],
       ],
-    });
-    await vi.waitFor(() => expect(selected).toHaveBeenCalledWith([audio]));
-    expect(mockedShowDialog).toHaveBeenCalledOnce();
-  });
+    },
+    {
+      beside: 'nothing else',
+      others: [],
+      notices: ['dialog.file_drop.folder_notice'],
+      leftOut: [['dialog.files_not_added.folder', line('Album')]],
+    },
+  ])(
+    'says in the question that a folder is left out beside $beside, and names it',
+    async ({ others, notices, leftOut }) => {
+      const audio = new File(['a'], 'one.flac', { type: 'audio/flac' });
+      mockedShowDialog.mockResolvedValue({ action: 'ok' });
+      const selected = vi.fn();
+      bus.on('app:files-selected', selected);
+
+      dispatchDrag(
+        'drop',
+        makeTransfer([new File([], 'Album'), audio, ...others], { directoryIndexes: [0] }),
+      );
+
+      expect(shownWindow()).toMatchObject({
+        message: ['dialog.file_drop.message:1', ...notices].join('\n'),
+        leftOut,
+      });
+      await vi.waitFor(() => expect(selected).toHaveBeenCalledWith([audio]));
+      expect(mockedShowDialog).toHaveBeenCalledOnce();
+    },
+  );
 });

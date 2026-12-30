@@ -746,6 +746,8 @@ const kn: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'ಸ್ಥಳೀಯ ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಿ',
   'dialog.file_drop.message': '{{count}} ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಬೇಕೆ?',
+  'dialog.file_drop.unsupported_notice': 'ಬೆಂಬಲಿಸದ {{count}} ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.',
+  'dialog.file_drop.folder_notice': 'ಫೋಲ್ಡರ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.',
   'dialog.files_not_added.title': '{{count}} ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗಲಿಲ್ಲ',
   'dialog.files_not_added.unsupported': 'ಬೆಂಬಲಿಸದ ಸ್ವರೂಪ',
   'dialog.files_not_added.playlist_full': 'ಪ್ಲೇಲಿಸ್ಟ್ ತುಂಬಿದೆ',
@@ -1025,6 +1027,9 @@ export const pluralMessages = {
   'toast.moved_tracks': { one: '{{count}} ಟ್ರ್ಯಾಕ್ ಸರಿಸಲಾಗಿದೆ' },
   'dialog.file_drop.message': {
     one: '{{count}} ಫೈಲ್ ಸೇರಿಸಬೇಕೆ?',
+  },
+  'dialog.file_drop.unsupported_notice': {
+    one: 'ಬೆಂಬಲಿಸದ {{count}} ಫೈಲ್ ಅನ್ನು ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.',
   },
   'dialog.files_not_added.title': { one: '{{count}} ಫೈಲ್ ಸೇರಿಸಲಾಗಲಿಲ್ಲ' },
   'dialog.return_home_uploads': { one: 'ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿರುವ {{count}} ಟ್ರ್ಯಾಕ್ ರದ್ದಾಗುತ್ತದೆ.' },

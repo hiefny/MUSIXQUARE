@@ -64,16 +64,6 @@ function restoreRootAppShareTags(): void {
 
 function requestFullDocumentNavigation(href: string): boolean {
   try {
-    const navigationRequest = new CustomEvent<{ href: string }>('mxqr:locale-navigation-request', {
-      cancelable: true,
-      detail: { href },
-    });
-    if (!window.dispatchEvent(navigationRequest)) return true;
-  } catch {
-    /* CustomEvent may be unavailable in restricted or embedded contexts. */
-  }
-
-  try {
     window.location.assign(href);
     return true;
   } catch {

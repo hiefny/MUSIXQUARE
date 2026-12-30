@@ -31,7 +31,12 @@ import {
   forgetTrackLoadFailureNotice,
   isTrackLoadFailureNoticed,
 } from '../player/track-load-notice.ts';
-import { getRoomContext, hasRoomCapability, isStandardRoomMember } from '../rooms/authority.ts';
+import {
+  getRoomContext,
+  hasRoomCapability,
+  isSameRoom,
+  isStandardRoomMember,
+} from '../rooms/authority.ts';
 import { handleProRoomTrackMetadata } from '../pro-room/media-hooks.ts';
 import {
   routeProPlaybackCommand,
@@ -169,7 +174,7 @@ import {
   PRO_YOUTUBE_UNBARRIERED_PREPARE_TIMEOUT_MS,
 } from './constants.ts';
 
-import type { NextTrackOptions, PlaylistItem, QueueItemId } from '../types/index.ts';
+import type { NextTrackOptions, PlaylistItem, QueueItemId, RoomContext } from '../types/index.ts';
 import type { YouTubePlayerInstance, YTNamespace, YTPlayerConfig } from './_state.ts';
 import type { YouTubeStartClaimKind } from './start-ownership.ts';
 declare const YT: YTNamespace;
@@ -177,7 +182,6 @@ declare global {
   interface Window {
     YT?: YTNamespace;
     onYouTubeIframeAPIReady?: () => void;
-    isYouTubeAPIReady?: boolean;
   }
 }
 
@@ -301,8 +305,7 @@ interface DeferredStandardHostRepeatOne {
   videoId: string;
   sessionId: number;
   sessionCode: string;
-  roomId: string | null;
-  roomEpoch: number;
+  room: Readonly<RoomContext>;
   metadataDeadlineAt: number | null;
 }
 
@@ -332,12 +335,10 @@ function pollDeferredStandardHostRepeatOne(token: number): void {
   const deferred = deferredStandardHostRepeatOne;
   if (!deferred || deferred.token !== token) return;
 
-  const room = getRoomContext();
   const hardIdentityMatches =
     isPlaybackModeYouTube() &&
-    room.kind === 'standard' &&
-    room.roomId === deferred.roomId &&
-    room.epoch === deferred.roomEpoch &&
+    deferred.room.kind === 'standard' &&
+    isSameRoom(getRoomContext(), deferred.room) &&
     !getState('network.hostConn') &&
     !isStandardRoomMember() &&
     getState('playlist.repeatMode') === 2 &&
@@ -423,7 +424,6 @@ function restartRepeatOneAfterStandardHostManualOffsetSettles(player: YouTubePla
   if (!queueItemId || !videoId) return;
 
   const token = ++deferredStandardHostRepeatOneToken;
-  const room = getRoomContext();
   deferredStandardHostRepeatOne = {
     token,
     player,
@@ -432,8 +432,7 @@ function restartRepeatOneAfterStandardHostManualOffsetSettles(player: YouTubePla
     videoId,
     sessionId: getCurrentSessionId(),
     sessionCode: getState('network.sessionCode'),
-    roomId: room.roomId,
-    roomEpoch: room.epoch,
+    room: getRoomContext(),
     metadataDeadlineAt: null,
   };
   afterStandardHostManualOffsetTransaction(() => pollDeferredStandardHostRepeatOne(token));
@@ -982,12 +981,10 @@ function settleYouTubeApiLoadAttempt(
 
   const tasks = attempt.tasks.splice(0);
   if (outcome === 'ready') {
-    window.isYouTubeAPIReady = true;
     for (const task of tasks) task.onReady();
     return;
   }
 
-  window.isYouTubeAPIReady = false;
   for (const task of tasks) task.onError?.(outcome);
 }
 
@@ -1061,7 +1058,6 @@ function runWhenYouTubeApiReady(
   if (window.YT) window.YT = undefined;
 
   setYtScriptLoading(true);
-  window.isYouTubeAPIReady = false;
   window.onYouTubeIframeAPIReady = handleYouTubeIframeApiReady;
   const tag = document.createElement('script');
   tag.src = 'https://www.youtube.com/iframe_api';
@@ -1935,6 +1931,10 @@ export function loadYouTubeVideo(
     SCRIPT_LOAD_TIMEOUT_MS,
   );
 
+  // This load can still wait for the script or a parked player, and it can fail
+  // there. Play and the next press need to know the chosen video by then.
+  if (!isYouTubeToYouTube) setYouTubeSubIndex(subIndex);
+
   if (!retainedHandoffDeferred && !window.YT?.Player) {
     runWhenYouTubeApiReady(
       () => {
@@ -2334,7 +2334,7 @@ function goBackPastUnavailableVideo(options: NextTrackOptions): boolean {
 function passOverUnavailableVideo(startPaused = false): void {
   const queueItemId = getCurrentQueueItemId();
   if (queueItemId) noteRefusedVideo(queueItemId, getState('youtube.currentSubIndex') ?? 0);
-  // Repeating one track goes around as well: shuffle gives a lone track again.
+  // Repeating one track ends there too, but as a list in which nothing can play.
   if (getState('playlist.repeatMode') !== 0 && isEveryTrackRefused()) {
     forgetRefusedVideos();
     broadcastSystemMessage('youtube.video_unplayable');

@@ -182,9 +182,6 @@ describe('service worker cache policy', () => {
     ]) {
       expect(SERVICE_WORKER_SOURCE, retired).not.toContain(retired);
     }
-    // Old musixquare-optional-vN caches stay owned names, so the normal
-    // retirement deletes them.
-    expect(SERVICE_WORKER_SOURCE).toContain('(?:static|runtime|optional)');
   });
 
   it('does not download the screensaver document or renderer during installation', () => {
@@ -1335,13 +1332,11 @@ describe('service worker cache policy', () => {
   });
 
   it("retires a legacy musixquare-optional-vN cache on activate, the current epoch's name included", async () => {
-    const futureVersion = `v${Number(ACTIVE_CACHE_VERSION.slice(1)) + 1}`;
     cacheKeys.mockResolvedValue([
       `musixquare-optional-${RETIRED_CACHE_VERSION}`,
       `musixquare-optional-${ACTIVE_CACHE_VERSION}`,
       `musixquare-static-${ACTIVE_CACHE_VERSION}`,
       `musixquare-runtime-${ACTIVE_CACHE_VERSION}`,
-      `musixquare-optional-${futureVersion}`,
     ]);
 
     await dispatchExtendable(activateListener);
@@ -2657,7 +2652,6 @@ describe('service worker cache policy', () => {
     const futureCaches = [
       `musixquare-static-${futureVersion}`,
       `musixquare-runtime-${futureVersion}`,
-      `musixquare-optional-${futureVersion}`,
     ];
     windowClients = [first, second];
     cacheKeys.mockResolvedValue([

@@ -18,8 +18,6 @@ import {
   getEqNodes,
   getGlobalLowPass,
   getVbGain,
-  getSurroundSplitter,
-  getSurroundGain,
 } from '../engine.ts';
 
 beforeEach(() => {
@@ -97,14 +95,6 @@ describe('all getter functions return null before initAudio', () => {
 
   it('getVbGain returns null', () => {
     expect(getVbGain()).toBeNull();
-  });
-
-  it('getSurroundSplitter returns null', () => {
-    expect(getSurroundSplitter()).toBeNull();
-  });
-
-  it('getSurroundGain returns null', () => {
-    expect(getSurroundGain()).toBeNull();
   });
 });
 

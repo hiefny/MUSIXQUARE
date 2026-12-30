@@ -720,6 +720,26 @@ describe('initMediaSession', () => {
     },
   );
 
+  it('asks for Play on an idle host that stopped a video, so the same video starts', () => {
+    const select = vi.fn();
+    bus.on('playlist:play-track', select);
+    setPlaybackIdle();
+    setState('network.appRole', 'host');
+    setState('playlist.items', [
+      {
+        queueItemId: CURRENT_QUEUE_ITEM_ID,
+        type: 'youtube',
+        name: 'List',
+        videoId: 'FAKEVID0001',
+        playlistId: 'PL_STOPPED',
+      },
+    ]);
+    setState('playlist.currentQueueItemId', CURRENT_QUEUE_ITEM_ID);
+    _handlers['play']();
+    expect(togglePlay).toHaveBeenCalledExactlyOnceWith({ desiredPlaying: true });
+    expect(select).not.toHaveBeenCalled();
+  });
+
   it('asks for Play without selecting the track again on an idle operator guest', () => {
     // The room may be playing while only this device is silent. Selecting the
     // current track again would restart it for everyone.

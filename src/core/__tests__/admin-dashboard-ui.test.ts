@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { compileClassicRuntimeForBrowserTest } from './classic-runtime-test-asset.ts';
+import { stubFetchWithServiceUp } from './helpers/admin-service-status.ts';
 
 const adminScript = compileClassicRuntimeForBrowserTest('admin.js');
 const adminStyles = readFileSync(resolve(process.cwd(), 'public/admin.css'), 'utf8');
@@ -53,6 +54,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   document.body.replaceChildren();
+  sessionStorage.clear();
 });
 
 describe('admin PRO room claim lifecycle', () => {
@@ -74,7 +76,7 @@ describe('admin PRO room claim lifecycle', () => {
         }
         return Response.json({ generatedAt: new Date().toISOString(), cards: [], summary: {} });
       });
-      vi.stubGlobal('fetch', fetchMock);
+      stubFetchWithServiceUp(fetchMock);
       window.eval(adminScript);
       const form = document.querySelector<HTMLFormElement>('[data-login-form]')!;
       form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -150,7 +152,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -195,8 +197,7 @@ describe('admin PRO room claim lifecycle', () => {
     lifetimeChart.dataset.lifetimeChart = '';
     operations?.prepend(accounts);
     operations?.append(lifetimeSince, lifetimeMetrics, lifetimeChart);
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
         const url = new URL(typeof input === 'string' ? input : input.toString(), location.origin);
         if (url.pathname === '/api/admin/session') {
@@ -252,8 +253,7 @@ describe('admin PRO room claim lifecycle', () => {
 
   it('shows Standard-room PIN lockouts beside the other password signals', async () => {
     installAdminDom();
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
         const url = new URL(typeof input === 'string' ? input : input.toString(), location.origin);
         if (url.pathname === '/api/admin/session') {
@@ -287,6 +287,59 @@ describe('admin PRO room claim lifecycle', () => {
     expect(signals).toContainEqual(['Password timeouts', '0']);
   });
 
+  it('compares every card with the day before and counts one of something as one', async () => {
+    installAdminDom();
+    document
+      .querySelector('[data-monthly-chart]')!
+      .insertAdjacentHTML('beforebegin', '<p data-monthly-day>Point at a column.</p>');
+    const day = {
+      start: '2026-12-24T00:00:00.000Z',
+      events: { room_opened: 1, guest_joined: 1_200 },
+    };
+    stubFetchWithServiceUp(
+      vi.fn(async (input: RequestInfo | URL) => {
+        const path = new URL(String(input), location.origin).pathname;
+        if (path === '/api/admin/session') {
+          return Response.json({ authenticated: true, configured: true });
+        }
+        return Response.json({
+          generatedAt: '2026-12-26T20:00:00.000Z',
+          cards: [
+            { label: 'Rooms opened', value: 227, previous: 0, delta: null },
+            { label: 'Guest joins', value: 6, previous: 4, delta: 50 },
+            { label: 'Guests per room', value: 1.5, previous: 2, delta: -25 },
+            { label: 'Password issues', value: 0, previous: 0, delta: 0 },
+          ],
+          summary: { hourly: [], daily: [day], daily30: [day], last24: {} },
+        });
+      }),
+    );
+    window.eval(adminScript);
+    await vi.waitFor(() => expect(document.querySelectorAll('.metric-card')).toHaveLength(4));
+    expect(
+      Array.from(document.querySelectorAll('.metric-card small'), (line) => line.textContent),
+    ).toEqual([
+      'New, none in previous 24h',
+      '+50% vs previous 24h',
+      '-25% vs previous 24h',
+      'same as previous 24h',
+    ]);
+    expect(document.querySelector('.trend-item strong')?.textContent).toBe('1 room');
+    expect(document.querySelector('.trend-item small')?.textContent).toBe('1,200 guest joins');
+
+    // The values of one of the thirty days show in a line of their own.
+    const monthlyDay = document.querySelector('[data-monthly-day]')!;
+    expect(monthlyDay.textContent).toBe('Point at a column.');
+    const bar = document.querySelector('.spectrum-bar')!;
+    expect(bar.getAttribute('aria-label')).toBe(
+      '12/24: 1,201 total activity, 1 room, 1,200 guest joins',
+    );
+    bar.firstElementChild!.dispatchEvent(new Event('pointerover', { bubbles: true }));
+    expect(monthlyDay.textContent).toBe('12/24: 1 room, 1,200 guest joins');
+    document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+    await vi.waitFor(() => expect(monthlyDay.textContent).toBe('Point at a column.'));
+  });
+
   it('names the UTC days of the metrics in a time zone behind UTC too', async () => {
     vi.stubEnv('TZ', 'America/Los_Angeles');
     expect(new Date('2026-12-26T00:00:00.000Z').getDate()).toBe(25);
@@ -301,8 +354,7 @@ describe('admin PRO room claim lifecycle', () => {
       start: '2026-12-26T00:00:00.000Z',
       events: { room_opened: 3, guest_joined: 5 },
     };
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
         const path = new URL(String(input), location.origin).pathname;
         if (path === '/api/admin/session') {
@@ -347,15 +399,15 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
-      expect(document.querySelector('[data-login-status]')?.textContent).toContain(
+      expect(document.querySelector('[data-updated-at]')?.textContent).toContain(
         'unexpectedly large response',
       );
     });
-    expect(document.querySelector<HTMLElement>('[data-dashboard]')?.hidden).toBe(true);
+    expect(document.querySelector('[data-metric-cards]')?.childElementCount).toBe(0);
   });
 
   it.each([
@@ -383,7 +435,7 @@ describe('admin PRO room claim lifecycle', () => {
         return Response.json({ ok: true });
       },
     );
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
@@ -424,7 +476,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -475,7 +527,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -524,8 +576,7 @@ describe('admin PRO room claim lifecycle', () => {
       loginRequests = 0;
       logout = outcome;
       login = async () => Response.json({ ok: true });
-      vi.stubGlobal(
-        'fetch',
+      stubFetchWithServiceUp(
         vi.fn(async (input: RequestInfo | URL) => {
           const path = new URL(String(input), location.origin).pathname;
           if (path === '/api/admin/session') return Response.json({ authenticated: true });
@@ -645,7 +696,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -736,7 +787,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -845,7 +896,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -860,8 +911,11 @@ describe('admin PRO room claim lifecycle', () => {
       expect(value).not.toBeUndefined();
       return value!;
     });
-    expect(issueButton.title).toContain('same account already linked as owner');
-    expect(issueButton.title).toContain('use ownership transfer');
+    // Visible, because a phone shows no hover title.
+    const reason = document.getElementById(issueButton.getAttribute('aria-describedby')!)!;
+    expect(reason.textContent).toContain('same account already linked as owner');
+    expect(reason.textContent).toContain('use ownership transfer');
+    expect(issueButton.title).toBe('');
     issueButton.click();
 
     await vi.waitFor(() => {
@@ -922,7 +976,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -1014,7 +1068,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -1107,7 +1161,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -1193,7 +1247,7 @@ describe('admin PRO room claim lifecycle', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -1243,7 +1297,7 @@ describe('admin PRO room claim lifecycle', () => {
     expect(storedWrites).not.toContain(targetAccountId);
     expect(storedWrites).not.toContain(transferUrl);
     expect(localStorage.length).toBe(0);
-    expect(sessionStorage.length).toBe(0);
+    expect({ ...sessionStorage }).toEqual({ 'mxqr-admin-tab': 'pro-rooms' });
 
     document.querySelector<HTMLButtonElement>('[data-pro-room-claim-dismiss]')?.click();
     expect(document.querySelector<HTMLElement>('[data-pro-room-claim]')?.hidden).toBe(true);
@@ -1328,7 +1382,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -1426,7 +1480,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
     vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     window.eval(adminScript);
@@ -1480,8 +1534,7 @@ describe('admin PRO room operations dashboard', () => {
       ) => Response | Promise<Response>,
     ): Promise<void> {
       installAdminDom();
-      vi.stubGlobal(
-        'fetch',
+      stubFetchWithServiceUp(
         vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
           const path = new URL(String(input), location.origin).pathname;
           if (path === '/api/admin/session') {
@@ -1521,7 +1574,7 @@ describe('admin PRO room operations dashboard', () => {
         expect(line('000001').textContent).toBe('The PRO room service is unavailable.'),
       );
       expect(line('000001').classList.contains('is-error')).toBe(true);
-      expect(line('000001').previousElementSibling?.className).toBe('pro-room-actions');
+      expect(line('000001').previousElementSibling?.className).toBe('admin-button-reason');
       expect(topLine()).toBe('');
 
       // A failed link request rebuilds the list.
@@ -1561,8 +1614,7 @@ describe('admin PRO room operations dashboard', () => {
         const openDashboard = window.fetch;
         let lists = 0;
         let replaced = false;
-        vi.stubGlobal(
-          'fetch',
+        stubFetchWithServiceUp(
           vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const path = new URL(String(input), location.origin).pathname;
             if (path === '/api/admin/pro-rooms' && init?.method !== 'POST') {
@@ -1608,8 +1660,7 @@ describe('admin PRO room operations dashboard', () => {
         await openRooms(rooms, () => Response.json({ ok: true }));
         const openDashboard = window.fetch;
         let listFails = false;
-        vi.stubGlobal(
-          'fetch',
+        stubFetchWithServiceUp(
           vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             const path = new URL(String(input), location.origin).pathname;
             if (!path.startsWith('/api/admin/pro-rooms') || path.endsWith('/api-keys')) {
@@ -1662,8 +1713,18 @@ describe('admin PRO room operations dashboard', () => {
     it.each([
       [
         'a code without a sentence of its own',
-        () => Response.json({ error: 'PRO_ROOM_DECOMMISSION_IN_PROGRESS' }, { status: 409 }),
-        'Room status update failed. (PRO_ROOM_DECOMMISSION_IN_PROGRESS)',
+        () => Response.json({ error: 'PRO_ROOM_GENERATION_EXHAUSTED' }, { status: 409 }),
+        'Room status update failed. (PRO_ROOM_GENERATION_EXHAUSTED)',
+      ],
+      [
+        'a refusal of the room itself',
+        () => Response.json({ error: 'ROOM_NOT_ACTIVE' }, { status: 409 }),
+        'Only an active room can be suspended.',
+      ],
+      [
+        'a room list that does not answer',
+        () => Response.json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, { status: 503 }),
+        'The PRO room list is temporarily unavailable. Refresh to check the room before trying again.',
       ],
       [
         'a lost connection',
@@ -1708,6 +1769,74 @@ describe('admin PRO room operations dashboard', () => {
       await vi.waitFor(() => expect(row('000001').dataset.proRoomGeneration).toBe('4'));
       expect(line('000001').textContent).toContain('now refers to a different room');
       expect(topLine()).toBe('');
+    });
+
+    it('keeps a typed label and key settings until they are saved or the room is a new one', async () => {
+      const rooms = { current: [roomRecord('000001')] };
+      let issuing: 'fails' | 'works' = 'fails';
+      await openRooms(rooms, (path, _signal, method) => {
+        const room = { roomCode: '000001', roomGeneration: rooms.current[0]!.roomGeneration };
+        if (path.endsWith('/label')) {
+          return Response.json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, { status: 409 });
+        }
+        if (method !== 'POST') return Response.json({ ...room, keys: [], maxActiveKeys: 3 });
+        return issuing === 'fails'
+          ? Response.json({ error: 'DEVELOPER_API_ADMIN_UNAVAILABLE' }, { status: 503 })
+          : Response.json({ ...room, apiKey: 'mxqr_live_example', key: { keyId: 'Key001' } });
+      });
+      const find = <T extends HTMLElement>(selector: string) =>
+        row('000001').querySelector<T>(selector)!;
+      const label = () => find<HTMLInputElement>('[data-pro-room-label-form] input');
+      const save = () => find<HTMLButtonElement>('[data-pro-room-label-form] button');
+      const keySettings = () =>
+        ['input', 'select[name="preset"]', 'select[name="days"]'].map(
+          (field) => find<HTMLInputElement>(`[data-pro-room-api-form] ${field}`).value,
+        );
+      const type = (field: HTMLInputElement, value: string) => {
+        field.value = value;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      const submit = (form: string) =>
+        find(form).dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+      const redraw = async () => {
+        const before = row('000001');
+        document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+        await vi.waitFor(() => expect(row('000001')).not.toBe(before));
+        await vi.waitFor(() => expect(find('[data-pro-room-api-form]')).not.toBeNull());
+      };
+      row('000001').open = true;
+      await vi.waitFor(() => expect(find('[data-pro-room-api-form]')).not.toBeNull());
+
+      type(label(), 'Late night room');
+      type(find('[data-pro-room-api-form] input'), 'Lobby screen');
+      type(find('[data-pro-room-api-form] select[name="preset"]'), 'full');
+      type(find('[data-pro-room-api-form] select[name="days"]'), '365');
+      await redraw();
+      expect(label().value).toBe('Late night room');
+      expect(save().disabled).toBe(false);
+      expect(keySettings()).toEqual(['Lobby screen', 'full', '365']);
+
+      submit('[data-pro-room-api-form]');
+      await vi.waitFor(() =>
+        expect(find('[data-pro-room-api-status]').textContent).toBe(
+          'API key management is temporarily unavailable. Try again.',
+        ),
+      );
+      expect(keySettings()).toEqual(['Lobby screen', 'full', '365']);
+
+      issuing = 'works';
+      submit('[data-pro-room-api-form]');
+      await vi.waitFor(() =>
+        expect(find('[data-pro-room-api-status]').textContent).toBe('API key issued. Copy it now.'),
+      );
+      expect(keySettings()).toEqual(['', 'read', '90']);
+
+      // The number was deleted and registered again meanwhile.
+      rooms.current = [roomRecord('000001', { roomGeneration: 4, label: 'New room' })];
+      submit('[data-pro-room-label-form]');
+      await vi.waitFor(() => expect(label().value).toBe('New room'));
+      expect(save().disabled).toBe(true);
+      expect(line('000001').textContent).toContain('now refers to a different room');
     });
 
     it.each([
@@ -1757,6 +1886,43 @@ describe('admin PRO room operations dashboard', () => {
       expect(line('000001').classList.contains('is-error')).toBe(true);
     });
 
+    it('says why no further API key can be issued', async () => {
+      const key = (index: number) => ({
+        keyId: `ActiveKeyId0000${index}`,
+        label: `Key ${index}`,
+        scopes: ['room:read'],
+        status: 'active',
+        expiresAt: Date.now() + 86_400_000,
+      });
+      const issue = () =>
+        row('000001').querySelector<HTMLButtonElement>('.pro-room-api-form button')!;
+      let count = 3;
+      await openRooms({ current: [roomRecord('000001')] }, () =>
+        Response.json({
+          roomCode: '000001',
+          roomGeneration: 3,
+          maxActiveKeys: 3,
+          keys: Array.from({ length: count }, (_, index) => key(index)),
+        }),
+      );
+      const reason = () => document.getElementById('pro-room-000001-key-reason')?.textContent;
+      row('000001').open = true;
+      row('000001').dispatchEvent(new Event('toggle'));
+      await vi.waitFor(() =>
+        expect(reason()).toBe('3 of 3 keys are active. Revoke one to issue another.'),
+      );
+      expect(issue().disabled).toBe(true);
+      expect(issue().getAttribute('aria-describedby')).toBe('pro-room-000001-key-reason');
+
+      count = 2;
+      row('000001').open = false;
+      row('000001').dispatchEvent(new Event('toggle'));
+      row('000001').open = true;
+      row('000001').dispatchEvent(new Event('toggle'));
+      await vi.waitFor(() => expect(reason()).toBeUndefined());
+      expect(issue().disabled).toBe(false);
+    });
+
     it('explains an activation link refused for a room that was suspended meanwhile', async () => {
       const rooms = { current: [roomRecord('000001', { activationState: 'unactivated' })] };
       await openRooms(rooms, () => {
@@ -1771,6 +1937,90 @@ describe('admin PRO room operations dashboard', () => {
       expect(line('000001').textContent).toBe(
         'This room is suspended. Resume it before issuing an API key or a link.',
       );
+    });
+
+    it('asks only for another try when the records for a link could not be read', async () => {
+      const text = 'The PRO room records could not be read. Try again in a moment.';
+      const rooms = {
+        current: [
+          roomRecord('000001', { activationState: 'unactivated' }),
+          roomRecord('000002', { ownerAccountLinked: true }),
+        ],
+      };
+      await openRooms(rooms, () =>
+        Response.json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, { status: 503 }),
+      );
+
+      press('000001', 'Issue activation link');
+      await vi.waitFor(() => expect(line('000001').textContent).toBe(text));
+
+      press('000002', 'Issue owner recovery link');
+      await vi.waitFor(() => expect(line('000002').textContent).toBe(text));
+
+      press('000002', 'Transfer ownership');
+      const dialog = document.querySelector<HTMLDialogElement>('.pro-room-transfer-dialog')!;
+      const input = dialog.querySelector<HTMLInputElement>('input')!;
+      input.value = 'New owner';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      dialog
+        .querySelector('form')!
+        .dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+      await vi.waitFor(() => expect(dialog.textContent).toContain(text));
+      expect(input.value).toBe('New owner');
+    });
+
+    it('offers no activation link for a suspended room, which is active already', async () => {
+      const rooms = {
+        current: [
+          roomRecord('000001', { status: 'suspended', suspensionReason: 'operator_suspended' }),
+        ],
+      };
+      await openRooms(rooms, () => Response.json({ ok: true }));
+
+      const shown = [
+        ...row('000001').querySelectorAll<HTMLElement>('.pro-room-actions > *'),
+      ].filter((action) => !action.hidden);
+      expect(shown.map((action) => action.textContent)).toEqual(['Resume room']);
+      expect(row('000001').textContent).not.toContain('before issuing a link');
+    });
+
+    it('asks for the API keys of an open room once each time the list is drawn', async () => {
+      const usedAt = new Date(2026, 11, 25, 12).getTime();
+      let reads = 0;
+      await openRooms({ current: [roomRecord('000001')] }, (path) => {
+        expect(path).toBe('/api/admin/pro-rooms/000001/api-keys');
+        reads += 1;
+        return Response.json({
+          roomCode: '000001',
+          roomGeneration: 3,
+          maxActiveKeys: 3,
+          keys: [
+            {
+              keyId: 'ActiveKeyId00001',
+              label: 'Friend bot',
+              scopes: [],
+              status: 'active',
+              expiresAt: usedAt,
+              lastUsedAt: usedAt,
+            },
+          ],
+        });
+      });
+      const settled = () => new Promise((resolve) => setTimeout(resolve, 20));
+      row('000001').open = true;
+      await vi.waitFor(() => expect(row('000001').textContent).toContain('Friend bot'));
+      await settled();
+      expect(reads).toBe(1);
+      // Only the hour of the last use is stored.
+      expect(row('000001').textContent).toContain('Last used Dec 25, 2026, 12:00–13:00');
+
+      const before = row('000001');
+      document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+      await vi.waitFor(() => expect(row('000001')).not.toBe(before));
+      expect(row('000001').open).toBe(true);
+      await vi.waitFor(() => expect(reads).toBe(2));
+      await settled();
+      expect(reads).toBe(2);
     });
 
     it('moves the error of a room that left the list to the line above it', async () => {
@@ -1887,8 +2137,7 @@ describe('admin PRO room operations dashboard', () => {
   ])('says what Register did for $name', async ({ answer, text, kept }) => {
     installAdminDom();
     const sent: unknown[] = [];
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = new URL(String(input), location.origin).pathname;
         if (path === '/api/admin/session') {
@@ -1963,7 +2212,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -2079,7 +2328,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -2256,7 +2505,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -2395,7 +2644,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -2519,7 +2768,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -2711,7 +2960,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -2856,8 +3105,16 @@ describe('admin PRO room operations dashboard', () => {
         registeredEventRooms.set(room.roomCode, room);
         return Response.json({ room }, { status: 201 });
       }
-      if (url.pathname === '/api/admin/pro-grants/campaigns/asamo-0/status' && method === 'GET') {
-        return Response.json({ campaign: null, counts: {} });
+      if (url.pathname === '/api/admin/pro-grants/campaigns' && method === 'GET') {
+        return Response.json({
+          campaigns: [
+            {
+              campaign: { slug: 'asamo-0', title: 'ASAMO', status: 'draft', startsAt: null },
+              counts: { total: 0, available: 0, redeemed: 0, revoked: 0 },
+              pool: { roomCount: 0, firstRoomCode: null, lastRoomCode: null },
+            },
+          ],
+        });
       }
       if (url.pathname === '/api/admin/pro-grants/campaigns' && method === 'POST') {
         return Response.json({ campaign: { slug: 'asamo-0' } });
@@ -2885,7 +3142,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -2954,6 +3211,7 @@ describe('admin PRO room operations dashboard', () => {
     let campaignStatus = 'active';
     let recoveryStatus = 'draft';
     let available = 8;
+    let recoveryStartsAt = Date.now() - 1_000;
     const statusMutations: string[] = [];
     let revokeMutations = 0;
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -3012,7 +3270,7 @@ describe('admin PRO room operations dashboard', () => {
                 slug: 'recover-draft',
                 title: '시작 복구 이벤트',
                 status: recoveryStatus,
-                startsAt: Date.now() - 1_000,
+                startsAt: recoveryStartsAt,
                 endsAt: null,
                 perAccountLimit: 1,
               },
@@ -3067,7 +3325,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     window.eval(adminScript);
@@ -3096,6 +3354,9 @@ describe('admin PRO room operations dashboard', () => {
     await vi.waitFor(() => {
       expect(panel.querySelector('[data-pro-grant-state]')?.textContent).toBe('Active');
     });
+    expect(panel.querySelector('[data-pro-grant-status]')?.textContent).toBe(
+      'The event has resumed.',
+    );
 
     confirmSpy.mockReturnValueOnce(false);
     panel.querySelector<HTMLButtonElement>('[data-pro-grant-end]')?.click();
@@ -3143,6 +3404,24 @@ describe('admin PRO room operations dashboard', () => {
       expect(statusMutations).toEqual(['paused', 'active', 'ended', 'active']),
     );
     await vi.waitFor(() => expect(newEventButton.disabled).toBe(false));
+    expect(panel.querySelector('[data-pro-grant-status]')?.textContent).toBe(
+      'The event has started.',
+    );
+
+    // An event with a later start is only scheduled by the same button.
+    recoveryStatus = 'draft';
+    recoveryStartsAt = Date.now() + 86_400_000;
+    document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+    await vi.waitFor(() =>
+      expect(panel.querySelector('[data-pro-grant-state]')?.textContent).toBe('Draft'),
+    );
+    panel.querySelector<HTMLButtonElement>('[data-pro-grant-pause]')?.click();
+    await vi.waitFor(() =>
+      expect(panel.querySelector('[data-pro-grant-status]')?.textContent).toBe(
+        'The event is scheduled.',
+      ),
+    );
+    await vi.waitFor(() => expect(newEventButton.disabled).toBe(false));
 
     revokeButton.click();
     expect(confirmSpy.mock.lastCall?.[0]).toContain(
@@ -3163,6 +3442,9 @@ describe('admin PRO room operations dashboard', () => {
 
     newEventButton.click();
     const createForm = panel.querySelector<HTMLFormElement>('[data-pro-grant-create-form]')!;
+    expect((createForm.elements.namedItem('startsAt') as HTMLInputElement).value).toBe(
+      '2026-07-01T09:30',
+    );
     const fill = (name: string, value: string) => {
       const input = createForm.elements.namedItem(name) as HTMLInputElement;
       input.value = value;
@@ -3182,10 +3464,12 @@ describe('admin PRO room operations dashboard', () => {
     panel.querySelector<HTMLButtonElement>('[data-pro-grant-form-cancel]')?.click();
     newEventButton.click();
     expect(formStatus.textContent).toBe('');
-    expect((createForm.elements.namedItem('title') as HTMLInputElement).value).toBe('');
-    expect((createForm.elements.namedItem('roomCount') as HTMLInputElement).value).toBe('50');
+    expect((createForm.elements.namedItem('title') as HTMLInputElement).value).toBe(
+      '겹치는 이벤트',
+    );
+    expect((createForm.elements.namedItem('roomCount') as HTMLInputElement).value).toBe('2');
     expect((createForm.elements.namedItem('startsAt') as HTMLInputElement).value).toBe(
-      '2026-07-01T09:30',
+      '2026-08-10T10:00',
     );
     expect(adminStyles).toContain('.pro-grant-campaign-layout');
     expect(adminStyles).toMatch(
@@ -3325,7 +3609,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -3380,8 +3664,7 @@ describe('admin PRO room operations dashboard', () => {
     expect(unload.defaultPrevented).toBe(true);
 
     const newEventButton = panel.querySelector<HTMLButtonElement>('[data-pro-grant-new]')!;
-    expect(newEventButton.disabled).toBe(true);
-    newEventButton.disabled = false;
+    expect(newEventButton.disabled).toBe(false);
     newEventButton.click();
     expect(createForm.hidden).toBe(true);
     expect(panel.querySelector('[data-pro-grant-status]')?.textContent).toContain(
@@ -3441,7 +3724,7 @@ describe('admin PRO room operations dashboard', () => {
         if (input === '/api/admin/pro-rooms') return Response.json({ rooms: [] });
         return Response.json({ ok: true });
       });
-      vi.stubGlobal('fetch', fetchMock);
+      stubFetchWithServiceUp(fetchMock);
       window.eval(adminScript);
       await vi.waitFor(() =>
         expect(document.querySelector<HTMLElement>('[data-dashboard]')?.hidden).toBe(false),
@@ -3505,7 +3788,7 @@ describe('admin PRO room operations dashboard', () => {
     proView.insertBefore(registerPanel, roomForm);
     registerPanel.appendChild(roomForm);
 
-    const startsAt = 1;
+    let startsAt = 1;
     let campaignStatus = 'draft';
     let vouchersCommitted = false;
     const registeredRooms = new Map<string, any>();
@@ -3591,7 +3874,7 @@ describe('admin PRO room operations dashboard', () => {
       }
       return Response.json({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithServiceUp(fetchMock);
 
     window.eval(adminScript);
     await vi.waitFor(() => {
@@ -3699,6 +3982,18 @@ describe('admin PRO room operations dashboard', () => {
       expect(panel.querySelector('[data-pro-grant-apply]')?.textContent).toBe('3. Event started'),
     );
 
+    startsAt = Date.now() + 86_400_000;
+    setImportFile({ ...artifact, campaign: { ...artifact.campaign, startsAt } });
+    await vi.waitFor(() =>
+      expect(panel.querySelector('[data-pro-grant-status]')?.textContent).toContain(
+        'Loaded 2 codes for “복구 이벤트” into memory',
+      ),
+    );
+    panel.querySelector<HTMLButtonElement>('[data-pro-grant-apply]')?.click();
+    await vi.waitFor(() =>
+      expect(panel.querySelector('[data-pro-grant-apply]')?.textContent).toBe('3. Event scheduled'),
+    );
+
     setImportFile({
       ...artifact,
       requestId: `batch_${'Y'.repeat(22)}`,
@@ -3723,8 +4018,7 @@ describe('PRO event list that is not known yet', () => {
       .querySelector('[data-pro-room-form]')!
       .insertAdjacentHTML('beforebegin', '<section class="pro-room-register-panel"></section>');
     const answers: Array<(response: Response) => void> = [];
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const { pathname } = new URL(String(input), location.origin);
         if (pathname === '/api/admin/session') {
@@ -3868,6 +4162,332 @@ describe('PRO event list that is not known yet', () => {
   });
 });
 
+describe('PRO event form and code file', () => {
+  /** Opens PRO Rooms with an in-memory event service. */
+  async function openEvents() {
+    installAdminDom();
+    document
+      .querySelector('[data-pro-room-form]')!
+      .insertAdjacentHTML('beforebegin', '<section class="pro-room-register-panel"></section>');
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: () => 'blob:code' });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: () => {} });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const rooms = new Map<string, Record<string, unknown>>();
+    const campaigns = new Map<string, any>();
+    const vouchers: any[] = [];
+    const addRoom = (roomCode: string, activationState = 'unactivated', label = 'PRO Room') => {
+      const room = { roomCode, roomGeneration: 0, label, status: 'registered', activationState };
+      rooms.set(roomCode, room);
+      return room;
+    };
+    stubFetchWithServiceUp(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const { pathname } = new URL(String(input), location.origin);
+        const isPost = init?.method === 'POST';
+        const body = JSON.parse(String(init?.body || '{}'));
+        if (pathname === '/api/admin/session') {
+          return Response.json({ authenticated: true, configured: true });
+        }
+        if (pathname === '/api/admin/pro-rooms') {
+          if (!isPost) return Response.json({ rooms: [...rooms.values()] });
+          return Response.json({
+            room: rooms.get(body.roomCode) ?? addRoom(body.roomCode, 'unactivated', body.label),
+          });
+        }
+        if (pathname === '/api/admin/pro-grants/campaigns') {
+          if (!isPost) {
+            return Response.json({
+              campaigns: [...campaigns.values()].map((campaign) => ({ campaign, counts: {} })),
+            });
+          }
+          const { dryRun, ...campaign } = body;
+          if (campaigns.has(body.slug)) {
+            return Response.json({ campaign: campaigns.get(body.slug) });
+          }
+          if (body.perAccountLimit !== 1) {
+            return Response.json({ error: 'INVALID_REQUEST' }, { status: 400 });
+          }
+          if (!dryRun) campaigns.set(body.slug, { ...campaign, status: 'draft' });
+          return Response.json({ campaign });
+        }
+        const slug = pathname.split('/')[5] ?? '';
+        if (pathname.endsWith('/vouchers')) {
+          if (!campaigns.has(slug)) {
+            return Response.json({ error: 'CAMPAIGN_NOT_FOUND' }, { status: 404 });
+          }
+          vouchers.push(body);
+          return Response.json({
+            requestId: body.requestId,
+            campaign: { slug },
+            count: body.vouchers.length,
+            mappings: body.vouchers.map((voucher: any, index: number) => ({
+              voucherId: `voucher_${String(index).padStart(22, 'A')}`,
+              roomCode: voucher.roomCode,
+              roomGeneration: 0,
+              status: 'available',
+            })),
+          });
+        }
+        if (pathname.endsWith('/status')) campaigns.get(slug).status = body.status;
+        return Response.json({ cards: [], summary: {}, articles: [] });
+      }),
+    );
+    window.eval(adminScript);
+    await vi.waitFor(() =>
+      expect(document.querySelector<HTMLElement>('[data-dashboard]')?.hidden).toBe(false),
+    );
+    document.querySelector<HTMLButtonElement>('[data-admin-tab="pro-rooms"]')!.click();
+    const find = <T extends HTMLElement = HTMLButtonElement>(name: string) =>
+      document.querySelector<T>(`[data-pro-grant-${name}]`)!;
+    await vi.waitFor(() => expect(find('new').disabled).toBe(false));
+    const form = find<HTMLFormElement>('create-form');
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+    const fill = (values: Record<string, string>) => {
+      for (const [name, value] of Object.entries(values)) {
+        field(name).value = value;
+        field(name).dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    };
+    const review = () =>
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    const status = () => find('status').textContent;
+    const importFile = (file: unknown) => {
+      const json = JSON.stringify(file);
+      Object.defineProperty(find('import-input'), 'files', {
+        configurable: true,
+        value: [{ size: json.length, text: async () => json }],
+      });
+      find('import-input').dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    return {
+      ...{ addRoom, campaigns, field, fill, find, form, importFile, review, rooms, status },
+      vouchers,
+    };
+  }
+
+  const event = {
+    title: 'Summer event',
+    slug: 'summer-1',
+    roomStartCode: '000200',
+    roomCount: '2',
+    startsAt: '2026-08-10T10:00',
+    endsAt: '2026-08-11T10:00',
+  };
+
+  it('locks step 2 again when a second check finds a room in use', async () => {
+    const { addRoom, fill, find, review, status } = await openEvents();
+    find('new').click();
+    fill(event);
+    review();
+    find('verify').click();
+    await vi.waitFor(() => expect(find('create').disabled).toBe(false));
+
+    addRoom('000201', 'active');
+    find('verify').click();
+    await vi.waitFor(() => expect(status()).toContain('1 room is unavailable. 000201 state'));
+    await vi.waitFor(() => expect(find('verify').disabled).toBe(false));
+    expect(find('create').disabled).toBe(true);
+    expect(find('apply').disabled).toBe(true);
+  });
+
+  it('creates no event without codes when a room came into use after the code file', async () => {
+    const { addRoom, campaigns, fill, find, review, status, vouchers } = await openEvents();
+    find('new').click();
+    fill(event);
+    review();
+    find('verify').click();
+    await vi.waitFor(() => expect(find('create').disabled).toBe(false));
+    find('create').click();
+    addRoom('000201', 'active');
+    find('apply').click();
+    await vi.waitFor(() => expect(status()).toContain('1 room is unavailable. 000201 state'));
+    expect(status()).toContain('The same batch remains in memory');
+    expect(campaigns.size).toBe(0);
+    expect(vouchers).toHaveLength(0);
+  });
+
+  it('shows an error under the range only for a finished wrong value', async () => {
+    const { fill, find } = await openEvents();
+    find('new').click();
+    const preview = find('range-preview');
+    const expectHint = () => {
+      expect(preview.textContent).toBe('Enter a first room code and room count.');
+      expect(preview.classList.contains('is-error')).toBe(false);
+    };
+    expectHint();
+    fill({ roomStartCode: '00020' });
+    expectHint();
+    fill({ roomStartCode: '100200' });
+    expect(preview.textContent).toBe('Check the first room code and room count (max 100).');
+    expect(preview.classList.contains('is-error')).toBe(true);
+    fill({ roomStartCode: '000200', roomCount: '' });
+    expectHint();
+    fill({ roomCount: '2' });
+    expect(preview.textContent).toBe('000200–000201 · 2 rooms · 1 per account');
+  });
+
+  it('keeps what was typed and reopens a reviewed event with its values', async () => {
+    const { field, fill, find, form, review, status } = await openEvents();
+    const values = () => Object.keys(event).map((name) => field(name).value);
+    find('new').click();
+    expect(find('edit').hidden).toBe(true);
+    expect(find('form-title').textContent).toBe('New event');
+    fill(event);
+    find('new').click();
+    expect(values()).toEqual(Object.values(event));
+    find('form-cancel').click();
+    expect(form.hidden).toBe(true);
+    find('new').click();
+    expect(values()).toEqual(Object.values(event));
+
+    review();
+    expect(form.hidden).toBe(true);
+    find('verify').click();
+    await vi.waitFor(() => expect(find('create').disabled).toBe(false));
+    find('new').click();
+    expect(field('title').value).toBe('');
+    find('edit').click();
+    expect(form.hidden).toBe(false);
+    expect(values()).toEqual(Object.values(event));
+    expect(find('range-preview').textContent).toContain('000200–000201');
+    // The check was for the details that change now.
+    expect(find('create').disabled).toBe(true);
+    expect(status()).toContain('Verify the room codes in step 1 again');
+    expect(find('form-title').textContent).toBe('Edit event');
+
+    fill({ slug: 'summer-2', roomStartCode: '000300' });
+    find('form-cancel').click();
+    expect(document.activeElement).toBe(find('edit'));
+    find('edit').click();
+    expect(field('slug').value).toBe('summer-2');
+    review();
+    expect(find('list').querySelectorAll('button')).toHaveLength(1);
+    expect(find('meta').textContent).toContain('summer-2 · 000300–000301');
+
+    // A code file fixes the details, so it also stops a form that is open.
+    find('verify').click();
+    await vi.waitFor(() => expect(find('create').disabled).toBe(false));
+    find('edit').click();
+    find('verify').click();
+    await vi.waitFor(() => expect(find('create').disabled).toBe(false));
+    find('create').click();
+    expect(find('edit').hidden).toBe(true);
+    fill({ roomStartCode: '000400' });
+    review();
+    expect(find('form-status').textContent).toContain('is waiting to be applied');
+    expect(find('meta').textContent).toContain('000300–000301');
+
+    find('apply').click();
+    await vi.waitFor(() => expect(status()).toContain('2 codes were applied'));
+    await vi.waitFor(() => expect(find('new').disabled).toBe(false));
+    expect(find('edit').hidden).toBe(true);
+    find('new').click();
+    expect(field('title').value).toBe('');
+    expect(field('roomCount').value).toBe('50');
+  });
+
+  it('keeps what was typed for the next event while another one starts', async () => {
+    const { field, fill, find, form, review, status } = await openEvents();
+    const next = { ...event, title: 'Second event', slug: 'second-1', roomStartCode: '000300' };
+    find('new').click();
+    fill(event);
+    review();
+    find('verify').click();
+    await vi.waitFor(() => expect(find('create').disabled).toBe(false));
+    find('new').click();
+    fill(next);
+    find('create').click();
+    find('apply').click();
+    await vi.waitFor(() => expect(status()).toContain('2 codes were applied'));
+    await vi.waitFor(() => expect(find('new').disabled).toBe(false));
+    expect(form.hidden).toBe(false);
+    find('form-cancel').click();
+    find('new').click();
+    expect(Object.keys(next).map((name) => field(name).value)).toEqual(Object.values(next));
+  });
+
+  it('says why no other event or file can be opened while a code file waits', async () => {
+    const { fill, find, form, review, status } = await openEvents();
+    find('new').click();
+    fill(event);
+    review();
+    find('verify').click();
+    await vi.waitFor(() => expect(find('create').disabled).toBe(false));
+    find('create').click();
+    const openPicker = vi.spyOn(find('import-input'), 'click');
+    for (const name of ['new', 'import']) {
+      find('download').click();
+      find('status').textContent = '';
+      expect(find(name).disabled).toBe(false);
+      find(name).click();
+      expect(status()).toBe(
+        'A code file for “Summer event” is waiting to be applied. Start that event first, or leave the page to discard it.',
+      );
+    }
+    expect(form.hidden).toBe(true);
+    expect(openPicker).not.toHaveBeenCalled();
+  });
+
+  it('continues a command-line file with separate rooms and its own label', async () => {
+    const { campaigns, find, importFile, rooms, status, vouchers } = await openEvents();
+    const file = {
+      format: 'mxqr-pro-grant-vouchers-v1',
+      warning: 'PLAINTEXT VOUCHER CODES. Store and distribute securely. This file is not tracked.',
+      exportedAt: '2026-08-09T00:00:00.000Z',
+      requestId: `batch_${'Z'.repeat(22)}`,
+      campaign: {
+        slug: `summer--${'a'.repeat(56)}`,
+        title: 'Summer event',
+        startsAt: 1,
+        endsAt: null,
+        perAccountLimit: 2,
+      },
+      roomLabelPrefix: 'Summer rooms',
+      vouchers: [
+        { roomCode: '000205', code: 'MXQ-AAAAA-BBBBB-CCCCC-DDDDD' },
+        { roomCode: '000200', code: 'MXQ-EEEEE-FFFFF-GGGGG-HHHHH' },
+        { roomCode: '000201', code: 'MXQ-JJJJJ-KKKKK-MMMMM-NNNNN' },
+      ],
+    };
+    importFile({ ...file, campaign: { ...file.campaign, perAccountLimit: 11 } });
+    await vi.waitFor(() => expect(status()).toContain('event details in the code file'));
+    // The server creates no new event with this limit; it only continues a stored one.
+    importFile(file);
+    await vi.waitFor(() =>
+      expect(status()).toBe(
+        'This event is not on the server yet, and a new event allows only 1 room per account.',
+      ),
+    );
+    expect(find('apply').disabled).toBe(true);
+    campaigns.set(file.campaign.slug, { ...file.campaign, status: 'draft' });
+    importFile(file);
+    await vi.waitFor(() => expect(status()).toContain('Loaded 3 codes'));
+    expect(find('meta').textContent).toContain('000200–000201, 000205 · 3 rooms · 2 per account');
+    await vi.waitFor(() => expect(find('apply').disabled).toBe(false));
+    find('apply').click();
+    await vi.waitFor(() => expect(status()).toContain('3 codes were applied'));
+    expect(vouchers[0].vouchers).toEqual(file.vouchers);
+    expect(campaigns.get(file.campaign.slug)).toMatchObject({
+      perAccountLimit: 2,
+      status: 'active',
+    });
+    expect([...rooms.values()].map((room) => room.label).sort()).toEqual([
+      'Summer rooms · 000200',
+      'Summer rooms · 000201',
+      'Summer rooms · 000205',
+    ]);
+  });
+
+  it('shows a state in the same words and color in the list and the detail', () => {
+    const chip = /\.pro-grant-campaign-state \{[^}]*\}/u.exec(adminStyles)?.[0];
+    expect(chip).toBeDefined();
+    expect(chip).not.toContain('text-transform');
+    expect(adminStyles).toMatch(
+      /\.pro-grant-campaign-state\[data-state='scheduled'\] \{[^}]*color: var\(--warn\);/u,
+    );
+  });
+});
+
 describe('PRO event start that fails at a room', () => {
   const roomCodes = Array.from({ length: 12 }, (_, index) => String(500 + index).padStart(6, '0'));
 
@@ -3882,8 +4502,7 @@ describe('PRO event start that fails at a room', () => {
     let failing = true;
     let listFailing = false;
     let campaignStatus = 'draft';
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const { pathname } = new URL(String(input), location.origin);
         const method = String(init?.method || 'GET').toUpperCase();
@@ -4006,9 +4625,10 @@ describe('admin status lines', () => {
     installAdminDom();
     let failing = false;
     let offline = false;
-    vi.stubGlobal(
-      'fetch',
+    let held: Promise<void> | null = null;
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
+        await held;
         if (offline) throw new TypeError('Failed to fetch');
         const path = new URL(String(input), location.origin).pathname;
         if (path === '/api/admin/session') {
@@ -4037,10 +4657,17 @@ describe('admin status lines', () => {
     }
 
     failing = false;
+    let release!: () => void;
+    held = new Promise((resolve) => {
+      release = resolve;
+    });
     refresh();
-    expect([header.textContent, rooms.textContent]).toEqual(['Refreshing...', 'Refreshing...']);
+    await vi.waitFor(() =>
+      expect([header.textContent, rooms.textContent]).toEqual(['Refreshing...', 'Refreshing...']),
+    );
     for (const line of [header, rooms]) expect(line.classList.contains('is-error')).toBe(false);
-    await vi.waitFor(() => expect(header.textContent).toMatch(/^Updated /));
+    release();
+    await vi.waitFor(() => expect(header.textContent).toMatch(/ updated /));
     expect(rooms.textContent).toBe('0 rooms');
     for (const line of [header, rooms]) expect(line.classList.contains('is-error')).toBe(false);
 
@@ -4053,6 +4680,249 @@ describe('admin status lines', () => {
         ),
       );
     }
+  });
+
+  it('says in each list that its refresh failed, unless a newer one runs', async () => {
+    installAdminDom();
+    document.querySelector('[data-dashboard]')!.insertAdjacentHTML(
+      'beforeend',
+      `<p data-article-status></p><p data-announcement-status></p>
+      <textarea data-announcement-message></textarea>`,
+    );
+    let down = false;
+    let held: Promise<void> | null = null;
+    const lists = ['/api/admin/articles', '/api/admin/announcement', '/api/admin/pro-rooms'];
+    stubFetchWithServiceUp(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = new URL(String(input), location.origin).pathname;
+        if (path === '/api/admin/session') {
+          return Response.json({ authenticated: true, configured: true });
+        }
+        if (path === '/api/admin/pro-rooms' && init?.method === 'POST') {
+          return Response.json({ error: 'REGISTRATION_BROKEN' }, { status: 500 });
+        }
+        if (lists.includes(path)) {
+          await held;
+          if (init?.signal?.aborted) throw new DOMException('aborted', 'AbortError');
+          if (down) return Response.json({ error: 'LIST_BROKEN' }, { status: 503 });
+        }
+        const generatedAt = new Date().toISOString();
+        return Response.json({ generatedAt, revision: 0, cards: [], summary: {}, rooms: [] });
+      }),
+    );
+    window.eval(adminScript);
+    const header = document.querySelector<HTMLElement>('[data-updated-at]')!;
+    const lines = ['article', 'announcement', 'pro-room-list'].map((name) =>
+      document.querySelector<HTMLElement>(`[data-${name}-status]`)!,
+    );
+    const texts = () => lines.map((line) => line.textContent);
+    const refresh = () => document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+    const failures = [
+      'Articles refresh failed. (LIST_BROKEN)',
+      'Announcement refresh failed. (LIST_BROKEN)',
+      'PRO rooms refresh failed. (LIST_BROKEN)',
+    ];
+    await vi.waitFor(() =>
+      expect(document.querySelector<HTMLElement>('[data-dashboard]')?.hidden).toBe(false),
+    );
+    await vi.waitFor(() => expect(header.textContent).toMatch(/ updated /));
+
+    down = true;
+    refresh();
+    await vi.waitFor(() => expect(texts()).toEqual(failures));
+    for (const line of lines) expect(line.classList.contains('is-error')).toBe(true);
+    await vi.waitFor(() =>
+      expect(header.textContent).toMatch(/ updated .+, some sections failed$/),
+    );
+
+    // The list that is read again behind another failure says so too.
+    lines[2]!.textContent = '';
+    document.querySelector<HTMLInputElement>('[data-pro-room-code]')!.value = '000005';
+    document
+      .querySelector('[data-pro-room-form]')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(lines[2]!.textContent).toBe(failures[2]));
+
+    down = false;
+    let release!: () => void;
+    held = new Promise((resolve) => {
+      release = resolve;
+    });
+    refresh();
+    refresh();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(texts()).toEqual(['Refreshing...', 'Refreshing...', 'Refreshing...']);
+    expect(header.textContent).toBe('Refreshing...');
+    release();
+    await vi.waitFor(() => expect(header.textContent).toMatch(/ updated [^,]+, \d{4}, [\d:]+$/));
+    expect(texts()).not.toContain('Refreshing...');
+    for (const line of lines) expect(line.classList.contains('is-error')).toBe(false);
+  });
+});
+
+describe('admin tabs', () => {
+  const metricsAt = '2026-12-25T00:02:00.000Z';
+  const roomsAt = '2026-12-25T09:30:00.000Z';
+  let failing = false;
+  let roomsFailing = false;
+  function open(): void {
+    installAdminDom();
+    stubFetchWithServiceUp(
+      vi.fn(async (input: RequestInfo | URL) => {
+        const path = new URL(String(input), location.origin).pathname;
+        if (path === '/api/admin/session') return Response.json({ authenticated: true });
+        if (path === '/api/admin/metrics') {
+          return failing
+            ? Response.json({ error: 'ADMIN_METRICS_QUERY_FAILED' }, { status: 500 })
+            : Response.json({ generatedAt: metricsAt, cards: [], summary: {} });
+        }
+        if (path === '/api/admin/pro-rooms' && roomsFailing) {
+          return Response.json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, { status: 503 });
+        }
+        return Response.json({ generatedAt: roomsAt, revision: 0, rooms: [] });
+      }),
+    );
+    window.eval(adminScript);
+  }
+  const header = () => document.querySelector<HTMLElement>('[data-updated-at]')!.textContent;
+  const rooms = () => document.querySelector('[data-pro-room-list-status]')!.textContent;
+  const press = (tab: string) =>
+    document.querySelector<HTMLButtonElement>(`[data-admin-tab="${tab}"]`)!.click();
+  const time = (value: string) =>
+    new Intl.DateTimeFormat('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).format(new Date(value));
+
+  afterEach(() => {
+    failing = false;
+    roomsFailing = false;
+  });
+
+  it('names the open tab also after some sections failed', async () => {
+    roomsFailing = true;
+    open();
+    const failed = ', some sections failed';
+    await vi.waitFor(() => expect(header()).toBe(`Analytics updated ${time(metricsAt)}`));
+    document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+    await vi.waitFor(() => expect(header()).toBe(`Analytics updated ${time(metricsAt)}${failed}`));
+    press('pro-rooms');
+    expect(header()).toBe(`PRO Rooms not loaded yet${failed}`);
+    const line = document.querySelector('[data-updated-at]')!;
+    expect(line.classList.contains('is-error')).toBe(true);
+    await vi.waitFor(() =>
+      expect(rooms()).toBe(
+        'The PRO room list is temporarily unavailable. Refresh again in a moment.',
+      ),
+    );
+
+    roomsFailing = false;
+    press('pro-rooms');
+    await vi.waitFor(() => expect(header()).toBe(`PRO Rooms updated ${time(roomsAt)}${failed}`));
+    document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+    await vi.waitFor(() => expect(header()).toBe(`PRO Rooms updated ${time(roomsAt)}`));
+    expect(line.classList.contains('is-error')).toBe(false);
+  });
+
+  it('shows when the data of the open tab was read', async () => {
+    open();
+    await vi.waitFor(() => expect(header()).toBe(`Analytics updated ${time(metricsAt)}`));
+    press('pro-rooms');
+    await vi.waitFor(() => expect(header()).toBe(`PRO Rooms updated ${time(roomsAt)}`));
+    press('operations');
+    expect(header()).toBe(`Analytics updated ${time(metricsAt)}`);
+    press('pro-rooms');
+    expect(header()).toBe(`PRO Rooms updated ${time(roomsAt)}`);
+  });
+
+  it('keeps a failed refresh in the header when another tab opens', async () => {
+    open();
+    await vi.waitFor(() => expect(header()).toContain('Analytics updated'));
+    failing = true;
+    document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+    const failure = 'Analytics refresh failed. (ADMIN_METRICS_QUERY_FAILED)';
+    await vi.waitFor(() => expect(header()).toBe(failure));
+    press('pro-rooms');
+    expect(header()).toBe(failure);
+    press('operations');
+    expect(header()).toBe(failure);
+  });
+
+  it('opens the tab that was open before a reload, with its data', async () => {
+    open();
+    await vi.waitFor(() => expect(header()).toContain('Analytics updated'));
+    press('pro-rooms');
+    await vi.waitFor(() => expect(rooms()).toBe('0 rooms'));
+
+    window.dispatchEvent(new Event('pagehide'));
+    open();
+    await vi.waitFor(() => expect(rooms()).toBe('0 rooms'));
+    expect(document.querySelector('[data-dashboard-title]')!.textContent).toBe('PRO Rooms');
+    expect(document.querySelector<HTMLElement>('[data-admin-view="operations"]')!.hidden).toBe(
+      true,
+    );
+    await vi.waitFor(() => expect(header()).toBe(`PRO Rooms updated ${time(roomsAt)}`));
+    press('operations');
+    expect(header()).toBe(`Analytics updated ${time(metricsAt)}`);
+  });
+
+  it.each(['logout', 'an expired session'])(
+    'loads no stored tab when %s ends the first service status check',
+    async (end) => {
+      sessionStorage.setItem('mxqr-admin-tab', 'pro-rooms');
+      installAdminDom();
+      document
+        .querySelector('[data-dashboard]')!
+        .insertAdjacentHTML(
+          'beforeend',
+          '<button data-service-status-trigger type="button">Service</button>',
+        );
+      const paths: string[] = [];
+      let answerStatus!: (response: Response) => void;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const path = new URL(String(input), location.origin).pathname;
+          paths.push(path);
+          if (path === '/api/admin/session') return Response.json({ authenticated: true });
+          if (path === '/api/admin/service-status') {
+            return new Promise<Response>((resolve, reject) => {
+              answerStatus = resolve;
+              init?.signal?.addEventListener('abort', () =>
+                reject(new DOMException('aborted', 'AbortError')),
+              );
+            });
+          }
+          return Response.json({ generatedAt: roomsAt, revision: 0, rooms: [] });
+        }),
+      );
+      window.eval(adminScript);
+      await vi.waitFor(() => expect(paths).toContain('/api/admin/service-status'));
+
+      if (end === 'logout') document.querySelector<HTMLButtonElement>('[data-logout]')!.click();
+      else answerStatus(Response.json({ error: 'ADMIN_AUTH_REQUIRED' }, { status: 401 }));
+      await vi.waitFor(() =>
+        expect(document.querySelector<HTMLElement>('[data-login-panel]')!.hidden).toBe(false),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(paths).toEqual([
+        '/api/admin/session',
+        '/api/admin/service-status',
+        ...(end === 'logout' ? ['/api/admin/logout'] : []),
+      ]);
+    },
+  );
+
+  it('starts with the analytics when the stored tab does not exist', async () => {
+    sessionStorage.setItem('mxqr-admin-tab', 'gone');
+    open();
+    await vi.waitFor(() => expect(header()).toContain('Analytics updated'));
+    expect(document.querySelector('[data-dashboard-title]')!.textContent).toBe('Analytics');
   });
 });
 
@@ -4070,8 +4940,7 @@ describe('admin article list', () => {
         <p data-article-status></p><div data-article-list></div>
       </section>`,
     );
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
         const path = new URL(String(input), location.origin).pathname;
         if (path === '/api/admin/session') {

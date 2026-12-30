@@ -150,7 +150,7 @@ P0/P1/P2는 **QA 실행 순서**다. 발견된 결함의 심각도나 배포 승
 
 **방법:** 자동 / 브라우저 / 실기
 
-**소유 규칙:** [재생 동시성 불변식 C13](design/playback-concurrency-invariants.md#3-cross-mechanism-interaction-contracts): 출력 재시작 중재(실패한 PLAY 재시도 `emitFailedPlayRecovery`는 원래 호출의 방 PLAY를 낼 수 있고 재합류 라우터 `requestLocalOutputRejoin`은 방 명령을 내지 않음, claim 지점에 닿은 `play()`가 남은 재시도를 무효화, 복구 대화상자 `requestAudioOutputRecovery`는 한 번에 하나, 타이머 `navigator-lock-watchdog`·`playback-unlock-delay`), [RO-05](design/resource-ownership-registry.md#ro-05-guest-youtube-re-align-retry-chains) YouTube 재정렬 재시도(`local-output-rejoin-retry`, 복귀 Sync `runBackgroundReturnSync`, 아이폰·아이패드 브라우저 멈춤 `runBackgroundStopSync`), [RO-10](design/resource-ownership-registry.md#ro-10-local-file-source-node-restart) 파일 소스 재시작
+**소유 규칙:** [재생 동시성 불변식 C13](design/playback-concurrency-invariants.md#3-cross-mechanism-interaction-contracts): 출력 재시작 중재(실패한 PLAY 재시도 `emitFailedPlayRecovery`는 원래 호출의 방 PLAY를 낼 수 있고 재합류 라우터 `requestLocalOutputRejoin`은 방 명령을 내지 않음, claim 지점에 닿은 `play()`가 남은 재시도를 무효화, 복구 대화상자 `requestAudioOutputRecovery`는 한 번에 하나, 타이머 `navigator-lock-watchdog`), [RO-05](design/resource-ownership-registry.md#ro-05-guest-youtube-re-align-retry-chains) YouTube 재정렬 재시도(`local-output-rejoin-retry`, 복귀 Sync `runBackgroundReturnSync`, 아이폰·아이패드 브라우저 멈춤 `runBackgroundStopSync`), [RO-10](design/resource-ownership-registry.md#ro-10-local-file-source-node-restart) 파일 소스 재시작
 
 **대표 구현:** [src/player/media-session.ts](../src/player/media-session.ts), [src/player/local-output-rejoin.ts](../src/player/local-output-rejoin.ts), [src/player/background-return-sync.ts](../src/player/background-return-sync.ts), [src/player/transport.ts](../src/player/transport.ts), [src/app.ts](../src/app.ts), [src/youtube/native-control-authority.ts](../src/youtube/native-control-authority.ts)
 
@@ -290,9 +290,9 @@ P0/P1/P2는 **QA 실행 순서**다. 발견된 결함의 심각도나 배포 승
 
 **방법:** 자동 / 브라우저 / 실기
 
-**대표 구현:** [src/audio/engine.ts](../src/audio/engine.ts), [src/audio/file-playback-route.ts](../src/audio/file-playback-route.ts)
+**대표 구현:** [src/audio/engine.ts](../src/audio/engine.ts)
 
-**기존 검사 진입점:** [src/audio/__tests__/engine.test.ts](../src/audio/__tests__/engine.test.ts), [src/audio/__tests__/file-playback-route.test.ts](../src/audio/__tests__/file-playback-route.test.ts)
+**기존 검사 진입점:** [src/audio/__tests__/engine.test.ts](../src/audio/__tests__/engine.test.ts), [src/audio/__tests__/file-playback-graph.test.ts](../src/audio/__tests__/file-playback-graph.test.ts)
 
 ### QA021. 기기 스피커 역할과 저역 경로 — P1
 
@@ -966,7 +966,7 @@ P0/P1/P2는 **QA 실행 순서**다. 발견된 결함의 심각도나 배포 승
 
 ### QA084. R2 다운로드·진행·만료·메모리 — P1
 
-**판정:** status/content-length/받은 크기 검증·progress watchdog·한 번의 transient retry·abort 수명·메모리 admission이 일치해야 한다. 정체·유실·초과 size·오래된 GET을 확인한다.
+**판정:** status/content-length/받은 크기 검증·progress watchdog·한 번의 transient retry·abort 수명·메모리 장부가 일치해야 한다. 정체·유실·초과 size·오래된 GET을 확인한다.
 
 **방법:** 자동 / 브라우저 / 로컬서비스 / 운영확인
 

@@ -18,7 +18,6 @@ vi.mock('../toast.ts', () => ({
 vi.mock('../player-controls.ts', () => ({
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
-  showPlacementToastForChannel: vi.fn(),
 }));
 
 vi.mock('../../core/wake-lock.ts', () => ({

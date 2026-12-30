@@ -39,8 +39,6 @@ const unavailableView = (): ProRoomSystemAudioViewState => ({
   ownerParticipantId: null,
   isLocalOwner: false,
   localRequestPending: false,
-  canStart: false,
-  canStop: false,
   claimExpiresAt: null,
   liveExpiresAt: null,
   publication: null,

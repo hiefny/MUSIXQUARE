@@ -1,4 +1,6 @@
 import { log } from '../core/log.ts';
+import { createRandomUuid } from '../core/random-id.ts';
+import { hasExactKeys } from '../core/room-effects.ts';
 import { batchSetState, getState } from '../core/state.ts';
 import { recordProStartObservation } from '../diagnostics/pro-start-observations.ts';
 import { proSignalingWebSocketProtocols } from '../network/pro-signaling-websocket.ts';
@@ -217,12 +219,6 @@ function isRecord(value: unknown): value is JsonRecord {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function hasExactKeys(value: JsonRecord, expected: readonly string[]): boolean {
-  const actual = Object.keys(value).sort();
-  const wanted = [...expected].sort();
-  return actual.length === wanted.length && actual.every((key, index) => key === wanted[index]);
-}
-
 function isSafePositiveInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 1;
 }
@@ -304,13 +300,6 @@ function isProRealtimeRelayEnvelope(
       isSafeIntegerBetween(value.payload.slowmodeSeconds, 0, 60) &&
       typeof value.payload.muted === 'boolean')
   );
-}
-
-function randomEventId(): string {
-  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
-  const bytes = new Uint8Array(16);
-  globalThis.crypto?.getRandomValues?.(bytes);
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 function signalingSocketUrl(roomCode: string): string {
@@ -505,7 +494,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     });
   }
 
-  /** Compatibility API for callers that only need the READY decision. */
+  /** Test seam: `acquireClock` with a fresh round, reduced to whether it succeeded. */
   async waitForFreshClockCalibration(options: {
     serverDeadlineAtMs: number;
     fallbackTimeoutMs: number;
@@ -591,10 +580,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     });
   }
 
-  send(
-    channel: 'chat' | 'presence' | 'control-ready' | 'system-audio-signal',
-    payload: JsonRecord,
-  ): boolean {
+  send(channel: 'chat' | 'system-audio-signal', payload: JsonRecord): boolean {
     const socket = this.#socket;
     if (!socket || socket.readyState !== WebSocket.OPEN) return false;
     try {
@@ -602,7 +588,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
         JSON.stringify({
           type: 'pro-realtime',
           version: 1,
-          eventId: randomEventId(),
+          eventId: createRandomUuid(),
           channel,
           payload,
         }),
@@ -1592,7 +1578,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
         JSON.stringify({
           type: 'pro-realtime',
           version: 1,
-          eventId: randomEventId(),
+          eventId: createRandomUuid(),
           channel: 'clock',
           payload: { requestId, clientSentAtMs },
         }),

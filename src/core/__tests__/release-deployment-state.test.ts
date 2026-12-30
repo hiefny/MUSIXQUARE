@@ -550,8 +550,8 @@ describe('release deployment rollback state', () => {
 
   it('maps Worker-side modules bundled into the browser App into the App contract', () => {
     // The App bundle also ships cloudflare/ modules that browser code imports
-    // (for example the PRO upload probe's media duration readers). A change to
-    // only such a module must still count as an App runtime change.
+    // (for example the limits the App and the PRO room share). A change to only
+    // such a module must still count as an App runtime change.
     const appPaths = runtimePathsForWorker('app');
     const importPattern = /(?:from\s+|import\s*\()\s*['"](\.[^'"]+)['"]/gu;
     const cloudflareImports = (file: string): string[] =>
@@ -577,8 +577,8 @@ describe('release deployment rollback state', () => {
       pending.push(...cloudflareImports(file));
     }
 
-    expect(bundled).toContain('cloudflare/pro-room-media-duration.ts');
-    expect(bundled).toContain('cloudflare/pro-room-mp4-duration.ts');
+    expect(bundled).toContain('cloudflare/pro-room-session-contract.ts');
+    expect(bundled).toContain('cloudflare/pro-bot-answers.ts');
     for (const file of bundled) expect(appPaths, file).toContain(file);
   });
 
@@ -710,11 +710,7 @@ describe('release deployment rollback state', () => {
     const repository = createDirectory();
     const git = (args: string[]): string =>
       execFileSync('git', ['-C', repository, ...args], { encoding: 'utf8', stdio: 'pipe' }).trim();
-    const tooling = [
-      'tsconfig.auxiliary-browser.json',
-      'tsconfig.auxiliary-browser-remote.json',
-      '.workshop/promo/render.ts',
-    ];
+    const tooling = ['tsconfig.auxiliary-browser.json', '.workshop/promo/render.ts'];
     const runtime = [
       'browser/classic-runtime/wordmark-anim.ts',
       'browser/service-worker.ts',
@@ -1820,7 +1816,6 @@ describe('release deployment rollback state', () => {
         expect(paths).toContain('scripts/materialize-app-static-headers.mts');
         expect(paths).toContain('tsconfig.browser-classic.json');
         expect(paths).not.toContain('tsconfig.auxiliary-browser.json');
-        expect(paths).not.toContain('tsconfig.auxiliary-browser-remote.json');
         expect(paths).toContain('tsconfig.workshop-landing.json');
         expect(paths).toContain('tsconfig.service-worker.json');
         expect(paths).not.toContain('package.json');

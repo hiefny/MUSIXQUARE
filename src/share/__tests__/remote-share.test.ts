@@ -1204,11 +1204,9 @@ describe('remote file share policy', () => {
       value: 'Mozilla/5.0 (iPhone)',
     });
     const { setCurrentAudioBuffer } = await import('../../player/_state.ts');
-    const { reserveDecodeMemoryWithinBudget, resolveDecodeMemoryBudget } =
-      await import('../../player/decode-admission.ts');
+    const { reserveDecodeMemory } = await import('../../player/decode-admission.ts');
     setCurrentAudioBuffer(null);
-    const budget = resolveDecodeMemoryBudget();
-    const decodeLease = reserveDecodeMemoryWithinBudget(1, { budget, fileName: 'old.mp3' });
+    const decodeLease = reserveDecodeMemory(1);
 
     try {
       const { handleData } = await import('../../network/protocol.ts');
@@ -2866,14 +2864,12 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
     const shareA = shareRemoteFileIfNeeded(fileA, 7, undefined, { queueItemId: Q0 });
     await vi.waitFor(() => expect(mocks.uploadRemoteFile).toHaveBeenCalledOnce());
     const optionsA = mocks.uploadRemoteFile.mock.calls[0]?.[3];
-    expect(optionsA).toMatchObject({ publishState: false });
     optionsA?.onUploadProgress?.(0.35);
 
     setHostFile(fileB, Q1, 8);
     const shareB = shareRemoteFileIfNeeded(fileB, 8, undefined, { queueItemId: Q1 });
     await vi.waitFor(() => expect(mocks.uploadRemoteFile).toHaveBeenCalledTimes(2));
     const optionsB = mocks.uploadRemoteFile.mock.calls[1]?.[3];
-    expect(optionsB).toMatchObject({ publishState: false });
     optionsB?.onUploadProgress?.(0.2);
     expect(showLoader).toHaveBeenLastCalledWith(true, expect.any(Function), 'remote-share-upload', {
       transferPercent: 20,
@@ -3116,7 +3112,8 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
 
     const preload = preloadRemoteFileIfNeeded(next, 7, Q1);
     await vi.waitFor(() => expect(mocks.uploadRemoteFile).toHaveBeenCalledOnce());
-    expect(mocks.uploadRemoteFile.mock.calls[0]?.[3]).toMatchObject({ publishState: false });
+    mocks.uploadRemoteFile.mock.calls[0]?.[3]?.onUploadProgress?.(0.4);
+    expect(getState('share.remote').upload.status).toBe('idle');
     resolveUpload(descriptor({ name: next.name, queueItemId: Q1, sessionId: 7 }));
     await preload;
 

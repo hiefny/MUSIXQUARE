@@ -198,7 +198,6 @@ function fixtures() {
       detached: true as const,
       snapshot: initial,
     })),
-    getSnapshot: vi.fn(async () => initial),
     heartbeat: vi.fn<ProRoomSessionApi['heartbeat']>(async () => proHeartbeat(initial)),
     createSignalingTicket: vi.fn<ProRoomSessionApi['createSignalingTicket']>(async () =>
       signaling(),
@@ -298,7 +297,6 @@ describe('PRO room session controller', () => {
     expect(api.enterPresence).toHaveBeenCalledWith(ROOM_CODE, {
       signal: expect.any(AbortSignal),
     });
-    expect(api.getSnapshot).not.toHaveBeenCalled();
     expect(api.createSession).not.toHaveBeenCalled();
     expect(transport.connect).toHaveBeenCalledOnce();
   });
@@ -1473,38 +1471,29 @@ describe('PRO room session controller', () => {
     expect(observer.snapshot).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['refresh', 'heartbeat'] as const)(
-    'rejects a late %s snapshot after a newer revision was accepted in the same room',
-    async (operation) => {
-      const { api, observer, transport, controller } = fixtures();
-      await controller.join({ code: ROOM_CODE, pin: '12345678' });
-      let resolveOld!: (value: ProRoomSnapshot) => void;
-      if (operation === 'refresh') {
-        api.getSnapshot.mockImplementationOnce(
-          () => new Promise<ProRoomSnapshot>((resolve) => (resolveOld = resolve)),
-        );
-      } else {
-        api.heartbeat.mockImplementationOnce(
-          () =>
-            new Promise<ProRoomHeartbeat>(
-              (resolve) => (resolveOld = (value) => resolve(proHeartbeat(value))),
-            ),
-        );
-      }
-      const oldRequest = controller[operation]();
-      const current = snapshot({ revision: 3 });
-      api.heartbeat.mockResolvedValueOnce(proHeartbeat(current));
-      await controller.heartbeat();
+  it('rejects a late heartbeat snapshot after a newer revision was accepted in the same room', async () => {
+    const { api, observer, transport, controller } = fixtures();
+    await controller.join({ code: ROOM_CODE, pin: '12345678' });
+    let resolveOld!: (value: ProRoomSnapshot) => void;
+    api.heartbeat.mockImplementationOnce(
+      () =>
+        new Promise<ProRoomHeartbeat>(
+          (resolve) => (resolveOld = (value) => resolve(proHeartbeat(value))),
+        ),
+    );
+    const oldRequest = controller.heartbeat();
+    const current = snapshot({ revision: 3 });
+    api.heartbeat.mockResolvedValueOnce(proHeartbeat(current));
+    await controller.heartbeat();
 
-      resolveOld(snapshot({ revision: 2 }));
-      await expect(oldRequest).rejects.toThrow('PRO_ROOM_SNAPSHOT_STALE');
-      expect(controller.snapshot?.revision).toBe(3);
-      expect(observer.snapshot).toHaveBeenCalledTimes(2);
-      expect(observer.snapshot).toHaveBeenLastCalledWith(current);
-      expect(transport.reconfigure).not.toHaveBeenCalled();
-      expect(observer.cleared).not.toHaveBeenCalled();
-    },
-  );
+    resolveOld(snapshot({ revision: 2 }));
+    await expect(oldRequest).rejects.toThrow('PRO_ROOM_SNAPSHOT_STALE');
+    expect(controller.snapshot?.revision).toBe(3);
+    expect(observer.snapshot).toHaveBeenCalledTimes(2);
+    expect(observer.snapshot).toHaveBeenLastCalledWith(current);
+    expect(transport.reconfigure).not.toHaveBeenCalled();
+    expect(observer.cleared).not.toHaveBeenCalled();
+  });
 
   it('turns an old rejected heartbeat into superseded after another room opens', async () => {
     const { api, observer, controller } = fixtures();

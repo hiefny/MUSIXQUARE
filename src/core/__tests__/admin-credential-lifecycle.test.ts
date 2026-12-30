@@ -2,6 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compileClassicRuntimeForBrowserTest } from './classic-runtime-test-asset.ts';
+import { stubFetchWithServiceUp } from './helpers/admin-service-status.ts';
 
 const script = compileClassicRuntimeForBrowserTest('admin.js');
 
@@ -10,6 +11,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+  sessionStorage.clear();
 });
 
 describe('admin API credential publication ownership', () => {
@@ -41,8 +43,7 @@ describe('admin API credential publication ownership', () => {
         apiKey: secret,
         key: { keyId: 'fixture-key' },
       });
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: string, init?: RequestInit) => {
         if (input === '/api/admin/session') return Response.json({ authenticated: true });
         if (input === '/api/admin/metrics') return Response.json({ cards: [], summary: {} });

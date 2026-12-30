@@ -6,7 +6,7 @@
  * needed only after the participant opens this panel.
  */
 
-import { MANUAL_SYNC_OFFSET_LIMIT_MS } from '../core/constants.ts';
+import { clampManualSyncOffsetMs, MANUAL_SYNC_OFFSET_LIMIT_MS } from '../core/constants.ts';
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
@@ -16,7 +16,7 @@ import { setLocalFilePaused } from '../player/_state.ts';
 import { isPlaybackModeYouTube } from '../player/ownership.ts';
 import { canApplyManualSyncAction } from '../network/sync.ts';
 import { getCurrentQueueItemId } from '../player/queue-model.ts';
-import { getRoomContext } from '../rooms/authority.ts';
+import { getRoomContext, isSameRoom } from '../rooms/authority.ts';
 import { broadcastYouTubeSync, guestRendezvousSync } from '../youtube/sync.ts';
 import {
   getFocusableWithin,
@@ -54,10 +54,7 @@ function getManualSyncOffsetMs(): number {
   const seconds = isPlaybackModeYouTube()
     ? getState('sync.youtubeLocalOffset') || 0
     : getState('sync.localOffset') || 0;
-  return Math.max(
-    -MANUAL_SYNC_OFFSET_LIMIT_MS,
-    Math.min(MANUAL_SYNC_OFFSET_LIMIT_MS, Math.round(seconds * 1000)),
-  );
+  return clampManualSyncOffsetMs(Math.round(seconds * 1000));
 }
 
 function formatManualSyncOffsetMs(ms: number): string {
@@ -204,10 +201,7 @@ function commitEditor(editor: HTMLElement): boolean {
     editor.setAttribute('aria-invalid', 'true');
     return false;
   }
-  const bounded = Math.max(
-    -MANUAL_SYNC_OFFSET_LIMIT_MS,
-    Math.min(MANUAL_SYNC_OFFSET_LIMIT_MS, parsed),
-  );
+  const bounded = clampManualSyncOffsetMs(parsed);
   const changed = bounded !== getManualSyncOffsetMs();
   renderEditorValue(editor, bounded);
   if (changed) bus.emit('sync:set-manual-offset', bounded);
@@ -510,12 +504,9 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
   const queueItemId = getCurrentQueueItemId();
   const request = ++manualSyncRequest;
   const isCurrentRequest = (): boolean => {
-    const currentRoom = getRoomContext();
     return (
       request === manualSyncRequest &&
-      currentRoom.kind === room.kind &&
-      currentRoom.roomId === room.roomId &&
-      currentRoom.epoch === room.epoch &&
+      isSameRoom(getRoomContext(), room) &&
       getState('network.hostConn') === hostConn &&
       getState('playback.mode') === mode &&
       getCurrentQueueItemId() === queueItemId

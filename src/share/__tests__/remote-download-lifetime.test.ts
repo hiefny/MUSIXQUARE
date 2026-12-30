@@ -23,21 +23,13 @@ vi.mock('../../chat/protocol.ts', () => ({
   sendSystemMessage: vi.fn(),
 }));
 vi.mock('../../i18n/index.ts', () => ({ t: vi.fn((key: string) => key) }));
-vi.mock('../../player/decode-admission.ts', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../player/decode-admission.ts')>();
-  return { ...actual, resolveDecodeMemoryBudget: vi.fn(actual.resolveDecodeMemoryBudget) };
-});
 
 import { handleData } from '../../network/protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import { handleFilePrepare } from '../../storage/transfer-receive.ts';
 import { resetStoredFileAdmissionsForTests } from '../../storage/storage.ts';
-import { showLoader, showToast } from '../../ui/toast.ts';
-import { initRemoteShare, isRemoteFileRefused } from '../remote-share.ts';
-import {
-  reserveRemoteTransportMemoryWithinBudget,
-  resolveDecodeMemoryBudget,
-} from '../../player/decode-admission.ts';
+import { showLoader, showToast, updateLoader } from '../../ui/toast.ts';
+import { cancelRemoteShareWait, initRemoteShare, isRemoteFileRefused } from '../remote-share.ts';
 
 const Q1 = '10000000-0000-4000-8000-000000000001';
 const Q2 = '10000000-0000-4000-8000-000000000002';
@@ -134,10 +126,6 @@ beforeEach(async () => {
   clearAllManagedTimers();
   resetStoredFileAdmissionsForTests();
   vi.clearAllMocks();
-  const admission = await vi.importActual<typeof import('../../player/decode-admission.ts')>(
-    '../../player/decode-admission.ts',
-  );
-  vi.mocked(resolveDecodeMemoryBudget).mockImplementation(admission.resolveDecodeMemoryBudget);
   DownloadXhr.instances = [];
   vi.stubGlobal('XMLHttpRequest', DownloadXhr);
   Object.defineProperty(window, '__MUSIXQUARE_REMOTE_SHARE_ENDPOINT__', {
@@ -367,30 +355,6 @@ describe('remote download ownership across selection', () => {
     expect(usePreloaded).toHaveBeenCalledExactlyOnceWith(Q1, 'a.mp3', 9);
   });
 
-  it('keeps the admission wait deadline when the same object has not started its GET', async () => {
-    // The production ledger also supports explicit finite budgets. Exercise
-    // its real lease wait rather than delaying an already-resolved operation.
-    const budget = {
-      tier: 'standard' as const,
-      maxDecodedPcmBytes: 320 * 1024 * 1024,
-      maxDecodeWorkingSetBytes: 320 * 1024 * 1024,
-    };
-    vi.mocked(resolveDecodeMemoryBudget).mockReturnValue(budget);
-    const olderTransport = reserveRemoteTransportMemoryWithinBudget(160 * 1024 * 1024, { budget });
-    try {
-      await prepare(Q1, 7);
-      const pending = handleData({ type: MSG.REMOTE_FILE_SHARE, ...descriptor(7) }, conn);
-      expect(DownloadXhr.instances).toHaveLength(0);
-      await handleData({ type: MSG.REMOTE_FILE_SHARE, ...descriptor(9) }, conn);
-      await vi.advanceTimersByTimeAsync(315_001);
-      await pending;
-      expect(DownloadXhr.instances).toHaveLength(0);
-      expect(showToast).toHaveBeenCalledExactlyOnceWith('share.remote.timeout');
-    } finally {
-      olderTransport.release();
-    }
-  });
-
   it('still lets the transport stall watchdog retry and fail a rebound GET', async () => {
     await prepare(Q1, 7);
     const pending = handleData({ type: MSG.REMOTE_FILE_SHARE, ...descriptor(7) }, conn);
@@ -500,6 +464,83 @@ describe('remote download ownership across selection', () => {
     expect(DownloadXhr.instances[0]?.aborted).toBe(true);
     expect(getState('share.remote').download.status).toBe('idle');
     expect(usePreloaded).not.toHaveBeenCalled();
+    expect(showToast).not.toHaveBeenCalled();
+  });
+});
+
+describe('a file offered as the current track', () => {
+  const offer = (sessionId: number, queueItemId = Q1): Promise<void> =>
+    handleData({ type: MSG.REMOTE_FILE_SHARE, ...descriptor(sessionId), queueItemId }, conn);
+
+  it('shows the download from its beginning and hands the file over once it is complete', async () => {
+    const order: string[] = [];
+    bus.on('state:preload.ready', () => order.push('ready'));
+    bus.on('storage:use-preloaded', (...item) => order.push(item.join()));
+    await prepare(Q1, 7);
+    const pending = offer(7);
+    expect(getState('share.remote').download).toEqual({
+      status: 'fetching',
+      progress: 0,
+      error: null,
+    });
+    const [shown, message, holder, options] = vi.mocked(showLoader).mock.lastCall!;
+    expect([shown, (message as () => string)(), holder, options]).toEqual([
+      true,
+      'share.remote.downloading',
+      undefined,
+      { transferPercent: 0 },
+    ]);
+
+    const xhr = DownloadXhr.instances[0]!;
+    xhr.progress(140);
+    expect(updateLoader).toHaveBeenLastCalledWith(35);
+    expect(getState('share.remote').download).toEqual({
+      status: 'fetching',
+      progress: 0.35,
+      error: null,
+    });
+    xhr.finish();
+    await pending;
+
+    const meta = {
+      name: 'a.mp3',
+      title: 'a',
+      queueItemId: Q1,
+      indexHint: 0,
+      size: SIZE,
+      mime: 'audio/mpeg',
+      sessionId: 7,
+      objectId: OBJECT,
+    };
+    expect(getState('preload.activeTarget')).toEqual(meta);
+    const { blob, ...ready } = getState('preload.ready')!;
+    expect(ready).toEqual(meta);
+    expect(blob.size).toBe(SIZE);
+    expect(getState('preload.nextQueueItemId')).toBe(Q1);
+    expect(getState('share.remote').download).toEqual({
+      status: 'ready',
+      progress: 1,
+      error: null,
+    });
+    expect(order).toEqual(['ready', `${Q1},a.mp3,7`]);
+  });
+
+  it('keeps the wait of a repeated offer when the cancelled download before it ends', async () => {
+    const usePreloaded = vi.fn();
+    bus.on('storage:use-preloaded', usePreloaded);
+    await prepare(Q1, 7);
+    const cancelled = offer(7);
+    cancelRemoteShareWait('test');
+    const repeated = offer(7);
+    await cancelled;
+    expect(DownloadXhr.instances).toHaveLength(2);
+    expect(getState('preload.activeTarget')).toMatchObject({ queueItemId: Q1, objectId: OBJECT });
+
+    DownloadXhr.instances[0]!.progress(200);
+    expect(updateLoader).not.toHaveBeenCalled();
+    DownloadXhr.instances[1]!.finish();
+    await repeated;
+    expect(usePreloaded).toHaveBeenCalledExactlyOnceWith(Q1, 'a.mp3', 7);
     expect(showToast).not.toHaveBeenCalled();
   });
 });

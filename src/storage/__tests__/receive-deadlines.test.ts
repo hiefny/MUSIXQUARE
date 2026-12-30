@@ -1,8 +1,8 @@
 /**
  * Effective guest receive deadlines (RO-19).
  *
- * The chunk, FILE_PREPARE and awaited-preload waits each give a remote
- * connection 60 s and a local one less. These tests drive the real handlers
+ * The chunk and FILE_PREPARE waits each give a remote connection 60 s and a
+ * local one less. These tests drive the real handlers
  * and managed timers under fake time and pin the instant each wait expires.
  * A remote row is a session admitted for direct delivery before ICE
  * reclassified the route, which is how a remote guest reaches these waits.
@@ -84,12 +84,6 @@ function preparationDelayedToasts(): number {
     .length;
 }
 
-function currentFileRequests(): number {
-  return send.mock.calls.filter(
-    ([message]) => (message as { type?: unknown }).type === MSG.REQUEST_CURRENT_FILE,
-  ).length;
-}
-
 beforeEach(() => {
   vi.useFakeTimers();
   resetState();
@@ -140,14 +134,10 @@ describe('guest receive deadlines', () => {
   });
 
   it('gives every connection type except remote the local deadline', () => {
-    const kinds = ['chunk', 'prepare', 'preloadWait'] as const;
-    expect(kinds.map((kind) => receiveDeadlineMs(kind, 'local'))).toEqual([12_000, 15_000, 30_000]);
-    expect(kinds.map((kind) => receiveDeadlineMs(kind, 'unknown'))).toEqual([
-      12_000, 15_000, 30_000,
-    ]);
-    expect(kinds.map((kind) => receiveDeadlineMs(kind, 'remote'))).toEqual([
-      60_000, 60_000, 60_000,
-    ]);
+    const kinds = ['chunk', 'prepare'] as const;
+    expect(kinds.map((kind) => receiveDeadlineMs(kind, 'local'))).toEqual([12_000, 15_000]);
+    expect(kinds.map((kind) => receiveDeadlineMs(kind, 'unknown'))).toEqual([12_000, 15_000]);
+    expect(kinds.map((kind) => receiveDeadlineMs(kind, 'remote'))).toEqual([60_000, 60_000]);
   });
 
   it.each([
@@ -236,29 +226,4 @@ describe('guest receive deadlines', () => {
     expect(preparationDelayedToasts()).toBe(0);
     expect(recoveryRequested).not.toHaveBeenCalled();
   });
-
-  it.each([
-    ['local', 30_000],
-    ['remote', 60_000],
-  ] as const)(
-    'requests the current file after a %s awaited preload stalls for %i ms',
-    async (connectionType, deadlineMs) => {
-      setState('transfer.localSessionId', 5);
-      setState('preload.isPreloading', true);
-      setState('preload.activeTarget', {
-        queueItemId: Q0,
-        indexHint: 0,
-        name: 'track.mp3',
-        sessionId: 5,
-      });
-      enterRoute(connectionType, 5);
-      await handleFilePrepare(prepareMsg(5), conn);
-      expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
-
-      await vi.advanceTimersByTimeAsync(deadlineMs - 1);
-      expect(currentFileRequests()).toBe(0);
-      await vi.advanceTimersByTimeAsync(1);
-      expect(currentFileRequests()).toBe(1);
-    },
-  );
 });

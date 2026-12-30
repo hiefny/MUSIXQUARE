@@ -65,12 +65,9 @@ self.onmessage = (e: MessageEvent) => {
         stopTimer(id);
         break;
       }
+      // Only the tests send this, to leave no timer behind.
       case 'STOP_ALL': {
         stopAllTimers();
-        break;
-      }
-      case 'INIT_INSTANCE': {
-        // No-op by design
         break;
       }
       default:

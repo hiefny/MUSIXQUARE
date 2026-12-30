@@ -88,7 +88,6 @@ vi.mock('../storage.ts', () => ({
 
 vi.mock('../transfer.ts', () => ({
   abandonMainReceive: vi.fn(),
-  sendFileDeliveryUnavailable: vi.fn(),
   unicastFile: vi.fn(async () => {}),
 }));
 
@@ -889,9 +888,9 @@ describe('host cached-blob recovery identity', () => {
       conn,
     );
 
-    const { sendFileDeliveryUnavailable, unicastFile } = await import('../transfer.ts');
+    const { unicastFile } = await import('../transfer.ts');
     expect(unicastFile).not.toHaveBeenCalled();
-    expect(sendFileDeliveryUnavailable).not.toHaveBeenCalled();
+    expect(conn.send).not.toHaveBeenCalled();
     expect(remoteShareMocks.shareRemoteFileIfNeeded).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'ninth-local.mp3' }),
       12,
@@ -900,11 +899,9 @@ describe('host cached-blob recovery identity', () => {
     );
   });
 
-  // Train 1 R6 follow-up: the fail-closed answer for a connection without a
-  // connected peer. recovery checks isPeerConnectionCurrent (the exact peer in
-  // connectedPeers) after the route await, so such a request ends there and
-  // its unsupported -> REMOTE_FILE_UNAVAILABLE branch is never reached; the
-  // policy answer itself is pinned in file-delivery-policy.test.ts.
+  // The fail-closed answer for a connection without a connected peer: recovery
+  // checks isPeerConnectionCurrent (the exact peer in connectedPeers) after the
+  // route await, so such a request ends there without an answer.
   it.each([
     { type: MSG.REQUEST_DATA_RECOVERY, data: { queueItemId: Q2, sessionId: 13, nextChunk: 0 } },
     { type: MSG.REQUEST_CURRENT_FILE, data: { queueItemId: Q2, sessionId: 13 } },
@@ -926,9 +923,8 @@ describe('host cached-blob recovery identity', () => {
 
       await invokeRecoveryHandler(type, data, stranger);
 
-      const { sendFileDeliveryUnavailable, unicastFile } = await import('../transfer.ts');
+      const { unicastFile } = await import('../transfer.ts');
       expect(unicastFile).not.toHaveBeenCalled();
-      expect(sendFileDeliveryUnavailable).not.toHaveBeenCalled();
       expect(remoteShareMocks.shareRemoteFileIfNeeded).not.toHaveBeenCalled();
       expect(stranger.send).not.toHaveBeenCalled();
     },

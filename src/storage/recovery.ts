@@ -20,7 +20,7 @@ import { nextSessionId } from '../core/session.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { ensureNamedFile } from './storage.ts';
 import { ramContiguousCount } from './ramstore.ts';
-import { abandonMainReceive, sendFileDeliveryUnavailable, unicastFile } from './transfer.ts';
+import { abandonMainReceive, unicastFile } from './transfer.ts';
 import { isPeerConnectionCurrent } from './chunk-pump.ts';
 import { registerHandlers } from '../network/protocol.ts';
 import {
@@ -35,7 +35,6 @@ import { isRemoteShareConfigured } from '../share/r2-client.ts';
 import { shareRemoteFileIfNeeded } from '../share/remote-share.ts';
 import {
   isConnectionFileDeliveryPending,
-  isConnectionFileDeliveryUnsupported,
   isGuestDirectFileDelivery,
 } from '../share/file-delivery-policy.ts';
 import { t } from '../i18n/index.ts';
@@ -248,46 +247,7 @@ async function handleRequestCurrentFile(
     return;
   }
 
-  const sid = ensureValidSessionId(match.sessionId);
-  match.sessionId = sid;
-  const fallbackName = getBlobFallbackName(match, reqName);
-  const fileToSend = ensureNamedFile(match.blob, fallbackName);
-  if (!fileToSend) return;
-
-  // Follow the frozen per-session route. New remote peers receive a refreshed
-  // descriptor; an already-direct connection stays on its current engine.
-  const canDirect = await canSendFileTo(conn, sid);
-  if (!conn.open || !isPeerConnectionCurrent(conn.peer, conn) || !isCachedBlobMatchCurrent(match))
-    return;
-  if (canDirect) {
-    await unicastFile(conn, fileToSend, 0, sid, {
-      queueItemId: match.queueItemId,
-      purpose: 'recovery',
-      skipTransportGuard: true,
-      isSourceCurrent: () => isCachedBlobMatchCurrent(match),
-    });
-    return;
-  }
-  if (isConnectionFileDeliveryPending(conn, sid)) {
-    sendFileWait(conn, data, 'Host is still evaluating the file delivery route');
-    return;
-  }
-  if (isConnectionFileDeliveryUnsupported(conn, sid)) {
-    sendFileDeliveryUnavailable(conn, { name: fallbackName, queueItemId: match.queueItemId }, sid);
-    return;
-  }
-  if (isRemoteShareConfigured() && fileToSend instanceof File) {
-    shareRemoteFileIfNeeded(fileToSend, sid, conn, {
-      queueItemId: match.queueItemId,
-      requested: true,
-    }).catch((error: unknown) => {
-      log.warn('[Recovery] Remote-share recovery publication rejected unexpectedly', error);
-    });
-    return;
-  }
-  // Share unconfigured: tell the guest to wait so its FILE_WAIT timeout path
-  // gives feedback instead of silence.
-  sendFileWait(conn, data, 'Host cannot serve this peer directly');
+  await serveCachedFile(conn, data, match, reqName, 0);
 }
 
 async function handleRequestDataRecovery(
@@ -330,46 +290,52 @@ async function handleRequestDataRecovery(
   }
   if (startChunk >= total) startChunk = Math.max(0, total - 1);
 
+  await serveCachedFile(conn, data, match, reqName, startChunk);
+}
+
+/** Choose the route for one requested file; the two requests differ only in the start chunk. */
+async function serveCachedFile(
+  conn: DataConnection,
+  data: Record<string, unknown>,
+  match: CachedBlobMatch,
+  reqName: string,
+  startChunk: number,
+): Promise<void> {
   const sid = ensureValidSessionId(match.sessionId);
   match.sessionId = sid;
-  const fallbackName = getBlobFallbackName(match, reqName);
-  const fileToSend = ensureNamedFile(match.blob, fallbackName);
-  if (fileToSend) {
-    const canDirect = await canSendFileTo(conn, sid);
-    if (!conn.open || !isPeerConnectionCurrent(conn.peer, conn) || !isCachedBlobMatchCurrent(match))
-      return;
-    if (canDirect) {
-      await unicastFile(conn, fileToSend, startChunk, sid, {
-        queueItemId: match.queueItemId,
-        purpose: 'recovery',
-        skipTransportGuard: true,
-        isSourceCurrent: () => isCachedBlobMatchCurrent(match),
-      });
-      return;
-    }
-    if (isConnectionFileDeliveryPending(conn, sid)) {
-      sendFileWait(conn, data, 'Host is still evaluating the file delivery route');
-      return;
-    }
-    if (isConnectionFileDeliveryUnsupported(conn, sid)) {
-      sendFileDeliveryUnavailable(
-        conn,
-        { name: fallbackName, queueItemId: match.queueItemId },
-        sid,
-      );
-      return;
-    }
-    if (isRemoteShareConfigured() && fileToSend instanceof File) {
-      shareRemoteFileIfNeeded(fileToSend, sid, conn, {
-        queueItemId: match.queueItemId,
-        requested: true,
-      }).catch((error: unknown) => {
-        log.warn('[Recovery] Remote-share recovery publication rejected unexpectedly', error);
-      });
-      return;
-    }
-    sendFileWait(conn, data, 'Host cannot serve this peer directly');
+  const fileToSend = ensureNamedFile(match.blob, getBlobFallbackName(match, reqName));
+  if (!fileToSend) return;
+
+  // Follow the frozen per-session route. New remote peers receive a refreshed
+  // descriptor; an already-direct connection stays on its current engine.
+  const canDirect = await canSendFileTo(conn, sid);
+  if (!conn.open || !isPeerConnectionCurrent(conn.peer, conn) || !isCachedBlobMatchCurrent(match))
+    return;
+  if (canDirect) {
+    await unicastFile(conn, fileToSend, startChunk, sid, {
+      queueItemId: match.queueItemId,
+      purpose: 'recovery',
+      skipTransportGuard: true,
+      isSourceCurrent: () => isCachedBlobMatchCurrent(match),
+    });
+    return;
   }
+  if (isConnectionFileDeliveryPending(conn, sid)) {
+    sendFileWait(conn, data, 'Host is still evaluating the file delivery route');
+    return;
+  }
+  if (isRemoteShareConfigured() && fileToSend instanceof File) {
+    shareRemoteFileIfNeeded(fileToSend, sid, conn, {
+      queueItemId: match.queueItemId,
+      requested: true,
+    }).catch((error: unknown) => {
+      log.warn('[Recovery] Remote-share recovery publication rejected unexpectedly', error);
+    });
+    return;
+  }
+  // Share unconfigured: tell the guest to wait so its FILE_WAIT timeout path
+  // gives feedback instead of silence.
+  sendFileWait(conn, data, 'Host cannot serve this peer directly');
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────

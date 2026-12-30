@@ -9,13 +9,11 @@ import type { Plugin } from 'vite';
 import { useAsyncConnectMiddleware } from './async-connect-middleware.ts';
 
 export const AUXILIARY_BROWSER_SOURCE_DIRECTORY = 'browser/auxiliary-runtime';
-export const AUXILIARY_BROWSER_DECLARATION_PATH = `${AUXILIARY_BROWSER_SOURCE_DIRECTORY}/remote-modules.d.ts`;
 
 export interface AuxiliaryBrowserAsset {
   readonly sourcePath: string;
   readonly outputPath: string;
   readonly htmlPath: string;
-  readonly scriptType: 'classic' | 'module';
   readonly materializeForFileUrl?: boolean;
   readonly emitForProduction?: boolean;
 }
@@ -29,14 +27,12 @@ export const AUXILIARY_BROWSER_ASSETS = [
     sourcePath: 'browser/auxiliary-runtime/report-viewer.ts',
     outputPath: 'e2e/report-viewer.js',
     htmlPath: 'e2e/report-viewer.html',
-    scriptType: 'classic',
     materializeForFileUrl: true,
   },
   {
     sourcePath: 'browser/auxiliary-runtime/screensaver.ts',
     outputPath: 'screensaver.js',
     htmlPath: 'public/screensaver.html',
-    scriptType: 'classic',
     emitForProduction: true,
   },
 ] as const satisfies readonly AuxiliaryBrowserAsset[];
@@ -100,11 +96,7 @@ export function assertAuxiliaryBrowserHtmlContract(
     throw new Error(`${asset.htmlPath} must load ${source} exactly once.`);
   }
   const attributes = `${matches[0][1] ?? ''} ${matches[0][4] ?? ''}`;
-  const actualType = scriptType(attributes);
-  if (asset.scriptType === 'module' && actualType !== 'module') {
-    throw new Error(`${asset.htmlPath} must load ${source} as type=module.`);
-  }
-  if (asset.scriptType === 'classic' && actualType !== '') {
+  if (scriptType(attributes) !== '') {
     throw new Error(`${asset.htmlPath} must load ${source} as a classic script.`);
   }
 }
@@ -161,30 +153,17 @@ export async function assertAuxiliaryBrowserSourceCompleteness(
   const ownedStat = await stat(ownedDirectory);
   if (!ownedStat.isDirectory()) throw new Error(`Missing source directory: ${ownedDirectory}`);
   const ownedFiles = await filesBelow(ownedDirectory);
-  const ownedPaths = ownedFiles.map((file) => toPosixPath(path.relative(repoRoot, file)));
-  const discovered = new Set(
-    ownedPaths.filter((file) => file !== AUXILIARY_BROWSER_DECLARATION_PATH),
-  );
+  const discovered = new Set(ownedFiles.map((file) => toPosixPath(path.relative(repoRoot, file))));
   const unsupported = [...discovered].filter((file) => path.posix.extname(file) !== '.ts').sort();
   const expected = new Set(entries.map((entry) => entry.sourcePath));
   const unmanaged = sortedDifference(discovered, expected);
   const missing = sortedDifference(expected, discovered);
-  const declarations = ownedPaths.filter((file) => file.endsWith('.d.ts'));
-  if (
-    unsupported.length > 0 ||
-    unmanaged.length > 0 ||
-    missing.length > 0 ||
-    declarations.length !== 1 ||
-    declarations[0] !== AUXILIARY_BROWSER_DECLARATION_PATH
-  ) {
+  if (unsupported.length > 0 || unmanaged.length > 0 || missing.length > 0) {
     throw new Error(
       `Auxiliary-browser source/manifest mismatch:\n${[
         ...unsupported.map((file) => `  unsupported: ${file}`),
         ...unmanaged.map((file) => `  unmanaged: ${file}`),
         ...missing.map((file) => `  missing: ${file}`),
-        ...(declarations.length === 1 && declarations[0] === AUXILIARY_BROWSER_DECLARATION_PATH
-          ? []
-          : [`  declaration ownership: ${declarations.join(', ') || 'missing'}`]),
       ].join('\n')}`,
     );
   }
@@ -200,12 +179,10 @@ export function assertAuxiliaryBrowserJavaScript(asset: AuxiliaryBrowserAsset, c
   if (/\/\/[#@]\s*sourceMappingURL=/u.test(code)) {
     throw new Error(`Auxiliary-browser output contains a sourcemap: ${asset.outputPath}`);
   }
-  if (asset.scriptType === 'classic') {
-    if (/^\s*(?:import|export)\b/mu.test(code)) {
-      throw new Error(`Classic auxiliary output contains module syntax: ${asset.outputPath}`);
-    }
-    Function(code);
+  if (/^\s*(?:import|export)\b/mu.test(code)) {
+    throw new Error(`Classic auxiliary output contains module syntax: ${asset.outputPath}`);
   }
+  Function(code);
 }
 
 export async function compileAuxiliaryBrowserAsset(
@@ -217,7 +194,7 @@ export async function compileAuxiliaryBrowserAsset(
     entryPoints: [path.resolve(repoRoot, asset.sourcePath)],
     bundle: true,
     write: false,
-    format: asset.scriptType === 'module' ? 'esm' : 'iife',
+    format: 'iife',
     platform: 'browser',
     target: asset.emitForProduction ? LEGACY_APP_BROWSER_TARGET : 'es2022',
     sourcemap: false,
@@ -225,7 +202,6 @@ export async function compileAuxiliaryBrowserAsset(
     legalComments: 'inline',
     charset: 'utf8',
     treeShaking: false,
-    external: ['https://*'],
     logLevel: 'silent',
   });
   const output = result.outputFiles[0];

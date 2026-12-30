@@ -102,7 +102,7 @@ a documented bug. Pin letters refer to `concurrency-invariants.test.ts`.
   — see §5 owner decision.
   _Pins (b), (g)._
 - **C4 — stopAllMedia must-reset-together block** (`transport.ts`): play
-  invocation owner + lock + watchdog/legacy-unlock timers +
+  invocation owner + lock + watchdog timer +
   `pendingPlayTime` + `playPreloadedInProgress` reset as one
   unit. The flag clear here bypasses `finishPreloadActivation` on purpose
   (silent-path clear while `decode.ts`'s activation register stays nonzero —
@@ -269,12 +269,10 @@ a documented bug. Pin letters refer to `concurrency-invariants.test.ts`.
     supersede before a person can tap. While any audio
     recovery dialog is open, the background-return Sync leaves the file
     alone (:685-688, `background-return-sync.ts:209`).
-  - Timer keys keep their names. `navigator-lock-watchdog` is M3's 15 s
+  - The timer key keeps its name: `navigator-lock-watchdog` is M3's 15 s
     `PLAY_LOCK_WATCHDOG_MS` (`transport.ts:80`), armed per claim (:1193-1204),
     cleared at :424, :975 and :1219, and read by the stale-lock check
-    (:441-447). `playback-unlock-delay` is the retired 10 ms unlock timer:
-    nothing arms it, and the claim and both teardowns still clear it (:1181,
-    :425, :976).
+    (:441-447).
   - Scope: the local-file source node only. YouTube re-alignment has more
     owners
     ([registry RO-05](resource-ownership-registry.md#ro-05-guest-youtube-re-align-retry-chains)):
@@ -287,7 +285,7 @@ a documented bug. Pin letters refer to `concurrency-invariants.test.ts`.
   _Pin (k), plus the failed-PLAY cases of the play-invocation-owner block in
   `concurrency-invariants.test.ts` (one exact retry and its continuation, a
   newer PLAY, PAUSE, a paused seek, skip and operator seek, a queued
-  continuation, the retired unlock timer) and `transport-large-file.test.ts`
+  continuation, the release of the lock in the same call) and `transport-large-file.test.ts`
   "preserves host seek publication across %s recovery during an actual bounded
   PCM read"._
 
@@ -311,7 +309,7 @@ helper is a regression generator. _Pin (e) covers both directions._
 | `finalizeGuestFile` transfer-sid-stale aborts (new transfer session mid-decode, pin j)      | **don't touch**                                                                                                                                       | the new session's own loader consumes it — same ownership logic as sessionId-stale                                                                                            |
 | `finalizeGuestFile` external-owner aborts (post-init & post-decode)                         | **clear**                                                                                                                                             | no file loader will consume it under an external owner. (The ENTRY guard runs before invocation registration and does NOT touch it.)                                          |
 | `finalizeGuestFile` decode-failure catch                                                    | **don't touch** before a retry, **clear** on a terminal failure                                                                                       | the retry path (recovery → re-finalize) still consumes it; a terminal failure (`markDeviceTrackUnavailable`, `retireGuestStartupFailure`) must not leave it to the next track |
-| `clearPreviousTrackState`                                                                   | **clear**, EXCEPT `reason==='new-session-start'` (the function also returns before the clear for `reason==='redundant-sync'`, which no caller passes) | late-join sends PLAY bootstrap BEFORE FILE_START                                                                                                                              |
+| `clearPreviousTrackState`                                                                   | **clear**, EXCEPT `reason==='new-session-start'`                                                                                                      | late-join sends PLAY bootstrap BEFORE FILE_START                                                                                                                              |
 | `stopAllMedia`                                                                              | **clear** (part of C4 tuple)                                                                                                                          | terminal/transition stop                                                                                                                                                      |
 | watchdog fire                                                                               | **clear** (part of C3 tuple)                                                                                                                          | see C6                                                                                                                                                                        |
 | `handlePauseMsg`                                                                            | **clear**                                                                                                                                             | host paused; a finishing download must not auto-start                                                                                                                         |
@@ -346,7 +344,7 @@ Writers that only **clear**, beside the paths in the table:
 - `markDeviceTrackUnavailable` (`player/device-track-failure.ts`) and
   `retireGuestStartupFailure` (`decode.ts`): this device gave the track up.
 - `selectUnavailableFile` (`playback.ts`): the host selected a track this device cannot play.
-- `tryAdmitMainReceive` (`storage/transfer-receive.ts`): RAM admission rejected the file.
+- `tryAdmitMainReceive` (`storage/transfer-receive.ts`): the stored-file registry refused the file.
 - `clearPendingPlayIntent` (`transport.ts`) from `abortPlayLockOwner` and from
   `invalidatePendingFilePlayIntent` (`pause`, a paused seek or skip, a held upcoming start, a PRO paused commit).
 - `leaveSession` (`network/peer.ts`): writes the three fields directly in its session reset.

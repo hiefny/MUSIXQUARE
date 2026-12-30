@@ -22,9 +22,6 @@ import {
   endSystemAudioShareDelivery,
   getFrozenSystemAudioSfuAudience,
   getSystemAudioShareDeliverySnapshot,
-  getRemainingDirectSystemAudioCapacity,
-  isSystemAudioDirectFailurePeer,
-  notifyUnreachedSystemAudioListener,
   promoteSystemAudioPeerDeliveryToSfu,
   releaseSystemAudioPeerDelivery,
   reserveSystemAudioFallbackDirect,
@@ -32,7 +29,11 @@ import {
 } from './system-audio-delivery.ts';
 
 import { forceStereoSdp } from './opus-stereo-sdp.ts';
-import { tuneSystemAudioMusicSender } from './system-audio-media.ts';
+import {
+  errorToDebugString,
+  readMetadataType,
+  tuneSystemAudioMusicSender,
+} from './system-audio-media.ts';
 import { getRoomContext, isStandardRoomRole } from '../rooms/authority.ts';
 
 const DIRECT_CALL_CONNECT_TIMEOUT_MS = 5_000;
@@ -96,16 +97,6 @@ interface HostDirectCallDebug {
 
 const _debugCalls: HostDirectCallDebug[] = [];
 
-function errorToDebugString(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return String(error);
-}
-
-function readMetadataType(metadata: MediaConnection['metadata']): string {
-  const type = metadata?.type;
-  return typeof type === 'string' ? type : '-';
-}
-
 function pushDebugCall(entry: Omit<HostDirectCallDebug, 'at'>): void {
   _debugCalls.push({ ...entry, at: Date.now() });
   if (_debugCalls.length > 30) _debugCalls.splice(0, _debugCalls.length - 30);
@@ -167,14 +158,7 @@ function callGuest(guestPeerId: string): void {
     getFrozenSystemAudioSfuAudience(guestPeerId) === 'remote' &&
     !useRemoteDirectFallback
   ) {
-    if (!reserveSystemAudioFallbackDirect(guestPeerId)) {
-      if (peerObj?.conn?.open) {
-        safeSend(peerObj.conn, createSystemAudioUndeliveredStopFrame());
-        notifyUnreachedSystemAudioListener();
-      }
-      pushDebugCall({ ...debugBase, action: 'stop-sent', reason: 'remote-fallback-full' });
-      return;
-    }
+    reserveSystemAudioFallbackDirect(guestPeerId);
     _remoteFallbackPeerIds.add(guestPeerId);
     useRemoteDirectFallback = true;
   }
@@ -290,31 +274,6 @@ function callAllGuests(): void {
   const peers = getState('network.connectedPeers');
   for (const p of peers) {
     if (p.status === 'connected' && p.id) callGuest(p.id);
-  }
-}
-
-function callRemoteGuestsForFallback(): void {
-  const peers = getState('network.connectedPeers');
-  for (const p of peers) {
-    if (getRemainingDirectSystemAudioCapacity(_remoteFallbackPeerIds) <= 0) break;
-    if (p.status !== 'connected' || !p.id || getFrozenSystemAudioSfuAudience(p.id) !== 'remote') {
-      continue;
-    }
-    if (isSystemAudioDirectFailurePeer(p.id)) continue;
-    if (resolveSystemAudioPeerDelivery(p) !== 'sfu') continue;
-    if (!reserveSystemAudioFallbackDirect(p.id)) continue;
-    _remoteFallbackPeerIds.add(p.id);
-    if (p.conn?.open) {
-      safeSend(p.conn, createSystemAudioStartFrame());
-      pushDebugCall({
-        peerId: p.id,
-        peerLabel: p.label,
-        connectionType: p.connectionType,
-        action: 'start-sent',
-        reason: 'remote-fallback',
-      });
-    }
-    callGuest(p.id);
   }
 }
 
@@ -440,15 +399,16 @@ export function registerSystemAudioHostListeners(): void {
     );
     if (hasLocalSfuTargets) {
       log.warn(
-        `[SysAudioHost] SFU unavailable for a bounded large-room share; refusing direct fanout: ${reason}`,
+        `[SysAudioHost] SFU unavailable while a LAN guest waits for it; no direct call is tried again: ${reason}`,
       );
       return;
     }
+    // Nobody is called here: every guest on the SFU is there because its direct
+    // call failed before. The next guest who joins makes callGuest try them again.
     _remoteDirectFallbackEnabled = true;
     log.warn(
-      `[SysAudioHost] SFU unavailable; falling back to direct remote media calls: ${reason}`,
+      `[SysAudioHost] SFU unavailable; remote guests are called directly again when another guest joins: ${reason}`,
     );
-    callRemoteGuestsForFallback();
   });
 
   bus.on('system-audio:force-stop', () => {

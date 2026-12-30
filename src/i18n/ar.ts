@@ -39,13 +39,10 @@ const ar: Record<I18nKey, string> = {
   'common.pause': 'إيقاف مؤقت',
   'setup.carousel_pause': 'إيقاف التنقل التلقائي بين الشرائح مؤقتًا',
   'setup.carousel_dot_aria': 'الشريحة {{current}} من {{total}}',
-  'common.message': 'رسالة',
   'common.mix': 'المزج',
   'common.wait': 'لحظة...',
   'common.guest': 'ضيف',
   'common.help': 'مساعدة',
-  'common.increase': 'زيادة',
-  'common.decrease': 'خفض',
   'common.done': 'تم',
   'common.sync': 'مزامنة',
   'common.on': 'تفعيل',
@@ -164,7 +161,6 @@ const ar: Record<I18nKey, string> = {
   'player.select_media': 'اختر وسائط لتشغيلها',
   'player.play_together': 'تشغيل متزامن',
   'player.play_speakers': 'استخدام الجهاز كمكبر صوت',
-  'player.auto_sync_label': 'تلقائي (ms)',
   'player.manual_sync_label': 'مزامنة يدوية (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -199,13 +195,11 @@ const ar: Record<I18nKey, string> = {
   'playlist.copy_action': 'نسخ',
   'playlist.move_action': 'نقل',
   'playlist.video_fallback': 'جارٍ التحميل...',
-  'playlist.track_fallback': 'المقطع {{idx}}',
   'playlist.video_number': 'الفيديو {{idx}}',
   'playlist.deferred_load_hint': 'ابدأ التشغيل لتحميل قائمة المقاطع كاملة',
   'playlist.host_answer_pending': 'بانتظار استجابة جهاز المضيف',
   'playlist.queue_full': 'قائمة التشغيل ممتلئة',
   'playlist.mutation_retry': 'تغيّرت قائمة التشغيل\nيرجى المحاولة مرة أخرى',
-  'transfer.host_busy': 'يعالج المضيف ملفًا آخر\nحاول مجددًا بعد قليل',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'ضع الجهاز في الوسط',
@@ -232,9 +226,6 @@ const ar: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'تشغيل أصوات الإشعارات والانضمام والمغادرة واللمس أو إيقافها.',
   'settings.reverb_desc': 'اضبط صدى الصوت ورنينه.',
   'settings.eq_desc': 'اضبط طابع الصوت. استخدمه مع التحكم في مستوى الصوت.',
-  'settings.surround_desc': 'زِد فصل القنوات لتجربة صوتية أكثر إحاطة.',
-  'settings.bass_desc': 'ولّد ترددات منخفضة لتأثير أقوى.',
-  'settings.exciter_desc': 'ولّد ترددات فائقة الارتفاع لصفاء أكبر.',
   'settings.role_center_desc': 'يعمل هذا الجهاز كمكبر الصوت المركزي.\nضعه في الوسط.',
   'settings.role_left_desc': 'يعمل هذا الجهاز كمكبر الصوت الأيسر.\nضعه على اليسار.',
   'settings.role_right_desc': 'يعمل هذا الجهاز كمكبر الصوت الأيمن.\nضعه على اليمين.',
@@ -243,7 +234,7 @@ const ar: Record<I18nKey, string> = {
   'settings.light': 'فاتح',
   'player.visualizer_circular': 'دائري',
   'player.visualizer_spectrum': 'طيفي',
-  'settings.language': 'إعدادات اللغة',
+  'settings.language': 'اللغة · Language',
   'settings.language_select': 'اختيار',
   'settings.language_system': 'النظام',
   'settings.language_dialog_title': 'اختيار اللغة',
@@ -273,9 +264,6 @@ const ar: Record<I18nKey, string> = {
   'settings.eq_off': 'إيقاف',
   'settings.lowpass': 'مرشح تمرير الترددات المنخفضة',
   'settings.highpass': 'مرشح تمرير الترددات العالية',
-  'settings.surround_title': 'صوت محيطي افتراضي',
-  'settings.bass_title': 'جهير افتراضي',
-  'settings.exciter_title': 'ترددات عالية افتراضية',
   'settings.subwoofer_adjust': 'قطع ترددات مضخم الصوت',
   'settings.subwoofer_cutoff': 'تردد القطع لمضخم الصوت',
   'settings.default_0pct': 'الافتراضي ‎0%',
@@ -314,7 +302,6 @@ const ar: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'التحكم في التشغيل',
   'connect.permission_members_kick': 'إزالة الأعضاء',
   'connect.permission_chat_notice': 'نشر إشعارات الدردشة',
-  'connect.permission_inherited': 'مشمولة',
   'connect.kick_member_message': 'هل تريد إزالة كل جهاز متصل باسم {{name}}؟',
   'connect.device_toggle': 'الأجهزة المتصلة باسم {{name}}',
   'connect.device_label': 'جهاز {{platform}} ‏({{code}})',
@@ -326,7 +313,6 @@ const ar: Record<I18nKey, string> = {
   'connect.kick_title': 'إزالة جهاز',
   'connect.kick_message': 'هل تريد إزالة {{name}} من الجلسة؟',
   'connect.kick_yes': 'إزالة',
-  'connect.kick_no': 'لا',
   'connect.kicked_title': 'تمت إزالتك',
   'connect.kicked_message': 'أزالك المضيف أو أحد المسؤولين.',
   'connect.copy_invite_link': 'نسخ رابط الدعوة',
@@ -344,7 +330,6 @@ const ar: Record<I18nKey, string> = {
   'connect.pin_enabled_removed_message': 'عيّن المضيف كلمة مرور للغرفة. أدخلها للانضمام مرة أخرى.',
   'connect.pin_changed_removed_message':
     'غيّر المضيف كلمة مرور الغرفة. أدخل كلمة المرور الجديدة للانضمام مرة أخرى.',
-  'connect.signaling_healthy': 'خادم الغرفة يعمل',
   'connect.signaling_expired': 'انتهى اتصال الغرفة',
   'connect.signaling_expired_detail':
     'انتهت مهلة إعادة الاتصال بهذه الغرفة.\nيستمر التشغيل الحالي. عند الانضمام مجددًا، سينقطع اتصالك بالجلسة الحالية ويتوقف التشغيل.',
@@ -352,14 +337,9 @@ const ar: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'جارٍ إعادة الاتصال…',
   'connect.signaling_failed': 'فشل الاتصال بالخادم',
   'connect.signaling_recover_action': 'إعادة الاتصال',
-  'connect.signaling_recovery_wait': 'جارٍ التحقق من خادم الغرفة مجددًا.',
-  'connect.signaling_reconnecting': 'جارٍ إعادة الاتصال بخادم الغرفة · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'استُعيد الاتصال بخادم الغرفة.',
   'connect.signaling_exhausted': 'خادم الغرفة لا يستجيب.\nلا يمكن للمشاركين الجدد الاتصال.',
   'connect.signaling_exhausted_device': 'خادم الغرفة لا يستجيب.\nيرجى التحقق من اتصالك بالإنترنت.',
   'connect.signaling_retry': 'إعادة المحاولة',
-  'connect.signaling_restart': 'إعادة تشغيل الجلسة',
-  'connect.signaling_new_room': 'بدء غرفة جديدة',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'إنشاء غرفة',
@@ -372,9 +352,6 @@ const ar: Record<I18nKey, string> = {
   'demo.try_later_toast': 'يمكنك تجربتها في أي وقت من تبويب المساعدة',
   'demo.track_info': 'معلومات المقطع',
   'demo.exit': 'إنهاء الجولة',
-  'demo.credit': 'مقطع العرض',
-  'demo.role_title': 'تعيين دور هذا الجهاز',
-  'demo.effects_title': 'جرّب المؤثرات',
   'demo.reverb': 'الصدى',
   'demo.bass_boost': 'تعزيز الجهير',
   'demo.treble_boost': 'تعزيز الحدة',
@@ -405,8 +382,6 @@ const ar: Record<I18nKey, string> = {
   'setup.change_later': 'يمكنك تعديل هذا في أي وقت من الإعدادات.',
   'setup.welcome_title': 'مرحبًا',
   'setup.join_session_subtitle': 'أنت على وشك الانضمام إلى الجلسة {{code}}.',
-  'setup.select_role': 'يرجى اختيار دور',
-  'setup.select_role_alt': 'يرجى اختيار دور',
   'setup.greeting': 'مرحبًا!',
   'setup.hello_select_role': 'أنشئ غرفة أو انضم إلى واحدة.',
   'setup.enter_code': 'أدخل رمز الدعوة المؤلف من 6 أرقام',
@@ -427,13 +402,11 @@ const ar: Record<I18nKey, string> = {
   'help.need_help': 'هل تحتاج إلى مساعدة؟',
   'help.install_app': 'تثبيت تطبيق الويب',
   'help.local_recommended': 'يُنصح باستخدام شبكة محلية',
-  'help.connect_all_wifi': 'الاتصال عبر الشبكة نفسها هو الأكثر موثوقية',
   'help.local_file': 'اختيار ملف محلي',
   'help.load_local': 'تحميل ملف محلي',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'لا تتوفر إعدادات الأدوار والمؤثرات الصوتية في وضع YouTube.',
   'help.media_synced_detail': 'تُشغّل الوسائط المحددة بالتزامن على جميع الأجهزة المتصلة.',
-  'help.wifi_hotspot': 'يمكن لنقطة اتصال أيضًا جمع الجميع على الشبكة نفسها',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'الدردشة',
@@ -463,11 +436,9 @@ const ar: Record<I18nKey, string> = {
   'chat.notice_close_message': 'عند إزالته لدى الجميع، يختفي الإشعار من شاشات الآخرين أيضًا.',
   'chat.notice_close_here': 'على شاشتي فقط',
   'chat.notice_close_everyone': 'إزالة لدى الجميع',
-  'chat.system_sender': 'النظام',
   'chat.bot_unavailable': 'يتوفر BOT في غرف PRO فقط',
   'chat.bot_processing': 'جارٍ تنفيذ الطلب بواسطة BOT...',
   'chat.bot_busy': 'أرسله مرة أخرى بعد انتهاء الطلب الحالي',
-  'chat.bot_completed': 'أكمل BOT الطلب',
   'chat.bot_failed': 'تعذّر على BOT إكمال الطلب',
   'chat.bot_no_results': 'لم يتم العثور على مقطع مطابق',
   'chat.bot_not_run': 'لم أنفّذ هذا الطلب',
@@ -577,7 +548,6 @@ const ar: Record<I18nKey, string> = {
   'chat.copy_hint': 'اضغط Enter لنسخ رسالة الدردشة هذه',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'أدخل رابط YouTube',
   'youtube.enter_source': 'رابط YouTube أو عبارة بحث',
   'youtube.enter_link_prompt': 'أدخل رابط YouTube أو عبارة بحث',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -591,7 +561,6 @@ const ar: Record<I18nKey, string> = {
   'youtube.load_timeout': 'انتهت مهلة تحميل YouTube\nيرجى المحاولة مرة أخرى',
   'youtube.invalid_link': 'رابط YouTube غير صالح',
   'youtube.effects_disabled': 'مشاهدة YouTube معًا\nالمؤثرات الصوتية المتقدمة معطّلة',
-  'youtube.enter_link_placeholder': 'أدخل رابط فيديو أو قائمة تشغيل',
   'youtube.enter_source_toast': 'أدخل رابط YouTube أو عبارة بحث',
   'youtube.fetching_info': 'جارٍ تحميل معلومات الفيديو...',
   'youtube.fetch_failed': 'تعذّر تحميل معلومات الفيديو',
@@ -599,7 +568,6 @@ const ar: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'يمكن إضافة ما يصل إلى 5,000 فيديو',
   'youtube.playlist_name_unknown': 'يمكن إضافة قائمة التشغيل هذه',
   'youtube.playlist_refused_video_added': 'ستتم إضافة هذا الفيديو فقط دون قائمة التشغيل',
-  'youtube.enter_link_toast': 'يرجى إدخال رابط YouTube',
   'youtube.tap_to_play': 'اضغط للتشغيل',
   'youtube.added_to_playlist': 'تمت الإضافة إلى قائمة التشغيل',
   'youtube.search_button': 'بحث',
@@ -615,7 +583,6 @@ const ar: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'غير متصل',
-  'network.cant_join': 'تعذّر العثور على الجلسة.\nيرجى التحقق من الشبكة.',
   'network.session_full': 'الغرفة ممتلئة',
   'network.session_full_detail':
     'بلغت هذه الغرفة الحد الأقصى وهو 100 جهاز متصل، بما فيها جهاز المضيف.',
@@ -641,7 +608,6 @@ const ar: Record<I18nKey, string> = {
   'toast.preparing': 'جارٍ التحضير: {{name}}',
   'toast.file_save_error': 'خطأ في حفظ الملف: {{name}}',
   'toast.preparing_next': 'جارٍ تحضير المقطع التالي... ({{name}})',
-  'toast.file_read_error': 'خطأ في قراءة الملف: {{name}}',
   'toast.host_ended_connection': 'أنهى المضيف الاتصال',
   'toast.host_background_blocked':
     'جهاز المضيف في الخلفية\nيمكنك التحكم مجددًا عندما يعيد المضيف فتح التطبيق',
@@ -690,9 +656,6 @@ const ar: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'يرجى إضافة وسائط',
   'toast.no_invite_code': 'لا يوجد رمز دعوة بعد',
   'toast.cant_select_file': 'تعذّر اختيار ملف',
-  'toast.unsupported_files_excluded': 'تم تخطي الملفات غير المدعومة: {{count}}',
-  'toast.no_supported_audio_files': 'لا توجد ملفات صوتية مدعومة لإضافتها',
-  'toast.folders_not_added': 'لا يمكن إضافة المجلدات\nاختر الملفات الموجودة داخل المجلد',
   'dialog.large_room_file.title': 'مشاركة الملفات في غرفة كبيرة',
   'dialog.large_room_file.message':
     'يكون نقل الملفات المباشر على الشبكة نفسها مستقرًا مع ما يصل إلى 8 أجهزة ضيوف، من دون احتساب المضيف. وفي الغرف المحلية الأكبر قد تُوزع الملفات عبر Cloudflare R2.\n\nهل تريد المتابعة؟',
@@ -723,7 +686,6 @@ const ar: Record<I18nKey, string> = {
   'toast.session_mismatch': 'الجلسة غير متطابقة\nستتم إعادة محاولة نقل الملف',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'جارٍ تحميل المقطع التجريبي من الخادم...',
   'transfer.demo_loaded': 'مقطع العرض جاهز',
   'transfer.demo_load_fail': 'فشل تحميل العرض',
   'transfer.demo_loading_short': 'جارٍ تحميل المقطع التجريبي...',
@@ -753,14 +715,12 @@ const ar: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'تأخر التحضير...\nجارٍ طلب الاستعادة من المضيف',
   'transfer.receiving': 'جارٍ الاستلام...',
   'transfer.check_conn_type': 'جارٍ التحقق من نوع الاتصال...',
-  'transfer.preload_pending': 'في انتظار التحميل المسبق: {{name}}',
   'transfer.preparing_name': 'جارٍ التحضير: {{name}}',
   'transfer.recovery_failed': 'فشلت استعادة الملف\nيرجى الانضمام إلى الغرفة مجددًا',
   'transfer.source_unreadable': 'تعذّرت قراءة الملف لإرساله إلى المشاركين',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'يلزم HTTPS: تعمل الميزة عبر اتصال آمن فقط',
-  'error.browser_update': 'يرجى تحديث متصفحك إلى إصدار حديث.',
   'error.load_failed': 'فشل التحميل: {{msg}}',
   'error.track_unplayable': 'لا يمكن تشغيل هذا المقطع',
   'error.long_file_format': 'لا يمكن تشغيل الملفات الطويلة بهذا التنسيق',
@@ -769,8 +729,6 @@ const ar: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'تعذّر تجهيز محرك الصوت',
   'error.session_create_fail': 'تعذّر إنشاء الجلسة',
   'error.network_generic': 'حدث خطأ في الشبكة',
-  'error.session_handshake_failed':
-    'تعذّر إكمال اتصال الجلسة. حدّث الصفحة على الجهازين ثم حاول مجددًا.',
   'error.host_unreachable': 'تعذّر الاتصال بجهاز المضيف',
   'error.host_disconnected': 'انقطع الاتصال بالمضيف',
   'error.host_conn_error': 'حدث خطأ أثناء الاتصال بالمضيف',
@@ -789,14 +747,27 @@ const ar: Record<I18nKey, string> = {
   'error.webrtc_failed': 'فشل اتصال WebRTC\nتحقق من إعدادات المتصفح',
   'error.browser_unsupported': 'لا يدعم هذا المتصفح الاتصالات الفورية\nجرّب Chrome أو Safari',
   'error.ssl_required': 'يلزم اتصال آمن (HTTPS)',
-  'error.room_password_required': 'تتطلب هذه الغرفة كلمة مرور.',
-  'error.room_password_invalid': 'كلمة مرور الغرفة غير مطابقة.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'إضافة ملفات محلية',
   'dialog.file_drop.message': 'هل تريد إضافة {{count}} من الملفات؟',
-  'dialog.file_drop.unsupported_notice': 'لن تتم إضافة {{count}} من الملفات غير المدعومة.',
-  'dialog.file_drop.folder_notice': 'لن تتم إضافة المجلدات.',
+  'dialog.file_drop.supported_message': 'هل تريد إضافة {{count}} من الملفات المدعومة؟',
+  'dialog.files_not_added.title': 'تعذّرت إضافة {{count}} من الملفات',
+  'dialog.files_not_added.unsupported': 'تنسيق غير مدعوم',
+  'dialog.files_not_added.playlist_full': 'قائمة التشغيل ممتلئة',
+  'dialog.files_not_added.too_large': 'أكبر من ‎200 MB',
+  'dialog.files_not_added.empty': 'ملف فارغ',
+  'dialog.files_not_added.folder': 'مجلد',
+  'dialog.files_not_added.permission': 'لا يوجد إذن لإدارة الوسائط',
+  'dialog.files_not_added.host_busy': 'جهاز المضيف يعالج ملفًا آخر',
+  'dialog.files_not_added.host_silent': 'جهاز المضيف لا يستجيب',
+  'dialog.files_not_added.offline': 'لا يوجد اتصال بالإنترنت',
+  'dialog.files_not_added.interrupted': 'انقطع الرفع',
+  'dialog.files_not_added.storage_full': 'لا توجد مساحة كافية في غرفة PRO',
+  'dialog.files_not_added.track_limit': 'بلغت غرفة PRO الحد الأقصى للمقاطع',
+  'dialog.files_not_added.congestion': 'ازدحام مؤقت',
+  'dialog.files_not_added.playlist_switched': 'تم التبديل إلى قائمة تشغيل أخرى',
+  'dialog.files_not_added.maintenance': 'الخدمة قيد الصيانة',
   'dialog.return_home_title': 'مغادرة الغرفة',
   'dialog.return_home_msg': 'هل تريد العودة إلى شاشة البداية؟',
   'dialog.return_home_detail': 'سينقطع اتصالك بالغرفة الحالية.',
@@ -813,8 +784,6 @@ const ar: Record<I18nKey, string> = {
     'إذا اختلت المزامنة أو لم يعمل الصوت، فأغلق التطبيق بالكامل ثم افتحه مجددًا.',
   'dialog.background_resume_host_message':
     'إذا اختلت المزامنة أو لم يعمل الصوت، فأوقف التشغيل مؤقتًا ثم شغّله مجددًا.',
-  'dialog.background_resume_sync_fallback_message':
-    'إذا اختلت المزامنة أو لم يعمل الصوت، فأغلق التطبيق بالكامل ثم افتحه مجددًا.',
   'dialog.got_it': 'فهمت',
   'dialog.continue_using': 'متابعة',
   'dialog.leave_session': 'مغادرة',
@@ -875,8 +844,6 @@ const ar: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'لم يعد هذا الرابط صالحًا للاستخدام',
   'pro.claim_login_title': 'سجّل الدخول أولًا',
   'pro.claim_login_button': 'تسجيل الدخول',
-  'pro.claim_login_message':
-    'سجّل الدخول بالحساب الذي سيملك غرفة PRO هذه وأكمل تعيين اسمه المستعار. أثناء المتابعة يُحفظ الرابط في ذاكرة هذا التبويب فقط.',
   'pro.claim_popup_blocked_message':
     'حظر متصفحك نافذة تسجيل الدخول. اسمح بالنوافذ المنبثقة لـ MUSIXQUARE ثم حاول مجددًا.',
   'pro.claim_existing_account_title': 'تسجيل الدخول بالحساب المرتبط',
@@ -898,7 +865,8 @@ const ar: Record<I18nKey, string> = {
   'pro.suspended_title': 'غرفة PRO هذه غير متاحة',
   'pro.suspended_message':
     'اطلب المساعدة من مالك الغرفة. إذا كنت مالك الغرفة، فتواصل معنا عبر contact@musixquare.com.',
-  'pro.loading': 'جارٍ تحميل غرفة PRO...',
+  'pro.suspended_link_message':
+    'لم يعد هذا الرابط صالحًا للاستخدام. إذا احتجت إلى رابط جديد، فتواصل معنا عبر contact@musixquare.com.',
   'pro.reconnecting': 'جارٍ إعادة الاتصال...',
   'pro.connecting_server': 'جارٍ الاتصال بالخادم...',
   'pro.pin_title': 'إدخال كلمة مرور الغرفة',
@@ -944,34 +912,13 @@ const ar: Record<I18nKey, string> = {
   'pro.active_tab_message': 'ستؤدي المتابعة هنا إلى قطع الاتصال السابق.',
   'pro.active_tab_replaced': 'غرفة PRO هذه مفتوحة بالفعل في تبويب آخر',
   'pro.use_this_tab': 'المتابعة هنا',
-  'pro.upload.retry_unavailable': 'لم يعد بالإمكان إكمال الرفع. يرجى بدء عملية رفع جديدة.',
-  'pro.upload.failed_retryable': 'تعذّر إكمال الرفع. يرجى المحاولة مرة أخرى.',
   'pro.upload.maintenance': 'الخدمة قيد الصيانة حاليًا. حاول مرة أخرى بعد قليل.',
-  'pro.upload.empty_file': 'لا يمكن رفع ملف فارغ.',
-  'pro.upload.file_too_large': 'تم تجاوز الحد الأقصى لكل ملف، وهو ‎200 MB.',
-  'pro.upload.quota_exceeded':
-    'لا توجد مساحة كافية في غرفة PRO هذه. احذف بعض المقاطع، ثم حاول مرة أخرى.',
-  'pro.upload.playlist_full': 'قائمة التشغيل ممتلئة. احذف بعض المقاطع، ثم حاول مرة أخرى.',
-  'pro.upload.room_capacity':
-    'لا يمكن لغرفة PRO هذه استيعاب المزيد من المقاطع. احذف بعض المقاطع، ثم حاول مرة أخرى.',
-  'pro.upload.room_state_limit':
-    'لا يمكن لغرفة PRO هذه قبول المزيد من التغييرات الآن. حاول مرة أخرى بعد قليل.',
-  'pro.upload.pending_limit':
-    'في غرفة PRO هذه عمليات رفع كثيرة جدًا لم تكتمل بعد. حاول مرة أخرى بعد قليل.',
-  'pro.upload.playlist_switched':
-    'أصبحت قائمة تشغيل أخرى نشطة قبل اكتمال الرفع. يرجى بدء عملية رفع جديدة.',
-  'pro.upload.permission_required': 'يلزم إذن إدارة الوسائط.',
   'pro.upload.confirming': 'جارٍ إنهاء الرفع {{current}}/{{total}}',
   'pro.upload.batch_progress': 'جارٍ رفع المقاطع {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'تعذّر رفع بعض المقاطع',
-  'pro.upload.all_failed_title': 'تعذّر الرفع',
-  'pro.upload.batch_failed_message': 'تعذّر رفع {{failed}} من أصل {{total}} من المقاطع التي طلبتها.',
   'pro.upload.cancel_file': 'إلغاء رفع {{name}}',
   'pro.upload.confirming_file': 'جارٍ إنهاء رفع {{name}}',
   'pro.downloading': 'جارٍ تحميل الملف...',
   'pro.playlist_changing': 'جارٍ تحديث قائمة التشغيل...',
-  'pro.quota_exceeded': 'بلغت غرفة PRO هذه حد التخزين البالغ ‎1 GB',
-  'pro.file_too_large': 'يتجاوز هذا الملف الحد الأقصى لكل ملف، وهو ‎200 MB',
   'pro.room_state_limit':
     'لا يمكن لغرفة PRO هذه قبول المزيد من التغييرات الآن\nحاول مرة أخرى بعد قليل',
 
@@ -996,8 +943,6 @@ const ar: Record<I18nKey, string> = {
   'chat.peer_disconnected': 'غادر {{name}}',
   'chat.peer_renamed': 'غيّر {{old}} اسمه المستعار إلى {{name}}',
   'chat.peers_disconnected': 'غادر {{count}} من المشاركين',
-  'chat.participant_connection_unstable_recovering':
-    'اتصال {{name}} غير مستقر. جارٍ محاولة استعادته.',
   'chat.empty_html': 'لا توجد رسائل بعد.<br>أرسل الرسالة الأولى!',
   'chat.msg_truncated': 'اختُصرت الرسالة (الحد الأقصى {{max}} حرف)',
   'chat.limit_remaining': 'الأحرف المتبقية: {{count}}',
@@ -1031,7 +976,6 @@ const ar: Record<I18nKey, string> = {
   'system_audio.no_audio_track': 'لم يتم تفعيل «مشاركة الصوت»\nيرجى المحاولة مجددًا',
   'system_audio.no_audio_window': 'اختر علامة تبويب أو الشاشة بأكملها بدلًا من نافذة',
   'system_audio.stop': 'إيقاف المشاركة',
-  'system_audio.stop_compact': 'إيقاف',
   'system_audio.started': 'قد يتأخر صوت النظام قليلًا\nاخفض صوت هذا الكمبيوتر قدر الإمكان',
   'system_audio.stopped': 'انتهت مشاركة صوت النظام\nجارٍ استئناف قائمة التشغيل',
   'system_audio.ended': 'انتهت مشاركة صوت النظام',
@@ -1132,11 +1076,17 @@ export const pluralMessages = {
     few: 'هل تريد إضافة {{count}} ملفات؟',
     many: 'هل تريد إضافة {{count}} ملفًا؟',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: 'لن تتم إضافة {{count}} ملف غير مدعوم.',
-    two: 'لن تتم إضافة ملفين غير مدعومين.',
-    few: 'لن تتم إضافة {{count}} ملفات غير مدعومة.',
-    many: 'لن تتم إضافة {{count}} ملفًا غير مدعوم.',
+  'dialog.file_drop.supported_message': {
+    one: 'هل تريد إضافة {{count}} ملف مدعوم؟',
+    two: 'هل تريد إضافة ملفين مدعومين؟',
+    few: 'هل تريد إضافة {{count}} ملفات مدعومة؟',
+    many: 'هل تريد إضافة {{count}} ملفًا مدعومًا؟',
+  },
+  'dialog.files_not_added.title': {
+    one: 'تعذّرت إضافة {{count}} ملف',
+    two: 'تعذّرت إضافة ملفين',
+    few: 'تعذّرت إضافة {{count}} ملفات',
+    many: 'تعذّرت إضافة {{count}} ملفًا',
   },
   'dialog.return_home_uploads': {
     one: 'سيتم إلغاء رفع {{count}} مقطع.',

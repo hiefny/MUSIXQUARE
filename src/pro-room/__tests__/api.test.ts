@@ -17,6 +17,7 @@ import {
   type ProRoomSnapshot,
   type ProRoomSystemAudioPublication,
 } from '../contracts.ts';
+import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { parseProRoomSnapshot } from '../snapshot.ts';
 import {
   PRO_ROOM_ENTRY_TICKET_HEADER,
@@ -618,7 +619,6 @@ describe('PRO room cookie session API', () => {
         code: ROOM_CODE,
         claimToken: CLAIM_TOKEN,
         expectedAccountScope: ACCOUNT_SCOPE,
-        ownerName: ' Owner ',
       }),
     ).resolves.toEqual(activeSnapshot());
 
@@ -628,10 +628,7 @@ describe('PRO room cookie session API', () => {
     expect(init.credentials).toBe('include');
     expect(new Headers(init.headers).get('authorization')).toBeNull();
     expect(new Headers(init.headers).get('X-MXQR-Account-Expected-Scope')).toBe(ACCOUNT_SCOPE);
-    expect(JSON.parse(String(init.body))).toEqual({
-      claimToken: CLAIM_TOKEN,
-      ownerName: 'Owner',
-    });
+    expect(JSON.parse(String(init.body))).toEqual({ claimToken: CLAIM_TOKEN });
   });
 
   it.each([undefined, null, '', 'S'.repeat(42), 'S'.repeat(44), '!'.repeat(43)])(
@@ -650,23 +647,6 @@ describe('PRO room cookie session API', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     },
   );
-
-  it('rejects an invisible PRO owner display name before sending activation', async () => {
-    const fetchMock = vi.fn<typeof fetch>();
-    const client = new ProRoomApiClient({ fetch: fetchMock });
-
-    for (const ownerName of ['\u3164', 'Owner\u200b', 'Owner\u00a0name', '️']) {
-      expect(() =>
-        client.activate({
-          code: ROOM_CODE,
-          claimToken: CLAIM_TOKEN,
-          expectedAccountScope: ACCOUNT_SCOPE,
-          ownerName,
-        }),
-      ).toThrowError(expect.objectContaining({ code: 'INVALID_DISPLAY_NAME' }));
-    }
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
 
   it('exchanges an owner-recovery claim only in a strict POST body', async () => {
     const fetchMock = vi
@@ -1270,6 +1250,62 @@ describe('PRO room cookie session API', () => {
       }
     },
   );
+
+  it('takes changed settings only at the revisions of the snapshot they came with', async () => {
+    const known = activeSnapshot();
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new ProRoomApiClient({ fetch: fetchMock });
+    await establishPresence(client, fetchMock, known);
+    const snapshot = {
+      ...known,
+      revision: known.revision + 1,
+      effectsRevision: known.effectsRevision + 1,
+      queueModeRevision: known.queueModeRevision + 1,
+    };
+    const settingsSync = {
+      schemaVersion: 1,
+      view: 'settings-sync',
+      roomCode: ROOM_CODE,
+      revision: snapshot.effectsRevision,
+      updatedAtMs: 1,
+      masterVolume: 0.4,
+      effects: createDefaultRoomEffectsState(),
+    };
+    const queueMode = {
+      schemaVersion: 1,
+      view: 'queue-mode',
+      roomCode: ROOM_CODE,
+      revision: snapshot.queueModeRevision,
+      playlistRevision: snapshot.playlistRevision,
+      updatedAtMs: 1,
+      repeatMode: 1,
+      shuffleEnabled: false,
+      shuffleOrder: [],
+    };
+    const systemAudio = idleProSystemAudio();
+    const beat = (changed: Record<string, unknown>) => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ snapshot, systemAudio, ...changed }));
+      return client.heartbeat(ROOM_CODE, undefined, known);
+    };
+
+    await expect(beat({ settingsSync, queueMode })).resolves.toEqual({
+      snapshot,
+      systemAudio,
+      settingsSync,
+      queueMode,
+    });
+    const headers = new Headers(fetchMock.mock.lastCall?.[1]?.headers);
+    expect(headers.get('X-MXQR-Pro-Changed-Settings')).toBe('1');
+    await expect(beat({ settingsSync })).resolves.toEqual({ snapshot, systemAudio, settingsSync });
+    for (const misfit of [
+      { settingsSync: { ...settingsSync, revision: known.effectsRevision } },
+      { settingsSync: null },
+      { queueMode: { ...queueMode, revision: known.queueModeRevision } },
+      { queueMode: { ...queueMode, repeatMode: 3 } },
+    ]) {
+      await expect(beat(misfit)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+    }
+  });
 
   it('completes a reply without the playlist with the one it named, and asks for a whole one after a misfit', async () => {
     const snapshot = activeSnapshot();
@@ -2908,45 +2944,12 @@ describe('PRO room private media API', () => {
     ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
   });
 
-  it('attaches upload duration and returns a validation rejection without a bodyless retry', async () => {
-    const asset = {
-      kind: 'pro-r2',
-      assetId: ASSET_ID,
-      version: 1,
-      byteLength: 1024,
-      mime: 'audio/flac',
-    };
-    const fetchMock = vi.fn<typeof fetch>();
-    const client = new ProRoomApiClient({ fetch: fetchMock });
-    await establishPresence(client, fetchMock);
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse({ error: 'INVALID_REQUEST' }, { status: 400 }))
-      .mockResolvedValueOnce(jsonResponse({ asset, quota: quota() }));
-    // Every PRO Worker the recovery floor allows accepts the duration, so the
-    // completion is never resent without it.
-    await expect(
-      client.completeMedia({
-        code: ROOM_CODE,
-        assetId: ASSET_ID,
-        idempotencyKey: IDEMPOTENCY_KEY,
-        durationSeconds: 123.45,
-      }),
-    ).rejects.toMatchObject({ code: 'INVALID_REQUEST', status: 400 });
-    expect(fetchMock).toHaveBeenCalledOnce();
-    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
-      durationSeconds: 123.45,
-    });
-    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('idempotency-key')).toBe(
-      IDEMPOTENCY_KEY,
-    );
-  });
-
   it.each([
     [403, 'PERMISSION_DENIED'],
     [409, 'CONFLICT'],
     [500, 'INTERNAL_ERROR'],
-    [400, 'OTHER_ERROR'],
-  ])('does not strip duration on unrelated completion rejection %s/%s', async (status, error) => {
+    [400, 'INVALID_REQUEST'],
+  ])('sends a completion refused with %s/%s only once, with no body', async (status, error) => {
     const fetchMock = vi.fn<typeof fetch>();
     const client = new ProRoomApiClient({ fetch: fetchMock });
     await establishPresence(client, fetchMock);
@@ -2956,28 +2959,14 @@ describe('PRO room private media API', () => {
         code: ROOM_CODE,
         assetId: ASSET_ID,
         idempotencyKey: IDEMPOTENCY_KEY,
-        durationSeconds: 10,
       }),
     ).rejects.toMatchObject({ status, code: error });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBeUndefined();
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('idempotency-key')).toBe(
+      IDEMPOTENCY_KEY,
+    );
   });
-
-  it.each([0, -1, NaN, Infinity, 604801])(
-    'rejects invalid upload duration %s before a request',
-    async (durationSeconds) => {
-      const fetchMock = vi.fn<typeof fetch>();
-      const client = new ProRoomApiClient({ fetch: fetchMock });
-      await expect(
-        client.completeMedia({
-          code: ROOM_CODE,
-          assetId: ASSET_ID,
-          idempotencyKey: IDEMPOTENCY_KEY,
-          durationSeconds,
-        }),
-      ).rejects.toMatchObject({ code: 'INVALID_REQUEST' });
-      expect(fetchMock).not.toHaveBeenCalled();
-    },
-  );
 
   it('reports decoded duration with exact asset identity and an abortable request', async () => {
     const fetchMock = vi.fn<typeof fetch>();

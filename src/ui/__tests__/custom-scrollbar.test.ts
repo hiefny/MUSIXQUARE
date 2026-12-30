@@ -3161,7 +3161,6 @@ describe('compact-landscape scrollbar ownership contract', () => {
       'setup-code-area',
       'setup-join-area',
       'setup-auto-join-area',
-      'setup-role-area',
       'account-dialog-content',
     ]) {
       const owner = parsed.getElementById(id);

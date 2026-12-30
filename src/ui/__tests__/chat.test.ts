@@ -5120,7 +5120,7 @@ describe('Chat Module', () => {
       const { initChat } = await import('../chat.ts');
       const { t } = await import('../../i18n/index.ts');
       initChat();
-      addNoticeChatMessage('', 'fresh notice');
+      addNoticeChatMessage('HOST', 'fresh notice');
       // An open phone sheet makes its handle a button.
       drawer.firstElementChild!.setAttribute('role', 'button');
       const banner = document.getElementById('chat-pinned-notice')!;
@@ -5132,7 +5132,7 @@ describe('Chat Module', () => {
         await Promise.resolve();
 
         expect(document.getElementById('chat-pinned-notice-label')?.textContent).toBe(
-          'ja:chat.cmd_notice_prefix · ja:chat.system_sender',
+          'ja:chat.cmd_notice_prefix · HOST',
         );
         expect(banner.classList.contains('notice-attention-hint')).toBe(false);
         expect(drawer.getAttribute('aria-label')).toBe('ja:chat.title');
@@ -6342,6 +6342,10 @@ describe('Chat Module', () => {
         ]);
         const clear = vi.fn();
         bus.on('chat:clear-all', clear);
+        const noticeShown = vi.fn();
+        bus.on('chat:message-rendered', (...[, , , kind]) => {
+          if (kind === 'notice') noticeShown();
+        });
         const input = renderSendShell(text);
         proRealtimeMocks.send.mockReturnValueOnce(false);
         const { sendChatMessage } = await import('../chat.ts');
@@ -6355,7 +6359,7 @@ describe('Chat Module', () => {
         expect(getState('network.chatFrozen')).toBe(false);
         expect(getState('network.filterEnabled')).toBe(false);
         expect(getState('network.slowmodeSeconds')).toBe(0);
-        expect(botProtocolMocks.rememberPinnedNotice).not.toHaveBeenCalled();
+        expect(noticeShown).not.toHaveBeenCalled();
         expect(clear).not.toHaveBeenCalled();
         sendChatMessage();
         expect(proRealtimeMocks.send).toHaveBeenCalledTimes(2);
@@ -6364,8 +6368,7 @@ describe('Chat Module', () => {
         if (text === '/filter on') expect(getState('network.filterEnabled')).toBe(true);
         if (text === '/slowmode 5') expect(getState('network.slowmodeSeconds')).toBe(5);
         if (text === '/clear') expect(clear).toHaveBeenCalledOnce();
-        if (text.startsWith('/notice '))
-          expect(botProtocolMocks.rememberPinnedNotice).toHaveBeenCalledOnce();
+        if (text.startsWith('/notice ')) expect(noticeShown).toHaveBeenCalledOnce();
         if (text.startsWith('/w'))
           expect(document.querySelectorAll('.chat-bubble.mine')).toHaveLength(1);
         input.textContent = text;

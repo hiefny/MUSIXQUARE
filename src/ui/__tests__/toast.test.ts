@@ -6,8 +6,8 @@ import { parse as parseCss, type AtRule, type Rule } from 'postcss';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { COMPACT_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
-import { resetState, setState } from '../../core/state.ts';
-import type { DataConnection, StandardOperatorFileUplinkProgress } from '../../types/index.ts';
+import { resetState } from '../../core/state.ts';
+import type { StandardOperatorFileUplinkProgress } from '../../types/index.ts';
 import { initToast, showToast, showLoader, updateLoader } from '../toast.ts';
 import { __resetModalStackForTests, syncOverlayState } from '../dom.ts';
 
@@ -449,134 +449,18 @@ describe('standard operator file uplink feedback', () => {
     });
   });
 
-  it('maps terminal errors and does not replay a duplicate terminal toast', () => {
-    setState('network.appRole', 'guest');
-    const hostConnection: DataConnection = {
-      peer: 'host',
-      open: true,
-      send: vi.fn(),
-      close: vi.fn(),
-      on: () => undefined,
-    };
-    setState('network.hostConn', hostConnection);
-    setState('network.isOperator', true);
-    setState('network.standardRoomCapabilities', ['asset.upload']);
-    const revoked = uplinkProgress();
-    bus.emit('standard-room:operator-file-uplink-progress', {
-      ...revoked,
-      phase: 'error',
-      code: 'operator-revoked',
-    });
-    expect(document.getElementById('toast-msg')!.innerText).toBe(
-      'Media management permission required',
-    );
-
-    const invalid = uplinkProgress();
-    bus.emit('standard-room:operator-file-uplink-progress', {
-      ...invalid,
-      phase: 'error',
-      code: 'invalid-file',
-    });
-    expect(document.getElementById('toast-msg')!.innerText).toBe('No supported audio files to add');
-
-    const tooLarge = uplinkProgress();
-    bus.emit('standard-room:operator-file-uplink-progress', {
-      ...tooLarge,
-      phase: 'error',
-      code: 'file-too-large',
-    });
-    expect(document.getElementById('toast-msg')!.innerText).toBe('File too large (200 MB max)');
-
-    const busy = uplinkProgress();
-    bus.emit('standard-room:operator-file-uplink-progress', {
-      ...busy,
-      phase: 'error',
-      code: 'host-busy',
-    });
-    expect(document.getElementById('toast-msg')!.innerText).toBe(
-      'Host is processing another file\nTry again soon',
-    );
-
-    const full = uplinkProgress();
-    bus.emit('standard-room:operator-file-uplink-progress', {
-      ...full,
-      phase: 'error',
-      code: 'queue-full',
-    });
-    expect(document.getElementById('toast-msg')!.innerText).toBe('The playlist is full');
-
-    const network = uplinkProgress();
-    const terminal: StandardOperatorFileUplinkProgress = {
-      ...network,
-      phase: 'error',
-      code: 'upload-failed',
-    };
-    bus.emit('standard-room:operator-file-uplink-progress', terminal);
-    expect(document.getElementById('toast-msg')!.innerText).toBe('A network error occurred');
-
-    vi.advanceTimersByTime(1500);
-    bus.emit('standard-room:operator-file-uplink-progress', terminal);
-    vi.advanceTimersByTime(500);
-    expect(document.getElementById('toast')!.classList.contains('show')).toBe(false);
-  });
-
-  it('says why an upload ended when only its permission was taken', () => {
-    setState('network.isOperator', true);
-    setState('network.standardRoomCapabilities', ['effects.control']);
+  // Why a file did not make it stands in one window at the end of its batch.
+  it.each([
+    ['error', 'upload-failed'],
+    ['error', 'queue-full'],
+    ['aborted', 'operator-revoked'],
+    ['aborted', 'connection-lost'],
+    ['aborted', 'cancelled'],
+  ] as const)('closes the progress quietly when an upload ends as %s: %s', (phase, code) => {
     const progress = uplinkProgress();
     bus.emit('standard-room:operator-file-uplink-progress', progress);
-    bus.emit('standard-room:operator-file-uplink-progress', {
-      ...progress,
-      phase: 'aborted',
-      code: 'operator-revoked',
-    });
-
-    expect(document.getElementById('toast-msg')!.innerText).toBe(
-      'Media management permission required',
-    );
-  });
-
-  it('does not duplicate the normal operator-revoked toast for an active uplink', () => {
-    setState('network.isOperator', true);
-    const progress = uplinkProgress();
-    bus.emit('standard-room:operator-file-uplink-progress', progress);
-    setState('network.isOperator', false);
-    bus.emit('standard-room:operator-file-uplink-progress', {
-      ...progress,
-      phase: 'aborted',
-      code: 'operator-revoked',
-    });
-
-    expect(document.getElementById('toast')!.classList.contains('show')).toBe(false);
-  });
-
-  it('names a lost network only when the link was not given up on purpose', () => {
-    const lose = (): void => {
-      const progress = uplinkProgress();
-      bus.emit('standard-room:operator-file-uplink-progress', progress);
-      bus.emit('standard-room:operator-file-uplink-progress', {
-        ...progress,
-        phase: 'aborted',
-        code: 'connection-lost',
-      });
-    };
-    setState('network.isIntentionalDisconnect', true);
-    lose();
-    expect(document.getElementById('toast')!.classList.contains('show')).toBe(false);
-
-    setState('network.isIntentionalDisconnect', false);
-    lose();
-    expect(document.getElementById('toast-msg')!.innerText).toBe('A network error occurred');
-  });
-
-  it('closes quietly when the user cancels', () => {
-    const progress = uplinkProgress();
-    bus.emit('standard-room:operator-file-uplink-progress', progress);
-    bus.emit('standard-room:operator-file-uplink-progress', {
-      ...progress,
-      phase: 'aborted',
-      code: 'cancelled',
-    });
+    expect(document.getElementById('main-header')!.classList.contains('loading')).toBe(true);
+    bus.emit('standard-room:operator-file-uplink-progress', { ...progress, phase, code });
 
     expect(document.getElementById('main-header')!.classList.contains('loading')).toBe(false);
     expect(document.getElementById('toast')!.classList.contains('show')).toBe(false);

@@ -3,12 +3,14 @@ import {
   type SystemAudioEndReason,
 } from '../../cloudflare/pro-room-session-contract.ts';
 import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
+import { hasExactKeys } from '../core/room-effects.ts';
 import type {
   DevicePlatform,
   PlaylistSlotSummary,
   PlaylistSlotsSummary,
   QueueItemId,
 } from '../types/index.ts';
+import { MIME_RE, OPAQUE_ID_RE, SHA256_RE } from './asset-rules.ts';
 import {
   capabilitiesForProRoomRole,
   isProRoomSystemAudioDirectPublication,
@@ -43,9 +45,6 @@ const MAX_DISPLAY_NAME_LENGTH = 64;
 const QUEUE_ITEM_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const YOUTUBE_PLAYLIST_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
-const OPAQUE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{15,127}$/;
-const MIME_RE = /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$/;
-const SHA256_RE = /^(?:[a-f0-9]{64}|[A-Za-z0-9_-]{43})$/;
 const SYSTEM_AUDIO_PUBLIC_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{15,127}$/;
 const MAX_SYSTEM_AUDIO_TRACK_NAME_LENGTH = 160;
 const MAX_SYSTEM_AUDIO_MID_LENGTH = 64;
@@ -65,23 +64,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Matches the existing queue model's UUID v4 identity convention without importing UI state. */
 export function isProRoomQueueItemId(value: unknown): value is QueueItemId {
   return typeof value === 'string' && QUEUE_ITEM_ID_RE.test(value);
-}
-
-function hasExactKeys(record: Record<string, unknown>, keys: readonly string[]): boolean {
-  const actual = Object.keys(record);
-  return actual.length === keys.length && actual.every((key) => keys.includes(key));
-}
-
-function hasExactKeysWithOptionals(
-  record: Record<string, unknown>,
-  required: readonly string[],
-  optional: readonly string[],
-): boolean {
-  const allowed = [...required, ...optional];
-  return (
-    required.every((key) => Object.prototype.hasOwnProperty.call(record, key)) &&
-    Object.keys(record).every((key) => allowed.includes(key))
-  );
 }
 
 function isRevision(value: unknown): value is number {
@@ -205,7 +187,7 @@ function cloneOptionalMetadata(
 
 function parseSystemAudioTrack(value: unknown): ProRoomSystemAudioPublicationTrack | null {
   if (!isRecord(value)) return null;
-  if (!hasExactKeysWithOptionals(value, ['trackName'], ['mid'])) return null;
+  if (!hasExactKeys(value, ['trackName'], ['mid'])) return null;
   const trackName = parseTrimmedString(value.trackName, MAX_SYSTEM_AUDIO_TRACK_NAME_LENGTH);
   const mid =
     value.mid === undefined
@@ -262,7 +244,7 @@ export function isSystemAudioEndReason(value: unknown): value is SystemAudioEndR
 export function parseProRoomSystemAudioState(value: unknown): ProRoomSystemAudioState | null {
   if (!isRecord(value)) return null;
   if (
-    !hasExactKeysWithOptionals(
+    !hasExactKeys(
       value,
       [
         'generation',
@@ -360,11 +342,11 @@ export function parseProRoomPlaylistItem(value: unknown): ProRoomPlaylistWireIte
   if (!isOptionalBoundedString(value.artist)) return null;
   if (!isOptionalBoundedString(value.thumbnail)) return null;
 
-  if (!hasExactKeysWithOptionals(value, requiredBase, optionalBase)) return null;
+  if (!hasExactKeys(value, requiredBase, optionalBase)) return null;
   if (!isRecord(value.source)) return null;
 
   if (value.source.kind === 'youtube') {
-    if (!hasExactKeysWithOptionals(value.source, ['kind', 'videoId'], ['playlistId', 'videoIds'])) {
+    if (!hasExactKeys(value.source, ['kind', 'videoId'], ['playlistId', 'videoIds'])) {
       return null;
     }
     if (
@@ -411,11 +393,7 @@ export function parseProRoomPlaylistItem(value: unknown): ProRoomPlaylistWireIte
 
   if (value.source.kind === 'pro-r2') {
     if (
-      !hasExactKeysWithOptionals(
-        value.source,
-        ['kind', 'assetId', 'version', 'byteLength', 'mime'],
-        ['sha256'],
-      )
+      !hasExactKeys(value.source, ['kind', 'assetId', 'version', 'byteLength', 'mime'], ['sha256'])
     ) {
       return null;
     }

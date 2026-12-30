@@ -111,7 +111,6 @@ const READ_ALLOWLIST = new Map<string, ReadAllowance>([
   ['src/ui/setup.ts', { appRole: 1, isOperator: 0, reason: 'compatibility-consumer' }],
   ['src/ui/setup-guest.ts', { appRole: 1, isOperator: 0, reason: 'compatibility-consumer' }],
   ['src/ui/setup-host.ts', { appRole: 2, isOperator: 0, reason: 'compatibility-consumer' }],
-  ['src/ui/setup-shared.ts', { appRole: 1, isOperator: 0, reason: 'compatibility-consumer' }],
   ['src/youtube/player.ts', { appRole: 3, isOperator: 0, reason: 'standard-fenced' }],
 ]);
 
@@ -274,8 +273,8 @@ const CALLSITE_FINGERPRINTS = new Map<string, readonly string[]>([
       "read:appRole @ callback-call:setManagedTimer(\"peer-disconnect-grace\")#1 :: variable role = getState('network.appRole') => consumers [role -> if (role !== 'host' && role !== 'guest') | role -> if (role === 'guest') | role -> if (role === 'host') | role -> variable code = role === 'guest' ? getState('network.lastJoinCode') : '']",
       "read:appRole @ callback-call:setManagedTimer(\"setup-cancel-intent-reset\")#1 :: if (getState('network.appRole') === 'idle' && !getState('setup.sessionStarted'))",
       "read:appRole @ function:isNetworkInitStillActive :: variable appRole = getState('network.appRole') => consumers [appRole -> return appRole === 'guest' && getState('network.isConnecting') | appRole -> return appRole === 'host']",
-      "write-object:appRole @ function:leaveSession :: 'network.appRole': 'idle'",
-      "write-object:isOperator @ function:leaveSession :: 'network.isOperator': false",
+      "write-object:appRole @ function:leaveSession :: 'network.appRole': first.network.appRole",
+      "write-object:isOperator @ function:leaveSession :: 'network.isOperator': first.network.isOperator",
     ],
   ],
   [
@@ -420,7 +419,7 @@ const CALLSITE_FINGERPRINTS = new Map<string, readonly string[]>([
       // volume label; no new legacy authority decision or subscription.
       'event:appRole @ function:initPlayerControls :: _busScope.on("state:network.appRole", () => { updateRoleBadge(); syncVolumeAuthorityUI(); syncMediaSourceButtonAuthority(); syncQueueModeButtonAuthority(); syncPlayButtonAuthority(); syncMainSyncButtonState(); })',
       'event:appRole @ function:initPlayerControls :: _busScope.on("state:network.appRole", closeManualSyncIfInvalid)',
-      'event:isOperator @ function:initPlayerControls :: _busScope.on("state:network.isOperator", (isOperator) => { if (!isOperator && isProRoomTrackChangeIntentPending()) { clearProRoomTrackChangeIntent(); } syncMediaSourceButtonAuthority(); syncQueueModeButtonAuthority(); syncPlayButtonAuthority(); syncVolumeAuthorityUI(); })',
+      'event:isOperator @ function:initPlayerControls :: _busScope.on("state:network.isOperator", () => { syncMediaSourceButtonAuthority(); syncQueueModeButtonAuthority(); syncPlayButtonAuthority(); syncVolumeAuthorityUI(); })',
       "read:appRole @ function:getConnectedDeviceCount :: variable appRole = getState('network.appRole') => consumers [appRole -> if (!hostConn && (appRole === 'host' || sessionStarted || peerConnected > 0))]",
       "read:appRole @ function:handleLogoReturnToMain :: variable appRole = getState('network.appRole') => consumers [appRole -> variable hasSession = !!(hostConn || appRole === 'host')]",
       "read:appRole @ function:syncPlayButtonAuthority :: variable roomAuthorityApplies = context.kind === 'pro' || getState('network.appRole') !== 'idle' => consumers [roomAuthorityApplies -> variable hasAuthority = !roomAuthorityApplies || hasRoomCapability('playback.control')]",
@@ -465,12 +464,6 @@ const CALLSITE_FINGERPRINTS = new Map<string, readonly string[]>([
       "read:appRole @ function:proceedToHostCode :: variable appRole = getState('network.appRole') => consumers [appRole -> if (appRole !== 'host')]",
       "read:appRole @ function:startSessionFromHost :: variable appRole = getState('network.appRole') => consumers [appRole -> if (appRole !== 'host' || getState('setup.sessionStarted'))]",
       "write-direct:appRole @ function:startHostFlow :: setState('network.appRole', 'host')",
-    ],
-  ],
-  [
-    'src/ui/setup-shared.ts',
-    [
-      "read:appRole @ function:handleSetupRolePreview :: variable appRole = getState('network.appRole') => consumers [appRole -> if (appRole !== 'guest' && appRole !== 'host')]",
     ],
   ],
   [
@@ -1341,25 +1334,6 @@ export function assertRoomAuthorityBoundaries(
     snapshotLegacyReads: 0,
     proSnapshotLegacyReads: 0,
   };
-}
-
-export function collectRoomAuthorityCallsiteFingerprints(
-  sources: ReadonlyMap<string, string>,
-): ReadonlyMap<string, readonly string[]> {
-  const findings: string[] = [];
-  const fingerprints = new Map<string, readonly string[]>();
-  for (const [relPath, source] of sources) {
-    const analysis = analyzeSource(relPath, source, findings);
-    if (analysis.fingerprints.length > 0) fingerprints.set(relPath, analysis.fingerprints);
-  }
-  if (findings.length > 0) {
-    throw new Error(
-      `Cannot collect room-authority fingerprints:\n${findings
-        .map((finding) => `  - ${finding}`)
-        .join('\n')}`,
-    );
-  }
-  return fingerprints;
 }
 
 function main(): void {

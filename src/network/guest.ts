@@ -454,7 +454,7 @@ export function joinSession(
     clearManagedTimer(bootstrapTimerName);
     connectionEstablished = true;
     // The APPLIED frame was accepted by the same ordered control channel first;
-    // an older host finishes its strict bootstrap before seeing private frames.
+    // the host ends the join at any other frame before APPLIED.
     conn.startBulkFlowControl?.();
     if (!conn.open || !isCurrentGuestJoin(joinEpoch) || getState('network.hostConn') !== conn) {
       return;
@@ -974,7 +974,7 @@ function normalizeStandardGrantCapabilities(value: unknown): RoomCapability[] {
 function handleOperatorGrant(data: Record<string, unknown>, conn?: DataConnection): void {
   // Drop frames not arriving via hostConn. Without this, a peer can inject
   // {type:'operator-grant'} to flip the target's
-  // network.isOperator=true client-side. Host-side verifyOperator in sync.ts
+  // network.isOperator=true client-side. Host-side verifyOperator in protocol.ts
   // blocks actual privilege escalation, but the UI flip exposes OP
   // controls and shows a fake "OP granted" toast — sociotechnical confusion
   // + potential request flood as the user clicks newly-visible OP actions.
@@ -989,10 +989,9 @@ function handleOperatorGrant(data: Record<string, unknown>, conn?: DataConnectio
   returningAnonymousAdministrator = null;
   setState('network.standardRoomCapabilities', capabilities);
   setState('network.isOperator', true);
-  // `silent` was added compatibly: older hosts omit it, so transition
-  // de-duplication remains the fallback during a rolling deployment. Current
-  // hosts mark bootstrap/identity/capability projections silent and reserve
-  // an unsilenced false -> true transition for a real room-owner grant.
+  // The host marks bootstrap and identity projections silent. A grant that is
+  // not silent can also only change the capabilities of an administrator, so
+  // the toast belongs to a real false -> true transition.
   if (!wasOperator && data.silent !== true && !isOwnerProjection) {
     showToast(t('network.op_granted'));
   }

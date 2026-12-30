@@ -41,13 +41,10 @@ const de: Record<I18nKey, string> = {
   'common.pause': 'Pause',
   'setup.carousel_pause': 'Automatischen Folienwechsel pausieren',
   'setup.carousel_dot_aria': 'Folie {{current}} von {{total}}',
-  'common.message': 'Nachricht',
   'common.mix': 'Mix',
   'common.wait': 'Moment...',
   'common.guest': 'Gast',
   'common.help': 'Hilfe',
-  'common.increase': 'Erhöhen',
-  'common.decrease': 'Verringern',
   'common.done': 'Fertig',
   'common.sync': 'Sync',
   'common.on': 'Ein',
@@ -156,9 +153,6 @@ const de: Record<I18nKey, string> = {
     'Hinweis-, Beitritts-, Austritts- und Berührungstöne ein- oder ausschalten.',
   'settings.reverb_desc': 'Nachhall und Räumlichkeit des Klangs anpassen.',
   'settings.eq_desc': 'Die Klangfarbe anpassen. Zusammen mit der Lautstärkeregelung verwenden.',
-  'settings.surround_desc': 'Erhöht die Trennung für einen räumlicheren Klang.',
-  'settings.bass_desc': 'Erzeugt tiefe Frequenzen für mehr Druck.',
-  'settings.exciter_desc': 'Erzeugt sehr hohe Frequenzen für mehr Klarheit.',
   'settings.role_center_desc':
     'Dieses Gerät dient als Center-Lautsprecher.\nStelle es in die Mitte.',
   'settings.role_left_desc': 'Dieses Gerät dient als linker Lautsprecher.\nStelle es links auf.',
@@ -199,9 +193,6 @@ const de: Record<I18nKey, string> = {
   'settings.eq_off': 'Aus',
   'settings.lowpass': 'Tiefpass',
   'settings.highpass': 'Hochpass',
-  'settings.surround_title': 'Virtueller Surround',
-  'settings.bass_title': 'Virtueller Bass',
-  'settings.exciter_title': 'Virtuelle Höhen',
   'settings.subwoofer_adjust': 'Subwoofer-Grenzfrequenz',
   'settings.subwoofer_cutoff': 'Subwoofer-Grenzfrequenz',
   'settings.default_0pct': 'Standard 0%',
@@ -261,7 +252,6 @@ const de: Record<I18nKey, string> = {
   'player.select_media': 'Medium zum Abspielen auswählen',
   'player.play_together': 'Synchrone Wiedergabe',
   'player.play_speakers': 'Als Lautsprecher nutzen',
-  'player.auto_sync_label': 'Auto (ms)',
   'player.manual_sync_label': 'Manueller Sync (ms)',
 
   // Playlist
@@ -298,14 +288,11 @@ const de: Record<I18nKey, string> = {
   'playlist.copy_action': 'Kopieren',
   'playlist.move_action': 'Verschieben',
   'playlist.video_fallback': 'Wird geladen...',
-  'playlist.track_fallback': 'Titel {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Abspielen, um die vollständige Titelliste zu laden',
   'playlist.host_answer_pending': 'Warten auf Antwort vom Host-Gerät',
   'playlist.queue_full': 'Die Playlist ist voll',
   'playlist.mutation_retry': 'Die Playlist wurde geändert\nBitte versuche es erneut',
-  'transfer.host_busy':
-    'Der Host verarbeitet gerade eine andere Datei\nBitte versuche es gleich noch einmal',
 
   // Connect
   'connect.qr_title': 'Per QR oder Link einladen',
@@ -327,7 +314,6 @@ const de: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Wiedergabe steuern',
   'connect.permission_members_kick': 'Mitglieder entfernen',
   'connect.permission_chat_notice': 'Chat-Ankündigungen senden',
-  'connect.permission_inherited': 'Enthalten',
   'connect.kick_member_message': 'Alle als {{name}} verbundenen Geräte entfernen?',
   'connect.device_toggle': 'Verbundene Geräte von {{name}}',
   'connect.device_label': 'Gerät ({{platform}}, {{code}})',
@@ -339,7 +325,6 @@ const de: Record<I18nKey, string> = {
   'connect.kick_title': 'Gerät entfernen',
   'connect.kick_message': '{{name}} aus dem Raum entfernen?',
   'connect.kick_yes': 'Entfernen',
-  'connect.kick_no': 'Nein',
   'connect.kicked_title': 'Entfernt',
   'connect.kicked_message': 'Der Host oder ein Administrator hat dich entfernt.',
   'connect.copy_invite_link': 'Einladung kopieren',
@@ -360,7 +345,6 @@ const de: Record<I18nKey, string> = {
     'Der Host hat ein Raumpasswort festgelegt. Gib es ein, um wieder beizutreten.',
   'connect.pin_changed_removed_message':
     'Der Host hat das Raumpasswort geändert. Gib das neue Passwort ein, um wieder beizutreten.',
-  'connect.signaling_healthy': 'Raumserver online',
   'connect.signaling_expired': 'Raumverbindung beendet',
   'connect.signaling_expired_detail':
     'Die Frist zum Wiederverbinden mit diesem Raum ist abgelaufen.\nDie aktuelle Wiedergabe läuft weiter. Wenn du erneut beitrittst, wirst du vom aktuellen Raum getrennt und die Wiedergabe wird gestoppt.',
@@ -368,17 +352,11 @@ const de: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Wird neu verbunden…',
   'connect.signaling_failed': 'Serververbindung fehlgeschlagen',
   'connect.signaling_recover_action': 'Neu verbinden',
-  'connect.signaling_recovery_wait': 'Der Raumserver wird erneut geprüft.',
-  'connect.signaling_reconnecting':
-    'Verbindung zum Raumserver wird wiederhergestellt · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Verbindung zum Raumserver wiederhergestellt.',
   'connect.signaling_exhausted':
     'Der Raumserver antwortet nicht.\nNeue Teilnehmer können sich nicht verbinden.',
   'connect.signaling_exhausted_device':
     'Der Raumserver antwortet nicht.\nBitte prüfe deine Internetverbindung.',
   'connect.signaling_retry': 'Wiederholen',
-  'connect.signaling_restart': 'Raum neu starten',
-  'connect.signaling_new_room': 'Neuen Raum starten',
 
   // Setup and demo
   'setup.host_button': 'Raum erstellen',
@@ -391,9 +369,6 @@ const de: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Du kannst die Tour jederzeit über die Hilfe starten',
   'demo.track_info': 'Titelinfo',
   'demo.exit': 'Tour beenden',
-  'demo.credit': 'Demo-Titel',
-  'demo.role_title': 'Rolle dieses Geräts festlegen',
-  'demo.effects_title': 'Effekte ausprobieren',
   'demo.reverb': 'Hall',
   'demo.bass_boost': 'Bassboost',
   'demo.treble_boost': 'Höhenboost',
@@ -428,8 +403,6 @@ const de: Record<I18nKey, string> = {
   'setup.change_later': 'Du kannst es später in den Einstellungen ändern.',
   'setup.welcome_title': 'Willkommen',
   'setup.join_session_subtitle': 'Du trittst gleich Raum {{code}} bei.',
-  'setup.select_role': 'Bitte wähle eine Rolle',
-  'setup.select_role_alt': 'Bitte wähle eine Rolle',
   'setup.greeting': 'Hallo!',
   'setup.hello_select_role': 'Erstelle einen Raum oder tritt einem bei.',
   'setup.enter_code': '6-stelligen Einladungscode eingeben',
@@ -451,17 +424,14 @@ const de: Record<I18nKey, string> = {
   'help.need_help': 'Brauchst du Hilfe?',
   'help.install_app': 'Web-App installieren',
   'help.local_recommended': 'Lokales Netzwerk empfohlen',
-  'help.connect_all_wifi': 'Verbindungen im selben Netzwerk sind am zuverlässigsten',
   'help.local_file': 'Lokale Datei wählen',
   'help.load_local': 'Lokale Datei laden',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'Im YouTube-Modus sind Rollen und Audioeffekte nicht verfügbar.',
   'help.media_synced_detail':
     'Das ausgewählte Medium wird gleichzeitig auf allen verbundenen Geräten abgespielt.',
-  'help.wifi_hotspot': 'Auch ein Hotspot kann alle ins gleiche Netzwerk bringen',
 
   // YouTube
-  'youtube.enter_link': 'YouTube-Link eingeben',
   'youtube.enter_source': 'YouTube-Link oder Suchbegriff',
   'youtube.enter_link_prompt': 'YouTube-Link oder Suchbegriff eingeben',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -475,7 +445,6 @@ const de: Record<I18nKey, string> = {
   'youtube.load_timeout': 'Das Laden von YouTube hat zu lange gedauert\nBitte erneut versuchen',
   'youtube.invalid_link': 'Ungültiger YouTube-Link',
   'youtube.effects_disabled': 'YouTube gemeinsam ansehen\nErweiterte Audioeffekte sind deaktiviert',
-  'youtube.enter_link_placeholder': 'Video- oder Playlist-Link eingeben',
   'youtube.enter_source_toast': 'YouTube-Link oder Suchbegriff eingeben',
   'youtube.fetching_info': 'Videoinformationen werden geladen...',
   'youtube.fetch_failed': 'Videoinformationen konnten nicht geladen werden',
@@ -483,7 +452,6 @@ const de: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Bis zu 5.000 Videos können hinzugefügt werden',
   'youtube.playlist_name_unknown': 'Du kannst diese Playlist hinzufügen',
   'youtube.playlist_refused_video_added': 'Nur dieses Video wird hinzugefügt, ohne die Playlist',
-  'youtube.enter_link_toast': 'Bitte YouTube-Link eingeben',
   'youtube.tap_to_play': 'ZUM ABSPIELEN TIPPEN',
   'youtube.added_to_playlist': 'Zur Playlist hinzugefügt',
   'youtube.search_button': 'Suchen',
@@ -501,7 +469,6 @@ const de: Record<I18nKey, string> = {
 
   // Network
   'network.disconnected': 'Getrennt',
-  'network.cant_join': 'Raum nicht gefunden.\nBitte prüfe dein Netzwerk.',
   'network.session_full': 'Der Raum ist voll',
   'network.session_full_detail':
     'In diesem Raum sind bereits 100 Geräte verbunden, einschließlich des Hosts.',
@@ -510,7 +477,6 @@ const de: Record<I18nKey, string> = {
   'network.op_ended_by_login': '{{name}} hat keine Administratorrechte mehr',
 
   // Transfer
-  'transfer.demo_loading': 'Demo-Titel wird vom Server geladen...',
   'transfer.demo_loaded': 'Demo-Titel bereit',
   'transfer.demo_load_fail': 'Demo konnte nicht geladen werden',
   'transfer.demo_loading_short': 'Demo-Titel wird geladen...',
@@ -543,7 +509,6 @@ const de: Record<I18nKey, string> = {
     'Die Vorbereitung dauert länger...\nWiederherstellung beim Host wird angefordert',
   'transfer.receiving': 'Empfangen...',
   'transfer.check_conn_type': 'Verbindungstyp wird geprüft...',
-  'transfer.preload_pending': 'Warten auf das Vorladen: {{name}}',
   'transfer.preparing_name': 'Vorbereitung: {{name}}',
   'transfer.recovery_failed':
     'Dateiwiederherstellung fehlgeschlagen\nBitte tritt dem Raum erneut bei',
@@ -567,7 +532,6 @@ const de: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '„Audio teilen“ wurde nicht aktiviert\nBitte erneut versuchen',
   'system_audio.no_audio_window': 'Wähle statt eines Fensters einen Tab oder den ganzen Bildschirm',
   'system_audio.stop': 'Freigabe stoppen',
-  'system_audio.stop_compact': 'Stoppen',
   'system_audio.started':
     'Systemaudio kann eine leichte Verzögerung haben\nStelle diesen Computer so leise wie möglich',
   'system_audio.stopped': 'Systemaudio-Freigabe beendet\nPlaylist wird fortgesetzt',
@@ -613,7 +577,6 @@ const de: Record<I18nKey, string> = {
   'toast.preparing': 'Wird vorbereitet: {{name}}',
   'toast.file_save_error': 'Fehler beim Speichern der Datei: {{name}}',
   'toast.preparing_next': 'Nächster Titel wird vorbereitet... ({{name}})',
-  'toast.file_read_error': 'Dateilesefehler: {{name}}',
   'toast.host_ended_connection': 'Der Host hat die Verbindung beendet',
   'toast.host_background_blocked':
     'Das Host-Gerät ist im Hintergrund\nDu kannst wieder steuern, sobald der Host die App öffnet',
@@ -664,10 +627,6 @@ const de: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Bitte Medien hinzufügen',
   'toast.no_invite_code': 'Noch kein Einladungscode',
   'toast.cant_select_file': 'Datei kann nicht ausgewählt werden',
-  'toast.unsupported_files_excluded': 'Nicht unterstützte Dateien übersprungen: {{count}}',
-  'toast.no_supported_audio_files': 'Keine unterstützten Audiodateien gefunden',
-  'toast.folders_not_added':
-    'Ordner können nicht hinzugefügt werden\nWähle die Dateien im Ordner aus',
   'toast.sync_reset': 'Sync-Versatz zurückgesetzt',
   'toast.stop_sent': 'Stoppanfrage gesendet',
   'toast.hprecision_sync': 'Audio wird vorbereitet…',
@@ -699,7 +658,6 @@ const de: Record<I18nKey, string> = {
 
   // Error
   'error.https_required': 'HTTPS erforderlich: funktioniert nur über eine sichere Verbindung',
-  'error.browser_update': 'Bitte aktualisiere deinen Browser auf eine aktuelle Version.',
   'error.load_failed': 'Laden fehlgeschlagen: {{msg}}',
   'error.track_unplayable': 'Dieser Titel kann nicht abgespielt werden',
   'error.long_file_format': 'Lange Dateien in diesem Format können nicht abgespielt werden',
@@ -708,8 +666,6 @@ const de: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Audio-Engine konnte nicht vorbereitet werden',
   'error.session_create_fail': 'Raum konnte nicht erstellt werden',
   'error.network_generic': 'Ein Netzwerkfehler ist aufgetreten',
-  'error.session_handshake_failed':
-    'Die Verbindung zum Raum konnte nicht hergestellt werden. Lade die Seite auf beiden Geräten neu und versuche es erneut.',
   'error.host_unreachable': 'Keine Verbindung zum Host-Gerät möglich',
   'error.host_disconnected': 'Vom Host getrennt',
   'error.host_conn_error': 'Beim Verbinden mit dem Host ist ein Fehler aufgetreten',
@@ -730,8 +686,6 @@ const de: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Dieser Browser unterstützt keine Echtzeitverbindungen\nVersuche Chrome oder Safari',
   'error.ssl_required': 'Eine sichere Verbindung (HTTPS) ist erforderlich',
-  'error.room_password_required': 'Für diesen Raum ist ein Passwort erforderlich.',
-  'error.room_password_invalid': 'Raumpasswort stimmt nicht überein.',
 
   // Dialog
   'dialog.large_room_file.title': 'Dateifreigabe in einem großen Raum',
@@ -740,9 +694,23 @@ const de: Record<I18nKey, string> = {
   'dialog.continue': 'Fortfahren',
   'dialog.file_drop.title': 'Lokale Dateien hinzufügen',
   'dialog.file_drop.message': '{{count}} Dateien hinzufügen?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} nicht unterstützte Dateien werden nicht hinzugefügt.',
-  'dialog.file_drop.folder_notice': 'Ordner werden nicht hinzugefügt.',
+  'dialog.file_drop.supported_message': '{{count}} unterstützte Dateien hinzufügen?',
+  'dialog.files_not_added.title': '{{count}} Dateien konnten nicht hinzugefügt werden',
+  'dialog.files_not_added.unsupported': 'Format nicht unterstützt',
+  'dialog.files_not_added.playlist_full': 'Playlist voll',
+  'dialog.files_not_added.too_large': 'Über 200 MB',
+  'dialog.files_not_added.empty': 'Leere Datei',
+  'dialog.files_not_added.folder': 'Ordner',
+  'dialog.files_not_added.permission': 'Medienverwaltung nicht erlaubt',
+  'dialog.files_not_added.host_busy': 'Host verarbeitet andere Datei',
+  'dialog.files_not_added.host_silent': 'Keine Antwort vom Host-Gerät',
+  'dialog.files_not_added.offline': 'Keine Internetverbindung',
+  'dialog.files_not_added.interrupted': 'Upload unterbrochen',
+  'dialog.files_not_added.storage_full': 'Zu wenig Speicher im PRO-Raum',
+  'dialog.files_not_added.track_limit': 'Titellimit im PRO-Raum erreicht',
+  'dialog.files_not_added.congestion': 'Vorübergehend überlastet',
+  'dialog.files_not_added.playlist_switched': 'Playlist gewechselt',
+  'dialog.files_not_added.maintenance': 'Dienst wird gerade gewartet',
   'dialog.return_home_title': 'Raum verlassen',
   'dialog.return_home_msg': 'Zum Startbildschirm zurückkehren?',
   'dialog.return_home_detail': 'Du wirst vom aktuellen Raum getrennt.',
@@ -760,8 +728,6 @@ const de: Record<I18nKey, string> = {
     'Wenn die Wiedergabe nicht synchron läuft oder kein Ton zu hören ist, schließe die App vollständig und öffne sie erneut.',
   'dialog.background_resume_host_message':
     'Wenn Sync nicht stimmt oder kein Audio spielt, pausiere die Wiedergabe und starte sie erneut.',
-  'dialog.background_resume_sync_fallback_message':
-    'Wenn die Wiedergabe nicht synchron läuft oder kein Ton zu hören ist, schließe die App vollständig und öffne sie erneut.',
   'dialog.got_it': 'Verstanden',
   'dialog.continue_using': 'Weiter',
   'dialog.leave_session': 'Verlassen',
@@ -829,8 +795,6 @@ const de: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Dieser Link kann nicht mehr verwendet werden',
   'pro.claim_login_title': 'Bitte zuerst anmelden',
   'pro.claim_login_button': 'Anmelden',
-  'pro.claim_login_message':
-    'Melde dich mit dem Konto an, das diesen PRO-Raum besitzen soll, und schließe die Nickname-Einrichtung ab. Der Link bleibt nur im Speicher dieses Tabs.',
   'pro.claim_popup_blocked_message':
     'Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für MUSIXQUARE und versuche es erneut.',
   'pro.claim_existing_account_title': 'Mit dem verknüpften Konto anmelden',
@@ -852,7 +816,8 @@ const de: Record<I18nKey, string> = {
   'pro.suspended_title': 'Dieser PRO-Raum ist derzeit nicht verfügbar',
   'pro.suspended_message':
     'Bitte wende dich an den Raumbesitzer. Wenn dir der Raum gehört, schreib an contact@musixquare.com.',
-  'pro.loading': 'PRO-Raum wird geladen...',
+  'pro.suspended_link_message':
+    'Dieser Link kann nicht mehr verwendet werden. Wenn du einen neuen Link brauchst, schreib an contact@musixquare.com.',
   'pro.reconnecting': 'Verbindung wird wiederhergestellt...',
   'pro.connecting_server': 'Verbindung zum Server wird hergestellt...',
   'pro.pin_title': 'Raumpasswort eingeben',
@@ -901,38 +866,13 @@ const de: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Wenn du hier fortfährst, wird die vorherige Verbindung getrennt.',
   'pro.active_tab_replaced': 'Dieser PRO-Raum ist bereits in einem anderen Tab geöffnet',
   'pro.use_this_tab': 'Hier weiter',
-  'pro.upload.retry_unavailable':
-    'Der Upload kann nicht mehr abgeschlossen werden. Starte einen neuen Upload.',
-  'pro.upload.failed_retryable':
-    'Der Upload konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
   'pro.upload.maintenance': 'Der Dienst wird gerade gewartet. Versuche es etwas später erneut.',
-  'pro.upload.empty_file': 'Eine leere Datei kann nicht hochgeladen werden.',
-  'pro.upload.file_too_large': 'Das Limit von 200 MB pro Datei ist überschritten.',
-  'pro.upload.quota_exceeded':
-    'Im PRO-Raum ist nicht genug Speicherplatz. Lösche einige Titel und versuche es dann erneut.',
-  'pro.upload.playlist_full':
-    'Die Playlist ist voll. Lösche einige Titel und versuche es dann erneut.',
-  'pro.upload.room_capacity':
-    'Dieser PRO-Raum kann keine weiteren Titel aufnehmen. Lösche einige Titel und versuche es dann erneut.',
-  'pro.upload.room_state_limit':
-    'Dieser PRO-Raum kann gerade keine weiteren Änderungen annehmen. Bitte versuche es etwas später erneut.',
-  'pro.upload.pending_limit':
-    'In diesem PRO-Raum sind zu viele Uploads nicht abgeschlossen. Bitte versuche es etwas später erneut.',
-  'pro.upload.playlist_switched':
-    'Eine andere Playlist wurde aktiv, bevor der Upload fertig war. Starte einen neuen Upload.',
-  'pro.upload.permission_required': 'Die Berechtigung zur Medienverwaltung ist erforderlich.',
   'pro.upload.confirming': 'Upload wird abgeschlossen: {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Titel werden hochgeladen: {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Einige Titel konnten nicht hochgeladen werden',
-  'pro.upload.all_failed_title': 'Upload fehlgeschlagen',
-  'pro.upload.batch_failed_message':
-    '{{failed}} von {{total}} angeforderten Titeln konnten nicht hochgeladen werden.',
   'pro.upload.cancel_file': 'Upload von {{name}} abbrechen',
   'pro.upload.confirming_file': 'Upload von {{name}} wird abgeschlossen',
   'pro.downloading': 'Datei wird geladen...',
   'pro.playlist_changing': 'Playlist wird aktualisiert...',
-  'pro.quota_exceeded': 'Der PRO-Raum hat sein Speicherlimit von 1 GB erreicht',
-  'pro.file_too_large': 'Diese Datei überschreitet das Limit von 200 MB pro Datei',
   'pro.room_state_limit':
     'Dieser PRO-Raum kann gerade keine weiteren Änderungen annehmen\nBitte versuche es etwas später erneut',
 
@@ -963,11 +903,9 @@ const de: Record<I18nKey, string> = {
     'Wenn du die Ankündigung für alle entfernst, verschwindet sie auch von den Bildschirmen der anderen.',
   'chat.notice_close_here': 'Nur auf meinem Bildschirm',
   'chat.notice_close_everyone': 'Für alle entfernen',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'Der BOT ist nur in PRO-Räumen verfügbar',
   'chat.bot_processing': 'BOT bearbeitet die Anfrage...',
   'chat.bot_busy': 'Sende es erneut, wenn die aktuelle Anfrage fertig ist',
-  'chat.bot_completed': 'BOT-Anfrage abgeschlossen',
   'chat.bot_failed': 'BOT konnte die Anfrage nicht ausführen',
   'chat.bot_no_results': 'Kein passender Titel gefunden',
   'chat.bot_not_run': 'Ich habe das nicht ausgeführt',
@@ -1089,8 +1027,6 @@ const de: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} hat den Raum verlassen',
   'chat.peer_renamed': '{{old}} heißt jetzt {{name}}',
   'chat.peers_disconnected': '{{count}} Personen haben den Raum verlassen',
-  'chat.participant_connection_unstable_recovering':
-    'Die Verbindung von {{name}} ist instabil. Die Wiederherstellung läuft.',
   'chat.empty_html': 'Noch keine Nachrichten.<br>Sende die erste Nachricht!',
   'chat.msg_truncated': 'Nachricht auf {{max}} Zeichen gekürzt',
   'chat.limit_remaining': 'Verbleibende Zeichen: {{count}}',
@@ -1146,13 +1082,9 @@ export const pluralMessages = {
   'toast.deleted_tracks': { one: '{{count}} Titel gelöscht' },
   'toast.copied_tracks': { one: '{{count}} Titel kopiert' },
   'toast.moved_tracks': { one: '{{count}} Titel verschoben' },
-  'toast.unsupported_files_excluded': {
-    one: '{{count}} nicht unterstützte Datei übersprungen',
-  },
   'dialog.file_drop.message': { one: '{{count}} Datei hinzufügen?' },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} nicht unterstützte Datei wird nicht hinzugefügt.',
-  },
+  'dialog.file_drop.supported_message': { one: '{{count}} unterstützte Datei hinzufügen?' },
+  'dialog.files_not_added.title': { one: '{{count}} Datei konnte nicht hinzugefügt werden' },
   'dialog.return_home_uploads': { one: 'Der Upload von {{count}} Titel wird abgebrochen.' },
   'pro.join_rate_limited': {
     one: 'Zu viele Beitrittsversuche\nVersuche es in {{count}} Minute erneut',

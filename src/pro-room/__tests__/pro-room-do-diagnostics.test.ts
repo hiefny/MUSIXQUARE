@@ -325,7 +325,10 @@ describe('PRO Durable Object admission diagnostics', () => {
     expectPrivateDataAbsent();
   });
 
-  it('records live-tab conflicts and the DELETE presence/current leave route', async () => {
+  it.each([
+    ['a closed page', '/presence/close', 'presence_close'],
+    ['an explicit leave', '/sessions/current/close', 'presence_leave'],
+  ])('records live-tab conflicts and %s', async (_label, path, count) => {
     const { worker } = await fixture();
     const admitted = await join(worker);
     const payload = (await admitted.response.json()) as {
@@ -339,14 +342,65 @@ describe('PRO Durable Object admission diagnostics', () => {
       event: 'presence_active_elsewhere',
       livePresence: 1,
     });
-    const leave = request('/presence/current', undefined, admitted.cookie, 'DELETE');
-    leave.headers.set('x-mxqr-pro-participant-id', payload.snapshot.viewer.participantId);
-    leave.headers.set(
-      'x-mxqr-pro-presence-incarnation',
-      payload.snapshot.viewer.presenceIncarnationId,
+    const identity = {
+      expectedParticipantId: payload.snapshot.viewer.participantId,
+      expectedPresenceIncarnationId: payload.snapshot.viewer.presenceIncarnationId,
+    };
+    const idempotencyKey = 'diagnostic-close-request-0001';
+    const leave = request(
+      path,
+      count === 'presence_close' ? { idempotencyKey, ...identity } : identity,
+      admitted.cookie,
     );
+    leave.headers.set('Content-Type', 'text/plain;charset=UTF-8');
     expect((await worker.fetch(leave)).status).toBe(200);
-    expect(records('summary')[0]).toMatchObject({ counts: { presence_leave: 1 } });
+    expect(records('summary')[0]).toMatchObject({ counts: { [count]: 1 } });
+    expectPrivateDataAbsent();
+  });
+
+  it('counts the devices that a kick or a new room password put out', async () => {
+    const { worker } = await fixture();
+    worker.room!.ownerMemberId = 'owner_diagnostic_fixture_0001';
+    const owner = await worker.createSessionRecord(
+      'owner',
+      'private-owner',
+      Date.now(),
+      worker.room!.ownerMemberId,
+    );
+    if (!owner) throw new Error('missing owner fixture');
+    worker.joinPresence(owner.session, owner.tokenHash, Date.now());
+    await worker.persist();
+    for (let index = 0; index < 4; index += 1) {
+      expect((await join(worker)).response.status).toBe(200);
+    }
+    const others = Object.values(worker.room!.presence.participants).filter(
+      (participant) => participant.participantId !== owner.session.participantId,
+    );
+    const asOwner = async (path: string, body: unknown) => {
+      const command = request(path, body, `__Host-mxqr_pro_session_${ROOM}=${owner.token}`);
+      command.headers.set('x-mxqr-pro-participant-id', owner.session.participantId);
+      command.headers.set(
+        'x-mxqr-pro-presence-incarnation',
+        owner.session.presenceIncarnationId ?? '',
+      );
+      return (await worker.fetch(command)).status;
+    };
+    expect(await asOwner('/presence/kick', { targetMemberId: others[0]!.memberId })).toBe(200);
+    expect(
+      await asOwner('/presence/kick-device', { targetParticipantId: others[1]!.participantId }),
+    ).toBe(200);
+    expect(await asOwner('/pin', { pin: '87654321' })).toBe(200);
+    // Nobody but the owner is left to put out.
+    expect(await asOwner('/pin', { pin: '87654322' })).toBe(200);
+    expect(records('event')).toEqual([]);
+
+    vi.setSystemTime(1_060_001);
+    await worker.withMutation(() => undefined);
+    expect(records('summary')[0]).toMatchObject({
+      counts: { presence_kick: 2, presence_pin_revoked: 1 },
+      affectedCounts: { presence_kick: 2, presence_pin_revoked: 2 },
+    });
+    expect(JSON.stringify(log.mock.calls)).not.toContain('8765432');
     expectPrivateDataAbsent();
   });
 

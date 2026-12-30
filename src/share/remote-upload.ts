@@ -1,12 +1,8 @@
 import { remoteShareFormat } from '../../cloudflare/remote-share-contract.ts';
-import { getState, setState } from '../core/state.ts';
+import { getState } from '../core/state.ts';
 import { REMOTE_SHARE_MAX_BYTES } from '../core/constants.ts';
 import { uploadWholeObject } from './r2-client.ts';
-import {
-  reserveRemoteTransportMemoryWithinBudget,
-  resolveDecodeMemoryBudget,
-} from '../player/decode-admission.ts';
-import { currentAudioBufferPcmBytes, liveAudioBufferPcmBytes } from '../player/_state.ts';
+import { reserveRemoteTransportMemory } from '../player/decode-admission.ts';
 import { isQueueItemId } from '../player/queue-model.ts';
 import { getPeer } from '../network/peer-state.ts';
 import type { QueueItemId, RemoteFileSharePayload } from '../types/index.ts';
@@ -14,17 +10,19 @@ import type { QueueItemId, RemoteFileSharePayload } from '../types/index.ts';
 interface UploadRemoteFileOptions {
   onUploadProgress?: (progress: number) => void;
   signal?: AbortSignal;
-  /** Keep speculative preload work out of the foreground remote-share UI state. */
-  publishState?: boolean;
 }
 
+/**
+ * Upload one file. The caller publishes any shared state: only it knows whether
+ * this is preload work or the upload that the screen shows.
+ */
 export async function uploadRemoteFile(
   file: File,
   sessionId: number,
   queueItemId: QueueItemId,
   options: UploadRemoteFileOptions = {},
 ): Promise<RemoteFileSharePayload> {
-  const { onUploadProgress, signal, publishState = true } = options;
+  const { onUploadProgress, signal } = options;
 
   if (!Number.isSafeInteger(sessionId) || sessionId <= 0 || !isQueueItemId(queueItemId)) {
     throw new Error('REMOTE_SHARE_INVALID_IDENTITY');
@@ -34,28 +32,10 @@ export async function uploadRemoteFile(
   }
   if (signal?.aborted) throw new Error('REMOTE_SHARE_ABORTED');
 
-  const memoryBudget = resolveDecodeMemoryBudget();
-  const transportReservation = reserveRemoteTransportMemoryWithinBudget(file.size, {
-    budget: memoryBudget,
-    fileName: file.name,
-    retainedPcmBytes:
-      memoryBudget.tier === 'ios' ? liveAudioBufferPcmBytes() : currentAudioBufferPcmBytes(),
-  });
+  const transportReservation = reserveRemoteTransportMemory(file.size);
 
   try {
     const roomId = getState('network.sessionCode') || getState('network.myId') || 'room';
-    if (publishState) {
-      setState('share.remote', {
-        ...getState('share.remote'),
-        upload: {
-          status: 'uploading',
-          progress: 0,
-          objectId: null,
-          expiresAt: null,
-          error: null,
-        },
-      });
-    }
     onUploadProgress?.(0);
 
     const uploaded = await uploadWholeObject(
@@ -75,35 +55,10 @@ export async function uploadRemoteFile(
           return peer.requestRemoteShareUploadAssertion(request, requestSignal);
         },
       },
-      (progress) => {
-        if (publishState) {
-          const remote = getState('share.remote');
-          setState('share.remote', {
-            ...remote,
-            upload: {
-              ...remote.upload,
-              status: 'uploading',
-              progress,
-            },
-          });
-        }
-        onUploadProgress?.(progress);
-      },
+      (progress) => onUploadProgress?.(progress),
       signal,
     );
 
-    if (publishState) {
-      setState('share.remote', {
-        ...getState('share.remote'),
-        upload: {
-          status: 'done',
-          progress: 1,
-          objectId: uploaded.objectId,
-          expiresAt: uploaded.expiresAt,
-          error: null,
-        },
-      });
-    }
     onUploadProgress?.(1);
 
     return {

@@ -2,8 +2,6 @@
 export const roomServiceRoutes = Object.freeze({
   decommission: '/internal/admin/v1/decommission',
   ownerAccountDeleted: '/internal/admin/v1/owner-account-deleted',
-  dispatch: '/internal/developer/v1/dispatch',
-  invalidate: '/internal/developer/v1/invalidate',
 });
 
 // RO-07 tracks uses of this binding separately to enforce a single request builder.

@@ -46,11 +46,7 @@ describe('tooling ESLint and runtime TypeScript profiles', () => {
 
   it.each([
     ['browser/classic-runtime/admin.ts', './tsconfig.browser-classic.json', 2],
-    [
-      'browser/auxiliary-runtime/report-viewer.ts',
-      ['./tsconfig.auxiliary-browser.json', './tsconfig.auxiliary-browser-remote.json'],
-      2,
-    ],
+    ['browser/auxiliary-runtime/report-viewer.ts', './tsconfig.auxiliary-browser.json', 2],
     ['browser/service-worker.ts', './tsconfig.service-worker.json', 2],
     [
       'cloudflare/app-worker.ts',

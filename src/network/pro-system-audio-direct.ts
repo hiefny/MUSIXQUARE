@@ -17,6 +17,8 @@
 
 import { MAX_SYSTEM_AUDIO_DEVICES } from '../core/constants.ts';
 import { log } from '../core/log.ts';
+import { createRandomUuid } from '../core/random-id.ts';
+import { hasExactKeys } from '../core/room-effects.ts';
 import { clearManagedTimer, delay, setManagedTimer } from '../core/timers.ts';
 import {
   onProRoomRealtimeEvent,
@@ -103,6 +105,7 @@ interface DirectOfferSignal extends DirectSignalBase {
   direction: 'publisher';
   phase: 'media';
   description: { type: 'offer'; sdp: string };
+  /** Nothing reads it, but the signaling server refuses an offer without it. */
   trackId: string;
 }
 
@@ -151,7 +154,6 @@ export interface ProSystemAudioDirectInboundSignalContext {
 export interface ProSystemAudioDirectInboundOfferContext extends ProSystemAudioDirectInboundSignalContext {
   kind: 'offer';
   ownerParticipantId: string;
-  trackId: string;
 }
 
 export interface ProSystemAudioDirectTrackReadyEvent {
@@ -336,19 +338,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function hasExactKeys(
-  value: unknown,
-  required: readonly string[],
-  optional: readonly string[] = [],
-): value is Record<string, unknown> {
-  if (!isRecord(value)) return false;
-  const allowed = new Set([...required, ...optional]);
-  return (
-    required.every((key) => Object.prototype.hasOwnProperty.call(value, key)) &&
-    Object.keys(value).every((key) => allowed.has(key))
-  );
-}
-
 function validParticipantId(value: unknown): value is string {
   return typeof value === 'string' && PARTICIPANT_ID_RE.test(value);
 }
@@ -370,6 +359,7 @@ function parseDescription<T extends 'offer' | 'answer'>(
   type: T,
 ): { type: T; sdp: string } | null {
   if (
+    isRecord(value) &&
     hasExactKeys(value, ['type', 'sdp']) &&
     value.type === type &&
     typeof value.sdp === 'string' &&
@@ -392,6 +382,7 @@ function forceDirectStereoSdp(sdp: string): string {
 
 function parseCandidate(value: unknown): RTCIceCandidateInit | null {
   if (
+    !isRecord(value) ||
     !hasExactKeys(value, ['candidate'], ['sdpMid', 'sdpMLineIndex', 'usernameFragment']) ||
     typeof value.candidate !== 'string' ||
     !candidateLineIsLanSafe(value.candidate) ||
@@ -444,8 +435,6 @@ function parseSignal(value: unknown): DirectSignal | null {
     publicationId: value.publicationId,
     negotiationId: value.negotiationId,
   };
-  // The retired two-round-trip protocol's 'probe' offer and answer parse to
-  // null, so a mixed-version pair never builds a route and uses the SFU.
   if (value.kind === 'offer' && value.direction === 'publisher') {
     if (
       value.phase !== 'media' ||
@@ -515,14 +504,6 @@ function signalContext(
     publicationId: signal.publicationId,
     negotiationId: signal.negotiationId,
   };
-}
-
-function randomNegotiationId(): string {
-  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
-  const values = new Uint8Array(16);
-  globalThis.crypto?.getRandomValues?.(values);
-  const suffix = Array.from(values, (value) => value.toString(16).padStart(2, '0')).join('');
-  return `direct_${suffix || `${Date.now()}00000000`}`;
 }
 
 function normalizedTargets(
@@ -1736,7 +1717,7 @@ function createPublisherRoute(
     routeToken,
     generation: session.generation,
     publicationId: session.publicationId,
-    negotiationId: randomNegotiationId(),
+    negotiationId: createRandomUuid(),
     pc,
     probeChannel,
     queuedLocalCandidates: [],
@@ -2585,7 +2566,6 @@ function handleRealtimeFrame(frame: ProServerEventEnvelope | ProRealtimeRelayEnv
         ...context,
         kind: 'offer',
         ownerParticipantId: senderParticipantId,
-        trackId: signal.trackId,
       })
     ) {
       return;

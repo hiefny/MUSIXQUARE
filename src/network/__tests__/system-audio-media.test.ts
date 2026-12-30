@@ -11,6 +11,8 @@ import {
   SFU_CONTROL_REQUEST_TIMEOUT_MS,
   SFU_CONTROL_RESPONSE_MAX_BYTES,
   applySystemAudioPlayoutDelay,
+  errorToDebugString,
+  readMetadataType,
   tuneSystemAudioLanDirectSender,
   tuneSystemAudioMusicSender,
 } from '../system-audio-media.ts';
@@ -37,6 +39,15 @@ function senderReturning(parameters: Partial<RTCRtpSendParameters>, track = make
 }
 
 describe('system-audio media home', () => {
+  it('writes the cause of a failure and the kind of a call as short text', () => {
+    expect(errorToDebugString(new Error('ICE failed'))).toBe('ICE failed');
+    expect(errorToDebugString('call closed')).toBe('call closed');
+
+    expect(readMetadataType({ type: 'system-audio' })).toBe('system-audio');
+    expect(readMetadataType({ type: 7 })).toBe('-');
+    expect(readMetadataType(undefined)).toBe('-');
+  });
+
   it('sets the 0.5 s playout-delay hint on an audio receiver only', () => {
     const audio = receiver({ kind: 'audio' });
     const video = receiver({ kind: 'video' });

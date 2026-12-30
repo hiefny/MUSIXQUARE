@@ -3,8 +3,8 @@
 // The signaling Worker owns storage, sockets and ordering. This module owns
 // only the additive room-password-set wire shape, the two durable record
 // shapes stored under their own keys, and the limiter arithmetic. It must not
-// import the Worker or signaling-protocol.ts (which delegates here), so it
-// stays a dependency leaf shared by the signaling and App Workers.
+// import the Worker or signaling-protocol.ts (which delegates here), so the
+// signaling and App Workers share it without an import cycle.
 //
 // Compatibility: a Worker older than 8.10.0 never reads either storage key and
 // drops a room-password-set frame that carries the membership fields (exact-key
@@ -13,6 +13,8 @@
 // reading a peer-open marker, which the Worker no longer advertises since
 // old-version removal train 3. Room meta v2 and the guest reconnect bindings
 // keep their exact schemas; no contract marker changes.
+
+import { base64UrlEncode as bytesToBase64Url } from './pro-room-crypto.ts';
 
 export const STANDARD_ROOM_PIN_MEMBERSHIP_VERSION = 1 as const;
 export const STANDARD_ROOM_PIN_MEMBERSHIP_KEY = 'standard-room-pin-membership-v1';
@@ -348,12 +350,6 @@ export function clientAddressPrefix(rawIp: string): string {
     .slice(0, 4)
     .map((number) => number.toString(16))
     .join(':')}::/64`;
-}
-
-function bytesToBase64Url(bytes: Uint8Array): string {
-  let raw = '';
-  for (const byte of bytes) raw += String.fromCharCode(byte);
-  return btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
 /** Binds a membership record to one room epoch without storing the secret. */

@@ -640,7 +640,7 @@ describe('RO-01 play-request foreground restart', () => {
     fake.runClock();
     await expect(
       o.context.resumePreparedPlayRequestRestartFromGesture(preparation!.attemptToken),
-    ).resolves.toEqual({ running: true, requiresClockVerification: true });
+    ).resolves.toEqual({ running: true });
     const requirement = o.context.getPlayRequestClockRequirement();
     expect(requirement?.attemptToken).toBe(preparation!.attemptToken);
     const health = o.context.probeAudioContextHealth({
@@ -1061,7 +1061,7 @@ describe('RO-01 gesture resume slower than the 750 ms deadline (fix lane G7)', (
         preparation.attemptToken,
       );
       await vi.advanceTimersByTimeAsync(GESTURE_DEADLINE_MS);
-      await expect(gesture).resolves.toEqual({ running: false, requiresClockVerification: false });
+      await expect(gesture).resolves.toEqual({ running: false });
       expect(o.context.getPlayRequestClockRequirement()).toBeNull();
       expect(preparation.isCurrent()).toBe(true);
       // app.ts's 1 s race has the tap's answer: its wait on the owner starts.
@@ -1158,7 +1158,7 @@ describe('RO-01 resumes from outside the owners (C1-I4 b, d, e)', () => {
       const before = fake.ops.length;
       await expect(
         o.context.resumePreparedPlayRequestRestartFromGesture(preparation.attemptToken),
-      ).resolves.toEqual({ running: true, requiresClockVerification: true });
+      ).resolves.toEqual({ running: true });
       expect(fake.ops.slice(before).filter((op) => op.endsWith('()'))).toEqual(['resume()']);
       expect(o.context.getPlayRequestClockRequirement()?.attemptToken).toBe(
         preparation.attemptToken,
@@ -1346,7 +1346,6 @@ describe('RO-01 the play-request attempt parked again (C1-I13 a)', () => {
     const before = fake.ops.length;
     await expect(o.context.resumePreparedPlayRequestRestartFromGesture(token)).resolves.toEqual({
       running: false,
-      requiresClockVerification: false,
     });
     expect(fake.ops.slice(before)).toEqual([]);
 
@@ -1362,7 +1361,6 @@ describe('RO-01 the play-request attempt parked again (C1-I13 a)', () => {
     const tap = fake.ops.length;
     await expect(o.context.resumePreparedPlayRequestRestartFromGesture(token)).resolves.toEqual({
       running: true,
-      requiresClockVerification: true,
     });
     expect(fake.ops.slice(tap).filter((op) => op.endsWith('()'))).toEqual(['resume()']);
     expect(o.context.confirmPlayRequestAttemptHealth({})).toBe(false);

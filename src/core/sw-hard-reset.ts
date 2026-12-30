@@ -27,7 +27,7 @@ const STARTUP_PROMPT_QUIET_MS = 1_000;
 const ACTIVATION_TIMEOUT_MS = 1_500;
 
 /** How the hard reset's promotion ended (owner decision P3-11 A). */
-type HardResetPromotion = 'activated' | 'timeout' | 'unavailable' | 'none';
+type HardResetPromotion = 'activated' | 'timeout' | 'none';
 
 /**
  * Wait until a controller other than `previousController` takes this page:
@@ -68,12 +68,9 @@ function waitForNewController(
 
 /**
  * The promotion that does not go through the update machine: the hard reset's
- * own SKIP_WAITING, kept by owner decision P3-12 A (2026-10-24). It is the only
- * path where there is no machine (before the window load event, after a failed
+ * own SKIP_WAITING, kept by owner decision P3-12 A (2026-10-24) for a page
+ * without a machine (before the window load event, after a failed
  * registration); the port has then checked that the page's loads are quiet.
- * TEMPORARY: it also runs after the machine's own promotion timed out, until
- * two clean production update cycles have passed; a later Phase 3 release
- * removes that use.
  */
 async function promoteWithoutTheUpdateMachine(signal: AbortSignal): Promise<HardResetPromotion> {
   const serviceWorkers = navigator.serviceWorker;
@@ -144,16 +141,15 @@ export default async function activatePendingServiceWorkerForHardReset(
     'serviceWorker' in navigator ? navigator.serviceWorker.controller : null;
   if (signal.aborted || !previousController) return undefined;
   const claim = claimWaitingWorker();
-  let result: HardResetPromotion =
-    claim === 'promoted' || claim === 'apply-in-flight'
-      ? await waitForNewController(
-          signal,
-          previousController,
-          claim === 'promoted' ? ACTIVATION_TIMEOUT_MS : undefined,
-        )
-      : claim;
-  if (!signal.aborted && (result === 'unavailable' || result === 'timeout')) {
+  let result: HardResetPromotion = 'none';
+  if (claim === 'unavailable') {
     result = await promoteWithoutTheUpdateMachine(signal);
+  } else if (claim !== 'none') {
+    result = await waitForNewController(
+      signal,
+      previousController,
+      claim === 'promoted' ? ACTIVATION_TIMEOUT_MS : undefined,
+    );
   }
   if (result === 'activated') recordServiceWorkerUpdateCompletion();
   return undefined;

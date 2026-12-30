@@ -3064,21 +3064,13 @@ describe('playlist queue identity rendering and actions', () => {
     });
   });
 
-  it('arms an immediate play-control wait after a PRO member requests a row', () => {
-    const hostConn = { open: true, peer: 'coordinator' } as DataConnection;
+  it('asks the host for the row that a Standard room administrator presses', () => {
+    const hostConn = { open: true, peer: 'host' } as DataConnection;
     vi.mocked(safeSend).mockReturnValue(true);
     setState('network.appRole', 'guest');
     setState('network.hostConn', hostConn);
     setState('network.isOperator', true);
-    setState('room.context', {
-      kind: 'pro',
-      roomId: '000001',
-      role: 'member',
-      coordinatorId: 'coordinator',
-      epoch: 1,
-      snapshotRevision: 1,
-      capabilities: ['playback.control'],
-    });
+    setState('network.standardRoomCapabilities', ['playback.control']);
     setState('playlist.items', sampleItems());
     initPlaylistView();
 
@@ -3090,7 +3082,6 @@ describe('playlist queue identity rendering and actions', () => {
       type: MSG.REQUEST_TRACK_CHANGE,
       queueItemId: FILE_A,
     });
-    expect(getState('network.pendingTrackChangeQueueItemId')).toBe(FILE_A);
   });
 
   it('delegates play, select, expansion, and sub-seek actions by queueItemId', async () => {

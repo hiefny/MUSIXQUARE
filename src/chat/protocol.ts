@@ -56,8 +56,6 @@ type PinnedNoticePayload = {
   senderLabel: string;
   text: string;
   ts: number;
-  i18nKey?: string;
-  i18nParams?: Record<string, string | number>;
   attention?: boolean;
 };
 
@@ -89,12 +87,6 @@ function normalizePinnedNoticePayload(data: Record<string, unknown>): PinnedNoti
     ts: typeof data.ts === 'number' ? data.ts : Date.now(),
   };
 
-  if (typeof data.i18nKey === 'string' && data.i18nKey.length < 128) {
-    notice.i18nKey = data.i18nKey;
-  }
-  if (isNoticeParams(data.i18nParams)) {
-    notice.i18nParams = data.i18nParams;
-  }
   if (data.attention === true) notice.attention = true;
 
   return notice;
@@ -144,6 +136,8 @@ type BotChatRequest = {
   expiresAt: number;
 };
 
+// Shared with the authenticated PRO API idempotency-key contract: an opaque,
+// bounded token that never contains a room or participant identity.
 const BOT_REQUEST_ID_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
 const BOT_REQUEST_TTL_MS = 60_000;
 const BOT_REQUEST_MAX_ITEMS = 100;
@@ -292,7 +286,7 @@ export function beginLocalBotChatRequest(
   return true;
 }
 
-/** Complete the local BOT bubble and relay one terminal result through chat authority. */
+/** Complete the local BOT bubble and tell the room its one terminal result. */
 export function publishBotChatResult(
   requestId: string,
   result: BotChatResult,
@@ -311,21 +305,11 @@ export function publishBotChatResult(
       : localizeBotChatResult(normalized);
   if (!completeBotChatRequest(requestId, normalized, roomId, text)) return false;
 
-  const frame = {
-    type: MSG.CHAT_BOT_RESULT,
+  sendProRoomRealtime('chat', {
+    kind: 'bot-result',
     requestId,
-    senderId: myId,
     result: normalized,
-  } as const;
-  const hostConn = getState('network.hostConn');
-  if (getRoomContext().kind === 'pro') {
-    sendProRoomRealtime('chat', {
-      kind: 'bot-result',
-      requestId,
-      result: normalized,
-    });
-  } else if (hostConn) safeSend(hostConn, frame);
-  else broadcast(frame);
+  });
   return true;
 }
 
@@ -375,8 +359,9 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
   const localParticipant = devices.find((candidate) => candidate.id === myId);
   const localMemberId = getState('network.myMemberId') || localParticipant?.memberId || '';
   // Prefer the room-service-signed member identity carried by the signaling
-  // relay. Presence remains a rolling-deploy fallback, but can no longer race
-  // the first chat message and split one account's opening bubble by device.
+  // relay. Presence can come after the first chat message and would split one
+  // account's opening bubble by device, so it only stands in for a relay
+  // sender without a member identity.
   const senderMemberId = frame.sender.memberId || participant?.memberId || '';
   const senderKey = senderMemberId || senderId;
   if (senderId === myId) return;
@@ -753,14 +738,6 @@ function handleChatMessage(data: Record<string, unknown>, conn: DataConnection):
   if (!hostConn && getState('network.filterEnabled')) {
     text = filterProfanity(text);
   }
-  // Write the truncated (and possibly filtered) text back BEFORE the fan-out:
-  // the broadcast below sends `data` by reference, and without this an
-  // oversized payload would relay at full size to N-1 guests even though
-  // every renderer caps at MAX_MSG_LENGTH (wire amplification; the whisper
-  // handler already writes back — this mirrors it).
-  if (!hostConn) {
-    data.text = text;
-  }
 
   // ── Badge derivation: Host-side uses authoritative peer list, guest trusts host ──
   // A malicious guest could send { isHost: true } or { isOp: true } to spoof badges.
@@ -830,22 +807,6 @@ function handleChatMessage(data: Record<string, unknown>, conn: DataConnection):
     senderMemberId || senderId,
   );
 
-  // A valid BOT command remains an ordinary user chat row. Its opaque request
-  // id only adds a separate, update-in-place BOT response bubble. On the host,
-  // bind that id to the authenticated connection identity before fan-out;
-  // guests trust the already-sanitized senderId from their host connection.
-  const botRequestId = typeof data.botRequestId === 'string' ? data.botRequestId : '';
-  const botOwnerId = !hostConn ? conn?.peer || '' : (data.senderId as string) || '';
-  const isValidBotRequest =
-    !!botRequestId && isBotCommandText(text) && rememberBotChatRequest(botRequestId, botOwnerId);
-  if (isValidBotRequest) {
-    upsertBotChatMessage(botRequestId, 'typing');
-  } else if (!hostConn && Object.prototype.hasOwnProperty.call(data, 'botRequestId')) {
-    // Do not propagate BOT metadata outside a PRO room, on non-BOT text,
-    // or when an id is already owned by another participant.
-    delete data.botRequestId;
-  }
-
   // Broadcast a canonical payload to other peers (Host only), excluding the
   // sender to avoid duplicates. Never fan out the inbound object itself: the
   // CHAT validator intentionally validates the known fields, so an attacker
@@ -865,50 +826,8 @@ function handleChatMessage(data: Record<string, unknown>, conn: DataConnection):
       ts: typeof data.ts === 'number' && Number.isFinite(data.ts) ? data.ts : Date.now(),
     };
     if (typeof joinOrder === 'number') relayPayload.joinOrder = joinOrder;
-    if (isValidBotRequest) relayPayload.botRequestId = botRequestId;
     bus.emit('network:broadcast-except', senderPeerId, relayPayload);
   }
-}
-
-function handleChatBotResult(data: Record<string, unknown>, conn: DataConnection): void {
-  const roomId = getBotRoomId();
-  if (!roomId) return;
-  const normalized = normalizeBotChatResult(data.result as BotChatResult);
-  if (!normalized) return;
-
-  const hostConn = getState('network.hostConn');
-  const requestId = data.requestId as string;
-  const claimedOwnerId = data.senderId as string;
-  cleanupBotChatRequests();
-  const request = _botChatRequests.get(requestId);
-  if (
-    !request ||
-    request.roomId !== roomId ||
-    request.state !== 'pending' ||
-    request.ownerId !== claimedOwnerId
-  ) {
-    return;
-  }
-
-  if (!hostConn) {
-    // Coordinator: only the same authenticated peer that introduced the
-    // ordinary /bot CHAT row may complete it. A terminal frame is accepted
-    // once, then fanned out without echoing to the requester (already updated
-    // locally when its API call completed).
-    const senderPeerId = conn?.peer || '';
-    if (!senderPeerId || senderPeerId !== claimedOwnerId) return;
-    if (!completeBotChatRequest(requestId, normalized, roomId)) return;
-    data.senderId = senderPeerId;
-    data.result = normalized;
-    bus.emit('network:broadcast-except', senderPeerId, data);
-    return;
-  }
-
-  // Member: terminal BOT results are authority frames and therefore only
-  // arrive from the current coordinator connection. The earlier CHAT mapping
-  // still binds them to the original requester across coordinator handoff.
-  if (!isFromHost(conn)) return;
-  completeBotChatRequest(requestId, normalized, roomId);
 }
 
 // ─── Admin Handlers ──────────────────────────────────────────────
@@ -1076,19 +995,6 @@ function handleChatNotice(data: Record<string, unknown>, conn?: DataConnection):
   let text = (data.text as string) || '';
   if (text.length > MAX_MSG_LENGTH) text = text.substring(0, MAX_MSG_LENGTH);
 
-  // If the host attached an i18n key, render it in this device's locale so
-  // ko/en users each see their own language. Falls back to `text` if t() returns
-  // the key unchanged (key missing in this client's dictionary — older client
-  // or typo). The cast is because the network payload is a runtime string but
-  // t() expects the I18nKey string-literal union; the dict lookup itself
-  // safely returns the key as the rendered string when not found.
-  const i18nKey = data.i18nKey as string | undefined;
-  if (i18nKey) {
-    const i18nParams = data.i18nParams as Record<string, string | number> | undefined;
-    const localized = t(i18nKey as I18nKey, i18nParams);
-    if (localized !== i18nKey) text = localized;
-  }
-
   const timestamp = typeof data.ts === 'number' ? data.ts : Date.now();
   if (data.attention !== true) {
     restoreRoomNotice(senderLabel, text, timestamp);
@@ -1176,6 +1082,8 @@ function handleChatSystem(data: Record<string, unknown>, conn?: DataConnection):
   let text = (data.text as string) || '';
   if (text.length > MAX_MSG_LENGTH) text = text.substring(0, MAX_MSG_LENGTH);
 
+  // Show the line in this device's language. `t` returns the key itself when
+  // this dictionary does not have it; the host's own text stays then.
   const i18nKey = data.i18nKey as string | undefined;
   const i18nParams = isNoticeParams(data.i18nParams) ? data.i18nParams : undefined;
   if (i18nKey) {
@@ -1278,7 +1186,6 @@ export function registerChatProtocolHandlers(): void {
     [MSG.CHAT_SLOWMODE]: handleChatSlowmode,
     [MSG.CHAT_FILTER]: handleChatFilter,
     [MSG.CHAT_SYSTEM]: handleChatSystem,
-    [MSG.CHAT_BOT_RESULT]: handleChatBotResult,
   });
 
   // Drop rate-limit buckets for peers that leave, so the map doesn't

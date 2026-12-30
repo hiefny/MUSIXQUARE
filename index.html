@@ -1171,7 +1171,7 @@
          stylesheet. It runs after the boot splash so the splash never waits
          for it. The main SPA deliberately does not load third-party
          analytics. Source: browser/classic-runtime/bootstrap.ts -->
-    <script src="/bootstrap.js?cache=v889"></script>
+    <script src="/bootstrap.js?cache=v890"></script>
 
     <!-- Reveal body (toggles body.fouc-loaded) once style.css has parsed.
          Source: browser/classic-runtime/fouc-cleanup.ts -->
@@ -3725,119 +3725,6 @@
             ></p>
           </div>
 
-          <!-- Reserved for an explicit role picker; the current flow assigns the center role. -->
-          <div
-            id="setup-role-area"
-            class="setup-area-block is-relative"
-            data-custom-scroll
-            data-custom-scroll-contained
-            hidden
-          >
-            <div class="setup-header-text">
-              <h2 data-i18n="setup.what_sound">What should this device play?</h2>
-              <p data-i18n="setup.change_later">You can adjust this anytime in Settings.</p>
-            </div>
-
-            <div class="setup-graphic-container wordmark-decor" aria-hidden="true">
-              <svg class="setup-graphic-svg svg-overflow-visible" viewBox="0 0 340 170">
-                <defs>
-                  <linearGradient id="grad-tl" x1="1" y1="1" x2="0" y2="0">
-                    <stop offset="0%" stop-color="var(--text-muted)" stop-opacity="1" />
-                    <stop offset="100%" stop-color="var(--text-muted)" stop-opacity="0" />
-                  </linearGradient>
-                  <linearGradient id="grad-tr" x1="0" y1="1" x2="1" y2="0">
-                    <stop offset="0%" stop-color="var(--text-muted)" stop-opacity="1" />
-                    <stop offset="100%" stop-color="var(--text-muted)" stop-opacity="0" />
-                  </linearGradient>
-                  <linearGradient id="grad-br" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="var(--text-muted)" stop-opacity="1" />
-                    <stop offset="100%" stop-color="var(--text-muted)" stop-opacity="0" />
-                  </linearGradient>
-                  <linearGradient id="grad-bl" x1="1" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="var(--text-muted)" stop-opacity="1" />
-                    <stop offset="100%" stop-color="var(--text-muted)" stop-opacity="0" />
-                  </linearGradient>
-                </defs>
-                <g class="graphic-room">
-                  <rect x="40" y="30" width="260" height="90" />
-                  <line x1="40" y1="30" x2="0" y2="0" stroke="url(#grad-tl)" />
-                  <line x1="300" y1="30" x2="340" y2="0" stroke="url(#grad-tr)" />
-                  <line x1="300" y1="120" x2="340" y2="170" stroke="url(#grad-br)" />
-                  <line x1="40" y1="120" x2="0" y2="170" stroke="url(#grad-bl)" />
-                </g>
-
-                <rect class="graphic-tv" x="115" y="38" width="110" height="62" rx="2" />
-
-                <!-- FL (Front Left) -->
-                <g id="svg-spk-l" class="graphic-speaker" data-role-mode="-1">
-                  <rect x="50" y="60" width="20" height="68" rx="2" />
-                  <circle cx="60" cy="75" r="3.5" class="spk-driver" />
-                  <circle cx="60" cy="92" r="4.5" class="spk-driver" />
-                  <circle cx="60" cy="112" r="4.5" class="spk-driver" />
-                  <rect x="49" y="128" width="22" height="3" rx="1" class="svg-fill-sub-05" />
-                </g>
-
-                <!-- FR (Front Right) -->
-                <g id="svg-spk-r" class="graphic-speaker" data-role-mode="1">
-                  <rect x="272" y="60" width="20" height="68" rx="2" />
-                  <circle cx="282" cy="75" r="3.5" class="spk-driver" />
-                  <circle cx="282" cy="92" r="4.5" class="spk-driver" />
-                  <circle cx="282" cy="112" r="4.5" class="spk-driver" />
-                  <rect x="271" y="128" width="22" height="3" rx="1" class="svg-fill-sub-05" />
-                </g>
-
-                <!-- Center (C) -->
-                <g id="svg-spk-center" class="graphic-speaker" data-role-mode="0">
-                  <rect x="155" y="140" width="4" height="3" class="svg-fill-sub-08" />
-                  <rect x="181" y="140" width="4" height="3" class="svg-fill-sub-08" />
-                  <rect x="145" y="125" width="50" height="15" rx="2" />
-                  <circle cx="170" cy="132.5" r="3.5" class="spk-driver" />
-                  <circle cx="155" cy="132.5" r="4" class="spk-driver" />
-                  <circle cx="185" cy="132.5" r="4" class="spk-driver" />
-                </g>
-
-                <!-- Woofer (SW) -->
-                <g id="svg-spk-woofer" class="graphic-speaker" data-role-mode="2">
-                  <rect x="111" y="140" width="4" height="3" class="svg-fill-sub-08" />
-                  <rect x="133" y="140" width="4" height="3" class="svg-fill-sub-08" />
-                  <rect x="108" y="108" width="32" height="32" rx="3" />
-                  <circle cx="124" cy="124" r="9" class="spk-driver svg-stroke-divider" />
-                </g>
-              </svg>
-            </div>
-            <div class="channel-grid setup-card-tight" id="setup-role-grid">
-              <button type="button" class="ch-opt" data-join-ch="-1" aria-pressed="false">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
-                </svg>
-                <span data-i18n="common.left">Left</span>
-              </button>
-              <button type="button" class="ch-opt" data-join-ch="1" aria-pressed="false">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" />
-                </svg>
-                <span data-i18n="common.right">Right</span>
-              </button>
-              <button type="button" class="ch-opt" data-join-ch="2" aria-pressed="false">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"
-                  />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-                <span data-i18n="demo.role_bass_short">Bass</span>
-              </button>
-              <button type="button" class="ch-opt" data-join-ch="0" aria-pressed="false">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M12 3v9.28c-.47-.17-.97-.28-1.5-.28C8.01 12 6 14.01 6 16.5S8.01 21 10.5 21c2.31 0 4.16-1.75 4.45-4H15V6h4V3h-7z"
-                  />
-                </svg>
-                <span data-i18n="demo.role_center_short">Center</span>
-              </button>
-            </div>
-          </div>
-
           <div class="ob-actions" id="setup-actions">
             <!-- JS will populate -->
           </div>
@@ -4124,14 +4011,7 @@
               role="switch"
               aria-checked="false"
             >
-              <span class="administrator-permission-label">
-                <span data-i18n="connect.permission_playback_control">Playback control</span>
-                <small
-                  class="administrator-permission-inherited"
-                  hidden
-                  data-i18n="connect.permission_inherited"
-                  >Included by default</small>
-              </span>
+              <span data-i18n="connect.permission_playback_control">Playback control</span>
               <span class="administrator-permission-toggle" aria-hidden="true">
                 <span class="administrator-permission-toggle-knob"></span>
               </span>

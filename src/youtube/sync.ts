@@ -12,8 +12,8 @@ import {
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { t } from '../i18n/index.ts';
-import { getState, setState } from '../core/state.ts';
-import { MANUAL_SYNC_OFFSET_LIMIT_SEC, MSG } from '../core/constants.ts';
+import { getState, setState, YT_PLAY_LATENCY_STORAGE_KEY } from '../core/state.ts';
+import { clampManualSyncOffset, MANUAL_SYNC_OFFSET_LIMIT_SEC, MSG } from '../core/constants.ts';
 import { setManagedTimer, clearManagedTimer, getManagedTimer } from '../core/timers.ts';
 import {
   getClockCorrectionQuality,
@@ -56,6 +56,7 @@ import { fetchPlaylistSubTitles } from './search.ts';
 import { showToast } from '../ui/toast.ts';
 import type { DataConnection, QueueItemId } from '../types/index.ts';
 import {
+  clampYouTubeTime,
   clearProCoordinatorYouTubeNudgeAnchor,
   isCanonicalYouTubeManualOffsetEndpoint,
   isProCoordinatorYouTubeEndpoint,
@@ -263,12 +264,6 @@ function reconcileCanonicalManualOffsetEndpoint(): void {
   _manualOffsetEndpointIdentity = nextIdentity;
 }
 
-function clampYouTubeTime(time: number, duration: number): number {
-  if (!Number.isFinite(time)) return 0;
-  if (duration > 0) return Math.max(0, Math.min(time, duration));
-  return Math.max(0, time);
-}
-
 /** At or past the end of the video. A `duration` of 0 has none: a live, or not known yet. */
 function isAtYouTubeEnd(time: number, duration: number): boolean {
   return duration > 0 && time >= duration;
@@ -300,10 +295,7 @@ function resolveGuestPlayingTarget(time: number, duration: number) {
   const canonicalTime = clampYouTubeTime(time, duration);
   // The manual limit constrains user input, never the independent output
   // correction. Adding it before the manual clamp loses 250ms at the limit.
-  const manual = Math.max(
-    -MANUAL_SYNC_OFFSET_LIMIT_SEC,
-    Math.min(MANUAL_SYNC_OFFSET_LIMIT_SEC, getYouTubeManualOffsetSec()),
-  );
+  const manual = clampManualSyncOffset(getYouTubeManualOffsetSec());
   const manualTarget = canonicalTime + manual;
   const requestedTime = manualTarget + guestAudibleLeadAtTargetMs(manualTarget, duration) / 1000;
   return {
@@ -313,10 +305,7 @@ function resolveGuestPlayingTarget(time: number, duration: number) {
 }
 
 function resolveGuestScheduledTarget(time: number, duration: number, delayMs: number) {
-  const manual = Math.max(
-    -MANUAL_SYNC_OFFSET_LIMIT_SEC,
-    Math.min(MANUAL_SYNC_OFFSET_LIMIT_SEC, getYouTubeManualOffsetSec()),
-  );
+  const manual = clampManualSyncOffset(getYouTubeManualOffsetSec());
   const rawTarget = clampYouTubeTime(time, duration) + manual;
   const plannedWaitMs =
     delayMs + Math.max(0, -rawTarget * 1000) - guestAudibleLeadAtTargetMs(rawTarget, duration);
@@ -2425,7 +2414,7 @@ function scheduleRendezvousPlay(
               if (next !== current) {
                 setState('youtube.guestPlayLatency', next);
                 try {
-                  localStorage.setItem('musixquare-yt-play-latency', String(next));
+                  localStorage.setItem(YT_PLAY_LATENCY_STORAGE_KEY, String(next));
                 } catch {
                   /* storage unavailable — in-memory only is fine */
                 }

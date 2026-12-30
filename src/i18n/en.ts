@@ -40,13 +40,10 @@ const en: Record<I18nKey, string> = {
   'common.pause': 'Pause',
   'setup.carousel_pause': 'Pause automatic slide rotation',
   'setup.carousel_dot_aria': 'Slide {{current}} of {{total}}',
-  'common.message': 'Message',
   'common.mix': 'Mix',
   'common.wait': 'Please wait...',
   'common.guest': 'Guest',
   'common.help': 'Help',
-  'common.increase': 'Increase',
-  'common.decrease': 'Decrease',
   'common.done': 'Done',
   'common.sync': 'Sync',
   'common.on': 'On',
@@ -166,7 +163,6 @@ const en: Record<I18nKey, string> = {
   'player.select_media': 'Select media to play',
   'player.play_together': 'Play Together',
   'player.play_speakers': 'Use as Speaker',
-  'player.auto_sync_label': 'Auto sync (ms)',
   'player.manual_sync_label': 'Manual sync (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -203,13 +199,11 @@ const en: Record<I18nKey, string> = {
   'playlist.copy_action': 'Copy',
   'playlist.move_action': 'Move',
   'playlist.video_fallback': 'Loading...',
-  'playlist.track_fallback': 'Track {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Play to load the full track list',
   'playlist.host_answer_pending': 'Waiting for the host device to respond',
   'playlist.queue_full': 'The playlist is full',
   'playlist.mutation_retry': 'The playlist changed\nPlease try again',
-  'transfer.host_busy': 'Host is processing another file\nTry again soon',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Place the device in the center',
@@ -237,9 +231,6 @@ const en: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'Turn notice, join and leave, and touch sounds on or off.',
   'settings.reverb_desc': "Adjust the sound's reverb and resonance.",
   'settings.eq_desc': 'Adjust the tone of the sound. Use it together with the volume control.',
-  'settings.surround_desc': 'Increase separation for a more immersive sound.',
-  'settings.bass_desc': 'Synthesize low frequencies for more impact.',
-  'settings.exciter_desc': 'Generate ultra-high frequencies for greater clarity.',
   'settings.role_center_desc':
     'This device is acting as the center speaker.\nPlace it in the center.',
   'settings.role_left_desc': 'This device is acting as the left speaker.\nPlace it on the left.',
@@ -280,9 +271,6 @@ const en: Record<I18nKey, string> = {
   'settings.eq_off': 'Off',
   'settings.lowpass': 'Low-pass',
   'settings.highpass': 'High-pass',
-  'settings.surround_title': 'Virtual Surround',
-  'settings.bass_title': 'Virtual Bass',
-  'settings.exciter_title': 'Virtual Treble',
   'settings.subwoofer_adjust': 'Subwoofer Cutoff',
   'settings.subwoofer_cutoff': 'Subwoofer cutoff frequency',
   'settings.default_0pct': 'Default 0%',
@@ -321,7 +309,6 @@ const en: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Playback control',
   'connect.permission_members_kick': 'Kick members',
   'connect.permission_chat_notice': 'Post chat notices',
-  'connect.permission_inherited': 'Included by default',
   'connect.kick_member_message': 'Remove every device connected as {{name}}?',
   'connect.device_toggle': 'Connected devices for {{name}}',
   'connect.device_label': '{{platform}} device ({{code}})',
@@ -333,7 +320,6 @@ const en: Record<I18nKey, string> = {
   'connect.kick_title': 'Kick device',
   'connect.kick_message': 'Remove {{name}} from the session?',
   'connect.kick_yes': 'Kick',
-  'connect.kick_no': 'No',
   'connect.kicked_title': 'Kicked',
   'connect.kicked_message': 'The host or an administrator removed you.',
   'connect.copy_invite_link': 'Copy invite link',
@@ -351,7 +337,6 @@ const en: Record<I18nKey, string> = {
   'connect.pin_enabled_removed_message': 'The host set a room password. Enter it to join again.',
   'connect.pin_changed_removed_message':
     'The host changed the room password. Enter the new password to join again.',
-  'connect.signaling_healthy': 'Room server online',
   'connect.signaling_expired': 'Room connection ended',
   'connect.signaling_expired_detail':
     'The time to reconnect to this room has expired.\nCurrent playback continues. Joining again disconnects you from the current session and stops playback.',
@@ -359,16 +344,11 @@ const en: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Reconnecting…',
   'connect.signaling_failed': 'Server connection failed',
   'connect.signaling_recover_action': 'Reconnect',
-  'connect.signaling_recovery_wait': 'Checking the room server again.',
-  'connect.signaling_reconnecting': 'Reconnecting to the room server · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Room server connection restored.',
   'connect.signaling_exhausted':
     "The room server isn't responding.\nNew participants can't connect.",
   'connect.signaling_exhausted_device':
     'The connection server is not responding.\nPlease check your internet connection.',
   'connect.signaling_retry': 'Retry',
-  'connect.signaling_restart': 'Restart session',
-  'connect.signaling_new_room': 'Start a new room',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'Create a Room',
@@ -381,9 +361,6 @@ const en: Record<I18nKey, string> = {
   'demo.try_later_toast': 'You can try it anytime from the Help tab',
   'demo.track_info': 'Track info',
   'demo.exit': 'Exit Tour',
-  'demo.credit': 'Demo track',
-  'demo.role_title': "Set this device's role",
-  'demo.effects_title': 'Try effects',
   'demo.reverb': 'Reverb',
   'demo.bass_boost': 'Bass Boost',
   'demo.treble_boost': 'Treble Boost',
@@ -416,8 +393,6 @@ const en: Record<I18nKey, string> = {
   'setup.change_later': 'You can adjust this anytime in Settings.',
   'setup.welcome_title': 'Welcome',
   'setup.join_session_subtitle': "You're about to join room {{code}}.",
-  'setup.select_role': 'Please select a role',
-  'setup.select_role_alt': 'Please select a role',
   'setup.greeting': 'Hello!',
   'setup.hello_select_role': 'Create a room or join one.',
   'setup.enter_code': 'Enter 6-digit invitation code',
@@ -439,14 +414,12 @@ const en: Record<I18nKey, string> = {
   'help.need_help': 'Need help?',
   'help.install_app': 'Install Web App',
   'help.local_recommended': 'Local network recommended',
-  'help.connect_all_wifi': 'Same-network connections are the most reliable',
   'help.local_file': 'Choose local file',
   'help.load_local': 'Load local file',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects':
     'In YouTube mode, role\u00a0settings and audio\u00a0effects are unavailable.',
   'help.media_synced_detail': 'The selected media plays simultaneously on all connected devices.',
-  'help.wifi_hotspot': 'A hotspot can also put everyone on the same network',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
@@ -477,11 +450,9 @@ const en: Record<I18nKey, string> = {
     "If you remove it for everyone, the notice also disappears from other people's screens.",
   'chat.notice_close_here': 'Only on my screen',
   'chat.notice_close_everyone': 'Remove for everyone',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT is only available in PRO rooms',
   'chat.bot_processing': 'BOT is working on it...',
   'chat.bot_busy': 'Send it again after the current request finishes',
-  'chat.bot_completed': 'BOT request completed',
   'chat.bot_failed': 'BOT could not complete the request',
   'chat.bot_no_results': 'No matching track found',
   'chat.bot_not_run': 'I did not run that action',
@@ -594,7 +565,6 @@ const en: Record<I18nKey, string> = {
   'chat.copy_hint': 'Press Enter to copy this chat message',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'Enter YouTube link',
   'youtube.enter_source': 'YouTube link or search term',
   'youtube.enter_link_prompt': 'Enter a YouTube link or search term',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -608,7 +578,6 @@ const en: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube load timed out\nPlease try again',
   'youtube.invalid_link': 'Invalid YouTube link',
   'youtube.effects_disabled': 'Watch YouTube together\nAdvanced audio effects are disabled',
-  'youtube.enter_link_placeholder': 'Enter a video or playlist link',
   'youtube.enter_source_toast': 'Enter a YouTube link or search term',
   'youtube.fetching_info': 'Loading video info...',
   'youtube.fetch_failed': 'Could not load video info',
@@ -616,7 +585,6 @@ const en: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Up to 5,000 videos can be added',
   'youtube.playlist_name_unknown': 'You can add this playlist',
   'youtube.playlist_refused_video_added': 'Adding only this video, without the playlist',
-  'youtube.enter_link_toast': 'Please enter a YouTube link',
   'youtube.tap_to_play': 'TAP TO PLAY',
   'youtube.added_to_playlist': 'Added to playlist',
   'youtube.search_button': 'Search',
@@ -632,7 +600,6 @@ const en: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Disconnected',
-  'network.cant_join': "Couldn't find the session.\nPlease check your network.",
   'network.session_full': 'Room is full',
   'network.session_full_detail':
     'This room already has the maximum of 100 connected devices, including the host.',
@@ -658,7 +625,6 @@ const en: Record<I18nKey, string> = {
   'toast.preparing': 'Preparing: {{name}}',
   'toast.file_save_error': 'File save error: {{name}}',
   'toast.preparing_next': 'Preparing next track... ({{name}})',
-  'toast.file_read_error': 'File read error: {{name}}',
   'toast.host_ended_connection': 'The host has ended the connection',
   'toast.host_background_blocked':
     'The host device is in the background\nControls work again once the host reopens the app',
@@ -707,9 +673,6 @@ const en: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Please add media',
   'toast.no_invite_code': 'No invite code yet',
   'toast.cant_select_file': "Can't select a file",
-  'toast.unsupported_files_excluded': 'Unsupported files skipped: {{count}}',
-  'toast.no_supported_audio_files': 'No supported audio files to add',
-  'toast.folders_not_added': "Folders can't be added\nSelect the files inside the folder",
   'dialog.large_room_file.title': 'File sharing in a large room',
   'dialog.large_room_file.message':
     'On the same network, direct file transfer is stable for up to 8 guest devices, excluding the host. In larger local rooms, files may be distributed through Cloudflare R2.\n\nContinue?',
@@ -740,7 +703,6 @@ const en: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Session mismatch\nFile transfer will retry',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Loading demo track from server...',
   'transfer.demo_loaded': 'Demo track ready',
   'transfer.demo_load_fail': 'Demo load failed',
   'transfer.demo_loading_short': 'Loading demo track...',
@@ -769,14 +731,12 @@ const en: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Preparation delayed...\nRequesting recovery from the host',
   'transfer.receiving': 'Receiving...',
   'transfer.check_conn_type': 'Checking connection type...',
-  'transfer.preload_pending': 'Waiting for preload: {{name}}',
   'transfer.preparing_name': 'Preparing: {{name}}',
   'transfer.recovery_failed': 'File recovery failed\nPlease rejoin the room',
   'transfer.source_unreadable': "Can't read the file to send to participants",
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS required: works only on a secure connection',
-  'error.browser_update': 'Please update your browser to a recent version.',
   'error.load_failed': 'Load Failed: {{msg}}',
   'error.track_unplayable': "Can't play this track",
   'error.long_file_format': "Long files in this format can't be played",
@@ -785,8 +745,6 @@ const en: Record<I18nKey, string> = {
   'error.audio_engine_prepare': "Couldn't prepare the audio engine",
   'error.session_create_fail': "Couldn't create session",
   'error.network_generic': 'A network error occurred',
-  'error.session_handshake_failed':
-    'Could not complete the session connection. Refresh both devices and try again.',
   'error.host_unreachable': "Couldn't connect to the host device",
   'error.host_disconnected': 'Disconnected from the host',
   'error.host_conn_error': 'An error occurred while connecting to the host',
@@ -806,14 +764,27 @@ const en: Record<I18nKey, string> = {
   'error.browser_unsupported':
     "This browser can't make real-time connections\nTry the latest Chrome or Safari",
   'error.ssl_required': 'A secure connection (HTTPS) is required',
-  'error.room_password_required': 'This room requires a password.',
-  'error.room_password_invalid': 'Room password does not match.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Add local files',
   'dialog.file_drop.message': 'Add {{count}} files?',
-  'dialog.file_drop.unsupported_notice': "{{count}} unsupported files won't be added.",
-  'dialog.file_drop.folder_notice': "Folders won't be added.",
+  'dialog.file_drop.supported_message': 'Add {{count}} supported files?',
+  'dialog.files_not_added.title': "{{count}} files couldn't be added",
+  'dialog.files_not_added.unsupported': 'Unsupported format',
+  'dialog.files_not_added.playlist_full': 'Playlist full',
+  'dialog.files_not_added.too_large': 'Over 200 MB',
+  'dialog.files_not_added.empty': 'Empty file',
+  'dialog.files_not_added.folder': 'Folder',
+  'dialog.files_not_added.permission': 'No media management permission',
+  'dialog.files_not_added.host_busy': 'Host device busy with another file',
+  'dialog.files_not_added.host_silent': 'No response from the host device',
+  'dialog.files_not_added.offline': 'No internet connection',
+  'dialog.files_not_added.interrupted': 'Upload interrupted',
+  'dialog.files_not_added.storage_full': 'Not enough PRO room storage',
+  'dialog.files_not_added.track_limit': 'PRO room track limit reached',
+  'dialog.files_not_added.congestion': 'Temporarily busy',
+  'dialog.files_not_added.playlist_switched': 'Playlist switched',
+  'dialog.files_not_added.maintenance': 'Service under maintenance',
   'dialog.return_home_title': 'Leave Room',
   'dialog.return_home_msg': 'Return to the start screen?',
   'dialog.return_home_detail': 'You will be disconnected from the current room.',
@@ -830,8 +801,6 @@ const en: Record<I18nKey, string> = {
     'If playback is out of sync or audio does not play, fully close the app and open it again.',
   'dialog.background_resume_host_message':
     'If playback is out of sync or audio does not play, pause it and play it again.',
-  'dialog.background_resume_sync_fallback_message':
-    'If playback is out of sync or audio does not play, fully close the app and open it again.',
   'dialog.got_it': 'Got it',
   'dialog.continue_using': 'Continue',
   'dialog.leave_session': 'Leave',
@@ -896,8 +865,6 @@ const en: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'This link can no longer be used',
   'pro.claim_login_title': 'Sign in first',
   'pro.claim_login_button': 'Sign in',
-  'pro.claim_login_message':
-    "Sign in with the account that will own this PRO room and finish setting your nickname. The link is kept only in this tab's memory while you continue.",
   'pro.claim_popup_blocked_message':
     'Your browser blocked the sign-in window. Allow pop-ups for MUSIXQUARE, then try again.',
   'pro.claim_existing_account_title': 'Sign in with the linked account',
@@ -919,7 +886,8 @@ const en: Record<I18nKey, string> = {
   'pro.suspended_title': 'This PRO room is unavailable',
   'pro.suspended_message':
     'Ask the room owner for help. If you are the room owner, email contact@musixquare.com.',
-  'pro.loading': 'Loading PRO room...',
+  'pro.suspended_link_message':
+    'This link can no longer be used. If you need a new link, email contact@musixquare.com.',
   'pro.reconnecting': 'Reconnecting...',
   'pro.connecting_server': 'Connecting to the server...',
   'pro.pin_title': 'Enter room password',
@@ -965,35 +933,13 @@ const en: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Continuing here will disconnect the previous connection.',
   'pro.active_tab_replaced': 'This PRO room is already open in another tab',
   'pro.use_this_tab': 'Continue here',
-  'pro.upload.retry_unavailable': 'The upload can no longer be completed. Start a new upload.',
-  'pro.upload.failed_retryable': 'The upload could not be completed. Please try again.',
   'pro.upload.maintenance': 'The service is under maintenance. Try again in a little while.',
-  'pro.upload.empty_file': 'An empty file cannot be uploaded.',
-  'pro.upload.file_too_large': 'The 200 MB per-file limit is exceeded.',
-  'pro.upload.quota_exceeded':
-    'This PRO room does not have enough space. Delete some tracks, then try again.',
-  'pro.upload.playlist_full': 'The playlist is full. Delete some tracks, then try again.',
-  'pro.upload.room_capacity':
-    'This PRO room cannot hold any more tracks. Delete some tracks, then try again.',
-  'pro.upload.room_state_limit':
-    'This PRO room cannot accept more changes right now. Please try again in a little while.',
-  'pro.upload.pending_limit':
-    'This PRO room has too many unfinished uploads. Please try again in a little while.',
-  'pro.upload.playlist_switched':
-    'Another playlist became active before the upload finished. Start a new upload.',
-  'pro.upload.permission_required': 'Media management permission is required.',
   'pro.upload.confirming': 'Finishing upload {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Uploading tracks {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Some tracks couldn’t be uploaded',
-  'pro.upload.all_failed_title': 'Upload failed',
-  'pro.upload.batch_failed_message':
-    "We couldn't upload {{failed}} of the {{total}} tracks you requested.",
   'pro.upload.cancel_file': 'Cancel upload of {{name}}',
   'pro.upload.confirming_file': 'Finishing upload of {{name}}',
   'pro.downloading': 'Loading file...',
   'pro.playlist_changing': 'Updating the playlist...',
-  'pro.quota_exceeded': 'This PRO room has reached its 1 GB storage limit',
-  'pro.file_too_large': 'This file is larger than the 200 MB per-file limit',
   'pro.room_state_limit':
     'This PRO room cannot accept more changes right now\nPlease try again in a little while',
 
@@ -1018,8 +964,6 @@ const en: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} left',
   'chat.peer_renamed': '{{old}} changed their nickname to {{name}}',
   'chat.peers_disconnected': '{{count}} people left',
-  'chat.participant_connection_unstable_recovering':
-    "{{name}}'s connection is unstable. Trying to recover.",
   'chat.empty_html': 'No messages yet.<br>Send the first message!',
   'chat.msg_truncated': 'Message truncated to {{max}} characters',
   'chat.limit_remaining': 'Characters left: {{count}}',
@@ -1053,7 +997,6 @@ const en: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '"Share audio" was not enabled\nPlease try again',
   'system_audio.no_audio_window': 'Choose a tab or the entire screen instead of a window',
   'system_audio.stop': 'Stop Sharing',
-  'system_audio.stop_compact': 'Stop',
   'system_audio.started':
     "System audio may have slight latency\nLower this computer's volume as much as possible",
   'system_audio.stopped': 'System audio sharing ended\nResuming playlist',

@@ -45,19 +45,9 @@ export function resolveRoomControlKickTarget(
   conn: DataConnection,
   scope: RequestedKickScope,
 ): string | null {
+  // A PRO room's server removes its people, never one of its browsers.
   const room = getRoomContext();
-  if (!isCoordinator()) return null;
-  if (room.kind === 'pro') {
-    if (
-      room.role !== 'coordinator' ||
-      !room.coordinatorId ||
-      room.epoch < 1 ||
-      !room.capabilities.includes('members.manage') ||
-      room.roomId !== getState('network.sessionCode')
-    ) {
-      return null;
-    }
-  }
+  if (room.kind !== 'standard' || !isCoordinator()) return null;
 
   const senderId = conn?.peer;
   if (!senderId || !conn.open || !verifyPeerCapability(conn, 'members.manage')) return null;
@@ -94,28 +84,26 @@ export function resolveRoomControlKickTarget(
     return null;
   }
 
-  if (room.kind === 'standard') {
-    const sameClaimedMember =
-      typeof sender.memberId === 'string' &&
-      sender.memberId.length > 0 &&
-      sender.memberId === target.memberId;
-    const sameAuthenticatedMember =
-      sameClaimedMember && sender.isAuthenticated === true && target.isAuthenticated === true;
+  const sameClaimedMember =
+    typeof sender.memberId === 'string' &&
+    sender.memberId.length > 0 &&
+    sender.memberId === target.memberId;
+  const sameAuthenticatedMember =
+    sameClaimedMember && sender.isAuthenticated === true && target.isAuthenticated === true;
 
-    if (scope === 'member') {
-      // Member-wide removal also revokes account authority, so it must never
-      // target the caller's own account or another administrator.
-      if (target.isOp || sameClaimedMember) return null;
-    } else {
-      // Exact removal may disconnect a verified sibling connection while
-      // preserving the shared account grant. Unverified identity collisions
-      // fail closed, and administrators from other accounts remain protected.
-      if (
-        (sameClaimedMember && !sameAuthenticatedMember) ||
-        (target.isOp && !sameAuthenticatedMember)
-      ) {
-        return null;
-      }
+  if (scope === 'member') {
+    // Member-wide removal also revokes account authority, so it must never
+    // target the caller's own account or another administrator.
+    if (target.isOp || sameClaimedMember) return null;
+  } else {
+    // Exact removal may disconnect a verified sibling connection while
+    // preserving the shared account grant. Unverified identity collisions
+    // fail closed, and administrators from other accounts remain protected.
+    if (
+      (sameClaimedMember && !sameAuthenticatedMember) ||
+      (target.isOp && !sameAuthenticatedMember)
+    ) {
+      return null;
     }
   }
 
@@ -151,13 +139,8 @@ function handleRequestChatCommand(data: Record<string, unknown>, conn: DataConne
   const command = data.command as string;
   const args = (data.args as string[]) || [];
   // The asking device shows nothing by itself, so a refusal has to reach it.
-  if (getRoomContext().kind === 'standard') {
-    const capability = command === 'notice' ? 'chat.notice' : 'room.configure';
-    if (!verifyPeerCapability(conn, capability)) {
-      sendSystemMessage(conn, 'chat.cmd_no_permission');
-      return;
-    }
-  } else if (!peer.isOp) {
+  if (!verifyPeerCapability(conn, command === 'notice' ? 'chat.notice' : 'room.configure')) {
+    sendSystemMessage(conn, 'chat.cmd_no_permission');
     return;
   }
 

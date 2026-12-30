@@ -34,7 +34,6 @@ const UNGATED_REQUESTS: readonly EntryRequest[] = [
   ['POST', '/presence/heartbeat'],
   ['GET', '/snapshot'],
   ['POST', '/signaling-tickets'],
-  ['GET', '/presence/current'],
   ['POST', '/presence/close'],
   ['POST', '/sessions/current/close'],
   ['GET', '/sessions'],

@@ -265,20 +265,46 @@ describe('clear button behavior', () => {
       expect(editor.innerHTML).toBe('');
       expect(events).toEqual(['input:synthetic', 'change']);
     });
+  });
 
-    it('leaves native inputs to their value', () => {
+  describe('plain field clears through the editing commands', () => {
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'execCommand');
+    });
+
+    it.each([
+      ['applies', true],
+      ['refuses', false],
+    ] as const)('empties the field when the browser %s the command', (_name, applies) => {
       const input = document.createElement('input');
-      input.id = 'plain';
-      input.value = 'plain text';
+      input.id = 'invite';
+      input.value = '012345';
       renderRect(input);
       document.body.appendChild(input);
-      const { calls } = installEditingCommands('apply');
+      const deleted: string[] = [];
+      Object.defineProperty(document, 'execCommand', {
+        configurable: true,
+        value: (command: string) => {
+          expect(command).toBe('delete');
+          expect(document.activeElement).toBe(input);
+          deleted.push(input.value.slice(input.selectionStart!, input.selectionEnd!));
+          if (applies) input.setRangeText('');
+          return applies;
+        },
+      });
+      const changes: string[] = [];
+      input.addEventListener('input', () => changes.push('input'));
+      input.addEventListener('change', () => changes.push('change'));
       controller = initClearableEditors();
+      const written = vi.spyOn(input, 'value', 'set');
 
       clearButtonFor(input.id)?.click();
 
-      expect(calls).toEqual([]);
+      // A deleted selection is an edit undo brings back; a written value is not.
+      expect(deleted).toEqual(['012345']);
+      expect(written).toHaveBeenCalledTimes(applies ? 0 : 1);
       expect(input.value).toBe('');
+      expect(changes).toEqual(['input', 'change']);
     });
   });
 

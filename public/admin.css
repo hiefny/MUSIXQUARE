@@ -66,6 +66,12 @@ button {
   opacity: 0.8;
 }
 
+/* Safari paints an example text almost as bright as typed text. */
+::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
 .admin-shell {
   width: min(1100px, calc(100vw - 48px));
   margin: 0 auto;
@@ -617,6 +623,8 @@ p {
 .pro-grant-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* A hint under one field must not push down the field beside it. */
+  align-items: start;
   gap: 12px;
 }
 
@@ -784,6 +792,7 @@ p {
 .pro-grant-campaign-state {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   min-height: 24px;
   border-radius: var(--radius-pill);
   padding: 0 10px;
@@ -791,7 +800,6 @@ p {
   color: var(--text-sub);
   font-size: 11px;
   font-weight: 700;
-  text-transform: capitalize;
 }
 
 .pro-grant-campaign-state[data-state='active'] {
@@ -799,7 +807,8 @@ p {
   color: var(--pass);
 }
 
-.pro-grant-campaign-state[data-state='paused'] {
+.pro-grant-campaign-state[data-state='paused'],
+.pro-grant-campaign-state[data-state='scheduled'] {
   background: rgba(250, 204, 21, 0.12);
   color: var(--warn);
 }
@@ -891,6 +900,12 @@ p {
   font-size: 12px;
 }
 
+/* The card has the color of the panel's secondary button. */
+.pro-grant-campaign-export button.is-secondary {
+  background: var(--surface-3);
+  color: var(--text-main);
+}
+
 .pro-grant-campaign-export > strong {
   color: var(--warn);
   font-size: 12px;
@@ -938,7 +953,7 @@ p {
 .pro-room-form {
   display: grid;
   grid-template-columns: minmax(170px, 0.55fr) minmax(260px, 1.45fr) auto;
-  align-items: end;
+  align-items: start;
   gap: 12px;
 }
 
@@ -1018,8 +1033,10 @@ p {
   white-space: nowrap;
 }
 
+/* As far down as the label above each field, so the button is level with them. */
 .pro-room-register {
   height: 42px;
+  margin-top: calc(12px * 1.45 + 7px);
 }
 
 .pro-room-register:disabled,
@@ -1294,7 +1311,8 @@ p {
   color: var(--text-muted);
 }
 
-.pro-room-terminal-copy {
+.pro-room-terminal-copy,
+.admin-button-reason {
   color: var(--text-muted);
   font-size: 12px;
 }
@@ -1663,6 +1681,11 @@ p {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.pro-room-transfer-actions button {
+  background: var(--primary);
+  color: #fff;
 }
 
 .pro-room-transfer-actions button.is-secondary,
@@ -2729,6 +2752,8 @@ p {
 }
 
 .spectrum-chart {
+  /* The row of dates below the columns. */
+  --spectrum-date-row: 24px;
   display: grid;
   grid-template-columns: 42px 1fr;
   gap: 12px;
@@ -2739,7 +2764,7 @@ p {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 2px 0 24px;
+  padding: 2px 0 var(--spectrum-date-row);
   color: var(--text-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -2755,8 +2780,11 @@ p {
   min-height: 206px;
   padding: 2px 0 0;
   background:
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 2px / 100% 50%,
-    linear-gradient(to top, var(--divider), var(--divider)) 0 calc(100% - 24px) / 100% 1px no-repeat;
+    linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.04)) 0 2px / 100% 1px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.04)) 0
+      calc(50% - (var(--spectrum-date-row) - 2px) / 2) / 100% 1px no-repeat,
+    linear-gradient(to top, var(--divider), var(--divider)) 0
+      calc(100% - var(--spectrum-date-row)) / 100% 1px no-repeat;
 }
 
 .spectrum-bar {
@@ -2953,6 +2981,7 @@ p {
 
   .pro-room-register {
     width: fit-content;
+    margin-top: 0;
   }
 
   .pro-grant-campaign-layout {
@@ -3230,12 +3259,12 @@ p {
   }
 
   .spectrum-chart {
+    --spectrum-date-row: 18px;
     grid-template-columns: 32px 1fr;
     min-height: 190px;
   }
 
   .spectrum-axis {
-    padding-bottom: 20px;
     font-size: 10px;
   }
 

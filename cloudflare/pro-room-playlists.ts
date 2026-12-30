@@ -11,9 +11,8 @@
  * playlists are empty again at slot 0 deletes the record.
  */
 
+import { ROOM_PLAYLIST_COUNT } from './room-limits.ts';
 import { roomStorage } from './pro-room-storage.ts';
-
-export const PRO_ROOM_PLAYLIST_SLOT_COUNT = 3;
 
 /** The structural part of a Worker playlist item these helpers read. */
 interface SlotPlaylistItem {
@@ -43,14 +42,14 @@ export function isPlaylistSlot(value: unknown): value is number {
     typeof value === 'number' &&
     Number.isSafeInteger(value) &&
     value >= 0 &&
-    value < PRO_ROOM_PLAYLIST_SLOT_COUNT
+    value < ROOM_PLAYLIST_COUNT
   );
 }
 
 export function emptyPlaylistSlots<T>(): ProRoomPlaylistSlots<T> {
   return {
     activeSlot: 0,
-    inactive: Array.from({ length: PRO_ROOM_PLAYLIST_SLOT_COUNT }, () => []),
+    inactive: Array.from({ length: ROOM_PLAYLIST_COUNT }, () => []),
   };
 }
 
@@ -73,7 +72,7 @@ export function parseStoredPlaylistSlots(
     record.schemaVersion !== roomStorage.slotsSchema ||
     !isPlaylistSlot(record.activeSlot) ||
     !Array.isArray(record.orders) ||
-    record.orders.length !== PRO_ROOM_PLAYLIST_SLOT_COUNT
+    record.orders.length !== ROOM_PLAYLIST_COUNT
   ) {
     return null;
   }
@@ -143,7 +142,7 @@ export function summarizePlaylistSlots<T extends SlotPlaylistItem>(
   const activeSlot = slots?.activeSlot ?? 0;
   return {
     activeSlot,
-    slots: Array.from({ length: PRO_ROOM_PLAYLIST_SLOT_COUNT }, (_, slot) => {
+    slots: Array.from({ length: ROOM_PLAYLIST_COUNT }, (_, slot) => {
       const items = playlistItemsAt(active, slots, slot);
       return { count: items.length, bytes: playlistBytes(items) };
     }),

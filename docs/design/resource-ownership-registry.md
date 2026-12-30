@@ -117,7 +117,7 @@ each record also states the step in words.
 | RO-19 | Guest fetch of the current track                      | Transfer       | owner-in-place     | Done (4, C5-3)                 |
 | RO-20 | PRO system-audio lease and publication                | System audio   | owner-in-place     | None                           |
 | RO-21 | PRO checkpoint re-apply after a disruption            | PRO room       | owner-in-place     | Done (5B, C4-13)               |
-| RO-22 | Waiting service worker activation                     | Page lifecycle | duplicated         | 0d, 3                          |
+| RO-22 | Waiting service worker activation                     | Page lifecycle | owner-in-place     | Done (0d, 3)                   |
 | RO-23 | App-owned page navigation                             | Page lifecycle | duplicated         | 0d, 2                          |
 | RO-24 | `inert` page lock                                     | Page lifecycle | owner-in-place     | Done (2, C6-11)                |
 | RO-25 | Developer API authority fence row                     | Workers        | owner-in-place     | None (D5 open)                 |
@@ -188,7 +188,7 @@ RO-18 duplicated
 RO-19 owner-in-place
 RO-20 owner-in-place
 RO-21 owner-in-place
-RO-22 duplicated
+RO-22 owner-in-place
 RO-23 duplicated
 RO-24 owner-in-place
 RO-25 owner-in-place
@@ -493,6 +493,7 @@ RO-59 accepted-exception
   waiting for a tap: since 7B-3 each owner's holding answer, so a UI sound resume while waiting
   stays 0) at the moment it counts.
   `context-recovery.ts` carries the `Resource owner: RO-01` header.
+
 - **Target single owner:** reached in Phase 7 7C. `src/audio/context-recovery.ts` is the only
   owner of the recovery protocol (the suspend lease, the `statechange` dispatcher, the gesture
   resume and the clock check), and only the owner suspends natively. `src/audio/context.ts` holds
@@ -1153,10 +1154,8 @@ RO-59 accepted-exception
     PRO-only release after that stopped reading the 2999 ms deadline (a stored transition that
     names no kind loads and commits as `scheduled-control`, `cloudflare/pro-room-worker.ts`).
     A shared export would have gone dead in between, which `guard:dead-exports` refuses, and
-    would have turned those PRO-only and App-only releases into `all`. The home's header comment
-    still says each side keeps the encoding in its own file; it is corrected by the next release
-    that targets `all` anyway, because changing that file alone would make a PRO-only or
-    App-only release `all`;
+    would have turned those PRO-only and App-only releases into `all`. Neither side reads or
+    writes it any more;
   - the App's own budgets in `playback-controller.ts` that only share a value: the clock wait of
     a COMMIT that arrives without a current server clock (`PLAYBACK_COMMIT_CLOCK_WAIT_MS`,
     700 ms), the lead of a participant-local reconciliation
@@ -1791,9 +1790,8 @@ RO-59 accepted-exception
     placeholder until the retry track attaches" (a retry's cleanup).
   - The removal of the host side of the Standard SFU capability negotiation and of the READY
     `'all'` fence (5B-OV2, old-version; survey OV-B05, OV-B06) changes only the sender of the
-    slot's Standard inputs. A host on this build treats every LAN guest as SFU-capable (a LAN
-    guest past the eight direct slots, a late LAN guest of an all-SFU share and a failed LAN
-    direct call go to the SFU with `'all'`; no peer is `'unsupported'`), ignores the guests' SFU
+    slot's Standard inputs. A host on this build treats every LAN guest as SFU-capable (a failed
+    LAN direct call goes to the SFU with `'all'`; no peer is `'unsupported'`), ignores the guests' SFU
     capability marker (no handler is registered; Phase 5.5 train 3, OV-F06, later stopped the
     guest sender and removed the kind, its validator and payload type, so the marker a 9.0.16 to
     9.0.21 guest still sends meets no validator or handler) and sends a failed-direct
@@ -1805,11 +1803,10 @@ RO-59 accepted-exception
     after the host's STOP and START, from `'unselected'` (the marker passes the LAN check even
     for a guest classified local), freezes `'sfu-remote'` with `guestRejectLateDirectRoute`,
     subscribes and refuses a late direct call. The host-side rows that failed before it are in
-    `system-audio-delivery.test.ts`, `system-audio-host.test.ts` (a ninth LAN guest starts on
-    the SFU with no STOP; a failed LAN direct call gets STOP, START and the SFU handoff),
-    `system-audio-sfu.test.ts` (the READY audience, the late LAN retry from the peer event alone)
-    and `system-audio-start.test.ts` (the SFU module's late-LAN START sender went with the
-    capability handler; five START senders remain). Since train 3, `system-audio-start.test.ts`
+    `system-audio-delivery.test.ts`, `system-audio-host.test.ts` (a failed LAN direct call gets
+    STOP, START and the SFU handoff), `system-audio-sfu.test.ts` (the READY audience, the retry
+    for a LAN guest whose direct call fails later) and `system-audio-start.test.ts` (the START
+    senders). Since train 3, `system-audio-start.test.ts`
     "drops the raw SFU capability marker 9.0.16 to 9.0.21 guests still send, ..." passes before
     and after: through the protocol router and the guest's exact live connection, the marker
     changes no frame, call, publication or route.
@@ -1846,8 +1843,8 @@ RO-59 accepted-exception
     direct call before the subscribe in the same function (one SFU reception start). Since Phase 5 prep (T5) it also counts the
     slot's direct writers per file, exactly: `setSystemAudioReceiving` value uses (3: the slot),
     `claimPlaybackOwner` uses that can claim `'system-audio'` (3: the slot 2 and the sharer's own
-    claim in `system-capture.ts`), `widener.input` uses (3: the file playback route's 2 in
-    `engine.ts` and the slot's 1) and raw `'systemAudio.isReceiving'` writes outside
+    claim in `system-capture.ts`), `widener.input` uses (2: the file playback input's 1 in
+    `engine.ts`, one less since the file route has only its stereo path, and the slot's 1) and raw `'systemAudio.isReceiving'` writes outside
     `src/player/ownership.ts` (1: the `leaveSession` batch reset in `peer.ts`). C4-2 moved two of
     the guest's receiving flag writes (the end of reception and the delivery-handoff interrupt)
     and its placeholder claim into the slot (guest 3 to 1 and 2 to 1; totals unchanged), C4-3 the
@@ -2239,8 +2236,7 @@ RO-59 accepted-exception
 - **Target single owner:** reached by C7-6 (the section above). Two readers remain (RO-32).
 - **Allowed requesters:** registration completion, playback reconcile, persist and the alarm
   (through `startDurationWork`). Worker caller allowlist for `readProRoomFileDuration`, scoped
-  to `cloudflare/`: the two probes. `src/pro-room/upload-duration.ts` runs the same parser on the
-  uploader's local file before upload; that is not an R2 read and is outside this resource.
+  to `cloudflare/`: the two probes.
 - **Lifecycle operations:** enqueue, read outside the lane, revalidate inside it, roll back on
   capacity, persist, retry.
 - **Deadline owner:** each probe's retry ladder; the alarm's registration watchdog
@@ -2858,16 +2854,15 @@ RO-59 accepted-exception
   Train 4B (owner decisions 2026-10-25) adds three causes that no longer read `intentional`:
   `transport-error` (the host's per-connection error handler, a host that cannot answer a current
   guest offer, the guest join's pre-open error handler), `join-bootstrap-failed` (a join
-  handshake that fails on either side) and `pro-epoch-advanced` (the PRO epoch batch close,
-  reachable only on the legacy close name while the client and Worker epoch close names differ).
+  handshake that fails on either side) and `pro-epoch-advanced` (removed again together with the
+  PRO signaling mode of this transport, which no caller had switched on since 2026-07-20).
   A cause noted by the provider's own emit-then-close (`closeAfterError`) now wins over the
   listener's reason, so a room admission expiry still reads `admission-expired`. A Standard-room
   guest also keeps its page's last close cause and time across its disconnect reload (P4-D5 B,
   `src/network/last-link-close.ts`, sessionStorage key `mxqr-prev-close` beside the next-document
   markers in `src/core/navigation-contract.ts`), and the next page in the tab that logs info lines
   logs it once; no timer, deadline or close order changed. Only the Standard guest's disconnect
-  dialog and removal reload keep it; a PRO room connection's close is noted in memory too, but no
-  PRO path keeps it. The link-liveness owner (C5-6) and the
+  dialog and removal reload keep it. The link-liveness owner (C5-6) and the
   background-resume check (C5-7) were held until the #18 and preload-resume device items in the
   release record closed or were waived (owner decisions P4-D6 A and P4-D13 A, 2026-10-24); since
   the owner decision of 2026-10-25 (about 01:50 KST) device evidence no longer gates code, and
@@ -2889,15 +2884,14 @@ RO-59 accepted-exception
   the gate, before the state callback; on disconnected before the state callback). The provider's
   and the peer's background-resume calls and `TransportBackgroundRecoveryStatus` are unchanged.
   C5-8 (behaviour-risk) made transport health read the owner instead of re-deriving the original
-  route from the PC's `connectionState`: every `CloudflareDataConnection` (Standard and PRO rooms
-  alike; a PeerJS connection has none) exposes the owner as `linkLiveness`, whose
+  route from the PC's `connectionState`: every `CloudflareDataConnection` (Standard rooms
+  only; a PeerJS connection has none) exposes the owner as `linkLiveness`, whose
   phase is `opening` until the link opens, `recovering` while the owner holds an interruption
   (disconnected, or a restartable failed, until a `connected` event) and the route does not read
   `connected` (the condition under which its grace closes), `closed` once stopped, and `live`
   otherwise; the side route never makes it `recovering`. The heartbeat lease reads the owner's
-  published deadline (the value `iceRecoveryDeadline` already delegated). The raw
-  `iceConnectionState` rows stay in the predicates, which the owner does not observe, and no log
-  compares them with the owner (Phase 4 owner default, 2026-10-24). The intended change is the restart
+  published deadline. The raw `iceConnectionState` rows stay in the predicates, which the owner does
+  not observe, and no log compares them with the owner (Phase 4 owner default, 2026-10-24). The intended change is the restart
   window: a route that reads `connecting` or `new` while the owner still holds its interruption no
   longer counts as bulk-writable and pauses a preload lane, which resumes on the owner's
   `connected` (`ice-recovered`) rather than on an earlier selected-pair report. The owner, its
@@ -2998,10 +2992,10 @@ RO-59 accepted-exception
 - **Current owners/flows:** the heartbeat monitor (`src/network/heartbeat-monitor.ts`) detaches
   and closes stale peers. It classifies transport grace and honours the transport's recovery
   lease through the pure read path `src/network/transport-health.ts` (`heartbeatStaleThreshold`,
-  `honoursRecoveryLease`): on a Cloudflare connection (every `CloudflareDataConnection`, PRO
-  included) the link-liveness owner's published deadline (`linkLiveness.recoveryDeadline`, C5-8),
-  otherwise (PeerJS) `conn.iceRecoveryDeadline`; the
-  transport grace and the link-liveness owner's close (RO-15) close independently.
+  `honoursRecoveryLease`): on a Cloudflare connection (every `CloudflareDataConnection`,
+  Standard rooms only) the link-liveness owner's published deadline
+  (`linkLiveness.recoveryDeadline`, C5-8); a connection without one (PeerJS) has no lease. The transport grace and the link-liveness
+owner's close (RO-15) close independently.
   Detach is fenced by connection identity (`detachHostPeerConnection` in
   `src/network/host-peer-departure.ts`).
 - **Target single owner:** the heartbeat monitor keeps the heartbeat leases and stale fencing that
@@ -3036,8 +3030,7 @@ RO-59 accepted-exception
   (RO-15) still close the connection independently of the monitor, so on the host an
   original route that fails without a restart binding ends as `original-terminal` before the
   monitor's threshold. Since C5-8 the read path takes the recovery lease from that owner's
-  `linkLiveness` view (the value `iceRecoveryDeadline` delegates, so the lease is unchanged); the
-  stale thresholds still read the peer connection's `connectionState`.
+  `linkLiveness` view; the stale thresholds still read the peer connection's `connectionState`.
 
 ### RO-18 Host-to-guest bulk lanes
 
@@ -3062,8 +3055,8 @@ RO-59 accepted-exception
   `startMissedPreloads`, called by `resumeBulkLanes` and `startMissedBulkLanes`), and the guest's
   own recovery request still replaces them.
   Both lanes read writability and the preload lanes read an interruption through
-  `transport-health.ts`, which on a Cloudflare connection (every `CloudflareDataConnection`, PRO
-  included, though PRO persistent media does not use these lanes) takes the original route from the
+  `transport-health.ts`, which on a Cloudflare connection (every `CloudflareDataConnection`,
+  Standard rooms only) takes the original route from the
   link-liveness owner's phase (Phase 4 C5-8, RO-15): a lane stays paused while the owner holds the
   interruption, also while the restarted route reads `connecting`, and a side-only outage neither
   blocks bulk nor pauses preload. The preload lane asks `hasPendingCurrentFileTransfer`. A peer disconnect or replacement releases
@@ -3238,8 +3231,8 @@ RO-59 accepted-exception
 - **Current owners/flows:** one replaceable request slot (`beginFileRequest`,
   `isCurrentFileRequestOwner` in `src/network/file-request-authority.ts`) and five independent
   waits: the chunk watchdog feeding the recovery backoff (`src/storage/transfer-receive.ts`,
-  `src/storage/recovery.ts`), the FILE_PREPARE and preload waits in `transfer-receive.ts`, the
-  preload admission watchdog (`preload.ts`, `src/storage/preload-watchdog.ts`), the PLAY_PRELOADED
+  `src/storage/recovery.ts`), the FILE_PREPARE wait in `transfer-receive.ts`, the preload admission
+watchdog (`preload.ts`, `src/storage/preload-watchdog.ts`), the PLAY_PRELOADED
   waiter (`preload-blob-watchdog` in `src/player/playback.ts`; a PLAY_PRELOADED that precedes its
   own PRELOAD_START asks for the file after a short random delay, first waiting for the route of
   its own link while that is unknown, and the START, whenever it comes, moves the guest into this
@@ -3261,8 +3254,8 @@ RO-59 accepted-exception
 - **Deadline owner:** each wait; `playback.lifecycle` gates them.
 - **Timing-constant home:** `src/core/constants.ts` (Phase 4, C5-3).
   `receiveDeadlineMs(kind, connectionType)` reads a typed table for the waits in
-  `transfer-receive.ts`: the chunk watchdog (12 s local, 60 s remote), FILE_PREPARE (15 s / 60 s)
-  and the awaited preload (30 s / 60 s).
+  `transfer-receive.ts`: the chunk watchdog (12 s local, 60 s remote) and FILE_PREPARE
+  (15 s / 60 s).
   `PRELOAD_RECEIVE_DEADLINE_MS` holds the preload admission (30 s) and progress (15 s) windows
   (`preload.ts`, `preload-watchdog.ts`) and the preload loader watchdog (30 s after PRELOAD_START,
   15 s after progress). Another selected track ends that watchdog and its header text together
@@ -3734,9 +3727,8 @@ RO-59 accepted-exception
     event rather than an import: a static import of `sw-register.ts` from the logo or the lazy
     chunk reorders the eager bundle (+0.7 KB gzip measured either way).
   - The hard reset's own promotion stays in `sw-hard-reset.ts` (`promoteWithoutTheUpdateMachine`,
-    P3-12 A): permanently the only path without a machine, and TEMPORARILY also after the
-    machine's own promotion timed out; that use goes in a later Phase 3 release after two clean
-    production update cycles.
+    P3-12 A) as the only path without a machine. After the machine's own promotion timed out the
+    hard reset sends nothing more: the page goes home and the update waits for the next page.
   - A controller change that arrives while a navigation holds the page (the logo's own
     activation, or any other navigation) is decided only if that navigation releases the page in
     this document: no update dialog under the reset screen and no second reload request; a room
@@ -3973,8 +3965,7 @@ RO-59 accepted-exception
   lease stays in `src/sw-update-coordination.ts` and `src/sw-prompt-lock.ts`.
 
 - **Target single owner:** the `sw-register.ts` update machine with one activation sink; the hard
-  reset is a client of its port and keeps its own promotion only where there is no machine (and,
-  until two clean production update cycles, after a machine timeout).
+  reset is a client of its port and keeps its own promotion only where there is no machine.
 - **Allowed requesters:** the update dialog (Apply, Later), the logo hard reset through the port,
   other tabs through the prompt lease, and refusals below the App build floor through the
   forced-update port in `src/core/app-build.ts` (the PRO entry from forced update Inc 5, the
@@ -4166,10 +4157,10 @@ RO-59 accepted-exception
     latch and controller re-check after the return is not caught, nor only the forced request:
     the worker and phase checks end the offer in the first case, and in the second the return
     read's own forced request latches first and the latch check ends it.
-- **Status:** `duplicated` until the temporary timeout fallback goes. Phase 0d, Phase 3 (one
-  activation owner, done in C6-9; the hard reset asks it, done in C6-10; the timeout fallback is
-  removed in a later Phase 3 release after two clean production update cycles, which leaves the
-  no-machine promotion as a recorded exception). See
+- **Status:** `owner-in-place`. Phase 0d, Phase 3 (one activation owner, done in C6-9; the hard
+  reset asks it, done in C6-10; its temporary fallback after a machine timeout is gone since the
+  App releases after 9.0.829 each reached open tabs through the machine). The no-machine promotion
+  above stays by owner decision P3-12 A. See
   [Update dialog everywhere](update-dialog-everywhere-2026-10-17.md). Exception RO-43.
 
 ### RO-23 App-owned page navigation
@@ -4527,8 +4518,8 @@ RO-59 accepted-exception
   selection ends a reorder hold, the move dialog ends the selection.
 - **Lifecycle operations:** move rows, animate, scroll, defer or force a render, cancel.
 - **Deadline owner:** each controller's settle and glide timing.
-- **Timing-constant home:** `src/ui/playlist-motion.ts`: the edge auto-scroll zone, arming and
-  speed (`edgeAutoScrollVelocity`), the move tolerance `PLAYLIST_MOVE_TOLERANCE_PX`, the row
+- **Timing-constant home:** `src/ui/playlist-motion.ts`: the edge auto-scroll zone, arming,
+  speed and frame loop (`createEdgeAutoScroll`), the move tolerance `PLAYLIST_MOVE_TOLERANCE_PX`, the row
   easing `PLAYLIST_ROW_EASING` (reorder FLIP and the deletion survivors' glide) and
   `prefersReducedMotion`. Triaged as separate contracts and named apart: the click suppression
   after a drop or hold (`CLICK_SUPPRESSION_MS`, 500 ms, `playlist-reorder.ts`) and after a range
@@ -4788,7 +4779,9 @@ RO-59 accepted-exception
   `INVALIDATION_HEARTBEAT_MAX_DELAY_MS` (3 s), `CONTROL_CHANNEL_RECOVERY_RETRY_MS`,
   `CONTROL_CHANNEL_RECOVERY_JITTER_RATIO` (15 percent) and `CONTROL_CHANNEL_REBUILD_INTERVAL_MS`
   (60 s), all in `runtime.ts`, and the clock's `CLOCK_REFRESH_MS`, `CLOCK_UNANSWERED_LIMIT` and
-  `CLOCK_REFRESH_LATE_MS` in `network-bridge.ts`. The same
+  `CLOCK_REFRESH_LATE_MS` in `network-bridge.ts`. The PRO room Worker's
+  `PRESENCE_HEARTBEAT_EXPECTED_INTERVAL_MS` and the heartbeat benchmark hold copies of the 15 s
+  interval; `src/pro-room/__tests__/heartbeat-interval-parity.test.ts` pins both. The same
   `[1_000, 2_000, 4_000, 8_000, 15_000]` is the Standard
   signaling reconnect schedule `SIGNALING_RECOVERY_BACKOFF_MS` in `src/network/signaling-health.ts`
   (Phase 4, C5-2; `src/network/peer.ts` reads it and `SIGNALING_RECOVERY_MAX_ATTEMPTS` is its
@@ -5475,17 +5468,17 @@ entry needs the owner's acceptance and is not implied by this registry.
 - **Current owners/flows:** the ledger methods of `MusixquareProRoom` are the single owner:
   `idempotencyLedger`, `reserveIdempotencySlot`, `storeIdempotency`, `storeSnapshotIdempotency`,
   `replayIdempotency`, `idempotencyRecord`, `idempotencyExpiresAt`, since the retention train
-  `browserReceiptLifetimeMs`, `receiptExpiresAtMs`, `capBrowserReceiptLifetime` and
+  `browserReceiptLifetimeMs`, `receiptExpiresAtMs` and
   `releaseSettledCompletionReceipts`, and since train A `releaseIdempotencyRecord` and
   `releaseSettledReserveReceipts`. `prune` (before every room request and on every alarm)
-  expires receipts and cuts longer ones, and `scheduleAlarm` wakes the room at the earliest
+  expires receipts, and `scheduleAlarm` wakes the room at the earliest
   expiry. Two other lifecycle machines act on receipts:
   - the asset deletion marker owns the `asset-delete-pending` receipt of an explicit delete
     (`beginAssetDeletion`, `continueAssetDeletion`, load repair in
-    `normalizeLoadedAssetDeletions`). Its expiry is the marker, not wall time, and the cut leaves
-    it alone. The commit that finishes the delete (asset row, quota, staging tombstone and
-    revision together) asks the owner to release that receipt (`releaseIdempotencyRecord`) and
-    stores no final receipt, so a finished delete holds no slot;
+    `normalizeLoadedAssetDeletions`). Its expiry is the marker, not wall time. The commit
+    that finishes the delete (asset row, quota, staging tombstone and revision together) asks the
+    owner to release that receipt (`releaseIdempotencyRecord`) and stores no final receipt, so a
+    finished delete holds no slot;
   - the asset GC reconciliation (`reconcileAssetGarbageCollection`, on every committed playlist
     change, every upload completion and every prune) asks the owner to release the completion
     receipts whose asset a playlist names or that is no longer a ready asset
@@ -5526,11 +5519,9 @@ entry needs the owner's acceptance and is not implied by this registry.
     upload's reservation is sent again, with a new key, before that file is reserved again
     (`src/pro-room/playlist-state-manager.ts`, `src/pro-room/media-transfer.ts`).
 
-  A receipt an earlier Worker wrote (24 hours, or again after a rollback to one) is cut to its
-  scope's lifetime from now at the first prune and persisted; that prune also releases a reserve
-  receipt it wrote once the asset has left `reserved`, and a final delete receipt it wrote
-  expires like any other. Past its window, and for a delete once it commits or a reserve once its
-  asset leaves `reserved`, a same-key resend gets the fence answer and is never applied twice:
+  Every PRO Worker a rollback can reach writes these same lifetimes, so a prune takes each
+  receipt's expiry as written. Past its window, and for a delete once it commits or a reserve once
+  its asset leaves `reserved`, a same-key resend gets the fence answer and is never applied twice:
   `REVISION_CONFLICT` (compare-and-set base revision), `PLAYBACK_REVISION_CONFLICT`,
   `ASSET_NOT_FOUND`, `PRESENCE_EXPIRED`, or a second reservation that expires unused for reserve.
   Without the receipt, the same key with a different body is no longer `IDEMPOTENCY_CONFLICT`
@@ -5566,9 +5557,9 @@ entry needs the owner's acceptance and is not implied by this registry.
   check in `handleInternalAuthorityCheck` reads. Client senders: `src/pro-room/playlist-state-manager.ts`,
   `src/pro-room/media-transfer.ts` with `src/pro-room/upload-queue.ts`,
   `src/pro-room/playback-controller.ts`, and the chat `/bot` path through `cloudflare/pro-bot.ts`.
-- **Lifecycle operations:** reserve a slot, store, replay, expire, cut to the scope's lifetime,
-  release a settled completion or reserve receipt, release the receipt of a finished delete,
-  fence a pending delete (the marker).
+- **Lifecycle operations:** reserve a slot, store, replay, expire, release a settled
+  completion or reserve receipt, release the receipt of a finished delete, fence a pending delete
+  (the marker).
 - **Deadline owner:** none; receipts are fences, not attempts. Each request's deadline stays with
   its sender (the App's 15 s control deadline, the playback controller's attempt timeout, the App's
   40 s wait for a BOT answer, the BOT pipeline and lease).
@@ -5599,8 +5590,8 @@ entry needs the owner's acceptance and is not implied by this registry.
     ASSET_NOT_FOUND", "releases a completion receipt as soon as a playlist names its asset",
     "replays a reservation while it is reserved and releases its receipt once the asset leaves
     reserved", "leaves no receipt once a delete commits, so a same-key resend answers
-    ASSET_NOT_FOUND", "cuts receipts an earlier Worker kept for 24 hours to their window and
-    persists the cut", "alarms and durably prunes idle idempotency and rate-limit ledgers at their
+    ASSET_NOT_FOUND", "releases the settled upload receipts at a prune and keeps every other
+    receipt as written", "alarms and durably prunes idle idempotency and rate-limit ledgers at their
     deadlines" and, for the marker's receipt, "keeps a pending delete receipt fenced past its old
     TTL and rejects same-key reuse" and "finishes a pending delete on a full ledger and gives its
     slot back (%s)".
@@ -6238,8 +6229,8 @@ entry needs the owner's acceptance and is not implied by this registry.
     from the last canonical state, starts a refresh owned by `ctx.waitUntil` and detached from the
     request, and admits in a cold isolate;
   - fail-static, for in-session PRO traffic (owner decision 2026-12-01: when the state cannot be
-    read in time, serve from the last known one), `readFailStaticServiceMaintenance` and
-    `gateFailStaticServiceMaintenance`. With a last known canonical state it never waits and never
+    read in time, serve from the last known one), `readFailStaticServiceMaintenance`.
+    With a last known canonical state it never waits and never
     refuses because a refresh failed: it answers from that state at once and, once the cache has
     expired, starts the shared refresh without waiting for it, so the requests after a refresh that
     sees maintenance are refused. It refuses only when that state says maintenance, while a
@@ -6287,9 +6278,9 @@ entry needs the owner's acceptance and is not implied by this registry.
   outlived its span or that workerd rejected, cache a failed read for one window, fence and
   reconcile a mutation.
 - **Deadline owner:** `fetchServiceControlResponse` bounds every control call by
-  `SERVICE_CONTROL_READ_TIMEOUT_MS`; a status read makes at most two calls (the versioned `HEAD`,
-  then a `GET` to an older object). `SERVICE_CONTROL_SHARED_READ_MAX_MS` bounds how long an
-  isolate trusts its shared read: those two calls and a 1 s margin. A Durable Object owner
+  `SERVICE_CONTROL_READ_TIMEOUT_MS`; a status read makes one call (the versioned `HEAD`).
+  `SERVICE_CONTROL_SHARED_READ_MAX_MS` bounds how long an isolate trusts its shared read: that
+  call and a 1 s margin. A Durable Object owner
   (`maintenanceReadOwner`, whose `waitUntil` keeps nothing alive) does not keep a read alive across
   an object reset, and a reset in flight leaves a read whose own deadline never runs; past the
   bound the next reader drops it and starts a new one. This adds no steady requests: an extra read
@@ -6297,8 +6288,8 @@ entry needs the owner's acceptance and is not implied by this registry.
   never waits, and the fail-static gate waits only for a cold isolate's first read.
 - **Timing-constant home:** `cloudflare/service-maintenance.ts`: `SERVICE_CONTROL_CACHE_TTL_MS`
   (1 s, how long an answer or a failed read is reused), `SERVICE_CONTROL_READ_TIMEOUT_MS` (2 s per
-  call), `SERVICE_CONTROL_SHARED_READ_MAX_MS` (5 s, derived from the call timeout),
-  `SERVICE_CONTROL_MUTATION_MAX_MS` (7 s, derived from the call timeout),
+  call), `SERVICE_CONTROL_SHARED_READ_MAX_MS` (3 s, derived from the call timeout),
+  `SERVICE_CONTROL_MUTATION_MAX_MS` (3 s, derived from the call timeout),
   `SERVICE_CONTROL_MUTATION_UNKNOWN_MAX_MS` (45 s, past the 30 s the runtime gives a request's
   background work) and `SERVICE_CONTROL_EDGE_PROPAGATION_MS` (2 s, the operator view's grace, not
   a propagation bound). Callers import none of them; tests import the call timeout, the shared
@@ -6545,8 +6536,7 @@ and unrelated strings never count, and every baseline is an exact count or list 
    Fullscreen exit methods, the latter only in `src/core/fullscreen.ts` (RO-26), history entry
    writes (RO-30), navigation through `location` (RO-23) and `SKIP_WAITING` sends (RO-22).
 3. **Worker callers, per function:** the `/internal/realtime/v1/broadcast` endpoint anywhere in
-   production code (RO-07) and `readProRoomFileDuration` in `cloudflare/` (RO-08; the app's
-   local-file parse in `src/pro-room/upload-duration.ts` is outside that resource).
+   production code (RO-07) and `readProRoomFileDuration` in `cloudflare/` (RO-08).
 4. **One deadline owner per PRO SFU attempt** (RO-04, principle 2): the subscriber retry maximum
    stays below the guest receive watchdog (the receive slot's since Phase 5 C4-2; its
    `SYSTEM_AUDIO_RECEIVE_TIMEOUT_MS` is read from `src/network/system-audio-media.ts`), or the PRO
@@ -6641,13 +6631,13 @@ and unrelated strings never count, and every baseline is an exact count or list 
    call through a renamed import of the setter or the claim
    (`import { setSystemAudioReceiving as … }`). The counts are
    final since Phase 5 C4-8: only the receive slot writes, beside the sharer's own claim, the file
-   playback route's widener input and the `leaveSession` reset; no route adapter has an entry.
+   playback input's connection to the widener and the `leaveSession` reset; no route adapter has an entry.
 10. **System-audio media tuning home, per file** (RO-04, Phase 5 C4-1): in the system-audio route
     files (`src/network/system-audio-*.ts` and `src/network/pro-system-audio-*.ts`), writes of
     `playoutDelayHint` or `maxBitrate` (an assignment or an object-literal key) and string
     literals naming `stun.cloudflare.com` stay in `src/network/system-audio-media.ts`. The eager
-    STUN entries in `src/network/peer.ts` and `src/network/standard-room-prerequisites.ts` are
-    out of scope, because importing the deferred home there would pull it into the first load.
+    STUN entries of a Standard room in `src/network/api-endpoints.ts` are out of scope, because
+    importing the deferred home there would pull it into the first load.
 11. **YouTube iframe audio writes, per file** (RO-12, Phase 6 T1): in `src/`, `mute()`,
     `unMute()` and `setVolume()` calls on a receiver, the iframe API's methods (a bare `mute()`
     is a local function and does not count; an optional call such as `player.unMute?.()` does,

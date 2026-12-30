@@ -17,7 +17,6 @@ export const SERVICE_CONTROL_STATUS_ACTIVATED_AT_HEADER =
   'X-Musixquare-Service-Control-Activated-At';
 export const ADMIN_ANNOUNCEMENT_STATUS_PATH = '/internal/admin-announcement/v1/status';
 export const ADMIN_ANNOUNCEMENT_STATE_PATH = '/internal/admin-announcement/v1/state';
-export const ADMIN_ANNOUNCEMENT_MIGRATION_HEADER = 'X-Musixquare-Admin-Announcement-Migration';
 export const ABUSE_RATE_CONSUME_PATH = '/internal/abuse-rate/v1/consume';
 export const ABUSE_RATE_IDEMPOTENT_CONSUME_PATH = '/internal/abuse-rate/v2/consume';
 export const ABUSE_RATE_PAIR_CONSUME_PATH = '/internal/abuse-rate/v3/consume-pair';
@@ -45,26 +44,22 @@ export const APP_BUILD_FLOOR_STATUS_HEADERS = Object.freeze({
 const SERVICE_CONTROL_CACHE_TTL_MS = 1_000;
 const ADMIN_ANNOUNCEMENT_CACHE_TTL_MS = 30_000;
 const ADMIN_ANNOUNCEMENT_FAILURE_CACHE_TTL_MS = 1_000;
-const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
-const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
-const ADMIN_ANNOUNCEMENT_SOURCE_EMPTY_SEPARATED = 0;
-const ADMIN_ANNOUNCEMENT_SOURCE_LEGACY = 1;
-const ADMIN_ANNOUNCEMENT_SOURCE_POSITIVE_SEPARATED = 2;
+export const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
+export const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 // 100 canonical history rows can legitimately contain 280 JSON-escaped
 // message code units each. Keep this above that worst case while still
 // bounding a corrupted internal response.
 const SERVICE_CONTROL_RESPONSE_MAX_BYTES = 256 * 1024;
 export const SERVICE_CONTROL_READ_TIMEOUT_MS = 2_000;
-// The longest an isolate's shared status read can take: two bounded control
-// calls (the versioned HEAD, then a GET to an older object) and a margin. A
-// shared read older than this was kept by an owner that can no longer settle
-// it, such as a Durable Object reset while its read was in flight.
-export const SERVICE_CONTROL_SHARED_READ_MAX_MS = 2 * SERVICE_CONTROL_READ_TIMEOUT_MS + 1_000;
-// The longest a local change can still be running: a maintenance change is one
-// bounded control call, an announcement change is two reads and one write. A
-// change older than this lost the request that ran it, so nothing can report
-// its outcome any more.
-export const SERVICE_CONTROL_MUTATION_MAX_MS = 3 * SERVICE_CONTROL_READ_TIMEOUT_MS + 1_000;
+// The longest an isolate's shared status read can take: one bounded control
+// call and a margin. A shared read older than this was kept by an owner that
+// can no longer settle it, such as a Durable Object reset while its read was in
+// flight.
+export const SERVICE_CONTROL_SHARED_READ_MAX_MS = SERVICE_CONTROL_READ_TIMEOUT_MS + 1_000;
+// The longest a local change can still be running: one bounded control call and
+// a margin. A change older than this lost the request that ran it, so nothing
+// can report its outcome any more.
+export const SERVICE_CONTROL_MUTATION_MAX_MS = SERVICE_CONTROL_READ_TIMEOUT_MS + 1_000;
 // How long an unknown maintenance change keeps the gate closed while the
 // stored state shows no trace of it. The runtime ends a request's background
 // work after 30 s, so a change that is absent from a read started later than
@@ -79,10 +74,10 @@ const SERVICE_CONTROL_EDGE_PROPAGATION_MS = 2_000;
 const SERVICE_CONTROL_ORIGIN = 'https://service-control.internal';
 export const ABUSE_RATE_OBJECT_NAME_PREFIX = 'musixquare-abuse-rate-v1:';
 export const ABUSE_RATE_PAIR_OBJECT_NAME_PREFIX = 'musixquare-abuse-rate-pair-v1:';
-const ABUSE_RATE_OPERATION_ID_RE = /^[A-Za-z0-9._:-]{8,64}$/;
-const ABUSE_RATE_OPERATION_HISTORY_LIMIT = 1024;
-const ABUSE_RATE_PAIR_PRIMARY_LIMIT = 1024;
-const ABUSE_RATE_RESPONSE_RESULT_MAX_LENGTH = 2_048;
+export const ABUSE_RATE_OPERATION_ID_RE = /^[A-Za-z0-9._:-]{8,64}$/;
+export const ABUSE_RATE_OPERATION_HISTORY_LIMIT = 1024;
+export const ABUSE_RATE_PAIR_PRIMARY_LIMIT = 1024;
+export const ABUSE_RATE_RESPONSE_RESULT_MAX_LENGTH = 2_048;
 const SERVICE_MAINTENANCE_RETRY_AFTER_SECONDS = 60;
 
 type UnknownRecord = Record<string, unknown>;
@@ -132,7 +127,6 @@ interface ServiceControlUnavailable {
 }
 
 type ServiceControlOutcome = ServiceControlResponse | ServiceControlUnavailable;
-const SERVICE_CONTROL_STATUS_HEADERS_ABSENT = Symbol('service-control-status-headers-absent');
 
 export interface ServiceMaintenanceState {
   enabled: boolean;
@@ -162,6 +156,8 @@ export interface AdminAnnouncementControlResult {
   status: 'ok' | 'conflict' | 'rejected' | 'unavailable' | 'unbound';
   payload: unknown;
   responseStatus?: number;
+  /** Why the control object gave no usable answer, for a log line. */
+  failure?: ServiceMaintenanceReadFailure;
 }
 
 export interface AbuseRateCounterResult {
@@ -226,11 +222,7 @@ export interface AdminAnnouncementUpdateInput {
   expiresAt: string | null;
   expectedRevision: number;
   requestId: string;
-  baseHistory?: Array<Record<string, unknown>>;
 }
-
-/** The status note never inherits history: it has no legacy copy to migrate. */
-export type StatusNoteUpdateInput = Omit<AdminAnnouncementUpdateInput, 'baseHistory'>;
 
 interface ServiceMaintenanceReadOptions {
   fresh?: boolean;
@@ -345,7 +337,6 @@ interface ServiceStatusMutationFence {
   requestId: string;
 }
 
-type AdminAnnouncementSourcePriority = 0 | 1 | 2;
 type AdminAnnouncementAction = 'published' | 'disabled' | 'cleared';
 
 interface CanonicalAdminAnnouncementRecord {
@@ -361,7 +352,6 @@ interface CanonicalAdminAnnouncementState {
   revision: number;
   announcement: CanonicalAdminAnnouncementRecord;
   history: CanonicalAdminAnnouncementRecord[];
-  rawHistory: unknown[];
 }
 
 interface CanonicalAdminAnnouncementValue {
@@ -381,16 +371,7 @@ interface AdminAnnouncementCache {
   activeMutationGeneration: number | null;
   activeMutationStartedAt: number;
   canonicalRevision: number;
-  canonicalSourcePriority: number;
   canonicalValue: CanonicalAdminAnnouncementValue | null;
-}
-
-interface PreparedAdminAnnouncementMutation {
-  result?: AdminAnnouncementControlResult;
-  sourcePriority?: AdminAnnouncementSourcePriority;
-  expectedRevision?: number | undefined;
-  baseHistory?: unknown[] | undefined;
-  migrating?: boolean | undefined;
 }
 
 interface AppBuildFloorCache {
@@ -640,18 +621,6 @@ function serviceControlBinding(
   return binding && (typeof binding === 'object' || typeof binding === 'function') ? binding : null;
 }
 
-function serviceControlStub(binding: ServiceControlBinding): unknown {
-  const getByName = Reflect.get(binding, 'getByName');
-  if (typeof getByName === 'function') {
-    return Reflect.apply(getByName, binding, [SERVICE_CONTROL_OBJECT_NAME]);
-  }
-  const idFromName = Reflect.get(binding, 'idFromName');
-  const get = Reflect.get(binding, 'get');
-  if (typeof idFromName !== 'function' || typeof get !== 'function') return null;
-  const id = Reflect.apply(idFromName, binding, [SERVICE_CONTROL_OBJECT_NAME]);
-  return Reflect.apply(get, binding, [id]);
-}
-
 function namedServiceControlStub(binding: ServiceControlBinding, name: string): unknown {
   const getByName = Reflect.get(binding, 'getByName');
   if (typeof getByName === 'function') return Reflect.apply(getByName, binding, [name]);
@@ -769,16 +738,10 @@ function cancelServiceControlBody(reader: CancelableServiceControlBody): void {
   }
 }
 
-function deferServiceControlBodyCancellation(reader: CancelableServiceControlBody): void {
-  if (!reader) return;
-  setTimeout(() => cancelServiceControlBody(reader), 0);
-}
-
 type ServiceControlStatusHeaderResult =
   { kind: 'absent' } | { kind: 'invalid' } | { kind: 'state'; state: ServiceMaintenanceState };
 
-type AbuseRateResponseHeaderResult =
-  { kind: 'absent' } | { kind: 'invalid' } | { kind: 'payload'; payload: unknown };
+type AbuseRateResponseHeaderResult = { kind: 'invalid' } | { kind: 'payload'; payload: unknown };
 
 function parseServiceControlNullableTimestamp(value: unknown): number | null | undefined {
   if (value === 'null') return null;
@@ -835,9 +798,11 @@ function abuseRateResultFromHeaders(
   response: ServiceControlHttpResponse,
 ): AbuseRateResponseHeaderResult {
   try {
-    const protocol = response.headers.get(ABUSE_RATE_RESPONSE_PROTOCOL_HEADER);
-    if (protocol === null) return { kind: 'absent' };
-    if (protocol !== ABUSE_RATE_RESPONSE_PROTOCOL) return { kind: 'invalid' };
+    if (
+      response.headers.get(ABUSE_RATE_RESPONSE_PROTOCOL_HEADER) !== ABUSE_RATE_RESPONSE_PROTOCOL
+    ) {
+      return { kind: 'invalid' };
+    }
     const encoded = response.headers.get(ABUSE_RATE_RESPONSE_RESULT_HEADER);
     if (
       typeof encoded !== 'string' ||
@@ -926,7 +891,6 @@ async function fetchServiceControlResponse(
   request: Request,
   options: {
     readStatusHeaders?: boolean;
-    returnWhenStatusHeadersAbsent?: boolean;
     readAbuseRateHeaders?: boolean;
     // The caller parses the response headers; like the maintenance status
     // read, the body is never opened or cancelled.
@@ -935,7 +899,6 @@ async function fetchServiceControlResponse(
 ): Promise<ServiceControlOutcome> {
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
   let activeReader: ServiceControlReader | null = null;
-  let abuseLegacyBodyReadStarted = false;
   let timedOut = false;
   const responseOutcome: Promise<ServiceControlOutcome> = Promise.resolve()
     .then(() => stub.fetch(request))
@@ -950,28 +913,15 @@ async function fetchServiceControlResponse(
         if (timedOut) {
           if (!options.readStatusHeaders && !options.readAbuseRateHeaders && !options.headersOnly) {
             cancelServiceControlBody(response.body);
-          } else if (options.readAbuseRateHeaders) {
-            const lateHeaderResult = abuseRateResultFromHeaders(response);
-            if (lateHeaderResult.kind === 'absent') {
-              deferServiceControlBodyCancellation(response.body);
-            }
           }
           return { kind: 'unavailable', reason: 'timeout' };
         }
         if (options.headersOnly) return { kind: 'response', response, payload: null };
         if (options.readStatusHeaders) {
           const headerResult = serviceControlStatusFromHeaders(response);
+          if (headerResult.kind === 'absent') return { kind: 'unavailable', reason: 'status' };
           if (headerResult.kind === 'invalid') return { kind: 'unavailable', reason: 'invalid' };
-          if (headerResult.kind === 'state') {
-            return { kind: 'response', response, payload: headerResult.state };
-          }
-          if (options.returnWhenStatusHeadersAbsent) {
-            return {
-              kind: 'response',
-              response,
-              payload: SERVICE_CONTROL_STATUS_HEADERS_ABSENT,
-            };
-          }
+          return { kind: 'response', response, payload: headerResult.state };
         }
         if (options.readAbuseRateHeaders) {
           // Negotiated errors are status-only. Opening their body would
@@ -980,12 +930,7 @@ async function fetchServiceControlResponse(
           if (!response.ok) return { kind: 'response', response, payload: null };
           const headerResult = abuseRateResultFromHeaders(response);
           if (headerResult.kind === 'invalid') return { kind: 'unavailable', reason: 'invalid' };
-          if (headerResult.kind === 'payload') {
-            return { kind: 'response', response, payload: headerResult.payload };
-          }
-          // A missing protocol header means an older producer. Parse this same
-          // response body once; never replay the mutating POST.
-          abuseLegacyBodyReadStarted = true;
+          return { kind: 'response', response, payload: headerResult.payload };
         }
         const payload = await readServiceControlJson(response, (reader) => {
           activeReader = reader;
@@ -1000,13 +945,7 @@ async function fetchServiceControlResponse(
     timeoutId = setTimeout(() => {
       timedOut = true;
       resolve({ kind: 'unavailable', reason: 'timeout' });
-      if (!options.readStatusHeaders && !options.readAbuseRateHeaders) {
-        cancelServiceControlBody(activeReader);
-      } else if (options.readAbuseRateHeaders && abuseLegacyBodyReadStarted) {
-        // Resolve the caller first. A legacy stream cancel that wedges inside
-        // the runtime must not hold the protected user request open.
-        deferServiceControlBodyCancellation(activeReader);
-      }
+      cancelServiceControlBody(activeReader);
     }, SERVICE_CONTROL_READ_TIMEOUT_MS);
   });
 
@@ -1076,31 +1015,8 @@ export async function consumeAbuseRateLimit(
       { readAbuseRateHeaders: true },
     );
     if (outcome.kind !== 'response' || !outcome.response.ok) return { status: 'unavailable' };
-    const value = outcome.payload;
-    const keys = isUnknownRecord(value) ? Object.keys(value).sort() : [];
-    if (
-      !isUnknownRecord(value) ||
-      keys.join(',') !== 'allowed,limit,remaining,resetAtMs,retryAfterSeconds' ||
-      typeof value.allowed !== 'boolean' ||
-      value.limit !== limit ||
-      !isSafeInteger(value.remaining) ||
-      value.remaining < 0 ||
-      value.remaining > limit ||
-      !isSafeInteger(value.resetAtMs) ||
-      value.resetAtMs <= 0 ||
-      !isSafeInteger(value.retryAfterSeconds) ||
-      value.retryAfterSeconds < 0
-    ) {
-      return { status: 'unavailable' };
-    }
-    return {
-      status: 'ok',
-      allowed: value.allowed,
-      limit,
-      remaining: value.remaining,
-      resetAtMs: value.resetAtMs,
-      retryAfterSeconds: value.retryAfterSeconds,
-    };
+    const result = canonicalAbuseRateResult(outcome.payload, limit, cost, windowMs);
+    return result ? { status: 'ok', ...result } : { status: 'unavailable' };
   } catch {
     return { status: 'unavailable' };
   }
@@ -1333,7 +1249,7 @@ function appBuildFloorFromHeaders(
 
 async function fetchAppBuildFloor(binding: ServiceControlBinding): Promise<AppBuildFloorOutcome> {
   try {
-    const stub = serviceControlStub(binding);
+    const stub = namedServiceControlStub(binding, SERVICE_CONTROL_OBJECT_NAME);
     if (!isServiceControlStub(stub)) return { kind: 'unavailable' };
     const outcome = await fetchServiceControlResponse(
       stub,
@@ -1469,7 +1385,7 @@ export async function updateAppBuildFloor(
   const binding = serviceControlBinding(env);
   if (!binding) return { status: 'unavailable' };
   try {
-    const stub = serviceControlStub(binding);
+    const stub = namedServiceControlStub(binding, SERVICE_CONTROL_OBJECT_NAME);
     if (!isServiceControlStub(stub)) return { status: 'unavailable' };
     const outcome = await fetchServiceControlResponse(
       stub,
@@ -1524,7 +1440,7 @@ export async function reportLiveAppBuild(
   const binding = serviceControlBinding(env);
   if (!binding) return false;
   try {
-    const stub = serviceControlStub(binding);
+    const stub = namedServiceControlStub(binding, SERVICE_CONTROL_OBJECT_NAME);
     if (!isServiceControlStub(stub)) return false;
     const outcome = await fetchServiceControlResponse(
       stub,
@@ -1567,7 +1483,7 @@ export async function readAppBuildFloorHistory(
   const binding = serviceControlBinding(env);
   if (!binding) return { status: 'unavailable' };
   try {
-    const stub = serviceControlStub(binding);
+    const stub = namedServiceControlStub(binding, SERVICE_CONTROL_OBJECT_NAME);
     if (!isServiceControlStub(stub)) return { status: 'unavailable' };
     const outcome = await fetchServiceControlResponse(
       stub,
@@ -1601,28 +1517,6 @@ export async function readAppBuildFloorHistory(
   }
 }
 
-async function fetchServiceControlStatus(stub: ServiceControlStub): Promise<ServiceControlOutcome> {
-  const headerOutcome = await fetchServiceControlResponse(
-    stub,
-    new Request(`${SERVICE_CONTROL_ORIGIN}${SERVICE_CONTROL_STATUS_PATH}`, { method: 'HEAD' }),
-    { readStatusHeaders: true, returnWhenStatusHeadersAbsent: true },
-  );
-  if (
-    headerOutcome.kind !== 'response' ||
-    headerOutcome.payload !== SERVICE_CONTROL_STATUS_HEADERS_ABSENT
-  ) {
-    return headerOutcome;
-  }
-  if (![404, 405].includes(headerOutcome.response.status)) {
-    return { kind: 'unavailable', reason: 'status' };
-  }
-  return fetchServiceControlResponse(
-    stub,
-    new Request(`${SERVICE_CONTROL_ORIGIN}${SERVICE_CONTROL_STATUS_PATH}`, { method: 'GET' }),
-    { readStatusHeaders: true },
-  );
-}
-
 interface ServiceMaintenanceFetch {
   state: ServiceMaintenanceState;
   /** Null when `state` is the object's answer. */
@@ -1639,16 +1533,17 @@ async function fetchServiceMaintenanceState(
   binding: ServiceControlBinding,
 ): Promise<ServiceMaintenanceFetch> {
   try {
-    const stub = serviceControlStub(binding);
+    const stub = namedServiceControlStub(binding, SERVICE_CONTROL_OBJECT_NAME);
     if (!isServiceControlStub(stub)) return failedServiceMaintenanceFetch('error');
-    const outcome = await fetchServiceControlStatus(stub);
+    const outcome = await fetchServiceControlResponse(
+      stub,
+      new Request(`${SERVICE_CONTROL_ORIGIN}${SERVICE_CONTROL_STATUS_PATH}`, { method: 'HEAD' }),
+      { readStatusHeaders: true },
+    );
     if (outcome.kind !== 'response') return failedServiceMaintenanceFetch(outcome.reason);
     const { response } = outcome;
     if (!response.ok) return failedServiceMaintenanceFetch('status');
-    const payload = outcome.payload;
-    const normalized = normalizeServiceMaintenanceState(
-      recordProperty(payload, 'serviceStatus') || payload,
-    );
+    const normalized = normalizeServiceMaintenanceState(outcome.payload);
     return normalized
       ? { state: normalized, failure: null }
       : failedServiceMaintenanceFetch('invalid');
@@ -1663,7 +1558,7 @@ export async function readServiceMaintenanceHistory(
   const binding = serviceControlBinding(env);
   if (!binding) return { status: 'unavailable' };
   try {
-    const stub = serviceControlStub(binding);
+    const stub = namedServiceControlStub(binding, SERVICE_CONTROL_OBJECT_NAME);
     if (!isServiceControlStub(stub)) return { status: 'unavailable' };
     const outcome = await fetchServiceControlResponse(
       stub,
@@ -1794,6 +1689,14 @@ export async function readServiceMaintenance(
     const second = serviceStatusRead(binding, cache, options);
     return second.shared === null ? second.read : joinSharedServiceStatusRead(cache, second.shared);
   }
+}
+
+/** Why this isolate's newest settled maintenance read failed, or null. */
+export function lastServiceMaintenanceReadFailure(
+  env: ServiceMaintenanceEnvironment,
+): ServiceMaintenanceReadFailure | null {
+  const binding = serviceControlBinding(env);
+  return binding ? (serviceStatusCacheByBinding.get(binding)?.lastReadFailure ?? null) : null;
 }
 
 function startServiceStatusRead(
@@ -1975,15 +1878,6 @@ export async function readFailStaticServiceMaintenance(
   );
 }
 
-export async function gateFailStaticServiceMaintenance(
-  request: Request,
-  env: ServiceMaintenanceEnvironment,
-  options: Pick<ServiceMaintenanceReadOptions, 'context'> & ServiceMaintenanceResponseOptions = {},
-): Promise<Response | null> {
-  const { state } = await readFailStaticServiceMaintenance(env, options);
-  return state.enabled ? serviceMaintenanceResponse(request, state, options) : null;
-}
-
 /**
  * The newest settled answer of this isolate's view, without waiting for a read
  * or starting one: an expired answer still counts and a refresh in flight is
@@ -2062,7 +1956,7 @@ export async function updateServiceMaintenance(
   const mutationGeneration = beginServiceStatusMutation(binding, input);
 
   try {
-    const stub = serviceControlStub(binding);
+    const stub = namedServiceControlStub(binding, SERVICE_CONTROL_OBJECT_NAME);
     if (!isServiceControlStub(stub)) {
       const state = unavailableServiceMaintenanceState();
       updateCachedServiceStatus(binding, state, mutationGeneration);
@@ -2086,9 +1980,7 @@ export async function updateServiceMaintenance(
       return { status: 'unavailable', state };
     }
     const { response, payload } = outcome;
-    const state = normalizeServiceMaintenanceState(
-      recordProperty(payload, 'serviceStatus') || recordProperty(payload, 'state'),
-    );
+    const state = normalizeServiceMaintenanceState(recordProperty(payload, 'serviceStatus'));
     if (response.ok && state) {
       updateCachedServiceStatus(binding, state, mutationGeneration);
       return { status: 'ok', state };
@@ -2111,7 +2003,7 @@ async function callAdminAnnouncementControl(
   env: ServiceMaintenanceEnvironment,
   path: string,
   init: RequestInit,
-  objectName: string = ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME,
+  objectName: string,
 ): Promise<AdminAnnouncementControlResult> {
   const binding = serviceControlBinding(env);
   if (!binding) return { status: 'unbound', payload: null };
@@ -2124,7 +2016,9 @@ async function callAdminAnnouncementControl(
       stub,
       new Request(`${SERVICE_CONTROL_ORIGIN}${path}`, init),
     );
-    if (outcome.kind !== 'response') return { status: 'unavailable', payload: null };
+    if (outcome.kind !== 'response') {
+      return { status: 'unavailable', payload: null, failure: outcome.reason };
+    }
     const { response, payload } = outcome;
     const canonicalRevision = canonicalAdminAnnouncementRevision(payload);
     if (response.ok && canonicalRevision !== null) return { status: 'ok', payload };
@@ -2153,96 +2047,29 @@ async function readAdminAnnouncementStore(
   );
 }
 
-async function readSeparatedAdminAnnouncementControl(env: ServiceMaintenanceEnvironment): Promise<{
-  result: AdminAnnouncementControlResult;
-  sourcePriority: AdminAnnouncementSourcePriority;
-}> {
-  const separated = await readAdminAnnouncementStore(env, ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME);
-  const separatedRevision = canonicalAdminAnnouncementRevision(separated.payload);
-  const separatedSourcePriority =
-    separatedRevision !== null && separatedRevision > 0
-      ? ADMIN_ANNOUNCEMENT_SOURCE_POSITIVE_SEPARATED
-      : ADMIN_ANNOUNCEMENT_SOURCE_EMPTY_SEPARATED;
-  if (separated.status !== 'ok') {
-    return { result: separated, sourcePriority: separatedSourcePriority };
-  }
-  if (separatedRevision !== 0) {
-    return { result: separated, sourcePriority: separatedSourcePriority };
-  }
-
-  // Before the first mutation on the separated object, preserve the current
-  // announcement that older releases stored beside maintenance. Once the new
-  // object has any canonical revision it is permanently authoritative and no
-  // longer depends on the legacy control object.
-  const legacy = await readAdminAnnouncementStore(env, SERVICE_CONTROL_OBJECT_NAME);
-  if (legacy.status !== 'ok') {
-    return { result: legacy, sourcePriority: ADMIN_ANNOUNCEMENT_SOURCE_LEGACY };
-  }
-  const legacyRevision = canonicalAdminAnnouncementRevision(legacy.payload);
-  return legacyRevision !== null && legacyRevision > 0
-    ? { result: legacy, sourcePriority: ADMIN_ANNOUNCEMENT_SOURCE_LEGACY }
-    : { result: separated, sourcePriority: ADMIN_ANNOUNCEMENT_SOURCE_EMPTY_SEPARATED };
-}
-
-async function prepareSeparatedAdminAnnouncementMutation(
+async function updateAdminAnnouncementStore(
   env: ServiceMaintenanceEnvironment,
   input: AdminAnnouncementUpdateInput,
-  knownCanonical: { payload: unknown; sourcePriority: number } | null,
-): Promise<PreparedAdminAnnouncementMutation> {
-  if (
-    knownCanonical &&
-    knownCanonical.sourcePriority === ADMIN_ANNOUNCEMENT_SOURCE_POSITIVE_SEPARATED &&
-    input?.expectedRevision === canonicalAdminAnnouncementRevision(knownCanonical.payload)
-  ) {
-    return {
-      expectedRevision: input.expectedRevision,
-      baseHistory: input?.baseHistory,
-      migrating: false,
-    };
-  }
-  const separated = await readAdminAnnouncementStore(env, ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME);
-  const separatedRevision = canonicalAdminAnnouncementRevision(separated.payload);
-  if (separated.status !== 'ok') {
-    return {
-      result: separated,
-      sourcePriority:
-        separatedRevision !== null && separatedRevision > 0
-          ? ADMIN_ANNOUNCEMENT_SOURCE_POSITIVE_SEPARATED
-          : ADMIN_ANNOUNCEMENT_SOURCE_EMPTY_SEPARATED,
-    };
-  }
-  if (separatedRevision !== null && separatedRevision > 0) {
-    return {
-      expectedRevision: input?.expectedRevision,
-      baseHistory: input?.baseHistory,
-      migrating: false,
-    };
-  }
-
-  const legacy = await readAdminAnnouncementStore(env, SERVICE_CONTROL_OBJECT_NAME);
-  if (legacy.status !== 'ok') {
-    return { result: legacy, sourcePriority: ADMIN_ANNOUNCEMENT_SOURCE_LEGACY };
-  }
-  const legacyState = canonicalAdminAnnouncementState(legacy.payload);
-  const legacyRevision = legacyState?.revision ?? null;
-  if (legacyState && legacyRevision !== null && legacyRevision > 0) {
-    if (input?.expectedRevision !== legacyRevision) {
-      return {
-        result: { status: 'conflict', payload: legacy.payload },
-        sourcePriority: ADMIN_ANNOUNCEMENT_SOURCE_LEGACY,
-      };
-    }
-    return {
-      expectedRevision: legacyRevision,
-      baseHistory: legacyState.rawHistory,
-      migrating: true,
-    };
-  }
-  return {
-    expectedRevision: input?.expectedRevision,
-    baseHistory: input?.baseHistory,
-    migrating: false,
-  };
+  objectName: string,
+): Promise<AdminAnnouncementControlResult> {
+  return callAdminAnnouncementControl(
+    env,
+    ADMIN_ANNOUNCEMENT_STATE_PATH,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: input?.message,
+        enabled: input?.enabled,
+        expiresAt: input?.expiresAt,
+        expectedRevision: input?.expectedRevision,
+        requestId: input?.requestId,
+        // The object checks that this field is there and empty.
+        baseHistory: [],
+      }),
+    },
+    objectName,
+  );
 }
 
 function adminAnnouncementCache(binding: ServiceControlBinding): AdminAnnouncementCache {
@@ -2260,7 +2087,6 @@ function adminAnnouncementCache(binding: ServiceControlBinding): AdminAnnounceme
       activeMutationGeneration: null,
       activeMutationStartedAt: 0,
       canonicalRevision: -1,
-      canonicalSourcePriority: -1,
       canonicalValue: null,
     };
     adminAnnouncementCacheByBinding.set(binding, cache);
@@ -2355,9 +2181,7 @@ function canonicalAdminAnnouncementState(payload: unknown): CanonicalAdminAnnoun
     return null;
   }
   if (state.revision === 0) {
-    return !announcement.id && history.length === 0
-      ? { revision: 0, announcement, history, rawHistory: state.history }
-      : null;
+    return !announcement.id && history.length === 0 ? { revision: 0, announcement, history } : null;
   }
   const head = history[0];
   if (
@@ -2377,7 +2201,7 @@ function canonicalAdminAnnouncementState(payload: unknown): CanonicalAdminAnnoun
   ) {
     return null;
   }
-  return { revision: state.revision, announcement, history, rawHistory: state.history };
+  return { revision: state.revision, announcement, history };
 }
 
 function canonicalAdminAnnouncementRevision(payload: unknown): number | null {
@@ -2387,20 +2211,13 @@ function canonicalAdminAnnouncementRevision(payload: unknown): number | null {
 function rememberCanonicalAdminAnnouncement(
   cache: AdminAnnouncementCache,
   result: AdminAnnouncementControlResult,
-  sourcePriority: number = ADMIN_ANNOUNCEMENT_SOURCE_LEGACY,
 ): boolean {
   if (result?.status !== 'ok' && result?.status !== 'conflict') return false;
   const revision = canonicalAdminAnnouncementRevision(result?.payload);
-  if (
-    !isSafeInteger(revision) ||
-    revision < 0 ||
-    sourcePriority < cache.canonicalSourcePriority ||
-    (sourcePriority === cache.canonicalSourcePriority && revision <= cache.canonicalRevision)
-  ) {
+  if (!isSafeInteger(revision) || revision < 0 || revision <= cache.canonicalRevision) {
     return false;
   }
   cache.canonicalRevision = revision;
-  cache.canonicalSourcePriority = sourcePriority;
   cache.canonicalValue = { status: 'ok', payload: result.payload };
   return true;
 }
@@ -2420,9 +2237,9 @@ export async function readAdminAnnouncementControl(
   if (!cache.refresh || cache.refreshVersion !== cache.version) {
     const version = cache.version;
     const readSequence = ++cache.readSequence;
-    const refresh = readSeparatedAdminAnnouncementControl(env)
-      .then(({ result, sourcePriority }): AdminAnnouncementControlResult => {
-        const advanced = rememberCanonicalAdminAnnouncement(cache, result, sourcePriority);
+    const refresh = readAdminAnnouncementStore(env, ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME)
+      .then((result): AdminAnnouncementControlResult => {
+        const advanced = rememberCanonicalAdminAnnouncement(cache, result);
         if (cache.version !== version) {
           if (advanced && cache.activeMutationGeneration === null && cache.value?.status === 'ok') {
             cache.value = cache.canonicalValue;
@@ -2470,15 +2287,8 @@ export async function updateAdminAnnouncementControl(
 ): Promise<AdminAnnouncementControlResult> {
   const binding = serviceControlBinding(env);
   let mutationGeneration = null;
-  let knownCanonical = null;
   if (binding) {
     const cache = adminAnnouncementCache(binding);
-    if (cache.canonicalValue?.payload) {
-      knownCanonical = {
-        payload: cache.canonicalValue.payload,
-        sourcePriority: cache.canonicalSourcePriority,
-      };
-    }
     mutationGeneration = cache.mutationGeneration + 1;
     cache.mutationGeneration = mutationGeneration;
     cache.activeMutationGeneration = mutationGeneration;
@@ -2487,35 +2297,14 @@ export async function updateAdminAnnouncementControl(
     cache.value = null;
     cache.expiresAt = 0;
   }
-  const prepared = await prepareSeparatedAdminAnnouncementMutation(env, input, knownCanonical);
-  const result = prepared.result
-    ? prepared.result
-    : await callAdminAnnouncementControl(env, ADMIN_ANNOUNCEMENT_STATE_PATH, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(prepared.migrating ? { [ADMIN_ANNOUNCEMENT_MIGRATION_HEADER]: '1' } : {}),
-        },
-        body: JSON.stringify({
-          message: input?.message,
-          enabled: input?.enabled,
-          expiresAt: input?.expiresAt,
-          expectedRevision: prepared.expectedRevision,
-          requestId: input?.requestId,
-          baseHistory: prepared.baseHistory,
-        }),
-      });
+  const result = await updateAdminAnnouncementStore(
+    env,
+    input,
+    ADMIN_ANNOUNCEMENT_CONTROL_OBJECT_NAME,
+  );
   if (binding) {
     const cache = adminAnnouncementCache(binding);
-    const advanced = rememberCanonicalAdminAnnouncement(
-      cache,
-      result,
-      prepared.result
-        ? (prepared.sourcePriority ?? ADMIN_ANNOUNCEMENT_SOURCE_EMPTY_SEPARATED)
-        : (canonicalAdminAnnouncementRevision(result.payload) ?? 0) > 0
-          ? ADMIN_ANNOUNCEMENT_SOURCE_POSITIVE_SEPARATED
-          : ADMIN_ANNOUNCEMENT_SOURCE_EMPTY_SEPARATED,
-    );
+    const advanced = rememberCanonicalAdminAnnouncement(cache, result);
     if (cache.activeMutationGeneration !== mutationGeneration) {
       if (advanced && cache.activeMutationGeneration === null && cache.value?.status === 'ok') {
         cache.version += 1;
@@ -2545,9 +2334,8 @@ export async function updateAdminAnnouncementControl(
 
 // The public status note (/status) is a third named object with the in-room
 // announcement's wire contract and storage keys. It is addressed only by its
-// own name: no fallback to the main object or KV, so the in-room announcement
-// can never appear on the status page, and no migration header. It keeps no
-// isolate cache either; the /api/status edge cache bounds the public reads.
+// own name, so the in-room announcement can never appear on the status page.
+// It keeps no isolate cache; the /api/status edge cache bounds the public reads.
 export async function readStatusNoteControl(
   env: ServiceMaintenanceEnvironment,
 ): Promise<AdminAnnouncementControlResult> {
@@ -2556,25 +2344,9 @@ export async function readStatusNoteControl(
 
 export async function updateStatusNoteControl(
   env: ServiceMaintenanceEnvironment,
-  input: StatusNoteUpdateInput,
+  input: AdminAnnouncementUpdateInput,
 ): Promise<AdminAnnouncementControlResult> {
-  return callAdminAnnouncementControl(
-    env,
-    ADMIN_ANNOUNCEMENT_STATE_PATH,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message: input?.message,
-        enabled: input?.enabled,
-        expiresAt: input?.expiresAt,
-        expectedRevision: input?.expectedRevision,
-        requestId: input?.requestId,
-        baseHistory: [],
-      }),
-    },
-    STATUS_NOTE_CONTROL_OBJECT_NAME,
-  );
+  return updateAdminAnnouncementStore(env, input, STATUS_NOTE_CONTROL_OBJECT_NAME);
 }
 
 function normalizedLanguageTag(value: unknown): string {

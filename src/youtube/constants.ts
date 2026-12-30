@@ -385,7 +385,7 @@ export const GUEST_ENDED_FALLBACK_MS = 5000;
 // ─── Playlist / Sub-Item Data ────────────────────────────────────────
 
 /** Hard cap on a YouTube playlist's sub-item (sub-video) count / index.
- *  Mirrors the YOUTUBE_PLAYLIST_INFO `ids` validator cap (protocol.ts) so a
+ *  The message checks in network/protocol.ts use it too, so a
  *  single YOUTUBE_SUB_TITLE_UPDATE can never pad the titles array past the
  *  real playlist size. Without it, an index of 1e9 would grow the array to a
  *  billion empty slots and OOM-crash the tab. */
@@ -405,6 +405,10 @@ export const DURATION_CACHE_EPSILON = 0.05;
  *  video instead of navigating to the previous sub-video (standard music-
  *  player UX: "back" means "restart" if > 3s into the track). */
 export const PREV_TRACK_RESTART_THRESHOLD_SEC = 3;
+
+/** For so long after such a restart another "back" goes to the previous one
+ *  when the video did not return to its start. A live, for one, cannot. */
+export const PREV_TRACK_RESTART_RETRY_SEC = 10;
 
 // ─── Complete Playlist Acquisition ────────────────────────────────────
 

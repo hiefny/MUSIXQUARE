@@ -9,7 +9,7 @@ import { clearAllManagedTimers } from '../../../core/timers.ts';
 import {
   __cloudflareSignalingForTests,
   CloudflareDataConnection,
-  CloudflareSignalingPeer,
+  CloudflareSignalingPeer as SignalingPeer,
 } from '../cloudflare-signaling.ts';
 import type { TransportDataConnection, TransportMediaConnection } from '../types.ts';
 import { keepLinkCloseForNextPage } from '../../last-link-close.ts';
@@ -22,10 +22,18 @@ const originalRTCPeerConnection = globalThis.RTCPeerConnection;
 const originalMediaStream = globalThis.MediaStream;
 const NEGOTIATION_ID = 'negotiation_test_000001';
 const NEXT_NEGOTIATION_ID = 'negotiation_test_000002';
-const PRO_SIGNALING_WEBSOCKET_PROTOCOL = 'mxqr.pro-signaling.v1';
-const PRO_SIGNALING_TICKET_PROTOCOL_PREFIX = 'mxqr.ticket.';
 const PRIMARY_SIGNALING_URL = 'wss://signal.example.test/api/rooms';
 const FALLBACK_SIGNALING_URL = 'wss://signal-alt.example.test/api/rooms';
+
+const peersOfTest: SignalingPeer[] = [];
+
+/** Closed after its test: an open peer would try its next route during a later one. */
+class CloudflareSignalingPeer extends SignalingPeer {
+  constructor(...args: ConstructorParameters<typeof SignalingPeer>) {
+    super(...args);
+    peersOfTest.push(this);
+  }
+}
 
 type FakeSocketListener = (event: {
   data?: unknown;
@@ -449,38 +457,6 @@ function createHostPeer(): CloudflareSignalingPeer {
 /** Request a PIN whose commit promise most cases never need to observe. */
 function requestRoomPin(peer: CloudflareSignalingPeer, pin: string | null): void {
   peer.setRoomPassword(pin).catch(() => {});
-}
-
-function clientProTicket(
-  participantId: string,
-  overrides: Partial<{
-    roomCode: string;
-    role: 'coordinator' | 'member';
-    coordinatorEpoch: number;
-    presenceIncarnationId: string;
-    ticketSequence: number;
-    jti: string;
-  }> = {},
-): string {
-  const payload = btoa(
-    JSON.stringify({
-      v: 1,
-      kind: 'pro-signaling',
-      roomCode: overrides.roomCode ?? '000001',
-      participantId,
-      role: overrides.role ?? 'member',
-      coordinatorEpoch: overrides.coordinatorEpoch ?? 7,
-      presenceIncarnationId: overrides.presenceIncarnationId ?? 'presence-incarnation-0001',
-      ticketSequence: overrides.ticketSequence ?? 1,
-      jti: overrides.jti ?? 'client-ticket-identifier',
-      iat: 1,
-      exp: 2,
-    }),
-  )
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/g, '');
-  return `${payload}.${'s'.repeat(43)}`;
 }
 
 function privateMaps(peer: CloudflareSignalingPeer): {
@@ -991,7 +967,7 @@ describe('bounded Standard-room ICE restart', () => {
     pc.connectionState = 'disconnected';
     pc.dispatch('connectionstatechange', {});
     await vi.advanceTimersByTimeAsync(0);
-    const deadline = conn.iceRecoveryDeadline;
+    const deadline = conn.linkLiveness?.recoveryDeadline;
     expect(sentOfType(socket, 'signal-offer')).toHaveLength(2);
     const restart = sentOfType(socket, 'signal-offer')[1]!;
 
@@ -1013,7 +989,7 @@ describe('bounded Standard-room ICE restart', () => {
     expect(sentOfType(reopened, 'signal-offer')).toEqual([restart]);
     expect(createOffer).toHaveBeenCalledOnce();
     expect(pc.rollbackCount).toBe(0);
-    expect(conn.iceRecoveryDeadline).toBe(deadline);
+    expect(conn.linkLiveness?.recoveryDeadline).toBe(deadline);
 
     reopened.dispatch(
       'message',
@@ -1264,7 +1240,7 @@ describe('bounded Standard-room ICE restart', () => {
     pc.dispatch('connectionstatechange', {});
     await vi.waitFor(() => expect(sentOfType(socket, 'signal-offer')).toHaveLength(2));
     const retiredOffer = sentOfType(socket, 'signal-offer')[1]!;
-    const originalDeadline = conn.iceRecoveryDeadline;
+    const originalDeadline = conn.linkLiveness?.recoveryDeadline;
     socket.dispatch(
       'message',
       JSON.stringify({
@@ -1294,7 +1270,7 @@ describe('bounded Standard-room ICE restart', () => {
     expect(sentOfType(socket, 'signal-offer')[2]?.negotiationId).not.toBe(
       retiredOffer.negotiationId,
     );
-    expect(conn.iceRecoveryDeadline).toBe(originalDeadline);
+    expect(conn.linkLiveness?.recoveryDeadline).toBe(originalDeadline);
     expect(conn.open).toBe(true);
     peer.destroy();
   });
@@ -1327,13 +1303,13 @@ describe('bounded Standard-room ICE restart', () => {
     await vi.advanceTimersByTimeAsync(1_000);
     pc.connectionState = 'disconnected';
     pc.dispatch('connectionstatechange', {});
-    const secondDeadline = conn.iceRecoveryDeadline;
+    const secondDeadline = conn.linkLiveness?.recoveryDeadline;
     await vi.advanceTimersByTimeAsync(13_000);
     // The first data offer, the preceding restart and the new one.
     expect(
       new Set(sentOfType(socket, 'signal-offer').map((offer) => offer.negotiationId)).size,
     ).toBe(3);
-    expect(conn.iceRecoveryDeadline).toBe(secondDeadline);
+    expect(conn.linkLiveness?.recoveryDeadline).toBe(secondDeadline);
     expect(conn.open).toBe(true);
     await vi.advanceTimersByTimeAsync(2_000);
     expect(conn.open).toBe(false);
@@ -1348,6 +1324,7 @@ function fakeAudioStream(id: string): MediaStream {
 }
 
 afterEach(() => {
+  for (const peer of peersOfTest.splice(0)) if (!peer.destroyed) peer.destroy();
   clearAllManagedTimers();
   __cloudflareSignalingForTests.resetPageSignalingSocketHandles();
   __cloudflareSignalingForTests.resetStandardHttpPreference();
@@ -3354,279 +3331,6 @@ describe('standard-room account identity refresh', () => {
   });
 });
 
-describe('Cloudflare PRO signaling client contract', () => {
-  it('uses the ticket-only PRO path for a coordinator and never sends the room password frame', async () => {
-    installFakeWebSocket();
-    const ticket = clientProTicket('coordinator-device', { role: 'coordinator' });
-    const peer = new CloudflareSignalingPeer('000001', {
-      provider: 'cloudflare',
-      signalingUrl: 'wss://signal.example.test/api/rooms',
-      signalingFallbackUrl: FALLBACK_SIGNALING_URL,
-      config: { iceServers: [] },
-      proSignaling: {
-        roomCode: '000001',
-        ticket,
-        role: 'coordinator',
-        coordinatorEpoch: 7,
-        presenceIncarnationId: 'presence-incarnation-0001',
-        ticketSequence: 1,
-      },
-    });
-    expect(peer.recommendedPeerOpenTimeoutMs).toBeUndefined();
-    await Promise.resolve();
-
-    const socket = FakeWebSocket.instances[0];
-    const url = new URL(socket.url);
-    expect(url.origin).toBe('wss://signal.example.test');
-    expect(url.pathname).toBe('/api/pro-rooms/000001/ws');
-    expect(url.search).toBe('');
-    expect(socket.protocols).toEqual([
-      PRO_SIGNALING_WEBSOCKET_PROTOCOL,
-      `${PRO_SIGNALING_TICKET_PROTOCOL_PREFIX}${ticket}`,
-    ]);
-
-    socket.dispatch(
-      'message',
-      JSON.stringify({ type: 'peer-open', peerId: '000001', roomId: '000001' }),
-    );
-    await flushAsync();
-    expect(sentOfType(socket, 'room-password-set')).toHaveLength(0);
-    peer.destroy();
-  });
-
-  it('rebuilds RTC only for an epoch-advanced close and preserves it for an ordinary signaling blip', async () => {
-    installFakeWebSocket();
-    const makePeer = (sequence: number) => {
-      const ticket = clientProTicket('coordinator-device', {
-        role: 'coordinator',
-        ticketSequence: sequence,
-        jti: `epoch-close-ticket-000${sequence}`,
-      });
-      return new CloudflareSignalingPeer('000001', {
-        provider: 'cloudflare',
-        signalingUrl: 'wss://signal.example.test/api/rooms',
-        config: { iceServers: [] },
-        proSignaling: {
-          roomCode: '000001',
-          ticket,
-          role: 'coordinator',
-          coordinatorEpoch: 7,
-          presenceIncarnationId: 'presence-incarnation-0001',
-          ticketSequence: sequence,
-        },
-      });
-    };
-    const attachLiveConnection = (peer: CloudflareSignalingPeer, id: string) => {
-      const connection = new CloudflareDataConnection(id);
-      connection.attach(
-        new FakePeerConnection() as unknown as RTCPeerConnection,
-        new FakeDataChannel('musixquare-data') as unknown as RTCDataChannel,
-      );
-      connection.attach(
-        connection.peerConnection!,
-        new FakeDataChannel('musixquare-control') as unknown as RTCDataChannel,
-      );
-      privateMaps(peer).connections.set(id, connection);
-      return connection;
-    };
-
-    const ordinary = makePeer(1);
-    await Promise.resolve();
-    const ordinaryConnection = attachLiveConnection(ordinary, 'ordinary-member');
-    await Promise.resolve();
-    const ordinaryDisconnected = vi.fn();
-    const ordinaryEpochAdvanced = vi.fn();
-    ordinary.on('disconnected', ordinaryDisconnected);
-    ordinary.on('pro-epoch-advanced', ordinaryEpochAdvanced);
-    FakeWebSocket.instances[0].dispatch('close', undefined, 'network blip');
-    expect(ordinaryConnection.open).toBe(true);
-    expect(ordinaryDisconnected).toHaveBeenCalledOnce();
-    expect(ordinaryEpochAdvanced).not.toHaveBeenCalled();
-    ordinary.destroy();
-
-    const advanced = makePeer(2);
-    await Promise.resolve();
-    const advancedConnection = attachLiveConnection(advanced, 'stale-member');
-    await Promise.resolve();
-    const advancedDisconnected = vi.fn();
-    const epochAdvanced = vi.fn();
-    advanced.on('disconnected', advancedDisconnected);
-    advanced.on('pro-epoch-advanced', epochAdvanced);
-    FakeWebSocket.instances[1].dispatch('close', undefined, 'PRO_COORDINATOR_EPOCH_ADVANCED');
-    expect(advancedConnection.open).toBe(false);
-    expect(privateMaps(advanced).connections.size).toBe(0);
-    expect(epochAdvanced).toHaveBeenCalledOnce();
-    expect(advancedDisconnected).not.toHaveBeenCalled();
-    advanced.destroy();
-  });
-
-  it('atomically refreshes a same-room/role/epoch ticket for the next reconnect URL', async () => {
-    installFakeWebSocket();
-    const initialTicket = clientProTicket('coordinator-device', {
-      role: 'coordinator',
-      jti: 'initial-client-ticket',
-    });
-    const refreshedTicket = clientProTicket('coordinator-device', {
-      role: 'coordinator',
-      jti: 'refreshed-client-ticket',
-      ticketSequence: 2,
-    });
-    const peer = new CloudflareSignalingPeer('000001', {
-      provider: 'cloudflare',
-      signalingUrl: 'wss://signal.example.test/api/rooms',
-      config: { iceServers: [] },
-      proSignaling: {
-        roomCode: '000001',
-        ticket: initialTicket,
-        role: 'coordinator',
-        coordinatorEpoch: 7,
-        presenceIncarnationId: 'presence-incarnation-0001',
-        ticketSequence: 1,
-      },
-    });
-    await Promise.resolve();
-    const initialSocket = FakeWebSocket.instances[0];
-
-    const refreshedAccess = {
-      roomCode: '000001',
-      ticket: refreshedTicket,
-      role: 'coordinator' as const,
-      coordinatorEpoch: 7,
-      presenceIncarnationId: 'presence-incarnation-0001',
-      ticketSequence: 2,
-    };
-    expect(peer.setProSignalingAccess(refreshedAccess)).toBe(true);
-    refreshedAccess.ticket = initialTicket;
-    initialSocket.close();
-    peer.reconnect();
-
-    const reconnected = FakeWebSocket.instances[1];
-    expect(new URL(reconnected.url).search).toBe('');
-    expect(reconnected.protocols).toEqual([
-      PRO_SIGNALING_WEBSOCKET_PROTOCOL,
-      `${PRO_SIGNALING_TICKET_PROTOCOL_PREFIX}${refreshedTicket}`,
-    ]);
-    peer.destroy();
-  });
-
-  it.each([
-    {
-      label: 'room',
-      access: {
-        roomCode: '000000',
-        role: 'coordinator' as const,
-        coordinatorEpoch: 7,
-        presenceIncarnationId: 'presence-incarnation-0001',
-        ticketSequence: 2,
-      },
-    },
-    {
-      label: 'role',
-      access: {
-        roomCode: '000001',
-        role: 'member' as const,
-        coordinatorEpoch: 7,
-        presenceIncarnationId: 'presence-incarnation-0001',
-        ticketSequence: 2,
-      },
-    },
-    {
-      label: 'epoch',
-      access: {
-        roomCode: '000001',
-        role: 'coordinator' as const,
-        coordinatorEpoch: 8,
-        presenceIncarnationId: 'presence-incarnation-0001',
-        ticketSequence: 2,
-      },
-    },
-  ])('rejects an in-place PRO $label change', async ({ access }) => {
-    installFakeWebSocket();
-    const initialTicket = clientProTicket('coordinator-device', { role: 'coordinator' });
-    const peer = new CloudflareSignalingPeer('000001', {
-      provider: 'cloudflare',
-      signalingUrl: 'wss://signal.example.test/api/rooms',
-      config: { iceServers: [] },
-      proSignaling: {
-        roomCode: '000001',
-        ticket: initialTicket,
-        role: 'coordinator',
-        coordinatorEpoch: 7,
-        presenceIncarnationId: 'presence-incarnation-0001',
-        ticketSequence: 1,
-      },
-    });
-    await Promise.resolve();
-    const initialSocket = FakeWebSocket.instances[0];
-    const mismatchedTicket = clientProTicket('coordinator-device', access);
-
-    expect(peer.setProSignalingAccess({ ...access, ticket: mismatchedTicket })).toBe(false);
-    initialSocket.close();
-    peer.reconnect();
-    expect(new URL(FakeWebSocket.instances[1].url).search).toBe('');
-    expect(FakeWebSocket.instances[1].protocols).toEqual([
-      PRO_SIGNALING_WEBSOCKET_PROTOCOL,
-      `${PRO_SIGNALING_TICKET_PROTOCOL_PREFIX}${initialTicket}`,
-    ]);
-    peer.destroy();
-  });
-
-  it('leaves a standard signaling peer unchanged when offered PRO access', async () => {
-    installFakeWebSocket();
-    const peer = createHostPeer();
-    await Promise.resolve();
-    expect(
-      peer.setProSignalingAccess({
-        roomCode: '000001',
-        ticket: clientProTicket('coordinator-device', { role: 'coordinator' }),
-        role: 'coordinator',
-        coordinatorEpoch: 7,
-        presenceIncarnationId: 'presence-incarnation-0001',
-        ticketSequence: 2,
-      }),
-    ).toBe(false);
-    expect(new URL(FakeWebSocket.instances[0].url).pathname).toBe('/api/rooms/123456/ws');
-    expect(FakeWebSocket.instances[0].protocols).toEqual([]);
-    peer.destroy();
-  });
-
-  it('derives a member identity from its signed payload and skips ordinary guest-auth', () => {
-    installFakeWebSocket();
-    const ticket = clientProTicket('stable-pro-member');
-    const peer = new CloudflareSignalingPeer(null, {
-      provider: 'cloudflare',
-      signalingUrl: 'wss://signal.example.test/api/rooms',
-      signalingFallbackUrl: FALLBACK_SIGNALING_URL,
-      config: { iceServers: [] },
-      prepareNetworkRouteRetry: async () => null,
-      proSignaling: {
-        roomCode: '000001',
-        ticket,
-        role: 'member',
-        coordinatorEpoch: 7,
-        presenceIncarnationId: 'presence-incarnation-0001',
-        ticketSequence: 1,
-      },
-    });
-
-    expect(peer.id).toBe('stable-pro-member');
-    const conn = peer.connect('000001');
-    expect(conn.recommendedPreOpenTimeoutMs).toBeUndefined();
-    const socket = FakeWebSocket.instances[0];
-    const url = new URL(socket.url);
-    expect(url.pathname).toBe('/api/pro-rooms/000001/ws');
-    expect(url.search).toBe('');
-    expect(socket.protocols).toEqual([
-      PRO_SIGNALING_WEBSOCKET_PROTOCOL,
-      `${PRO_SIGNALING_TICKET_PROTOCOL_PREFIX}${ticket}`,
-    ]);
-    socket.dispatch('open');
-    expect(sentOfType(socket, 'guest-auth')).toHaveLength(0);
-    expect(() => peer.connect('000000')).toThrowError('PRO_SIGNALING_ROOM_MISMATCH');
-    peer.destroy();
-  });
-});
-
 // The browser coordinator's developer frames: no Worker has sent them since
 // the PRO room moved its authority to the server (the Signaling Worker answers
 // its retired internal developer paths with 409), and a PRO queue addition
@@ -3690,41 +3394,6 @@ describe('retired PRO developer signaling frames', () => {
     const { peer, conn, socket } = await establishGuest();
     const errors = vi.fn();
     conn.on('error', errors);
-
-    socket.dispatch('message', JSON.stringify(frame));
-    await flushAsync();
-
-    expect(errors).not.toHaveBeenCalled();
-    expect(socket.readyState).toBe(FakeWebSocket.OPEN);
-    peer.destroy();
-  });
-
-  it.each(cases)('ignores a %s frame on a PRO member socket', async (_type, frame) => {
-    installFakeWebSocket();
-    installFakeRTCPeerConnection();
-    const peer = new CloudflareSignalingPeer(null, {
-      provider: 'cloudflare',
-      signalingUrl: 'wss://signal.example.test/api/rooms',
-      config: { iceServers: [] },
-      proSignaling: {
-        roomCode: '000001',
-        ticket: clientProTicket('stable-pro-member'),
-        role: 'member',
-        coordinatorEpoch: 7,
-        presenceIncarnationId: 'presence-incarnation-0001',
-        ticketSequence: 1,
-      },
-    });
-    const conn = peer.connect('000001');
-    const errors = vi.fn();
-    conn.on('error', errors);
-    const socket = FakeWebSocket.instances[0]!;
-    socket.dispatch('open');
-    socket.dispatch(
-      'message',
-      JSON.stringify({ type: 'peer-open', peerId: 'stable-pro-member', roomId: '000001' }),
-    );
-    await flushAsync();
 
     socket.dispatch('message', JSON.stringify(frame));
     await flushAsync();
@@ -4475,7 +4144,7 @@ describe('Standard HTTPS route preference circuit breaker', () => {
     peer.destroy();
   });
 
-  it('leaves PRO signaling and ambient browser state untouched', async () => {
+  it('keeps the HTTP preference in memory only, for a limited time', async () => {
     installFakeWebSocket();
     const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal('fetch', fetchMock);
@@ -4496,32 +4165,6 @@ describe('Standard HTTPS route preference circuit breaker', () => {
     expect(storageWrite).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(document.cookie).toBe(cookieBefore);
-
-    __cloudflareSignalingForTests.promoteStandardHttpPreference();
-    const ticket = clientProTicket('coordinator-device', { role: 'coordinator' });
-    const peer = new CloudflareSignalingPeer('000001', {
-      ...fallbackOptions(),
-      proSignaling: {
-        roomCode: '000001',
-        ticket,
-        role: 'coordinator',
-        coordinatorEpoch: 7,
-        presenceIncarnationId: 'presence-incarnation-0001',
-        ticketSequence: 1,
-      },
-    });
-    await Promise.resolve();
-    expect(FakeWebSocket.instances).toHaveLength(1);
-    expect(new URL(FakeWebSocket.instances[0].url).pathname).toBe('/api/pro-rooms/000001/ws');
-    expect(fetchMock).not.toHaveBeenCalled();
-    FakeWebSocket.instances[0].dispatch('open');
-    FakeWebSocket.instances[0].dispatch(
-      'message',
-      JSON.stringify({ type: 'peer-open', peerId: '000001', roomId: '000001' }),
-    );
-    await flushAsync();
-    expect(__cloudflareSignalingForTests.hasStandardHttpPreference()).toBe(true);
-    peer.destroy();
   });
 });
 
@@ -6541,6 +6184,105 @@ describe('Cloudflare signaling/data-channel boundary', () => {
     expect(FakeWebSocket.instances).toHaveLength(1);
   });
 
+  describe('while the next setup route is prepared', () => {
+    function pendingRoute() {
+      installFakeWebSocket();
+      vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+      const routeReady = deferred<RTCConfiguration | null>();
+      const options = {
+        provider: 'cloudflare' as const,
+        signalingUrl: PRIMARY_SIGNALING_URL,
+        signalingFallbackUrl: FALLBACK_SIGNALING_URL,
+        config: { iceServers: [] },
+        prepareNetworkRouteRetry: () => routeReady.promise,
+      };
+      return { routeReady, options };
+    }
+
+    it.each<[string, (peer: CloudflareSignalingPeer) => void]>([
+      [
+        'has a socket again that is about to close',
+        (peer) => {
+          peer.reconnect();
+          FakeWebSocket.instances[1].readyState = FakeWebSocket.CLOSING;
+        },
+      ],
+      [
+        'was admitted once',
+        (peer) => {
+          (peer as unknown as { hostSignalingOpenedOnce: boolean }).hostSignalingOpenedOnce = true;
+        },
+      ],
+    ])('opens no further socket for a host that %s', async (_state, change) => {
+      const { routeReady, options } = pendingRoute();
+      const peer = new CloudflareSignalingPeer('123456', options);
+      await Promise.resolve();
+      FakeWebSocket.instances[0].dispatch('error');
+      change(peer);
+      const sockets = FakeWebSocket.instances.length;
+
+      routeReady.resolve(null);
+      await flushAsync();
+      expect(FakeWebSocket.instances).toHaveLength(sockets);
+      peer.destroy();
+    });
+
+    it('ignores the late answer of a route that a newer one replaced and lost', async () => {
+      const { routeReady, options } = pendingRoute();
+      const peer = new CloudflareSignalingPeer('123456', options);
+      peer.on('error', () => undefined);
+      await Promise.resolve();
+      FakeWebSocket.instances[0].dispatch('error');
+      peer.reconnect();
+      FakeWebSocket.instances[1].dispatch('error');
+      await flushAsync();
+      expect(FakeWebSocket.instances).toHaveLength(3);
+      FakeWebSocket.instances[2].dispatch('close');
+      expect((peer as unknown as { hostSocket: unknown }).hostSocket).toBeNull();
+
+      routeReady.resolve(null);
+      await flushAsync();
+      expect(FakeWebSocket.instances).toHaveLength(3);
+      peer.destroy();
+    });
+
+    it.each<[string, (peer: CloudflareSignalingPeer, conn: TransportDataConnection) => void]>([
+      ['joined again', (peer) => void peer.connect('123456')],
+      [
+        'has another record',
+        (peer) => {
+          const { guestRooms } = privateMaps(peer);
+          guestRooms.set('123456', { ...guestRooms.get('123456')! });
+        },
+      ],
+      [
+        'was refused',
+        (peer) => {
+          privateMaps(peer).guestRooms.get('123456')!.authFailed = true;
+        },
+      ],
+      ['is connected', (_peer, conn) => void Object.assign(conn, { open: true })],
+      ['is connecting', (_peer, conn) => void Object.assign(conn, { peerConnection: {} })],
+      [
+        'has a socket again',
+        (peer) => {
+          privateMaps(peer).roomSockets.set('123456', new FakeWebSocket(PRIMARY_SIGNALING_URL));
+        },
+      ],
+    ])('opens no further socket for a guest that %s', async (_state, change) => {
+      const { routeReady, options } = pendingRoute();
+      const peer = new CloudflareSignalingPeer(null, options);
+      const conn = peer.connect('123456');
+      FakeWebSocket.instances[0].dispatch('error');
+      change(peer, conn);
+      const sockets = FakeWebSocket.instances.length;
+
+      routeReady.resolve(null);
+      await flushAsync();
+      expect(FakeWebSocket.instances).toHaveLength(sockets);
+    });
+  });
+
   it('records final close metadata when an error reports CLOSED before its close event', async () => {
     installFakeWebSocket();
     const warn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
@@ -7357,43 +7099,6 @@ describe('Cloudflare guest signaling reconnect', () => {
       expect.objectContaining({ closeReason: 'unknown', automaticRetryBlockedReason: null }),
     );
     expect(JSON.stringify(warn.mock.calls)).not.toContain(privateReason);
-    peer.destroy();
-  });
-
-  it('does not apply Standard room expiry to a PRO member socket', async () => {
-    installFakeWebSocket();
-    installFakeRTCPeerConnection();
-    const peer = new CloudflareSignalingPeer(null, {
-      provider: 'cloudflare',
-      signalingUrl: PRIMARY_SIGNALING_URL,
-      config: { iceServers: [] },
-      proSignaling: {
-        roomCode: '000001',
-        ticket: clientProTicket('member-device', { role: 'member' }),
-        role: 'member',
-        coordinatorEpoch: 7,
-        presenceIncarnationId: 'presence-incarnation-0001',
-        ticketSequence: 1,
-      },
-    });
-    const conn = peer.connect('000001');
-    const blocked = vi.fn();
-    peer.on('signaling-recovery-blocked', blocked);
-    const socket = FakeWebSocket.instances[0];
-    socket.dispatch('open');
-    socket.dispatch(
-      'message',
-      JSON.stringify({ type: 'peer-open', peerId: peer.id, roomId: '000001' }),
-    );
-    await flushAsync();
-    expect(conn.open).toBe(true);
-
-    socket.dispatch('close', undefined, 'ROOM_EXPIRED', 1012, true);
-    peer.reconnect();
-    expect(peer.getSignalingRecoveryBlockReason()).toBeNull();
-    expect(blocked).not.toHaveBeenCalled();
-    expect(conn.open).toBe(true);
-    expect(FakeWebSocket.instances).toHaveLength(2);
     peer.destroy();
   });
 
@@ -8423,32 +8128,6 @@ describe('Isolated control peer ownership', () => {
     }
   });
 
-  it('does not create isolated control PCs for a PRO coordinator', async () => {
-    installFakeWebSocket();
-    installFakeRTCPeerConnection();
-    const peer = new CloudflareSignalingPeer('000001', {
-      provider: 'cloudflare',
-      signalingUrl: PRIMARY_SIGNALING_URL,
-      config: { iceServers: [] },
-      proSignaling: {
-        roomCode: '000001',
-        ticket: clientProTicket('coordinator-device', { role: 'coordinator' }),
-        role: 'coordinator',
-        coordinatorEpoch: 7,
-        presenceIncarnationId: 'presence-incarnation-0001',
-        ticketSequence: 1,
-      },
-    });
-    try {
-      const { conn } = await attachCurrent(peer, 'pro-recipient');
-      const before = FakeRTCPeerConnection.instances.length;
-      expect(factory(peer).createIsolatedControlConnection(conn)).toBeNull();
-      expect(FakeRTCPeerConnection.instances).toHaveLength(before);
-    } finally {
-      peer.destroy();
-    }
-  });
-
   it('refreshes an owned side PC configuration without replacing its live original channels', async () => {
     installFakeWebSocket();
     installFakeRTCPeerConnection();
@@ -8761,20 +8440,6 @@ describe('logical connection close paths decided by the provider', () => {
     ]);
   });
 
-  it('closes the host connection once when the guest is told the host left', async () => {
-    const { peer, conn, socket, pc } = await establishGuestWithSignalingState();
-    const onClose = vi.fn();
-    conn.on('close', onClose);
-    pc.connectionState = 'closed';
-    socket.dispatch('message', JSON.stringify({ type: 'peer-left', peerId: 'host' }));
-    await flushAsync();
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(conn.open).toBe(false);
-    peer.destroy();
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(closeLines()).toEqual(['[Transport] Logical connection closed (peer-left) for 123456']);
-  });
-
   it('closes an unopened guest connection once when its room admission expires', async () => {
     installFakeWebSocket();
     const peer = createGuestPeer();
@@ -8990,54 +8655,6 @@ describe('logical connection close paths decided by the provider', () => {
       '[Transport] Logical connection closed (intentional) for guest-superseded',
     ]);
     peer.destroy();
-  });
-
-  it('names pro-epoch-advanced for every connection the PRO epoch batch close tears down', async () => {
-    installFakeWebSocket();
-    const peer = new CloudflareSignalingPeer('000001', {
-      provider: 'cloudflare',
-      signalingUrl: 'wss://signal.example.test/api/rooms',
-      config: { iceServers: [] },
-      proSignaling: {
-        roomCode: '000001',
-        ticket: clientProTicket('coordinator-device', {
-          role: 'coordinator',
-          jti: 'epoch-close-cause-ticket',
-        }),
-        role: 'coordinator',
-        coordinatorEpoch: 7,
-        presenceIncarnationId: 'presence-incarnation-0001',
-        ticketSequence: 1,
-      },
-    });
-    await Promise.resolve();
-    const live = ['epoch-member-1', 'epoch-member-2'].map((id) => {
-      const connection = new CloudflareDataConnection(id);
-      connection.attach(
-        new FakePeerConnection() as unknown as RTCPeerConnection,
-        new FakeDataChannel('musixquare-data') as unknown as RTCDataChannel,
-      );
-      connection.attach(
-        connection.peerConnection!,
-        new FakeDataChannel('musixquare-control') as unknown as RTCDataChannel,
-      );
-      privateMaps(peer).connections.set(id, connection);
-      return connection;
-    });
-    await Promise.resolve();
-    const epochAdvanced = vi.fn();
-    peer.on('pro-epoch-advanced', epochAdvanced);
-
-    FakeWebSocket.instances[0].dispatch('close', undefined, 'PRO_COORDINATOR_EPOCH_ADVANCED');
-
-    expect(epochAdvanced).toHaveBeenCalledOnce();
-    expect(live.map((connection) => connection.open)).toEqual([false, false]);
-    expect(closeLines()).toEqual([
-      '[Transport] Logical connection closed (pro-epoch-advanced) for epoch-member-1',
-      '[Transport] Logical connection closed (pro-epoch-advanced) for epoch-member-2',
-    ]);
-    peer.destroy();
-    expect(closeLines()).toHaveLength(2);
   });
 });
 

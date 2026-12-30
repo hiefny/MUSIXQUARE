@@ -326,10 +326,10 @@ async function harness(passwordRequired = false) {
       'x-mxqr-pro-entry-policy': 'optional-v1',
       ...options.headers,
     };
-    if (path === '/presence/current' && options.method === 'DELETE' && options.client) {
+    if (path === '/presence/close' && options.client) {
       liveClients.delete(options.client.cookie);
     }
-    if (options.body !== undefined) headers['content-type'] = 'application/json';
+    if (options.body !== undefined) headers['content-type'] ??= 'application/json';
     if (options.client) {
       headers.cookie = options.client.cookie;
       headers['x-mxqr-pro-participant-id'] = options.client.snapshot.viewer!.participantId;
@@ -354,12 +354,7 @@ async function harness(passwordRequired = false) {
           ?.split(';')[0] ?? '',
       body: JSON.parse(responseBody) as Record<string, unknown>,
     };
-    if (
-      result.status === 200 &&
-      result.body.snapshot &&
-      path !== '/presence/current' &&
-      path !== '/presence/heartbeat'
-    ) {
+    if (result.status === 200 && result.body.snapshot && path !== '/presence/heartbeat') {
       const snapshot = parseProRoomSnapshot(result.body.snapshot);
       const cookie = result.cookie || options.client?.cookie;
       if (snapshot && cookie)
@@ -427,6 +422,20 @@ async function harness(passwordRequired = false) {
   return {
     owner,
     request,
+    /** The App's close of a page: the device leaves and keeps its session cookie. */
+    leave(leaver: Client) {
+      const { participantId, presenceIncarnationId } = leaver.snapshot.viewer!;
+      return request('/presence/close', {
+        method: 'POST',
+        client: leaver,
+        headers: { 'content-type': 'text/plain;charset=UTF-8' },
+        body: {
+          idempotencyKey: `leave-${participantId}-0001`,
+          expectedParticipantId: participantId,
+          expectedPresenceIncarnationId: presenceIncarnationId,
+        },
+      });
+    },
     async coldRegistry(delayMs = 150) {
       const response = await pro.fetch('https://pro.test/fixture/cold', {
         method: 'POST',
@@ -586,9 +595,7 @@ describe('PRO simultaneous admission burst (real workerd)', () => {
 
   it('rejects excess admissions atomically and reserves the absent owner slot', async () => {
     const test = await harness();
-    expect(
-      (await test.request('/presence/current', { method: 'DELETE', client: test.owner })).status,
-    ).toBe(200);
+    expect((await test.leave(test.owner)).status).toBe(200);
     const results = await burst(120, (index) => test.join(index));
     const accepted = results.filter((result) => result.status === 200);
     const rejected = results.filter((result) => result.status !== 200);
@@ -632,9 +639,7 @@ describe('PRO simultaneous admission burst (real workerd)', () => {
     );
     const leavers = original.slice(0, 28);
     const stayed = original.slice(28);
-    const leave = await burst(28, (index) =>
-      test.request('/presence/current', { method: 'DELETE', client: leavers[index]! }),
-    );
+    const leave = await burst(28, (index) => test.leave(leavers[index]!));
     expect(leave.every((result) => result.status === 200)).toBe(true);
     const replacements = await burst(28, async (index) =>
       client(await test.join(index + 99), `198.51.100.${index + 100}`),
@@ -642,9 +647,7 @@ describe('PRO simultaneous admission burst (real workerd)', () => {
     // 128 retained cookie sessions now exist, while only 100 are present.
     // Ordinal assignment must use current presence, not lifetime admissions.
     assertRoster(await test.snapshot(), 100);
-    const replaceLeave = await burst(28, (index) =>
-      test.request('/presence/current', { method: 'DELETE', client: replacements[index]! }),
-    );
+    const replaceLeave = await burst(28, (index) => test.leave(replacements[index]!));
     expect(replaceLeave.every((result) => result.status === 200)).toBe(true);
     const returns = await burst(28, (index) =>
       test.request('/presence/enter', { method: 'POST', client: leavers[index]! }),

@@ -90,6 +90,7 @@ import {
   type StandardRoomPinMembership,
   type StandardRoomPinMembershipDirective,
 } from './standard-room-pin-membership.ts';
+import { base64UrlEncode as bytesToBase64Url } from './pro-room-crypto.ts';
 
 type JsonRecord = Record<string, unknown>;
 type HeaderRecord = Record<string, string>;
@@ -164,7 +165,6 @@ interface DurableObjectStatePort {
 }
 
 interface SignalingEnvPort {
-  readonly ADMIN_METRICS_DB?: unknown;
   readonly ALLOWED_ORIGINS?: unknown;
   readonly CF_VERSION_METADATA?: unknown;
   readonly MUSIXQUARE_ADMIN_DB?: unknown;
@@ -175,7 +175,6 @@ interface SignalingEnvPort {
   readonly MXQR_STANDARD_ROOM_PIN_PEPPER?: unknown;
   readonly PRO_ROOM_AUTHORITY_ROOMS?: unknown;
   readonly PRO_SIGNALING_SECRET?: unknown;
-  readonly TRUSTED_ORIGINS?: unknown;
 }
 
 interface SignalingWorkerEnvPort extends SignalingEnvPort {
@@ -697,7 +696,8 @@ const MAX_PRO_TICKET_USES = 1024;
 const MAX_PRO_PARTICIPANT_HIGH_WATER = 256;
 const MAX_GUEST_BINDINGS = 256;
 // The client exhausts its automatic signaling reconnect backoff in about 30s,
-// and a host can reclaim its room for 60s. Five minutes leaves a conservative
+// and a host can reclaim its room for HOST_RECLAIM_GRACE_MS (120s). Five
+// minutes leaves a conservative
 // margin for mobile radio/foreground recovery without retaining every departed
 // identity for the lifetime of a long-running room. Unexpired ownership is
 // never evicted to make room for a new identity; capacity therefore fails
@@ -732,13 +732,13 @@ function json(data: unknown, status = 200, headers: HeaderRecord = {}): Response
 
 function isAllowedOrigin(origin: unknown, env: SignalingEnvPort = {}): boolean {
   // Browser WebSocket clients always set Origin. An empty Origin signals a
-  // non-browser tool (curl, wscat, custom scripts) ??no production scenario
+  // non-browser tool (curl, wscat, custom scripts). No production scenario
   // should trust it for room signaling.
   if (typeof origin !== 'string' || !origin) return false;
   try {
     const url = new URL(origin);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
-    const configured = String(env.ALLOWED_ORIGINS || env.TRUSTED_ORIGINS || '')
+    const configured = String(env.ALLOWED_ORIGINS || '')
       .split(/[\s,]+/)
       .map((item) => item.trim())
       .filter(Boolean);
@@ -790,19 +790,6 @@ function responseRoomGenerationMatches(payload: unknown, roomGeneration: unknown
   return payload.roomGeneration === roomGeneration;
 }
 
-function persistedProGenerationRecord(value: unknown, roomGeneration: unknown): JsonRecord {
-  if (!isRecord(value) || !isProRoomGeneration(roomGeneration)) {
-    throw new Error('INVALID_PRO_ROOM_GENERATION_RECORD');
-  }
-  return value;
-}
-
-function bytesToBase64Url(bytes: Uint8Array): string {
-  let raw = '';
-  for (const byte of bytes) raw += String.fromCharCode(byte);
-  return btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
 function base64UrlToBytes(value: unknown): Uint8Array | null {
   if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value)) return null;
   const padding = '='.repeat((4 - (value.length % 4)) % 4);
@@ -848,13 +835,7 @@ function normalizeProTicketPayload(
     'exp',
   ]);
   if (Object.keys(value).some((key) => !allowedTicketKeys.has(key))) return null;
-  if (
-    Object.prototype.hasOwnProperty.call(value, 'role') &&
-    value.role !== 'coordinator' &&
-    value.role !== 'member'
-  ) {
-    return null;
-  }
+  if (Object.prototype.hasOwnProperty.call(value, 'role') && value.role !== 'member') return null;
   if (value.v !== PRO_SIGNALING_TICKET_VERSION || value.kind !== PRO_SIGNALING_TICKET_KIND) {
     return null;
   }
@@ -1136,84 +1117,6 @@ function normalizeGuestBindings(value: unknown): GuestBindings | null {
   return normalized;
 }
 
-async function readBoundedJson(request: Request, maxBytes: number): Promise<unknown | null> {
-  const contentType = request.headers.get('content-type') || '';
-  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) return null;
-  const declared = request.headers.get('content-length');
-  if (declared !== null && (!/^\d+$/.test(declared.trim()) || Number(declared) > maxBytes)) {
-    return null;
-  }
-  if (!request.body) return null;
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let totalBytes = 0;
-  let stop: (outcome: { kind: 'aborted' }) => void = () => {};
-  const stopped = new Promise<{ kind: 'aborted' }>((resolve) => {
-    stop = resolve;
-  });
-  const cancel = (reason: unknown): void => {
-    try {
-      Promise.resolve(reader.cancel(reason)).catch(() => {});
-    } catch {
-      // Cancellation is best-effort and must never delay the bounded result.
-    }
-  };
-  const timeoutSignal = AbortSignal.timeout(INTERNAL_JSON_BODY_TIMEOUT_MS);
-  const stopSignal =
-    typeof AbortSignal.any === 'function'
-      ? AbortSignal.any([request.signal, timeoutSignal])
-      : timeoutSignal;
-  const abort = () => {
-    stop({ kind: 'aborted' });
-    cancel(stopSignal.reason);
-  };
-  if (stopSignal.aborted) abort();
-  else stopSignal.onabort = abort;
-  try {
-    while (true) {
-      const outcome = await Promise.race([
-        reader.read().then(
-          (value) => ({ kind: 'read' as const, value }),
-          () => ({ kind: 'invalid' as const }),
-        ),
-        stopped,
-      ]);
-      if (outcome.kind !== 'read') return null;
-      const { done, value } = outcome.value;
-      if (done) break;
-      if (!value) continue;
-      const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
-      totalBytes += bytes.byteLength;
-      if (totalBytes > maxBytes) {
-        cancel('INTERNAL_REQUEST_BODY_TOO_LARGE');
-        return null;
-      }
-      chunks.push(bytes);
-    }
-  } catch {
-    return null;
-  } finally {
-    stopSignal.onabort = null;
-    try {
-      reader.releaseLock();
-    } catch {
-      // A non-cooperative stream may retain the timed-out pending read.
-    }
-  }
-  if (totalBytes === 0) return null;
-  const bytes = new Uint8Array(totalBytes);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes));
-  } catch {
-    return null;
-  }
-}
-
 function cancelBodyStream(bodyOrReader: unknown, reason: unknown): void {
   const body = isRecord(bodyOrReader) && bodyOrReader.body ? bodyOrReader.body : bodyOrReader;
   if (!isRecord(body)) return;
@@ -1225,19 +1128,17 @@ function cancelBodyStream(bodyOrReader: unknown, reason: unknown): void {
   }
 }
 
-async function readBoundedJsonResponse(
-  response: Response,
+function declaresBodyWithin(headers: Headers, maxBytes: number): boolean {
+  const declared = headers.get('content-length');
+  return declared === null || (/^\d+$/.test(declared.trim()) && Number(declared) <= maxBytes);
+}
+
+/** Reads one JSON body to its end. A caller with a deadline cancels the reader. */
+async function readBoundedJsonBody(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
   maxBytes: number,
-  registerReader: (reader: ReadableStreamDefaultReader<Uint8Array>) => void,
+  tooLargeReason: string,
 ): Promise<unknown | null> {
-  const declared = response.headers.get('content-length');
-  if (declared !== null && (!/^\d+$/.test(declared.trim()) || Number(declared) > maxBytes)) {
-    cancelBodyStream(response, 'AUTHORITY_RESPONSE_TOO_LARGE');
-    return null;
-  }
-  if (!response.body) return null;
-  const reader = response.body.getReader();
-  registerReader(reader);
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
   try {
@@ -1248,7 +1149,7 @@ async function readBoundedJsonResponse(
       const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
       totalBytes += bytes.byteLength;
       if (totalBytes > maxBytes) {
-        cancelBodyStream(reader, 'AUTHORITY_RESPONSE_TOO_LARGE');
+        cancelBodyStream(reader, tooLargeReason);
         return null;
       }
       chunks.push(bytes);
@@ -1276,6 +1177,61 @@ async function readBoundedJsonResponse(
   }
 }
 
+/** Settles with the operation, or with null as soon as the signal aborts. */
+async function raceAbort<T>(
+  operation: Promise<T>,
+  signal: AbortSignal,
+  onAbort: () => void = () => {},
+): Promise<T | null> {
+  let abort = (): void => {};
+  const aborted = new Promise<null>((resolve) => {
+    abort = () => {
+      resolve(null);
+      onAbort();
+    };
+  });
+  if (signal.aborted) abort();
+  else signal.onabort = abort;
+  try {
+    return await Promise.race([operation, aborted]);
+  } finally {
+    if (signal.onabort === abort) signal.onabort = null;
+  }
+}
+
+async function readBoundedJson(request: Request, maxBytes: number): Promise<unknown | null> {
+  const contentType = request.headers.get('content-type') || '';
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) return null;
+  if (!declaresBodyWithin(request.headers, maxBytes)) return null;
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const timeoutSignal = AbortSignal.timeout(INTERNAL_JSON_BODY_TIMEOUT_MS);
+  const stopSignal =
+    typeof AbortSignal.any === 'function'
+      ? AbortSignal.any([request.signal, timeoutSignal])
+      : timeoutSignal;
+  return raceAbort(
+    readBoundedJsonBody(reader, maxBytes, 'INTERNAL_REQUEST_BODY_TOO_LARGE'),
+    stopSignal,
+    () => cancelBodyStream(reader, stopSignal.reason),
+  );
+}
+
+async function readBoundedJsonResponse(
+  response: Response,
+  maxBytes: number,
+  registerReader: (reader: ReadableStreamDefaultReader<Uint8Array>) => void,
+): Promise<unknown | null> {
+  if (!declaresBodyWithin(response.headers, maxBytes)) {
+    cancelBodyStream(response, 'AUTHORITY_RESPONSE_TOO_LARGE');
+    return null;
+  }
+  if (!response.body) return null;
+  const reader = response.body.getReader();
+  registerReader(reader);
+  return readBoundedJsonBody(reader, maxBytes, 'AUTHORITY_RESPONSE_TOO_LARGE');
+}
+
 async function fetchBoundedJsonWithSignal(
   fetcher: (request: Request) => Promise<Response>,
   request: Request,
@@ -1284,7 +1240,6 @@ async function fetchBoundedJsonWithSignal(
 ): Promise<{ response: Response; value: unknown } | null> {
   let activeReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   let timedOut = signal.aborted;
-  let abort: (() => void) | null = null;
   const operation = Promise.resolve()
     .then(() => fetcher(request))
     .then(async (response) => {
@@ -1299,20 +1254,10 @@ async function fetchBoundedJsonWithSignal(
     })
     // Normalize a dependency rejection even when it settles after the signal.
     .catch(() => null);
-  const timeout = new Promise<null>((resolve) => {
-    abort = () => {
-      timedOut = true;
-      cancelBodyStream(activeReader, signal.reason);
-      resolve(null);
-    };
-    if (signal.aborted) abort();
-    else signal.onabort = abort;
+  return raceAbort(operation, signal, () => {
+    timedOut = true;
+    cancelBodyStream(activeReader, signal.reason);
   });
-  try {
-    return await Promise.race([operation, timeout]);
-  } finally {
-    if (signal.onabort === abort) signal.onabort = null;
-  }
 }
 
 function defaultProTicketUses(roomGeneration = INITIAL_PRO_ROOM_GENERATION): ProTicketUses {
@@ -1321,7 +1266,7 @@ function defaultProTicketUses(roomGeneration = INITIAL_PRO_ROOM_GENERATION): Pro
 
 function normalizeProTicketUses(value: unknown): ProTicketUses | null {
   if (
-    !hasExactKeys(value, ['v', 'entries'], ['roomGeneration']) ||
+    !hasExactKeys(value, ['v', 'roomGeneration', 'entries']) ||
     value.v !== 1 ||
     !Array.isArray(value.entries)
   ) {
@@ -1344,7 +1289,7 @@ function normalizeProTicketUses(value: unknown): ProTicketUses | null {
 
 function normalizeProParticipantHighWater(value: unknown): ProParticipantHighWater | null {
   if (
-    !hasExactKeys(value, ['v', 'entries'], ['roomGeneration']) ||
+    !hasExactKeys(value, ['v', 'roomGeneration', 'entries']) ||
     value.v !== 1 ||
     !Array.isArray(value.entries)
   ) {
@@ -1382,11 +1327,14 @@ function normalizeProParticipantHighWater(value: unknown): ProParticipantHighWat
 
 function normalizeProPresenceAuthority(value: unknown): ProPresenceAuthority | null {
   if (
-    !hasExactKeys(
-      value,
-      ['v', 'roomId', 'coordinatorEpoch', 'presenceRevision', 'activeIncarnationIds'],
-      ['roomGeneration'],
-    ) ||
+    !hasExactKeys(value, [
+      'v',
+      'roomId',
+      'roomGeneration',
+      'coordinatorEpoch',
+      'presenceRevision',
+      'activeIncarnationIds',
+    ]) ||
     value.v !== 1 ||
     !isProNamespaceRoomCode(value.roomId) ||
     !isValidProEpoch(value.coordinatorEpoch) ||
@@ -1411,11 +1359,7 @@ function normalizeProPresenceAuthority(value: unknown): ProPresenceAuthority | n
 
 function normalizeProDecommissioned(value: unknown): ProDecommissioned | null {
   if (
-    !hasExactKeys(
-      value,
-      ['v', 'roomCode', 'requestId', 'decommissionedAtMs'],
-      ['roomGeneration'],
-    ) ||
+    !hasExactKeys(value, ['v', 'roomCode', 'roomGeneration', 'requestId', 'decommissionedAtMs']) ||
     value.v !== 1 ||
     !isProNamespaceRoomCode(value.roomCode) ||
     typeof value.requestId !== 'string' ||
@@ -1453,11 +1397,13 @@ function normalizeProOwnerAccountDeletionFence(
   }
   if (
     value.v === 1 &&
-    hasExactKeys(
-      value,
-      ['v', 'roomCode', 'fencedCoordinatorEpoch', 'installedAtMs'],
-      ['roomGeneration'],
-    )
+    hasExactKeys(value, [
+      'v',
+      'roomCode',
+      'roomGeneration',
+      'fencedCoordinatorEpoch',
+      'installedAtMs',
+    ])
   ) {
     return {
       v: 1,
@@ -1469,18 +1415,15 @@ function normalizeProOwnerAccountDeletionFence(
   }
   if (
     value.v === 2 &&
-    hasExactKeys(
-      value,
-      [
-        'v',
-        'roomCode',
-        'removalId',
-        'removedOwnerAuthorityEpoch',
-        'fencedCoordinatorEpoch',
-        'installedAtMs',
-      ],
-      ['roomGeneration'],
-    ) &&
+    hasExactKeys(value, [
+      'v',
+      'roomCode',
+      'roomGeneration',
+      'removalId',
+      'removedOwnerAuthorityEpoch',
+      'fencedCoordinatorEpoch',
+      'installedAtMs',
+    ]) &&
     typeof value.removalId === 'string' &&
     OWNER_AUTHORITY_REMOVAL_ID_RE.test(value.removalId) &&
     isSafeInteger(value.removedOwnerAuthorityEpoch) &&
@@ -1560,40 +1503,19 @@ function namedRoomStub(binding: unknown, name: string): FetcherPort | null {
   return binding.get(binding.idFromName(name));
 }
 
-type StandardWsRateFetchOutcome =
-  { kind: 'response'; response: Response } | { kind: 'unavailable' };
-
-async function fetchStandardWsRate(
-  stub: FetcherPort,
-  request: Request,
-): Promise<StandardWsRateFetchOutcome> {
-  if (typeof AbortSignal === 'undefined' || typeof AbortSignal.timeout !== 'function') {
-    return { kind: 'unavailable' };
-  }
-  const signal = AbortSignal.timeout(STANDARD_WS_RATE_FETCH_TIMEOUT_MS);
-  let abort: (() => void) | null = null;
-  const operation = Promise.resolve()
-    .then(() => stub.fetch(request))
-    .then(
-      (response) => ({ kind: 'response' as const, response }),
-      () => ({ kind: 'unavailable' as const }),
-    );
-  const timeout = new Promise<StandardWsRateFetchOutcome>((resolve) => {
-    abort = () => resolve({ kind: 'unavailable' });
-    if (signal.aborted) abort();
-    else signal.onabort = abort;
-  });
-  try {
-    return await Promise.race([operation, timeout]);
-  } finally {
-    if (signal.onabort === abort) signal.onabort = null;
-  }
+async function fetchStandardWsRate(stub: FetcherPort, request: Request): Promise<Response | null> {
+  if (typeof AbortSignal === 'undefined' || typeof AbortSignal.timeout !== 'function') return null;
+  return raceAbort(
+    Promise.resolve()
+      .then(() => stub.fetch(request))
+      .catch(() => null),
+    AbortSignal.timeout(STANDARD_WS_RATE_FETCH_TIMEOUT_MS),
+  );
 }
 
 interface SignalingRateLimitResult {
   status: 'ok' | 'unavailable' | 'unbound';
   allowed?: boolean;
-  retryAfterSeconds?: number;
 }
 
 async function checkStandardWsRateLimit(
@@ -1606,19 +1528,14 @@ async function checkStandardWsRateLimit(
     const identity = await signalingRateIdentity(request, 'ws-open', env);
     const stub = namedRoomStub(binding, `${STANDARD_WS_RATE_OBJECT_PREFIX}${identity}`);
     if (!stub || typeof stub.fetch !== 'function') return { status: 'unavailable' };
-    const outcome = await fetchStandardWsRate(
+    const response = await fetchStandardWsRate(
       stub,
       new Request(`https://signaling-rate.internal${STANDARD_WS_RATE_CONSUME_PATH}`, {
         method: 'POST',
       }),
     );
-    if (outcome.kind !== 'response') return { status: 'unavailable' };
-    if (outcome.response?.status === 204) {
-      return { status: 'ok', allowed: true, retryAfterSeconds: 0 };
-    }
-    if (outcome.response?.status === 429) {
-      return { status: 'ok', allowed: false, retryAfterSeconds: 0 };
-    }
+    if (response?.status === 204) return { status: 'ok', allowed: true };
+    if (response?.status === 429) return { status: 'ok', allowed: false };
     return { status: 'unavailable' };
   } catch {
     return { status: 'unavailable' };
@@ -1629,22 +1546,20 @@ async function checkProRateLimit(
   request: Request,
   env: SignalingEnvPort,
   key: string,
-  limit = WS_RATE_LIMIT_PER_MINUTE,
-  windowSec = 60,
 ): Promise<SignalingRateLimitResult> {
   if (!env?.MUSIXQUARE_SERVICE_CONTROL) {
     // Direct unit runtimes omit production bindings and Cache API. A real
     // Cloudflare deployment missing the atomic namespace fails closed.
     return typeof caches === 'undefined'
-      ? { status: 'ok', allowed: true, retryAfterSeconds: 0 }
+      ? { status: 'ok', allowed: true }
       : { status: 'unavailable' };
   }
   const identity = await signalingRateIdentity(request, key, env);
   return consumeAbuseRateLimit(env, {
     scope: `signaling-${key}`,
     identity,
-    limit,
-    windowMs: windowSec * 1_000,
+    limit: WS_RATE_LIMIT_PER_MINUTE,
+    windowMs: 60_000,
   });
 }
 
@@ -1685,8 +1600,7 @@ function closeWithError(
 }
 
 function getMetricsDb(env: SignalingEnvPort): D1DatabasePort | null {
-  if (isD1Database(env.MUSIXQUARE_ADMIN_DB)) return env.MUSIXQUARE_ADMIN_DB;
-  return isD1Database(env.ADMIN_METRICS_DB) ? env.ADMIN_METRICS_DB : null;
+  return isD1Database(env.MUSIXQUARE_ADMIN_DB) ? env.MUSIXQUARE_ADMIN_DB : null;
 }
 
 async function recordMetric(
@@ -2081,7 +1995,7 @@ function statusProbeRecordUntil(value: unknown): number | null {
 
 function normalizeProRoomMeta(value: unknown): ProRoomMeta | null {
   if (
-    !hasExactKeys(value, ['v', 'kind', 'roomId', 'coordinatorEpoch'], ['roomGeneration']) ||
+    !hasExactKeys(value, ['v', 'kind', 'roomId', 'roomGeneration', 'coordinatorEpoch']) ||
     value.v !== 2 ||
     value.kind !== 'pro' ||
     !isProNamespaceRoomCode(value.roomId)
@@ -2355,8 +2269,8 @@ function normalizeAttachment(value: unknown): SocketAttachment | null {
     if (
       typeof value.presenceIncarnationId !== 'string' ||
       !PRO_PRESENCE_INCARNATION_ID_RE.test(value.presenceIncarnationId) ||
-      (value.presenceRevision !== undefined &&
-        (!isSafeInteger(value.presenceRevision) || value.presenceRevision < 0)) ||
+      !isSafeInteger(value.presenceRevision) ||
+      value.presenceRevision < 0 ||
       !isSafeInteger(value.ticketSequence) ||
       value.ticketSequence < 1
     ) {
@@ -2374,11 +2288,7 @@ function normalizeAttachment(value: unknown): SocketAttachment | null {
       ...(typeof value.memberId === 'string' ? { memberId: value.memberId } : {}),
       displayName: value.displayName,
       coordinatorEpoch: value.coordinatorEpoch,
-      // Older live attachments can survive a rolling Worker deployment. Their
-      // incarnation is still checked against the persisted authoritative set;
-      // revision zero is used only as attachment metadata, never to admit a
-      // newly presented ticket.
-      presenceRevision: value.presenceRevision ?? 0,
+      presenceRevision: value.presenceRevision,
       ticketJti: value.ticketJti,
       presenceIncarnationId: value.presenceIncarnationId,
       ticketSequence: value.ticketSequence,
@@ -2506,11 +2416,24 @@ function readAttachment(ws: SocketPort | null | undefined): SocketAttachment | n
 }
 
 function serializeSocketAttachment(ws: SocketPort, attachment: SocketAttachment): void {
-  const stored =
-    attachment?.roomKind === 'pro'
-      ? persistedProGenerationRecord(attachment, attachment.roomGeneration)
-      : attachment;
-  ws.serializeAttachment(stored);
+  ws.serializeAttachment(attachment);
+}
+
+/** Refills a socket's token bucket up to now and takes one token. A missing bucket is full. */
+function takeBucketToken(
+  previousTokens: unknown,
+  previousUpdatedAt: unknown,
+  capacity: number,
+  refillPerMs: number,
+  now: number,
+): { allowed: boolean; tokens: number } {
+  const updatedAt = isFiniteNumber(previousUpdatedAt) ? previousUpdatedAt : now;
+  const tokens = Math.min(
+    capacity,
+    (isFiniteNumber(previousTokens) ? previousTokens : capacity) +
+      Math.max(0, now - updatedAt) * refillPerMs,
+  );
+  return tokens < 1 ? { allowed: false, tokens } : { allowed: true, tokens: tokens - 1 };
 }
 
 /** A socket the room closed stays listed, across hibernation too, until its peer answers. */
@@ -3269,7 +3192,8 @@ export class MusixquareRoom {
             headers: { Upgrade: 'websocket' },
           }),
         );
-      } catch {
+      } catch (error) {
+        this.reportFailure('bridge_open', 'handled', error);
         return json({ error: 'STANDARD_HTTP_BRIDGE_UPSTREAM_UNAVAILABLE' }, 502);
       }
       const socket = (response as Response & { webSocket?: OutboundWebSocketPort | null })
@@ -3282,6 +3206,7 @@ export class MusixquareRoom {
         typeof socket.close !== 'function' ||
         typeof socket.addEventListener !== 'function'
       ) {
+        this.reportFailure('bridge_open', 'handled', null, response.status);
         return json({ error: 'STANDARD_HTTP_BRIDGE_UPSTREAM_REJECTED' }, 502);
       }
       const now = Date.now();
@@ -3309,7 +3234,8 @@ export class MusixquareRoom {
       try {
         socket.accept();
         await this.persistStandardHttpBridgeMeta();
-      } catch {
+      } catch (error) {
+        this.reportFailure('bridge_open', 'handled', error);
         await this.clearStandardHttpBridgeState(
           1011,
           'HTTP bridge initialization failed',
@@ -3555,10 +3481,16 @@ export class MusixquareRoom {
     operation: SignalingOperation,
     disposition: 'propagated' | 'handled' | 'background_registration',
     error: unknown,
+    upstreamStatus?: number,
   ): void {
     reportSignalingFailure(
       this.env,
-      { objectKind: this.diagnosticObjectKind, operation, disposition },
+      {
+        objectKind: this.diagnosticObjectKind,
+        operation,
+        disposition,
+        ...(upstreamStatus === undefined ? {} : { upstreamStatus }),
+      },
       error,
     );
   }
@@ -3632,18 +3564,13 @@ export class MusixquareRoom {
   private consumeGuestMessageToken(ws: SocketPort, now = Date.now()): boolean {
     const attachment = readAttachment(ws);
     if (!attachment || attachment.role !== 'guest') return false;
-    const previousTokens = isFiniteNumber(attachment.guestMessageTokens)
-      ? attachment.guestMessageTokens
-      : GUEST_MESSAGE_BUCKET_CAPACITY;
-    const previousUpdatedAt = isFiniteNumber(attachment.guestMessageUpdatedAt)
-      ? attachment.guestMessageUpdatedAt
-      : now;
-    const elapsed = Math.max(0, now - previousUpdatedAt);
-    const tokens = Math.min(
+    const bucket = takeBucketToken(
+      attachment.guestMessageTokens,
+      attachment.guestMessageUpdatedAt,
       GUEST_MESSAGE_BUCKET_CAPACITY,
-      previousTokens + elapsed * GUEST_MESSAGE_REFILL_PER_MS,
+      GUEST_MESSAGE_REFILL_PER_MS,
+      now,
     );
-    const remainingTokens = tokens < 1 ? tokens : tokens - 1;
     // WebSocket attachments survive Durable Object hibernation, unlike an
     // in-memory Map/WeakMap. Persisting this tiny bucket state on each frame
     // keeps one active guest from receiving a fresh burst after rehydration.
@@ -3651,57 +3578,46 @@ export class MusixquareRoom {
     // separately bounded by the outer per-IP `ws-open` limiter.
     serializeSocketAttachment(ws, {
       ...attachment,
-      guestMessageTokens: remainingTokens,
+      guestMessageTokens: bucket.tokens,
       guestMessageUpdatedAt: now,
     });
-    if (tokens < 1) {
-      return false;
-    }
-    return true;
+    return bucket.allowed;
   }
 
   private consumeRemoteShareUploadAssertionToken(ws: SocketPort, now = Date.now()): boolean {
     const attachment = readAttachment(ws);
     if (!attachment || attachment.role !== 'host' || attachment.auth !== 'ok') return false;
-    const previousTokens = isFiniteNumber(attachment.remoteShareUploadAssertionTokens)
-      ? attachment.remoteShareUploadAssertionTokens
-      : REMOTE_SHARE_UPLOAD_ASSERTION_BUCKET_CAPACITY;
-    const previousUpdatedAt = isFiniteNumber(attachment.remoteShareUploadAssertionUpdatedAt)
-      ? attachment.remoteShareUploadAssertionUpdatedAt
-      : now;
-    const elapsed = Math.max(0, now - previousUpdatedAt);
-    const tokens = Math.min(
+    const bucket = takeBucketToken(
+      attachment.remoteShareUploadAssertionTokens,
+      attachment.remoteShareUploadAssertionUpdatedAt,
       REMOTE_SHARE_UPLOAD_ASSERTION_BUCKET_CAPACITY,
-      previousTokens + elapsed * REMOTE_SHARE_UPLOAD_ASSERTION_REFILL_PER_MS,
+      REMOTE_SHARE_UPLOAD_ASSERTION_REFILL_PER_MS,
+      now,
     );
     serializeSocketAttachment(ws, {
       ...attachment,
-      remoteShareUploadAssertionTokens: tokens < 1 ? tokens : tokens - 1,
+      remoteShareUploadAssertionTokens: bucket.tokens,
       remoteShareUploadAssertionUpdatedAt: now,
     });
-    return tokens >= 1;
+    return bucket.allowed;
   }
 
   private consumeProRealtimeMessageToken(ws: SocketPort, now = Date.now()): boolean {
     const attachment = readAttachment(ws);
     if (!attachment || attachment.roomKind !== 'pro' || attachment.role !== 'member') return false;
-    const previousTokens = isFiniteNumber(attachment.realtimeMessageTokens)
-      ? attachment.realtimeMessageTokens
-      : GUEST_MESSAGE_BUCKET_CAPACITY;
-    const previousUpdatedAt = isFiniteNumber(attachment.realtimeMessageUpdatedAt)
-      ? attachment.realtimeMessageUpdatedAt
-      : now;
-    const elapsed = Math.max(0, now - previousUpdatedAt);
-    const tokens = Math.min(
+    const bucket = takeBucketToken(
+      attachment.realtimeMessageTokens,
+      attachment.realtimeMessageUpdatedAt,
       GUEST_MESSAGE_BUCKET_CAPACITY,
-      previousTokens + elapsed * GUEST_MESSAGE_REFILL_PER_MS,
+      GUEST_MESSAGE_REFILL_PER_MS,
+      now,
     );
     serializeSocketAttachment(ws, {
       ...attachment,
-      realtimeMessageTokens: tokens < 1 ? tokens : tokens - 1,
+      realtimeMessageTokens: bucket.tokens,
       realtimeMessageUpdatedAt: now,
     });
-    return tokens >= 1;
+    return bucket.allowed;
   }
 
   private async hasProRealtimePermission(
@@ -3950,7 +3866,7 @@ export class MusixquareRoom {
         return false;
       }
       // If the DO slept past the pending guest's authDeadline, don't leak
-      // the slot ??close immediately on hibernation wake so a real guest
+      // the slot. Close immediately on hibernation wake so a real guest
       // can take its place.
       if (typeof attachment.authDeadline === 'number' && Date.now() > attachment.authDeadline) {
         try {
@@ -4262,50 +4178,23 @@ export class MusixquareRoom {
     coordinatorEpoch: number,
     participantId: string,
     requestId: string,
-    allowUnobservedSuccess: boolean,
   ): Promise<boolean> {
     const nowMs = Date.now();
     const loaded = await this.loadProBotRequestProofs(roomId, coordinatorEpoch);
     const current = this.pruneProBotRequestProofs(loaded, nowMs);
     const index = current.entries.findIndex((entry) => entry.requestId === requestId);
-    if (index >= 0) {
-      const proof = current.entries[index];
-      if (!proof) return false;
-      if (proof.participantId !== participantId || proof.status !== 'pending') {
-        if (current !== loaded) await this.saveProBotRequestProofs(current);
-        return false;
-      }
-      const entries = [...current.entries];
-      entries[index] = {
-        ...proof,
-        status: 'consumed',
-        expiresAtMs: nowMs + PRO_BOT_REQUEST_PROOF_TTL_MS,
-      };
-      await this.saveProBotRequestProofs({ ...current, entries });
-      this.requestMaintenanceAlarm();
-      return true;
-    }
-    if (!allowUnobservedSuccess || current.entries.length >= PRO_BOT_REQUEST_PROOF_MAX_ITEMS) {
+    const proof = current.entries[index];
+    if (!proof || proof.participantId !== participantId || proof.status !== 'pending') {
       if (current !== loaded) await this.saveProBotRequestProofs(current);
       return false;
     }
-
-    // During a rolling deploy, the request message can have crossed an older
-    // signaling Worker that did not retain proofs. An exact successful PRO
-    // Worker execution receipt remains sufficient, but record a consumed
-    // tombstone now so the same terminal frame cannot be replayed.
-    await this.saveProBotRequestProofs({
-      ...current,
-      entries: [
-        ...current.entries,
-        {
-          requestId,
-          participantId,
-          status: 'consumed',
-          expiresAtMs: nowMs + PRO_BOT_REQUEST_PROOF_TTL_MS,
-        },
-      ],
-    });
+    const entries = [...current.entries];
+    entries[index] = {
+      ...proof,
+      status: 'consumed',
+      expiresAtMs: nowMs + PRO_BOT_REQUEST_PROOF_TTL_MS,
+    };
+    await this.saveProBotRequestProofs({ ...current, entries });
     this.requestMaintenanceAlarm();
     return true;
   }
@@ -4629,10 +4518,7 @@ export class MusixquareRoom {
     };
     // Persist before replacing any live socket. A failed write therefore fails
     // closed instead of admitting a replayable credential.
-    await this.state.storage.put(
-      PRO_TICKET_USES_KEY,
-      persistedProGenerationRecord(next, ticket.roomGeneration),
-    );
+    await this.state.storage.put(PRO_TICKET_USES_KEY, next);
     this.proTicketUses = next;
     return true;
   }
@@ -4689,10 +4575,7 @@ export class MusixquareRoom {
       entries: [...byParticipant.values()].slice(0, MAX_PRO_PARTICIPANT_HIGH_WATER),
     };
     if (seeded.entries.length > 0) {
-      await this.state.storage.put(
-        PRO_PARTICIPANT_HIGH_WATER_KEY,
-        persistedProGenerationRecord(seeded, roomGeneration),
-      );
+      await this.state.storage.put(PRO_PARTICIPANT_HIGH_WATER_KEY, seeded);
     }
     this.proParticipantHighWater = seeded;
     return seeded;
@@ -4725,10 +4608,7 @@ export class MusixquareRoom {
         },
       ],
     };
-    await this.state.storage.put(
-      PRO_PARTICIPANT_HIGH_WATER_KEY,
-      persistedProGenerationRecord(next, ticket.roomGeneration),
-    );
+    await this.state.storage.put(PRO_PARTICIPANT_HIGH_WATER_KEY, next);
     this.proParticipantHighWater = next;
     return true;
   }
@@ -4798,10 +4678,7 @@ export class MusixquareRoom {
     // Persist the new authoritative live-set before it is used to close or
     // admit sockets. A failed write leaves the previous fence intact and the
     // broadcast fails closed instead of creating a memory-only revocation.
-    await this.state.storage.put(
-      PRO_PRESENCE_AUTHORITY_KEY,
-      persistedProGenerationRecord(candidate, roomGeneration),
-    );
+    await this.state.storage.put(PRO_PRESENCE_AUTHORITY_KEY, candidate);
     this.proPresenceAuthority = candidate;
     return 'advanced';
   }
@@ -4901,6 +4778,47 @@ export class MusixquareRoom {
     await this.acceptProMember(ws, ticket);
   }
 
+  /** Whether this socket still speaks for its person: the room, its epoch and its members decide. */
+  private isCurrentProSocket(
+    ws: SocketPort,
+    attachment: ProSocketAttachment,
+    meta: ProRoomMeta | null,
+    authority: ProPresenceAuthority | null,
+  ): boolean {
+    return (
+      meta?.roomId === attachment.roomId &&
+      meta.roomGeneration === attachment.roomGeneration &&
+      meta.coordinatorEpoch === attachment.coordinatorEpoch &&
+      (!authority ||
+        (authority.roomId === attachment.roomId &&
+          authority.roomGeneration === attachment.roomGeneration &&
+          (authority.coordinatorEpoch < attachment.coordinatorEpoch ||
+            (authority.coordinatorEpoch === attachment.coordinatorEpoch &&
+              (attachment.presenceRevision > authority.presenceRevision ||
+                authority.activeIncarnationIds.includes(attachment.presenceIncarnationId)))))) &&
+      this.proMembers.get(attachment.participantId) === ws
+    );
+  }
+
+  /** Closes a socket that is not current, and says whether its person was removed or it is old. */
+  private closeOutdatedProSocket(
+    ws: SocketPort,
+    attachment: ProSocketAttachment,
+    authority: ProPresenceAuthority | null,
+  ): void {
+    const presenceRevoked =
+      authority?.roomId === attachment.roomId &&
+      authority.roomGeneration === attachment.roomGeneration &&
+      authority.coordinatorEpoch === attachment.coordinatorEpoch &&
+      authority.presenceRevision >= attachment.presenceRevision &&
+      !authority.activeIncarnationIds.includes(attachment.presenceIncarnationId);
+    closeSocket(
+      ws,
+      presenceRevoked ? 1008 : 1012,
+      presenceRevoked ? 'PRO_PRESENCE_REVOKED' : 'PRO_ROOM_EPOCH_STALE',
+    );
+  }
+
   private async validateRehydratedProSockets(roomGeneration: unknown): Promise<void> {
     if (!isProRoomGeneration(roomGeneration)) {
       throw new Error('INVALID_PRO_ROOM_GENERATION');
@@ -4916,32 +4834,13 @@ export class MusixquareRoom {
       : []) {
       const attachment = readAttachment(socket);
       if (attachment?.roomKind !== 'pro') continue;
-      const current =
-        meta?.kind === 'pro' &&
-        meta.roomId === attachment.roomId &&
-        meta.roomGeneration === attachment.roomGeneration &&
+      if (
         attachment.roomGeneration === roomGeneration &&
-        meta.coordinatorEpoch === attachment.coordinatorEpoch &&
-        (!authority ||
-          (authority.roomId === attachment.roomId &&
-            authority.roomGeneration === attachment.roomGeneration &&
-            (authority.coordinatorEpoch < attachment.coordinatorEpoch ||
-              (authority.coordinatorEpoch === attachment.coordinatorEpoch &&
-                (attachment.presenceRevision > authority.presenceRevision ||
-                  authority.activeIncarnationIds.includes(attachment.presenceIncarnationId)))))) &&
-        this.proMembers.get(attachment.participantId) === socket;
-      if (current) continue;
-      const presenceRevoked =
-        authority?.roomId === attachment.roomId &&
-        authority.roomGeneration === attachment.roomGeneration &&
-        authority.coordinatorEpoch === attachment.coordinatorEpoch &&
-        authority.presenceRevision >= attachment.presenceRevision &&
-        !authority.activeIncarnationIds.includes(attachment.presenceIncarnationId);
-      closeSocket(
-        socket,
-        presenceRevoked ? 1008 : 1012,
-        presenceRevoked ? 'PRO_PRESENCE_REVOKED' : 'PRO_ROOM_EPOCH_STALE',
-      );
+        this.isCurrentProSocket(socket, attachment, meta, authority)
+      ) {
+        continue;
+      }
+      this.closeOutdatedProSocket(socket, attachment, authority);
       if (this.proMembers.get(attachment.participantId) === socket) {
         this.proMembers.delete(attachment.participantId);
       }
@@ -5871,14 +5770,6 @@ export class MusixquareRoom {
     return run;
   }
 
-  private enqueueHostAdmission<T>(task: (value?: unknown) => Promise<T>): Promise<T> {
-    return this.enqueueStandardAdmission(task);
-  }
-
-  private enqueueGuestAdmission<T>(task: (value?: unknown) => Promise<T>): Promise<T> {
-    return this.enqueueStandardAdmission(task);
-  }
-
   private enqueueStandardOrderedIngress<T>(task: (value?: unknown) => Promise<T>): Promise<T> {
     const run = this.standardOrderedIngressSync.then(task, task);
     this.standardOrderedIngressSync = run.catch(() => {});
@@ -5924,8 +5815,6 @@ export class MusixquareRoom {
     const attachment = readAttachment(ws);
     if (!attachment || attachment.roomKind === 'pro') return null;
     if (attachment.auth === 'ok') {
-      const rawBytes = rawMessageByteLength(raw);
-      if (rawBytes === null || rawBytes > WS_MESSAGE_MAX_BYTES) return null;
       const message = this.parse(raw);
       if (this.currentStandardRoomAttachment(ws) === null) return null;
       if (
@@ -5973,11 +5862,7 @@ export class MusixquareRoom {
         await this.state.storage.setAlarm(resetAtMs);
         this.standardRateAlarmAt = resetAtMs;
       }
-      if (allowed) return new Response(null, { status: 204 });
-      return new Response(null, {
-        status: 429,
-        headers: { 'retry-after': String(Math.max(1, Math.ceil((resetAtMs - now) / 1_000))) },
-      });
+      return new Response(null, { status: allowed ? 204 : 429 });
     });
   }
 
@@ -6166,12 +6051,6 @@ export class MusixquareRoom {
       if (request.method !== 'POST' || url.search || url.hash) {
         return json({ error: 'NOT_FOUND' }, 404);
       }
-      if (url.pathname === roomServiceRoutes.dispatch) {
-        return json({ error: 'PRO_COORDINATOR_REMOVED' }, 409);
-      }
-      if (url.pathname === roomServiceRoutes.invalidate) {
-        return json({ error: 'PRO_COORDINATOR_REMOVED' }, 409);
-      }
       if (proRealtimeBroadcast) {
         return this.enqueueProAdmission(() => this.handleInternalProRealtimeBroadcast(request));
       }
@@ -6258,16 +6137,13 @@ export class MusixquareRoom {
 
     if (role === 'host') {
       this.acceptPendingHost(server, roomId, peerId);
-    } else if (role === 'guest') {
+    } else {
       await this.acceptGuest(
         server,
         roomId,
         peerId,
         await this.standardPinAttemptKeyFor(request, roomId),
       );
-    } else {
-      this.acceptSocket(server, null, ['role:invalid']);
-      closeWithError(server, 'invalid-id', 'INVALID_ROLE');
     }
 
     return webSocketUpgradeResponse(client);
@@ -6393,10 +6269,7 @@ export class MusixquareRoom {
     // Persist the admission fence before deleting any other key. If cleanup is
     // interrupted, old signaling tickets remain rejected and an idempotent
     // retry repairs the residue without a deleteAll -> put crash window.
-    await this.state.storage.put(
-      PRO_DECOMMISSIONED_KEY,
-      persistedProGenerationRecord(tombstone, roomGeneration),
-    );
+    await this.state.storage.put(PRO_DECOMMISSIONED_KEY, tombstone);
 
     for (const socket of typeof this.state.getWebSockets === 'function'
       ? this.state.getWebSockets()
@@ -6457,29 +6330,20 @@ export class MusixquareRoom {
   private async handleInternalOwnerAccountDeletedFence(request: Request): Promise<Response> {
     const value = await readBoundedJson(request, INTERNAL_ADMIN_BODY_MAX_BYTES);
     const roomGeneration = internalProRoomGeneration(request, value);
-    if (!isRecord(value)) return json({ error: 'INVALID_REQUEST' }, 400);
-    const keys = Object.keys(value).sort();
-    const legacyKeys =
-      keys.length >= 1 &&
-      keys.length <= 2 &&
-      keys.includes('roomCode') &&
-      keys.every((key) => key === 'roomCode' || key === 'roomGeneration');
-    const exactRequiredKeys = [
-      'fencedCoordinatorEpoch',
-      'removalId',
-      'removedOwnerAuthorityEpoch',
-      'roomCode',
-    ];
-    const exactKeys =
-      keys.length >= exactRequiredKeys.length &&
-      keys.length <= exactRequiredKeys.length + 1 &&
-      exactRequiredKeys.every((key) => keys.includes(key)) &&
-      keys.every((key) => exactRequiredKeys.includes(key) || key === 'roomGeneration');
     if (
-      (!legacyKeys && !exactKeys) ||
+      !hasExactKeys(
+        value,
+        ['roomCode', 'removalId', 'removedOwnerAuthorityEpoch', 'fencedCoordinatorEpoch'],
+        ['roomGeneration'],
+      ) ||
       !isProNamespaceRoomCode(value.roomCode) ||
       request.headers.get('x-mxqr-pro-room-code') !== value.roomCode ||
-      roomGeneration === null
+      roomGeneration === null ||
+      typeof value.removalId !== 'string' ||
+      !OWNER_AUTHORITY_REMOVAL_ID_RE.test(value.removalId) ||
+      !isSafeInteger(value.removedOwnerAuthorityEpoch) ||
+      value.removedOwnerAuthorityEpoch < 0 ||
+      !isValidProEpoch(value.fencedCoordinatorEpoch)
     ) {
       return json({ error: 'INVALID_REQUEST' }, 400);
     }
@@ -6496,64 +6360,6 @@ export class MusixquareRoom {
       (existing.roomCode !== roomCode || existing.roomGeneration !== roomGeneration)
     ) {
       return json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409);
-    }
-    if (legacyKeys) {
-      // Rolling deploy compatibility: an older App Worker knows only the
-      // room/generation contract. Preserve its fail-closed behavior without
-      // pretending that it proved a specific PRO removal. A later exact
-      // request can atomically upgrade this v1 fence; same-epoch authority can
-      // never clear it in the meantime.
-      const changed = !existing;
-      const fence =
-        existing ||
-        normalizeProOwnerAccountDeletionFence({
-          v: 1,
-          roomCode,
-          roomGeneration,
-          fencedCoordinatorEpoch: meta?.coordinatorEpoch || 0,
-          installedAtMs: Date.now(),
-        });
-      if (!fence) return json({ error: 'PRO_SIGNALING_ROOM_STATE_UNAVAILABLE' }, 503);
-      if (changed) {
-        // Publish the in-isolate fence before yielding to storage. A frame
-        // racing this write observes the fence synchronously; persistence keeps
-        // the same denial across hibernation and deployments.
-        this.proOwnerAccountDeletionFence = fence;
-        for (const socket of typeof this.state.getWebSockets === 'function'
-          ? this.state.getWebSockets()
-          : []) {
-          const attachment = readAttachment(socket);
-          if (attachment?.roomKind !== 'pro') continue;
-          closeSocket(socket, 1008, 'PRO_OWNER_ACCOUNT_DELETED');
-        }
-        this.proMembers.clear();
-        this.proSocketsValidated = true;
-      }
-      // A prior failed write can leave this deny fence only in memory. A
-      // successful replay must also prove the fence will survive hibernation.
-      await this.state.storage.put(
-        PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY,
-        persistedProGenerationRecord(fence, roomGeneration),
-      );
-      return json({
-        ok: true,
-        roomCode,
-        ...proRoomGenerationWireFields(roomGeneration),
-        status: 'suspended',
-        reason: 'owner_account_deleted',
-        changed,
-      });
-    }
-
-    if (
-      !exactKeys ||
-      typeof value.removalId !== 'string' ||
-      !OWNER_AUTHORITY_REMOVAL_ID_RE.test(value.removalId) ||
-      !isSafeInteger(value.removedOwnerAuthorityEpoch) ||
-      value.removedOwnerAuthorityEpoch < 0 ||
-      !isValidProEpoch(value.fencedCoordinatorEpoch)
-    ) {
-      return json({ error: 'INVALID_REQUEST' }, 400);
     }
     const exactValue = {
       roomCode,
@@ -6600,10 +6406,9 @@ export class MusixquareRoom {
       existing.removedOwnerAuthorityEpoch === exactValue.removedOwnerAuthorityEpoch &&
       existing.fencedCoordinatorEpoch === requestedCoordinatorEpoch;
     if (exactExisting) {
-      await this.state.storage.put(
-        PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY,
-        persistedProGenerationRecord(existing, roomGeneration),
-      );
+      // A prior failed write can leave this deny fence only in memory. A
+      // successful replay must also prove the fence will survive hibernation.
+      await this.state.storage.put(PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY, existing);
       return exactResponse('installed', false, requestedCoordinatorEpoch);
     }
     if (existing?.v === 2 && existing.fencedCoordinatorEpoch === requestedCoordinatorEpoch) {
@@ -6636,10 +6441,7 @@ export class MusixquareRoom {
     }
     this.proMembers.clear();
     this.proSocketsValidated = true;
-    await this.state.storage.put(
-      PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY,
-      persistedProGenerationRecord(fence, roomGeneration),
-    );
+    await this.state.storage.put(PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY, fence);
     // This handler already runs in the chat mutation queue.
     await this.deleteProChatNotice();
     return exactResponse('installed', true, requestedCoordinatorEpoch);
@@ -6849,10 +6651,7 @@ export class MusixquareRoom {
       const notice = await this.proChatNoticeForEpoch(roomCode, roomGeneration, coordinatorEpoch);
       if (typeof this.state.storage.transaction === 'function') {
         await this.state.storage.transaction(async (transaction) => {
-          await transaction.put(
-            PRO_ROOM_META_KEY,
-            persistedProGenerationRecord(nextMeta, roomGeneration),
-          );
+          await transaction.put(PRO_ROOM_META_KEY, nextMeta);
           if (chatRules) await transaction.put(PRO_CHAT_CONTROL_STATE_KEY, chatRules);
           else await transaction.delete(PRO_CHAT_CONTROL_STATE_KEY);
           if (notice) await transaction.put(PRO_CHAT_NOTICE_KEY, notice);
@@ -6860,10 +6659,7 @@ export class MusixquareRoom {
           await transaction.delete(PRO_BOT_REQUEST_PROOFS_KEY);
         });
       } else {
-        await this.state.storage.put(
-          PRO_ROOM_META_KEY,
-          persistedProGenerationRecord(nextMeta, roomGeneration),
-        );
+        await this.state.storage.put(PRO_ROOM_META_KEY, nextMeta);
         if (chatRules) await this.state.storage.put(PRO_CHAT_CONTROL_STATE_KEY, chatRules);
         else await this.state.storage.delete(PRO_CHAT_CONTROL_STATE_KEY);
         if (notice) await this.state.storage.put(PRO_CHAT_NOTICE_KEY, notice);
@@ -7408,7 +7204,8 @@ export class MusixquareRoom {
 
   // Active sweep for unauthenticated pending guests. handleGuestAuth (on a guest
   // message) and indexSocket (on hibernation wake) already close expired pending
-  // sockets, but a guest that connects and then stays silent triggers neither ??  // its socket would linger until something else wakes the DO. Schedule a DO
+  // sockets, but a guest that connects and then stays silent triggers neither, so
+  // its socket would linger until something else wakes the DO. Schedule a DO
   // alarm at the earliest pending authDeadline so the slot is reclaimed even with
   // no further traffic. The shared scheduler also preserves the host-release
   // deadline because Durable Objects expose one alarm per object.
@@ -7694,14 +7491,7 @@ export class MusixquareRoom {
       if (!deletion) return;
       if (!this.currentStandardRoomAttachment(ws)) return;
       const accountSubject = deletion.accountSubject;
-      let deletedMemberId: string | undefined = deletion.memberId;
       const directory = await this.loadStandardRoomMembers();
-      const directoryEntry = directory.entries.find(
-        (entry) => entry.accountSubject === accountSubject,
-      );
-      if (!/^member_[A-Za-z0-9_-]{22}$/.test(String(deletedMemberId || ''))) {
-        deletedMemberId = directoryEntry?.memberId;
-      }
       await this.saveStandardRoomMembers({
         v: 1,
         entries: directory.entries.filter((entry) => entry.accountSubject !== accountSubject),
@@ -7721,17 +7511,13 @@ export class MusixquareRoom {
         serializeSocketAttachment(peerSocket, cleared);
         this.notifyStandardRoomIdentity(peerSocket, cleared, 'deleted');
       }
-      if (
-        this.host &&
-        typeof deletedMemberId === 'string' &&
-        /^member_[A-Za-z0-9_-]{22}$/.test(deletedMemberId)
-      ) {
+      if (this.host) {
         // The room host owns Standard-room grants in RAM. This server-issued
         // pseudonymous event revokes the durable grant even when every
         // physical account lease expired before account deletion completed.
         sendChecked(this.host, {
           type: 'account-member-deleted',
-          memberId: deletedMemberId,
+          memberId: deletion.memberId,
         });
       }
       await this.scheduleMaintenanceAlarm();
@@ -7926,14 +7712,6 @@ export class MusixquareRoom {
       if (!attachment) return;
     }
 
-    const rawBytes = rawMessageByteLength(raw);
-    if (rawBytes !== null && rawBytes > WS_MESSAGE_MAX_BYTES) {
-      closeWithError(ws, 'message-too-large', 'SIGNALING_MESSAGE_TOO_LARGE', 1009);
-      await this.handleWebSocketClose(ws);
-      this.recordMetric('ws_message_oversized');
-      return;
-    }
-
     if (attachment.role === 'guest' && !this.consumeGuestMessageToken(ws)) {
       closeWithError(ws, 'rate-limited', 'SIGNALING_RATE_LIMITED', 1008);
       await this.handleWebSocketClose(ws);
@@ -7943,8 +7721,8 @@ export class MusixquareRoom {
 
     // Authentication is a one-frame protocol. Once the first frame owns the
     // receive-order queue, do not parse or enqueue any later frame as auth.
-    // Keep this check after the absolute frame-size boundary and guest bucket:
-    // in-flight auth must not become a temporary ingress exemption.
+    // Keep this check after the guest bucket: in-flight auth must not become a
+    // temporary ingress exemption.
     if ((isPendingHost || isPendingGuest) && attachment.authStarted && !ingress.preclaimedAuth) {
       return;
     }
@@ -8034,16 +7812,9 @@ export class MusixquareRoom {
     attachment: ProSocketAttachment,
     receivedAtMs: number,
   ): Promise<void> {
-    const rawBytes = rawMessageByteLength(raw);
-    if (rawBytes !== null && rawBytes > WS_MESSAGE_MAX_BYTES) {
-      closeWithError(ws, 'message-too-large', 'SIGNALING_MESSAGE_TOO_LARGE', 1009);
-      this.defer(this.handleWebSocketClose(ws), 'closed_socket_cleanup');
-      this.recordMetric('pro_realtime_oversized');
-      return Promise.resolve();
-    }
     const normalized = normalizeProRealtimeFrame(this.parse(raw));
     if (normalized?.channel !== 'system-audio-signal') {
-      return this.handleProRealtimeMessageNow(ws, raw, attachment, false, receivedAtMs);
+      return this.handleProRealtimeMessageNow(ws, raw, normalized, attachment, false, receivedAtMs);
     }
     const pendingSignals = this.proSystemAudioSignalIngressDepth.get(ws) ?? 0;
     if (pendingSignals >= PRO_SYSTEM_AUDIO_SIGNAL_PENDING_LIMIT) {
@@ -8067,8 +7838,8 @@ export class MusixquareRoom {
     const previous = this.proSystemAudioSignalIngressSync.get(ws) ?? Promise.resolve();
     this.proSystemAudioSignalIngressDepth.set(ws, pendingSignals + 1);
     const run = previous.then(
-      () => this.handleProRealtimeMessageNow(ws, raw, attachment, true, receivedAtMs),
-      () => this.handleProRealtimeMessageNow(ws, raw, attachment, true, receivedAtMs),
+      () => this.handleProRealtimeMessageNow(ws, raw, normalized, attachment, true, receivedAtMs),
+      () => this.handleProRealtimeMessageNow(ws, raw, normalized, attachment, true, receivedAtMs),
     );
     const settled = run.finally(() => {
       const remaining = Math.max(0, (this.proSystemAudioSignalIngressDepth.get(ws) ?? 1) - 1);
@@ -8085,6 +7856,7 @@ export class MusixquareRoom {
   private async handleProRealtimeMessageNow(
     ws: SocketPort,
     raw: unknown,
+    normalized: NormalizedProRealtimeFrame | null,
     attachment: ProSocketAttachment,
     messageTokenPreconsumed: boolean,
     receivedAtMs: number,
@@ -8102,41 +7874,12 @@ export class MusixquareRoom {
     }
     const meta = await this.loadProRoomMeta();
     const authority = await this.loadProPresenceAuthority(attachment.roomGeneration);
-    const current =
-      meta?.roomId === attachment.roomId &&
-      meta.roomGeneration === attachment.roomGeneration &&
-      meta.coordinatorEpoch === attachment.coordinatorEpoch &&
-      (!authority ||
-        (authority.roomId === attachment.roomId &&
-          authority.roomGeneration === attachment.roomGeneration &&
-          (authority.coordinatorEpoch < attachment.coordinatorEpoch ||
-            (authority.coordinatorEpoch === attachment.coordinatorEpoch &&
-              (attachment.presenceRevision > authority.presenceRevision ||
-                authority.activeIncarnationIds.includes(attachment.presenceIncarnationId)))))) &&
-      this.proMembers.get(attachment.participantId) === ws;
-    if (!current) {
-      const presenceRevoked =
-        authority?.roomId === attachment.roomId &&
-        authority.roomGeneration === attachment.roomGeneration &&
-        authority.coordinatorEpoch === attachment.coordinatorEpoch &&
-        authority.presenceRevision >= attachment.presenceRevision &&
-        !authority.activeIncarnationIds.includes(attachment.presenceIncarnationId);
-      closeSocket(
-        ws,
-        presenceRevoked ? 1008 : 1012,
-        presenceRevoked ? 'PRO_PRESENCE_REVOKED' : 'PRO_ROOM_EPOCH_STALE',
-      );
+    if (!this.isCurrentProSocket(ws, attachment, meta, authority)) {
+      this.closeOutdatedProSocket(ws, attachment, authority);
       await this.handleWebSocketClose(ws);
       return;
     }
 
-    const rawBytes = rawMessageByteLength(raw);
-    if (rawBytes !== null && rawBytes > WS_MESSAGE_MAX_BYTES) {
-      closeWithError(ws, 'message-too-large', 'SIGNALING_MESSAGE_TOO_LARGE', 1009);
-      await this.handleWebSocketClose(ws);
-      this.recordMetric('pro_realtime_oversized');
-      return;
-    }
     if (!messageTokenPreconsumed && !this.consumeProRealtimeMessageToken(ws)) {
       closeWithError(ws, 'rate-limited', 'SIGNALING_RATE_LIMITED', 1008);
       await this.handleWebSocketClose(ws);
@@ -8144,13 +7887,12 @@ export class MusixquareRoom {
       return;
     }
 
-    const message = this.parse(raw);
-    const normalized = normalizeProRealtimeFrame(message);
-    const rawLimit =
-      normalized?.channel === 'system-audio-signal'
-        ? WS_MESSAGE_MAX_BYTES
-        : PRO_REALTIME_BODY_MAX_BYTES;
-    if (rawBytes !== null && rawBytes > rawLimit) {
+    const rawBytes = rawMessageByteLength(raw);
+    if (
+      normalized?.channel !== 'system-audio-signal' &&
+      rawBytes !== null &&
+      rawBytes > PRO_REALTIME_BODY_MAX_BYTES
+    ) {
       closeWithError(ws, 'message-too-large', 'SIGNALING_MESSAGE_TOO_LARGE', 1009);
       await this.handleWebSocketClose(ws);
       this.recordMetric('pro_realtime_oversized');
@@ -8226,11 +7968,6 @@ export class MusixquareRoom {
         return;
       }
       sendChecked(targetSocket, this.proRealtimeRelay(normalized, actor));
-      return;
-    }
-
-    if (normalized.channel !== 'chat') {
-      this.broadcastProRealtimeRelay(ws, liveAttachment, normalized);
       return;
     }
 
@@ -8401,11 +8138,10 @@ export class MusixquareRoom {
         ) {
           return;
         }
-        // A successful result remains bound to the exact PRO Worker execution
-        // receipt. Failure/rate-limit results have no execution receipt, so
-        // they instead require the pending request that this signaling DO
-        // observed from the same participant. Every accepted terminal result
-        // consumes a durable one-shot proof before it is relayed.
+        // Every result needs the pending request that this signaling DO
+        // observed from the same participant, and consumes it as a durable
+        // one-shot proof before it is relayed. A successful one is also bound
+        // to the exact PRO Worker execution receipt, checked above.
         actor = this.currentProRealtimeAttachment(ws, actor);
         if (!actor) return;
         const consumed = await this.consumeProBotRequest(
@@ -8413,7 +8149,6 @@ export class MusixquareRoom {
           actor.coordinatorEpoch,
           actor.participantId,
           payload.requestId,
-          successful,
         );
         if (!consumed) return;
         actor = this.currentProRealtimeAttachment(ws, actor);
@@ -8485,7 +8220,7 @@ export class MusixquareRoom {
       serializeSocketAttachment(ws, { ...currentAttachment, authStarted: true });
     }
     try {
-      return await this.enqueueHostAdmission(() => this.finishHostAuth(ws, message));
+      return await this.enqueueStandardAdmission(() => this.finishHostAuth(ws, message));
     } catch (error) {
       // A transient storage failure did not consume the one allowed attempt.
       // Reset the marker only if this exact candidate is still pending so a
@@ -8541,7 +8276,7 @@ export class MusixquareRoom {
       serializeSocketAttachment(ws, { ...currentAttachment, authStarted: true });
     }
     try {
-      return await this.enqueueGuestAdmission(() => this.finishGuestAuth(ws, message));
+      return await this.enqueueStandardAdmission(() => this.finishGuestAuth(ws, message));
     } catch (error) {
       const latest = readAttachment(ws);
       if (this.pendingGuests.has(ws) && latest?.role === 'guest' && latest.auth === 'pending') {
@@ -8801,7 +8536,7 @@ export class MusixquareRoom {
       const password = typeof message.password === 'string' ? message.password : '';
       const pinMutationId = message.pinMutationId;
       const mutationClaim = pinConfigurationMutationId || pinMutationId;
-      return this.enqueueHostAdmission(async () => {
+      return this.enqueueStandardAdmission(async () => {
         if (this.host !== ws) {
           this.releaseStandardRoomPinMutationClaim(ws, mutationClaim);
           return;
@@ -8954,7 +8689,7 @@ export class MusixquareRoom {
     if (this.futureRoomMetaVersion) return;
 
     if (attachment.role === 'host') {
-      return this.enqueueHostAdmission(async () => {
+      return this.enqueueStandardAdmission(async () => {
         // Re-read after queued authentication: the close event may have
         // captured a pending attachment that was promoted while awaiting this
         // same admission queue.
@@ -8969,7 +8704,7 @@ export class MusixquareRoom {
       });
     }
 
-    return this.enqueueGuestAdmission(async () => {
+    return this.enqueueStandardAdmission(async () => {
       // A close can arrive while guest-auth is awaiting its reconnect binding.
       // Re-read after that queued admission: if it won, remove the promoted
       // socket; otherwise reclaim only the still-pending slot. This prevents a

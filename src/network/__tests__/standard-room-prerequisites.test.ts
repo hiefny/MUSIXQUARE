@@ -71,17 +71,6 @@ afterEach(() => {
 });
 
 describe('standard-room prerequisite cache', () => {
-  it('deduplicates production and keeps loopback TURN requests same-origin', () => {
-    expect(
-      __standardRoomPrerequisitesForTests.requestEndpoints(
-        'https://musixquare.com/setup?source=landing',
-      ),
-    ).toEqual(['/api/get-turn-config']);
-    expect(__standardRoomPrerequisitesForTests.requestEndpoints('http://localhost:5173/')).toEqual([
-      '/api/get-turn-config',
-    ]);
-  });
-
   it('shares one in-flight TURN request and reuses it until the server TTL refresh window', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-21T00:00:00.000Z'));

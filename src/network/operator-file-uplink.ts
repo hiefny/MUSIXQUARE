@@ -17,8 +17,10 @@
  * through remote share, does not download it again.
  */
 
+import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
+import { createRandomUuid } from '../core/random-id.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import {
@@ -34,6 +36,7 @@ import {
 } from '../media/audio-file.ts';
 import { t } from '../i18n/index.ts';
 import { canAppendToPlaylistSlot, getActivePlaylistSlot } from '../player/playlist-slots.ts';
+import { MAX_QUEUE_ITEMS } from '../player/queue-model.ts';
 import { publishOperatorUploadRows } from '../pro-room/active-upload-queue.ts';
 import { getRoomContext, hasRoomCapability, verifyPeerCapability } from '../rooms/authority.ts';
 import { pumpChunksToPeers } from '../storage/chunk-pump.ts';
@@ -44,8 +47,14 @@ import type {
   ProtocolMsg,
   StandardOperatorFileUplinkProgress,
 } from '../types/index.ts';
+import {
+  filesNotAdded,
+  showFilesNotAdded,
+  type FileNotAdded,
+  type FileNotAddedReason,
+} from '../ui/files-not-added.ts';
 import { safeSend } from './peer-state.ts';
-import { getHostPresence, refuseHostCommand } from './host-presence.ts';
+import { getHostPresence, HOST_SILENT_FAILURE_MS, isHostSilentFor } from './host-presence.ts';
 import { registerOperatorFileUplink } from './operator-file-uplink-port.ts';
 import {
   isArrayBufferLike,
@@ -78,7 +87,6 @@ const PROGRESS_REPORT_INTERVAL_MS = 1_000;
 type UplinkTerminalCode =
   | 'cancelled'
   | 'connection-lost'
-  | 'file-too-large'
   | 'host-busy'
   | 'invalid-file'
   | 'operator-revoked'
@@ -102,7 +110,7 @@ interface HostUpload {
   readonly total: number;
   /** The playlist that was active when the administrator chose the file. */
   readonly targetSlot: number;
-  chunks: ArrayBuffer[];
+  chunks: Blob[];
   expectedChunkIndex: number;
   receivedBytes: number;
   lastReportedBytes: number;
@@ -132,6 +140,10 @@ interface OutgoingBatch {
   summaryNegotiated: boolean;
   /** The playlist that was open when the host was told; null before that. */
   targetSlot: number | null;
+  /** Files that did not reach the playlist. One window names them when the batch ends. */
+  readonly notAdded: FileNotAdded[];
+  /** Files of the batches that waited for this one and ended with it: named last. */
+  readonly notAddedBehind: FileNotAdded[];
   cancelled: boolean;
   cancelCode: UplinkTerminalCode | null;
 }
@@ -248,15 +260,6 @@ function createDeferred(): Deferred {
   // original promise still rejects normally when it is awaited later.
   void promise.catch(() => undefined);
   return { promise, resolve, reject };
-}
-
-function createId(): string {
-  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
-  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
-  const hex = [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 function makeProgress(
@@ -430,27 +433,23 @@ function hostBatchKey(peerId: string, requestId: string): string {
   return `${peerId}:${requestId}`;
 }
 
-function trackTitleFromFileName(name: string): string {
-  return stripRecognizedAudioFileExtension(name);
-}
-
 function recordHostBatchCommit(upload: HostUpload): void {
   const key = hostBatchKey(upload.peerId, upload.requestId);
   const existing = hostBatchCommits.get(key);
   if (existing) {
     if (existing.conn !== upload.conn || existing.roomCode !== upload.roomCode) return;
-    existing.firstTitle ??= trackTitleFromFileName(upload.name);
+    existing.firstTitle ??= stripRecognizedAudioFileExtension(upload.name);
     existing.committedCount += 1;
     existing.updatedAt = Date.now();
     return;
   }
-  // A pre-batch client has no additive BATCH_START terminal. Preserve rolling
-  // compatibility by announcing each authoritative file commit immediately.
+  // Without a ledger entry (its BATCH_START did not arrive, or the entry was
+  // pruned) no summary follows, so announce this file commit by itself.
   bus.emit(
     'standard-room:operator-files-added',
     upload.conn,
     1,
-    trackTitleFromFileName(upload.name),
+    stripRecognizedAudioFileExtension(upload.name),
   );
 }
 
@@ -818,10 +817,10 @@ function handleUploadChunk(
     return;
   }
 
-  // Own the bytes independently of the transport adapter's inbound buffer.
-  const owned = new Uint8Array(source.byteLength);
-  owned.set(source);
-  upload.chunks.push(owned.buffer);
+  // Own the bytes independently of the transport adapter's inbound buffer. A
+  // Blob of each chunk, as in the RAM store, lets the File at the end join
+  // them without a second file-sized copy in page memory.
+  upload.chunks.push(new Blob([source as Uint8Array<ArrayBuffer>]));
   upload.expectedChunkIndex += 1;
   upload.receivedBytes += source.byteLength;
   armHostTimeout(upload);
@@ -1138,6 +1137,7 @@ function cancelOutgoing(code: UplinkTerminalCode, notifyHost: boolean): void {
   if (batch) {
     batch.cancelled = true;
     batch.cancelCode = code;
+    leaveOutWaitingBatches(batch, code);
   }
   const upload = outgoingUpload;
   // A pending Blob read cannot be cancelled. Release this cancelled owner's
@@ -1200,9 +1200,6 @@ async function uploadOne(
   emitSendProgress(upload, 'waiting', 0);
 
   try {
-    if (file.size > MAX_FILE_BYTES) {
-      throw new UplinkError('file-too-large');
-    }
     if (
       !isValidFileName(file.name) ||
       !isValidMime(mime) ||
@@ -1309,19 +1306,87 @@ async function uploadOne(
   }
 }
 
+/** The host takes no name that starts or ends with a space, as "01 track .mp3 " can. */
+function withTrimmedName(file: File): File {
+  const name = file.name.trim();
+  if (!name || name === file.name) return file;
+  return new File([file], name, { type: file.type, lastModified: file.lastModified });
+}
+
+function silentHostReason(): FileNotAddedReason {
+  return isBrowserReportedOffline() ? 'offline' : 'hostSilent';
+}
+
+/** A failed file's reason in the window. A silent host failed it, not the network between them. */
+function notAddedReason(code: UplinkTerminalCode): FileNotAddedReason {
+  if (code === 'operator-revoked') return 'permission';
+  if (code === 'invalid-file') return 'unsupported';
+  if (code === 'host-busy') return 'hostBusy';
+  if (code === 'queue-full') return 'playlistFull';
+  return isHostSilentFor(HOST_SILENT_FAILURE_MS) ? silentHostReason() : 'interrupted';
+}
+
+/** The files that wait for their turn behind `batch` end with it, for the same reason. */
+function leaveOutWaitingBatches(batch: OutgoingBatch, code: UplinkTerminalCode): void {
+  const names = waitingBatches.flatMap(({ files }) => files.map(({ file }) => file));
+  batch.notAddedBehind.push(...filesNotAdded(names, notAddedReason(code)));
+  waitingBatches.length = 0;
+}
+
+/**
+ * Whoever left the room, or was removed from it, knows why nothing came in, and
+ * a room that is over has a window of its own. So has the end of all
+ * administrator rights, which leaves no capability list. A permission edit
+ * leaves one, also when it is empty.
+ */
+function endsWithoutWindow(code: UplinkTerminalCode | null): boolean {
+  return (
+    code === 'session-reset' ||
+    (code === 'connection-lost' && getState('network.isIntentionalDisconnect')) ||
+    (code === 'operator-revoked' && getState('network.standardRoomCapabilities') === null)
+  );
+}
+
+function nameFilesNotAdded(files: readonly FileNotAdded[]): void {
+  if (files.length === 0) return;
+  showFilesNotAdded(files).catch((error) => {
+    log.warn('[OperatorFileUplink] The window for files that were not added failed', error);
+  });
+}
+
 /**
  * Queue a standard-room administrator's selected files to the host. Files are
- * sent strictly one at a time, and a selection made meanwhile follows them. A
- * per-file failure is reported and cleaned up; authority loss/session teardown
- * cancels the active file and every not-yet started file.
+ * sent strictly one at a time, and a selection made meanwhile follows them. One
+ * window names what is left out of the selection at once, and one at the end
+ * the files that failed on the way; authority loss/session teardown cancels the
+ * active file and every not-yet started file.
  */
-async function uploadStandardOperatorFiles(files: readonly File[]): Promise<void> {
+async function uploadStandardOperatorFiles(
+  selected: readonly File[],
+  unsupported: readonly File[] = [],
+): Promise<void> {
+  const sendable = selected.filter(({ size }) => size > 0 && size <= MAX_FILE_BYTES);
+  const files = sendable.slice(0, MAX_QUEUE_ITEMS).map(withTrimmedName);
+  nameFilesNotAdded([
+    ...filesNotAdded(unsupported, 'unsupported'),
+    ...filesNotAdded(
+      selected.filter(({ size }) => size > MAX_FILE_BYTES),
+      'tooLarge',
+    ),
+    ...filesNotAdded(
+      selected.filter(({ size }) => size <= 0),
+      'empty',
+    ),
+    ...filesNotAdded(sendable.slice(files.length), 'playlistFull'),
+  ]);
   if (files.length === 0) return;
   const batch: OutgoingBatch = {
-    requestId: createId(),
-    files: files.map((file) => ({ id: createId(), file, phase: 'waiting' })),
+    requestId: createRandomUuid(),
+    files: files.map((file) => ({ id: createRandomUuid(), file, phase: 'waiting' })),
     summaryNegotiated: false,
     targetSlot: null,
+    notAdded: [],
+    notAddedBehind: [],
     cancelled: false,
     cancelCode: null,
   };
@@ -1336,8 +1401,9 @@ async function uploadStandardOperatorFiles(files: readonly File[]): Promise<void
 }
 
 /**
- * BATCH_START is additive negotiation: an older host ignores it and keeps
- * accepting the unchanged per-file START/CHUNK/FINISH protocol.
+ * BATCH_START fixes the playlist that every file of the batch goes to, and asks
+ * for one summary of the whole batch. The files travel by the per-file
+ * START/CHUNK/FINISH protocol with or without it.
  */
 function announceBatch(batch: OutgoingBatch, conn: DataConnection): void {
   if (batch.summaryNegotiated) return;
@@ -1345,16 +1411,11 @@ function announceBatch(batch: OutgoingBatch, conn: DataConnection): void {
   const hasUploadCandidate = files.some(({ file }) => {
     const mime = resolveAudioMime(file.name, file.type);
     return (
-      file.size > 0 &&
-      file.size <= MAX_FILE_BYTES &&
-      isValidFileName(file.name) &&
-      isValidMime(mime) &&
-      isValidAudioFile(file)
+      file.size > 0 && isValidFileName(file.name) && isValidMime(mime) && isValidAudioFile(file)
     );
   });
   batch.summaryNegotiated =
     hasUploadCandidate &&
-    files.length <= 1000 &&
     safeSend(conn, {
       type: MSG.OPERATOR_FILE_UPLOAD_BATCH_START,
       requestId,
@@ -1369,14 +1430,23 @@ async function uploadBatch(batch: OutgoingBatch): Promise<void> {
   const conn = getState('network.hostConn');
   if (!conn || !isCurrentOutgoingAuthority(conn)) return;
   // A host that cannot answer would only time each file out; say why now.
-  if (refuseHostCommand(conn, { type: MSG.OPERATOR_FILE_UPLOAD_BATCH_START })) return;
+  if (getHostPresence() === 'unresponsive') {
+    const refused = [batch, ...waitingBatches].flatMap(({ files }) => files);
+    waitingBatches.length = 0;
+    nameFilesNotAdded(
+      filesNotAdded(
+        refused.map(({ file }) => file),
+        silentHostReason(),
+      ),
+    );
+    return;
+  }
   announceBatch(batch, conn);
   const { files } = batch;
   const selected = [...files];
   outgoingBatch = batch;
   publishUploadRows();
   let committedCount = 0;
-  let lastFileFailed = false;
   try {
     for (const [index, entry] of selected.entries()) {
       if (batch.cancelled || outgoingBatch !== batch) break;
@@ -1384,11 +1454,12 @@ async function uploadBatch(batch: OutgoingBatch): Promise<void> {
       try {
         await uploadOne(batch, conn, entry, index, selected.length);
         committedCount += 1;
-        lastFileFailed = false;
       } catch (error) {
         const code = error instanceof UplinkError ? error.code : 'upload-failed';
-        lastFileFailed = code !== 'cancelled';
-        if (code !== 'cancelled') log.warn('[OperatorFileUplink] File upload failed', error);
+        if (code !== 'cancelled') {
+          log.warn('[OperatorFileUplink] File upload failed', error);
+          batch.notAdded.push(...filesNotAdded([entry.file], notAddedReason(code)));
+        }
         // A stale/unsupported authority cannot accept any later file. Other
         // per-file failures release their slot and allow the queue to proceed.
         if (
@@ -1401,8 +1472,12 @@ async function uploadBatch(batch: OutgoingBatch): Promise<void> {
         ) {
           batch.cancelled = true;
           batch.cancelCode = code;
+          const rest = files.map(({ file }) => file);
+          batch.notAdded.push(...filesNotAdded(rest, notAddedReason(code)));
           // A full playlist does not say that the playlist of a later batch is full.
-          if (outgoingBatch === batch && code !== 'queue-full') waitingBatches.length = 0;
+          if (outgoingBatch === batch && code !== 'queue-full') {
+            leaveOutWaitingBatches(batch, code);
+          }
         }
       }
     }
@@ -1413,10 +1488,10 @@ async function uploadBatch(batch: OutgoingBatch): Promise<void> {
         requestId: batch.requestId,
         committedCount,
       });
-      // The notice why the last file failed is still on screen; leave it there.
-      if (!lastFileFailed) {
-        bus.emit('ui:show-toast', t('toast.added_tracks', { count: committedCount }));
-      }
+      bus.emit('ui:show-toast', t('toast.added_tracks', { count: committedCount }));
+    }
+    if (!endsWithoutWindow(batch.cancelCode)) {
+      nameFilesNotAdded([...batch.notAdded, ...batch.notAddedBehind]);
     }
     if (outgoingUpload?.batch === batch) outgoingUpload = null;
     if (outgoingBatch === batch) outgoingBatch = null;
@@ -1427,7 +1502,7 @@ async function uploadBatch(batch: OutgoingBatch): Promise<void> {
   const next = outgoingBatch ? undefined : waitingBatches.shift();
   if (!next) return;
   await uploadBatch(next);
-  // A host that stopped answering refused it, and would refuse the others too.
+  // Without the right or the host it was refused, and the others would be too.
   if (!outgoingBatch) {
     waitingBatches.length = 0;
     publishUploadRows();

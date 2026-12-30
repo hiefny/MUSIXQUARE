@@ -186,17 +186,23 @@ interface YouTubeOEmbedMetadata {
 const _oEmbedMetadataCache = new Map<string, { metadata: YouTubeOEmbedMetadata; ts: number }>();
 const _oEmbedInFlight = new Map<string, Promise<YouTubeOEmbedMetadata | null>>();
 
-function _oEmbedCacheGet(key: string): YouTubeOEmbedMetadata | null {
-  const entry = _oEmbedMetadataCache.get(key);
+/** An entry no older than `ttlMs`, which then counts as the last one used. */
+export function readTimedCache<Entry extends { readonly ts: number }>(
+  cache: Map<string, Entry>,
+  key: string,
+  ttlMs: number,
+): Entry | null {
+  const entry = cache.get(key);
   if (!entry) return null;
-  if (Date.now() - entry.ts > OEMBED_CACHE_TTL_MS) {
-    _oEmbedMetadataCache.delete(key);
-    return null;
-  }
+  cache.delete(key);
+  if (Date.now() - entry.ts > ttlMs) return null;
   // LRU: move to end
-  _oEmbedMetadataCache.delete(key);
-  _oEmbedMetadataCache.set(key, entry);
-  return entry.metadata;
+  cache.set(key, entry);
+  return entry;
+}
+
+function _oEmbedCacheGet(key: string): YouTubeOEmbedMetadata | null {
+  return readTimedCache(_oEmbedMetadataCache, key, OEMBED_CACHE_TTL_MS)?.metadata ?? null;
 }
 
 function _oEmbedCacheSet(key: string, metadata: YouTubeOEmbedMetadata): void {

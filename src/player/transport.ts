@@ -9,7 +9,7 @@ import { log } from '../core/log.ts';
 import { t } from '../i18n/index.ts';
 import { bus } from '../core/events.ts';
 import { getState, setState } from '../core/state.ts';
-import { MANUAL_SYNC_OFFSET_LIMIT_SEC, MSG, PLAYBACK_STATE } from '../core/constants.ts';
+import { clampManualSyncOffset, MSG, PLAYBACK_STATE } from '../core/constants.ts';
 import { clearManagedTimer, delay, getManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { IS_WINDOWS } from '../core/platform.ts';
 import { getFilePlaybackDestination, initAudio } from '../audio/engine.ts';
@@ -36,6 +36,7 @@ import {
 import { broadcast, sendToHost } from '../network/peer.ts';
 import { notifyRequester, refuseHostCommand } from '../network/host-presence.ts';
 import { isGuestBlocked } from '../network/guards.ts';
+import { getSelectedPlaylistVideoIndex } from './playlist-video-order.ts';
 import { getCurrentQueueItemId, getQueueItemById } from './queue-model.ts';
 import { expectOperatorSeek, forgetOperatorSeek, getPendingOperatorSeek } from './operator-seek.ts';
 import { FILE_RESIDENT_TOLERANCE_SEC, LOCAL_FILE_START_LEAD_MS } from './file-play-timing.ts';
@@ -51,7 +52,6 @@ import {
   routeProPlaybackCommand,
   type ProPlaybackCommitRequest,
 } from '../pro-room/playback-authority-hooks.ts';
-import { isProRoomTrackChangeIntentPending } from './track-change-intent.ts';
 import { getCachedYtDuration, getYouTubePlayer } from '../youtube/_state.ts';
 import { isYouTubeLive, limitYouTubeSeek } from '../youtube/live-start.ts';
 import {
@@ -526,7 +526,6 @@ function abortPlayLockOwner(
   failedPlayRecoveryGeneration += 1;
   revokeInFlightPlayStart();
   clearManagedTimer('navigator-lock-watchdog');
-  clearManagedTimer('playback-unlock-delay');
   playLockOwner = null;
   setPlayLocked(false);
   clearPendingPlayIntent();
@@ -705,7 +704,6 @@ export async function startHostFileAndBroadcastPlay({
   name,
   shouldApply,
   onStarted,
-  onPublished,
   requestedBy,
   context,
 }: {
@@ -714,7 +712,6 @@ export async function startHostFileAndBroadcastPlay({
   name?: string;
   shouldApply?: () => boolean;
   onStarted?: () => void;
-  onPublished?: () => void;
   /** The administrator who asked for this start, told when this device's audio is stopped. */
   requestedBy?: DataConnection;
   context: string;
@@ -811,11 +808,6 @@ export async function startHostFileAndBroadcastPlay({
       ...(name === undefined ? {} : { name }),
       hostStartAt: committedTimeline.hostStartAt,
     });
-    try {
-      onPublished?.();
-    } catch (error) {
-      log.warn(`[Transport] Post-publish continuation failed for ${context}:`, error);
-    }
   };
   const commitStarted = (): void => {
     if (startedCommitted || !occurrenceStillCurrent() || !isFilePlaybackPlaying()) return;
@@ -874,8 +866,6 @@ interface StopMediaOptions {
 }
 
 // ─── Track Position ────────────────────────────────────────────────
-
-let _offsetResetQueued = false;
 
 function hasFileTimelineAnchor(startedAt: unknown): startedAt is number {
   if (!Number.isFinite(startedAt)) return false;
@@ -936,7 +926,7 @@ export function getLocalFilePendingStartDeadlineMs(): number | undefined {
   return remainingSeconds > 0 ? performance.now() + remainingSeconds * 1_000 : undefined;
 }
 
-function readTrackPosition(mayRepair: boolean): number {
+function readTrackPosition(observeLag: boolean): number {
   const ownership = getPlaybackOwnership();
   const pausedAt = getState('player.pausedAt') || 0;
 
@@ -962,7 +952,6 @@ function readTrackPosition(mayRepair: boolean): number {
 
   let pos = 0;
   const startedAt = getState('player.startedAt') || 0;
-  const manualOffset = getState('sync.localOffset') || 0;
   const localOffset = getEffectiveLocalFileOutputOffset();
 
   const startedAtValid = hasFileTimelineAnchor(startedAt);
@@ -971,26 +960,7 @@ function readTrackPosition(mayRepair: boolean): number {
   }
   const audioNow = getCurrentTime();
   if (startedAtValid && audioNow > 0) {
-    // Recover an out-of-range manual offset asynchronously so this getter does
-    // not write state during a read.
-    // _offsetResetQueued prevents duplicate microtasks when getTrackPosition()
-    // is called multiple times in the same frame (seek bar, sync, broadcast).
-    if (mayRepair && Math.abs(manualOffset) > 30 && !_offsetResetQueued) {
-      _offsetResetQueued = true;
-      log.warn(`[Sync] Offset divergence detected: local=${manualOffset.toFixed(3)}s. Resetting`);
-      queueMicrotask(() => {
-        _offsetResetQueued = false;
-        const lo = getState('sync.localOffset') || 0;
-        setState('sync.localOffset', 0);
-        // Recalculate startedAt to remove the encoded offset — prevents position
-        // jump on next getTrackPosition() call after offset is zeroed.
-        const sa = getState('player.startedAt');
-        if (hasFileTimelineAnchor(sa)) setState('player.startedAt', sa - lo);
-      });
-      pos = audioNow - startedAt;
-    } else {
-      pos = audioNow - startedAt + localOffset;
-    }
+    pos = audioNow - startedAt + localOffset;
   }
 
   if (isNaN(pos)) pos = 0;
@@ -1000,7 +970,7 @@ function readTrackPosition(mayRepair: boolean): number {
   if (duration > 0 && pos > duration) pos = duration;
 
   const standardHostCanonicalPosition = _currentAudioBuffer
-    ? readStandardHostCanonicalPosition(_currentAudioBuffer, pos, mayRepair)
+    ? readStandardHostCanonicalPosition(_currentAudioBuffer, pos, observeLag)
     : null;
   if (standardHostCanonicalPosition !== null) return standardHostCanonicalPosition;
 
@@ -1012,18 +982,12 @@ export function getTrackPosition(): number {
 }
 
 /**
- * Read the current logical position without scheduling the transport's
- * out-of-range offset repair or its rebuild of a late host output. Diagnostics use this so observation cannot
+ * Read the current logical position without counting it as evidence for the
+ * rebuild of a late host output. Diagnostics use this so observation cannot
  * mutate or mask the state that caused a sync incident.
  */
 export function peekTrackPosition(): number {
   return readTrackPosition(false);
-}
-
-// ─── Play State UI ─────────────────────────────────────────────────
-
-export function updatePlayState(playing: boolean): void {
-  bus.emit('ui:update-play-state', playing);
 }
 
 // ─── Stop Player Node ──────────────────────────────────────────────
@@ -1136,7 +1100,7 @@ function armStandardFileCanonicalEnd(
 
 // ─── Stop All Media ────────────────────────────────────────────────
 
-function stopAllMediaLegacy(opts: StopMediaOptions = {}): void {
+export function stopAllMedia(opts: StopMediaOptions = {}): void {
   clearStandardHostCanonicalTimeline();
   const queueItemId = getCurrentQueueItemId();
   const wasInYouTube = isYouTubeOwner();
@@ -1168,7 +1132,6 @@ function stopAllMediaLegacy(opts: StopMediaOptions = {}): void {
   invalidatePlayInvocation();
   failedPlayRecoveryGeneration += 1;
   clearManagedTimer('navigator-lock-watchdog');
-  clearManagedTimer('playback-unlock-delay');
   playLockOwner = null;
   setPlayLocked(false);
   clearPendingPlayIntent();
@@ -1224,17 +1187,12 @@ function stopAllMediaLegacy(opts: StopMediaOptions = {}): void {
   bus.emit('visualizer:fade-out');
 }
 
-export function stopAllMedia(opts: StopMediaOptions = {}): void {
-  stopAllMediaLegacy(opts);
-}
-
 /**
  * Ordered variant for cross-mode transitions. Teardown executes synchronously;
  * the Promise-shaped API keeps callers simple at asynchronous ownership seams.
  */
-export async function stopAllMediaAsync(options: StopMediaOptions = {}): Promise<boolean> {
-  stopAllMediaLegacy(options);
-  return true;
+export async function stopAllMediaAsync(options: StopMediaOptions = {}): Promise<void> {
+  stopAllMedia(options);
 }
 
 // ─── Seek ──────────────────────────────────────────────────────────
@@ -1419,9 +1377,6 @@ export async function play(
     setPendingPlayTime(offset);
     return false;
   }
-  // A stale unlock callback should already be owner-gated, but clearing it at
-  // claim time also keeps the named timer registry aligned with the lock.
-  clearManagedTimer('playback-unlock-delay');
   const myPlayInvocation = claimPlayInvocation();
   const myPlayStartFence = playStartFence;
   setPlayLocked(true);
@@ -1914,21 +1869,11 @@ async function _internalPlay(
     let newNode: FilePlaybackSource | null = null;
 
     try {
-      const isSurroundMode = getState('audio.isSurroundMode');
-      const surroundChannelIndex = getState('audio.surroundChannelIndex');
+      log.debug('[BufferMode] Playing in Stereo');
 
-      if (isSurroundMode) {
-        // The audio graph owns a stable route, so the source node itself
-        // never changes routing ownership when the selected channel changes.
-        bus.emit('audio:connect-surround', surroundChannelIndex);
-        log.debug(`[BufferMode] Playing in 7.1 Surround (Ch: ${surroundChannelIndex})`);
-      } else {
-        log.debug('[BufferMode] Playing in Stereo');
-      }
-
-      // Every backend connects exactly once to the stable route input. Surround
-      // changes only rewire nodes downstream of that input, so toggling a role
-      // never recreates or restarts this source.
+      // Every backend connects exactly once to the file input of the graph. A
+      // role changes only nodes behind that input, so choosing one never
+      // recreates or restarts this source.
       const destination = getFilePlaybackDestination();
       if (isLargeAudioTrack(_currentAudioBuffer) && !destination) {
         throw new Error('Large-file output route is not ready');
@@ -2017,7 +1962,6 @@ async function _internalPlay(
             queueItemId: getCurrentQueueItemId(),
             endOfPlaylist: false,
           });
-          bus.emit('visualizer:hold-frame');
         }
         if (decoderRejected) rejectTerminalFileDecoder(error);
       }
@@ -2300,8 +2244,6 @@ export function handleEnded(): boolean {
       return true;
     }
     stopAllMedia();
-    setState('player.pausedAt', 0);
-    bus.emit('ui:seek-reset');
 
     // Auto-advance via playlist module
     bus.emit('player:ended');
@@ -2357,15 +2299,6 @@ export function togglePlay(
       { wasPlaying: proWasPlaying },
     )
   ) {
-    return;
-  }
-
-  // A PRO member can request a persistent row while its own R2 preparation is
-  // still pending. Until an authoritative selection/prepare arrives,
-  // the local owner may still be the previous YouTube row; never let Play
-  // toggle that stale owner during this request gap.
-  if (isProRoomTrackChangeIntentPending()) {
-    log.debug('[Play] Ignoring toggle while a PRO track change is pending');
     return;
   }
 
@@ -2469,9 +2402,13 @@ export function togglePlay(
         getState('playback.mode') === null &&
         !getState('demo.active'))
     ) {
+      const subIndex = getSelectedPlaylistVideoIndex();
       void loadPlaylistModule()
         .then((mod) =>
-          mod.playTrack(currentQueueItemId, undefined, { explicitPlaybackIntent: true }),
+          mod.playTrack(currentQueueItemId, subIndex, {
+            explicitPlaybackIntent: true,
+            ...(subIndex === undefined ? {} : { continuesVideoOrder: true }),
+          }),
         )
         .catch((error) => {
           log.warn('[Play] Failed to retry the selected playlist item:', error);
@@ -2625,11 +2562,6 @@ export function stopPlayback(): void {
   stopAllMedia({ cancelInFlight: true });
   // The file waits at its start, as on the participants' devices.
   if (isSelectedFileReady()) setPlaybackFilePaused();
-  bus.emit('ui:seek-reset');
-
-  if (!hostConn) {
-    broadcast({ type: MSG.PAUSE, time: 0, queueItemId: getCurrentQueueItemId(), reason: 'stop' });
-  }
   showToast(t('common.stop'));
 }
 
@@ -2723,11 +2655,6 @@ export function skipTime(
  * stale while the play lock was held.
  */
 const NUDGE_REPLAY_DEBOUNCE_MS = 60;
-
-function clampManualSyncOffset(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.max(-MANUAL_SYNC_OFFSET_LIMIT_SEC, Math.min(MANUAL_SYNC_OFFSET_LIMIT_SEC, value));
-}
 
 export function setLocalManualSyncOffset(nextOffset: number): number {
   const prevOffset = getState('sync.localOffset') || 0;

@@ -16,7 +16,6 @@ import {
 import {
   isProRoomPin,
   parseProRoomClaimToken,
-  parseProRoomMemberTokenForTests as parseProRoomMemberToken,
   parseProRoomOwnerRecoveryClaimToken,
   parseProRoomOwnerTransferClaimToken,
 } from '../credentials.ts';
@@ -311,12 +310,11 @@ describe('PRO room roles and credentials', () => {
 
   it('only performs bounded URL-safe format checks on opaque tokens', () => {
     const opaque = 'v1.' + 'a'.repeat(32) + '.' + 'B'.repeat(43);
-    expect(parseProRoomMemberToken(opaque)).toBe(opaque);
     expect(parseProRoomClaimToken(opaque)).toBe(opaque);
     expect(parseProRoomOwnerRecoveryClaimToken(opaque)).toBe(opaque);
     expect(parseProRoomOwnerTransferClaimToken(opaque)).toBe(opaque);
-    expect(parseProRoomMemberToken('short')).toBeNull();
-    expect(parseProRoomMemberToken('a'.repeat(31) + '/')).toBeNull();
+    expect(parseProRoomClaimToken('short')).toBeNull();
+    expect(parseProRoomClaimToken('a'.repeat(31) + '/')).toBeNull();
     expect(parseProRoomClaimToken('a'.repeat(2049))).toBeNull();
     expect(parseProRoomOwnerRecoveryClaimToken('short')).toBeNull();
     expect(parseProRoomOwnerTransferClaimToken('short')).toBeNull();

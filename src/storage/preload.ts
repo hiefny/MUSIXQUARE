@@ -28,6 +28,7 @@ import {
   retainStoredFileAdmission,
 } from './storage.ts';
 import { registerHandlers, registerInboundRateLimitExemptionGuard } from '../network/protocol.ts';
+import { isHostBroadcast } from '../rooms/authority.ts';
 import {
   beginFileRequest,
   completeFileRequest,
@@ -61,15 +62,8 @@ import {
   shouldWaitForRemoteShare,
 } from '../share/remote-share.ts';
 import { transition } from '../player/lifecycle.ts';
-import {
-  currentAudioBufferPcmBytes,
-  getTrackKeyFromItem,
-  isTrackFailed,
-  liveAudioBufferPcmBytes,
-  setPendingRecoveryTarget,
-} from '../player/_state.ts';
+import { getTrackKeyFromItem, isTrackFailed, setPendingRecoveryTarget } from '../player/_state.ts';
 import { isSystemAudioOwner, setPlaybackTrackMeta } from '../player/ownership.ts';
-import { resolveDecodeMemoryBudget } from '../player/decode-admission.ts';
 import {
   freezeFileDeliveryMode,
   isGuestR2FileDelivery,
@@ -132,7 +126,6 @@ const preloadReorderBuffer = new Map<number, Map<number, Uint8Array>>();
 let latestPreloadSessionId = 0;
 let lastPreloadUiSessionId = 0;
 let lastPreloadUiPercent = -1;
-let _activePlayPreloadedQueueItemId: string | undefined;
 
 /**
  * A track selected with PLAY_PRELOADED before its PRELOAD_START arrived. The
@@ -548,12 +541,6 @@ interface PreloadIdentity {
  */
 let _awaitedPreloadIdentity: PreloadIdentity | null = null;
 
-function retainedPcmBytesForReceive(): number {
-  return resolveDecodeMemoryBudget().tier === 'ios'
-    ? liveAudioBufferPcmBytes()
-    : currentAudioBufferPcmBytes();
-}
-
 function createPreloadIdentity(sessionId: unknown, queueItemId: unknown): PreloadIdentity | null {
   if (
     typeof sessionId !== 'number' ||
@@ -816,9 +803,11 @@ function abandonStalledPreloadSession(sessionId: number, reason: string): void {
  * preload data from reaching guests after the host changes tracks.
  *
  * Send PRELOAD_ABORT before disposing each scope so receivers can release
- * partial buffers immediately. Because the channel is ordered, any chunk
- * already in flight arrives before the abort; later chunks are dropped by the
- * receiver's skipped-session guard.
+ * partial buffers immediately. The abort takes the control channel and chunks
+ * take the bulk channel, so chunks can still arrive after it; the receiver
+ * drops those of a session that the abort marked as skipped. An abort that
+ * overtakes PRELOAD_START marks nothing, so that partial preload stays until
+ * its progress watchdog releases it.
  */
 export function cancelPreloadTransfer(
   queueItemId?: QueueItemId,
@@ -877,7 +866,6 @@ export function resetPreloadReceiveAuthority(): void {
   clearManagedTimer('preloadScheduleTimer');
   endPreloadReceiveLoader();
   _awaitedPreloadIdentity = null;
-  _activePlayPreloadedQueueItemId = undefined;
   _missingPreloadTarget = null;
   latestPreloadSessionId = 0;
   lastPreloadUiSessionId = 0;
@@ -1747,22 +1735,16 @@ export async function unicastPreload(
 
 // ─── Guest: Preload Receive Handlers ────────────────────────────────
 
-/**
- * Reject broadcast frames not arriving via hostConn. Preload messages flow
- * host-to-guest only: the host schedules preloads and guests only trust frames
- * from that authenticated connection. handlePreloadAck stays unguarded because
- * it is the host-side guest-to-host reply handler.
- */
-function isHostBroadcast(conn: DataConnection | undefined): boolean {
-  const hostConn = getState('network.hostConn');
-  return !!hostConn && conn === hostConn;
-}
+// Preload messages flow host-to-guest only: the host schedules preloads and
+// guests only trust frames from that authenticated connection
+// (isHostBroadcast). handlePreloadAck stays unguarded because it is the
+// host-side guest-to-host reply handler.
 
 /**
  * Exempt only exact bounded chunks for an admitted preload owned by hostConn.
  * A completed session still authenticates harmless duplicate chunks from an
- * older sender; they are discarded before copying, without starving controls
- * by spending the ordinary inbound bucket.
+ * overlapping lane; they are discarded before copying, without starving
+ * controls by spending the ordinary inbound bucket.
  */
 function isActiveHostPreloadChunkForRateLimit(
   data: Readonly<Record<string, unknown>>,
@@ -1915,11 +1897,10 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
       isPreload: true,
       sessionId: sid,
       totalSize: data.size as number,
-      retainedPcmBytes: retainedPcmBytesForReceive(),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    log.warn(`[Preload] RAM admission rejected session ${sid}: ${message}`);
+    log.warn(`[Preload] Refused the receive of session ${sid}: ${message}`);
     const rejected = new Map(getState('preload.sessionState'));
     rejected.set(sid, {
       skipped: true,
@@ -1943,8 +1924,6 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
     showToast(t('pro.track_load_failed'));
     return;
   }
-
-  // Clear any stuck waiting state from previous preload
 
   log.debug(
     `[Preload] Start: ${data.name} (queueItemId: ${incomingQueueItemId}, total: ${data.total})`,
@@ -1981,9 +1960,6 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
   });
   setState('preload.sessionState', initSessionState);
 
-  // Clear stale preload blob BEFORE updating meta — prevents meta/blob mismatch
-  // where an old Blob (from a completed stale preload) is paired with new metadata,
-  // causing handlePlayPreloaded to use the wrong file.
   setState('preload.activeTarget', {
     name: incomingName,
     queueItemId: incomingQueueItemId,
@@ -2170,8 +2146,7 @@ function handlePreloadChunk(data: Record<string, unknown>, conn?: DataConnection
   // ordered bulk lane ahead of its chunks (8.11.23, #410), so a chunk without
   // its session belongs to a START that was skipped or ignored (including one
   // for a queue item this guest does not know yet, or one dropped before the
-  // queue-authority baseline), to an evicted session, or to an older host
-  // whose control-lane START it overtook.
+  // queue-authority baseline) or to an evicted session.
   const session = getState('preload.sessionState').get(sid);
   if (!session || session.queueItemId !== queueItemId) return;
 
@@ -2245,8 +2220,8 @@ function handlePreloadEnd(data: Record<string, unknown>, conn?: DataConnection):
         `[Preload] END received but ${freshSession.progress}/${freshSession.total}. Deferring STORAGE_END`,
       );
 
-      // Older senders put END on the control channel, where it can overtake
-      // a healthy bulk tail. Keep the existing admission/progress watchdog as
+      // END does not prove that every chunk was taken: one that came without an
+      // admitted session was dropped. The admission/progress watchdog stays
       // the sole stall deadline: START grants 30 s, accepted contiguous bytes
       // grant 15 s, and parked preloads can yield to advancing current bytes.
       // END (including duplicates) is not progress and must neither shorten
@@ -2264,8 +2239,6 @@ function handlePreloadEnd(data: Record<string, unknown>, conn?: DataConnection):
   );
 
   // PRELOAD_ACK is sent only after storage confirms the finalized file.
-
-  bus.emit('storage:preload-ready', queueItemId);
 }
 
 /**
@@ -2376,18 +2349,10 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
 
   if (isTrackFailed(getTrackKeyFromItem(playlist[indexHint]))) {
     _awaitedPreloadIdentity = null;
-    _activePlayPreloadedQueueItemId = undefined;
     bus.emit('player:unavailable-file-selected', queueItemId);
     return;
   }
 
-  // Dedup: ignore duplicate commands for same track
-  if (_activePlayPreloadedQueueItemId === queueItemId) {
-    log.debug(`[PlayPreloaded] Already processing ${queueItemId}, ignoring duplicate`);
-    return;
-  }
-
-  _activePlayPreloadedQueueItemId = queueItemId;
   _missingPreloadTarget = null;
   // Only a new FILE_PREPARE waits for main-lane bytes again.
   clearManagedTimer('prepareWatchdog');
@@ -2416,7 +2381,6 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
     transition({ type: 'PLAY_PRELOADED', variant: 'blob-ready', queueItemId, name });
     setPendingRecoveryTarget({ queueItemId, indexHint, name });
     bus.emit('storage:use-preloaded', queueItemId, name, readyIdentity.sessionId);
-    _activePlayPreloadedQueueItemId = undefined;
 
     return;
   }
@@ -2440,7 +2404,7 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
     _awaitedPreloadIdentity = downloadingIdentity;
     // Lifecycle: enter AWAITING_PRELOAD. A subsequent
     // PLAY arrival in this state must NOT fire stale-audio-recovery — that
-    // logic is gated in playback.ts::handlePlay on the lifecycle check.
+    // logic is gated in playback.ts::handlePlayMsg on the lifecycle check.
     transition({ type: 'PLAY_PRELOADED', variant: 'blob-waiting', queueItemId, name });
     setPendingRecoveryTarget({ queueItemId, indexHint, name });
     const session = sessionState.get(downloadingIdentity.sessionId)!;
@@ -2449,7 +2413,6 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
       true,
     );
     bus.emit('storage:use-preloaded', queueItemId, name, downloadingIdentity.sessionId);
-    _activePlayPreloadedQueueItemId = undefined;
 
     return;
   }
@@ -2471,7 +2434,6 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
   const isSharedPreloadComing = (): boolean =>
     shouldWaitForRemoteShare() && promoteRemotePreloadWait(queueItemId, name);
   if (isRouteUnknown ? isSharedPreloadComing() : isR2Delivery || isRemoteGuest()) {
-    _activePlayPreloadedQueueItemId = undefined;
     if (!isRouteUnknown) waitForRemotePlayPreloaded(queueItemId, name);
     return;
   }
@@ -2483,7 +2445,6 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
   // once lifecycle = DOWNLOADING. The actual REQUEST_DATA_RECOVERY fires
   // below after a small jitter.
   transition({ type: 'PLAY_PRELOADED', variant: 'no-session', queueItemId, name });
-  _activePlayPreloadedQueueItemId = undefined;
 
   setPendingRecoveryTarget({ queueItemId, indexHint, name });
 
@@ -2784,13 +2745,6 @@ export function initPreload(): void {
       }
     },
   );
-
-  // Handle preload-ready notification (emitted after PRELOAD_END)
-  bus.on('storage:preload-ready', (queueItemId: string) => {
-    log.debug(`[Preload] Preload ready for queue item: ${queueItemId}`);
-    // This signals the preload chain is complete.
-    // The actual file finalization is handled by storage:file-ready → storage:preload-file-ready
-  });
 
   bus.on('state:playback.pendingRecoveryTarget', () => {
     const awaited = _awaitedPreloadIdentity;

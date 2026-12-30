@@ -404,7 +404,6 @@ describe('demo failure preserves effects authority', () => {
 
   it('restores every newer room effect, including zero/false, while rolling back device-local output', async () => {
     setState('audio.channelMode', -1);
-    setState('audio.userPreampGain', 0.7);
     setState('audio.subFreq', 90);
     setState('audio.virtualBass', 0.7);
     setState('audio.exciter', true);
@@ -428,13 +427,11 @@ describe('demo failure preserves effects authority', () => {
     // the failed-entry rollback target, nor should local output fields survive.
     setState('audio.reverbMix', 0.9);
     setState('audio.channelMode', 1);
-    setState('audio.userPreampGain', 0.3);
     setState('audio.subFreq', 150);
     await exhaustGuestFetch();
     await flush(500);
     expect(effects.captureRoomEffectsState()).toEqual(latest.settings.effects);
     expect(getState('audio.channelMode')).toBe(-1);
-    expect(getState('audio.userPreampGain')).toBe(0.7);
     expect(getState('audio.subFreq')).toBe(90);
     expect(getState('audio.masterVolume')).toBe(0.4);
     expect(syncRoomEffectsUI).toHaveBeenCalled();

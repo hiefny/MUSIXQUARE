@@ -1,5 +1,6 @@
 import { cancelReadableBody } from './pro-room-body.ts';
 import { constantTimeEqual, hmacBase64Url } from './pro-room-crypto.ts';
+import { PRO_ROOM_MEDIA_MAX_DURATION_SECONDS } from './pro-room-session-contract.ts';
 
 export const PRO_YOUTUBE_DURATION_PATH = '/internal/pro-youtube-duration';
 const INTERNAL_ORIGIN = 'https://pro-youtube-metadata.internal';
@@ -8,7 +9,6 @@ const SIGNATURE_PURPOSE = 'MUSIXQUARE:pro-youtube-duration:v1';
 const SIGNATURE_HEADER = 'x-mxqr-youtube-metadata-signature';
 const TIMESTAMP_HEADER = 'x-mxqr-youtube-metadata-time';
 const SIGNATURE_MAX_AGE_MS = 30_000;
-const MAX_DURATION_SECONDS = 7 * 24 * 60 * 60;
 const RESPONSE_MAX_BYTES = 32 * 1024;
 const UPSTREAM_TIMEOUT_MS = 3_000;
 const SERVICE_TIMEOUT_MS = 4_000;
@@ -30,7 +30,6 @@ interface MetadataServiceEnv {
 
 interface MetadataAppEnv {
   readonly YOUTUBE_API_KEY?: unknown;
-  readonly YOUTUBE_DATA_API_KEY?: unknown;
   readonly MXQR_PRO_ROOM_ACCOUNT_ASSERTION_SECRET?: unknown;
 }
 
@@ -67,7 +66,9 @@ function durationSeconds(value: unknown): number | null {
     Number(parts[2] || 0) * 3600 +
     Number(parts[3] || 0) * 60 +
     Number(parts[4] || 0);
-  return Number.isFinite(duration) && duration > 0 && duration <= MAX_DURATION_SECONDS
+  return Number.isFinite(duration) &&
+    duration > 0 &&
+    duration <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS
     ? duration
     : null;
 }
@@ -223,7 +224,7 @@ export async function resolveProYouTubeDuration(
     typeof duration === 'number' &&
     Number.isFinite(duration) &&
     duration > 0 &&
-    duration <= MAX_DURATION_SECONDS
+    duration <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS
     ? { kind: 'finite', durationSeconds: duration }
     : { kind: 'retry' };
 }
@@ -253,7 +254,7 @@ export async function handleProYouTubeDurationRequest(
   }
   const expected = await hmacBase64Url(secret, signaturePayload(videoId, timestamp));
   if (!constantTimeEqual(signature, expected)) return new Response(null, { status: 404 });
-  const apiKey = env.YOUTUBE_API_KEY || env.YOUTUBE_DATA_API_KEY;
+  const apiKey = env.YOUTUBE_API_KEY;
   let result: ProYouTubeDurationResult = { kind: 'retry' };
   if (typeof apiKey === 'string' && apiKey) {
     const cached = metadataCache.get(videoId);

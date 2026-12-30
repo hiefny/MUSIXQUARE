@@ -326,7 +326,8 @@ console.log(receipt.commandId, receipt.status);</code></pre>
           <code>playback.next</code> behaves like the app's Next button. When the selected top-level item is a YouTube
           playlist aggregate, it advances to the next video inside that aggregate first. After the aggregate's last
           video, it advances to the next top-level item using the room's current repeat and shuffle settings. When the
-          room does not have the aggregate's video list, it advances to the next top-level item directly. While
+          room does not have the aggregate's video list, it advances to the next top-level item directly. While one
+          item repeats and there is no next item, the current media starts again from its beginning. While
           shuffle is enabled, the videos inside an aggregate also follow a shuffled order: it starts at the selected
           video, and every other video follows once.
           <code>playback.playItem</code> selects the exact top-level item identified by
@@ -594,8 +595,9 @@ const updatedQueueMode = await submit('queue.setMode', {
           <code>sha256</code> hint. The name, title, artist and thumbnail cannot consist of spaces only.
         </p>
         <p>
-          <code>mime</code> is any <code>audio/</code> type or <code>application/ogg</code>. Leave out parameters
-          such as <code>;codecs=opus</code>, and send WebM audio as <code>audio/webm</code>, not
+          <code>mime</code> is any <code>audio/</code> type or <code>application/ogg</code>. Playlist, MIDI, Windows
+          Media and RealAudio types are refused, because no supported browser plays them. Leave out parameters such as
+          <code>;codecs=opus</code>, and send WebM audio as <code>audio/webm</code>, not
           <code>video/webm</code>. <code>application/octet-stream</code> is accepted only when <code>name</code> ends
           in <code>.mp3</code>, <code>.wav</code>, <code>.flac</code>, <code>.m4a</code>, <code>.aac</code>,
           <code>.ogg</code>, <code>.oga</code>, <code>.opus</code>, <code>.webm</code>, <code>.aif</code>,

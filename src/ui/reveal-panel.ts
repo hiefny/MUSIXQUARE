@@ -5,9 +5,11 @@
  * trigger: the settings Advanced panels, a member's device list and a YouTube
  * playlist's track list (owner request, 2026-12-03). The panel is a grid
  * holding exactly one child, and css/style.css (.reveal-panel) slides its row
- * between 1fr and 0fr. Closed, the panel also carries `inert`, so its content
- * leaves the tab order and the accessibility tree as soon as closing starts;
- * browsers without inert still hide it at the end of the motion.
+ * between 1fr and 0fr. Closed, the device and track lists also carry `inert`,
+ * so their content leaves the tab order and the accessibility tree as soon as
+ * closing starts; browsers without inert still hide it at the end of the
+ * motion. The settings panels only share the class and the motion: settings.ts
+ * opens and folds them, and their sliders are hidden at the end of the motion.
  */
 
 const COLLAPSED_CLASS = 'collapsed';

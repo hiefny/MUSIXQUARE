@@ -182,7 +182,7 @@ describe('host outgoing transfer routing', () => {
   it('does not let a yielded broadcast replace or cancel its successor stream', async () => {
     vi.useFakeTimers();
     const { broadcastFile, broadcastFileDebounced, cancelOutgoingFileTransfers } =
-      await import('../transfer.ts');
+      await import('../transfer-send.ts');
     let resolveFirst!: (bytes: ArrayBuffer) => void;
     let resolveSuccessor!: (bytes: ArrayBuffer) => void;
     const firstRead = new Promise<ArrayBuffer>((resolve) => {
@@ -364,7 +364,7 @@ describe('host outgoing transfer routing', () => {
   });
 
   it('keeps sending on a frozen direct connection after an ICE label changes', async () => {
-    const { broadcastFile } = await import('../transfer.ts');
+    const { broadcastFile } = await import('../transfer-send.ts');
     const file = new File(['frozen-direct'], 'direct.mp3', { type: 'audio/mpeg' });
     const conn = {
       open: true,
@@ -390,7 +390,7 @@ describe('host outgoing transfer routing', () => {
   });
 
   it('stops sending chunks to a peer that disconnects after FILE_START', async () => {
-    const { broadcastFile } = await import('../transfer.ts');
+    const { broadcastFile } = await import('../transfer-send.ts');
     const currentConn = {
       open: true,
       peer: 'peer-current',
@@ -441,7 +441,7 @@ describe('host outgoing transfer routing', () => {
     // Date while advancing both broadcasts' exclusion windows.
     vi.useFakeTimers();
     try {
-      const { broadcastFile } = await import('../transfer.ts');
+      const { broadcastFile } = await import('../transfer-send.ts');
       const slowConn = {
         open: true,
         peer: 'peer-slow',
@@ -500,7 +500,7 @@ describe('host outgoing transfer routing', () => {
   });
 
   it('does not let a canceled old room clear a same-SID successor broadcast', async () => {
-    const { broadcastFile, cancelOutgoingFileTransfers } = await import('../transfer.ts');
+    const { broadcastFile, cancelOutgoingFileTransfers } = await import('../transfer-send.ts');
     cancelOutgoingFileTransfers();
     const conn = {
       open: true,
@@ -548,7 +548,7 @@ describe('host outgoing transfer routing', () => {
   });
 
   it('skips disconnected peer connections before bulk file broadcast starts', async () => {
-    const { broadcastFile } = await import('../transfer.ts');
+    const { broadcastFile } = await import('../transfer-send.ts');
     const liveConn = {
       open: true,
       peer: 'peer-live',
@@ -759,7 +759,7 @@ describe('host active-file lane arbitration', () => {
     vi.useFakeTimers();
     try {
       const { broadcastFile, unicastFile, cancelOutgoingFileTransfers } =
-        await import('../transfer.ts');
+        await import('../transfer-send.ts');
       cancelOutgoingFileTransfers();
       const healthy = installLanePeer('independent-healthy');
       const stalled = installLanePeer('independent-stalled');
@@ -820,7 +820,7 @@ describe('host active-file lane arbitration', () => {
 
   it('joins a bootstrap unicast to an in-flight exact broadcast', async () => {
     const { broadcastFile, unicastFile, cancelOutgoingFileTransfers } =
-      await import('../transfer.ts');
+      await import('../transfer-send.ts');
     cancelOutgoingFileTransfers();
     const conn = installLanePeer('lane-broadcast-first');
     const file = new File(['broadcast-first'], 'lane.mp3', { type: 'audio/mpeg' });
@@ -852,7 +852,7 @@ describe('host active-file lane arbitration', () => {
 
   it('keeps a completed bootstrap as the fence for a delayed exact broadcast', async () => {
     const { broadcastFile, unicastFile, cancelOutgoingFileTransfers } =
-      await import('../transfer.ts');
+      await import('../transfer-send.ts');
     cancelOutgoingFileTransfers();
     const conn = installLanePeer('lane-unicast-first');
     const file = new File(['unicast-first'], 'lane.mp3', { type: 'audio/mpeg' });
@@ -872,7 +872,7 @@ describe('host active-file lane arbitration', () => {
 
   it('lets explicit recovery take over only its peer from a stalled broadcast', async () => {
     const { broadcastFile, unicastFile, cancelOutgoingFileTransfers } =
-      await import('../transfer.ts');
+      await import('../transfer-send.ts');
     cancelOutgoingFileTransfers();
     const conn = installLanePeer('lane-recovery');
     const healthyConn = {
@@ -996,7 +996,7 @@ describe('a current file that this host cannot read any more', () => {
   });
 
   it('is told to the host once, however many sends fail', async () => {
-    const { broadcastFile, unicastFile } = await import('../transfer.ts');
+    const { broadcastFile, unicastFile } = await import('../transfer-send.ts');
     const { t } = await import('../../i18n/index.ts');
     const conn = installPeer();
     const { file, fail } = lostFile();
@@ -1039,7 +1039,7 @@ describe('a current file that this host cannot read any more', () => {
       async () => (await import('../transfer.ts')).cancelOutgoingFileTransfers(),
     ],
   ])('is not told after %s', async (_name, supersede) => {
-    const { broadcastFile, unicastFile } = await import('../transfer.ts');
+    const { broadcastFile, unicastFile } = await import('../transfer-send.ts');
     const conn = installPeer();
     const { file, fail } = lostFile();
     publishHostFile(file, Q0, 1);

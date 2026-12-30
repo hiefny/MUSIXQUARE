@@ -82,17 +82,17 @@
  *     key such as a batchSetState reset) outside src/player/ownership.ts, the
  *     setter's home. Final since Phase 5 C4-8: the receive slot
  *     (src/network/system-audio-receive-slot.ts) is the only receive writer,
- *     beside the sharer's own claim, the file playback route's widener input
- *     and the leaveSession reset; no route adapter has an entry, so a direct
+ *     beside the sharer's own claim, the file playback input's connection to
+ *     the widener and the leaveSession reset; no route adapter has an entry, so a direct
  *     write there is unsanctioned.
  *   CHECK 10 System-audio media tuning home (RO-04, Phase 5 C4-1), per file
  *     in the system-audio route files (src/network/system-audio-*.ts and
  *     src/network/pro-system-audio-*.ts): writes of `playoutDelayHint` or
  *     `maxBitrate` (an assignment or an object-literal key) and string
  *     literals naming stun.cloudflare.com stay in
- *     src/network/system-audio-media.ts. The eager STUN entries outside those
- *     files (peer.ts, standard-room-prerequisites.ts) are out of scope: they
- *     cannot import the deferred home.
+ *     src/network/system-audio-media.ts. The eager STUN entries of a Standard
+ *     room (api-endpoints.ts) are out of scope: they cannot import the
+ *     deferred home.
  *   CHECK 11 YouTube iframe audio writes (RO-12, Phase 6 T1), per file in
  *     src/: mute(), unMute() and setVolume() calls on a receiver, the iframe
  *     API's methods (a bare mute() is a local function), including a computed
@@ -370,11 +370,8 @@ const LOCATION_NAVIGATION_BASELINE: Baseline = new Map<string, Allowance>([
 /** RO-22: 'SKIP_WAITING' messages to a waiting service worker. */
 const SKIP_WAITING_BASELINE: Baseline = new Map<string, Allowance>([
   // Phase 3 C6-10: the hard reset asks the update machine first; its own send
-  // stays for no machine and, temporarily, after the machine's promotion timed out.
-  [
-    'src/core/sw-hard-reset.ts',
-    { count: 1, reason: 'the hard reset own promotion: no machine, or a machine timeout' },
-  ],
+  // stays for a page without a machine.
+  ['src/core/sw-hard-reset.ts', { count: 1, reason: 'the hard reset own promotion: no machine' }],
   // Phase 3 C6-9 put the update machine's four sends (Apply, Apply to a
   // replacement, the cooldown and same-generation promotions) behind one
   // activateWaitingWorker sink (4 to 1).
@@ -408,9 +405,8 @@ const DURATION_READER = 'readProRoomFileDuration';
 
 /**
  * RO-08: value uses of readProRoomFileDuration (calls or the reader passed on)
- * in cloudflare/. The app's src/pro-room/upload-duration.ts runs the same
- * parser on the uploader's local file, which is not an R2 read and is outside
- * the resource, so src/ is not counted.
+ * in cloudflare/, the only place that reads files from R2, so src/ is not
+ * counted.
  */
 const DURATION_READ_BASELINE: Baseline = new Map<string, Allowance>([
   [
@@ -843,7 +839,7 @@ const DEFAULT_LOADER_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
   ['src/player/transport.ts', { count: 1, reason: 'a stop that cancels the load clears its text' }],
   [
     'src/share/remote-share.ts',
-    { count: 10, reason: 'foreground remote-share wait and download (uploads are named)' },
+    { count: 7, reason: 'foreground remote-share wait and download (uploads are named)' },
   ],
   [
     'src/storage/preload.ts',
@@ -858,7 +854,7 @@ const DEFAULT_LOADER_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
   ['src/storage/storage.ts', { count: 2, reason: 'clears it when a stuck transfer resets' }],
   [
     'src/storage/transfer-receive.ts',
-    { count: 13, reason: "guest prepare and receive of the current track's file" },
+    { count: 10, reason: "guest prepare and receive of the current track's file" },
   ],
   ['src/ui/setup.ts', { count: 6, reason: 'clears a stale one when a guest join fails' }],
   ['src/youtube/iframe.ts', { count: 7, reason: 'clears a file load when YouTube takes over' }],
@@ -880,7 +876,7 @@ const DEFAULT_LOADER_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
 // the slot's interrupt, so the slot's counts stay as they were. C4-6 and C4-7
 // changed no count. Final since C4-8 (the last receive-slot increment): the
 // slot is the only receive writer. The other entries are not receive routes
-// (the sharer's own capture, the file playback route, the leaveSession
+// (the sharer's own capture, the file playback input, the leaveSession
 // reset), and no route adapter has one, so a route that writes the slot
 // itself is UNSANCTIONED; a new entry needs the RO-04 record update.
 
@@ -924,10 +920,7 @@ const SYSTEM_AUDIO_OWNER_CLAIM_BASELINE: Baseline = new Map<string, Allowance>([
 
 /** RO-04: `.input` reads on a receiver named `widener` (the stereo widener's input). */
 const WIDENER_INPUT_USE_BASELINE: Baseline = new Map<string, Allowance>([
-  [
-    'src/audio/engine.ts',
-    { count: 2, reason: 'the file playback route, at graph build and on reconnect' },
-  ],
+  ['src/audio/engine.ts', { count: 1, reason: 'the file playback input, at graph build' }],
   [
     'src/network/system-audio-receive-slot.ts',
     {
@@ -951,8 +944,8 @@ const RAW_RECEIVING_FLAG_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
 // Phase 5 5A C4-1 moved the receivers' playout-delay hint, the senders'
 // stereo bitrate cap and the Cloudflare Realtime STUN entry out of the route
 // adapters into one deferred module. Only the system-audio route files are
-// scanned: the eager STUN entries in peer.ts and standard-room-prerequisites
-// .ts cannot import a deferred module without pulling it into the first load.
+// scanned: the eager STUN entries in api-endpoints.ts cannot import a deferred
+// module without pulling it into the first load.
 
 const MEDIA_TUNING_HOME = 'src/network/system-audio-media.ts';
 const MEDIA_TUNING_SCOPE_RE = /^src\/network\/(?:pro-)?system-audio-[^/]+\.ts$/u;
@@ -4667,7 +4660,7 @@ export function analyzeResourceOwnership(input: ResourceOwnershipInput): Resourc
       record: 'RO-04',
       hint:
         'a received source connects to the stereo widener through the receive slot; the file ' +
-        'playback route belongs to src/audio/engine.ts',
+        'playback input belongs to src/audio/engine.ts',
       measured: perFile(facts, (f) => f.widenerInputUses, appOnly),
       baseline: WIDENER_INPUT_USE_BASELINE,
     },

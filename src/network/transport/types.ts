@@ -1,3 +1,5 @@
+import { hasExactKeys } from '../../core/room-effects.ts';
+
 export type TransportProvider = 'peerjs' | 'cloudflare';
 
 /**
@@ -14,7 +16,7 @@ export interface ProQueueAdditionFrame {
   readonly eventId: string;
   readonly actorName: string;
   readonly count: number;
-  /** Optional during rollout; current servers include it when the first added row has a title. */
+  /** Absent when the first added row has no title. */
   readonly firstTitle?: string;
 }
 
@@ -22,21 +24,12 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function hasExactKeys(
-  value: Record<string, unknown>,
-  keys: readonly string[],
-  optional: readonly string[] = [],
-): boolean {
-  const actual = Object.keys(value);
-  const allowed = [...keys, ...optional];
-  return keys.every((key) => actual.includes(key)) && actual.every((key) => allowed.includes(key));
-}
-
 function isNonNegativeSafeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
-function hasUnsafeQueueMetadataCharacter(value: string): boolean {
+/** Control and text-direction characters have no place in a track title or a name. */
+export function hasUnsafeQueueMetadataCharacter(value: string): boolean {
   return [...value].some((character) => {
     const codePoint = character.codePointAt(0) ?? 0;
     return (
@@ -165,12 +158,11 @@ export type TransportCloseReason =
   | 'peer-left'
   | 'leave'
   | 'transport-error'
-  | 'join-bootstrap-failed'
-  | 'pro-epoch-advanced';
+  | 'join-bootstrap-failed';
 
 /**
- * The original route of a Cloudflare logical data connection (Standard or
- * PRO room) as its link-liveness owner reads it (registry RO-15, Phase 4 C5-8).
+ * The original route of a Cloudflare logical data connection as its
+ * link-liveness owner reads it (registry RO-15, Phase 4 C5-8).
  */
 export interface TransportLinkLivenessView {
   /**
@@ -203,13 +195,8 @@ export interface TransportDataConnection {
   /** Activate private flow frames only after the application join handshake settles. */
   startBulkFlowControl?(): void;
   /**
-   * Provider-owned, non-renewing deadline for this exact ICE interruption.
-   * Transport health reads it only on a connection without `linkLiveness`.
-   */
-  readonly iceRecoveryDeadline?: number;
-  /**
    * The link-liveness owner's view of the original route, on a provider that
-   * has one (every Cloudflare connection, Standard and PRO rooms alike; a
+   * has one (every Cloudflare connection; a
    * PeerJS connection has none). Transport health reads its phase instead of
    * the peer connection's connectionState, and its deadline as the recovery
    * lease (Phase 4 C5-8).
@@ -360,7 +347,6 @@ export interface TransportPeer {
     password: string | null,
     membership?: StandardRoomPinMembershipRequest,
   ): Promise<StandardRoomPinCommit>;
-  setProSignalingAccess?(access: ProSignalingOptions): boolean;
   refreshStandardRoomIdentity?(): Promise<void>;
   deleteStandardRoomIdentity?(): void;
   /**
@@ -377,7 +363,6 @@ export interface TransportPeer {
   on(event: 'error', callback: (error: unknown) => void): void;
   on(event: 'disconnected', callback: () => void): void;
   on(event: 'signaling-recovery-blocked', callback: () => void): void;
-  on(event: 'pro-epoch-advanced', callback: () => void): void;
   on(event: 'connection', callback: (conn: TransportDataConnection) => void): void;
   on(
     event: 'room-identity',
@@ -392,7 +377,6 @@ export interface TransportPeer {
   off(event: 'error', callback: (error: unknown) => void): void;
   off(event: 'disconnected', callback: () => void): void;
   off(event: 'signaling-recovery-blocked', callback: () => void): void;
-  off(event: 'pro-epoch-advanced', callback: () => void): void;
   off(event: 'connection', callback: (conn: TransportDataConnection) => void): void;
   off(
     event: 'room-identity',
@@ -412,15 +396,6 @@ export interface PeerJsServerConfig {
   key?: string;
 }
 
-export interface ProSignalingOptions {
-  readonly roomCode: string;
-  readonly ticket: string;
-  readonly role: 'coordinator' | 'member';
-  readonly coordinatorEpoch: number;
-  readonly presenceIncarnationId: string;
-  readonly ticketSequence: number;
-}
-
 export interface TransportPeerOptions {
   debug?: number;
   config: RTCConfiguration;
@@ -437,7 +412,6 @@ export interface TransportPeerOptions {
   /** Separate Standard-room origin used only by the one pre-admission retry. */
   signalingFallbackUrl?: string;
   peerJsServer?: PeerJsServerConfig;
-  proSignaling?: ProSignalingOptions;
   /**
    * Setup-only barrier used after one generic pre-open signaling failure.
    * The provider owns the retry generation and aborts this work when that

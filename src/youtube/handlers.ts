@@ -26,6 +26,7 @@ import {
   isPlaybackModeYouTube,
   setPlaybackTrackMeta,
 } from '../player/ownership.ts';
+import { getSelectedPlaylistVideoIndex } from '../player/playlist-video-order.ts';
 import {
   getCurrentQueueItemId,
   getQueueItemById,
@@ -230,7 +231,7 @@ function guardHostRequest(
   requireCurrent = true,
 ): boolean {
   if (getState('network.hostConn')) return false; // Guest — not our job
-  if (!verifyOperator(conn, data)) {
+  if (!verifyOperator(conn)) {
     log.warn(`[YouTube] Rejected ${requestName} from non-OP: ${conn?.peer}`);
     return false;
   }
@@ -253,8 +254,10 @@ export function handleRequestYouTubePlay(
     // Nothing holds the selected video here: load and start it, as this
     // device's own Play does. The demo puts the room's video back itself.
     if (!getState('demo.active')) {
-      bus.emit('playlist:play-track', data.queueItemId as QueueItemId, undefined, {
+      const subIndex = getSelectedPlaylistVideoIndex();
+      bus.emit('playlist:play-track', data.queueItemId as QueueItemId, subIndex, {
         explicitPlaybackIntent: true,
+        ...(subIndex === undefined ? {} : { continuesVideoOrder: true }),
       });
     }
     return;
@@ -370,6 +373,5 @@ function cancelInFlightTransfer(): void {
   // nothing is in flight. (No cycle: remote-share imports no youtube/*.)
   cancelRemoteShareWait('youtube-play');
 
-  clearManagedTimer('preloadRecoveryWatchdog');
   cancelIncomingFileTransfer('youtube-play');
 }

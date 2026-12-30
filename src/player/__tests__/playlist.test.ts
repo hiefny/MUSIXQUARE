@@ -1,7 +1,16 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  onTestFinished,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { resetState, getState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { configureSystemAudioCaptureActivityProbe } from '../../audio/system-audio-policy.ts';
@@ -36,7 +45,6 @@ import {
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
   setPlaybackIdle,
-  setPlaybackSystemAudioPlaying,
   setPlaybackTrackMeta,
   setPlaybackYouTubePaused,
   setPlaybackYouTubePlaying,
@@ -68,6 +76,7 @@ import {
   isLatestLoadChoice,
   newLoadEpoch,
   markTrackFailed,
+  runAutomaticLoad,
   setCurrentAudioBuffer,
 } from '../_state.ts';
 import { initDecodeHandlers } from '../decode.ts';
@@ -83,8 +92,9 @@ import type {
   QueueItemId,
   ResidentFile,
 } from '../../types/index.ts';
-import { findQueueItemIndex, selectQueueItemById } from '../queue-model.ts';
+import { MAX_QUEUE_ITEMS, findQueueItemIndex, selectQueueItemById } from '../queue-model.ts';
 import { t } from '../../i18n/index.ts';
+import { showFilesNotAdded } from '../../ui/files-not-added.ts';
 import * as transport from '../transport.ts';
 import { endPreviousWalk, setPreviousWalk } from '../previous-walk.ts';
 import * as standardPlaylist from '../../youtube/standard-playlist.ts';
@@ -104,6 +114,7 @@ import {
   registerProPlaybackMediaEndpoint,
   resetProPlaybackAuthorityHooks,
 } from '../../pro-room/playback-authority-hooks.ts';
+import { administratorCapabilities } from '../../network/__tests__/__helpers__/administrator-capabilities.ts';
 
 const decodeMocks = vi.hoisted(() => ({
   loadPreloadedTrack: vi.fn<(queueItemId: QueueItemId, epoch?: number) => Promise<boolean>>(),
@@ -130,6 +141,11 @@ vi.mock('../../youtube/standard-host-manual-offset-gate.ts', async (importOrigin
     standardHostManualOffsetFacade.listeners.push(listener);
     return true;
   }),
+}));
+
+vi.mock('../../ui/files-not-added.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../ui/files-not-added.ts')>()),
+  showFilesNotAdded: vi.fn(async () => ({ action: 'ok' })),
 }));
 
 vi.mock('../decode.ts', async (importOriginal) => {
@@ -206,6 +222,7 @@ function makeConnectedPeer(id: string, isOp: boolean): ConnectedPeer {
     label: id,
     conn: null,
     isOp,
+    roomCapabilities: isOp ? administratorCapabilities() : [],
     preloadedQueueItemIds: new Set<QueueItemId>(),
     status: 'connected',
     isDataTarget: true,
@@ -1974,21 +1991,27 @@ describe('the prepared next file when a YouTube track is selected', () => {
 describe('local file admission', () => {
   it('rejects unsupported files that bypass the native picker hint', async () => {
     initPlaylist();
-    const toastMessage = mountToastMessage();
+    vi.mocked(showFilesNotAdded).mockClear();
 
     bus.emit('app:files-selected', [
       new File(['p'], 'document.pdf', { type: 'application/pdf' }),
       new File(['i'], 'cover.png', { type: 'image/png' }),
     ]);
 
-    await vi.waitFor(() => expect(getState('playlist.items')).toHaveLength(0));
-    expect(toastMessage.innerText).toBe(t('toast.no_supported_audio_files'));
+    await vi.waitFor(() =>
+      expect(showFilesNotAdded).toHaveBeenCalledExactlyOnceWith([
+        { name: 'document.pdf', reason: 'unsupported' },
+        { name: 'cover.png', reason: 'unsupported' },
+      ]),
+    );
+    expect(getState('playlist.items')).toHaveLength(0);
   });
 
   it('adds only audio candidates from a mixed selection', async () => {
     setState('network.appRole', 'host');
     setState('network.myDeviceLabel', 'Studio Host');
     initPlaylist();
+    vi.mocked(showFilesNotAdded).mockClear();
     const toastMessage = mountToastMessage();
     const systemMessages: string[] = [];
     bus.on('chat:system-message', (text) => systemMessages.push(text));
@@ -2009,11 +2032,10 @@ describe('local file admission', () => {
         extensionFallback,
       ]);
     });
-    expect(toastMessage.innerText).toBe(
-      `${t('toast.added_tracks', { count: 2 })}\n${t('toast.unsupported_files_excluded', {
-        count: 1,
-      })}`,
-    );
+    expect(toastMessage.innerText).toBe(t('toast.added_tracks', { count: 2 }));
+    expect(showFilesNotAdded).toHaveBeenCalledExactlyOnceWith([
+      { name: 'document.pdf', reason: 'unsupported' },
+    ]);
     expect(systemMessages).toEqual([
       t('chat.tracks_added_named', {
         name: 'Studio Host',
@@ -2053,9 +2075,10 @@ describe('local file admission', () => {
     initPlaylist();
 
     const audio = new File(['a'], 'track.flac', { type: 'audio/flac' });
-    bus.emit('app:files-selected', [audio, new File(['x'], 'cover.png', { type: 'image/png' })]);
+    const image = new File(['x'], 'cover.png', { type: 'image/png' });
+    bus.emit('app:files-selected', [audio, image]);
 
-    await vi.waitFor(() => expect(addFiles).toHaveBeenCalledWith([audio], 1));
+    await vi.waitFor(() => expect(addFiles).toHaveBeenCalledWith([audio], [image]));
     expect(getState('playlist.items')).toEqual([]);
   });
 
@@ -2087,7 +2110,7 @@ describe('local file admission', () => {
 
     bus.emit('app:files-selected', [audio]);
 
-    await vi.waitFor(() => expect(addFiles).toHaveBeenCalledWith([audio], 0));
+    await vi.waitFor(() => expect(addFiles).toHaveBeenCalledWith([audio], []));
     expect(getState('playlist.items')).toEqual([]);
     expect(toastMessage.innerText).toBe(t('error.network_generic'));
   });
@@ -2798,6 +2821,85 @@ describe('both ends of the list without shuffle', () => {
   });
 
   it.each([
+    [3, false],
+    [3, true],
+    [1, false],
+    [1, true],
+  ])(
+    'plays the last of %s tracks again with Next while it repeats (shuffle=%s)',
+    (count, shuffle) => {
+      const start = vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+      const { items, send } = threeFiles(2, 2, 50);
+      if (count === 1) setState('playlist.items', [items[2]]);
+      if (shuffle) {
+        const order = getState('playlist.items').map((item) => item.queueItemId);
+        setShuffle(true, false, order);
+      }
+      playNextTrack();
+      expect(getState('playlist.currentQueueItemId')).toBe(items[2].queueItemId);
+      expect(start).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ time: 0, queueItemId: items[2].queueItemId }),
+      );
+      expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ endOfPlaylist: true }));
+    },
+  );
+
+  it.each([
+    [3, false],
+    [3, true],
+    [1, false],
+    [1, true],
+  ])(
+    'never repeats the last of %s tracks when nobody pressed Next (shuffle=%s)',
+    (count, shuffle) => {
+      const room = threeFiles(2, 2, 50);
+      if (count === 1) setState('playlist.items', [room.items[2]]);
+      if (shuffle) {
+        const order = getState('playlist.items').map((item) => item.queueItemId);
+        setShuffle(true, false, order);
+      }
+      runAutomaticLoad(() => bus.emit('playlist:next-track', {}));
+      expectEndOfPlaylist(room);
+    },
+  );
+
+  it('starts once with Next in the gap before a repeated track starts again', () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const start = vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+    threeFiles(2, 2);
+    bus.emit('player:ended');
+    playNextTrack();
+    vi.advanceTimersByTime(1_000);
+    expect(start).toHaveBeenCalledOnce();
+  });
+
+  it.each([0, 1, 2] as const)(
+    'starts a lone track with Next when nothing is selected under shuffle (repeat=%s)',
+    async (repeatMode) => {
+      const { items, send } = threeFiles(0, repeatMode);
+      setState('playlist.items', [items[0]]);
+      setShuffle(true, false);
+      setState('playlist.currentQueueItemId', null);
+      setState('files.current', null);
+      setCurrentAudioBuffer(null);
+      setPlaybackIdle();
+      playNextTrack();
+      expect(getState('playlist.currentQueueItemId')).toBe(items[0].queueItemId);
+      await vi.waitFor(() => expect(decodeMocks.loadAndBroadcastFile).toHaveBeenCalledOnce());
+      expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ endOfPlaylist: true }));
+    },
+  );
+
+  it('ends with Next on a lone selected track under shuffle while repeat is off', () => {
+    const room = threeFiles(0, 0);
+    setState('playlist.items', [room.items[0]]);
+    setShuffle(true, false);
+    playNextTrack();
+    expectEndOfPlaylist(room);
+  });
+
+  it.each([
     [2.9, 0],
     [3.1, 1],
   ])('goes back a track with Previous until three seconds have played (%s s)', (at, expected) => {
@@ -3316,6 +3418,35 @@ describe('shuffle inside a YouTube playlist', () => {
       expect(video()).toBe(0);
     },
   );
+
+  it.each([false, true])(
+    'plays the last video again with Next while it repeats (shuffle=%s)',
+    (shuffle) => {
+      setupList(({ list }) => [list]);
+      setRepeatMode(2, false);
+      setShuffle(shuffle, false);
+      const heard = [video()];
+      while (heard.length < 8) {
+        playNextTrack();
+        heard.push(video());
+      }
+      const last = shuffle ? heard[5] : 5;
+      expect(inList()).toBe(true);
+      expect(heard.slice(-3)).toEqual([last, last, last]);
+
+      runAutomaticLoad(() => playNextTrack());
+      expect(getState('playlist.currentQueueItemId')).toBeNull();
+    },
+  );
+
+  it('starts the selected video again with Previous after playback was stopped', () => {
+    setupList();
+    setPlaybackIdle();
+    setState('youtube.currentSubIndex', 4);
+    playPrevTrack();
+    expect(inList()).toBe(true);
+    expect(video()).toBe(4);
+  });
 
   it('keeps the order of the playlist while shuffle is off', () => {
     setupList();
@@ -4198,6 +4329,34 @@ describe('a file added to a room where nothing plays', () => {
       await vi.waitFor(() => expect(startSpy).toHaveBeenCalledOnce());
     },
   );
+
+  it('names what was left out in a window and leaves the ready notice to the ready file', async () => {
+    vi.mocked(showFilesNotAdded).mockClear();
+    const toastMessage = mountToastMessage();
+    const image = new File(['i'], 'cover.png', { type: 'image/png' });
+    bus.emit('app:files-selected', [new File(['a'], 'first.mp3', { type: 'audio/mpeg' }), image]);
+    await vi.waitFor(() => expect(toastMessage.innerText).toBe(t('toast.file_ready')));
+    expect(showFilesNotAdded).toHaveBeenCalledExactlyOnceWith([
+      { name: 'cover.png', reason: 'unsupported' },
+    ]);
+
+    bus.emit('playlist:remove-tracks', [getState('playlist.items')[0]!.queueItemId]);
+    bus.emit(
+      'app:files-selected',
+      Array.from(
+        { length: MAX_QUEUE_ITEMS + 2 },
+        (_, index) => new File(['a'], `${index}.mp3`, { type: 'audio/mpeg' }),
+      ),
+    );
+    expect(getState('playlist.items')).toHaveLength(MAX_QUEUE_ITEMS);
+    expect(toastMessage.innerText).toBe(t('toast.added_tracks', { count: MAX_QUEUE_ITEMS }));
+    expect(showFilesNotAdded).toHaveBeenLastCalledWith([
+      { name: `${MAX_QUEUE_ITEMS}.mp3`, reason: 'playlistFull' },
+      { name: `${MAX_QUEUE_ITEMS + 1}.mp3`, reason: 'playlistFull' },
+    ]);
+    await vi.waitFor(() => expect(toastMessage.innerText).toBe(t('toast.file_ready')));
+    expect(showFilesNotAdded).toHaveBeenCalledTimes(2);
+  });
 
   it.each([
     { played: 'something', demo: false, starts: 1 },
@@ -5528,7 +5687,7 @@ describe('immediate same-track replay stable identity (F-2404)', () => {
     setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
     const startSpy = vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
     let sharing = true;
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     const restoreProbe = configureSystemAudioCaptureActivityProbe(() => sharing);
     bus.on('system-audio:force-stop', () => {
       sharing = false;
@@ -5954,8 +6113,12 @@ describe('standard operator queue mutation requests', () => {
     return { conn, send };
   }
 
-  it('rejects legacy administrator removal requests even when the row IDs are valid', async () => {
+  it('rejects a removal by an administrator without permission data even when the row IDs are valid', async () => {
     const { conn, send } = setupOperator();
+    // Its host never recorded what this administrator may do.
+    setState('network.connectedPeers', [
+      { ...getState('network.connectedPeers')[0], roomCapabilities: undefined },
+    ]);
     const a = fileItem('a.mp3');
     const b = fileItem('b.mp3');
     const c = fileItem('c.mp3');
@@ -5989,8 +6152,12 @@ describe('standard operator queue mutation requests', () => {
     );
   });
 
-  it('rejects legacy administrator reorder requests with an explicit result', async () => {
+  it('rejects a reorder by an administrator without permission data with an explicit result', async () => {
     const { conn, send } = setupOperator();
+    // Its host never recorded what this administrator may do.
+    setState('network.connectedPeers', [
+      { ...getState('network.connectedPeers')[0], roomCapabilities: undefined },
+    ]);
     const a = fileItem('a.mp3');
     const b = fileItem('b.mp3');
     const c = fileItem('c.mp3');
@@ -6244,7 +6411,6 @@ describe('request-setting authorization', () => {
   it('ignores per-effect request-setting frames from demo guests and administrators', async () => {
     const before = {
       eq: [...getState('audio.eqValues')],
-      preamp: getState('audio.userPreampGain'),
       bass: getState('audio.virtualBass'),
       treble: getState('audio.exciter'),
       width: getState('audio.stereoWidth'),
@@ -6276,7 +6442,6 @@ describe('request-setting authorization', () => {
       },
     ]);
     for (const [settingType, value] of [
-      ['preamp', 6],
       ['reverb', 70],
       ['reverb-decay', 8],
       ['vbass', 60],
@@ -6286,7 +6451,6 @@ describe('request-setting authorization', () => {
 
     expect({
       eq: getState('audio.eqValues'),
-      preamp: getState('audio.userPreampGain'),
       bass: getState('audio.virtualBass'),
       treble: getState('audio.exciter'),
       width: getState('audio.stereoWidth'),

@@ -423,6 +423,72 @@ describe('quick presses of Next and Previous over a slow link', () => {
     expect(selected()).toBe(NEXT_ID);
   });
 
+  describe('inside a YouTube playlist', () => {
+    const video = () => getState('youtube.currentSubIndex');
+    /** One press on a device that still shows this video of the playlist. */
+    const pressAt = (type: string, subIndex: number, stepId: number, conn = operator) =>
+      handleData({ type, queueItemId: CURRENT_ID, subIndex, stepId }, conn);
+
+    beforeEach(() => {
+      const ids = Array.from({ length: 6 }, (_, index) => `listVideo0${index}`);
+      setState('playlist.items', [
+        {
+          queueItemId: CURRENT_ID,
+          type: 'youtube',
+          name: 'List',
+          videoId: ids[0]!,
+          playlistId: 'PL_STEPS',
+        },
+      ]);
+      setState('youtube.subItemsMap', { PL_STEPS: { ids, titles: ids, manifestComplete: true } });
+      setState('playlist.currentQueueItemId', CURRENT_ID);
+      setState('youtube.currentSubIndex', 1);
+      setPlaybackYouTubePaused();
+      setYouTubePlayer({
+        getCurrentTime: () => 0,
+        cueVideoById: vi.fn(),
+        loadVideoById: vi.fn(),
+      } as unknown as YouTubePlayerInstance);
+      const load: Parameters<typeof bus.on<'youtube:load'>>[1] = (...[, , , , subIndex]) =>
+        setState('youtube.currentSubIndex', subIndex ?? 0);
+      bus.on('youtube:load', load);
+      onTestFinished(() => bus.off('youtube:load', load));
+    });
+
+    it('moves one video when the host and an administrator press at the same moment', async () => {
+      playNextTrack();
+      expect(video()).toBe(2);
+      await pressAt(MSG.REQUEST_NEXT_TRACK, 1, 1);
+      expect(video()).toBe(2);
+      await pressAt(MSG.REQUEST_NEXT_TRACK, 2, 2);
+      expect(video()).toBe(3);
+    });
+
+    it('moves one video when two administrators press at the same moment', async () => {
+      const other = connectOperator('other-device');
+      await pressAt(MSG.REQUEST_NEXT_TRACK, 1, 1);
+      await pressAt(MSG.REQUEST_NEXT_TRACK, 1, 1, other);
+      expect(video()).toBe(2);
+    });
+
+    it('moves one video for each press of the same administrator', async () => {
+      await pressAt(MSG.REQUEST_NEXT_TRACK, 1, 1);
+      await pressAt(MSG.REQUEST_NEXT_TRACK, 1, 2);
+      await pressAt(MSG.REQUEST_NEXT_TRACK, 1, 3);
+      expect(video()).toBe(4);
+      await pressAt(MSG.REQUEST_PREV_TRACK, 2, 4);
+      expect(video()).toBe(3);
+    });
+
+    it('drops the second press once the host has moved on in between', async () => {
+      await pressAt(MSG.REQUEST_NEXT_TRACK, 1, 1);
+      playNextTrack();
+      expect(video()).toBe(3);
+      await pressAt(MSG.REQUEST_NEXT_TRACK, 1, 2);
+      expect(video()).toBe(3);
+    });
+  });
+
   it('ignores a late press that names no step', async () => {
     await press(MSG.REQUEST_NEXT_TRACK, FIRST_ID);
     await press(MSG.REQUEST_NEXT_TRACK, FIRST_ID);
@@ -449,4 +515,29 @@ it('numbers the presses of an administrator', () => {
   ]);
   const first = steps[0]!.stepId;
   expect(steps.map(({ stepId }) => stepId)).toEqual([first, first + 1, first + 2]);
+});
+
+it.each([
+  ['a video of a playlist', 'PL_STEPS', 3, true, 3],
+  ['a playlist whose video is unknown here', 'PL_STEPS', -1, true, undefined],
+  ['a playlist whose video failed here', 'PL_STEPS', 3, false, undefined],
+  ['a single video', null, 0, true, undefined],
+])('names %s with a press of an administrator', (_name, playlistId, shown, plays, sent) => {
+  const conn = { peer: 'host-device', open: true, send: vi.fn() } as unknown as FiringConn;
+  setState('network.appRole', 'guest');
+  setState('network.hostConn', conn);
+  setState('network.isOperator', true);
+  setState('network.standardRoomCapabilities', ['playback.control']);
+  setState('playlist.items', [
+    { queueItemId: CURRENT_ID, type: 'youtube', name: 'Row', videoId: 'video-a', playlistId },
+  ]);
+  setState('youtube.currentSubIndex', shown);
+  setState('playback.mode', plays ? 'youtube' : null);
+  playNextTrack();
+  expect(conn.send.mock.lastCall?.[0]).toEqual({
+    type: MSG.REQUEST_NEXT_TRACK,
+    queueItemId: CURRENT_ID,
+    ...(sent === undefined ? {} : { subIndex: sent }),
+    stepId: expect.any(Number),
+  });
 });

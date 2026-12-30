@@ -4,8 +4,12 @@ import {
   proSessionSchema,
   PRO_ROOM_FACADE_PREFIX,
   PRO_ROOM_ENTRY_TICKET_HEADER,
+  PRO_ROOM_CHANGED_SETTINGS_HEADER,
   PRO_ROOM_KNOWN_PLAYLIST_HEADER,
+  PRO_ROOM_MEDIA_MAX_DURATION_SECONDS,
+  PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
   PRO_ROOM_PLAYING_CHECKPOINT_HEADER,
+  PRO_ROOM_YOUTUBE_SUB_INDEX_MAX,
   proRoomPath,
   SYSTEM_AUDIO_END_REASON_HEADER,
   type ProRoomPlayingCheckpoint,
@@ -46,6 +50,7 @@ import {
   parseProRoomSystemAudioState,
 } from './snapshot.ts';
 import {
+  hasExactKeys,
   parseProRoomSettingsSyncSnapshot,
   parseRoomEffectsState,
   type ProRoomSettingsSyncSnapshot,
@@ -56,15 +61,22 @@ import {
   type ProRoomQueueModeSnapshot,
   type ProRoomRepeatMode,
 } from './queue-mode.ts';
-import { BOT_RATE_LIMIT_MAX_RETRY_SECONDS, PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
+import {
+  BOT_RATE_LIMIT_MAX_RETRY_SECONDS,
+  isPlaylistSlot,
+  PLAYLIST_SLOT_COUNT,
+} from '../core/constants.ts';
 import type { PlaylistTransferMode } from '../types/index.ts';
+import { MIME_RE, OPAQUE_ID_RE, SHA256_RE } from './asset-rules.ts';
 import { createProRoomIdempotencyKey } from './idempotency.ts';
 import {
+  cancelResponseBody,
   DEFAULT_CONTROL_REQUEST_TIMEOUT_MS,
+  readBoundedResponseBytes,
+  responseAbortReason,
   withRequestDeadline,
 } from '../core/request-lifetime.ts';
 import { PRO_ROOM_BOT_CLIENT_TIMEOUT_MS } from '../../cloudflare/pro-room-receipt-timing.ts';
-import { isSafeVisibleDisplayName } from '../../cloudflare/display-name-policy.ts';
 import {
   APP_BUILD_HEADER,
   APP_UPDATE_REQUIRED_CODE,
@@ -94,21 +106,13 @@ const MAX_BOOTSTRAP_JSON_BYTES = 8 * 1024;
 const MAX_ADMINISTRATOR_JSON_BYTES = 128 * 1024;
 const MAX_BOT_RESPONSE_JSON_BYTES = 8 * 1024;
 const MAX_NAME_LENGTH = 2048;
-const MAX_DISPLAY_NAME_LENGTH = 64;
 const MAX_BOT_PROMPT_LENGTH = 500;
 const MAX_BOT_SUMMARY_LENGTH = 2000;
-// Same as pro-room-worker.ts, which says why.
-const PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;
-/** The length of a file or a video that ends. */
-const MEDIA_MAX_DURATION_SECONDS = 7 * 24 * 60 * 60;
 const MAX_URL_LENGTH = 8192;
 const MAX_UPLOAD_HEADERS = 16;
 const MAX_UPLOAD_HEADER_VALUE_LENGTH = 2048;
-const OPAQUE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{15,127}$/;
 const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const PLAYBACK_TRANSITION_ID_RE = /^transition_[A-Za-z0-9_-]{22}$/;
-const MIME_RE = /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$/;
-const SHA256_RE = /^(?:[a-f0-9]{64}|[A-Za-z0-9_-]{43})$/;
 const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
 const OWNER_TRANSFER_REQUEST_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const SYSTEM_AUDIO_LEASE_ID_RE = /^[A-Za-z0-9_-]{43}$/;
@@ -328,7 +332,6 @@ export interface ActivateProRoomInput {
   claimToken: string;
   /** Opaque session scope explicitly confirmed before activating the room. */
   expectedAccountScope: string;
-  ownerName?: string;
 }
 
 export interface CreateProRoomSessionInput {
@@ -435,9 +438,7 @@ export interface DeleteProRoomMediaInput {
   idempotencyKey: string;
 }
 
-export interface CompleteProRoomMediaInput extends DeleteProRoomMediaInput {
-  durationSeconds?: number;
-}
+export type CompleteProRoomMediaInput = DeleteProRoomMediaInput;
 
 interface ReportProRoomMediaDurationInput {
   code: string;
@@ -469,8 +470,6 @@ function parseSessionEndReason(
     : null;
 }
 
-class BodyLimitError extends Error {}
-
 type JsonRecord = Record<string, unknown>;
 type JsonParser<T> = (value: unknown, headers: Headers) => T | null;
 
@@ -478,24 +477,8 @@ function isRecord(value: unknown): value is JsonRecord {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function hasExactKeys(
-  record: JsonRecord,
-  required: readonly string[],
-  optional: readonly string[] = [],
-): boolean {
-  const allowed = new Set([...required, ...optional]);
-  return (
-    required.every((key) => Object.prototype.hasOwnProperty.call(record, key)) &&
-    Object.keys(record).every((key) => allowed.has(key))
-  );
-}
-
 function isSafeNonNegativeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
-}
-
-function isPlaylistSlot(value: unknown): value is number {
-  return isSafeNonNegativeInteger(value) && value < PLAYLIST_SLOT_COUNT;
 }
 
 function parseBoundedString(value: unknown, maxLength: number): string | null {
@@ -531,10 +514,6 @@ function readEndpointOverride(): unknown {
   return import.meta.env?.VITE_PRO_ROOM_ENDPOINT;
 }
 
-function readLocalProductionApiFallbackOverride(): unknown {
-  return import.meta.env?.VITE_MUSIXQUARE_ALLOW_LOCAL_PRODUCTION_API_FALLBACK;
-}
-
 function readBrowserHref(): string | undefined {
   return typeof window === 'undefined' ? undefined : window.location.href;
 }
@@ -548,7 +527,7 @@ function resolveLoopbackProRoomEndpoint(baseHref: unknown): string | null {
 function resolveProRoomEndpoint(
   override: unknown = readEndpointOverride(),
   baseHref: unknown = readBrowserHref(),
-  localProductionFallback: unknown = readLocalProductionApiFallbackOverride(),
+  localProductionFallback?: unknown,
   mode = import.meta.env.MODE,
 ): string {
   const configured = parseEndpoint(override);
@@ -633,110 +612,17 @@ function encodeRequestBody(value: unknown): string {
   return body;
 }
 
-function abortReason(signal: AbortSignal): unknown {
-  return signal.reason ?? new DOMException('Aborted', 'AbortError');
-}
-
-function cancelReaderBestEffort(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  reason?: unknown,
-): void {
-  try {
-    Promise.resolve(reader.cancel(reason)).catch(() => undefined);
-  } catch {
-    // Cancellation is cleanup only; preserve the protocol result.
-  }
-}
-
-function cancelUnreadResponseBody(response: Response): void {
-  try {
-    response.body?.cancel().catch(() => undefined);
-  } catch {
-    // Best-effort resource release; the protocol error below is authoritative.
-  }
-}
-
-function readBodyChunk(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  signal?: AbortSignal,
-): Promise<ReadableStreamReadResult<Uint8Array>> {
-  if (!signal) return reader.read();
-  if (signal.aborted) return Promise.reject(abortReason(signal));
-
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const finish = () => signal.removeEventListener('abort', onAbort);
-    const onAbort = () => {
-      if (settled) return;
-      settled = true;
-      finish();
-      reject(abortReason(signal));
-      cancelReaderBestEffort(reader, signal.reason);
-    };
-    signal.addEventListener('abort', onAbort, { once: true });
-    void reader.read().then(
-      (result) => {
-        if (settled) return;
-        settled = true;
-        finish();
-        resolve(result);
-      },
-      (error) => {
-        if (settled) return;
-        settled = true;
-        finish();
-        reject(error);
-      },
-    );
-  });
-}
-
 async function readBoundedText(
   response: Response,
   maxBytes: number,
   signal?: AbortSignal,
 ): Promise<string> {
-  const declaredLength = response.headers.get('content-length');
-  if (declaredLength !== null) {
-    const parsedLength = Number(declaredLength);
-    if (!Number.isSafeInteger(parsedLength) || parsedLength < 0 || parsedLength > maxBytes) {
-      cancelUnreadResponseBody(response);
-      throw new BodyLimitError();
-    }
-  }
-
-  if (!response.body) return '';
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await readBodyChunk(reader, signal);
-      if (done) break;
-      if (!value) continue;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        cancelReaderBestEffort(reader, 'PRO_ROOM_RESPONSE_TOO_LARGE');
-        throw new BodyLimitError();
-      }
-      chunks.push(value);
-    }
-  } finally {
-    try {
-      reader.releaseLock();
-    } catch {
-      // A deliberately non-cooperative stream may keep its read pending after
-      // abort. The request promise is still released; native fetch streams
-      // settle their pending read when the linked signal aborts.
-    }
-  }
-
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+  const bytes = await readBoundedResponseBytes(
+    response,
+    maxBytes,
+    signal,
+    () => new ProRoomApiError('RESPONSE_TOO_LARGE', response.status),
+  );
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
@@ -755,18 +641,10 @@ async function readJson(
   signal?: AbortSignal,
 ): Promise<unknown> {
   if (!isJsonResponse(response)) {
-    cancelUnreadResponseBody(response);
+    await cancelResponseBody(response);
     throw new ProRoomApiError('INVALID_RESPONSE', response.status);
   }
-  let text: string;
-  try {
-    text = await readBoundedText(response, maxBytes, signal);
-  } catch (error) {
-    if (error instanceof BodyLimitError) {
-      throw new ProRoomApiError('RESPONSE_TOO_LARGE', response.status);
-    }
-    throw error;
-  }
+  const text = await readBoundedText(response, maxBytes, signal);
   if (!text) throw new ProRoomApiError('INVALID_RESPONSE', response.status);
   try {
     return JSON.parse(text) as unknown;
@@ -802,10 +680,10 @@ async function throwResponseError(response: Response, signal?: AbortSignal): Pro
     if (isJsonResponse(response)) {
       payload = await readJson(response, MAX_ERROR_JSON_BYTES, signal);
     } else {
-      cancelUnreadResponseBody(response);
+      await cancelResponseBody(response);
     }
   } catch {
-    if (signal?.aborted) throw abortReason(signal);
+    if (signal?.aborted) throw responseAbortReason(signal);
     payload = null;
   }
   const serverCode = isRecord(payload) && typeof payload.error === 'string' ? payload.error : null;
@@ -971,8 +849,9 @@ function parseSystemAudioReply(value: unknown, headers: Headers): ProRoomSystemA
 
 /**
  * Every heartbeat reply, the snapshot envelope with or without its playlist and
- * the compact "not modified" receipt, carries exactly one more key: the room's
- * system-audio state. A reply without it, or with any other key, is invalid.
+ * the compact "not modified" receipt, carries the room's system-audio state. A
+ * new snapshot may bring the changed settings of its own revisions as well. A
+ * reply with any other key is invalid.
  */
 function parseHeartbeatEnvelope(
   value: unknown,
@@ -981,11 +860,23 @@ function parseHeartbeatEnvelope(
   knownSnapshot: ProRoomSnapshot | null,
 ): ProRoomHeartbeat | null {
   if (!isRecord(value)) return null;
-  const { systemAudio: rawSystemAudio, ...reply } = value;
+  const { systemAudio: rawSystemAudio, settingsSync, queueMode, ...reply } = value;
   const systemAudio = parseSystemAudioReply(rawSystemAudio, headers);
   if (!systemAudio) return null;
   const snapshot = parseHeartbeatSnapshot(reply, expectedCode, knownSnapshot);
-  return snapshot ? { snapshot, systemAudio } : null;
+  if (!snapshot) return null;
+  const heartbeat: ProRoomHeartbeat = { snapshot, systemAudio };
+  if (settingsSync !== undefined) {
+    const parsed = parseProRoomSettingsSyncSnapshot(settingsSync, expectedCode);
+    if (parsed?.revision !== snapshot.effectsRevision) return null;
+    heartbeat.settingsSync = parsed;
+  }
+  if (queueMode !== undefined) {
+    const parsed = parseProRoomQueueModeSnapshot(queueMode, expectedCode);
+    if (parsed?.revision !== snapshot.queueModeRevision) return null;
+    heartbeat.queueMode = parsed;
+  }
+  return heartbeat;
 }
 
 function parseSystemAudioEnvelope(
@@ -1410,7 +1301,7 @@ function validatePlaybackCommand(command: ProRoomPlaybackCommand): ProRoomPlayba
     if (
       !Number.isFinite(command.positionSeconds) ||
       command.positionSeconds < 0 ||
-      command.positionSeconds > PLAYBACK_MAX_POSITION_SECONDS
+      command.positionSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS
     ) {
       throw new ProRoomApiError('INVALID_PLAYBACK_POSITION');
     }
@@ -1428,7 +1319,7 @@ function validatePlaybackCommand(command: ProRoomPlaybackCommand): ProRoomPlayba
     (hasSubIndex &&
       (!Number.isSafeInteger(command.youtubeSubIndex) ||
         (command.youtubeSubIndex as number) < 0 ||
-        (command.youtubeSubIndex as number) > 100_000))
+        (command.youtubeSubIndex as number) > PRO_ROOM_YOUTUBE_SUB_INDEX_MAX))
   ) {
     throw new ProRoomApiError('INVALID_YOUTUBE_IDENTITY');
   }
@@ -1437,7 +1328,7 @@ function validatePlaybackCommand(command: ProRoomPlaybackCommand): ProRoomPlayba
       command.positionSeconds !== undefined &&
       (!Number.isFinite(command.positionSeconds) ||
         command.positionSeconds < 0 ||
-        command.positionSeconds > PLAYBACK_MAX_POSITION_SECONDS)
+        command.positionSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS)
     ) {
       throw new ProRoomApiError('INVALID_PLAYBACK_POSITION');
     }
@@ -1447,11 +1338,11 @@ function validatePlaybackCommand(command: ProRoomPlaybackCommand): ProRoomPlayba
     (command.mediaKind !== 'file' && command.mediaKind !== 'youtube') ||
     !Number.isFinite(command.observedPositionSeconds) ||
     command.observedPositionSeconds < 0 ||
-    command.observedPositionSeconds > PLAYBACK_MAX_POSITION_SECONDS ||
+    command.observedPositionSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS ||
     (command.durationSeconds !== null &&
       (!Number.isFinite(command.durationSeconds) ||
         command.durationSeconds <= 0 ||
-        command.durationSeconds > PLAYBACK_MAX_POSITION_SECONDS)) ||
+        command.durationSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS)) ||
     (command.mediaKind === 'youtube' && (!hasVideoId || !hasSubIndex)) ||
     (command.mediaKind === 'file' && (hasVideoId || hasSubIndex))
   ) {
@@ -1618,6 +1509,7 @@ export class ProRoomApiClient {
     this.#presenceIdentities.delete(code);
   }
 
+  /** Test seam: the presence this tab keeps for a room. */
   presenceIdentity(code: string): Readonly<ProRoomPresenceIdentity> | null {
     const identity = this.#presenceIdentities.get(code);
     return identity ? { ...identity } : null;
@@ -1643,23 +1535,10 @@ export class ProRoomApiClient {
     ) {
       throw new ProRoomApiError('ACCOUNT_SESSION_CHANGED', 409);
     }
-    const ownerName =
-      input.ownerName === undefined
-        ? undefined
-        : parseBoundedString(input.ownerName, MAX_DISPLAY_NAME_LENGTH);
-    if (
-      input.ownerName !== undefined &&
-      (ownerName === null || !isSafeVisibleDisplayName(ownerName))
-    ) {
-      throw new ProRoomApiError('INVALID_DISPLAY_NAME');
-    }
     return this.#request(`${path}/activation`, {
       method: 'POST',
       headers: { 'X-MXQR-Account-Expected-Scope': input.expectedAccountScope },
-      body: {
-        claimToken: input.claimToken,
-        ...(ownerName === undefined ? {} : { ownerName }),
-      },
+      body: { claimToken: input.claimToken },
       signal,
       parser: (value) => parseSnapshotEnvelope(value, input.code),
     }).then((snapshot) => this.#bindPresenceIdentity(input.code, snapshot));
@@ -1876,7 +1755,7 @@ export class ProRoomApiClient {
       input.durationSeconds !== undefined &&
       (!Number.isFinite(input.durationSeconds) ||
         input.durationSeconds <= 0 ||
-        input.durationSeconds > MEDIA_MAX_DURATION_SECONDS ||
+        input.durationSeconds > PRO_ROOM_MEDIA_MAX_DURATION_SECONDS ||
         input.status !== 'ready')
     ) {
       throw new ProRoomApiError('INVALID_PLAYBACK_DURATION');
@@ -2011,7 +1890,12 @@ export class ProRoomApiClient {
       method: 'POST',
       ...(knownSnapshot === undefined || this.#needsWholeSnapshot
         ? {}
-        : { headers: { [PRO_ROOM_KNOWN_PLAYLIST_HEADER]: '1' } }),
+        : {
+            headers: {
+              [PRO_ROOM_KNOWN_PLAYLIST_HEADER]: '1',
+              [PRO_ROOM_CHANGED_SETTINGS_HEADER]: '1',
+            },
+          }),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       ...(knownSnapshot === undefined
         ? {}
@@ -2433,20 +2317,9 @@ export class ProRoomApiClient {
   ): Promise<{ asset: ProRoomR2Source; quota: ProRoomQuotaSnapshot }> {
     const path = roomPath(input.code);
     const assetId = validateOpaqueId(input.assetId, 'INVALID_ASSET_ID');
-    if (
-      input.durationSeconds !== undefined &&
-      (!Number.isFinite(input.durationSeconds) ||
-        input.durationSeconds <= 0 ||
-        input.durationSeconds > MEDIA_MAX_DURATION_SECONDS)
-    ) {
-      throw new ProRoomApiError('INVALID_REQUEST', 400);
-    }
     return this.#request(`${path}/media/${encodeURIComponent(assetId)}/complete`, {
       method: 'POST',
       idempotencyKey: input.idempotencyKey,
-      ...(input.durationSeconds === undefined
-        ? {}
-        : { body: { durationSeconds: input.durationSeconds } }),
       signal,
       activeRoomCode: input.code,
       parser: (value) => {
@@ -2472,7 +2345,7 @@ export class ProRoomApiClient {
       input.byteLength > PRO_ROOM_MAX_ASSET_BYTES ||
       !Number.isFinite(input.durationSeconds) ||
       input.durationSeconds <= 0 ||
-      input.durationSeconds > MEDIA_MAX_DURATION_SECONDS
+      input.durationSeconds > PRO_ROOM_MEDIA_MAX_DURATION_SECONDS
     )
       throw new ProRoomApiError('INVALID_REQUEST', 400);
     await this.#request(`${path}/media/${encodeURIComponent(assetId)}/duration`, {

@@ -38,13 +38,10 @@ const tr: Record<I18nKey, string> = {
   'common.pause': 'Duraklat',
   'setup.carousel_pause': 'Otomatik slayt geçişini duraklat',
   'setup.carousel_dot_aria': 'Slayt {{current}} (toplam {{total}})',
-  'common.message': 'Mesaj',
   'common.mix': 'Karışım',
   'common.wait': 'Bekle...',
   'common.guest': 'Katılımcı',
   'common.help': 'Yardım',
-  'common.increase': 'Artır',
-  'common.decrease': 'Azalt',
   'common.done': 'Bitti',
   'common.sync': 'Senkronize Et',
   'common.on': 'Açık',
@@ -163,7 +160,6 @@ const tr: Record<I18nKey, string> = {
   'player.select_media': 'Oynatılacak bir medya seç',
   'player.play_together': 'Senkronize oynat',
   'player.play_speakers': 'Hoparlör Olarak Kullan',
-  'player.auto_sync_label': 'Otomatik (ms)',
   'player.manual_sync_label': 'Manuel senkronizasyon (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -200,13 +196,11 @@ const tr: Record<I18nKey, string> = {
   'playlist.copy_action': 'Kopyala',
   'playlist.move_action': 'Taşı',
   'playlist.video_fallback': 'Yükleniyor...',
-  'playlist.track_fallback': 'Medya {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Tüm medya bilgilerini yüklemek için oynatmayı başlat',
   'playlist.host_answer_pending': 'Oda sahibinin cihazından yanıt bekleniyor',
   'playlist.queue_full': 'Çalma listesi dolu',
   'playlist.mutation_retry': 'Çalma listesi değişti\nLütfen tekrar dene',
-  'transfer.host_busy': 'Oda sahibi başka bir dosyayı işliyor\nBiraz sonra tekrar dene',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Cihazı merkeze yerleştir',
@@ -234,9 +228,6 @@ const tr: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'Bildirim, giriş-çıkış ve dokunma seslerini açıp kapat.',
   'settings.reverb_desc': 'Sesin yankısını ve çınlamasını ayarla.',
   'settings.eq_desc': 'Sesin tonunu ayarla. Ses düzeyi denetimiyle birlikte kullan.',
-  'settings.surround_desc': 'Daha boyutlu bir ses için ayrımı artırır.',
-  'settings.bass_desc': 'Daha güçlü bir etki için düşük frekanslar üretir.',
-  'settings.exciter_desc': 'Daha berrak bir ses için ultra yüksek frekanslar üretir.',
   'settings.role_center_desc':
     'Bu cihaz merkez hoparlör görevi görüyor.\nCihazı merkeze yerleştir.',
   'settings.role_left_desc': 'Bu cihaz sol hoparlör görevi görüyor.\nCihazı sola yerleştir.',
@@ -247,7 +238,7 @@ const tr: Record<I18nKey, string> = {
   'settings.light': 'Aydınlık',
   'player.visualizer_circular': 'Dairesel',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Dil Ayarları',
+  'settings.language': 'Dil · Language',
   'settings.language_select': 'Seç',
   'settings.language_system': 'Sistem',
   'settings.language_dialog_title': 'Dil seç',
@@ -277,9 +268,6 @@ const tr: Record<I18nKey, string> = {
   'settings.eq_off': 'Kapalı',
   'settings.lowpass': 'Alçak geçiren filtre',
   'settings.highpass': 'Yüksek geçiren filtre',
-  'settings.surround_title': 'Sanal çevresel ses',
-  'settings.bass_title': 'Sanal Bas',
-  'settings.exciter_title': 'Sanal Tiz',
   'settings.subwoofer_adjust': 'Subwoofer Kesimi',
   'settings.subwoofer_cutoff': 'Subwoofer kesim frekansı',
   'settings.default_0pct': 'Varsayılan: %0',
@@ -319,7 +307,6 @@ const tr: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Oynatmayı kontrol etme',
   'connect.permission_members_kick': 'Katılımcıları çıkarma',
   'connect.permission_chat_notice': 'Sohbet duyurusu gönderme',
-  'connect.permission_inherited': 'Dahil',
   'connect.kick_member_message': '{{name}} olarak bağlı tüm cihazlar çıkarılsın mı?',
   'connect.device_toggle': '{{name}} adlı katılımcının cihazları',
   'connect.device_label': '{{platform}} cihazı ({{code}})',
@@ -331,7 +318,6 @@ const tr: Record<I18nKey, string> = {
   'connect.kick_title': 'Cihazı odadan çıkar',
   'connect.kick_message': '{{name}} odadan çıkarılsın mı?',
   'connect.kick_yes': 'Çıkar',
-  'connect.kick_no': 'Hayır',
   'connect.kicked_title': 'Odadan çıkarıldın',
   'connect.kicked_message': 'Oda sahibi veya bir yönetici seni çıkardı.',
   'connect.copy_invite_link': 'Daveti kopyala',
@@ -350,7 +336,6 @@ const tr: Record<I18nKey, string> = {
     'Oda sahibi oda şifresi belirledi. Tekrar katılmak için şifreyi gir.',
   'connect.pin_changed_removed_message':
     'Oda sahibi oda şifresini değiştirdi. Tekrar katılmak için yeni şifreyi gir.',
-  'connect.signaling_healthy': 'Oda sunucusu çevrimiçi',
   'connect.signaling_expired': 'Oda bağlantısı sona erdi',
   'connect.signaling_expired_detail':
     'Bu odaya yeniden bağlanma süresi doldu.\nMevcut oynatma devam eder. Yeniden katılırsan bağlantın kesilecek ve oynatma duracak.',
@@ -358,15 +343,10 @@ const tr: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Yeniden bağlanılıyor…',
   'connect.signaling_failed': 'Sunucu bağlantısı başarısız',
   'connect.signaling_recover_action': 'Yeniden bağlan',
-  'connect.signaling_recovery_wait': 'Oda sunucusu yeniden kontrol ediliyor.',
-  'connect.signaling_reconnecting': 'Oda sunucusuna yeniden bağlanılıyor · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Oda sunucusu bağlantısı yeniden kuruldu.',
   'connect.signaling_exhausted': 'Oda sunucusu yanıt vermiyor.\nYeni katılımcılar bağlanamıyor.',
   'connect.signaling_exhausted_device':
     'Oda sunucusu yanıt vermiyor.\nİnternet bağlantını kontrol et.',
   'connect.signaling_retry': 'Yeniden dene',
-  'connect.signaling_restart': 'Odayı yeniden başlat',
-  'connect.signaling_new_room': 'Yeni oda başlat',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'Oda Oluştur',
@@ -379,9 +359,6 @@ const tr: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Turu istediğin zaman Yardım sekmesinden başlatabilirsin',
   'demo.track_info': 'Medya bilgisi',
   'demo.exit': 'Turu Sonlandır',
-  'demo.credit': 'Demo medyası',
-  'demo.role_title': 'Bu Cihazın Rolünü Ayarla',
-  'demo.effects_title': 'Ses Efektlerini Dene',
   'demo.reverb': 'Yankı',
   'demo.bass_boost': 'Bas artırma',
   'demo.treble_boost': 'Tiz artırma',
@@ -414,8 +391,6 @@ const tr: Record<I18nKey, string> = {
   'setup.change_later': "Bunu istediğin zaman Ayarlar'dan değiştirebilirsin.",
   'setup.welcome_title': 'Hoş geldin',
   'setup.join_session_subtitle': '{{code}} numaralı odaya katılmak üzeresin',
-  'setup.select_role': 'Bir rol seç',
-  'setup.select_role_alt': 'Bir rol seç',
   'setup.greeting': 'Merhaba!',
   'setup.hello_select_role': 'Bir oda oluştur veya mevcut bir odaya katıl.',
   'setup.enter_code': '6 haneli davet kodunu gir',
@@ -436,13 +411,11 @@ const tr: Record<I18nKey, string> = {
   'help.need_help': 'Yardım mı lazım?',
   'help.install_app': 'Web Uygulamasını Yükle',
   'help.local_recommended': 'Yerel Ağ Önerilir',
-  'help.connect_all_wifi': 'Tüm cihazlar aynı yerel ağdayken bağlantı en kararlıdır',
   'help.local_file': 'Yerel Dosya Seç',
   'help.load_local': 'Yerel Dosyayı Yükle',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'YouTube modunda rol ayarları ve ses efektleri kullanılamaz.',
   'help.media_synced_detail': 'Seçilen medya tüm bağlı cihazlarda aynı anda oynatılır.',
-  'help.wifi_hotspot': 'Cihazları aynı ağa bağlamak için mobil erişim noktasını da kullanabilirsin',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Sohbet',
@@ -473,11 +446,9 @@ const tr: Record<I18nKey, string> = {
     'Herkes için kaldırırsan duyuru diğer kişilerin ekranından da kaybolur.',
   'chat.notice_close_here': 'Yalnızca benim ekranımda',
   'chat.notice_close_everyone': 'Herkes için kaldır',
-  'chat.system_sender': 'SİSTEM',
   'chat.bot_unavailable': 'BOT yalnızca PRO odalarında kullanılabilir',
   'chat.bot_processing': 'BOT isteği işliyor...',
   'chat.bot_busy': 'Mevcut istek tamamlandıktan sonra yeniden gönder',
-  'chat.bot_completed': 'BOT isteği tamamlandı',
   'chat.bot_failed': 'BOT isteği tamamlayamadı',
   'chat.bot_no_results': 'Eşleşen medya bulunamadı',
   'chat.bot_not_run': 'Bu isteği çalıştırmadım',
@@ -588,7 +559,6 @@ const tr: Record<I18nKey, string> = {
   'chat.copy_hint': 'Bu sohbet mesajını kopyalamak için Enter tuşuna bas',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'YouTube bağlantısı gir',
   'youtube.enter_source': 'YouTube bağlantısı veya arama terimi',
   'youtube.enter_link_prompt': 'YouTube bağlantısı veya arama terimi gir',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -602,7 +572,6 @@ const tr: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube yükleme işlemi zaman aşımına uğradı\nTekrar dene',
   'youtube.invalid_link': 'Geçersiz YouTube bağlantısı',
   'youtube.effects_disabled': "YouTube'u birlikte izle\nGelişmiş ses efektleri devre dışıdır",
-  'youtube.enter_link_placeholder': 'Video veya çalma listesi bağlantısı gir',
   'youtube.enter_source_toast': 'YouTube bağlantısı veya arama terimi gir',
   'youtube.fetching_info': 'Video bilgileri alınıyor...',
   'youtube.fetch_failed': 'Video bilgisi alınamadı',
@@ -610,7 +579,6 @@ const tr: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'En fazla 5.000 video eklenebilir',
   'youtube.playlist_name_unknown': 'Bu çalma listesini ekleyebilirsin',
   'youtube.playlist_refused_video_added': 'Çalma listesi olmadan yalnızca bu video ekleniyor',
-  'youtube.enter_link_toast': 'YouTube bağlantısı gir',
   'youtube.tap_to_play': 'OYNATMAK İÇİN DOKUN',
   'youtube.added_to_playlist': 'Çalma listesine eklendi',
   'youtube.search_button': 'Ara',
@@ -627,7 +595,6 @@ const tr: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Bağlantı koptu',
-  'network.cant_join': 'Oda bulunamadı.\nAğ bağlantını kontrol et.',
   'network.session_full': 'Oda Dolu',
   'network.session_full_detail': 'Bu odada oda sahibi dâhil en fazla 100 cihaz zaten bağlı.',
   'network.op_granted': 'Yönetici yetkisi verildi',
@@ -652,7 +619,6 @@ const tr: Record<I18nKey, string> = {
   'toast.preparing': 'Hazırlanıyor: {{name}}',
   'toast.file_save_error': 'Dosya kaydetme hatası: {{name}}',
   'toast.preparing_next': 'Sonraki medya hazırlanıyor... ({{name}})',
-  'toast.file_read_error': 'Dosya okuma hatası: {{name}}',
   'toast.host_ended_connection': 'Oda sahibi bağlantıyı kapattı',
   'toast.host_background_blocked':
     'Oda sahibinin cihazı arka planda\nOda sahibi uygulamaya dönünce kontroller yeniden çalışır',
@@ -697,9 +663,6 @@ const tr: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Oynatmak için medya ekle',
   'toast.no_invite_code': 'Davet kodu henüz oluşturulmadı',
   'toast.cant_select_file': 'Dosya seçilemiyor',
-  'toast.unsupported_files_excluded': 'Desteklenmeyen {{count}} dosya atlanacak',
-  'toast.no_supported_audio_files': 'Eklenebilecek ses dosyası yok',
-  'toast.folders_not_added': 'Klasörler eklenemez\nKlasörün içindeki dosyaları seç',
   'dialog.large_room_file.title': 'Kalabalık Odada Dosya Paylaşımı',
   'dialog.large_room_file.message':
     'Aynı ağda doğrudan dosya aktarımı, oda sahibinin cihazı hariç en fazla 8 katılımcı cihazıyla kararlı çalışır. Daha büyük yerel odalarda dosyalar Cloudflare R2 üzerinden dağıtılabilir.\n\nDevam etmek istiyor musun?',
@@ -731,7 +694,6 @@ const tr: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Oda verileri eşleşmiyor\nDosya aktarımı tekrar denenecek',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Demo medyası sunucudan yükleniyor...',
   'transfer.demo_loaded': 'Demo medyası hazır',
   'transfer.demo_load_fail': 'Demo yüklenemedi',
   'transfer.demo_loading_short': 'Demo medyası yükleniyor...',
@@ -761,7 +723,6 @@ const tr: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Hazırlık gecikiyor...\nOda sahibinden kurtarma talep ediliyor',
   'transfer.receiving': 'Alınıyor...',
   'transfer.check_conn_type': 'Bağlantı türü kontrol ediliyor...',
-  'transfer.preload_pending': 'Ön yükleme bekleniyor: {{name}}',
   'transfer.preparing_name': 'Hazırlanıyor: {{name}}',
   'transfer.recovery_failed': 'Dosya kurtarılamadı\nOdaya yeniden gir',
   'transfer.source_unreadable': 'Katılımcılara gönderilecek dosya okunamıyor',
@@ -769,7 +730,6 @@ const tr: Record<I18nKey, string> = {
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required':
     'HTTPS Gereklidir: Bu özellik yalnızca güvenli bağlantı üzerinden çalışır',
-  'error.browser_update': 'Tarayıcını güncel bir sürüme yükselt.',
   'error.load_failed': 'Yüklenemedi: {{msg}}',
   'error.track_unplayable': 'Bu medya oynatılamıyor',
   'error.long_file_format': 'Bu biçimdeki uzun dosyalar oynatılamaz',
@@ -778,8 +738,6 @@ const tr: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Ses sistemi hazırlanamadı',
   'error.session_create_fail': 'Oda oluşturulamadı',
   'error.network_generic': 'Bir ağ hatası oluştu',
-  'error.session_handshake_failed':
-    'Oda bağlantısı tamamlanamadı. Her iki cihazdaki sayfayı yenileyip tekrar dene.',
   'error.host_unreachable': 'Oda sahibinin cihazına bağlanılamadı',
   'error.host_disconnected': 'Oda sahibiyle bağlantı koptu',
   'error.host_conn_error': 'Oda sahibine bağlanırken hata oluştu',
@@ -799,14 +757,27 @@ const tr: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Bu tarayıcı gerçek zamanlı bağlantıyı desteklemiyor\nGüncel Chrome veya Safari ile dene',
   'error.ssl_required': 'Güvenli bir bağlantı (HTTPS) gereklidir',
-  'error.room_password_required': 'Bu odaya giriş için şifre gereklidir.',
-  'error.room_password_invalid': 'Oda şifresi yanlış.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Yerel dosyalar ekle',
   'dialog.file_drop.message': '{{count}} dosya eklensin mi?',
-  'dialog.file_drop.unsupported_notice': 'Desteklenmeyen {{count}} dosya eklenmeyecek.',
-  'dialog.file_drop.folder_notice': 'Klasörler eklenmeyecek.',
+  'dialog.file_drop.supported_message': 'Desteklenen {{count}} dosya eklensin mi?',
+  'dialog.files_not_added.title': '{{count}} dosya eklenemedi',
+  'dialog.files_not_added.unsupported': 'Desteklenmeyen biçim',
+  'dialog.files_not_added.playlist_full': 'Çalma listesi dolu',
+  'dialog.files_not_added.too_large': '200 MB’tan büyük',
+  'dialog.files_not_added.empty': 'Boş dosya',
+  'dialog.files_not_added.folder': 'Klasör',
+  'dialog.files_not_added.permission': 'Medya yönetimi izni yok',
+  'dialog.files_not_added.host_busy': 'Oda sahibi başka bir dosyayı işliyor',
+  'dialog.files_not_added.host_silent': 'Oda sahibinin cihazı yanıt vermiyor',
+  'dialog.files_not_added.offline': 'İnternet bağlantısı yok',
+  'dialog.files_not_added.interrupted': 'Yükleme yarıda kesildi',
+  'dialog.files_not_added.storage_full': 'PRO odasında yeterli alan yok',
+  'dialog.files_not_added.track_limit': 'PRO odasının medya sınırı doldu',
+  'dialog.files_not_added.congestion': 'Geçici yoğunluk',
+  'dialog.files_not_added.playlist_switched': 'Başka bir çalma listesine geçildi',
+  'dialog.files_not_added.maintenance': 'Hizmet bakımda',
   'dialog.return_home_title': 'Odadan ayrıl',
   'dialog.return_home_msg': 'Başlangıç ekranına dönmek istiyor musun?',
   'dialog.return_home_detail': 'Bağlantın kesilecek.',
@@ -823,8 +794,6 @@ const tr: Record<I18nKey, string> = {
     'Senkronizasyon bozulursa veya ses gelmezse uygulamayı tamamen kapatıp yeniden aç.',
   'dialog.background_resume_host_message':
     'Senkronizasyon bozulursa veya ses gelmezse duraklatıp yeniden oynat.',
-  'dialog.background_resume_sync_fallback_message':
-    'Senkronizasyon bozulursa veya ses gelmezse uygulamayı tamamen kapatıp yeniden aç.',
   'dialog.got_it': 'Anladım',
   'dialog.continue_using': 'Devam et',
   'dialog.leave_session': 'Ayrıl',
@@ -888,8 +857,6 @@ const tr: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Bu bağlantı artık kullanılamaz',
   'pro.claim_login_title': 'Önce oturum aç',
   'pro.claim_login_button': 'Oturum aç',
-  'pro.claim_login_message':
-    'Bu PRO odasının sahibi olacak hesapla oturum aç ve takma ad ayarını tamamla. Bağlantı yalnızca bu sekmenin belleğinde tutulur.',
   'pro.claim_popup_blocked_message':
     'Tarayıcı oturum açma penceresini engelledi. MUSIXQUARE için açılır pencerelere izin verip tekrar dene.',
   'pro.claim_existing_account_title': 'Bağlı hesapla oturum aç',
@@ -911,7 +878,8 @@ const tr: Record<I18nKey, string> = {
   'pro.suspended_title': 'Bu PRO odası şu anda kullanılamıyor',
   'pro.suspended_message':
     'Oda sahibinden yardım iste. Odanın sahibi sensen contact@musixquare.com adresine yaz.',
-  'pro.loading': 'PRO odası yükleniyor...',
+  'pro.suspended_link_message':
+    'Bu bağlantı artık kullanılamaz. Yeni bir bağlantıya ihtiyacın varsa contact@musixquare.com adresine yaz.',
   'pro.reconnecting': 'Yeniden bağlanılıyor...',
   'pro.connecting_server': 'Sunucuya bağlanılıyor...',
   'pro.pin_title': 'Oda parolası',
@@ -958,35 +926,13 @@ const tr: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Burada devam edersen önceki bağlantı sonlandırılır.',
   'pro.active_tab_replaced': 'Bu PRO odası başka bir sekmede zaten açık',
   'pro.use_this_tab': 'Buradan devam',
-  'pro.upload.retry_unavailable': 'Yükleme artık tamamlanamaz. Yeni bir yükleme başlat.',
-  'pro.upload.failed_retryable': 'Yükleme tamamlanamadı. Lütfen tekrar dene.',
   'pro.upload.maintenance': 'Hizmet şu anda bakımda. Biraz sonra tekrar dene.',
-  'pro.upload.empty_file': 'Boş dosya yüklenemez.',
-  'pro.upload.file_too_large': 'Dosya başına 200 MB sınırı aşıldı.',
-  'pro.upload.quota_exceeded':
-    'Bu PRO odasında yeterli alan yok. Birkaç medya öğesini sil, sonra tekrar dene.',
-  'pro.upload.playlist_full': 'Çalma listesi dolu. Birkaç medya öğesini sil, sonra tekrar dene.',
-  'pro.upload.room_capacity':
-    'Bu PRO odasına daha fazla medya öğesi eklenemiyor. Birkaç medya öğesini sil, sonra tekrar dene.',
-  'pro.upload.room_state_limit':
-    'Bu PRO odası şu anda daha fazla değişiklik kabul edemiyor. Biraz sonra tekrar dene.',
-  'pro.upload.pending_limit':
-    'Bu PRO odasında tamamlanmamış çok fazla yükleme var. Biraz sonra tekrar dene.',
-  'pro.upload.playlist_switched':
-    'Yükleme bitmeden önce başka bir çalma listesi etkin oldu. Yeni bir yükleme başlat.',
-  'pro.upload.permission_required': 'Medya yönetimi izni gerekli.',
   'pro.upload.confirming': 'Yükleme tamamlanıyor {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Medya öğeleri yükleniyor {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Bazı medya öğeleri yüklenemedi',
-  'pro.upload.all_failed_title': 'Yükleme başarısız oldu',
-  'pro.upload.batch_failed_message':
-    'İstenen {{total}} medya öğesinin {{failed}} tanesi yüklenemedi.',
   'pro.upload.cancel_file': '{{name}} yüklemesini iptal et',
   'pro.upload.confirming_file': '{{name}} yüklemesi tamamlanıyor',
   'pro.downloading': 'Dosya yükleniyor...',
   'pro.playlist_changing': 'Çalma listesi güncelleniyor...',
-  'pro.quota_exceeded': 'Bu PRO odasının 1 GB depolama sınırı doldu',
-  'pro.file_too_large': 'Bu dosya, dosya başına 200 MB sınırını aşıyor',
   'pro.room_state_limit':
     'Bu PRO odası şu anda daha fazla değişiklik kabul edemiyor\nBiraz sonra tekrar dene',
 
@@ -1011,8 +957,6 @@ const tr: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} odadan ayrıldı',
   'chat.peer_renamed': '{{old}} takma adını {{name}} olarak değiştirdi',
   'chat.peers_disconnected': '{{count}} kişi odadan ayrıldı',
-  'chat.participant_connection_unstable_recovering':
-    '{{name}} adlı katılımcının bağlantısı kararsız. Kurtarılmaya çalışılıyor.',
   'chat.empty_html': 'Henüz mesaj yok.<br>İlk mesajı gönder!',
   'chat.msg_truncated': 'Mesaj {{max}} karakter sınırı nedeniyle kısaltıldı',
   'chat.limit_remaining': 'Kalan karakter: {{count}}',
@@ -1046,7 +990,6 @@ const tr: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '"Sesi paylaş" etkinleştirilmedi\nTekrar dene',
   'system_audio.no_audio_window': 'Pencere yerine bir sekme veya tüm ekranı seç',
   'system_audio.stop': 'Paylaşımı Durdur',
-  'system_audio.stop_compact': 'Durdur',
   'system_audio.started':
     'Sistem sesinde hafif gecikme yaşanabilir\nBu bilgisayarın sesini olabildiğince kıs',
   'system_audio.stopped': 'Sistem sesi paylaşımı sona erdi\nÇalma listesinden devam ediliyor',

@@ -29,7 +29,7 @@ interface RamSlot {
   mime: string;
   /** Immutable chunk snapshots. Out-of-order arrival and replacement are supported. */
   chunks: Map<number, Blob>;
-  /** Set on the first STORAGE_START, used to compute byte offsets for reads. */
+  /** Set on the first STORAGE_START, used to count the chunks of a finalized slot. */
   chunkSize: number;
   /** Set on STORAGE_END; null while writing. */
   totalSize: number | null;
@@ -281,27 +281,6 @@ export function ramContiguousCount(
 // ─── Read Path ──────────────────────────────────────────────────
 
 /**
- * Read a chunk from the slot using the STORAGE_READ contract:
- * caller passes chunk index, we slice from the finalized blob (or live
- * chunks if not yet finalized).
- */
-export async function ramReadChunk(
-  queueItemId: string,
-  isPreload: boolean,
-  sessionId: number,
-  chunkIndex: number,
-): Promise<Uint8Array | null> {
-  const slot = findSlotForRead(queueItemId, isPreload, sessionId);
-  if (!slot) return null;
-
-  const offset = chunkIndex * slot.chunkSize;
-  const chunk = slot.finalizedBlob
-    ? slot.finalizedBlob.slice(offset, offset + slot.chunkSize)
-    : slot.chunks.get(chunkIndex);
-  return chunk ? new Uint8Array(await chunk.arrayBuffer()) : null;
-}
-
-/**
  * Return the finalized blob for a logical filename. Used by
  * `readStoredFile` callers (decode promote / preload promote paths).
  */
@@ -331,11 +310,7 @@ function findSlotForRead(
 
 // ─── Reset / Cleanup ────────────────────────────────────────────
 
-export function ramCleanup(
-  queueItemId: string,
-  isPreload: boolean,
-  sessionId?: number,
-): { skipped: boolean } {
+export function ramCleanup(queueItemId: string, isPreload: boolean, sessionId?: number): void {
   if (!isPreload) {
     if (
       mainSlot?.queueItemId === queueItemId &&
@@ -343,17 +318,16 @@ export function ramCleanup(
     ) {
       mainSlot = null;
     }
-    return { skipped: false };
+    return;
   }
   if (sessionId !== undefined) {
     const slot = preloadBySid.get(sessionId);
     if (slot?.queueItemId === queueItemId) removePreloadSlot(sessionId);
-    return { skipped: false };
+    return;
   }
   for (const sid of [...(preloadSidsByQueueItemId.get(queueItemId) ?? [])]) {
     removePreloadSlot(sid);
   }
-  return { skipped: false };
 }
 
 export function ramResetSession(sessionId: number, isPreload: boolean): void {

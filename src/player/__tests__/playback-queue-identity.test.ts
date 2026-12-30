@@ -22,9 +22,10 @@ import {
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
   setPlaybackIdle,
-  setPlaybackSystemAudioPlaying,
+  claimPlaybackOwner,
   setPlaybackYouTubePlaying,
 } from '../ownership.ts';
+import { administratorCapabilities } from '../../network/__tests__/__helpers__/administrator-capabilities.ts';
 
 const QID_A = '00000000-0000-4000-8000-000000000001';
 const QID_B = '00000000-0000-4000-8000-000000000002';
@@ -211,6 +212,7 @@ describe('operator request queue identity guards', () => {
       label: 'Operator',
       conn: opConn,
       isOp: true,
+      roomCapabilities: administratorCapabilities(),
       preloadedQueueItemIds: new Set(),
       status: 'connected',
       isDataTarget: true,
@@ -251,6 +253,7 @@ describe('operator current-occurrence control boundary', () => {
       label: 'Operator',
       conn: opConn,
       isOp: true,
+      roomCapabilities: administratorCapabilities(),
       preloadedQueueItemIds: new Set(),
       status: 'connected',
       isDataTarget: true,
@@ -537,7 +540,7 @@ describe('preload and late-join resident identity', () => {
       },
     ]);
     initPlayback();
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     bus.emit('orchestrator:peer-joined', conn.peer);
     await vi.waitFor(() => expect(mocks.unicastPreload).toHaveBeenCalledOnce());
     expect(mocks.unicastFile).not.toHaveBeenCalled();
@@ -551,7 +554,7 @@ describe('preload and late-join resident identity', () => {
       isSourceCurrent: () => boolean;
     };
     expect(isSourceCurrent()).toBe(true);
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     expect(isSourceCurrent()).toBe(false);
   });
 

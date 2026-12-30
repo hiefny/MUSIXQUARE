@@ -198,7 +198,7 @@ describe('live signaling smoke deployment readiness', () => {
     const fetcher = (async (input: string | URL | Request) => {
       const url = String(input);
       requested.push(url);
-      if (url.endsWith('/internal/developer/v1/dispatch')) {
+      if (url.endsWith('/internal/admin/v1/decommission')) {
         return Response.json({ error: 'NOT_FOUND' }, { status: 404 });
       }
       return Response.json({
@@ -224,7 +224,7 @@ describe('live signaling smoke deployment readiness', () => {
     );
     expect(requested).toEqual([
       'https://signal-alt.musixquare.com/',
-      'https://signal-alt.musixquare.com/internal/developer/v1/dispatch',
+      'https://signal-alt.musixquare.com/internal/admin/v1/decommission',
     ]);
   });
 

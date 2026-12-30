@@ -10,7 +10,6 @@ import {
   issueProRoomOwnerTransferRevocationReceipt,
   verifyProRoomActivationClaim,
   verifyProRoomOwnerRecoveryClaim,
-  verifyProRoomOwnerTransferCommitProof,
   verifyProRoomOwnerTransferRevocationReceipt,
 } from '../../../cloudflare/pro-room-claims.ts';
 
@@ -207,33 +206,20 @@ describe('PRO room claim wire contract', () => {
     const token = await createProRoomOwnerTransferCommitProof(room, pending, SECRET);
 
     expect(token).toBe(EXPECTED_TRANSFER_COMMIT_PROOF);
-    await expect(verifyProRoomOwnerTransferCommitProof(token, room, pending, SECRET)).resolves.toBe(
-      true,
-    );
-
-    const tamperedToken = `${token.slice(0, -1)}${token.endsWith('A') ? 'B' : 'A'}`;
     await expect(
-      verifyProRoomOwnerTransferCommitProof(tamperedToken, room, pending, SECRET),
-    ).resolves.toBe(false);
-    await expect(
-      verifyProRoomOwnerTransferCommitProof(
-        token,
+      createProRoomOwnerTransferCommitProof(
         { ...room, roomGeneration: room.roomGeneration + 1 },
         pending,
         SECRET,
       ),
-    ).resolves.toBe(false);
+    ).resolves.not.toBe(token);
     await expect(
-      verifyProRoomOwnerTransferCommitProof(
-        token,
+      createProRoomOwnerTransferCommitProof(
         room,
         pending,
         'different-characterization-secret'.padEnd(48, 'x'),
       ),
-    ).resolves.toBe(false);
-    await expect(verifyProRoomOwnerTransferCommitProof(null, room, pending, SECRET)).resolves.toBe(
-      false,
-    );
+    ).resolves.not.toBe(token);
   });
 
   it('issues and verifies the exact revocation receipt contract across the App and PRO workers', async () => {

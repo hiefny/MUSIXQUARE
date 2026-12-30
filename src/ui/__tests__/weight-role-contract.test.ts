@@ -788,11 +788,6 @@ const ROLE_SPOT_CHECKS: ReadonlyArray<{
   { selector: '.role-badge', role: 'label', reason: 'The header role badge.' },
   { selector: '.feature-badge', role: 'label', reason: 'The BETA badge.' },
   {
-    selector: '.administrator-permission-inherited',
-    role: 'label',
-    reason: "The administrator 'included' badge.",
-  },
-  {
     selector: '#toast-msg',
     role: 'label',
     reason: 'Toast text keeps the 9.0.19 weight (owner decision 2026-10-29).',
@@ -987,6 +982,11 @@ const BOLD_ELEMENT_SOURCES: Readonly<Record<string, { selector: string; role: We
     // The header line of command output (/help, /users, /debug).
     selector: '.chat-group.system .chat-text strong',
     role: 'title',
+  },
+  'src/ui/dialog.ts': {
+    // The reason above the names of the files that could not be added.
+    selector: '.dialog-message-heading',
+    role: 'label',
   },
 };
 // The translation keys that carry <strong>, rendered by these help blocks.

@@ -3,6 +3,8 @@ import {
   isRemoteShareRequestId,
   remoteShareFormat,
 } from './remote-share-contract.ts';
+import { ROOM_FILE_MAX_BYTES } from './room-limits.ts';
+import { base64UrlEncode as bytesToBase64Url, constantTimeEqual } from './pro-room-crypto.ts';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false });
@@ -61,7 +63,6 @@ const ASSERTION_TOKEN_MAX_LENGTH = 4096;
 const ASSERTION_SIGNING_PURPOSE = 'remote-share-upload-assertion:v1';
 const HMAC_SECRET_MIN_LENGTH = 32;
 const ASSERTION_KEYRING_MAX_LENGTH = 4096;
-const REMOTE_SHARE_MAX_BYTES = 200 * 1024 * 1024;
 const STANDARD_ROOM_CODE_RE = /^[1-9]\d{5}$/;
 const PEER_ID_RE = /^[A-Za-z0-9_-]{1,96}$/;
 const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -86,12 +87,6 @@ const PAYLOAD_KEYS = Object.freeze([
 ]);
 const KEYED_PAYLOAD_KEYS = Object.freeze([...PAYLOAD_KEYS, 'kid'].sort());
 
-function bytesToBase64Url(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
 function base64UrlToBytes(value: unknown): Uint8Array | null {
   if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value)) return null;
   try {
@@ -102,16 +97,6 @@ function base64UrlToBytes(value: unknown): Uint8Array | null {
   } catch {
     return null;
   }
-}
-
-function constantTimeEqual(left: unknown, right: unknown): boolean {
-  if (typeof left !== 'string' || typeof right !== 'string') return false;
-  let difference = left.length ^ right.length;
-  const length = Math.max(left.length, right.length);
-  for (let index = 0; index < length; index += 1) {
-    difference |= (left.charCodeAt(index) || 0) ^ (right.charCodeAt(index) || 0);
-  }
-  return difference === 0;
 }
 
 async function signPart(secret: string, payloadPart: string): Promise<string> {
@@ -216,7 +201,7 @@ function validBoundFields(value: unknown): value is RemoteShareUploadAssertionIn
     typeof candidate.size === 'number' &&
     Number.isSafeInteger(candidate.size) &&
     candidate.size > 0 &&
-    candidate.size <= REMOTE_SHARE_MAX_BYTES &&
+    candidate.size <= ROOM_FILE_MAX_BYTES &&
     isRemoteShareActorId(candidate.actorId) &&
     isRemoteShareRequestId(candidate.requestId) &&
     validBodySha256(candidate.bodySha256)

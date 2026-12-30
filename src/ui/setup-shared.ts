@@ -19,11 +19,7 @@ import { animateTransition, syncOverlayState, updateOverlayOpenClass } from './d
 import { isFocusLost } from './focus-target.ts';
 import { hasHoverPointer, isHovered } from './hover-pointer.ts';
 import { showToast } from './toast.ts';
-import {
-  updateRoleBadge,
-  updateInviteCodeUI,
-  showPlacementToastForChannel,
-} from './player-controls.ts';
+import { updateRoleBadge, updateInviteCodeUI } from './player-controls.ts';
 import { activateNoSleep } from '../core/wake-lock.ts';
 import { selectStandardChannelButton } from './settings.ts';
 import { setGuestQrScanBusy } from './setup-qr-spinner.ts';
@@ -96,12 +92,6 @@ export function setPendingAutoJoinCode(v: string | null): void {
   _pendingAutoJoinCode = v;
 }
 
-/** Callback invoked when a role card is tapped in invite-link mode (set by setup-guest.ts) */
-let _onInviteLinkRoleSelected: (() => void) | null = null;
-export function setOnInviteLinkRoleSelected(fn: (() => void) | null): void {
-  _onInviteLinkRoleSelected = fn;
-}
-
 // ─── Desktop Left Panel Sync ─────────────────────────────────────
 
 let _desktopSyncedDiagram: HTMLElement | null = null;
@@ -110,7 +100,8 @@ let _desktopSyncedDiagramNextSibling: Node | null = null;
 /** What the panel's header was last copied from. */
 let _desktopHeaderHtml = '';
 
-function isDesktopLayout(): boolean {
+/** The setup screens stand side by side on a desktop and on a phone held sideways. */
+function isWideSetupLayout(): boolean {
   return window.matchMedia(DESKTOP_LAYOUT_QUERY).matches || isCompactLandscape();
 }
 
@@ -140,17 +131,13 @@ export function syncDesktopLeftPanel(): void {
   const diagramContainer = document.getElementById('desktop-diagram-area');
   if (!headerContainer || !diagramContainer) return;
 
-  if (!isDesktopLayout()) {
+  if (!isWideSetupLayout()) {
     _restoreDesktopDiagram();
     return;
   }
 
   const areas: Array<{ id: string; diagram: (el: HTMLElement) => HTMLElement | null }> = [
     { id: 'setup-welcome-area', diagram: () => document.getElementById('ob-slider-area') },
-    {
-      id: 'setup-role-area',
-      diagram: (el) => el.querySelector('.setup-graphic-container') as HTMLElement | null,
-    },
     {
       id: 'setup-join-area',
       diagram: (el) => el.querySelector('.setup-guest-qr-stage') as HTMLElement | null,
@@ -449,14 +436,6 @@ function refreshHostDevices(): void {
   if (status && count > 1) status.textContent = text;
 }
 
-export function setupShowRoleArea(show: boolean): void {
-  const el = setupEl('setup-role-area');
-  const becameVisible = !!el && show && el.style.display !== 'flex';
-  if (el) el.style.display = show ? 'flex' : 'none';
-  syncDesktopLeftPanel();
-  if (becameVisible) scheduleSetupScrollbarReveal();
-}
-
 export function setupShowWelcome(show: boolean): void {
   const el = setupEl('setup-welcome-area');
   const becameVisible = !!el && show && el.style.display !== 'flex';
@@ -475,12 +454,6 @@ export function setupSetGuestJoinBusy(busy: boolean): void {
   if (scanButton) {
     scanButton.disabled = !!busy;
     setGuestQrScanBusy(scanButton, !!busy);
-  }
-
-  const grid = setupEl('setup-role-grid') as HTMLElement | null;
-  if (grid) {
-    grid.style.pointerEvents = busy ? 'none' : 'auto';
-    grid.style.opacity = busy ? '0.6' : '1';
   }
 }
 
@@ -536,20 +509,6 @@ export function setupSetGuestJoinError(
   }
 }
 
-export function setupHighlightJoinRole(mode: number | null): void {
-  const opts = document.querySelectorAll<HTMLElement>('#setup-role-grid .ch-opt[data-join-ch]');
-  opts.forEach((option) => {
-    const selected = mode !== null && Number(option.dataset.joinCh) === mode;
-    option.classList.toggle('selected', selected);
-    option.setAttribute('aria-pressed', String(selected));
-  });
-
-  const speakers = document.querySelectorAll<HTMLElement>('.setup-graphic-svg .graphic-speaker');
-  speakers.forEach((el) => {
-    el.classList.toggle('active', Number(el.dataset.roleMode) === mode);
-  });
-}
-
 // ─── Button Rendering ────────────────────────────────────────────
 
 interface SetupButton {
@@ -598,7 +557,6 @@ export function setupRenderActionsInTransition(
 
 const SETUP_AREA_IDS = [
   'setup-welcome-area',
-  'setup-role-area',
   'setup-join-area',
   'setup-auto-join-area',
   'setup-code-area',
@@ -1051,31 +1009,6 @@ function prevObSlide(isAuto = false): void {
   else _currentObSlide = TOTAL_OB_SLIDES - 1;
   updateObSlider();
   if (isAuto) scheduleObCarouselAutoplay();
-}
-
-// ─── Role Selection Helpers ──────────────────────────────────────
-
-export function handleSetupRolePreview(mode: number): void {
-  const appRole = getState('network.appRole');
-  if (appRole !== 'guest' && appRole !== 'host') return;
-  // This preview is visual-only and does not change the join path. Any UI that
-  // exposes role choices must also update setPendingGuestRoleMode and emit
-  // audio:set-channel-mode.
-  setupHighlightJoinRole(mode);
-  showPlacementToastForChannel(mode);
-
-  // Invite-link flow: re-render actions to enable the "Start" button
-  if (_pendingAutoJoinCode && _onInviteLinkRoleSelected) {
-    _onInviteLinkRoleSelected();
-    return;
-  }
-
-  // Normal flow: upgrade "Next" button from secondary to primary
-  const nextBtn = document.getElementById('btn-setup-next');
-  if (nextBtn) {
-    nextBtn.classList.remove('btn-ob-secondary');
-    nextBtn.classList.add('btn-ob-primary');
-  }
 }
 
 // ─── Re-exported utilities (convenience for sub-modules) ─────────

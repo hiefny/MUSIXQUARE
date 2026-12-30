@@ -6426,24 +6426,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: not-allowed;
   }
 
-  .administrator-permission-label {
-    min-width: 0;
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-  }
-
-  .administrator-permission-inherited {
-    color: var(--primary);
-    font-size: 11px;
-    font-weight: var(--font-weight-label);
-    white-space: nowrap;
-  }
-
-  .administrator-permission-inherited[hidden] {
-    display: none;
-  }
-
   .administrator-permission-toggle {
     position: relative;
     width: 42px;
@@ -7141,6 +7123,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     line-height: 1.58;
     white-space: pre-wrap;
     word-break: keep-all;
+  }
+
+  /* A reason above the file names that share it (src/ui/files-not-added.ts). */
+  .dialog-message-heading {
+    font-weight: var(--font-weight-label);
+    color: var(--text-main);
   }
 
   /* A dialog without a field keeps its title and actions in view: where the
@@ -8421,8 +8409,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   #setup-welcome-area,
   #setup-code-area,
   #setup-join-area,
-  #setup-auto-join-area,
-  #setup-role-area {
+  #setup-auto-join-area {
     display: none;
     /* The setup controller activates exactly one area at a time. */
     flex: 1;
@@ -8431,12 +8418,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding-top: 0;
     width: 100%;
     flex-direction: column;
-  }
-
-  /* The role diagram has built-in SVG whitespace; compensate so its header gap
-     aligns optically with the other setup screens. */
-  #setup-role-area .setup-header-text {
-    margin-bottom: 42px;
   }
 
   /* Keep setup actions outside the scrollable step body. The shared pill
@@ -9212,39 +9193,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-top: 0;
   }
 
-  /* The hidden role picker remains styled so an explicit selection step can
-     be enabled without changing the setup layout. */
-  #setup-role-grid.channel-grid {
-    padding: 0 8px;
-    margin-top: 12px;
-    width: 100%;
-  }
-
-  #setup-role-grid
-    .ch-opt:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(var(--press-scale));
-  }
-
-  #setup-role-grid .ch-opt.selected {
-    background: rgba(var(--primary-rgb), 0.08);
-    border-color: rgba(var(--primary-rgb), 0.75);
-  }
-
-  :where(html[data-hover-pointer])
-    #setup-role-grid
-    .ch-opt:not(.selected):not(:disabled):not([aria-disabled='true']):not(
-      [aria-busy='true']
-    ):hover {
-    background: var(--surface-2-hover);
-  }
-
-  #setup-role-grid
-    .ch-opt:not(.selected):not(:disabled):not([aria-disabled='true']):not(
-      [aria-busy='true']
-    ):active {
-    background: var(--surface-2-press);
-  }
-
   .setup-graphic-svg {
     width: 100%;
     height: 100%;
@@ -9757,10 +9705,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     width: 100%;
     border-radius: 0;
     padding: 10px 16px;
-  }
-
-  .chat-group.system .chat-time {
-    display: none;
   }
 
   .chat-text {
@@ -13038,7 +12982,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       --setup-p: clamp(13px, 3vh, 16px);
       --setup-p-lh: 1.4;
       --setup-diagram-pad: clamp(12px, 4vh, 32px) 24px;
-      --setup-svg-max: clamp(280px, 65vh, 480px);
       --setup-icon: clamp(56px, 12vh, 84px);
       --setup-icon-svg: clamp(28px, 6vh, 40px);
       --setup-slider-w: clamp(260px, 62vh, 500px);
@@ -13451,18 +13394,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: 1;
   }
 
-  /* Wordmark + onboarding decorative svg */
-  .wordmark-decor {
-    height: auto;
-    aspect-ratio: 2.2;
-    margin-bottom: 24px;
-    background: transparent;
-    max-height: 180px;
-    margin-inline-start: -28px;
-    margin-inline-end: -28px;
-    width: calc(100% + 56px);
-  }
-
   /* Generic divider used in onboarding cards */
   .divider-narrow {
     margin: 8px auto 32px;
@@ -13482,12 +13413,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     aspect-ratio: 16 / 9;
     object-fit: cover;
     background: #000;
-  }
-
-  /* Setup-card stack tweaks */
-  .setup-card-tight {
-    padding: 0;
-    margin-top: 0;
   }
 
   /* The YouTube link dialog's action row: .ob-actions owns its flex layout
@@ -13571,10 +13496,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Setup areas start hidden; the setup controller activates one at a time. */
   .setup-area-block {
     width: 100%;
-  }
-
-  .setup-area-block.is-relative {
-    position: relative;
   }
 
   /* Active code-input appearance */
@@ -14707,8 +14628,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     #setup-welcome-area,
     #setup-code-area,
     #setup-join-area,
-    #setup-auto-join-area,
-    #setup-role-area {
+    #setup-auto-join-area {
       margin-top: -16px;
       padding-top: 16px;
     }
@@ -15827,8 +15747,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     #setup-welcome-area,
     #setup-code-area,
     #setup-join-area,
-    #setup-auto-join-area,
-    #setup-role-area {
+    #setup-auto-join-area {
       flex: 1;
       flex-direction: column;
       justify-content: center;
@@ -15851,24 +15770,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     /* ── Diagram containers ── */
-    .desktop-diagram-area .setup-graphic-container {
-      width: 100%;
-      max-width: none;
-      max-height: none;
-      height: auto;
-      min-height: 0;
-      margin: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .desktop-diagram-area .setup-graphic-svg {
-      max-width: var(--setup-svg-max);
-      width: 100%;
-      height: auto;
-    }
-
     .desktop-diagram-area .setup-host-invite-stage {
       width: 100%;
       margin: 0;

@@ -1,5 +1,6 @@
 import { isProRoomGeneration } from './pro-room-generation.ts';
 import { logErrorClass, warnOncePerMinute } from './worker-log.ts';
+import { base64UrlEncode as bytesToBase64Url } from './pro-room-crypto.ts';
 
 export interface ProGrantActivationIdentity {
   accountId: string;
@@ -34,7 +35,6 @@ export interface ProGrantDependencies {
     env: unknown,
     options?: { includeStatsScope?: boolean },
   ) => Promise<unknown>;
-  hasLegacyProRoomLink?: (accountId: string) => Promise<boolean>;
   inspectRoom?: (roomCode: string, roomGeneration: number) => Promise<unknown>;
   preflightVoucherRoom?: (roomCode: string) => Promise<unknown>;
   issueActivationHandoff?: (input: {
@@ -83,7 +83,7 @@ type VoucherBatchReplay =
 
 interface D1StatementPort {
   bind(...values: D1Value[]): D1StatementPort;
-  first?: () => Promise<unknown>;
+  first: () => Promise<unknown>;
   all: () => Promise<unknown>;
   run: () => Promise<unknown>;
 }
@@ -144,6 +144,9 @@ const REQUEST_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const BATCH_REQUEST_ID_RE = /^batch_[A-Za-z0-9_-]{22}$/;
 const MAX_BODY_BYTES = 32 * 1024;
 const REQUEST_BODY_TIMEOUT_MS = 10_000;
+// A room that nobody opened within a day of receiving it is asked once an hour.
+const PENDING_GRANT_FRESH_MS = 24 * 60 * 60 * 1000;
+const PENDING_GRANT_OLD_RECHECK_MS = 60 * 60 * 1000;
 const CAMPAIGN_TABLE = 'mxqr_pro_grant_campaigns';
 const VOUCHER_TABLE = 'mxqr_pro_grant_vouchers';
 const VOUCHER_BATCH_TABLE = 'mxqr_pro_grant_voucher_batches';
@@ -153,7 +156,6 @@ const REDEMPTION_TABLE = 'mxqr_pro_grant_redemptions';
 const AUDIT_TABLE = 'mxqr_pro_grant_audit';
 const ACCOUNT_FENCE_TABLE = 'mxqr_pro_grant_account_fences';
 const ENTITLEMENT_TABLE = 'mxqr_pro_account_entitlements';
-const ACTIVE_GRANT_STATES = Object.freeze(['pending_activation', 'active', 'suspended']);
 const ENTITLEMENT_ACCOUNT_CURRENT_SQL =
   "'reserved','active','suspended','transfer_source_reserved','transfer_source_active','transfer_source_suspended'";
 const ENTITLEMENT_ROOM_RESERVED_SQL = "'reserved','active','suspended','orphaned'";
@@ -184,15 +186,7 @@ function responseJson(
 function randomId(prefix: string): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return `${prefix}${btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')}`;
-}
-
-function bytesToBase64Url(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  return `${prefix}${bytesToBase64Url(bytes)}`;
 }
 
 async function keyedDigest(secret: unknown, domain: string, value: string): Promise<string | null> {
@@ -226,11 +220,7 @@ function normalizeVoucherCode(value: unknown): string | null {
 }
 
 async function first(statement: D1StatementPort): Promise<JsonRecord | null> {
-  const value =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : property(await statement.all(), 'results');
-  const row = Array.isArray(value) ? value[0] : value;
+  const row = await statement.first();
   return isRecord(row) ? row : null;
 }
 
@@ -549,7 +539,7 @@ function normalizedRedemption(row: JsonRecord | null) {
 }
 
 function proEntitlementDb(env: unknown): D1DatabasePort | null {
-  const candidate = property(env, 'MUSIXQUARE_ADMIN_DB') || property(env, 'ADMIN_METRICS_DB');
+  const candidate = property(env, 'MUSIXQUARE_ADMIN_DB');
   return hasD1Database(candidate) ? candidate : null;
 }
 
@@ -600,6 +590,17 @@ async function accountHasCurrentProEntitlement(db: D1DatabasePort, accountId: st
   return Number(row?.current) === 1;
 }
 
+/**
+ * The entitlement store gave no answer. The caller still refuses, but as a
+ * passing failure: nothing is known about the account or the room.
+ */
+export class ProEntitlementUnavailableError extends Error {
+  constructor() {
+    super('PRO_ENTITLEMENT_UNAVAILABLE');
+    this.name = 'ProEntitlementUnavailableError';
+  }
+}
+
 async function hasCompletedOwnerEntitlementBackfill(db: D1DatabasePort) {
   const row = await first(
     db.prepare(
@@ -611,6 +612,17 @@ async function hasCompletedOwnerEntitlementBackfill(db: D1DatabasePort) {
     ),
   );
   return Number(row?.complete) === 1;
+}
+
+/** Whether the owner backfill is recorded as finished; an unreadable record is not. */
+export async function isProRoomOwnerEntitlementBackfillComplete(env: unknown): Promise<boolean> {
+  const db = proEntitlementDb(env);
+  if (!db?.prepare) return false;
+  try {
+    return await hasCompletedOwnerEntitlementBackfill(db);
+  } catch {
+    return false;
+  }
 }
 
 export async function markProRoomOwnerEntitlementBackfillComplete(
@@ -641,12 +653,14 @@ export async function markProRoomOwnerEntitlementBackfillComplete(
   }
 }
 
+/** @throws ProEntitlementUnavailableError */
 export async function canAccountReceiveProRoomEntitlement(
   env: unknown,
   input: Pick<ProGrantActivationIdentity, 'accountId'>,
 ): Promise<boolean> {
   const db = proEntitlementDb(env);
-  if (!db?.prepare || !ACCOUNT_ID_RE.test(input?.accountId || '')) return false;
+  if (!ACCOUNT_ID_RE.test(input?.accountId || '')) return false;
+  if (!db?.prepare) throw new ProEntitlementUnavailableError();
   try {
     const blocker = await first(
       db
@@ -672,7 +686,7 @@ export async function canAccountReceiveProRoomEntitlement(
     );
     return Number(blocker?.blocked || 0) === 0;
   } catch {
-    return false;
+    throw new ProEntitlementUnavailableError();
   }
 }
 
@@ -680,13 +694,15 @@ export async function canAccountReceiveProRoomEntitlement(
  * Called only after the room DO has verified the activation claim and account
  * assertion. The single conditional insert is the cross-D1 serialization
  * point; preflight authorization alone is never treated as a reservation.
+ * @throws ProEntitlementUnavailableError
  */
 export async function reserveProRoomActivationEntitlement(
   env: unknown,
   input: ProGrantActivationIdentity,
 ): Promise<boolean> {
   const db = proEntitlementDb(env);
-  if (!db?.prepare || !db?.batch || !validEntitlementIdentity(input)) return false;
+  if (!validEntitlementIdentity(input)) return false;
+  if (!db?.prepare || !db?.batch) throw new ProEntitlementUnavailableError();
   const nowMs = entitlementNow(input);
   try {
     const existing = await readExactEntitlement(db, input);
@@ -700,14 +716,7 @@ export async function reserveProRoomActivationEntitlement(
     }
 
     const sourceRef = `activation:${input.roomCode}:${input.roomGeneration}:${input.accountId}`;
-    await executeBatch(db, [
-      db
-        .prepare(
-          `INSERT INTO ${ENTITLEMENT_TABLE}
-             (account_id, room_code, room_generation, source_kind, source_ref,
-              transfer_request_id, status, created_at, updated_at)
-           SELECT ?1, ?2, ?3, 'legacy_activation', ?4, NULL, 'reserved', ?5, ?5
-            WHERE EXISTS (
+    const reservable = `EXISTS (
                     SELECT 1 FROM ${AUDIT_TABLE}
                      WHERE actor_id = '${ENTITLEMENT_BACKFILL_ACTOR}'
                        AND action = '${ENTITLEMENT_BACKFILL_ACTION}'
@@ -731,7 +740,26 @@ export async function reserveProRoomActivationEntitlement(
                     SELECT 1 FROM ${VOUCHER_TABLE}
                      WHERE room_code = ?2 AND room_generation = ?3
                        AND status = 'available'
-                  )
+                  )`;
+    await executeBatch(db, [
+      // The row of a released reservation stays, and its source is unique, so
+      // the same account takes that row again.
+      db
+        .prepare(
+          `UPDATE ${ENTITLEMENT_TABLE}
+              SET status = 'reserved', updated_at = ?5
+            WHERE source_kind = 'legacy_activation' AND source_ref = ?4
+              AND status = 'revoked'
+              AND ${reservable}`,
+        )
+        .bind(input.accountId, input.roomCode, input.roomGeneration, sourceRef, nowMs),
+      db
+        .prepare(
+          `INSERT INTO ${ENTITLEMENT_TABLE}
+             (account_id, room_code, room_generation, source_kind, source_ref,
+              transfer_request_id, status, created_at, updated_at)
+           SELECT ?1, ?2, ?3, 'legacy_activation', ?4, NULL, 'reserved', ?5, ?5
+            WHERE ${reservable}
               AND NOT EXISTS (
                     SELECT 1 FROM ${ENTITLEMENT_TABLE}
                      WHERE source_kind = 'legacy_activation' AND source_ref = ?4
@@ -742,16 +770,51 @@ export async function reserveProRoomActivationEntitlement(
     const reserved = await readExactEntitlement(db, input);
     return reserved?.source_kind === 'legacy_activation' && reserved.status === 'reserved';
   } catch {
-    try {
-      const raced = await readExactEntitlement(db, input);
-      return (
-        typeof raced?.source_kind === 'string' &&
-        ['grant', 'legacy_activation'].includes(raced.source_kind) &&
-        raced.status === 'reserved'
-      );
-    } catch {
-      return false;
+    // The write may have committed although its answer was lost. Without the
+    // row, nothing says why there is none.
+    const raced = await readExactEntitlement(db, input).catch(() => null);
+    if (
+      typeof raced?.source_kind === 'string' &&
+      ['grant', 'legacy_activation'].includes(raced.source_kind) &&
+      raced.status === 'reserved'
+    ) {
+      return true;
     }
+    throw new ProEntitlementUnavailableError();
+  }
+}
+
+/**
+ * Give up a reservation that an unfinished first activation left behind, also
+ * when its account was deleted since. Only the room object may call this, after
+ * it confirmed under its mutation lock that the room is still not activated. A
+ * voucher grant keeps its room.
+ */
+export async function releaseProRoomActivationReservation(
+  env: unknown,
+  input: { roomCode: string; roomGeneration: number; nowMs?: number },
+): Promise<boolean> {
+  const db = proEntitlementDb(env);
+  if (
+    !db?.prepare ||
+    !ROOM_CODE_RE.test(input?.roomCode || '') ||
+    !isProRoomGeneration(input?.roomGeneration)
+  ) {
+    return false;
+  }
+  try {
+    await db
+      .prepare(
+        `UPDATE ${ENTITLEMENT_TABLE}
+            SET status = 'revoked', updated_at = ?3
+          WHERE room_code = ?1 AND room_generation = ?2
+            AND source_kind = 'legacy_activation' AND status IN ('reserved', 'orphaned')`,
+      )
+      .bind(input.roomCode, input.roomGeneration, entitlementNow(input))
+      .run();
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -1112,19 +1175,19 @@ function ownershipTransferTargetMatches(
   );
 }
 
+/** @throws ProEntitlementUnavailableError */
 export async function reserveProRoomOwnershipTransferEntitlement(
   env: unknown,
   input: ProRoomOwnershipTransferEntitlementIdentity,
 ): Promise<boolean> {
   const db = proEntitlementDb(env);
   if (
-    !db?.prepare ||
-    !db?.batch ||
     !validEntitlementIdentity(input, 'targetAccountId') ||
     !REQUEST_ID_RE.test(input?.requestId || '')
   ) {
     return false;
   }
+  if (!db?.prepare || !db?.batch) throw new ProEntitlementUnavailableError();
   const nowMs = entitlementNow(input);
   try {
     const existing = await readOwnershipTransferTarget(db, input);
@@ -1252,16 +1315,15 @@ export async function reserveProRoomOwnershipTransferEntitlement(
     const reserved = await readOwnershipTransferTarget(db, input);
     return ownershipTransferTargetMatches(reserved, input) && reserved?.status === 'reserved';
   } catch {
-    try {
-      const raced = await readOwnershipTransferTarget(db, input);
-      return (
-        ownershipTransferTargetMatches(raced, input) &&
-        typeof raced?.status === 'string' &&
-        ['reserved', 'active'].includes(raced.status)
-      );
-    } catch {
-      return false;
+    const raced = await readOwnershipTransferTarget(db, input).catch(() => null);
+    if (
+      ownershipTransferTargetMatches(raced, input) &&
+      typeof raced?.status === 'string' &&
+      ['reserved', 'active'].includes(raced.status)
+    ) {
+      return true;
     }
+    throw new ProEntitlementUnavailableError();
   }
 }
 
@@ -1690,6 +1752,8 @@ export async function reconcileProGrantLifecycle(
   const nowMs = Date.now();
   let rows;
   try {
+    // Fresh and old grants take turns within one page, so neither group can
+    // keep the other from being checked.
     rows = await all(
       db
         .prepare(
@@ -1701,9 +1765,13 @@ export async function reconcileProGrantLifecycle(
                ON registry.room_code = allocation.room_code
               AND registry.room_generation = allocation.room_generation
             WHERE grant.status = 'pending_activation' AND allocation.status = 'reserved'
-            ORDER BY grant.updated_at ASC, grant.grant_id ASC LIMIT ?1`,
+              AND (grant.created_at > ?2 OR grant.updated_at <= ?3)
+            ORDER BY ROW_NUMBER() OVER (
+                       PARTITION BY grant.created_at > ?2
+                       ORDER BY grant.updated_at ASC, grant.grant_id ASC
+                     ) ASC, grant.updated_at ASC, grant.grant_id ASC LIMIT ?1`,
         )
-        .bind(limit),
+        .bind(limit, nowMs - PENDING_GRANT_FRESH_MS, nowMs - PENDING_GRANT_OLD_RECHECK_MS),
     );
   } catch {
     return { configured: false, checked: 0, finalized: 0, orphaned: 0 };
@@ -1779,15 +1847,15 @@ export async function reconcileProGrantLifecycle(
   return result;
 }
 
+/** @throws ProEntitlementUnavailableError */
 export async function hasReservedProGrantAllocation(
   env: unknown,
   roomCode: string,
   roomGeneration: number,
 ): Promise<boolean> {
   const db = proEntitlementDb(env);
-  if (!db?.prepare || !ROOM_CODE_RE.test(roomCode || '') || !isProRoomGeneration(roomGeneration)) {
-    return true;
-  }
+  if (!ROOM_CODE_RE.test(roomCode || '') || !isProRoomGeneration(roomGeneration)) return true;
+  if (!db?.prepare) throw new ProEntitlementUnavailableError();
   try {
     const row = await first(
       db
@@ -1811,23 +1879,24 @@ export async function hasReservedProGrantAllocation(
   } catch {
     // Missing grant schema during a matched rollout is an unavailable
     // authorization decision, never proof that a reserved room is free.
-    return true;
+    throw new ProEntitlementUnavailableError();
   }
 }
 
+/** @throws ProEntitlementUnavailableError */
 export async function authorizeProGrantActivation(
   env: unknown,
   input: Pick<ProGrantActivationIdentity, 'accountId' | 'roomCode' | 'roomGeneration'>,
 ): Promise<boolean> {
   const db = proEntitlementDb(env);
   if (
-    !db?.prepare ||
     !ACCOUNT_ID_RE.test(input?.accountId || '') ||
     !ROOM_CODE_RE.test(input?.roomCode || '') ||
     !isProRoomGeneration(input?.roomGeneration)
   ) {
     return false;
   }
+  if (!db?.prepare) throw new ProEntitlementUnavailableError();
   try {
     const conflict = await first(
       db
@@ -1878,7 +1947,7 @@ export async function authorizeProGrantActivation(
     );
     return Number(blocker?.blocked || 0) === 0;
   } catch {
-    return false;
+    throw new ProEntitlementUnavailableError();
   }
 }
 
@@ -2149,8 +2218,8 @@ async function redeemVoucher(
         .prepare(
           `INSERT INTO ${REDEMPTION_TABLE}
              (redemption_id, campaign_id, voucher_id, grant_id, account_id,
-              status, claim_generation, created_at, updated_at)
-             SELECT ?1, ?2, ?3, ?4, ?5, 'redeemed', NULL, ?6, ?6
+              status, created_at, updated_at)
+             SELECT ?1, ?2, ?3, ?4, ?5, 'redeemed', ?6, ?6
              WHERE EXISTS (SELECT 1 FROM ${GRANT_TABLE} WHERE grant_id = ?4)
                AND EXISTS (SELECT 1 FROM ${ALLOCATION_TABLE} WHERE grant_id = ?4)
                AND EXISTS (
@@ -3014,5 +3083,3 @@ export async function handleProGrantAdminRequest(
   }
   return responseJson({ error: 'NOT_FOUND' }, 404);
 }
-
-export const PRO_GRANT_ACTIVE_STATES = ACTIVE_GRANT_STATES;

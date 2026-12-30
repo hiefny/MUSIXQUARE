@@ -1,13 +1,13 @@
 /**
- * Cloudflare Realtime SFU bridge for remote and bounded-overflow system-audio guests.
+ * Cloudflare Realtime SFU bridge for the system-audio guests whose direct call failed.
  *
  * The active transport stays responsible for presence/control. This module only moves the
  * host's original stereo system-audio MediaStreamTrack through Cloudflare
- * Realtime. Small LAN rooms keep direct calls; overflow LAN guests and large
- * rooms use SFU.
+ * Realtime. Every guest, LAN or remote, gets a direct call first.
  */
 
 import { log } from '../core/log.ts';
+import { createRandomUuid } from '../core/random-id.ts';
 import { fetchWithCapability, isCapabilityChallengeCancelled } from '../core/capability.ts';
 import { bus } from '../core/events.ts';
 import { getState } from '../core/state.ts';
@@ -88,7 +88,6 @@ interface RealtimeResponse {
   sessionId?: string;
   sessionOwnerToken?: string;
   sessionDescription?: RealtimeSessionDescription;
-  requiresImmediateRenegotiation?: boolean;
   tracks?: RealtimeTrack[];
 }
 
@@ -199,14 +198,12 @@ export function getSystemAudioSfuDebugSnapshot() {
 
 function buildCorrelationId(prefix: string): string {
   const room = getState('network.sessionCode') || getState('network.lastJoinCode') || 'session';
-  const id = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : String(Date.now());
-  return `${prefix}-${room}-${id}`.slice(0, 128);
+  return `${prefix}-${room}-${createRandomUuid()}`.slice(0, 128);
 }
 
 function buildTrackName(): string {
   const room = getState('network.sessionCode') || 'session';
-  const id = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : String(Date.now());
-  return `mxqr-system-audio-${room}-stereo-${id}`.slice(0, 160);
+  return `mxqr-system-audio-${room}-stereo-${createRandomUuid()}`.slice(0, 160);
 }
 
 function primeWindowsSfuAudioDecoder(track: MediaStreamTrack): void {
@@ -731,15 +728,12 @@ function handleCurrentHostSfuFailure(reason: string): void {
   stopPendingSfuPeers();
 }
 
-function cleanupHostSfu(
-  options: { closeRemoteTracks?: boolean; resetFailureState?: boolean } = {},
-): void {
-  const { closeRemoteTracks = true, resetFailureState = true } = options;
+function cleanupHostSfu({ resetFailureState = true } = {}): void {
   hostPublishEpoch += 1;
   hostPublishAbortController?.abort();
   hostPublishAbortController = null;
 
-  if (closeRemoteTracks && hostSessionId && hostPublishedTrack) {
+  if (hostSessionId && hostPublishedTrack) {
     closeOwnedRealtimeTracks(
       hostSessionId,
       hostSessionOwnerToken,
@@ -1230,11 +1224,11 @@ function publishToEligiblePeer(peerId: string): void {
     return;
   }
 
-  // A remote-only SFU outage may already have consumed the eight direct
-  // fallback slots. If a LAN participant then joins, spend the same
-  // single bounded retry on an all-audience publication instead of leaving
-  // that participant behind the receive watchdog. Existing fallback calls are
-  // route-frozen and excluded from the publication.
+  // The SFU already failed for this share. When the direct call of a LAN
+  // participant fails after that, spend the single bounded retry on an
+  // all-audience publication instead of leaving that participant behind the
+  // receive watchdog. Fallback calls to remote guests are route-frozen and
+  // excluded from the publication.
   if (hostSfuUnavailable && getFrozenSystemAudioSfuAudience(peerId) === 'all') {
     if (hostRetryPending) return;
     if (!beginBoundedHostRetry(0, true)) stopPendingSfuPeers();

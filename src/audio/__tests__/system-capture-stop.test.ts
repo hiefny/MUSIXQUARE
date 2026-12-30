@@ -104,8 +104,6 @@ const proAudio = vi.hoisted(() => ({
     ownerParticipantId: null as string | null,
     isLocalOwner: false,
     localRequestPending: false,
-    canStart: true,
-    canStop: false,
     claimExpiresAt: null as number | null,
     liveExpiresAt: null as number | null,
     publication: null as ProRoomSystemAudioPublication | null,
@@ -123,7 +121,7 @@ const proAudio = vi.hoisted(() => ({
 }));
 
 const transport = vi.hoisted(() => ({
-  stopAllMediaAsync: vi.fn(async () => true),
+  stopAllMediaAsync: vi.fn(async () => {}),
   getTrackPosition: vi.fn(() => 0),
 }));
 
@@ -385,8 +383,6 @@ beforeEach(() => {
     ownerParticipantId: null,
     isLocalOwner: false,
     localRequestPending: false,
-    canStart: true,
-    canStop: false,
     claimExpiresAt: null,
     liveExpiresAt: null,
     publication: null,
@@ -415,7 +411,7 @@ beforeEach(() => {
     },
   });
   proAudio.release.mockResolvedValue(null);
-  transport.stopAllMediaAsync.mockResolvedValue(true);
+  transport.stopAllMediaAsync.mockResolvedValue(undefined);
   transport.getTrackPosition.mockReturnValue(0);
   transfer.beginPendingBroadcastSuspension.mockReturnValue(transfer.suspension);
   setState('network.appRole', 'host');
@@ -793,10 +789,10 @@ describe('stopSystemAudioCapture restore semantics (SA-02)', () => {
 
   it('restores a stopped standard-room owner and isolates a later start from stale ended events', async () => {
     const restoreSpy = preparePriorYouTubePlayback();
-    let settleStop!: (stopped: boolean) => void;
+    let settleStop!: () => void;
     transport.stopAllMediaAsync.mockImplementationOnce(
       () =>
-        new Promise<boolean>((resolve) => {
+        new Promise<void>((resolve) => {
           settleStop = resolve;
         }),
     );
@@ -811,7 +807,7 @@ describe('stopSystemAudioCapture restore semantics (SA-02)', () => {
     await vi.waitFor(() => expect(transport.stopAllMediaAsync).toHaveBeenCalledOnce());
     setPlaybackIdle();
     firstCapture.dispatchEnded();
-    settleStop(true);
+    settleStop();
     await firstStart;
 
     expect(commonStopSpy).not.toHaveBeenCalled();
@@ -1427,7 +1423,6 @@ describe('system audio start failure rollback', () => {
           await Promise.resolve();
           if (ending.startsWith('the capture')) lastDisplayCapture!.dispatchEnded();
           else bus.emit(signal);
-          return true;
         });
       }
       if (ending.endsWith('during the publication')) {
@@ -1806,7 +1801,6 @@ describe('system audio operating-cost limits', () => {
       phase: 'live',
       generation: 7,
       ownerParticipantId: 'member-2',
-      canStart: false,
     });
     proAudio.ownerName = 'Peer 2';
     const getDisplayMedia = stubDisplayMedia();
@@ -1824,7 +1818,7 @@ describe('system audio operating-cost limits', () => {
     'asks to wait, without naming this person, while the room still holds their own %s lease',
     async (phase) => {
       setProRoom();
-      Object.assign(proAudio.view, { phase, isLocalOwner: true, canStart: false });
+      Object.assign(proAudio.view, { phase, isLocalOwner: true });
       proAudio.ownerName = 'Peer 1';
       const getDisplayMedia = stubDisplayMedia();
       const toasts = vi.fn();
@@ -1887,10 +1881,10 @@ describe('system audio operating-cost limits', () => {
   });
 
   it('discards the suspended broadcast only after previous media teardown commits', async () => {
-    let settleStop!: (stopped: boolean) => void;
+    let settleStop!: () => void;
     transport.stopAllMediaAsync.mockImplementationOnce(
       () =>
-        new Promise<boolean>((resolve) => {
+        new Promise<void>((resolve) => {
           settleStop = resolve;
         }),
     );
@@ -1903,7 +1897,7 @@ describe('system audio operating-cost limits', () => {
     expect(transfer.resumePendingBroadcastSuspension).not.toHaveBeenCalled();
     expect(transfer.holdCurrentFileTransfers).not.toHaveBeenCalled();
 
-    settleStop(true);
+    settleStop();
     await startPromise;
 
     expect(transfer.discardPendingBroadcastSuspension).toHaveBeenCalledOnce();
@@ -1913,26 +1907,11 @@ describe('system audio operating-cost limits', () => {
     expect(transfer.holdCurrentFileTransfers).toHaveBeenCalledOnce();
   });
 
-  it('resumes the suspended broadcast when previous media teardown cannot commit', async () => {
-    transport.stopAllMediaAsync.mockResolvedValueOnce(false);
-    stubDisplayMedia();
-
-    await startSystemAudioCapture();
-
-    expect(transfer.beginPendingBroadcastSuspension).toHaveBeenCalledTimes(1);
-    expect(transfer.resumePendingBroadcastSuspension).toHaveBeenCalledOnce();
-    expect(transfer.resumePendingBroadcastSuspension).toHaveBeenCalledWith(transfer.suspension);
-    expect(transfer.discardPendingBroadcastSuspension).not.toHaveBeenCalled();
-    expect(transfer.cancelOutgoingFileTransfers).not.toHaveBeenCalled();
-    expect(transfer.holdCurrentFileTransfers).not.toHaveBeenCalled();
-    expect(isSystemAudioActive()).toBe(false);
-  });
-
   it('does not resurrect a capture cancelled while previous media teardown is pending', async () => {
-    let settleStop!: (stopped: boolean) => void;
+    let settleStop!: () => void;
     transport.stopAllMediaAsync.mockImplementationOnce(
       () =>
-        new Promise<boolean>((resolve) => {
+        new Promise<void>((resolve) => {
           settleStop = resolve;
         }),
     );
@@ -1943,7 +1922,7 @@ describe('system audio operating-cost limits', () => {
     const startPromise = startSystemAudioCapture();
     await vi.waitFor(() => expect(transport.stopAllMediaAsync).toHaveBeenCalledTimes(1));
     bus.emit('system-audio:force-stop');
-    settleStop(true);
+    settleStop();
     await startPromise;
 
     expect(lastDisplayCapture?.track.stop).toHaveBeenCalledTimes(1);
@@ -1953,10 +1932,10 @@ describe('system audio operating-cost limits', () => {
 
   it('rechecks standard coordinator authority after previous media teardown', async () => {
     const restoreSpy = preparePriorYouTubePlayback();
-    let settleStop!: (stopped: boolean) => void;
+    let settleStop!: () => void;
     transport.stopAllMediaAsync.mockImplementationOnce(
       () =>
-        new Promise<boolean>((resolve) => {
+        new Promise<void>((resolve) => {
           settleStop = resolve;
         }),
     );
@@ -1972,7 +1951,7 @@ describe('system audio operating-cost limits', () => {
       open: true,
     } as DataConnection);
     setPlaybackIdle();
-    settleStop(true);
+    settleStop();
     await startPromise;
 
     expect(lastDisplayCapture?.track.stop).toHaveBeenCalledTimes(1);
@@ -1996,10 +1975,10 @@ describe('system audio operating-cost limits', () => {
       capabilities: ['playback.control'],
     });
     const restoreSpy = preparePriorYouTubePlayback();
-    let settleStop!: (stopped: boolean) => void;
+    let settleStop!: () => void;
     transport.stopAllMediaAsync.mockImplementationOnce(
       () =>
-        new Promise<boolean>((resolve) => {
+        new Promise<void>((resolve) => {
           settleStop = resolve;
         }),
     );
@@ -2009,7 +1988,7 @@ describe('system audio operating-cost limits', () => {
     await vi.waitFor(() => expect(transport.stopAllMediaAsync).toHaveBeenCalledTimes(1));
     proAudio.coordinatorCompatible = false;
     setPlaybackIdle();
-    settleStop(true);
+    settleStop();
     await startPromise;
 
     expect(lastDisplayCapture?.track.stop).toHaveBeenCalledTimes(1);
@@ -2027,10 +2006,10 @@ describe('system audio operating-cost limits', () => {
     setState('player.pausedAt', 5);
     transport.getTrackPosition.mockReturnValue(44.5);
     setConnectedGuests(MAX_SYSTEM_AUDIO_DEVICES - 1);
-    let settleStop!: (stopped: boolean) => void;
+    let settleStop!: () => void;
     transport.stopAllMediaAsync.mockImplementationOnce(
       () =>
-        new Promise<boolean>((resolve) => {
+        new Promise<void>((resolve) => {
           settleStop = resolve;
         }),
     );
@@ -2040,7 +2019,7 @@ describe('system audio operating-cost limits', () => {
     await vi.waitFor(() => expect(transport.stopAllMediaAsync).toHaveBeenCalledTimes(1));
     const peers = setConnectedGuests(MAX_SYSTEM_AUDIO_DEVICES);
     setPlaybackIdle();
-    settleStop(true);
+    settleStop();
     await startPromise;
 
     expect(isSystemAudioActive()).toBe(false);
@@ -2077,10 +2056,10 @@ describe('system audio operating-cost limits', () => {
     setState('player.pausedAt', 5);
     transport.getTrackPosition.mockReturnValue(28.25);
     setConnectedGuests(MAX_SYSTEM_AUDIO_DEVICES - 1);
-    let settleStop!: (stopped: boolean) => void;
+    let settleStop!: () => void;
     transport.stopAllMediaAsync.mockImplementationOnce(
       () =>
-        new Promise<boolean>((resolve) => {
+        new Promise<void>((resolve) => {
           settleStop = resolve;
         }),
     );
@@ -2091,7 +2070,7 @@ describe('system audio operating-cost limits', () => {
     const peers = setConnectedGuests(MAX_SYSTEM_AUDIO_DEVICES);
     setState('player.pausedAt', 0);
     setPlaybackIdle();
-    settleStop(true);
+    settleStop();
     await startPromise;
 
     expect(isSystemAudioActive()).toBe(false);
@@ -2117,10 +2096,10 @@ describe('system audio operating-cost limits', () => {
     setState('network.myId', 'host-room-a');
     const restoreSpy = preparePriorYouTubePlayback();
     setConnectedGuests(MAX_SYSTEM_AUDIO_DEVICES - 1);
-    let settleStop!: (stopped: boolean) => void;
+    let settleStop!: () => void;
     transport.stopAllMediaAsync.mockImplementationOnce(
       () =>
-        new Promise<boolean>((resolve) => {
+        new Promise<void>((resolve) => {
           settleStop = resolve;
         }),
     );
@@ -2132,34 +2111,13 @@ describe('system audio operating-cost limits', () => {
     setState('network.myId', 'host-room-b');
     setConnectedGuests(MAX_SYSTEM_AUDIO_DEVICES);
     setPlaybackIdle();
-    settleStop(true);
+    settleStop();
     await startPromise;
 
     expect(isSystemAudioActive()).toBe(false);
     expect(restoreSpy).not.toHaveBeenCalled();
     expect(getState('playback.mode')).toBeNull();
     expect(getState('playback.activity')).toBe('idle');
-  });
-
-  it('releases a PRO lease when previous media teardown cannot commit', async () => {
-    setState('room.context', {
-      kind: 'pro',
-      roomId: '000001',
-      role: 'member',
-      coordinatorId: 'host-1',
-      epoch: 1,
-      snapshotRevision: 1,
-      capabilities: ['playback.control'],
-    });
-    transport.stopAllMediaAsync.mockResolvedValueOnce(false);
-    stubDisplayMedia();
-
-    await startSystemAudioCapture();
-
-    expect(lastDisplayCapture?.track.stop).toHaveBeenCalledTimes(1);
-    expect(proAudio.release).toHaveBeenCalledTimes(1);
-    expect(proAudio.publish).not.toHaveBeenCalled();
-    expect(isSystemAudioActive()).toBe(false);
   });
 
   it('does not resurrect a capture whose native picker resolves after stop', async () => {
@@ -2364,8 +2322,6 @@ describe('system audio operating-cost limits', () => {
       generation: 1,
       ownerParticipantId: 'member-1',
       isLocalOwner: true,
-      canStart: false,
-      canStop: true,
       liveExpiresAt: promotedExpiresAt,
       publication: {
         publicationId: 'publication-promoted-1',
@@ -2383,8 +2339,6 @@ describe('system audio operating-cost limits', () => {
         ownerParticipantId: 'member-1',
         isLocalOwner: true,
         localRequestPending: false,
-        canStart: false,
-        canStop: true,
         claimExpiresAt: null,
         liveExpiresAt: promotedExpiresAt,
       },
@@ -2718,7 +2672,7 @@ describe('capture start pending and settlement', () => {
       setProRoom();
       proAudio.ownerName = 'Peer 1';
       const fail = async (): Promise<never> => {
-        Object.assign(proAudio.view, { phase: 'preparing', isLocalOwner: true, canStart: false });
+        Object.assign(proAudio.view, { phase: 'preparing', isLocalOwner: true });
         throw new Error('network unavailable');
       };
       if (step === 'lease') proAudio.acquire.mockImplementationOnce(fail);
@@ -2966,7 +2920,6 @@ describe('capture start pending and settlement', () => {
     bus.on('system-audio:start-captured', captured);
     transport.stopAllMediaAsync.mockImplementationOnce(async () => {
       order.push('previous media stopped');
-      return true;
     });
     bus.on('system-audio:streams-ready', () => order.push('share on'));
     bus.on('system-audio:start-settled', ({ started }) => {
@@ -3563,9 +3516,8 @@ describe('capture start pending and settlement', () => {
     // arrives before the attempt hears it return.
     transport.stopAllMediaAsync.mockImplementationOnce(
       async (options?: Parameters<typeof actualTransport.stopAllMediaAsync>[0]) => {
-        const stopped = await actualTransport.stopAllMediaAsync(options);
+        await actualTransport.stopAllMediaAsync(options);
         bus.emit('system-audio:force-stop');
-        return stopped;
       },
     );
     stubDisplayMedia();
@@ -3685,7 +3637,6 @@ describe('capture start pending and settlement', () => {
     if (whileStopping) {
       transport.stopAllMediaAsync.mockImplementationOnce(async () => {
         whileStopping();
-        return true;
       });
     }
     const settled = observeSettlements();

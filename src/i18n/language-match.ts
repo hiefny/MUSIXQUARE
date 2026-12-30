@@ -3,7 +3,7 @@
  * visitor sees both in the same language. Pure: callers pass the tags.
  */
 
-import { LANGUAGE_OPTIONS, type LanguageCode } from './locales.ts';
+import { languageFromAlias, LANGUAGE_OPTIONS, type LanguageCode } from './locales.ts';
 
 type LanguagePreferences = Partial<Pick<Navigator, 'language' | 'languages'>>;
 
@@ -31,14 +31,10 @@ export function matchLanguage(value: string | null | undefined): LanguageCode | 
 
   if (normalized === 'pt-br' || normalized.startsWith('pt-br-')) return 'pt-br';
   if (normalized === 'pt' || normalized.startsWith('pt-')) return 'pt-br';
-  if (normalized === 'in' || normalized.startsWith('in-')) return 'id';
-  if (normalized === 'iw' || normalized.startsWith('iw-')) return 'he';
-  if (normalized === 'no' || normalized.startsWith('no-')) return 'nb';
-  if (normalized === 'tl' || normalized.startsWith('tl-')) return 'fil';
 
-  const primary = normalized.split('-')[0];
+  const primary = normalized.split('-')[0] ?? '';
   if (LANGUAGE_OPTIONS.some((lang) => lang.code === primary)) return primary as LanguageCode;
-  return null;
+  return languageFromAlias(primary);
 }
 
 /** The first supported browser preference, in order, or English. */

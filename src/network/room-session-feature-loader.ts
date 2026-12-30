@@ -6,6 +6,7 @@
 
 import { bus } from '../core/events.ts';
 import { createLazyFeatureLoadError } from '../core/lazy-feature-failure.ts';
+import { raceWithAbortSignal } from '../core/request-lifetime.ts';
 import { prepareSyncFlightRecorder } from '../diagnostics/sync-flight-recorder-loader.ts';
 
 let loadFlight: Promise<void> | null = null;
@@ -13,31 +14,6 @@ let loadFailure: Error | null = null;
 
 function abortReason(signal: AbortSignal): unknown {
   return signal.reason ?? new DOMException('Room session setup cancelled', 'AbortError');
-}
-
-function waitForCaller(load: Promise<void>, signal?: AbortSignal): Promise<void> {
-  if (!signal) return load;
-  if (signal.aborted) return Promise.reject(abortReason(signal));
-
-  return new Promise<void>((resolve, reject) => {
-    const onAbort = (): void => {
-      cleanup();
-      reject(abortReason(signal));
-    };
-    const cleanup = (): void => signal.removeEventListener('abort', onAbort);
-
-    signal.addEventListener('abort', onAbort, { once: true });
-    void load.then(
-      () => {
-        cleanup();
-        resolve();
-      },
-      (error: unknown) => {
-        cleanup();
-        reject(error);
-      },
-    );
-  });
 }
 
 export function prepareRoomSessionFeatures(signal?: AbortSignal): Promise<void> {
@@ -58,5 +34,5 @@ export function prepareRoomSessionFeatures(signal?: AbortSignal): Promise<void> 
       bus.emit('app:lazy-feature-load-failed', 'room-session', error);
       throw error;
     });
-  return waitForCaller(loadFlight, signal);
+  return signal ? raceWithAbortSignal(loadFlight, signal, undefined, abortReason) : loadFlight;
 }

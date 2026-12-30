@@ -40,13 +40,10 @@ const fi: Record<I18nKey, string> = {
   'common.pause': 'Keskeytä',
   'setup.carousel_pause': 'Keskeytä diojen automaattinen vaihtuminen',
   'setup.carousel_dot_aria': 'Dia {{current}} (yhteensä {{total}})',
-  'common.message': 'Viesti',
   'common.mix': 'Miksaus',
   'common.wait': 'Odota…',
   'common.guest': 'Vieras',
   'common.help': 'Ohje',
-  'common.increase': 'Lisää',
-  'common.decrease': 'Vähennä',
   'common.done': 'Valmis',
   'common.sync': 'Synkronoi',
   'common.on': 'Käytössä',
@@ -168,7 +165,6 @@ const fi: Record<I18nKey, string> = {
   'player.select_media': 'Valitse toistettava media',
   'player.play_together': 'Toista synkronoidusti',
   'player.play_speakers': 'Käytä kaiuttimena',
-  'player.auto_sync_label': 'Automaattinen (ms)',
   'player.manual_sync_label': 'Manuaalinen synkronointi (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -205,13 +201,11 @@ const fi: Record<I18nKey, string> = {
   'playlist.copy_action': 'Kopioi',
   'playlist.move_action': 'Siirrä',
   'playlist.video_fallback': 'Ladataan…',
-  'playlist.track_fallback': 'Kappale {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Lataa koko kappalelista aloittamalla toisto',
   'playlist.host_answer_pending': 'Odotetaan isäntälaitteen vastausta',
   'playlist.queue_full': 'Soittolista on täynnä',
   'playlist.mutation_retry': 'Soittolista muuttui\nYritä uudelleen',
-  'transfer.host_busy': 'Isäntä käsittelee toista tiedostoa\nYritä pian uudelleen',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Sijoita laite keskelle',
@@ -241,9 +235,6 @@ const fi: Record<I18nKey, string> = {
     'Ota ilmoitus-, liittymis-, poistumis- ja kosketusäänet käyttöön tai poista ne käytöstä.',
   'settings.reverb_desc': 'Säädä äänen kaikua ja resonanssia.',
   'settings.eq_desc': 'Säädä äänen sävyä. Käytä yhdessä äänenvoimakkuuden säädön kanssa.',
-  'settings.surround_desc': 'Lisää kanavien erottelua ja tee äänestä ympäröivämpi.',
-  'settings.bass_desc': 'Luo matalia taajuuksia voimakkaampaa vaikutelmaa varten.',
-  'settings.exciter_desc': 'Luo erittäin korkeita taajuuksia selkeyden lisäämiseksi.',
   'settings.role_center_desc': 'Tämä laite toimii keskikaiuttimena.\nSijoita se keskelle.',
   'settings.role_left_desc': 'Tämä laite toimii vasempana kaiuttimena.\nSijoita se vasemmalle.',
   'settings.role_right_desc': 'Tämä laite toimii oikeana kaiuttimena.\nSijoita se oikealle.',
@@ -283,9 +274,6 @@ const fi: Record<I18nKey, string> = {
   'settings.eq_off': 'Ei käytössä',
   'settings.lowpass': 'Alipäästö',
   'settings.highpass': 'Ylipäästö',
-  'settings.surround_title': 'Virtuaalinen tilaääni',
-  'settings.bass_title': 'Virtuaalinen basso',
-  'settings.exciter_title': 'Virtuaalinen diskantti',
   'settings.subwoofer_adjust': 'Bassokaiuttimen rajataajuus',
   'settings.subwoofer_cutoff': 'Bassokaiuttimen rajataajuus',
   'settings.default_0pct': 'Oletus 0 %',
@@ -324,7 +312,6 @@ const fi: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Hallitse toistoa',
   'connect.permission_members_kick': 'Poista jäseniä',
   'connect.permission_chat_notice': 'Julkaise chat-ilmoituksia',
-  'connect.permission_inherited': 'Sisältyy',
   'connect.kick_member_message': 'Poistetaanko kaikki nimellä {{name}} yhdistetyt laitteet?',
   'connect.device_toggle': 'Käyttäjän {{name}} yhdistetyt laitteet',
   'connect.device_label': 'Laite: {{platform}} ({{code}})',
@@ -336,7 +323,6 @@ const fi: Record<I18nKey, string> = {
   'connect.kick_title': 'Poista laite',
   'connect.kick_message': 'Poistetaanko {{name}} istunnosta?',
   'connect.kick_yes': 'Poista',
-  'connect.kick_no': 'Ei',
   'connect.kicked_title': 'Poistettu',
   'connect.kicked_message': 'Isäntä tai ylläpitäjä poisti sinut.',
   'connect.copy_invite_link': 'Kopioi kutsulinkki',
@@ -355,7 +341,6 @@ const fi: Record<I18nKey, string> = {
     'Isäntä asetti huoneelle salasanan. Anna se, niin voit liittyä uudelleen.',
   'connect.pin_changed_removed_message':
     'Isäntä vaihtoi huoneen salasanan. Anna uusi salasana, niin voit liittyä uudelleen.',
-  'connect.signaling_healthy': 'Huonepalvelin on käytettävissä',
   'connect.signaling_expired': 'Huoneyhteys päättyi',
   'connect.signaling_expired_detail':
     'Aika yhdistää tähän huoneeseen uudelleen on päättynyt.\nNykyinen toisto jatkuu. Jos liityt uudelleen, yhteytesi nykyiseen istuntoon katkaistaan ja toisto pysähtyy.',
@@ -363,15 +348,10 @@ const fi: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Yhdistetään uudelleen…',
   'connect.signaling_failed': 'Palvelinyhteys epäonnistui',
   'connect.signaling_recover_action': 'Yhdistä taas',
-  'connect.signaling_recovery_wait': 'Tarkistetaan huonepalvelin uudelleen.',
-  'connect.signaling_reconnecting': 'Yhdistetään uudelleen huonepalvelimeen · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Yhteys huonepalvelimeen palautui.',
   'connect.signaling_exhausted':
     'Huonepalvelin ei vastaa.\nUudet osallistujat eivät voi muodostaa yhteyttä.',
   'connect.signaling_exhausted_device': 'Huonepalvelin ei vastaa.\nTarkista internetyhteys.',
   'connect.signaling_retry': 'Yritä taas',
-  'connect.signaling_restart': 'Käynnistä istunto uudelleen',
-  'connect.signaling_new_room': 'Luo uusi huone',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'Luo huone',
@@ -384,9 +364,6 @@ const fi: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Voit avata esittelyn milloin tahansa Ohje-välilehdeltä',
   'demo.track_info': 'Kappaleen tiedot',
   'demo.exit': 'Poistu esittelystä',
-  'demo.credit': 'Esittelykappale',
-  'demo.role_title': 'Aseta tämän laitteen rooli',
-  'demo.effects_title': 'Kokeile tehosteita',
   'demo.reverb': 'Kaiku',
   'demo.bass_boost': 'Lisäbasso',
   'demo.treble_boost': 'Lisädiskantti',
@@ -420,8 +397,6 @@ const fi: Record<I18nKey, string> = {
   'setup.change_later': 'Voit muuttaa tätä milloin tahansa Asetuksissa.',
   'setup.welcome_title': 'Tervetuloa',
   'setup.join_session_subtitle': 'Olet liittymässä istuntoon {{code}}.',
-  'setup.select_role': 'Valitse rooli',
-  'setup.select_role_alt': 'Valitse rooli',
   'setup.greeting': 'Hei!',
   'setup.hello_select_role': 'Luo huone tai liity huoneeseen.',
   'setup.enter_code': 'Anna 6-numeroinen kutsukoodi',
@@ -443,7 +418,6 @@ const fi: Record<I18nKey, string> = {
   'help.need_help': 'Tarvitsetko apua?',
   'help.install_app': 'Asenna verkkosovellus',
   'help.local_recommended': 'Lähiverkkoa suositellaan',
-  'help.connect_all_wifi': 'Saman verkon yhteydet ovat luotettavimpia',
   'help.local_file': 'Valitse paikallinen tiedosto',
   'help.load_local': 'Paikallinen tiedosto',
   'help.youtube_compat': 'YouTube',
@@ -451,7 +425,6 @@ const fi: Record<I18nKey, string> = {
     'YouTube-tilassa rooliasetukset ja äänitehosteet eivät ole käytettävissä.',
   'help.media_synced_detail':
     'Valittu media toistetaan samanaikaisesti kaikilla yhdistetyillä laitteilla.',
-  'help.wifi_hotspot': 'Myös yhteyspiste voi liittää kaikki samaan verkkoon',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
@@ -481,11 +454,9 @@ const fi: Record<I18nKey, string> = {
   'chat.notice_close_message': 'Jos poistat ilmoituksen kaikilta, se katoaa myös muiden näytöiltä.',
   'chat.notice_close_here': 'Vain omalta näytöltäni',
   'chat.notice_close_everyone': 'Poista kaikilta',
-  'chat.system_sender': 'JÄRJESTELMÄ',
   'chat.bot_unavailable': 'Botti on käytettävissä vain PRO-huoneissa',
   'chat.bot_processing': 'BOT käsittelee pyyntöä…',
   'chat.bot_busy': 'Lähetä se uudelleen, kun nykyinen pyyntö on valmis',
-  'chat.bot_completed': 'BOT-pyyntö valmistui',
   'chat.bot_failed': 'BOT ei pystynyt suorittamaan pyyntöä',
   'chat.bot_no_results': 'Sopivaa kappaletta ei löytynyt',
   'chat.bot_not_run': 'En suorittanut pyyntöä',
@@ -597,7 +568,6 @@ const fi: Record<I18nKey, string> = {
   'chat.copy_hint': 'Kopioi tämä chat-viesti painamalla Enter',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'Anna YouTube-linkki',
   'youtube.enter_source': 'YouTube-linkki tai hakusana',
   'youtube.enter_link_prompt': 'Anna YouTube-linkki tai hakusana',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -611,7 +581,6 @@ const fi: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTuben lataaminen aikakatkaistiin\nYritä uudelleen',
   'youtube.invalid_link': 'Virheellinen YouTube-linkki',
   'youtube.effects_disabled': 'Katso YouTubea yhdessä\nÄänen lisätehosteet ovat pois käytöstä',
-  'youtube.enter_link_placeholder': 'Anna videon tai soittolistan linkki',
   'youtube.enter_source_toast': 'Anna YouTube-linkki tai hakusana',
   'youtube.fetching_info': 'Ladataan videon tietoja…',
   'youtube.fetch_failed': 'Videon tietoja ei voitu ladata',
@@ -619,7 +588,6 @@ const fi: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Enintään 5 000 videota voi lisätä',
   'youtube.playlist_name_unknown': 'Voit lisätä tämän soittolistan',
   'youtube.playlist_refused_video_added': 'Vain tämä video lisätään, ilman soittolistaa',
-  'youtube.enter_link_toast': 'Anna YouTube-linkki',
   'youtube.tap_to_play': 'TOISTA NAPAUTTAMALLA',
   'youtube.added_to_playlist': 'Lisätty soittolistalle',
   'youtube.search_button': 'Hae',
@@ -636,7 +604,6 @@ const fi: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Yhteys katkaistu',
-  'network.cant_join': 'Istuntoa ei löytynyt.\nTarkista verkkoyhteys.',
   'network.session_full': 'Huone on täynnä',
   'network.session_full_detail':
     'Huoneeseen on jo yhdistetty enimmäismäärä eli 100 laitetta isäntä mukaan lukien.',
@@ -662,7 +629,6 @@ const fi: Record<I18nKey, string> = {
   'toast.preparing': 'Valmistellaan: {{name}}',
   'toast.file_save_error': 'Tiedoston tallennusvirhe: {{name}}',
   'toast.preparing_next': 'Valmistellaan seuraavaa kappaletta… ({{name}})',
-  'toast.file_read_error': 'Tiedoston lukuvirhe: {{name}}',
   'toast.host_ended_connection': 'Isäntä päätti yhteyden',
   'toast.host_background_blocked':
     'Isäntälaite on taustalla\nVoit hallita toistoa, kun isäntä palaa sovellukseen',
@@ -712,9 +678,6 @@ const fi: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Lisää mediaa',
   'toast.no_invite_code': 'Kutsukoodia ei ole vielä',
   'toast.cant_select_file': 'Tiedostoa ei voi valita',
-  'toast.unsupported_files_excluded': 'Ohitettiin tiedostoja, joita ei tueta: {{count}}',
-  'toast.no_supported_audio_files': 'Lisättäviä tuettuja äänitiedostoja ei ole',
-  'toast.folders_not_added': 'Kansioita ei voi lisätä\nValitse kansion sisällä olevat tiedostot',
   'dialog.large_room_file.title': 'Tiedostojen jakaminen suuressa huoneessa',
   'dialog.large_room_file.message':
     'Samassa verkossa suora tiedostonsiirto toimii vakaasti enintään 8 vieraslaitteella isäntää lukuun ottamatta. Tätä suuremmissa paikallisissa huoneissa tiedostoja voidaan jakaa Cloudflare R2:n kautta.\n\nJatketaanko?',
@@ -749,7 +712,6 @@ const fi: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Istunnot eivät täsmää\nTiedostonsiirtoa yritetään uudelleen',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Ladataan esittelykappaletta palvelimelta…',
   'transfer.demo_loaded': 'Esittelykappale on valmis',
   'transfer.demo_load_fail': 'Esittelyn lataaminen epäonnistui',
   'transfer.demo_loading_short': 'Ladataan esittelykappaletta…',
@@ -779,14 +741,12 @@ const fi: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Valmistelu viivästyy…\nPyydetään isäntää palauttamaan siirto',
   'transfer.receiving': 'Vastaanotetaan…',
   'transfer.check_conn_type': 'Tarkistetaan yhteystyyppiä…',
-  'transfer.preload_pending': 'Odotetaan esilatausta: {{name}}',
   'transfer.preparing_name': 'Valmistellaan: {{name}}',
   'transfer.recovery_failed': 'Tiedoston palautus epäonnistui\nLiity huoneeseen uudelleen',
   'transfer.source_unreadable': 'Osallistujille lähetettävää tiedostoa ei voi lukea',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS vaaditaan: palvelu toimii vain suojatulla yhteydellä',
-  'error.browser_update': 'Päivitä selaimesi uudempaan versioon.',
   'error.load_failed': 'Lataaminen epäonnistui: {{msg}}',
   'error.track_unplayable': 'Tätä kappaletta ei voi toistaa',
   'error.long_file_format': 'Pitkiä tiedostoja ei voi toistaa tässä muodossa',
@@ -795,8 +755,6 @@ const fi: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Äänimoottoria ei voitu valmistella',
   'error.session_create_fail': 'Istuntoa ei voitu luoda',
   'error.network_generic': 'Tapahtui verkkovirhe',
-  'error.session_handshake_failed':
-    'Istuntoyhteyttä ei voitu muodostaa loppuun. Päivitä sivu molemmilla laitteilla ja yritä uudelleen.',
   'error.host_unreachable': 'Isäntälaitteeseen ei saatu yhteyttä',
   'error.host_disconnected': 'Yhteys isäntään katkaistiin',
   'error.host_conn_error': 'Isäntään yhdistettäessä tapahtui virhe',
@@ -816,15 +774,27 @@ const fi: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Tämä selain ei voi muodostaa reaaliaikaisia yhteyksiä\nKokeile Chromea tai Safaria',
   'error.ssl_required': 'Suojattu yhteys (HTTPS) vaaditaan',
-  'error.room_password_required': 'Tämä huone vaatii salasanan.',
-  'error.room_password_invalid': 'Huoneen salasana ei täsmää.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Lisää paikallisia tiedostoja',
   'dialog.file_drop.message': 'Lisätäänkö {{count}} tiedostoa?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} tiedostoa, joita ei tueta, jätetään lisäämättä.',
-  'dialog.file_drop.folder_notice': 'Kansioita ei lisätä.',
+  'dialog.file_drop.supported_message': 'Lisätäänkö {{count}} tuettua tiedostoa?',
+  'dialog.files_not_added.title': '{{count}} tiedostoa ei voitu lisätä',
+  'dialog.files_not_added.unsupported': 'Tiedostomuotoa ei tueta',
+  'dialog.files_not_added.playlist_full': 'Soittolista on täynnä',
+  'dialog.files_not_added.too_large': 'Yli 200 MB',
+  'dialog.files_not_added.empty': 'Tyhjä tiedosto',
+  'dialog.files_not_added.folder': 'Kansio',
+  'dialog.files_not_added.permission': 'Median hallintaoikeus puuttuu',
+  'dialog.files_not_added.host_busy': 'Isäntä käsittelee toista tiedostoa',
+  'dialog.files_not_added.host_silent': 'Isäntälaite ei vastaa',
+  'dialog.files_not_added.offline': 'Ei internetyhteyttä',
+  'dialog.files_not_added.interrupted': 'Lähetys keskeytyi',
+  'dialog.files_not_added.storage_full': 'PRO-huoneen tallennustila ei riitä',
+  'dialog.files_not_added.track_limit': 'PRO-huoneen kappaleraja täyttyi',
+  'dialog.files_not_added.congestion': 'Tilapäinen ruuhka',
+  'dialog.files_not_added.playlist_switched': 'Soittolista vaihtui',
+  'dialog.files_not_added.maintenance': 'Palvelua huolletaan',
   'dialog.return_home_title': 'Poistu huoneesta',
   'dialog.return_home_msg': 'Palataanko aloitusnäyttöön?',
   'dialog.return_home_detail': 'Yhteytesi nykyiseen huoneeseen katkaistaan.',
@@ -841,8 +811,6 @@ const fi: Record<I18nKey, string> = {
     'Jos synkronointi ei toimi tai ääntä ei kuulu, sulje sovellus kokonaan ja avaa se uudelleen.',
   'dialog.background_resume_host_message':
     'Jos synkronointi ei toimi tai ääntä ei kuulu, keskeytä toisto ja aloita se uudelleen.',
-  'dialog.background_resume_sync_fallback_message':
-    'Jos synkronointi ei toimi tai ääntä ei kuulu, sulje sovellus kokonaan ja avaa se uudelleen.',
   'dialog.got_it': 'Selvä',
   'dialog.continue_using': 'Jatka',
   'dialog.leave_session': 'Poistu',
@@ -907,8 +875,6 @@ const fi: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Tätä linkkiä ei voi enää käyttää',
   'pro.claim_login_title': 'Kirjaudu ensin sisään',
   'pro.claim_login_button': 'Kirjaudu sisään',
-  'pro.claim_login_message':
-    'Kirjaudu tilillä, josta tulee tämän PRO-huoneen omistaja, ja viimeistele nimimerkin asetus. Jatkaessasi linkki säilyy vain tämän välilehden muistissa.',
   'pro.claim_popup_blocked_message':
     'Selain esti kirjautumisikkunan. Salli MUSIXQUAREn ponnahdusikkunat ja yritä uudelleen.',
   'pro.claim_existing_account_title': 'Kirjaudu linkitetyllä tilillä',
@@ -930,7 +896,8 @@ const fi: Record<I18nKey, string> = {
   'pro.suspended_title': 'Tämä PRO-huone ei ole käytettävissä',
   'pro.suspended_message':
     'Pyydä apua huoneen omistajalta. Jos omistat huoneen, kirjoita osoitteeseen contact@musixquare.com.',
-  'pro.loading': 'Ladataan PRO-huonetta…',
+  'pro.suspended_link_message':
+    'Tätä linkkiä ei voi enää käyttää. Jos tarvitset uuden linkin, kirjoita osoitteeseen contact@musixquare.com.',
   'pro.reconnecting': 'Yhdistetään uudelleen…',
   'pro.connecting_server': 'Yhdistetään palvelimeen…',
   'pro.pin_title': 'Anna huoneen salasana',
@@ -979,36 +946,13 @@ const fi: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Jos jatkat tässä, aiempi yhteys katkaistaan.',
   'pro.active_tab_replaced': 'Tämä PRO-huone on jo avoinna toisessa välilehdessä',
   'pro.use_this_tab': 'Jatka tässä',
-  'pro.upload.retry_unavailable': 'Lähetystä ei voi enää viimeistellä. Aloita uusi lähetys.',
-  'pro.upload.failed_retryable': 'Lähetystä ei voitu viimeistellä. Yritä uudelleen.',
   'pro.upload.maintenance': 'Palvelua huolletaan parhaillaan. Yritä hetken kuluttua uudelleen.',
-  'pro.upload.empty_file': 'Tyhjää tiedostoa ei voi lähettää.',
-  'pro.upload.file_too_large': 'Tiedostokohtainen 200 MB:n raja ylittyy.',
-  'pro.upload.quota_exceeded':
-    'Tässä PRO-huoneessa ei ole tarpeeksi tilaa. Poista joitakin kappaleita ja yritä uudelleen.',
-  'pro.upload.playlist_full':
-    'Soittolista on täynnä. Poista joitakin kappaleita ja yritä uudelleen.',
-  'pro.upload.room_capacity':
-    'Tähän PRO-huoneeseen ei mahdu enempää kappaleita. Poista joitakin kappaleita ja yritä uudelleen.',
-  'pro.upload.room_state_limit':
-    'Tähän PRO-huoneeseen ei voi juuri nyt tehdä enempää muutoksia. Yritä hetken kuluttua uudelleen.',
-  'pro.upload.pending_limit':
-    'Tässä PRO-huoneessa on liian monta keskeneräistä lähetystä. Yritä hetken kuluttua uudelleen.',
-  'pro.upload.playlist_switched':
-    'Toinen soittolista otettiin käyttöön ennen kuin lähetys valmistui. Aloita uusi lähetys.',
-  'pro.upload.permission_required': 'Median hallintaoikeus vaaditaan.',
   'pro.upload.confirming': 'Viimeistellään lähetystä {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Lähetetään kappaleita {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Joitakin kappaleita ei voitu lähettää',
-  'pro.upload.all_failed_title': 'Lähetys epäonnistui',
-  'pro.upload.batch_failed_message':
-    'Pyytämistäsi {{total}} kappaleesta {{failed}} kappaleen lähetys epäonnistui.',
   'pro.upload.cancel_file': 'Peru tiedoston {{name}} lähetys',
   'pro.upload.confirming_file': 'Viimeistellään tiedoston {{name}} lähetystä',
   'pro.downloading': 'Ladataan tiedostoa…',
   'pro.playlist_changing': 'Päivitetään soittolistaa…',
-  'pro.quota_exceeded': 'Tämän PRO-huoneen 1 GB:n tallennustila on täynnä',
-  'pro.file_too_large': 'Tiedosto ylittää tiedostokohtaisen 200 MB:n rajan',
   'pro.room_state_limit':
     'Tähän PRO-huoneeseen ei voi juuri nyt tehdä enempää muutoksia\nYritä hetken kuluttua uudelleen',
 
@@ -1033,8 +977,6 @@ const fi: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} poistui',
   'chat.peer_renamed': '{{old}} vaihtoi nimimerkikseen {{name}}',
   'chat.peers_disconnected': '{{count}} henkilöä poistui',
-  'chat.participant_connection_unstable_recovering':
-    'Käyttäjän {{name}} yhteys on epävakaa. Yhteyttä yritetään palauttaa.',
   'chat.empty_html': 'Ei vielä viestejä.<br>Lähetä ensimmäinen viesti!',
   'chat.msg_truncated': 'Viesti lyhennettiin {{max}} merkkiin',
   'chat.limit_remaining': 'Merkkejä jäljellä: {{count}}',
@@ -1068,7 +1010,6 @@ const fi: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '”Jaa ääni” ei ollut käytössä\nYritä uudelleen',
   'system_audio.no_audio_window': 'Valitse ikkunan sijaan välilehti tai koko näyttö',
   'system_audio.stop': 'Lopeta jakaminen',
-  'system_audio.stop_compact': 'Lopeta',
   'system_audio.started':
     'Järjestelmän äänessä voi olla pieni viive\nSäädä tämä tietokone mahdollisimman hiljaiselle',
   'system_audio.stopped': 'Järjestelmän äänen jakaminen päättyi\nJatketaan soittolistaa',
@@ -1133,7 +1074,8 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: 'Lisätäänkö {{count}} tiedosto?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} tiedosto, jota ei tueta, jätetään lisäämättä.',
+  'dialog.file_drop.supported_message': {
+    one: 'Lisätäänkö {{count}} tuettu tiedosto?',
   },
+  'dialog.files_not_added.title': { one: '{{count}} tiedostoa ei voitu lisätä' },
 } satisfies LocalePluralMessages;

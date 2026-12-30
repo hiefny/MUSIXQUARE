@@ -188,38 +188,17 @@ describe('room control plane', () => {
     ).toBeNull();
   });
 
-  it.each([
-    ['participant role', { role: 'participant' }],
-    ['missing coordinator', { coordinatorId: null }],
-    ['uninitialized epoch', { epoch: 0 }],
-    ['missing room capability', { capabilities: [] }],
-    ['different room', { roomId: '654321' }],
-  ])('fails closed for a PRO room with %s', async (_name, overrides) => {
-    const { resolveRoomControlKickTarget } = await import('../room-control.ts');
-    mocks.getRoomContext.mockReturnValue(proRoomContext(overrides));
-
-    expect(
-      resolveRoomControlKickTarget({ targetPeerId: 'target' }, senderConn, 'member'),
-    ).toBeNull();
-  });
-
-  it('allows a fully projected PRO member manager to resolve a live member', async () => {
-    const { resolveRoomControlKickTarget } = await import('../room-control.ts');
-    mocks.getRoomContext.mockReturnValue(proRoomContext());
-
-    expect(resolveRoomControlKickTarget({ targetPeerId: 'target' }, senderConn, 'member')).toBe(
-      'target',
-    );
-  });
-
-  it('requires this transport to be the coordinator in both room kinds', async () => {
+  it('requires this transport to be the coordinator of a Standard room', async () => {
     const { resolveRoomControlKickTarget } = await import('../room-control.ts');
     mocks.isCoordinator.mockReturnValue(false);
 
     expect(
       resolveRoomControlKickTarget({ targetPeerId: 'target' }, senderConn, 'member'),
     ).toBeNull();
+  });
 
+  it('leaves every removal in a PRO room to its server', async () => {
+    const { resolveRoomControlKickTarget } = await import('../room-control.ts');
     mocks.getRoomContext.mockReturnValue(proRoomContext());
     expect(
       resolveRoomControlKickTarget({ targetPeerId: 'target' }, senderConn, 'member'),
@@ -487,29 +466,28 @@ describe('room control plane', () => {
     expect([...getState('network.mutedPeers')]).toEqual(['peer:namesake']);
   });
 
-  it('requires the projected operator role for PRO chat administration', async () => {
+  it('requires the notice permission and says so when it is missing', async () => {
     const { initRoomControl } = await import('../room-control.ts');
-    mocks.getRoomContext.mockReturnValue(proRoomContext());
     mocks.verifyPeerCapability.mockReturnValue(false);
-    setState('network.connectedPeers', [
-      makePeer('sender', senderConn, { isOp: false }),
-      makePeer('target', targetConn),
-    ]);
     initRoomControl(() => null);
 
     handlers[MSG.REQUEST_CHAT_COMMAND]?.({ command: 'notice', args: ['blocked'] }, senderConn);
     expect(mocks.broadcast).not.toHaveBeenCalled();
+    expect(mocks.sendSystemMessage).toHaveBeenCalledExactlyOnceWith(
+      senderConn,
+      'chat.cmd_no_permission',
+    );
 
-    setState('network.connectedPeers', [
-      makePeer('sender', senderConn, { isOp: true }),
-      makePeer('target', targetConn),
-    ]);
+    mocks.verifyPeerCapability.mockReturnValue(true);
     handlers[MSG.REQUEST_CHAT_COMMAND]?.({ command: 'notice', args: ['allowed'] }, senderConn);
 
     expect(mocks.broadcast).toHaveBeenCalledWith(
       expect.objectContaining({ type: MSG.CHAT_NOTICE, text: 'allowed' }),
     );
-    expect(mocks.verifyPeerCapability).not.toHaveBeenCalled();
+    expect(mocks.verifyPeerCapability.mock.calls).toEqual([
+      [senderConn, 'chat.notice'],
+      [senderConn, 'chat.notice'],
+    ]);
   });
 
   it('takes the notice down for an administrator and tells that administrator', async () => {

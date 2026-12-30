@@ -270,14 +270,19 @@ function isLanguageCode(value: unknown): value is LanguageCode {
   return typeof value === 'string' && LANGUAGE_CODES.has(value);
 }
 
+/** The language an earlier code stands for (`iw` is Hebrew today). */
+export function languageFromAlias(code: string): LanguageCode | null {
+  const language = LANGUAGE_ALIASES[code];
+  return isLanguageCode(language) ? language : null;
+}
+
 function normalizeLanguageCode(value: unknown): LanguageCode | null {
   const normalized = String(value ?? '')
     .trim()
     .replace(/_/gu, '-')
     .toLowerCase();
   if (isLanguageCode(normalized)) return normalized;
-  const alias = LANGUAGE_ALIASES[normalized];
-  return isLanguageCode(alias) ? alias : null;
+  return languageFromAlias(normalized);
 }
 
 export function languageDirection(code: LanguageCode): 'ltr' | 'rtl' {

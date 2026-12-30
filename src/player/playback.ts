@@ -2,7 +2,7 @@
  * MUSIXQUARE — Playback Engine (Coordinator)
  *
  * Orchestrates: protocol handler registration, bus event wiring.
- * Re-exports all public API from sub-modules.
+ * Exports only initPlayback(); callers import the rest from its own module.
  *
  * Sub-modules:
  *   _state.ts    — shared module state (leaf node)
@@ -68,7 +68,6 @@ import {
   setPendingRecoveryTarget,
   setPendingPlayTime,
   isPlayPreloadedInProgress,
-  setLastClearedQueueItemId,
   setLocalFilePaused,
 } from './_state.ts';
 
@@ -870,7 +869,7 @@ async function handleRequestPlay(
   const hostConn = getState('network.hostConn');
   if (hostConn) return; // Only Host executes
 
-  if (!verifyOperator(conn, data)) {
+  if (!verifyOperator(conn)) {
     log.warn(`[Playback] Rejected request-play from non-OP: ${conn?.peer}`);
     return;
   }
@@ -896,7 +895,7 @@ async function handleRequestPlay(
   }
 
   // Like the host's own Play in the gap after a natural end.
-  if (advanceEndedTrackNow(() => verifyOperator(conn, data), conn)) return;
+  if (advanceEndedTrackNow(() => verifyOperator(conn), conn)) return;
 
   const pausedAt = getState('player.pausedAt') || 0;
   const rawTime = Number(data.time);
@@ -938,7 +937,7 @@ async function handleRequestPlay(
   await startHostFileAndBroadcastPlay({
     time,
     queueItemId: currentQueueItemId,
-    shouldApply: () => verifyOperator(conn, data),
+    shouldApply: () => verifyOperator(conn),
     requestedBy: conn,
     context: 'operator play request',
   });
@@ -949,7 +948,7 @@ function handleRequestPause(data: Record<string, unknown>, conn: DataConnection)
   const hostConn = getState('network.hostConn');
   if (hostConn) return;
 
-  if (!verifyOperator(conn, data)) {
+  if (!verifyOperator(conn)) {
     log.warn(`[Playback] Rejected request-pause from non-OP: ${conn?.peer}`);
     return;
   }
@@ -983,7 +982,7 @@ async function handleRequestSeek(
   const hostConn = getState('network.hostConn');
   if (hostConn) return;
 
-  if (!verifyOperator(conn, data)) {
+  if (!verifyOperator(conn)) {
     log.warn(`[Playback] Rejected request-seek from non-OP: ${conn?.peer}`);
     return;
   }
@@ -1034,7 +1033,7 @@ async function handleRequestSeek(
     await startHostFileAndBroadcastPlay({
       time,
       queueItemId: currentQueueItemId,
-      shouldApply: () => verifyOperator(conn, data),
+      shouldApply: () => verifyOperator(conn),
       requestedBy: conn,
       context: 'operator seek request',
     });
@@ -1047,7 +1046,7 @@ async function handleRequestSeek(
       time,
       currentQueueItemId,
       'operator seek request',
-      () => verifyOperator(conn, data),
+      () => verifyOperator(conn),
       conn,
     );
   }
@@ -1058,7 +1057,7 @@ function handleRequestSkipTime(data: Record<string, unknown>, conn: DataConnecti
   const hostConn = getState('network.hostConn');
   if (hostConn) return;
 
-  if (!verifyOperator(conn, data)) {
+  if (!verifyOperator(conn)) {
     log.warn(`[Playback] Rejected request-skip-time from non-OP: ${conn?.peer}`);
     return;
   }
@@ -1069,7 +1068,7 @@ function handleRequestSkipTime(data: Record<string, unknown>, conn: DataConnecti
 
   const sec = Number(data.sec);
   if (!Number.isFinite(sec)) return;
-  skipTime(sec, () => verifyOperator(conn, data), conn);
+  skipTime(sec, () => verifyOperator(conn), conn);
 }
 
 // ─── Init ──────────────────────────────────────────────────────────
@@ -1086,7 +1085,7 @@ export function initPlayback(): void {
     [MSG.REQUEST_SKIP_TIME]: handleRequestSkipTime,
   });
 
-  // Stop all media (called from youtube player before loading)
+  // Stop all media when another module asks for it
   bus.on('player:stop-all-media', (options) => {
     _guestPlayIntentEpoch += 1;
     releaseActiveGuestFileRouteLoader();
@@ -1133,7 +1132,6 @@ export function initPlayback(): void {
 
   // Clear previous track state (called from transfer module during track switch)
   bus.on('storage:clear-previous-track', (context) => {
-    if (context === 'session-change') setLastClearedQueueItemId(null);
     clearPreviousTrackState(context);
   });
 

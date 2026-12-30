@@ -71,14 +71,12 @@ import {
   setupShowJoinArea,
   setupPlaceCarousel,
   setupShowAutoJoinArea,
-  setupShowRoleArea,
   setupShowWelcome,
   setupSetGuestJoinBusy,
   setupSetGuestJoinError,
   setupRenderActionsInTransition,
   initObCarousel,
   updateObSlider,
-  handleSetupRolePreview,
   // State accessors
   setCurrentObSlide,
   setPendingGuestRoleMode,
@@ -336,13 +334,12 @@ function initSetupOverlay(): void {
 
   incrementHostCodeFlowId();
   setPendingAutoJoinCode(null); // Clear auto-join code when returning to onboarding
-  // Single transition for the role/code/join→welcome swap so the
-  // four DOM flips snapshot together instead of aborting each other.
+  // Single transition for the code/join→welcome swap so the
+  // DOM flips snapshot together instead of aborting each other.
   animateTransition(() => {
     setupShowCodeArea(false);
     setupShowJoinArea(false);
     setupShowAutoJoinArea(false);
-    setupShowRoleArea(false);
     // Visibility belongs to the setup flow; CSS chooses block on mobile and
     // flex after this same carousel is moved into the desktop diagram panel.
     setupPlaceCarousel('welcome');
@@ -410,38 +407,6 @@ export function initSetup(): void {
   } catch {
     /* ignore */
   }
-
-  // Role grid click handler (event delegation)
-  const roleGrid = document.getElementById('setup-role-grid');
-  if (roleGrid) {
-    roleGrid.addEventListener('click', (e) => {
-      const item = (e.target as HTMLElement).closest('.ch-opt') as HTMLElement | null;
-      if (!item) return;
-      const mode = parseInt(item.dataset.joinCh || '', 10);
-      if (isNaN(mode)) return;
-      handleSetupRolePreview(mode);
-    });
-  }
-
-  // SVG speaker click
-  function handleSpeakerClick(e: Event): void {
-    const item = (e.target as HTMLElement).closest('.graphic-speaker') as HTMLElement | null;
-    if (!item) return;
-    const SVG_ID_TO_MODE: Record<string, number> = {
-      'svg-spk-l': -1,
-      'svg-spk-r': 1,
-      'svg-spk-center': 0,
-      'svg-spk-woofer': 2,
-    };
-    const roleMode = item.dataset.roleMode;
-    const mode = roleMode !== undefined ? Number(roleMode) : SVG_ID_TO_MODE[item.id];
-    if (Number.isFinite(mode)) handleSetupRolePreview(mode);
-  }
-
-  const roleArea = document.getElementById('setup-role-area');
-  if (roleArea) roleArea.addEventListener('click', handleSpeakerClick);
-  const desktopDiagramArea = document.getElementById('desktop-diagram-area');
-  if (desktopDiagramArea) desktopDiagramArea.addEventListener('click', handleSpeakerClick);
 
   // Setup join code input
   const joinInput = document.getElementById('setup-join-code') as HTMLInputElement | null;

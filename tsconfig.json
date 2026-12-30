@@ -15,10 +15,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": [],
-    "paths": {
-      "@/*": ["./src/*"]
-    }
+    "types": []
   },
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist", "src/workers", "src/**/__tests__"]

@@ -39,13 +39,10 @@ const he: Record<I18nKey, string> = {
   'common.pause': 'השהיה',
   'setup.carousel_pause': 'השהיית המעבר האוטומטי בין השקופיות',
   'setup.carousel_dot_aria': 'שקופית {{current}} מתוך {{total}}',
-  'common.message': 'הודעה',
   'common.mix': 'מיקס',
   'common.wait': 'נא להמתין...',
   'common.guest': 'אורח',
   'common.help': 'עזרה',
-  'common.increase': 'הגברה',
-  'common.decrease': 'הנמכה',
   'common.done': 'סיום',
   'common.sync': 'סנכרון',
   'common.on': 'מופעל',
@@ -165,7 +162,6 @@ const he: Record<I18nKey, string> = {
   'player.select_media': 'בחירת מדיה להפעלה',
   'player.play_together': 'הפעלה מסונכרנת',
   'player.play_speakers': 'שימוש כרמקול',
-  'player.auto_sync_label': 'אוטומטי (ms)',
   'player.manual_sync_label': 'סנכרון ידני (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -200,13 +196,11 @@ const he: Record<I18nKey, string> = {
   'playlist.copy_action': 'העתקה',
   'playlist.move_action': 'העברה',
   'playlist.video_fallback': 'בטעינה...',
-  'playlist.track_fallback': 'רצועה {{idx}}',
   'playlist.video_number': 'סרטון {{idx}}',
   'playlist.deferred_load_hint': 'יש להפעיל כדי לטעון את רשימת הרצועות המלאה',
   'playlist.host_answer_pending': 'ממתינים לתגובה ממכשיר המארח',
   'playlist.queue_full': 'רשימת ההשמעה מלאה',
   'playlist.mutation_retry': 'רשימת ההשמעה השתנתה\nכדאי לנסות שוב',
-  'transfer.host_busy': 'המארח מעבד קובץ אחר\nכדאי לנסות שוב בעוד רגע',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'יש למקם את המכשיר במרכז',
@@ -234,9 +228,6 @@ const he: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'הפעלה או כיבוי של צלילי התראות, הצטרפות, יציאה ומגע.',
   'settings.reverb_desc': 'כוונון ההדהוד והתהודה של הצליל.',
   'settings.eq_desc': 'כוונון גוון הצליל. מומלץ להשתמש יחד עם בקרת עוצמת הקול.',
-  'settings.surround_desc': 'הגברת ההפרדה לחוויית שמע עוטפת יותר.',
-  'settings.bass_desc': 'יצירת תדרים נמוכים לאפקט עוצמתי יותר.',
-  'settings.exciter_desc': 'יצירת תדרים גבוהים במיוחד לצליל ברור יותר.',
   'settings.role_center_desc': 'המכשיר משמש כרמקול המרכזי.\nיש למקם אותו במרכז.',
   'settings.role_left_desc': 'המכשיר משמש כרמקול השמאלי.\nיש למקם אותו בצד שמאל.',
   'settings.role_right_desc': 'המכשיר משמש כרמקול הימני.\nיש למקם אותו בצד ימין.',
@@ -275,9 +266,6 @@ const he: Record<I18nKey, string> = {
   'settings.eq_off': 'כבוי',
   'settings.lowpass': 'מסנן מעביר נמוכים',
   'settings.highpass': 'מסנן מעביר גבוהים',
-  'settings.surround_title': 'צליל היקפי וירטואלי',
-  'settings.bass_title': 'בס וירטואלי',
-  'settings.exciter_title': 'טרבל וירטואלי',
   'settings.subwoofer_adjust': 'חיתוך סאב-וופר',
   'settings.subwoofer_cutoff': 'תדר החיתוך של הסאב-וופר',
   'settings.default_0pct': 'ברירת מחדל ‎0%',
@@ -316,7 +304,6 @@ const he: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'שליטה בהפעלה',
   'connect.permission_members_kick': 'הסרת חברים',
   'connect.permission_chat_notice': 'פרסום הכרזות בצ׳אט',
-  'connect.permission_inherited': 'כלולה',
   'connect.kick_member_message': 'להסיר את כל המכשירים שמחוברים בשם {{name}}?',
   'connect.device_toggle': 'המכשירים המחוברים בשם {{name}}',
   'connect.device_label': 'מכשיר {{platform}} ({{code}})',
@@ -328,7 +315,6 @@ const he: Record<I18nKey, string> = {
   'connect.kick_title': 'הסרת מכשיר',
   'connect.kick_message': 'להסיר את {{name}} מהחדר?',
   'connect.kick_yes': 'הסרה',
-  'connect.kick_no': 'לא',
   'connect.kicked_title': 'הוסרת מהחדר',
   'connect.kicked_message': 'המארח או מנהל הסירו אותך.',
   'connect.copy_invite_link': 'העתקת קישור ההזמנה',
@@ -346,7 +332,6 @@ const he: Record<I18nKey, string> = {
   'connect.pin_enabled_removed_message': 'המארח הגדיר סיסמה לחדר. אפשר להזין אותה כדי להצטרף שוב.',
   'connect.pin_changed_removed_message':
     'המארח שינה את סיסמת החדר. אפשר להזין את הסיסמה החדשה כדי להצטרף שוב.',
-  'connect.signaling_healthy': 'שרת החדר מחובר',
   'connect.signaling_expired': 'החיבור לחדר הסתיים',
   'connect.signaling_expired_detail':
     'פרק הזמן לחיבור מחדש לחדר זה הסתיים.\nהניגון הנוכחי נמשך. בהצטרפות מחדש, החיבור לחדר הנוכחי ינותק והניגון ייעצר.',
@@ -354,14 +339,9 @@ const he: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'מתבצע חיבור מחדש…',
   'connect.signaling_failed': 'החיבור לשרת נכשל',
   'connect.signaling_recover_action': 'חיבור מחדש',
-  'connect.signaling_recovery_wait': 'בודקים שוב את שרת החדר.',
-  'connect.signaling_reconnecting': 'מתבצע חיבור מחדש לשרת החדר · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'החיבור לשרת החדר שוחזר.',
   'connect.signaling_exhausted': 'שרת החדר אינו מגיב.\nמשתתפים חדשים לא יכולים להתחבר.',
   'connect.signaling_exhausted_device': 'שרת החדר לא מגיב.\nיש לבדוק את החיבור לאינטרנט.',
   'connect.signaling_retry': 'ניסיון חוזר',
-  'connect.signaling_restart': 'הפעלה מחדש של החדר',
-  'connect.signaling_new_room': 'פתיחת חדר חדש',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'יצירת חדר',
@@ -374,9 +354,6 @@ const he: Record<I18nKey, string> = {
   'demo.try_later_toast': 'אפשר לצאת לסיור בכל זמן מהכרטיסייה „עזרה”',
   'demo.track_info': 'פרטי הרצועה',
   'demo.exit': 'יציאה מההדגמה',
-  'demo.credit': 'רצועת הדגמה',
-  'demo.role_title': 'הגדרת תפקיד המכשיר',
-  'demo.effects_title': 'התנסות באפקטים',
   'demo.reverb': 'הדהוד',
   'demo.bass_boost': 'הגברת בס',
   'demo.treble_boost': 'הגברת טרבל',
@@ -407,8 +384,6 @@ const he: Record<I18nKey, string> = {
   'setup.change_later': 'אפשר לשנות זאת בכל זמן בהגדרות.',
   'setup.welcome_title': 'ברוכים הבאים',
   'setup.join_session_subtitle': 'עומדים להצטרף לחדר {{code}}.',
-  'setup.select_role': 'יש לבחור תפקיד',
-  'setup.select_role_alt': 'יש לבחור תפקיד',
   'setup.greeting': 'שלום!',
   'setup.hello_select_role': 'אפשר ליצור חדר או להצטרף לחדר קיים.',
   'setup.enter_code': 'הזנת קוד הזמנה בן 6 ספרות',
@@ -430,13 +405,11 @@ const he: Record<I18nKey, string> = {
   'help.need_help': 'זקוקים לעזרה?',
   'help.install_app': 'התקנת אפליקציית הווב',
   'help.local_recommended': 'מומלץ להשתמש ברשת מקומית',
-  'help.connect_all_wifi': 'החיבור האמין ביותר הוא דרך אותה רשת',
   'help.local_file': 'בחירת קובץ מקומי',
   'help.load_local': 'טעינת קובץ מקומי',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'במצב YouTube לא ניתן להשתמש בתפקידי שמע ובאפקטים.',
   'help.media_synced_detail': 'המדיה שנבחרה מתנגנת בו-זמנית בכל המכשירים המחוברים.',
-  'help.wifi_hotspot': 'גם נקודה חמה יכולה לחבר את כולם לאותה רשת',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'צ׳אט',
@@ -466,11 +439,9 @@ const he: Record<I18nKey, string> = {
   'chat.notice_close_message': 'אם תסירו אותה אצל כולם, ההכרזה תיעלם גם מהמסכים של האחרים.',
   'chat.notice_close_here': 'רק במסך שלי',
   'chat.notice_close_everyone': 'הסרה אצל כולם',
-  'chat.system_sender': 'מערכת',
   'chat.bot_unavailable': 'BOT זמין רק בחדרי PRO',
   'chat.bot_processing': 'BOT מטפל בבקשה...',
   'chat.bot_busy': 'שלחו שוב אחרי שהבקשה הנוכחית תסתיים',
-  'chat.bot_completed': 'BOT השלים את הבקשה',
   'chat.bot_failed': '‏BOT לא הצליח להשלים את הבקשה',
   'chat.bot_no_results': 'לא נמצאה רצועה מתאימה',
   'chat.bot_not_run': 'הבקשה לא בוצעה',
@@ -579,7 +550,6 @@ const he: Record<I18nKey, string> = {
   'chat.copy_hint': 'לחצו על Enter כדי להעתיק את הודעת הצ׳אט',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'הזנת קישור YouTube',
   'youtube.enter_source': 'קישור YouTube או ביטוי חיפוש',
   'youtube.enter_link_prompt': 'יש להזין קישור YouTube או ביטוי חיפוש',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -593,7 +563,6 @@ const he: Record<I18nKey, string> = {
   'youtube.load_timeout': 'תם הזמן לטעינת YouTube\nכדאי לנסות שוב',
   'youtube.invalid_link': 'קישור YouTube אינו תקין',
   'youtube.effects_disabled': 'צפו יחד ב-YouTube\nאפקטי שמע מתקדמים כבויים',
-  'youtube.enter_link_placeholder': 'הזנת קישור לסרטון או לרשימת השמעה',
   'youtube.enter_source_toast': 'יש להזין קישור YouTube או ביטוי חיפוש',
   'youtube.fetching_info': 'פרטי הסרטון נטענים...',
   'youtube.fetch_failed': 'לא הצלחנו לטעון את פרטי הסרטון',
@@ -601,7 +570,6 @@ const he: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'אפשר להוסיף עד 5,000 סרטונים',
   'youtube.playlist_name_unknown': 'אפשר להוסיף את רשימת ההשמעה הזו',
   'youtube.playlist_refused_video_added': 'רק הסרטון הזה יתווסף, בלי רשימת ההשמעה',
-  'youtube.enter_link_toast': 'יש להזין קישור YouTube',
   'youtube.tap_to_play': 'לחצו להפעלה',
   'youtube.added_to_playlist': 'נוסף לרשימת ההשמעה',
   'youtube.search_button': 'חיפוש',
@@ -617,7 +585,6 @@ const he: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'מנותק',
-  'network.cant_join': 'לא הצלחנו למצוא את החדר.\nיש לבדוק את הרשת.',
   'network.session_full': 'החדר מלא',
   'network.session_full_detail': 'בחדר כבר מחובר המספר המרבי של 100 מכשירים, כולל המארח.',
   'network.op_granted': 'הרשאת מנהל הוענקה',
@@ -642,7 +609,6 @@ const he: Record<I18nKey, string> = {
   'toast.preparing': 'בהכנה: {{name}}',
   'toast.file_save_error': 'שגיאה בשמירת הקובץ: {{name}}',
   'toast.preparing_next': 'הרצועה הבאה בהכנה... ({{name}})',
-  'toast.file_read_error': 'שגיאה בקריאת הקובץ: {{name}}',
   'toast.host_ended_connection': 'המארח סיים את החיבור',
   'toast.host_background_blocked':
     'מכשיר המארח נמצא ברקע\nהשליטה תחזור כשהמארח יפתח שוב את האפליקציה',
@@ -686,9 +652,6 @@ const he: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'יש להוסיף מדיה',
   'toast.no_invite_code': 'אין עדיין קוד הזמנה',
   'toast.cant_select_file': 'אי אפשר לבחור קובץ',
-  'toast.unsupported_files_excluded': 'קבצים שאינם נתמכים דולגו: {{count}}',
-  'toast.no_supported_audio_files': 'אין קובצי שמע נתמכים להוספה',
-  'toast.folders_not_added': 'אי אפשר להוסיף תיקיות\nיש לבחור את הקבצים שבתוך התיקייה',
   'dialog.large_room_file.title': 'שיתוף קבצים בחדר גדול',
   'dialog.large_room_file.message':
     'באותה רשת, העברת קבצים ישירה יציבה עם עד 8 מכשירי אורחים, לא כולל המארח. בחדרים מקומיים גדולים יותר ייתכן שהקבצים יופצו באמצעות Cloudflare R2.\n\nלהמשיך?',
@@ -720,7 +683,6 @@ const he: Record<I18nKey, string> = {
   'toast.session_mismatch': 'החדר אינו תואם\nהעברת הקובץ תתבצע שוב',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'רצועת ההדגמה נטענת מהשרת...',
   'transfer.demo_loaded': 'רצועת ההדגמה מוכנה',
   'transfer.demo_load_fail': 'טעינת ההדגמה נכשלה',
   'transfer.demo_loading_short': 'רצועת ההדגמה נטענת...',
@@ -748,14 +710,12 @@ const he: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'ההכנה מתעכבת...\nמתבצעת בקשת שחזור מהמארח',
   'transfer.receiving': 'מתקבל...',
   'transfer.check_conn_type': 'סוג החיבור נבדק...',
-  'transfer.preload_pending': 'ממתינים לטעינה מראש: {{name}}',
   'transfer.preparing_name': 'בהכנה: {{name}}',
   'transfer.recovery_failed': 'שחזור הקובץ נכשל\nיש להצטרף שוב לחדר',
   'transfer.source_unreadable': 'לא ניתן לקרוא את הקובץ לשליחה למשתתפים',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'נדרש HTTPS: הפעולה זמינה רק בחיבור מאובטח',
-  'error.browser_update': 'יש לעדכן את הדפדפן לגרסה חדשה.',
   'error.load_failed': 'הטעינה נכשלה: {{msg}}',
   'error.track_unplayable': 'לא ניתן לנגן את הרצועה הזו',
   'error.long_file_format': 'אי אפשר לנגן קבצים ארוכים בפורמט הזה',
@@ -764,8 +724,6 @@ const he: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'לא הצלחנו להכין את מנוע השמע',
   'error.session_create_fail': 'לא הצלחנו ליצור חדר',
   'error.network_generic': 'אירעה שגיאת רשת',
-  'error.session_handshake_failed':
-    'לא הצלחנו להשלים את החיבור לחדר. יש לרענן בשני המכשירים ולנסות שוב.',
   'error.host_unreachable': 'לא הצלחנו להתחבר למכשיר המארח',
   'error.host_disconnected': 'החיבור למארח נותק',
   'error.host_conn_error': 'אירעה שגיאה בחיבור למארח',
@@ -784,14 +742,27 @@ const he: Record<I18nKey, string> = {
   'error.webrtc_failed': 'חיבור WebRTC נכשל\nיש לבדוק את הגדרות הדפדפן',
   'error.browser_unsupported': 'הדפדפן אינו תומך בחיבורים בזמן אמת\nמומלץ לנסות Chrome או Safari',
   'error.ssl_required': 'נדרש חיבור מאובטח (HTTPS)',
-  'error.room_password_required': 'נדרשת סיסמה לחדר הזה.',
-  'error.room_password_invalid': 'סיסמת החדר אינה תואמת.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'הוספת קבצים מקומיים',
   'dialog.file_drop.message': 'להוסיף {{count}} קבצים?',
-  'dialog.file_drop.unsupported_notice': '{{count}} קבצים שאינם נתמכים לא יתווספו.',
-  'dialog.file_drop.folder_notice': 'תיקיות לא יתווספו.',
+  'dialog.file_drop.supported_message': 'להוסיף {{count}} קבצים נתמכים?',
+  'dialog.files_not_added.title': '{{count}} קבצים לא נוספו',
+  'dialog.files_not_added.unsupported': 'פורמט שאינו נתמך',
+  'dialog.files_not_added.playlist_full': 'רשימת ההשמעה מלאה',
+  'dialog.files_not_added.too_large': 'מעל ‎200 MB',
+  'dialog.files_not_added.empty': 'קובץ ריק',
+  'dialog.files_not_added.folder': 'תיקייה',
+  'dialog.files_not_added.permission': 'אין הרשאה לניהול מדיה',
+  'dialog.files_not_added.host_busy': 'מכשיר המארח מעבד קובץ אחר',
+  'dialog.files_not_added.host_silent': 'אין תגובה ממכשיר המארח',
+  'dialog.files_not_added.offline': 'אין חיבור לאינטרנט',
+  'dialog.files_not_added.interrupted': 'ההעלאה נקטעה',
+  'dialog.files_not_added.storage_full': 'אין מספיק מקום בחדר ה-PRO',
+  'dialog.files_not_added.track_limit': 'חדר ה-PRO הגיע למגבלת הרצועות',
+  'dialog.files_not_added.congestion': 'עומס זמני',
+  'dialog.files_not_added.playlist_switched': 'רשימת ההשמעה הוחלפה',
+  'dialog.files_not_added.maintenance': 'השירות בתחזוקה',
   'dialog.return_home_title': 'יציאה מהחדר',
   'dialog.return_home_msg': 'לחזור למסך הפתיחה?',
   'dialog.return_home_detail': 'החיבור לחדר הנוכחי ינותק.',
@@ -808,8 +779,6 @@ const he: Record<I18nKey, string> = {
     'אם השמע אינו מסונכרן או שאינו מתנגן, יש לסגור את האפליקציה לגמרי ולפתוח אותה מחדש.',
   'dialog.background_resume_host_message':
     'אם השמע אינו מסונכרן או שאינו מתנגן, יש להשהות ולהפעיל שוב.',
-  'dialog.background_resume_sync_fallback_message':
-    'אם השמע אינו מסונכרן או שאינו מתנגן, יש לסגור את האפליקציה לגמרי ולפתוח אותה מחדש.',
   'dialog.got_it': 'הבנתי',
   'dialog.continue_using': 'המשך',
   'dialog.leave_session': 'יציאה',
@@ -868,8 +837,6 @@ const he: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'אי אפשר עוד להשתמש בקישור הזה',
   'pro.claim_login_title': 'יש להתחבר קודם',
   'pro.claim_login_button': 'התחברות',
-  'pro.claim_login_message':
-    'יש להתחבר לחשבון שיהיה הבעלים של חדר ה-PRO ולהשלים את הגדרת הכינוי. במהלך הפעולה הקישור נשמר רק בזיכרון של הכרטיסייה הזאת.',
   'pro.claim_popup_blocked_message':
     'הדפדפן חסם את חלון ההתחברות. יש לאפשר חלונות קופצים עבור MUSIXQUARE ולנסות שוב.',
   'pro.claim_existing_account_title': 'התחברות באמצעות החשבון המקושר',
@@ -890,7 +857,8 @@ const he: Record<I18nKey, string> = {
   'pro.suspended_title': 'חדר ה-PRO אינו זמין',
   'pro.suspended_message':
     'יש לפנות לבעל החדר לקבלת עזרה. אם החדר בבעלותך, יש לפנות אל contact@musixquare.com.',
-  'pro.loading': 'חדר ה-PRO נטען...',
+  'pro.suspended_link_message':
+    'אי אפשר עוד להשתמש בקישור הזה. לקבלת קישור חדש יש לפנות אל contact@musixquare.com.',
   'pro.reconnecting': 'מתבצע חיבור מחדש...',
   'pro.connecting_server': 'מתבצע חיבור לשרת...',
   'pro.pin_title': 'הזנת סיסמת החדר',
@@ -935,33 +903,13 @@ const he: Record<I18nKey, string> = {
   'pro.active_tab_message': 'המשך כאן ינתק את החיבור הקודם.',
   'pro.active_tab_replaced': 'חדר ה-PRO כבר פתוח בכרטיסייה אחרת',
   'pro.use_this_tab': 'להמשיך כאן',
-  'pro.upload.retry_unavailable': 'לא ניתן עוד להשלים את ההעלאה. יש להתחיל העלאה חדשה.',
-  'pro.upload.failed_retryable': 'לא ניתן היה להשלים את ההעלאה. נסו שוב.',
   'pro.upload.maintenance': 'השירות נמצא כרגע בתחזוקה. אפשר לנסות שוב בעוד כמה רגעים.',
-  'pro.upload.empty_file': 'לא ניתן להעלות קובץ ריק.',
-  'pro.upload.file_too_large': 'יש חריגה ממגבלת ‎200 MB לקובץ.',
-  'pro.upload.quota_exceeded': 'אין בחדר ה-PRO מספיק מקום. יש למחוק כמה רצועות ואז לנסות שוב.',
-  'pro.upload.playlist_full': 'רשימת ההשמעה מלאה. יש למחוק כמה רצועות ואז לנסות שוב.',
-  'pro.upload.room_capacity':
-    'חדר ה-PRO לא יכול להכיל רצועות נוספות. יש למחוק כמה רצועות ואז לנסות שוב.',
-  'pro.upload.room_state_limit':
-    'חדר ה-PRO לא יכול לקבל שינויים נוספים כרגע. אפשר לנסות שוב בעוד כמה רגעים.',
-  'pro.upload.pending_limit':
-    'בחדר ה-PRO יש יותר מדי העלאות שלא הושלמו. אפשר לנסות שוב בעוד כמה רגעים.',
-  'pro.upload.playlist_switched':
-    'רשימת השמעה אחרת הופעלה לפני שההעלאה הסתיימה. יש להתחיל העלאה חדשה.',
-  'pro.upload.permission_required': 'נדרשת הרשאה לניהול מדיה.',
   'pro.upload.confirming': 'ההעלאה מסתיימת {{current}}/{{total}}',
   'pro.upload.batch_progress': 'רצועות מועלות {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'חלק מהרצועות לא הועלו',
-  'pro.upload.all_failed_title': 'ההעלאה נכשלה',
-  'pro.upload.batch_failed_message': 'לא הצלחנו להעלות {{failed}} מתוך {{total}} הרצועות שביקשתם.',
   'pro.upload.cancel_file': 'ביטול ההעלאה של {{name}}',
   'pro.upload.confirming_file': 'ההעלאה של {{name}} מסתיימת',
   'pro.downloading': 'הקובץ נטען...',
   'pro.playlist_changing': 'רשימת ההשמעה מתעדכנת...',
-  'pro.quota_exceeded': 'חדר ה-PRO הגיע למגבלת האחסון של ‎1 GB',
-  'pro.file_too_large': 'הקובץ גדול ממגבלת ‎200 MB לקובץ',
   'pro.room_state_limit':
     'חדר ה-PRO לא יכול לקבל שינויים נוספים כרגע\nאפשר לנסות שוב בעוד כמה רגעים',
 
@@ -986,8 +934,6 @@ const he: Record<I18nKey, string> = {
   'chat.peer_disconnected': 'יציאה: {{name}}',
   'chat.peer_renamed': 'הכינוי של {{old}} שונה ל-{{name}}',
   'chat.peers_disconnected': 'יצאו {{count}} משתתפים',
-  'chat.participant_connection_unstable_recovering':
-    'החיבור של {{name}} אינו יציב. מתבצע ניסיון שחזור.',
   'chat.empty_html': 'אין עדיין הודעות.<br>שלחו את ההודעה הראשונה!',
   'chat.msg_truncated': 'ההודעה קוצרה ל-{{max}} תווים',
   'chat.limit_remaining': 'תווים שנותרו: {{count}}',
@@ -1021,7 +967,6 @@ const he: Record<I18nKey, string> = {
   'system_audio.no_audio_track': 'האפשרות „שיתוף שמע” לא הופעלה\nכדאי לנסות שוב',
   'system_audio.no_audio_window': 'כדאי לבחור כרטיסייה או את המסך כולו במקום חלון',
   'system_audio.stop': 'הפסקת השיתוף',
-  'system_audio.stop_compact': 'עצירה',
   'system_audio.started': 'ייתכן עיכוב קל בשמע המערכת\nמומלץ להנמיך ככל האפשר את עוצמת המחשב הזה',
   'system_audio.stopped': 'שיתוף שמע המערכת הסתיים\nרשימת ההשמעה ממשיכה להתנגן',
   'system_audio.ended': 'שיתוף שמע המערכת הסתיים',
@@ -1080,9 +1025,10 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: 'להוסיף {{count}} קובץ?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} קובץ שאינו נתמך לא יתווסף.',
+  'dialog.file_drop.supported_message': {
+    one: 'להוסיף {{count}} קובץ נתמך?',
   },
+  'dialog.files_not_added.title': { one: '{{count}} קובץ לא נוסף' },
   'dialog.return_home_uploads': { one: 'ההעלאה של {{count}} רצועה תבוטל.' },
   'pro.join_rate_limited': {
     one: 'יותר מדי ניסיונות הצטרפות\nאפשר לנסות שוב בעוד {{count}} דקה',

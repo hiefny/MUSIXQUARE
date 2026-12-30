@@ -100,11 +100,9 @@ const SHARED_TOAST_KEYS = [
   'playlist.shuffle_off',
   'playlist.shuffle_on',
   'pro.connect_failed',
-  'pro.file_too_large',
   'pro.owner_only',
   'pro.pin_changed',
   'pro.pin_enabled',
-  'pro.quota_exceeded',
   'pro.room_state_limit',
   'pro.track_load_failed',
   'role.center_placement',
@@ -116,7 +114,6 @@ const SHARED_TOAST_KEYS = [
   'setup.camera_permission_denied',
   'setup.camera_stream_stalled',
   'setup.camera_unavailable',
-  'setup.select_role_alt',
   'share.remote.download_network_error',
   'share.remote.expired',
   'share.remote.network_error',
@@ -160,7 +157,6 @@ const SHARED_TOAST_KEYS = [
   'transfer.demo_loaded',
   'transfer.file_sending',
   'transfer.file_wait',
-  'transfer.host_busy',
   'transfer.preload_fail',
   'transfer.preparation_delayed',
   'transfer.recovery_failed',
@@ -494,9 +490,6 @@ describe('toast copy policy', () => {
     );
     expect(APP_DICTIONARIES.ja['account.login_failed']).toBe(
       'ログインできませんでした\nもう一度お試しください',
-    );
-    expect(APP_DICTIONARIES.th['transfer.host_busy']).toBe(
-      'เจ้าของห้องกำลังประมวลผลไฟล์อื่น\nลองอีกครั้งในอีกสักครู่',
     );
     // A full PRO room receipt ledger (RO-53): the playlist did not change.
     expect(APP_DICTIONARIES.en['pro.room_state_limit']).toBe(

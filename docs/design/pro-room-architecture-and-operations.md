@@ -813,7 +813,10 @@ Heartbeat clients send the public room revisions they last applied. An
 unchanged room returns only those revisions and `notModified`. When something
 else changed but `playlistRevision` still matches, and the client sent
 `X-MXQR-Pro-Known-Playlist: 1`, the room returns `snapshotWithoutPlaylist` and
-the client completes it with the playlist it has. Every other mismatch returns a
+the client completes it with the playlist it has. A client that sent
+`X-MXQR-Pro-Changed-Settings: 1` also gets the sound settings (`settingsSync`)
+and the repeat and shuffle modes (`queueMode`) that changed after the revision it
+named, so it need not read those resources. Every other mismatch returns a
 complete snapshot for recovery. A heartbeat without known revisions
 also returns a complete snapshot so a newly opened or state-lost client can
 recover, and a client whose playlist does not fit a reply leaves the header out
@@ -1251,11 +1254,9 @@ immutable app artifact, live smokes, and conflict-aware rollback.
 
 The current service-control marker is
 `admin-announcement-v2+abuse-rate-v2+session-idempotency-v1+maintenance-status-headers-v1+abuse-rate-response-headers-v1`. Announcement v2
-separates notices into a dedicated named Durable Object owned by PRO. An empty
-dedicated object temporarily reads the legacy announcement, and its first
-accepted mutation inherits the legacy revision and history; after that, the
-dedicated object is authoritative. Any marker change requires target `all`, and
-the PRO owner must deploy before its consumers. Remote-share's old KV allocation
+keeps notices in a dedicated named Durable Object owned by PRO, the only
+announcement source. Any marker change requires target `all`, and the PRO owner
+must deploy before its consumers. Remote-share's old KV allocation
 counter is retired and must not be restored as a fallback for a missing
 service-control binding.
 
@@ -1312,7 +1313,15 @@ The normal operator flow is the Access-protected admin screen. Register the
 textual six-digit code, then issue its activation link. The claim is returned
 only in a `Cache-Control: no-store` response, is never written to D1 or a log,
 expires 24 hours after issuance, and becomes stale immediately if an operator
-issues another link. Copy it directly to the intended owner.
+issues another link. Copy it directly to the intended owner. An activation that
+stopped halfway can leave the room reserved for the account that tried it, even
+after that account was deleted; issuing another link gives that reservation up,
+so any eligible account can use the new link. A room won with a voucher stays
+reserved for its account.
+
+Once the owner backfill is recorded as complete, issuing an activation or
+transfer link checks only the owner record of that room. The admin room list
+repairs a missing owner record of any other room.
 
 The offline issuer is an emergency generation-`0` tool for a registered
 `0xxxxx` room before the admin has issued a link for that incarnation. It
@@ -1451,8 +1460,8 @@ least-privilege contract cannot be preserved.
 The `admin-announcement-v2+abuse-rate-v2+session-idempotency-v1+maintenance-status-headers-v1+abuse-rate-response-headers-v1`
 service-control marker is an additional forward-only floor once its App/PRO pair
 has deployed or the dedicated announcement object has canonical state. Never
-restore App or PRO below that marker: pre-v2 code can address the legacy
-co-located announcement store instead of the dedicated instance. Use target
+restore App or PRO below that marker: pre-v2 code does not know the dedicated
+instance. Use target
 `all` to repair forward when the release workflow reports that compatibility
 floor; do not improvise a partial rollback for that pair.
 

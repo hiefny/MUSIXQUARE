@@ -29,7 +29,6 @@ import {
   stopPlayerNode,
   stopAllMedia,
   togglePlay,
-  updatePlayState,
 } from '../transport.ts';
 import {
   isExternalOwner,
@@ -37,7 +36,7 @@ import {
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
   setPlaybackIdle,
-  setPlaybackSystemAudioPlaying,
+  claimPlaybackOwner,
   setPlaybackYouTubePlaying,
 } from '../ownership.ts';
 import { broadcast, sendToHost } from '../../network/peer.ts';
@@ -118,6 +117,7 @@ function expectCorrelatedRequest(
 
 import { t } from '../../i18n/index.ts';
 import { showLoader, showToast } from '../../ui/toast.ts';
+import { administratorCapabilities } from '../../network/__tests__/__helpers__/administrator-capabilities.ts';
 
 vi.mock('../../ui/toast.ts', () => ({
   showToast: vi.fn(),
@@ -592,8 +592,6 @@ describe('togglePlay end-of-track race', () => {
   });
 });
 
-// ─── updatePlayState ─────────────────────────────────────────────────
-
 describe('togglePlay file pipeline guard', () => {
   it('marks a deselected first-row Play tap as explicit playback intent', async () => {
     const playTrack = vi.fn().mockResolvedValue(undefined);
@@ -704,6 +702,30 @@ describe('togglePlay file pipeline guard', () => {
       expect(showToast).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['the video that was selected', 4, 4],
+      ['the linked video when none was', -1, undefined],
+    ])('starts a playlist row at %s', async (_name, subIndex, expected) => {
+      setState('playlist.items', [
+        {
+          ...playlistItem(QID_OLD, 'List'),
+          type: 'youtube',
+          videoId: 'FAKEVID0001',
+          playlistId: 'PL_STOPPED',
+        },
+      ]);
+      setState('youtube.currentSubIndex', subIndex);
+
+      togglePlay();
+
+      await vi.waitFor(() =>
+        expect(playTrack).toHaveBeenCalledWith(QID_OLD, expected, {
+          explicitPlaybackIntent: true,
+          ...(expected === undefined ? {} : { continuesVideoOrder: true }),
+        }),
+      );
+    });
+
     it('loads nothing on a guest with playback control', async () => {
       const send = vi.fn();
       setState('network.appRole', 'guest');
@@ -807,7 +829,14 @@ describe('handleRequestPlay file pipeline guard', () => {
     const opConn = dataConnection('op-1');
     setState('network.activeHostConnByPeerId', new Map([[opConn.peer, opConn]]));
     setState('network.connectedPeers', [
-      { ...connectedPeer(1), id: 'op-1', label: 'OP', isOp: true, conn: opConn },
+      {
+        ...connectedPeer(1),
+        id: 'op-1',
+        label: 'OP',
+        isOp: true,
+        roomCapabilities: administratorCapabilities(),
+        conn: opConn,
+      },
     ]);
 
     initPlayback();
@@ -837,7 +866,14 @@ describe('handleRequestPlay file pipeline guard', () => {
     const opConn = dataConnection('op-1');
     setState('network.activeHostConnByPeerId', new Map([[opConn.peer, opConn]]));
     setState('network.connectedPeers', [
-      { ...connectedPeer(1), id: 'op-1', label: 'OP', isOp: true, conn: opConn },
+      {
+        ...connectedPeer(1),
+        id: 'op-1',
+        label: 'OP',
+        isOp: true,
+        roomCapabilities: administratorCapabilities(),
+        conn: opConn,
+      },
     ]);
 
     initPlayback();
@@ -860,7 +896,14 @@ describe('handleRequestPlay file pipeline guard', () => {
     const opConn = dataConnection('op-1');
     setState('network.activeHostConnByPeerId', new Map([[opConn.peer, opConn]]));
     setState('network.connectedPeers', [
-      { ...connectedPeer(1), id: 'op-1', label: 'OP', isOp: true, conn: opConn },
+      {
+        ...connectedPeer(1),
+        id: 'op-1',
+        label: 'OP',
+        isOp: true,
+        roomCapabilities: administratorCapabilities(),
+        conn: opConn,
+      },
     ]);
 
     initPlayback();
@@ -883,7 +926,14 @@ describe('handleRequestPlay file pipeline guard', () => {
     const opConn = dataConnection('op-1', send);
     setState('network.activeHostConnByPeerId', new Map([[opConn.peer, opConn]]));
     setState('network.connectedPeers', [
-      { ...connectedPeer(1), id: 'op-1', label: 'OP', isOp: true, conn: opConn },
+      {
+        ...connectedPeer(1),
+        id: 'op-1',
+        label: 'OP',
+        isOp: true,
+        roomCapabilities: administratorCapabilities(),
+        conn: opConn,
+      },
     ]);
 
     initPlayback();
@@ -909,7 +959,14 @@ describe('handleRequestPlay file pipeline guard', () => {
 
     const opConn = dataConnection('op-1');
     setState('network.connectedPeers', [
-      { ...connectedPeer(1), id: 'op-1', label: 'OP', isOp: true, conn: opConn },
+      {
+        ...connectedPeer(1),
+        id: 'op-1',
+        label: 'OP',
+        isOp: true,
+        roomCapabilities: administratorCapabilities(),
+        conn: opConn,
+      },
     ]);
 
     initPlayback();
@@ -931,7 +988,14 @@ describe('operator seek canonicalization', () => {
     setState('network.appRole', 'host');
     setState('network.activeHostConnByPeerId', new Map([[opConn.peer, opConn]]));
     setState('network.connectedPeers', [
-      { ...connectedPeer(1), id: 'op-seek', label: 'OP', isOp: true, conn: opConn },
+      {
+        ...connectedPeer(1),
+        id: 'op-seek',
+        label: 'OP',
+        isOp: true,
+        roomCapabilities: administratorCapabilities(),
+        conn: opConn,
+      },
     ]);
     initPlayback();
     return opConn;
@@ -1193,26 +1257,6 @@ describe('handlePlayMsg orphaned-pipeline recovery', () => {
   });
 });
 
-describe('updatePlayState', () => {
-  it('emits ui:update-play-state with true', () => {
-    const handler = vi.fn();
-    bus.on('ui:update-play-state', handler);
-
-    updatePlayState(true);
-
-    expect(handler).toHaveBeenCalledWith(true);
-  });
-
-  it('emits ui:update-play-state with false', () => {
-    const handler = vi.fn();
-    bus.on('ui:update-play-state', handler);
-
-    updatePlayState(false);
-
-    expect(handler).toHaveBeenCalledWith(false);
-  });
-});
-
 describe('late-join playback bootstrap', () => {
   function emitPeerConnected(send = vi.fn()): typeof send {
     bus.emit('network:peer-connected', { open: true, send } as unknown as DataConnection);
@@ -1278,7 +1322,7 @@ describe('late-join playback bootstrap', () => {
       systemAudioMode: 'sharing',
       systemAudioSurface: 'window',
     });
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
 
     const send = emitPeerConnected();
 
@@ -1288,7 +1332,7 @@ describe('late-join playback bootstrap', () => {
 
   it('does not bootstrap system audio to the fifth device', () => {
     initPlayback();
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     setState(
       'network.connectedPeers',
       Array.from({ length: MAX_SYSTEM_AUDIO_DEVICES }, (_, index) => connectedPeer(index + 1)),

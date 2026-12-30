@@ -1,7 +1,7 @@
 /** Synchronous send port; the deferred PRO transport owns connection and wire checks. */
 
 type RealtimeSender = (
-  channel: 'chat' | 'presence' | 'control-ready' | 'system-audio-signal',
+  channel: 'chat' | 'system-audio-signal',
   payload: Record<string, unknown>,
 ) => boolean;
 

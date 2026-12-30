@@ -155,10 +155,7 @@ export function cmdDebug(args: string[]): void {
   const viewport = `${window.innerWidth}×${window.innerHeight}`;
   const dpr = window.devicePixelRatio?.toFixed(1) || '?';
   const touch = 'ontouchstart' in window ? 'yes' : 'no';
-  const standalone =
-    window.matchMedia('(display-mode: standalone)').matches || debugNavigator.standalone
-      ? 'yes'
-      : 'no';
+  const standalone = isStandaloneLike() ? 'yes' : 'no';
   lines.push(`[Browser] ${browser}`);
   lines.push(`[OS] ${os}`);
   lines.push(`[Screen] ${screen} (${viewport}) @${dpr}x | touch:${touch} | PWA:${standalone}`);

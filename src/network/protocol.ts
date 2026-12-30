@@ -13,13 +13,14 @@ import {
   CHUNK_SIZE,
   MAX_EARLY_PRELOAD_CHUNKS,
   REMOTE_SHARE_MAX_BYTES,
-  BOT_RATE_LIMIT_MAX_RETRY_SECONDS,
   MAX_GUEST_SLOTS,
   MAX_SENDER_LABEL_LENGTH,
   PLAYLIST_SLOT_COUNT,
+  isPlaylistSlot,
 } from '../core/constants.ts';
 import type { MsgType } from '../core/constants.ts';
-import { isQueueItemId, parsePlaylistSnapshot } from '../player/queue-model.ts';
+import { isQueueItemId, MAX_QUEUE_ITEMS, parsePlaylistSnapshot } from '../player/queue-model.ts';
+import { MAX_PLAYLIST_SUB_ITEMS } from '../youtube/constants.ts';
 import type {
   AnyProtocolMsg,
   DataConnection,
@@ -29,7 +30,7 @@ import type {
 import { hasQueueAuthority } from './queue-authority.ts';
 import { verifyPeerCapability } from '../rooms/authority.ts';
 import { isFileRequestId } from './file-request-authority.ts';
-import { parseRoomEffectsState } from '../core/room-effects.ts';
+import { hasExactKeys, parseRoomEffectsState } from '../core/room-effects.ts';
 import { isJoinBootstrapApplied, isJoinBootstrapHello } from './join-bootstrap.ts';
 import { noteHostFrame, refuseDuringHostDemo, refuseWhileHostHidden } from './host-presence.ts';
 import type { StandardRoomPinKickReason } from '../types/index.ts';
@@ -91,10 +92,6 @@ const DOWNLOAD_TOKEN_MAX_LENGTH = 2048;
 const PRO_PEER_ID_RE = /^[A-Za-z0-9_-]{1,96}$/;
 const STANDARD_ROOM_MEMBER_ID_RE = /^member_[A-Za-z0-9_-]{22}$/;
 const ROOM_MEMBER_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
-// Shared with the authenticated PRO API idempotency-key contract. BOT chat
-// correlation ids are opaque, bounded tokens; they never contain a room or
-// participant identity.
-const BOT_REQUEST_ID_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
 // Host-created, opaque transition identity. The production generator uses
 // URL-safe base36/UUID-like components; keeping the wire alphabet narrow also
 // prevents control characters from reaching diagnostics and map keys.
@@ -117,6 +114,7 @@ const isNonNegFiniteSafeNumber = (v: unknown): v is number =>
 
 const isTrackStepRequest = (d: Record<string, unknown>): boolean =>
   (d.queueItemId === null || isQueueItemId(d.queueItemId)) &&
+  (d.subIndex === undefined || isNonNegSafeInt(d.subIndex)) &&
   (d.stepId === undefined || isPositiveSafeInt(d.stepId));
 
 export function isSafeOperatorUploadFileName(value: unknown): value is string {
@@ -139,18 +137,6 @@ export function isSafeOperatorUploadFileName(value: unknown): value is string {
 export function isOperatorUploadMime(value: unknown): value is string {
   return (
     typeof value === 'string' && value.length > 0 && value.length <= 128 && value.trim() === value
-  );
-}
-
-function hasExactKeys(
-  value: Record<string, unknown>,
-  required: readonly string[],
-  optional: readonly string[] = [],
-): boolean {
-  const allowed = new Set([...required, ...optional]);
-  return (
-    required.every((key) => Object.prototype.hasOwnProperty.call(value, key)) &&
-    Object.keys(value).every((key) => allowed.has(key))
   );
 }
 
@@ -215,39 +201,6 @@ function isRemoteFileShare(d: Record<string, unknown>): boolean {
   );
 }
 
-function isBotChatResult(value: unknown): boolean {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const result = value as Record<string, unknown>;
-  switch (result.kind) {
-    case 'answer':
-      return (
-        hasExactKeys(result, ['kind', 'text']) &&
-        typeof result.text === 'string' &&
-        result.text.trim().length > 0 &&
-        result.text.length <= 500
-      );
-    case 'added':
-      return (
-        hasExactKeys(result, ['kind', 'count', 'playbackChanged']) &&
-        Number.isSafeInteger(result.count) &&
-        (result.count as number) >= 1 &&
-        (result.count as number) <= 3 &&
-        typeof result.playbackChanged === 'boolean'
-      );
-    case 'failed':
-      return hasExactKeys(result, ['kind']);
-    case 'rate_limited':
-      return (
-        hasExactKeys(result, ['kind', 'retryAfterSeconds']) &&
-        Number.isSafeInteger(result.retryAfterSeconds) &&
-        (result.retryAfterSeconds as number) >= 1 &&
-        (result.retryAfterSeconds as number) <= BOT_RATE_LIMIT_MAX_RETRY_SECONDS
-      );
-    default:
-      return false;
-  }
-}
-
 // Max 200,000 chunks ≈ 12.2 GiB at 64 KiB/chunk; prevents an unbounded total.
 const MAX_FILE_TOTAL = 200_000;
 
@@ -301,8 +254,6 @@ function requiresQueueAuthority(msgType: MsgType, msg: Record<string, unknown>):
 const isBoundedNumber = (v: unknown, min: number, max: number): boolean =>
   isFiniteNumber(v) && v >= min && v <= max;
 const isRepeatMode = (v: unknown): boolean => v === 0 || v === 1 || v === 2;
-const isPlaylistSlot = (v: unknown): v is number =>
-  Number.isInteger(v) && (v as number) >= 0 && (v as number) < PLAYLIST_SLOT_COUNT;
 const hasValidBootstrapFlag = (data: Record<string, unknown>): boolean =>
   data._bootstrap === undefined || typeof data._bootstrap === 'boolean';
 
@@ -316,7 +267,6 @@ const ROOM_WIRE_CAPABILITIES: ReadonlySet<RoomCapability> = new Set([
   'members.manage',
   'chat.notice',
   'room.configure',
-  'coordinator.eligible',
 ]);
 const DEVICE_CONNECTION_TYPES = new Set(['local', 'remote', 'unknown']);
 const DEVICE_PLATFORMS = new Set(['ios', 'android', 'windows', 'macos', 'linux', 'other']);
@@ -580,13 +530,13 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     typeof d.requestId === 'string' &&
     OPERATOR_FILE_UPLOAD_ID_RE.test(d.requestId) &&
     isPositiveSafeInt(d.fileCount) &&
-    (d.fileCount as number) <= 1000,
+    (d.fileCount as number) <= MAX_QUEUE_ITEMS,
   [MSG.OPERATOR_FILE_UPLOAD_BATCH_COMPLETE]: (d) =>
     hasExactKeys(d, ['type', 'requestId', 'committedCount']) &&
     typeof d.requestId === 'string' &&
     OPERATOR_FILE_UPLOAD_ID_RE.test(d.requestId) &&
     isPositiveSafeInt(d.committedCount) &&
-    (d.committedCount as number) <= 1000,
+    (d.committedCount as number) <= MAX_QUEUE_ITEMS,
   [MSG.OPERATOR_FILE_UPLOAD_CHUNK]: (d) =>
     hasExactKeys(d, ['type', 'requestId', 'sessionId', 'chunkIndex', 'chunk']) &&
     typeof d.requestId === 'string' &&
@@ -705,7 +655,8 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     ]) &&
     hasYouTubeZeroStartIdentity(d) &&
     isYouTubeVideoId(d.videoId) &&
-    (d.subIndex === null || (isNonNegInt(d.subIndex) && (d.subIndex as number) < 5000)) &&
+    (d.subIndex === null ||
+      (isNonNegInt(d.subIndex) && (d.subIndex as number) < MAX_PLAYLIST_SUB_ITEMS)) &&
     isNonNegFiniteSafeNumber(d.prepareAtHost) &&
     isNonNegFiniteSafeNumber(d.decisionAtHost) &&
     isNonNegFiniteSafeNumber(d.startDeadlineAtHost) &&
@@ -790,17 +741,16 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     isNonNegFiniteSafeNumber(d.hostTime) &&
     isYouTubePosition(d.positionSec) &&
     isYouTubePlayerState(d.playerState),
-  // Each index is capped at 5000 (YouTube playlist max, matches YOUTUBE_PLAYLIST_INFO
-  // ids cap) — the handler pads youtube.subItemsMap[pid].titles up to it, so
+  // Each index is capped like the ids of YOUTUBE_PLAYLIST_INFO — the handler pads youtube.subItemsMap[pid].titles up to it, so
   // an uncapped index would grow that array to billions of empty slots (OOM).
   [MSG.YOUTUBE_SUB_TITLE_UPDATE]: (d) =>
     typeof d.playlistId === 'string' &&
     Array.isArray(d.updates) &&
-    d.updates.length <= 5000 &&
+    d.updates.length <= MAX_PLAYLIST_SUB_ITEMS &&
     d.updates.every(
       (update: { index?: unknown; title?: unknown } | null) =>
         isNonNegInt(update?.index) &&
-        (update?.index as number) < 5000 &&
+        (update?.index as number) < MAX_PLAYLIST_SUB_ITEMS &&
         typeof update?.title === 'string',
     ),
   // Without per-element validation a compromised host or a caller that
@@ -808,8 +758,8 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
   // with attacker-controlled strings; youtube/handlers.ts then calls
   // player.loadVideoById(ids[subIdx]) with whatever's there. videoId is
   // always 11 chars URL-safe base64 in YouTube's spec; matches search.ts
-  // search-result normalization. Length cap = 5000 (YouTube's own playlist
-  // max), not 200 — large playlists are a first-class app feature (see
+  // search-result normalization. The length cap is YouTube's own playlist
+  // max, not 200 — large playlists are a first-class app feature (see
   // index-before-add flow).
   [MSG.YOUTUBE_PLAYLIST_INFO]: (d) => {
     const ids = d.ids;
@@ -819,7 +769,7 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
       d.playlistId.length > 0 &&
       d.playlistId.length <= 64 &&
       Array.isArray(ids) &&
-      ids.length <= 5000 &&
+      ids.length <= MAX_PLAYLIST_SUB_ITEMS &&
       ids.every((x) => typeof x === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(x)) &&
       Array.isArray(titles) &&
       // Titles are lazy-filled after IDs, so partial arrays are valid.
@@ -828,7 +778,9 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     );
   },
   [MSG.REQUEST_YOUTUBE_SUB_SEEK]: (d) =>
-    isQueueItemId(d.queueItemId) && isNonNegInt(d.subIdx) && (d.subIdx as number) < 5000,
+    isQueueItemId(d.queueItemId) &&
+    isNonNegInt(d.subIdx) &&
+    (d.subIdx as number) < MAX_PLAYLIST_SUB_ITEMS,
   [MSG.REQUEST_YOUTUBE_PLAY]: (d) => isQueueItemId(d.queueItemId),
   [MSG.REQUEST_YOUTUBE_PAUSE]: (d) => isQueueItemId(d.queueItemId),
   [MSG.REQUEST_YOUTUBE_TOGGLE]: (d) => isQueueItemId(d.queueItemId),
@@ -850,7 +802,7 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     isNonNegSafeInt(d.baseRevision) &&
     Array.isArray(d.queueItemIds) &&
     d.queueItemIds.length > 0 &&
-    d.queueItemIds.length <= 1000 &&
+    d.queueItemIds.length <= MAX_QUEUE_ITEMS &&
     d.queueItemIds.every(isQueueItemId) &&
     new Set(d.queueItemIds).size === d.queueItemIds.length,
   [MSG.REQUEST_PLAYLIST_SWITCH]: (d) =>
@@ -864,7 +816,7 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     isNonNegSafeInt(d.baseRevision) &&
     Array.isArray(d.queueItemIds) &&
     d.queueItemIds.length > 0 &&
-    d.queueItemIds.length <= 1000 &&
+    d.queueItemIds.length <= MAX_QUEUE_ITEMS &&
     d.queueItemIds.every(isQueueItemId) &&
     new Set(d.queueItemIds).size === d.queueItemIds.length &&
     Array.isArray(d.targetSlots) &&
@@ -1020,32 +972,20 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     typeof d.text === 'string' &&
     d.text.length <= 4000 &&
     (d.senderMemberId === undefined ||
-      (typeof d.senderMemberId === 'string' &&
-        STANDARD_ROOM_MEMBER_ID_RE.test(d.senderMemberId))) &&
-    (d.botRequestId === undefined ||
-      (typeof d.botRequestId === 'string' && BOT_REQUEST_ID_RE.test(d.botRequestId))),
+      (typeof d.senderMemberId === 'string' && STANDARD_ROOM_MEMBER_ID_RE.test(d.senderMemberId))),
   [MSG.CHAT_WHISPER]: (d) =>
     typeof d.text === 'string' && d.text.length <= 4000 && typeof d.targetId === 'string',
-  // text is required for back-compat fallback; i18nKey/i18nParams are optional
-  // and let receivers render in their own locale when sender supplies them.
   [MSG.CHAT_NOTICE]: (d) =>
     typeof d.text === 'string' &&
     d.text.length <= 4000 &&
-    (d.attention === undefined || typeof d.attention === 'boolean') &&
-    (d.i18nKey === undefined || (typeof d.i18nKey === 'string' && d.i18nKey.length < 128)) &&
-    (d.i18nParams === undefined || (typeof d.i18nParams === 'object' && d.i18nParams !== null)),
+    (d.attention === undefined || typeof d.attention === 'boolean'),
+  // Receivers render i18nKey in their own locale; text is what they show when
+  // their dictionary does not have the key.
   [MSG.CHAT_SYSTEM]: (d) =>
     typeof d.text === 'string' &&
     d.text.length <= 4000 &&
     (d.i18nKey === undefined || (typeof d.i18nKey === 'string' && d.i18nKey.length < 128)) &&
     (d.i18nParams === undefined || (typeof d.i18nParams === 'object' && d.i18nParams !== null)),
-  [MSG.CHAT_BOT_RESULT]: (d) =>
-    hasExactKeys(d, ['type', 'requestId', 'senderId', 'result']) &&
-    typeof d.requestId === 'string' &&
-    BOT_REQUEST_ID_RE.test(d.requestId) &&
-    typeof d.senderId === 'string' &&
-    PRO_PEER_ID_RE.test(d.senderId) &&
-    isBotChatResult(d.result),
   [MSG.HOST_COMMAND_REJECTED]: (d) =>
     (d.reason === 'host-hidden' || d.reason === 'demo-active') &&
     isBoundedWireString(d.command, 64),
@@ -1150,8 +1090,7 @@ const INBOUND_BURST = 60;
 const INBOUND_REFILL_MS = 50;
 const _inboundBuckets = new Map<string, { tokens: number; lastRefill: number }>();
 // Host preload chunks without an admitted session (an ignored or skipped
-// START, or an older host's chunks that overtook its control-lane START) keep
-// a bounded budget of their own so they cannot consume the control token
+// START) keep a bounded budget of their own so they cannot consume the control token
 // needed to admit (or recover) a transfer; preload.ts then drops them. Only an
 // exact active transfer qualifies for the exemption below.
 const _earlyPreloadBuckets = new Map<string, { tokens: number; lastRefill: number }>();
@@ -1255,13 +1194,6 @@ export function registerHandlers(handlers: MessageHandlerMap): void {
   }
 }
 
-/**
- * Check if a handler is registered for a given message type.
- */
-export function hasHandler(type: MsgType): boolean {
-  return _handlers.has(type);
-}
-
 // ─── Message Dispatch ───────────────────────────────────────────────
 
 /**
@@ -1359,7 +1291,6 @@ export async function handleData(data: unknown, conn: DataConnection): Promise<v
  */
 export function verifyOperator(
   conn: DataConnection,
-  _data?: Record<string, unknown>,
   capability: RoomCapability = 'playback.control',
 ): boolean {
   return verifyPeerCapability(conn, capability);

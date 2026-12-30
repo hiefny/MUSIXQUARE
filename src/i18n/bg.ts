@@ -39,13 +39,10 @@ const bg: Record<I18nKey, string> = {
   'common.pause': 'Пауза',
   'setup.carousel_pause': 'Пауза на автоматичната смяна на слайдовете',
   'setup.carousel_dot_aria': 'Слайд {{current}} от {{total}}',
-  'common.message': 'Съобщение',
   'common.mix': 'Микс',
   'common.wait': 'Изчакай...',
   'common.guest': 'Гост',
   'common.help': 'Помощ',
-  'common.increase': 'Увеличаване',
-  'common.decrease': 'Намаляване',
   'common.done': 'Готово',
   'common.sync': 'Синхронизиране',
   'common.on': 'Вкл.',
@@ -168,7 +165,6 @@ const bg: Record<I18nKey, string> = {
   'player.select_media': 'Избери медия за възпроизвеждане',
   'player.play_together': 'Синхронно възпроизвеждане',
   'player.play_speakers': 'Използване като тонколона',
-  'player.auto_sync_label': 'Автоматично (ms)',
   'player.manual_sync_label': 'Ръчна синхронизация (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -205,13 +201,11 @@ const bg: Record<I18nKey, string> = {
   'playlist.copy_action': 'Копиране',
   'playlist.move_action': 'Преместване',
   'playlist.video_fallback': 'Зареждане...',
-  'playlist.track_fallback': 'Песен {{idx}}',
   'playlist.video_number': 'Видеоклип {{idx}}',
   'playlist.deferred_load_hint': 'Пусни, за да заредиш целия списък с песни',
   'playlist.host_answer_pending': 'Изчаква се отговор от устройството на хоста',
   'playlist.queue_full': 'Плейлистът е пълен',
   'playlist.mutation_retry': 'Плейлистът се промени\nОпитай отново',
-  'transfer.host_busy': 'Хостът обработва друг файл\nОпитай отново след малко',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Постави устройството в центъра',
@@ -241,9 +235,6 @@ const bg: Record<I18nKey, string> = {
     'Включи или изключи звуците за известия, присъединяване, напускане и докосване.',
   'settings.reverb_desc': 'Регулирай реверберацията и резонанса на звука.',
   'settings.eq_desc': 'Регулирай тембъра на звука. Използвай заедно с контрола на силата на звука.',
-  'settings.surround_desc': 'Увеличи разделението за по-обгръщащ звук.',
-  'settings.bass_desc': 'Синтезирай ниски честоти за по-силен ефект.',
-  'settings.exciter_desc': 'Генерирай ултрависоки честоти за по-голяма яснота.',
   'settings.role_center_desc': 'Това устройство е централна тонколона.\nПостави го в центъра.',
   'settings.role_left_desc': 'Това устройство е лява тонколона.\nПостави го отляво.',
   'settings.role_right_desc': 'Това устройство е дясна тонколона.\nПостави го отдясно.',
@@ -253,7 +244,7 @@ const bg: Record<I18nKey, string> = {
   'settings.light': 'Светла',
   'player.visualizer_circular': 'Кръгова',
   'player.visualizer_spectrum': 'Спектър',
-  'settings.language': 'Езикови настройки',
+  'settings.language': 'Език · Language',
   'settings.language_select': 'Избиране',
   'settings.language_system': 'Системен',
   'settings.language_dialog_title': 'Избор на език',
@@ -283,9 +274,6 @@ const bg: Record<I18nKey, string> = {
   'settings.eq_off': 'Изкл.',
   'settings.lowpass': 'Нискочестотен филтър',
   'settings.highpass': 'Високочестотен филтър',
-  'settings.surround_title': 'Виртуален съраунд',
-  'settings.bass_title': 'Виртуален бас',
-  'settings.exciter_title': 'Виртуални високи честоти',
   'settings.subwoofer_adjust': 'Гранична честота на субуфера',
   'settings.subwoofer_cutoff': 'Гранична честота на субуфера',
   'settings.default_0pct': 'По подразбиране 0%',
@@ -325,7 +313,6 @@ const bg: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Управление на възпроизвеждането',
   'connect.permission_members_kick': 'Премахване на участници',
   'connect.permission_chat_notice': 'Публикуване на известия в чата',
-  'connect.permission_inherited': 'Включено',
   'connect.kick_member_message': 'Да се премахнат ли всички устройства, свързани като {{name}}?',
   'connect.device_toggle': 'Свързани устройства на {{name}}',
   'connect.device_label': 'Устройство с платформа {{platform}} ({{code}})',
@@ -337,7 +324,6 @@ const bg: Record<I18nKey, string> = {
   'connect.kick_title': 'Премахване на устройство',
   'connect.kick_message': 'Да премахнем ли {{name}} от сесията?',
   'connect.kick_yes': 'Премахване',
-  'connect.kick_no': 'Не',
   'connect.kicked_title': 'Премахване от сесията',
   'connect.kicked_message': 'Хостът или администратор те премахна.',
   'connect.copy_invite_link': 'Копирай поканата',
@@ -356,7 +342,6 @@ const bg: Record<I18nKey, string> = {
     'Хостът зададе парола за стаята. Въведи я, за да влезеш пак.',
   'connect.pin_changed_removed_message':
     'Хостът смени паролата за стаята. Въведи новата парола, за да влезеш пак.',
-  'connect.signaling_healthy': 'Сървърът на стаята е онлайн',
   'connect.signaling_expired': 'Връзката със стаята приключи',
   'connect.signaling_expired_detail':
     'Времето за повторно свързване с тази стая изтече.\nТекущото възпроизвеждане продължава. При повторно присъединяване връзката с текущата сесия ще бъде прекъсната и възпроизвеждането ще спре.',
@@ -364,17 +349,11 @@ const bg: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Повторно свързване…',
   'connect.signaling_failed': 'Връзката със сървъра е неуспешна',
   'connect.signaling_recover_action': 'Свържи отново',
-  'connect.signaling_recovery_wait': 'Сървърът на стаята се проверява отново.',
-  'connect.signaling_reconnecting':
-    'Повторно свързване със сървъра на стаята · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Връзката със сървъра на стаята е възстановена.',
   'connect.signaling_exhausted':
     'Сървърът на стаята не отговаря.\nНови участници не могат да се свържат.',
   'connect.signaling_exhausted_device':
     'Сървърът на стаята не отговаря.\nПровери интернет връзката си.',
   'connect.signaling_retry': 'Нов опит',
-  'connect.signaling_restart': 'Рестартиране на сесията',
-  'connect.signaling_new_room': 'Създаване на нова стая',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'Създаване на стая',
@@ -387,9 +366,6 @@ const bg: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Можеш да я стартираш по всяко време от раздела „Помощ“',
   'demo.track_info': 'Информация за песента',
   'demo.exit': 'Изход от демото',
-  'demo.credit': 'Демонстрационна песен',
-  'demo.role_title': 'Задай роля на това устройство',
-  'demo.effects_title': 'Изпробвай ефектите',
   'demo.reverb': 'Реверберация',
   'demo.bass_boost': 'Повече бас',
   'demo.treble_boost': 'Повече високи',
@@ -424,8 +400,6 @@ const bg: Record<I18nKey, string> = {
   'setup.change_later': 'Можеш да промениш това по всяко време в „Настройки“.',
   'setup.welcome_title': 'Здравей',
   'setup.join_session_subtitle': 'На път си да се присъединиш към сесия {{code}}.',
-  'setup.select_role': 'Избери роля',
-  'setup.select_role_alt': 'Избери роля',
   'setup.greeting': 'Здравей!',
   'setup.hello_select_role': 'Създай стая или се присъедини към съществуваща.',
   'setup.enter_code': 'Въведи 6-цифрения код за покана',
@@ -447,7 +421,6 @@ const bg: Record<I18nKey, string> = {
   'help.need_help': 'Нужна ти е помощ?',
   'help.install_app': 'Инсталиране на уеб приложението',
   'help.local_recommended': 'Препоръчва се локална мрежа',
-  'help.connect_all_wifi': 'Връзките в една и съща мрежа са най-надеждни',
   'help.local_file': 'Избор на локален файл',
   'help.load_local': 'Локален файл',
   'help.youtube_compat': 'YouTube',
@@ -455,7 +428,6 @@ const bg: Record<I18nKey, string> = {
     'В режим YouTube настройките за роля и звуковите ефекти не са достъпни.',
   'help.media_synced_detail':
     'Избраната медия се възпроизвежда едновременно на всички свързани устройства.',
-  'help.wifi_hotspot': 'Мобилна точка за достъп също може да свърже всички в една мрежа',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Чат',
@@ -486,11 +458,9 @@ const bg: Record<I18nKey, string> = {
     'Ако го премахнеш за всички, известието ще изчезне и от екраните на другите.',
   'chat.notice_close_here': 'Само на моя екран',
   'chat.notice_close_everyone': 'Премахване за всички',
-  'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'Ботът е достъпен само в PRO стаи',
   'chat.bot_processing': 'BOT обработва заявката...',
   'chat.bot_busy': 'Изпрати го отново, след като текущата заявка приключи',
-  'chat.bot_completed': 'Заявката към BOT е изпълнена',
   'chat.bot_failed': 'BOT не успя да изпълни заявката',
   'chat.bot_no_results': 'Не е намерена подходяща песен',
   'chat.bot_not_run': 'Не изпълних заявката',
@@ -608,7 +578,6 @@ const bg: Record<I18nKey, string> = {
   'chat.copy_hint': 'Натисни Enter, за да копираш това съобщение',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'Въведи връзка към YouTube',
   'youtube.enter_source': 'Връзка към YouTube или дума за търсене',
   'youtube.enter_link_prompt': 'Въведи връзка към YouTube или дума за търсене',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -623,7 +592,6 @@ const bg: Record<I18nKey, string> = {
   'youtube.invalid_link': 'Невалидна връзка към YouTube',
   'youtube.effects_disabled':
     'Съвместно гледане на YouTube\nРазширените звукови ефекти са изключени',
-  'youtube.enter_link_placeholder': 'Въведи връзка към видеоклип или плейлист',
   'youtube.enter_source_toast': 'Въведи връзка към YouTube или дума за търсене',
   'youtube.fetching_info': 'Зареждане на информацията за видеоклипа...',
   'youtube.fetch_failed': 'Информацията за видеоклипа не бе заредена',
@@ -631,7 +599,6 @@ const bg: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Могат да се добавят до 5 000 видеоклипа',
   'youtube.playlist_name_unknown': 'Можеш да добавиш този плейлист',
   'youtube.playlist_refused_video_added': 'Добавя се само този видеоклип, без плейлиста',
-  'youtube.enter_link_toast': 'Въведи връзка към YouTube',
   'youtube.tap_to_play': 'ДОКОСНИ ЗА ПУСКАНЕ',
   'youtube.added_to_playlist': 'Добавено към плейлиста',
   'youtube.search_button': 'Търсене',
@@ -648,7 +615,6 @@ const bg: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Връзката е прекъсната',
-  'network.cant_join': 'Сесията не бе намерена.\nПровери мрежата си.',
   'network.session_full': 'Стаята е пълна',
   'network.session_full_detail':
     'Към тази стая вече са свързани 100 устройства: максималният разрешен брой заедно с хоста.',
@@ -675,7 +641,6 @@ const bg: Record<I18nKey, string> = {
   'toast.preparing': 'Подготовка: {{name}}',
   'toast.file_save_error': 'Грешка при записването на файла: {{name}}',
   'toast.preparing_next': 'Подготовка на следващата песен... ({{name}})',
-  'toast.file_read_error': 'Грешка при четенето на файла: {{name}}',
   'toast.host_ended_connection': 'Хостът прекрати връзката',
   'toast.host_background_blocked':
     'Устройството на хоста е във фонов режим\nЩе можеш да управляваш, щом хостът отвори приложението',
@@ -726,9 +691,6 @@ const bg: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Добави медия',
   'toast.no_invite_code': 'Все още няма код за покана',
   'toast.cant_select_file': 'Файлът не може да бъде избран',
-  'toast.unsupported_files_excluded': 'Пропуснати неподдържани файлове: {{count}}',
-  'toast.no_supported_audio_files': 'Няма поддържани аудиофайлове за добавяне',
-  'toast.folders_not_added': 'Папките не могат да се добавят\nИзбери файловете в папката',
   'dialog.large_room_file.title': 'Споделяне на файлове в голяма стая',
   'dialog.large_room_file.message':
     'В една и съща мрежа директното прехвърляне на файлове е стабилно за до 8 гостуващи устройства, без да се брои хостът. В по-големи локални стаи файловете може да се разпространяват чрез Cloudflare R2.\n\nДа продължим ли?',
@@ -761,7 +723,6 @@ const bg: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Сесиите не съвпадат\nПрехвърлянето на файла ще се повтори',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Зареждане на демонстрационната песен от сървъра...',
   'transfer.demo_loaded': 'Демонстрационната песен е готова',
   'transfer.demo_load_fail': 'Демонстрацията не бе заредена',
   'transfer.demo_loading_short': 'Зареждане на демонстрационната песен...',
@@ -793,7 +754,6 @@ const bg: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Подготовката се забавя...\nЗаявяване на възстановяване от хоста',
   'transfer.receiving': 'Получаване...',
   'transfer.check_conn_type': 'Проверка на типа връзка...',
-  'transfer.preload_pending': 'Изчакване на предварителното зареждане: {{name}}',
   'transfer.preparing_name': 'Подготовка: {{name}}',
   'transfer.recovery_failed':
     'Възстановяването на файла е неуспешно\nПрисъедини се отново към стаята',
@@ -801,7 +761,6 @@ const bg: Record<I18nKey, string> = {
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'Необходим е HTTPS: работи само през защитена връзка',
-  'error.browser_update': 'Актуализирай браузъра си до скорошна версия.',
   'error.load_failed': 'Зареждането е неуспешно: {{msg}}',
   'error.track_unplayable': 'Тази песен не може да се възпроизведе',
   'error.long_file_format': 'Дълги файлове в този формат не могат да се възпроизвеждат',
@@ -810,8 +769,6 @@ const bg: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Звуковият модул не може да бъде подготвен',
   'error.session_create_fail': 'Сесията не може да бъде създадена',
   'error.network_generic': 'Възникна мрежова грешка',
-  'error.session_handshake_failed':
-    'Свързването към сесията не бе завършено. Опресни и двете устройства и опитай отново.',
   'error.host_unreachable': 'Няма връзка с устройството на хоста',
   'error.host_disconnected': 'Връзката с хоста е прекъсната',
   'error.host_conn_error': 'Възникна грешка при свързването с хоста',
@@ -831,15 +788,27 @@ const bg: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Този браузър не може да установява връзки в реално време\nОпитай с Chrome или Safari',
   'error.ssl_required': 'Необходима е защитена връзка (HTTPS)',
-  'error.room_password_required': 'Тази стая изисква парола.',
-  'error.room_password_invalid': 'Паролата за стаята не съвпада.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Добавяне на локални файлове',
   'dialog.file_drop.message': 'Да се добавят ли тези файлове? Брой: {{count}}',
-  'dialog.file_drop.unsupported_notice':
-    'Неподдържаните файлове няма да бъдат добавени. Брой: {{count}}',
-  'dialog.file_drop.folder_notice': 'Папките няма да бъдат добавени.',
+  'dialog.file_drop.supported_message': 'Да се добавят ли поддържаните файлове? Брой: {{count}}',
+  'dialog.files_not_added.title': 'Недобавени файлове: {{count}}',
+  'dialog.files_not_added.unsupported': 'Неподдържан формат',
+  'dialog.files_not_added.playlist_full': 'Плейлистът е пълен',
+  'dialog.files_not_added.too_large': 'Над 200 MB',
+  'dialog.files_not_added.empty': 'Празен файл',
+  'dialog.files_not_added.folder': 'Папка',
+  'dialog.files_not_added.permission': 'Няма разрешение за управление на медията',
+  'dialog.files_not_added.host_busy': 'Хостът обработва друг файл',
+  'dialog.files_not_added.host_silent': 'Устройството на хоста не отговаря',
+  'dialog.files_not_added.offline': 'Няма интернет връзка',
+  'dialog.files_not_added.interrupted': 'Качването прекъсна',
+  'dialog.files_not_added.storage_full': 'Не достига място в PRO стаята',
+  'dialog.files_not_added.track_limit': 'Твърде много песни в PRO стаята',
+  'dialog.files_not_added.congestion': 'Временно претоварване',
+  'dialog.files_not_added.playlist_switched': 'Отворен е друг плейлист',
+  'dialog.files_not_added.maintenance': 'Поддръжка на услугата',
   'dialog.return_home_title': 'Напускане на стаята',
   'dialog.return_home_msg': 'Да се върнем ли към началния екран?',
   'dialog.return_home_detail': 'Връзката с текущата стая ще бъде прекъсната.',
@@ -857,8 +826,6 @@ const bg: Record<I18nKey, string> = {
     'Ако синхронът е нарушен или няма звук, затвори напълно приложението и го отвори отново.',
   'dialog.background_resume_host_message':
     'Ако синхронът е нарушен или няма звук, сложи на пауза и пусни отново.',
-  'dialog.background_resume_sync_fallback_message':
-    'Ако синхронът е нарушен или няма звук, затвори напълно приложението и го отвори отново.',
   'dialog.got_it': 'Разбрах',
   'dialog.continue_using': 'Продължаване',
   'dialog.leave_session': 'Напускане',
@@ -924,8 +891,6 @@ const bg: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Тази връзка вече не може да се използва',
   'pro.claim_login_title': 'Първо влез в профила си',
   'pro.claim_login_button': 'Вход',
-  'pro.claim_login_message':
-    'Влез с профила, който ще притежава тази PRO стая, и довърши задаването на псевдонима му. Докато продължаваш, връзката се пази само в паметта на този раздел.',
   'pro.claim_popup_blocked_message':
     'Браузърът блокира прозореца за вход. Разреши изскачащите прозорци за MUSIXQUARE и опитай отново.',
   'pro.claim_existing_account_title': 'Влез със свързания профил',
@@ -947,7 +912,8 @@ const bg: Record<I18nKey, string> = {
   'pro.suspended_title': 'Тази PRO стая не е достъпна',
   'pro.suspended_message':
     'Потърси помощ от собственика на стаята. Ако стаята е твоя, пиши на contact@musixquare.com.',
-  'pro.loading': 'Зареждане на PRO стаята...',
+  'pro.suspended_link_message':
+    'Тази връзка вече не може да се използва. Ако ти трябва нова връзка, пиши на contact@musixquare.com.',
   'pro.reconnecting': 'Повторно свързване...',
   'pro.connecting_server': 'Свързване със сървъра...',
   'pro.pin_title': 'Въведи паролата за стаята',
@@ -995,35 +961,14 @@ const bg: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Ако продължиш тук, предишната връзка ще бъде прекъсната.',
   'pro.active_tab_replaced': 'Тази PRO стая вече е отворена в друг раздел',
   'pro.use_this_tab': 'Продължи тук',
-  'pro.upload.retry_unavailable': 'Качването вече не може да бъде завършено. Започни ново качване.',
-  'pro.upload.failed_retryable': 'Качването не можа да бъде завършено. Опитай отново.',
   'pro.upload.maintenance':
     'В момента се извършва поддръжка на услугата. Опитай отново след малко.',
-  'pro.upload.empty_file': 'Празен файл не може да бъде качен.',
-  'pro.upload.file_too_large': 'Лимитът от 200 MB за един файл е надвишен.',
-  'pro.upload.quota_exceeded':
-    'В тази PRO стая няма достатъчно място. Изтрий няколко песни и опитай отново.',
-  'pro.upload.playlist_full': 'Плейлистът е пълен. Изтрий няколко песни и опитай отново.',
-  'pro.upload.room_capacity':
-    'Тази PRO стая не може да побере повече песни. Изтрий няколко песни и опитай отново.',
-  'pro.upload.room_state_limit':
-    'Тази PRO стая не може да приеме повече промени в момента. Опитай отново след малко.',
-  'pro.upload.pending_limit':
-    'В тази PRO стая има твърде много незавършени качвания. Опитай отново след малко.',
-  'pro.upload.playlist_switched':
-    'Друг плейлист стана активен, преди качването да завърши. Започни ново качване.',
-  'pro.upload.permission_required': 'Необходимо е разрешение за управление на медията.',
   'pro.upload.confirming': 'Завършване на качването: {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Качване на песни: {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Някои песни не бяха качени',
-  'pro.upload.all_failed_title': 'Качването е неуспешно',
-  'pro.upload.batch_failed_message': 'Неуспешно качени песни от заявените {{total}}: {{failed}}.',
   'pro.upload.cancel_file': 'Отмяна на качването на {{name}}',
   'pro.upload.confirming_file': 'Завършване на качването на {{name}}',
   'pro.downloading': 'Зареждане на файла...',
   'pro.playlist_changing': 'Обновяване на плейлиста...',
-  'pro.quota_exceeded': 'Тази PRO стая е достигнала лимита си за съхранение от 1 GB',
-  'pro.file_too_large': 'Файлът надвишава лимита от 200 MB за един файл',
   'pro.room_state_limit':
     'Тази PRO стая не може да приеме повече промени в момента\nОпитай отново след малко',
 
@@ -1048,8 +993,6 @@ const bg: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} напусна',
   'chat.peer_renamed': '{{old}} смени псевдонима си на {{name}}',
   'chat.peers_disconnected': 'Напуснали участници: {{count}}',
-  'chat.participant_connection_unstable_recovering':
-    'Връзката на {{name}} е нестабилна. Извършва се възстановяване.',
   'chat.empty_html': 'Все още няма съобщения.<br>Изпрати първото!',
   'chat.msg_truncated': 'Съобщението е съкратено до {{max}} знака',
   'chat.limit_remaining': 'Оставащи знаци: {{count}}',
@@ -1084,7 +1027,6 @@ const bg: Record<I18nKey, string> = {
   'system_audio.no_audio_track': 'Опцията „Споделяне на звук“ не е включена\nОпитай отново',
   'system_audio.no_audio_window': 'Избери раздел или целия екран вместо прозорец',
   'system_audio.stop': 'Спиране на споделянето',
-  'system_audio.stop_compact': 'Спиране',
   'system_audio.started':
     'Системният звук може да има леко закъснение\nНамали максимално звука на този компютър',
   'system_audio.stopped': 'Споделянето на системен звук приключи\nПлейлистът продължава',

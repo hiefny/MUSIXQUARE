@@ -14,6 +14,10 @@ export const SIGNALING_SLOW_RETRY_MIN_MS = 30_000;
 export const SIGNALING_SLOW_RETRY_MAX_MS = 60_000;
 /** The spread of a room's participants after a browser hint that the network returned. */
 export const SIGNALING_HINT_RETRY_MAX_MS = 3_000;
+/**
+ * How long 'recovered' lasts: this short state tells the PRO chat, the YouTube
+ * titles and the diagnostics that the link just came back after an outage.
+ */
 const SIGNALING_RECOVERED_VISIBLE_MS = 4_000;
 
 const RECOVERED_CLEAR_TIMER = 'signaling-health-recovered-clear';

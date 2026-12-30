@@ -9,6 +9,7 @@ import { bus, createBusScope } from '../core/events.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import {
+  EQ_PRESETS,
   REVERB_DEFAULT_DECAY,
   REVERB_DEFAULT_PREDELAY,
   REVERB_HIGHCUT_BASE,
@@ -16,6 +17,8 @@ import {
   REVERB_LOWCUT_BASE,
   REVERB_LOWCUT_FACTOR,
   REVERB_PRESETS as AUDIO_REVERB_PRESETS,
+  VIRTUAL_BASS_STRENGTH_PERCENT,
+  VIRTUAL_SURROUND_WIDTH_PERCENT,
 } from '../audio/constants.ts';
 import { isPlaybackModeSystemAudio } from '../player/ownership.ts';
 import {
@@ -53,7 +56,13 @@ import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
 import { isUiSoundsEnabled, playUiTouchSound, setUiSoundsEnabled } from '../audio/ui-sounds.ts';
 import { createSelectionCheckSvg } from './selection-mark.ts';
 import { languageDirection } from '../i18n/locales.ts';
-import { isSettingsSyncEnabled, setEQPreset, setSettingsSyncEnabled } from '../audio/effects.ts';
+import {
+  detectRoomEqPreset,
+  detectRoomReverbPreset,
+  isSettingsSyncEnabled,
+  setEQPreset,
+  setSettingsSyncEnabled,
+} from '../audio/effects.ts';
 import { setPressedState, syncExclusivePressedState } from '../core/aria-state.ts';
 import { isSystemAudioCaptureActive } from '../audio/system-audio-policy.ts';
 
@@ -383,14 +392,7 @@ export function selectStandardChannelButton(mode: number): void {
   syncRoleDiagrams(mode);
   syncStandardRoleDescription(mode);
 
-  const wooferCtrl = getUiElement('woofer-cutoff-control');
-  if (wooferCtrl) {
-    if (mode === 2) {
-      wooferCtrl.classList.remove('collapsed');
-    } else {
-      wooferCtrl.classList.add('collapsed');
-    }
-  }
+  setSliderAreaOpen('woofer-cutoff-control', mode === 2);
 }
 
 function syncStandardChannelFromAudio(): void {
@@ -646,25 +648,13 @@ function detectReverbPreset(): string {
       REVERB_DEFAULTS.highcut,
   );
 
-  // Off: mix is 0 and no cut filters active
-  if (mix === 0 && lowcut === 0 && highcut === 0) return 'off';
-
-  // Check named presets against UI values derived from audio constants.
-  // Use epsilon comparison for floats — slider values may have rounding drift.
-  const nearEq = (a: number, b: number) => Math.abs(a - b) < 0.01;
-  for (const [name, p] of Object.entries(REVERB_PRESETS)) {
-    if (
-      nearEq(mix, p.mix) &&
-      nearEq(decay, p.decay) &&
-      nearEq(predelay, p.predelay) &&
-      nearEq(lowcut, p.lowcut) &&
-      nearEq(highcut, p.highcut)
-    ) {
-      return name;
-    }
-  }
-
-  return 'advanced';
+  return detectRoomReverbPreset({
+    mixPercent: mix,
+    decaySeconds: decay,
+    preDelaySeconds: predelay,
+    lowCutPercent: lowcut,
+    highCutPercent: highcut,
+  });
 }
 
 // Advanced has no value of its own: all its sliders may read Off or a preset.
@@ -678,14 +668,13 @@ function yieldsToRoom(areaId: string): boolean {
   return !getUiElement(areaId)?.querySelector('input.is-dragging');
 }
 
-function setReverbSlidersVisible(visible: boolean): void {
-  const area = getUiElement('reverb-sliders-area');
-  if (!area) return;
-  if (visible) {
-    area.classList.remove('collapsed');
-  } else {
-    area.classList.add('collapsed');
-  }
+/**
+ * Opens or folds a slider area. Its sliders leave the tab order when the fold
+ * ends; setRevealPanelOpen() would take them out, and the focus with them, as
+ * soon as it starts, also when the room is what changed the preset.
+ */
+function setSliderAreaOpen(id: string, open: boolean): void {
+  getUiElement(id)?.classList.toggle('collapsed', !open);
 }
 
 function syncReverbSlidersToPreset(type: string): void {
@@ -693,7 +682,7 @@ function syncReverbSlidersToPreset(type: string): void {
 
   if (type === 'advanced') {
     selectReverbChip('advanced');
-    setReverbSlidersVisible(true);
+    setSliderAreaOpen('reverb-sliders-area', true);
     return;
   }
 
@@ -702,7 +691,7 @@ function syncReverbSlidersToPreset(type: string): void {
 
   syncReverbSliderValues(preset);
   selectReverbChip(type);
-  setReverbSlidersVisible(false);
+  setSliderAreaOpen('reverb-sliders-area', false);
 }
 
 /** Returns whether any slider now shows another value. */
@@ -726,7 +715,7 @@ function syncReverbSliderValues(preset: ReverbUiPreset): boolean {
 function syncReverbPresetFromCurrentSliders(type?: string): void {
   const selected = _reverbAdvancedOpened ? 'advanced' : (type ?? detectReverbPreset());
   selectReverbChip(selected);
-  setReverbSlidersVisible(selected === 'advanced');
+  setSliderAreaOpen('reverb-sliders-area', selected === 'advanced');
 }
 
 function syncReverbControlsFromAudio(type?: string): void {
@@ -751,15 +740,10 @@ function resetEQ(): void {
   }
   clearEqChipActive();
   selectEqChip('off');
-  setEqSlidersVisible(false);
+  setSliderAreaOpen('eq-sliders-area', false);
 }
 
 // ─── EQ Preset Chips ───────────────────────────────────────────
-
-export const EQ_PRESETS: Record<string, number[]> = {
-  bright: [0, -2, 0, 4, 6],
-  warm: [5, 3, 0, -2, -3],
-};
 
 function selectEqChip(type: string | null): void {
   syncExclusivePressedState(
@@ -772,16 +756,6 @@ function clearEqChipActive(): void {
   selectEqChip(null);
 }
 
-function setEqSlidersVisible(visible: boolean): void {
-  const area = getUiElement('eq-sliders-area');
-  if (!area) return;
-  if (visible) {
-    area.classList.remove('collapsed');
-  } else {
-    area.classList.add('collapsed');
-  }
-}
-
 function syncEqSlidersToPreset(type: string): void {
   clearEqChipActive();
 
@@ -791,13 +765,13 @@ function syncEqSlidersToPreset(type: string): void {
       setRangeValueById(`eq-slider-${i}`, 0);
       showEqValue(i, 0);
     }
-    setEqSlidersVisible(false);
+    setSliderAreaOpen('eq-sliders-area', false);
     return;
   }
 
   if (type === 'advanced') {
     selectEqChip('advanced');
-    setEqSlidersVisible(true);
+    setSliderAreaOpen('eq-sliders-area', true);
     return;
   }
 
@@ -810,7 +784,7 @@ function syncEqSlidersToPreset(type: string): void {
   }
 
   selectEqChip(type);
-  setEqSlidersVisible(false);
+  setSliderAreaOpen('eq-sliders-area', false);
 }
 
 function readEqSliderValues(): number[] | null {
@@ -826,28 +800,27 @@ function readEqSliderValues(): number[] | null {
 
 function detectEqPreset(): string {
   const values = readEqSliderValues();
-  if (!values) return 'advanced';
-  if (values.every((value) => value === 0)) return 'off';
-
-  for (const [name, preset] of Object.entries(EQ_PRESETS)) {
-    if (preset.every((value, index) => values[index] === value)) return name;
-  }
-
-  return 'advanced';
+  return values ? detectRoomEqPreset(values) : 'advanced';
 }
 
 function syncEqPresetFromCurrentSliders(): void {
   const detected = _eqAdvancedOpened ? 'advanced' : detectEqPreset();
   clearEqChipActive();
   selectEqChip(detected);
-  setEqSlidersVisible(detected === 'advanced');
+  setSliderAreaOpen('eq-sliders-area', detected === 'advanced');
 }
 
 function emitVirtualEffectChange(effect: VirtualEffect, on: boolean): void {
   if (effect === 'surround') {
-    bus.emit('audio:update-effect', 'stereo', 'mix', on ? 120 : 100, false);
+    bus.emit(
+      'audio:update-effect',
+      'stereo',
+      'mix',
+      on ? VIRTUAL_SURROUND_WIDTH_PERCENT : 100,
+      false,
+    );
   } else if (effect === 'bass') {
-    bus.emit('audio:update-effect', 'vbass', 'mix', on ? 60 : 0, false);
+    bus.emit('audio:update-effect', 'vbass', 'mix', on ? VIRTUAL_BASS_STRENGTH_PERCENT : 0, false);
   } else {
     // Toggle-only: 0 (off) or 1 (on).
     bus.emit('audio:update-effect', 'exciter', 'mix', on ? 1 : 0, false);
@@ -868,7 +841,7 @@ function toggleVirtualEffect(effect: VirtualEffect): void {
 function disableAllVirtualEffects(): void {
   const offState = { bass: false, treble: false, surround: false };
   syncVirtualEffectsControls({ ...offState, narrowed: false });
-  bus.emit('audio:set-virtual-effects', offState);
+  bus.emit('audio:disable-virtual-effects');
   showVirtualEffectActionToast(t('toast.virtual_effects_off'));
 }
 
@@ -1125,7 +1098,11 @@ export function initSettings(): void {
   languageSelectButton?.addEventListener('pointerdown', prepareLanguagePickerFonts);
   languageSelectButton?.addEventListener('focus', prepareLanguagePickerFonts);
   $on('btn-language-select', 'click', () => openLanguageDialog());
-  $on('btn-language-system', 'click', () => setLanguageMode('system'));
+  $on('btn-language-system', 'click', () => {
+    setLanguageMode('system');
+    // The button answers at once; the words follow when the dictionary has arrived.
+    refreshLanguageControls();
+  });
   $on('btn-language-dialog-done', 'click', () => closeLanguageDialog());
   const languageOverlay = getUiElement('language-dialog-overlay');
   // Back and Escape close the list, as Done does.
@@ -1231,7 +1208,7 @@ export function initSettings(): void {
       const type = opt.dataset.eqType!;
       _eqAdvancedOpened = type === 'advanced';
       if (type === 'off') {
-        resetEQ(); // resetEQ triggers ui:sync-eq-preset('off') which calls syncEqSlidersToPreset
+        resetEQ(); // Writes the sliders and the pressed choice itself.
         _notifyGuestOnlyEffects();
         return;
       }

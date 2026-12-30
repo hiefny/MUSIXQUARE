@@ -116,7 +116,7 @@ vi.mock('../../audio/context.ts', async (importOriginal) => ({
 // stands for the media it would stop.
 vi.mock('../../player/transport.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../player/transport.ts')>()),
-  stopAllMediaAsync: vi.fn(async () => true),
+  stopAllMediaAsync: vi.fn(async () => {}),
   getTrackPosition: vi.fn(() => 0),
 }));
 // The share's publication (RO-20) is outside this resource: the room answers

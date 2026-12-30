@@ -2,16 +2,9 @@
 /**
  * MUSIXQUARE — Application Bootstrap
  *
- * Module initialization order:
- * 1. core/   — constants, log, events, state, platform, session, timers
- * 2. audio/  — engine, effects, channel
- * 3. network/ — peer, protocol, sync
- * 4. storage/ — storage, transfer, preload, recovery
- * 5. player/ — playback, playlist, video, media-session
- * 6. youtube/ — player, sync, search
- * 7. ui/     — dom, toast, dialog, tabs, i18n, visualizer, chat, playlist-view,
- *              player-controls, settings, setup
- * 8. sw-register
+ * `bootstrap()` starts the modules in the order of its numbered steps: platform,
+ * core UI, player and media, audio, network, workers and storage, YouTube, UI,
+ * service worker, then shortcuts and the page's lifecycle.
  */
 
 // ── Core ──
@@ -163,7 +156,7 @@ import { initUiSounds } from './audio/ui-sounds.ts';
 import { initContrastPreference } from './core/contrast.ts';
 
 // ── Service Worker ──
-import { NAVIGATION_SOURCE_EVENT, registerServiceWorker } from './sw-register.ts';
+import { registerServiceWorker } from './sw-register.ts';
 import {
   isForcedAppUpdatePending,
   subscribeForcedAppUpdatePresentation,
@@ -1308,10 +1301,11 @@ function reportLazyFeatureLoadFailure(feature: LazyFeatureName, error: unknown):
   runLazyFeatureRecovery({ feature, error });
 }
 
-// bootstrap.js probes before the module graph, while sw-register repeats the
-// probe after load. Consume both boundaries so a cache-served shell is never
-// published as fully online-ready even when the first worker reply races the
-// app module download.
+// bootstrap.js publishes every answer of the worker, to its own probe and to the
+// one sw-register repeats after load: as the root attribute and this event. The
+// first answer can come before this module runs, so read the attribute too; a
+// cache-served shell is never published as fully online-ready.
+const NAVIGATION_SOURCE_EVENT = 'mxqr:navigation-source';
 if (document.documentElement.dataset.mxqrNavigationSource === 'cache-fallback') {
   recordCachedNavigationFallback();
 }
@@ -1384,7 +1378,6 @@ async function bootstrap(): Promise<void> {
       handleSyncWorkerFailure(ev);
     };
     setSyncWorker(syncW);
-    syncW.postMessage({ command: 'INIT_INSTANCE', instanceId: INSTANCE_ID });
     bootstrapReadiness.recordSuccess('SyncWorker', 'worker');
     log.info('[App] SyncWorker started');
   } catch (e) {
@@ -1517,10 +1510,10 @@ async function bootstrap(): Promise<void> {
     }),
   );
 
-  // 12. System compatibility check (deferred to not block bootstrap)
+  // 11. System compatibility check (deferred to not block bootstrap)
   setManagedTimer('sys-compat-check', checkSystemCompatibility, 100);
 
-  // 13. Expose debug helpers on window (dev only)
+  // 12. Expose debug helpers on window (dev only)
   if (import.meta.env?.DEV) {
     const debugObj = {
       state: snapshot,

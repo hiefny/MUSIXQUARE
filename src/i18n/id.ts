@@ -40,13 +40,10 @@ const id: Record<I18nKey, string> = {
   'common.pause': 'Jeda',
   'setup.carousel_pause': 'Jeda rotasi slide otomatis',
   'setup.carousel_dot_aria': 'Slide {{current}} dari {{total}}',
-  'common.message': 'Pesan',
   'common.mix': 'Campuran',
   'common.wait': 'Sebentar...',
   'common.guest': 'Peserta',
   'common.help': 'Bantuan',
-  'common.increase': 'Naikkan',
-  'common.decrease': 'Turunkan',
   'common.done': 'Selesai',
   'common.sync': 'Sinkron',
   'common.on': 'Nyala',
@@ -155,9 +152,6 @@ const id: Record<I18nKey, string> = {
     'Aktifkan atau nonaktifkan suara pemberitahuan, masuk, keluar, dan sentuhan.',
   'settings.reverb_desc': 'Atur gema dan resonansi suara.',
   'settings.eq_desc': 'Atur karakter suara. Gunakan bersama kontrol volume.',
-  'settings.surround_desc': 'Meningkatkan pemisahan untuk suara yang lebih imersif.',
-  'settings.bass_desc': 'Menyintesis frekuensi rendah agar suara lebih menghentak.',
-  'settings.exciter_desc': 'Menghasilkan frekuensi ultra-tinggi agar suara lebih jernih.',
   'settings.role_center_desc':
     'Perangkat ini berfungsi sebagai speaker tengah.\nLetakkan di tengah.',
   'settings.role_left_desc':
@@ -200,9 +194,6 @@ const id: Record<I18nKey, string> = {
   'settings.eq_off': 'Mati',
   'settings.lowpass': 'Filter lolos rendah',
   'settings.highpass': 'Filter lolos tinggi',
-  'settings.surround_title': 'Surround virtual',
-  'settings.bass_title': 'Bass virtual',
-  'settings.exciter_title': 'Treble virtual',
   'settings.subwoofer_adjust': 'Batas frekuensi subwoofer',
   'settings.subwoofer_cutoff': 'Frekuensi batas',
   'settings.default_0pct': 'Bawaan 0%',
@@ -261,7 +252,6 @@ const id: Record<I18nKey, string> = {
   'player.select_media': 'Pilih media untuk diputar',
   'player.play_together': 'Putar serentak',
   'player.play_speakers': 'Gunakan sebagai speaker',
-  'player.auto_sync_label': 'Otomatis (ms)',
   'player.manual_sync_label': 'Sinkronisasi manual (ms)',
 
   // Playlist
@@ -298,13 +288,11 @@ const id: Record<I18nKey, string> = {
   'playlist.copy_action': 'Salin',
   'playlist.move_action': 'Pindahkan',
   'playlist.video_fallback': 'Memuat...',
-  'playlist.track_fallback': 'Media {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Putar untuk memuat daftar media lengkap',
   'playlist.host_answer_pending': 'Menunggu respons dari perangkat host',
   'playlist.queue_full': 'Daftar putar sudah penuh',
   'playlist.mutation_retry': 'Daftar putar telah berubah\nSilakan coba lagi',
-  'transfer.host_busy': 'Host sedang memproses file lain\nSilakan coba lagi sebentar lagi',
 
   // Connect
   'connect.qr_title': 'Undang lewat QR atau tautan',
@@ -326,7 +314,6 @@ const id: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Kontrol pemutaran',
   'connect.permission_members_kick': 'Keluarkan anggota',
   'connect.permission_chat_notice': 'Kirim pengumuman di chat',
-  'connect.permission_inherited': 'Izin dasar',
   'connect.kick_member_message': 'Keluarkan semua perangkat yang terhubung sebagai {{name}}?',
   'connect.device_toggle': 'Perangkat terhubung milik {{name}}',
   'connect.device_label': 'Perangkat {{platform}} ({{code}})',
@@ -338,7 +325,6 @@ const id: Record<I18nKey, string> = {
   'connect.kick_title': 'Keluarkan perangkat',
   'connect.kick_message': 'Keluarkan {{name}} dari ruang?',
   'connect.kick_yes': 'Keluarkan',
-  'connect.kick_no': 'Tidak',
   'connect.kicked_title': 'Dikeluarkan',
   'connect.kicked_message': 'Host atau admin telah mengeluarkan Anda.',
   'connect.copy_invite_link': 'Salin tautan undangan',
@@ -357,7 +343,6 @@ const id: Record<I18nKey, string> = {
     'Host telah mengatur sandi ruang. Masukkan sandi untuk bergabung lagi.',
   'connect.pin_changed_removed_message':
     'Host telah mengubah sandi ruang. Masukkan sandi baru untuk bergabung lagi.',
-  'connect.signaling_healthy': 'Server ruang online',
   'connect.signaling_expired': 'Koneksi ruang berakhir',
   'connect.signaling_expired_detail':
     'Waktu untuk menyambung kembali ke ruang ini telah habis.\nPemutaran saat ini berlanjut. Jika bergabung lagi, Anda akan terputus dari ruang saat ini dan pemutaran akan berhenti.',
@@ -365,16 +350,11 @@ const id: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Menghubungkan ulang…',
   'connect.signaling_failed': 'Koneksi server gagal',
   'connect.signaling_recover_action': 'Sambung ulang',
-  'connect.signaling_recovery_wait': 'Memeriksa kembali server ruang.',
-  'connect.signaling_reconnecting': 'Menghubungkan kembali ke server ruang · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Koneksi server ruang telah pulih.',
   'connect.signaling_exhausted':
     'Server ruang tidak merespons.\nPeserta baru tidak dapat terhubung.',
   'connect.signaling_exhausted_device':
     'Server ruang tidak merespons.\nPeriksa koneksi internet Anda.',
   'connect.signaling_retry': 'Coba lagi',
-  'connect.signaling_restart': 'Mulai ulang ruang',
-  'connect.signaling_new_room': 'Mulai ruang baru',
 
   // Setup and demo
   'setup.host_button': 'Buat ruang',
@@ -387,9 +367,6 @@ const id: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Anda bisa memulai tur kapan saja dari tab Bantuan',
   'demo.track_info': 'Info media',
   'demo.exit': 'Akhiri tur',
-  'demo.credit': 'Media demo',
-  'demo.role_title': 'Atur peran perangkat',
-  'demo.effects_title': 'Coba efek',
   'demo.reverb': 'Gema',
   'demo.bass_boost': 'Penguat bass',
   'demo.treble_boost': 'Penguat treble',
@@ -424,8 +401,6 @@ const id: Record<I18nKey, string> = {
   'setup.change_later': 'Anda bisa mengubahnya nanti di Pengaturan.',
   'setup.welcome_title': 'Selamat datang',
   'setup.join_session_subtitle': 'Anda akan masuk ke ruang {{code}}.',
-  'setup.select_role': 'Silakan pilih peran',
-  'setup.select_role_alt': 'Silakan pilih peran',
   'setup.greeting': 'Halo!',
   'setup.hello_select_role': 'Buat ruang atau gabung ke ruang yang ada.',
   'setup.enter_code': 'Masukkan kode undangan 6 digit',
@@ -447,17 +422,14 @@ const id: Record<I18nKey, string> = {
   'help.need_help': 'Butuh bantuan?',
   'help.install_app': 'Instal aplikasi web',
   'help.local_recommended': 'Jaringan lokal disarankan',
-  'help.connect_all_wifi': 'Koneksi jaringan yang sama adalah yang paling stabil',
   'help.local_file': 'Pilih file lokal',
   'help.load_local': 'Muat file lokal',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'Dalam mode YouTube, pengaturan peran dan efek audio tidak tersedia.',
   'help.media_synced_detail':
     'Media yang dipilih diputar serentak di semua perangkat yang tersambung.',
-  'help.wifi_hotspot': 'Hotspot juga dapat membuat semua orang berada di jaringan yang sama',
 
   // YouTube
-  'youtube.enter_link': 'Masukkan tautan YouTube',
   'youtube.enter_source': 'Tautan YouTube atau kata pencarian',
   'youtube.enter_link_prompt': 'Masukkan tautan YouTube atau kata pencarian',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -471,7 +443,6 @@ const id: Record<I18nKey, string> = {
   'youtube.load_timeout': 'Memuat YouTube terlalu lama\nCoba lagi',
   'youtube.invalid_link': 'Tautan YouTube tidak valid',
   'youtube.effects_disabled': 'Tonton YouTube bersama\nEfek audio lanjutan dinonaktifkan',
-  'youtube.enter_link_placeholder': 'Masukkan tautan video atau daftar putar',
   'youtube.enter_source_toast': 'Masukkan tautan YouTube atau kata pencarian',
   'youtube.fetching_info': 'Memuat info video...',
   'youtube.fetch_failed': 'Tidak dapat memuat info video',
@@ -479,7 +450,6 @@ const id: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Maksimal 5.000 video dapat ditambahkan',
   'youtube.playlist_name_unknown': 'Daftar putar ini dapat ditambahkan',
   'youtube.playlist_refused_video_added': 'Hanya video ini yang ditambahkan, tanpa daftar putar',
-  'youtube.enter_link_toast': 'Masukkan tautan YouTube',
   'youtube.tap_to_play': 'KETUK UNTUK MEMUTAR',
   'youtube.added_to_playlist': 'Ditambahkan ke daftar putar',
   'youtube.search_button': 'Cari',
@@ -496,7 +466,6 @@ const id: Record<I18nKey, string> = {
 
   // Network
   'network.disconnected': 'Terputus',
-  'network.cant_join': 'Ruang tidak ditemukan.\nPeriksa jaringan Anda.',
   'network.session_full': 'Ruang penuh',
   'network.session_full_detail':
     'Ruang ini sudah mencapai batas 100 perangkat yang terhubung, termasuk host.',
@@ -505,7 +474,6 @@ const id: Record<I18nKey, string> = {
   'network.op_ended_by_login': '{{name}} tidak lagi memiliki izin admin',
 
   // Transfer
-  'transfer.demo_loading': 'Memuat media demo dari server...',
   'transfer.demo_loaded': 'Media demo siap',
   'transfer.demo_load_fail': 'Gagal memuat demo',
   'transfer.demo_loading_short': 'Memuat media demo...',
@@ -534,7 +502,6 @@ const id: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Persiapan tertunda...\nMeminta host memulihkan',
   'transfer.receiving': 'Menerima...',
   'transfer.check_conn_type': 'Memeriksa jenis koneksi...',
-  'transfer.preload_pending': 'Menunggu pramuat: {{name}}',
   'transfer.preparing_name': 'Menyiapkan: {{name}}',
   'transfer.recovery_failed': 'Pemulihan file gagal\nMasuk kembali ke ruang',
   'transfer.source_unreadable': 'File untuk dikirim ke peserta tidak dapat dibaca',
@@ -557,7 +524,6 @@ const id: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '"Bagikan audio" belum diaktifkan\nCoba lagi',
   'system_audio.no_audio_window': 'Pilih tab atau seluruh layar, bukan jendela',
   'system_audio.stop': 'Hentikan berbagi',
-  'system_audio.stop_compact': 'Hentikan',
   'system_audio.started':
     'Audio sistem mungkin memiliki sedikit latensi\nTurunkan volume komputer ini sebisa mungkin',
   'system_audio.stopped': 'Berbagi audio sistem berakhir\nMelanjutkan daftar putar',
@@ -600,7 +566,6 @@ const id: Record<I18nKey, string> = {
   'toast.preparing': 'Menyiapkan: {{name}}',
   'toast.file_save_error': 'Kesalahan menyimpan file: {{name}}',
   'toast.preparing_next': 'Menyiapkan media berikutnya... ({{name}})',
-  'toast.file_read_error': 'Kesalahan membaca file: {{name}}',
   'toast.host_ended_connection': 'Host telah mengakhiri koneksi',
   'toast.host_background_blocked':
     'Perangkat host sedang berada di latar belakang\nKontrol aktif lagi saat host membuka ulang aplikasi',
@@ -646,9 +611,6 @@ const id: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Silakan tambahkan media untuk diputar',
   'toast.no_invite_code': 'Belum ada kode undangan',
   'toast.cant_select_file': 'Tidak dapat memilih file',
-  'toast.unsupported_files_excluded': '{{count}} file yang tidak didukung dilewati',
-  'toast.no_supported_audio_files': 'Tidak ada file audio yang dapat ditambahkan',
-  'toast.folders_not_added': 'Folder tidak dapat ditambahkan\nPilih file di dalam folder',
   'toast.sync_reset': 'Offset sinkronisasi diatur ulang',
   'toast.stop_sent': 'Permintaan menghentikan pemutaran dikirim',
   'toast.hprecision_sync': 'Menyiapkan audio…',
@@ -678,7 +640,6 @@ const id: Record<I18nKey, string> = {
 
   // Error
   'error.https_required': 'HTTPS diperlukan: hanya berfungsi pada koneksi aman',
-  'error.browser_update': 'Perbarui browser Anda ke versi terbaru.',
   'error.load_failed': 'Gagal memuat: {{msg}}',
   'error.track_unplayable': 'Media ini tidak dapat diputar',
   'error.long_file_format': 'File panjang dalam format ini tidak dapat diputar',
@@ -687,8 +648,6 @@ const id: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Tidak dapat menyiapkan mesin audio',
   'error.session_create_fail': 'Tidak dapat membuat ruang',
   'error.network_generic': 'Terjadi kesalahan jaringan',
-  'error.session_handshake_failed':
-    'Koneksi sesi tidak dapat diselesaikan. Muat ulang halaman di kedua perangkat lalu coba lagi.',
   'error.host_unreachable': 'Tidak dapat terhubung ke perangkat host',
   'error.host_disconnected': 'Terputus dari host',
   'error.host_conn_error': 'Terjadi kesalahan saat terhubung ke host',
@@ -708,8 +667,6 @@ const id: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Browser ini tidak dapat membuat koneksi waktu nyata\nCoba Chrome atau Safari',
   'error.ssl_required': 'Koneksi aman (HTTPS) diperlukan',
-  'error.room_password_required': 'Ruang ini memerlukan sandi.',
-  'error.room_password_invalid': 'Sandi ruang tidak cocok.',
 
   // Dialog
   'dialog.large_room_file.title': 'Berbagi file di ruang besar',
@@ -718,9 +675,23 @@ const id: Record<I18nKey, string> = {
   'dialog.continue': 'Lanjutkan',
   'dialog.file_drop.title': 'Tambahkan file lokal',
   'dialog.file_drop.message': 'Tambahkan {{count}} file?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} file yang tidak didukung tidak akan ditambahkan.',
-  'dialog.file_drop.folder_notice': 'Folder tidak akan ditambahkan.',
+  'dialog.file_drop.supported_message': 'Tambahkan {{count}} file yang didukung?',
+  'dialog.files_not_added.title': '{{count}} file tidak dapat ditambahkan',
+  'dialog.files_not_added.unsupported': 'Format tidak didukung',
+  'dialog.files_not_added.playlist_full': 'Daftar putar penuh',
+  'dialog.files_not_added.too_large': 'Melebihi 200 MB',
+  'dialog.files_not_added.empty': 'File kosong',
+  'dialog.files_not_added.folder': 'Folder',
+  'dialog.files_not_added.permission': 'Tidak ada izin mengelola media',
+  'dialog.files_not_added.host_busy': 'Host sedang memproses file lain',
+  'dialog.files_not_added.host_silent': 'Perangkat host tidak merespons',
+  'dialog.files_not_added.offline': 'Koneksi internet terputus',
+  'dialog.files_not_added.interrupted': 'Unggahan terhenti',
+  'dialog.files_not_added.storage_full': 'Penyimpanan ruang PRO tidak cukup',
+  'dialog.files_not_added.track_limit': 'Batas media ruang PRO tercapai',
+  'dialog.files_not_added.congestion': 'Layanan sedang sibuk',
+  'dialog.files_not_added.playlist_switched': 'Daftar putar lain menjadi aktif',
+  'dialog.files_not_added.maintenance': 'Layanan dalam pemeliharaan',
   'dialog.return_home_title': 'Keluar ruang',
   'dialog.return_home_msg': 'Kembali ke layar awal?',
   'dialog.return_home_detail': 'Anda akan terputus dari ruang saat ini.',
@@ -738,8 +709,6 @@ const id: Record<I18nKey, string> = {
     'Jika sinkronisasi meleset atau audio tidak berbunyi, tutup aplikasi sepenuhnya lalu buka lagi.',
   'dialog.background_resume_host_message':
     'Jika sinkronisasi meleset atau audio tidak berbunyi, jeda lalu putar lagi.',
-  'dialog.background_resume_sync_fallback_message':
-    'Jika sinkronisasi meleset atau audio tidak berbunyi, tutup aplikasi sepenuhnya lalu buka lagi.',
   'dialog.got_it': 'Mengerti',
   'dialog.continue_using': 'Lanjut',
   'dialog.leave_session': 'Keluar',
@@ -804,8 +773,6 @@ const id: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Tautan ini tidak dapat digunakan lagi',
   'pro.claim_login_title': 'Masuk terlebih dahulu',
   'pro.claim_login_button': 'Masuk',
-  'pro.claim_login_message':
-    'Masuk dengan akun yang akan memiliki ruang PRO ini dan selesaikan pengaturan nama panggilan. Tautan hanya disimpan dalam memori tab ini.',
   'pro.claim_popup_blocked_message':
     'Browser memblokir jendela masuk. Izinkan pop-up untuk MUSIXQUARE, lalu coba lagi.',
   'pro.claim_existing_account_title': 'Masuk dengan akun yang terhubung',
@@ -827,7 +794,8 @@ const id: Record<I18nKey, string> = {
   'pro.suspended_title': 'Ruang PRO ini sedang tidak tersedia',
   'pro.suspended_message':
     'Hubungi pemilik ruang. Jika Anda pemilik ruang, hubungi contact@musixquare.com.',
-  'pro.loading': 'Memuat ruang PRO...',
+  'pro.suspended_link_message':
+    'Tautan ini tidak dapat digunakan lagi. Jika Anda perlu tautan baru, hubungi contact@musixquare.com.',
   'pro.reconnecting': 'Menyambungkan kembali...',
   'pro.connecting_server': 'Menghubungkan ke server...',
   'pro.pin_title': 'Masukkan sandi ruang',
@@ -874,35 +842,13 @@ const id: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Melanjutkan di sini akan memutus koneksi sebelumnya.',
   'pro.active_tab_replaced': 'Ruang PRO ini sudah terbuka di tab lain',
   'pro.use_this_tab': 'Lanjut di sini',
-  'pro.upload.retry_unavailable': 'Unggahan tidak dapat diselesaikan lagi. Mulai unggahan baru.',
-  'pro.upload.failed_retryable': 'Unggahan tidak dapat diselesaikan. Coba lagi.',
   'pro.upload.maintenance': 'Layanan sedang dalam pemeliharaan. Coba lagi sebentar lagi.',
-  'pro.upload.empty_file': 'File kosong tidak dapat diunggah.',
-  'pro.upload.file_too_large': 'Melebihi batas 200 MB per file.',
-  'pro.upload.quota_exceeded':
-    'Ruang PRO ini tidak memiliki cukup ruang. Hapus beberapa media, lalu coba lagi.',
-  'pro.upload.playlist_full': 'Daftar putar sudah penuh. Hapus beberapa media, lalu coba lagi.',
-  'pro.upload.room_capacity':
-    'Ruang PRO ini tidak dapat menampung media lagi. Hapus beberapa media, lalu coba lagi.',
-  'pro.upload.room_state_limit':
-    'Ruang PRO ini tidak dapat menerima perubahan lagi untuk saat ini. Coba lagi sebentar lagi.',
-  'pro.upload.pending_limit':
-    'Terlalu banyak unggahan yang belum selesai di ruang PRO ini. Coba lagi sebentar lagi.',
-  'pro.upload.playlist_switched':
-    'Daftar putar lain menjadi aktif sebelum unggahan selesai. Mulai unggahan baru.',
-  'pro.upload.permission_required': 'Izin untuk mengelola media diperlukan.',
   'pro.upload.confirming': 'Menyelesaikan unggahan {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Mengunggah media {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Beberapa media tidak dapat diunggah',
-  'pro.upload.all_failed_title': 'Unggahan gagal',
-  'pro.upload.batch_failed_message':
-    '{{failed}} dari {{total}} media yang diminta tidak dapat diunggah.',
   'pro.upload.cancel_file': 'Batalkan unggahan {{name}}',
   'pro.upload.confirming_file': 'Menyelesaikan unggahan {{name}}',
   'pro.downloading': 'Memuat file...',
   'pro.playlist_changing': 'Memperbarui daftar putar...',
-  'pro.quota_exceeded': 'Ruang PRO ini telah mencapai batas penyimpanan 1 GB',
-  'pro.file_too_large': 'File ini melebihi batas 200 MB per file',
   'pro.room_state_limit':
     'Ruang PRO ini tidak dapat menerima perubahan lagi untuk saat ini\nCoba lagi sebentar lagi',
 
@@ -933,11 +879,9 @@ const id: Record<I18nKey, string> = {
     'Jika dihapus untuk semua orang, pengumuman juga akan hilang dari layar orang lain.',
   'chat.notice_close_here': 'Hanya di layar saya',
   'chat.notice_close_everyone': 'Hapus untuk semua orang',
-  'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT hanya tersedia di ruang PRO',
   'chat.bot_processing': 'BOT sedang memproses permintaan...',
   'chat.bot_busy': 'Kirim lagi setelah permintaan saat ini selesai',
-  'chat.bot_completed': 'Permintaan BOT selesai',
   'chat.bot_failed': 'BOT tidak dapat menyelesaikan permintaan',
   'chat.bot_no_results': 'Tidak ada media yang cocok',
   'chat.bot_not_run': 'Permintaan itu tidak dijalankan',
@@ -1056,8 +1000,6 @@ const id: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} keluar',
   'chat.peer_renamed': '{{old}} mengubah nama panggilannya menjadi {{name}}',
   'chat.peers_disconnected': '{{count}} orang keluar',
-  'chat.participant_connection_unstable_recovering':
-    'Koneksi {{name}} tidak stabil. Mencoba memulihkannya.',
   'chat.empty_html': 'Belum ada pesan.<br>Kirim pesan pertama!',
   'chat.msg_truncated': 'Pesan dipotong menjadi {{max}} karakter',
   'chat.limit_remaining': 'Sisa karakter: {{count}}',

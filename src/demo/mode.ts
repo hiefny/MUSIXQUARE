@@ -45,6 +45,10 @@ import {
   syncRoomEffectsUI,
 } from '../audio/effects.ts';
 import { setChannelMode } from '../audio/channel.ts';
+import {
+  VIRTUAL_BASS_STRENGTH_PERCENT,
+  VIRTUAL_SURROUND_WIDTH_PERCENT,
+} from '../audio/constants.ts';
 import { getSystemAudioReplacedPlayback } from '../audio/system-capture.ts';
 import { getHostNow, isClockCalibrated } from '../network/shared-clock.ts';
 import { broadcast, safeSend } from '../network/peer.ts';
@@ -82,6 +86,7 @@ import { getQueueItemById } from '../player/queue-model.ts';
 import { getGuestFilePauseTime } from '../player/guest-file-pause.ts';
 import {
   getRoomContext,
+  isSameRoom,
   hasRoomCapability,
   isCoordinator,
   isStandardRoomRole,
@@ -110,7 +115,6 @@ type DemoSnapshot = {
   stereoWidth: number;
   virtualBass: number;
   exciter: boolean;
-  userPreampGain: number;
   subFreq: number;
   currentTrackMeta: TrackMeta | null;
   currentQueueItemId: QueueItemId | null;
@@ -281,15 +285,8 @@ function captureDemoRoomIdentity(): DemoRoomIdentity {
 }
 
 function isCurrentDemoRoom(expected: Readonly<DemoRoomIdentity>): boolean {
-  const room = getRoomContext();
-  const roomId =
-    room.kind === 'standard'
-      ? (room.roomId ?? (getState('network.sessionCode') || null))
-      : room.roomId;
   return (
-    room.kind === expected.kind &&
-    roomId === expected.roomId &&
-    room.epoch === expected.epoch &&
+    isSameRoom(captureDemoRoomIdentity(), expected) &&
     (expected.kind !== 'standard' ||
       (getState('network.myId') === expected.standardPeerId &&
         getState('network.hostConn') === expected.standardHostConnection))
@@ -379,7 +376,6 @@ function captureSnapshot(): DemoSnapshot {
     stereoWidth: getState('audio.stereoWidth'),
     virtualBass: getState('audio.virtualBass'),
     exciter: getState('audio.exciter'),
-    userPreampGain: getState('audio.userPreampGain'),
     subFreq: getState('audio.subFreq'),
     currentTrackMeta: replaced
       ? replaced.currentTrackMeta
@@ -555,7 +551,6 @@ function restoreSnapshot(
     );
     setState('audio.exciter', effects?.virtualTreble.enabled ?? snapshot.exciter);
     if (restoreAudio !== 'room-effects') {
-      setState('audio.userPreampGain', snapshot.userPreampGain);
       setState('audio.subFreq', snapshot.subFreq);
     }
     syncRoomEffectsUI();
@@ -1439,7 +1434,7 @@ function applyDemoToneState(
   // Bass, treble, and their EQ curve are one user action. Apply the first
   // mutations as previews so settings sync publishes only the final complete
   // snapshot instead of a burst of intermediate authority states.
-  bus.emit('audio:update-effect', 'vbass', 'mix', bassOn ? 60 : 0, true);
+  bus.emit('audio:update-effect', 'vbass', 'mix', bassOn ? VIRTUAL_BASS_STRENGTH_PERCENT : 0, true);
   bus.emit('audio:update-effect', 'exciter', 'mix', trebleOn ? 1 : 0, true);
   applyDemoEqPreset(getDemoEqPreset(!!bassOn, !!trebleOn));
 }
@@ -1591,7 +1586,7 @@ function applyPendingDemoPlayback(): void {
       getCurrentAudioBuffer() === buffer &&
       !isLocalFilePaused();
     if (projected.ended) {
-      // Transport clamps an out-of-range start back to zero. Wait for the
+      // Transport moves a start past the end to just before it. Wait for the
       // host's next track instead of briefly replaying this expired one.
       pauseDemoAt(projected.position);
     } else {
@@ -2015,7 +2010,13 @@ function toggleDemoTreble(): void {
 function toggleDemoSurround(): void {
   const next = !getState('demo.surroundOn');
   setState('demo.surroundOn', next);
-  bus.emit('audio:update-effect', 'stereo', 'mix', next ? 120 : 100, false);
+  bus.emit(
+    'audio:update-effect',
+    'stereo',
+    'mix',
+    next ? VIRTUAL_SURROUND_WIDTH_PERCENT : 100,
+    false,
+  );
   syncEffectButtons();
 }
 
@@ -2429,9 +2430,9 @@ export function initDemoMode(options: { suppressFirstRunPrompt?: boolean } = {})
   });
   _busScope.on('network:device-list-update', () => syncDemoSessionCopy());
   _busScope.on('network:peer-connected', (conn) => sendDemoBootstrap(conn as DataConnection));
-  // HOT path: the host rewrites connectedPeers on every guest SYNC_PING
-  // (1/s per guest) — without the demo.active gate this regenerated the
-  // hidden demo panel's QR + DOM continuously for the whole session.
+  // The host rewrites connectedPeers when a guest joins or leaves and when a
+  // right or a transfer state changes — without the demo.active gate each of
+  // those would rebuild the hidden demo panel's QR + DOM.
   // Demo entry itself calls syncDemoSessionCopy via setDemoDomActive.
   _busScope.on('state:network.connectedPeers', () => {
     if (getState('demo.active')) syncDemoSessionCopy();

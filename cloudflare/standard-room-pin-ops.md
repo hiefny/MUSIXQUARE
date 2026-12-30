@@ -115,7 +115,7 @@ the PIN storage-boundary guard pins that neither ever holds PIN material.
   and no record in one transaction. Guests still authenticating are not closed;
   they meet the fence (1013) and then the new verifier. After the Worker
   acknowledges, the host App sends `KICK_DEVICE` with reason `room-pin-enabled`
-  or `room-pin-changed` to every connected device and closes the channels.
+  to every connected device and closes the channels.
 - **Key rotation.** The same PIN under a rotated pepper re-stamps the record's
   digest: atomically on the previous-key guest rewrap, after host-auth
   re-commits the PIN, and on a legacy echo. A failed best-effort re-stamp only

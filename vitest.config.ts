@@ -66,7 +66,7 @@ export default defineConfig({
         'src/ui/large-room-warnings.ts',
         'src/ui/range-drag.ts',
         'src/ui/theme-chrome.ts',
-        // Test-only / dev infrastructure.
+        // The app uses this scope helper; session-scope.test.ts covers it on its own.
         'src/core/session-scope.ts',
       ],
       thresholds: {
@@ -130,11 +130,6 @@ export default defineConfig({
           lines: 89,
         },
       },
-    },
-  },
-  resolve: {
-    alias: {
-      '@': '/src',
     },
   },
 });

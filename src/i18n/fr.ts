@@ -41,13 +41,10 @@ const fr: Record<I18nKey, string> = {
   'common.pause': 'Pause',
   'setup.carousel_pause': 'Suspendre la rotation automatique des diapositives',
   'setup.carousel_dot_aria': 'Diapositive {{current}} sur {{total}}',
-  'common.message': 'Message',
   'common.mix': 'Mixage',
   'common.wait': 'Un instant…',
   'common.guest': 'Participant',
   'common.help': 'Aide',
-  'common.increase': 'Augmenter',
-  'common.decrease': 'Diminuer',
   'common.done': 'Terminé',
   'common.sync': 'Synchroniser',
   'common.on': 'Activé',
@@ -156,9 +153,6 @@ const fr: Record<I18nKey, string> = {
     'Activez ou désactivez les sons des notifications, des arrivées, des départs et des interactions tactiles.',
   'settings.reverb_desc': 'Réglez la réverbération et la résonance du son.',
   'settings.eq_desc': 'Réglez le timbre du son. Utilisez-le avec le contrôle du volume.',
-  'settings.surround_desc': 'Augmentez la séparation pour donner plus de relief au son.',
-  'settings.bass_desc': 'Synthétisez les basses fréquences pour renforcer l’impact.',
-  'settings.exciter_desc': 'Générez des fréquences ultra-aiguës pour apporter plus de clarté.',
   'settings.role_center_desc': 'Cet appareil sert d’enceinte centrale.\nPlacez-le au centre.',
   'settings.role_left_desc': 'Cet appareil sert d’enceinte gauche.\nPlacez-le à gauche.',
   'settings.role_right_desc': 'Cet appareil sert d’enceinte droite.\nPlacez-le à droite.',
@@ -168,7 +162,7 @@ const fr: Record<I18nKey, string> = {
   'settings.light': 'Clair',
   'player.visualizer_circular': 'Circulaire',
   'player.visualizer_spectrum': 'Spectre',
-  'settings.language': 'Langue',
+  'settings.language': 'Langue · Language',
   'settings.language_select': 'Choisir',
   'settings.language_system': 'Système',
   'settings.language_dialog_title': 'Choisir la langue',
@@ -198,9 +192,6 @@ const fr: Record<I18nKey, string> = {
   'settings.eq_off': 'Désactivé',
   'settings.lowpass': 'Filtre passe-bas',
   'settings.highpass': 'Filtre passe-haut',
-  'settings.surround_title': 'Surround virtuel',
-  'settings.bass_title': 'Graves virtuels',
-  'settings.exciter_title': 'Aigus virtuels',
   'settings.subwoofer_adjust': 'Coupure du caisson de basses',
   'settings.subwoofer_cutoff': 'Fréquence de coupure du caisson de basses',
   'settings.default_0pct': 'Valeur par défaut : 0 %',
@@ -260,7 +251,6 @@ const fr: Record<I18nKey, string> = {
   'player.select_media': 'Sélectionnez le média à lire',
   'player.play_together': 'Lecture synchronisée',
   'player.play_speakers': 'Utiliser comme enceinte',
-  'player.auto_sync_label': 'Auto (ms)',
   'player.manual_sync_label': 'Synchronisation manuelle (ms)',
 
   // Playlist
@@ -297,13 +287,11 @@ const fr: Record<I18nKey, string> = {
   'playlist.copy_action': 'Copier',
   'playlist.move_action': 'Déplacer',
   'playlist.video_fallback': 'Chargement…',
-  'playlist.track_fallback': 'Piste {{idx}}',
   'playlist.video_number': 'Vidéo {{idx}}',
   'playlist.deferred_load_hint': 'Lancez la lecture pour charger la liste complète',
   'playlist.host_answer_pending': 'En attente de réponse de l’appareil de l’hôte',
   'playlist.queue_full': 'La playlist est pleine',
   'playlist.mutation_retry': 'La playlist a changé\nRéessayez',
-  'transfer.host_busy': 'L’hôte traite un autre fichier\nVeuillez réessayer dans un instant',
 
   // Connect
   'connect.qr_title': 'Inviter par QR ou lien',
@@ -325,7 +313,6 @@ const fr: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Contrôler la lecture',
   'connect.permission_members_kick': 'Expulser des membres',
   'connect.permission_chat_notice': 'Publier des annonces',
-  'connect.permission_inherited': 'Inclus',
   'connect.kick_member_message': 'Expulser tous les appareils utilisés par {{name}} ?',
   'connect.device_toggle': 'Appareils connectés de {{name}}',
   'connect.device_label': 'Appareil {{platform}} ({{code}})',
@@ -337,7 +324,6 @@ const fr: Record<I18nKey, string> = {
   'connect.kick_title': 'Expulser un appareil',
   'connect.kick_message': 'Expulser {{name}} du salon ?',
   'connect.kick_yes': 'Expulser',
-  'connect.kick_no': 'Non',
   'connect.kicked_title': 'Appareil expulsé',
   'connect.kicked_message': 'L’hôte ou un administrateur vous a expulsé.',
   'connect.copy_invite_link': 'Copier l’invitation',
@@ -357,7 +343,6 @@ const fr: Record<I18nKey, string> = {
     'L’hôte a défini un mot de passe pour le salon. Saisissez-le pour revenir dans le salon.',
   'connect.pin_changed_removed_message':
     'L’hôte a modifié le mot de passe du salon. Saisissez le nouveau mot de passe pour revenir dans le salon.',
-  'connect.signaling_healthy': 'Serveur du salon en ligne',
   'connect.signaling_expired': 'Connexion au salon terminée',
   'connect.signaling_expired_detail':
     'Le délai de reconnexion à ce salon a expiré.\nLa lecture en cours continue. Si vous rejoignez à nouveau, vous serez déconnecté du salon actuel et la lecture s’arrêtera.',
@@ -365,16 +350,11 @@ const fr: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Reconnexion…',
   'connect.signaling_failed': 'Échec de la connexion au serveur',
   'connect.signaling_recover_action': 'Se reconnecter',
-  'connect.signaling_recovery_wait': 'Nouvelle vérification du serveur du salon.',
-  'connect.signaling_reconnecting': 'Reconnexion au serveur du salon · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'La connexion au serveur du salon est rétablie.',
   'connect.signaling_exhausted':
     'Le serveur du salon ne répond pas.\nLes nouveaux participants ne peuvent pas se connecter.',
   'connect.signaling_exhausted_device':
     'Le serveur du salon ne répond pas.\nVérifiez votre connexion Internet.',
   'connect.signaling_retry': 'Réessayer',
-  'connect.signaling_restart': 'Redémarrer le salon',
-  'connect.signaling_new_room': 'Créer un nouveau salon',
 
   // Setup and demo
   'setup.host_button': 'Créer un salon',
@@ -387,9 +367,6 @@ const fr: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Lancez la visite à tout moment depuis l’onglet Aide',
   'demo.track_info': 'Infos sur la piste',
   'demo.exit': 'Terminer la visite',
-  'demo.credit': 'Piste de démo',
-  'demo.role_title': 'Définir le rôle de cet appareil',
-  'demo.effects_title': 'Essayer les effets',
   'demo.reverb': 'Réverbération',
   'demo.bass_boost': 'Plus de graves',
   'demo.treble_boost': 'Plus d’aigus',
@@ -424,8 +401,6 @@ const fr: Record<I18nKey, string> = {
   'setup.change_later': 'Vous pouvez ajuster cela à tout moment dans les Réglages.',
   'setup.welcome_title': 'Bienvenue',
   'setup.join_session_subtitle': 'Vous allez rejoindre le salon {{code}}.',
-  'setup.select_role': 'Veuillez sélectionner un rôle',
-  'setup.select_role_alt': 'Veuillez sélectionner un rôle',
   'setup.greeting': 'Bonjour !',
   'setup.hello_select_role': 'Créez un salon ou rejoignez-en un.',
   'setup.enter_code': 'Saisir le code d’invitation à 6 chiffres',
@@ -447,7 +422,6 @@ const fr: Record<I18nKey, string> = {
   'help.need_help': 'Besoin d’aide ?',
   'help.install_app': 'Installer l’application web',
   'help.local_recommended': 'Réseau local recommandé',
-  'help.connect_all_wifi': 'Les connexions sur le même réseau sont les plus fiables',
   'help.local_file': 'Choisir un fichier local',
   'help.load_local': 'Charger fichier local',
   'help.youtube_compat': 'YouTube',
@@ -455,10 +429,8 @@ const fr: Record<I18nKey, string> = {
     'En mode YouTube, les réglages de rôle et les effets audio ne sont pas disponibles.',
   'help.media_synced_detail':
     'Le média sélectionné est lu simultanément sur tous les appareils connectés.',
-  'help.wifi_hotspot': 'Un partage de connexion peut aussi placer tout le monde sur le même réseau',
 
   // YouTube
-  'youtube.enter_link': 'Saisir un lien YouTube',
   'youtube.enter_source': 'Lien YouTube ou recherche',
   'youtube.enter_link_prompt': 'Saisissez un lien YouTube ou une recherche',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -472,7 +444,6 @@ const fr: Record<I18nKey, string> = {
   'youtube.load_timeout': 'Le chargement de YouTube a pris trop de temps\nVeuillez réessayer',
   'youtube.invalid_link': 'Lien YouTube invalide',
   'youtube.effects_disabled': 'Regarder YouTube ensemble\nLes effets audio avancés sont désactivés',
-  'youtube.enter_link_placeholder': 'Saisir un lien de vidéo ou de playlist',
   'youtube.enter_source_toast': 'Saisissez un lien YouTube ou une recherche',
   'youtube.fetching_info': 'Chargement des informations de la vidéo…',
   'youtube.fetch_failed': 'Impossible de charger les informations de la vidéo',
@@ -480,7 +451,6 @@ const fr: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Vous pouvez ajouter jusqu’à 5 000 vidéos',
   'youtube.playlist_name_unknown': 'Vous pouvez ajouter cette playlist',
   'youtube.playlist_refused_video_added': 'Seule cette vidéo est ajoutée, sans la playlist',
-  'youtube.enter_link_toast': 'Veuillez saisir un lien YouTube',
   'youtube.tap_to_play': 'APPUYER POUR LANCER LA LECTURE',
   'youtube.added_to_playlist': 'Ajouté à la playlist',
   'youtube.search_button': 'Rechercher',
@@ -498,7 +468,6 @@ const fr: Record<I18nKey, string> = {
 
   // Network
   'network.disconnected': 'Déconnecté',
-  'network.cant_join': 'Salon introuvable.\nVérifiez votre réseau.',
   'network.session_full': 'Le salon est complet',
   'network.session_full_detail':
     'Ce salon compte déjà le maximum de 100 appareils connectés, hôte compris.',
@@ -507,7 +476,6 @@ const fr: Record<I18nKey, string> = {
   'network.op_ended_by_login': '{{name}} n’a plus les droits d’administrateur',
 
   // Transfer
-  'transfer.demo_loading': 'Chargement de la piste de démo depuis le serveur…',
   'transfer.demo_loaded': 'Piste de démo prête',
   'transfer.demo_load_fail': 'Échec du chargement de la démo',
   'transfer.demo_loading_short': 'Chargement de la piste de démo…',
@@ -538,7 +506,6 @@ const fr: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Préparation retardée…\nDemande de récupération à l’hôte',
   'transfer.receiving': 'Réception…',
   'transfer.check_conn_type': 'Vérification du type de connexion…',
-  'transfer.preload_pending': 'Préchargement en attente : {{name}}',
   'transfer.preparing_name': 'Préparation : {{name}}',
   'transfer.recovery_failed': 'Échec de la récupération du fichier\nRejoignez de nouveau le salon',
   'transfer.source_unreadable': 'Impossible de lire le fichier à envoyer aux participants',
@@ -561,7 +528,6 @@ const fr: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '« Partager l’audio » n’a pas été activé\nVeuillez réessayer',
   'system_audio.no_audio_window': 'Choisissez un onglet ou l’écran entier plutôt qu’une fenêtre',
   'system_audio.stop': 'Arrêter le partage',
-  'system_audio.stop_compact': 'Arrêter',
   'system_audio.started':
     'L’audio système peut présenter une légère latence\nBaissez au maximum le volume de cet ordinateur',
   'system_audio.stopped': 'Partage de l’audio système terminé\nReprise de la playlist',
@@ -608,7 +574,6 @@ const fr: Record<I18nKey, string> = {
   'toast.preparing': 'Préparation : {{name}}',
   'toast.file_save_error': 'Erreur d’enregistrement du fichier : {{name}}',
   'toast.preparing_next': 'Préparation de la piste suivante… ({{name}})',
-  'toast.file_read_error': 'Erreur de lecture du fichier : {{name}}',
   'toast.host_ended_connection': 'L’hôte a mis fin à la connexion',
   'toast.host_background_blocked':
     'L’appareil de l’hôte est en arrière-plan\nRéessayez quand l’hôte aura rouvert l’application',
@@ -659,10 +624,6 @@ const fr: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Veuillez ajouter des médias',
   'toast.no_invite_code': 'Aucun code d’invitation pour l’instant',
   'toast.cant_select_file': 'Impossible de sélectionner un fichier',
-  'toast.unsupported_files_excluded': 'Fichiers non pris en charge ignorés : {{count}}',
-  'toast.no_supported_audio_files': 'Aucun fichier audio compatible à ajouter',
-  'toast.folders_not_added':
-    'Impossible d’ajouter des dossiers\nSélectionnez les fichiers du dossier',
   'toast.sync_reset': 'Décalage de synchronisation réinitialisé',
   'toast.stop_sent': 'Demande d’arrêt envoyée',
   'toast.hprecision_sync': 'Préparation de l’audio…',
@@ -693,7 +654,6 @@ const fr: Record<I18nKey, string> = {
 
   // Error
   'error.https_required': 'HTTPS requis : cette fonctionnalité nécessite une connexion sécurisée',
-  'error.browser_update': 'Veuillez mettre à jour votre navigateur vers une version récente.',
   'error.load_failed': 'Échec du chargement : {{msg}}',
   'error.track_unplayable': 'Impossible de lire cette piste',
   'error.long_file_format': 'Les fichiers longs dans ce format ne peuvent pas être lus',
@@ -702,8 +662,6 @@ const fr: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Impossible de préparer le moteur audio',
   'error.session_create_fail': 'Impossible de créer le salon',
   'error.network_generic': 'Une erreur réseau est survenue',
-  'error.session_handshake_failed':
-    'La connexion au salon n’a pas pu être établie. Actualisez les deux appareils et réessayez.',
   'error.host_unreachable': 'Impossible de se connecter à l’appareil de l’hôte',
   'error.host_disconnected': 'Déconnecté de l’hôte',
   'error.host_conn_error': 'Une erreur est survenue lors de la connexion à l’hôte',
@@ -724,8 +682,6 @@ const fr: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Ce navigateur ne prend pas en charge les connexions en temps réel\nEssayez Chrome ou Safari',
   'error.ssl_required': 'Une connexion sécurisée (HTTPS) est requise',
-  'error.room_password_required': 'Ce salon nécessite un mot de passe.',
-  'error.room_password_invalid': 'Le mot de passe du salon ne correspond pas.',
 
   // Dialog
   'dialog.large_room_file.title': 'Partage de fichiers dans un grand salon',
@@ -734,9 +690,23 @@ const fr: Record<I18nKey, string> = {
   'dialog.continue': 'Continuer',
   'dialog.file_drop.title': 'Ajouter des fichiers locaux',
   'dialog.file_drop.message': 'Ajouter {{count}} fichiers ?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} fichiers non pris en charge ne seront pas ajoutés.',
-  'dialog.file_drop.folder_notice': 'Les dossiers ne seront pas ajoutés.',
+  'dialog.file_drop.supported_message': 'Ajouter {{count}} fichiers pris en charge ?',
+  'dialog.files_not_added.title': '{{count}} fichiers n’ont pas pu être ajoutés',
+  'dialog.files_not_added.unsupported': 'Format non pris en charge',
+  'dialog.files_not_added.playlist_full': 'Playlist pleine',
+  'dialog.files_not_added.too_large': 'Plus de 200 Mo',
+  'dialog.files_not_added.empty': 'Fichier vide',
+  'dialog.files_not_added.folder': 'Dossier',
+  'dialog.files_not_added.permission': 'Gestion des médias non autorisée',
+  'dialog.files_not_added.host_busy': 'L’hôte traite un autre fichier',
+  'dialog.files_not_added.host_silent': 'L’appareil de l’hôte ne répond pas',
+  'dialog.files_not_added.offline': 'Aucune connexion Internet',
+  'dialog.files_not_added.interrupted': 'Envoi interrompu',
+  'dialog.files_not_added.storage_full': 'Stockage du salon PRO insuffisant',
+  'dialog.files_not_added.track_limit': 'Trop de pistes dans le salon PRO',
+  'dialog.files_not_added.congestion': 'Surcharge temporaire',
+  'dialog.files_not_added.playlist_switched': 'Changement de playlist',
+  'dialog.files_not_added.maintenance': 'Service en maintenance',
   'dialog.return_home_title': 'Quitter le salon',
   'dialog.return_home_msg': 'Revenir à l’écran de départ ?',
   'dialog.return_home_detail': 'Vous serez déconnecté du salon actuel.',
@@ -754,8 +724,6 @@ const fr: Record<I18nKey, string> = {
     'Si la synchronisation est décalée ou si aucun son n’est diffusé, fermez complètement l’application puis rouvrez-la.',
   'dialog.background_resume_host_message':
     'Si la synchronisation est décalée ou si aucun son n’est diffusé, mettez en pause puis relancez la lecture.',
-  'dialog.background_resume_sync_fallback_message':
-    'Si la synchronisation est décalée ou si aucun son n’est diffusé, fermez complètement l’application puis rouvrez-la.',
   'dialog.got_it': 'Compris',
   'dialog.continue_using': 'Continuer',
   'dialog.leave_session': 'Quitter',
@@ -823,8 +791,6 @@ const fr: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Ce lien ne peut plus être utilisé',
   'pro.claim_login_title': 'Connectez-vous d’abord',
   'pro.claim_login_button': 'Se connecter',
-  'pro.claim_login_message':
-    'Connectez-vous avec le compte qui deviendra propriétaire de ce salon PRO et terminez la configuration du pseudo. Le lien reste uniquement dans la mémoire de cet onglet.',
   'pro.claim_popup_blocked_message':
     'Le navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres contextuelles pour MUSIXQUARE, puis réessayez.',
   'pro.claim_existing_account_title': 'Connectez-vous avec le compte lié',
@@ -846,7 +812,8 @@ const fr: Record<I18nKey, string> = {
   'pro.suspended_title': 'Ce salon PRO est indisponible',
   'pro.suspended_message':
     'Contactez le propriétaire du salon. Si le salon est à vous, écrivez à contact@musixquare.com.',
-  'pro.loading': 'Chargement du salon PRO…',
+  'pro.suspended_link_message':
+    'Ce lien ne peut plus être utilisé. Si vous avez besoin d’un nouveau lien, écrivez à contact@musixquare.com.',
   'pro.reconnecting': 'Reconnexion…',
   'pro.connecting_server': 'Connexion au serveur…',
   'pro.pin_title': 'Mot de passe du salon',
@@ -897,35 +864,13 @@ const fr: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Continuer ici mettra fin à la connexion précédente.',
   'pro.active_tab_replaced': 'Ce salon PRO est déjà ouvert dans un autre onglet',
   'pro.use_this_tab': 'Continuer ici',
-  'pro.upload.retry_unavailable': 'L’envoi ne peut plus être terminé. Lancez un nouvel envoi.',
-  'pro.upload.failed_retryable': 'L’envoi n’a pas pu être terminé. Réessayez.',
   'pro.upload.maintenance': 'Le service est en maintenance. Réessayez dans quelques instants.',
-  'pro.upload.empty_file': 'Impossible d’envoyer un fichier vide.',
-  'pro.upload.file_too_large': 'La limite de 200 Mo par fichier est dépassée.',
-  'pro.upload.quota_exceeded':
-    'Ce salon PRO n’a pas assez d’espace. Supprimez quelques pistes, puis réessayez.',
-  'pro.upload.playlist_full': 'La playlist est pleine. Supprimez quelques pistes, puis réessayez.',
-  'pro.upload.room_capacity':
-    'Ce salon PRO ne peut plus accueillir d’autres pistes. Supprimez quelques pistes, puis réessayez.',
-  'pro.upload.room_state_limit':
-    'Ce salon PRO ne peut pas accepter d’autres modifications pour le moment. Réessayez dans quelques instants.',
-  'pro.upload.pending_limit':
-    'Ce salon PRO compte trop d’envois inachevés. Réessayez dans quelques instants.',
-  'pro.upload.playlist_switched':
-    'Une autre playlist est devenue active avant la fin de l’envoi. Lancez un nouvel envoi.',
-  'pro.upload.permission_required': 'L’autorisation de gérer les médias est requise.',
   'pro.upload.confirming': 'Finalisation de l’envoi {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Envoi des pistes {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Certaines pistes n’ont pas pu être envoyées',
-  'pro.upload.all_failed_title': 'L’envoi a échoué',
-  'pro.upload.batch_failed_message':
-    'Nous n’avons pas pu envoyer {{failed}} des {{total}} pistes sélectionnées.',
   'pro.upload.cancel_file': 'Annuler l’envoi de {{name}}',
   'pro.upload.confirming_file': 'Finalisation de l’envoi de {{name}}',
   'pro.downloading': 'Chargement du fichier…',
   'pro.playlist_changing': 'Mise à jour de la playlist…',
-  'pro.quota_exceeded': 'Ce salon PRO a atteint sa limite de stockage de 1 Go',
-  'pro.file_too_large': 'Ce fichier dépasse la limite de 200 Mo par fichier',
   'pro.room_state_limit':
     'Ce salon PRO ne peut pas accepter d’autres modifications pour le moment\nRéessayez dans quelques instants',
 
@@ -956,11 +901,9 @@ const fr: Record<I18nKey, string> = {
     'Si vous la retirez pour tout le monde, l’annonce disparaîtra aussi de l’écran des autres.',
   'chat.notice_close_here': 'Sur mon écran seulement',
   'chat.notice_close_everyone': 'Retirer pour tout le monde',
-  'chat.system_sender': 'SYSTÈME',
   'chat.bot_unavailable': 'Le BOT est disponible uniquement dans les salons PRO',
   'chat.bot_processing': 'Le BOT traite la demande…',
   'chat.bot_busy': 'Renvoyez-la une fois la demande en cours terminée',
-  'chat.bot_completed': 'Demande traitée par le BOT',
   'chat.bot_failed': 'Le BOT n’a pas pu traiter la demande',
   'chat.bot_no_results': 'Aucune piste correspondante',
   'chat.bot_not_run': 'Je n’ai pas exécuté cette action',
@@ -1081,8 +1024,6 @@ const fr: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} a quitté le salon',
   'chat.peer_renamed': '{{old}} a pris le pseudo {{name}}',
   'chat.peers_disconnected': '{{count}} personnes ont quitté le salon',
-  'chat.participant_connection_unstable_recovering':
-    'La connexion de {{name}} est instable. Tentative de rétablissement.',
   'chat.empty_html': 'Aucun message pour l’instant.<br>Envoyez le premier message !',
   'chat.msg_truncated': 'Message tronqué à {{max}} caractères',
   'chat.limit_remaining': 'Caractères restants : {{count}}',
@@ -1138,13 +1079,9 @@ export const pluralMessages = {
   'toast.deleted_tracks': { one: '{{count}} piste supprimée' },
   'toast.copied_tracks': { one: '{{count}} piste copiée' },
   'toast.moved_tracks': { one: '{{count}} piste déplacée' },
-  'toast.unsupported_files_excluded': {
-    one: 'Fichier non pris en charge ignoré : {{count}}',
-  },
   'dialog.file_drop.message': { one: 'Ajouter {{count}} fichier ?' },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} fichier non pris en charge ne sera pas ajouté.',
-  },
+  'dialog.file_drop.supported_message': { one: 'Ajouter {{count}} fichier pris en charge ?' },
+  'dialog.files_not_added.title': { one: '{{count}} fichier n’a pas pu être ajouté' },
   'dialog.return_home_uploads': { one: 'L’envoi de {{count}} piste sera annulé.' },
   'pro.join_rate_limited': {
     one: 'Trop de tentatives pour rejoindre le salon\nRéessayez dans {{count}} minute',

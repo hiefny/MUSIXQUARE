@@ -10,9 +10,7 @@ import { CloudflareDataConnection } from '../../network/transport/cloudflare-sig
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import {
   setStereoWidthForTests as setStereoWidth,
-  resetStereoWidth,
   setVirtualBassForTests as setVirtualBass,
-  resetVirtualBass,
   applyRoomEffectsStateForTests as applyRoomEffectsState,
   canAdjustLocalRoomEffectsForTests as canAdjustLocalRoomEffects,
   captureRoomEffectsState,
@@ -91,14 +89,6 @@ describe('setStereoWidth', () => {
   });
 });
 
-describe('resetStereoWidth', () => {
-  it('resets to 1.0', () => {
-    setStereoWidth(50);
-    resetStereoWidth();
-    expect(getState('audio.stereoWidth')).toBeCloseTo(1.0);
-  });
-});
-
 describe('setVirtualBass', () => {
   it('50 → virtualBass 0.5', () => {
     setVirtualBass(50);
@@ -113,14 +103,6 @@ describe('setVirtualBass', () => {
   it('100 → virtualBass 1.0', () => {
     setVirtualBass(100);
     expect(getState('audio.virtualBass')).toBeCloseTo(1.0);
-  });
-});
-
-describe('resetVirtualBass', () => {
-  it('resets to 0.0', () => {
-    setVirtualBass(75);
-    resetVirtualBass();
-    expect(getState('audio.virtualBass')).toBeCloseTo(0.0);
   });
 });
 
@@ -169,7 +151,6 @@ describe('room-wide effect snapshots', () => {
   });
 
   it('applies and captures only the persistent room-wide DSP fields', () => {
-    setState('audio.userPreampGain', 1.7);
     setState('audio.exciter', false);
     setState('audio.subFreq', 87);
     const effects = {
@@ -188,7 +169,6 @@ describe('room-wide effect snapshots', () => {
 
     expect(applyRoomEffectsState(effects)).toBe(true);
     expect(captureRoomEffectsState()).toEqual(effects);
-    expect(getState('audio.userPreampGain')).toBe(1.7);
     expect(getState('audio.exciter')).toBe(true);
     expect(getState('audio.subFreq')).toBe(87);
   });
@@ -290,11 +270,7 @@ describe('atomic settings synchronization', () => {
     bus.on('ui:sync-vbass', syncBass);
     bus.on('ui:sync-exciter', syncTreble);
 
-    bus.emit('audio:set-virtual-effects', {
-      bass: false,
-      treble: false,
-      surround: false,
-    });
+    bus.emit('audio:disable-virtual-effects');
 
     expect(getState('audio.virtualBass')).toBe(0);
     expect(getState('audio.exciter')).toBe(false);
@@ -990,7 +966,6 @@ describe('room settings move only through the sequenced snapshot', () => {
       host,
     );
     const accepted = captureRoomSettingsSyncState();
-    const preampGain = getState('audio.userPreampGain');
     expect(accepted).toEqual({ masterVolume: 0.42, effects: synchronizedEffects });
 
     for (const frame of perEffectFrames) {
@@ -1001,7 +976,6 @@ describe('room settings move only through the sequenced snapshot', () => {
     await vi.advanceTimersByTimeAsync(301);
 
     expect(captureRoomSettingsSyncState()).toEqual(accepted);
-    expect(getState('audio.userPreampGain')).toBe(preampGain);
     expect(document.getElementById('toast')?.classList.contains('show')).toBe(false);
   });
 
@@ -1014,12 +988,10 @@ describe('room settings move only through the sequenced snapshot', () => {
       { ...makeConnectedPeer(conn.peer, true), conn, roomCapabilities: ['effects.control'] },
     ]);
     setState('audio.eqValues', [1, 2, 3, 4, 5]);
-    setState('audio.userPreampGain', 2);
 
     await handleData({ type: 'request-eq-reset' }, conn);
 
     expect(getState('audio.eqValues')).toEqual([1, 2, 3, 4, 5]);
-    expect(getState('audio.userPreampGain')).toBe(2);
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -1055,7 +1027,8 @@ describe('room settings move only through the sequenced snapshot', () => {
     ]);
     setState('network.activeHostConnByPeerId', new Map([[follower.peer, follower]]));
 
-    bus.emit('audio:set-virtual-effects', { bass: true, treble: false, surround: false });
+    setState('audio.virtualBass', 0.6);
+    bus.emit('audio:disable-virtual-effects');
 
     expect(send).toHaveBeenCalledOnce();
     expect(send).toHaveBeenCalledWith({

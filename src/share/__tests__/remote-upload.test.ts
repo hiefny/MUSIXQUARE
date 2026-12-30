@@ -11,18 +11,19 @@ const DOWNLOAD_TOKEN = `${'p'.repeat(40)}.${'s'.repeat(43)}`;
 
 vi.mock('../r2-client.ts', () => ({ uploadWholeObject: mocks.uploadWholeObject }));
 
+const uploadedObject = () => ({
+  objectId: '00000000-0000-4000-8000-000000000001',
+  downloadUrl: 'https://share.musixquare.com/download/123456/00000000-0000-4000-8000-000000000001',
+  storedSize: 4,
+  expiresAt: Date.now() + 60_000,
+  downloadToken: DOWNLOAD_TOKEN,
+});
+
 beforeEach(() => {
   resetState();
   vi.clearAllMocks();
   setState('network.sessionCode', '123456');
-  mocks.uploadWholeObject.mockResolvedValue({
-    objectId: '00000000-0000-4000-8000-000000000001',
-    downloadUrl:
-      'https://share.musixquare.com/download/123456/00000000-0000-4000-8000-000000000001',
-    storedSize: 4,
-    expiresAt: Date.now() + 60_000,
-    downloadToken: DOWNLOAD_TOKEN,
-  });
+  mocks.uploadWholeObject.mockResolvedValue(uploadedObject());
 });
 
 describe('remote upload contract', () => {
@@ -30,7 +31,13 @@ describe('remote upload contract', () => {
     const { uploadRemoteFile } = await import('../remote-upload.ts');
     const file = new File(['data'], 'song.mp3', { type: 'audio/mpeg' });
 
-    await expect(uploadRemoteFile(file, 7, Q0)).resolves.toMatchObject({
+    const onUploadProgress = vi.fn();
+    mocks.uploadWholeObject.mockImplementationOnce(async (_file, _meta, onProgress) => {
+      onProgress(0.5);
+      return uploadedObject();
+    });
+
+    await expect(uploadRemoteFile(file, 7, Q0, { onUploadProgress })).resolves.toMatchObject({
       storageFormat: 'whole-v1',
       storedSize: 4,
       size: 4,
@@ -48,7 +55,7 @@ describe('remote upload contract', () => {
       expect.any(Function),
       undefined,
     );
-    expect(getState('share.remote').upload).toMatchObject({ status: 'done', progress: 1 });
+    expect(onUploadProgress.mock.calls).toEqual([[0], [0.5], [1]]);
 
     const uploadMeta = mocks.uploadWholeObject.mock.calls[0]?.[1] as {
       requestRoomUploadAssertion?: (request: Record<string, unknown>) => Promise<string | null>;
@@ -83,11 +90,11 @@ describe('remote upload contract', () => {
     expect(mocks.uploadWholeObject).not.toHaveBeenCalled();
   });
 
-  it('does not publish speculative preload progress into foreground state', async () => {
+  it('leaves the shared upload state to its caller', async () => {
     const { uploadRemoteFile } = await import('../remote-upload.ts');
     const file = new File(['data'], 'song.mp3', { type: 'audio/mpeg' });
 
-    await uploadRemoteFile(file, 7, Q0, { publishState: false });
+    await uploadRemoteFile(file, 7, Q0);
 
     expect(getState('share.remote').upload.status).toBe('idle');
   });

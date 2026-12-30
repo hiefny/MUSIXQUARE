@@ -8,7 +8,7 @@
  * PLAYLIST_SLOTS (docs/design/multi-playlist-2026-10-21.md).
  */
 
-import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
+import { isPlaylistSlot, PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
 import { getState } from '../core/state.ts';
 import type { PlaylistItem, PlaylistSlotSummary, PlaylistSlotsSummary } from '../types/index.ts';
 import { MAX_QUEUE_ITEMS, canAppendPlaylistItems, createQueueItemId } from './queue-model.ts';
@@ -18,12 +18,6 @@ let _inactive: PlaylistItem[][] = emptySlots();
 
 function emptySlots(): PlaylistItem[][] {
   return Array.from({ length: PLAYLIST_SLOT_COUNT }, () => []);
-}
-
-export function isPlaylistSlot(value: unknown): value is number {
-  return (
-    Number.isInteger(value) && (value as number) >= 0 && (value as number) < PLAYLIST_SLOT_COUNT
-  );
 }
 
 export function getActivePlaylistSlot(): number {
@@ -73,6 +67,13 @@ export function swapActivePlaylist(
   _inactive[slot] = [];
   _activeSlot = slot;
   return incoming;
+}
+
+/** How many more tracks `slot`, active or not, has room for. */
+export function playlistSlotRoom(slot: number): number {
+  if (!isPlaylistSlot(slot)) return 0;
+  const { length } = slot === _activeSlot ? getState('playlist.items') : _inactive[slot];
+  return Math.max(0, MAX_QUEUE_ITEMS - length);
 }
 
 /** Whether `slot`, active or not, has room for `count` more tracks. */

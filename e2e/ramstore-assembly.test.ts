@@ -32,12 +32,6 @@ interface Probe {
     count: number,
   ): { blob: Blob | null; reason?: string };
   ramContiguousCount(row: string, preload: boolean, sid: number): number;
-  ramReadChunk(
-    row: string,
-    preload: boolean,
-    sid: number,
-    index: number,
-  ): Promise<Uint8Array | null>;
   ramReadBlob(row: string, preload: boolean, sid: number): Blob | null;
   admitIncomingStoredFile(options: {
     queueItemId: string;
@@ -129,9 +123,6 @@ test('native chunk snapshots survive reordering, replacement, resume and random 
       const resume = store.ramStart('row-a', 'native.wav', true, 101, chunkSize, true).ok;
       accepted.push(write(1), write(2));
       const prefixAfter = store.ramContiguousCount('row-a', true, 101);
-      const live = await store.ramReadChunk('row-a', true, 101, 2);
-      const expectedLive = makeChunk(2);
-      const liveMatches = live?.every((byte, i) => byte === expectedLive[i]);
       for (let index = count - 1; index >= 3; index--) accepted.push(write(index));
 
       // The proxy observes arguments but delegates every allocation to native Blob.
@@ -170,19 +161,18 @@ test('native chunk snapshots survive reordering, replacement, resume and random 
           });
         }),
       );
-      const finalizedTail = await store.ramReadChunk('row-a', true, 101, count - 1);
+      const stored = store.ramReadBlob('row-a', true, 101);
       return {
         accepted: accepted.every(Boolean),
         resume,
         prefixBefore,
         prefixAfter,
-        liveMatches,
         hash: await digest(blob),
         finalCalls,
         randomReads,
         size: blob.size,
         native: blob instanceof NativeBlob,
-        tailBytes: finalizedTail?.byteLength,
+        storedIsFinal: stored === blob,
       };
     },
     { prefix: PREFIX, size },
@@ -192,11 +182,10 @@ test('native chunk snapshots survive reordering, replacement, resume and random 
     resume: true,
     prefixBefore: 1,
     prefixAfter: 3,
-    liveMatches: true,
     hash: expectedHash(size),
     size,
     native: true,
-    tailBytes: 117,
+    storedIsFinal: true,
     finalCalls: [{ blobs: 65, buffers: 0, views: 0, bytes: size }],
     randomReads: [true, true, true],
   });
@@ -310,10 +299,13 @@ test('native finalization and reads tolerate the part count of a 700 MiB transfe
       );
     const { blob } = store.ramEnd('row-d', 'parts.wav', false, 404, count * size, count);
     if (!blob) throw new Error('Many-part finalization failed');
+    const stored = store.ramReadBlob('row-d', false, 404);
+    if (!stored) throw new Error('Many-part read failed');
     const matches = await Promise.all(
       [0, 4999, 11199].map(async (index) => {
-        const bytes = await store.ramReadChunk('row-d', false, 404, index);
-        return bytes?.length === size && bytes.every((value) => value === index % 251);
+        const part = stored.slice(index * size, (index + 1) * size);
+        const bytes = new Uint8Array(await part.arrayBuffer());
+        return bytes.length === size && bytes.every((value) => value === index % 251);
       }),
     );
     return { size: blob.size, matches, count: store.ramContiguousCount('row-d', false, 404) };

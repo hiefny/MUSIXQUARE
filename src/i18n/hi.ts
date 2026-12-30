@@ -40,13 +40,10 @@ const hi: Record<I18nKey, string> = {
   'common.pause': 'पॉज़ करें',
   'setup.carousel_pause': 'स्लाइड का अपने-आप बदलना रोकें',
   'setup.carousel_dot_aria': '{{total}} में से स्लाइड {{current}}',
-  'common.message': 'संदेश',
   'common.mix': 'मिक्स',
   'common.wait': 'कृपया इंतज़ार करें...',
   'common.guest': 'अतिथि',
   'common.help': 'मदद',
-  'common.increase': 'बढ़ाएँ',
-  'common.decrease': 'घटाएँ',
   'common.done': 'हो गया',
   'common.sync': 'सिंक',
   'common.on': 'चालू',
@@ -166,7 +163,6 @@ const hi: Record<I18nKey, string> = {
   'player.select_media': 'चलाने के लिए मीडिया चुनें',
   'player.play_together': 'सिंक में चलाएँ',
   'player.play_speakers': 'स्पीकर के रूप में इस्तेमाल करें',
-  'player.auto_sync_label': 'ऑटो (ms)',
   'player.manual_sync_label': 'मैन्युअल सिंक (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -202,13 +198,11 @@ const hi: Record<I18nKey, string> = {
   'playlist.copy_action': 'कॉपी करें',
   'playlist.move_action': 'ले जाएँ',
   'playlist.video_fallback': 'लोड हो रहा है...',
-  'playlist.track_fallback': 'ट्रैक {{idx}}',
   'playlist.video_number': 'वीडियो {{idx}}',
   'playlist.deferred_load_hint': 'ट्रैक की पूरी सूची लोड करने के लिए चलाएँ',
   'playlist.host_answer_pending': 'होस्ट डिवाइस के जवाब का इंतज़ार है',
   'playlist.queue_full': 'प्लेलिस्ट भर चुकी है',
   'playlist.mutation_retry': 'प्लेलिस्ट बदल गई है\nकृपया फिर कोशिश करें',
-  'transfer.host_busy': 'होस्ट किसी दूसरी फ़ाइल पर काम कर रहा है\nथोड़ी देर में फिर कोशिश करें',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'डिवाइस को बीच में रखें',
@@ -236,9 +230,6 @@ const hi: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'नोटिफ़िकेशन, शामिल होने, छोड़ने और टच की आवाज़ें चालू या बंद करें।',
   'settings.reverb_desc': 'ध्वनि की गूँज और अनुनाद समायोजित करें।',
   'settings.eq_desc': 'ध्वनि का टोन समायोजित करें। इसे वॉल्यूम कंट्रोल के साथ इस्तेमाल करें।',
-  'settings.surround_desc': 'ज़्यादा गहराई वाली ध्वनि के लिए चैनलों का अंतर बढ़ाएँ।',
-  'settings.bass_desc': 'ज़्यादा प्रभाव के लिए कम फ़्रीक्वेंसी कृत्रिम रूप से बनाएँ।',
-  'settings.exciter_desc': 'आवाज़ को अधिक साफ़ बनाने के लिए बहुत ऊँची फ़्रीक्वेंसी उत्पन्न करें।',
   'settings.role_center_desc': 'यह डिवाइस सेंटर स्पीकर की भूमिका निभा रहा है।\nइसे बीच में रखें।',
   'settings.role_left_desc': 'यह डिवाइस बाएँ स्पीकर की भूमिका निभा रहा है।\nइसे बाईं ओर रखें।',
   'settings.role_right_desc': 'यह डिवाइस दाएँ स्पीकर की भूमिका निभा रहा है।\nइसे दाईं ओर रखें।',
@@ -248,7 +239,7 @@ const hi: Record<I18nKey, string> = {
   'settings.light': 'लाइट',
   'player.visualizer_circular': 'गोलाकार',
   'player.visualizer_spectrum': 'स्पेक्ट्रम',
-  'settings.language': 'भाषा सेटिंग्स',
+  'settings.language': 'भाषा · Language',
   'settings.language_select': 'चुनें',
   'settings.language_system': 'सिस्टम',
   'settings.language_dialog_title': 'भाषा चुनें',
@@ -278,9 +269,6 @@ const hi: Record<I18nKey, string> = {
   'settings.eq_off': 'बंद',
   'settings.lowpass': 'लो-पास',
   'settings.highpass': 'हाई-पास',
-  'settings.surround_title': 'वर्चुअल सराउंड',
-  'settings.bass_title': 'वर्चुअल बास',
-  'settings.exciter_title': 'वर्चुअल ट्रेबल',
   'settings.subwoofer_adjust': 'सबवूफ़र कटऑफ़',
   'settings.subwoofer_cutoff': 'सबवूफ़र कटऑफ़ फ़्रीक्वेंसी',
   'settings.default_0pct': 'डिफ़ॉल्ट 0%',
@@ -319,7 +307,6 @@ const hi: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'प्लेबैक नियंत्रण',
   'connect.permission_members_kick': 'सदस्यों को निकालें',
   'connect.permission_chat_notice': 'चैट सूचनाएँ पोस्ट करें',
-  'connect.permission_inherited': 'शामिल',
   'connect.kick_member_message': '{{name}} के रूप में जुड़े सभी डिवाइस निकालने हैं?',
   'connect.device_toggle': '{{name}} के कनेक्टेड डिवाइस',
   'connect.device_label': '{{platform}} डिवाइस ({{code}})',
@@ -331,7 +318,6 @@ const hi: Record<I18nKey, string> = {
   'connect.kick_title': 'डिवाइस निकालें',
   'connect.kick_message': '{{name}} को सेशन से निकालना है?',
   'connect.kick_yes': 'निकालें',
-  'connect.kick_no': 'नहीं',
   'connect.kicked_title': 'सेशन से निकाला गया',
   'connect.kicked_message': 'होस्ट या किसी एडमिन ने आपको हटा दिया है।',
   'connect.copy_invite_link': 'आमंत्रण लिंक कॉपी करें',
@@ -350,7 +336,6 @@ const hi: Record<I18nKey, string> = {
     'होस्ट ने रूम का पासवर्ड सेट किया है। फिर से शामिल होने के लिए इसे दर्ज करें।',
   'connect.pin_changed_removed_message':
     'होस्ट ने रूम का पासवर्ड बदल दिया है। फिर से शामिल होने के लिए नया पासवर्ड दर्ज करें।',
-  'connect.signaling_healthy': 'रूम सर्वर ऑनलाइन है',
   'connect.signaling_expired': 'रूम का कनेक्शन समाप्त हुआ',
   'connect.signaling_expired_detail':
     'इस रूम से फिर जुड़ने का समय समाप्त हो गया है।\nअभी चल रहा प्लेबैक जारी रहेगा। दोबारा जुड़ने पर मौजूदा सेशन से आपका कनेक्शन टूट जाएगा और प्लेबैक रुक जाएगा।',
@@ -358,14 +343,9 @@ const hi: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'फिर से कनेक्ट हो रहा है…',
   'connect.signaling_failed': 'सर्वर से कनेक्शन विफल रहा',
   'connect.signaling_recover_action': 'फिर कनेक्ट करें',
-  'connect.signaling_recovery_wait': 'रूम सर्वर को फिर से जाँचा जा रहा है।',
-  'connect.signaling_reconnecting': 'रूम सर्वर से फिर कनेक्ट हो रहा है · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'रूम सर्वर से कनेक्शन बहाल हो गया।',
   'connect.signaling_exhausted': 'रूम सर्वर जवाब नहीं दे रहा है।\nनए प्रतिभागी कनेक्ट नहीं हो सकते।',
   'connect.signaling_exhausted_device': 'कनेक्शन सर्वर जवाब नहीं दे रहा है।\nकृपया अपना इंटरनेट कनेक्शन जाँचें।',
   'connect.signaling_retry': 'फिर कोशिश करें',
-  'connect.signaling_restart': 'सेशन फिर शुरू करें',
-  'connect.signaling_new_room': 'नया रूम शुरू करें',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'रूम बनाएँ',
@@ -378,9 +358,6 @@ const hi: Record<I18nKey, string> = {
   'demo.try_later_toast': 'आप इसे मदद टैब से कभी भी आज़मा सकते हैं',
   'demo.track_info': 'ट्रैक की जानकारी',
   'demo.exit': 'डेमो से बाहर निकलें',
-  'demo.credit': 'डेमो ट्रैक',
-  'demo.role_title': 'इस डिवाइस की भूमिका सेट करें',
-  'demo.effects_title': 'इफ़ेक्ट आज़माएँ',
   'demo.reverb': 'रीवर्ब',
   'demo.bass_boost': 'बास बूस्ट',
   'demo.treble_boost': 'ट्रेबल बूस्ट',
@@ -411,8 +388,6 @@ const hi: Record<I18nKey, string> = {
   'setup.change_later': 'आप इसे सेटिंग्स में कभी भी बदल सकते हैं।',
   'setup.welcome_title': 'स्वागत है',
   'setup.join_session_subtitle': 'आप सेशन {{code}} में शामिल होने वाले हैं।',
-  'setup.select_role': 'कृपया कोई भूमिका चुनें',
-  'setup.select_role_alt': 'कृपया कोई भूमिका चुनें',
   'setup.greeting': 'नमस्ते!',
   'setup.hello_select_role': 'रूम बनाएँ या किसी रूम में शामिल हों।',
   'setup.enter_code': '6 अंकों का आमंत्रण कोड दर्ज करें',
@@ -433,13 +408,11 @@ const hi: Record<I18nKey, string> = {
   'help.need_help': 'मदद चाहिए?',
   'help.install_app': 'वेब ऐप इंस्टॉल करें',
   'help.local_recommended': 'लोकल नेटवर्क की सलाह दी जाती है',
-  'help.connect_all_wifi': 'एक ही नेटवर्क पर कनेक्शन सबसे भरोसेमंद रहता है',
   'help.local_file': 'लोकल फ़ाइल चुनें',
   'help.load_local': 'लोकल फ़ाइल लोड करें',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'YouTube मोड में भूमिका सेटिंग्स और ऑडियो इफ़ेक्ट उपलब्ध नहीं हैं।',
   'help.media_synced_detail': 'चुना गया मीडिया सभी कनेक्टेड डिवाइसों पर एक साथ चलता है।',
-  'help.wifi_hotspot': 'हॉटस्पॉट से भी सभी डिवाइस एक ही नेटवर्क पर आ सकते हैं',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'चैट',
@@ -469,11 +442,9 @@ const hi: Record<I18nKey, string> = {
   'chat.notice_close_message': 'सभी के लिए हटाने पर सूचना दूसरों की स्क्रीन से भी हट जाएगी।',
   'chat.notice_close_here': 'सिर्फ़ मेरी स्क्रीन पर',
   'chat.notice_close_everyone': 'सभी के लिए हटाएँ',
-  'chat.system_sender': 'सिस्टम',
   'chat.bot_unavailable': 'BOT केवल PRO रूम में उपलब्ध है',
   'chat.bot_processing': 'BOT इस पर काम कर रहा है...',
   'chat.bot_busy': 'मौजूदा अनुरोध पूरा होने के बाद फिर से भेजें',
-  'chat.bot_completed': 'BOT ने अनुरोध पूरा कर दिया',
   'chat.bot_failed': 'BOT अनुरोध पूरा नहीं कर सका',
   'chat.bot_no_results': 'मिलता-जुलता ट्रैक नहीं मिला',
   'chat.bot_not_run': 'यह अनुरोध नहीं चलाया गया',
@@ -582,7 +553,6 @@ const hi: Record<I18nKey, string> = {
   'chat.copy_hint': 'इस चैट संदेश को कॉपी करने के लिए Enter दबाएँ',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'YouTube लिंक दर्ज करें',
   'youtube.enter_source': 'YouTube लिंक या खोज शब्द',
   'youtube.enter_link_prompt': 'YouTube लिंक या खोजने के लिए शब्द दर्ज करें',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -596,7 +566,6 @@ const hi: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube लोड होने में बहुत समय लगा\nकृपया फिर कोशिश करें',
   'youtube.invalid_link': 'YouTube लिंक मान्य नहीं है',
   'youtube.effects_disabled': 'साथ में YouTube देखें\nउन्नत ऑडियो इफ़ेक्ट बंद रहेंगे',
-  'youtube.enter_link_placeholder': 'वीडियो या प्लेलिस्ट का लिंक दर्ज करें',
   'youtube.enter_source_toast': 'YouTube लिंक या खोजने के लिए शब्द दर्ज करें',
   'youtube.fetching_info': 'वीडियो की जानकारी लोड हो रही है...',
   'youtube.fetch_failed': 'वीडियो की जानकारी लोड नहीं हो सकी',
@@ -604,7 +573,6 @@ const hi: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'ज़्यादा से ज़्यादा 5,000 वीडियो जोड़े जा सकते हैं',
   'youtube.playlist_name_unknown': 'यह प्लेलिस्ट जोड़ी जा सकती है',
   'youtube.playlist_refused_video_added': 'प्लेलिस्ट के बिना सिर्फ़ यह वीडियो जोड़ा जा रहा है',
-  'youtube.enter_link_toast': 'कृपया YouTube लिंक दर्ज करें',
   'youtube.tap_to_play': 'चलाने के लिए टैप करें',
   'youtube.added_to_playlist': 'प्लेलिस्ट में जोड़ दिया गया',
   'youtube.search_button': 'खोजें',
@@ -620,7 +588,6 @@ const hi: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'डिस्कनेक्टेड',
-  'network.cant_join': 'सेशन नहीं मिला।\nकृपया अपना नेटवर्क जाँचें।',
   'network.session_full': 'रूम भर चुका है',
   'network.session_full_detail': 'होस्ट समेत अधिकतम 100 डिवाइस पहले ही इस रूम से कनेक्ट हैं।',
   'network.op_granted': 'एडमिन अनुमति दे दी गई',
@@ -645,7 +612,6 @@ const hi: Record<I18nKey, string> = {
   'toast.preparing': 'तैयार हो रहा है: {{name}}',
   'toast.file_save_error': 'फ़ाइल सेव करने में गड़बड़ी: {{name}}',
   'toast.preparing_next': 'अगला ट्रैक तैयार हो रहा है... ({{name}})',
-  'toast.file_read_error': 'फ़ाइल पढ़ने में गड़बड़ी: {{name}}',
   'toast.host_ended_connection': 'होस्ट ने कनेक्शन समाप्त कर दिया है',
   'toast.host_background_blocked':
     'होस्ट डिवाइस बैकग्राउंड में है\nहोस्ट के ऐप फिर से खोलने पर कंट्रोल काम करने लगेंगे',
@@ -689,9 +655,6 @@ const hi: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'कृपया मीडिया जोड़ें',
   'toast.no_invite_code': 'अभी कोई आमंत्रण कोड नहीं है',
   'toast.cant_select_file': 'फ़ाइल नहीं चुनी जा सकती',
-  'toast.unsupported_files_excluded': 'असमर्थित फ़ाइलें छोड़ दी गईं: {{count}}',
-  'toast.no_supported_audio_files': 'जोड़ने के लिए कोई समर्थित ऑडियो फ़ाइल नहीं है',
-  'toast.folders_not_added': 'फ़ोल्डर नहीं जोड़े जा सकते\nफ़ोल्डर के अंदर की फ़ाइलें चुनें',
   'dialog.large_room_file.title': 'बड़े रूम में फ़ाइल शेयरिंग',
   'dialog.large_room_file.message':
     'एक ही नेटवर्क पर, होस्ट के अलावा अधिकतम 8 अतिथि डिवाइसों तक सीधे फ़ाइल ट्रांसफ़र स्थिर रहता है। इससे बड़े लोकल रूम में फ़ाइलें Cloudflare R2 के ज़रिए बाँटी जा सकती हैं।\n\nजारी रखें?',
@@ -722,7 +685,6 @@ const hi: Record<I18nKey, string> = {
   'toast.session_mismatch': 'सेशन मेल नहीं खाता\nफ़ाइल ट्रांसफ़र फिर कोशिश करेगा',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'सर्वर से डेमो ट्रैक लोड हो रहा है...',
   'transfer.demo_loaded': 'डेमो ट्रैक तैयार है',
   'transfer.demo_load_fail': 'डेमो लोड नहीं हो सका',
   'transfer.demo_loading_short': 'डेमो ट्रैक लोड हो रहा है...',
@@ -750,14 +712,12 @@ const hi: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'तैयार होने में देर हो रही है...\nहोस्ट से बहाली का अनुरोध किया जा रहा है',
   'transfer.receiving': 'मिल रहा है...',
   'transfer.check_conn_type': 'कनेक्शन का प्रकार जाँचा जा रहा है...',
-  'transfer.preload_pending': 'प्रीलोड का इंतज़ार है: {{name}}',
   'transfer.preparing_name': 'तैयार हो रहा है: {{name}}',
   'transfer.recovery_failed': 'फ़ाइल बहाल नहीं हो सकी\nरूम में फिर शामिल हों',
   'transfer.source_unreadable': 'प्रतिभागियों को भेजी जाने वाली फ़ाइल पढ़ी नहीं जा सकती',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS ज़रूरी है: यह केवल सुरक्षित कनेक्शन पर काम करता है',
-  'error.browser_update': 'कृपया अपने ब्राउज़र को नए वर्ज़न पर अपडेट करें।',
   'error.load_failed': 'लोड विफल रहा: {{msg}}',
   'error.track_unplayable': 'यह ट्रैक नहीं चलाया जा सकता',
   'error.long_file_format': 'इस फ़ॉर्मैट की लंबी फ़ाइलें नहीं चलाई जा सकतीं',
@@ -766,8 +726,6 @@ const hi: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'ऑडियो इंजन तैयार नहीं हो सका',
   'error.session_create_fail': 'सेशन नहीं बनाया जा सका',
   'error.network_generic': 'नेटवर्क में गड़बड़ी हुई',
-  'error.session_handshake_failed':
-    'सेशन का कनेक्शन पूरा नहीं हो सका। दोनों डिवाइस रीफ़्रेश करके फिर कोशिश करें।',
   'error.host_unreachable': 'होस्ट डिवाइस से कनेक्ट नहीं हो सका',
   'error.host_disconnected': 'होस्ट से कनेक्शन टूट गया',
   'error.host_conn_error': 'होस्ट से कनेक्ट करते समय गड़बड़ी हुई',
@@ -786,14 +744,27 @@ const hi: Record<I18nKey, string> = {
   'error.webrtc_failed': 'WebRTC कनेक्शन विफल रहा\nअपने ब्राउज़र की सेटिंग्स जाँचें',
   'error.browser_unsupported': 'यह ब्राउज़र रियल-टाइम कनेक्शन नहीं बना सकता\nChrome या Safari आज़माएँ',
   'error.ssl_required': 'सुरक्षित कनेक्शन (HTTPS) ज़रूरी है',
-  'error.room_password_required': 'इस रूम के लिए पासवर्ड ज़रूरी है।',
-  'error.room_password_invalid': 'रूम का पासवर्ड मेल नहीं खाता।',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'लोकल फ़ाइलें जोड़ें',
   'dialog.file_drop.message': '{{count}} फ़ाइलें जोड़नी हैं?',
-  'dialog.file_drop.unsupported_notice': '{{count}} असमर्थित फ़ाइलें नहीं जोड़ी जाएँगी।',
-  'dialog.file_drop.folder_notice': 'फ़ोल्डर नहीं जोड़े जाएँगे।',
+  'dialog.file_drop.supported_message': '{{count}} समर्थित फ़ाइलें जोड़नी हैं?',
+  'dialog.files_not_added.title': '{{count}} फ़ाइलें नहीं जोड़ी जा सकीं',
+  'dialog.files_not_added.unsupported': 'असमर्थित फ़ॉर्मैट',
+  'dialog.files_not_added.playlist_full': 'प्लेलिस्ट भर गई',
+  'dialog.files_not_added.too_large': '200 MB से ज़्यादा',
+  'dialog.files_not_added.empty': 'खाली फ़ाइल',
+  'dialog.files_not_added.folder': 'फ़ोल्डर',
+  'dialog.files_not_added.permission': 'मीडिया प्रबंधन की अनुमति नहीं',
+  'dialog.files_not_added.host_busy': 'होस्ट डिवाइस दूसरी फ़ाइल में व्यस्त',
+  'dialog.files_not_added.host_silent': 'होस्ट डिवाइस से कोई जवाब नहीं',
+  'dialog.files_not_added.offline': 'इंटरनेट कनेक्शन नहीं',
+  'dialog.files_not_added.interrupted': 'अपलोड बीच में रुक गया',
+  'dialog.files_not_added.storage_full': 'PRO रूम में पर्याप्त स्टोरेज नहीं',
+  'dialog.files_not_added.track_limit': 'PRO रूम की ट्रैक सीमा पूरी हो गई',
+  'dialog.files_not_added.congestion': 'सर्वर अभी व्यस्त',
+  'dialog.files_not_added.playlist_switched': 'दूसरी प्लेलिस्ट चालू हो गई',
+  'dialog.files_not_added.maintenance': 'सेवा का रखरखाव जारी',
   'dialog.return_home_title': 'रूम छोड़ें',
   'dialog.return_home_msg': 'शुरुआती स्क्रीन पर वापस जाना है?',
   'dialog.return_home_detail': 'मौजूदा रूम से आपका कनेक्शन टूट जाएगा।',
@@ -809,8 +780,6 @@ const hi: Record<I18nKey, string> = {
   'dialog.background_resume_message':
     'अगर सिंक बिगड़ जाए या ऑडियो न चले, तो ऐप को पूरी तरह बंद करके फिर खोलें।',
   'dialog.background_resume_host_message': 'अगर सिंक बिगड़ जाए या ऑडियो न चले, तो पॉज़ करके फिर से चलाएँ।',
-  'dialog.background_resume_sync_fallback_message':
-    'अगर सिंक बिगड़ जाए या ऑडियो न चले, तो ऐप को पूरी तरह बंद करके फिर खोलें।',
   'dialog.got_it': 'समझ आ गया',
   'dialog.continue_using': 'जारी रखें',
   'dialog.leave_session': 'छोड़ें',
@@ -872,8 +841,6 @@ const hi: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'यह लिंक अब इस्तेमाल नहीं किया जा सकता',
   'pro.claim_login_title': 'पहले साइन इन करें',
   'pro.claim_login_button': 'साइन इन करें',
-  'pro.claim_login_message':
-    'उस अकाउंट से साइन इन करें जो इस PRO रूम का मालिक होगा और उसका निकनेम सेट करना पूरा करें। आगे बढ़ते समय लिंक केवल इस टैब की मेमोरी में रखा जाएगा।',
   'pro.claim_popup_blocked_message':
     'आपके ब्राउज़र ने साइन-इन विंडो रोक दी। MUSIXQUARE के लिए पॉप-अप की अनुमति दें, फिर कोशिश करें।',
   'pro.claim_existing_account_title': 'लिंक किए गए अकाउंट से साइन इन करें',
@@ -895,7 +862,8 @@ const hi: Record<I18nKey, string> = {
   'pro.suspended_title': 'यह PRO रूम उपलब्ध नहीं है',
   'pro.suspended_message':
     'मदद के लिए रूम के मालिक से पूछें। अगर आप रूम के मालिक हैं, तो contact@musixquare.com पर संपर्क करें।',
-  'pro.loading': 'PRO रूम लोड हो रहा है...',
+  'pro.suspended_link_message':
+    'यह लिंक अब इस्तेमाल नहीं किया जा सकता। नया लिंक चाहिए तो contact@musixquare.com पर संपर्क करें।',
   'pro.reconnecting': 'फिर से कनेक्ट हो रहा है...',
   'pro.connecting_server': 'सर्वर से कनेक्ट हो रहा है...',
   'pro.pin_title': 'रूम का पासवर्ड दर्ज करें',
@@ -942,32 +910,13 @@ const hi: Record<I18nKey, string> = {
   'pro.active_tab_message': 'यहाँ जारी रखने पर पिछला कनेक्शन बंद हो जाएगा।',
   'pro.active_tab_replaced': 'यह PRO रूम पहले से दूसरे टैब में खुला है',
   'pro.use_this_tab': 'यहाँ जारी रखें',
-  'pro.upload.retry_unavailable': 'अपलोड अब पूरा नहीं किया जा सकता। नया अपलोड शुरू करें।',
-  'pro.upload.failed_retryable': 'अपलोड पूरा नहीं हो सका। कृपया फिर से कोशिश करें।',
   'pro.upload.maintenance': 'सेवा का रखरखाव चल रहा है। थोड़ी देर बाद फिर कोशिश करें।',
-  'pro.upload.empty_file': 'खाली फ़ाइल अपलोड नहीं की जा सकती।',
-  'pro.upload.file_too_large': 'हर फ़ाइल के लिए तय 200 MB की सीमा पार हो गई है।',
-  'pro.upload.quota_exceeded': 'इस PRO रूम में पर्याप्त जगह नहीं है। कुछ ट्रैक मिटाएं, फिर दोबारा कोशिश करें।',
-  'pro.upload.playlist_full': 'प्लेलिस्ट भर चुकी है। कुछ ट्रैक मिटाएं, फिर दोबारा कोशिश करें।',
-  'pro.upload.room_capacity':
-    'इस PRO रूम में अब और ट्रैक नहीं जोड़े जा सकते। कुछ ट्रैक मिटाएं, फिर दोबारा कोशिश करें।',
-  'pro.upload.room_state_limit':
-    'इस PRO रूम में अभी और बदलाव नहीं किए जा सकते। थोड़ी देर बाद फिर कोशिश करें।',
-  'pro.upload.pending_limit': 'इस PRO रूम में अधूरे अपलोड बहुत ज़्यादा हैं। थोड़ी देर बाद फिर कोशिश करें।',
-  'pro.upload.playlist_switched': 'अपलोड पूरा होने से पहले दूसरी प्लेलिस्ट चालू हो गई। नया अपलोड शुरू करें।',
-  'pro.upload.permission_required': 'मीडिया प्रबंधन की अनुमति चाहिए।',
   'pro.upload.confirming': 'अपलोड पूरा किया जा रहा है {{current}}/{{total}}',
   'pro.upload.batch_progress': 'ट्रैक अपलोड हो रहे हैं {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'कुछ ट्रैक अपलोड नहीं हो सके',
-  'pro.upload.all_failed_title': 'अपलोड नहीं हो सका',
-  'pro.upload.batch_failed_message':
-    'आपने जिन {{total}} ट्रैक का अनुरोध किया था, उनमें से {{failed}} अपलोड नहीं हो सके।',
   'pro.upload.cancel_file': '{{name}} का अपलोड रद्द करें',
   'pro.upload.confirming_file': '{{name}} का अपलोड पूरा किया जा रहा है',
   'pro.downloading': 'फ़ाइल लोड हो रही है...',
   'pro.playlist_changing': 'प्लेलिस्ट अपडेट हो रही है...',
-  'pro.quota_exceeded': 'इस PRO रूम की 1 GB स्टोरेज सीमा पूरी हो गई है',
-  'pro.file_too_large': 'यह फ़ाइल हर फ़ाइल के लिए तय 200 MB की सीमा से बड़ी है',
   'pro.room_state_limit': 'इस PRO रूम में अभी और बदलाव नहीं किए जा सकते\nथोड़ी देर बाद फिर कोशिश करें',
 
   // ─── HTML Blocks (used with data-i18n-html) ──────────────────────
@@ -991,8 +940,6 @@ const hi: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} ने रूम छोड़ा',
   'chat.peer_renamed': '{{old}} ने अपना निकनेम बदलकर {{name}} कर दिया',
   'chat.peers_disconnected': '{{count}} लोगों ने रूम छोड़ा',
-  'chat.participant_connection_unstable_recovering':
-    '{{name}} का कनेक्शन अस्थिर है। बहाल करने की कोशिश हो रही है।',
   'chat.empty_html': 'अभी कोई संदेश नहीं है।<br>पहला संदेश भेजें!',
   'chat.msg_truncated': 'संदेश को {{max}} अक्षरों तक छोटा कर दिया गया',
   'chat.limit_remaining': 'शेष अक्षर: {{count}}',
@@ -1026,7 +973,6 @@ const hi: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“ऑडियो साझा करें” चालू नहीं किया गया था\nकृपया फिर कोशिश करें',
   'system_audio.no_audio_window': 'विंडो के बजाय टैब या पूरी स्क्रीन चुनें',
   'system_audio.stop': 'साझा करना रोकें',
-  'system_audio.stop_compact': 'रोकें',
   'system_audio.started':
     'सिस्टम ऑडियो में थोड़ी देरी हो सकती है\nइस कंप्यूटर का वॉल्यूम जितना हो सके उतना कम रखें',
   'system_audio.stopped': 'सिस्टम ऑडियो शेयरिंग समाप्त हो गई\nप्लेलिस्ट फिर शुरू हो रही है',
@@ -1058,7 +1004,6 @@ const hi: Record<I18nKey, string> = {
 export default hi;
 
 export const pluralMessages = {
-  'toast.unsupported_files_excluded': { one: 'असमर्थित फ़ाइल छोड़ दी गई: {{count}}' },
   'playlist.selected_count': {
     one: '{{count}} चुना गया',
   },
@@ -1087,8 +1032,9 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: '{{count}} फ़ाइल जोड़नी है?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} असमर्थित फ़ाइल नहीं जोड़ी जाएगी।',
+  'dialog.file_drop.supported_message': {
+    one: '{{count}} समर्थित फ़ाइल जोड़नी है?',
   },
+  'dialog.files_not_added.title': { one: '{{count}} फ़ाइल नहीं जोड़ी जा सकी' },
   'dialog.return_home_uploads': { one: 'अपलोड हो रहा {{count}} ट्रैक रद्द हो जाएगा।' },
 } satisfies LocalePluralMessages;

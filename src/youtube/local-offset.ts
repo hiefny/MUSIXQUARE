@@ -5,7 +5,7 @@
  * PRO server frames and Standard host messages retain the common room time.
  */
 
-import { MANUAL_SYNC_OFFSET_LIMIT_SEC } from '../core/constants.ts';
+import { clampManualSyncOffset } from '../core/constants.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, getManagedTimer } from '../core/timers.ts';
 import { getRoomContext, isActiveStandardRoomCoordinator } from '../rooms/authority.ts';
@@ -89,7 +89,7 @@ function readStandardHostEndHoldTime(): number | null {
     standardHostEndHold = null;
     return null;
   }
-  return clampTime(
+  return clampYouTubeTime(
     hold.canonicalTime + Math.max(0, performance.now() - hold.startedAtMs) / 1000,
     hold.duration,
   );
@@ -143,17 +143,13 @@ function readStandardHostYouTubePendingStart(): number | null {
     : null;
 }
 
-function clampTime(time: number, duration: number): number {
+/** Keep a time inside the video. A `duration` that is not above 0 has no end: a live, or not known yet. */
+export function clampYouTubeTime(time: number, duration: number): number {
   if (!Number.isFinite(time)) return 0;
   if (Number.isFinite(duration) && duration > 0) {
     return Math.max(0, Math.min(time, duration));
   }
   return Math.max(0, time);
-}
-
-function clampOffset(offset: number): number {
-  if (!Number.isFinite(offset)) return 0;
-  return Math.max(-MANUAL_SYNC_OFFSET_LIMIT_SEC, Math.min(MANUAL_SYNC_OFFSET_LIMIT_SEC, offset));
 }
 
 export function isProCoordinatorYouTubeEndpoint(): boolean {
@@ -204,8 +200,8 @@ export function shouldNeutralizeStandardHostYouTubeOffsetAtEnd(
   // nudge. Its early physical ENDED is held until the canonical boundary.
   const manualResidual = effectiveOffset - automaticOffset;
   if (Math.abs(manualResidual) < 0.0005) return false;
-  const localRemaining = duration - clampTime(localTime, duration);
-  const canonicalRemaining = duration - clampTime(canonicalTime, duration);
+  const localRemaining = duration - clampYouTubeTime(localTime, duration);
+  const canonicalRemaining = duration - clampYouTubeTime(canonicalTime, duration);
   return (
     localRemaining <= STANDARD_HOST_MANUAL_OFFSET_END_GUARD_SEC ||
     canonicalRemaining <= STANDARD_HOST_MANUAL_OFFSET_END_GUARD_SEC
@@ -229,7 +225,7 @@ function readActiveNudgeAnchor(duration: number, nowMs = Date.now()): number | n
   const elapsedSeconds = _nudgeAnchor.playing
     ? Math.max(0, nowMs - _nudgeAnchor.capturedAtMs) / 1000
     : 0;
-  return clampTime(_nudgeAnchor.canonicalTime + elapsedSeconds, duration);
+  return clampYouTubeTime(_nudgeAnchor.canonicalTime + elapsedSeconds, duration);
 }
 
 /**
@@ -249,9 +245,9 @@ export function beginProCoordinatorYouTubeNudge(
   const existingPlaying = _nudgeAnchor?.playing;
   const canonicalTime =
     canonicalPosition !== undefined
-      ? clampTime(canonicalPosition, duration)
+      ? clampYouTubeTime(canonicalPosition, duration)
       : (existingAnchor ??
-        clampTime(localTime - getEffectiveProCoordinatorYouTubeOffset(), duration));
+        clampYouTubeTime(localTime - getEffectiveProCoordinatorYouTubeOffset(), duration));
   _nudgeAnchor = {
     canonicalTime,
     capturedAtMs: nowMs,
@@ -284,7 +280,7 @@ export function rebaseProCoordinatorYouTubeNudgeAnchor(
   if (!isCanonicalYouTubeManualOffsetEndpoint()) return;
   if (!getManagedTimer(PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER)) return;
   _nudgeAnchor = {
-    canonicalTime: clampTime(canonicalTime, duration),
+    canonicalTime: clampYouTubeTime(canonicalTime, duration),
     capturedAtMs: Date.now(),
     playing,
   };
@@ -295,13 +291,13 @@ export function toCanonicalYouTubeTime(localTime: number, duration = 0): number 
   if (!isCanonicalYouTubeManualOffsetEndpoint()) return localTime;
   if (isStandardHostYouTubeManualOffsetEndpoint()) {
     const heldTime = readStandardHostEndHoldTime();
-    if (heldTime !== null) return clampTime(heldTime, duration);
+    if (heldTime !== null) return clampYouTubeTime(heldTime, duration);
     const pendingStartTime = readStandardHostYouTubePendingStart();
-    if (pendingStartTime !== null) return clampTime(pendingStartTime, duration);
+    if (pendingStartTime !== null) return clampYouTubeTime(pendingStartTime, duration);
   }
   const anchoredTime = readActiveNudgeAnchor(duration);
   if (anchoredTime !== null) return anchoredTime;
-  return clampTime(localTime - getEffectiveProCoordinatorYouTubeOffset(), duration);
+  return clampYouTubeTime(localTime - getEffectiveProCoordinatorYouTubeOffset(), duration);
 }
 
 /**
@@ -314,9 +310,9 @@ export function resolveProCoordinatorYouTubeTarget(
   requestedOffset: number,
   duration = 0,
 ): ProCoordinatorYouTubeTarget {
-  const canonical = clampTime(canonicalTime, duration);
-  const requested = clampOffset(requestedOffset);
-  const local = clampTime(canonical + requested, duration);
+  const canonical = clampYouTubeTime(canonicalTime, duration);
+  const requested = clampManualSyncOffset(requestedOffset);
+  const local = clampYouTubeTime(canonical + requested, duration);
   return {
     canonicalTime: canonical,
     localTime: local,

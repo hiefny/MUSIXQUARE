@@ -223,7 +223,11 @@ semantic token structure.
 
 Depth comes primarily from surface contrast. Shadows and blur are reserved for
 places where they communicate layering, such as dialogs, fixed chrome, and
-temporary overlays. Gradients in the app are functional—slider fills, masks,
+temporary overlays. In the light theme without more contrast, where the canvas
+and the white surfaces are close in value, the header, the navigation, the
+large panels, and small white surfaces such as the file button and toasts also
+keep a soft shadow (`--shadow-header`, `--shadow-nav`, `--shadow-panel`,
+`--shadow-card`) at rest. Gradients in the app are functional—slider fills, masks,
 or visualization effects—not decorative backgrounds.
 
 ## Layout
@@ -247,10 +251,8 @@ Playlist/Chat, and Settings occupy a three-column dashboard.
   Card-like choices, navigation tabs, underlined subtabs, and grouped chat
   bubbles keep their own geometry; do not turn `--radius-m` into a pill or add
   a global button shape override.
-- Enabled blue primary actions use the brand blue with a vertical tint that
-  reaches 10% white at the bottom. The narrow reflections follow the button's
-  edge. Keep destructive, busy and disabled actions, the final demo step and
-  high-contrast palettes free of these highlights.
+- Enabled blue primary actions use one solid brand-blue fill
+  (`--primary-filled`). Do not add a gradient, a tint or a reflection.
 - Press feedback is compact and immediate; avoid long decorative motion. A
   pressed control, or the icon of an icon-only tab, shrinks to `--press-scale`
   (0.98). Hover changes colour and never moves a control.

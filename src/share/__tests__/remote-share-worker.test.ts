@@ -2036,7 +2036,10 @@ describe('remote-share Worker capability gate', () => {
     const body = await response.text();
     expect(JSON.parse(body)).toEqual({ error: 'internal server error' });
     expect(body).not.toContain(internalDetail);
-    expect(errorLog).toHaveBeenCalledWith('remote share request failed', 'Error');
+    expect(errorLog).toHaveBeenCalledWith('remote share request failed', {
+      operation: 'security_config',
+      errorClass: 'Error',
+    });
   });
 
   it('converts asynchronous route failures into the stable JSON and CORS boundary', async () => {
@@ -2078,7 +2081,10 @@ describe('remote-share Worker capability gate', () => {
     expect(response.status).toBe(500);
     expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
     await expect(response.json()).resolves.toEqual({ error: 'internal server error' });
-    expect(errorLog).toHaveBeenCalledWith('remote share request failed', 'Error');
+    expect(errorLog).toHaveBeenCalledExactlyOnceWith('remote share request failed', {
+      operation: 'complete',
+      errorClass: 'Error',
+    });
     errorLog.mockRestore();
   });
 
@@ -3516,6 +3522,41 @@ describe('remote-share Worker capability gate', () => {
     await expect(expiredReplay.json()).resolves.toEqual({
       error: 'upload session replay expired',
     });
+  });
+
+  it('starts a room empty when it still holds the first shape of the quota state', async () => {
+    const workerEnv = directUploadQuotaEnv({
+      REMOTE_SHARE_BUCKET: createQuotaBucket(),
+      ROOM_STORAGE_QUOTA_BYTES: '64',
+    });
+    const { storage } = (workerEnv.REMOTE_SHARE_QUOTA as FakeQuotaNamespace).instance('123456');
+    storage.values.set('quota-state', {
+      v: 1,
+      roomId: '123456',
+      reservations: { 'an-old-reservation': { storedSize: 64 } },
+    });
+
+    const response = await workerModule.default.fetch(
+      request('/session', {
+        method: 'POST',
+        headers: {
+          'cf-connecting-ip': CLIENT_IP,
+          'content-type': 'application/json',
+          'x-mxqr-capability': await createCapabilityToken(),
+        },
+        body: sessionRequestBody(),
+      }),
+      workerEnv,
+    );
+
+    expect(response.status).toBe(200);
+    const { objectId } = (await response.json()) as SessionResponse;
+    const state = storage.values.get('quota-state') as {
+      v: number;
+      reservations: Record<string, unknown>;
+    };
+    expect(state.v).toBe(2);
+    expect(Object.keys(state.reservations)).toEqual([objectId]);
   });
 
   it('caps a legacy long-window replay receipt to ten minutes from re-signing', async () => {

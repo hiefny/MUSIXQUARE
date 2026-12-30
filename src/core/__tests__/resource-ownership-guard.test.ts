@@ -405,11 +405,6 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
     });
 
     it('counts duration reads only in cloudflare/, where the R2 resource lives', () => {
-      // src/pro-room/upload-duration.ts parses the uploader's local file with
-      // the same reader; app code is outside RO-08 and is not counted.
-      expect(realInput().sources.get('src/pro-room/upload-duration.ts')).toContain(
-        'readProRoomFileDuration(',
-      );
       // Joined so this fixture text is not a relative Worker import literal: the
       // suite never loads Worker code, so it stays out of the Worker coverage
       // ratchet (ci-quality-gates.test.ts).
@@ -1182,7 +1177,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
       expect(report.findings.join('\n')).toMatch(
         /UNSANCTIONED header loader default holder write \(RO-47\): src\/ui\/background-sync\.ts has 3/u,
       );
-      expect(report.defaultLoaderWrites).toBe(67 + 3);
+      expect(report.defaultLoaderWrites).toBe(61 + 3);
     });
 
     it('counts a holder ID that a branch or a name can leave undefined', () => {
@@ -1214,7 +1209,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
       expect(report.findings.join('\n')).toMatch(
         /UNSANCTIONED header loader default holder write \(RO-47\): src\/ui\/background-sync\.ts has 4/u,
       );
-      expect(report.defaultLoaderWrites).toBe(67 + 4);
+      expect(report.defaultLoaderWrites).toBe(61 + 4);
     });
 
     it('fails a raised count in an allowlisted file and a writer that disappears', () => {
@@ -1247,11 +1242,12 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
     // uses. C4-5 removed the PRO coordinator's (5, 2 and 1): it attaches,
     // resumes and interrupts through the slot's existing writes. Final since
     // C4-8: the slot's writes, the sharer's own claim, the file playback
-    // route's widener input and the leaveSession reset.
+    // input's connection to the widener and the leaveSession reset. That input
+    // connects once since the file route has only its stereo path.
     const FINAL = {
       'receiving flag write': 3,
       'system-audio owner claim': 3,
-      'widener.input use': 3,
+      'widener.input use': 2,
       'raw receiving flag write': 1,
     };
 
@@ -1373,7 +1369,12 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
             "  setSystemAudioReceiving(false);\n  if (options.deadline === 'slot') armReceiveWatchdog();\n",
             "  if (options.deadline === 'slot') armReceiveWatchdog();\n",
           );
-          replaceIn(sources, 'src/network/peer.ts', "    'systemAudio.isReceiving': false,\n", '');
+          replaceIn(
+            sources,
+            'src/network/peer.ts',
+            "    'systemAudio.isReceiving': first.systemAudio.isReceiving,\n",
+            '',
+          );
         }),
       );
       expect(findings).toMatch(

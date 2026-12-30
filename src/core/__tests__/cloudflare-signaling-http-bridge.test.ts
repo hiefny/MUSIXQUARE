@@ -361,6 +361,44 @@ describe('Cloudflare Standard HTTP signaling bridge', () => {
     );
   });
 
+  it('records why the room could not be reached, without the room or the peer', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const handled = { objectKind: 'http_bridge', operation: 'bridge_open', disposition: 'handled' };
+
+    const refused = createBridge();
+    refused.namespace.responseStatus = 503;
+    const rejected = await openBridge(refused.room);
+    expect(rejected.status).toBe(502);
+    expect(responseJson(rejected)).toEqual({ error: 'STANDARD_HTTP_BRIDGE_UPSTREAM_REJECTED' });
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0]?.[1]).toMatchObject({ ...handled, upstreamStatus: 503 });
+
+    const overloaded = createBridge();
+    vi.spyOn(overloaded.namespace, 'get').mockReturnValue({
+      fetch: async () => {
+        throw Object.assign(new Error('private-room-call'), { overloaded: true });
+      },
+    });
+    const unavailable = await openBridge(overloaded.room);
+    expect(unavailable.status).toBe(502);
+    expect(responseJson(unavailable)).toEqual({
+      error: 'STANDARD_HTTP_BRIDGE_UPSTREAM_UNAVAILABLE',
+    });
+    expect(log).toHaveBeenCalledTimes(2);
+    expect(log.mock.calls[1]?.[1]).toMatchObject({ ...handled, overloaded: true });
+    expect(log.mock.calls[1]?.[1]).not.toHaveProperty('upstreamStatus');
+
+    const unsaved = createBridge();
+    vi.spyOn(unsaved.state.storage, 'put').mockRejectedValue(new Error('private-storage'));
+    const uninitialized = await openBridge(unsaved.room);
+    expect(responseJson(uninitialized)).toEqual({
+      error: 'STANDARD_HTTP_BRIDGE_UPSTREAM_UNAVAILABLE',
+    });
+    expect(log).toHaveBeenCalledTimes(3);
+    expect(log.mock.calls[2]?.[1]).toMatchObject(handled);
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/private|123456|bridge-peer|SSSS|GGGG/);
+  });
+
   it('passes an appBuild auth frame and the floor refusal through unchanged', async () => {
     const { state, namespace, room } = createBridge();
     await openBridge(room);

@@ -1,6 +1,5 @@
 let leaveHandler: (() => void | Promise<void>) | null = null;
 let hardCloseHandler: (() => boolean) | null = null;
-let signalingReconnectHandler: (() => boolean | Promise<boolean>) | null = null;
 let signalingEpochAdvanceHandler: (() => void | Promise<void>) | null = null;
 let pageHideBound = false;
 let confirmedUnloadHandled = false;
@@ -49,23 +48,6 @@ export function requestProRoomLeave(): void {
     void Promise.resolve(leaveHandler()).catch(() => undefined);
   } catch {
     // A synchronous teardown failure cannot escape a best-effort lifecycle hook.
-  }
-}
-
-/** Keep the network retry loop independent from the authenticated runtime. */
-export function registerProRoomSignalingReconnectHandler(
-  handler: (() => boolean | Promise<boolean>) | null,
-): void {
-  signalingReconnectHandler = handler;
-}
-
-/** Return true only after a fresh one-use signaling ticket is installed. */
-export async function requestProRoomSignalingReconnect(): Promise<boolean> {
-  if (!signalingReconnectHandler) return false;
-  try {
-    return (await signalingReconnectHandler()) === true;
-  } catch {
-    return false;
   }
 }
 

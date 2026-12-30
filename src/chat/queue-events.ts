@@ -2,6 +2,7 @@ import { MAX_SENDER_LABEL_LENGTH } from '../core/constants.ts';
 import { getState } from '../core/state.ts';
 import { t } from '../i18n/index.ts';
 import { stripRecognizedAudioFileExtension } from '../media/audio-file.ts';
+import { hasUnsafeQueueMetadataCharacter } from '../network/transport/types.ts';
 import { getFileDisplayName } from '../player/track-display.ts';
 import type { DataConnection } from '../types/index.ts';
 import { fitToMessageLength } from './message-length.ts';
@@ -25,16 +26,6 @@ function normalizeQueueActorName(value: unknown, fallback = 'HOST'): string {
 
 const MAX_QUEUE_ANNOUNCEMENT_TITLE_LENGTH = 120;
 
-function isQueueMetadataControl(character: string): boolean {
-  const codePoint = character.codePointAt(0) ?? 0;
-  return (
-    codePoint <= 0x1f ||
-    codePoint === 0x7f ||
-    (codePoint >= 0x202a && codePoint <= 0x202e) ||
-    (codePoint >= 0x2066 && codePoint <= 0x2069)
-  );
-}
-
 // A YouTube link added before its title is known carries its address as the
 // title. The row is never corrected later, so it then names no track.
 const YOUTUBE_ADDRESS_TITLE = /^(?:https?:\/\/)?(?:[\w-]+\.)*(?:youtube\.com|youtu\.be)\/\S*$/i;
@@ -44,7 +35,7 @@ function normalizeQueueTrackTitle(value: unknown): string | null {
   const normalized =
     typeof value === 'string'
       ? [...value]
-          .filter((character) => !isQueueMetadataControl(character))
+          .filter((character) => !hasUnsafeQueueMetadataCharacter(character))
           .join('')
           .trim()
       : '';

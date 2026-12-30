@@ -103,9 +103,11 @@ vi.mock('../../player/transport.ts', () => ({
   stopAllMedia: transportMocks.stopAllMedia,
 }));
 
-vi.mock('../../rooms/authority.ts', () => ({
+vi.mock('../../rooms/authority.ts', async (importOriginal) => ({
   getRoomContext: vi.fn(() => authorityMocks.room),
   hasRoomCapability: authorityMocks.hasRoomCapability,
+  isHostBroadcast: (await importOriginal<typeof import('../../rooms/authority.ts')>())
+    .isHostBroadcast,
 }));
 
 vi.mock('../../ui/toast.ts', () => ({

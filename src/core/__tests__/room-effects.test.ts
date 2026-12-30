@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createDefaultRoomEffectsState,
+  hasExactKeys,
   parseRoomEffectsState,
   roomEffectsEqual,
 } from '../room-effects.ts';
@@ -57,5 +58,15 @@ describe('room-wide effects contract', () => {
     const { virtualTreble: _virtualTreble, ...legacyEffects } = effects;
 
     expect(parseRoomEffectsState(legacyEffects)).toBeNull();
+  });
+});
+
+describe('hasExactKeys', () => {
+  it('wants every required key and refuses a key outside the two lists', () => {
+    expect(hasExactKeys({ a: 1, b: undefined }, ['b', 'a'])).toBe(true);
+    expect(hasExactKeys({ a: 1 }, ['a', 'b'])).toBe(false);
+    expect(hasExactKeys({ a: 1, c: 1 }, ['a'])).toBe(false);
+    expect(hasExactKeys({ a: 1, c: 1 }, ['a'], ['c', 'd'])).toBe(true);
+    expect(hasExactKeys({}, ['toString'])).toBe(false);
   });
 });

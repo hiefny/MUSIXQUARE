@@ -52,7 +52,7 @@ function installDom({ notePanel = true }: { readonly notePanel?: boolean } = {})
         <nav>
           <button data-admin-tab="operations">Analytics</button>
           <button data-admin-tab="maintenance" data-service-status-trigger>
-            <span data-service-status-dot></span><span data-service-status-label></span>
+            <span data-service-status-dot></span>
           </button>
         </nav>
         <section data-admin-view="maintenance" hidden>
@@ -274,6 +274,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+  sessionStorage.clear();
 });
 
 describe('admin status page note', () => {
@@ -579,7 +580,7 @@ describe('admin status page note', () => {
     expect(confirm).toHaveBeenCalledWith(
       'Discard your unsaved status page note and load the current note?',
     );
-    await vi.waitFor(() => expect(updatedAt()).toMatch(/^Updated /u));
+    await vi.waitFor(() => expect(updatedAt()).toMatch(/ updated /u));
     expect(message().value).toBe('Unsaved draft');
     expect(expires().value).toBe('2099-05-06 07:08');
     expect(counts.reads).toBe(1);
@@ -664,7 +665,7 @@ describe('admin status page note', () => {
     message().value = 'A follow-up draft';
     await vi.advanceTimersByTimeAsync(1_200);
 
-    expect(status()).toMatch(/^Expired - expired .+ - updated /u);
+    expect(status()).toMatch(/^Expired [A-Z][a-z]{2} .+ - updated /u);
     expect(preview().hidden).toBe(true);
     expect(message().value).toBe('A follow-up draft');
   });
@@ -695,13 +696,13 @@ describe('admin status page note', () => {
     await vi.advanceTimersByTimeAsync(7_000_000);
     expect(status()).toMatch(/^Shown on the status page - expires /u);
     await vi.advanceTimersByTimeAsync(201_000);
-    expect(status()).toMatch(/^Expired - expired /u);
+    expect(status()).toMatch(/^Expired Jan 01, 2030, /u);
     expect(preview().hidden).toBe(true);
 
     serverNow = NOW + 7_201_000;
     openMaintenance();
     await vi.advanceTimersByTimeAsync(0);
-    await vi.waitFor(() => expect(status()).toMatch(/^Expired - expired /u));
+    await vi.waitFor(() => expect(status()).toMatch(/^Expired Jan 01, 2030, /u));
   });
 
   it('clears the note at logout and ignores a late read', async () => {
@@ -834,7 +835,7 @@ describe('admin status page note', () => {
     await signIn();
     openMaintenance();
     query<HTMLButtonElement>('[data-refresh]').click();
-    await vi.waitFor(() => expect(updatedAt()).toMatch(/^Updated /u));
+    await vi.waitFor(() => expect(updatedAt()).toMatch(/ updated /u));
     expect(counts.reads).toBe(0);
   });
 });

@@ -113,6 +113,7 @@ import {
 } from '../player/ownership.ts';
 import {
   getRoomContext,
+  isSameRoom,
   hasRoomCapability,
   isActiveStandardRoomCoordinator,
   isCoordinator,
@@ -122,10 +123,6 @@ import {
   roomCapabilityFeedbackTip,
   showRoomCapabilityRequired,
 } from '../rooms/permission-feedback.ts';
-import {
-  clearProRoomTrackChangeIntent,
-  isProRoomTrackChangeIntentPending,
-} from '../player/track-change-intent.ts';
 import {
   getSystemAudioCapturedStartSurface,
   hasSystemAudioDeviceCapacity,
@@ -240,7 +237,6 @@ function isFilePlayButtonLoading(): boolean {
   const lifecycle = getState('playback.lifecycle');
   return (
     _scheduledFileStartLoading ||
-    isProRoomTrackChangeIntentPending() ||
     // At the end of the playlist nothing is on its way, and no mode is set.
     (isPlaybackModeFile() && isEndedAdvanceWaiting()) ||
     lifecycle === PLAYBACK_STATE.DOWNLOADING ||
@@ -310,7 +306,6 @@ function isPauseControlReady(): boolean {
     hasTransportMedia() &&
     !_proPlaybackControlLoading &&
     (!_proPlaybackTransitionLoading || _proPlaybackRealigning) &&
-    !isProRoomTrackChangeIntentPending() &&
     (_proPlaybackRealigning || !isPlaybackModeFile() || !isFilePipelineBusyForPlay()) &&
     hasRoomCapability('playback.control')
   );
@@ -437,10 +432,6 @@ export function getStandardRolePreset(mode: number): {
   placementToastKey: I18nKey;
 } {
   return STANDARD_ROLE_MAP[String(mode)] || STANDARD_ROLE_MAP['0'];
-}
-
-export function showPlacementToastForChannel(mode: number): void {
-  showToast(t(getStandardRolePreset(mode).placementToastKey));
 }
 
 // ─── Volume ──────────────────────────────────────────────────────
@@ -1133,11 +1124,8 @@ function submitYouTubeFromGesture(input: HTMLElement): void {
   const sessionCode = getState('network.sessionCode');
   const sessionStarted = getState('setup.sessionStarted');
   isYouTubeGestureAuthorityCurrent = () => {
-    const current = getRoomContext();
     return (
-      current.kind === context.kind &&
-      current.roomId === context.roomId &&
-      current.epoch === context.epoch &&
+      isSameRoom(getRoomContext(), context) &&
       getState('network.hostConn') === hostConnection &&
       isStandardRoomRole('host') === wasStandardHost &&
       isStandardRoomRole('guest') === wasStandardGuest &&
@@ -1237,18 +1225,23 @@ function closeYouTubePopup(restoreFocus = true): void {
   );
 }
 
+/** Closes the media picker, unless it is closed or already closing. */
+function closeOpenMediaSourcePopup(restoreFocus = true): void {
+  if (
+    !_mediaSourceCloseQueued &&
+    getUiElement('media-source-overlay')?.classList.contains('active')
+  ) {
+    closeMediaSourcePopup(restoreFocus);
+  }
+}
+
 /**
  * The tour takes the whole screen, on every device of the room. On a desktop
  * the media windows would be painted over it, and they are inert under it.
  * A file picker that is already open still adds the file it returns.
  */
 function closeMediaWindowsForDemo(): void {
-  if (
-    !_mediaSourceCloseQueued &&
-    getUiElement('media-source-overlay')?.classList.contains('active')
-  ) {
-    closeMediaSourcePopup(false);
-  }
+  closeOpenMediaSourcePopup(false);
   if (getUiElement('youtube-url-overlay')?.classList.contains('active')) closeYouTubePopup(false);
 }
 
@@ -2306,16 +2299,6 @@ export function initPlayerControls(): void {
     );
   });
 
-  _busScope.on('storage:read-error', (data) => {
-    const d = data as Record<string, unknown>;
-    log.error('[Storage] Read error:', d?.filename, d?.error);
-    showToast(
-      t('toast.file_read_error', {
-        name: d?.filename ? getFileDisplayName(String(d.filename)) : t('common.unknown'),
-      }),
-    );
-  });
-
   _busScope.on('storage:session-mismatch', (data) => {
     const d = data as Record<string, unknown>;
     log.warn('[Storage] Session mismatch:', d?.filename);
@@ -2484,19 +2467,7 @@ export function initPlayerControls(): void {
     refreshFilePlayButtonLoading();
     syncMainSyncButtonState();
   });
-  _busScope.on('state:network.pendingTrackChangeQueueItemId', () => {
-    refreshFilePlayButtonLoading();
-    syncMainSyncButtonState();
-  });
-  _busScope.on('state:network.hostConn', (hostConn) => {
-    if (!hostConn && isProRoomTrackChangeIntentPending()) {
-      clearProRoomTrackChangeIntent();
-    }
-  });
-  _busScope.on('state:network.isOperator', (isOperator) => {
-    if (!isOperator && isProRoomTrackChangeIntentPending()) {
-      clearProRoomTrackChangeIntent();
-    }
+  _busScope.on('state:network.isOperator', () => {
     // A standard-room ADMIN grant/revoke changes media-source capabilities
     // without changing hostConn or room.context.
     syncMediaSourceButtonAuthority();
@@ -2504,21 +2475,13 @@ export function initPlayerControls(): void {
     syncPlayButtonAuthority();
     syncVolumeAuthorityUI();
   });
-  _busScope.on('state:room.context', () => {
-    const context = getState('room.context');
-    if (
-      isProRoomTrackChangeIntentPending() &&
-      (context.kind !== 'pro' || context.role !== 'member')
-    ) {
-      clearProRoomTrackChangeIntent();
-    }
-  });
   _busScope.on('network:administrator-rights-ended', () => {
     closeMediaWindowsWithoutPermission();
   });
   _busScope.on('pro-system-audio:state-changed', () => {
     syncMediaSourceButtonAuthority();
   });
+  _busScope.on('ui:close-media-source', () => closeOpenMediaSourcePopup());
   // The capture's start attempt holds live audio and goes on (owner decision
   // 2026-11-17). The picker closes now, once per start, returning focus to
   // its opener (the media button, or the playlist's add button); the close
@@ -2526,12 +2489,7 @@ export function initPlayerControls(): void {
   // person already closed, or is closing, is left to that close. The play tab
   // shows the share preparing until the attempt settles.
   _busScope.on('system-audio:start-captured', () => {
-    if (
-      !_mediaSourceCloseQueued &&
-      getUiElement('media-source-overlay')?.classList.contains('active')
-    ) {
-      closeMediaSourcePopup();
-    }
+    closeOpenMediaSourcePopup();
     refreshTrackTitle();
   });
   // The capture's start attempt ended. An ending before the capture held live
@@ -2552,13 +2510,6 @@ export function initPlayerControls(): void {
   _busScope.on('state:playlist.items', () => {
     syncPlayButtonAuthority();
     syncMainSyncButtonState();
-    const pendingQueueItemId = getState('network.pendingTrackChangeQueueItemId');
-    if (
-      pendingQueueItemId &&
-      !getState('playlist.items').some((item) => item.queueItemId === pendingQueueItemId)
-    ) {
-      clearProRoomTrackChangeIntent();
-    }
   });
 
   // Player actions
@@ -2583,7 +2534,6 @@ export function initPlayerControls(): void {
       isPlaybackModeFile() &&
       getState('playback.activity') === 'paused' &&
       !isFilePipelineBusyForPlay() &&
-      !isProRoomTrackChangeIntentPending() &&
       hasRoomCapability('playback.control')
     ) {
       bus.emit('audio:file-play-gesture');

@@ -110,20 +110,17 @@ describe('Sync Worker — actual timer management', () => {
     expect(worker.messages).toHaveLength(6);
     expect(vi.getTimerCount()).toBe(0);
   });
-  it.each([
-    null,
-    {},
-    { command: 'INIT_INSTANCE' },
-    { command: 'unknown' },
-    { command: 'STOP_TIMER', id: 'missing' },
-  ])('ignores %j without changing a live timer', (message) => {
-    worker.post({ command: 'START_TIMER', id: 'live', interval: 100 });
-    worker.post(message);
-    expect(worker.messages).toEqual([]);
-    expect(vi.getTimerCount()).toBe(1);
-    vi.advanceTimersByTime(100);
-    expect(worker.messages).toEqual([{ type: 'TICK', id: 'live' }]);
-  });
+  it.each([null, {}, { command: 'unknown' }, { command: 'STOP_TIMER', id: 'missing' }])(
+    'ignores %j without changing a live timer',
+    (message) => {
+      worker.post({ command: 'START_TIMER', id: 'live', interval: 100 });
+      worker.post(message);
+      expect(worker.messages).toEqual([]);
+      expect(vi.getTimerCount()).toBe(1);
+      vi.advanceTimersByTime(100);
+      expect(worker.messages).toEqual([{ type: 'TICK', id: 'live' }]);
+    },
+  );
   it('contains failed tick delivery and retains subsequent progress', () => {
     worker.postMessage.mockImplementationOnce(() => {
       throw new Error('delivery failed');

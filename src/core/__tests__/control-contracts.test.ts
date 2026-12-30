@@ -15,7 +15,6 @@ import {
 import {
   proSessionSchema,
   PRO_ROOM_FACADE_PREFIX,
-  PRO_ENTRY_POLICY_HEADERS,
   proRoomPath,
   proRoomCodeFromPath,
   matchProRoomFacade,
@@ -75,7 +74,6 @@ describe('public controls and independent compatibility boundaries', () => {
       settingsSync: 1,
       queueMode: 1,
     });
-    expect(PRO_ENTRY_POLICY_HEADERS).toEqual({ 'X-MXQR-Pro-Entry-Policy': 'optional-v1' });
     expect(PRO_ROOM_FACADE_PREFIX + proRoomPath('000001')).toBe('/api/pro-room/v1/rooms/000001');
     for (const suffix of ['', '/', '/queue', '/media/uploads/complete']) {
       const upstreamPath = '/v1/rooms/000001' + suffix;
@@ -106,8 +104,6 @@ describe('public controls and independent compatibility boundaries', () => {
     expect(roomServiceRoutes).toEqual({
       decommission: '/internal/admin/v1/decommission',
       ownerAccountDeleted: '/internal/admin/v1/owner-account-deleted',
-      dispatch: '/internal/developer/v1/dispatch',
-      invalidate: '/internal/developer/v1/invalidate',
     });
     for (const op of ['open', 'send', 'poll', 'close'] as const) {
       expect(bridgePaths[op]).toBe('/internal/standard-http-bridge/v1/' + op);

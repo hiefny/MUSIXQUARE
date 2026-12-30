@@ -40,13 +40,10 @@ const nb: Record<I18nKey, string> = {
   'common.pause': 'Pause',
   'setup.carousel_pause': 'Sett automatisk bildebytte på pause',
   'setup.carousel_dot_aria': 'Bilde {{current}} av {{total}}',
-  'common.message': 'Melding',
   'common.mix': 'Miks',
   'common.wait': 'Vent…',
   'common.guest': 'Gjest',
   'common.help': 'Hjelp',
-  'common.increase': 'Øk',
-  'common.decrease': 'Reduser',
   'common.done': 'Ferdig',
   'common.sync': 'Synkroniser',
   'common.on': 'På',
@@ -168,7 +165,6 @@ const nb: Record<I18nKey, string> = {
   'player.select_media': 'Velg medier som skal spilles av',
   'player.play_together': 'Spill av synkronisert',
   'player.play_speakers': 'Bruk som høyttaler',
-  'player.auto_sync_label': 'Automatisk (ms)',
   'player.manual_sync_label': 'Manuell synkronisering (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -205,13 +201,11 @@ const nb: Record<I18nKey, string> = {
   'playlist.copy_action': 'Kopier',
   'playlist.move_action': 'Flytt',
   'playlist.video_fallback': 'Laster inn…',
-  'playlist.track_fallback': 'Spor {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Spill av for å laste inn hele sporlisten',
   'playlist.host_answer_pending': 'Venter på svar fra vertsenheten',
   'playlist.queue_full': 'Spillelisten er full',
   'playlist.mutation_retry': 'Spillelisten er endret\nPrøv igjen',
-  'transfer.host_busy': 'Verten behandler en annen fil\nPrøv igjen snart',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'Plasser enheten i midten',
@@ -241,9 +235,6 @@ const nb: Record<I18nKey, string> = {
     'Slå lyder for varsler, tilkobling, frakobling og berøring av eller på.',
   'settings.reverb_desc': 'Juster lydens romklang og resonans.',
   'settings.eq_desc': 'Juster klangen i lyden. Bruk sammen med volumkontrollen.',
-  'settings.surround_desc': 'Øk separasjonen for å få en mer omsluttende lyd.',
-  'settings.bass_desc': 'Syntetiser lave frekvenser for å gi mer fylde.',
-  'settings.exciter_desc': 'Generer ultrahøye frekvenser for å gi større klarhet.',
   'settings.role_center_desc': 'Denne enheten fungerer som senterhøyttaler.\nPlasser den i midten.',
   'settings.role_left_desc':
     'Denne enheten fungerer som venstre høyttaler.\nPlasser den til venstre.',
@@ -254,7 +245,7 @@ const nb: Record<I18nKey, string> = {
   'settings.light': 'Lyst',
   'player.visualizer_circular': 'Sirkulær',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Språkinnstillinger',
+  'settings.language': 'Språk · Language',
   'settings.language_select': 'Velg',
   'settings.language_system': 'System',
   'settings.language_dialog_title': 'Velg språk',
@@ -284,9 +275,6 @@ const nb: Record<I18nKey, string> = {
   'settings.eq_off': 'Av',
   'settings.lowpass': 'Lavpass',
   'settings.highpass': 'Høypass',
-  'settings.surround_title': 'Virtuell surroundlyd',
-  'settings.bass_title': 'Virtuell bass',
-  'settings.exciter_title': 'Virtuell diskant',
   'settings.subwoofer_adjust': 'Subwooferens grensefrekvens',
   'settings.subwoofer_cutoff': 'Subwooferens grensefrekvens',
   'settings.default_0pct': 'Standard 0 %',
@@ -326,7 +314,6 @@ const nb: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Styr avspillingen',
   'connect.permission_members_kick': 'Fjern medlemmer',
   'connect.permission_chat_notice': 'Legg ut chatvarsler',
-  'connect.permission_inherited': 'Inkludert',
   'connect.kick_member_message': 'Vil du fjerne alle enheter som er tilkoblet som {{name}}?',
   'connect.device_toggle': 'Tilkoblede enheter for {{name}}',
   'connect.device_label': '{{platform}}-enhet ({{code}})',
@@ -338,7 +325,6 @@ const nb: Record<I18nKey, string> = {
   'connect.kick_title': 'Fjern enhet',
   'connect.kick_message': 'Vil du fjerne {{name}} fra økten?',
   'connect.kick_yes': 'Fjern',
-  'connect.kick_no': 'Nei',
   'connect.kicked_title': 'Fjernet',
   'connect.kicked_message': 'Verten eller en administrator har fjernet deg.',
   'connect.copy_invite_link': 'Kopier invitasjon',
@@ -358,7 +344,6 @@ const nb: Record<I18nKey, string> = {
     'Verten har angitt et passord for rommet. Skriv det inn for å bli med igjen.',
   'connect.pin_changed_removed_message':
     'Verten har endret rompassordet. Skriv inn det nye passordet for å bli med igjen.',
-  'connect.signaling_healthy': 'Romserveren er på nett',
   'connect.signaling_expired': 'Romforbindelsen er avsluttet',
   'connect.signaling_expired_detail':
     'Tiden for å koble til dette rommet igjen er utløpt.\nAvspillingen fortsetter. Hvis du blir med igjen, blir du koblet fra den gjeldende økten, og avspillingen stopper.',
@@ -366,14 +351,9 @@ const nb: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Kobler til på nytt…',
   'connect.signaling_failed': 'Tilkoblingen til serveren mislyktes',
   'connect.signaling_recover_action': 'Tilkoble igjen',
-  'connect.signaling_recovery_wait': 'Sjekker romserveren på nytt.',
-  'connect.signaling_reconnecting': 'Kobler til romserveren på nytt · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Tilkoblingen til romserveren er gjenopprettet.',
   'connect.signaling_exhausted': 'Romserveren svarer ikke.\nNye deltakere kan ikke koble til.',
   'connect.signaling_exhausted_device': 'Romserveren svarer ikke.\nSjekk internettilkoblingen.',
   'connect.signaling_retry': 'Prøv igjen',
-  'connect.signaling_restart': 'Start økten på nytt',
-  'connect.signaling_new_room': 'Start et nytt rom',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'Opprett et rom',
@@ -386,9 +366,6 @@ const nb: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Du kan prøve den når som helst fra Hjelp-fanen',
   'demo.track_info': 'Sporinfo',
   'demo.exit': 'Avslutt demo',
-  'demo.credit': 'Demospor',
-  'demo.role_title': 'Angi rollen til denne enheten',
-  'demo.effects_title': 'Prøv effekter',
   'demo.reverb': 'Romklang',
   'demo.bass_boost': 'Mer bass',
   'demo.treble_boost': 'Mer diskant',
@@ -422,8 +399,6 @@ const nb: Record<I18nKey, string> = {
   'setup.change_later': 'Du kan endre dette når som helst under Innstillinger.',
   'setup.welcome_title': 'Velkommen',
   'setup.join_session_subtitle': 'Du er i ferd med å bli med i økten {{code}}.',
-  'setup.select_role': 'Velg en rolle',
-  'setup.select_role_alt': 'Velg en rolle',
   'setup.greeting': 'Hei!',
   'setup.hello_select_role': 'Opprett et rom, eller bli med i et.',
   'setup.enter_code': 'Skriv inn den 6-sifrede invitasjonskoden',
@@ -445,13 +420,11 @@ const nb: Record<I18nKey, string> = {
   'help.need_help': 'Trenger du hjelp?',
   'help.install_app': 'Installer nettappen',
   'help.local_recommended': 'Lokalt nettverk anbefales',
-  'help.connect_all_wifi': 'Tilkoblinger på samme nettverk er mest pålitelige',
   'help.local_file': 'Velg lokal fil',
   'help.load_local': 'Last inn lokal fil',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'I YouTube-modus er rolleinnstillinger og lydeffekter utilgjengelige.',
   'help.media_synced_detail': 'De valgte mediene spilles av samtidig på alle tilkoblede enheter.',
-  'help.wifi_hotspot': 'Et hotspot kan også samle alle på samme nettverk',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
@@ -482,11 +455,9 @@ const nb: Record<I18nKey, string> = {
     'Hvis du fjerner varselet for alle, forsvinner det også fra skjermene til de andre.',
   'chat.notice_close_here': 'Bare på skjermen min',
   'chat.notice_close_everyone': 'Fjern for alle',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT er bare tilgjengelig i PRO-rom',
   'chat.bot_processing': 'BOT jobber med saken…',
   'chat.bot_busy': 'Send den på nytt når den gjeldende forespørselen er ferdig',
-  'chat.bot_completed': 'BOT-forespørselen er fullført',
   'chat.bot_failed': 'BOT kunne ikke fullføre forespørselen',
   'chat.bot_no_results': 'Fant ingen spor som passer',
   'chat.bot_not_run': 'Jeg utførte ikke forespørselen',
@@ -598,7 +569,6 @@ const nb: Record<I18nKey, string> = {
   'chat.copy_hint': 'Trykk på Enter for å kopiere denne chatmeldingen',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'Skriv inn YouTube-lenke',
   'youtube.enter_source': 'YouTube-lenke eller søkeord',
   'youtube.enter_link_prompt': 'Skriv inn en YouTube-lenke eller et søkeord',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -612,7 +582,6 @@ const nb: Record<I18nKey, string> = {
   'youtube.load_timeout': 'Innlastingen av YouTube fikk tidsavbrudd\nPrøv igjen',
   'youtube.invalid_link': 'Ugyldig YouTube-lenke',
   'youtube.effects_disabled': 'Se YouTube sammen\nAvanserte lydeffekter er slått av',
-  'youtube.enter_link_placeholder': 'Skriv inn en lenke til en video eller spilleliste',
   'youtube.enter_source_toast': 'Skriv inn en YouTube-lenke eller et søkeord',
   'youtube.fetching_info': 'Laster inn videoinformasjon…',
   'youtube.fetch_failed': 'Kunne ikke laste inn videoinformasjon',
@@ -620,7 +589,6 @@ const nb: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Opptil 5 000 videoer kan legges til',
   'youtube.playlist_name_unknown': 'Du kan legge til denne spillelisten',
   'youtube.playlist_refused_video_added': 'Bare denne videoen legges til, uten spillelisten',
-  'youtube.enter_link_toast': 'Skriv inn en YouTube-lenke',
   'youtube.tap_to_play': 'TRYKK FOR Å SPILLE AV',
   'youtube.added_to_playlist': 'Lagt til i spillelisten',
   'youtube.search_button': 'Søk',
@@ -637,7 +605,6 @@ const nb: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Frakoblet',
-  'network.cant_join': 'Kunne ikke finne økten.\nSjekk nettverket.',
   'network.session_full': 'Rommet er fullt',
   'network.session_full_detail':
     'Rommet har allerede maksimalt 100 tilkoblede enheter, inkludert verten.',
@@ -663,7 +630,6 @@ const nb: Record<I18nKey, string> = {
   'toast.preparing': 'Forbereder: {{name}}',
   'toast.file_save_error': 'Kunne ikke lagre filen: {{name}}',
   'toast.preparing_next': 'Forbereder neste spor… ({{name}})',
-  'toast.file_read_error': 'Kunne ikke lese filen: {{name}}',
   'toast.host_ended_connection': 'Verten har avsluttet tilkoblingen',
   'toast.host_background_blocked':
     'Vertsenheten er i bakgrunnen\nNår verten åpner appen igjen, kan du styre avspillingen',
@@ -710,9 +676,6 @@ const nb: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Legg til medier',
   'toast.no_invite_code': 'Det finnes ingen invitasjonskode ennå',
   'toast.cant_select_file': 'Kan ikke velge en fil',
-  'toast.unsupported_files_excluded': 'Filer som ikke støttes, ble hoppet over: {{count}}',
-  'toast.no_supported_audio_files': 'Det finnes ingen støttede lydfiler å legge til',
-  'toast.folders_not_added': 'Mapper kan ikke legges til\nVelg filene i mappen',
   'dialog.large_room_file.title': 'Fildeling i et stort rom',
   'dialog.large_room_file.message':
     'På samme nettverk er direkte filoverføring stabil for opptil 8 gjesteenheter, utenom verten. I større lokale rom kan filer distribueres via Cloudflare R2.\n\nVil du fortsette?',
@@ -746,7 +709,6 @@ const nb: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Økten samsvarer ikke\nFiloverføringen prøver på nytt',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Laster inn demosporet fra serveren…',
   'transfer.demo_loaded': 'Demosporet er klart',
   'transfer.demo_load_fail': 'Kunne ikke laste inn demoen',
   'transfer.demo_loading_short': 'Laster inn demospor…',
@@ -775,14 +737,12 @@ const nb: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Forberedelsen er forsinket…\nBer verten om gjenoppretting',
   'transfer.receiving': 'Mottar…',
   'transfer.check_conn_type': 'Sjekker tilkoblingstype…',
-  'transfer.preload_pending': 'Venter på forhåndslasting: {{name}}',
   'transfer.preparing_name': 'Forbereder: {{name}}',
   'transfer.recovery_failed': 'Filgjenopprettingen mislyktes\nBli med i rommet på nytt',
   'transfer.source_unreadable': 'Filen til deltakerne kan ikke leses',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS kreves: Fungerer bare med en sikker tilkobling',
-  'error.browser_update': 'Oppdater nettleseren til en nyere versjon.',
   'error.load_failed': 'Innlastingen mislyktes: {{msg}}',
   'error.track_unplayable': 'Dette sporet kan ikke spilles av',
   'error.long_file_format': 'Lange filer i dette formatet kan ikke spilles av',
@@ -791,8 +751,6 @@ const nb: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Kunne ikke klargjøre lydmotoren',
   'error.session_create_fail': 'Kunne ikke opprette økten',
   'error.network_generic': 'Det oppstod en nettverksfeil',
-  'error.session_handshake_failed':
-    'Kunne ikke fullføre tilkoblingen til økten. Oppdater appen på begge enhetene, og prøv igjen.',
   'error.host_unreachable': 'Kunne ikke koble til vertsenheten',
   'error.host_disconnected': 'Tilkoblingen til verten ble brutt',
   'error.host_conn_error': 'Det oppstod en feil under tilkoblingen til verten',
@@ -812,14 +770,27 @@ const nb: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Denne nettleseren kan ikke opprette sanntidstilkoblinger\nPrøv Chrome eller Safari',
   'error.ssl_required': 'En sikker tilkobling (HTTPS) kreves',
-  'error.room_password_required': 'Dette rommet krever et passord.',
-  'error.room_password_invalid': 'Feil rompassord.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Legg til lokale filer',
   'dialog.file_drop.message': 'Vil du legge til {{count}} filer?',
-  'dialog.file_drop.unsupported_notice': '{{count}} filer som ikke støttes, blir ikke lagt til.',
-  'dialog.file_drop.folder_notice': 'Mapper blir ikke lagt til.',
+  'dialog.file_drop.supported_message': 'Vil du legge til {{count}} støttede filer?',
+  'dialog.files_not_added.title': '{{count}} filer kunne ikke legges til',
+  'dialog.files_not_added.unsupported': 'Formatet støttes ikke',
+  'dialog.files_not_added.playlist_full': 'Spillelisten er full',
+  'dialog.files_not_added.too_large': 'Over 200 MB',
+  'dialog.files_not_added.empty': 'Tom fil',
+  'dialog.files_not_added.folder': 'Mappe',
+  'dialog.files_not_added.permission': 'Ikke tillatt å administrere medier',
+  'dialog.files_not_added.host_busy': 'Verten behandler en annen fil',
+  'dialog.files_not_added.host_silent': 'Ingen svar fra vertsenheten',
+  'dialog.files_not_added.offline': 'Ingen internettilkobling',
+  'dialog.files_not_added.interrupted': 'Opplastingen stoppet underveis',
+  'dialog.files_not_added.storage_full': 'Ikke nok plass i PRO-rommet',
+  'dialog.files_not_added.track_limit': 'For mange spor i PRO-rommet',
+  'dialog.files_not_added.congestion': 'Midlertidig stor pågang',
+  'dialog.files_not_added.playlist_switched': 'Spillelisten ble byttet',
+  'dialog.files_not_added.maintenance': 'Tjenesten er under vedlikehold',
   'dialog.return_home_title': 'Forlat rommet',
   'dialog.return_home_msg': 'Vil du gå tilbake til startskjermen?',
   'dialog.return_home_detail': 'Du blir koblet fra det gjeldende rommet.',
@@ -836,8 +807,6 @@ const nb: Record<I18nKey, string> = {
     'Lukk appen helt og åpne den igjen hvis synkroniseringen ikke virker, eller lyden ikke spilles av.',
   'dialog.background_resume_host_message':
     'Sett på pause og spill av igjen hvis synkroniseringen ikke virker, eller lyden ikke spilles av.',
-  'dialog.background_resume_sync_fallback_message':
-    'Lukk appen helt og åpne den igjen hvis synkroniseringen ikke virker, eller lyden ikke spilles av.',
   'dialog.got_it': 'Skjønner',
   'dialog.continue_using': 'Fortsett',
   'dialog.leave_session': 'Forlat',
@@ -903,8 +872,6 @@ const nb: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Denne lenken kan ikke lenger brukes',
   'pro.claim_login_title': 'Logg inn først',
   'pro.claim_login_button': 'Logg inn',
-  'pro.claim_login_message':
-    'Logg inn med kontoen som skal eie dette PRO-rommet, og fullfør oppsettet av kallenavnet. Mens du fortsetter, lagres lenken bare i minnet til denne fanen.',
   'pro.claim_popup_blocked_message':
     'Nettleseren blokkerte innloggingsvinduet. Tillat popup-vinduer for MUSIXQUARE, og prøv igjen.',
   'pro.claim_existing_account_title': 'Logg inn med den tilknyttede kontoen',
@@ -926,7 +893,8 @@ const nb: Record<I18nKey, string> = {
   'pro.suspended_title': 'Dette PRO-rommet er utilgjengelig',
   'pro.suspended_message':
     'Be rommets eier om hjelp. Skriv til contact@musixquare.com hvis du selv eier rommet.',
-  'pro.loading': 'Laster inn PRO-rommet…',
+  'pro.suspended_link_message':
+    'Denne lenken kan ikke lenger brukes. Skriv til contact@musixquare.com hvis du trenger en ny lenke.',
   'pro.reconnecting': 'Kobler til på nytt…',
   'pro.connecting_server': 'Kobler til serveren…',
   'pro.pin_title': 'Skriv inn rompassordet',
@@ -973,35 +941,13 @@ const nb: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Hvis du fortsetter her, avsluttes den tidligere tilkoblingen.',
   'pro.active_tab_replaced': 'Dette PRO-rommet er allerede åpent i en annen fane',
   'pro.use_this_tab': 'Fortsett her',
-  'pro.upload.retry_unavailable': 'Opplastingen kan ikke lenger fullføres. Start en ny opplasting.',
-  'pro.upload.failed_retryable': 'Opplastingen kunne ikke fullføres. Prøv igjen.',
   'pro.upload.maintenance': 'Tjenesten er under vedlikehold. Prøv igjen om litt.',
-  'pro.upload.empty_file': 'En tom fil kan ikke lastes opp.',
-  'pro.upload.file_too_large': 'Grensen på 200 MB per fil er overskredet.',
-  'pro.upload.quota_exceeded':
-    'Dette PRO-rommet har ikke nok plass. Slett noen spor, og prøv igjen.',
-  'pro.upload.playlist_full': 'Spillelisten er full. Slett noen spor, og prøv igjen.',
-  'pro.upload.room_capacity':
-    'Dette PRO-rommet har ikke plass til flere spor. Slett noen spor, og prøv igjen.',
-  'pro.upload.room_state_limit':
-    'Dette PRO-rommet kan ikke ta imot flere endringer akkurat nå. Prøv igjen om litt.',
-  'pro.upload.pending_limit':
-    'Det er for mange uferdige opplastinger i dette PRO-rommet. Prøv igjen om litt.',
-  'pro.upload.playlist_switched':
-    'En annen spilleliste ble aktiv før opplastingen var ferdig. Start en ny opplasting.',
-  'pro.upload.permission_required': 'Tillatelse til å administrere medier kreves.',
   'pro.upload.confirming': 'Fullfører opplasting {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Laster opp spor {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Enkelte spor kunne ikke lastes opp',
-  'pro.upload.all_failed_title': 'Opplastingen mislyktes',
-  'pro.upload.batch_failed_message':
-    '{{failed}} av de {{total}} valgte sporene kunne ikke lastes opp.',
   'pro.upload.cancel_file': 'Avbryt opplasting av {{name}}',
   'pro.upload.confirming_file': 'Fullfører opplasting av {{name}}',
   'pro.downloading': 'Laster inn filen…',
   'pro.playlist_changing': 'Oppdaterer spillelisten…',
-  'pro.quota_exceeded': 'Dette PRO-rommet har nådd lagringsgrensen på 1 GB',
-  'pro.file_too_large': 'Denne filen er større enn grensen på 200 MB per fil',
   'pro.room_state_limit':
     'Dette PRO-rommet kan ikke ta imot flere endringer akkurat nå\nPrøv igjen om litt',
 
@@ -1026,8 +972,6 @@ const nb: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} forlot rommet',
   'chat.peer_renamed': '{{old}} endret kallenavnet til {{name}}',
   'chat.peers_disconnected': '{{count}} personer forlot rommet',
-  'chat.participant_connection_unstable_recovering':
-    'Tilkoblingen til {{name}} er ustabil. Prøver å gjenopprette den.',
   'chat.empty_html': 'Ingen meldinger ennå.<br>Send den første meldingen!',
   'chat.msg_truncated': 'Meldingen ble forkortet til {{max}} tegn',
   'chat.limit_remaining': 'Tegn igjen: {{count}}',
@@ -1061,7 +1005,6 @@ const nb: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '«Del lyd» var ikke slått på\nPrøv igjen',
   'system_audio.no_audio_window': 'Velg en fane eller hele skjermen i stedet for et vindu',
   'system_audio.stop': 'Stopp deling',
-  'system_audio.stop_compact': 'Stopp',
   'system_audio.started':
     'Systemlyd kan ha en liten forsinkelse\nSenk volumet på denne datamaskinen så mye som mulig',
   'system_audio.stopped': 'Delingen av systemlyd er avsluttet\nGjenopptar spillelisten',
@@ -1111,9 +1054,10 @@ export const pluralMessages = {
   'dialog.file_drop.message': {
     one: 'Vil du legge til {{count}} fil?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} fil som ikke støttes, blir ikke lagt til.',
+  'dialog.file_drop.supported_message': {
+    one: 'Vil du legge til {{count}} støttet fil?',
   },
+  'dialog.files_not_added.title': { one: '{{count}} fil kunne ikke legges til' },
   'pro.join_rate_limited': {
     one: 'For mange forsøk på å bli med\nPrøv igjen om {{count}} minutt',
   },

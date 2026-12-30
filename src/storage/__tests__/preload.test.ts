@@ -12,7 +12,7 @@ import {
 } from '../../core/constants.ts';
 import { resetState, getState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
-import { clearAllManagedTimers, getManagedTimer, setManagedTimer } from '../../core/timers.ts';
+import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import { handleData } from '../../network/protocol.ts';
 import { LinkLiveness } from '../../network/transport/link-liveness.ts';
 import {
@@ -22,7 +22,7 @@ import {
   schedulePreload,
   unicastPreload,
 } from '../preload.ts';
-import { setPlaybackSystemAudioPlaying } from '../../player/ownership.ts';
+import { claimPlaybackOwner } from '../../player/ownership.ts';
 import { setRepeatMode, setShuffle } from '../../player/playlist.ts';
 import { markTrackFailed } from '../../player/_state.ts';
 import {
@@ -586,7 +586,7 @@ describe('preload MIME preservation', () => {
     expect(toast).toHaveBeenCalledExactlyOnceWith("Couldn't load the track");
   });
 
-  it('keeps awaited-preload recovery armed while progress resets only the loader watchdog', async () => {
+  it('ends the preload loader when no progress comes for 15 seconds', async () => {
     vi.useFakeTimers();
     initPreload();
     document.body.innerHTML = `
@@ -604,9 +604,6 @@ describe('preload MIME preservation', () => {
     setState('network.hostConn', hostConn);
     setState('network.connectionType', 'local');
     setState('playlist.items', [makeFileTrack('next.mp3', Q0)]);
-
-    const recover = vi.fn();
-    setManagedTimer('preloadRecoveryWatchdog', recover, 20_000);
 
     await handleData(
       {
@@ -634,16 +631,10 @@ describe('preload MIME preservation', () => {
 
     expect(document.getElementById('main-header')?.classList.contains('loading')).toBe(true);
     expect(getManagedTimer('preloadUiWatchdog')).not.toBeNull();
-    expect(getManagedTimer('preloadRecoveryWatchdog')).not.toBeNull();
 
     await vi.advanceTimersByTimeAsync(15_000);
 
     expect(document.getElementById('main-header')?.classList.contains('loading')).toBe(false);
-    expect(recover).not.toHaveBeenCalled();
-    expect(getManagedTimer('preloadRecoveryWatchdog')).not.toBeNull();
-
-    await vi.advanceTimersByTimeAsync(5_000);
-    expect(recover).toHaveBeenCalledOnce();
   });
 
   it('cannot hide a newer foreground loader when the preload watchdog expires', async () => {
@@ -1765,7 +1756,7 @@ describe('PLAY_PRELOADED receiving progress', () => {
   beforeEach(async () => {
     vi.useFakeTimers();
     // jsdom's Blob lacks arrayBuffer(); use the native implementation only
-    // for this fixture, which verifies real in-flight storage reads.
+    // for this fixture, which verifies the bytes that the storage holds.
     const { Blob } = await import('node:buffer');
     vi.stubGlobal('Blob', Blob);
     const { resetStoredFileAdmissionsForTests } = await import('../storage.ts');
@@ -1807,7 +1798,7 @@ describe('PLAY_PRELOADED receiving progress', () => {
   it('promotes the existing 84% prefix and keeps the foreground progress moving', async () => {
     const toast = await import('../../ui/toast.ts');
     const show = vi.spyOn(toast, 'showLoader');
-    const { ramContiguousCount, ramReadChunk } = await import('../ramstore.ts');
+    const { ramContiguousCount, ramReadBlob } = await import('../ramstore.ts');
     const usePreloaded = vi.fn();
     bus.on('storage:use-preloaded', usePreloaded);
     await receiveTo84Percent();
@@ -1816,8 +1807,6 @@ describe('PLAY_PRELOADED receiving progress', () => {
       transferPercent: 84,
     });
     expect(ramContiguousCount(Q1, true, sessionId)).toBe(21);
-    const firstChunk = await ramReadChunk(Q1, true, sessionId, 0);
-    expect(firstChunk).toEqual(new Uint8Array(CHUNK_SIZE).fill(1));
     const sessionBeforePromotion = getState('preload.sessionState').get(sessionId);
     show.mockClear();
     storageMocks.postCommand.mockClear();
@@ -1859,8 +1848,6 @@ describe('PLAY_PRELOADED receiving progress', () => {
       finalized: false,
     });
     expect(ramContiguousCount(Q1, true, sessionId)).toBe(23);
-    expect(await ramReadChunk(Q1, true, sessionId, 0)).toEqual(firstChunk);
-    expect((await ramReadChunk(Q1, true, sessionId, 22))?.[0]).toBe(23);
     expect(storageMocks.postCommand.mock.calls.map(([command]) => command)).toEqual([
       expect.objectContaining({
         command: 'STORAGE_WRITE',
@@ -1878,6 +1865,17 @@ describe('PLAY_PRELOADED receiving progress', () => {
     expect(hostConn.send).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: MSG.REQUEST_DATA_RECOVERY }),
     );
+
+    // The finished file holds the bytes from before and after the promotion.
+    for (let chunkIndex = 23; chunkIndex < total; chunkIndex++) await receiveChunk(chunkIndex);
+    await vi.advanceTimersByTimeAsync(400);
+    const file = ramReadBlob(Q1, true, sessionId);
+    const bytes = new Uint8Array(await file!.arrayBuffer());
+    expect(bytes.byteLength).toBe(total * CHUNK_SIZE);
+    for (let chunkIndex = 0; chunkIndex < total; chunkIndex++) {
+      const piece = bytes.subarray(chunkIndex * CHUNK_SIZE, (chunkIndex + 1) * CHUNK_SIZE);
+      expect(piece.every((byte) => byte === chunkIndex + 1)).toBe(true);
+    }
   });
 
   it('takes its text away when another track is selected during the last pieces', async () => {
@@ -2256,7 +2254,7 @@ describe('PLAY_PRELOADED exact track identity', () => {
         if (successor === 'selection') setState('playlist.currentQueueItemId', Q0);
         else if (successor === 'host connection') setState('network.hostConn', other);
         else if (successor === 'transfer') setState('transfer.localSessionId', 25);
-        else setPlaybackSystemAudioPlaying();
+        else claimPlaybackOwner('system-audio');
         setState('network.connectionType', 'local');
         await vi.advanceTimersByTimeAsync(GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS + 1000);
 

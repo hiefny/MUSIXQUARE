@@ -50,7 +50,6 @@ vi.mock('../../audio/engine.ts', () => ({
 }));
 
 vi.mock('../../ui/player-controls.ts', () => ({
-  showPlacementToastForChannel: vi.fn(),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
 }));

@@ -29,6 +29,10 @@ import {
   SERVICE_CONTROL_STATUS_UPDATED_AT_HEADER,
   SERVICE_CONTROL_STATUS_VERSION_HEADER,
 } from '../../../../cloudflare/service-maintenance.ts';
+import {
+  abuseRateControlResponse,
+  maintenanceControlResponse,
+} from '../../../core/__tests__/service-control-response-fixture.ts';
 
 type WorkerModule = {
   MusixquareRoom: new (
@@ -94,7 +98,7 @@ type ProTicketPayload = {
   participantId: string;
   memberId?: string;
   displayName: string;
-  role?: 'coordinator' | 'member';
+  role?: 'member';
   coordinatorEpoch: number;
   presenceRevision: number;
   presenceIncarnationId: string;
@@ -534,11 +538,7 @@ function maintenanceBinding(enabled = true): Record<string, unknown> {
   };
   return {
     getByName: vi.fn(() => ({
-      fetch: vi.fn(async (request: Request) =>
-        request.method === 'HEAD'
-          ? new originalResponse(null, { status: 404 })
-          : originalResponse.json({ serviceStatus }),
-      ),
+      fetch: vi.fn(async () => maintenanceControlResponse(serviceStatus)),
     })),
   };
 }
@@ -563,14 +563,11 @@ function atomicRateBinding(
         fetch: async (request: Request): Promise<Response> => {
           const path = new URL(request.url).pathname;
           if (path === SERVICE_CONTROL_STATUS_PATH) {
-            if (request.method === 'HEAD') return new originalResponse(null, { status: 404 });
-            return originalResponse.json({
-              serviceStatus: {
-                enabled: false,
-                revision: 0,
-                updatedAt: null,
-                activatedAt: null,
-              },
+            return maintenanceControlResponse({
+              enabled: false,
+              revision: 0,
+              updatedAt: null,
+              activatedAt: null,
             });
           }
           expect(path).toBe(ABUSE_RATE_CONSUME_PATH);
@@ -593,11 +590,11 @@ function atomicRateBinding(
             const allowed = count + body.cost <= body.limit;
             const nextCount = allowed ? count + body.cost : count;
             counts.set(name, nextCount);
-            return originalResponse.json({
+            return abuseRateControlResponse({
               allowed,
               limit: body.limit,
               remaining: body.limit - nextCount,
-              resetAtMs: Date.now() + body.windowMs,
+              resetAtMs: Math.ceil((Date.now() + 1) / body.windowMs) * body.windowMs,
               retryAfterSeconds: allowed ? 0 : Math.ceil(body.windowMs / 1_000),
             });
           } finally {
@@ -639,17 +636,14 @@ function gatedInactiveMaintenanceBinding(): {
   return {
     binding: {
       getByName: vi.fn(() => ({
-        fetch: vi.fn(async (request: Request) => {
-          if (request.method === 'HEAD') return new originalResponse(null, { status: 404 });
+        fetch: vi.fn(async () => {
           markEntered();
           await gate;
-          return originalResponse.json({
-            serviceStatus: {
-              enabled: false,
-              revision: 0,
-              updatedAt: null,
-              activatedAt: null,
-            },
+          return maintenanceControlResponse({
+            enabled: false,
+            revision: 0,
+            updatedAt: null,
+            activatedAt: null,
           });
         }),
       })),
@@ -1181,7 +1175,6 @@ describe('Cloudflare signaling protocol validation boundaries', () => {
   it('validates PRO broadcast targets and each realtime channel boundary', () => {
     const incarnation = 'presence-boundary-0001';
     const eventId = 'protocol-event-0001';
-    const commandId = 'protocol-command-0001';
     const frame = (channel: string, payload: Record<string, unknown>) => ({
       type: 'pro-realtime',
       version: 1,
@@ -1197,14 +1190,6 @@ describe('Cloudflare signaling protocol validation boundaries', () => {
     expect(signalingProtocol.normalizeProBroadcastTargets([42])).toBeNull();
 
     expect(
-      signalingProtocol.normalizeProRealtimeFrame(frame('presence', { state: 'active' })),
-    ).toMatchObject({ channel: 'presence', payload: { state: 'active' } });
-    expect(
-      signalingProtocol.normalizeProRealtimeFrame(
-        frame('control-ready', { commandId, sequence: 0, ready: true }),
-      ),
-    ).toMatchObject({ channel: 'control-ready', payload: { commandId, sequence: 0, ready: true } });
-    expect(
       signalingProtocol.normalizeProRealtimeFrame(
         frame('clock', { requestId: 0, clientSentAtMs: 1 }),
       ),
@@ -1217,18 +1202,14 @@ describe('Cloudflare signaling protocol validation boundaries', () => {
         requestId: 'protocol-request-0001',
         result: { kind: 'unknown' },
       }),
-      frame('presence', { state: 'idle' }),
-      frame('presence', { state: 'active', extra: true }),
-      frame('control-ready', { commandId: 'short', sequence: 0, ready: true }),
-      frame('control-ready', { commandId, sequence: -1, ready: true }),
-      frame('control-ready', { commandId, sequence: 0, ready: 'yes' }),
+      frame('clock', { requestId: 0, clientSentAtMs: 1, extra: true }),
       frame('clock', { requestId: -1, clientSentAtMs: 1 }),
       frame('clock', { requestId: 0, clientSentAtMs: Number.NaN }),
       frame('clock', { requestId: 0, clientSentAtMs: -1 }),
       frame('future-channel', {}),
-      { ...frame('presence', { state: 'active' }), extra: true },
-      { ...frame('presence', { state: 'active' }), eventId: 'short' },
-      { ...frame('presence', { state: 'active' }), payload: [] },
+      { ...frame('clock', { requestId: 0, clientSentAtMs: 1 }), extra: true },
+      { ...frame('clock', { requestId: 0, clientSentAtMs: 1 }), eventId: 'short' },
+      { ...frame('clock', { requestId: 0, clientSentAtMs: 1 }), payload: [] },
     ];
     for (const invalidFrame of invalidFrames) {
       expect(signalingProtocol.normalizeProRealtimeFrame(invalidFrame)).toBeNull();
@@ -1249,16 +1230,12 @@ describe('Cloudflare signaling protocol validation boundaries', () => {
       publicationId: 'system-audio-publication-0001',
       negotiationId: 'system-audio-negotiation-0001',
     };
-    const probeOffer = {
+    const offer = {
       ...common,
       kind: 'offer',
       direction: 'publisher',
-      phase: 'probe',
-      description: { type: 'offer', sdp: 'v=0\r\n' },
-    };
-    const offer = {
-      ...probeOffer,
       phase: 'media',
+      description: { type: 'offer', sdp: 'v=0\r\n' },
       trackId: 'captured-stereo-track',
     };
     const answer = {
@@ -1286,10 +1263,6 @@ describe('Cloudflare signaling protocol validation boundaries', () => {
       reason: 'fallback',
     };
 
-    expect(signalingProtocol.normalizeProRealtimeFrame(frame(probeOffer))).toMatchObject({
-      channel: 'system-audio-signal',
-      payload: probeOffer,
-    });
     expect(signalingProtocol.normalizeProRealtimeFrame(frame(offer))).toMatchObject({
       channel: 'system-audio-signal',
       payload: offer,
@@ -1324,19 +1297,17 @@ describe('Cloudflare signaling protocol validation boundaries', () => {
     const invalidPayloads = [
       { ...offer, direction: 'subscriber' },
       { ...answer, direction: 'publisher' },
-      { ...probeOffer, trackId: 'stereo-track' },
-      { ...offer, phase: 'probe' },
-      { ...probeOffer, phase: 'media' },
       { ...offer, phase: 'unknown' },
       { ...answer, phase: 'unknown' },
       (({ phase: _phase, ...withoutPhase }) => withoutPhase)(offer),
+      (({ trackId: _trackId, ...withoutTrackId }) => withoutTrackId)(offer),
       (({ phase: _phase, ...withoutPhase }) => withoutPhase)(answer),
       { ...offer, trackId: '' },
       { ...offer, trackId: 'x'.repeat(161) },
       { ...offer, trackIds: { L: 'left', R: 'right' } },
       { ...answer, trackId: 'stereo-track' },
       {
-        ...probeOffer,
+        ...offer,
         description: {
           type: 'offer',
           sdp: 'v=0\r\na=candidate:1 1 udp 1 192.168.1.20 5000 typ host\r\n',
@@ -1354,14 +1325,14 @@ describe('Cloudflare signaling protocol validation boundaries', () => {
         description: { type: 'answer', sdp: 'v=0\r\na=end-of-candidates\r\n' },
       },
       {
-        ...probeOffer,
+        ...offer,
         description: { type: 'offer', sdp: 'v=0\r\nc=IN IP4 192.168.1.20\r\n' },
       },
       {
         ...answer,
         description: { type: 'answer', sdp: 'v=0\r\nc=IN IP6 fd00::20\r\n' },
       },
-      { ...candidate, phase: 'probe' },
+      { ...candidate, phase: 'media' },
       {
         ...candidate,
         candidate: {
@@ -1801,7 +1772,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     },
   );
 
-  it.each(['/unknown', '/internal/developer/v1/dispatch'])(
+  it.each(['/unknown', '/internal/admin/v1/decommission'])(
     'rejects non-Standard paths through the cold alternate host: %s',
     async (path) => {
       const routed = workerEnv();
@@ -2233,24 +2204,11 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
           const path = new URL(request.url).pathname;
           paths.push(path);
           if (path !== SERVICE_CONTROL_STATUS_PATH) throw new Error('unexpected abuse consume');
-          if (request.method === 'HEAD') {
-            return new originalResponse(null, {
-              headers: {
-                [SERVICE_CONTROL_STATUS_VERSION_HEADER]: '1',
-                [SERVICE_CONTROL_STATUS_ENABLED_HEADER]: '0',
-                [SERVICE_CONTROL_STATUS_REVISION_HEADER]: '0',
-                [SERVICE_CONTROL_STATUS_UPDATED_AT_HEADER]: 'null',
-                [SERVICE_CONTROL_STATUS_ACTIVATED_AT_HEADER]: 'null',
-              },
-            });
-          }
-          return originalResponse.json({
-            serviceStatus: {
-              enabled: false,
-              revision: 0,
-              updatedAt: null,
-              activatedAt: null,
-            },
+          return maintenanceControlResponse({
+            enabled: false,
+            revision: 0,
+            updatedAt: null,
+            activatedAt: null,
           });
         }),
       })),
@@ -2565,10 +2523,10 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     expect(roomFetch).toHaveBeenCalledTimes(1);
   });
 
-  it('never exposes the private signaling dispatch route through the public Worker', async () => {
+  it('never exposes a private signaling route through the public Worker', async () => {
     const { env, idFromName, roomFetch } = workerEnv();
     const response = await workerModule.default.fetch(
-      requestLike('https://signal.example.test/internal/developer/v1/dispatch'),
+      requestLike('https://signal.example.test/internal/admin/v1/decommission'),
       env,
     );
 
@@ -2614,6 +2572,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     ['nonbreaking-space display name', async () => proTicket({ displayName: 'Peer\u00a0One' })],
     ['invalid room generation', async () => proTicket({ roomGeneration: -1 })],
     ['negative presence revision', async () => proTicket({ presenceRevision: -1 })],
+    ['role other than member', async () => proTicket({ role: 'coordinator' as 'member' })],
   ] as const)('rejects a PRO %s before Durable Object lookup', async (_label, makeTicket) => {
     const { env, idFromName, roomFetch } = workerEnv();
     env.PRO_SIGNALING_SECRET = PRO_SIGNALING_SECRET;
@@ -2638,7 +2597,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     const ticket = await proTicket(
       {
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-device',
         jti: 'coordinator-ticket-0001',
       },
@@ -2657,14 +2616,14 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     expect(FakeWebSocketPair.pairs).toHaveLength(0);
   });
 
-  it('admits every signed PRO participant as an equal member and ignores the signed legacy role', async () => {
+  it('admits every signed PRO participant as an equal member', async () => {
     const state = new FakeDurableObjectState();
     const room = new workerModule.MusixquareRoom(state, {
       PRO_SIGNALING_SECRET,
     });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-device',
         displayName: 'Room owner',
         jti: 'coordinator-ticket-0001',
@@ -4083,9 +4042,10 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       frame('system-audio-order-event-0001', {
         ...common,
         kind: 'offer',
-        phase: 'probe',
+        phase: 'media',
         negotiationId: firstNegotiationId,
         description: { type: 'offer', sdp: 'v=0\r\nc=IN IP4 0.0.0.0\r\n' },
+        trackId: 'captured-stereo-track',
       }),
     );
     await firstEntered;
@@ -4103,9 +4063,10 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       frame('system-audio-order-event-0003', {
         ...common,
         kind: 'offer',
-        phase: 'probe',
+        phase: 'media',
         negotiationId: secondNegotiationId,
         description: { type: 'offer', sdp: 'v=0\r\nc=IN IP4 0.0.0.0\r\n' },
+        trackId: 'captured-stereo-track',
       }),
     );
     await Promise.resolve();
@@ -4186,11 +4147,12 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
             kind: 'offer',
             targetParticipantId: 'system-audio-backlog-subscriber',
             direction: 'publisher',
-            phase: 'probe',
+            phase: 'media',
             generation: 13,
             publicationId: 'system-audio-backlog-publication-0001',
             negotiationId: `system-audio-backlog-negotiation-${String(index).padStart(4, '0')}`,
             description: { type: 'offer', sdp: 'v=0\r\nc=IN IP4 0.0.0.0\r\n' },
+            trackId: 'captured-stereo-track',
           },
         }),
       );
@@ -4239,11 +4201,12 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
             kind: 'offer',
             targetParticipantId: 'system-audio-maintenance-target',
             direction: 'publisher',
-            phase: 'probe',
+            phase: 'media',
             generation: 14,
             publicationId: 'system-audio-maintenance-publication-0001',
             negotiationId: `system-audio-maintenance-negotiation-${String(index).padStart(4, '0')}`,
             description: { type: 'offer', sdp: paddedSdp },
+            trackId: 'captured-stereo-track',
           },
         }),
       );
@@ -4726,6 +4689,21 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       presenceIncarnationId: 'variant-presence-target',
       jti: 'variant-ticket-target01',
     });
+    await room.webSocketMessage(
+      sender,
+      JSON.stringify({
+        type: 'pro-realtime',
+        version: 1,
+        eventId: 'variant-question-0001',
+        channel: 'chat',
+        payload: {
+          kind: 'message',
+          text: '//question',
+          clientTs: 1,
+          botRequestId: 'bot-request-00000001',
+        },
+      }),
+    );
     const payloads = [
       {
         kind: 'bot-result',
@@ -4768,21 +4746,6 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
             : payload,
       });
     }
-
-    await room.webSocketMessage(
-      sender,
-      JSON.stringify({
-        type: 'pro-realtime',
-        version: 1,
-        eventId: 'ready-event-00000001',
-        channel: 'control-ready',
-        payload: { commandId: 'command-id-00000001', sequence: 4, ready: true },
-      }),
-    );
-    expect(sent(recipient).at(-1)).toMatchObject({
-      channel: 'control-ready',
-      payload: { commandId: 'command-id-00000001', sequence: 4, ready: true },
-    });
 
     const sentCount = recipient.sent.length;
     const invalidPayloads = [
@@ -5563,6 +5526,19 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       text: 'ignored client fallback',
       i18nKey: 'chat.decode_skip_system_message',
     });
+    // A verified answer to a question the room never saw stays here too.
+    await sendPayload('provenance-bot-unasked', {
+      kind: 'bot-result',
+      requestId: 'bot-proof-request-0001',
+      result: { kind: 'answer', text: 'verified' },
+    });
+    expect(recipient.sent).toHaveLength(start + 1);
+    await sendPayload('provenance-bot-question', {
+      kind: 'message',
+      text: '//question',
+      clientTs: 1,
+      botRequestId: 'bot-proof-request-0001',
+    });
     await sendPayload('provenance-bot-good-001', {
       kind: 'bot-result',
       requestId: 'bot-proof-request-0001',
@@ -5591,7 +5567,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       }),
     );
 
-    expect(recipient.sent).toHaveLength(start + 2);
+    expect(recipient.sent).toHaveLength(start + 3);
     expect(authorityBodies).toContainEqual({
       roomGeneration: 0,
       participantId: 'provenance-sender',
@@ -5945,8 +5921,8 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
           type: 'pro-realtime',
           version: 1,
           eventId: `rate-event-${String(index).padStart(8, '0')}`,
-          channel: 'presence',
-          payload: { state: 'active' },
+          channel: 'chat',
+          payload: { kind: 'message', text: 'hello', clientTs: 1 },
         }),
       );
     }
@@ -5958,8 +5934,8 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
         type: 'pro-realtime',
         version: 1,
         eventId: 'rate-event-over-limit',
-        channel: 'presence',
-        payload: { state: 'active' },
+        channel: 'chat',
+        payload: { kind: 'message', text: 'hello', clientTs: 1 },
       }),
     );
     expect(sender.closeEvents.at(-1)?.reason).toBe('SIGNALING_RATE_LIMITED');
@@ -6153,20 +6129,21 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     expect(await state.storage.get('proOwnerAccountDeletionFence')).toEqual(stored);
   });
 
-  it('keeps rollout-era room-only deletion requests fail-closed until a newer epoch', async () => {
+  it('keeps a stored version 1 deletion fence closed until a newer epoch', async () => {
     const state = new FakeDurableObjectState();
-    const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
-    const owner = await joinProMember(room, {
-      participantId: 'legacy-owner',
-      memberId: 'owner_0123456789abcdef',
-      coordinatorEpoch: 4,
-      presenceRevision: 1,
-      presenceIncarnationId: 'legacy-owner-presence',
-      jti: 'legacy-owner-ticket-001',
+    await state.storage.put('proOwnerAccountDeletionFence', {
+      v: 1,
+      roomCode: '000001',
+      roomGeneration: 0,
+      fencedCoordinatorEpoch: 4,
+      installedAtMs: 1,
     });
-    const legacyRequest = new Request(
-      'https://signaling.internal/internal/admin/v1/owner-account-deleted',
-      {
+    const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
+    const blocked = await room.fetch(await proWsRequest({ coordinatorEpoch: 4 }));
+    expect(blocked.status).toBe(423);
+
+    const roomOnly = await room.fetch(
+      new Request('https://signaling.internal/internal/admin/v1/owner-account-deleted', {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -6174,24 +6151,9 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
           'x-mxqr-pro-room-generation': '0',
         },
         body: JSON.stringify({ roomCode: '000001', roomGeneration: 0 }),
-      },
+      }),
     );
-
-    const fenced = await room.fetch(legacyRequest);
-    expect(fenced.status).toBe(200);
-    expect(JSON.parse(String(fenced.body))).toEqual({
-      ok: true,
-      roomCode: '000001',
-      roomGeneration: 0,
-      status: 'suspended',
-      reason: 'owner_account_deleted',
-      changed: true,
-    });
-    expect(owner.closeEvents).toEqual([{ code: 1008, reason: 'PRO_OWNER_ACCOUNT_DELETED' }]);
-    expect(await state.storage.get('proOwnerAccountDeletionFence')).toMatchObject({
-      v: 1,
-      fencedCoordinatorEpoch: 4,
-    });
+    expect(roomOnly.status).toBe(400);
 
     const broadcast = (coordinatorEpoch: number, presenceRevision: number) =>
       room.fetch(
@@ -6246,82 +6208,73 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     expect(await state.storage.get('proOwnerAccountDeletionFence')).toBeUndefined();
   });
 
-  it.each([false, true])(
-    'persists a retried deletion fence before acknowledging it (legacy: %s)',
-    async (legacy) => {
-      const state = new FakeDurableObjectState();
-      const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
-      const owner = await joinProMember(room, {
-        participantId: 'deleted-owner',
-        memberId: 'owner_0123456789abcdef',
-        presenceIncarnationId: 'deleted-owner-presence',
-        jti: 'deleted-owner-ticket-01',
-      });
-      const originalPut = state.storage.put.bind(state.storage);
-      state.storage.put = vi.fn(async (key: string, value: unknown) => {
-        if (key === 'proOwnerAccountDeletionFence') throw new Error('transient storage failure');
-        return originalPut(key, value);
-      });
-      const request = new Request(
-        'https://signaling.internal/internal/admin/v1/owner-account-deleted',
-        {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            'x-mxqr-pro-room-code': '000001',
-            'x-mxqr-pro-room-generation': '0',
-          },
-          body: JSON.stringify({
-            roomCode: '000001',
-            roomGeneration: 0,
-            ...(!legacy
-              ? {
-                  removalId: 'removal_abcdefghijklmnopqrstuv',
-                  removedOwnerAuthorityEpoch: 7,
-                  fencedCoordinatorEpoch: 1,
-                }
-              : {}),
-          }),
+  it('persists a retried deletion fence before acknowledging it', async () => {
+    const state = new FakeDurableObjectState();
+    const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
+    const owner = await joinProMember(room, {
+      participantId: 'deleted-owner',
+      memberId: 'owner_0123456789abcdef',
+      presenceIncarnationId: 'deleted-owner-presence',
+      jti: 'deleted-owner-ticket-01',
+    });
+    const originalPut = state.storage.put.bind(state.storage);
+    state.storage.put = vi.fn(async (key: string, value: unknown) => {
+      if (key === 'proOwnerAccountDeletionFence') throw new Error('transient storage failure');
+      return originalPut(key, value);
+    });
+    const request = new Request(
+      'https://signaling.internal/internal/admin/v1/owner-account-deleted',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-mxqr-pro-room-code': '000001',
+          'x-mxqr-pro-room-generation': '0',
         },
-      );
+        body: JSON.stringify({
+          roomCode: '000001',
+          roomGeneration: 0,
+          removalId: 'removal_abcdefghijklmnopqrstuv',
+          removedOwnerAuthorityEpoch: 7,
+          fencedCoordinatorEpoch: 1,
+        }),
+      },
+    );
 
-      await expect(room.fetch(request.clone())).rejects.toThrow('transient storage failure');
-      expect(owner.closeEvents).toEqual([{ code: 1008, reason: 'PRO_OWNER_ACCOUNT_DELETED' }]);
-      expect(await state.storage.get('proOwnerAccountDeletionFence')).toBeUndefined();
-      await expect(room.fetch(request.clone())).rejects.toThrow('transient storage failure');
-      const blockedInMemory = await room.fetch(
-        await proWsRequest({ jti: 'memory-fence-ticket-01' }),
-      );
-      expect(blockedInMemory.status).toBe(423);
+    await expect(room.fetch(request.clone())).rejects.toThrow('transient storage failure');
+    expect(owner.closeEvents).toEqual([{ code: 1008, reason: 'PRO_OWNER_ACCOUNT_DELETED' }]);
+    expect(await state.storage.get('proOwnerAccountDeletionFence')).toBeUndefined();
+    await expect(room.fetch(request.clone())).rejects.toThrow('transient storage failure');
+    const blockedInMemory = await room.fetch(await proWsRequest({ jti: 'memory-fence-ticket-01' }));
+    expect(blockedInMemory.status).toBe(423);
 
-      state.storage.put = originalPut;
-      const repaired = await room.fetch(request.clone());
-      expect(repaired.status).toBe(200);
-      expect(JSON.parse(String(repaired.body))).toMatchObject({
-        status: 'suspended',
-        reason: 'owner_account_deleted',
-        changed: false,
-        ...(!legacy ? { fenceStatus: 'installed' } : {}),
-      });
-      expect(await state.storage.get('proOwnerAccountDeletionFence')).toMatchObject({
-        v: legacy ? 1 : 2,
-        roomCode: '000001',
-        roomGeneration: 0,
-        fencedCoordinatorEpoch: 1,
-      });
+    state.storage.put = originalPut;
+    const repaired = await room.fetch(request.clone());
+    expect(repaired.status).toBe(200);
+    expect(JSON.parse(String(repaired.body))).toMatchObject({
+      status: 'suspended',
+      reason: 'owner_account_deleted',
+      changed: false,
+      fenceStatus: 'installed',
+    });
+    expect(await state.storage.get('proOwnerAccountDeletionFence')).toMatchObject({
+      v: 2,
+      roomCode: '000001',
+      roomGeneration: 0,
+      fencedCoordinatorEpoch: 1,
+    });
 
-      const restarted = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
-      const pairCount = FakeWebSocketPair.pairs.length;
-      const blockedAfterRestart = await restarted.fetch(
-        await proWsRequest({ jti: 'restarted-fence-ticket-01' }),
-      );
-      expect(blockedAfterRestart.status).toBe(423);
-      expect(JSON.parse(String(blockedAfterRestart.body))).toEqual({
-        error: 'PRO_OWNER_ACCOUNT_DELETED',
-      });
-      expect(FakeWebSocketPair.pairs).toHaveLength(pairCount);
-    },
-  );
+    const restarted = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
+    const pairCount = FakeWebSocketPair.pairs.length;
+    const blockedAfterRestart = await restarted.fetch(
+      await proWsRequest({ jti: 'restarted-fence-ticket-01' }),
+    );
+    expect(blockedAfterRestart.status).toBe(423);
+    expect(JSON.parse(String(blockedAfterRestart.body))).toEqual({
+      error: 'PRO_OWNER_ACCOUNT_DELETED',
+    });
+    expect(FakeWebSocketPair.pairs).toHaveLength(pairCount);
+  });
 
   it('bounds and cancels a stalled private signaling JSON body', async () => {
     const timeoutController = new AbortController();
@@ -6365,7 +6318,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const state = new FakeDurableObjectState();
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     const coordinatorRequest = await proWsRequest({
-      role: 'coordinator',
+      role: 'member',
       participantId: 'coordinator-device',
       jti: 'coordinator-ticket-0001',
     });
@@ -6582,7 +6535,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const pairCount = FakeWebSocketPair.pairs.length;
     const lateAdmission = room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'late-coordinator',
         jti: 'late-coordinator-ticket-0001',
       }),
@@ -6595,226 +6548,6 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     expect(JSON.parse(String(rejected.body))).toEqual({ error: 'PRO_ROOM_DECOMMISSIONED' });
     expect(FakeWebSocketPair.pairs).toHaveLength(pairCount);
     expect([...state.storage.data.keys()]).toEqual(['proRoomDecommissioned']);
-  });
-
-  it('rejects the legacy coordinator developer-dispatch route without forwarding frames', async () => {
-    const state = new FakeDurableObjectState();
-    const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
-    await room.fetch(
-      await proWsRequest({
-        role: 'coordinator',
-        participantId: 'coordinator-device',
-        presenceIncarnationId: 'presence-incarnation-0001',
-        jti: 'coordinator-ticket-0001',
-      }),
-    );
-    const coordinator = lastServer();
-    const frame = {
-      type: 'developer-command',
-      version: 2,
-      roomCode: '000001',
-      coordinatorEpoch: 1,
-      commandId: 'cmd_1234567890123456789012',
-      expiresAtMs: Date.now() + 30_000,
-      expected: {
-        queueItemId: '11111111-1111-4111-8111-111111111111',
-        playlistRevision: 3,
-        playbackRevision: 7,
-      },
-      command: {
-        type: 'set_effects',
-        effects: {
-          reverb: { mixPercent: 40, decaySeconds: 1 },
-          equalizer: { bandsDb: [0, -2, 0, 4, 6] },
-          virtualBass: { strengthPercent: 60 },
-          virtualSurround: { widthPercent: 120 },
-        },
-      },
-    };
-    const dispatch = (presenceIncarnationId: string) =>
-      room.fetch(
-        new Request('https://signaling.internal/internal/developer/v1/dispatch', {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            'x-mxqr-pro-room-code': '000001',
-            'x-mxqr-pro-room-generation': '0',
-          },
-          body: JSON.stringify({
-            roomCode: '000001',
-            coordinatorEpoch: 1,
-            coordinatorParticipantId: 'coordinator-device',
-            coordinatorPresenceIncarnationId: presenceIncarnationId,
-            developerControlVersion: 2,
-            frame,
-          }),
-        }),
-      );
-
-    const initialSentCount = coordinator.sent.length;
-    const accepted = await dispatch('presence-incarnation-0001');
-    expect(accepted.status).toBe(409);
-    expect(JSON.parse(String(accepted.body))).toEqual({ error: 'PRO_COORDINATOR_REMOVED' });
-    expect(coordinator.sent).toHaveLength(initialSentCount);
-
-    const sentCount = coordinator.sent.length;
-    const rejected = await dispatch('presence-incarnation-stale');
-    expect(rejected.status).toBe(409);
-    expect(coordinator.sent).toHaveLength(sentCount);
-  });
-
-  it('rejects the legacy v3 next-command route without forwarding frames', async () => {
-    const state = new FakeDurableObjectState();
-    const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
-    await room.fetch(
-      await proWsRequest({
-        role: 'coordinator',
-        participantId: 'coordinator-device',
-        presenceIncarnationId: 'presence-incarnation-0001',
-        jti: 'coordinator-ticket-0001',
-      }),
-    );
-    const coordinator = lastServer();
-    const frame = {
-      type: 'developer-command',
-      version: 3,
-      roomCode: '000001',
-      coordinatorEpoch: 1,
-      commandId: 'cmd_1234567890123456789012',
-      expiresAtMs: Date.now() + 30_000,
-      expected: {
-        queueItemId: '11111111-1111-4111-8111-111111111111',
-        playlistRevision: 3,
-        playbackRevision: 7,
-      },
-      command: { type: 'next' },
-    };
-    const accepted = await room.fetch(
-      new Request('https://signaling.internal/internal/developer/v1/dispatch', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-mxqr-pro-room-code': '000001',
-          'x-mxqr-pro-room-generation': '0',
-        },
-        body: JSON.stringify({
-          roomCode: '000001',
-          coordinatorEpoch: 1,
-          coordinatorParticipantId: 'coordinator-device',
-          coordinatorPresenceIncarnationId: 'presence-incarnation-0001',
-          developerControlVersion: 3,
-          frame,
-        }),
-      }),
-    );
-
-    expect(accepted.status).toBe(409);
-    expect(JSON.parse(String(accepted.body))).toEqual({ error: 'PRO_COORDINATOR_REMOVED' });
-    expect(sent(coordinator)).not.toContainEqual(frame);
-  });
-
-  it('rejects the legacy coordinator invalidation route before parsing or forwarding', async () => {
-    const state = new FakeDurableObjectState();
-    const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
-    await room.fetch(
-      await proWsRequest({
-        role: 'coordinator',
-        participantId: 'coordinator-device',
-        presenceIncarnationId: 'presence-incarnation-0001',
-        jti: 'coordinator-ticket-0001',
-      }),
-    );
-    const coordinator = lastServer();
-    const frame = {
-      type: 'developer-invalidation',
-      version: 1,
-      roomCode: '000001',
-      coordinatorEpoch: 1,
-      revision: 9,
-      playlistRevision: 4,
-    };
-    const addition = {
-      type: 'pro-queue-addition',
-      version: 1,
-      roomCode: '000001',
-      coordinatorEpoch: 1,
-      playlistRevision: 4,
-      eventId: 'qa_000001_4_9',
-      actorName: 'Studio bot',
-      count: 25,
-      firstTitle: 'Gangnam Style',
-    };
-    const invalidate = (
-      presenceIncarnationId: string,
-      nextFrame: unknown = frame,
-      nextAddition: unknown = undefined,
-    ) =>
-      room.fetch(
-        new Request('https://signaling.internal/internal/developer/v1/invalidate', {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            'x-mxqr-pro-room-code': '000001',
-            'x-mxqr-pro-room-generation': '0',
-          },
-          body: JSON.stringify({
-            roomCode: '000001',
-            coordinatorEpoch: 1,
-            coordinatorParticipantId: 'coordinator-device',
-            coordinatorPresenceIncarnationId: presenceIncarnationId,
-            developerControlVersion: 1,
-            frame: nextFrame,
-            ...(nextAddition === undefined ? {} : { addition: nextAddition }),
-          }),
-        }),
-      );
-
-    const initialSentCount = coordinator.sent.length;
-    const accepted = await invalidate('presence-incarnation-0001');
-    expect(accepted.status).toBe(409);
-    expect(JSON.parse(String(accepted.body))).toEqual({ error: 'PRO_COORDINATOR_REMOVED' });
-    expect(coordinator.sent).toHaveLength(initialSentCount);
-
-    const withAddition = await invalidate('presence-incarnation-0001', frame, addition);
-    expect(withAddition.status).toBe(409);
-    expect(coordinator.sent).toHaveLength(initialSentCount);
-
-    const sentCount = coordinator.sent.length;
-    const stale = await invalidate('presence-incarnation-stale');
-    expect(stale.status).toBe(409);
-    expect(coordinator.sent).toHaveLength(sentCount);
-
-    const malformed = await invalidate('presence-incarnation-0001', {
-      ...frame,
-      unexpected: true,
-    });
-    expect(malformed.status).toBe(409);
-    expect(coordinator.sent).toHaveLength(sentCount);
-
-    const malformedAddition = await invalidate('presence-incarnation-0001', frame, {
-      ...addition,
-      actorName: 'x'.repeat(31),
-    });
-    expect(malformedAddition.status).toBe(409);
-    expect(coordinator.sent).toHaveLength(sentCount);
-
-    const malformedTitle = await invalidate('presence-incarnation-0001', frame, {
-      ...addition,
-      firstTitle: 'bad\u202ename',
-    });
-    expect(malformedTitle.status).toBe(409);
-    expect(coordinator.sent).toHaveLength(sentCount);
-
-    const sendAttempts: unknown[] = [];
-    const originalSend = coordinator.send.bind(coordinator);
-    coordinator.send = (raw: string) => {
-      sendAttempts.push(JSON.parse(raw));
-      throw new Error('socket send failed');
-    };
-    const failedInvalidation = await invalidate('presence-incarnation-0001', frame, addition);
-    expect(failedInvalidation.status).toBe(409);
-    expect(sendAttempts).toEqual([]);
-    coordinator.send = originalSend;
   });
 
   it('refuses a member list and an event of an earlier epoch that arrive late', async () => {
@@ -6871,7 +6604,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-one',
         jti: 'coordinator-ticket-0001',
       }),
@@ -6888,7 +6621,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
 
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-two',
         coordinatorEpoch: 2,
         jti: 'coordinator-ticket-0002',
@@ -6917,7 +6650,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'pin-owner',
         presenceIncarnationId: 'pin-owner-incarnation01',
         ticketSequence: 1,
@@ -6938,7 +6671,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
 
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'pin-owner',
         coordinatorEpoch: 2,
         presenceIncarnationId: 'pin-owner-incarnation01',
@@ -6978,7 +6711,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-one',
         jti: 'coordinator-ticket-0001',
       }),
@@ -7012,7 +6745,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-one',
         jti: 'coordinator-ticket-0001',
       }),
@@ -7091,7 +6824,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-one',
         jti: 'coordinator-high-water',
       }),
@@ -7138,7 +6871,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const state = new FakeDurableObjectState();
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     const delayed = await proWsRequest({
-      role: 'coordinator',
+      role: 'member',
       participantId: 'sequenced-coordinator',
       presenceIncarnationId: 'presence-incarnation-old1',
       ticketSequence: 1,
@@ -7146,7 +6879,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'sequenced-coordinator',
         presenceIncarnationId: 'presence-incarnation-new2',
         ticketSequence: 2,
@@ -7167,7 +6900,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'hibernated-coordinator',
         ticketSequence: 1,
         jti: 'hibernated-host-ticket-01',
@@ -7217,7 +6950,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'coordinator-one',
         jti: 'coordinator-ticket-0001',
       }),
@@ -7286,6 +7019,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       participantId: 'rehydrated-coordinator',
       displayName: 'Peer 0',
       coordinatorEpoch: 1,
+      presenceRevision: 1,
       ticketJti: 'rehydrated-coordinator-ticket',
       presenceIncarnationId: 'rehydrated-coordinator-presence',
       ticketSequence: 1,
@@ -7303,6 +7037,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
         participantId: `rehydrated-member-${index}`,
         displayName: `Peer ${index + 1}`,
         coordinatorEpoch: 1,
+        presenceRevision: 1,
         ticketJti: `rehydrated-member-ticket-${index}`,
         presenceIncarnationId: `rehydrated-member-presence-${index}`,
         ticketSequence: 1,
@@ -7327,7 +7062,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const state = new FakeDurableObjectState();
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     const oldRequest = await proWsRequest({
-      role: 'coordinator',
+      role: 'member',
       participantId: 'same-coordinator',
       jti: 'older-coordinator-ticket',
       iat: now - 10,
@@ -7337,7 +7072,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const first = lastServer();
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'same-coordinator',
         jti: 'newer-coordinator-ticket',
         ticketSequence: 2,
@@ -7393,6 +7128,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       participantId: 'hidden-name-member',
       displayName: '\u3164',
       coordinatorEpoch: 1,
+      presenceRevision: 1,
       ticketJti: 'hidden-name-ticket-00001',
       presenceIncarnationId: 'hidden-name-presence-0001',
       ticketSequence: 1,
@@ -7427,6 +7163,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       participantId: 'old-coordinator',
       displayName: 'Old peer 0',
       coordinatorEpoch: 1,
+      presenceRevision: 1,
       ticketJti: 'old-coordinator-ticket01',
       presenceIncarnationId: 'old-coordinator-presence1',
       ticketSequence: 1,
@@ -7443,6 +7180,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       participantId: 'old-member',
       displayName: 'Old peer 1',
       coordinatorEpoch: 1,
+      presenceRevision: 1,
       ticketJti: 'old-member-ticket-0001',
       presenceIncarnationId: 'old-member-presence-0001',
       ticketSequence: 1,
@@ -7453,7 +7191,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
     await room.fetch(
       await proWsRequest({
-        role: 'coordinator',
+        role: 'member',
         participantId: 'current-coordinator',
         coordinatorEpoch: 2,
         jti: 'current-coordinator-ticket',
@@ -8126,14 +7864,16 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       });
       const binding = {
         getByName: vi.fn(() => ({
-          fetch: async (request: Request) => {
-            if (request.method === 'HEAD') return new originalResponse(null, { status: 404 });
+          fetch: async () => {
             if (delayMaintenance) {
               markMaintenanceEntered();
               await maintenanceGate;
             }
-            return originalResponse.json({
-              serviceStatus: { enabled: false, revision: 0, updatedAt: null, activatedAt: null },
+            return maintenanceControlResponse({
+              enabled: false,
+              revision: 0,
+              updatedAt: null,
+              activatedAt: null,
             });
           },
         })),
@@ -10551,29 +10291,29 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       return meta;
     };
 
-    // Release the cleanup only once the reconnect waits in the admission
-    // queue, so the host reclaims the room first however many reads the
-    // pending-auth path awaits before admission.
-    const admission = room as unknown as {
-      enqueueHostAdmission<T>(task: () => Promise<T>): Promise<T>;
-    };
-    const originalEnqueueHostAdmission = admission.enqueueHostAdmission.bind(room);
-    let markReconnectQueued!: () => void;
-    const reconnectQueued = new Promise<void>((resolve) => {
-      markReconnectQueued = resolve;
-    });
-    admission.enqueueHostAdmission = (task) => {
-      const queued = originalEnqueueHostAdmission(task);
-      markReconnectQueued();
-      return queued;
-    };
-
     guest.close();
     const cleanup = room.webSocketClose(guest);
     await cleanupEntered;
 
     await room.fetch(wsRequest('123456', 'host', 'host-1'));
     const reconnectedHost = lastServer();
+    // Release the cleanup only once the reconnect waits in the admission
+    // queue, so the host reclaims the room first however many reads the
+    // pending-auth path awaits before admission.
+    const admission = room as unknown as {
+      enqueueStandardAdmission<T>(task: () => Promise<T>): Promise<T>;
+    };
+    const originalEnqueueStandardAdmission = admission.enqueueStandardAdmission.bind(room);
+    let markReconnectQueued!: () => void;
+    const reconnectQueued = new Promise<void>((resolve) => {
+      markReconnectQueued = resolve;
+    });
+    admission.enqueueStandardAdmission = (task) => {
+      const queued = originalEnqueueStandardAdmission(task);
+      markReconnectQueued();
+      return queued;
+    };
+
     const reconnect = room.webSocketMessage(
       reconnectedHost,
       JSON.stringify({
@@ -14078,9 +13818,11 @@ describe('Standard signaling App build floor (forced update)', () => {
                 },
               });
             }
-            if (request.method === 'HEAD') return new originalResponse(null, { status: 404 });
-            return originalResponse.json({
-              serviceStatus: { enabled: false, revision: 0, updatedAt: null, activatedAt: null },
+            return maintenanceControlResponse({
+              enabled: false,
+              revision: 0,
+              updatedAt: null,
+              activatedAt: null,
             });
           }),
         })),
@@ -14411,11 +14153,11 @@ describe('PRO signaling fail-static maintenance gate', () => {
       const path = new URL(request.url).pathname;
       if (path === ABUSE_RATE_CONSUME_PATH) {
         const body = (await request.json()) as { limit: number; windowMs: number };
-        return originalResponse.json({
+        return abuseRateControlResponse({
           allowed: true,
           limit: body.limit,
           remaining: body.limit - 1,
-          resetAtMs: Date.now() + body.windowMs,
+          resetAtMs: Math.ceil((Date.now() + 1) / body.windowMs) * body.windowMs,
           retryAfterSeconds: 0,
         });
       }

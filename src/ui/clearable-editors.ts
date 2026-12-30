@@ -173,12 +173,29 @@ function clearContentEditorAsEdit(editor: HTMLElement): boolean {
   return true;
 }
 
+/** The same for a plain field, whose text a range cannot select. */
+function clearFieldAsEdit(field: HTMLInputElement | HTMLTextAreaElement): boolean {
+  const ownerDocument = field.ownerDocument;
+  if (ownerDocument.activeElement !== field) return false;
+  if (typeof ownerDocument.execCommand !== 'function') return false;
+  try {
+    field.select();
+    ownerDocument.execCommand('delete', false);
+  } catch {
+    return false;
+  }
+  if (field.value !== '') return false;
+  // Ends the delete's typing step, like the caret above.
+  field.select();
+  return true;
+}
+
 function clearEditor(editor: ClearableEditor): void {
   if (!isClearableEditor(editor)) return;
 
   focusWithoutScrolling(editor);
   if (isInputElement(editor) || isTextAreaElement(editor)) {
-    editor.value = '';
+    if (!clearFieldAsEdit(editor)) editor.value = '';
   } else if (!clearContentEditorAsEdit(editor)) {
     editor.replaceChildren();
   }

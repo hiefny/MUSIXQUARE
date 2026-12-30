@@ -62,7 +62,7 @@ import { initLocalOutputRejoin } from '../local-output-rejoin.ts';
 import {
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
-  setPlaybackSystemAudioPlaying,
+  claimPlaybackOwner,
   setPlaybackYouTubePaused,
   setPlaybackYouTubePlaying,
 } from '../ownership.ts';
@@ -350,7 +350,7 @@ describe('background-return Sync matrix', () => {
 
   it.each(rooms)('%s system audio performs no Sync on return', async (room) => {
     arrange(room, 'youtube', 'guest', 'playing');
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     guard = installApp();
 
     await returnFromBackground(5_000);

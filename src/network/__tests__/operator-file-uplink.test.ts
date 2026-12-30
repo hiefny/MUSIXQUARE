@@ -16,6 +16,7 @@ import type {
   DataConnection,
   StandardOperatorFileUplinkProgress,
 } from '../../types/index.ts';
+import type { FileNotAdded } from '../../ui/files-not-added.ts';
 import { t } from '../../i18n/index.ts';
 import { cancelProRoomUpload, getProRoomUploadRows } from '../../pro-room/active-upload-queue.ts';
 import {
@@ -27,13 +28,25 @@ import {
 import { handleData, resetInboundRateLimit } from '../protocol.ts';
 import { initStandardOperatorFileUplink } from '../operator-file-uplink.ts';
 import { readUploadedOriginal, uploadStandardOperatorFiles } from '../operator-file-uplink-port.ts';
+import { administratorCapabilities } from './__helpers__/administrator-capabilities.ts';
 
 const hostStoppedAnswering = vi.hoisted(() => ({ value: false }));
 vi.mock('../host-presence.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../host-presence.ts')>();
-  const refuseHostCommand: typeof actual.refuseHostCommand = (...args) =>
-    hostStoppedAnswering.value || actual.refuseHostCommand(...args);
-  return { ...actual, refuseHostCommand };
+  const getHostPresence: typeof actual.getHostPresence = () =>
+    hostStoppedAnswering.value ? 'unresponsive' : actual.getHostPresence();
+  return { ...actual, getHostPresence };
+});
+
+/** The files that each window for files that were not added names. */
+const windows = vi.hoisted((): { shown: (readonly FileNotAdded[])[] } => ({ shown: [] }));
+vi.mock('../../ui/files-not-added.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../ui/files-not-added.ts')>();
+  const showFilesNotAdded: typeof actual.showFilesNotAdded = async (files) => {
+    windows.shown.push(files);
+    return { action: 'ok' };
+  };
+  return { ...actual, showFilesNotAdded };
 });
 
 const REQUEST_ID = '10000000-0000-4000-8000-000000000001';
@@ -68,6 +81,7 @@ function makeConnectedPeer(conn: DataConnection, isOp = true): ConnectedPeer {
     label: conn.peer,
     conn,
     isOp,
+    roomCapabilities: isOp ? administratorCapabilities() : [],
     preloadedQueueItemIds: new Set(),
     status: 'connected',
     isDataTarget: true,
@@ -160,6 +174,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   resetState();
+  windows.shown = [];
 });
 
 afterEach(() => {
@@ -364,6 +379,65 @@ describe('standard operator file uplink host receiver', () => {
     expect(order).toEqual(['playlist-commit', 'complete-ack']);
     expect(sentStatuses(send).at(-1)).toMatchObject({ status: 'complete', loaded: 3, total: 3 });
     off();
+  });
+
+  it('joins several hundred chunks in order from pieces the browser holds', async () => {
+    const { conn, send } = makeConnection('admin-long');
+    enterHost([{ conn }]);
+    const receipt: { file: File | null } = { file: null };
+    const off = bus.on('standard-room:operator-file-received', (file, acknowledge) => {
+      receipt.file = file;
+      acknowledge(true);
+    });
+    const NativeFile = File;
+    let parts: readonly BlobPart[] = [];
+    vi.stubGlobal(
+      'File',
+      class extends NativeFile {
+        constructor(bits: BlobPart[], name: string, options?: FilePropertyBag) {
+          super(bits, name, options);
+          if (bits.length > 0) parts = [...bits];
+        }
+      },
+    );
+    onTestFinished(() => {
+      vi.stubGlobal('File', NativeFile);
+      off();
+    });
+
+    const total = 400;
+    const size = (total - 1) * CHUNK_SIZE + 123;
+    const byteAt = (index: number, offset: number): number => (index * 7 + offset * 31) % 251;
+    await handleData(startMessage(size), conn);
+    // The transport may use its buffer again as soon as a chunk is handed over.
+    const inbound = new Uint8Array(CHUNK_SIZE);
+    for (let chunkIndex = 0; chunkIndex < total; chunkIndex++) {
+      const length = chunkIndex === total - 1 ? 123 : CHUNK_SIZE;
+      for (let offset = 0; offset < length; offset++) inbound[offset] = byteAt(chunkIndex, offset);
+      await handleData(
+        {
+          type: MSG.OPERATOR_FILE_UPLOAD_CHUNK,
+          requestId: REQUEST_ID,
+          sessionId: SESSION_ID,
+          chunkIndex,
+          chunk: inbound.subarray(0, length),
+        },
+        conn,
+      );
+    }
+    await handleData(
+      { type: MSG.OPERATOR_FILE_UPLOAD_FINISH, requestId: REQUEST_ID, sessionId: SESSION_ID },
+      conn,
+    );
+
+    expect(sentStatuses(send).at(-1)).toMatchObject({ status: 'complete', loaded: size });
+    expect(parts).toHaveLength(total);
+    expect(parts.every((part) => part instanceof Blob)).toBe(true);
+    const bytes = new Uint8Array(await receipt.file!.arrayBuffer());
+    expect(bytes.byteLength).toBe(size);
+    expect(
+      bytes.findIndex((byte, at) => byte !== byteAt(Math.floor(at / CHUNK_SIZE), at % CHUNK_SIZE)),
+    ).toBe(-1);
   });
 
   it('rejects a FINISH that arrives before the last chunk as a protocol error', async () => {
@@ -1074,28 +1148,92 @@ describe('standard operator file uplink sender', () => {
     },
   );
 
+  it('names what it leaves out of a selection, and says only how many came in', async () => {
+    const { conn, messages, inboundDeliveries } = makeAcknowledgingUploadHost('host-left-out');
+    enterOperatorGuest(conn);
+    const oversized = new File([new Uint8Array([1])], 'too-large.flac', { type: 'audio/flac' });
+    Object.defineProperty(oversized, 'size', { value: 200 * 1024 * 1024 + 1 });
+    const audio = (name: string) => new File([new Uint8Array([1])], name, { type: 'audio/mpeg' });
+    const cover = new File([new Uint8Array([1])], 'cover.jpg', { type: 'image/jpeg' });
+    const toasts: unknown[] = [];
+    const offToast = bus.on('ui:show-toast', (...toast) => toasts.push(toast));
+
+    await uploadStandardOperatorFiles([oversized, audio('one.mp3'), audio('two.mp3')], [cover]);
+    await uploadStandardOperatorFiles([audio('three.mp3')]);
+    await uploadStandardOperatorFiles([new File([], 'empty.flac', { type: 'audio/flac' })]);
+    await Promise.all(inboundDeliveries);
+    offToast();
+
+    expect(
+      messages
+        .filter((message) => message.type === MSG.OPERATOR_FILE_UPLOAD_START)
+        .map((message) => message.name),
+    ).toEqual(['one.mp3', 'two.mp3', 'three.mp3']);
+    expect(windows.shown).toEqual([
+      [
+        { name: 'cover.jpg', reason: 'unsupported' },
+        { name: 'too-large.flac', reason: 'tooLarge' },
+      ],
+      [{ name: 'empty.flac', reason: 'empty' }],
+    ]);
+    expect(toasts).toEqual([
+      [t('toast.added_tracks', { count: 2 })],
+      [t('toast.added_tracks', { count: 1 })],
+    ]);
+  });
+
+  it('names the files over the length of a playlist and sends the others', async () => {
+    const { conn, messages } = makeAcknowledgingUploadHost('host-over-1000', () => false);
+    enterOperatorGuest(conn);
+    const upload = uploadStandardOperatorFiles(
+      Array.from(
+        { length: 1002 },
+        (_, index) => new File([new Uint8Array([1])], `${index}.mp3`, { type: 'audio/mpeg' }),
+      ),
+    );
+
+    expect(windows.shown).toEqual([
+      [
+        { name: '1000.mp3', reason: 'playlistFull' },
+        { name: '1001.mp3', reason: 'playlistFull' },
+      ],
+    ]);
+    expect(messages[0]).toMatchObject({ fileCount: 1000 });
+    setState('network.appRole', 'idle');
+    await upload;
+  });
+
+  it('sends a file whose name starts or ends with a space under the name without it', async () => {
+    const { conn, messages, inboundDeliveries } = makeAcknowledgingUploadHost('host-spaces');
+    enterOperatorGuest(conn);
+
+    await uploadStandardOperatorFiles([
+      new File([new Uint8Array([1])], ' 01 Intro.mp3 ', { type: 'audio/mpeg' }),
+    ]);
+    await Promise.all(inboundDeliveries);
+
+    expect(
+      messages.find((message) => message.type === MSG.OPERATOR_FILE_UPLOAD_START),
+    ).toMatchObject({ name: '01 Intro.mp3', size: 1, mime: 'audio/mpeg' });
+    expect(
+      messages.find((message) => message.type === MSG.OPERATOR_FILE_UPLOAD_BATCH_COMPLETE),
+    ).toMatchObject({ committedCount: 1 });
+  });
+
   it('reports sender-side validation failures instead of silently dropping the file', async () => {
     const { conn, send } = makeConnection('host-invalid');
     enterOperatorGuest(conn);
-    const oversized = new File([new Uint8Array([1])], 'too-large.flac', {
-      type: 'audio/flac',
-    });
-    Object.defineProperty(oversized, 'size', { value: 200 * 1024 * 1024 + 1 });
+    const unnamed = new File([new Uint8Array([1])], ' ', { type: 'audio/flac' });
     const progress: StandardOperatorFileUplinkProgress[] = [];
     const off = bus.on('standard-room:operator-file-uplink-progress', (value) => {
       if (value.direction === 'send') progress.push(value);
     });
 
-    await uploadStandardOperatorFiles([oversized]);
+    await uploadStandardOperatorFiles([unnamed]);
 
     expect(send).not.toHaveBeenCalled();
-    expect(progress.at(-1)).toMatchObject({
-      phase: 'error',
-      fileName: 'too-large.flac',
-      loaded: 0,
-      total: 200 * 1024 * 1024 + 1,
-      code: 'file-too-large',
-    });
+    expect(progress.at(-1)).toMatchObject({ phase: 'error', loaded: 0, code: 'invalid-file' });
+    expect(windows.shown).toEqual([[{ name: unnamed.name, reason: 'unsupported' }]]);
     off();
   });
 
@@ -1471,12 +1609,95 @@ describe('standard operator file uplink sender', () => {
       await first;
       await Promise.all(inboundDeliveries);
       expect(getProRoomUploadRows()).toEqual([]);
+      expect(windows.shown).toEqual([[{ name: 'two.mp3', reason: 'hostSilent' }]]);
     } finally {
       hostStoppedAnswering.value = false;
     }
   });
 
-  it('leaves the notice why the last file failed on screen', async () => {
+  it.each([
+    { online: true, reason: 'hostSilent' },
+    { online: false, reason: 'offline' },
+  ])(
+    'names every waiting file when the host cannot answer ($reason)',
+    async ({ online, reason }) => {
+      const { conn, messages } = makeAcknowledgingUploadHost('host-away');
+      enterOperatorGuest(conn);
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(online);
+      onTestFinished(() => {
+        hostStoppedAnswering.value = false;
+        vi.restoreAllMocks();
+      });
+      hostStoppedAnswering.value = true;
+      await uploadStandardOperatorFiles(
+        ['one.mp3', 'two.mp3'].map(
+          (name) => new File([new Uint8Array([1])], name, { type: 'audio/mpeg' }),
+        ),
+      );
+      expect(messages).toEqual([]);
+      expect(getProRoomUploadRows()).toEqual([]);
+      expect(windows.shown).toEqual([
+        [
+          { name: 'one.mp3', reason },
+          { name: 'two.mp3', reason },
+        ],
+      ]);
+    },
+  );
+
+  it.each([
+    { code: 'upload-failed', sent: 3, added: 2, reason: 'interrupted', left: ['two.mp3'] },
+    { code: 'host-busy', sent: 2, added: 1, reason: 'hostBusy', left: ['two.mp3', 'three.mp3'] },
+    {
+      code: 'queue-full',
+      sent: 2,
+      added: 1,
+      reason: 'playlistFull',
+      left: ['two.mp3', 'three.mp3'],
+    },
+  ])(
+    'ends a selection whose second file fails with $code',
+    async ({ code, sent, added, reason, left }) => {
+      let finished = 0;
+      const { conn, messages, inboundDeliveries } = makeAcknowledgingUploadHost(
+        'host-second-refused',
+        (finish) => {
+          if (++finished !== 2) return true;
+          queueInboundData(
+            {
+              type: MSG.OPERATOR_FILE_UPLOAD_STATUS,
+              requestId: finish.requestId,
+              sessionId: finish.sessionId,
+              status: 'rejected',
+              loaded: 0,
+              total: 1,
+              code,
+            },
+            conn,
+            inboundDeliveries,
+          );
+          return false;
+        },
+      );
+      enterOperatorGuest(conn);
+      const toasts: string[] = [];
+      const offToast = bus.on('ui:show-toast', (text) => toasts.push(text));
+      await uploadStandardOperatorFiles(
+        ['one.mp3', 'two.mp3', 'three.mp3'].map(
+          (name) => new File([new Uint8Array([1])], name, { type: 'audio/mpeg' }),
+        ),
+      );
+      await Promise.all(inboundDeliveries);
+      offToast();
+      expect(
+        messages.filter((message) => message.type === MSG.OPERATOR_FILE_UPLOAD_START),
+      ).toHaveLength(sent);
+      expect(toasts).toEqual([t('toast.added_tracks', { count: added })]);
+      expect(windows.shown).toEqual([left.map((name) => ({ name, reason }))]);
+    },
+  );
+
+  it('says how many came in also when the last file failed', async () => {
     let finished = 0;
     const { conn, messages, inboundDeliveries } = makeAcknowledgingUploadHost(
       'host-last-refused',
@@ -1490,7 +1711,7 @@ describe('standard operator file uplink sender', () => {
             status: 'rejected',
             loaded: 0,
             total: 1,
-            code: 'queue-full',
+            code: 'upload-failed',
           },
           conn,
           inboundDeliveries,
@@ -1509,7 +1730,8 @@ describe('standard operator file uplink sender', () => {
     await Promise.all(inboundDeliveries);
     offToast();
     expect(messages.at(-1)).toMatchObject({ committedCount: 1 });
-    expect(toasts).toEqual([]);
+    expect(toasts).toEqual([t('toast.added_tracks', { count: 1 })]);
+    expect(windows.shown).toEqual([[{ name: 'two.mp3', reason: 'interrupted' }]]);
   });
 
   it('drops the waiting selections with the upload when the permission is lost', async () => {
@@ -1521,12 +1743,47 @@ describe('standard operator file uplink sender', () => {
     const first = uploadStandardOperatorFiles([audio('one.mp3')]);
     await uploadStandardOperatorFiles([audio('two.mp3')]);
     setState('network.isOperator', false);
+    setState('network.standardRoomCapabilities', null);
     setState('network.isOperator', true);
     await first;
 
     expect(
       messages.filter((message) => message.type === MSG.OPERATOR_FILE_UPLOAD_START),
     ).toHaveLength(1);
+    // The end of all rights is told by its own notice.
+    expect(windows.shown).toEqual([]);
+  });
+
+  it('names every file, also a waiting one, when only the upload permission is taken', async () => {
+    const { conn } = makeConnection('host-permission-edit');
+    enterOperatorGuest(conn);
+    const audio = (name: string) => new File([new Uint8Array([1])], name, { type: 'audio/mpeg' });
+
+    const first = uploadStandardOperatorFiles([audio('one.mp3'), audio('two.mp3')]);
+    await uploadStandardOperatorFiles([audio('three.mp3')]);
+    setState('network.standardRoomCapabilities', ['effects.control']);
+    await first;
+
+    expect(windows.shown).toEqual([
+      ['one.mp3', 'two.mp3', 'three.mp3'].map((name) => ({ name, reason: 'permission' })),
+    ]);
+    expect(getProRoomUploadRows()).toEqual([]);
+  });
+
+  it.each([
+    { left: true, named: [] },
+    { left: false, named: [[{ name: 'one.mp3', reason: 'interrupted' }]] },
+  ])('opens no window for whoever left the room (left: $left)', async ({ left, named }) => {
+    const { conn } = makeConnection('host-gone');
+    enterOperatorGuest(conn);
+    const upload = uploadStandardOperatorFiles([
+      new File([new Uint8Array([1])], 'one.mp3', { type: 'audio/mpeg' }),
+    ]);
+    setState('network.isIntentionalDisconnect', left);
+    setState('network.hostConn', null);
+    await upload;
+
+    expect(windows.shown).toEqual(named);
   });
 
   it('completes a large selection although the host answers with more frames than one burst', async () => {

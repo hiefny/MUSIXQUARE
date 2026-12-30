@@ -1,4 +1,5 @@
 import { normalizeAccountNickname } from './account-nickname.ts';
+import { base64UrlEncode as bytesToBase64Url, constantTimeEqual } from './pro-room-crypto.ts';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false });
@@ -56,12 +57,6 @@ const ASSERTION_VERSION = 1;
 const ASSERTION_TTL_SECONDS = 60;
 const ASSERTION_CLOCK_SKEW_SECONDS = 30;
 
-function bytesToBase64Url(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
 function base64UrlToBytes(value: unknown): Uint8Array | null {
   if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value)) return null;
   try {
@@ -71,16 +66,6 @@ function base64UrlToBytes(value: unknown): Uint8Array | null {
   } catch {
     return null;
   }
-}
-
-function constantTimeEqual(left: unknown, right: unknown): boolean {
-  if (typeof left !== 'string' || typeof right !== 'string') return false;
-  let difference = left.length ^ right.length;
-  const length = Math.max(left.length, right.length);
-  for (let index = 0; index < length; index += 1) {
-    difference |= (left.charCodeAt(index) || 0) ^ (right.charCodeAt(index) || 0);
-  }
-  return difference === 0;
 }
 
 async function hmacBytes(secret: string, purpose: string, value: string): Promise<Uint8Array> {
@@ -207,22 +192,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
-function validatePayload(
-  value: unknown,
+const DELETION_PAYLOAD_KEYS = [
+  'accountSubject',
+  'aud',
+  'exp',
+  'iat',
+  'peerId',
+  'role',
+  'roomCode',
+  'v',
+];
+const ACCOUNT_PAYLOAD_KEYS = [...DELETION_PAYLOAD_KEYS, 'nickname'].sort();
+
+/** The checks both assertions share. Each audience has its own exact set of keys. */
+function validateSharedPayload(
+  value: Record<string, unknown>,
+  audience: string,
+  expectedKeys: readonly string[],
   options: StandardRoomAssertionOptions,
-): VerifiedStandardRoomAssertion | null {
-  if (!isRecord(value)) return null;
-  const expectedKeys = [
-    'accountSubject',
-    'aud',
-    'exp',
-    'iat',
-    'nickname',
-    'peerId',
-    'role',
-    'roomCode',
-    'v',
-  ];
+): VerifiedStandardRoomDeletionAssertion | null {
   const keys = Object.keys(value).sort();
   if (
     keys.length !== expectedKeys.length ||
@@ -234,15 +222,13 @@ function validatePayload(
     typeof options.nowSeconds === 'number' && Number.isSafeInteger(options.nowSeconds)
       ? options.nowSeconds
       : Math.floor(Date.now() / 1000);
-  const nickname = normalizeAccountNickname(value.nickname);
   if (
     value.v !== ASSERTION_VERSION ||
-    value.aud !== STANDARD_ROOM_ACCOUNT_ASSERTION_AUDIENCE ||
+    value.aud !== audience ||
     typeof value.roomCode !== 'string' ||
     !ROOM_CODE_RE.test(value.roomCode) ||
     typeof value.accountSubject !== 'string' ||
     !ACCOUNT_SUBJECT_RE.test(value.accountSubject) ||
-    !nickname ||
     typeof value.peerId !== 'string' ||
     !PEER_ID_RE.test(value.peerId) ||
     (value.role !== 'host' && value.role !== 'guest') ||
@@ -263,12 +249,26 @@ function validatePayload(
   return {
     roomCode: value.roomCode,
     accountSubject: value.accountSubject,
-    nickname,
     peerId: value.peerId,
     role: value.role,
     issuedAt: value.iat,
     expiresAt: value.exp,
   };
+}
+
+function validatePayload(
+  value: unknown,
+  options: StandardRoomAssertionOptions,
+): VerifiedStandardRoomAssertion | null {
+  if (!isRecord(value)) return null;
+  const shared = validateSharedPayload(
+    value,
+    STANDARD_ROOM_ACCOUNT_ASSERTION_AUDIENCE,
+    ACCOUNT_PAYLOAD_KEYS,
+    options,
+  );
+  const nickname = normalizeAccountNickname(value.nickname);
+  return shared && nickname ? { ...shared, nickname } : null;
 }
 
 /** Verify a signed assertion. Invalid/expired assertions are anonymous, never fatal. */
@@ -296,50 +296,12 @@ function validateDeletionPayload(
   options: StandardRoomAssertionOptions,
 ): VerifiedStandardRoomDeletionAssertion | null {
   if (!isRecord(value)) return null;
-  const expectedKeys = ['accountSubject', 'aud', 'exp', 'iat', 'peerId', 'role', 'roomCode', 'v'];
-  const keys = Object.keys(value).sort();
-  if (
-    keys.length !== expectedKeys.length ||
-    keys.some((key, index) => key !== expectedKeys[index])
-  ) {
-    return null;
-  }
-  const nowSeconds =
-    typeof options.nowSeconds === 'number' && Number.isSafeInteger(options.nowSeconds)
-      ? options.nowSeconds
-      : Math.floor(Date.now() / 1000);
-  if (
-    value.v !== ASSERTION_VERSION ||
-    value.aud !== STANDARD_ROOM_ACCOUNT_DELETION_ASSERTION_AUDIENCE ||
-    typeof value.roomCode !== 'string' ||
-    !ROOM_CODE_RE.test(value.roomCode) ||
-    typeof value.accountSubject !== 'string' ||
-    !ACCOUNT_SUBJECT_RE.test(value.accountSubject) ||
-    typeof value.peerId !== 'string' ||
-    !PEER_ID_RE.test(value.peerId) ||
-    (value.role !== 'host' && value.role !== 'guest') ||
-    (options?.roomCode !== undefined && value.roomCode !== options.roomCode) ||
-    (options?.peerId !== undefined && value.peerId !== options.peerId) ||
-    (options?.role !== undefined && value.role !== options.role) ||
-    typeof value.iat !== 'number' ||
-    !Number.isSafeInteger(value.iat) ||
-    typeof value.exp !== 'number' ||
-    !Number.isSafeInteger(value.exp) ||
-    value.iat > nowSeconds + ASSERTION_CLOCK_SKEW_SECONDS ||
-    value.exp <= nowSeconds ||
-    value.exp <= value.iat ||
-    value.exp - value.iat > ASSERTION_TTL_SECONDS
-  ) {
-    return null;
-  }
-  return {
-    roomCode: value.roomCode,
-    accountSubject: value.accountSubject,
-    peerId: value.peerId,
-    role: value.role,
-    issuedAt: value.iat,
-    expiresAt: value.exp,
-  };
+  return validateSharedPayload(
+    value,
+    STANDARD_ROOM_ACCOUNT_DELETION_ASSERTION_AUDIENCE,
+    DELETION_PAYLOAD_KEYS,
+    options,
+  );
 }
 
 /** Verify only deletion-audience assertions; normal attach tokens always fail. */

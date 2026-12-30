@@ -134,14 +134,6 @@ const STANDARD_HOST_CAPABILITIES = new Set<RoomCapability>([
   'members.manage',
   'chat.notice',
   'room.configure',
-  'coordinator.eligible',
-]);
-
-const STANDARD_OPERATOR_CAPABILITIES = new Set<RoomCapability>([
-  'media.add',
-  'playback.control',
-  'effects.control',
-  'asset.upload',
 ]);
 
 function createIdleRoomContext(): RoomContext {
@@ -158,6 +150,29 @@ function createIdleRoomContext(): RoomContext {
 
 export function getRoomContext(): Readonly<RoomContext> {
   return getState('room.context');
+}
+
+/**
+ * Whether two readings of the room name the same visit to the same room. Work
+ * that finishes late keeps the room it started in and compares it with the
+ * room of now; what else it depends on (the connection, the track, a right)
+ * stays its own condition.
+ */
+export function isSameRoom(
+  left: Pick<RoomContext, 'kind' | 'roomId' | 'epoch'>,
+  right: Pick<RoomContext, 'kind' | 'roomId' | 'epoch'>,
+): boolean {
+  return left.kind === right.kind && left.roomId === right.roomId && left.epoch === right.epoch;
+}
+
+/**
+ * Whether a frame came over this guest's own connection to the host. The host
+ * has no such connection, so what only a host may send is never taken there.
+ * (youtube/sync.ts also asks that the connection is open.)
+ */
+export function isHostBroadcast(conn: DataConnection | undefined): boolean {
+  const hostConn = getState('network.hostConn');
+  return !!hostConn && conn === hostConn;
 }
 
 // Account reconciliation owns when a PRO projection is unresolved. Tie its
@@ -317,14 +332,12 @@ export function markStandardRoomAuthorityConfirmed(conn: DataConnection): void {
 
 /**
  * Capabilities a standard-room host can ever project to a guest (the owner's
- * other verified device receives all of them). Physical transport roles
- * (system audio, coordinator) stay on the host's own tab, so a guest's answer
- * for them never depends on a pending grant.
+ * other verified device receives all of them). Sharing system audio stays on
+ * the host's own tab, so a guest's answer for it never depends on a pending
+ * grant.
  */
 const STANDARD_GUEST_GRANTABLE_CAPABILITIES = new Set<RoomCapability>(
-  [...STANDARD_HOST_CAPABILITIES].filter(
-    (capability) => capability !== 'system-audio.publish' && capability !== 'coordinator.eligible',
-  ),
+  [...STANDARD_HOST_CAPABILITIES].filter((capability) => capability !== 'system-audio.publish'),
 );
 
 /**
@@ -337,9 +350,7 @@ export function roomCapabilityStatus(capability: RoomCapability): 'granted' | 'd
   if (hasRoomCapability(capability)) return 'granted';
   const context = getRoomContext();
   if (context.kind === 'pro') {
-    return capability !== 'coordinator.eligible' && pendingProAuthorityContexts.has(context)
-      ? 'pending'
-      : 'denied';
+    return pendingProAuthorityContexts.has(context) ? 'pending' : 'denied';
   }
   // The physical standard host owns its own answer.
   if (!isStandardRoomMember()) return 'denied';
@@ -379,10 +390,6 @@ export function verifyPeerCapability(
   );
   if (!peer) return false;
 
-  if (getRoomContext().kind === 'pro') {
-    return peer.roomCapabilities?.includes(capability) === true;
-  }
-  if (!peer.isOp) return false;
-  if (peer.roomCapabilities) return peer.roomCapabilities.includes(capability);
-  return STANDARD_OPERATOR_CAPABILITIES.has(capability);
+  if (getRoomContext().kind !== 'pro' && !peer.isOp) return false;
+  return peer.roomCapabilities?.includes(capability) === true;
 }

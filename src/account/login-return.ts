@@ -8,6 +8,7 @@
  * ownership.
  */
 
+import { createRandomUuid } from '../core/random-id.ts';
 import { accountStorage } from './account-storage.ts';
 
 const MAX_AGE_MS = 10 * 60 * 1000;
@@ -170,17 +171,6 @@ function clearAttempt(attemptId: string): void {
   }
 }
 
-function createAttemptId(): string {
-  try {
-    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-  } catch {
-    // Fall through to a non-authoritative correlation token.
-  }
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random()
-    .toString(36)
-    .slice(2)}`;
-}
-
 function returnPathMatchesRoom(returnTo: string, roomCode: string): boolean {
   try {
     const target = new URL(returnTo, window.location.origin);
@@ -226,7 +216,7 @@ export function rememberAccountLoginReturn(
     return null;
   }
 
-  const attemptId = createAttemptId();
+  const attemptId = createRandomUuid();
   const createdAt = Date.now();
   const sessionIntent: AccountLoginReturnIntent = {
     attemptId,

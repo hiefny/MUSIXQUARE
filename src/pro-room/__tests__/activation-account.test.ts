@@ -67,8 +67,6 @@ describe('PRO activation account confirmation', () => {
         linkText: 'pro.activation_account_switch',
       }),
     );
-    const options = mocks.dialog.mock.calls[0]?.[0];
-    expect(options).not.toHaveProperty('onSecondaryActivation');
     expect(mocks.login).not.toHaveBeenCalled();
   });
 

@@ -527,10 +527,6 @@ const FAKE_YT_INIT = `
       ready: function(fn) { if (typeof fn === 'function') fn(); },
     };
 
-    // Also mark the API as ready so the iframe loader's "already loaded" branch
-    // succeeds without waiting for onYouTubeIframeAPIReady.
-    window.isYouTubeAPIReady = true;
-
     // If the app already set onYouTubeIframeAPIReady callback, call it now.
     if (typeof window.onYouTubeIframeAPIReady === 'function') {
       try { window.onYouTubeIframeAPIReady(); } catch (e) { /* noop */ }

@@ -10,6 +10,7 @@
 
 import { fetchWithCapability, isCapabilityChallengeCancelled } from '../core/capability.ts';
 import { log } from '../core/log.ts';
+import { createRandomUuid } from '../core/random-id.ts';
 import { SYSTEM_AUDIO_SHARE_LIMIT_MS } from '../core/constants.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { armProRoomDeadline, msUntilProRoomDeadline } from '../pro-room/server-deadline.ts';
@@ -19,7 +20,7 @@ import {
   readBoundedJsonResponse,
   withRequestDeadline,
 } from '../core/request-lifetime.ts';
-import { localFirstApiEndpoints } from './api-endpoints.ts';
+import { localFirstApiEndpoints, normalizeRemoteIceServers } from './api-endpoints.ts';
 import {
   BASE_SFU_ICE_SERVERS,
   SFU_CONTROL_REQUEST_TIMEOUT_MS,
@@ -99,15 +100,13 @@ const publisherPreflights = new WeakMap<
 type ProSystemAudioSfuEvent =
   | {
       type: 'publisher-state';
-      state: 'publishing' | 'published' | 'stopped' | 'failed';
+      state: 'published' | 'stopped' | 'failed';
       descriptor: ProSystemAudioSfuPublicationDescriptor | null;
-      message?: string;
     }
   | {
       type: 'subscriber-state';
-      state: 'subscribing' | 'subscribed' | 'disconnected' | 'stopped' | 'failed';
+      state: 'subscribed' | 'disconnected' | 'stopped' | 'failed';
       descriptor: ProSystemAudioSfuPublicationDescriptor | null;
-      message?: string;
       /** On `stopped`: the subscriber ended itself at its descriptor's deadline. */
       expired?: true;
     }
@@ -231,33 +230,6 @@ function getRealtimeEndpoints(): string[] {
 
 function getTurnConfigEndpoints(): string[] {
   return localFirstApiEndpoints('/api/get-turn-config');
-}
-
-function normalizeIceServerUrls(value: unknown): string[] {
-  const urls = Array.isArray(value) ? value : [value];
-  return urls.filter(
-    (url): url is string => typeof url === 'string' && /^(stun|turn|turns):/i.test(url),
-  );
-}
-
-function normalizeRemoteIceServers(value: unknown): RTCIceServer[] {
-  if (!Array.isArray(value)) return [];
-  const result: RTCIceServer[] = [];
-  for (const item of value) {
-    if (!item || typeof item !== 'object') continue;
-    const candidate = item as Record<string, unknown>;
-    const urls = normalizeIceServerUrls(candidate.urls);
-    if (urls.length === 0) continue;
-    const server: RTCIceServer = { urls: urls.length === 1 ? urls[0] : urls };
-    if (typeof candidate.username === 'string' && candidate.username) {
-      server.username = candidate.username;
-    }
-    if (typeof candidate.credential === 'string' && candidate.credential) {
-      server.credential = candidate.credential;
-    }
-    result.push(server);
-  }
-  return result;
 }
 
 async function loadSfuRtcConfig(signal?: AbortSignal): Promise<RTCConfiguration> {
@@ -427,14 +399,6 @@ function sessionDescriptionFromInit(
   return { type: description.type, sdp: description.sdp };
 }
 
-function publicErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function randomSuffix(): string {
-  return typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : String(Date.now());
-}
-
 function safeRoomFragment(value?: string): string {
   const normalized = String(value || 'pro-room')
     .replace(/[^A-Za-z0-9_-]/g, '-')
@@ -443,11 +407,11 @@ function safeRoomFragment(value?: string): string {
 }
 
 function buildCorrelationId(prefix: string, roomId?: string): string {
-  return `${prefix}-${safeRoomFragment(roomId)}-${randomSuffix()}`.slice(0, 128);
+  return `${prefix}-${safeRoomFragment(roomId)}-${createRandomUuid()}`.slice(0, 128);
 }
 
 function buildTrackName(roomId?: string): string {
-  return `mxqr-pro-system-audio-${safeRoomFragment(roomId)}-stereo-${randomSuffix()}`.slice(
+  return `mxqr-pro-system-audio-${safeRoomFragment(roomId)}-stereo-${createRandomUuid()}`.slice(
     0,
     MAX_TRACK_NAME_LENGTH,
   );
@@ -691,11 +655,6 @@ export function stopProSystemAudioSfuSubscriber(): void {
   stopSubscriberInternal(true);
 }
 
-export function stopProSystemAudioSfu(): void {
-  stopPublisherInternal(true);
-  stopSubscriberInternal(true);
-}
-
 function ensurePublisherCurrent(epoch: number, pc: RTCPeerConnection): void {
   if (epoch !== publisherEpoch || publisherPc !== pc) {
     throw new ProSystemAudioSfuSupersededError();
@@ -743,7 +702,6 @@ async function performPublish(
       // service. A released one does, as a publish always did between its
       // publish and its commit, so the commit's recheck recovers it.
       descriptor: isHolding(heldFallback) ? null : descriptor,
-      message: 'PRO system-audio SFU publisher connection failed',
     });
     stopPublisherInternal(false);
   });
@@ -879,7 +837,6 @@ export function publishProSystemAudioSfu(
       }
     : null;
   publisherHold = hold;
-  emitEvent({ type: 'publisher-state', state: 'publishing', descriptor: null });
   const promise = performPublish(input, epoch, abortController.signal, hold, preflight)
     .catch((error) => {
       if (epoch === publisherEpoch && !(error instanceof ProSystemAudioSfuSupersededError)) {
@@ -892,7 +849,6 @@ export function publishProSystemAudioSfu(
           type: 'publisher-state',
           state: 'failed',
           descriptor: null,
-          message: publicErrorMessage(error),
         });
         stopPublisherInternal(false);
       }
@@ -984,7 +940,6 @@ export async function releaseProSystemAudioSfuPublisherHold(
       type: 'publisher-state',
       state: 'failed',
       descriptor: null,
-      message: publicErrorMessage(error),
     });
     stopPublisherInternal(false);
     throw error;
@@ -1126,7 +1081,6 @@ async function performSubscribe(
         type: 'subscriber-state',
         state: 'disconnected',
         descriptor: subscriberDescriptor,
-        message: 'PRO system-audio SFU subscriber connection interrupted',
       });
       return;
     }
@@ -1148,7 +1102,6 @@ async function performSubscribe(
       type: 'subscriber-state',
       state: 'failed',
       descriptor: active,
-      message: 'PRO system-audio SFU subscriber connection failed',
     });
     stopSubscriberInternal(false);
   });
@@ -1321,7 +1274,6 @@ export function subscribeProSystemAudioSfu(
   subscriberAbortController = abortController;
   subscriberKey = nextKey;
   subscriberDescriptor = descriptor;
-  emitEvent({ type: 'subscriber-state', state: 'subscribing', descriptor });
   const now = Date.now();
   const noticed =
     typeof timing.noticeAt === 'number' &&
@@ -1343,7 +1295,6 @@ export function subscribeProSystemAudioSfu(
           type: 'subscriber-state',
           state: 'failed',
           descriptor,
-          message: publicErrorMessage(error),
         });
         stopSubscriberInternal(false);
       }

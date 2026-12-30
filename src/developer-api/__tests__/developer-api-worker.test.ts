@@ -8,7 +8,6 @@ import developerApiWorker, {
   deriveDeveloperApiKeyDigest,
   developerApiScopes,
   expireDeveloperApiKeys,
-  isDeveloperApiRequestId,
   parseDeveloperApiKey,
 } from '../../../cloudflare/developer-api-worker.ts';
 import { actions, reads } from '../../../cloudflare/developer-api-catalog.ts';
@@ -388,8 +387,7 @@ async function createEnvironment(
   });
   return {
     env: {
-      DEVELOPER_API_MODE: options.mode ?? 'canary',
-      DEVELOPER_API_CANARY_ROOMS: ROOM_CODE,
+      DEVELOPER_API_MODE: options.mode ?? 'enabled',
       MXQR_DEVELOPER_API_KEY_PEPPER: KEY_PEPPER,
       MXQR_DEVELOPER_API_RATE_SECRET: RATE_SECRET,
       DEVELOPER_API_DB: database,
@@ -606,7 +604,7 @@ describe('Developer API read-only public Worker', () => {
     );
     expect(response.status).toBe(200);
     expect(response.headers.has('Musixquare-Version')).toBe(false);
-    expect(isDeveloperApiRequestId(response.headers.get('x-request-id'))).toBe(true);
+    expect(response.headers.get('x-request-id')).toMatch(/^req_[A-Za-z0-9_-]{22}$/);
     await expect(response.json()).resolves.toEqual({
       ok: true,
       service: 'musixquare-developer-api',
@@ -627,7 +625,7 @@ describe('Developer API read-only public Worker', () => {
     expect(response.headers.get('vary')).toBe('Musixquare-Version');
     expect(response.headers.get('x-mxqr-developer-api-version')).toBe('developer-api-version-1');
     expect(response.headers.get('x-mxqr-developer-api-facade-version')).toBe('facade-version-1');
-    expect(isDeveloperApiRequestId(response.headers.get('x-request-id'))).toBe(true);
+    expect(response.headers.get('x-request-id')).toMatch(/^req_[A-Za-z0-9_-]{22}$/);
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'room.get',
@@ -2441,6 +2439,32 @@ describe('Developer API read-only public Worker', () => {
     });
   });
 
+  it('refuses an upload in an audio type that no browser plays', async () => {
+    const setup = await createEnvironment({
+      scopeMask: developerApiScopes['media:upload'] | developerApiScopes['queue:write'],
+      facadePayload: uploadPayload(),
+      facadeStatus: 201,
+    });
+    for (const [mime, isRefused] of [
+      ['audio/x-ms-wma', true],
+      ['Audio/MIDI', true],
+      ['audio/x-unfamiliar', false],
+    ] as const) {
+      const response = await developerApiWorker.fetch(
+        apiRequest(`/rooms/${ROOM_CODE}/commands/media.beginUpload`, {
+          method: 'POST',
+          body: JSON.stringify({ name: 'Orchestra', byteLength: 4_096, mime }),
+          headers: {
+            'content-type': 'application/json',
+            'idempotency-key': 'request.upload-type-check',
+          },
+        }),
+        setup.env,
+      );
+      expect(response.status === 400, mime).toBe(isRefused);
+    }
+  });
+
   it('names the key and the room when the limit of unfinished uploads is reached', async () => {
     const setup = await createEnvironment({
       scopeMask: developerApiScopes['media:upload'] | developerApiScopes['queue:write'],
@@ -3123,14 +3147,8 @@ describe('Developer API read-only public Worker', () => {
     expect(await errorCode(response)).toBe('INTERNAL_RESPONSE_INVALID');
   });
 
-  it('keeps canary keys confined to the configured room and defaults to off', async () => {
-    const canary = await createEnvironment();
-    canary.env.DEVELOPER_API_CANARY_ROOMS = '000000';
-    const hidden = await developerApiWorker.fetch(apiRequest(), canary.env);
-    expect(hidden.status).toBe(404);
-    expect(await errorCode(hidden)).toBe('NOT_FOUND');
-
-    const off = await createEnvironment({ mode: 'off' });
+  it.each(['off', '', 'canary'])('is off in mode "%s"', async (mode) => {
+    const off = await createEnvironment({ mode });
     const disabled = await developerApiWorker.fetch(apiRequest(), off.env);
     expect(disabled.status).toBe(503);
     expect(await errorCode(disabled)).toBe('API_DISABLED');
@@ -3150,7 +3168,7 @@ function facadeRequest(path: string, body: Record<string, unknown>): Request {
 }
 
 describe('Developer API authority epoch facade contract', () => {
-  it('forwards a present exact epoch and omits an absent mixed-rollout epoch', async () => {
+  it('forwards the exact epoch and refuses a request without a valid one', async () => {
     const forwarded: unknown[] = [];
     const roomFetch = vi.fn(async (request: Request) => {
       forwarded.push(await request.json());
@@ -3181,22 +3199,9 @@ describe('Developer API authority epoch facade contract', () => {
       projection: 'room',
     });
 
-    const omitted = await developerApiFacadeWorker.fetch(
-      facadeRequest('/internal/v1/read', {
-        roomCode: ROOM_CODE,
-        roomGeneration: 0,
-        keyId: KEY_ID,
-        projection: 'room',
-      }),
-      env,
-    );
-
-    expect(omitted.status).toBe(200);
-    expect(forwarded[1]).toEqual({ keyId: KEY_ID, projection: 'room' });
-
     roomFetch.mockClear();
 
-    for (const developerAuthorityEpoch of [null, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    for (const developerAuthorityEpoch of [undefined, null, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
       const body: Record<string, unknown> = {
         roomCode: ROOM_CODE,
         roomGeneration: 0,
@@ -3587,6 +3592,45 @@ describe('Developer API atomic room limiter', () => {
       stored: 255,
       body: { error: 'RATE_STATE_CAPACITY_EXCEEDED' },
     });
+  });
+
+  it('stores one alarm for many requests of a minute and a new one after it ran', async () => {
+    vi.useFakeTimers();
+    const startMs = new Date('2026-07-17T00:00:00.000Z').getTime();
+    vi.setSystemTime(startMs);
+    const storage = new FakeStorage();
+    const setAlarm = vi.spyOn(storage, 'setAlarm');
+    const read = async (limiter: DeveloperApiRateLimiter) =>
+      (
+        await limiter.fetch(
+          new Request('https://developer-api-rate.internal/check', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ operation: 'ingress-read' }),
+          }),
+        )
+      ).status;
+    const limiter = new DeveloperApiRateLimiter({ storage } as never);
+    for (let index = 0; index < 5; index += 1) expect(await read(limiter)).toBe(200);
+    expect(setAlarm.mock.calls).toEqual([[startMs + 60_000]]);
+
+    // An alarm that comes a moment early keeps the count and asks for the same time again.
+    storage.alarmAt = null;
+    vi.setSystemTime(startMs + 59_999);
+    await limiter.alarm();
+    expect(storage.alarmAt).toBe(startMs + 60_000);
+
+    storage.alarmAt = null;
+    vi.setSystemTime(startMs + 60_000);
+    await limiter.alarm();
+    expect(await read(limiter)).toBe(200);
+    expect(storage.alarmAt).toBe(startMs + 120_000);
+
+    // A restarted limiter knows no alarm and stores it once more.
+    setAlarm.mockClear();
+    const restarted = new DeveloperApiRateLimiter({ storage } as never);
+    expect(await read(restarted)).toBe(200);
+    expect(setAlarm).toHaveBeenCalledTimes(1);
   });
 
   it('deletes expired per-IP limiter storage on its alarm', async () => {
@@ -4339,27 +4383,24 @@ describe('V2 public control contract', () => {
   it('answers every read and command of another room with NOT_FOUND, whatever the key may do', async () => {
     const otherRoom = '000002';
     const everyScope = Object.values(developerApiScopes).reduce((mask, scope) => mask | scope, 0);
-    for (const mode of ['enabled', 'canary']) {
-      for (const command of [...Object.keys(reads), ...Object.keys(actions)]) {
-        const { env, facadeFetch } = await createEnvironment({ mode, scopeMask: everyScope });
-        env.DEVELOPER_API_CANARY_ROOMS = ROOM_CODE + ',' + otherRoom;
-        const requestIn = (room: string) =>
-          command in reads
-            ? apiRequest(
-                '/rooms/' +
-                  room +
-                  reads[command as keyof typeof reads].path
-                    .replace('{playlist}', '1')
-                    .replace('{commandId}', COMMAND_ID),
-              )
-            : apiRequest('/rooms/' + room + '/commands/' + command, { method: 'POST' });
-        const response = await developerApiWorker.fetch(requestIn(otherRoom), env);
-        expect(response.status, command + ' of another room in mode ' + mode).toBe(404);
-        expect(await errorCode(response)).toBe('NOT_FOUND');
-        expect(facadeFetch).not.toHaveBeenCalled();
-        // The same request is not refused this way in the room of the key.
-        expect((await developerApiWorker.fetch(requestIn(ROOM_CODE), env)).status).not.toBe(404);
-      }
+    for (const command of [...Object.keys(reads), ...Object.keys(actions)]) {
+      const { env, facadeFetch } = await createEnvironment({ scopeMask: everyScope });
+      const requestIn = (room: string) =>
+        command in reads
+          ? apiRequest(
+              '/rooms/' +
+                room +
+                reads[command as keyof typeof reads].path
+                  .replace('{playlist}', '1')
+                  .replace('{commandId}', COMMAND_ID),
+            )
+          : apiRequest('/rooms/' + room + '/commands/' + command, { method: 'POST' });
+      const response = await developerApiWorker.fetch(requestIn(otherRoom), env);
+      expect(response.status, command + ' of another room').toBe(404);
+      expect(await errorCode(response)).toBe('NOT_FOUND');
+      expect(facadeFetch).not.toHaveBeenCalled();
+      // The same request is not refused this way in the room of the key.
+      expect((await developerApiWorker.fetch(requestIn(ROOM_CODE), env)).status).not.toBe(404);
     }
   });
 

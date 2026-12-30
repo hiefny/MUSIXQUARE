@@ -158,8 +158,10 @@ credential-free custom event schema and the release/health summaries.
 `[SignalingDiagnostic]` schema 1 records only failures: the fixed operation and
 object family (`worker`, `room`, `http_bridge`, `rate_limit`), disposition
 (`propagated`, `handled`, `background_registration`), validated Worker version
-UUID, allowlisted error type/code, provider boolean flags, and at most five
-known module/line/column coordinates. It never emits the raw error, stack,
+UUID, allowlisted error type/code, provider boolean flags, at most five
+known module/line/column coordinates, and, for a refusal that throws no error,
+the numeric status another object refused with (`upstreamStatus`).
+It never emits the raw error, stack,
 cause, URL, request/message body, socket attachment, close reason, room code,
 peer ID, or account ID. Up to two aggregate members use the same bounded
 summary. Existing raw-error warnings use this schema too.
@@ -258,9 +260,8 @@ secret-name inventory. Current requirements are:
 <!-- END OPS DRIFT WORKER SECRET INVENTORY -->
 
 The live audit requires exact set equality. A missing canonical name and any
-unexpected name both fail closed. Runtime-supported legacy aliases are not
-canonical production secrets unless this contract and runbook are deliberately
-updated together. In particular, the retired
+unexpected name both fail closed. The Workers read each secret only under its
+name in this list. In particular, the retired
 `MXQR_PRO_ROOM_REUSE_CANARY_OPS_SECRET` App binding and
 `PRO_ROOM_DECOMMISSION_VERIFY_SECRET` signaling binding are intentionally absent
 and are reported as unexpected if still deployed.
@@ -272,8 +273,8 @@ objects or any value-bearing fields into its JSON or Markdown reports.
 
 Every project-defined HMAC, signing, or pepper secret in this inventory must be
 a random value of at least 32 characters unless its owning runbook documents a
-stricter shape. The active `CLOUDFLARE_REALTIME_API_TOKEN` alias has the same
-minimum because it also signs the app's session capability. Share only the explicitly named
+stricter shape. `CLOUDFLARE_REALTIME_API_TOKEN` has the same minimum because it
+also signs the app's session capability. Share only the explicitly named
 App/Worker or PRO/signaling pairs; other provider-issued OAuth, R2, TURN,
 Gemini, and YouTube credentials retain their provider-defined formats.
 `MXQR_REMOTE_SHARE_UPLOAD_ASSERTION_SECRET` is the one additional explicit

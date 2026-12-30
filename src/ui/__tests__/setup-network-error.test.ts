@@ -87,7 +87,6 @@ vi.mock('../setup-shared.ts', () => ({
   setupShowJoinArea: vi.fn(),
   setupPlaceCarousel: vi.fn(),
   setupShowAutoJoinArea: vi.fn(),
-  setupShowRoleArea: vi.fn(),
   setupShowWelcome: vi.fn(),
   setupSetGuestJoinBusy: vi.fn(),
   setupSetGuestJoinError: vi.fn(),
@@ -97,7 +96,6 @@ vi.mock('../setup-shared.ts', () => ({
   ),
   initObCarousel: vi.fn(),
   updateObSlider: vi.fn(),
-  handleSetupRolePreview: vi.fn(),
   setCurrentObSlide: vi.fn(),
   setPendingGuestRoleMode: vi.fn(),
   incrementHostCodeFlowId: vi.fn(),
@@ -290,7 +288,6 @@ describe('setup network error messages', () => {
       false,
       false,
     );
-    expect(showToast).not.toHaveBeenCalledWith('network.cant_join');
     expect(getState('network.isConnecting')).toBe(false);
   });
 

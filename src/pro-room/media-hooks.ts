@@ -6,7 +6,7 @@ import type {
 } from '../types/index.ts';
 
 export interface ProRoomMediaHooks {
-  addFiles(files: readonly File[], rejectedCount: number): boolean;
+  addFiles(files: readonly File[], unsupported: readonly File[]): boolean;
   /**
    * `onAdded` runs once the server has accepted the entry. `targetSlot` refuses
    * the add once another playlist became active.
@@ -180,8 +180,11 @@ export function isProRoomMediaHookSessionCurrent(session: ProRoomMediaHookSessio
   );
 }
 
-export function handleProRoomFiles(files: readonly File[], rejectedCount = 0): boolean {
-  return activeMediaHookSession?.hooks.addFiles(files, rejectedCount) ?? false;
+export function handleProRoomFiles(
+  files: readonly File[],
+  unsupported: readonly File[] = [],
+): boolean {
+  return activeMediaHookSession?.hooks.addFiles(files, unsupported) ?? false;
 }
 
 /**

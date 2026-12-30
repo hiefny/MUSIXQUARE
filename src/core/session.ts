@@ -1,11 +1,9 @@
 import { log } from './log.ts';
+import { createRandomUuid } from './random-id.ts';
 
 // ─── Instance ID (unique per app load) ─────────────────────────────
 
-export const INSTANCE_ID: string =
-  typeof crypto.randomUUID === 'function'
-    ? crypto.randomUUID()
-    : Date.now().toString(36) + Math.random().toString(36).slice(2, 11);
+export const INSTANCE_ID: string = createRandomUuid();
 
 // ─── Session ID Generator ──────────────────────────────────────────
 

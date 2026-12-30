@@ -23,7 +23,7 @@ import {
 import { initRecovery } from '../recovery.ts';
 import { readStoredFile, resetAllStoredFiles } from '../storage.ts';
 import { cancelOutgoingFileTransfers } from '../transfer-send.ts';
-import { setPlaybackIdle, setPlaybackSystemAudioPlaying } from '../../player/ownership.ts';
+import { setPlaybackIdle, claimPlaybackOwner } from '../../player/ownership.ts';
 import * as transferSend from '../transfer-send.ts';
 
 const CURRENT = '20000000-0000-4000-8000-000000000001';
@@ -1424,7 +1424,7 @@ describe('the current file while system audio is shared', () => {
       expect(types(healthy.wire).at(-1)).toBe(MSG.FILE_END);
       const finished = [...healthy.wire];
 
-      setPlaybackSystemAudioPlaying();
+      claimPlaybackOwner('system-audio');
       transferSend.holdCurrentFileTransfers();
       await vi.advanceTimersByTimeAsync(1_000);
       await sending;
@@ -1452,7 +1452,7 @@ describe('the current file while system audio is shared', () => {
     publishCurrent(file);
     const suspension = transferSend.beginPendingBroadcastSuspension();
     transferSend.broadcastFileDebounced(file, CURRENT, 7);
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     transferSend.holdCurrentFileTransfers();
     transferSend.discardPendingBroadcastSuspension(suspension);
     await vi.advanceTimersByTimeAsync(1_000);
@@ -1477,7 +1477,7 @@ describe('the current file while system audio is shared', () => {
     await vi.advanceTimersByTimeAsync(1_000);
     await broadcast;
 
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     transferSend.holdCurrentFileTransfers();
     flaky.recover();
     bus.emit('network:peer-ice-recovered', flaky.conn);
@@ -1495,7 +1495,7 @@ describe('the current file while system audio is shared', () => {
     const file = new File(['abc'], 'a.mp3', { type: 'audio/mpeg' });
     installPeers(early.peer);
     publishCurrent(file);
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     transferSend.rememberMissedCurrentFile(early.conn);
     setPlaybackIdle();
     await vi.advanceTimersByTimeAsync(500);
@@ -1503,7 +1503,7 @@ describe('the current file while system audio is shared', () => {
 
     const late = connection('late');
     installPeers(early.peer, late.peer);
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     transferSend.rememberMissedCurrentFile(late.conn);
     setState('playlist.currentQueueItemId', NEXT);
     setState('files.current', null);
@@ -1518,7 +1518,7 @@ describe('the current file while system audio is shared', () => {
     installPeers(guest.peer);
     publishCurrent(file);
     initRecovery();
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     transferSend.rememberMissedCurrentFile(guest.conn);
 
     // The host's PAUSE after the share makes a device without the file ask for it.
@@ -1548,7 +1548,7 @@ describe('the current file while system audio is shared', () => {
     const file = new File(['abc'], 'a.mp3', { type: 'audio/mpeg' });
     installPeers(guest.peer);
     publishCurrent(file);
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
     transferSend.rememberMissedCurrentFile(guest.conn);
 
     // The demo ends the share first and every outgoing file right after it.

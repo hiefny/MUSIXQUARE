@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPlaylistReorderController } from '../playlist-reorder.ts';
 import { installPlaylistSelectionGestures } from '../playlist-selection-gestures.ts';
-import { edgeAutoScrollVelocity, prefersReducedMotion } from '../playlist-motion.ts';
+import { createEdgeAutoScroll, prefersReducedMotion } from '../playlist-motion.ts';
 
 // RO-27: the reorder drag and the check-column selection drag share one edge
 // auto-scroll contract (zone, arming and speed over the pane's visible part
@@ -195,7 +195,7 @@ describe('playlist edge auto-scroll parity (reorder drag and check-column drag)'
   });
 });
 
-describe('edgeAutoScrollVelocity', () => {
+describe('createEdgeAutoScroll', () => {
   interface NavBox {
     top: number;
     height: number;
@@ -221,7 +221,26 @@ describe('edgeAutoScrollVelocity', () => {
     return { startClientY, lastClientY, topEdgeArmed: false, bottomEdgeArmed: false };
   }
 
+  /** Pixels one frame of the loop moves a pane that has room on both sides. */
+  function frameScroll(scroller: HTMLElement, state: ReturnType<typeof track>): number {
+    const middle = 1000;
+    Object.defineProperties(scroller, {
+      scrollHeight: { configurable: true, value: 10_000 },
+      scrollTop: { configurable: true, writable: true, value: middle },
+    });
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((frame) => frames.push(frame));
+    createEdgeAutoScroll(
+      scroller,
+      () => state,
+      () => {},
+    ).sync();
+    frames[0]?.(0);
+    return scroller.scrollTop - middle;
+  }
+
   afterEach(() => {
+    vi.restoreAllMocks();
     document.body.innerHTML = '';
   });
 
@@ -242,26 +261,58 @@ describe('edgeAutoScrollVelocity', () => {
   ] as const)('%s', (_case, height, nav, y, expected) => {
     const scroller = pane(height, nav);
     const armed = { ...track(height / 2, y), topEdgeArmed: true, bottomEdgeArmed: true };
-    expect(edgeAutoScrollVelocity(scroller, armed)).toBeCloseTo(expected, 10);
+    expect(frameScroll(scroller, armed)).toBeCloseTo(expected, 10);
   });
 
   it('arms an edge a drag starts in only once it leaves the zone or travels 8px toward it', () => {
     const scroller = pane(300);
     const state = track(290);
-    expect(edgeAutoScrollVelocity(scroller, state)).toBe(0);
+    expect(frameScroll(scroller, state)).toBe(0);
     expect(state).toMatchObject({ topEdgeArmed: true, bottomEdgeArmed: false });
 
     const jitter = { ...state, lastClientY: 297 };
-    expect(edgeAutoScrollVelocity(scroller, jitter)).toBe(0);
+    expect(frameScroll(scroller, jitter)).toBe(0);
     expect(jitter.bottomEdgeArmed).toBe(false);
 
     const travelled = { ...state, lastClientY: 298 };
-    expect(edgeAutoScrollVelocity(scroller, travelled)).toBeGreaterThan(0);
+    expect(frameScroll(scroller, travelled)).toBeGreaterThan(0);
     expect(travelled.bottomEdgeArmed).toBe(true);
 
     const left = { ...state, lastClientY: 200 };
-    expect(edgeAutoScrollVelocity(scroller, left)).toBe(0);
+    expect(frameScroll(scroller, left)).toBe(0);
     expect(left.bottomEdgeArmed).toBe(true);
+  });
+
+  it('runs until the pointer leaves the zone, the drag ends or it is stopped', () => {
+    const scroller = pane(300);
+    Object.defineProperties(scroller, {
+      scrollHeight: { configurable: true, value: 10_000 },
+      scrollTop: { configurable: true, writable: true, value: 0 },
+    });
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((frame) => frames.push(frame));
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+    const inZone = { ...track(150, 300), bottomEdgeArmed: true };
+    let current: ReturnType<typeof track> | null = inZone;
+    const moved = vi.fn();
+    const loop = createEdgeAutoScroll(scroller, () => current, moved);
+
+    loop.sync();
+    loop.sync();
+    expect(frames).toHaveLength(1);
+    frames[0]!(0);
+    expect(scroller.scrollTop).toBe(18);
+    expect(moved).toHaveBeenCalledOnce();
+    expect(frames).toHaveLength(2);
+
+    loop.stop();
+    expect(cancel).toHaveBeenCalledExactlyOnceWith(2);
+    loop.sync();
+    expect(frames).toHaveLength(3);
+    current = null;
+    frames[2]!(0);
+    expect(frames).toHaveLength(3);
+    expect(moved).toHaveBeenCalledOnce();
   });
 });
 

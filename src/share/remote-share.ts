@@ -20,27 +20,22 @@ import { stripRecognizedAudioFileExtension } from '../media/audio-file.ts';
 import { broadcastSystemMessage, sendSystemMessage } from '../chat/protocol.ts';
 import { registerHandlers } from '../network/protocol.ts';
 import { readUploadedOriginal } from '../network/operator-file-uplink-port.ts';
-import { safeSend, sendToHost } from '../network/peer.ts';
+import { safeSend } from '../network/peer.ts';
 import { getGuestFilePauseTime } from '../player/guest-file-pause.ts';
 import { transition } from '../player/lifecycle.ts';
 import { createFileTrackMeta, isExternalOwner, setPlaybackTrackMeta } from '../player/ownership.ts';
 import {
-  currentAudioBufferPcmBytes,
   getCurrentAudioBuffer,
   getPendingPlayTime,
   getPendingPlayTimeSetAt,
   getPendingPlayTimeMonotonicSetAt,
   getTrackKeyFromItem,
   isTrackFailed,
-  liveAudioBufferPcmBytes,
   setPendingPlayTime,
   setPendingRecoveryTarget,
 } from '../player/_state.ts';
 import {
-  isAudioDecodeAdmissionError,
-  reserveRemoteTransportMemoryWithinBudget,
-  resolveDecodeMemoryBudget,
-  waitForInFlightMemoryReservationChange,
+  reserveRemoteTransportMemory,
   type RemoteTransportMemoryReservation,
 } from '../player/decode-admission.ts';
 import {
@@ -149,7 +144,6 @@ interface DownloadEntry {
   abort: AbortController;
   intent: 'foreground' | 'preload';
   progress: number;
-  downloadStarted: boolean;
 }
 
 // Upload tracking stays keyed by playback request. Navigating to another
@@ -1064,7 +1058,6 @@ export function promoteRemotePreloadWait(queueItemId: QueueItemId, name: string)
     abort: new AbortController(),
     intent: 'foreground',
     progress: 0,
-    downloadStarted: false,
   };
   _activeDownload = promoted;
   adoptRemoteContext(promoted.descriptor);
@@ -1233,10 +1226,9 @@ export async function shareRemoteFileIfNeeded(
           () =>
             uploadRemoteFile(file, sessionId, queueItemId, {
               signal: abort.signal,
-              // remote-upload has no queue/request owner context. Keep all shared
-              // state publication here, where callbacks can be fenced by the
-              // exact foreground UI token.
-              publishState: false,
+              // remote-upload has no queue/request owner context. All shared state
+              // is published here, where callbacks can be fenced by the exact
+              // foreground UI token.
               onUploadProgress: (progress) => {
                 currentProgress = progress;
                 if (!entry) return;
@@ -1811,7 +1803,7 @@ function enterForegroundRemoteDownload(entry: DownloadEntry, alreadyStarted = fa
   showLoader(true, () => t('share.remote.downloading'), undefined, {
     transferPercent: Math.round(entry.progress * 100),
   });
-  // The foreground wait timer protects descriptor/admission waiting. A
+  // The foreground wait timer protects the wait for the descriptor. A
   // promoted speculative transfer is already making progress and owns its own
   // progress-aware XHR watchdog, so it must not inherit that absolute timer.
   if (alreadyStarted) clearManagedTimer(REMOTE_WAIT_TIMER);
@@ -1879,7 +1871,24 @@ async function downloadRemoteFileWithRetries(
   }
 }
 
-async function runRemoteDownload(entry: DownloadEntry): Promise<void> {
+interface RunRemoteDownloadOptions {
+  /**
+   * The host offered this file as the current track. Such a download never
+   * owned the slot of the next track, so its end leaves that slot alone: a
+   * repeated offer of the same file may be waiting there.
+   */
+  offeredAsCurrent?: boolean;
+}
+
+/**
+ * Receive the file of one offer, for the current or the next track. The caller
+ * has made the entry the active download and, for the current track, opened
+ * the wait that this function ends.
+ */
+async function runRemoteDownload(
+  entry: DownloadEntry,
+  { offeredAsCurrent = false }: RunRemoteDownloadOptions = {},
+): Promise<void> {
   const abort = entry.abort;
   // Object bytes and cryptographic material are immutable even if promotion
   // later rebinds the same object to a newer playback descriptor object.
@@ -1887,37 +1896,12 @@ async function runRemoteDownload(entry: DownloadEntry): Promise<void> {
   let transportReservation: RemoteTransportMemoryReservation | null = null;
 
   try {
-    const memoryBudget = resolveDecodeMemoryBudget();
-    for (;;) {
-      try {
-        transportReservation = reserveRemoteTransportMemoryWithinBudget(downloadDescriptor.size, {
-          budget: memoryBudget,
-          fileName: downloadDescriptor.name,
-          retainedPcmBytes:
-            memoryBudget.tier === 'ios' ? liveAudioBufferPcmBytes() : currentAudioBufferPcmBytes(),
-        });
-        break;
-      } catch (error) {
-        const foreground = entry.intent === 'foreground' && _activeDownload === entry;
-        if (
-          foreground &&
-          isAudioDecodeAdmissionError(error) &&
-          error.reason === 'transport-working-set' &&
-          !abort.signal.aborted
-        ) {
-          const reservationChanged = await waitForInFlightMemoryReservationChange(abort.signal);
-          if (!reservationChanged) {
-            if (abort.signal.aborted || _activeDownload !== entry) return;
-            throw error;
-          }
-          if (!ownsLiveRemoteWait(abort)) return;
-          continue;
-        }
-        if (abort.signal.aborted) return;
-        throw error;
-      }
-    }
+    transportReservation = reserveRemoteTransportMemory(downloadDescriptor.size);
 
+    // The room-level timer covers the wait for the descriptor only. Once XHR is
+    // about to start, remote-download's progress-aware stall watchdog owns
+    // liveness; a healthy slow 200 MiB transfer must not inherit an absolute
+    // five-minute cutoff.
     if (entry.intent === 'foreground' && _activeDownload === entry) {
       clearManagedTimer(REMOTE_WAIT_TIMER);
     }
@@ -1928,7 +1912,6 @@ async function runRemoteDownload(entry: DownloadEntry): Promise<void> {
       publishForegroundDownloadProgress(entry);
     };
 
-    entry.downloadStarted = true;
     const file = await downloadRemoteFileWithRetries(
       downloadDescriptor,
       onDownloadProgress,
@@ -1941,6 +1924,10 @@ async function runRemoteDownload(entry: DownloadEntry): Promise<void> {
     if (!foreground && !preload) return;
     if (foreground && !ownsLiveRemoteWait(abort)) return;
 
+    // Do not create an object URL here; playback consumes the File through the
+    // preload/decode path, which owns any URL lifecycle. Publish with the
+    // latest context because a same-object descriptor may advance it while the
+    // download is running.
     const publishDescriptor = entry.descriptor;
     if (!getQueueItemById(publishDescriptor.queueItemId)) return;
     const meta = remotePreloadMeta(publishDescriptor);
@@ -1985,17 +1972,16 @@ async function runRemoteDownload(entry: DownloadEntry): Promise<void> {
   } catch (error) {
     const foreground = entry.intent === 'foreground' && _activeDownload === entry;
     if (!foreground) {
-      clearOwnedRemotePreloadState(entry);
+      if (!offeredAsCurrent) clearOwnedRemotePreloadState(entry);
       if (!isAbortError(error)) {
-        log.debug('[RemoteShare] Background preload download skipped:', error);
+        log.debug('[RemoteShare] Failure of a background or superseded download ignored:', error);
       }
       return;
     }
+    // prepareRemoteShareWait() armed the five-minute watchdog. A failure here
+    // clears it, but a stale predecessor must not clear its successor.
     if (!releaseOwnedRemoteWaitAfterDownloadFailure(abort)) return;
     if (isAbortError(error)) return;
-    if (isAudioDecodeAdmissionError(error)) {
-      sendToHost({ type: MSG.GUEST_DECODE_FAILED, queueItemId: entry.descriptor.queueItemId });
-    }
     const message = downloadErrorMessage(error);
     setState('share.remote', {
       ...getState('share.remote'),
@@ -2091,9 +2077,9 @@ async function drainDeferredRemotePreload(): Promise<void> {
 async function handleRemotePreloadShare(descriptor: RemoteFileSharePayload): Promise<void> {
   if (!REMOTE_FILE_PRELOAD_ENABLED) return;
 
-  // Older/newer mixed clients may still advertise repeat-one with a fresh
-  // session id. The immutable object is already resident and replayable, so
-  // downloading it into the next-track slot would only duplicate RAM.
+  // A queued offer can have its turn after its file became the current track.
+  // The immutable object is already resident and replayable, so downloading it
+  // into the next-track slot would only duplicate RAM.
   if (isCurrentRemoteObjectLoaded(descriptor)) {
     log.debug('[RemoteShare] Preload object is already the current resident; ignoring duplicate');
     return;
@@ -2127,7 +2113,6 @@ async function handleRemotePreloadShare(descriptor: RemoteFileSharePayload): Pro
       abort: new AbortController(),
       intent: 'foreground',
       progress: 0,
-      downloadStarted: false,
     };
     _activeDownload = entry;
     adoptRemoteContext(foregroundDescriptor);
@@ -2160,7 +2145,6 @@ async function handleRemotePreloadShare(descriptor: RemoteFileSharePayload): Pro
     abort: new AbortController(),
     intent: 'preload',
     progress: 0,
-    downloadStarted: false,
   };
   _activePreloadDownload = entry;
   const meta = remotePreloadMeta(descriptor);
@@ -2368,8 +2352,8 @@ async function handleRemoteFileShare(
           descriptor.objectId,
         );
         // Rebinding keeps the existing GET and its progress-aware watchdog.
-        // Only descriptor/admission waits still need the absolute room timer.
-        if (_activeDownload === active && active.downloadStarted) {
+        // Only the wait for a descriptor needs the absolute room timer.
+        if (_activeDownload === active) {
           clearManagedTimer(REMOTE_WAIT_TIMER);
         }
         log.debug('[RemoteShare] Duplicate active descriptor. Download kept, context re-pointed');
@@ -2384,195 +2368,17 @@ async function handleRemoteFileShare(
     _activeDownload.abort.abort();
   }
 
-  const abort = new AbortController();
-  _activeDownload = {
+  const entry: DownloadEntry = {
     objectId: descriptor.objectId,
     descriptor,
-    abort,
+    abort: new AbortController(),
     intent: 'foreground',
     progress: 0,
-    downloadStarted: false,
   };
+  _activeDownload = entry;
   adoptRemoteContext(descriptor);
-  let transportReservation: RemoteTransportMemoryReservation | null = null;
-
-  try {
-    setState('share.remote', {
-      ...getState('share.remote'),
-      download: {
-        status: 'fetching',
-        progress: 0,
-        error: null,
-      },
-    });
-
-    prepareRemoteShareWait(
-      descriptor.queueItemId,
-      descriptor.name,
-      descriptor.sessionId,
-      descriptor.objectId,
-    );
-    showLoader(true, () => t('share.remote.downloading'), undefined, { transferPercent: 0 });
-
-    // Whole-file XHR allocations happen before decode admission and can overlap
-    // the retained source/response bytes. Reject an unsafe transport peak before
-    // the browser receives the first stored byte.
-    const memoryBudget = resolveDecodeMemoryBudget();
-    for (;;) {
-      try {
-        transportReservation = reserveRemoteTransportMemoryWithinBudget(descriptor.size, {
-          budget: memoryBudget,
-          fileName: descriptor.name,
-          retainedPcmBytes:
-            memoryBudget.tier === 'ios' ? liveAudioBufferPcmBytes() : currentAudioBufferPcmBytes(),
-        });
-        break;
-      } catch (error) {
-        if (
-          isAudioDecodeAdmissionError(error) &&
-          error.reason === 'transport-working-set' &&
-          _activeDownload?.abort === abort &&
-          !abort.signal.aborted
-        ) {
-          const reservationChanged = await waitForInFlightMemoryReservationChange(abort.signal);
-          if (!reservationChanged) {
-            if (abort.signal.aborted || _activeDownload?.abort !== abort) return;
-            throw error;
-          }
-          if (!ownsLiveRemoteWait(abort)) return;
-          // An older uncancellable native decode or remote transport still
-          // owns RAM. Re-admit only after the shared ledger changes, without
-          // starting XHR or treating the current track as permanently failed.
-          continue;
-        }
-        if (abort.signal.aborted || _activeDownload?.abort !== abort) return;
-        throw error;
-      }
-    }
-
-    // The room-level timer covers descriptor/admission waiting only. Once RAM
-    // is reserved and XHR is about to start, remote-download's progress-aware
-    // stall watchdog owns liveness; a healthy slow 200 MiB transfer must not
-    // inherit an absolute five-minute cutoff.
-    clearManagedTimer(REMOTE_WAIT_TIMER);
-
-    const onDownloadProgress = (progress: number): void => {
-      if (abort.signal.aborted) return;
-      updateLoader(Math.round(progress * 100));
-      const remote = getState('share.remote');
-      setState('share.remote', {
-        ...remote,
-        download: {
-          ...remote.download,
-          status: 'fetching',
-          progress,
-        },
-      });
-    };
-
-    if (_activeDownload?.abort === abort) _activeDownload.downloadStarted = true;
-    const file = await downloadRemoteFileWithRetries(descriptor, onDownloadProgress, abort.signal);
-
-    if (abort.signal.aborted) {
-      log.debug('[RemoteShare] Active download finished but was superseded; discarding');
-      return;
-    }
-
-    // Do not create an object URL here; playback consumes the File through the
-    // preload/decode path, which owns any URL lifecycle. Publish with the
-    // latest context because a same-object descriptor may advance it while the
-    // download is running.
-    const publishDescriptor =
-      _activeDownload?.objectId === descriptor.objectId ? _activeDownload.descriptor : descriptor;
-
-    if (
-      _activeDownload?.abort !== abort ||
-      abort.signal.aborted ||
-      !ownsLiveRemoteWait(abort) ||
-      !getQueueItemById(publishDescriptor.queueItemId)
-    ) {
-      return;
-    }
-
-    const indexHint = findQueueItemIndex(publishDescriptor.queueItemId);
-
-    const meta = {
-      name: publishDescriptor.name,
-      title: stripRecognizedAudioFileExtension(publishDescriptor.name),
-      queueItemId: publishDescriptor.queueItemId,
-      indexHint,
-      size: file.size,
-      mime: publishDescriptor.mime,
-      sessionId: publishDescriptor.sessionId,
-      objectId: publishDescriptor.objectId,
-    };
-
-    const retainedReservation = transportReservation.handoffToRetainedEncoded(file, file.size);
-    adoptExternalStoredFileAdmission({
-      queueItemId: publishDescriptor.queueItemId,
-      filename: publishDescriptor.name,
-      isPreload: true,
-      sessionId: publishDescriptor.sessionId,
-      blob: file,
-      reservation: retainedReservation,
-    });
-
-    const ready = { ...meta, blob: file };
-    setState('preload.ready', ready);
-    setState('preload.activeTarget', meta);
-    setState('preload.nextQueueItemId', publishDescriptor.queueItemId);
-    setState('share.remote', {
-      ...getState('share.remote'),
-      download: {
-        status: 'ready',
-        progress: 1,
-        error: null,
-      },
-    });
-
-    clearManagedTimer(REMOTE_WAIT_TIMER);
-    transition({ type: 'PRELOAD_FILE_READY', queueItemId: publishDescriptor.queueItemId });
-    bus.emit(
-      'storage:use-preloaded',
-      publishDescriptor.queueItemId,
-      publishDescriptor.name,
-      publishDescriptor.sessionId,
-    );
-  } catch (error) {
-    // Admission can throw synchronously after prepareRemoteShareWait() armed
-    // the five-minute watchdog. Later network/download failures own the same
-    // cleanup contract, but a stale predecessor must not clear its successor.
-    if (!releaseOwnedRemoteWaitAfterDownloadFailure(abort)) {
-      log.debug('[RemoteShare] Stale download failure ignored after supersession');
-      return;
-    }
-    if (isAbortError(error)) {
-      log.debug('[RemoteShare] Active download superseded. Abort is expected');
-      return;
-    }
-    if (isAudioDecodeAdmissionError(error)) {
-      sendToHost({ type: MSG.GUEST_DECODE_FAILED, queueItemId: descriptor.queueItemId });
-    }
-    const message = downloadErrorMessage(error);
-    setState('share.remote', {
-      ...getState('share.remote'),
-      download: {
-        status: 'error',
-        progress: 0,
-        error: message,
-      },
-    });
-    log.warn('[RemoteShare] Download failed:', error);
-    showToast(message);
-    showLoader(false);
-  } finally {
-    transportReservation?.release();
-    const releasedForeground = _activeDownload?.abort === abort;
-    if (releasedForeground) {
-      _activeDownload = null;
-      scheduleDeferredRemotePreloadDrain();
-    }
-  }
+  enterForegroundRemoteDownload(entry);
+  await runRemoteDownload(entry, { offeredAsCurrent: true });
 }
 
 function handleRemoteFileUnavailable(data: Record<string, unknown>, conn?: DataConnection): void {

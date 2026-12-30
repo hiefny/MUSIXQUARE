@@ -4,6 +4,7 @@
  * it never enters the room membership/signaling negotiation namespace.
  */
 import { log } from '../../core/log.ts';
+import { createNonce } from './bulk-flow-control.ts';
 
 const TYPE = 'mxqr-control-isolation';
 const LABEL = 'musixquare-control-isolated'; // brand-capitalization: allow-technical -- private RTC data-channel identifier
@@ -122,12 +123,6 @@ interface Attempt {
   answered: boolean;
 }
 
-function nonce(): string {
-  return [...crypto.getRandomValues(new Uint8Array(16))]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
-}
-
 function parseEpoch(value: unknown, minimum: number): number | null {
   return typeof value === 'number' &&
     Number.isSafeInteger(value) &&
@@ -239,7 +234,7 @@ function parse(value: Record<string, unknown>): Frame | null {
 
 export class ControlIsolation {
   private state: Phase = 'idle';
-  private readonly localNonce = nonce();
+  private readonly localNonce = createNonce();
   private remoteNonce: string | null = null;
   private started = false;
   private negotiationTimer: ReturnType<typeof setTimeout> | null = null;
@@ -292,6 +287,7 @@ export class ControlIsolation {
   get channel(): RTCDataChannel | undefined {
     return this.sideChannel ?? undefined;
   }
+  /** Test seam: the state of the hand-over in one object. */
   get snapshot() {
     return {
       phase: this.state,

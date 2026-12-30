@@ -39,6 +39,7 @@ import {
   prepareRemoteShareWait,
   shouldWaitForRemoteShare,
 } from '../share/remote-share.ts';
+import { isHostBroadcast } from '../rooms/authority.ts';
 import { isArrayBuffer } from './transfer-shared.ts';
 import type { DataConnection, QueueItemId, ResidentFile } from '../types/index.ts';
 import { showToast, showLoader } from '../ui/toast.ts';
@@ -57,17 +58,12 @@ import {
   setPendingPlayTime,
   getPendingPlayTimeSetAt,
   getPendingPlayTimeMonotonicSetAt,
-  currentAudioBufferPcmBytes,
   getTrackKeyFromItem,
   isTrackFailed,
   markTrackFailed,
-  liveAudioBufferPcmBytes,
   setPendingRecoveryTarget,
 } from '../player/_state.ts';
-import {
-  encodedReceiveReservationIdForBlob,
-  resolveDecodeMemoryBudget,
-} from '../player/decode-admission.ts';
+import { encodedReceiveReservationIdForBlob } from '../player/decode-admission.ts';
 import {
   findQueueItemIndex,
   getQueueItemById,
@@ -189,12 +185,6 @@ function isFilePrepareOwnerCurrent(
   }
 
   return true;
-}
-
-function retainedPcmBytesForReceive(): number {
-  return resolveDecodeMemoryBudget().tier === 'ios'
-    ? liveAudioBufferPcmBytes()
-    : currentAudioBufferPcmBytes();
 }
 
 function hasSafeIncomingFileSize(data: Record<string, unknown>): boolean {
@@ -394,14 +384,13 @@ function tryAdmitMainReceive(data: Record<string, unknown>): boolean {
       isPreload: false,
       sessionId: sessionId as number,
       totalSize: data.size as number,
-      retainedPcmBytes: retainedPcmBytesForReceive(),
     });
     if (rejectedMainSessionId === sessionId) rejectedMainSessionId = 0;
     return true;
   } catch (error) {
     rejectedMainSessionId = sessionId as number;
     const message = error instanceof Error ? error.message : String(error);
-    log.warn(`[Transfer] RAM admission rejected session ${sessionId}: ${message}`);
+    log.warn(`[Transfer] Refused the receive of session ${sessionId}: ${message}`);
     clearManagedTimer('prepareWatchdog');
     clearManagedTimer('chunkWatchdog');
     clearManagedTimer('fileWaitTimeout');
@@ -672,22 +661,16 @@ function getEffectiveWatchdogTimeout(): number {
 function startChunkWatchdog(): void {
   clearManagedTimer('chunkWatchdog');
   lastChunkAt = markClock();
-  setState('transfer.lastReceivedCountSnapshot', getState('transfer.receivedCount'));
 
   setManagedTimer(
     'chunkWatchdog',
     () => {
       const timeout = getEffectiveWatchdogTimeout();
       const timeSinceLast = lastChunkAt ? msSinceMark(lastChunkAt) : Infinity;
-      const receivedCount = getState('transfer.receivedCount');
-      const lastSnapshot = getState('transfer.lastReceivedCountSnapshot');
-      const isStuck = receivedCount === lastSnapshot && timeSinceLast > timeout;
-
-      if (isStuck || timeSinceLast > timeout) {
+      if (timeSinceLast > timeout) {
         clearManagedTimer('chunkWatchdog');
         bus.emit('storage:request-recovery');
       }
-      setState('transfer.lastReceivedCountSnapshot', receivedCount);
     },
     1000,
     { interval: true },
@@ -708,16 +691,9 @@ function showRemoteUnavailableUI(data: Record<string, unknown>): void {
 
 // ─── File Receive Handlers ───────────────────────────────────────────
 
-/**
- * Reject broadcast frames not arriving via hostConn. FILE_* messages flow
- * host-to-guest only: the host triggers transfers from its own broadcastFile
- * and unicast pipelines, and guests only trust the authenticated host
- * connection for file state mutations.
- */
-function isHostBroadcast(conn: DataConnection | undefined): boolean {
-  const hostConn = getState('network.hostConn');
-  return !!hostConn && conn === hostConn;
-}
+// FILE_* messages flow host-to-guest only: the host triggers transfers from
+// its own broadcastFile and unicast pipelines, and guests only trust the
+// authenticated host connection for file state mutations (isHostBroadcast).
 
 function retainLoadedSameFileForPrepare(data: Record<string, unknown>): boolean {
   const resident = getState('files.current');
@@ -821,7 +797,6 @@ function playHeldFileForPrepare(data: Record<string, unknown>, queueItemId: Queu
   if (data.delivery === 'r2') recordGuestFileDelivery(queueItemId, sessionId, 'r2');
   else if (!isRemoteGuest()) recordGuestFileDelivery(queueItemId, sessionId, 'direct-local');
 
-  clearManagedTimer('preloadRecoveryWatchdog');
   clearManagedTimer('chunkWatchdog');
   clearManagedTimer('prepareWatchdog');
   fileReorderBuffer.clear();
@@ -830,7 +805,6 @@ function playHeldFileForPrepare(data: Record<string, unknown>, queueItemId: Queu
     'recovery.retryCount': 0,
     'transfer.localSessionId': sessionId,
     'transfer.receivedCount': 0,
-    'transfer.lastReceivedCountSnapshot': 0,
     'transfer.staleChunkBurstStart': 0,
     'transfer.staleChunkBurstCount': 0,
   });
@@ -926,10 +900,6 @@ export async function handleFilePrepare(
     return;
   }
 
-  // New track arriving — reset the per-track decode failure counter so the
-  // 2-strikes give-up logic in finalizeGuestFile starts fresh. Without this,
-  // a guest who failed twice on track A would still have count=2 carried
-  // over and would prematurely give up on track B's first decode failure.
   // The sender may have completed this exact direct stream while a delayed
   // debounced PREPARE was still queued. During async decode files.current is
   // not published yet, so the normal same-resident guard cannot recognize it.
@@ -1044,7 +1014,6 @@ export async function handleFilePrepare(
   if (getState('playback.lifecycle') === PLAYBACK_STATE.AWAITING_PRELOAD) {
     log.debug('[file-prepare] AWAITING_PRELOAD → will be superseded below');
   }
-  clearManagedTimer('preloadRecoveryWatchdog');
   // The selected track has its own text from here on.
   endPreloadReceiveLoader();
   setState('recovery.retryCount', 0);
@@ -1060,7 +1029,6 @@ export async function handleFilePrepare(
     );
     setState('transfer.localSessionId', incomingSid);
     setState('transfer.receivedCount', 0);
-    setState('transfer.lastReceivedCountSnapshot', 0);
     fileReorderBuffer.clear();
     nextExpectedChunk = 0;
     setState('transfer.staleChunkBurstStart', 0);
@@ -1087,7 +1055,6 @@ export async function handleFilePrepare(
     log.warn(
       `[file-prepare] Preload ownership changed: requested=${queueItemId}, staged=${preloadTarget?.queueItemId}. Clearing stale preload.`,
     );
-    clearManagedTimer('preloadRecoveryWatchdog');
     // Clear stale preload state — also makes shouldSkipIncomingFile() false
     // for this incoming track (no preload sessionState/blob/meta to match).
     setState('preload.ready', null);
@@ -1134,44 +1101,6 @@ export async function handleFilePrepare(
     return;
   }
 
-  // Check if guest already has this file loaded (e.g. repeat-one mode)
-  // Guard: only skip when the guest owns the exact resident Blob and session.
-  const currentResident = getState('files.current');
-  const incomingSameFileSessionId = Number(data.sessionId);
-  const loadedSameFileSessionId = Number(currentResident?.sessionId);
-  const isExactLoadedTransfer =
-    Number.isFinite(incomingSameFileSessionId) &&
-    incomingSameFileSessionId > 0 &&
-    incomingSameFileSessionId === loadedSameFileSessionId;
-  const loadedMetadataConsistent =
-    data.name === currentResident?.name && Number(data.size) === currentResident?.blob.size;
-  if (
-    currentResident &&
-    currentResident.queueItemId === queueItemId &&
-    getState('playlist.currentQueueItemId') === queueItemId &&
-    loadedMetadataConsistent &&
-    isExactLoadedTransfer
-  ) {
-    log.debug(
-      `[file-prepare] Same file already loaded (repeat?), skipping re-download: ${data.name}`,
-    );
-    // Resident reuse receives no chunks, so clear the watchdog armed for a new session.
-    clearManagedTimer('chunkWatchdog');
-    clearManagedTimer('prepareWatchdog');
-    // Same file already loaded. Keep its lifecycle and buffer intact; the
-    // authoritative PLAY frame decides whether and when it restarts.
-    // shouldSkipIncomingFile() returns true via the exact resident queue item,
-    // session, and metadata match.
-    transition({
-      type: 'FILE_PREPARE',
-      variant: 'same-file',
-      queueItemId,
-      name: data.name as string,
-    });
-    showLoader(false);
-    return;
-  }
-
   // Bulk bytes can overtake this control frame. Still stop the old audible
   // source, but remember whether the exact incoming receive was already live.
   // stopAllMedia resets transfer.state as well as the player; counters alone
@@ -1180,102 +1109,6 @@ export async function handleFilePrepare(
     getState('transfer.state') === TRANSFER_STATE.RECEIVING &&
     hasMatchingDirectReceivePrefix(data, queueItemId, incomingSid);
   bus.emit('player:stop-all-media');
-
-  // Check if preload is IN PROGRESS for this track
-  const preloadInProgress = preloadTarget?.queueItemId === queueItemId;
-  const isPreloading = getState('preload.isPreloading');
-
-  if (isPreloading && preloadInProgress) {
-    // A newer main session supersedes an in-flight preload for the same track;
-    // otherwise both paths can wait on ownership held by the other.
-    if (incomingSid > prevLocalSid) {
-      log.debug(
-        '[file-prepare] Preload in progress but Host started Main Session. Prioritizing Main.',
-      );
-      setState('preload.ready', null);
-      setState('preload.activeTarget', null);
-      setState('preload.nextQueueItemId', null);
-    } else {
-      log.debug('[file-prepare] Preload in progress for this track, waiting...');
-      // Preload still downloading for THIS track → AWAITING_PRELOAD. This
-      // mirrors the PLAY_PRELOADED blob-waiting branch; both lead to the
-      // same waiter semantics. shouldSkipIncomingFile() returns true once
-      // lifecycle = AWAITING_PRELOAD.
-      transition({
-        type: 'FILE_PREPARE',
-        variant: 'preload-waiting',
-        queueItemId,
-        name: data.name as string,
-      });
-      showLoader(
-        true,
-        t('transfer.preload_pending', { name: getFileDisplayName(data.name as string) }),
-      );
-
-      setPendingRecoveryTarget({
-        queueItemId,
-        indexHint,
-        name: (data.name as string) || getQueueItemById(queueItemId)?.name || '',
-      });
-      selectQueueItemById(queueItemId);
-
-      // Mirror the fresh branch: surface the awaited track's title now so
-      // the user sees it during the AWAITING_PRELOAD wait instead of after
-      // the preload blob assembles.
-      {
-        const playlist = getState('playlist.items') || [];
-        const trackEntry = playlist[indexHint];
-        if (trackEntry) {
-          setPlaybackTrackMeta(trackEntry);
-        }
-      }
-
-      // Recover if preload assembly stalls. Remote preload shares the 60s
-      // receive allowance; local preload gets 30s (longer than chunk receive).
-      restorePendingFileIntent(pendingFileIntent, data, 'preload-waiting stopAllMedia');
-
-      const preloadWatchdogMs = receiveDeadlineMs(
-        'preloadWait',
-        getState('network.connectionType'),
-      );
-      setManagedTimer(
-        'preloadRecoveryWatchdog',
-        () => {
-          // Check lifecycle: if the state machine has moved on (to DECODING,
-          // DOWNLOADING, etc.), the preload succeeded or was superseded and
-          // we must not recover. The host's REQUEST_CURRENT_FILE response
-          // will transition us out of AWAITING_PRELOAD via the fresh-download
-          // path, breaking shouldSkipIncomingFile().
-          if (getState('playback.lifecycle') === PLAYBACK_STATE.AWAITING_PRELOAD) {
-            if (
-              getState('playlist.currentQueueItemId') !== queueItemId ||
-              getState('playback.pendingRecoveryTarget')?.queueItemId !== queueItemId
-            ) {
-              log.debug('[Guest] Preload watchdog belongs to a superseded queue item');
-              return;
-            }
-            log.warn('[Guest] Preload wait timed out. Force recovering...');
-            showLoader(false);
-
-            const hostConn = getState('network.hostConn');
-            if (!hostConn || !hostConn.open) return;
-            const requestOwner = beginFileRequest(
-              hostConn,
-              queueItemId,
-              Number.isSafeInteger(incomingSid) && incomingSid > 0 ? incomingSid : undefined,
-            );
-            sendFileRequest(requestOwner, {
-              type: MSG.REQUEST_CURRENT_FILE,
-              name: data.name as string | undefined,
-            });
-          }
-        },
-        preloadWatchdogMs,
-      );
-
-      return; // Don't start new download
-    }
-  }
 
   // Normal flow: No preload available, prepare for download.
   // (No flag to clear — shouldSkipIncomingFile() returns false naturally
@@ -1356,12 +1189,6 @@ export async function handleFilePrepare(
       if (trackEntry) {
         setPlaybackTrackMeta(trackEntry);
       }
-    }
-
-    // Stop YouTube mode for incoming local file
-    if (isYouTubeOwner()) {
-      log.debug('[file-prepare] Stopping YouTube mode for incoming local file');
-      bus.emit('youtube:stop-mode');
     }
 
     showLoader(
@@ -1521,8 +1348,6 @@ export function handleFileStart(data: Record<string, unknown>, conn?: DataConnec
   const isNewSession = incomingSid > localSid;
 
   // Skip if using preloaded file; no direct receive pipeline is needed.
-  // Downstream peers would begin expecting chunks that will never arrive
-  // (since chunks are also skipped when shouldSkipIncomingFile() is true).
   // Exception: if this FILE_START is a recovery re-send (same file, same
   // session), the host explicitly wants us to receive data — fall through
   // and let the STORAGE_START + transfer.state=RECEIVING below break the
@@ -1583,8 +1408,8 @@ export function handleFileStart(data: Record<string, unknown>, conn?: DataConnec
     Number(meta?.sessionId) === incomingSid &&
     meta?.total === (data.total as number);
 
-  // Always fresh start — host resends from chunk 0 on recovery,
-  // so keepExisting is unnecessary and stale counters cause infinite loops.
+  // A START that did not match the kept prefix above begins at chunk 0; stale
+  // counters would otherwise request recovery again and again.
   if (isRecoverySameFile && receivedCount > 0) {
     log.debug(`[file-start] Same file re-sent (recovery). Resetting from scratch.`);
   }
@@ -2219,7 +2044,6 @@ export function resetIncomingTransferAuthority(): void {
   lastChunkAt = null;
   batchSetState({
     'transfer.receivedCount': 0,
-    'transfer.lastReceivedCountSnapshot': 0,
     'transfer.meta': null,
     'transfer.localSessionId': 0,
     'transfer.currentSessionId': 0,

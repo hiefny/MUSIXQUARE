@@ -71,7 +71,7 @@ export function safeDisconnect(node: AudioNode | null): void {
   }
 }
 
-// ─── Reverb IR Generation ───────────────────────────────────────
+// ─── Exciter Curve ──────────────────────────────────────────────
 
 /**
  * Build a tanh saturation curve for the harmonic exciter's
@@ -110,6 +110,8 @@ export function makeExciterCurve(
   return curve as Float32Array<ArrayBuffer>;
 }
 
+// ─── Reverb IR Generation ───────────────────────────────────────
+
 /**
  * Generate a stereo impulse response buffer for ConvolverNode.
  * Generation is synchronous.
@@ -128,8 +130,8 @@ export function generateReverbIR(decay: number): AudioBuffer {
   const ctx = getAudioContext();
   const sampleRate = ctx.sampleRate;
 
-  // Clamp to prevent excessive memory allocation
-  // (30s decay @ 48kHz = ~2.88M samples × 2ch ≈ 23MB — cap at 30s)
+  // Every way to set the decay stops at 10 s. The wider bound here only keeps
+  // a wrong value from allocating an endless buffer.
   const clampedDecay = Math.max(0.01, Math.min(30, decay));
   const decaySamples = Math.max(1, Math.floor(clampedDecay * sampleRate));
 
@@ -238,7 +240,7 @@ export function createStereoWidener(initialWidth = 0.5): StereoWidenerGraph {
   const ctx = getAudioContext();
 
   // Input (stereo). The splitter below is fixed at explicit/discrete, and the
-  // file route stays discrete for surround mode, so this input owns the
+  // input of a played file is discrete too, so this input owns the
   // speaker mix: mono reaches both channels and 5.1 keeps its centre and
   // surrounds instead of keeping only the first two channels.
   const input = createStereoGain();
@@ -336,8 +338,6 @@ export function createStereoWidener(initialWidth = 0.5): StereoWidenerGraph {
 export interface CascadedFilter {
   input: BiquadFilterNode; // Connect source here
   output: BiquadFilterNode; // Connect from here
-  setFrequency(value: number, rampTime?: number): void;
-  setQ(value: number): void;
   disconnect(): void;
 }
 
@@ -362,18 +362,6 @@ export function createCascadedFilter(
   return {
     input: filters[0],
     output: filters[filters.length - 1],
-    setFrequency(value: number, rampTime?: number): void {
-      for (const f of filters) {
-        if (rampTime && rampTime > 0) {
-          rampParam(f.frequency, value, rampTime);
-        } else {
-          f.frequency.value = value;
-        }
-      }
-    },
-    setQ(value: number): void {
-      for (const f of filters) f.Q.value = value;
-    },
     disconnect(): void {
       for (const f of filters) safeDisconnect(f);
     },

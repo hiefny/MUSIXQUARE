@@ -58,7 +58,8 @@ function syncHeartbeatMonitor(): void {
     clearManagedTimer('heartbeat-monitor');
     return;
   }
-  // Ping replies republish the peer list; keep the running cadence.
+  // The peer list is rewritten when a guest joins or leaves and when a right or a
+  // transfer state changes; keep the running cadence.
   if (getManagedTimer('heartbeat-monitor')) return;
 
   setManagedTimer(

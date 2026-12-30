@@ -24,7 +24,6 @@ export const SUB_FREQ_MAX = 500;
 
 // ─── Analyser ────────────────────────────────────────────────────
 export const ANALYSER_FFT_SIZE = 4096;
-export const ANALYSER_SMOOTHING = 0.3;
 
 // ─── Reverb Defaults ─────────────────────────────────────────────
 /** Reverb damping filter: lowcut freq = BASE * pow(FACTOR, knob/100) */
@@ -56,18 +55,31 @@ export const REVERB_PRESETS = {
   arena: { mix: 0.5, decay: 5.0, preDelay: 0.12, lowCut: 0, highCut: 40 },
 } as const;
 
+// ─── EQ Presets ──────────────────────────────────────────────────
+/** Gain in dB of the five bands, lowest first. */
+export const EQ_PRESETS: Readonly<Record<string, readonly number[]>> = {
+  bright: [0, -2, 0, 4, 6],
+  warm: [5, 3, 0, -2, -3],
+};
+
 // ─── Stereo Width Compensation ───────────────────────────────────
 /** Below unity: compensation = NARROW_BASE + NARROW_SCALE * width */
 export const STEREO_NARROW_BASE = 0.6;
 export const STEREO_NARROW_SCALE = 0.4;
 /** Above unity: compensation = max(WIDE_FLOOR, 1 / (NARROW_BASE + NARROW_SCALE * width)) */
 export const STEREO_WIDE_FLOOR = 0.5;
+/** Stereo width in percent of the Surround button, in the settings and the demo. */
+export const VIRTUAL_SURROUND_WIDTH_PERCENT = 120;
 /**
  * The width of the Surround button. The middle fades as the width grows and
  * would be silent at the largest one, so every larger width keeps the level
  * that the middle has here.
  */
-export const STEREO_WIDE_MIDDLE_WIDTH = 1.2;
+export const STEREO_WIDE_MIDDLE_WIDTH = VIRTUAL_SURROUND_WIDTH_PERCENT / 100;
+
+// ─── Virtual Bass — Strength ─────────────────────────────────────
+/** Strength in percent of the Bass button, in the settings and the demo. */
+export const VIRTUAL_BASS_STRENGTH_PERCENT = 60;
 
 // ─── Virtual Bass — Waveshaper ───────────────────────────────────
 export const VB_CURVE_LENGTH = 8192;
@@ -114,7 +126,7 @@ export const VB_LIMITER = {
 // Two-HPF "harmonic isolation" topology, inspired by classic
 // BBE/Aphex-style exciters:
 //
-//   in → HPF(4k) → tanh saturate → HPF(14k) → ×mix → out
+//   in → HPF(4k) → tanh saturate → HPF(16k) → ×mix → out
 //
 // First HPF picks the material that has enough mid-high energy to
 // generate useful harmonics (cymbals, snare top, breath, fricatives).
@@ -129,7 +141,8 @@ export const VB_LIMITER = {
  *  generation. 4 kHz is wide enough to catch percussive content whose
  *  upper harmonics can land above 14 kHz. */
 export const EXCITER_HPF_FREQ = 4000;
-/** Q for the pre-shaper HPF — gentle slope so the transition isn't audible. */
+/** Q for the pre-shaper HPF, in dB: Web Audio reads a highpass Q as the gain
+ *  at the cutoff. One stage peaks at about +1.7 dB near 5.2 kHz. */
 export const EXCITER_HPF_Q = 0.707;
 /** Post-shaper HPF cutoff. This is what makes the effect mostly "air only".
  *  16 kHz with a steep slope keeps most harshness-prone mid-high content
@@ -137,14 +150,16 @@ export const EXCITER_HPF_Q = 0.707;
 export const EXCITER_HPF_POST_FREQ = 16000;
 /** Cascaded stages on the post-HPF — 2 stages = −24 dB/oct, the
  *  industry standard for BBE / Aphex-style harmonic isolation.
- *  At 16 kHz cutoff: 14 kHz ≈ −10 dB, 12 kHz ≈ −16 dB, 10 kHz ≈ −24 dB,
- *  so the mid-high response stays flat where the ear is most sensitive
- *  to roughness while still passing real synthesized air above ~14 kHz.
+ *  At 16 kHz cutoff and a sample rate of 48 kHz: 14 kHz ≈ −6 dB,
+ *  12 kHz ≈ −16 dB, 10 kHz ≈ −27 dB, so little of the wet return lands where
+ *  the ear is most sensitive to roughness, while real synthesized air above
+ *  ~14 kHz still passes.
  *  4 stages (−48 dB/oct) is technically possible but the phase shift
  *  around cutoff starts reading as an unnatural "edge". */
 export const EXCITER_HPF_POST_STAGES = 2;
-/** Q for each cascade stage. 0.707 keeps the joint response Butterworth
- *  (maximally flat passband, no resonance bump). */
+/** Q for each cascade stage, in dB like EXCITER_HPF_Q. The two stages together
+ *  are not flat: at 48 kHz about +1.4 dB at 16 kHz and a bump of about +3.5 dB
+ *  near 17.7 kHz. A flat response would need about −3, which sounds different. */
 export const EXCITER_HPF_POST_Q = 0.707;
 /** Drive into the tanh curve. With the post-HPF removing the bulk of
  *  the fundamental, we can push drive higher (4.5) for richer upper
@@ -155,7 +170,7 @@ export const EXCITER_DRIVE = 4.5;
  *  sand-like even-harmonic grit that showed up with noisy high-frequency
  *  source material. */
 export const EXCITER_BIAS = 0.0;
-/** Mix amount when the toggle is ON. Effects.ts ramps the gain node
+/** Mix amount when the toggle is ON. effects.ts ramps the gain node
  *  between 0 and this value when the user flips the switch. The post-HPF
  *  keeps the return air-band focused, so 0.5 is audible without turning
  *  the effect into a broad treble boost. */

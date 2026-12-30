@@ -29,7 +29,6 @@
  * - MXQR_CAPABILITY_SECRET: required for /session in production. When unset
  *     /session returns 503 CAPABILITY_NOT_CONFIGURED unless the dangerous
  *     MXQR_ALLOW_UNGUARDED_REMOTE_SHARE override is set.
- * - REMOTE_SHARE_CAPABILITY_SECRET: optional override for /session capability HMAC
  *
  * Dangerous bypass flags (asserted by scripts/assert-production-security-config.mts):
  * - MXQR_ALLOW_UNGUARDED_REMOTE_SHARE: permit /session without capability when
@@ -43,6 +42,7 @@ import {
   isRemoteShareRequestId,
   remoteShareFormat,
 } from './remote-share-contract.ts';
+import { ROOM_FILE_MAX_BYTES } from './room-limits.ts';
 import {
   consumeAbuseRateLimit,
   gateServiceMaintenance,
@@ -53,6 +53,7 @@ import {
   verifyRemoteShareUploadAssertion,
 } from './remote-share-upload-assertion.ts';
 import { logErrorClass } from './worker-log.ts';
+import { base64UrlEncode, constantTimeEqual } from './pro-room-crypto.ts';
 
 type JsonRecord = Record<string, unknown>;
 type HeaderRecord = Record<string, string>;
@@ -103,11 +104,7 @@ interface DurableObjectStatePort {
 }
 
 interface RemoteShareEnvPort {
-  readonly ADMIN_METRICS_DB?: unknown;
   readonly ALLOWED_ORIGINS?: unknown;
-  readonly ALLOW_UNGUARDED_REMOTE_SHARE?: unknown;
-  readonly CAPABILITY_HMAC_SECRET?: unknown;
-  readonly CAPABILITY_SECRET?: unknown;
   readonly CF_VERSION_METADATA?: unknown;
   readonly IP_UPLOADS_PER_WINDOW?: unknown;
   readonly MUSIXQUARE_ADMIN_DB?: unknown;
@@ -123,7 +120,6 @@ interface RemoteShareEnvPort {
   readonly R2_SECRET_ACCESS_KEY?: unknown;
   readonly RATE_LIMIT_WINDOW_SECONDS?: unknown;
   readonly REMOTE_SHARE_BUCKET?: R2BucketPort;
-  readonly REMOTE_SHARE_CAPABILITY_SECRET?: unknown;
   readonly REMOTE_SHARE_QUOTA?: unknown;
   readonly REMOTE_SHARE_SIGNING_SECRET?: unknown;
   readonly ROOM_STORAGE_QUOTA_BYTES?: unknown;
@@ -172,9 +168,6 @@ function r2ObjectBody(value: unknown): BodyInit | null {
   return body instanceof ReadableStream || body instanceof Uint8Array ? body : null;
 }
 
-// Cross-layer contract: client selection, protocol descriptors, and
-// stored-object validation all use this fixed 200 MiB whole-object ceiling.
-const REMOTE_SHARE_MAX_BYTES = 200 * 1024 * 1024;
 const DEFAULT_TTL_SECONDS = 60 * 60;
 const DEFAULT_UPLOAD_TOKEN_TTL_SECONDS = 10 * 60;
 const MAX_UPLOAD_TOKEN_TTL_SECONDS = 10 * 60;
@@ -275,11 +268,10 @@ const COMPLETE_TOKEN_KEYS = Object.freeze([
 // The complete 0xxxxx namespace belongs to persistent PRO rooms and must never
 // share this temporary whole-object bucket or its per-room quota keys.
 const STANDARD_ROOM_CODE_RE = /^[1-9]\d{5}$/;
-// The v3 session body carries an actor-secret-derived request nonce and the
-// private actor ID. Neither value is stored directly: the Worker folds the
-// pair together under its signing secret before any durable replay lookup.
-// The capability still gates access, but rotating that short-lived token must
-// not break an outcome-unknown retry by the same private browser actor.
+// The stored form of the request and actor IDs of a session body: the Worker
+// folds the pair together under its signing secret before any durable replay
+// lookup. The capability still gates access, but rotating that short-lived
+// token must not break an outcome-unknown retry by the same browser actor.
 const SESSION_RECEIPT_KEY_RE = /^rs_[A-Za-z0-9_-]{43}$/;
 const DEFAULT_ALLOWED_ORIGINS = new Set([
   'https://musixquare.com',
@@ -602,7 +594,7 @@ async function recordRoomUploadAssertionMetric(
   event: RoomUploadAssertionMetric,
   now = Date.now(),
 ): Promise<void> {
-  const candidate = env.MUSIXQUARE_ADMIN_DB ?? env.ADMIN_METRICS_DB;
+  const candidate = env.MUSIXQUARE_ADMIN_DB;
   if (!ROOM_UPLOAD_ASSERTION_METRICS.has(event) || !isD1Database(candidate)) return;
   const db = candidate;
   const bucketMinute = Math.floor(now / 60_000);
@@ -673,13 +665,7 @@ async function deferRejectedRoomUploadAssertionMetric(
 }
 
 function configuredCapabilitySecret(env: RemoteShareEnvPort): string {
-  return String(
-    env.REMOTE_SHARE_CAPABILITY_SECRET ||
-      env.MXQR_CAPABILITY_SECRET ||
-      env.CAPABILITY_HMAC_SECRET ||
-      env.CAPABILITY_SECRET ||
-      '',
-  ).trim();
+  return String(env.MXQR_CAPABILITY_SECRET || '').trim();
 }
 
 function getCapabilitySecret(env: RemoteShareEnvPort): string {
@@ -697,9 +683,7 @@ function isCapabilityRequired(env: RemoteShareEnvPort): boolean {
 }
 
 function allowUnguardedRemoteShare(env: RemoteShareEnvPort): boolean {
-  const raw = String(
-    env.MXQR_ALLOW_UNGUARDED_REMOTE_SHARE ?? env.ALLOW_UNGUARDED_REMOTE_SHARE ?? 'false',
-  )
+  const raw = String(env.MXQR_ALLOW_UNGUARDED_REMOTE_SHARE ?? 'false')
     .trim()
     .toLowerCase();
   return raw === '1' || raw === 'true' || raw === 'yes';
@@ -724,15 +708,6 @@ function getR2S3Config(env: RemoteShareEnvPort): {
   const bucketName = String(env.R2_BUCKET_NAME || DEFAULT_R2_BUCKET_NAME).trim();
   if (!accountId || !accessKeyId || !secretAccessKey || !bucketName) return null;
   return { accountId, accessKeyId, secretAccessKey, bucketName };
-}
-
-function base64UrlEncode(value: Uint8Array | ArrayBuffer): string {
-  const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 1) {
-    binary += String.fromCharCode(bytes[i] ?? 0);
-  }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
 function base64UrlDecode(value: string): Uint8Array {
@@ -781,16 +756,6 @@ async function hmacBytes(keyBytes: Uint8Array, data: string | Uint8Array): Promi
 
 async function hmacSha256(secret: string, value: string | Uint8Array): Promise<string> {
   return base64UrlEncode(await hmacBytes(new TextEncoder().encode(secret), value));
-}
-
-function constantTimeEqual(a: unknown, b: unknown): boolean {
-  if (typeof a !== 'string' || typeof b !== 'string') return false;
-  let diff = a.length ^ b.length;
-  const length = Math.max(a.length, b.length);
-  for (let i = 0; i < length; i += 1) {
-    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  }
-  return diff === 0;
 }
 
 function getClientIp(request: Request): string {
@@ -1281,6 +1246,7 @@ function safeQueueItemId(value: unknown): string {
   return QUEUE_ITEM_ID_RE.test(queueItemId) ? queueItemId : '';
 }
 
+/** The upload placeholder writes camelCase keys; the signed PUT writes them with hyphens. */
 function readMetadata(object: unknown, ...keys: string[]): unknown {
   if (!isRecord(object)) return undefined;
   const metadata = isRecord(object.customMetadata) ? object.customMetadata : {};
@@ -1403,7 +1369,7 @@ async function inspectRoomStorage(
           break;
         }
         observedKeys.add(object.key);
-        const expiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at', 'expiresat'));
+        const expiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at'));
         if (Number.isFinite(expiresAt) && expiresAt <= now) {
           staleKeys.push(object.key);
           continue;
@@ -1979,7 +1945,7 @@ async function handleSession(
     !queueItemId ||
     !Number.isSafeInteger(storedSize) ||
     storedSize <= 0 ||
-    storedSize > REMOTE_SHARE_MAX_BYTES
+    storedSize > ROOM_FILE_MAX_BYTES
   ) {
     return json(request, env, { error: 'invalid upload session request' }, 400);
   }
@@ -2255,10 +2221,7 @@ async function handleSession(
 
 async function deleteObjectAndRetainReservation(
   env: RemoteShareEnvPort,
-  _roomId: string,
-  _objectId: string,
   key: string,
-  _cleanupToken: string,
 ): Promise<void> {
   if (!env.REMOTE_SHARE_BUCKET) throw new Error('ROOM_STORAGE_QUOTA_BUCKET_MISSING');
   await env.REMOTE_SHARE_BUCKET.delete(key);
@@ -2306,7 +2269,7 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
     !safeQueueItemId(payload.queueItemId) ||
     !isSafeInteger(payload.storedSize) ||
     payload.storedSize <= 0 ||
-    payload.storedSize > REMOTE_SHARE_MAX_BYTES ||
+    payload.storedSize > ROOM_FILE_MAX_BYTES ||
     typeof payload.cleanupToken !== 'string' ||
     payload.cleanupToken.length === 0 ||
     payload.cleanupToken.length > CLEANUP_TOKEN_MAX_LENGTH ||
@@ -2343,22 +2306,16 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
   if (!isR2Object(object)) return json(request, env, { error: 'invalid uploaded object' }, 403);
 
   const storedSize = Number(payload.storedSize);
-  const metadataStoredSize = Number(
-    readMetadata(object, 'storedSize', 'stored-size', 'storedsize'),
-  );
-  const storedFormat = String(
-    readMetadata(object, 'formatVersion', 'format-version', 'formatversion') || '',
-  );
-  const storedRoomId = String(readMetadata(object, 'roomId', 'room-id', 'roomid') || '');
-  const storedObjectId = String(readMetadata(object, 'objectId', 'object-id', 'objectid') || '');
-  const storedCleanupToken = String(
-    readMetadata(object, 'cleanupToken', 'cleanup-token', 'cleanuptoken') || '',
-  );
-  const storedExpiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at', 'expiresat'));
+  const metadataStoredSize = Number(readMetadata(object, 'storedSize', 'stored-size'));
+  const storedFormat = String(readMetadata(object, 'formatVersion', 'format-version') || '');
+  const storedRoomId = String(readMetadata(object, 'roomId', 'room-id') || '');
+  const storedObjectId = String(readMetadata(object, 'objectId', 'object-id') || '');
+  const storedCleanupToken = String(readMetadata(object, 'cleanupToken', 'cleanup-token') || '');
+  const storedExpiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at'));
   const storedCleanupPayload = await verifyCleanupToken(storedCleanupToken, secret);
   if (
     object.size !== storedSize ||
-    object.size > REMOTE_SHARE_MAX_BYTES ||
+    object.size > ROOM_FILE_MAX_BYTES ||
     metadataStoredSize !== storedSize ||
     storedFormat !== remoteShareFormat.storedObject ||
     storedRoomId !== roomId ||
@@ -2373,12 +2330,12 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
       now,
     })
   ) {
-    await deleteObjectAndRetainReservation(env, roomId, objectId, key, payload.cleanupToken);
+    await deleteObjectAndRetainReservation(env, key);
     return json(request, env, { error: 'invalid uploaded object' }, 403);
   }
 
   if (objectExpiresAt <= Date.now()) {
-    await deleteObjectAndRetainReservation(env, roomId, objectId, key, payload.cleanupToken);
+    await deleteObjectAndRetainReservation(env, key);
     return json(request, env, { error: 'expired' }, 404);
   }
 
@@ -2394,7 +2351,7 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
         roomId,
       });
       if (completion === 'quota-exceeded') {
-        await deleteObjectAndRetainReservation(env, roomId, objectId, key, payload.cleanupToken);
+        await deleteObjectAndRetainReservation(env, key);
         return roomStorageQuotaExceeded(request, env);
       }
       if (completion !== 'completed') {
@@ -2419,7 +2376,7 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
 
   const tokenIssuedAt = Date.now();
   if (objectExpiresAt <= tokenIssuedAt) {
-    await deleteObjectAndRetainReservation(env, roomId, objectId, key, payload.cleanupToken);
+    await deleteObjectAndRetainReservation(env, key);
     return json(request, env, { error: 'expired' }, 404);
   }
   const downloadToken = await createDownloadToken(
@@ -2504,7 +2461,7 @@ async function handleDownload(
     payload.storageFormat !== remoteShareFormat.storedObject ||
     !isSafeInteger(payload.storedSize) ||
     payload.storedSize <= 0 ||
-    payload.storedSize > REMOTE_SHARE_MAX_BYTES ||
+    payload.storedSize > ROOM_FILE_MAX_BYTES ||
     !isSafeInteger(payload.iat) ||
     payload.iat <= 0 ||
     payload.iat > now + 60_000 ||
@@ -2534,22 +2491,16 @@ async function handleDownload(
   if (!object) return json(request, env, { error: 'not found' }, 404);
   if (!isR2Object(object)) return json(request, env, { error: 'invalid stored object' }, 404);
 
-  const storedCleanupToken = String(
-    readMetadata(object, 'cleanupToken', 'cleanup-token', 'cleanuptoken') || '',
-  );
-  const metadataStoredSize = Number(
-    readMetadata(object, 'storedSize', 'stored-size', 'storedsize'),
-  );
-  const storedFormat = String(
-    readMetadata(object, 'formatVersion', 'format-version', 'formatversion') || '',
-  );
-  const storedRoomId = String(readMetadata(object, 'roomId', 'room-id', 'roomid') || '');
-  const storedObjectId = String(readMetadata(object, 'objectId', 'object-id', 'objectid') || '');
-  const storedExpiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at', 'expiresat'));
+  const storedCleanupToken = String(readMetadata(object, 'cleanupToken', 'cleanup-token') || '');
+  const metadataStoredSize = Number(readMetadata(object, 'storedSize', 'stored-size'));
+  const storedFormat = String(readMetadata(object, 'formatVersion', 'format-version') || '');
+  const storedRoomId = String(readMetadata(object, 'roomId', 'room-id') || '');
+  const storedObjectId = String(readMetadata(object, 'objectId', 'object-id') || '');
+  const storedExpiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at'));
   const storedCleanupPayload = await verifyCleanupToken(storedCleanupToken, secret);
   if (
     object.size !== payload.storedSize ||
-    object.size > REMOTE_SHARE_MAX_BYTES ||
+    object.size > ROOM_FILE_MAX_BYTES ||
     metadataStoredSize !== payload.storedSize ||
     storedFormat !== payload.storageFormat ||
     storedRoomId !== roomId ||
@@ -2562,11 +2513,11 @@ async function handleDownload(
       expiresAt: storedExpiresAt,
     })
   ) {
-    await deleteObjectAndRetainReservation(env, roomId, objectId, key, storedCleanupToken);
+    await deleteObjectAndRetainReservation(env, key);
     return json(request, env, { error: 'invalid stored object' }, 404);
   }
   if (storedExpiresAt <= Date.now()) {
-    await deleteObjectAndRetainReservation(env, roomId, objectId, key, storedCleanupToken);
+    await deleteObjectAndRetainReservation(env, key);
     return json(request, env, { error: 'expired' }, 404);
   }
 
@@ -2620,10 +2571,8 @@ async function handleDelete(
   }
   if (!isR2Object(object)) return json(request, env, { error: 'forbidden' }, 403);
 
-  const expected = String(
-    readMetadata(object, 'cleanupToken', 'cleanup-token', 'cleanuptoken') || '',
-  );
-  const storedExpiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at', 'expiresat'));
+  const expected = String(readMetadata(object, 'cleanupToken', 'cleanup-token') || '');
+  const storedExpiresAt = Number(readMetadata(object, 'expiresAt', 'expires-at'));
   if (!constantTimeEqual(supplied, expected) || storedExpiresAt !== cleanupPayload.exp) {
     return json(request, env, { error: 'forbidden' }, 403);
   }
@@ -2751,7 +2700,7 @@ function validQuotaReservation(
     value.objectKey === key &&
     isSafeInteger(value.storedSize) &&
     value.storedSize > 0 &&
-    value.storedSize <= REMOTE_SHARE_MAX_BYTES &&
+    value.storedSize <= ROOM_FILE_MAX_BYTES &&
     isSafeInteger(value.expiresAt) &&
     typeof value.cleanupToken === 'string' &&
     value.cleanupToken.length <= CLEANUP_TOKEN_MAX_LENGTH &&
@@ -2823,7 +2772,7 @@ function parseQuotaReservation(body: unknown): ParsedQuotaReservation | null {
     body.objectKey !== key ||
     !Number.isSafeInteger(storedSize) ||
     storedSize <= 0 ||
-    storedSize > REMOTE_SHARE_MAX_BYTES ||
+    storedSize > ROOM_FILE_MAX_BYTES ||
     !Number.isSafeInteger(expiresAt) ||
     cleanupToken.length > CLEANUP_TOKEN_MAX_LENGTH ||
     !SIGNED_TOKEN_RE.test(cleanupToken)
@@ -2955,9 +2904,9 @@ export class RemoteShareQuota {
     const stored = await this.storage.get(QUOTA_STATE_KEY);
     if (stored === undefined || stored === null) return emptyQuotaState(roomId);
     if (isRecord(stored) && stored.v === 1 && stored.roomId === roomId) {
-      // This deployment is an explicit no-active-session hard cutover. Drop the
-      // obsolete reservation schema; the immediately following R2 scan remains
-      // authoritative for every physical object that still exists.
+      // The first shape of this state cannot be read as reservations. A room
+      // that still holds one starts empty; the R2 scan that follows counts
+      // every object that still exists.
       await this.storage.delete(QUOTA_STATE_KEY);
       if (typeof this.storage.deleteAlarm === 'function') await this.storage.deleteAlarm();
       return emptyQuotaState(roomId);
@@ -3378,6 +3327,10 @@ export default {
       if (maintenanceResponse) return withRemoteShareHeaders(request, env, maintenanceResponse);
     }
 
+    // The log below names the operation, never the path: it holds a room code
+    // and an object id.
+    let operation: 'route' | 'security_config' | 'session' | 'complete' | 'download' | 'delete' =
+      'route';
     try {
       if (requiresAllowedOrigin(path)) {
         const badOrigin = originError(request, env);
@@ -3385,20 +3338,25 @@ export default {
       }
 
       if (request.method === 'GET' && path === '/security-config') {
+        operation = 'security_config';
         return handleSecurityConfig(request, env);
       }
       if (request.method === 'POST' && path === '/session') {
+        operation = 'session';
         return await handleSession(request, env, context);
       }
       if (request.method === 'POST' && path === '/complete') {
+        operation = 'complete';
         return await handleComplete(request, env);
       }
       const download = path.match(/^\/download\/([^/]+)\/([^/]+)$/);
       if (request.method === 'GET' && download?.[1] && download[2]) {
+        operation = 'download';
         return await handleDownload(request, env, download[1], download[2]);
       }
       const object = path.match(/^\/object\/([^/]+)\/([^/]+)$/);
       if (request.method === 'DELETE' && object?.[1] && object[2]) {
+        operation = 'delete';
         return await handleDelete(request, env, object[1], object[2]);
       }
       return json(request, env, { error: 'not found' }, 404);
@@ -3406,10 +3364,10 @@ export default {
       // Public 5xx bodies are a stable protocol surface, not a diagnostic
       // channel. Internal exception text may contain provider/configuration
       // detail and must stay in redacted Worker logs.
-      console.error(
-        'remote share request failed',
-        error instanceof Error ? error.name : 'UnknownError',
-      );
+      console.error('remote share request failed', {
+        operation,
+        errorClass: logErrorClass(error),
+      });
       return json(request, env, { error: 'internal server error' }, 500);
     }
   },

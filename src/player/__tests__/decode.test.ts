@@ -1284,6 +1284,33 @@ describe('guest preload activation failure recovery', () => {
       queueItemId: item.queueItemId,
     });
   });
+
+  it.each(['transfer', 'preload'] as const)(
+    'does not ask for a file without sound again (%s)',
+    async (route) => {
+      mocks.decodeAudioData.mockResolvedValue({ duration: 0, length: 0, numberOfChannels: 2 });
+      const file = new File([new Uint8Array([1, 2, 3])], 'empty.mp3', { type: 'audio/mpeg' });
+      const { item, exactHostSend } = stageGuestPreload(file);
+
+      const { finalizeGuestFile, loadPreloadedTrack } = await import('../decode.ts');
+      if (route === 'preload') {
+        expect(await loadPreloadedTrack(item.queueItemId)).toBe(false);
+      } else {
+        stageMainTransfer(item, file, 7);
+        await finalizeGuestFile(file, item.queueItemId, 7);
+      }
+
+      expect([...getState('playback.failedTrackKeys')]).toEqual([`queue:${item.queueItemId}`]);
+      expect(mocks.sendRecoveryRequest).not.toHaveBeenCalled();
+      expect(exactHostSend).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: MSG.REQUEST_CURRENT_FILE }),
+      );
+      expect(mocks.sendToHost).toHaveBeenCalledWith({
+        type: MSG.GUEST_DECODE_FAILED,
+        queueItemId: item.queueItemId,
+      });
+    },
+  );
 });
 
 describe('admission-bound resident handoff', () => {
@@ -1297,9 +1324,9 @@ describe('admission-bound resident handoff', () => {
 
   it('does not publish a received preload when exact promotion fails', async () => {
     const file = new File([new Uint8Array([1, 2, 3])], 'bound-preload.mp3');
-    const { bindEncodedReceiveReservationToBlob, reserveEncodedReceiveMemoryWithinBudget } =
+    const { bindEncodedReceiveReservationToBlob, reserveEncodedReceiveMemory } =
       await import('../decode-admission.ts');
-    const receive = reserveEncodedReceiveMemoryWithinBudget(file.size);
+    const receive = reserveEncodedReceiveMemory(file.size);
     receive.markFinalized();
     bindEncodedReceiveReservationToBlob(file, receive.id);
     try {
@@ -1318,9 +1345,9 @@ describe('admission-bound resident handoff', () => {
 
   it('does not publish a received main file when resident retain fails', async () => {
     const file = new File([new Uint8Array([1, 2, 3])], 'bound-main.mp3');
-    const { bindEncodedReceiveReservationToBlob, reserveEncodedReceiveMemoryWithinBudget } =
+    const { bindEncodedReceiveReservationToBlob, reserveEncodedReceiveMemory } =
       await import('../decode-admission.ts');
-    const receive = reserveEncodedReceiveMemoryWithinBudget(file.size);
+    const receive = reserveEncodedReceiveMemory(file.size);
     receive.markFinalized();
     bindEncodedReceiveReservationToBlob(file, receive.id);
     try {

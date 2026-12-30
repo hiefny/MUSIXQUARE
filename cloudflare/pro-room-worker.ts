@@ -1,14 +1,19 @@
 // Resource owner: RO-07, RO-08, RO-53 (signaling broadcast delivery, asset
 // duration reads and the browser receipt ledger; see
 // docs/design/resource-ownership-registry.md).
+import { ROOM_FILE_MAX_BYTES as ASSET_MAX_BYTES, ROOM_PLAYLIST_COUNT } from './room-limits.ts';
 import { roomServiceRoutes, SIGNALING_BROADCAST_PATH } from './room-service-routes.ts';
 import { PRO_SIGNALING_TICKET_VERSION, PRO_SIGNALING_TICKET_KIND } from './signaling-transport.ts';
 import { roomStorage } from './pro-room-storage.ts';
 import {
   DEVICE_PLATFORM_HEADER,
   PRO_ROOM_ENTRY_TICKET_HEADER,
+  PRO_ROOM_CHANGED_SETTINGS_HEADER,
   PRO_ROOM_KNOWN_PLAYLIST_HEADER,
+  PRO_ROOM_MEDIA_MAX_DURATION_SECONDS,
+  PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
   PRO_ROOM_PLAYING_CHECKPOINT_HEADER,
+  PRO_ROOM_YOUTUBE_SUB_INDEX_MAX,
   parseProRoomPlayingCheckpoint,
   proSessionSchema,
   proRoomPath,
@@ -24,6 +29,25 @@ import {
   INITIAL_MEDIA_ASSET_VERSION,
 } from './developer-api-internal.ts';
 import {
+  API_KEY_ID_RE,
+  COMMAND_ID_RE,
+  IDEMPOTENCY_KEY_RE,
+  MIME_RE,
+  SHA256_RE,
+  YOUTUBE_PLAYLIST_ID_RE,
+  YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS,
+  YOUTUBE_VIDEO_ID_RE,
+  isPlaylistNumber,
+  parseDeveloperCommand,
+  parseMediaUpload,
+  parseQueueModeUpdate,
+  parseYouTubeItem,
+  parseYouTubeItems,
+  parseYouTubeVideoIds,
+  type DeveloperCommand,
+  type YouTubeItem,
+} from './developer-api-rules.ts';
+import {
   ACCOUNT_ASSERTION_AUDIENCE_PRO_ROOM,
   ACCOUNT_ASSERTION_HEADER,
   verifyAccountAssertion,
@@ -33,7 +57,6 @@ import {
   mergeRoomEffectsPatch,
   normalizeStoredEffects,
   parseRoomEffects,
-  parseRoomEffectsPatch,
   publicEffects,
   publicSettingsSync,
 } from './pro-room-effects.ts';
@@ -60,7 +83,6 @@ import {
   isPlaylistSlot,
   parseStoredPlaylistSlots,
   playlistItemsAt,
-  PRO_ROOM_PLAYLIST_SLOT_COUNT,
   referencedPlaylistAssetIds,
   storedPlaylistSlots,
   summarizePlaylistSlots,
@@ -84,14 +106,14 @@ import type {
   ProRoomPermissionSet,
   ProRoomRole,
 } from './pro-room-permissions.ts';
-import type { RoomEffectsPatch, RoomEffectsState } from './pro-room-effects.ts';
+import type { RoomEffectsState } from './pro-room-effects.ts';
 import {
   ProRoomDiagnostics,
   type ProRoomDiagnosticDetail,
   type ProRoomDiagnosticEvent,
   type ProRoomDiagnosticEventReason,
 } from './pro-room-diagnostics.ts';
-import { hasExactKeys, isSafeNonNegativeInteger } from './pro-room-validation.ts';
+import { hasExactKeys, isRecord, isSafeNonNegativeInteger } from './pro-room-validation.ts';
 import { PRO_ROOM_MEDIA_COPY_TIMEOUT_MS } from './pro-room-media-timing.ts';
 import {
   PRO_ROOM_PLAYBACK_COMMIT_LEAD_MS,
@@ -162,6 +184,7 @@ import { resolveProYouTubeDuration } from './pro-youtube-duration.ts';
 import { logErrorClass } from './worker-log.ts';
 import {
   finalizeProRoomActivationEntitlement,
+  releaseProRoomActivationReservation,
   reserveProRoomActivationEntitlement,
   reserveProRoomOwnershipTransferEntitlement,
 } from './pro-room-grants.ts';
@@ -237,7 +260,6 @@ interface DurableObjectStoragePort {
   put(key: string | Record<string, unknown>, value?: unknown): Promise<void>;
   delete(key: string | string[]): Promise<unknown>;
   transaction?<T>(callback: (storage: DurableObjectStoragePort) => Promise<T>): Promise<T>;
-  getAlarm?(): Promise<number | null>;
   setAlarm(value: number): Promise<void>;
   deleteAlarm(): Promise<void>;
 }
@@ -249,7 +271,6 @@ interface DurableObjectStatePort {
 }
 
 interface ProRoomEnvPort {
-  readonly ADMIN_METRICS_DB?: D1DatabasePort;
   readonly ALLOWED_ORIGINS?: unknown;
   readonly ASSET_GC_GRACE_SECONDS?: unknown;
   readonly CF_VERSION_METADATA?: { readonly id?: unknown };
@@ -509,10 +530,10 @@ interface PresenceState {
   coordinatorEpoch: number;
   revision: number;
   /**
-   * Always null: a PRO room has no browser coordinator, and the public
-   * snapshot reports the constant. The key stays in stored state so that a
-   * PRO Worker this one replaced, after a rollback, still reads null and does
-   * not fence every room it loads (see normalizeLoadedPlaybackAuthority).
+   * Always null: a PRO room has no browser coordinator. The key stays in
+   * stored state so that a PRO Worker this one replaced, after a rollback,
+   * still reads null and does not fence every room it loads (see
+   * normalizeLoadedPlaybackAuthority).
    */
   coordinatorParticipantId: null;
   participants: Record<string, PresenceParticipant>;
@@ -715,7 +736,6 @@ interface IdempotencyRecord {
   body?: JsonRecord;
   kind?: string;
   status?: number;
-  committedRevision?: number;
   // Zero-based slot whose items a `developer-queue` or `developer-playlist-queue`
   // replay reads. An earlier Worker stored `developer-queue` receipts without it.
   playlistSlot?: number;
@@ -744,22 +764,12 @@ interface DeveloperCommandRecord {
   keyId: string;
   idempotencyKey: string;
   status: string;
-  attempts?: number;
-  nextAttemptAtMs?: number;
   createdAtMs: number;
   expiresAtMs: number;
   retainUntilMs: number;
-  coordinatorEpoch: number;
-  command: DeveloperControlCommand;
-  expected: {
-    queueItemId: string | null;
-    playlistRevision: number;
-    playbackRevision: number;
-  };
+  command: DeveloperCommand;
   resultCode?: string;
   completedAtMs?: number;
-  dispatchCapacityReserve?: boolean;
-  terminalCapacityReserve?: boolean;
 }
 
 interface DeveloperCommandIdempotencyRecord {
@@ -770,14 +780,6 @@ interface DeveloperCommandIdempotencyRecord {
   status: number;
   expiresAtMs: number;
 }
-
-type DeveloperControlCommand =
-  | { type: 'play' | 'pause' | 'next' }
-  | { type: 'seek'; positionSeconds: number }
-  // `playlist` is one-based; omitted means the active playlist.
-  | { type: 'play_item'; queueItemId: string; youtubeSubIndex?: number; playlist?: number }
-  | { type: 'switch_playlist'; playlist: number }
-  | { type: 'set_effects'; effects: RoomEffectsPatch };
 
 interface DeveloperMetadata extends JsonRecord {
   name?: string;
@@ -790,20 +792,9 @@ interface DeveloperNamedMetadata extends DeveloperMetadata {
   name: string;
 }
 
-interface DeveloperYouTubeItem extends DeveloperNamedMetadata {
-  videoId: string;
-  playlistId?: string;
-  videoIds?: string[];
-}
-
 type DeveloperQueueMutation =
-  | ({
-      type: 'add_youtube';
-      videoId: string;
-      playlistId?: string;
-      videoIds?: string[];
-    } & DeveloperNamedMetadata)
-  | { type: 'add_youtube_batch'; items: DeveloperYouTubeItem[] }
+  | ({ type: 'add_youtube' } & YouTubeItem)
+  | { type: 'add_youtube_batch'; items: YouTubeItem[] }
   | { type: 'remove'; queueItemId: string; playlist?: number }
   | { type: 'remove_many'; queueItemIds: string[]; playlist?: number }
   | { type: 'clear' }
@@ -842,12 +833,6 @@ type BotPlan =
     }
   | { intent: 'virtual_treble'; virtualTrebleEnabled: boolean; answer?: string }
   | { intent: 'answer'; answer: string };
-
-interface DeveloperMediaUpload extends DeveloperNamedMetadata {
-  byteLength: number;
-  mime: string;
-  sha256?: string;
-}
 
 interface StagingTombstone extends StagingCleanupFields {
   objectKey: string;
@@ -981,7 +966,6 @@ interface ProRoomState {
   accountMembers: Record<string, AccountMember>;
   anonymousAdministrators: Record<string, AnonymousAdministrator>;
   accountDeletionTombstones: Record<string, number>;
-  nextMemberDisplayNumber: number;
   ownerCredentialHash: string | null;
   pendingOwnershipTransfer: OwnershipTransferPending | null;
   completedOwnershipTransfer: OwnershipTransferCompleted | null;
@@ -1015,7 +999,6 @@ interface InMemoryCheckpoint {
   heartbeatFlushGeneration: number;
   pendingHeartbeatFlushGeneration: number | null;
   pendingHeartbeatFlushTimer: ReturnType<typeof setTimeout> | null;
-  scheduledAlarmMs: number | null | undefined;
   systemAudioMigrationPending: boolean;
   effectsMigrationPending: boolean;
   queueModeMigrationPending: boolean;
@@ -1107,10 +1090,6 @@ type ParsedBodyResult =
   | { response: Response; value?: never; empty?: never }
   | { response?: never; value: unknown; empty: boolean };
 
-function isRecord(value: unknown): value is JsonRecord {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
 function isSafeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value);
 }
@@ -1146,8 +1125,8 @@ function r2ListObjectKeys(value: unknown): string[] {
  * MUSIXQUARE persistent PRO room service.
  *
  * The public bootstrap endpoint intentionally exposes only room status. Owner
- * claim credentials are issued offline with `issueProRoomActivationClaim` and
- * are never returned by this Worker. Persistent room state is serialized by a
+ * claim links are returned only by the internal administrator routes, which no
+ * public path reaches. Persistent room state is serialized by a
  * per-room Durable Object; private media bytes live in a dedicated R2 bucket.
  */
 
@@ -1176,31 +1155,10 @@ const OWNER_TRANSFER_ID_RE = /^transfer_[A-Za-z0-9_-]{22}$/;
 const OWNER_TRANSFER_REQUEST_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const OWNER_AUTHORITY_REMOVAL_ID_RE = /^removal_[A-Za-z0-9_-]{22}$/;
 const OPAQUE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{15,127}$/;
-const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
 const PRO_ROOM_SESSION_ACTOR_HEADER = 'x-mxqr-pro-session-actor';
 const PRO_ROOM_SESSION_ACTOR_RE = /^[A-Za-z0-9_-]{43}$/;
 const ADMIN_REQUEST_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const MIME_RE = /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$/;
-const SHA256_RE = /^(?:[a-f0-9]{64}|[A-Za-z0-9_-]{43})$/;
-const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
-const YOUTUBE_PLAYLIST_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
-const DEVELOPER_AUDIO_EXTENSIONS = new Set([
-  'mp3',
-  'wav',
-  'flac',
-  'm4a',
-  'aac',
-  'ogg',
-  'oga',
-  'opus',
-  'webm',
-  'aif',
-  'aiff',
-  'caf',
-]);
 const SYSTEM_AUDIO_LEASE_ID_RE = /^[A-Za-z0-9_-]{43}$/;
-const DEVELOPER_API_KEY_ID_RE = /^[A-Za-z0-9_-]{16}$/;
-const DEVELOPER_COMMAND_ID_RE = /^cmd_[A-Za-z0-9_-]{22}$/;
 const BOT_DEVELOPER_KEY_ID = 'MxqrGeminiBot001';
 const BOT_REQUEST_ID_RE = IDEMPOTENCY_KEY_RE;
 // A 24-byte random token is encoded as exactly 32 Base64URL characters. Unlike
@@ -1241,12 +1199,7 @@ function exactInternalRoomGeneration(request: Request, payload: unknown) {
     : null;
 }
 
-// Keep the bounded core and playlist rows in separate keys so a large queue
-// cannot crowd media completion metadata out of the Durable Object record.
 const ROOM_QUOTA_BYTES = 1024 * 1024 * 1024;
-const ASSET_MAX_BYTES = 200 * 1024 * 1024;
-const DEVELOPER_YOUTUBE_BATCH_MAX_ITEMS = 100;
-const YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS = 5000;
 const DEVELOPER_REMOVE_MANY_MAX_ITEMS = 20;
 const BOT_MAX_TRACK_ITEMS = 3;
 const BOT_MEMBER_MINUTE_LIMIT = 3;
@@ -1336,8 +1289,8 @@ const SESSION_RENEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const ACCOUNT_IDENTITY_LEASE_TTL_MS = 120 * 1000;
 const ACCOUNT_IDENTITY_LEASE_RENEW_THRESHOLD_MS = 60 * 1000;
 const PRESENCE_TTL_SECONDS = 45;
-// Keep this in sync with src/pro-room/runtime.ts. The guard covers one normal
-// client interval, one coalescing window, and one storage-retry interval.
+// A copy of HEARTBEAT_INTERVAL_MS in src/pro-room/runtime.ts (RO-29). The guard covers
+// one normal client interval, one coalescing window, and one storage-retry interval.
 const PRESENCE_HEARTBEAT_EXPECTED_INTERVAL_MS = 15_000;
 const PRESENCE_HEARTBEAT_PERSIST_COALESCE_MS = 1_000;
 const PRESENCE_HEARTBEAT_PERSIST_RETRY_MS = 1_000;
@@ -1507,15 +1460,9 @@ const SESSION_REVOCATION_REASONS: ReadonlySet<string> = new Set<SessionRevocatio
 const PBKDF2_MAX_ITERATIONS = 100_000;
 const PBKDF2_ITERATIONS = PBKDF2_MAX_ITERATIONS;
 const MAX_DISPLAY_NAME_LENGTH = 64;
-const MAX_MEDIA_NAME_LENGTH = 2048;
 const MAX_TEXT_LENGTH = 2048;
-// Ten years: a live's position counts from the start of its broadcast, and some
-// have run for years. The App, the developer API and its schema use the same value.
-const PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;
 /** How late an entry's own position may arrive and still be on the room's timeline. */
 const PLAYING_CHECKPOINT_TRAVEL_SECONDS = 2;
-/** The length of a file or a video that ends. */
-const MEDIA_MAX_DURATION_SECONDS = 7 * 24 * 60 * 60;
 // The transition barrier and COMMIT lead come from the shared timing home
 // (pro-room-playback-timing.ts). This Worker names the start kind in
 // `timingMode` on every transition it stores and on its PREPARE and COMMIT,
@@ -1563,14 +1510,13 @@ const PLAYBACK_UNKNOWN_DURATION_POSITION_TOLERANCE_SECONDS = 10;
 const PLAYBACK_UNKNOWN_DURATION_MIN_PLAYING_MS = 750;
 const PLAYBACK_TRANSITION_ID_RE = /^transition_[A-Za-z0-9_-]{22}$/;
 const OWNER_COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
-// The wire version of the `pro-queue-addition` hint. Its bounded first-track
-// title is an optional field of version 1.
 const SESSION_FINGERPRINT_PURPOSE = 'session-create-fingerprint:v1';
 const SESSION_CREATION_PURPOSE = 'session-create:v1';
 const OPAQUE_CREDENTIAL_MARKER = 'v1';
+// The wire version of the `pro-queue-addition` hint. Its bounded first-track
+// title is an optional field of version 1.
 const QUEUE_ADDITION_HINT_VERSION = 1;
 const DEVELOPER_COMMAND_TTL_MS = 30 * 1000;
-const DEVELOPER_COMMAND_MAX_ATTEMPTS = 3;
 const INTERNAL_SERVICE_RESPONSE_TIMEOUT_MS = 2_000;
 const INTERNAL_SERVICE_RESPONSE_MAX_BYTES = 16 * 1024;
 const DEVELOPER_COMMAND_RETENTION_MS = 10 * 60 * 1000;
@@ -1695,11 +1641,7 @@ async function recheckSuspendedRoomGeneration(
            WHERE room_code = ?1 LIMIT 1`,
         )
         .bind(roomCode);
-      const row = await boundedRegistryRead(
-        typeof statement.first === 'function'
-          ? statement.first()
-          : statement.all().then((result) => result.results?.[0] || null),
-      );
+      const row = await boundedRegistryRead(statement.first());
       const generation = Number(row?.room_generation);
       if (
         row?.status === 'registered' &&
@@ -1747,7 +1689,7 @@ async function frontProvisionedRoomGeneration(
   allowSuspended = false,
   context?: ProRoomExecutionContext,
 ): Promise<ProRoomFrontGeneration> {
-  const db = env?.MUSIXQUARE_ADMIN_DB || env?.ADMIN_METRICS_DB || null;
+  const db = env?.MUSIXQUARE_ADMIN_DB || null;
   // Local/test environments without the shared registry keep only the
   // developer canary. Production always binds D1 and resolves every room from
   // the canonical registry.
@@ -1893,7 +1835,7 @@ function admissionOperation(suffix: string) {
     ? 'sessions'
     : suffix === '/presence/enter'
       ? 'presence_enter'
-      : suffix === '/presence/close' || suffix === '/presence/current' || suffix === '/presence'
+      : suffix === '/presence/close'
         ? 'presence_close'
         : suffix === '/sessions/current/close'
           ? 'session_close'
@@ -1908,7 +1850,7 @@ function corsHeaders(origin: string): HeaderRecord {
     'access-control-allow-credentials': 'true',
     'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
     'access-control-allow-headers':
-      'content-type,idempotency-key,authorization,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-pro-playing-checkpoint,x-mxqr-pro-entry-ticket,x-mxqr-pro-known-playlist,x-mxqr-app-build,x-mxqr-device-platform',
+      'content-type,idempotency-key,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-pro-playing-checkpoint,x-mxqr-pro-entry-ticket,x-mxqr-pro-known-playlist,x-mxqr-pro-changed-settings,x-mxqr-app-build,x-mxqr-device-platform',
     'access-control-expose-headers': SYSTEM_AUDIO_END_REASON_HEADER,
     'access-control-max-age': '86400',
     vary: 'origin',
@@ -1948,28 +1890,25 @@ function boundedString(value: unknown, maxLength: number, allowEmpty = false): s
   return result;
 }
 
-function validDeveloperActorName(value: unknown) {
+function validDisplayName(value: unknown) {
   const normalized = boundedString(value, MAX_DISPLAY_NAME_LENGTH);
-  return normalized !== null && isSafeVisibleDisplayName(normalized);
+  return normalized !== null && isSafeVisibleDisplayName(normalized) ? normalized : null;
 }
 
 function signalingDisplayName(value: unknown) {
-  const normalized = boundedString(value, MAX_DISPLAY_NAME_LENGTH);
-  return normalized !== null && isSafeVisibleDisplayName(normalized) ? normalized : 'Peer';
+  return validDisplayName(value) ?? DEFAULT_PEER_DISPLAY_NAME;
 }
 
 // An API key keeps the label it was issued with, which can hold characters that
 // a display name cannot. The notice then names the fallback, and the request runs.
-function queueAdditionActorName(value: unknown, fallback = 'Peer') {
-  const normalized = boundedString(value, MAX_DISPLAY_NAME_LENGTH);
-  const source =
-    normalized !== null && isSafeVisibleDisplayName(normalized) ? normalized : fallback;
+function queueAdditionActorName(value: unknown, fallback = DEFAULT_PEER_DISPLAY_NAME) {
+  const source = validDisplayName(value) ?? fallback;
   let result = '';
   for (const character of source) {
     if (result.length + character.length > 30) break;
     result += character;
   }
-  return result || 'Peer';
+  return result || DEFAULT_PEER_DISPLAY_NAME;
 }
 
 function queueAdditionTrackTitle(value: unknown) {
@@ -2147,14 +2086,11 @@ function ownerCookieName(roomCode: string) {
 }
 
 function requestSessionToken(request: Request, roomCode: string) {
-  const authorization = request.headers.get('authorization') || '';
-  const bearer = authorization.match(/^Bearer\s+([^\s]+)$/i);
   // The sign-in cookie wins while the browser has it. The renewed copy takes
   // over when that cookie reaches the end it was issued with.
   return (
-    bearer?.[1] ??
-    (cookieValue(request, sessionCookieName(roomCode)) ||
-      cookieValue(request, renewedSessionCookieName(roomCode)))
+    cookieValue(request, sessionCookieName(roomCode)) ||
+    cookieValue(request, renewedSessionCookieName(roomCode))
   );
 }
 
@@ -2235,7 +2171,6 @@ function initialRoomState(
     accountMembers: {},
     anonymousAdministrators: {},
     accountDeletionTombstones: {},
-    nextMemberDisplayNumber: 1,
     ownerCredentialHash: null,
     pendingOwnershipTransfer: null,
     completedOwnershipTransfer: null,
@@ -2711,11 +2646,11 @@ function developerQueueItem(item: PlaylistItem, requesterKeyId: string | undefin
     const truncated = value.slice(0, 512);
     return /[\uD800-\uDBFF]$/.test(truncated) ? truncated.slice(0, -1) : truncated;
   };
-  const addedBy = DEVELOPER_API_KEY_ID_RE.test(requesterKeyId || '')
-    ? DEVELOPER_API_KEY_ID_RE.test(item.developerOwnerKeyId || '') &&
+  const addedBy = API_KEY_ID_RE.test(requesterKeyId || '')
+    ? API_KEY_ID_RE.test(item.developerOwnerKeyId || '') &&
       item.developerOwnerKeyId === requesterKeyId
       ? 'current_api_key'
-      : DEVELOPER_API_KEY_ID_RE.test(item.developerOwnerKeyId || '')
+      : API_KEY_ID_RE.test(item.developerOwnerKeyId || '')
         ? 'another_api_key'
         : 'participant'
     : null;
@@ -2774,7 +2709,7 @@ function developerProjection(
       nowMs > room.playback.updatedAtMs
     ) {
       positionSeconds = Math.min(
-        PLAYBACK_MAX_POSITION_SECONDS,
+        PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
         positionSeconds + (nowMs - room.playback.updatedAtMs) / 1_000,
       );
     }
@@ -2851,55 +2786,6 @@ function developerPlaylistQueue(room: ProRoomState, slot: number, requesterKeyId
   };
 }
 
-function isDeveloperPlaylistNumber(value: unknown): value is number {
-  return isSafeInteger(value) && value >= 1 && value <= PRO_ROOM_PLAYLIST_SLOT_COUNT;
-}
-
-function parseDeveloperCommand(value: unknown): DeveloperControlCommand | null {
-  if (!isRecord(value)) return null;
-  if (value.type === 'play' || value.type === 'pause' || value.type === 'next') {
-    return hasExactKeys(value, ['type']) ? { type: value.type } : null;
-  }
-  if (value.type === 'seek') {
-    return hasExactKeys(value, ['type', 'positionSeconds']) &&
-      isFiniteNumber(value.positionSeconds) &&
-      value.positionSeconds >= 0 &&
-      value.positionSeconds <= PLAYBACK_MAX_POSITION_SECONDS
-      ? { type: 'seek', positionSeconds: value.positionSeconds }
-      : null;
-  }
-  if (value.type === 'play_item') {
-    return hasExactKeys(value, ['type', 'queueItemId'], ['youtubeSubIndex', 'playlist']) &&
-      typeof value.queueItemId === 'string' &&
-      QUEUE_ITEM_ID_RE.test(value.queueItemId) &&
-      (value.youtubeSubIndex === undefined ||
-        (isSafeNonNegativeInteger(value.youtubeSubIndex) &&
-          value.youtubeSubIndex < YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS)) &&
-      (value.playlist === undefined || isDeveloperPlaylistNumber(value.playlist))
-      ? {
-          type: 'play_item',
-          queueItemId: value.queueItemId,
-          ...(value.youtubeSubIndex === undefined
-            ? {}
-            : { youtubeSubIndex: value.youtubeSubIndex }),
-          ...(value.playlist === undefined ? {} : { playlist: value.playlist }),
-        }
-      : null;
-  }
-  if (value.type === 'switch_playlist') {
-    return hasExactKeys(value, ['type', 'playlist']) && isDeveloperPlaylistNumber(value.playlist)
-      ? { type: 'switch_playlist', playlist: value.playlist }
-      : null;
-  }
-  if (value.type === 'set_effects') {
-    const effects = hasExactKeys(value, ['type', 'effects'])
-      ? parseRoomEffectsPatch(value.effects)
-      : null;
-    return effects ? { type: 'set_effects', effects } : null;
-  }
-  return null;
-}
-
 function randomQueueItemId() {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
@@ -2926,142 +2812,24 @@ function parseDeveloperMetadata(value: unknown, requiredName = true): DeveloperM
   return metadata;
 }
 
-function canonicalizeDeveloperYouTubeBatchItems(
-  items: DeveloperYouTubeItem[],
-): DeveloperYouTubeItem[] | null {
-  const result: DeveloperYouTubeItem[] = [];
-  const playlistAggregates = new Map<string, { index: number; mode: 'rows' | 'manifest' }>();
-  for (const item of items) {
-    if (item.playlistId === undefined) {
-      result.push(item);
-      continue;
-    }
-    const aggregate = playlistAggregates.get(item.playlistId);
-    if (aggregate === undefined) {
-      playlistAggregates.set(item.playlistId, {
-        index: result.length,
-        mode: item.videoIds === undefined ? 'rows' : 'manifest',
-      });
-      result.push(item);
-      continue;
-    }
-    const existing = result[aggregate.index];
-    if (!existing) return null;
-    if (aggregate.mode === 'manifest') {
-      const existingVideoIds = existing.videoIds;
-      const itemVideoIds = item.videoIds;
-      if (
-        itemVideoIds === undefined ||
-        existingVideoIds === undefined ||
-        existingVideoIds.length !== itemVideoIds.length ||
-        existingVideoIds.some((videoId: string, index: number) => videoId !== itemVideoIds[index])
-      ) {
-        return null;
-      }
-      continue;
-    }
-    if (item.videoIds !== undefined) return null;
-    const videoIds = [
-      ...(existing.videoIds === undefined ? [existing.videoId] : existing.videoIds),
-      item.videoId,
-    ];
-    if (videoIds.length > YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS) return null;
-    result[aggregate.index] = { ...existing, videoIds };
-  }
-  return result;
-}
-
-function parseYouTubeVideoIds(
-  value: unknown,
-  videoId: string,
-  playlistId: string | undefined,
-): string[] | null | undefined {
-  if (value === undefined) return undefined;
-  if (
-    playlistId === undefined ||
-    !Array.isArray(value) ||
-    value.length < 1 ||
-    value.length > YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS ||
-    !value.includes(videoId) ||
-    !isStringArray(value) ||
-    value.some((candidate) => !YOUTUBE_VIDEO_ID_RE.test(candidate))
-  ) {
-    return null;
-  }
-  return [...value];
-}
-
 function parseDeveloperQueueMutation(value: unknown): DeveloperQueueMutation | null {
   if (!isRecord(value)) return null;
   if (value.type === 'add_youtube') {
-    if (
-      !hasExactKeys(
-        value,
-        ['type', 'videoId', 'name'],
-        ['playlistId', 'videoIds', 'title', 'artist', 'thumbnail'],
-      ) ||
-      typeof value.videoId !== 'string' ||
-      !YOUTUBE_VIDEO_ID_RE.test(value.videoId) ||
-      (value.playlistId !== undefined &&
-        (typeof value.playlistId !== 'string' || !YOUTUBE_PLAYLIST_ID_RE.test(value.playlistId)))
-    ) {
-      return null;
-    }
-    const metadata = parseDeveloperMetadata(value);
-    const videoIds = parseYouTubeVideoIds(value.videoIds, value.videoId, value.playlistId);
-    if (!metadata || videoIds === null) return null;
-    return {
-      type: 'add_youtube',
-      videoId: value.videoId,
-      ...(value.playlistId === undefined ? {} : { playlistId: value.playlistId }),
-      ...(videoIds === undefined ? {} : { videoIds }),
-      ...metadata,
-    };
+    const { type, ...fields } = value;
+    const item = parseYouTubeItem(fields, parseDeveloperMetadata);
+    return item && { type, ...item };
   }
   if (value.type === 'add_youtube_batch') {
-    if (
-      !hasExactKeys(value, ['type', 'items']) ||
-      !Array.isArray(value.items) ||
-      value.items.length === 0 ||
-      value.items.length > DEVELOPER_YOUTUBE_BATCH_MAX_ITEMS
-    ) {
-      return null;
-    }
-    const items = value.items.map((item) => {
-      if (
-        !hasExactKeys(
-          item,
-          ['videoId', 'name'],
-          ['playlistId', 'videoIds', 'title', 'artist', 'thumbnail'],
-        ) ||
-        typeof item.videoId !== 'string' ||
-        !YOUTUBE_VIDEO_ID_RE.test(item.videoId) ||
-        (item.playlistId !== undefined &&
-          (typeof item.playlistId !== 'string' || !YOUTUBE_PLAYLIST_ID_RE.test(item.playlistId)))
-      ) {
-        return null;
-      }
-      const metadata = parseDeveloperMetadata(item);
-      const videoIds = parseYouTubeVideoIds(item.videoIds, item.videoId, item.playlistId);
-      return metadata && videoIds !== null
-        ? {
-            videoId: item.videoId,
-            ...(item.playlistId === undefined ? {} : { playlistId: item.playlistId }),
-            ...(videoIds === undefined ? {} : { videoIds }),
-            ...metadata,
-          }
-        : null;
-    });
-    if (items.some((item) => item === null)) return null;
-    const validItems = items.filter((item): item is DeveloperYouTubeItem => item !== null);
-    const canonicalItems = canonicalizeDeveloperYouTubeBatchItems(validItems);
-    return canonicalItems === null ? null : { type: 'add_youtube_batch', items: canonicalItems };
+    const items = hasExactKeys(value, ['type', 'items'])
+      ? parseYouTubeItems(value.items, (item) => parseYouTubeItem(item, parseDeveloperMetadata))
+      : null;
+    return items && { type: value.type, items };
   }
   if (value.type === 'remove') {
     return hasExactKeys(value, ['type', 'queueItemId'], ['playlist']) &&
       typeof value.queueItemId === 'string' &&
       QUEUE_ITEM_ID_RE.test(value.queueItemId) &&
-      (value.playlist === undefined || isDeveloperPlaylistNumber(value.playlist))
+      (value.playlist === undefined || isPlaylistNumber(value.playlist))
       ? {
           type: 'remove',
           queueItemId: value.queueItemId,
@@ -3072,7 +2840,7 @@ function parseDeveloperQueueMutation(value: unknown): DeveloperQueueMutation | n
   if (value.type === 'remove_many') {
     if (
       !hasExactKeys(value, ['type', 'queueItemIds'], ['playlist']) ||
-      (value.playlist !== undefined && !isDeveloperPlaylistNumber(value.playlist)) ||
+      (value.playlist !== undefined && !isPlaylistNumber(value.playlist)) ||
       !Array.isArray(value.queueItemIds) ||
       value.queueItemIds.length < 1 ||
       value.queueItemIds.length > DEVELOPER_REMOVE_MANY_MAX_ITEMS ||
@@ -3085,7 +2853,7 @@ function parseDeveloperQueueMutation(value: unknown): DeveloperQueueMutation | n
     return {
       type: 'remove_many',
       queueItemIds: [...value.queueItemIds],
-      ...(isDeveloperPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
+      ...(isPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
     };
   }
   if (value.type === 'clear') {
@@ -3138,7 +2906,7 @@ function parseBotPlan(value: unknown): BotPlan | null {
     // Only additions, selections, removals and playback commands carry the
     // playlist their request named.
     (value.playlist !== undefined &&
-      (!isDeveloperPlaylistNumber(value.playlist) ||
+      (!isPlaylistNumber(value.playlist) ||
         (value.intent !== 'add_youtube' &&
           value.intent !== 'play_existing' &&
           value.intent !== 'remove_items' &&
@@ -3179,7 +2947,7 @@ function parseBotPlan(value: unknown): BotPlan | null {
       intent: value.intent,
       trackQueries: value.trackQueries.map((query) => boundedString(query, 160)).filter(isString),
       playAddedIndex,
-      ...(isDeveloperPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
+      ...(isPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
       ...(answer ? { answer } : {}),
     };
   }
@@ -3199,7 +2967,7 @@ function parseBotPlan(value: unknown): BotPlan | null {
     ) {
       return null;
     }
-    const playlist = isDeveloperPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {};
+    const playlist = isPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {};
     if (value.youtubeSubItemNumber === undefined) {
       return {
         intent: value.intent,
@@ -3231,7 +2999,7 @@ function parseBotPlan(value: unknown): BotPlan | null {
     return {
       intent: value.intent,
       queueItemIds: [...value.queueItemIds],
-      ...(isDeveloperPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
+      ...(isPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
       ...(answer ? { answer } : {}),
     };
   }
@@ -3252,7 +3020,7 @@ function parseBotPlan(value: unknown): BotPlan | null {
       ? {
           intent: value.intent,
           playbackCommand: value.playbackCommand,
-          ...(isDeveloperPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
+          ...(isPlaylistNumber(value.playlist) ? { playlist: value.playlist } : {}),
           ...(answer ? { answer } : {}),
         }
       : null;
@@ -3312,41 +3080,6 @@ function botDestructiveResult(
     summary: botDestructiveSummary(action, removedCount, languageHint),
     addedCount: 0,
     playbackChanged,
-  };
-}
-
-function isDeveloperAudioCandidate(name: string, mime: string) {
-  if (typeof name !== 'string' || typeof mime !== 'string') return false;
-  if (/^audio\//i.test(mime) || mime.toLowerCase() === 'application/ogg') return true;
-  if (mime.toLowerCase() !== 'application/octet-stream') return false;
-  const extension = name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || '';
-  return DEVELOPER_AUDIO_EXTENSIONS.has(extension);
-}
-
-function parseDeveloperMediaUpload(value: unknown): DeveloperMediaUpload | null {
-  if (
-    !hasExactKeys(
-      value,
-      ['name', 'byteLength', 'mime'],
-      ['sha256', 'title', 'artist', 'thumbnail'],
-    ) ||
-    !isSafeInteger(value.byteLength) ||
-    value.byteLength <= 0 ||
-    value.byteLength > ASSET_MAX_BYTES ||
-    typeof value.mime !== 'string' ||
-    !MIME_RE.test(value.mime) ||
-    (value.sha256 !== undefined &&
-      (typeof value.sha256 !== 'string' || !SHA256_RE.test(value.sha256)))
-  ) {
-    return null;
-  }
-  const metadata = parseDeveloperMetadata(value);
-  if (!metadata || !isDeveloperAudioCandidate(metadata.name, value.mime)) return null;
-  return {
-    ...metadata,
-    byteLength: value.byteLength,
-    mime: value.mime,
-    ...(value.sha256 === undefined ? {} : { sha256: value.sha256 }),
   };
 }
 
@@ -3534,7 +3267,7 @@ function parsePlaylistItem(value: unknown): PlaylistItem | null {
       (typeof source.playlistId !== 'string' || !YOUTUBE_PLAYLIST_ID_RE.test(source.playlistId))
     )
       return null;
-    const videoIds = parseYouTubeVideoIds(source.videoIds, source.videoId, source.playlistId);
+    const videoIds = parseYouTubeVideoIds(source.videoIds, source.playlistId, source.videoId);
     if (videoIds === null) return null;
     return {
       queueItemId: value.queueItemId,
@@ -3706,7 +3439,7 @@ function parsePlaybackCandidate(
     typeof value.positionSeconds !== 'number' ||
     !Number.isFinite(value.positionSeconds) ||
     value.positionSeconds < 0 ||
-    value.positionSeconds > PLAYBACK_MAX_POSITION_SECONDS ||
+    value.positionSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS ||
     !isSafeNonNegativeInteger(value.updatedAtMs)
   ) {
     return null;
@@ -3733,30 +3466,28 @@ function parsePlaybackCandidate(
   }
   if (typeof value.queueItemId !== 'string') return null;
   const currentItem = playlistById.get(value.queueItemId);
-  {
+  if (
+    (value.state !== 'playing' && value.state !== 'paused') ||
+    !QUEUE_ITEM_ID_RE.test(value.queueItemId) ||
+    value.queueItemId !== currentQueueItemId ||
+    !currentItem
+  ) {
+    return null;
+  }
+  if (currentItem.source.kind === 'youtube') {
     if (
-      (value.state !== 'playing' && value.state !== 'paused') ||
-      !QUEUE_ITEM_ID_RE.test(value.queueItemId) ||
-      value.queueItemId !== currentQueueItemId ||
-      !currentItem
+      typeof value.youtubeVideoId !== 'string' ||
+      !YOUTUBE_VIDEO_ID_RE.test(value.youtubeVideoId) ||
+      !isSafeNonNegativeInteger(value.youtubeSubIndex) ||
+      value.youtubeSubIndex > PRO_ROOM_YOUTUBE_SUB_INDEX_MAX ||
+      (currentItem.source.videoIds !== undefined &&
+        (value.youtubeSubIndex >= currentItem.source.videoIds.length ||
+          currentItem.source.videoIds[value.youtubeSubIndex] !== value.youtubeVideoId))
     ) {
       return null;
     }
-    if (currentItem.source.kind === 'youtube') {
-      if (
-        typeof value.youtubeVideoId !== 'string' ||
-        !YOUTUBE_VIDEO_ID_RE.test(value.youtubeVideoId) ||
-        !isSafeNonNegativeInteger(value.youtubeSubIndex) ||
-        value.youtubeSubIndex > 100_000 ||
-        (currentItem.source.videoIds !== undefined &&
-          (value.youtubeSubIndex >= currentItem.source.videoIds.length ||
-            currentItem.source.videoIds[value.youtubeSubIndex] !== value.youtubeVideoId))
-      ) {
-        return null;
-      }
-    } else if (value.youtubeVideoId !== null || value.youtubeSubIndex !== null) {
-      return null;
-    }
+  } else if (value.youtubeVideoId !== null || value.youtubeSubIndex !== null) {
+    return null;
   }
   return {
     coordinatorEpoch,
@@ -3780,7 +3511,7 @@ function playbackPositionAt(playback: PlaybackState, nowMs: number) {
     return playback.positionSeconds;
   }
   return Math.min(
-    PLAYBACK_MAX_POSITION_SECONDS,
+    PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
     playback.positionSeconds + (nowMs - playback.updatedAtMs) / 1_000,
   );
 }
@@ -3827,7 +3558,7 @@ function parsePlaybackDurationIdentity(value: unknown): PlaybackDurationIdentity
     hasExactKeys(value, ['queueItemId', 'mediaKind', 'youtubeVideoId', 'youtubeSubIndex']) &&
     matchesPattern(value.youtubeVideoId, YOUTUBE_VIDEO_ID_RE) &&
     isSafeNonNegativeInteger(value.youtubeSubIndex) &&
-    value.youtubeSubIndex <= 100_000
+    value.youtubeSubIndex <= PRO_ROOM_YOUTUBE_SUB_INDEX_MAX
     ? {
         queueItemId: value.queueItemId as string,
         mediaKind: 'youtube',
@@ -4045,7 +3776,7 @@ function parsePlaybackAuthorityCommand(value: unknown): PlaybackAuthorityCommand
     ) &&
       isFiniteNumber(value.positionSeconds) &&
       value.positionSeconds >= 0 &&
-      value.positionSeconds <= PLAYBACK_MAX_POSITION_SECONDS &&
+      value.positionSeconds <= PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS &&
       isOptionalPlaybackTransitionId(value.pendingTransitionId)
       ? {
           type: 'seek',
@@ -4070,12 +3801,13 @@ function parsePlaybackAuthorityCommand(value: unknown): PlaybackAuthorityCommand
       (value.positionSeconds !== undefined &&
         (!isFiniteNumber(value.positionSeconds) ||
           value.positionSeconds < 0 ||
-          value.positionSeconds > PLAYBACK_MAX_POSITION_SECONDS)) ||
+          value.positionSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS)) ||
       (value.youtubeVideoId !== undefined &&
         (typeof value.youtubeVideoId !== 'string' ||
           !YOUTUBE_VIDEO_ID_RE.test(value.youtubeVideoId))) ||
       (value.youtubeSubIndex !== undefined &&
-        (!isSafeNonNegativeInteger(value.youtubeSubIndex) || value.youtubeSubIndex > 100_000))
+        (!isSafeNonNegativeInteger(value.youtubeSubIndex) ||
+          value.youtubeSubIndex > PRO_ROOM_YOUTUBE_SUB_INDEX_MAX))
     ) {
       return null;
     }
@@ -4114,16 +3846,17 @@ function parsePlaybackAuthorityCommand(value: unknown): PlaybackAuthorityCommand
       (value.mediaKind !== 'file' && value.mediaKind !== 'youtube') ||
       !isFiniteNumber(value.observedPositionSeconds) ||
       value.observedPositionSeconds < 0 ||
-      value.observedPositionSeconds > PLAYBACK_MAX_POSITION_SECONDS ||
+      value.observedPositionSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS ||
       (value.durationSeconds !== null &&
         (!isFiniteNumber(value.durationSeconds) ||
           value.durationSeconds <= 0 ||
-          value.durationSeconds > PLAYBACK_MAX_POSITION_SECONDS)) ||
+          value.durationSeconds > PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS)) ||
       (value.youtubeVideoId !== undefined &&
         (typeof value.youtubeVideoId !== 'string' ||
           !YOUTUBE_VIDEO_ID_RE.test(value.youtubeVideoId))) ||
       (value.youtubeSubIndex !== undefined &&
-        (!isSafeNonNegativeInteger(value.youtubeSubIndex) || value.youtubeSubIndex > 100_000)) ||
+        (!isSafeNonNegativeInteger(value.youtubeSubIndex) ||
+          value.youtubeSubIndex > PRO_ROOM_YOUTUBE_SUB_INDEX_MAX)) ||
       (value.youtubeVideoId === undefined) !== (value.youtubeSubIndex === undefined)
     ) {
       return null;
@@ -4197,7 +3930,7 @@ function normalizeStoredPlaybackTransition(
     (value.timingMode !== undefined && !isPlaybackTimingMode(value.timingMode)) ||
     (value.developerCommandId !== null &&
       (typeof value.developerCommandId !== 'string' ||
-        !DEVELOPER_COMMAND_ID_RE.test(value.developerCommandId)))
+        !COMMAND_ID_RE.test(value.developerCommandId)))
   ) {
     return null;
   }
@@ -4675,12 +4408,7 @@ async function promoteStagedMediaThroughBinding(
 // its ledger, `playlist_budget` is a playlist's own length or bytes, which only
 // removing tracks frees, and `core` is every other bound of the room.
 type RoomStateCapacityReason =
-  | 'core'
-  | 'session_receipt'
-  | 'presence_close_receipt'
-  | 'browser_receipt'
-  | 'developer_receipt'
-  | 'playlist_budget';
+  'core' | 'session_receipt' | 'browser_receipt' | 'developer_receipt' | 'playlist_budget';
 
 class RoomStateCapacityError extends Error {
   constructor(readonly diagnosticReason: RoomStateCapacityReason = 'core') {
@@ -4712,8 +4440,7 @@ function parseStoredPlaylistItem(value: unknown) {
   const parsed = parsePlaylistItem(publicValue);
   if (!parsed) return null;
   if (developerOwnerKeyId === undefined) return parsed;
-  return typeof developerOwnerKeyId === 'string' &&
-    DEVELOPER_API_KEY_ID_RE.test(developerOwnerKeyId)
+  return typeof developerOwnerKeyId === 'string' && API_KEY_ID_RE.test(developerOwnerKeyId)
     ? { ...parsed, developerOwnerKeyId }
     : null;
 }
@@ -4909,7 +4636,7 @@ function wellFormedPlaylistSlots(room: ProRoomState) {
   return (
     new Set(ids).size === ids.length &&
     isPlaylistSlot(slots.activeSlot) &&
-    slots.inactive.length === PRO_ROOM_PLAYLIST_SLOT_COUNT &&
+    slots.inactive.length === ROOM_PLAYLIST_COUNT &&
     slots.inactive[slots.activeSlot]?.length === 0
   );
 }
@@ -5128,6 +4855,10 @@ export class MusixquareProRoom {
   persistedSlotsSignature: string | null;
   persistedPresenceLastSeenAtMs: Map<string, number>;
   hasPersistedCore: boolean;
+  // The room revision each of these had when its current value was first saved.
+  // Memory only: a restarted room starts from the first revision it saves.
+  settingsSavedAt: Partial<Record<'effects' | 'queueMode', { revision: number; room: number }>> =
+    {};
   heartbeatDurabilityDirty: boolean;
   lastHeartbeatDurabilityPersistedAtMs: number | null;
   heartbeatFlushGeneration: number;
@@ -5272,17 +5003,7 @@ export class MusixquareProRoom {
         ? this.activeRoom.authEpoch
         : 0;
     }
-    if (!isSafeNonNegativeInteger(this.activeRoom.developerAuthorityEpoch)) {
-      this.activeRoom.developerAuthorityEpoch = 0;
-    }
     if (!this.activeRoom.consumedRecoveryNonces) this.activeRoom.consumedRecoveryNonces = {};
-    if (
-      !this.activeRoom.consumedOwnershipTransferClaims ||
-      typeof this.activeRoom.consumedOwnershipTransferClaims !== 'object' ||
-      Array.isArray(this.activeRoom.consumedOwnershipTransferClaims)
-    ) {
-      this.activeRoom.consumedOwnershipTransferClaims = {};
-    }
     if (!this.activeRoom.stagingTombstones) this.activeRoom.stagingTombstones = {};
     this.normalizeLoadedSystemAudio();
     this.normalizeLoadedEffects();
@@ -5446,7 +5167,7 @@ export class MusixquareProRoom {
       OWNER_TRANSFER_ID_RE.test(pending.transferId || '') &&
       OWNER_TRANSFER_REQUEST_ID_RE.test(pending.requestId || '') &&
       ACCOUNT_ID_RE.test(pending.targetAccountId || '') &&
-      validDeveloperActorName(pending.targetDisplayName) &&
+      validDisplayName(pending.targetDisplayName) !== null &&
       (pending.previousOwnerAccountId === null ||
         ACCOUNT_ID_RE.test(pending.previousOwnerAccountId || '')) &&
       OPAQUE_ID_RE.test(pending.preservedOwnerMemberId || '') &&
@@ -5594,9 +5315,7 @@ export class MusixquareProRoom {
     const entries = Object.entries(stored)
       .filter(
         ([accountId, expiresAtMs]) =>
-          /^acct_[A-Za-z0-9_-]{22}$/.test(accountId) &&
-          isSafeInteger(expiresAtMs) &&
-          expiresAtMs > 0,
+          ACCOUNT_ID_RE.test(accountId) && isSafeInteger(expiresAtMs) && expiresAtMs > 0,
       )
       // If a legacy/corrupt single-record state exceeds the current bound,
       // retain the tombstones that protect accounts for the longest period.
@@ -5621,7 +5340,6 @@ export class MusixquareProRoom {
       this.activeRoom.accountMembers = {};
     }
     const normalizedMembers: Record<string, AccountMember> = {};
-    let highestDisplayNumber = 0;
     for (const [accountId, member] of Object.entries(this.activeRoom.accountMembers)) {
       const permissions =
         member?.role === 'owner'
@@ -5632,12 +5350,12 @@ export class MusixquareProRoom {
               ? clonePermissionSet(MEMBER_PERMISSIONS)
               : null;
       const valid =
-        /^acct_[A-Za-z0-9_-]{22}$/.test(accountId) &&
+        ACCOUNT_ID_RE.test(accountId) &&
         member &&
         typeof member === 'object' &&
         !Array.isArray(member) &&
         OPAQUE_ID_RE.test(member.memberId || '') &&
-        validDeveloperActorName(member.displayName) &&
+        validDisplayName(member.displayName) !== null &&
         Number.isSafeInteger(member.displayNumber) &&
         member.displayNumber >= 0 &&
         member.displayNumber <= SESSION_MAX_ITEMS &&
@@ -5657,7 +5375,6 @@ export class MusixquareProRoom {
         createdAtMs: member.createdAtMs,
         updatedAtMs: member.updatedAtMs,
       };
-      highestDisplayNumber = Math.max(highestDisplayNumber, member.displayNumber);
     }
     this.activeRoom.accountMembers = normalizedMembers;
     const normalizedOwner =
@@ -5669,7 +5386,7 @@ export class MusixquareProRoom {
     }
     if (
       typeof this.activeRoom.ownerDisplayName !== 'string' ||
-      !validDeveloperActorName(this.activeRoom.ownerDisplayName)
+      validDisplayName(this.activeRoom.ownerDisplayName) === null
     ) {
       this.activeRoom.ownerDisplayName = this.activeRoom.ownerAccountId
         ? normalizedMembers[this.activeRoom.ownerAccountId]?.displayName || 'Owner'
@@ -5697,7 +5414,7 @@ export class MusixquareProRoom {
         typeof administrator === 'object' &&
         !Array.isArray(administrator) &&
         administrator.memberId === memberId &&
-        validDeveloperActorName(administrator.displayName) &&
+        validDisplayName(administrator.displayName) !== null &&
         Number.isSafeInteger(administrator.displayNumber) &&
         administrator.displayNumber > 0 &&
         administrator.displayNumber <= SESSION_MAX_ITEMS &&
@@ -5720,17 +5437,10 @@ export class MusixquareProRoom {
         createdAtMs: administrator.createdAtMs,
         updatedAtMs: administrator.updatedAtMs,
       };
-      highestDisplayNumber = Math.max(highestDisplayNumber, administrator.displayNumber);
     }
     this.activeRoom.anonymousAdministrators = normalizedAnonymousAdministrators;
-    const storedNext = this.activeRoom.nextMemberDisplayNumber;
-    this.activeRoom.nextMemberDisplayNumber =
-      Number.isSafeInteger(storedNext) &&
-      storedNext >= 1 &&
-      storedNext <= SESSION_MAX_ITEMS + 1 &&
-      storedNext > highestDisplayNumber
-        ? storedNext
-        : Math.min(SESSION_MAX_ITEMS + 1, highestDisplayNumber + 1);
+    // A room that an earlier Worker stored still carries this unused counter.
+    Reflect.deleteProperty(this.activeRoom, 'nextMemberDisplayNumber');
 
     for (const session of Object.values(this.activeRoom.sessions || {})) {
       if (
@@ -5756,7 +5466,7 @@ export class MusixquareProRoom {
               ? session.memberDisplayNumber
               : isSafeInteger(session.peerOrdinal)
                 ? session.peerOrdinal
-                : this.nextAccountMemberDisplayNumber();
+                : this.nextLivePhysicalDeviceOrdinal();
         if (isSafeInteger(fallbackDisplayNumber)) {
           session.memberDisplayNumber = fallbackDisplayNumber;
         }
@@ -5959,7 +5669,7 @@ export class MusixquareProRoom {
           key === playbackDurationIdentityKey(identity) &&
           ((isFiniteNumber(raw.durationSeconds) &&
             raw.durationSeconds > 0 &&
-            raw.durationSeconds <= MEDIA_MAX_DURATION_SECONDS) ||
+            raw.durationSeconds <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS) ||
             (raw.durationSeconds === null && identity.mediaKind === 'youtube')) &&
           isSafeNonNegativeInteger(raw.checkedAtMs)
         ) {
@@ -6133,7 +5843,7 @@ export class MusixquareProRoom {
       asset.roomGeneration === this.activeRoom.roomGeneration &&
       isFiniteNumber(raw.durationSeconds) &&
       raw.durationSeconds > 0 &&
-      raw.durationSeconds <= MEDIA_MAX_DURATION_SECONDS &&
+      raw.durationSeconds <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS &&
       isSafeNonNegativeInteger(raw.checkedAtMs) &&
       // Server lengths from an older reader, and client-supplied 'upload'
       // lengths (8.9.5-8.10.0), may be too short: treat them as absent so a
@@ -6152,7 +5862,9 @@ export class MusixquareProRoom {
           ? evidence.measuredSeconds
           : undefined
         : evidence?.durationSeconds;
-    return isFiniteNumber(measured) && measured > 0 && measured <= MEDIA_MAX_DURATION_SECONDS
+    return isFiniteNumber(measured) &&
+      measured > 0 &&
+      measured <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS
       ? measured
       : null;
   }
@@ -6756,7 +6468,7 @@ export class MusixquareProRoom {
               if (
                 isFiniteNumber(duration) &&
                 duration > 0 &&
-                duration <= MEDIA_MAX_DURATION_SECONDS
+                duration <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS
               )
                 this.storeAssetDuration(current, duration, 'server');
               // A decoded length keeps working without a floor; do not read
@@ -6897,7 +6609,7 @@ export class MusixquareProRoom {
           matchesAsset &&
           isFiniteNumber(durationSeconds) &&
           durationSeconds > 0 &&
-          durationSeconds <= MEDIA_MAX_DURATION_SECONDS;
+          durationSeconds <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS;
         if (!appliesToQueue && !appliesToAsset) return;
         if (readSettledServiceMaintenance(this.env).enabled) return;
         const applied = await this.withStateCapacityRollback(
@@ -6916,7 +6628,7 @@ export class MusixquareProRoom {
                 confirmedNotFound ||
                 (isFiniteNumber(durationSeconds) &&
                   durationSeconds > 0 &&
-                  durationSeconds <= MEDIA_MAX_DURATION_SECONDS))
+                  durationSeconds <= PRO_ROOM_MEDIA_MAX_DURATION_SECONDS))
             ) {
               this.storePlaybackDurationEvidence(identity, durationSeconds, 'server', nowMs);
             } else if (appliesToQueue) {
@@ -7230,7 +6942,6 @@ export class MusixquareProRoom {
       heartbeatFlushGeneration: this.heartbeatFlushGeneration,
       pendingHeartbeatFlushGeneration: this.pendingHeartbeatFlushGeneration,
       pendingHeartbeatFlushTimer: this.pendingHeartbeatFlushTimer,
-      scheduledAlarmMs: this.scheduledAlarmMs,
       systemAudioMigrationPending: this.systemAudioMigrationPending,
       effectsMigrationPending: this.effectsMigrationPending,
       queueModeMigrationPending: this.queueModeMigrationPending,
@@ -7269,7 +6980,6 @@ export class MusixquareProRoom {
     this.heartbeatFlushGeneration = checkpoint.heartbeatFlushGeneration;
     this.pendingHeartbeatFlushGeneration = checkpoint.pendingHeartbeatFlushGeneration;
     this.pendingHeartbeatFlushTimer = checkpoint.pendingHeartbeatFlushTimer;
-    this.scheduledAlarmMs = checkpoint.scheduledAlarmMs;
     this.systemAudioMigrationPending = checkpoint.systemAudioMigrationPending;
     this.effectsMigrationPending = checkpoint.effectsMigrationPending;
     this.queueModeMigrationPending = checkpoint.queueModeMigrationPending;
@@ -7609,6 +7319,11 @@ export class MusixquareProRoom {
       ]),
     );
     this.hasPersistedCore = true;
+    for (const name of ['effects', 'queueMode'] as const) {
+      const { revision } = this.activeRoom[name];
+      if (this.settingsSavedAt[name]?.revision !== revision)
+        this.settingsSavedAt[name] = { revision, room: this.activeRoom.revision };
+    }
     // The room transaction above is already authoritative. Alarm maintenance
     // is a post-commit scheduling concern: a transient setAlarm/deleteAlarm
     // failure must not turn a committed mutation into an apparent failed one.
@@ -7699,8 +7414,7 @@ export class MusixquareProRoom {
     }
     for (const asset of Object.values(this.activeRoom.assets)) {
       if (asset.deletionPending) {
-        const retryAtMs = asset.deletionPending.retryAtMs;
-        candidates.push(retryAtMs <= nowMs ? nowMs + 1 : retryAtMs);
+        candidates.push(asset.deletionPending.retryAtMs);
         continue;
       }
       if (asset.status === 'reserved') candidates.push(asset.expiresAtMs);
@@ -7724,19 +7438,7 @@ export class MusixquareProRoom {
       candidates.push(tombstone.cleanupAfterMs);
     }
     for (const command of Object.values(this.activeRoom.developerCommands || {})) {
-      if (command.status === 'pending' || command.status === 'dispatched') {
-        candidates.push(command.expiresAtMs);
-        if (
-          isSafeInteger(command.attempts) &&
-          command.attempts < DEVELOPER_COMMAND_MAX_ATTEMPTS &&
-          isSafeInteger(command.nextAttemptAtMs) &&
-          command.nextAttemptAtMs > nowMs
-        ) {
-          candidates.push(command.nextAttemptAtMs);
-        }
-      } else {
-        candidates.push(command.retainUntilMs);
-      }
+      candidates.push(command.status === 'pending' ? command.expiresAtMs : command.retainUntilMs);
     }
     for (const record of Object.values(this.activeRoom.developerCommandIdempotency || {})) {
       candidates.push(record.expiresAtMs);
@@ -7764,12 +7466,11 @@ export class MusixquareProRoom {
     }
     candidates.push(this.signalingOutboxDueAtMs(nowMs));
     if (this.activeRoom.pendingPlaybackTransition) {
-      const deadlineAtMs = this.activeRoom.pendingPlaybackTransition.deadlineAtMs;
       // Persistence can begin before the rendezvous deadline and finish after
       // it. Cloudflare removes due alarms before invoking them, so dropping an
       // already-due deadline here would strand PREPARE until unrelated traffic
-      // wakes the object. Install a next-tick alarm instead.
-      candidates.push(deadlineAtMs <= nowMs ? nowMs + 1 : deadlineAtMs);
+      // wakes the object. earliestAlarmAtMs installs a next-tick alarm instead.
+      candidates.push(this.activeRoom.pendingPlaybackTransition.deadlineAtMs);
     }
     candidates.push(this.naturalPlaybackEndAtMs(nowMs));
     candidates.push(this.durationWorkAlarmAtMs(nowMs));
@@ -7780,10 +7481,11 @@ export class MusixquareProRoom {
     // into an extra Durable Object write every 15 seconds.
     if (next) {
       if (
-        options.retainEarlier === true &&
         isSafeInteger(this.scheduledAlarmMs) &&
         this.scheduledAlarmMs > nowMs &&
-        this.scheduledAlarmMs <= next
+        (options.retainEarlier === true
+          ? this.scheduledAlarmMs <= next
+          : this.scheduledAlarmMs === next)
       ) {
         return;
       }
@@ -8017,6 +7719,7 @@ export class MusixquareProRoom {
     const pendingCheckpoint = this.captureInMemoryState();
     const bucket = this.env.PRO_MEDIA_BUCKET;
     if (!bucket) {
+      this.recordDiagnostic('media_storage', { operation: 'media_delete', reason: 'delete' });
       pending.retryAtMs = nowMs + ASSET_GC_RETRY_SECONDS * 1000;
       try {
         await this.persist({ retainEarlierAlarm: true });
@@ -8034,6 +7737,7 @@ export class MusixquareProRoom {
       // fails, the durable marker and full quota charge remain for a retry.
       for (const objectKey of objectKeys) await bucket.delete(objectKey);
     } catch {
+      this.recordDiagnostic('media_storage', { operation: 'media_delete', reason: 'delete' });
       pending.retryAtMs = nowMs + ASSET_GC_RETRY_SECONDS * 1000;
       try {
         await this.persist({ retainEarlierAlarm: true });
@@ -8086,10 +7790,18 @@ export class MusixquareProRoom {
     const bucket = this.env.PRO_MEDIA_BUCKET;
     if (!bucket) throw new Error('PRO_ROOM_MEDIA_BUCKET_NOT_CONFIGURED');
     let foundObject = false;
-    for (const key of new Set(Array.isArray(objectKey) ? objectKey : [objectKey])) {
-      if (!(await bucket.head(key))) continue;
-      foundObject = true;
-      await bucket.delete(key);
+    let storageStep: 'check' | 'delete' = 'check';
+    try {
+      for (const key of new Set(Array.isArray(objectKey) ? objectKey : [objectKey])) {
+        storageStep = 'check';
+        if (!(await bucket.head(key))) continue;
+        foundObject = true;
+        storageStep = 'delete';
+        await bucket.delete(key);
+      }
+    } catch (error) {
+      this.recordDiagnostic('media_storage', { operation: 'media_cleanup', reason: storageStep });
+      throw error;
     }
     if (foundObject) {
       // A late completion resets the continuous-empty proof even when this
@@ -8326,12 +8038,6 @@ export class MusixquareProRoom {
       }
       if (
         request.method === 'POST' &&
-        url.pathname === '/internal/admin/account-authority/classify'
-      ) {
-        return this.withMutation(() => this.handleInternalAccountAuthorityClassify(request));
-      }
-      if (
-        request.method === 'POST' &&
         url.pathname === '/internal/admin/account-authority/purge/ack'
       ) {
         return this.withMutation(() =>
@@ -8421,8 +8127,6 @@ export class MusixquareProRoom {
         await this.prune(Date.now());
         if (request.method === 'GET') {
           if (url.pathname === `${prefix}/snapshot`) return this.handleGetSnapshot(request);
-          if (url.pathname === `${prefix}/administrators`)
-            return this.handleGetAdministrators(request);
           if (url.pathname === `${prefix}/settings-sync`)
             return this.handleGetSettingsSync(request);
           if (url.pathname === `${prefix}/queue-mode`) return this.handleGetQueueMode(request);
@@ -8433,6 +8137,8 @@ export class MusixquareProRoom {
           const readDownloadAssetId = readDownload?.[1];
           if (readDownloadAssetId) return this.handleDownloadMedia(request, readDownloadAssetId);
         }
+        if (request.method === 'POST' && url.pathname === `${prefix}/presence/heartbeat`)
+          return this.handleHeartbeat(request);
         const completeMediaMatch = url.pathname.match(
           new RegExp(`^${prefix}/media/([A-Za-z0-9_-]{16,128})/complete$`),
         );
@@ -8491,8 +8197,6 @@ export class MusixquareProRoom {
               return this.handleCloseSessionFenced(request);
             if (request.method === 'POST' && url.pathname === `${prefix}/pin`)
               return this.handleChangePin(request);
-            if (request.method === 'POST' && url.pathname === `${prefix}/presence/heartbeat`)
-              return this.handleHeartbeat(request);
             if (request.method === 'POST' && url.pathname === `${prefix}/presence/enter`)
               return this.handleEnterPresence(request);
             if (request.method === 'POST' && url.pathname === `${prefix}/presence/close`)
@@ -8505,8 +8209,6 @@ export class MusixquareProRoom {
               return this.handlePutAdministrator(request, administratorMemberId);
             if (request.method === 'DELETE' && administratorMemberId)
               return this.handleDeleteAdministrator(request, administratorMemberId);
-            if (request.method === 'DELETE' && url.pathname === `${prefix}/presence/current`)
-              return this.handleLeavePresence(request);
             if (request.method === 'POST' && url.pathname === `${prefix}/signaling-tickets`)
               return this.handleSignalingTicket(request);
             if (request.method === 'POST' && url.pathname === `${prefix}/playback/commands`)
@@ -8680,12 +8382,10 @@ export class MusixquareProRoom {
             status: response.status,
           });
       } else if (response.ok && (operation === 'presence_close' || operation === 'session_close')) {
-        this.recordDiagnostic(
-          operation === 'session_close' || suffix === '/presence/current'
-            ? 'presence_leave'
-            : 'presence_close',
-          { operation, status: response.status },
-        );
+        this.recordDiagnostic(operation === 'session_close' ? 'presence_leave' : 'presence_close', {
+          operation,
+          status: response.status,
+        });
         this.diagnostics.flush('close');
       }
     } catch {
@@ -8764,7 +8464,7 @@ export class MusixquareProRoom {
     current.count += 1;
   }
 
-  publicBotContext(auth: AuthenticatedSession) {
+  publicBotContext() {
     // BOT finds a track by its number or "last", so every item is listed. The
     // labels stop after the first 100 to keep the response under its limit.
     const botItems = (items: PlaylistItem[]) =>
@@ -8787,7 +8487,7 @@ export class MusixquareProRoom {
     const activeSlot = this.activePlaylistSlot();
     // Ordinals resolve per playlist: "track 34 of playlist 2" is the 34th
     // item of slot 1, whichever playlist is active.
-    const playlists = Array.from({ length: PRO_ROOM_PLAYLIST_SLOT_COUNT }, (_, slot) => {
+    const playlists = Array.from({ length: ROOM_PLAYLIST_COUNT }, (_, slot) => {
       const items = playlistItemsAt(this.activeRoom.playlist, this.activeRoom.playlistSlots, slot);
       return {
         playlist: slot + 1,
@@ -8797,7 +8497,6 @@ export class MusixquareProRoom {
       };
     });
     return {
-      actorName: queueAdditionActorName(auth.session.displayName, 'Peer'),
       room: {
         playlistRevision: this.activeRoom.playlistRevision,
         currentQueueItemId: this.activeRoom.currentQueueItemId,
@@ -8889,9 +8588,6 @@ export class MusixquareProRoom {
       if (capacityError) return capacityError;
       this.recordBotRateLimit(minuteKey, BOT_MEMBER_MINUTE_MS, nowMs);
       this.recordBotRateLimit(hourKey, BOT_ROOM_HOUR_MS, nowMs);
-      // The former daily policy used a different key. Remove its inert room
-      // state as soon as the new policy records a request.
-      delete this.activeRoom.botRateLimits[`bot-day:${this.activeRoom.roomCode}`];
       this.storeIdempotency(
         scope,
         parsed.value.requestId,
@@ -8900,37 +8596,72 @@ export class MusixquareProRoom {
           leaseToken,
           leaseExpiresAtMs: nowMs + PRO_ROOM_BOT_REQUEST_LEASE_MS,
           playlistRevision: this.activeRoom.playlistRevision,
+          playing: playbackOrigin(this.upcomingPlayback()),
         },
         200,
       );
       await this.persist();
     }
-    return jsonResponse({ leaseToken, ...this.publicBotContext(auth) });
+    return jsonResponse({ leaseToken, ...this.publicBotContext() });
+  }
+
+  /** What the room plays, or the start that it is preparing, which BOT's Next steps on from. */
+  upcomingPlayback(): PlaybackState {
+    return this.activeRoom.pendingPlaybackTransition?.target ?? this.activeRoom.playback;
+  }
+
+  /**
+   * What BOT says when the room went on to another track or video while it was
+   * thinking, or null when the media is still the one that somebody asked to
+   * skip. A pause, a seek and a repeat keep it.
+   */
+  botAnswerForMovedOnRoom(receipt: JsonRecord | null | undefined, answer: string): string | null {
+    // A receipt that an older version stored does not name the media.
+    if (receipt?.playing === undefined) return null;
+    const upcoming = this.upcomingPlayback();
+    const before = isRecord(receipt.playing) ? receipt.playing : null;
+    const sameRow = (before?.queueItemId ?? null) === upcoming.queueItemId;
+    if (sameRow && (before?.youtubeSubIndex ?? null) === upcoming.youtubeSubIndex) return null;
+    if (this.activeRoom.playlist.length === 0) return botAnswer(answer, 'no_tracks');
+    if (upcoming.queueItemId === null) return botAnswer(answer, 'list_ended');
+    if (upcoming.state !== 'playing') return botAnswer(answer, 'not_run');
+    if (sameRow) return botAnswer(answer, 'playing_item', (upcoming.youtubeSubIndex ?? 0) + 1);
+    const index = this.activeRoom.playlist.findIndex(
+      (item) => item.queueItemId === upcoming.queueItemId,
+    );
+    return botAnswer(answer, 'playing_track', index + 1);
+  }
+
+  /** BOT's own request to one of the room's Developer API handlers. */
+  botDeveloperRequest(route: string, idempotencyKey: string, action: JsonRecord) {
+    return new Request('https://pro-room.internal' + route, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...proRoomGenerationWireHeaders(this.activeRoom.roomGeneration),
+      },
+      body: JSON.stringify({
+        roomCode: this.activeRoom.roomCode,
+        ...proRoomGenerationWireFields(this.activeRoom.roomGeneration),
+        keyId: BOT_DEVELOPER_KEY_ID,
+        developerAuthorityEpoch: this.activeRoom.developerAuthorityEpoch,
+        idempotencyKey,
+        ...action,
+      }),
+    });
   }
 
   /** Whether the command runs, or 'no_media' when nothing is there to play or pause. */
   async runBotDeveloperCommand(
     requestId: string,
-    command: DeveloperControlCommand,
+    command: DeveloperCommand,
   ): Promise<boolean | 'no_media'> {
     const idempotencyKey = await botDerivedIdempotencyKey(requestId, 'command');
     const response = await this.withStateCapacityRollback(
       () =>
         this.handleInternalDeveloperCommandCreate(
-          new Request('https://pro-room.internal' + roomRoutes.commands.create, {
-            method: 'POST',
-            headers: {
-              'content-type': 'application/json',
-              ...proRoomGenerationWireHeaders(this.activeRoom.roomGeneration),
-            },
-            body: JSON.stringify({
-              roomCode: this.activeRoom.roomCode,
-              ...proRoomGenerationWireFields(this.activeRoom.roomGeneration),
-              keyId: BOT_DEVELOPER_KEY_ID,
-              developerAuthorityEpoch: this.activeRoom.developerAuthorityEpoch,
-              idempotencyKey,
-              command,
-            }),
+          this.botDeveloperRequest(roomRoutes.commands.create, idempotencyKey, {
+            command,
           }),
           true,
         ),
@@ -8948,9 +8679,7 @@ export class MusixquareProRoom {
     // idempotent replays of a previously rejected command.
     if (!isRecord(result)) return false;
     if (result.status === 'rejected' && result.resultCode === 'no_media') return 'no_media';
-    return (
-      result.status === 'pending' || result.status === 'dispatched' || result.status === 'applied'
-    );
+    return result.status === 'pending' || result.status === 'applied';
   }
 
   /**
@@ -9098,25 +8827,18 @@ export class MusixquareProRoom {
     let playbackChanged = false;
     // What the room found instead of the planned outcome, when it can say it.
     let outcome: BotAnswerCode | null = null;
+    // The track that somebody asked to skip is over. Next would skip the new one.
+    const movedOn =
+      plan.intent === 'playback' && plan.playbackCommand === 'next'
+        ? this.botAnswerForMovedOnRoom(contextReceipt.body, plan.answer || '')
+        : null;
     let destructiveResponseBody: JsonRecord | null = null;
     if (plan.intent === 'add_youtube') {
       const queueIdempotencyKey = await botDerivedIdempotencyKey(parsed.value.requestId, 'queue');
       const queueResponse = await mutateQueue(
-        new Request('https://pro-room.internal' + roomRoutes.queue.mutate, {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            ...proRoomGenerationWireHeaders(this.activeRoom.roomGeneration),
-          },
-          body: JSON.stringify({
-            roomCode: this.activeRoom.roomCode,
-            ...proRoomGenerationWireFields(this.activeRoom.roomGeneration),
-            keyId: BOT_DEVELOPER_KEY_ID,
-            developerAuthorityEpoch: this.activeRoom.developerAuthorityEpoch,
-            idempotencyKey: queueIdempotencyKey,
-            actorName: queueAdditionActorName(`${auth.session.displayName} · BOT`, 'BOT'),
-            mutation: { type: 'add_youtube_batch', items: tracks },
-          }),
+        this.botDeveloperRequest(roomRoutes.queue.mutate, queueIdempotencyKey, {
+          actorName: queueAdditionActorName(`${auth.session.displayName} · BOT`, 'BOT'),
+          mutation: { type: 'add_youtube_batch', items: tracks },
         }),
       );
       if (!queueResponse.ok) {
@@ -9183,27 +8905,15 @@ export class MusixquareProRoom {
     } else if (plan.intent === 'remove_items' || plan.intent === 'clear_queue') {
       const queueIdempotencyKey = await botDerivedIdempotencyKey(parsed.value.requestId, 'queue');
       const queueResponse = await mutateQueue(
-        new Request('https://pro-room.internal' + roomRoutes.queue.mutate, {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            ...proRoomGenerationWireHeaders(this.activeRoom.roomGeneration),
-          },
-          body: JSON.stringify({
-            roomCode: this.activeRoom.roomCode,
-            ...proRoomGenerationWireFields(this.activeRoom.roomGeneration),
-            keyId: BOT_DEVELOPER_KEY_ID,
-            developerAuthorityEpoch: this.activeRoom.developerAuthorityEpoch,
-            idempotencyKey: queueIdempotencyKey,
-            mutation:
-              plan.intent === 'remove_items'
-                ? {
-                    type: 'remove_many',
-                    queueItemIds: plan.queueItemIds,
-                    ...(plan.playlist === undefined ? {} : { playlist: plan.playlist }),
-                  }
-                : { type: 'clear' },
-          }),
+        this.botDeveloperRequest(roomRoutes.queue.mutate, queueIdempotencyKey, {
+          mutation:
+            plan.intent === 'remove_items'
+              ? {
+                  type: 'remove_many',
+                  queueItemIds: plan.queueItemIds,
+                  ...(plan.playlist === undefined ? {} : { playlist: plan.playlist }),
+                }
+              : { type: 'clear' },
         }),
         {
           action: plan.intent,
@@ -9227,7 +8937,7 @@ export class MusixquareProRoom {
       destructiveResponseBody =
         this.activeRoom.idempotency[`${scope}:${parsed.value.requestId}`]?.body || null;
       if (!destructiveResponseBody) return errorResponse('BOT_ACTION_FAILED', 409);
-    } else if (plan.intent === 'playback') {
+    } else if (plan.intent === 'playback' && movedOn === null) {
       const playbackRevision = this.activeRoom.playback.revision;
       const controlled = await this.runBotDeveloperCommand(parsed.value.requestId, {
         type: plan.playbackCommand,
@@ -9258,33 +8968,21 @@ export class MusixquareProRoom {
       const queueModeResponse = await this.withStateCapacityRollback(
         () =>
           this.handleInternalDeveloperQueueModeUpdate(
-            new Request('https://pro-room.internal' + roomRoutes.queue.updateMode, {
-              method: 'POST',
-              headers: {
-                'content-type': 'application/json',
-                ...proRoomGenerationWireHeaders(this.activeRoom.roomGeneration),
+            this.botDeveloperRequest(roomRoutes.queue.updateMode, modeIdempotencyKey, {
+              queueMode: {
+                baseRevision: this.activeRoom.queueMode.revision,
+                repeatMode:
+                  plan.repeatMode ||
+                  (this.activeRoom.queueMode.repeatMode === 2
+                    ? 'one'
+                    : this.activeRoom.queueMode.repeatMode === 1
+                      ? 'all'
+                      : 'off'),
+                shuffleEnabled:
+                  plan.shuffleEnabled === undefined
+                    ? this.activeRoom.queueMode.shuffleEnabled
+                    : plan.shuffleEnabled,
               },
-              body: JSON.stringify({
-                roomCode: this.activeRoom.roomCode,
-                ...proRoomGenerationWireFields(this.activeRoom.roomGeneration),
-                keyId: BOT_DEVELOPER_KEY_ID,
-                developerAuthorityEpoch: this.activeRoom.developerAuthorityEpoch,
-                idempotencyKey: modeIdempotencyKey,
-                queueMode: {
-                  baseRevision: this.activeRoom.queueMode.revision,
-                  repeatMode:
-                    plan.repeatMode ||
-                    (this.activeRoom.queueMode.repeatMode === 2
-                      ? 'one'
-                      : this.activeRoom.queueMode.repeatMode === 1
-                        ? 'all'
-                        : 'off'),
-                  shuffleEnabled:
-                    plan.shuffleEnabled === undefined
-                      ? this.activeRoom.queueMode.shuffleEnabled
-                      : plan.shuffleEnabled,
-                },
-              }),
             }),
             true,
           ),
@@ -9309,11 +9007,13 @@ export class MusixquareProRoom {
           : 'Done.';
     const responseBody = {
       ok: true,
-      summary: outcome
-        ? botAnswer(plan.answer || '', outcome)
-        : addedCount > 0
-          ? fallbackSummary
-          : plan.answer || fallbackSummary,
+      summary:
+        movedOn ??
+        (outcome
+          ? botAnswer(plan.answer || '', outcome)
+          : addedCount > 0
+            ? fallbackSummary
+            : plan.answer || fallbackSummary),
       addedCount,
       playbackChanged,
     };
@@ -9329,11 +9029,6 @@ export class MusixquareProRoom {
   }
 
   developerAuthorityEpochError(value: unknown) {
-    if (value === undefined) {
-      return this.activeRoom.developerAuthorityEpoch === 0
-        ? null
-        : errorResponse('DEVELOPER_API_AUTHORITY_STALE', 409);
-    }
     if (!isSafeNonNegativeInteger(value)) return errorResponse('INVALID_REQUEST', 400);
     return value === this.activeRoom.developerAuthorityEpoch
       ? null
@@ -9369,17 +9064,16 @@ export class MusixquareProRoom {
     if (
       !hasExactKeys(
         parsed.value,
-        ['projection'],
-        ['keyId', 'effectsVersion', 'playlist', 'roomGeneration', 'developerAuthorityEpoch'],
+        ['projection', 'developerAuthorityEpoch'],
+        ['keyId', 'effectsVersion', 'playlist', 'roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
-      (parsed.value.keyId !== undefined &&
-        !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE)) ||
+      (parsed.value.keyId !== undefined && !matchesPattern(parsed.value.keyId, API_KEY_ID_RE)) ||
       (parsed.value.projection === 'effects'
         ? parsed.value.effectsVersion !== projectionSchema.effects
         : parsed.value.effectsVersion !== undefined) ||
       (parsed.value.projection === 'playlist-queue'
-        ? !isDeveloperPlaylistNumber(parsed.value.playlist)
+        ? !isPlaylistNumber(parsed.value.playlist)
         : parsed.value.playlist !== undefined) ||
       typeof parsed.value.projection !== 'string' ||
       ![
@@ -9396,7 +9090,7 @@ export class MusixquareProRoom {
     }
     const authorityError = this.developerAuthorityEpochError(parsed.value.developerAuthorityEpoch);
     if (authorityError) return authorityError;
-    if (isDeveloperPlaylistNumber(parsed.value.playlist)) {
+    if (isPlaylistNumber(parsed.value.playlist)) {
       return jsonResponse(
         developerPlaylistQueue(this.activeRoom, parsed.value.playlist - 1, parsed.value.keyId),
       );
@@ -9419,12 +9113,12 @@ export class MusixquareProRoom {
     if (
       !hasExactKeys(
         parsed.value,
-        ['roomCode', 'keyId', 'idempotencyKey', 'command'],
-        ['roomGeneration', 'developerAuthorityEpoch'],
+        ['roomCode', 'keyId', 'idempotencyKey', 'command', 'developerAuthorityEpoch'],
+        ['roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
-      !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE) ||
+      !matchesPattern(parsed.value.keyId, API_KEY_ID_RE) ||
       !matchesPattern(parsed.value.idempotencyKey, IDEMPOTENCY_KEY_RE)
     ) {
       return errorResponse('INVALID_REQUEST', 400);
@@ -9483,7 +9177,7 @@ export class MusixquareProRoom {
     }
 
     const activeCount = Object.values(this.activeRoom.developerCommands).filter(
-      (record) => record.status === 'pending' || record.status === 'dispatched',
+      (record) => record.status === 'pending',
     ).length;
     if (activeCount >= DEVELOPER_COMMAND_MAX_ACTIVE_ITEMS) {
       return errorResponse('COMMAND_CAPACITY_EXCEEDED', 409);
@@ -9510,12 +9204,6 @@ export class MusixquareProRoom {
       createdAtMs: nowMs,
       expiresAtMs: nowMs + DEVELOPER_COMMAND_TTL_MS,
       retainUntilMs: nowMs + DEVELOPER_COMMAND_RETENTION_MS,
-      coordinatorEpoch: this.activeRoom.presence.coordinatorEpoch,
-      expected: {
-        queueItemId: this.activeRoom.currentQueueItemId,
-        playlistRevision: this.activeRoom.playlistRevision,
-        playbackRevision: this.activeRoom.playback.revision,
-      },
       status: 'pending',
     };
     this.activeRoom.developerCommands[commandId] = record;
@@ -9639,13 +9327,13 @@ export class MusixquareProRoom {
     if (
       !hasExactKeys(
         parsed.value,
-        ['roomCode', 'keyId', 'commandId'],
-        ['roomGeneration', 'developerAuthorityEpoch'],
+        ['roomCode', 'keyId', 'commandId', 'developerAuthorityEpoch'],
+        ['roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
-      !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE) ||
-      !matchesPattern(parsed.value.commandId, DEVELOPER_COMMAND_ID_RE)
+      !matchesPattern(parsed.value.keyId, API_KEY_ID_RE) ||
+      !matchesPattern(parsed.value.commandId, COMMAND_ID_RE)
     ) {
       return errorResponse('INVALID_REQUEST', 400);
     }
@@ -9691,12 +9379,12 @@ export class MusixquareProRoom {
     if (
       !hasExactKeys(
         parsed.value,
-        ['roomCode', 'keyId', 'idempotencyKey', 'mutation'],
-        ['actorName', 'roomGeneration', 'developerAuthorityEpoch'],
+        ['roomCode', 'keyId', 'idempotencyKey', 'mutation', 'developerAuthorityEpoch'],
+        ['actorName', 'roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
-      !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE) ||
+      !matchesPattern(parsed.value.keyId, API_KEY_ID_RE) ||
       !matchesPattern(parsed.value.idempotencyKey, IDEMPOTENCY_KEY_RE) ||
       (parsed.value.actorName !== undefined &&
         boundedString(parsed.value.actorName, MAX_DISPLAY_NAME_LENGTH) === null)
@@ -9901,17 +9589,7 @@ export class MusixquareProRoom {
         playlistChanged = true;
         if (clearCurrentPlayback) {
           destructivePlaybackChanged = true;
-          this.activeRoom.currentQueueItemId = null;
-          this.activeRoom.playback = {
-            coordinatorEpoch: this.activeRoom.playback.coordinatorEpoch,
-            revision: this.activeRoom.playback.revision + 1,
-            state: 'idle',
-            queueItemId: null,
-            positionSeconds: 0,
-            updatedAtMs: Math.max(this.activeRoom.playback.updatedAtMs, nowMs),
-            youtubeVideoId: null,
-            youtubeSubIndex: null,
-          };
+          this.clearPlayback(nowMs);
         }
       }
     } else if (mutation.type === 'clear_owned') {
@@ -9941,17 +9619,7 @@ export class MusixquareProRoom {
         playlistChanged = true;
         if (clearCurrentPlayback) {
           destructivePlaybackChanged = true;
-          this.activeRoom.currentQueueItemId = null;
-          this.activeRoom.playback = {
-            coordinatorEpoch: this.activeRoom.playback.coordinatorEpoch,
-            revision: this.activeRoom.playback.revision + 1,
-            state: 'idle',
-            queueItemId: null,
-            positionSeconds: 0,
-            updatedAtMs: Math.max(this.activeRoom.playback.updatedAtMs, nowMs),
-            youtubeVideoId: null,
-            youtubeSubIndex: null,
-          };
+          this.clearPlayback(nowMs);
         }
       }
     } else {
@@ -10122,32 +9790,24 @@ export class MusixquareProRoom {
     if (
       !hasExactKeys(
         parsed.value,
-        ['roomCode', 'keyId', 'idempotencyKey', 'queueMode'],
-        ['roomGeneration', 'developerAuthorityEpoch'],
+        ['roomCode', 'keyId', 'idempotencyKey', 'queueMode', 'developerAuthorityEpoch'],
+        ['roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
-      !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE) ||
-      !matchesPattern(parsed.value.idempotencyKey, IDEMPOTENCY_KEY_RE) ||
-      !parsed.value.queueMode ||
-      typeof parsed.value.queueMode !== 'object' ||
-      Array.isArray(parsed.value.queueMode) ||
-      !hasExactKeys(parsed.value.queueMode, ['baseRevision', 'repeatMode', 'shuffleEnabled']) ||
-      !isSafeNonNegativeInteger(parsed.value.queueMode.baseRevision) ||
-      (parsed.value.queueMode.repeatMode !== 'off' &&
-        parsed.value.queueMode.repeatMode !== 'all' &&
-        parsed.value.queueMode.repeatMode !== 'one') ||
-      typeof parsed.value.queueMode.shuffleEnabled !== 'boolean'
+      !matchesPattern(parsed.value.keyId, API_KEY_ID_RE) ||
+      !matchesPattern(parsed.value.idempotencyKey, IDEMPOTENCY_KEY_RE)
     ) {
       return errorResponse('INVALID_REQUEST', 400);
     }
+    const mutation = parseQueueModeUpdate(parsed.value.queueMode);
+    if (!mutation) return errorResponse('INVALID_REQUEST', 400);
     const authorityError = this.developerAuthorityEpochError(parsed.value.developerAuthorityEpoch);
     if (authorityError) return authorityError;
 
-    const mutation = parsed.value.queueMode;
     const developerKeyId = parsed.value.keyId;
     const idempotencyKey = parsed.value.idempotencyKey;
-    const shuffleEnabled = mutation.shuffleEnabled === true;
+    const { shuffleEnabled } = mutation;
     const scope = `developer:${developerKeyId}:queue-mode:update`;
     const fingerprint = await this.idempotencyFingerprint(scope, mutation);
     const credentialError = await this.developerMutationCredentialError(
@@ -10215,12 +9875,12 @@ export class MusixquareProRoom {
     if (
       !hasExactKeys(
         parsed.value,
-        ['roomCode', 'keyId', 'idempotencyKey', 'media'],
-        ['roomGeneration', 'developerAuthorityEpoch'],
+        ['roomCode', 'keyId', 'idempotencyKey', 'media', 'developerAuthorityEpoch'],
+        ['roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
-      !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE) ||
+      !matchesPattern(parsed.value.keyId, API_KEY_ID_RE) ||
       !matchesPattern(parsed.value.idempotencyKey, IDEMPOTENCY_KEY_RE)
     ) {
       return errorResponse('INVALID_REQUEST', 400);
@@ -10229,7 +9889,7 @@ export class MusixquareProRoom {
     if (authorityError) return authorityError;
     const developerKeyId = parsed.value.keyId;
     const idempotencyKey = parsed.value.idempotencyKey;
-    const media = parseDeveloperMediaUpload(parsed.value.media);
+    const media = parseMediaUpload(parsed.value.media, parseDeveloperMetadata);
     if (!media) return errorResponse('INVALID_MEDIA', 400);
     const scope = `developer:${developerKeyId}:media:reserve`;
     const fingerprint = await this.idempotencyFingerprint(scope, media);
@@ -10372,12 +10032,12 @@ export class MusixquareProRoom {
     if (
       !hasExactKeys(
         parsed.value,
-        ['roomCode', 'keyId', 'idempotencyKey', 'assetId'],
-        ['actorName', 'roomGeneration', 'developerAuthorityEpoch'],
+        ['roomCode', 'keyId', 'idempotencyKey', 'assetId', 'developerAuthorityEpoch'],
+        ['actorName', 'roomGeneration'],
       ) ||
       exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
       parsed.value.roomCode !== this.activeRoom.roomCode ||
-      !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE) ||
+      !matchesPattern(parsed.value.keyId, API_KEY_ID_RE) ||
       !matchesPattern(parsed.value.idempotencyKey, IDEMPOTENCY_KEY_RE) ||
       !matchesPattern(parsed.value.assetId, OPAQUE_ID_RE) ||
       (parsed.value.actorName !== undefined &&
@@ -10462,6 +10122,7 @@ export class MusixquareProRoom {
         bucket.head(asset.objectKey),
       ]);
     } catch {
+      this.recordDiagnostic('media_storage', { operation: 'developer', reason: 'check' });
       return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
     }
     const preparedCredentialError = await this.developerMutationCredentialError(
@@ -10481,6 +10142,7 @@ export class MusixquareProRoom {
       try {
         await bucket.delete(stagingObjectKey);
       } catch {
+        this.recordDiagnostic('media_storage', { operation: 'developer', reason: 'delete' });
         asset.expiresAtMs = Date.now() + 60_000;
         await this.persist();
         return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
@@ -10501,6 +10163,7 @@ export class MusixquareProRoom {
         isCopySourceEtag(stagingObject.etag) &&
         finalObject?.customMetadata?.['mxqr-copy-source-etag'] === stagingObject.etag);
     if (!finalObjectIsCurrent) {
+      let storageStep: 'copy' | 'check' = 'copy';
       try {
         const staged = await bucket.get(stagingObjectKey);
         if (!staged?.body) return errorResponse('UPLOAD_INCOMPLETE', 409);
@@ -10522,12 +10185,15 @@ export class MusixquareProRoom {
             },
           }),
         );
+        storageStep = 'check';
         finalObject = await bucket.head(asset.objectKey);
         if (!objectMatchesReservation(finalObject)) {
+          this.recordDiagnostic('media_storage', { operation: 'developer', reason: storageStep });
           await bucket.delete(asset.objectKey).catch(() => {});
           return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
         }
       } catch {
+        this.recordDiagnostic('media_storage', { operation: 'developer', reason: storageStep });
         await bucket.delete(asset.objectKey).catch(() => {});
         return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
       }
@@ -10612,9 +10278,7 @@ export class MusixquareProRoom {
     const evictable = ids
       .filter((id) => {
         const record = records[id];
-        return (
-          record !== undefined && record.status !== 'pending' && record.status !== 'dispatched'
-        );
+        return record !== undefined && record.status !== 'pending';
       })
       .sort((left, right) => {
         const leftRecord = records[left];
@@ -10664,7 +10328,7 @@ export class MusixquareProRoom {
   syncDeveloperCommandIdempotency(command: DeveloperCommandRecord) {
     if (
       !command ||
-      !DEVELOPER_API_KEY_ID_RE.test(command.keyId || '') ||
+      !API_KEY_ID_RE.test(command.keyId || '') ||
       !IDEMPOTENCY_KEY_RE.test(command.idempotencyKey || '')
     ) {
       return false;
@@ -10686,7 +10350,7 @@ export class MusixquareProRoom {
     }
     const commandId = record.body.commandId;
     const command =
-      typeof commandId === 'string' && DEVELOPER_COMMAND_ID_RE.test(commandId)
+      typeof commandId === 'string' && COMMAND_ID_RE.test(commandId)
         ? this.activeRoom.developerCommands[commandId]
         : null;
     return command
@@ -10700,9 +10364,6 @@ export class MusixquareProRoom {
     resultCode: string,
     nowMs: number,
   ) {
-    delete record.dispatchCapacityReserve;
-    delete record.terminalCapacityReserve;
-    delete record.nextAttemptAtMs;
     record.status = status;
     record.resultCode = resultCode;
     record.completedAtMs = nowMs;
@@ -10746,16 +10407,10 @@ export class MusixquareProRoom {
     );
   }
 
-  async processDeveloperCommands(nowMs = Date.now(), onlyCommandId: string | null = null) {
+  async processDeveloperCommands(nowMs: number) {
     let changed = false;
-    const onlyRecord = onlyCommandId ? this.activeRoom.developerCommands[onlyCommandId] : undefined;
-    const records: DeveloperCommandRecord[] = onlyCommandId
-      ? onlyRecord
-        ? [onlyRecord]
-        : []
-      : Object.values(this.activeRoom.developerCommands);
-    for (const record of records) {
-      if (record.status !== 'pending' && record.status !== 'dispatched') continue;
+    for (const record of Object.values(this.activeRoom.developerCommands)) {
+      if (record.status !== 'pending') continue;
       if (record.expiresAtMs <= nowMs) {
         this.completeDeveloperCommand(record, 'expired', 'expired', nowMs);
         if (this.activeRoom.pendingPlaybackTransition?.developerCommandId === record.commandId) {
@@ -10800,6 +10455,18 @@ export class MusixquareProRoom {
         return errorResponse('INVALID_REQUEST', 400);
       }
       targetAccountId = parsed.value.targetAccountId;
+    }
+    // Nobody has activated this room, and none can while this mutation runs. A
+    // reservation left by a first try that failed would keep the room for that
+    // one account.
+    if (
+      !(await releaseProRoomActivationReservation(this.env, {
+        roomCode: this.activeRoom.roomCode,
+        roomGeneration: this.activeRoom.roomGeneration,
+        nowMs,
+      }))
+    ) {
+      return errorResponse('PRO_ROOM_REGISTRY_UNAVAILABLE', 503);
     }
     this.activeRoom.activationClaimGeneration += 1;
     // Persist the new generation before returning the credential. A lost
@@ -10958,7 +10625,7 @@ export class MusixquareProRoom {
   }
 
   markRegistryActivationActive() {
-    const db = this.env?.MUSIXQUARE_ADMIN_DB || this.env?.ADMIN_METRICS_DB || null;
+    const db = this.env?.MUSIXQUARE_ADMIN_DB || null;
     if (!db?.prepare) return;
     const update = (async () => {
       if ((await readServiceMaintenance(this.env)).enabled) return;
@@ -11313,22 +10980,7 @@ export class MusixquareProRoom {
       session.memberDisplayNumber = 0;
       delete session.peerOrdinal;
     }
-    this.activeRoom.nextMemberDisplayNumber = Math.min(
-      PRESENCE_MAX_ITEMS + 1,
-      Math.max(
-        this.activeRoom.nextMemberDisplayNumber || 1,
-        ...Array.from(used, (value) => value + 1),
-      ),
-    );
     return changed;
-  }
-
-  nextAccountMemberDisplayNumber() {
-    // Display numbers describe the current presence epoch, not the lifetime
-    // of a resumable room cookie. A sleeping room can retain old sessions and
-    // persistent account authority for hours; those dormant records must not
-    // make the first returning listener appear as #12.
-    return this.nextLivePhysicalDeviceOrdinal();
   }
 
   livePhysicalDeviceOrdinals(excludedSession: RoomSession | null = null, nowMs?: number) {
@@ -11348,6 +11000,12 @@ export class MusixquareProRoom {
     return used;
   }
 
+  /**
+   * Display numbers describe the current presence epoch, not the lifetime of a
+   * resumable room cookie. A sleeping room can retain old sessions and
+   * persistent account authority for hours; those dormant records must not
+   * make the first returning listener appear as #12.
+   */
   nextLivePhysicalDeviceOrdinal(excludedSession: RoomSession | null = null, nowMs?: number) {
     const used = this.livePhysicalDeviceOrdinals(excludedSession, nowMs);
     const now = nowMs ?? Date.now();
@@ -11467,10 +11125,6 @@ export class MusixquareProRoom {
     if (!session.accountId) {
       session.displayName = `${DEFAULT_PEER_DISPLAY_NAME} ${peerOrdinal}`;
     }
-    this.activeRoom.nextMemberDisplayNumber = Math.min(
-      PRESENCE_MAX_ITEMS + 1,
-      Math.max(this.activeRoom.nextMemberDisplayNumber || 1, peerOrdinal + 1),
-    );
     return true;
   }
 
@@ -11500,7 +11154,7 @@ export class MusixquareProRoom {
     const participant = this.activeRoom.presence.participants[session.participantId] || null;
     const departed = participant ? { ...participant } : null;
     let memberDisplayNumber =
-      this.nextAccountMemberDisplayNumber() ?? this.nextLivePhysicalDeviceOrdinal(session);
+      this.nextLivePhysicalDeviceOrdinal() ?? this.nextLivePhysicalDeviceOrdinal(session);
     if (memberDisplayNumber === null) {
       if (options.requireUniqueDisplayNumber === true) return null;
       // Revocation must never fail open merely because every display slot is
@@ -11524,10 +11178,6 @@ export class MusixquareProRoom {
     session.peerOrdinal = memberDisplayNumber;
     session.displayName = `${DEFAULT_PEER_DISPLAY_NAME} ${memberDisplayNumber}`;
     session.role = 'member';
-    this.activeRoom.nextMemberDisplayNumber = Math.min(
-      SESSION_MAX_ITEMS + 1,
-      Math.max(this.activeRoom.nextMemberDisplayNumber || 1, memberDisplayNumber + 1),
-    );
 
     if (participant) {
       delete participant.accountId;
@@ -11594,17 +11244,10 @@ export class MusixquareProRoom {
       };
       member = newMember;
       this.activeRoom.accountMembers[account.accountId] = newMember;
-      if (displayNumber > 0) {
-        this.activeRoom.nextMemberDisplayNumber = Math.min(
-          SESSION_MAX_ITEMS + 1,
-          displayNumber + 1,
-        );
-      }
     } else {
       member.displayName = account.nickname;
       member.updatedAtMs = nowMs;
     }
-    if (!member) return null;
 
     if (linkingOwner || linkedOwner) {
       this.activeRoom.ownerAccountId = account.accountId;
@@ -11791,12 +11434,6 @@ export class MusixquareProRoom {
 
   administratorResponse() {
     return jsonResponse({ administrators: publicAdministrators(this.activeRoom) });
-  }
-
-  async handleGetAdministrators(request: Request) {
-    const auth = await this.requireSession(request, { activePresence: true });
-    if (auth.response) return auth.response;
-    return this.administratorResponse();
   }
 
   async handlePutAdministrator(request: Request, memberId: string) {
@@ -12121,11 +11758,7 @@ export class MusixquareProRoom {
              ) AS deletion_pending`,
         )
         .bind(accountId);
-      const row = await boundedRegistryRead(
-        typeof statement.first === 'function'
-          ? statement.first()
-          : statement.all().then((result) => result?.results?.[0] || null),
-      );
+      const row = await boundedRegistryRead(statement.first());
       if (
         !row ||
         !hasExactKeys(row, ['account_status', 'deletion_pending']) ||
@@ -12147,7 +11780,7 @@ export class MusixquareProRoom {
   }
 
   async projectOwnerAccountDeletedSuspension(nowMs = Date.now(), recordAudit = false) {
-    const db = this.env.MUSIXQUARE_ADMIN_DB || this.env.ADMIN_METRICS_DB || null;
+    const db = this.env.MUSIXQUARE_ADMIN_DB || null;
     if (!db?.prepare) return false;
     try {
       const result = await db
@@ -12248,7 +11881,7 @@ export class MusixquareProRoom {
     const accountId = this.activeRoom.ownerAccountId;
     const purgeResponse = await this.withStateCapacityRollback(
       async () => {
-        const result = this.purgeAccountAuthority(accountId, nowMs);
+        const result = this.removeAccountAuthority(accountId, nowMs);
         if (!result?.ownerAuthorityRemoved) {
           return errorResponse('ACCOUNT_AUTHORITY_UNAVAILABLE', 503);
         }
@@ -12269,6 +11902,60 @@ export class MusixquareProRoom {
     // ACK before an ownership transfer may reactivate the room.
     await this.projectOwnerAccountDeletedSuspension(nowMs);
     return errorResponse('ROOM_SUSPENDED', 423);
+  }
+
+  /** Whether the next change of who is in the room lacks a revision number to take. */
+  presenceRevisionsExhausted(playbackSteps = 1) {
+    return (
+      this.activeRoom.revision >= Number.MAX_SAFE_INTEGER ||
+      this.activeRoom.presence.revision >= Number.MAX_SAFE_INTEGER ||
+      this.activeRoom.presence.coordinatorEpoch >= Number.MAX_SAFE_INTEGER ||
+      this.activeRoom.playback.revision > Number.MAX_SAFE_INTEGER - playbackSteps
+    );
+  }
+
+  /** The same for a change that also ends every session and stops what plays. */
+  authorityRevisionsExhausted({ developerKeys }: { developerKeys: boolean }) {
+    const { playback } = this.activeRoom;
+    return (
+      this.activeRoom.authEpoch >= Number.MAX_SAFE_INTEGER ||
+      this.activeRoom.ownerAuthorityEpoch >= Number.MAX_SAFE_INTEGER ||
+      (developerKeys && this.activeRoom.developerAuthorityEpoch >= Number.MAX_SAFE_INTEGER) ||
+      this.presenceRevisionsExhausted(
+        playback.state === 'playing' && playback.updatedAtMs > 0 ? 2 : 1,
+      )
+    );
+  }
+
+  /**
+   * Take the room from its owner and suspend it: every session, member, grant,
+   * password and Developer command ends, and the owner's member ID stays. The
+   * caller has checked the revisions, and writes its own record of why.
+   */
+  revokeOwnerAuthority(nowMs: number, suspensionReason: string) {
+    this.freezePlayback(nowMs);
+    this.activeRoom.sessions = {};
+    this.activeRoom.presence.participants = {};
+    this.activeRoom.presence.revision += 1;
+    this.activeRoom.accountMembers = {};
+    this.activeRoom.anonymousAdministrators = {};
+    this.activeRoom.pin = null;
+    this.activeRoom.passwordRequired = true;
+    this.activeRoom.ownerCredentialHash = null;
+    this.activeRoom.ownerAccountId = null;
+    this.activeRoom.ownerDisplayName = null;
+    this.activeRoom.developerCommands = {};
+    this.activeRoom.developerCommandIdempotency = {};
+    this.activeRoom.developerMutationIdempotency = {};
+    this.activeRoom.authEpoch += 1;
+    this.activeRoom.ownerAuthorityEpoch += 1;
+    this.activeRoom.developerAuthorityEpoch += 1;
+    this.activeRoom.runtime = 'sleeping';
+    this.reconcileSystemAudio(nowMs);
+    this.bumpRoomEpoch(nowMs);
+    this.activeRoom.status = 'suspended';
+    this.activeRoom.suspensionReason = suspensionReason;
+    this.activeRoom.completedOwnershipTransfer = null;
   }
 
   removeAccountAuthority(
@@ -12292,44 +11979,12 @@ export class MusixquareProRoom {
       this.activeRoom.ownerAccountId === accountId || member?.role === 'owner';
 
     if (removingCurrentOwner) {
-      const playbackRevisionSteps =
-        this.activeRoom.playback.state === 'playing' && this.activeRoom.playback.updatedAtMs > 0
-          ? 2
-          : 1;
-      if (
-        this.activeRoom.authEpoch >= Number.MAX_SAFE_INTEGER ||
-        this.activeRoom.ownerAuthorityEpoch >= Number.MAX_SAFE_INTEGER ||
-        this.activeRoom.developerAuthorityEpoch >= Number.MAX_SAFE_INTEGER ||
-        this.activeRoom.revision >= Number.MAX_SAFE_INTEGER ||
-        this.activeRoom.presence.revision >= Number.MAX_SAFE_INTEGER ||
-        this.activeRoom.presence.coordinatorEpoch >= Number.MAX_SAFE_INTEGER ||
-        this.activeRoom.playback.revision > Number.MAX_SAFE_INTEGER - playbackRevisionSteps
-      ) {
+      if (this.authorityRevisionsExhausted({ developerKeys: true })) {
         throw new RoomStateCapacityError();
       }
       const removedSessions = Object.keys(this.activeRoom.sessions || {}).length;
-      this.freezePlayback(nowMs);
-      this.activeRoom.sessions = {};
-      this.activeRoom.presence.participants = {};
-      this.activeRoom.presence.revision += 1;
-      this.activeRoom.accountMembers = {};
-      this.activeRoom.anonymousAdministrators = {};
-      this.activeRoom.pin = null;
-      this.activeRoom.passwordRequired = true;
-      this.activeRoom.ownerCredentialHash = null;
-      this.activeRoom.ownerAccountId = null;
-      this.activeRoom.ownerDisplayName = null;
+      this.revokeOwnerAuthority(nowMs, suspensionReason);
       this.activeRoom.pendingOwnershipTransfer = null;
-      this.activeRoom.completedOwnershipTransfer = null;
-      this.activeRoom.developerCommands = {};
-      this.activeRoom.developerCommandIdempotency = {};
-      this.activeRoom.developerMutationIdempotency = {};
-      this.activeRoom.authEpoch += 1;
-      this.activeRoom.ownerAuthorityEpoch += 1;
-      this.activeRoom.developerAuthorityEpoch += 1;
-      this.activeRoom.runtime = 'sleeping';
-      this.reconcileSystemAudio(nowMs);
-      this.bumpRoomEpoch(nowMs);
       this.activeRoom.ownerAuthorityRemoval = {
         accountId,
         removalId: `removal_${randomToken(16)}`,
@@ -12338,8 +11993,6 @@ export class MusixquareProRoom {
         fencedCoordinatorEpoch: this.activeRoom.presence.coordinatorEpoch,
         projectionAcked: false,
       };
-      this.activeRoom.status = 'suspended';
-      this.activeRoom.suspensionReason = suspensionReason;
       return {
         changed: true,
         authorityChanged: true,
@@ -12360,18 +12013,22 @@ export class MusixquareProRoom {
       removedSessions += 1;
     }
     if (member) delete this.activeRoom.accountMembers[accountId];
+    // An unfinished transfer keeps its record until the next one, which needs
+    // the previous owner in it. The name of a deleted target has no use there:
+    // the tombstone refuses the commit until the claim ends.
+    const pendingTransfer = this.activeRoom.pendingOwnershipTransfer;
+    const pendingNameCleared =
+      pendingTransfer?.targetAccountId === accountId &&
+      pendingTransfer.targetDisplayName !== 'Owner';
+    if (pendingNameCleared) pendingTransfer.targetDisplayName = 'Owner';
     const authorityChanged = !!member || removedSessions > 0;
     return {
-      changed: tombstoneChanged || authorityChanged,
+      changed: tombstoneChanged || authorityChanged || pendingNameCleared,
       authorityChanged,
       ownerAuthorityRemoved: replayedOwnerRemoval,
       removal: replayedOwnerRemoval ? this.activeRoom.ownerAuthorityRemoval : null,
       removedSessions,
     };
-  }
-
-  purgeAccountAuthority(accountId: string, nowMs: number) {
-    return this.removeAccountAuthority(accountId, nowMs);
   }
 
   ownerAuthorityDetachResponse(
@@ -12549,7 +12206,7 @@ export class MusixquareProRoom {
     ) {
       return errorResponse('PRO_ROOM_PERMANENTLY_DECOMMISSIONED', 410);
     }
-    const result = this.purgeAccountAuthority(parsed.value.accountId, Date.now());
+    const result = this.removeAccountAuthority(parsed.value.accountId, Date.now());
     if ((result?.changed ?? false) || this.accountIdentityMigrationPending) {
       if (result?.authorityChanged) this.activeRoom.revision += 1;
       await this.persist();
@@ -12569,29 +12226,6 @@ export class MusixquareProRoom {
       fencedCoordinatorEpoch: removal?.fencedCoordinatorEpoch ?? null,
       projectionAcked: removal?.projectionAcked ?? true,
       removedSessions: result?.removedSessions || 0,
-    });
-  }
-
-  async handleInternalAccountAuthorityClassify(request: Request) {
-    const parsed = await this.parseBody(request, 1024);
-    if (parsed.response) return parsed.response;
-    if (
-      !hasExactKeys(parsed.value, ['accountId'], ['roomGeneration']) ||
-      exactInternalRoomGeneration(request, parsed.value) !== this.activeRoom.roomGeneration ||
-      !matchesPattern(parsed.value.accountId, ACCOUNT_ID_RE)
-    ) {
-      return errorResponse('INVALID_REQUEST', 400);
-    }
-    const ownerAuthority =
-      this.activeRoom.ownerAccountId === parsed.value.accountId ||
-      (this.activeRoom.status === 'suspended' &&
-        this.activeRoom.suspensionReason === 'owner_account_deleted' &&
-        this.activeRoom.ownerAuthorityRemoval?.accountId === parsed.value.accountId);
-    return jsonResponse({
-      ok: true,
-      roomCode: this.activeRoom.roomCode,
-      roomGeneration: this.activeRoom.roomGeneration,
-      ownerAuthority,
     });
   }
 
@@ -12696,13 +12330,6 @@ export class MusixquareProRoom {
     const memberDisplayNumber =
       accountMember?.displayNumber ?? (role === 'owner' ? 0 : peerOrdinal);
     if (!isSafeInteger(memberDisplayNumber)) return null;
-    const highestAssignedNumber = Math.max(memberDisplayNumber, peerOrdinal || 0);
-    if (highestAssignedNumber > 0) {
-      this.activeRoom.nextMemberDisplayNumber = Math.min(
-        SESSION_MAX_ITEMS + 1,
-        Math.max(this.activeRoom.nextMemberDisplayNumber || 1, highestAssignedNumber + 1),
-      );
-    }
     const token = credentialContext
       ? await createDeterministicOpaqueCredential(secret, credentialContext)
       : await createOpaqueCredential(secret);
@@ -13001,13 +12628,7 @@ export class MusixquareProRoom {
       }
       if (!participant) {
         // The exact tab lease still matches: absence is not proof of takeover.
-        // Older clients already recover SESSION_REQUIRED through a safe reload.
-        return {
-          response:
-            request.headers.get('x-mxqr-pro-presence-recovery') === '1'
-              ? errorResponse('PRESENCE_EXPIRED', 409)
-              : errorResponse('SESSION_REQUIRED', 401),
-        };
+        return { response: errorResponse('PRESENCE_EXPIRED', 409) };
       }
       auth.participant = participant;
     }
@@ -13248,7 +12869,6 @@ export class MusixquareProRoom {
       currentGeneration < Number.MAX_SAFE_INTEGER ? currentGeneration + 1 : currentGeneration;
     this.activeRoom.systemAudio = initialSystemAudioState(nextGeneration);
     this.systemAudioEnd = null;
-    return true;
   }
 
   reconcileSystemAudio(nowMs: number) {
@@ -13483,16 +13103,6 @@ export class MusixquareProRoom {
     return this.systemAudioResponse();
   }
 
-  /**
-   * Whether one more participant with this session role may enter presence.
-   * The room keeps its host-inclusive 100-device ceiling, but at most 99 of
-   * those places can hold non-owner sessions. Every route into presence
-   * (create, resume, replay, recovery, transfer) passes through joinPresence,
-   * so the owner can re-enter a room that strangers have filled. The check
-   * runs only on entry: an owner session demoted in place while present (for
-   * example by an account detach) leaves up to 100 non-owner presences, and
-   * the owner can then meet ROOM_FULL until somebody leaves.
-   */
   isPresenceCurrent(participant: PresenceParticipant, nowMs: number) {
     const session = this.activeRoom.sessions[participant.sessionHash];
     return Boolean(
@@ -13514,6 +13124,16 @@ export class MusixquareProRoom {
     return changed;
   }
 
+  /**
+   * Whether one more participant with this session role may enter presence.
+   * The room keeps its host-inclusive 100-device ceiling, but at most 99 of
+   * those places can hold non-owner sessions. Every route into presence
+   * (create, resume, replay, recovery, transfer) passes through joinPresence,
+   * so the owner can re-enter a room that strangers have filled. The check
+   * runs only on entry: an owner session demoted in place while present (for
+   * example by an account detach) leaves up to 100 non-owner presences, and
+   * the owner can then meet ROOM_FULL until somebody leaves.
+   */
   presenceAdmissionAvailable(role: ProRoomRole, nowMs = Date.now()) {
     // Body parsing, account verification and PIN hashing can cross a lease
     // boundary after fetch's initial prune. Refusal must remain mutation-free.
@@ -13645,7 +13265,7 @@ export class MusixquareProRoom {
     )
       return null;
     const awakePosition = Math.min(
-      PLAYBACK_MAX_POSITION_SECONDS,
+      PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
       playback.positionSeconds + Math.max(0, nowMs - playback.updatedAtMs) / 1_000,
     );
     // The position is as old as the request took to arrive.
@@ -13739,7 +13359,7 @@ export class MusixquareProRoom {
     if (this.activeRoom.runtime === 'sleeping') return;
     if (this.activeRoom.playback.state === 'playing' && this.activeRoom.playback.updatedAtMs > 0) {
       this.activeRoom.playback.positionSeconds = Math.min(
-        PLAYBACK_MAX_POSITION_SECONDS,
+        PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
         this.activeRoom.playback.positionSeconds +
           Math.max(0, (nowMs - this.activeRoom.playback.updatedAtMs) / 1000),
       );
@@ -14208,7 +13828,7 @@ export class MusixquareProRoom {
     this.activeRoom.pendingPlaybackTransition = null;
     if (pending.developerCommandId) {
       const record = this.activeRoom.developerCommands[pending.developerCommandId];
-      if (record && (record.status === 'pending' || record.status === 'dispatched')) {
+      if (record?.status === 'pending') {
         this.completeDeveloperCommand(record, 'rejected', 'busy', nowMs);
       }
     }
@@ -14244,7 +13864,10 @@ export class MusixquareProRoom {
       (candidate) => candidate.queueItemId === queueItemId,
     );
     if (!item || (state !== 'playing' && state !== 'paused')) return null;
-    const boundedPosition = Math.min(PLAYBACK_MAX_POSITION_SECONDS, Math.max(0, positionSeconds));
+    const boundedPosition = Math.min(
+      PRO_ROOM_PLAYBACK_MAX_POSITION_SECONDS,
+      Math.max(0, positionSeconds),
+    );
     if (item.source.kind === 'youtube') {
       let youtubeVideoId;
       let youtubeSubIndex;
@@ -14286,7 +13909,7 @@ export class MusixquareProRoom {
       if (
         !YOUTUBE_VIDEO_ID_RE.test(youtubeVideoId || '') ||
         !isSafeNonNegativeInteger(youtubeSubIndex) ||
-        youtubeSubIndex > 100_000
+        youtubeSubIndex > PRO_ROOM_YOUTUBE_SUB_INDEX_MAX
       ) {
         return null;
       }
@@ -14522,6 +14145,19 @@ export class MusixquareProRoom {
     const command = commandId && !outcome ? room.developerCommands[commandId] : undefined;
     if (command) this.completeDeveloperCommand(command, 'rejected', 'busy', nowMs);
     return { cancelEvent, commitEvent, outcome };
+  }
+
+  /**
+   * Stop playback with no track selected, after the playlist lost its row. The
+   * caller checked the playback revision before it changed the playlist. The
+   * stop is never older than the state that it replaces.
+   */
+  clearPlayback(nowMs: number) {
+    const stoppedAtMs = Math.max(this.activeRoom.playback.updatedAtMs, nowMs);
+    const idle = this.targetPlayback(null, 'idle', 0, stoppedAtMs);
+    if (!idle) throw new RoomStateCapacityError();
+    this.activeRoom.currentQueueItemId = null;
+    this.activeRoom.playback = idle;
   }
 
   enqueuePlaybackRemoval(removal: AppliedPlaybackRemoval, nowMs: number) {
@@ -15006,6 +14642,18 @@ export class MusixquareProRoom {
       } else {
         const error = stepForward();
         if (error) return error;
+        // Someone who repeats one track and presses Next at the end of the list
+        // hears it again. A step that nobody pressed for ends there.
+        if (
+          queueItemId === null &&
+          command.type === 'next' &&
+          !command.automatic &&
+          this.activeRoom.queueMode.repeatMode === 2
+        ) {
+          queueItemId = source.queueItemId;
+          mediaIdentity = playbackMediaIdentity(source);
+          startsRow = false;
+        }
       }
       // An idle room whose list is empty has nothing to move to. A playing room
       // still goes idle here when its last track ends.
@@ -15139,10 +14787,19 @@ export class MusixquareProRoom {
     );
   }
 
+  /** Every failed cleanup below is only retried; the log says which one. */
+  private decommissionStepFailed(
+    step: ProRoomDiagnosticEventReason<'decommission_failure'>,
+  ): false {
+    this.recordDiagnostic('decommission_failure', { reason: step });
+    return false;
+  }
+
   async purgeDecommissionedMediaPrefix() {
     if ((await readServiceMaintenance(this.env)).enabled) return { ok: false, deletedAny: false };
     const bucket = this.env.PRO_MEDIA_BUCKET;
     if (!bucket || typeof bucket.list !== 'function' || typeof bucket.delete !== 'function') {
+      this.decommissionStepFailed('media');
       return { ok: false, deletedAny: false };
     }
     const prefix = `${proRoomMediaPrefix(this.activeRoom.roomCode, this.activeRoom.roomGeneration)}/`;
@@ -15160,8 +14817,10 @@ export class MusixquareProRoom {
         deletedAny = true;
         await bucket.delete(keys);
       }
+      // Every round deleted a batch, so this is progress: the retry continues.
       return { ok: false, deletedAny };
     } catch {
+      this.decommissionStepFailed('media');
       return { ok: false, deletedAny };
     }
   }
@@ -15169,7 +14828,8 @@ export class MusixquareProRoom {
   async decommissionSignaling(requestId: string) {
     if ((await readServiceMaintenance(this.env)).enabled) return false;
     const namespace = this.env.PRO_SIGNALING_ROOMS;
-    if (!namespace || typeof namespace.idFromName !== 'function') return false;
+    if (!namespace || typeof namespace.idFromName !== 'function')
+      return this.decommissionStepFailed('signaling');
     try {
       const stub = namespace.get(
         namespace.idFromName(
@@ -15194,22 +14854,24 @@ export class MusixquareProRoom {
         INTERNAL_SERVICE_RESPONSE_TIMEOUT_MS,
       );
       const payload = parseInternalJsonResponse(bytes);
+      if (response.status === 503 && payload?.error === 'SERVICE_MAINTENANCE') return false;
       return (
-        response.ok &&
-        payload?.ok === true &&
-        payload.roomCode === this.activeRoom.roomCode &&
-        responseRoomGenerationMatches(payload, this.activeRoom.roomGeneration) &&
-        payload.status === 'decommissioned'
+        (response.ok &&
+          payload?.ok === true &&
+          payload.roomCode === this.activeRoom.roomCode &&
+          responseRoomGenerationMatches(payload, this.activeRoom.roomGeneration) &&
+          payload.status === 'decommissioned') ||
+        this.decommissionStepFailed('signaling')
       );
     } catch {
-      return false;
+      return this.decommissionStepFailed('signaling');
     }
   }
 
   async deleteDeveloperRoomData(requestId: string, nowMs = Date.now()) {
     if ((await readServiceMaintenance(this.env)).enabled) return false;
     const db = this.env.DEVELOPER_API_DB;
-    if (!db?.prepare) return false;
+    if (!db?.prepare) return this.decommissionStepFailed('developer_data');
     try {
       // Generation-scoped authorization fences allow a public room number to
       // be reused without ever reviving credentials from this incarnation.
@@ -15250,17 +14912,19 @@ export class MusixquareProRoom {
         )
         .bind(this.activeRoom.roomCode, this.activeRoom.roomGeneration)
         .all();
-      if ((remainingFence?.results || []).length > 0) return false;
+      if ((remainingFence?.results || []).length > 0)
+        return this.decommissionStepFailed('developer_data');
       return true;
     } catch {
-      return false;
+      return this.decommissionStepFailed('developer_data');
     }
   }
 
   async clearDeveloperRoomLimiter(requestId: string) {
     if ((await readServiceMaintenance(this.env)).enabled) return false;
     const namespace = this.env.DEVELOPER_API_LIMITERS;
-    if (!namespace || typeof namespace.idFromName !== 'function') return false;
+    if (!namespace || typeof namespace.idFromName !== 'function')
+      return this.decommissionStepFailed('developer_limiter');
     try {
       const limiterName = `room:${proRoomObjectName(this.activeRoom.roomCode, this.activeRoom.roomGeneration)}`;
       const stub = namespace.get(namespace.idFromName(limiterName));
@@ -15282,21 +14946,23 @@ export class MusixquareProRoom {
         INTERNAL_SERVICE_RESPONSE_TIMEOUT_MS,
       );
       const payload = parseInternalJsonResponse(bytes);
+      if (response.status === 503 && payload?.error === 'SERVICE_MAINTENANCE') return false;
       return (
-        response.ok &&
-        payload?.ok === true &&
-        payload.roomCode === this.activeRoom.roomCode &&
-        responseRoomGenerationMatches(payload, this.activeRoom.roomGeneration)
+        (response.ok &&
+          payload?.ok === true &&
+          payload.roomCode === this.activeRoom.roomCode &&
+          responseRoomGenerationMatches(payload, this.activeRoom.roomGeneration)) ||
+        this.decommissionStepFailed('developer_limiter')
       );
     } catch {
-      return false;
+      return this.decommissionStepFailed('developer_limiter');
     }
   }
 
   async markRegistryDecommissioned(nowMs: number) {
     if ((await readServiceMaintenance(this.env)).enabled) return false;
-    const db = this.env.MUSIXQUARE_ADMIN_DB || this.env.ADMIN_METRICS_DB || null;
-    if (!db?.prepare) return false;
+    const db = this.env.MUSIXQUARE_ADMIN_DB || null;
+    if (!db?.prepare) return this.decommissionStepFailed('registry');
     try {
       await db
         .prepare(
@@ -15316,8 +14982,9 @@ export class MusixquareProRoom {
           `UPDATE mxqr_pro_room_registry
            SET label = 'Decommissioned PRO room',
                status = 'decommissioned',
+               suspension_reason = NULL,
                activation_state = 'unactivated',
-               updated_at = ?3
+               updated_at = CASE status WHEN 'decommissioned' THEN updated_at ELSE ?3 END
            WHERE room_code = ?1 AND room_generation = ?2`,
         )
         .bind(this.activeRoom.roomCode, this.activeRoom.roomGeneration, nowMs)
@@ -15328,19 +14995,17 @@ export class MusixquareProRoom {
            WHERE room_code = ?1 LIMIT 1`,
         )
         .bind(this.activeRoom.roomCode);
-      const row =
-        typeof statement.first === 'function'
-          ? await statement.first()
-          : (await statement.all())?.results?.[0] || null;
+      const row = await statement.first();
       const currentGeneration = Number(row?.room_generation);
       return (
         (currentGeneration === this.activeRoom.roomGeneration &&
           row?.status === 'decommissioned') ||
         (isProRoomGeneration(currentGeneration) &&
-          currentGeneration > this.activeRoom.roomGeneration)
+          currentGeneration > this.activeRoom.roomGeneration) ||
+        this.decommissionStepFailed('registry')
       );
     } catch {
-      return false;
+      return this.decommissionStepFailed('registry');
     }
   }
 
@@ -15349,7 +15014,7 @@ export class MusixquareProRoom {
     const db = this.env.MUSIXQUARE_AUTH_DB;
     // Decommission admission requires this production binding. Keep the guard
     // here as a fail-closed defense for rolling or malformed deployments.
-    if (!db?.prepare) return false;
+    if (!db?.prepare) return this.decommissionStepFailed('account_link');
     const roomCode = this.activeRoom.roomCode;
     const roomGeneration = this.activeRoom.roomGeneration;
     try {
@@ -15362,7 +15027,7 @@ export class MusixquareProRoom {
         .run();
       return true;
     } catch {
-      return false;
+      return this.decommissionStepFailed('account_link');
     }
   }
 
@@ -15514,7 +15179,7 @@ export class MusixquareProRoom {
       !this.env.PRO_SIGNALING_ROOMS?.idFromName ||
       !this.env.DEVELOPER_API_DB?.prepare ||
       !this.env.DEVELOPER_API_LIMITERS?.idFromName ||
-      !(this.env.MUSIXQUARE_ADMIN_DB || this.env.ADMIN_METRICS_DB)?.prepare ||
+      !this.env.MUSIXQUARE_ADMIN_DB?.prepare ||
       !this.env.MUSIXQUARE_AUTH_DB?.prepare
     ) {
       return errorResponse('PRO_ROOM_DECOMMISSION_NOT_CONFIGURED', 503);
@@ -15610,7 +15275,7 @@ export class MusixquareProRoom {
       body.suspensionReason !== room.suspensionReason
     )
       return errorResponse('PRO_ROOM_STATE_CONFLICT', 409);
-    const db = this.env.MUSIXQUARE_ADMIN_DB || this.env.ADMIN_METRICS_DB;
+    const db = this.env.MUSIXQUARE_ADMIN_DB;
     if (!db?.prepare) return errorResponse('PRO_ROOM_REGISTRY_UNAVAILABLE', 503);
     try {
       // The state comparison and D1 write share the canonical mutation lane.
@@ -15652,18 +15317,8 @@ export class MusixquareProRoom {
     if (!this.activeRoom.provisioned) return errorResponse('ROOM_NOT_FOUND', 404);
     if (this.activeRoom.status === 'suspended') return this.internalAdminStateResponse(false);
     if (this.activeRoom.status !== 'active') return errorResponse('ROOM_NOT_ACTIVE', 409);
-    const playbackRevisionSteps =
-      this.activeRoom.playback.state === 'playing' && this.activeRoom.playback.updatedAtMs > 0
-        ? 2
-        : 1;
-    if (
-      this.activeRoom.authEpoch >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.ownerAuthorityEpoch >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.revision >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.presence.revision >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.presence.coordinatorEpoch >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.playback.revision > Number.MAX_SAFE_INTEGER - playbackRevisionSteps
-    ) {
+    // A suspension leaves the Developer API keys alone.
+    if (this.authorityRevisionsExhausted({ developerKeys: false })) {
       return errorResponse('REVISION_EXHAUSTED', 409);
     }
 
@@ -15849,12 +15504,7 @@ export class MusixquareProRoom {
       participant.accountId === record.targetAccountId &&
       participant.role === 'owner';
     if (authorityCurrent && presenceCurrent) return null;
-    if (
-      this.activeRoom.revision >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.presence.revision >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.presence.coordinatorEpoch >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.playback.revision >= Number.MAX_SAFE_INTEGER
-    ) {
+    if (this.presenceRevisionsExhausted()) {
       return errorResponse('REVISION_EXHAUSTED', 409);
     }
     if (participant && participant.sessionHash !== record.sessionTokenHash) {
@@ -16041,19 +15691,7 @@ export class MusixquareProRoom {
     ) {
       return errorResponse('OWNER_TRANSFER_CLAIM_CAPACITY_EXCEEDED', 409);
     }
-    const playbackRevisionSteps =
-      this.activeRoom.playback.state === 'playing' && this.activeRoom.playback.updatedAtMs > 0
-        ? 2
-        : 1;
-    if (
-      this.activeRoom.authEpoch >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.ownerAuthorityEpoch >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.developerAuthorityEpoch >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.revision >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.presence.revision >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.presence.coordinatorEpoch >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.playback.revision > Number.MAX_SAFE_INTEGER - playbackRevisionSteps
-    ) {
+    if (this.authorityRevisionsExhausted({ developerKeys: true })) {
       return errorResponse('REVISION_EXHAUSTED', 409);
     }
 
@@ -16064,17 +15702,19 @@ export class MusixquareProRoom {
     if (preservedOwnerMemberId === null) {
       return errorResponse('OWNER_TRANSFER_OWNER_IDENTITY_INVALID', 409);
     }
-    if (
-      !(await reserveProRoomOwnershipTransferEntitlement(this.env, {
+    let reserved: boolean;
+    try {
+      reserved = await reserveProRoomOwnershipTransferEntitlement(this.env, {
         targetAccountId: asserted.account.accountId,
         roomCode: this.activeRoom.roomCode,
         roomGeneration: this.activeRoom.roomGeneration,
         requestId,
         nowMs,
-      }))
-    ) {
-      return errorResponse('ACCOUNT_PRO_ROOM_LIMIT_REACHED', 409);
+      });
+    } catch {
+      return errorResponse('PRO_ROOM_REGISTRY_UNAVAILABLE', 503);
     }
+    if (!reserved) return errorResponse('ACCOUNT_PRO_ROOM_LIMIT_REACHED', 409);
     // An unfinished transfer without a previous owner was a return to that
     // owner, or it began in a room without one. Its target then holds the room
     // link that this transfer has to retire.
@@ -16088,29 +15728,7 @@ export class MusixquareProRoom {
     // account it was taken from. That account keeps its room link then.
     const previousOwnerAccountId =
       formerOwnerAccountId === asserted.account.accountId ? null : formerOwnerAccountId;
-    this.freezePlayback(nowMs);
-    this.activeRoom.sessions = {};
-    this.activeRoom.presence.participants = {};
-    this.activeRoom.presence.revision += 1;
-    this.activeRoom.accountMembers = {};
-    this.activeRoom.anonymousAdministrators = {};
-    this.activeRoom.pin = null;
-    this.activeRoom.passwordRequired = true;
-    this.activeRoom.ownerCredentialHash = null;
-    this.activeRoom.ownerAccountId = null;
-    this.activeRoom.ownerDisplayName = null;
-    this.activeRoom.developerCommands = {};
-    this.activeRoom.developerCommandIdempotency = {};
-    this.activeRoom.developerMutationIdempotency = {};
-    this.activeRoom.authEpoch += 1;
-    this.activeRoom.ownerAuthorityEpoch += 1;
-    this.activeRoom.developerAuthorityEpoch += 1;
-    this.activeRoom.runtime = 'sleeping';
-    this.reconcileSystemAudio(nowMs);
-    this.bumpRoomEpoch(nowMs);
-    this.activeRoom.status = 'suspended';
-    this.activeRoom.suspensionReason = 'ownership_transfer_pending';
-    this.activeRoom.completedOwnershipTransfer = null;
+    this.revokeOwnerAuthority(nowMs, 'ownership_transfer_pending');
     const prepared: OwnershipTransferPending = {
       transferId: `transfer_${randomToken(16)}`,
       requestId,
@@ -16356,12 +15974,7 @@ export class MusixquareProRoom {
     if (!proofMatches) {
       return errorResponse('OWNER_TRANSFER_COMMIT_MISMATCH', 409);
     }
-    if (
-      this.activeRoom.revision >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.presence.revision >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.presence.coordinatorEpoch >= Number.MAX_SAFE_INTEGER ||
-      this.activeRoom.playback.revision >= Number.MAX_SAFE_INTEGER
-    ) {
+    if (this.presenceRevisionsExhausted()) {
       return errorResponse('REVISION_EXHAUSTED', 409);
     }
 
@@ -16463,17 +16076,13 @@ export class MusixquareProRoom {
     const body = parsed.value;
     // A room starts without an entry password; the owner can require one later
     // with `POST /pin`. The temporary-PIN body of Apps before 8.8.0 is refused.
+    // The owner is named after the account. An `ownerName` that earlier Apps
+    // send is ignored, and the field may go in a later release.
     if (!hasExactKeys(body, ['claimToken'], ['ownerName'])) {
       return errorResponse('INVALID_REQUEST', 400);
     }
     const claimToken = body.claimToken;
-    const ownerName =
-      body.ownerName === undefined
-        ? 'Owner'
-        : boundedString(body.ownerName, MAX_DISPLAY_NAME_LENGTH);
-    if (typeof claimToken !== 'string' || !ownerName || !isSafeVisibleDisplayName(ownerName)) {
-      return errorResponse('INVALID_REQUEST', 400);
-    }
+    if (typeof claimToken !== 'string') return errorResponse('INVALID_REQUEST', 400);
     const activationSecret = String(this.env.PRO_ROOM_ACTIVATION_SECRET || '');
     const pepper = String(this.env.PRO_ROOM_PIN_PEPPER || '');
     if (
@@ -16507,16 +16116,18 @@ export class MusixquareProRoom {
     ) {
       return errorResponse('OWNER_ACCOUNT_LINK_CONFLICT', 409);
     }
-    if (
-      !(await reserveProRoomActivationEntitlement(this.env, {
+    let reserved: boolean;
+    try {
+      reserved = await reserveProRoomActivationEntitlement(this.env, {
         accountId: asserted.account.accountId,
         roomCode: this.activeRoom.roomCode,
         roomGeneration: this.activeRoom.roomGeneration,
         nowMs,
-      }))
-    ) {
-      return errorResponse('ACCOUNT_PRO_ROOM_LIMIT_REACHED', 409);
+      });
+    } catch {
+      return errorResponse('PRO_ROOM_REGISTRY_UNAVAILABLE', 503);
     }
+    if (!reserved) return errorResponse('ACCOUNT_PRO_ROOM_LIMIT_REACHED', 409);
     this.activeRoom.status = 'active';
     this.activeRoom.suspensionReason = null;
     this.activeRoom.authEpoch = 1;
@@ -16530,7 +16141,7 @@ export class MusixquareProRoom {
     const accountMember = this.resolveAccountMember(asserted.account, 'owner', nowMs);
     const created = await this.createSessionRecord(
       'owner',
-      accountMember?.displayName || ownerName,
+      accountMember?.displayName || 'Owner',
       nowMs,
       this.activeRoom.ownerMemberId,
       accountMember,
@@ -16640,8 +16251,8 @@ export class MusixquareProRoom {
     // The recovery page can be opened from a browser that is already present
     // as an ordinary room member. Its response replaces that browser's
     // session cookie, so retire the superseded physical session now instead
-    // of leaving an unreachable owner presence behind until TTL expiry. Other
-    // devices of the same proven account remain live and are upgraded below.
+    // of leaving an unreachable owner presence behind until TTL expiry. Every
+    // other device that is signed in as the owner is signed out below as well.
     const recoveringSession = await this.authenticate(request);
     const remainingPresence = Object.values(this.activeRoom.presence.participants).filter(
       (participant) =>
@@ -16699,6 +16310,48 @@ export class MusixquareProRoom {
       ownerCookie(this.activeRoom.roomCode, ownerCredential.token),
     );
     return response;
+  }
+
+  /**
+   * Answer a repeated session request with the session that it already made,
+   * back in the room when its presence ended. `renewReceipt` writes a receipt
+   * that expired, once the session has its place again.
+   */
+  async answerWithCreatedSession(
+    request: Request,
+    session: RoomSession,
+    { token, tokenHash }: { token: string; tokenHash: string },
+    nowMs: number,
+    { renewReceipt }: { renewReceipt?: () => void } = {},
+  ) {
+    const presence = this.activeRoom.presence.participants[session.participantId];
+    if (
+      (!presence || !this.isPresenceCurrent(presence, Date.now())) &&
+      this.joinPresence(session, tokenHash, nowMs, devicePlatformFromRequest(request)) === null
+    ) {
+      return errorResponse('ROOM_FULL', 409);
+    }
+    renewReceipt?.();
+    const signaling = await this.entrySignalingAccess(request, session);
+    // A prior storage failure can leave a receipt/session visible in this
+    // isolate even though the durable transaction did not commit (for
+    // example, a compatibility storage implementation without the outer
+    // rollback seam). Converge durability before returning any replayed
+    // credential, even when its presence was already resident in memory.
+    await this.persist();
+    const remainingTtlSeconds = Math.max(1, Math.ceil((session.expiresAtMs - nowMs) / 1000));
+    return jsonResponse(
+      {
+        snapshot: publicSnapshot(this.activeRoom, session),
+        session: { expiresAtMs: session.expiresAtMs },
+        ...signaling,
+      },
+      200,
+      {
+        'set-cookie': sessionCookie(this.activeRoom.roomCode, token, remainingTtlSeconds),
+        ...(session.accountId ? { 'x-mxqr-account-linked': '1' } : {}),
+      },
+    );
   }
 
   async handleCreateSession(request: Request) {
@@ -16764,6 +16417,9 @@ export class MusixquareProRoom {
       credentialContext,
     );
     const deterministicTokenHash = await sha256Base64Url(deterministicToken);
+    const lacksAccountProof = (session: RoomSession) =>
+      (session.accountId && session.accountId !== asserted.account?.accountId) ||
+      (session.role === 'owner' && !session.accountId && !ownerCredential);
     const existingReceipt = this.idempotencyRecord(scope, requestId);
     if (existingReceipt) {
       if (!constantTimeEqual(existingReceipt.fingerprint || '', fingerprint)) {
@@ -16782,10 +16438,7 @@ export class MusixquareProRoom {
         return errorResponse('ROOM_STATE_INVALID', 503);
       }
       const replaySession = this.activeRoom.sessions[receiptTokenHash];
-      if (
-        (replaySession?.accountId && replaySession.accountId !== asserted.account?.accountId) ||
-        (replaySession?.role === 'owner' && !replaySession.accountId && !ownerCredential)
-      ) {
+      if (replaySession && lacksAccountProof(replaySession)) {
         // A pending request ID survives response loss, logout and account
         // switches. It is not a replacement for the account proof that
         // admitted an owner or linked member. A syntactic PIN may have been
@@ -16807,45 +16460,11 @@ export class MusixquareProRoom {
         // second admission under the same logical request.
         return errorResponse('SESSION_REPLAY_UNAVAILABLE', 409);
       }
-      const replayPresence = this.activeRoom.presence.participants[replaySession.participantId];
-      if (!replayPresence || !this.isPresenceCurrent(replayPresence, Date.now())) {
-        if (
-          this.joinPresence(
-            replaySession,
-            deterministicTokenHash,
-            nowMs,
-            devicePlatformFromRequest(request),
-          ) === null
-        ) {
-          return errorResponse('ROOM_FULL', 409);
-        }
-      }
-      const signaling = await this.entrySignalingAccess(request, replaySession);
-      // A prior storage failure can leave a receipt/session visible in this
-      // isolate even though the durable transaction did not commit (for
-      // example, a compatibility storage implementation without the outer
-      // rollback seam). Converge durability before returning any replayed
-      // credential, even when its presence was already resident in memory.
-      await this.persist();
-      const remainingTtlSeconds = Math.max(
-        1,
-        Math.ceil((replaySession.expiresAtMs - nowMs) / 1000),
-      );
-      return jsonResponse(
-        {
-          snapshot: publicSnapshot(this.activeRoom, replaySession),
-          session: { expiresAtMs: replaySession.expiresAtMs },
-          ...signaling,
-        },
-        200,
-        {
-          'set-cookie': sessionCookie(
-            this.activeRoom.roomCode,
-            deterministicToken,
-            remainingTtlSeconds,
-          ),
-          ...(replaySession.accountId ? { 'x-mxqr-account-linked': '1' } : {}),
-        },
+      return this.answerWithCreatedSession(
+        request,
+        replaySession,
+        { token: deterministicToken, tokenHash: deterministicTokenHash },
+        nowMs,
       );
     }
 
@@ -16857,11 +16476,7 @@ export class MusixquareProRoom {
     // presence and turn one logical admission into two identities.
     const recoveredSession = this.activeRoom.sessions[deterministicTokenHash];
     if (recoveredSession) {
-      if (
-        (recoveredSession.accountId &&
-          recoveredSession.accountId !== asserted.account?.accountId) ||
-        (recoveredSession.role === 'owner' && !recoveredSession.accountId && !ownerCredential)
-      ) {
+      if (lacksAccountProof(recoveredSession)) {
         return errorResponse('SESSION_REPLAY_UNAVAILABLE', 409);
       }
       if (
@@ -16872,58 +16487,31 @@ export class MusixquareProRoom {
       ) {
         return errorResponse('ROOM_STATE_INVALID', 503);
       }
-      const recoveredPresence =
-        this.activeRoom.presence.participants[recoveredSession.participantId];
-      if (!recoveredPresence || !this.isPresenceCurrent(recoveredPresence, Date.now())) {
-        if (
-          this.joinPresence(
-            recoveredSession,
-            deterministicTokenHash,
-            nowMs,
-            devicePlatformFromRequest(request),
-          ) === null
-        ) {
-          return errorResponse('ROOM_FULL', 409);
-        }
-      }
-      const recoveredRecords = this.reserveIdempotencySlot(
-        scope,
-        requestId,
-        nowMs,
-        this.sessionCreateReceiptCapacity(recoveredSession.role),
-      );
-      recoveredRecords[`${scope}:${requestId}`] = {
-        kind: 'session-create',
-        fingerprint,
-        status: 200,
-        tokenHash: deterministicTokenHash,
-        participantId: recoveredSession.participantId,
-        expiresAtMs: Math.min(
-          recoveredSession.expiresAtMs,
-          nowMs + SESSION_CREATE_IDEMPOTENCY_TTL_MS,
-        ),
-      };
-      const signaling = await this.entrySignalingAccess(request, recoveredSession);
-      await this.persist();
-      const remainingTtlSeconds = Math.max(
-        1,
-        Math.ceil((recoveredSession.expiresAtMs - nowMs) / 1000),
-      );
-      return jsonResponse(
-        {
-          snapshot: publicSnapshot(this.activeRoom, recoveredSession),
-          session: { expiresAtMs: recoveredSession.expiresAtMs },
-          ...signaling,
-        },
-        200,
-        {
-          'set-cookie': sessionCookie(
-            this.activeRoom.roomCode,
-            deterministicToken,
-            remainingTtlSeconds,
+      const renewReceipt = () => {
+        const recoveredRecords = this.reserveIdempotencySlot(
+          scope,
+          requestId,
+          nowMs,
+          this.sessionCreateReceiptCapacity(recoveredSession.role),
+        );
+        recoveredRecords[`${scope}:${requestId}`] = {
+          kind: 'session-create',
+          fingerprint,
+          status: 200,
+          tokenHash: deterministicTokenHash,
+          participantId: recoveredSession.participantId,
+          expiresAtMs: Math.min(
+            recoveredSession.expiresAtMs,
+            nowMs + SESSION_CREATE_IDEMPOTENCY_TTL_MS,
           ),
-          ...(recoveredSession.accountId ? { 'x-mxqr-account-linked': '1' } : {}),
-        },
+        };
+      };
+      return this.answerWithCreatedSession(
+        request,
+        recoveredSession,
+        { token: deterministicToken, tokenHash: deterministicTokenHash },
+        nowMs,
+        { renewReceipt },
       );
     }
     const role: ProRoomRole =
@@ -17370,10 +16958,7 @@ export class MusixquareProRoom {
     if (
       this.activeRoom.revision >= Number.MAX_SAFE_INTEGER ||
       (!keepPresent &&
-        (this.activeRoom.authEpoch >= Number.MAX_SAFE_INTEGER ||
-          this.activeRoom.presence.revision >= Number.MAX_SAFE_INTEGER ||
-          this.activeRoom.presence.coordinatorEpoch >= Number.MAX_SAFE_INTEGER ||
-          this.activeRoom.playback.revision >= Number.MAX_SAFE_INTEGER))
+        (this.activeRoom.authEpoch >= Number.MAX_SAFE_INTEGER || this.presenceRevisionsExhausted()))
     ) {
       return errorResponse('REVISION_EXHAUSTED', 409);
     }
@@ -17415,6 +17000,7 @@ export class MusixquareProRoom {
     // room-incarnation fence exactly once; no browser gains server authority.
     const ownerParticipant = auth.participant;
     ownerParticipant.lastSeenAtMs = nowMs;
+    const affectedCount = Object.keys(this.activeRoom.presence.participants).length - 1;
     this.activeRoom.presence.participants = {
       [ownerSession.participantId]: ownerParticipant,
     };
@@ -17424,6 +17010,7 @@ export class MusixquareProRoom {
     this.bumpRoomEpoch(nowMs);
     this.activeRoom.revision += 1;
     await this.persist();
+    if (affectedCount > 0) this.recordDiagnostic('presence_pin_revoked', { affectedCount });
     this.scheduleServerEvent(this.presenceEvent());
     return result();
   }
@@ -17511,89 +17098,104 @@ export class MusixquareProRoom {
       return errorResponse('INVALID_REQUEST', 400);
     }
     const nowMs = Date.now();
-    const hadPeerOrdinal = Object.prototype.hasOwnProperty.call(auth.session, 'peerOrdinal');
-    const previousPeerOrdinal = auth.session.peerOrdinal;
-    const previousSessionDisplayName = auth.session.displayName;
-    const previousSessionMemberDisplayNumber = auth.session.memberDisplayNumber;
-    const previousParticipantDisplayName = auth.participant.displayName;
-    const previousParticipantMemberDisplayNumber = auth.participant.memberDisplayNumber;
-    const accountMember = auth.session.accountId
-      ? this.activeRoom.accountMembers?.[auth.session.accountId]
-      : null;
-    const previousAccountIdentity = accountMember
-      ? { displayNumber: accountMember.displayNumber }
-      : null;
-    const anonymousAdministrator = !auth.session.accountId
-      ? this.activeRoom.anonymousAdministrators?.[auth.session.memberId]
-      : null;
-    const previousAdministratorIdentity = anonymousAdministrator
-      ? {
-          displayName: anonymousAdministrator.displayName,
-          displayNumber: anonymousAdministrator.displayNumber,
+    if (this.takePlainHeartbeat(auth, nowMs)) {
+      return this.heartbeatResponse(request, auth, known, false, nowMs);
+    }
+    return this.withStateCapacityRollback(
+      async () => {
+        const undoIdentity = this.identityUndo(auth);
+        const canonicalPeerIdentity = this.ensureSessionPeerIdentity(auth.session);
+        const displayIdentityChanged =
+          canonicalPeerIdentity.stateChanged || canonicalPeerIdentity.publicChanged;
+        if (
+          displayIdentityChanged &&
+          (this.activeRoom.revision >= Number.MAX_SAFE_INTEGER ||
+            this.activeRoom.presence.revision >= Number.MAX_SAFE_INTEGER)
+        ) {
+          undoIdentity();
+          return errorResponse('REVISION_EXHAUSTED', 409);
         }
-      : null;
-    const canonicalPeerIdentity = this.ensureSessionPeerIdentity(auth.session);
-    const displayIdentityChanged =
-      canonicalPeerIdentity.stateChanged || canonicalPeerIdentity.publicChanged;
-    if (
-      displayIdentityChanged &&
-      (this.activeRoom.revision >= Number.MAX_SAFE_INTEGER ||
-        this.activeRoom.presence.revision >= Number.MAX_SAFE_INTEGER)
-    ) {
-      if (hadPeerOrdinal && previousPeerOrdinal !== undefined) {
-        auth.session.peerOrdinal = previousPeerOrdinal;
-      } else delete auth.session.peerOrdinal;
-      auth.session.displayName = previousSessionDisplayName;
-      if (previousSessionMemberDisplayNumber !== undefined) {
-        auth.session.memberDisplayNumber = previousSessionMemberDisplayNumber;
-      } else {
-        delete auth.session.memberDisplayNumber;
+        if (displayIdentityChanged) {
+          this.activeRoom.presence.revision += 1;
+          this.activeRoom.revision += 1;
+        }
+        auth.participant.lastSeenAtMs = nowMs;
+        const sessionRenewed = this.sessionRenewalDue(auth.session, nowMs);
+        if (sessionRenewed) this.renewSession(auth.session, nowMs);
+        this.heartbeatDurabilityDirty = true;
+        await this.processDeveloperCommands(nowMs);
+        await this.persist({ retainEarlierAlarm: true });
+        if (displayIdentityChanged) this.scheduleServerEvent(this.presenceEvent());
+        return this.heartbeatResponse(request, auth, known, sessionRenewed, nowMs);
+      },
+      {
+        rollbackStorageFailure: true,
+        playlistBudgetCode: 'PLAYLIST_CAPACITY_EXCEEDED',
+        operation: 'heartbeat',
+      },
+    );
+  }
+
+  /** The identity check writes to these records; the returned step takes it back. */
+  private identityUndo({ session, participant }: ActivePresenceSession) {
+    const member = session.accountId
+      ? this.activeRoom.accountMembers?.[session.accountId]
+      : this.activeRoom.anonymousAdministrators?.[session.memberId];
+    const records: object[] = member ? [session, participant, member] : [session, participant];
+    const saved = records.map((record) => ({ record, before: { ...record } }));
+    return () => {
+      for (const { record, before } of saved) {
+        for (const key of Object.keys(record)) {
+          if (!Object.hasOwn(before, key)) Reflect.deleteProperty(record, key);
+        }
+        Object.assign(record, before);
       }
-      auth.participant.displayName = previousParticipantDisplayName;
-      if (previousParticipantMemberDisplayNumber !== undefined) {
-        auth.participant.memberDisplayNumber = previousParticipantMemberDisplayNumber;
-      } else {
-        delete auth.participant.memberDisplayNumber;
-      }
-      if (accountMember && previousAccountIdentity) {
-        accountMember.displayNumber = previousAccountIdentity.displayNumber;
-      }
-      if (anonymousAdministrator && previousAdministratorIdentity) {
-        anonymousAdministrator.displayName = previousAdministratorIdentity.displayName;
-        anonymousAdministrator.displayNumber = previousAdministratorIdentity.displayNumber;
-      }
-      return errorResponse('REVISION_EXHAUSTED', 409);
-    }
-    if (displayIdentityChanged) {
-      this.activeRoom.presence.revision += 1;
-      this.activeRoom.revision += 1;
-    }
-    const previousLastSeenAtMs = this.persistedPresenceLastSeenAtMs.get(
+    };
+  }
+
+  /**
+   * Most heartbeats only move the device's last sign of life, which a later
+   * write saves. That case needs no copy of the whole room to go back to.
+   * False, with nothing changed, means the heartbeat has more to do.
+   */
+  private takePlainHeartbeat(auth: ActivePresenceSession, nowMs: number) {
+    const savedLastSeenAtMs = this.persistedPresenceLastSeenAtMs.get(
       auth.participant.participantId,
     );
-    const nearPersistedExpiry =
-      !isSafeInteger(previousLastSeenAtMs) ||
-      previousLastSeenAtMs + this.presenceTtlMs() <=
-        nowMs + PRESENCE_HEARTBEAT_PERSIST_EXPIRY_GUARD_MS;
-    const recoveringUnscheduledHeartbeat =
-      this.heartbeatDurabilityDirty && this.pendingHeartbeatFlushGeneration === null;
-    auth.participant.lastSeenAtMs = nowMs;
-    const sessionRenewed = this.sessionRenewalDue(auth.session, nowMs);
-    if (sessionRenewed) this.renewSession(auth.session, nowMs);
-    this.heartbeatDurabilityDirty = true;
-    const developerCommandsChanged = await this.processDeveloperCommands(nowMs);
     if (
-      displayIdentityChanged ||
-      canonicalPeerIdentity.stateChanged ||
-      developerCommandsChanged ||
-      sessionRenewed ||
-      nearPersistedExpiry ||
-      recoveringUnscheduledHeartbeat ||
-      !this.scheduleHeartbeatDurability(nowMs)
+      !isSafeInteger(savedLastSeenAtMs) ||
+      savedLastSeenAtMs + this.presenceTtlMs() <=
+        nowMs + PRESENCE_HEARTBEAT_PERSIST_EXPIRY_GUARD_MS ||
+      (this.heartbeatDurabilityDirty && this.pendingHeartbeatFlushGeneration === null) ||
+      this.sessionRenewalDue(auth.session, nowMs) ||
+      Object.values(this.activeRoom.developerCommands).some(
+        (record) => record.status === 'pending' && record.expiresAtMs <= nowMs,
+      )
     ) {
-      await this.persist({ retainEarlierAlarm: true });
+      return false;
     }
-    if (displayIdentityChanged) this.scheduleServerEvent(this.presenceEvent());
+    const undoIdentity = this.identityUndo(auth);
+    const identity = this.ensureSessionPeerIdentity(auth.session);
+    if (identity.stateChanged || identity.publicChanged) {
+      undoIdentity();
+      return false;
+    }
+    const wasDirty = this.heartbeatDurabilityDirty;
+    if (!this.scheduleHeartbeatDurability(nowMs)) {
+      this.heartbeatDurabilityDirty = wasDirty;
+      return false;
+    }
+    auth.participant.lastSeenAtMs = nowMs;
+    return true;
+  }
+
+  private heartbeatResponse(
+    request: Request,
+    auth: ActivePresenceSession,
+    known: JsonRecord | null,
+    sessionRenewed: boolean,
+    nowMs: number,
+  ) {
     const reply = (extra: Record<string, unknown>) => {
       const response = this.systemAudioResponse(extra);
       return sessionRenewed || this.renewedSessionCookieMissing(request, auth.session)
@@ -17621,6 +17223,18 @@ export class MusixquareProRoom {
       });
     }
     const snapshot = publicSnapshot(this.activeRoom, auth.session);
+    const knownRevision =
+      known !== null && request.headers.get(PRO_ROOM_CHANGED_SETTINGS_HEADER) === '1'
+        ? Number(known.revision)
+        : Infinity;
+    const changed = {
+      ...((this.settingsSavedAt.effects?.room ?? 0) > knownRevision && {
+        settingsSync: publicSettingsSync(this.activeRoom),
+      }),
+      ...((this.settingsSavedAt.queueMode?.room ?? 0) > knownRevision && {
+        queueMode: publicQueueMode(this.activeRoom),
+      }),
+    };
     if (
       known !== null &&
       known.playlistRevision === this.activeRoom.playlistRevision &&
@@ -17629,28 +17243,9 @@ export class MusixquareProRoom {
       // Playback, volume and people change far more often than the playlist,
       // which is most of a long room's snapshot.
       const { playlist: _playlist, ...snapshotWithoutPlaylist } = snapshot;
-      return reply({ snapshotWithoutPlaylist });
+      return reply({ snapshotWithoutPlaylist, ...changed });
     }
-    return reply({ snapshot });
-  }
-
-  async handleLeavePresence(request: Request) {
-    const auth = await this.requireSession(request, { activePresence: true });
-    if (auth.response) return auth.response;
-    // The App's snapshot parser (schemaVersion 1 and 2 alike) requires an
-    // awake snapshot's viewer to remain in its presence list. When other peers
-    // remain, return the last internally consistent departing snapshot while
-    // persisting the newer server state; the caller is leaving and must not
-    // apply a phantom post-leave viewer.
-    const departingSnapshot = publicSnapshot(this.activeRoom, auth.session);
-    const hadOtherParticipants = Object.keys(this.activeRoom.presence.participants).length > 1;
-    this.removePresence(auth.session.participantId, Date.now());
-    await this.persist();
-    return jsonResponse({
-      snapshot: hadOtherParticipants
-        ? departingSnapshot
-        : publicSnapshot(this.activeRoom, auth.session),
-    });
+    return reply({ snapshot, ...changed });
   }
 
   async handleClosePresence(request: Request) {
@@ -17661,18 +17256,12 @@ export class MusixquareProRoom {
     const parsed = await this.parseBody(request, UNLOAD_CLOSE_REQUEST_MAX_BYTES, true);
     if (parsed.response) return parsed.response;
     const body = parsed.value;
-    // `baseRevision`, `currentQueueItemId`, and `playback` are optional: the
-    // close never reads the browser's playback. The App stops sending them
-    // with old-version removal train 3 (9.0.22), but a tab of an earlier App
-    // sends them until it reloads, so they stay accepted. When present they
-    // are still checked below, and the replay fingerprint covers exactly the
-    // fields sent.
     if (
-      !hasExactKeys(
-        body,
-        ['idempotencyKey', 'expectedParticipantId', 'expectedPresenceIncarnationId'],
-        ['baseRevision', 'currentQueueItemId', 'playback'],
-      ) ||
+      !hasExactKeys(body, [
+        'idempotencyKey',
+        'expectedParticipantId',
+        'expectedPresenceIncarnationId',
+      ]) ||
       typeof body.idempotencyKey !== 'string' ||
       !IDEMPOTENCY_KEY_RE.test(body.idempotencyKey) ||
       typeof body.expectedParticipantId !== 'string' ||
@@ -17690,9 +17279,6 @@ export class MusixquareProRoom {
     const mutation = {
       expectedParticipantId: body.expectedParticipantId,
       expectedPresenceIncarnationId: body.expectedPresenceIncarnationId,
-      baseRevision: body.baseRevision,
-      currentQueueItemId: body.currentQueueItemId,
-      playback: body.playback,
     };
     // Scope replay to the captured presence incarnation and exact cookie
     // session. Only the session's latest processed close keeps a receipt and
@@ -17709,30 +17295,6 @@ export class MusixquareProRoom {
       participant.presenceIncarnationId !== body.expectedPresenceIncarnationId
     ) {
       return errorResponse('PRESENCE_IDENTITY_MISMATCH', 409);
-    }
-    if (
-      body.baseRevision !== undefined &&
-      (!isSafeNonNegativeInteger(body.baseRevision) || body.baseRevision > this.activeRoom.revision)
-    ) {
-      return errorResponse('INVALID_REVISION', 400);
-    }
-
-    // Playback is server-authoritative. Pagehide may carry the last locally
-    // observed checkpoint, but it is never allowed to overwrite the canonical
-    // server clock.
-    if (
-      body.currentQueueItemId !== undefined &&
-      body.currentQueueItemId !== null &&
-      !matchesPattern(body.currentQueueItemId, QUEUE_ITEM_ID_RE)
-    ) {
-      return errorResponse('INVALID_PLAYBACK', 400);
-    }
-    if (
-      body.playback !== undefined &&
-      body.playback !== null &&
-      typeof body.playback !== 'object'
-    ) {
-      return errorResponse('INVALID_PLAYBACK', 400);
     }
     const nowMs = Date.now();
     this.removePresence(body.expectedParticipantId, nowMs);
@@ -17810,6 +17372,7 @@ export class MusixquareProRoom {
       ...lapsedSessions,
     ];
     const nowMs = Date.now();
+    const presenceCount = Object.keys(this.activeRoom.presence.participants).length;
     for (const [tokenHash, session] of memberSessions) {
       // Every device of the member, dormant and lapsed ones included, learns why
       // on its next request or entry instead of silently rejoining a public room.
@@ -17818,6 +17381,9 @@ export class MusixquareProRoom {
       this.removeSessionRecord(tokenHash);
     }
     await this.persist();
+    this.recordDiagnostic('presence_kick', {
+      affectedCount: presenceCount - Object.keys(this.activeRoom.presence.participants).length,
+    });
     return jsonResponse({
       snapshot: publicSnapshot(this.activeRoom, auth.session),
     });
@@ -17882,6 +17448,7 @@ export class MusixquareProRoom {
     this.removeSessionRecord(target.sessionHash);
     this.removePresence(target.participantId, nowMs);
     await this.persist();
+    this.recordDiagnostic('presence_kick', { affectedCount: 1 });
     return jsonResponse({
       snapshot: publicSnapshot(this.activeRoom, auth.session),
     });
@@ -18074,7 +17641,7 @@ export class MusixquareProRoom {
         parsed.value.durationSeconds !== null &&
         (!isFiniteNumber(parsed.value.durationSeconds) ||
           parsed.value.durationSeconds <= 0 ||
-          parsed.value.durationSeconds > MEDIA_MAX_DURATION_SECONDS)) ||
+          parsed.value.durationSeconds > PRO_ROOM_MEDIA_MAX_DURATION_SECONDS)) ||
       (parsed.value.status !== 'ready' && parsed.value.status !== 'failed')
     ) {
       return errorResponse('INVALID_REQUEST', 400);
@@ -18258,22 +17825,6 @@ export class MusixquareProRoom {
   }
 
   /**
-   * Cut a browser receipt that an earlier Worker wrote (24 hours for most
-   * scopes, again after a rollback to one) to its scope's lifetime from now,
-   * so a ledger filled under the old windows frees within one window. The
-   * deletion marker owns pending delete receipts, which are left alone.
-   */
-  capBrowserReceiptLifetime(storageKey: string, record: IdempotencyRecord, nowMs: number) {
-    if (record.kind === 'asset-delete-pending') return false;
-    // Idempotency keys never contain ':', so the scope ends at the last one.
-    const scope = storageKey.slice(0, storageKey.lastIndexOf(':'));
-    const latestMs = nowMs + this.browserReceiptLifetimeMs(scope);
-    if (record.expiresAtMs <= latestMs) return false;
-    record.expiresAtMs = latestMs;
-    return true;
-  }
-
-  /**
    * Release the browser completion receipts no retry can need any more. The
    * App keeps a completion key until it has the answer and then appends the
    * asset, so once a playlist names the asset, or the asset is no longer a
@@ -18390,11 +17941,9 @@ export class MusixquareProRoom {
       throw new RoomStateCapacityError(
         scope.startsWith(SESSION_CREATE_IDEMPOTENCY_SCOPE_PREFIX)
           ? 'session_receipt'
-          : scope.endsWith(PRESENCE_CLOSE_IDEMPOTENCY_SCOPE_SUFFIX)
-            ? 'presence_close_receipt'
-            : scope.startsWith('developer:')
-              ? 'developer_receipt'
-              : 'browser_receipt',
+          : scope.startsWith('developer:')
+            ? 'developer_receipt'
+            : 'browser_receipt',
       );
     }
     return records;
@@ -18421,7 +17970,7 @@ export class MusixquareProRoom {
       // per API mutation would duplicate up to 3 MiB in the room's 24-hour
       // idempotency ledger and make an otherwise healthy room unwritable.
       // It shows the playlist the request changed, also after a switch.
-      if (!DEVELOPER_API_KEY_ID_RE.test(developerRequesterKeyId || '')) {
+      if (!API_KEY_ID_RE.test(developerRequesterKeyId || '')) {
         return errorResponse('ROOM_STATE_INVALID', 503);
       }
       return jsonResponse(
@@ -18435,7 +17984,7 @@ export class MusixquareProRoom {
     }
     if (record.kind === 'developer-playlist-queue') {
       if (
-        !DEVELOPER_API_KEY_ID_RE.test(developerRequesterKeyId || '') ||
+        !API_KEY_ID_RE.test(developerRequesterKeyId || '') ||
         !isPlaylistSlot(record.playlistSlot)
       ) {
         return errorResponse('ROOM_STATE_INVALID', 503);
@@ -18465,25 +18014,15 @@ export class MusixquareProRoom {
       fingerprint,
       body: structuredClone(body),
       status,
-      // No reader here since 2026-10-26. Kept so that a PRO Worker from before
-      // then, after a rollback, does not take these short receipts for
-      // unmarked 24-hour ones and expire them at once.
-      ...(scope.endsWith(':playback-authority') ? { kind: 'playback-authority' } : {}),
       expiresAtMs: this.receiptExpiresAtMs(scope, expiresAtMs),
     };
   }
 
-  storeSnapshotIdempotency(
-    scope: string,
-    key: string,
-    fingerprint: string,
-    committedRevision: number,
-  ) {
+  storeSnapshotIdempotency(scope: string, key: string, fingerprint: string) {
     const records = this.reserveIdempotencySlot(scope, key);
     records[`${scope}:${key}`] = {
       fingerprint,
       kind: 'snapshot',
-      committedRevision,
       status: 200,
       expiresAtMs: this.receiptExpiresAtMs(scope),
     };
@@ -18635,8 +18174,7 @@ export class MusixquareProRoom {
     }
     const playlist: PlaylistItem[] = parsedPlaylist.map((item: PlaylistItem) => {
       const existingOwnerKeyId = previousPlaylistById.get(item.queueItemId)?.developerOwnerKeyId;
-      return typeof existingOwnerKeyId === 'string' &&
-        DEVELOPER_API_KEY_ID_RE.test(existingOwnerKeyId)
+      return typeof existingOwnerKeyId === 'string' && API_KEY_ID_RE.test(existingOwnerKeyId)
         ? { ...item, developerOwnerKeyId: existingOwnerKeyId }
         : item;
     });
@@ -18705,8 +18243,8 @@ export class MusixquareProRoom {
     ) {
       return errorResponse('PLAYBACK_COMMAND_REQUIRED', 409);
     }
-    // The field stays in the queue-mutation request during the cutover, but
-    // it is observation-only. Only /playback/commands may change playback.
+    // The App still sends playback with a queue change, but it is
+    // observation-only. Only /playback/commands may change playback.
     if (playbackInput !== null && typeof playbackInput !== 'object') {
       return errorResponse('INVALID_PLAYBACK', 400);
     }
@@ -18739,7 +18277,7 @@ export class MusixquareProRoom {
     const responseBody = {
       snapshot: publicSnapshot(this.activeRoom, auth.session),
     };
-    this.storeSnapshotIdempotency(scope, key, fingerprint, this.activeRoom.revision);
+    this.storeSnapshotIdempotency(scope, key, fingerprint);
     if (pendingCancelEvent) this.enqueuePlaybackBroadcast(pendingCancelEvent);
     if (playbackRemoval) this.enqueuePlaybackRemoval(playbackRemoval, nowMs);
     await this.persist();
@@ -18753,7 +18291,7 @@ export class MusixquareProRoom {
       const firstTitle = addedItems[0]?.title || addedItems[0]?.name;
       this.scheduleDeveloperInvalidationHint({
         actorName: auth.session.displayName,
-        fallback: 'Peer',
+        fallback: DEFAULT_PEER_DISPLAY_NAME,
         count: addedCount,
         ...(firstTitle === undefined ? {} : { firstTitle }),
       });
@@ -18854,7 +18392,7 @@ export class MusixquareProRoom {
     const switched = this.applyPlaylistSwitch(body.slot, nowMs);
     if (switched.error !== undefined) return errorResponse(switched.error, switched.status);
     const responseBody = { snapshot: publicSnapshot(this.activeRoom, auth.session) };
-    this.storeSnapshotIdempotency(scope, key, fingerprint, this.activeRoom.revision);
+    this.storeSnapshotIdempotency(scope, key, fingerprint);
     this.enqueuePlaylistPlaybackEvents(switched.cancelEvent, switched.playbackCleared, nowMs);
     await this.persist();
     await this.broadcastServerEvent(
@@ -18909,7 +18447,7 @@ export class MusixquareProRoom {
     if (
       !Array.isArray(targetSlots) ||
       targetSlots.length < 1 ||
-      targetSlots.length >= PRO_ROOM_PLAYLIST_SLOT_COUNT ||
+      targetSlots.length >= ROOM_PLAYLIST_COUNT ||
       !targetSlots.every(isPlaylistSlot) ||
       new Set(targetSlots).size !== targetSlots.length
     ) {
@@ -18976,7 +18514,7 @@ export class MusixquareProRoom {
     room.playlistRevision += 1;
     room.revision += 1;
     const responseBody = { snapshot: publicSnapshot(room, auth.session) };
-    this.storeSnapshotIdempotency(scope, key, fingerprint, room.revision);
+    this.storeSnapshotIdempotency(scope, key, fingerprint);
     if (cancelEvent) this.enqueuePlaybackBroadcast(cancelEvent);
     if (playbackRemoval) this.enqueuePlaybackRemoval(playbackRemoval, nowMs);
     await this.persist();
@@ -19003,7 +18541,7 @@ export class MusixquareProRoom {
     if (!hasExactKeys(body, ['byteLength', 'name', 'mime'], ['sha256'])) {
       return errorResponse('INVALID_REQUEST', 400);
     }
-    const name = boundedString(body.name, MAX_MEDIA_NAME_LENGTH);
+    const name = boundedString(body.name, MAX_TEXT_LENGTH);
     if (
       !name ||
       !isSafeInteger(body.byteLength) ||
@@ -19143,7 +18681,7 @@ export class MusixquareProRoom {
         (parsed.value.durationSeconds !== undefined &&
           (!isFiniteNumber(parsed.value.durationSeconds) ||
             parsed.value.durationSeconds <= 0 ||
-            parsed.value.durationSeconds > MEDIA_MAX_DURATION_SECONDS)))
+            parsed.value.durationSeconds > PRO_ROOM_MEDIA_MAX_DURATION_SECONDS)))
     )
       return errorResponse('INVALID_REQUEST', 400);
     const durationSeconds =
@@ -19215,6 +18753,7 @@ export class MusixquareProRoom {
         this.env.PRO_MEDIA_BUCKET.head(asset.objectKey),
       ]);
     } catch {
+      this.recordDiagnostic('media_storage', { operation: 'media_complete', reason: 'check' });
       return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
     }
 
@@ -19228,6 +18767,7 @@ export class MusixquareProRoom {
       try {
         await this.env.PRO_MEDIA_BUCKET.delete(stagingObjectKey);
       } catch {
+        this.recordDiagnostic('media_storage', { operation: 'media_complete', reason: 'delete' });
         asset.expiresAtMs = Date.now() + 60_000;
         await this.persist();
         return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
@@ -19242,6 +18782,7 @@ export class MusixquareProRoom {
 
     if (!finalObjectMatchesReservation(finalObject)) {
       if (!isCopySourceEtag(stagingObject?.etag)) {
+        this.recordDiagnostic('media_storage', { operation: 'media_complete', reason: 'check' });
         return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
       }
       if (
@@ -19351,6 +18892,7 @@ export class MusixquareProRoom {
       );
     } catch (error) {
       if (!(error instanceof RoomStateStorageCommitError)) throw error;
+      this.recordDiagnostic('media_storage', { operation: 'media_complete', reason: 'commit' });
       return errorResponse('MEDIA_STORAGE_UNAVAILABLE', 503);
     }
     if (!committed.ok) return committed;
@@ -19379,7 +18921,7 @@ export class MusixquareProRoom {
       parsed.value.byteLength <= 0 ||
       !isFiniteNumber(parsed.value.durationSeconds) ||
       parsed.value.durationSeconds <= 0 ||
-      parsed.value.durationSeconds > MEDIA_MAX_DURATION_SECONDS
+      parsed.value.durationSeconds > PRO_ROOM_MEDIA_MAX_DURATION_SECONDS
     )
       return errorResponse('INVALID_REQUEST', 400);
     const asset = this.activeRoom.assets[assetId];
@@ -19583,11 +19125,7 @@ export class MusixquareProRoom {
     if (accountLeasePresenceChanged) this.scheduleServerEvent(this.presenceEvent());
     changed = (await this.processDeveloperCommands(nowMs)) || changed;
     for (const [commandId, command] of Object.entries(this.activeRoom.developerCommands)) {
-      if (
-        command.status !== 'pending' &&
-        command.status !== 'dispatched' &&
-        command.retainUntilMs <= nowMs
-      ) {
+      if (command.status !== 'pending' && command.retainUntilMs <= nowMs) {
         this.syncDeveloperCommandIdempotency(command);
         delete this.activeRoom.developerCommands[commandId];
         changed = true;
@@ -19603,8 +19141,6 @@ export class MusixquareProRoom {
       if (this.idempotencyRecordIsExpired(record, nowMs)) {
         delete this.activeRoom.idempotency[key];
         changed = true;
-      } else {
-        changed = this.capBrowserReceiptLifetime(key, record, nowMs) || changed;
       }
     }
     for (const [key, record] of Object.entries(this.activeRoom.presenceCloseIdempotency)) {

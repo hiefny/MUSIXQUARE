@@ -35,6 +35,7 @@ import type {
   PlaylistItem,
   QueueItemId,
 } from '../../types/index.ts';
+import { administratorCapabilities } from '../../network/__tests__/__helpers__/administrator-capabilities.ts';
 
 vi.mock('../../ui/toast.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../ui/toast.ts')>()),
@@ -72,6 +73,7 @@ function makePeerWithSpy(
       label: id,
       conn,
       isOp,
+      roomCapabilities: isOp ? administratorCapabilities() : [],
       preloadedQueueItemIds: new Set<QueueItemId>(),
       status: 'connected',
       isDataTarget: true,
@@ -172,22 +174,6 @@ describe('busy-window guards (SA-04 family)', () => {
     togglePlay();
 
     expect(getPendingPlayTime()).toBeUndefined();
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  it('does not toggle the previous YouTube owner during a PRO member request gap', () => {
-    const youtubeToggle = vi.fn();
-    bus.on('youtube:toggle-play', youtubeToggle);
-    setState('playback.mode', 'youtube');
-    setState('playback.activity', 'playing');
-    setState(
-      'network.pendingTrackChangeQueueItemId',
-      getState('playlist.items')[0]?.queueItemId ?? null,
-    );
-
-    togglePlay();
-
-    expect(youtubeToggle).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
   });
 

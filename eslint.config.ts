@@ -41,13 +41,7 @@ export default tseslint.config(
     },
   },
   {
-    files: [
-      'src/core/log.ts',
-      'src/core/log-capture.ts',
-      'src/core/events.ts',
-      'src/ui/toast.ts',
-      'src/core/timers.ts',
-    ],
+    files: ['src/core/log.ts', 'src/core/log-capture.ts', 'src/ui/toast.ts', 'src/core/timers.ts'],
     rules: { 'no-console': 'off' },
   },
   {

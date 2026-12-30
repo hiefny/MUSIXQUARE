@@ -109,8 +109,8 @@ module; `navigation-contract.test.ts` pins their order.
 | ------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `RESET_PAINT_FALLBACK_MS`       | 120 ms | The no-frame wait beyond the screen's fade-in: from the show on a page that cannot render frames (hidden, or no `requestAnimationFrame`), and from the first frame once one comes, where it then reads what is left of the fade-in by its own clock. With frames, the request runs at the second frame once that fade-in has run. |
 | `RESET_FIRST_FRAME_LIMIT_MS`    | 800 ms | How long a visible page waits after the show for its first frame (owner decision 2026-11-20); `navigation-contract.test.ts` keeps it above the no-frame fallback and below `LEAVE_FALLBACK_MS`.                                                                                                                                   |
-| `NAVIGATION_PREPARE_TIMEOUT_MS` | 2.5 s  | The prepare window. It covers the hard reset's 1.5 s activation wait (`ACTIVATION_TIMEOUT_MS` in the lazy `sw-hard-reset.ts`) plus 1 s for its chunk and the update machine's answer. An Apply's own reload waits for its activation under the reset screen until it closes.                                                                                   |
-| `NAVIGATION_COMMIT_TIMEOUT_MS`  | 5 s    | Starts at the final navigation call (owner decision 2). No `pagehide` within it means the navigation did not commit, and the page is made interactive again. It outlasts the Back leave's 1 s fallback plus the service worker's 3 s wait for a slow page, so the page being left does not show again.                                                                                                                                                                      |
+| `NAVIGATION_PREPARE_TIMEOUT_MS` | 2.5 s  | The prepare window. It covers the hard reset's 1.5 s activation wait (`ACTIVATION_TIMEOUT_MS` in the lazy `sw-hard-reset.ts`) plus 1 s for its chunk and the update machine's answer. An Apply's own reload waits for its activation under the reset screen until it closes.                                                      |
+| `NAVIGATION_COMMIT_TIMEOUT_MS`  | 5 s    | Starts at the final navigation call (owner decision 2). No `pagehide` within it means the navigation did not commit, and the page is made interactive again. It outlasts the Back leave's 1 s fallback plus the service worker's 3 s wait for a slow page, so the page being left does not show again.                            |
 | `LEAVE_FALLBACK_MS`             | 1 s    | The Back leave's fallback home navigation; it runs inside the commit window.                                                                                                                                                                                                                                                      |
 
 The logo reset is a prepare/navigate request: prepare loads the hard-reset
@@ -137,11 +137,10 @@ still loading (Phase 3 R2 moved the measurement into the lazy chunk to keep the
 eager bundle under the reserve line).
 
 "Update applied" is left for the next document only when this document saw the
-new controller. When the machine's own promotion times out, the hard reset
-TEMPORARILY promotes on its own too (owner decision P3-12 A); that use goes in a
-later Phase 3 release after two clean production update cycles. The prepare
-signal ends every wait and every send. Later lasts for its page only, so the
-logo applies an update put off with Later.
+new controller. When the machine's own promotion times out, the page goes home
+and the update waits for the next page. The prepare signal ends every wait and
+every send. Later lasts for its page only, so the logo applies an update put off
+with Later.
 
 ## The update machine while a navigation holds the page
 
@@ -161,12 +160,12 @@ that request brings, or at the end of the prepare window.
 
 ## Page transitions (one dispatch)
 
-`initPageNavigation({ getRole, bfcacheReloadMessage, log })`, wired once in
+`initPageNavigation({ getRole, bfcacheReloadMessage, onPageHide, log })`, wired once in
 `app.ts` (the first attempt installs it too), holds the only page-transition
 listeners for navigation recovery, in the capture phase, so they run before the
 Back guard's resume whatever the init order:
 
-- `pagehide`: the attempt committed (`left`).
+- `pagehide`: the attempt committed (`left`), then `onPageHide` runs.
 - `pageshow`: `revealLiveShell` first. A back-forward cache return of an
   active session, or of a pending reset, settles the reset and makes one
   bounded reload, dropping every reload still queued first (owner decision
@@ -228,8 +227,7 @@ CI) keeps, with exact counts and reasons:
 2. `SKIP_WAITING` per function: the update machine's one sink,
    `activateWaitingWorker` in `src/sw-register.ts` (Phase 3 C6-9), and the
    hard reset's own promotion, `promoteWithoutTheUpdateMachine` in
-   `src/core/sw-hard-reset.ts` (since Phase 3 C6-10 only without a machine and,
-   temporarily, after the machine's promotion timed out). The calls of that
+   `src/core/sw-hard-reset.ts` (only without a machine). The calls of the first
    sink are counted per function too: three, Apply and Apply to a replacement
    in `applyWaitingWorker`, the quiet promotions in `activateWhenQuiet`, and
    the logo port in `claimForHardReset`. A function a `let` takes later is

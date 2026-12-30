@@ -40,13 +40,10 @@ const ml: Record<I18nKey, string> = {
   'common.pause': 'താൽക്കാലികമായി നിർത്തുക',
   'setup.carousel_pause': 'സ്ലൈഡുകൾ സ്വയം മാറുന്നത് താൽക്കാലികമായി നിർത്തുക',
   'setup.carousel_dot_aria': '{{total}}-ൽ {{current}}-ാമത്തെ സ്ലൈഡ്',
-  'common.message': 'സന്ദേശം',
   'common.mix': 'മിക്സ്',
   'common.wait': 'ദയവായി കാത്തിരിക്കൂ...',
   'common.guest': 'അതിഥി',
   'common.help': 'സഹായം',
-  'common.increase': 'കൂട്ടുക',
-  'common.decrease': 'കുറയ്ക്കുക',
   'common.done': 'പൂർത്തിയായി',
   'common.sync': 'സിങ്ക്',
   'common.on': 'ഓൺ',
@@ -166,7 +163,6 @@ const ml: Record<I18nKey, string> = {
   'player.select_media': 'പ്ലേ ചെയ്യാനുള്ള മീഡിയ തിരഞ്ഞെടുക്കുക',
   'player.play_together': 'സിങ്കിൽ പ്ലേ ചെയ്യുക',
   'player.play_speakers': 'സ്പീക്കറായി ഉപയോഗിക്കുക',
-  'player.auto_sync_label': 'ഓട്ടോ സിങ്ക് (ms)',
   'player.manual_sync_label': 'മാനുവൽ സിങ്ക് (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -201,13 +197,11 @@ const ml: Record<I18nKey, string> = {
   'playlist.copy_action': 'പകർത്തുക',
   'playlist.move_action': 'നീക്കുക',
   'playlist.video_fallback': 'ലോഡ് ചെയ്യുന്നു...',
-  'playlist.track_fallback': 'ട്രാക്ക് {{idx}}',
   'playlist.video_number': 'വീഡിയോ {{idx}}',
   'playlist.deferred_load_hint': 'പൂർണ്ണ ട്രാക്ക് ലിസ്റ്റ് ലോഡ് ചെയ്യാൻ പ്ലേ ചെയ്യുക',
   'playlist.host_answer_pending': 'ഹോസ്റ്റ് ഡിവൈസിന്റെ പ്രതികരണത്തിനായി കാത്തിരിക്കുന്നു',
   'playlist.queue_full': 'പ്ലേലിസ്റ്റ് നിറഞ്ഞു',
   'playlist.mutation_retry': 'പ്ലേലിസ്റ്റ് മാറി\nവീണ്ടും ശ്രമിക്കുക',
-  'transfer.host_busy': 'ഹോസ്റ്റ് മറ്റൊരു ഫയൽ പ്രോസസ് ചെയ്യുകയാണ്\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'ഡിവൈസ് മധ്യത്തിൽ വയ്ക്കുക',
@@ -235,9 +229,6 @@ const ml: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': 'അറിയിപ്പ്, ചേരൽ, പുറത്തുകടക്കൽ, ടച്ച് ശബ്ദങ്ങൾ ഓൺ അല്ലെങ്കിൽ ഓഫ് ചെയ്യുക.',
   'settings.reverb_desc': 'ശബ്ദത്തിന്റെ റീവർബും അനുരണനവും ക്രമീകരിക്കുക.',
   'settings.eq_desc': 'ശബ്ദത്തിന്റെ ടോൺ ക്രമീകരിക്കുക. ശബ്ദനില നിയന്ത്രണത്തോടൊപ്പം ഉപയോഗിക്കുക.',
-  'settings.surround_desc': 'കൂടുതൽ ആഴമുള്ള ശബ്ദത്തിനായി വേർതിരിവ് കൂട്ടുക.',
-  'settings.bass_desc': 'കൂടുതൽ പ്രഭാവത്തിനായി താഴ്ന്ന ആവൃത്തികൾ കൃത്രിമമായി സൃഷ്ടിക്കുക.',
-  'settings.exciter_desc': 'കൂടുതൽ വ്യക്തതയ്ക്കായി അത്യുച്ച ആവൃത്തികൾ സൃഷ്ടിക്കുക.',
   'settings.role_center_desc': 'ഈ ഡിവൈസ് മധ്യ സ്പീക്കറായി പ്രവർത്തിക്കുന്നു.\nഇത് മധ്യത്തിൽ വയ്ക്കുക.',
   'settings.role_left_desc': 'ഈ ഡിവൈസ് ഇടത് സ്പീക്കറായി പ്രവർത്തിക്കുന്നു.\nഇത് ഇടതുവശത്ത് വയ്ക്കുക.',
   'settings.role_right_desc': 'ഈ ഡിവൈസ് വലത് സ്പീക്കറായി പ്രവർത്തിക്കുന്നു.\nഇത് വലതുവശത്ത് വയ്ക്കുക.',
@@ -247,7 +238,7 @@ const ml: Record<I18nKey, string> = {
   'settings.light': 'ലൈറ്റ്',
   'player.visualizer_circular': 'വൃത്താകാരം',
   'player.visualizer_spectrum': 'സ്പെക്ട്രം',
-  'settings.language': 'ഭാഷാ ക്രമീകരണങ്ങൾ',
+  'settings.language': 'ഭാഷ · Language',
   'settings.language_select': 'മാനുവൽ',
   'settings.language_system': 'സിസ്റ്റം',
   'settings.language_dialog_title': 'ഭാഷ തിരഞ്ഞെടുക്കുക',
@@ -277,9 +268,6 @@ const ml: Record<I18nKey, string> = {
   'settings.eq_off': 'ഓഫ്',
   'settings.lowpass': 'ലോ-പാസ്',
   'settings.highpass': 'ഹൈ-പാസ്',
-  'settings.surround_title': 'വിർച്വൽ സറൗണ്ട്',
-  'settings.bass_title': 'വിർച്വൽ ബാസ്',
-  'settings.exciter_title': 'വിർച്വൽ ട്രെബിൾ',
   'settings.subwoofer_adjust': 'സബ്‌വൂഫർ കട്ടോഫ്',
   'settings.subwoofer_cutoff': 'സബ്‌വൂഫർ കട്ടോഫ് ആവൃത്തി',
   'settings.default_0pct': 'ഡിഫോൾട്ട് 0%',
@@ -318,7 +306,6 @@ const ml: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'പ്ലേബാക്ക് നിയന്ത്രണം',
   'connect.permission_members_kick': 'അംഗങ്ങളെ പുറത്താക്കുക',
   'connect.permission_chat_notice': 'ചാറ്റിൽ അറിയിപ്പുകൾ പോസ്റ്റ് ചെയ്യുക',
-  'connect.permission_inherited': 'ഉൾപ്പെടുത്തിയിരിക്കുന്നു',
   'connect.kick_member_message': '{{name}} ആയി ബന്ധിപ്പിച്ച എല്ലാ ഡിവൈസുകളും നീക്കണോ?',
   'connect.device_toggle': '{{name}}-ന്റെ ബന്ധിപ്പിച്ച ഡിവൈസുകൾ',
   'connect.device_label': '{{platform}} ഡിവൈസ് ({{code}})',
@@ -330,7 +317,6 @@ const ml: Record<I18nKey, string> = {
   'connect.kick_title': 'ഡിവൈസ് പുറത്താക്കുക',
   'connect.kick_message': 'സെഷനിൽ നിന്ന് {{name}}-നെ നീക്കണോ?',
   'connect.kick_yes': 'പുറത്താക്കുക',
-  'connect.kick_no': 'വേണ്ട',
   'connect.kicked_title': 'പുറത്താക്കി',
   'connect.kicked_message': 'ഹോസ്റ്റോ ഒരു അഡ്മിനോ നിങ്ങളെ നീക്കി.',
   'connect.copy_invite_link': 'ക്ഷണ ലിങ്ക് പകർത്തുക',
@@ -347,7 +333,6 @@ const ml: Record<I18nKey, string> = {
   'connect.change_not_saved': 'റൂം ക്രമീകരണങ്ങൾ മാറിയതിനാൽ ഒന്നും സംരക്ഷിച്ചില്ല',
   'connect.pin_enabled_removed_message': 'ഹോസ്റ്റ് റൂം പാസ്‌വേഡ് സജ്ജമാക്കി. വീണ്ടും ചേരാൻ അത് നൽകുക.',
   'connect.pin_changed_removed_message': 'ഹോസ്റ്റ് റൂം പാസ്‌വേഡ് മാറ്റി. വീണ്ടും ചേരാൻ പുതിയ പാസ്‌വേഡ് നൽകുക.',
-  'connect.signaling_healthy': 'റൂം സർവർ ഓൺലൈനാണ്',
   'connect.signaling_expired': 'റൂം കണക്ഷൻ അവസാനിച്ചു',
   'connect.signaling_expired_detail':
     'ഈ റൂമിലേക്ക് വീണ്ടും ബന്ധിപ്പിക്കാനുള്ള സമയം കഴിഞ്ഞു.\nനിലവിലെ പ്ലേബാക്ക് തുടരും. വീണ്ടും ചേരുമ്പോൾ നിലവിലെ സെഷനുമായുള്ള നിങ്ങളുടെ ബന്ധം വിച്ഛേദിക്കും, പ്ലേബാക്കും നിർത്തപ്പെടും.',
@@ -355,14 +340,9 @@ const ml: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'വീണ്ടും ബന്ധിപ്പിക്കുന്നു…',
   'connect.signaling_failed': 'സർവർ ബന്ധം പരാജയപ്പെട്ടു',
   'connect.signaling_recover_action': 'വീണ്ടും ബന്ധിപ്പിക്കുക',
-  'connect.signaling_recovery_wait': 'റൂം സർവർ വീണ്ടും പരിശോധിക്കുന്നു.',
-  'connect.signaling_reconnecting': 'റൂം സർവറിലേക്ക് വീണ്ടും ബന്ധിപ്പിക്കുന്നു · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'റൂം സർവർ ബന്ധം പുനഃസ്ഥാപിച്ചു.',
   'connect.signaling_exhausted': 'റൂം സർവർ പ്രതികരിക്കുന്നില്ല.\nപുതിയ പങ്കാളികൾക്ക് ബന്ധിപ്പിക്കാനാകില്ല.',
   'connect.signaling_exhausted_device': 'കണക്ഷൻ സർവർ പ്രതികരിക്കുന്നില്ല.\nഇന്റർനെറ്റ് ബന്ധം പരിശോധിക്കുക.',
   'connect.signaling_retry': 'വീണ്ടും ശ്രമിക്കുക',
-  'connect.signaling_restart': 'സെഷൻ പുനരാരംഭിക്കുക',
-  'connect.signaling_new_room': 'പുതിയ റൂം ആരംഭിക്കുക',
 
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'റൂം സൃഷ്ടിക്കുക',
@@ -375,9 +355,6 @@ const ml: Record<I18nKey, string> = {
   'demo.try_later_toast': 'സഹായം ടാബിൽ നിന്ന് എപ്പോൾ വേണമെങ്കിലും ഇത് പരീക്ഷിക്കാം',
   'demo.track_info': 'ട്രാക്ക് വിവരം',
   'demo.exit': 'ഡെമോ വിടുക',
-  'demo.credit': 'ഡെമോ ട്രാക്ക്',
-  'demo.role_title': 'ഈ ഡിവൈസിന്റെ റോൾ സജ്ജമാക്കുക',
-  'demo.effects_title': 'ഇഫക്റ്റുകൾ പരീക്ഷിക്കുക',
   'demo.reverb': 'റീവർബ്',
   'demo.bass_boost': 'ബാസ്',
   'demo.treble_boost': 'ട്രെബിൾ',
@@ -411,8 +388,6 @@ const ml: Record<I18nKey, string> = {
   'setup.change_later': 'സെറ്റിംഗിൽ എപ്പോൾ വേണമെങ്കിലും ഇത് മാറ്റാം.',
   'setup.welcome_title': 'സ്വാഗതം',
   'setup.join_session_subtitle': 'നിങ്ങൾ {{code}} സെഷനിൽ ചേരാൻ പോകുന്നു.',
-  'setup.select_role': 'ഒരു റോൾ തിരഞ്ഞെടുക്കുക',
-  'setup.select_role_alt': 'ഒരു റോൾ തിരഞ്ഞെടുക്കുക',
   'setup.greeting': 'നമസ്കാരം!',
   'setup.hello_select_role': 'ഒരു റൂം സൃഷ്ടിക്കുക അല്ലെങ്കിൽ ഒന്നിൽ ചേരുക.',
   'setup.enter_code': '6 അക്ക ക്ഷണ കോഡ് നൽകുക',
@@ -433,13 +408,11 @@ const ml: Record<I18nKey, string> = {
   'help.need_help': 'സഹായം വേണോ?',
   'help.install_app': 'വെബ് ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക',
   'help.local_recommended': 'ലോക്കൽ നെറ്റ്‌വർക്ക് ശുപാർശ ചെയ്യുന്നു',
-  'help.connect_all_wifi': 'ഒരേ നെറ്റ്‌വർക്കിലെ ബന്ധങ്ങളാണ് ഏറ്റവും വിശ്വസനീയം',
   'help.local_file': 'ലോക്കൽ ഫയൽ തിരഞ്ഞെടുക്കുക',
   'help.load_local': 'ലോക്കൽ ഫയൽ ലോഡ് ചെയ്യുക',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'YouTube മോഡിൽ റോൾ ക്രമീകരണങ്ങളും ഓഡിയോ ഇഫക്റ്റുകളും ലഭ്യമല്ല.',
   'help.media_synced_detail': 'തിരഞ്ഞെടുത്ത മീഡിയ ബന്ധിപ്പിച്ച എല്ലാ ഡിവൈസുകളിലും ഒരേസമയം പ്ലേ ചെയ്യും.',
-  'help.wifi_hotspot': 'ഒരു ഹോട്ട്‌സ്‌പോട്ടിനും എല്ലാവരെയും ഒരേ നെറ്റ്‌വർക്കിൽ എത്തിക്കാം',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'ചാറ്റ്',
@@ -470,11 +443,9 @@ const ml: Record<I18nKey, string> = {
     'എല്ലാവർക്കുമായി നീക്കം ചെയ്താൽ മറ്റുള്ളവരുടെ സ്ക്രീനിൽ നിന്നും അറിയിപ്പ് അപ്രത്യക്ഷമാകും.',
   'chat.notice_close_here': 'എന്റെ സ്ക്രീനിൽ മാത്രം',
   'chat.notice_close_everyone': 'എല്ലാവർക്കുമായി നീക്കം ചെയ്യുക',
-  'chat.system_sender': 'സിസ്റ്റം',
   'chat.bot_unavailable': 'BOT PRO റൂമുകളിൽ മാത്രമേ ലഭ്യമാകൂ',
   'chat.bot_processing': 'BOT ഇത് തയ്യാറാക്കുന്നു...',
   'chat.bot_busy': 'ഇപ്പോഴത്തെ അഭ്യർത്ഥന കഴിഞ്ഞ ശേഷം വീണ്ടും അയയ്ക്കുക',
-  'chat.bot_completed': 'BOT അഭ്യർത്ഥന പൂർത്തിയാക്കി',
   'chat.bot_failed': 'BOT-ന് അഭ്യർത്ഥന പൂർത്തിയാക്കാനായില്ല',
   'chat.bot_no_results': 'യോജിക്കുന്ന ട്രാക്ക് കണ്ടെത്തിയില്ല',
   'chat.bot_not_run': 'ആ അഭ്യർത്ഥന നടപ്പാക്കിയില്ല',
@@ -583,7 +554,6 @@ const ml: Record<I18nKey, string> = {
   'chat.copy_hint': 'ഈ ചാറ്റ് സന്ദേശം പകർത്താൻ Enter അമർത്തുക',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'YouTube ലിങ്ക് നൽകുക',
   'youtube.enter_source': 'YouTube ലിങ്ക് അല്ലെങ്കിൽ തിരയൽ വാക്ക്',
   'youtube.enter_link_prompt': 'YouTube ലിങ്കോ തിരയൽ വാക്കോ നൽകുക',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -597,7 +567,6 @@ const ml: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube ലോഡ് ചെയ്യാനുള്ള സമയം കഴിഞ്ഞു\nവീണ്ടും ശ്രമിക്കുക',
   'youtube.invalid_link': 'YouTube ലിങ്ക് അസാധുവാണ്',
   'youtube.effects_disabled': 'ഒരുമിച്ച് YouTube കാണുക\nവിപുലമായ ഓഡിയോ ഇഫക്റ്റുകൾ പ്രവർത്തനരഹിതമാണ്',
-  'youtube.enter_link_placeholder': 'വീഡിയോ അല്ലെങ്കിൽ പ്ലേലിസ്റ്റ് ലിങ്ക് നൽകുക',
   'youtube.enter_source_toast': 'YouTube ലിങ്കോ തിരയൽ വാക്കോ നൽകുക',
   'youtube.fetching_info': 'വീഡിയോ വിവരം ലോഡ് ചെയ്യുന്നു...',
   'youtube.fetch_failed': 'വീഡിയോ വിവരം ലോഡ് ചെയ്യാനായില്ല',
@@ -605,7 +574,6 @@ const ml: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'പരമാവധി 5,000 വീഡിയോകൾ ചേർക്കാം',
   'youtube.playlist_name_unknown': 'ഈ പ്ലേലിസ്റ്റ് ചേർക്കാം',
   'youtube.playlist_refused_video_added': 'പ്ലേലിസ്റ്റ് ഇല്ലാതെ ഈ വീഡിയോ മാത്രം ചേർക്കുന്നു',
-  'youtube.enter_link_toast': 'ഒരു YouTube ലിങ്ക് നൽകുക',
   'youtube.tap_to_play': 'പ്ലേ ചെയ്യാൻ ടാപ്പ് ചെയ്യുക',
   'youtube.added_to_playlist': 'പ്ലേലിസ്റ്റിൽ ചേർത്തു',
   'youtube.search_button': 'തിരയുക',
@@ -621,7 +589,6 @@ const ml: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'ബന്ധം വിച്ഛേദിച്ചു',
-  'network.cant_join': 'സെഷൻ കണ്ടെത്താനായില്ല.\nനിങ്ങളുടെ നെറ്റ്‌വർക്ക് പരിശോധിക്കുക.',
   'network.session_full': 'റൂം നിറഞ്ഞു',
   'network.session_full_detail': 'ഹോസ്റ്റ് ഉൾപ്പെടെ പരമാവധി 100 ഡിവൈസുകൾ ഇതിനകം ഈ റൂമിൽ ബന്ധിപ്പിച്ചിട്ടുണ്ട്.',
   'network.op_granted': 'അഡ്മിൻ അനുമതി നൽകി',
@@ -646,7 +613,6 @@ const ml: Record<I18nKey, string> = {
   'toast.preparing': 'തയ്യാറാക്കുന്നു: {{name}}',
   'toast.file_save_error': 'ഫയൽ സേവ് ചെയ്യുന്നതിൽ പിശക്: {{name}}',
   'toast.preparing_next': 'അടുത്ത ട്രാക്ക് തയ്യാറാക്കുന്നു... ({{name}})',
-  'toast.file_read_error': 'ഫയൽ വായിക്കുന്നതിൽ പിശക്: {{name}}',
   'toast.host_ended_connection': 'ഹോസ്റ്റ് ബന്ധം അവസാനിപ്പിച്ചു',
   'toast.host_background_blocked': 'ഹോസ്റ്റ് ഡിവൈസ് പശ്ചാത്തലത്തിലാണ്\nഹോസ്റ്റ് ആപ്പ് വീണ്ടും തുറന്നാൽ നിയന്ത്രിക്കാം',
   'toast.host_demo_blocked': 'ഹോസ്റ്റ് ഇപ്പോൾ പരിചയയാത്ര നടത്തുകയാണ്',
@@ -693,9 +659,6 @@ const ml: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'മീഡിയ ചേർക്കുക',
   'toast.no_invite_code': 'ക്ഷണ കോഡ് ഇതുവരെ ലഭ്യമല്ല',
   'toast.cant_select_file': 'ഫയൽ തിരഞ്ഞെടുക്കാനാകില്ല',
-  'toast.unsupported_files_excluded': 'പിന്തുണയ്ക്കാത്ത ഫയലുകൾ ഒഴിവാക്കി: {{count}}',
-  'toast.no_supported_audio_files': 'ചേർക്കാൻ പിന്തുണയ്ക്കുന്ന ഓഡിയോ ഫയലുകളില്ല',
-  'toast.folders_not_added': 'ഫോൾഡറുകൾ ചേർക്കാനാകില്ല\nഫോൾഡറിനുള്ളിലെ ഫയലുകൾ തിരഞ്ഞെടുക്കുക',
   'dialog.large_room_file.title': 'വലിയ റൂമിലെ ഫയൽ പങ്കിടൽ',
   'dialog.large_room_file.message':
     'ഒരേ നെറ്റ്‌വർക്കിൽ, ഹോസ്റ്റിനെ ഒഴിവാക്കി പരമാവധി 8 അതിഥി ഡിവൈസുകൾക്ക് നേരിട്ടുള്ള ഫയൽ കൈമാറ്റം സ്ഥിരതയോടെ പ്രവർത്തിക്കും. ഇതിലും വലിയ ലോക്കൽ റൂമുകളിൽ Cloudflare R2 വഴി ഫയലുകൾ വിതരണം ചെയ്തേക്കാം.\n\nതുടരണോ?',
@@ -727,7 +690,6 @@ const ml: Record<I18nKey, string> = {
   'toast.session_mismatch': 'സെഷൻ പൊരുത്തപ്പെടുന്നില്ല\nഫയൽ കൈമാറ്റം വീണ്ടും ശ്രമിക്കും',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'സർവറിൽ നിന്ന് ഡെമോ ട്രാക്ക് ലോഡ് ചെയ്യുന്നു...',
   'transfer.demo_loaded': 'ഡെമോ ട്രാക്ക് തയ്യാറാണ്',
   'transfer.demo_load_fail': 'ഡെമോ ലോഡ് പരാജയപ്പെട്ടു',
   'transfer.demo_loading_short': 'ഡെമോ ട്രാക്ക് ലോഡ് ചെയ്യുന്നു...',
@@ -756,14 +718,12 @@ const ml: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'തയ്യാറാക്കൽ വൈകുന്നു...\nഹോസ്റ്റിനോട് വീണ്ടെടുക്കൽ അഭ്യർത്ഥിക്കുന്നു',
   'transfer.receiving': 'സ്വീകരിക്കുന്നു...',
   'transfer.check_conn_type': 'ബന്ധത്തിന്റെ തരം പരിശോധിക്കുന്നു...',
-  'transfer.preload_pending': 'മുൻകൂട്ടി ലോഡ് ചെയ്യാൻ കാത്തിരിക്കുന്നു: {{name}}',
   'transfer.preparing_name': 'തയ്യാറാക്കുന്നു: {{name}}',
   'transfer.recovery_failed': 'ഫയൽ വീണ്ടെടുക്കൽ പരാജയപ്പെട്ടു\nറൂമിൽ വീണ്ടും ചേരുക',
   'transfer.source_unreadable': 'പങ്കാളികൾക്ക് അയയ്ക്കാനുള്ള ഫയൽ വായിക്കാനാകുന്നില്ല',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS ആവശ്യമാണ്: സുരക്ഷിത ബന്ധത്തിൽ മാത്രമേ പ്രവർത്തിക്കൂ',
-  'error.browser_update': 'ബ്രൗസർ പുതിയ പതിപ്പിലേക്ക് പുതുക്കുക.',
   'error.load_failed': 'ലോഡ് പരാജയപ്പെട്ടു: {{msg}}',
   'error.track_unplayable': 'ഈ ട്രാക്ക് പ്ലേ ചെയ്യാനാകില്ല',
   'error.long_file_format': 'ഈ ഫോർമാറ്റിലുള്ള ദൈർഘ്യമേറിയ ഫയലുകൾ പ്ലേ ചെയ്യാനാകില്ല',
@@ -772,7 +732,6 @@ const ml: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'ഓഡിയോ എൻജിൻ തയ്യാറാക്കാനായില്ല',
   'error.session_create_fail': 'സെഷൻ സൃഷ്ടിക്കാനായില്ല',
   'error.network_generic': 'ഒരു നെറ്റ്‌വർക്ക് പിശക് സംഭവിച്ചു',
-  'error.session_handshake_failed': 'സെഷൻ ബന്ധം പൂർത്തിയാക്കാനായില്ല. രണ്ട് ഡിവൈസുകളും പുതുക്കി വീണ്ടും ശ്രമിക്കുക.',
   'error.host_unreachable': 'ഹോസ്റ്റ് ഡിവൈസിലേക്ക് ബന്ധിപ്പിക്കാനായില്ല',
   'error.host_disconnected': 'ഹോസ്റ്റുമായുള്ള ബന്ധം വിച്ഛേദിച്ചു',
   'error.host_conn_error': 'ഹോസ്റ്റുമായി ബന്ധിപ്പിക്കുന്നതിനിടെ പിശക് സംഭവിച്ചു',
@@ -792,14 +751,27 @@ const ml: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'ഈ ബ്രൗസറിന് തത്സമയ ബന്ധങ്ങൾ സൃഷ്ടിക്കാനാകില്ല\nChrome അല്ലെങ്കിൽ Safari പരീക്ഷിക്കുക',
   'error.ssl_required': 'സുരക്ഷിത ബന്ധം (HTTPS) ആവശ്യമാണ്',
-  'error.room_password_required': 'ഈ റൂമിന് പാസ്‌വേഡ് ആവശ്യമാണ്.',
-  'error.room_password_invalid': 'റൂം പാസ്‌വേഡ് പൊരുത്തപ്പെടുന്നില്ല.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'ലോക്കൽ ഫയലുകൾ ചേർക്കുക',
   'dialog.file_drop.message': '{{count}} ഫയലുകൾ ചേർക്കണോ?',
-  'dialog.file_drop.unsupported_notice': 'പിന്തുണയ്ക്കാത്ത {{count}} ഫയലുകൾ ചേർക്കില്ല.',
-  'dialog.file_drop.folder_notice': 'ഫോൾഡറുകൾ ചേർക്കില്ല.',
+  'dialog.file_drop.supported_message': 'പിന്തുണയ്ക്കുന്ന {{count}} ഫയലുകൾ ചേർക്കണോ?',
+  'dialog.files_not_added.title': '{{count}} ഫയലുകൾ ചേർക്കാനായില്ല',
+  'dialog.files_not_added.unsupported': 'പിന്തുണയ്ക്കാത്ത ഫോർമാറ്റ്',
+  'dialog.files_not_added.playlist_full': 'പ്ലേലിസ്റ്റ് നിറഞ്ഞു',
+  'dialog.files_not_added.too_large': '200 MB-യിൽ കൂടുതൽ',
+  'dialog.files_not_added.empty': 'ശൂന്യമായ ഫയൽ',
+  'dialog.files_not_added.folder': 'ഫോൾഡർ',
+  'dialog.files_not_added.permission': 'മീഡിയ കൈകാര്യം ചെയ്യാൻ അനുമതിയില്ല',
+  'dialog.files_not_added.host_busy': 'ഹോസ്റ്റ് മറ്റൊരു ഫയലിന്റെ തിരക്കിൽ',
+  'dialog.files_not_added.host_silent': 'ഹോസ്റ്റ് ഡിവൈസ് പ്രതികരിക്കുന്നില്ല',
+  'dialog.files_not_added.offline': 'ഇന്റർനെറ്റ് ബന്ധമില്ല',
+  'dialog.files_not_added.interrupted': 'അപ്‌ലോഡ് തടസ്സപ്പെട്ടു',
+  'dialog.files_not_added.storage_full': 'PRO റൂമിൽ ആവശ്യത്തിന് ഇടമില്ല',
+  'dialog.files_not_added.track_limit': 'PRO റൂം ട്രാക്ക് പരിധിയിലെത്തി',
+  'dialog.files_not_added.congestion': 'താൽക്കാലിക തിരക്ക്',
+  'dialog.files_not_added.playlist_switched': 'മറ്റൊരു പ്ലേലിസ്റ്റ് സജീവമായി',
+  'dialog.files_not_added.maintenance': 'സേവനം അറ്റകുറ്റപ്പണിയിൽ',
   'dialog.return_home_title': 'റൂമിൽ നിന്ന് പുറത്തുകടക്കുക',
   'dialog.return_home_msg': 'ആരംഭ സ്ക്രീനിലേക്ക് മടങ്ങണോ?',
   'dialog.return_home_detail': 'നിലവിലെ റൂമുമായുള്ള നിങ്ങളുടെ ബന്ധം വിച്ഛേദിക്കും.',
@@ -817,8 +789,6 @@ const ml: Record<I18nKey, string> = {
     'സിങ്ക് തെറ്റിയിരിക്കുകയോ ഓഡിയോ പ്ലേ ചെയ്യാതിരിക്കുകയോ ചെയ്താൽ ആപ്പ് പൂർണ്ണമായി അടച്ച് വീണ്ടും തുറക്കുക.',
   'dialog.background_resume_host_message':
     'സിങ്ക് തെറ്റിയിരിക്കുകയോ ഓഡിയോ പ്ലേ ചെയ്യാതിരിക്കുകയോ ചെയ്താൽ താൽക്കാലികമായി നിർത്തി വീണ്ടും പ്ലേ ചെയ്യുക.',
-  'dialog.background_resume_sync_fallback_message':
-    'സിങ്ക് തെറ്റിയിരിക്കുകയോ ഓഡിയോ പ്ലേ ചെയ്യാതിരിക്കുകയോ ചെയ്താൽ ആപ്പ് പൂർണ്ണമായി അടച്ച് വീണ്ടും തുറക്കുക.',
   'dialog.got_it': 'മനസ്സിലായി',
   'dialog.continue_using': 'തുടരുക',
   'dialog.leave_session': 'പുറത്തുകടക്കുക',
@@ -880,8 +850,6 @@ const ml: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'ഈ ലിങ്ക് ഇനി ഉപയോഗിക്കാനാകില്ല',
   'pro.claim_login_title': 'ആദ്യം സൈൻ ഇൻ ചെയ്യുക',
   'pro.claim_login_button': 'സൈൻ ഇൻ ചെയ്യുക',
-  'pro.claim_login_message':
-    'ഈ PRO റൂമിന്റെ ഉടമയാകുന്ന അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്ത് അതിന്റെ വിളിപ്പേര് സജ്ജമാക്കുന്നത് പൂർത്തിയാക്കുക. നിങ്ങൾ തുടരുമ്പോൾ ഈ ടാബിന്റെ മെമ്മറിയിൽ മാത്രമാണ് ലിങ്ക് സൂക്ഷിക്കുന്നത്.',
   'pro.claim_popup_blocked_message':
     'ബ്രൗസർ സൈൻ ഇൻ വിൻഡോ തടഞ്ഞു. MUSIXQUARE-ന് പോപ്പ്-അപ്പുകൾ അനുവദിച്ച് വീണ്ടും ശ്രമിക്കുക.',
   'pro.claim_existing_account_title': 'ബന്ധിപ്പിച്ച അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക',
@@ -903,7 +871,8 @@ const ml: Record<I18nKey, string> = {
   'pro.suspended_title': 'ഈ PRO റൂം ലഭ്യമല്ല',
   'pro.suspended_message':
     'സഹായത്തിനായി റൂം ഉടമയോട് ആവശ്യപ്പെടുക. നിങ്ങൾ റൂം ഉടമയാണെങ്കിൽ contact@musixquare.com എന്ന വിലാസത്തിൽ ബന്ധപ്പെടുക.',
-  'pro.loading': 'PRO റൂം ലോഡ് ചെയ്യുന്നു...',
+  'pro.suspended_link_message':
+    'ഈ ലിങ്ക് ഇനി ഉപയോഗിക്കാനാകില്ല. പുതിയ ലിങ്ക് വേണമെങ്കിൽ contact@musixquare.com എന്ന വിലാസത്തിൽ ബന്ധപ്പെടുക.',
   'pro.reconnecting': 'വീണ്ടും ബന്ധിപ്പിക്കുന്നു...',
   'pro.connecting_server': 'സർവറിലേക്ക് ബന്ധിപ്പിക്കുന്നു...',
   'pro.pin_title': 'റൂം പാസ്‌വേഡ് നൽകുക',
@@ -948,35 +917,13 @@ const ml: Record<I18nKey, string> = {
   'pro.active_tab_message': 'ഇവിടെ തുടർന്നാൽ മുമ്പത്തെ കണക്ഷൻ വിച്ഛേദിക്കപ്പെടും.',
   'pro.active_tab_replaced': 'ഈ PRO റൂം മറ്റൊരു ടാബിൽ ഇതിനകം തുറന്നിരിക്കുന്നു',
   'pro.use_this_tab': 'ഇവിടെ തുടരുക',
-  'pro.upload.retry_unavailable': 'അപ്‌ലോഡ് ഇനി പൂർത്തിയാക്കാനാവില്ല. പുതിയ അപ്‌ലോഡ് തുടങ്ങുക.',
-  'pro.upload.failed_retryable': 'അപ്‌ലോഡ് പൂർത്തിയാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.',
   'pro.upload.maintenance': 'സേവനത്തിന്റെ അറ്റകുറ്റപ്പണി നടക്കുന്നു. കുറച്ചുകഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.',
-  'pro.upload.empty_file': 'ശൂന്യമായ ഫയൽ അപ്‌ലോഡ് ചെയ്യാനാകില്ല.',
-  'pro.upload.file_too_large': 'ഓരോ ഫയലിനുമുള്ള 200 MB പരിധി കവിഞ്ഞു.',
-  'pro.upload.quota_exceeded':
-    'ഈ PRO റൂമിൽ ആവശ്യത്തിന് ഇടമില്ല. ചില ട്രാക്കുകൾ ഇല്ലാതാക്കിയ ശേഷം വീണ്ടും ശ്രമിക്കുക.',
-  'pro.upload.playlist_full': 'പ്ലേലിസ്റ്റ് നിറഞ്ഞു. ചില ട്രാക്കുകൾ ഇല്ലാതാക്കിയ ശേഷം വീണ്ടും ശ്രമിക്കുക.',
-  'pro.upload.room_capacity':
-    'ഈ PRO റൂമിൽ ഇനി കൂടുതൽ ട്രാക്കുകൾ ചേർക്കാനാവില്ല. ചില ട്രാക്കുകൾ ഇല്ലാതാക്കിയ ശേഷം വീണ്ടും ശ്രമിക്കുക.',
-  'pro.upload.room_state_limit':
-    'ഈ PRO റൂമിൽ ഇപ്പോൾ കൂടുതൽ മാറ്റങ്ങൾ വരുത്താനാവില്ല. കുറച്ചുകഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.',
-  'pro.upload.pending_limit':
-    'ഈ PRO റൂമിൽ പൂർത്തിയാകാത്ത അപ്‌ലോഡുകൾ വളരെ കൂടുതലാണ്. കുറച്ചുകഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.',
-  'pro.upload.playlist_switched':
-    'അപ്‌ലോഡ് പൂർത്തിയാകുന്നതിന് മുമ്പ് മറ്റൊരു പ്ലേലിസ്റ്റ് സജീവമായി. പുതിയ അപ്‌ലോഡ് തുടങ്ങുക.',
-  'pro.upload.permission_required': 'മീഡിയ കൈകാര്യം ചെയ്യാനുള്ള അനുമതി ആവശ്യമാണ്.',
   'pro.upload.confirming': 'അപ്‌ലോഡ് പൂർത്തിയാക്കുന്നു {{current}}/{{total}}',
   'pro.upload.batch_progress': 'ട്രാക്കുകൾ അപ്‌ലോഡ് ചെയ്യുന്നു {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'ചില ട്രാക്കുകൾ അപ്‌ലോഡ് ചെയ്യാനായില്ല',
-  'pro.upload.all_failed_title': 'അപ്‌ലോഡ് ചെയ്യാനായില്ല',
-  'pro.upload.batch_failed_message':
-    'നിങ്ങൾ അഭ്യർത്ഥിച്ച {{total}} ട്രാക്കുകളിൽ {{failed}} എണ്ണം അപ്‌ലോഡ് ചെയ്യാനായില്ല.',
   'pro.upload.cancel_file': '{{name}} അപ്‌ലോഡ് ചെയ്യുന്നത് റദ്ദാക്കുക',
   'pro.upload.confirming_file': '{{name}} അപ്‌ലോഡ് പൂർത്തിയാക്കുന്നു',
   'pro.downloading': 'ഫയൽ ലോഡ് ചെയ്യുന്നു...',
   'pro.playlist_changing': 'പ്ലേലിസ്റ്റ് അപ്ഡേറ്റ് ചെയ്യുന്നു...',
-  'pro.quota_exceeded': 'ഈ PRO റൂം 1 GB സ്റ്റോറേജ് പരിധിയിലെത്തി',
-  'pro.file_too_large': 'ഈ ഫയൽ ഓരോ ഫയലിനുമുള്ള 200 MB പരിധിയേക്കാൾ വലുതാണ്',
   'pro.room_state_limit': 'ഈ PRO റൂമിൽ ഇപ്പോൾ കൂടുതൽ മാറ്റങ്ങൾ വരുത്താനാവില്ല\nകുറച്ചുകഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
 
   // ─── HTML Blocks (used with data-i18n-html) ────────────────────
@@ -1000,8 +947,6 @@ const ml: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} പുറത്തുപോയി',
   'chat.peer_renamed': '{{old}} വിളിപ്പേര് {{name}} എന്നാക്കി മാറ്റി',
   'chat.peers_disconnected': '{{count}} പേർ പുറത്തുപോയി',
-  'chat.participant_connection_unstable_recovering':
-    '{{name}}-ന്റെ ബന്ധം അസ്ഥിരമാണ്. വീണ്ടെടുക്കാൻ ശ്രമിക്കുന്നു.',
   'chat.empty_html': 'ഇതുവരെ സന്ദേശങ്ങളില്ല.<br>ആദ്യ സന്ദേശം അയയ്ക്കൂ!',
   'chat.msg_truncated': 'സന്ദേശം {{max}} അക്ഷരങ്ങളായി ചുരുക്കി',
   'chat.limit_remaining': 'ശേഷിക്കുന്ന അക്ഷരങ്ങൾ: {{count}}',
@@ -1035,7 +980,6 @@ const ml: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“ഓഡിയോ പങ്കിടുക” പ്രവർത്തനക്ഷമമാക്കിയില്ല\nവീണ്ടും ശ്രമിക്കുക',
   'system_audio.no_audio_window': 'വിൻഡോയ്ക്ക് പകരം ടാബോ മുഴുവൻ സ്ക്രീനോ തിരഞ്ഞെടുക്കുക',
   'system_audio.stop': 'പങ്കിടൽ നിർത്തുക',
-  'system_audio.stop_compact': 'നിർത്തൂ',
   'system_audio.started':
     'സിസ്റ്റം ഓഡിയോയിൽ നേരിയ കാലതാമസം ഉണ്ടാകാം\nഈ കമ്പ്യൂട്ടറിന്റെ ശബ്ദനില കഴിയുന്നത്ര കുറയ്ക്കുക',
   'system_audio.stopped': 'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ അവസാനിച്ചു\nപ്ലേലിസ്റ്റ് തുടരുന്നു',
@@ -1095,14 +1039,12 @@ export const pluralMessages = {
   'playlist.move_title': { one: '{{count}} ട്രാക്ക് നീക്കുക' },
   'toast.copied_tracks': { one: '{{count}} ട്രാക്ക് പകർത്തി' },
   'toast.moved_tracks': { one: '{{count}} ട്രാക്ക് നീക്കി' },
-  'toast.unsupported_files_excluded': {
-    one: 'പിന്തുണയ്ക്കാത്ത ഫയൽ ഒഴിവാക്കി: {{count}}',
-  },
   'dialog.file_drop.message': {
     one: '{{count}} ഫയൽ ചേർക്കണോ?',
   },
-  'dialog.file_drop.unsupported_notice': {
-    one: 'പിന്തുണയ്ക്കാത്ത {{count}} ഫയൽ ചേർക്കില്ല.',
+  'dialog.file_drop.supported_message': {
+    one: 'പിന്തുണയ്ക്കുന്ന {{count}} ഫയൽ ചേർക്കണോ?',
   },
+  'dialog.files_not_added.title': { one: '{{count}} ഫയൽ ചേർക്കാനായില്ല' },
   'dialog.return_home_uploads': { one: 'അപ്‌ലോഡ് ചെയ്യുന്ന {{count}} ട്രാക്ക് റദ്ദാക്കും.' },
 } satisfies LocalePluralMessages;

@@ -68,7 +68,6 @@ interface RetainedPlayerParking {
   player: YouTubePlayerInstance;
   generation: number;
   phase: RetainedPlayerPhase;
-  outgoingVideoId: string;
   targetVideoId: string | null;
   targetPlaylistId: string | null;
   targetPlaylistIndex: number | null;
@@ -808,17 +807,10 @@ export class RetainedYouTubePlayerController {
   park(player: YouTubePlayerInstance): boolean {
     if (getYouTubePlayer() !== player) return false;
     this.clearTimers();
-    let outgoingVideoId = '';
-    try {
-      outgoingVideoId = player.getVideoData?.()?.video_id || '';
-    } catch {
-      // The hard-mute/cue confirmation remains authoritative.
-    }
     const parking: RetainedPlayerParking = {
       player,
       generation: ++this.generation,
       phase: 'parking-prime',
-      outgoingVideoId,
       targetVideoId: null,
       targetPlaylistId: null,
       targetPlaylistIndex: null,

@@ -34,6 +34,8 @@ export default defineConfig({
       'src/core/__tests__/served-app-build-request-lifetime.test.ts',
       // The GitHub Actions OIDC key-set download across cancelled workerd requests.
       'src/core/__tests__/github-actions-oidc-request-lifetime.test.ts',
+      // The file size and the number of playlists that every Worker shares.
+      'src/core/__tests__/room-limits.test.ts',
       'src/core/__tests__/standard-room-burst.test.ts',
       'src/core/__tests__/pro-room-burst.test.ts',
       // Forced update operations: the floor script and the smokes' build helper

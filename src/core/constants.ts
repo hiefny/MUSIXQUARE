@@ -2,6 +2,8 @@
  * MUSIXQUARE — Constants
  */
 
+import { ROOM_PLAYLIST_COUNT } from '../../cloudflare/room-limits.ts';
+
 export type PlaybackModeValue = 'file' | 'youtube' | 'system-audio' | null;
 export type PlaybackActivityValue = 'idle' | 'paused' | 'playing' | 'pending';
 
@@ -61,8 +63,6 @@ const RECEIVE_DEADLINE_MS = {
   chunk: { local: 12_000, remote: 60_000 },
   /** FILE_PREPARE until its first data. */
   prepare: { local: 15_000, remote: 60_000 },
-  /** An awaited preload until it assembles (longer than chunk receive). */
-  preloadWait: { local: 30_000, remote: 60_000 },
 } as const;
 
 export function receiveDeadlineMs(
@@ -95,7 +95,7 @@ export const PRELOAD_RECEIVE_DEADLINE_MS = {
 export const GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS = 11_000;
 
 /** Maximum authenticated whole-object size for standard-room remote sharing. */
-export const REMOTE_SHARE_MAX_BYTES = 200 * 1024 * 1024;
+export { ROOM_FILE_MAX_BYTES as REMOTE_SHARE_MAX_BYTES } from '../../cloudflare/room-limits.ts';
 
 /**
  * Standard-room fallback when reliable decode-memory metadata is unavailable.
@@ -118,6 +118,15 @@ export const DELAY = {
  *  transport-facing seconds value from it. */
 export const MANUAL_SYNC_OFFSET_LIMIT_MS = 9999;
 export const MANUAL_SYNC_OFFSET_LIMIT_SEC = MANUAL_SYNC_OFFSET_LIMIT_MS / 1000;
+
+export function clampManualSyncOffset(seconds: number): number {
+  if (!Number.isFinite(seconds)) return 0;
+  return Math.max(-MANUAL_SYNC_OFFSET_LIMIT_SEC, Math.min(MANUAL_SYNC_OFFSET_LIMIT_SEC, seconds));
+}
+
+export function clampManualSyncOffsetMs(ms: number): number {
+  return Math.max(-MANUAL_SYNC_OFFSET_LIMIT_MS, Math.min(MANUAL_SYNC_OFFSET_LIMIT_MS, ms));
+}
 
 // ─── Network ───────────────────────────────────────────────────────
 /** Absolute room capacity. The host occupies device 0; guests use slots 1–99. */
@@ -149,15 +158,15 @@ export const SIGNALING_RECONNECT_ADMISSION_TIMEOUT_MS = 8_000;
 // clients truncate with these exact values; drift desyncs sender-side vs
 // receiver-side truncation). Used by:
 //   - chat/protocol.ts   inbound truncation + host fan-out write-back
-//   - network/sync.ts    OP /notice cap before broadcast, so an OP can't
-//                        amplify a 10MB arg to N peers
+//   - network/room-control.ts  OP /notice cap before broadcast, so an OP
+//                        can't amplify a 10MB arg to N peers
 //   - ui/chat.ts         input clamp / paste-merge clamp
 // NOT to be unified with the 4000-char validator caps in network/protocol.ts:
 // that gap is intentional defense-in-depth headroom (validator drops garbage
 // frames; these cap rendered/relayed payloads).
 export const MAX_MSG_LENGTH = 500;
 export const MAX_SENDER_LABEL_LENGTH = 30;
-/** Maximum BOT retry delay accepted from the Worker and on the chat wire. */
+/** Maximum BOT retry delay accepted from the Worker and in a room's chat. */
 export const BOT_RATE_LIMIT_MAX_RETRY_SECONDS = 60 * 60;
 
 // ─── Message Types (P2P Protocol) ──────────────────────────────────
@@ -268,7 +277,6 @@ export const MSG = {
   CHAT_SLOWMODE: 'chat-slowmode',
   CHAT_FILTER: 'chat-filter',
   CHAT_SYSTEM: 'chat-system',
-  CHAT_BOT_RESULT: 'chat-bot-result',
   REQUEST_CHAT_COMMAND: 'request-chat-command',
 } as const;
 
@@ -279,30 +287,13 @@ export const EQ_FREQUENCIES = [60, 230, 910, 3600, 14000] as const;
 export const REVERB_DEFAULT_DECAY = 5.0;
 export const REVERB_DEFAULT_PREDELAY = 0.1;
 
-// ─── Account Nickname Validation ───────────────────────────────────────
-// Names the host may reclaim (own identity across locales).
-const HOST_SELF_NAMES = ['host', '방장', '호스트'] as const;
-
-export const RESERVED_NAMES = [
-  ...HOST_SELF_NAMES,
-  'guest',
-  'admin',
-  'operator',
-  'op',
-  'mod',
-  'moderator',
-  'system',
-  'server',
-  'bot',
-  '관리자',
-  '운영자',
-] as const;
-
-// PRO room default identities are allocated by the server. Reserve the whole
-// visible namespace so account nicknames cannot impersonate a Peer N label.
-export const PRO_GENERATED_PEER_NAME_RE = /^peer(?: \d+)?$/i;
-
 // ─── Misc ──────────────────────────────────────────────────────────
 
 /** A room has this many playlists: "Playlist", "Playlist 2", "Playlist 3". */
-export const PLAYLIST_SLOT_COUNT = 3;
+export { ROOM_PLAYLIST_COUNT as PLAYLIST_SLOT_COUNT } from '../../cloudflare/room-limits.ts';
+
+export function isPlaylistSlot(value: unknown): value is number {
+  return (
+    Number.isInteger(value) && (value as number) >= 0 && (value as number) < ROOM_PLAYLIST_COUNT
+  );
+}

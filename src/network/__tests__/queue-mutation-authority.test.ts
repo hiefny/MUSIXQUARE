@@ -14,6 +14,7 @@ import {
 } from '../queue-mutation-authority.ts';
 import { handleData } from '../protocol.ts';
 import { STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES } from '../standard-room-authority.ts';
+import { administratorCapabilities } from './__helpers__/administrator-capabilities.ts';
 
 const REQUEST_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_REQUEST_ID = '33333333-3333-4333-8333-333333333333';
@@ -34,6 +35,7 @@ function connectedPeer(conn: DataConnection, isOp = true): ConnectedPeer {
     label: 'Peer 1',
     conn,
     isOp,
+    roomCapabilities: isOp ? administratorCapabilities() : [],
     preloadedQueueItemIds: new Set(),
     status: 'connected',
     isDataTarget: true,
@@ -839,9 +841,13 @@ describe('standard queue mutation result fence', () => {
     ).toBe('accepted');
   });
 
-  it('fails closed for a legacy administrator without explicit queue authority', () => {
+  it('fails closed for an administrator without permission data', () => {
     const conn = connection('operator');
     configureHost(conn);
+    // Its host never recorded what this administrator may do.
+    setState('network.connectedPeers', [
+      { ...getState('network.connectedPeers')[0], roomCapabilities: undefined },
+    ]);
 
     expect(
       acceptStandardQueueMutationRequest({

@@ -55,13 +55,13 @@ const staticConfigFiles = [
   '.dev.vars.production',
 ];
 
-// Auto-discover every cloudflare/wrangler*.toml so new workers (and their
-// example files) are covered without updating this list. Prevents the
-// "added a worker, forgot to extend the guard" failure mode.
 function isErrnoException(error: unknown): error is Error & { code: string } {
   return error instanceof Error && 'code' in error && typeof error.code === 'string';
 }
 
+// Auto-discover every cloudflare/wrangler*.toml so new workers (and their
+// example files) are covered without updating this list. Prevents the
+// "added a worker, forgot to extend the guard" failure mode.
 async function discoverWranglerFiles(repoRoot: string): Promise<string[]> {
   const dir = path.join(repoRoot, 'cloudflare');
   try {

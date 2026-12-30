@@ -1,4 +1,5 @@
-import { PRO_ROOM_MAX_ASSET_BYTES } from './contracts.ts';
+import { createRandomUuid } from '../core/random-id.ts';
+import { isProRoomUploadSizeAllowed } from './asset-rules.ts';
 import type { ProRoomLocalFileRetryState } from './playlist-state-manager.ts';
 
 type ProRoomUploadPhase = 'waiting' | 'uploading' | 'confirming' | 'completed' | 'failed';
@@ -86,17 +87,10 @@ interface ProRoomUploadQueueOptions {
 export type UploadQueueListener = () => void;
 
 function defaultUploadId(): string {
-  if (!globalThis.crypto || typeof globalThis.crypto.randomUUID !== 'function') {
-    throw new Error('PRO_ROOM_UPLOAD_SECURE_RANDOM_UNAVAILABLE');
-  }
-  return globalThis.crypto.randomUUID();
+  return createRandomUuid('PRO_ROOM_UPLOAD_SECURE_RANDOM_UNAVAILABLE');
 }
 
 const UPLOAD_SIZE_INVALID = 'PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID';
-
-function isProRoomUploadSizeAllowed(size: number): boolean {
-  return Number.isSafeInteger(size) && size > 0 && size <= PRO_ROOM_MAX_ASSET_BYTES;
-}
 
 /**
  * Take the files that no turn could upload (empty, or over the size limit) out
@@ -390,6 +384,7 @@ export class ProRoomUploadQueue {
     this.#notify();
   }
 
+  /** Test seam: resolves once no upload is running. */
   async whenIdle(): Promise<void> {
     while (this.#pumpPromise) await this.#pumpPromise;
   }

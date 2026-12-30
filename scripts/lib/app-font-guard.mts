@@ -93,12 +93,6 @@ export function woff2Urls(css: string): string[] {
   );
 }
 
-/** A built asset's name without Vite's content hash: 'font-inter-AbC12_-9.css' -> 'font-inter'. */
-export function builtAssetStem(file: string): string {
-  const name = file.replace(/\\/gu, '/').split('/').pop() ?? file;
-  return name.replace(/-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+$/u, '');
-}
-
 /** How a face addresses its file: relative to the source sheet, or root-relative in the build. */
 export type FaceUrlForm = 'relative' | 'root';
 

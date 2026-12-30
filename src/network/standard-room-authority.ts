@@ -17,12 +17,11 @@ export const STANDARD_ROOM_FULL_PERMISSIONS: Readonly<StandardRoomPermissionSet>
  * Product controls that another verified device of the ordinary-room host's
  * account may route back through the physical host.
  *
- * This deliberately excludes `system-audio.publish` and
- * `coordinator.eligible`: those are physical transport roles, not
- * person-level product authority. The room PIN and administrator directory
- * also remain physical-host-owned even though `room.configure` is projected;
- * the latter is used only by established request/response paths such as queue
- * mode and chat-room controls.
+ * This deliberately excludes `system-audio.publish`: that is a physical
+ * transport role, not person-level product authority. The room PIN and
+ * administrator directory also remain physical-host-owned even though
+ * `room.configure` is projected; the latter is used only by established
+ * request/response paths such as queue mode and chat-room controls.
  */
 export const STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES: readonly RoomCapability[] = Object.freeze([
   'media.add',

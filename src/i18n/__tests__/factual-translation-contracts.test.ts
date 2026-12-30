@@ -143,14 +143,6 @@ function expectContains(value: string, fragment: string, context: string): void 
 }
 
 describe('completed translation factual contracts', () => {
-  it('does not pin browser-update guidance to retired browser version floors', () => {
-    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
-      expect(dictionary['error.browser_update'], language).not.toMatch(
-        /\biOS\b|\bChrome\b|15[.,]2|86\+/i,
-      );
-    }
-  });
-
   it('keeps PRO join refusal copy translated and factual in every locale', () => {
     const english = APP_DICTIONARIES.en;
     const keys = [
@@ -431,7 +423,7 @@ describe('completed translation factual contracts', () => {
           expect(match[1], `${language}.${key}: ${match[0]}`).toBe('\u200e');
         }
       }
-      expect(amounts, language).toBeGreaterThanOrEqual(9);
+      expect(amounts, language).toBeGreaterThanOrEqual(7);
       expect(dictionary['settings.default_0pct'], language).toMatch(/\u200e0%$/u);
     }
   });
@@ -553,7 +545,13 @@ describe('completed translation factual contracts', () => {
     }
   });
 
-  it('calls a track by one word in the playlist window and the PRO upload lines', () => {
+  it('shows the word Language in the language setting title, so a wrong pick can be undone', () => {
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      expectContains(dictionary['settings.language'], 'Language', language);
+    }
+  });
+
+  it('calls a track by one word in the playlist window and about a PRO upload', () => {
     const words = {
       ru: 'материал',
       pl: 'materiał',
@@ -563,20 +561,14 @@ describe('completed translation factual contracts', () => {
       'zh-hans': '媒体项',
       'zh-hant': '項',
     } as const;
-    // Here the sentence about a switched playlist names the upload instead.
-    const namesTheUpload = new Set(['ru', 'pl', 'tr']);
     for (const [language, word] of Object.entries(words)) {
       const dictionary = APP_DICTIONARIES[language as LanguageCode];
       for (const key of [
         'playlist.slot_tracks',
         'playlist.slots_subtitle',
-        'pro.upload.room_capacity',
-        'pro.upload.playlist_switched',
         'pro.upload.batch_progress',
-        'pro.upload.batch_failed_title',
-        'pro.upload.batch_failed_message',
+        'dialog.files_not_added.track_limit',
       ] as const) {
-        if (key === 'pro.upload.playlist_switched' && namesTheUpload.has(language)) continue;
         expectContains(dictionary[key], word, `${language}.${key}`);
       }
     }
@@ -598,40 +590,6 @@ describe('completed translation factual contracts', () => {
     for (const [language, pattern] of Object.entries(fileSize)) {
       const dictionary = APP_DICTIONARIES[language as LanguageCode];
       expect(dictionary['chat.large_track_playback_system_message'], language).not.toMatch(pattern);
-    }
-  });
-
-  it('tells a new upload from the Retry button in the same window', () => {
-    // Retry sends only the files that can still succeed, so the advice for the
-    // others must not sound like that button.
-    const buttonWords = {
-      de: 'wiederhol',
-      el: 'επαν',
-      nl: 'opnieuw',
-      pl: 'ponów',
-      ru: 'повтор',
-      uk: 'повтор',
-    } as const;
-    for (const [language, word] of Object.entries(buttonWords)) {
-      const dictionary = APP_DICTIONARIES[language as LanguageCode];
-      expect(dictionary['common.retry'].toLowerCase(), language).toContain(word);
-      for (const key of ['pro.upload.playlist_switched', 'pro.upload.retry_unavailable'] as const) {
-        expect(dictionary[key].toLowerCase(), `${language}.${key}`).not.toContain(word);
-      }
-    }
-  });
-
-  it('tells what makes Retry work after an upload that met a full room', () => {
-    /** Everything after the first sentence. Thai puts a space and "please" between them. */
-    const advice = (text: string) => /(?:[.。।۔]| (?=โปรด))(.+)$/u.exec(text)?.[1]?.trim();
-    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
-      const deleteAndRetry = advice(dictionary['pro.upload.quota_exceeded']);
-      expect(deleteAndRetry, language).toBeTruthy();
-      expect(advice(dictionary['pro.upload.playlist_full']), language).toBe(deleteAndRetry);
-      expect(advice(dictionary['pro.upload.room_capacity']), language).toBe(deleteAndRetry);
-      const waitAndRetry = advice(dictionary['pro.upload.pending_limit']);
-      expect(waitAndRetry, language).toBeTruthy();
-      expect(advice(dictionary['pro.upload.room_state_limit']), language).toBe(waitAndRetry);
     }
   });
 

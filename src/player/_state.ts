@@ -8,7 +8,7 @@
 
 import { bus } from '../core/events.ts';
 import { getState, setState } from '../core/state.ts';
-import type { PlaylistItem, QueueItemId, QueueTarget } from '../types/index.ts';
+import type { PlaylistItem, QueueTarget } from '../types/index.ts';
 import {
   isLargeAudioTrack,
   releaseFilePlaybackResource,
@@ -33,10 +33,8 @@ import {
 // scripts/check-lifecycle-writes.mts.
 //
 //   M1 _loadEpoch               — user/track-change intent. Allocated only at
-//                                 pipeline entry points (playlist.ts playTrack +
-//                                 repeat-one, playback.ts handlers,
-//                                 transport.ts cancelInFlight + watchdog,
-//                                 demo/mode.ts); load functions only validate.
+//                                 pipeline entry points (listed at Load Epoch
+//                                 below); load functions only validate.
 //   M2 _activeLoadSessionId     — load invocation counter. Guest finalization
 //                                 checks this and an entry snapshot of
 //                                 transfer.localSessionId, but not M1, so a
@@ -66,7 +64,6 @@ let _automaticLoad = false;
 let _activeLoadSessionId = 0;
 let _isPlayLocked = false;
 let _playPreloadedInProgress = false;
-let _lastClearedQueueItemId: QueueItemId | null = null;
 
 // ─── PlayerNode ────────────────────────────────────────────────────
 
@@ -98,29 +95,13 @@ const _trackedAudioBuffers = new WeakSet<AudioBuffer>();
 let _decodedBufferTotal = 0;
 
 /** Track native PCM immediately after decode, even before publication. */
-export function trackDecodedAudioBufferForAdmission(buffer: AudioBuffer): void {
+export function trackDecodedAudioBuffer(buffer: AudioBuffer): void {
   if (_trackedAudioBuffers.has(buffer)) return;
   _trackedAudioBuffers.add(buffer);
   if (typeof WeakRef !== 'undefined') {
     _audioBufferRefs.push(new WeakRef(buffer));
   }
   _decodedBufferTotal++;
-}
-
-function estimateAudioBufferBytes(buffer: AudioBuffer): number {
-  const sampleRate =
-    Number.isFinite(buffer.sampleRate) && buffer.sampleRate > 0 ? buffer.sampleRate : 48_000;
-  const channels =
-    Number.isFinite(buffer.numberOfChannels) && buffer.numberOfChannels > 0
-      ? buffer.numberOfChannels
-      : 2;
-  const frames =
-    Number.isFinite(buffer.length) && buffer.length > 0
-      ? buffer.length
-      : Number.isFinite(buffer.duration) && buffer.duration > 0
-        ? buffer.duration * sampleRate
-        : 0;
-  return Math.ceil(frames * channels * Float32Array.BYTES_PER_ELEMENT);
 }
 
 export function liveAudioBufferCount(): { live: number; everSeen: number } {
@@ -137,50 +118,6 @@ export function liveAudioBufferCount(): { live: number; everSeen: number } {
   return { live, everSeen: _decodedBufferTotal };
 }
 
-/**
- * Best-effort PCM footprint still reachable from this browsing context.
- *
- * iOS can retain retired native AudioBuffers beyond the track switch that
- * dropped the app's strong reference. Admission checks include those WeakRef
- * survivors so a long session stops before stacking another large decode on
- * top of buffers WebKit has not reclaimed yet.
- */
-export function liveAudioBufferPcmBytes(exceptBuffer?: AudioBuffer): number {
-  const seen = new Set<AudioBuffer>();
-  let bytes = 0;
-
-  for (let i = _audioBufferRefs.length - 1; i >= 0; i--) {
-    const buffer = _audioBufferRefs[i].deref();
-    if (!buffer) {
-      _audioBufferRefs.splice(i, 1);
-      continue;
-    }
-    if (buffer === exceptBuffer) continue;
-    if (seen.has(buffer)) continue;
-    seen.add(buffer);
-    bytes += estimateAudioBufferBytes(buffer);
-  }
-
-  // WeakRef is not universal, and a just-created current buffer may not have
-  // been observable through the list in a test/browser implementation.
-  if (
-    _currentAudioBuffer &&
-    !isLargeAudioTrack(_currentAudioBuffer) &&
-    _currentAudioBuffer !== exceptBuffer &&
-    !seen.has(_currentAudioBuffer)
-  ) {
-    bytes += estimateAudioBufferBytes(_currentAudioBuffer);
-  }
-
-  return bytes;
-}
-
-/** PCM bytes held by the current strong AudioBuffer reference only. */
-export function currentAudioBufferPcmBytes(): number {
-  if (isLargeAudioTrack(_currentAudioBuffer)) return _currentAudioBuffer.bufferedPcmBytes;
-  return _currentAudioBuffer ? estimateAudioBufferBytes(_currentAudioBuffer) : 0;
-}
-
 export function setCurrentAudioBuffer(buf: FilePlaybackResource | null): void {
   const prev = _currentAudioBuffer;
   if (buf === prev) return;
@@ -191,7 +128,7 @@ export function setCurrentAudioBuffer(buf: FilePlaybackResource | null): void {
     bus.emit('player:buffer-changed');
   }
   if (buf && !isLargeAudioTrack(buf)) {
-    trackDecodedAudioBufferForAdmission(buf);
+    trackDecodedAudioBuffer(buf);
   }
 }
 
@@ -202,10 +139,11 @@ export function setCurrentAudioBuffer(buf: FilePlaybackResource | null): void {
 //
 // Allocation is restricted by scripts/check-lifecycle-writes.mts:
 // newLoadEpoch() may be called only at the outermost entry of a pipeline run:
-//   playlist.ts   playTrack + repeat-one ended-advance
-//   playback.ts   handlePlayMsg preload-match + storage:use-preloaded handler
-//   transport.ts  stopAllMedia({cancelInFlight}) + 15s navigator-lock-watchdog
-//   demo/mode.ts  loadDemoTrack entry
+//   playlist.ts   playTrack + repeat-one ended-advance + PRO authority cancel
+//   playback.ts   activatePreloadedTrack
+//   transport.ts  stopAllMedia({cancelInFlight}) + abortPlayLockOwner (15s
+//                 watchdog and stale-lock recovery)
+//   demo/mode.ts  loadDemoTrack
 // Load functions in decode.ts only validate the epoch; allocating inside a
 // load function would make it supersede itself after an asynchronous step.
 //
@@ -250,6 +188,11 @@ export function runAutomaticLoad<T>(action: () => T): T {
 export function keepAutomaticLoad<T>(action: () => T): () => T {
   const automatic = _automaticLoad;
   return () => runMarkedLoad(automatic, action);
+}
+
+/** Whether the queue goes on by itself in this call, and not because someone pressed. */
+export function isAutomaticLoad(): boolean {
+  return _automaticLoad;
 }
 
 function runMarkedLoad<T>(automatic: boolean, action: () => T): T {
@@ -370,49 +313,24 @@ export function setPlayPreloadedInProgress(v: boolean): void {
   _playPreloadedInProgress = v;
 }
 
-// ─── Last Cleared Track ────────────────────────────────────────────
-
-export function getLastClearedQueueItemId(): QueueItemId | null {
-  return _lastClearedQueueItemId;
-}
-
-export function setLastClearedQueueItemId(queueItemId: QueueItemId | null): void {
-  _lastClearedQueueItemId = queueItemId;
-}
-
 // ─── Failed Track Tracking ────────────────────────────────────────
 // Remembers which tracks failed to decode (timeout, corrupt, unsupported) so
 // we can skip them on auto-advance without looping forever.
 //
-// Queue entries use queueItemId so two occurrences of the same File or YouTube
-// video fail independently. Raw media outside the queue (for example demo
-// blobs) still uses browser object identity. File metadata is never identity.
+// The key is the playlist row (queueItemId), so two rows with the same file or
+// YouTube video fail independently. File metadata is never identity.
 //
-// Keys leave the Set in three cases:
-//   1. When every playlist track has failed (decode.ts counts the non-failed
-//      remainder) — we stop and reset for the next attempt.
+// Keys leave the Set in four cases:
+//   1. When nothing in the playlist can play (device-track-failure.ts counts the
+//      non-failed remainder; a repeating queue went once around) — we stop and
+//      reset for the next attempt.
 //   2. Once per row on a guest or a PRO participant, when the room moves on
 //      from it (forgetFailedTracksOnce), unless its format is refused.
 //   3. When the file is decoded after all (forgetTrackFailure).
+//   4. When the session is reset on leaving the room (network/peer.ts).
 // Otherwise they stay: a key naturally becomes irrelevant if the underlying
 // track is removed from the playlist (it still lives in the Set but nothing
 // will check for it).
-
-const _mediaTrackKeys = new WeakMap<Blob, string>();
-let _nextTrackIdentity = 1;
-
-function identityKey<T extends object>(map: WeakMap<T, string>, value: T, prefix: string): string {
-  let key = map.get(value);
-  if (!key) {
-    key = `${prefix}:${_nextTrackIdentity++}`;
-    map.set(value, key);
-  }
-  return key;
-}
-
-export function getTrackKeyFromFileForTests(file: File | Blob | null | undefined): string | null {
-  return file ? identityKey(_mediaTrackKeys, file, 'media') : null;
-}
 
 export function getTrackKeyFromItem(item: PlaylistItem | null | undefined): string | null {
   if (!item) return null;

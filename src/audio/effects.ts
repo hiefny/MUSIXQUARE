@@ -8,7 +8,7 @@
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { t } from '../i18n/index.ts';
-import { getState, setState } from '../core/state.ts';
+import { getState, setState, SETTINGS_SYNC_STORAGE_KEY } from '../core/state.ts';
 import { MSG } from '../core/constants.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import {
@@ -44,9 +44,10 @@ import {
 } from './engine.ts';
 import { rampParam, setCrossFade, getFullRangeFrequency, clampFilterFrequency } from './helpers.ts';
 import { showToast } from '../ui/toast.ts';
-import { hasRoomCapability } from '../rooms/authority.ts';
+import { hasRoomCapability, isHostBroadcast } from '../rooms/authority.ts';
 import { showRoomCapabilityRequired } from '../rooms/permission-feedback.ts';
 import {
+  EQ_PRESETS,
   RAMP_TIME,
   SUB_FREQ_MIN,
   SUB_FREQ_MAX,
@@ -89,10 +90,7 @@ export async function applySettings(deferReverbImpulse = false): Promise<void> {
   const virtualBass = getState('audio.virtualBass');
   const exciterOn = getState('audio.exciter');
   const eqValues = getState('audio.eqValues');
-  const userPreampGain = getState('audio.userPreampGain');
   const channelMode = getState('audio.channelMode');
-  const isSurroundMode = getState('audio.isSurroundMode');
-  const surroundChannelIndex = getState('audio.surroundChannelIndex');
   const subFreq = getState('audio.subFreq');
 
   // Reverb pre-delay is a DelayNode, so a change applies instantly without
@@ -147,11 +145,11 @@ export async function applySettings(deferReverbImpulse = false): Promise<void> {
 
   // Preamp
   const pre = getPreamp();
-  if (pre) rampParam(pre.gain, userPreampGain * compensation, RAMP_TIME);
+  if (pre) rampParam(pre.gain, compensation, RAMP_TIME);
 
   // Virtual Bass. A reconnected input starts while the gain is still 0; the
   // ramp waits a few ms so the filters' and compressors' onset stays masked.
-  const isWooferRole = channelMode === 2 || (isSurroundMode && surroundChannelIndex === 3);
+  const isWooferRole = channelMode === 2;
   const vbg = getVbGain();
   if (vbg) {
     const targetGain = isWooferRole ? 0 : virtualBass;
@@ -336,7 +334,6 @@ export function resetEQ(): void {
   const eqNodes = getEqNodes();
   const count = eqNodes?.length ? eqNodes.length : 5;
   setState('audio.eqValues', Array(count).fill(0));
-  setState('audio.userPreampGain', 1.0);
   eqNodes?.forEach((node) => rampParam(node.gain, 0, RAMP_TIME));
   applySettingsAsync();
 }
@@ -350,10 +347,6 @@ function setStereoWidth(val: number): void {
   applySettingsAsync();
 }
 
-export function resetStereoWidth(): void {
-  setStereoWidth(100);
-}
-
 // ─── Virtual Bass ──────────────────────────────────────────────────
 
 function setVirtualBass(val: number): void {
@@ -363,14 +356,12 @@ function setVirtualBass(val: number): void {
   applySettingsAsync();
 }
 
-export function resetVirtualBass(): void {
-  setVirtualBass(0);
-}
-
-function detectRoomReverbPreset(state: RoomEffectsState['reverb']): string {
+/** The preset whose values these are: 'off', a named one, or 'advanced'. */
+export function detectRoomReverbPreset(state: RoomEffectsState['reverb']): string {
   if (state.mixPercent === 0 && state.lowCutPercent === 0 && state.highCutPercent === 0) {
     return 'off';
   }
+  // Slider values and percentages can carry a rounding drift.
   const near = (left: number, right: number) => Math.abs(left - right) < 0.01;
   for (const [name, preset] of Object.entries(REVERB_PRESETS)) {
     if (
@@ -386,13 +377,10 @@ function detectRoomReverbPreset(state: RoomEffectsState['reverb']): string {
   return 'advanced';
 }
 
-function detectRoomEqPreset(bands: readonly number[]): string {
+/** The preset whose band gains these are: 'off', a named one, or 'advanced'. */
+export function detectRoomEqPreset(bands: readonly number[]): string {
   if (bands.every((band) => band === 0)) return 'off';
-  const presets: Record<string, readonly number[]> = {
-    bright: [0, -2, 0, 4, 6],
-    warm: [5, 3, 0, -2, -3],
-  };
-  for (const [name, preset] of Object.entries(presets)) {
+  for (const [name, preset] of Object.entries(EQ_PRESETS)) {
     if (preset.every((band, index) => band === bands[index])) return name;
   }
   return 'advanced';
@@ -415,8 +403,6 @@ export function captureRoomEffectsState(): RoomEffectsState {
   };
   return parseRoomEffectsState(candidate) ?? createDefaultRoomEffectsState();
 }
-
-const SETTINGS_SYNC_STORAGE_KEY = 'musixquare-settings-sync';
 
 interface SettingsAuthorityCache {
   roomKey: string;
@@ -951,41 +937,27 @@ function handleSettingsSyncPublishLocal(complete = false): void {
   publishLocalSettingsAuthority(complete ? 'all' : []);
 }
 
-function handleSetVirtualEffects(state: {
-  bass: boolean;
-  treble: boolean;
-  surround: boolean;
-}): void {
-  if (
-    !state ||
-    typeof state.bass !== 'boolean' ||
-    typeof state.treble !== 'boolean' ||
-    typeof state.surround !== 'boolean'
-  ) {
-    return;
-  }
+function handleDisableVirtualEffects(): void {
   if (!canAdjustLocalRoomEffects()) {
     rejectSynchronizedRoomEffectsControl();
     return;
   }
 
-  const nextWidth = state.surround ? 1.2 : 1;
-  const nextBass = state.bass ? 0.6 : 0;
   const changed =
-    getState('audio.stereoWidth') !== nextWidth ||
-    getState('audio.virtualBass') !== nextBass ||
-    getState('audio.exciter') !== state.treble;
+    getState('audio.stereoWidth') !== 1 ||
+    getState('audio.virtualBass') !== 0 ||
+    getState('audio.exciter');
 
   if (changed) {
-    setState('audio.stereoWidth', nextWidth);
-    setState('audio.virtualBass', nextBass);
-    setState('audio.exciter', state.treble);
+    setState('audio.stereoWidth', 1);
+    setState('audio.virtualBass', 0);
+    setState('audio.exciter', false);
     applySettingsAsync();
   }
 
-  bus.emit('ui:sync-surround', state.surround);
-  bus.emit('ui:sync-vbass', state.bass);
-  bus.emit('ui:sync-exciter', state.treble);
+  bus.emit('ui:sync-surround', false);
+  bus.emit('ui:sync-vbass', false);
+  bus.emit('ui:sync-exciter', false);
   if (changed && isSettingsSyncEnabled()) publishLocalSettingsAuthority();
 }
 
@@ -1288,7 +1260,7 @@ function registerSettingsSyncBusHandlers(): void {
   // EventBus stores stable callbacks in Sets, so this is safe both at module
   // load and from initEffectsHandlers after a test/application bus reset.
   bus.on('settings-sync:publish-local', handleSettingsSyncPublishLocal);
-  bus.on('audio:set-virtual-effects', handleSetVirtualEffects);
+  bus.on('audio:disable-virtual-effects', handleDisableVirtualEffects);
   bus.on('state:setup.sessionStarted', handleSettingsSyncSessionStarted);
   bus.on('state:room.context', handleSettingsSyncRoomContextChanged);
   bus.on('network:peer-connected', handleSettingsSyncPeerConnected);
@@ -1310,18 +1282,9 @@ registerSettingsSyncBusHandlers();
 
 // ─── Network Protocol Handlers ──────────────────────────────────
 
-/**
- * Reject broadcast frames not arriving via hostConn. Settings snapshots flow
- * host→guest only. A raw frame received by the host, or by a guest from any
- * connection other than `hostConn`, is not an authorized broadcast.
- */
-function isHostBroadcast(conn: DataConnection | undefined): boolean {
-  const hostConn = getState('network.hostConn');
-  return !!hostConn && conn === hostConn;
-}
-
 function handleSettingsSyncSnapshot(data: Record<string, unknown>, conn?: DataConnection): void {
   if (!usesStandardSettingsSyncTransport()) return;
+  // Settings snapshots flow host→guest only.
   if (!isHostBroadcast(conn)) return;
   const epoch = Number(data.epoch);
   const sequence = Number(data.sequence);
@@ -1390,7 +1353,7 @@ function handlePublishSettingsSyncSnapshot(
 ): void {
   if (!usesStandardSettingsSyncTransport()) return;
   if (getState('network.hostConn')) return;
-  if (!verifyOperator(conn, data, 'effects.control')) {
+  if (!verifyOperator(conn, 'effects.control')) {
     log.warn(`[Effects] Rejected settings authority publish from non-controller: ${conn?.peer}`);
     return;
   }

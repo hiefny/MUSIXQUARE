@@ -12,8 +12,8 @@ import { t } from '../i18n/index.ts';
 import { getState, setState } from '../core/state.ts';
 import {
   MSG,
-  MANUAL_SYNC_OFFSET_LIMIT_MS,
-  MANUAL_SYNC_OFFSET_LIMIT_SEC,
+  clampManualSyncOffset,
+  clampManualSyncOffsetMs,
   PLAYBACK_STATE,
   type PlaybackActivityValue,
   type PlaybackModeValue,
@@ -100,7 +100,6 @@ function resetSoftFileResyncState(): void {
 
 function resetSyncClockRuntime(): void {
   _fileSyncAttemptGeneration += 1;
-  setState('sync.lastLatencyMs', 0);
   setState('sync.latencyHistory', []);
   resetClockState();
   _syncPingCounter = 0;
@@ -114,21 +113,8 @@ function resetSyncClockRuntime(): void {
   clearManagedTimer('sync-youtube-nudge-apply');
 }
 
-/**
- * Get the total sync offset in milliseconds.
- */
-export function getTotalSyncOffsetMs(): number {
-  const localOffset = getState('sync.localOffset');
-  return Math.round(localOffset * 1000);
-}
-
 function getActiveManualOffsetPath(): 'sync.localOffset' | 'sync.youtubeLocalOffset' {
   return isPlaybackModeYouTube() ? 'sync.youtubeLocalOffset' : 'sync.localOffset';
-}
-
-function clampManualSyncOffset(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.max(-MANUAL_SYNC_OFFSET_LIMIT_SEC, Math.min(MANUAL_SYNC_OFFSET_LIMIT_SEC, value));
 }
 
 function hasManualSyncEndpoint(): boolean {
@@ -213,11 +199,7 @@ function adjustYouTubeSync(val: number): void {
 function setManualSyncOffsetMs(ms: number): void {
   // The editor is intentionally integer-only. Normalize again at this trust
   // boundary so synthetic bus callers cannot store fractional milliseconds.
-  const boundedMs = Math.max(
-    -MANUAL_SYNC_OFFSET_LIMIT_MS,
-    Math.min(MANUAL_SYNC_OFFSET_LIMIT_MS, Math.round(ms)),
-  );
-  const nextOffset = boundedMs / 1000;
+  const nextOffset = clampManualSyncOffsetMs(Math.round(ms)) / 1000;
 
   if (isPlaybackModeYouTube()) {
     setYouTubeManualSyncOffset(nextOffset, true);
@@ -587,41 +569,24 @@ async function maybeSoftResyncFile(
 function handleSyncPing(data: Record<string, unknown>, conn: DataConnection): void {
   recordPeerHeartbeat(conn);
 
-  // 2. Reply with SYNC_PONG including host time + playback state
+  // Reply with SYNC_PONG including host time + playback state
   if (!conn?.open) return;
-  const hostTime = Date.now(); // Capture BEFORE async import
+  const hostTime = Date.now();
   const playbackState = getSyncPongPlaybackState();
   const isFilePlaying = playbackState.mode === 'file' && playbackState.activity === 'playing';
   const position = getSafeSyncPongPosition(isFilePlaying);
 
-  if (isFilePlaying) {
-    if (conn.open) {
-      try {
-        conn.send(
-          createSyncPongPayload({
-            pingId: data.pingId,
-            hostTime,
-            position,
-            playbackState,
-          }),
-        );
-      } catch {
-        /* closed */
-      }
-    }
-  } else {
-    try {
-      conn.send(
-        createSyncPongPayload({
-          pingId: data.pingId,
-          hostTime,
-          position,
-          playbackState,
-        }),
-      );
-    } catch {
-      /* closed */
-    }
+  try {
+    conn.send(
+      createSyncPongPayload({
+        pingId: data.pingId,
+        hostTime,
+        position,
+        playbackState,
+      }),
+    );
+  } catch {
+    /* closed */
   }
 }
 
@@ -675,7 +640,6 @@ async function handleSyncPong(data: Record<string, unknown>, conn?: DataConnecti
   const updated = [...latencyHistory, ms];
   if (updated.length > 10) updated.shift();
   setState('sync.latencyHistory', updated);
-  setState('sync.lastLatencyMs', Math.min(...updated));
   bus.emit('sync:latency-update', ms);
 
   // 3. File mode drift correction OR initial-bootstrap kickoff.

@@ -25,11 +25,12 @@
  *   (font-prefetch-samples.ts) in idle slices, a few faces per batch, within a
  *   face and byte budget per page load, so new text in those characters draws
  *   without a swap. A batch runs only once the family's sheet is declared and
- *   counts against the budget only when it drew a face. It reads faces only
- *   inside idle slices, and finds a shard's face by its place in the sheet. It
- *   is skipped on data saver, 2G or offline, pauses while the page is hidden,
- *   and follows a language change. It only asks FontFaceSet.load(); the
- *   service worker stays the only writer of CacheStorage.
+ *   counts against the budget unless no face matched it; one whose download
+ *   failed still counts. It reads faces only inside idle slices, and finds a
+ *   shard's face by its place in the sheet. It is skipped on data saver, 2G or
+ *   offline, pauses while the page is hidden, and follows a language change. It
+ *   only asks FontFaceSet.load(); the service worker stays the only writer of
+ *   CacheStorage.
  *
  * Every sheet but a Han family's loads at once. Each of the four CJK
  * families draws Han, and the browser draws a character with the first

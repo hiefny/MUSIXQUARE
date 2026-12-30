@@ -23,11 +23,9 @@ export const EN_PLURAL_MESSAGES = {
   'toast.deleted_tracks': { one: 'Deleted {{count}} track' },
   'toast.copied_tracks': { one: 'Copied {{count}} track' },
   'toast.moved_tracks': { one: 'Moved {{count}} track' },
-  'toast.unsupported_files_excluded': { one: 'Unsupported file skipped: {{count}}' },
   'dialog.file_drop.message': { one: 'Add {{count}} file?' },
-  'dialog.file_drop.unsupported_notice': {
-    one: "{{count}} unsupported file won't be added.",
-  },
+  'dialog.file_drop.supported_message': { one: 'Add {{count}} supported file?' },
+  'dialog.files_not_added.title': { one: "{{count}} file couldn't be added" },
   'dialog.return_home_uploads': { one: '{{count}} track still uploading will be cancelled.' },
   'pro.join_rate_limited': {
     one: 'Too many join attempts\nTry again in {{count}} minute',

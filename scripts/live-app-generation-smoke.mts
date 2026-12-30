@@ -15,7 +15,6 @@ export const APP_GENERATION_POLL_MS = 1_500;
 export const REQUIRED_CONSECUTIVE_GENERATION_READS = 3;
 export const APP_INDEX_MAX_BYTES = 512 * 1024;
 export const APP_ASSET_MAX_BYTES = 2 * 1024 * 1024;
-export const APP_MAIN_ASSET_MAX_BYTES = APP_ASSET_MAX_BYTES;
 
 const DIST_DIRECTORY = resolve('dist');
 const HASHED_MAIN_ASSET_RE = /^\/assets\/main-[A-Za-z0-9_-]{8}\.js$/u;
@@ -370,20 +369,6 @@ export async function expectedMainScript({
   return mainScript;
 }
 
-export async function expectedMainAsset({
-  mainScript,
-  read = readFile,
-}: {
-  mainScript: string;
-  read?: BinaryRead;
-}): Promise<{ byteLength: number; sha256: string }> {
-  if (!HASHED_MAIN_ASSET_RE.test(mainScript)) {
-    throw new Error('expected main script is not a canonical hashed asset path');
-  }
-  const { byteLength, sha256 } = await candidateAssetIdentity(mainScript, read);
-  return { byteLength, sha256 };
-}
-
 function sanitizeDiagnostic(value: string): string {
   return value
     .replace(/\beyJ[A-Za-z0-9._-]+\b/gu, '[redacted-token]')
@@ -564,16 +549,6 @@ export async function readPublicAsset({
     contentType,
     ...(await digestBoundedBody(response, APP_ASSET_MAX_BYTES)),
   };
-}
-
-export async function readPublicMainAsset({
-  mainScript,
-  timeoutMs,
-}: {
-  mainScript: string;
-  timeoutMs: number;
-}): Promise<AppAssetReadResult> {
-  return readPublicAsset({ assetUrl: mainScript, timeoutMs });
 }
 
 export async function verifyPublicAppGeneration({

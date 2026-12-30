@@ -440,6 +440,7 @@ paths:
       description: |
         Requires playback:control. Advance inside a YouTube aggregate first, then advance to the next top-level item under the current repeat and shuffle settings.
         When the room does not have the aggregate's video list, it advances to the next top-level item directly.
+        While one item repeats and there is no next item, the current media starts again from its beginning.
         While shuffle is enabled, the videos inside an aggregate also follow a shuffled order: it starts at the selected video, and every other video follows once.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
@@ -1628,6 +1629,7 @@ components:
           maxLength: 255
           description: |
             Any audio/ type or application/ogg, in upper or lower case and without parameters such as ;codecs=opus.
+            Playlist, MIDI, Windows Media and RealAudio types are refused, because no supported browser plays them.
             Send WebM audio as audio/webm, not video/webm. application/octet-stream is accepted only when name ends in
             .mp3, .wav, .flac, .m4a, .aac, .ogg, .oga, .opus, .webm, .aif, .aiff or .caf.
             Any other value returns 400 INVALID_REQUEST.

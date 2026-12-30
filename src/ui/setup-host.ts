@@ -38,8 +38,6 @@ import {
   setupShowAutoJoinArea,
   setupShowCodeArea,
   setupShowWelcome,
-  setupShowRoleArea,
-  setupHighlightJoinRole,
   setupSetHostError,
   setupSetCode,
   setupRenderActions,
@@ -137,11 +135,9 @@ export function startHostFlow(options?: {
   // before the "Start" tap, so a ready player exists for the gesture-bound
   // bounce in startSessionFromHost(). No-op off iOS / in C mode.
   precreateYouTubePlayer();
-  // Role selection is not exposed in the current setup, so default hosts to
-  // the center speaker while keeping the existing role-area state coherent.
+  // A host starts as the center speaker; the role is chosen in the room.
   try {
     selectStandardChannelButton(DEFAULT_SETUP_ROLE);
-    setupHighlightJoinRole(DEFAULT_SETUP_ROLE);
   } catch (e) {
     log.warn(e);
   }
@@ -154,7 +150,6 @@ export function startHostFlow(options?: {
     setupShowAutoJoinArea(false);
     setupShowCodeArea(false);
     setupShowWelcome(false);
-    setupShowRoleArea(false);
     const sliderArea = setupEl('ob-slider-area');
     if (sliderArea) sliderArea.hidden = true;
   });
@@ -181,7 +176,6 @@ async function proceedToHostCode(mode: number, start = false): Promise<string | 
   }
 
   animateTransition(() => {
-    setupShowRoleArea(false);
     setupShowCodeArea(true);
   });
   // After the step's transition is batched (Retry batches none before

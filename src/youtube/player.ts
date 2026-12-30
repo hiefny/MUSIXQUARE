@@ -88,6 +88,7 @@ import {
   YT_AUTO_SYNC_MS,
   STAGE2_RENDEZVOUS_BROADCAST_MS,
   TRACK_TRANSITION_RENDEZVOUS_MS,
+  PREV_TRACK_RESTART_RETRY_SEC,
   PREV_TRACK_RESTART_THRESHOLD_SEC,
   BROADCAST_SYNC_MIN_INTERVAL_MS,
   IMMEDIATE_ACTION_COOLDOWN_MS,
@@ -546,6 +547,7 @@ import {
   isCanonicalYouTubeManualOffsetEndpoint,
   isStandardHostYouTubeManualOffsetEndpoint,
   isStandardHostYouTubeEndHoldActive,
+  clampYouTubeTime,
   isStandardHostYouTubeLocalStartPending,
   PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER,
   readProCoordinatorYouTubeNudgePlaying,
@@ -752,8 +754,8 @@ function getYouTubeZeroStartPlatform(): YouTubeZeroStartPlatform {
 }
 
 function getYouTubeZeroStartRole(): 'host' | 'guest' {
-  const room = getRoomContext();
-  if (room.kind === 'pro') return room.role === 'coordinator' ? 'host' : 'guest';
+  // A PRO room has no leading device, though its devices carry the local role 'host'.
+  if (getRoomContext().kind === 'pro') return 'guest';
   return getState('network.appRole') === 'guest' ? 'guest' : 'host';
 }
 
@@ -799,14 +801,6 @@ function sendYouTubeZeroStartToHost(message: YouTubeZeroStartWireMessage): boole
   const conn = getState('network.hostConn');
   if (getRoomContext().kind === 'standard' && getState('network.isConnecting')) return false;
   return !!conn?.open && safeSend(conn, message);
-}
-
-function clampZeroStartTarget(seconds: number, duration: number): number {
-  if (!Number.isFinite(seconds)) return 0;
-  if (Number.isFinite(duration) && duration > 0) {
-    return Math.max(0, Math.min(seconds, duration));
-  }
-  return Math.max(0, seconds);
 }
 
 let youtubeAutoSyncGeneration = 0;
@@ -2032,7 +2026,7 @@ export function stopYouTubeMode(opts?: { silent?: boolean }): void {
   // Full reset of guest-side sync module state (rendezvous flag, host
   // snapshot, drift-correction cooldown, ad detection, rendezvous timers).
   // Without this, a mid-rendezvous mode exit would leak timers, leave
-  // rendezvousInProgress=true (blocking next rendezvous), leave
+  // a rendezvous in progress (blocking the next one), leave
   // autoSyncUntil pinned to a future timestamp (blocking drift correction),
   // and leave lastHostSnapshot pointing to stale host-clock data.
   // Static import is safe: sync.ts does not import from player.ts.
@@ -2210,6 +2204,33 @@ function navigateSubVideo(
   callback(false);
 }
 
+/** The video that Previous started again last. A seek since then ends it. */
+let _previousRestart: { queueItemId: QueueItemId | null; subIndex: number; atMs: number } | null =
+  null;
+
+function notePreviousRestart(): void {
+  _previousRestart = {
+    queueItemId: getCurrentQueueItemId(),
+    subIndex: getState('youtube.currentSubIndex'),
+    atMs: performance.now(),
+  };
+}
+
+/** Previous has just started this video again, but it is further on than it can have played since. */
+function hasMissedPreviousRestart(positionSeconds: number): boolean {
+  if (
+    _previousRestart?.queueItemId !== getCurrentQueueItemId() ||
+    _previousRestart.subIndex !== getState('youtube.currentSubIndex')
+  ) {
+    return false;
+  }
+  const elapsedSeconds = (performance.now() - _previousRestart.atMs) / 1000;
+  return (
+    elapsedSeconds <= PREV_TRACK_RESTART_RETRY_SEC &&
+    positionSeconds > elapsedSeconds + PREV_TRACK_RESTART_THRESHOLD_SEC
+  );
+}
+
 // ─── Init ──────────────────────────────────────────────────────────
 
 /**
@@ -2253,6 +2274,7 @@ function isYouTubeRoomPauseUnreported(): boolean {
 }
 
 function seekYouTubeFromApp(player: YouTubePlayerInstance, requestedSeconds: number): void {
+  _previousRestart = null;
   // The room takes a live's position from this device, so one that others may
   // not hold yet becomes the live's present here.
   const seconds = isYouTubeLive(player)
@@ -2485,11 +2507,11 @@ export function initYouTube(): void {
     }
     if (context.role === 'guest') {
       const requestedOffset = getState('sync.youtubeLocalOffset') || 0;
-      const localTarget = clampZeroStartTarget(canonicalPositionSec + requestedOffset, duration);
+      const localTarget = clampYouTubeTime(canonicalPositionSec + requestedOffset, duration);
       zeroStartAppliedGuestOffset = localTarget - canonicalPositionSec;
       return localTarget;
     }
-    return clampZeroStartTarget(canonicalPositionSec, duration);
+    return clampYouTubeTime(canonicalPositionSec, duration);
   };
 
   setYouTubeScheduledStartTimelineReader(getYouTubeZeroStartPendingCanonicalPosition);
@@ -2517,9 +2539,9 @@ export function initYouTube(): void {
         return toCanonicalYouTubeTime(localPositionSec, duration);
       }
       if (context.role === 'guest') {
-        return clampZeroStartTarget(localPositionSec - zeroStartAppliedGuestOffset, duration);
+        return clampYouTubeTime(localPositionSec - zeroStartAppliedGuestOffset, duration);
       }
-      return clampZeroStartTarget(localPositionSec, duration);
+      return clampYouTubeTime(localPositionSec, duration);
     },
     onPrepareSelection: (selection) => {
       // Repeat-one reuses the queue item, video and iframe. An accepted PREPARE
@@ -3688,9 +3710,16 @@ export function initYouTube(): void {
 
     // Special "restart" case: if we've played past the threshold, prev
     // restarts the current track instead of jumping to the previous sub-video.
+    // One that cannot go back to its start would do so with every press.
     const { passesFailure, ...step } = options;
     try {
-      if (!passesFailure && readCanonicalYouTubeTime(player) > PREV_TRACK_RESTART_THRESHOLD_SEC) {
+      const position = readCanonicalYouTubeTime(player);
+      if (
+        !passesFailure &&
+        position > PREV_TRACK_RESTART_THRESHOLD_SEC &&
+        !hasMissedPreviousRestart(position)
+      ) {
+        notePreviousRestart();
         scheduleYtAutoSync(0, { freshStart: true });
         callback(true);
         return;
@@ -4632,7 +4661,7 @@ export function initYouTube(): void {
 
   // A video title that arrives after its video was selected replaces the
   // playlist's name. A title that the player or the host has given stays. The
-  // position itself comes later on a device whose player is still loading.
+  // position itself comes with the load, after the track was selected.
   const showArrivedVideoTitle = (): void => {
     const item = getQueueItemById(getCurrentQueueItemId());
     const currentTrackMeta = getState('player.currentTrackMeta');

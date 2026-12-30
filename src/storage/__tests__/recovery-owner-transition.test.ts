@@ -37,7 +37,7 @@ import {
   claimPlaybackOwner,
   createSystemAudioTrackMeta,
   createYouTubeTrackMetaForTests,
-  getPlaybackOwnership,
+  isExternalOwner,
   releasePlaybackOwner,
   setPlaybackFilePaused,
 } from '../../player/ownership.ts';
@@ -278,7 +278,7 @@ it('ignores a previously issued FILE_START response during system audio and acce
   expect(await awaitTrustedSystemAudioReceptionBoundary('stereo')).toBe(true);
 
   await receiver.deliver(JSON.stringify({ type: MSG.SYSTEM_AUDIO_STOP }), 'control');
-  expect(getPlaybackOwnership().isExternalOwner).toBe(false);
+  expect(isExternalOwner()).toBe(false);
   await receiver.deliver(frames.start, 'control');
   for (const frame of frames.chunks) await receiver.deliver(frame, 'bulk');
   const restored = await readStoredFile(A, file.name, false, sid);
@@ -360,7 +360,7 @@ it.each([0, 1])(
     await pending;
     expect(sender.bulk.sent).toHaveLength(1 + stopAfterChunks); // START plus admitted chunks
     expect(getState('files.current')?.blob).toBe(file);
-    expect(getPlaybackOwnership().isExternalOwner).toBe(false);
+    expect(isExternalOwner()).toBe(false);
 
     // The retired operation cannot resume, but a new recovery request may.
     sender.bulk.onSend = undefined;

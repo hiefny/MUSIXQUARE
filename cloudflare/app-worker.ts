@@ -1,7 +1,11 @@
 // MUSIXQUARE-authored file: AGPLv3 section 7 terms are in ADDITIONAL_TERMS.md; trademark use is addressed separately in TRADEMARKS.md.
 // Resource owner: RO-09, RO-25 (owner-transfer saga row and Developer API
 // authority fence row; see docs/design/resource-ownership-registry.md).
-import { PRO_CLAIM_MARKER } from './pro-room-crypto.ts';
+import {
+  base64UrlEncode as bytesToBase64Url,
+  constantTimeEqual,
+  PRO_CLAIM_MARKER,
+} from './pro-room-crypto.ts';
 import {
   DEVELOPER_KEY_DIGEST_VERSION,
   developerKeyDigestInput,
@@ -16,7 +20,6 @@ import {
 } from './room-service-routes.ts';
 import {
   PRO_ROOM_FACADE_PREFIX,
-  PRO_ENTRY_POLICY_HEADERS,
   proRoomPath,
   matchProRoomFacade,
 } from './pro-room-session-contract.ts';
@@ -71,6 +74,8 @@ import {
 import { isValidPeerId } from './signaling-protocol.ts';
 import { clientAddressPrefix } from './standard-room-pin-membership.ts';
 import {
+  ADMIN_ANNOUNCEMENT_HISTORY_LIMIT,
+  ADMIN_ANNOUNCEMENT_ID_RE,
   consumeAbuseRateLimit,
   consumeAbuseRateLimitPair,
   readAdminAnnouncementControl,
@@ -79,6 +84,7 @@ import {
   readCachedServiceMaintenance,
   readServiceMaintenance,
   readServiceMaintenanceHistory,
+  lastServiceMaintenanceReadFailure,
   readStatusNoteControl,
   reportLiveAppBuild,
   serviceMaintenancePreviewResponse,
@@ -132,6 +138,7 @@ import {
 import { canonicalStatusNoteMessage, STATUS_NOTE_MESSAGE_MAX_LENGTH } from './status-note-text.ts';
 import { accountNicknameKey, normalizeAccountNickname } from './account-nickname.ts';
 import {
+  languageFromAlias,
   LANGUAGE_OPTIONS,
   localizedAboutPath,
   localizedAboutEntryPath,
@@ -153,6 +160,7 @@ import {
   handleProGrantAdminRequest,
   handleProGrantPublicRequest,
   hasReservedProGrantAllocation,
+  isProRoomOwnerEntitlementBackfillComplete,
   markProRoomOwnerEntitlementBackfillComplete,
   canOrphanProRoomOwnerEntitlement,
   orphanProRoomOwnerEntitlement,
@@ -280,35 +288,10 @@ export interface AppConfiguredBindings {
 }
 
 interface AppEnv extends Partial<AppConfiguredBindings> {
-  ADMIN_METRICS_DB?: D1Database;
-  MUSIXQUARE_ADMIN_CONFIG?: AppKvNamespace;
-  ADMIN_PASSWORD?: string;
-  ADMIN_SESSION_SECRET?: string;
-  ALLOW_UNGUARDED_PAID_APIS?: string;
-  CAPABILITY_HMAC_SECRET?: string;
-  CAPABILITY_POW_DIFFICULTY?: string;
-  CAPABILITY_POW_TTL?: string;
-  CAPABILITY_SECRET?: string;
-  CAPABILITY_TTL?: string;
-  CF_TURN_API_TOKEN?: string;
-  CF_TURN_KEY_ID?: string;
-  CF_TURN_TTL?: string;
-  CLOUDFLARE_API_TOKEN?: string;
-  CLOUDFLARE_CALLS_API_TOKEN?: string;
-  CLOUDFLARE_CALLS_APP_ID?: string;
-  CLOUDFLARE_CALLS_APP_SECRET?: string;
   CLOUDFLARE_REALTIME_API_TOKEN?: string;
   CLOUDFLARE_REALTIME_APP_ID?: string;
-  CLOUDFLARE_REALTIME_APP_SECRET?: string;
-  CLOUDFLARE_SFU_API_TOKEN?: string;
-  CLOUDFLARE_SFU_APP_ID?: string;
-  CLOUDFLARE_SFU_APP_SECRET?: string;
-  CLOUDFLARE_TURNSTILE_SECRET_KEY?: string;
-  CLOUDFLARE_TURNSTILE_SITE_KEY?: string;
   CLOUDFLARE_TURN_API_TOKEN?: string;
   CLOUDFLARE_TURN_KEY_ID?: string;
-  CORS_ALLOWED_ORIGINS?: string;
-  DISABLE_TURNSTILE?: string;
   MXQR_ADMIN_PASSWORD?: string;
   MXQR_ADMIN_SESSION_SECRET?: string;
   MXQR_ALLOW_UNGUARDED_PAID_APIS?: string;
@@ -323,12 +306,9 @@ interface AppEnv extends Partial<AppConfiguredBindings> {
   MXQR_TURNSTILE_ALLOWED_HOSTNAMES?: string;
   SORO_RSS_URL?: string;
   TRUSTED_CORS_ORIGINS?: string;
-  TURNSTILE_ALLOWED_HOSTNAMES?: string;
-  TURNSTILE_DISABLED?: string;
   TURNSTILE_SECRET_KEY?: string;
   TURNSTILE_SITE_KEY?: string;
   YOUTUBE_API_KEY?: string;
-  YOUTUBE_DATA_API_KEY?: string;
   YOUTUBE_REGION_CODE?: string;
   YOUTUBE_RELEVANCE_LANGUAGE?: string;
 }
@@ -441,13 +421,9 @@ const SORO_RSS_DEFAULT_URL = 'https://app.trysoro.com/api/rss/a07c133f-e3b9-401e
 const SORO_RSS_BACKUP_KEY = 'soro-rss-latest-good.xml';
 const SORO_RSS_BACKUP_META_KEY = 'soro-rss-latest-good.meta.json';
 const SORO_HIDDEN_SLUGS_KEY = 'soro-hidden-slugs.json';
-const ADMIN_ANNOUNCEMENT_KEY = 'admin-announcement.json';
-const ADMIN_ANNOUNCEMENT_HISTORY_KEY = 'admin-announcement-history.json';
-const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
-const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 const ADMIN_MAINTENANCE_PREVIEW_PATH = '/admin/maintenance-preview';
 const ADMIN_STATUS_NOTE_PATH = '/api/admin/status-note';
-const ADMIN_ASSET_VERSION = '9.0.889';
+const ADMIN_ASSET_VERSION = '9.0.890';
 const SORO_RSS_MAX_BYTES = 20 * 1024 * 1024;
 const SORO_RSS_FETCH_TIMEOUT_MS = 2500;
 const SORO_BACKGROUND_REFRESH_MIN_INTERVAL_MS = 5 * 60 * 1000;
@@ -480,12 +456,6 @@ const CUSTOM_NOT_FOUND_HEADERS = Object.freeze({
   'X-Robots-Tag': 'noindex, nofollow',
 });
 const APP_LANGUAGE_CODES = new Set<string>(LANGUAGE_OPTIONS.map(({ code }) => code));
-const LEGACY_APP_LANGUAGE_ALIASES: Readonly<Record<string, LanguageCode>> = {
-  in: 'id',
-  iw: 'he',
-  no: 'nb',
-  tl: 'fil',
-};
 const EVENT_CAMPAIGN_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 const EVENT_PAGE_ASSET_PATH = '/events/index.html';
 // Listed in public/robots.txt.
@@ -521,6 +491,13 @@ const ADMIN_PRO_ROOM_DELETE_PATH_RE = /^\/api\/admin\/pro-rooms\/(0\d{5})$/;
 const ADMIN_DEVELOPER_API_KEY_PATH_RE =
   /^\/api\/admin\/pro-rooms\/(0\d{5})\/api-keys(?:\/([A-Za-z0-9_-]{16}))?$/;
 const ADMIN_PRO_ROOM_CODE_RE = /^0\d{5}$/;
+/** Why a suspended room is suspended. This is the only list; every reader asks it. */
+const PRO_ROOM_SUSPENSION_REASONS = Object.freeze([
+  'operator_suspended',
+  'owner_account_deleted',
+  'ownership_transfer_pending',
+] as const);
+type ProRoomSuspensionReason = (typeof PRO_ROOM_SUSPENSION_REASONS)[number];
 const ADMIN_PRO_ROOM_REGISTRY_TABLE = 'mxqr_pro_room_registry';
 const ADMIN_PRO_ROOM_GENERATION_HISTORY_TABLE = 'mxqr_pro_room_generation_history';
 const ADMIN_PRO_ROOM_GENERATION_ALLOCATION_TABLE = 'mxqr_pro_room_generation_allocations';
@@ -898,20 +875,26 @@ function withFacadeProRoomCookies(response: Response, roomCode: string) {
   });
 }
 
+function readProRoomRegistration(db: AppD1Database, roomCode: string) {
+  return db
+    .prepare(
+      `SELECT status, suspension_reason, room_generation
+         FROM ${ADMIN_PRO_ROOM_REGISTRY_TABLE}
+        WHERE room_code = ?1 LIMIT 1`,
+    )
+    .bind(roomCode)
+    .first<{
+      status: string;
+      suspension_reason: string | null;
+      room_generation: number | string;
+    }>();
+}
+
 async function preflightRegisteredProBotRoom(env: AppEnv, roomCode: string) {
   const db = getAdminDb(env);
   if (!db?.prepare) return 'BOT_UNAVAILABLE';
   try {
-    const statement = db
-      .prepare(
-        `SELECT status, room_generation FROM ${ADMIN_PRO_ROOM_REGISTRY_TABLE}
-         WHERE room_code = ?1 LIMIT 1`,
-      )
-      .bind(roomCode);
-    const row =
-      typeof statement.first === 'function'
-        ? await statement.first()
-        : (await statement.all())?.results?.[0] || null;
+    const row = await readProRoomRegistration(db, roomCode);
     if (row?.status !== 'registered') return 'BOT_ROOM_ONLY';
     const roomGeneration = Number(row.room_generation);
     return isProRoomGeneration(roomGeneration) ? { roomGeneration } : 'BOT_UNAVAILABLE';
@@ -924,17 +907,7 @@ async function preflightRegisteredProBotRoom(env: AppEnv, roomCode: string) {
 async function preflightRegisteredProRoomAccountLink(env: AppEnv, roomCode: string) {
   const db = getAdminDb(env);
   if (!db?.prepare) return null;
-  const statement = db
-    .prepare(
-      `SELECT status, room_generation FROM ${ADMIN_PRO_ROOM_REGISTRY_TABLE}
-       WHERE room_code = ?1 LIMIT 1`,
-    )
-    .bind(roomCode);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first<{ status: string; room_generation: number | string }>()
-      : (await statement.all<{ status: string; room_generation: number | string }>()).results[0] ||
-        null;
+  const row = await readProRoomRegistration(db, roomCode);
   // `registered` includes an unactivated room: activation is precisely where
   // its first owner/account cleanup edge can be created. Provisioning,
   // suspended and permanently decommissioned rooms must never grow the
@@ -947,32 +920,14 @@ async function preflightRegisteredProRoomAccountLink(env: AppEnv, roomCode: stri
 async function preflightOwnershipTransferAccountLink(env: AppEnv, roomCode: string) {
   const db = getAdminDb(env);
   if (!db?.prepare) return null;
-  const statement = db
-    .prepare(
-      `SELECT status, suspension_reason, room_generation
-         FROM ${ADMIN_PRO_ROOM_REGISTRY_TABLE}
-        WHERE room_code = ?1 LIMIT 1`,
-    )
-    .bind(roomCode);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first<{
-          status: string;
-          suspension_reason: string | null;
-          room_generation: number | string;
-        }>()
-      : (
-          await statement.all<{
-            status: string;
-            suspension_reason: string | null;
-            room_generation: number | string;
-          }>()
-        ).results[0] || null;
+  const row = await readProRoomRegistration(db, roomCode);
+  // Suspending the room ended every link issued before, so a retry cannot help.
+  if (row?.status === 'suspended' && row.suspension_reason === 'operator_suspended') {
+    return 'ROOM_SUSPENDED';
+  }
   const allowed =
     row?.status === 'registered' ||
-    (row?.status === 'suspended' &&
-      typeof row.suspension_reason === 'string' &&
-      ['owner_account_deleted', 'ownership_transfer_pending'].includes(row.suspension_reason));
+    (row?.status === 'suspended' && isOwnerlessSuspensionReason(row.suspension_reason));
   if (!allowed) return null;
   const roomGeneration = Number(row.room_generation);
   return isProRoomGeneration(roomGeneration) ? { roomGeneration } : null;
@@ -998,10 +953,7 @@ async function repairUnforwardedAccountProRoomLink(
          LIMIT 1`,
       )
       .bind(roomCode, roomGeneration);
-    const completed =
-      typeof statement.first === 'function'
-        ? await statement.first()
-        : (await statement.all()).results[0] || null;
+    const completed = await statement.first();
     if (completed?.room_code !== roomCode || Number(completed.room_generation) !== roomGeneration) {
       return false;
     }
@@ -1205,6 +1157,7 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
         const roomLink = ownershipTransferPath
           ? await preflightOwnershipTransferAccountLink(env, roomCode)
           : await preflightRegisteredProRoomAccountLink(env, roomCode);
+        if (roomLink === 'ROOM_SUSPENDED') return json({ error: roomLink }, 423);
         if (roomLink) {
           if (activationPath) {
             const grantAuthorized = await authorizeProGrantActivation(env, {
@@ -1228,10 +1181,18 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
           );
           if (!assertion) throw new Error('PRO_ACCOUNT_ASSERTION_UNAVAILABLE');
           if (assertion && upstreamPath !== accountLeaseAssertionPath) {
-            const confirmedRoomLink = ownershipTransferPath
-              ? await preflightOwnershipTransferAccountLink(env, roomCode)
-              : await preflightRegisteredProRoomAccountLink(env, roomCode);
-            if (confirmedRoomLink?.roomGeneration !== roomLink.roomGeneration) {
+            // Joining and linking only signed the assertion since the first
+            // read, and the read after the write below still catches a room
+            // that changed. The other routes ask again before they go on.
+            const confirmedRoomLink = !accountRequired
+              ? roomLink
+              : ownershipTransferPath
+                ? await preflightOwnershipTransferAccountLink(env, roomCode)
+                : await preflightRegisteredProRoomAccountLink(env, roomCode);
+            if (
+              confirmedRoomLink === 'ROOM_SUSPENDED' ||
+              confirmedRoomLink?.roomGeneration !== roomLink.roomGeneration
+            ) {
               throw new Error('PRO_ACCOUNT_LINK_CHANGED');
             }
             if (!ownershipTransferPath) {
@@ -1501,18 +1462,12 @@ function jsonBodyError(result: JsonBodyReadResult, headers: HeadersInit = {}) {
   return json({ error: 'Invalid JSON body' }, 400, headers);
 }
 
-function withSecurityHeaders(
-  response: Response,
-  extraHeaders: Headers | Record<string, string | null> = {},
-) {
+function withSecurityHeaders(response: Response, extraHeaders: Record<string, string | null> = {}) {
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     headers.set(name, value);
   }
-  // Object.entries(new Headers()) is empty in the original JavaScript runtime.
-  // Keep that behavior for callers that redundantly pass the response Headers.
-  const extraEntries = extraHeaders instanceof Headers ? [] : Object.entries(extraHeaders);
-  for (const [name, value] of extraEntries) {
+  for (const [name, value] of Object.entries(extraHeaders)) {
     if (value === null) headers.delete(name);
     else headers.set(name, value);
   }
@@ -1540,7 +1495,7 @@ function normalizeCorsOrigin(value: unknown) {
 }
 
 function configuredTrustedOrigins(env: AppEnv) {
-  const raw = env.TRUSTED_CORS_ORIGINS || env.CORS_ALLOWED_ORIGINS || '';
+  const raw = env.TRUSTED_CORS_ORIGINS || '';
   if (typeof raw !== 'string' || !raw.trim()) return new Set();
   return new Set(
     raw
@@ -1765,20 +1720,15 @@ function rateLimitUnavailableResponse(headers: HeadersInit = {}) {
 }
 
 function getTurnstileSiteKey(env: AppEnv) {
-  return env.TURNSTILE_SITE_KEY || env.CLOUDFLARE_TURNSTILE_SITE_KEY || '';
+  return env.TURNSTILE_SITE_KEY || '';
 }
 
 function getTurnstileSecret(env: AppEnv) {
-  return env.TURNSTILE_SECRET_KEY || env.CLOUDFLARE_TURNSTILE_SECRET_KEY || '';
+  return env.TURNSTILE_SECRET_KEY || '';
 }
 
 function isTurnstileDisabled(env: AppEnv) {
-  const raw = String(
-    env.MXQR_TURNSTILE_DISABLED ?? env.TURNSTILE_DISABLED ?? env.DISABLE_TURNSTILE ?? 'false',
-  )
-    .trim()
-    .toLowerCase();
-  return raw === '1' || raw === 'true' || raw === 'yes';
+  return isTruthyConfigValue(env.MXQR_TURNSTILE_DISABLED);
 }
 
 function isTurnstileConfigured(env: AppEnv) {
@@ -1798,7 +1748,7 @@ function normalizeHostname(value: string) {
 }
 
 function configuredTurnstileHostnames(env: AppEnv) {
-  const raw = env.MXQR_TURNSTILE_ALLOWED_HOSTNAMES || env.TURNSTILE_ALLOWED_HOSTNAMES || '';
+  const raw = env.MXQR_TURNSTILE_ALLOWED_HOSTNAMES || '';
   if (typeof raw !== 'string' || !raw.trim()) return [];
   return raw
     .split(/[\s,]+/)
@@ -1833,10 +1783,7 @@ function isAllowedTurnstileHostname(hostname: string, env: AppEnv) {
 }
 
 function allowUnguardedPaidApis(env: AppEnv) {
-  const raw = String(env.MXQR_ALLOW_UNGUARDED_PAID_APIS ?? env.ALLOW_UNGUARDED_PAID_APIS ?? 'false')
-    .trim()
-    .toLowerCase();
-  return raw === '1' || raw === 'true' || raw === 'yes';
+  return isTruthyConfigValue(env.MXQR_ALLOW_UNGUARDED_PAID_APIS);
 }
 
 function boundedCapabilityInteger(
@@ -1850,7 +1797,7 @@ function boundedCapabilityInteger(
   return Math.min(maximum, Math.max(minimum, parsed));
 }
 
-function isTruthyConfigValue(value: string) {
+function isTruthyConfigValue(value: string | undefined) {
   const normalized = String(value ?? '')
     .trim()
     .toLowerCase();
@@ -1858,17 +1805,12 @@ function isTruthyConfigValue(value: string) {
 }
 
 function getCapabilitySecret(env: AppEnv) {
-  const secret = String(
-    env.MXQR_CAPABILITY_SECRET || env.CAPABILITY_HMAC_SECRET || env.CAPABILITY_SECRET || '',
-  );
+  const secret = String(env.MXQR_CAPABILITY_SECRET || '');
   return secret.length >= HMAC_SECRET_MIN_LENGTH ? secret : '';
 }
 
 function hasInvalidCapabilitySecret(env: AppEnv) {
-  const secret = String(
-    env.MXQR_CAPABILITY_SECRET || env.CAPABILITY_HMAC_SECRET || env.CAPABILITY_SECRET || '',
-  );
-  return secret.length > 0 && secret.length < HMAC_SECRET_MIN_LENGTH;
+  return Boolean(env.MXQR_CAPABILITY_SECRET) && !getCapabilitySecret(env);
 }
 
 function isCapabilityAuthEnabled(env: AppEnv) {
@@ -1877,7 +1819,7 @@ function isCapabilityAuthEnabled(env: AppEnv) {
 
 function parseCapabilityTtl(env: AppEnv) {
   return boundedCapabilityInteger(
-    env.MXQR_CAPABILITY_TTL || env.CAPABILITY_TTL,
+    env.MXQR_CAPABILITY_TTL,
     CAPABILITY_TOKEN_TTL_DEFAULT,
     CAPABILITY_TOKEN_TTL_MIN,
     CAPABILITY_TOKEN_TTL_MAX,
@@ -1886,7 +1828,7 @@ function parseCapabilityTtl(env: AppEnv) {
 
 function parseCapabilityPowDifficulty(env: AppEnv, fallback = CAPABILITY_POW_DIFFICULTY_DEFAULT) {
   return boundedCapabilityInteger(
-    env.MXQR_CAPABILITY_POW_DIFFICULTY || env.CAPABILITY_POW_DIFFICULTY,
+    env.MXQR_CAPABILITY_POW_DIFFICULTY,
     fallback,
     CAPABILITY_POW_DIFFICULTY_MIN,
     CAPABILITY_POW_DIFFICULTY_MAX,
@@ -1895,7 +1837,7 @@ function parseCapabilityPowDifficulty(env: AppEnv, fallback = CAPABILITY_POW_DIF
 
 function parseCapabilityPowTtl(env: AppEnv) {
   return boundedCapabilityInteger(
-    env.MXQR_CAPABILITY_POW_TTL || env.CAPABILITY_POW_TTL,
+    env.MXQR_CAPABILITY_POW_TTL,
     CAPABILITY_POW_TTL_DEFAULT,
     CAPABILITY_POW_TTL_MIN,
     CAPABILITY_POW_TTL_MAX,
@@ -1903,7 +1845,7 @@ function parseCapabilityPowTtl(env: AppEnv) {
 }
 
 function isCapabilityPowAdaptiveEnabled(env: AppEnv) {
-  return isTruthyConfigValue(env.MXQR_CAPABILITY_POW_ADAPTIVE_ENABLED || '');
+  return isTruthyConfigValue(env.MXQR_CAPABILITY_POW_ADAPTIVE_ENABLED);
 }
 
 function parseCapabilityPowMaxDifficulty(env: AppEnv, baselineDifficulty: number) {
@@ -1931,12 +1873,6 @@ function parseRequestedScopes(value: unknown) {
   return scopes.sort();
 }
 
-function bytesToBase64Url(bytes: Uint8Array) {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
 function stringToBase64Url(value: string) {
   return bytesToBase64Url(new TextEncoder().encode(value));
 }
@@ -1948,16 +1884,6 @@ function base64UrlToString(value: string) {
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   return new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes);
-}
-
-function constantTimeEqual(a: string, b: string) {
-  if (typeof a !== 'string' || typeof b !== 'string') return false;
-  let diff = a.length ^ b.length;
-  const length = Math.max(a.length, b.length);
-  for (let i = 0; i < length; i += 1) {
-    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  }
-  return diff === 0;
 }
 
 async function hmacSha256(secret: string, value: string) {
@@ -2174,15 +2100,13 @@ async function createCapabilityToken(
   scopes: string[],
   request: Request,
   env: AppEnv,
-  method: string,
   anchor: { iat: number; jti?: string } | null = null,
 ) {
   const secret = getCapabilitySecret(env);
   const ttl = parseCapabilityTtl(env);
   const now = Math.floor(Date.now() / 1000);
-  // Tokens are base64url-encoded, not encrypted. Do not embed the minting
-  // method because it would disclose the active verification path.
-  void method;
+  // Tokens are base64url-encoded, not encrypted. They do not name the minting
+  // method because that would disclose the active verification path.
   const payload = {
     v: 1,
     scopes,
@@ -2422,11 +2346,11 @@ function getAdminPassword(env: AppEnv) {
   // Secrets are opaque bytes-as-text. Leading/trailing whitespace is part of
   // the configured credential and must never be normalized into a different
   // password accepted by the login endpoint.
-  return String(env.MXQR_ADMIN_PASSWORD || env.ADMIN_PASSWORD || '');
+  return String(env.MXQR_ADMIN_PASSWORD || '');
 }
 
 function getAdminSessionSecret(env: AppEnv) {
-  return String(env.MXQR_ADMIN_SESSION_SECRET || env.ADMIN_SESSION_SECRET || '');
+  return String(env.MXQR_ADMIN_SESSION_SECRET || '');
 }
 
 // Password guesses count per address block: a client can move freely inside
@@ -2452,7 +2376,7 @@ function isAdminConfigured(env: AppEnv) {
 }
 
 function getAdminDb(env: AppEnv) {
-  return env.MUSIXQUARE_ADMIN_DB || env.ADMIN_METRICS_DB || null;
+  return env.MUSIXQUARE_ADMIN_DB || null;
 }
 
 async function verifyAdminPassword(password: string, env: AppEnv) {
@@ -2474,13 +2398,8 @@ function readCookies(request: Request) {
   return cookies;
 }
 
-function adminCookieHeader(token: string, request: Request, maxAge = ADMIN_SESSION_TTL_SECONDS) {
-  void request;
+function adminCookieHeader(token: string, maxAge = ADMIN_SESSION_TTL_SECONDS) {
   return `${ADMIN_SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Strict; Secure; Max-Age=${maxAge}`;
-}
-
-function clearAdminCookieHeader(request: Request) {
-  return adminCookieHeader('', request, 0);
 }
 
 async function createAdminSessionToken(env: AppEnv) {
@@ -2589,24 +2508,16 @@ async function handleAdminLogin(request: Request, env: AppEnv) {
   }
 
   const token = await createAdminSessionToken(env);
-  return json(
-    {
-      ok: true,
-      expiresIn: ADMIN_SESSION_TTL_SECONDS,
-    },
-    200,
-    {
-      'Set-Cookie': adminCookieHeader(token, request),
-    },
-  );
+  return json({ ok: true }, 200, {
+    'Set-Cookie': adminCookieHeader(token),
+  });
 }
 
-async function handleAdminLogout(request: Request, env: AppEnv) {
+function handleAdminLogout(request: Request) {
   const methodError = adminApiMethodAllowed(request, ['POST']);
   if (methodError) return methodError;
-  void env;
   return json({ ok: true }, 200, {
-    'Set-Cookie': clearAdminCookieHeader(request),
+    'Set-Cookie': adminCookieHeader('', 0),
   });
 }
 
@@ -2617,7 +2528,6 @@ async function handleAdminSession(request: Request, env: AppEnv) {
   return json({
     authenticated,
     configured: isAdminConfigured(env),
-    databaseConfigured: !!getAdminDb(env),
   });
 }
 
@@ -2746,13 +2656,9 @@ async function ensureAdminProRoomRegistry(db: D1Database) {
         )`,
       )
       .run();
-    const registryColumnStatement = db.prepare(
-      `PRAGMA table_info(${ADMIN_PRO_ROOM_REGISTRY_TABLE})`,
-    );
-    const registryColumns =
-      typeof registryColumnStatement.all === 'function'
-        ? await registryColumnStatement.all<{ name: unknown }>()
-        : { results: [] as { name: unknown }[] };
+    const registryColumns = await db
+      .prepare(`PRAGMA table_info(${ADMIN_PRO_ROOM_REGISTRY_TABLE})`)
+      .all<{ name: unknown }>();
     if (
       !(registryColumns?.results || []).some(
         (column: { name: unknown }) => String(column?.name || '') === 'room_generation',
@@ -3217,11 +3123,9 @@ async function ensureAdminProRoomRegistry(db: D1Database) {
         )`,
       )
       .run();
-    const auditColumnStatement = db.prepare(`PRAGMA table_info(${ADMIN_PRO_ROOM_AUDIT_TABLE})`);
-    const auditColumns =
-      typeof auditColumnStatement.all === 'function'
-        ? await auditColumnStatement.all<{ name: unknown }>()
-        : { results: [] as { name: unknown }[] };
+    const auditColumns = await db
+      .prepare(`PRAGMA table_info(${ADMIN_PRO_ROOM_AUDIT_TABLE})`)
+      .all<{ name: unknown }>();
     if (
       !(auditColumns?.results || []).some(
         (column: { name: unknown }) => String(column?.name || '') === 'room_generation',
@@ -3461,6 +3365,15 @@ type AdminProRoomWithOwnerState = AdminProRoomRecord & {
   ownerHasAnotherRoom?: boolean;
 };
 
+function isProRoomSuspensionReason(value: unknown): value is ProRoomSuspensionReason {
+  return PRO_ROOM_SUSPENSION_REASONS.some((reason) => reason === value);
+}
+
+/** The room lost its owner, so a transfer to a new one may start while it is suspended. */
+function isOwnerlessSuspensionReason(value: unknown): boolean {
+  return value === 'owner_account_deleted' || value === 'ownership_transfer_pending';
+}
+
 function normalizeAdminProRoomRow(row: Record<string, unknown> | null): AdminProRoomRecord | null {
   if (!row || typeof row.room_code !== 'string' || !ADMIN_PRO_ROOM_CODE_RE.test(row.room_code)) {
     return null;
@@ -3479,12 +3392,9 @@ function normalizeAdminProRoomRow(row: Record<string, unknown> | null): AdminPro
     return null;
   }
   if (
-    (status === 'suspended' &&
-      (suspensionReason === null ||
-        !['operator_suspended', 'owner_account_deleted', 'ownership_transfer_pending'].includes(
-          suspensionReason,
-        ))) ||
-    (status !== 'suspended' && suspensionReason !== null)
+    status === 'suspended'
+      ? !isProRoomSuspensionReason(suspensionReason)
+      : suspensionReason !== null
   ) {
     return null;
   }
@@ -3522,10 +3432,7 @@ async function readAdminProRoom(db: D1Database | null, roomCode: string) {
        WHERE room_code = ?1 LIMIT 1`,
     )
     .bind(roomCode);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   return normalizeAdminProRoomRow(row);
 }
 
@@ -3540,10 +3447,7 @@ async function isAdminProRoomGenerationReuseReady(db: D1Database) {
          LIMIT 1`,
       )
       .bind(ADMIN_PRO_ROOM_GENERATION_CONTRACT_VERSION);
-    const row =
-      typeof statement.first === 'function'
-        ? await statement.first()
-        : (await statement.all())?.results?.[0] || null;
+    const row = await statement.first();
     return (
       row?.status === 'ready' &&
       Number(row.ever_enabled) === 1 &&
@@ -3582,10 +3486,7 @@ async function readAdminProRoomAllocationEvidence(
          ) AS has_history`,
     )
     .bind(...(roomGeneration === null ? [roomCode] : [roomCode, roomGeneration]));
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   return {
     hasAllocation: Number(row?.has_allocation) === 1,
     hasHistory: Number(row?.has_history) === 1,
@@ -3690,13 +3591,7 @@ async function attachCanonicalAdminProRoomOwnerState(env: AppEnv, rooms: AdminPr
           };
           return;
         }
-        if (
-          payload.status === 'suspended' &&
-          typeof payload.suspensionReason === 'string' &&
-          ['operator_suspended', 'owner_account_deleted', 'ownership_transfer_pending'].includes(
-            payload.suspensionReason,
-          )
-        ) {
+        if (payload.status === 'suspended' && isProRoomSuspensionReason(payload.suspensionReason)) {
           enriched[index] = {
             ...room,
             status: 'suspended',
@@ -3732,17 +3627,60 @@ async function attachCanonicalAdminProRoomOwnerState(env: AppEnv, rooms: AdminPr
   return enriched;
 }
 
-async function verifyCanonicalOwnerEntitlementBackfill(env: AppEnv, db: D1Database | null) {
-  if (!db?.prepare) return false;
+/** Asks one room for its owner and repairs that owner's entitlement record. */
+async function verifyCanonicalRoomOwnerEntitlement(env: AppEnv, room: AdminProRoomRecord) {
+  const status = await callProRoomAdminObject(
+    env,
+    room.roomCode,
+    room.roomGeneration,
+    '/internal/admin/status',
+    'GET',
+  );
+  const payload = status.payload;
+  if (
+    status.response?.ok !== true ||
+    !isProRoomAdminStatusPayload(payload, room.roomCode, room.roomGeneration) ||
+    payload.provisioned !== true ||
+    (payload.status !== 'active' && payload.status !== 'suspended') ||
+    typeof payload.ownerAccountLinked !== 'boolean'
+  ) {
+    return false;
+  }
+  if (!payload.ownerAccountLinked) return true;
+  if (typeof payload.ownerAccountId !== 'string' || !ACCOUNT_ID_RE.test(payload.ownerAccountId)) {
+    return false;
+  }
+  return upsertProRoomOwnerEntitlement(env, {
+    accountId: payload.ownerAccountId,
+    roomCode: room.roomCode,
+    roomGeneration: room.roomGeneration,
+    status: payload.status,
+    sourceRef: `legacy-backfill:${room.roomCode}:${room.roomGeneration}`,
+    nowMs: Date.now(),
+  });
+}
+
+/**
+ * With `linkRoomCode`, the check before a link of that room: once the backfill
+ * is recorded as finished, only that room is asked, so another room that does
+ * not answer cannot hold up the link. The admin room list repairs the rest.
+ */
+async function verifyCanonicalOwnerEntitlementBackfill(
+  env: AppEnv,
+  db: D1Database | null,
+  linkRoomCode: string | null = null,
+) {
   if (!db?.prepare || !getProRoomAdminNamespace(env)) return false;
+  const linkRoomOnly =
+    linkRoomCode !== null && (await isProRoomOwnerEntitlementBackfillComplete(env));
   let rooms;
   try {
-    rooms = await listAdminProRooms(db);
+    rooms = linkRoomOnly ? [await readAdminProRoom(db, linkRoomCode)] : await listAdminProRooms(db);
   } catch {
     return false;
   }
   const candidates = rooms.filter(
-    (room) =>
+    (room): room is AdminProRoomRecord =>
       room?.activationState === 'active' &&
       (room.status === 'registered' || room.status === 'suspended'),
   );
@@ -3753,44 +3691,11 @@ async function verifyCanonicalOwnerEntitlementBackfill(env: AppEnv, db: D1Databa
   ) {
     const batch = candidates.slice(offset, offset + ADMIN_PRO_ROOM_OWNER_STATE_BATCH_SIZE);
     const results = await Promise.all(
-      batch.map(async (room) => {
-        const status = await callProRoomAdminObject(
-          env,
-          room.roomCode,
-          room.roomGeneration,
-          '/internal/admin/status',
-          'GET',
-        );
-        const payload = status.payload;
-        if (
-          status.response?.ok !== true ||
-          !isProRoomAdminStatusPayload(payload, room.roomCode, room.roomGeneration) ||
-          payload.provisioned !== true ||
-          (payload.status !== 'active' && payload.status !== 'suspended') ||
-          typeof payload.ownerAccountLinked !== 'boolean'
-        ) {
-          return false;
-        }
-        if (!payload.ownerAccountLinked) return true;
-        if (
-          typeof payload.ownerAccountId !== 'string' ||
-          !ACCOUNT_ID_RE.test(payload.ownerAccountId)
-        ) {
-          return false;
-        }
-        return upsertProRoomOwnerEntitlement(env, {
-          accountId: payload.ownerAccountId,
-          roomCode: room.roomCode,
-          roomGeneration: room.roomGeneration,
-          status: payload.status,
-          sourceRef: `legacy-backfill:${room.roomCode}:${room.roomGeneration}`,
-          nowMs: Date.now(),
-        });
-      }),
+      batch.map((room) => verifyCanonicalRoomOwnerEntitlement(env, room)),
     );
     if (results.some((result) => result !== true)) return false;
   }
-  return markProRoomOwnerEntitlementBackfillComplete(env, Date.now());
+  return linkRoomOnly || markProRoomOwnerEntitlementBackfillComplete(env, Date.now());
 }
 
 async function registerAdminProRoom(
@@ -4000,11 +3905,8 @@ async function markAdminProRoomOperationalState(
 
 async function reconcileAdminProRoomStatus(
   env: AppEnv,
-  db: D1Database,
-  roomOrCode: string | { roomCode: string; roomGeneration: number; status: string },
+  room: { roomCode: string; roomGeneration: number; status: string },
 ) {
-  const room = typeof roomOrCode === 'string' ? await readAdminProRoom(db, roomOrCode) : roomOrCode;
-  if (!room) return null;
   const { roomCode, roomGeneration } = room;
   const statusResult = await callProRoomAdminObject(
     env,
@@ -4024,12 +3926,7 @@ async function reconcileAdminProRoomStatus(
     return null;
   }
   const suspensionReason =
-    payload.status === 'suspended' &&
-    typeof payload.suspensionReason === 'string' &&
-    payload.suspensionReason !== null &&
-    ['operator_suspended', 'owner_account_deleted', 'ownership_transfer_pending'].includes(
-      payload.suspensionReason,
-    )
+    payload.status === 'suspended' && isProRoomSuspensionReason(payload.suspensionReason)
       ? payload.suspensionReason
       : null;
   if (
@@ -4051,7 +3948,6 @@ async function reconcileAdminProRoomStatus(
 
 async function reconcileStaleAdminProRoomActivations(
   env: AppEnv,
-  db: D1Database,
   rooms: Array<{
     roomCode: string;
     roomGeneration: number;
@@ -4079,7 +3975,7 @@ async function reconcileStaleAdminProRoomActivations(
     .slice(0, ADMIN_PRO_ROOM_ACTIVATION_RECONCILE_BATCH_SIZE);
   if (candidates.length === 0) return false;
   const results = await Promise.allSettled(
-    candidates.map((room) => reconcileAdminProRoomStatus(env, db, room)),
+    candidates.map((room) => reconcileAdminProRoomStatus(env, room)),
   );
   return results.some(
     (result) =>
@@ -4089,11 +3985,10 @@ async function reconcileStaleAdminProRoomActivations(
 
 export async function reconcileStaleAdminProRoomActivationsForTests(
   env: unknown,
-  db: unknown,
   rooms: unknown,
   nowMs: number = Date.now(),
 ) {
-  if (!isAppEnv(env) || !isAppD1Database(db) || !Array.isArray(rooms)) {
+  if (!isAppEnv(env) || !Array.isArray(rooms)) {
     throw new TypeError('PRO room activation reconciliation input unavailable');
   }
   const candidates = rooms.filter(
@@ -4113,10 +4008,15 @@ export async function reconcileStaleAdminProRoomActivationsForTests(
       typeof room.activationState === 'string' &&
       typeof room.updatedAt === 'number',
   );
-  return reconcileStaleAdminProRoomActivations(env, db, candidates, nowMs);
+  return reconcileStaleAdminProRoomActivations(env, candidates, nowMs);
 }
 
-async function adminProRoomAuditActor(request: Request, env: AppEnv) {
+/** The person behind an admin session, as a name that only this journal can compare. */
+async function adminAuditActor(
+  request: Request,
+  env: AppEnv,
+  journal: 'pro-room-audit' | 'developer-api-admin-audit',
+) {
   const sessionToken = readCookies(request).get(ADMIN_SESSION_COOKIE) || '';
   const accessIdentity =
     request.headers.get('cf-access-authenticated-user-email') ||
@@ -4125,7 +4025,7 @@ async function adminProRoomAuditActor(request: Request, env: AppEnv) {
   return `admin_${(
     await hmacSha256(
       getAdminSessionSecret(env),
-      `pro-room-audit\u0000${sessionToken}\u0000${accessIdentity}`,
+      `${journal}\u0000${sessionToken}\u0000${accessIdentity}`,
     )
   ).slice(0, 32)}`;
 }
@@ -4143,7 +4043,7 @@ async function appendAdminProRoomAudit(
     throw new Error('Invalid PRO room generation for admin audit');
   }
   await ensureAdminProRoomRegistry(db);
-  const actorId = await adminProRoomAuditActor(request, env);
+  const actorId = await adminAuditActor(request, env, 'pro-room-audit');
   await db
     .prepare(
       `INSERT INTO ${ADMIN_PRO_ROOM_AUDIT_TABLE}
@@ -4169,6 +4069,29 @@ async function writeAdminProRoomAuditOrFail(
   } catch {
     return json({ error: 'PRO_ROOM_AUDIT_UNAVAILABLE' }, 503);
   }
+}
+
+/**
+ * How one admin action on one room refuses: it writes the reason down and then
+ * gives the answer. Without the audit row the answer is the audit failure.
+ */
+function adminProRoomRefusal(
+  db: D1Database,
+  request: Request,
+  env: AppEnv,
+  action: string,
+  roomCode: string,
+) {
+  return async (result: string, roomGeneration: number, answer: Response): Promise<Response> =>
+    (await writeAdminProRoomAuditOrFail(
+      db,
+      request,
+      env,
+      action,
+      result,
+      roomCode,
+      roomGeneration,
+    )) ?? answer;
 }
 
 function legacyOwnerDetachIntentResult(
@@ -4338,13 +4261,8 @@ async function readLegacyOwnerDetachIntent(
       `authority:${expectedOwnerAuthorityEpoch}:upgrade-bootstrap:retained:%`,
       `authority:${expectedOwnerAuthorityEpoch}:supersede:%`,
     );
-  let rows: { id: unknown; action: unknown; result: unknown }[];
-  if (typeof statement.all === 'function') {
-    rows = (await statement.all<{ id: unknown; action: unknown; result: unknown }>()).results || [];
-  } else {
-    const row = await statement.first<{ id: unknown; action: unknown; result: unknown }>();
-    rows = row ? [row] : [];
-  }
+  const rows =
+    (await statement.all<{ id: unknown; action: unknown; result: unknown }>()).results || [];
   let effectiveIntent: LegacyOwnerDetachIntent | null = null;
   for (const row of rows) {
     const auditId = Number(row?.id);
@@ -4413,7 +4331,7 @@ async function ensureLegacyOwnerDetachIntent(
   expectedOwnerAuthorityEpoch: number,
 ) {
   await ensureAdminProRoomRegistry(db);
-  const actorId = await adminProRoomAuditActor(request, env);
+  const actorId = await adminAuditActor(request, env, 'pro-room-audit');
   const result = legacyOwnerDetachIntentResult(
     retainedRoomCode,
     retainedRoomGeneration,
@@ -4457,7 +4375,7 @@ async function bootstrapLegacyOwnerDetachIntent(
   expectedOwnerAuthorityEpoch: number,
 ) {
   await ensureAdminProRoomRegistry(db);
-  const actorId = await adminProRoomAuditActor(request, env);
+  const actorId = await adminAuditActor(request, env, 'pro-room-audit');
   const result = legacyOwnerDetachIntentBootstrapResult(
     retainedRoomCode,
     retainedRoomGeneration,
@@ -4501,7 +4419,7 @@ async function supersedeLegacyOwnerDetachIntent(
   retainedRoomGeneration: number,
 ) {
   await ensureAdminProRoomRegistry(db);
-  const actorId = await adminProRoomAuditActor(request, env);
+  const actorId = await adminAuditActor(request, env, 'pro-room-audit');
   const result = legacyOwnerDetachIntentSupersedeResult(
     previousIntent,
     retainedRoomCode,
@@ -4552,7 +4470,7 @@ async function completeLegacyOwnerDetachAudit(
   result: string,
 ) {
   await ensureAdminProRoomRegistry(db);
-  const actorId = await adminProRoomAuditActor(request, env);
+  const actorId = await adminAuditActor(request, env, 'pro-room-audit');
   const intentResult = intent?.auditResult;
   if (
     !Number.isSafeInteger(intent?.auditId) ||
@@ -4567,7 +4485,9 @@ async function completeLegacyOwnerDetachAudit(
     throw new Error('Invalid legacy-owner detach completion intent');
   }
   const completionResult = `${intentResult}:${result}`;
-  const completionPattern = `${intentResult}:%`;
+  // An exact prefix, not LIKE: D1 refuses a pattern over 50 bytes, and the
+  // intent text alone can be longer than that.
+  const completionPrefix = `${intentResult}:`;
   await db
     .prepare(
       `INSERT INTO ${ADMIN_PRO_ROOM_AUDIT_TABLE}
@@ -4588,7 +4508,7 @@ async function completeLegacyOwnerDetachAudit(
           AND NOT EXISTS (
             SELECT 1 FROM ${ADMIN_PRO_ROOM_AUDIT_TABLE}
              WHERE action = ?2 AND room_code = ?4 AND room_generation = ?5
-               AND result LIKE ?9
+               AND substr(result, 1, length(?9)) = ?9
           )`,
     )
     .bind(
@@ -4600,7 +4520,7 @@ async function completeLegacyOwnerDetachAudit(
       Date.now(),
       intent.auditAction,
       intentResult,
-      completionPattern,
+      completionPrefix,
       intent.auditId,
       ADMIN_LEGACY_OWNER_DETACH_INTENT_ACTION,
       ADMIN_LEGACY_OWNER_DETACH_INTENT_BOOTSTRAP_ACTION,
@@ -4612,14 +4532,11 @@ async function completeLegacyOwnerDetachAudit(
     .prepare(
       `SELECT 1 AS completed FROM ${ADMIN_PRO_ROOM_AUDIT_TABLE}
         WHERE action = ?1 AND room_code = ?2 AND room_generation = ?3
-          AND result LIKE ?4
+          AND substr(result, 1, length(?4)) = ?4
         LIMIT 1`,
     )
-    .bind(ADMIN_LEGACY_OWNER_DETACH_COMPLETE_ACTION, roomCode, roomGeneration, completionPattern);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+    .bind(ADMIN_LEGACY_OWNER_DETACH_COMPLETE_ACTION, roomCode, roomGeneration, completionPrefix);
+  const row = await statement.first();
   if (Number(row?.completed) !== 1) {
     throw new Error('Legacy-owner detach completion audit unavailable');
   }
@@ -4828,10 +4745,7 @@ async function isActiveProGrantAccount(env: AppEnv, accountId: string) {
         )
       LIMIT 1`,
   ).bind(accountId);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   return Number(row?.active) === 1;
 }
 
@@ -5037,10 +4951,7 @@ function isProRoomAuthorityPurgePayload(
       payload.status !== 'active' &&
       payload.status !== 'suspended') ||
     (payload.status === 'suspended'
-      ? typeof payload.suspensionReason !== 'string' ||
-        !['operator_suspended', 'owner_account_deleted', 'ownership_transfer_pending'].includes(
-          payload.suspensionReason,
-        )
+      ? !isProRoomSuspensionReason(payload.suspensionReason)
       : payload.suspensionReason != null)
   ) {
     return false;
@@ -5314,10 +5225,7 @@ async function retireDecommissionedAccountProRoomEdges(
       `SELECT revision, completed_at, room_code, room_generation
          FROM mxqr_pro_room_retirement_cursor WHERE singleton = 1`,
     );
-    const row =
-      typeof cursorStatement.first === 'function'
-        ? await cursorStatement.first()
-        : (await cursorStatement.all()).results[0];
+    const row = await cursorStatement.first();
     const reset =
       row?.completed_at === null && row.room_code === null && row.room_generation === null;
     if (
@@ -5453,70 +5361,31 @@ interface AdminActivationLink extends JsonObject {
   expiresAt: number;
 }
 
-function isValidAdminActivationLink(
-  payload: unknown,
+/**
+ * Whether a link that the room answered with is one the console may hand out:
+ * this room, this purpose, a whole signed token and a deadline within the
+ * lifetime that its kind may have.
+ */
+function isCurrentAdminClaimLink(
+  link: unknown,
+  expiresAt: unknown,
   roomCode: string,
-  roomGeneration: number,
-): payload is AdminActivationLink & { roomCode: string; roomGeneration: number } {
+  purpose: 'claim' | 'recovery' | 'transfer',
+  maxLifetimeMs: number,
+): boolean {
   const nowMs = Date.now();
   if (
-    !proRoomAdminResponseIdentityMatches(payload, roomCode, roomGeneration) ||
-    typeof payload.activationUrl !== 'string' ||
-    typeof payload.expiresAt !== 'number' ||
-    !Number.isSafeInteger(payload.expiresAt) ||
-    payload.expiresAt <= nowMs ||
-    payload.expiresAt > nowMs + PRO_ROOM_ACTIVATION_CLAIM_MAX_LIFETIME_MS + 5_000
+    typeof link !== 'string' ||
+    typeof expiresAt !== 'number' ||
+    !Number.isSafeInteger(expiresAt) ||
+    expiresAt <= nowMs ||
+    expiresAt > nowMs + maxLifetimeMs + 5_000
   ) {
     return false;
   }
   try {
-    const url = new URL(payload.activationUrl);
-    return (
-      url.protocol === 'https:' &&
-      url.hostname === 'musixquare.com' &&
-      url.port === '' &&
-      url.pathname === `/${roomCode}` &&
-      url.search === '' &&
-      url.hash.startsWith('#pro-claim=') &&
-      url.hash.length > '#pro-claim='.length
-    );
-  } catch {
-    return false;
-  }
-}
-
-interface AdminOwnerRecoveryLink extends JsonObject {
-  recoveryUrl: string;
-  ownerAccountLinked: true;
-  expiresAt: number;
-}
-
-function isProClaimFragment(hash: string, purpose: 'recovery' | 'transfer'): boolean {
-  const prefix = `#pro-${purpose}=${PRO_CLAIM_MARKER}.`;
-  return (
-    hash.startsWith(prefix) && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(hash.slice(prefix.length))
-  );
-}
-
-function isValidAdminOwnerRecoveryLink(
-  payload: unknown,
-  roomCode: string,
-  roomGeneration: number,
-): payload is AdminOwnerRecoveryLink & { roomCode: string; roomGeneration: number } {
-  const nowMs = Date.now();
-  if (
-    !proRoomAdminResponseIdentityMatches(payload, roomCode, roomGeneration) ||
-    typeof payload.recoveryUrl !== 'string' ||
-    payload.ownerAccountLinked !== true ||
-    typeof payload.expiresAt !== 'number' ||
-    !Number.isSafeInteger(payload.expiresAt) ||
-    payload.expiresAt <= nowMs ||
-    payload.expiresAt > nowMs + ADMIN_PRO_ROOM_OWNER_RECOVERY_CLAIM_MAX_TTL_MS + 5_000
-  ) {
-    return false;
-  }
-  try {
-    const url = new URL(payload.recoveryUrl);
+    const url = new URL(link);
+    const prefix = `#pro-${purpose}=${PRO_CLAIM_MARKER}.`;
     return (
       url.protocol === 'https:' &&
       url.username === '' &&
@@ -5525,11 +5394,53 @@ function isValidAdminOwnerRecoveryLink(
       url.port === '' &&
       url.pathname === `/${roomCode}` &&
       url.search === '' &&
-      isProClaimFragment(url.hash, 'recovery')
+      url.hash.startsWith(prefix) &&
+      /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(url.hash.slice(prefix.length))
     );
   } catch {
     return false;
   }
+}
+
+function isValidAdminActivationLink(
+  payload: unknown,
+  roomCode: string,
+  roomGeneration: number,
+): payload is AdminActivationLink & { roomCode: string; roomGeneration: number } {
+  return (
+    proRoomAdminResponseIdentityMatches(payload, roomCode, roomGeneration) &&
+    isCurrentAdminClaimLink(
+      payload.activationUrl,
+      payload.expiresAt,
+      roomCode,
+      'claim',
+      PRO_ROOM_ACTIVATION_CLAIM_MAX_LIFETIME_MS,
+    )
+  );
+}
+
+interface AdminOwnerRecoveryLink extends JsonObject {
+  recoveryUrl: string;
+  ownerAccountLinked: true;
+  expiresAt: number;
+}
+
+function isValidAdminOwnerRecoveryLink(
+  payload: unknown,
+  roomCode: string,
+  roomGeneration: number,
+): payload is AdminOwnerRecoveryLink & { roomCode: string; roomGeneration: number } {
+  return (
+    proRoomAdminResponseIdentityMatches(payload, roomCode, roomGeneration) &&
+    payload.ownerAccountLinked === true &&
+    isCurrentAdminClaimLink(
+      payload.recoveryUrl,
+      payload.expiresAt,
+      roomCode,
+      'recovery',
+      ADMIN_PRO_ROOM_OWNER_RECOVERY_CLAIM_MAX_TTL_MS,
+    )
+  );
 }
 
 function isValidAdminOwnerTransferLink(
@@ -5545,37 +5456,30 @@ function isValidAdminOwnerTransferLink(
   transferUrl: string;
   expiresAt: number;
 } {
-  const nowMs = Date.now();
-  if (
-    !proRoomAdminResponseIdentityMatches(payload, roomCode, roomGeneration) ||
-    payload.targetAccountId !== targetAccountId ||
-    typeof payload.claimGeneration !== 'number' ||
-    !Number.isSafeInteger(payload.claimGeneration) ||
-    payload.claimGeneration < 0 ||
-    typeof payload.transferUrl !== 'string' ||
-    typeof payload.expiresAt !== 'number' ||
-    !Number.isSafeInteger(payload.expiresAt) ||
-    payload.expiresAt <= nowMs ||
-    payload.expiresAt > nowMs + ADMIN_PRO_ROOM_OWNER_TRANSFER_CLAIM_MAX_TTL_MS + 5_000
-  ) {
-    return false;
-  }
-  try {
-    const url = new URL(payload.transferUrl);
-    return (
-      url.protocol === 'https:' &&
-      url.username === '' &&
-      url.password === '' &&
-      url.hostname === 'musixquare.com' &&
-      url.port === '' &&
-      url.pathname === `/${roomCode}` &&
-      url.search === '' &&
-      isProClaimFragment(url.hash, 'transfer')
-    );
-  } catch {
-    return false;
-  }
+  return (
+    proRoomAdminResponseIdentityMatches(payload, roomCode, roomGeneration) &&
+    payload.targetAccountId === targetAccountId &&
+    typeof payload.claimGeneration === 'number' &&
+    Number.isSafeInteger(payload.claimGeneration) &&
+    payload.claimGeneration >= 0 &&
+    isCurrentAdminClaimLink(
+      payload.transferUrl,
+      payload.expiresAt,
+      roomCode,
+      'transfer',
+      ADMIN_PRO_ROOM_OWNER_TRANSFER_CLAIM_MAX_TTL_MS,
+    )
+  );
 }
+
+/** The accounts that may receive a room, for a row named `account`. */
+const OWNER_TRANSFER_TARGET_CONDITIONS = `account.status = 'active'
+          AND account.profile_complete = 1
+          AND account.nickname IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM mxqr_account_deletions AS deletion
+             WHERE deletion.account_id = account.account_id
+          )`;
 
 async function readActiveOwnerTransferTarget(env: AppEnv, targetAccountId: string) {
   if (!ACCOUNT_ID_RE.test(targetAccountId || '')) return null;
@@ -5586,20 +5490,11 @@ async function readActiveOwnerTransferTarget(env: AppEnv, targetAccountId: strin
       `SELECT account.account_id, account.nickname
          FROM mxqr_accounts AS account
         WHERE account.account_id = ?1
-          AND account.status = 'active'
-          AND account.profile_complete = 1
-          AND account.nickname IS NOT NULL
-          AND NOT EXISTS (
-            SELECT 1 FROM mxqr_account_deletions AS deletion
-             WHERE deletion.account_id = account.account_id
-          )
+          AND ${OWNER_TRANSFER_TARGET_CONDITIONS}
         LIMIT 1`,
     )
     .bind(targetAccountId);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   if (
     row?.account_id !== targetAccountId ||
     typeof row.nickname !== 'string' ||
@@ -5635,28 +5530,14 @@ async function resolveActiveOwnerTransferTarget(env: AppEnv, targetReference: un
              ORDER BY named.nickname = ?2 DESC
              LIMIT 1
           )
-          AND account.status = 'active'
-          AND account.profile_complete = 1
-          AND account.nickname IS NOT NULL
-          AND NOT EXISTS (
-            SELECT 1 FROM mxqr_account_deletions AS deletion
-             WHERE deletion.account_id = account.account_id
-          )
+          AND ${OWNER_TRANSFER_TARGET_CONDITIONS}
         LIMIT 1`,
     )
     .bind(nicknameKey, normalizedNickname);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first<{
-          account_id: unknown;
-          nickname: unknown;
-        }>()
-      : (
-          await statement.all<{
-            account_id: unknown;
-            nickname: unknown;
-          }>()
-        ).results[0] || null;
+  const row = await statement.first<{
+    account_id: unknown;
+    nickname: unknown;
+  }>();
   const storedNickname = normalizeAccountNickname(row?.nickname);
   if (
     typeof row?.account_id !== 'string' ||
@@ -5953,9 +5834,7 @@ async function readAdminDeveloperApiKey(
        LIMIT 1`,
     )
     .bind(roomCode, roomGeneration, keyId);
-  return typeof statement.first === 'function'
-    ? await statement.first()
-    : (await statement.all())?.results?.[0] || null;
+  return await statement.first();
 }
 
 function recoverAdminDeveloperApiKeyReplay(
@@ -6011,10 +5890,7 @@ async function readActiveProRoomDeveloperAuthority(
     !Number.isSafeInteger(payload.developerAuthorityEpoch) ||
     payload.developerAuthorityEpoch < 0 ||
     (payload.status === 'suspended'
-      ? typeof payload.suspensionReason !== 'string' ||
-        !['operator_suspended', 'owner_account_deleted', 'ownership_transfer_pending'].includes(
-          payload.suspensionReason,
-        )
+      ? !isProRoomSuspensionReason(payload.suspensionReason)
       : payload.suspensionReason !== null)
   ) {
     return { state: 'invalid', epoch: null };
@@ -6037,10 +5913,7 @@ async function developerApiAuthorityFenceIsActive(
         LIMIT 1`,
     )
     .bind(roomCode, roomGeneration);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   return row?.status === 'active';
 }
 
@@ -6082,7 +5955,7 @@ async function removeDeveloperApiKeyAfterAuthorityChange(
     roomGeneration,
     nowMs,
   );
-  await runDeveloperApiAdminMutation(db, removal, audit, async () => {});
+  await runDeveloperApiAdminMutation(db, removal, audit);
 }
 
 async function verifyAdminDeveloperApiKeyAuthority(
@@ -6114,20 +5987,6 @@ async function verifyAdminDeveloperApiKeyAuthority(
   } catch {
     return 'unavailable';
   }
-}
-
-async function adminDeveloperApiAuditActor(request: Request, env: AppEnv) {
-  const sessionToken = readCookies(request).get(ADMIN_SESSION_COOKIE) || '';
-  const accessIdentity =
-    request.headers.get('cf-access-authenticated-user-email') ||
-    request.headers.get('cf-access-jwt-assertion') ||
-    '';
-  return `admin_${(
-    await hmacSha256(
-      getAdminSessionSecret(env),
-      `developer-api-admin-audit\u0000${sessionToken}\u0000${accessIdentity}`,
-    )
-  ).slice(0, 32)}`;
 }
 
 function developerApiAdminAuditStatement(
@@ -6175,7 +6034,6 @@ function isDeveloperApiActiveKeyLimitError(error: unknown) {
 
 function isDeveloperApiAuditError(error: unknown) {
   return (
-    (isJsonObject(error) && error.developerApiAuditFailure === true) ||
     developerApiAdminErrorChainIncludes(error, 'admin audit') ||
     developerApiAdminErrorChainIncludes(error, 'admin_audit') ||
     developerApiAdminErrorChainIncludes(error, 'audit unavailable')
@@ -6186,35 +6044,13 @@ async function runDeveloperApiAdminMutation(
   db: D1Database,
   mutation: D1PreparedStatement,
   audit: D1PreparedStatement,
-  cleanupOnAuditFailure: () => Promise<unknown>,
 ) {
-  if (typeof db.batch === 'function') {
-    const results = await db.batch([mutation, audit]);
-    if (!Array.isArray(results) || results.length !== 2 || !d1MutationChanged(results[0])) {
-      throw new Error('Developer API key mutation was not confirmed');
-    }
-    if (!d1MutationChanged(results[1])) {
-      throw new Error('Developer API admin audit was not confirmed');
-    }
-    return;
-  }
-
-  const mutationResult = await mutation.run();
-  if (!d1MutationChanged(mutationResult)) {
+  const results = await db.batch([mutation, audit]);
+  if (!Array.isArray(results) || results.length !== 2 || !d1MutationChanged(results[0])) {
     throw new Error('Developer API key mutation was not confirmed');
   }
-  try {
-    const auditResult = await audit.run();
-    if (!d1MutationChanged(auditResult)) {
-      throw new Error('Developer API admin audit was not confirmed');
-    }
-  } catch (error) {
-    await cleanupOnAuditFailure?.().catch(() => {});
-    const wrapped = Object.assign(new Error('Developer API admin audit unavailable'), {
-      cause: error,
-      developerApiAuditFailure: true,
-    });
-    throw wrapped;
+  if (!d1MutationChanged(results[1])) {
+    throw new Error('Developer API admin audit was not confirmed');
   }
 }
 
@@ -6276,7 +6112,7 @@ async function revokeDeveloperApiKeysForAuthorityChange(
     : null;
   if (
     !writer ||
-    !['owner_account_deleted', 'ownership_transfer_pending'].includes(suspensionReason) ||
+    !isOwnerlessSuspensionReason(suspensionReason) ||
     !FENCE_DIGEST_RE.test(fenceDigest)
   ) {
     throw new Error('INVALID_DEVELOPER_API_AUTHORITY_FENCE');
@@ -6360,10 +6196,7 @@ async function revokeDeveloperApiKeysForAuthorityChange(
         LIMIT 1`,
     )
     .bind(roomCode, roomGeneration);
-  const fence =
-    typeof fenceStatement.first === 'function'
-      ? await fenceStatement.first<{ fence_digest: unknown; status: unknown }>()
-      : (await fenceStatement.all<{ fence_digest: unknown; status: unknown }>()).results[0] || null;
+  const fence = await fenceStatement.first<{ fence_digest: unknown; status: unknown }>();
   if (
     !fence ||
     fence.fence_digest !== fenceDigest ||
@@ -6434,10 +6267,7 @@ async function clearDeveloperApiAuthorityFence(
         LIMIT 1`,
     )
     .bind(roomCode, roomGeneration);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   return row?.status === 'cleared' && row?.fence_digest === fenceDigest;
 }
 
@@ -6958,10 +6788,7 @@ async function readOwnerTransferSaga(
             LIMIT 1`,
         )
         .bind(roomCode, roomGeneration, requestId);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   return normalizeOwnerTransferSagaRow(row);
 }
 
@@ -7180,10 +7007,7 @@ async function recordOwnerTransferIssuance(
         LIMIT 1`,
     )
     .bind(roomCode, roomGeneration, claimGeneration);
-  const row =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const row = await statement.first();
   return (
     row?.target_account_id === targetAccountId &&
     row?.state === 'issued' &&
@@ -7262,27 +7086,6 @@ async function recordPreparedOwnerTransferSaga(
       preparedAtMs,
       expiresAtMs,
       Math.max(nowMs, existing.intentAtMs, preparedAtMs),
-    )
-    .run();
-  // Rollout-safe inference: claims exposed by a previous matched App Worker
-  // can still be correlated without storing the bearer or nonce.
-  await db
-    .prepare(
-      `INSERT OR IGNORE INTO ${ADMIN_PRO_ROOM_OWNER_TRANSFER_ISSUANCE_TABLE}
-        (room_code, room_generation, claim_generation, target_account_id,
-         transfer_id, request_id, state, issued_at, expires_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'prepared', ?7, ?8, ?9)`,
-    )
-    .bind(
-      roomCode,
-      roomGeneration,
-      claimGeneration,
-      targetAccountId,
-      transferId,
-      requestId,
-      preparedAtMs,
-      expiresAtMs,
-      Math.max(nowMs, preparedAtMs),
     )
     .run();
   await db
@@ -7683,7 +7486,7 @@ async function finishCommittedOwnerTransfer(
     if (!room || room.roomGeneration !== saga.roomGeneration) {
       return stopped({ step: 'canonical_room', kind: 'not_found' });
     }
-    canonicalStatus = await reconcileAdminProRoomStatus(env, db, room);
+    canonicalStatus = await reconcileAdminProRoomStatus(env, room);
     room = await readAdminProRoom(db, saga.roomCode);
   } catch {
     return stopped({ step: 'canonical_room', kind: 'threw' });
@@ -7865,7 +7668,7 @@ async function markOwnerTransferIssuanceState(
   state: 'expired' | 'superseded',
   nowMs: number = Date.now(),
 ) {
-  const result = await db
+  await db
     .prepare(
       `UPDATE ${ADMIN_PRO_ROOM_OWNER_TRANSFER_ISSUANCE_TABLE}
           SET state = ?4, updated_at = ?5
@@ -7880,7 +7683,6 @@ async function markOwnerTransferIssuanceState(
       Math.max(nowMs, saga.preparedAtMs ?? saga.intentAtMs),
     )
     .run();
-  return Number(result?.meta?.changes || 0) <= 1;
 }
 
 function decommissionedOwnerTransferTombstoneMatches(payload: unknown, saga: OwnerTransferSaga) {
@@ -7945,10 +7747,7 @@ async function terminalizeDecommissionedOwnerTransferSagaRecords(
         LIMIT 1`,
     )
     .bind(saga.roomCode, saga.roomGeneration);
-  const pending =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const pending = await statement.first();
   return !pending;
 }
 
@@ -7971,10 +7770,7 @@ async function hasExactOwnerTransferDecommissionEvidence(db: D1Database, saga: O
         LIMIT 1`,
     )
     .bind(saga.roomCode, saga.roomGeneration);
-  const history =
-    typeof statement.first === 'function'
-      ? await statement.first()
-      : (await statement.all())?.results?.[0] || null;
+  const history = await statement.first();
   const decommissionedAtMs = Number(history?.decommissioned_at);
   return (
     history?.room_code === saga.roomCode &&
@@ -8022,12 +7818,7 @@ async function reconcileDecommissionedOwnerTransferSaga(
   }
 }
 
-async function expireOwnerTransferIssuances(
-  env: AppEnv,
-  db: D1Database,
-  nowMs: number = Date.now(),
-) {
-  void env;
+async function expireOwnerTransferIssuances(db: D1Database, nowMs: number = Date.now()) {
   await ensureAdminProRoomRegistry(db);
   const result = await db
     .prepare(
@@ -8391,7 +8182,7 @@ async function reconcileOwnerTransferSagas(
   db: D1Database,
   nowMs: number = Date.now(),
 ) {
-  await expireOwnerTransferIssuances(env, db, nowMs);
+  await expireOwnerTransferIssuances(db, nowMs);
   const sagas = await listIncompleteOwnerTransferSagas(db);
   const results = await Promise.allSettled(
     sagas.map(async (saga) => {
@@ -8752,7 +8543,7 @@ async function handleProRoomOwnershipTransferSaga({
     if (!room || room.roomGeneration !== roomGeneration) {
       return json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409);
     }
-    canonicalStatus = await reconcileAdminProRoomStatus(env, adminDb, room);
+    canonicalStatus = await reconcileAdminProRoomStatus(env, room);
     room = await readAdminProRoom(adminDb, roomCode);
   } catch {
     return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
@@ -9001,7 +8792,7 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
       developerApiAdminPepper(env),
       developerKeyDigestInput(newKeyId, secret),
     );
-    const actorId = await adminDeveloperApiAuditActor(request, env);
+    const actorId = await adminAuditActor(request, env, 'developer-api-admin-audit');
     let replayed;
     try {
       replayed = await readAdminDeveloperApiKey(
@@ -9067,7 +8858,7 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
       });
     }
 
-    const canonicalStatus = await reconcileAdminProRoomStatus(env, adminDb, room).catch(() => null);
+    const canonicalStatus = await reconcileAdminProRoomStatus(env, room).catch(() => null);
     if (!canonicalStatus) {
       return json({ error: 'PRO_ROOM_ADMIN_UNAVAILABLE' }, 502);
     }
@@ -9131,16 +8922,7 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
       )
       .bind(actorId, newKeyId, roomCode, room.roomGeneration, digest, nowMs, nowMs, authorityEpoch);
     try {
-      await runDeveloperApiAdminMutation(developerDb, mutation, audit, async () => {
-        await developerDb
-          .prepare(
-            `DELETE FROM mxqr_developer_api_keys
-             WHERE key_id = ?1 AND room_code = ?2 AND room_generation = ?3
-               AND secret_digest = ?4`,
-          )
-          .bind(newKeyId, roomCode, room.roomGeneration, digest)
-          .run();
-      });
+      await runDeveloperApiAdminMutation(developerDb, mutation, audit);
 
       const postIssueAuthority = await verifyAdminDeveloperApiKeyAuthority(
         env,
@@ -9230,19 +9012,7 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
         return json({ error: 'DEVELOPER_API_ACTIVE_KEY_LIMIT' }, 409);
       }
       try {
-        const fenceStatement = developerDb
-          .prepare(
-            `SELECT status
-               FROM mxqr_developer_api_room_authority_fences
-              WHERE room_code = ?1 AND room_generation = ?2
-              LIMIT 1`,
-          )
-          .bind(roomCode, room.roomGeneration);
-        const fence =
-          typeof fenceStatement.first === 'function'
-            ? await fenceStatement.first()
-            : (await fenceStatement.all())?.results?.[0] || null;
-        if (fence?.status === 'active') {
+        if (await developerApiAuthorityFenceIsActive(developerDb, roomCode, room.roomGeneration)) {
           return json({ error: 'DEVELOPER_API_AUTHORITY_FENCED' }, 409);
         }
       } catch {
@@ -9324,7 +9094,7 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
          AND status = 'active' AND expires_at > ?4`,
     )
     .bind(roomCode, room.roomGeneration, keyId, nowMs);
-  const actorId = await adminDeveloperApiAuditActor(request, env);
+  const actorId = await adminAuditActor(request, env, 'developer-api-admin-audit');
   const audit = developerApiAdminAuditStatement(
     developerDb,
     actorId,
@@ -9337,17 +9107,7 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
     { ignoreDuplicate: true },
   );
   try {
-    await runDeveloperApiAdminMutation(developerDb, mutation, audit, async () => {
-      await developerDb
-        .prepare(
-          `UPDATE mxqr_developer_api_keys
-           SET status = 'active', revoked_at = NULL, updated_at = ?4
-           WHERE room_code = ?1 AND room_generation = ?2 AND key_id = ?3
-             AND status = 'revoked' AND revoked_at = ?4`,
-        )
-        .bind(roomCode, room.roomGeneration, keyId, nowMs)
-        .run();
-    });
+    await runDeveloperApiAdminMutation(developerDb, mutation, audit);
   } catch (error) {
     try {
       const current = await readAdminDeveloperApiKey(
@@ -9411,10 +9171,7 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
       let rooms = await listAdminProRooms(db);
       // HEAD is a non-mutating availability probe. Only an operator's full
       // list read may repair the D1 projection from canonical room state.
-      if (
-        request.method === 'GET' &&
-        (await reconcileStaleAdminProRoomActivations(env, db, rooms))
-      ) {
+      if (request.method === 'GET' && (await reconcileStaleAdminProRoomActivations(env, rooms))) {
         rooms = await listAdminProRooms(db);
       }
       if (request.method === 'HEAD') {
@@ -9433,7 +9190,10 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
   if (parsedBody.error) return jsonBodyError(parsedBody);
   const body = parsedBody.value;
 
-  if (activationClaimRoomCode && !(await verifyCanonicalOwnerEntitlementBackfill(env, db))) {
+  if (
+    activationClaimRoomCode &&
+    !(await verifyCanonicalOwnerEntitlementBackfill(env, db, activationClaimRoomCode))
+  ) {
     return json({ error: 'PRO_GRANT_OWNER_BACKFILL_REQUIRED' }, 503);
   }
 
@@ -9453,55 +9213,51 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
       return json({ error: 'INVALID_PRO_ROOM' }, 400);
     }
 
+    const refuse = adminProRoomRefusal(db, request, env, 'room.register', roomCode);
     try {
       const registered = await registerAdminProRoom(db, roomCode, label);
+      const registeredGeneration = registered.room?.roomGeneration ?? INITIAL_PRO_ROOM_GENERATION;
       if (registered.generationCutoverNotReady) {
-        const auditError = await writeAdminProRoomAuditOrFail(
-          db,
-          request,
-          env,
-          'room.register',
+        return await refuse(
           'generation_cutover_not_ready',
-          roomCode,
-          registered.room?.roomGeneration ?? INITIAL_PRO_ROOM_GENERATION,
+          registeredGeneration,
+          json({ error: 'PRO_ROOM_GENERATION_CUTOVER_NOT_READY' }, 503),
         );
-        if (auditError) return auditError;
-        return json({ error: 'PRO_ROOM_GENERATION_CUTOVER_NOT_READY' }, 503);
       }
       if (registered.repairRequired) {
-        const auditError = await writeAdminProRoomAuditOrFail(
-          db,
-          request,
-          env,
-          'room.register',
+        return await refuse(
           'registry_repair_required',
-          roomCode,
-          registered.room?.roomGeneration ?? INITIAL_PRO_ROOM_GENERATION,
+          registeredGeneration,
+          json({ error: 'PRO_ROOM_REGISTRY_REPAIR_REQUIRED' }, 409),
         );
-        if (auditError) return auditError;
-        return json({ error: 'PRO_ROOM_REGISTRY_REPAIR_REQUIRED' }, 409);
       }
       if (registered.capacityExceeded) {
-        const auditError = await writeAdminProRoomAuditOrFail(
-          db,
-          request,
-          env,
-          'room.register',
+        return await refuse(
           'registry_capacity_reached',
-          roomCode,
-          registered.room?.roomGeneration ?? INITIAL_PRO_ROOM_GENERATION,
+          registeredGeneration,
+          json({ error: 'PRO_ROOM_REGISTRY_CAPACITY_REACHED' }, 409),
         );
-        if (auditError) return auditError;
-        return json({ error: 'PRO_ROOM_REGISTRY_CAPACITY_REACHED' }, 409);
       }
       if (registered.generationExhausted) {
-        return json({ error: 'PRO_ROOM_GENERATION_EXHAUSTED' }, 409);
+        return await refuse(
+          'generation_exhausted',
+          registeredGeneration,
+          json({ error: 'PRO_ROOM_GENERATION_EXHAUSTED' }, 409),
+        );
       }
       if (registered.room?.status === 'decommissioning') {
-        return json({ error: 'PRO_ROOM_DECOMMISSION_IN_PROGRESS' }, 409);
+        return await refuse(
+          'decommission_in_progress',
+          registeredGeneration,
+          json({ error: 'PRO_ROOM_DECOMMISSION_IN_PROGRESS' }, 409),
+        );
       }
       if (!registered.room || registered.room.status === 'decommissioned') {
-        return json({ error: 'PRO_ROOM_REGISTRATION_CONFLICT' }, 409);
+        return await refuse(
+          'registry_changed',
+          registeredGeneration,
+          json({ error: 'PRO_ROOM_REGISTRATION_CONFLICT' }, 409),
+        );
       }
       const previousStatus = registered.room?.status || 'provisioning';
       const roomGeneration = registered.room.roomGeneration;
@@ -9519,24 +9275,15 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
         typeof provisionPayload.status !== 'string' ||
         !['unactivated', 'active', 'suspended'].includes(provisionPayload.status) ||
         (provisionPayload.status === 'suspended' &&
-          (typeof provisionPayload.suspensionReason !== 'string' ||
-            !['operator_suspended', 'owner_account_deleted', 'ownership_transfer_pending'].includes(
-              provisionPayload.suspensionReason,
-            )))
+          !isProRoomSuspensionReason(provisionPayload.suspensionReason))
       ) {
-        const auditError = await writeAdminProRoomAuditOrFail(
-          db,
-          request,
-          env,
-          'room.register',
+        return await refuse(
           'provision_failed',
-          roomCode,
           roomGeneration,
+          provisioned.response?.ok
+            ? json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502)
+            : proRoomObjectError(provisioned),
         );
-        if (auditError) return auditError;
-        return provisioned.response?.ok
-          ? json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502)
-          : proRoomObjectError(provisioned);
       }
       if (
         !(await markAdminProRoomOperationalState(
@@ -9550,14 +9297,22 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
             : null,
         ))
       )
-        return json({ error: 'PRO_ROOM_REGISTRATION_CONFLICT' }, 409);
+        return await refuse(
+          'registry_changed',
+          roomGeneration,
+          json({ error: 'PRO_ROOM_REGISTRATION_CONFLICT' }, 409),
+        );
       const room = (await readAdminProRoom(db, roomCode)) || registered.room;
       if (
         room.roomGeneration !== roomGeneration ||
         room.status === 'decommissioning' ||
         room.status === 'decommissioned'
       ) {
-        return json({ error: 'PRO_ROOM_REGISTRATION_CONFLICT' }, 409);
+        return await refuse(
+          'registry_changed',
+          roomGeneration,
+          json({ error: 'PRO_ROOM_REGISTRATION_CONFLICT' }, 409),
+        );
       }
       const auditError = await writeAdminProRoomAuditOrFail(
         db,
@@ -9584,24 +9339,25 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
     }
   }
 
+  const refuse = adminProRoomRefusal(
+    db,
+    request,
+    env,
+    'activation_claim.issue',
+    activationClaimRoomCode,
+  );
   if (
     !isJsonObject(body) ||
     Object.keys(body).length !== 1 ||
     !isProRoomGeneration(body.roomGeneration)
   ) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'activation_claim.issue',
+    return refuse(
       'invalid_request',
-      activationClaimRoomCode,
       isJsonObject(body) && isProRoomGeneration(body.roomGeneration)
         ? body.roomGeneration
         : INITIAL_PRO_ROOM_GENERATION,
+      json({ error: 'INVALID_REQUEST' }, 400),
     );
-    if (auditError) return auditError;
-    return json({ error: 'INVALID_REQUEST' }, 400);
   }
   let room;
   try {
@@ -9610,62 +9366,60 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
     return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
   }
   if (!room) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'activation_claim.issue',
+    return refuse(
       'room_not_found',
-      activationClaimRoomCode,
       body.roomGeneration,
+      json({ error: 'PRO_ROOM_NOT_FOUND' }, 404),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_NOT_FOUND' }, 404);
   }
   if (room.roomGeneration !== body.roomGeneration) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'activation_claim.issue',
+    return refuse(
       'generation_mismatch',
-      activationClaimRoomCode,
       body.roomGeneration,
+      json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409);
   }
   if (room.status === 'decommissioning' || room.status === 'decommissioned') {
-    return json({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' }, 410);
+    return refuse(
+      'permanently_decommissioned',
+      room.roomGeneration,
+      json({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' }, 410),
+    );
   }
   if (room.status === 'provisioning') {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'activation_claim.issue',
+    return refuse(
       'provisioning_incomplete',
-      activationClaimRoomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_PROVISIONING_INCOMPLETE' }, 409),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_PROVISIONING_INCOMPLETE' }, 409);
   }
   if (room.status !== 'registered') {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'activation_claim.issue',
+    return refuse(
       'room_suspended',
+      room.roomGeneration,
+      json({ error: 'PRO_ROOM_SUSPENDED' }, 409),
+    );
+  }
+  let grantAllocationReserved;
+  try {
+    grantAllocationReserved = await hasReservedProGrantAllocation(
+      env,
       activationClaimRoomCode,
       room.roomGeneration,
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_SUSPENDED' }, 409);
+  } catch {
+    return refuse(
+      'registry_unavailable',
+      room.roomGeneration,
+      json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503),
+    );
   }
-  if (await hasReservedProGrantAllocation(env, activationClaimRoomCode, room.roomGeneration)) {
-    return json({ error: 'PRO_GRANT_ALLOCATION_RESERVED' }, 409);
+  if (grantAllocationReserved) {
+    return refuse(
+      'grant_allocation_reserved',
+      room.roomGeneration,
+      json({ error: 'PRO_GRANT_ALLOCATION_RESERVED' }, 409),
+    );
   }
 
   const issued = await callProRoomAdminObject(
@@ -9675,31 +9429,19 @@ async function handleAdminProRooms(request: Request, env: AppEnv, pathname: stri
     '/internal/admin/activation-claim',
   );
   if (!issued.response?.ok) {
-    await reconcileAdminProRoomStatus(env, db, room).catch(() => {});
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'activation_claim.issue',
+    await reconcileAdminProRoomStatus(env, room).catch(() => {});
+    return refuse(
       issued.response ? 'service_rejected' : 'service_unavailable',
-      activationClaimRoomCode,
       room.roomGeneration,
+      proRoomObjectError(issued),
     );
-    if (auditError) return auditError;
-    return proRoomObjectError(issued);
   }
   if (!isValidAdminActivationLink(issued.payload, activationClaimRoomCode, room.roomGeneration)) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'activation_claim.issue',
+    return refuse(
       'invalid_service_response',
-      activationClaimRoomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502);
   }
   const auditError = await writeAdminProRoomAuditOrFail(
     db,
@@ -9742,24 +9484,19 @@ async function handleAdminProRoomOwnerRecoveryClaim(
   const parsedBody = await readJsonBodyLimited(request, ADMIN_JSON_BODY_MAX_BYTES);
   if (parsedBody.error) return jsonBodyError(parsedBody);
   const body = parsedBody.value;
+  const refuse = adminProRoomRefusal(db, request, env, 'owner_recovery_claim.issue', roomCode);
   if (
     !isJsonObject(body) ||
     Object.keys(body).length !== 1 ||
     !isProRoomGeneration(body.roomGeneration)
   ) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_recovery_claim.issue',
+    return refuse(
       'invalid_request',
-      roomCode,
       isJsonObject(body) && isProRoomGeneration(body.roomGeneration)
         ? body.roomGeneration
         : INITIAL_PRO_ROOM_GENERATION,
+      json({ error: 'INVALID_REQUEST' }, 400),
     );
-    if (auditError) return auditError;
-    return json({ error: 'INVALID_REQUEST' }, 400);
   }
 
   let room;
@@ -9769,53 +9506,39 @@ async function handleAdminProRoomOwnerRecoveryClaim(
     return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
   }
   if (!room) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_recovery_claim.issue',
+    return refuse(
       'room_not_found',
-      roomCode,
       body.roomGeneration,
+      json({ error: 'PRO_ROOM_NOT_FOUND' }, 404),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_NOT_FOUND' }, 404);
   }
   if (room.roomGeneration !== body.roomGeneration) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_recovery_claim.issue',
+    return refuse(
       'generation_mismatch',
-      roomCode,
       body.roomGeneration,
+      json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409);
   }
   if (room.status === 'decommissioning' || room.status === 'decommissioned') {
-    return json({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' }, 410);
+    return refuse(
+      'permanently_decommissioned',
+      room.roomGeneration,
+      json({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' }, 410),
+    );
   }
   if (
     room.status === 'registered' &&
     room.activationState !== 'active' &&
-    (await reconcileAdminProRoomStatus(env, db, room).catch(() => null)) === 'active'
+    (await reconcileAdminProRoomStatus(env, room).catch(() => null)) === 'active'
   ) {
     room = (await readAdminProRoom(db, roomCode).catch(() => null)) || room;
   }
   if (room.status !== 'registered' || room.activationState !== 'active') {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_recovery_claim.issue',
+    return refuse(
       room.status === 'suspended' ? 'room_suspended' : 'room_not_active',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_OWNER_RECOVERY_UNAVAILABLE' }, 409),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_OWNER_RECOVERY_UNAVAILABLE' }, 409);
   }
 
   const issued = await callProRoomAdminObject(
@@ -9825,31 +9548,19 @@ async function handleAdminProRoomOwnerRecoveryClaim(
     '/internal/admin/owner-recovery-claim',
   );
   if (!issued.response?.ok) {
-    await reconcileAdminProRoomStatus(env, db, room).catch(() => {});
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_recovery_claim.issue',
+    await reconcileAdminProRoomStatus(env, room).catch(() => {});
+    return refuse(
       issued.response ? 'service_rejected' : 'service_unavailable',
-      roomCode,
       room.roomGeneration,
+      proRoomObjectError(issued),
     );
-    if (auditError) return auditError;
-    return proRoomObjectError(issued);
   }
   if (!isValidAdminOwnerRecoveryLink(issued.payload, roomCode, room.roomGeneration)) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_recovery_claim.issue',
+    return refuse(
       'invalid_service_response',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502);
   }
   const currentRoom = await readAdminProRoom(db, roomCode).catch(() => null);
   if (
@@ -9858,17 +9569,11 @@ async function handleAdminProRoomOwnerRecoveryClaim(
     currentRoom.status !== 'registered' ||
     currentRoom.activationState !== 'active'
   ) {
-    const staleAuditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_recovery_claim.issue',
+    return refuse(
       'registry_changed',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_OWNER_RECOVERY_UNAVAILABLE' }, 409),
     );
-    if (staleAuditError) return staleAuditError;
-    return json({ error: 'PRO_ROOM_OWNER_RECOVERY_UNAVAILABLE' }, 409);
   }
   const auditError = await writeAdminProRoomAuditOrFail(
     db,
@@ -9908,19 +9613,10 @@ async function handleAdminProRoomOwnerTransferClaim(
   if (!db?.prepare || !getProRoomAdminNamespace(env) || !env.MUSIXQUARE_AUTH_DB?.prepare) {
     return json({ error: 'PRO_ROOM_OWNER_TRANSFER_NOT_CONFIGURED' }, 503);
   }
+  const refuse = adminProRoomRefusal(db, request, env, 'owner_transfer_claim.issue', roomCode);
   const parsedBody = await readJsonBodyLimited(request, ADMIN_JSON_BODY_MAX_BYTES);
   if (parsedBody.error) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
-      'invalid_json',
-      roomCode,
-      INITIAL_PRO_ROOM_GENERATION,
-    );
-    if (auditError) return auditError;
-    return jsonBodyError(parsedBody);
+    return refuse('invalid_json', INITIAL_PRO_ROOM_GENERATION, jsonBodyError(parsedBody));
   }
   const body = parsedBody.value;
   const auditGeneration =
@@ -9938,19 +9634,9 @@ async function handleAdminProRoomOwnerTransferClaim(
     body.targetAccount.length < 1 ||
     body.targetAccount.length > 128
   ) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
-      'invalid_request',
-      roomCode,
-      auditGeneration,
-    );
-    if (auditError) return auditError;
-    return json({ error: 'INVALID_REQUEST' }, 400);
+    return refuse('invalid_request', auditGeneration, json({ error: 'INVALID_REQUEST' }, 400));
   }
-  if (!(await verifyCanonicalOwnerEntitlementBackfill(env, db))) {
+  if (!(await verifyCanonicalOwnerEntitlementBackfill(env, db, roomCode))) {
     return json({ error: 'PRO_GRANT_OWNER_BACKFILL_REQUIRED' }, 503);
   }
 
@@ -9961,126 +9647,91 @@ async function handleAdminProRoomOwnerTransferClaim(
     return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
   }
   if (!room) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
+    return refuse(
       'room_not_found',
-      roomCode,
       body.roomGeneration,
+      json({ error: 'PRO_ROOM_NOT_FOUND' }, 404),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_NOT_FOUND' }, 404);
   }
   if (room.roomGeneration !== body.roomGeneration) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
+    return refuse(
       'generation_mismatch',
-      roomCode,
       body.roomGeneration,
+      json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409);
   }
   if (room.status === 'decommissioning' || room.status === 'decommissioned') {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
+    return refuse(
       'permanently_decommissioned',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' }, 410),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' }, 410);
   }
   if (
     ((room.status === 'registered' && room.activationState !== 'active') ||
       room.status === 'suspended') &&
-    (await reconcileAdminProRoomStatus(env, db, room).catch(() => null))
+    (await reconcileAdminProRoomStatus(env, room).catch(() => null))
   ) {
     room = (await readAdminProRoom(db, roomCode).catch(() => null)) || room;
   }
   const transferIssuable =
     room.activationState === 'active' &&
     (room.status === 'registered' ||
-      (room.status === 'suspended' &&
-        room.suspensionReason !== null &&
-        ['owner_account_deleted', 'ownership_transfer_pending'].includes(room.suspensionReason)));
+      (room.status === 'suspended' && isOwnerlessSuspensionReason(room.suspensionReason)));
   if (!transferIssuable) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
+    return refuse(
       room.status === 'suspended' && room.suspensionReason === 'operator_suspended'
         ? 'operator_suspended'
         : 'room_not_active',
-      roomCode,
       room.roomGeneration,
-    );
-    if (auditError) return auditError;
-    return json(
-      {
-        error: 'PRO_ROOM_OWNER_TRANSFER_UNAVAILABLE',
-      },
-      409,
+      json(
+        {
+          error: 'PRO_ROOM_OWNER_TRANSFER_UNAVAILABLE',
+        },
+        409,
+      ),
     );
   }
   let target;
   try {
     target = await resolveActiveOwnerTransferTarget(env, body.targetAccount);
   } catch {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
+    return refuse(
       'target_store_unavailable',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'ACCOUNT_STORE_UNAVAILABLE' }, 503),
     );
-    if (auditError) return auditError;
-    return json({ error: 'ACCOUNT_STORE_UNAVAILABLE' }, 503);
   }
   if (!target) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
+    return refuse(
       'target_unavailable',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'OWNER_TRANSFER_TARGET_UNAVAILABLE' }, 409),
     );
-    if (auditError) return auditError;
-    return json({ error: 'OWNER_TRANSFER_TARGET_UNAVAILABLE' }, 409);
   }
 
   // The Admin-D1 entitlement ledger is the sole one-current-PRO policy
   // authority. Auth-D1 room links are conservative account-deletion cleanup
   // edges and include ordinary signed-in guests, so they must never be used
   // as evidence that the account owns a PRO room.
-  const targetGrantAuthorized = await canAccountReceiveProRoomEntitlement(env, {
-    accountId: target.accountId,
-  });
-  if (!targetGrantAuthorized) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
-      'target_pro_room_limit_reached',
-      roomCode,
+  let targetGrantAuthorized;
+  try {
+    targetGrantAuthorized = await canAccountReceiveProRoomEntitlement(env, {
+      accountId: target.accountId,
+    });
+  } catch {
+    return refuse(
+      'registry_unavailable',
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503),
     );
-    if (auditError) return auditError;
-    return json({ error: 'ACCOUNT_PRO_ROOM_LIMIT_REACHED' }, 409);
+  }
+  if (!targetGrantAuthorized) {
+    return refuse(
+      'target_pro_room_limit_reached',
+      room.roomGeneration,
+      json({ error: 'ACCOUNT_PRO_ROOM_LIMIT_REACHED' }, 409),
+    );
   }
 
   const issued = await callProRoomAdminObject(
@@ -10092,77 +9743,52 @@ async function handleAdminProRoomOwnerTransferClaim(
     { targetAccountId: target.accountId },
   );
   if (!issued.response?.ok) {
-    await reconcileAdminProRoomStatus(env, db, room).catch(() => {});
+    await reconcileAdminProRoomStatus(env, room).catch(() => {});
     const reconciliationRequired =
       issued.response?.status === 409 &&
       isJsonObject(issued.payload) &&
       issued.payload.error === 'OWNER_TRANSFER_RECONCILIATION_REQUIRED';
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
+    return refuse(
       reconciliationRequired
         ? 'reconcile_required'
         : issued.response
           ? 'service_rejected'
           : 'service_unavailable',
-      roomCode,
       room.roomGeneration,
+      reconciliationRequired
+        ? json({ error: 'PRO_ROOM_OWNER_TRANSFER_RECONCILIATION_REQUIRED' }, 409)
+        : proRoomObjectError(issued),
     );
-    if (auditError) return auditError;
-    if (reconciliationRequired) {
-      return json({ error: 'PRO_ROOM_OWNER_TRANSFER_RECONCILIATION_REQUIRED' }, 409);
-    }
-    return proRoomObjectError(issued);
   }
   if (
     !isValidAdminOwnerTransferLink(issued.payload, roomCode, room.roomGeneration, target.accountId)
   ) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
+    return refuse(
       'invalid_service_response',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502);
   }
 
   let currentRoom;
   try {
     currentRoom = await readAdminProRoom(db, roomCode);
   } catch {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
+    return refuse(
       'registry_unavailable',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
   }
   let currentTarget;
   try {
     currentTarget = await readActiveOwnerTransferTarget(env, target.accountId);
   } catch {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
+    return refuse(
       'target_store_unavailable',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'ACCOUNT_STORE_UNAVAILABLE' }, 503),
     );
-    if (auditError) return auditError;
-    return json({ error: 'ACCOUNT_STORE_UNAVAILABLE' }, 503);
   }
   if (
     !currentRoom ||
@@ -10171,24 +9797,15 @@ async function handleAdminProRoomOwnerTransferClaim(
     !(
       currentRoom.status === 'registered' ||
       (currentRoom.status === 'suspended' &&
-        currentRoom.suspensionReason !== null &&
-        ['owner_account_deleted', 'ownership_transfer_pending'].includes(
-          currentRoom.suspensionReason,
-        ))
+        isOwnerlessSuspensionReason(currentRoom.suspensionReason))
     ) ||
     !currentTarget
   ) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
+    return refuse(
       'state_changed',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_OWNER_TRANSFER_UNAVAILABLE' }, 409),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_OWNER_TRANSFER_UNAVAILABLE' }, 409);
   }
 
   try {
@@ -10201,32 +9818,20 @@ async function handleAdminProRoomOwnerTransferClaim(
         expiresAtMs: issued.payload.expiresAt,
       }))
     ) {
-      const auditError = await writeAdminProRoomAuditOrFail(
-        db,
-        request,
-        env,
-        'owner_transfer_claim.issue',
+      return await refuse(
         'issuance_ledger_conflict',
-        roomCode,
         room.roomGeneration,
+        json({ error: 'PRO_ROOM_TRANSFER_RECONCILIATION_REQUIRED' }, 503),
       );
-      if (auditError) return auditError;
-      return json({ error: 'PRO_ROOM_TRANSFER_RECONCILIATION_REQUIRED' }, 503);
     }
   } catch {
     // The URL remains only in this function's memory and is deliberately not
     // exposed when its non-secret expiry ledger cannot be confirmed.
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'owner_transfer_claim.issue',
+    return refuse(
       'issuance_ledger_unavailable',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
   }
 
   const auditError = await writeAdminProRoomAuditOrFail(
@@ -10272,6 +9877,36 @@ function legacyOwnerDetachRetainedOwnerMatches(
     payload.ownerAuthorityRemoval === null &&
     payload.ownerTransferReconciliation === null
   );
+}
+
+/** The owner that a detach would take the room from, or null when it cannot. */
+function ownedLegacyDetachTarget(target: JsonObject) {
+  return (target.status === 'active' ||
+    (target.status === 'suspended' && target.suspensionReason === 'operator_suspended')) &&
+    target.ownerAccountLinked === true &&
+    typeof target.ownerAccountId === 'string' &&
+    ACCOUNT_ID_RE.test(target.ownerAccountId) &&
+    typeof target.ownerAuthorityEpoch === 'number' &&
+    Number.isSafeInteger(target.ownerAuthorityEpoch) &&
+    target.ownerAuthorityEpoch >= 0 &&
+    target.ownerAuthorityRemoval === null &&
+    target.ownerTransferReconciliation === null
+    ? { accountId: target.ownerAccountId, ownerAuthorityEpoch: target.ownerAuthorityEpoch }
+    : null;
+}
+
+/** The removal of a room that a detach already took from its owner, or null. */
+function detachedLegacyDetachTarget(target: JsonObject) {
+  const removal = normalizeOwnerAuthorityRemoval(target.ownerAuthorityRemoval);
+  return target.status === 'suspended' &&
+    target.suspensionReason === 'ownership_transfer_pending' &&
+    target.ownerAccountLinked === false &&
+    target.ownerAccountId === null &&
+    removal !== null &&
+    target.ownerAuthorityEpoch === removal.ownerAuthorityEpoch &&
+    target.ownerTransferReconciliation === null
+    ? removal
+    : null;
 }
 
 async function inspectLegacyOwnerDetachIntentRetainedState(
@@ -10391,44 +10026,16 @@ async function handleAdminProRoomLegacyOwnerDetach(
     return json({ error: 'PRO_ROOM_ADMIN_UNAVAILABLE' }, 502);
   }
 
-  const targetRemoval = normalizeOwnerAuthorityRemoval(target.ownerAuthorityRemoval);
-  const targetOwnerAuthorityEpoch =
-    typeof target.ownerAuthorityEpoch === 'number' &&
-    Number.isSafeInteger(target.ownerAuthorityEpoch) &&
-    target.ownerAuthorityEpoch >= 0
-      ? target.ownerAuthorityEpoch
-      : null;
-  const firstDetach =
-    (target.status === 'active' ||
-      (target.status === 'suspended' && target.suspensionReason === 'operator_suspended')) &&
-    target.ownerAccountLinked === true &&
-    typeof target.ownerAccountId === 'string' &&
-    ACCOUNT_ID_RE.test(target.ownerAccountId) &&
-    targetOwnerAuthorityEpoch !== null &&
-    target.ownerAuthorityRemoval === null &&
-    target.ownerTransferReconciliation === null;
-  const detachedReplay =
-    target.status === 'suspended' &&
-    target.suspensionReason === 'ownership_transfer_pending' &&
-    target.ownerAccountLinked === false &&
-    target.ownerAccountId === null &&
-    targetRemoval !== null &&
-    target.ownerAuthorityEpoch === targetRemoval.ownerAuthorityEpoch &&
-    target.ownerTransferReconciliation === null;
-  if (!firstDetach && !detachedReplay) {
-    return json({ error: 'PRO_ROOM_LEGACY_OWNER_DETACH_UNAVAILABLE' }, 409);
-  }
-
+  const targetOwner = ownedLegacyDetachTarget(target);
+  const targetRemoval = detachedLegacyDetachTarget(target);
+  const firstDetach = targetOwner !== null;
+  const detachedReplay = targetRemoval !== null;
   let previousOwnerAccountId: string;
   let expectedOwnerAuthorityEpoch: number;
-  if (
-    firstDetach &&
-    typeof target.ownerAccountId === 'string' &&
-    targetOwnerAuthorityEpoch !== null
-  ) {
-    previousOwnerAccountId = target.ownerAccountId;
-    expectedOwnerAuthorityEpoch = targetOwnerAuthorityEpoch;
-  } else if (detachedReplay && targetRemoval) {
+  if (targetOwner) {
+    previousOwnerAccountId = targetOwner.accountId;
+    expectedOwnerAuthorityEpoch = targetOwner.ownerAuthorityEpoch;
+  } else if (targetRemoval) {
     previousOwnerAccountId = targetRemoval.accountId;
     expectedOwnerAuthorityEpoch = targetRemoval.ownerAuthorityEpoch - 1;
   } else {
@@ -10526,25 +10133,18 @@ async function handleAdminProRoomLegacyOwnerDetach(
       'GET',
     );
     const recheckedTarget = targetRecheck.payload;
-    const recheckedRemoval = normalizeOwnerAuthorityRemoval(
-      isJsonObject(recheckedTarget) ? recheckedTarget.ownerAuthorityRemoval : null,
-    );
-    const recheckedDetachedReplay =
+    const recheckedRemoval =
       targetRecheck.response?.ok === true &&
       proRoomAdminResponseIdentityMatches(recheckedTarget, roomCode, room.roomGeneration) &&
-      recheckedTarget.provisioned === true &&
-      recheckedTarget.status === 'suspended' &&
-      recheckedTarget.suspensionReason === 'ownership_transfer_pending' &&
-      recheckedTarget.ownerAccountLinked === false &&
-      recheckedTarget.ownerAccountId === null &&
-      recheckedRemoval !== null &&
-      recheckedTarget.ownerAuthorityEpoch === recheckedRemoval.ownerAuthorityEpoch &&
-      recheckedRemoval.accountId === targetRemoval.accountId &&
-      recheckedRemoval.removalId === targetRemoval.removalId &&
-      recheckedRemoval.ownerAuthorityEpoch === targetRemoval.ownerAuthorityEpoch &&
-      recheckedRemoval.fencedCoordinatorEpoch === targetRemoval.fencedCoordinatorEpoch &&
-      recheckedTarget.ownerTransferReconciliation === null;
-    if (!recheckedDetachedReplay) {
+      recheckedTarget.provisioned === true
+        ? detachedLegacyDetachTarget(recheckedTarget)
+        : null;
+    if (
+      recheckedRemoval?.accountId !== targetRemoval.accountId ||
+      recheckedRemoval.removalId !== targetRemoval.removalId ||
+      recheckedRemoval.ownerAuthorityEpoch !== targetRemoval.ownerAuthorityEpoch ||
+      recheckedRemoval.fencedCoordinatorEpoch !== targetRemoval.fencedCoordinatorEpoch
+    ) {
       return json({ error: 'PRO_ROOM_OWNER_DETACH_RECONCILIATION_REQUIRED' }, 503);
     }
     try {
@@ -10607,19 +10207,16 @@ async function handleAdminProRoomLegacyOwnerDetach(
       'GET',
     );
     const recheckedTarget = targetRecheck.payload;
-    const recheckedFirstDetach =
+    const recheckedOwner =
       targetRecheck.response?.ok === true &&
       proRoomAdminResponseIdentityMatches(recheckedTarget, roomCode, room.roomGeneration) &&
-      recheckedTarget.provisioned === true &&
-      (recheckedTarget.status === 'active' ||
-        (recheckedTarget.status === 'suspended' &&
-          recheckedTarget.suspensionReason === 'operator_suspended')) &&
-      recheckedTarget.ownerAccountLinked === true &&
-      recheckedTarget.ownerAccountId === previousOwnerAccountId &&
-      recheckedTarget.ownerAuthorityEpoch === expectedOwnerAuthorityEpoch &&
-      recheckedTarget.ownerAuthorityRemoval === null &&
-      recheckedTarget.ownerTransferReconciliation === null;
-    if (!recheckedFirstDetach) {
+      recheckedTarget.provisioned === true
+        ? ownedLegacyDetachTarget(recheckedTarget)
+        : null;
+    if (
+      recheckedOwner?.accountId !== previousOwnerAccountId ||
+      recheckedOwner.ownerAuthorityEpoch !== expectedOwnerAuthorityEpoch
+    ) {
       return json({ error: 'PRO_ROOM_OWNER_DETACH_RECONCILIATION_REQUIRED' }, 503);
     }
     try {
@@ -10825,6 +10422,8 @@ async function handleAdminProRoomState(request: Request, env: AppEnv, pathname: 
   ) {
     return json({ error: 'INVALID_REQUEST' }, 400);
   }
+  const action = targetStatus === 'suspended' ? 'room.suspend' : 'room.resume';
+  const refuse = adminProRoomRefusal(db, request, env, action, roomCode);
 
   let room;
   try {
@@ -10833,84 +10432,56 @@ async function handleAdminProRoomState(request: Request, env: AppEnv, pathname: 
     return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
   }
   if (!room) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      targetStatus === 'suspended' ? 'room.suspend' : 'room.resume',
+    return refuse(
       'room_not_found',
-      roomCode,
       body.roomGeneration,
+      json({ error: 'PRO_ROOM_NOT_FOUND' }, 404),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_NOT_FOUND' }, 404);
   }
   if (room.roomGeneration !== body.roomGeneration) {
-    const action = targetStatus === 'suspended' ? 'room.suspend' : 'room.resume';
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      action,
+    return refuse(
       'generation_mismatch',
-      roomCode,
       body.roomGeneration,
+      json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409);
   }
   if (room.status === 'decommissioning' || room.status === 'decommissioned') {
-    return json({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' }, 410);
+    return refuse(
+      'permanently_decommissioned',
+      room.roomGeneration,
+      json({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' }, 410),
+    );
   }
   if (room.status === 'provisioning') {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      targetStatus === 'suspended' ? 'room.suspend' : 'room.resume',
+    return refuse(
       'provisioning_incomplete',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_PROVISIONING_INCOMPLETE' }, 409),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_PROVISIONING_INCOMPLETE' }, 409);
   }
   if (
     targetStatus === 'active' &&
     room.status === 'suspended' &&
     room.suspensionReason !== 'operator_suspended'
   ) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'room.resume',
+    return refuse(
       'ownership_recovery_required',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_OWNERSHIP_RECOVERY_REQUIRED' }, 409),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_OWNERSHIP_RECOVERY_REQUIRED' }, 409);
   }
 
-  const action = targetStatus === 'suspended' ? 'room.suspend' : 'room.resume';
   const internalPath =
     targetStatus === 'suspended' ? '/internal/admin/suspend' : '/internal/admin/resume';
   const changed = await callProRoomAdminObject(env, roomCode, room.roomGeneration, internalPath);
   const payload = changed.payload;
   if (!changed.response?.ok) {
-    await reconcileAdminProRoomStatus(env, db, room).catch(() => {});
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      action,
+    await reconcileAdminProRoomStatus(env, room).catch(() => {});
+    return refuse(
       changed.response ? 'service_rejected' : 'service_unavailable',
-      roomCode,
       room.roomGeneration,
+      proRoomObjectError(changed),
     );
-    if (auditError) return auditError;
-    return proRoomObjectError(changed);
   }
   if (
     !proRoomAdminResponseIdentityMatches(payload, roomCode, room.roomGeneration) ||
@@ -10920,17 +10491,11 @@ async function handleAdminProRoomState(request: Request, env: AppEnv, pathname: 
     (targetStatus === 'active' && payload.suspensionReason != null) ||
     typeof payload.changed !== 'boolean'
   ) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      action,
+    return refuse(
       'invalid_service_response',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502);
   }
 
   try {
@@ -10941,7 +10506,12 @@ async function handleAdminProRoomState(request: Request, env: AppEnv, pathname: 
       targetStatus,
       targetStatus === 'suspended' ? 'operator_suspended' : null,
     );
-    if (!updated) return json({ error: 'PRO_ROOM_STATE_CONFLICT' }, 409);
+    if (!updated)
+      return await refuse(
+        'registry_changed',
+        room.roomGeneration,
+        json({ error: 'PRO_ROOM_STATE_CONFLICT' }, 409),
+      );
   } catch {
     return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
   }
@@ -10994,51 +10564,39 @@ async function handleAdminProRoomLabel(request: Request, env: AppEnv, pathname: 
     return json({ error: 'INVALID_REQUEST' }, 400);
   }
 
+  const refuse = adminProRoomRefusal(db, request, env, 'room.label.update', roomCode);
   let room;
   try {
     room = await readAdminProRoom(db, roomCode);
   } catch {
     return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
   }
-  if (!room) return json({ error: 'PRO_ROOM_NOT_FOUND' }, 404);
-  if (room.roomGeneration !== body.roomGeneration) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'room.label.update',
-      'generation_mismatch',
-      roomCode,
+  if (!room)
+    return refuse(
+      'room_not_found',
       body.roomGeneration,
+      json({ error: 'PRO_ROOM_NOT_FOUND' }, 404),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409);
+  if (room.roomGeneration !== body.roomGeneration) {
+    return refuse(
+      'generation_mismatch',
+      body.roomGeneration,
+      json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409),
+    );
   }
   if (room.status === 'decommissioning' || room.status === 'decommissioned') {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'room.label.update',
+    return refuse(
       'room_closed',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' }, 410),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' }, 410);
   }
   if (room.status === 'provisioning') {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'room.label.update',
+    return refuse(
       'provisioning_incomplete',
-      roomCode,
       room.roomGeneration,
+      json({ error: 'PRO_ROOM_PROVISIONING_INCOMPLETE' }, 409),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_PROVISIONING_INCOMPLETE' }, 409);
   }
   if (room.label === label) {
     const auditError = await writeAdminProRoomAuditOrFail(
@@ -11063,7 +10621,7 @@ async function handleAdminProRoomLabel(request: Request, env: AppEnv, pathname: 
   const nowMs = Date.now();
   let actorId;
   try {
-    actorId = await adminProRoomAuditActor(request, env);
+    actorId = await adminAuditActor(request, env, 'pro-room-audit');
     const audit = db
       .prepare(
         `INSERT INTO ${ADMIN_PRO_ROOM_AUDIT_TABLE}
@@ -11104,15 +10662,19 @@ async function handleAdminProRoomLabel(request: Request, env: AppEnv, pathname: 
   } catch {
     return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
   }
-  if (!current) return json({ error: 'PRO_ROOM_NOT_FOUND' }, 404);
+  // The batch above wrote 'authorized', so a label that was not stored needs a
+  // row of its own.
+  const refuseChanged = (error: string, status: number) =>
+    refuse('registry_changed', room.roomGeneration, json({ error }, status));
+  if (!current) return refuseChanged('PRO_ROOM_NOT_FOUND', 404);
   if (current.roomGeneration !== room.roomGeneration) {
-    return json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409);
+    return refuseChanged('PRO_ROOM_GENERATION_MISMATCH', 409);
   }
   if (current.status === 'decommissioning' || current.status === 'decommissioned') {
-    return json({ error: 'PRO_ROOM_PERMANENTLY_DECOMMISSIONED' }, 410);
+    return refuseChanged('PRO_ROOM_PERMANENTLY_DECOMMISSIONED', 410);
   }
   if (current.status === 'provisioning') {
-    return json({ error: 'PRO_ROOM_PROVISIONING_INCOMPLETE' }, 409);
+    return refuseChanged('PRO_ROOM_PROVISIONING_INCOMPLETE', 409);
   }
   if (current.label === label) {
     return json({
@@ -11123,7 +10685,7 @@ async function handleAdminProRoomLabel(request: Request, env: AppEnv, pathname: 
       changed: false,
     });
   }
-  return json({ error: 'PRO_ROOM_LABEL_CONFLICT' }, 409);
+  return refuseChanged('PRO_ROOM_LABEL_CONFLICT', 409);
 }
 
 async function handleAdminProRoomDelete(request: Request, env: AppEnv, pathname: string) {
@@ -11154,25 +10716,25 @@ async function handleAdminProRoomDelete(request: Request, env: AppEnv, pathname:
     return json({ error: 'PRO_ROOM_DELETE_CONFIRMATION_MISMATCH' }, 400);
   }
 
+  const refuse = adminProRoomRefusal(db, request, env, 'room.delete', roomCode);
   let room;
   try {
     room = await readAdminProRoom(db, roomCode);
   } catch {
     return json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, 503);
   }
-  if (!room) return json({ error: 'PRO_ROOM_NOT_FOUND' }, 404);
-  if (room.roomGeneration !== body.roomGeneration) {
-    const auditError = await writeAdminProRoomAuditOrFail(
-      db,
-      request,
-      env,
-      'room.delete',
-      'generation_mismatch',
-      roomCode,
+  if (!room)
+    return refuse(
+      'room_not_found',
       body.roomGeneration,
+      json({ error: 'PRO_ROOM_NOT_FOUND' }, 404),
     );
-    if (auditError) return auditError;
-    return json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409);
+  if (room.roomGeneration !== body.roomGeneration) {
+    return refuse(
+      'generation_mismatch',
+      body.roomGeneration,
+      json({ error: 'PRO_ROOM_GENERATION_MISMATCH' }, 409),
+    );
   }
 
   if (room.status !== 'decommissioning' && room.status !== 'decommissioned') {
@@ -11196,14 +10758,24 @@ async function handleAdminProRoomDelete(request: Request, env: AppEnv, pathname:
     { roomCode, roomGeneration: room.roomGeneration, requestId: body.requestId },
   );
   const payload = decommissioned.payload;
-  if (!decommissioned.response?.ok) return proRoomObjectError(decommissioned);
+  if (!decommissioned.response?.ok) {
+    return refuse(
+      decommissioned.response ? 'service_rejected' : 'service_unavailable',
+      room.roomGeneration,
+      proRoomObjectError(decommissioned),
+    );
+  }
   if (
     !proRoomAdminResponseIdentityMatches(payload, roomCode, room.roomGeneration) ||
     payload.ok !== true ||
     typeof payload.status !== 'string' ||
     !['decommissioning', 'decommissioned'].includes(payload.status)
   ) {
-    return json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502);
+    return refuse(
+      'invalid_service_response',
+      room.roomGeneration,
+      json({ error: 'PRO_ROOM_ADMIN_INVALID_RESPONSE' }, 502),
+    );
   }
 
   try {
@@ -11237,8 +10809,6 @@ async function handleAdminProRoomDelete(request: Request, env: AppEnv, pathname:
       roomCode,
       roomGeneration: room.roomGeneration,
       status: payload.status,
-      purgeAfterMs: Number.isSafeInteger(payload.purgeAfterMs) ? payload.purgeAfterMs : null,
-      completedAtMs: Number.isSafeInteger(payload.completedAtMs) ? payload.completedAtMs : null,
     },
     payload.status === 'decommissioned' ? 200 : 202,
   );
@@ -11253,92 +10823,56 @@ function addMetricCount(target: Record<string, number>, event: string, count: nu
   target[event] = (target[event] || 0) + count;
 }
 
+function adminMetricSeries(length: number, lastStartMs: number, spanMs: number) {
+  const firstStartMs = lastStartMs - (length - 1) * spanMs;
+  const buckets = Array.from({ length }, (_, index) => ({
+    start: new Date(firstStartMs + index * spanMs).toISOString(),
+    events: emptyAdminCounters(),
+  }));
+  return { firstStartMs, spanMs, buckets };
+}
+
 function buildAdminMetricBuckets(rows: Record<string, unknown>[], nowMs: number) {
   const last24 = emptyAdminCounters();
   const previous24 = emptyAdminCounters();
-  const last7 = emptyAdminCounters();
   const hourStartMs = Math.floor(nowMs / 3600000) * 3600000;
   const dayStartMs = Math.floor(nowMs / 86400000) * 86400000;
-  const hourly = [];
-  const daily = [];
-  const daily30 = [];
-
-  for (let i = 23; i >= 0; i -= 1) {
-    const startMs = hourStartMs - i * 3600000;
-    hourly.push({
-      start: new Date(startMs).toISOString(),
-      events: emptyAdminCounters(),
-    });
-  }
-
-  for (let i = 6; i >= 0; i -= 1) {
-    const startMs = dayStartMs - i * 86400000;
-    daily.push({
-      start: new Date(startMs).toISOString(),
-      events: emptyAdminCounters(),
-    });
-  }
-
-  for (let i = 29; i >= 0; i -= 1) {
-    const startMs = dayStartMs - i * 86400000;
-    daily30.push({
-      start: new Date(startMs).toISOString(),
-      events: emptyAdminCounters(),
-    });
-  }
+  const hourly = adminMetricSeries(24, hourStartMs, 3600000);
+  const daily = adminMetricSeries(7, dayStartMs, 86400000);
+  const daily30 = adminMetricSeries(30, dayStartMs, 86400000);
 
   const last24Start = nowMs - 24 * 3600000;
   const previous24Start = nowMs - 48 * 3600000;
-  const last7Start = nowMs - 7 * 86400000;
 
+  // Thirty days of minutes: a row finds its bucket by its distance from the
+  // first one. A row outside a series has none there.
   for (const row of rows) {
     const event = String(row.event || '');
     const count = Number(row.count || 0);
     const bucketMs = Number(row.bucket_minute || 0) * 60000;
     if (!event || !Number.isFinite(count) || !Number.isFinite(bucketMs)) continue;
-    if (bucketMs >= last7Start && bucketMs <= nowMs) addMetricCount(last7, event, count);
     if (bucketMs >= last24Start && bucketMs <= nowMs) addMetricCount(last24, event, count);
     else if (bucketMs >= previous24Start && bucketMs < last24Start) {
       addMetricCount(previous24, event, count);
     }
-  }
-
-  for (const row of rows) {
-    const event = String(row.event || '');
-    const count = Number(row.count || 0);
-    const bucketMs = Number(row.bucket_minute || 0) * 60000;
-    if (!event || !Number.isFinite(count) || !Number.isFinite(bucketMs)) continue;
-
-    for (const bucket of hourly) {
-      const startMs = Date.parse(bucket.start);
-      if (bucketMs >= startMs && bucketMs < startMs + 3600000) {
-        addMetricCount(bucket.events, event, count);
-        break;
-      }
-    }
-
-    for (const bucket of daily) {
-      const startMs = Date.parse(bucket.start);
-      if (bucketMs >= startMs && bucketMs < startMs + 86400000) {
-        addMetricCount(bucket.events, event, count);
-        break;
-      }
-    }
-
-    for (const bucket of daily30) {
-      const startMs = Date.parse(bucket.start);
-      if (bucketMs >= startMs && bucketMs < startMs + 86400000) {
-        addMetricCount(bucket.events, event, count);
-        break;
-      }
+    for (const { firstStartMs, spanMs, buckets } of [hourly, daily, daily30]) {
+      const bucket = buckets[Math.floor((bucketMs - firstStartMs) / spanMs)];
+      if (bucket) addMetricCount(bucket.events, event, count);
     }
   }
 
-  return { last24, previous24, last7, hourly, daily, daily30 };
+  return {
+    last24,
+    previous24,
+    hourly: hourly.buckets,
+    daily: daily.buckets,
+    daily30: daily30.buckets,
+  };
 }
 
+/** The change in percent; null when there was nothing before to compare with. */
 function metricDelta(current: number, previous: number) {
-  if (!previous) return current ? 100 : 0;
+  if (!previous) return current ? null : 0;
   return Math.round(((current - previous) / previous) * 100);
 }
 
@@ -11488,10 +11022,7 @@ async function readAdminAccountSummary(env: AppEnv, nowMs: number) {
            FROM account_activity`,
       )
       .bind(inactiveBeforeMs);
-    const row =
-      typeof statement.first === 'function'
-        ? await statement.first<Record<string, unknown>>()
-        : (await statement.all<Record<string, unknown>>())?.results?.[0] || null;
+    const row = await statement.first<Record<string, unknown>>();
     const totalAccounts = Number(row?.total_accounts);
     const nicknameCompleteAccounts = Number(row?.nickname_complete_accounts);
     const inactiveAccounts = Number(row?.inactive_accounts);
@@ -11589,8 +11120,14 @@ async function readAdminMetrics(env: AppEnv) {
   ]);
   const roomCount = buckets.last24.room_opened || 0;
   const guestCount = buckets.last24.guest_joined || 0;
+  const guestsPerRoom = roomCount ? Number((guestCount / roomCount).toFixed(2)) : 0;
+  const previousGuestsPerRoom = buckets.previous24.room_opened
+    ? Number(((buckets.previous24.guest_joined || 0) / buckets.previous24.room_opened).toFixed(2))
+    : 0;
   const authFailures =
     (buckets.last24.guest_auth_failed || 0) + (buckets.last24.guest_auth_timeout || 0);
+  const previousAuthFailures =
+    (buckets.previous24.guest_auth_failed || 0) + (buckets.previous24.guest_auth_timeout || 0);
 
   return {
     generatedAt: new Date(nowMs).toISOString(),
@@ -11613,20 +11150,16 @@ async function readAdminMetrics(env: AppEnv) {
       {
         key: 'guest_per_room',
         label: 'Guests per room',
-        value: roomCount ? Number((guestCount / roomCount).toFixed(2)) : 0,
-        previous: buckets.previous24.room_opened
-          ? Number(
-              ((buckets.previous24.guest_joined || 0) / buckets.previous24.room_opened).toFixed(2),
-            )
-          : 0,
+        value: guestsPerRoom,
+        previous: previousGuestsPerRoom,
+        delta: metricDelta(guestsPerRoom, previousGuestsPerRoom),
       },
       {
         key: 'auth_issues',
         label: 'Password issues',
         value: authFailures,
-        previous:
-          (buckets.previous24.guest_auth_failed || 0) +
-          (buckets.previous24.guest_auth_timeout || 0),
+        previous: previousAuthFailures,
+        delta: metricDelta(authFailures, previousAuthFailures),
       },
     ],
     accounts,
@@ -11706,10 +11239,6 @@ async function handleAdminArticleVisibility(request: Request, env: AppEnv) {
   });
 }
 
-function getAdminConfigStore(env: AppEnv) {
-  return env.MUSIXQUARE_ADMIN_CONFIG || env.SORO_RSS_BACKUP || null;
-}
-
 interface AnnouncementRecord extends JsonObject {
   id: string;
   message: string;
@@ -11776,25 +11305,6 @@ function canonicalAnnouncementWireRecordMatches(value: unknown, announcement: An
     value.expiresAt === announcement.expiresAt &&
     value.updatedAt === announcement.updatedAt
   );
-}
-
-async function readAdminAnnouncementHistory(env: AppEnv) {
-  const store = getAdminConfigStore(env);
-  if (!store) return { status: 'unbound', history: [] };
-  const text = await store.get(ADMIN_ANNOUNCEMENT_HISTORY_KEY);
-  if (!text) return { status: 'missing', history: [] };
-  try {
-    const parsed: unknown = JSON.parse(text);
-    if (!Array.isArray(parsed)) return { status: 'invalid', history: [] };
-    return {
-      status: 'ok',
-      history: parsed
-        .map(normalizeAnnouncementHistoryEntry)
-        .slice(0, ADMIN_ANNOUNCEMENT_HISTORY_LIMIT),
-    };
-  } catch {
-    return { status: 'invalid', history: [] };
-  }
 }
 
 function isAnnouncementActive(announcement: AnnouncementRecord, now = Date.now()) {
@@ -11976,21 +11486,6 @@ async function handleAdminServiceStatus(
   });
 }
 
-async function readAdminAnnouncement(env: AppEnv) {
-  const store = getAdminConfigStore(env);
-  if (!store) return { status: 'unbound', announcement: normalizeAnnouncementRecord({}) };
-  const text = await store.get(ADMIN_ANNOUNCEMENT_KEY);
-  if (!text) return { status: 'missing', announcement: normalizeAnnouncementRecord({}) };
-  try {
-    return {
-      status: 'ok',
-      announcement: normalizeAnnouncementRecord(JSON.parse(text)),
-    };
-  } catch {
-    return { status: 'invalid', announcement: normalizeAnnouncementRecord({}) };
-  }
-}
-
 function normalizeAnnouncementControlState(payload: unknown) {
   const source = isJsonObject(payload) ? payload.announcementState : null;
   if (
@@ -12048,60 +11543,6 @@ function normalizeAnnouncementControlState(payload: unknown) {
   return { revision: source.revision, announcement, history };
 }
 
-async function readLegacyAdminAnnouncementState(env: AppEnv) {
-  const [{ status, announcement }, historyResult] = await Promise.all([
-    readAdminAnnouncement(env),
-    readAdminAnnouncementHistory(env),
-  ]);
-  return {
-    status,
-    revision: 0,
-    announcement,
-    history: historyResult.history,
-  };
-}
-
-function legacyAnnouncementBaseHistory(state: {
-  revision?: unknown;
-  announcement: unknown;
-  history: unknown;
-}) {
-  const validEntry = (entry: unknown): entry is JsonObject & { id: string; updatedAt: string } =>
-    isJsonObject(entry) &&
-    typeof entry.id === 'string' &&
-    ADMIN_ANNOUNCEMENT_ID_RE.test(entry.id) &&
-    typeof entry.updatedAt === 'string' &&
-    !Number.isNaN(new Date(entry.updatedAt).getTime());
-  const history = Array.isArray(state?.history)
-    ? state.history.filter(validEntry).map((entry) =>
-        normalizeAnnouncementHistoryEntry({
-          action:
-            entry.enabled && entry.message ? 'published' : entry.message ? 'disabled' : 'cleared',
-          id: entry.id,
-          message: typeof entry.message === 'string' ? entry.message : '',
-          enabled: entry.enabled === true,
-          expiresAt: typeof entry.expiresAt === 'string' ? entry.expiresAt : null,
-          updatedAt: entry.updatedAt,
-        }),
-      )
-    : [];
-  const announcement = normalizeAnnouncementRecord(
-    isJsonObject(state.announcement) ? state.announcement : {},
-  );
-  if (!validEntry(announcement)) return history;
-  const currentEntry = normalizeAnnouncementHistoryEntry({
-    ...announcement,
-    action: getAnnouncementHistoryAction(announcement),
-  });
-  const seen = new Set<unknown>([currentEntry.id]);
-  const withoutCurrent = history.filter((entry: { id: unknown }) => {
-    if (seen.has(entry.id)) return false;
-    seen.add(entry.id);
-    return true;
-  });
-  return [currentEntry, ...withoutCurrent].slice(0, ADMIN_ANNOUNCEMENT_HISTORY_LIMIT);
-}
-
 function adminAnnouncementPayload(state: {
   revision: unknown;
   announcement: unknown;
@@ -12124,35 +11565,10 @@ function adminAnnouncementPayload(state: {
 
 async function readCanonicalAdminAnnouncementState(
   env: AppEnv,
-  {
-    allowLegacyFallback = true,
-    fresh = false,
-    context,
-  }: {
-    allowLegacyFallback?: boolean;
-    fresh?: boolean;
-    context?: AppExecutionContext | undefined;
-  } = {},
+  options: { fresh?: boolean; context?: AppExecutionContext | undefined },
 ) {
-  const controlled = await readAdminAnnouncementControl(env, { fresh, context });
-  if (controlled.status === 'ok') {
-    const state = normalizeAnnouncementControlState(controlled.payload);
-    if (!state) return { status: 'unavailable', state: null };
-    if (state.revision > 0) return { status: 'ok', state };
-    const legacy = await readLegacyAdminAnnouncementState(env);
-    if (legacy.status === 'invalid') return { status: 'unavailable', state: null };
-    return legacy.status === 'unbound'
-      ? { status: 'ok', state }
-      : { status: 'legacy', state: legacy };
-  }
-  if (controlled.status !== 'unbound' || !allowLegacyFallback) {
-    return { status: 'unavailable', state: null };
-  }
-  const legacy = await readLegacyAdminAnnouncementState(env);
-  if (legacy.status === 'invalid') return { status: 'unavailable', state: null };
-  return legacy.status === 'unbound'
-    ? { status: 'unavailable', state: null }
-    : { status: 'legacy', state: legacy };
+  const controlled = await readAdminAnnouncementControl(env, options);
+  return controlled.status === 'ok' ? normalizeAnnouncementControlState(controlled.payload) : null;
 }
 
 /**
@@ -12211,19 +11627,9 @@ async function handleAdminAnnouncement(
   if (!(await verifyAdminSession(request, env))) return json({ error: 'UNAUTHORIZED' }, 401);
 
   if (request.method === 'GET' || request.method === 'HEAD') {
-    const current = await readCanonicalAdminAnnouncementState(env, { fresh: true, context });
-    if (!current.state) {
-      return json(
-        {
-          error:
-            current.status === 'unavailable'
-              ? 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE'
-              : 'ADMIN_CONFIG_NOT_CONFIGURED',
-        },
-        503,
-      );
-    }
-    return json(adminAnnouncementPayload(current.state));
+    const state = await readCanonicalAdminAnnouncementState(env, { fresh: true, context });
+    if (!state) return json({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' }, 503);
+    return json(adminAnnouncementPayload(state));
   }
 
   const parsedBody = await readJsonBodyLimited(request, ADMIN_JSON_BODY_MAX_BYTES);
@@ -12261,21 +11667,12 @@ async function handleAdminAnnouncement(
   if (canonicalExpiresAt === undefined) {
     return json({ error: 'INVALID_EXPIRES_AT' }, 400);
   }
-  const current = await readCanonicalAdminAnnouncementState(env, {
-    allowLegacyFallback: false,
-    fresh: true,
-    context,
-  });
-  if (!current.state) {
-    return json({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' }, 503);
-  }
   const update = updateAdminAnnouncementControl(env, {
     message,
     enabled,
     expiresAt: canonicalExpiresAt,
     expectedRevision: body.expectedRevision,
     requestId: body.requestId,
-    baseHistory: current.status === 'legacy' ? legacyAnnouncementBaseHistory(current.state) : [],
   });
   // As in handleAdminServiceStatus: finish even when the admin page closes.
   context?.waitUntil(update);
@@ -12322,16 +11719,14 @@ async function handlePublicAnnouncement(
 ) {
   const methodError = adminApiMethodAllowed(request, ['GET', 'HEAD']);
   if (methodError) return methodError;
-  const current = await readCanonicalAdminAnnouncementState(env, { context });
-  if (!current.state) {
-    return json({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' }, 503);
-  }
+  const state = await readCanonicalAdminAnnouncementState(env, { context });
+  if (!state) return json({ error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' }, 503);
   return json(
     {
-      ...announcementPublicPayload(current.state.announcement, current.state.history),
+      ...announcementPublicPayload(state.announcement, state.history),
       // Separate isolates can retain older snapshots for the cache TTL. The
       // public counter lets clients reject a stale withdrawal or replacement.
-      revision: current.state.revision,
+      revision: state.revision,
     },
     200,
     { 'Cache-Control': 'public, max-age=30' },
@@ -12425,8 +11820,14 @@ async function handleAdminStatusNote(request: Request, env: AppEnv) {
  * after a failed read.
  */
 async function readPublicStatusNote(env: AppEnv): Promise<StatusNoteRead> {
-  const state = await readStatusNoteState(env);
-  if (!state) return { status: 'unavailable' };
+  const current = await readStatusNoteControl(env);
+  const state = current.status === 'ok' ? normalizeAnnouncementControlState(current.payload) : null;
+  if (!state) {
+    return {
+      status: 'unavailable',
+      reason: current.failure ?? (current.status === 'ok' ? 'invalid' : current.status),
+    };
+  }
   const note = state.announcement;
   if (!isAnnouncementActive(note)) return { status: 'ok', note: null };
   // A live note saved again with the same text keeps its id, so it was posted
@@ -12907,7 +12308,7 @@ async function readLifetimeRoomCountSnapshot(
     const statement = db
       .prepare(`SELECT count FROM ${LIFETIME_METRICS_TABLE} WHERE event = ?1 LIMIT 1`)
       .bind('room_opened');
-    const row = typeof statement.first === 'function' ? await statement.first() : null;
+    const row = await statement.first();
     const roomsOpened = Number(isJsonObject(row) ? row.count : undefined);
     if (!isLifetimeRoomCount(roomsOpened)) return null;
 
@@ -12983,7 +12384,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
             </svg>
           </button>
         </div>
-        <p class="status" data-login-status></p>
+        <p class="status" role="status" data-login-status></p>
         <button class="login-logout-retry" type="button" data-logout-retry hidden>Log out again</button>
       </form>
     </section>
@@ -13006,9 +12407,9 @@ function renderAdminPage(request: Request, env: AppEnv) {
         <button type="button" data-admin-tab="articles">Articles</button>
         <button type="button" data-admin-tab="translations">Translations</button>
         <button type="button" data-admin-tab="announcements">Announcements</button>
-        <button class="service-status-trigger is-loading" type="button" aria-pressed="false" data-admin-tab="maintenance" data-service-status-trigger>
+        <button class="service-status-trigger" type="button" aria-pressed="false" data-admin-tab="maintenance" data-service-status-trigger>
           <span class="service-status-dot" aria-hidden="true" data-service-status-dot></span>
-          <span data-service-status-label>Maintenance</span>
+          <span>Maintenance</span>
         </button>
       </nav>
       <section class="admin-view" data-admin-view="maintenance" hidden>
@@ -13122,28 +12523,47 @@ function renderAdminPage(request: Request, env: AppEnv) {
         </section>
         <section class="metric-grid" data-metric-cards></section>
         <section class="panel">
-          <div class="panel-head">
-            <h2>Last 24 hours</h2>
+          <div class="panel-head lifetime-panel-head">
+            <div>
+              <h2>Last 24 hours</h2>
+              <p>The number on the right is rooms opened plus guest joins.</p>
+            </div>
+            <div class="lifetime-legend" aria-label="Chart legend">
+              <span class="is-rooms">Rooms opened</span>
+              <span class="is-guests">Guest joins</span>
+            </div>
           </div>
           <div class="chart" data-hourly-chart></div>
         </section>
         <section class="panel">
-          <div class="panel-head">
-            <h2>Seven day trend</h2>
-            <span>Days start at 00:00 UTC (09:00 in Korea)</span>
+          <div class="panel-head lifetime-panel-head">
+            <div>
+              <h2>Seven day trend</h2>
+              <p>Days start at 00:00 UTC (09:00 in Korea)</p>
+            </div>
           </div>
           <div class="trend-list" data-daily-list></div>
         </section>
         <section class="panel">
-          <div class="panel-head">
-            <h2>Thirty day trend</h2>
-            <span>Days start at 00:00 UTC (09:00 in Korea)</span>
+          <div class="panel-head lifetime-panel-head">
+            <div>
+              <h2>Thirty day trend</h2>
+              <p>Days start at 00:00 UTC (09:00 in Korea)</p>
+              <p data-monthly-day>Point at or tap a column to see its day.</p>
+            </div>
+            <div class="lifetime-legend" aria-label="Chart legend">
+              <span class="is-rooms">Rooms opened</span>
+              <span class="is-guests">Guest joins</span>
+            </div>
           </div>
           <div class="spectrum-chart" data-monthly-chart></div>
         </section>
         <section class="panel compact">
-          <div class="panel-head">
-            <h2>Signals</h2>
+          <div class="panel-head lifetime-panel-head">
+            <div>
+              <h2>Signals</h2>
+              <p>Last 24 hours</p>
+            </div>
           </div>
           <div class="signal-grid" data-signal-grid></div>
         </section>
@@ -13196,7 +12616,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
             <div class="pro-room-claim-row">
               <input type="text" readonly aria-label="Owner activation link" data-pro-room-claim-url>
               <button type="button" data-pro-room-claim-copy>Copy link</button>
-              <button class="is-secondary" type="button" aria-label="Dismiss activation link" data-pro-room-claim-dismiss>Dismiss</button>
+              <button class="is-secondary" type="button" aria-label="Dismiss link" data-pro-room-claim-dismiss>Dismiss</button>
             </div>
             <p>This one-time ownership credential exists only in this page's memory. Copy it privately; dismissing or leaving this page clears it.</p>
           </section>
@@ -13248,7 +12668,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
       </section>
       <section class="admin-view" data-admin-view="articles" hidden>
         <section class="article-management">
-          <p class="article-status" data-article-status>Loading articles...</p>
+          <p class="article-status" role="status" data-article-status>Loading articles...</p>
           <div class="article-list" data-article-list></div>
         </section>
       </section>
@@ -13274,7 +12694,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
               <button type="submit" data-announcement-save>Save</button>
               <button type="button" data-announcement-clear>Clear</button>
             </div>
-            <p class="announcement-status" data-announcement-status>Loading announcement...</p>
+            <p class="announcement-status" role="status" data-announcement-status>Loading announcement...</p>
           </form>
           <article class="announcement-preview" data-announcement-preview hidden></article>
           <section class="announcement-history" aria-label="Announcement history">
@@ -13564,7 +12984,7 @@ async function handleCapabilityToken(request: Request, env: AppEnv) {
     if (!(await verifyTurnstileToken(body.turnstileToken, request, env))) {
       return json({ error: 'TURNSTILE_FAILED' }, 403, headers);
     }
-    return json(await createCapabilityToken(scopes, request, env, 'turnstile'), 200, headers);
+    return json(await createCapabilityToken(scopes, request, env), 200, headers);
   }
   if (!isTurnstileConfigured(env)) {
     const baselineDifficulty = parseCapabilityPowDifficulty(env);
@@ -13589,7 +13009,7 @@ async function handleCapabilityToken(request: Request, env: AppEnv) {
     }
     // Reusing the same proof returns the same token and cannot extend expiry.
     return json(
-      await createCapabilityToken(scopes, request, env, 'proof-of-work', {
+      await createCapabilityToken(scopes, request, env, {
         iat: challenge.iat,
         jti: challenge.nonce,
       }),
@@ -13742,7 +13162,7 @@ async function handleYoutubeSearch(request: Request, env: AppEnv) {
   const guard = await guardSensitiveRequest(request, env, trust, 'youtube-search', 'yt-search', 30);
   if (guard) return guard;
 
-  const apiKey = env.YOUTUBE_API_KEY || env.YOUTUBE_DATA_API_KEY || '';
+  const apiKey = env.YOUTUBE_API_KEY || '';
   if (!apiKey) {
     reportYoutubeFailure('search', { reason: 'not_configured' });
     return json({ error: 'YOUTUBE_SEARCH_UNAVAILABLE' }, 503, headers);
@@ -13842,7 +13262,7 @@ async function handleYoutubePlaylistManifest(request: Request, env: AppEnv) {
   );
   if (guard) return guard;
 
-  const apiKey = env.YOUTUBE_API_KEY || env.YOUTUBE_DATA_API_KEY || '';
+  const apiKey = env.YOUTUBE_API_KEY || '';
   if (!apiKey) {
     reportYoutubeFailure('playlist', { reason: 'not_configured' });
     return json({ error: 'YOUTUBE_PLAYLIST_RESOLUTION_UNAVAILABLE' }, 503, headers);
@@ -13967,13 +13387,7 @@ async function handleYoutubePlaylistManifest(request: Request, env: AppEnv) {
 }
 
 function parseTurnTtl(env: AppEnv) {
-  const configuredTtl =
-    typeof env.CLOUDFLARE_TURN_TTL === 'string'
-      ? env.CLOUDFLARE_TURN_TTL
-      : typeof env.CF_TURN_TTL === 'string'
-        ? env.CF_TURN_TTL
-        : '';
-  const parsed = Number.parseInt(configuredTtl, 10);
+  const parsed = Number.parseInt(env.CLOUDFLARE_TURN_TTL || '', 10);
   if (!Number.isFinite(parsed)) return CLOUDFLARE_TURN_TTL_DEFAULT;
   return Math.min(CLOUDFLARE_TURN_TTL_MAX, Math.max(CLOUDFLARE_TURN_TTL_MIN, parsed));
 }
@@ -14019,9 +13433,8 @@ function normalizeIceServers(value: unknown): NormalizedIceServer[] {
 }
 
 async function getCloudflareIceServers(env: AppEnv) {
-  const keyId = env.CLOUDFLARE_TURN_KEY_ID || env.CF_TURN_KEY_ID || '';
-  const apiToken =
-    env.CLOUDFLARE_TURN_API_TOKEN || env.CF_TURN_API_TOKEN || env.CLOUDFLARE_API_TOKEN || '';
+  const keyId = env.CLOUDFLARE_TURN_KEY_ID || '';
+  const apiToken = env.CLOUDFLARE_TURN_API_TOKEN || '';
   if (!keyId || !apiToken) return null;
 
   const endpoint = `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(
@@ -14428,7 +13841,12 @@ function statusApiDeps(env: AppEnv, ctx: AppExecutionContext | undefined): Statu
     methodAllowed: adminApiMethodAllowed,
     adminDb: () => getAdminDb(env),
     // The route is on the maintenance bypass, which skips the gate's refresh.
-    readMaintenance: () => readServiceMaintenance(env, { context: ctx }),
+    readMaintenance: async () => {
+      const state = await readServiceMaintenance(env, { context: ctx });
+      return state.controlUnavailable === true
+        ? { ...state, failure: lastServiceMaintenanceReadFailure(env) }
+        : state;
+    },
     readStatusNote: () => readPublicStatusNote(env),
     edgeCache: getAppDefaultCache,
     waitUntil: ctx ? (promise) => ctx.waitUntil(promise) : undefined,
@@ -14498,7 +13916,6 @@ async function fetchStatusProBootstrap(
           Accept: 'application/json',
           Origin: 'https://musixquare.com',
           [APP_BUILD_HEADER]: String(appBuild),
-          ...PRO_ENTRY_POLICY_HEADERS,
         },
         redirect: 'manual',
       },
@@ -14578,21 +13995,8 @@ function statusDispatchDeps(env: AppEnv): StatusDispatchDeps<ReturnType<typeof s
 
 function getRealtimeEnv(env: AppEnv) {
   return {
-    appId: String(
-      env.CLOUDFLARE_REALTIME_APP_ID ||
-        env.CLOUDFLARE_CALLS_APP_ID ||
-        env.CLOUDFLARE_SFU_APP_ID ||
-        '',
-    ).trim(),
-    appSecret: String(
-      env.CLOUDFLARE_REALTIME_APP_SECRET ||
-        env.CLOUDFLARE_REALTIME_API_TOKEN ||
-        env.CLOUDFLARE_CALLS_APP_SECRET ||
-        env.CLOUDFLARE_CALLS_API_TOKEN ||
-        env.CLOUDFLARE_SFU_APP_SECRET ||
-        env.CLOUDFLARE_SFU_API_TOKEN ||
-        '',
-    ).trim(),
+    appId: String(env.CLOUDFLARE_REALTIME_APP_ID || '').trim(),
+    appSecret: String(env.CLOUDFLARE_REALTIME_API_TOKEN || '').trim(),
   };
 }
 
@@ -16961,26 +16365,20 @@ function localizedStaticRoute(pathname: string): LocalizedStaticRoute | null {
   };
 }
 
-function legacyAppLanguageAlias(value: string): LanguageCode | null {
-  if (!Object.hasOwn(LEGACY_APP_LANGUAGE_ALIASES, value)) return null;
-  const language = LEGACY_APP_LANGUAGE_ALIASES[value];
-  return typeof language === 'string' && APP_LANGUAGE_CODES.has(language) ? language : null;
-}
-
 function normalizeLegacyAboutLanguage(value: unknown): LanguageCode | null {
   const normalized = String(value ?? '')
     .trim()
     .replace(/_/gu, '-')
     .toLowerCase();
   if (APP_LANGUAGE_CODES.has(normalized)) return normalized as LanguageCode;
-  return legacyAppLanguageAlias(normalized);
+  return languageFromAlias(normalized);
 }
 
 function legacyLocalePathRedirect(pathname: string): string | null {
   const aboutMatch = /^\/([^/]+)\/about(?:\.html)?\/*$/iu.exec(pathname);
   if (aboutMatch) {
     const rawLanguage = String(aboutMatch[1] || '').toLowerCase();
-    const language = legacyAppLanguageAlias(rawLanguage);
+    const language = languageFromAlias(rawLanguage);
     if (language && language !== rawLanguage) return localizedAboutPath(language);
     return null;
   }
@@ -16988,7 +16386,7 @@ function legacyLocalePathRedirect(pathname: string): string | null {
   const appMatch = /^\/([^/]+)(?:\/index\.html)?\/*$/iu.exec(pathname);
   if (!appMatch) return null;
   const rawLanguage = String(appMatch[1] || '').toLowerCase();
-  const language = legacyAppLanguageAlias(rawLanguage);
+  const language = languageFromAlias(rawLanguage);
   return language && language !== rawLanguage ? localizedAppEntryPath(language) : null;
 }
 
@@ -17512,7 +16910,7 @@ export default {
           (async () => {
             try {
               const rooms = await listAdminProRooms(adminDb);
-              await reconcileStaleAdminProRoomActivations(env, adminDb, rooms);
+              await reconcileStaleAdminProRoomActivations(env, rooms);
             } catch (error) {
               console.warn(
                 '[PRO registry] activation-state reconciliation failed',
@@ -17813,7 +17211,7 @@ export default {
       case '/api/admin/login':
         return handleAdminLogin(request, env);
       case '/api/admin/logout':
-        return handleAdminLogout(request, env);
+        return handleAdminLogout(request);
       case '/api/admin/session':
         return handleAdminSession(request, env);
       case ADMIN_MAINTENANCE_PREVIEW_PATH:

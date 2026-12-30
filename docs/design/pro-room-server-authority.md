@@ -616,8 +616,9 @@ the bounded queue-occurrence cache is reconstructed from it when needed.
 YouTube evidence remains bound to the video/subindex and expires as before.
 
 Every completed upload, browser or Developer API, queues one bounded server
-inspection of the stored object. A browser may still send the length it read
-locally; it stays part of the completion receipt but is never timing evidence.
+inspection of the stored object. The App sends no length with a completion. The
+server still accepts one, as part of the completion receipt, but it is never
+timing evidence.
 Server lengths are stored with the reader version that measured them. Lengths
 from an older reader (8.9.5-8.10.0) and earlier client-supplied upload lengths
 count as absent: the playing file is measured again on its next playback, not
@@ -680,7 +681,9 @@ File registration and legacy backfill are covered in the
 
 Queue traversal, shuffle, repeat-one, repeat-all, and YouTube playlist
 sub-index selection are server reducer operations. UI controls, ENDED reports,
-BOT requests, and Developer API requests all invoke that same reducer. Previous
+BOT requests, and Developer API requests all invoke that same reducer. With
+repeat-one, a pressed Next that finds no next track starts the current media
+again; an automatic step or an unavailable video ends there. Previous
 starts the current track again once it has played for more than three seconds, as
 in a Standard room. A YouTube video without a known length, such as a live, goes
 to the previous track at any time. When Previous leads to a video that turns out

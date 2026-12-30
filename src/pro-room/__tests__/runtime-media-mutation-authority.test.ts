@@ -591,10 +591,6 @@ describe('PRO queued media mutations across authority changes', () => {
   it('aborts an active PUT and releases its reservation before a fresh grant uploads another file', async () => {
     holdFirstMutation = false;
     const requests: XMLHttpRequest[] = [];
-    const metadataProbes: Array<{
-      signal: AbortSignal | undefined;
-      finish: (duration: number | null) => void;
-    }> = [];
     const aborts = vi.fn();
     const deleted = vi.fn(async (input: { assetId: string }) => ({
       assetId: input.assetId,
@@ -612,10 +608,6 @@ describe('PRO queued media mutations across authority changes', () => {
     }));
     let reservationSequence = 0;
     const transfer = new ProRoomMediaTransfer({
-      probeDuration: (_file, signal) =>
-        new Promise<number | null>((finish) => {
-          metadataProbes.push({ signal, finish });
-        }),
       api: {
         endpoint: 'http://127.0.0.1:8789/api/pro-room',
         createMediaReservation: async () => ({
@@ -675,22 +667,12 @@ describe('PRO queued media mutations across authority changes', () => {
     expect(mutations).toHaveLength(0);
 
     await authority(true);
-    expect(metadataProbes).toHaveLength(1);
-    expect(metadataProbes[0]!.signal?.aborted).toBe(true);
-    metadataProbes[0]!.finish(null);
     expect(handleProRoomFiles([new File(['abcd'], 'fresh.flac')])).toBe(true);
     await vi.waitFor(() => expect(requests).toHaveLength(2));
     await vi.waitFor(() => expect(requests[1]!.send).toHaveBeenCalledOnce());
-    expect(metadataProbes).toHaveLength(2);
-    expect(metadataProbes[1]!.signal?.aborted).toBe(false);
-    requests[1]!.onload?.call(requests[1]!, new ProgressEvent('load'));
-    await vi.advanceTimersByTimeAsync(0);
-    // PUT completion may precede the optional metadata result. Control that
-    // result explicitly instead of racing its real dynamic import against a
-    // zero-duration timer flush (the 250ms metadata tail is tested separately).
     expect(completed).not.toHaveBeenCalled();
     expect(mutations).toHaveLength(0);
-    metadataProbes[1]!.finish(null);
+    requests[1]!.onload?.call(requests[1]!, new ProgressEvent('load'));
     await vi.advanceTimersByTimeAsync(0);
     expect(completed).toHaveBeenCalledOnce();
     expect(mutations).toHaveLength(1);
@@ -699,6 +681,19 @@ describe('PRO queued media mutations across authority changes', () => {
     expect(canonical.playlist.map((item) => item.name)).not.toContain('queued.flac');
     expect(getProRoomUploadRows()).toHaveLength(0);
   });
+
+  /** What the window for files that were not added says: each reason with the names under it. */
+  function windowTexts(options: Parameters<typeof dialog.showDialog>[0]) {
+    if (typeof options !== 'object') throw new Error(`An unexpected window: ${options}`);
+    const text = (value: typeof options.title) => (typeof value === 'function' ? value() : value);
+    return {
+      title: text(options.title),
+      leftOut: options.sections?.().map(({ heading, lines }) => [heading, ...lines]),
+      buttons: [options.secondaryText, options.buttonText].flatMap((label) => text(label) ?? []),
+    };
+  }
+  const notAdded = (count: number) => t('dialog.files_not_added.title', { count });
+  const line = (name: string) => `\u2068${name}\u2069`;
 
   describe('uploads of a person who stays the same', () => {
     type UploadInput = Parameters<ProRoomMediaTransfer['upload']>[0];
@@ -946,112 +941,102 @@ describe('PRO queued media mutations across authority changes', () => {
       expect(show).not.toHaveBeenCalled();
     });
 
-    it('explains files no upload could take at once, and uploads the rest', async () => {
+    it('names files no upload could take at once, and uploads the rest', async () => {
       const show = vi
         .spyOn(dialog, 'showDialog')
         .mockResolvedValue({ action: 'ok' } as Awaited<ReturnType<typeof dialog.showDialog>>);
       const huge = new File(['1'], 'huge.wav', { type: 'audio/wav' });
       Object.defineProperty(huge, 'size', { value: 200 * 1024 * 1024 + 1 });
       expect(
-        handleProRoomFiles([
-          huge,
-          new File(['1234'], 'first.mp3', { type: 'audio/mp3' }),
-          new File([], 'empty.mp3', { type: 'audio/mp3' }),
-        ]),
+        handleProRoomFiles(
+          [
+            huge,
+            new File(['1234'], 'first.mp3', { type: 'audio/mp3' }),
+            new File([], 'empty.mp3', { type: 'audio/mp3' }),
+          ],
+          [new File(['1'], 'cover.png', { type: 'image/png' })],
+        ),
       ).toBe(true);
       expect(show).toHaveBeenCalledOnce();
-      const shown = show.mock.calls[0]![0] as { message: string; secondaryText?: string };
-      expect(shown.message).toContain('huge.wav');
-      expect(shown.message).toContain('empty.mp3');
-      expect(shown.message).not.toContain('first.mp3');
-      expect(shown.secondaryText).toBeUndefined();
+      expect(windowTexts(show.mock.calls[0]![0])).toEqual({
+        title: notAdded(3),
+        leftOut: [
+          [t('dialog.files_not_added.unsupported'), line('cover.png')],
+          [t('dialog.files_not_added.too_large'), line('huge.wav')],
+          [t('dialog.files_not_added.empty'), line('empty.mp3')],
+        ],
+        buttons: [t('common.close')],
+      });
       expect(getProRoomUploadRows().map((row) => row.name)).toEqual(['first.mp3']);
       await vi.waitFor(() => expect(started).toHaveLength(1));
       started[0]!.finish();
       await vi.waitFor(() => expect(names()).toContain('first.mp3'));
       expect(show).toHaveBeenCalledOnce();
+      await vi.waitFor(() => expect(toasts).toEqual([t('toast.added_tracks', { count: 1 })]));
     });
 
     describe('the failure window', () => {
-      type Shown = { title: string; message: string };
-      let shown: Shown[];
+      let shown: ReturnType<typeof windowTexts>[];
 
       beforeEach(() => {
         shown = [];
         vi.spyOn(dialog, 'showDialog').mockImplementation(async (options) => {
-          shown.push(options as unknown as Shown);
-          return { action: 'secondary' } as Awaited<ReturnType<typeof dialog.showDialog>>;
+          shown.push(windowTexts(options));
+          return { action: 'secondary' };
         });
       });
 
-      const some = () => t('pro.upload.batch_failed_title');
-      const all = () => t('pro.upload.all_failed_title');
-      const count = (failed: number, total: number) =>
-        t('pro.upload.batch_failed_message', { failed, total });
+      const interrupted = t('dialog.files_not_added.interrupted');
       const offline = () => new ProRoomApiError('NETWORK_ERROR');
-      const files = (...sizes: number[]) =>
-        sizes.map((size, index) => {
-          const file = new File(['1234'], `${index + 1}.mp3`, { type: 'audio/mp3' });
-          Object.defineProperty(file, 'size', { value: size });
-          return file;
-        });
-      const HUGE = PRO_ROOM_MAX_ASSET_BYTES + 1;
 
-      it('says that some failed and how many only when others went up', async () => {
+      it('names only the files that failed, and a toast says how many came in', async () => {
         upload.mockRejectedValueOnce(offline());
         addTwoFiles();
         await vi.waitFor(() => expect(started).toHaveLength(1));
         started[0]!.finish();
         await vi.waitFor(() => expect(shown).toHaveLength(1));
-        expect(shown[0]!.title).toBe(some());
-        expect(shown[0]!.message).toContain(count(1, 2));
+        expect(shown[0]).toEqual({
+          title: notAdded(1),
+          leftOut: [[interrupted, line('first.mp3')]],
+          buttons: [t('common.close'), t('common.retry')],
+        });
+        expect(toasts).toEqual([t('toast.added_tracks', { count: 1 })]);
       });
 
-      it.each([1, 2])(
-        'says that the upload failed when none of %s files went up',
-        async (total) => {
-          for (let index = 0; index < total; index += 1) upload.mockRejectedValueOnce(offline());
-          handleProRoomFiles(files(...Array.from({ length: total }, () => 4)));
-          await vi.waitFor(() => expect(shown).toHaveLength(1));
-          expect(shown[0]!.title).toBe(all());
-          expect(shown[0]!.message).toContain('1.mp3');
-          expect(shown[0]!.message).not.toContain(count(total, total));
-        },
-      );
+      it('says of no file that it was added when all of them failed', async () => {
+        upload.mockRejectedValueOnce(offline()).mockRejectedValueOnce(offline());
+        addTwoFiles();
+        await vi.waitFor(() => expect(shown).toHaveLength(1));
+        expect(shown[0]).toMatchObject({
+          title: notAdded(2),
+          leftOut: [[interrupted, line('first.mp3'), line('second.mp3')]],
+        });
+        expect(toasts).toEqual([]);
+      });
 
-      it('does not count a cancelled file as one that went up', async () => {
+      it('leaves a cancelled file out of the window and of the toast', async () => {
         addTwoFiles();
         await vi.waitFor(() => expect(started).toHaveLength(1));
         upload.mockRejectedValueOnce(offline());
         cancelProRoomUpload(getProRoomUploadRows()[0]!.id);
         await vi.waitFor(() => expect(shown).toHaveLength(1));
-        expect(shown[0]!.title).toBe(all());
-      });
-
-      it('tells a selection with only refused files from one with others', () => {
-        handleProRoomFiles(files(HUGE));
-        handleProRoomFiles(files(HUGE, 4));
-        expect(shown.map(({ title }) => title)).toEqual([all(), some()]);
-        expect(shown[0]!.message).not.toContain(count(1, 1));
-        expect(shown[1]!.message).toContain(count(1, 2));
+        expect(shown[0]).toMatchObject({
+          title: notAdded(1),
+          leftOut: [[interrupted, line('second.mp3')]],
+        });
+        expect(toasts).toEqual([]);
       });
     });
 
     describe('the failure window of a full room', () => {
-      type Shown = {
-        title: string;
-        message: string;
-        buttonText: string;
-        secondaryText?: string;
-        signal: AbortSignal;
-      };
-      let shown: Shown[];
+      let shown: Array<ReturnType<typeof windowTexts> & { signal: AbortSignal }>;
       let answer: (action: string) => void;
 
       beforeEach(() => {
         shown = [];
         vi.spyOn(dialog, 'showDialog').mockImplementation((options) => {
-          shown.push(options as unknown as Shown);
+          const { signal } = options as { signal: AbortSignal };
+          shown.push({ ...windowTexts(options), signal });
           return new Promise((resolve) => (answer = (action) => resolve({ action })));
         });
       });
@@ -1064,10 +1049,10 @@ describe('PRO queued media mutations across authority changes', () => {
         handleProRoomFiles([new File(['1234'], 'first.mp3', { type: 'audio/mp3' })]);
         await vi.waitFor(() => expect(shown).toHaveLength(1));
         expect(shown[0]).toMatchObject({
-          buttonText: t('common.retry'),
-          secondaryText: t('common.close'),
+          title: notAdded(1),
+          leftOut: [[t('dialog.files_not_added.storage_full'), line('first.mp3')]],
+          buttons: [t('common.close'), t('common.retry')],
         });
-        expect(shown[0]!.message).toBe(`${t('pro.upload.quota_exceeded')}\n\u2068first.mp3\u2069`);
       }
 
       it('waits for a deletion and shows the same window while the room is still full', async () => {
@@ -1112,21 +1097,23 @@ describe('PRO queued media mutations across authority changes', () => {
         expect(toasts).toEqual([t('toast.media_management_required')]);
         answer('ok');
         await vi.waitFor(() => expect(shown).toHaveLength(2));
-        expect(shown[1]!.message).toContain(t('pro.upload.permission_required'));
-        expect(shown[1]!.message).toContain('first.mp3');
-        expect(shown[1]!.buttonText).toBe(t('common.close'));
-        expect(shown[1]!.secondaryText).toBeUndefined();
+        expect(shown[1]).toMatchObject({
+          leftOut: [[t('dialog.files_not_added.permission'), line('first.mp3')]],
+          buttons: [t('common.close')],
+        });
         expect(started).toHaveLength(0);
       });
 
-      it('asks for the files again when the right was taken away and given back', async () => {
+      it('offers no retry when the right was taken away and given back', async () => {
         await openWindow();
         await authority(false);
         await authority(true);
         answer('ok');
         await vi.waitFor(() => expect(shown).toHaveLength(2));
-        expect(shown[1]!.message).toContain(t('pro.upload.retry_unavailable'));
-        expect(shown[1]!.secondaryText).toBeUndefined();
+        expect(shown[1]).toMatchObject({
+          leftOut: [[t('dialog.files_not_added.interrupted'), line('first.mp3')]],
+          buttons: [t('common.close')],
+        });
       });
 
       it('closes with the room', async () => {
@@ -1341,9 +1328,9 @@ describe('PRO queued media mutations across authority changes', () => {
       heartbeat.mockClear();
       started[0]!.fail(new ProRoomApiError('CAPABILITY_REQUIRED', 403));
       await vi.waitFor(() => expect(show).toHaveBeenCalledOnce());
-      expect((show.mock.calls[0]![0] as { message: string }).message).toContain(
-        t('pro.upload.permission_required'),
-      );
+      expect(windowTexts(show.mock.calls[0]![0]).leftOut).toEqual([
+        [t('dialog.files_not_added.permission'), line('first.mp3')],
+      ]);
       expect(heartbeat).not.toHaveBeenCalled();
     });
 

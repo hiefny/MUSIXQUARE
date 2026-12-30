@@ -1,4 +1,3 @@
-import { getState } from '../core/state.ts';
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import {
@@ -9,6 +8,7 @@ import { capturePendingClaimReloadGuard } from '../core/document-reload.ts';
 import { requestForcedAppUpdate } from '../core/app-build.ts';
 import { APP_UPDATE_REQUIRED_CODE } from '../../cloudflare/app-build-floor-contract.ts';
 import { navigateHome } from '../core/navigation.ts';
+import { abortableDelay } from '../core/request-lifetime.ts';
 import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { t } from '../i18n/index.ts';
 import { showDialog } from '../ui/dialog.ts';
@@ -259,18 +259,6 @@ function isTransientEntryFailure(error: unknown): boolean {
   );
 }
 
-function waitForEntryRetry(delayMs: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const finish = () => {
-      globalThis.clearTimeout(timer);
-      signal.removeEventListener('abort', finish);
-      resolve();
-    };
-    const timer = globalThis.setTimeout(finish, delayMs);
-    signal.addEventListener('abort', finish, { once: true });
-  });
-}
-
 /**
  * Bound only one network-facing entry operation. Each prompt gets a fresh
  * deadline so time spent entering a PIN or confirming a takeover never counts
@@ -323,7 +311,8 @@ async function runEntryOperation<T>(
         ) {
           throw error;
         }
-        await waitForEntryRetry(delayMs, abort.signal);
+        // An abort only ends the wait: the failure that led to it is thrown below.
+        await abortableDelay(delayMs, abort.signal).catch(() => undefined);
         if (abort.signal.aborted) throw error;
       }
     }
@@ -426,46 +415,35 @@ async function showClaimRequestRejected(message = t('pro.claim_failed_message'))
   });
 }
 
-async function requestClaimAccountLogin(options: {
-  requiresExistingAccount: boolean;
+/**
+ * Signs in with the account of the link, which already exists. Before the
+ * first activation confirmProRoomActivationAccount asks for the account.
+ */
+async function requestClaimAccountLogin(
   /** This browser is signed in, but not with the account of the link. */
-  chooseAnotherAccount?: boolean;
-}): Promise<boolean> {
+  chooseAnotherAccount = false,
+): Promise<boolean> {
   let popupWasBlocked = false;
-  let chooseAnotherAccount = options.chooseAnotherAccount === true;
   let failedLogin: 'account.login_cancelled' | 'account.login_failed' | null = null;
   while (true) {
     const loginAttempt: {
       current: Promise<AccountLoginPopupOutcome> | null;
     } = { current: null };
-    const popupOptions: AccountLoginPopupOptions = options.requiresExistingAccount
-      ? {
-          acceptIncompleteProfile: true,
-          forceGoogleAccountChooser: chooseAnotherAccount,
-        }
-      : {};
-    const showingExistingAccountGuidance = options.requiresExistingAccount && !popupWasBlocked;
+    const popupOptions: AccountLoginPopupOptions = {
+      acceptIncompleteProfile: true,
+      forceGoogleAccountChooser: chooseAnotherAccount,
+    };
     const message = t(
-      popupWasBlocked
-        ? 'pro.claim_popup_blocked_message'
-        : showingExistingAccountGuidance
-          ? 'pro.claim_existing_account_message'
-          : 'pro.claim_login_message',
+      popupWasBlocked ? 'pro.claim_popup_blocked_message' : 'pro.claim_existing_account_message',
     );
     const result = await showDialog({
-      title: t(
-        showingExistingAccountGuidance
-          ? 'pro.claim_existing_account_title'
-          : 'pro.claim_login_title',
-      ),
+      title: t(popupWasBlocked ? 'pro.claim_login_title' : 'pro.claim_existing_account_title'),
       message: failedLogin ? `${message}\n\n${t(failedLogin)}` : message,
       buttonText: t(
         popupWasBlocked
           ? 'common.retry'
-          : showingExistingAccountGuidance
-            ? chooseAnotherAccount
-              ? 'pro.claim_choose_account_button'
-              : 'pro.claim_login_button'
+          : chooseAnotherAccount
+            ? 'pro.claim_choose_account_button'
             : 'pro.claim_login_button',
       ),
       secondaryText: t('common.cancel'),
@@ -474,16 +452,12 @@ async function requestClaimAccountLogin(options: {
         loginAttempt.current = requestAccountLoginPopup(popupOptions);
       },
     });
-    if (result.action !== 'ok') {
-      if (showingExistingAccountGuidance) return false;
-      await showUnavailable(t('pro.claim_login_title'), t('account.login_cancelled'));
-      return false;
-    }
+    if (result.action !== 'ok') return false;
 
     const outcome: AccountLoginPopupOutcome = await (loginAttempt.current ??
       Promise.resolve('error' as const));
     if (outcome === 'authenticated') return true;
-    if (outcome === 'profile-incomplete' && options.requiresExistingAccount) {
+    if (outcome === 'profile-incomplete') {
       // Owner transfer and recovery are issued only for an already completed,
       // active account. A new/incomplete profile therefore proves that Google
       // returned a different identity. Keep the claim in this closure and let
@@ -537,6 +511,12 @@ async function runClaimProtectedOperation<T>(
       // claim is kept for its reload.
       if (isLazyFeatureLoadError(error) || isAppUpdateRequired(error)) throw error;
 
+      // Suspending a room ends the links issued before, also after it reopens.
+      if (error instanceof ProRoomApiError && error.code === 'ROOM_SUSPENDED') {
+        await showUnavailable(t('pro.suspended_title'), t('pro.suspended_link_message'));
+        return { ok: false };
+      }
+
       // Expired, used, invalid, and already-consumed claims must never be
       // replayed. Keep their server details collapsed to one safe message.
       if (isTerminalClaimFailure(error)) {
@@ -551,13 +531,7 @@ async function runClaimProtectedOperation<T>(
           await showUnavailable(t('pro.claim_login_title'), t('account.login_failed'));
           return { ok: false };
         }
-        if (
-          !(await requestClaimAccountLogin({
-            requiresExistingAccount: options.requiresExistingAccount === true,
-          }))
-        ) {
-          return { ok: false };
-        }
+        if (!(await requestClaimAccountLogin())) return { ok: false };
         accountLoginCompleted = true;
         continue;
       }
@@ -565,14 +539,7 @@ async function runClaimProtectedOperation<T>(
       if (isClaimAccountConflict(error)) {
         // The link is good, only the account is another one. An activation
         // confirms the chosen account anew, because its intent no longer holds.
-        if (
-          await requestClaimAccountLogin({
-            requiresExistingAccount: true,
-            chooseAnotherAccount: true,
-          })
-        ) {
-          continue;
-        }
+        if (await requestClaimAccountLogin(true)) continue;
         return { ok: false };
       }
 
@@ -946,7 +913,6 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
                     code,
                     claimToken: activationClaimToken,
                     expectedAccountScope,
-                    ownerName: getState('network.myDeviceLabel') || 'Owner',
                   },
                   signal,
                   spendClaim,

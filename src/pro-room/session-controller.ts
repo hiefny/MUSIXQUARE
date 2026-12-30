@@ -25,7 +25,6 @@ interface ProRoomSessionApi {
   enterPresence(code: string, options?: EnterProRoomPresenceOptions): Promise<ProRoomSnapshot>;
   attachCurrentAccount(code: string, signal?: AbortSignal): Promise<ProRoomSnapshot>;
   detachCurrentAccount(code: string, signal?: AbortSignal): Promise<ProRoomAccountDetachResult>;
-  getSnapshot(code: string, signal?: AbortSignal): Promise<ProRoomSnapshot>;
   heartbeat(
     code: string,
     signal?: AbortSignal,
@@ -121,6 +120,11 @@ export interface ProRoomSessionObserver {
   cleared(): void;
   /** The system-audio state of a heartbeat whose snapshot was just committed. */
   systemAudio?(state: ProRoomSystemAudioState, snapshot: ProRoomSnapshot): void;
+  /** The changed settings that came with that snapshot, if any. */
+  changedSettings?(
+    changed: Pick<ProRoomHeartbeat, 'settingsSync' | 'queueMode'>,
+    snapshot: ProRoomSnapshot,
+  ): void;
 }
 
 function controlChannelIdentityChanged(previous: RoomContext | null, next: RoomContext): boolean {
@@ -252,20 +256,6 @@ export class ProRoomSessionController {
     );
   }
 
-  async refresh(signal?: AbortSignal): Promise<ProRoomSnapshot> {
-    const operationEpoch = this.#operationEpoch;
-    const roomCode = this.#requireRoomCode();
-    let incoming: ProRoomSnapshot;
-    try {
-      incoming = await this.api.getSnapshot(roomCode, signal);
-    } catch (error) {
-      this.#assertOperationCurrent(operationEpoch);
-      throw error;
-    }
-    this.#assertOperationCurrent(operationEpoch);
-    return this.#accept(incoming, false, signal, operationEpoch);
-  }
-
   async heartbeat(
     signal?: AbortSignal,
     options: ProRoomHeartbeatOptions = {},
@@ -293,7 +283,11 @@ export class ProRoomSessionController {
       options.rebuildControlChannel !== false,
       signal,
       operationEpoch,
-      (accepted) => this.observer.systemAudio?.(incoming.systemAudio, accepted),
+      (accepted) => {
+        const { settingsSync, queueMode } = incoming;
+        this.observer.changedSettings?.({ settingsSync, queueMode }, accepted);
+        this.observer.systemAudio?.(incoming.systemAudio, accepted);
+      },
     );
   }
 

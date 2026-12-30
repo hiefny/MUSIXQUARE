@@ -41,13 +41,10 @@ const ja: Record<I18nKey, string> = {
   'common.pause': '一時停止',
   'setup.carousel_pause': 'スライドの自動切り替えを一時停止',
   'setup.carousel_dot_aria': '{{total}}枚中{{current}}枚目のスライド',
-  'common.message': 'メッセージ',
   'common.mix': 'ミックス',
   'common.wait': '準備中...',
   'common.guest': '参加者',
   'common.help': 'ヘルプ',
-  'common.increase': '増やす',
-  'common.decrease': '減らす',
   'common.done': '完了',
   'common.sync': '同期',
   'common.on': 'オン',
@@ -153,9 +150,6 @@ const ja: Record<I18nKey, string> = {
   'settings.ui_sounds_desc': '通知音、入退室音、タッチ音をオン・オフできます。',
   'settings.reverb_desc': '音の残響と響きを調整します。',
   'settings.eq_desc': '音色を調整します。音量調整と併用してください。',
-  'settings.surround_desc': '分離感を高め、立体感を増します。',
-  'settings.bass_desc': '低音を生成し、迫力を高めます。',
-  'settings.exciter_desc': '超高域を生成し、透明感を高めます。',
   'settings.role_center_desc':
     'このデバイスは中央スピーカーとして動作しています。\n中央に置いてください。',
   'settings.role_left_desc':
@@ -198,9 +192,6 @@ const ja: Record<I18nKey, string> = {
   'settings.eq_off': 'オフ',
   'settings.lowpass': 'ローパス',
   'settings.highpass': 'ハイパス',
-  'settings.surround_title': 'バーチャルサラウンド',
-  'settings.bass_title': 'バーチャルベース',
-  'settings.exciter_title': 'バーチャルトレブル',
   'settings.subwoofer_adjust': 'サブウーファーカットオフ',
   'settings.subwoofer_cutoff': 'サブウーファーのカットオフ周波数',
   'settings.default_0pct': '初期値 0%',
@@ -258,7 +249,6 @@ const ja: Record<I18nKey, string> = {
   'player.select_media': '再生するメディアを選択',
   'player.play_together': '同期再生',
   'player.play_speakers': 'スピーカーとして使う',
-  'player.auto_sync_label': '自動（ms）',
   'player.manual_sync_label': '手動同期（ms）',
 
   // Playlist
@@ -295,14 +285,11 @@ const ja: Record<I18nKey, string> = {
   'playlist.copy_action': 'コピー',
   'playlist.move_action': '移動',
   'playlist.video_fallback': '読み込み中...',
-  'playlist.track_fallback': 'トラック{{idx}}',
   'playlist.video_number': '動画{{idx}}',
   'playlist.deferred_load_hint': '再生すると全トラック情報を読み込みます',
   'playlist.host_answer_pending': 'ホストデバイスの応答を待っています',
   'playlist.queue_full': 'プレイリストがいっぱいです',
   'playlist.mutation_retry': 'プレイリストが変更されました\nもう一度お試しください',
-  'transfer.host_busy':
-    'ホストが別のファイルを処理しています\nしばらくしてからもう一度お試しください',
 
   // Connect
   'connect.qr_title': 'QRまたはリンクで招待',
@@ -324,7 +311,6 @@ const ja: Record<I18nKey, string> = {
   'connect.permission_playback_control': '再生を操作',
   'connect.permission_members_kick': 'メンバーを退出させる',
   'connect.permission_chat_notice': 'チャットにお知らせを投稿',
-  'connect.permission_inherited': '基本権限',
   'connect.kick_member_message': '{{name}}として接続中のすべてのデバイスを退出させますか？',
   'connect.device_toggle': '{{name}}の接続デバイス',
   'connect.device_label': '{{platform}}デバイス（{{code}}）',
@@ -336,7 +322,6 @@ const ja: Record<I18nKey, string> = {
   'connect.kick_title': 'デバイスを退出させる',
   'connect.kick_message': '{{name}}をルームから退出させますか？',
   'connect.kick_yes': '退出させる',
-  'connect.kick_no': 'いいえ',
   'connect.kicked_title': '強制退出',
   'connect.kicked_message': 'ホストまたは管理者により退出させられました。',
   'connect.copy_invite_link': '招待リンクをコピー',
@@ -355,7 +340,6 @@ const ja: Record<I18nKey, string> = {
     'ホストがルームのパスワードを設定しました。パスワードを入力すると、もう一度参加できます。',
   'connect.pin_changed_removed_message':
     'ホストがルームのパスワードを変更しました。新しいパスワードを入力すると、もう一度参加できます。',
-  'connect.signaling_healthy': 'ルームサーバーは正常です',
   'connect.signaling_expired': 'ルーム接続が終了しました',
   'connect.signaling_expired_detail':
     'このルームへの再接続期限が過ぎました。\n現在の再生は続きます。再入室すると現在のルームから切断され、再生が停止します。',
@@ -363,16 +347,11 @@ const ja: Record<I18nKey, string> = {
   'connect.signaling_recovering': '再接続中…',
   'connect.signaling_failed': 'サーバー接続に失敗しました',
   'connect.signaling_recover_action': '再接続',
-  'connect.signaling_recovery_wait': 'ルームサーバーを再確認しています。',
-  'connect.signaling_reconnecting': 'ルームサーバーに再接続中 · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'ルームサーバーへの接続が復旧しました。',
   'connect.signaling_exhausted':
     'ルームサーバーが応答していないため、\n新しい参加者は接続できません。',
   'connect.signaling_exhausted_device':
     'ルームサーバーが応答していません。\nインターネット接続を確認してください。',
   'connect.signaling_retry': '再試行',
-  'connect.signaling_restart': 'セッションを再起動',
-  'connect.signaling_new_room': '新しいルームを開始',
 
   // Setup and demo
   'setup.host_button': 'ルームを作成',
@@ -385,9 +364,6 @@ const ja: Record<I18nKey, string> = {
   'demo.try_later_toast': '「ヘルプ」タブからいつでも試せます',
   'demo.track_info': 'トラック情報',
   'demo.exit': 'デモを終了',
-  'demo.credit': 'デモトラック',
-  'demo.role_title': 'デバイスの役割を設定',
-  'demo.effects_title': 'エフェクトを試す',
   'demo.reverb': 'リバーブ',
   'demo.bass_boost': '低音強化',
   'demo.treble_boost': '高音強化',
@@ -421,8 +397,6 @@ const ja: Record<I18nKey, string> = {
   'setup.change_later': 'あとで設定からいつでも変更できます。',
   'setup.welcome_title': 'ようこそ',
   'setup.join_session_subtitle': 'ルーム{{code}}に参加します。',
-  'setup.select_role': '役割を選択してください',
-  'setup.select_role_alt': '役割を選択してください',
   'setup.greeting': 'こんにちは！',
   'setup.hello_select_role': 'ルームを作成するか、既存のルームに参加してください。',
   'setup.enter_code': '6桁の招待コードを入力',
@@ -444,16 +418,13 @@ const ja: Record<I18nKey, string> = {
   'help.need_help': 'お困りですか？',
   'help.install_app': 'アプリとしてインストール',
   'help.local_recommended': '同じネットワーク推奨',
-  'help.connect_all_wifi': '同じネットワークでの接続が最も安定します',
   'help.local_file': 'ローカルファイルを選択',
   'help.load_local': 'ローカルファイルを読み込む',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects': 'YouTubeモードでは、役割設定とオーディオ効果は利用できません。',
   'help.media_synced_detail': '選択したメディアは接続中のすべてのデバイスで同時に再生されます。',
-  'help.wifi_hotspot': 'テザリングでも同じネットワークを作れます',
 
   // YouTube
-  'youtube.enter_link': 'YouTubeリンクを入力',
   'youtube.enter_source': 'YouTubeリンクまたは検索語',
   'youtube.enter_link_prompt': 'YouTubeリンクまたは検索語を入力してください',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -467,7 +438,6 @@ const ja: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTubeの読み込みがタイムアウトしました\nもう一度お試しください',
   'youtube.invalid_link': '無効なYouTubeリンクです',
   'youtube.effects_disabled': 'YouTubeを一緒に視聴します\n高度なオーディオ効果は無効です',
-  'youtube.enter_link_placeholder': '動画またはプレイリストのリンクを入力',
   'youtube.enter_source_toast': 'YouTubeリンクまたは検索語を入力してください',
   'youtube.fetching_info': '動画情報を読み込み中...',
   'youtube.fetch_failed': '動画情報を読み込めませんでした',
@@ -475,7 +445,6 @@ const ja: Record<I18nKey, string> = {
   'youtube.playlist_too_long': '追加できる動画は5,000本までです',
   'youtube.playlist_name_unknown': 'このプレイリストを追加できます',
   'youtube.playlist_refused_video_added': 'プレイリストなしで、この動画だけを追加します',
-  'youtube.enter_link_toast': 'YouTubeリンクを入力してください',
   'youtube.tap_to_play': 'タップして再生',
   'youtube.added_to_playlist': 'プレイリストに追加しました',
   'youtube.search_button': '検索',
@@ -491,7 +460,6 @@ const ja: Record<I18nKey, string> = {
 
   // Network
   'network.disconnected': '切断されました',
-  'network.cant_join': 'ルームが見つかりませんでした。\nネットワークを確認してください。',
   'network.session_full': 'ルームが満員です',
   'network.session_full_detail':
     'このルームには、ホストを含め最大100台のデバイスがすでに接続されています。',
@@ -500,7 +468,6 @@ const ja: Record<I18nKey, string> = {
   'network.op_ended_by_login': '{{name}}の管理者権限が解除されました',
 
   // Transfer
-  'transfer.demo_loading': 'サーバーからデモトラックを読み込み中...',
   'transfer.demo_loaded': 'デモトラックの準備ができました',
   'transfer.demo_load_fail': 'デモの読み込みに失敗しました',
   'transfer.demo_loading_short': 'デモトラックを読み込み中...',
@@ -531,7 +498,6 @@ const ja: Record<I18nKey, string> = {
   'transfer.preparation_delayed': '準備が遅れています...\nホストに復旧をリクエスト中',
   'transfer.receiving': '受信中...',
   'transfer.check_conn_type': '接続タイプを確認中...',
-  'transfer.preload_pending': 'プリロード待機中: {{name}}',
   'transfer.preparing_name': '準備中: {{name}}',
   'transfer.recovery_failed': 'ファイルの復旧に失敗しました\nルームに再参加してください',
   'transfer.source_unreadable': '参加者に送るファイルを読み込めません',
@@ -554,7 +520,6 @@ const ja: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '「音声を共有」が有効ではありません\nもう一度お試しください',
   'system_audio.no_audio_window': 'ウィンドウではなくタブか画面全体を選択してください',
   'system_audio.stop': '共有を停止',
-  'system_audio.stop_compact': '停止',
   'system_audio.started':
     'システムオーディオには少し遅延が出る場合があります\nこのパソコンの音量をできるだけ下げてください',
   'system_audio.stopped': 'システムオーディオ共有を終了しました\nプレイリストを再開します',
@@ -597,7 +562,6 @@ const ja: Record<I18nKey, string> = {
   'toast.preparing': '準備中: {{name}}',
   'toast.file_save_error': 'ファイル保存エラー: {{name}}',
   'toast.preparing_next': '次のトラックを準備中... ({{name}})',
-  'toast.file_read_error': 'ファイル読み込みエラー: {{name}}',
   'toast.host_ended_connection': 'ホストが接続を終了しました',
   'toast.host_background_blocked':
     'ホストデバイスがバックグラウンドにあります\nホストがアプリを開き直すと再び操作できます',
@@ -647,9 +611,6 @@ const ja: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'メディアを追加してください',
   'toast.no_invite_code': '招待コードはまだありません',
   'toast.cant_select_file': 'ファイルを選択できません',
-  'toast.unsupported_files_excluded': '未対応のファイル{{count}}個は除外されます',
-  'toast.no_supported_audio_files': '追加できるオーディオファイルがありません',
-  'toast.folders_not_added': 'フォルダは追加できません\nフォルダ内のファイルを選択してください',
   'toast.sync_reset': '同期オフセットをリセットしました',
   'toast.stop_sent': '停止リクエストを送信しました',
   'toast.hprecision_sync': 'オーディオを準備しています...',
@@ -678,7 +639,6 @@ const ja: Record<I18nKey, string> = {
 
   // Error
   'error.https_required': 'HTTPSが必要です：安全な接続でのみ動作します',
-  'error.browser_update': 'ブラウザを最新バージョンに更新してください。',
   'error.load_failed': '読み込みに失敗しました：{{msg}}',
   'error.track_unplayable': 'このトラックは再生できません',
   'error.long_file_format': 'この形式の長いファイルは再生できません',
@@ -687,8 +647,6 @@ const ja: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'オーディオエンジンを準備できませんでした',
   'error.session_create_fail': 'ルームを作成できませんでした',
   'error.network_generic': 'ネットワークエラーが発生しました',
-  'error.session_handshake_failed':
-    'セッションへの接続を完了できませんでした。両方のデバイスでページを再読み込みして、もう一度お試しください。',
   'error.host_unreachable': 'ホストデバイスに接続できませんでした',
   'error.host_disconnected': 'ホストとの接続が切れました',
   'error.host_conn_error': 'ホストへの接続中にエラーが発生しました',
@@ -709,8 +667,6 @@ const ja: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'このブラウザはリアルタイム接続に対応していません\nChromeまたはSafariをお試しください',
   'error.ssl_required': '安全な接続（HTTPS）が必要です',
-  'error.room_password_required': 'このルームにはパスワードが必要です。',
-  'error.room_password_invalid': 'ルームパスワードが一致しません。',
 
   // Dialog
   'dialog.large_room_file.title': '大人数ルームでのファイル共有',
@@ -719,8 +675,23 @@ const ja: Record<I18nKey, string> = {
   'dialog.continue': '続行',
   'dialog.file_drop.title': 'ローカルファイルを追加',
   'dialog.file_drop.message': '{{count}}個のファイルを追加しますか？',
-  'dialog.file_drop.unsupported_notice': '未対応のファイル{{count}}個は追加されません。',
-  'dialog.file_drop.folder_notice': 'フォルダは追加されません。',
+  'dialog.file_drop.supported_message': '対応しているファイル{{count}}個を追加しますか？',
+  'dialog.files_not_added.title': '{{count}}個のファイルを追加できませんでした',
+  'dialog.files_not_added.unsupported': '未対応の形式',
+  'dialog.files_not_added.playlist_full': '再生リストがいっぱい',
+  'dialog.files_not_added.too_large': '200MBを超過',
+  'dialog.files_not_added.empty': '空のファイル',
+  'dialog.files_not_added.folder': 'フォルダ',
+  'dialog.files_not_added.permission': 'メディア管理権限なし',
+  'dialog.files_not_added.host_busy': 'ホストが別のファイルを処理中',
+  'dialog.files_not_added.host_silent': 'ホストデバイスから応答なし',
+  'dialog.files_not_added.offline': 'インターネット接続なし',
+  'dialog.files_not_added.interrupted': 'アップロードが中断',
+  'dialog.files_not_added.storage_full': 'PROルームの空き容量不足',
+  'dialog.files_not_added.track_limit': 'PROルームのトラック数超過',
+  'dialog.files_not_added.congestion': '一時的な混雑',
+  'dialog.files_not_added.playlist_switched': '別の再生リストに切り替え済み',
+  'dialog.files_not_added.maintenance': 'サービスメンテナンス中',
   'dialog.return_home_title': 'ルームから退出',
   'dialog.return_home_msg': '開始画面に戻りますか？',
   'dialog.return_home_detail': '現在のルームから切断されます。',
@@ -737,8 +708,6 @@ const ja: Record<I18nKey, string> = {
     '同期がずれたり音が出なかったりする場合は、アプリを完全に閉じて開き直してください。',
   'dialog.background_resume_host_message':
     '同期がずれたり音が出ない場合は、一時停止してからもう一度再生してみてください。',
-  'dialog.background_resume_sync_fallback_message':
-    '同期がずれたり音が出なかったりする場合は、アプリを完全に閉じて開き直してください。',
   'dialog.got_it': 'わかりました',
   'dialog.continue_using': '続ける',
   'dialog.leave_session': '退出',
@@ -805,8 +774,6 @@ const ja: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'このリンクはもう使用できません',
   'pro.claim_login_title': '先にログインしてください',
   'pro.claim_login_button': 'ログイン',
-  'pro.claim_login_message':
-    'このPROルームのオーナーになるアカウントでログインし、ニックネーム設定を完了してください。リンクはこのタブのメモリ内だけに保持されます。',
   'pro.claim_popup_blocked_message':
     'ブラウザによってログイン用のポップアップがブロックされました。MUSIXQUAREのポップアップを許可して、もう一度お試しください。',
   'pro.claim_existing_account_title': '連携済みのアカウントでログインしてください',
@@ -828,7 +795,8 @@ const ja: Record<I18nKey, string> = {
   'pro.suspended_title': 'このPROルームは現在利用できません',
   'pro.suspended_message':
     'ルームのオーナーにお問い合わせください。ご自身がオーナーの場合はcontact@musixquare.comまでお問い合わせください。',
-  'pro.loading': 'PROルームを読み込み中...',
+  'pro.suspended_link_message':
+    'このリンクはもう使用できません。新しいリンクが必要な場合はcontact@musixquare.comまでお問い合わせください。',
   'pro.reconnecting': '再接続中...',
   'pro.connecting_server': 'サーバーに接続中...',
   'pro.pin_title': 'ルームのパスワードを入力',
@@ -876,38 +844,14 @@ const ja: Record<I18nKey, string> = {
   'pro.active_tab_message': 'ここで続けると、前の接続が切断されます。',
   'pro.active_tab_replaced': 'このPROルームは別のタブで開いています',
   'pro.use_this_tab': 'ここで続ける',
-  'pro.upload.retry_unavailable':
-    'アップロードは完了できなくなりました。ファイルをもう一度選択してください。',
-  'pro.upload.failed_retryable': 'アップロードを完了できませんでした。もう一度お試しください。',
   'pro.upload.maintenance':
     'サービスは現在メンテナンス中です。しばらくしてからもう一度お試しください。',
-  'pro.upload.empty_file': '空のファイルはアップロードできません。',
-  'pro.upload.file_too_large': '1ファイルあたり200MBの上限を超えています。',
-  'pro.upload.quota_exceeded':
-    'このPROルームの空き容量が足りません。トラックを削除してから、もう一度お試しください。',
-  'pro.upload.playlist_full':
-    'プレイリストがいっぱいです。トラックを削除してから、もう一度お試しください。',
-  'pro.upload.room_capacity':
-    'このPROルームにはこれ以上トラックを追加できません。トラックを削除してから、もう一度お試しください。',
-  'pro.upload.room_state_limit':
-    'このPROルームは現在これ以上の変更を受け付けられません。しばらくしてからもう一度お試しください。',
-  'pro.upload.pending_limit':
-    'このPROルームには完了していないアップロードが多すぎます。しばらくしてからもう一度お試しください。',
-  'pro.upload.playlist_switched':
-    'トラックを追加する前に、別のプレイリストに切り替えられました。ファイルをもう一度選択してください。',
-  'pro.upload.permission_required': 'メディア管理権限が必要です。',
   'pro.upload.confirming': 'アップロードを完了しています：{{current}}/{{total}}',
   'pro.upload.batch_progress': 'トラックをアップロード中：{{current}}/{{total}}',
-  'pro.upload.batch_failed_title': '一部のトラックをアップロードできませんでした',
-  'pro.upload.all_failed_title': 'アップロードできませんでした',
-  'pro.upload.batch_failed_message':
-    'リクエストされた{{total}}件のトラックのうち{{failed}}件をアップロードできませんでした。',
   'pro.upload.cancel_file': '{{name}}のアップロードをキャンセル',
   'pro.upload.confirming_file': '{{name}}のアップロードを完了しています',
   'pro.downloading': 'ファイルを読み込み中...',
   'pro.playlist_changing': 'プレイリストを更新中...',
-  'pro.quota_exceeded': 'このPROルームは1GBの保存上限に達しました',
-  'pro.file_too_large': 'このファイルは1ファイルあたり200MBの上限を超えています',
   'pro.room_state_limit':
     'このPROルームは現在これ以上の変更を受け付けられません\nしばらくしてからもう一度お試しください',
 
@@ -938,11 +882,9 @@ const ja: Record<I18nKey, string> = {
     '全員の画面から取り下げると、ほかの人の画面からもお知らせが消えます。',
   'chat.notice_close_here': '自分の画面だけ',
   'chat.notice_close_everyone': '全員の画面から取り下げる',
-  'chat.system_sender': 'システム',
   'chat.bot_unavailable': 'BOTはPROルームでのみ利用できます',
   'chat.bot_processing': 'BOTがリクエストを処理しています…',
   'chat.bot_busy': '前のリクエストが終わってから、もう一度送ってください',
-  'chat.bot_completed': 'BOTのリクエストが完了しました',
   'chat.bot_failed': 'BOTはリクエストを完了できませんでした',
   'chat.bot_no_results': '合うトラックが見つかりませんでした',
   'chat.bot_not_run': 'リクエストを実行しませんでした',
@@ -1060,8 +1002,6 @@ const ja: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}}が退出しました',
   'chat.peer_renamed': '{{old}}がニックネームを{{name}}に変更しました',
   'chat.peers_disconnected': '{{count}}人が退出しました',
-  'chat.participant_connection_unstable_recovering':
-    '{{name}}の接続が不安定です。復旧を試みています。',
   'chat.empty_html': 'まだメッセージはありません。<br>最初のメッセージを送ってみましょう！',
   'chat.msg_truncated': 'メッセージは{{max}}文字に切り詰められました',
   'chat.limit_remaining': '残り{{count}}文字',

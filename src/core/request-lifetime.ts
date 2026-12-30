@@ -76,12 +76,14 @@ export function createLinkedAbortScope(
  * Settle at an AbortSignal boundary even when the underlying promise ignores
  * that signal. Both branches stay observed after the race, and an optional
  * late-value disposer can release a response that arrives after cancellation
- * without making cleanup part of the caller's critical path.
+ * without making cleanup part of the caller's critical path. The abort rejects
+ * with the signal's own reason unless the caller names another error for it.
  */
 export function raceWithAbortSignal<T>(
   operation: PromiseLike<T>,
   signal: AbortSignal,
   disposeLateValue?: (value: T) => void | PromiseLike<void>,
+  abortError: (signal: AbortSignal) => unknown = responseAbortReason,
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     let settled = false;
@@ -93,7 +95,7 @@ export function raceWithAbortSignal<T>(
       callback();
       return true;
     };
-    const onAbort = () => finish(() => reject(responseAbortReason(signal)));
+    const onAbort = () => finish(() => reject(abortError(signal)));
     const disposeLate = (value: T) => {
       if (!disposeLateValue) return;
       try {
@@ -114,6 +116,21 @@ export function raceWithAbortSignal<T>(
     );
     if (signal.aborted) onAbort();
   });
+}
+
+/** Why a signal was aborted, as an Error; a reason that is one already is passed on unchanged. */
+export function createAbortError(signal?: AbortSignal): Error {
+  if (signal?.reason instanceof Error) return signal.reason;
+  const error = new Error(
+    typeof signal?.reason === 'string' && signal.reason ? signal.reason : 'Operation aborted',
+  );
+  error.name = 'AbortError';
+  return error;
+}
+
+/** Let one caller stop waiting for shared work without stopping it for the others. */
+export function settleWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  return signal ? raceWithAbortSignal(promise, signal, undefined, createAbortError) : promise;
 }
 
 /** A wait between two tries of one operation; it rejects as soon as the operation is aborted. */
@@ -174,6 +191,24 @@ export function createIdleWatchdog(
   };
 }
 
+/** Report a transfer to its display once per whole percent, however often bytes arrive. */
+export function createProgressReporter(
+  callback?: (fraction: number) => void,
+): (fraction: number) => void {
+  let previousPercent = -1;
+  return (fraction): void => {
+    const normalized = Math.max(0, Math.min(1, Number.isFinite(fraction) ? fraction : 0));
+    const percent = normalized >= 1 ? 100 : Math.floor(normalized * 100);
+    if (percent === previousPercent) return;
+    previousPercent = percent;
+    try {
+      callback?.(percent / 100);
+    } catch {
+      // A display cannot decide how the transfer ends.
+    }
+  };
+}
+
 /**
  * Release a response that the caller intentionally will not consume. Fetch
  * resolves when headers arrive, so returning early without cancelling the
@@ -192,11 +227,11 @@ export function cancelResponseBody(response: Response): Promise<void> {
   return Promise.resolve();
 }
 
-function responseAbortReason(signal: AbortSignal): unknown {
+export function responseAbortReason(signal: AbortSignal): unknown {
   return signal.reason ?? new DOMException('Aborted', 'AbortError');
 }
 
-function cancelReaderBestEffort(
+export function cancelReaderBestEffort(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   reason?: unknown,
 ): void {
@@ -207,7 +242,7 @@ function cancelReaderBestEffort(
   }
 }
 
-async function readResponseChunk(
+export async function readResponseChunk(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   signal?: AbortSignal,
 ): Promise<ReadableStreamReadResult<Uint8Array>> {
@@ -246,13 +281,16 @@ async function readResponseChunk(
 /**
  * Read a small control-plane response without letting a fast, malformed body
  * allocate unbounded memory. This limit is deliberately separate from media
- * transfer sizes and never applies to audio/video bytes.
+ * transfer sizes and never applies to audio/video bytes. `tooLarge` makes the
+ * error of a body over the limit; a chunk that `onChunk` refuses ends the read.
  */
-export async function readBoundedResponseText(
+async function readBoundedChunks(
   response: Response,
   maxBytes: number,
-  signal?: AbortSignal,
-): Promise<string> {
+  signal: AbortSignal | undefined,
+  tooLarge: () => Error,
+  onChunk: (chunk: Uint8Array) => void,
+): Promise<void> {
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
     throw new TypeError('maxBytes must be a positive safe integer');
   }
@@ -262,14 +300,12 @@ export async function readBoundedResponseText(
     const parsedLength = Number(declaredLength);
     if (!Number.isSafeInteger(parsedLength) || parsedLength < 0 || parsedLength > maxBytes) {
       await cancelResponseBody(response);
-      throw new ControlResponseTooLargeError();
+      throw tooLarge();
     }
   }
 
-  if (!response.body) return '';
+  if (!response.body) return;
   const reader = response.body.getReader();
-  const decoder = new TextDecoder('utf-8', { fatal: true });
-  let text = '';
   let totalBytes = 0;
 
   try {
@@ -278,14 +314,9 @@ export async function readBoundedResponseText(
       if (done) break;
       if (!value || value.byteLength === 0) continue;
       totalBytes += value.byteLength;
-      if (totalBytes > maxBytes) {
-        cancelReaderBestEffort(reader, 'CONTROL_RESPONSE_TOO_LARGE');
-        throw new ControlResponseTooLargeError();
-      }
-      text += decoder.decode(value, { stream: true });
+      if (totalBytes > maxBytes) throw tooLarge();
+      onChunk(value);
     }
-    text += decoder.decode();
-    return text;
   } catch (error) {
     cancelReaderBestEffort(reader, error);
     throw error;
@@ -293,9 +324,52 @@ export async function readBoundedResponseText(
     try {
       reader.releaseLock();
     } catch {
-      // Aborted native streams can already be unlocked.
+      // Aborted native streams can already be unlocked, and a stream that
+      // ignores the abort can still hold its read.
     }
   }
+}
+
+/** The whole body within the limit; an answer without a body has no bytes. */
+export async function readBoundedResponseBytes(
+  response: Response,
+  maxBytes: number,
+  signal: AbortSignal | undefined,
+  tooLarge: () => Error,
+): Promise<Uint8Array> {
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  await readBoundedChunks(response, maxBytes, signal, tooLarge, (chunk) => {
+    chunks.push(chunk);
+    totalBytes += chunk.byteLength;
+  });
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+/** The body as text. Bytes that are not UTF-8 end the read as soon as they arrive. */
+export async function readBoundedResponseText(
+  response: Response,
+  maxBytes: number,
+  signal?: AbortSignal,
+): Promise<string> {
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let text = '';
+  await readBoundedChunks(
+    response,
+    maxBytes,
+    signal,
+    () => new ControlResponseTooLargeError(),
+    (chunk) => {
+      text += decoder.decode(chunk, { stream: true });
+    },
+  );
+  return text + decoder.decode();
 }
 
 export async function readBoundedJsonResponse(

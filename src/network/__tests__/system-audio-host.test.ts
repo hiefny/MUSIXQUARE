@@ -92,46 +92,6 @@ afterEach(() => {
 });
 
 describe('bounded direct system-audio host delivery', () => {
-  // Every LAN guest is SFU-capable (5B-OV2, old-version survey OV-B05): the
-  // host no longer tells guests that sent SYSTEM_AUDIO_SFU_CAPABILITY from
-  // clients below 8.4.38, so no LAN guest is 'unsupported' and none gets an
-  // immediate STOP.
-  it('starts a nine-LAN-guest share on the SFU with no direct call and no STOP (5B-OV2)', () => {
-    const peers = Array.from({ length: 9 }, (_, index) => makeLocalPeer(index + 1));
-    setState('network.connectedPeers', peers);
-
-    bus.emit('system-audio:streams-ready');
-
-    expect(mocks.getPeer).not.toHaveBeenCalled();
-    expect(mocks.safeSend).not.toHaveBeenCalled();
-    expect(getSystemAudioShareDeliverySnapshot()).toMatchObject({
-      mode: 'all-sfu',
-      directPeerIds: [],
-      sfuPeerIds: peers.map((peer) => peer.id),
-    });
-  });
-
-  it('sends a late ninth LAN guest START and leaves it to the SFU, with no direct call and no STOP (5B-OV2)', () => {
-    const peers = Array.from({ length: 8 }, (_, index) => makeLocalPeer(index + 1));
-    const call = vi.fn(() => makeMediaConnection().mediaConn);
-    mocks.getPeer.mockReturnValue({ call });
-    mocks.getCapturedAudioStream.mockReturnValue({} as MediaStream);
-    setState('network.connectedPeers', peers);
-    bus.emit('system-audio:streams-ready');
-    expect(call).toHaveBeenCalledTimes(8);
-
-    const late = makeLocalPeer(9);
-    setState('network.connectedPeers', [...peers, late]);
-    bus.emit('orchestrator:peer-joined', late.id);
-
-    expect(call).toHaveBeenCalledTimes(8);
-    expect(
-      mocks.safeSend.mock.calls.filter(([conn]) => conn === late.conn).map(([, frame]) => frame),
-    ).toEqual([expect.objectContaining({ type: MSG.SYSTEM_AUDIO_START })]);
-    expect(getSystemAudioShareDeliverySnapshot().sfuPeerIds).toEqual([late.id]);
-    expect(getFrozenSystemAudioSfuAudience(late.id)).toBe('all');
-  });
-
   it('releases the old frozen route when the same peerId gets a new exact connection', () => {
     mocks.getPeer.mockReturnValue({ call: vi.fn(() => makeMediaConnection().mediaConn) });
     mocks.getCapturedAudioStream.mockReturnValue({} as MediaStream);
@@ -196,6 +156,41 @@ describe('bounded direct system-audio host delivery', () => {
     ]);
     bus.emit('system-audio:sfu-fallback', 'sfu also failed');
     expect(call).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls a remote guest directly again when another guest joins after the SFU failed too', async () => {
+    const remote = makeRemotePeer(1);
+    const failed = makeMediaConnection();
+    const call = vi.fn((peerId: string) =>
+      call.mock.calls.filter(([id]) => id === peerId).length === 1 && peerId === remote.id
+        ? failed.mediaConn
+        : makeMediaConnection().mediaConn,
+    );
+    mocks.getPeer.mockReturnValue({ call });
+    mocks.getCapturedAudioStream.mockReturnValue({} as MediaStream);
+    setState('network.connectedPeers', [remote]);
+
+    bus.emit('system-audio:streams-ready');
+    failed.emit('error', new Error('offer failed'));
+    bus.emit('system-audio:sfu-fallback', 'sfu also failed');
+    expect(call.mock.calls.map(([id]) => id)).toEqual([remote.id]);
+
+    const late = makeRemotePeer(2);
+    setState('network.connectedPeers', [remote, late]);
+    bus.emit('network:peer-connected', late.conn!);
+    const { setManagedTimer } = await import('../../core/timers.ts');
+    const callWaitingGuests = vi
+      .mocked(setManagedTimer)
+      .mock.calls.find(([name]) => name === 'sys-audio-late-join')?.[1] as (() => void) | undefined;
+    expect(callWaitingGuests).toBeTypeOf('function');
+    callWaitingGuests!();
+
+    expect(call.mock.calls.map(([id]) => id)).toEqual([remote.id, remote.id, late.id]);
+    expect(getSystemAudioShareDeliverySnapshot()).toMatchObject({
+      directPeerIds: [late.id],
+      sfuPeerIds: [remote.id],
+      fallbackDirectPeerIds: [remote.id],
+    });
   });
 
   it('hands an unexpected direct close to the SFU while the data peer remains live', () => {

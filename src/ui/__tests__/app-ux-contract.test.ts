@@ -152,7 +152,6 @@ describe('app UX markup contract', () => {
       '.playlist-entry.is-removal-selected::before',
       '.dialog-primary',
       '.btn-ob-primary',
-      '#setup-role-grid .ch-opt.selected',
       '.chat-youtube-btn',
     ]) {
       expect(declarationsForSelector(selector).join('\n'), selector).not.toMatch(
@@ -546,9 +545,7 @@ describe('app UX markup contract', () => {
   });
 
   it('keeps decoration and descriptions out of a read-through', () => {
-    const pictures = [
-      ...appDocument.querySelectorAll('.help-title svg, .ob-icon-circle svg, .wordmark-decor svg'),
-    ];
+    const pictures = [...appDocument.querySelectorAll('.help-title svg, .ob-icon-circle svg')];
     expect(pictures.length).toBeGreaterThan(14);
     expect(pictures.every((picture) => picture.closest('svg[aria-hidden], div[aria-hidden]'))).toBe(
       true,
@@ -1037,7 +1034,6 @@ describe('app UX markup contract', () => {
     const editor = appDocument.getElementById('manual-sync-value');
 
     expect(overlay?.querySelector('#auto-sync-value')).toBeNull();
-    expect(overlay?.querySelector('[data-i18n="player.auto_sync_label"]')).toBeNull();
     expect(editor?.tagName).toBe('DIV');
     expect(editor?.getAttribute('contenteditable')).toBe('true');
     expect(editor?.getAttribute('role')).toBe('textbox');
@@ -1156,7 +1152,9 @@ describe('app UX markup contract', () => {
   });
 
   it('publishes a cached-navigation launch as degraded bootstrap readiness', () => {
-    expect(appRuntimeSource).toContain('NAVIGATION_SOURCE_EVENT');
+    // The name and the attribute that bootstrap.js, a classic script, writes.
+    expect(appRuntimeSource).toContain("NAVIGATION_SOURCE_EVENT = 'mxqr:navigation-source'");
+    expect(appRuntimeSource).toContain('window.addEventListener(NAVIGATION_SOURCE_EVENT');
     expect(appRuntimeSource).toContain(
       "bootstrapReadiness.recordFallback('CachedNavigation', 'orchestration')",
     );

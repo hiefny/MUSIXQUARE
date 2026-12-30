@@ -2,6 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compileClassicRuntimeForBrowserTest } from './classic-runtime-test-asset.ts';
+import { stubFetchWithServiceUp } from './helpers/admin-service-status.ts';
 
 const adminScript = compileClassicRuntimeForBrowserTest('admin.js');
 
@@ -48,6 +49,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+  sessionStorage.clear();
 });
 
 describe('admin reads crossing a mutation', () => {
@@ -61,17 +63,18 @@ describe('admin reads crossing a mutation', () => {
     async ({ initialRead, discard }) => {
       installDom();
       let gets = 0;
+      // The dashboard reads the announcement once by itself when it starts.
+      let started = initialRead === 'saved';
       const writes: Array<Record<string, unknown>> = [];
       const confirm = vi.spyOn(window, 'confirm').mockReturnValue(discard);
-      vi.stubGlobal(
-        'fetch',
+      stubFetchWithServiceUp(
         vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
           const path = String(input);
           if (path === '/api/admin/session') return Response.json({ authenticated: true });
           if (path === '/api/admin/announcement') {
             if (init?.method === 'POST') {
               writes.push(JSON.parse(String(init.body)) as Record<string, unknown>);
-            } else if (++gets === 1 && initialRead === 'failed') {
+            } else if (!started || (++gets === 1 && initialRead === 'failed')) {
               return Response.json(
                 { error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' },
                 { status: 503 },
@@ -90,16 +93,27 @@ describe('admin reads crossing a mutation', () => {
       await vi.waitFor(() =>
         expect(document.querySelector<HTMLElement>('[data-dashboard]')?.hidden).toBe(false),
       );
-      document.querySelector<HTMLButtonElement>('[data-admin-tab="announcements"]')!.click();
       const message = document.querySelector<HTMLTextAreaElement>('[data-announcement-message]')!;
       const status = document.querySelector<HTMLElement>('[data-announcement-status]')!;
+      await vi.waitFor(() =>
+        expect(status.textContent).toMatch(
+          initialRead === 'failed' ? /temporarily unavailable/ : /^Active/,
+        ),
+      );
+      started = true;
+      document.querySelector<HTMLButtonElement>('[data-admin-tab="announcements"]')!.click();
+      if (initialRead === 'failed') await vi.waitFor(() => expect(gets).toBe(1));
       if (initialRead === 'failed')
         await vi.waitFor(() => expect(status.textContent).toContain('temporarily unavailable'));
       else await vi.waitFor(() => expect(message.value).toBe('Server notice'));
       message.value = 'An unsaved draft worth keeping';
       document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
       await vi.waitFor(() =>
-        expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/^Updated /),
+        expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(
+          !discard && initialRead === 'failed'
+            ? /^Announcements not loaded yet$/
+            : /^Announcements updated /,
+        ),
       );
       expect(confirm).toHaveBeenCalledOnce();
       expect(confirm).toHaveBeenCalledWith(
@@ -129,7 +143,7 @@ describe('admin reads crossing a mutation', () => {
       installDom();
       document.querySelector('[data-dashboard]')!.insertAdjacentHTML(
         'afterbegin',
-        `<button data-admin-tab="maintenance" data-service-status-trigger><span data-service-status-label></span></button>
+        `<button data-admin-tab="maintenance" data-service-status-trigger></button>
        <section data-admin-view="maintenance" hidden><section data-service-status-panel><h2 data-service-status-state></h2>
          <p data-service-status-description></p><p data-service-status-updated></p>
          <p data-service-status-error></p><button data-service-status-change>Change</button>
@@ -170,7 +184,7 @@ describe('admin reads crossing a mutation', () => {
               }
               if (body.expectedRevision !== status.revision) {
                 return Response.json(
-                  { error: 'SERVICE_STATUS_REVISION_MISMATCH', serviceStatus: status },
+                  { error: 'SERVICE_STATUS_CONFLICT', serviceStatus: status },
                   { status: 409 },
                 );
               }
@@ -192,10 +206,8 @@ describe('admin reads crossing a mutation', () => {
       window.eval(adminScript);
       const trigger = document.querySelector<HTMLButtonElement>('[data-service-status-trigger]')!;
       const confirm = document.querySelector<HTMLButtonElement>('[data-service-status-confirm]')!;
-      const label = document.querySelector('[data-service-status-label]')!;
       const error = document.querySelector<HTMLElement>('[data-service-status-error]')!;
       await vi.waitFor(() => expect(trigger.dataset.state).toBe('operational'));
-      expect(label.textContent).toBe('Maintenance');
       trigger.click();
       await vi.waitFor(() => expect(held).toBeDefined());
       document.querySelector<HTMLButtonElement>('[data-service-status-change]')!.click();
@@ -224,7 +236,6 @@ describe('admin reads crossing a mutation', () => {
       held!.finish();
       await new Promise((resolve) => setTimeout(resolve, 20));
       expect(trigger.dataset.state).toBe(outcome === 'success' ? 'activating' : 'operational');
-      expect(label.textContent).toBe('Maintenance');
       expect(confirm.disabled).toBe(outcome === 'success');
       expect(error.textContent).toBe(acceptedError);
       expect(writes).toHaveLength(1);
@@ -235,17 +246,87 @@ describe('admin reads crossing a mutation', () => {
       status = { enabled: true, revision: 2, updatedAt: new Date().toISOString(), settlesAt: null };
       trigger.click();
       await vi.waitFor(() => expect(trigger.dataset.state).toBe('maintenance'));
-      expect(label.textContent).toBe('Maintenance');
       document.querySelector<HTMLButtonElement>('[data-service-status-change]')!.click();
       expect(confirm.disabled).toBe(false);
       confirm.click();
       await vi.waitFor(() => expect(writes).toHaveLength(2));
       expect(writes[1]).toMatchObject({ enabled: false, expectedRevision: 2 });
       await vi.waitFor(() => expect(trigger.dataset.state).toBe('resuming'));
-      expect(label.textContent).toBe('Maintenance');
       expect(status).toMatchObject({ enabled: false, revision: 3 });
     },
   );
+
+  it('says which lists were not read again because maintenance started', async () => {
+    installDom();
+    document.querySelector('[data-dashboard]')!.insertAdjacentHTML(
+      'afterbegin',
+      `<button data-service-status-trigger>Service status</button>
+       <button data-service-status-change>Change</button>
+       <div data-service-status-confirmation hidden>
+         <button data-service-status-confirm>Change</button></div>
+       <button data-admin-tab="translations">Translations</button>
+       <section data-admin-view="translations" hidden>
+         <p data-translation-status></p><div data-translation-list></div></section>
+       <p data-article-status></p>`,
+    );
+    const slow = ['/api/admin/pro-rooms', '/api/admin/announcement', '/api/admin/translations'];
+    const held: Array<ReturnType<typeof heldJson>> = [];
+    let hold = false;
+    const updatedAt = '2026-01-02T03:04:05.000Z';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = new URL(String(input), location.origin).pathname;
+        if (path === '/api/admin/session') return Response.json({ authenticated: true });
+        if (path === '/api/admin/service-status') {
+          const enabled = init?.method === 'POST';
+          return Response.json({
+            serviceStatus: { enabled, revision: Number(enabled), updatedAt },
+          });
+        }
+        const payload = {
+          generatedAt: updatedAt,
+          revision: 0,
+          announcement: {},
+          cards: [],
+          summary: {},
+          rooms: [],
+          campaigns: [],
+          articles: [],
+          suggestions: [],
+          nextCursor: null,
+        };
+        if (!hold || !slow.includes(path)) return Response.json(payload);
+        const answer = heldJson(payload, init?.signal);
+        held.push(answer);
+        return answer.response;
+      }),
+    );
+    window.eval(adminScript);
+    const header = document.querySelector<HTMLElement>('[data-updated-at]')!;
+    const article = document.querySelector<HTMLElement>('[data-article-status]')!;
+    const lines = ['pro-room-list', 'announcement', 'translation'].map((name) =>
+      document.querySelector<HTMLElement>(`[data-${name}-status]`)!,
+    );
+    await vi.waitFor(() => expect(header.textContent).toMatch(/ updated /));
+    document.querySelector<HTMLButtonElement>('[data-admin-tab="translations"]')!.click();
+    await vi.waitFor(() => expect(lines[2]!.textContent).toBe('No suggestions.'));
+
+    hold = true;
+    document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+    await vi.waitFor(() => expect(held).toHaveLength(3));
+    await vi.waitFor(() => expect(article.textContent).toBe('0 visible · 0 hidden'));
+    document.querySelector<HTMLButtonElement>('[data-service-status-change]')!.click();
+    document.querySelector<HTMLButtonElement>('[data-service-status-confirm]')!.click();
+    await vi.waitFor(() => expect(header.textContent).toMatch(/^Maintenance active since /));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect.soft(header.textContent).toMatch(/^Maintenance active since /);
+    expect
+      .soft(lines.map((line) => line.textContent))
+      .toEqual(Array(3).fill('Not refreshed: maintenance started.'));
+    // A list that had already answered is up to date.
+    expect(article.textContent).toBe('0 visible · 0 hidden');
+  });
 
   it('preserves new edits made after discard consent while service status is still loading', async () => {
     installDom();
@@ -295,7 +376,7 @@ describe('admin reads crossing a mutation', () => {
     message.value = 'New edits after that consent';
     held!.finish();
     await vi.waitFor(() =>
-      expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/^Updated /),
+      expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/ updated /),
     );
     expect(announcementReads).toBe(1);
     expect(message.value).toBe('New edits after that consent');
@@ -307,7 +388,7 @@ describe('admin reads crossing a mutation', () => {
     });
   });
 
-  it.each(['metrics', 'service-status', 'legacy-metrics', 'unchanged'] as const)(
+  it.each(['metrics', 'service-status', 'unchanged'] as const)(
     'preserves initial dashboard navigation while %s completes',
     async (endpoint) => {
       installDom();
@@ -315,7 +396,7 @@ describe('admin reads crossing a mutation', () => {
         'afterbegin',
         `<button data-admin-tab="operations">Operations</button>
          <section data-admin-view="operations"></section>
-         ${endpoint === 'legacy-metrics' ? '' : '<button data-service-status-trigger>Service status</button>'}`,
+         <button data-service-status-trigger>Service status</button>`,
       );
       let held: ReturnType<typeof heldJson> | undefined;
       vi.stubGlobal(
@@ -344,7 +425,7 @@ describe('admin reads crossing a mutation', () => {
       expect(button.getAttribute('aria-pressed')).toBe('true');
       held!.finish();
       await vi.waitFor(() =>
-        expect(document.querySelector('[data-updated-at]')!.textContent).toMatch(/^Updated /),
+        expect(document.querySelector('[data-updated-at]')!.textContent).toMatch(/ updated /),
       );
       expect(button.getAttribute('aria-pressed')).toBe('true');
       expect(document.querySelector<HTMLElement>(`[data-admin-view="${target}"]`)!.hidden).toBe(
@@ -420,7 +501,7 @@ describe('admin reads crossing a mutation', () => {
       held!.finish();
       await vi.waitFor(() =>
         expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(
-          /^(Updated |Maintenance active|Service status unavailable)/,
+          /( updated |Maintenance active|Service status unavailable)/,
         ),
       );
       expect(selected.getAttribute('aria-pressed')).toBe('true');
@@ -541,18 +622,24 @@ describe('admin reads crossing a mutation', () => {
   it('keeps a draft through an initial failed read and tab retry until explicit refresh establishes its base', async () => {
     installDom();
     let gets = 0;
+    // The dashboard reads the announcement once by itself when it starts.
+    let opened = false;
     let failedRead: ReturnType<typeof heldJson> | undefined;
     const writes: Array<Record<string, unknown>> = [];
     const expiresAt = '2099-01-01T00:00:59.123Z';
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = String(input);
         if (path === '/api/admin/session') return Response.json({ authenticated: true });
         if (path === '/api/admin/announcement') {
           if (init?.method === 'POST')
             writes.push(JSON.parse(String(init.body)) as Record<string, unknown>);
-          else if (++gets === 1) {
+          else if (!opened) {
+            return Response.json(
+              { error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' },
+              { status: 503 },
+            );
+          } else if (++gets === 1) {
             failedRead = heldJson(
               { error: 'ADMIN_ANNOUNCEMENT_CONTROL_UNAVAILABLE' },
               init?.signal,
@@ -582,6 +669,8 @@ describe('admin reads crossing a mutation', () => {
     const expires = document.querySelector<HTMLInputElement>('[data-announcement-expires]')!;
     const status = document.querySelector<HTMLElement>('[data-announcement-status]')!;
     const form = document.querySelector<HTMLFormElement>('[data-announcement-form]')!;
+    await vi.waitFor(() => expect(status.textContent).toContain('temporarily unavailable'));
+    opened = true;
     tab.click();
     await vi.waitFor(() => expect(failedRead).toBeDefined());
     message.value = 'Draft entered during the failed request';
@@ -634,8 +723,7 @@ describe('admin reads crossing a mutation', () => {
       announcement: { message: 'Another session changed this', enabled: true, expiresAt: null },
       history: [],
     };
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = String(input);
         if (path === '/api/admin/session') return Response.json({ authenticated: true });
@@ -714,8 +802,7 @@ describe('admin reads crossing a mutation', () => {
       let sessionEnded = false;
       let gets = 0;
       const writes: Array<Record<string, unknown>> = [];
-      vi.stubGlobal(
-        'fetch',
+      stubFetchWithServiceUp(
         vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
           const path = String(input);
           if (path === '/api/admin/session') return Response.json({ authenticated: true });
@@ -818,8 +905,7 @@ describe('admin reads crossing a mutation', () => {
     let revision = 1;
     let message = 'Old announcement';
     const writes: unknown[] = [];
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = String(input);
         if (path === '/api/admin/session') return Response.json({ authenticated: true });
@@ -868,8 +954,7 @@ describe('admin reads crossing a mutation', () => {
     let held: ReturnType<typeof heldJson> | undefined;
     let status = 'active';
     const writes: string[] = [];
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = String(input);
         if (path === '/api/admin/session') return Response.json({ authenticated: true });

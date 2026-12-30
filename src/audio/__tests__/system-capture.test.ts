@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { getState, resetState } from '../../core/state.ts';
 import type { TrackMeta } from '../../types/index.ts';
-import { setPlaybackSystemAudioPlaying } from '../../player/ownership.ts';
+import { claimPlaybackOwner } from '../../player/ownership.ts';
 import { restorePreSystemAudioPlaybackState } from '../system-capture.ts';
 
 type Snapshot = Parameters<typeof restorePreSystemAudioPlaybackState>[0];
@@ -169,7 +169,7 @@ describe('restorePreSystemAudioPlaybackState', () => {
   });
 
   it('restores idle snapshots to idle', () => {
-    setPlaybackSystemAudioPlaying();
+    claimPlaybackOwner('system-audio');
 
     restorePreSystemAudioPlaybackState(makeSnapshot());
 

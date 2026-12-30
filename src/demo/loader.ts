@@ -10,6 +10,7 @@ import { t } from '../i18n/index.ts';
 import { registerHandlers } from '../network/protocol.ts';
 import {
   getRoomContext,
+  isSameRoom,
   isCoordinator,
   subscribeRoomAuthorityLifecycle,
   verifyPeerCapability,
@@ -52,11 +53,8 @@ function captureRoom(): () => boolean {
   const hostConnection = getState('network.hostConn');
   const coordinator = isCoordinator();
   return () => {
-    const current = getRoomContext();
     return (
-      current.kind === room.kind &&
-      current.roomId === room.roomId &&
-      current.epoch === room.epoch &&
+      isSameRoom(getRoomContext(), room) &&
       isCoordinator() === coordinator &&
       getState('network.sessionCode') === sessionCode &&
       getState('network.hostConn') === hostConnection

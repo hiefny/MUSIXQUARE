@@ -62,7 +62,7 @@ name = "MUSIXQUARE_SERVICE_CONTROL"
 class_name = "MusixquareServiceControl"
 script_name = "musixquare-pro-room"
 
-# Aggregate-only assertion rollout telemetry. No room, peer, actor, request,
+# Aggregate-only upload assertion counts. No room, peer, actor, request,
 # token, IP, or object identifier is written to this database.
 [[d1_databases]]
 binding = "MUSIXQUARE_ADMIN_DB"

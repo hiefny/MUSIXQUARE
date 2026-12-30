@@ -231,9 +231,7 @@ beforeEach(() => {
       >
         <span id="administrator-permissions-title"></span>
         <button data-administrator-permission="media.add" role="switch" aria-checked="false"></button>
-        <button data-administrator-permission="playback.control" role="switch" aria-checked="false">
-          <small class="administrator-permission-inherited" hidden></small>
-        </button>
+        <button data-administrator-permission="playback.control" role="switch" aria-checked="false"></button>
         <button data-administrator-permission="members.kick" role="switch" aria-checked="false"></button>
         <button data-administrator-permission="chat.notice" role="switch" aria-checked="false"></button>
         <button id="btn-administrator-permissions-cancel"></button>
@@ -679,8 +677,8 @@ describe('connect signaling health status', () => {
       // changes one sentence needs (en "disconnects you", the inverted subject
       // in de, nb and sv, the ko connective ending) and the other name for the
       // place (the leave texts say room, this one says session in many locales):
-      // its shared runs of four or more characters cover at least 55% of it
-      // (ko, the loosest, 57%).
+      // its shared runs of four or more characters cover at least 60% of it
+      // (en and uk, the loosest, 63%).
       let unmatched = disconnect;
       let remaining = warning;
       let covered = 0;
@@ -693,7 +691,7 @@ describe('connect signaling health status', () => {
         unmatched = unmatched.replace(run, '\u0000');
         remaining = remaining.replace(run, '\u0001');
       }
-      expect(covered / disconnect.length).toBeGreaterThanOrEqual(0.55);
+      expect(covered / disconnect.length).toBeGreaterThanOrEqual(0.6);
 
       // After that wording the sentence goes on to stop playback: it names
       // again the playback the line opened with ("Current playback continues").
@@ -1198,7 +1196,7 @@ describe('connect i18n refresh', () => {
       setState('network.appRole', 'host');
       setState('network.sessionCode', '123456');
       initConnect();
-      expect(messages()).toEqual(Array(2).fill('세션을 먼저 시작하세요'));
+      expect(messages()).toEqual(Array(2).fill('방을 먼저 시작하세요'));
       setState('setup.sessionStarted', true);
       expect(messages()).toEqual(Array(2).fill('QR 코드 생성 중...'));
       await vi.dynamicImportSettled();
@@ -4568,7 +4566,7 @@ describe('member-level connection and administrator UI', () => {
     });
   });
 
-  it('migrates legacy inherited PRO playback control to an editable explicit permission', async () => {
+  it("turns an administrator's playback control off like any other permission", async () => {
     setState('network.appRole', 'guest');
     setState('network.myId', 'owner-device');
     setState('room.context', {
@@ -4613,7 +4611,7 @@ describe('member-level connection and administrator UI', () => {
           'members.kick': false,
           'chat.notice': false,
         },
-        inheritedPermissions: ['playback.control' as const],
+        inheritedPermissions: [],
         onlineDeviceCount: 0,
       },
     ];
@@ -4635,9 +4633,6 @@ describe('member-level connection and administrator UI', () => {
     );
     expect(playback?.disabled).toBe(false);
     expect(playback?.getAttribute('aria-checked')).toBe('true');
-    expect(
-      playback?.querySelector<HTMLElement>('.administrator-permission-inherited')?.hidden,
-    ).toBe(true);
     playback?.click();
     media?.click();
     document.getElementById('btn-administrator-permissions-save')?.click();
@@ -5367,7 +5362,6 @@ describe('Standard-room owner PIN controls', () => {
     await vi.waitFor(() =>
       expect(mockedChangeStandardRoomPin).toHaveBeenCalledWith('00000000', {
         membership: 'keep_present',
-        enabling: true,
       }),
     );
     const options = lastDialogOptions();
@@ -5405,7 +5399,6 @@ describe('Standard-room owner PIN controls', () => {
     await vi.waitFor(() =>
       expect(mockedChangeStandardRoomPin).toHaveBeenCalledWith('11223344', {
         membership: 'keep_present',
-        enabling: true,
       }),
     );
     const options = lastDialogOptions();
@@ -5432,7 +5425,6 @@ describe('Standard-room owner PIN controls', () => {
     await vi.waitFor(() =>
       expect(mockedChangeStandardRoomPin).toHaveBeenCalledWith('55667788', {
         membership: 'revoke_all',
-        enabling: true,
       }),
     );
     await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith(t('pro.pin_enabled')));
@@ -5600,7 +5592,7 @@ describe('Standard-room owner PIN controls', () => {
     toggle().click();
 
     expect(mockedShowDialog).not.toHaveBeenCalled();
-    expect(mockedChangeStandardRoomPin).toHaveBeenCalledExactlyOnceWith(null, { enabling: false });
+    expect(mockedChangeStandardRoomPin).toHaveBeenCalledExactlyOnceWith(null);
     expect(getState('network.roomPasswordRequired')).toBe(false);
     expect(showToast).toHaveBeenCalledWith(t('connect.room_password_disabled'));
     expect(document.getElementById('room-password-code')?.textContent).toBe('- - - - - - - -');

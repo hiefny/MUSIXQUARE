@@ -42,13 +42,10 @@ const nl: Record<I18nKey, string> = {
   'common.pause': 'Pauzeren',
   'setup.carousel_pause': 'Automatische diawisseling pauzeren',
   'setup.carousel_dot_aria': 'Dia {{current}} van {{total}}',
-  'common.message': 'Bericht',
   'common.mix': 'Mix',
   'common.wait': 'Even geduld...',
   'common.guest': 'Deelnemer',
   'common.help': 'Help',
-  'common.increase': 'Verhogen',
-  'common.decrease': 'Verlagen',
   'common.done': 'Klaar',
   'common.sync': 'Synchroniseren',
   'common.on': 'Aan',
@@ -167,7 +164,6 @@ const nl: Record<I18nKey, string> = {
   'player.select_media': 'Kies media om af te spelen',
   'player.play_together': 'Synchroon afspelen',
   'player.play_speakers': 'Als luidspreker gebruiken',
-  'player.auto_sync_label': 'Automatisch (ms)',
   'player.manual_sync_label': 'Handmatige synchronisatie (ms)',
 
   // Playlist
@@ -204,13 +200,11 @@ const nl: Record<I18nKey, string> = {
   'playlist.copy_action': 'Kopiëren',
   'playlist.move_action': 'Verplaatsen',
   'playlist.video_fallback': 'Laden...',
-  'playlist.track_fallback': 'Track {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Speel af om de volledige tracklijst te laden',
   'playlist.host_answer_pending': 'Wachten op antwoord van het hostapparaat',
   'playlist.queue_full': 'De afspeellijst is vol',
   'playlist.mutation_retry': 'De afspeellijst is gewijzigd\nProbeer het opnieuw',
-  'transfer.host_busy': 'De host verwerkt een ander bestand\nProbeer het zo opnieuw',
 
   // Role
   'role.center_placement': 'Plaats dit apparaat in het midden',
@@ -240,9 +234,6 @@ const nl: Record<I18nKey, string> = {
     'Schakel meldings-, binnenkomst-, vertrek- en aanraakgeluiden in of uit.',
   'settings.reverb_desc': 'Pas de galm en resonantie van het geluid aan.',
   'settings.eq_desc': 'Pas de klankkleur aan. Gebruik dit samen met de volumeregeling.',
-  'settings.surround_desc': 'Vergroot de scheiding voor een ruimtelijker geluid.',
-  'settings.bass_desc': 'Synthetiseert lage frequenties voor meer impact.',
-  'settings.exciter_desc': 'Genereert ultrahoge frequenties voor meer helderheid.',
   'settings.role_center_desc':
     'Dit apparaat dient als middenluidspreker.\nPlaats het in het midden.',
   'settings.role_left_desc':
@@ -255,7 +246,7 @@ const nl: Record<I18nKey, string> = {
   'settings.light': 'Licht',
   'player.visualizer_circular': 'Cirkel',
   'player.visualizer_spectrum': 'Spectrum',
-  'settings.language': 'Taalinstellingen',
+  'settings.language': 'Taal · Language',
   'settings.language_select': 'Kiezen',
   'settings.language_system': 'Systeem',
   'settings.language_dialog_title': 'Taal kiezen',
@@ -285,9 +276,6 @@ const nl: Record<I18nKey, string> = {
   'settings.eq_off': 'Uit',
   'settings.lowpass': 'Laagdoorlaat',
   'settings.highpass': 'Hoogdoorlaat',
-  'settings.surround_title': 'Virtueel surroundgeluid',
-  'settings.bass_title': 'Virtuele bas',
-  'settings.exciter_title': 'Virtuele hoge tonen',
   'settings.subwoofer_adjust': 'Afsnijfrequentie van subwoofer',
   'settings.subwoofer_cutoff': 'Afsnijfrequentie',
   'settings.default_0pct': 'Standaard 0%',
@@ -326,7 +314,6 @@ const nl: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Afspelen bedienen',
   'connect.permission_members_kick': 'Leden verwijderen',
   'connect.permission_chat_notice': 'Chataankondigingen plaatsen',
-  'connect.permission_inherited': 'Inbegrepen',
   'connect.kick_member_message': 'Alle apparaten verwijderen die als {{name}} zijn verbonden?',
   'connect.device_toggle': 'Verbonden apparaten van {{name}}',
   'connect.device_label': '{{platform}}-apparaat ({{code}})',
@@ -338,7 +325,6 @@ const nl: Record<I18nKey, string> = {
   'connect.kick_title': 'Apparaat verwijderen',
   'connect.kick_message': '{{name}} uit de kamer verwijderen?',
   'connect.kick_yes': 'Verwijderen',
-  'connect.kick_no': 'Nee',
   'connect.kicked_title': 'Verwijderd',
   'connect.kicked_message': 'De host of een beheerder heeft je verwijderd.',
   'connect.copy_invite_link': 'Uitnodiging kopiëren',
@@ -358,7 +344,6 @@ const nl: Record<I18nKey, string> = {
     'De host heeft een kamerwachtwoord ingesteld. Voer het in om weer deel te nemen.',
   'connect.pin_changed_removed_message':
     'De host heeft het kamerwachtwoord gewijzigd. Voer het nieuwe wachtwoord in om weer deel te nemen.',
-  'connect.signaling_healthy': 'Kamerserver online',
   'connect.signaling_expired': 'Kamerverbinding beëindigd',
   'connect.signaling_expired_detail':
     'De tijd om opnieuw verbinding met deze kamer te maken is verstreken.\nHet afspelen gaat door. Als je opnieuw deelneemt, wordt de verbinding met de huidige kamer verbroken en stopt het afspelen.',
@@ -366,16 +351,11 @@ const nl: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Opnieuw verbinden…',
   'connect.signaling_failed': 'Serververbinding mislukt',
   'connect.signaling_recover_action': 'Herverbinden',
-  'connect.signaling_recovery_wait': 'De kamerserver wordt opnieuw gecontroleerd.',
-  'connect.signaling_reconnecting': 'Opnieuw verbinden met de kamerserver · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Verbinding met de kamerserver hersteld.',
   'connect.signaling_exhausted':
     'De kamerserver reageert niet.\nNieuwe deelnemers kunnen geen verbinding maken.',
   'connect.signaling_exhausted_device':
     'De kamerserver reageert niet.\nControleer je internetverbinding.',
   'connect.signaling_retry': 'Opnieuw',
-  'connect.signaling_restart': 'Kamer opnieuw starten',
-  'connect.signaling_new_room': 'Nieuwe kamer starten',
 
   // Setup and demo
   'setup.host_button': 'Kamer maken',
@@ -388,9 +368,6 @@ const nl: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Je kunt dit altijd proberen via de Help-tab',
   'demo.track_info': 'Trackinfo',
   'demo.exit': 'Demo afsluiten',
-  'demo.credit': 'Demotrack',
-  'demo.role_title': 'Rol van dit apparaat instellen',
-  'demo.effects_title': 'Effecten proberen',
   'demo.reverb': 'Galm',
   'demo.bass_boost': 'Bas versterken',
   'demo.treble_boost': 'Treble boost',
@@ -425,8 +402,6 @@ const nl: Record<I18nKey, string> = {
   'setup.change_later': 'Je kunt dit later altijd aanpassen in Instellingen.',
   'setup.welcome_title': 'Welkom',
   'setup.join_session_subtitle': 'Je gaat deelnemen aan kamer {{code}}.',
-  'setup.select_role': 'Kies een rol',
-  'setup.select_role_alt': 'Kies een rol',
   'setup.greeting': 'Hallo!',
   'setup.hello_select_role': 'Maak een kamer of neem deel aan een bestaande kamer.',
   'setup.enter_code': 'Voer de 6-cijferige uitnodigingscode in',
@@ -448,7 +423,6 @@ const nl: Record<I18nKey, string> = {
   'help.need_help': 'Hulp nodig?',
   'help.install_app': 'Webapp installeren',
   'help.local_recommended': 'Lokaal netwerk aanbevolen',
-  'help.connect_all_wifi': 'Verbindingen op hetzelfde netwerk zijn het betrouwbaarst',
   'help.local_file': 'Lokaal bestand kiezen',
   'help.load_local': 'Lokaal bestand laden',
   'help.youtube_compat': 'YouTube',
@@ -456,7 +430,6 @@ const nl: Record<I18nKey, string> = {
     'In YouTube-modus zijn rolinstellingen en audio-effecten niet beschikbaar.',
   'help.media_synced_detail':
     'De gekozen media worden tegelijk afgespeeld op alle verbonden apparaten.',
-  'help.wifi_hotspot': 'Een hotspot kan iedereen ook op hetzelfde netwerk zetten',
 
   // Chat
   'chat.title': 'Chat',
@@ -485,11 +458,9 @@ const nl: Record<I18nKey, string> = {
     'Als je de aankondiging voor iedereen verwijdert, verdwijnt die ook van de schermen van anderen.',
   'chat.notice_close_here': 'Alleen op mijn scherm',
   'chat.notice_close_everyone': 'Voor iedereen verwijderen',
-  'chat.system_sender': 'SYSTEEM',
   'chat.bot_unavailable': 'De BOT is alleen beschikbaar in PRO-kamers',
   'chat.bot_processing': 'BOT verwerkt het verzoek...',
   'chat.bot_busy': 'Stuur het opnieuw als het huidige verzoek klaar is',
-  'chat.bot_completed': 'BOT-verzoek voltooid',
   'chat.bot_failed': 'BOT kon het verzoek niet uitvoeren',
   'chat.bot_no_results': 'Geen passende track gevonden',
   'chat.bot_not_run': 'Ik heb dat niet uitgevoerd',
@@ -611,8 +582,6 @@ const nl: Record<I18nKey, string> = {
   'chat.peer_disconnected': '{{name}} is vertrokken',
   'chat.peer_renamed': '{{old}} heeft de bijnaam gewijzigd in {{name}}',
   'chat.peers_disconnected': '{{count}} personen zijn vertrokken',
-  'chat.participant_connection_unstable_recovering':
-    'De verbinding van {{name}} is instabiel. We proberen deze te herstellen.',
   'chat.empty_html': 'Nog geen berichten.<br>Stuur het eerste bericht!',
   'chat.msg_truncated': 'Bericht ingekort tot {{max}} tekens',
   'chat.limit_remaining': 'Resterende tekens: {{count}}',
@@ -620,7 +589,6 @@ const nl: Record<I18nKey, string> = {
   'chat.scroll_to_bottom': 'Naar onderen scrollen',
 
   // YouTube
-  'youtube.enter_link': 'YouTube-link invoeren',
   'youtube.enter_source': 'YouTube-link of zoekterm',
   'youtube.enter_link_prompt': 'Voer een YouTube-link of zoekterm in',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -634,7 +602,6 @@ const nl: Record<I18nKey, string> = {
   'youtube.load_timeout': 'YouTube laden duurde te lang\nProbeer opnieuw',
   'youtube.invalid_link': 'Ongeldige YouTube-link',
   'youtube.effects_disabled': 'Samen YouTube kijken\nGeavanceerde audio-effecten zijn uit',
-  'youtube.enter_link_placeholder': 'Voer een video- of afspeellijstlink in',
   'youtube.enter_source_toast': 'Voer een YouTube-link of zoekterm in',
   'youtube.fetching_info': 'Video-info laden...',
   'youtube.fetch_failed': 'Video-info kon niet worden geladen',
@@ -643,7 +610,6 @@ const nl: Record<I18nKey, string> = {
   'youtube.playlist_name_unknown': 'Je kunt deze afspeellijst toevoegen',
   'youtube.playlist_refused_video_added':
     'Alleen deze video wordt toegevoegd, zonder de afspeellijst',
-  'youtube.enter_link_toast': 'Voer een YouTube-link in',
   'youtube.tap_to_play': 'TIK OM AF TE SPELEN',
   'youtube.added_to_playlist': 'Toegevoegd aan afspeellijst',
   'youtube.search_button': 'Zoeken',
@@ -660,7 +626,6 @@ const nl: Record<I18nKey, string> = {
 
   // Network
   'network.disconnected': 'Verbinding verbroken',
-  'network.cant_join': 'Kamer niet gevonden.\nControleer je netwerk.',
   'network.session_full': 'De kamer is vol',
   'network.session_full_detail':
     'Deze kamer heeft al het maximum van 100 verbonden apparaten, inclusief de host.',
@@ -687,7 +652,6 @@ const nl: Record<I18nKey, string> = {
   'toast.preparing': 'Voorbereiden: {{name}}',
   'toast.file_save_error': 'Bestand opslaan mislukt: {{name}}',
   'toast.preparing_next': 'Volgende track voorbereiden... ({{name}})',
-  'toast.file_read_error': 'Bestand lezen mislukt: {{name}}',
   'toast.host_ended_connection': 'De host heeft de verbinding beëindigd',
   'toast.host_background_blocked':
     'Het hostapparaat staat op de achtergrond\nDe bediening werkt weer zodra de host de app opent',
@@ -738,9 +702,6 @@ const nl: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Voeg media toe om af te spelen',
   'toast.no_invite_code': 'Nog geen uitnodigingscode',
   'toast.cant_select_file': 'Kan geen bestand kiezen',
-  'toast.unsupported_files_excluded': 'Niet-ondersteunde bestanden overgeslagen: {{count}}',
-  'toast.no_supported_audio_files': 'Geen ondersteunde audiobestanden gevonden',
-  'toast.folders_not_added': 'Mappen kunnen niet worden toegevoegd\nKies de bestanden in de map',
   'toast.sync_reset': 'Synchronisatiecorrectie teruggezet',
   'toast.stop_sent': 'Stopverzoek verzonden',
   'toast.hprecision_sync': 'Audio voorbereiden…',
@@ -771,7 +732,6 @@ const nl: Record<I18nKey, string> = {
     'De kamer komt niet overeen\nDe bestandsoverdracht wordt opnieuw geprobeerd',
 
   // Transfer and remote sharing
-  'transfer.demo_loading': 'Demotrack laden vanaf server...',
   'transfer.demo_loaded': 'Demotrack klaar',
   'transfer.demo_load_fail': 'Demo laden mislukt',
   'transfer.demo_loading_short': 'Demotrack laden...',
@@ -801,14 +761,12 @@ const nl: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'De voorbereiding duurt langer...\nHerstel aanvragen bij de host',
   'transfer.receiving': 'Ontvangen...',
   'transfer.check_conn_type': 'Verbindingstype controleren...',
-  'transfer.preload_pending': 'Wachten op vooraf laden: {{name}}',
   'transfer.preparing_name': 'Voorbereiden: {{name}}',
   'transfer.recovery_failed': 'Bestandsherstel mislukt\nNeem opnieuw deel aan de kamer',
   'transfer.source_unreadable': 'Het bestand voor de deelnemers kan niet worden gelezen',
 
   // Error
   'error.https_required': 'HTTPS vereist: werkt alleen via een beveiligde verbinding',
-  'error.browser_update': 'Werk je browser bij naar een recente versie.',
   'error.load_failed': 'Laden mislukt: {{msg}}',
   'error.track_unplayable': 'Deze track kan niet worden afgespeeld',
   'error.long_file_format': 'Lange bestanden in deze indeling kunnen niet worden afgespeeld',
@@ -817,8 +775,6 @@ const nl: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Audio-engine kon niet worden voorbereid',
   'error.session_create_fail': 'De kamer kon niet worden gemaakt',
   'error.network_generic': 'Er is een netwerkfout opgetreden',
-  'error.session_handshake_failed':
-    'De verbinding met de kamer kon niet worden voltooid. Vernieuw de pagina op beide apparaten en probeer het opnieuw.',
   'error.host_unreachable': 'Kan geen verbinding maken met het hostapparaat',
   'error.host_disconnected': 'Verbinding met de host verbroken',
   'error.host_conn_error': 'Er is een fout opgetreden bij verbinden met de host',
@@ -838,8 +794,6 @@ const nl: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Deze browser ondersteunt geen realtime verbindingen\nProbeer Chrome of Safari',
   'error.ssl_required': 'Een beveiligde verbinding (HTTPS) is vereist',
-  'error.room_password_required': 'Deze kamer vereist een wachtwoord.',
-  'error.room_password_invalid': 'Het kamerwachtwoord klopt niet.',
 
   // Dialog
   'dialog.large_room_file.title': 'Bestanden delen in een grote kamer',
@@ -848,9 +802,23 @@ const nl: Record<I18nKey, string> = {
   'dialog.continue': 'Doorgaan',
   'dialog.file_drop.title': 'Lokale bestanden toevoegen',
   'dialog.file_drop.message': '{{count}} bestanden toevoegen?',
-  'dialog.file_drop.unsupported_notice':
-    '{{count}} niet-ondersteunde bestanden worden niet toegevoegd.',
-  'dialog.file_drop.folder_notice': 'Mappen worden niet toegevoegd.',
+  'dialog.file_drop.supported_message': '{{count}} ondersteunde bestanden toevoegen?',
+  'dialog.files_not_added.title': '{{count}} bestanden konden niet worden toegevoegd',
+  'dialog.files_not_added.unsupported': 'Niet-ondersteunde indeling',
+  'dialog.files_not_added.playlist_full': 'Afspeellijst vol',
+  'dialog.files_not_added.too_large': 'Groter dan 200 MB',
+  'dialog.files_not_added.empty': 'Leeg bestand',
+  'dialog.files_not_added.folder': 'Map',
+  'dialog.files_not_added.permission': 'Geen toestemming voor mediabeheer',
+  'dialog.files_not_added.host_busy': 'Host bezig met ander bestand',
+  'dialog.files_not_added.host_silent': 'Geen reactie van het hostapparaat',
+  'dialog.files_not_added.offline': 'Geen internetverbinding',
+  'dialog.files_not_added.interrupted': 'Upload onderbroken',
+  'dialog.files_not_added.storage_full': 'Te weinig ruimte in de PRO-kamer',
+  'dialog.files_not_added.track_limit': 'Te veel tracks in de PRO-kamer',
+  'dialog.files_not_added.congestion': 'Tijdelijk overbelast',
+  'dialog.files_not_added.playlist_switched': 'Van afspeellijst gewisseld',
+  'dialog.files_not_added.maintenance': 'Service in onderhoud',
   'dialog.return_home_title': 'Kamer verlaten',
   'dialog.return_home_msg': 'Terug naar het startscherm?',
   'dialog.return_home_detail': 'De verbinding met de huidige kamer wordt verbroken.',
@@ -868,8 +836,6 @@ const nl: Record<I18nKey, string> = {
     'Als de synchronisatie niet klopt of er geen audio wordt afgespeeld, sluit je de app volledig en open je hem opnieuw.',
   'dialog.background_resume_host_message':
     'Als de synchronisatie niet klopt of er geen audio wordt afgespeeld, pauzeer je het afspelen en start je het opnieuw.',
-  'dialog.background_resume_sync_fallback_message':
-    'Als de synchronisatie niet klopt of er geen audio wordt afgespeeld, sluit je de app volledig en open je hem opnieuw.',
   'dialog.got_it': 'Begrepen',
   'dialog.continue_using': 'Doorgaan',
   'dialog.leave_session': 'Verlaten',
@@ -937,8 +903,6 @@ const nl: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Deze link kan niet meer worden gebruikt',
   'pro.claim_login_title': 'Log eerst in',
   'pro.claim_login_button': 'Inloggen',
-  'pro.claim_login_message':
-    'Log in met het account dat eigenaar van deze PRO-kamer wordt en stel de bijnaam in. De link blijft alleen in het geheugen van dit tabblad bewaard.',
   'pro.claim_popup_blocked_message':
     'Je browser heeft het inlogvenster geblokkeerd. Sta pop-ups voor MUSIXQUARE toe en probeer het opnieuw.',
   'pro.claim_existing_account_title': 'Log in met het gekoppelde account',
@@ -960,7 +924,8 @@ const nl: Record<I18nKey, string> = {
   'pro.suspended_title': 'Deze PRO-kamer is niet beschikbaar',
   'pro.suspended_message':
     'Neem contact op met de kamereigenaar. Mail naar contact@musixquare.com als de kamer van jou is.',
-  'pro.loading': 'PRO-kamer laden...',
+  'pro.suspended_link_message':
+    'Deze link kan niet meer worden gebruikt. Mail naar contact@musixquare.com als je een nieuwe link nodig hebt.',
   'pro.reconnecting': 'Opnieuw verbinden...',
   'pro.connecting_server': 'Verbinden met de server...',
   'pro.pin_title': 'Kamerwachtwoord invoeren',
@@ -1009,37 +974,13 @@ const nl: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Als je hier doorgaat, wordt de eerdere verbinding verbroken.',
   'pro.active_tab_replaced': 'Deze PRO-kamer is al geopend in een ander tabblad',
   'pro.use_this_tab': 'Hier doorgaan',
-  'pro.upload.retry_unavailable':
-    'De upload kan niet meer worden voltooid. Start een nieuwe upload.',
-  'pro.upload.failed_retryable': 'De upload kon niet worden voltooid. Probeer het opnieuw.',
   'pro.upload.maintenance': 'De service is in onderhoud. Probeer het straks opnieuw.',
-  'pro.upload.empty_file': 'Een leeg bestand kan niet worden geüpload.',
-  'pro.upload.file_too_large': 'De limiet van 200 MB per bestand is overschreden.',
-  'pro.upload.quota_exceeded':
-    'Deze PRO-kamer heeft niet genoeg ruimte. Verwijder een paar tracks en probeer het opnieuw.',
-  'pro.upload.playlist_full':
-    'De afspeellijst is vol. Verwijder een paar tracks en probeer het opnieuw.',
-  'pro.upload.room_capacity':
-    'Deze PRO-kamer kan geen tracks meer bevatten. Verwijder een paar tracks en probeer het opnieuw.',
-  'pro.upload.room_state_limit':
-    'Deze PRO-kamer kan op dit moment geen wijzigingen meer verwerken. Probeer het straks opnieuw.',
-  'pro.upload.pending_limit':
-    'Deze PRO-kamer heeft te veel onvoltooide uploads. Probeer het straks opnieuw.',
-  'pro.upload.playlist_switched':
-    'Er werd een andere afspeellijst actief voordat de upload klaar was. Start een nieuwe upload.',
-  'pro.upload.permission_required': 'Toestemming voor mediabeheer is vereist.',
   'pro.upload.confirming': 'Upload afronden {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Tracks uploaden {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Sommige tracks konden niet worden geüpload',
-  'pro.upload.all_failed_title': 'Uploaden mislukt',
-  'pro.upload.batch_failed_message':
-    '{{failed}} van de {{total}} aangevraagde tracks konden niet worden geüpload.',
   'pro.upload.cancel_file': 'Upload van {{name}} annuleren',
   'pro.upload.confirming_file': 'Upload van {{name}} afronden',
   'pro.downloading': 'Bestand laden...',
   'pro.playlist_changing': 'Afspeellijst bijwerken...',
-  'pro.quota_exceeded': 'Deze PRO-kamer heeft de opslaglimiet van 1 GB bereikt',
-  'pro.file_too_large': 'Dit bestand overschrijdt de limiet van 200 MB per bestand',
   'pro.room_state_limit':
     'Deze PRO-kamer kan op dit moment geen wijzigingen meer verwerken\nProbeer het straks opnieuw',
 
@@ -1085,7 +1026,6 @@ const nl: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '"Audio delen" was niet ingeschakeld\nProbeer opnieuw',
   'system_audio.no_audio_window': 'Kies een tabblad of het hele scherm in plaats van een venster',
   'system_audio.stop': 'Delen stoppen',
-  'system_audio.stop_compact': 'Stoppen',
   'system_audio.started':
     'Systeemaudio kan een kleine vertraging hebben\nZet het volume van deze computer zo laag mogelijk',
   'system_audio.stopped': 'Het delen van systeemaudio is gestopt\nDe afspeellijst wordt hervat',
@@ -1144,13 +1084,9 @@ export const pluralMessages = {
   'toast.deleted_tracks': { one: '{{count}} track verwijderd' },
   'toast.copied_tracks': { one: '{{count}} track gekopieerd' },
   'toast.moved_tracks': { one: '{{count}} track verplaatst' },
-  'toast.unsupported_files_excluded': {
-    one: 'Niet-ondersteund bestand overgeslagen: {{count}}',
-  },
   'dialog.file_drop.message': { one: '{{count}} bestand toevoegen?' },
-  'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} niet-ondersteund bestand wordt niet toegevoegd.',
-  },
+  'dialog.file_drop.supported_message': { one: '{{count}} ondersteund bestand toevoegen?' },
+  'dialog.files_not_added.title': { one: '{{count}} bestand kon niet worden toegevoegd' },
   'dialog.return_home_uploads': { one: 'De upload van {{count}} track wordt geannuleerd.' },
   'pro.join_rate_limited': {
     one: 'Te veel pogingen om deel te nemen\nProbeer het over {{count}} minuut opnieuw',

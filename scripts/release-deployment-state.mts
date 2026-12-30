@@ -331,8 +331,10 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
   'remote-share': [
     'cloudflare/remote-share-contract-version.txt',
     'cloudflare/remote-share-upload-assertion.ts',
+    'cloudflare/pro-room-crypto.ts',
     'cloudflare/remote-share-worker.ts',
     'cloudflare/remote-share-contract.ts',
+    'cloudflare/room-limits.ts',
     'cloudflare/worker-log.ts',
     'cloudflare/service-maintenance.ts',
     'cloudflare/app-build-floor-contract.ts',
@@ -347,12 +349,14 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'cloudflare/signaling-transport.ts',
     'cloudflare/status-contract.ts',
     'cloudflare/room-service-routes.ts',
+    'cloudflare/room-limits.ts',
     'cloudflare/remote-share-contract.ts',
     'cloudflare/signaling-diagnostics.ts',
     'cloudflare/pro-room-diagnostics.ts',
     'cloudflare/signaling-protocol.ts',
     'cloudflare/standard-room-pin-membership.ts',
     'cloudflare/remote-share-upload-assertion.ts',
+    'cloudflare/pro-room-crypto.ts',
     'cloudflare/service-maintenance.ts',
     'cloudflare/app-build-floor-contract.ts',
     'cloudflare/pro-room-generation.ts',
@@ -369,10 +373,12 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'cloudflare/pro-room-worker.ts',
     'cloudflare/signaling-transport.ts',
     'cloudflare/room-service-routes.ts',
+    'cloudflare/room-limits.ts',
     'cloudflare/pro-room-storage.ts',
     'cloudflare/worker-log.ts',
     'cloudflare/pro-room-session-contract.ts',
     'cloudflare/developer-api-internal.ts',
+    'cloudflare/developer-api-rules.ts',
     'cloudflare/pro-room-diagnostics.ts',
     'cloudflare/pro-room-media-timing.ts',
     'cloudflare/pro-room-receipt-timing.ts',
@@ -401,12 +407,20 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'cloudflare/display-name-policy.ts',
     'cloudflare/r2-cors.pro-media.json',
     ...PRO_ROOM_D1_PATHS,
+    'src/media/unplayable-audio.ts',
     'src/chat/profanity-patterns.generated.json',
     'cloudflare/wrangler.pro-room.toml',
   ],
   'developer-api-facade': [
     'cloudflare/developer-api-facade-worker.ts',
     'cloudflare/developer-api-internal.ts',
+    'cloudflare/room-limits.ts',
+    'cloudflare/developer-api-rules.ts',
+    'cloudflare/pro-room-effects.ts',
+    'cloudflare/pro-room-queue-mode.ts',
+    'cloudflare/pro-room-session-contract.ts',
+    'cloudflare/pro-room-validation.ts',
+    'src/media/unplayable-audio.ts',
     'cloudflare/pro-room-media-timing.ts',
     'cloudflare/service-maintenance.ts',
     'cloudflare/app-build-floor-contract.ts',
@@ -417,11 +431,19 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
   'developer-api': [
     'cloudflare/developer-api-worker.ts',
     'cloudflare/developer-api-credential.ts',
+    'cloudflare/pro-room-crypto.ts',
     'cloudflare/room-service-routes.ts',
+    'cloudflare/room-limits.ts',
     'cloudflare/developer-api-internal.ts',
+    'cloudflare/developer-api-rules.ts',
+    'cloudflare/pro-room-effects.ts',
+    'cloudflare/pro-room-queue-mode.ts',
+    'cloudflare/pro-room-session-contract.ts',
+    'cloudflare/pro-room-validation.ts',
     'cloudflare/pro-room-media-timing.ts',
     'cloudflare/developer-api-catalog.ts',
     'src/control/protocol.ts',
+    'src/media/unplayable-audio.ts',
     'cloudflare/service-maintenance.ts',
     'cloudflare/app-build-floor-contract.ts',
     'cloudflare/pro-room-generation.ts',
@@ -485,6 +507,7 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'cloudflare/app-capability-contract.ts',
     'cloudflare/signaling-transport.ts',
     'cloudflare/room-service-routes.ts',
+    'cloudflare/room-limits.ts',
     'cloudflare/pro-room-session-contract.ts',
     'cloudflare/remote-share-contract.ts',
     // The browser controls share the PRO command vocabulary with the public API.
@@ -504,9 +527,6 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'cloudflare/pro-bot-control-words.ts',
     'cloudflare/pro-room-body.ts',
     'cloudflare/pro-youtube-duration.ts',
-    // The browser upload probe bundles the PRO media duration readers.
-    'cloudflare/pro-room-media-duration.ts',
-    'cloudflare/pro-room-mp4-duration.ts',
     'cloudflare/pro-room-claims.ts',
     'cloudflare/pro-room-crypto.ts',
     'cloudflare/pro-room-grants.ts',
@@ -2498,10 +2518,7 @@ function main(): void {
         ? valueArgument || DEFAULT_DIRECTORY
         : mode === 'checkpoint'
           ? valueArgument || DEFAULT_DIRECTORY
-          : mode === 'verify-current' ||
-              mode === 'verify-recovery' ||
-              mode === 'rollback' ||
-              mode === 'summary'
+          : mode === 'verify-current' || mode === 'rollback' || mode === 'summary'
             ? targetArgument || DEFAULT_DIRECTORY
             : valueArgument || DEFAULT_DIRECTORY,
   );
@@ -2599,14 +2616,13 @@ function main(): void {
         : 'false',
     );
   } else if (mode === 'verify-current') verifyCurrentRelease(directory);
-  else if (mode === 'verify-recovery') verifyRecoveryBoundary(directory);
   else if (mode === 'rollback') {
     const report = rollback(directory);
     if (report.status === 'partial-failure') process.exitCode = 1;
   } else if (mode === 'summary') summary(directory);
   else {
     throw new Error(
-      'Usage: node scripts/release-deployment-state.mts <prepare|preflight|attempt|version> <target> [directory] | record-current <target> <wait|once> [directory] | checkpoint <release-target> [directory] | <compatibility|compatibility-recheck> <release-target> <git-sha> [directory] | <service-control-forward-floor|remote-share-forward-floor|pro-system-audio-forward-floor|pro-room-entry-policy-forward-floor|standard-room-pin-forward-floor|soro-article-visibility-forward-floor> <git-sha> [directory] | <verify-current|verify-recovery|rollback|summary> [directory]',
+      'Usage: node scripts/release-deployment-state.mts <prepare|preflight|attempt|version> <target> [directory] | record-current <target> <wait|once> [directory] | checkpoint <release-target> [directory] | <compatibility|compatibility-recheck> <release-target> <git-sha> [directory] | <service-control-forward-floor|remote-share-forward-floor|pro-system-audio-forward-floor|pro-room-entry-policy-forward-floor|standard-room-pin-forward-floor|soro-article-visibility-forward-floor> <git-sha> [directory] | <verify-current|rollback|summary> [directory]',
     );
   }
 }

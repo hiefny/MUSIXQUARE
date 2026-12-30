@@ -41,7 +41,7 @@ import {
 } from './playlist-current-jump.ts';
 import { findPlaylistEntry } from './playlist-row.ts';
 import { capturePlaylistScrollAnchor } from './playlist-scroll-anchor.ts';
-import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
+import { getRoomContext, hasRoomCapability, isSameRoom } from '../rooms/authority.ts';
 import { roomCapabilityFeedbackTip } from '../rooms/permission-feedback.ts';
 import { orderWithRequestedMoves } from '../network/queue-mutation-authority.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
@@ -2099,10 +2099,7 @@ export function initPlaylistView(): void {
       epoch: context.epoch,
       canEdit: canEditQueueStructure(),
     };
-    const roomChanged =
-      queueEditBoundary.kind !== nextBoundary.kind ||
-      queueEditBoundary.roomId !== nextBoundary.roomId ||
-      queueEditBoundary.epoch !== nextBoundary.epoch;
+    const roomChanged = !isSameRoom(queueEditBoundary, nextBoundary);
     const editAuthorityLost = queueEditBoundary.canEdit && !nextBoundary.canEdit;
 
     // Snapshot revision pulses and unrelated capability updates do not own an

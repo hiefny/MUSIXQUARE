@@ -254,26 +254,21 @@ export interface StorageCommand {
   chunkIndex?: number;
   chunk?: ArrayBuffer;
   isPreload?: boolean;
-  requestId?: string;
   total?: number;
   totalSize?: number;
   size?: number;
   mime?: string;
   keepExisting?: boolean;
-  instanceId?: string;
 }
 
 export type StorageEventType =
   | 'STORAGE_STARTED'
   | 'STORAGE_FILE_READY'
-  | 'STORAGE_READ_COMPLETE'
   | 'STORAGE_WRITE_ERROR'
-  | 'STORAGE_READ_ERROR'
   | 'STORAGE_ERROR'
   | 'STORAGE_RESET_COMPLETE'
   | 'STORAGE_CLEANUP_COMPLETE'
-  | 'SESSION_MISMATCH'
-  | 'WORKER_ERROR';
+  | 'SESSION_MISMATCH';
 
 /** Events emitted by the in-process RAM storage bridge. */
 export interface StorageEvent {
@@ -282,15 +277,10 @@ export interface StorageEvent {
   sessionId?: number;
   queueItemId?: QueueItemId;
   chunkIndex?: number;
-  // Binary consumers normalize either ArrayBuffer or Uint8Array at this
-  // boundary; the current RAM bridge emits Uint8Array.
-  chunk?: ArrayBuffer | Uint8Array;
   isPreload?: boolean;
-  requestId?: string;
   error?: string;
   command?: string;
   code?: string;
-  skipped?: boolean;
   // SESSION_MISMATCH reporting fields.
   expected?: number | null;
   received?: number;
@@ -614,8 +604,8 @@ export interface ProtocolMap {
   'request-seek': { time: number; queueItemId: QueueItemId };
   'request-skip-time': { sec: number; queueItemId: QueueItemId };
   /** `stepId` counts one administrator's Next and Previous presses together. */
-  'request-next-track': { queueItemId: QueueItemId | null; stepId?: number };
-  'request-prev-track': { queueItemId: QueueItemId | null; stepId?: number };
+  'request-next-track': { queueItemId: QueueItemId | null; subIndex?: number; stepId?: number };
+  'request-prev-track': { queueItemId: QueueItemId | null; subIndex?: number; stepId?: number };
   'request-track-change': { queueItemId: QueueItemId };
   /** Standard-room operator request; the host remains the sole queue writer. */
   'request-playlist-add-youtube': {
@@ -644,7 +634,7 @@ export interface ProtocolMap {
     targetSlots: number[];
     mode: PlaylistTransferMode;
   };
-  /** Host→guest summary of every playlist; older guests drop it unread. */
+  /** Host→guest summary of every playlist. */
   'playlist-slots': {
     activeSlot: number;
     slots: PlaylistSlotSummary[];
@@ -834,17 +824,6 @@ export interface ProtocolMap {
     text: string;
     ts: number;
     joinOrder?: number;
-    /** Correlates a visible `/bot` request with its single terminal BOT reply. */
-    botRequestId?: string;
-  };
-  'chat-bot-result': {
-    requestId: string;
-    senderId: string;
-    result:
-      | { kind: 'answer'; text: string }
-      | { kind: 'added'; count: number; playbackChanged: boolean }
-      | { kind: 'failed' }
-      | { kind: 'rate_limited'; retryAfterSeconds: number };
   };
 
   // ── Chat Commands ─────────────────────────────────────────────
@@ -866,10 +845,6 @@ export interface ProtocolMap {
     senderLabel: string;
     text: string;
     ts: number;
-    // Optional i18n key retained for protocol compatibility. New pinned
-    // notices are human-authored or operations-authored and normally use text.
-    i18nKey?: string;
-    i18nParams?: Record<string, string | number>;
     /** True only for a live publish; false when hydrating a late joiner. */
     attention?: boolean;
   };
@@ -927,8 +902,7 @@ export type RoomCapability =
   | 'system-audio.publish'
   | 'members.manage'
   | 'chat.notice'
-  | 'room.configure'
-  | 'coordinator.eligible';
+  | 'room.configure';
 
 /**
  * Provider-neutral room authority projected into the legacy application.
@@ -986,7 +960,6 @@ export interface StateTree {
     localSessionId: number;
     currentSessionId: number;
     activeBroadcastSession: number | null;
-    lastReceivedCountSnapshot: number;
     /**
      * `waitingForPreload` and `skipIncomingFile` are derived from
      * `playback.lifecycle` (see `shouldSkipIncomingFile()` in
@@ -1010,8 +983,6 @@ export interface StateTree {
     masterVolume: number;
     settingsSyncEnabled: boolean;
     channelMode: number;
-    isSurroundMode: boolean;
-    surroundChannelIndex: number;
     reverbMix: number;
     reverbDecay: number;
     reverbPreDelay: number;
@@ -1022,7 +993,6 @@ export interface StateTree {
     virtualBass: number;
     exciter: boolean;
     subFreq: number;
-    userPreampGain: number;
   };
   demo: {
     active: boolean;
@@ -1040,7 +1010,6 @@ export interface StateTree {
     youtubeLocalOffset: number;
     /** Actual offset currently realized by the authoritative PRO YouTube iframe. */
     youtubeCoordinatorAppliedOffset: number;
-    lastLatencyMs: number;
     latencyHistory: number[];
   };
   network: {
@@ -1058,12 +1027,6 @@ export interface StateTree {
     isOperator: boolean;
     /** Explicit current standard-room grant. `null` means no grant (plain or unconfirmed). */
     standardRoomCapabilities: RoomCapability[] | null;
-    /**
-     * A PRO member's outbound row-selection request while this endpoint is
-     * still fetching/preparing that occurrence. This is local UI intent only;
-     * authoritative queue selection still comes from the room service.
-     */
-    pendingTrackChangeQueueItemId: QueueItemId | null;
     isConnecting: boolean;
     isIntentionalDisconnect: boolean;
     lastKnownDeviceList: DeviceInfo[] | null;
@@ -1180,12 +1143,10 @@ export interface StateTree {
      */
     pendingRecoveryTarget: QueueTarget | null;
     /**
-     * Content-keyed identifiers of tracks whose decode failed (timeout,
-     * corrupt, unsupported). Consulted on auto-advance to skip rather than
-     * loop forever. Local media keys come from Blob/File object identity (or
-     * the playlist-entry object when no Blob is attached); YouTube uses its
-     * stable video id. Metadata such as name and size is never content
-     * identity. Cleared when count reaches playlist.length.
+     * Playlist rows whose track this device could not decode (timeout,
+     * corrupt, unsupported), one key per row: `queue:<queueItemId>`. Consulted
+     * on auto-advance to skip rather than loop forever. player/_state.ts lists
+     * when a key is removed.
      *
      * Mutations follow the immutable-update rule: setState('playback.failedTrackKeys', new Set([...prev, key])).
      */
@@ -1281,8 +1242,6 @@ interface ProSystemAudioUiState {
   ownerParticipantId: string | null;
   isLocalOwner: boolean;
   localRequestPending: boolean;
-  canStart: boolean;
-  canStop: boolean;
   claimExpiresAt: number | null;
   liveExpiresAt: number | null;
 }
@@ -1371,15 +1330,13 @@ interface BaseEventMap {
   'audio:set-volume': [volume: number];
   'audio:volume-changed': [volume: number];
   'audio:apply-youtube-volume': [];
-  'audio:connect-surround': [channelIdx: number];
-  'audio:disconnect-surround': [];
   'audio:set-channel-mode': [mode: number];
   'audio:update-effect': [type: string, param: string, value: number, isPreview?: boolean];
-  'audio:set-virtual-effects': [state: { bass: boolean; treble: boolean; surround: boolean }];
+  /** Turn virtual bass, treble and surround off in one step. */
+  'audio:disable-virtual-effects': [];
   'audio:set-eq': [band: number, value: number, isPreview?: boolean];
   'audio:reverb-type-change': [type: string];
   'audio:reset-eq': [];
-  'audio:surround-toggled': [];
   /** Trusted local Play on iOS, before transport can yield to a room command. */
   'audio:file-play-gesture': [];
   /** Local Web Audio output needs a trusted foreground recovery gesture. */
@@ -1551,6 +1508,8 @@ interface BaseEventMap {
   'ui:player-panel-visible': [];
   'ui:visualizer-check': [];
   'ui:close-chat-drawer': [];
+  /** Files were dropped on the open media window: it closes, as after its file picker. */
+  'ui:close-media-source': [];
   /** Open the [Stay | Leave] confirmation an unused history Back opens. */
   'ui:request-leave-session': [];
   'ui:open-screensaver': [];
@@ -1818,7 +1777,6 @@ interface BaseEventMap {
 
   // ── Storage ───────────────────────────────────────────────────────
   'storage:transfer-progress': [progress: number, total: number];
-  'storage:preload-ready': [queueItemId: QueueItemId];
   // forceChunk is the store-derived resume base from handleFileResume.
   // Plain emits (no arg) mean "ask from the counter"; the recovery listener
   // normalizes undefined → null before forwarding to sendRecoveryRequest.
@@ -1837,13 +1795,9 @@ interface BaseEventMap {
     isPreload: boolean,
     queueItemId: QueueItemId,
   ];
-  'storage:read-error': [data: unknown];
   'storage:error': [error: string, filename: string];
   'storage:write-error': [data: StorageEvent];
   'storage:session-mismatch': [data: unknown];
-  'storage:cleanup-complete': [queueItemId: QueueItemId, sessionId?: number, filename?: string];
-
-  // ── Blob ──────────────────────────────────────────────────────────
 
   // ── Sync ──────────────────────────────────────────────────────────
   'sync:display-update': [];

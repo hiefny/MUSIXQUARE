@@ -1,12 +1,12 @@
 import { log } from '../core/log.ts';
-import { dbToY } from './visualizer-spectrum-static.ts';
+import {
+  dbToY,
+  freqToX,
+  GRID_FREQUENCIES,
+  MAX_FREQ,
+  MIN_FREQ,
+} from './visualizer-spectrum-static.ts';
 import { buildSpectrumDitherStrip, SPECTRUM_DITHER_TILE_SIZE } from './spectrum-dither.ts';
-
-const MIN_FREQ = 20;
-const MAX_FREQ = 20000;
-const LOG_MIN_FREQ = Math.log10(MIN_FREQ);
-const LOG_FREQ_RANGE = Math.log10(MAX_FREQ) - LOG_MIN_FREQ;
-const GRID_FREQUENCIES = [100, 1000, 10000] as const;
 
 export type SpectrumPoint = { x: number; y: number };
 
@@ -21,10 +21,6 @@ interface SpectrumBinLayout {
   gridXValues: number[];
   binStarts: number[];
   binEnds: number[];
-}
-
-function freqToX(freq: number, width: number, padX: number): number {
-  return padX + ((Math.log10(freq) - LOG_MIN_FREQ) / LOG_FREQ_RANGE) * (width - 2 * padX);
 }
 
 export function createSpectrumBinLayout(

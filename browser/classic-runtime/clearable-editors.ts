@@ -117,6 +117,28 @@
     editor.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
   }
 
+  /**
+   * Clears a focused field through the browser's editing commands, so undo
+   * brings the text back. A written value leaves undo steps for text that is
+   * gone, and redo then doubles it. False when text is left; the caller then
+   * writes the value. The app does the same (src/ui/clearable-editors.ts).
+   */
+  function clearFieldAsEdit(field: HTMLInputElement | HTMLTextAreaElement): boolean {
+    if (document.activeElement !== field || typeof document.execCommand !== 'function') {
+      return false;
+    }
+    try {
+      field.select();
+      document.execCommand('delete', false);
+    } catch {
+      return false;
+    }
+    if (field.value !== '') return false;
+    // Ends the delete's typing step, so the next keystroke is undone by itself.
+    field.select();
+    return true;
+  }
+
   function clearEditor(editor: ClearableEditor): void {
     if (!isClearableEditor(editor)) return;
     try {
@@ -125,7 +147,7 @@
       editor.focus();
     }
     if (editor instanceof HTMLInputElement || editor instanceof HTMLTextAreaElement) {
-      editor.value = '';
+      if (!clearFieldAsEdit(editor)) editor.value = '';
     } else {
       editor.replaceChildren();
     }
@@ -142,6 +164,12 @@
     }
     button.setAttribute('aria-controls', editor.id);
     if (button.previousElementSibling !== editor) editor.insertAdjacentElement('afterend', button);
+    // Placed inside the element that holds the field, the button moves with it
+    // when something above appears or goes away. No event tells of that.
+    const holder = editor.parentElement;
+    if (holder && getComputedStyle(holder).position === 'static') {
+      holder.style.position = 'relative';
+    }
   }
 
   function createEntry(editor: ClearableEditor): EditorEntry {
@@ -367,8 +395,13 @@
 
   const resizeObserver =
     typeof ResizeObserver === 'function'
-      ? new ResizeObserver((records) => records.forEach(({ target }) => queueTarget(target)))
+      ? new ResizeObserver((records) => {
+          records.forEach(({ target }) => queueTarget(target));
+          // Something appeared or went away and may have moved a field into view.
+          if (records.some(({ target }) => target === document.body)) scheduleEntriesRefresh();
+        })
       : null;
+  resizeObserver?.observe(document.body);
 
   const observer = new MutationObserver((records) => {
     let needsEntryCleanup = false;
@@ -432,6 +465,7 @@
   document.addEventListener('input', (event) => queueTarget(event.target));
   document.addEventListener('change', (event) => queueTarget(event.target));
   document.addEventListener('focusin', (event) => queueTarget(event.target), true);
+  document.addEventListener('reset', scheduleEntriesRefresh);
   document.addEventListener('scroll', scheduleEntriesRefresh, true);
   document.addEventListener(
     'transitionrun',

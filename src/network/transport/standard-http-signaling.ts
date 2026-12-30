@@ -1,10 +1,12 @@
 import { STANDARD_SIGNALING_BRIDGE_PREFIX } from '../../../cloudflare/signaling-transport.ts';
 import { fetchWithCapability } from '../../core/capability.ts';
 import {
+  abortableDelay,
   cancelResponseBody,
   readBoundedJsonResponse,
   withRequestDeadline,
 } from '../../core/request-lifetime.ts';
+import { hasExactKeys } from '../../core/room-effects.ts';
 
 const HTTP_CONNECTING = 0;
 const HTTP_OPEN = 1;
@@ -102,18 +104,6 @@ function utf8ByteLength(value: string): number {
   return textEncoder.encode(value).byteLength;
 }
 
-function hasExactKeys(
-  value: Record<string, unknown>,
-  required: readonly string[],
-  optional: readonly string[] = [],
-): boolean {
-  const allowed = new Set([...required, ...optional]);
-  return (
-    required.every((key) => Object.prototype.hasOwnProperty.call(value, key)) &&
-    Object.keys(value).every((key) => allowed.has(key))
-  );
-}
-
 function parseOpenResponse(value: unknown): string | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
@@ -193,21 +183,6 @@ function createCloseEvent(code: number, reason: string, wasClean: boolean): Even
 function createMessageEvent(data: string): Event {
   if (typeof MessageEvent === 'function') return new MessageEvent('message', { data });
   return Object.assign(new Event('message'), { data });
-}
-
-function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
-  if (signal.aborted) return Promise.reject(signal.reason);
-  return new Promise<void>((resolve, reject) => {
-    const timeoutId = globalThis.setTimeout(() => {
-      signal.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
-    const onAbort = () => {
-      globalThis.clearTimeout(timeoutId);
-      reject(signal.reason);
-    };
-    signal.addEventListener('abort', onAbort, { once: true });
-  });
 }
 
 /** Whether a refused open says that the service is stopped for maintenance. */

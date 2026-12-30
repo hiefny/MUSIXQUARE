@@ -49,6 +49,7 @@ import {
 } from '../account/login-return.ts';
 import { claimUnloadExemption } from '../core/page-lifecycle.ts';
 import { log } from '../core/log.ts';
+import { createRandomUuid } from '../core/random-id.ts';
 import { getState } from '../core/state.ts';
 import { getResolvedLanguage, t } from '../i18n/index.ts';
 import { getRoomContext } from '../rooms/authority.ts';
@@ -78,18 +79,7 @@ type AccountStatValueElements = {
   trackCount: HTMLElement | null;
 };
 
-function createAccountClientId(): string {
-  try {
-    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-  } catch {
-    // Fall through to a non-authoritative UI correlation token.
-  }
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random()
-    .toString(36)
-    .slice(2)}`;
-}
-
-const ACCOUNT_CLIENT_ID = createAccountClientId();
+const ACCOUNT_CLIENT_ID = createRandomUuid();
 
 let _unsubscribeAccount: (() => void) | null = null;
 let _previousFocus: HTMLElement | null = null;

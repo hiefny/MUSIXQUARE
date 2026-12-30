@@ -39,13 +39,10 @@ const fil: Record<I18nKey, string> = {
   'common.pause': 'I-pause',
   'setup.carousel_pause': 'I-pause ang awtomatikong paglipat ng slide',
   'setup.carousel_dot_aria': 'Slide {{current}} ng {{total}}',
-  'common.message': 'Mensahe',
   'common.mix': 'Mix',
   'common.wait': 'Pakihintay...',
   'common.guest': 'Bisita',
   'common.help': 'Tulong',
-  'common.increase': 'Dagdagan',
-  'common.decrease': 'Bawasan',
   'common.done': 'Tapos na',
   'common.sync': 'I-sync',
   'common.on': 'Naka-on',
@@ -169,7 +166,6 @@ const fil: Record<I18nKey, string> = {
   'player.select_media': 'Pumili ng media na ipe-play',
   'player.play_together': 'Sabay-sabay na I-play',
   'player.play_speakers': 'Gamitin bilang Speaker',
-  'player.auto_sync_label': 'Auto (ms)',
   'player.manual_sync_label': 'Manu-manong pag-sync (ms)',
 
   // ─── Playlist ────────────────────────────────────────────────────
@@ -206,13 +202,11 @@ const fil: Record<I18nKey, string> = {
   'playlist.copy_action': 'Kopyahin',
   'playlist.move_action': 'Ilipat',
   'playlist.video_fallback': 'Nilo-load...',
-  'playlist.track_fallback': 'Track {{idx}}',
   'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'I-play para i-load ang buong listahan ng track',
   'playlist.host_answer_pending': 'Hinihintay ang tugon ng host device',
   'playlist.queue_full': 'Puno na ang playlist',
   'playlist.mutation_retry': 'Nagbago ang playlist\nPakisubukan muli',
-  'transfer.host_busy': 'May ibang file na pinoproseso ang host\nSubukan muli maya-maya',
 
   // ─── Gampanin ────────────────────────────────────────────────────
   'role.center_placement': 'Ilagay ang device sa gitna',
@@ -242,9 +236,6 @@ const fil: Record<I18nKey, string> = {
     'I-on o i-off ang mga tunog ng notification, pagsali, pag-alis, at pagpindot.',
   'settings.reverb_desc': 'Ayusin ang reverb at resonance ng tunog.',
   'settings.eq_desc': 'Ayusin ang tono ng tunog. Gamitin ito kasama ng volume control.',
-  'settings.surround_desc': 'Dagdagan ang separation para sa mas nakapalibot na tunog.',
-  'settings.bass_desc': 'Lumikha ng mababang frequency para sa mas malakas na impact.',
-  'settings.exciter_desc': 'Lumikha ng napakataas na frequency para sa mas malinaw na tunog.',
   'settings.role_center_desc':
     'Gumaganap ang device na ito bilang gitnang speaker.\nIlagay ito sa gitna.',
   'settings.role_left_desc':
@@ -288,9 +279,6 @@ const fil: Record<I18nKey, string> = {
   'settings.eq_off': 'Naka-off',
   'settings.lowpass': 'Low-pass',
   'settings.highpass': 'High-pass',
-  'settings.surround_title': 'Virtual Surround',
-  'settings.bass_title': 'Virtual Bass',
-  'settings.exciter_title': 'Virtual Treble',
   'settings.subwoofer_adjust': 'Subwoofer Cutoff',
   'settings.subwoofer_cutoff': 'Subwoofer Cutoff Frequency',
   'settings.default_0pct': 'Default na 0%',
@@ -331,7 +319,6 @@ const fil: Record<I18nKey, string> = {
   'connect.permission_playback_control': 'Kontrol sa pag-play',
   'connect.permission_members_kick': 'Mag-alis ng mga miyembro',
   'connect.permission_chat_notice': 'Mag-post ng mga abiso sa chat',
-  'connect.permission_inherited': 'Kasama',
   'connect.kick_member_message': 'Alisin ang lahat ng device na nakakonekta bilang {{name}}?',
   'connect.device_toggle': 'Mga nakakonektang device ni {{name}}',
   'connect.device_label': 'Device na {{platform}} ({{code}})',
@@ -343,7 +330,6 @@ const fil: Record<I18nKey, string> = {
   'connect.kick_title': 'Alisin ang device',
   'connect.kick_message': 'Alisin si {{name}} sa session?',
   'connect.kick_yes': 'Alisin',
-  'connect.kick_no': 'Hindi',
   'connect.kicked_title': 'Inalis',
   'connect.kicked_message': 'Inalis ka ng host o ng isang administrator.',
   'connect.copy_invite_link': 'Kopyahin ang link',
@@ -363,7 +349,6 @@ const fil: Record<I18nKey, string> = {
     'Nagtakda ang host ng password para sa kuwarto. Ilagay ito para makasali ulit.',
   'connect.pin_changed_removed_message':
     'Pinalitan ng host ang password ng kuwarto. Ilagay ang bagong password para makasali ulit.',
-  'connect.signaling_healthy': 'Online ang server ng kuwarto',
   'connect.signaling_expired': 'Natapos ang koneksyon sa kuwarto',
   'connect.signaling_expired_detail':
     'Lumipas na ang oras para muling kumonekta sa kuwartong ito.\nMagpapatuloy ang kasalukuyang playback. Kapag sumali ka muli, madidiskonekta ka sa kasalukuyang session at hihinto ang playback.',
@@ -371,16 +356,11 @@ const fil: Record<I18nKey, string> = {
   'connect.signaling_recovering': 'Muling kumokonekta…',
   'connect.signaling_failed': 'Hindi makakonekta sa server',
   'connect.signaling_recover_action': 'Kumonekta muli',
-  'connect.signaling_recovery_wait': 'Sinusuri muli ang server ng kuwarto.',
-  'connect.signaling_reconnecting': 'Muling kumokonekta sa server ng kuwarto · {{attempt}}/{{max}}',
-  'connect.signaling_recovered': 'Naibalik ang koneksyon sa server ng kuwarto.',
   'connect.signaling_exhausted':
     'Hindi tumutugon ang server ng kuwarto.\nHindi makakonekta ang mga bagong kalahok.',
   'connect.signaling_exhausted_device':
     'Hindi tumutugon ang server ng kuwarto.\nSuriin ang koneksyon mo sa internet.',
   'connect.signaling_retry': 'Subukan muli',
-  'connect.signaling_restart': 'I-restart ang session',
-  'connect.signaling_new_room': 'Magsimula ng bagong kuwarto',
 
   // ─── Pag-set up ──────────────────────────────────────────────────
   'setup.host_button': 'Gumawa ng Kuwarto',
@@ -393,9 +373,6 @@ const fil: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Maaari mo itong subukan anumang oras mula sa tab na Tulong',
   'demo.track_info': 'Impormasyon ng track',
   'demo.exit': 'Lumabas sa Demo',
-  'demo.credit': 'Track ng demo',
-  'demo.role_title': 'Itakda ang gampanin ng device na ito',
-  'demo.effects_title': 'Subukan ang mga effect',
   'demo.reverb': 'Reverb',
   'demo.bass_boost': 'Bass boost',
   'demo.treble_boost': 'Treble boost',
@@ -430,8 +407,6 @@ const fil: Record<I18nKey, string> = {
   'setup.change_later': 'Maaari mo itong ayusin anumang oras sa Mga Setting.',
   'setup.welcome_title': 'Maligayang Pagdating',
   'setup.join_session_subtitle': 'Sasali ka sa session na {{code}}.',
-  'setup.select_role': 'Pumili ng gampanin',
-  'setup.select_role_alt': 'Pumili ng gampanin',
   'setup.greeting': 'Kumusta!',
   'setup.hello_select_role': 'Gumawa ng kuwarto o sumali sa isa.',
   'setup.enter_code': 'Ilagay ang 6-digit na code ng imbitasyon',
@@ -453,7 +428,6 @@ const fil: Record<I18nKey, string> = {
   'help.need_help': 'Kailangan ng tulong?',
   'help.install_app': 'I-install ang Web App',
   'help.local_recommended': 'Inirerekomenda ang lokal na network',
-  'help.connect_all_wifi': 'Pinakamaaasahan ang mga koneksyon sa iisang network',
   'help.local_file': 'Pumili ng lokal na file',
   'help.load_local': 'Mag-load ng local file',
   'help.youtube_compat': 'YouTube',
@@ -461,7 +435,6 @@ const fil: Record<I18nKey, string> = {
     'Sa YouTube mode, hindi available ang mga setting ng gampanin at audio effect.',
   'help.media_synced_detail':
     'Sabay-sabay na nagpe-play ang napiling media sa lahat ng nakakonektang device.',
-  'help.wifi_hotspot': 'Maaari ring ilagay ng hotspot ang lahat sa iisang network',
 
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
@@ -492,11 +465,9 @@ const fil: Record<I18nKey, string> = {
     'Kapag inalis mo ito para sa lahat, mawawala rin ang abiso sa screen ng iba.',
   'chat.notice_close_here': 'Sa screen ko lang',
   'chat.notice_close_everyone': 'Alisin para sa lahat',
-  'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'Sa mga PRO room lang available ang BOT',
   'chat.bot_processing': 'Pinoproseso ito ng BOT...',
   'chat.bot_busy': 'Ipadala ulit kapag tapos na ang kasalukuyang hiling',
-  'chat.bot_completed': 'Tapos na ang hiling sa BOT',
   'chat.bot_failed': 'Hindi makumpleto ng BOT ang hiling',
   'chat.bot_no_results': 'Walang nahanap na tugmang track',
   'chat.bot_not_run': 'Hindi ko isinagawa ang hiling',
@@ -618,7 +589,6 @@ const fil: Record<I18nKey, string> = {
   'chat.copy_hint': 'Pindutin ang Enter para kopyahin ang mensaheng ito',
 
   // ─── YouTube ─────────────────────────────────────────────────────
-  'youtube.enter_link': 'Ilagay ang link sa YouTube',
   'youtube.enter_source': 'Link sa YouTube o hahanapin',
   'youtube.enter_link_prompt': 'Maglagay ng link sa YouTube o ng hahanapin',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
@@ -633,7 +603,6 @@ const fil: Record<I18nKey, string> = {
   'youtube.invalid_link': 'Hindi valid ang link sa YouTube',
   'youtube.effects_disabled':
     'Sabay-sabay na manood sa YouTube\nNaka-off ang mga advanced na audio effect',
-  'youtube.enter_link_placeholder': 'Maglagay ng link ng video o playlist',
   'youtube.enter_source_toast': 'Maglagay ng link sa YouTube o ng hahanapin',
   'youtube.fetching_info': 'Nilo-load ang impormasyon ng video...',
   'youtube.fetch_failed': 'Hindi ma-load ang impormasyon ng video',
@@ -641,7 +610,6 @@ const fil: Record<I18nKey, string> = {
   'youtube.playlist_too_long': 'Hanggang 5,000 video ang puwedeng idagdag',
   'youtube.playlist_name_unknown': 'Puwedeng idagdag ang playlist na ito',
   'youtube.playlist_refused_video_added': 'Ang video na ito lang ang idadagdag, hindi ang playlist',
-  'youtube.enter_link_toast': 'Maglagay ng link sa YouTube',
   'youtube.tap_to_play': 'I-TAP PARA I-PLAY',
   'youtube.added_to_playlist': 'Idinagdag sa playlist',
   'youtube.search_button': 'Maghanap',
@@ -659,7 +627,6 @@ const fil: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Nadiskonekta',
-  'network.cant_join': 'Hindi makita ang session.\nSuriin ang network mo.',
   'network.session_full': 'Puno na ang kuwarto',
   'network.session_full_detail':
     'Nasa maximum na 100 nakakonektang device na ang kuwartong ito, kasama ang host.',
@@ -685,7 +652,6 @@ const fil: Record<I18nKey, string> = {
   'toast.preparing': 'Inihahanda: {{name}}',
   'toast.file_save_error': 'Hindi ma-save ang file: {{name}}',
   'toast.preparing_next': 'Inihahanda ang susunod na track... ({{name}})',
-  'toast.file_read_error': 'Hindi mabasa ang file: {{name}}',
   'toast.host_ended_connection': 'Tinapos ng host ang koneksyon',
   'toast.host_background_blocked':
     'Nasa background ang host device\nGagana ulit ang kontrol kapag binuksan ng host ang app',
@@ -736,10 +702,6 @@ const fil: Record<I18nKey, string> = {
   'toast.add_media_to_play': 'Magdagdag ng media',
   'toast.no_invite_code': 'Wala pang code ng imbitasyon',
   'toast.cant_select_file': 'Hindi makapili ng file',
-  'toast.unsupported_files_excluded': 'Nilaktawan ang mga file na hindi sinusuportahan: {{count}}',
-  'toast.no_supported_audio_files': 'Walang sinusuportahang audio file na maidaragdag',
-  'toast.folders_not_added':
-    'Hindi maidaragdag ang mga folder\nPiliin ang mga file sa loob ng folder',
   'dialog.large_room_file.title': 'Pagbabahagi ng file sa malaking kuwarto',
   'dialog.large_room_file.message':
     'Sa iisang network, maaasahan ang direktang paglilipat ng file para sa hanggang 8 bisitang device, hindi kasama ang host. Sa mas malalaking lokal na kuwarto, maaaring ipamahagi ang mga file sa pamamagitan ng Cloudflare R2.\n\nMagpatuloy?',
@@ -772,7 +734,6 @@ const fil: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Hindi tugma ang session\nSusubukan muli ang paglilipat ng file',
 
   // ─── Paglilipat ──────────────────────────────────────────────────
-  'transfer.demo_loading': 'Nilo-load ang demo track mula sa server...',
   'transfer.demo_loaded': 'Handa na ang demo track',
   'transfer.demo_load_fail': 'Hindi ma-load ang demo',
   'transfer.demo_loading_short': 'Nilo-load ang demo track...',
@@ -802,14 +763,12 @@ const fil: Record<I18nKey, string> = {
   'transfer.preparation_delayed': 'Naantala ang paghahanda...\nHumihiling ng recovery mula sa host',
   'transfer.receiving': 'Tumatanggap...',
   'transfer.check_conn_type': 'Sinusuri ang uri ng koneksyon...',
-  'transfer.preload_pending': 'Hinihintay ang preload: {{name}}',
   'transfer.preparing_name': 'Inihahanda: {{name}}',
   'transfer.recovery_failed': 'Hindi na-recover ang file\nSumali muli sa kuwarto',
   'transfer.source_unreadable': 'Hindi mabasa ang file na ipapadala sa mga kalahok',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'Kailangan ang HTTPS: gumagana lang sa ligtas na koneksyon',
-  'error.browser_update': 'Paki-update ang browser mo sa pinakabagong bersyon.',
   'error.load_failed': 'Hindi Ma-load: {{msg}}',
   'error.track_unplayable': 'Hindi ma-play ang track na ito',
   'error.long_file_format': 'Hindi ma-play ang mahahabang file sa format na ito',
@@ -818,8 +777,6 @@ const fil: Record<I18nKey, string> = {
   'error.audio_engine_prepare': 'Hindi maihanda ang audio engine',
   'error.session_create_fail': 'Hindi makagawa ng session',
   'error.network_generic': 'Nagkaroon ng network error',
-  'error.session_handshake_failed':
-    'Hindi makumpleto ang koneksyon sa session. I-refresh ang dalawang device at subukan muli.',
 
   'error.host_unreachable': 'Hindi makakonekta sa host device',
   'error.host_disconnected': 'Nadiskonekta sa host',
@@ -840,15 +797,27 @@ const fil: Record<I18nKey, string> = {
   'error.browser_unsupported':
     'Hindi makagawa ng real-time na koneksyon ang browser na ito\nSubukan ang Chrome o Safari',
   'error.ssl_required': 'Kailangan ang ligtas na koneksyon (HTTPS)',
-  'error.room_password_required': 'Kailangan ng password sa kuwartong ito.',
-  'error.room_password_invalid': 'Hindi tugma ang password ng kuwarto.',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Magdagdag ng mga lokal na file',
   'dialog.file_drop.message': 'Idagdag ang {{count}} file?',
-  'dialog.file_drop.unsupported_notice':
-    'Hindi maidaragdag ang {{count}} file na hindi sinusuportahan.',
-  'dialog.file_drop.folder_notice': 'Hindi idaragdag ang mga folder.',
+  'dialog.file_drop.supported_message': 'Idagdag ang {{count}} sinusuportahang file?',
+  'dialog.files_not_added.title': 'Hindi naidagdag ang {{count}} file',
+  'dialog.files_not_added.unsupported': 'Hindi sinusuportahang format',
+  'dialog.files_not_added.playlist_full': 'Puno na ang playlist',
+  'dialog.files_not_added.too_large': 'Lampas sa 200 MB',
+  'dialog.files_not_added.empty': 'Walang laman na file',
+  'dialog.files_not_added.folder': 'Folder',
+  'dialog.files_not_added.permission': 'Walang pahintulot na mamahala ng media',
+  'dialog.files_not_added.host_busy': 'Abala ang host device sa ibang file',
+  'dialog.files_not_added.host_silent': 'Walang tugon mula sa host device',
+  'dialog.files_not_added.offline': 'Walang koneksyon sa internet',
+  'dialog.files_not_added.interrupted': 'Naputol ang pag-upload',
+  'dialog.files_not_added.storage_full': 'Kulang ang espasyo ng PRO room',
+  'dialog.files_not_added.track_limit': 'Puno na ng track ang PRO room',
+  'dialog.files_not_added.congestion': 'Abala ngayon ang serbisyo',
+  'dialog.files_not_added.playlist_switched': 'Napalitan ang playlist',
+  'dialog.files_not_added.maintenance': 'Nasa maintenance ang serbisyo',
   'dialog.return_home_title': 'Umalis sa Kuwarto',
   'dialog.return_home_msg': 'Bumalik sa panimulang screen?',
   'dialog.return_home_detail': 'Madidiskonekta ka sa kasalukuyang kuwarto.',
@@ -866,8 +835,6 @@ const fil: Record<I18nKey, string> = {
     'Kung hindi naka-sync o walang audio, ganap na isara ang app at buksan itong muli.',
   'dialog.background_resume_host_message':
     'Kung hindi naka-sync o walang audio, i-pause at i-play muli.',
-  'dialog.background_resume_sync_fallback_message':
-    'Kung hindi naka-sync o walang audio, ganap na isara ang app at buksan itong muli.',
   'dialog.got_it': 'Naintindihan ko',
   'dialog.continue_using': 'Magpatuloy',
   'dialog.leave_session': 'Umalis',
@@ -937,8 +904,6 @@ const fil: Record<I18nKey, string> = {
   'pro.claim_unavailable_title': 'Hindi na magagamit ang link na ito',
   'pro.claim_login_title': 'Mag-sign in muna',
   'pro.claim_login_button': 'Mag-sign in',
-  'pro.claim_login_message':
-    'Mag-sign in gamit ang account na magmamay-ari ng PRO room na ito at tapusin ang pagtatakda ng palayaw ng account. Sa memory lang ng tab na ito mananatili ang link habang nagpapatuloy ka.',
   'pro.claim_popup_blocked_message':
     'Hinarangan ng browser mo ang window sa pag-sign in. Payagan ang mga pop-up para sa MUSIXQUARE, saka subukan muli.',
   'pro.claim_existing_account_title': 'Mag-sign in gamit ang naka-link na account',
@@ -960,7 +925,8 @@ const fil: Record<I18nKey, string> = {
   'pro.suspended_title': 'Hindi available ang PRO room na ito',
   'pro.suspended_message':
     'Humingi ng tulong sa may-ari ng kuwarto. Kung ikaw ang may-ari ng kuwarto, sumulat sa contact@musixquare.com.',
-  'pro.loading': 'Nilo-load ang PRO room...',
+  'pro.suspended_link_message':
+    'Hindi na magagamit ang link na ito. Kung kailangan mo ng bagong link, sumulat sa contact@musixquare.com.',
   'pro.reconnecting': 'Muling kumokonekta...',
   'pro.connecting_server': 'Kumokonekta sa server...',
   'pro.pin_title': 'Ilagay ang password ng kuwarto',
@@ -1010,37 +976,13 @@ const fil: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Kapag nagpatuloy ka rito, mapuputol ang naunang koneksyon.',
   'pro.active_tab_replaced': 'Bukas na sa ibang tab ang PRO room na ito',
   'pro.use_this_tab': 'Ituloy rito',
-  'pro.upload.retry_unavailable':
-    'Hindi na makukumpleto ang upload. Magsimula ng bagong pag-upload.',
-  'pro.upload.failed_retryable': 'Hindi makumpleto ang upload. Subukan muli.',
   'pro.upload.maintenance': 'Nasa maintenance ngayon ang serbisyo. Subukan ulit maya-maya.',
-  'pro.upload.empty_file': 'Hindi maaaring mag-upload ng walang laman na file.',
-  'pro.upload.file_too_large': 'Lumampas sa 200 MB na limitasyon bawat file.',
-  'pro.upload.quota_exceeded':
-    'Kulang ang espasyo ng PRO room na ito. Magbura ng ilang track, pagkatapos ay subukan muli.',
-  'pro.upload.playlist_full':
-    'Puno na ang playlist. Magbura ng ilang track, pagkatapos ay subukan muli.',
-  'pro.upload.room_capacity':
-    'Hindi na makakapagdagdag ng iba pang track sa PRO room na ito. Magbura ng ilang track, pagkatapos ay subukan muli.',
-  'pro.upload.room_state_limit':
-    'Hindi muna makakatanggap ng iba pang pagbabago ang PRO room na ito. Subukan ulit maya-maya.',
-  'pro.upload.pending_limit':
-    'Masyadong maraming hindi pa natatapos na upload sa PRO room na ito. Subukan ulit maya-maya.',
-  'pro.upload.playlist_switched':
-    'Naging aktibo ang ibang playlist bago natapos ang upload. Magsimula ng bagong pag-upload.',
-  'pro.upload.permission_required': 'Kailangan ang pahintulot na mamahala ng media.',
   'pro.upload.confirming': 'Tinatapos ang pag-upload {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Ina-upload ang mga track {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Hindi na-upload ang ilang track',
-  'pro.upload.all_failed_title': 'Hindi nakumpleto ang upload',
-  'pro.upload.batch_failed_message':
-    'Hindi namin na-upload ang {{failed}} sa {{total}} track na hiniling mo.',
   'pro.upload.cancel_file': 'Kanselahin ang pag-upload ng {{name}}',
   'pro.upload.confirming_file': 'Tinatapos ang pag-upload ng {{name}}',
   'pro.downloading': 'Nilo-load ang file...',
   'pro.playlist_changing': 'Ina-update ang playlist...',
-  'pro.quota_exceeded': 'Naabot na ng PRO room na ito ang 1 GB na limitasyon sa storage',
-  'pro.file_too_large': 'Lumampas ang file na ito sa 200 MB na limitasyon bawat file',
   'pro.room_state_limit':
     'Hindi muna makakatanggap ng iba pang pagbabago ang PRO room na ito\nSubukan ulit maya-maya',
 
@@ -1065,8 +1007,6 @@ const fil: Record<I18nKey, string> = {
   'chat.peer_disconnected': 'Umalis si {{name}}',
   'chat.peer_renamed': 'Pinalitan ni {{old}} ang palayaw niya ng {{name}}',
   'chat.peers_disconnected': '{{count}} tao ang umalis',
-  'chat.participant_connection_unstable_recovering':
-    'Hindi stable ang koneksyon ni {{name}}. Sinusubukang ibalik ito.',
   'chat.empty_html': 'Wala pang mensahe.<br>Ipadala ang unang mensahe!',
   'chat.msg_truncated': 'Pinaikli ang mensahe sa {{max}} character',
   'chat.limit_remaining': 'Natitirang character: {{count}}',
@@ -1100,7 +1040,6 @@ const fil: Record<I18nKey, string> = {
   'system_audio.no_audio_track': 'Hindi naka-on ang “Ibahagi ang audio”\nPakisubukan muli',
   'system_audio.no_audio_window': 'Pumili ng tab o ang buong screen sa halip na window',
   'system_audio.stop': 'Ihinto ang Pagbabahagi',
-  'system_audio.stop_compact': 'Ihinto',
   'system_audio.started':
     'Maaaring magkaroon ng kaunting latency ang system audio\nHinaan hangga’t maaari ang volume ng computer na ito',
   'system_audio.stopped': 'Natapos ang pagbabahagi ng system audio\nIpinagpapatuloy ang playlist',

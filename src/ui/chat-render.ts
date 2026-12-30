@@ -328,6 +328,11 @@ function chatDayKey(date: Date): string {
   return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 }
 
+/** Hours and minutes, as in 09:05. */
+function formatClockTime(date: Date): string {
+  return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+}
+
 function formatChatDate(date: Date, options: Intl.DateTimeFormatOptions): string {
   // Chat times use these digits in every language.
   return new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
@@ -429,7 +434,7 @@ export function addChatMessage(
     appendDateWhenDayChanged(container);
 
     const now = new Date();
-    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+    const timeStr = formatClockTime(now);
 
     // A display label is presentation, never identity. Account-aware rooms
     // pass a stable room-member key so several devices owned by one person
@@ -496,19 +501,6 @@ export function addChatMessage(
       container.appendChild(group);
     }
 
-    // Update time when minute changes on existing group
-    if (canGroup && lastGroup) {
-      const allRows = lastGroup.querySelectorAll('.chat-row');
-      const lastRow = allRows[allRows.length - 1];
-      if (lastRow && !lastRow.querySelector('.chat-time')) {
-        const timeNode = document.createElement('div');
-        timeNode.className = 'chat-time';
-        timeNode.innerText = timeStr;
-        if (isMine) lastRow.insertBefore(timeNode, lastRow.firstChild);
-        else lastRow.appendChild(timeNode);
-      }
-    }
-
     settleChatRows(container, isAtBottom || isMine);
     if (isAtBottom || isMine) container.scrollTop = container.scrollHeight;
   }
@@ -538,12 +530,7 @@ const PRESENCE_BURST_MIN_NAMES = 4;
 const presenceRows = new WeakMap<Element, { names: ReadonlySet<string>; at: number }>();
 
 /** Count the notice in the newest row of its burst. False when it needs its own row. */
-function joinPresenceBurst(
-  container: HTMLElement,
-  notice: PresenceNotice,
-  now: number,
-  timeStr: string,
-): boolean {
+function joinPresenceBurst(container: HTMLElement, notice: PresenceNotice, now: number): boolean {
   const names = new Set([notice.name]);
   const rows: HTMLElement[] = [];
   let next = now;
@@ -565,12 +552,12 @@ function joinPresenceBurst(
   const text = t(notice.kind === 'joined' ? 'chat.peers_connected' : 'chat.peers_disconnected', {
     count: names.size,
   });
-  rewriteSystemRow(newest, text, timeStr);
+  rewriteSystemRow(newest, text);
   presenceRows.set(newest, { names, at: now });
   return true;
 }
 
-function rewriteSystemRow(group: HTMLElement, text: string, timeStr: string): void {
+function rewriteSystemRow(group: HTMLElement, text: string): void {
   const textNode = group.querySelector<HTMLElement>('.chat-text');
   if (textNode) {
     textNode.dir = document.documentElement.dir;
@@ -578,8 +565,6 @@ function rewriteSystemRow(group: HTMLElement, text: string, timeStr: string): vo
     appendIsolatedText(textNode, text);
     applyUserTextFontFallback(textNode, text);
   }
-  const timeNode = group.querySelector<HTMLElement>('.chat-time');
-  if (timeNode) timeNode.innerText = timeStr;
 }
 
 // Files of one selection finish one after another, minutes apart on a slow
@@ -592,7 +577,6 @@ function joinTrackAddition(
   container: HTMLElement,
   notice: TrackAdditionNotice,
   now: number,
-  timeStr: string,
 ): boolean {
   const group = container.lastElementChild;
   const last = group && additionRows.get(group);
@@ -601,11 +585,7 @@ function joinTrackAddition(
   const total = { ...last.notice, count: last.notice.count + notice.count };
   const name = isolateBidi(total.name);
   const title = isolateBidi(total.title);
-  rewriteSystemRow(
-    group,
-    t('chat.tracks_added_named', { name, title, count: total.count }),
-    timeStr,
-  );
+  rewriteSystemRow(group, t('chat.tracks_added_named', { name, title, count: total.count }));
   additionRows.set(group, { notice: total, at: now });
   return true;
 }
@@ -636,28 +616,27 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
 
   const isAtBottom = prepareChatMessageContainer(container);
 
-  const now = new Date();
-  const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+  const now = Date.now();
 
   // Before the crowd's row is looked for: a new day starts its own.
   appendDateWhenDayChanged(container);
-  if (options.presence && joinPresenceBurst(container, options.presence, now.getTime(), timeStr)) {
+  if (options.presence && joinPresenceBurst(container, options.presence, now)) {
     if (isAtBottom) container.scrollTop = container.scrollHeight;
     return;
   }
 
-  if (options.addition && joinTrackAddition(container, options.addition, now.getTime(), timeStr)) {
+  if (options.addition && joinTrackAddition(container, options.addition, now)) {
     if (isAtBottom) container.scrollTop = container.scrollHeight;
     return;
   }
 
   const group = document.createElement('div');
   group.className = 'chat-group chat-enter others system';
-  if (options.addition) additionRows.set(group, { notice: options.addition, at: now.getTime() });
+  if (options.addition) additionRows.set(group, { notice: options.addition, at: now });
   if (options.repeatKey) group.dataset.repeatKey = options.repeatKey;
   if (options.presence) {
     group.dataset.presence = options.presence.kind;
-    presenceRows.set(group, { names: new Set([options.presence.name]), at: now.getTime() });
+    presenceRows.set(group, { names: new Set([options.presence.name]), at: now });
   }
 
   const senderNode = document.createElement('div');
@@ -690,12 +669,7 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
   applyUserTextFontFallback(chatTextDiv, text);
   bubble.appendChild(chatTextDiv);
 
-  const timeNode = document.createElement('div');
-  timeNode.className = 'chat-time';
-  timeNode.innerText = timeStr;
-
   row.appendChild(bubble);
-  row.appendChild(timeNode);
   group.appendChild(row);
   container.appendChild(group);
   settleChatRows(container, isAtBottom);
@@ -738,7 +712,7 @@ function renderBotTypingIndicator(target: HTMLElement): void {
 
 function createBotChatGroup(requestId: string): HTMLElement {
   const now = new Date();
-  const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+  const timeStr = formatClockTime(now);
 
   const group = document.createElement('div');
   group.className = 'chat-group chat-enter others bot';
@@ -841,7 +815,7 @@ export function addWhisperMessage(peerLabel: string, text: string, isSent: boole
   const isAtBottom = prepareChatMessageContainer(container);
 
   const now = new Date();
-  const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+  const timeStr = formatClockTime(now);
 
   const group = document.createElement('div');
   group.className = `chat-group chat-enter ${isSent ? 'mine' : 'others'} whisper`;
@@ -883,10 +857,7 @@ export function addWhisperMessage(peerLabel: string, text: string, isSent: boole
 function formatNoticeTime(timestamp: number): string {
   const date = new Date(timestamp);
   if (!Number.isFinite(date.getTime())) return '';
-  const time = `${date.getHours().toString().padStart(2, '0')}:${date
-    .getMinutes()
-    .toString()
-    .padStart(2, '0')}`;
+  const time = formatClockTime(date);
   if (chatDayKey(date) === chatDayKey(new Date())) return time;
   // The date keeps its own direction beside the left-to-right time.
   return `\u2068${formatChatDate(date, { month: 'short', day: 'numeric' })}\u2069 ${time}`;
@@ -922,7 +893,6 @@ export function restoreRoomNotice(sender: string, text: string, timestamp: numbe
 // ─── Pinned Notice Banner ────────────────────────────────────────
 
 interface PinnedNotice {
-  /** Empty for a notice without one; it takes the current language's name. */
   sender: string;
   text: string;
   timestamp: number;
@@ -976,7 +946,7 @@ function pinNotice(notice: PinnedNotice): void {
 function announceNotice(notice: PinnedNotice, late: boolean): void {
   bus.emit(
     'chat:message-rendered',
-    noticeSenderName(notice.sender),
+    notice.sender,
     notice.text,
     false,
     'notice',
@@ -995,19 +965,12 @@ function cancelNoticeDialog(): void {
   noticeDialogController = null;
 }
 
-function noticeSenderName(sender: string): string {
-  // Keep an empty-sender fallback for older system-originated pinned notices.
-  // New automatic application events use gray CHAT_SYSTEM rows instead.
-  return sender || t('chat.system_sender');
-}
-
 /** Rewrites only the banner's label and time: a language change is not a new notice. */
 export function refreshPinnedNoticeLabel(): void {
   const label = document.getElementById('chat-pinned-notice-label');
   if (!label || !topNotice || topNotice.closed) return;
-  const displayName = noticeSenderName(topNotice.sender);
-  label.textContent = `${t('chat.cmd_notice_prefix')} · ${displayName}`;
-  applyUserTextFontFallback(label, label.textContent || displayName);
+  label.textContent = `${t('chat.cmd_notice_prefix')} · ${topNotice.sender}`;
+  applyUserTextFontFallback(label, label.textContent);
   renderNoticeTime();
 }
 
@@ -1022,7 +985,7 @@ export function showPinnedNotice(): void {
     title: () =>
       [
         t('chat.cmd_notice_prefix'),
-        `\u2068${noticeSenderName(notice.sender)}\u2069`,
+        `\u2068${notice.sender}\u2069`,
         formatNoticeTime(notice.timestamp),
       ]
         .filter(Boolean)

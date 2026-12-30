@@ -85,7 +85,7 @@ In a terminal or MCP session [without a window](#run-without-a-browser-window), 
 | `getState()` | Detached summary of room, device settings and currently available media state |
 | `room.create()`, `room.join(code)` | Start a Standard room or request admission from setup. A PRO code can require interactive sign-in or approval. |
 | `room.leave(confirmation?)` | Go back to the first screen, as the app's own Leave does: the page loads again. In a room, to give up a join that waits, or after a failed join or creation. The host of a Standard room passes `{confirm: true}`, because leaving ends the room for everyone, and so does a PRO participant whose uploads are not finished. Without it the command returns `CONFIRMATION_REQUIRED`. |
-| `queue.addFiles(files)` | An array of selected `File` objects in the page. Local paths are never read by a tool. |
+| `queue.addFiles(files)` | An array of selected `File` objects in the page. They are added from the first one as far as the playlist has room. Local paths are never read by a tool. |
 | `playback.previous()` | Same previous-track action as the player |
 | `audio.volume(percent)`, `audio.eq(preset)` | 0–100 and `bright`, `warm` or `off`. These can be shared when settings sync is enabled. |
 | `audio.channel(channel)` | Device output `original`, `left`, `right` or `woofer` |

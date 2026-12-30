@@ -533,6 +533,13 @@ function alignLoaderToWallClock(loader: Element | null): void {
   }
 }
 
+/** The overlay's running opacity transition: its fade-in or its fade-out. */
+function overlayFade(overlay: HTMLElement): Animation | undefined {
+  return overlay
+    .getAnimations()
+    .find((animation) => (animation as CSSTransition).transitionProperty === 'opacity');
+}
+
 /**
  * Take the hidden overlay out of rendering once its fade-out has ended, so its
  * loader stops animating; it keeps turning through the fade, as the boot
@@ -542,13 +549,6 @@ function alignLoaderToWallClock(loader: Element | null): void {
  * listener: that fade's own end does it; a later show cancels the fade and
  * keeps the overlay.
  */
-/** The overlay's running opacity transition: its fade-in or its fade-out. */
-function overlayFade(overlay: HTMLElement): Animation | undefined {
-  return overlay
-    .getAnimations()
-    .find((animation) => (animation as CSSTransition).transitionProperty === 'opacity');
-}
-
 function retireOverlayAfterFade(overlay: HTMLElement): void {
   const retireIfHidden = (): void => {
     if (!overlay.classList.contains('show')) overlay.classList.add(OVERLAY_RETIRED_CLASS);

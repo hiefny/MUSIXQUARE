@@ -5,7 +5,7 @@ import { LOAD_SOURCE, MSG, PLAYBACK_STATE, TRANSFER_STATE } from '../../core/con
 import { DEMO_TRACK } from '../../demo/tracks.ts';
 import {
   bindEncodedReceiveReservationToBlob,
-  reserveEncodedReceiveMemoryWithinBudget,
+  reserveEncodedReceiveMemory,
 } from '../../player/decode-admission.ts';
 import { setPlaybackYouTubePlaying } from '../../player/ownership.ts';
 import type { DataConnection } from '../../types/index.ts';
@@ -267,7 +267,7 @@ describe('remote-share to local direct transfer promotion', () => {
     expect(getState('playback.failedTrackKeys')).toContain(`queue:${Q0}`);
   });
 
-  it('turns a RAM admission rejection into one terminal device-local failure', async () => {
+  it('turns a refused receive into one terminal device-local failure', async () => {
     const { handleFileStart } = await import('../transfer-receive.ts');
     const { admitIncomingStoredFile } = await import('../storage.ts');
     const { sendToHost } = await import('../../network/peer.ts');
@@ -280,7 +280,7 @@ describe('remote-share to local direct transfer promotion', () => {
       name: 'song.mp3',
     });
     vi.mocked(admitIncomingStoredFile).mockImplementationOnce(() => {
-      throw new Error('device memory budget exceeded');
+      throw new Error('INCOMING_FILE_IDENTITY_MISMATCH');
     });
 
     handleFileStart(startFrame(Q0, 7), conn);
@@ -443,7 +443,7 @@ describe('remote-share to local direct transfer promotion', () => {
       const { rebindResidentStoredFileAdmission } = await import('../storage.ts');
       const blob = new Blob(['same'], { type: 'audio/mpeg' });
       if (what === 'storage lease') {
-        const lease = reserveEncodedReceiveMemoryWithinBudget(blob.size, { fileName: 'song.mp3' });
+        const lease = reserveEncodedReceiveMemory(blob.size);
         bindEncodedReceiveReservationToBlob(blob, lease.id);
         vi.mocked(rebindResidentStoredFileAdmission).mockReturnValueOnce(false);
       }

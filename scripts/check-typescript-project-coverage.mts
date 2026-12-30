@@ -50,7 +50,6 @@ export const DEFAULT_TSC_PROJECT_PATHS = Object.freeze([
   'cloudflare/tsconfig.developer-api-facade.json',
   'tsconfig.browser-classic.json',
   'tsconfig.auxiliary-browser.json',
-  'tsconfig.auxiliary-browser-remote.json',
   'tsconfig.service-worker.json',
   'tsconfig.node-scripts.json',
   'tsconfig.workshop-landing.json',

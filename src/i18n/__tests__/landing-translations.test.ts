@@ -279,31 +279,30 @@ describe('landing-page translation integrity', () => {
     );
   });
 
-  it('uses concise chat and NTP synchronization labels in every language', async () => {
+  it('uses a concise chat label in every language', async () => {
     const dictionaries = await loadLandingDictionary();
-    const expected: Record<string, readonly [chat: string, sync: string]> = {
-      en: ['Real-time chat', '60-sample NTP-style sync'],
-      ko: ['실시간 채팅', '60샘플 NTP 방식 동기화'],
-      ja: ['リアルタイムチャット', '60サンプルのNTP方式同期'],
-      'zh-hans': ['实时聊天', '60 个样本的 NTP 方式同步'],
-      'zh-hant': ['即時聊天', 'NTP 式同步（60 次取樣）'],
-      es: ['Chat en tiempo real', 'Sincronización tipo NTP con 60 muestras'],
-      'pt-br': ['Chat em tempo real', 'Sincronização tipo NTP com 60 amostras'],
-      fr: ['Chat en temps réel', 'Synchronisation de type NTP sur 60 échantillons'],
-      de: ['Echtzeit-Chat', 'NTP-ähnliche Synchronisierung mit 60 Messungen'],
-      nl: ['Realtimechat', 'NTP-achtige synchronisatie met 60 metingen'],
-      it: ['Chat in tempo reale', 'Sincronizzazione tipo NTP con 60 campioni'],
-      pl: ['Czat w czasie rzeczywistym', 'Synchronizacja typu NTP z 60 próbkami'],
-      ru: ['Чат в реальном времени', 'Синхронизация в стиле NTP по 60 замерам'],
-      tr: ['Gerçek zamanlı sohbet', '60 örnekli NTP tarzı senkronizasyon'],
-      id: ['Chat waktu nyata', 'Sinkronisasi ala NTP dengan 60 sampel'],
-      vi: ['Trò chuyện thời gian thực', 'Đồng bộ kiểu NTP với 60 mẫu'],
-      th: ['แชตแบบเรียลไทม์', 'ซิงก์แบบ NTP ด้วย 60 ตัวอย่าง'],
+    const expected: Record<string, string> = {
+      en: 'Real-time chat',
+      ko: '실시간 채팅',
+      ja: 'リアルタイムチャット',
+      'zh-hans': '实时聊天',
+      'zh-hant': '即時聊天',
+      es: 'Chat en tiempo real',
+      'pt-br': 'Chat em tempo real',
+      fr: 'Chat en temps réel',
+      de: 'Echtzeit-Chat',
+      nl: 'Realtimechat',
+      it: 'Chat in tempo reale',
+      pl: 'Czat w czasie rzeczywistym',
+      ru: 'Чат в реальном времени',
+      tr: 'Gerçek zamanlı sohbet',
+      id: 'Chat waktu nyata',
+      vi: 'Trò chuyện thời gian thực',
+      th: 'แชตแบบเรียลไทม์',
     };
 
-    for (const [language, [chat, sync]] of Object.entries(expected)) {
+    for (const [language, chat] of Object.entries(expected)) {
       expect(dictionaries[language]['remote.chat_value'], language).toBe(chat);
-      expect(dictionaries[language]['sync.meta'], language).toBe(sync);
     }
   });
 
@@ -416,18 +415,10 @@ describe('landing-page translation integrity', () => {
       }
     }
 
-    const runtimeOnlyOrUnused = new Set([
-      'hero.rooms_opened',
-      'code.toast_success',
-      'code.toast_fail',
-      'footer.app',
-      'footer.history',
-      'footer.designsystem',
-      'sync.meta',
-    ]);
+    const runtimeOnly = new Set(['hero.rooms_opened', 'code.toast_success', 'code.toast_fail']);
     expect(Object.keys(fallback).sort()).toEqual(
       Object.keys(dictionaries.en)
-        .filter((key) => !runtimeOnlyOrUnused.has(key))
+        .filter((key) => !runtimeOnly.has(key))
         .sort(),
     );
     for (const [key, value] of Object.entries(fallback)) {

@@ -1,4 +1,5 @@
-import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
+import { isPlaylistSlot } from '../core/constants.ts';
+import { createRandomUuid } from '../core/random-id.ts';
 import { delay } from '../core/timers.ts';
 import type { PlaylistTransferMode } from '../types/index.ts';
 import type {
@@ -259,18 +260,14 @@ type PlaylistEditBuilder = (
   isRebase: boolean,
 ) => (() => Promise<PlaylistMutationAttempt>) | null;
 
-type SlotRequest = (
+type PlaylistEditRequest = (
   baseRevision: number,
   idempotencyKey: string,
   signal?: AbortSignal,
 ) => Promise<ProRoomSnapshot>;
 
 /** Null means the intent is already satisfied by (or no longer applies to) `snapshot`. */
-type SlotRequestBuilder = (snapshot: ProRoomSnapshot) => SlotRequest | null;
-
-function isPlaylistSlot(value: unknown): value is number {
-  return isSafeNonNegativeInteger(value) && value < PLAYLIST_SLOT_COUNT;
-}
+type SlotRequestBuilder = (snapshot: ProRoomSnapshot) => PlaylistEditRequest | null;
 
 function cloneSnapshot(snapshot: ProRoomSnapshot): ProRoomSnapshot {
   const cloned = parseProRoomSnapshot(snapshot);
@@ -371,10 +368,7 @@ function jsonByteLength(value: unknown): number {
 }
 
 function defaultQueueItemId(): QueueItemId {
-  if (!globalThis.crypto || typeof globalThis.crypto.randomUUID !== 'function') {
-    throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_SECURE_RANDOM_UNAVAILABLE');
-  }
-  return globalThis.crypto.randomUUID();
+  return createRandomUuid('PRO_ROOM_PLAYLIST_SECURE_RANDOM_UNAVAILABLE');
 }
 
 function assertMetadata(
@@ -566,6 +560,7 @@ export class ProRoomPlaylistStateManager {
     });
   }
 
+  /** Test seam: the app adds files one at a time. */
   addLocalFiles(
     inputs: readonly AddProRoomLocalFileInput[],
     options: ProRoomPlaylistMutationOptions = {},
@@ -586,6 +581,7 @@ export class ProRoomPlaylistStateManager {
     return this.#enqueueUpload(() => this.#addLocalFile(input, options));
   }
 
+  /** Test seam: the app removes with `removeMany`. */
   remove(
     queueItemId: QueueItemId,
     options: ProRoomPlaylistMutationOptions = {},
@@ -827,6 +823,7 @@ export class ProRoomPlaylistStateManager {
     });
   }
 
+  /** Test seam: the app moves playback through the playback controller. */
   updatePlayback(
     input: UpdateProRoomPlaybackInput,
     options: ProRoomPlaylistMutationOptions = {},
@@ -1144,7 +1141,13 @@ export class ProRoomPlaylistStateManager {
     return this.#editWithRebase((snapshot, isRebase) => {
       const mutation = intent(snapshot, isRebase);
       if (!mutation || sameMutation(snapshot, mutation)) return null;
-      return () => this.#attemptMutation(snapshot, mutation, signal);
+      return () =>
+        this.#attemptEdit(
+          snapshot,
+          (_baseRevision, idempotencyKey) =>
+            this.#sendMutation(snapshot, mutation, idempotencyKey, signal),
+          signal,
+        );
     }, signal);
   }
 
@@ -1172,41 +1175,30 @@ export class ProRoomPlaylistStateManager {
     }
   }
 
-  async #attemptMutation(
+  #sendMutation(
     base: ProRoomSnapshot,
     mutation: PlaylistMutation,
+    idempotencyKey: string,
     signal?: AbortSignal,
-  ): Promise<PlaylistMutationAttempt> {
-    assertNotAborted(signal);
+  ): Promise<ProRoomSnapshot> {
     if (mutation.playlist.length > PRO_ROOM_MAX_PLAYLIST_ITEMS) {
       throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_LIMIT_REACHED');
     }
-    const idempotencyKey = this.#nextIdempotencyKey();
-    let incoming: ProRoomSnapshot;
-    try {
-      const baseById = new Map(base.playlist.map((item) => [item.queueItemId, item]));
-      const baseOrder = base.playlist.map((item) => item.queueItemId);
-      const nextOrder = mutation.playlist.map((item) => item.queueItemId);
-      const compactInput: UpdateProRoomCompactSnapshotInput = {
-        code: this.#code,
-        baseRevision: base.revision,
-        playlistOrder: jsonEqual(baseOrder, nextOrder) ? null : nextOrder,
-        upserts: clonePlaylist(
-          mutation.playlist.filter((item) => !jsonEqual(baseById.get(item.queueItemId), item)),
-        ),
-        currentQueueItemId: mutation.currentQueueItemId,
-        playback: clonePlayback(mutation.playback),
-        idempotencyKey,
-      };
-      incoming = await this.#api.updateCompactSnapshot(compactInput, signal);
-    } catch (error) {
-      if (isRevisionConflict(error)) return { outcome: 'conflict', error };
-      throw error;
-    }
-    return {
-      outcome: 'accepted',
-      snapshot: await this.#accept(incoming, incoming.revision > base.revision),
+    const baseById = new Map(base.playlist.map((item) => [item.queueItemId, item]));
+    const baseOrder = base.playlist.map((item) => item.queueItemId);
+    const nextOrder = mutation.playlist.map((item) => item.queueItemId);
+    const compactInput: UpdateProRoomCompactSnapshotInput = {
+      code: this.#code,
+      baseRevision: base.revision,
+      playlistOrder: jsonEqual(baseOrder, nextOrder) ? null : nextOrder,
+      upserts: clonePlaylist(
+        mutation.playlist.filter((item) => !jsonEqual(baseById.get(item.queueItemId), item)),
+      ),
+      currentQueueItemId: mutation.currentQueueItemId,
+      playback: clonePlayback(mutation.playback),
+      idempotencyKey,
     };
+    return this.#api.updateCompactSnapshot(compactInput, signal);
   }
 
   /**
@@ -1216,13 +1208,14 @@ export class ProRoomPlaylistStateManager {
   #slotMutation(build: SlotRequestBuilder, signal?: AbortSignal): Promise<ProRoomSnapshot> {
     return this.#editWithRebase((snapshot) => {
       const send = build(snapshot);
-      return send && (() => this.#attemptSlotMutation(snapshot, send, signal));
+      return send && (() => this.#attemptEdit(snapshot, send, signal));
     }, signal);
   }
 
-  async #attemptSlotMutation(
+  /** One try of an edit: its answer is accepted, or it met a newer room. */
+  async #attemptEdit(
     base: ProRoomSnapshot,
-    send: SlotRequest,
+    send: PlaylistEditRequest,
     signal?: AbortSignal,
   ): Promise<PlaylistMutationAttempt> {
     assertNotAborted(signal);

@@ -2,6 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compileClassicRuntimeForBrowserTest } from './classic-runtime-test-asset.ts';
+import { stubFetchWithServiceUp } from './helpers/admin-service-status.ts';
 
 const script = compileClassicRuntimeForBrowserTest('admin.js');
 const suggestion = {
@@ -72,8 +73,7 @@ function serve(
   }: { review?: (id: string) => void; unavailable?: () => boolean } = {},
 ): URL[] {
   const reads: URL[] = [];
-  vi.stubGlobal(
-    'fetch',
+  stubFetchWithServiceUp(
     vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input), location.origin);
       const reviewed = /^\/api\/admin\/translations\/([^/]+)\/review$/u.exec(url.pathname)?.[1];
@@ -138,6 +138,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+  sessionStorage.clear();
 });
 
 describe('admin translation review', () => {
@@ -145,8 +146,7 @@ describe('admin translation review', () => {
     dom();
     const writes: RequestInit[] = [];
     let approved = false;
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = new URL(String(input), location.origin);
         if (url.pathname.endsWith('/review')) {
@@ -185,8 +185,7 @@ describe('admin translation review', () => {
 
   it('allows stale proposals to be rejected while keeping approval disabled after a failed write', async () => {
     dom();
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
         const path = new URL(String(input), location.origin).pathname;
         if (path.endsWith('/review'))
@@ -202,6 +201,11 @@ describe('admin translation review', () => {
     await start();
     await vi.waitFor(() => expect(action('Approve')).toBeDefined());
     expect(action('Approve').disabled).toBe(true);
+    const reason = document.getElementById(action('Approve').getAttribute('aria-describedby')!)!;
+    expect(reason.textContent).toBe(
+      'The source text changed, so this suggestion can only be rejected.',
+    );
+    expect(action('Reject').hasAttribute('aria-describedby')).toBe(false);
     action('Reject').click();
     await vi.waitFor(() => expect(action('Reject').disabled).toBe(false));
     expect(action('Approve').disabled).toBe(true);
@@ -214,8 +218,7 @@ describe('admin translation review', () => {
       finish = resolve;
     });
     let reads = 0;
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
         const url = new URL(String(input), location.origin);
         if (url.pathname === '/api/admin/translations') {
@@ -260,8 +263,7 @@ describe('admin translation review', () => {
       finish = resolve;
     });
     let exports = 0;
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL) => {
         const path = new URL(String(input), location.origin).pathname;
         if (path === '/api/admin/translations/export') {
@@ -313,8 +315,7 @@ describe('admin translation review', () => {
     dom();
     const reads = serve(numbered(1));
     await start('operations');
-    const fetched = vi.mocked(fetch);
-    fetched.mockClear();
+    const fetched = vi.spyOn(globalThis, 'fetch');
     document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
     await vi.waitFor(() =>
       expect(fetched.mock.calls.map(([input]) => String(input))).toContain(
@@ -425,8 +426,7 @@ describe('admin translation review', () => {
       },
     });
     const listed = window.fetch;
-    vi.stubGlobal(
-      'fetch',
+    stubFetchWithServiceUp(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const answer = await listed(input, init);
         return String(input).endsWith('/review')

@@ -6,6 +6,10 @@ import {
   CLASSIC_RUNTIME_ASSETS,
   compileClassicRuntimeAsset,
 } from '../../../scripts/classic-runtime-assets.ts';
+import {
+  STANDARD_ROOM_FULL_PERMISSIONS,
+  standardRoomCapabilities,
+} from '../../network/standard-room-authority.ts';
 
 const DEVELOPER_DOC_PATH = '.workshop/developers/developers.html';
 const FAQ_PATH = '.workshop/faq/faq.html';
@@ -254,9 +258,8 @@ describe('policy-page accordions', () => {
       faq,
       privacy,
       terms,
-      authoritySource,
       preloadSource,
-      peerSource,
+      endpointsSource,
       accountAuthSource,
       proRoomSource,
       proBotSource,
@@ -264,9 +267,8 @@ describe('policy-page accordions', () => {
       readDocument(FAQ_PATH, 'https://musixquare.com/faq'),
       readDocument(PRIVACY_PATH, 'https://musixquare.com/privacy'),
       readDocument(TERMS_PATH, 'https://musixquare.com/terms'),
-      readFile('src/rooms/authority.ts', 'utf8'),
       readFile('src/storage/preload.ts', 'utf8'),
-      readFile('src/network/peer.ts', 'utf8'),
+      readFile('src/network/api-endpoints.ts', 'utf8'),
       readFile('cloudflare/account-auth.ts', 'utf8'),
       readFile('cloudflare/pro-room-worker.ts', 'utf8'),
       readFile('cloudflare/pro-bot.ts', 'utf8'),
@@ -384,15 +386,23 @@ describe('policy-page accordions', () => {
       expect(text).toContain(`there is no time limit, in ${standardRooms} and PRO rooms`);
       expect(text).not.toContain('PRO LAN-direct');
     }
-    expect(peerSource).toContain('stun:stun.l.google.com');
+    expect(endpointsSource).toContain('stun:stun.l.google.com');
     expect(privacyText).toContain('public STUN servers run by Google and Cloudflare');
     expect(faqText).not.toContain('Only the host can add local files');
     expect(faqText).not.toContain('Remote preload is not supported');
     expect(faqText).not.toContain('not supported because of their service policies');
 
-    expect(authoritySource).toMatch(
-      /STANDARD_OPERATOR_CAPABILITIES[\s\S]*?'media\.add'[\s\S]*?'asset\.upload'/u,
-    );
+    // The FAQ says that the Manage media permission is what lets an administrator
+    // of a room add local audio.
+    for (const allowed of [true, false]) {
+      const capabilities = standardRoomCapabilities({
+        ...STANDARD_ROOM_FULL_PERMISSIONS,
+        'media.add': allowed,
+      });
+      for (const capability of ['media.add', 'queue.mutate', 'asset.upload'] as const) {
+        expect(capabilities.includes(capability), `${capability} ${allowed}`).toBe(allowed);
+      }
+    }
     expect(preloadSource).toContain('preloadRemoteFileIfNeeded');
     expect(preloadSource).toContain('preloadProRoomPlaylistFile');
     expect(preloadSource).toContain('const PRO_ROOM_FILE_PRELOAD_ENABLED = true;');

@@ -462,7 +462,7 @@ describe('live remote-share smoke assertion answer contract', () => {
     expect(smokeKeys).toEqual(
       keysAt(
         signaling,
-        /hasExactObjectKeys\(candidate, (\[[^\]]*\])\) \|\|\s*candidate\.type !== 'remote-share-upload-assertion' \|\|/u,
+        /hasExactKeys\(candidate, (\[[^\]]*\])\) \|\|\s*candidate\.type !== 'remote-share-upload-assertion' \|\|/u,
         'signaling answer keys',
       ),
     );

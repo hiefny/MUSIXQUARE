@@ -18,21 +18,19 @@ import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { getState } from '../core/state.ts';
 import { CHUNK_SIZE, TRANSFER_STATE } from '../core/constants.ts';
-import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
-import { INSTANCE_ID, validateSessionId } from '../core/session.ts';
+import { validateSessionId } from '../core/session.ts';
 import type { StorageCommand, StorageEvent } from '../types/index.ts';
 import { showLoader } from '../ui/toast.ts';
 import { setPlaybackTransferState } from '../player/ownership.ts';
 import {
   bindEncodedReceiveReservationToBlob,
-  reserveEncodedReceiveMemoryWithinBudget,
+  reserveEncodedReceiveMemory,
   type EncodedReceiveMemoryReservation,
 } from '../player/decode-admission.ts';
 import {
   ramStart,
   ramWrite,
   ramEnd,
-  ramReadChunk,
   ramReadBlob,
   ramCleanup,
   ramResetSession,
@@ -104,9 +102,9 @@ bus.on('state:preload.ready', scheduleResidentAdmissionPrune);
 bus.on('state:files.current', scheduleResidentAdmissionPrune);
 
 /**
- * Reserve the two-copy RAM assembly peak before a P2P receive accepts bytes.
- * Replacements are checked atomically while the superseded lease is excluded,
- * then the old storage ownership is released only after the new lease succeeds.
+ * Register a P2P receive, with its two-copy RAM assembly peak, before it accepts
+ * bytes. An incoming file whose identity does not match throws and leaves the
+ * older owners as they are; otherwise the ones it replaces are released here.
  */
 export function admitIncomingStoredFile(options: {
   queueItemId: string;
@@ -114,9 +112,8 @@ export function admitIncomingStoredFile(options: {
   isPreload: boolean;
   sessionId: number;
   totalSize: number;
-  retainedPcmBytes?: number;
 }): void {
-  const { queueItemId, filename, isPreload, sessionId, totalSize, retainedPcmBytes = 0 } = options;
+  const { queueItemId, filename, isPreload, sessionId, totalSize } = options;
   if (
     !queueItemId ||
     !filename ||
@@ -151,11 +148,7 @@ export function admitIncomingStoredFile(options: {
       (entry.owner !== 'storage' && !isResidentAdmissionReferenced(entry))
     );
   });
-  const reservation = reserveEncodedReceiveMemoryWithinBudget(totalSize, {
-    fileName: filename,
-    retainedPcmBytes,
-    excludeReservationIds: replaced.map((entry) => entry.reservation.id),
-  });
+  const reservation = reserveEncodedReceiveMemory(totalSize);
 
   for (const entry of replaced) {
     entry.reservation.release();
@@ -620,56 +613,14 @@ function runStorageCommand(payload: StorageCommand): void {
     }
 
     case 'STORAGE_CLEANUP': {
-      const result = ramCleanup(queueItemId, isPreload, payload.sessionId);
+      ramCleanup(queueItemId, isPreload, payload.sessionId);
       dispatchStorageEvent({
         type: 'STORAGE_CLEANUP_COMPLETE',
         filename,
         queueItemId,
         isPreload,
         sessionId: payload.sessionId,
-        skipped: result.skipped,
       });
-      return;
-    }
-
-    case 'STORAGE_READ': {
-      const chunkIndex = payload.chunkIndex as number;
-      const requestId = payload.requestId;
-      // ramReadChunk is async (slices a Blob → ArrayBuffer). Don't block
-      // the calling microtask; resolve and dispatch when ready.
-      ramReadChunk(queueItemId, isPreload, sessionId, chunkIndex)
-        .then((chunk) => {
-          if (chunk) {
-            dispatchStorageEvent({
-              type: 'STORAGE_READ_COMPLETE',
-              chunk,
-              chunkIndex,
-              filename,
-              queueItemId,
-              requestId,
-              sessionId,
-            });
-          } else {
-            dispatchStorageEvent({
-              type: 'STORAGE_READ_ERROR',
-              error: 'Slot not found',
-              filename,
-              queueItemId,
-              chunkIndex,
-              requestId,
-            });
-          }
-        })
-        .catch((e) => {
-          dispatchStorageEvent({
-            type: 'STORAGE_READ_ERROR',
-            error: (e as Error)?.message ?? String(e),
-            filename,
-            queueItemId,
-            chunkIndex,
-            requestId,
-          });
-        });
       return;
     }
 
@@ -689,15 +640,7 @@ function dispatchStorageEvent(response: StorageEvent): void {
 
 // ─── Helpers ────────────────────────────────────────────────────────
 
-/**
- * Cleanup a stored file by logical filename. Fire-and-forget with a 10 s
- * watchdog — if the cleanup ack doesn't come back in time we log and
- * release the listener so the bus subscription doesn't leak.
- *
- * The watchdog's managed-timer key is prefixed by `p`/`c` (preload vs
- * current pool) and the filename so two simultaneous cleanups for the
- * same logical name on different pools don't share a timer slot.
- */
+/** Remove a stored file. The queued command runs in memory and needs no answer. */
 export function cleanupStoredFile(
   queueItemId: string,
   filename: string,
@@ -706,37 +649,12 @@ export function cleanupStoredFile(
 ): void {
   if (!queueItemId || !filename) return;
 
-  const watchdogName = `cleanup-watchdog-${isPreload ? 'p' : 'c'}-${queueItemId}-${sessionId ?? 'all'}`;
-
-  setManagedTimer(
-    watchdogName,
-    () => {
-      log.warn(`[Storage] Cleanup watchdog: no response for "${filename}" after 10s. Moving on`);
-      unsub();
-    },
-    10_000,
-  );
-
-  const unsub = bus.on(
-    'storage:cleanup-complete',
-    (cleanedQueueItemId: unknown, cleanedSessionId: unknown) => {
-      if (
-        cleanedQueueItemId === queueItemId &&
-        (sessionId === undefined || cleanedSessionId === sessionId)
-      ) {
-        clearManagedTimer(watchdogName);
-        unsub();
-      }
-    },
-  );
-
   postCommand({
     command: 'STORAGE_CLEANUP',
     queueItemId,
     filename,
     isPreload,
     sessionId,
-    instanceId: INSTANCE_ID,
   });
 }
 
@@ -790,10 +708,6 @@ function handleStorageResponse(e: MessageEvent<StorageEvent>): void {
         );
         break;
 
-      case 'STORAGE_READ_COMPLETE':
-        // Reads resolve through readStoredFile; this event needs no bus fanout.
-        break;
-
       case 'STORAGE_WRITE_ERROR':
         log.warn(
           `[Storage] Write error for ${data.filename} chunk ${data.chunkIndex}:`,
@@ -804,14 +718,9 @@ function handleStorageResponse(e: MessageEvent<StorageEvent>): void {
         bus.emit('storage:write-error', data);
         break;
 
-      case 'STORAGE_READ_ERROR':
-        log.error(`[Storage] Read error for ${data.filename}:`, data.error);
-        bus.emit('storage:read-error', data);
-        break;
-
       case 'STORAGE_ERROR': {
         const isPreload = !!data.isPreload;
-        log.error(`[Storage] Worker error: ${data.error} (${data.filename}, code: ${data.code})`);
+        log.error(`[Storage] Error: ${data.error} (${data.filename}, code: ${data.code})`);
         bus.emit('storage:error', data.error || '', data.filename || '');
 
         if (!isPreload) {
@@ -819,8 +728,8 @@ function handleStorageResponse(e: MessageEvent<StorageEvent>): void {
             // File finalization failed — trigger recovery to re-fetch the file
             log.warn('[Storage] Integrity fail. Requesting recovery');
             bus.emit('storage:request-recovery');
-          } else if (data.code === 'START_FAILED' || data.code === 'LOCKED') {
-            // Lock acquisition failed — reset transfer state to prevent stuck loader.
+          } else if (data.code === 'START_FAILED') {
+            // The slot could not be opened — reset transfer state to prevent stuck loader.
             // Check both RECEIVING and PROCESSING: with fast transfers, main thread
             // may detect completion (PROCESSING) before storage reports START_FAILED.
             const transferState = getState('transfer.state');
@@ -828,7 +737,7 @@ function handleStorageResponse(e: MessageEvent<StorageEvent>): void {
               transferState === TRANSFER_STATE.RECEIVING ||
               transferState === TRANSFER_STATE.PROCESSING
             ) {
-              log.warn(`[Storage] Start/lock failed. Resetting stuck ${transferState} state`);
+              log.warn(`[Storage] Start failed. Resetting stuck ${transferState} state`);
               setPlaybackTransferState(TRANSFER_STATE.IDLE);
               showLoader(false);
             }
@@ -860,35 +769,19 @@ function handleStorageResponse(e: MessageEvent<StorageEvent>): void {
         break;
       }
 
-      case 'WORKER_ERROR':
-        log.error(`[Storage] Worker error: ${data.error} (command: ${data.command})`);
-        break;
-
       case 'STORAGE_RESET_COMPLETE':
         log.debug('[Storage] Reset complete');
         break;
 
       case 'STORAGE_CLEANUP_COMPLETE':
-        if (data.skipped) {
-          // The slot is still in use. The fire-and-forget caller has moved on,
-          // so retain it and report the skipped cleanup.
-          log.warn(`[Storage] Cleanup skipped (file still locked): ${data.filename}`);
-        } else {
-          log.debug(`[Storage] Cleanup complete: ${data.filename}`);
-        }
-        bus.emit(
-          'storage:cleanup-complete',
-          data.queueItemId || '',
-          data.sessionId,
-          data.filename || '',
-        );
+        log.debug(`[Storage] Cleanup complete: ${data.filename}`);
         break;
 
       default:
-        log.debug(`[Storage] Unknown worker message: ${data.type}`);
+        log.debug(`[Storage] Unknown event: ${data.type}`);
     }
   } catch (err) {
-    log.error(`[Storage] Worker message handler crashed on ${data.type}:`, err);
+    log.error(`[Storage] Event handler crashed on ${data.type}:`, err);
   }
 }
 

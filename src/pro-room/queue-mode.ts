@@ -1,4 +1,5 @@
 import { proSessionSchema } from '../../cloudflare/pro-room-session-contract.ts';
+import { hasExactKeys } from '../core/room-effects.ts';
 import type { QueueItemId } from '../types/index.ts';
 import { PRO_ROOM_MAX_PLAYLIST_ITEMS, type ProRoomSnapshot } from './contracts.ts';
 import { isProRoomCode } from './room-code.ts';
@@ -25,11 +26,6 @@ export interface ProRoomQueueModeSnapshot {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
-}
-
-function hasExactKeys(value: Record<string, unknown>, expected: readonly string[]): boolean {
-  const actual = Object.keys(value);
-  return actual.length === expected.length && expected.every((key) => actual.includes(key));
 }
 
 function isRevision(value: unknown): value is number {

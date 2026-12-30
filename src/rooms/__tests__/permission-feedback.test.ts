@@ -30,7 +30,6 @@ const CASES = [
   ['effects.control', 'toast.settings_sync_admin_required'],
   ['room.configure', 'toast.host_setting_required'],
   ['system-audio.publish', 'toast.system_audio_owner_required'],
-  ['coordinator.eligible', 'toast.host_setting_required'],
 ] as const satisfies readonly (readonly [RoomCapability, I18nKey])[];
 
 // A PRO room has an owner; a Standard room has a host.
@@ -133,9 +132,6 @@ describe('room permission feedback', () => {
       t('toast.settings_sync_admin_required'),
     );
     expect(roomCapabilityFeedbackMessage('room.configure')).toBe(t('toast.host_setting_required'));
-    expect(roomCapabilityFeedbackMessage('coordinator.eligible')).toBe(
-      t('toast.host_setting_required'),
-    );
 
     showRoomCapabilityRequired('effects.control');
     expect(showToast).toHaveBeenCalledOnce();

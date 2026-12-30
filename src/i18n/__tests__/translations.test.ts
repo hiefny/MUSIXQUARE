@@ -156,7 +156,6 @@ describe('Translation key integrity', () => {
       'pro.claim_retry_message',
       'pro.claim_login_title',
       'pro.claim_login_button',
-      'pro.claim_login_message',
       'pro.claim_popup_blocked_message',
       'pro.claim_existing_account_title',
       'pro.claim_existing_account_message',
@@ -232,8 +231,7 @@ describe('Translation key integrity', () => {
     expect(en['setup.enter_host_code']).toBe('Enter invitation code');
   });
 
-  it('uses the approved Korean signaling health and recovery copy', () => {
-    expect(ko['connect.signaling_healthy']).toBe('연결 서버 정상');
+  it('uses the approved Korean signaling recovery copy', () => {
     expect(ko['connect.signaling_recovering']).toBe('다시 연결 중…');
     expect(ko['connect.signaling_failed']).toBe('연결 복구 실패');
     expect(ko['connect.signaling_recover_action']).toBe('다시 연결');
@@ -253,7 +251,6 @@ describe('Translation key integrity', () => {
       // keeps toast.yt_sync_start.
       ['player.syncing_compact', 'player.syncing_aria'],
       ['player.play_media_compact', 'player.play_media'],
-      ['system_audio.stop_compact', 'system_audio.stop'],
     ] as const;
 
     for (const [locale, dict] of Object.entries(locales)) {
@@ -429,9 +426,6 @@ describe('Translation key integrity', () => {
       'settings.virtual_effects_desc',
       'settings.reverb_desc',
       'settings.eq_desc',
-      'settings.surround_desc',
-      'settings.bass_desc',
-      'settings.exciter_desc',
     ] as const;
     const roleDescriptionKeys = [
       'settings.role_center_desc',
@@ -602,6 +596,18 @@ describe('Translation key integrity', () => {
     expect(ko[key]).toBe('저음이 잘 퍼지는 곳에 놓아 주세요');
   });
 
+  it('calls a room 방 in every Korean text', () => {
+    // Owner decision 2026-12-30. These three speak of a sign-in, of a file
+    // transfer and of what the legal text calls a session.
+    const others = [
+      'account.delete_confirm_message',
+      'toast.session_mismatch',
+      'legal.content_html',
+    ];
+    const keys = Object.entries(ko).flatMap(([key, text]) => (text.includes('세션') ? [key] : []));
+    expect(keys.sort()).toEqual(others.sort());
+  });
+
   it('uses one consistent Korean honorific form for presence messages', () => {
     expect(ko['chat.peer_connected']).toBe('{{name}} 님이 입장했어요');
     expect(ko['chat.peer_disconnected']).toBe('{{name}} 님이 퇴장했어요');
@@ -735,13 +741,11 @@ describe('Translation key integrity', () => {
 
   it('preserves all-caps status labels in scripts that support letter case', () => {
     const caseBearingLocales = { en, de, es, fr, id, italian, nl, pl, ptBr, ru, tr, vi };
-    const keys = ['youtube.tap_to_play', 'chat.system_sender'] as const;
+    const key = 'youtube.tap_to_play';
     const mismatched: string[] = [];
 
     for (const [locale, dict] of Object.entries(caseBearingLocales)) {
-      for (const key of keys) {
-        if (/\p{Ll}/u.test(dict[key])) mismatched.push(`${locale}.${key}: ${dict[key]}`);
-      }
+      if (/\p{Ll}/u.test(dict[key])) mismatched.push(`${locale}.${key}: ${dict[key]}`);
     }
 
     expect(mismatched).toEqual([]);
@@ -990,7 +994,7 @@ describe('Translation key integrity', () => {
       }
     }
 
-    expect(ko['account.stats_sessions_label']).toBe('참여한 세션');
+    expect(ko['account.stats_sessions_label']).toBe('참여한 방');
     expect(ko['account.stats_listening_label']).toBe('감상 시간');
     expect(ko['account.stats_tracks_label']).toBe('재생한 미디어');
     expect(ko['account.stats_hours_minutes_value']).toBe('{{hours}}시간 {{minutes}}분');

@@ -159,7 +159,9 @@ which ones still say the old meaning.
     - A notice is one short line. What needs more goes into a window: the
       reason first, as a noun, then the names it applies to.
     - New Korean text prefers native words: `처음 화면`, not `초기 화면`. A room
-      is `방`, also in `방 나가기`.
+      is `방` in every Korean text, also in one from before (decided
+      2026-12-30). `세션` is left for a sign-in, for the notice about a file
+      transfer and in the legal text, and `translations.test.ts` holds that list.
 
 ---
 

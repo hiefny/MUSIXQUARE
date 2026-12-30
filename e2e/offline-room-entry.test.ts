@@ -59,7 +59,7 @@ const BRIDGE_OPEN_PATH = '/api/standard-signaling/v1/bridge/open';
 /** The Korean texts these screens can show (src/i18n/ko.ts). */
 const KO = {
   networkIssue: '네트워크 연결에 문제가 있어요\n인터넷 연결을 확인해 주세요',
-  sessionCreateFail: '세션을 만들지 못했어요',
+  sessionCreateFail: '방을 만들지 못했어요',
   networkGeneric: '네트워크 오류가 발생했어요',
   proConnectFailed: 'PRO 방에 연결하지 못했어요',
   featureRefreshTitle: '새로고침이 필요해요',

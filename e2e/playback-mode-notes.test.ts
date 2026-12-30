@@ -25,7 +25,7 @@ test('playback notices share typography and only stacked YouTube settings clear 
     desktop.textContent = 'QR 코드 생성 중...';
     const demo = document.createElement('p');
     demo.className = 'demo-session-qr-placeholder';
-    demo.textContent = '세션을 먼저 시작하세요';
+    demo.textContent = '방을 먼저 시작하세요';
     document.getElementById('demo-session-qr')!.replaceChildren(demo);
   });
   const note = page.locator('#youtube-settings-note');

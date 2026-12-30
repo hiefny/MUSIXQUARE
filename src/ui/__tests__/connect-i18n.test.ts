@@ -1196,7 +1196,7 @@ describe('connect i18n refresh', () => {
       setState('network.appRole', 'host');
       setState('network.sessionCode', '123456');
       initConnect();
-      expect(messages()).toEqual(Array(2).fill('세션을 먼저 시작하세요'));
+      expect(messages()).toEqual(Array(2).fill('방을 먼저 시작하세요'));
       setState('setup.sessionStarted', true);
       expect(messages()).toEqual(Array(2).fill('QR 코드 생성 중...'));
       await vi.dynamicImportSettled();

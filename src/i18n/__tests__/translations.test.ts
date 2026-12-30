@@ -596,6 +596,18 @@ describe('Translation key integrity', () => {
     expect(ko[key]).toBe('저음이 잘 퍼지는 곳에 놓아 주세요');
   });
 
+  it('calls a room 방 in every Korean text', () => {
+    // Owner decision 2026-12-30. These three speak of a sign-in, of a file
+    // transfer and of what the legal text calls a session.
+    const others = [
+      'account.delete_confirm_message',
+      'toast.session_mismatch',
+      'legal.content_html',
+    ];
+    const keys = Object.entries(ko).flatMap(([key, text]) => (text.includes('세션') ? [key] : []));
+    expect(keys.sort()).toEqual(others.sort());
+  });
+
   it('uses one consistent Korean honorific form for presence messages', () => {
     expect(ko['chat.peer_connected']).toBe('{{name}} 님이 입장했어요');
     expect(ko['chat.peer_disconnected']).toBe('{{name}} 님이 퇴장했어요');
@@ -982,7 +994,7 @@ describe('Translation key integrity', () => {
       }
     }
 
-    expect(ko['account.stats_sessions_label']).toBe('참여한 세션');
+    expect(ko['account.stats_sessions_label']).toBe('참여한 방');
     expect(ko['account.stats_listening_label']).toBe('감상 시간');
     expect(ko['account.stats_tracks_label']).toBe('재생한 미디어');
     expect(ko['account.stats_hours_minutes_value']).toBe('{{hours}}시간 {{minutes}}분');

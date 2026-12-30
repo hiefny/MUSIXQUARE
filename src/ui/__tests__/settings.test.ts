@@ -7,7 +7,7 @@ import { parse as parseCss, type AtRule, type Rule } from 'postcss';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { showToast } from '../toast.ts';
-import { LANGUAGE_OPTIONS, setLanguageMode, t } from '../../i18n/index.ts';
+import { fetchLanguageAhead, LANGUAGE_OPTIONS, setLanguageMode, t } from '../../i18n/index.ts';
 import { markStandardRoomAuthorityConfirmed } from '../../rooms/authority.ts';
 import { roomCapabilityFeedbackTip } from '../../rooms/permission-feedback.ts';
 import type { DataConnection, RoomContext } from '../../types/index.ts';
@@ -30,6 +30,8 @@ import { __resetModalStackForTests, animateTransition, whenBackSurfaceSettled } 
 const preloadNativeNameGlyphsMock = vi.hoisted(() =>
   vi.fn<(code: string, text: string) => Promise<boolean>>(() => Promise.resolve(true)),
 );
+/** Languages whose name the page can already draw. */
+const drawnNames = vi.hoisted(() => new Set<string>());
 
 vi.mock('../../i18n/locale-fonts.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../i18n/locale-fonts.ts')>();
@@ -38,6 +40,7 @@ vi.mock('../../i18n/locale-fonts.ts', async (importOriginal) => {
     default: {
       ...actual.default,
       preloadNativeNameGlyphs: preloadNativeNameGlyphsMock,
+      drawableNativeNames: () => drawnNames,
     },
   };
 });
@@ -259,6 +262,7 @@ beforeEach(() => {
   resetSettingsSyncAuthorityForTests();
   vi.mocked(showToast).mockClear();
   preloadNativeNameGlyphsMock.mockReset().mockResolvedValue(true);
+  drawnNames.clear();
   // Polyfill matchMedia for jsdom
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
@@ -1529,6 +1533,20 @@ describe('initSettings language controls', () => {
     }
   });
 
+  it('opens with the names the page can draw in their own font, the others waiting for theirs', async () => {
+    drawnNames.add('ko');
+    installLanguageSettingsDom();
+    initSettings();
+    await vi.dynamicImportSettled();
+
+    openLanguageDialog();
+
+    // Before the first picture of the window, not a moment later.
+    const waits = (code: string): boolean =>
+      document.querySelector(`.language-option[data-lang="${code}"] .is-font-waiting`) !== null;
+    expect([waits('ko'), waits('ja')]).toEqual([false, true]);
+  });
+
   it.each(['pointerdown', 'focus'])(
     'readies the languages around the chosen one on %s, before the dialog opens',
     async (intent) => {
@@ -1563,19 +1581,27 @@ describe('initSettings language controls', () => {
     });
   });
 
-  it('asks for no more names once the dialog has closed', async () => {
+  it('asks for no more names once the dialog has closed and its button has the focus again', async () => {
     const arrivals: ((loaded: boolean) => void)[] = [];
     preloadNativeNameGlyphsMock.mockImplementation(
       () => new Promise((resolve) => arrivals.push(resolve)),
     );
     installLanguageSettingsDom();
     initSettings();
-    document.getElementById('btn-language-select')?.click();
+    const trigger = document.getElementById('btn-language-select')!;
+    trigger.focus();
+    trigger.click();
     await vi.waitFor(() => expect(arrivals.length).toBeGreaterThan(0));
+    // The names around this one have not been asked for.
+    document.querySelector<HTMLElement>('.language-option[data-lang="ml"]')?.click();
+    await vi.waitFor(() => expect(document.documentElement.lang).toBe('ml-IN'));
     const asked = arrivals.length;
 
     document.getElementById('btn-language-dialog-done')?.click();
+    expect(document.activeElement).toBe(trigger);
     arrivals.forEach((arrive) => arrive(true));
+    // Rows readied now would ask for their words first.
+    await vi.dynamicImportSettled();
     await new Promise<void>((resolve) => setTimeout(resolve, 20));
 
     expect(arrivals).toHaveLength(asked);
@@ -1591,14 +1617,53 @@ describe('initSettings language controls', () => {
     document.getElementById('btn-language-select')?.click();
     await vi.waitFor(() => expect(arrivals).toHaveLength(1));
 
+    const asked = (): number => preloadNativeNameGlyphsMock.mock.calls.length;
+    const askedAtThePress = asked();
+    let askedAtTheChange = -1;
+    bus.once('i18n:changed', () => {
+      askedAtTheChange = asked();
+    });
     document.querySelector<HTMLElement>('.language-option[data-lang="ml"]')?.click();
     arrivals[0]!(true);
 
-    await vi.waitFor(() =>
-      expect(preloadNativeNameGlyphsMock).toHaveBeenCalledTimes(NAMES_WITH_THEIR_OWN_FONT.length),
-    );
+    await vi.waitFor(() => expect(asked()).toBe(NAMES_WITH_THEIR_OWN_FONT.length));
     expect(document.documentElement.lang).toBe('ml-IN');
+    expect(askedAtTheChange).toBe(askedAtThePress);
   });
+
+  it.each([
+    ['a language in the list', '.language-option[data-lang="en"]', 'en'],
+    ['the system language', '#btn-language-system', 'ja'],
+  ])(
+    'marks %s at the press and changes the words once the mark is seen moving',
+    async (_name, pressed, shown) => {
+      const time = /--color-change: ([\d.]+)s ease;/u.exec(readFileSync('css/style.css', 'utf8'));
+      const halfway = (Number(time?.[1]) * 1000) / 2;
+      vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('ja-JP');
+      vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['ja-JP']);
+      setLanguageMode('ko');
+      await vi.waitFor(() => expect(document.documentElement.lang).toBe('ko'));
+      await fetchLanguageAhead('ja');
+      installLanguageSettingsDom();
+      initSettings();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame'] });
+      try {
+        document.querySelector<HTMLElement>(pressed)!.click();
+        expect(document.querySelector(pressed)?.classList.contains('active')).toBe(true);
+        // The time runs once a frame has drawn the mark.
+        for (let frame = 0; frame < 2; frame += 1) {
+          vi.advanceTimersToNextFrame();
+          await vi.advanceTimersByTimeAsync(0);
+        }
+        await vi.advanceTimersByTimeAsync(halfway - 1);
+        expect(document.documentElement.lang).toBe('ko');
+        await vi.advanceTimersByTimeAsync(1);
+        expect(document.documentElement.lang).toBe(shown);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it('switches between explicit selection and system language mode', () => {
     installLanguageSettingsDom();

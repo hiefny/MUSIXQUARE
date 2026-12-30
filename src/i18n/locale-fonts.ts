@@ -1027,6 +1027,10 @@ function preloadSheetGlyphs(id: AppFontSheetId, text: string): Promise<boolean> 
   return tracked;
 }
 
+function nativeNameSheet(code: LanguageCode): AppFontSheetId {
+  return SCRIPT_FONT_SHEET_BY_LANGUAGE[code] ?? 'font-inter';
+}
+
 /**
  * Warm a language's native name (the language picker) in the face that draws
  * its script: Inter for Latin, Cyrillic and Greek names, the script's own
@@ -1034,7 +1038,32 @@ function preloadSheetGlyphs(id: AppFontSheetId, text: string): Promise<boolean> 
  */
 function preloadNativeNameGlyphs(code: LanguageCode, nativeName: string): Promise<boolean> {
   start();
-  return preloadSheetGlyphs(SCRIPT_FONT_SHEET_BY_LANGUAGE[code] ?? 'font-inter', nativeName);
+  return preloadSheetGlyphs(nativeNameSheet(code), nativeName);
+}
+
+/**
+ * Which of these native names the page can already draw, each in that face.
+ * Asks the faces themselves: document.fonts.check() also says yes to a family
+ * the device has installed.
+ */
+function drawableNativeNames(names: ReadonlyMap<LanguageCode, string>): ReadonlySet<LanguageCode> {
+  const drawable = new Set<LanguageCode>();
+  const loadedRanges = new Map<AppFontSheetId, string[]>();
+  try {
+    for (const face of document.fonts) {
+      const id = face.status === 'loaded' ? FAMILY_SHEET.get(faceFamily(face)) : undefined;
+      if (id) loadedRanges.set(id, [...(loadedRanges.get(id) ?? []), face.unicodeRange]);
+    }
+  } catch {
+    return drawable;
+  }
+  for (const [code, name] of names) {
+    const ranges = loadedRanges.get(nativeNameSheet(code)) ?? [];
+    const drawn = (letter: string): boolean =>
+      ranges.some((range) => rangeHolds(range, letter.codePointAt(0)!));
+    if (Array.from(name.replace(/\s/gu, '')).every(drawn)) drawable.add(code);
+  }
+  return drawable;
 }
 
 // ─── E2E test hook ──────────────────────────────────────────────────
@@ -1057,6 +1086,10 @@ if (typeof window !== 'undefined' && _shouldExposeTestHooks) {
   window.__MUSIXQUARE_FONTS_SETTLED__ = settled;
 }
 
-const localeFontRuntime = Object.freeze({ loadLanguageFonts, preloadNativeNameGlyphs });
+const localeFontRuntime = Object.freeze({
+  loadLanguageFonts,
+  preloadNativeNameGlyphs,
+  drawableNativeNames,
+});
 
 export default localeFontRuntime;

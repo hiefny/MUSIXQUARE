@@ -15,7 +15,8 @@ test('a failed locale module recovers through public re-selection without reload
   // On data saver the open window fetches no language ahead: every request
   // counted here comes from a press.
   await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
+    const connection = Object.assign(new EventTarget(), { saveData: true });
+    Object.defineProperty(navigator, 'connection', { value: connection });
   });
   page.on('request', (request) => {
     if (/\/locale-recovery-ja-[^/]+\.json$/u.test(request.url()))

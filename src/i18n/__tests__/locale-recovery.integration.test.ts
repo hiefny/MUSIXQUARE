@@ -71,6 +71,49 @@ describe('locale recovery after a cached module failure', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    { module: 'still has not come', arrives: false, requests: 1 },
+    { module: 'has come meanwhile', arrives: true, requests: 0 },
+  ])(
+    'goes on without a module fetched ahead that hangs; picking it when it $module asks for the data $requests time(s)',
+    async ({ arrives, requests }) => {
+      let deliver!: () => void;
+      vi.doMock('../ja.ts', async () => {
+        await new Promise<void>((resolve) => {
+          deliver = resolve;
+        });
+        return { default: ja, pluralMessages: {} };
+      });
+      const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => body() });
+      vi.stubGlobal('fetch', fetch);
+      localStorage.setItem('musixquare-lang', 'en');
+      const { initI18n, fetchLanguageAhead, setLanguageMode, t } = await import('../index.ts');
+      await initI18n();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const ahead = vi.fn();
+        fetchLanguageAhead('ja').then(ahead, ahead);
+        await vi.advanceTimersByTimeAsync(7_900);
+        expect(ahead).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(100);
+        expect(ahead).toHaveBeenCalledExactlyOnceWith(undefined);
+        // Asked for ahead again, it keeps nobody waiting.
+        await fetchLanguageAhead('ja');
+      } finally {
+        vi.useRealTimers();
+      }
+      if (arrives) {
+        deliver();
+        await vi.dynamicImportSettled();
+      }
+      expect(document.documentElement.lang).toBe('en');
+      setLanguageMode('ja');
+      await vi.waitFor(() => expect(document.documentElement.lang).toBe('ja'));
+      expect(t('setup.host_button')).toBe(ja['setup.host_button']);
+      expect(fetch).toHaveBeenCalledTimes(requests);
+    },
+  );
+
   it('does not let an old recovery response overwrite a newer language choice', async () => {
     let release!: (value: unknown) => void;
     const fetch = vi.fn(

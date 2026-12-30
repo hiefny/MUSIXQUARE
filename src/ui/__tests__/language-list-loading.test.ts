@@ -9,6 +9,16 @@ const asked = vi.hoisted((): string[] => []);
 /** Ends each request still on its way: `settle('words ja')`, `settle('font ja', false)`. */
 const onTheirWay = vi.hoisted(() => new Map<string, (arrived: boolean) => void>());
 const language = vi.hoisted(() => ({ loading: false, mayFetchAhead: true }));
+/** Languages whose name the page can already draw. */
+const drawn = vi.hoisted(() => new Set<string>());
+/** What the browser calls when the size of an element changes. */
+const sizeReports = vi.hoisted(() => {
+  const reports = new Map<Element, () => void>();
+  globalThis.ResizeObserver = function (report: () => void) {
+    return { observe: (target: Element) => reports.set(target, report) };
+  } as unknown as typeof ResizeObserver;
+  return reports;
+});
 
 vi.mock('../../i18n/index.ts', () => ({
   isLanguageLoading: () => language.loading,
@@ -16,13 +26,18 @@ vi.mock('../../i18n/index.ts', () => ({
 }));
 vi.mock('../../core/fetch-ahead.ts', () => ({ mayFetchAhead: () => language.mayFetchAhead }));
 vi.mock('../../i18n/locale-fonts.ts', () => ({
-  default: { preloadNativeNameGlyphs: (code: string) => request(`font ${code}`) },
+  default: {
+    preloadNativeNameGlyphs: (code: string) => request(`font ${code}`),
+    drawableNativeNames: (names: ReadonlyMap<string, string>) =>
+      new Set([...names.keys()].filter((code) => drawn.has(code))),
+  },
 }));
 
 import {
   bindLanguageList,
   expectLanguageList,
   hideLanguageList,
+  readyRowsInView,
   readyRowsInViewAtRest,
   showLanguageList,
 } from '../language-list-loading.ts';
@@ -63,16 +78,21 @@ const NAMES: readonly (readonly [string, string])[] = [
   ['bg', 'Български'],
 ];
 const ROW_HEIGHT = 50;
-/** Three rows show at a time. */
-const VIEW_HEIGHT = 3 * ROW_HEIGHT;
 
 let list: HTMLElement;
+let rowsInView: number;
 
 const waiting = (): (string | undefined)[] =>
   Array.from(
     list.querySelectorAll<HTMLElement>('.is-font-waiting'),
     (name) => name.closest<HTMLElement>('.language-option')!.dataset.lang,
   );
+
+/** What a press on the window's button does. */
+function openWindow(): void {
+  showLanguageList();
+  readyRowsInView();
+}
 
 function scrollTo(row: number): void {
   list.scrollTop = row * ROW_HEIGHT;
@@ -83,13 +103,15 @@ beforeEach(() => {
   vi.useFakeTimers();
   asked.length = 0;
   onTheirWay.clear();
+  drawn.clear();
+  rowsInView = 3;
   Object.assign(language, { loading: false, mayFetchAhead: true });
   document.body.innerHTML = `<div id="list">${NAMES.map(
     ([code, name]) =>
       `<button class="language-option" data-lang="${code}"><span class="language-option-native">${name}</span></button>`,
   ).join('')}</div>`;
   list = document.getElementById('list')!;
-  list.getBoundingClientRect = () => new DOMRect(0, 0, 300, VIEW_HEIGHT);
+  list.getBoundingClientRect = () => new DOMRect(0, 0, 300, rowsInView * ROW_HEIGHT);
   list.querySelectorAll<HTMLElement>('.language-option').forEach((option, index) => {
     option.getBoundingClientRect = () =>
       new DOMRect(0, index * ROW_HEIGHT - list.scrollTop, 300, ROW_HEIGHT);
@@ -111,7 +133,7 @@ describe('what the language window downloads', () => {
   });
 
   it('takes the words in view first, then the names in view, then the others in groups that grow', async () => {
-    showLanguageList();
+    openWindow();
     expect(asked.splice(0)).toEqual(['words en', 'words ko', 'words ja']);
 
     await settle(['words en', 'words ko']);
@@ -137,7 +159,7 @@ describe('what the language window downloads', () => {
   });
 
   it('keeps the groups small while they come slowly', async () => {
-    showLanguageList();
+    openWindow();
     await settle(['words en', 'words ko', 'words ja']);
     await vi.advanceTimersByTimeAsync(1_200);
     asked.length = 0;
@@ -149,7 +171,7 @@ describe('what the language window downloads', () => {
   });
 
   it('takes the rows a scroll brought into view, once it has come to rest, before the others', async () => {
-    showLanguageList();
+    openWindow();
     await settle(['words en', 'words ko', 'words ja']);
     asked.length = 0;
     scrollTo(4);
@@ -163,8 +185,33 @@ describe('what the language window downloads', () => {
     expect(asked).toEqual(['font ta', 'font ar', 'font he']);
   });
 
+  it('takes the words of one view at a time, and after them those of the rows then in view', async () => {
+    openWindow();
+    expect(asked.splice(0)).toEqual(['words en', 'words ko', 'words ja']);
+    scrollTo(4);
+    await vi.advanceTimersByTimeAsync(150);
+    scrollTo(8);
+    await vi.advanceTimersByTimeAsync(150);
+    await settle(['words en', 'words ko']);
+    expect(asked).toEqual([]);
+    await settle(['words ja']);
+    expect(asked).toEqual(['words ta', 'words ar', 'words he']);
+  });
+
+  it('keeps the fonts of the rows a scroll brought into view behind their words', async () => {
+    openWindow();
+    await settle(['words en', 'words ko', 'words ja']);
+    scrollTo(8);
+    await vi.advanceTimersByTimeAsync(150);
+    asked.length = 0;
+    await settle(['font ko', 'font ja']);
+    expect(asked).toEqual([]);
+    await settle(['words ta', 'words ar', 'words he']);
+    expect(asked).toEqual(['font ta', 'font ar', 'font he']);
+  });
+
   it('asks for nothing while a pressed language is on its way, and goes on after it', async () => {
-    showLanguageList();
+    openWindow();
     await settle(['words en', 'words ko', 'words ja']);
     asked.length = 0;
     language.loading = true;
@@ -191,7 +238,7 @@ describe('what the language window downloads', () => {
   });
 
   it('asks for nothing more once the window has closed, and goes on when it opens again', async () => {
-    showLanguageList();
+    openWindow();
     await settle(['words en', 'words ko', 'words ja']);
     asked.length = 0;
     scrollTo(4);
@@ -201,27 +248,63 @@ describe('what the language window downloads', () => {
     expect(asked).toEqual([]);
 
     list.scrollTop = 0;
-    showLanguageList();
+    openWindow();
     await settle(['words en', 'words ko', 'words ja']);
     expect(asked.slice(3)).toEqual(['font ru', 'font th']);
   });
 
   it('asks again for a name whose font did not come at the next opening, not before', async () => {
-    showLanguageList();
+    openWindow();
     await settle(['words en', 'words ko', 'words ja']);
     await settle(['font ko']);
     await settle(['font ja'], false);
     expect(asked.filter((name) => name === 'font ja')).toHaveLength(1);
     hideLanguageList();
     asked.length = 0;
-    showLanguageList();
+    openWindow();
     await settle(['words en', 'words ko', 'words ja']);
     expect(asked.slice(3)).toEqual(['font ja']);
   });
 
+  it('never makes a name wait that the page can already draw', async () => {
+    drawn.add('ko').add('uk');
+    await settled();
+    // At once: the window's first picture shows them in the app's font.
+    showLanguageList();
+    expect(waiting()).toEqual(['ja', 'ru', 'th', 'hi', 'bn', 'ta', 'ar', 'he', 'el', 'bg']);
+    readyRowsInView();
+    expect(asked.splice(0)).toEqual(['words en', 'words ko', 'words ja']);
+    await settle(['words en', 'words ko', 'words ja']);
+    expect(asked).toEqual(['font ja']);
+  });
+
+  it('readies the rows a new size of the list brings into view, while the window is open', async () => {
+    sizeReports.get(list)?.();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(asked).toEqual([]);
+
+    openWindow();
+    await settle(['words en', 'words ko', 'words ja']);
+    asked.length = 0;
+    rowsInView = 5;
+    sizeReports.get(list)?.();
+    await vi.advanceTimersByTimeAsync(150);
+    expect(asked).toEqual(['words en', 'words ko', 'words ja', 'words es', 'words ru']);
+  });
+
+  it('expects nothing when its button takes the focus back from the open window', async () => {
+    openWindow();
+    await settle(['words en', 'words ko', 'words ja']);
+    asked.length = 0;
+    expectLanguageList('hi' as LanguageCode);
+    hideLanguageList();
+    await settle(['font ko', 'font ja']);
+    expect(asked).toEqual([]);
+  });
+
   it('leaves the words until a press where files may not be fetched ahead', async () => {
     language.mayFetchAhead = false;
-    showLanguageList();
+    openWindow();
     await settled();
     expect(asked).toEqual(['font ko', 'font ja']);
   });

@@ -280,7 +280,8 @@ check(
 
 // Text takes its family from the app's stacks (--font-sans and the stacks
 // it is built from) or inherits it. A literal family list is allowed only
-// where text is not the app's own or user content, as recorded here.
+// where text is not the app's own or user content, or still waits for its
+// font, as recorded here.
 const LITERAL_FONT_FAMILY_RULES: Readonly<Record<string, string>> = {
   '.account-google-button': "Google's sign-in button follows Google's branding rules",
   '.language-option-native.is-font-waiting':

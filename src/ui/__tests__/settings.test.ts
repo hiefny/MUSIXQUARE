@@ -7,7 +7,8 @@ import { parse as parseCss, type AtRule, type Rule } from 'postcss';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { showToast } from '../toast.ts';
-import { LANGUAGE_OPTIONS, setLanguageMode, t } from '../../i18n/index.ts';
+import { fetchLanguageAhead, LANGUAGE_OPTIONS, setLanguageMode, t } from '../../i18n/index.ts';
+import { LANGUAGE_WINDOW_KEYS, LANGUAGE_WINDOW_WORDS } from '../../i18n/language-window-words.ts';
 import { markStandardRoomAuthorityConfirmed } from '../../rooms/authority.ts';
 import { roomCapabilityFeedbackTip } from '../../rooms/permission-feedback.ts';
 import type { DataConnection, RoomContext } from '../../types/index.ts';
@@ -30,6 +31,8 @@ import { __resetModalStackForTests, animateTransition, whenBackSurfaceSettled } 
 const preloadNativeNameGlyphsMock = vi.hoisted(() =>
   vi.fn<(code: string, text: string) => Promise<boolean>>(() => Promise.resolve(true)),
 );
+/** Languages whose name the page can already draw. */
+const drawnNames = vi.hoisted(() => new Set<string>());
 
 vi.mock('../../i18n/locale-fonts.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../i18n/locale-fonts.ts')>();
@@ -38,6 +41,7 @@ vi.mock('../../i18n/locale-fonts.ts', async (importOriginal) => {
     default: {
       ...actual.default,
       preloadNativeNameGlyphs: preloadNativeNameGlyphsMock,
+      drawableNativeNames: () => drawnNames,
     },
   };
 });
@@ -259,6 +263,7 @@ beforeEach(() => {
   resetSettingsSyncAuthorityForTests();
   vi.mocked(showToast).mockClear();
   preloadNativeNameGlyphsMock.mockReset().mockResolvedValue(true);
+  drawnNames.clear();
   // Polyfill matchMedia for jsdom
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
@@ -1333,6 +1338,11 @@ describe('hidden settings device list removal', () => {
 });
 
 describe('initSettings language controls', () => {
+  /** The names that the Latin face, always loaded, does not draw. */
+  const NAMES_WITH_THEIR_OWN_FONT = LANGUAGE_OPTIONS.filter(({ nativeName }) =>
+    /[^\u0020-\u00ff]/u.test(nativeName),
+  ).map(({ code, nativeName }) => [code, nativeName]);
+
   it('does not preload hidden language-picker fonts during settings initialization', () => {
     installLanguageSettingsDom();
     initSettings();
@@ -1441,6 +1451,53 @@ describe('initSettings language controls', () => {
     expect(translateLink()?.rel).toBe('noopener noreferrer');
   });
 
+  it('says the pressed language in the whole window at once, with a ring until the page has it', async () => {
+    initTranslateLink(['ko-KR'], 'ko');
+    const dialog = document.querySelector('.language-dialog')!;
+    dialog.querySelector('.dialog-title')!.setAttribute('data-i18n', LANGUAGE_WINDOW_KEYS[0]);
+    dialog.querySelector('.dialog-primary')!.setAttribute('data-i18n', LANGUAGE_WINDOW_KEYS[1]);
+    const words = () =>
+      LANGUAGE_WINDOW_KEYS.map((key) => dialog.querySelector(`[data-i18n="${key}"]`)!.textContent);
+    const row = (code: string) =>
+      dialog.querySelector<HTMLElement>(`.language-option[data-lang="${code}"]`)!;
+    const onItsWay = () =>
+      Array.from(
+        dialog.querySelectorAll<HTMLElement>('.language-option.active[aria-busy="true"]'),
+        ({ dataset }) => dataset.lang,
+      );
+    // No test before this one has loaded this language, which the App does not know yet.
+    await import('../../i18n/sv.ts');
+    openLanguageDialog();
+    await vi.dynamicImportSettled();
+    expect(onItsWay()).toEqual([]);
+
+    row('sv').click();
+    expect(document.documentElement.lang).toBe('ko');
+    expect(words()).toEqual(LANGUAGE_WINDOW_WORDS['sv']);
+    expect(translateLink()?.getAttribute('href')).toBe('/translate?locale=sv');
+    expect(onItsWay()).toEqual(['sv']);
+    expect(
+      row('sv').querySelectorAll('.language-option-check .language-option-ring > *'),
+    ).toHaveLength(1);
+
+    await vi.waitFor(() => expect(document.documentElement.lang).toBe('sv-SE'));
+    expect(words()).toEqual(LANGUAGE_WINDOW_WORDS['sv']);
+    expect(dialog.querySelector('[data-i18n][lang]')).toBeNull();
+    expect(onItsWay()).toEqual([]);
+
+    // The one on screen is on no way: neither pressed again nor pressed after another.
+    row('sv').click();
+    expect(onItsWay()).toEqual([]);
+    row('ko').click();
+    expect(onItsWay()).toEqual(['ko']);
+    expect(words()).toEqual(LANGUAGE_WINDOW_WORDS.ko);
+    const changed = new Promise((resolve) => bus.once('i18n:changed', resolve));
+    row('sv').click();
+    expect(onItsWay()).toEqual([]);
+    expect(words()).toEqual(LANGUAGE_WINDOW_WORDS['sv']);
+    expect(await changed).toBe('sv');
+  });
+
   it('gives the translation link inside the help text the same address', async () => {
     initTranslateLink(['ko-KR'], 'ja');
     document.body.insertAdjacentHTML(
@@ -1496,8 +1553,11 @@ describe('initSettings language controls', () => {
         .querySelector<HTMLElement>('.language-option[data-lang="ko"]')
         ?.getAttribute('aria-pressed'),
     ).toBe('true');
+    // Each name in the face that draws its script.
     await vi.waitFor(() =>
-      expect(preloadNativeNameGlyphsMock).toHaveBeenCalledTimes(LANGUAGE_OPTIONS.length),
+      expect(preloadNativeNameGlyphsMock.mock.calls.toSorted()).toEqual(
+        NAMES_WITH_THEIR_OWN_FONT.toSorted(),
+      ),
     );
   });
 
@@ -1521,69 +1581,38 @@ describe('initSettings language controls', () => {
     }
   });
 
-  it('warms every native name in its own face on pointer intent before opening', async () => {
+  it('opens with the names the page can draw in their own font, the others waiting for theirs', async () => {
+    drawnNames.add('ko');
     installLanguageSettingsDom();
     initSettings();
-    const trigger = document.getElementById('btn-language-select')!;
-
-    trigger.dispatchEvent(new Event('pointerdown'));
-
-    expect(document.getElementById('language-dialog-overlay')?.classList.contains('show')).toBe(
-      false,
-    );
-    // Every language, Latin, Cyrillic and Greek names included: the font
-    // owner maps each to the face that draws its script.
-    await vi.waitFor(() =>
-      expect(preloadNativeNameGlyphsMock.mock.calls).toEqual(
-        LANGUAGE_OPTIONS.map(({ code, nativeName }) => [code, nativeName]),
-      ),
-    );
-
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    trigger.focus();
-    trigger.click();
     await vi.dynamicImportSettled();
 
-    expect(preloadNativeNameGlyphsMock).toHaveBeenCalledTimes(LANGUAGE_OPTIONS.length);
-    expect(document.getElementById('language-dialog-overlay')?.classList.contains('show')).toBe(
-      true,
-    );
+    openLanguageDialog();
+
+    // Before the first picture of the window, not a moment later.
+    const waits = (code: string): boolean =>
+      document.querySelector(`.language-option[data-lang="${code}"] .is-font-waiting`) !== null;
+    expect([waits('ko'), waits('ja')]).toEqual([false, true]);
   });
 
-  it('preloads from keyboard focus without opening the dialog', async () => {
-    installLanguageSettingsDom();
-    initSettings();
+  it.each(['pointerdown', 'focus'])(
+    'readies the languages around the chosen one on %s, before the dialog opens',
+    async (intent) => {
+      installLanguageSettingsDom();
+      initSettings();
 
-    document.getElementById('btn-language-select')?.focus();
+      document.getElementById('btn-language-select')?.dispatchEvent(new Event(intent));
 
-    await vi.waitFor(() =>
-      expect(preloadNativeNameGlyphsMock).toHaveBeenCalledTimes(LANGUAGE_OPTIONS.length),
-    );
-    expect(document.getElementById('language-dialog-overlay')?.classList.contains('show')).toBe(
-      false,
-    );
-  });
-
-  it('retries a false preload result on the next language-picker intent', async () => {
-    preloadNativeNameGlyphsMock.mockResolvedValue(false);
-    installLanguageSettingsDom();
-    initSettings();
-    const trigger = document.getElementById('btn-language-select')!;
-
-    trigger.dispatchEvent(new Event('pointerdown'));
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    const languageCount = LANGUAGE_OPTIONS.length;
-    expect(preloadNativeNameGlyphsMock).toHaveBeenCalledTimes(languageCount);
-
-    preloadNativeNameGlyphsMock.mockResolvedValue(true);
-    trigger.focus();
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    expect(preloadNativeNameGlyphsMock).toHaveBeenCalledTimes(languageCount * 2);
-
-    trigger.click();
-    await vi.dynamicImportSettled();
-    expect(preloadNativeNameGlyphsMock).toHaveBeenCalledTimes(languageCount * 2);
-  });
+      await vi.waitFor(() =>
+        expect(preloadNativeNameGlyphsMock.mock.calls).toEqual(
+          NAMES_WITH_THEIR_OWN_FONT.slice(0, 4),
+        ),
+      );
+      expect(document.getElementById('language-dialog-overlay')?.classList.contains('show')).toBe(
+        false,
+      );
+    },
+  );
 
   it('keeps the dialog responsive when a glyph preload fails', async () => {
     preloadNativeNameGlyphsMock.mockRejectedValue(new Error('offline'));
@@ -1596,9 +1625,93 @@ describe('initSettings language controls', () => {
       true,
     );
     await vi.waitFor(() => {
-      expect(preloadNativeNameGlyphsMock).toHaveBeenCalledTimes(LANGUAGE_OPTIONS.length);
+      expect(preloadNativeNameGlyphsMock).toHaveBeenCalledTimes(NAMES_WITH_THEIR_OWN_FONT.length);
     });
   });
+
+  it('asks for no more names once the dialog has closed and its button has the focus again', async () => {
+    const arrivals: ((loaded: boolean) => void)[] = [];
+    preloadNativeNameGlyphsMock.mockImplementation(
+      () => new Promise((resolve) => arrivals.push(resolve)),
+    );
+    installLanguageSettingsDom();
+    initSettings();
+    const trigger = document.getElementById('btn-language-select')!;
+    trigger.focus();
+    trigger.click();
+    await vi.waitFor(() => expect(arrivals.length).toBeGreaterThan(0));
+    // The names around this one have not been asked for.
+    document.querySelector<HTMLElement>('.language-option[data-lang="ml"]')?.click();
+    await vi.waitFor(() => expect(document.documentElement.lang).toBe('ml-IN'));
+    const asked = arrivals.length;
+
+    document.getElementById('btn-language-dialog-done')?.click();
+    expect(document.activeElement).toBe(trigger);
+    arrivals.forEach((arrive) => arrive(true));
+    // Rows readied now would ask for their words first.
+    await vi.dynamicImportSettled();
+    await new Promise<void>((resolve) => setTimeout(resolve, 20));
+
+    expect(arrivals).toHaveLength(asked);
+  });
+
+  it('goes on with the names after a language change that held them back', async () => {
+    const arrivals: ((loaded: boolean) => void)[] = [];
+    preloadNativeNameGlyphsMock.mockImplementationOnce(
+      () => new Promise((resolve) => arrivals.push(resolve)),
+    );
+    installLanguageSettingsDom();
+    initSettings();
+    document.getElementById('btn-language-select')?.click();
+    await vi.waitFor(() => expect(arrivals).toHaveLength(1));
+
+    const asked = (): number => preloadNativeNameGlyphsMock.mock.calls.length;
+    const askedAtThePress = asked();
+    let askedAtTheChange = -1;
+    bus.once('i18n:changed', () => {
+      askedAtTheChange = asked();
+    });
+    document.querySelector<HTMLElement>('.language-option[data-lang="ml"]')?.click();
+    arrivals[0]!(true);
+
+    await vi.waitFor(() => expect(asked()).toBe(NAMES_WITH_THEIR_OWN_FONT.length));
+    expect(document.documentElement.lang).toBe('ml-IN');
+    expect(askedAtTheChange).toBe(askedAtThePress);
+  });
+
+  it.each([
+    ['a language in the list', '.language-option[data-lang="en"]', 'en'],
+    ['the system language', '#btn-language-system', 'ja'],
+  ])(
+    'marks %s at the press and changes the words once the mark is seen moving',
+    async (_name, pressed, shown) => {
+      const time = /--color-change: ([\d.]+)s ease;/u.exec(readFileSync('css/style.css', 'utf8'));
+      const halfway = (Number(time?.[1]) * 1000) / 2;
+      vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('ja-JP');
+      vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['ja-JP']);
+      setLanguageMode('ko');
+      await vi.waitFor(() => expect(document.documentElement.lang).toBe('ko'));
+      await fetchLanguageAhead('ja');
+      installLanguageSettingsDom();
+      initSettings();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame'] });
+      try {
+        document.querySelector<HTMLElement>(pressed)!.click();
+        expect(document.querySelector(pressed)?.classList.contains('active')).toBe(true);
+        // The time runs once a frame has drawn the mark.
+        for (let frame = 0; frame < 2; frame += 1) {
+          vi.advanceTimersToNextFrame();
+          await vi.advanceTimersByTimeAsync(0);
+        }
+        await vi.advanceTimersByTimeAsync(halfway - 1);
+        expect(document.documentElement.lang).toBe('ko');
+        await vi.advanceTimersByTimeAsync(1);
+        expect(document.documentElement.lang).toBe(shown);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it('switches between explicit selection and system language mode', () => {
     installLanguageSettingsDom();

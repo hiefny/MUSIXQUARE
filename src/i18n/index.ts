@@ -216,13 +216,35 @@ export function getSelectedLanguage(): LanguageCode {
   return _applying ? _resolved : getDisplayedLanguage();
 }
 
+/** Whether the language asked for is still on its way to the screen, which shows another. */
+export function isLanguageLoading(): boolean {
+  return _applying && _resolved !== _displayed;
+}
+
 /**
- * The translation page opened on the displayed language. When that page would
- * pick the same language from the browser, the address stays queryless so the
- * analytics loader counts the visit.
+ * Fetch a language's words before anyone asks for it, so that choosing it shows
+ * them at once. This only fills the browser's module cache: nothing is shown,
+ * kept or retried here, and choosing the language loads it as usual. Settles
+ * once they have come, failed or taken too long. Choosing a language whose
+ * request still hangs would only join it, so that asks for the recovery data at
+ * once.
  */
-export function translateEntryPath(): string {
-  const code = getDisplayedLanguage();
+export async function fetchLanguageAhead(code: LanguageCode): Promise<void> {
+  if (_dicts[code] || _stalledLocales.has(code)) return;
+  const settled = _localeLoaders[code]?.()
+    .catch(() => undefined)
+    .then(() => _stalledLocales.delete(code));
+  if (settled && !(await _settlesWithin(settled, LOCALE_LOAD_TIMEOUT_MS))) {
+    _stalledLocales.add(code);
+  }
+}
+
+/**
+ * The translation page opened on a language, the displayed one unless another
+ * is named. When that page would pick the same language from the browser, the
+ * address stays queryless so the analytics loader counts the visit.
+ */
+export function translateEntryPath(code = getDisplayedLanguage()): string {
   return code === _resolveSystem() ? '/translate' : `/translate?locale=${encodeURIComponent(code)}`;
 }
 
@@ -234,9 +256,11 @@ export function getLanguageMode(): LanguageMode {
 /**
  * Switch language mode as the user's choice. Persists to localStorage and
  * retranslates DOM; the language on screen stays when the new one cannot load.
+ * A picker that marks the choice says how long its mark is to be seen moving
+ * before the words change.
  */
-export function setLanguageMode(mode: string): void {
-  _setLanguageMode(mode)
+export function setLanguageMode(mode: string, markMs = 0): void {
+  _setLanguageMode(mode, markMs)
     .then((shown) => {
       if (!shown) bus.emit('ui:show-toast', t('toast.language_load_failed'));
     })
@@ -285,7 +309,7 @@ export function synchronizeCurrentLocalizedAppHead(): void {
 }
 
 /** Resolves false when the language could not be loaded and is still the one asked for. */
-async function _setLanguageMode(mode: string): Promise<boolean> {
+async function _setLanguageMode(mode: string, markMs = 0): Promise<boolean> {
   const normalizedMode = _normalizeLanguageMode(mode);
   const resolved = normalizedMode === 'system' ? _resolveSystem() : normalizedMode;
   _mode = normalizedMode;
@@ -298,15 +322,15 @@ async function _setLanguageMode(mode: string): Promise<boolean> {
   }
 
   if (updateLocalizedAppPath(resolved) === 'navigating') return true;
-  await _presentLanguage(resolved);
+  await _presentLanguage(resolved, markMs);
   return _resolved !== resolved || Boolean(_dicts[resolved]);
 }
 
 /** Show a language and give an explicit locale entry that language's page metadata. */
-async function _presentLanguage(resolved: LanguageCode): Promise<void> {
+async function _presentLanguage(resolved: LanguageCode, markMs = 0): Promise<void> {
   const headIntent = ++_localizedHeadIntent;
   _localizedAppHead?.cancelLocalizedAppHeadSync();
-  await _applyLanguage(resolved);
+  await _applyLanguage(resolved, markMs);
   if (_resolved === resolved && _dicts[resolved] && currentAppPathLanguage() === resolved) {
     _synchronizeLocalizedHead(resolved, headIntent);
   }
@@ -524,6 +548,16 @@ function _loadLanguage(code: LanguageCode): Promise<void> {
   return pending;
 }
 
+/** Settles once what has just changed on the page has been on screen for `ms`. */
+async function _drawnFor(ms: number): Promise<void> {
+  // The first frame draws it; the second begins when that one has been drawn.
+  for (let frame = 0; frame < 2; frame += 1) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+  // eslint-disable-next-line no-restricted-globals -- a language change is the page's, and must survive session timer cleanup
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /** Whether `work` settled within `ms`. It keeps running either way, and its failure is thrown. */
 function _settlesWithin(work: Promise<unknown>, ms: number): Promise<boolean> {
   return new Promise((resolve, reject) => {
@@ -603,9 +637,10 @@ function _retryMissingResources(): void {
 /** Whether the language asked for is still on its way to the screen. */
 let _applying = false;
 
-async function _applyLanguage(resolved: LanguageCode): Promise<void> {
+async function _applyLanguage(resolved: LanguageCode, markMs = 0): Promise<void> {
   _resolved = resolved;
   _applying = true;
+  const marked = markMs > 0 ? _drawnFor(markMs) : null;
   _loadFontRuntime(resolved);
 
   if (!_dicts[resolved]) {
@@ -613,6 +648,10 @@ async function _applyLanguage(resolved: LanguageCode): Promise<void> {
     if (_resolved !== resolved) return;
     // The fonts follow the language that stays on screen.
     if (!_dicts[resolved]) _loadFontRuntime(getDisplayedLanguage());
+  }
+  if (marked) {
+    await marked;
+    if (_resolved !== resolved) return;
   }
   _applying = false;
   _renderLanguage();

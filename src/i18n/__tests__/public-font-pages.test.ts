@@ -340,7 +340,7 @@ function appPickerStacks(): Map<string, string> {
     const family = rule.nodes.find((node) => node.type === 'decl' && node.prop === 'font-family');
     if (family?.type !== 'decl') continue;
     for (const selector of selectors) {
-      const range = /^\.language-option-native:lang\(([^)]+)\)$/u.exec(selector)?.[1];
+      const range = /^\.language-dialog \[lang\]:lang\(([^)]+)\)$/u.exec(selector)?.[1];
       if (range) {
         stacks.set(
           range.toLowerCase(),

@@ -473,7 +473,7 @@ describe('language picker native names', () => {
   };
   const pickerRules = stacks.rules.flatMap((rule) =>
     rule.selectors.flatMap((selector) => {
-      const range = /^\.language-option-native:lang\(([^)]+)\)$/u.exec(selector)?.[1];
+      const range = /^\.language-dialog \[lang\]:lang\(([^)]+)\)$/u.exec(selector)?.[1];
       if (!range) return [];
       const declaration = rule.rule.nodes.find(
         (node) => node.type === 'decl' && node.prop === 'font-family',

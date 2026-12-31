@@ -16,7 +16,9 @@ the current room and the latest language choice. The recovery assets are fetched
 only on that failure path. Until a dictionary arrives, the document keeps the
 language it already shows (English at startup, which does not wait for a slow
 one); a later selection, an online event or a return to the page tries again
-without saving anything. A failed optional
+without saving anything. Only the language window is ahead of it: from the press
+on, its title, Done button and translation link are in the chosen language, and
+they go back when it cannot be loaded. A failed optional
 font stylesheet is retried using a fresh native link to its original build URL;
 fallback fonts remain usable until the stylesheet actually loads.
 

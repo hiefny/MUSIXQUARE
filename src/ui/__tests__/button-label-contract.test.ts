@@ -293,9 +293,10 @@ const GLOBAL_RESETS: Readonly<Record<string, { declaration: string; reason: stri
       declaration: 'letter-spacing: normal',
       reason: 'Arabic and Hebrew text never takes tracking.',
     },
-  "html[dir='rtl'] :where(input, textarea, select, button)": {
+  "html[dir='rtl'] :where(input, textarea, select, button:not([lang]))": {
     declaration: 'font-family: inherit',
-    reason: 'Right-to-left form controls keep the page script font.',
+    reason:
+      'Right-to-left form controls keep the page script font, but for a button in the words of another language.',
   },
 };
 

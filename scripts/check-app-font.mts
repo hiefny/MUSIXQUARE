@@ -280,9 +280,12 @@ check(
 
 // Text takes its family from the app's stacks (--font-sans and the stacks
 // it is built from) or inherits it. A literal family list is allowed only
-// where text is not the app's own or user content, as recorded here.
+// where text is not the app's own or user content, or still waits for its
+// font, as recorded here.
 const LITERAL_FONT_FAMILY_RULES: Readonly<Record<string, string>> = {
   '.account-google-button': "Google's sign-in button follows Google's branding rules",
+  '.language-dialog [lang].is-font-waiting':
+    'a language name or word before its font is asked for, as it shows until that font arrives',
   '.debug-memory-content': 'diagnostic overlay, device monospace',
   '.debug-memory-graph-label': 'diagnostic overlay, device monospace',
   '.debug-memory-hint': 'diagnostic overlay',

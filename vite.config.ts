@@ -550,6 +550,8 @@ const REVIEWED_DEFERRED_APP_SHELL_ROOTS = [
   // Korean loads like every other language, but stays installed with the shell
   // so that the largest group of visitors keeps its language offline.
   '/src/i18n/ko.ts',
+  // A press on a language needs these at once, before that language has come.
+  '/src/i18n/language-window-words.ts',
   '/src/network/room-session-feature-runtime.ts',
   // Needed the moment a page returns from the background, when the network is
   // often not back yet.

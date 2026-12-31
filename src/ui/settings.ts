@@ -25,6 +25,7 @@ import {
   getLanguageMode,
   getSelectedLanguage,
   getSupportedSystemLanguage,
+  isLanguageLoading,
   LANGUAGE_OPTIONS,
   setLanguageMode,
   t,
@@ -43,6 +44,15 @@ import { setControlUnavailable } from './control-hint.ts';
 import { syncAppThemeChrome } from './theme-chrome.ts';
 import { initCustomScrollbar } from './custom-scrollbar.ts';
 import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
+import {
+  bindLanguageList,
+  expectLanguageList,
+  hideLanguageList,
+  readyRowsInView,
+  readyRowsInViewAtRest,
+  showLanguageList,
+  showLanguageOnItsWay,
+} from './language-list-loading.ts';
 import {
   animateTransition,
   finishOverlayExit,
@@ -863,11 +873,31 @@ function refreshLanguageControls(): void {
     const active = option.dataset.lang === selected;
     setPressedState(option, active);
   });
+  showLanguageOnItsWay(isLanguageLoading() ? selected : null);
 
   // Translators start on the language they see here.
   document
     .querySelector<HTMLAnchorElement>('#language-dialog-overlay .language-translate-link a')
-    ?.setAttribute('href', translateEntryPath());
+    ?.setAttribute('href', translateEntryPath(selected));
+}
+
+/**
+ * How long the mark of a pressed language is seen moving before the page's
+ * words change: half of --color-change (css/style.css), in which its ease goes
+ * four fifths of the way.
+ */
+const LANGUAGE_MARK_MS = 100;
+
+/**
+ * A press on a language answers at once: its row is marked and the window's own
+ * words change, and the page's words follow when they have arrived. Putting
+ * every word on screen anew holds the browser for a moment, a second on a slow
+ * phone, so words that are already there let the mark go first: it would stand
+ * still meanwhile, and the press seem lost.
+ */
+function pickLanguage(mode: string): void {
+  setLanguageMode(mode, LANGUAGE_MARK_MS);
+  refreshLanguageControls();
 }
 
 function renderLanguageOptions(): void {
@@ -912,13 +942,15 @@ function renderLanguageOptions(): void {
     const check = document.createElement('span');
     check.className = 'language-option-check';
     check.setAttribute('aria-hidden', 'true');
-    check.appendChild(createSelectionCheckSvg());
+    // The ring's place is there from the start, so that the ring can fade in.
+    const ring = document.createElement('span');
+    ring.className = 'language-option-ring';
+    check.append(createSelectionCheckSvg(), ring);
 
     option.appendChild(label);
     option.appendChild(check);
     option.addEventListener('click', () => {
-      setLanguageMode(lang.code);
-      refreshLanguageControls();
+      pickLanguage(lang.code);
       bus.emit('ui:scrollbar-relayout');
     });
 
@@ -927,6 +959,7 @@ function renderLanguageOptions(): void {
 
   list.appendChild(fragment);
   list.dataset.rendered = 'true';
+  bindLanguageList(list);
   initCustomScrollbar(list);
   bindLanguageScrollMask();
   updateLanguageScrollMask();
@@ -946,45 +979,6 @@ function bindLanguageScrollMask(): void {
   trackScrollEdges(list);
 }
 
-let _languagePickerFontsReady = false;
-let _languagePickerPreparationGeneration = 0;
-let _languagePickerPreparationRequest = 0;
-
-function prepareLanguagePickerFonts(): void {
-  if (_languagePickerFontsReady) return;
-
-  const generation = _languagePickerPreparationGeneration;
-  const request = ++_languagePickerPreparationRequest;
-
-  import('../i18n/locale-fonts.ts')
-    .then(({ default: localeFonts }) =>
-      // Each native name in the face that draws its script.
-      Promise.all(
-        LANGUAGE_OPTIONS.map(({ code, nativeName }) =>
-          localeFonts.preloadNativeNameGlyphs(code, nativeName),
-        ),
-      ),
-    )
-    .then((results) => results.every(Boolean))
-    .catch(() => false)
-    .then((ready) => {
-      if (
-        generation !== _languagePickerPreparationGeneration ||
-        request !== _languagePickerPreparationRequest
-      ) {
-        return;
-      }
-      if (ready) _languagePickerFontsReady = true;
-      // Font metrics may have changed while the dialog was visible. Only the
-      // latest intent performs the shared scrollbar/mask relayout.
-      bus.emit('ui:scrollbar-relayout');
-      updateLanguageScrollMask();
-    })
-    .catch((error) => {
-      log.warn('[Settings] Language picker font preparation failed', error);
-    });
-}
-
 let _languageDialogPreviousFocus: HTMLElement | null = null;
 
 /**
@@ -994,7 +988,6 @@ let _languageDialogPreviousFocus: HTMLElement | null = null;
  * keyboard.
  */
 export function openLanguageDialog(): void {
-  prepareLanguagePickerFonts();
   renderLanguageOptions();
   refreshLanguageControls();
 
@@ -1006,6 +999,7 @@ export function openLanguageDialog(): void {
     document.activeElement instanceof HTMLElement
       ? document.activeElement
       : getUiElement('btn-language-select');
+  showLanguageList();
   overlay.classList.add('show');
   overlay.setAttribute('aria-hidden', 'false');
   syncOverlayState('language-dialog-overlay');
@@ -1020,6 +1014,7 @@ export function openLanguageDialog(): void {
       active?.focus();
       bus.emit('ui:scrollbar-relayout');
       updateLanguageScrollMask();
+      readyRowsInView();
     },
     0,
   );
@@ -1037,11 +1032,13 @@ function closeLanguageDialog(): void {
 
   const previousFocus = _languageDialogPreviousFocus;
   _languageDialogPreviousFocus = null;
-  if (!wasShown) return;
-
-  const fallback = getUiElement('btn-language-select');
-  const target = previousFocus?.isConnected ? previousFocus : fallback;
-  target?.focus();
+  if (wasShown) {
+    const fallback = getUiElement('btn-language-select');
+    const target = previousFocus?.isConnected ? previousFocus : fallback;
+    target?.focus();
+  }
+  // Last: the focus back on the window's button readies no rows for it.
+  hideLanguageList();
 }
 
 export function initSettings(): void {
@@ -1090,19 +1087,13 @@ export function initSettings(): void {
   });
 
   // Language controls
-  _languagePickerPreparationGeneration += 1;
-  _languagePickerPreparationRequest = 0;
-  _languagePickerFontsReady = false;
   renderLanguageOptions();
   const languageSelectButton = getUiElement('btn-language-select');
-  languageSelectButton?.addEventListener('pointerdown', prepareLanguagePickerFonts);
-  languageSelectButton?.addEventListener('focus', prepareLanguagePickerFonts);
+  for (const intent of ['pointerdown', 'focus']) {
+    languageSelectButton?.addEventListener(intent, () => expectLanguageList(getSelectedLanguage()));
+  }
   $on('btn-language-select', 'click', () => openLanguageDialog());
-  $on('btn-language-system', 'click', () => {
-    setLanguageMode('system');
-    // The button answers at once; the words follow when the dictionary has arrived.
-    refreshLanguageControls();
-  });
+  $on('btn-language-system', 'click', () => pickLanguage('system'));
   $on('btn-language-dialog-done', 'click', () => closeLanguageDialog());
   const languageOverlay = getUiElement('language-dialog-overlay');
   // Back and Escape close the list, as Done does.
@@ -1331,6 +1322,7 @@ export function initSettings(): void {
     refreshValueDisplays();
     refreshLanguageControls();
     updateLanguageScrollMask();
+    readyRowsInViewAtRest();
     syncStandardRoleDescription();
   });
 

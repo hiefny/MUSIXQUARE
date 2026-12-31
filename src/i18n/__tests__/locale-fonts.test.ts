@@ -1818,5 +1818,45 @@ describe('language name glyph warming', () => {
 
     await expect(runtime.preloadNativeNameGlyphs('ja', '日本語')).resolves.toBe(true);
     expect(sheets.requests).toEqual(['font-noto-jp']);
+    expect(runtime.drawableNativeNames(new Map([['ja', '日本語']]))).toEqual(new Set());
+  });
+
+  it('knows the names it can already draw: their own face has come for every letter', async () => {
+    installFontSet();
+    const face = (family: string, unicodeRange: string, status = 'loaded') => ({
+      family,
+      unicodeRange,
+      status,
+    });
+    Object.assign(document.fonts, {
+      // Chromium says yes to a family the device has installed.
+      check: () => true,
+      [Symbol.iterator]: () =>
+        [
+          face('Inter', 'U+0-FF'),
+          face('"Inter"', 'U+400-45F'),
+          face('MUSIXQUARE Hangul', 'U+AD6D, U+C5B4'),
+          face('MUSIXQUARE Hangul', 'U+D55C'),
+          face('Noto Sans JP', 'U+65E5, U+672C'),
+          face('Noto Sans JP', 'U+8A9E', 'loading'),
+          face('Noto Sans SC', 'U+4E00-9FFF', 'unloaded'),
+          face('Noto Sans TC', 'U+4E00-9FFF', 'error'),
+          face('Noto Sans KR', 'U+0E00-0E7F'),
+        ][Symbol.iterator](),
+    });
+    const runtime = await freshRuntime();
+    const names: readonly (readonly [LanguageCode, string])[] = [
+      ['en', 'English'],
+      ['ru', 'Русский'],
+      ['vi', 'Tiếng Việt'],
+      ['ko', '한 국어'],
+      ['ja', '日本語'],
+      ['zh-hans', '简体中文'],
+      ['zh-hant', '繁體中文'],
+      ['th', 'ไทย'],
+    ];
+
+    expect([...runtime.drawableNativeNames(new Map(names))]).toEqual(['en', 'ru', 'ko']);
+    expect(sheets.requests).toEqual([]);
   });
 });

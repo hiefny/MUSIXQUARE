@@ -38,9 +38,10 @@ keeps `locale` and `phrase` in the address (other parameters stay), also after
 Back or Forward over the page's own fragment links. Both sign-in
 links return to the shown language and phrase. The phrase is dropped if the
 return would pass the Worker's 1,024-byte `returnTo` bound. The App language
-dialog's Help translate link opens the page in the App language and follows
-language changes: it is the plain `/translate` when the page would pick the same
-language from the browser, and `/translate?locale=<App language>` otherwise.
+dialog's Help translate link opens the page in the language marked in the
+dialog, a pressed one from the press on: it is the plain `/translate` when the
+page would pick the same language from the browser, and
+`/translate?locale=<marked language>` otherwise.
 
 After Google sign-in the Worker returns with `accountAuth=success|cancelled|error`.
 The page removes the marker with `replaceState`, keeping `locale`, `phrase` and

@@ -218,6 +218,23 @@ test.describe('Chat System', () => {
     expect(await page.locator('.chat-date').evaluate((date) => date.clientHeight)).toBe(before);
   });
 
+  // Chromium on a computer has no Punjabi names for months and days.
+  test('the date of a new day has its Punjabi names in every browser', async () => {
+    const page = pair.hostPage;
+    await setupHostAndStart(page);
+    await page.locator('#btn-language-select').click();
+    await page.locator('.language-option[data-lang="pa"]').click();
+    await page.locator('#btn-language-dialog-done').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pa-IN');
+    await openChatDrawer(page);
+    await page.clock.setFixedTime(new Date('2026-12-31T12:00:00'));
+    await sendChat(page, 'Last one this year');
+    await waitForChatMessage(page, 'Last one this year');
+    await page.clock.setFixedTime(new Date('2027-01-01T12:00:00'));
+    await sendChat(page, 'Happy new year');
+    await expect(page.locator('.chat-date')).toHaveText('ਸ਼ੁੱਕਰਵਾਰ, 1 ਜਨਵਰੀ');
+  });
+
   for (const language of ['he', 'en']) {
     test(`${language} chat remains inside its drawer after sending mixed-direction text`, async ({}, testInfo) => {
       const { hostPage: host, guestPage: guest } = pair;

@@ -76,7 +76,7 @@ describe('the Status link in public footers', () => {
       await withDocument(file, (document) => {
         const mail = document.querySelector('footer a[href^="mailto:"]');
         expect(mail?.parentElement?.textContent?.replace(/\s+/gu, ' ').trim(), file).toBe(
-          '© 2026 MUSIXQUARE · contact@musixquare.com',
+          '© 2027 MUSIXQUARE · contact@musixquare.com',
         );
       });
     }

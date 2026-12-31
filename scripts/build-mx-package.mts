@@ -122,7 +122,7 @@ async function bundle(root: string, program: string, version: string): Promise<s
       js: [
         '#!/usr/bin/env node',
         `// MUSIXQUARE control ${version}. License: AGPL-3.0-or-later, see LICENSE.`,
-        '// Copyright (c) 2025-2026 MUSIXQUARE.',
+        '// Copyright (c) 2025-2027 MUSIXQUARE.',
         '// Source: https://github.com/hiefny/MUSIXQUARE',
       ].join('\n'),
     },

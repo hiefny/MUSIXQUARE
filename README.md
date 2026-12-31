@@ -205,7 +205,7 @@ npm run build:checked
 
 ## License
 
-Copyright (c) 2025-2026 MUSIXQUARE.
+Copyright (c) 2025-2027 MUSIXQUARE.
 
 MUSIXQUARE is open-source software licensed under the **GNU Affero General Public License v3.0 or later** ([AGPL-3.0-or-later](./LICENSE)).
 

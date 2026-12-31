@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatRoomCount } from '../../../.workshop/landing/room-count.ts';
+import { LANGUAGE_OPTIONS } from '../locales.ts';
+
+/** Node carries the complete language data that Chrome and Edge on a computer leave out. */
+const complete = (locale: string) =>
+  new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
 
 describe('the number of opened rooms on the About page', () => {
   afterEach(() => {
@@ -20,18 +25,21 @@ describe('the number of opened rooms on the About page', () => {
     expect(formatRoomCount(count, locale)).toBe(expected);
   });
 
+  it('is left to the browser in every other language', () => {
+    for (const { code, htmlLang } of LANGUAGE_OPTIONS) {
+      if (code === 'pa') continue;
+      expect(formatRoomCount(15_745, htmlLang), code).toBe(complete(htmlLang).format(15_745));
+    }
+  });
+
   it('rounds in Punjabi exactly as the language data does', () => {
-    // Node carries the complete language data that Chrome and Edge on a computer leave out.
-    const complete = new Intl.NumberFormat('pa-IN', {
-      notation: 'compact',
-      maximumFractionDigits: 1,
-    });
+    const punjabi = complete('pa-IN');
     const counts = [99_949, 99_950, 9_994_999, 9_995_000];
     for (let count = 10_000; count < 999_500_000; count = Math.ceil(count * 1.0007)) {
       counts.push(count);
     }
     for (const count of counts) {
-      expect(formatRoomCount(count, 'pa-IN'), String(count)).toBe(complete.format(count));
+      expect(formatRoomCount(count, 'pa-IN'), String(count)).toBe(punjabi.format(count));
     }
   });
 

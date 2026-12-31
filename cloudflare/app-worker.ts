@@ -15964,7 +15964,7 @@ function renderSoroArticleHtml(
 </main>
 <footer>
   <span>
-    © 2026 MUSIXQUARE
+    © 2027 MUSIXQUARE
     <span aria-hidden="true">·</span>
     <a href="mailto:contact@musixquare.com">contact@musixquare.com</a>
   </span>

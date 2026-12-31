@@ -119,4 +119,4 @@ For an MCP server that controls the PRO room, leave out `--browser` and give the
 
 ## License
 
-Copyright (c) 2025-2026 MUSIXQUARE. AGPL-3.0-or-later. The source is in the [MUSIXQUARE repository](https://github.com/hiefny/MUSIXQUARE), at the commit in the `gitHead` field of `package.json`. Running this unmodified package, or starting it from another program, does not require you to publish anything. The MUSIXQUARE name and logo are covered by the [trademark policy](https://github.com/hiefny/MUSIXQUARE/blob/main/TRADEMARKS.md).
+Copyright (c) 2025-2027 MUSIXQUARE. AGPL-3.0-or-later. The source is in the [MUSIXQUARE repository](https://github.com/hiefny/MUSIXQUARE), at the commit in the `gitHead` field of `package.json`. Running this unmodified package, or starting it from another program, does not require you to publish anything. The MUSIXQUARE name and logo are covered by the [trademark policy](https://github.com/hiefny/MUSIXQUARE/blob/main/TRADEMARKS.md).

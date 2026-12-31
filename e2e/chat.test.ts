@@ -161,39 +161,59 @@ test.describe('Chat System', () => {
           return [inner!.left - outer!.left, outer!.right - inner!.right].map(Math.round);
         };
         const row = date.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(date);
+        const words = range.getBoundingClientRect();
         const lines = ['::before', '::after'].map((side) => getComputedStyle(date, side));
+        const [first, second] = lines.map((line) => parseFloat(line.width));
         return {
           above: Math.round(row.top - date.previousElementSibling!.getBoundingClientRect().bottom),
           below: Math.round(date.nextElementSibling!.getBoundingClientRect().top - row.bottom),
           inset: inset(date, date.parentElement!),
-          lines: lines.map((line) => `${line.borderTopWidth} ${line.borderTopColor}`),
-          shortest: Math.min(...lines.map((line) => parseFloat(line.width))),
+          between: [words.left - row.left - first!, row.right - words.right - second!].map(
+            Math.round,
+          ),
+          // A box without height is centered on the words.
+          lines: lines.map(
+            (line) => `${line.height} ${line.borderTopWidth} ${line.borderTopColor}`,
+          ),
+          shortest: Math.min(first!, second!),
         };
       });
 
-    const divider = await page.locator('#theme-section').evaluate((section) => {
+    const divider = await page.locator('#theme-section').evaluate(async (section) => {
+      // The settings slide in when the room opens.
+      const moving = section.getAnimations();
+      await Promise.all(moving.map((animation) => animation.finished.catch(() => {})));
       const style = getComputedStyle(section);
       const [line, column] = [section, document.getElementById('tab-settings')!].map((element) =>
         element.getBoundingClientRect(),
       );
       return {
         inset: [line!.left - column!.left, column!.right - line!.right].map(Math.round),
-        line: `${style.borderBottomWidth} ${style.borderBottomColor}`,
+        line: `0px ${style.borderBottomWidth} ${style.borderBottomColor}`,
       };
     });
     const desktop = await measure();
-    expect(desktop).toMatchObject({ above: 24, below: 12, inset: divider.inset });
+    expect(desktop).toMatchObject({
+      above: 24,
+      below: 12,
+      inset: divider.inset,
+      between: [12, 12],
+    });
     expect(desktop.lines).toEqual([divider.line, divider.line]);
 
     // On a small phone a long date still leaves a line on each side of it.
     await page.setViewportSize({ width: 320, height: 700 });
     await openChatDrawer(page);
     const before = await page.locator('.chat-date').evaluate((date) => date.clientHeight);
-    await page.locator('.chat-date').evaluate((date) => {
+    await page.locator('.chat-date').evaluate((date: HTMLElement) => {
       date.textContent = 'segunda-feira, 11 de dezembro';
+      // As in the browsers of older TVs, which have no flex gaps.
+      date.style.gap = '0';
     });
     const phone = await measure();
-    expect(phone).toMatchObject({ above: 24, below: 12, inset: [24, 24] });
+    expect(phone).toMatchObject({ above: 24, below: 12, inset: [24, 24], between: [12, 12] });
     expect(phone.shortest).toBeGreaterThan(20);
     expect(await page.locator('.chat-date').evaluate((date) => date.clientHeight)).toBe(before);
   });

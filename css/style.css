@@ -9709,15 +9709,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-weight: var(--font-weight-title);
   }
 
-  /* The date in front of the first message of a new day, between two lines.
-     They end 24px from the edge of the chat, as the dividers do in the desktop
-     settings column beside it. The gap above is twice the usual one. Below, the
-     name of the next sender already adds to it. */
+  /* The date in front of the first row of a new day, between two lines. They
+     end 24px from the edge of the chat, as the dividers do in the desktop
+     settings column beside it. The gap above is twice the usual one. Below, a
+     message brings its sender's name, which already adds to it. */
   .chat-date {
     align-self: stretch;
     display: flex;
     align-items: center;
-    gap: 12px;
     margin: 12px 8px 0;
     color: var(--text-muted);
     font-size: 11px;
@@ -9731,6 +9730,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     content: '';
     flex: 1;
     border-top: 1px solid var(--divider);
+  }
+
+  /* Chromium 79 has no flex gaps. Keep the lines clear of the date. */
+  .chat-date::before {
+    margin-inline-end: 12px;
+  }
+
+  .chat-date::after {
+    margin-inline-start: 12px;
   }
 
   .chat-time {

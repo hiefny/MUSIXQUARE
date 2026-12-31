@@ -645,7 +645,11 @@ describe('shared loader (material elastic spinner)', () => {
         /class(?:Name)?\s*=\s*["'`][^"'`]*\bmaterial-elastic-spinner\b/u.test(source),
       )
       .map(([path]) => path.replace(/\\/gu, '/'));
-    expect(builders.sort()).toEqual(['ui/connect.ts', 'ui/playlist-view.ts']);
+    expect(builders.sort()).toEqual([
+      'ui/connect.ts',
+      'ui/language-list-loading.ts',
+      'ui/playlist-view.ts',
+    ]);
     for (const [path, source] of sources) {
       expect(source, path).not.toMatch(/pathLength="100"|<circle cx="22" cy="22" r="18"/u);
       if (builders.includes(path.replace(/\\/gu, '/'))) {

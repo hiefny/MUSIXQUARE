@@ -7855,65 +7855,68 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      same in every UI: the Japanese and Chinese names their own Han order,
      the Indic, Arabic and Hebrew names their script face first. Every other
      name, Thai, Cyrillic and Greek included, draws with the UI's stack,
-     whose faces cover its script in one family. */
-  .language-option-native:lang(ja) {
+     whose faces cover its script in one family. The window's own words say
+     their language, and take its stack too, while they are those of a pressed
+     language and the page's are not yet. */
+  .language-dialog [lang]:lang(ja) {
     font-family: var(--font-sans-ja);
   }
 
-  .language-option-native:lang(zh-Hans) {
+  .language-dialog [lang]:lang(zh-Hans) {
     font-family: var(--font-sans-cjk-sc);
   }
 
-  .language-option-native:lang(zh-Hant) {
+  .language-dialog [lang]:lang(zh-Hant) {
     font-family: var(--font-sans-cjk-tc);
   }
 
-  .language-option-native:lang(hi),
-  .language-option-native:lang(mr) {
+  .language-dialog [lang]:lang(hi),
+  .language-dialog [lang]:lang(mr) {
     font-family: var(--font-sans-devanagari);
   }
 
-  .language-option-native:lang(bn) {
+  .language-dialog [lang]:lang(bn) {
     font-family: var(--font-sans-bengali);
   }
 
-  .language-option-native:lang(ta) {
+  .language-dialog [lang]:lang(ta) {
     font-family: var(--font-sans-tamil);
   }
 
-  .language-option-native:lang(te) {
+  .language-dialog [lang]:lang(te) {
     font-family: var(--font-sans-telugu);
   }
 
-  .language-option-native:lang(gu) {
+  .language-dialog [lang]:lang(gu) {
     font-family: var(--font-sans-gujarati);
   }
 
-  .language-option-native:lang(kn) {
+  .language-dialog [lang]:lang(kn) {
     font-family: var(--font-sans-kannada);
   }
 
-  .language-option-native:lang(ml) {
+  .language-dialog [lang]:lang(ml) {
     font-family: var(--font-sans-malayalam);
   }
 
-  .language-option-native:lang(pa) {
+  .language-dialog [lang]:lang(pa) {
     font-family: var(--font-sans-gurmukhi);
   }
 
-  .language-option-native:lang(ar),
-  .language-option-native:lang(fa),
-  .language-option-native:lang(ur) {
+  .language-dialog [lang]:lang(ar),
+  .language-dialog [lang]:lang(fa),
+  .language-dialog [lang]:lang(ur) {
     font-family: var(--font-sans-arabic);
   }
 
-  .language-option-native:lang(he) {
+  .language-dialog [lang]:lang(he) {
     font-family: var(--font-sans-hebrew);
   }
 
-  /* A name whose font has not been asked for yet (src/ui/language-list-loading.ts):
-     the device's font, which it shows until its own arrives. */
-  .language-option-native.is-font-waiting {
+  /* A name or a word whose font has not been asked for yet
+     (src/ui/language-list-loading.ts): the device's font, which it shows until
+     its own arrives. */
+  .language-dialog [lang].is-font-waiting {
     font-family: var(--font-system);
   }
 
@@ -7925,34 +7928,70 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: color var(--color-change);
   }
 
-  .language-option-check {
-    width: 22px;
-    height: 22px;
-    flex-shrink: 0;
-    opacity: 0;
-    transition: opacity var(--color-change);
-  }
-
-  .language-option.active .language-option-check {
-    opacity: 1;
-  }
-
   .language-option.active .language-option-english {
     color: var(--primary);
   }
 
-  .language-option-check svg {
+  .language-option-check {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  .language-option-check > svg {
     width: 22px;
     height: 22px;
     display: block;
+    opacity: 0;
+    transition: opacity var(--color-change);
+  }
+
+  .language-option.active:not([aria-busy='true']) .language-option-check > svg {
+    opacity: 1;
+  }
+
+  /* A pressed language still on its way (src/ui/language-list-loading.ts): a
+     ring turns where its check comes once every word on the page has changed
+     (owner decision 2026-12-31). Most are there within 0.3 s and show none. */
+  .language-option-ring {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    transition: opacity var(--color-change);
+  }
+
+  .language-option[aria-busy='true'] .language-option-ring {
+    opacity: 1;
+    transition-delay: 0.3s;
+  }
+
+  /* Reduced motion takes the fades of every dialog away, not this wait. */
+  @media (prefers-reduced-motion: reduce) {
+    .language-option[aria-busy='true'] .language-option-ring {
+      transition: opacity 0s 0.3s !important;
+    }
+  }
+
+  .language-option-ring > .material-elastic-spinner {
+    --material-elastic-size: 22px;
+    --material-elastic-ring-size: 18px;
+  }
+
+  .language-option:not([aria-busy='true']) .language-option-ring > .material-elastic-spinner {
+    --material-elastic-play-state: paused;
   }
 
   /* The move dialog picks several playlists with the playlist rows' own
      minus and check, so the mark shows before anything is chosen. */
-  .language-option-check.playlist-slot-select-mark {
-    opacity: 1;
+  .playlist-slot-select-mark {
     color: var(--text-muted);
     transition: color var(--color-change);
+  }
+
+  .playlist-slot-select-mark > svg {
+    opacity: 1;
   }
 
   .language-option.active .playlist-slot-select-mark {

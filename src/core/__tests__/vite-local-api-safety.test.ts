@@ -762,6 +762,14 @@ describe('service-worker build entry manifest', () => {
         imports: [],
         modules: { 'C:/repo/src/i18n/ko.ts': {} },
       },
+      // The language window's own words, which a press needs at once.
+      'assets/language-window-words.js': {
+        type: 'chunk',
+        fileName: 'assets/language-window-words.js',
+        isEntry: false,
+        imports: [],
+        modules: { 'C:/repo/src/i18n/language-window-words.ts': {} },
+      },
       'assets/font-inter.js': {
         type: 'chunk',
         fileName: 'assets/font-inter.js',
@@ -801,6 +809,7 @@ describe('service-worker build entry manifest', () => {
       './assets/demo-mode.js',
       './assets/diagnostic-helper.js',
       './assets/ko.js',
+      './assets/language-window-words.js',
       './assets/locale-fonts.js',
       './assets/localized-app-head.js',
       './assets/manual-sync-overlay.js',

@@ -1285,7 +1285,8 @@ describe('i18n functions', () => {
       vi.doMock('../ja.ts', () => {
         throw new Error('simulated lazy chunk 404');
       });
-      const { initI18n, setLanguageMode, getSelectedLanguage, t } = await import('../index.ts');
+      const { initI18n, setLanguageMode, getSelectedLanguage, isLanguageLoading, t } =
+        await import('../index.ts');
       const { bus } = await import('../../core/events.ts');
       const { default: ko } = await vi.importActual<typeof import('../ko.ts')>('../ko.ts');
       await initI18n();
@@ -1297,11 +1298,13 @@ describe('i18n functions', () => {
       setLanguageMode('ja');
       // While it loads, the picker already marks the pick; the page stays Korean.
       expect(getSelectedLanguage()).toBe('ja');
+      expect(isLanguageLoading()).toBe(true);
       expect(document.documentElement.lang).toBe('ko');
       await vi.waitFor(() => expect(toasts).toEqual([ko['toast.language_load_failed']]));
       off();
 
       expect(getSelectedLanguage()).toBe('ko');
+      expect(isLanguageLoading()).toBe(false);
       expect(t('setup.host_button')).toBe(ko['setup.host_button']);
       expect(document.querySelector('button')?.textContent).toBe(ko['setup.host_button']);
       expect(document.documentElement.lang).toBe('ko');

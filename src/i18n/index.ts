@@ -216,9 +216,9 @@ export function getSelectedLanguage(): LanguageCode {
   return _applying ? _resolved : getDisplayedLanguage();
 }
 
-/** Whether the language asked for is still on its way to the screen. */
+/** Whether the language asked for is still on its way to the screen, which shows another. */
 export function isLanguageLoading(): boolean {
-  return _applying;
+  return _applying && _resolved !== _displayed;
 }
 
 /**
@@ -240,12 +240,11 @@ export async function fetchLanguageAhead(code: LanguageCode): Promise<void> {
 }
 
 /**
- * The translation page opened on the displayed language. When that page would
- * pick the same language from the browser, the address stays queryless so the
- * analytics loader counts the visit.
+ * The translation page opened on a language, the displayed one unless another
+ * is named. When that page would pick the same language from the browser, the
+ * address stays queryless so the analytics loader counts the visit.
  */
-export function translateEntryPath(): string {
-  const code = getDisplayedLanguage();
+export function translateEntryPath(code = getDisplayedLanguage()): string {
   return code === _resolveSystem() ? '/translate' : `/translate?locale=${encodeURIComponent(code)}`;
 }
 

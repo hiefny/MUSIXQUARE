@@ -50,7 +50,9 @@
     letter-spacing: normal;
   }
 
-  html[dir='rtl'] :where(input, textarea, select, button) {
+  /* A button in the words of another language, the language window's Done,
+     takes that language's font. */
+  html[dir='rtl'] :where(input, textarea, select, button:not([lang])) {
     font-family: inherit;
   }
 

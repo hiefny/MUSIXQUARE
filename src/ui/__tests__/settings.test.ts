@@ -8,6 +8,7 @@ import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { showToast } from '../toast.ts';
 import { fetchLanguageAhead, LANGUAGE_OPTIONS, setLanguageMode, t } from '../../i18n/index.ts';
+import { LANGUAGE_WINDOW_KEYS, LANGUAGE_WINDOW_WORDS } from '../../i18n/language-window-words.ts';
 import { markStandardRoomAuthorityConfirmed } from '../../rooms/authority.ts';
 import { roomCapabilityFeedbackTip } from '../../rooms/permission-feedback.ts';
 import type { DataConnection, RoomContext } from '../../types/index.ts';
@@ -1448,6 +1449,53 @@ describe('initSettings language controls', () => {
     await vi.waitFor(() => expect(translateLink()?.getAttribute('href')).toBe('/translate'));
     expect(translateLink()?.target).toBe('_blank');
     expect(translateLink()?.rel).toBe('noopener noreferrer');
+  });
+
+  it('says the pressed language in the whole window at once, with a ring until the page has it', async () => {
+    initTranslateLink(['ko-KR'], 'ko');
+    const dialog = document.querySelector('.language-dialog')!;
+    dialog.querySelector('.dialog-title')!.setAttribute('data-i18n', LANGUAGE_WINDOW_KEYS[0]);
+    dialog.querySelector('.dialog-primary')!.setAttribute('data-i18n', LANGUAGE_WINDOW_KEYS[1]);
+    const words = () =>
+      LANGUAGE_WINDOW_KEYS.map((key) => dialog.querySelector(`[data-i18n="${key}"]`)!.textContent);
+    const row = (code: string) =>
+      dialog.querySelector<HTMLElement>(`.language-option[data-lang="${code}"]`)!;
+    const onItsWay = () =>
+      Array.from(
+        dialog.querySelectorAll<HTMLElement>('.language-option.active[aria-busy="true"]'),
+        ({ dataset }) => dataset.lang,
+      );
+    // No test before this one has loaded this language, which the App does not know yet.
+    await import('../../i18n/sv.ts');
+    openLanguageDialog();
+    await vi.dynamicImportSettled();
+    expect(onItsWay()).toEqual([]);
+
+    row('sv').click();
+    expect(document.documentElement.lang).toBe('ko');
+    expect(words()).toEqual(LANGUAGE_WINDOW_WORDS['sv']);
+    expect(translateLink()?.getAttribute('href')).toBe('/translate?locale=sv');
+    expect(onItsWay()).toEqual(['sv']);
+    expect(
+      row('sv').querySelectorAll('.language-option-check .language-option-ring > *'),
+    ).toHaveLength(1);
+
+    await vi.waitFor(() => expect(document.documentElement.lang).toBe('sv-SE'));
+    expect(words()).toEqual(LANGUAGE_WINDOW_WORDS['sv']);
+    expect(dialog.querySelector('[data-i18n][lang]')).toBeNull();
+    expect(onItsWay()).toEqual([]);
+
+    // The one on screen is on no way: neither pressed again nor pressed after another.
+    row('sv').click();
+    expect(onItsWay()).toEqual([]);
+    row('ko').click();
+    expect(onItsWay()).toEqual(['ko']);
+    expect(words()).toEqual(LANGUAGE_WINDOW_WORDS.ko);
+    const changed = new Promise((resolve) => bus.once('i18n:changed', resolve));
+    row('sv').click();
+    expect(onItsWay()).toEqual([]);
+    expect(words()).toEqual(LANGUAGE_WINDOW_WORDS['sv']);
+    expect(await changed).toBe('sv');
   });
 
   it('gives the translation link inside the help text the same address', async () => {

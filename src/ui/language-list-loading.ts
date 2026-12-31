@@ -1,13 +1,16 @@
 /**
- * What the language window downloads, in the order a person needs it.
+ * What the language window downloads, in the order a person needs it, and what
+ * it shows while a pressed language is on its way.
  *
  * Two dozen font files, 1.5 MB in all, draw the names of the 42 languages.
  * Asked for together as the window opened, they went ahead of the 20 KB a
  * pressed language needs, and on a slow connection the old words stayed for
  * eight seconds. Instead:
  *
- * - the words of the languages in view come first, so a press shows them at
- *   once. Those of one view at a time: on a weak line a press waits behind them;
+ * - the window's own words come first, 2 KB for every language together, so a
+ *   press changes them at once;
+ * - then the words of the languages in view, so a press shows them soon after.
+ *   Those of one view at a time: on a weak line a press waits behind them;
  * - then the fonts of the names in view;
  * - then the fonts of the other names, in groups while the window is open. A
  *   group that came quickly doubles the next one, so a fast line soon has every
@@ -23,10 +26,12 @@
 import { log } from '../core/log.ts';
 import { mayFetchAhead } from '../core/fetch-ahead.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
-import { fetchLanguageAhead, isLanguageLoading } from '../i18n/index.ts';
+import { fetchLanguageAhead, isLanguageLoading, t } from '../i18n/index.ts';
 import type { LanguageCode } from '../i18n/locales.ts';
+import { MATERIAL_ELASTIC_SPINNER_PARTS } from './material-elastic-spinner.ts';
 
 type LocaleFonts = (typeof import('../i18n/locale-fonts.ts'))['default'];
+type WindowWords = typeof import('../i18n/language-window-words.ts');
 
 interface LanguageRow {
   readonly code: LanguageCode;
@@ -45,8 +50,11 @@ const REST_TIMER = 'language-list-rest';
 
 /** The font owner, a lazy chunk the page loads at startup. */
 let localeFonts: LocaleFonts | null = null;
+let windowWords: WindowWords | null = null;
 let list: HTMLElement | null = null;
 let rows: readonly LanguageRow[] = [];
+/** The pressed language, until every word on the page is its own. */
+let onItsWay: LanguageRow | null = null;
 /** The rows in view, or about to be. */
 let first: readonly LanguageRow[] = [];
 /** The words of the rows in view, or of those before a scroll, are on their way. */
@@ -91,6 +99,7 @@ export function bindLanguageList(target: HTMLElement): void {
 export function expectLanguageList(chosen: LanguageCode): void {
   if (open) return;
   const from = Math.max(0, rows.findIndex(({ code }) => code === chosen) - 3);
+  loadWindowWords();
   sortNames();
   readyRows(rows.slice(from, from + 7));
 }
@@ -99,6 +108,7 @@ export function expectLanguageList(chosen: LanguageCode): void {
 export function showLanguageList(): void {
   open = true;
   group = SMALLEST_GROUP;
+  loadWindowWords();
   sortNames();
 }
 
@@ -124,6 +134,64 @@ export function readyRowsInView(): void {
       return box.bottom > view.top && box.top < view.bottom;
     }),
   );
+}
+
+/**
+ * From a press until every word on the page has changed, the window's own words
+ * are already those of the pressed language, and a ring turns in its row where
+ * the check will come: css/style.css shows it once the wait is long enough to
+ * notice. Without a language on its way the window has the page's words again.
+ */
+export function showLanguageOnItsWay(code: LanguageCode | null): void {
+  onItsWay = rows.find((row) => row.code === code) ?? null;
+  // A row keeps its ring, which stands still while it does not show.
+  const ring = onItsWay?.option.querySelector('.language-option-ring:empty');
+  if (ring) {
+    ring.innerHTML = `<span class="material-elastic-spinner">${MATERIAL_ELASTIC_SPINNER_PARTS}</span>`;
+  }
+  for (const row of rows) row.option.setAttribute('aria-busy', String(row === onItsWay));
+  changeWindowWords();
+}
+
+function loadWindowWords(): void {
+  if (windowWords) return;
+  import('../i18n/language-window-words.ts')
+    .then((module) => {
+      windowWords = module;
+      changeWindowWords();
+    })
+    .catch(warnOfFailure);
+}
+
+/** The window's words in the pressed language, or the page's again. */
+function changeWindowWords(): void {
+  if (!windowWords) return;
+  const { LANGUAGE_WINDOW_KEYS: keys, LANGUAGE_WINDOW_WORDS: words } = windowWords;
+  const row = onItsWay;
+  // Words whose font is not here show in the device's: asked for now, that font
+  // would go ahead of the words of the whole language.
+  const fontIsHere = !row || canDraw(row.code, words[row.code].join(''));
+  const dialog = list?.closest('.language-dialog');
+  keys.forEach((key, index) => {
+    const element = dialog?.querySelector<HTMLElement>(`[data-i18n="${key}"]`);
+    if (!element) return;
+    if (row) {
+      const word = words[row.code][index]!;
+      element.textContent = word;
+      element.lang = row.name.lang;
+      element.classList.toggle(WAITING_CLASS, !fontIsHere && NEEDS_FONT.test(word));
+    } else if (element.lang) {
+      element.textContent = t(key);
+      element.removeAttribute('lang');
+      element.classList.remove(WAITING_CLASS);
+    }
+  });
+}
+
+/** Whether the app's font for these words of a language is here. */
+function canDraw(code: LanguageCode, words: string): boolean {
+  if (!NEEDS_FONT.test(words)) return true;
+  return Boolean(localeFonts?.drawableNativeNames(new Map([[code, words]])).has(code));
 }
 
 /** The words of these rows' languages, and then the fonts of their names. */

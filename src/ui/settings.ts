@@ -25,6 +25,7 @@ import {
   getLanguageMode,
   getSelectedLanguage,
   getSupportedSystemLanguage,
+  isLanguageLoading,
   LANGUAGE_OPTIONS,
   setLanguageMode,
   t,
@@ -50,6 +51,7 @@ import {
   readyRowsInView,
   readyRowsInViewAtRest,
   showLanguageList,
+  showLanguageOnItsWay,
 } from './language-list-loading.ts';
 import {
   animateTransition,
@@ -871,25 +873,27 @@ function refreshLanguageControls(): void {
     const active = option.dataset.lang === selected;
     setPressedState(option, active);
   });
+  showLanguageOnItsWay(isLanguageLoading() ? selected : null);
 
   // Translators start on the language they see here.
   document
     .querySelector<HTMLAnchorElement>('#language-dialog-overlay .language-translate-link a')
-    ?.setAttribute('href', translateEntryPath());
+    ?.setAttribute('href', translateEntryPath(selected));
 }
 
 /**
- * How long the mark of a pressed language is seen moving before the words
- * change: half of --color-change (css/style.css), in which its ease goes four
- * fifths of the way.
+ * How long the mark of a pressed language is seen moving before the page's
+ * words change: half of --color-change (css/style.css), in which its ease goes
+ * four fifths of the way.
  */
 const LANGUAGE_MARK_MS = 100;
 
 /**
- * A press on a language answers at once: its mark moves, and the words follow
- * when they have arrived. Putting every word on screen anew holds the browser
- * for a moment, a second on a slow phone, so words that are already there let
- * the mark go first: it would stand still meanwhile, and the press seem lost.
+ * A press on a language answers at once: its row is marked and the window's own
+ * words change, and the page's words follow when they have arrived. Putting
+ * every word on screen anew holds the browser for a moment, a second on a slow
+ * phone, so words that are already there let the mark go first: it would stand
+ * still meanwhile, and the press seem lost.
  */
 function pickLanguage(mode: string): void {
   setLanguageMode(mode, LANGUAGE_MARK_MS);
@@ -938,7 +942,10 @@ function renderLanguageOptions(): void {
     const check = document.createElement('span');
     check.className = 'language-option-check';
     check.setAttribute('aria-hidden', 'true');
-    check.appendChild(createSelectionCheckSvg());
+    // The ring's place is there from the start, so that the ring can fade in.
+    const ring = document.createElement('span');
+    ring.className = 'language-option-ring';
+    check.append(createSelectionCheckSvg(), ring);
 
     option.appendChild(label);
     option.appendChild(check);

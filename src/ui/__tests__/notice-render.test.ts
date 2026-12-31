@@ -424,6 +424,9 @@ describe('one place for the room notice and the service notice', () => {
 });
 
 describe('dates in the chat', () => {
+  // Fake timers put an Intl of their own in front of this one, the browser's.
+  // Its `format` is a getter, which the type does not say.
+  const browserDates = Intl.DateTimeFormat.prototype as { format: unknown };
   const dates = () =>
     [...document.querySelectorAll('.chat-date')].map((element) => element.textContent);
 
@@ -461,6 +464,22 @@ describe('dates in the chat', () => {
     ]);
     expect(messages.children[0]!.querySelector('.chat-time')).not.toBeNull();
     expect(document.querySelector('.chat-date')?.getAttribute('aria-live')).toBe('off');
+  });
+
+  it('writes Punjabi dates without the names of the browser, which may have none', () => {
+    document.documentElement.lang = 'pa-IN';
+    // Chrome and Edge on a computer write this.
+    vi.spyOn(browserDates, 'format', 'get').mockReturnValue(() => 'M12 25, Fri');
+    expect(new Intl.DateTimeFormat('pa-IN').format()).toBe('M12 25, Fri');
+    renderer.addNoticeChatMessage('HOST', 'We close at nine today', Date.now());
+    renderer.addChatMessage('Minsu', 'yesterday', false);
+    vi.setSystemTime(new Date(2026, 11, 25, 21, 5));
+    renderer.addChatMessage('Minsu', 'today', false);
+    renderer.showPinnedNotice();
+    expect(dates()).toEqual(['ਸ਼ੁੱਕਰਵਾਰ, 25 ਦਸੰਬਰ']);
+    expect(document.getElementById('dialog-title')?.textContent).toContain(
+      '\u206824 ਦਸੰ\u2069 21:05',
+    );
   });
 
   it('starts a cleared chat without a date and counts dates as no messages', () => {

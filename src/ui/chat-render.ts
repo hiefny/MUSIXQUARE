@@ -17,6 +17,7 @@ import { isAvailableFocusTarget } from './focus-target.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { isolateBidi } from '../i18n/bidi.ts';
 import { t } from '../i18n/index.ts';
+import { formatPunjabiDate, type ChatDateParts } from '../i18n/punjabi-dates.ts';
 import type { I18nKey } from '../i18n/ko.ts';
 import type {
   EventMap,
@@ -333,10 +334,12 @@ function formatClockTime(date: Date): string {
   return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
 }
 
-function formatChatDate(date: Date, options: Intl.DateTimeFormatOptions): string {
+function formatChatDate(date: Date, parts: ChatDateParts): string {
+  const language = document.documentElement.lang;
+  if (language.startsWith('pa')) return formatPunjabiDate(date, parts);
   // Chat times use these digits in every language.
-  return new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
-    ...options,
+  return new Intl.DateTimeFormat(language || undefined, {
+    ...parts,
     numberingSystem: 'latn',
   }).format(date);
 }

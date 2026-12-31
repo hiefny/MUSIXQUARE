@@ -369,7 +369,7 @@ interface ProRoomApiKeyDraft {
 
 type ProRoomApiRefresh = (message?: string, isError?: boolean, reload?: boolean) => Promise<void>;
 
-const ADMIN_SCRIPT_VERSION = '9.0.894';
+const ADMIN_SCRIPT_VERSION = '9.0.895';
 
 function reportUnexpectedAdminActionFailure(error: unknown): void {
   console.error('[admin] Unexpected asynchronous action failure.', error);

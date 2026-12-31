@@ -10,6 +10,7 @@ import {
   initScrollProgress,
   initSmoothAnchor,
 } from '../../browser/public-page-chrome.ts';
+import { formatRoomCount } from './room-count.ts';
 
 type LandingTranslator = (key: string, fallback: string) => string;
 type LandingWindow = Window & { __landingT?: LandingTranslator };
@@ -96,21 +97,8 @@ function initRoomCount(): void {
     const placeholderIndex = template.indexOf(placeholder);
     if (placeholderIndex < 0) return;
 
-    const locale = document.documentElement.lang || 'en';
-    let formattedCount: string;
-    try {
-      formattedCount = new Intl.NumberFormat(
-        locale,
-        count < 10_000 ? undefined : { notation: 'compact', maximumFractionDigits: 1 },
-      ).format(count);
-    } catch {
-      // Older WebKit builds may not support compact notation. The exact
-      // integer is still a truthful, readable fallback and must not abort the
-      // rest of the About-page interactions.
-      formattedCount = String(count);
-    }
     const value = document.createElement('strong');
-    value.textContent = formattedCount;
+    value.textContent = formatRoomCount(count, document.documentElement.lang || 'en');
     const beforeCount = template.slice(0, placeholderIndex);
     let afterCount = template.slice(placeholderIndex + placeholder.length);
     const copy = document.createElement('span');

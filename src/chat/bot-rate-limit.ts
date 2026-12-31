@@ -5,7 +5,17 @@
  */
 const SHORT_UNIT_LOCALES = new Set(['ar', 'cs', 'kn', 'pl', 'ru', 'uk']);
 
+/**
+ * Chrome on a computer comes without the Punjabi units, and Intl writes them
+ * in the language of the browser there. Every browser gets them from here, as
+ * the Unicode CLDR has them.
+ */
+const PUNJABI_UNITS = { hour: 'ਘੰਟੇ', minute: 'ਮਿੰਟ', second: 'ਸਕਿੰਟ' };
+
 function formatUnit(value: number, unit: 'hour' | 'minute' | 'second', locale: string): string {
+  if (locale.startsWith('pa')) {
+    return `${value} ${unit === 'hour' && value === 1 ? 'ਘੰਟਾ' : PUNJABI_UNITS[unit]}`;
+  }
   try {
     return new Intl.NumberFormat(locale, {
       style: 'unit',

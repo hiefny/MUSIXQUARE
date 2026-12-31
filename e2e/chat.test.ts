@@ -13,7 +13,7 @@ import {
   cleanupContexts,
   type HostGuestPair,
 } from './helpers/context-factory.ts';
-import { connectHostAndGuest } from './helpers/setup-flow.ts';
+import { connectHostAndGuest, setupHostAndStart } from './helpers/setup-flow.ts';
 import { openChatDrawer, sendChat, waitForChatMessage } from './helpers/wait.ts';
 
 let pair: HostGuestPair;
@@ -137,6 +137,65 @@ test.describe('Chat System', () => {
       }, messages);
       expect(cut, `${width}px`).toEqual([]);
     }
+  });
+
+  test('the date of a new day stands between two lines as wide as the settings dividers', async () => {
+    const page = pair.hostPage;
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await setupHostAndStart(page);
+    await openChatDrawer(page);
+    await page.clock.setFixedTime(new Date('2026-12-31T12:00:00'));
+    await sendChat(page, 'Last one this year');
+    await waitForChatMessage(page, 'Last one this year');
+    await page.clock.setFixedTime(new Date('2027-01-01T12:00:00'));
+    await sendChat(page, 'Happy new year');
+    await expect(page.locator('.chat-date')).toHaveText('Friday, January 1');
+
+    const measure = () =>
+      page.locator('.chat-date').evaluate(async (date) => {
+        // A new message slides in.
+        const moving = date.parentElement!.getAnimations({ subtree: true });
+        await Promise.all(moving.map((animation) => animation.finished.catch(() => {})));
+        const inset = (element: Element, panel: Element) => {
+          const [inner, outer] = [element, panel].map((item) => item.getBoundingClientRect());
+          return [inner!.left - outer!.left, outer!.right - inner!.right].map(Math.round);
+        };
+        const row = date.getBoundingClientRect();
+        const lines = ['::before', '::after'].map((side) => getComputedStyle(date, side));
+        return {
+          above: Math.round(row.top - date.previousElementSibling!.getBoundingClientRect().bottom),
+          below: Math.round(date.nextElementSibling!.getBoundingClientRect().top - row.bottom),
+          inset: inset(date, date.parentElement!),
+          lines: lines.map((line) => `${line.borderTopWidth} ${line.borderTopColor}`),
+          shortest: Math.min(...lines.map((line) => parseFloat(line.width))),
+        };
+      });
+
+    const divider = await page.locator('#theme-section').evaluate((section) => {
+      const style = getComputedStyle(section);
+      const [line, column] = [section, document.getElementById('tab-settings')!].map((element) =>
+        element.getBoundingClientRect(),
+      );
+      return {
+        inset: [line!.left - column!.left, column!.right - line!.right].map(Math.round),
+        line: `${style.borderBottomWidth} ${style.borderBottomColor}`,
+      };
+    });
+    const desktop = await measure();
+    expect(desktop).toMatchObject({ above: 24, below: 12, inset: divider.inset });
+    expect(desktop.lines).toEqual([divider.line, divider.line]);
+
+    // On a small phone a long date still leaves a line on each side of it.
+    await page.setViewportSize({ width: 320, height: 700 });
+    await openChatDrawer(page);
+    const before = await page.locator('.chat-date').evaluate((date) => date.clientHeight);
+    await page.locator('.chat-date').evaluate((date) => {
+      date.textContent = 'segunda-feira, 11 de dezembro';
+    });
+    const phone = await measure();
+    expect(phone).toMatchObject({ above: 24, below: 12, inset: [24, 24] });
+    expect(phone.shortest).toBeGreaterThan(20);
+    expect(await page.locator('.chat-date').evaluate((date) => date.clientHeight)).toBe(before);
   });
 
   for (const language of ['he', 'en']) {

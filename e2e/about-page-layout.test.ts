@@ -198,10 +198,13 @@ test('keeps attached room counters with the number and preserves translated spac
     ['zh-hans', ' 个房间', false],
     ['en', ' rooms', false],
     ['pl', '.', false],
+    ['pa', ' ਰੂਮ', false],
   ] as const) {
     await page.goto(`/${lang}/about`);
     const number = page.locator('[data-room-count] strong');
     await expect(number).toBeVisible();
+    // Chrome on a computer has no Punjabi word for a thousand and would write "15K".
+    if (lang === 'pa') await expect(number).toHaveText('15 ਹਜ਼ਾਰ');
     const metrics = await number.evaluate((value) => {
       const style = getComputedStyle(value);
       return {

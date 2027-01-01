@@ -1,6 +1,7 @@
 import { defineConfig } from 'eslint/config';
 import type { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
+import { LANGUAGE_FORMATS } from './eslint.config.ts';
 
 const workerTypescriptFiles = ['cloudflare/**/*.ts'];
 const browserTypescriptFiles = ['browser/**/*.{ts,tsx}'];
@@ -168,6 +169,18 @@ export default defineConfig(
       ],
       'no-console': 'off',
     },
+  },
+  {
+    files: [...browserTypescriptFiles, ...workshopBrowserTypescriptFiles],
+    ignores: [
+      // These pages are in English.
+      'browser/classic-runtime/admin.ts',
+      'browser/classic-runtime/status-page.ts',
+      '.workshop/translate/*.ts',
+      // The About page loads none of the app's files and has the Punjabi here.
+      '.workshop/landing/room-count.ts',
+    ],
+    rules: { 'no-restricted-properties': ['error', ...LANGUAGE_FORMATS] },
   },
   {
     files: e2eTypescriptFiles,

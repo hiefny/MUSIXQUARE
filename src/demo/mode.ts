@@ -6,6 +6,7 @@ import { getState, setState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { MSG, PLAYBACK_STATE } from '../core/constants.ts';
 import { t } from '../i18n/index.ts';
+import { formatPercent } from '../i18n/locale-format.ts';
 import { renderLocalizedPlaceholder } from '../i18n/placeholder.ts';
 import { loadDemoFile } from '../player/decode.ts';
 import {
@@ -1212,7 +1213,7 @@ function syncDemoTrackCredit(): void {
     if (percent === null) return;
     const share = document.createElement('span');
     share.className = 'demo-track-percent';
-    share.textContent = ` ${percent}%`;
+    share.textContent = ` ${formatPercent(percent)}`;
     el.append(share);
   });
 }

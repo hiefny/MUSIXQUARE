@@ -16,7 +16,7 @@ html[dir='rtl']
   unicode-bidi: isolate;
 }
 
-html[dir='rtl'] :where(.lp-sync__timecode, .lp-room-count strong, code, pre, kbd, samp) {
+html[dir='rtl'] :where(.lp-sync__timecode, code, pre, kbd, samp) {
   direction: ltr;
   unicode-bidi: isolate;
 }

@@ -19,10 +19,11 @@ function compactPunjabi(count: number): string {
 export function formatRoomCount(count: number, locale: string): string {
   if (count >= 10_000 && locale.startsWith('pa')) return compactPunjabi(count);
   try {
-    return new Intl.NumberFormat(
-      locale,
-      count < 10_000 ? undefined : { notation: 'compact', maximumFractionDigits: 1 },
-    ).format(count);
+    return new Intl.NumberFormat(locale, {
+      // The digits of the texts around it, also in Persian, Bengali and Marathi.
+      numberingSystem: 'latn',
+      ...(count < 10_000 ? {} : { notation: 'compact', maximumFractionDigits: 1 }),
+    }).format(count);
   } catch {
     // Older WebKit builds may not support compact notation. The exact
     // integer is still a truthful, readable fallback and must not abort the

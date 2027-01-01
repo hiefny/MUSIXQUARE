@@ -574,7 +574,7 @@ const fa: Record<I18nKey, string> = {
   'youtube.fetching_info': 'اطلاعات ویدیو در حال بارگیری است...',
   'youtube.fetch_failed': 'اطلاعات ویدیو بارگیری نشد',
   'youtube.link_refused': 'این پیوند را نمی‌توان افزود',
-  'youtube.playlist_too_long': 'حداکثر ۵٬۰۰۰ ویدیو را می‌توان افزود',
+  'youtube.playlist_too_long': 'حداکثر 5,000 ویدیو را می‌توان افزود',
   'youtube.playlist_name_unknown': 'می‌توان این فهرست پخش را افزود',
   'youtube.playlist_refused_video_added': 'فقط همین ویدیو بدون فهرست پخش افزوده می‌شود',
   'youtube.tap_to_play': 'برای پخش بزنید',

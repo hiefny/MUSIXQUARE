@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { parse as parseCss, type AtRule, type Rule } from 'postcss';
 import { describe, expect, it } from 'vitest';
 
 const stylesheet = readFileSync(resolve('css/style.css'), 'utf8');
@@ -205,6 +206,51 @@ describe('visualizer layout contract', () => {
     expect(spectrumRule).toMatch(/width:\s*100%/u);
     expect(spectrumRule).toMatch(
       /height:\s*min\(100%,\s*var\(--visualizer-content-block-size\)\)/u,
+    );
+  });
+
+  it('sets the size of the visualizer once for each layout and look', () => {
+    const sizes = [stylesheet, desktopStylesheet].flatMap((sheet) => {
+      const found: string[][] = [];
+      parseCss(sheet).walkDecls('--visualizer-content-block-size', ({ parent, value }) => {
+        const rule = parent as Rule;
+        const within: string[] = [];
+        for (let at = rule.parent; at?.type === 'atrule'; at = at.parent) {
+          within.unshift((at as AtRule).params);
+        }
+        const size = value.replace(/\s+/gu, ' ').replace(/(?<=\() | (?=\))/gu, '');
+        found.push([within.join(' > '), rule.selector, size]);
+      });
+      return found;
+    });
+    const line = 'body.viz-spectrum .playback-stage';
+    const sidebar =
+      'responsive > (min-width: 720px) and (max-width: 1279.98px), (min-width: 1280px) and (max-height: 719.98px)';
+    const desktop = 'desktop > (min-width: 1280px) and (min-height: 720px)';
+    const ofDesktop = (width: string, height: string) =>
+      `max(160px, min(calc(${width} * var(--desktop-layout-ratio)), calc(${height} * var(--desktop-layout-ratio))))`;
+    expect(sizes).toEqual([
+      // An upright phone's stage is 9/16 of its width, and vmin is that width on its side too.
+      ['base', '.playback-stage', 'clamp(200px, calc(100vmin * 9 / 16), 320px)'],
+      ['base', line, 'max(320px, calc(100vmin * 9 / 16))'],
+      // Beside the sidebar: the same circle on a phone, 40vh in a taller window.
+      [
+        sidebar,
+        '.playback-stage',
+        'clamp(200px, calc(100vmin * 9 / 16), clamp(252px, 40vh, 320px))',
+      ],
+      [sidebar, line, 'calc(var(--app-height, 100dvh) - var(--safe-top) - 32px)'],
+      // The wide desktop layout has sizes of its own, the same for both looks.
+      [desktop, '.playback-stage', ofDesktop('22vw', '30vh')],
+      [
+        `${desktop} > (min-width: 2560px) and (min-height: 1280px)`,
+        '.playback-stage',
+        ofDesktop('28vw', '42vh'),
+      ],
+    ]);
+    // In a window lower than the stage the line starts at the top, so its end stays in sight.
+    expect(stylesheet).toMatch(
+      /body\.viz-spectrum \.playback-stage > \.vinyl-wrapper\s*\{\s*align-self:\s*flex-start;\s*\}/u,
     );
   });
 

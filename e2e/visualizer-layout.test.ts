@@ -635,6 +635,108 @@ test.describe('mobile visualizer layout', () => {
     }
   });
 
+  test('fills the stage and keeps the circle when a phone is turned', async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 874 });
+    await setupHostAndStart(page);
+    await navigateToTab(page, 'play');
+    await expect(page.locator('.track-title-wrapper')).not.toHaveClass(/app-entrance/, {
+      timeout: 5_000,
+    });
+    const phones = [
+      // So narrow that the stage stops at its lowest height.
+      { width: 344, height: 882 },
+      { width: 360, height: 780 },
+      { width: 402, height: 874 },
+      { width: 440, height: 956 },
+      // On its side this one keeps the phone layout, not the sidebar.
+      { width: 375, height: 667 },
+    ];
+    const turned = ({ width, height }: { width: number; height: number }) => ({
+      width: height,
+      height: width,
+    });
+    // The browser's bars leave a phone on its side a page lower than the stage.
+    const browserTab = { width: 802, height: 293 };
+    const tablet = { width: 1133, height: 744 };
+    const laptop = { width: 1366, height: 650 };
+    const uprightTablets = [
+      { width: 640, height: 1024 },
+      turned(tablet),
+      { width: 1024, height: 1366 },
+    ];
+    const desktops = [
+      { width: 1440, height: 900, share: 0.3 },
+      { width: 2560, height: 1440, share: 0.42 },
+    ];
+    const sidebarPhones = phones.filter(({ height }) => height >= 720).map(turned);
+    const smallPhone = { width: 667, height: 375 };
+    const others = [browserTab, tablet, laptop, ...uprightTablets, ...desktops];
+    const sizes = [...phones, ...sidebarPhones, smallPhone, ...others];
+    const name = ({ width, height }: { width: number; height: number }) => `${width}x${height}`;
+    type Look = { visualizer: number; bottom: number; stage: number; titleTop: number };
+    const readLook = async () => {
+      const looks: Record<string, Look> = {};
+      for (const { width, height } of sizes) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate((app) => {
+          document.documentElement.style.setProperty('--app-height', `${app}px`);
+        }, height);
+        await settleLayout(page);
+        const box = await page.locator('#visualizerCanvas').evaluate((canvas) => {
+          const { height: visualizer, bottom } = canvas.getBoundingClientRect();
+          return { visualizer, bottom };
+        });
+        const { stageHeight: stage, titleTop } = await readPlaybackGeometry(page);
+        looks[`${width}x${height}`] = { ...box, stage, titleTop };
+      }
+      return looks;
+    };
+    const expectHeight = (actual: number, expected: number, where: string) =>
+      expect
+        .soft(Math.abs(actual - expected), `${where}: ${actual}px, expected ${expected}px`)
+        .toBeLessThanOrEqual(MAX_LAYOUT_DRIFT_PX);
+
+    await expect(page.locator('body')).not.toHaveClass(/viz-spectrum/);
+    const circle = await readLook();
+    await page.locator('#visualizerCanvas').click();
+    await expect(page.locator('body')).toHaveClass(/viz-spectrum/);
+    const spectrum = await readLook();
+
+    for (const phone of phones) {
+      const [upright, side] = [name(phone), name(turned(phone))];
+      expectHeight(circle[upright].visualizer, circle[upright].stage, `${upright} circle`);
+      expectHeight(circle[side].visualizer, circle[upright].visualizer, `${side} circle`);
+      expectHeight(spectrum[upright].visualizer, spectrum[upright].stage, `${upright} spectrum`);
+    }
+    // Without the sidebar the stage is as tall as the screen, and the line stops at 320px.
+    expectHeight(spectrum[name(smallPhone)].visualizer, 320, 'small phone spectrum');
+    // Everywhere else the line fills the stage, or the page where that is lower.
+    for (const screen of [...sidebarPhones, browserTab, tablet, laptop, ...uprightTablets]) {
+      const at = name(screen);
+      const line = Math.min(spectrum[at].stage, screen.height - 32);
+      expectHeight(spectrum[at].visualizer, line, `${at} spectrum`);
+      expect
+        .soft(spectrum[at].bottom, `${at} end of the spectrum`)
+        .toBeLessThanOrEqual(screen.height - 16 + MAX_LAYOUT_DRIFT_PX);
+    }
+    // The circle of a tablet on its side and of a low laptop window is 40% of the height.
+    for (const screen of [tablet, laptop, ...uprightTablets]) {
+      const at = name(screen);
+      const largest = screen.width > screen.height ? screen.height * 0.4 : 320;
+      expectHeight(circle[at].visualizer, Math.min(circle[at].stage, largest), `${at} circle`);
+    }
+    // The wide desktop layout has sizes of its own, the same for both looks.
+    for (const screen of desktops) {
+      const at = name(screen);
+      expectHeight(circle[at].visualizer, screen.height * screen.share, `${at} circle`);
+      expectHeight(spectrum[at].visualizer, screen.height * screen.share, `${at} spectrum`);
+    }
+    for (const screen of sizes) {
+      const at = name(screen);
+      expectHeight(spectrum[at].titleTop, circle[at].titleTop, `${at} title`);
+    }
+  });
+
   test('keeps the shared playback footprint stable when the engine changes', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await setupHostAndStart(page);

@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { formatRoomCount } from '../../../.workshop/landing/room-count.ts';
 import { bus } from '../../core/events.ts';
 import { APP_DICTIONARIES } from '../catalogs.ts';
-import { getDisplayedLanguage, setLanguageMode } from '../index.ts';
+import { getDisplayedLanguage, setLanguageMode, t } from '../index.ts';
 import {
   formatDate,
   formatDuration,
@@ -28,6 +29,17 @@ function withoutPunjabi(): void {
   });
   vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (language, options) {
     return new DateTimeFormat(other(language), options);
+  });
+}
+
+/** Chromium 79, the oldest supported TV browser, ignores the option for the digits. */
+function withoutTheDigitsOption(): void {
+  const { NumberFormat, DateTimeFormat } = Intl;
+  vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (language, options) {
+    return new NumberFormat(language, { ...options, numberingSystem: undefined });
+  });
+  vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (language, options) {
+    return new DateTimeFormat(language, { ...options, numberingSystem: undefined });
   });
 }
 
@@ -82,6 +94,22 @@ describe('numbers', () => {
     expect(fresh.formatNumber(1_234_567, 'pa')).toBe('12,34,567');
   });
 
+  it.each(['fa-IR', 'bn-BD', 'mr-IN'])(
+    'have our digits in the oldest browser in %s',
+    async (tag) => {
+      withoutTheDigitsOption();
+      const fresh = await freshFormats();
+      const written = [
+        fresh.formatNumber(1_234_567, tag),
+        fresh.formatDuration(3661, tag),
+        fresh.formatDate(new Date(2027, 0, 21), { month: 'short', day: 'numeric' }, tag),
+        formatRoomCount(9_876, tag),
+        formatRoomCount(15_745, tag),
+      ].join(' ');
+      expect(written.match(/\p{Nd}/gu)!.join('')).toMatch(/^[0-9]{18,}$/);
+    },
+  );
+
   it('are still written when the browser refuses', async () => {
     vi.spyOn(Intl, 'NumberFormat').mockImplementation(function () {
       throw new RangeError('No such language');
@@ -99,12 +127,18 @@ describe('numbers', () => {
         ['en', '45%'],
         ['tr', '%45'],
         ['fr', '45\u202f%'],
-        ['sv', '45 %'],
-        ['ar', '45%'],
+        ['sv', '45\u00a0%'],
+        ['ar', '\u200e45%'],
         ['pa', '45%'],
       ] as const) {
         await show(language);
         expect(formatPercent(45), language).toBe(expected);
+      }
+      for (const { code } of LANGUAGE_OPTIONS) {
+        await show(code);
+        const text = t('settings.default_0pct').replace(' %', '\u00a0%');
+        expect(text.endsWith(formatPercent(0)), `${code}: ${text}`).toBe(true);
+        expect(formatPercent(0), code).toMatch(/^\u200e?(?:%0|0[\u00a0\u202f]?%)$/u);
       }
     } finally {
       await show('en');
@@ -141,6 +175,7 @@ describe('lengths of time', () => {
     ['kn', 61, '1 ನಿಮಿ 1 ಸೆಕೆಂ'],
     // The long Arabic form of one minute one second has no number in it.
     ['ar', 61, '1 د 1 ث'],
+    ['ru', 3_600_000, '1000 ч 0 мин 0 с'],
   ])('use units that need no case ending inside a %s sentence', (language, seconds, expected) => {
     expect(formatDuration(seconds, language)).toBe(expected);
   });
@@ -213,7 +248,7 @@ describe('dates', () => {
       }
     }
     expect(formatDate(date, SHORT, '')).toBe(
-      new Intl.DateTimeFormat(undefined, { ...SHORT, ...DIGITS }).format(date),
+      new Intl.DateTimeFormat(undefined, SHORT).format(date),
     );
   });
 });
@@ -227,10 +262,26 @@ describe('numbers typed in the texts', () => {
     );
     expect(files.length).toBeGreaterThan(2 * LANGUAGE_OPTIONS.length);
     for (const file of files) {
-      expect(readFileSync(file, 'utf8').match(/[^\n]*(?![0-9])\p{Nd}[^\n]*/u)?.[0], file).toBe(
-        undefined,
-      );
+      const lines = readFileSync(file, 'utf8').split('\n');
+      expect(
+        lines.find((line) => /(?![0-9])\p{Nd}/u.test(line)),
+        file,
+      ).toBe(undefined);
     }
+  });
+
+  it('use the decimal mark of the language', () => {
+    let count = 0;
+    for (const { code, htmlLang } of LANGUAGE_OPTIONS) {
+      const mark = formatNumber(0.5, htmlLang, 1).at(1);
+      for (const [key, text] of Object.entries(APP_DICTIONARIES[code])) {
+        for (const [typed, used] of text.matchAll(/(?<![\d.,])\d{1,3}([.,])\d{1,2}(?!\d)/gu)) {
+          count += 1;
+          expect(used, `${code}.${key}: ${typed}`).toBe(mark);
+        }
+      }
+    }
+    expect(count).toBeGreaterThanOrEqual(3 * LANGUAGE_OPTIONS.length);
   });
 
   it('group a thousand as the written ones do', () => {

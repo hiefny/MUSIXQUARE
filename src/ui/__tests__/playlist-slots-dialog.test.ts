@@ -159,8 +159,9 @@ describe('playlist storage line', () => {
         { count: 1, bytes: 2048 },
       ],
     });
-    // The room's limit is 1024 MB and must read as the round number it is.
-    setState('playlist.storageUsage', { usedBytes: 200 * MIB, limitBytes: 1024 * MIB });
+    // The room's limit is 1024 MB and must read as the round number it is. From
+    // 100 on a size has no decimals.
+    setState('playlist.storageUsage', { usedBytes: 200.4 * MIB, limitBytes: 1024 * MIB });
     openPlaylistSlotsDialog();
     expect(usage()).toBe('200 MB / 1 GB');
     expect(rows().map((row) => plain(row.querySelector('.language-option-english')))).toEqual([

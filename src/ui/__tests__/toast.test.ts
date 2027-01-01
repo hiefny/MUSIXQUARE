@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { COMPACT_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
 import { resetState } from '../../core/state.ts';
+import { getDisplayedLanguage, setLanguageMode } from '../../i18n/index.ts';
 import type { StandardOperatorFileUplinkProgress } from '../../types/index.ts';
 import { initToast, showToast, showLoader, updateLoader } from '../toast.ts';
 import { __resetModalStackForTests, syncOverlayState } from '../dom.ts';
@@ -2552,6 +2553,42 @@ describe('header status count', () => {
     expect(headerProgressBar()).toEqual(progressBarAt('0'));
     showLoader(true, 'Preparing: song 100%', PRO);
     expect(readerText(content())).toBe('Preparing: song 100%');
+    expect(TestResizeObserver.watched()).toEqual([]);
+  });
+
+  it.each([
+    ['tr', '%84'],
+    ['fr', '84\u202f%'],
+    ['sv', '84\u00a0%'],
+    ['ar', '\u200e84%'],
+  ])('keeps the transfer percent whole the way %s writes it', async (language, percent) => {
+    const show = async (code: string): Promise<void> => {
+      setLanguageMode(code);
+      await vi.waitFor(() => expect(getDisplayedLanguage()).toBe(code));
+    };
+    const label = 'Finishing the download of this next track...';
+    try {
+      await show(language);
+      showLoader(true, label, PRO, { transferPercent: 84.9 });
+      expect(headerLoaderText()).toBe(`${label} ${percent}`);
+      expect(readerText(content())).toBe(label);
+
+      perLine = 12;
+      TestResizeObserver.resize();
+      expect(countLayout(content())).toMatchObject({ count: ` ${percent}`, room: ` ${percent}` });
+      expect(countLayout(content())?.words).toMatch(/…$/);
+      expect(readerText(content())).toBe(label);
+    } finally {
+      await show('en');
+    }
+  });
+
+  it.each(['50%', '50 %', '%50'])('takes %s at the end of a file name for words', (end) => {
+    const text = `Preparing: the last mix of the night ${end}`;
+    perLine = 12;
+    showLoader(true, text, PRO);
+    expect(countLayout(content())).toBeNull();
+    expect(readerText(content())).toBe(text);
     expect(TestResizeObserver.watched()).toEqual([]);
   });
 

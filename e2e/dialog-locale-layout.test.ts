@@ -3,6 +3,7 @@ import { APP_DICTIONARIES } from '../src/i18n/catalogs.ts';
 import en from '../src/i18n/en.ts';
 import ko from '../src/i18n/ko.ts';
 import { LANGUAGE_OPTIONS } from '../src/i18n/locales.ts';
+import { waitForBootstrapReady } from './helpers/bootstrap.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import { setupHostAndStart } from './helpers/setup-flow.ts';
 import { waitForAppFonts } from './helpers/wait.ts';
@@ -121,6 +122,7 @@ test('the account window groups its numbers the Punjabi way without help from th
   );
   await page.addInitScript(() => localStorage.setItem('musixquare-lang', 'pa'));
   await page.goto('/');
+  await waitForBootstrapReady(page);
   await expect(page.locator('html')).toHaveAttribute('lang', 'pa-IN');
   await page.evaluate(() =>
     (

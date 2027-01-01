@@ -28,8 +28,8 @@ export const LANGUAGE_FORMATS = [
  * size in a style is no text: it goes to setProperty() or stands in brackets.
  */
 const HAND_WRITTEN_PERCENTAGES = [
-  ":not(CallExpression[callee.property.name='setProperty']) > TemplateLiteral > TemplateElement[value.raw=/^%(?!\\))/]",
-  "BinaryExpression[operator='+'] > Literal[value=/^%/]",
+  ":not(CallExpression[callee.property.name='setProperty']) > TemplateLiteral > TemplateElement[value.cooked=/^\\s*%(?!\\))/]",
+  "BinaryExpression[operator='+'] > Literal[value=/^\\s*%/]",
 ].map((selector) => ({
   selector,
   message: 'Use formatPercent() from src/i18n/locale-format.ts.',

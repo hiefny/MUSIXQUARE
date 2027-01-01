@@ -218,8 +218,10 @@ function formatAccountListeningTime(
     });
   }
 
+  const hours = Math.floor(totalMinutes / 60);
   return t('account.stats_hours_minutes_value', {
-    hours: formatAccountStatNumber(Math.floor(totalMinutes / 60)),
+    // Left as a number, one hour finds its own word (Urdu).
+    hours: hours === 1 ? hours : formatAccountStatNumber(hours),
     minutes: formatAccountStatNumber(totalMinutes % 60),
   });
 }

@@ -65,7 +65,7 @@ import {
 import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
 import { isUiSoundsEnabled, playUiTouchSound, setUiSoundsEnabled } from '../audio/ui-sounds.ts';
 import { createSelectionCheckSvg } from './selection-mark.ts';
-import { formatLikeText, formatPercent } from '../i18n/locale-format.ts';
+import { formatLikeText, formatPercent, formatSeconds } from '../i18n/locale-format.ts';
 import { languageDirection } from '../i18n/locales.ts';
 import {
   detectRoomEqPreset,
@@ -234,13 +234,17 @@ function _updateHostCtrlLockUI(): void {
   }
 }
 
-/** Each band slider is named by the equalizer and its frequency (data-eq-freq). */
+/**
+ * Each band slider is named by the equalizer and its frequency (data-eq-freq),
+ * and the short form under it ("3.6k") takes the decimal mark from the name.
+ */
 function syncEqBandLabels(): void {
   document.querySelectorAll<HTMLInputElement>('.eq-slider[data-eq-freq]').forEach((slider) => {
-    slider.setAttribute(
-      'aria-label',
-      t('settings.eq_band_aria', { freq: slider.dataset.eqFreq ?? '' }),
-    );
+    const [, number = '', kilo = ''] = /^([\d.]+)(k?)Hz$/.exec(slider.dataset.eqFreq ?? '') ?? [];
+    const freq = formatLikeText(kilo ? 'settings.default_20khz' : 'settings.default_20hz', number);
+    slider.setAttribute('aria-label', t('settings.eq_band_aria', { freq }));
+    const label = slider.parentElement?.querySelector('.eq-label');
+    if (label) label.textContent = `${/[\d.,]+/.exec(freq)?.[0] ?? number}${kilo}`;
   });
 }
 
@@ -487,14 +491,10 @@ function formatReverbValDisp(param: string, v: number): void {
       _setDisp('val-reverb', formatPercent(Math.round(v)), sliderId);
       break;
     case 'decay':
-      _setDisp('val-rvb-decay', formatLikeText('settings.default_5s', v.toFixed(1)), sliderId);
+      _setDisp('val-rvb-decay', formatSeconds(v.toFixed(1)), sliderId);
       break;
     case 'predelay':
-      _setDisp(
-        'val-rvb-predelay',
-        formatLikeText('settings.default_01s', String(parseFloat(v.toFixed(2)))),
-        sliderId,
-      );
+      _setDisp('val-rvb-predelay', formatSeconds(String(parseFloat(v.toFixed(2)))), sliderId);
       break;
     case 'lowcut': {
       const lFreq = REVERB_LOWCUT_BASE * Math.pow(REVERB_LOWCUT_FACTOR, v / 100);

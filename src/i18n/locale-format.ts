@@ -8,15 +8,22 @@
  * room reads the same on all of its devices. The other languages are complete
  * in every browser. Anything new that Intl is to write needs its Punjabi here
  * too; the lint rule for Intl leads to this file.
- *
- * The digits are 1, 2, 3 in every language, as in the texts of the app. Left
- * alone, Intl writes others in Persian, Bengali and Marathi.
  */
 
 import { t, type I18nKey } from './index.ts';
 
 function isPunjabi(language: string): boolean {
   return language.startsWith('pa');
+}
+
+/**
+ * The digits are 1, 2, 3 in every language, as in the texts of the app. Left
+ * alone, Intl writes others in Persian, Bengali and Marathi. The language tag
+ * says so, because the oldest supported TV browser (Chromium 79) ignores the
+ * option numberingSystem.
+ */
+function withOurDigits(language: string): string {
+  return `${language}-u-nu-latn`;
 }
 
 // ─── Numbers ─────────────────────────────────────────────────────
@@ -33,9 +40,8 @@ export function formatNumber(value: number, language: string, maximumFractionDig
     let format = _numberFormats.get(key);
     if (!format) {
       // Hindi puts the same marks in the same places, and no browser lacks it.
-      format = new Intl.NumberFormat(isPunjabi(language) ? 'hi' : language, {
+      format = new Intl.NumberFormat(withOurDigits(isPunjabi(language) ? 'hi' : language), {
         maximumFractionDigits,
-        numberingSystem: 'latn',
       });
       _numberFormats.set(key, format);
     }
@@ -47,20 +53,32 @@ export function formatNumber(value: number, language: string, maximumFractionDig
 
 /**
  * Writes a value the way the text `key` writes its own number: that text
- * carries the language's decimal mark, unit, spacing and percent sign side.
+ * carries the language's decimal mark, unit, spacing and percent sign side. In
+ * a right-to-left language it also has the left-to-right mark that keeps the
+ * unit on the same side of the number inside a sentence.
  */
 export function formatLikeText(key: I18nKey, value: string): string {
   const text = t(key);
-  const number = /\d+(?:([.,])\d+)?/.exec(text);
+  const number = /(\u200e?%?)\d+(?:([.,])\d+)?/.exec(text);
   if (!number) return value;
-  const sign = text[number.index - 1] === '%' ? '%' : '';
   const unit = text.slice(number.index + number[0].length);
-  return sign + value.replace('.', number[1] ?? '.') + unit;
+  return number[1] + value.replace('.', number[2] ?? '.') + unit;
 }
 
-/** "45%" in English, "%45" in Turkish and "45 %" in French. */
+/**
+ * "2.5s" in English and "2,5 s" in German, for the settings (up to ten seconds).
+ * Arabic has another word for whole numbers from 3 to 10, as the text of the
+ * default "5.0" has it.
+ */
+export function formatSeconds(seconds: string): string {
+  const value = Number(seconds);
+  const likeFive = Number.isInteger(value) && value >= 3;
+  return formatLikeText(likeFive ? 'settings.default_5s' : 'settings.default_01s', seconds);
+}
+
+/** "45%" in English, "%45" in Turkish and "45 %" in French, which no line end cuts in two. */
 export function formatPercent(percent: number): string {
-  return formatLikeText('settings.default_0pct', String(percent));
+  return formatLikeText('settings.default_0pct', String(percent)).replace(' ', '\u00a0');
 }
 
 // ─── Lengths of time ─────────────────────────────────────────────
@@ -83,12 +101,11 @@ function formatTimeUnit(
     return `${value} ${unit === 'hour' && value === 1 ? 'ਘੰਟਾ' : PUNJABI_UNITS[unit]}`;
   }
   try {
-    return new Intl.NumberFormat(language, {
+    return new Intl.NumberFormat(withOurDigits(language), {
       style: 'unit',
       unit,
       unitDisplay: SHORT_UNIT_LANGUAGES.has(language.toLowerCase()) ? 'short' : 'long',
       useGrouping: false,
-      numberingSystem: 'latn',
     }).format(value);
   } catch {
     const suffix = unit === 'hour' ? 'h' : unit === 'minute' ? 'm' : 's';
@@ -142,8 +159,7 @@ export function formatDate(date: Date, parts: DateParts, language: string): stri
     const day = `${date.getDate()} ${PUNJABI_MONTHS[parts.month][date.getMonth()]}`;
     return 'weekday' in parts ? `${PUNJABI_WEEKDAYS[date.getDay()]}, ${day}` : day;
   }
-  return new Intl.DateTimeFormat(language || undefined, {
-    ...parts,
-    numberingSystem: 'latn',
-  }).format(date);
+  return new Intl.DateTimeFormat(language ? withOurDigits(language) : undefined, parts).format(
+    date,
+  );
 }

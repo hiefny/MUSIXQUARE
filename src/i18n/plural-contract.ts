@@ -26,6 +26,7 @@ export const PLURAL_PARAM_BY_KEY = {
   'dialog.return_home_uploads': 'count',
   'pro.join_rate_limited': 'count',
   'dialog.room_password_rate_limited': 'count',
+  'account.stats_hours_minutes_value': 'hours',
 } as const satisfies Partial<Record<I18nKey, string>>;
 
 export type PluralI18nKey = keyof typeof PLURAL_PARAM_BY_KEY;

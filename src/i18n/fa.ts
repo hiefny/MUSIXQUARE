@@ -96,7 +96,7 @@ const fa: Record<I18nKey, string> = {
   'account.delete_failed': 'مشخص نشد که حساب شما حذف شده است یا نه',
   'common.previous': 'قبلی',
   'common.next_desc': 'بعدی',
-  'common.volume_percent': 'صدا: {{val}}%',
+  'common.volume_percent': 'صدا: ‎{{val}}%',
   'common.youtube_device_volume': 'میزان صدا را با دکمه‌های دستگاه تنظیم کنید',
   'common.muted': 'بی‌صدا',
   'common.original': 'اصلی',

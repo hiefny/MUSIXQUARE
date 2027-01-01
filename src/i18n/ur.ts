@@ -97,7 +97,7 @@ const ur: Record<I18nKey, string> = {
   'account.delete_failed': 'تصدیق نہیں ہو سکی کہ آپ کا اکاؤنٹ حذف ہوا یا نہیں',
   'common.previous': 'پچھلا',
   'common.next_desc': 'اگلا',
-  'common.volume_percent': 'آواز: {{val}}%',
+  'common.volume_percent': 'آواز: ‎{{val}}%',
   'common.youtube_device_volume': 'آواز آلے کے بٹنوں سے ایڈجسٹ کریں',
   'common.muted': 'خاموش',
   'common.original': 'اصل',
@@ -1041,6 +1041,7 @@ const ur: Record<I18nKey, string> = {
 export default ur;
 
 export const pluralMessages = {
+  'account.stats_hours_minutes_value': { one: '{{hours}} گھنٹہ {{minutes}} منٹ' },
   'demo.session_body_connected': {
     one: 'اس وقت {{count}} آلہ منسلک ہے۔\nاس آلے کا کردار مقرر کریں۔',
   },

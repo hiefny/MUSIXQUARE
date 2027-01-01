@@ -575,7 +575,7 @@ const bn: Record<I18nKey, string> = {
   'youtube.fetching_info': 'ভিডিওর তথ্য লোড হচ্ছে...',
   'youtube.fetch_failed': 'ভিডিওর তথ্য লোড করা যায়নি',
   'youtube.link_refused': 'এই লিংকটি যোগ করা যাবে না',
-  'youtube.playlist_too_long': 'সর্বোচ্চ ৫,০০০টি ভিডিও যোগ করা যায়',
+  'youtube.playlist_too_long': 'সর্বোচ্চ 5,000টি ভিডিও যোগ করা যায়',
   'youtube.playlist_name_unknown': 'এই প্লেলিস্টটি যোগ করা যাবে',
   'youtube.playlist_refused_video_added': 'প্লেলিস্ট ছাড়া শুধু এই ভিডিওটি যোগ করা হচ্ছে',
   'youtube.tap_to_play': 'চালাতে ট্যাপ করুন',

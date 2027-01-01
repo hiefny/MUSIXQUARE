@@ -12,7 +12,7 @@ import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { MSG, PEER_NAME_PREFIX } from '../../core/constants.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
-import { t } from '../../i18n/index.ts';
+import { getDisplayedLanguage, setLanguageMode, t } from '../../i18n/index.ts';
 import { setPersonChatMuted } from '../../network/chat-mutes.ts';
 import { handleData } from '../../network/protocol.ts';
 import {
@@ -1369,6 +1369,31 @@ describe('PRO BOT chat correlation', () => {
       requestId: id,
       result: { kind: 'rate_limited', retryAfterSeconds: 3_600 },
     });
+  });
+
+  it('says in the language on screen how long the BOT waits', async () => {
+    enterBotRoom('member');
+    setState('network.myId', 'member-german');
+    setState('network.hostConn', {
+      peer: 'remote-host',
+      open: true,
+      send: vi.fn(),
+    } as unknown as DataConnection);
+    const id = requestId('w');
+    setLanguageMode('de');
+    try {
+      await vi.waitFor(() => expect(getDisplayedLanguage()).toBe('de'));
+      expect(beginLocalBotChatRequest(id)).toBe(true);
+      expect(publishBotChatResult(id, { kind: 'rate_limited', retryAfterSeconds: 61 })).toBe(true);
+      expect(upsertBotChatMessage).toHaveBeenLastCalledWith(
+        id,
+        'complete',
+        expect.stringContaining('1 Minute 1 Sekunde'),
+      );
+    } finally {
+      setLanguageMode('en');
+      await vi.waitFor(() => expect(getDisplayedLanguage()).toBe('en'));
+    }
   });
 
   it('relays one terminal result when an equal participant is the requester', () => {

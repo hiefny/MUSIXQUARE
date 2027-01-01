@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CHUNK_SIZE } from '../src/core/constants.ts';
+import { APP_DICTIONARIES } from '../src/i18n/catalogs.ts';
 import {
   cleanupContexts,
   createHostGuestContexts,
@@ -97,9 +98,14 @@ function headerProgressBar(page: Page, name: string): Locator {
   return page.getByRole('progressbar', { name, exact: true });
 }
 
-async function expectTransferProgress(page: Page, name: string, percent: number): Promise<void> {
+async function expectTransferProgress(
+  page: Page,
+  name: string,
+  percent: number,
+  written = `${percent}%`,
+): Promise<void> {
   const text = page.locator('#header-loading-text');
-  await expect(text).toHaveText(`${name} ${percent}%`);
+  await expect(text).toHaveText(`${name} ${written}`);
   // The visible number must not also become part of the bar's accessible name.
   await expect(headerProgressBar(page, name)).toHaveAttribute('aria-valuenow', String(percent));
   const content = text.locator('.header-loading-text-content');
@@ -124,7 +130,7 @@ async function expectTransferProgress(page: Page, name: string, percent: number)
         return (
           node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1
         );
-      }, `${percent}%`),
+      }, written),
     )
     .toBe(true);
 }
@@ -180,6 +186,52 @@ function expectSameBox(actual: Box, expected: Box, label: string): void {
   }
 }
 
+/** Tells a connected guest that the host now sends the next track ahead. */
+async function announcePreload(page: Page): Promise<void> {
+  await page.evaluate(
+    ({ current, next, sessionId, total, chunkSize, name }) => {
+      const hooks = window as unknown as TestHooks;
+      const set = hooks.__MUSIXQUARE_SET_STATE__;
+      const hostConn = hooks.__MUSIXQUARE_GET_STATE__?.('network.hostConn');
+      const bus = hooks.__MUSIXQUARE_BUS__;
+      if (!set || !hostConn || !bus) throw new Error('Connected guest hooks unavailable');
+      set('network.connectionType', 'local');
+      set('playlist.items', [
+        {
+          queueItemId: current,
+          type: 'file',
+          name: 'current.wav',
+          videoId: null,
+          playlistId: null,
+        },
+        { queueItemId: next, type: 'file', name, videoId: null, playlistId: null },
+      ]);
+      set('playlist.currentQueueItemId', current);
+      bus.emit(
+        'network:data',
+        {
+          type: 'preload-start',
+          queueItemId: next,
+          sessionId,
+          name,
+          mime: 'audio/wav',
+          total,
+          size: total * chunkSize,
+        },
+        hostConn,
+      );
+    },
+    {
+      current: CURRENT,
+      next: NEXT,
+      sessionId: SESSION_ID,
+      total: TOTAL_CHUNKS,
+      chunkSize: CHUNK_SIZE,
+      name: FILE_NAME,
+    },
+  );
+}
+
 test('keeps promoted preload progress and waiting animation until the file is ready', async ({
   browser,
 }, testInfo) => {
@@ -193,48 +245,7 @@ test('keeps promoted preload progress and waiting animation until the file is re
     );
     await connectHostAndGuest(pair.hostPage, pair.guestPage);
     const page = pair.guestPage;
-    await page.evaluate(
-      ({ current, next, sessionId, total, chunkSize, name }) => {
-        const hooks = window as unknown as TestHooks;
-        const set = hooks.__MUSIXQUARE_SET_STATE__;
-        const hostConn = hooks.__MUSIXQUARE_GET_STATE__?.('network.hostConn');
-        const bus = hooks.__MUSIXQUARE_BUS__;
-        if (!set || !hostConn || !bus) throw new Error('Connected guest hooks unavailable');
-        set('network.connectionType', 'local');
-        set('playlist.items', [
-          {
-            queueItemId: current,
-            type: 'file',
-            name: 'current.wav',
-            videoId: null,
-            playlistId: null,
-          },
-          { queueItemId: next, type: 'file', name, videoId: null, playlistId: null },
-        ]);
-        set('playlist.currentQueueItemId', current);
-        bus.emit(
-          'network:data',
-          {
-            type: 'preload-start',
-            queueItemId: next,
-            sessionId,
-            name,
-            mime: 'audio/wav',
-            total,
-            size: total * chunkSize,
-          },
-          hostConn,
-        );
-      },
-      {
-        current: CURRENT,
-        next: NEXT,
-        sessionId: SESSION_ID,
-        total: TOTAL_CHUNKS,
-        chunkSize: CHUNK_SIZE,
-        name: FILE_NAME,
-      },
-    );
+    await announcePreload(page);
     const text = page.locator('#header-loading-text');
     // Before its first chunk the receive has reported no progress, so the bar
     // is indeterminate while the fill stands at 0. Its box is still the
@@ -333,3 +344,44 @@ test('keeps promoted preload progress and waiting animation until the file is re
     await cleanupContexts(pair);
   }
 });
+
+for (const [language, written, side] of [
+  ['tr', '%84', 'left'],
+  ['ar', '\u200e84%', 'right'],
+] as const) {
+  test(`writes the percentage of a receive the way ${language} does`, async ({ browser }) => {
+    const pair: HostGuestPair = await createHostGuestContexts(browser);
+    try {
+      await pair.hostPage.addInitScript(() => localStorage.setItem('musixquare-lang', 'en'));
+      await pair.guestPage.addInitScript(
+        (code) => localStorage.setItem('musixquare-lang', code),
+        language,
+      );
+      await connectHostAndGuest(pair.hostPage, pair.guestPage);
+      const page = pair.guestPage;
+      await announcePreload(page);
+      await sendChunkRange(page, 0, 42);
+      const name = APP_DICTIONARIES[language]['transfer.preparing_next'];
+      await expectTransferProgress(page, name, 84, written);
+      const drawn = await page
+        .locator('#header-loading-text .header-loading-text-content > [aria-hidden]')
+        .evaluate((value) => {
+          const text = value.firstChild as Text;
+          const range = document.createRange();
+          const start = (index: number): number => {
+            range.setStart(text, index);
+            range.setEnd(text, index + 1);
+            return range.getBoundingClientRect().left;
+          };
+          return start(text.data.indexOf('%')) < start(text.data.indexOf('8')) ? 'left' : 'right';
+        });
+      expect(drawn, 'the side of the percent sign').toBe(side);
+
+      // The compact landscape sidebar has less room.
+      await page.setViewportSize({ width: 844, height: 390 });
+      await expectTransferProgress(page, name, 84, written);
+    } finally {
+      await cleanupContexts(pair);
+    }
+  });
+}

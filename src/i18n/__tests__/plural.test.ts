@@ -30,7 +30,7 @@ describe('count-sensitive translations', () => {
   });
 
   it('registers every audited count-sensitive message', () => {
-    expect(Object.keys(PLURAL_PARAM_BY_KEY)).toHaveLength(23);
+    expect(Object.keys(PLURAL_PARAM_BY_KEY)).toHaveLength(24);
   });
 
   it('uses natural English singular and plural copy for all count-sensitive messages', async () => {
@@ -223,6 +223,9 @@ describe('count-sensitive translations', () => {
     expect(ptBr('chat.bot_added_tracks', { count: 1 })).toBe('Faixas adicionadas pelo BOT: 1');
     const hi = await loadTranslator('hi-IN');
     expect(hi('account.stats_hours_minutes_value', { hours: 1, minutes: 5 })).toBe('1 घं. 5 मि.');
+    const ur = await loadTranslator('ur-PK');
+    expect(ur('account.stats_hours_minutes_value', { hours: 1, minutes: 5 })).toBe('1 گھنٹہ 5 منٹ');
+    expect(ur('account.stats_hours_minutes_value', { hours: 2, minutes: 5 })).toBe('2 گھنٹے 5 منٹ');
   });
 
   it('uses singular copy in Urdu, Hebrew, and Nordic locales while retaining neutral fallbacks', async () => {
@@ -416,7 +419,10 @@ describe('count-sensitive translations', () => {
 
   it('defines every singular form and every Slavic few/many form', () => {
     const singularLocales = ['en', 'de', 'es', 'fr', 'it', 'nl', 'pt-br'] as const;
-    const keys = Object.keys(PLURAL_PARAM_BY_KEY) as Array<keyof typeof PLURAL_PARAM_BY_KEY>;
+    // The hours of the account window are short units there, the same for every number.
+    const keys = (
+      Object.keys(PLURAL_PARAM_BY_KEY) as Array<keyof typeof PLURAL_PARAM_BY_KEY>
+    ).filter((key) => key !== 'account.stats_hours_minutes_value');
 
     for (const locale of singularLocales) {
       for (const key of keys) expect(PLURAL_MESSAGES[locale]?.[key]?.one).toBeTruthy();

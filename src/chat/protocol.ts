@@ -29,6 +29,7 @@ import type { ProRealtimeRelayEnvelope } from '../pro-room/network-bridge.ts';
 import { sendProRoomRealtime } from '../pro-room/realtime-sender.ts';
 import { isolateBidi } from '../i18n/bidi.ts';
 import { getDisplayedLanguage, t } from '../i18n/index.ts';
+import { formatDuration } from '../i18n/locale-format.ts';
 import type { I18nKey } from '../i18n/index.ts';
 import { filterProfanity } from './profanity.ts';
 import {
@@ -47,7 +48,6 @@ import type {
   SystemChatMessageOptions,
 } from '../types/index.ts';
 import { localizeBotAnswer } from './bot-answer-text.ts';
-import { formatBotRetryDuration } from './bot-rate-limit.ts';
 import { extractBotPrompt } from './bot-syntax.ts';
 import { playAnnouncementSound, playChatSystemEventSound } from '../audio/ui-sounds.ts';
 
@@ -246,7 +246,7 @@ function localizeBotChatResult(result: BotChatResult): string {
       return t('chat.bot_failed');
     case 'rate_limited':
       return t('chat.bot_rate_limited', {
-        duration: formatBotRetryDuration(result.retryAfterSeconds, getDisplayedLanguage()),
+        duration: formatDuration(result.retryAfterSeconds, getDisplayedLanguage()),
       });
   }
 }

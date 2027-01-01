@@ -7,6 +7,7 @@ import { createBusScope } from '../core/events.ts';
 import { viewportLengthToBodyCssPixels } from '../core/platform.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
 import { t } from '../i18n/index.ts';
+import { formatPercent } from '../i18n/locale-format.ts';
 import { HOST_SILENT_FAILURE_MS, isHostSilentFor } from '../network/host-presence.ts';
 import type { StandardOperatorFileUplinkProgress } from '../types/index.ts';
 import { isCenteredWindowOpen, isScreensaverOpen, onOverlayStackChange } from './dom.ts';
@@ -388,17 +389,20 @@ function statusLineMotionAllowed(loadingText: HTMLElement, content: HTMLElement)
 // space the status puts before it. A status that fits keeps its plain text,
 // so it looks exactly as before in every layout. The count is the status's
 // last characters. File transfers keep their whole percentage in that same
-// space. Only a transfer supplies a percent, even if a file name ends in %.
-const STATUS_COUNT_PATTERN = /^(.*?)(\s*)(\p{Nd}+\/\p{Nd}+|(?:100|[0-9]{1,2})%)$/su;
+// space, in any of the forms formatPercent gives it: "84%", "84 %" or "%84".
+// Only a transfer supplies a percent, even if a file name ends in one.
+const STATUS_COUNT_PATTERN =
+  /^(.*?)(\s*)(\p{Nd}+\/\p{Nd}+|\u200e?(?:(?:100|[0-9]{1,2})\s?%|%(?:100|[0-9]{1,2})))$/su;
 const STATUS_COUNT_ATTRIBUTE = 'data-status-count';
 const TRANSFER_PERCENT_ATTRIBUTE = 'data-transfer-percent';
 
 /** The count at the end of a status, with the space before it, or null. */
 function statusCount(content: HTMLElement, text: string): string | null {
-  if (text.endsWith('%') && !content.hasAttribute(TRANSFER_PERCENT_ATTRIBUTE)) return null;
   // The shortest words leave the count all of its digits.
   const match = STATUS_COUNT_PATTERN.exec(text);
-  return match && /\S/u.test(match[1] ?? '') ? `${match[2]}${match[3]}` : null;
+  if (!match || !/\S/u.test(match[1] ?? '')) return null;
+  const count = `${match[2]}${match[3]}`;
+  return count.includes('%') && !content.hasAttribute(TRANSFER_PERCENT_ATTRIBUTE) ? null : count;
 }
 
 // Keep the progress bar's name stable. Its aria-valuenow already reports
@@ -765,7 +769,9 @@ function renderLoader(holder: LoaderHolder, animateText = true): void {
   const progressBar = document.getElementById(HEADER_PROGRESS_BAR_ID);
   if (loadingTextContent) {
     const label = typeof holder.text === 'function' ? holder.text() : holder.text;
-    const text = holder.showPercent ? `${label} ${Math.floor(holder.percent)}%` : label;
+    const text = holder.showPercent
+      ? `${label} ${formatPercent(Math.floor(holder.percent))}`
+      : label;
     setStatusText(loadingText, loadingTextContent, text, animateText, holder.showPercent);
     watchStatusCount(loadingTextContent, text);
   }

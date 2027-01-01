@@ -65,6 +65,7 @@ import {
 import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
 import { isUiSoundsEnabled, playUiTouchSound, setUiSoundsEnabled } from '../audio/ui-sounds.ts';
 import { createSelectionCheckSvg } from './selection-mark.ts';
+import { formatLikeText, formatPercent, formatSeconds } from '../i18n/locale-format.ts';
 import { languageDirection } from '../i18n/locales.ts';
 import {
   detectRoomEqPreset,
@@ -233,13 +234,17 @@ function _updateHostCtrlLockUI(): void {
   }
 }
 
-/** Each band slider is named by the equalizer and its frequency (data-eq-freq). */
+/**
+ * Each band slider is named by the equalizer and its frequency (data-eq-freq),
+ * and the short form under it ("3.6k") takes the decimal mark from the name.
+ */
 function syncEqBandLabels(): void {
   document.querySelectorAll<HTMLInputElement>('.eq-slider[data-eq-freq]').forEach((slider) => {
-    slider.setAttribute(
-      'aria-label',
-      t('settings.eq_band_aria', { freq: slider.dataset.eqFreq ?? '' }),
-    );
+    const [, number = '', kilo = ''] = /^([\d.]+)(k?)Hz$/.exec(slider.dataset.eqFreq ?? '') ?? [];
+    const freq = formatLikeText(kilo ? 'settings.default_20khz' : 'settings.default_20hz', number);
+    slider.setAttribute('aria-label', t('settings.eq_band_aria', { freq }));
+    const label = slider.parentElement?.querySelector('.eq-label');
+    if (label) label.textContent = `${/[\d.,]+/.exec(freq)?.[0] ?? number}${kilo}`;
   });
 }
 
@@ -467,23 +472,10 @@ function setRangeValueById(id: string, value: number | string): boolean {
   return slider.value !== shown;
 }
 
-/**
- * Write a value the way the default beside the slider is written: that text
- * carries the language's decimal mark, unit, spacing and percent sign side.
- */
-function formatLikeDefault(key: I18nKey, value: string): string {
-  const hint = t(key);
-  const number = /\d+(?:([.,])\d+)?/.exec(hint);
-  if (!number) return value;
-  const sign = hint[number.index - 1] === '%' ? '%' : '';
-  const unit = hint.slice(number.index + number[0].length);
-  return sign + value.replace('.', number[1] ?? '.') + unit;
-}
-
 function formatFrequency(hz: number): string {
   return hz >= 1000
-    ? formatLikeDefault('settings.default_20khz', (hz / 1000).toFixed(1))
-    : formatLikeDefault('settings.default_20hz', String(Math.round(hz)));
+    ? formatLikeText('settings.default_20khz', (hz / 1000).toFixed(1))
+    : formatLikeText('settings.default_20hz', String(Math.round(hz)));
 }
 
 function showCutoff(hz: number): void {
@@ -496,21 +488,13 @@ function formatReverbValDisp(param: string, v: number): void {
   switch (param) {
     case 'mix':
       // The room keeps the mix as a fraction, so it comes back as 28.000000000000004.
-      _setDisp(
-        'val-reverb',
-        formatLikeDefault('settings.default_0pct', String(Math.round(v))),
-        sliderId,
-      );
+      _setDisp('val-reverb', formatPercent(Math.round(v)), sliderId);
       break;
     case 'decay':
-      _setDisp('val-rvb-decay', formatLikeDefault('settings.default_5s', v.toFixed(1)), sliderId);
+      _setDisp('val-rvb-decay', formatSeconds(v.toFixed(1)), sliderId);
       break;
     case 'predelay':
-      _setDisp(
-        'val-rvb-predelay',
-        formatLikeDefault('settings.default_01s', String(parseFloat(v.toFixed(2)))),
-        sliderId,
-      );
+      _setDisp('val-rvb-predelay', formatSeconds(String(parseFloat(v.toFixed(2)))), sliderId);
       break;
     case 'lowcut': {
       const lFreq = REVERB_LOWCUT_BASE * Math.pow(REVERB_LOWCUT_FACTOR, v / 100);

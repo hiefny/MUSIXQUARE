@@ -96,7 +96,7 @@ const ar: Record<I18nKey, string> = {
   'account.delete_failed': 'تعذّر التأكد من حذف حسابك',
   'common.previous': 'السابق',
   'common.next_desc': 'التالي',
-  'common.volume_percent': 'مستوى الصوت: {{val}}%',
+  'common.volume_percent': 'مستوى الصوت: ‎{{val}}%',
   'common.youtube_device_volume': 'استخدم أزرار الجهاز لضبط مستوى الصوت',
   'common.muted': 'مكتوم',
   'common.original': 'أصلي',

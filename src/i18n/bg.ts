@@ -599,7 +599,7 @@ const bg: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Зареждане на информацията за видеоклипа...',
   'youtube.fetch_failed': 'Информацията за видеоклипа не бе заредена',
   'youtube.link_refused': 'Тази връзка не може да се добави',
-  'youtube.playlist_too_long': 'Могат да се добавят до 5 000 видеоклипа',
+  'youtube.playlist_too_long': 'Могат да се добавят до 5 000 видеоклипа',
   'youtube.playlist_name_unknown': 'Можеш да добавиш този плейлист',
   'youtube.playlist_refused_video_added': 'Добавя се само този видеоклип, без плейлиста',
   'youtube.tap_to_play': 'ДОКОСНИ ЗА ПУСКАНЕ',

@@ -14,7 +14,7 @@ import { MSG } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers, setManagedTimer } from '../../core/timers.ts';
-import { t } from '../../i18n/index.ts';
+import { getDisplayedLanguage, setLanguageMode, t } from '../../i18n/index.ts';
 import { syncRoomEffectsUI } from '../../audio/effects.ts';
 import { showDialog } from '../../ui/dialog.ts';
 import { isAnyOverlayShown } from '../../ui/dom.ts';
@@ -396,6 +396,22 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       // The next track is fetched ahead without a word.
       progress(FakeXHR.pending[1]!, 100, 1_000);
       expect(credit()).toBe(`© ${DEMO_TRACKS[0]!.artist}`);
+    });
+
+    it('writes the percentage the way the language does', async () => {
+      const show = async (language: string): Promise<void> => {
+        setLanguageMode(language);
+        await vi.waitFor(() => expect(getDisplayedLanguage()).toBe(language));
+      };
+      try {
+        await show('tr');
+        bus.emit('demo:enter');
+        await flush();
+        progress(FakeXHR.pending[0]!, 430, 1_000);
+        expect(document.querySelector('.demo-track-percent')!.textContent).toBe(' %43');
+      } finally {
+        await show('en');
+      }
     });
 
     it('shows how far a track fetched ahead has come when the host moves on to it', async () => {

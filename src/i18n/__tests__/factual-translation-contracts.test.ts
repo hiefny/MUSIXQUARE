@@ -413,7 +413,7 @@ describe('completed translation factual contracts', () => {
 
   it('keeps a number in front of its Latin unit in right-to-left sentences', () => {
     // Without the mark the number belongs to the sentence and "20 Hz" is drawn
-    // "Hz 20". The same mark keeps 0% like the value beside it.
+    // "Hz 20". The same mark keeps a percentage like the value in the settings.
     for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
       if (languageDirection(language as LanguageCode) !== 'rtl') continue;
       let amounts = 0;
@@ -425,6 +425,7 @@ describe('completed translation factual contracts', () => {
       }
       expect(amounts, language).toBeGreaterThanOrEqual(7);
       expect(dictionary['settings.default_0pct'], language).toMatch(/\u200e0%$/u);
+      expect(dictionary['common.volume_percent'], language).toMatch(/\u200e\{\{val\}\}%$/u);
     }
   });
 

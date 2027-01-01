@@ -52,6 +52,7 @@ import { log } from '../core/log.ts';
 import { createRandomUuid } from '../core/random-id.ts';
 import { getState } from '../core/state.ts';
 import { getResolvedLanguage, t } from '../i18n/index.ts';
+import { formatNumber } from '../i18n/locale-format.ts';
 import { getRoomContext } from '../rooms/authority.ts';
 import { showDialog } from './dialog.ts';
 import {
@@ -126,8 +127,6 @@ let _accountStatsAnimationOwner: AccountStatsOwner | null = null;
 let _accountStatsAnimationEpoch: number | null = null;
 let _accountStatsAnimationTarget: AccountStats | null = null;
 let _accountStatsReducedMotionQuery: MediaQueryList | null = null;
-let _accountStatsNumberFormatterLocale: string | null = null;
-let _accountStatsNumberFormatter: Intl.NumberFormat | null = null;
 const _handledAccountResultIds = new Set<string>();
 let _pendingWelcomeAccountResultId: string | null = null;
 
@@ -199,17 +198,7 @@ function focusWithoutScroll(element: HTMLElement | null): void {
 }
 
 function formatAccountStatNumber(value: number): string {
-  const locale = document.documentElement.lang || getResolvedLanguage();
-  if (_accountStatsNumberFormatterLocale !== locale) {
-    _accountStatsNumberFormatterLocale = locale;
-    try {
-      // Persian, Bengali and Marathi have digits of their own; the app writes 1, 2, 3 everywhere.
-      _accountStatsNumberFormatter = new Intl.NumberFormat(locale, { numberingSystem: 'latn' });
-    } catch {
-      _accountStatsNumberFormatter = null;
-    }
-  }
-  return _accountStatsNumberFormatter?.format(value) ?? String(value);
+  return formatNumber(value, document.documentElement.lang || getResolvedLanguage());
 }
 
 function formatAccountListeningTime(
@@ -229,8 +218,10 @@ function formatAccountListeningTime(
     });
   }
 
+  const hours = Math.floor(totalMinutes / 60);
   return t('account.stats_hours_minutes_value', {
-    hours: formatAccountStatNumber(Math.floor(totalMinutes / 60)),
+    // Left as a number, one hour finds its own word (Urdu).
+    hours: hours === 1 ? hours : formatAccountStatNumber(hours),
     minutes: formatAccountStatNumber(totalMinutes % 60),
   });
 }
@@ -1596,8 +1587,6 @@ export function __resetAccountUiForTests(): void {
   _accountStatsAnimatedDialogEpoch = null;
   resetAccountStatsAnimation();
   _accountStatsReducedMotionQuery = null;
-  _accountStatsNumberFormatterLocale = null;
-  _accountStatsNumberFormatter = null;
   _accountLoginPopup = null;
   if (_accountLoginPopupAttempt) settleAccountLoginPopupAttempt('error');
   stopAccountLoginPopupMonitor();

@@ -227,6 +227,60 @@ it('gives each slider the value written beside it as its spoken value', async ()
   }
 });
 
+it('writes each band of the equalizer with the decimal mark of the language', async () => {
+  const bands = () =>
+    [...document.querySelectorAll('.eq-band')].map((band) => [
+      band.querySelector('.eq-label')!.textContent,
+      band.querySelector('.eq-slider')!.getAttribute('aria-label'),
+    ]);
+  const english = [
+    ['60', 'Equalizer 60Hz'],
+    ['230', 'Equalizer 230Hz'],
+    ['910', 'Equalizer 910Hz'],
+    ['3.6k', 'Equalizer 3.6kHz'],
+    ['14k', 'Equalizer 14kHz'],
+  ];
+  try {
+    expect(bands()).toEqual(english);
+    await switchLanguage('de');
+    expect(bands()).toEqual([
+      ['60', 'Equalizer 60 Hz'],
+      ['230', 'Equalizer 230 Hz'],
+      ['910', 'Equalizer 910 Hz'],
+      ['3,6k', 'Equalizer 3,6 kHz'],
+      ['14k', 'Equalizer 14 kHz'],
+    ]);
+    await switchLanguage('ar');
+    expect(bands().map(([label]) => label)).toEqual(['60', '230', '910', '3.6k', '14k']);
+    expect(bands()[3]![1]).toBe('معادل الصوت \u200e3.6 kHz');
+  } finally {
+    await switchLanguage('en');
+  }
+  expect(bands()).toEqual(english);
+});
+
+it('counts Arabic seconds with the word their number takes', async () => {
+  const shown = (id: string, value: number) => {
+    const slider = document.getElementById(`reverb-${id}-slider`) as HTMLInputElement;
+    slider.value = String(value);
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    return document.getElementById(`val-rvb-${id}`)!.innerText;
+  };
+  const few = new Intl.PluralRules('ar');
+  try {
+    await switchLanguage('ar');
+    expect(shown('decay', 5)).toBe('5.0 ثوانٍ');
+    expect(shown('decay', 2.5)).toBe('2.5 ثانية');
+    expect(shown('predelay', 0.25)).toBe('0.25 ثانية');
+    for (let tenths = 1; tenths <= 100; tenths += 1) {
+      const word = few.select(tenths / 10) === 'few' ? 'ثوانٍ' : 'ثانية';
+      expect(shown('decay', tenths / 10)).toBe(`${(tenths / 10).toFixed(1)} ${word}`);
+    }
+  } finally {
+    await switchLanguage('en');
+  }
+});
+
 it('writes the cutoff the same way while dragging, after release and at its default', async () => {
   const cutoff = document.getElementById('cutoff-slider') as HTMLInputElement;
   const shown = document.getElementById('val-cutoff')!;

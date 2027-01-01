@@ -34,6 +34,8 @@ import {
 } from '../../account/login-return.ts';
 import { flushAccountActivityStatsForRead } from '../../account/activity-stats-port.ts';
 import { resetState, setState } from '../../core/state.ts';
+import { setLanguageMode } from '../../i18n/index.ts';
+import type { LanguageCode } from '../../i18n/locales.ts';
 import { offerBackToTopWindow, whenBackSurfaceSettled } from '../dom.ts';
 
 const STATS_SCOPE = 's'.repeat(43);
@@ -1949,9 +1951,10 @@ describe('optional account UI', () => {
   });
 
   it.each([
-    ['de-DE', '12.345', '9.876'],
+    ['de-DE', '1.234.567', '9.876'],
     // The rest of the app writes 1, 2, 3 in Persian too.
-    ['fa', '12,345', '9,876'],
+    ['fa', '1,234,567', '9,876'],
+    ['pa-IN', '12,34,567', '9,876'],
   ])(
     'loads and formats account statistics in %s only when a completed account opens the dialog',
     async (documentLanguage, sessions, tracks) => {
@@ -1994,7 +1997,7 @@ describe('optional account UI', () => {
       resolveStats!(
         jsonResponse({
           stats: {
-            sessionCount: 12_345,
+            sessionCount: 1_234_567,
             listeningSeconds: 3_661,
             trackCount: 9_876,
           },
@@ -2023,6 +2026,45 @@ describe('optional account UI', () => {
       expect(document.getElementById('account-dialog-actions')?.hidden).toBe(false);
     },
   );
+
+  it.each([
+    [3_661, '1 گھنٹہ 1 منٹ'],
+    [7_261, '2 گھنٹے 1 منٹ'],
+    [3_603_600, '1,001 گھنٹے 0 منٹ'],
+  ])('writes %i seconds of listening as %s in Urdu', async (listeningSeconds, expected) => {
+    const switchLanguage = (language: LanguageCode): Promise<void> =>
+      new Promise((resolve) => {
+        const stop = bus.on('i18n:changed', (applied) => {
+          if (applied !== language) return;
+          stop();
+          resolve();
+        });
+        setLanguageMode(language);
+      });
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(
+        jsonResponse({
+          configured: true,
+          authenticated: true,
+          statsScope: STATS_SCOPE,
+          account: { nickname: 'Minsu', profileComplete: true },
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ stats: { sessionCount: 1, listeningSeconds, trackCount: 1 } }),
+      );
+    await switchLanguage('ur');
+    try {
+      initAccount();
+      await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+      openAccountDialog();
+      await vi.waitFor(() =>
+        expect(document.getElementById('account-stats-listening-time')?.textContent).toBe(expected),
+      );
+    } finally {
+      await switchLanguage('en');
+    }
+  });
 
   it('counts account statistics up smoothly before settling on the exact values', async () => {
     const pendingFrames = new Map<number, FrameRequestCallback>();

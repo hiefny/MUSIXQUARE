@@ -97,7 +97,7 @@ const he: Record<I18nKey, string> = {
   'account.delete_failed': 'לא הצלחנו לוודא אם החשבון נמחק',
   'common.previous': 'הקודם',
   'common.next_desc': 'הבא',
-  'common.volume_percent': 'עוצמת קול: {{val}}%',
+  'common.volume_percent': 'עוצמת קול: ‎{{val}}%',
   'common.youtube_device_volume': 'את עוצמת הקול מכוונים בלחצני המכשיר',
   'common.muted': 'מושתק',
   'common.original': 'מקורי',

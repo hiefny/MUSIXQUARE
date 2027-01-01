@@ -16,6 +16,7 @@ import { bus } from '../core/events.ts';
 import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
 import { getState } from '../core/state.ts';
 import { getDisplayedLanguage, t, type LanguageCode } from '../i18n/index.ts';
+import { formatNumber } from '../i18n/locale-format.ts';
 import { switchPlaylist, transferTracks } from '../player/playlist.ts';
 import { getQueueItemById } from '../player/queue-model.ts';
 import { hasRoomCapability } from '../rooms/authority.ts';
@@ -78,10 +79,7 @@ function formatPlaylistBytes(bytes: number): string {
     value /= 1024;
     unit += 1;
   }
-  const number = new Intl.NumberFormat(language, {
-    numberingSystem: 'latn',
-    maximumFractionDigits: unit === 0 || value >= 100 ? 0 : 1,
-  }).format(value);
+  const number = formatNumber(value, language, unit === 0 || value >= 100 ? 0 : 1);
   return `${number}${UNSPACED_BYTE_LANGUAGES.has(language) ? '' : ' '}${units[unit]}`;
 }
 

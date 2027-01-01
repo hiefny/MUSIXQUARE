@@ -217,7 +217,19 @@ which ones still say the old meaning.
 - **Decimals:** follow your locale's separator (`0,1 s`, `20,0 kHz` in German,
   Spanish, Italian, Portuguese, Polish, …) and keep the unit symbol itself
   intact (`s`, `Hz`, `kHz`, `dB`, `ms`, `%`). Decided 2026-10-14; earlier
-  wording asked to keep the whole token unchanged.
+  wording asked to keep the whole token unchanged. `locale-format.test.ts` checks
+  the separator.
+- **Digits and thousands:** write numbers with the digits 0 to 9 in every
+  language, also in Persian, Bengali and Marathi. Keep the thousands mark that the
+  existing text has (`5.000`, `5,000`, or `5 000` with the same non-breaking
+  space), also in numbers of four digits. `locale-format.test.ts` checks the
+  digits in every text, and the mark in `youtube.playlist_too_long`, the only text
+  with such a number.
+- **Numbers the app puts together itself** (percentages, sizes, lengths of time,
+  dates) come from `src/i18n/locale-format.ts`. Every percentage is written the way
+  your `settings.default_0pct` writes its `0%`, with the sign on the same side and
+  the same space, and the values of the audio settings follow the other
+  `settings.default_…` texts.
 
 ---
 

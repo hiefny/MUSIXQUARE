@@ -323,7 +323,7 @@ describe('a file whose upload failed for good', () => {
         await share();
         expect(streaming(guests)).toHaveLength(8);
         expect(kinds(guests[8]!)).toEqual(['wait']);
-        expect(hostNotices()).toEqual([t('share.remote.uploading')]);
+        expect(hostNotices()).toEqual([t('transfer.sending')]);
         expect(getState('share.remote').upload.status).toBe('idle');
         expect(chatLines()).toEqual([]);
       },
@@ -333,7 +333,7 @@ describe('a file whose upload failed for good', () => {
       room(...locals(9));
       await failWhileTheyAsk(guests[0]!);
       expect(streaming(guests)).toHaveLength(8);
-      expect(hostNotices()).toEqual([t('share.remote.uploading')]);
+      expect(hostNotices()).toEqual([t('transfer.sending')]);
       expect(getState('share.remote').upload.status).toBe('idle');
     });
 
@@ -342,7 +342,7 @@ describe('a file whose upload failed for good', () => {
       await failWhileTheyAsk(guests[8]!);
       expect(streaming(guests)).toHaveLength(8);
       expect(toldMissing()).toEqual(['guest-10']);
-      expect(hostNotices()).toEqual([t('share.remote.uploading'), limitNotice()]);
+      expect(hostNotices()).toEqual([t('transfer.sending'), limitNotice()]);
       expect(getState('share.remote').upload.status).toBe('error');
     });
 
@@ -360,7 +360,7 @@ describe('a file whose upload failed for good', () => {
       expect(streaming(guests)).toEqual(['guest-10']);
       expect(toldMissing()).toEqual([]);
       expect(chatLines()).toEqual([]);
-      expect(hostNotices()).toEqual([t('share.remote.uploading')]);
+      expect(hostNotices()).toEqual([t('transfer.sending')]);
     });
 
     it.each([
@@ -428,7 +428,7 @@ describe('a file whose upload may still be tried again', () => {
       expect(mocks.showDialog).toHaveBeenCalledOnce();
       expect(kinds(late)[0]).toBe('wait');
       // The host already answered for this track, and nobody goes without it.
-      expect(hostNotices().filter((notice) => notice !== t('share.remote.uploading'))).toEqual([]);
+      expect(hostNotices().filter((notice) => notice !== t('transfer.sending'))).toEqual([]);
     },
   );
 

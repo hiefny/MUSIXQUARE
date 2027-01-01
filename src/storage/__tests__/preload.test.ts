@@ -12,9 +12,10 @@ import {
 } from '../../core/constants.ts';
 import { resetState, getState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
-import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
+import { clearAllManagedTimers } from '../../core/timers.ts';
 import { handleData } from '../../network/protocol.ts';
 import { LinkLiveness } from '../../network/transport/link-liveness.ts';
+import { arrivingNextTrackId } from '../arriving-next-track.ts';
 import {
   cancelPreloadTransfer,
   getPreloadMemoryStats,
@@ -113,7 +114,6 @@ beforeEach(() => {
 
 afterEach(() => {
   showLoader(false);
-  showLoader(false, undefined, 'preload-receive');
   clearAllManagedTimers();
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -520,14 +520,11 @@ describe('preload MIME preservation', () => {
     );
   });
 
-  it('names a decomposed (NFD) file composed (NFC) in its loader and stores the name as sent', async () => {
+  it('stores a decomposed (NFD) name as the host sent it', async () => {
     vi.useFakeTimers();
     initPreload();
-    const toast = await import('../../ui/toast.ts');
-    const show = vi.spyOn(toast, 'showLoader');
     const hostConn = { open: true, peer: 'host-nfd', send: vi.fn() } as unknown as DataConnection;
-    const name = '밤의 드라이브.mp3';
-    const decomposed = name.normalize('NFD');
+    const decomposed = '밤의 드라이브.mp3'.normalize('NFD');
     setState('network.hostConn', hostConn);
     setState('network.connectionType', 'local');
     setState('network.sessionCode', '123456');
@@ -546,7 +543,6 @@ describe('preload MIME preservation', () => {
       hostConn,
     );
 
-    expect(show).toHaveBeenCalledWith(true, `Preparing next track... (${name})`, 'preload-receive');
     expect(storageMocks.postCommand).toHaveBeenCalledWith(
       expect.objectContaining({ command: 'STORAGE_START', filename: decomposed }),
     );
@@ -586,24 +582,21 @@ describe('preload MIME preservation', () => {
     expect(toast).toHaveBeenCalledExactlyOnceWith("Couldn't load the track");
   });
 
-  it('ends the preload loader when no progress comes for 15 seconds', async () => {
+  it('names an arriving next track to the playlist and nothing to the header', async () => {
     vi.useFakeTimers();
     initPreload();
-    document.body.innerHTML = `
-      <header id="main-header">
-        <span id="header-loading-text"><span class="header-loading-text-content"></span></span>
-        <span id="header-progress-bg"></span>
-        <span id="header-progress"></span>
-      </header>
-    `;
+    const toast = await import('../../ui/toast.ts');
+    const show = vi.spyOn(toast, 'showLoader');
+    const notice = vi.spyOn(toast, 'showToast');
     const hostConn = {
       open: true,
-      peer: 'host-watchdog-ownership',
+      peer: 'host-silent-preload',
       send: vi.fn(),
     } as unknown as DataConnection;
     setState('network.hostConn', hostConn);
     setState('network.connectionType', 'local');
     setState('playlist.items', [makeFileTrack('next.mp3', Q0)]);
+    expect(arrivingNextTrackId()).toBeNull();
 
     await handleData(
       {
@@ -617,6 +610,7 @@ describe('preload MIME preservation', () => {
       },
       hostConn,
     );
+    expect(arrivingNextTrackId()).toBe(Q0);
     await handleData(
       {
         type: MSG.PRELOAD_CHUNK,
@@ -627,17 +621,17 @@ describe('preload MIME preservation', () => {
       },
       hostConn,
     );
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(arrivingNextTrackId()).toBe(Q0);
 
-    expect(document.getElementById('main-header')?.classList.contains('loading')).toBe(true);
-    expect(getManagedTimer('preloadUiWatchdog')).not.toBeNull();
-
-    await vi.advanceTimersByTimeAsync(15_000);
-
-    expect(document.getElementById('main-header')?.classList.contains('loading')).toBe(false);
+    // No progress for 15 seconds ends the receive, and the row's ring with it.
+    await vi.advanceTimersByTimeAsync(1);
+    expect(arrivingNextTrackId()).toBeNull();
+    expect(show).not.toHaveBeenCalled();
+    expect(notice).not.toHaveBeenCalled();
   });
 
-  it('cannot hide a newer foreground loader when the preload watchdog expires', async () => {
+  it("leaves another operation's loader alone while the next track arrives and stalls", async () => {
     vi.useFakeTimers();
     initPreload();
     document.body.innerHTML = `
@@ -655,6 +649,8 @@ describe('preload MIME preservation', () => {
     setState('network.hostConn', hostConn);
     setState('network.connectionType', 'local');
     setState('playlist.items', [makeFileTrack('next.mp3', Q0)]);
+    showLoader(true, 'Current file transfer');
+    setState('transfer.state', TRANSFER_STATE.RECEIVING);
 
     await handleData(
       {
@@ -678,12 +674,9 @@ describe('preload MIME preservation', () => {
       },
       hostConn,
     );
-    await vi.advanceTimersByTimeAsync(0);
-
-    showLoader(true, 'Current file transfer');
-    setState('transfer.state', TRANSFER_STATE.RECEIVING);
     await vi.advanceTimersByTimeAsync(15_000);
 
+    expect(getState('preload.sessionState').get(32)?.skipped).toBe(true);
     expect(document.getElementById('main-header')?.classList.contains('loading')).toBe(true);
     expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
       'Current file transfer',
@@ -912,10 +905,10 @@ describe('preload receive buffer bounds', () => {
     await start(23, Q0, 'idle.mp3');
     await vi.advanceTimersByTimeAsync(29_999);
     expect(getState('preload.sessionState').get(23)?.skipped).toBe(false);
-    expect(getManagedTimer('preloadUiWatchdog')).not.toBeNull();
+    expect(arrivingNextTrackId()).toBe(Q0);
     await vi.advanceTimersByTimeAsync(1);
     expect(getState('preload.sessionState').get(23)?.skipped).toBe(true);
-    expect(getManagedTimer('preloadUiWatchdog')).toBeNull();
+    expect(arrivingNextTrackId()).toBeNull();
 
     await start(24, Q1, 'slow.mp3');
     await vi.advanceTimersByTimeAsync(10_000);
@@ -932,10 +925,10 @@ describe('preload receive buffer bounds', () => {
     expect(getState('preload.sessionState').get(24)?.progress).toBe(1);
     await vi.advanceTimersByTimeAsync(14_999);
     expect(getState('preload.sessionState').get(24)?.skipped).toBe(false);
-    expect(getManagedTimer('preloadUiWatchdog')).not.toBeNull();
+    expect(arrivingNextTrackId()).toBe(Q1);
     await vi.advanceTimersByTimeAsync(1);
     expect(getState('preload.sessionState').get(24)?.skipped).toBe(true);
-    expect(getManagedTimer('preloadUiWatchdog')).toBeNull();
+    expect(arrivingNextTrackId()).toBeNull();
 
     setState('network.sessionCode', '');
     const { resetStoredFileAdmissionsForTests } = await import('../storage.ts');
@@ -1714,7 +1707,11 @@ describe('PLAY_PRELOADED receiving progress', () => {
   const total = 25;
   let hostConn: DataConnection;
 
-  async function startPreload(sid = sessionId, queueItemId = Q1): Promise<void> {
+  async function startPreload(
+    sid = sessionId,
+    queueItemId = Q1,
+    pieces: number = total,
+  ): Promise<void> {
     await handleData(
       {
         type: MSG.PRELOAD_START,
@@ -1722,8 +1719,8 @@ describe('PLAY_PRELOADED receiving progress', () => {
         queueItemId,
         name: 'next.mp3',
         mime: 'audio/mpeg',
-        total,
-        size: total * CHUNK_SIZE,
+        total: pieces,
+        size: pieces * CHUNK_SIZE,
       },
       hostConn,
     );
@@ -1795,7 +1792,7 @@ describe('PLAY_PRELOADED receiving progress', () => {
     vi.unstubAllGlobals();
   });
 
-  it('promotes the existing 84% prefix and keeps the foreground progress moving', async () => {
+  it('speaks from the promotion on, at the existing 84%, and keeps the progress moving', async () => {
     const toast = await import('../../ui/toast.ts');
     const show = vi.spyOn(toast, 'showLoader');
     const { ramContiguousCount, ramReadBlob } = await import('../ramstore.ts');
@@ -1803,12 +1800,10 @@ describe('PLAY_PRELOADED receiving progress', () => {
     bus.on('storage:use-preloaded', usePreloaded);
     await receiveTo84Percent();
 
-    expect(show).toHaveBeenLastCalledWith(true, 'Preparing next track...', 'preload-receive', {
-      transferPercent: 84,
-    });
+    expect(show).not.toHaveBeenCalled();
+    expect(arrivingNextTrackId()).toBe(Q1);
     expect(ramContiguousCount(Q1, true, sessionId)).toBe(21);
     const sessionBeforePromotion = getState('preload.sessionState').get(sessionId);
-    show.mockClear();
     storageMocks.postCommand.mockClear();
 
     await handleData({ type: MSG.PLAY_PRELOADED, queueItemId: Q1, name: 'next.mp3' }, hostConn);
@@ -1816,11 +1811,11 @@ describe('PLAY_PRELOADED receiving progress', () => {
     expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
     expect(getState('preload.sessionState').get(sessionId)).toBe(sessionBeforePromotion);
     expect(usePreloaded).toHaveBeenCalledExactlyOnceWith(Q1, 'next.mp3', sessionId);
-    expect(show).toHaveBeenLastCalledWith(true, 'Finishing download...', undefined, {
+    expect(show).toHaveBeenLastCalledWith(true, 'Receiving track...', undefined, {
       transferPercent: 84,
     });
     expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
-      'Finishing download... 84%',
+      'Receiving track... 84%',
     );
     expect(storageMocks.postCommand).not.toHaveBeenCalled();
 
@@ -1831,11 +1826,11 @@ describe('PLAY_PRELOADED receiving progress', () => {
       [22, 92],
     ] as const) {
       await receiveChunk(chunkIndex);
-      expect(show).toHaveBeenLastCalledWith(true, 'Finishing download...', undefined, {
+      expect(show).toHaveBeenLastCalledWith(true, 'Receiving track...', undefined, {
         transferPercent: pct,
       });
       expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
-        `Finishing download... ${pct}%`,
+        `Receiving track... ${pct}%`,
       );
     }
     await vi.advanceTimersByTimeAsync(400);
@@ -1878,25 +1873,45 @@ describe('PLAY_PRELOADED receiving progress', () => {
     }
   });
 
-  it('takes its text away when another track is selected during the last pieces', async () => {
+  it('draws a whole percent once, and the same percent again for another track', async () => {
+    const toast = await import('../../ui/toast.ts');
+    const show = vi.spyOn(toast, 'showLoader');
+    const percents = () => show.mock.calls.map(([, , , options]) => options?.transferPercent);
+    await startPreload(sessionId, Q1, 250);
+    await handleData({ type: MSG.PLAY_PRELOADED, queueItemId: Q1, name: 'next.mp3' }, hostConn);
+    show.mockClear();
+    for (let chunkIndex = 0; chunkIndex < 6; chunkIndex++) await receiveChunk(chunkIndex);
+    expect(percents()).toEqual([0, 1, 2]);
+
+    await startPreload(42, Q2, 250);
+    for (let chunkIndex = 0; chunkIndex < 3; chunkIndex++) await receiveChunk(chunkIndex, 42, Q2);
+    await handleData({ type: MSG.PLAY_PRELOADED, queueItemId: Q2, name: 'next.mp3' }, hostConn);
+    expect(percents().at(-1)).toBe(1);
+    show.mockClear();
+    await receiveChunk(3, 42, Q2);
+    expect(percents()).toEqual([2]);
+  });
+
+  it('leaves the text of another selected track alone during the last pieces', async () => {
     const { handleFilePrepare } = await import('../transfer-receive.ts');
     const text = () => document.querySelector('.header-loading-text-content')?.textContent;
     const header = document.getElementById('main-header')!;
     await startPreload();
     for (let chunkIndex = 0; chunkIndex < total - 1; chunkIndex++) await receiveChunk(chunkIndex);
-    expect(text()).toBe('Preparing next track... 96%');
+    expect(header.classList.contains('loading')).toBe(false);
 
     await handleFilePrepare(
       { type: MSG.FILE_PREPARE, queueItemId: Q2, name: 'next.mp3', size: 4, sessionId: 5 },
       hostConn,
     );
     expect(getState('playlist.currentQueueItemId')).toBe(Q2);
-    expect(text()).not.toContain('Preparing next track');
+    expect(text()).toBe('Waiting for track...');
 
     // The host had already sent the last piece. The dropped preload stays quiet.
     await receiveChunk(total - 1);
     await vi.advanceTimersByTimeAsync(0);
     expect(getState('preload.sessionState').get(sessionId)?.finalized).toBe(true);
+    expect(text()).toBe('Waiting for track...');
     // The selected track ends its own text when it starts.
     showLoader(false);
     expect(header.classList.contains('loading')).toBe(false);
@@ -1906,9 +1921,6 @@ describe('PLAY_PRELOADED receiving progress', () => {
     await startPreload(40);
     await receiveTo84Percent();
     await handleData({ type: MSG.PLAY_PRELOADED, queueItemId: Q1, name: 'next.mp3' }, hostConn);
-    // A prior watchdog may have released this holder. A new background START
-    // must not recreate it above the awaited track's foreground operation.
-    showLoader(false, undefined, 'preload-receive');
     const toast = await import('../../ui/toast.ts');
     const show = vi.spyOn(toast, 'showLoader');
     const update = vi.spyOn(toast, 'updateLoader');
@@ -1925,15 +1937,15 @@ describe('PLAY_PRELOADED receiving progress', () => {
     expect(show).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
     expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
-      'Finishing download... 84%',
+      'Receiving track... 84%',
     );
 
     await receiveChunk(21);
-    expect(show).toHaveBeenLastCalledWith(true, 'Finishing download...', undefined, {
+    expect(show).toHaveBeenLastCalledWith(true, 'Receiving track...', undefined, {
       transferPercent: 88,
     });
     expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
-      'Finishing download... 88%',
+      'Receiving track... 88%',
     );
   });
 });
@@ -2177,7 +2189,7 @@ describe('PLAY_PRELOADED exact track identity', () => {
       expect(usePreloaded).toHaveBeenCalledExactlyOnceWith(Q1, 'b.mp3', 13);
       expect(hostConn.send).toHaveBeenCalledTimes(order === 'after' ? 1 : 0);
       expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
-        'Finishing download... 0%',
+        'Receiving track... 0%',
       );
     },
   );
@@ -2206,7 +2218,9 @@ describe('PLAY_PRELOADED exact track identity', () => {
     async function select(): Promise<{
       hostConn: ReturnType<typeof makeHostConnection>;
       remoteWait: ReturnType<typeof vi.spyOn>;
+      show: ReturnType<typeof vi.spyOn>;
     }> {
+      const show = vi.spyOn(await import('../../ui/toast.ts'), 'showLoader');
       const hostConn = makeHostConnection();
       setState('network.hostConn', hostConn);
       setState('playlist.items', [makeFileTrack('a.mp3', Q0), makeFileTrack('b.mp3', Q1)]);
@@ -2216,15 +2230,18 @@ describe('PLAY_PRELOADED exact track identity', () => {
       await vi.advanceTimersByTimeAsync(400);
       expect(hostConn.send).not.toHaveBeenCalled();
       expect(remoteWait).not.toHaveBeenCalled();
-      return { hostConn, remoteWait };
+      expect(show).toHaveBeenLastCalledWith(true, 'Waiting for track...', expect.any(String));
+      return { hostConn, remoteWait, show };
     }
 
     it('asks the host for the file once the route is local', async () => {
-      const { hostConn, remoteWait } = await select();
+      const { hostConn, remoteWait, show } = await select();
 
       setState('network.connectionType', 'local');
       await vi.advanceTimersByTimeAsync(1000);
 
+      // The same words, now while the host prepares its answer.
+      expect(show).toHaveBeenLastCalledWith(true, 'Waiting for track...');
       expect(remoteWait).not.toHaveBeenCalled();
       expect(hostConn.send).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ type: MSG.REQUEST_DATA_RECOVERY, queueItemId: Q1 }),

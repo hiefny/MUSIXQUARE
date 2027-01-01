@@ -653,7 +653,6 @@ const fil: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} track ang nailipat',
   'toast.preparing': 'Inihahanda: {{name}}',
   'toast.file_save_error': 'Hindi ma-save ang file: {{name}}',
-  'toast.preparing_next': 'Inihahanda ang susunod na track... ({{name}})',
   'toast.host_ended_connection': 'Tinapos ng host ang koneksyon',
   'toast.host_background_blocked':
     'Nasa background ang host device\nGagana ulit ang kontrol kapag binuksan ng host ang app',
@@ -739,14 +738,9 @@ const fil: Record<I18nKey, string> = {
   'transfer.demo_loaded': 'Handa na ang demo track',
   'transfer.demo_load_fail': 'Hindi ma-load ang demo',
   'transfer.demo_loading_short': 'Nilo-load ang demo track...',
-  'transfer.file_requesting': 'Hinihingi ang file...',
-  'transfer.file_sending': 'Ipinapadala ang file…',
   'transfer.file_wait': 'Hinihintay ang file...\nPakihintay',
   // Malayuang pagbabahagi ng file (paglilipat sa pamamagitan ng R2)
-  'share.remote.uploading': 'Ina-upload ang file...',
   'share.remote.upload_ready': 'Handa na ang malayuang pagbabahagi',
-  'share.remote.waiting': 'Hinihintay ang malayuang file...',
-  'share.remote.downloading': 'Dina-download ang malayuang file...',
   'share.remote.upload_failed': 'Hindi maibahagi ang malayuang file: {{msg}}',
   'share.remote.retry_message':
     'Hindi naririnig ng mga kalahok sa malayo ang track na ito. Subukan muli?',
@@ -760,12 +754,10 @@ const fil: Record<I18nKey, string> = {
   'share.remote.expired': 'Nag-expire na ang link ng malayuang file\nSumali muli sa kuwarto',
   'share.remote.unavailable': 'Hindi gumana ang malayuang pagbabahagi\nPakisubukan muli maya-maya',
   'transfer.preload_fail': 'Hindi nag-play ang na-preload, nilo-load muli',
-  'transfer.download_finishing': 'Tinatapos ang pag-download...',
-  'transfer.preparing_next': 'Inihahanda ang susunod na track...',
   'transfer.preparation_delayed': 'Naantala ang paghahanda...\nHumihiling ng recovery mula sa host',
-  'transfer.receiving': 'Tumatanggap...',
-  'transfer.check_conn_type': 'Sinusuri ang uri ng koneksyon...',
-  'transfer.preparing_name': 'Inihahanda: {{name}}',
+  'transfer.waiting': 'Hinihintay ang track...',
+  'transfer.receiving': 'Tinatanggap ang track...',
+  'transfer.sending': 'Ipinapadala ang track...',
   'transfer.recovery_failed': 'Hindi na-recover ang file\nSumali muli sa kuwarto',
   'transfer.source_unreadable': 'Hindi mabasa ang file na ipapadala sa mga kalahok',
 

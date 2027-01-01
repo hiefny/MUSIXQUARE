@@ -737,6 +737,12 @@ function cancelSupersededFileDownload(queueItemId: QueueItemId | null): void {
   pending.controller.abort();
 }
 
+/** The next track's playlist row shows this download (arrivingNextTrackId). */
+function setPendingPreloadDownload(owner: PendingFileDownload | null): void {
+  pendingPreloadDownload = owner;
+  setState('preload.downloadingQueueItemId', owner?.queueItemId ?? null);
+}
+
 function cancelPendingPreloadDownload(queueItemId?: QueueItemId): void {
   const pending = pendingPreloadDownload;
   if (!pending || (queueItemId !== undefined && pending.queueItemId !== queueItemId)) return;
@@ -1244,7 +1250,7 @@ function showPlaylistChangeWait<T>(change: Promise<T>): Promise<T> {
 
 function ensureForegroundDownloadLoader(owner: PendingFileDownload): void {
   if (owner.loaderId !== null) return;
-  owner.loaderId = openTransferLoader('download', () => t('pro.downloading'));
+  owner.loaderId = openTransferLoader('download', () => t('transfer.receiving'));
   reportTransferProgress(owner.loaderId, owner.progress);
   // The track's download takes over from an entry's connecting loader. It is
   // already in front, so the bar never empties and the two never alternate.
@@ -1254,7 +1260,7 @@ function ensureForegroundDownloadLoader(owner: PendingFileDownload): void {
 function promotePendingPreload(owner: PendingFileDownload): Promise<File | null> {
   const foreground = pendingFileDownload;
   if (foreground && foreground !== owner) foreground.controller.abort();
-  if (pendingPreloadDownload === owner) pendingPreloadDownload = null;
+  if (pendingPreloadDownload === owner) setPendingPreloadDownload(null);
   owner.mode = 'foreground';
   pendingFileDownload = owner;
   ensureForegroundDownloadLoader(owner);
@@ -1385,11 +1391,11 @@ function startProRoomFileDownload(
       linkedAbort.detach();
       if (owner.loaderId !== null) closeTransferLoader(owner.loaderId, published);
       if (pendingFileDownload === owner) pendingFileDownload = null;
-      if (pendingPreloadDownload === owner) pendingPreloadDownload = null;
+      if (pendingPreloadDownload === owner) setPendingPreloadDownload(null);
     });
   owner.promise = download;
   if (mode === 'foreground') pendingFileDownload = owner;
-  else pendingPreloadDownload = owner;
+  else setPendingPreloadDownload(owner);
   return owner;
 }
 
@@ -2152,7 +2158,7 @@ function resetPlaylistRuntime(keepsRoom = false): void {
   pendingFileDownload?.controller.abort();
   pendingFileDownload = null;
   pendingPreloadDownload?.controller.abort();
-  pendingPreloadDownload = null;
+  setPendingPreloadDownload(null);
   failedPreloadOwed = false;
   playlistRuntimeAbort?.abort();
   playlistRuntimeAbort = null;

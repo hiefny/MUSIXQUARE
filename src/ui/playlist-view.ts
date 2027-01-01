@@ -39,7 +39,7 @@ import {
   type PlaylistCurrentJumpController,
   type PlaylistCurrentSelection,
 } from './playlist-current-jump.ts';
-import { findPlaylistEntry } from './playlist-row.ts';
+import { findPlaylistEntry, playlistEntryRow } from './playlist-row.ts';
 import { capturePlaylistScrollAnchor } from './playlist-scroll-anchor.ts';
 import { getRoomContext, hasRoomCapability, isSameRoom } from '../rooms/authority.ts';
 import { roomCapabilityFeedbackTip } from '../rooms/permission-feedback.ts';
@@ -55,6 +55,7 @@ import { renderPlaylistSlotName } from './playlist-slot-names.ts';
 import { createRevealPanel, openInsertedRevealPanel, setRevealPanelOpen } from './reveal-panel.ts';
 import { SELECTION_TOGGLE_PATHS } from './selection-mark.ts';
 import { getTrackDisplayTitle } from '../player/track-display.ts';
+import { ARRIVING_NEXT_TRACK_STATE, arrivingNextTrackId } from '../storage/arriving-next-track.ts';
 import {
   acknowledgeCommittedProRoomUploads,
   cancelProRoomUpload,
@@ -96,6 +97,8 @@ let _playlistRaf = 0;
 let _subPlaylistRenderGeneration = 0;
 const _subPlaylistRenderFrames = new Set<number>();
 const _renderedSubPlaylistIds = new WeakMap<HTMLUListElement, readonly string[]>();
+/** The track whose row shows the ring of a next track on its way. */
+let _arrivingRowId: QueueItemId | null = null;
 /** What each entry in the list was drawn from (syncRenderedPlaylist). */
 const _renderedEntryKeys = new WeakMap<Element, string>();
 let _pendingProgressiveFocus: {
@@ -1079,12 +1082,13 @@ function createProRoomUploadCancel(row: ProRoomUploadRow, name: string): HTMLBut
   return button;
 }
 
-function createProRoomUploadSpinner(): HTMLSpanElement {
+/** The ring of a file on its way: one going up, or the next track arriving. */
+function createTrackTransferRing(): HTMLSpanElement {
   const spinner = document.createElement('span');
-  spinner.className = 'material-elastic-spinner playlist-row-spinner pro-upload-spinner';
+  spinner.className = 'material-elastic-spinner playlist-row-spinner track-transfer-ring';
   spinner.setAttribute('aria-hidden', 'true');
   spinner.innerHTML = MATERIAL_ELASTIC_SPINNER_PARTS;
-  // Upload rows can be rebuilt when their phase or an authoritative playlist
+  // Rows can be rebuilt when their phase or an authoritative playlist
   // snapshot changes. Anchor new loader instances to the document clock so
   // those renders do not visibly restart the turn or the arc's swing: the
   // turn on its own period, the layer and its two wedges on the layer's (the
@@ -1099,6 +1103,42 @@ function createProRoomUploadSpinner(): HTMLSpanElement {
     `${-Math.round(now % MATERIAL_ELASTIC_ARC_PERIOD_MS)}ms`,
   );
   return spinner;
+}
+
+function arrivingRowId(): QueueItemId | null {
+  const queueItemId = arrivingNextTrackId();
+  // The current row has a loading icon of its own.
+  return queueItemId === getState('playlist.currentQueueItemId') ? null : queueItemId;
+}
+
+/** Puts the ring of the next track on its way in its row, in place of the note. */
+function syncArrivingRow(list: HTMLElement): void {
+  const queueItemId = arrivingRowId();
+  const entry = queueItemId ? findPlaylistEntry(list, queueItemId) : null;
+  const slot = entry && playlistEntryRow(entry).querySelector<HTMLElement>('.track-type-slot');
+  const previous = list.querySelector<HTMLElement>('.track-type-slot.is-arriving');
+  if (previous && previous !== slot) {
+    previous.classList.remove('is-arriving');
+    previous.querySelector('.track-transfer-ring')?.remove();
+  }
+  if (slot && previous !== slot) {
+    const ring = createTrackTransferRing();
+    slot.appendChild(ring);
+    // The note gives way to a new ring. A row that is only built again shows
+    // the ring at once.
+    if (_arrivingRowId !== queueItemId) void ring.offsetWidth;
+    slot.classList.add('is-arriving');
+  }
+  _arrivingRowId = queueItemId;
+}
+
+/**
+ * Called for every piece of a file, and does nothing while the track stays the
+ * same. The row waits for the frame: a transfer that starts again gives up its
+ * old session first and keeps its ring.
+ */
+function followArrivingTrack(): void {
+  if (arrivingRowId() !== _arrivingRowId) schedulePlaylistSync();
 }
 
 /**
@@ -1154,7 +1194,7 @@ function createProRoomUploadEntry(
   track.className = 'track-name pro-upload-track';
   const slot = document.createElement('span');
   slot.className = 'track-type-slot';
-  slot.appendChild(createProRoomUploadSpinner());
+  slot.appendChild(createTrackTransferRing());
   const name = document.createElement('span');
   name.className = 'track-name-text pro-upload-name';
   name.dir = 'auto';
@@ -1314,6 +1354,7 @@ function syncRenderedPlaylist(): boolean {
   if (!patchRenderedSubPlaylistTitles(list)) return false;
 
   const changedTitles = syncCurrentTrackRows(list, playlist, entries);
+  syncArrivingRow(list);
   syncProRoomUploadEntries(list, uploadEntries, uploads, playlist.length);
   const followSelection = currentFollowSelection(playlist);
   _followController?.updateSelection(followSelection.queueItemId, followSelection.subIndex);
@@ -1462,6 +1503,7 @@ export function updatePlaylistUI(): void {
   );
   syncPlayAvailability();
   syncPlaylistPlaybackIndicator(list);
+  syncArrivingRow(list);
   if (playlistIsVisible()) {
     const restored = restorePlaylistFocus(list, focusSnapshot);
     if (
@@ -2070,6 +2112,7 @@ export function initPlaylistView(): void {
   });
   _busScope.on('state:playlist.currentQueueItemId', schedulePlaylistSync);
   _busScope.on('state:youtube.currentSubIndex', schedulePlaylistSync);
+  for (const event of ARRIVING_NEXT_TRACK_STATE) _busScope.on(event, followArrivingTrack);
   _busScope.on('state:youtube.subItemsMap', updateSubPlaylistUI);
   _busScope.on('playlist:refresh-requested', schedulePlaylistUpdate);
   _busScope.on('playlist:removal-refused', (queueItemIds) =>

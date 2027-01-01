@@ -636,7 +636,6 @@ const sv: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} spår har flyttats',
   'toast.preparing': 'Förbereder: {{name}}',
   'toast.file_save_error': 'Det gick inte att spara filen: {{name}}',
-  'toast.preparing_next': 'Förbereder nästa spår… ({{name}})',
   'toast.host_ended_connection': 'Värden har avslutat anslutningen',
   'toast.host_background_blocked':
     'Värdenheten är i bakgrunden\nNär värden öppnar appen igen kan du styra uppspelningen',
@@ -720,14 +719,9 @@ const sv: Record<I18nKey, string> = {
   'transfer.demo_loaded': 'Demospåret är klart',
   'transfer.demo_load_fail': 'Det gick inte att läsa in demon',
   'transfer.demo_loading_short': 'Läser in demospår…',
-  'transfer.file_requesting': 'Begär filen…',
-  'transfer.file_sending': 'Skickar filen…',
   'transfer.file_wait': 'Väntar på filen…\nEtt ögonblick',
   // Remote file sharing (R2-backed transfer)
-  'share.remote.uploading': 'Laddar upp filen…',
   'share.remote.upload_ready': 'Fjärrdelningen är klar',
-  'share.remote.waiting': 'Väntar på fjärrfilen…',
-  'share.remote.downloading': 'Laddar ner fjärrfilen…',
   'share.remote.upload_failed': 'Fjärrdelningen av filen misslyckades: {{msg}}',
   'share.remote.retry_message':
     'Fjärrdeltagare kan inte höra det här spåret. Vill du försöka igen?',
@@ -741,12 +735,10 @@ const sv: Record<I18nKey, string> = {
   'share.remote.expired': 'Länken till fjärrfilen har gått ut\nAnslut till rummet igen',
   'share.remote.unavailable': 'Fjärrdelningen misslyckades\nFörsök igen om en stund',
   'transfer.preload_fail': 'Förinläst uppspelning misslyckades, läser in igen',
-  'transfer.download_finishing': 'Slutför nedladdningen…',
-  'transfer.preparing_next': 'Förbereder nästa spår…',
   'transfer.preparation_delayed': 'Förberedelsen är fördröjd…\nBegär återställning från värden',
-  'transfer.receiving': 'Tar emot…',
-  'transfer.check_conn_type': 'Kontrollerar anslutningstyp…',
-  'transfer.preparing_name': 'Förbereder: {{name}}',
+  'transfer.waiting': 'Väntar på spåret…',
+  'transfer.receiving': 'Tar emot spåret…',
+  'transfer.sending': 'Skickar spåret…',
   'transfer.recovery_failed': 'Filåterställningen misslyckades\nAnslut till rummet igen',
   'transfer.source_unreadable': 'Filen till deltagarna kan inte läsas',
 

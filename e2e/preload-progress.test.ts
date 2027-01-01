@@ -14,6 +14,7 @@ const NEXT = '10000000-0000-4000-8000-000000000002';
 const SESSION_ID = 73;
 const TOTAL_CHUNKS = 50;
 const FILE_NAME = 'partial-preload.wav';
+const RECEIVING = APP_DICTIONARIES.en['transfer.receiving'];
 
 type TestHooks = {
   __MUSIXQUARE_GET_STATE__?: (path: string) => unknown;
@@ -232,7 +233,29 @@ async function announcePreload(page: Page): Promise<void> {
   );
 }
 
-test('keeps promoted preload progress and waiting animation until the file is ready', async ({
+/** Selects the next track, as the host does when it moves on. */
+async function playPreloaded(page: Page): Promise<void> {
+  await page.evaluate(
+    ({ queueItemId, name }) => {
+      const hooks = window as unknown as TestHooks;
+      hooks.__MUSIXQUARE_BUS__?.emit(
+        'network:data',
+        { type: 'play-preloaded', queueItemId, name },
+        hooks.__MUSIXQUARE_GET_STATE__?.('network.hostConn'),
+      );
+    },
+    { queueItemId: NEXT, name: FILE_NAME },
+  );
+  await waitForState(page, 'playback.lifecycle', 'AWAITING_PRELOAD');
+}
+
+/** The icon cell of a track's playlist row, and what is drawn in it. */
+function iconCell(page: Page, queueItemId: string) {
+  const cell = page.locator(`#playlist-ui [data-queue-item-id="${queueItemId}"] .track-type-slot`);
+  return { ring: cell.locator('.track-transfer-ring'), note: cell.locator('.type-icon') };
+}
+
+test('a next track shows a ring in its row, and words in the header only once it is selected', async ({
   browser,
 }, testInfo) => {
   const pair: HostGuestPair = await createHostGuestContexts(browser);
@@ -245,49 +268,35 @@ test('keeps promoted preload progress and waiting animation until the file is re
     );
     await connectHostAndGuest(pair.hostPage, pair.guestPage);
     const page = pair.guestPage;
-    await announcePreload(page);
-    const text = page.locator('#header-loading-text');
-    // Before its first chunk the receive has reported no progress, so the bar
-    // is indeterminate while the fill stands at 0. Its box is still the
-    // fill's full extent, never an empty one.
-    const startName = `Preparing next track... (${FILE_NAME})`;
-    await expect(text).toHaveText(startName);
-    await expect(text).not.toContainText('%');
-    const indeterminate = headerProgressBar(page, startName);
-    await expect(indeterminate).toBeAttached();
-    await expect(indeterminate).not.toHaveAttribute('aria-valuenow');
-    await expect.poll(() => headerPercent(page)).toBe(0);
     await waitForHeaderAtRest(page);
+    // This wide window shows the player and the playlist side by side.
+    await announcePreload(page);
+    const header = page.locator('#main-header');
+    const text = page.locator('#header-loading-text');
+    const next = iconCell(page, NEXT);
+    // Nobody waits for the next track: its row shows it, the header stays quiet.
+    await expect(next.ring).toHaveCSS('opacity', '1');
+    await expect(next.note).toHaveCSS('opacity', '0');
+    const [ringBox, noteBox] = [await next.ring.boundingBox(), await next.note.boundingBox()];
+    expectSameBox(ringBox!, noteBox!, "the ring in the note's place");
+    await expect(header).not.toHaveClass(/\bloading\b/);
+    await sendChunkRange(page, 0, 42);
+    await expect(next.ring).toHaveCount(1);
+    await expect(iconCell(page, CURRENT).ring).toHaveCount(0);
+    await expect(header).not.toHaveClass(/\bloading\b/);
+    await expect(page.getByRole('progressbar')).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('next-track-ring.png') });
+
+    await playPreloaded(page);
+    await expect(next.ring).toHaveCount(0);
+    // The header takes the receive up where it stands: 42 of 50 chunks.
+    await expectTransferProgress(page, RECEIVING, 84);
+    await expect.poll(() => headerPercent(page)).toBeGreaterThan(83.5);
     const fullExtent = await headerFillExtent(page);
     expect(fullExtent.width).toBeGreaterThan(0);
     expect(fullExtent.height).toBeGreaterThan(0);
-    const barBox = await progressBarBox(indeterminate);
-    expectSameBox(barBox, fullExtent, 'indeterminate');
-
-    await sendChunkRange(page, 0, 42);
-    // 42 of 50 chunks, read as the holder's whole percent.
-    await expectTransferProgress(page, 'Preparing next track...', 84);
-    await expect.poll(() => headerPercent(page)).toBeGreaterThan(83.5);
-    // The fill grew; the bar's box did not.
-    expect(await progressBarBox(headerProgressBar(page, 'Preparing next track...'))).toEqual(
-      barBox,
-    );
-
-    await page.evaluate(
-      ({ queueItemId, name }) => {
-        const hooks = window as unknown as TestHooks;
-        hooks.__MUSIXQUARE_BUS__?.emit(
-          'network:data',
-          { type: 'play-preloaded', queueItemId, name },
-          hooks.__MUSIXQUARE_GET_STATE__?.('network.hostConn'),
-        );
-      },
-      { queueItemId: NEXT, name: FILE_NAME },
-    );
-    await waitForState(page, 'playback.lifecycle', 'AWAITING_PRELOAD');
-    // The promoted load now reports through the default holder, at the same percent.
-    await expectTransferProgress(page, 'Finishing download...', 84);
-    await expect.poll(() => headerPercent(page)).toBeGreaterThan(83.5);
+    const barBox = await progressBarBox(headerProgressBar(page, RECEIVING));
+    expectSameBox(barBox, fullExtent, 'the bar');
     await expect(page.locator('#play-btn')).toHaveAttribute('aria-busy', 'true');
 
     // The loader's turning layer (src/ui/material-elastic-spinner.ts).
@@ -317,22 +326,22 @@ test('keeps promoted preload progress and waiting animation until the file is re
         }),
       )
       .toBeGreaterThan(animation.time + 150);
-    await expect(text).toHaveText('Finishing download... 84%');
+    await expect(text).toHaveText(`${RECEIVING} 84%`);
 
     await sendChunkRange(page, 42, 45);
-    await expectTransferProgress(page, 'Finishing download...', 90);
+    await expectTransferProgress(page, RECEIVING, 90);
     await expect.poll(() => headerPercent(page)).toBeGreaterThan(89.5);
     expect(await headerPercent(page)).toBeLessThanOrEqual(90.05);
     // A second value, the same box: still the fill's full extent.
-    expect(await progressBarBox(headerProgressBar(page, 'Finishing download...'))).toEqual(barBox);
+    expect(await progressBarBox(headerProgressBar(page, RECEIVING))).toEqual(barBox);
     expectSameBox(await headerFillExtent(page), fullExtent, 'fill extent at 90');
     await expect(page.locator('#play-btn')).toHaveAttribute('aria-busy', 'true');
     await page.screenshot({ path: testInfo.outputPath('promoted-preload-90-percent.png') });
 
-    // The compact landscape sidebar has room for two lines. The number must
-    // still fit when the status wraps after a rotation.
+    // The compact landscape sidebar has less room. The number must still fit
+    // after a rotation (and where the status wraps there: the languages below).
     await page.setViewportSize({ width: 844, height: 390 });
-    await expectTransferProgress(page, 'Finishing download...', 90);
+    await expectTransferProgress(page, RECEIVING, 90);
 
     await sendChunkRange(page, 45, TOTAL_CHUNKS);
     await waitForFilePlaybackReady(page);
@@ -345,9 +354,85 @@ test('keeps promoted preload progress and waiting animation until the file is re
   }
 });
 
-for (const [language, written, side] of [
-  ['tr', '%84', 'left'],
-  ['ar', '\u200e84%', 'right'],
+test('a selected track waits without a number, then counts from its first piece', async ({
+  browser,
+}) => {
+  const pair: HostGuestPair = await createHostGuestContexts(browser);
+  try {
+    await Promise.all(
+      [pair.hostPage, pair.guestPage].map((page) =>
+        page.addInitScript(() => localStorage.setItem('musixquare-lang', 'en')),
+      ),
+    );
+    await connectHostAndGuest(pair.hostPage, pair.guestPage);
+    const page = pair.guestPage;
+    await waitForHeaderAtRest(page);
+    const send = (frame: Record<string, unknown>): Promise<void> =>
+      page.evaluate(
+        ({ frame, items }) => {
+          const hooks = window as unknown as TestHooks;
+          const set = hooks.__MUSIXQUARE_SET_STATE__;
+          const hostConn = hooks.__MUSIXQUARE_GET_STATE__?.('network.hostConn');
+          if (!set || !hostConn) throw new Error('Connected guest hooks unavailable');
+          if (frame.type === 'file-prepare') {
+            set('network.connectionType', 'local');
+            set('playlist.items', items);
+          }
+          // The bytes of a piece are made here: only its size comes over.
+          const { pieceBytes, ...message } = frame;
+          if (pieceBytes) message.chunk = new Uint8Array(Number(pieceBytes));
+          hooks.__MUSIXQUARE_BUS__?.emit('network:data', message, hostConn);
+        },
+        {
+          frame: {
+            queueItemId: CURRENT,
+            sessionId: SESSION_ID,
+            name: 'current.wav',
+            mime: 'audio/wav',
+            size: 4 * CHUNK_SIZE,
+            total: 4,
+            ...frame,
+          } as Record<string, unknown>,
+          items: [
+            {
+              queueItemId: CURRENT,
+              type: 'file',
+              name: 'current.wav',
+              videoId: null,
+              playlistId: null,
+            },
+          ],
+        },
+      );
+
+    await send({ type: 'file-prepare' });
+    const waiting = APP_DICTIONARIES.en['transfer.waiting'];
+    await expect(page.locator('#header-loading-text')).toHaveText(waiting);
+    // Nothing has come yet, so the bar is indeterminate while the fill stands
+    // at 0. Its box is still the fill's full extent, never an empty one.
+    const bar = headerProgressBar(page, waiting);
+    await expect(bar).toBeAttached();
+    await expect(bar).not.toHaveAttribute('aria-valuenow');
+    await expect.poll(() => headerPercent(page)).toBe(0);
+    expectSameBox(await progressBarBox(bar), await headerFillExtent(page), 'indeterminate');
+
+    await send({ type: 'file-start' });
+    await expectTransferProgress(page, RECEIVING, 0);
+    await send({ type: 'file-chunk', chunkIndex: 0, pieceBytes: CHUNK_SIZE });
+    await expectTransferProgress(page, RECEIVING, 25);
+    // The ring is for a track that nobody waits for yet.
+    await expect(page.locator('#playlist-ui .track-transfer-ring')).toHaveCount(0);
+  } finally {
+    await cleanupContexts(pair);
+  }
+});
+
+// The compact sidebar holds the Turkish sentence on one line, and needs both of
+// its lines for the longer ones.
+for (const [language, written, side, lines] of [
+  ['tr', '%84', 'left', 1],
+  ['de', '84%', 'right', 2],
+  ['fa', '\u200e84%', 'right', 2],
 ] as const) {
   test(`writes the percentage of a receive the way ${language} does`, async ({ browser }) => {
     const pair: HostGuestPair = await createHostGuestContexts(browser);
@@ -361,7 +446,8 @@ for (const [language, written, side] of [
       const page = pair.guestPage;
       await announcePreload(page);
       await sendChunkRange(page, 0, 42);
-      const name = APP_DICTIONARIES[language]['transfer.preparing_next'];
+      await playPreloaded(page);
+      const name = APP_DICTIONARIES[language]['transfer.receiving'];
       await expectTransferProgress(page, name, 84, written);
       const drawn = await page
         .locator('#header-loading-text .header-loading-text-content > [aria-hidden]')
@@ -377,8 +463,18 @@ for (const [language, written, side] of [
         });
       expect(drawn, 'the side of the percent sign').toBe(side);
 
-      // The compact landscape sidebar has less room.
       await page.setViewportSize({ width: 844, height: 390 });
+      await expect
+        .poll(() =>
+          page
+            .locator('#header-loading-text .header-loading-text-content')
+            .evaluate((node) =>
+              Math.round(
+                node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight),
+              ),
+            ),
+        )
+        .toBe(lines);
       await expectTransferProgress(page, name, 84, written);
     } finally {
       await cleanupContexts(pair);

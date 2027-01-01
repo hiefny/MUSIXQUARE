@@ -430,11 +430,11 @@ describe('storage completion identity', () => {
     expect(mocks.readStoredFile).toHaveBeenCalledWith(QID_B, 'b.mp3', false, 7);
   });
 
-  it('names a decomposed (NFD) file composed (NFC) while it recovers a lost queue identity', async () => {
+  it('waits for the selected track when a completed file lost its queue identity, and drops that file by its stored name', async () => {
     const toast = await import('../../ui/toast.ts');
     const show = vi.spyOn(toast, 'showLoader');
-    const name = '밤의 드라이브.mp3';
-    const decomposed = name.normalize('NFD');
+    // The store keeps the name as it came, here with decomposed (NFD) Hangul.
+    const decomposed = '밤의 드라이브.mp3'.normalize('NFD');
     arrangeTransfer();
     setState('transfer.meta', { ...getState('transfer.meta'), name: decomposed });
     setState('playlist.currentQueueItemId', QID_A);
@@ -442,7 +442,7 @@ describe('storage completion identity', () => {
     bus.emit('storage:file-ready', decomposed, 7, false, QID_B);
 
     await vi.waitFor(() => {
-      expect(show).toHaveBeenCalledWith(true, `Preparing: ${name}`);
+      expect(show).toHaveBeenCalledWith(true, 'Waiting for track...');
     });
     expect(mocks.cleanupStoredFile).toHaveBeenCalledWith(QID_B, decomposed, false, 7);
     show.mockRestore();

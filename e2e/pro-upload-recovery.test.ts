@@ -395,7 +395,7 @@ test('PRO upload rows number on from the playlist and keep their ring in the ico
         const numberStyle = number ? getComputedStyle(number) : null;
         const slot = entry.querySelector('.track-type-slot')?.getBoundingClientRect();
         const title = entry.querySelector('.track-name-text')!.getBoundingClientRect();
-        const spinner = entry.querySelector<HTMLElement>('.track-type-slot > .pro-upload-spinner');
+        const spinner = entry.querySelector<HTMLElement>('.track-type-slot > .track-transfer-ring');
         const spinnerStyle = spinner ? getComputedStyle(spinner) : null;
         // The ring's drawn size: its own box, or a smaller ring in an even box.
         const size = parseFloat(

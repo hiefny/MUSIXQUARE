@@ -535,7 +535,9 @@ describe('remote-share to local direct transfer promotion', () => {
     );
     const stop = vi.fn();
     bus.on('player:stop-all-media', stop);
+    const { showLoader } = await import('../../ui/toast.ts');
     const prepare = handleFilePrepare(prepareFrame(Q1, 9), conn);
+    expect(showLoader).toHaveBeenLastCalledWith(true, 'transfer.waiting');
     expect(stop).toHaveBeenCalledOnce();
     expect(getState('playlist.currentQueueItemId')).toBe(Q1);
     expect(getState('player.currentTrackMeta')?.queueItemId).toBe(Q1);

@@ -18,6 +18,8 @@ import {
   unicastPreload,
 } from '../preload.ts';
 import { readStoredFile, resetAllStoredFiles } from '../storage.ts';
+import { t } from '../../i18n/index.ts';
+import * as toast from '../../ui/toast.ts';
 import {
   cancelIncomingFileTransfer,
   initTransfer,
@@ -442,11 +444,22 @@ it.each([1, 2])(
     for (const frame of chunkFrames.slice(0, prefix)) await deliver(frame, 'bulk');
     expect(ramContiguousCount(A, false, 6)).toBe(prefix);
     expect(getState('transfer.state')).toBe('RECEIVING');
+    const header = vi.spyOn(toast, 'showLoader');
     await deliver(prepare!, 'control');
     expect(ramContiguousCount(A, false, 6)).toBe(prefix);
     expect(getState('transfer.state')).toBe('RECEIVING');
     await deliver(start!, 'control');
     expect(ramContiguousCount(A, false, 6)).toBe(prefix);
+    // The pieces are on their way, so the header does not wait for them again.
+    expect(header.mock.calls).toEqual([
+      [
+        true,
+        t('transfer.receiving'),
+        undefined,
+        { transferPercent: Math.floor((prefix / 3) * 100) },
+      ],
+    ]);
+    header.mockRestore();
     for (const frame of chunkFrames.slice(prefix)) await deliver(frame, 'bulk');
     await deliver(end, 'bulk');
     await expectStored(file);

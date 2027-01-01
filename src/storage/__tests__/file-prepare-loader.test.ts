@@ -1,9 +1,9 @@
 /**
- * FILE_PREPARE loader copy names the file as people should see it.
+ * FILE_PREPARE says that this device waits for the track.
  *
- * macOS hands file names over decomposed (NFD). The loader composes the name
- * (NFC) for display, the way track titles and PRO upload rows do, while the
- * transfer keeps the name exactly as the host sent it.
+ * The header does not name the file: its title is already on screen. The
+ * transfer keeps the name exactly as the host sent it, which macOS hands over
+ * decomposed (NFD).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MSG } from '../../core/constants.ts';
@@ -90,17 +90,17 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('FILE_PREPARE loader names', () => {
-  it('composes the name of a fresh download and keeps the sent name for the transfer', async () => {
+describe('FILE_PREPARE loader', () => {
+  it('waits for a fresh download and keeps the sent name for the transfer', async () => {
     expect(DECOMPOSED).not.toBe(NAME);
 
     await handleFilePrepare(prepareMsg(7), conn);
 
-    expect(loaderTexts()).toContain(`transfer.preparing_name|${NAME}`);
+    expect(loaderTexts()).toEqual(['transfer.waiting']);
     expect(getState('transfer.meta')?.name).toBe(DECOMPOSED);
   });
 
-  it('composes the name while a same-session transfer resumes', async () => {
+  it('waits the same way while a same-session transfer resumes', async () => {
     setState('transfer.localSessionId', 7);
     setState('transfer.meta', {
       queueItemId: Q0,
@@ -114,6 +114,6 @@ describe('FILE_PREPARE loader names', () => {
 
     await handleFilePrepare(prepareMsg(7), conn);
 
-    expect(loaderTexts()).toContain(`transfer.preparing_name|${NAME}`);
+    expect(loaderTexts()).toEqual(['transfer.waiting']);
   });
 });

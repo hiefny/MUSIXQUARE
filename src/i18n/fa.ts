@@ -617,7 +617,6 @@ const fa: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} قطعه جابه‌جا شد',
   'toast.preparing': 'در حال آماده‌سازی: {{name}}',
   'toast.file_save_error': 'خطای ذخیرهٔ فایل: {{name}}',
-  'toast.preparing_next': 'قطعهٔ بعدی در حال آماده‌سازی است... ({{name}})',
   'toast.host_ended_connection': 'میزبان اتصال را پایان داد',
   'toast.host_background_blocked':
     'دستگاه میزبان در پس‌زمینه است\nوقتی میزبان به برنامه برگردد، کنترل‌ها فعال می‌شوند',
@@ -697,13 +696,8 @@ const fa: Record<I18nKey, string> = {
   'transfer.demo_loaded': 'قطعهٔ دمو آماده است',
   'transfer.demo_load_fail': 'بارگیری دمو انجام نشد',
   'transfer.demo_loading_short': 'قطعهٔ دمو در حال بارگیری است...',
-  'transfer.file_requesting': 'در حال درخواست فایل...',
-  'transfer.file_sending': 'فایل در حال ارسال است…',
   'transfer.file_wait': 'در انتظار فایل...\nلطفاً صبر کنید',
-  'share.remote.uploading': 'فایل در حال بارگذاری است...',
   'share.remote.upload_ready': 'اشتراک‌گذاری راه دور آماده است',
-  'share.remote.waiting': 'در انتظار فایل راه دور...',
-  'share.remote.downloading': 'فایل راه دور در حال دریافت است...',
   'share.remote.upload_failed': 'بارگذاری فایل برای اشتراک‌گذاری راه دور انجام نشد: {{msg}}',
   'share.remote.retry_message':
     'شرکت‌کنندگان راه دور نمی‌توانند این قطعه را بشنوند. دوباره تلاش شود؟',
@@ -718,13 +712,11 @@ const fa: Record<I18nKey, string> = {
   'share.remote.expired': 'مهلت پیوند فایل راه دور تمام شد\nدوباره به اتاق بپیوندید',
   'share.remote.unavailable': 'اشتراک‌گذاری راه دور انجام نشد\nکمی بعد دوباره تلاش کنید',
   'transfer.preload_fail': 'پخش ازپیش‌بارگیری‌شده انجام نشد؛ دوباره بارگیری می‌شود',
-  'transfer.download_finishing': 'در حال تکمیل دریافت...',
-  'transfer.preparing_next': 'قطعهٔ بعدی در حال آماده‌سازی است...',
   'transfer.preparation_delayed':
     'آماده‌سازی به تأخیر افتاده است...\nدرخواست بازیابی برای میزبان فرستاده می‌شود',
-  'transfer.receiving': 'در حال دریافت...',
-  'transfer.check_conn_type': 'نوع اتصال بررسی می‌شود...',
-  'transfer.preparing_name': 'در حال آماده‌سازی: {{name}}',
+  'transfer.waiting': 'در انتظار قطعه...',
+  'transfer.receiving': 'قطعه در حال دریافت است...',
+  'transfer.sending': 'قطعه در حال ارسال است...',
   'transfer.recovery_failed': 'بازیابی فایل انجام نشد\nدوباره به اتاق بپیوندید',
   'transfer.source_unreadable': 'فایل برای ارسال به شرکت‌کنندگان خوانده نمی‌شود',
 

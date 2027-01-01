@@ -332,7 +332,7 @@ describe('standard operator file uplink feedback', () => {
 
     bus.emit('standard-room:operator-file-uplink-progress', progress);
     expect(document.getElementById('main-header')!.classList.contains('loading')).toBe(true);
-    expect(headerLoaderText()).toBe('Sending file\u2026');
+    expect(headerLoaderText()).toBe('Sending track...');
     expectHeaderProgress(0);
 
     bus.emit('standard-room:operator-file-uplink-progress', {
@@ -412,7 +412,7 @@ describe('standard operator file uplink feedback', () => {
 
     bus.emit('standard-room:operator-file-uplink-progress', progress);
 
-    expect(headerLoaderText()).toBe('Sending file… 2/3 · a-very-long-orch….flac');
+    expect(headerLoaderText()).toBe('Sending track... 2/3 · a-very-long-orch….flac');
   });
 
   it('ignores host receive progress', () => {
@@ -440,7 +440,7 @@ describe('standard operator file uplink feedback', () => {
     });
 
     expect(document.getElementById('main-header')!.classList.contains('loading')).toBe(true);
-    expect(headerLoaderText()).toBe('Sending file\u2026');
+    expect(headerLoaderText()).toBe('Sending track...');
     expectHeaderProgress(0);
 
     bus.emit('standard-room:operator-file-uplink-progress', {
@@ -2669,7 +2669,7 @@ describe('header status count', () => {
     perLine = 10;
     for (const status of [
       'Preparing: Artist Name - Song 1.mp3',
-      'Sending file… 1/3 · song-with-a-long-name.flac',
+      'Sending track... 1/3 · song-with-a-long-name.flac',
       '12/120 tracks are on their way up now',
       'Waiting for the host to send the next track',
       // A count with no words before it has nothing to cut.

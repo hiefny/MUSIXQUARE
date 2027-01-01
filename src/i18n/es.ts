@@ -484,13 +484,8 @@ const es: Record<I18nKey, string> = {
   'transfer.demo_loaded': 'Pista demo lista',
   'transfer.demo_load_fail': 'Error al cargar la demo',
   'transfer.demo_loading_short': 'Cargando pista demo...',
-  'transfer.file_requesting': 'Solicitando archivo...',
-  'transfer.file_sending': 'Enviando archivo...',
   'transfer.file_wait': 'Esperando archivo...\nUn momento',
-  'share.remote.uploading': 'Subiendo archivo...',
   'share.remote.upload_ready': 'Uso compartido remoto listo',
-  'share.remote.waiting': 'Esperando archivo remoto...',
-  'share.remote.downloading': 'Descargando archivo remoto...',
   'share.remote.upload_failed': 'Error al compartir archivo remoto: {{msg}}',
   'share.remote.retry_message':
     'Los participantes remotos no pueden escuchar esta pista. ¿Quieres intentarlo de nuevo?',
@@ -505,13 +500,11 @@ const es: Record<I18nKey, string> = {
   'share.remote.unavailable':
     'No se pudo compartir de forma remota\nInténtalo de nuevo en un momento',
   'transfer.preload_fail': 'Falló la reproducción precargada, recargando',
-  'transfer.download_finishing': 'Finalizando descarga...',
-  'transfer.preparing_next': 'Preparando siguiente pista...',
   'transfer.preparation_delayed':
     'La preparación se está retrasando...\nSolicitando recuperación al anfitrión',
-  'transfer.receiving': 'Recibiendo...',
-  'transfer.check_conn_type': 'Verificando tipo de conexión...',
-  'transfer.preparing_name': 'Preparando: {{name}}',
+  'transfer.waiting': 'Esperando la pista...',
+  'transfer.receiving': 'Recibiendo la pista...',
+  'transfer.sending': 'Enviando la pista...',
   'transfer.recovery_failed': 'Falló la recuperación del archivo\nVuelve a entrar a la sala',
   'transfer.source_unreadable': 'No se puede leer el archivo para enviarlo a los participantes',
 
@@ -580,7 +573,6 @@ const es: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} pistas movidas',
   'toast.preparing': 'Preparando: {{name}}',
   'toast.file_save_error': 'Error al guardar archivo: {{name}}',
-  'toast.preparing_next': 'Preparando siguiente pista... ({{name}})',
   'toast.host_ended_connection': 'El anfitrión finalizó la conexión',
   'toast.host_background_blocked':
     'El dispositivo del anfitrión está en segundo plano\nInténtalo de nuevo cuando el anfitrión vuelva a la app',

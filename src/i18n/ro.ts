@@ -644,7 +644,6 @@ const ro: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} piste mutate',
   'toast.preparing': 'Se pregătește: {{name}}',
   'toast.file_save_error': 'Eroare la salvarea fișierului: {{name}}',
-  'toast.preparing_next': 'Se pregătește pista următoare... ({{name}})',
   'toast.host_ended_connection': 'Gazda a încheiat conexiunea',
   'toast.host_background_blocked':
     'Dispozitivul gazdă este în fundal\nÎncearcă din nou după ce gazda redeschide aplicația',
@@ -734,14 +733,9 @@ const ro: Record<I18nKey, string> = {
   'transfer.demo_loaded': 'Pista demonstrativă este gata',
   'transfer.demo_load_fail': 'Încărcarea demonstrației a eșuat',
   'transfer.demo_loading_short': 'Se încarcă pista demonstrativă...',
-  'transfer.file_requesting': 'Se solicită fișierul...',
-  'transfer.file_sending': 'Se trimite fișierul…',
   'transfer.file_wait': 'Se așteaptă fișierul...\nTe rugăm să aștepți',
   // Remote file sharing (R2-backed transfer)
-  'share.remote.uploading': 'Se încarcă fișierul...',
   'share.remote.upload_ready': 'Partajarea la distanță este gata',
-  'share.remote.waiting': 'Se așteaptă fișierul de la distanță...',
-  'share.remote.downloading': 'Se descarcă fișierul de la distanță...',
   'share.remote.upload_failed': 'Partajarea fișierului la distanță a eșuat: {{msg}}',
   'share.remote.retry_message':
     'Participanții de la distanță nu pot auzi această pistă. Încerci din nou?',
@@ -757,12 +751,10 @@ const ro: Record<I18nKey, string> = {
   'share.remote.unavailable':
     'Partajarea la distanță a eșuat\nÎncearcă din nou peste câteva momente',
   'transfer.preload_fail': 'Redarea preîncărcată a eșuat; se reîncarcă',
-  'transfer.download_finishing': 'Se finalizează descărcarea...',
-  'transfer.preparing_next': 'Se pregătește pista următoare...',
   'transfer.preparation_delayed': 'Pregătirea întârzie...\nSe solicită recuperarea de la gazdă',
-  'transfer.receiving': 'Se primește...',
-  'transfer.check_conn_type': 'Se verifică tipul conexiunii...',
-  'transfer.preparing_name': 'Se pregătește: {{name}}',
+  'transfer.waiting': 'Se așteaptă pista...',
+  'transfer.receiving': 'Se primește pista...',
+  'transfer.sending': 'Se trimite pista...',
   'transfer.recovery_failed': 'Recuperarea fișierului a eșuat\nIntră din nou în cameră',
   'transfer.source_unreadable': 'Fișierul pentru participanți nu poate fi citit',
 

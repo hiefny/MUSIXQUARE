@@ -26,6 +26,7 @@ vi.mock('../../i18n/index.ts', () => ({ t: vi.fn((key: string) => key) }));
 
 import { handleData } from '../../network/protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
+import { arrivingNextTrackId } from '../../storage/arriving-next-track.ts';
 import { handleFilePrepare } from '../../storage/transfer-receive.ts';
 import { resetStoredFileAdmissionsForTests } from '../../storage/storage.ts';
 import { showLoader, showToast, updateLoader } from '../../ui/toast.ts';
@@ -211,7 +212,7 @@ describe('remote wait while the host is still uploading', () => {
     expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
     const [shown, message] = vi.mocked(showLoader).mock.lastCall!;
     expect(shown).toBe(true);
-    expect(typeof message === 'function' ? message() : message).toBe('share.remote.waiting');
+    expect(typeof message === 'function' ? message() : message).toBe('transfer.waiting');
     await vi.advanceTimersByTimeAsync(314_999);
     expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
     await vi.advanceTimersByTimeAsync(1);
@@ -439,16 +440,21 @@ describe('remote download ownership across selection', () => {
       },
       conn,
     );
+    expect(arrivingNextTrackId()).toBe(Q2);
     DownloadXhr.instances[0]!.onerror?.();
     await vi.advanceTimersByTimeAsync(1_000);
     expect(DownloadXhr.instances).toHaveLength(2);
     DownloadXhr.instances[1]!.onerror?.();
     await vi.advanceTimersByTimeAsync(1_000);
+    // Still on its way while it waits for the next try.
+    expect(arrivingNextTrackId()).toBe(Q2);
     setState('network.hostConn', { ...conn, peer: 'replacement-host' });
+    expect(arrivingNextTrackId()).toBeNull();
     await preload;
     await vi.advanceTimersByTimeAsync(60_000);
     expect(DownloadXhr.instances).toHaveLength(2);
     expect(showToast).not.toHaveBeenCalled();
+    expect(vi.mocked(showLoader).mock.calls.filter(([show]) => show)).toEqual([]);
   });
 
   it('aborts a rebound GET and stays silent after the host connection is replaced', async () => {
@@ -486,7 +492,7 @@ describe('a file offered as the current track', () => {
     const [shown, message, holder, options] = vi.mocked(showLoader).mock.lastCall!;
     expect([shown, (message as () => string)(), holder, options]).toEqual([
       true,
-      'share.remote.downloading',
+      'transfer.receiving',
       undefined,
       { transferPercent: 0 },
     ]);

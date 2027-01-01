@@ -620,7 +620,6 @@ const tr: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} medya öğesi taşındı',
   'toast.preparing': 'Hazırlanıyor: {{name}}',
   'toast.file_save_error': 'Dosya kaydetme hatası: {{name}}',
-  'toast.preparing_next': 'Sonraki medya hazırlanıyor... ({{name}})',
   'toast.host_ended_connection': 'Oda sahibi bağlantıyı kapattı',
   'toast.host_background_blocked':
     'Oda sahibinin cihazı arka planda\nOda sahibi uygulamaya dönünce kontroller yeniden çalışır',
@@ -699,14 +698,9 @@ const tr: Record<I18nKey, string> = {
   'transfer.demo_loaded': 'Demo medyası hazır',
   'transfer.demo_load_fail': 'Demo yüklenemedi',
   'transfer.demo_loading_short': 'Demo medyası yükleniyor...',
-  'transfer.file_requesting': 'Dosya talep ediliyor...',
-  'transfer.file_sending': 'Dosya gönderiliyor…',
   'transfer.file_wait': 'Dosya bekleniyor...\nBiraz bekle',
   // Remote file sharing (R2-backed transfer)
-  'share.remote.uploading': 'Dosya yükleniyor...',
   'share.remote.upload_ready': 'Uzaktan paylaşıma hazır',
-  'share.remote.waiting': 'Uzak dosya bekleniyor...',
-  'share.remote.downloading': 'Uzak dosya indiriliyor...',
   'share.remote.upload_failed': 'Uzaktan paylaşım başarısız oldu: {{msg}}',
   'share.remote.retry_message': 'Uzaktaki katılımcılar bu parçayı duyamıyor. Tekrar denensin mi?',
   'share.remote.timeout': 'Uzak dosya paylaşım süresi doldu',
@@ -720,12 +714,10 @@ const tr: Record<I18nKey, string> = {
   'share.remote.unavailable':
     'Uzaktan paylaşım şu anda kullanılamıyor\nKısa süre sonra tekrar dene',
   'transfer.preload_fail': 'Ön yüklemeli oynatma başarısız, yeniden yükleniyor...',
-  'transfer.download_finishing': 'İndirme tamamlanıyor...',
-  'transfer.preparing_next': 'Sonraki medya hazırlanıyor...',
   'transfer.preparation_delayed': 'Hazırlık gecikiyor...\nOda sahibinden kurtarma talep ediliyor',
-  'transfer.receiving': 'Alınıyor...',
-  'transfer.check_conn_type': 'Bağlantı türü kontrol ediliyor...',
-  'transfer.preparing_name': 'Hazırlanıyor: {{name}}',
+  'transfer.waiting': 'Medya bekleniyor...',
+  'transfer.receiving': 'Medya alınıyor...',
+  'transfer.sending': 'Medya gönderiliyor...',
   'transfer.recovery_failed': 'Dosya kurtarılamadı\nOdaya yeniden gir',
   'transfer.source_unreadable': 'Katılımcılara gönderilecek dosya okunamıyor',
 

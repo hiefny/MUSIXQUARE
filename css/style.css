@@ -2399,7 +2399,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      viewports scroll instead of giving the two modes different shrink
      behavior. */
   .playback-stage {
-    --visualizer-content-block-size: min(55vw, 320px);
+    /* The circle fills the stage of an upright phone: 16:9 and at least 200px
+       high. On its side vmin is still the phone's width, so the circle keeps
+       its size (owner decision 2027-01-02). A browser's bars make that page
+       lower, and the circle a little smaller. */
+    --visualizer-content-block-size: clamp(200px, calc(100vmin * 9 / 16), 320px);
 
     width: 100%;
     max-width: 600px;
@@ -2450,6 +2454,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Spectrum visualizer mode */
+  body.viz-spectrum .playback-stage {
+    /* The line fills the stage of every upright screen. On its side a small
+       phone has a stage as tall as its screen, so the line stops at 320px. */
+    --visualizer-content-block-size: max(320px, calc(100vmin * 9 / 16));
+  }
+
   body.viz-spectrum .vinyl-wrapper {
     width: 100%;
     max-width: none;
@@ -15521,9 +15531,28 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     .playback-stage {
+      /* A phone on its side keeps the circle it has upright. A taller window
+         holds it to 40vh, and below 630px of height to 252px, the circle of a
+         phone 448px wide. */
+      --visualizer-content-block-size: clamp(
+        200px,
+        calc(100vmin * 9 / 16),
+        clamp(252px, 40vh, 320px)
+      );
       /* Stage, metadata, and secondary actions own the three free-height shares. */
-      --visualizer-content-block-size: max(160px, min(55vw, 40vh, 320px));
       margin: auto auto 0;
+    }
+
+    /* Beside the sidebar the line fills the stage (owner decision 2027-01-02).
+       In a window lower than the stage, such as a phone's browser tab on its
+       side, it takes what the window shows: the pane's 16px stay free above
+       and below it. */
+    body.viz-spectrum .playback-stage {
+      --visualizer-content-block-size: calc(var(--app-height, 100dvh) - var(--safe-top) - 32px);
+    }
+
+    body.viz-spectrum .playback-stage > .vinyl-wrapper {
+      align-self: flex-start;
     }
 
     .play-secondary-area {

@@ -4,7 +4,7 @@
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Status             | Runbook — 현재 릴리스 상태. 프로덕션 배포·롤백마다 §1을 덮어쓰고, 열린 항목이 바뀌면 §2를 고친다                                                                                                                |
 | Applies to         | 프로덕션 App·Worker 6종의 현재 배포 상태, 열린 확인 항목, 릴리스·QA 때 지킬 기준                                                                                                                                |
-| Last source review | 2027-01-01 (배포 SHA `021a2b9f6`, Release 53036474883 attempt 1 성공, 운영 확인과 Drift 53036866678 성공) |
+| Last source review | 2027-01-01 (배포 SHA `42a7a869f`, Release 53089236835 attempt 1 성공, 운영 확인과 Drift 53089543931 성공) |
 | Executable sources | [CI](../.github/workflows/ci.yml), [Production Release](../.github/workflows/release.yml), [배포 범위·복구 판정](../scripts/release-deployment-state.mts), [D1 계약](../cloudflare/d1-migrations.manifest.json) |
 | Related documents  | [릴리스 이력](release-history.md), [정식 배포·복구 절차](hotfix-procedure.md), [버전 규칙](release-versioning.md), [QA 범위 설계](qa-domains.md), [허용한 위험](known-accepted.md), [작업 지침](../AGENTS.md)   |
 
@@ -23,22 +23,22 @@ gh run list --workflow e2e.yml --branch main --limit 3
 
 ## 1. 현재 운영 상태
 
-App 9.0.895 / v895를 2027-01-01 05:54 KST에 배포했다. 컴퓨터의 Chrome과 Edge에서 펀자브어로 쓸 때 영어나 브라우저의 언어로 나오던 글 두 곳, AI BOT의 기다릴 시간과 소개 페이지의 방 수를 펀자브어로 고쳤다. 다른 다섯 Worker는 9.0.891 릴리스의 버전 그대로다. [릴리스 보고서](design/app-9-0-895-train-2027-01-01.md#배포와-운영-확인)
+App 9.0.896 / v896을 2027-01-01 13:38 KST에 배포했다. 42개 언어의 숫자를 그 언어의 모양대로 맞추고, 숫자와 날짜를 쓰는 코드를 한 파일로 모았다. 펀자브어 계정 통계의 쉼표, 소개 페이지의 방 수(페르시아어·벵골어·마라티어의 숫자와 아랍어·페르시아어·우르두어의 순서), 파일을 받고 올리는 동안과 데모의 퍼센트(튀르키예어 등 일곱 언어의 모양과 오른쪽부터 쓰는 세 언어의 기호 자리), 리버브와 이퀄라이저의 소수점(우크라이나어와 쉼표를 쓰는 언어)이 달라졌다. 다른 다섯 Worker는 9.0.891 릴리스의 버전 그대로다. [릴리스 보고서](design/app-9-0-896-train-2027-01-01.md#배포와-운영-확인)
 
 | 항목 | 값 |
 | --- | --- |
-| App 버전 / SW 캐시 | `9.0.895` / `v895`, App 빌드 895. 코드 커밋 `5e3fdc64b`, 최종 PR 커밋 `76a04fbdd`, 배포 main `021a2b9f6`. 진입 자산 `main-53mnMOpy.js`(411,481 B)와 `main-DwgZVeTb.css`(424,045 B). 다음 수정 릴리스는 9.0.896 / v896 이상이다. |
-| 마지막 프로덕션 변경 | [Release 53036474883](https://github.com/hiefny/MUSIXQUARE/actions/runs/53036474883) attempt 1 성공. target `app`, Developer API D1=false, raise_app_build_floor=false. 후보 검증 05:52:10 ~ 05:52:19, 배포 05:52:22 ~ 05:54:39 KST. 배포 작업 41단계 성공, 49단계 제외. 복구는 실행하지 않았다. |
-| 배포 main SHA | [PR #757](https://github.com/hiefny/MUSIXQUARE/pull/757) squash `021a2b9f622481b04bae7e07a6a3ff895b353789`. 부모 `7c56ba4ce`, 트리 `6f3b15bfc`는 최종 PR의 트리와 같다. [PR CI 53034114713](https://github.com/hiefny/MUSIXQUARE/actions/runs/53034114713)과 [main push CI 53035427700](https://github.com/hiefny/MUSIXQUARE/actions/runs/53035427700)에서 각각 첫 시도에 14개와 13개 작업을 통과했다(바뀐 파일을 고르는 작업은 PR에서만 돈다). main push CI의 [배포 후보 18357724490](https://github.com/hiefny/MUSIXQUARE/actions/runs/53035427700/artifacts/18357724490)을 사용했다. |
-| Worker | App 버전 `58f8aea0-1ee3-4f44-8aff-5f93821be918`을 배포했다. 메시지 `git:021a2b9f622481b04bae7e07a6a3ff895b353789`. 릴리스가 끝에서 배포의 소유를 다시 확인했다. [배포 기록 18359486712](https://github.com/hiefny/MUSIXQUARE/actions/runs/53036474883/artifacts/18359486712). 다른 다섯 Worker는 9.0.891 릴리스의 버전 그대로다: pro-room `e6278074-dc28-4329-a243-2bbe339d33ad`, remote-share `9b87ba5a-6559-462b-9044-5a360ea3bfdb`, signaling `f192ec85-b967-413a-a6da-d6e15c1314e5`, developer-api-facade `2041def5-786f-4330-8bfc-6c462644cabd`, developer-api `d287c660-9148-471e-88d9-7e46431d4289`. |
-| 운영 smoke / 공개 확인 | 릴리스의 운영 검사 네 개가 통과했다(앱 generation, 익명 계정 경계, PRO 공개 경계, Standard HTTPS 시그널링). 배포 전에 연 Chromium 탭이 업데이트 안내를 거쳐 v894에서 v895로 넘어갔다. 운영의 소개 페이지를 펀자브어로 열어 보니 컴퓨터의 Chrome과 Edge, WebKit이 모두 방 수를 "15.7 ਹਜ਼ਾਰ"로 썼다. 배포 전에는 Chrome과 Edge가 "15.7K"를 썼다. 한국어, 힌디어, 영어의 방 수는 배포 전과 같다. BOT의 기다릴 시간은 PRO 방이 있어야 볼 수 있어 운영에서는 보지 않았고, 그 글이 든 파일이 로컬 빌드와 같은 것만 확인했다. 공개 응답은 캐시 번호 말고 배포 전과 같다. [운영 확인](design/app-9-0-895-train-2027-01-01.md#배포와-운영-확인) |
-| 최소 앱 빌드 | 저장 851, 유효 851, revision 4 유지. 05:54:46 KST 기준 운영·보고 빌드 895이고 페이지가 읽은 바닥은 851이다. |
-| 복구 | [체크포인트 18359581024](https://github.com/hiefny/MUSIXQUARE/actions/runs/53036474883/artifacts/18359581024)는 배포 전에 남겼다. 릴리스 로그의 직전 App은 9.0.894 / v894 `b5e9d72d-c1af-4dee-b5aa-e2f79c571d5a`이다. 릴리스는 [커밋 표지 18358229259](https://github.com/hiefny/MUSIXQUARE/actions/runs/53036474883/artifacts/18358229259)를 남겼다. |
-| 활성 복구 경계 | 다음 빌드에서 수정하는 방법을 우선한다. 직전 App 9.0.894는 같은 공개 API V2를 쓰고 최소 빌드 851 이상이며 다른 다섯 Worker가 그대로이므로 App만 되돌릴 수 있다. 비상시 [§4의 "지금 유효한 경계"](#지금-유효한-경계)와 그 아래 버전별 항목, [보고서의 복구 절](design/app-9-0-895-train-2027-01-01.md#복구)을 따른다. |
-| 검증 범위 | `5e3fdc64b`에서 화면, 언어, 앱 뼈대, 채팅의 단위 시험 437개 파일 11,521건 통과. 그 뒤에는 버전 번호, 단위 시험 하나, 문서만 바꿨다. 전체 단위 시험은 CI에서 돌렸다. PR CI에서 14개, main CI에서 13개 작업 통과. 운영이 내보내는 정적 파일 900개가 `8153fa578`의 로컬 운영 빌드(Windows, Node.js 24.22.3)와 바이트 단위로 같았다. HTML과 배포 설정 파일은 이 대조에서 뺐다. [로컬 검증](design/app-9-0-895-train-2027-01-01.md#로컬-검증) |
-| Operations Drift Audit | [감사 53036866678](https://github.com/hiefny/MUSIXQUARE/actions/runs/53036866678) attempt 1, `021a2b9f6`, 05:55:16 ~ 05:55:55 KST 성공. [감사 보고서 18359895667](https://github.com/hiefny/MUSIXQUARE/actions/runs/53036866678/artifacts/18359895667)에서 자동 45건 통과, 실패 0건, 수동 전용 5건 확인. 지난 감사와 같은 항목이다. |
-| Full E2E | 9.0.895에서는 손으로 돌리지 않았다. 마지막 결과는 정기 실행 [52429153060](https://github.com/hiefny/MUSIXQUARE/actions/runs/52429153060)이다. main `850bdec66`(운영 App 9.0.888)에서 Chromium 1,391건 통과와 3건 제외, WebKit 377건 통과와 42건 제외였고 production large-room smoke도 통과했다. 배포 뒤의 첫 결과는 다음 정기 실행이다. [실제 휴대전화](#실기기-확인)는 이번에 검사하지 않았다. |
-| 의존성·호환 | 9.0.895는 의존성, D1 스키마, 비밀·바인딩, 공개 API와 메시지 형식을 바꾸지 않았다. 9.0.890이 들여온 헤더와 답의 차이는 그 보고서에 있고 그대로다([서버와 API](design/app-9-0-890-train-2026-12-29.md#서버와-api)). 그 앞 버전의 선택 값은 [9.0.887](design/app-9-0-887-train-2026-12-27.md#새로-오가는-선택-값)에 있다. |
+| App 버전 / SW 캐시 | `9.0.896` / `v896`, App 빌드 896. 코드 커밋 `5d983084f`, 최종 PR 커밋 `04fc4acb1`, 배포 main `42a7a869f`. 진입 자산 `main-Bn0VD-3P.js`(411,518 B)와 `main-DwgZVeTb.css`(424,045 B). 다음 수정 릴리스는 9.0.897 / v897 이상이다. |
+| 마지막 프로덕션 변경 | [Release 53089236835](https://github.com/hiefny/MUSIXQUARE/actions/runs/53089236835) attempt 1 성공. target `app`, Developer API D1=false, raise_app_build_floor=false. 후보 검증 13:35:35 ~ 13:35:45, 배포 13:35:48 ~ 13:38:09 KST. 배포 작업 41단계 성공, 49단계 제외. 복구는 실행하지 않았다. |
+| 배포 main SHA | [PR #759](https://github.com/hiefny/MUSIXQUARE/pull/759) squash `42a7a869f9473f28d2727ef99c57542feefc2071`. 부모 `1f40e825f`, 트리 `81c95699a`는 최종 PR의 트리와 같다. [PR CI 53086983631](https://github.com/hiefny/MUSIXQUARE/actions/runs/53086983631)과 [main push CI 53088349166](https://github.com/hiefny/MUSIXQUARE/actions/runs/53088349166)에서 각각 첫 시도에 14개와 13개 작업을 통과했다(바뀐 파일을 고르는 작업은 PR에서만 돈다). main push CI의 [배포 후보 18380513072](https://github.com/hiefny/MUSIXQUARE/actions/runs/53088349166/artifacts/18380513072)를 사용했다. |
+| Worker | App 버전 `14c4c6b7-01ce-4b01-acd2-ff9e3451fca9`를 배포했다. 메시지 `git:42a7a869f9473f28d2727ef99c57542feefc2071`. 릴리스가 끝에서 배포의 소유를 다시 확인했다. [배포 기록 18381830631](https://github.com/hiefny/MUSIXQUARE/actions/runs/53089236835/artifacts/18381830631). 다른 다섯 Worker는 9.0.891 릴리스의 버전 그대로다: pro-room `e6278074-dc28-4329-a243-2bbe339d33ad`, remote-share `9b87ba5a-6559-462b-9044-5a360ea3bfdb`, signaling `f192ec85-b967-413a-a6da-d6e15c1314e5`, developer-api-facade `2041def5-786f-4330-8bfc-6c462644cabd`, developer-api `d287c660-9148-471e-88d9-7e46431d4289`. |
+| 운영 smoke / 공개 확인 | 릴리스의 운영 검사 네 개가 통과했다(앱 generation, 익명 계정 경계, PRO 공개 경계, Standard HTTPS 시그널링). 배포 전에 연 Chromium 탭이 업데이트 안내를 거쳐 v895에서 v896으로 넘어갔다. 운영의 소개 페이지를 아홉 언어로 열어 보니 컴퓨터의 Chrome과 Edge, WebKit이 모두 방 수를 0부터 9까지의 숫자로 썼다(페르시아어 "15.9 هزار", 벵골어 "15.9 হা", 마라티어 "15.9 ह"). 배포 전에는 "۱۵٫۹ هزار", "১৫.৯ হা", "१५.९ ह"였다. 아랍어, 페르시아어, 우르두어에서는 왼쪽에 있던 수가 낱말의 오른쪽으로 옮겨져 바르게 읽힌다. 히브리어, 펀자브어, 한국어, 영어의 모양은 배포 전과 같다. 앱 안의 숫자는 방이 있어야 볼 수 있어 운영에서는 보지 않았고, 그 글이 든 파일이 로컬 빌드와 같은 것만 확인했다. 공개 응답은 캐시 번호 말고 배포 전과 같다. [운영 확인](design/app-9-0-896-train-2027-01-01.md#배포와-운영-확인) |
+| 최소 앱 빌드 | 저장 851, 유효 851, revision 4 유지. 13:37:47 KST 기준 운영·보고 빌드 896이고 페이지가 읽은 바닥은 851이다. |
+| 복구 | [체크포인트 18381273397](https://github.com/hiefny/MUSIXQUARE/actions/runs/53089236835/artifacts/18381273397)은 배포 전에 남겼다. 릴리스 로그의 직전 App은 9.0.895 / v895 `58f8aea0-1ee3-4f44-8aff-5f93821be918`이다. 릴리스는 [커밋 표지 18381402037](https://github.com/hiefny/MUSIXQUARE/actions/runs/53089236835/artifacts/18381402037)을 남겼다. |
+| 활성 복구 경계 | 다음 빌드에서 수정하는 방법을 우선한다. 직전 App 9.0.895는 같은 공개 API V2를 쓰고 최소 빌드 851 이상이며 다른 다섯 Worker가 그대로이므로 App만 되돌릴 수 있다. 비상시 [§4의 "지금 유효한 경계"](#지금-유효한-경계)와 그 아래 버전별 항목, [보고서의 복구 절](design/app-9-0-896-train-2027-01-01.md#복구)을 따른다. |
+| 검증 범위 | `01d0d6696`에서 전체 단위 시험 912개 파일 26,630건 통과. 그 뒤에는 린트 규칙, 버전 번호와 문서만 바꿨다. PR CI에서 14개, main CI에서 13개 작업 통과. 운영이 내보내는 정적 파일 900개가 `04fc4acb1`의 로컬 운영 빌드(Windows, Node.js 24.22.3)와 바이트 단위로 같았다. HTML과 배포 설정 파일은 이 대조에서 뺐다. [로컬 검증](design/app-9-0-896-train-2027-01-01.md#로컬-검증) |
+| Operations Drift Audit | [감사 53089543931](https://github.com/hiefny/MUSIXQUARE/actions/runs/53089543931) attempt 1, `42a7a869f`, 13:38:49 ~ 13:39:28 KST 성공. [감사 보고서 18381513432](https://github.com/hiefny/MUSIXQUARE/actions/runs/53089543931/artifacts/18381513432)에서 자동 45건 통과, 실패 0건, 수동 전용 5건 확인. 지난 감사와 같은 항목이다. |
+| Full E2E | 9.0.896에서는 손으로 돌리지 않았다. 마지막 결과는 정기 실행 [52429153060](https://github.com/hiefny/MUSIXQUARE/actions/runs/52429153060)이다. main `850bdec66`(운영 App 9.0.888)에서 Chromium 1,391건 통과와 3건 제외, WebKit 377건 통과와 42건 제외였고 production large-room smoke도 통과했다. 배포 뒤의 첫 결과는 다음 정기 실행이다. [실제 휴대전화](#실기기-확인)는 이번에 검사하지 않았다. |
+| 의존성·호환 | 9.0.896은 의존성, D1 스키마, 비밀·바인딩, 공개 API와 메시지 형식을 바꾸지 않았다. 9.0.890이 들여온 헤더와 답의 차이는 그 보고서에 있고 그대로다([서버와 API](design/app-9-0-890-train-2026-12-29.md#서버와-api)). 그 앞 버전의 선택 값은 [9.0.887](design/app-9-0-887-train-2026-12-27.md#새로-오가는-선택-값)에 있다. |
 
 ## 2. 열린 확인 항목
 
@@ -954,9 +954,9 @@ hotfix-procedure의 "Optional PRO entry passwords" 문단이다.
 
 ### 지금 유효한 경계
 
-운영 App 9.0.895와 저장 최소 빌드 851(revision 4)을 기준으로 한다(2027-01-01). 다음 빌드에서 고치는 방법을
+운영 App 9.0.896과 저장 최소 빌드 851(revision 4)을 기준으로 한다(2027-01-01). 다음 빌드에서 고치는 방법을
 우선하고, 손으로 되돌리는 일은 급할 때 명시적으로 검토한 CLI 되돌리기로만 한다. 되돌리는 방법은 목표 버전의
-항목이 아니라 **그보다 뒤에 나간 버전들의 항목**에 있다(9.0.886으로 가려면 9.0.895, 9.0.894, 9.0.893, 9.0.892, 9.0.891, 9.0.890, 9.0.889, 9.0.888, 9.0.887 항목). 경계가
+항목이 아니라 **그보다 뒤에 나간 버전들의 항목**에 있다(9.0.886으로 가려면 9.0.896, 9.0.895, 9.0.894, 9.0.893, 9.0.892, 9.0.891, 9.0.890, 9.0.889, 9.0.888, 9.0.887 항목). 경계가
 있는 항목은 9.0.887, 9.0.885, 9.0.883, 9.0.882, 9.0.877과 보관 문서의 9.0.851이다. 이 목록과 맞서는 글이 있으면 이
 목록을 따르고, App을 9.0.851 아래로 내리는 순서만은
 [보관한 경계 줄 (1) ~ (10)](release-record-archive/recovery-9-0-850-to-9-0-871.md#현재-경계-줄-1--10)이 정본이다.
@@ -972,7 +972,7 @@ hotfix-procedure의 "Optional PRO entry passwords" 문단이다.
   규칙은 아직 정하지 않은
   [열린 항목](release-record-archive/checks-9-0-27-to-9-0-35.md#app-9029-앱-글꼴-internoto-전환9029v802-배포-뒤-확인-iphone-safari-줄-높이가-처음-오너가-돌아온-뒤에)이므로
   되돌리기 전의 검토에서 함께 본다.
-- **직전 App으로:** App만 9.0.894 `b5e9d72d`로 되돌린다. `lower`도 다른 Worker도 필요 없다.
+- **직전 App으로:** App만 9.0.895 `58f8aea0`으로 되돌린다. `lower`도 다른 Worker도 필요 없다.
 - **더 앞으로 갈 때 함께 할 단계:** App의 목표가 9.0.885 이상이면 없다. 9.0.884 이하면 PRO room도 이어서 되돌린다(하지
   않아도 방은 열리지만 기다림이 생긴다, 아래 "PRO room"). 9.0.871 이하면 공개 API V2의 짝, 9.0.850 이하면 `lower`와
   signaling의 짝이 꼭 필요하고, 9.0.22 아래면 보관한 경계 줄 (9)대로 PRO room이 `6abc7131`로 간다.
@@ -1011,6 +1011,7 @@ hotfix-procedure의 "Optional PRO entry passwords" 문단이다.
 
 ### 최근 배포의 복구 항목
 
+- **App 9.0.896 · 모든 언어의 숫자 (2027-01-01 13:38 KST)**. [Release 53089236835](https://github.com/hiefny/MUSIXQUARE/actions/runs/53089236835)에서 App만 배포했다(PR #759 squash `42a7a869`, App `58f8aea0` → `14c4c6b7`, 체크포인트 18381273397, 후보 main CI 53088349166 attempt 1 artifact 18380513072, 커밋 표지 18381402037, 배포 기록 18381830631). 새 되돌리기 경계는 없다. 다음 빌드에서 고치는 방법을 우선한다. 긴급한 경우 정식 복구 절차에 따라 App만 9.0.895 `58f8aea0`으로 되돌릴 수 있다. 공개 API V2, 최소 빌드 851과 D1 계약이 같고 다른 다섯 Worker는 바뀌지 않았다. 되돌리면 보고서의 표에 적힌 숫자들이 전의 모양으로 돌아간다. 그보다 앞으로 되돌릴 때는 아래 9.0.895 항목부터 읽는다. [보고서](design/app-9-0-896-train-2027-01-01.md#복구)
 - **App 9.0.895 · 펀자브어의 기다릴 시간과 방 수 (2027-01-01 05:54 KST)**. [Release 53036474883](https://github.com/hiefny/MUSIXQUARE/actions/runs/53036474883)에서 App만 배포했다(PR #757 squash `021a2b9f`, App `b5e9d72d` → `58f8aea0`, 체크포인트 18359581024, 후보 main CI 53035427700 attempt 1 artifact 18357724490, 커밋 표지 18358229259, 배포 기록 18359486712). 새 되돌리기 경계는 없다. 다음 빌드에서 고치는 방법을 우선한다. 긴급한 경우 정식 복구 절차에 따라 App만 9.0.894 `b5e9d72d`로 되돌릴 수 있다. 공개 API V2, 최소 빌드 851과 D1 계약이 같고 다른 다섯 Worker는 바뀌지 않았다. 되돌리면 컴퓨터의 Chrome과 Edge에서 펀자브어의 두 글이 다시 영어나 브라우저의 언어로 나온다. 그보다 앞으로 되돌릴 때는 아래 9.0.894 항목부터 읽는다. [보고서](design/app-9-0-895-train-2027-01-01.md#복구)
 - **App 9.0.894 · 펀자브어 날짜와 저작권 표시의 해 (2027-01-01 04:19 KST)**. [Release 53023830483](https://github.com/hiefny/MUSIXQUARE/actions/runs/53023830483)에서 App만 배포했다(PR #755 squash `5c89c0d2`, App `56aef863` → `b5e9d72d`, 체크포인트 18353813282, 후보 main CI 53022707427 attempt 1 artifact 18352594320, 커밋 표지 18353707041, 배포 기록 18354101430). 새 되돌리기 경계는 없다. 다음 빌드에서 고치는 방법을 우선한다. 긴급한 경우 정식 복구 절차에 따라 App만 9.0.893 `56aef863`으로 되돌릴 수 있다. 공개 API V2, 최소 빌드 851과 D1 계약이 같고 다른 다섯 Worker는 바뀌지 않았다. 되돌리면 컴퓨터의 Chrome과 Edge에서 펀자브어 날짜가 다시 깨져 나오고 저작권 표시가 2026으로 돌아간다. 그보다 앞으로 되돌릴 때는 아래 9.0.893 항목부터 읽는다. [보고서](design/app-9-0-894-train-2027-01-01.md#복구)
 - **App 9.0.893 · 채팅의 날짜 줄 (2026-12-31 17:41 KST)**. [Release 52932926192](https://github.com/hiefny/MUSIXQUARE/actions/runs/52932926192)에서 App만 배포했다(PR #753 squash `9d36e4d6`, App `94ab857b` → `56aef863`, 체크포인트 18316566437, 후보 main CI 52931523913 attempt 1 artifact 18314344890, 커밋 표지 18316456547, 배포 기록 18315383952). 새 되돌리기 경계는 없다. 다음 빌드에서 고치는 방법을 우선한다. 긴급한 경우 정식 복구 절차에 따라 App만 9.0.892 `94ab857b`로 되돌릴 수 있다. 공개 API V2, 최소 빌드 851과 D1 계약이 같고 다른 다섯 Worker는 바뀌지 않았다. 되돌리면 날짜 줄이 전처럼 선 없이 위 말풍선에 붙는다. 그보다 앞으로 되돌릴 때는 아래 9.0.892 항목부터 읽는다. [보고서](design/app-9-0-893-train-2026-12-31.md#복구)
